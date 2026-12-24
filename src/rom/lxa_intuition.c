@@ -5459,10 +5459,15 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
     {
         /* a console unit is still open: it stops drawing, and what it has not
          * read is freed here, the reply port goes away with the window */
-        struct MsgPort *console_port = state->console_port;
+        struct MsgPort *console_port;
 
+        /* the port belongs to the unit, which another task may close */
+        Forbid();
+        console_port = state->console_port;
         state->console_port = NULL;
-        _flush_idcmp_port(console_port);
+        if (console_port)
+            _flush_idcmp_port(console_port);
+        Permit();
     }
 
     /* AmigaOS 3.1 (tests/probes/intuition/activation): closing the active
