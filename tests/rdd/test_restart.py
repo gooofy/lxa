@@ -49,6 +49,13 @@ if sys.argv[5] == "second-launch-fails":
         closed.append(self)
         real_close(self)
     backend_lxa.Lxa.run, backend_lxa.Lxa.close = run, close
+if sys.argv[5] == "second-trace-fails":
+    starts = []
+    real_start = backend_lxa.Lxa.trace_start
+    def trace_start(self, spec, path):
+        starts.append(path)
+        return len(starts) != 2 and real_start(self, spec, path)
+    backend_lxa.Lxa.trace_start = trace_start
 backend_lxa.run(scenario.Scenario(sys.argv[3]), sys.argv[4])
 if sys.argv[5] == "second-launch-fails":
     assert set(runs) <= set(closed), "an emulator was left open"
@@ -157,6 +164,21 @@ class Seeding(Base):
             with open(os.path.join(copy, rel), "rb") as f:
                 self.assertEqual(f.read(), SEED_DATA)
 
+    def test_seed_replaces_a_read_only_file(self):
+        shipped = os.path.join(self.app, "doc")
+        with open(shipped, "wb") as f:
+            f.write(b"shipped")
+        os.chmod(shipped, 0o444)
+        copy = os.path.join(self.d, "copy")
+        shutil.copytree(self.app, copy)
+        self.scn("[launch]", app_extra="seed: {doc: %s}" % SEED).seed_into(copy)
+        with open(os.path.join(copy, "doc"), "rb") as f:
+            self.assertEqual(f.read(), SEED_DATA)
+        self.assertTrue(os.access(os.path.join(copy, "doc"), os.W_OK), "the app can save over it")
+        with open(shipped, "rb") as f:
+            self.assertEqual(f.read(), b"shipped")
+        self.assertEqual(os.stat(shipped).st_mode & 0o777, 0o444)
+
     def test_seed_does_not_write_through_links(self):
         outside = os.path.join(self.d, "outside")
         os.makedirs(outside)
@@ -241,6 +263,26 @@ class Restart(Base):
         self.assert_ok(result)
         calls = tracediff.reduce_calls(tracediff.load(os.path.join(out, "trace.jsonl")))
         self.assertEqual([c["name"] for c in calls], ["Write", "Write"])
+
+    def test_a_trace_step_after_restart_keeps_the_earlier_run(self):
+        scn = self.scn("[{trace: 'dos.library:Write'}, launch, {wait_output: Hello}, restart, "
+                       "{trace: 'dos.library:Write'}, {frames: 25}]",
+                       program=os.path.join(TESTS_DIR, "Dos", "HelloWorld"))
+        result, out = self.run_lxa(scn)
+        self.assert_ok(result)
+        recs = tracediff.load(os.path.join(out, "trace.jsonl"))
+        marks = [i for i, r in enumerate(recs) if r.get("restart")]
+        self.assertEqual(len(marks), 1, recs)
+        self.assertEqual([c["name"] for c in tracediff.reduce_calls(recs[:marks[0]])], ["Write"])
+
+    def test_failed_trace_start_after_restart_is_a_failed_step(self):
+        scn = self.scn("[{trace: 'dos.library:Write'}, launch, {wait_output: Hello}, restart]",
+                       program=os.path.join(TESTS_DIR, "Dos", "HelloWorld"))
+        result, out = self.run_lxa(scn, "second-trace-fails")
+        self.assertFalse(result["ok"])
+        self.assertIn("cannot start the relay trace", result["steps"][-1]["error"])
+        calls = tracediff.reduce_calls(tracediff.load(os.path.join(out, "trace.jsonl")))
+        self.assertEqual([c["name"] for c in calls], ["Write"])
 
     def test_survivor_fails_the_step(self):
         scn = self.scn("[launch, {wait_output: running}, restart, {frames: 1}]",

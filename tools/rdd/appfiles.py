@@ -94,6 +94,8 @@ def place(app_dir, rel, source):
             raise ValueError("%s: %s is a symbolic link in the app directory" % (rel, path))
         if i < len(parts) - 1 and not os.path.isdir(path):
             os.mkdir(path)
+    if os.path.isfile(path):
+        os.unlink(path)     # a shipped file may be read-only, and so is its copy
     shutil.copyfile(source, path)
 
 

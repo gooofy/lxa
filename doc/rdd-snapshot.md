@@ -112,7 +112,9 @@ files, assigns and arguments. lxa starts a new emulator, so only the app
 directory survives: `RAM:` (with `T:` and `ENV:`) does not, unlike on the
 reference. `quit` closes a window on both sides, but only the reference's
 agent also sends CTRL-C: a scenario whose program needs that has to quit it
-itself (a menu, a key) before `restart`.
+itself (a menu, a key) before `restart`. `restart` checks the launched process
+only: a program that detaches is discarded with the emulator on lxa, but its
+other tasks stay alive beside the second launch on the reference.
 
 After a restart `wait_output` sees the new run only, while `stdout.txt` holds
 the output of all runs in order; the exit status is that of the last run.

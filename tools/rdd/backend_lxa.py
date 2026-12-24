@@ -95,7 +95,9 @@ def run(scn, out_dir, build=None):
         # what the runs before a restart left behind
         earlier = {"output": "", "unimplemented": []}
         trace_path = os.path.join(out_dir, "trace.jsonl")
-        trace = {"spec": None, "part": None}    # part: the trace of a later run
+        # earlier: trace.jsonl holds runs before a restart, so the current
+        # one is traced into `part` and appended when it ends
+        trace = {"spec": None, "earlier": False, "part": None}
 
         def output():
             return earlier["output"] + (lxa.output() if lxa else "")
@@ -103,9 +105,12 @@ def run(scn, out_dir, build=None):
         def unimplemented():
             return merge_unimplemented(earlier["unimplemented"], lxa.unimplemented() if lxa else [])
 
-        def trace_start(path):
-            if not lxa.trace_start(trace["spec"], path):
+        def trace_start():
+            """(Re)start the log of the current run."""
+            part = os.path.join(tmp, "trace-part.jsonl") if trace["earlier"] else None
+            if not lxa.trace_start(trace["spec"], part or trace_path):
                 raise RuntimeError("cannot start the relay trace")
+            trace["part"] = part
 
         def trace_stop():
             lxa.trace_stop()
@@ -167,8 +172,8 @@ def run(scn, out_dir, build=None):
             step = {"step": kind, "args": args, "ok": True}
             try:
                 if kind == "trace":
-                    trace.update(spec=fd.lxa_spec(args["spec"]), part=None)
-                    trace_start(trace_path)
+                    trace["spec"] = fd.lxa_spec(args["spec"])
+                    trace_start()
                 elif kind == "launch":
                     start()
                 elif kind == "wait_window":
@@ -259,8 +264,8 @@ def run(scn, out_dir, build=None):
                     if trace["spec"]:
                         with open(trace_path, "a") as f:
                             f.write(tracediff.RESTART_MARK)
-                        trace["part"] = os.path.join(tmp, "trace-part.jsonl")
-                        trace_start(trace["part"])
+                        trace["earlier"] = True
+                        trace_start()
                     start()
             except Exception as e:  # noqa: BLE001 - reported per step
                 step["ok"] = False
