@@ -18,6 +18,7 @@ Both backends emit the raw LXASNAP1 pen dump; `write_bundle` converts it.
 
 import json
 import os
+import shutil
 import struct
 import zlib
 
@@ -88,6 +89,8 @@ def write_bundle(out_dir, backend, scenario, snapshot, snap_bytes, tree_path,
                  text_path=None, stdout=None, trace_path=None, unimplemented=None,
                  window=None, extra_meta=None, app_files=None):
     os.makedirs(out_dir, exist_ok=True)
+    if app_files is None:       # no content of an earlier snapshot may stay
+        shutil.rmtree(os.path.join(out_dir, appfiles.CONTENT_DIR), ignore_errors=True)
     files = []
     screen = None
     if snap_bytes is not None:              # None: snapshot without pixels
@@ -164,10 +167,7 @@ def validate_bundle(path):
         for fname in meta.get("files", []):
             if not os.path.exists(os.path.join(path, fname)):
                 problems.append("missing %s" % fname)
-        for i, rec in enumerate(meta.get("app_files", [])):
-            stored = appfiles.content_path(path, i)
-            if not (rec.get("missing") or rec.get("hash_only")) and not os.path.exists(stored):
-                problems.append("missing %s" % os.path.relpath(stored, path))
+        problems += appfiles.content_problems(path, meta.get("app_files", []))
         if tree and tree.get("backend") != meta.get("backend"):
             problems.append("tree backend %s != meta backend %s" % (tree.get("backend"), meta.get("backend")))
     try:

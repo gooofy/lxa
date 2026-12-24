@@ -18,6 +18,7 @@ import json
 import os
 
 from rdd import bundle
+from rdd.appfiles import CompareError
 from rdd.compare import CELL, compare_bundles
 
 try:
@@ -80,6 +81,14 @@ def _b64(path):
         return base64.b64encode(f.read()).decode()
 
 
+def _error_result(lpath, rpath, message):
+    """compare.json of a snapshot that could not be compared: nothing counts
+    as equal."""
+    return {"lxa": lpath, "ref": rpath, "verdict": "error", "error": message, "tree": [], "files": [],
+            "stdout_equal": False, "files_equal": False,
+            "text": {"missing_in_lxa": [], "extra_in_lxa": []}}
+
+
 def build(out_dir, html_path=None):
     rows = []
     for scn in sorted(os.listdir(out_dir)):
@@ -92,15 +101,23 @@ def build(out_dir, html_path=None):
             lp, rp = os.path.join(ldir, snap), os.path.join(rdir, snap)
             if not os.path.exists(os.path.join(lp, "meta.json")):
                 continue
-            res, mask = compare_bundles(lp, rp)
             cdir = os.path.join(sdir, "compare", snap)
             os.makedirs(cdir, exist_ok=True)
+            # nothing of an earlier report may survive a failed comparison
+            for name in ("compare.json", "composite.png"):
+                if os.path.exists(os.path.join(cdir, name)):
+                    os.unlink(os.path.join(cdir, name))
+            try:
+                res, mask = compare_bundles(lp, rp)
+            except CompareError as e:
+                res, mask = _error_result(lp, rp, str(e)), None
             if mask is not None and Image is not None:
                 res["composite"] = composite(lp, rp, mask, os.path.join(cdir, "composite.png"))
             with open(os.path.join(cdir, "compare.json"), "w") as f:
                 json.dump(res, f, indent=1)
             px = res.get("pixels", {})
-            rows.append({"scenario": scn, "snapshot": snap, "verdict": res["verdict"],
+            row = {"error": res["error"]} if "error" in res else {}
+            rows.append({**row, "scenario": scn, "snapshot": snap, "verdict": res["verdict"],
                          "tree_diffs": len(res["tree"]), "diff_pixels": px.get("diff_pixels"),
                          "diff_ratio": px.get("diff_ratio"), "regions": len(px.get("regions", [])),
                          "palette_diffs": len(res.get("palette", [])),
@@ -154,6 +171,8 @@ def _write_html(out_dir, rows, path):
         if res.get("pixels", {}).get("regions"):
             parts.append("<details><summary>%d differing regions</summary><pre>%s</pre></details>" % (
                 len(res["pixels"]["regions"]), html.escape(json.dumps(res["pixels"]["regions"][:50], indent=1))))
+        if "error" in res:
+            parts.append("<p class=bad>comparison failed: %s</p>" % html.escape(res["error"]))
         if res["files"]:
             parts.append("<details open><summary>%d saved files differ</summary><pre>%s</pre></details>" % (
                 len(res["files"]), html.escape(json.dumps(res["files"], indent=1, ensure_ascii=False))))

@@ -87,8 +87,10 @@ def cmd_report(a):
     for r in rows:
         print("%-28s %-12s %-9s tree=%-3d pixels=%s" % (r["scenario"], r["snapshot"], r["verdict"],
                                                          r["tree_diffs"], r["diff_pixels"]))
+        if "error" in r:
+            print("    %s" % r["error"])
     print("report: %s" % (a.html or os.path.join(a.out, "report.html")))
-    return 0
+    return 1 if any("error" in r for r in rows) else 0
 
 
 def cmd_gallery(a):
@@ -232,7 +234,8 @@ def cmd_loop(a):
     unowned = [c for c in cl if not c["owned"] and len(c["apps"]) >= 2]
     print("goldens failing: %d, unowned clusters: %d, rating drops: %d" % (len(failed_goldens), len(unowned),
                                                                           len(drops)))
-    return 1 if failed_goldens or unowned or run_rc or drops else 0
+    errors = any("error" in r for r in rows)
+    return 1 if failed_goldens or unowned or run_rc or drops or errors else 0
 
 
 def main():

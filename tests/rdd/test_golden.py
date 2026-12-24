@@ -99,42 +99,84 @@ class Golden(unittest.TestCase):
             json.dump(meta, f)
         return out
 
-    def test_file_ratchet(self):
-        ref = self.file_bundle("f", "ref", b"good")
-        bad, _ = compare.compare_bundles(self.file_bundle("f", "lxa", b"evil"), ref)
-        good, _ = compare.compare_bundles(self.file_bundle("g", "lxa", b"good"), ref)
-        g = {"snapshots": {"startup": {}}}
+    def files_result(self, name, lxa, ref=b"good"):
+        rpath = self.file_bundle(name + "-r", "ref", ref)
+        return compare.compare_bundles(self.file_bundle(name + "-l", "lxa", lxa), rpath)[0]
+
+    def test_file_ratchet_holds_the_exact_lxa_value(self):
+        bad = self.files_result("bad", b"evil")
+        worse = self.files_result("worse", b"ugly")      # same path and kind, other bytes
+        good = self.files_result("good", b"good")
+        g = {"snapshots": {"startup": {"known_file_diffs": []}}}
         fails, _ = golden.evaluate(g, "startup", bad)
-        self.assertEqual(fails, ["startup: saved file f content differs from the reference"])
-        self.assertEqual(golden.evaluate(g, "startup", good), ([], []))
-        g["snapshots"]["startup"]["files_known_diff"] = 223
+        self.assertEqual(len(fails), 1)
+        self.assertIn("new file diff f content", fails[0])
+        g["snapshots"]["startup"]["known_file_diffs"] = [
+            {"path": "f", "kind": "content", "lxa": bad["files"][0]["lxa"], "phase": 223}]
         self.assertEqual(golden.evaluate(g, "startup", bad), ([], []))
+        fails, tighten = golden.evaluate(g, "startup", worse)
+        self.assertEqual((len(fails), len(tighten)), (1, 1))
         fails, tighten = golden.evaluate(g, "startup", good)
         self.assertEqual(fails, [])
-        self.assertEqual(tighten, ["startup: saved files now equal the reference (phase 223)"])
+        self.assertEqual(tighten, ["startup: known file diff gone: f content (phase 223)"])
 
-    def test_promote_records_file_diff_and_lint_checks_its_phase(self):
-        for side, content in (("ref", b"good"), ("lxa", b"evil")):
-            out = self.file_bundle("p", side, content)
+    def put_run(self, lxa, ref=b"good"):
+        for side, content in (("ref", ref), ("lxa", lxa)):
+            out = self.file_bundle("p-" + side, side, content)
             dst = os.path.join(self.d, "run", "s", side, "startup")
             shutil.rmtree(dst)
             shutil.copytree(out, dst)
-        golden.promote(self.scn, os.path.join(self.d, "run"), 223, root=self.root)
-        gj = os.path.join(self.gdir, "golden.json")
-        with open(gj) as f:
-            g = json.load(f)
-        self.assertEqual(g["snapshots"]["startup"]["files_known_diff"], 223)
+
+    def promote(self, phase):
+        golden.promote(self.scn, os.path.join(self.d, "run"), phase, root=self.root)
+        with open(os.path.join(self.gdir, "golden.json")) as f:
+            return json.load(f)
+
+    def test_promote_keeps_phases_and_lint_checks_them(self):
+        self.put_run(b"evil")
+        g = self.promote(223)
+        entry = g["snapshots"]["startup"]
+        self.assertEqual([(k["path"], k["kind"], k["lxa"]["size"], k["phase"]) for k in entry["known_file_diffs"]],
+                         [("f", "content", 4, 223)])
+        self.assertNotIn("files_known_diff", entry)
         self.assertTrue(os.path.exists(os.path.join(self.gdir, "ref", "startup", "files", "0.bin")))
+        self.assertEqual(self.promote(224)["snapshots"]["startup"]["known_file_diffs"][0]["phase"], 223)
+        self.put_run(b"ugly")
+        g = self.promote(224)
+        self.assertEqual(g["snapshots"]["startup"]["known_file_diffs"][0]["phase"], 224)
         rm = os.path.join(self.d, "roadmap.md")
         with open(rm, "w") as f:
             f.write("### Phase 223 — x\n")
-        self.assertEqual(golden.lint(self.root, rm), [])
-        g["snapshots"]["startup"]["files_known_diff"] = 999
-        with open(gj, "w") as f:
-            json.dump(g, f)
         probs = golden.lint(self.root, rm)
-        self.assertEqual(len(probs), 1)
-        self.assertIn("file diff owned by unscheduled phase 999", probs[0])
+        self.assertEqual([p for p in probs if "file diff" in p],
+                         ["HelloWorld/s: file diff f owned by unscheduled phase 224"])
+
+    def snapshot_of_golden(self):
+        out = {}
+        for root, _, files in os.walk(self.root):
+            for name in files:
+                with open(os.path.join(root, name), "rb") as f:
+                    out[os.path.relpath(os.path.join(root, name), self.root)] = f.read()
+        return out
+
+    def test_failed_promote_leaves_the_golden_alone(self):
+        before = self.snapshot_of_golden()
+        self.put_run(b"evil", ref=b"a new reference")
+        shutil.rmtree(os.path.join(self.d, "run", "s", "lxa", "startup"))
+        with self.assertRaisesRegex(RuntimeError, "no lxa bundle"):
+            self.promote(224)
+        self.assertEqual(self.snapshot_of_golden(), before)
+        self.assertEqual(os.listdir(os.path.dirname(self.gdir)), ["s"])
+
+    def test_promote_refuses_orphaned_content(self):
+        before = self.snapshot_of_golden()
+        stray = os.path.join(self.d, "run", "s", "ref", "startup", "files")
+        os.makedirs(stray)
+        with open(os.path.join(stray, "0.bin"), "wb") as f:
+            f.write(b"compiled")
+        with self.assertRaisesRegex(RuntimeError, "not listed"):
+            self.promote(224)
+        self.assertEqual(self.snapshot_of_golden(), before)
 
     def test_lint(self):
         rm = os.path.join(self.d, "roadmap.md")

@@ -54,21 +54,34 @@ device name. They are matched without regard to case. `meta.json` gets one
 `app_files` record per file, in the order of the list:
 `{"path","size","sha256","hash_only","ignore"}` or `{"path","missing":true}`.
 Ignored ranges (clipped to the file) are zeroed before hashing and storing;
-the size is always compared. A file the reference did not save fails the
-step; on lxa it is recorded as missing and is a difference.
+the size is always compared.
+
+On the reference a file must be one the app really saved: the step fails if it
+does not exist, or if its bytes (ignored ranges included) are identical to the
+same path in the installed app directory ("<path> was not changed by the
+app"). On lxa a missing file is recorded as missing and is a difference.
 
 Without `hash_only` the masked content is stored as `files/<index>.bin`, and
 a promoted golden checks it into the repository. **Programs an app compiled
 must never end up in the repository**: give them `hash_only: true`, which
 stores size and hash only. The same applies to any other file that must not
-be redistributed.
+be redistributed. Writing a snapshot drops the content of an earlier one, and
+bundle validation and `promote` reject content that no record allows.
 
 `compare.json` has `files` (`[{"path","kind":"missing"|"size"|"content",
-"lxa","ref","first_offset"}]`, `lxa`/`ref` = size, for `content` the SHA-256;
-`first_offset` is `null` for missing and `hash_only` files) and `files_equal`.
-A golden records an accepted difference as `files_known_diff: <phase>`. Both
-bundles must have been taken with the same paths, `ignore` and `hash_only`;
-otherwise the comparison fails and asks for the golden to be re-promoted.
+"lxa","ref","first_offset"}]`, `lxa`/`ref` = `{"size","sha256"}` of the masked
+content or `null` for no file; `first_offset` is `null` for missing and
+`hash_only` files) and `files_equal`.
+
+A golden records accepted differences per file, like tree differences:
+`known_file_diffs: [{"path","kind","lxa","phase"}]`. A difference that is not
+listed with the same path, kind and `lxa` value fails; a listed one that is
+gone prints `tighten`.
+
+Some bundle pairs cannot be compared: different paths, `ignore` or
+`hash_only` (re-promote the golden), or a reference record marked missing. The
+golden check fails, and `rdd report` gives the snapshot the verdict `error`
+with the message, which no consumer treats as equal.
 Bundles without `app_files` have no saved files.
 
 ## Raw pixels (`LXASNAP1`)

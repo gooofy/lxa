@@ -202,7 +202,8 @@ def run(scn, out_dir, build=None, use_cache=True):
             saved = None
             if "files" in args:
                 saved = appfiles.collect(os.path.join(exch, "rddapp", scn.manifest["dir"]), args["files"],
-                                         os.path.join(out_dir, snap_name), require=True)
+                                         os.path.join(out_dir, snap_name), require=True,
+                                         baseline=lambda rel: appfiles.locate(scn.app_host_dir(), rel))
             bundle.write_bundle(os.path.join(out_dir, snap_name), "ref", scn.name, snap_name,
                                 snap, os.path.join(exch, "rdd-tree.json"),
                                 text_path=os.path.join(exch, "rdd-text.jsonl"),

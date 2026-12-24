@@ -1,4 +1,8 @@
 """Phase 280: compare the files an app saves."""
+import argparse
+import contextlib
+import hashlib
+import io
 import json
 import os
 import shutil
@@ -10,7 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from rdd import appfiles, bundle, cluster, compare, report  # noqa: E402
+from rdd import __main__ as cli, appfiles, bundle, cluster, compare, compat, report, sweep  # noqa: E402
 from rdd.scenario import Scenario, ScenarioError  # noqa: E402
 from test_compare import make_bundle  # noqa: E402
 
@@ -97,7 +101,7 @@ class AppFiles(unittest.TestCase):
         ign = [{"offset": 2, "length": 100, "why": "date"}]
         self.assertEqual(self.diff(b"xxAA", b"xxBB", ign), [])
         d = self.diff(b"xxA", b"xxBB", ign)
-        self.assertEqual((d[0]["kind"], d[0]["lxa"], d[0]["ref"]), ("size", 3, 4))
+        self.assertEqual((d[0]["kind"], d[0]["lxa"]["size"], d[0]["ref"]["size"]), ("size", 3, 4))
 
     def test_missing_on_lxa_is_a_difference_and_others_are_compared(self):
         d = self.diff_many({"b": b"1"}, {"a": b"1", "b": b"2"})
@@ -106,6 +110,55 @@ class AppFiles(unittest.TestCase):
     def test_missing_on_reference_raises(self):
         with self.assertRaises(FileNotFoundError):
             appfiles.collect(self.app, [appfiles.normalise("nope")], self.b, require=True)
+
+    def test_lxa_and_ref_values_are_hash_and_size(self):
+        d = self.diff(b"ab", b"ac")[0]
+        self.assertEqual(d["lxa"], {"size": 2, "sha256": hashlib.sha256(b"ab").hexdigest()})
+        d = self.diff_many({}, {"f": b"x"})[0]
+        self.assertIsNone(d["lxa"])
+
+    def test_a_reference_record_marked_missing_is_never_equal(self):
+        entries = [appfiles.normalise("gone")]
+        a = save_bundle(os.path.join(self.d, "a"), self.app, entries, False)
+        b = save_bundle(os.path.join(self.d, "b"), self.app, entries, False)
+        with self.assertRaisesRegex(appfiles.CompareError, "reference.*gone"):
+            appfiles.compare(a, b)
+
+    def test_unchanged_shipped_file_is_refused(self):
+        shipped = os.path.join(self.d, "shipped")
+        write(shipped, "Doc", b"as delivered")
+        write(self.app, "doc", b"as delivered")
+        entry = appfiles.normalise({"path": "doc", "ignore": [{"offset": 0, "length": 2, "why": "x"}]})
+        baseline = lambda rel: appfiles.locate(shipped, rel)  # noqa: E731
+        with self.assertRaisesRegex(ValueError, "doc was not changed by the app"):
+            appfiles.collect(self.app, [entry], self.b, True, baseline=baseline)
+        self.assertFalse(os.path.exists(os.path.join(self.b, "files")))
+        write(self.app, "doc", b"As delivered")       # even an ignored byte is a write
+        appfiles.collect(self.app, [entry], self.b, True, baseline=baseline)
+        write(self.app, "new", b"x")                  # not shipped: nothing to compare with
+        appfiles.collect(self.app, [appfiles.normalise("new")], self.b, True, baseline=baseline)
+
+    def tree_json(self):
+        tp = os.path.join(self.d, "tree.json")
+        with open(tp, "w") as f:
+            json.dump({"schema": "lxa-tree/1", "backend": "lxa", "screens": []}, f)
+        return tp
+
+    def test_a_snapshot_without_files_drops_old_content(self):
+        write(self.b, "files/0.bin", b"compiled")
+        bundle.write_bundle(self.b, "lxa", "s", "saved", None, self.tree_json())
+        self.assertFalse(os.path.exists(os.path.join(self.b, "files")))
+
+    def test_validate_rejects_content_no_record_allows(self):
+        write(self.app, "prog", b"code")
+        records = appfiles.collect(self.app, [appfiles.normalise({"path": "prog", "hash_only": True})],
+                                   self.b, True)
+        bundle.write_bundle(self.b, "lxa", "s", "saved", None, self.tree_json(), app_files=records)
+        self.assertEqual(bundle.validate_bundle(self.b), [])
+        write(self.b, "files/0.bin", b"code")
+        self.assertEqual(bundle.validate_bundle(self.b), ["files/0.bin: content stored for a hash_only file"])
+        os.rename(os.path.join(self.b, "files", "0.bin"), os.path.join(self.b, "files", "7.bin"))
+        self.assertEqual(bundle.validate_bundle(self.b), ["files/7.bin: not listed in app_files"])
 
     def test_hash_only_stores_no_content(self):
         write(self.app, "prog", b"\0\0\3\xf3")
@@ -134,7 +187,7 @@ class AppFiles(unittest.TestCase):
                                        {"offset": 0, "length": 1, "why": "x"}]})],
                                    [])):
             b = save_bundle(os.path.join(self.d, "b%d" % i), self.app, other, True)
-            with self.assertRaisesRegex(appfiles.StaleSettings, "re-promote"):
+            with self.assertRaisesRegex(appfiles.CompareError, "re-promote"):
                 appfiles.compare(a, b)
 
 
@@ -198,6 +251,71 @@ class Consumers(unittest.TestCase):
         with open(os.path.join(run, rows[0]["compare"])) as f:
             sigs = cluster.signatures("s", json.load(f))
         self.assertEqual([(s[0], s[1]) for s in sigs], [("s: saved file f content", ("dos", "file"))])
+
+
+class StaleReport(unittest.TestCase):
+    """One stale snapshot is an error row, the rest of the report survives."""
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        self.run_dir = os.path.join(self.d, "run")
+        app = os.path.join(self.d, "app")
+        write(app, "f", b"x")
+        src = os.path.join(self.d, "src")
+        os.makedirs(src)
+        for scn, hash_only in (("a-stale", True), ("b-good", False)):
+            for side in ("lxa", "ref"):
+                out = os.path.join(self.run_dir, scn, side, "startup")
+                shutil.copytree(make_bundle(src, side, bytes(32 * 16)), out, dirs_exist_ok=True)
+                entry = appfiles.normalise({"path": "f", "hash_only": hash_only and side == "lxa"})
+                records = appfiles.collect(app, [entry], out, True)
+                with open(os.path.join(out, "meta.json")) as f:
+                    meta = json.load(f)
+                meta["app_files"] = records
+                with open(os.path.join(out, "meta.json"), "w") as f:
+                    json.dump(meta, f)
+        self.cdir = os.path.join(self.run_dir, "a-stale", "compare", "startup")
+        write(self.cdir, "compare.json", b'{"verdict": "identical", "tree": []}')
+        write(self.cdir, "composite.png", b"old")
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def error_compare(self):
+        report.build(self.run_dir)
+        with open(os.path.join(self.cdir, "compare.json")) as f:
+            return json.load(f)
+
+    def test_report_keeps_going_and_names_the_error(self):
+        rows = report.build(self.run_dir)
+        self.assertEqual([(r["scenario"], r["verdict"]) for r in rows],
+                         [("a-stale", "error"), ("b-good", "identical")])
+        self.assertIn("re-promote", rows[0]["error"])
+        self.assertEqual((rows[0]["stdout_equal"], rows[0]["files_equal"]), (False, False))
+        self.assertTrue(os.path.exists(os.path.join(self.run_dir, "compare-summary.json")))
+        self.assertFalse(os.path.exists(os.path.join(self.cdir, "composite.png")))
+        with open(os.path.join(self.run_dir, "report.html")) as f:
+            self.assertIn("re-promote", f.read())
+        self.assertEqual(self.error_compare()["verdict"], "error")
+
+    def test_rating_cluster_and_sweep_do_not_take_it_for_equal(self):
+        c = self.error_compare()
+        ok = {"ok": True, "steps": [{"ok": True}, {"ok": True}]}
+        steps = [("launch", {}), ("snapshot", {})]
+        rating, ev = compat.rate_scenario(steps, ok, ok, {"startup": c}, None)
+        self.assertEqual(rating, "silver")
+        self.assertIn("re-promote", ev["reason"])
+        self.assertEqual([s[0] for s in cluster.signatures("a-stale", c)], ["a-stale: comparison failed"])
+        sdir = os.path.join(self.run_dir, "a-stale")
+        for side in ("lxa", "ref"):
+            write(sdir, side + "/result.json", json.dumps(dict(ok, snapshots=["startup"])).encode())
+        self.assertEqual(sweep.app_severity(self.run_dir, "a-stale")[0], "error")
+
+    def test_report_command_fails(self):
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            rc = cli.cmd_report(argparse.Namespace(out=self.run_dir, html=None))
+        self.assertEqual(rc, 1)
+        self.assertIn("re-promote", out.getvalue())
 
 
 class ScenarioFiles(unittest.TestCase):

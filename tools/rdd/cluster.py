@@ -41,6 +41,7 @@ SUSPECT = {
     "text": ("application rendering", "Text()"),
     "stdout": ("dos", "output"),
     "files": ("dos", "file"),
+    "error": ("rdd", "compare"),
 }
 
 GEOMETRY = {"left", "top", "width", "height"}
@@ -53,6 +54,8 @@ def _fmt(v):
 
 def signatures(scenario, res):
     """compare.json -> [(signature, suspect, evidence, golden key or None)]"""
+    if res.get("verdict") == "error":
+        return [("%s: comparison failed" % scenario, SUSPECT["error"], "%s: %s" % (scenario, res["error"]), None)]
     out = []
     folded = defaultdict(int)
     folded_keys = {}

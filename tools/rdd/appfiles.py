@@ -16,8 +16,9 @@ KEYS = {"path", "hash_only", "ignore"}
 IGNORE_KEYS = {"offset", "length", "why"}
 
 
-class StaleSettings(ValueError):
-    """Two bundles were not taken with the same `files` list."""
+class CompareError(ValueError):
+    """Two bundles whose saved files cannot be compared: different `files`
+    settings, or a reference without the file."""
 
 
 def normalise(entry):
@@ -80,10 +81,17 @@ def _mask(data, ignore):
     return bytes(data)
 
 
-def collect(app_dir, entries, bundle_dir, require):
+def _read(path):
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def collect(app_dir, entries, bundle_dir, require, baseline=None):
     """Records of the normalised `entries`, the content of those without
     hash_only stored in the bundle.  `require` (reference): a missing file is
-    an error, otherwise it is recorded as missing."""
+    an error, otherwise it is recorded as missing.  `baseline(path)` (reference)
+    names the host file that was there before the program ran, or None: a file
+    still identical to it was never saved, which is an error."""
     cdir = os.path.join(bundle_dir, CONTENT_DIR)
     shutil.rmtree(cdir, ignore_errors=True)
     records = []
@@ -94,8 +102,11 @@ def collect(app_dir, entries, bundle_dir, require):
                 raise FileNotFoundError("the app saved no file %r in %s" % (e["path"], app_dir))
             records.append({"path": e["path"], "missing": True})
             continue
-        with open(src, "rb") as f:
-            data = _mask(f.read(), e["ignore"])
+        raw = _read(src)
+        before = baseline(e["path"]) if baseline else None
+        if before is not None and raw == _read(before):
+            raise ValueError("%s was not changed by the app" % e["path"])
+        data = _mask(raw, e["ignore"])
         records.append({"path": e["path"], "size": len(data), "sha256": hashlib.sha256(data).hexdigest(),
                         "hash_only": e["hash_only"], "ignore": e["ignore"]})
         if not e["hash_only"]:
@@ -109,6 +120,20 @@ def content_path(bundle_dir, index):
     return os.path.join(bundle_dir, CONTENT_DIR, "%d.bin" % index)
 
 
+def content_problems(bundle_dir, records):
+    """Stored content that does not match the records: missing, or a file
+    under files/ that no record allows (it must not reach a golden)."""
+    stored = {content_path(bundle_dir, i) for i, r in enumerate(records)
+              if not (r.get("missing") or r.get("hash_only"))}
+    hashed = {content_path(bundle_dir, i) for i, r in enumerate(records) if r.get("hash_only")}
+    found = {os.path.join(root, name) for root, _, names in os.walk(os.path.join(bundle_dir, CONTENT_DIR))
+             for name in names}
+    rel = lambda p: os.path.relpath(p, bundle_dir)  # noqa: E731
+    return (["missing %s" % rel(p) for p in sorted(stored - found)]
+            + ["%s: %s" % (rel(p), "content stored for a hash_only file" if p in hashed
+                           else "not listed in app_files") for p in sorted(found - stored)])
+
+
 def _records(bundle_dir):
     """{path: (index, record)} of a bundle; empty when it has no app_files."""
     with open(os.path.join(bundle_dir, "meta.json")) as f:
@@ -117,11 +142,13 @@ def _records(bundle_dir):
 
 
 def _first_offset(lpath, rpath):
-    with open(lpath, "rb") as f:
-        a = f.read()
-    with open(rpath, "rb") as f:
-        b = f.read()
+    a, b = _read(lpath), _read(rpath)
     return next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+
+
+def _value(record):
+    """What a difference reports for one side; None: no file."""
+    return None if record.get("missing") else {"size": record["size"], "sha256": record["sha256"]}
 
 
 def _settings(record):
@@ -129,30 +156,28 @@ def _settings(record):
 
 
 def compare(lpath, rpath):
-    """Differences of the saved files of two bundle directories:
-    [{"path", "kind": "missing"|"size"|"content", "lxa", "ref", "first_offset"}]
-    with sizes (None: no file) or, for "content", SHA-256 sums."""
+    """Differences of the saved files of two bundle directories (lxa,
+    reference): [{"path", "kind": "missing"|"size"|"content", "lxa", "ref",
+    "first_offset"}] where lxa and ref are {"size", "sha256"} of the masked
+    content, or None for no file."""
     lrec, rrec = _records(lpath), _records(rpath)
     out = []
     for path in sorted(set(lrec) | set(rrec)):
         li, a = lrec.get(path, (None, None))
         ri, b = rrec.get(path, (None, None))
-        missing = a is not None and b is not None and bool(a.get("missing") or b.get("missing"))
-        if a is None or b is None or (not missing and _settings(a) != _settings(b)):
-            raise StaleSettings("saved file %s: %s and %s were taken with different `files` settings; "
-                                "re-promote the golden (or repeat the reference run)" % (path, lpath, rpath))
-        if missing:
-            if a.get("missing") and b.get("missing"):
-                continue
-            kind, lv, rv = "missing", a.get("size"), b.get("size")
-        elif a["size"] != b["size"]:
-            kind, lv, rv = "size", a["size"], b["size"]
-        elif a["sha256"] != b["sha256"]:
-            kind, lv, rv = "content", a["sha256"], b["sha256"]
-        else:
-            continue
+        if b is not None and b.get("missing"):
+            raise CompareError("the reference bundle %s has no saved file %s" % (rpath, path))
+        if a is None or b is None or (not a.get("missing") and _settings(a) != _settings(b)):
+            raise CompareError("saved file %s: %s and %s were taken with different `files` settings; "
+                               "re-promote the golden (or repeat the reference run)" % (path, lpath, rpath))
         offset = None
-        if not missing and not a["hash_only"]:
-            offset = _first_offset(content_path(lpath, li), content_path(rpath, ri))
-        out.append({"path": path, "kind": kind, "lxa": lv, "ref": rv, "first_offset": offset})
+        if a.get("missing"):
+            kind = "missing"
+        elif _value(a) == _value(b):
+            continue
+        else:
+            kind = "size" if a["size"] != b["size"] else "content"
+            if not a["hash_only"]:
+                offset = _first_offset(content_path(lpath, li), content_path(rpath, ri))
+        out.append({"path": path, "kind": kind, "lxa": _value(a), "ref": _value(b), "first_offset": offset})
     return out

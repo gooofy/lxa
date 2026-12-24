@@ -49,7 +49,7 @@ def gen():
     print("%d sweep scenarios in %s" % (n, os.path.relpath(SWEEP_SCN, ROOT)))
 
 
-SEVERITY = ["crash", "no-window", "tree", "pixels", "identical", "untested"]
+SEVERITY = ["crash", "no-window", "error", "tree", "pixels", "identical", "untested"]
 
 
 def app_severity(run, scn):
@@ -79,6 +79,8 @@ def app_severity(run, scn):
         diffs["tree"] += len(c["tree"])
         diffs["pixels"] += (c.get("pixels") or {}).get("diff_pixels") or 0
         v = c["verdict"]
+        if v == "error":
+            diffs["reason"] = c["error"]
         v = "pixels" if v in ("output", "files") else v
         if SEVERITY.index(v) < SEVERITY.index(worst):
             worst = v

@@ -126,6 +126,9 @@ def rate_scenario(steps, lxa_res, ref_res, compares, golden=None):
         return "bronze", dict(ev, reason="lxa failed at step %d (%s), reference passed it" % (lr, steps[lr][0]))
     verdicts = {s: c.get("verdict") for s, c in sorted(compares.items())}
     ev["verdicts"] = verdicts
+    errors = [c.get("error") for c in compares.values() if c.get("verdict") == "error"]
+    if errors:
+        return "silver", dict(ev, reason="comparison failed: %s" % errors[0])
     if lr < n or not compares:
         return "silver", dict(ev, reason="no snapshot to compare" if not compares else "lxa stopped early")
     if all(v == "identical" for v in verdicts.values()) and rr == n:
