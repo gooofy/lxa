@@ -231,6 +231,21 @@ static int word_eq( const char *s, int len, const char *w )
    return 1;
 }
 
+/* atol() for counted text: a streng's value has no terminating NUL, so
+ * atol() on it would go on into whatever follows in memory */
+static long counted_atol( const char *s, int len )
+{
+   char buf[32];
+
+   if ( len < 0 )
+      len = 0;
+   if ( len > (int) sizeof( buf ) - 1 )
+      len = sizeof( buf ) - 1;
+   memcpy( buf, s, len );
+   buf[len] = '\0';
+   return atol( buf );
+}
+
 void lxa_arexx_options( tsd_t *TSD, streng *opts )
 {
    const char *s = opts->value;
@@ -264,7 +279,7 @@ void lxa_arexx_options( tsd_t *TSD, streng *opts )
    if ( word_eq( s + w0, w1 - w0, "RESULTS" ) )
       lxa_ax_set_results( !no );
    else if ( word_eq( s + w0, w1 - w0, "FAILAT" ) )
-      lxa_ax_set_failat( atol( s + i ) );
+      lxa_ax_set_failat( counted_atol( s + i, len - i ) );
    else if ( word_eq( s + w0, w1 - w0, "PROMPT" ) )
       lxa_ax_set_prompt( s + i, len - i );
    else if ( word_eq( s + w0, w1 - w0, "CACHE" ) )
@@ -311,7 +326,7 @@ void lxa_arexx_command_done( tsd_t *TSD, const streng *cmd, int rc_code,
                        0, rc_value ? VFLAG_STR : VFLAG_NUM );
    if ( !rc_code )
       return;
-   rc = rc_value ? atol( rc_value->value ) : 0;
+   rc = rc_value ? counted_atol( rc_value->value, rc_value->len ) : 0;
    traps = gettraps( TSD, TSD->currlevel );
    type = ( rc_code == RXFLAG_FAILURE ) ? SIGNAL_FAILURE : SIGNAL_ERROR;
    if ( type == SIGNAL_FAILURE && !traps[SIGNAL_FAILURE].on_off )

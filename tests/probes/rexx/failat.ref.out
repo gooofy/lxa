@@ -1,0 +1,11 @@
+-- options failat
+failat 10: rc=0
+  out: nosuchcommand: Unknown command
+  out: nosuchcommand failed returncode 10
+  out:   1 *-* address command 'nosuchcommand';
+  out: +++ Command returned 10
+  out: 10
+failat 11: rc=0
+  out: nosuchcommand: Unknown command
+  out: nosuchcommand failed returncode 10
+  out: 10
