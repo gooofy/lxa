@@ -104,7 +104,7 @@ AROS code must **not** be copied or ported into lxa: its licence (AROS Public Li
 | **M2** | Ground-truth the existing suite + conformance gallery | Quality → Compatibility | 220–224 |
 | **M3** | Breadth: app corpus, compat DB, sweeps, trace diff | Compatibility | 230–239, 244 |
 | **M4** | RTG / Picasso96 (complete) | Compatibility (reclassified, see M4) | 240–243, 246 |
-| **M5W** | App workflows: usable for an evening, not only startable | Compatibility | 280–282 |
+| **M5W** | App workflows: usable for an evening, not only startable | Compatibility | 280 (complete), 281, 282 |
 | **M5** | Close the facades: system-library completeness (own implementations; AROS as a reference only) | Compatibility | 250–259, 283–288 |
 | **M6** | WINE-like desktop integration | New features | 260–265 |
 | **M7** | Dev platform, toolkits, performance | New features / Performance | 270, 271, 273–276, 289 |
@@ -116,7 +116,7 @@ M0 and M1 are on the critical path: nothing in M2 and later is efficient without
 ## Next Phase
 
 > **M5W — App Workflows**, in this order:
-> 1. **280** (harness), **281** (KickPascal pilot), **282** (sweep).
+> 1. **281** (KickPascal pilot), **282** (sweep).
 > 2. The phases the sweep finds (290 on).
 > 3. **276** with the cheap speed wins of **274** (start with `cpu_instr_callback`).
 > 4. **258**, **253**, **254**; the sweep may move these three forward.
@@ -124,7 +124,7 @@ M0 and M1 are on the critical path: nothing in M2 and later is efficient without
 >
 > Later: FreeAction (**289**), AQB, JIT (**275**), bootable system.
 >
-> M0–M4 are complete; in M5, Phases 250 (v0.13.0), 251 (v0.13.1) and 252 (v0.14.0) are closed.
+> M0–M4 and Phase 280 (workflow harness, v0.14.1) are complete; in M5, Phases 250 (v0.13.0), 251 (v0.13.1) and 252 (v0.14.0) are closed.
 
 ---
 
@@ -169,13 +169,6 @@ Complete (Phases 230–239, 244, v0.11.88); see the summary table.  The Fred Fis
 ## M5W — App Workflows
 
 From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-workflows-design.md`, plan `doc/plans/2026-12-24-app-workflows.md`). Twelve apps, each with a scenario that edits, saves and reloads (and compiles and runs, for the languages) on lxa and the reference.
-
-### Phase 280 — Workflow harness
-**Class**: Quality (RDD infrastructure). Objective: a scenario can test an app's saved files across a restart, and ratings say what they were measured on.
-- [ ] Scenarios collect the files an app saves and compare them; ignored bytes are named with a reason.
-- [ ] A `restart` step (quit and launch again, files kept) and seeded files.
-- [ ] `rdd compat` records the coverage of each rating (`startup` or `workflow`).
-- [ ] Gate: the harness unit tests and the restart self-test scenario pass on both backends.
 
 ### Phase 281 — KickPascal pilot
 **Class**: Compatibility. Objective: the user can spend an evening in KickPascal without hitting a wall.
@@ -441,3 +434,4 @@ KickPascal's part is done early, in Phase 281.
 | 250 | rexxsyslib.library + ARexx: rexxsyslib as lxa's own disk library (RexxMsg and argstring functions, Lock/UnlockRexxBase, the `rl_*` base fields and lists as on 3.1; probe `rexx/syslib`); Regina REXX 3.9.6 (LGPL, `src/regina/`, `README.lxa`) vendored as the ARexx interpreter `SYS:System/ARexx` with an ARexx personality (ARexx error numbers/texts, the 1.15 built-in set, Library List and function hosts, clip list, RC/FAILAT/RESULT, PARSE SOURCE, REXX: search, HI/TS/TE); `SYS:System/RexxMast` (the REXX port, one interpreter process per program from a pool of restored seglists) and `SYS:Rexxc` (RX, RXC, RXSET, RXLIB, HI, TS, TE, TCO, TCC, WaitForPort); `REXX:` assign; dos.library `dl_TimeReq`; LoadSeg reads reloc tables in blocks; probe `rexx/rexxmast` (results, builtins, conditions, error texts, host commands, function hosts, clips, script files, `rx` to a program's port) equal to 3.1. | v0.13.0 |
 | 251 | commodities.library + input.device task: input.device runs its handler chain in its own task (priority 20), woken by the level-3 interrupt only when there is work (input, IntuiTick, IECLASS_TIMER), and IND_WRITEEVENT is processed there (probe `input/handlertask`: handlers and custom objects may AllocMem, custom objects run with interrupts enabled); Intuition honours handlers that swallow mouse buttons and moves (golden `InputSwallow/interactive-input_swallow`); commodities' reserved vectors (-24, -108, five trailing slots) are one `moveq #0,d0` routine as on 3.1 (probe `commodities/reserved`); CXCMD_LIST_CHG to Exchange on CxBroker, broker ActivateCxObj and deletion, BrokerCommand(NULL) to the broker "Exchange" (probe `commodities/listchg`); GfxBase->copinit is 3.1's 192-byte table (probe `graphics/copinit`; Fish KCommodity scanned it from NULL inside Forbid and hung); a GadTools cycle gadget posts one GADGETUP per click; gadget ghosting is aligned to the screen bitmap; an interrupt that cannot reschedule (Forbid, supervisor code) sets SFF_SAR for Permit()/Enable() (probe `exec/systasks`); scenario option `wb31: true` (`WB31:` = the Workbench 3.1 partition on both sides). Gate: WB 3.1 Exchange lists, hides/shows, disables/enables and removes a broker (golden `ExchangeGate/exchange-gate`, identical to 3.1). | v0.13.1 |
 | 252 | BOOPSI class completeness: itexticlass, frbuttonclass, groupgclass, pointerclass and a complete sysiclass; buttongclass/propgclass objects as 3.1's GTYP_CUSTOMGADGETs (probes `intuition/gclassnew`, `iclassnew`, `btnrender`); Intuition drives custom gadgets with GM_HITTEST/GM_GOACTIVE/GM_HANDLEINPUT incl. timer events (goldens `CustGadInput`, `GadClassInput`: colorwheel/gradientslider/tapedeck events as on 3.1); ObtainGIRPort hands out a RastPort copy (Typeface's preview window keeps its font); system requesters with frbuttonclass buttons on the caller's IntuiTexts plus 3.1's trailing gadget whose image draws the body (probe `intuition/sysreq`); old-look window images and pens, title position per resolution (`intuition/wintitle`), sysiclass images scaled to the screen font: MENUCHECK/AMIGAKEY (`sysiscaled`) and window/screen gadgets stretched to IA_Height by row maps from the reference (`sysiheight`, `tools/rdd/sysitable.py`). Gallery goldens screen-lores/menus-old/menus-topaz11/prefs-fontpal/Typeface at 0 pixels; residue (colorwheel hue precision, one old-look size-gadget column) to Phase 259, the MaxonCPP about window size to 253. | v0.14.0 |
+| 280 | Workflow harness (RDD): a snapshot's `files` compares what an app saved (ignored bytes need a reason; known differences are listed per file in the golden); `restart` and `app.seed` on both backends (`tests/scenarios/workflows/restart-selftest.yaml`); run output is deleted only where the runner made it; ratings state their coverage (`startup` or `workflow`, top-level `workflow_ratings`), and a drop is a lower rating at the same coverage or lost workflow coverage. No ROM or host code changed. | v0.14.1 |
