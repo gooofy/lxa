@@ -100,3 +100,71 @@ in memory after CloseLibrary = TRUE
 all its memory is free = TRUE
 OpenLibrary from a task = non-NULL
 the memory behind its Task is untouched = TRUE
+-- ASL.library
+OpenLibrary, not in memory = NULL
+in LibList = 0
+OpenLibrary, not in memory = NULL
+in LibList = 0
+OpenLibrary, in memory = NULL
+in LibList = 1
+in LibList after a failed allocation = 0
+-- Iffparse.Library
+OpenLibrary, not in memory = NULL
+in LibList = 0
+OpenLibrary, not in memory = NULL
+in LibList = 0
+OpenLibrary, in memory = NULL
+in LibList = 1
+in LibList after a failed allocation = 0
+-- Commodities.library
+OpenLibrary, not in memory = NULL
+in LibList = 0
+OpenLibrary, not in memory = NULL
+in LibList = 0
+OpenLibrary, in memory = NULL
+in LibList = 1
+in LibList after a failed allocation = 0
+-- Locale.library
+OpenLibrary, not in memory = NULL
+in LibList = 1
+OpenLibrary, not in memory = NULL
+in LibList = 1
+OpenLibrary, in memory = NULL
+in LibList = 1
+in LibList after a failed allocation = 1
+-- asl
+OpenLibrary, not in memory = NULL
+in LibList = 0
+OpenLibrary, not in memory = NULL
+in LibList = 0
+OpenLibrary, in memory = NULL
+in LibList = 1
+in LibList after a failed allocation = 0
+-- LIBS:asl.library
+OpenLibrary, not in memory = non-NULL
+in LibList = 1
+OpenLibrary, not in memory = non-NULL
+in LibList = 1
+OpenLibrary, in memory = non-NULL
+in LibList = 1
+in LibList after a failed allocation = 0
+-- LIBS:ASL.library
+OpenLibrary, not in memory = NULL
+in LibList = 0
+OpenLibrary, not in memory = NULL
+in LibList = 0
+OpenLibrary, in memory = NULL
+in LibList = 1
+in LibList after a failed allocation = 0
+-- LIBS:asl
+OpenLibrary, not in memory = NULL
+in LibList = 0
+OpenLibrary, not in memory = NULL
+in LibList = 0
+OpenLibrary, in memory = NULL
+in LibList = 1
+in LibList after a failed allocation = 0
+-- init fails
+OpenLibrary = NULL
+T:lxaprobe.library: bytes lost in 20 opens = 0
+cybergraphics.library: bytes lost in 20 opens = 0

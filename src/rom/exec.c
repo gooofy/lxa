@@ -4617,6 +4617,17 @@ void _exec_Vacate ( register struct ExecBase * SysBase __asm("a6"),
     DPRINTF (LOG_DEBUG, "_exec: Vacate complete (released semaphore)\n");
 }
 
+/* the name behind the last '/' or ':' of a path */
+static const char *exec_file_part (const char *path)
+{
+    const char *part = path;
+
+    for (; *path; path++)
+        if (*path == '/' || *path == ':')
+            part = path + 1;
+    return part;
+}
+
 struct Library * _exec_OpenLibrary ( register struct ExecBase *SysBase __asm("a6"),
                                                      register CONST_STRPTR     libName  __asm("a1"),
                                                      register ULONG            version  __asm("d0"))
@@ -4639,12 +4650,10 @@ struct Library * _exec_OpenLibrary ( register struct ExecBase *SysBase __asm("a6
         /* a library loaded as "gadgets/colorwheel.gadget" is called
          * "colorwheel.gadget": AmigaOS 3.1 finds it again by the name's
          * file part (tests/probes/colorwheel/class.c) */
-        CONST_STRPTR part = libName, p;
-        for (p = libName; *p; p++)
-            if (*p == '/' || *p == ':')
-                part = p + 1;
-        if (part != libName && *part)
-            lib = (struct Library *) FindName (&SysBase->LibList, part);
+        const char *part = exec_file_part ((const char *)libName);
+
+        if (part != (const char *)libName && *part)
+            lib = (struct Library *) FindName (&SysBase->LibList, (STRPTR)part);
     }
 
     Permit();
@@ -4706,30 +4715,6 @@ struct Library * _exec_OpenLibrary ( register struct ExecBase *SysBase __asm("a6
              segList = LoadSeg((STRPTR)libPath);
          }
         
-        if (!segList)
-        {
-            /* Try with .library extension if not already present */
-            const char *dot = (const char *)libName;
-            while (*dot && *dot != '.') dot++;
-            if (!*dot)
-            {
-                if (hasPath)
-                {
-                    strcpy(libPath, (const char *)libName);
-                    strcat(libPath, ".library");
-                }
-                else
-                {
-                    strcpy(libPath, "LIBS:");
-                    strcat(libPath, (const char *)libName);
-                    strcat(libPath, ".library");
-                }
-                
-                DPRINTF (LOG_DEBUG, "_exec: OpenLibrary: trying to load %s\n", libPath);
-                segList = LoadSeg((STRPTR)libPath);
-            }
-        }
-
         /* After LIBS: AmigaOS 3.1 tries the plain name, relative to the
          * caller's current directory (probe exec/libpath; Fish ParM
          * SetMouse, WhatIs For keep their library next to the program) */
@@ -4810,40 +4795,48 @@ struct Library * _exec_OpenLibrary ( register struct ExecBase *SysBase __asm("a6
                 seg = *((BPTR *)BADDR(seg));
             }
             
+            /* AmigaOS 3.1 looks at the RomTag before it calls the init
+             * routine: a library whose name is not spelled like the one
+             * asked for, or that is too old, is unloaded (probes
+             * exec/disklibs, liblife) */
+            const char *part = exec_file_part ((const char *)libName);
+
+            if (!res)
+                LPRINTF (LOG_ERROR, "_exec: OpenLibrary: no RomTag found in %s\n", libPath);
+            else if (!res->rt_Name || strcmp (res->rt_Name, part) ||
+                     (WORD)res->rt_Version < (WORD)version)
+                res = NULL;
+
             if (res)
             {
-                const char *base = (const char *)libName, *c;
-                struct Library *found;
-
-                for (c = base; *c; c++)
-                    if (*c == ':' || *c == '/')
-                        base = c + 1;
-
                 /* another task may have loaded the same library while this
                  * one waited for the file */
                 Forbid();
-                lib = (struct Library *)FindName(&SysBase->LibList, (STRPTR)base);
+                lib = (struct Library *)FindName(&SysBase->LibList, (STRPTR)part);
                 Permit();
                 if (lib)
                     UnLoadSeg(segList);
                 else
-                    /* Initialize the library using InitResident */
-                    lib = (struct Library *)InitResident(res, segList);
+                {
+                    APTR result = InitResident(res, segList);
 
-                /* The library is looked up by name once its init routine
-                 * has run: AmigaOS 3.1 opens it even when the routine
-                 * returns something else than the base (probe
-                 * exec/libinit; Fish mmv8.library returns 1). */
-                Forbid();
-                found = (struct Library *)FindName(&SysBase->LibList, (STRPTR)base);
-                Permit();
-                if (found)
-                    lib = found;
+                    /* The library is looked up by name once its init routine
+                     * has run: AmigaOS 3.1 opens it even when the routine
+                     * returns something else than the base (probe
+                     * exec/libinit; Fish mmv8.library returns 1). */
+                    Forbid();
+                    lib = (struct Library *)FindName(&SysBase->LibList, (STRPTR)part);
+                    Permit();
+                    if (!lib && !result)
+                        UnLoadSeg(segList);     /* it could not initialise */
+                }
 
                 if (isProcess)
                     caller->pr_Result2 = callerIoErr;
 
-                if (lib && (WORD)lib->lib_Version >= (WORD)version)
+                if (lib && (WORD)lib->lib_Version < (WORD)version)
+                    lib = NULL;
+                if (lib)
                 {
                     /* Call the library's Open function */
                     struct JumpVec *jv = &(((struct JumpVec *)(lib))[-1]);
@@ -4852,19 +4845,9 @@ struct Library * _exec_OpenLibrary ( register struct ExecBase *SysBase __asm("a6
 
                     DPRINTF (LOG_DEBUG, "_exec: OpenLibrary: successfully loaded %s from disk, lib=0x%08lx\n", libName, lib);
                 }
-                else if (lib && (WORD)lib->lib_Version < (WORD)version)
-                {
-                    DPRINTF (LOG_DEBUG, "_exec: OpenLibrary: loaded library version %ld < requested %ld\n",
-                             lib->lib_Version, version);
-                    RemLibrary(lib);
-                    lib = NULL;
-                }
             }
             else
-            {
-                LPRINTF (LOG_ERROR, "_exec: OpenLibrary: no RomTag found in %s\n", libPath);
                 UnLoadSeg(segList);
-            }
         }
         
         if (!lib)

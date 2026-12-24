@@ -10,6 +10,9 @@
  * - its memory comes back; opened again it is loaded again;
  * - once loaded it is found whatever drawer the name has, not loaded and
  *   without a file: NULL.
+ * - the spelling counts: another case, or no ".library", is not opened,
+ *   not even the library that is in memory, and nothing stays loaded;
+ * - an init routine that fails leaves nothing loaded either.
  * locale.library is never expunged: it stays patched into the system.
  *
  * Not printed: lib_OpenCnt.  3.1's asl, commodities and locale keep a count
@@ -19,10 +22,15 @@
 #include <exec/execbase.h>
 #include <exec/libraries.h>
 #include <exec/memory.h>
+#include <dos/dos.h>
 #include <clib/exec_protos.h>
+#include <clib/dos_protos.h>
 #include <inline/exec.h>
+#include <inline/dos.h>
 #include "probe.h"
 #include "subtask.h"
+#include "liblife/log.h"
+#include "liblife/lxaprobe_library.h"
 
 static struct Library *find(const char *name)
 {
@@ -87,6 +95,62 @@ static void opener(void)
     g_lib = OpenLibrary((STRPTR)g_name, 37);
     Forbid();                       /* until the task is gone */
     Signal(g_main, SIGBREAKF_CTRL_F);
+}
+
+static int nodes(const char *name)
+{
+    struct Node *n;
+    int c = 0;
+
+    Forbid();
+    for (n = SysBase->LibList.lh_Head; n->ln_Succ; n = n->ln_Succ) {
+        const char *a = n->ln_Name, *b = name;
+        while (*a && *a == *b)
+            a++, b++;
+        if (*a == *b)
+            c++;
+    }
+    Permit();
+    return c;
+}
+
+static void spelling(const char *name, const char *real)
+{
+    struct Library *l, *m;
+    int i;
+
+    P_SECTION(name);
+    failing_alloc(0);
+    for (i = 0; i < 2; i++) {
+        l = OpenLibrary((STRPTR)name, 37);
+        P_NULL("OpenLibrary, not in memory", l);
+        P_LONG("in LibList", nodes(real));
+        if (l)
+            CloseLibrary(l);
+    }
+    m = OpenLibrary((STRPTR)real, 37);
+    l = OpenLibrary((STRPTR)name, 37);
+    P_NULL("OpenLibrary, in memory", l);
+    P_LONG("in LibList", nodes(real));
+    if (l)
+        CloseLibrary(l);
+    CloseLibrary(m);
+    failing_alloc(0);
+    P_LONG("in LibList after a failed allocation", nodes(real));
+}
+
+static void lost(const char *name)
+{
+    ULONG before;
+    int i;
+
+    CloseLibrary(OpenLibrary((STRPTR)name, 0));
+    failing_alloc(0);
+    before = AvailMem(MEMF_ANY);
+    for (i = 0; i < 20; i++)
+        CloseLibrary(OpenLibrary((STRPTR)name, 0));
+    probe_s(name);
+    P_LONG(": bytes lost in 20 opens", (LONG)(before - AvailMem(MEMF_ANY)));
 }
 
 int main(void)
@@ -201,6 +265,35 @@ int main(void)
         if (g_lib)
             CloseLibrary(g_lib);
         failing_alloc(0);
+    }
+
+    spelling("ASL.library", "asl.library");
+    spelling("Iffparse.Library", "iffparse.library");
+    spelling("Commodities.library", "commodities.library");
+    spelling("Locale.library", "locale.library");
+    spelling("asl", "asl.library");
+    spelling("LIBS:asl.library", "asl.library");
+    spelling("LIBS:ASL.library", "asl.library");
+    spelling("LIBS:asl", "asl.library");
+
+    P_SECTION("init fails");
+    {
+        static struct Log log;
+        BPTR fh = Open((STRPTR)"T:lxaprobe.library", MODE_NEWFILE);
+
+        if (!fh)
+            return 20;
+        Write(fh, (APTR)lxaprobe_library, sizeof(lxaprobe_library));
+        Close(fh);
+        log.port.mp_Node.ln_Name = (char *)LOG_NAME;
+        log.port.mp_Flags = PA_IGNORE;
+        log.mode = LOG_INIT_FAILS;
+        AddPort(&log.port);
+        P_NULL("OpenLibrary", OpenLibrary((STRPTR)"T:lxaprobe.library", 0));
+        lost("T:lxaprobe.library");
+        lost("cybergraphics.library");      /* there is no board */
+        RemPort(&log.port);
+        DeleteFile((STRPTR)"T:lxaprobe.library");
     }
     return 0;
 }
