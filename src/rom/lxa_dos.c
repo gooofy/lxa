@@ -12213,11 +12213,14 @@ void lxa_dos_io_settle(void)
         if (emucall3(EMU_CALL_DOS_IOSLEEP, (ULONG)me, end[0], end[1]))
         {
             lxa_io_sleeping++;
-            /* others whose time has come meanwhile */
-            lxa_io_wake(0);
             me->tc_SigWait = 0;         /* no Signal() wakes it */
             me->tc_State = TS_WAIT;
             Enqueue(&SysBase->TaskWait, &me->tc_Node);
+            /* those whose time has come meanwhile, this task too: it may
+             * have lost the CPU between IOCOST_TAKE and Disable().  It has
+             * to be on TaskWait by now, or its wake-up is lost (probe
+             * exec/loadrace). */
+            lxa_io_wake(0);
             asm volatile (
                 "   move.l  a5, -(a7)               \n"
                 "   move.l  4, a6                   \n"

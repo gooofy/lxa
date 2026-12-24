@@ -2581,6 +2581,8 @@ void _defaultTaskExitRC (LONG rc)
     }
 }
 
+extern ULONG lxa_io_sleeping;     /* tasks asleep in lxa_dos_io_settle() */
+
 void _exec_RemTask ( register struct ExecBase * SysBase __asm("a6"),
                                      register struct Task * task  __asm("a1"))
 {
@@ -2651,6 +2653,10 @@ void _exec_RemTask ( register struct ExecBase * SysBase __asm("a6"),
     {
         Disable();
         Remove(&task->tc_Node);
+        /* asleep in a file operation: nobody may wake it (probe
+         * exec/remsleep) */
+        if (lxa_io_sleeping && emucall2(EMU_CALL_DOS_IOWAKE, 2, (ULONG)task))
+            lxa_io_sleeping--;
         Enable();
     }
 
