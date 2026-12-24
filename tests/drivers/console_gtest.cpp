@@ -165,8 +165,35 @@ protected:
 
         EXPECT_NE(output.find("PASS"), std::string::npos) << "Test " << name << " did not report success";
     }
+
+    /* drag drag_write's window up and down in every frame, `rows' steps of
+     * three pixels; that and the frames before the button goes down decide
+     * how the drag meets the program.  These three all hung when input was
+     * handled with the console unit locked. */
+    void DragWhileWriting(int rows, int lead) {
+        const int x = 100, y = 64;
+
+        ASSERT_EQ(lxa_load_program("SYS:Tests/Console/drag_write", ""), 0);
+        ASSERT_TRUE(WaitForOutputContains("ready", 8000));
+        lxa_inject_mouse(x, y, 0, LXA_EVENT_MOUSEMOVE);
+        RunFrames(lead);
+        lxa_inject_mouse(x, y, LXA_MOUSE_LEFT, LXA_EVENT_MOUSEBUTTON);
+        RunFrames(2);
+        for (int i = 0; i < 400 && lxa_is_running(); i++) {
+            lxa_inject_mouse(x + (i % 2) * 3, y + (i % rows) * 3, LXA_MOUSE_LEFT, LXA_EVENT_MOUSEMOVE);
+            RunFrames(1);
+        }
+        lxa_inject_mouse(x, y, 0, LXA_EVENT_MOUSEBUTTON);
+
+        /* emulated time: 150 rounds take some 10 s, a deadlock forever */
+        EXPECT_EQ(lxa_run_until_exit(30000), 0) << "deadlock";
+        EXPECT_NE(GetOutput().find("PASS"), std::string::npos) << GetOutput();
+    }
 };
 
+TEST_F(ConsoleTest, DragWhileWriting7) { DragWhileWriting(7, 3); }
+TEST_F(ConsoleTest, DragWhileWriting20) { DragWhileWriting(20, 2); }
+TEST_F(ConsoleTest, DragWhileWriting23) { DragWhileWriting(23, 3); }
 TEST_F(ConsoleTest, CSICursor) { RunConsoleTest("csi_cursor"); }
 TEST_F(ConsoleTest, CSIUnit) { RunConsoleTest("csi_unit"); }
 TEST_F(ConsoleTest, SGRUnit) { RunConsoleTest("sgr_unit"); }

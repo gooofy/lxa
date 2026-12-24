@@ -358,7 +358,6 @@ void _input_device_VBlankHook(void)
  * libraries (Phase 251).  The level-3 interrupt only signals the task.
  */
 #define INPUT_SIGB_VBLANK  16   /* a VBlank: process input, IntuiTicks, timer events */
-#define INPUT_SIGB_EVENTS  17   /* process pending input now (WaitTOF, console) */
 #define INPUT_SIGB_WRITE   18   /* IND_WRITEEVENT requests are queued */
 #define INPUT_SIGB_CONSOLE 19   /* a console unit has input or damage (VBlank) */
 
@@ -391,16 +390,15 @@ void _input_device_task(void)
     struct Task *me = FindTask(NULL);
 
     AllocSignal(INPUT_SIGB_VBLANK);
-    AllocSignal(INPUT_SIGB_EVENTS);
     AllocSignal(INPUT_SIGB_WRITE);
     AllocSignal(INPUT_SIGB_CONSOLE);
     g_input_task = me;
 
     for (;;)
     {
-        ULONG sigs = Wait((1UL << INPUT_SIGB_VBLANK) | (1UL << INPUT_SIGB_EVENTS) |
-                          (1UL << INPUT_SIGB_WRITE) | (1UL << INPUT_SIGB_CONSOLE));
-        BOOL tick = FALSE;
+        ULONG sigs = Wait((1UL << INPUT_SIGB_VBLANK) | (1UL << INPUT_SIGB_WRITE) |
+                          (1UL << INPUT_SIGB_CONSOLE));
+        BOOL tick;
 
         if (sigs & (1UL << INPUT_SIGB_WRITE))
         {
@@ -421,19 +419,15 @@ void _input_device_task(void)
         if (sigs & (1UL << INPUT_SIGB_CONSOLE))
             _console_Service();
 
-        if (!(sigs & ((1UL << INPUT_SIGB_VBLANK) | (1UL << INPUT_SIGB_EVENTS))))
+        if (!(sigs & (1UL << INPUT_SIGB_VBLANK)))
             continue;
 
-        if (sigs & (1UL << INPUT_SIGB_VBLANK))
-        {
-            Disable();
-            tick = g_input_tick;
-            g_input_tick = FALSE;
-            Enable();
-        }
+        Disable();
+        tick = g_input_tick;
+        g_input_tick = FALSE;
+        Enable();
         _intuition_InputTaskWork(tick);
-        if (sigs & (1UL << INPUT_SIGB_VBLANK))
-            _input_device_VBlankHook();
+        _input_device_VBlankHook();
     }
 }
 
@@ -475,19 +469,6 @@ void _input_device_VBlankSignal(void)
         _intuition_InputTaskWork(tick);
         _input_device_VBlankHook();
     }
-}
-
-/* deliver pending input now: in the input task, which preempts a caller of
- * lower priority at once */
-void _input_device_process_events(void)
-{
-    /* no screen is fine: a DisplayAlert() waits for its mouse button */
-    if (!IntuitionBase)
-        return;
-    if (!g_input_task || FindTask(NULL) == g_input_task)
-        _intuition_ProcessInputEvents(IntuitionBase->FirstScreen);
-    else if (emucall0(EMU_CALL_INT_INPUT_PENDING))
-        Signal(g_input_task, 1UL << INPUT_SIGB_EVENTS);
 }
 
 BOOL _input_device_add_handler(struct Interrupt *handler)

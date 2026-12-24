@@ -285,6 +285,7 @@ set(TESTS_LIST
     "../tests/console/idcmp_console|main|Tests/Console/idcmp_console"
     "../tests/console/scrollback_unit|main|Tests/Console/scrollback_unit"
     "../tests/console/close_order|main|Tests/Console/close_order"
+    "../tests/console/drag_write|main|Tests/Console/drag_write"
     "../tests/console/con_handler|main|Tests/Console/con_handler"
     "../tests/dos/setmode|main|Tests/Console/setmode"
     "../tests/console/kp2_test|main|Tests/Console/kp2_test"

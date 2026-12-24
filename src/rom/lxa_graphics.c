@@ -40,7 +40,6 @@
 
 /* Forward declaration for input processing (defined in lxa_intuition.c) */
 extern VOID _intuition_ProcessInputEvents(struct Screen *screen);
-extern void _input_device_process_events(void);
 
 /* Global IntuitionBase (defined in exec.c) - used to avoid OpenLibrary from interrupt context */
 extern struct IntuitionBase *IntuitionBase;
@@ -5245,10 +5244,10 @@ VOID _graphics_VBlankHook(void)
 }
 
 /*
- * Process pending input and push every Intuition screen's planar bitmap to
- * its host display.  Never blocks, so ROM-internal callers that only want a
- * display refresh (console.device, also from interrupt context) use this
- * instead of WaitTOF().
+ * Push every Intuition screen's planar bitmap to its host display.  That is
+ * all: it is called with locks held (console.device), so it must not let
+ * Intuition handle input, which moves, sizes and arranges windows and waits
+ * for their layers.  Waiting input wakes input.device's task at the VBlank.
  */
 VOID _graphics_RefreshAllScreens(void)
 {
@@ -5261,9 +5260,6 @@ VOID _graphics_RefreshAllScreens(void)
     {
         return;
     }
-    
-    /* Process all pending input events - in the input.device task */
-    _input_device_process_events();
     
     for (screen = IntuitionBase->FirstScreen; screen; screen = screen->NextScreen)
     {
