@@ -140,6 +140,19 @@ def _schema(name):
         return json.load(f)
 
 
+def incomplete(path):
+    """Why the bundle cannot be compared (no metadata, or a file it names is
+    gone: a failed or interrupted run), or None."""
+    try:
+        with open(os.path.join(path, "meta.json")) as f:
+            meta = json.load(f)
+    except (OSError, ValueError) as e:
+        return "no readable meta.json (%s)" % (getattr(e, "strerror", None) or e)
+    problems = ["missing %s" % n for n in meta.get("files", []) if not os.path.exists(os.path.join(path, n))]
+    problems += appfiles.content_problems(path, meta.get("app_files", []))
+    return ", ".join(problems) or None
+
+
 def validate_bundle(path):
     """Return a list of problems (empty = valid)."""
     problems = []

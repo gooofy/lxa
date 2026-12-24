@@ -28,6 +28,7 @@ import argparse
 import concurrent.futures
 import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -36,6 +37,7 @@ ROOT = os.path.dirname(TOOLS)
 
 
 def run_backend(backend, scenario, out, build, no_cache):
+    from rdd import report
     from rdd.scenario import Scenario
     scn = Scenario(scenario)
     bout = os.path.join(out, scn.name, backend)
@@ -45,6 +47,10 @@ def run_backend(backend, scenario, out, build, no_cache):
     if no_cache and backend == "ref":
         cmd.append("--no-cache")
     env = dict(os.environ, PYTHONPATH=TOOLS + os.pathsep + os.environ.get("PYTHONPATH", ""))
+    # nothing of an earlier run may pass for a result of this one
+    shutil.rmtree(bout, ignore_errors=True)
+    os.makedirs(bout)
+    report.drop_results(os.path.join(out, scn.name))
     log = os.path.join(out, scn.name, "%s.log" % backend)
     os.makedirs(os.path.dirname(log), exist_ok=True)
     with open(log, "w") as lf:
@@ -61,6 +67,9 @@ def run_backend(backend, scenario, out, build, no_cache):
 def cmd_run(a):
     backends = ["lxa", "ref"] if a.backend == "both" else [a.backend]
     os.makedirs(a.out, exist_ok=True)
+    for name in ("compare-summary.json", "report.html", os.path.join("clusters", "clusters.json")):
+        if os.path.exists(os.path.join(a.out, name)):
+            os.unlink(os.path.join(a.out, name))
     jobs = [(b, s) for s in a.scenarios for b in backends]
     results = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=a.jobs) as ex:

@@ -234,6 +234,11 @@ def check(gdir, build=None, keep=None):
         print("SKIP %s: reference system %s not built" % (scn.name, scn.wb31_dir()))
         return 77
     out = keep or tempfile.mkdtemp(prefix="rdd-golden-")
+    if keep:        # results of an earlier run in there must not count
+        if os.path.exists(os.path.join(out, "result.json")):
+            os.unlink(os.path.join(out, "result.json"))
+        for snap in golden["snapshots"]:
+            shutil.rmtree(os.path.join(out, snap), ignore_errors=True)
     env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, "tools") + os.pathsep + os.environ.get("PYTHONPATH", ""))
     cmd = [sys.executable, "-m", "rdd.backend_lxa", scn.path, out]
     if build:

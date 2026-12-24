@@ -80,9 +80,24 @@ gone prints `tighten`.
 
 Some bundle pairs cannot be compared: different paths, `ignore` or
 `hash_only` (re-promote the golden), or a reference record marked missing. The
-golden check fails, and `rdd report` gives the snapshot the verdict `error`
-with the message, which no consumer treats as equal.
+golden check fails, and `rdd report` gives the snapshot an `error` (below).
+A step that refuses one file writes nothing for the others.
 Bundles without `app_files` have no saved files.
+
+## Comparing a run
+
+`rdd report` compares every snapshot either backend took. One that cannot be
+compared (a backend has no bundle of it, a bundle without `meta.json` or
+without a file it names, or the cases under "Saved files") gets the verdict
+`error` with a message, which no consumer treats as equal; the other
+snapshots and scenarios are reported as usual.
+
+Results of an earlier run are never reported as current: `rdd run` empties
+`<out>/<scenario>/<backend>/` before it starts that backend and drops the
+run's `compare.json`, composites, summary and clusters; `rdd report` removes
+the `compare.json` and composite of every snapshot before comparing. Other
+files under `compare/` (`findings.yaml`) stay. `rdd golden --keep DIR` clears
+the golden's snapshots in `DIR` first.
 
 ## Raw pixels (`LXASNAP1`)
 

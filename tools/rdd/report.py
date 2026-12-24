@@ -12,6 +12,7 @@ and for the whole run:
 """
 
 import base64
+import glob
 import html
 import io
 import json
@@ -89,28 +90,46 @@ def _error_result(lpath, rpath, message):
             "text": {"missing_in_lxa": [], "extra_in_lxa": []}}
 
 
+def drop_results(sdir):
+    """Remove what an earlier report wrote for a scenario.  Anything else
+    beside it (a reviewed findings.yaml) stays."""
+    for name in ("compare.json", "composite.png"):
+        for path in glob.glob(os.path.join(glob.escape(sdir), "compare", "*", name)):
+            os.unlink(path)
+
+
+def _snapshots(side):
+    return {n for n in os.listdir(side) if os.path.isdir(os.path.join(side, n))}
+
+
+def _compare(lpath, rpath):
+    """(result, pixel mask) of one snapshot; a snapshot that cannot be
+    compared gets an error result."""
+    for side, path in (("lxa", lpath), ("ref", rpath)):
+        if not os.path.isdir(path):
+            return _error_result(lpath, rpath, "no %s bundle of this snapshot" % side), None
+        problem = bundle.incomplete(path)
+        if problem:
+            return _error_result(lpath, rpath, "%s bundle %s: %s" % (side, path, problem)), None
+    try:
+        return compare_bundles(lpath, rpath)
+    except CompareError as e:
+        return _error_result(lpath, rpath, str(e)), None
+
+
 def build(out_dir, html_path=None):
     rows = []
     for scn in sorted(os.listdir(out_dir)):
         sdir = os.path.join(out_dir, scn)
         ldir, rdir = os.path.join(sdir, "lxa"), os.path.join(sdir, "ref")
+        drop_results(sdir)
         if not (os.path.isdir(ldir) and os.path.isdir(rdir)):
             continue
-        snaps = sorted(set(os.listdir(ldir)) & set(os.listdir(rdir)))
-        for snap in snaps:
+        for snap in sorted(_snapshots(ldir) | _snapshots(rdir)):
             lp, rp = os.path.join(ldir, snap), os.path.join(rdir, snap)
-            if not os.path.exists(os.path.join(lp, "meta.json")):
-                continue
             cdir = os.path.join(sdir, "compare", snap)
             os.makedirs(cdir, exist_ok=True)
-            # nothing of an earlier report may survive a failed comparison
-            for name in ("compare.json", "composite.png"):
-                if os.path.exists(os.path.join(cdir, name)):
-                    os.unlink(os.path.join(cdir, name))
-            try:
-                res, mask = compare_bundles(lp, rp)
-            except CompareError as e:
-                res, mask = _error_result(lp, rp, str(e)), None
+            res, mask = _compare(lp, rp)
             if mask is not None and Image is not None:
                 res["composite"] = composite(lp, rp, mask, os.path.join(cdir, "composite.png"))
             with open(os.path.join(cdir, "compare.json"), "w") as f:

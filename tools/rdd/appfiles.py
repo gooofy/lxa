@@ -92,15 +92,14 @@ def collect(app_dir, entries, bundle_dir, require, baseline=None):
     an error, otherwise it is recorded as missing.  `baseline(path)` (reference)
     names the host file that was there before the program ran, or None: a file
     still identical to it was never saved, which is an error."""
-    cdir = os.path.join(bundle_dir, CONTENT_DIR)
-    shutil.rmtree(cdir, ignore_errors=True)
-    records = []
-    for i, e in enumerate(entries):
+    records, contents = [], []
+    for e in entries:       # check every entry before the bundle is touched
         src = locate(app_dir, e["path"])
         if src is None:
             if require:
                 raise FileNotFoundError("the app saved no file %r in %s" % (e["path"], app_dir))
             records.append({"path": e["path"], "missing": True})
+            contents.append(None)
             continue
         raw = _read(src)
         before = baseline(e["path"]) if baseline else None
@@ -109,7 +108,11 @@ def collect(app_dir, entries, bundle_dir, require, baseline=None):
         data = _mask(raw, e["ignore"])
         records.append({"path": e["path"], "size": len(data), "sha256": hashlib.sha256(data).hexdigest(),
                         "hash_only": e["hash_only"], "ignore": e["ignore"]})
-        if not e["hash_only"]:
+        contents.append(None if e["hash_only"] else data)
+    cdir = os.path.join(bundle_dir, CONTENT_DIR)
+    shutil.rmtree(cdir, ignore_errors=True)
+    for i, data in enumerate(contents):
+        if data is not None:
             os.makedirs(cdir, exist_ok=True)
             with open(content_path(bundle_dir, i), "wb") as f:
                 f.write(data)

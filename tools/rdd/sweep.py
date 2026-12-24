@@ -69,7 +69,7 @@ def app_severity(run, scn):
         return kind, {"reason": err}
     worst = "identical"
     diffs = {"tree": 0, "pixels": 0, "snapshots": 0}
-    for snap in lx.get("snapshots", []):
+    for snap in sorted(set(lx.get("snapshots", [])) | set(rf.get("snapshots", []))):
         cp = os.path.join(sdir, "compare", snap, "compare.json")
         if not os.path.exists(cp):
             continue

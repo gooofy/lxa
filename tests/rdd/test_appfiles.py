@@ -9,12 +9,13 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from rdd import __main__ as cli, appfiles, bundle, cluster, compare, compat, report, sweep  # noqa: E402
+from rdd import __main__ as cli, appfiles, bundle, cluster, compare, compat, golden, report, sweep  # noqa: E402
 from rdd.scenario import Scenario, ScenarioError  # noqa: E402
 from test_compare import make_bundle  # noqa: E402
 
@@ -159,6 +160,22 @@ class AppFiles(unittest.TestCase):
         self.assertEqual(bundle.validate_bundle(self.b), ["files/0.bin: content stored for a hash_only file"])
         os.rename(os.path.join(self.b, "files", "0.bin"), os.path.join(self.b, "files", "7.bin"))
         self.assertEqual(bundle.validate_bundle(self.b), ["files/7.bin: not listed in app_files"])
+
+    def test_a_refused_entry_writes_and_deletes_nothing(self):
+        write(self.app, "one", b"1")
+        write(self.b, "files/0.bin", b"of an earlier run")
+        entries = [appfiles.normalise("one"), appfiles.normalise("two")]
+        with self.assertRaises(FileNotFoundError):
+            appfiles.collect(self.app, entries, self.b, True)
+        write(self.app, "two", b"2")
+        shipped = os.path.join(self.d, "shipped")
+        write(shipped, "two", b"2")
+        with self.assertRaisesRegex(ValueError, "two was not changed"):
+            appfiles.collect(self.app, entries, self.b, True,
+                             baseline=lambda rel: appfiles.locate(shipped, rel))
+        self.assertEqual(os.listdir(os.path.join(self.b, "files")), ["0.bin"])
+        with open(os.path.join(self.b, "files", "0.bin"), "rb") as f:
+            self.assertEqual(f.read(), b"of an earlier run")
 
     def test_hash_only_stores_no_content(self):
         write(self.app, "prog", b"\0\0\3\xf3")
@@ -316,6 +333,133 @@ class StaleReport(unittest.TestCase):
             rc = cli.cmd_report(argparse.Namespace(out=self.run_dir, html=None))
         self.assertEqual(rc, 1)
         self.assertIn("re-promote", out.getvalue())
+
+
+OK_RESULT = {"ok": True, "steps": [{"ok": True}, {"ok": True}], "snapshots": ["startup"]}
+
+
+class StaleResults(unittest.TestCase):
+    """Nothing of an earlier run, and no half-written bundle, is reported."""
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        self.run_dir = os.path.join(self.d, "run")
+        self.src = os.path.join(self.d, "src")
+        os.makedirs(self.src)
+        for scn in ("a", "b"):
+            for side in ("lxa", "ref"):
+                shutil.copytree(make_bundle(self.src, side, bytes(32 * 16)), self.snap(scn, side),
+                                dirs_exist_ok=True)
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def snap(self, scn, side, name="startup"):
+        return os.path.join(self.run_dir, scn, side, name)
+
+    def old_report(self, scn="a", name="startup"):
+        cdir = os.path.join(self.run_dir, scn, "compare", name)
+        write(cdir, "compare.json", b'{"verdict": "identical", "tree": []}')
+        write(cdir, "composite.png", b"old")
+        write(cdir, "findings.yaml", b"reviewed: by hand")
+        return cdir
+
+    def verdicts(self):
+        return [(r["scenario"], r["snapshot"], r["verdict"]) for r in report.build(self.run_dir)]
+
+    def check_a_is_an_error(self, message):
+        rows = report.build(self.run_dir)
+        self.assertEqual([(r["scenario"], r["verdict"]) for r in rows], [("a", "error"), ("b", "identical")])
+        self.assertRegex(rows[0]["error"], message)
+        with open(os.path.join(self.run_dir, "compare-summary.json")) as f:
+            self.assertEqual(len(json.load(f)), 2)
+
+    def test_refused_second_file_leaves_the_other_scenarios_reported(self):
+        shutil.rmtree(self.snap("a", "ref"))
+        app = os.path.join(self.d, "app")
+        write(app, "one", b"1")
+        with self.assertRaises(FileNotFoundError):
+            appfiles.collect(app, [appfiles.normalise("one"), appfiles.normalise("two")],
+                             self.snap("a", "ref"), True)
+        self.check_a_is_an_error("no ref bundle")
+
+    def test_half_written_reference_bundle(self):
+        os.unlink(os.path.join(self.snap("a", "ref"), "meta.json"))
+        self.check_a_is_an_error("ref bundle.*meta.json")
+
+    def test_bundle_with_a_listed_file_gone(self):
+        os.unlink(os.path.join(self.snap("a", "lxa"), "tree.json"))
+        self.check_a_is_an_error("lxa bundle.*missing tree.json")
+
+    def test_bundle_with_stored_content_gone(self):
+        path = os.path.join(self.snap("a", "lxa"), "meta.json")
+        with open(path) as f:
+            meta = json.load(f)
+        meta["app_files"] = [{"path": "f", "size": 1, "sha256": "0" * 64, "hash_only": False, "ignore": []}]
+        with open(path, "w") as f:
+            json.dump(meta, f)
+        self.check_a_is_an_error("missing files/0.bin")
+
+    def test_lxa_without_meta_replaces_the_old_result(self):
+        cdir = self.old_report()
+        os.unlink(os.path.join(self.snap("a", "lxa"), "meta.json"))
+        self.check_a_is_an_error("lxa bundle.*meta.json")
+        with open(os.path.join(cdir, "compare.json")) as f:
+            self.assertEqual(json.load(f)["verdict"], "error")
+        self.assertFalse(os.path.exists(os.path.join(cdir, "composite.png")))
+
+    def test_results_of_snapshots_that_are_gone_are_removed(self):
+        cdir = self.old_report("a", "menu3")
+        self.verdicts()
+        self.assertEqual(os.listdir(cdir), ["findings.yaml"])
+        cdir = self.old_report()
+        shutil.rmtree(os.path.join(self.run_dir, "a", "ref"))    # this run has one backend only
+        self.verdicts()
+        self.assertEqual(os.listdir(cdir), ["findings.yaml"])
+
+    def test_sweep_sees_a_snapshot_only_the_reference_has(self):
+        shutil.rmtree(self.snap("a", "lxa"))
+        report.build(self.run_dir)
+        sdir = os.path.join(self.run_dir, "a")
+        write(sdir, "ref/result.json", json.dumps(OK_RESULT).encode())
+        write(sdir, "lxa/result.json", json.dumps(dict(OK_RESULT, snapshots=[])).encode())
+        self.assertEqual(sweep.app_severity(self.run_dir, "a")[0], "error")
+
+    def test_a_backend_run_starts_from_nothing(self):
+        scn = os.path.join(self.d, "a.yaml")
+        with open(scn, "w") as f:
+            f.write("app: {sample: Tests/Dos/HelloWorld}\nsteps: [launch]\n")
+        cdir = self.old_report()
+        for name in ("compare-summary.json", "report.html", "clusters/clusters.json"):
+            write(self.run_dir, name, b"[]")
+        write(self.run_dir, "a/ref/result.json", json.dumps(OK_RESULT).encode())
+        args = argparse.Namespace(backend="ref", out=self.run_dir, scenarios=[scn], jobs=1, build=None,
+                                  no_cache=False)
+        with mock.patch.object(cli.subprocess, "run"), contextlib.redirect_stdout(io.StringIO()):
+            cli.cmd_run(args)                       # the backend dies without writing anything
+        self.assertEqual(os.listdir(os.path.join(self.run_dir, "a", "ref")), [])
+        self.assertTrue(os.path.exists(self.snap("a", "lxa")), "the other backend's results stay")
+        self.assertTrue(os.path.exists(self.snap("b", "ref")), "other scenarios stay")
+        self.assertEqual(os.listdir(cdir), ["findings.yaml"])
+        for name in ("compare-summary.json", "report.html", "clusters/clusters.json"):
+            self.assertFalse(os.path.exists(os.path.join(self.run_dir, name)), name)
+
+    def test_golden_check_in_a_kept_directory_ignores_the_earlier_run(self):
+        gdir = os.path.join(self.d, "golden")
+        os.makedirs(gdir)
+        with open(os.path.join(gdir, "scenario.yaml"), "w") as f:
+            f.write("app: {sample: Tests/Dos/HelloWorld}\nsteps: [launch, {snapshot: startup}]\n")
+        with open(os.path.join(gdir, "golden.json"), "w") as f:
+            json.dump({"app": "x", "scenario": "x", "snapshots": {"startup": {}}}, f)
+        shutil.copytree(self.snap("a", "ref"), os.path.join(gdir, "ref", "startup"))
+        keep = os.path.join(self.run_dir, "a", "lxa")
+        write(keep, "result.json", json.dumps(OK_RESULT).encode())
+        done = argparse.Namespace(stdout="crash")
+        with mock.patch.object(golden.subprocess, "run", return_value=done), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(golden.check(gdir, keep=keep), 1)
+        self.assertIn("no result", out.getvalue())
+        self.assertFalse(os.path.exists(os.path.join(keep, "startup")))
 
 
 class ScenarioFiles(unittest.TestCase):
