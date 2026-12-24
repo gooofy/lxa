@@ -197,6 +197,8 @@ struct LXAWindowState {
                                    IDCMP_NEWSIZE | IDCMP_REFRESHWINDOW | IDCMP_ACTIVEWINDOW | \
                                    IDCMP_INACTIVEWINDOW | IDCMP_CHANGEWINDOW)
 
+extern VOID _console_WindowSizing(struct MsgPort *port, BOOL begin);  /* lxa_dev_console.c */
+
 struct LXAIntuiMessage {
     struct IntuiMessage msg;
     APTR rawkey_prev_code_quals;
@@ -6098,8 +6100,6 @@ static void _clear_relative_gadget_trails(struct Window *window, WORD dx, WORD d
     if (!window || !window->RPort)
         return;
 
-    rp = window->RPort;
-
     for (gad = window->FirstGadget; gad; gad = gad->NextGadget)
     {
         LONG new_left;
@@ -6128,6 +6128,9 @@ static void _clear_relative_gadget_trails(struct Window *window, WORD dx, WORD d
             old_width == new_width && old_height == new_height)
             continue;
 
+        /* border gadgets of a GimmeZeroZero window are in the border layer */
+        rp = window->BorderRPort && (gad->GadgetType & (GTYP_GZZGADGET | GTYP_SYSGADGET))
+             ? window->BorderRPort : window->RPort;
         SetAPen(rp, 0);
         RectFill(rp,
                  old_left,
@@ -6148,6 +6151,11 @@ static void _clear_resized_window_exposed_areas(struct Window *window,
     WORD new_inner_bottom;
 
     if (!window || !window->RPort)
+        return;
+
+    /* the coordinates are the window's: a GimmeZeroZero window's own RastPort
+     * starts inside the borders, and its layer clears what it gains */
+    if (window->Flags & WFLG_GIMMEZEROZERO)
         return;
 
     rp = window->RPort;
@@ -10958,6 +10966,7 @@ static void _render_window_frame_ex(struct Window *window, UBYTE user_gadgets)
 {
     struct RastPort *rp = window ? (window->BorderRPort ? window->BorderRPort : window->RPort) : NULL;
     UBYTE fg, bg, ol, dm;
+    WORD cp_x, cp_y;
 
     if (!rp)
     {
@@ -10969,11 +10978,15 @@ static void _render_window_frame_ex(struct Window *window, UBYTE user_gadgets)
     bg = rp->BgPen;
     ol = rp->AOlPen;
     dm = rp->DrawMode;
+    cp_x = rp->cp_x;
+    cp_y = rp->cp_y;
     _render_window_frame_impl(window, user_gadgets);
     SetAPen(rp, fg);
     SetBPen(rp, bg);
     rp->AOlPen = ol;    /* not SetOPen(): that also sets AREAOUTLINE */
     SetDrMd(rp, dm);
+    rp->cp_x = cp_x;    /* moved by the title's Text() (probe console/rpattrs) */
+    rp->cp_y = cp_y;
 }
 
 static void _render_window_frame(struct Window *window)
@@ -12350,6 +12363,8 @@ VOID _intuition_SizeWindow ( register struct IntuitionBase * IntuitionBase __asm
 {
     LONG new_w, new_h;
     WORD old_width, old_height;
+    struct LXAWindowState *state;
+    struct MsgPort *console_port;
 
     DPRINTF(LOG_DEBUG, "_intuition: SizeWindow() window=0x%08lx dx=%d dy=%d\n", (ULONG)window, dx, dy);
 
@@ -12373,6 +12388,11 @@ VOID _intuition_SizeWindow ( register struct IntuitionBase * IntuitionBase __asm
 
     if (dx == 0 && dy == 0) return;
 
+    state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
+    console_port = state ? state->console_port : NULL;
+    if (console_port)
+        _console_WindowSizing(console_port, TRUE);
+
     /* Update Window structure */
     window->Width = new_w;
     window->Height = new_h;
@@ -12383,6 +12403,10 @@ VOID _intuition_SizeWindow ( register struct IntuitionBase * IntuitionBase __asm
     /* Update Layer if present */
     if (window->WLayer && LayersBase)
     {
+        /* a GimmeZeroZero window has a layer of its own for the borders */
+        if (window->BorderRPort && window->BorderRPort->Layer &&
+            window->BorderRPort->Layer != window->WLayer)
+            _call_SizeLayer(LayersBase, window->BorderRPort->Layer, dx, dy);
         _call_SizeLayer(LayersBase, window->WLayer, dx, dy);
     }
 
@@ -12411,6 +12435,9 @@ VOID _intuition_SizeWindow ( register struct IntuitionBase * IntuitionBase __asm
     _clear_resized_window_exposed_areas(window, old_width, old_height);
 
     _render_window_frame(window);
+
+    if (console_port)
+        _console_WindowSizing(console_port, FALSE);
 
     _post_idcmp_message(window, IDCMP_NEWSIZE, 0, 0,
                         window, window->MouseX, window->MouseY);

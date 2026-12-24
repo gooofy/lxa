@@ -1,0 +1,257 @@
+-- first row, column 1
+up XCP=0 YCP=0 XCCP=0 YCCP=0 #.....|H.....|HH....|HHH...
+up 2 XCP=0 YCP=0 XCCP=0 YCCP=0 #.....|......|H.....|HH....
+up 9 XCP=0 YCP=0 XCCP=0 YCCP=0 #.....|......|......|......
+down XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+down 2 XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+down 9 XCP=0 YCP=3 XCCP=0 YCCP=3 ......|......|......|#.....
+next line XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+next line 2 XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+previous line XCP=0 YCP=0 XCCP=0 YCCP=0 #.....|H.....|HH....|HHH...
+previous line 2 XCP=0 YCP=0 XCCP=0 YCCP=0 #.....|......|H.....|HH....
+vertical tab XCP=0 YCP=0 XCCP=0 YCCP=0 #.....|H.....|HH....|HHH...
+reverse index XCP=0 YCP=0 XCCP=0 YCCP=0 #.....|H.....|HH....|HHH...
+index XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+LF XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+NEL XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+forward XCP=1 YCP=0 XCCP=1 YCCP=0 H#....|HH....|HHH...|HHHH..
+forward 9 XCP=3 YCP=1 XCCP=3 YCCP=1 H.....|HH.#..|HHH...|HHHH..
+forward, LF XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+forward 9, LF XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+forward 999, E XCP=4 YCP=3 XCCP=4 YCCP=3 ......|......|......|...E#.
+backward 999, E XCP=4 YCP=0 XCCP=4 YCCP=0 ...E#.|......|......|......
+backward XCP=5 YCP=0 XCCP=5 YCCP=0 .....#|H.....|HH....|HHH...
+backward 9 XCP=3 YCP=0 XCCP=3 YCCP=0 ...#..|......|H.....|HH....
+backspace XCP=5 YCP=0 XCCP=5 YCCP=0 .....#|H.....|HH....|HHH...
+LF after CSI 20l XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+-- first row, last column
+up XCP=5 YCP=0 XCCP=5 YCCP=0 .....#|H.....|HH....|HHH...
+up 2 XCP=5 YCP=0 XCCP=5 YCCP=0 .....#|......|H.....|HH....
+up 9 XCP=5 YCP=0 XCCP=5 YCCP=0 .....#|......|......|......
+down XCP=5 YCP=1 XCCP=5 YCCP=1 H.....|HH...#|HHH...|HHHH..
+down 2 XCP=5 YCP=2 XCCP=5 YCCP=2 H.....|HH....|HHH..#|HHHH..
+down 9 XCP=5 YCP=3 XCCP=5 YCCP=3 ......|......|......|.....#
+next line XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+next line 2 XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+previous line XCP=0 YCP=0 XCCP=0 YCCP=0 #.....|H.....|HH....|HHH...
+previous line 2 XCP=0 YCP=0 XCCP=0 YCCP=0 #.....|......|H.....|HH....
+vertical tab XCP=5 YCP=0 XCCP=5 YCCP=0 .....#|H.....|HH....|HHH...
+reverse index XCP=5 YCP=0 XCCP=5 YCCP=0 .....#|H.....|HH....|HHH...
+index XCP=5 YCP=1 XCCP=5 YCCP=1 H.....|HH...#|HHH...|HHHH..
+LF XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+NEL XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+forward XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+forward 9 XCP=2 YCP=2 XCCP=2 YCCP=2 H.....|HH....|HHh...|HHHH..
+forward, LF XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+forward 9, LF XCP=0 YCP=3 XCCP=0 YCCP=3 H.....|HH....|HHH...|hHHH..
+forward 999, E XCP=3 YCP=3 XCCP=3 YCCP=3 ......|......|......|..E#..
+backward 999, E XCP=3 YCP=0 XCCP=3 YCCP=0 ..E#..|......|......|......
+backward XCP=4 YCP=0 XCCP=4 YCCP=0 H...#.|HH....|HHH...|HHHH..
+backward 9 XCP=2 YCP=0 XCCP=2 YCCP=0 ..#...|H.....|HH....|HHH...
+backspace XCP=4 YCP=0 XCCP=4 YCCP=0 H...#.|HH....|HHH...|HHHH..
+LF after CSI 20l XCP=5 YCP=1 XCCP=5 YCCP=1 H.....|HH...#|HHH...|HHHH..
+-- second row, column 1
+up XCP=0 YCP=0 XCCP=0 YCCP=0 h.....|HH....|HHH...|HHHH..
+up 2 XCP=0 YCP=0 XCCP=0 YCCP=0 #.....|H.....|HH....|HHH...
+up 9 XCP=0 YCP=0 XCCP=0 YCCP=0 #.....|......|......|......
+down XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+down 2 XCP=0 YCP=3 XCCP=0 YCCP=3 H.....|HH....|HHH...|hHHH..
+down 9 XCP=0 YCP=3 XCCP=0 YCCP=3 ......|......|......|#.....
+next line XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+next line 2 XCP=0 YCP=3 XCCP=0 YCCP=3 H.....|HH....|HHH...|hHHH..
+previous line XCP=0 YCP=0 XCCP=0 YCCP=0 h.....|HH....|HHH...|HHHH..
+previous line 2 XCP=0 YCP=0 XCCP=0 YCCP=0 #.....|H.....|HH....|HHH...
+vertical tab XCP=0 YCP=0 XCCP=0 YCCP=0 h.....|HH....|HHH...|HHHH..
+reverse index XCP=0 YCP=0 XCCP=0 YCCP=0 h.....|HH....|HHH...|HHHH..
+index XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+LF XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+NEL XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+forward XCP=1 YCP=1 XCCP=1 YCCP=1 H.....|Hh....|HHH...|HHHH..
+forward 9 XCP=3 YCP=2 XCCP=3 YCCP=2 H.....|HH....|HHH#..|HHHH..
+forward, LF XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+forward 9, LF XCP=0 YCP=3 XCCP=0 YCCP=3 H.....|HH....|HHH...|hHHH..
+forward 999, E XCP=4 YCP=3 XCCP=4 YCCP=3 ......|......|......|...E#.
+backward 999, E XCP=4 YCP=0 XCCP=4 YCCP=0 ...E#.|......|......|......
+backward XCP=5 YCP=0 XCCP=5 YCCP=0 H....#|HH....|HHH...|HHHH..
+backward 9 XCP=3 YCP=0 XCCP=3 YCCP=0 ...#..|H.....|HH....|HHH...
+backspace XCP=5 YCP=0 XCCP=5 YCCP=0 H....#|HH....|HHH...|HHHH..
+LF after CSI 20l XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+-- last row, column 1
+up XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+up 2 XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+up 9 XCP=0 YCP=0 XCCP=0 YCCP=0 #.....|......|......|......
+down XCP=0 YCP=3 XCCP=0 YCCP=3 HH....|HHH...|HHHH..|#.....
+down 2 XCP=0 YCP=3 XCCP=0 YCCP=3 HHH...|HHHH..|......|#.....
+down 9 XCP=0 YCP=3 XCCP=0 YCCP=3 ......|......|......|#.....
+next line XCP=0 YCP=3 XCCP=0 YCCP=3 HH....|HHH...|HHHH..|#.....
+next line 2 XCP=0 YCP=3 XCCP=0 YCCP=3 HHH...|HHHH..|......|#.....
+previous line XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+previous line 2 XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+vertical tab XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+reverse index XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+index XCP=0 YCP=3 XCCP=0 YCCP=3 HH....|HHH...|HHHH..|#.....
+LF XCP=0 YCP=3 XCCP=0 YCCP=3 HH....|HHH...|HHHH..|#.....
+NEL XCP=0 YCP=3 XCCP=0 YCCP=3 HH....|HHH...|HHHH..|#.....
+forward XCP=1 YCP=3 XCCP=1 YCCP=3 H.....|HH....|HHH...|HhHH..
+forward 9 XCP=3 YCP=3 XCCP=3 YCCP=3 HH....|HHH...|HHHH..|...#..
+forward, LF XCP=0 YCP=3 XCCP=0 YCCP=3 HH....|HHH...|HHHH..|#.....
+forward 9, LF XCP=0 YCP=3 XCCP=0 YCCP=3 HHH...|HHHH..|......|#.....
+forward 999, E XCP=4 YCP=3 XCCP=4 YCCP=3 ......|......|......|...E#.
+backward 999, E XCP=4 YCP=0 XCCP=4 YCCP=0 ...E#.|......|......|......
+backward XCP=5 YCP=2 XCCP=5 YCCP=2 H.....|HH....|HHH..#|HHHH..
+backward 9 XCP=3 YCP=1 XCCP=3 YCCP=1 H.....|HH.#..|HHH...|HHHH..
+backspace XCP=5 YCP=2 XCCP=5 YCCP=2 H.....|HH....|HHH..#|HHHH..
+LF after CSI 20l XCP=0 YCP=3 XCCP=0 YCCP=3 HH....|HHH...|HHHH..|#.....
+-- last row, last column
+up XCP=5 YCP=2 XCCP=5 YCCP=2 H.....|HH....|HHH..#|HHHH..
+up 2 XCP=5 YCP=1 XCCP=5 YCCP=1 H.....|HH...#|HHH...|HHHH..
+up 9 XCP=5 YCP=0 XCCP=5 YCCP=0 .....#|......|......|......
+down XCP=5 YCP=3 XCCP=5 YCCP=3 HH....|HHH...|HHHH..|.....#
+down 2 XCP=5 YCP=3 XCCP=5 YCCP=3 HHH...|HHHH..|......|.....#
+down 9 XCP=5 YCP=3 XCCP=5 YCCP=3 ......|......|......|.....#
+next line XCP=0 YCP=3 XCCP=0 YCCP=3 HH....|HHH...|HHHH..|#.....
+next line 2 XCP=0 YCP=3 XCCP=0 YCCP=3 HHH...|HHHH..|......|#.....
+previous line XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+previous line 2 XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+vertical tab XCP=5 YCP=2 XCCP=5 YCCP=2 H.....|HH....|HHH..#|HHHH..
+reverse index XCP=5 YCP=2 XCCP=5 YCCP=2 H.....|HH....|HHH..#|HHHH..
+index XCP=5 YCP=3 XCCP=5 YCCP=3 HH....|HHH...|HHHH..|.....#
+LF XCP=0 YCP=3 XCCP=0 YCCP=3 HH....|HHH...|HHHH..|#.....
+NEL XCP=0 YCP=3 XCCP=0 YCCP=3 HH....|HHH...|HHHH..|#.....
+forward XCP=0 YCP=3 XCCP=0 YCCP=3 HH....|HHH...|HHHH..|#.....
+forward 9 XCP=2 YCP=3 XCCP=2 YCCP=3 HHH...|HHHH..|......|..#...
+forward, LF XCP=0 YCP=3 XCCP=0 YCCP=3 HH....|HHH...|HHHH..|#.....
+forward 9, LF XCP=0 YCP=3 XCCP=0 YCCP=3 HHHH..|......|......|#.....
+forward 999, E XCP=3 YCP=3 XCCP=3 YCCP=3 ......|......|......|..E#..
+backward 999, E XCP=3 YCP=0 XCCP=3 YCCP=0 ..E#..|......|......|......
+backward XCP=4 YCP=3 XCCP=4 YCCP=3 H.....|HH....|HHH...|HHHH#.
+backward 9 XCP=2 YCP=2 XCCP=2 YCCP=2 H.....|HH....|HHh...|HHHH..
+backspace XCP=4 YCP=3 XCCP=4 YCCP=3 H.....|HH....|HHH...|HHHH#.
+LF after CSI 20l XCP=5 YCP=3 XCCP=5 YCCP=3 HH....|HHH...|HHHH..|.....#
+-- background pen 2
+LF in the last row = 0000
+up in the first row = 0000
+insert line = 0000
+delete line = 0000
+insert character = 0300
+delete character = 0000
+erase to end of line = 0000
+erase to end of display = 0000
+form feed = 0000
+-- background pen 2, default background CSI >1m
+set only = 0000
+LF in the last row = 1111
+insert line = 1111
+erase to end of line = 1111
+form feed = 1111
+form feed after CSI 0m = 1111
+written after CSI 0m = 1011
+spaces after CSI 0m = 1011
+CSI >0m = 0000
+-- no auto-wrap, second row, column 1
+up XCP=0 YCP=0 XCCP=0 YCCP=0 h.....|HH....|HHH...|HHHH..
+up 2 XCP=0 YCP=0 XCCP=0 YCCP=0 #.....|H.....|HH....|HHH...
+up 9 XCP=0 YCP=0 XCCP=0 YCCP=0 #.....|......|......|......
+down XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+down 2 XCP=0 YCP=3 XCCP=0 YCCP=3 H.....|HH....|HHH...|hHHH..
+down 9 XCP=0 YCP=3 XCCP=0 YCCP=3 ......|......|......|#.....
+next line XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+next line 2 XCP=0 YCP=3 XCCP=0 YCCP=3 H.....|HH....|HHH...|hHHH..
+previous line XCP=0 YCP=0 XCCP=0 YCCP=0 h.....|HH....|HHH...|HHHH..
+previous line 2 XCP=0 YCP=0 XCCP=0 YCCP=0 #.....|H.....|HH....|HHH...
+vertical tab XCP=0 YCP=0 XCCP=0 YCCP=0 h.....|HH....|HHH...|HHHH..
+reverse index XCP=0 YCP=0 XCCP=0 YCCP=0 h.....|HH....|HHH...|HHHH..
+index XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+LF XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+NEL XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+forward XCP=1 YCP=1 XCCP=1 YCCP=1 H.....|Hh....|HHH...|HHHH..
+forward 9 XCP=5 YCP=1 XCCP=5 YCCP=1 H.....|HH...#|HHH...|HHHH..
+forward, LF XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+forward 9, LF XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+forward 999, E XCP=5 YCP=1 XCCP=5 YCCP=1 H.....|HH...e|HHH...|HHHH..
+backward 999, E XCP=1 YCP=1 XCCP=1 YCCP=1 H.....|Eh....|HHH...|HHHH..
+backward XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+backward 9 XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+backspace XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+LF after CSI 20l XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+-- no auto-wrap, last column
+up XCP=5 YCP=0 XCCP=5 YCCP=0 H....#|HH....|HHH...|HHHH..
+up 2 XCP=5 YCP=0 XCCP=5 YCCP=0 .....#|H.....|HH....|HHH...
+up 9 XCP=5 YCP=0 XCCP=5 YCCP=0 .....#|......|......|......
+down XCP=5 YCP=2 XCCP=5 YCCP=2 H.....|HH....|HHH..#|HHHH..
+down 2 XCP=5 YCP=3 XCCP=5 YCCP=3 H.....|HH....|HHH...|HHHH.#
+down 9 XCP=5 YCP=3 XCCP=5 YCCP=3 ......|......|......|.....#
+next line XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+next line 2 XCP=0 YCP=3 XCCP=0 YCCP=3 H.....|HH....|HHH...|hHHH..
+previous line XCP=0 YCP=0 XCCP=0 YCCP=0 h.....|HH....|HHH...|HHHH..
+previous line 2 XCP=0 YCP=0 XCCP=0 YCCP=0 #.....|H.....|HH....|HHH...
+vertical tab XCP=5 YCP=0 XCCP=5 YCCP=0 H....#|HH....|HHH...|HHHH..
+reverse index XCP=5 YCP=0 XCCP=5 YCCP=0 H....#|HH....|HHH...|HHHH..
+index XCP=5 YCP=2 XCCP=5 YCCP=2 H.....|HH....|HHH..#|HHHH..
+LF XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+NEL XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+forward XCP=5 YCP=1 XCCP=5 YCCP=1 H.....|HH...#|HHH...|HHHH..
+forward 9 XCP=5 YCP=1 XCCP=5 YCCP=1 H.....|HH...#|HHH...|HHHH..
+forward, LF XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+forward 9, LF XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+forward 999, E XCP=5 YCP=1 XCCP=5 YCCP=1 H.....|HH...e|HHH...|HHHH..
+backward 999, E XCP=1 YCP=1 XCCP=1 YCCP=1 H.....|Eh....|HHH...|HHHH..
+backward XCP=4 YCP=1 XCCP=4 YCCP=1 H.....|HH..#.|HHH...|HHHH..
+backward 9 XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+backspace XCP=4 YCP=1 XCCP=4 YCCP=1 H.....|HH..#.|HHH...|HHHH..
+LF after CSI 20l XCP=5 YCP=2 XCCP=5 YCCP=2 H.....|HH....|HHH..#|HHHH..
+-- no auto-scroll, first row
+up XCP=1 YCP=0 XCCP=1 YCCP=0 H#....|HH....|HHH...|HHHH..
+up 2 XCP=1 YCP=0 XCCP=1 YCCP=0 H#....|HH....|HHH...|HHHH..
+up 9 XCP=1 YCP=0 XCCP=1 YCCP=0 H#....|HH....|HHH...|HHHH..
+down XCP=1 YCP=1 XCCP=1 YCCP=1 H.....|Hh....|HHH...|HHHH..
+down 2 XCP=1 YCP=2 XCCP=1 YCCP=2 H.....|HH....|HhH...|HHHH..
+down 9 XCP=1 YCP=3 XCCP=1 YCCP=3 H.....|HH....|HHH...|HhHH..
+next line XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+next line 2 XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+previous line XCP=0 YCP=0 XCCP=0 YCCP=0 h.....|HH....|HHH...|HHHH..
+previous line 2 XCP=0 YCP=0 XCCP=0 YCCP=0 h.....|HH....|HHH...|HHHH..
+vertical tab XCP=1 YCP=0 XCCP=1 YCCP=0 H#....|HH....|HHH...|HHHH..
+reverse index XCP=1 YCP=0 XCCP=1 YCCP=0 H#....|HH....|HHH...|HHHH..
+index XCP=1 YCP=1 XCCP=1 YCCP=1 H.....|Hh....|HHH...|HHHH..
+LF XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+NEL XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+forward XCP=2 YCP=0 XCCP=2 YCCP=0 H.#...|HH....|HHH...|HHHH..
+forward 9 XCP=4 YCP=1 XCCP=4 YCCP=1 H.....|HH..#.|HHH...|HHHH..
+forward, LF XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+forward 9, LF XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+forward 999, E XCP=5 YCP=3 XCCP=5 YCCP=3 H.....|HH....|HHH...|HHHHE#
+backward 999, E XCP=5 YCP=0 XCCP=5 YCCP=0 H...E#|HH....|HHH...|HHHH..
+backward XCP=0 YCP=0 XCCP=0 YCCP=0 h.....|HH....|HHH...|HHHH..
+backward 9 XCP=4 YCP=0 XCCP=4 YCCP=0 H...#.|HH....|HHH...|HHHH..
+backspace XCP=0 YCP=0 XCCP=0 YCCP=0 h.....|HH....|HHH...|HHHH..
+LF after CSI 20l XCP=1 YCP=1 XCCP=1 YCCP=1 H.....|Hh....|HHH...|HHHH..
+-- no auto-scroll, last row
+up XCP=1 YCP=2 XCCP=1 YCCP=2 H.....|HH....|HhH...|HHHH..
+up 2 XCP=1 YCP=1 XCCP=1 YCCP=1 H.....|Hh....|HHH...|HHHH..
+up 9 XCP=1 YCP=0 XCCP=1 YCCP=0 H#....|HH....|HHH...|HHHH..
+down XCP=1 YCP=3 XCCP=1 YCCP=3 H.....|HH....|HHH...|HhHH..
+down 2 XCP=1 YCP=3 XCCP=1 YCCP=3 H.....|HH....|HHH...|HhHH..
+down 9 XCP=1 YCP=3 XCCP=1 YCCP=3 H.....|HH....|HHH...|HhHH..
+next line XCP=0 YCP=3 XCCP=0 YCCP=3 H.....|HH....|HHH...|hHHH..
+next line 2 XCP=0 YCP=3 XCCP=0 YCCP=3 H.....|HH....|HHH...|hHHH..
+previous line XCP=0 YCP=2 XCCP=0 YCCP=2 H.....|HH....|hHH...|HHHH..
+previous line 2 XCP=0 YCP=1 XCCP=0 YCCP=1 H.....|hH....|HHH...|HHHH..
+vertical tab XCP=1 YCP=2 XCCP=1 YCCP=2 H.....|HH....|HhH...|HHHH..
+reverse index XCP=1 YCP=2 XCCP=1 YCCP=2 H.....|HH....|HhH...|HHHH..
+index XCP=1 YCP=3 XCCP=1 YCCP=3 H.....|HH....|HHH...|HhHH..
+LF XCP=0 YCP=3 XCCP=0 YCCP=3 H.....|HH....|HHH...|hHHH..
+NEL XCP=0 YCP=3 XCCP=0 YCCP=3 H.....|HH....|HHH...|hHHH..
+forward XCP=2 YCP=3 XCCP=2 YCCP=3 H.....|HH....|HHH...|HHhH..
+forward 9 XCP=4 YCP=3 XCCP=4 YCCP=3 H.....|HH....|HHH...|HHHH#.
+forward, LF XCP=0 YCP=3 XCCP=0 YCCP=3 H.....|HH....|HHH...|hHHH..
+forward 9, LF XCP=0 YCP=3 XCCP=0 YCCP=3 H.....|HH....|HHH...|hHHH..
+forward 999, E XCP=5 YCP=3 XCCP=5 YCCP=3 H.....|HH....|HHH...|HHHHE#
+backward 999, E XCP=5 YCP=0 XCCP=5 YCCP=0 H...E#|HH....|HHH...|HHHH..
+backward XCP=0 YCP=3 XCCP=0 YCCP=3 H.....|HH....|HHH...|hHHH..
+backward 9 XCP=4 YCP=1 XCCP=4 YCCP=1 H.....|HH..#.|HHH...|HHHH..
+backspace XCP=0 YCP=3 XCCP=0 YCCP=3 H.....|HH....|HHH...|hHHH..
+LF after CSI 20l XCP=1 YCP=3 XCCP=1 YCCP=3 H.....|HH....|HHH...|HhHH..
+-- no auto-scroll, text past the last row
+EEE XCP=1 YCP=3 XCCP=1 YCCP=3 ......|......|......|E#..EE
+line feeds XCP=1 YCP=3 XCCP=1 YCCP=3 H.....|......|......|E#....

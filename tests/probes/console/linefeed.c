@@ -26,7 +26,7 @@ static void con(const char *s)
     DoIO((struct IORequest *)io);
 }
 
-/* print s, then the position the cursor report gives */
+/* write s, then print the unit's cursor position (cu_XCP, cu_YCP) */
 static void pos(const char *label, struct ConUnit *cu, const char *s)
 {
     con(s);

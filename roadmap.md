@@ -172,7 +172,7 @@ From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-wor
 
 ### Phase 281 — KickPascal pilot
 **Class**: Compatibility. Objective: the user can spend an evening in KickPascal without hitting a wall.
-- [x] KickPascal's editor shows typed text as on 3.1 (golden `kickpascal-edit`; probes `console/gzzunit`, `partcell`, `linefeed`, `cursor`).
+- [x] KickPascal's editor shows typed text as on 3.1 (golden `kickpascal-edit`; probes `console/gzzunit`, `partcell`, `linefeed`, `cursor`, `lastcol`, `edges`, `resize`, `resizecut`, `reopen`, `rpattrs`).
 - [ ] KickPascal's compiler messages show as on 3.1: text, line feeds and cursor do; still open is that 3.1's console scrolls only the bitplanes it uses (the editor's status line, pens 1 on 2, stays behind as pens 0 on 2), lxa scrolls all of them.
 - [ ] The full workflow: type, compile, fix an error, run, save, restart, reload, run; a source saved on the reference loads on lxa.
 - [ ] (from Phase 270) The subprocess behaviour KickPascal's compile and run need (`CreateProc`/`Execute`/`SystemTagList`), fixed generally, not for KickPascal.
@@ -246,6 +246,8 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] DOS volumes in DirectoryOpus' lister header: `Info()` returns `id_VolumeNode` since Phase 237c and `dopus-startup`'s header is pixel-identical now, but in `dopus-select` (listed, selected) the left header reads "HOME 3.1G" where 3.1 shows "APPS": on lxa the harness's `APPS:` is an assign into the host's `HOME:` volume, on the reference a volume of its own. Make it a volume on lxa, check why 3.1 shows no free space there, then remove the ignore regions of both goldens.
 - [ ] exec: `Cause` runs the handler immediately in the caller's context, without the softint queue and priorities; `SetExcept` defers a pending exception to the next task switch instead of raising it immediately.
 - [ ] console: `CDInputHandler` returns events unmodified.
+- [ ] console: raw event reports (`CSI n{`) carry the input event's own `ie_X;ie_Y` on 3.1 (0;0 for buttons, the deltas of a relative move), the same in plain and GimmeZeroZero windows; lxa reports the window's mouse position. IND_WRITEEVENT with RAWMOUSE and POINTERPOS events also leaves the pointer elsewhere than on 3.1. Needs a probe with the fix.
+- [ ] console: insert/delete character do not move the cells in the unit's text copy, so the repair of a simple refresh window redraws the old text.
 - [ ] exec: `Debug` does nothing (there is no ROM debugger). Once no public exec vector reaches the empty-vector fallback, drop the phase number from its `LXA_UNIMPLEMENTED` text.
 - [ ] Gate: probes for every item match the reference; no stub-inventory entry naming Phase 283 is left; the `DirectoryOpus` goldens drop the lister-header ignore region.
 
