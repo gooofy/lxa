@@ -84,6 +84,42 @@ golden check fails, and `rdd report` gives the snapshot an `error` (below).
 A step that refuses one file writes nothing for the others.
 Bundles without `app_files` have no saved files.
 
+## Restart and seeded files
+
+A workflow saves a file, quits the program and reloads the file:
+
+```yaml
+app:
+  manifest: kickpascal2
+  writable: true
+  seed: {"bin/KP2/hallo.p": "tests/scenarios/workflows/data/hallo.p"}   # app path: repository file
+steps:
+  - launch
+  - restart            # or {timeout: ms}, default 5000
+```
+
+`seed` copies repository files into the private copy before the launch, on
+both sides; it needs `writable: true`. App paths follow the rules of `files`,
+are matched without regard to case, and missing directories are created; a
+symbolic link on the way is refused. Sources are relative to the repository
+and must stay inside it. Their content is part of the reference cache key.
+For a seeded path "was not changed by the app" (above) compares with the seed,
+so an app that never saved over its seed is refused.
+
+`restart` ends the program as `quit` does if it still runs, and fails with
+`program did not exit` if it survives. It then launches it again with the same
+files, assigns and arguments. lxa starts a new emulator, so only the app
+directory survives: `RAM:` (with `T:` and `ENV:`) does not, unlike on the
+reference. `quit` closes a window on both sides, but only the reference's
+agent also sends CTRL-C: a scenario whose program needs that has to quit it
+itself (a menu, a key) before `restart`.
+
+After a restart `wait_output` sees the new run only, while `stdout.txt` holds
+the output of all runs in order; the exit status is that of the last run.
+`text.jsonl` holds the last run's `Text()` calls. `trace.jsonl` holds all
+runs, separated by a `{"restart": true}` line, at which `tracediff` forgets
+calls that never returned.
+
 ## Comparing a run
 
 `rdd report` compares every snapshot either backend took. One that cannot be

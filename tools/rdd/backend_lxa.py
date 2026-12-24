@@ -15,26 +15,17 @@ import sys
 import tempfile
 import time
 
-from rdd import appfiles, bundle, fd, geometry, rundir
+from rdd import appfiles, bundle, fd, geometry, rundir, tracediff
 from rdd.pylxa import Lxa, MOUSE_LEFT, MOUSE_RIGHT, RTG_WB_MODE
 from rdd.scenario import Scenario
 
 RAWKEY_MAP = {}
 
 
-def run(scn, out_dir, build=None):
-    rundir.create(out_dir)
-    result = {"backend": "lxa", "scenario": scn.name, "ok": True, "steps": [], "snapshots": []}
-    t0 = time.time()
-    tmp = tempfile.mkdtemp(prefix="rdd-lxa-")
-    # the reference runner starts programs as `RUN >rdd-stdout.txt prog`:
-    # stdout is a file and stdin NIL: there, so IsInteractive() of both
-    # must be FALSE here
-    os.environ["LXA_STDIO_FILE"] = "1"
-    if scn.profile == "rtg":
-        # the `rtg` reference profile: Picasso96 with a uaegfx board, the
-        # Workbench in UAE 800x600 8 bit (Phase 243)
-        os.environ["LXA_RTG"] = "1"
+def boot(scn, tmp, app_dir, build):
+    """A new emulator set up for the scenario, for `launch` and `restart`.
+    `app_dir` is the host directory of the app (the private copy when
+    writable)."""
     lxa = Lxa(build=build)
     try:
         if scn.profile == "rtg":
@@ -55,17 +46,84 @@ def run(scn, out_dir, build=None):
         for f in scn.prefs_files():
             # ENV:Sys/*.prefs - applied by C:IPrefs when the program boots
             lxa.install_prefs(os.path.join(scn.prefs_dir(), f))
-        app_dir = scn.app_host_dir()
         if scn.writable:
-            # a private copy the program may write into (RDDAPP:<dir>)
-            work = os.path.join(tmp, "rddapp")
-            shutil.copytree(app_dir, os.path.join(work, scn.manifest["dir"]), symlinks=True)
-            app_dir = os.path.join(work, scn.manifest["dir"])
-            lxa.assign("RDDAPP", work)
+            lxa.assign("RDDAPP", os.path.join(tmp, "rddapp"))
         for name, rel, add in scn.assigns():
             path = os.path.join(app_dir, rel)
             (lxa.assign_add if add else lxa.assign)(name, path)
         lxa.text_start()
+    except BaseException:
+        lxa.close()
+        raise
+    return lxa
+
+
+def merge_unimplemented(a, b):
+    """The stub hits of two runs, counts added."""
+    out = {}
+    for e in a + b:
+        key = (e["lib"], e["function"])
+        if key in out:
+            out[key]["count"] += e["count"]
+        else:
+            out[key] = dict(e)
+    return list(out.values())
+
+
+def run(scn, out_dir, build=None):
+    rundir.create(out_dir)
+    result = {"backend": "lxa", "scenario": scn.name, "ok": True, "steps": [], "snapshots": []}
+    t0 = time.time()
+    tmp = tempfile.mkdtemp(prefix="rdd-lxa-")
+    # the reference runner starts programs as `RUN >rdd-stdout.txt prog`:
+    # stdout is a file and stdin NIL: there, so IsInteractive() of both
+    # must be FALSE here
+    os.environ["LXA_STDIO_FILE"] = "1"
+    if scn.profile == "rtg":
+        # the `rtg` reference profile: Picasso96 with a uaegfx board, the
+        # Workbench in UAE 800x600 8 bit (Phase 243)
+        os.environ["LXA_RTG"] = "1"
+    lxa = None      # also while a restart is between two emulators
+    try:
+        app_dir = scn.app_host_dir()
+        if scn.writable:
+            # a private copy the program may write into (RDDAPP:<dir>)
+            app_dir = os.path.join(tmp, "rddapp", scn.manifest["dir"])
+            shutil.copytree(scn.app_host_dir(), app_dir, symlinks=True)
+            scn.seed_into(app_dir)
+        lxa = boot(scn, tmp, app_dir, build)
+        # what the runs before a restart left behind
+        earlier = {"output": "", "unimplemented": []}
+        trace_path = os.path.join(out_dir, "trace.jsonl")
+        trace = {"spec": None, "part": None}    # part: the trace of a later run
+
+        def output():
+            return earlier["output"] + (lxa.output() if lxa else "")
+
+        def unimplemented():
+            return merge_unimplemented(earlier["unimplemented"], lxa.unimplemented() if lxa else [])
+
+        def trace_start(path):
+            if not lxa.trace_start(trace["spec"], path):
+                raise RuntimeError("cannot start the relay trace")
+
+        def trace_stop():
+            lxa.trace_stop()
+            if trace["part"]:
+                with open(trace["part"]) as src, open(trace_path, "a") as dst:
+                    dst.write(src.read())
+                trace["part"] = None
+
+        def start():
+            lxa.run(scn.lxa_program(), scn.args, stack=scn.stack)
+            lxa.frames(1)
+
+        def close_window():
+            found = geometry.find_window(tree())
+            if found:
+                pt = geometry.close_gadget_point(found[2])
+                if pt:
+                    lxa.click(pt[0], pt[1], MOUSE_LEFT)
 
         def tree():
             p = os.path.join(tmp, "tree.json")
@@ -97,8 +155,8 @@ def run(scn, out_dir, build=None):
                 saved = appfiles.collect(app_dir, args["files"], os.path.join(out_dir, snap_name),
                                          require=False)
             bundle.write_bundle(os.path.join(out_dir, snap_name), "lxa", scn.name, snap_name,
-                                snap, tp, text_path=xp, stdout=lxa.output(),
-                                unimplemented=lxa.unimplemented(), window=window,
+                                snap, tp, text_path=xp, stdout=output(),
+                                unimplemented=unimplemented(), window=window,
                                 extra_meta={"profile": scn.profile}, app_files=saved)
             result["snapshots"].append(snap_name)
 
@@ -109,11 +167,10 @@ def run(scn, out_dir, build=None):
             step = {"step": kind, "args": args, "ok": True}
             try:
                 if kind == "trace":
-                    if not lxa.trace_start(fd.lxa_spec(args["spec"]), os.path.join(out_dir, "trace.jsonl")):
-                        raise RuntimeError("cannot start the relay trace")
+                    trace.update(spec=fd.lxa_spec(args["spec"]), part=None)
+                    trace_start(trace_path)
                 elif kind == "launch":
-                    lxa.run(scn.lxa_program(), scn.args, stack=scn.stack)
-                    lxa.frames(1)
+                    start()
                 elif kind == "wait_window":
                     if lxa.wait_window_title(args.get("title", ""), args.get("timeout", 10000)) < 0:
                         raise RuntimeError("no window %r" % args.get("title"))
@@ -184,14 +241,27 @@ def run(scn, out_dir, build=None):
                         lxa.lib.lxa_inject_drag_end(x, y)
                         lxa.wait_idle()
                 elif kind == "quit":
-                    t = tree()
-                    found = geometry.find_window(t)
-                    if found:
-                        pt = geometry.close_gadget_point(found[2])
-                        if pt:
-                            lxa.click(pt[0], pt[1], MOUSE_LEFT)
+                    close_window()
                     lxa.wait_exit(args.get("timeout", 5000))
                     step["survivor"] = bool(lxa.running())
+                elif kind == "restart":
+                    if not lxa.program_exited():
+                        close_window()
+                        if not lxa.wait_program_exit(args.get("timeout", 5000)):
+                            raise RuntimeError("program did not exit")
+                    if trace["spec"]:
+                        trace_stop()
+                    earlier.update(output=output(), unimplemented=unimplemented())
+                    lxa.close()
+                    lxa = None
+                    lxa = boot(scn, tmp, app_dir, build)
+                    held[0], gesture_tree[0] = 0, None
+                    if trace["spec"]:
+                        with open(trace_path, "a") as f:
+                            f.write(tracediff.RESTART_MARK)
+                        trace["part"] = os.path.join(tmp, "trace-part.jsonl")
+                        trace_start(trace["part"])
+                    start()
             except Exception as e:  # noqa: BLE001 - reported per step
                 step["ok"] = False
                 step["error"] = str(e)
@@ -199,11 +269,13 @@ def run(scn, out_dir, build=None):
             result["steps"].append(step)
             if not step["ok"]:
                 break
-        lxa.trace_stop()
-        result["exit_code"] = lxa.exit_code() if not lxa.running() else None
-        result["unimplemented"] = lxa.unimplemented()
+        if lxa:
+            trace_stop()
+        result["exit_code"] = lxa.exit_code() if lxa and not lxa.running() else None
+        result["unimplemented"] = unimplemented()
     finally:
-        lxa.close()
+        if lxa:
+            lxa.close()
     result["seconds"] = round(time.time() - t0, 2)
     with open(os.path.join(out_dir, "result.json"), "w") as f:
         json.dump(result, f, indent=1)

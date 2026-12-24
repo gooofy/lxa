@@ -27,6 +27,9 @@ from rdd import fd
 LAUNCHERS = {"exec bootstrap"}
 AGENT_TASKS = {"lxaprobe"}     # the reference agent's own calls are not the app's
 SMALL = 0x10000
+# trace line between the runs of a `restart` step: calls still open belong to
+# the ended program and must not make those of the next one look nested
+RESTART_MARK = '{"restart": true}\n'
 
 
 def load(path):
@@ -57,6 +60,10 @@ def reduce_calls(recs, task=None):
     depth = {}
     calls = []
     for r in recs:
+        if r.get("restart"):
+            open_calls.clear()
+            depth.clear()
+            continue
         t = r.get("task") or ""
         if t in LAUNCHERS:
             t = "<app>"

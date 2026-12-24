@@ -28,6 +28,10 @@ A scenario is one YAML file, executed unchanged on both backends:
       #                                 # directory (RDDAPP:<dir>) because the
       #                                 # program writes into it (APPS: is
       #                                 # read-only on the reference)
+      # seed: {"bin/KP2/hallo.p": "tests/scenarios/workflows/data/hallo.p"}
+      #                                 # app path: repository file, copied
+      #                                 # into the private copy before launch
+      #                                 # (needs writable: true)
     steps:
       - launch
       - wait_window: "GadTools"         # or {title: ..., timeout: ms}
@@ -61,6 +65,16 @@ A scenario is one YAML file, executed unchanged on both backends:
             - {path: doc.x, ignore: [{offset: 12, length: 4, why: "date"}]}
                                         # bytes that are not compared
       - quit                            # or {timeout: ms}
+      - restart                         # or {timeout: ms}, default 5000: end
+                                        # the program as quit does if it still
+                                        # runs, then launch it again with the
+                                        # same files, assigns and arguments.
+                                        # The files in the app directory stay;
+                                        # RAM: (with T: and ENV:) does not
+                                        # survive on lxa, so what must survive
+                                        # belongs in the app directory.
+                                        # wait_output then sees the new run
+                                        # only; snapshots keep all output
       # - trace: "graphics.library:Text,Move;dos.library:*"
       #   relay trace from here on (may precede launch) -> <bundle dir>/../trace.jsonl,
       #   compared with `python3 -m rdd tracediff` (Phase 233)
@@ -84,7 +98,7 @@ APPS_DIR = os.environ.get("LXA_APPS", os.path.normpath(os.path.join(ROOT, "..", 
 
 STEP_KINDS = {"launch", "wait_window", "wait_idle", "frames", "click", "menu", "type",
               "key", "snapshot", "quit", "trace", "menus", "move", "press", "release",
-              "wait_output", "wait_pixel"}
+              "wait_output", "wait_pixel", "restart"}
 
 # assigns that exist on a stock system and are extended, not replaced
 SYSTEM_ASSIGNS = {"LIBS", "FONTS", "DEVS", "S", "L", "C", "KEYMAPS", "LOCALE", "HELP",
@@ -164,12 +178,15 @@ class Scenario:
         if bool(self.sample) == bool(self.manifest_name):
             raise ScenarioError("%s: app needs exactly one of sample/manifest" % path)
         self.manifest = None
+        self.seed = {}                  # app path -> host file
         if self.manifest_name:
             mpath = os.path.join(APPS_META, self.manifest_name + ".json")
             if not os.path.exists(mpath):
                 raise ScenarioError("no manifest %s" % mpath)
             with open(mpath) as f:
                 self.manifest = json.load(f)
+        if "seed" in app:
+            self.seed = self._seed(path, app["seed"])
         self.steps = [normalise_step(s) for s in doc.get("steps", [])]
         first = [k for k, _ in self.steps if k != "trace"]
         if not first or first[0] != "launch":
@@ -180,6 +197,41 @@ class Scenario:
                                     % (path, args.get("name")))
             if kind == "snapshot" and "files" in args:
                 args["files"] = self._files(path, args["files"])
+
+    def _seed(self, path, seed):
+        """`app.seed` as {app path: host file of the repository}."""
+        if not (self.manifest and self.writable):
+            raise ScenarioError("%s: seed needs a manifest app with writable: true" % path)
+        if not (isinstance(seed, dict) and seed
+                and all(isinstance(k, str) and isinstance(v, str) for k, v in seed.items())):
+            raise ScenarioError("%s: seed must map app paths to repository files" % path)
+        if len({k.casefold() for k in seed}) != len(seed):
+            raise ScenarioError("%s: seed names a path twice" % path)
+        out = {}
+        for target, source in seed.items():
+            try:
+                appfiles.check_path(target)
+            except ValueError as e:
+                raise ScenarioError("%s: seed: %s" % (path, e)) from e
+            host = os.path.realpath(os.path.join(ROOT, source))
+            if os.path.isabs(source) or not host.startswith(os.path.join(os.path.realpath(ROOT), "")):
+                raise ScenarioError("%s: seed source %r is not a path inside the repository" % (path, source))
+            if not os.path.isfile(host):
+                raise ScenarioError("%s: seed source %s is not a file" % (path, source))
+            out[target] = host
+        return out
+
+    def seed_into(self, app_dir):
+        """Put the seeded files into the private copy `app_dir`."""
+        for target, source in self.seed.items():
+            appfiles.place(app_dir, target, source)
+
+    def original_file(self, rel):
+        """The host file that is at `rel` before the program runs, or None."""
+        for target, source in self.seed.items():
+            if target.casefold() == rel.casefold():
+                return source
+        return appfiles.locate(self.app_host_dir(), rel)
 
     def _files(self, path, files):
         """The normalised `files` list of a snapshot step."""
@@ -271,5 +323,8 @@ class Scenario:
             h.update(f.encode())
             with open(os.path.join(self.prefs_dir(), f), "rb") as pf:
                 h.update(pf.read())
+        for target, source in sorted(self.seed.items()):
+            with open(source, "rb") as f:
+                h.update(target.encode() + b"\0" + hashlib.sha256(f.read()).digest())
         h.update(extra.encode())
         return h.hexdigest()[:24]

@@ -130,6 +130,7 @@ set(TESTS_LIST
     "../tests/console/conbuf|main|Tests/Console/ConBuf"
     "../tests/console/conrepair|main|Tests/Console/ConRepair"
     "../tests/dos/stdin_eof|main|Tests/Dos/StdinEOF"
+    "../tests/dos/stubborn|main|Tests/Dos/Stubborn"
     "../tests/dos/createdir|main|Tests/Dos/CreateDir"
     "../tests/dos/fhutils|main|Tests/Dos/FHUtils"
     "../tests/dos/fileio|main|Tests/Dos/FileIO"

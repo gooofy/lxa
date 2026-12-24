@@ -1,0 +1,15 @@
+# Phase 280: `restart` and `app.seed` on both backends.  KickPascal comes up,
+# is quit and launched again from the same private copy of its directory.
+name: restart-selftest
+app:
+  manifest: kickpascal2
+  writable: true
+  seed: {"bin/KP2/hallo.p": "tests/scenarios/workflows/data/hallo.p"}
+steps:
+  - launch
+  - wait_window: {title: "KICK-PASCAL", timeout: 30000}
+  - frames: 100
+  - restart
+  - wait_window: {title: "KICK-PASCAL", timeout: 30000}
+  - frames: 100
+  - snapshot: restarted

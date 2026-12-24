@@ -21,7 +21,7 @@ import subprocess
 import sys
 import time
 
-from rdd import appfiles, bundle, fd, geometry, rundir
+from rdd import appfiles, bundle, fd, geometry, rundir, tracediff
 from rdd.scenario import Scenario
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -135,7 +135,7 @@ def run(scn, out_dir, build=None, use_cache=True):
     inst, lock = take_instance()
     exch = os.path.join(REFSYS, "inst", str(inst), "exchange")
     agent = None
-    tracing = False
+    trace_cmds, trace_parts = [], []        # parts: the runs before a restart
     try:
         subprocess.run([REFCTL, "stop", "--id", str(inst)], stdout=subprocess.DEVNULL)
         shutil.rmtree(exch, ignore_errors=True)
@@ -146,6 +146,7 @@ def run(scn, out_dir, build=None, use_cache=True):
             # APPS: is read-only: the program runs from a copy in LXAREF:
             shutil.copytree(scn.app_host_dir(), os.path.join(exch, "rddapp", scn.manifest["dir"]),
                             symlinks=True)
+            scn.seed_into(os.path.join(exch, "rddapp", scn.manifest["dir"]))
         boot = [REFCTL, "boot", "--id", str(inst), "--profile", scn.profile]
         if scn.prefs:
             # the reference's Startup-Sequence copies ENVARC: to ENV: and runs
@@ -181,6 +182,32 @@ def run(scn, out_dir, build=None, use_cache=True):
                     raise
                 agent.cmd("DELAY 10")
 
+        earlier = [""]      # stdout of the runs before a restart
+
+        def output():
+            """stdout of the running program (RUN truncates the file)"""
+            path = os.path.join(exch, "rdd-stdout.txt")
+            if not os.path.exists(path):
+                return ""
+            with open(path, encoding="latin-1") as f:
+                return f.read()
+
+        def start():
+            agent.cmd("TEXT_START")
+            prog = scn.ref_program()
+            if " " in prog:
+                prog = '"%s"' % prog
+            stack = (" STACK %d" % scn.stack) if scn.stack else ""
+            agent.cmd(("RUN >rdd-stdout.txt%s %s %s" % (stack, prog, scn.args)).rstrip())
+            agent.cmd("DELAY 1")
+
+        def trace_dump():
+            agent.cmd("TRACE_DUMP rdd-trace.jsonl")
+            with open(os.path.join(exch, "rdd-trace.jsonl"), encoding="latin-1") as f:
+                trace = f.read()
+            agent.cmd("TRACE_STOP")
+            return trace
+
         def snapshot(snap_name, args, t):
             window = None
             cmd = "SNAP rdd-snap.bin"
@@ -204,17 +231,15 @@ def run(scn, out_dir, build=None, use_cache=True):
             if t is None:
                 tree()      # after the pixels: dumping the tree takes time
             agent.cmd("TEXT_DUMP rdd-text.jsonl")
-            stdout_path = os.path.join(exch, "rdd-stdout.txt")
-            stdout = open(stdout_path, encoding="latin-1").read() if os.path.exists(stdout_path) else ""
             saved = None
             if "files" in args:
                 saved = appfiles.collect(os.path.join(exch, "rddapp", scn.manifest["dir"]), args["files"],
                                          os.path.join(out_dir, snap_name), require=True,
-                                         baseline=lambda rel: appfiles.locate(scn.app_host_dir(), rel))
+                                         baseline=scn.original_file)
             bundle.write_bundle(os.path.join(out_dir, snap_name), "ref", scn.name, snap_name,
                                 snap, os.path.join(exch, "rdd-tree.json"),
                                 text_path=os.path.join(exch, "rdd-text.jsonl"),
-                                stdout=stdout, window=window,
+                                stdout=earlier[0] + output(), window=window,
                                 extra_meta={"profile": scn.profile,
                                             "refsys_checksum": refsys_fingerprint(scn.profile)},
                                 app_files=saved)
@@ -227,8 +252,8 @@ def run(scn, out_dir, build=None, use_cache=True):
                     for lib, lvos in fd.spec_to_lvos(args["spec"]):
                         if lvos is None:
                             lvos = sorted(fd.functions(lib), reverse=True)[:64]
-                        agent.cmd("TRACE %s %s" % (lib, ",".join(str(-v) for v in lvos)))
-                    tracing = True
+                        trace_cmds.append("TRACE %s %s" % (lib, ",".join(str(-v) for v in lvos)))
+                        agent.cmd(trace_cmds[-1])
                 elif kind == "launch":
                     if scn.writable:
                         agent.cmd("ASSIGN RDDAPP LXAREF:rddapp")
@@ -237,13 +262,7 @@ def run(scn, out_dir, build=None, use_cache=True):
                     for name, rel, add in scn.assigns():
                         path = scn.app_amiga_dir() + ("/" + rel if rel not in ("", ".") else "")
                         agent.cmd("ASSIGN %s %s%s" % (name, path, " ADD" if add else ""))
-                    agent.cmd("TEXT_START")
-                    prog = scn.ref_program()
-                    if " " in prog:
-                        prog = '"%s"' % prog
-                    stack = (" STACK %d" % scn.stack) if scn.stack else ""
-                    agent.cmd(("RUN >rdd-stdout.txt%s %s %s" % (stack, prog, scn.args)).rstrip())
-                    agent.cmd("DELAY 1")
+                    start()
                 elif kind == "wait_window":
                     agent.cmd("WAIT_WINDOW %s %d" % (args.get("title", ""), args.get("timeout", 10000)),
                               timeout=args.get("timeout", 10000) / 1000 + 30)
@@ -276,16 +295,14 @@ def run(scn, out_dir, build=None, use_cache=True):
                                "release": "RELEASE %d %d " + b}[kind] % (x, y))
                     agent.cmd("DELAY 2")
                 elif kind == "wait_output":
-                    stdout_path = os.path.join(exch, "rdd-stdout.txt")
                     waited = 0
                     while waited < args.get("timeout", 10000):
-                        if os.path.exists(stdout_path) and args["text"] in open(stdout_path, encoding="latin-1").read():
+                        if args["text"] in output():
                             break
                         agent.cmd("DELAY 5")
                         waited += 100
                     else:
-                        tail = open(stdout_path, encoding="latin-1").read()[-300:] if os.path.exists(stdout_path) else ""
-                        raise AgentError("output never contained %r (output ends: %r)" % (args["text"], tail))
+                        raise AgentError("output never contained %r (output ends: %r)" % (args["text"], output()[-300:]))
                 elif kind == "menu":
                     agent.cmd("MENU %s" % args["path"])
                     settle()
@@ -323,6 +340,24 @@ def run(scn, out_dir, build=None, use_cache=True):
                     for ln in lines:
                         if ln.startswith("MEMDELTA"):
                             step["memdelta"] = int(ln.split()[1])
+                elif kind == "restart":
+                    try:
+                        lines = agent.cmd("QUIT %d" % args.get("timeout", 5000), timeout=60)
+                    except AgentError as e:
+                        if "nothing running" not in str(e):     # it already exited
+                            raise
+                        lines = []
+                    if "SURVIVOR yes" in lines:
+                        raise AgentError("program did not exit")
+                    earlier[0] += output()
+                    if trace_cmds:
+                        # the patches outlive the program: take this run's log
+                        # and start an empty one
+                        trace_parts += [trace_dump(), tracediff.RESTART_MARK]
+                        for c in trace_cmds:
+                            agent.cmd(c)
+                    gesture_tree[0] = None
+                    start()
             except (AgentError, LookupError, OSError, ValueError) as e:
                 step["ok"] = False
                 step["error"] = str(e)
@@ -330,10 +365,10 @@ def run(scn, out_dir, build=None, use_cache=True):
             result["steps"].append(step)
             if not step["ok"]:
                 break
-        if tracing:
-            agent.cmd("TRACE_DUMP rdd-trace.jsonl")
-            agent.cmd("TRACE_STOP")
-            shutil.copyfile(os.path.join(exch, "rdd-trace.jsonl"), os.path.join(out_dir, "trace.jsonl"))
+        if trace_cmds:
+            trace_parts.append(trace_dump())
+            with open(os.path.join(out_dir, "trace.jsonl"), "w", encoding="latin-1") as f:
+                f.write("".join(trace_parts))
     except AgentError as e:
         result["ok"] = False
         result["error"] = str(e)

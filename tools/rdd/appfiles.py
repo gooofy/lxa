@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 
 CONTENT_DIR = "files"   # <bundle>/files/<record index>.bin
 KEYS = {"path", "hash_only", "ignore"}
@@ -27,10 +28,7 @@ def normalise(entry):
         entry = {"path": entry}
     if not isinstance(entry, dict) or not set(entry) <= KEYS or not isinstance(entry.get("path"), str):
         raise ValueError("a file is a path or a mapping of %s: %r" % (", ".join(sorted(KEYS)), entry))
-    path = entry["path"]
-    # an empty component is the parent directory in AmigaDOS, a colon names a device
-    if ":" in path or any(part in ("", ".", "..") for part in path.split("/")):
-        raise ValueError("file path %r is not a plain path inside the app directory" % path)
+    path = check_path(entry["path"])
     hash_only = entry.get("hash_only", False)
     if not isinstance(hash_only, bool):
         raise ValueError("%s: hash_only must be true or false" % path)
@@ -46,6 +44,14 @@ def normalise(entry):
     return {"path": path, "hash_only": hash_only, "ignore": [dict(r) for r in ignore]}
 
 
+def check_path(path):
+    """`path` if it names something inside the app directory, else ValueError."""
+    # an empty component is the parent directory in AmigaDOS, a colon names a device
+    if ":" in path or any(part in ("", ".", "..") for part in path.split("/")):
+        raise ValueError("file path %r is not a plain path inside the app directory" % path)
+    return path
+
+
 def _fold(name):
     """A host file name as AmigaDOS compares it (lxa may write Latin-1 bytes)."""
     raw = os.fsencode(name)
@@ -55,20 +61,40 @@ def _fold(name):
         return raw.decode("latin-1").casefold()
 
 
+def _match(directory, part):
+    """The name in `directory` that AmigaDOS takes for `part`, or None."""
+    try:
+        names = os.listdir(directory)
+    except OSError:
+        return None
+    return part if part in names else next((n for n in sorted(names) if _fold(n) == _fold(part)), None)
+
+
 def locate(app_dir, rel):
     """Host path of the file `rel`, matched without regard to case; None if
     there is no such file."""
     path = app_dir
     for part in rel.split("/"):
-        try:
-            names = os.listdir(path)
-        except OSError:
-            return None
-        match = part if part in names else next((n for n in sorted(names) if _fold(n) == _fold(part)), None)
+        match = _match(path, part)
         if match is None:
             return None
         path = os.path.join(path, match)
     return path if os.path.isfile(path) else None
+
+
+def place(app_dir, rel, source):
+    """Copy the host file `source` to `rel` in `app_dir`, replacing the file
+    AmigaDOS would open and creating missing directories.  Symbolic links are
+    not followed: they may lead out of the private copy."""
+    path = app_dir
+    parts = rel.split("/")
+    for i, part in enumerate(parts):
+        path = os.path.join(path, _match(path, part) or part)
+        if os.path.islink(path):
+            raise ValueError("%s: %s is a symbolic link in the app directory" % (rel, path))
+        if i < len(parts) - 1 and not os.path.isdir(path):
+            os.mkdir(path)
+    shutil.copyfile(source, path)
 
 
 def _mask(data, ignore):
