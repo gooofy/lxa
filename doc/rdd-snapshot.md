@@ -8,6 +8,7 @@ Version 1 (Phase 212). Both backends produce the **same raw artefacts**:
 | Pen-index pixels | `lxaprobe SNAP file [WINDOW n]` | `lxa_capture_screen_indexed()` / `lxa_capture_window_indexed(n)` |
 | `Text()` calls | `lxaprobe TEXT_START` / `TEXT_DUMP file` | `lxa_text_log_start()` / `lxa_text_log_dump()` |
 | Library trace | `lxaprobe TRACE` / `TRACE_DUMP` | Phase 233 |
+| Saved files | read from the `LXAREF:rddapp` copy | read from the private `RDDAPP:` copy |
 | Program output | (redirected to `NIL:` — CLI output via `LXAREF:` files) | `lxa_get_output()` |
 
 `tools/rdd/bundle.py` turns them into a **snapshot bundle**, the unit the
@@ -27,9 +28,48 @@ A directory per snapshot:
 | `stdout.txt` | optional: program output |
 | `trace.jsonl` | optional: library call trace |
 | `unimplemented.json` | optional, lxa only: stub telemetry (Phase 203) |
+| `files/<N>.bin` | optional: saved files, see "Saved files" |
 
 `tools/rdd/bundle.py:validate_bundle()` checks a bundle (JSON Schema plus
 file presence, image size and pen range).
+
+## Saved files (`app_files`)
+
+A `snapshot` step may name files the app saved:
+
+```yaml
+app: {manifest: kickpascal2, writable: true}
+steps:
+  - snapshot:
+      name: saved
+      files:                  # relative to the app directory
+        - bin/KP2/hallo.p
+        - {path: bin/KP2/hallo, hash_only: true}                          # compiled program
+        - {path: doc.x, ignore: [{offset: 12, length: 4, why: "date"}]}   # why is required
+```
+
+Paths name files inside the app directory of the private copy (so `files`
+needs a manifest app with `writable: true`): no leading `/`, no `..`, no
+device name. They are matched without regard to case. `meta.json` gets one
+`app_files` record per file, in the order of the list:
+`{"path","size","sha256","hash_only","ignore"}` or `{"path","missing":true}`.
+Ignored ranges (clipped to the file) are zeroed before hashing and storing;
+the size is always compared. A file the reference did not save fails the
+step; on lxa it is recorded as missing and is a difference.
+
+Without `hash_only` the masked content is stored as `files/<index>.bin`, and
+a promoted golden checks it into the repository. **Programs an app compiled
+must never end up in the repository**: give them `hash_only: true`, which
+stores size and hash only. The same applies to any other file that must not
+be redistributed.
+
+`compare.json` has `files` (`[{"path","kind":"missing"|"size"|"content",
+"lxa","ref","first_offset"}]`, `lxa`/`ref` = size, for `content` the SHA-256;
+`first_offset` is `null` for missing and `hash_only` files) and `files_equal`.
+A golden records an accepted difference as `files_known_diff: <phase>`. Both
+bundles must have been taken with the same paths, `ignore` and `hash_only`;
+otherwise the comparison fails and asks for the golden to be re-promoted.
+Bundles without `app_files` have no saved files.
 
 ## Raw pixels (`LXASNAP1`)
 

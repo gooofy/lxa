@@ -52,6 +52,14 @@ A scenario is one YAML file, executed unchanged on both backends:
       - menus                           # open every menu of the window (RMB held on
                                         # its title), snapshot "menu<N>", cancel
                                         # (or {window: "title"}) - Phase 231
+      - snapshot:                       # also compare files the app saved
+          name: saved                   # (needs a manifest app and writable)
+          files:                        # relative to the app directory
+            - bin/KP2/hallo.p
+            - {path: bin/KP2/hallo, hash_only: true}   # no content is stored:
+                                        # for programs the app compiled
+            - {path: doc.x, ignore: [{offset: 12, length: 4, why: "date"}]}
+                                        # bytes that are not compared
       - quit                            # or {timeout: ms}
       # - trace: "graphics.library:Text,Move;dos.library:*"
       #   relay trace from here on (may precede launch) -> <bundle dir>/../trace.jsonl,
@@ -67,6 +75,8 @@ import json
 import os
 
 import yaml
+
+from rdd import appfiles
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 APPS_META = os.path.join(ROOT, "apps")
@@ -157,6 +167,23 @@ class Scenario:
         first = [k for k, _ in self.steps if k != "trace"]
         if not first or first[0] != "launch":
             raise ScenarioError("%s: the first step must be launch (trace may precede it)" % path)
+        for kind, args in self.steps:
+            if kind == "snapshot" and "files" in args:
+                args["files"] = self._files(path, args["files"])
+
+    def _files(self, path, files):
+        """The normalised `files` list of a snapshot step."""
+        if not (self.manifest and self.writable):
+            raise ScenarioError("%s: files needs a manifest app with writable: true" % path)
+        if not isinstance(files, list):
+            raise ScenarioError("%s: files must be a list" % path)
+        try:
+            out = [appfiles.normalise(f) for f in files]
+        except ValueError as e:
+            raise ScenarioError("%s: %s" % (path, e)) from e
+        if len({f["path"] for f in out}) != len(out):
+            raise ScenarioError("%s: files names a path twice" % path)
+        return out
 
     # -- what to run on each backend ----------------------------------------------
     def app_amiga_dir(self):

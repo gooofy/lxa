@@ -15,7 +15,7 @@ Every rating is *derived*, never hand-written.  Per scenario:
             (no oracle), or no run exists
   garbage   lxa crashed (no result) or never opened the window
   bronze    lxa opened the window but failed a later step the reference passed
-  silver    every lxa step passed; tree/stdout divergences remain (each one is
+  silver    every lxa step passed; tree/stdout/saved-file divergences remain (each one is
             listed under ``divergences`` with its owning phase)
   gold      tree-equal to the reference in every snapshot; pixel differences
             only, within the golden's pixel budget when a golden exists
@@ -132,7 +132,8 @@ def rate_scenario(steps, lxa_res, ref_res, compares, golden=None):
         return "platinum", ev
     tree_equal = all(not c.get("tree") for c in compares.values())
     stdout_equal = all(c.get("stdout_equal", True) for c in compares.values())
-    if tree_equal and stdout_equal:
+    files_equal = all(c.get("files_equal", True) for c in compares.values())
+    if tree_equal and stdout_equal and files_equal:
         if golden:
             over = [s for s, c in compares.items() if s in golden.get("snapshots", {}) and
                     (c.get("pixels") or {}).get("diff_pixels", 0) > golden["snapshots"][s].get("pixel_budget", 0)]

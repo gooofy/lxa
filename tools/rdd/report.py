@@ -107,6 +107,7 @@ def build(out_dir, html_path=None):
                          "text_missing": len(res["text"]["missing_in_lxa"]),
                          "text_extra": len(res["text"]["extra_in_lxa"]),
                          "stdout_equal": res["stdout_equal"],
+                         "files_equal": res["files_equal"],
                          "compare": os.path.relpath(os.path.join(cdir, "compare.json"), out_dir),
                          "composite": os.path.relpath(res["composite"], out_dir) if res.get("composite") else None})
     with open(os.path.join(out_dir, "compare-summary.json"), "w") as f:
@@ -124,16 +125,17 @@ def _write_html(out_dir, rows, path):
              "details{margin:8px 0}</style><h1>lxa vs AmigaOS 3.1 reference</h1>",
              "<table><tr><th>scenario</th><th>snapshot</th><th>verdict</th><th>tree diffs</th>"
              "<th>pixel diffs</th><th>regions</th><th>palette</th><th>text missing/extra</th>"
-             "<th>stdout</th></tr>"]
+             "<th>stdout</th><th>files</th></tr>"]
     for r in rows:
         cls = "ok" if r["verdict"] == "identical" else "bad"
         parts.append("<tr><td><a href='#%s-%s'>%s</a></td><td>%s</td><td class=%s>%s</td><td>%d</td>"
-                     "<td>%s</td><td>%s</td><td>%d</td><td>%d / %d</td><td>%s</td></tr>" % (
+                     "<td>%s</td><td>%s</td><td>%d</td><td>%d / %d</td><td>%s</td><td>%s</td></tr>" % (
                          html.escape(r["scenario"]), html.escape(r["snapshot"]), html.escape(r["scenario"]),
                          html.escape(r["snapshot"]), cls, r["verdict"], r["tree_diffs"],
                          "-" if r["diff_pixels"] is None else "%d (%.2f%%)" % (r["diff_pixels"], 100 * r["diff_ratio"]),
                          r["regions"], r["palette_diffs"], r["text_missing"], r["text_extra"],
-                         "equal" if r["stdout_equal"] else "differs"))
+                         "equal" if r["stdout_equal"] else "differs",
+                         "equal" if r["files_equal"] else "differs"))
     parts.append("</table>")
     for r in rows:
         with open(os.path.join(out_dir, r["compare"])) as f:
@@ -152,6 +154,9 @@ def _write_html(out_dir, rows, path):
         if res.get("pixels", {}).get("regions"):
             parts.append("<details><summary>%d differing regions</summary><pre>%s</pre></details>" % (
                 len(res["pixels"]["regions"]), html.escape(json.dumps(res["pixels"]["regions"][:50], indent=1))))
+        if res["files"]:
+            parts.append("<details open><summary>%d saved files differ</summary><pre>%s</pre></details>" % (
+                len(res["files"]), html.escape(json.dumps(res["files"], indent=1, ensure_ascii=False))))
         if res["text"]["missing_in_lxa"] or res["text"]["extra_in_lxa"]:
             parts.append("<details><summary>Text() differences</summary><pre>%s</pre></details>" % html.escape(
                 json.dumps(res["text"], indent=1, ensure_ascii=False)))

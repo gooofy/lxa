@@ -146,6 +146,7 @@ class Rating(unittest.TestCase):
         d = {"kind": "window", "where": "w", "field": "flags", "lxa": 1, "ref": 2}
         self.assertEqual(self.rate(result(), result(), {"s": cmp("tree", tree=[d])}), "silver")
         self.assertEqual(self.rate(result(), result(), {"s": cmp("output", stdout_equal=False)}), "silver")
+        self.assertEqual(self.rate(result(), result(), {"s": dict(cmp("files"), files_equal=False)}), "silver")
 
     def test_bronze_later_step(self):
         self.assertEqual(self.rate(result(fail_at=3), result(), {}), "bronze")

@@ -15,7 +15,7 @@ import sys
 import tempfile
 import time
 
-from rdd import bundle, fd, geometry
+from rdd import appfiles, bundle, fd, geometry
 from rdd.pylxa import Lxa, MOUSE_LEFT, MOUSE_RIGHT, RTG_WB_MODE
 from rdd.scenario import Scenario
 
@@ -92,10 +92,14 @@ def run(scn, out_dir, build=None):
                 with open(sp, "rb") as f:
                     snap = f.read()
             lxa.text_dump(xp)
+            saved = None
+            if "files" in args:
+                saved = appfiles.collect(app_dir, args["files"], os.path.join(out_dir, snap_name),
+                                         require=False)
             bundle.write_bundle(os.path.join(out_dir, snap_name), "lxa", scn.name, snap_name,
                                 snap, tp, text_path=xp, stdout=lxa.output(),
                                 unimplemented=lxa.unimplemented(), window=window,
-                                extra_meta={"profile": scn.profile})
+                                extra_meta={"profile": scn.profile}, app_files=saved)
             result["snapshots"].append(snap_name)
 
         held = [0]   # mouse buttons held by press/release steps

@@ -21,7 +21,7 @@ import subprocess
 import sys
 import time
 
-from rdd import bundle, fd, geometry
+from rdd import appfiles, bundle, fd, geometry
 from rdd.scenario import Scenario
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -199,12 +199,17 @@ def run(scn, out_dir, build=None, use_cache=True):
             agent.cmd("TEXT_DUMP rdd-text.jsonl")
             stdout_path = os.path.join(exch, "rdd-stdout.txt")
             stdout = open(stdout_path, encoding="latin-1").read() if os.path.exists(stdout_path) else ""
+            saved = None
+            if "files" in args:
+                saved = appfiles.collect(os.path.join(exch, "rddapp", scn.manifest["dir"]), args["files"],
+                                         os.path.join(out_dir, snap_name), require=True)
             bundle.write_bundle(os.path.join(out_dir, snap_name), "ref", scn.name, snap_name,
                                 snap, os.path.join(exch, "rdd-tree.json"),
                                 text_path=os.path.join(exch, "rdd-text.jsonl"),
                                 stdout=stdout, window=window,
                                 extra_meta={"profile": scn.profile,
-                                            "refsys_checksum": refsys_fingerprint(scn.profile)})
+                                            "refsys_checksum": refsys_fingerprint(scn.profile)},
+                                app_files=saved)
             result["snapshots"].append(snap_name)
 
         for kind, args in scn.steps:

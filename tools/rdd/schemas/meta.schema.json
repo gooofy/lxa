@@ -21,6 +21,28 @@
     },
     "files": {"type": "array", "items": {"enum": ["screen.png", "palette.json", "tree.json",
                                                     "text.jsonl", "stdout.txt", "trace.jsonl",
-                                                    "unimplemented.json"]}}
+                                                    "unimplemented.json"]}},
+    "app_files": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {"type": "object", "required": ["path", "missing"], "additionalProperties": false,
+           "properties": {"path": {"type": "string"}, "missing": {"const": true}}},
+          {"type": "object", "required": ["path", "size", "sha256", "hash_only", "ignore"],
+           "additionalProperties": false,
+           "properties": {
+             "path": {"type": "string"},
+             "size": {"type": "integer", "minimum": 0},
+             "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+             "hash_only": {"type": "boolean"},
+             "ignore": {"type": "array", "items": {
+               "type": "object", "required": ["offset", "length", "why"],
+               "properties": {"offset": {"type": "integer", "minimum": 0},
+                              "length": {"type": "integer", "minimum": 1},
+                              "why": {"type": "string"}}}}
+           }}
+        ]
+      }
+    }
   }
 }

@@ -79,7 +79,7 @@ def app_severity(run, scn):
         diffs["tree"] += len(c["tree"])
         diffs["pixels"] += (c.get("pixels") or {}).get("diff_pixels") or 0
         v = c["verdict"]
-        v = "pixels" if v == "output" else v
+        v = "pixels" if v in ("output", "files") else v
         if SEVERITY.index(v) < SEVERITY.index(worst):
             worst = v
     return worst, diffs

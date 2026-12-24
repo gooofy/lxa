@@ -40,6 +40,7 @@ SUSPECT = {
     "palette": ("graphics/intuition", "screen colour table"),
     "text": ("application rendering", "Text()"),
     "stdout": ("dos", "output"),
+    "files": ("dos", "file"),
 }
 
 GEOMETRY = {"left", "top", "width", "height"}
@@ -88,6 +89,10 @@ def signatures(scenario, res):
                     "%s: %s" % (scenario, ", ".join(missing[:8])), None))
     if not res.get("stdout_equal", True):
         out.append(("%s: stdout differs" % scenario, SUSPECT["stdout"], scenario, None))
+    for f in res.get("files", []):
+        out.append(("%s: saved file %s %s" % (scenario, f["path"], f["kind"]), SUSPECT["files"],
+                    "%s: %s lxa=%s ref=%s first_offset=%s" % (scenario, f["path"], f["lxa"], f["ref"],
+                                                             f["first_offset"]), None))
     return out
 
 

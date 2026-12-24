@@ -3,7 +3,7 @@
 Order of evidence (AGENTS.md §1a, RDD principle 2):
   1. tree diff   - structure: screens, windows, gadgets, menus, fonts
   2. pixel diff  - pen indices, window-relative, with a heat map of regions
-  3. palette / Text() / stdout diffs
+  3. saved files, palette / Text() / stdout diffs
 Vision review (skill rdd-review) only triages what these report.
 
     from rdd.compare import compare_bundles
@@ -14,7 +14,7 @@ import json
 import os
 from collections import Counter
 
-from rdd import bundle
+from rdd import appfiles, bundle
 
 # Fields never compared (environment noise, not behaviour).  Paths are
 # "screen.*" / "window.*" / "gadget.*" / "menu.*" / "item.*" keys.
@@ -247,7 +247,10 @@ def compare_bundles(lpath, rpath):
     res["stdout_equal"] = (lo or "") == (ro or "")
     if not res["stdout_equal"]:
         res["stdout"] = {"lxa": lo, "ref": ro}
+    res["files"] = appfiles.compare(lpath, rpath)
+    res["files_equal"] = not res["files"]
     px = res.get("pixels", {})
-    res["verdict"] = ("identical" if not res["tree"] and not px.get("diff_pixels") and res["stdout_equal"]
-                      else "tree" if res["tree"] else "pixels" if px.get("diff_pixels") else "output")
+    res["verdict"] = ("tree" if res["tree"] else "files" if res["files"]
+                      else "pixels" if px.get("diff_pixels")
+                      else "identical" if res["stdout_equal"] else "output")
     return res, pixel_diff

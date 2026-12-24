@@ -20,7 +20,9 @@ as when the golden was promoted:
     "Every Remaining Gap Is Visible");
   * the pen-index pixel difference must stay within `pixel_budget` (owned by
     `pixel_phase`);
-  * stdout must equal the reference unless `stdout_known_diff` names a phase.
+  * stdout must equal the reference unless `stdout_known_diff` names a phase;
+  * the saved files (`files` of a snapshot step) must equal the reference
+    unless `files_known_diff` names a phase.
 
 A known difference that disappears, or a pixel count below the budget, is
 reported as `tighten` (re-run `promote` to ratchet the golden).  Goldens are
@@ -43,6 +45,7 @@ import subprocess
 import sys
 import tempfile
 
+from rdd.appfiles import StaleSettings
 from rdd.compare import compare_bundles
 from rdd.scenario import APPS_DIR, ROOT, Scenario
 
@@ -91,7 +94,8 @@ def promote(scenario_path, run_dir, phase, root=GOLDEN_ROOT, reason=None):
     for snap in ref_res.get("snapshots", []):
         shutil.copytree(os.path.join(sdir, "ref", snap), os.path.join(gdir, "ref", snap))
         lpath = os.path.join(sdir, "lxa", snap)
-        entry = {"known_tree_diffs": [], "pixel_budget": 0, "pixel_phase": None, "stdout_known_diff": None}
+        entry = {"known_tree_diffs": [], "pixel_budget": 0, "pixel_phase": None, "stdout_known_diff": None,
+                 "files_known_diff": None}
         if os.path.exists(os.path.join(lpath, "meta.json")):
             res, mask = compare_bundles(lpath, os.path.join(gdir, "ref", snap))
             old_entry = old.get("snapshots", {}).get(snap, {})
@@ -108,6 +112,8 @@ def promote(scenario_path, run_dir, phase, root=GOLDEN_ROOT, reason=None):
                                     if entry["pixel_budget"] else None)
             if not res["stdout_equal"]:
                 entry["stdout_known_diff"] = phase
+            if not res["files_equal"]:
+                entry["files_known_diff"] = phase
         else:
             raise RuntimeError("no lxa bundle %s (run the twin runner with --backend both)" % lpath)
         snaps[snap] = entry
@@ -172,6 +178,11 @@ def evaluate(golden, snap, res):
             tighten.append("%s: %d pixels differ, budget %d" % (snap, px["diff_pixels"], budget))
     if not res["stdout_equal"] and not entry.get("stdout_known_diff"):
         fails.append("%s: stdout differs from the reference" % snap)
+    if not entry.get("files_known_diff"):
+        fails += ["%s: saved file %s %s differs from the reference" % (snap, f["path"], f["kind"])
+                  for f in res.get("files", [])]
+    elif res.get("files_equal", True):
+        tighten.append("%s: saved files now equal the reference (phase %s)" % (snap, entry["files_known_diff"]))
     return fails, tighten
 
 
@@ -215,7 +226,11 @@ def check(gdir, build=None, keep=None):
         if not os.path.exists(os.path.join(lpath, "meta.json")):
             fails.append("%s: no lxa snapshot" % snap)
             continue
-        res, mask = compare_bundles(lpath, os.path.join(gdir, "ref", snap))
+        try:
+            res, mask = compare_bundles(lpath, os.path.join(gdir, "ref", snap))
+        except StaleSettings as e:
+            fails.append("%s: %s" % (snap, e))
+            continue
         apply_ignore_regions(golden["snapshots"][snap], res, mask)
         f, t = evaluate(golden, snap, res)
         fails += f
@@ -269,6 +284,8 @@ def lint(root=GOLDEN_ROOT, roadmap=os.path.join(ROOT, "roadmap.md")):
                                 % (rel, snap, e.get("pixel_phase")))
             if e.get("stdout_known_diff") and str(e["stdout_known_diff"]) not in phases:
                 problems.append("%s: stdout diff owned by unscheduled phase %s" % (rel, e["stdout_known_diff"]))
+            if e.get("files_known_diff") and str(e["files_known_diff"]) not in phases:
+                problems.append("%s: file diff owned by unscheduled phase %s" % (rel, e["files_known_diff"]))
         dis = g.get("disabled")
         if dis and str(dis.get("phase")) not in phases:
             problems.append("%s: disabled by unscheduled phase %s" % (rel, dis.get("phase")))

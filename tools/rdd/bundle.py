@@ -10,6 +10,8 @@ A bundle is a directory (doc/rdd-snapshot.md):
     stdout.txt       program output (optional)
     trace.jsonl      library call trace (optional)
     unimplemented.json  lxa stub telemetry (lxa backend, optional)
+    files/<N>.bin    saved files of the app, listed in meta.json "app_files"
+                     (optional, rdd/appfiles.py)
 
 Both backends emit the raw LXASNAP1 pen dump; `write_bundle` converts it.
 """
@@ -18,6 +20,8 @@ import json
 import os
 import struct
 import zlib
+
+from rdd import appfiles
 
 try:
     import jsonschema
@@ -82,7 +86,7 @@ def read_palette_png(path):
 
 def write_bundle(out_dir, backend, scenario, snapshot, snap_bytes, tree_path,
                  text_path=None, stdout=None, trace_path=None, unimplemented=None,
-                 window=None, extra_meta=None):
+                 window=None, extra_meta=None, app_files=None):
     os.makedirs(out_dir, exist_ok=True)
     files = []
     screen = None
@@ -120,6 +124,8 @@ def write_bundle(out_dir, backend, scenario, snapshot, snap_bytes, tree_path,
 
     meta = {"schema": "lxa-bundle/1", "backend": backend, "scenario": scenario,
             "snapshot": snapshot, "window": window, "screen": screen, "files": files}
+    if app_files is not None:               # records of appfiles.collect()
+        meta["app_files"] = app_files
     meta.update(extra_meta or {})
     with open(os.path.join(out_dir, "meta.json"), "w") as f:
         json.dump(meta, f, indent=1, sort_keys=True)
@@ -158,6 +164,10 @@ def validate_bundle(path):
         for fname in meta.get("files", []):
             if not os.path.exists(os.path.join(path, fname)):
                 problems.append("missing %s" % fname)
+        for i, rec in enumerate(meta.get("app_files", [])):
+            stored = appfiles.content_path(path, i)
+            if not (rec.get("missing") or rec.get("hash_only")) and not os.path.exists(stored):
+                problems.append("missing %s" % os.path.relpath(stored, path))
         if tree and tree.get("backend") != meta.get("backend"):
             problems.append("tree backend %s != meta backend %s" % (tree.get("backend"), meta.get("backend")))
     try:

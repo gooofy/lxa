@@ -1,0 +1,158 @@
+"""The files an app saves, compared between lxa and the reference (Phase 280).
+
+A `snapshot` step lists them relative to the app directory of the private
+copy (`writable: true`).  `collect` turns them into the `app_files` records
+of a bundle's meta.json; `compare` compares the records of two bundles
+(doc/rdd-snapshot.md "Saved files").
+"""
+
+import hashlib
+import json
+import os
+import shutil
+
+CONTENT_DIR = "files"   # <bundle>/files/<record index>.bin
+KEYS = {"path", "hash_only", "ignore"}
+IGNORE_KEYS = {"offset", "length", "why"}
+
+
+class StaleSettings(ValueError):
+    """Two bundles were not taken with the same `files` list."""
+
+
+def normalise(entry):
+    """A `files` item (path or mapping) -> {"path", "hash_only", "ignore"}."""
+    if isinstance(entry, str):
+        entry = {"path": entry}
+    if not isinstance(entry, dict) or not set(entry) <= KEYS or not isinstance(entry.get("path"), str):
+        raise ValueError("a file is a path or a mapping of %s: %r" % (", ".join(sorted(KEYS)), entry))
+    path = entry["path"]
+    # an empty component is the parent directory in AmigaDOS, a colon names a device
+    if ":" in path or any(part in ("", ".", "..") for part in path.split("/")):
+        raise ValueError("file path %r is not a plain path inside the app directory" % path)
+    hash_only = entry.get("hash_only", False)
+    if not isinstance(hash_only, bool):
+        raise ValueError("%s: hash_only must be true or false" % path)
+    ignore = entry.get("ignore", [])
+    if not isinstance(ignore, list):
+        raise ValueError("%s: ignore must be a list" % path)
+    for r in ignore:
+        if not (isinstance(r, dict) and set(r) == IGNORE_KEYS
+                and type(r["offset"]) is int and r["offset"] >= 0
+                and type(r["length"]) is int and r["length"] > 0
+                and isinstance(r["why"], str) and r["why"].strip()):
+            raise ValueError("%s: an ignored range needs offset >= 0, length > 0 and why: %r" % (path, r))
+    return {"path": path, "hash_only": hash_only, "ignore": [dict(r) for r in ignore]}
+
+
+def _fold(name):
+    """A host file name as AmigaDOS compares it (lxa may write Latin-1 bytes)."""
+    raw = os.fsencode(name)
+    try:
+        return raw.decode("utf-8").casefold()
+    except UnicodeDecodeError:
+        return raw.decode("latin-1").casefold()
+
+
+def locate(app_dir, rel):
+    """Host path of the file `rel`, matched without regard to case; None if
+    there is no such file."""
+    path = app_dir
+    for part in rel.split("/"):
+        try:
+            names = os.listdir(path)
+        except OSError:
+            return None
+        match = part if part in names else next((n for n in sorted(names) if _fold(n) == _fold(part)), None)
+        if match is None:
+            return None
+        path = os.path.join(path, match)
+    return path if os.path.isfile(path) else None
+
+
+def _mask(data, ignore):
+    """Zero the ignored ranges (clipped to the file)."""
+    data = bytearray(data)
+    for r in ignore:
+        end = min(r["offset"] + r["length"], len(data))
+        if r["offset"] < end:
+            data[r["offset"]:end] = bytes(end - r["offset"])
+    return bytes(data)
+
+
+def collect(app_dir, entries, bundle_dir, require):
+    """Records of the normalised `entries`, the content of those without
+    hash_only stored in the bundle.  `require` (reference): a missing file is
+    an error, otherwise it is recorded as missing."""
+    cdir = os.path.join(bundle_dir, CONTENT_DIR)
+    shutil.rmtree(cdir, ignore_errors=True)
+    records = []
+    for i, e in enumerate(entries):
+        src = locate(app_dir, e["path"])
+        if src is None:
+            if require:
+                raise FileNotFoundError("the app saved no file %r in %s" % (e["path"], app_dir))
+            records.append({"path": e["path"], "missing": True})
+            continue
+        with open(src, "rb") as f:
+            data = _mask(f.read(), e["ignore"])
+        records.append({"path": e["path"], "size": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+                        "hash_only": e["hash_only"], "ignore": e["ignore"]})
+        if not e["hash_only"]:
+            os.makedirs(cdir, exist_ok=True)
+            with open(content_path(bundle_dir, i), "wb") as f:
+                f.write(data)
+    return records
+
+
+def content_path(bundle_dir, index):
+    return os.path.join(bundle_dir, CONTENT_DIR, "%d.bin" % index)
+
+
+def _records(bundle_dir):
+    """{path: (index, record)} of a bundle; empty when it has no app_files."""
+    with open(os.path.join(bundle_dir, "meta.json")) as f:
+        meta = json.load(f)
+    return {r["path"]: (i, r) for i, r in enumerate(meta.get("app_files", []))}
+
+
+def _first_offset(lpath, rpath):
+    with open(lpath, "rb") as f:
+        a = f.read()
+    with open(rpath, "rb") as f:
+        b = f.read()
+    return next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+
+
+def _settings(record):
+    return record["hash_only"], record["ignore"]
+
+
+def compare(lpath, rpath):
+    """Differences of the saved files of two bundle directories:
+    [{"path", "kind": "missing"|"size"|"content", "lxa", "ref", "first_offset"}]
+    with sizes (None: no file) or, for "content", SHA-256 sums."""
+    lrec, rrec = _records(lpath), _records(rpath)
+    out = []
+    for path in sorted(set(lrec) | set(rrec)):
+        li, a = lrec.get(path, (None, None))
+        ri, b = rrec.get(path, (None, None))
+        missing = a is not None and b is not None and bool(a.get("missing") or b.get("missing"))
+        if a is None or b is None or (not missing and _settings(a) != _settings(b)):
+            raise StaleSettings("saved file %s: %s and %s were taken with different `files` settings; "
+                                "re-promote the golden (or repeat the reference run)" % (path, lpath, rpath))
+        if missing:
+            if a.get("missing") and b.get("missing"):
+                continue
+            kind, lv, rv = "missing", a.get("size"), b.get("size")
+        elif a["size"] != b["size"]:
+            kind, lv, rv = "size", a["size"], b["size"]
+        elif a["sha256"] != b["sha256"]:
+            kind, lv, rv = "content", a["sha256"], b["sha256"]
+        else:
+            continue
+        offset = None
+        if not missing and not a["hash_only"]:
+            offset = _first_offset(content_path(lpath, li), content_path(rpath, ri))
+        out.append({"path": path, "kind": kind, "lxa": lv, "ref": rv, "first_offset": offset})
+    return out
