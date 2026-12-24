@@ -21,7 +21,7 @@ import subprocess
 import sys
 import time
 
-from rdd import appfiles, bundle, fd, geometry
+from rdd import appfiles, bundle, fd, geometry, rundir
 from rdd.scenario import Scenario
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -105,6 +105,11 @@ def refsys_fingerprint(profile):
     return "-".join(parts)
 
 
+def store_cache(out_dir, cdir):
+    shutil.rmtree(cdir, ignore_errors=True)
+    shutil.copytree(out_dir, cdir, ignore=shutil.ignore_patterns(rundir.MARKER))
+
+
 def run(scn, out_dir, build=None, use_cache=True):
     build = build or os.environ.get("LXA_BUILD", os.path.join(ROOT, "build"))
     subprocess.run([os.path.join(REFSYS_TOOLS, "build_refsys.sh"), "--profile", scn.profile],
@@ -116,12 +121,14 @@ def run(scn, out_dir, build=None, use_cache=True):
             cached = json.load(f)
         if cached.get("ok"):
             if os.path.abspath(cdir) != os.path.abspath(out_dir):
-                shutil.rmtree(out_dir, ignore_errors=True)
-                shutil.copytree(cdir, out_dir)
+                out_dir = os.path.abspath(out_dir)
+                rundir.clear(out_dir, os.path.dirname(out_dir))
+                shutil.copytree(cdir, out_dir, dirs_exist_ok=True,
+                                ignore=shutil.ignore_patterns(rundir.MARKER))
             cached["cached"] = True
             return cached
 
-    os.makedirs(out_dir, exist_ok=True)
+    rundir.create(out_dir)
     result = {"backend": "ref", "scenario": scn.name, "ok": True, "steps": [], "snapshots": [],
               "cache_key": key}
     t0 = time.time()
@@ -339,8 +346,7 @@ def run(scn, out_dir, build=None, use_cache=True):
     with open(os.path.join(out_dir, "result.json"), "w") as f:
         json.dump(result, f, indent=1)
     if result["ok"] and use_cache:
-        shutil.rmtree(cdir, ignore_errors=True)
-        shutil.copytree(out_dir, cdir)
+        store_cache(out_dir, cdir)
     return result
 
 

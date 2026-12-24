@@ -18,7 +18,7 @@ import io
 import json
 import os
 
-from rdd import bundle
+from rdd import bundle, rundir
 from rdd.appfiles import CompareError
 from rdd.compare import CELL, compare_bundles
 
@@ -90,12 +90,21 @@ def _error_result(lpath, rpath, message):
             "text": {"missing_in_lxa": [], "extra_in_lxa": []}}
 
 
+def result_files(sdir):
+    """The files an earlier report wrote for a scenario; UnsafeOutput if one
+    of them is only reachable through a symbolic link."""
+    out = [p for name in ("compare.json", "composite.png")
+           for p in glob.glob(os.path.join(glob.escape(sdir), "compare", "*", name))]
+    for path in out:
+        rundir.no_symlinks(os.path.dirname(path), sdir)
+    return out
+
+
 def drop_results(sdir):
     """Remove what an earlier report wrote for a scenario.  Anything else
     beside it (a reviewed findings.yaml) stays."""
-    for name in ("compare.json", "composite.png"):
-        for path in glob.glob(os.path.join(glob.escape(sdir), "compare", "*", name)):
-            os.unlink(path)
+    for path in result_files(sdir):
+        os.unlink(path)
 
 
 def _snapshots(side):

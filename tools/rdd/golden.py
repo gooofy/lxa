@@ -45,7 +45,7 @@ import subprocess
 import sys
 import tempfile
 
-from rdd import appfiles
+from rdd import appfiles, rundir
 from rdd.compare import compare_bundles
 from rdd.scenario import APPS_DIR, ROOT, Scenario
 
@@ -233,12 +233,16 @@ def check(gdir, build=None, keep=None):
     if scn.wb31_dir() and not os.path.isdir(scn.wb31_dir()):
         print("SKIP %s: reference system %s not built" % (scn.name, scn.wb31_dir()))
         return 77
-    out = keep or tempfile.mkdtemp(prefix="rdd-golden-")
+    out = os.path.abspath(keep) if keep else tempfile.mkdtemp(prefix="rdd-golden-")
     if keep:        # results of an earlier run in there must not count
-        if os.path.exists(os.path.join(out, "result.json")):
-            os.unlink(os.path.join(out, "result.json"))
-        for snap in golden["snapshots"]:
-            shutil.rmtree(os.path.join(out, snap), ignore_errors=True)
+        try:
+            rundir.check_marked(out)
+            rundir.create(out)
+            for name in ["result.json", *golden["snapshots"]]:
+                rundir.remove(out, name)
+        except rundir.UnsafeOutput as e:
+            print("FAIL %s: --keep: %s" % (scn.name, e))
+            return 1
     env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, "tools") + os.pathsep + os.environ.get("PYTHONPATH", ""))
     cmd = [sys.executable, "-m", "rdd.backend_lxa", scn.path, out]
     if build:

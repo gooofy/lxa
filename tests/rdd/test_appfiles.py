@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from rdd import __main__ as cli, appfiles, bundle, cluster, compare, compat, golden, report, sweep  # noqa: E402
+from rdd import __main__ as cli, appfiles, bundle, cluster, compare, compat, golden, report, rundir, sweep  # noqa: E402
 from rdd.scenario import Scenario, ScenarioError  # noqa: E402
 from test_compare import make_bundle  # noqa: E402
 
@@ -430,6 +430,10 @@ class StaleResults(unittest.TestCase):
         with open(scn, "w") as f:
             f.write("app: {sample: Tests/Dos/HelloWorld}\nsteps: [launch]\n")
         cdir = self.old_report()
+        rundir.create(os.path.join(self.run_dir, "a", "tmp"))
+        os.rename(os.path.join(self.run_dir, "a", "tmp", rundir.MARKER),
+                  os.path.join(self.run_dir, "a", "ref", rundir.MARKER))
+        os.rmdir(os.path.join(self.run_dir, "a", "tmp"))
         for name in ("compare-summary.json", "report.html", "clusters/clusters.json"):
             write(self.run_dir, name, b"[]")
         write(self.run_dir, "a/ref/result.json", json.dumps(OK_RESULT).encode())
@@ -437,7 +441,7 @@ class StaleResults(unittest.TestCase):
                                   no_cache=False)
         with mock.patch.object(cli.subprocess, "run"), contextlib.redirect_stdout(io.StringIO()):
             cli.cmd_run(args)                       # the backend dies without writing anything
-        self.assertEqual(os.listdir(os.path.join(self.run_dir, "a", "ref")), [])
+        self.assertEqual(os.listdir(os.path.join(self.run_dir, "a", "ref")), [rundir.MARKER])
         self.assertTrue(os.path.exists(self.snap("a", "lxa")), "the other backend's results stay")
         self.assertTrue(os.path.exists(self.snap("b", "ref")), "other scenarios stay")
         self.assertEqual(os.listdir(cdir), ["findings.yaml"])
@@ -452,7 +456,9 @@ class StaleResults(unittest.TestCase):
         with open(os.path.join(gdir, "golden.json"), "w") as f:
             json.dump({"app": "x", "scenario": "x", "snapshots": {"startup": {}}}, f)
         shutil.copytree(self.snap("a", "ref"), os.path.join(gdir, "ref", "startup"))
-        keep = os.path.join(self.run_dir, "a", "lxa")
+        keep = os.path.join(self.d, "keep")
+        rundir.create(keep)
+        shutil.copytree(self.snap("a", "lxa"), os.path.join(keep, "startup"))
         write(keep, "result.json", json.dumps(OK_RESULT).encode())
         done = argparse.Namespace(stdout="crash")
         with mock.patch.object(golden.subprocess, "run", return_value=done), \

@@ -9,7 +9,7 @@ of a bundle's meta.json; `compare` compares the records of two bundles
 import hashlib
 import json
 import os
-import shutil
+import re
 
 CONTENT_DIR = "files"   # <bundle>/files/<record index>.bin
 KEYS = {"path", "hash_only", "ignore"}
@@ -110,13 +110,27 @@ def collect(app_dir, entries, bundle_dir, require, baseline=None):
                         "hash_only": e["hash_only"], "ignore": e["ignore"]})
         contents.append(None if e["hash_only"] else data)
     cdir = os.path.join(bundle_dir, CONTENT_DIR)
-    shutil.rmtree(cdir, ignore_errors=True)
+    drop_content(bundle_dir)
     for i, data in enumerate(contents):
         if data is not None:
             os.makedirs(cdir, exist_ok=True)
             with open(content_path(bundle_dir, i), "wb") as f:
                 f.write(data)
     return records
+
+
+def drop_content(bundle_dir):
+    """Delete the content an earlier snapshot stored: only files named as
+    `collect` names them (validate_bundle rejects anything else)."""
+    cdir = os.path.join(bundle_dir, CONTENT_DIR)
+    if os.path.islink(cdir) or not os.path.isdir(cdir):
+        return
+    for name in os.listdir(cdir):
+        path = os.path.join(cdir, name)
+        if re.fullmatch(r"[0-9]+\.bin", name) and os.path.isfile(path):
+            os.unlink(path)
+    if not os.listdir(cdir):
+        os.rmdir(cdir)
 
 
 def content_path(bundle_dir, index):

@@ -92,12 +92,26 @@ without a file it names, or the cases under "Saved files") gets the verdict
 `error` with a message, which no consumer treats as equal; the other
 snapshots and scenarios are reported as usual.
 
-Results of an earlier run are never reported as current: `rdd run` empties
-`<out>/<scenario>/<backend>/` before it starts that backend and drops the
-run's `compare.json`, composites, summary and clusters; `rdd report` removes
-the `compare.json` and composite of every snapshot before comparing. Other
-files under `compare/` (`findings.yaml`) stay. `rdd golden --keep DIR` clears
-the golden's snapshots in `DIR` first.
+Results of an earlier run are never reported as current: before any backend
+starts, `rdd run` empties each `<out>/<scenario>/<backend>/` it is about to
+fill and drops the scenario's `compare.json` and composites and the run's
+summary and clusters; `rdd report` removes the `compare.json` and composite of
+every snapshot before comparing. Other files under `compare/`
+(`findings.yaml`) stay. `rdd golden --keep DIR` removes `result.json` and the
+golden's snapshots from `DIR` first.
+
+### What rdd deletes
+
+Every recursive delete of run output (`rdd/rundir.py`) needs proof that the
+directory is rdd's own: the marker file `.rdd-output`, written when a run
+creates `<out>/<scenario>/<backend>/` or the `--keep` directory. A missing or
+empty directory is always fine. rdd stops with a message (exit 2 for `run`,
+`loop`, `compat` and `sweep`; a FAIL for `golden --keep`) and changes nothing
+when a directory has content but no marker, lies inside `tests/golden`, or is
+reached through a symbolic link below `--out`. Output directories made before
+the marker existed are refused too: remove them or choose another `--out`.
+Scenario and snapshot names must be single path components. The marker is not
+part of bundles, goldens or the reference cache.
 
 ## Raw pixels (`LXASNAP1`)
 

@@ -151,7 +151,8 @@ def main(argv=None):
         cmd = [sys.executable, "-m", "rdd", "run", *scns, "--out", a.out, "-j", str(a.jobs)]
         if a.build:
             cmd += ["--build", os.path.abspath(a.build)]
-        subprocess.run(cmd, env=env, cwd=os.path.join(ROOT, "tools"))
+        if subprocess.run(cmd, env=env, cwd=os.path.join(ROOT, "tools")).returncode == 2:
+            return 2        # refused to clear --out: what is there is not this run
         subprocess.run([sys.executable, "-m", "rdd", "report", a.out], env=env, cwd=os.path.join(ROOT, "tools"),
                        stdout=subprocess.DEVNULL)
     rows, cl = rank(a.out, a.md and os.path.abspath(a.md))

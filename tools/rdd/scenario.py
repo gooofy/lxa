@@ -130,6 +130,11 @@ def normalise_step(step):
     return kind, args
 
 
+def plain_name(name):
+    return (isinstance(name, str) and name not in ("", ".", "..")
+            and not any(c in name for c in "/\\\0"))
+
+
 class Scenario:
     def __init__(self, path):
         self.path = os.path.abspath(path)
@@ -137,6 +142,8 @@ class Scenario:
             self.raw = f.read()
         doc = yaml.safe_load(self.raw) or {}
         self.name = doc.get("name") or os.path.splitext(os.path.basename(path))[0]
+        if not plain_name(self.name):       # it names directories under --out
+            raise ScenarioError("%s: name %r must be a single plain path component" % (path, self.name))
         self.profile = doc.get("profile", "aga")
         self.fonts = doc.get("fonts")
         if self.fonts not in (None, "wb31"):
@@ -168,6 +175,9 @@ class Scenario:
         if not first or first[0] != "launch":
             raise ScenarioError("%s: the first step must be launch (trace may precede it)" % path)
         for kind, args in self.steps:
+            if kind == "snapshot" and not plain_name(args.get("name")):
+                raise ScenarioError("%s: snapshot name %r must be a single plain path component"
+                                    % (path, args.get("name")))
             if kind == "snapshot" and "files" in args:
                 args["files"] = self._files(path, args["files"])
 

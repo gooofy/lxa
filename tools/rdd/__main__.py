@@ -28,7 +28,6 @@ import argparse
 import concurrent.futures
 import json
 import os
-import shutil
 import subprocess
 import sys
 
@@ -37,7 +36,6 @@ ROOT = os.path.dirname(TOOLS)
 
 
 def run_backend(backend, scenario, out, build, no_cache):
-    from rdd import report
     from rdd.scenario import Scenario
     scn = Scenario(scenario)
     bout = os.path.join(out, scn.name, backend)
@@ -47,10 +45,6 @@ def run_backend(backend, scenario, out, build, no_cache):
     if no_cache and backend == "ref":
         cmd.append("--no-cache")
     env = dict(os.environ, PYTHONPATH=TOOLS + os.pathsep + os.environ.get("PYTHONPATH", ""))
-    # nothing of an earlier run may pass for a result of this one
-    shutil.rmtree(bout, ignore_errors=True)
-    os.makedirs(bout)
-    report.drop_results(os.path.join(out, scn.name))
     log = os.path.join(out, scn.name, "%s.log" % backend)
     os.makedirs(os.path.dirname(log), exist_ok=True)
     with open(log, "w") as lf:
@@ -64,12 +58,31 @@ def run_backend(backend, scenario, out, build, no_cache):
     return res
 
 
+def clear_earlier_results(out, scenarios, backends):
+    """Nothing of an earlier run may pass for a result of this one.  Done once,
+    before any backend starts; raises rundir.UnsafeOutput, with nothing
+    changed, if any of it is not safe to delete."""
+    from rdd import report, rundir
+    from rdd.scenario import Scenario
+    names = sorted({Scenario(s).name for s in scenarios})
+    dirs = [os.path.join(out, n, b) for n in names for b in backends]
+    for d in dirs:
+        rundir.check(d, out)
+    for n in names:
+        report.result_files(os.path.join(out, n))
+    for d in dirs:
+        rundir.clear(d, out)
+    for n in names:
+        report.drop_results(os.path.join(out, n))
+    for name in ("compare-summary.json", "report.html", os.path.join("clusters", "clusters.json")):
+        if os.path.exists(os.path.join(out, name)):
+            os.unlink(os.path.join(out, name))
+
+
 def cmd_run(a):
     backends = ["lxa", "ref"] if a.backend == "both" else [a.backend]
+    clear_earlier_results(a.out, a.scenarios, backends)
     os.makedirs(a.out, exist_ok=True)
-    for name in ("compare-summary.json", "report.html", os.path.join("clusters", "clusters.json")):
-        if os.path.exists(os.path.join(a.out, name)):
-            os.unlink(os.path.join(a.out, name))
     jobs = [(b, s) for s in a.scenarios for b in backends]
     results = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=a.jobs) as ex:
@@ -330,7 +343,14 @@ def main():
         a.out = os.path.abspath(a.out)
     if hasattr(a, "run"):
         a.run = os.path.abspath(a.run)
-    return a.fn(a)
+    if getattr(a, "keep", None):
+        a.keep = os.path.abspath(a.keep)
+    from rdd import rundir
+    try:
+        return a.fn(a)
+    except rundir.UnsafeOutput as e:
+        print("rdd: %s" % e, file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

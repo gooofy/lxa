@@ -18,7 +18,6 @@ Both backends emit the raw LXASNAP1 pen dump; `write_bundle` converts it.
 
 import json
 import os
-import shutil
 import struct
 import zlib
 
@@ -90,7 +89,7 @@ def write_bundle(out_dir, backend, scenario, snapshot, snap_bytes, tree_path,
                  window=None, extra_meta=None, app_files=None):
     os.makedirs(out_dir, exist_ok=True)
     if app_files is None:       # no content of an earlier snapshot may stay
-        shutil.rmtree(os.path.join(out_dir, appfiles.CONTENT_DIR), ignore_errors=True)
+        appfiles.drop_content(out_dir)
     files = []
     screen = None
     if snap_bytes is not None:              # None: snapshot without pixels

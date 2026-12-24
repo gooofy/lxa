@@ -15,7 +15,7 @@ import sys
 import tempfile
 import time
 
-from rdd import appfiles, bundle, fd, geometry
+from rdd import appfiles, bundle, fd, geometry, rundir
 from rdd.pylxa import Lxa, MOUSE_LEFT, MOUSE_RIGHT, RTG_WB_MODE
 from rdd.scenario import Scenario
 
@@ -23,7 +23,7 @@ RAWKEY_MAP = {}
 
 
 def run(scn, out_dir, build=None):
-    os.makedirs(out_dir, exist_ok=True)
+    rundir.create(out_dir)
     result = {"backend": "lxa", "scenario": scn.name, "ok": True, "steps": [], "snapshots": []}
     t0 = time.time()
     tmp = tempfile.mkdtemp(prefix="rdd-lxa-")
