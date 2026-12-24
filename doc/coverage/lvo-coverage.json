@@ -1178,7 +1178,7 @@
  {
   "lib": "dos",
   "lvo": -240,
-  "function": "DoPkt4/DoPkt/DoPkt3/DoPkt2/DoPkt1/DoPkt0",
+  "function": "DoPkt/DoPkt2/DoPkt0/DoPkt4/DoPkt3/DoPkt1",
   "symbol": "dos_DoPkt",
   "status": "tested"
  },
@@ -1598,7 +1598,7 @@
  {
   "lib": "dos",
   "lvo": -606,
-  "function": "SystemTagList/System",
+  "function": "System/SystemTagList",
   "symbol": "dos_SystemTagList",
   "status": "tested"
  },
@@ -2291,21 +2291,21 @@
  {
   "lib": "exec",
   "lvo": -252,
-  "function": "RemoveMinNode/Remove",
+  "function": "Remove/RemoveMinNode",
   "symbol": "exec_Remove",
   "status": "tested"
  },
  {
   "lib": "exec",
   "lvo": -258,
-  "function": "RemHead/RemHeadMinList",
+  "function": "RemHeadMinList/RemHead",
   "symbol": "exec_RemHead",
   "status": "tested"
  },
  {
   "lib": "exec",
   "lvo": -264,
-  "function": "RemTailMinList/RemTail",
+  "function": "RemTail/RemTailMinList",
   "symbol": "exec_RemTail",
   "status": "tested"
  },
@@ -5007,7 +5007,7 @@
  {
   "lib": "intuition",
   "lvo": -234,
-  "function": "ReportMouse/ReportMouse1",
+  "function": "ReportMouse1/ReportMouse",
   "symbol": "intuition_ReportMouse",
   "status": "tested"
  },

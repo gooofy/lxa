@@ -173,7 +173,7 @@ From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-wor
 ### Phase 281 — KickPascal pilot
 **Class**: Compatibility. Objective: the user can spend an evening in KickPascal without hitting a wall.
 - [x] KickPascal's editor shows typed text as on 3.1 (golden `kickpascal-edit`; probes `console/gzzunit`, `partcell`, `linefeed`, `cursor`, `lastcol`, `edges`, `resize`, `resizecut`, `reopen`, `rpattrs`, `params`, `bigcount`, `bigcols`, `interrupt`, `locks`, `scrollrepair`).
-- [x] Room in the ROM (620 bytes were left): asl, commodities, iffparse and locale are disk libraries in `LIBS:` as on 3.1, with 3.1's library life cycle in exec (expunge by RemLibrary, by the last close and by a failing allocation; probes `exec/disklibs`, `bootlibs`, `diskversions`). ctest `rom_room_check` keeps at least 16 KB free.
+- [x] Room in the ROM (620 bytes were left): asl, commodities, iffparse and locale are disk libraries in `LIBS:` as on 3.1, with 3.1's library life cycle in exec (expunge by RemLibrary, by the last close and by a failing allocation; probes `exec/disklibs`, `liblife`, `loadrace`, `bootlibs`, `diskversions`). ctest `rom_room_check` keeps at least 16 KB free.
 - [ ] KickPascal's compiler messages show as on 3.1: text, line feeds and cursor do; still open is that 3.1's console scrolls only the bitplanes it uses (the editor's status line, pens 1 on 2, stays behind as pens 0 on 2), lxa scrolls all of them.
 - [ ] The full workflow: type, compile, fix an error, run, save, restart, reload, run; a source saved on the reference loads on lxa.
 - [ ] (from Phase 270) The subprocess behaviour KickPascal's compile and run need (`CreateProc`/`Execute`/`SystemTagList`), fixed generally, not for KickPascal.
@@ -240,6 +240,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 **Class**: Compatibility (split from Phase 255). Objective: the exec and dos vectors, packet handling and console/handler behaviour behave as on 3.1.
 - [ ] C:Mount and DOS handler loading (deferred from Phase 221).
 - [ ] exec: `RawIOInit`/`RawMayGetChar`/`RawPutChar` (routed to `lxa.log`), `Child*`, `ObtainQuickVector`, plus `Alert` (logged guru plus host dialog) and the `Cache*` functions (flush the CPU core).
+- [ ] (from Phase 281) exec: `OpenDevice()` loads a device that is not in memory from `DEVS:` on 3.1; lxa knows its built-in devices only.
 - [ ] dos: `FindSegment`, `AbortPkt`, the remaining `AllocDosObject` types (the DosList and real FileLocks exist since 237c).
 - [ ] (from Phase 237) Input() handles with a real `fh_Buf` buffer that Read/FGetC/FGets consume first: Manx `fexecv` copies the command line into `BADDR(fh_Buf)` (Fish Pdc make wrote it over address 0). Probe `dos/inputbuf` first.
 - [ ] (from Phase 237e) Open("*") goes to the console task (`pr_ConsoleTask`, a FINDINPUT/FINDOUTPUT packet with the name "*"): with `RUN >file` the console task is the file system, and Open("*") fails (Fish Sushi's SAS/C startup exits with rc 20). Under `LXA_STDIO_FILE` the output handle's fh_Type must then be the file system port. Probe `dos/openstar` first.
@@ -383,7 +384,7 @@ KickPascal's part is done early, in Phase 281.
 | Scenarios with reference goldens | 0 | 4 | 300+ |
 | Test programs validated on real OS | 0 / 225 | — | 225 / 225 |
 | Stubbed system-library LVOs (Phase 203 inventory) | 85 stub + 39 partial + 117 without implementation (v0.11.1) | measured | 0 used by the corpus |
-| Line coverage (host + ROM) | ROM 82.9 % / host 40.8 % (v0.14.0, Phase 252; v0.11.0: 77.3 % / 32.6 %) | measured | never decreasing |
+| Line coverage (host + ROM) | ROM 82.9 % / host 40.8 % (v0.14.0, Phase 252; v0.11.0: 77.3 % / 32.6 %). Phase 281: ROM 83.9 % / host 40.8 %, the ROM without asl, commodities, iffparse and locale, which are in `LIBS:` now and count per LVO only. Over the same files the ROM went from 83.7 % to 83.9 %; the four had 86.1 % when they left | measured | never decreasing |
 | Flaky-test rate (20× runs) | 0 / 20 under load (v0.11.0) | 0 | 0 |
 | Full-suite wall time `-j16` | 22 s (v0.11.0; was 110 s) | ≤145 s | ≤120 s |
 
