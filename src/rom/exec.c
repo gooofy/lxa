@@ -3863,6 +3863,15 @@ LONG _exec_OpenDevice ( register struct ExecBase  *SysBase    __asm("a6"),
 
     ioRequest->io_Unit   = NULL;
     ioRequest->io_Device = (struct Device *)FindName (&SysBase->DeviceList, devName);
+    if (!ioRequest->io_Device && devName)
+    {
+        /* "DEVS:timer.device": by its file part, like libraries (probe
+         * exec/devnames) */
+        const char *part = exec_file_part ((const char *)devName);
+
+        if (part != (const char *)devName && *part)
+            ioRequest->io_Device = (struct Device *)FindName (&SysBase->DeviceList, (STRPTR)part);
+    }
 
     if (ioRequest->io_Device)
     {
