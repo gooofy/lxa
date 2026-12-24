@@ -112,7 +112,7 @@ implementing the function, never by deleting the macro.
 - `SetExcept` — partial: pending exception deferred to next task switch instead of immediate (Phase 283) (`src/rom/exec.c`)
 - `<lvo_name>` — stub: empty exec.library vector (Phase 283) (`src/rom/exec.c`)
 - `Alert` — stub: no alert display or recovery (Phase 283) (`src/rom/exec.c`)
-- `Debug` — stub: no ROM debugger (`src/rom/exec.c`)
+- `Debug` — stub: no ROM debugger (Phase 283) (`src/rom/exec.c`)
 
 ## gadtools
 

@@ -171,14 +171,14 @@ Complete (Phases 230–239, 244, v0.11.88); see the summary table.  The Fred Fis
 From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-workflows-design.md`, plan `doc/plans/2026-12-24-app-workflows.md`). Twelve apps, each with a scenario that edits, saves and reloads (and compiles and runs, for the languages) on lxa and the reference.
 
 ### Phase 280 — Workflow harness
-**Class**: Quality (RDD infrastructure).
+**Class**: Quality (RDD infrastructure). Objective: a scenario can test an app's saved files across a restart, and ratings say what they were measured on.
 - [ ] Scenarios collect the files an app saves and compare them; ignored bytes are named with a reason.
 - [ ] A `restart` step (quit and launch again, files kept) and seeded files.
 - [ ] `rdd compat` records the coverage of each rating (`startup` or `workflow`).
 - [ ] Gate: the harness unit tests and the restart self-test scenario pass on both backends.
 
 ### Phase 281 — KickPascal pilot
-**Class**: Compatibility.
+**Class**: Compatibility. Objective: the user can spend an evening in KickPascal without hitting a wall.
 - [ ] KickPascal's editor and compiler messages show text as on 3.1.
 - [ ] The full workflow: type, compile, fix an error, run, save, restart, reload, run; a source saved on the reference loads on lxa.
 - [ ] (from Phase 270) The subprocess behaviour KickPascal's compile and run need (`CreateProc`/`Execute`/`SystemTagList`), fixed generally, not for KickPascal.
@@ -186,7 +186,7 @@ From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-wor
 - [ ] Gate: the KickPascal workflow goldens pass with equal files and a rating of Gold or better, and the user is satisfied after an evening in it.
 
 ### Phase 282 — Workflow sweep
-**Class**: Compatibility.
+**Class**: Compatibility. Objective: every app of the set has a workflow scenario, and their shared failures order the remaining work.
 - [ ] Install PageStream 3 and Professional Page 4 and write their manifests.
 - [ ] Workflow scenarios for the other eleven apps, built on the reference first, with a cross-check of each saved format.
 - [ ] Triage and cluster the failures; create phases from 290 on, ordered by the number of workflows blocked (or move 253, 254, 258 or 270 up where they own the cause).
@@ -250,7 +250,10 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] (from Phase 244) vim-5.3: check whether the CON:/RAW: handler ports of 237d (`dos/conpkt`) let it find its window (`SetWindowTitles("VIM -")`); Open("*") must share the window.
 - [ ] `options failat` without a number is error 45 on AmigaOS 3.1, but lxa accepts it as 0 (found while fixing rexx/rexxmast, commit 04cda3d; probe `rexx/failat`).
 - [ ] DOS volumes in DirectoryOpus' lister header: `Info()` returns `id_VolumeNode` since Phase 237c and `dopus-startup`'s header is pixel-identical now, but in `dopus-select` (listed, selected) the left header reads "HOME 3.1G" where 3.1 shows "APPS": on lxa the harness's `APPS:` is an assign into the host's `HOME:` volume, on the reference a volume of its own. Make it a volume on lxa, check why 3.1 shows no free space there, then remove the ignore regions of both goldens.
-- [ ] Gate: probes for every item match the reference; no exec, dos or console stub-inventory entry is left; the `DirectoryOpus` goldens drop the lister-header ignore region.
+- [ ] exec: `Cause` runs the handler immediately in the caller's context, without the softint queue and priorities; `SetExcept` defers a pending exception to the next task switch instead of raising it immediately.
+- [ ] console: `CDInputHandler` returns events unmodified.
+- [ ] exec: `Debug` does nothing (there is no ROM debugger). Once no public exec vector reaches the empty-vector fallback, drop the phase number from its `LXA_UNIMPLEMENTED` text.
+- [ ] Gate: probes for every item match the reference; no stub-inventory entry naming Phase 283 is left; the `DirectoryOpus` goldens drop the lister-header ignore region.
 
 ### Phase 284 — SysInfo and machine identity
 **Class**: Compatibility (split from Phase 255). Objective: the CIA and gate-array hardware a program uses to identify the machine reads as on the A4000 reference.
@@ -275,10 +278,11 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] (from Phase 244) A system requester measures its body with the screen RastPort's current font on 3.1 (probe `intuition/reqfont`); with a font other than the screen font its height differs on lxa (+3/+5 instead of +2 for topaz 9) - the probe prints widths only for that case.
 - [ ] (from Phase 222) residual divergences recorded in goldens and sweep clusters (`doc/sweeps/owners.yaml`): SimpleGad window title, DevPac Settings gadget texts, AutoRequest `WFLG_VISITOR`, Typeface's BGUI scroller knob, DirectoryOpus pixels; re-promote as they are fixed.
 - [ ] (from Phase 222) `BitMapScale()` leaves its own DDA values in `bsa_XDDA`/`bsa_YDDA` on 3.1 (X 1:2 -> -3, 3:5 -> -5, 300:301 -> -342; Y 3:1 -> -5, 7:4 -> -8); another window moving off a GimmeZeroZero window's border redraws all its gadgets on 3.1, not on lxa.
-- [ ] Gate: no golden diff, pixel budget or `doc/sweeps/owners.yaml` rule names this phase.
+- [ ] Gate: no golden diff, pixel budget or `doc/sweeps/owners.yaml` rule names this phase; the generic catch-all rules there are removed (an unmatched cluster then gets a new phase stub) or, where a known cause remains, re-owned by the open phase that has it.
 
 ### Phase 287 — Golden residue, `rtg` profile
 **Class**: Compatibility (split from Phase 256). Objective: the `rtg` goldens reach the reference.
+Some `rtg` goldens also depend on other phases' causes: `Screen/gallery-rtg-screen-old` on 259 (old-look size gadget); `DPaintV/dpaintv-rtg` on 286 (GTLV_ShowSelected string, sub-item widths) and 264 (desktop icons); `FinalWriter_D/finalwriter-rtg` on 286 (GFLG_IMAGEDISABLE); `Chrome/gallery-rtg-workbench`'s 118 px are a desktop icon (264).
 - [ ] (from Phase 243) ProWrite 3.3 (goldens `ProWrite/prowrite-rtg`, aga `apps/prowrite`, ~13 800 px): on lxa its screen title bar and the "Untitled #1" window frame and scroll gadgets are painted over. The relay trace (`graphics:RectFill,SetRast,...`) shows lxa running a different drawing path: SetRast()/RectFill() on a RastPort that later belongs to the window, where 3.1 draws small gadget images into a 20x9 offscreen RastPort. Find the call whose result sends ProWrite down the other path.
 - [ ] (from Phase 243) PPaint (golden `ppaint/ppaint-rtg`): its WDRAGGING gadget has GACT_BORDERSNIFF (0x8000) on 3.1, and its paint backdrop window has WFLG_RMBTRAP; 3.1 returns 7 for ReadPixel(0,0) on PPaint's private RastPort (the 1 px brush-cursor diff).
 - [ ] (from Phase 243) System requesters (EasyRequest/AutoRequest) on the 1:1 800x600 RTG Workbench are 8 px wider and 9 px higher on 3.1 (goldens `Req/gallery-rtg-*`); asl's screen-mode info window menu (`Asl/gallery-rtg-asl-screenmode-info`, 1159 px vs 583 on aga).
@@ -287,7 +291,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] Gate: no golden diff or pixel budget names this phase.
 
 ### Phase 288 — Single-program Fish disk cases
-**Class**: Compatibility (split from Phases 255 and 256). Scheduled last in M5: each item blocks one program.
+**Class**: Compatibility (split from Phases 255 and 256). Objective: each program named below behaves as on 3.1. Scheduled last in M5: each item blocks one program.
 - [ ] (from Phase 237) A `workbench.task` resident (FindResident(); GoWB starts it with `CreateProc(.., (rt+42)>>2, ..)`, a seglist at RomTag+42 on 3.1). Probe `exec/residents` first.
 - [ ] (from Phase 237) 1.3 BCPL `Run` copies lose the rest of their command line: the background CLI reads only "\n" (Fish YachtC3's `loadproc SOUNDPROC` never starts SOUNDPROC; on 3.1 `loadproc Echo >file hello` writes hello). `lxa_bcpl_cli_start`/`CliInitRun` current input.
 - [ ] (from Phase 237e) Fish AmigaCOMAL (demo and Install) quits after its first OpenWindow() on lxa (BltClear()'s registers are 3.1's since 237e): find the next call whose registers or flags it tests (relay traces change the flags - compare with a probe).
@@ -340,6 +344,7 @@ KickPascal's part is done early, in Phase 281.
 - [ ] Per-version reference profiles. Decide which V44+/V47 functions lxa exposes; the gadtools V47 stubs are an early instance.
 
 - [ ] (from Phase 222) diskfont, locale, icon and workbench report V44-V47 where 3.1 has V40; 3.1 ships older mathtrans/mathieeedoub*/rexxsyslib (V36-V38): decide per API level. rexxsyslib (Phase 250) implements the 3.1 function set only; the V45 additions (`LockRexxBase`/`UnlockRexxBase` already exist) belong to this decision.
+- [ ] dos V47 LVOs without implementation, absent from 3.1's dos.library (V40 ends at `SetOwner`): `VolumeRequestHook`, `GetCurrentDir`, `PutErrStr`, `ErrorOutput`, `SelectError`, `DoShellMethodTagList`, `ScanStackToken`.
 ### Phase 274 — Performance (was legacy 163)
 - [ ] With deterministic time, wall time becomes measurable per scenario. Profile host overhead with `--profile` and set budgets per scenario.
 - [ ] **Emulated-cycle cost of ROM rendering** (found in Phase 201; every ROM cycle is now emulated time): an open menu re-renders all items on every VBlank (~80–500 K cycles per item); `RectFill`/`SetPixelDirect` and `Text()` still work pixel by pixel (~37 K cycles per character including menu overhead). Make rendering row/word based and repaint only the changed highlight. Measure with `lxa_get_idle_cycles()` and PC sampling (`tools/rom_symbolize.py`).

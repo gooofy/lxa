@@ -1467,7 +1467,7 @@ void _exec_Alert ( register struct ExecBase *SysBase   __asm("a6"),
 void _exec_Debug ( register struct ExecBase * SysBase __asm("a6"),
                                                         register ULONG ___flags  __asm("d0"))
 {
-    LXA_UNIMPLEMENTED("exec", "Debug", "stub: no ROM debugger");
+    LXA_UNIMPLEMENTED("exec", "Debug", "stub: no ROM debugger (Phase 283)");
 
     DPRINTF (LOG_DEBUG, "_exec: Debug called, flags=0x%08lx\n", ___flags);
 }
