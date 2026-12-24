@@ -4,7 +4,8 @@
                           [--no-run] [-j N] [--fail-on-drop]
     python3 -m rdd dashboard [--db apps/compat.yaml] [--out build/rdd/dashboard.html]
 
-``compat`` twin-runs the app scenarios (``tests/scenarios/apps/*.yaml``) on
+``compat`` twin-runs the app scenarios (``tests/scenarios/apps/*.yaml`` and the
+``coverage: workflow`` ones of ``tests/scenarios/workflows/``) on
 lxa and the reference, compares them (``rdd report``), clusters the divergences
 (``rdd cluster``) and rewrites ``apps/compat.yaml``.  With ``--no-run`` it
 only consumes an existing run directory.
@@ -21,13 +22,17 @@ Every rating is *derived*, never hand-written.  Per scenario:
             only, within the golden's pixel budget when a golden exists
   platinum  every snapshot identical to the reference
 
-An app's rating is the worst rating of its (tested) scenarios.  A divergence
+An app's rating is the worst rating of its (tested) scenarios.  Its coverage
+says what that was measured on: ``workflow`` when a workflow scenario is among
+the tested ones, else ``startup`` (also for entries that do not say).  A divergence
 is a cluster signature (``rdd cluster``) or a failed step; its phase comes
 from a golden ratchet, a reviewed finding or the roadmap, otherwise from the
 triage phase (231, "Shallow sweep & divergence ranking") whose job is to give
 it a phase of its own.  There is no free-text "known issues" field.
 
-``loop`` calls ``refresh()`` and fails when a rating drops.
+``loop`` calls ``refresh()`` and fails when a rating drops at the same coverage
+or an app loses its workflow coverage.  The first workflow scenario of an app
+may lower its rating: it measures more.
 """
 
 import datetime
@@ -43,6 +48,7 @@ from rdd.scenario import ROOT, Scenario, ScenarioError
 
 DB_PATH = os.path.join(ROOT, "apps", "compat.yaml")
 APP_SCENARIOS = os.path.join(ROOT, "tests", "scenarios", "apps")
+WORKFLOW_SCENARIOS = os.path.join(ROOT, "tests", "scenarios", "workflows")
 DASHBOARD = os.path.join(ROOT, "build", "rdd", "dashboard.html")
 RATINGS = ["garbage", "bronze", "silver", "gold", "platinum"]   # worst .. best
 UNTESTED = "untested"
@@ -53,6 +59,10 @@ def rank(rating):
     return RATINGS.index(rating) if rating in RATINGS else -1
 
 
+def coverage_of(entry):
+    return entry.get("coverage", "startup")
+
+
 def lxa_version():
     with open(os.path.join(ROOT, "src", "include", "lxa_version.h")) as f:
         m = re.search(r'LXA_VERSION_STRING\s+"([^"]+)"', f.read())
@@ -61,18 +71,41 @@ def lxa_version():
 
 # -- scenario discovery -------------------------------------------------------------
 
+def _in_dir(path, directory):
+    return os.path.dirname(os.path.realpath(path)) == os.path.realpath(directory)
+
+
+def _is_selftest(path, scn):
+    """A file of the workflows directory that does not claim workflow coverage
+    tests the harness and rates no app."""
+    return _in_dir(path, WORKFLOW_SCENARIOS) and scn.coverage != "workflow"
+
+
+def rates(path):
+    """Whether this scenario file is one that ratings come from."""
+    if not (_in_dir(path, APP_SCENARIOS) or _in_dir(path, WORKFLOW_SCENARIOS)):
+        return False
+    return not _is_selftest(path, Scenario(path))
+
+
+def scenario_files():
+    """The scenario files that ``compat`` and ``loop`` run for the ratings."""
+    return [p for d in (APP_SCENARIOS, WORKFLOW_SCENARIOS)
+            for p in sorted(glob.glob(os.path.join(d, "*.yaml"))) if rates(p)]
+
+
 def app_scenarios(paths=None):
     """{app manifest name -> [scenario path relative to ROOT]} for every
-    scenario (default: tests/scenarios/apps/*.yaml) that runs a manifest app."""
+    scenario (default: scenario_files()) that runs a manifest app."""
     if paths is None:
-        paths = sorted(glob.glob(os.path.join(APP_SCENARIOS, "*.yaml")))
+        paths = scenario_files()
     out = {}
     for p in paths:
         try:
             scn = Scenario(p)
         except (ScenarioError, OSError, ValueError):
             continue
-        if scn.manifest_name:
+        if scn.manifest_name and not _is_selftest(p, scn):
             out.setdefault(scn.manifest_name, []).append(os.path.relpath(os.path.abspath(p), ROOT))
     return out
 
@@ -205,7 +238,7 @@ def evaluate_run(run_dir, scenario_paths, clusters):
             if rating in ("garbage", "bronze"):
                 divs.insert(0, {"signature": "%s: %s" % (scn.name, ev["lxa"]), "phase": TRIAGE_PHASE,
                                 "owned": False})
-            per.append((rel, rating, ev, divs))
+            per.append((rel, rating, dict(ev, coverage=scn.coverage), divs))
         if not per:
             continue
         divs, seen = [], set()
@@ -214,7 +247,9 @@ def evaluate_run(run_dir, scenario_paths, clusters):
                 if d["signature"] not in seen:
                     seen.add(d["signature"])
                     divs.append(d)
+        tested_workflow = any(r != UNTESTED and ev["coverage"] == "workflow" for _, r, ev, _ in per)
         apps[app] = {"rating": rate_app([r for _, r, _, _ in per]),
+                     "coverage": "workflow" if tested_workflow else "startup",
                      "scenarios": {rel: dict(ev, rating=r) for rel, r, ev, _ in per},
                      "divergences": divs}
     return apps
@@ -241,33 +276,49 @@ def merge(old_db, evaluated, manifests, version, today=None):
         if name in evaluated:
             e = evaluated[name]
             apps[name] = {"name": m.get("name", name), "version": m.get("version", ""),
-                          "rating": e["rating"], "last_tested": version,
+                          "rating": e["rating"], "coverage": coverage_of(e), "last_tested": version,
                           "scenarios": e["scenarios"], "divergences": e["divergences"]}
         elif name in old_apps:
-            apps[name] = old_apps[name]
+            o = old_apps[name]
+            apps[name] = dict(o, coverage=coverage_of(o),
+                              scenarios={s: dict(v, coverage=coverage_of(v))
+                                         for s, v in (o.get("scenarios") or {}).items()})
         else:
             apps[name] = {"name": m.get("name", name), "version": m.get("version", ""),
-                          "rating": UNTESTED, "last_tested": None,
+                          "rating": UNTESTED, "coverage": "startup", "last_tested": None,
                           "scenarios": {}, "divergences": []}
+    return {"generated": today, "lxa_version": version, "ratings": _counts(apps.values()),
+            "workflow_ratings": _counts(e for e in apps.values() if e["coverage"] == "workflow"),
+            "apps": apps}
+
+
+def _counts(entries):
     counts = {r: 0 for r in RATINGS[::-1] + [UNTESTED]}
-    for e in apps.values():
+    for e in entries:
         counts[e["rating"]] = counts.get(e["rating"], 0) + 1
-    return {"generated": today, "lxa_version": version, "ratings": counts, "apps": apps}
+    return counts
 
 
 def drops(old_db, new_db):
-    """[(app, old rating, new rating)] for every app whose rating got worse."""
+    """[(app, old, new)] for every app whose rating got worse at the same
+    coverage, or that lost its workflow coverage (old and new then name it)."""
     out = []
     old_apps = (old_db or {}).get("apps", {}) or {}
     for name, e in sorted(new_db.get("apps", {}).items()):
         o = old_apps.get(name)
-        if o and o.get("rating") in RATINGS and rank(e["rating"]) < rank(o["rating"]):
+        if not o or o.get("rating") not in RATINGS:
+            continue
+        was, now = coverage_of(o), coverage_of(e)
+        if was == "workflow" and now != was:
+            out.append((name, "%s (%s)" % (o["rating"], was), "%s (%s)" % (e["rating"], now)))
+        elif was == now and rank(e["rating"]) < rank(o["rating"]):
             out.append((name, o["rating"], e["rating"]))
     return out
 
 
 HEADER = ("# lxa compatibility database (Phase 230).  GENERATED by `python3 -m rdd compat`\n"
           "# from twin runs of the app scenarios - never edit ratings by hand.\n"
+          "# coverage: what a rating was measured on (startup only, or a workflow).\n"
           "# Ratings: platinum > gold > silver > bronze > garbage; untested = no oracle/run.\n"
           "# Each divergence names the roadmap phase that owns it (231 = triage).\n")
 
@@ -359,7 +410,8 @@ def render_dashboard(db, path=DASHBOARD):
     parts.append("</div><div class=wrap><table><tr><th>app</th><th>rating</th><th>version</th>"
                  "<th>last tested</th><th>scenarios</th><th>divergences (owning phase)</th></tr>")
     for name, e in sorted(apps.items(), key=lambda kv: (-rank(kv[1]["rating"]), kv[0].lower())):
-        scen = "".join("<li><code>%s</code> %s</li>" % (html.escape(os.path.basename(s)), html.escape(v.get("rating", "")))
+        scen = "".join("<li><code>%s</code> %s (%s)</li>" % (
+            html.escape(os.path.basename(s)), html.escape(v.get("rating", "")), html.escape(coverage_of(v)))
                        for s, v in (e.get("scenarios") or {}).items())
         divs = "".join("<li><span class=ph>Phase %s%s</span> %s</li>" % (
             d.get("phase"), "" if d.get("owned") else " (triage)", html.escape(d["signature"]))
@@ -368,10 +420,12 @@ def render_dashboard(db, path=DASHBOARD):
         if more > 0:
             divs += "<li>&hellip; %d more</li>" % more
         parts.append("<tr><td><b>%s</b><br><span class=ph>%s</span></td>"
-                     "<td class=r><span class=badge><i class=dot style='background:var(%s)'></i>%s</span></td>"
+                     "<td class=r><span class=badge><i class=dot style='background:var(%s)'></i>%s "
+                     "<span class=ph>%s</span></span></td>"
                      "<td>%s</td><td>%s</td><td><ul>%s</ul></td><td><ul>%s</ul></td></tr>" % (
                          html.escape(name), html.escape(str(e.get("name", ""))), COLORS.get(e["rating"], "--c-untested"),
-                         e["rating"], html.escape(str(e.get("version", ""))), html.escape(str(e.get("last_tested") or "-")),
+                         e["rating"], html.escape(coverage_of(e)), html.escape(str(e.get("version", ""))),
+                         html.escape(str(e.get("last_tested") or "-")),
                          scen, divs))
     parts.append("</table></div></main></body></html>")
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)

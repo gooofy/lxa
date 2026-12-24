@@ -70,19 +70,27 @@ reported as `untested` there.
 ```bash
 python3 tools/rdd/corpus.py --check [--list]     # = python3 -m rdd corpus --check (ctest corpus_check)
 cd tools
-python3 -m rdd compat [--out ../build/rdd-apps]  # twin-run tests/scenarios/apps/*.yaml, rewrite compat.yaml
+python3 -m rdd compat [--out ../build/rdd-apps]  # twin-run the app and workflow scenarios, rewrite compat.yaml
 python3 -m rdd compat --no-run --out DIR         # re-derive compat.yaml from an existing run
 python3 -m rdd dashboard                         # compat.yaml -> build/rdd/dashboard.html
-python3 -m rdd loop                              # also refreshes compat.yaml; fails when a rating drops
+python3 -m rdd loop                              # also refreshes compat.yaml; fails on a rating drop
 ```
 
 `compat.yaml` is generated, never edited: each rating is derived from the
-app's scenarios in `tests/scenarios/apps/` (rules in `tools/rdd/compat.py`):
+app's scenarios in `tests/scenarios/apps/` and `tests/scenarios/workflows/`
+(rules in `tools/rdd/compat.py`):
 platinum (identical to the reference) > gold (tree-equal, pixel differences
 only, within the golden budget) > silver (all steps pass, divergences each
 owned by a phase) > bronze (window, but a later step fails that passes on the
 reference) > garbage (crash or no window); `untested` when the reference
-itself cannot run the scenario.
+itself cannot run the scenario. An app's rating is the worst of its tested
+scenarios.
+
+Each rating states its `coverage`: `workflow` when a tested scenario says
+`coverage: workflow`, else `startup` (the app only came up). `workflow_ratings`
+counts the apps on workflow coverage. The first workflow of an app may lower
+its rating; a lower rating at the same coverage, or lost workflow coverage, is
+reported as a drop.
 
 On the reference machine the same tree is mounted read-only as `APPS:`, so the
 paths in the manifest resolve identically on both backends.

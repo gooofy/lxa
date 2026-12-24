@@ -4,6 +4,11 @@ A scenario is one YAML file, executed unchanged on both backends:
 
     name: simplegtgadget-startup        # default: file name
     profile: aga                        # aga | rtg
+    coverage: workflow                  # startup (default) | workflow: what a
+                                        # rating from this scenario was measured
+                                        # on (rdd compat, Phase 280).  A file in
+                                        # tests/scenarios/workflows/ rates its app
+                                        # only with coverage: workflow
     fonts: wb31                         # optional: lxa gets the reference's
                                         # Workbench 3.1 FONTS: (user-supplied
                                         # media, never committed)
@@ -159,6 +164,9 @@ class Scenario:
         if not plain_name(self.name):       # it names directories under --out
             raise ScenarioError("%s: name %r must be a single plain path component" % (path, self.name))
         self.profile = doc.get("profile", "aga")
+        self.coverage = doc.get("coverage", "startup")
+        if self.coverage not in ("startup", "workflow"):
+            raise ScenarioError("%s: coverage must be startup or workflow" % path)
         self.fonts = doc.get("fonts")
         if self.fonts not in (None, "wb31"):
             raise ScenarioError("%s: fonts must be wb31" % path)
