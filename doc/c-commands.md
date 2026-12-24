@@ -73,7 +73,7 @@ implemented in `sys/C` or listed here.
 | LoadWB | Phase 264 (Workbench) |
 | Lock | implemented (ACTION_WRITE_PROTECT) |
 | MagTape | out of scope: SCSI tape control (hardware) |
-| Mount | out of scope for now: needs real DOS handlers in the DosList (Phase 255); lxa's devices are mapped by the host |
+| Mount | out of scope for now: needs real DOS handlers in the DosList (Phase 283); lxa's devices are mapped by the host |
 | Relabel | implemented (dos `Relabel()`) |
 | RemRAD | out of scope: removes the recoverable RAD: disk (hardware RAM drive) |
 | RequestFile | implemented (asl.library) |

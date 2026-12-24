@@ -10,19 +10,19 @@
   "settings": {
    "known_tree_diffs": [],
    "pixel_budget": 2108,
-   "pixel_phase": 256,
+   "pixel_phase": 286,
    "stdout_known_diff": null
   },
   "startup": {
    "known_tree_diffs": [],
    "pixel_budget": 524,
-   "pixel_phase": 256,
+   "pixel_phase": 286,
    "stdout_known_diff": null
   },
   "typed": {
    "known_tree_diffs": [],
    "pixel_budget": 524,
-   "pixel_phase": 256,
+   "pixel_phase": 286,
    "stdout_known_diff": null
   }
  }

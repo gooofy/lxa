@@ -991,7 +991,7 @@ ULONG _exec_unimplemented_call ( register struct ExecBase  *exb __asm("a6") )
         {
             strcpy(lvo_name, "LVO unknown");
         }
-        LXA_UNIMPLEMENTED("exec", lvo_name, "stub: empty exec.library vector (Phase 255)");
+        LXA_UNIMPLEMENTED("exec", lvo_name, "stub: empty exec.library vector (Phase 283)");
     }
 
     /* Get current task info */
@@ -1446,7 +1446,7 @@ APTR _exec_InitResident ( register struct ExecBase * SysBase __asm("a6"),
 void _exec_Alert ( register struct ExecBase *SysBase   __asm("a6"),
                             register ULONG            alertNum  __asm("d7"))
 {
-    LXA_UNIMPLEMENTED("exec", "Alert", "stub: no alert display or recovery (Phase 255)");
+    LXA_UNIMPLEMENTED("exec", "Alert", "stub: no alert display or recovery (Phase 283)");
 
     /*
      * Alert number encoding (from exec/alerts.h):
@@ -1699,7 +1699,7 @@ void _exec_RemIntServer ( register struct ExecBase * SysBase __asm("a6"),
 void _exec_Cause ( register struct ExecBase * SysBase __asm("a6"),
                    register struct Interrupt * ___interrupt  __asm("a1"))
 {
-    LXA_UNIMPLEMENTED("exec", "Cause", "partial: runs the handler immediately in caller context, no softint queue/priority (Phase 255)");
+    LXA_UNIMPLEMENTED("exec", "Cause", "partial: runs the handler immediately in caller context, no softint queue/priority (Phase 283)");
 
     DPRINTF (LOG_DEBUG, "_exec: Cause called, interrupt=0x%08lx\n", ___interrupt);
 
@@ -2824,7 +2824,7 @@ ULONG _exec_SetExcept ( register struct ExecBase * SysBase    __asm("a6"),
                                         register ULONG             newSignals __asm("d0"),
                                         register ULONG             signalSet  __asm("d1"))
 {
-    LXA_UNIMPLEMENTED("exec", "SetExcept", "partial: pending exception deferred to next task switch instead of immediate (Phase 255)");
+    LXA_UNIMPLEMENTED("exec", "SetExcept", "partial: pending exception deferred to next task switch instead of immediate (Phase 283)");
 
     DPRINTF (LOG_DEBUG, "_exec: SetExcept called, newSignals=0x%08lx, signalSet=0x%08lx\n", newSignals, signalSet);
 

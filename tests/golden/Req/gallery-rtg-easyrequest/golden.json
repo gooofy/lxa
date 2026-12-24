@@ -17,7 +17,7 @@
      "field": "width",
      "kind": "window",
      "lxa": 346,
-     "phase": 256,
+     "phase": 287,
      "ref": 354,
      "where": "screen[Workbench Screen]/window[Gallery Request]"
     },
@@ -25,7 +25,7 @@
      "field": "height",
      "kind": "window",
      "lxa": 65,
-     "phase": 256,
+     "phase": 287,
      "ref": 74,
      "where": "screen[Workbench Screen]/window[Gallery Request]"
     },
@@ -33,7 +33,7 @@
      "field": "min_width",
      "kind": "window",
      "lxa": 346,
-     "phase": 256,
+     "phase": 287,
      "ref": 354,
      "where": "screen[Workbench Screen]/window[Gallery Request]"
     },
@@ -41,7 +41,7 @@
      "field": "min_height",
      "kind": "window",
      "lxa": 65,
-     "phase": 256,
+     "phase": 287,
      "ref": 74,
      "where": "screen[Workbench Screen]/window[Gallery Request]"
     },
@@ -49,7 +49,7 @@
      "field": "max_width",
      "kind": "window",
      "lxa": 346,
-     "phase": 256,
+     "phase": 287,
      "ref": 354,
      "where": "screen[Workbench Screen]/window[Gallery Request]"
     },
@@ -57,7 +57,7 @@
      "field": "max_height",
      "kind": "window",
      "lxa": 65,
-     "phase": 256,
+     "phase": 287,
      "ref": 74,
      "where": "screen[Workbench Screen]/window[Gallery Request]"
     },
@@ -65,7 +65,7 @@
      "field": "top",
      "kind": "gadget",
      "lxa": 47,
-     "phase": 256,
+     "phase": 287,
      "ref": 53,
      "where": "screen[Workbench Screen]/window[Gallery Request]/gadget[0 id=1]"
     },
@@ -73,7 +73,7 @@
      "field": "left",
      "kind": "gadget",
      "lxa": 125,
-     "phase": 256,
+     "phase": 287,
      "ref": 129,
      "where": "screen[Workbench Screen]/window[Gallery Request]/gadget[1 id=2]"
     },
@@ -81,7 +81,7 @@
      "field": "top",
      "kind": "gadget",
      "lxa": 47,
-     "phase": 256,
+     "phase": 287,
      "ref": 53,
      "where": "screen[Workbench Screen]/window[Gallery Request]/gadget[1 id=2]"
     },
@@ -89,7 +89,7 @@
      "field": "left",
      "kind": "gadget",
      "lxa": 266,
-     "phase": 256,
+     "phase": 287,
      "ref": 274,
      "where": "screen[Workbench Screen]/window[Gallery Request]/gadget[2 id=0]"
     },
@@ -97,13 +97,13 @@
      "field": "top",
      "kind": "gadget",
      "lxa": 47,
-     "phase": 256,
+     "phase": 287,
      "ref": 53,
      "where": "screen[Workbench Screen]/window[Gallery Request]/gadget[2 id=0]"
     }
    ],
    "pixel_budget": 5781,
-   "pixel_phase": 256,
+   "pixel_phase": 287,
    "stdout_known_diff": null
   }
  }

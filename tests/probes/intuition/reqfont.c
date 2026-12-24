@@ -16,7 +16,7 @@ struct Library *GfxBase;
 
 static struct TextAttr topaz9 = { (STRPTR)"topaz.font", 9, 0, 0 };
 
-static BOOL g_heights = TRUE;   /* heights with another RastPort font: Phase 256 */
+static BOOL g_heights = TRUE;   /* heights with another RastPort font: Phase 286 */
 
 static void size(const char *name, struct Window *w)
 {

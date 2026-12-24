@@ -449,7 +449,7 @@ TEST_F(SysInfoTest, ExecBaseEClockFrequencyIsPAL)
 /* the app may need extra settling before gadget clicks are processed.  */
 /* ===================================================================== */
 
-/* Owned by Phase 255 (golden tests/golden/SysInfo/sysinfo-gadgets).
+/* Owned by Phase 284 (golden tests/golden/SysInfo/sysinfo-gadgets).
  * SysInfo never reaches its event loop on lxa: after the library list it
  * busy-waits for 60 CIA-A time-of-day ticks ($BFE801-$BFEA01, not emulated)
  * and, past that, its DRIVES scan needs a non-empty DOS device list
@@ -492,7 +492,7 @@ TEST_F(SysInfoTest, DISABLED_MemoryGadgetRefreshesMemoryArea)
         << "SysInfo should remain running after clicking the MEMORY gadget";
 }
 
-/* Owned by Phase 255 (golden tests/golden/SysInfo/sysinfo-gadgets).
+/* Owned by Phase 284 (golden tests/golden/SysInfo/sysinfo-gadgets).
  * SysInfo never reaches its event loop on lxa: after the library list it
  * busy-waits for 60 CIA-A time-of-day ticks ($BFE801-$BFEA01, not emulated)
  * and, past that, its DRIVES scan needs a non-empty DOS device list
@@ -527,7 +527,7 @@ TEST_F(SysInfoTest, DISABLED_BoardsGadgetRefreshesBoardsArea)
         << "SysInfo should remain running after clicking the BOARDS gadget";
 }
 
-/* Owned by Phase 255 (golden tests/golden/SysInfo/sysinfo-gadgets).
+/* Owned by Phase 284 (golden tests/golden/SysInfo/sysinfo-gadgets).
  * SysInfo never reaches its event loop on lxa: after the library list it
  * busy-waits for 60 CIA-A time-of-day ticks ($BFE801-$BFEA01, not emulated)
  * and, past that, its DRIVES scan needs a non-empty DOS device list
@@ -564,7 +564,7 @@ TEST_F(SysInfoTest, DISABLED_LibrariesGadgetRefreshesContentArea)
         << "SysInfo should remain running after clicking the LIBRARIES gadget";
 }
 
-/* Owned by Phase 255 (golden tests/golden/SysInfo/sysinfo-gadgets).
+/* Owned by Phase 284 (golden tests/golden/SysInfo/sysinfo-gadgets).
  * SysInfo never reaches its event loop on lxa: after the library list it
  * busy-waits for 60 CIA-A time-of-day ticks ($BFE801-$BFEA01, not emulated)
  * and, past that, its DRIVES scan needs a non-empty DOS device list

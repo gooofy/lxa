@@ -107,7 +107,7 @@
   "lib": "exec",
   "function": "<lvo_name>",
   "kind": "stub",
-  "detail": "stub: empty exec.library vector (Phase 255)",
+  "detail": "stub: empty exec.library vector (Phase 283)",
   "file": "src/rom/exec.c",
   "symbol": "_exec_unimplemented_call"
  },
@@ -115,7 +115,7 @@
   "lib": "exec",
   "function": "Alert",
   "kind": "stub",
-  "detail": "stub: no alert display or recovery (Phase 255)",
+  "detail": "stub: no alert display or recovery (Phase 283)",
   "file": "src/rom/exec.c",
   "symbol": "_exec_Alert"
  },
@@ -131,7 +131,7 @@
   "lib": "exec",
   "function": "Cause",
   "kind": "partial",
-  "detail": "partial: runs the handler immediately in caller context, no softint queue/priority (Phase 255)",
+  "detail": "partial: runs the handler immediately in caller context, no softint queue/priority (Phase 283)",
   "file": "src/rom/exec.c",
   "symbol": "_exec_Cause"
  },
@@ -139,7 +139,7 @@
   "lib": "exec",
   "function": "SetExcept",
   "kind": "partial",
-  "detail": "partial: pending exception deferred to next task switch instead of immediate (Phase 255)",
+  "detail": "partial: pending exception deferred to next task switch instead of immediate (Phase 283)",
   "file": "src/rom/exec.c",
   "symbol": "_exec_SetExcept"
  },
@@ -371,7 +371,7 @@
   "lib": "console",
   "function": "CDInputHandler",
   "kind": "stub",
-  "detail": "stub: returns events unmodified (Phase 255)",
+  "detail": "stub: returns events unmodified (Phase 283)",
   "file": "src/rom/lxa_dev_console.c",
   "symbol": "__g_lxa_console_CDInputHandler"
  },
@@ -387,7 +387,7 @@
   "lib": "dos",
   "function": "AbortPkt",
   "kind": "stub",
-  "detail": "stub: packet not aborted (Phase 255)",
+  "detail": "stub: packet not aborted (Phase 283)",
   "file": "src/rom/lxa_dos.c",
   "symbol": "_dos_AbortPkt"
  },

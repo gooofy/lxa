@@ -68,7 +68,7 @@ implementing the function, never by deleting the macro.
 
 ## console
 
-- `CDInputHandler` — stub: returns events unmodified (Phase 255) (`src/rom/lxa_dev_console.c`)
+- `CDInputHandler` — stub: returns events unmodified (Phase 283) (`src/rom/lxa_dev_console.c`)
 
 ## datatypes
 
@@ -91,7 +91,7 @@ implementing the function, never by deleting the macro.
 - `private5` — private/reserved slot (`src/rom/lxa_dos.c`)
 - `private6` — private/reserved slot (`src/rom/lxa_dos.c`)
 - `private7` — private/reserved slot (`src/rom/lxa_dos.c`)
-- `AbortPkt` — stub: packet not aborted (Phase 255) (`src/rom/lxa_dos.c`)
+- `AbortPkt` — stub: packet not aborted (Phase 283) (`src/rom/lxa_dos.c`)
 - `BCPL callco` — stub: BCPL coroutines (GV 0x64) (`src/rom/bcpl/bcpl_globals.c`)
 - `BCPL compareTime` — stub: BCPL compareTime (GV 0x1f8) (`src/rom/bcpl/bcpl_globals.c`)
 - `BCPL cowait` — stub: BCPL coroutines (GV 0x68) (`src/rom/bcpl/bcpl_globals.c`)
@@ -108,10 +108,10 @@ implementing the function, never by deleting the macro.
 
 ## exec
 
-- `Cause` — partial: runs the handler immediately in caller context, no softint queue/priority (Phase 255) (`src/rom/exec.c`)
-- `SetExcept` — partial: pending exception deferred to next task switch instead of immediate (Phase 255) (`src/rom/exec.c`)
-- `<lvo_name>` — stub: empty exec.library vector (Phase 255) (`src/rom/exec.c`)
-- `Alert` — stub: no alert display or recovery (Phase 255) (`src/rom/exec.c`)
+- `Cause` — partial: runs the handler immediately in caller context, no softint queue/priority (Phase 283) (`src/rom/exec.c`)
+- `SetExcept` — partial: pending exception deferred to next task switch instead of immediate (Phase 283) (`src/rom/exec.c`)
+- `<lvo_name>` — stub: empty exec.library vector (Phase 283) (`src/rom/exec.c`)
+- `Alert` — stub: no alert display or recovery (Phase 283) (`src/rom/exec.c`)
 - `Debug` — stub: no ROM debugger (`src/rom/exec.c`)
 
 ## gadtools

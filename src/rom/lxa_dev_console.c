@@ -3882,7 +3882,7 @@ static struct InputEvent *__g_lxa_console_CDInputHandler (
     register struct InputEvent    *events __asm("a0"),
     register struct Library       *cdihdata __asm("a1"))
 {
-    LXA_UNIMPLEMENTED("console", "CDInputHandler", "stub: returns events unmodified (Phase 255)");
+    LXA_UNIMPLEMENTED("console", "CDInputHandler", "stub: returns events unmodified (Phase 283)");
 
     DPRINTF(LOG_DEBUG, "_console: CDInputHandler() called\n");
     /* For now, just pass through events unmodified */

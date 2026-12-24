@@ -17,7 +17,7 @@
 | **Behavioural equivalence** | stdout, exit codes, files written and the library call/return trace match the real OS. |
 | **App rating** | Each app gets a WINE-AppDB-style rating (Platinum / Gold / Silver / Bronze / Garbage), computed from the three levels above over its scenarios. |
 
-**1.0 release criterion**: 25 real applications rated Gold or better, every rating backed by checked-in reference goldens, and no stubbed system-library LVO left that any corpus app calls.
+**1.0 release criterion**: 25 real applications rated Gold or better, including the twelve of M5W on workflow coverage, every rating backed by checked-in reference goldens, and no stubbed system-library LVO left that any corpus app calls.
 
 ---
 
@@ -104,9 +104,10 @@ AROS code must **not** be copied or ported into lxa: its licence (AROS Public Li
 | **M2** | Ground-truth the existing suite + conformance gallery | Quality → Compatibility | 220–224 |
 | **M3** | Breadth: app corpus, compat DB, sweeps, trace diff | Compatibility | 230–239, 244 |
 | **M4** | RTG / Picasso96 (complete) | Compatibility (reclassified, see M4) | 240–243, 246 |
-| **M5** | Close the facades: system-library completeness (own implementations; AROS as a reference only) | Compatibility | 250–259 |
+| **M5W** | App workflows: usable for an evening, not only startable | Compatibility | 280–282 |
+| **M5** | Close the facades: system-library completeness (own implementations; AROS as a reference only) | Compatibility | 250–259, 283–288 |
 | **M6** | WINE-like desktop integration | New features | 260–265 |
-| **M7** | Dev platform, toolkits, performance | New features / Performance | 270–276 |
+| **M7** | Dev platform, toolkits, performance | New features / Performance | 270, 271, 273–276, 289 |
 
 M0 and M1 are on the critical path: nothing in M2 and later is efficient without them. From M3 on, the milestones form a feedback loop. M3 sweeps show which gaps actually matter, M4 and M5 fix them, and the fixes are verified by re-running the M3 sweeps. M4 and M5 may run in parallel in separate worktrees.
 
@@ -114,7 +115,16 @@ M0 and M1 are on the critical path: nothing in M2 and later is efficient without
 
 ## Next Phase
 
-> **M5 — Close the Facades**: Phases **255**, **256** and **259** (in that priority order; they may run in parallel worktrees), then 253, 254, 257, 258. M0–M4 are complete; in M5, Phase 250 (rexxsyslib.library + ARexx) closed with v0.13.0, Phase 251 (commodities/Exchange, input.device task) with v0.13.1 and Phase 252 (BOOPSI class completeness) with v0.14.0.
+> **M5W — App Workflows**, in this order:
+> 1. **280** (harness), **281** (KickPascal pilot), **282** (sweep).
+> 2. The phases the sweep finds (290 on).
+> 3. **276** with the cheap speed wins of **274** (start with `cpu_instr_callback`).
+> 4. **258**, **253**, **254**; the sweep may move these three forward.
+> 5. The rest of M5: 255, 256, 259, 257, 283–287, then 288.
+>
+> Later: FreeAction (**289**), AQB, JIT (**275**), bootable system.
+>
+> M0–M4 are complete; in M5, Phases 250 (v0.13.0), 251 (v0.13.1) and 252 (v0.14.0) are closed.
 
 ---
 
@@ -138,7 +148,7 @@ Complete (Phases 220–225, v0.11.28); see the summary table.
 
 ## M3 — Breadth: Corpus, Compat DB, Sweeps
 
-Complete (Phases 230–239, 244, v0.11.88); see the summary table.  The Fred Fish residue (`doc/sweeps/2026-10-11-fish-residue3.md`) is owned by Phases 251, 255, 256 and 264.
+Complete (Phases 230–239, 244, v0.11.88); see the summary table.  The Fred Fish residue (`doc/sweeps/2026-10-11-fish-residue3.md`) is owned by Phases 251, 256, 264, 283–285 and 288.
 
 ---
 
@@ -151,8 +161,36 @@ Complete (Phases 230–239, 244, v0.11.88); see the summary table.  The Fred Fis
 - **It is not an oracle.** Where PrismRTG and Picasso96 2.0 on the `rtg` reference profile disagree, the reference wins (rule 1). PrismRTG's documented gaps, such as no picture-in-picture, are not hints about P96 behaviour.
 - Its `src/p96sdk` card-driver headers (Individual Computers et al., CC-BY) describe the `.card` and board interface. lxa does not need that interface, because lxa's display backend is the host.
 
-**M4 is complete** (Phases 240–243, 246, v0.12.54): 240 (the A4000/040 with AGA as the reference has it), 241 (RTG display), 242 (Picasso96API.library and cybergraphics.library), 243 (RTG apps and the `rtg` Workbench) and 246 (the P96/CGX residue and the two screen mode requesters); see the summary table.  The remaining RTG divergences recorded in goldens are owned by Phase 256.  RTG is enabled per run (`lxa --rtg`, `LXA_RTG=1`, `lxa_config_t.rtg`); probes marked `rdd: profile rtg` (`tests/probes/rtg/`) run on the `rtg` reference profile.
+**M4 is complete** (Phases 240–243, 246, v0.12.54): 240 (the A4000/040 with AGA as the reference has it), 241 (RTG display), 242 (Picasso96API.library and cybergraphics.library), 243 (RTG apps and the `rtg` Workbench) and 246 (the P96/CGX residue and the two screen mode requesters); see the summary table.  The remaining RTG divergences recorded in goldens are owned by Phase 287 (those also seen on `aga`: 286).  RTG is enabled per run (`lxa --rtg`, `LXA_RTG=1`, `lxa_config_t.rtg`); probes marked `rdd: profile rtg` (`tests/probes/rtg/`) run on the `rtg` reference profile.
 
+
+---
+
+## M5W — App Workflows
+
+From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-workflows-design.md`, plan `doc/plans/2026-12-24-app-workflows.md`). Twelve apps, each with a scenario that edits, saves and reloads (and compiles and runs, for the languages) on lxa and the reference.
+
+### Phase 280 — Workflow harness
+**Class**: Quality (RDD infrastructure).
+- [ ] Scenarios collect the files an app saves and compare them; ignored bytes are named with a reason.
+- [ ] A `restart` step (quit and launch again, files kept) and seeded files.
+- [ ] `rdd compat` records the coverage of each rating (`startup` or `workflow`).
+- [ ] Gate: the harness unit tests and the restart self-test scenario pass on both backends.
+
+### Phase 281 — KickPascal pilot
+**Class**: Compatibility.
+- [ ] KickPascal's editor and compiler messages show text as on 3.1.
+- [ ] The full workflow: type, compile, fix an error, run, save, restart, reload, run; a source saved on the reference loads on lxa.
+- [ ] (from Phase 270) The subprocess behaviour KickPascal's compile and run need (`CreateProc`/`Execute`/`SystemTagList`), fixed generally, not for KickPascal.
+- [ ] `rdd play`: the user runs a catalogued app interactively; handle what the user trips over.
+- [ ] Gate: the KickPascal workflow goldens pass with equal files and a rating of Gold or better, and the user is satisfied after an evening in it.
+
+### Phase 282 — Workflow sweep
+**Class**: Compatibility.
+- [ ] Install PageStream 3 and Professional Page 4 and write their manifests.
+- [ ] Workflow scenarios for the other eleven apps, built on the reference first, with a cross-check of each saved format.
+- [ ] Triage and cluster the failures; create phases from 290 on, ordered by the number of workflows blocked (or move 253, 254, 258 or 270 up where they own the cause).
+- [ ] Gate: every app has a workflow golden (disabled ones name their phase) and `apps/compat.yaml` shows workflow coverage for all twelve.
 
 ---
 
@@ -171,45 +209,19 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] Open, display and navigate guides; synchronous and asynchronous APIs. AROS as a reference only, own code.
 - [ ] Gate: an app's Help menu opens its guide, matching the reference.
 
-### Phase 255 — Missing libraries, resources & exec/dos slots
-- [ ] C:Mount and DOS handler loading (deferred from Phase 221).
+### Phase 255 — Missing libraries and resources
+**Class**: Compatibility. The DOS, machine-identity and outline-font parts moved to Phases 283–285.
 - [ ] Libraries: mathieeesingtrans, lowlevel, nonvolatile, rexxsupport (the ARexx support library of WB 3.1: ALLOCMEM, OPENPORT, GETPKT, SHOWDIR, ...; loaded by ADDLIB from ARexx programs, Phase 250 left it out).
 - [ ] Resources: battclock, battmem, FileSystem (misc.resource since 237b, disk.resource since 237c, potgo.resource since 237d). SysInfo needs these (Phase 234).
-- [ ] (from Phase 237d) cia.resource timers and ICR interrupts with running CIA timers (Fish GurusGuide cia waits for 10 CIA-B timer A interrupts).
-- [ ] exec: `RawIOInit`/`RawMayGetChar`/`RawPutChar` (routed to `lxa.log`), `Child*`, `ObtainQuickVector`, plus `Alert` (logged guru plus host dialog) and the `Cache*` functions (flush the CPU core).
-- [ ] dos: `FindSegment`, `AbortPkt`, the remaining `AllocDosObject` types (the DosList and real FileLocks exist since 237c).
-- [ ] (from Phase 237) Input() handles with a real `fh_Buf` buffer that Read/FGetC/FGets consume first: Manx `fexecv` copies the command line into `BADDR(fh_Buf)` (Fish Pdc make wrote it over address 0). Probe `dos/inputbuf` first.
-- [ ] (from Phase 237) A `workbench.task` resident (FindResident(); GoWB starts it with `CreateProc(.., (rt+42)>>2, ..)`, a seglist at RomTag+42 on 3.1). Probe `exec/residents` first.
-- [ ] (from Phase 237) 1.3 BCPL `Run` copies lose the rest of their command line: the background CLI reads only "\n" (Fish YachtC3's `loadproc SOUNDPROC` never starts SOUNDPROC; on 3.1 `loadproc Echo >file hello` writes hello). `lxa_bcpl_cli_start`/`CliInitRun` current input.
-- [ ] bullet.library (outline fonts) as a separately scoped sub-phase. (from Phase 237e) Fish NewPop opens CGTriumvirate.font 15 (an outline font of WB 3.1) with OpenDiskFont() and quits without it.
-- [ ] (from Phase 237e) Open("*") goes to the console task (`pr_ConsoleTask`, a FINDINPUT/FINDOUTPUT packet with the name "*"): with `RUN >file` the console task is the file system, and Open("*") fails (Fish Sushi's SAS/C startup exits with rc 20). Under `LXA_STDIO_FILE` the output handle's fh_Type must then be the file system port. Probe `dos/openstar` first.
+- [ ] Gate: every library and resource listed opens, and its probes match the reference.
 
-- [ ] (from Phase 222) CON:/RAW: options AUTO, WAIT and SCREEN are ignored (`LXA_UNIMPLEMENTED`).
-- [ ] (from Phase 244) vim-5.3: check whether the CON:/RAW: handler ports of 237d (`dos/conpkt`) let it find its window (`SetWindowTitles("VIM -")`); Open("*") must share the window.
-- [ ] (from Phase 240) SysInfo shows "Ramsey rev $F" and "Gary rev $0" on the A4000 reference, "N/A" on lxa: the A4000 gate-array registers are not emulated. Find the registers SysInfo reads with a relay/bus trace of lxa (clean-room: observe, never read Kickstart code), then probe their values on the reference.
-- [ ] (from Phase 234) Re-enable `SysInfoTest.DISABLED_{Memory,Boards,Libraries,Speed}Gadget…` (`sysinfo_gtest.cpp`): SysInfo busy-waits for 60 ticks of CIA-A's time-of-day counter ($BFE801-$BFEA01) and its DRIVES scan walks the DOS device list (exists since 237c - re-check); battclock.resource is missing. Golden `SysInfo/sysinfo-gadgets` records the divergence: SysInfo busy-waits for the TOD counter inside `Forbid()`, so since input.device runs as a task (Phase 251) its page clicks are not processed at all (the main window stays inactive).
-### Phase 256 — intuition / graphics / gadtools remaining stubs
+### Phase 256 — intuition / graphics / gadtools / layers stub inventory
+**Class**: Compatibility. Golden residue moved to Phases 286 and 287, Fish cases to 288.
 - [ ] (from Phase 237d) Real copper lists: ActiView and the cprlists MakeVPort()/MrgCop() build (Fish CopDis, GurusGuide copper list them; RadBoogie patches the BPL2PTL/COLOR01 moves of its LOFCprList). GfxBase->copinit exists since Phase 251 (3.1's 192-byte table, probe `graphics/copinit`) but nothing executes it.
 - [ ] `DisplayBeep` (screen flash plus optional host bell), `MoveScreen`/`ScreenPosition`, `ModifyProp` refresh, `RethinkDisplay`, `GT_FilterIMsg`/`GT_PostFilterIMsg`, `LoadView`, `RPTAG_DrawBounds`, layers SuperBitMap sync.
 - [ ] Whatever else is in the stub inventory (Phase 203) for these libraries.
-- [ ] (from Phase 237e) Fish AmigaCOMAL (demo and Install) quits after its first OpenWindow() on lxa (BltClear()'s registers are 3.1's since 237e): find the next call whose registers or flags it tests (relay traces change the flags - compare with a probe).
-- [ ] (from Phase 237e) Fish vt100 2.6: on the reference it stays with its windows after OpenDiskFont("j132.font") fails, apparently blocked in CloseWindow() after RemTask() of its iconify task; on lxa it closes and exits. Find out what 3.1 does there (probe RemTask() of a task waiting on a window's port, then CloseWindow()).
-- [ ] (from Phase 240) GTLV_ShowSelected: the string gadget below a listview stays empty on lxa; on 3.1 it shows the selected label (DPaintV Screen Format shows "PAL:Standard+ 640x256", golden `dpaintv-startup`). Set the string from GTLV_Selected at creation, GT_SetGadgetAttrs() and clicks, and refresh it.
-- [ ] (from Phase 240) A screen's `RastPort.BitMap` is not `&screen->BitMap` on 3.1 (probe `graphics/bmattr` prints neither; lxa uses the screen's BitMap). Probe what the RastPort's bitmap is (a copy? the same planes?) and match it.
-- [ ] (from Phase 240) `palette pen` sweep diffs (`doc/sweeps/owners.yaml`): re-run the sweep after Phase 240's AGA palette and 256-colour pen sharing and fix what remains, per app (ObtainPen/ObtainBestPen order, LoadRGB32 on custom screens).
 - [ ] Gate: the stub inventory for intuition, graphics, gadtools and layers is empty.
 
-- [ ] (from Phase 244) DPaintV's Settings/History sub-items ("#?") are 37 wide on 3.1, 21 on lxa (LayoutMenusA with the same labels and font; the reference measures 16 more pixels - find the input with a probe that copies DPaint's NewMenu flags/command strings).
-- [ ] (from Phase 244) FinalWriter_D's buttons carry GFLG_IMAGEDISABLE on 3.1 (`gadget.flags` 6 vs 0x806); Intuition does not set it (probe `intuition/imagedisable`) - trace which call makes FinalWriter set it.
-- [ ] (from Phase 244) SnoopDos: Hotkey title `<invalid>` (commodities `ParseIX`), window 0/256 vs 12/244, the checked "Task priority" item, sub-item width 36 vs 37; AmiBlitz3's window keeps WFLG_WINDOWTICKED at the snapshot.
-- [ ] (from Phase 244) A system requester measures its body with the screen RastPort's current font on 3.1 (probe `intuition/reqfont`); with a font other than the screen font its height differs on lxa (+3/+5 instead of +2 for topaz 9) - the probe prints widths only for that case.
-- [ ] (from Phase 222) residual divergences recorded in goldens and sweep clusters (`doc/sweeps/owners.yaml`): SimpleGad window title, DevPac Settings gadget texts, AutoRequest `WFLG_VISITOR`, Typeface's BGUI scroller knob, DirectoryOpus pixels; re-promote as they are fixed.
-- [ ] (from Phase 222) `BitMapScale()` leaves its own DDA values in `bsa_XDDA`/`bsa_YDDA` on 3.1 (X 1:2 -> -3, 3:5 -> -5, 300:301 -> -342; Y 3:1 -> -5, 7:4 -> -8); another window moving off a GimmeZeroZero window's border redraws all its gadgets on 3.1, not on lxa.
-- [ ] (from Phase 243) ProWrite 3.3 (goldens `ProWrite/prowrite-rtg`, aga `apps/prowrite`, ~13 800 px): on lxa its screen title bar and the "Untitled #1" window frame and scroll gadgets are painted over. The relay trace (`graphics:RectFill,SetRast,...`) shows lxa running a different drawing path: SetRast()/RectFill() on a RastPort that later belongs to the window, where 3.1 draws small gadget images into a 20x9 offscreen RastPort. Find the call whose result sends ProWrite down the other path.
-- [ ] (from Phase 243) PPaint (golden `ppaint/ppaint-rtg`): its WDRAGGING gadget has GACT_BORDERSNIFF (0x8000) on 3.1, and its paint backdrop window has WFLG_RMBTRAP; 3.1 returns 7 for ReadPixel(0,0) on PPaint's private RastPort (the 1 px brush-cursor diff).
-- [ ] (from Phase 243) System requesters (EasyRequest/AutoRequest) on the 1:1 800x600 RTG Workbench are 8 px wider and 9 px higher on 3.1 (goldens `Req/gallery-rtg-*`); asl's screen-mode info window menu (`Asl/gallery-rtg-asl-screenmode-info`, 1159 px vs 583 on aga).
-- [ ] (from Phase 243) FinalWriter's toolbar images use other pens on the RTG Workbench (golden `FinalWriter_D/finalwriter-rtg` editor, ~36 000 px), plus the menu item widths (+4) and sub-menu lefts (+1/+2) seen on aga.
-- [ ] (from Phase 246) Menus of a window on the 8-bit RTG Workbench (goldens `RtgReq/gallery-rtg-*req` menu0, ~3 400 px): 3.1 highlights the selected title as black on white where lxa complements all 8 planes (green/blue), and the classic-look bar separator of a GTMN_NewLookMenus=FALSE strip is pen 0 on 3.1, black on lxa; the Workbench icons are missing in lxa's screen snapshot.  Probe the complement (title and item highlight) on an 8-bit screen.
 ### Phase 257 — Locale catalogs & non-English apps
 - [ ] Real `OpenCatalog` with `LOCALE:` catalogs and language prefs, verified with German-language apps (MaxonBASIC, FinalWriter_D) on a reference with a German locale.
 
@@ -226,6 +238,61 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] Old-look window size gadget: on 3.1 the leftmost column of the image (rows 1-8) shows the border pen in a window, while the image drawn alone (probe `intuition/sysiscaled`) has pen 0 there (golden `Screen/gallery-screen-old`, 8 pixels at x = Width-18). Probe a sizing window on an old-look screen with several BorderRight values to find out what draws over the column.
 - [ ] Re-sweep ACE, AmiBlitz3, MaxonCPP and SnoopDos (`python3 -m rdd compat`): the Phase 244 clusters `gadget.(type|count)` and "Text() strings missing" (`doc/sweeps/owners.yaml`, `apps/compat.yaml`) were caused by the BOOPSI classes Phase 252 completed; fix what remains or re-own it.
 - [ ] Gate: both goldens without pixel or stdout budget.
+
+### Phase 283 — exec/dos slots and handlers
+**Class**: Compatibility (split from Phase 255). Objective: the exec and dos vectors, packet handling and console/handler behaviour behave as on 3.1.
+- [ ] C:Mount and DOS handler loading (deferred from Phase 221).
+- [ ] exec: `RawIOInit`/`RawMayGetChar`/`RawPutChar` (routed to `lxa.log`), `Child*`, `ObtainQuickVector`, plus `Alert` (logged guru plus host dialog) and the `Cache*` functions (flush the CPU core).
+- [ ] dos: `FindSegment`, `AbortPkt`, the remaining `AllocDosObject` types (the DosList and real FileLocks exist since 237c).
+- [ ] (from Phase 237) Input() handles with a real `fh_Buf` buffer that Read/FGetC/FGets consume first: Manx `fexecv` copies the command line into `BADDR(fh_Buf)` (Fish Pdc make wrote it over address 0). Probe `dos/inputbuf` first.
+- [ ] (from Phase 237e) Open("*") goes to the console task (`pr_ConsoleTask`, a FINDINPUT/FINDOUTPUT packet with the name "*"): with `RUN >file` the console task is the file system, and Open("*") fails (Fish Sushi's SAS/C startup exits with rc 20). Under `LXA_STDIO_FILE` the output handle's fh_Type must then be the file system port. Probe `dos/openstar` first.
+- [ ] (from Phase 222) CON:/RAW: options AUTO, WAIT and SCREEN are ignored (`LXA_UNIMPLEMENTED`).
+- [ ] (from Phase 244) vim-5.3: check whether the CON:/RAW: handler ports of 237d (`dos/conpkt`) let it find its window (`SetWindowTitles("VIM -")`); Open("*") must share the window.
+- [ ] `options failat` without a number is error 45 on AmigaOS 3.1, but lxa accepts it as 0 (found while fixing rexx/rexxmast, commit 04cda3d; probe `rexx/failat`).
+- [ ] Gate: probes for every item match the reference; no exec, dos or console stub-inventory entry is left; the `DirectoryOpus` goldens drop the lister-header ignore region.
+
+### Phase 284 — SysInfo and machine identity
+**Class**: Compatibility (split from Phase 255). Objective: the CIA and gate-array hardware a program uses to identify the machine reads as on the A4000 reference.
+- [ ] (from Phase 237d) cia.resource timers and ICR interrupts with running CIA timers (Fish GurusGuide cia waits for 10 CIA-B timer A interrupts).
+- [ ] (from Phase 240) SysInfo shows "Ramsey rev $F" and "Gary rev $0" on the A4000 reference, "N/A" on lxa: the A4000 gate-array registers are not emulated. Find the registers SysInfo reads with a relay/bus trace of lxa (clean-room: observe, never read Kickstart code), then probe their values on the reference.
+- [ ] (from Phase 234) Re-enable `SysInfoTest.DISABLED_{Memory,Boards,Libraries,Speed}Gadget…` (`sysinfo_gtest.cpp`): SysInfo busy-waits for 60 ticks of CIA-A's time-of-day counter ($BFE801-$BFEA01) and its DRIVES scan walks the DOS device list (exists since 237c - re-check); battclock.resource is missing. Golden `SysInfo/sysinfo-gadgets` records the divergence: SysInfo busy-waits for the TOD counter inside `Forbid()`, so since input.device runs as a task (Phase 251) its page clicks are not processed at all (the main window stays inactive).
+- [ ] Gate: the four `DISABLED_` SysInfo tests are re-enabled and pass; golden `SysInfo/sysinfo-gadgets` has no tree diffs or pixel budget.
+
+### Phase 285 — bullet.library (outline fonts)
+**Class**: Compatibility (split from Phase 255). Objective: the outline fonts of WB 3.1 open and render.
+- [ ] bullet.library (outline fonts) as a separately scoped sub-phase. (from Phase 237e) Fish NewPop opens CGTriumvirate.font 15 (an outline font of WB 3.1) with OpenDiskFont() and quits without it.
+- [ ] Gate: a probe opening CGTriumvirate.font 15 with OpenDiskFont() matches the reference in metrics and pixels.
+
+### Phase 286 — App and gallery golden residue, `aga` profile
+**Class**: Compatibility (split from Phase 256). Objective: the divergences the `aga` app and gallery goldens and sweep clusters record are gone.
+- [ ] (from Phase 240) GTLV_ShowSelected: the string gadget below a listview stays empty on lxa; on 3.1 it shows the selected label (DPaintV Screen Format shows "PAL:Standard+ 640x256", golden `dpaintv-startup`). Set the string from GTLV_Selected at creation, GT_SetGadgetAttrs() and clicks, and refresh it.
+- [ ] (from Phase 240) A screen's `RastPort.BitMap` is not `&screen->BitMap` on 3.1 (probe `graphics/bmattr` prints neither; lxa uses the screen's BitMap). Probe what the RastPort's bitmap is (a copy? the same planes?) and match it.
+- [ ] (from Phase 240) `palette pen` sweep diffs (`doc/sweeps/owners.yaml`): re-run the sweep after Phase 240's AGA palette and 256-colour pen sharing and fix what remains, per app (ObtainPen/ObtainBestPen order, LoadRGB32 on custom screens).
+- [ ] (from Phase 244) DPaintV's Settings/History sub-items ("#?") are 37 wide on 3.1, 21 on lxa (LayoutMenusA with the same labels and font; the reference measures 16 more pixels - find the input with a probe that copies DPaint's NewMenu flags/command strings).
+- [ ] (from Phase 244) FinalWriter_D's buttons carry GFLG_IMAGEDISABLE on 3.1 (`gadget.flags` 6 vs 0x806); Intuition does not set it (probe `intuition/imagedisable`) - trace which call makes FinalWriter set it.
+- [ ] (from Phase 244) SnoopDos: Hotkey title `<invalid>` (commodities `ParseIX`), window 0/256 vs 12/244, the checked "Task priority" item, sub-item width 36 vs 37; AmiBlitz3's window keeps WFLG_WINDOWTICKED at the snapshot.
+- [ ] (from Phase 244) A system requester measures its body with the screen RastPort's current font on 3.1 (probe `intuition/reqfont`); with a font other than the screen font its height differs on lxa (+3/+5 instead of +2 for topaz 9) - the probe prints widths only for that case.
+- [ ] (from Phase 222) residual divergences recorded in goldens and sweep clusters (`doc/sweeps/owners.yaml`): SimpleGad window title, DevPac Settings gadget texts, AutoRequest `WFLG_VISITOR`, Typeface's BGUI scroller knob, DirectoryOpus pixels; re-promote as they are fixed.
+- [ ] (from Phase 222) `BitMapScale()` leaves its own DDA values in `bsa_XDDA`/`bsa_YDDA` on 3.1 (X 1:2 -> -3, 3:5 -> -5, 300:301 -> -342; Y 3:1 -> -5, 7:4 -> -8); another window moving off a GimmeZeroZero window's border redraws all its gadgets on 3.1, not on lxa.
+- [ ] Gate: no golden diff, pixel budget or `doc/sweeps/owners.yaml` rule names this phase.
+
+### Phase 287 — Golden residue, `rtg` profile
+**Class**: Compatibility (split from Phase 256). Objective: the `rtg` goldens reach the reference.
+- [ ] (from Phase 243) ProWrite 3.3 (goldens `ProWrite/prowrite-rtg`, aga `apps/prowrite`, ~13 800 px): on lxa its screen title bar and the "Untitled #1" window frame and scroll gadgets are painted over. The relay trace (`graphics:RectFill,SetRast,...`) shows lxa running a different drawing path: SetRast()/RectFill() on a RastPort that later belongs to the window, where 3.1 draws small gadget images into a 20x9 offscreen RastPort. Find the call whose result sends ProWrite down the other path.
+- [ ] (from Phase 243) PPaint (golden `ppaint/ppaint-rtg`): its WDRAGGING gadget has GACT_BORDERSNIFF (0x8000) on 3.1, and its paint backdrop window has WFLG_RMBTRAP; 3.1 returns 7 for ReadPixel(0,0) on PPaint's private RastPort (the 1 px brush-cursor diff).
+- [ ] (from Phase 243) System requesters (EasyRequest/AutoRequest) on the 1:1 800x600 RTG Workbench are 8 px wider and 9 px higher on 3.1 (goldens `Req/gallery-rtg-*`); asl's screen-mode info window menu (`Asl/gallery-rtg-asl-screenmode-info`, 1159 px vs 583 on aga).
+- [ ] (from Phase 243) FinalWriter's toolbar images use other pens on the RTG Workbench (golden `FinalWriter_D/finalwriter-rtg` editor, ~36 000 px), plus the menu item widths (+4) and sub-menu lefts (+1/+2) seen on aga.
+- [ ] (from Phase 246) Menus of a window on the 8-bit RTG Workbench (goldens `RtgReq/gallery-rtg-*req` menu0, ~3 400 px): 3.1 highlights the selected title as black on white where lxa complements all 8 planes (green/blue), and the classic-look bar separator of a GTMN_NewLookMenus=FALSE strip is pen 0 on 3.1, black on lxa; the Workbench icons are missing in lxa's screen snapshot.  Probe the complement (title and item highlight) on an 8-bit screen.
+- [ ] Gate: no golden diff or pixel budget names this phase.
+
+### Phase 288 — Single-program Fish disk cases
+**Class**: Compatibility (split from Phases 255 and 256). Scheduled last in M5: each item blocks one program.
+- [ ] (from Phase 237) A `workbench.task` resident (FindResident(); GoWB starts it with `CreateProc(.., (rt+42)>>2, ..)`, a seglist at RomTag+42 on 3.1). Probe `exec/residents` first.
+- [ ] (from Phase 237) 1.3 BCPL `Run` copies lose the rest of their command line: the background CLI reads only "\n" (Fish YachtC3's `loadproc SOUNDPROC` never starts SOUNDPROC; on 3.1 `loadproc Echo >file hello` writes hello). `lxa_bcpl_cli_start`/`CliInitRun` current input.
+- [ ] (from Phase 237e) Fish AmigaCOMAL (demo and Install) quits after its first OpenWindow() on lxa (BltClear()'s registers are 3.1's since 237e): find the next call whose registers or flags it tests (relay traces change the flags - compare with a probe).
+- [ ] (from Phase 237e) Fish vt100 2.6: on the reference it stays with its windows after OpenDiskFont("j132.font") fails, apparently blocked in CloseWindow() after RemTask() of its iconify task; on lxa it closes and exits. Find out what 3.1 does there (probe RemTask() of a task waiting on a window's port, then CloseWindow()).
+- [ ] Gate: each program named above behaves as on the reference in a mass run or scenario.
+
 ---
 
 ## M6 — WINE-like Desktop Integration (New Features)
@@ -262,11 +329,10 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 ### Phase 270 — External process emulation + DOS output capture (was legacy 167)
 - [ ] Real m68k subprocesses for `CreateProc`/`Execute`/`SystemTags` with output capture, for the compile and run workflows of DevPac, ASM-One, BlitzBasic and KickPascal. Each workflow is validated against the reference.
 
+KickPascal's part is done early, in Phase 281.
+
 ### Phase 271 — MUI hosting (was legacy 170)
 - [ ] The real `muimaster.library` (present on the reference machine; the user supplies the binary). Audit BOOPSI against MUI's needs. Gate: an MUI app's main window matches the reference tree.
-
-### Phase 272 — ReAction / ClassAct hosting (was legacy 171)
-- [ ] Needs an OS 3.9 reference profile (the user has AmigaOS 3.9 media). Add a second refsys profile.
 
 ### Phase 273 — OS 3.2 / 3.9 API levels
 - [ ] Decide one rule for post-3.1 (V44-V47) extensions lxa already has: Phase 220 removed input.device `IND_ADDEVENT` (V47) to match 3.1, but kept console scrollback, icon/workbench V44, layers V45 and diskfont V45 calls as `lxa_only` tests. Either all stay (gated by version) or all go.
@@ -276,6 +342,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 ### Phase 274 — Performance (was legacy 163)
 - [ ] With deterministic time, wall time becomes measurable per scenario. Profile host overhead with `--profile` and set budgets per scenario.
 - [ ] **Emulated-cycle cost of ROM rendering** (found in Phase 201; every ROM cycle is now emulated time): an open menu re-renders all items on every VBlank (~80–500 K cycles per item); `RectFill`/`SetPixelDirect` and `Text()` still work pixel by pixel (~37 K cycles per character including menu overhead). Make rendering row/word based and repaint only the changed highlight. Measure with `lxa_get_idle_cycles()` and PC sampling (`tools/rom_symbolize.py`).
+- [ ] Cheap speed wins, run early with Phase 276: start with the per-instruction debug callback `cpu_instr_callback` (about 36 % of a CPU-bound run).
 
 ### Phase 275 — CPU core evaluation (was legacy 172)
 - [ ] Moira or JIT, considered only once host overhead is no longer dominant.
@@ -285,6 +352,13 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] Host-side debugging of m68k apps: a gdb stub on Musashi, and symbol loading from hunk debug info.
 - [ ] Together these make lxa the "viable development platform" from the original vision.
 
+### Phase 289 — FreeAction (replaces 272, ReAction / ClassAct hosting)
+**Class**: New feature. Objective: ReAction applications run on lxa with FreeAction, the open-source ReAction clone.
+- [ ] **Decision for the user**: FreeAction supplies third-party classes, so it needs an explicit exception to the third-party rule (AGENTS.md §1) before work starts.
+- [ ] Keep FreeAction clean of the disassembly in `../../../revaction` and `../../../freeaction/others`.
+- [ ] Needs an OS 3.9 reference profile (the user has AmigaOS 3.9 media). Add a second refsys profile.
+- [ ] Gate: a ReAction app's main window on lxa with FreeAction matches the OS 3.9 reference tree.
+
 ---
 
 ## Scoreboard (updated at every milestone)
@@ -292,6 +366,8 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 | Metric | Baseline (v0.10.13) | M1 target | 1.0 target |
 |---|---|---|---|
 | Apps catalogued / rated Gold+ | 19 / unrated | 19 / measured | 40 / 25 |
+| Now: apps catalogued / Gold+ on startup coverage / Gold+ on workflow coverage | 36 / 27 / 0 | — | 40 / 25 / 12 of M5W |
+| Now: reference goldens | 76 | — | 300+ |
 | Scenarios with reference goldens | 0 | 4 | 300+ |
 | Test programs validated on real OS | 0 / 225 | — | 225 / 225 |
 | Stubbed system-library LVOs (Phase 203 inventory) | 85 stub + 39 partial + 117 without implementation (v0.11.1) | measured | 0 used by the corpus |
@@ -303,7 +379,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 
 ## Roadmap Policy (unchanged in spirit)
 
-1. **Priority order**: Quality → Amiga compatibility → Performance → New features. RDD infrastructure counts as Quality.
+1. **Priority order**: Quality → Amiga compatibility → Performance → New features. RDD infrastructure counts as Quality. Exception: Phase 270 (KickPascal's part, in 281) and Phase 276 (with the cheap speed wins of 274) run early, because compile-and-run apps and lxa's own development need them.
 2. **No pooling sections.** Every issue is either a TODO in an existing phase with the same root cause or a new numbered phase with a test gate. The compat DB links divergences to phase numbers; it is not a backlog.
 3. **`DISABLED_` tests and failing goldens** must each be the objective of a scheduled phase.
 4. **Completed phases** collapse to one row in the summary table below.

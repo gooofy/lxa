@@ -4792,7 +4792,7 @@ VOID _dos_AbortPkt ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                                         register struct MsgPort * port __asm("d1"),
                                                         register struct DosPacket * pkt __asm("d2"))
 {
-    LXA_UNIMPLEMENTED("dos", "AbortPkt", "stub: packet not aborted (Phase 255)");
+    LXA_UNIMPLEMENTED("dos", "AbortPkt", "stub: packet not aborted (Phase 283)");
 
     (void)DOSBase;
     (void)port;

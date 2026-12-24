@@ -14,13 +14,13 @@
      "field": "flags",
      "kind": "window",
      "lxa": 142080,
-     "phase": 256,
+     "phase": 287,
      "ref": 207616,
      "where": "screen[0]/window[1]"
     }
    ],
    "pixel_budget": 1,
-   "pixel_phase": 256,
+   "pixel_phase": 287,
    "stdout_known_diff": null
   },
   "startup": {
@@ -29,13 +29,13 @@
      "field": "activation",
      "kind": "gadget",
      "lxa": 0,
-     "phase": 256,
+     "phase": 287,
      "ref": 32768,
      "where": "screen[0]/window[0]/gadget[0 id=0]"
     }
    ],
    "pixel_budget": 1,
-   "pixel_phase": 256,
+   "pixel_phase": 287,
    "stdout_known_diff": null
   }
  }

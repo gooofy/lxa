@@ -20,7 +20,7 @@
  *
  * The assign table lives in lxa's host VFS; EMU_CALL_DOS_ASSIGN_INFO and
  * EMU_CALL_DOS_ASSIGN_LIST read it (lxa's DosList is not complete yet,
- * Phase 255).
+ * Phase 283).
  */
 
 #include <exec/types.h>

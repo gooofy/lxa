@@ -11,7 +11,7 @@
    "ignore_regions": [
     {
      "h": 10,
-     "phase": 255,
+     "phase": 283,
      "w": 640,
      "why": "lister headers: AmigaOS 3.1 shows the volume name (Info() id_VolumeNode), lxa has no DOS volume nodes and DOpus shows the free space",
      "x": 0,
@@ -43,7 +43,7 @@
    "ignore_regions": [
     {
      "h": 10,
-     "phase": 255,
+     "phase": 283,
      "w": 640,
      "why": "lister headers: AmigaOS 3.1 shows the volume name (Info() id_VolumeNode), lxa has no DOS volume nodes and DOpus shows the free space",
      "x": 0,

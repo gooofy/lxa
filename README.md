@@ -414,7 +414,7 @@ See [roadmap.md](roadmap.md) for detailed status and future plans.
 
 - Machine: the A4000/040 of the reference is emulated (68040 with FPU, no MMU; AGA chipset; 2 MB chip, 8 MB fast and 16 MB Zorro III RAM). The 68040 MMU and the A4000 gate arrays (Ramsey, Gary) are not emulated.
 - Third-party libraries such as `dopus.library` are not shipped and must be installed on disk in `LIBS:`. Stub disk libraries are provided for `amigaguide.library`, `req.library`, `reqtools.library`, `powerpacker.library`, and `arp.library` (apps can OpenLibrary them but all functions return safe failure values).
-- RTG: enabled per run (`--rtg`, `LXA_RTG=1`, `config.rtg`). `Picasso96API.library` and `cybergraphics.library` are lxa's own; menus of windows on the 8-bit RTG Workbench still highlight differently from the reference (Phase 256).
+- RTG: enabled per run (`--rtg`, `LXA_RTG=1`, `config.rtg`). `Picasso96API.library` and `cybergraphics.library` are lxa's own; menus of windows on the 8-bit RTG Workbench still highlight differently from the reference (Phase 287).
 - Networking: Not implemented.
 - Audio: Hosted `audio.device` playback is available, but Paula chip-level DMA timing/mixing remains approximate rather than cycle-exact.
 
@@ -509,7 +509,7 @@ Some parts are third-party code under other licences and are **not** MIT license
 ## Contribution Areas
 
 We welcome contributions! Priority areas:
-- **RTG / Picasso96**: the remaining divergences on the RTG Workbench recorded in goldens (Phase 256)
+- **RTG / Picasso96**: the remaining divergences on the RTG Workbench recorded in goldens (Phase 287)
 - **GUI toolkits**: MUI and ReAction/ClassAct hosting support (Phases 141–142)
 - **Productivity app coverage**: Wordsworth, Amiga Writer, PageStream, Storm C, BlitzBasic 3 drivers
 - **AmigaOS library completeness**: filling gaps in existing exec/dos/graphics/intuition implementations
