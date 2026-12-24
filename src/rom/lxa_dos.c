@@ -631,7 +631,7 @@ static const char *resolve_amiga_path(const char *name, char *resolved)
         char cur[256];
         int i = 0, j;
 
-        if (me && me->pr_CurrentDir && NameFromLock(me->pr_CurrentDir, (STRPTR)cur, sizeof(cur)))
+        if (lxa_dos_is_process(me) && me->pr_CurrentDir && NameFromLock(me->pr_CurrentDir, (STRPTR)cur, sizeof(cur)))
         {
             for (j = 0; cur[j] && cur[j] != ':' && i < 250; j++)
                 resolved[i++] = cur[j];
@@ -657,7 +657,8 @@ static const char *resolve_amiga_path(const char *name, char *resolved)
     
     /* It's a relative path - need to resolve against current directory */
     struct Process *me = U_getCurrentProcess();
-    BPTR curdir = me->pr_CurrentDir;
+    /* a plain task (it may open a disk library) has no current directory */
+    BPTR curdir = lxa_dos_is_process(me) ? me->pr_CurrentDir : 0;
     
     if (!curdir) {
         /* No current directory - prefix with SYS: for paths that don't start with / */
@@ -2732,8 +2733,7 @@ LONG _dos_Close ( register struct DosLibrary * __libBase __asm("a6"),
 
         if (l<0)
         {
-            struct Process *me = U_getCurrentProcess();
-            me->pr_Result2 = fh->fh_Arg2;
+            SetIoErr(fh->fh_Arg2);
         }
     }
 
@@ -2775,8 +2775,7 @@ LONG _dos_Read ( register struct DosLibrary * __dos_a6 __asm("a6"),
         else
         {
             l = -1;
-            struct Process *me = U_getCurrentProcess();
-            me->pr_Result2 = ERROR_OBJECT_NOT_FOUND;
+            SetIoErr(ERROR_OBJECT_NOT_FOUND);
         }
     }
     else
@@ -2787,8 +2786,7 @@ LONG _dos_Read ( register struct DosLibrary * __dos_a6 __asm("a6"),
 
         if (l<0)
         {
-            struct Process *me = U_getCurrentProcess();
-            me->pr_Result2 = fh->fh_Arg2;
+            SetIoErr(fh->fh_Arg2);
         }
         else
         {
@@ -2831,8 +2829,7 @@ LONG _dos_Write ( register struct DosLibrary * __dos_a6 __asm("a6"),
         else
         {
             l = -1;
-            struct Process *me = U_getCurrentProcess();
-            me->pr_Result2 = ERROR_OBJECT_NOT_FOUND;
+            SetIoErr(ERROR_OBJECT_NOT_FOUND);
         }
     }
     else
@@ -2843,8 +2840,7 @@ LONG _dos_Write ( register struct DosLibrary * __dos_a6 __asm("a6"),
 
         if (l<0)
         {
-            struct Process *me = U_getCurrentProcess();
-            me->pr_Result2 = fh->fh_Arg2;
+            SetIoErr(fh->fh_Arg2);
         }
         else
         {
@@ -2919,8 +2915,7 @@ LONG _dos_Seek ( register struct DosLibrary * __libBase __asm("a6"),
 
     if (l<0)
     {
-        struct Process *me = U_getCurrentProcess();
-        me->pr_Result2 = fh->fh_Arg2;
+        SetIoErr(fh->fh_Arg2);
         return l;
     }
 
@@ -3764,10 +3759,14 @@ static BPTR lxa_dos_loadseg_handle_ovl_inner(struct DosLibrary *DOSBase,
                         if (!name)
                             break;
                         if (lxa_ld_read(DOSBase, funcs, fh, &offset, 4) != 4)
+                        {
+                            FreeVec(name);
                             goto finish;
+                        }
 
                         hunk_base = (ULONG)BADDR(hunk_table[hunk_last] + 1);
                         emucall2(EMU_CALL_SYMBOL, hunk_base + offset, (intptr_t)name);
+                        FreeVec(name);              /* the host has a copy */
                     }
                     break;
                 }
@@ -6080,9 +6079,7 @@ LONG _dos_SetFileSize ( register struct DosLibrary * __dos_a6 __asm("a6"),
     result = emucall3(EMU_CALL_DOS_SETFILESIZE, (ULONG)fhp, (ULONG)pos, (ULONG)mode);
     if (result < 0)
     {
-        struct Process *me = U_getCurrentProcess();
-        if (me)
-            me->pr_Result2 = fhp->fh_Arg2;
+        SetIoErr(fhp->fh_Arg2);
     }
 
     return result;

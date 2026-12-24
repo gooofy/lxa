@@ -521,9 +521,12 @@ static bool _symtab_add_owned (char *name, uint32_t offset, bool owns_name)
     return true;
 }
 
+/* `name` lies in emulated memory that the caller frees: keep a copy */
 bool _symtab_add (char *name, uint32_t offset)
 {
-    return _symtab_add_owned(name, offset, false);
+    char *copy = strdup(name);
+
+    return copy && _symtab_add_owned(copy, offset, true);
 }
 
 static uint32_t _find_symbol (const char *name)
