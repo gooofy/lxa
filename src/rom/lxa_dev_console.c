@@ -70,7 +70,7 @@ extern struct ExecBase      *SysBase;
 extern struct GfxBase       *GfxBase;
 
 /* CSI parsing state */
-#define CSI_BUF_LEN 64
+#define CSI_MAX_PARAMS 24   /* further ones are ignored (probe console/params) */
 
 /* Input buffer size */
 #define INPUT_BUF_LEN 256
@@ -83,8 +83,12 @@ struct LxaConUnit {
     /* CSI parsing state */
     BOOL   csi_active;
     BOOL   esc_active;
-    char   csi_buf[CSI_BUF_LEN];
-    UWORD  csi_len;
+    char   csi_first;            /* first byte after CSI: '?' and '>' are prefixes */
+    BOOL   csi_space;            /* a space came: CSI ... SP p/q */
+    WORD   csi_params[CSI_MAX_PARAMS];
+    UWORD  csi_nparams;          /* parameters complete so far */
+    WORD   csi_value;            /* the one being read ... */
+    BOOL   csi_have_value;       /* ... and whether it has a digit */
     /* Input buffer */
     char   input_buf[INPUT_BUF_LEN];
     UWORD  input_head;           /* Write position */
@@ -353,7 +357,6 @@ static struct LxaConUnit *console_create_unit(struct Window *window)
     /* Initialize CSI parsing state */
     unit->csi_active = FALSE;
     unit->esc_active = FALSE;
-    unit->csi_len = 0;
     
     /* Initialize input buffer */
     unit->input_head = 0;
@@ -2874,60 +2877,58 @@ static void console_hide_cursor(struct LxaConUnit *unit)
 }
 
 /*
- * Parse CSI parameters and return them as integers
- * Returns number of parameters found
+ * A control sequence is taken apart as it arrives: like on 3.1 it may have any
+ * number of bytes.  Values are 16 bit wide, surplus parameters are dropped.
  */
-static int parse_csi_params(const char *buf, int len, int *params, int max_params)
+static void console_csi_begin(struct LxaConUnit *unit)
 {
-    int count = 0;
-    int value = 0;
-    BOOL have_value = FALSE;
-    
-    for (int i = 0; i < len && count < max_params; i++) {
-        char c = buf[i];
-        if (c >= '0' && c <= '9') {
-            value = value * 10 + (c - '0');
-            have_value = TRUE;
-        } else if (c == ';') {
-            params[count++] = have_value ? value : 0;
-            value = 0;
-            have_value = FALSE;
-        }
+    unit->csi_active = TRUE;
+    unit->csi_first = 0;
+    unit->csi_space = FALSE;
+    unit->csi_nparams = 0;
+    unit->csi_value = 0;
+    unit->csi_have_value = FALSE;
+}
+
+static void console_csi_end_param(struct LxaConUnit *unit)
+{
+    if (unit->csi_nparams < CSI_MAX_PARAMS)
+        unit->csi_params[unit->csi_nparams++] = unit->csi_value;
+    unit->csi_value = 0;
+    unit->csi_have_value = FALSE;
+}
+
+/* a parameter or intermediate byte (0x20-0x3F) */
+static void console_csi_byte(struct LxaConUnit *unit, char c)
+{
+    if (!unit->csi_first)
+        unit->csi_first = c;
+
+    if (c >= '0' && c <= '9') {
+        unit->csi_value = (WORD)((UWORD)unit->csi_value * 10 + (c - '0'));
+        unit->csi_have_value = TRUE;
+    } else if (c == ';') {
+        console_csi_end_param(unit);
+    } else if (c == ' ') {
+        unit->csi_space = TRUE;
     }
-    
-    /* Don't forget the last parameter */
-    if (have_value || count > 0) {
-        params[count++] = have_value ? value : 0;
-    }
-    
-    return count;
 }
 
 /*
  * Process a complete CSI sequence
  */
-/* "CSI ... SP p/q": the Amiga-specific sequences carry a space intermediate */
-static BOOL console_csi_has_space(struct LxaConUnit *unit)
-{
-    int i;
-
-    for (i = 0; i < unit->csi_len; i++)
-    {
-        if (unit->csi_buf[i] == ' ')
-            return TRUE;
-    }
-    return FALSE;
-}
-
 static void console_process_csi(struct LxaConUnit *unit, char final)
 {
-    int params[8] = {0};
+    const WORD *params = unit->csi_params;
     int nparams;
+
+    /* the last parameter has no ';' behind it */
+    if (unit->csi_have_value || unit->csi_nparams > 0)
+        console_csi_end_param(unit);
+    nparams = unit->csi_nparams;
     
-    nparams = parse_csi_params(unit->csi_buf, unit->csi_len, params, 8);
-    
-    DPRINTF(LOG_DEBUG, "_console: CSI '%s' final='%c' nparams=%d params[0]=%d params[1]=%d\n",
-            unit->csi_buf, final, nparams, params[0], params[1]);
+    DPRINTF(LOG_DEBUG, "_console: CSI first='%c' final='%c' nparams=%d\n",
+            unit->csi_first ? unit->csi_first : ' ', final, nparams);
     
     switch (final) {
         case 'H':  /* Cursor Position (CUP) - CSI row;col H */
@@ -3163,7 +3164,7 @@ static void console_process_csi(struct LxaConUnit *unit, char final)
         case 'h':  /* Set Mode (SM) */
         {
             /* Check for private mode prefix '?' */
-            BOOL private_mode = (unit->csi_len > 0 && unit->csi_buf[0] == '?');
+            BOOL private_mode = (unit->csi_first == '?');
             int mode = (nparams >= 1) ? params[0] : 0;
             
             if (private_mode) {
@@ -3180,7 +3181,7 @@ static void console_process_csi(struct LxaConUnit *unit, char final)
                 }
             }
             /* ASM (Auto-scroll mode): the parameter is ">1" */
-            if (mode == 1 && unit->csi_buf[0] == '>') {
+            if (mode == 1 && unit->csi_first == '>') {
                 unit->autoscroll_mode = TRUE;
             }
             break;
@@ -3189,7 +3190,7 @@ static void console_process_csi(struct LxaConUnit *unit, char final)
         case 'l':  /* Reset Mode (RM) */
         {
             /* Check for private mode prefix '?' */
-            BOOL private_mode = (unit->csi_len > 0 && unit->csi_buf[0] == '?');
+            BOOL private_mode = (unit->csi_first == '?');
             int mode = (nparams >= 1) ? params[0] : 0;
             
             if (private_mode) {
@@ -3206,7 +3207,7 @@ static void console_process_csi(struct LxaConUnit *unit, char final)
                 }
             }
             /* ASM (Auto-scroll mode): the parameter is ">1" */
-            if (mode == 1 && unit->csi_buf[0] == '>') {
+            if (mode == 1 && unit->csi_first == '>') {
                 unit->autoscroll_mode = FALSE;
             }
             break;
@@ -3214,7 +3215,7 @@ static void console_process_csi(struct LxaConUnit *unit, char final)
         
         case 'q':  /* Window Status Request: CSI 0 SP q (Amiga-specific) */
         {
-            if (!console_csi_has_space(unit))
+            if (!unit->csi_space)
                 break;
             /* Various window status queries */
             int mode = (nparams >= 1) ? params[0] : 0;
@@ -3319,13 +3320,17 @@ static void console_process_csi(struct LxaConUnit *unit, char final)
         case 'm':  /* Select Graphic Rendition (SGR) */
         {
             /* CSI >nm: the background of the areas cleared from now on */
-            if (unit->csi_len > 0 && unit->csi_buf[0] == '>') {
-                if (params[0] >= 0 && params[0] <= 7)
+            if (unit->csi_first == '>') {
+                if (nparams == 0)
+                    unit->erase_pen = 0;
+                else if (params[0] >= 0 && params[0] <= 7)
                     unit->erase_pen = params[0];
                 break;
             }
             for (int i = 0; i < nparams || nparams == 0; i++) {
                 int p = (nparams > 0) ? params[i] : 0;
+                if (p < 0)
+                    break;      /* probe console/params */
                 switch (p) {
                     case 0:   /* Reset all attributes */
                         unit->cu.cu_FgPen = 1;
@@ -3417,10 +3422,10 @@ static void console_process_csi(struct LxaConUnit *unit, char final)
         
         case 'p':  /* Set cursor rendition: CSI [0] SP p (Amiga-specific) */
         {
-            if (!console_csi_has_space(unit))
+            if (!unit->csi_space)
                 break;
             /* CSI 0 SP p = hide cursor, CSI SP p = show cursor */
-            int mode = (unit->csi_len > 0 && unit->csi_buf[0] >= '0' && unit->csi_buf[0] <= '9') ? params[0] : 1;
+            int mode = (unit->csi_first >= '0' && unit->csi_first <= '9') ? params[0] : 1;
             if (mode == 0) {
                 console_hide_cursor(unit);
                 unit->cursor_visible = FALSE;
@@ -3497,7 +3502,7 @@ static void console_process_csi(struct LxaConUnit *unit, char final)
         }
         
         default:
-            DPRINTF(LOG_DEBUG, "_console: Unhandled CSI sequence '%s%c'\n", unit->csi_buf, final);
+            DPRINTF(LOG_DEBUG, "_console: Unhandled CSI sequence, final '%c'\n", final);
             break;
     }
 }
@@ -3513,8 +3518,7 @@ static void console_process_char(struct LxaConUnit *unit, char c)
         /* Not in escape sequence */
         if (uc == 0x9B) {
             /* Amiga CSI (single byte) */
-            unit->csi_active = TRUE;
-            unit->csi_len = 0;
+            console_csi_begin(unit);
             return;
         } else if (uc == 0x1B) {
             /* ESC - might be start of ESC[ sequence */
@@ -3622,8 +3626,7 @@ static void console_process_char(struct LxaConUnit *unit, char c)
         if (uc == '[') {
             /* ESC[ is equivalent to CSI */
             unit->esc_active = FALSE;
-            unit->csi_active = TRUE;
-            unit->csi_len = 0;
+            console_csi_begin(unit);
         } else if (uc == 'c') {
             /* ESC c - Reset to Initial State */
             unit->esc_active = FALSE;
@@ -3639,19 +3642,14 @@ static void console_process_char(struct LxaConUnit *unit, char c)
         /* CSI sequence parsing */
         if (uc >= 0x40 && uc <= 0x7E) {
             /* Final byte - process the sequence */
-            unit->csi_buf[unit->csi_len] = '\0';
             console_process_csi(unit, c);
             unit->csi_active = FALSE;
-            unit->csi_len = 0;
         } else if (uc >= 0x20 && uc <= 0x3F) {
             /* Parameter or intermediate byte */
-            if (unit->csi_len < CSI_BUF_LEN - 1) {
-                unit->csi_buf[unit->csi_len++] = c;
-            }
+            console_csi_byte(unit, c);
         } else {
             /* Invalid byte in CSI sequence - abort */
             unit->csi_active = FALSE;
-            unit->csi_len = 0;
         }
     }
 
