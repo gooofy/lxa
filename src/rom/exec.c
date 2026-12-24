@@ -1992,6 +1992,29 @@ static LONG exec_call_mem_handler (struct ExecBase *SysBase, struct Interrupt *h
 ULONG _exec_RemLibrary ( register struct ExecBase *SysBase __asm("a6"),
                          register struct Library  *library __asm("a1"));
 
+/* Libraries are loaded one at a time, as by 3.1's ramlib process: a second
+ * opener finds what the first one loads (probe exec/liblife).  A library
+ * being loaded is in LibList with an open count of 0 between its init and
+ * Open vectors: not to be expunged.  An init routine may load another one,
+ * hence the chain. */
+struct LibLoad
+{
+    struct LibLoad *outer;
+    const char     *name;
+};
+static struct SignalSemaphore g_loadLock;
+static struct LibLoad *g_loading;       /* changed by the lock's owner */
+
+static BOOL exec_is_loading (const char *name)
+{
+    struct LibLoad *l;
+
+    for (l = g_loading; l && name; l = l->outer)
+        if (!strcmp (l->name, name))
+            return TRUE;
+    return FALSE;
+}
+
 /* The last resort of a failing allocation: expunge the libraries nobody has
  * open, one after the other, until the memory is there (probe
  * exec/disklibs; C:Avail FLUSH relies on it).  Called under Forbid(). */
@@ -2004,6 +2027,7 @@ static APTR exec_expunge_for_memory (struct ExecBase *SysBase, ULONG byteSize, U
         struct Node *next = n->ln_Succ;
 
         if (!((struct Library *)n)->lib_OpenCnt &&
+            !exec_is_loading (n->ln_Name) &&
             _exec_RemLibrary (SysBase, (struct Library *)n))
         {
             APTR mem = exec_alloc_from_memlist (SysBase, byteSize, requirements);
@@ -3816,6 +3840,17 @@ void _exec_RemDevice ( register struct ExecBase * SysBase __asm("a6"),
     DPRINTF (LOG_DEBUG, "_exec: RemDevice complete\n");
 }
 
+/* the name behind the last '/' or ':' of a path */
+static const char *exec_file_part (const char *path)
+{
+    const char *part = path;
+
+    for (; *path; path++)
+        if (*path == '/' || *path == ':')
+            part = path + 1;
+    return part;
+}
+
 LONG _exec_OpenDevice ( register struct ExecBase  *SysBase    __asm("a6"),
                                         register CONST_STRPTR      devName    __asm("a0"),
                                         register ULONG             unit       __asm("d0"),
@@ -4617,15 +4652,46 @@ void _exec_Vacate ( register struct ExecBase * SysBase __asm("a6"),
     DPRINTF (LOG_DEBUG, "_exec: Vacate complete (released semaphore)\n");
 }
 
-/* the name behind the last '/' or ':' of a path */
-static const char *exec_file_part (const char *path)
+/* Open a library that is in memory; *found: it is there (the version may be
+ * too old, or its Open vector may fail).  Lookup and Open are one step under
+ * Forbid(), as on AmigaOS 3.1 (probe exec/liblife): nobody can expunge the
+ * library in between. */
+static struct Library *exec_open_loaded (struct ExecBase *SysBase, const char *name, ULONG version, BOOL *found)
 {
-    const char *part = path;
+    struct Library *lib;
 
-    for (; *path; path++)
-        if (*path == '/' || *path == ':')
-            part = path + 1;
-    return part;
+    Forbid();
+    lib = (struct Library *) FindName (&SysBase->LibList, (STRPTR)name);
+    if (!lib)
+    {
+        /* a library loaded as "gadgets/colorwheel.gadget" is called
+         * "colorwheel.gadget": AmigaOS 3.1 finds it again by the name's
+         * file part (tests/probes/colorwheel/class.c) */
+        const char *part = exec_file_part (name);
+
+        if (part != name && *part)
+            lib = (struct Library *) FindName (&SysBase->LibList, (STRPTR)part);
+    }
+    *found = lib != NULL;
+    if (lib)
+    {
+        /* AmigaOS 3.1 compares the versions as signed words: the high word
+         * of the requested version is ignored and 0x8000.. 0xffff mean
+         * "any" (tests/probes/exec/openlibver.c; Fred Fish AddPower asks
+         * for version -1) */
+        if ((WORD)lib->lib_Version < (WORD)version)
+            lib = NULL;
+        else
+        {
+            struct JumpVec *jv = &(((struct JumpVec *)(lib))[-1]);
+
+            lib = (struct Library *)exec_call_vector (jv->vec, lib, version, 0, NULL);
+        }
+    }
+    Permit();
+
+    DPRINTF (LOG_DEBUG, "_exec: OpenLibrary done libName=%s, version=%ld -> lib=0x%08lx\n", name, version, lib);
+    return lib;
 }
 
 struct Library * _exec_OpenLibrary ( register struct ExecBase *SysBase __asm("a6"),
@@ -4641,49 +4707,30 @@ struct Library * _exec_OpenLibrary ( register struct ExecBase *SysBase __asm("a6
 
     DPRINTF (LOG_DEBUG, "_exec: OpenLibrary called libName=%s, version=%ld\n", libName, version);
 
-    Forbid();
+    BOOL found;
+    struct Library *lib = exec_open_loaded (SysBase, (const char *)libName, version, &found);
 
-    struct Library *lib = (struct Library *) FindName (&SysBase->LibList, libName);
-
-    if (!lib)
-    {
-        /* a library loaded as "gadgets/colorwheel.gadget" is called
-         * "colorwheel.gadget": AmigaOS 3.1 finds it again by the name's
-         * file part (tests/probes/colorwheel/class.c) */
-        const char *part = exec_file_part ((const char *)libName);
-
-        if (part != (const char *)libName && *part)
-            lib = (struct Library *) FindName (&SysBase->LibList, (STRPTR)part);
-    }
-
-    Permit();
-
-    if (lib)
-    {
-        /* AmigaOS 3.1 compares the versions as signed words: the high word
-         * of the requested version is ignored and 0x8000.. 0xffff mean
-         * "any" (tests/probes/exec/openlibver.c; Fred Fish AddPower asks
-         * for version -1) */
-        if ((WORD)lib->lib_Version < (WORD)version)
-        {
-            DPRINTF (LOG_DEBUG, "_exec: OpenLibrary version is too old: lib->lib_Version=%ld, version=%ld\n", lib->lib_Version, version);
-            return NULL;
-        }
-
-        struct JumpVec *jv = &(((struct JumpVec *)(lib))[-1]);
-        libOpenFn_t openfn = (libOpenFn_t)jv->vec;
-
-        lib = (struct Library *)exec_call_vector((APTR)openfn, lib, version, 0, NULL);
-
-        DPRINTF (LOG_DEBUG, "_exec: OpenLibrary done libName=%s, version=%ld -> lib=0x%08lx\n", libName, version, lib);
-    }
-    else
+    if (!found)
     {
         /* AmigaOS 3.1 loads libraries in the ramlib process: the caller's
          * IoErr() does not change (probe exec/disklibs) */
         struct Process *caller = (struct Process *)SysBase->ThisTask;
         BOOL isProcess = caller->pr_Task.tc_Node.ln_Type == NT_PROCESS;
         LONG callerIoErr = isProcess ? caller->pr_Result2 : 0;
+
+        struct LibLoad load;
+
+        ObtainSemaphore (&g_loadLock);
+        /* another task may have loaded it meanwhile */
+        lib = exec_open_loaded (SysBase, (const char *)libName, version, &found);
+        if (found)
+        {
+            ReleaseSemaphore (&g_loadLock);
+            return lib;
+        }
+        load.name = exec_file_part ((const char *)libName);
+        load.outer = g_loading;
+        g_loading = &load;
 
         /* Library not found in resident list - try to load from disk */
         DPRINTF (LOG_DEBUG, "_exec: OpenLibrary: %s not resident, trying disk\n", libName);
@@ -4799,57 +4846,34 @@ struct Library * _exec_OpenLibrary ( register struct ExecBase *SysBase __asm("a6
              * routine: a library whose name is not spelled like the one
              * asked for, or that is too old, is unloaded (probes
              * exec/disklibs, liblife) */
-            const char *part = exec_file_part ((const char *)libName);
-
             if (!res)
                 LPRINTF (LOG_ERROR, "_exec: OpenLibrary: no RomTag found in %s\n", libPath);
-            else if (!res->rt_Name || strcmp (res->rt_Name, part) ||
+            else if (!res->rt_Name || strcmp (res->rt_Name, load.name) ||
                      (WORD)res->rt_Version < (WORD)version)
                 res = NULL;
 
             if (res)
             {
-                /* another task may have loaded the same library while this
-                 * one waited for the file */
-                Forbid();
-                lib = (struct Library *)FindName(&SysBase->LibList, (STRPTR)part);
-                Permit();
-                if (lib)
-                    UnLoadSeg(segList);
-                else
-                {
-                    APTR result = InitResident(res, segList);
-
-                    /* The library is looked up by name once its init routine
-                     * has run: AmigaOS 3.1 opens it even when the routine
-                     * returns something else than the base (probe
-                     * exec/libinit; Fish mmv8.library returns 1). */
-                    Forbid();
-                    lib = (struct Library *)FindName(&SysBase->LibList, (STRPTR)part);
-                    Permit();
-                    if (!lib && !result)
-                        UnLoadSeg(segList);     /* it could not initialise */
-                }
+                APTR result = InitResident(res, segList);
 
                 if (isProcess)
                     caller->pr_Result2 = callerIoErr;
 
-                if (lib && (WORD)lib->lib_Version < (WORD)version)
-                    lib = NULL;
-                if (lib)
-                {
-                    /* Call the library's Open function */
-                    struct JumpVec *jv = &(((struct JumpVec *)(lib))[-1]);
-                    libOpenFn_t openfn = (libOpenFn_t)jv->vec;
-                    lib = (struct Library *)exec_call_vector((APTR)openfn, lib, version, 0, NULL);
-
-                    DPRINTF (LOG_DEBUG, "_exec: OpenLibrary: successfully loaded %s from disk, lib=0x%08lx\n", libName, lib);
-                }
+                /* The library is looked up by name once its init routine
+                 * has run: AmigaOS 3.1 opens it even when the routine
+                 * returns something else than the base (probe
+                 * exec/libinit; Fish mmv8.library returns 1). */
+                lib = exec_open_loaded (SysBase, (const char *)libName, version, &found);
+                if (!found && !result)
+                    UnLoadSeg(segList);     /* it could not initialise */
             }
             else
                 UnLoadSeg(segList);
         }
         
+        g_loading = load.outer;
+        ReleaseSemaphore (&g_loadLock);
+
         if (!lib)
         {
             LPRINTF (LOG_ERROR, "_exec: OpenLibrary: *** ERROR: requested library %s was not found.\n", libName);
@@ -6858,6 +6882,7 @@ void coldstart (void)
     g_ResidentModules[32] = NULL;
 
     SysBase->ResModules = g_ResidentModules;
+    InitSemaphore (&g_loadLock);
     /* Kickstart 3.1 is 40.70: exec 40 with SoftVer 70 (C:Version shows
      * "Kickstart 40.70", reference-verified, Phase 221) */
     SysBase->SoftVer = 70;

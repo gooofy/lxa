@@ -1,0 +1,62 @@
+-- names
+T:lxaprobe.library = non-NULL
+  calls: I Of, in LibList 1
+  close: Cf, in LibList 1
+  failed allocation: Ef, in LibList 0
+T:LXAprobe.library = NULL
+  calls:, in LibList 0
+  close:, in LibList 0
+  failed allocation:, in LibList 0
+T:lxaprobe = NULL
+  calls:, in LibList 0
+  close:, in LibList 0
+  failed allocation:, in LibList 0
+lxaprobe.library = NULL
+  calls:, in LibList 0
+  close:, in LibList 0
+  failed allocation:, in LibList 0
+lxaprobe.library = non-NULL
+  calls: I Of, in LibList 1
+  close: Cf, in LibList 1
+  failed allocation: Ef, in LibList 0
+Lxaprobe.library = NULL
+  calls:, in LibList 0
+  close:, in LibList 0
+  failed allocation:, in LibList 0
+lxaprobe = NULL
+  calls:, in LibList 0
+  close:, in LibList 0
+  failed allocation:, in LibList 0
+-- in memory
+T:lxaprobe.library = non-NULL
+  calls: I Of, in LibList 1
+T:LXAprobe.library = NULL
+  calls:, in LibList 1
+lxaprobe.library = non-NULL
+  calls: Of, in LibList 1
+same base = TRUE
+  close: Cf Cf, in LibList 1
+  failed allocation: Ef, in LibList 0
+-- too old
+T:lxaprobe.library = NULL
+  calls:, in LibList 0
+  close:, in LibList 0
+  failed allocation:, in LibList 0
+-- Open fails
+T:lxaprobe.library = NULL
+  calls: I Of, in LibList 1
+  close:, in LibList 1
+  failed allocation: Ef, in LibList 0
+-- Init fails
+T:lxaprobe.library = NULL
+  calls: I, in LibList 0
+  close:, in LibList 0
+  failed allocation:, in LibList 0
+bytes lost in 20 opens = 0
+-- wrong name, memory
+bytes lost in 20 opens = 0
+-- two openers, Init waits
+both opened, same base = TRUE
+calls: I Of Of, in LibList 1
+  close: Cf Cf, in LibList 1
+  failed allocation: Ef, in LibList 0
