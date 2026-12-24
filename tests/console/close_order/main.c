@@ -3,7 +3,7 @@
  *
  * AmigaOS 3.1 hangs then (no reference output is possible); lxa must survive
  * and must not touch what takes the closed window's place, neither from the
- * VBlank hook nor in a command.
+ * VBlank hook nor in a command.  Also: a closed unit leaves no memory behind.
  */
 #include <exec/types.h>
 #include <exec/errors.h>
@@ -38,7 +38,7 @@ static void check(BOOL ok, const char *what)
 static struct Window *open_window(const char *title)
 {
     struct NewWindow nw = { 20, 20, 100, 50, 0, 1, 0, WFLG_ACTIVATE | WFLG_DRAGBAR,
-                            NULL, NULL, NULL, NULL, NULL, 0, 0, 0, 0, WBENCHSCREEN };
+                            NULL, NULL, NULL, NULL, NULL, 40, 30, 200, 100, WBENCHSCREEN };
 
     nw.Title = (UBYTE *)title;
     return OpenWindow(&nw);
@@ -146,10 +146,57 @@ static void run(BOOL pending)
     drop(io);
 }
 
+/* a unit gives back all of its memory */
+static void memory(void)
+{
+    struct IOStdReq *io = request();
+    struct Window *w = open_window("memory");
+    ULONG before = 0;
+    int i;
+
+    Printf((STRPTR)"-- memory\n");
+    for (i = 0; i < 4; i++) {
+        if (i == 1)
+            before = AvailMem(0);   /* the first open may load something */
+        io->io_Data = w;
+        io->io_Length = sizeof(*w);
+        if (OpenDevice((STRPTR)"console.device", 0, (struct IORequest *)io, 0)) {
+            check(FALSE, "console.device opens");
+            return;
+        }
+        con_write(io, "abc\n");
+        CloseDevice((struct IORequest *)io);
+    }
+    check(AvailMem(0) == before, "three units later the same memory is free");
+    CloseWindow(w);
+
+    /* the window closed first, with input the unit has not read */
+    for (i = 0; i < 4; i++) {
+        if (i == 1)
+            before = AvailMem(0);
+        w = open_window("memory");
+        io->io_Data = w;
+        io->io_Length = sizeof(*w);
+        if (OpenDevice((STRPTR)"console.device", 0, (struct IORequest *)io, 0)) {
+            check(FALSE, "console.device opens");
+            return;
+        }
+        SizeWindow(w, -8, -8);
+        Delay(5);
+        if (w->Width != 92)
+            check(FALSE, "the window was sized");
+        CloseWindow(w);
+        CloseDevice((struct IORequest *)io);
+    }
+    check(AvailMem(0) == before, "also when the window was closed first with input pending");
+    drop(io);
+}
+
 int main(void)
 {
     run(FALSE);
     run(TRUE);
+    memory();
     Printf((STRPTR)(errors ? "FAIL\n" : "PASS\n"));
     return errors ? 20 : 0;
 }

@@ -1,0 +1,14 @@
+-- write, no lock
+returned HEHEHEHE................|HEHEHE..................|EEEE#...................|........................|........................
+-- layer locked by another task, write and key
+returned read=1 byte=-101 HEHEHEHE................|HEHEHE..................|HHHH#...................|........................|........................
+-- LayerInfo locked by another task, write and key
+returned read=1 byte=-101 HEHEHEHE................|HEHEHE..................|HHHH#...................|........................|........................
+-- write between BeginRefresh and EndRefresh of another window
+returned HEHEHEHE................|HEHEHE..................|EEEE#...................|........................|........................
+-- write with the console's layer locked
+returned
+-- write with LayerInfo locked
+returned
+-- Write() to CON: between BeginRefresh and EndRefresh of another window
+returned

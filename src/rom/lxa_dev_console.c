@@ -104,7 +104,16 @@ struct LxaConUnit {
     UBYTE  erase_pen;            /* default background (CSI >nm): cleared areas */
     BOOL   wrap_pending;         /* the last automatic wrap has not been left yet: */
     WORD   wrap_x, wrap_y;       /* ... the cursor position it led to */
-    struct SignalSemaphore lock; /* a command, or the service of input.device's task */
+    /*
+     * Held by a command, or by the service in input.device's task.
+     * Lock order: LayerInfo, layer, unit->lock.  A program may write to its
+     * console while it holds locks of layers.library (BeginRefresh() of any
+     * window takes two), so nobody waits for LayerInfo or a layer while
+     * holding this one: commands do not touch them, and the service, which
+     * needs both to repair damage, only attempts them (probe console/locks).
+     */
+    struct SignalSemaphore lock;
+    BOOL   damaged;              /* the window waits for its repair by the service */
     volatile UWORD busy;         /* commands in progress: the VBlank hook keeps off */
     /* Line editing state */
     UWORD  line_start_x;         /* X position where current input line started */
@@ -409,11 +418,6 @@ static struct LxaConUnit *console_create_unit(struct Window *window)
     unit->scrollback_max_lines = 0;
     unit->scrollback_line_count = 0;
     unit->scrollback_position = 0;
-    unit->text_cols = 0;
-    unit->text_rows = 0;
-    unit->visible_text = NULL;
-    unit->visible_attr = NULL;
-    unit->scrollback_text = NULL;
     /* The console reads the window's input from its own port: Intuition
      * delivers there what the window's IDCMP does not take.  It never
      * touches the window's IDCMP (AmigaOS 3.1, tests/console/idcmp_console). */
@@ -426,8 +430,7 @@ static struct LxaConUnit *console_create_unit(struct Window *window)
     }
     unit->known_width = window->Width;
     unit->known_height = window->Height;
-    console_sync_text_geometry(unit);
-    
+
     LPRINTF(LOG_INFO, "_console: Created ConUnit for window 0x%08lx: XMax=%d YMax=%d XRSize=%d YRSize=%d\n",
             (ULONG)window, unit->cu.cu_XMax, unit->cu.cu_YMax, unit->cu.cu_XRSize, unit->cu.cu_YRSize);
     LPRINTF(LOG_INFO, "_console:   Raster area: origin=(%d,%d) extant=(%d,%d)\n",
@@ -450,6 +453,7 @@ static void console_check_window(struct LxaConUnit *unit)
         !_intuition_has_console_port(unit->cu.cu_Window, unit->input_port)) {
         unit->cu.cu_Window = NULL;
         unit->cursor_drawn = FALSE;
+        unit->damaged = FALSE;
         unit->window_closed = TRUE;
     }
 }
@@ -1871,6 +1875,7 @@ static BOOL console_handle_raw_event_message(struct LxaConUnit *unit,
  * (AmigaOS 3.1), so uncovered parts must be redrawn from the character
  * map.  Cells keep their pens and soft style.
  */
+/* The caller has locked LayerInfo and the layer: BeginRefresh() does not wait. */
 static void console_repair_damage(struct LxaConUnit *unit)
 {
     struct Window *window = unit ? unit->cu.cu_Window : NULL;
@@ -1965,7 +1970,7 @@ static void console_process_input(struct LxaConUnit *unit)
     while ((imsg = (struct IntuiMessage *)GetMsg(port)) != NULL) {
         console_hide_cursor(unit);
         if (imsg->Class == IDCMP_REFRESHWINDOW) {
-            console_repair_damage(unit);
+            unit->damaged = TRUE;
             console_handle_raw_event_message(unit, imsg);
             redraw_cursor = TRUE;
             ReplyMsg((struct Message *)imsg);
@@ -2177,16 +2182,19 @@ VOID _console_WindowSizing(struct MsgPort *port, BOOL begin)
     if (!unit)
         return;
 
+    /* no unit->lock here: the caller may hold any lock */
+    Forbid();
     if (begin) {
-        unit->busy++;           /* no cursor from the VBlank hook meanwhile */
+        unit->busy++;           /* keeps the service off meanwhile */
         console_hide_cursor(unit);
-        return;
+    } else {
+        if (unit->busy == 1) {  /* else the interrupted command does it */
+            console_follow_window_size(unit);
+            console_draw_cursor(unit);
+        }
+        unit->busy--;
     }
-    if (unit->busy == 1) {      /* else the interrupted command does it */
-        console_follow_window_size(unit);
-        console_draw_cursor(unit);
-    }
-    unit->busy--;
+    Permit();
 }
 
 /*
@@ -2216,7 +2224,7 @@ static BOOL console_needs_service(struct LxaConUnit *unit)
         return FALSE;
     if (console_has_message(unit, unit->pending_read ? 0 : IDCMP_REFRESHWINDOW))
         return TRUE;
-    if (window->Width != unit->known_width || window->Height != unit->known_height)
+    if (unit->damaged || window->Width != unit->known_width || window->Height != unit->known_height)
         return TRUE;
     return unit->cursor_drawn && unit->cursor_ghosted != !(window->Flags & WFLG_WINDOWACTIVE);
 }
@@ -2240,11 +2248,39 @@ VOID _console_VBlankHook(void)
     }
 }
 
+/*
+ * Repair the window if nobody holds the locks that takes; otherwise it stays
+ * marked and the next VBlank wakes the service again.  To wait here would stop
+ * all input, for good if the program waits for the unit at the same time.
+ */
+static void console_attempt_repair(struct LxaConUnit *unit)
+{
+    struct Window *window = unit->cu.cu_Window;
+    struct Layer *layer = window->WLayer;
+    struct Layer_Info *li = &window->WScreen->LayerInfo;
+    struct RastPort save;
+
+    if (!layer) {
+        unit->damaged = FALSE;
+        return;
+    }
+    if (!AttemptSemaphore(&li->Lock))
+        return;
+    if (AttemptSemaphore(&layer->Lock)) {
+        unit->damaged = FALSE;
+        console_hide_cursor(unit);
+        console_begin_draw(window->RPort, &save);
+        console_repair_damage(unit);
+        console_end_draw(window->RPort, &save);
+        ReleaseSemaphore(&layer->Lock);
+    }
+    ReleaseSemaphore(&li->Lock);
+}
+
 static void console_service_unit(struct LxaConUnit *unit)
 {
     struct IntuiMessage *imsg;
     struct Node *n;
-    struct RastPort save;
 
     console_check_window(unit);
     if (!unit->cu.cu_Window || !unit->cu.cu_Window->RPort)
@@ -2253,8 +2289,8 @@ static void console_service_unit(struct LxaConUnit *unit)
     if (unit->pending_read) {
         console_process_input(unit);
     } else {
-        /* no read pending: still repair damage (simple refresh) at
-         * once; other input waits for the next read */
+        /* no read pending: only damage is of interest, other input waits for
+         * the next read */
         for (;;) {
             Disable();
             imsg = NULL;
@@ -2268,14 +2304,13 @@ static void console_service_unit(struct LxaConUnit *unit)
             Enable();
             if (!imsg)
                 break;
-            console_hide_cursor(unit);
-            console_begin_draw(unit->cu.cu_Window->RPort, &save);
-            console_repair_damage(unit);
-            console_end_draw(unit->cu.cu_Window->RPort, &save);
+            unit->damaged = TRUE;
             console_handle_raw_event_message(unit, imsg);
             ReplyMsg((struct Message *)imsg);
         }
     }
+    if (unit->damaged)
+        console_attempt_repair(unit);
 
     /* the cursor shows whether the window is active */
     if (unit->cursor_drawn &&
