@@ -5453,6 +5453,8 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
     _intuition_clear_window_runtime_state(window);
 
     state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
+    if (state)
+        state->console_port = NULL;     /* a console unit still open stops drawing */
 
     /* AmigaOS 3.1 (tests/probes/intuition/activation): closing the active
      * window activates the window that was active when it opened (with
@@ -8301,6 +8303,16 @@ VOID _intuition_set_console_port(struct Window *window, struct MsgPort *port, BO
         if (state && state->console_port == port)
             state->console_port = NULL;
     }
+}
+
+/* is the window still open with this console port attached?  A program may
+ * close its window before the console unit. */
+BOOL _intuition_has_console_port(struct Window *window, struct MsgPort *port)
+{
+    struct LXAWindowState *state =
+        _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
+
+    return state && port && state->console_port == port;
 }
 
 static BOOL _post_idcmp_message(struct Window *window, ULONG class, UWORD code,

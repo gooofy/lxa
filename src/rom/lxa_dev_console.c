@@ -94,6 +94,9 @@ struct LxaConUnit {
     /* Cursor state */
     BOOL   cursor_visible;       /* Whether cursor should be displayed */
     BOOL   cursor_drawn;         /* Whether cursor is currently rendered */
+    BOOL   cursor_ghosted;       /* drawn as in an inactive window */
+    WORD   cursor_x, cursor_y;   /* pixel position it was drawn at */
+    volatile UWORD busy;         /* commands in progress: the VBlank hook keeps off */
     /* Line editing state */
     UWORD  line_start_x;         /* X position where current input line started */
     UWORD  line_start_y;         /* Y position where current input line started */
@@ -269,6 +272,7 @@ static void console_update_window_geometry(struct LxaConUnit *unit);
 static void console_sync_text_geometry(struct LxaConUnit *unit);
 static void console_refresh_scrollback_view(struct LxaConUnit *unit);
 extern VOID _intuition_set_console_port(struct Window *window, struct MsgPort *port, BOOL attach);
+extern BOOL _intuition_has_console_port(struct Window *window, struct MsgPort *port);
 static BOOL console_raw_event_enabled(struct LxaConUnit *unit, UBYTE event_class);
 static void console_emit_raw_event_report(struct LxaConUnit *unit,
                                           UBYTE event_class,
@@ -1183,9 +1187,7 @@ static void console_refresh_scrollback_view(struct LxaConUnit *unit)
         }
     }
 
-    if (unit->cursor_visible && unit->scrollback_position == unit->scrollback_line_count) {
-        console_draw_cursor(unit);
-    }
+    console_draw_cursor(unit);
 
     _graphics_RefreshAllScreens();
 }
@@ -1833,11 +1835,9 @@ static void console_process_input(struct LxaConUnit *unit)
         return;
     }
     
-    /* Hide cursor while processing input */
-    console_hide_cursor(unit);
-    
     /* Process all pending IDCMP messages */
     while ((imsg = (struct IntuiMessage *)GetMsg(port)) != NULL) {
+        console_hide_cursor(unit);
         if (imsg->Class == IDCMP_REFRESHWINDOW) {
             console_repair_damage(unit);
             console_handle_raw_event_message(unit, imsg);
@@ -1944,7 +1944,7 @@ static void console_process_input(struct LxaConUnit *unit)
     console_try_complete_pending_read(unit);
     
     /* Redraw cursor and refresh display */
-    if (redraw_cursor || unit->cursor_visible) {
+    if (redraw_cursor || (unit->cursor_visible && !unit->cursor_drawn)) {
         console_draw_cursor(unit);
         _graphics_RefreshAllScreens();
     }
@@ -1985,9 +1985,6 @@ static void console_try_complete_pending_read(struct LxaConUnit *unit)
     unit->pending_read = NULL;  /* Clear before completing */
     
     DPRINTF(LOG_DEBUG, "_console: completing pending read, iostd=0x%08lx\n", (ULONG)iostd);
-    
-    /* Hide cursor after reading is done */
-    console_hide_cursor(unit);
     
     /* Copy available characters to buffer */
     data = (char *)iostd->io_Data;
@@ -2053,6 +2050,10 @@ VOID _console_VBlankHook(void)
     /* Iterate through all registered units */
     for (i = 0; i < MAX_CONSOLE_UNITS; i++) {
         unit = cdb->cdb_Units[i];
+        if (unit && unit->busy) {
+            /* this interrupts a command that is drawing or moving the cursor */
+            continue;
+        }
         if (unit && unit->pending_read) {
             /* This unit has a pending async read - process input */
             console_process_input(unit);
@@ -2064,11 +2065,22 @@ VOID _console_VBlankHook(void)
                 struct IntuiMessage *imsg = (struct IntuiMessage *)n;
                 if (imsg->Class == IDCMP_REFRESHWINDOW) {
                     Remove(n);
+                    console_hide_cursor(unit);
                     console_repair_damage(unit);
+                    console_draw_cursor(unit);
                     console_handle_raw_event_message(unit, imsg);
                     ReplyMsg((struct Message *)imsg);
                 }
             }
+        }
+
+        /* the cursor shows whether the window is active */
+        if (unit && unit->cursor_drawn &&
+            unit->cursor_ghosted != !(unit->cu.cu_Window->Flags & WFLG_WINDOWACTIVE) &&
+            _intuition_has_console_port(unit->cu.cu_Window, unit->input_port)) {
+            console_hide_cursor(unit);
+            console_draw_cursor(unit);
+            _graphics_RefreshAllScreens();
         }
     }
 }
@@ -2564,34 +2576,53 @@ static void console_clear_display(struct LxaConUnit *unit)
 }
 
 /*
- * Draw cursor at current position (XOR block cursor)
+ * Invert the cursor's cell where it was (or is about to be) drawn: a solid
+ * block in the active window, a checkerboard in an inactive one.  The window's
+ * RastPort attributes are left alone, the VBlank hook may interrupt a program
+ * that is drawing.
+ */
+static void console_invert_cursor(struct LxaConUnit *unit)
+{
+    /* RectFill() aligns patterns to the screen, the checkerboard belongs to
+     * the window: start with the other row when the layer's origin is odd */
+    static const UWORD ghost[3] = { 0x5555, 0xAAAA, 0x5555 };
+    struct RastPort *rp = unit->cu.cu_Window->RPort;
+    struct Layer *layer = rp->Layer;
+    UWORD phase = layer ? (layer->bounds.MinX + layer->bounds.MinY) & 1 : 0;
+    UBYTE save_fg = rp->FgPen;
+    UBYTE save_dm = rp->DrawMode;
+    UWORD *save_ptrn = rp->AreaPtrn;
+    BYTE save_ptsz = rp->AreaPtSz;
+
+    SetDrMd(rp, COMPLEMENT);
+    SetAPen(rp, 1);
+    rp->AreaPtrn = unit->cursor_ghosted ? (UWORD *)&ghost[phase] : NULL;
+    rp->AreaPtSz = unit->cursor_ghosted ? 1 : 0;
+    RectFill(rp, unit->cursor_x, unit->cursor_y,
+             unit->cursor_x + unit->cu.cu_XRSize - 1,
+             unit->cursor_y + unit->cu.cu_YRSize - 1);
+    rp->AreaPtrn = save_ptrn;
+    rp->AreaPtSz = save_ptsz;
+    SetAPen(rp, save_fg);
+    SetDrMd(rp, save_dm);
+}
+
+/*
+ * Show the cursor at the current position.  As on AmigaOS 3.1 it is visible
+ * whenever the unit is idle, whether or not a read is pending (probe
+ * console/cursor); commands hide it while they change the display.
  */
 static void console_draw_cursor(struct LxaConUnit *unit)
 {
-    struct Window *window;
-    struct RastPort *rp;
-    WORD x1, y1, x2, y2;
-    
-    if (!unit || !unit->cu.cu_Window) return;
+    if (!unit || !unit->cu.cu_Window || !unit->cu.cu_Window->RPort) return;
     if (!unit->cursor_visible) return;
     if (unit->cursor_drawn) return;  /* Already drawn */
-    
-    window = unit->cu.cu_Window;
-    rp = window->RPort;
-    if (!rp) return;
-    
-    /* Calculate pixel rectangle for cursor */
-    x1 = unit->cu.cu_XROrigin + (unit->cu.cu_XCP * unit->cu.cu_XRSize);
-    y1 = unit->cu.cu_YROrigin + (unit->cu.cu_YCP * unit->cu.cu_YRSize);
-    x2 = x1 + unit->cu.cu_XRSize - 1;
-    y2 = y1 + unit->cu.cu_YRSize - 1;
-    
-    /* Draw cursor as XOR block (COMPLEMENT mode) */
-    SetDrMd(rp, COMPLEMENT);
-    SetAPen(rp, 1);  /* Will be XORed */
-    RectFill(rp, x1, y1, x2, y2);
-    SetDrMd(rp, unit->cu.cu_DrawMode);  /* Restore draw mode */
-    
+    if (unit->scrollback_position != unit->scrollback_line_count) return;  /* the history is shown */
+
+    unit->cursor_x = unit->cu.cu_XROrigin + (unit->cu.cu_XCP * unit->cu.cu_XRSize);
+    unit->cursor_y = unit->cu.cu_YROrigin + (unit->cu.cu_YCP * unit->cu.cu_YRSize);
+    unit->cursor_ghosted = !(unit->cu.cu_Window->Flags & WFLG_WINDOWACTIVE);
+    console_invert_cursor(unit);
     unit->cursor_drawn = TRUE;
 }
 
@@ -2600,29 +2631,10 @@ static void console_draw_cursor(struct LxaConUnit *unit)
  */
 static void console_hide_cursor(struct LxaConUnit *unit)
 {
-    struct Window *window;
-    struct RastPort *rp;
-    WORD x1, y1, x2, y2;
-    
-    if (!unit || !unit->cu.cu_Window) return;
+    if (!unit || !unit->cu.cu_Window || !unit->cu.cu_Window->RPort) return;
     if (!unit->cursor_drawn) return;  /* Not drawn */
-    
-    window = unit->cu.cu_Window;
-    rp = window->RPort;
-    if (!rp) return;
-    
-    /* Calculate pixel rectangle for cursor */
-    x1 = unit->cu.cu_XROrigin + (unit->cu.cu_XCP * unit->cu.cu_XRSize);
-    y1 = unit->cu.cu_YROrigin + (unit->cu.cu_YCP * unit->cu.cu_YRSize);
-    x2 = x1 + unit->cu.cu_XRSize - 1;
-    y2 = y1 + unit->cu.cu_YRSize - 1;
-    
-    /* Erase cursor with XOR (same as draw) */
-    SetDrMd(rp, COMPLEMENT);
-    SetAPen(rp, 1);
-    RectFill(rp, x1, y1, x2, y2);
-    SetDrMd(rp, unit->cu.cu_DrawMode);
-    
+
+    console_invert_cursor(unit);
     unit->cursor_drawn = FALSE;
 }
 
@@ -3513,6 +3525,9 @@ static void __g_lxa_console_Open ( register struct Library   *dev   __asm("a6"),
         }
 
         
+        console_draw_cursor(unit);
+        _graphics_RefreshAllScreens();
+
         /* Register unit in tracking array for VBlank hook (Phase 45: async I/O) */
         for (i = 0; i < MAX_CONSOLE_UNITS; i++) {
             if (cdb->cdb_Units[i] == NULL) {
@@ -3581,6 +3596,8 @@ static BPTR __g_lxa_console_BeginIO ( register struct Library   *dev   __asm("a6
     
     ioreq->io_Error = 0;
     iostd->io_Actual = 0;
+    if (unit)
+        unit->busy++;
 
     /* The console follows the window's size even when the application's
      * IDCMP takes IDCMP_NEWSIZE (AmigaOS 3.1, tests/console/csi_unit). */
@@ -3628,8 +3645,6 @@ static BPTR __g_lxa_console_BeginIO ( register struct Library   *dev   __asm("a6
                  
             if (data_available) {
                     /* Data is available - complete immediately */
-                    console_hide_cursor(unit);
-                    
                     /* Copy available characters to buffer */
                     count = console_consume_input(unit, data, len);
                     
@@ -3654,6 +3669,7 @@ static BPTR __g_lxa_console_BeginIO ( register struct Library   *dev   __asm("a6
                     ioreq->io_Flags &= ~IOF_QUICK;
                     
                     /* Don't reply yet - will be completed when input arrives */
+                    unit->busy--;
                     return 0;
                 }
             } else {
@@ -3686,6 +3702,8 @@ static BPTR __g_lxa_console_BeginIO ( register struct Library   *dev   __asm("a6
                     len = strlen(data);
                 }
                 
+                console_hide_cursor(unit);
+
                 /* AmigaOS 3.1 leaves the window's RastPort attributes alone */
                 struct RastPort *wrp = unit->cu.cu_Window->RPort;
                 UBYTE save_fg = wrp ? wrp->FgPen : 0;
@@ -3705,6 +3723,8 @@ static BPTR __g_lxa_console_BeginIO ( register struct Library   *dev   __asm("a6
                     SetSoftStyle(wrp, save_style, FSF_BOLD | FSF_ITALIC | FSF_UNDERLINED);
                 }
                 
+                console_draw_cursor(unit);
+
                 /* Trigger display refresh */
                 _graphics_RefreshAllScreens();
                 
@@ -3852,6 +3872,11 @@ static BPTR __g_lxa_console_BeginIO ( register struct Library   *dev   __asm("a6
             break;
     }
     
+    if (unit) {
+        console_draw_cursor(unit);  /* if the command hid it */
+        unit->busy--;
+    }
+
     /* If quick I/O was requested and we completed, return immediately */
     if (!(ioreq->io_Flags & IOF_QUICK))
     {
@@ -3875,9 +3900,6 @@ static ULONG __g_lxa_console_AbortIO ( register struct Library   *dev   __asm("a
         DPRINTF(LOG_DEBUG, "_console: AbortIO() aborting pending read\n");
         
         unit->pending_read = NULL;
-        
-        /* Hide cursor */
-        console_hide_cursor(unit);
         
         /* Mark as aborted */
         ioreq->io_Error = IOERR_ABORTED;
