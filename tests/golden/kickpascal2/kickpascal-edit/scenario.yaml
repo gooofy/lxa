@@ -1,0 +1,14 @@
+name: kickpascal-edit
+app: {manifest: kickpascal2}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "KICK-PASCAL", timeout: 30000}
+  - frames: 100
+  - type: "\n"          # accepts the workspace size
+  - frames: 100
+  # The editor indents by itself: typed leading spaces add up on both sides.
+  - type: "program hallo;\nbegin\n  writeln('hallo lxa')\nend.\n"
+  - frames: 50
+  - snapshot: typed
+  - quit

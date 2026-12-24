@@ -1,4 +1,4 @@
 program hallo;
 begin
-  writeln('Hallo');
+  writeln('hallo lxa')
 end.
