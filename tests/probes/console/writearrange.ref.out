@@ -1,0 +1,14 @@
+-- all operations
+writer ended = 1
+it has written = 1
+TDNestCnt = -1
+LayerInfo held = 0
+layers held = 0
+free memory consistent = 1
+-- move and size
+writer ended = 1
+it has written = 1
+TDNestCnt = -1
+LayerInfo held = 0
+layers held = 0
+free memory consistent = 1

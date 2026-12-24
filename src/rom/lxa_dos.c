@@ -12219,8 +12219,6 @@ void lxa_dos_io_settle(void)
             /* others whose time has come meanwhile */
             lxa_io_wake(0);
             me->tc_SigWait = 0;         /* no Signal() wakes it */
-            me->tc_TDNestCnt = SysBase->TDNestCnt;
-            SysBase->TDNestCnt = -1;
             me->tc_State = TS_WAIT;
             Enqueue(&SysBase->TaskWait, &me->tc_Node);
             asm volatile (
@@ -12230,7 +12228,6 @@ void lxa_dos_io_settle(void)
                 "   jsr     -30(a6)                 \n"
                 "   move.l  (a7)+, a5               \n"
                 : : : "cc", "d0", "d1", "a0", "a1", "a6", "memory");
-            SysBase->TDNestCnt = me->tc_TDNestCnt;
             me->tc_SigWait = sigwait;
             /* woken early (a task exception): no wake-up later */
             if (emucall2(EMU_CALL_DOS_IOWAKE, 2, (ULONG)me))

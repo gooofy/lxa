@@ -1,0 +1,18 @@
+IDNestCnt/TDNestCnt at start -1/-1
+ObtainSemaphore Forbid x0: after -1/-1, other task -1/-1, Forbid() excludes, undone -1/-1
+ObtainSemaphore Forbid x1: after -1/0, other task -1/-1, Forbid() excludes, undone -1/-1
+ObtainSemaphore Forbid x2: after -1/1, other task -1/-1, Forbid() excludes, undone -1/-1
+ObtainSemaphoreShared Forbid x0: after -1/-1, other task -1/-1, Forbid() excludes, undone -1/-1
+ObtainSemaphoreShared Forbid x1: after -1/0, other task -1/-1, Forbid() excludes, undone -1/-1
+ObtainSemaphoreShared Forbid x2: after -1/1, other task -1/-1, Forbid() excludes, undone -1/-1
+Wait Forbid x0: after -1/-1, other task -1/-1, Forbid() excludes, undone -1/-1
+Wait Forbid x1: after -1/0, other task -1/-1, Forbid() excludes, undone -1/-1
+Wait Forbid x2: after -1/1, other task -1/-1, Forbid() excludes, undone -1/-1
+WaitPort Forbid x0: after -1/-1, other task -1/-1, Forbid() excludes, undone -1/-1
+WaitPort Forbid x1: after -1/0, other task -1/-1, Forbid() excludes, undone -1/-1
+WaitPort Forbid x2: after -1/1, other task -1/-1, Forbid() excludes, undone -1/-1
+Delay Forbid x0: after -1/-1, other task -1/-1, Forbid() excludes, undone -1/-1
+Delay Forbid x1: after -1/0, other task -1/-1, Forbid() excludes, undone -1/-1
+Delay Forbid x2: after -1/1, other task -1/-1, Forbid() excludes, undone -1/-1
+Wait Forbid x0 Disable: after 0/-1, other task -1/-1, Forbid() excludes, undone -1/-1
+Wait Forbid x2 Disable: after 0/1, other task -1/-1, Forbid() excludes, undone -1/-1

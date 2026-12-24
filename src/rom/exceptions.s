@@ -141,6 +141,18 @@ __exec_Schedule_exit:
     rte
 
 
+    /*
+     * Forbid()/Disable() nesting belongs to the task.  While a task runs, its
+     * counts are SysBase->IDNestCnt and SysBase->TDNestCnt; from _exec_Switch
+     * until _exec_Dispatch starts it again they are tc_IDNestCnt and
+     * tc_TDNestCnt, and SysBase's are both -1 until then.  The two bytes are
+     * moved here, as one word, and nowhere else: whoever gives up the CPU
+     * (Wait(), exec_preempt(), _exec_Schedule, dos.library) enters
+     * _exec_Switch with the counts as they are, and has them back when it
+     * returns.  A caller that saved or cleared one of them itself had it
+     * overwritten (probe exec/nestcnt).  A new task starts with -1 for both,
+     * and a task that ends (RemTask() -> _exec_Dispatch) leaves none behind.
+     */
     .globl _exec_Switch
 _exec_Switch:
 
@@ -153,8 +165,8 @@ _exec_Switch:
     movem.l  d0-d7/a0-a6,-(a5)                      | push registers on user stack
 
     move.l   4, a6                                  | SysBase -> a6
-    move.w   IDNestCnt(a6), d0                      | SysBase->IDNestCnt -> d0
-    move.w   #0xffff, IDNestCnt(a6)                 | -1 -> SysBase->IDNestCnt
+    move.w   IDNestCnt(a6), d0                      | SysBase->IDNestCnt/TDNestCnt -> d0
+    move.w   #0xffff, IDNestCnt(a6)                 | -1 -> both
 
     move.w   #0xC000, INTENA                        | enable interrupts
 
@@ -183,7 +195,7 @@ _exec_Switch:
 8:  move.l   #FPU_CONTEXT, -(a5)
 7:
     move.l   ThisTask(a6), a3                       | SysBase->ThisTask -> a3
-    move.w   d0, 16(a3)                             | IDNestCnt -> ThisTask->tc_IDNestCnt
+    move.w   d0, 16(a3)                             | -> ThisTask->tc_IDNestCnt/tc_TDNestCnt
     move.l   a5, 54(a3)                             | user stack -> ThisTask->tc_SPReg
 
     /* Call ThisTask->tc_Switch() if TF_SWITCH is set */
@@ -195,7 +207,7 @@ _exec_Switch:
     .globl _exec_Dispatch
 _exec_Dispatch:
     move.l  4, a6                                   | SysBase -> a6
-    move.w  #0xffff, IDNestCnt(a6)                  | -1 -> SysBase->IDNestCnt
+    move.w  #0xffff, IDNestCnt(a6)                  | -1 -> SysBase->IDNestCnt/TDNestCnt
 
     move.w   #0xC000, INTENA                        | enable interrupts
 

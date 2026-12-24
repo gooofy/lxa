@@ -2955,19 +2955,13 @@ ULONG _exec_Wait ( register struct ExecBase * SysBase __asm("a6"),
         DPRINTF (LOG_DEBUG, "_exec: Wait() moving task '%s' @ 0x%08lx to TaskWait, SigWait=0x%08lx\n",
                  thisTask->tc_Node.ln_Name, thisTask, thisTask->tc_SigWait);
 
-        /*
-         * Clear TDNestCnt (because Switch() will not care about it),
-         * but memorize it first. IDNestCnt is handled by Switch().
-         */
-        thisTask->tc_TDNestCnt = SysBase->TDNestCnt;
-        SysBase->TDNestCnt = -1;
-
         thisTask->tc_State = TS_WAIT;
 
         /* Move current task to the waiting list. */
         Enqueue(&SysBase->TaskWait, &thisTask->tc_Node);
 
-        /* And switch to the next ready task via Supervisor call */
+        /* And switch to the next ready task via Supervisor call: Switch()
+         * keeps the nesting counts of this task (see exceptions.s) */
         asm volatile (
             "   move.l  a5, -(a7)               \n"     // save a5
             "   move.l  4, a6                   \n"     // SysBase -> a6
@@ -2985,9 +2979,6 @@ ULONG _exec_Wait ( register struct ExecBase * SysBase __asm("a6"),
          * Test again to be sure (see above).
          */
         DPRINTF (LOG_DEBUG, "_exec: Wait() task '%s' awoken\n", thisTask->tc_Node.ln_Name);
-
-        /* Restore TDNestCnt. */
-        SysBase->TDNestCnt = thisTask->tc_TDNestCnt;
     }
 
     /* Get active signals. */
