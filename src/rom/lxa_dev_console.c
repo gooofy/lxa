@@ -445,8 +445,29 @@ static void console_destroy_unit(struct LxaConUnit *unit)
     }
 }
 
+/*
+ * The window's interior in the coordinates of window->RPort, which the unit
+ * draws through.  In a GIMMEZEROZERO window that RastPort belongs to the inner
+ * layer, whose origin is already inside the borders (probe console/gzzunit).
+ */
+static void console_interior(const struct Window *window, struct Rectangle *r)
+{
+    if (window->Flags & WFLG_GIMMEZEROZERO) {
+        r->MinX = 0;
+        r->MinY = 0;
+        r->MaxX = window->GZZWidth - 1;
+        r->MaxY = window->GZZHeight - 1;
+    } else {
+        r->MinX = window->BorderLeft;
+        r->MinY = window->BorderTop;
+        r->MaxX = window->Width - window->BorderRight - 1;
+        r->MaxY = window->Height - window->BorderBottom - 1;
+    }
+}
+
 static void console_update_window_geometry(struct LxaConUnit *unit)
 {
+    struct Rectangle interior;
     struct Window *window;
     struct RastPort *rp;
     struct TextFont *font;
@@ -455,8 +476,6 @@ static void console_update_window_geometry(struct LxaConUnit *unit)
     WORD height;
     WORD old_ymax;
     BOOL full_scroll_region;
-    WORD auto_origin_x;
-    WORD auto_origin_y;
     WORD origin_x;
     WORD origin_y;
     WORD raster_width;
@@ -491,14 +510,13 @@ static void console_update_window_geometry(struct LxaConUnit *unit)
         unit->cu.cu_YRSize = 8;
     }
 
-    auto_origin_x = window->BorderLeft;
-    auto_origin_y = window->BorderTop;
+    console_interior(window, &interior);
 
     raster_width = bm ? (WORD)GetBitMapAttr(bm, BMA_WIDTH) : window->Width;
     raster_height = bm ? (WORD)bm->Rows : window->Height;
 
-    origin_x = unit->auto_left_offset ? auto_origin_x : unit->left_offset;
-    origin_y = unit->auto_top_offset ? auto_origin_y : unit->top_offset;
+    origin_x = unit->auto_left_offset ? interior.MinX : unit->left_offset;
+    origin_y = unit->auto_top_offset ? interior.MinY : unit->top_offset;
 
     if (origin_x < 0)
         origin_x = 0;
@@ -514,7 +532,7 @@ static void console_update_window_geometry(struct LxaConUnit *unit)
 
     if (unit->auto_line_length)
     {
-        unit->cu.cu_XRExtant = window->Width - window->BorderRight - 1;
+        unit->cu.cu_XRExtant = interior.MaxX;
     }
     else
     {
@@ -526,7 +544,7 @@ static void console_update_window_geometry(struct LxaConUnit *unit)
 
     if (unit->auto_page_length)
     {
-        unit->cu.cu_YRExtant = window->Height - window->BorderBottom - 1;
+        unit->cu.cu_YRExtant = interior.MaxY;
     }
     else
     {
@@ -1724,6 +1742,7 @@ static void console_repair_damage(struct LxaConUnit *unit)
 {
     struct Window *window = unit ? unit->cu.cu_Window : NULL;
     struct Library *IntuitionBase;
+    struct Rectangle interior;
     struct RastPort *rp;
     ULONG row, col;
     UBYTE fg, bg, st;
@@ -1748,9 +1767,8 @@ static void console_repair_damage(struct LxaConUnit *unit)
             console_hide_cursor(unit);
             SetAPen(rp, unit->cu.cu_BgPen);
             SetDrMd(rp, JAM2);
-            RectFill(rp, window->BorderLeft, window->BorderTop,
-                     window->Width - window->BorderRight - 1,
-                     window->Height - window->BorderBottom - 1);
+            console_interior(window, &interior);
+            RectFill(rp, interior.MinX, interior.MinY, interior.MaxX, interior.MaxY);
             ch[1] = '\0';
             for (row = 0; row < unit->text_rows; row++) {
                 char *line = console_visible_line_ptr(unit, row);
