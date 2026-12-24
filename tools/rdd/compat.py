@@ -13,7 +13,8 @@ only consumes an existing run directory.
 Every rating is *derived*, never hand-written.  Per scenario:
 
   untested  the reference itself did not get past launch/the first window
-            (no oracle), or no run exists
+            (no oracle), or no run exists; for a ``coverage: workflow``
+            scenario, the reference did not pass every step
   garbage   lxa crashed (no result) or never opened the window
   bronze    lxa opened the window but failed a later step the reference passed
   silver    every lxa step passed; tree/stdout/saved-file divergences remain (each one is
@@ -32,7 +33,8 @@ it a phase of its own.  There is no free-text "known issues" field.
 
 ``loop`` calls ``refresh()`` and fails when a rating drops at the same coverage
 or an app loses its workflow coverage.  The first workflow scenario of an app
-may lower its rating: it measures more.
+may lower its rating, as it measures more; a startup scenario that got worse in
+the same run is still a drop.
 """
 
 import datetime
@@ -138,13 +140,14 @@ def window_step(steps):
     return kinds.index("wait_window") if "wait_window" in kinds else 0
 
 
-def rate_scenario(steps, lxa_res, ref_res, compares, golden=None):
+def rate_scenario(steps, lxa_res, ref_res, compares, golden=None, coverage="startup"):
     """-> (rating, evidence dict).
 
     steps:     normalised scenario steps [(kind, args)]
     lxa_res / ref_res: result.json of each backend (None = missing)
     compares:  {snapshot: compare.json dict} for snapshots present on both
     golden:    golden.json dict of this scenario, or None
+    coverage:  the scenario's; a workflow needs the reference to finish it
     """
     n = len(steps)
     w = window_step(steps)
@@ -153,6 +156,9 @@ def rate_scenario(steps, lxa_res, ref_res, compares, golden=None):
           "ref": "ok" if rr == n else ("no result" if rr < 0 else _first_error(ref_res))}
     if rr <= w:
         return UNTESTED, dict(ev, reason="reference did not reach step %d (%s)" % (w, steps[w][0]))
+    if coverage == "workflow" and rr < n:
+        return UNTESTED, dict(ev, reason="reference stopped at step %d (%s): the workflow is not complete"
+                              % (rr, steps[rr][0]))
     if lr <= w:
         return "garbage", dict(ev, reason="lxa crashed" if lr < 0 else "lxa failed at %s" % steps[max(lr, 0)][0])
     if lr < n and lr < rr:
@@ -233,7 +239,7 @@ def evaluate_run(run_dir, scenario_paths, clusters):
                     c = _load_json(os.path.join(cdir, snap, "compare.json"))
                     if c is not None:
                         compares[snap] = c
-            rating, ev = rate_scenario(scn.steps, lres, rres, compares, _golden_for(scn))
+            rating, ev = rate_scenario(scn.steps, lres, rres, compares, _golden_for(scn), scn.coverage)
             divs = divergences_for(scn.name, clusters)
             if rating in ("garbage", "bronze"):
                 divs.insert(0, {"signature": "%s: %s" % (scn.name, ev["lxa"]), "phase": TRIAGE_PHASE,
@@ -299,9 +305,22 @@ def _counts(entries):
     return counts
 
 
+def _startup_drop(old, new):
+    """(old rating, new rating) of a startup scenario that got worse, or None.
+    Without an old per-scenario entry the old app rating, which was measured on
+    startup, is compared with the worst of the new startup ratings."""
+    now = {s: v["rating"] for s, v in (new.get("scenarios") or {}).items() if coverage_of(v) == "startup"}
+    before = old.get("scenarios") or {}
+    pairs = [(before[s].get("rating"), r) for s, r in sorted(now.items()) if s in before]
+    if not pairs:
+        pairs = [(old.get("rating"), rate_app(list(now.values())))]
+    return next(((a, b) for a, b in pairs if a in RATINGS and rank(b) < rank(a)), None)
+
+
 def drops(old_db, new_db):
     """[(app, old, new)] for every app whose rating got worse at the same
-    coverage, or that lost its workflow coverage (old and new then name it)."""
+    coverage, that lost its workflow coverage, or whose startup rating got
+    worse as it gained it (old and new then name the coverage)."""
     out = []
     old_apps = (old_db or {}).get("apps", {}) or {}
     for name, e in sorted(new_db.get("apps", {}).items()):
@@ -309,10 +328,15 @@ def drops(old_db, new_db):
         if not o or o.get("rating") not in RATINGS:
             continue
         was, now = coverage_of(o), coverage_of(e)
-        if was == "workflow" and now != was:
+        if was == now:
+            if rank(e["rating"]) < rank(o["rating"]):
+                out.append((name, o["rating"], e["rating"]))
+        elif was == "workflow":
             out.append((name, "%s (%s)" % (o["rating"], was), "%s (%s)" % (e["rating"], now)))
-        elif was == now and rank(e["rating"]) < rank(o["rating"]):
-            out.append((name, o["rating"], e["rating"]))
+        else:
+            worse = _startup_drop(o, e)
+            if worse:
+                out.append((name, "%s (%s)" % (worse[0], was), "%s (%s)" % (worse[1], was)))
     return out
 
 

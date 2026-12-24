@@ -139,6 +139,33 @@ class Coverage(Base):
         self.assertEqual((foo["rating"], foo["coverage"]), ("gold", "startup"))
         self.assertEqual(sum(db["workflow_ratings"].values()), 0)
 
+    def test_workflow_the_reference_did_not_finish_is_untested(self):
+        self.both()
+        self.ran("foo", verdict="pixels")
+        for lxa in (4, 3, 2):                         # the reference stops at the snapshot
+            self.ran("workflow-foo", lxa=lxa, ref=3)
+            db = self.db()
+            foo = db["apps"]["foo"]
+            self.assertEqual((foo["rating"], foo["coverage"]), ("gold", "startup"), lxa)
+            entry = [v for k, v in foo["scenarios"].items() if k.endswith("workflow-foo.yaml")][0]
+            self.assertEqual(entry["rating"], "untested")
+            self.assertEqual(entry["reason"], "reference stopped at step 3 (snapshot): the workflow is not complete")
+            self.assertEqual(sum(db["workflow_ratings"].values()), 0)
+
+    def test_startup_scenario_the_reference_did_not_finish_stays_rated(self):
+        self.scn(self.apps, "foo")
+        self.ran("foo", ref=3)
+        self.assertEqual(self.db()["apps"]["foo"]["rating"], "gold")          # not platinum
+
+    def test_a_step_only_lxa_fails_is_never_gold(self):
+        self.both()
+        self.ran("foo")
+        for lxa, rating in ((0, "garbage"), (1, "garbage"), (2, "bronze"), (3, "bronze")):
+            for verdict in ("identical", "pixels"):
+                self.ran("workflow-foo", lxa=lxa, verdict=verdict)
+                foo = self.db()["apps"]["foo"]
+                self.assertEqual((foo["rating"], foo["coverage"]), (rating, "workflow"), (lxa, verdict))
+
     def test_rating_is_the_worst_of_both(self):
         for startup, workflow, worst in ((4, 2, "bronze"), (2, 4, "bronze")):
             self.both()
@@ -147,17 +174,41 @@ class Coverage(Base):
             self.assertEqual(self.db()["apps"]["foo"]["rating"], worst)
 
 
-def entry(rating, coverage=None, app="foo"):
+def entry(rating, coverage=None, app="foo", startup=None, workflow=None):
+    """A database of one app; `startup` / `workflow` are its scenario ratings."""
     e = {"rating": rating, "scenarios": {}, "divergences": []}
     if coverage:
         e["coverage"] = coverage
+    for kind, r in (("startup", startup), ("workflow", workflow)):
+        if r:
+            e["scenarios"]["%s.yaml" % kind] = {"rating": r}
+            if coverage:                                     # old databases have none
+                e["scenarios"]["%s.yaml" % kind]["coverage"] = kind
     return {"apps": {app: e}}
 
 
 class Drops(unittest.TestCase):
     def test_lower_rating_from_the_first_workflow_is_not_a_drop(self):
-        for old in (entry("platinum"), entry("platinum", "startup")):     # also an old database
-            self.assertEqual(compat.drops(old, entry("bronze", "workflow")), [])
+        for coverage in (None, "startup"):                      # None: also an old database
+            old = entry("platinum", coverage, startup="platinum")
+            self.assertEqual(compat.drops(old, entry("bronze", "workflow", startup="platinum",
+                                                     workflow="bronze")), [])
+        self.assertEqual(compat.drops(entry("gold"), entry("bronze", "workflow", startup="gold",
+                                                           workflow="bronze")), [])
+
+    def test_worse_startup_scenario_is_a_drop_on_the_first_workflow(self):
+        for new in ("silver", "untested"):
+            self.assertEqual(compat.drops(entry("gold", "startup", startup="gold"),
+                                          entry("bronze", "workflow", startup=new, workflow="bronze")),
+                             [("foo", "gold (startup)", "%s (startup)" % new)])
+
+    def test_without_an_old_scenario_entry_the_app_rating_is_compared(self):
+        self.assertEqual(compat.drops(entry("gold"), entry("bronze", "workflow", startup="silver",
+                                                           workflow="bronze")),
+                         [("foo", "gold (startup)", "silver (startup)")])
+        # nothing shows that the workflow caused it: the startup scenario is gone
+        self.assertEqual(compat.drops(entry("gold"), entry("bronze", "workflow", workflow="bronze")),
+                         [("foo", "gold (startup)", "untested (startup)")])
 
     def test_lower_rating_at_the_same_coverage_is_a_drop(self):
         for coverage in ("startup", "workflow"):
