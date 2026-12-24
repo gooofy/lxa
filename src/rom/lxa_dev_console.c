@@ -532,30 +532,27 @@ static void console_update_window_geometry(struct LxaConUnit *unit)
 
     if (unit->auto_line_length)
     {
-        unit->cu.cu_XRExtant = interior.MaxX;
+        width = interior.MaxX - origin_x + 1;
     }
     else
     {
         LONG explicit_extant = (LONG)origin_x + ((LONG)unit->line_length * unit->cu.cu_XRSize) - 1;
         if (explicit_extant >= raster_width)
             explicit_extant = raster_width - 1;
-        unit->cu.cu_XRExtant = (WORD)explicit_extant;
+        width = (WORD)explicit_extant - origin_x + 1;
     }
 
     if (unit->auto_page_length)
     {
-        unit->cu.cu_YRExtant = interior.MaxY;
+        height = interior.MaxY - origin_y + 1;
     }
     else
     {
         LONG explicit_extant = (LONG)origin_y + ((LONG)unit->page_length * unit->cu.cu_YRSize) - 1;
         if (explicit_extant >= raster_height)
             explicit_extant = raster_height - 1;
-        unit->cu.cu_YRExtant = (WORD)explicit_extant;
+        height = (WORD)explicit_extant - origin_y + 1;
     }
-
-    width = unit->cu.cu_XRExtant - unit->cu.cu_XROrigin + 1;
-    height = unit->cu.cu_YRExtant - unit->cu.cu_YROrigin + 1;
 
     if (width < unit->cu.cu_XRSize) {
         width = unit->cu.cu_XRSize;
@@ -574,6 +571,11 @@ static void console_update_window_geometry(struct LxaConUnit *unit)
 
     unit->cu.cu_XMax = cols - 1;
     unit->cu.cu_YMax = rows - 1;
+
+    /* The raster ends with the last whole cell: partial cells at the right and
+     * bottom edges are never scrolled or erased (probe console/partcell). */
+    unit->cu.cu_XRExtant = origin_x + (unit->auto_line_length ? cols * unit->cu.cu_XRSize : width) - 1;
+    unit->cu.cu_YRExtant = origin_y + (unit->auto_page_length ? rows * unit->cu.cu_YRSize : height) - 1;
 
     if (unit->cu.cu_XCP > unit->cu.cu_XMax) {
         unit->cu.cu_XCP = unit->cu.cu_XMax;
@@ -1103,6 +1105,7 @@ static char console_get_display_char(struct LxaConUnit *unit, ULONG line, ULONG 
 
 static void console_clear_text_area(struct LxaConUnit *unit)
 {
+    struct Rectangle area;
     struct Window *window;
     struct RastPort *rp;
 
@@ -1116,13 +1119,21 @@ static void console_clear_text_area(struct LxaConUnit *unit)
         return;
     }
 
+    /* unlike the erase sequences this includes the partial cells at the edges
+     * (probe console/partcell), unless the program set the raster's size */
+    console_interior(window, &area);
+    if (!unit->auto_line_length)
+        area.MaxX = unit->cu.cu_XRExtant;
+    if (!unit->auto_page_length)
+        area.MaxY = unit->cu.cu_YRExtant;
+
     SetAPen(rp, unit->cu.cu_BgPen);
     SetDrMd(rp, JAM2);
     RectFill(rp,
              unit->cu.cu_XROrigin,
              unit->cu.cu_YROrigin,
-             unit->cu.cu_XRExtant,
-             unit->cu.cu_YRExtant);
+             area.MaxX,
+             area.MaxY);
 }
 
 static void console_refresh_scrollback_view(struct LxaConUnit *unit)
@@ -2535,19 +2546,9 @@ static void console_delete_char(struct LxaConUnit *unit, int n)
  */
 static void console_clear_display(struct LxaConUnit *unit)
 {
-    struct Window *window;
-    struct RastPort *rp;
-    
-    if (!unit || !unit->cu.cu_Window) return;
-    
-    window = unit->cu.cu_Window;
-    rp = window->RPort;
-    if (!rp) return;
-    
-    SetAPen(rp, unit->cu.cu_BgPen);
-    SetDrMd(rp, JAM2);
-    RectFill(rp, unit->cu.cu_XROrigin, unit->cu.cu_YROrigin, 
-             unit->cu.cu_XRExtant, unit->cu.cu_YRExtant);
+    if (!unit || !unit->cu.cu_Window || !unit->cu.cu_Window->RPort) return;
+
+    console_clear_text_area(unit);
 
     if (unit->visible_text) {
         console_fill_chars(unit->visible_text,

@@ -1,0 +1,36 @@
+-- plain window
+interior width = 121
+interior height = 53
+cu_XMax = 14
+cu_YMax = 5
+cu_XROrigin = 4
+cu_YROrigin = 11
+cu_XRExtant = 123
+cu_YRExtant = 58
+form feed clears 4,11-124,63 pixels 6413
+erase to end of line, row 2 clears 20,19-123,26 pixels 832
+erase to end of display, row 2 clears 4,19-123,58 pixels 4672
+insert line, row 2 clears 4,19-123,26 pixels 960
+delete line, row 2 clears 4,51-123,58 pixels 960
+scroll up clears 4,51-123,58 pixels 960
+scroll down clears 4,11-123,18 pixels 960
+insert character, row 2 clears 20,19-27,26 pixels 64
+delete character, row 2 clears 116,19-123,26 pixels 64
+-- GimmeZeroZero window
+interior width = 121
+interior height = 53
+cu_XMax = 14
+cu_YMax = 5
+cu_XROrigin = 0
+cu_YROrigin = 0
+cu_XRExtant = 119
+cu_YRExtant = 47
+form feed clears 0,0-120,52 pixels 6413
+erase to end of line, row 2 clears 16,8-119,15 pixels 832
+erase to end of display, row 2 clears 0,8-119,47 pixels 4672
+insert line, row 2 clears 0,8-119,15 pixels 960
+delete line, row 2 clears 0,40-119,47 pixels 960
+scroll up clears 0,40-119,47 pixels 960
+scroll down clears 0,0-119,7 pixels 960
+insert character, row 2 clears 16,8-23,15 pixels 64
+delete character, row 2 clears 112,8-119,15 pixels 64
