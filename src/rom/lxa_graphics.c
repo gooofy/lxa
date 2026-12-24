@@ -6572,10 +6572,14 @@ static void gfx_scroll_damage(struct GfxBase *GfxBase, struct Layer *l, LONG dx,
     struct Rectangle a, r;
     LONG w, h;
 
-    if ((l->Flags & (LAYERSMART | LAYERSUPER | LAYERUPDATING)) || !l->DamageList ||
-        !gfx_scroll_area(l, xMin, yMin, xMax, yMax, &a))
+    if ((l->Flags & (LAYERSMART | LAYERSUPER | LAYERUPDATING)) || !l->DamageList)
         return;
 
+    /* what lies left of or above the layer has no contents either */
+    a.MinX = xMin + l->bounds.MinX;
+    a.MinY = yMin + l->bounds.MinY;
+    a.MaxX = xMax + l->bounds.MinX;
+    a.MaxY = yMax + l->bounds.MinY;
     w = a.MaxX - a.MinX + 1;
     h = a.MaxY - a.MinY + 1;
     if (dx >= w || dx <= -w || dy >= h || dy <= -h)
@@ -6662,6 +6666,11 @@ static void gfx_scroll_vacate(struct GfxBase *GfxBase, struct RastPort *rp, BOOL
     BYTE savedAPen = rp->FgPen;
     UWORD savedFlags = rp->Flags;
 
+    /* they take WORDs */
+    if (xMax > 32767)
+        xMax = 32767;
+    if (yMax > 32767)
+        yMax = 32767;
     if (erase)
     {
         _graphics_EraseRect(GfxBase, rp, xMin, yMin, xMax, yMax);
@@ -6688,13 +6697,9 @@ static void gfx_scroll_raster(struct GfxBase *GfxBase, struct RastPort *rp, LONG
 
     if (l)
     {
-        /* the rectangle is clipped to the layer first (3.1): the vacated
-         * strips lie inside the layer */
+        /* 3.1 clips the rectangle to the layer first, but only at the right
+         * and at the bottom */
         ObtainSemaphore(&l->Lock);
-        if (xMin < 0)
-            xMin = 0;
-        if (yMin < 0)
-            yMin = 0;
         if (xMax > l->bounds.MaxX - l->bounds.MinX)
             xMax = l->bounds.MaxX - l->bounds.MinX;
         if (yMax > l->bounds.MaxY - l->bounds.MinY)
@@ -6727,21 +6732,16 @@ static void gfx_scroll_raster(struct GfxBase *GfxBase, struct RastPort *rp, LONG
                                 width - (dx < 0 ? -dx : dx), height - (dy < 0 ? -dy : dy), 0xC0, 0xFF, NULL);
         }
 
-        if (all)
-        {
-            gfx_scroll_vacate(GfxBase, rp, erase, xMin, yMin, xMax, yMax);
-        }
-        else
-        {
-            if (dx > 0)
-                gfx_scroll_vacate(GfxBase, rp, erase, xMax - dx + 1, yMin, xMax, yMax);
-            else if (dx < 0)
-                gfx_scroll_vacate(GfxBase, rp, erase, xMin, yMin, xMin - dx - 1, yMax);
-            if (dy > 0)
-                gfx_scroll_vacate(GfxBase, rp, erase, xMin, yMax - dy + 1, xMax, yMax);
-            else if (dy < 0)
-                gfx_scroll_vacate(GfxBase, rp, erase, xMin, yMin, xMax, yMin - dy - 1);
-        }
+        /* the vacated strips; the distance counts from the unclipped corner,
+         * and to the right and down it is not limited to the area */
+        if (dx > 0)
+            gfx_scroll_vacate(GfxBase, rp, erase, dx < width ? xMax - dx + 1 : xMin, yMin, xMax, yMax);
+        else if (dx < 0)
+            gfx_scroll_vacate(GfxBase, rp, erase, xMin, yMin, xMin - dx - 1, yMax);
+        if (dy > 0)
+            gfx_scroll_vacate(GfxBase, rp, erase, xMin, dy < height ? yMax - dy + 1 : yMin, xMax, yMax);
+        else if (dy < 0)
+            gfx_scroll_vacate(GfxBase, rp, erase, xMin, yMin, xMax, yMin - dy - 1);
     }
 
     if (l)
@@ -6757,7 +6757,7 @@ static VOID _graphics_ScrollRaster ( register struct GfxBase * GfxBase __asm("a6
                                                         register LONG xMax __asm("d4"),
                                                         register LONG yMax __asm("d5"))
 {
-    gfx_app_charge(500, 0, 0, rp, __builtin_return_address(0));
+    gfx_app_charge(475, 0, 0, rp, __builtin_return_address(0));
 
     /* GCC m68k inline stubs may use move.w for d-register args, leaving
      * upper 16 bits with garbage.  Sign-extend from WORD to LONG. */

@@ -146,6 +146,17 @@ int main(int argc, char **argv)
     one("smart, distance of the area's height", SMART, 0, 54, 0, 0, 84, 53);
     one("damaged, no distance", DAMAGED, 0, 0, 0, 0, 79, 49);
     one("damaged, area larger than the layer", DAMAGED, 0, 8, -10, -10, 200, 200);
+    one("no damage, area from above the layer, down 12", 0, 0, -12, 4, -2, 70, 34);
+    one("no damage, area from above the layer, up 12", 0, 0, 12, 4, -2, 70, 34);
+    one("no damage, area from left of the layer, right 12", 0, -12, 0, -2, 4, 70, 34);
+    one("no damage, area from left of the layer, left 12", 0, 12, 0, -2, 4, 70, 34);
+    one("no damage, area from above the layer, down 36 of 37", 0, 0, -36, 4, -2, 70, 34);
+    one("no damage, part of the layer, down by more than its height", 0, 0, -26, 10, 12, 60, 31);
+    one("no damage, part of the layer, right by more than its width", 0, -60, 0, 10, 12, 60, 31);
+    one("no damage, area to below the layer, up 12", 0, 0, 12, 4, 20, 70, 90);
+    one("no damage, area to below the layer, down 12", 0, 0, -12, 4, 20, 70, 90);
+    one("damaged and covered, area from outside, right 6 down 9", DAMAGED | COVERED, -6, -9, -4, -3, 70, 45);
+    one("smart, covered, area from outside, right 6 down 9", SMART | COVERED, -6, -9, -4, -3, 70, 45);
     one("covered, up 8", COVERED, 0, 8, 0, 0, 79, 49);
     one("covered, down 8", COVERED, 0, -8, 0, 0, 79, 49);
     one("covered, left 5 up 7", COVERED, 5, 7, 0, 0, 79, 49);
