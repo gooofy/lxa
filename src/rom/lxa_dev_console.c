@@ -96,6 +96,7 @@ struct LxaConUnit {
     BOOL   cursor_drawn;         /* Whether cursor is currently rendered */
     BOOL   cursor_ghosted;       /* drawn as in an inactive window */
     WORD   cursor_x, cursor_y;   /* pixel position it was drawn at */
+    BOOL   window_closed;        /* the program closed the window before the unit */
     UBYTE  erase_pen;            /* default background (CSI >nm): cleared areas */
     BOOL   wrap_pending;         /* the last automatic wrap has not been left yet: */
     WORD   wrap_x, wrap_y;       /* ... the cursor position it led to */
@@ -433,6 +434,21 @@ static struct LxaConUnit *console_create_unit(struct Window *window)
 /*
  * Destroy a ConUnit
  */
+/*
+ * A program may close the window before the unit (AmigaOS 3.1 hangs then):
+ * from there on the unit has no window, what is written goes nowhere and reads
+ * wait until they are aborted.  To be called before cu_Window is used.
+ */
+static void console_check_window(struct LxaConUnit *unit)
+{
+    if (unit->cu.cu_Window && unit->input_port &&
+        !_intuition_has_console_port(unit->cu.cu_Window, unit->input_port)) {
+        unit->cu.cu_Window = NULL;
+        unit->cursor_drawn = FALSE;
+        unit->window_closed = TRUE;
+    }
+}
+
 static void console_destroy_unit(struct LxaConUnit *unit)
 {
     if (unit) {
@@ -2186,6 +2202,11 @@ VOID _console_VBlankHook(void)
             /* this interrupts a command that is drawing or moving the cursor */
             continue;
         }
+        if (unit) {
+            console_check_window(unit);
+            if (!unit->cu.cu_Window)
+                continue;
+        }
         if (unit && unit->pending_read) {
             /* This unit has a pending async read - process input */
             console_process_input(unit);
@@ -2208,7 +2229,6 @@ VOID _console_VBlankHook(void)
 
         /* the cursor shows whether the window is active */
         if (unit && unit->cursor_drawn &&
-            _intuition_has_console_port(unit->cu.cu_Window, unit->input_port) &&
             unit->cursor_ghosted != !(unit->cu.cu_Window->Flags & WFLG_WINDOWACTIVE)) {
             console_hide_cursor(unit);
             console_draw_cursor(unit);
@@ -3779,6 +3799,7 @@ static BPTR __g_lxa_console_Close( register struct Library   *dev   __asm("a6"),
             }
         }
         
+        console_check_window(unit);
         console_destroy_unit(unit);
     }
     
@@ -3805,6 +3826,7 @@ static BPTR __g_lxa_console_BeginIO ( register struct Library   *dev   __asm("a6
     iostd->io_Actual = 0;
     if (unit) {
         unit->busy++;
+        console_check_window(unit);
     }
 
     /* The console follows the window's size even when the application's
@@ -3878,6 +3900,13 @@ static BPTR __g_lxa_console_BeginIO ( register struct Library   *dev   __asm("a6
                     return 0;
                 }
             } else {
+                if (unit && unit->window_closed && !unit->pending_read) {
+                    unit->pending_read = iostd;     /* until AbortIO() */
+                    ioreq->io_Flags &= ~IOF_QUICK;
+                    unit->busy--;
+                    return 0;
+                }
+
                 /* No window - fall back to host emucall */
                 LONG result = emucall2(EMU_CALL_CON_READ, (ULONG)iostd->io_Data, iostd->io_Length);
                 if (result >= 0)
