@@ -314,8 +314,7 @@ _handleIRQ3:
     /* Process audio playback timing and end-of-sample interrupts */
     jsr         __audio_VBlankHook
 
-    /* Process pending console reads via Console hook (Phase 45: async I/O) */
-    /* This completes async CMD_READ requests when input becomes available */
+    /* Console units with input or damage: wake input.device's task, which does the work */
     jsr         __console_VBlankHook
 
     /* Process DOS notify requests after timer/input updates */

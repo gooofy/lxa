@@ -172,7 +172,7 @@ From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-wor
 
 ### Phase 281 — KickPascal pilot
 **Class**: Compatibility. Objective: the user can spend an evening in KickPascal without hitting a wall.
-- [x] KickPascal's editor shows typed text as on 3.1 (golden `kickpascal-edit`; probes `console/gzzunit`, `partcell`, `linefeed`, `cursor`, `lastcol`, `edges`, `resize`, `resizecut`, `reopen`, `rpattrs`).
+- [x] KickPascal's editor shows typed text as on 3.1 (golden `kickpascal-edit`; probes `console/gzzunit`, `partcell`, `linefeed`, `cursor`, `lastcol`, `edges`, `resize`, `resizecut`, `reopen`, `rpattrs`, `params`, `bigcount`, `bigcols`, `interrupt`).
 - [ ] KickPascal's compiler messages show as on 3.1: text, line feeds and cursor do; still open is that 3.1's console scrolls only the bitplanes it uses (the editor's status line, pens 1 on 2, stays behind as pens 0 on 2), lxa scrolls all of them.
 - [ ] The full workflow: type, compile, fix an error, run, save, restart, reload, run; a source saved on the reference loads on lxa.
 - [ ] (from Phase 270) The subprocess behaviour KickPascal's compile and run need (`CreateProc`/`Execute`/`SystemTagList`), fixed generally, not for KickPascal.
@@ -248,6 +248,8 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] console: `CDInputHandler` returns events unmodified.
 - [ ] console: raw event reports (`CSI n{`) carry the input event's own `ie_X;ie_Y` on 3.1 (0;0 for buttons, the deltas of a relative move), the same in plain and GimmeZeroZero windows; lxa reports the window's mouse position. IND_WRITEEVENT with RAWMOUSE and POINTERPOS events also leaves the pointer elsewhere than on 3.1. Needs a probe with the fix.
 - [ ] console: insert/delete character do not move the cells in the unit's text copy, so the repair of a simple refresh window redraws the old text.
+- [ ] console: a window without GimmeZeroZero that is sized while a character is being drawn gets its border damaged (a writer and a sizer of equal priority: 1 of 20 rounds on 3.1, 12-15 of 20 on lxa). Text() and RectFill() of the unit need the size and the drawing in one step, e.g. under the layer's lock.
+- [ ] console: in a window without GimmeZeroZero whose interior is smaller than one character cell, text is drawn over the border; probe what 3.1 shows there.
 - [ ] exec: `Debug` does nothing (there is no ROM debugger). Once no public exec vector reaches the empty-vector fallback, drop the phase number from its `LXA_UNIMPLEMENTED` text.
 - [ ] Gate: probes for every item match the reference; no stub-inventory entry naming Phase 283 is left; the `DirectoryOpus` goldens drop the lister-header ignore region.
 

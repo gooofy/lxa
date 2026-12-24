@@ -104,6 +104,7 @@ struct LxaConUnit {
     UBYTE  erase_pen;            /* default background (CSI >nm): cleared areas */
     BOOL   wrap_pending;         /* the last automatic wrap has not been left yet: */
     WORD   wrap_x, wrap_y;       /* ... the cursor position it led to */
+    struct SignalSemaphore lock; /* a command, or the service of input.device's task */
     volatile UWORD busy;         /* commands in progress: the VBlank hook keeps off */
     /* Line editing state */
     UWORD  line_start_x;         /* X position where current input line started */
@@ -159,6 +160,7 @@ struct LxaConUnit {
 
 /* lxa_graphics.c: non-blocking display refresh (also safe in interrupts) */
 extern VOID _graphics_RefreshAllScreens(void);
+extern VOID _input_device_ConsoleSignal(void);   /* lxa_dev_input.c */
 
 /* CONU_LIBRARY requests carry io_Unit == -1: no console unit */
 #define CONSOLE_UNIT(io) ((((struct IORequest *)(io))->io_Unit == (struct Unit *)-1) ? NULL : \
@@ -257,8 +259,8 @@ static WORD console_map_rawkey(struct LxaConUnit *unit, UWORD rawkey, UWORD qual
  */
 static void console_write_char(struct LxaConUnit *unit, char c);
 static void console_process_csi(struct LxaConUnit *unit, char final);
-static void console_scroll_up(struct LxaConUnit *unit);
-static void console_scroll_down(struct LxaConUnit *unit);
+static void console_scroll_up(struct LxaConUnit *unit, LONG n);
+static void console_scroll_down(struct LxaConUnit *unit, LONG n);
 static void console_newline(struct LxaConUnit *unit);
 static void console_carriage_return(struct LxaConUnit *unit);
 static void console_process_char(struct LxaConUnit *unit, char c);
@@ -266,17 +268,15 @@ static void console_draw_cursor(struct LxaConUnit *unit);
 static void console_clear_text_area(struct LxaConUnit *unit);
 static void console_cursor_moved(struct LxaConUnit *unit);
 static BOOL console_take_wrap(struct LxaConUnit *unit);
-static void console_cursor_forward(struct LxaConUnit *unit);
+static void console_cursor_forward(struct LxaConUnit *unit, LONG n);
 static void console_hide_cursor(struct LxaConUnit *unit);
 static void console_clear_to_bol(struct LxaConUnit *unit);
 static void console_clear_line(struct LxaConUnit *unit);
 static void console_clear_to_bos(struct LxaConUnit *unit);
-static void console_insert_line(struct LxaConUnit *unit);
-static void console_delete_line(struct LxaConUnit *unit);
 static void console_insert_char(struct LxaConUnit *unit, int n);
 static void console_delete_char(struct LxaConUnit *unit, int n);
-static void console_cursor_up(struct LxaConUnit *unit);
-static void console_cursor_down(struct LxaConUnit *unit);
+static void console_cursor_up(struct LxaConUnit *unit, LONG n);
+static void console_cursor_down(struct LxaConUnit *unit, LONG n);
 static void console_init_tab_stops(struct LxaConUnit *unit);
 static void console_try_complete_pending_read(struct LxaConUnit *unit);
 static BOOL console_should_pass_backspace(struct LxaConUnit *unit);
@@ -314,6 +314,8 @@ static struct LxaConUnit *console_create_unit(struct Window *window)
         return NULL;
     }
     
+    InitSemaphore(&unit->lock);
+
     /* Initialize the message port */
     unit->cu.cu_MP.mp_Flags = PA_SIGNAL;
     unit->cu.cu_MP.mp_SigBit = SIGB_SINGLE;
@@ -964,44 +966,28 @@ static void console_copy_attr_line(struct LxaConUnit *unit, ULONG dst_row, ULONG
     }
 }
 
-static void console_shift_visible_region_up(struct LxaConUnit *unit, ULONG top, ULONG bottom)
+/* the text copy follows a scroll by n rows (n < 0: down) */
+static void console_shift_visible_region(struct LxaConUnit *unit, LONG top, LONG bottom, LONG n)
 {
-    ULONG row;
     ULONG width = console_line_width(unit);
+    LONG step = n > 0 ? 1 : -1;
+    LONG row, src;
 
-    if (!unit || width == 0 || top >= bottom || bottom >= unit->text_rows) {
+    if (width == 0 || top < 0 || top > bottom || bottom >= unit->text_rows) {
         return;
     }
 
-    for (row = top; row < bottom; row++) {
+    for (row = n > 0 ? top : bottom; row >= top && row <= bottom; row += step) {
+        src = row + n;
+        if (src < top || src > bottom) {
+            console_clear_visible_line(unit, row);
+            continue;
+        }
         console_copy_chars(console_visible_line_ptr(unit, row),
-                           console_visible_line_ptr(unit, row + 1),
+                           console_visible_line_ptr(unit, src),
                            width);
-        console_copy_attr_line(unit, row, row + 1);
+        console_copy_attr_line(unit, row, src);
     }
-
-    console_clear_visible_line(unit, bottom);
-}
-
-static void console_shift_visible_region_down(struct LxaConUnit *unit, ULONG top, ULONG bottom)
-{
-    ULONG row;
-    ULONG width = console_line_width(unit);
-
-    if (!unit || width == 0 || top >= bottom || bottom >= unit->text_rows) {
-        return;
-    }
-
-    row = bottom;
-    while (row > top) {
-        console_copy_chars(console_visible_line_ptr(unit, row),
-                           console_visible_line_ptr(unit, row - 1),
-                           width);
-        console_copy_attr_line(unit, row, row - 1);
-        row--;
-    }
-
-    console_clear_visible_line(unit, top);
 }
 
 static ULONG console_max_scrollback_position(struct LxaConUnit *unit)
@@ -1173,12 +1159,20 @@ static void console_follow_window_size(struct LxaConUnit *unit)
 {
     struct Window *window = unit->cu.cu_Window;
     struct RastPort save;
-    WORD x = unit->cu.cu_XCP;
-    WORD y = unit->cu.cu_YCP;
+    WORD x, y;
 
     if (!window->RPort ||
         (window->Width == unit->known_width && window->Height == unit->known_height))
         return;
+
+    /* a command and the task that sizes the window may both get here */
+    Forbid();
+    if (window->Width == unit->known_width && window->Height == unit->known_height) {
+        Permit();
+        return;
+    }
+    x = unit->cu.cu_XCP;
+    y = unit->cu.cu_YCP;
 
     console_hide_cursor(unit);
     console_update_window_geometry(unit);
@@ -1187,13 +1181,29 @@ static void console_follow_window_size(struct LxaConUnit *unit)
         y++;
     if (y > unit->cu.cu_YMax) {
         console_begin_draw(window->RPort, &save);
-        console_scroll_up(unit);
+        console_scroll_up(unit, 1);
         console_end_draw(window->RPort, &save);
         unit->cu.cu_XCP = unit->cu.cu_XCCP = 0;
         unit->cu.cu_YCP = unit->cu.cu_YCCP = unit->cu.cu_YMax;
     } else {
         unit->cu.cu_YCP = y;    /* cu_YCCP: where it is shown */
     }
+    Permit();
+}
+
+/*
+ * The end of every command, and of the service: what happened to the window's
+ * size meanwhile is caught up with, and the cursor is shown.
+ */
+static void console_end_command(struct LxaConUnit *unit)
+{
+    Forbid();
+    if (unit->cu.cu_Window)
+        console_follow_window_size(unit);
+    console_draw_cursor(unit);
+    unit->busy--;
+    Permit();
+    ReleaseSemaphore(&unit->lock);
 }
 
 static char console_get_display_char(struct LxaConUnit *unit, ULONG line, ULONG col)
@@ -2097,8 +2107,13 @@ static void console_try_complete_pending_read(struct LxaConUnit *unit)
     }
     
     /* We have data - complete the pending read */
+    Forbid();                   /* AbortIO() may want it too */
     iostd = unit->pending_read;
     unit->pending_read = NULL;  /* Clear before completing */
+    Permit();
+    if (!iostd) {
+        return;
+    }
     
     DPRINTF(LOG_DEBUG, "_console: completing pending read, iostd=0x%08lx\n", (ULONG)iostd);
     
@@ -2175,68 +2190,123 @@ VOID _console_WindowSizing(struct MsgPort *port, BOOL begin)
 }
 
 /*
- * VBlank Hook for Console Device (Phase 45: Async I/O)
- * 
- * Called from the VBlank interrupt handler to process pending console reads.
- * This function:
- * 1. Looks up the console device from the device list
- * 2. Iterates through all registered console units
- * 3. For units with pending async reads, calls console_process_input()
- * 4. console_process_input() will call console_try_complete_pending_read()
- *    to complete the request if data is available
- * 
- * This must be called from the m68k side (not host) so that ReplyMsg() properly
- * signals the task through the Exec scheduler.
+ * What the units have to do between two commands: read input for a pending
+ * CMD_READ (echo included), repair damage, show whether the window is active.
+ * All of it draws, which may allocate memory and wait for semaphores, so none
+ * of it is done in the VBlank interrupt: that looks whether there is work and
+ * wakes input.device's task.
  */
+static BOOL console_has_message(struct LxaConUnit *unit, ULONG class)
+{
+    struct Node *n;
+
+    for (n = unit->input_port->mp_MsgList.lh_Head; n->ln_Succ; n = n->ln_Succ) {
+        if (!class || ((struct IntuiMessage *)n)->Class == class)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+static BOOL console_needs_service(struct LxaConUnit *unit)
+{
+    struct Window *window = unit->cu.cu_Window;
+
+    if (!window || !unit->input_port ||
+        !_intuition_has_console_port(window, unit->input_port))
+        return FALSE;
+    if (console_has_message(unit, unit->pending_read ? 0 : IDCMP_REFRESHWINDOW))
+        return TRUE;
+    if (window->Width != unit->known_width || window->Height != unit->known_height)
+        return TRUE;
+    return unit->cursor_drawn && unit->cursor_ghosted != !(window->Flags & WFLG_WINDOWACTIVE);
+}
+
+/* VBlank interrupt: only looks, never draws, allocates or waits */
 VOID _console_VBlankHook(void)
 {
-    int i;
-    struct LxaConUnit *unit;
     struct ConsoleDevBase *cdb = console_base();
+    int i;
 
-    if (!cdb || cdb->cdb_NumUnits == 0) {
-        return;  /* Console device not found or no units open */
-    }
-    
-    /* Iterate through all registered units */
+    if (!cdb || cdb->cdb_NumUnits == 0)
+        return;
+
     for (i = 0; i < MAX_CONSOLE_UNITS; i++) {
-        unit = cdb->cdb_Units[i];
-        if (unit && unit->busy) {
-            /* this interrupts a command that is drawing or moving the cursor */
-            continue;
+        struct LxaConUnit *unit = cdb->cdb_Units[i];
+
+        if (unit && !unit->busy && console_needs_service(unit)) {
+            _input_device_ConsoleSignal();
+            return;
         }
-        if (unit) {
-            console_check_window(unit);
-            if (!unit->cu.cu_Window)
-                continue;
-        }
-        if (unit && unit->pending_read) {
-            /* This unit has a pending async read - process input */
-            console_process_input(unit);
-        } else if (unit && unit->input_port) {
-            /* no read pending: still repair damage (simple refresh) at
-             * once; other input waits for the next read */
-            struct Node *n, *next;
-            for (n = unit->input_port->mp_MsgList.lh_Head; (next = n->ln_Succ) != NULL; n = next) {
-                struct IntuiMessage *imsg = (struct IntuiMessage *)n;
-                if (imsg->Class == IDCMP_REFRESHWINDOW) {
+    }
+}
+
+static void console_service_unit(struct LxaConUnit *unit)
+{
+    struct IntuiMessage *imsg;
+    struct Node *n;
+    struct RastPort save;
+
+    console_check_window(unit);
+    if (!unit->cu.cu_Window || !unit->cu.cu_Window->RPort)
+        return;
+
+    if (unit->pending_read) {
+        console_process_input(unit);
+    } else {
+        /* no read pending: still repair damage (simple refresh) at
+         * once; other input waits for the next read */
+        for (;;) {
+            Disable();
+            imsg = NULL;
+            for (n = unit->input_port->mp_MsgList.lh_Head; n->ln_Succ; n = n->ln_Succ) {
+                if (((struct IntuiMessage *)n)->Class == IDCMP_REFRESHWINDOW) {
+                    imsg = (struct IntuiMessage *)n;
                     Remove(n);
-                    console_hide_cursor(unit);
-                    console_repair_damage(unit);
-                    console_draw_cursor(unit);
-                    console_handle_raw_event_message(unit, imsg);
-                    ReplyMsg((struct Message *)imsg);
+                    break;
                 }
             }
-        }
-
-        /* the cursor shows whether the window is active */
-        if (unit && unit->cursor_drawn &&
-            unit->cursor_ghosted != !(unit->cu.cu_Window->Flags & WFLG_WINDOWACTIVE)) {
+            Enable();
+            if (!imsg)
+                break;
             console_hide_cursor(unit);
-            console_draw_cursor(unit);
-            _graphics_RefreshAllScreens();
+            console_begin_draw(unit->cu.cu_Window->RPort, &save);
+            console_repair_damage(unit);
+            console_end_draw(unit->cu.cu_Window->RPort, &save);
+            console_handle_raw_event_message(unit, imsg);
+            ReplyMsg((struct Message *)imsg);
         }
+    }
+
+    /* the cursor shows whether the window is active */
+    if (unit->cursor_drawn &&
+        unit->cursor_ghosted != !(unit->cu.cu_Window->Flags & WFLG_WINDOWACTIVE)) {
+        console_hide_cursor(unit);
+        console_draw_cursor(unit);
+        _graphics_RefreshAllScreens();
+    }
+}
+
+/* input.device's task, after _input_device_ConsoleSignal() */
+VOID _console_Service(void)
+{
+    struct ConsoleDevBase *cdb = console_base();
+    int i;
+
+    for (i = 0; cdb && i < MAX_CONSOLE_UNITS; i++) {
+        struct LxaConUnit *unit;
+
+        Forbid();
+        unit = cdb->cdb_Units[i];
+        /* a command is running: the next VBlank asks again */
+        if (unit && (unit->busy || !AttemptSemaphore(&unit->lock)))
+            unit = NULL;
+        if (unit)
+            unit->busy++;
+        Permit();
+        if (!unit)
+            continue;
+        console_service_unit(unit);
+        console_end_command(unit);
     }
 }
 
@@ -2280,7 +2350,7 @@ static void console_write_char(struct LxaConUnit *unit, char c)
     console_set_cell(unit, unit->cu.cu_YCP, unit->cu.cu_XCP, c);
     
     /* Advance cursor; without auto-wrap it stays in the last column */
-    console_cursor_forward(unit);
+    console_cursor_forward(unit, 1);
 }
 
 /*
@@ -2289,7 +2359,7 @@ static void console_write_char(struct LxaConUnit *unit, char c)
 static void console_newline(struct LxaConUnit *unit)
 {
     unit->cu.cu_XCP = 0;
-    console_cursor_down(unit);
+    console_cursor_down(unit, 1);
 }
 
 /*
@@ -2323,36 +2393,41 @@ static void console_cursor_moved(struct LxaConUnit *unit)
     unit->cu.cu_YCCP = unit->cu.cu_YCP;
 }
 
-/* One column forward or back; with auto-wrap on past the line's ends too. */
-static void console_cursor_forward(struct LxaConUnit *unit)
+/* n columns forward or back; with auto-wrap on past the line's ends too */
+static void console_cursor_forward(struct LxaConUnit *unit, LONG n)
 {
-    if (unit->cu.cu_XCP < unit->cu.cu_XMax)
-        unit->cu.cu_XCP++;
-    else if (unit->autowrap_mode)
-        console_wrap(unit);
-}
+    LONG cols = unit->cu.cu_XMax + 1;
+    LONG x = unit->cu.cu_XCP + n;
 
-static void console_cursor_backward(struct LxaConUnit *unit)
-{
-    if (unit->cu.cu_XCP > 0) {
-        unit->cu.cu_XCP--;
-    } else if (unit->autowrap_mode) {
+    if (x < cols) {
+        unit->cu.cu_XCP = x;
+    } else if (!unit->autowrap_mode) {
         unit->cu.cu_XCP = unit->cu.cu_XMax;
-        console_cursor_up(unit);
+    } else {
+        unit->cu.cu_XCP = x % cols;
+        console_cursor_down(unit, x / cols);
+        /* the last step was the wrap itself */
+        unit->wrap_pending = unit->cu.cu_XCP == 0;
+        unit->wrap_x = unit->cu.cu_XCP;
+        unit->wrap_y = unit->cu.cu_YCP;
     }
 }
 
-/* Repeat a movement by n rows or columns.  After two screens every row has
- * scrolled away: what is left to find is the column. */
-static void console_repeat(struct LxaConUnit *unit, int n, void (*move)(struct LxaConUnit *))
+static void console_cursor_backward(struct LxaConUnit *unit, LONG n)
 {
-    int all = (unit->cu.cu_XMax + 1) * (unit->cu.cu_YMax + 1);
+    LONG cols = unit->cu.cu_XMax + 1;
+    LONG x = unit->cu.cu_XCP - n;
 
-    if (n > 3 * all)
-        n = 2 * all + n % all;
-    while (n-- > 0) {
-        move(unit);
-        console_cursor_moved(unit);
+    if (x >= 0) {
+        unit->cu.cu_XCP = x;
+    } else if (!unit->autowrap_mode) {
+        unit->cu.cu_XCP = 0;
+    } else {
+        LONG lines = (cols - 1 - x) / cols;
+
+        unit->cu.cu_XCP = x + lines * cols;
+        console_cursor_up(unit, lines);
+        unit->wrap_pending = FALSE;
     }
 }
 
@@ -2386,105 +2461,83 @@ static void console_scroll_raster(struct LxaConUnit *unit, struct RastPort *rp,
 }
 
 /*
- * Scroll the console up by one line
+ * Scroll the rows top to bottom up by n rows (n < 0: down) in one step.  A
+ * distance of the whole region empties it, a larger one does no more than that
+ * (probe console/bigcount).
  */
-static void console_scroll_up(struct LxaConUnit *unit)
+static void console_scroll_region(struct LxaConUnit *unit, WORD top, WORD bottom, LONG n)
 {
-    struct Window *window;
-    struct RastPort *rp;
-    WORD x1, y1, x2, y2;
-    
-    if (!unit || !unit->cu.cu_Window) return;
-    
-    window = unit->cu.cu_Window;
-    rp = window->RPort;
-    if (!rp || !rp->BitMap) return;
-    
-    /* Calculate scrolling region bounds in pixels */
-    x1 = unit->cu.cu_XROrigin;
-    y1 = unit->cu.cu_YROrigin + (unit->scroll_top * unit->cu.cu_YRSize);
-    x2 = unit->cu.cu_XRExtant;
-    y2 = unit->cu.cu_YROrigin + ((unit->scroll_bottom + 1) * unit->cu.cu_YRSize) - 1;
-    
-    /* Use ScrollRaster to scroll content up within the scrolling region */
-    /* console_scroll_raster(unit, rp, dx, dy, x1, y1, x2, y2) moves content by (dx, dy) pixels */
-    /* We want to move up by one character height */
-    console_scroll_raster(unit, rp, 0, unit->cu.cu_YRSize, x1, y1, x2, y2);
-    console_store_scrollback_line(unit, unit->scroll_top);
-    console_shift_visible_region_up(unit, unit->scroll_top, unit->scroll_bottom);
-    
-    DPRINTF(LOG_DEBUG, "_console: scroll_up() scrolled region [%d-%d] by %d pixels\n", 
-            unit->scroll_top, unit->scroll_bottom, unit->cu.cu_YRSize);
+    LONG height = (LONG)bottom - top + 1;
+    struct Window *window = unit->cu.cu_Window;
+    struct RastPort *rp = window ? window->RPort : NULL;
+
+    if (!rp || !rp->BitMap || height <= 0 || n == 0) return;
+
+    if (n > height)
+        n = height;
+    if (n < -height)
+        n = -height;
+
+    console_scroll_raster(unit, rp, 0, (WORD)(n * unit->cu.cu_YRSize),
+                          unit->cu.cu_XROrigin,
+                          unit->cu.cu_YROrigin + top * unit->cu.cu_YRSize,
+                          unit->cu.cu_XRExtant,
+                          unit->cu.cu_YROrigin + (bottom + 1) * unit->cu.cu_YRSize - 1);
+    console_shift_visible_region(unit, top, bottom, n);
 }
 
 /*
- * Scroll the console down by one line
+ * Scroll the console up by n lines, within the scrolling region
  */
-static void console_scroll_down(struct LxaConUnit *unit)
+static void console_scroll_up(struct LxaConUnit *unit, LONG n)
 {
-    struct Window *window;
-    struct RastPort *rp;
-    WORD x1, y1, x2, y2;
-    
-    if (!unit || !unit->cu.cu_Window) return;
-    
-    window = unit->cu.cu_Window;
-    rp = window->RPort;
-    if (!rp || !rp->BitMap) return;
-    
-    /* Calculate scrolling region bounds in pixels */
-    x1 = unit->cu.cu_XROrigin;
-    y1 = unit->cu.cu_YROrigin + (unit->scroll_top * unit->cu.cu_YRSize);
-    x2 = unit->cu.cu_XRExtant;
-    y2 = unit->cu.cu_YROrigin + ((unit->scroll_bottom + 1) * unit->cu.cu_YRSize) - 1;
-    
-    /* Scroll down by one character height (negative dy) */
-    console_scroll_raster(unit, rp, 0, -unit->cu.cu_YRSize, x1, y1, x2, y2);
-    console_shift_visible_region_down(unit, unit->scroll_top, unit->scroll_bottom);
-    
-    DPRINTF(LOG_DEBUG, "_console: scroll_down() scrolled region [%d-%d] by %d pixels\n",
-            unit->scroll_top, unit->scroll_bottom, unit->cu.cu_YRSize);
-}
+    LONG row;
 
-/*
- * Move cursor up one line (INDEX reverse)
- */
-static void console_cursor_up(struct LxaConUnit *unit)
-{
-    if (unit->cu.cu_YCP > unit->scroll_top) {
-        /* Within scrolling region, just move cursor up */
-        unit->cu.cu_YCP--;
-    } else if (unit->cu.cu_YCP == unit->scroll_top) {
-        /* At top of scrolling region, scroll down if auto-scroll is enabled */
-        if (unit->autoscroll_mode) {
-            console_scroll_down(unit);
-        }
-    } else if (unit->cu.cu_YCP > 0) {
-        /* Above scrolling region, just move cursor up */
-        unit->cu.cu_YCP--;
+    if (unit->scrollback_max_lines != 0) {
+        for (row = unit->scroll_top; row <= unit->scroll_bottom && row < unit->scroll_top + n; row++)
+            console_store_scrollback_line(unit, row);
     }
+    console_scroll_region(unit, unit->scroll_top, unit->scroll_bottom, n);
 }
 
 /*
- * Move cursor down one line (INDEX)
+ * Scroll the console down by n lines, within the scrolling region
  */
-static void console_cursor_down(struct LxaConUnit *unit)
+static void console_scroll_down(struct LxaConUnit *unit, LONG n)
 {
-    if (unit->cu.cu_YCP < unit->scroll_bottom) {
-        /* Within scrolling region, just move cursor down */
-        unit->cu.cu_YCP++;
-    } else if (unit->cu.cu_YCP == unit->scroll_bottom) {
-        /* At bottom of scrolling region, scroll up if auto-scroll is enabled */
-        if (unit->autoscroll_mode) {
-            console_scroll_up(unit);
-        }
-    } else if (unit->cu.cu_YCP < unit->cu.cu_YMax) {
-        /* Below scrolling region, just move cursor down */
-        unit->cu.cu_YCP++;
-    } else if (unit->autoscroll_mode) {
-        /* At bottom of screen, scroll up */
-        console_scroll_up(unit);
-    }
+    console_scroll_region(unit, unit->scroll_top, unit->scroll_bottom, -n);
+}
+
+/*
+ * Move cursor up n lines (reverse index): from the top of the scrolling region
+ * on the text moves down instead, if auto-scroll is enabled
+ */
+static void console_cursor_up(struct LxaConUnit *unit, LONG n)
+{
+    BOOL above = unit->cu.cu_YCP < unit->scroll_top;
+    LONG room = unit->cu.cu_YCP - (above ? 0 : unit->scroll_top);
+    LONG step = n < room ? n : room;
+
+    unit->cu.cu_YCP -= step;
+    n -= step;
+    if (n > 0 && !above && unit->autoscroll_mode)
+        console_scroll_down(unit, n);
+}
+
+/*
+ * Move cursor down n lines (index): from the bottom of the scrolling region, or
+ * of the screen, on the text moves up instead, if auto-scroll is enabled
+ */
+static void console_cursor_down(struct LxaConUnit *unit, LONG n)
+{
+    LONG last = unit->cu.cu_YCP <= unit->scroll_bottom ? unit->scroll_bottom : unit->cu.cu_YMax;
+    LONG room = last - unit->cu.cu_YCP;
+    LONG step = n < room ? n : room;
+
+    unit->cu.cu_YCP += step;
+    n -= step;
+    if (n > 0 && unit->autoscroll_mode)
+        console_scroll_up(unit, n);
 }
 
 /*
@@ -2680,60 +2733,6 @@ static void console_clear_to_bos(struct LxaConUnit *unit)
 }
 
 /*
- * Insert line - insert blank line at cursor, move lines below down
- */
-static void console_insert_line(struct LxaConUnit *unit)
-{
-    struct Window *window;
-    struct RastPort *rp;
-    WORD x1, y1, x2, y2;
-    
-    if (!unit || !unit->cu.cu_Window) return;
-    
-    window = unit->cu.cu_Window;
-    rp = window->RPort;
-    if (!rp || !rp->BitMap) return;
-    
-    x1 = unit->cu.cu_XROrigin;
-    y1 = unit->cu.cu_YROrigin + (unit->cu.cu_YCP * unit->cu.cu_YRSize);
-    x2 = unit->cu.cu_XRExtant;
-    y2 = unit->cu.cu_YRExtant;
-    
-    /* Scroll down from cursor position to bottom */
-    SetAPen(rp, unit->erase_pen);
-    SetDrMd(rp, JAM2);
-    console_scroll_raster(unit, rp, 0, -unit->cu.cu_YRSize, x1, y1, x2, y2);
-    console_shift_visible_region_down(unit, unit->cu.cu_YCP, unit->cu.cu_YMax);
-}
-
-/*
- * Delete line - remove line at cursor, move lines below up
- */
-static void console_delete_line(struct LxaConUnit *unit)
-{
-    struct Window *window;
-    struct RastPort *rp;
-    WORD x1, y1, x2, y2;
-    
-    if (!unit || !unit->cu.cu_Window) return;
-    
-    window = unit->cu.cu_Window;
-    rp = window->RPort;
-    if (!rp || !rp->BitMap) return;
-    
-    x1 = unit->cu.cu_XROrigin;
-    y1 = unit->cu.cu_YROrigin + (unit->cu.cu_YCP * unit->cu.cu_YRSize);
-    x2 = unit->cu.cu_XRExtant;
-    y2 = unit->cu.cu_YRExtant;
-    
-    /* Scroll up from cursor position to bottom */
-    SetAPen(rp, unit->erase_pen);
-    SetDrMd(rp, JAM2);
-    console_scroll_raster(unit, rp, 0, unit->cu.cu_YRSize, x1, y1, x2, y2);
-    console_shift_visible_region_up(unit, unit->cu.cu_YCP, unit->cu.cu_YMax);
-}
-
-/*
  * Insert characters - insert n blank spaces at cursor, shift rest of line right
  */
 static void console_insert_char(struct LxaConUnit *unit, int n)
@@ -2743,8 +2742,6 @@ static void console_insert_char(struct LxaConUnit *unit, int n)
     WORD x1, y1, x2, y2;
     
     if (!unit || !unit->cu.cu_Window || n <= 0) return;
-    if (n > unit->cu.cu_XMax + 1)
-        n = unit->cu.cu_XMax + 1;
     
     window = unit->cu.cu_Window;
     rp = window->RPort;
@@ -2771,8 +2768,6 @@ static void console_delete_char(struct LxaConUnit *unit, int n)
     WORD x1, y1, x2, y2;
     
     if (!unit || !unit->cu.cu_Window || n <= 0) return;
-    if (n > unit->cu.cu_XMax + 1)
-        n = unit->cu.cu_XMax + 1;
     
     window = unit->cu.cu_Window;
     rp = window->RPort;
@@ -2951,27 +2946,31 @@ static void console_process_csi(struct LxaConUnit *unit, char final)
         
         /* Movement past an edge scrolls or wraps (probe console/edges) */
         case 'A':  /* Cursor Up (CUU) */
-            console_repeat(unit, (nparams >= 1 && params[0] > 0) ? params[0] : 1, console_cursor_up);
+            console_cursor_up(unit, (nparams >= 1 && params[0] > 0) ? params[0] : 1);
             break;
 
         case 'B':  /* Cursor Down (CUD) */
-            console_repeat(unit, (nparams >= 1 && params[0] > 0) ? params[0] : 1, console_cursor_down);
+            console_cursor_down(unit, (nparams >= 1 && params[0] > 0) ? params[0] : 1);
             break;
 
         case 'C':  /* Cursor Forward (CUF) */
-            console_repeat(unit, (nparams >= 1 && params[0] > 0) ? params[0] : 1, console_cursor_forward);
+            console_cursor_forward(unit, (nparams >= 1 && params[0] > 0) ? params[0] : 1);
             break;
 
         case 'D':  /* Cursor Backward (CUB) */
-            console_repeat(unit, (nparams >= 1 && params[0] > 0) ? params[0] : 1, console_cursor_backward);
+            console_cursor_backward(unit, (nparams >= 1 && params[0] > 0) ? params[0] : 1);
             break;
 
         case 'E':  /* Cursor Next Line (CNL) - move cursor to beginning of line n lines down */
         case 'F':  /* Cursor Previous Line (CPL) - move cursor to beginning of line n lines up */
             unit->cu.cu_XCP = 0;
-            if (!console_take_wrap(unit))
-                console_repeat(unit, (nparams >= 1 && params[0] > 0) ? params[0] : 1,
-                               final == 'E' ? console_cursor_down : console_cursor_up);
+            if (!console_take_wrap(unit)) {
+                int n = (nparams >= 1 && params[0] > 0) ? params[0] : 1;
+                if (final == 'E')
+                    console_cursor_down(unit, n);
+                else
+                    console_cursor_up(unit, n);
+            }
             break;
 
         /* CSI n G (CHA) is not an AmigaOS 3.1 console sequence: ignored */
@@ -3026,18 +3025,14 @@ static void console_process_csi(struct LxaConUnit *unit, char final)
         case 'L':  /* Insert Line (IL) - insert n blank lines at cursor */
         {
             int n = (nparams >= 1 && params[0] > 0) ? params[0] : 1;
-            for (int i = 0; i < n; i++) {
-                console_insert_line(unit);
-            }
+            console_scroll_region(unit, unit->cu.cu_YCP, unit->cu.cu_YMax, -n);
             break;
         }
         
         case 'M':  /* Delete Line (DL) - delete n lines at cursor */
         {
             int n = (nparams >= 1 && params[0] > 0) ? params[0] : 1;
-            for (int i = 0; i < n; i++) {
-                console_delete_line(unit);
-            }
+            console_scroll_region(unit, unit->cu.cu_YCP, unit->cu.cu_YMax, n);
             break;
         }
         
@@ -3058,18 +3053,14 @@ static void console_process_csi(struct LxaConUnit *unit, char final)
         case 'S':  /* Scroll Up (SU) - scroll display up n lines */
         {
             int n = (nparams >= 1 && params[0] > 0) ? params[0] : 1;
-            for (int i = 0; i < n; i++) {
-                console_scroll_up(unit);
-            }
+            console_scroll_up(unit, n);
             break;
         }
         
         case 'T':  /* Scroll Down (SD) - scroll display down n lines */
         {
             int n = (nparams >= 1 && params[0] > 0) ? params[0] : 1;
-            for (int i = 0; i < n; i++) {
-                console_scroll_down(unit);
-            }
+            console_scroll_down(unit, n);
             break;
         }
         
@@ -3122,7 +3113,7 @@ static void console_process_csi(struct LxaConUnit *unit, char final)
         case 'Z':  /* Cursor Backward Tab (CBT) - move cursor to previous tab stop n times */
         {
             int n = (nparams >= 1 && params[0] > 0) ? params[0] : 1;
-            for (int i = 0; i < n; i++) {
+            for (int i = 0; i < n && unit->cu.cu_XCP > 0; i++) {
                 /* Move to previous tab stop (8 columns) */
                 if (unit->cu.cu_XCP > 0) {
                     unit->cu.cu_XCP = ((unit->cu.cu_XCP - 1) / 8) * 8;
@@ -3534,7 +3525,7 @@ static void console_process_char(struct LxaConUnit *unit, char c)
                     console_carriage_return(unit);
                 }
                 if (!console_take_wrap(unit)) {
-                    console_cursor_down(unit);
+                    console_cursor_down(unit, 1);
                 }
                 break;
             case '\r':  /* Carriage Return (0x0D) */
@@ -3552,13 +3543,13 @@ static void console_process_char(struct LxaConUnit *unit, char c)
                 }
                 break;
             case '\b':  /* Backspace (0x08) */
-                console_cursor_backward(unit);
+                console_cursor_backward(unit, 1);
                 break;
             case '\a':  /* Bell (0x07) */
                 /* TODO: Could trigger a visual or audio bell */
                 break;
             case 0x0B:  /* Vertical Tab (VTAB) - move cursor up one line */
-                console_cursor_up(unit);
+                console_cursor_up(unit, 1);
                 break;
             case '\f':  /* Form Feed (0x0C) - clear screen */
                 console_clear_display(unit);
@@ -3571,13 +3562,13 @@ static void console_process_char(struct LxaConUnit *unit, char c)
                 break;
             case 0x84:  /* INDEX (IND) - move cursor down one line, scroll if needed */
                 if (!console_take_wrap(unit)) {
-                    console_cursor_down(unit);
+                    console_cursor_down(unit, 1);
                 }
                 break;
             case 0x85:  /* NEXT LINE (NEL) - CR + LF */
                 console_carriage_return(unit);
                 if (!console_take_wrap(unit)) {
-                    console_cursor_down(unit);
+                    console_cursor_down(unit, 1);
                 }
                 break;
             case 0x88:  /* Horizontal Tab Set (HTS) - set tab stop at cursor position */
@@ -3608,7 +3599,7 @@ static void console_process_char(struct LxaConUnit *unit, char c)
                 }
                 break;
             case 0x8D:  /* Reverse Index (RI) - move cursor up one line, scroll if needed */
-                console_cursor_up(unit);
+                console_cursor_up(unit, 1);
                 break;
             default:
                 if (uc >= 32 && uc != 127) {
@@ -3787,6 +3778,8 @@ static BPTR __g_lxa_console_Close( register struct Library   *dev   __asm("a6"),
     DPRINTF (LOG_DEBUG, "_console: Close() called, unit=0x%08lx\n", (ULONG)unit);
     
     if (unit) {
+        ObtainSemaphore(&unit->lock);   /* the service has finished with it */
+
         /* Unregister unit from tracking array (Phase 45: async I/O) */
         for (i = 0; i < MAX_CONSOLE_UNITS; i++) {
             if (cdb->cdb_Units[i] == unit) {
@@ -3823,6 +3816,7 @@ static BPTR __g_lxa_console_BeginIO ( register struct Library   *dev   __asm("a6
     ioreq->io_Error = 0;
     iostd->io_Actual = 0;
     if (unit) {
+        ObtainSemaphore(&unit->lock);
         unit->busy++;
         console_check_window(unit);
     }
@@ -3894,14 +3888,14 @@ static BPTR __g_lxa_console_BeginIO ( register struct Library   *dev   __asm("a6
                     ioreq->io_Flags &= ~IOF_QUICK;
                     
                     /* Don't reply yet - will be completed when input arrives */
-                    unit->busy--;
+                    console_end_command(unit);
                     return 0;
                 }
             } else {
                 if (unit && unit->window_closed && !unit->pending_read) {
                     unit->pending_read = iostd;     /* until AbortIO() */
                     ioreq->io_Flags &= ~IOF_QUICK;
-                    unit->busy--;
+                    console_end_command(unit);
                     return 0;
                 }
 
@@ -4100,14 +4094,8 @@ static BPTR __g_lxa_console_BeginIO ( register struct Library   *dev   __asm("a6
             break;
     }
     
-    if (unit) {
-        Forbid();       /* the window may have been sized since the last character */
-        if (unit->cu.cu_Window)
-            console_follow_window_size(unit);
-        console_draw_cursor(unit);  /* if the command hid it */
-        unit->busy--;
-        Permit();
-    }
+    if (unit)
+        console_end_command(unit);
 
     /* If quick I/O was requested and we completed, return immediately */
     if (!(ioreq->io_Flags & IOF_QUICK))
@@ -4128,10 +4116,12 @@ static ULONG __g_lxa_console_AbortIO ( register struct Library   *dev   __asm("a
     DPRINTF (LOG_DEBUG, "_console: AbortIO() called, ioreq=0x%08lx, unit=0x%08lx\n", (ULONG)ioreq, (ULONG)unit);
     
     /* Check if this is a pending async read we can abort */
+    Forbid();
     if (unit && unit->pending_read == iostd) {
         DPRINTF(LOG_DEBUG, "_console: AbortIO() aborting pending read\n");
         
         unit->pending_read = NULL;
+        Permit();
         
         /* Mark as aborted */
         ioreq->io_Error = IOERR_ABORTED;
@@ -4143,6 +4133,7 @@ static ULONG __g_lxa_console_AbortIO ( register struct Library   *dev   __asm("a
         return 0;  /* Success */
     }
     
+    Permit();
     return IOERR_NOCMD;  /* Not a pending request we know about */
 }
 

@@ -1,0 +1,7 @@
+a call in an interrupt counts: FreeMem=1
+-- smart refresh
+ characters read=12
+calls in interrupts: AllocMem=0 FreeMem=0 Wait=0 ObtainSemaphore=0
+-- simple refresh
+ characters read=12
+calls in interrupts: AllocMem=0 FreeMem=0 Wait=0 ObtainSemaphore=0

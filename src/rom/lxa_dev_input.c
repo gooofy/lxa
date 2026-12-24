@@ -360,6 +360,9 @@ void _input_device_VBlankHook(void)
 #define INPUT_SIGB_VBLANK  16   /* a VBlank: process input, IntuiTicks, timer events */
 #define INPUT_SIGB_EVENTS  17   /* process pending input now (WaitTOF, console) */
 #define INPUT_SIGB_WRITE   18   /* IND_WRITEEVENT requests are queued */
+#define INPUT_SIGB_CONSOLE 19   /* a console unit has input or damage (VBlank) */
+
+extern VOID _console_Service(void);     /* lxa_dev_console.c */
 
 extern VOID _intuition_InputTaskWork(BOOL tick);
 extern VOID _intuition_ProcessInputEvents(struct Screen *screen);
@@ -390,12 +393,13 @@ void _input_device_task(void)
     AllocSignal(INPUT_SIGB_VBLANK);
     AllocSignal(INPUT_SIGB_EVENTS);
     AllocSignal(INPUT_SIGB_WRITE);
+    AllocSignal(INPUT_SIGB_CONSOLE);
     g_input_task = me;
 
     for (;;)
     {
         ULONG sigs = Wait((1UL << INPUT_SIGB_VBLANK) | (1UL << INPUT_SIGB_EVENTS) |
-                          (1UL << INPUT_SIGB_WRITE));
+                          (1UL << INPUT_SIGB_WRITE) | (1UL << INPUT_SIGB_CONSOLE));
         BOOL tick = FALSE;
 
         if (sigs & (1UL << INPUT_SIGB_WRITE))
@@ -412,9 +416,13 @@ void _input_device_task(void)
                 io->io_Error = input_write_event(g_input_base, (struct InputEvent *)io->io_Data);
                 ReplyMsg(&io->io_Message);
             }
-            if (!(sigs & ((1UL << INPUT_SIGB_VBLANK) | (1UL << INPUT_SIGB_EVENTS))))
-                continue;
         }
+
+        if (sigs & (1UL << INPUT_SIGB_CONSOLE))
+            _console_Service();
+
+        if (!(sigs & ((1UL << INPUT_SIGB_VBLANK) | (1UL << INPUT_SIGB_EVENTS))))
+            continue;
 
         if (sigs & (1UL << INPUT_SIGB_VBLANK))
         {
@@ -427,6 +435,13 @@ void _input_device_task(void)
         if (sigs & (1UL << INPUT_SIGB_VBLANK))
             _input_device_VBlankHook();
     }
+}
+
+/* VBlank interrupt: a console unit has work for the task */
+void _input_device_ConsoleSignal(void)
+{
+    if (g_input_task)
+        Signal(g_input_task, 1UL << INPUT_SIGB_CONSOLE);
 }
 
 /*
