@@ -1,0 +1,6 @@
+Forbid x0 Disable x0: calls 1, IDNestCnt, Disable, Enable: -1 0 -1, TDNestCnt, Forbid, Permit: 0 1 0, after -1/-1
+Forbid x1 Disable x0: calls 1, IDNestCnt, Disable, Enable: -1 0 -1, TDNestCnt, Forbid, Permit: 1 2 1, after -1/0
+Forbid x2 Disable x0: calls 1, IDNestCnt, Disable, Enable: -1 0 -1, TDNestCnt, Forbid, Permit: 2 3 2, after -1/1
+Forbid x0 Disable x1: calls 1, IDNestCnt, Disable, Enable: -1 0 -1, TDNestCnt, Forbid, Permit: 0 1 0, after 0/-1
+Forbid x1 Disable x1: calls 1, IDNestCnt, Disable, Enable: -1 0 -1, TDNestCnt, Forbid, Permit: 1 2 1, after 0/0
+Forbid x2 Disable x1: calls 1, IDNestCnt, Disable, Enable: -1 0 -1, TDNestCnt, Forbid, Permit: 2 3 2, after 0/1

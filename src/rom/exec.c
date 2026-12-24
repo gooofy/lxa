@@ -2862,7 +2862,8 @@ ULONG _exec_SetExcept ( register struct ExecBase * SysBase    __asm("a6"),
  *
  * Behaviour (exec.doc SetExcept(), RKRM "Exec: Exceptions"):
  * 1. Clear TF_EXCEPT flag
- * 2. Save and reset IDNestCnt to -1 (enable interrupts)
+ * 2. Save IDNestCnt and reset it, so that the handler sees -1 (interrupts
+ *    enabled); TDNestCnt stays the task's (probe exec/exceptnest)
  * 3. Loop while there are exception signals (tc_SigRecvd & tc_SigExcept):
  *    a. Clear matching bits from both tc_SigExcept and tc_SigRecvd
  *    b. Enable() interrupts
@@ -2885,7 +2886,7 @@ void _exec_Exception ( register struct ExecBase *SysBase __asm("a6"))
     /* the handler runs with interrupts enabled, whatever the nesting
      * level of the interrupted task was */
     BYTE savedNest = SysBase->IDNestCnt;
-    SysBase->IDNestCnt = -1;
+    SysBase->IDNestCnt = 0;         /* the Disable() above alone */
 
     for (;;)
     {
@@ -2942,6 +2943,7 @@ ULONG _exec_Wait ( register struct ExecBase * SysBase __asm("a6"),
     ULONG rcvd;
 
     Disable();
+    SysBase->TDNestCnt++;       /* a task exception runs inside Forbid() then (3.1) */
 
     /* AmigaOS 3.1 records the wait mask even when a signal is already
      * pending and leaves it in tc_SigWait after Wait() returns
@@ -2987,6 +2989,7 @@ ULONG _exec_Wait ( register struct ExecBase * SysBase __asm("a6"),
     /* And clear them. */
     thisTask->tc_SigRecvd &= ~___signalSet;
 
+    SysBase->TDNestCnt--;
     Enable();
 
     DPRINTF (LOG_DEBUG, "_exec: Wait() returning rcvd=0x%08lx\n", rcvd);
