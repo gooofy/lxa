@@ -90,9 +90,12 @@ Each rating states its `coverage`: `workflow` when a tested scenario says
 `coverage: workflow`, else `startup` (the app only came up). `workflow_ratings`
 counts the apps on workflow coverage. A workflow scenario counts only if the
 reference passed every step of it; otherwise it is `untested` and the entry
-says why. A lower rating at the same coverage, or lost workflow coverage, is
-reported as a drop. The first workflow of an app may lower its rating, but a
-startup scenario that got worse in the same run is still a drop.
+says why.
+
+These are reported as drops: a tested scenario that is now missing, `untested`
+or rated lower; a lower app rating; lost workflow coverage. Only the first
+workflow of an app may lower its rating, and only while its startup scenarios
+are still as good as the old rating.
 
 On the reference machine the same tree is mounted read-only as `APPS:`, so the
 paths in the manifest resolve identically on both backends.

@@ -152,6 +152,19 @@ class Coverage(Base):
             self.assertEqual(entry["reason"], "reference stopped at step 3 (snapshot): the workflow is not complete")
             self.assertEqual(sum(db["workflow_ratings"].values()), 0)
 
+    def test_workflow_result_without_every_step_is_untested(self):
+        self.both()
+        self.ran("foo", verdict="pixels")
+        for backend, who in (("ref", "reference"), ("lxa", "lxa")):
+            self.ran("workflow-foo")
+            with open(os.path.join(self.run_dir, "workflow-foo", backend, "result.json"), "w") as f:
+                json.dump({"ok": True, "steps": [{"step": "s", "ok": True}] * 3}, f)     # the scenario grew
+            foo = self.db()["apps"]["foo"]
+            self.assertEqual((foo["rating"], foo["coverage"]), ("gold", "startup"), backend)
+            entry = [v for k, v in foo["scenarios"].items() if k.endswith("workflow-foo.yaml")][0]
+            self.assertEqual((entry["rating"], entry["reason"]),
+                             ("untested", "the %s result holds 3 of 4 steps: it is of an older run" % who))
+
     def test_startup_scenario_the_reference_did_not_finish_stays_rated(self):
         self.scn(self.apps, "foo")
         self.ran("foo", ref=3)
@@ -174,53 +187,88 @@ class Coverage(Base):
             self.assertEqual(self.db()["apps"]["foo"]["rating"], worst)
 
 
-def entry(rating, coverage=None, app="foo", startup=None, workflow=None):
-    """A database of one app; `startup` / `workflow` are its scenario ratings."""
+def entry(rating, coverage=None, app="foo", **scenarios):
+    """A database of one app.  A keyword names a scenario and gives its rating;
+    w is a workflow scenario, the others are startup ones."""
     e = {"rating": rating, "scenarios": {}, "divergences": []}
     if coverage:
         e["coverage"] = coverage
-    for kind, r in (("startup", startup), ("workflow", workflow)):
-        if r:
-            e["scenarios"]["%s.yaml" % kind] = {"rating": r}
-            if coverage:                                     # old databases have none
-                e["scenarios"]["%s.yaml" % kind]["coverage"] = kind
+    for name, r in scenarios.items():
+        e["scenarios"][name + ".yaml"] = {"rating": r}
+        if coverage:                                         # old databases have none
+            e["scenarios"][name + ".yaml"]["coverage"] = "workflow" if name == "w" else "startup"
     return {"apps": {app: e}}
 
 
+def line(scenario_name, old, new):
+    return ("foo [%s.yaml]" % scenario_name, old, new)
+
+
 class Drops(unittest.TestCase):
+    def check(self, old, new, expected):
+        self.assertEqual(compat.drops(old, new), expected)
+
     def test_lower_rating_from_the_first_workflow_is_not_a_drop(self):
         for coverage in (None, "startup"):                      # None: also an old database
-            old = entry("platinum", coverage, startup="platinum")
-            self.assertEqual(compat.drops(old, entry("bronze", "workflow", startup="platinum",
-                                                     workflow="bronze")), [])
-        self.assertEqual(compat.drops(entry("gold"), entry("bronze", "workflow", startup="gold",
-                                                           workflow="bronze")), [])
+            self.check(entry("platinum", coverage, a="platinum"),
+                       entry("bronze", "workflow", a="platinum", w="bronze"), [])
+        self.check(entry("gold"), entry("bronze", "workflow", a="gold", w="bronze"), [])
 
-    def test_worse_startup_scenario_is_a_drop_on_the_first_workflow(self):
-        for new in ("silver", "untested"):
-            self.assertEqual(compat.drops(entry("gold", "startup", startup="gold"),
-                                          entry("bronze", "workflow", startup=new, workflow="bronze")),
-                             [("foo", "gold (startup)", "%s (startup)" % new)])
+    def test_vanished_scenario(self):
+        self.check(entry("gold", "startup", a="gold", b="gold"),
+                   entry("bronze", "workflow", a="gold", w="bronze"), [line("b", "gold", "missing")])
+        self.check(entry("gold", "workflow", a="gold", w="gold"),
+                   entry("gold", "workflow", w="gold"), [line("a", "gold", "missing")])
 
-    def test_without_an_old_scenario_entry_the_app_rating_is_compared(self):
-        self.assertEqual(compat.drops(entry("gold"), entry("bronze", "workflow", startup="silver",
-                                                           workflow="bronze")),
-                         [("foo", "gold (startup)", "silver (startup)")])
-        # nothing shows that the workflow caused it: the startup scenario is gone
-        self.assertEqual(compat.drops(entry("gold"), entry("bronze", "workflow", workflow="bronze")),
-                         [("foo", "gold (startup)", "untested (startup)")])
+    def test_new_startup_scenario_lowers_the_rating(self):
+        self.check(entry("gold", "startup", a="gold"),
+                   entry("garbage", "workflow", a="gold", c="garbage", w="platinum"),
+                   [("foo", "gold (startup)", "garbage (workflow)")])
+
+    def test_untested_scenario_that_now_fails(self):
+        self.check(entry("gold", "startup", a="gold", b="untested"),
+                   entry("garbage", "workflow", a="gold", b="garbage", w="platinum"),
+                   [("foo", "gold (startup)", "garbage (workflow)")])
+
+    def test_worse_scenario_hidden_behind_the_workflow(self):
+        self.check(entry("bronze", "workflow", a="gold", w="bronze"),
+                   entry("bronze", "workflow", a="silver", w="bronze"), [line("a", "gold", "silver")])
+
+    def test_a_scenario_that_became_untested_is_a_drop(self):
+        for coverage in ("startup", "workflow"):
+            self.check(entry("gold", coverage, a="gold", b="gold"),
+                       entry("gold", coverage, a="gold", b="untested"), [line("b", "gold", "untested")])
+
+    def test_each_cause_is_reported_once(self):
+        # the app rating fell because of the scenario that is named
+        self.check(entry("gold", "startup", a="gold"), entry("silver", "startup", a="silver"),
+                   [line("a", "gold", "silver")])
+        self.check(entry("gold", "startup", a="gold"), entry("untested", "startup", a="untested"),
+                   [line("a", "gold", "untested")])
+        self.check(entry("gold", "startup", a="gold"),
+                   entry("bronze", "workflow", a="silver", w="bronze"), [line("a", "gold", "silver")])
+        self.check(entry("gold", "workflow", a="gold", w="gold"),
+                   entry("gold", "startup", a="gold", w="untested"), [line("w", "gold", "untested")])
+        # two causes: a scenario got worse, and a new one lowers the app further
+        self.check(entry("gold", "startup", a="gold"), entry("garbage", "startup", a="silver", c="garbage"),
+                   [line("a", "gold", "silver"), ("foo", "gold", "garbage")])
+
+    def test_old_database_without_scenario_entries(self):
+        self.check(entry("gold"), entry("bronze", "workflow", a="silver", w="bronze"),
+                   [("foo", "gold (startup)", "bronze (workflow)")])
+        self.check(entry("gold"), entry("bronze", "workflow", w="bronze"),
+                   [("foo", "gold (startup)", "bronze (workflow)")])
+        self.check(entry("gold"), entry("silver", "startup", a="silver"), [("foo", "gold", "silver")])
 
     def test_lower_rating_at_the_same_coverage_is_a_drop(self):
         for coverage in ("startup", "workflow"):
-            self.assertEqual(compat.drops(entry("gold", coverage), entry("silver", coverage)),
-                             [("foo", "gold", "silver")])
-            self.assertEqual(compat.drops(entry("gold", coverage), entry("gold", coverage)), [])
-        self.assertEqual(compat.drops(entry("gold"), entry("silver", "startup")), [("foo", "gold", "silver")])
+            self.check(entry("gold", coverage), entry("silver", coverage), [("foo", "gold", "silver")])
+            self.check(entry("gold", coverage), entry("gold", coverage), [])
 
     def test_losing_workflow_coverage_is_a_drop_whatever_the_rating(self):
         for rating in ("bronze", "gold", "platinum", "untested"):
-            self.assertEqual(compat.drops(entry("gold", "workflow"), entry(rating, "startup")),
-                             [("foo", "gold (workflow)", "%s (startup)" % rating)])
+            self.check(entry("gold", "workflow"), entry(rating, "startup"),
+                       [("foo", "gold (workflow)", "%s (startup)" % rating)])
 
 
 class Database(Base):
@@ -235,7 +283,9 @@ class Database(Base):
         db = compat.load_db()
         self.assertEqual(compat.drops(db, db), [])
         with open(compat.render_dashboard(db, os.path.join(self.d, "d.html"))) as f:
-            self.assertIn("gold <span class=ph>startup</span>", f.read())
+            html = f.read()
+        for name, e in db.get("apps", {}).items():
+            self.assertIn("</i>%s <span class=ph>%s</span></span>" % (e["rating"], compat.coverage_of(e)), html, name)
 
     def test_dashboard_shows_coverage_next_to_the_rating(self):
         self.both()

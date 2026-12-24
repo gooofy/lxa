@@ -196,9 +196,9 @@ class Database(unittest.TestCase):
         old = compat.merge({}, self.evaluated("gold"), self.MANIFESTS, "0.1.0")
         self.assertEqual(compat.drops(old, compat.merge(old, self.evaluated("platinum"), self.MANIFESTS, "x")), [])
         self.assertEqual(compat.drops(old, compat.merge(old, self.evaluated("silver"), self.MANIFESTS, "x")),
-                         [("Foo", "gold", "silver")])
+                         [("Foo [tests/scenarios/apps/foo.yaml]", "gold", "silver")])
         self.assertEqual(compat.drops(old, compat.merge(old, self.evaluated("untested"), self.MANIFESTS, "x")),
-                         [("Foo", "gold", "untested")])
+                         [("Foo [tests/scenarios/apps/foo.yaml]", "gold", "untested")])
         # an app that was never rated cannot drop
         self.assertEqual(compat.drops({}, old), [])
 

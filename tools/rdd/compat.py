@@ -31,10 +31,9 @@ from a golden ratchet, a reviewed finding or the roadmap, otherwise from the
 triage phase (231, "Shallow sweep & divergence ranking") whose job is to give
 it a phase of its own.  There is no free-text "known issues" field.
 
-``loop`` calls ``refresh()`` and fails when a rating drops at the same coverage
-or an app loses its workflow coverage.  The first workflow scenario of an app
-may lower its rating, as it measures more; a startup scenario that got worse in
-the same run is still a drop.
+``loop`` calls ``refresh()`` and fails on any drop (see drops()): a scenario or
+an app that got worse, or lost workflow coverage.  Only the first workflow of an
+app may lower its rating, as it measures more.
 """
 
 import datetime
@@ -156,6 +155,12 @@ def rate_scenario(steps, lxa_res, ref_res, compares, golden=None, coverage="star
           "ref": "ok" if rr == n else ("no result" if rr < 0 else _first_error(ref_res))}
     if rr <= w:
         return UNTESTED, dict(ev, reason="reference did not reach step %d (%s)" % (w, steps[w][0]))
+    if coverage == "workflow":
+        # an "ok" result of fewer steps is left over from a shorter scenario
+        for who, res, reached in (("reference", ref_res, rr), ("lxa", lxa_res, lr)):
+            if reached == n and len(res["steps"]) < n:
+                return UNTESTED, dict(ev, reason="the %s result holds %d of %d steps: it is of an older run"
+                                      % (who, len(res["steps"]), n))
     if coverage == "workflow" and rr < n:
         return UNTESTED, dict(ev, reason="reference stopped at step %d (%s): the workflow is not complete"
                               % (rr, steps[rr][0]))
@@ -305,38 +310,51 @@ def _counts(entries):
     return counts
 
 
-def _startup_drop(old, new):
-    """(old rating, new rating) of a startup scenario that got worse, or None.
-    Without an old per-scenario entry the old app rating, which was measured on
-    startup, is compared with the worst of the new startup ratings."""
-    now = {s: v["rating"] for s, v in (new.get("scenarios") or {}).items() if coverage_of(v) == "startup"}
-    before = old.get("scenarios") or {}
-    pairs = [(before[s].get("rating"), r) for s, r in sorted(now.items()) if s in before]
-    if not pairs:
-        pairs = [(old.get("rating"), rate_app(list(now.values())))]
-    return next(((a, b) for a, b in pairs if a in RATINGS and rank(b) < rank(a)), None)
+def _app_drops(name, old, new):
+    """The drops of one app, see drops()."""
+    now_scenarios = new.get("scenarios") or {}
+    worse = {}                      # scenario -> its new rating, or "missing"
+    out = []
+    for scn, v in sorted((old.get("scenarios") or {}).items()):
+        rating = now_scenarios[scn]["rating"] if scn in now_scenarios else "missing"
+        if v.get("rating") in RATINGS and rank(rating) < rank(v["rating"]):
+            worse[scn] = rating
+            out.append(("%s [%s]" % (name, scn), v["rating"], rating))
+
+    was, now = coverage_of(old), coverage_of(new)
+    # lost workflow coverage, unless a workflow scenario named above is why
+    lost = was == "workflow" and now != was and not any(
+        coverage_of(old["scenarios"][scn]) == "workflow" for scn in worse)
+    # a lower app rating; `cause` is the rating that answers for it
+    lower = rank(new["rating"]) < rank(old.get("rating"))
+    cause = new["rating"]
+    if was == "startup" and now == "workflow":      # the workflow may lower it, startup may not
+        cause = rate_app([v["rating"] for v in now_scenarios.values() if coverage_of(v) == "startup"])
+        lower = rank(cause) < rank(old.get("rating"))
+    explained = any(rating == cause or (rating == "missing" and cause == UNTESTED) for rating in worse.values())
+    if lost or (lower and not explained):
+        if was == now:
+            out.append((name, old["rating"], new["rating"]))
+        else:
+            out.append((name, "%s (%s)" % (old["rating"], was), "%s (%s)" % (new["rating"], now)))
+    return out
 
 
 def drops(old_db, new_db):
-    """[(app, old, new)] for every app whose rating got worse at the same
-    coverage, that lost its workflow coverage, or whose startup rating got
-    worse as it gained it (old and new then name the coverage)."""
+    """[(app or "app [scenario]", old, new)] of everything that got worse:
+
+    - a scenario that was tested is now missing, untested or rated lower,
+    - the app rating is lower, except that the first workflow of an app may
+      lower it while its tested startup scenarios are still as good as it was,
+    - the app lost its workflow coverage.
+
+    A cause is reported once: the app's line is left out when a named scenario
+    explains it.  Old and new name the coverage when it changed."""
     out = []
     old_apps = (old_db or {}).get("apps", {}) or {}
     for name, e in sorted(new_db.get("apps", {}).items()):
-        o = old_apps.get(name)
-        if not o or o.get("rating") not in RATINGS:
-            continue
-        was, now = coverage_of(o), coverage_of(e)
-        if was == now:
-            if rank(e["rating"]) < rank(o["rating"]):
-                out.append((name, o["rating"], e["rating"]))
-        elif was == "workflow":
-            out.append((name, "%s (%s)" % (o["rating"], was), "%s (%s)" % (e["rating"], now)))
-        else:
-            worse = _startup_drop(o, e)
-            if worse:
-                out.append((name, "%s (%s)" % (worse[0], was), "%s (%s)" % (worse[1], was)))
+        if old_apps.get(name):
+            out += _app_drops(name, old_apps[name], e)
     return out
 
 
