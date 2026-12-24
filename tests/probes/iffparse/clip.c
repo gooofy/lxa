@@ -1,8 +1,8 @@
 /*
  * Probe (Phase 222f): iffparse.library clipboard streams - OpenClipboard,
  * InitIFFasClip, writing an FTXT clip and reading it back with ParseIFF,
- * CloseClipboard (incl. NULL).  Uses PRIMARY_CLIP: lxa's clipboard.device
- * opens only unit 0 so far (Phase 255).
+ * CloseClipboard (incl. NULL).  Uses PRIMARY_CLIP; the other units are
+ * covered by probe clipboard/clipboard.
  */
 #include <devices/clipboard.h>
 #include "iffprobe.h"

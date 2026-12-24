@@ -249,6 +249,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] (from Phase 222) CON:/RAW: options AUTO, WAIT and SCREEN are ignored (`LXA_UNIMPLEMENTED`).
 - [ ] (from Phase 244) vim-5.3: check whether the CON:/RAW: handler ports of 237d (`dos/conpkt`) let it find its window (`SetWindowTitles("VIM -")`); Open("*") must share the window.
 - [ ] `options failat` without a number is error 45 on AmigaOS 3.1, but lxa accepts it as 0 (found while fixing rexx/rexxmast, commit 04cda3d; probe `rexx/failat`).
+- [ ] DOS volumes in DirectoryOpus' lister header: `Info()` returns `id_VolumeNode` since Phase 237c and `dopus-startup`'s header is pixel-identical now, but in `dopus-select` (listed, selected) the left header reads "HOME 3.1G" where 3.1 shows "APPS": on lxa the harness's `APPS:` is an assign into the host's `HOME:` volume, on the reference a volume of its own. Make it a volume on lxa, check why 3.1 shows no free space there, then remove the ignore regions of both goldens.
 - [ ] Gate: probes for every item match the reference; no exec, dos or console stub-inventory entry is left; the `DirectoryOpus` goldens drop the lister-header ignore region.
 
 ### Phase 284 — SysInfo and machine identity
