@@ -357,7 +357,7 @@ static struct LxaConUnit *console_create_unit(struct Window *window)
     unit->line_start_y = 0;
     
     /* Initialize mode flags */
-    unit->lf_mode = FALSE;        /* LF mode off by default */
+    unit->lf_mode = TRUE;         /* LF is a newline by default (probe console/linefeed) */
     unit->autowrap_mode = TRUE;   /* Auto-wrap on by default */
     unit->autoscroll_mode = TRUE; /* Auto-scroll on by default */
     unit->shift_out = FALSE;      /* SHIFT OUT off by default */
@@ -3401,6 +3401,7 @@ static void console_process_char(struct LxaConUnit *unit, char c)
             unit->cu.cu_FgPen = 1;
             unit->cu.cu_BgPen = 0;
             unit->cu.cu_DrawMode = JAM2;
+            unit->lf_mode = TRUE;
         } else {
             /* Unknown ESC sequence, ignore */
             unit->esc_active = FALSE;

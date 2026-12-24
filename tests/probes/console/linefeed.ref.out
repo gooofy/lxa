@@ -1,0 +1,11 @@
+-- line feed
+default, LF column=0 row=1
+default, CR column=0 row=0
+default, vertical tab column=3 row=0
+default, index column=3 row=1
+default, next line column=0 row=1
+default, LF in the last row column=0 row=4
+CSI 20l, LF column=3 row=1
+CSI 20l, LF in the last row column=3 row=4
+CSI 20h, LF column=0 row=1
+CSI 20l, reset, LF column=0 row=1

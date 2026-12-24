@@ -1644,10 +1644,6 @@ static struct ConHandle *open_con_window(const char *path)
     
     DPRINTF(LOG_DEBUG, "_dos: open_con_window: console.device opened, ch=0x%08lx\n", ch);
 
-    /* the console handler runs the console in line feed/new line mode:
-     * '\n' starts a new line (AmigaOS 3.1, tests/scenarios/interactive/conbuf) */
-    con_write(ch, (CONST APTR)"\x9b" "20h", 4);
-
     CloseLibrary((struct Library *)IntuitionBase);
     return ch;
 }
