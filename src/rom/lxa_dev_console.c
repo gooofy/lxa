@@ -108,12 +108,18 @@ struct LxaConUnit {
      * Held by a command, or by the service in input.device's task.
      * Lock order: LayerInfo, layer, unit->lock.  A program may write to its
      * console while it holds locks of layers.library (BeginRefresh() of any
-     * window takes two), so nobody waits for LayerInfo or a layer while
-     * holding this one: commands do not touch them, and the service, which
-     * needs both to repair damage, only attempts them (probe console/locks).
+     * window locks its layers), so nobody waits for LayerInfo or a layer while
+     * holding this one.  A write takes the layer first, as on 3.1, where it
+     * waits for it too.  Everybody else gets by without: a read is served
+     * whoever holds the layer (3.1), and the service must not wait for a
+     * program at all.  They only attempt it (probe console/locks).  Nothing
+     * that handles input events may be called with the unit locked either:
+     * that moves and sizes windows.
      */
     struct SignalSemaphore lock;
+    struct Layer *layer;         /* the window's layer while the holder of `lock' has it too */
     BOOL   damaged;              /* the window waits for its repair by the service */
+    BOOL   stale;                /* ... all of it: the text moved, the raster did not */
     volatile UWORD busy;         /* commands in progress: the VBlank hook keeps off */
     /* Line editing state */
     UWORD  line_start_x;         /* X position where current input line started */
@@ -454,6 +460,7 @@ static void console_check_window(struct LxaConUnit *unit)
         unit->cu.cu_Window = NULL;
         unit->cursor_drawn = FALSE;
         unit->damaged = FALSE;
+        unit->stale = FALSE;
         unit->window_closed = TRUE;
     }
 }
@@ -994,6 +1001,35 @@ static void console_shift_visible_region(struct LxaConUnit *unit, LONG top, LONG
     }
 }
 
+/* move the text from the cursor to the end of its line right by n cells
+ * (n < 0: left), as insert and delete character do */
+static void console_shift_line(struct LxaConUnit *unit, LONG n)
+{
+    LONG first = unit->cu.cu_XCP;
+    LONG last = unit->cu.cu_XMax;
+    LONG row = unit->cu.cu_YCP;
+    char *line = console_visible_line_ptr(unit, row);
+    UWORD *attr = console_attr_line_ptr(unit, row);
+    LONG i, col, from;
+
+    if (last >= unit->text_cols)
+        last = unit->text_cols - 1;
+    if (!line || row < 0 || row >= unit->text_rows)
+        return;
+    for (i = first; i <= last; i++) {
+        /* from the side the text moves to */
+        col = n > 0 ? last - (i - first) : i;
+        from = col - n;
+        if (from < first || from > last) {
+            console_blank_cell(unit, row, col);
+        } else {
+            line[col] = line[from];
+            if (attr)
+                attr[col] = attr[from];
+        }
+    }
+}
+
 static ULONG console_max_scrollback_position(struct LxaConUnit *unit)
 {
     if (!unit) {
@@ -1152,6 +1188,33 @@ static void console_store_scrollback_line(struct LxaConUnit *unit, ULONG row)
     console_clamp_scrollback_position(unit);
 }
 
+/* the layer the unit draws in; NULL when the program has closed the window */
+static struct Layer *console_window_layer(struct LxaConUnit *unit)
+{
+    struct Window *window = unit->cu.cu_Window;
+
+    if (!window || !unit->input_port || !_intuition_has_console_port(window, unit->input_port) ||
+        !window->RPort)
+        return NULL;
+    return window->RPort->Layer;
+}
+
+/* with unit->lock: the layer if it is free, see there */
+static void console_attempt_layer(struct LxaConUnit *unit)
+{
+    struct Layer *layer = console_window_layer(unit);
+
+    if (!unit->layer && layer && AttemptSemaphore(&layer->Lock))
+        unit->layer = layer;
+}
+
+static void console_release_layer(struct LxaConUnit *unit)
+{
+    if (unit->layer)
+        ReleaseSemaphore(&unit->layer->Lock);
+    unit->layer = NULL;
+}
+
 /*
  * Bring the unit in line with the window's current size.  Where the cursor
  * goes when its cell was cut off is 3.1's (probe console/resizecut): from a
@@ -1205,6 +1268,7 @@ static void console_end_command(struct LxaConUnit *unit)
     if (unit->cu.cu_Window)
         console_follow_window_size(unit);
     console_draw_cursor(unit);
+    console_release_layer(unit);
     unit->busy--;
     Permit();
     ReleaseSemaphore(&unit->lock);
@@ -1870,26 +1934,68 @@ static BOOL console_handle_raw_event_message(struct LxaConUnit *unit,
     return FALSE;
 }
 
-/*
- * Repair a damaged window: the CON: handler opens simple-refresh windows
- * (AmigaOS 3.1), so uncovered parts must be redrawn from the character
- * map.  Cells keep their pens and soft style.
- */
-/* The caller has locked LayerInfo and the layer: BeginRefresh() does not wait. */
-static void console_repair_damage(struct LxaConUnit *unit)
+/* draw all of the text from the text copy; cells keep their pens and soft style */
+static void console_draw_text(struct LxaConUnit *unit)
 {
-    struct Window *window = unit ? unit->cu.cu_Window : NULL;
-    struct Library *IntuitionBase;
+    struct Window *window = unit->cu.cu_Window;
+    struct RastPort *rp = window->RPort;
     struct Rectangle interior;
-    struct RastPort *rp;
     ULONG row, col;
     UBYTE fg, bg, st;
     char ch[2];
 
-    if (!window || !window->RPort) {
+    if (unit->scrollback_position != unit->scrollback_line_count || !unit->visible_attr) {
+        console_refresh_scrollback_view(unit);
         return;
     }
-    rp = window->RPort;
+
+    console_hide_cursor(unit);
+    SetAPen(rp, unit->erase_pen);
+    SetDrMd(rp, JAM2);
+    console_interior(window, &interior);
+    RectFill(rp, interior.MinX, interior.MinY, interior.MaxX, interior.MaxY);
+    ch[1] = '\0';
+    for (row = 0; row < unit->text_rows; row++) {
+        char *line = console_visible_line_ptr(unit, row);
+        UWORD *attr = console_attr_line_ptr(unit, row);
+        if (!line || !attr) {
+            continue;
+        }
+        for (col = 0; col < unit->text_cols; col++) {
+            fg = attr[col] & 0xff;
+            bg = (attr[col] >> 8) & 0x0f;
+            st = (attr[col] >> 12) & 0x07;
+            if (line[col] == ' ' && bg == unit->erase_pen && !(st & FSF_UNDERLINED)) {
+                continue;       /* already the background */
+            }
+            SetAPen(rp, fg);
+            SetBPen(rp, bg);
+            SetDrMd(rp, JAM2);
+            SetSoftStyle(rp, st, FSF_BOLD | FSF_ITALIC | FSF_UNDERLINED);
+            ch[0] = line[col];
+            Move(rp, unit->cu.cu_XROrigin + col * unit->cu.cu_XRSize,
+                 unit->cu.cu_YROrigin + row * unit->cu.cu_YRSize + console_baseline(unit));
+            Text(rp, (CONST_STRPTR)ch, 1);
+        }
+    }
+    SetSoftStyle(rp, unit->cu.cu_AlgoStyle, FSF_BOLD | FSF_ITALIC | FSF_UNDERLINED);
+    SetAPen(rp, unit->cu.cu_FgPen);
+    SetBPen(rp, unit->cu.cu_BgPen);
+    SetDrMd(rp, unit->cu.cu_DrawMode);
+}
+
+/*
+ * Repair a damaged window: the CON: handler opens simple-refresh windows
+ * (AmigaOS 3.1), so uncovered parts must be redrawn from the text copy.  A
+ * stale window of either kind is drawn as a whole.
+ * The caller has locked LayerInfo and the layers: BeginRefresh() does not wait.
+ */
+static void console_repair_damage(struct LxaConUnit *unit)
+{
+    struct Window *window = unit->cu.cu_Window;
+    struct Library *IntuitionBase;
+    BOOL all = unit->stale;
+
     Forbid();
     IntuitionBase = (struct Library *)FindName(&SysBase->LibList, (STRPTR)"intuition.library");
     Permit();
@@ -1897,46 +2003,12 @@ static void console_repair_damage(struct LxaConUnit *unit)
         return;
     }
 
+    unit->damaged = unit->stale = FALSE;
+    if (all)
+        console_draw_text(unit);
     BeginRefresh(window);
-    if (window->Flags & WFLG_SIMPLE_REFRESH) {
-        if (unit->scrollback_position != unit->scrollback_line_count || !unit->visible_attr) {
-            console_refresh_scrollback_view(unit);
-        } else {
-            console_hide_cursor(unit);
-            SetAPen(rp, unit->erase_pen);
-            SetDrMd(rp, JAM2);
-            console_interior(window, &interior);
-            RectFill(rp, interior.MinX, interior.MinY, interior.MaxX, interior.MaxY);
-            ch[1] = '\0';
-            for (row = 0; row < unit->text_rows; row++) {
-                char *line = console_visible_line_ptr(unit, row);
-                UWORD *attr = console_attr_line_ptr(unit, row);
-                if (!line || !attr) {
-                    continue;
-                }
-                for (col = 0; col < unit->text_cols; col++) {
-                    fg = attr[col] & 0xff;
-                    bg = (attr[col] >> 8) & 0x0f;
-                    st = (attr[col] >> 12) & 0x07;
-                    if (line[col] == ' ' && bg == unit->erase_pen && !(st & FSF_UNDERLINED)) {
-                        continue;       /* already the background */
-                    }
-                    SetAPen(rp, fg);
-                    SetBPen(rp, bg);
-                    SetDrMd(rp, JAM2);
-                    SetSoftStyle(rp, st, FSF_BOLD | FSF_ITALIC | FSF_UNDERLINED);
-                    ch[0] = line[col];
-                    Move(rp, unit->cu.cu_XROrigin + col * unit->cu.cu_XRSize,
-                         unit->cu.cu_YROrigin + row * unit->cu.cu_YRSize + console_baseline(unit));
-                    Text(rp, (CONST_STRPTR)ch, 1);
-                }
-            }
-            SetSoftStyle(rp, unit->cu.cu_AlgoStyle, FSF_BOLD | FSF_ITALIC | FSF_UNDERLINED);
-            SetAPen(rp, unit->cu.cu_FgPen);
-            SetBPen(rp, unit->cu.cu_BgPen);
-            SetDrMd(rp, unit->cu.cu_DrawMode);
-        }
-    }
+    if (!all && (window->Flags & WFLG_SIMPLE_REFRESH))
+        console_draw_text(unit);
     EndRefresh(window, TRUE);
 }
 
@@ -2189,8 +2261,10 @@ VOID _console_WindowSizing(struct MsgPort *port, BOOL begin)
         console_hide_cursor(unit);
     } else {
         if (unit->busy == 1) {  /* else the interrupted command does it */
+            console_attempt_layer(unit);
             console_follow_window_size(unit);
             console_draw_cursor(unit);
+            console_release_layer(unit);
         }
         unit->busy--;
     }
@@ -2257,21 +2331,26 @@ static void console_attempt_repair(struct LxaConUnit *unit)
 {
     struct Window *window = unit->cu.cu_Window;
     struct Layer *layer = window->WLayer;
+    struct Layer *border = window->BorderRPort ? window->BorderRPort->Layer : NULL;
     struct Layer_Info *li = &window->WScreen->LayerInfo;
     struct RastPort save;
 
     if (!layer) {
-        unit->damaged = FALSE;
+        unit->damaged = unit->stale = FALSE;
         return;
     }
     if (!AttemptSemaphore(&li->Lock))
         return;
     if (AttemptSemaphore(&layer->Lock)) {
-        unit->damaged = FALSE;
-        console_hide_cursor(unit);
-        console_begin_draw(window->RPort, &save);
-        console_repair_damage(unit);
-        console_end_draw(window->RPort, &save);
+        /* BeginRefresh() of a GIMMEZEROZERO window locks this one too */
+        if (!border || AttemptSemaphore(&border->Lock)) {
+            console_hide_cursor(unit);
+            console_begin_draw(window->RPort, &save);
+            console_repair_damage(unit);
+            console_end_draw(window->RPort, &save);
+            if (border)
+                ReleaseSemaphore(&border->Lock);
+        }
         ReleaseSemaphore(&layer->Lock);
     }
     ReleaseSemaphore(&li->Lock);
@@ -2285,6 +2364,7 @@ static void console_service_unit(struct LxaConUnit *unit)
     console_check_window(unit);
     if (!unit->cu.cu_Window || !unit->cu.cu_Window->RPort)
         return;
+    console_attempt_layer(unit);
 
     if (unit->pending_read) {
         console_process_input(unit);
@@ -2476,14 +2556,26 @@ static void console_carriage_return(struct LxaConUnit *unit)
 
 /*
  * Scroll a part of the raster; what becomes free gets the default background.
- * ScrollRaster() leaves an area that is not larger than the distance as it is:
- * then all of it becomes free (the last row, the last column).
+ * ScrollRaster() would report a line of an area that is not larger than the
+ * distance as damaged: such an area is only filled (the last row, the last
+ * column).
+ *
+ * In a simple refresh window ScrollRaster() moves the damage along and damages
+ * what comes out from under another window; the service repairs that.  It waits
+ * for the layer.  Without the layer (echo while another task holds it) only the
+ * text moves, and the service draws all of the window as soon as it can.
  */
 static void console_scroll_raster(struct LxaConUnit *unit, struct RastPort *rp,
                                   WORD dx, WORD dy, WORD x1, WORD y1, WORD x2, WORD y2)
 {
     WORD width = x2 - x1 + 1;
     WORD height = y2 - y1 + 1;
+    struct Layer *layer = rp->Layer;
+
+    if (unit->stale || (layer && unit->layer != layer)) {
+        unit->damaged = unit->stale = TRUE;
+        return;
+    }
 
     SetBPen(rp, unit->erase_pen);
     if (dx >= width || dx <= -width || dy >= height || dy <= -height) {
@@ -2492,6 +2584,8 @@ static void console_scroll_raster(struct LxaConUnit *unit, struct RastPort *rp,
         RectFill(rp, x1, y1, x2, y2);
     } else {
         ScrollRaster(rp, dx, dy, x1, y1, x2, y2);
+        if (layer && (layer->Flags & LAYERREFRESH) && !(layer->Flags & (LAYERSMART | LAYERSUPER)))
+            unit->damaged = TRUE;
     }
 }
 
@@ -2791,6 +2885,7 @@ static void console_insert_char(struct LxaConUnit *unit, int n)
     SetAPen(rp, unit->erase_pen);
     SetDrMd(rp, JAM2);
     console_scroll_raster(unit, rp, -(n * unit->cu.cu_XRSize), 0, x1, y1, x2, y2);
+    console_shift_line(unit, (WORD)(n * unit->cu.cu_XRSize) / unit->cu.cu_XRSize);
 }
 
 /*
@@ -2817,6 +2912,7 @@ static void console_delete_char(struct LxaConUnit *unit, int n)
     SetAPen(rp, unit->erase_pen);
     SetDrMd(rp, JAM2);
     console_scroll_raster(unit, rp, n * unit->cu.cu_XRSize, 0, x1, y1, x2, y2);
+    console_shift_line(unit, -((WORD)(n * unit->cu.cu_XRSize) / unit->cu.cu_XRSize));
 }
 
 /*
@@ -3851,9 +3947,20 @@ static BPTR __g_lxa_console_BeginIO ( register struct Library   *dev   __asm("a6
     ioreq->io_Error = 0;
     iostd->io_Actual = 0;
     if (unit) {
+        struct Layer *layer = NULL;
+
+        if (ioreq->io_Command == CMD_WRITE || ioreq->io_Command == CD_SETSCROLLBACKPOSITION) {
+            Forbid();
+            layer = console_window_layer(unit);
+            if (layer)
+                ObtainSemaphore(&layer->Lock);  /* before unit->lock, see there */
+            Permit();
+        }
         ObtainSemaphore(&unit->lock);
         unit->busy++;
+        unit->layer = layer;
         console_check_window(unit);
+        console_attempt_layer(unit);
     }
 
     /* The console follows the window's size even when the application's
