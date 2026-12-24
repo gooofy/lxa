@@ -173,6 +173,7 @@ From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-wor
 ### Phase 281 — KickPascal pilot
 **Class**: Compatibility. Objective: the user can spend an evening in KickPascal without hitting a wall.
 - [x] KickPascal's editor shows typed text as on 3.1 (golden `kickpascal-edit`; probes `console/gzzunit`, `partcell`, `linefeed`, `cursor`, `lastcol`, `edges`, `resize`, `resizecut`, `reopen`, `rpattrs`, `params`, `bigcount`, `bigcols`, `interrupt`, `locks`, `scrollrepair`).
+- [x] Room in the ROM (620 bytes were left): asl, commodities, iffparse and locale are disk libraries in `LIBS:` as on 3.1, with 3.1's library life cycle in exec (expunge by RemLibrary, by the last close and by a failing allocation; probes `exec/disklibs`, `bootlibs`, `diskversions`). ctest `rom_room_check` keeps at least 16 KB free.
 - [ ] KickPascal's compiler messages show as on 3.1: text, line feeds and cursor do; still open is that 3.1's console scrolls only the bitplanes it uses (the editor's status line, pens 1 on 2, stays behind as pens 0 on 2), lxa scrolls all of them.
 - [ ] The full workflow: type, compile, fix an error, run, save, restart, reload, run; a source saved on the reference loads on lxa.
 - [ ] (from Phase 270) The subprocess behaviour KickPascal's compile and run need (`CreateProc`/`Execute`/`SystemTagList`), fixed generally, not for KickPascal.
@@ -214,6 +215,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] (from Phase 237d) Real copper lists: ActiView and the cprlists MakeVPort()/MrgCop() build (Fish CopDis, GurusGuide copper list them; RadBoogie patches the BPL2PTL/COLOR01 moves of its LOFCprList). GfxBase->copinit exists since Phase 251 (3.1's 192-byte table, probe `graphics/copinit`) but nothing executes it.
 - [ ] `DisplayBeep` (screen flash plus optional host bell), `MoveScreen`/`ScreenPosition`, `ModifyProp` refresh, `RethinkDisplay`, `GT_FilterIMsg`/`GT_PostFilterIMsg`, `LoadView`, `RPTAG_DrawBounds`, layers SuperBitMap sync.
 - [ ] (from Phase 281) Drawing in a layer another task holds waits on 3.1 (RectFill, Text, ...); lxa's primitives take no lock, except ScrollRaster()/ScrollRasterBF(). `LockLayerRom()`/`UnlockLayerRom()` have to become real with it; extend the probe `layers/oplocks`.
+- [ ] (from Phase 281) `ScrollRaster()` in super bitmap layers: a distance equal to or larger than the area leaves the contents untouched on 3.1, lxa fills it with the background pen; a clip region that cuts the scrolled area and areas with a negative origin differ too.
 - [ ] Whatever else is in the stub inventory (Phase 203) for these libraries.
 - [ ] Gate: the stub inventory for intuition, graphics, gadtools and layers is empty.
 
@@ -246,6 +248,8 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] `options failat` without a number is error 45 on AmigaOS 3.1, but lxa accepts it as 0 (found while fixing rexx/rexxmast, commit 04cda3d; probe `rexx/failat`).
 - [ ] DOS volumes in DirectoryOpus' lister header: `Info()` returns `id_VolumeNode` since Phase 237c and `dopus-startup`'s header is pixel-identical now, but in `dopus-select` (listed, selected) the left header reads "HOME 3.1G" where 3.1 shows "APPS": on lxa the harness's `APPS:` is an assign into the host's `HOME:` volume, on the reference a volume of its own. Make it a volume on lxa, check why 3.1 shows no free space there, then remove the ignore regions of both goldens.
 - [ ] exec: `Cause` runs the handler immediately in the caller's context, without the softint queue and priorities; `SetExcept` defers a pending exception to the next task switch instead of raising it immediately.
+- [ ] (from Phase 281) exec: a task exception handler that signals its own exception is called once on 3.1, twice on lxa.
+- [ ] (from Phase 281) exec: after `Forbid()`, `Disable()`, `Signal()` of a higher-priority task, `Permit()`, `Enable()`, lxa switches tasks at `Enable()`; 3.1 has not switched by then.
 - [ ] console: `CDInputHandler` returns events unmodified.
 - [ ] console: raw event reports (`CSI n{`) carry the input event's own `ie_X;ie_Y` on 3.1 (0;0 for buttons, the deltas of a relative move), the same in plain and GimmeZeroZero windows; lxa reports the window's mouse position. IND_WRITEEVENT with RAWMOUSE and POINTERPOS events also leaves the pointer elsewhere than on 3.1. Needs a probe with the fix.
 - [ ] console: insert/delete character do not move the cells in the unit's text copy, so the repair of a simple refresh window redraws the old text.
@@ -349,6 +353,7 @@ KickPascal's part is done early, in Phase 281.
 ### Phase 274 — Performance (was legacy 163)
 - [ ] With deterministic time, wall time becomes measurable per scenario. Profile host overhead with `--profile` and set budgets per scenario.
 - [ ] **Emulated-cycle cost of ROM rendering** (found in Phase 201; every ROM cycle is now emulated time): an open menu re-renders all items on every VBlank (~80–500 K cycles per item); `RectFill`/`SetPixelDirect` and `Text()` still work pixel by pixel (~37 K cycles per character including menu overhead). Make rendering row/word based and repaint only the changed highlight. Measure with `lxa_get_idle_cycles()` and PC sampling (`tools/rom_symbolize.py`).
+- [ ] (from Phase 281) Window operations on overlapping simple refresh windows can take very long (161 s of emulated time in one test, cause unknown): find where the time goes.
 - [ ] Cheap speed wins, run early with Phase 276: start with the per-instruction debug callback `cpu_instr_callback` (about 36 % of a CPU-bound run).
 
 ### Phase 275 — CPU core evaluation (was legacy 172)
