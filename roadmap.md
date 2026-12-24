@@ -172,7 +172,7 @@ From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-wor
 
 ### Phase 281 — KickPascal pilot
 **Class**: Compatibility. Objective: the user can spend an evening in KickPascal without hitting a wall.
-- [x] KickPascal's editor shows typed text as on 3.1 (golden `kickpascal-edit`; probes `console/gzzunit`, `partcell`, `linefeed`, `cursor`, `lastcol`, `edges`, `resize`, `resizecut`, `reopen`, `rpattrs`, `params`, `bigcount`, `bigcols`, `interrupt`, `locks`).
+- [x] KickPascal's editor shows typed text as on 3.1 (golden `kickpascal-edit`; probes `console/gzzunit`, `partcell`, `linefeed`, `cursor`, `lastcol`, `edges`, `resize`, `resizecut`, `reopen`, `rpattrs`, `params`, `bigcount`, `bigcols`, `interrupt`, `locks`, `scrollrepair`).
 - [ ] KickPascal's compiler messages show as on 3.1: text, line feeds and cursor do; still open is that 3.1's console scrolls only the bitplanes it uses (the editor's status line, pens 1 on 2, stays behind as pens 0 on 2), lxa scrolls all of them.
 - [ ] The full workflow: type, compile, fix an error, run, save, restart, reload, run; a source saved on the reference loads on lxa.
 - [ ] (from Phase 270) The subprocess behaviour KickPascal's compile and run need (`CreateProc`/`Execute`/`SystemTagList`), fixed generally, not for KickPascal.
@@ -213,6 +213,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 **Class**: Compatibility. Golden residue moved to Phases 286 and 287, Fish cases to 288.
 - [ ] (from Phase 237d) Real copper lists: ActiView and the cprlists MakeVPort()/MrgCop() build (Fish CopDis, GurusGuide copper list them; RadBoogie patches the BPL2PTL/COLOR01 moves of its LOFCprList). GfxBase->copinit exists since Phase 251 (3.1's 192-byte table, probe `graphics/copinit`) but nothing executes it.
 - [ ] `DisplayBeep` (screen flash plus optional host bell), `MoveScreen`/`ScreenPosition`, `ModifyProp` refresh, `RethinkDisplay`, `GT_FilterIMsg`/`GT_PostFilterIMsg`, `LoadView`, `RPTAG_DrawBounds`, layers SuperBitMap sync.
+- [ ] (from Phase 281) Drawing in a layer another task holds waits on 3.1 (RectFill, Text, ...); lxa's primitives take no lock, except ScrollRaster()/ScrollRasterBF(). `LockLayerRom()`/`UnlockLayerRom()` have to become real with it; extend the probe `layers/oplocks`.
 - [ ] Whatever else is in the stub inventory (Phase 203) for these libraries.
 - [ ] Gate: the stub inventory for intuition, graphics, gadtools and layers is empty.
 

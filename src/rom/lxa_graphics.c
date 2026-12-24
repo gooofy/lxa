@@ -6435,32 +6435,49 @@ static struct BitMap * _graphics_AllocBitMap ( register struct GfxBase * GfxBase
 static VOID _graphics_FreeBitMap ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct BitMap * bm __asm("a0"));
 
+static struct Region * _graphics_NewRegion ( register struct GfxBase * GfxBase __asm("a6"));
+static VOID _graphics_DisposeRegion ( register struct GfxBase * GfxBase __asm("a6"),
+                                      register struct Region * region __asm("a0"));
+static BOOL _graphics_OrRectRegion ( register struct GfxBase * GfxBase __asm("a6"),
+                                     register struct Region * region __asm("a0"),
+                                     register CONST struct Rectangle * rectangle __asm("a1"));
+static BOOL _graphics_ClearRectRegion ( register struct GfxBase * GfxBase __asm("a6"),
+                                        register struct Region * region __asm("a0"),
+                                        register CONST struct Rectangle * rectangle __asm("a1"));
+
 /*
- * Move the contents of a rectangle (RastPort coordinates) of a layered
- * RastPort by (-dx,-dy) through the layer's ClipRects: visible parts on
+ * The area on the layer's bitmap, clipped to the layer.  Scrolling takes its
+ * coordinates from the layer's corner whatever ScrollLayer() did (AmigaOS 3.1,
+ * probe layers/scrolldamage); only filling the vacated strips goes by the
+ * scrolled origin, like all drawing.
+ */
+static BOOL gfx_scroll_area(const struct Layer *l, LONG xMin, LONG yMin, LONG xMax, LONG yMax,
+                            struct Rectangle *a)
+{
+    return ClipIntersectRects((WORD)(xMin + l->bounds.MinX), (WORD)(yMin + l->bounds.MinY),
+                              (WORD)(xMax + l->bounds.MinX), (WORD)(yMax + l->bounds.MinY),
+                              l->bounds.MinX, l->bounds.MinY, l->bounds.MaxX, l->bounds.MaxY,
+                              &a->MinX, &a->MinY, &a->MaxX, &a->MaxY);
+}
+
+/*
+ * Move the contents of a rectangle of a layered RastPort by (-dx,-dy) through the layer's ClipRects: visible parts on
  * the screen and SMART_REFRESH backing store both scroll (AmigaOS 3.1).
+ * Where the contents would come from a part that has none (obscured in a
+ * SIMPLE_REFRESH layer, outside the clip region), nothing is drawn.
  * The vacated strips are left to the caller.
  */
 static void gfx_scroll_layer(struct GfxBase *GfxBase, struct RastPort *rp, LONG dx, LONG dy,
                              LONG xMin, LONG yMin, LONG xMax, LONG yMax)
 {
     struct Layer *l = rp->Layer;
-    struct Rectangle a, lb;
+    struct Rectangle a;
     struct BitMap *img;
-    struct ClipRect *cr;
-    WORD w, h;
+    struct ClipRect *cr, *from;
 
-    a.MinX = (WORD)(xMin + LAYER_ORIGIN_X(l));
-    a.MinY = (WORD)(yMin + LAYER_ORIGIN_Y(l));
-    a.MaxX = (WORD)(xMax + LAYER_ORIGIN_X(l));
-    a.MaxY = (WORD)(yMax + LAYER_ORIGIN_Y(l));
-    lb = l->bounds;
-    if (!ClipIntersectRects(a.MinX, a.MinY, a.MaxX, a.MaxY, lb.MinX, lb.MinY, lb.MaxX, lb.MaxY,
-                            &a.MinX, &a.MinY, &a.MaxX, &a.MaxY))
+    if (!gfx_scroll_area(l, xMin, yMin, xMax, yMax, &a))
         return;
-    w = a.MaxX - a.MinX + 1;
-    h = a.MaxY - a.MinY + 1;
-    img = _graphics_AllocBitMap(GfxBase, w, h, rp->BitMap->Depth, BMF_CLEAR,
+    img = _graphics_AllocBitMap(GfxBase, a.MaxX - a.MinX + 1, a.MaxY - a.MinY + 1, rp->BitMap->Depth, 0,
                                 lxa_rtg_is(rp->BitMap) ? rp->BitMap : NULL);
     if (!img)
         return;
@@ -6480,39 +6497,139 @@ static void gfx_scroll_layer(struct GfxBase *GfxBase, struct RastPort *rp, LONG 
                                 is.MaxX - is.MinX + 1, is.MaxY - is.MinY + 1, 0xC0, 0xFF, NULL);
     }
 
+    for (from = l->ClipRect; from; from = from->Next)
+    {
+        struct Rectangle to;
+
+        if (from->obscured && !from->BitMap)
+            continue;
+        /* where this part of the area goes, as far as that is in the area */
+        if (!ClipIntersectRects(a.MinX, a.MinY, a.MaxX, a.MaxY, from->bounds.MinX, from->bounds.MinY,
+                                from->bounds.MaxX, from->bounds.MaxY, &to.MinX, &to.MinY, &to.MaxX, &to.MaxY) ||
+            !ClipIntersectRects((WORD)(to.MinX - dx), (WORD)(to.MinY - dy), (WORD)(to.MaxX - dx), (WORD)(to.MaxY - dy),
+                                a.MinX, a.MinY, a.MaxX, a.MaxY, &to.MinX, &to.MinY, &to.MaxX, &to.MaxY))
+            continue;
+
+        for (cr = l->ClipRect; cr; cr = cr->Next)
+        {
+            struct Rectangle is;
+            WORD ox = 0, oy = 0;
+
+            if (cr->obscured && !cr->BitMap)
+                continue;
+            if (!ClipIntersectRects(to.MinX, to.MinY, to.MaxX, to.MaxY, cr->bounds.MinX, cr->bounds.MinY,
+                                    cr->bounds.MaxX, cr->bounds.MaxY, &is.MinX, &is.MinY, &is.MaxX, &is.MaxY))
+                continue;
+            if (cr->obscured)
+            {
+                ox = cr->bounds.MinX;
+                oy = cr->bounds.MinY;
+            }
+            _graphics_BltBitMap(GfxBase, img, is.MinX + dx - a.MinX, is.MinY + dy - a.MinY,
+                                cr->obscured ? cr->BitMap : rp->BitMap, is.MinX - ox, is.MinY - oy,
+                                is.MaxX - is.MinX + 1, is.MaxY - is.MinY + 1, 0xC0, 0xFF, NULL);
+        }
+    }
+    _graphics_FreeBitMap(GfxBase, img);
+}
+
+/* add the visible parts of a rectangle (bitmap coordinates) to the damage */
+static void gfx_damage_visible(struct GfxBase *GfxBase, struct Layer *l, const struct Rectangle *r)
+{
+    struct ClipRect *cr;
+
     for (cr = l->ClipRect; cr; cr = cr->Next)
     {
         struct Rectangle is;
-        struct BitMap *dst;
-        WORD ox, oy;
 
-        if (!ClipIntersectRects(a.MinX, a.MinY, a.MaxX, a.MaxY, cr->bounds.MinX, cr->bounds.MinY,
+        if (cr->obscured ||
+            !ClipIntersectRects(r->MinX, r->MinY, r->MaxX, r->MaxY, cr->bounds.MinX, cr->bounds.MinY,
                                 cr->bounds.MaxX, cr->bounds.MaxY, &is.MinX, &is.MinY, &is.MaxX, &is.MaxY))
             continue;
-        /* the part of this ClipRect whose source lies inside the area */
-        if (!ClipIntersectRects(is.MinX, is.MinY, is.MaxX, is.MaxY,
-                                (WORD)(a.MinX - dx), (WORD)(a.MinY - dy), (WORD)(a.MaxX - dx), (WORD)(a.MaxY - dy),
-                                &is.MinX, &is.MinY, &is.MaxX, &is.MaxY))
-            continue;
-        if (!cr->obscured)
-        {
-            dst = rp->BitMap;
-            ox = 0;
-            oy = 0;
-        }
-        else if (cr->BitMap)
-        {
-            dst = cr->BitMap;
-            ox = cr->bounds.MinX;
-            oy = cr->bounds.MinY;
-        }
-        else
-            continue;
-        _graphics_BltBitMap(GfxBase, img, is.MinX + dx - a.MinX, is.MinY + dy - a.MinY,
-                            dst, is.MinX - ox, is.MinY - oy,
-                            is.MaxX - is.MinX + 1, is.MaxY - is.MinY + 1, 0xC0, 0xFF, NULL);
+        is.MinX -= l->bounds.MinX;
+        is.MaxX -= l->bounds.MinX;
+        is.MinY -= l->bounds.MinY;
+        is.MaxY -= l->bounds.MinY;
+        _graphics_OrRectRegion(GfxBase, l->DamageList, &is);
+        l->Flags |= LAYERREFRESH;
     }
-    _graphics_FreeBitMap(GfxBase, img);
+}
+
+/*
+ * The damage of a SIMPLE_REFRESH layer whose contents scroll by (-dx,-dy), as
+ * AmigaOS 3.1 keeps it (probe layers/scrolldamage): what is damaged inside the
+ * area moves along, and what comes from a part without contents is damaged
+ * too, both where they arrive in a visible part.  The old damage stays; so
+ * does all of it between BeginUpdate() and EndUpdate().
+ * To be called before the contents move, with the layer locked.
+ */
+static void gfx_scroll_damage(struct GfxBase *GfxBase, struct Layer *l, LONG dx, LONG dy,
+                              LONG xMin, LONG yMin, LONG xMax, LONG yMax)
+{
+    struct Region *lost;
+    struct RegionRectangle *rr;
+    struct ClipRect *cr;
+    struct Rectangle a, r;
+    LONG w, h;
+
+    if ((l->Flags & (LAYERSMART | LAYERSUPER | LAYERUPDATING)) || !l->DamageList ||
+        !gfx_scroll_area(l, xMin, yMin, xMax, yMax, &a))
+        return;
+
+    w = a.MaxX - a.MinX + 1;
+    h = a.MaxY - a.MinY + 1;
+    if (dx >= w || dx <= -w || dy >= h || dy <= -h)
+    {
+        /* nothing is left of the contents; 3.1 reports the line (or the
+         * pixel) that a distance shorter by one would have moved */
+        r = a;
+        if (dx > 0)
+            r.MaxX -= dx < w ? dx : w - 1;
+        else
+            r.MinX += -dx < w ? -dx : w - 1;
+        if (dy > 0)
+            r.MaxY -= dy < h ? dy : h - 1;
+        else
+            r.MinY += -dy < h ? -dy : h - 1;
+        gfx_damage_visible(GfxBase, l, &r);
+        return;
+    }
+
+    /* the usual case: all of it is visible and nothing damaged */
+    if (!l->DamageList->RegionRectangle)
+    {
+        for (cr = l->ClipRect; cr; cr = cr->Next)
+            if (!cr->obscured && cr->bounds.MinX <= a.MinX && cr->bounds.MinY <= a.MinY &&
+                cr->bounds.MaxX >= a.MaxX && cr->bounds.MaxY >= a.MaxY)
+                return;
+    }
+
+    lost = _graphics_NewRegion(GfxBase);
+    if (!lost)
+        return;
+    _graphics_OrRectRegion(GfxBase, lost, &a);
+    for (cr = l->ClipRect; cr; cr = cr->Next)
+        if (!cr->obscured)
+            _graphics_ClearRectRegion(GfxBase, lost, &cr->bounds);
+    for (rr = l->DamageList->RegionRectangle; rr; rr = rr->Next)
+    {
+        WORD ox = l->bounds.MinX + l->DamageList->bounds.MinX;
+        WORD oy = l->bounds.MinY + l->DamageList->bounds.MinY;
+
+        if (ClipIntersectRects(rr->bounds.MinX + ox, rr->bounds.MinY + oy, rr->bounds.MaxX + ox, rr->bounds.MaxY + oy,
+                               a.MinX, a.MinY, a.MaxX, a.MaxY, &r.MinX, &r.MinY, &r.MaxX, &r.MaxY))
+            _graphics_OrRectRegion(GfxBase, lost, &r);
+    }
+    for (rr = lost->RegionRectangle; rr; rr = rr->Next)
+    {
+        WORD ox = lost->bounds.MinX - dx;
+        WORD oy = lost->bounds.MinY - dy;
+
+        if (ClipIntersectRects(rr->bounds.MinX + ox, rr->bounds.MinY + oy, rr->bounds.MaxX + ox, rr->bounds.MaxY + oy,
+                               a.MinX, a.MinY, a.MaxX, a.MaxY, &r.MinX, &r.MinY, &r.MaxX, &r.MaxY))
+            gfx_damage_visible(GfxBase, l, &r);
+    }
+    _graphics_DisposeRegion(GfxBase, lost);
 }
 
 /*
@@ -6537,6 +6654,100 @@ static void gfx_app_charge(ULONG base_us, LONG w, LONG h, struct RastPort *rp, A
     emucall2(EMU_CALL_GFX_CHARGE, base_us, words);
 }
 
+/* what becomes free: the background pen (no outline, and the line state of
+ * the RastPort is left alone), or for ScrollRasterBF() EraseRect() */
+static void gfx_scroll_vacate(struct GfxBase *GfxBase, struct RastPort *rp, BOOL erase,
+                              LONG xMin, LONG yMin, LONG xMax, LONG yMax)
+{
+    BYTE savedAPen = rp->FgPen;
+    UWORD savedFlags = rp->Flags;
+
+    if (erase)
+    {
+        _graphics_EraseRect(GfxBase, rp, xMin, yMin, xMax, yMax);
+        return;
+    }
+    rp->FgPen = rp->BgPen;
+    rp->Flags &= ~AREAOUTLINE;
+    _graphics_RectFill(GfxBase, rp, xMin, yMin, xMax, yMax);
+    rp->FgPen = savedAPen;
+    rp->Flags = savedFlags;
+}
+
+/*
+ * ScrollRaster() and ScrollRasterBF(): dx > 0 moves the contents left, dy > 0
+ * up.  A distance that is not smaller than the area empties it in a layer; a
+ * RastPort without one is left untouched then (probe layers/scrolldamage).
+ */
+static void gfx_scroll_raster(struct GfxBase *GfxBase, struct RastPort *rp, LONG dx, LONG dy,
+                              LONG xMin, LONG yMin, LONG xMax, LONG yMax, BOOL erase)
+{
+    struct Layer *l = rp->Layer;
+    LONG width, height;
+    BOOL all;
+
+    if (l)
+    {
+        /* the rectangle is clipped to the layer first (3.1): the vacated
+         * strips lie inside the layer */
+        ObtainSemaphore(&l->Lock);
+        if (xMin < 0)
+            xMin = 0;
+        if (yMin < 0)
+            yMin = 0;
+        if (xMax > l->bounds.MaxX - l->bounds.MinX)
+            xMax = l->bounds.MaxX - l->bounds.MinX;
+        if (yMax > l->bounds.MaxY - l->bounds.MinY)
+            yMax = l->bounds.MaxY - l->bounds.MinY;
+    }
+    else if (erase)
+    {
+        if (xMax >= (LONG)gfx_bm_width(rp->BitMap))
+            xMax = (LONG)gfx_bm_width(rp->BitMap) - 1;
+        if (yMax >= rp->BitMap->Rows)
+            yMax = rp->BitMap->Rows - 1;
+    }
+
+    width = xMax - xMin + 1;
+    height = yMax - yMin + 1;
+    all = dx >= width || dx <= -width || dy >= height || dy <= -height;
+
+    if (width > 0 && height > 0 && (dx || dy) && (l || !all))
+    {
+        if (l)
+        {
+            gfx_scroll_damage(GfxBase, l, dx, dy, xMin, yMin, xMax, yMax);
+            if (!all)
+                gfx_scroll_layer(GfxBase, rp, dx, dy, xMin, yMin, xMax, yMax);
+        }
+        else
+        {
+            _graphics_BltBitMap(GfxBase, rp->BitMap, dx > 0 ? xMin + dx : xMin, dy > 0 ? yMin + dy : yMin,
+                                rp->BitMap, dx < 0 ? xMin - dx : xMin, dy < 0 ? yMin - dy : yMin,
+                                width - (dx < 0 ? -dx : dx), height - (dy < 0 ? -dy : dy), 0xC0, 0xFF, NULL);
+        }
+
+        if (all)
+        {
+            gfx_scroll_vacate(GfxBase, rp, erase, xMin, yMin, xMax, yMax);
+        }
+        else
+        {
+            if (dx > 0)
+                gfx_scroll_vacate(GfxBase, rp, erase, xMax - dx + 1, yMin, xMax, yMax);
+            else if (dx < 0)
+                gfx_scroll_vacate(GfxBase, rp, erase, xMin, yMin, xMin - dx - 1, yMax);
+            if (dy > 0)
+                gfx_scroll_vacate(GfxBase, rp, erase, xMin, yMax - dy + 1, xMax, yMax);
+            else if (dy < 0)
+                gfx_scroll_vacate(GfxBase, rp, erase, xMin, yMin, xMax, yMin - dy - 1);
+        }
+    }
+
+    if (l)
+        ReleaseSemaphore(&l->Lock);
+}
+
 static VOID _graphics_ScrollRaster ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct RastPort * rp __asm("a1"),
                                                         register LONG dx __asm("d0"),
@@ -6546,13 +6757,6 @@ static VOID _graphics_ScrollRaster ( register struct GfxBase * GfxBase __asm("a6
                                                         register LONG xMax __asm("d4"),
                                                         register LONG yMax __asm("d5"))
 {
-    struct BitMap *bm;
-    LONG srcX, srcY, destX, destY;
-    LONG width, height;
-    LONG clearX1, clearY1, clearX2, clearY2;
-    BYTE savedAPen;
-    UWORD savedFlags;
-
     gfx_app_charge(500, 0, 0, rp, __builtin_return_address(0));
 
     /* GCC m68k inline stubs may use move.w for d-register args, leaving
@@ -6571,106 +6775,8 @@ static VOID _graphics_ScrollRaster ( register struct GfxBase * GfxBase __asm("a6
         DPRINTF(LOG_ERROR, "_graphics: ScrollRaster() NULL rp or bitmap\n");
         return;
     }
-    
-    bm = rp->BitMap;
 
-    /* in a layer the rectangle is clipped to the layer first (3.1): the
-     * vacated strips lie inside the layer */
-    if (rp->Layer)
-    {
-        struct Layer *l = rp->Layer;
-        LONG lx0 = l->Scroll_X, ly0 = l->Scroll_Y;
-        LONG lx1 = lx0 + l->bounds.MaxX - l->bounds.MinX;
-        LONG ly1 = ly0 + l->bounds.MaxY - l->bounds.MinY;
-        if (xMin < lx0) xMin = lx0;
-        if (yMin < ly0) yMin = ly0;
-        if (xMax > lx1) xMax = lx1;
-        if (yMax > ly1) yMax = ly1;
-        if (xMin > xMax || yMin > yMax)
-            return;
-    }
-
-    /* Calculate the source and destination regions */
-    width = xMax - xMin + 1;
-    height = yMax - yMin + 1;
-    
-    /* AmigaOS 3.1 (observed on the reference) leaves the area untouched
-     * when the scroll distance is not smaller than the area: nothing is
-     * moved and nothing is cleared. */
-    if (dx >= width || dx <= -width || dy >= height || dy <= -height)
-        return;
-    
-    /* Calculate source and destination coordinates for the blit */
-    /* Positive dx = scroll right (content moves left), negative dx = scroll left */
-    /* Positive dy = scroll down (content moves up), negative dy = scroll up */
-    
-    if (dx > 0) {
-        /* Content moves left (we're scrolling right) */
-        srcX = xMin + dx;
-        destX = xMin;
-        width -= dx;
-        clearX1 = xMax - dx + 1;
-        clearX2 = xMax;
-    } else if (dx < 0) {
-        /* Content moves right (we're scrolling left) */
-        srcX = xMin;
-        destX = xMin - dx;
-        width += dx;
-        clearX1 = xMin;
-        clearX2 = xMin - dx - 1;
-    } else {
-        srcX = xMin;
-        destX = xMin;
-        clearX1 = clearX2 = -1;  /* No horizontal clear needed */
-    }
-    
-    if (dy > 0) {
-        /* Content moves up (we're scrolling down) */
-        srcY = yMin + dy;
-        destY = yMin;
-        height -= dy;
-        clearY1 = yMax - dy + 1;
-        clearY2 = yMax;
-    } else if (dy < 0) {
-        /* Content moves down (we're scrolling up) */
-        srcY = yMin;
-        destY = yMin - dy;
-        height += dy;
-        clearY1 = yMin;
-        clearY2 = yMin - dy - 1;
-    } else {
-        srcY = yMin;
-        destY = yMin;
-        clearY1 = clearY2 = -1;  /* No vertical clear needed */
-    }
-    
-    /* Perform the blit if there's any content to move */
-    if (rp->Layer)
-        gfx_scroll_layer(GfxBase, rp, dx, dy, xMin, yMin, xMax, yMax);
-    else if (width > 0 && height > 0) {
-        _graphics_BltBitMap(GfxBase, bm, srcX, srcY, bm, destX, destY, 
-                           width, height, 0xC0, 0xFF, NULL);  /* 0xC0 = copy minterm */
-    }
-    
-    /* Clear the exposed area with background pen (no outline, and the
-     * line state of the RastPort is left alone) */
-    savedAPen = rp->FgPen;
-    savedFlags = rp->Flags;
-    rp->FgPen = rp->BgPen;
-    rp->Flags &= ~AREAOUTLINE;
-
-    /* Clear horizontal strip if dx != 0 */
-    if (dx != 0 && clearX1 >= xMin && clearX2 <= xMax) {
-        _graphics_RectFill(GfxBase, rp, clearX1, yMin, clearX2, yMax);
-    }
-    
-    /* Clear vertical strip if dy != 0 */
-    if (dy != 0 && clearY1 >= yMin && clearY2 <= yMax) {
-        _graphics_RectFill(GfxBase, rp, xMin, clearY1, xMax, clearY2);
-    }
-
-    rp->FgPen = savedAPen;
-    rp->Flags = savedFlags;
+    gfx_scroll_raster(GfxBase, rp, dx, dy, xMin, yMin, xMax, yMax, FALSE);
 }
 
 static VOID _graphics_WaitBOVP ( register struct GfxBase * GfxBase __asm("a6"),
@@ -11384,11 +11490,6 @@ static VOID _graphics_ScrollRasterBF ( register struct GfxBase * GfxBase __asm("
                                                         register LONG xMax __asm("d4"),
                                                         register LONG yMax __asm("d5"))
 {
-    struct BitMap *bm;
-    LONG srcX, srcY, destX, destY;
-    LONG width, height;
-    LONG absdx, absdy;
-
     /* GCC m68k inline stubs may use move.w for d-register args, leaving
      * upper 16 bits with garbage.  Sign-extend from WORD to LONG. */
     dx   = (LONG)(WORD)dx;
@@ -11405,100 +11506,8 @@ static VOID _graphics_ScrollRasterBF ( register struct GfxBase * GfxBase __asm("
         DPRINTF(LOG_DEBUG, "_graphics: ScrollRasterBF() NULL rp or bitmap\n");
         return;
     }
-    
-    /* Validate bounds */
-    if (xMin > xMax || yMin > yMax)
-        return;
-    
-    bm = rp->BitMap;
-    
-    /* Adjust bounds based on layer or bitmap */
-    if (rp->Layer) {
-        struct Layer *L = rp->Layer;
-        LONG layerWidth = L->bounds.MaxX - L->bounds.MinX;
-        LONG layerHeight = L->bounds.MaxY - L->bounds.MinY;
-        
-        if (xMax > layerWidth)
-            xMax = layerWidth;
-        if (yMax > layerHeight)
-            yMax = layerHeight;
-    } else {
-        LONG bmWidth = gfx_bm_width(bm);
-        LONG bmHeight = bm->Rows;
-        
-        if (xMax >= bmWidth)
-            xMax = bmWidth - 1;
-        if (yMax >= bmHeight)
-            yMax = bmHeight - 1;
-    }
-    
-    width = xMax - xMin + 1;
-    height = yMax - yMin + 1;
-    
-    if (width < 1 || height < 1)
-        return;
-    
-    absdx = (dx >= 0) ? dx : -dx;
-    absdy = (dy >= 0) ? dy : -dy;
-    
-    /* If scroll amount exceeds the area, just erase the entire area */
-    if (absdx >= width || absdy >= height) {
-        _graphics_EraseRect(GfxBase, rp, xMin, yMin, xMax, yMax);
-        return;
-    }
-    
-    /* Calculate source and destination coordinates for the blit */
-    /* Positive dx = scroll right (content moves left), negative dx = scroll left */
-    /* Positive dy = scroll down (content moves up), negative dy = scroll up */
-    
-    srcX = xMin;
-    srcY = yMin;
-    destX = xMin;
-    destY = yMin;
-    
-    if (dx > 0) {
-        srcX = xMin + dx;
-        destX = xMin;
-    } else if (dx < 0) {
-        srcX = xMin;
-        destX = xMin - dx;
-    }
-    
-    if (dy > 0) {
-        srcY = yMin + dy;
-        destY = yMin;
-    } else if (dy < 0) {
-        srcY = yMin;
-        destY = yMin - dy;
-    }
-    
-    /* Perform the blit if there's any content to move */
-    if (rp->Layer)
-        gfx_scroll_layer(GfxBase, rp, dx, dy, xMin, yMin, xMax, yMax);
-    else if ((width - absdx) > 0 && (height - absdy) > 0) {
-        _graphics_BltBitMap(GfxBase, bm, srcX, srcY, bm, destX, destY, 
-                           width - absdx, height - absdy, 0xC0, 0xFF, NULL);
-    }
-    
-    /* Erase the exposed areas using EraseRect (respects BackFill hook) */
-    
-    /* Horizontal strip */
-    if (dx > 0) {
-        /* Scrolled towards left, clearing on the right */
-        _graphics_EraseRect(GfxBase, rp, xMax - dx + 1, yMin, xMax, yMax);
-    } else if (dx < 0) {
-        /* Scrolled towards right, clearing on the left */
-        _graphics_EraseRect(GfxBase, rp, xMin, yMin, xMin - dx - 1, yMax);
-    }
-    
-    /* Vertical strip */
-    if (dy > 0) {
-        /* Scrolled up, clearing on the bottom */
-        _graphics_EraseRect(GfxBase, rp, xMin, yMax - dy + 1, xMax, yMax);
-    } else if (dy < 0) {
-        /* Scrolled down, clearing on the top */
-        _graphics_EraseRect(GfxBase, rp, xMin, yMin, xMax, yMin - dy - 1);
-    }
+
+    gfx_scroll_raster(GfxBase, rp, dx, dy, xMin, yMin, xMax, yMax, TRUE);
 }
 
 static LONG _graphics_FindColor ( register struct GfxBase * GfxBase __asm("a6"),

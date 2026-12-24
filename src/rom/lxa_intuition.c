@@ -17539,11 +17539,12 @@ VOID _intuition_ScrollWindowRaster ( register struct IntuitionBase * IntuitionBa
         return;
     }
     
-    /* Call graphics.library ScrollRaster to perform the actual scrolling */
-    if (GfxBase)
-    {
-        ScrollRaster(win->RPort, dx, dy, xMin, yMin, xMax, yMax);
-    }
+    /* damage is reported, whether it is new or not (AmigaOS 3.1, probe
+     * intuition/scrollwin) */
+    ScrollRasterBF(win->RPort, dx, dy, xMin, yMin, xMax, yMax);
+    if (win->WLayer && (win->WLayer->Flags & LAYERREFRESH) &&
+        !(win->WLayer->Flags & (LAYERSMART | LAYERSUPER)))
+        lxa_notify_window_refresh(win);
 }
 
 VOID _intuition_LendMenus ( register struct IntuitionBase * IntuitionBase __asm("a6"),

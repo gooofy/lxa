@@ -1,0 +1,14 @@
+-- ScrollWindowRaster, simple refresh
+ messages before=0 messages after=1 LAYERREFRESH=1 damage=1 box=40,35,60x10 beside=3122312231223122312200 under=31223122112-1-1-1-1-1-1-12200 refreshed=31223122000-1-1-1-1-1-1-12200 
+-- ScrollRaster, simple refresh
+ messages before=0 messages after=0 LAYERREFRESH=1 damage=1 box=40,35,60x10 beside=3122312231223122312233 under=31223122112-1-1-1-1-1-1-12233 refreshed=31223122000-1-1-1-1-1-1-12233 
+-- ScrollRasterBF, simple refresh
+ messages before=0 messages after=0 LAYERREFRESH=1 damage=1 box=40,35,60x10 beside=3122312231223122312200 under=31223122112-1-1-1-1-1-1-12200 refreshed=31223122000-1-1-1-1-1-1-12200 
+-- ScrollWindowRaster, simple refresh, damaged
+ messages before=1 messages after=1 LAYERREFRESH=1 damage=1 box=40,5,60x40 beside=3122312231223122312200 under=00000122112-1-1-1-1-1-1-12200 refreshed=00000000000-1-1-1-1-1-1-12200 
+-- ScrollRaster, simple refresh, damaged
+ messages before=1 messages after=0 LAYERREFRESH=1 damage=1 box=40,5,60x40 beside=3122312231223122312233 under=00000122112-1-1-1-1-1-1-12233 refreshed=00000000000-1-1-1-1-1-1-12233 
+-- ScrollRasterBF, simple refresh, damaged
+ messages before=1 messages after=0 LAYERREFRESH=1 damage=1 box=40,5,60x40 beside=3122312231223122312200 under=00000122112-1-1-1-1-1-1-12200 refreshed=00000000000-1-1-1-1-1-1-12200 
+-- ScrollWindowRaster, smart refresh
+ messages before=0 messages after=0 LAYERREFRESH=0 damage=0 beside=3122312231223122312200 under=3122312231223122312200 refreshed=3122312231223122312200
