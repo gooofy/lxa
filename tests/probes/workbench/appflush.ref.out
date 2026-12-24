@@ -1,0 +1,5 @@
+AddAppMenuItem = non-NULL
+AddAppIcon = non-NULL
+workbench.library again = non-NULL
+RemoveAppMenuItem = TRUE
+RemoveAppIcon = TRUE

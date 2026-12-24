@@ -640,41 +640,6 @@ static struct lxa_workbench_app_object *workbench_find_drop_zone_hit(struct Work
     return NULL;
 }
 
-static VOID workbench_cleanup_base(struct WorkbenchBase *wbb)
-{
-    struct lxa_workbench_app_object *obj;
-    struct lxa_workbench_app_object *next;
-    struct lxa_workbench_list_owner *owner;
-    struct lxa_workbench_list_owner *owner_next;
-
-    if (!wbb)
-        return;
-
-    obj = (struct lxa_workbench_app_object *)GETHEAD(&wbb->app_objects);
-    while (obj)
-    {
-        next = (struct lxa_workbench_app_object *)GETSUCC(&obj->node);
-        Remove(&obj->node);
-        workbench_free_string(obj->name);
-        FreeMem(obj, sizeof(*obj));
-        obj = next;
-    }
-
-    workbench_free_path_list(&wbb->open_drawers);
-    workbench_free_path_list(&wbb->selected_icons);
-    workbench_free_path_list(&wbb->hidden_devices);
-    workbench_free_path_list(&wbb->program_list);
-
-    owner = (struct lxa_workbench_list_owner *)wbb->setup_cleanup_hooks.lh_Head;
-    while ((struct Node *)owner != (struct Node *)&wbb->setup_cleanup_hooks.lh_Tail)
-    {
-        owner_next = (struct lxa_workbench_list_owner *)owner->node.ln_Succ;
-        Remove((struct Node *)owner);
-        FreeMem(owner, sizeof(*owner));
-        owner = owner_next;
-    }
-}
-
 static VOID workbench_init_app_list(struct WorkbenchBase *wbb)
 {
     if (!wbb)
@@ -775,9 +740,10 @@ struct WorkbenchBase * __g_lxa_workbench_InitLib ( register struct WorkbenchBase
     return wbb;
 }
 
+/* In the ROM: never expunged.  AppWindows and AppIcons stay while no program
+ * has the library open (probe workbench/appflush). */
 BPTR __g_lxa_workbench_ExpungeLib ( register struct WorkbenchBase *wbb __asm("a6") )
 {
-    workbench_cleanup_base(wbb);
     return 0;
 }
 
