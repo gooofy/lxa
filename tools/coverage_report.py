@@ -57,16 +57,18 @@ def lib_objects(lib):
 # --------------------------------------------------------------------------
 
 def rom_objects(build):
-    """[(base_address, object_path)] from the ROM linker map."""
+    """[(base_address, object_path)] from the ROM linker map.  An object with
+    a second, small .text section (lxa_intuition.o) is listed there twice;
+    the offsets of its symbols belong to the large one."""
     mp = os.path.join(build, "target", "rom", "lxa.rom.map")
-    res = []
+    res = {}
     rx = re.compile(r"^ \.text\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)\s+(\S+\.o)\s*$")
     with open(mp) as f:
         for line in f:
             m = rx.match(line)
-            if m and int(m.group(2), 16) > 0:
-                res.append((int(m.group(1), 16), m.group(3)))
-    return res
+            if m and int(m.group(2), 16) > res.get(m.group(3), (0, 0))[0]:
+                res[m.group(3)] = (int(m.group(2), 16), int(m.group(1), 16))
+    return [(base, obj) for obj, (_, base) in res.items()]
 
 
 def load_bitmap(path):
@@ -258,6 +260,17 @@ def disk_libraries(root):
     return set(re.findall(r"add_disk_library\(\w+\s+(\w+)\.(?:library|device)", txt))
 
 
+def disklib_symbols(build, root):
+    """{lib: {function: True}} of the built disk libraries (their symbol
+    hunks), so that an LVO without a function shows up as such."""
+    res = {}
+    for lib in disk_libraries(root):
+        path = os.path.join(build, "target", "sys", "Libs", lib + ".library")
+        if os.path.exists(path):
+            res[lib] = {name: True for name in object_functions(path)}
+    return res
+
+
 def load_disklibs(out):
     """{(libname_without_suffix, lvo): hit} from disklibs.cov records."""
     res = {}
@@ -275,7 +288,7 @@ def load_disklibs(out):
     return res
 
 
-def lvo_table(symbols, root, measured, disk_hits=None):
+def lvo_table(symbols, root, measured, disk_hits=None, disk_symbols=None):
     """One row per (library, LVO).  Pragma aliases that share an offset
     (DoPkt0..4, System/SystemTagList, *TagList/*A pairs) are one LVO."""
     pragmas = parse_pragmas()
@@ -287,6 +300,8 @@ def lvo_table(symbols, root, measured, disk_hits=None):
         syms = {}
         for o in lib_objects(lib):
             syms.update(symbols.get(o, {}))
+        if lib in disk:
+            syms.update((disk_symbols or {}).get(lib, {}))
         norm = {s.lstrip("_"): s for s in syms}
         by_lvo = defaultdict(list)
         for lvo, func in entries:
@@ -300,7 +315,9 @@ def lvo_table(symbols, root, measured, disk_hits=None):
                         impl.append(s)
             if lib in disk:
                 hit = (disk_hits or {}).get((lib, lvo))
-                if hit is None:
+                if not impl and lib in (disk_symbols or {}):
+                    status = "no ROM symbol"
+                elif hit is None:
                     status = "disk library (not loaded)"
                 elif hit:
                     status = "tested"
@@ -334,9 +351,9 @@ def write_lvo(table, root):
                 "*tested* when the full test suite executes the entry of its ROM\n"
                 "implementation. LVO list: NDK 3.2 pragmas, so V44+ (OS 3.5-3.2) functions\n"
                 "such as exec MinList helpers or utility Strncpy appear as well; lxa targets\n"
-                "the V40 (OS 3.1) API first. Disk libraries (rexxsyslib, amigaguide,\n"
-                "datatypes) are measured through their RAM jump tables; *not loaded*\n"
-                "means no test ever opened the library.\n\n")
+                "the V40 (OS 3.1) API first. Disk libraries (asl, datatypes, locale, ...:\n"
+                "add_disk_library() in sys/CMakeLists.txt) are measured through their RAM\n"
+                "jump tables; *not loaded* means no test ever opened the library.\n\n")
         tot = defaultdict(int)
         f.write("| Library | " + " | ".join(statuses) + " |\n|---|" + "---|" * len(statuses) + "\n")
         for lib in sorted(per_lib):
@@ -351,7 +368,7 @@ def write_lvo(table, root):
                 continue
             f.write("- **%s**: %s\n" % (lib, ", ".join(
                 "%s%s" % (e["function"], "" if e["status"] == "untested" else "*") for e in miss)))
-        f.write("\n`*` = no implementing symbol found in the ROM object.\n")
+        f.write("\n`*` = no implementing symbol found in the ROM object or disk library.\n")
     return tot
 
 
@@ -391,7 +408,8 @@ def main():
     allf.update(host_funcs)
     write_lcov(os.path.join(out, "lxa.info"), merge(rom_lines, host_lines), allf, "lxa")
     write_html(os.path.join(out, "index.html"), [("ROM", rom_lines), ("host", host_lines)])
-    tot = write_lvo(lvo_table(symbols, root, bool(bitmap), load_disklibs(out)), root)
+    tot = write_lvo(lvo_table(symbols, root, bool(bitmap), load_disklibs(out),
+                              disklib_symbols(build, root)), root)
 
     rf, rh = totals(rom_lines)
     hf, hh = totals(host_lines)

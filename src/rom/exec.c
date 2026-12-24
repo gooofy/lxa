@@ -124,12 +124,8 @@ extern struct Resident *__lxa_icon_ROMTag;
 extern struct Resident *__lxa_diskfont_ROMTag;
 extern struct Resident *__lxa_keymap_ROMTag;
 extern struct Resident *__lxa_translator_ROMTag;
-extern struct Resident *__lxa_locale_ROMTag;
 extern struct Resident *__lxa_gadtools_ROMTag;
 extern struct Resident *__lxa_workbench_ROMTag;
-extern struct Resident *__lxa_asl_ROMTag;
-extern struct Resident *__lxa_iffparse_ROMTag;
-extern struct Resident *__lxa_commodities_ROMTag;
 extern struct Resident *__lxa_input_ROMTag;
 extern struct Resident *__lxa_console_ROMTag;
 extern struct Resident *__lxa_timer_ROMTag;
@@ -798,7 +794,7 @@ static void exec_finish_interrupt_dispatch(struct Interrupt *interrupt)
         interrupt->is_Node.ln_Type = NT_INTERRUPT;
 }
 
-static struct Resident *g_ResidentModules[37];
+static struct Resident *g_ResidentModules[33];
 
 /* exec's own RomTag: FindResident("exec.library") finds it on AmigaOS
  * (reference-verified, Tests/Probes/exec/libraries).  rt_Flags 0: lxa
@@ -945,10 +941,8 @@ struct Library         *IconBase;
 struct Library         *DiskfontBase;
 struct Library         *KeymapBase;
 struct Library         *TranslatorBase;
-struct Library         *LocaleBase;
 struct Library         *GadToolsBase;
 struct Library         *WorkbenchBase;
-struct Library         *AslBase;
 struct Library         *DeviceInputBase;
 struct Library         *DeviceConsoleBase;
 struct Library         *DeviceTimerBase;
@@ -1995,6 +1989,34 @@ static LONG exec_call_mem_handler (struct ExecBase *SysBase, struct Interrupt *h
     return result;
 }
 
+ULONG _exec_RemLibrary ( register struct ExecBase *SysBase __asm("a6"),
+                         register struct Library  *library __asm("a1"));
+
+/* The last resort of a failing allocation: expunge the libraries nobody has
+ * open, one after the other, until the memory is there (probe
+ * exec/disklibs; C:Avail FLUSH relies on it).  Called under Forbid(). */
+static APTR exec_expunge_for_memory (struct ExecBase *SysBase, ULONG byteSize, ULONG requirements)
+{
+    struct Node *n = SysBase->LibList.lh_Head;
+
+    while (n->ln_Succ)
+    {
+        struct Node *next = n->ln_Succ;
+
+        if (!((struct Library *)n)->lib_OpenCnt &&
+            _exec_RemLibrary (SysBase, (struct Library *)n))
+        {
+            APTR mem = exec_alloc_from_memlist (SysBase, byteSize, requirements);
+            if (mem)
+                return mem;
+            /* its Expunge may have closed, and so removed, others */
+            next = SysBase->LibList.lh_Head;
+        }
+        n = next;
+    }
+    return NULL;
+}
+
 APTR _exec_AllocMem ( register struct ExecBase *SysBase __asm("a6"),
                       register ULONG ___byteSize  __asm("d0"),
                       register ULONG ___requirements  __asm("d1"))
@@ -2040,6 +2062,8 @@ APTR _exec_AllocMem ( register struct ExecBase *SysBase __asm("a6"),
             }
             n = next;
         }
+        if (!mem)
+            mem = exec_expunge_for_memory (SysBase, ___byteSize, ___requirements);
     }
 
     if (mem && (___requirements & MEMF_CLEAR))
@@ -3571,6 +3595,9 @@ ULONG _exec_RemLibrary ( register struct ExecBase * SysBase __asm("a6"),
         /* the Expunge result is RemLibrary's result (reference-verified) */
         seglist = (BPTR)exec_call_vector((APTR)expunge_fn, ___library, 0, 0, NULL);
         DPRINTF (LOG_DEBUG, "_exec: Expunge returned seglist=0x%08lx\n", (ULONG)seglist);
+        /* the library is gone: free its code (probe exec/disklibs) */
+        if (seglist)
+            UnLoadSeg(seglist);
     }
     else
     {
@@ -3595,8 +3622,6 @@ void _exec_CloseLibrary ( register struct ExecBase *SysBase  __asm("a6"),
 {
     DPRINTF (LOG_DEBUG, "_exec: CloseLibrary() called, library = 0x%08lx\n", library);
 
-    //BPTR seglist;
-
     if (library)
     {
         Forbid();
@@ -3604,7 +3629,11 @@ void _exec_CloseLibrary ( register struct ExecBase *SysBase  __asm("a6"),
         struct JumpVec *jv = &(((struct JumpVec *)(library))[-2]);
         libCloseFn_t closefn = jv->vec;
 
-        exec_call_vector((APTR)closefn, library, 0, 0, NULL);
+        /* the last Close of a library with a pending Expunge (LIBF_DELEXP)
+         * returns its segment list (probe exec/disklibs) */
+        BPTR seglist = (BPTR)exec_call_vector((APTR)closefn, library, 0, 0, NULL);
+        if (seglist)
+            UnLoadSeg(seglist);
 
         Permit();
     }
@@ -4635,6 +4664,12 @@ struct Library * _exec_OpenLibrary ( register struct ExecBase *SysBase __asm("a6
     }
     else
     {
+        /* AmigaOS 3.1 loads libraries in the ramlib process: the caller's
+         * IoErr() does not change (probe exec/disklibs) */
+        struct Process *caller = (struct Process *)SysBase->ThisTask;
+        BOOL isProcess = caller->pr_Task.tc_Node.ln_Type == NT_PROCESS;
+        LONG callerIoErr = isProcess ? caller->pr_Result2 : 0;
+
         /* Library not found in resident list - try to load from disk */
         DPRINTF (LOG_DEBUG, "_exec: OpenLibrary: %s not resident, trying disk\n", libName);
         
@@ -4728,6 +4763,9 @@ struct Library * _exec_OpenLibrary ( register struct ExecBase *SysBase __asm("a6
             }
         }
         
+        if (isProcess)
+            caller->pr_Result2 = callerIoErr;
+
         if (segList)
         {
             DPRINTF (LOG_DEBUG, "_exec: OpenLibrary: loaded segList=0x%08lx from %s\n", segList, libPath);
@@ -4768,25 +4806,36 @@ struct Library * _exec_OpenLibrary ( register struct ExecBase *SysBase __asm("a6
             
             if (res)
             {
-                /* Initialize the library using InitResident */
-                lib = (struct Library *)InitResident(res, segList);
+                const char *base = (const char *)libName, *c;
+                struct Library *found;
+
+                for (c = base; *c; c++)
+                    if (*c == ':' || *c == '/')
+                        base = c + 1;
+
+                /* another task may have loaded the same library while this
+                 * one waited for the file */
+                Forbid();
+                lib = (struct Library *)FindName(&SysBase->LibList, (STRPTR)base);
+                Permit();
+                if (lib)
+                    UnLoadSeg(segList);
+                else
+                    /* Initialize the library using InitResident */
+                    lib = (struct Library *)InitResident(res, segList);
 
                 /* The library is looked up by name once its init routine
                  * has run: AmigaOS 3.1 opens it even when the routine
                  * returns something else than the base (probe
                  * exec/libinit; Fish mmv8.library returns 1). */
-                {
-                    const char *base = (const char *)libName, *c;
-                    struct Library *found;
-                    for (c = base; *c; c++)
-                        if (*c == ':' || *c == '/')
-                            base = c + 1;
-                    Forbid();
-                    found = (struct Library *)FindName(&SysBase->LibList, (STRPTR)base);
-                    Permit();
-                    if (found)
-                        lib = found;
-                }
+                Forbid();
+                found = (struct Library *)FindName(&SysBase->LibList, (STRPTR)base);
+                Permit();
+                if (found)
+                    lib = found;
+
+                if (isProcess)
+                    caller->pr_Result2 = callerIoErr;
 
                 if (lib && (WORD)lib->lib_Version >= (WORD)version)
                 {
@@ -6240,6 +6289,10 @@ void _bootstrap(void)
     if (SysBase->AttnFlags & AFF_68040)
         OpenLibrary ((STRPTR)"68040.library", 0);
 
+    /* locale.library is in memory once the AmigaOS 3.1 Startup-Sequence has
+     * run (probe exec/bootlibs) and never leaves it */
+    CloseLibrary (OpenLibrary ((STRPTR)"locale.library", 0));
+
     /* Phase 236: install the preferences in ENV:Sys before the program
      * starts, as the AmigaOS Startup-Sequence does with C:IPrefs (without
      * ENV:Sys there is nothing to install) */
@@ -6797,27 +6850,23 @@ void coldstart (void)
     g_ResidentModules[13] = __lxa_diskfont_ROMTag;
     g_ResidentModules[14] = __lxa_keymap_ROMTag;
     g_ResidentModules[15] = __lxa_translator_ROMTag;
-    g_ResidentModules[16] = __lxa_locale_ROMTag;
-    g_ResidentModules[17] = __lxa_gadtools_ROMTag;
-    g_ResidentModules[18] = __lxa_workbench_ROMTag;
-    g_ResidentModules[19] = __lxa_asl_ROMTag;
-    g_ResidentModules[20] = __lxa_iffparse_ROMTag;
-    g_ResidentModules[21] = __lxa_input_ROMTag;
-    g_ResidentModules[22] = __lxa_console_ROMTag;
-    g_ResidentModules[23] = __lxa_timer_ROMTag;
-    g_ResidentModules[24] = __lxa_clipboard_ROMTag;
-    g_ResidentModules[25] = __lxa_audio_ROMTag;
-    g_ResidentModules[26] = __lxa_gameport_ROMTag;
-    g_ResidentModules[27] = __lxa_keyboard_ROMTag;
-    g_ResidentModules[28] = __lxa_narrator_ROMTag;
-    g_ResidentModules[29] = __lxa_parallel_ROMTag;
-    g_ResidentModules[30] = __lxa_printer_ROMTag;
-    g_ResidentModules[31] = __lxa_ramdrive_ROMTag;
-    g_ResidentModules[32] = __lxa_scsi_ROMTag;
-    g_ResidentModules[33] = __lxa_serial_ROMTag;
-    g_ResidentModules[34] = __lxa_trackdisk_ROMTag;
-    g_ResidentModules[35] = __lxa_commodities_ROMTag;
-    g_ResidentModules[36] = NULL;
+    g_ResidentModules[16] = __lxa_gadtools_ROMTag;
+    g_ResidentModules[17] = __lxa_workbench_ROMTag;
+    g_ResidentModules[18] = __lxa_input_ROMTag;
+    g_ResidentModules[19] = __lxa_console_ROMTag;
+    g_ResidentModules[20] = __lxa_timer_ROMTag;
+    g_ResidentModules[21] = __lxa_clipboard_ROMTag;
+    g_ResidentModules[22] = __lxa_audio_ROMTag;
+    g_ResidentModules[23] = __lxa_gameport_ROMTag;
+    g_ResidentModules[24] = __lxa_keyboard_ROMTag;
+    g_ResidentModules[25] = __lxa_narrator_ROMTag;
+    g_ResidentModules[26] = __lxa_parallel_ROMTag;
+    g_ResidentModules[27] = __lxa_printer_ROMTag;
+    g_ResidentModules[28] = __lxa_ramdrive_ROMTag;
+    g_ResidentModules[29] = __lxa_scsi_ROMTag;
+    g_ResidentModules[30] = __lxa_serial_ROMTag;
+    g_ResidentModules[31] = __lxa_trackdisk_ROMTag;
+    g_ResidentModules[32] = NULL;
 
     SysBase->ResModules = g_ResidentModules;
     /* Kickstart 3.1 is 40.70: exec 40 with SoftVer 70 (C:Version shows
@@ -7032,12 +7081,8 @@ void coldstart (void)
     DiskfontBase  = (struct Library       *) registerBuiltInLib (sizeof(*DiskfontBase)  , __lxa_diskfont_ROMTag  );
     KeymapBase    = (struct Library       *) registerBuiltInLib (sizeof(*KeymapBase)    , __lxa_keymap_ROMTag    );
     TranslatorBase= (struct Library       *) registerBuiltInLib (sizeof(*TranslatorBase), __lxa_translator_ROMTag);
-    LocaleBase    = (struct Library       *) registerBuiltInLib (sizeof(*LocaleBase)    , __lxa_locale_ROMTag    );
     GadToolsBase  = (struct Library       *) registerBuiltInLib (sizeof(*GadToolsBase)  , __lxa_gadtools_ROMTag  );
     WorkbenchBase = (struct Library       *) registerBuiltInLib (sizeof(*WorkbenchBase) , __lxa_workbench_ROMTag );
-    AslBase       = (struct Library       *) registerBuiltInLib (sizeof(*AslBase)       , __lxa_asl_ROMTag       );
-    		      registerBuiltInLib (sizeof(struct Library), __lxa_iffparse_ROMTag  );
-    		      registerBuiltInLib (sizeof(struct Library), __lxa_commodities_ROMTag);
 
     DPRINTF (LOG_DEBUG, "coldstart: done registering built-in libraries\n");
 

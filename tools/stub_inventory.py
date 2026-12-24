@@ -59,7 +59,7 @@ def scan():
 
 
 def missing_lvos(build):
-    """LVOs of tracked system libraries with no ROM symbol (needs a build)."""
+    """LVOs of tracked system libraries that nothing implements (needs a build)."""
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     try:
         import coverage_report as cr
@@ -72,7 +72,8 @@ def missing_lvos(build):
     for base, obj in cr.rom_objects(build):
         if os.path.exists(obj):
             symbols[os.path.basename(obj)] = {k: True for k in cr.object_functions(obj)}
-    table = cr.lvo_table(symbols, ROOT, measured=False, disk_hits=None)
+    table = cr.lvo_table(symbols, ROOT, measured=False, disk_hits=None,
+                         disk_symbols=cr.disklib_symbols(build, ROOT))
     return [e for e in table if e["status"] == "no ROM symbol"]
 
 
@@ -111,7 +112,7 @@ def render(sites, missing=None):
         out.append("## LVOs without any implementation")
         out.append("")
         out.append("Public LVOs (NDK 3.2 pragmas, so V44+ functions are included) for which")
-        out.append("no ROM function exists; calls land in an empty vector. Resources and")
+        out.append("no ROM or disk library function exists; calls land in an empty vector. Resources and")
         out.append("libraries lxa does not provide at all are listed in full.")
         out.append("")
         per = defaultdict(list)

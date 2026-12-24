@@ -55,12 +55,12 @@ char __aligned _g_asl_Copyright [] = "(C)opyright 2025 by G. Bartsch. Licensed u
 
 char __aligned _g_asl_VERSTRING [] = "\0$VER: " EXLIBNAME EXLIBVER;
 
-extern struct ExecBase *SysBase;
-extern struct DosLibrary *DOSBase;
-extern struct GfxBase *GfxBase;
-extern struct IntuitionBase *IntuitionBase;
-extern struct Library *GadToolsBase;
-extern struct UtilityBase *UtilityBase;
+struct ExecBase *SysBase = NULL;
+struct DosLibrary *DOSBase = NULL;
+struct GfxBase *GfxBase = NULL;
+struct IntuitionBase *IntuitionBase = NULL;
+struct Library *GadToolsBase = NULL;
+struct UtilityBase *UtilityBase = NULL;
 
 /* AslBase structure */
 struct AslBase {
@@ -211,18 +211,45 @@ struct LXAScreenModeRequester {
  * Library init/open/close/expunge
  */
 
+static void asl_close_libs(void)
+{
+    CloseLibrary(GadToolsBase);
+    CloseLibrary((struct Library *)IntuitionBase);
+    CloseLibrary((struct Library *)GfxBase);
+    CloseLibrary((struct Library *)UtilityBase);
+    CloseLibrary((struct Library *)DOSBase);
+}
+
 struct AslBase * __g_lxa_asl_InitLib ( register struct AslBase *aslb __asm("d0"),
                                        register BPTR           seglist __asm("a0"),
                                        register struct ExecBase *sysb __asm("a6"))
 {
     DPRINTF (LOG_DEBUG, "_asl: InitLib() called\n");
+    SysBase = sysb;
     aslb->SegList = seglist;
+    DOSBase = (struct DosLibrary *)OpenLibrary((CONST_STRPTR)"dos.library", 37);
+    UtilityBase = (struct UtilityBase *)OpenLibrary((CONST_STRPTR)"utility.library", 37);
+    GfxBase = (struct GfxBase *)OpenLibrary((CONST_STRPTR)"graphics.library", 37);
+    IntuitionBase = (struct IntuitionBase *)OpenLibrary((CONST_STRPTR)"intuition.library", 37);
+    GadToolsBase = OpenLibrary((CONST_STRPTR)"gadtools.library", 37);
+    if (!DOSBase || !UtilityBase || !GfxBase || !IntuitionBase || !GadToolsBase)
+    {
+        asl_close_libs();
+        disklib_free_base(&aslb->lib);
+        return NULL;
+    }
     return aslb;
 }
 
 BPTR __g_lxa_asl_ExpungeLib ( register struct AslBase *aslb __asm("a6") )
 {
-    return 0;
+    BPTR seglist = aslb->SegList;
+
+    if (!disklib_begin_expunge(&aslb->lib))
+        return 0;
+    asl_close_libs();
+    disklib_free_base(&aslb->lib);
+    return seglist;
 }
 
 struct AslBase * __g_lxa_asl_OpenLib ( register struct AslBase *aslb __asm("a6") )
@@ -236,7 +263,8 @@ struct AslBase * __g_lxa_asl_OpenLib ( register struct AslBase *aslb __asm("a6")
 BPTR __g_lxa_asl_CloseLib ( register struct AslBase *aslb __asm("a6") )
 {
     DPRINTF (LOG_DEBUG, "_asl: CloseLib() called, aslb=0x%08lx\n", (ULONG)aslb);
-    aslb->lib.lib_OpenCnt--;
+    if (--aslb->lib.lib_OpenCnt == 0 && (aslb->lib.lib_Flags & LIBF_DELEXP))
+        return __g_lxa_asl_ExpungeLib(aslb);
     return 0;
 }
 

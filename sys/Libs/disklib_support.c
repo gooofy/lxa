@@ -1,4 +1,9 @@
 #include <exec/types.h>
+#include <exec/execbase.h>
+#include <exec/libraries.h>
+#include <clib/exec_protos.h>
+#include <inline/exec.h>
+#include <dos/dos.h>
 
 void lputc(int level, char c)
 {
@@ -45,4 +50,30 @@ ULONG emucall3(ULONG func, ULONG param1, ULONG param2, ULONG param3)
         : "cc", "d0", "d1", "d2", "d3"
         );
     return res;
+}
+
+/* Free a library base, as an init routine that fails has to */
+void disklib_free_base(struct Library *lib)
+{
+    struct ExecBase *SysBase = *(struct ExecBase * volatile *)4;
+
+    FreeMem((UBYTE *)lib - lib->lib_NegSize, lib->lib_NegSize + lib->lib_PosSize);
+}
+
+/* The Expunge vector's work: while the library is open, note that the last
+ * Close has to expunge it (LIBF_DELEXP) and return FALSE.  Otherwise take
+ * it off the library list and return TRUE: the caller frees what it holds,
+ * then the base with disklib_free_base(), and returns its segment list,
+ * which exec unloads.  Called under Forbid() like every Expunge vector. */
+BOOL disklib_begin_expunge(struct Library *lib)
+{
+    struct ExecBase *SysBase = *(struct ExecBase * volatile *)4;
+
+    if (lib->lib_OpenCnt)
+    {
+        lib->lib_Flags |= LIBF_DELEXP;
+        return FALSE;
+    }
+    Remove(&lib->lib_Node);
+    return TRUE;
 }

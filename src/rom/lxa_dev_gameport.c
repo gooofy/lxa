@@ -35,8 +35,7 @@ char __aligned _g_gameport_Copyright [] = "(C)opyright 2025 by G. Bartsch. Licen
 char __aligned _g_gameport_VERSTRING [] = "\0$VER: " EXDEVNAME EXDEVVER;
 
 extern struct ExecBase *SysBase;
-extern BOOL _input_device_add_handler(struct Interrupt *handler);
-extern void _input_device_remove_handler(struct Interrupt *handler);
+extern void _input_device_add_handler(struct Interrupt *handler);
 
 struct GameportUnit
 {

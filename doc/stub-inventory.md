@@ -207,7 +207,7 @@ implementing the function, never by deleting the macro.
 ## LVOs without any implementation
 
 Public LVOs (NDK 3.2 pragmas, so V44+ functions are included) for which
-no ROM function exists; calls land in an empty vector. Resources and
+no ROM or disk library function exists; calls land in an empty vector. Resources and
 libraries lxa does not provide at all are listed in full.
 
 - **asl**: AbortAslRequest (-78), ActivateAslRequest (-84)
@@ -217,6 +217,7 @@ libraries lxa does not provide at all are listed in full.
 - **cardres**: OwnCard (-6), ReleaseCard (-12), GetCardMap (-18), BeginCardAccess (-24), EndCardAccess (-30), ReadCardStatus (-36), CardResetRemove (-42), CardMiscControl (-48), CardAccessSpeed (-54), CardProgramVoltage (-60), CardResetCard (-66), CopyTuple (-72), DeviceTuple (-78), IfAmigaXIP (-84), CardForceChange (-90), CardChangeCount (-96), CardInterface (-102)
 - **cia**: __AddICRVector (-6), __RemICRVector (-12), __AbleICR (-18), __SetICR (-24)
 - **colorwheel**: ConvertHSBToRGB (-30), ConvertRGBToHSB (-36)
+- **datatypes**: FindMethod (-258), FindTriggerMethod (-264), CopyDTMethods (-270), CopyDTTriggerMethods (-276), FreeDTMethods (-282), GetDTTriggerMethodDataFlags (-288), SaveDTObjectA (-294), StartDragSelect (-300)
 - **disk**: AllocUnit (-6), FreeUnit (-12), GetUnit (-18), GiveUnit (-24), GetUnitID (-30), ReadUnitID (-36)
 - **dos**: VolumeRequestHook (-1014), GetCurrentDir (-1026), PutErrStr (-1128), ErrorOutput (-1134), SelectError (-1140), DoShellMethodTagList (-1152), ScanStackToken (-1158)
 - **exec**: ObtainQuickVector (-786)
@@ -229,5 +230,6 @@ libraries lxa does not provide at all are listed in full.
 - **nonvolatile**: GetCopyNV (-30), FreeNVData (-36), StoreNV (-42), DeleteNV (-48), GetNVInfo (-54), GetNVList (-60), SetNVProtection (-66)
 - **potgo**: AllocPotBits (-6), FreePotBits (-12), WritePotgo (-18)
 - **realtime**: LockRealTime (-30), UnlockRealTime (-36), CreatePlayerA (-42), DeletePlayer (-48), SetPlayerAttrsA (-54), SetConductorState (-60), ExternalSync (-66), NextConductor (-72), FindConductor (-78), GetPlayerAttrsA (-84)
+- **rexxsyslib**: CreateRexxHostPort (-480), DeleteRexxHostPort (-486), GetRexxVarFromMsg (-492), SetRexxVarFromMsg (-498), LaunchRexxScript (-504), FreeRexxMsg (-510), GetRexxBufferFromMsg (-516)
 - **utility**: VSNPrintf (-312), Strncpy (-438), Strncat (-444), SDivMod64 (-450), UDivMod64 (-456)
 

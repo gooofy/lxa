@@ -257,16 +257,6 @@ struct InputEvent *_input_device_dispatch_event(struct InputEvent *event)
     return input_dispatch_single_event(g_input_base, event);
 }
 
-/* events that enter the stream like IND_WRITEEVENT ones (commodities'
- * AddIEvents()) */
-void _input_device_inject(struct InputEvent *event)
-{
-    if (g_input_base && event)
-    {
-        input_write_event(g_input_base, event);
-    }
-}
-
 /*
  * Called every VBlank: input.device sends an IECLASS_TIMER event through
  * the handler chain ten times a second (AmigaOS 3.1, probe
@@ -471,37 +461,34 @@ void _input_device_VBlankSignal(void)
     }
 }
 
-BOOL _input_device_add_handler(struct Interrupt *handler)
-{
-    if (!g_input_base || !handler)
-    {
-        return FALSE;
-    }
-
-    if (input_handler_is_linked(g_input_base, handler))
-    {
-        return TRUE;
-    }
-
-    ((struct Node *)handler)->ln_Succ = NULL;
-    ((struct Node *)handler)->ln_Pred = NULL;
-    Enqueue(&g_input_base->ib_HandlerList, (struct Node *)handler);
-    return TRUE;
-}
-
-void _input_device_remove_handler(struct Interrupt *handler)
+/* The input task walks the handler list, so it changes under Disable(). */
+void _input_device_add_handler(struct Interrupt *handler)
 {
     if (!g_input_base || !handler)
     {
         return;
     }
 
+    Disable();
+    if (!input_handler_is_linked(g_input_base, handler))
+    {
+        ((struct Node *)handler)->ln_Succ = NULL;
+        ((struct Node *)handler)->ln_Pred = NULL;
+        Enqueue(&g_input_base->ib_HandlerList, (struct Node *)handler);
+    }
+    Enable();
+}
+
+static void input_remove_handler(struct Interrupt *handler)
+{
+    Disable();
     if (input_handler_is_linked(g_input_base, handler))
     {
         Remove((struct Node *)handler);
         ((struct Node *)handler)->ln_Succ = NULL;
         ((struct Node *)handler)->ln_Pred = NULL;
     }
+    Enable();
 }
 
 UWORD __g_lxa_input_PeekQualifier(register struct Library *dev __asm("a6"))
@@ -588,12 +575,7 @@ static BPTR __g_lxa_input_BeginIO(register struct Library *dev __asm("a6"),
                 break;
             }
 
-            if (!input_handler_is_linked(inputbase, handler))
-            {
-                ((struct Node *)handler)->ln_Succ = NULL;
-                ((struct Node *)handler)->ln_Pred = NULL;
-                Enqueue(&inputbase->ib_HandlerList, (struct Node *)handler);
-            }
+            _input_device_add_handler(handler);
             break;
         }
 
@@ -607,12 +589,7 @@ static BPTR __g_lxa_input_BeginIO(register struct Library *dev __asm("a6"),
                 break;
             }
 
-            if (input_handler_is_linked(inputbase, handler))
-            {
-                Remove((struct Node *)handler);
-                ((struct Node *)handler)->ln_Succ = NULL;
-                ((struct Node *)handler)->ln_Pred = NULL;
-            }
+            input_remove_handler(handler);
             break;
         }
 

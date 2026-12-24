@@ -3,7 +3,7 @@
  * disk libraries (LIBS:) lxa implements at the 3.1 level - an application
  * asking for a version (OpenLibrary("iffparse.library", 40)) fails when
  * lxa reports less.  Not listed: libraries lxa implements beyond 3.1
- * (diskfont V45, locale V47, icon/workbench V44) and the math/rexxsyslib
+ * (diskfont V45, icon/workbench V44) and the math/rexxsyslib
  * libraries whose 3.1 disk versions are older than lxa's (V36-V38).
  */
 #include <exec/types.h>
@@ -34,7 +34,7 @@ static void pesc(const char *s)
 int main(void)
 {
     static const char *const libs[] = {
-        "asl.library", "commodities.library", "datatypes.library", "iffparse.library",
+        "asl.library", "commodities.library", "datatypes.library", "iffparse.library", "locale.library",
         "mathieeesingbas.library", "amigaguide.library",
     };
     int i;

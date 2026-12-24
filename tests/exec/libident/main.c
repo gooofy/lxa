@@ -30,6 +30,9 @@ int main(int argc, char **argv)
     args[2] = lib->lib_Revision;
     VPrintf((STRPTR)"%s %lu.%lu ", args);
     Printf((STRPTR)"id=%s ", (ULONG)(lib->lib_IdString ? (char *)lib->lib_IdString : "(none)"));
+    /* the sizes of the base tell two disk libraries of the same version
+     * apart (lxa's and the user's) */
+    Printf((STRPTR)"neg=%ld pos=%ld ", (ULONG)lib->lib_NegSize, (ULONG)lib->lib_PosSize);
     /* where Open() (LVO -6: jmp abs.l) lives: lxa's built-in libraries are
      * in its ROM, a library loaded from LIBS: is in RAM */
     {

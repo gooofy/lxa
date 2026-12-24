@@ -1,0 +1,12 @@
+-- asl.library
+FindResident = NULL
+in LibList = FALSE
+-- commodities.library
+FindResident = NULL
+in LibList = FALSE
+-- iffparse.library
+FindResident = NULL
+in LibList = FALSE
+-- locale.library
+FindResident = NULL
+in LibList = TRUE

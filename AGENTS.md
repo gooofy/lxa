@@ -284,12 +284,16 @@ windows expect backing-store behavior.
 - If an app requires one and the binary is not already in `share/lxa/System/Libs/` or the app's own `Libs/`, **STOP immediately and notify the user**.
 - The user must supply the real binary. Do not proceed without it.
 
+**Which system libraries are on disk** (as on 3.1, `LIBS:`): asl, commodities, iffparse, locale (Phase 281), amigaguide, datatypes, rexxsyslib, version, 68040, Picasso96API, cybergraphics. Everything else is in the ROM. The 512 KB ROM is nearly full: every build prints the free bytes (`tools/rom_room.py`) and ctest `rom_room_check` fails below 16 KB. Then move a library 3.1 loads from disk (diskfont, 15.6 KB, is the next candidate) rather than change compiler flags.
+
 **Disk library build pattern** (for system libraries that are not part of ROM):
 Some system libraries are disk-loaded rather than ROM-resident. Use `add_disk_library()` in `sys/CMakeLists.txt`:
 1. Create source in `src/rom/lxa_<name>.c`.
 2. Implement all public API vectors correctly per RKRM/NDK — no stub returns.
 3. Add `add_disk_library(<target> <name>.library …)` to `sys/CMakeLists.txt`.
 4. Add tests that verify correct behaviour, not just "opens without crashing".
+5. It shares nothing with the ROM: its own `SysBase`, `DOSBase`, ... (`= NULL`, §6.19), filled by Init, which opens what it needs, and on failure calls `disklib_free_base()` and returns NULL. No ROM helper functions; use public APIs.
+6. Expunge: `disklib_begin_expunge()` (sets `LIBF_DELEXP` while open), release every resource, `disklib_free_base()`, return the seglist; the last Close with `LIBF_DELEXP` set does the same. Expunge must not Wait(). exec unloads the returned seglist, and expunges closed libraries when an allocation fails (probe `exec/disklibs`). locale.library is never expunged and is in memory after boot (probe `exec/bootlibs`).
 
 ### 6.10 Event Queue Sizing and Coalescing
 
@@ -533,7 +537,7 @@ LXA_OVERRIDE=iffparse,asl lxa ...        # or pylxa / GTest drivers (read at lxa
 LXA_OVERRIDE_DIR=/path/to/Libs           # default: ~/.cache/lxa/refsys/SYS-aga/Libs
 ```
 
-The built-in library stays private to lxa's ROM and `OpenLibrary()` loads `LIBS:<name>` from that directory. Only hardware-independent libraries that 3.1 itself loads from disk are accepted (asl, iffparse, diskfont, locale, commodities, datatypes, amigaguide, math*, rexxsyslib, ...). If the app behaves like on the reference with the override, the bug is in lxa's library; if not, it is below (exec/graphics/intuition/dos). Never commit or ship those binaries; lxa's own implementations stay mandatory (§1). `tests/exec/libident` prints which implementation answered.
+The library in lxa's ROM (diskfont, math*) stays private to it, or lxa's own file in `LIBS:` (asl, iffparse, ...) is bypassed, and `OpenLibrary()` loads `LIBS:<name>` from that directory. Only hardware-independent libraries that 3.1 itself loads from disk are accepted (asl, iffparse, diskfont, locale, commodities, datatypes, amigaguide, math*, rexxsyslib, ...). If the app behaves like on the reference with the override, the bug is in lxa's library; if not, it is below (exec/graphics/intuition/dos). Never commit or ship those binaries; lxa's own implementations stay mandatory (§1). `tests/exec/libident` prints which implementation answered.
 
 ### 6.27 Shell and Command Execution (Phase 221)
 

@@ -30,10 +30,10 @@
 
 #include "util.h"
 
-#define VERSION    47
-#define REVISION   1
+#define VERSION    40
+#define REVISION   4
 #define EXLIBNAME  "locale"
-#define EXLIBVER   " 47.1 (2025/02/01)"
+#define EXLIBVER   " 40.4 (16.8.93)\r\n"
 
 char __aligned _g_locale_ExLibName [] = EXLIBNAME ".library";
 char __aligned _g_locale_ExLibID   [] = EXLIBNAME EXLIBVER;
@@ -41,9 +41,9 @@ char __aligned _g_locale_Copyright [] = "(C)opyright 2025 by G. Bartsch. License
 
 char __aligned _g_locale_VERSTRING [] = "\0$VER: " EXLIBNAME EXLIBVER;
 
-extern struct ExecBase *SysBase;
-extern struct DosLibrary *DOSBase;
-extern struct UtilityBase *UtilityBase;
+struct ExecBase *SysBase = NULL;
+struct DosLibrary *DOSBase = NULL;
+struct UtilityBase *UtilityBase = NULL;
 
 /* LocaleBase structure (extends standard definition) */
 struct MyLocaleBase {
@@ -942,6 +942,16 @@ struct MyLocaleBase * __g_lxa_locale_InitLib ( register struct MyLocaleBase *loc
                                                 register struct ExecBase    *sysb    __asm("a6"))
 {
     DPRINTF (LOG_DEBUG, "_locale: InitLib() called\n");
+    SysBase = sysb;
+    DOSBase = (struct DosLibrary *)OpenLibrary((CONST_STRPTR)"dos.library", 37);
+    UtilityBase = (struct UtilityBase *)OpenLibrary((CONST_STRPTR)"utility.library", 37);
+    if (!DOSBase || !UtilityBase)
+    {
+        CloseLibrary((struct Library *)UtilityBase);
+        CloseLibrary((struct Library *)DOSBase);
+        disklib_free_base(&locb->lb.lb_LibNode);
+        return NULL;
+    }
     locb->SegList = seglist;
     locb->lb.lb_SysPatches = FALSE;
     locb->cached_locale = &g_DefaultLocale;
@@ -968,8 +978,11 @@ BPTR __g_lxa_locale_CloseLib ( register struct MyLocaleBase *locb __asm("a6"))
     return (BPTR)0;
 }
 
+/* Never expunged, as on AmigaOS 3.1 (probe exec/disklibs): it holds the
+ * default locale that IPrefs installed */
 BPTR __g_lxa_locale_ExpungeLib ( register struct MyLocaleBase *locb __asm("a6"))
 {
+    locb->lb.lb_LibNode.lib_Flags |= LIBF_DELEXP;
     return (BPTR)0;
 }
 

@@ -127,6 +127,10 @@ char *strcat(char *dest, const char *src);
                       ((struct Node *)(n))->ln_Pred->ln_Pred) \
                      ? ((struct Node *)(n))->ln_Pred : (struct Node *)0)
 
+/* disk libraries only: sys/Libs/disklib_support.c */
+void            disklib_free_base    (struct Library *lib);
+BOOL            disklib_begin_expunge(struct Library *lib);
+
 void            U_hexdump        (int lvl, void *mem, unsigned int len);
 void            U_getSysTime     (struct timeval *tv);
 void            U_normalizeTimeval(struct timeval *tv);

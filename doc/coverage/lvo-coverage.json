@@ -3,126 +3,126 @@
   "lib": "amigaguide",
   "lvo": -36,
   "function": "LockAmigaGuideBase",
-  "symbol": "",
+  "symbol": "amigaguide_LockAmigaGuideBase",
   "status": "untested"
  },
  {
   "lib": "amigaguide",
   "lvo": -42,
   "function": "UnlockAmigaGuideBase",
-  "symbol": "",
+  "symbol": "amigaguide_UnlockAmigaGuideBase",
   "status": "untested"
  },
  {
   "lib": "amigaguide",
   "lvo": -54,
   "function": "OpenAmigaGuideA",
-  "symbol": "",
+  "symbol": "amigaguide_OpenAmigaGuideA",
   "status": "untested"
  },
  {
   "lib": "amigaguide",
   "lvo": -60,
   "function": "OpenAmigaGuideAsyncA",
-  "symbol": "",
+  "symbol": "amigaguide_OpenAmigaGuideAsyncA",
   "status": "tested"
  },
  {
   "lib": "amigaguide",
   "lvo": -66,
   "function": "CloseAmigaGuide",
-  "symbol": "",
+  "symbol": "amigaguide_CloseAmigaGuide",
   "status": "untested"
  },
  {
   "lib": "amigaguide",
   "lvo": -72,
   "function": "AmigaGuideSignal",
-  "symbol": "",
+  "symbol": "amigaguide_AmigaGuideSignal",
   "status": "untested"
  },
  {
   "lib": "amigaguide",
   "lvo": -78,
   "function": "GetAmigaGuideMsg",
-  "symbol": "",
+  "symbol": "amigaguide_GetAmigaGuideMsg",
   "status": "untested"
  },
  {
   "lib": "amigaguide",
   "lvo": -84,
   "function": "ReplyAmigaGuideMsg",
-  "symbol": "",
+  "symbol": "amigaguide_ReplyAmigaGuideMsg",
   "status": "untested"
  },
  {
   "lib": "amigaguide",
   "lvo": -90,
   "function": "SetAmigaGuideContextA",
-  "symbol": "",
+  "symbol": "amigaguide_SetAmigaGuideContextA",
   "status": "untested"
  },
  {
   "lib": "amigaguide",
   "lvo": -96,
   "function": "SendAmigaGuideContextA",
-  "symbol": "",
+  "symbol": "amigaguide_SendAmigaGuideContextA",
   "status": "untested"
  },
  {
   "lib": "amigaguide",
   "lvo": -102,
   "function": "SendAmigaGuideCmdA",
-  "symbol": "",
+  "symbol": "amigaguide_SendAmigaGuideCmdA",
   "status": "untested"
  },
  {
   "lib": "amigaguide",
   "lvo": -108,
   "function": "SetAmigaGuideAttrsA",
-  "symbol": "",
+  "symbol": "amigaguide_SetAmigaGuideAttrsA",
   "status": "untested"
  },
  {
   "lib": "amigaguide",
   "lvo": -114,
   "function": "GetAmigaGuideAttr",
-  "symbol": "",
+  "symbol": "amigaguide_GetAmigaGuideAttr",
   "status": "untested"
  },
  {
   "lib": "amigaguide",
   "lvo": -126,
   "function": "LoadXRef",
-  "symbol": "",
+  "symbol": "amigaguide_LoadXRef",
   "status": "untested"
  },
  {
   "lib": "amigaguide",
   "lvo": -132,
   "function": "ExpungeXRef",
-  "symbol": "",
+  "symbol": "amigaguide_ExpungeXRef",
   "status": "untested"
  },
  {
   "lib": "amigaguide",
   "lvo": -138,
   "function": "AddAmigaGuideHostA",
-  "symbol": "",
+  "symbol": "amigaguide_AddAmigaGuideHostA",
   "status": "untested"
  },
  {
   "lib": "amigaguide",
   "lvo": -144,
   "function": "RemoveAmigaGuideHostA",
-  "symbol": "",
+  "symbol": "amigaguide_RemoveAmigaGuideHostA",
   "status": "untested"
  },
  {
   "lib": "amigaguide",
   "lvo": -210,
   "function": "GetAmigaGuideString",
-  "symbol": "",
+  "symbol": "amigaguide_GetAmigaGuideString",
   "status": "untested"
  },
  {
@@ -626,105 +626,105 @@
   "lib": "datatypes",
   "lvo": -36,
   "function": "ObtainDataTypeA",
-  "symbol": "",
+  "symbol": "datatypes_ObtainDataTypeA",
   "status": "tested"
  },
  {
   "lib": "datatypes",
   "lvo": -42,
   "function": "ReleaseDataType",
-  "symbol": "",
+  "symbol": "datatypes_ReleaseDataType",
   "status": "tested"
  },
  {
   "lib": "datatypes",
   "lvo": -48,
   "function": "NewDTObjectA",
-  "symbol": "",
+  "symbol": "datatypes_NewDTObjectA",
   "status": "tested"
  },
  {
   "lib": "datatypes",
   "lvo": -54,
   "function": "DisposeDTObject",
-  "symbol": "",
+  "symbol": "datatypes_DisposeDTObject",
   "status": "tested"
  },
  {
   "lib": "datatypes",
   "lvo": -60,
   "function": "SetDTAttrsA",
-  "symbol": "",
+  "symbol": "datatypes_SetDTAttrsA",
   "status": "tested"
  },
  {
   "lib": "datatypes",
   "lvo": -66,
   "function": "GetDTAttrsA",
-  "symbol": "",
+  "symbol": "datatypes_GetDTAttrsA",
   "status": "tested"
  },
  {
   "lib": "datatypes",
   "lvo": -72,
   "function": "AddDTObject",
-  "symbol": "",
+  "symbol": "datatypes_AddDTObject",
   "status": "untested"
  },
  {
   "lib": "datatypes",
   "lvo": -78,
   "function": "RefreshDTObjectA",
-  "symbol": "",
+  "symbol": "datatypes_RefreshDTObjectA",
   "status": "untested"
  },
  {
   "lib": "datatypes",
   "lvo": -84,
   "function": "DoAsyncLayout",
-  "symbol": "",
+  "symbol": "datatypes_DoAsyncLayout",
   "status": "untested"
  },
  {
   "lib": "datatypes",
   "lvo": -90,
   "function": "DoDTMethodA",
-  "symbol": "",
+  "symbol": "datatypes_DoDTMethodA",
   "status": "untested"
  },
  {
   "lib": "datatypes",
   "lvo": -96,
   "function": "RemoveDTObject",
-  "symbol": "",
+  "symbol": "datatypes_RemoveDTObject",
   "status": "untested"
  },
  {
   "lib": "datatypes",
   "lvo": -102,
   "function": "GetDTMethods",
-  "symbol": "",
+  "symbol": "datatypes_GetDTMethods",
   "status": "untested"
  },
  {
   "lib": "datatypes",
   "lvo": -108,
   "function": "GetDTTriggerMethods",
-  "symbol": "",
+  "symbol": "datatypes_GetDTTriggerMethods",
   "status": "untested"
  },
  {
   "lib": "datatypes",
   "lvo": -114,
   "function": "PrintDTObjectA",
-  "symbol": "",
+  "symbol": "datatypes_PrintDTObjectA",
   "status": "untested"
  },
  {
   "lib": "datatypes",
   "lvo": -138,
   "function": "GetDTString",
-  "symbol": "",
+  "symbol": "datatypes_GetDTString",
   "status": "tested"
  },
  {
@@ -732,56 +732,56 @@
   "lvo": -258,
   "function": "FindMethod",
   "symbol": "",
-  "status": "disk library (not loaded)"
+  "status": "no ROM symbol"
  },
  {
   "lib": "datatypes",
   "lvo": -264,
   "function": "FindTriggerMethod",
   "symbol": "",
-  "status": "disk library (not loaded)"
+  "status": "no ROM symbol"
  },
  {
   "lib": "datatypes",
   "lvo": -270,
   "function": "CopyDTMethods",
   "symbol": "",
-  "status": "disk library (not loaded)"
+  "status": "no ROM symbol"
  },
  {
   "lib": "datatypes",
   "lvo": -276,
   "function": "CopyDTTriggerMethods",
   "symbol": "",
-  "status": "disk library (not loaded)"
+  "status": "no ROM symbol"
  },
  {
   "lib": "datatypes",
   "lvo": -282,
   "function": "FreeDTMethods",
   "symbol": "",
-  "status": "disk library (not loaded)"
+  "status": "no ROM symbol"
  },
  {
   "lib": "datatypes",
   "lvo": -288,
   "function": "GetDTTriggerMethodDataFlags",
   "symbol": "",
-  "status": "disk library (not loaded)"
+  "status": "no ROM symbol"
  },
  {
   "lib": "datatypes",
   "lvo": -294,
   "function": "SaveDTObjectA",
   "symbol": "",
-  "status": "disk library (not loaded)"
+  "status": "no ROM symbol"
  },
  {
   "lib": "datatypes",
   "lvo": -300,
   "function": "StartDragSelect",
   "symbol": "",
-  "status": "disk library (not loaded)"
+  "status": "no ROM symbol"
  },
  {
   "lib": "disk",
@@ -1178,7 +1178,7 @@
  {
   "lib": "dos",
   "lvo": -240,
-  "function": "DoPkt1/DoPkt4/DoPkt/DoPkt0/DoPkt2/DoPkt3",
+  "function": "DoPkt4/DoPkt/DoPkt3/DoPkt2/DoPkt1/DoPkt0",
   "symbol": "dos_DoPkt",
   "status": "tested"
  },
@@ -1472,7 +1472,7 @@
  {
   "lib": "dos",
   "lvo": -498,
-  "function": "CreateNewProcTagList/CreateNewProc",
+  "function": "CreateNewProc/CreateNewProcTagList",
   "symbol": "dos_CreateNewProc",
   "status": "tested"
  },
@@ -1787,7 +1787,7 @@
  {
   "lib": "dos",
   "lvo": -768,
-  "function": "NewLoadSegTagList/NewLoadSeg",
+  "function": "NewLoadSeg/NewLoadSegTagList",
   "symbol": "dos_NewLoadSeg",
   "status": "tested"
  },
@@ -2270,7 +2270,7 @@
  {
   "lib": "exec",
   "lvo": -234,
-  "function": "InsertMinNode/Insert",
+  "function": "Insert/InsertMinNode",
   "symbol": "exec_Insert",
   "status": "tested"
  },
@@ -2284,28 +2284,28 @@
  {
   "lib": "exec",
   "lvo": -246,
-  "function": "AddTail/AddTailMinList",
+  "function": "AddTailMinList/AddTail",
   "symbol": "exec_AddTail",
   "status": "tested"
  },
  {
   "lib": "exec",
   "lvo": -252,
-  "function": "Remove/RemoveMinNode",
+  "function": "RemoveMinNode/Remove",
   "symbol": "exec_Remove",
   "status": "tested"
  },
  {
   "lib": "exec",
   "lvo": -258,
-  "function": "RemHeadMinList/RemHead",
+  "function": "RemHead/RemHeadMinList",
   "symbol": "exec_RemHead",
   "status": "tested"
  },
  {
   "lib": "exec",
   "lvo": -264,
-  "function": "RemTail/RemTailMinList",
+  "function": "RemTailMinList/RemTail",
   "symbol": "exec_RemTail",
   "status": "tested"
  },
@@ -4253,7 +4253,7 @@
   "lvo": -1002,
   "function": "ScrollRasterBF",
   "symbol": "graphics_ScrollRasterBF",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "graphics",
@@ -4778,7 +4778,7 @@
   "lvo": -36,
   "function": "Intuition",
   "symbol": "intuition_Intuition",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -4806,7 +4806,7 @@
   "lvo": -60,
   "function": "ClearPointer",
   "symbol": "intuition_ClearPointer",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -4841,7 +4841,7 @@
   "lvo": -90,
   "function": "DisplayAlert",
   "symbol": "intuition_DisplayAlert",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -4862,14 +4862,14 @@
   "lvo": -108,
   "function": "DrawBorder",
   "symbol": "intuition_DrawBorder",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -114,
   "function": "DrawImage",
   "symbol": "intuition_DrawImage",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -4890,14 +4890,14 @@
   "lvo": -132,
   "function": "GetPrefs",
   "symbol": "intuition_GetPrefs",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -138,
   "function": "InitRequester",
   "symbol": "intuition_InitRequester",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -4918,28 +4918,28 @@
   "lvo": -156,
   "function": "ModifyProp",
   "symbol": "intuition_ModifyProp",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -162,
   "function": "MoveScreen",
   "symbol": "intuition_MoveScreen",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -168,
   "function": "MoveWindow",
   "symbol": "intuition_MoveWindow",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -174,
   "function": "OffGadget",
   "symbol": "intuition_OffGadget",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -4967,7 +4967,7 @@
   "lvo": -198,
   "function": "OpenScreen",
   "symbol": "intuition_OpenScreen",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5007,9 +5007,9 @@
  {
   "lib": "intuition",
   "lvo": -234,
-  "function": "ReportMouse1/ReportMouse",
+  "function": "ReportMouse/ReportMouse1",
   "symbol": "intuition_ReportMouse",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5023,7 +5023,7 @@
   "lvo": -246,
   "function": "ScreenToBack",
   "symbol": "intuition_ScreenToBack",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5037,14 +5037,14 @@
   "lvo": -258,
   "function": "SetDMRequest",
   "symbol": "intuition_SetDMRequest",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -264,
   "function": "SetMenuStrip",
   "symbol": "intuition_SetMenuStrip",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5058,21 +5058,21 @@
   "lvo": -276,
   "function": "SetWindowTitles",
   "symbol": "intuition_SetWindowTitles",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -282,
   "function": "ShowTitle",
   "symbol": "intuition_ShowTitle",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -288,
   "function": "SizeWindow",
   "symbol": "intuition_SizeWindow",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5093,49 +5093,49 @@
   "lvo": -306,
   "function": "WindowToBack",
   "symbol": "intuition_WindowToBack",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -312,
   "function": "WindowToFront",
   "symbol": "intuition_WindowToFront",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -318,
   "function": "WindowLimits",
   "symbol": "intuition_WindowLimits",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -324,
   "function": "SetPrefs",
   "symbol": "intuition_SetPrefs",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -330,
   "function": "IntuiTextLength",
   "symbol": "intuition_IntuiTextLength",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -336,
   "function": "WBenchToBack",
   "symbol": "intuition_WBenchToBack",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -342,
   "function": "WBenchToFront",
   "symbol": "intuition_WBenchToFront",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5156,7 +5156,7 @@
   "lvo": -360,
   "function": "BuildSysRequest",
   "symbol": "intuition_BuildSysRequest",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5177,7 +5177,7 @@
   "lvo": -378,
   "function": "MakeScreen",
   "symbol": "intuition_MakeScreen",
-  "status": "tested"
+  "status": "untested"
  },
  {
   "lib": "intuition",
@@ -5212,7 +5212,7 @@
   "lvo": -408,
   "function": "FreeRemember",
   "symbol": "intuition_FreeRemember",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5226,14 +5226,14 @@
   "lvo": -420,
   "function": "UnlockIBase",
   "symbol": "intuition_UnlockIBase",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -426,
   "function": "GetScreenData",
   "symbol": "intuition_GetScreenData",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5275,21 +5275,21 @@
   "lvo": -462,
   "function": "ActivateGadget",
   "symbol": "intuition_ActivateGadget",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -468,
   "function": "NewModifyProp",
   "symbol": "intuition_NewModifyProp",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -474,
   "function": "QueryOverscan",
   "symbol": "intuition_QueryOverscan",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5324,35 +5324,35 @@
   "lvo": -504,
   "function": "ZipWindow",
   "symbol": "intuition_ZipWindow",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -510,
   "function": "LockPubScreen",
   "symbol": "intuition_LockPubScreen",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -516,
   "function": "UnlockPubScreen",
   "symbol": "intuition_UnlockPubScreen",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -522,
   "function": "LockPubScreenList",
   "symbol": "intuition_LockPubScreenList",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -528,
   "function": "UnlockPubScreenList",
   "symbol": "intuition_UnlockPubScreenList",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5380,21 +5380,21 @@
   "lvo": -552,
   "function": "PubScreenStatus",
   "symbol": "intuition_PubScreenStatus",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -558,
   "function": "ObtainGIRPort",
   "symbol": "intuition_ObtainGIRPort",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -564,
   "function": "ReleaseGIRPort",
   "symbol": "intuition_ReleaseGIRPort",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5415,7 +5415,7 @@
   "lvo": -588,
   "function": "EasyRequestArgs",
   "symbol": "intuition_EasyRequestArgs",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5436,14 +5436,14 @@
   "lvo": -606,
   "function": "OpenWindowTagList",
   "symbol": "intuition_OpenWindowTagList",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -612,
   "function": "OpenScreenTagList",
   "symbol": "intuition_OpenScreenTagList",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5464,7 +5464,7 @@
   "lvo": -630,
   "function": "EraseImage",
   "symbol": "intuition_EraseImage",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5478,7 +5478,7 @@
   "lvo": -642,
   "function": "DisposeObject",
   "symbol": "intuition_DisposeObject",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5492,21 +5492,21 @@
   "lvo": -654,
   "function": "GetAttr",
   "symbol": "intuition_GetAttr",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -660,
   "function": "SetGadgetAttrsA",
   "symbol": "intuition_SetGadgetAttrsA",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -666,
   "function": "NextObject",
   "symbol": "intuition_NextObject",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5520,7 +5520,7 @@
   "lvo": -684,
   "function": "AddClass",
   "symbol": "intuition_AddClass",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5534,7 +5534,7 @@
   "lvo": -696,
   "function": "FreeScreenDrawInfo",
   "symbol": "intuition_FreeScreenDrawInfo",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5555,21 +5555,21 @@
   "lvo": -714,
   "function": "FreeClass",
   "symbol": "intuition_FreeClass",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
   "lvo": -768,
   "function": "AllocScreenBuffer",
   "symbol": "intuition_AllocScreenBuffer",
-  "status": "tested"
+  "status": "untested"
  },
  {
   "lib": "intuition",
   "lvo": -774,
   "function": "FreeScreenBuffer",
   "symbol": "intuition_FreeScreenBuffer",
-  "status": "tested"
+  "status": "untested"
  },
  {
   "lib": "intuition",
@@ -5597,7 +5597,7 @@
   "lvo": -798,
   "function": "ScrollWindowRaster",
   "symbol": "intuition_ScrollWindowRaster",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5611,7 +5611,7 @@
   "lvo": -810,
   "function": "DoGadgetMethodA",
   "symbol": "intuition_DoGadgetMethodA",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5632,7 +5632,7 @@
   "lvo": -828,
   "function": "HelpControl",
   "symbol": "intuition_HelpControl",
-  "status": "tested"
+  "status": "untested"
  },
  {
   "lib": "intuition",
@@ -6989,70 +6989,70 @@
   "lib": "rexxsyslib",
   "lvo": -126,
   "function": "CreateArgstring",
-  "symbol": "",
+  "symbol": "rexxsyslib_CreateArgstring",
   "status": "tested"
  },
  {
   "lib": "rexxsyslib",
   "lvo": -132,
   "function": "DeleteArgstring",
-  "symbol": "",
+  "symbol": "rexxsyslib_DeleteArgstring",
   "status": "tested"
  },
  {
   "lib": "rexxsyslib",
   "lvo": -138,
   "function": "LengthArgstring",
-  "symbol": "",
+  "symbol": "rexxsyslib_LengthArgstring",
   "status": "tested"
  },
  {
   "lib": "rexxsyslib",
   "lvo": -144,
   "function": "CreateRexxMsg",
-  "symbol": "",
+  "symbol": "rexxsyslib_CreateRexxMsg",
   "status": "tested"
  },
  {
   "lib": "rexxsyslib",
   "lvo": -150,
   "function": "DeleteRexxMsg",
-  "symbol": "",
+  "symbol": "rexxsyslib_DeleteRexxMsg",
   "status": "tested"
  },
  {
   "lib": "rexxsyslib",
   "lvo": -156,
   "function": "ClearRexxMsg",
-  "symbol": "",
+  "symbol": "rexxsyslib_ClearRexxMsg",
   "status": "tested"
  },
  {
   "lib": "rexxsyslib",
   "lvo": -162,
   "function": "FillRexxMsg",
-  "symbol": "",
+  "symbol": "rexxsyslib_FillRexxMsg",
   "status": "tested"
  },
  {
   "lib": "rexxsyslib",
   "lvo": -168,
   "function": "IsRexxMsg",
-  "symbol": "",
+  "symbol": "rexxsyslib_IsRexxMsg",
   "status": "tested"
  },
  {
   "lib": "rexxsyslib",
   "lvo": -450,
   "function": "LockRexxBase",
-  "symbol": "",
+  "symbol": "rexxsyslib_LockRexxBase",
   "status": "tested"
  },
  {
   "lib": "rexxsyslib",
   "lvo": -456,
   "function": "UnlockRexxBase",
-  "symbol": "",
+  "symbol": "rexxsyslib_UnlockRexxBase",
   "status": "tested"
  },
  {
@@ -7060,49 +7060,49 @@
   "lvo": -480,
   "function": "CreateRexxHostPort",
   "symbol": "",
-  "status": "disk library (not loaded)"
+  "status": "no ROM symbol"
  },
  {
   "lib": "rexxsyslib",
   "lvo": -486,
   "function": "DeleteRexxHostPort",
   "symbol": "",
-  "status": "disk library (not loaded)"
+  "status": "no ROM symbol"
  },
  {
   "lib": "rexxsyslib",
   "lvo": -492,
   "function": "GetRexxVarFromMsg",
   "symbol": "",
-  "status": "disk library (not loaded)"
+  "status": "no ROM symbol"
  },
  {
   "lib": "rexxsyslib",
   "lvo": -498,
   "function": "SetRexxVarFromMsg",
   "symbol": "",
-  "status": "disk library (not loaded)"
+  "status": "no ROM symbol"
  },
  {
   "lib": "rexxsyslib",
   "lvo": -504,
   "function": "LaunchRexxScript",
   "symbol": "",
-  "status": "disk library (not loaded)"
+  "status": "no ROM symbol"
  },
  {
   "lib": "rexxsyslib",
   "lvo": -510,
   "function": "FreeRexxMsg",
   "symbol": "",
-  "status": "disk library (not loaded)"
+  "status": "no ROM symbol"
  },
  {
   "lib": "rexxsyslib",
   "lvo": -516,
   "function": "GetRexxBufferFromMsg",
   "symbol": "",
-  "status": "disk library (not loaded)"
+  "status": "no ROM symbol"
  },
  {
   "lib": "timer",

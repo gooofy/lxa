@@ -493,6 +493,18 @@ if(BUILD_GTESTS AND GTEST_FOUND)
             LABELS "meta"
         )
 
+        # Phase 281: room for the next ROM changes (at least 16 KB)
+        add_test(
+            NAME rom_room_check
+            COMMAND ${Python3_EXECUTABLE}
+                ${CMAKE_SOURCE_DIR}/tools/rom_room.py
+                ${CMAKE_BINARY_DIR}/target/rom/lxa.rom.bin --min 16384
+        )
+        set_tests_properties(rom_room_check PROPERTIES
+            TIMEOUT 60
+            LABELS "meta"
+        )
+
         # Phase 225: the ROM font tables are generated from the romfont
         # probe's AmigaOS 3.1 output
         add_test(

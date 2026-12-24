@@ -58,12 +58,8 @@ set(ROM_C_SOURCES
     lxa_diskfont.c
     lxa_keymap.c
     lxa_translator.c
-    lxa_locale.c
     lxa_gadtools.c
     lxa_workbench.c
-    lxa_asl.c
-    lxa_iffparse.c
-    lxa_commodities.c
     lxa_dev_console.c
     lxa_dev_timer.c
     lxa_dev_clipboard.c
@@ -166,6 +162,14 @@ add_custom_command(
 
 # Custom target to build the ROM
 add_custom_target(lxa.rom ALL DEPENDS ${ROM_FILE})
+
+# Print the free ROM bytes at every build (ctest rom_room_check fails when
+# they run low)
+add_custom_target(rom-room ALL
+    COMMAND python3 ${CMAKE_SOURCE_DIR}/tools/rom_room.py ${ROM_BIN} --size ${ROM_SIZE_BYTES}
+    VERBATIM
+)
+add_dependencies(rom-room lxa.rom)
 
 # Install the ROM
 install(FILES ${ROM_FILE}

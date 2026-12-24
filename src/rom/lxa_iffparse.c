@@ -32,8 +32,6 @@
 
 #include "util.h"
 
-extern struct UtilityBase *UtilityBase;
-
 #define VERSION    40
 #define REVISION   1
 #define EXLIBNAME  "iffparse"
@@ -45,8 +43,9 @@ char __aligned _g_iffparse_Copyright [] = "(C)opyright 2025-2026 by G. Bartsch. 
 
 char __aligned _g_iffparse_VERSTRING [] = "\0$VER: " EXLIBNAME EXLIBVER;
 
-extern struct ExecBase *SysBase;
-extern struct DosLibrary *DOSBase;
+struct ExecBase *SysBase = NULL;
+struct DosLibrary *DOSBase = NULL;
+struct UtilityBase *UtilityBase = NULL;
 
 /* iff_Flags bit set by OpenIFF() (observed on AmigaOS 3.1) */
 #define IFFF_OPENED         0x00010000L
@@ -203,12 +202,27 @@ static void init_hook(struct Hook *h, APTR entry)
     h->h_Data = NULL;
 }
 
+static void iffparse_close_libs(void)
+{
+    CloseLibrary((struct Library *)UtilityBase);
+    CloseLibrary((struct Library *)DOSBase);
+}
+
 struct IFFParseBase * __g_lxa_iffparse_InitLib ( register struct IFFParseBase *iffbase __asm("d0"),
                                                   register BPTR                seglist __asm("a0"),
                                                   register struct ExecBase    *sysb __asm("a6"))
 {
     DPRINTF (LOG_DEBUG, "_iffparse: InitLib() called\n");
+    SysBase = sysb;
     iffbase->SegList = seglist;
+    DOSBase = (struct DosLibrary *)OpenLibrary((CONST_STRPTR)"dos.library", 37);
+    UtilityBase = (struct UtilityBase *)OpenLibrary((CONST_STRPTR)"utility.library", 37);
+    if (!DOSBase || !UtilityBase)
+    {
+        iffparse_close_libs();
+        disklib_free_base(&iffbase->lib);
+        return NULL;
+    }
 
     init_hook(&iffbase->iff_DOSHook, DOSStreamHandler);
     init_hook(&iffbase->iff_ClipHook, ClipboardStreamHandler);
@@ -223,7 +237,13 @@ struct IFFParseBase * __g_lxa_iffparse_InitLib ( register struct IFFParseBase *i
 
 BPTR __g_lxa_iffparse_ExpungeLib ( register struct IFFParseBase *iffbase __asm("a6") )
 {
-    return 0;
+    BPTR seglist = iffbase->SegList;
+
+    if (!disklib_begin_expunge(&iffbase->lib))
+        return 0;
+    iffparse_close_libs();
+    disklib_free_base(&iffbase->lib);
+    return seglist;
 }
 
 struct IFFParseBase * __g_lxa_iffparse_OpenLib ( register struct IFFParseBase *iffbase __asm("a6") )
@@ -235,7 +255,8 @@ struct IFFParseBase * __g_lxa_iffparse_OpenLib ( register struct IFFParseBase *i
 
 BPTR __g_lxa_iffparse_CloseLib ( register struct IFFParseBase *iffbase __asm("a6") )
 {
-    iffbase->lib.lib_OpenCnt--;
+    if (--iffbase->lib.lib_OpenCnt == 0 && (iffbase->lib.lib_Flags & LIBF_DELEXP))
+        return __g_lxa_iffparse_ExpungeLib(iffbase);
     return 0;
 }
 

@@ -63,7 +63,7 @@ function(add_disk_library target output_name)
     add_custom_command(
         OUTPUT ${output}
         COMMAND ${M68K_GCC_BIN} ${LIBS_CFLAGS} ${LIBS_LDFLAGS} -o ${output} ${DISKLIB_SOURCES}
-        DEPENDS ${DISKLIB_SOURCES} ${DISKLIB_HEADERS}
+        DEPENDS ${DISKLIB_SOURCES} ${DISKLIB_HEADERS} ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/util.h
         COMMENT "Building LIBS:${output_name}"
     )
 
@@ -119,6 +119,27 @@ add_disk_library(version_disklib version.library
 add_disk_library(datatypes_disklib datatypes.library
     SOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/lxa_datatypes.c
+)
+
+# Phase 281: libraries that AmigaOS 3.1 has in LIBS: too, not in its ROM
+add_disk_library(asl_disklib asl.library
+    SOURCES
+        ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/lxa_asl.c
+)
+
+add_disk_library(commodities_disklib commodities.library
+    SOURCES
+        ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/lxa_commodities.c
+)
+
+add_disk_library(iffparse_disklib iffparse.library
+    SOURCES
+        ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/lxa_iffparse.c
+)
+
+add_disk_library(locale_disklib locale.library
+    SOURCES
+        ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/lxa_locale.c
 )
 
 # AmigaOS 3.1 BOOPSI gadget classes (LIBS:gadgets/, lxa own code,

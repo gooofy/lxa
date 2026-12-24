@@ -32,6 +32,7 @@
 #include <clib/exec_protos.h>
 #include <inline/exec.h>
 
+#include <devices/input.h>
 #include <devices/inputevent.h>
 #include <devices/keymap.h>
 #include <clib/keymap_protos.h>
@@ -57,12 +58,8 @@ char __aligned _g_commodities_Copyright [] = "(C)opyright 2025 by G. Bartsch. Li
 
 char __aligned _g_commodities_VERSTRING [] = "\0$VER: " EXLIBNAME EXLIBVER;
 
-extern struct ExecBase *SysBase;
-extern struct Library  *KeymapBase;
-
-/* input.device (lxa_dev_input.c) */
-extern BOOL _input_device_add_handler(struct Interrupt *handler);
-extern void _input_device_inject(struct InputEvent *events);
+struct ExecBase *SysBase = NULL;
+struct Library  *KeymapBase = NULL;
 
 #define CX_HANDLER_PRI   53
 #define CX_STACK_DEPTH   32
@@ -148,10 +145,9 @@ struct CommoditiesBase
     struct List       cx_Brokers;
     struct MsgPort    cx_ReplyPort;     /* replied CxMsgs, reused */
     struct Interrupt  cx_Handler;
-    UBYTE             cx_HandlerAdded;
+    struct IOStdReq   cx_Input;         /* input.device, open */
     UBYTE             cx_Busy;
     UBYTE             cx_Gen;
-    UBYTE             cx_Pad;
     struct MinList    cx_EvFree;
     struct MinList    cx_EvGen[CX_EV_GENS];
     struct MinList    cx_EvPending;     /* AddIEvents() events not yet routed */
@@ -939,21 +935,53 @@ static struct InputEvent *cx_input_handler(register struct InputEvent *events __
     return events;
 }
 
-static void cx_install_handler(struct CommoditiesBase *cb)
+/* Send a command to input.device and wait for it.  Any task may do this at
+ * any time, so the request and its reply port live on the caller's stack. */
+static void cx_input_command(struct CommoditiesBase *cb, UWORD command, APTR data, ULONG length)
 {
-    if (cb->cx_HandlerAdded)
-        return;
+    struct MsgPort port;
+    struct IOStdReq io = cb->cx_Input;
+
+    port.mp_Node.ln_Type = NT_MSGPORT;
+    port.mp_Node.ln_Pri = 0;
+    port.mp_Node.ln_Name = NULL;
+    port.mp_Flags = PA_SIGNAL;
+    port.mp_SigBit = SIGB_SINGLE;
+    port.mp_SigTask = FindTask(NULL);
+    cx_init_list(&port.mp_MsgList);
+
+    io.io_Message.mn_Node.ln_Type = NT_REPLYMSG;
+    io.io_Message.mn_ReplyPort = &port;
+    io.io_Message.mn_Length = sizeof(io);
+    io.io_Command = command;
+    io.io_Flags = 0;
+    io.io_Data = data;
+    io.io_Length = length;
+    SetSignal(0, SIGF_SINGLE);
+    DoIO((struct IORequest *)&io);
+    SetSignal(0, SIGF_SINGLE);
+}
+
+static BOOL cx_install_handler(struct CommoditiesBase *cb)
+{
+    if (OpenDevice((CONST_STRPTR)"input.device", 0, (struct IORequest *)&cb->cx_Input, 0))
+        return FALSE;
 
     cb->cx_Handler.is_Node.ln_Type = NT_INTERRUPT;
     cb->cx_Handler.is_Node.ln_Pri = CX_HANDLER_PRI;
     cb->cx_Handler.is_Node.ln_Name = _g_commodities_ExLibName;
     cb->cx_Handler.is_Data = cb;
     cb->cx_Handler.is_Code = (VOID (*)())cx_input_handler;
-    /* the handler list is walked by input.device's task */
-    Disable();
-    if (_input_device_add_handler(&cb->cx_Handler))
-        cb->cx_HandlerAdded = TRUE;
-    Enable();
+    cx_input_command(cb, IND_ADDHANDLER, &cb->cx_Handler, 0);
+    return TRUE;
+}
+
+static void cx_free_events(struct List *list)
+{
+    struct CxEvBlock *eb;
+
+    while ((eb = (struct CxEvBlock *)RemHead(list)) != NULL)
+        FreeMem(eb, sizeof(struct CxEvBlock));
 }
 
 /****************************************************************************
@@ -1073,6 +1101,7 @@ struct CommoditiesBase * __g_lxa_commodities_InitLib ( register struct Commoditi
     WORD i;
 
     DPRINTF (LOG_DEBUG, "_commodities: InitLib() called\n");
+    SysBase = sysb;
     cxb->SegList = seglist;
 
     cx_init_list(&cxb->cx_Brokers);
@@ -1086,17 +1115,48 @@ struct CommoditiesBase * __g_lxa_commodities_InitLib ( register struct Commoditi
     cx_init_list((struct List *)&cxb->cx_EvPending);
     for (i = 0; i < CX_EV_GENS; i++)
         cx_init_list((struct List *)&cxb->cx_EvGen[i]);
-    cxb->cx_HandlerAdded = FALSE;
     cxb->cx_Busy = FALSE;
     cxb->cx_Gen = 0;
     cxb->cx_RouteMsg.cm_Msg.mn_Node.ln_Type = NT_MESSAGE;
     cxb->cx_RouteMsg.cm_Msg.mn_Length = sizeof(struct CxMsgPriv);
+
+    KeymapBase = OpenLibrary((CONST_STRPTR)"keymap.library", 37);
+    if (!KeymapBase || !cx_install_handler(cxb))
+    {
+        CloseLibrary(KeymapBase);
+        disklib_free_base(&cxb->lib);
+        return NULL;
+    }
     return cxb;
 }
 
 BPTR __g_lxa_commodities_ExpungeLib ( register struct CommoditiesBase *cxb __asm("a6") )
 {
-    return 0;
+    BPTR seglist = cxb->SegList;
+    struct Message *msg;
+    WORD i;
+
+    /* input.device's task is in the handler (a custom object waits), or a
+     * program left its broker: the code and the lists are still in use */
+    if (cxb->cx_Busy || cxb->cx_Brokers.lh_Head->ln_Succ)
+    {
+        cxb->lib.lib_Flags |= LIBF_DELEXP;
+        return 0;
+    }
+    if (!disklib_begin_expunge(&cxb->lib))
+        return 0;
+
+    cx_input_command(cxb, IND_REMHANDLER, &cxb->cx_Handler, 0);
+    CloseDevice((struct IORequest *)&cxb->cx_Input);
+    CloseLibrary(KeymapBase);
+    while ((msg = GetMsg(&cxb->cx_ReplyPort)) != NULL)
+        FreeMem(msg, sizeof(struct CxMsgPriv));
+    cx_free_events((struct List *)&cxb->cx_EvFree);
+    cx_free_events((struct List *)&cxb->cx_EvPending);
+    for (i = 0; i < CX_EV_GENS; i++)
+        cx_free_events((struct List *)&cxb->cx_EvGen[i]);
+    disklib_free_base(&cxb->lib);
+    return seglist;
 }
 
 struct CommoditiesBase * __g_lxa_commodities_OpenLib ( register struct CommoditiesBase *cxb __asm("a6") )
@@ -1104,14 +1164,14 @@ struct CommoditiesBase * __g_lxa_commodities_OpenLib ( register struct Commoditi
     DPRINTF (LOG_DEBUG, "_commodities: OpenLib() called, cxb=0x%08lx\n", (ULONG)cxb);
     cxb->lib.lib_OpenCnt++;
     cxb->lib.lib_Flags &= ~LIBF_DELEXP;
-    cx_install_handler(cxb);
     return cxb;
 }
 
 BPTR __g_lxa_commodities_CloseLib ( register struct CommoditiesBase *cxb __asm("a6") )
 {
     DPRINTF (LOG_DEBUG, "_commodities: CloseLib() called, cxb=0x%08lx\n", (ULONG)cxb);
-    cxb->lib.lib_OpenCnt--;
+    if (--cxb->lib.lib_OpenCnt == 0 && (cxb->lib.lib_Flags & LIBF_DELEXP))
+        return __g_lxa_commodities_ExpungeLib(cxb);
     return 0;
 }
 
@@ -1526,7 +1586,7 @@ void _commodities_AddIEvents ( register struct CommoditiesBase *CxBase __asm("a6
         marker.ie_Code = 0;
         marker.ie_Qualifier = 0;
         marker.ie_EventAddress = (APTR)CxBase;
-        _input_device_inject(&marker);
+        cx_input_command(CxBase, IND_WRITEEVENT, &marker, sizeof(marker));
     }
 }
 

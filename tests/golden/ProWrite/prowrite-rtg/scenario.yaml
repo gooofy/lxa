@@ -11,6 +11,8 @@ steps:
   - frames: 100
   - snapshot: startup
   - type: "Hello RTG"
-  - frames: 25
+  # the text cursor blinks, 40 frames on and 40 off: the middle of an "off"
+  # phase on lxa (it starts 25 to 30 frames after the text)
+  - frames: 45
   - snapshot: typed
   - quit
