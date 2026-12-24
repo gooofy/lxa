@@ -1,0 +1,57 @@
+-- LockLayer
+MoveLayer overlapping: waits
+MoveLayer elsewhere: waits
+SizeLayer overlapping: waits
+SizeLayer elsewhere: waits
+MoveSizeLayer elsewhere: waits
+UpfrontLayer overlapping: waits
+BehindLayer elsewhere: waits
+MoveLayerInFrontOf elsewhere: waits
+CreateUpfrontLayer + DeleteLayer elsewhere: waits
+InstallClipRegion elsewhere: at once
+ScrollLayer elsewhere: at once
+BeginUpdate + EndUpdate elsewhere: at once
+LockLayer elsewhere: at once
+LockLayerInfo: at once
+LockLayers: waits
+WhichLayer: at once
+InstallLayerHook elsewhere: at once
+RectFill elsewhere: at once
+-- BeginUpdate
+MoveLayer overlapping: waits
+MoveLayer elsewhere: waits
+SizeLayer overlapping: waits
+SizeLayer elsewhere: waits
+MoveSizeLayer elsewhere: waits
+UpfrontLayer overlapping: waits
+BehindLayer elsewhere: waits
+MoveLayerInFrontOf elsewhere: waits
+CreateUpfrontLayer + DeleteLayer elsewhere: waits
+InstallClipRegion elsewhere: at once
+ScrollLayer elsewhere: at once
+BeginUpdate + EndUpdate elsewhere: at once
+LockLayer elsewhere: at once
+LockLayerInfo: at once
+LockLayers: waits
+WhichLayer: at once
+InstallLayerHook elsewhere: at once
+RectFill elsewhere: at once
+-- LockLayerInfo
+MoveLayer overlapping: waits
+MoveLayer elsewhere: waits
+SizeLayer overlapping: waits
+SizeLayer elsewhere: waits
+MoveSizeLayer elsewhere: waits
+UpfrontLayer overlapping: waits
+BehindLayer elsewhere: waits
+MoveLayerInFrontOf elsewhere: waits
+CreateUpfrontLayer + DeleteLayer elsewhere: waits
+InstallClipRegion elsewhere: at once
+ScrollLayer elsewhere: at once
+BeginUpdate + EndUpdate elsewhere: at once
+LockLayer elsewhere: at once
+LockLayerInfo: waits
+LockLayers: waits
+WhichLayer: at once
+InstallLayerHook elsewhere: at once
+RectFill elsewhere: at once

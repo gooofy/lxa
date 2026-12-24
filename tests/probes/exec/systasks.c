@@ -6,16 +6,23 @@
 #include <exec/types.h>
 #include <exec/tasks.h>
 #include <exec/execbase.h>
+#include <graphics/gfxbase.h>
 #include <clib/exec_protos.h>
+#include <clib/graphics_protos.h>
 #include <inline/exec.h>
+#include <inline/graphics.h>
 #include "probe.h"
 
 extern struct ExecBase *SysBase;
+extern struct GfxBase *GfxBase;
 
 static void show(const char *name)
 {
     struct Task *t;
 
+    /* just after a VBlank: one that comes between Forbid() and the look at
+     * tc_State leaves input.device ready */
+    WaitTOF();
     Forbid();
     t = FindTask((STRPTR)name);
     probe_s(name);

@@ -1,0 +1,64 @@
+-- no damage
+before LayerInfo free=1 layer free=1 LAYERUPDATING=0 LAYERREFRESH=0 WINDOWREFRESH=0 damage=0
+refreshing LayerInfo free=1 layer free=0 LAYERUPDATING=1 LAYERREFRESH=0 WINDOWREFRESH=1 damage=0
+after LayerInfo free=1 layer free=1 LAYERUPDATING=0 LAYERREFRESH=0 WINDOWREFRESH=0 damage=0
+ pens=1 =1
+-- visible damage
+before LayerInfo free=1 layer free=1 LAYERUPDATING=0 LAYERREFRESH=1 WINDOWREFRESH=0 damage=1
+refreshing LayerInfo free=1 layer free=0 LAYERUPDATING=1 LAYERREFRESH=1 WINDOWREFRESH=1 damage=1
+after LayerInfo free=1 layer free=1 LAYERUPDATING=0 LAYERREFRESH=0 WINDOWREFRESH=0 damage=0
+ pens=1 =2
+-- visible damage, two passes
+before LayerInfo free=1 layer free=1 LAYERUPDATING=0 LAYERREFRESH=1 WINDOWREFRESH=0 damage=1
+refreshing LayerInfo free=1 layer free=0 LAYERUPDATING=1 LAYERREFRESH=1 WINDOWREFRESH=1 damage=1
+after LayerInfo free=1 layer free=1 LAYERUPDATING=0 LAYERREFRESH=1 WINDOWREFRESH=0 damage=1
+again LayerInfo free=1 layer free=0 LAYERUPDATING=1 LAYERREFRESH=1 WINDOWREFRESH=1 damage=1
+after LayerInfo free=1 layer free=1 LAYERUPDATING=0 LAYERREFRESH=0 WINDOWREFRESH=0 damage=0
+ pens=1 =2
+-- no damage, GimmeZeroZero
+before LayerInfo free=1 layer free=1 border layer free=1 LAYERUPDATING=0 LAYERREFRESH=0 WINDOWREFRESH=0 damage=0
+refreshing LayerInfo free=1 layer free=0 border layer free=0 LAYERUPDATING=1 LAYERREFRESH=0 WINDOWREFRESH=1 damage=0
+after LayerInfo free=1 layer free=1 border layer free=1 LAYERUPDATING=0 LAYERREFRESH=0 WINDOWREFRESH=0 damage=0
+ pens=1 =1
+-- visible damage, GimmeZeroZero
+before LayerInfo free=1 layer free=1 border layer free=1 LAYERUPDATING=0 LAYERREFRESH=1 WINDOWREFRESH=0 damage=1
+refreshing LayerInfo free=1 layer free=0 border layer free=0 LAYERUPDATING=1 LAYERREFRESH=1 WINDOWREFRESH=1 damage=1
+after LayerInfo free=1 layer free=1 border layer free=1 LAYERUPDATING=0 LAYERREFRESH=0 WINDOWREFRESH=0 damage=0
+ pens=1 =2
+-- BeginUpdate, visible damage
+ result=1 draws=1 LAYERUPDATING=1 nest=1 after: draws=1 LAYERUPDATING=0 damage=0 free
+-- BeginUpdate, damage cut off
+ result=1 draws=0 LAYERUPDATING=1 nest=1 after: draws=1 LAYERUPDATING=0 damage=0 free
+-- BeginUpdate, damage covered again
+ result=1 draws=0 LAYERUPDATING=1 nest=1 after: draws=1 LAYERUPDATING=0 damage=0 free
+-- damage covered again
+before LayerInfo free=1 layer free=1 LAYERUPDATING=0 LAYERREFRESH=1 WINDOWREFRESH=0 damage=1
+refreshing LayerInfo free=1 layer free=0 LAYERUPDATING=1 LAYERREFRESH=1 WINDOWREFRESH=1 damage=1
+after LayerInfo free=1 layer free=1 LAYERUPDATING=0 LAYERREFRESH=0 WINDOWREFRESH=0 damage=0
+ pens=1 =-1
+uncovered LayerInfo free=1 layer free=1 LAYERUPDATING=0 LAYERREFRESH=1 WINDOWREFRESH=0 damage=1
+-- damage covered again, two passes
+before LayerInfo free=1 layer free=1 LAYERUPDATING=0 LAYERREFRESH=1 WINDOWREFRESH=0 damage=1
+refreshing LayerInfo free=1 layer free=0 LAYERUPDATING=1 LAYERREFRESH=1 WINDOWREFRESH=1 damage=1
+after LayerInfo free=1 layer free=1 LAYERUPDATING=0 LAYERREFRESH=1 WINDOWREFRESH=0 damage=1
+again LayerInfo free=1 layer free=0 LAYERUPDATING=1 LAYERREFRESH=1 WINDOWREFRESH=1 damage=1
+after LayerInfo free=1 layer free=1 LAYERUPDATING=0 LAYERREFRESH=0 WINDOWREFRESH=0 damage=0
+ pens=1 =-1
+uncovered LayerInfo free=1 layer free=1 LAYERUPDATING=0 LAYERREFRESH=1 WINDOWREFRESH=0 damage=1
+-- damage cut off
+before LayerInfo free=1 layer free=1 LAYERUPDATING=0 LAYERREFRESH=1 WINDOWREFRESH=0 damage=1
+refreshing LayerInfo free=1 layer free=0 LAYERUPDATING=1 LAYERREFRESH=1 WINDOWREFRESH=1 damage=1
+after LayerInfo free=1 layer free=1 LAYERUPDATING=0 LAYERREFRESH=0 WINDOWREFRESH=0 damage=0
+ pens=1
+-- damage cut off, two passes
+before LayerInfo free=1 layer free=1 LAYERUPDATING=0 LAYERREFRESH=1 WINDOWREFRESH=0 damage=1
+refreshing LayerInfo free=1 layer free=0 LAYERUPDATING=1 LAYERREFRESH=1 WINDOWREFRESH=1 damage=1
+after LayerInfo free=1 layer free=1 LAYERUPDATING=0 LAYERREFRESH=1 WINDOWREFRESH=0 damage=1
+again LayerInfo free=1 layer free=0 LAYERUPDATING=1 LAYERREFRESH=1 WINDOWREFRESH=1 damage=1
+after LayerInfo free=1 layer free=1 LAYERUPDATING=0 LAYERREFRESH=0 WINDOWREFRESH=0 damage=0
+ pens=1
+-- damage cut off, GimmeZeroZero
+before LayerInfo free=1 layer free=1 border layer free=1 LAYERUPDATING=0 LAYERREFRESH=1 WINDOWREFRESH=0 damage=1
+refreshing LayerInfo free=1 layer free=0 border layer free=0 LAYERUPDATING=1 LAYERREFRESH=1 WINDOWREFRESH=1 damage=1
+after LayerInfo free=1 layer free=1 border layer free=1 LAYERUPDATING=0 LAYERREFRESH=0 WINDOWREFRESH=0 damage=0
+ pens=1

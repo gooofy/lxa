@@ -100,12 +100,12 @@ struct LayerVisSnap
     struct Region   *vis;       /* visible area before, screen coordinates */
     struct Rectangle bounds;    /* bounds before */
 };
-static struct LayerVisSnap *LayerVisSnapTake(struct Layer_Info *li, WORD *count);
+static struct LayerVisSnap *LayerVisSnapTake(struct Layer_Info *li, struct Layer *only, WORD *count);
 static void LayerVisSnapDamage(struct Layer_Info *li, struct LayerVisSnap *s, WORD n);
 static void RebuildAllWithDamage(struct Layer_Info *li);
 struct ArrangeCtx;
 static struct ArrangeCtx *ArrangeBegin(struct Layer_Info *li, struct Layer *changed,
-                                       const struct Rectangle *old_bounds);
+                                       const struct Rectangle *old_bounds, struct Layer *only);
 static void ArrangeEnd(struct Layer_Info *li, struct ArrangeCtx *c, struct Layer *gone);
 static void LayerHookRect(struct Layer *layer, struct Hook *hook, const struct Rectangle *r);
 
@@ -151,20 +151,76 @@ ULONG __g_lxa_layers_ExtFuncLib(void)
  * ======================================================================== */
 
 /*
+ * What changes the arrangement rebuilds the ClipRects of every layer, so it
+ * waits for every layer, as on AmigaOS 3.1 (probe layers/oplocks): a task that
+ * draws between BeginUpdate() and EndUpdate() keeps its ClipRects.
+ * While it waits for a layer it holds none of the others.  The holder may have
+ * to draw in one of them before it lets go: the program that refreshes one
+ * window and writes to the console in another while the user drags the first.
+ * A layer that joins or leaves the list in between is the caller's.
+ */
+static void LockArrangement(struct Layer_Info *li)
+{
+    struct Layer *l, *u, *waited = NULL;
+
+    ObtainSemaphore(&li->Lock);         /* from here on the list stays */
+    for (;;)
+    {
+        for (l = li->top_layer; l; l = l->back)
+            if (l != waited && !AttemptSemaphore(&l->Lock))
+                break;
+        if (!l)
+            return;
+        for (u = li->top_layer; u != l; u = u->back)
+            if (u != waited)
+                ReleaseSemaphore(&u->Lock);
+        if (waited)
+            ReleaseSemaphore(&waited->Lock);
+        waited = l;
+        ObtainSemaphore(&l->Lock);
+    }
+}
+
+static void UnlockArrangement(struct Layer_Info *li)
+{
+    struct Layer *l;
+
+    for (l = li->top_layer; l; l = l->back)
+        ReleaseSemaphore(&l->Lock);
+    ReleaseSemaphore(&li->Lock);
+}
+
+/*
+ * All ClipRects of a layer: between BeginUpdate() and EndUpdate() the
+ * ClipRect list is only the damaged part.
+ */
+static struct ClipRect *LayerAllClipRects(const struct Layer *l)
+{
+    return (l->Flags & LAYERUPDATING) && l->Undamaged ? l->Undamaged : l->ClipRect;
+}
+
+/*
  * Allocate a ClipRect from the Layer_Info pool or fresh memory
  */
 static struct ClipRect *AllocClipRect(struct Layer_Info *li)
 {
     struct ClipRect *cr;
 
-    /* Try to reuse from FreeClipRects pool */
-    if (li && li->FreeClipRects)
+    /* Try to reuse from FreeClipRects pool.  BeginUpdate() gets here with only
+     * its own layer locked, so two tasks may. */
+    if (li)
     {
+        Forbid();
         cr = li->FreeClipRects;
-        li->FreeClipRects = cr->Next;
-        memset(cr, 0, sizeof(struct ClipRect));
-        cr->home = li;
-        return cr;
+        if (cr)
+            li->FreeClipRects = cr->Next;
+        Permit();
+        if (cr)
+        {
+            memset(cr, 0, sizeof(struct ClipRect));
+            cr->home = li;
+            return cr;
+        }
     }
 
     /* Allocate fresh */
@@ -295,8 +351,10 @@ static void FreeClipRect(struct Layer_Info *li, struct ClipRect *cr)
     if (li)
     {
         /* Return to pool */
+        Forbid();
         cr->Next = li->FreeClipRects;
         li->FreeClipRects = cr;
+        Permit();
     }
     else
     {
@@ -537,13 +595,14 @@ static struct ClipRect *AppendClipRectIntersection(struct Layer_Info *li,
 static struct ClipRect *ClipClipRectListToRegion(struct Layer_Info *li,
                                                  const struct ClipRect *source_list,
                                                  const struct Region *region,
-                                                 WORD dx, WORD dy)
+                                                 WORD dx, WORD dy, BOOL *failed)
 {
     struct ClipRect *head = NULL;
     struct ClipRect *tail = NULL;
     struct RegionRectangle *rr;
     const struct ClipRect *source;
 
+    *failed = FALSE;            /* NULL without this: nothing in common */
     if (!source_list || !region || !region->RegionRectangle)
         return NULL;
 
@@ -569,6 +628,7 @@ static struct ClipRect *ClipClipRectListToRegion(struct Layer_Info *li,
             if (!AppendClipRectIntersection(li, &head, &tail, source, &intersection))
             {
                 FreeClipRectList(li, head);
+                *failed = TRUE;
                 return NULL;
             }
         }
@@ -581,6 +641,7 @@ static struct ClipRect *ApplyLayerClipRegion(struct Layer *layer,
                                              struct ClipRect *visible)
 {
     struct ClipRect *clipped;
+    BOOL failed;
 
     if (!layer || !visible)
         return visible;
@@ -591,7 +652,7 @@ static struct ClipRect *ApplyLayerClipRegion(struct Layer *layer,
     /* the clip region is in layer coordinates (AmigaOS 3.1, Phase 220) */
     clipped = ClipClipRectListToRegion(layer->LayerInfo, visible, layer->ClipRegion,
                                        layer->bounds.MinX - layer->Scroll_X,
-                                       layer->bounds.MinY - layer->Scroll_Y);
+                                       layer->bounds.MinY - layer->Scroll_Y, &failed);
     FreeClipRectList(layer->LayerInfo, visible);
     return clipped;
 }
@@ -619,7 +680,7 @@ static void RefreshLayerGeometry(struct Layer *layer,
     if (li)
     {
         /* the ClipRects still describe the old position */
-        ArrangeEnd(li, ArrangeBegin(li, layer, old_bounds), NULL);
+        ArrangeEnd(li, ArrangeBegin(li, layer, old_bounds, NULL), NULL);
         return;
     }
 
@@ -693,7 +754,17 @@ static void RebuildClipRects(struct Layer *layer)
     is_smart = IS_SMARTREFRESH(layer);
     store_bm = ((is_smart || (layer->Flags & LAYERSUPER)) && layer->rp) ? layer->rp->BitMap : NULL;
 
-    /* Save old ClipRect list — we need it for backing store restore/save decisions */
+    /* The task that updates the layer changes the arrangement itself: from
+     * here on it draws in all of the layer (as on 3.1), and EndUpdate() has
+     * nothing to restore. */
+    if ((layer->Flags & LAYERUPDATING) && layer->Undamaged)
+    {
+        if (layer->ClipRect != layer->Undamaged)
+            FreeClipRectList(li, layer->ClipRect);
+        layer->ClipRect = layer->Undamaged;
+        layer->Undamaged = NULL;
+    }
+
     old_list = layer->ClipRect;
     layer->ClipRect = NULL;
 
@@ -878,11 +949,12 @@ static void AddDamageToLayer(struct Layer *layer, struct Rectangle *rect)
             return;
     }
 
-    /* The DamageList is in layer coordinates (AmigaOS 3.1, Phase 220) */
-    clipped.MinX -= layer->bounds.MinX - layer->Scroll_X;
-    clipped.MaxX -= layer->bounds.MinX - layer->Scroll_X;
-    clipped.MinY -= layer->bounds.MinY - layer->Scroll_Y;
-    clipped.MaxY -= layer->bounds.MinY - layer->Scroll_Y;
+    /* The DamageList is relative to the layer's corner; ScrollLayer() does
+     * not move it (AmigaOS 3.1, probe layers/scrolldamage) */
+    clipped.MinX -= layer->bounds.MinX;
+    clipped.MaxX -= layer->bounds.MinX;
+    clipped.MinY -= layer->bounds.MinY;
+    clipped.MaxY -= layer->bounds.MinY;
     OrRectRegion(layer->DamageList, &clipped);
 
     /* Set the LAYERREFRESH flag to indicate this layer needs refresh */
@@ -925,7 +997,7 @@ static BOOL IntersectRectangles(const struct Rectangle *r1, const struct Rectang
  * Damaged layers get LAYERREFRESH.  The visible regions are taken before
  * the change (LayerVisSnapTake) and compared afterwards (LayerVisSnapDamage).
  */
-static struct LayerVisSnap *LayerVisSnapTake(struct Layer_Info *li, WORD *count)
+static struct LayerVisSnap *LayerVisSnapTake(struct Layer_Info *li, struct Layer *only, WORD *count)
 {
     struct Layer *l;
     struct LayerVisSnap *s;
@@ -934,14 +1006,14 @@ static struct LayerVisSnap *LayerVisSnapTake(struct Layer_Info *li, WORD *count)
     *count = 0;
     if (!li)
         return NULL;
-    for (l = li->top_layer; l; l = l->back)
+    for (l = only ? only : li->top_layer; l; l = only ? NULL : l->back)
         n++;
     if (!n)
         return NULL;
     s = (struct LayerVisSnap *)AllocVec(sizeof(struct LayerVisSnap) * n, MEMF_CLEAR);
     if (!s)
         return NULL;
-    for (l = li->top_layer; l && i < n; l = l->back, i++)
+    for (l = only ? only : li->top_layer; l && i < n; l = l->back, i++)
     {
         struct ClipRect *cr;
         s[i].layer = l;
@@ -949,7 +1021,7 @@ static struct LayerVisSnap *LayerVisSnapTake(struct Layer_Info *li, WORD *count)
         s[i].vis = NewRegion();
         if (!s[i].vis || (l->Flags & LAYERHIDDEN))
             continue;
-        for (cr = l->ClipRect; cr; cr = cr->Next)
+        for (cr = LayerAllClipRects(l); cr; cr = cr->Next)
             if (!cr->obscured)
                 OrRectRegion(s[i].vis, &cr->bounds);
     }
@@ -1134,7 +1206,8 @@ static void LayerHookRect(struct Layer *layer, struct Hook *hook, const struct R
  * the images back through the new ClipRects - a SIMPLE_REFRESH layer only
  * where it was visible before - then damages and backfills what is new
  * (see LayerVisSnapDamage) and backfills uncovered background with the
- * Layer_Info hook.
+ * Layer_Info hook.  A clip region concerns only its own layer, the one the
+ * caller has locked.
  */
 struct ArrangeCtx
 {
@@ -1143,6 +1216,7 @@ struct ArrangeCtx
     struct BitMap      **img;
     struct BitMap       *screen;
     BOOL                 nodamage;
+    struct Layer        *only;          /* the other layers stay as they are */
 };
 
 static void ArrangeSyncSuper(struct Layer *l, const struct Rectangle *bounds, BOOL to_super)
@@ -1150,7 +1224,7 @@ static void ArrangeSyncSuper(struct Layer *l, const struct Rectangle *bounds, BO
     struct ClipRect *cr;
     if (!l->SuperBitMap || !l->rp || !l->rp->BitMap)
         return;
-    for (cr = l->ClipRect; cr; cr = cr->Next)
+    for (cr = LayerAllClipRects(l); cr; cr = cr->Next)
     {
         WORD sx, sy, w, h, bx, by;
         struct BitMap *bm;
@@ -1180,7 +1254,7 @@ static void ArrangeSyncSuper(struct Layer *l, const struct Rectangle *bounds, BO
 }
 
 static struct ArrangeCtx *ArrangeBegin(struct Layer_Info *li, struct Layer *changed,
-                                       const struct Rectangle *old_bounds)
+                                       const struct Rectangle *old_bounds, struct Layer *only)
 {
     struct ArrangeCtx *c;
     WORD i;
@@ -1188,7 +1262,8 @@ static struct ArrangeCtx *ArrangeBegin(struct Layer_Info *li, struct Layer *chan
     c = (struct ArrangeCtx *)AllocVec(sizeof(struct ArrangeCtx), MEMF_CLEAR);
     if (!c)
         return NULL;
-    c->snap = LayerVisSnapTake(li, &c->n);
+    c->only = only;
+    c->snap = LayerVisSnapTake(li, only, &c->n);
     if (c->n)
         c->img = (struct BitMap **)AllocVec(sizeof(struct BitMap *) * c->n, MEMF_CLEAR);
 
@@ -1216,7 +1291,7 @@ static struct ArrangeCtx *ArrangeBegin(struct Layer_Info *li, struct Layer *chan
         c->img[i] = AllocBitMap(w, h, l->rp->BitMap->Depth, 0, LAYER_FRIEND(l->rp->BitMap));
         if (!c->img[i])
             continue;
-        for (cr = l->ClipRect; cr; cr = cr->Next)
+        for (cr = LayerAllClipRects(l); cr; cr = cr->Next)
         {
             WORD x = cr->bounds.MinX - c->snap[i].bounds.MinX;
             WORD y = cr->bounds.MinY - c->snap[i].bounds.MinY;
@@ -1236,11 +1311,14 @@ static void ArrangeEnd(struct Layer_Info *li, struct ArrangeCtx *c, struct Layer
     struct Layer *l;
     WORD i;
 
-    RebuildAllClipRects(li);
+    if (c && c->only)
+        RebuildClipRects(c->only);
+    else
+        RebuildAllClipRects(li);
     if (!c)
         return;
 
-    for (l = li->top_layer; l; l = l->back)
+    for (l = c->only ? c->only : li->top_layer; l; l = c->only ? NULL : l->back)
     {
         struct LayerVisSnap *e = NULL;
         struct ClipRect *cr;
@@ -1369,7 +1447,7 @@ static void ArrangeEnd(struct Layer_Info *li, struct ArrangeCtx *c, struct Layer
 /* rebuild every layer's ClipRects and damage what the change exposed */
 static void RebuildAllWithDamage(struct Layer_Info *li)
 {
-    ArrangeEnd(li, ArrangeBegin(li, NULL, NULL), NULL);
+    ArrangeEnd(li, ArrangeBegin(li, NULL, NULL, NULL), NULL);
 }
 
 /* ========================================================================
@@ -1558,9 +1636,10 @@ static struct Layer * CreateLayerInternal ( struct LayersBase  *LayersBase,
     layer->BackFill = hook;
 
     /* Insert into layer list */
-    ObtainSemaphore(&li->Lock);
+    ObtainSemaphore(&layer->Lock);
+    LockArrangement(li);
 
-    actx = ArrangeBegin(li, NULL, NULL);
+    actx = ArrangeBegin(li, NULL, NULL, NULL);
     first_backdrop = FindFrontmostBackdrop(li);
     if (!li->top_layer)
     {
@@ -1601,7 +1680,7 @@ static struct Layer * CreateLayerInternal ( struct LayersBase  *LayersBase,
     /* Add layer's semaphore to the gs_Head list */
     AddTail((struct List *)&li->gs_Head, (struct Node *)&layer->Lock);
 
-    ReleaseSemaphore(&li->Lock);
+    UnlockArrangement(li);
 
     DPRINTF(LOG_DEBUG, "_layers: CreateLayerInternal() returning layer=0x%08lx\n", (ULONG)layer);
 
@@ -1703,10 +1782,10 @@ static LONG _layers_DeleteLayer ( register struct LayersBase *LayersBase __asm("
     if (!li)
         return FALSE;
 
-    ObtainSemaphore(&li->Lock);
+    LockArrangement(li);
 
     {
-        struct ArrangeCtx *actx = ArrangeBegin(li, NULL, NULL);
+        struct ArrangeCtx *actx = ArrangeBegin(li, NULL, NULL, NULL);
 
         /* Remove from layer list */
         UnlinkLayerFromInfo(li, layer);
@@ -1717,7 +1796,8 @@ static LONG _layers_DeleteLayer ( register struct LayersBase *LayersBase __asm("
         ArrangeEnd(li, actx, layer);
     }
 
-    ReleaseSemaphore(&li->Lock);
+    UnlockArrangement(li);
+    ReleaseSemaphore(&layer->Lock);     /* no longer in the list */
 
     /* Notify windows that need refresh — MUST be after ReleaseSemaphore
      * to avoid deadlocks with Intuition message-port locking. */
@@ -1765,7 +1845,7 @@ static LONG _layers_UpfrontLayer ( register struct LayersBase *LayersBase __asm(
 
     struct Layer_Info *li = layer->LayerInfo;
 
-    ObtainSemaphore(&li->Lock);
+    LockArrangement(li);
 
     target = FindFrontmostBackdrop(li);
 
@@ -1773,7 +1853,7 @@ static LONG _layers_UpfrontLayer ( register struct LayersBase *LayersBase __asm(
     {
         if (layer->front == NULL)
         {
-            ReleaseSemaphore(&li->Lock);
+            UnlockArrangement(li);
             return TRUE;
         }
 
@@ -1784,7 +1864,7 @@ static LONG _layers_UpfrontLayer ( register struct LayersBase *LayersBase __asm(
     {
         if (target == layer)
         {
-            ReleaseSemaphore(&li->Lock);
+            UnlockArrangement(li);
             return TRUE;
         }
 
@@ -1795,7 +1875,7 @@ static LONG _layers_UpfrontLayer ( register struct LayersBase *LayersBase __asm(
     /* Rebuild ClipRects for all layers (z-order changed) */
     RebuildAllWithDamage(li);
 
-    ReleaseSemaphore(&li->Lock);
+    UnlockArrangement(li);
 
     return TRUE;
 }
@@ -1816,14 +1896,14 @@ static LONG _layers_BehindLayer ( register struct LayersBase *LayersBase __asm("
 
     struct Layer_Info *li = layer->LayerInfo;
 
-    ObtainSemaphore(&li->Lock);
+    LockArrangement(li);
 
     target = IsBackdropLayer(layer) ? NULL : FindFrontmostBackdrop(li);
 
     if ((target && layer->back == target) ||
         (!target && FindBackmostLayer(li) == layer))
     {
-        ReleaseSemaphore(&li->Lock);
+        UnlockArrangement(li);
         return TRUE;
     }
 
@@ -1833,7 +1913,7 @@ static LONG _layers_BehindLayer ( register struct LayersBase *LayersBase __asm("
     /* Rebuild ClipRects for all layers (z-order changed) */
     RebuildAllWithDamage(li);
 
-    ReleaseSemaphore(&li->Lock);
+    UnlockArrangement(li);
 
     return TRUE;
 }
@@ -1860,7 +1940,8 @@ static LONG _layers_MoveLayer ( register struct LayersBase *LayersBase __asm("a6
     /* backdrop layers can be moved and sized (AmigaOS 3.1, Phase 220) */
     struct Layer_Info *li = layer->LayerInfo;
 
-    ObtainSemaphore(&layer->Lock);
+    if (li)
+        LockArrangement(li);
 
     /* Save old bounds for damage tracking */
     struct Rectangle old_bounds = layer->bounds;
@@ -1873,7 +1954,8 @@ static LONG _layers_MoveLayer ( register struct LayersBase *LayersBase __asm("a6
 
     RefreshLayerGeometry(layer, li ? &old_bounds : NULL, li ? &layer->bounds : NULL);
 
-    ReleaseSemaphore(&layer->Lock);
+    if (li)
+        UnlockArrangement(li);
 
     return TRUE;
 }
@@ -1900,7 +1982,8 @@ static LONG _layers_SizeLayer ( register struct LayersBase *LayersBase __asm("a6
     /* backdrop layers can be moved and sized (AmigaOS 3.1, Phase 220) */
     struct Layer_Info *li = layer->LayerInfo;
 
-    ObtainSemaphore(&layer->Lock);
+    if (li)
+        LockArrangement(li);
 
     /* Save old bounds for damage tracking */
     struct Rectangle old_bounds = layer->bounds;
@@ -1915,7 +1998,8 @@ static LONG _layers_SizeLayer ( register struct LayersBase *LayersBase __asm("a6
                          li ? &old_bounds : NULL,
                           li ? &layer->bounds : NULL);
 
-    ReleaseSemaphore(&layer->Lock);
+    if (li)
+        UnlockArrangement(li);
 
     return TRUE;
 }
@@ -1978,7 +2062,7 @@ static VOID _layers_ScrollLayer ( register struct LayersBase *LayersBase __asm("
  * BeginUpdate - Begin rendering to damage regions (offset -0x4e)
  *
  * Sets up ClipRects for rendering only to damaged areas.
- * Returns TRUE if there are areas to refresh, FALSE otherwise.
+ * Returns FALSE only when there is not enough memory for that.
  *
  * layers.doc BeginUpdate(): saves the current ClipRect list and replaces it with
  * ClipRects clipped to the damaged region. The application then draws
@@ -1987,6 +2071,8 @@ static VOID _layers_ScrollLayer ( register struct LayersBase *LayersBase __asm("
 static LONG _layers_BeginUpdate ( register struct LayersBase *LayersBase __asm("a6"),
                                   register struct Layer      *layer      __asm("a0"))
 {
+    BOOL failed;
+
     DPRINTF(LOG_DEBUG, "_layers: BeginUpdate() called layer=0x%08lx\n", (ULONG)layer);
 
     if (!layer)
@@ -2005,12 +2091,16 @@ static LONG _layers_BeginUpdate ( register struct LayersBase *LayersBase __asm("
         struct ClipRect *new_head = ClipClipRectListToRegion(layer->LayerInfo,
                                                              layer->ClipRect,
                                                              layer->DamageList,
-                                                             layer->bounds.MinX - layer->Scroll_X,
-                                                             layer->bounds.MinY - layer->Scroll_Y);
+                                                             layer->bounds.MinX,
+                                                             layer->bounds.MinY,
+                                                             &failed);
 
-        if (!new_head)
-            return FALSE;
+        if (failed)
+            return FALSE;       /* out of memory: ClipRect is unchanged */
 
+        /* NULL when none of the damage is left inside the layer: then
+         * drawing reaches nothing, but this is an update like any other
+         * (AmigaOS 3.1, probe intuition/refreshlocks) */
         layer->ClipRect = new_head;
         return TRUE;
     }
@@ -2346,25 +2436,26 @@ static LONG _layers_MoveLayerInFrontOf ( register struct LayersBase *LayersBase 
     if (IsBackdropLayer(layer_to_move) && !IsBackdropLayer(other_layer))
         return FALSE;
 
+    LockArrangement(li);
+
     target = other_layer;
     if (!IsBackdropLayer(layer_to_move) && IsBackdropLayer(other_layer))
         target = FindFrontmostBackdrop(li);
 
     /* Already in the right position? */
     if (layer_to_move->back == target)
+    {
+        UnlockArrangement(li);
         return TRUE;
-
-    ObtainSemaphore(&li->Lock);
-
+    }
 
     UnlinkLayerFromInfo(li, layer_to_move);
     InsertLayerInFrontOf(li, layer_to_move, target);
 
-
     /* Rebuild ClipRects for all layers (z-order changed) */
     RebuildAllWithDamage(li);
 
-    ReleaseSemaphore(&li->Lock);
+    UnlockArrangement(li);
 
     return TRUE;
 }
@@ -2396,15 +2487,17 @@ static struct Region * _layers_InstallClipRegion ( register struct LayersBase *L
 
     /* Rebuild ClipRects to incorporate the new region (contents kept, no
      * damage: only the user clipping changes) */
-    if (layer->LayerInfo)
     {
-        struct ArrangeCtx *actx = ArrangeBegin(layer->LayerInfo, NULL, NULL);
+        struct ArrangeCtx *actx = layer->LayerInfo ? ArrangeBegin(layer->LayerInfo, NULL, NULL, layer) : NULL;
+
         if (actx)
+        {
             actx->nodamage = TRUE;
-        ArrangeEnd(layer->LayerInfo, actx, NULL);
+            ArrangeEnd(layer->LayerInfo, actx, NULL);
+        }
+        else
+            RebuildClipRects(layer);
     }
-    else
-        RebuildClipRects(layer);
 
     ReleaseSemaphore(&layer->Lock);
 
@@ -2437,7 +2530,8 @@ static LONG _layers_MoveSizeLayer ( register struct LayersBase *LayersBase __asm
     /* backdrop layers can be moved and sized (AmigaOS 3.1, Phase 220) */
     struct Layer_Info *li = layer->LayerInfo;
 
-    ObtainSemaphore(&layer->Lock);
+    if (li)
+        LockArrangement(li);
 
     /* Save old bounds for damage tracking */
     struct Rectangle old_bounds = layer->bounds;
@@ -2452,7 +2546,8 @@ static LONG _layers_MoveSizeLayer ( register struct LayersBase *LayersBase __asm
 
     RefreshLayerGeometry(layer, li ? &old_bounds : NULL, li ? &layer->bounds : NULL);
 
-    ReleaseSemaphore(&layer->Lock);
+    if (li)
+        UnlockArrangement(li);
 
     return TRUE;
 }
@@ -2742,10 +2837,14 @@ static LONG _layers_HideLayer ( register struct LayersBase *LayersBase __asm("a6
         return FALSE;
 
     li = layer->LayerInfo;
-    layer->Flags |= LAYERHIDDEN;
-
     if (li)
+        LockArrangement(li);
+    layer->Flags |= LAYERHIDDEN;
+    if (li)
+    {
         RebuildAllWithDamage(li);
+        UnlockArrangement(li);
+    }
 
     return TRUE;
 }
@@ -2761,6 +2860,7 @@ static LONG _layers_ShowLayer ( register struct LayersBase *LayersBase __asm("a6
                                 register struct Layer      *in_front_of __asm("a1"))
 {
     struct Layer_Info *li;
+    LONG result = TRUE;
 
     DPRINTF(LOG_DEBUG, "_layers: ShowLayer() called layer=0x%08lx in_front_of=0x%08lx\n",
             (ULONG)layer, (ULONG)in_front_of);
@@ -2769,16 +2869,18 @@ static LONG _layers_ShowLayer ( register struct LayersBase *LayersBase __asm("a6
         return FALSE;
 
     li = layer->LayerInfo;
+    if (li)
+        LockArrangement(li);
     layer->Flags &= ~LAYERHIDDEN;
 
     /* If in_front_of is specified, reposition the layer */
     if (in_front_of == LAYER_FRONTMOST)
     {
-        return _layers_UpfrontLayer(LayersBase, 0, layer);
+        result = _layers_UpfrontLayer(LayersBase, 0, layer);
     }
     else if (in_front_of == LAYER_BACKMOST)
     {
-        return _layers_BehindLayer(LayersBase, 0, layer);
+        result = _layers_BehindLayer(LayersBase, 0, layer);
     }
     else if (in_front_of && li)
     {
@@ -2790,7 +2892,9 @@ static LONG _layers_ShowLayer ( register struct LayersBase *LayersBase __asm("a6
         RebuildAllWithDamage(li);
     }
 
-    return TRUE;
+    if (li)
+        UnlockArrangement(li);
+    return result;
 }
 
 /*
@@ -2805,8 +2909,10 @@ static BOOL _layers_SetLayerInfoBounds ( register struct LayersBase     *LayersB
     if (!li || !bounds)
         return FALSE;
 
+    LockArrangement(li);
     li->bounds = *bounds;
     RebuildAllClipRects(li);
+    UnlockArrangement(li);
 
     return TRUE;
 }

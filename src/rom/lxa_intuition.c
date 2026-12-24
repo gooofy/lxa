@@ -12789,11 +12789,24 @@ LONG _intuition_AutoRequest ( register struct IntuitionBase * IntuitionBase __as
     return result;
 }
 
+/* the second layer of a GIMMEZEROZERO window, which is locked along */
+static struct Layer *_refresh_border_layer(struct Window *window)
+{
+    struct Layer *border = window->BorderRPort ? window->BorderRPort->Layer : NULL;
+
+    return border != window->WLayer ? border : NULL;
+}
+
 /*
  * BeginRefresh - Begin refresh cycle for a WFLG_SIMPLE_REFRESH window
  *
  * This is called in response to an IDCMP_REFRESHWINDOW message.
  * It sets up the layer for optimized refresh drawing (only damaged areas).
+ *
+ * The window's layers stay locked until EndRefresh(), in every case: also
+ * without damage, or when none of it is left inside the window.  LayerInfo is
+ * only locked while the layers are being locked (AmigaOS 3.1, probe
+ * intuition/refreshlocks).
  */
 VOID _intuition_BeginRefresh ( register struct IntuitionBase * IntuitionBase __asm("a6"),
                                register struct Window * window __asm("a0"))
@@ -12814,14 +12827,13 @@ VOID _intuition_BeginRefresh ( register struct IntuitionBase * IntuitionBase __a
 
     LockLayerInfo(&window->WScreen->LayerInfo);
     LockLayer(0, layer);
+    if (_refresh_border_layer(window))
+        LockLayer(0, _refresh_border_layer(window));
+    UnlockLayerInfo(&window->WScreen->LayerInfo);
 
-    if (!BeginUpdate(layer))
-    {
-        EndUpdate(layer, FALSE);
-        UnlockLayer(layer);
-        UnlockLayerInfo(&window->WScreen->LayerInfo);
-        return;
-    }
+    /* without the memory for the damage's ClipRects the program draws in all
+     * of the window: more than necessary, but EndRefresh() has its pair */
+    BeginUpdate(layer);
 
     window->Flags |= WFLG_WINDOWREFRESH;
 
@@ -13003,8 +13015,9 @@ VOID _intuition_EndRefresh ( register struct IntuitionBase * IntuitionBase __asm
         layer->Flags &= ~LAYERREFRESH;
     }
 
+    if (_refresh_border_layer(window))
+        UnlockLayer(_refresh_border_layer(window));
     UnlockLayer(layer);
-    UnlockLayerInfo(&window->WScreen->LayerInfo);
 }
 
 VOID _intuition_FreeSysRequest ( register struct IntuitionBase * IntuitionBase __asm("a6"),
