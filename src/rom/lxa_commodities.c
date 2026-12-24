@@ -1134,11 +1134,13 @@ BPTR __g_lxa_commodities_ExpungeLib ( register struct CommoditiesBase *cxb __asm
 {
     BPTR seglist = cxb->SegList;
     struct Message *msg;
+    struct Task *input = FindTask((CONST_STRPTR)"input.device");
     WORD i;
 
-    /* input.device's task is in the handler (a custom object waits), or a
-     * program left its broker: the code and the lists are still in use */
-    if (cxb->cx_Busy || cxb->cx_Brokers.lh_Head->ln_Succ)
+    /* input.device's task works: it may be in our handler, about to go on
+     * from it to the next one, or in a later handler that reads events we
+     * made (probe commodities/flushevents).  Or a program left its broker. */
+    if ((input && input->tc_UserData) || cxb->cx_Brokers.lh_Head->ln_Succ)
     {
         cxb->lib.lib_Flags |= LIBF_DELEXP;
         return 0;

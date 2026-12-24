@@ -346,6 +346,10 @@ void _input_device_VBlankHook(void)
  * 3.1 - run in this task, not in the VBlank interrupt: commodities' custom
  * objects and other handlers may allocate memory, take semaphores and call
  * libraries (Phase 251).  The level-3 interrupt only signals the task.
+ *
+ * tc_UserData is not NULL while the task works, i.e. while it may be in a
+ * handler or hold events that handlers returned: commodities.library is
+ * not expunged then.
  */
 #define INPUT_SIGB_VBLANK  16   /* a VBlank: process input, IntuiTicks, timer events */
 #define INPUT_SIGB_WRITE   18   /* IND_WRITEEVENT requests are queued */
@@ -386,10 +390,12 @@ void _input_device_task(void)
 
     for (;;)
     {
+        me->tc_UserData = NULL;
         ULONG sigs = Wait((1UL << INPUT_SIGB_VBLANK) | (1UL << INPUT_SIGB_WRITE) |
                           (1UL << INPUT_SIGB_CONSOLE));
         BOOL tick;
 
+        me->tc_UserData = (APTR)g_input_base;
         if (sigs & (1UL << INPUT_SIGB_WRITE))
         {
             struct IOStdReq *io;

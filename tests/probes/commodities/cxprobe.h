@@ -23,7 +23,7 @@
 #include "probe.h"
 
 extern struct ExecBase *SysBase;
-struct Library *CxBase;
+struct Library *CxBase = NULL;   /* = NULL: else libnix opens it, too */
 
 struct BrokerCopy
 {

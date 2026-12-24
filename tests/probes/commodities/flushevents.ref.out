@@ -1,0 +1,8 @@
+the handler has the event = TRUE
+the broker is gone and the library closed = TRUE
+events = 4
+class 0x01 code = 0x00000023
+class 0x01 code = 0x00000022
+class 0x01 code = 0x00000021
+class 0x01 code = 0x00000020
+commodities in memory after a failed allocation = FALSE
