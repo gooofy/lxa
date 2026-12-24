@@ -172,7 +172,8 @@ From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-wor
 
 ### Phase 281 — KickPascal pilot
 **Class**: Compatibility. Objective: the user can spend an evening in KickPascal without hitting a wall.
-- [ ] KickPascal's editor and compiler messages show text as on 3.1.
+- [x] KickPascal's editor shows typed text as on 3.1 (golden `kickpascal-edit`; probes `console/gzzunit`, `partcell`, `linefeed`, `cursor`).
+- [ ] KickPascal's compiler messages show as on 3.1: text, line feeds and cursor do; still open is that 3.1's console scrolls only the bitplanes it uses (the editor's status line, pens 1 on 2, stays behind as pens 0 on 2), lxa scrolls all of them.
 - [ ] The full workflow: type, compile, fix an error, run, save, restart, reload, run; a source saved on the reference loads on lxa.
 - [ ] (from Phase 270) The subprocess behaviour KickPascal's compile and run need (`CreateProc`/`Execute`/`SystemTagList`), fixed generally, not for KickPascal.
 - [ ] `rdd play`: the user runs a catalogued app interactively; handle what the user trips over.
