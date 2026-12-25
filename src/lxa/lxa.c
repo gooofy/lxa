@@ -236,6 +236,11 @@ uint16_t g_dmacon = 0x03F0;  /* MASTER|RASTER|COPPER|BLITTER|SPRITE|DISK + audio
 /* Pending interrupt flags (one bit per level 1-7) - exported for lxa_api.c */
 volatile sig_atomic_t g_pending_irq = 0;
 
+/* A frame has begun and the main loop has not done the host's part of it yet
+ * (events, picture, timers).  The interrupt itself may be delivered elsewhere:
+ * EMU_CALL_WAIT, a write to INTENA. */
+volatile sig_atomic_t g_host_frame_due = 0;
+
 /* Last input event for IDCMP handling (Phase 14) */
 display_event_t g_last_event = {0};
 
@@ -247,6 +252,7 @@ void sigalrm_handler(int sig)
 {
     (void)sig;
     g_pending_irq |= (1 << 3);  /* Level 3 = VBlank */
+    g_host_frame_due = 1;
 }
 
 /*
@@ -413,6 +419,7 @@ void lxa_reset_host_state(void)
     g_console_input_head = 0;
     g_console_input_tail = 0;
     g_pending_irq = 0;
+    g_host_frame_due = 0;
 
     /* Reset chipset shadow state so a previous in-process run does not
      * leak custom-register values (DMACON, COP1LC, palette) into the
@@ -1670,13 +1677,10 @@ int main(int argc, char **argv, char **envp)
 
     while (g_running)
     {
-        /*
-         * Check for pending interrupts from the timer.
-         * If INTENA allows VBlank interrupts and we have a pending Level 3,
-         * trigger the interrupt.
-         */
-        if (g_pending_irq & (1 << 3))
+        if (g_host_frame_due)
         {
+            g_host_frame_due = 0;
+
             /*
              * VBlank time - refresh all displays and poll SDL events.
              * This happens at 50Hz regardless of whether the Amiga has
@@ -1713,22 +1717,22 @@ int main(int argc, char **argv, char **envp)
              * for any requests whose wake time has passed.
              */
             _timer_check_expired();
+        }
 
-            if ((g_intena & INTENA_MASTER) && (g_intena & INTENA_VBLANK))
-            {
-                /* Clear pending flag and trigger interrupt.
-                 *
-                 * Phase 108c: Pulse the IRQ line (lower then raise) so Musashi
-                 * recognises a fresh edge.  Without this, consecutive VBlanks
-                 * at the same level are silently ignored because Musashi treats
-                 * same-level interrupts as edge-triggered.  This was already
-                 * fixed in lxa_run_cycles() (Phase 105) but the main interactive
-                 * loop was still missing the pulse, causing buttons in apps like
-                 * SysInfo to appear unresponsive in SDL mode. */
-                g_pending_irq &= ~(1 << 3);
-                m68k_set_irq(0);
-                m68k_set_irq(3);
-            }
+        if ((g_pending_irq & (1 << 3)) && (g_intena & INTENA_MASTER) && (g_intena & INTENA_VBLANK))
+        {
+            /* Clear pending flag and trigger interrupt.
+             *
+             * Phase 108c: Pulse the IRQ line (lower then raise) so Musashi
+             * recognises a fresh edge.  Without this, consecutive VBlanks
+             * at the same level are silently ignored because Musashi treats
+             * same-level interrupts as edge-triggered.  This was already
+             * fixed in lxa_run_cycles() (Phase 105) but the main interactive
+             * loop was still missing the pulse, causing buttons in apps like
+             * SysInfo to appear unresponsive in SDL mode. */
+            g_pending_irq &= ~(1 << 3);
+            m68k_set_irq(0);
+            m68k_set_irq(3);
         }
 
         /*
@@ -1741,7 +1745,10 @@ int main(int argc, char **argv, char **envp)
         {
             vclock_execute((int)vclock_cycles_to_next_frame());
             if (vclock_frame_due())
+            {
                 g_pending_irq |= (1 << 3);
+                g_host_frame_due = 1;
+            }
         }
         else
         {

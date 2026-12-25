@@ -683,6 +683,12 @@ int op_illg(int level)
                 bool system_idle = ready_head == sb + EXECBASE_TASKREADY + 4;
                 vclock_idle(system_idle);
             }
+
+            /* An idle system runs few cycles: back to the main loop, or what
+             * the program drew last is shown some tenths of a second later.
+             * (liblxa's run loops do their frames themselves.) */
+            if (g_host_frame_due && !g_library_mode && !vclock_deterministic())
+                vclock_end_timeslice();
             break;
         }
 

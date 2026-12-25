@@ -336,6 +336,7 @@ extern uint16_t g_intena;
 extern uint16_t g_intreq;
 extern uint16_t g_dmacon;
 extern volatile sig_atomic_t g_pending_irq;
+extern volatile sig_atomic_t g_host_frame_due;
 
 /* Globals defined in lxa.c needed by other modules */
 extern bool     g_trace;
