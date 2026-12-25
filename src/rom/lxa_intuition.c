@@ -15367,17 +15367,15 @@ static void _sysreq_draw_body(struct RastPort *rp, struct EasyReqData *erd, WORD
     BYTE old_sz = rp->AreaPtSz;
     WORD box_x = erd->box_x + dx, box_y = erd->box_y + dy;
     WORD box_w = erd->box_w, box_h = erd->box_h;
-    WORD wleft = erd->win ? erd->win->LeftEdge : 0;
 
-    /* (x + y) odd -> SHINEPEN in window coordinates; the pattern bits are
-     * aligned to bitmap columns */
+    /* (x + y) odd -> SHINEPEN in window coordinates */
     SetAPen(rp, rpens[SHINEPEN]);
     SetBPen(rp, rpens[BACKGROUNDPEN]);
     SetDrMd(rp, JAM2);
     for (y = erd->iy0 + dy; y <= erd->iy1 + dy; y++)
     {
-        /* bit 15 of the pattern is bitmap column 0 (even) */
-        BOOL shine_even = (((wleft + dx + y - dy + 1) & 1) == 0);
+        /* bit 15 of the pattern is column 0 (even) */
+        BOOL shine_even = (((dx + y - dy + 1) & 1) == 0);
         row_pat = shine_even ? 0xAAAA : 0x5555;
         rp->AreaPtrn = &row_pat; rp->AreaPtSz = 0;
         RectFill(rp, erd->ix0 + dx, y, erd->ix1 + dx, y);

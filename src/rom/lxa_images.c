@@ -486,16 +486,13 @@ void lxa_draw_frame(struct RastPort *rp, ULONG type, BOOL recessed, WORD x, WORD
 /*
  * Ghosting of disabled gadgets: AmigaOS 3.1 overlays a sparse dot pattern
  * in BLOCKPEN (one dot every four pixels, alternate rows offset by two):
- * 0x1111 on even, 0x4444 on odd rows.  Gadget ghosting is aligned to the
- * screen bitmap in both directions (a window at an odd top edge starts its
- * rows with 0x1111 on odd RastPort rows: Exchange, golden exchange-gate);
- * phase_y is the screen row of RastPort row 0, negated.  Menus pass their
- * own phase (the bottom of the screen bar).
+ * 0x4444 on even, 0x1111 on odd rows of the window (probe
+ * graphics/patternlayer).  Menus are drawn on the screen and pass the row
+ * phase_y their rows count from, with the two swapped.
  */
 void lxa_ghost_rect(struct RastPort *rp, WORD x0, WORD y0, WORD x1, WORD y1, const UWORD *pens)
 {
-    lxa_ghost_rect_pen(rp, x0, y0, x1, y1, (pens ? pens : g_default_pens)[BLOCKPEN],
-                       (rp && rp->Layer) ? -rp->Layer->bounds.MinY : 0);
+    lxa_ghost_rect_pen(rp, x0, y0, x1, y1, (pens ? pens : g_default_pens)[BLOCKPEN], 1);
 }
 
 /* the same pattern in any pen (menus ghost with BARBLOCKPEN) */
@@ -505,7 +502,7 @@ void lxa_ghost_rect_pen(struct RastPort *rp, WORD x0, WORD y0, WORD x1, WORD y1,
     UWORD *oldpat;
     BYTE oldsz;
     UBYTE oldpen, olddm;
-    WORD y, oy;
+    WORD y;
 
     if (!rp || x1 < x0 || y1 < y0)
         return;
@@ -513,12 +510,11 @@ void lxa_ghost_rect_pen(struct RastPort *rp, WORD x0, WORD y0, WORD x1, WORD y1,
     oldsz = rp->AreaPtSz;
     oldpen = rp->FgPen;
     olddm = rp->DrawMode;
-    oy = -phase_y;
     SetAPen(rp, pen);
     SetDrMd(rp, JAM1);
     for (y = y0; y <= y1; y++)
     {
-        pat[0] = ((y + oy) & 1) ? 0x4444 : 0x1111;
+        pat[0] = ((y - phase_y) & 1) ? 0x4444 : 0x1111;
         SetAfPt(rp, pat, 0);
         RectFill(rp, x0, y, x1, y);
     }

@@ -156,7 +156,7 @@ static ULONG rq_id_at(struct List *l, LONG index)
  * recessed panel around the board and mode gadgets */
 static void rq_backdrop(struct Window *win, APTR vi, WORD bt)
 {
-    static const UWORD dither[2] = { 0x5555, 0xaaaa };
+    static const UWORD dither[2] = { 0xaaaa, 0x5555 };
     struct RastPort *rp = win->RPort;
     struct DrawInfo *dri = GetScreenDrawInfo(win->WScreen);
     UBYTE fill = dri ? (UBYTE)dri->dri_Pens[FILLPEN] : 3;

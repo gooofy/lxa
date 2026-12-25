@@ -590,7 +590,7 @@ The library in lxa's ROM (diskfont, math*) stays private to it, or lxa's own fil
 - **Pointers apps scan must not be NULL**: Fish KCommodity walks `GfxBase->copinit` with the 1.x layout inside `Forbid()` looking for the sprite moves; with NULL it scanned low memory forever. copinit is 3.1's 192-byte table (`graphics/copinit`); lxa's ROM copy of the table is aligned so such a scan ends in read-only ROM.
 - **Interrupts that cannot reschedule set SFF_SAR**: when the IRQ hits during Forbid() or supervisor code, `exceptions.s` sets SysFlags bit 15, and Permit()/Enable() hand the CPU to the woken higher-priority task (probe `exec/systasks` saw input.device "ready" behind a priority-0 task).
 - **Scenario option `wb31: true`** gives both backends a `WB31:` assign on the Workbench 3.1 partition (lxa: `~/.cache/lxa/refsys/SYS-<profile>`), so goldens can run WB 3.1 binaries such as `WB31:Tools/Commodities/Exchange` (golden `ExchangeGate/exchange-gate`); the golden check skips (77) when the partition is missing. Never copy those binaries into the repository.
-- **One GADGETUP per GadTools cycle click** (lxa posted a second one with code 0, so Exchange toggled twice); disabled-gadget ghosting is aligned to the screen bitmap vertically too (`lxa_ghost_rect()`).
+- **One GADGETUP per GadTools cycle click** (lxa posted a second one with code 0, so Exchange toggled twice); disabled-gadget ghosting is aligned to the window, like every area pattern (`lxa_ghost_rect()`, probe `graphics/patternlayer`).
 
 ### 6.33 BOOPSI Classes and System Imagery (Phase 252)
 

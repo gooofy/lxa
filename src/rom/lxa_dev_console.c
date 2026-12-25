@@ -2720,12 +2720,8 @@ static void console_clear_display(struct LxaConUnit *unit)
  */
 static void console_invert_cursor(struct LxaConUnit *unit)
 {
-    /* RectFill() aligns patterns to the screen, the checkerboard belongs to
-     * the window: start with the other row when the layer's origin is odd */
-    static const UWORD ghost[3] = { 0x5555, 0xAAAA, 0x5555 };
+    static const UWORD ghost[2] = { 0x5555, 0xAAAA };
     struct RastPort *rp = unit->cu.cu_Window->RPort;
-    struct Layer *layer = rp->Layer;
-    UWORD phase = layer ? (layer->bounds.MinX + layer->bounds.MinY) & 1 : 0;
     WORD x2 = unit->cursor_x + unit->cu.cu_XRSize - 1;
     WORD y2 = unit->cursor_y + unit->cu.cu_YRSize - 1;
     struct Rectangle interior;
@@ -2741,7 +2737,7 @@ static void console_invert_cursor(struct LxaConUnit *unit)
     SetDrMd(rp, COMPLEMENT);
     SetAPen(rp, 1);
     if (unit->cursor_ghosted) {
-        rp->AreaPtrn = (UWORD *)&ghost[phase];
+        rp->AreaPtrn = (UWORD *)ghost;
         rp->AreaPtSz = 1;
     }
     RectFill(rp, unit->cursor_x, unit->cursor_y, x2, y2);

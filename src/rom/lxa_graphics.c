@@ -2042,9 +2042,10 @@ static void FillRectDirect(struct BitMap *bm, WORD xMin, WORD yMin, WORD xMax, W
  * FillRectPattern - like FillRectDirect but applies the RastPort's area
  * pattern (rp->AreaPtrn / rp->AreaPtSz), as AmigaOS 3.1 does:
  *
- *  - the pattern is anchored to the bitmap: pixel (X,Y) uses bit
- *    15 - (X & 15) of row (Y & (rows - 1)); offX/offY give the position of
- *    bm's pixel (0,0) in that coordinate space (backing-store bitmaps);
+ *  - the pattern is anchored to the RastPort's coordinates, so in a layer it
+ *    moves and scrolls with it (probe graphics/patternlayer): pixel (X,Y)
+ *    uses bit 15 - (X & 15) of row (Y & (rows - 1)); offX/offY give the
+ *    position of bm's pixel (0,0) in that coordinate space;
  *  - AreaPtSz >= 0: one pattern of 2^AreaPtSz rows for all planes;
  *    AreaPtSz < 0: a multicolour pattern of 2^-AreaPtSz rows per plane,
  *    the planes stored one after the other;
@@ -5625,7 +5626,8 @@ static void gfx_fill_rect(struct RastPort *rp, WORD xMin, WORD yMin, WORD xMax, 
                                         (WORD)(clipYMin - cr->bounds.MinY),
                                         (WORD)(clipXMax - cr->bounds.MinX),
                                         (WORD)(clipYMax - cr->bounds.MinY),
-                                        cr->bounds.MinX, cr->bounds.MinY);
+                                        (WORD)(cr->bounds.MinX - LAYER_ORIGIN_X(layer)),
+                                        (WORD)(cr->bounds.MinY - LAYER_ORIGIN_Y(layer)));
                     else
                         FillRectDirect(cr->BitMap,
                                        (WORD)(clipXMin - cr->bounds.MinX),
@@ -5638,7 +5640,8 @@ static void gfx_fill_rect(struct RastPort *rp, WORD xMin, WORD yMin, WORD xMax, 
                 {
                     /* Visible: fill directly on screen */
                     if (usePattern)
-                        FillRectPattern(rp, bm, clipXMin, clipYMin, clipXMax, clipYMax, 0, 0);
+                        FillRectPattern(rp, bm, clipXMin, clipYMin, clipXMax, clipYMax,
+                                        (WORD)-LAYER_ORIGIN_X(layer), (WORD)-LAYER_ORIGIN_Y(layer));
                     else
                         FillRectDirect(bm, clipXMin, clipYMin, clipXMax, clipYMax, pen, drawmode, mask);
                 }
@@ -5666,7 +5669,7 @@ static VOID _graphics_BltPattern ( register struct GfxBase * GfxBase __asm("a6")
     /*
      * The rectangle (or the pixels of it selected by the mask, whose bit 0
      * of each row is xMin) is filled using the area fill rules: FgPen/BgPen,
-     * the area pattern (anchored to the bitmap), DrawMode and Mask - the
+     * the area pattern (anchored to the RastPort), DrawMode and Mask - the
      * same rendering as RectFill(), without its AREAOUTLINE frame.
      */
     WORD x0 = (WORD)xMin, y0 = (WORD)yMin, x1 = (WORD)xMax, y1 = (WORD)yMax;
@@ -6227,7 +6230,7 @@ static BOOL _graphics_Flood ( register struct GfxBase * GfxBase __asm("a6"),
     }
     
     /* Build the mask in the TmpRas, then draw it like an area fill: with
-     * FgPen/BgPen, the area pattern (anchored to the bitmap) and the draw
+     * FgPen/BgPen, the area pattern (anchored to the RastPort) and the draw
      * mode (observed on AmigaOS 3.1) */
     fi.overflow = FALSE;
     success = FloodFillScanline(&fi, _x, _y);
