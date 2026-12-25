@@ -147,7 +147,8 @@ def prepare(manifest, source, root, reset=False, stamp=None):
 
 def lock(root, manifest, reset):
     """A lock on the app's copy that lxa inherits through exec and that ends
-    with it: shared by all who use the copy, exclusive for `reset`."""
+    with it: shared by all who use the copy, exclusive for `reset`.  None
+    where there are no locks: only `reset` minds."""
     os.makedirs(root, exist_ok=True)
     fd = os.open(os.path.join(root, ".%s.lock" % manifest["dir"]), os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
     try:
@@ -155,6 +156,15 @@ def lock(root, manifest, reset):
     except BlockingIOError:
         os.close(fd)
         raise PlayError("%s is running: close it before --reset" % manifest["name"]) from None
+    except OSError as e:        # a file system without locks, some network mounts
+        copy = os.path.join(root, manifest["dir"])
+        if reset and os.path.lexists(copy):
+            os.close(fd)
+            raise PlayError("cannot tell whether %s is running (no locks in %s: %s)\n"
+                            "Close it, rename %s and start again without --reset"
+                            % (manifest["name"], root, e.strerror, copy)) from None
+        os.close(fd)
+        return None
     os.set_inheritable(fd, True)
     return fd
 
@@ -190,7 +200,7 @@ def start(name, reset=False, rtg=False, rootless=False):
     print("Closing the host window ends lxa without asking the program: save your work first.")
     print("Right Amiga (menu shortcuts) is Right Ctrl, the Menu key or the right Super key.")
     print("Log: %s" % os.path.join(root, "lxa.log"), flush=True)
-    if reset:
+    if reset and held is not None:
         fcntl.flock(held, fcntl.LOCK_SH)
     os.chdir(root)      # lxa writes lxa.log into the current directory
     os.execv(lxa, cmd)

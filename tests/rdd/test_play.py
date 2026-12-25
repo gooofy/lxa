@@ -1,5 +1,6 @@
 """`rdd play`: an app in a persistent private copy (Phase 281)."""
 import contextlib
+import errno
 import io
 import json
 import os
@@ -244,6 +245,22 @@ class PlayTest(unittest.TestCase):
         out, err = reset.communicate("\n", timeout=30)
         self.assertEqual((reset.returncode, err), (0, ""))
         self.assertEqual(len([n for n in os.listdir(self.root) if ".bak-" in n]), 1)
+
+    def test_a_file_system_without_locks(self):
+        """Some network mounts: only --reset needs the lock, and only when
+        there is a copy the app may be running from."""
+        self.built()
+        none = mock.patch.object(play.fcntl, "flock", side_effect=OSError(errno.ENOLCK, "No locks available"))
+        with none:
+            status, _, err, calls = self.run_play(["kickpascal2", "--reset"])
+            self.assertEqual((status, err, len(calls)), (0, "", 1))
+            status, _, err, calls = self.run_play(["kickpascal2"])
+            self.assertEqual((status, err, len(calls)), (0, "", 1))
+            status, _, err, calls = self.run_play(["kickpascal2", "--reset"])
+        self.assertEqual((status, calls), (1, []))
+        self.assertIn("cannot tell whether KickPascal 2 is running", err)
+        self.assertIn(os.path.join(self.root, "kickpascal2"), err)
+        self.assertEqual([n for n in os.listdir(self.root) if ".bak-" in n], [])
 
     def test_problems_are_messages(self):
         for argv, kw, text in ((["nosuchapp"], {}, "nosuchapp"),
