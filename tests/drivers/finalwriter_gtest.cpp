@@ -141,12 +141,26 @@ protected:
             return false;
         }
 
-        const std::filesystem::path fw_base = std::filesystem::path(apps) / "FinalWriter_D";
-        if (!std::filesystem::exists(fw_base / "FinalWriter")) {
+        const std::filesystem::path source = std::filesystem::path(apps) / "FinalWriter_D";
+        if (!std::filesystem::exists(source / "FinalWriter")) {
             return false;
         }
 
-        return lxa_add_assign("FinalWriter", fw_base.c_str())
+        /* The program rewrites FWFiles/FW.Prefs, and gives up when the names
+         * of its font directories change (they depend on where the corpus lies
+         * relative to $HOME): it runs from a copy of its own. */
+        const std::filesystem::path copy = std::filesystem::path(ram_dir_path) / "apps";
+        const std::filesystem::path fw_base = copy / "FinalWriter_D";
+        std::error_code error;
+        std::filesystem::create_directories(copy, error);
+        std::filesystem::copy(source, fw_base, std::filesystem::copy_options::recursive, error);
+        if (error) {
+            ADD_FAILURE() << "cannot copy " << source << ": " << error.message();
+            return false;
+        }
+
+        return lxa_add_assign("FWCOPY", copy.c_str())
+            && lxa_add_assign("FinalWriter", fw_base.c_str())
             && lxa_add_assign_path("LIBS", (fw_base / "FWLibs").c_str())
             && lxa_add_assign_path("FONTS", (fw_base / "FWFonts").c_str());
     }
@@ -167,8 +181,8 @@ protected:
 
         struct timespec _t0, _t1;
         clock_gettime(CLOCK_MONOTONIC, &_t0);
-        ASSERT_EQ(lxa_load_program("APPS:FinalWriter_D/FinalWriter", ""), 0)
-            << "Failed to load FinalWriter_D via APPS: assign";
+        ASSERT_EQ(lxa_load_program("FWCOPY:FinalWriter_D/FinalWriter", ""), 0)
+            << "Failed to load FinalWriter_D from its copy";
 
         ASSERT_TRUE(WaitForWindows(1, 20000))
             << "FinalWriter_D did not open a tracked window\n"
@@ -404,7 +418,7 @@ TEST_F(FinalWriterTest, ZDisplayOptionsListIsLocatable)
 TEST_F(FinalWriterTest, ZNoMissingLibraryOrPanicAtStartup)
 {
     /* FinalWriter loads its bundled FWLibs (swshell, cachemap, qfont,
-     * type1.loader) from APPS:FinalWriter_D/FWLibs and supplemental libs
+     * type1.loader) from FinalWriter_D/FWLibs and supplemental libs
      * from the host's FS-UAE system disk.  This test guards against any
      * regression that would surface a missing-library or PANIC entry. */
     const std::string output = GetOutput();
