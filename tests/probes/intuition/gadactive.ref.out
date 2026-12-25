@@ -1,0 +1,61 @@
+-- string active, B opens active
+click string A: active move down
+B activated A: inactive B: active
+move over B A: B: move
+press B A: B: button(0x68 x=60 y=32)
+release B A: B: button(0xe8 x=60 y=32)
+move over B A: B: move
+ string gadget selected=0
+-- string active, ActivateWindow(B)
+click string A: active move down B:
+B activated A: inactive B: active
+move over B A: B: move
+press B A: B: button(0x68 x=60 y=32)
+release B A: B: button(0xe8 x=60 y=32)
+move over B A: B: move
+ string gadget selected=0
+-- string active, click beside it
+click string A: active move down B:
+click beside A: move button(0x68 x=200 y=50) button(0xe8 x=200 y=50) B:
+then A: B:
+move over B A: move B:
+press B A: inactive B: active button(0x68 x=60 y=32) move
+release B A: B: button(0xe8 x=60 y=32)
+move over B A: B: move
+ string gadget selected=0
+-- nothing held, B activated
+there A: active move B:
+press A: button(0x68 x=200 y=50) B:
+activated A: inactive B: active
+move over B A: B: move
+release A: B: button(0xe8 x=80 y=32)
+move over B A: B: move
+activated A: B: active
+-- bool held, B activated
+there A: active move B:
+press A: down B:
+activated A: B:
+move over B A: move B:
+release A: button(0xe8 x=80 y=140) inactive B: active
+move over B A: B: move
+activated A: B: active
+-- knob held, B activated
+there A: active move B:
+press A: down B:
+activated A: B:
+move over B A: move B:
+release A: up inactive B: active
+move over B A: B: move
+activated A: B: active
+-- nothing held, A closes
+press A: active move button(0x68 x=200 y=50) B:
+closed B:
+ moved      B: | released, closed B: | moved B:
+-- bool held, A closes
+press A: active move down B:
+CloseWindow() waits B:
+ moved      B: | released, closed B: | moved B:
+-- knob held, A closes
+press A: active move down B:
+CloseWindow() waits B:
+ moved      B: | released, closed B: | moved B:

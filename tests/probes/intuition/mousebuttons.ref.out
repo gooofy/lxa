@@ -1,0 +1,57 @@
+-- string cursor after a click
+click A: active move down
+  pos=0 disp=0
+click A: move
+  pos=2 disp=0
+click A: move
+  pos=4 disp=0
+click A: move
+  pos=6 disp=0
+-- menu button, no menus
+there A: active move B:
+press A: B:
+move A: B:
+move over B A: B:
+release over B A: menu move B:
+press over B A: B:
+release A: menu B:
+-- menu button, menus
+there A: active move B:
+press A: B:
+move A: B:
+move over B A: B:
+release over B A: menu move B:
+press over B A: B:
+release A: menu B:
+-- menu button, WFLG_RMBTRAP
+there A: active move B:
+press A: button(0x69 x=200 y=60) B:
+move A: move B:
+move over B A: move B:
+release over B A: button(0xe9 x=80 y=140) B:
+press over B A: button(0x69 x=80 y=140) B:
+release A: button(0xe9 x=80 y=140) B:
+-- middle button
+there A: active move B:
+press A: button(0x6a x=200 y=60) B:
+move A: move B:
+move over B A: move B:
+release over B A: button(0xea x=80 y=140) B:
+press over B A: button(0x6a x=80 y=140) B:
+release A: button(0xea x=80 y=140) B:
+-- string gadget of an inactive window
+there A: active inactive B: active move
+press A: active down move B: inactive
+release A: B:
+-- bool of an inactive window
+there A: active inactive B: active move
+press A: active down move B: inactive
+release A: up B:
+-- knob of an inactive window
+there A: active inactive B: active move
+press A: active down move B: inactive
+release A: up B:
+-- drag bar
+press A: active move B:
+moves A: B:
+release A: B:

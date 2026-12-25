@@ -362,6 +362,12 @@ extern VOID _intuition_ProcessInputEvents(struct Screen *screen);
 extern struct IntuitionBase *IntuitionBase;
 
 static struct Task *g_input_task = NULL;
+
+/* Intuition: what waits for input must not do so in this task */
+BOOL _input_device_is_task(struct Task *task)
+{
+    return task == g_input_task;
+}
 static UWORD g_input_vblanks;              /* VBlanks since the last IntuiTick */
 static volatile BOOL g_input_tick;         /* an IntuiTick is due */
 

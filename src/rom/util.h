@@ -134,7 +134,6 @@ BOOL            disklib_begin_expunge(struct Library *lib);
 void            U_hexdump        (int lvl, void *mem, unsigned int len);
 void            U_getSysTime     (struct timeval *tv);
 void            U_normalizeTimeval(struct timeval *tv);
-char            U_rawkeyToVanilla(UWORD rawkey, UWORD qualifier);
 
 struct Task    *U_getCurrentTask (void);
 struct Process *U_getCurrentProcess(void);

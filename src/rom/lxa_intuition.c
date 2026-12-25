@@ -37,6 +37,8 @@
 #include <inline/layers.h>
 #include <clib/utility_protos.h>
 #include <inline/utility.h>
+#include <clib/keymap_protos.h>
+#include <inline/keymap.h>
 
 #include "util.h"
 #include "lxa_layers.h"
@@ -47,6 +49,7 @@
 #include <graphics/modeid.h>
 
 extern struct InputEvent *_input_device_dispatch_event(struct InputEvent *event);
+extern BOOL _input_device_is_task(struct Task *task);
 extern void _keyboard_device_record_event(UWORD rawkey, UWORD qualifier);
 extern VOID _gadtools_UpdateSliderLevelDisplay(register struct Gadget *gad __asm("a0"),
                                                register LONG level __asm("d0"));
@@ -94,6 +97,7 @@ static void _intuition_rtg_show_front(struct IntuitionBase *IntuitionBase, struc
 extern struct GfxBase *GfxBase;
 extern struct Library *LayersBase;
 extern struct UtilityBase *UtilityBase;
+extern struct Library *KeymapBase;
 extern struct ExecBase *SysBase;
 
 #define LXA_RTG_M68K
@@ -165,10 +169,6 @@ struct LXAWindowState {
     ULONG host_window_handle;
     UWORD mouse_queue;
     UWORD pending_mousemoves;
-    UBYTE prev1_down_code;
-    UBYTE prev1_down_qual;
-    UBYTE prev2_down_code;
-    UBYTE prev2_down_qual;
     struct Window *lend_menus_to; /* LendMenus(): menus of this window are used */
     WORD open_left, open_top;     /* position at OpenWindow() time */
     WORD zip_box[4];              /* ZipWindow() alternate box (no WA_Zoom) */
@@ -275,8 +275,11 @@ static void _create_screen_sys_gadgets(struct Screen *screen);
 static void _free_screen_sys_gadgets(struct Screen *screen);
 
 /* Forward declaration for internal string gadget key handling */
-static BOOL _handle_string_gadget_key(struct Gadget *gad, struct Window *window, 
-                                       UWORD rawkey, UWORD qualifier);
+static BOOL _handle_string_gadget_key(struct Gadget *gad, struct Window *window,
+                                      struct InputEvent *event);
+static UBYTE _intuition_map_key(struct InputEvent *event);
+static VOID _string_gadget_begin(struct Gadget *gad);
+static VOID _string_gadget_leave(struct Window *window, struct Gadget *gad);
 
 UWORD _intuition_RemoveGList ( register struct IntuitionBase * IntuitionBase __asm("a6"),
                                                         register struct Window * remPtr __asm("a0"),
@@ -605,17 +608,23 @@ static ULONG _intuition_get_host_window_handle(struct LXAIntuitionBase *base,
     return state->host_window_handle;
 }
 
-static VOID _intuition_note_rawkey(struct LXAWindowState *state,
-                                   UWORD rawkey,
-                                   UWORD qualifier)
-{
-    if (!state || (rawkey & IECODE_UP_PREFIX))
-        return;
+/* ie_Prev1Down/ie_Prev2Down of the keyboard's next event (dead keys), and those
+ * of the key event being handled: IDCMP_RAWKEY's IAddress points at a copy */
+static ULONG g_key_history;
+static ULONG g_rawkey_prev;
 
-    state->prev2_down_code = state->prev1_down_code;
-    state->prev2_down_qual = state->prev1_down_qual;
-    state->prev1_down_code = (UBYTE)(rawkey & ~IECODE_UP_PREFIX);
-    state->prev1_down_qual = (UBYTE)(qualifier & 0xff);
+/* The keyboard's events carry the last two keys pressed, releases and qualifier
+ * keys carry none; repeats and qualifier keys are not remembered (AmigaOS 3.1,
+ * read from IDCMP_RAWKEY with a real keyboard) */
+static ULONG _intuition_note_rawkey(UWORD rawkey, UWORD qualifier)
+{
+    ULONG prev = g_key_history;
+
+    if (rawkey >= 0x60)
+        return 0;
+    if (!(qualifier & IEQUALIFIER_REPEAT))
+        g_key_history = ((ULONG)(rawkey & 0xff) << 24) | ((ULONG)(qualifier & 0xff) << 16) | (prev >> 16);
+    return prev;
 }
 
 static struct LXAWindowState *_intuition_ensure_window_state(struct LXAIntuitionBase *base,
@@ -1757,6 +1766,9 @@ static LONG g_gt_down_code;     /* GADGETDOWN code of a GadTools MX click */
 static UWORD g_current_qualifier;   /* last known input qualifier (for INTUITICKS messages) */
 static BOOL g_menu_mode;
 static struct Window *g_menu_window;
+static struct Window *g_menu_held;      /* menu button held for a window without menus */
+static BOOL g_move_kept;                /* the pointer moved while the menu button was held */
+static struct Window *g_activate_later; /* ActivateWindow() while the user holds something */
 static struct Menu *g_active_menu;
 static struct MenuItem *g_active_item;
 static struct MenuItem *g_active_subitem;
@@ -3552,7 +3564,7 @@ static ULONG strgclass_dispatch(
                 {
                     UWORD type = gadget->GadgetType;
                     gadget->GadgetType = (type & ~GTYP_GTYPEMASK) | GTYP_STRGADGET;
-                    _handle_string_gadget_key(gadget, gi->gi_Window, code, ie->ie_Qualifier);
+                    _handle_string_gadget_key(gadget, gi->gi_Window, ie);
                     gadget->GadgetType = type;
                 }
             }
@@ -4371,6 +4383,63 @@ static struct Screen *_intuition_resolve_input_screen(struct IntuitionBase *Intu
     return IntuitionBase->FirstScreen;
 }
 
+/* a gadget is held with the select button (a string gadget is active without) */
+static BOOL _gadget_held(void)
+{
+    return g_active_gadget && (g_active_gadget->GadgetType & GTYP_GTYPEMASK) != GTYP_STRGADGET;
+}
+
+/* the active string gadget ends: a click elsewhere, or its window is no longer
+ * the active one (AmigaOS 3.1, probe intuition/gadactive) */
+static VOID _string_gadget_end(void)
+{
+    struct Gadget *gad = g_active_gadget;
+    struct Window *window = g_active_window;
+
+    if (!gad || _gadget_held())
+        return;
+    g_active_gadget = NULL;
+    g_active_window = NULL;
+    _string_gadget_leave(window, gad);
+}
+
+/* While the user holds a gadget, the menus or a window, another window is not
+ * activated: that is done when he lets go (autodoc, same probe) */
+static BOOL _activation_waits(struct Window *window)
+{
+    if (!_gadget_held() && !g_menu_mode && !g_dragging_window && !g_sizing_window)
+        return FALSE;
+    g_activate_later = window;
+    return TRUE;
+}
+
+/* SELECTDOWN on a string gadget: the cursor goes to the character under the
+ * pointer, else to the end of the text (AmigaOS 3.1, same probe and scenario
+ * gallery-asl-screenmode) */
+static VOID _string_gadget_click(struct Window *window, struct Gadget *gad, WORD relX)
+{
+    struct StringInfo *si = (struct StringInfo *)gad->SpecialInfo;
+    struct TextFont *tf = window->IFont ? window->IFont : (window->RPort ? window->RPort->Font : NULL);
+    LONG l, t, w, h, pos;
+    WORD cw;
+
+    if (si && si->Buffer)
+    {
+        if ((gad->Flags & GFLG_STRINGEXTEND || gad->Activation & GACT_STRINGEXTEND) &&
+            si->Extension && si->Extension->Font)
+            tf = si->Extension->Font;
+        cw = tf && tf->tf_XSize ? tf->tf_XSize : 8;
+        _calculate_gadget_box(window, NULL, gad, &l, &t, &w, &h);
+        pos = si->DispPos + (relX - l - si->CLeft) / cw;
+        if (pos < 0)
+            pos = 0;
+        if (pos > si->NumChars)
+            pos = si->NumChars;
+        si->BufferPos = (WORD)pos;
+    }
+    _render_gadget(window, NULL, gad);
+}
+
 static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *IntuitionBase,
                                                  struct Screen *screen,
                                                  struct Window *window,
@@ -4387,9 +4456,9 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
     input_event.ie_SubClass = 0;
     input_event.ie_Code = code;
     input_event.ie_Qualifier = qualifier;
-    input_event.ie_X = mouseX;
-    input_event.ie_Y = mouseY;
-    input_event.ie_EventAddress = NULL;
+    /* (ie_X/ie_Y and ie_EventAddress are one field); deltas: none left */
+    input_event.ie_X = qualifier & IEQUALIFIER_RELATIVEMOUSE ? 0 : mouseX;
+    input_event.ie_Y = qualifier & IEQUALIFIER_RELATIVEMOUSE ? 0 : mouseY;
 
     if (dispatch_input_device)
         _input_device_dispatch_event(&input_event);
@@ -4404,7 +4473,8 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
     if (!window)
         return;
 
-    BOOL gadgetUsed = FALSE;    /* gadget clicks are no IDCMP_MOUSEBUTTONS */
+    BOOL gadgetUsed = FALSE;    /* what a gadget, the drag bar or the menus use is no IDCMP_MOUSEBUTTONS */
+    BOOL move = FALSE;          /* a pointer move is to be reported after the button */
 
     {
         WORD relX = mouseX - window->LeftEdge;
@@ -4418,17 +4488,25 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
             if (!(window->Flags & WFLG_WINDOWACTIVE))
             {
                 _intuition_ActivateWindow(IntuitionBase, window);
+                move = TRUE;    /* the first it hears of the pointer (probe intuition/gadactive) */
             }
 
             struct Gadget *gad = _find_gadget_at_pos(window, relX, relY);
             DPRINTF(LOG_DEBUG, "_intuition: SELECTDOWN relX=%d relY=%d gad=0x%08lx firstGad=0x%08lx type=0x%04x\n",
                     relX, relY, (ULONG)gad, (ULONG)window->FirstGadget,
                     gad ? gad->GadgetType : 0xFFFF);
+            if (gad != g_active_gadget)
+                _string_gadget_end();
             if (gad)
                 gadgetUsed = TRUE;
             if (gad && _cg_goactive(window, NULL, gad, &input_event, mouseX, mouseY))
             {
                 /* a BOOPSI custom gadget handles the click itself */
+            }
+            else if (gad && gad == g_active_gadget)
+            {
+                /* the string gadget is active already: no second GADGETDOWN */
+                _string_gadget_click(window, gad, relX);
             }
             else if (gad)
             {
@@ -4477,13 +4555,8 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
 
                 if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_STRGADGET)
                 {
-                    struct StringInfo *si = (struct StringInfo *)gad->SpecialInfo;
-                    if (si && si->Buffer)
-                    {
-                        si->BufferPos = si->NumChars;
-                    }
-
-                    _render_gadget(window, NULL, gad);
+                    _string_gadget_begin(gad);
+                    _string_gadget_click(window, gad, relX);
                 }
 
                 if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_PROPGADGET)
@@ -4513,6 +4586,7 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
                 {
                     DPRINTF(LOG_DEBUG, "_intuition: Starting window drag: window=0x%08lx at (%d,%d)\n",
                             (ULONG)window, window->LeftEdge, window->TopEdge);
+                    gadgetUsed = TRUE;
                     g_dragging_window = TRUE;
                     g_drag_window = window;
                     g_drag_start_x = mouseX;
@@ -4543,17 +4617,7 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
 
                 if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_STRGADGET)
                 {
-                    DPRINTF(LOG_DEBUG, "_intuition: String gadget remains active for keyboard input\n");
-
-                    if (inside)
-                    {
-                        if (gad->Activation & GACT_IMMEDIATE)
-                        {
-                            _post_idcmp_message(activeWin, IDCMP_GADGETDOWN, 0,
-                                               qualifier, gad, activeRelX, activeRelY);
-                        }
-                    }
-
+                    /* it stays active, for the keyboard */
                     _render_gadget(activeWin, NULL, gad);
                 }
                 else if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_PROPGADGET)
@@ -4666,6 +4730,7 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
             if (g_dragging_window)
             {
                 DPRINTF(LOG_DEBUG, "_intuition: Stopping window drag\n");
+                gadgetUsed = TRUE;
                 g_dragging_window = FALSE;
                 g_drag_window = NULL;
             }
@@ -4681,42 +4746,30 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
         }
         else if (code == MENUDOWN)
         {
-            struct Window *menuWin = NULL;
+            /* the menus are the active window's, wherever the pointer is
+             * (probe intuition/gadactive) */
+            struct Window *menuWin = NULL, *w;
+            struct Window *owner = IntuitionBase->ActiveWindow;
             BOOL in_title_bar = (screen && mouseY <= screen->BarHeight);
 
-            DPRINTF(LOG_DEBUG, "_intuition: MENUDOWN at (%d,%d), window=0x%08lx MenuStrip=0x%08lx in_title_bar=%d BarHeight=%d\n",
-                    mouseX, mouseY, (ULONG)window, window ? (ULONG)window->MenuStrip : 0, (int)in_title_bar, screen ? (int)screen->BarHeight : -1);
+            if (!owner || owner->WScreen != screen)
+                owner = window;
 
-            if (window && !(window->Flags & WFLG_RMBTRAP) &&
-                _intuition_menu_window((struct LXAIntuitionBase *)IntuitionBase, window)->MenuStrip)
+            if (!(owner->Flags & WFLG_RMBTRAP))
             {
-                menuWin = _intuition_menu_window((struct LXAIntuitionBase *)IntuitionBase, window);
+                menuWin = _intuition_menu_window((struct LXAIntuitionBase *)IntuitionBase, owner);
+                gadgetUsed = TRUE;
             }
             else if (in_title_bar)
             {
-                /* Title bar is system territory — ignore WFLG_RMBTRAP */
-                struct Window *w;
-                for (w = screen->FirstWindow; w; w = w->NextWindow)
-                {
+                /* Title bar is system territory: ignore WFLG_RMBTRAP */
+                for (w = screen->FirstWindow; w && !menuWin; w = w->NextWindow)
                     if (w->MenuStrip)
-                    {
                         menuWin = w;
-                        break;
-                    }
-                }
+                gadgetUsed = menuWin != NULL;
             }
-            else if (screen)
-            {
-                struct Window *w;
-                for (w = screen->FirstWindow; w; w = w->NextWindow)
-                {
-                    if (w->MenuStrip && !(w->Flags & WFLG_RMBTRAP))
-                    {
-                        menuWin = w;
-                        break;
-                    }
-                }
-            }
+            g_move_kept = FALSE;
+            g_menu_held = NULL;
 
             if (menuWin && menuWin->MenuStrip && screen)
             {
@@ -4729,7 +4782,7 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
                  * In lxa's cooperative emulator we cannot block for the reply,
                  * so we post the notification and proceed immediately. */
                 _post_idcmp_message(menuWin, IDCMP_MENUVERIFY, MENUHOT,
-                                    qualifier, NULL, relX, relY);
+                                    qualifier, NULL, mouseX - menuWin->LeftEdge, mouseY - menuWin->TopEdge);
 
                 /* Post MENUWAITING to all other MENUVERIFY-interested windows */
                 if (screen)
@@ -4749,6 +4802,8 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
 
                 _enter_menu_mode(menuWin, screen, mouseX, mouseY);
             }
+            else if (gadgetUsed)
+                g_menu_held = menuWin;
         }
         else if (code == MENUUP)
         {
@@ -4757,20 +4812,38 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
 
             if (g_menu_mode && g_menu_window)
             {
+                gadgetUsed = TRUE;
                 _exit_menu_mode(g_menu_window, mouseX, mouseY);
             }
+            else if (g_menu_held)
+            {
+                gadgetUsed = TRUE;
+                _post_idcmp_message(g_menu_held, IDCMP_MENUPICK, MENUNULL, qualifier, NULL,
+                                    mouseX - g_menu_held->LeftEdge, mouseY - g_menu_held->TopEdge);
+                g_menu_held = NULL;
+            }
+            move = gadgetUsed && g_move_kept;
         }
 
-        if (!gadgetUsed)
+        /* buttons are the active window's, wherever the pointer is; without one
+         * nobody hears of them (probe intuition/gadactive) */
+        window = _pointer_window(IntuitionBase);
+        if (!gadgetUsed && window)
         {
             WORD btnMsgX, btnMsgY;
-            struct Window *to = code == SELECTUP ? _pointer_window(IntuitionBase) : NULL;
 
-            if (!to)
-                to = window;
-            _compute_idcmp_mouse_coords(to, IDCMP_MOUSEBUTTONS, mouseX, mouseY, &btnMsgX, &btnMsgY);
-            _post_idcmp_message(to, IDCMP_MOUSEBUTTONS, code,
+            _compute_idcmp_mouse_coords(window, IDCMP_MOUSEBUTTONS, mouseX, mouseY, &btnMsgX, &btnMsgY);
+            _post_idcmp_message(window, IDCMP_MOUSEBUTTONS, code,
                                qualifier, NULL, btnMsgX, btnMsgY);
+        }
+        if (move)
+            _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
+
+        if (g_activate_later && !_activation_waits(g_activate_later))
+        {
+            window = g_activate_later;
+            g_activate_later = NULL;
+            _intuition_ActivateWindow(IntuitionBase, window);
         }
     }
 }
@@ -4903,7 +4976,6 @@ static void _menu_track_pointer(struct Screen *screen, WORD mouseX, WORD mouseY)
 
 static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBase,
                                                struct Screen *screen,
-                                               struct Window *window,
                                                WORD mouseX,
                                                WORD mouseY,
                                                UWORD qualifier,
@@ -4918,7 +4990,6 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
     input_event.ie_Qualifier = qualifier;
     input_event.ie_X = mouseX;
     input_event.ie_Y = mouseY;
-    input_event.ie_EventAddress = NULL;
 
     if (dispatch_input_device)
         _input_device_dispatch_event(&input_event);
@@ -5001,98 +5072,88 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
                                 mouseX - activeWin->LeftEdge, mouseY - activeWin->TopEdge);
     }
 
-    _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
+    /* nothing while the menus or a window are held (probe intuition/gadactive) */
+    if (g_menu_mode || g_menu_held)
+        g_move_kept = TRUE;
+    else if (!g_dragging_window)
+        _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
 
     /* Update previous absolute position for DELTAMOVE calculations */
     g_prev_abs_mouse_x = mouseX;
     g_prev_abs_mouse_y = mouseY;
 }
 
+/* the character a key gives with the default keymap; 0: none, or several */
+static UBYTE _intuition_map_key(struct InputEvent *event)
+{
+    UBYTE buf[8];
+
+    return MapRawKey(event, (STRPTR)buf, sizeof(buf), NULL) == 1 ? buf[0] : 0;
+}
+
+/* event: its class, code, qualifier and the keys pressed before (dead keys) */
 static VOID _intuition_handle_rawkey_event(struct IntuitionBase *IntuitionBase,
+                                           struct Screen *screen,
                                            struct Window *window,
                                            WORD mouseX,
                                            WORD mouseY,
-                                           UWORD rawkey,
-                                           UWORD qualifier,
+                                           const struct InputEvent *event,
                                            BOOL dispatch_input_device)
 {
-    struct InputEvent input_event;
+    struct InputEvent input_event = *event;
+    UWORD rawkey = event->ie_Code;
+    UWORD qualifier = event->ie_Qualifier;
 
     input_event.ie_NextEvent = NULL;
-    input_event.ie_Class = IECLASS_RAWKEY;
-    input_event.ie_SubClass = 0;
-    input_event.ie_Code = rawkey;
-    input_event.ie_Qualifier = qualifier;
-    input_event.ie_X = mouseX;
-    input_event.ie_Y = mouseY;
-    input_event.ie_EventAddress = NULL;
-
     if (dispatch_input_device)
         _input_device_dispatch_event(&input_event);
-    _keyboard_device_record_event(rawkey, qualifier);
 
     /* an active BOOPSI gadget gets every key (GM_HANDLEINPUT) */
     if (g_cg_gad && _cg_handleinput(&input_event, mouseX, mouseY))
         return;
 
-    if (g_active_gadget && g_active_window &&
-        (g_active_gadget->GadgetType & GTYP_GTYPEMASK) == GTYP_STRGADGET)
+    if (g_active_gadget && g_active_window && !_gadget_held())
     {
-        BOOL stillActive = _handle_string_gadget_key(g_active_gadget, g_active_window,
-                                                     rawkey, qualifier);
-        if (!stillActive)
+        if (!_handle_string_gadget_key(g_active_gadget, g_active_window, &input_event))
         {
             g_active_gadget = NULL;
             g_active_window = NULL;
         }
+        return;
     }
-    else if (window)
+
+    /* keys go to the active window, not to the one under the pointer; the
+     * others only where a screen has no active window */
+    if (IntuitionBase->ActiveWindow && IntuitionBase->ActiveWindow->WScreen == screen)
+        window = IntuitionBase->ActiveWindow;
+    else if (g_active_window && g_active_window->WScreen == screen)
+        window = g_active_window;
+
+    if (window)
     {
-        struct LXAWindowState *state = _intuition_ensure_window_state(
-            (struct LXAIntuitionBase *)IntuitionBase, window);
         WORD relX = mouseX - window->LeftEdge;
         WORD relY = mouseY - window->TopEdge;
+        UBYTE ch = _intuition_map_key(&input_event);
         BOOL posted = FALSE;
 
-        /* Menu keyboard shortcuts (CommKey / Right-Amiga + key) */
-        if ((qualifier & IEQUALIFIER_RCOMMAND) &&
-            !(rawkey & IECODE_UP_PREFIX) &&
-            window->MenuStrip &&
-            !(window->Flags & WFLG_RMBTRAP))
+        /* Menu keyboard shortcuts (Right-Amiga + key): they fire even for
+         * disabled items, and WFLG_RMBTRAP suppresses them. */
+        if (ch && (qualifier & IEQUALIFIER_RCOMMAND) && window->MenuStrip && !(window->Flags & WFLG_RMBTRAP))
         {
-            char ascii = U_rawkeyToVanilla(rawkey,
-                             qualifier & ~IEQUALIFIER_RCOMMAND);
-            if (ascii)
-            {
-                UWORD menuCode = _find_menu_commkey(window->MenuStrip, ascii);
-                if (menuCode != MENUNULL)
-                {
-                    DPRINTF(LOG_DEBUG,
-                        "_intuition: CommKey '%c' -> menuCode=0x%04x (rawkey handler)\n",
-                        ascii, menuCode);
-                    posted = _post_idcmp_message(window, IDCMP_MENUPICK,
-                                 menuCode, qualifier, NULL, relX, relY);
-                }
-            }
+            UWORD menuCode = _find_menu_commkey(window->MenuStrip, (char)ch);
+
+            if (menuCode != MENUNULL)
+                posted = _post_idcmp_message(window, IDCMP_MENUPICK, menuCode, qualifier, NULL, relX, relY);
         }
 
-        if (!posted && (window->IDCMPFlags & IDCMP_VANILLAKEY))
-        {
-            char ascii = U_rawkeyToVanilla(rawkey, qualifier);
-            if (ascii)
-            {
-                posted = _post_idcmp_message(window, IDCMP_VANILLAKEY,
-                                             (UWORD)ascii, qualifier, NULL, relX, relY);
-            }
-        }
+        if (!posted && ch && (window->IDCMPFlags & IDCMP_VANILLAKEY))
+            posted = _post_idcmp_message(window, IDCMP_VANILLAKEY, ch, qualifier, NULL, relX, relY);
 
         if (!posted)
         {
-            _post_idcmp_message(window, IDCMP_RAWKEY, rawkey,
-                               qualifier, NULL, relX, relY);
+            g_rawkey_prev = (ULONG)event->ie_EventAddress;      /* = ie_Prev1DownCode ... ie_Prev2DownQual */
+            _post_idcmp_message(window, IDCMP_RAWKEY, rawkey, qualifier, NULL, relX, relY);
         }
-
-        _intuition_note_rawkey(state, rawkey, qualifier);
     }
 }
 
@@ -5166,7 +5227,8 @@ static VOID _intuition_process_input_events(struct IntuitionBase *IntuitionBase,
             }
             current_event.ie_Class = IECLASS_POINTERPOS;
         }
-        else if (current_event.ie_X != 0 || current_event.ie_Y != 0)
+        else if (current_event.ie_Class != IECLASS_RAWKEY &&     /* ie_Prev1DownCode ... */
+                 (current_event.ie_X != 0 || current_event.ie_Y != 0))
         {
             mouseX = current_event.ie_X;
             mouseY = current_event.ie_Y;
@@ -5182,7 +5244,7 @@ static VOID _intuition_process_input_events(struct IntuitionBase *IntuitionBase,
                 if (current_event.ie_Code == IECODE_NOBUTTON)
                 {
                     /* pure mouse motion */
-                    _intuition_handle_pointerpos_event(IntuitionBase, screen, window,
+                    _intuition_handle_pointerpos_event(IntuitionBase, screen,
                                                        mouseX, mouseY,
                                                        current_event.ie_Qualifier,
                                                        dispatch_input_device);
@@ -5198,18 +5260,16 @@ static VOID _intuition_process_input_events(struct IntuitionBase *IntuitionBase,
                 break;
 
             case IECLASS_POINTERPOS:
-                _intuition_handle_pointerpos_event(IntuitionBase, screen, window,
+                _intuition_handle_pointerpos_event(IntuitionBase, screen,
                                                    mouseX, mouseY,
                                                    current_event.ie_Qualifier,
                                                    dispatch_input_device);
                 break;
 
             case IECLASS_RAWKEY:
-                _intuition_handle_rawkey_event(IntuitionBase, window,
-                                               mouseX, mouseY,
-                                               current_event.ie_Code,
-                                               current_event.ie_Qualifier,
-                                               dispatch_input_device);
+                _keyboard_device_record_event(current_event.ie_Code, current_event.ie_Qualifier);
+                _intuition_handle_rawkey_event(IntuitionBase, screen, window, mouseX, mouseY,
+                                               &current_event, dispatch_input_device);
                 break;
 
             case IECLASS_EVENT:
@@ -5482,6 +5542,11 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
         LPRINTF (LOG_ERROR, "_intuition: CloseWindow() called with NULL window\n");
         return;
     }
+
+    /* the user is let finish with a gadget he holds: the window stays until the
+     * button is released (AmigaOS 3.1, probe intuition/gadactive) */
+    while (g_active_window == window && _gadget_held() && !_input_device_is_task(FindTask(NULL)))
+        WaitTOF();
 
     was_processing_events = g_processing_events;
     g_processing_events = TRUE;
@@ -6620,6 +6685,10 @@ static VOID _intuition_clear_window_runtime_state(struct Window *window)
 
     if (g_menu_window == window)
         _intuition_discard_menu_runtime_state();
+    if (g_menu_held == window)
+        g_menu_held = NULL;
+    if (g_activate_later == window)
+        g_activate_later = NULL;
 }
 
 static VOID _intuition_clear_screen_runtime_state(struct IntuitionBase *IntuitionBase,
@@ -6643,6 +6712,10 @@ static VOID _intuition_clear_screen_runtime_state(struct IntuitionBase *Intuitio
 static VOID _intuition_reset_runtime_state(VOID)
 {
     _intuition_discard_menu_runtime_state();
+    g_menu_held = NULL;
+    g_move_kept = FALSE;
+    g_activate_later = NULL;
+    g_key_history = 0;
 
     g_active_gadget = NULL;
     g_active_window = NULL;
@@ -7838,8 +7911,9 @@ static void _exit_menu_mode(struct Window *window, WORD mouseX, WORD mouseY)
         }
     }
     
-    /* Post IDCMP_MENUPICK if we have a valid selection */
-    if (g_menu_window && menuCode != MENUNULL)
+    /* IDCMP_MENUPICK, with MENUNULL when nothing was selected (AmigaOS 3.1,
+     * probe intuition/gadactive) */
+    if (g_menu_window)
     {
         WORD relX = mouseX - g_menu_window->LeftEdge;
         WORD relY = mouseY - g_menu_window->TopEdge;
@@ -7998,6 +8072,20 @@ WORD lxa_string_cursor(struct RastPort *rp, const struct StringInfo *si, WORD *w
                     : -TextLength(rp, buf + si->BufferPos, (UWORD)-pos);
 }
 
+/* a string gadget becomes the active one: Amiga-Q brings back what it holds now
+ * (AmigaOS 3.1, probe intuition/keymapkeys) */
+static VOID _string_gadget_begin(struct Gadget *gad)
+{
+    struct StringInfo *si = (struct StringInfo *)gad->SpecialInfo;
+    WORD i;
+
+    if (!si || !si->Buffer || !si->UndoBuffer)
+        return;
+    for (i = 0; i < si->MaxChars - 1 && si->Buffer[i]; i++)
+        si->UndoBuffer[i] = si->Buffer[i];
+    si->UndoBuffer[i] = '\0';
+}
+
 /* the active string gadget loses the input focus (a click elsewhere) */
 static VOID _string_gadget_leave(struct Window *window, struct Gadget *gad)
 {
@@ -8010,8 +8098,11 @@ static VOID _string_gadget_leave(struct Window *window, struct Gadget *gad)
 }
 
 static BOOL _handle_string_gadget_key(struct Gadget *gad, struct Window *window,
-                                       UWORD rawkey, UWORD qualifier)
+                                      struct InputEvent *event)
 {
+    UWORD rawkey = event->ie_Code;
+    UWORD qualifier = event->ie_Qualifier;
+    UBYTE ch;
     struct StringInfo *si = (struct StringInfo *)gad->SpecialInfo;
     BOOL keyUp = (rawkey & IECODE_UP_PREFIX) != 0;
     UWORD code = rawkey & ~IECODE_UP_PREFIX;
@@ -8026,13 +8117,14 @@ static BOOL _handle_string_gadget_key(struct Gadget *gad, struct Window *window,
     DPRINTF(LOG_DEBUG, "_intuition: _handle_string_gadget_key code=0x%02x qual=0x%04x buf='%s' pos=%d numch=%d\n",
             code, qualifier, si->Buffer ? (char*)si->Buffer : "(null)", (int)si->BufferPos, (int)si->NumChars);
     
-    /* Right-Amiga editing commands (RKRM Libraries, string gadget editing
-     * keys): Amiga-X clears the buffer, Amiga-Q restores the undo buffer;
-     * other Right-Amiga keys insert nothing.  Directory Opus clears its path
-     * gadget with Amiga-X (scenario dopus-select, AmigaOS 3.1). */
-    if (qualifier & IEQUALIFIER_RCOMMAND)
+    /* Right-Amiga editing commands: Amiga-X clears the buffer, Amiga-Q restores
+     * the undo buffer; other characters are typed as without Amiga.  The keymap
+     * says where X and Q are (AmigaOS 3.1, probe intuition/keymapkeys;
+     * scenario dopus-select). */
+    ch = _intuition_map_key(event);
+    if ((qualifier & IEQUALIFIER_RCOMMAND) && ((ch | 0x20) == 'x' || (ch | 0x20) == 'q'))
     {
-        if (code == 0x32) /* X */
+        if ((ch | 0x20) == 'x')
         {
             si->Buffer[0] = '\0';
             si->NumChars = 0;
@@ -8040,7 +8132,7 @@ static BOOL _handle_string_gadget_key(struct Gadget *gad, struct Window *window,
             si->DispPos = 0;
             needsRefresh = TRUE;
         }
-        else if (code == 0x10 && si->UndoBuffer) /* Q */
+        else if (si->UndoBuffer)
         {
             WORD len = 0;
             while (len < si->MaxChars - 1 && si->UndoBuffer[len])
@@ -8060,7 +8152,10 @@ static BOOL _handle_string_gadget_key(struct Gadget *gad, struct Window *window,
 
     /* Check for special keys */
     switch (code) {
+        case 0x43: /* Enter */
         case 0x44: /* Return key */
+            if (qualifier & IEQUALIFIER_REPEAT)     /* held: not again (probe intuition/keymapkeys) */
+                return TRUE;
             _string_gadget_leave(window, gad);      /* takes the cursor away */
             /* Post IDCMP_GADGETUP */
             if (gad->Activation & GACT_RELVERIFY) {
@@ -8224,6 +8319,7 @@ static BOOL _handle_string_gadget_key(struct Gadget *gad, struct Window *window,
                             len++;
                         nsi->NumChars = len;
                         nsi->BufferPos = len;
+                        _string_gadget_begin(nextStr);
                     }
                 }
 
@@ -8241,81 +8337,9 @@ static BOOL _handle_string_gadget_key(struct Gadget *gad, struct Window *window,
         }
             
         default:
-            /* Try to convert raw key to ASCII character */
             {
-                UBYTE ch = 0;
-                
-                /* Simple ASCII mapping for common keys
-                 * Based on the authoritative rawkey table in lxa_dev_console.c */
-                if (code == 0x00) {
-                    /* Grave accent / tilde */
-                    ch = (qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT)) ? '~' : '`';
-                } else if (code >= 0x01 && code <= 0x09) {
-                    /* Numbers 1-9 on main keyboard */
-                    static const UBYTE numRow[] = "123456789";
-                    static const UBYTE numRowShift[] = "!@#$%^&*(";
-                    if (qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT))
-                        ch = numRowShift[code - 0x01];
-                    else
-                        ch = numRow[code - 0x01];
-                } else if (code == 0x0A) {
-                    /* 0 / ) */
-                    ch = (qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT)) ? ')' : '0';
-                } else if (code == 0x0B) {
-                    /* Minus / underscore */
-                    ch = (qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT)) ? '_' : '-';
-                } else if (code == 0x0C) {
-                    /* Equals / plus */
-                    ch = (qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT)) ? '+' : '=';
-                } else if (code == 0x0D) {
-                    /* Backslash / pipe */
-                    ch = (qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT)) ? '|' : '\\';
-                } else if (code >= 0x10 && code <= 0x19) {
-                    /* QWERTYUIOP */
-                    static const UBYTE qRow[] = "qwertyuiop";
-                    ch = qRow[code - 0x10];
-                    if (qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT | IEQUALIFIER_CAPSLOCK))
-                        ch = ch - 'a' + 'A';
-                } else if (code >= 0x20 && code <= 0x28) {
-                    /* ASDFGHJKL */
-                    static const UBYTE aRow[] = "asdfghjkl";
-                    ch = aRow[code - 0x20];
-                    if (qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT | IEQUALIFIER_CAPSLOCK))
-                        ch = ch - 'a' + 'A';
-                } else if (code >= 0x31 && code <= 0x37) {
-                    /* ZXCVBNM (letters only, not punctuation) */
-                    static const UBYTE zRow[] = "zxcvbnm";
-                    ch = zRow[code - 0x31];
-                    if (qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT | IEQUALIFIER_CAPSLOCK))
-                        ch = ch - 'a' + 'A';
-                } else if (code == 0x40) {
-                    /* Space */
-                    ch = ' ';
-                } else if (code == 0x1A) {
-                    /* Left bracket */
-                    ch = (qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT)) ? '{' : '[';
-                } else if (code == 0x1B) {
-                    /* Right bracket */
-                    ch = (qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT)) ? '}' : ']';
-                } else if (code == 0x29) {
-                    /* Semicolon/colon */
-                    ch = (qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT)) ? ':' : ';';
-                } else if (code == 0x2A) {
-                    /* Quote */
-                    ch = (qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT)) ? '"' : '\'';
-                } else if (code == 0x38) {
-                    /* Comma/less-than */
-                    ch = (qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT)) ? '<' : ',';
-                } else if (code == 0x39) {
-                    /* Period/greater-than */
-                    ch = (qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT)) ? '>' : '.';
-                } else if (code == 0x3A) {
-                    /* Slash/question */
-                    ch = (qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT)) ? '?' : '/';
-                }
-                
-                /* Insert character if we got one and there's room */
-                if (ch != 0 && si->NumChars < si->MaxChars - 1) {
+                /* insert what the keymap gives, control characters excepted */
+                if (ch >= 0x20 && (ch < 0x7f || ch >= 0xa0) && si->NumChars < si->MaxChars - 1) {
                     /* Make room at cursor position */
                     WORD i;
                     for (i = si->NumChars; i > si->BufferPos; i--) {
@@ -8668,14 +8692,8 @@ static BOOL _post_idcmp_message(struct Window *window, ULONG class, UWORD code,
     imsg->Qualifier = qualifier;
     if (class == IDCMP_RAWKEY)
     {
-        UBYTE *prev;
-
         rawkey_msg = (struct LXAIntuiMessage *)imsg;
-        prev = (UBYTE *)&rawkey_msg->rawkey_prev_code_quals;
-        prev[0] = state ? state->prev1_down_code : 0;
-        prev[1] = state ? state->prev1_down_qual : 0;
-        prev[2] = state ? state->prev2_down_code : 0;
-        prev[3] = state ? state->prev2_down_qual : 0;
+        rawkey_msg->rawkey_prev_code_quals = (APTR)g_rawkey_prev;
         imsg->IAddress = &rawkey_msg->rawkey_prev_code_quals;
     }
     else
@@ -9074,8 +9092,7 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
         input_event.ie_Code = 0;
         input_event.ie_Qualifier = 0;
         input_event.ie_X = mouseX;
-        input_event.ie_Y = mouseY;
-        input_event.ie_EventAddress = NULL;
+        input_event.ie_Y = mouseY;      /* (one field with ie_EventAddress) */
         
         DPRINTF(LOG_DEBUG, "_intuition: ProcessInputEvents: mouse=(%d,%d) window=0x%08lx firstWin=0x%08lx\n",
                 mouseX, mouseY, (ULONG)window, (ULONG)screen->FirstWindow);
@@ -9118,518 +9135,11 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
                     }
                 }
                 
-                /* an active BOOPSI gadget gets every button (GM_HANDLEINPUT) */
-                if (g_cg_gad && _cg_handleinput(&input_event, mouseX, mouseY))
-                    break;
-
-                DPRINTF(LOG_DEBUG, "_intuition: MouseButton code=0x%02x qual=0x%04x at (%d,%d)\n",
-                        code, qualifier, mouseX, mouseY);
-
-                /*
-                 * The menu button pressed or released with no window under
-                 * the pointer (e.g. on the screen's title bar): the menus of
-                 * the active window (else the first window with a strip) are
-                 * shown at once, including the drop-down of the title under
-                 * the pointer; releasing ends menu mode.
-                 */
-                if (!window && code == MENUDOWN && screen && mouseY <= screen->BarHeight)
-                {
-                    struct Window *menuWin = IntuitionBase->ActiveWindow;
-                    struct Window *w;
-
-                    if (!menuWin || menuWin->WScreen != screen || !menuWin->MenuStrip)
-                    {
-                        menuWin = NULL;
-                        for (w = screen->FirstWindow; w; w = w->NextWindow)
-                        {
-                            if (w->MenuStrip)
-                            {
-                                menuWin = w;
-                                break;
-                            }
-                        }
-                    }
-
-                    if (menuWin)
-                    {
-                        _post_idcmp_message(menuWin, IDCMP_MENUVERIFY, MENUHOT, qualifier, NULL,
-                                            mouseX - menuWin->LeftEdge, mouseY - menuWin->TopEdge);
-                        for (w = screen->FirstWindow; w; w = w->NextWindow)
-                        {
-                            if (w != menuWin && (w->IDCMPFlags & IDCMP_MENUVERIFY))
-                                _post_idcmp_message(w, IDCMP_MENUVERIFY, MENUWAITING, qualifier, NULL,
-                                                    mouseX - w->LeftEdge, mouseY - w->TopEdge);
-                        }
-                        _enter_menu_mode(menuWin, screen, mouseX, mouseY);
-                    }
-                }
-                else if (!window && code == MENUUP && g_menu_mode && g_menu_window)
-                {
-                    _exit_menu_mode(g_menu_window, mouseX, mouseY);
-                }
-                
-                /* a button event a gadget uses is not reported as
-                 * IDCMP_MOUSEBUTTONS (AmigaOS 3.1, interactive-custgad_input) */
-                BOOL gadgetUsed = FALSE;
-
-                if (window)
-                {
-                    /* Convert to window-relative coordinates */
-                    WORD relX = mouseX - window->LeftEdge;
-                    WORD relY = mouseY - window->TopEdge;
-                    
-                    DPRINTF(LOG_DEBUG, "_intuition: MouseButton: window=0x%08lx at (%d,%d) size=(%d,%d) rel=(%d,%d)\n",
-                            (ULONG)window, window->LeftEdge, window->TopEdge, window->Width, window->Height, relX, relY);
-                    
-                    /* Check for gadget hit on mouse down (SELECTDOWN) */
-                    DPRINTF(LOG_DEBUG, "_intuition: MouseButton code=0x%02x at (%d,%d) relXY=(%d,%d) window=0x%08lx\n",
-                            code, mouseX, mouseY, relX, relY, (ULONG)window);
-                    DPRINTF(LOG_DEBUG, "_intuition: MouseButton MENUDOWN=0x%02x SELECTDOWN=0x%02x SELECTUP=0x%02x MENUUP=0x%02x\n",
-                            (UWORD)MENUDOWN, (UWORD)SELECTDOWN, (UWORD)SELECTUP, (UWORD)MENUUP);
-                    if (code == SELECTDOWN)
-                    {
-                        if (!(window->Flags & WFLG_WINDOWACTIVE))
-                        {
-                            _intuition_ActivateWindow(IntuitionBase, window);
-                        }
-
-                        struct Gadget *gad = _find_gadget_at_pos(window, relX, relY);
-                        DPRINTF(LOG_DEBUG, "_intuition: SELECTDOWN relX=%d relY=%d gad=0x%08lx type=0x%04x\n",
-                                relX, relY, (ULONG)gad, gad ? gad->GadgetType : 0xFFFF);
-                        /* a click anywhere else ends the active string gadget */
-                        if (g_active_gadget && g_active_gadget != gad &&
-                            (g_active_gadget->GadgetType & GTYP_GTYPEMASK) == GTYP_STRGADGET)
-                        {
-                            _string_gadget_leave(g_active_window, g_active_gadget);
-                            g_active_gadget = NULL;
-                            g_active_window = NULL;
-                        }
-                        if (gad)
-                            gadgetUsed = TRUE;
-                        if (gad && _cg_goactive(window, NULL, gad, &input_event, mouseX, mouseY))
-                        {
-                            /* a BOOPSI custom gadget handles the click itself */
-                        }
-                        else if (gad)
-                        {
-                            DPRINTF(LOG_DEBUG, "_intuition: SELECTDOWN on gadget type=0x%04x\n",
-                                    gad->GadgetType);
-                            
-                            /* Set as active gadget for tracking */
-                            g_active_gadget = gad;
-                            g_active_window = window;
-                            
-                            /* Set gadget as selected */
-                            gad->Flags |= GFLG_SELECTED;
-
-                            if (_gadtools_IsGadTools(gad))
-                            {
-                                if (gad->Activation & GACT_IMMEDIATE)
-                                {
-                                    LONG gbl, gbt, gbw, gbh;
-                                    _calculate_gadget_box(window, NULL, gad, &gbl, &gbt, &gbw, &gbh);
-                                    g_gt_down_code = _gadtools_HandleClick(gad, relX - gbl, relY - gbt);
-                                    if (g_gt_down_code < 0)
-                                        g_gt_down_code = 0;
-                                }
-                                _render_gadget(window, NULL, gad);
-                            }
-                            
-                            /* For sizing system gadget, start resize drag immediately */
-                            if ((gad->GadgetType & GTYP_SYSGADGET) &&
-                                (gad->GadgetType & GTYP_SYSTYPEMASK) == GTYP_SIZING)
-                            {
-                                /* Per RKRM: Post IDCMP_SIZEVERIFY before allowing the resize */
-                                _post_idcmp_message(window, IDCMP_SIZEVERIFY, 0, qualifier,
-                                                    NULL, relX, relY);
-
-                                g_sizing_window = TRUE;
-                                g_size_window = window;
-                                g_size_start_x = mouseX;
-                                g_size_start_y = mouseY;
-                                g_size_orig_w = window->Width;
-                                g_size_orig_h = window->Height;
-                            }
-                            
-                            /* For string gadgets, position cursor at end of text on click */
-                            if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_STRGADGET)
-                            {
-                                struct StringInfo *si = (struct StringInfo *)gad->SpecialInfo;
-                                if (si && si->Buffer)
-                                {
-                                    /* the cursor goes to the character under the
-                                     * pointer, else to the end of the text
-                                     * (AmigaOS 3.1, scenario gallery-asl-screenmode) */
-                                    LONG gbl, gbt, gbw, gbh;
-                                    struct TextFont *tf = window->IFont ? window->IFont : (window->RPort ? window->RPort->Font : NULL);
-                                    WORD cw;
-
-                                    if ((gad->Flags & GFLG_STRINGEXTEND || gad->Activation & GACT_STRINGEXTEND) &&
-                                        si->Extension && si->Extension->Font)
-                                        tf = si->Extension->Font;
-                                    cw = tf && tf->tf_XSize ? tf->tf_XSize : 8;
-                                    LONG pos;
-
-                                    _calculate_gadget_box(window, NULL, gad, &gbl, &gbt, &gbw, &gbh);
-                                    pos = si->DispPos + (relX - gbl - si->CLeft) / cw;
-                                    if (pos < 0)
-                                        pos = 0;
-                                    if (pos > si->NumChars)
-                                        pos = si->NumChars;
-                                    si->BufferPos = (WORD)pos;
-                                }
-
-                                _render_gadget(window, NULL, gad);
-                            }
-                            
-                            /* For prop gadgets, compute drag offset for smooth knob tracking */
-                            if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_PROPGADGET)
-                                _prop_select_down(window, gad, mouseX);
-                            
-                            /* Post IDCMP_GADGETDOWN if it's a GADGIMMEDIATE gadget */
-                            if (gad->Activation & GACT_IMMEDIATE)
-                            {
-                                _post_idcmp_message(window, IDCMP_GADGETDOWN, (UWORD)g_gt_down_code,
-                                                   qualifier, gad, relX, relY);
-                                if ((gad->Activation & GACT_FOLLOWMOUSE) && !(window->Flags & WFLG_REPORTMOUSE))
-                                    _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
-                            }
-                            
-                            /* Render selected state highlight (but not for prop gadgets - they draw their own knob) */
-                            if ((gad->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHCOMP &&
-                                (gad->GadgetType & GTYP_GTYPEMASK) != GTYP_PROPGADGET &&
-                                (gad->GadgetType & GTYP_GTYPEMASK) != GTYP_STRGADGET)
-                            {
-                                _complement_gadget_area(window, NULL, gad);
-                            }
-                        }
-                        else
-                        {
-                            /* No gadget hit - check for title bar drag */
-                            if ((window->Flags & WFLG_DRAGBAR) && 
-                                relY >= 0 && relY < window->BorderTop &&
-                                relX >= 0 && relX < window->Width)
-                            {
-                                /* Click is in title bar area - start dragging */
-                                DPRINTF(LOG_DEBUG, "_intuition: Starting window drag: window=0x%08lx at (%d,%d)\n",
-                                        (ULONG)window, window->LeftEdge, window->TopEdge);
-                                g_dragging_window = TRUE;
-                                g_drag_window = window;
-                                g_drag_start_x = mouseX;
-                                g_drag_start_y = mouseY;
-                                g_drag_window_x = window->LeftEdge;
-                                g_drag_window_y = window->TopEdge;
-                            }
-                        }
-                    }
-                    /* Check for gadget release on mouse up (SELECTUP) */
-                    else if (code == SELECTUP)
-                    {
-                        if (g_active_gadget && g_active_window)
-                        {
-                            struct Gadget *gad = g_active_gadget;
-                            struct Window *activeWin = g_active_window;
-                            
-                            gadgetUsed = TRUE;
-                            /* Calculate relative position in the active window */
-                            WORD activeRelX = mouseX - activeWin->LeftEdge;
-                            WORD activeRelY = mouseY - activeWin->TopEdge;
-                            
-                            /* Check if still inside gadget (RELVERIFY) */
-                            BOOL inside = _point_in_gadget(activeWin, gad, activeRelX, activeRelY);
-                            
-                            DPRINTF(LOG_DEBUG, "_intuition: SELECTUP gadtype=0x%04x inside=%d isSys=%d isStr=%d\n",
-                                    gad->GadgetType, inside,
-                                    (gad->GadgetType & GTYP_SYSGADGET) ? 1 : 0,
-                                    ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_STRGADGET) ? 1 : 0);
-                            
-                            DPRINTF(LOG_DEBUG, "_intuition: SELECTUP on gadget type=0x%04x inside=%d\n",
-                                    gad->GadgetType, inside);
-                            
-                            /* For string gadgets, keep them active to receive keyboard input */
-                            if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_STRGADGET)
-                            {
-                                /* String gadget stays active until Return/Escape */
-                                /* Keep GFLG_SELECTED set and g_active_gadget pointing to it */
-                                DPRINTF(LOG_DEBUG, "_intuition: String gadget remains active for keyboard input\n");
-                                
-                                if (inside)
-                                {
-                                    /* Post GADGETDOWN if not already (it's now the active string gadget) */
-                                    if (gad->Activation & GACT_IMMEDIATE)
-                                    {
-                                        _post_idcmp_message(activeWin, IDCMP_GADGETDOWN, 0,
-                                                           qualifier, gad, activeRelX, activeRelY);
-                                    }
-                                }
-
-                                _render_gadget(activeWin, NULL, gad);
-                                /* Don't clear g_active_gadget or g_active_window */
-                            }
-                            /* For prop gadgets: finalize pot, compute level, post GADGETUP */
-                            else if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_PROPGADGET)
-                            {
-                                struct PropInfo *pi = (struct PropInfo *)gad->SpecialInfo;
-                                UWORD level_code = 0;
-
-                                gad->Flags &= ~GFLG_SELECTED;
-
-                                if (pi)
-                                {
-                                    LONG level = _prop_slider_level(gad, pi);
-                                    _gadtools_UpdateSliderLevelDisplay(gad, level);
-                                    level_code = (UWORD)level;
-
-                                    DPRINTF(LOG_DEBUG, "_intuition: Prop SELECTUP: pot=%u level=%ld\n", pi->HorizPot, level);
-                                }
-
-                                /* Post IDCMP_GADGETUP with level as Code, gadget as IAddress */
-                                if (gad->Activation & GACT_RELVERIFY)
-                                {
-                                    _post_idcmp_message(activeWin, IDCMP_GADGETUP, level_code,
-                                                       qualifier, gad, activeRelX, activeRelY);
-                                }
-
-                                /* Clear active gadget */
-                                g_active_gadget = NULL;
-                                g_active_window = NULL;
-                            }
-                            else
-                            {
-                                /* Non-string gadgets: update selected state */
-                                if (_gadtools_IsCheckbox(gad))
-                                {
-                                    if (inside)
-                                    {
-                                        _gadtools_SetCheckboxState(gad,
-                                                                   _gadtools_GetCheckboxState(gad) ? FALSE : TRUE);
-                                    }
-                                    /* a checked GadTools checkbox stays GFLG_SELECTED (AmigaOS 3.1) */
-                                    if (_gadtools_GetCheckboxState(gad))
-                                        gad->Flags |= GFLG_SELECTED;
-                                    else
-                                        gad->Flags &= ~GFLG_SELECTED;
-                                }
-                                else if (_gadtools_IsCycle(gad))
-                                {
-                                    UWORD active = _gadtools_GetCycleState(gad);
-
-                                    if (inside)
-                                        active = _gadtools_AdvanceCycleState(gad);
-
-                                    gad->Flags &= ~GFLG_SELECTED;
-
-                                    if (inside && (gad->Activation & GACT_RELVERIFY))
-                                    {
-                                        _post_idcmp_message(activeWin, IDCMP_GADGETUP, active,
-                                                           qualifier, gad, activeRelX, activeRelY);
-                                    }
-                                }
-                                else if ((gad->Activation & GACT_TOGGLESELECT) && inside)
-                                {
-                                    /* Toggle gadgets: flip SELECTED state on release inside gadget */
-                                    gad->Flags ^= GFLG_SELECTED;
-                                }
-                                else
-                                {
-                                    /* Normal gadgets: clear selected state */
-                                    gad->Flags &= ~GFLG_SELECTED;
-                                }
-                                
-                                /* released beside it: for the window that is a button event
-                                 * (AmigaOS 3.1, probe intuition/reportmouse) */
-                                if (!inside && !(gad->GadgetType & GTYP_SYSGADGET))
-                                    gadgetUsed = FALSE;
-
-                                /* a cycle gadget posted its GADGETUP above
-                                 * (once, as on 3.1) */
-                                if (inside && !_gadtools_IsCycle(gad))
-                                {
-                                    LONG up_code = 0;
-                                    if (_gadtools_IsGadTools(gad) && !(gad->Activation & GACT_IMMEDIATE))
-                                    {
-                                        LONG gbl, gbt, gbw, gbh;
-                                        _calculate_gadget_box(activeWin, NULL, gad, &gbl, &gbt, &gbw, &gbh);
-                                        up_code = _gadtools_HandleClick(gad, activeRelX - gbl, activeRelY - gbt);
-                                        if (up_code < 0)
-                                            up_code = 0;
-                                    }
-                                    if (gad->GadgetType & GTYP_SYSGADGET)
-                                    {
-                                        _handle_sys_gadget_verify(activeWin, gad);
-                                    }
-                                    /* Post IDCMP_GADGETUP for RELVERIFY gadgets */
-                                    else if (gad->Activation & GACT_RELVERIFY)
-                                    {
-                                        _post_idcmp_message(activeWin, IDCMP_GADGETUP, (UWORD)up_code,
-                                                           qualifier, gad, activeRelX, activeRelY);
-                                    }
-                                }
-                                
-                                /* Render normal state - undo GADGHCOMP highlight */
-                                if (_gadtools_IsGadTools(gad))
-                                {
-                                    _render_gadget(activeWin, NULL, gad);
-                                }
-                                else if ((gad->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHCOMP)
-                                {
-                                    _complement_gadget_area(activeWin, NULL, gad);
-                                }
-                                
-                                /* Clear active gadget */
-                                g_active_gadget = NULL;
-                                g_active_window = NULL;
-                            }
-                        }
-                        
-                        /* Stop window dragging on mouse up */
-                        if (g_dragging_window)
-                        {
-                            DPRINTF(LOG_DEBUG, "_intuition: Stopping window drag\n");
-                            g_dragging_window = FALSE;
-                            g_drag_window = NULL;
-                        }
-                        
-                        /* Stop window sizing on mouse up */
-                        if (g_sizing_window)
-                        {
-                            DPRINTF(LOG_DEBUG, "_intuition: Stopping window resize: final size=(%d,%d)\n",
-                                    g_size_window ? g_size_window->Width : 0,
-                                    g_size_window ? g_size_window->Height : 0);
-                            g_sizing_window = FALSE;
-                            g_size_window = NULL;
-                        }
-                    }
-                    /* Right mouse button press - enter menu mode */
-                    else if (code == MENUDOWN)
-                    {
-                        DPRINTF(LOG_DEBUG, "_intuition: MENUDOWN(PIE) ENTERED at (%d,%d), window=0x%08lx MenuStrip=0x%08lx\n",
-                                mouseX, mouseY, (ULONG)window, window ? (ULONG)window->MenuStrip : 0);
-                        /* 
-                         * On real AmigaOS, right-clicking activates the menu bar.
-                         * When the mouse is in the screen title bar (above all
-                         * windows), the menu strip of the active window is used
-                         * regardless of WFLG_RMBTRAP, because the title bar is a
-                         * system-level area owned by Intuition, not by any window.
-                         *
-                         * When the mouse is over a window that has WFLG_RMBTRAP,
-                         * the raw MOUSEBUTTONS event is delivered to that window
-                         * and the menu system is NOT activated.
-                         *
-                         * When the mouse is over a window without RMBTRAP and
-                         * with a MenuStrip, that window's menus are shown.
-                         */
-                        struct Window *menuWin = NULL;
-                        BOOL in_title_bar = (screen && mouseY <= screen->BarHeight);
-                        DPRINTF(LOG_DEBUG, "_intuition: MENUDOWN in_title_bar=%d BarHeight=%d\n",
-                                (int)in_title_bar, screen ? (int)screen->BarHeight : -1);
-
-                        /* First, check the window under the mouse */
-                        if (window && !(window->Flags & WFLG_RMBTRAP) &&
-                            _intuition_menu_window((struct LXAIntuitionBase *)IntuitionBase, window)->MenuStrip)
-                        {
-                            menuWin = _intuition_menu_window((struct LXAIntuitionBase *)IntuitionBase, window);
-                        }
-                        else if (in_title_bar)
-                        {
-                            /*
-                             * Mouse is in the screen title bar — this is system
-                             * territory.  Find the first window with a MenuStrip,
-                             * ignoring WFLG_RMBTRAP.  The title bar click belongs
-                             * to the system, not to any window, so RMBTRAP does
-                             * not suppress menu activation here.
-                             */
-                            struct Window *w;
-                            for (w = screen->FirstWindow; w; w = w->NextWindow)
-                            {
-                                DPRINTF(LOG_DEBUG, "_intuition: title_bar walk: w=0x%08lx MenuStrip=0x%08lx\n",
-                                        (ULONG)w, (ULONG)w->MenuStrip);
-                                if (w->MenuStrip)
-                                {
-                                    menuWin = w;
-                                    break;
-                                }
-                            }
-                            DPRINTF(LOG_DEBUG, "_intuition: title_bar resolved menuWin=0x%08lx\n", (ULONG)menuWin);
-                        }
-                        else
-                        {
-                            /* Mouse is over a window area but no direct match.
-                             * Walk the window list and respect WFLG_RMBTRAP. */
-                            struct Window *w;
-                            for (w = screen->FirstWindow; w; w = w->NextWindow)
-                            {
-                                if (w->MenuStrip && !(w->Flags & WFLG_RMBTRAP))
-                                {
-                                    menuWin = w;
-                                    break;
-                                }
-                            }
-                        }
-
-                        DPRINTF(LOG_DEBUG, "_intuition: MENUDOWN final menuWin=0x%08lx MenuStrip=0x%08lx\n",
-                                (ULONG)menuWin, menuWin ? (ULONG)menuWin->MenuStrip : 0);
-                        if (menuWin && menuWin->MenuStrip)
-                        {
-                            /* Per RKRM: Post IDCMP_MENUVERIFY with MENUHOT to the
-                             * active window and MENUWAITING to others before
-                             * activating menus.  See non-PIE handler for full comment. */
-                            _post_idcmp_message(menuWin, IDCMP_MENUVERIFY, MENUHOT,
-                                                qualifier, NULL, relX, relY);
-                            if (screen)
-                            {
-                                struct Window *w;
-                                for (w = screen->FirstWindow; w; w = w->NextWindow)
-                                {
-                                    if (w != menuWin && (w->IDCMPFlags & IDCMP_MENUVERIFY))
-                                    {
-                                        WORD wRelX = mouseX - w->LeftEdge;
-                                        WORD wRelY = mouseY - w->TopEdge;
-                                        _post_idcmp_message(w, IDCMP_MENUVERIFY, MENUWAITING,
-                                                            qualifier, NULL, wRelX, wRelY);
-                                    }
-                                }
-                            }
-
-                            _enter_menu_mode(menuWin, screen, mouseX, mouseY);
-                        }
-                    }
-                    /* Right mouse button release - exit menu mode and select item */
-                    else if (code == MENUUP)
-                    {
-                        DPRINTF(LOG_DEBUG, "_intuition: MENUUP(PIE) at (%d,%d), g_menu_mode=%d, g_active_menu=0x%08lx, g_active_item=0x%08lx\n",
-                                mouseX, mouseY, g_menu_mode, (ULONG)g_active_menu, (ULONG)g_active_item);
-                        if (g_menu_mode && g_menu_window)
-                        {
-                            _exit_menu_mode(g_menu_window, mouseX, mouseY);
-                        }
-                    }
-                    
-                    /* Post IDCMP_MOUSEBUTTONS for general notification.
-                     * Per RKRM: do NOT post for RMB when menus are being
-                     * activated (MENUDOWN) or released (MENUUP), unless
-                     * WFLG_RMBTRAP. The menu system consumes these events. */
-                    BOOL postMouseBtn = !gadgetUsed;
-                    if ((code == MENUDOWN || code == MENUUP) &&
-                        !(window && (window->Flags & WFLG_RMBTRAP)))
-                    {
-                        postMouseBtn = FALSE;
-                    }
-                    if (postMouseBtn)
-                    {
-                        WORD btnMsgX, btnMsgY;
-                        struct Window *to = code == SELECTUP ? _pointer_window(IntuitionBase) : NULL;
-
-                        if (!to)
-                            to = window;
-                        _compute_idcmp_mouse_coords(to, IDCMP_MOUSEBUTTONS, mouseX, mouseY, &btnMsgX, &btnMsgY);
-                        _post_idcmp_message(to, IDCMP_MOUSEBUTTONS, code,
-                                           qualifier, NULL, btnMsgX, btnMsgY);
-                    }
-                }
+                _intuition_handle_mouse_button_event(IntuitionBase, screen, window, mouseX, mouseY,
+                                                     code, qualifier, FALSE);
                 break;
             }
-            
+
             case 2:  /* Mouse move */
             {
                 key_data = emucall0(EMU_CALL_INT_GET_KEY);  /* Get qualifier */
@@ -9652,108 +9162,10 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
                     }
                 }
                 
-                /* an active BOOPSI gadget follows the pointer (GM_HANDLEINPUT
-                 * with a RAWMOUSE IECODE_NOBUTTON event, AmigaOS 3.1) */
-                if (g_cg_gad)
-                {
-                    struct InputEvent move = input_event;
-                    move.ie_Class = IECLASS_RAWMOUSE;
-                    move.ie_Code = IECODE_NOBUTTON;
-                    _cg_handleinput(&move, mouseX, mouseY);
-                }
-
-                /* Handle menu tracking when in menu mode */
-                if (g_menu_mode && g_menu_window && screen)
-                    _menu_track_pointer(screen, mouseX, mouseY);
-                
-                /* Handle window dragging */
-                if (g_dragging_window && g_drag_window)
-                {
-                    /* Calculate new window position based on mouse delta */
-                    WORD dx = mouseX - g_drag_start_x;
-                    WORD dy = mouseY - g_drag_start_y;
-                    WORD newX = g_drag_window_x + dx;
-                    WORD newY = g_drag_window_y + dy;
-                    
-                    /* Clamp to screen bounds */
-                    struct Screen *wscreen = g_drag_window->WScreen;
-                    if (wscreen)
-                    {
-                        /* Ensure at least part of the window title bar remains visible */
-                        if (newX < -g_drag_window->Width + 20)
-                            newX = -g_drag_window->Width + 20;
-                        if (newX > wscreen->Width - 20)
-                            newX = wscreen->Width - 20;
-                        if (newY < 0)
-                            newY = 0;
-                        if (newY > wscreen->Height - g_drag_window->BorderTop)
-                            newY = wscreen->Height - g_drag_window->BorderTop;
-                    }
-                    
-                    /* Move window to new position */
-                    if (newX != g_drag_window->LeftEdge || newY != g_drag_window->TopEdge)
-                    {
-                        WORD move_dx = newX - g_drag_window->LeftEdge;
-                        WORD move_dy = newY - g_drag_window->TopEdge;
-                        
-                        DPRINTF(LOG_DEBUG, "_intuition: Dragging window to (%d,%d) delta=(%d,%d)\n",
-                                newX, newY, move_dx, move_dy);
-                        
-                        /* Use MoveWindow for proper layer handling */
-                        _intuition_MoveWindow(IntuitionBase, g_drag_window, move_dx, move_dy);
-                    }
-                }
-                
-                /* Handle window sizing */
-                if (g_sizing_window && g_size_window)
-                {
-                    /* Calculate new window size based on mouse delta from start */
-                    WORD dx = mouseX - g_size_start_x;
-                    WORD dy = mouseY - g_size_start_y;
-                    WORD newW = g_size_orig_w + dx;
-                    WORD newH = g_size_orig_h + dy;
-                    /* sizing with the mouse respects the window limits */
-                    if (newW < g_size_window->MinWidth) newW = g_size_window->MinWidth;
-                    if ((UWORD)newW > g_size_window->MaxWidth) newW = g_size_window->MaxWidth;
-                    if (newH < g_size_window->MinHeight) newH = g_size_window->MinHeight;
-                    if ((UWORD)newH > g_size_window->MaxHeight) newH = g_size_window->MaxHeight;
-
-                    /* SizeWindow will enforce min/max limits */
-                    WORD size_dx = newW - g_size_window->Width;
-                    WORD size_dy = newH - g_size_window->Height;
-                    
-                    if (size_dx != 0 || size_dy != 0)
-                    {
-                        DPRINTF(LOG_DEBUG, "_intuition: Sizing window: delta=(%d,%d) target=(%d,%d)\n",
-                                size_dx, size_dy, newW, newH);
-                        
-                        _intuition_SizeWindow(IntuitionBase, g_size_window, size_dx, size_dy);
-                    }
-                }
-                
-                /* Handle prop gadget dragging */
-                if (g_active_gadget && g_active_window &&
-                    (g_active_gadget->GadgetType & GTYP_GTYPEMASK) == GTYP_PROPGADGET)
-                {
-                    struct Gadget *gad = g_active_gadget;
-                    struct Window *activeWin = g_active_window;
-                    LONG level;
-
-                    if (_prop_drag(activeWin, gad, mouseX, &level))
-                        _post_idcmp_message(activeWin, IDCMP_MOUSEMOVE, (UWORD)level, qualifier, gad,
-                                            mouseX - activeWin->LeftEdge, mouseY - activeWin->TopEdge);
-                }
-                
-                if (!g_menu_mode)
-                    _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
-
-        /* Update previous absolute position for DELTAMOVE calculations */
-        g_prev_abs_mouse_x = mouseX;
-        g_prev_abs_mouse_y = mouseY;
-        DPRINTF(LOG_DEBUG, "_intuition: PIE case2 DONE at (%d,%d), looping\n", (int)mouseX, (int)mouseY);
-        break;
+                _intuition_handle_pointerpos_event(IntuitionBase, screen, mouseX, mouseY, qualifier, FALSE);
+                break;
             }
-            
+
             case 3:  /* Key */
             {
                 key_data = emucall0(EMU_CALL_INT_GET_KEY);
@@ -9764,6 +9176,7 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
                 input_event.ie_Class = IECLASS_RAWKEY;
                 input_event.ie_Code = rawkey;
                 input_event.ie_Qualifier = qualifier;
+                input_event.ie_EventAddress = (APTR)_intuition_note_rawkey(rawkey, qualifier);
                 {
                     struct InputEvent *kept = _input_device_dispatch_event(&input_event);
 
@@ -9780,125 +9193,10 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
                     }
                 }
 
-                /* an active BOOPSI gadget gets every key (GM_HANDLEINPUT) */
-                if (g_cg_gad && _cg_handleinput(&input_event, mouseX, mouseY))
-                    break;
-
-                /*
-                 * Phase 135: Keyboard events go to the ACTIVE window, not
-                 * the window under the mouse pointer.  This matches real
-                 * Amiga behaviour and is required by apps like BlitzBasic 2
-                 * whose IDE waits on a different window's UserPort than the
-                 * one the cursor happens to hover over.
-                 *
-                 * Resolution order:
-                 *   1. IntuitionBase->ActiveWindow (canonical)
-                 *   2. g_active_window (string-gadget/menu activation tracker)
-                 *   3. window under mouse (legacy fallback)
-                 *   4. screen->FirstWindow (last resort)
-                 */
-                struct Window *kbd_window = NULL;
-                if (IntuitionBase && IntuitionBase->ActiveWindow &&
-                    IntuitionBase->ActiveWindow->WScreen == screen)
-                {
-                    kbd_window = IntuitionBase->ActiveWindow;
-                }
-                if (!kbd_window && g_active_window &&
-                    g_active_window->WScreen == screen)
-                {
-                    kbd_window = g_active_window;
-                }
-                if (!kbd_window)
-                    kbd_window = window;
-                if (!kbd_window && screen)
-                    kbd_window = screen->FirstWindow;
-
-                DPRINTF(LOG_DEBUG, "RAWKEY route: rawkey=0x%04x qual=0x%04x active=0x%08lx mouse_win=0x%08lx chosen=0x%08lx\n",
-                        rawkey, qualifier,
-                        IntuitionBase ? (ULONG)IntuitionBase->ActiveWindow : 0,
-                        (ULONG)window, (ULONG)kbd_window);
-
-                /* Check if there's an active string gadget that should receive keyboard input */
-                if (g_active_gadget && g_active_window &&
-                    (g_active_gadget->GadgetType & GTYP_GTYPEMASK) == GTYP_STRGADGET)
-                {
-                    /* Route keyboard input to the string gadget */
-                    BOOL stillActive = _handle_string_gadget_key(g_active_gadget, g_active_window, 
-                                                                  rawkey, qualifier);
-                    if (!stillActive)
-                    {
-                        /* Gadget deactivated (Return/Escape pressed) */
-                        g_active_gadget = NULL;
-                        g_active_window = NULL;
-                    }
-                }
-                else if (kbd_window)
-                {
-                    struct Window *window = kbd_window;  /* shadow for existing code below */
-                    struct LXAWindowState *state = _intuition_find_window_state(
-                        (struct LXAIntuitionBase *)IntuitionBase, window);
-                    WORD relX = mouseX - window->LeftEdge;
-                    WORD relY = mouseY - window->TopEdge;
-                    BOOL posted = FALSE;
-
-                    /*
-                     * Menu keyboard shortcuts (CommKey / Right-Amiga + key).
-                     *
-                     * When the Right Amiga qualifier is held and the window
-                     * has a menu strip, convert the raw key to ASCII and
-                     * scan the strip for a matching Command entry.  If found,
-                     * post IDCMP_MENUPICK with the encoded FULLMENUNUM code
-                     * instead of the normal RAWKEY/VANILLAKEY message.
-                     *
-                     * Shortcuts fire even for disabled items, and
-                     * WFLG_RMBTRAP suppresses them.
-                     */
-                    if ((qualifier & IEQUALIFIER_RCOMMAND) &&
-                        !(rawkey & IECODE_UP_PREFIX) &&
-                        window->MenuStrip &&
-                        !(window->Flags & WFLG_RMBTRAP))
-                    {
-                        char ascii = U_rawkeyToVanilla(rawkey,
-                                         qualifier & ~IEQUALIFIER_RCOMMAND);
-                        if (ascii)
-                        {
-                            UWORD menuCode = _find_menu_commkey(
-                                                 window->MenuStrip, ascii);
-                            if (menuCode != MENUNULL)
-                            {
-                                DPRINTF(LOG_DEBUG,
-                                    "_intuition: CommKey '%c' -> menuCode=0x%04x\n",
-                                    ascii, menuCode);
-                                posted = _post_idcmp_message(window,
-                                             IDCMP_MENUPICK, menuCode,
-                                             qualifier, NULL, relX, relY);
-                            }
-                        }
-                    }
-
-                    /* If window wants VANILLAKEY, try to convert rawkey to ASCII */
-                    if (!posted && (window->IDCMPFlags & IDCMP_VANILLAKEY))
-                    {
-                        char ascii = U_rawkeyToVanilla(rawkey, qualifier);
-                        if (ascii)
-                        {
-                            posted = _post_idcmp_message(window, IDCMP_VANILLAKEY,
-                                         (UWORD)ascii, qualifier, NULL, relX, relY);
-                        }
-                    }
-
-                    /* Fall through to RAWKEY if no VANILLAKEY posted */
-                    if (!posted)
-                    {
-                        _post_idcmp_message(window, IDCMP_RAWKEY, rawkey,
-                                           qualifier, NULL, relX, relY);
-                    }
-
-                    _intuition_note_rawkey(state, rawkey, qualifier);
-                }
+                _intuition_handle_rawkey_event(IntuitionBase, screen, window, mouseX, mouseY, &input_event, FALSE);
                 break;
             }
-            
+
             case 4:  /* Close window request (from host window manager) */
             {
                 window = (struct Window *)emucall0(EMU_CALL_INT_GET_EVENT_WIN);
@@ -11905,9 +11203,11 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
     screen->FirstWindow = window;
 
     /* Activate window if requested */
-    if (newWindow->Flags & WFLG_ACTIVATE)
+    if ((newWindow->Flags & WFLG_ACTIVATE) && !_activation_waits(window))
     {
         struct Window *prevActive = IntuitionBase->ActiveWindow;
+
+        _string_gadget_end();
         if (prevActive && prevActive != window)
         {
             prevActive->Flags &= ~WFLG_WINDOWACTIVE;
@@ -14364,6 +13664,9 @@ VOID _intuition_ActivateWindow ( register struct IntuitionBase * IntuitionBase _
         _post_idcmp_message(window, IDCMP_ACTIVEWINDOW, 0, 0, window, 0, 0);
         return;
     }
+    if (_activation_waits(window))
+        return;
+    _string_gadget_end();
 
     /* Deactivate the previously active window */
     if (prevActive)
@@ -14410,6 +13713,7 @@ LONG _intuition_ActivateGadget ( register struct IntuitionBase * IntuitionBase _
                                                         register struct Requester * requester __asm("a2"))
 {
     UWORD gadget_type;
+    BOOL already;
 
     DPRINTF (LOG_DEBUG, "_intuition: ActivateGadget() gad=0x%08lx win=0x%08lx type=0x%04x\n",
              (ULONG)gadget, (ULONG)window, gadget ? gadget->GadgetType : 0);
@@ -14457,6 +13761,7 @@ LONG _intuition_ActivateGadget ( register struct IntuitionBase * IntuitionBase _
     }
     
     /* Set the new active gadget */
+    already = g_active_gadget == gadget;
     g_active_gadget = gadget;
     g_active_window = window;
     
@@ -14477,6 +13782,8 @@ LONG _intuition_ActivateGadget ( register struct IntuitionBase * IntuitionBase _
                 len++;
             si->NumChars = len;
         }
+        if (!already)
+            _string_gadget_begin(gadget);
         /* the active string gadget shows its cursor (AmigaOS 3.1) */
         _render_gadget(window, requester, gadget);
     }

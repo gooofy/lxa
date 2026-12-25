@@ -352,6 +352,16 @@ TEST_F(HostInputTest, ClosingAScreensWindowQuits)
 
 /* the whole way from SDL into a program: by console.device, by a string gadget
  * and by the close button of one of two windows */
+void AcuteA()       /* the dead key Alt-f, then a */
+{
+    PushKey(SDL_SCANCODE_LALT, true, KMOD_LALT);
+    PushKey(SDL_SCANCODE_F, true, KMOD_LALT);
+    PushKey(SDL_SCANCODE_F, false, KMOD_LALT);
+    PushKey(SDL_SCANCODE_LALT, false);
+    PushKey(SDL_SCANCODE_A, true);
+    PushKey(SDL_SCANCODE_A, false);
+}
+
 TEST_F(HostInputTest, TypedLineReachesTheProgram)
 {
     const std::string text = "writeln('a;b'); {x} [1..2] = \"q\"";
@@ -359,13 +369,17 @@ TEST_F(HostInputTest, TypedLineReachesTheProgram)
     ASSERT_EQ(lxa_load_program("SYS:TypeLine", ""), 0);
     ASSERT_TRUE(WaitForOutput("READY console")) << GetOutput();
     RunFrames(20);
-    Type(text + "\n");
+    Type(text);
+    AcuteA();
+    Type("\n");
     ASSERT_TRUE(WaitForOutput("READY gadget")) << GetOutput();
     RunFrames(20);
-    Type(text + "\n");
+    Type(text);
+    AcuteA();
+    Type("\n");
     ASSERT_TRUE(WaitForOutput("gadget [")) << GetOutput();
-    EXPECT_NE(GetOutput().find("console [" + text + "]"), std::string::npos) << GetOutput();
-    EXPECT_NE(GetOutput().find("gadget [" + text + "]"), std::string::npos) << GetOutput();
+    EXPECT_NE(GetOutput().find("console [" + text + "\xe1]"), std::string::npos) << GetOutput();
+    EXPECT_NE(GetOutput().find("gadget [" + text + "\xe1]"), std::string::npos) << GetOutput();
     ASSERT_TRUE(WaitForOutput("READY close")) << GetOutput();
     RunFrames(20);
     PushClose(HostWindow("Type into the gadget"));
