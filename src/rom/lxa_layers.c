@@ -257,6 +257,47 @@ static struct ClipRect *LayerAllClipRects(const struct Layer *l)
 }
 
 /*
+ * The ClipRects of an update have a backing store of their own for what is
+ * covered (AmigaOS 3.1, probe layers/updatecovered): this copies between it
+ * and the layer's, at the start and at the end of the update.
+ */
+static void CopyUpdateStore(const struct ClipRect *update, const struct ClipRect *all, BOOL back)
+{
+    const struct ClipRect *u, *a;
+
+    for (u = update; u; u = u->Next)
+    {
+        if (!u->obscured || !u->BitMap)
+            continue;
+        for (a = all; a; a = a->Next)
+        {
+            struct Rectangle r;
+            WORD ux, uy, ax, ay, w, h;
+
+            if (!a->obscured || !a->BitMap || !IntersectRectangles(&u->bounds, &a->bounds, &r))
+                continue;
+            ux = r.MinX - u->bounds.MinX;
+            uy = r.MinY - u->bounds.MinY;
+            ax = r.MinX - a->bounds.MinX;
+            ay = r.MinY - a->bounds.MinY;
+            w = r.MaxX - r.MinX + 1;
+            h = r.MaxY - r.MinY + 1;
+            if (back)
+                BltBitMap(u->BitMap, ux, uy, a->BitMap, ax, ay, w, h, 0xC0, 0xFF, NULL);
+            else
+                BltBitMap(a->BitMap, ax, ay, u->BitMap, ux, uy, w, h, 0xC0, 0xFF, NULL);
+        }
+    }
+}
+
+/* what the update has drawn so far where the layer is covered joins the rest */
+static void KeepUpdateStore(struct Layer *layer)
+{
+    if ((layer->Flags & LAYERUPDATING) && layer->Undamaged && layer->ClipRect != layer->Undamaged)
+        CopyUpdateStore(layer->ClipRect, layer->Undamaged, TRUE);
+}
+
+/*
  * Allocate a ClipRect from the Layer_Info pool or fresh memory
  */
 static struct ClipRect *AllocClipRect(struct Layer_Info *li)
@@ -637,7 +678,7 @@ static struct ClipRect *AppendClipRectIntersection(struct Layer_Info *li,
 
     copy->bounds = *bounds;
     copy->obscured = source->obscured;
-    copy->BitMap = NULL;        /* backing store stays owned by the original */
+    copy->BitMap = NULL;        /* that one stays the original's */
     copy->Next = NULL;
 
     if (*tail)
@@ -819,6 +860,7 @@ static void RebuildClipRects(struct Layer *layer)
      * nothing to restore. */
     if ((layer->Flags & LAYERUPDATING) && layer->Undamaged)
     {
+        /* ArrangeBegin() has kept what was drawn */
         if (layer->ClipRect != layer->Undamaged)
             FreeClipRectList(li, layer->ClipRect);
         layer->ClipRect = layer->Undamaged;
@@ -1339,6 +1381,7 @@ static struct ArrangeCtx *ArrangeBegin(struct Layer_Info *li, struct Layer *chan
         struct ClipRect *cr;
         WORD w, h;
 
+        KeepUpdateStore(l);
         if (l == changed && old_bounds)
             c->snap[i].bounds = *old_bounds;
         if (!l->rp || !l->rp->BitMap || (l->Flags & LAYERHIDDEN))
@@ -2099,6 +2142,74 @@ static VOID _layers_ScrollLayer ( register struct LayersBase *LayersBase __asm("
  * ======================================================================== */
 
 /*
+ * The ClipRects of an update: the damaged part of the layer.  As on AmigaOS 3.1
+ * (probe layers/updatecovered) what is covered has a backing store with what
+ * the layer has there; the parts without one are left out.
+ */
+static struct ClipRect *DamagedClipRects(struct Layer *layer, BOOL *failed)
+{
+    struct Layer_Info *li = layer->LayerInfo;
+    struct Region *area = layer->DamageList;
+    struct ClipRect *head, *cr, **link;
+
+    if (layer->ClipRegion)
+    {
+        /* the visible ClipRects are clipped already, the covered ones not */
+        BOOL super = (layer->Flags & LAYERSUPER) != 0;
+        BOOL ok;
+
+        *failed = TRUE;
+        area = NewRegion();
+        if (!area)
+            return NULL;
+        ok = OrRegionRegion(layer->ClipRegion, area);
+        if (!super)
+        {
+            area->bounds.MinX -= layer->Scroll_X;
+            area->bounds.MaxX -= layer->Scroll_X;
+            area->bounds.MinY -= layer->Scroll_Y;
+            area->bounds.MaxY -= layer->Scroll_Y;
+        }
+        ok = ok && AndRegionRegion(layer->DamageList, area);
+        if (!ok)
+        {
+            DisposeRegion(area);
+            return NULL;
+        }
+    }
+
+    head = ClipClipRectListToRegion(li, layer->ClipRect, area, layer->bounds.MinX, layer->bounds.MinY, failed);
+    if (area != layer->DamageList)
+        DisposeRegion(area);
+
+    for (link = &head; (cr = *link); )
+    {
+        if (!cr->obscured)
+        {
+            link = &cr->Next;
+            continue;
+        }
+        if (!(layer->Flags & (LAYERSMART | LAYERSUPER)) || !layer->rp || !layer->rp->BitMap)
+        {
+            *link = cr->Next;
+            FreeClipRect(li, cr);
+            continue;
+        }
+        cr->BitMap = AllocBitMap(cr->bounds.MaxX - cr->bounds.MinX + 1, cr->bounds.MaxY - cr->bounds.MinY + 1,
+                                 layer->rp->BitMap->Depth, BMF_CLEAR, LAYER_FRIEND(layer->rp->BitMap));
+        if (!cr->BitMap)
+        {
+            FreeClipRectList(li, head);
+            *failed = TRUE;
+            return NULL;
+        }
+        link = &cr->Next;
+    }
+    CopyUpdateStore(head, layer->ClipRect, FALSE);
+    return head;
+}
+
+/*
  * BeginUpdate - Begin rendering to damage regions (offset -0x4e)
  *
  * Sets up ClipRects for rendering only to damaged areas.
@@ -2128,19 +2239,13 @@ static LONG _layers_BeginUpdate ( register struct LayersBase *LayersBase __asm("
     /* If there's a damage list, build ClipRects clipped to the damaged region */
     if (layer->DamageList && layer->DamageList->RegionRectangle)
     {
-        struct ClipRect *new_head = ClipClipRectListToRegion(layer->LayerInfo,
-                                                             layer->ClipRect,
-                                                             layer->DamageList,
-                                                             layer->bounds.MinX,
-                                                             layer->bounds.MinY,
-                                                             &failed);
-
-        if (failed)
-            return FALSE;       /* out of memory: ClipRect is unchanged */
-
         /* NULL when none of the damage is left inside the layer: then
          * drawing reaches nothing, but this is an update like any other
          * (AmigaOS 3.1, probe intuition/refreshlocks) */
+        struct ClipRect *new_head = DamagedClipRects(layer, &failed);
+
+        if (failed)
+            return FALSE;       /* out of memory: ClipRect is unchanged */
         layer->ClipRect = new_head;
         return TRUE;
     }
@@ -2166,6 +2271,7 @@ static VOID _layers_EndUpdate ( register struct LayersBase *LayersBase __asm("a6
     if (!layer)
         return;
 
+    KeepUpdateStore(layer);
     layer->Flags &= ~LAYERUPDATING;
 
     /* Free damage ClipRects created by BeginUpdate and restore originals */

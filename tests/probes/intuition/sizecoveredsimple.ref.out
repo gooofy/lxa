@@ -1,0 +1,32 @@
+simple, corner covered, larger, cover closed: covered 0x7d14b7a6 0x4746b8d9 sized 0xd0b9c90a 0x32ab001a refreshed 0xd0b9c90a 0x32ab001a uncovered 0x7d25a614 0x3a3b879a
+simple, title bar covered, larger, cover moved: covered 0x891121a6 0xfb011080 sized 0x245fac0d 0x9484efc7 refreshed 0x245fac0d 0x9484efc7 uncovered 0x7bcac6dc 0xb573047f
+simple, left covered, larger, cover to the back: covered 0xd051673c 0xcc4979ae sized 0x9ad84dff 0x6192caca uncovered 0xe08a422d 0xf04cc6f6
+simple, corner covered, smaller, cover moved: covered 0x88adb15c 0xa86cf4d8 sized 0x7f3490bd 0x7f6eb183 refreshed 0xa97d6351 0x7f6eb183 uncovered 0x727b4891 0xd22a2ac9
+simple, title bar covered, smaller, cover to the back: covered 0x8aa3af6f 0xd2cbf4de sized 0x1d8177b7 0x9d40c43c uncovered 0x71842073 0x58c229e7
+simple, left covered, smaller, cover closed: covered 0xd051673c 0xcc4979ae sized 0x2ba9ef43 0x4b9cca71 refreshed 0x63c622eb 0x4b9cca71 uncovered 0x26f63304 0x9e712820
+simple, corner covered, wider, cover to the back: covered 0x7d14b7a6 0x4746b8d9 sized 0x27bd3e0a 0xe13302fa uncovered 0xb137b275 0x220f8e40
+simple, title bar covered, wider, cover closed: covered 0x8aa3af6f 0xd2cbf4de sized 0xace3aea8 0x726609c5 refreshed 0xace3aea8 0x726609c5 uncovered 0x97c6731c 0x14774340
+simple, left covered, wider, cover moved: covered 0x1cd79388 0x9a003c82 sized 0x1bf32d93 0xcd975091 refreshed 0x1bf32d93 0xcd975091 uncovered 0x6868570d 0x652d1de2
+simple, corner covered, narrower, cover closed: covered 0x7d14b7a6 0x4746b8d9 sized 0x17db3d38 0x7928746b refreshed 0x17db3d38 0x7928746b uncovered 0x2c15d792 0xfac9df8b
+simple, title bar covered, narrower, cover moved: covered 0x891121a6 0xfb011080 sized 0xb2048b21 0x2b9941ad refreshed 0xb2048b21 0x2b9941ad uncovered 0xb23fabc4 0x17fe290e
+simple, left covered, narrower, cover to the back: covered 0xd051673c 0xcc4979ae sized 0x7a6d0191 0xbcd56933 uncovered 0x511bee76 0x1911e492
+simple, corner covered, higher, cover moved: covered 0x88adb15c 0xa86cf4d8 sized 0xc102616c 0x112bb6d8 refreshed 0xc102616c 0x112bb6d8 uncovered 0xb6fe0840 0x20ce172d
+simple, title bar covered, higher, cover to the back: covered 0x8aa3af6f 0xd2cbf4de sized 0xdd2e3bbf 0xec468c1e uncovered 0xc7e6d9bb 0xf3f2c2d4
+simple, left covered, higher, cover closed: covered 0xd051673c 0xcc4979ae sized 0x42af7cfc 0x57fac46e refreshed 0x42af7cfc 0x57fac46e uncovered 0x1f2f4aec 0xef1224a0
+simple, corner covered, lower, cover to the back: covered 0x7d14b7a6 0x4746b8d9 sized 0x657fb04a 0x3e52c2fd uncovered 0x8e82646a 0xa55c97b6
+simple, title bar covered, lower, cover closed: covered 0x8aa3af6f 0xd2cbf4de sized 0x4b250b18 0xa6d21ec9 refreshed 0x4b250b18 0xa6d21ec9 uncovered 0x5ecfac68 0xd4421ceb
+simple, left covered, lower, cover moved: covered 0x1cd79388 0x9a003c82 sized 0x87a5bd8c 0x853328ea refreshed 0x87a5bd8c 0x853328ea uncovered 0xa62199e1 0x1858d6ce
+simple, corner covered, wider and lower, cover closed: covered 0x7d14b7a6 0x4746b8d9 sized 0x526ea106 0x81765b1e refreshed 0x526ea106 0x81765b1e uncovered 0x1df36342 0x9358e085
+simple, title bar covered, wider and lower, cover moved: covered 0x891121a6 0xfb011080 sized 0xade842fc 0x38854553 refreshed 0xade842fc 0x38854553 uncovered 0x3b9c8a3d 0xcd799a4b
+simple, left covered, wider and lower, cover to the back: covered 0xd051673c 0xcc4979ae sized 0x20aaeeea 0x5aa73702 uncovered 0x986d7390 0x8c51492b
+simple, corner covered, zoomed, cover moved: covered 0x88adb15c 0xa86cf4d8 sized 0x70385aaa 0xd8f368cd refreshed 0xbe3d219e 0x428d9028 uncovered 0x64140357 0xfdebca5a
+simple, title bar covered, zoomed, cover to the back: covered 0x8aa3af6f 0xd2cbf4de sized 0x27e0fae6 0xafa7f19c uncovered 0x80f82598 0x61c8497b
+simple, left covered, zoomed, cover closed: covered 0xd051673c 0xcc4979ae sized 0xf7b677f8 0xb4285492 refreshed 0x17f5e36d 0x7c932789 uncovered 0x81e55bc1 0xe1013c53
+simple, corner covered, larger, requester, cover moved: covered 0x5678ba83 0x7c5e8eea sized 0xffaa62cf 0x268c1e72 refreshed 0xffaa62cf 0x268c1e72 uncovered 0x4f3daec7 0xcfc79679 without the requester 0xe11bcbdc 0x1c9396c6
+simple, corner covered, smaller, requester, cover to the back: covered 0x390c7681 0x18a8b857 sized 0x1896d09b 0x20131701 uncovered 0xf16743bd 0x0fc0a875 without the requester 0x422f19fa 0x54cb8486
+simple, corner covered, wider, requester, cover closed: covered 0x390c7681 0x18a8b857 sized 0xa1c82401 0x7a5439c8 refreshed 0xa1c82401 0x7a5439c8 uncovered 0xec70f263 0xda713a35 without the requester 0x489e131c 0x16b4c4da
+simple, corner covered, narrower, requester, cover moved: covered 0x5678ba83 0x7c5e8eea sized 0x2892f172 0x8c1dc9d5 refreshed 0x2892f172 0x8c1dc9d5 uncovered 0xb0a8ff1f 0x65808b1f without the requester 0xf5bb72e8 0x8c352584
+simple, corner covered, higher, requester, cover to the back: covered 0x390c7681 0x18a8b857 sized 0x813d2c41 0x141c1a97 uncovered 0x51a7ab6a 0x02f620b6 without the requester 0x0f00e00d 0x24c62ba1
+simple, corner covered, lower, requester, cover closed: covered 0x390c7681 0x18a8b857 sized 0xf51e63c5 0x8bc1e603 refreshed 0xf51e63c5 0x8bc1e603 uncovered 0xfde5fa5f 0x6b76af3e without the requester 0x851a1f68 0xb904f539
+simple, corner covered, wider and lower, requester, cover moved: covered 0x5678ba83 0x7c5e8eea sized 0xb171539b 0xa7e1724e refreshed 0xb171539b 0xa7e1724e uncovered 0xde814a77 0x86801505 without the requester 0x3b67fcc4 0x4e8e9d4a
+simple, corner covered, zoomed, requester, cover to the back: covered 0x390c7681 0x18a8b857 sized 0xf7361aec 0x9d9e8cbb uncovered 0x074c94e2 0xc045d02a without the requester 0xfd6bc728 0x902bab90
