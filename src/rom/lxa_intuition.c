@@ -16487,6 +16487,7 @@ struct Screen * _intuition_OpenScreenTagList ( register struct IntuitionBase * I
     BOOL full_palette = FALSE;
     BYTE interleaved = -1;
     BOOL like_wb = FALSE;
+    static const UWORD no_pens[1] = { (UWORD)~0 };
     UBYTE given = 0;    /* tags given: 1 width, 2 height, 4 depth, 8 display ID, 16 autoscroll */
 
     tag_lists[0] = NULL;
@@ -16808,6 +16809,10 @@ struct Screen * _intuition_OpenScreenTagList ( register struct IntuitionBase * I
         }
         }
 
+        /* the Workbench's pens too, unless given (probe intuition/likewbpens) */
+        if (like_wb && !sa_pens)
+            sa_pens = no_pens;
+
         /* Apply SA_Pens: merge caller's pens with defaults.
          * Per RKRM: providing SA_Pens (even with just a ~0 terminator)
          * enables NewLook (DRIF_NEWLOOK).  Each pen in the caller's
@@ -16823,8 +16828,11 @@ struct Screen * _intuition_OpenScreenTagList ( register struct IntuitionBase * I
              * overridden by the caller's pens up to the ~0 terminator */
             lxa_pub->has_custom_pens = TRUE;
             lxa_pub->drawInfo.dri_Flags |= DRIF_NEWLOOK;
-            for (i = 0; i < NUMDRIPENS; i++)
-                lxa_pub->pens[i] = def[i];
+            /* ... with one plane the old look's, set before (probe
+             * intuition/likewbpens) */
+            if (screen->BitMap.Depth > 1)
+                for (i = 0; i < NUMDRIPENS; i++)
+                    lxa_pub->pens[i] = def[i];
             /* AmigaOS 3.1: DETAILPEN/BLOCKPEN default to the screen's
              * DetailPen/BlockPen (tests/probes/intuition/screens) */
             lxa_pub->pens[DETAILPEN] = screen->DetailPen;
