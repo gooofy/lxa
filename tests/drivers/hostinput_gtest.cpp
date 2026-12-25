@@ -315,6 +315,7 @@ TEST_F(HostInputTest, NewRunForgetsHeldKeys)
     PushKey(SDL_SCANCODE_APPLICATION, true, KMOD_CAPS);
     PushButton(SDL_BUTTON_LEFT, true);
     Queued();
+    display_shutdown();             /* as lxa_shutdown() and lxa_init() do */
     ASSERT_TRUE(display_init());
     PushKey(SDL_SCANCODE_S, true);
     PushKey(SDL_SCANCODE_RCTRL, true, KMOD_RCTRL);
@@ -436,6 +437,57 @@ TEST_F(HostInputTest, QuitIsNotLost)
     ASSERT_EQ(SDL_PushEvent(&e), 1);
     EXPECT_TRUE(display_event_pending());       /* the VBlank interrupt's question */
     ASSERT_TRUE(lxa_is_running());
+    lxa_run_frames(2);
+    EXPECT_FALSE(lxa_is_running());
+}
+
+/* OpenScreen() initialises the display again: a key that is waiting and a
+ * request to quit must be there afterwards */
+TEST_F(HostInputTest, OpeningAScreenKeepsWaitingInput)
+{
+    constexpr int kStep = 1000;     /* far less than a frame */
+    SDL_Event e;
+    int steps = 0;
+
+    /* where in the run the first screen opens: the clock is deterministic */
+    auto screen_opened = [] {
+        lxa_intui_event_t ev[16];
+        int n = lxa_drain_intui_events(ev, 16);
+
+        for (int i = 0; i < n; i++)
+            if (ev[i].type == LXA_INTUI_EVENT_OPEN_SCREEN)
+                return true;
+        return false;
+    };
+    ASSERT_EQ(lxa_load_program("SYS:CloneScreen", ""), 0);
+    screen_opened();
+    for (; steps < 100000 && lxa_is_running(); steps++) {
+        lxa_run_cycles(kStep);
+        if (screen_opened())
+            break;
+    }
+    ASSERT_LT(steps, 100000);
+
+    TearDown();
+    SetUp();
+    ASSERT_EQ(lxa_load_program("SYS:CloneScreen", ""), 0);
+    screen_opened();
+    for (int i = 0; i < steps; i++)
+        lxa_run_cycles(kStep);
+    ASSERT_FALSE(screen_opened());
+    Queued();
+
+    PushKey(SDL_SCANCODE_S, true);
+    SDL_zero(e);
+    e.type = SDL_QUIT;
+    ASSERT_EQ(SDL_PushEvent(&e), 1);
+    EXPECT_TRUE(display_event_pending());
+    lxa_run_cycles(kStep);
+    ASSERT_TRUE(screen_opened());
+
+    bool quit = false;
+    EXPECT_EQ(Queued(&quit), Line("key", 0x21, 0) + Line("quit", 0, 0));
+    EXPECT_TRUE(quit);
     lxa_run_frames(2);
     EXPECT_FALSE(lxa_is_running());
 }

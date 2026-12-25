@@ -702,10 +702,8 @@ bool display_init(void)
 {
     if (g_display_initialized)
     {
-        /* a new emulator run in the same process (GTest drivers): the
-         * input state starts afresh, so a run does not depend on the one
-         * before it (Phase 237e) */
-        reset_input_state();
+        /* OpenScreen() comes here too: what is held or waiting stays.  A
+         * new run starts afresh, display_shutdown() ends the one before */
         return true;
     }
 
