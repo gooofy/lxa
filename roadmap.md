@@ -85,7 +85,7 @@ lxa and the reference must present the same machine. Otherwise every diff is jus
 
 The daily-driver system at `~/media/emu/amiga/FS-UAE/hdd/system` is **not** the reference. Its patches (MuForce, KingCON, SetPatch variants, MUI prefs) would contaminate the results. It stays useful for manual exploration.
 
-**Picasso96 source for the reference**: `/mnt/dagobert-home/media/sys/amiga/apps/Picasso96 Install v1.33 (1997)(T.Abt A.Kneer).adf`. It provides `rtg.library`, `Picasso96API.library`, the `Picasso96` monitor driver and `picture.datatype`. Phase 210 verifies that this version works with FS-UAE's uaegfx; if it does not, the user supplies a newer Picasso96 (2.x).
+**Picasso96 source for the reference**: `Picasso96 Install v1.33 (1997)(T.Abt A.Kneer).adf` from the user's own disk images (not part of this repository). It provides `rtg.library`, `Picasso96API.library`, the `Picasso96` monitor driver and `picture.datatype`. Phase 210 verifies that this version works with FS-UAE's uaegfx; if it does not, the user supplies a newer Picasso96 (2.x).
 
 ### AROS code is a reference only (decided 2026-10-10, replaces the 2026-10-02 porting decision)
 

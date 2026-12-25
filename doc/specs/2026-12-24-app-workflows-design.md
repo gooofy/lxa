@@ -61,10 +61,10 @@ starts from a clean private copy of the app.
 | PageStream 3.0i (new) | create a page, add a text and a graphic object, save, reload |
 | Professional Page 4 (new) | create a page, add a text box, save, reload |
 
-The two DTP packages come from the user's collection,
-`/mnt/dagobert-home/media/sys/amiga/apps`. PageStream 3 v3.0i
+The two DTP packages come from
+the user's own disk images (not part of this repository). PageStream 3 v3.0i
 (1996-03) is a complete seven-disk set there; fall back to v2.1 (three disks) if
-it does not run on the reference. The v3.2 sets are French and marked as cracked. Professional Page v4.0a is a complete four-disk set, with a
+it does not run on the reference. The v3.2 sets are French. Professional Page v4.0a is a complete four-disk set, with a
 v4.1 update disk; use it, falling back to v3.0 (three disks) if it does not run
 on the reference. Like all apps, the installed files live in
 `../lxa-apps` and are never committed; only the `apps/*.json` manifests are.

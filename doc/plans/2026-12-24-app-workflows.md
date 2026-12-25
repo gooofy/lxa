@@ -252,7 +252,7 @@ It copies the app once to `${XDG_DATA_HOME:-~/.local/share}/lxa/play/<dir>`, the
 
 **Files:** Create `apps/PageStream3.json`, `apps/ProfessionalPage4.json`, `tests/scenarios/apps/pagestream3.yaml`, `professionalpage4.yaml`. Installed files go to `../lxa-apps/PageStream3` and `../lxa-apps/ProfessionalPage4` and are not committed.
 
-Sources in `/mnt/dagobert-home/media/sys/amiga/apps` (read only; copy images to a scratch directory first):
+Sources in the user's own disk images (not part of this repository) (read only; copy images to a scratch directory first):
 - `PageStream 3 v3.0i (1996-03)(Soft-Logik)(Disk 1..7 of 7)*.adf`. The disks hold LHA archives and an Installer script, which asks for AmigaOS 2.04, 4 MB and a hard drive. Fallback: `PageStream 2 v2.1`, three disks.
 - `Professional Page v4.0a (1993)(Gold Disk)(Disk 1..4 of 4)[HD].adf`, then the `v4.1 Update` disk if it applies cleanly. Fallback: v3.0, three disks.
 
