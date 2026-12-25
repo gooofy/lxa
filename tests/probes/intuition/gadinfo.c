@@ -190,9 +190,7 @@ static void run(const char *name, ULONG gzz)
     flush_log("SetWindowTitles");
     RefreshWindowFrame(w);
     flush_log("RefreshWindowFrame");
-    /* (not for the GZZ window: on 3.1 another window moving off its border
-     * redraws all its gadgets, which lxa does not emulate yet) */
-    if (!gzz) {
+    {
         struct Window *o = OpenWindowTags(NULL, WA_Left, 400, WA_Top, 30, WA_Width, 100,
                                           WA_Height, 50, WA_Title, (ULONG)"Other",
                                           WA_Activate, TRUE, TAG_END);

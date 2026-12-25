@@ -1,0 +1,55 @@
+gadgets: plain relwidth relright leftborder rightborder topborder in the right border undeclared
+smart refresh, GimmeZeroZero
+  opened: 23 23 23 22 22 22 22, title 1, system dddd
+  SetWindowTitles: 33 33 33 33 33 20 33, title 3, system ----
+    title bar: columns 16 to 23
+  a long one: 33 33 33 33 33 20 33, title 1, system ----
+    title bar: columns 16 to 111
+  SetWindowTitles: 33 33 33 33 33 20 33, title 1, system ----
+    title bar: columns 16 to 111
+  a buffer: 33 33 33 33 33 20 33, title 3, system ----
+    title bar: columns 16 to 95
+  the same buffer, shorter: 33 33 33 33 33 20 33, title 3, system ----
+    title bar: columns 16 to 95
+  no title: 33 33 33 33 33 20 33, title 3, system ----
+    title bar: columns 16 to 23
+  too long: 33 33 33 33 33 20 33, title 1, system ----
+    title bar: columns 16 to 127
+  RefreshWindowFrame: 20 20 20 22 22 22 22, title 1, system dddd
+  deactivated: 33 33 33 23 23 23 23, title 0, system dddd
+  activated: 33 33 33 22 22 22 22, title 1, system dddd
+  MoveWindow: 33 33 33 33 23 33 23, title 3, system --d-
+  SizeWindow larger: 33 23 20 22 22 22 22, title 1, system dddd
+  SizeWindow smaller: 33 23 20 22 22 22 22, title 1, system dddd
+  SizeWindow wider: 33 23 20 22 22 22 22, title 1, system dddd
+  SizeWindow higher: 33 33 20 22 22 22 22, title 3, system --d-
+  ChangeWindowBox: 33 23 20 22 22 22 22, title 1, system dddd
+  ZipWindow: 33 23 20 22 22 22 22, title 1, system dddd
+  ZipWindow back: 33 23 20 22 22 22 22, title 1, system dddd
+  covered: 00 00 00 00 00 00 00, title 0, system dddd
+  uncovered: 33 33 33 22 22 22 22, title 1, system dddd
+  half covered: 00 00 00 33 00 00 00, title 0, system ddd-
+  WindowToFront: 33 33 33 33 22 22 22, title 1, system ddd-
+  WindowToBack: 00 00 00 33 00 00 00, title 0, system ddd-
+  uncovered: 33 33 33 33 22 22 22, title 1, system ddd-
+  menus shown: 33 33 33 33 33 33 33, title 3, system ----
+  ScreenToBack: 33 33 33 33 33 33 33, title 3, system ----
+  ScreenToFront: 33 33 33 33 33 33 33, title 3, system ----
+  MoveScreen: 33 33 33 33 33 33 33, title 3, system ----
+  MoveScreen back: 33 33 33 33 33 33 33, title 3, system ----
+  Request beside them: 33 33 33 33 33 33 33, title 3, system ----, requester 1 221
+  Request over that: 33 33 33 33 33 33 33, title 3, system ----, requester 1 321, requester 2 221
+  MoveWindow: 33 33 33 33 22 33 22, title 3, system --d-, requester 1 333, requester 2 331
+  WindowToFront: 33 33 33 33 22 22 22, title 1, system ddd-, requester 1 333, requester 2 331
+  WindowToBack: 00 00 00 33 00 00 00, title 0, system ddd-, requester 1 000, requester 2 000
+  MoveWindowInFrontOf: 33 33 33 33 22 22 22, title 1, system ddd-, requester 1 333, requester 2 331
+  SizeWindow: 33 23 20 22 22 22 22, title 1, system dddd, requester 1 333, requester 2 331
+  ChangeWindowBox: 33 23 20 22 22 22 22, title 1, system dddd, requester 1 333, requester 2 331
+  RefreshWindowFrame: 20 20 20 22 22 22 22, title 1, system dddd, requester 1 333, requester 2 331
+  EndRequest: 33 33 33 33 33 33 33, title 3, system ----, requester 1 331
+  EndRequest: 33 33 33 33 33 33 33, title 3, system ----
+  Request over them: 22 33 33 33 33 33 33, title 3, system ----, requester 1 221
+  EndRequest: 33 33 33 33 33 33 33, title 3, system ----
+  EndRequest, the older one: 33 33 33 33 33 33 33, title 3, system ----, requester 2 331
+  covered: 00 00 00 00 00 00 00, title 0, system dddd, requester 2 000
+  uncovered: 33 33 33 22 22 22 22, title 1, system dddd, requester 2 331

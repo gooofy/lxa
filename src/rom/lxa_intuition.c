@@ -174,6 +174,7 @@ struct LXAWindowState {
     WORD open_left, open_top;     /* position at OpenWindow() time */
     WORD zip_box[4];              /* ZipWindow() alternate box (no WA_Zoom) */
     BOOL zip_valid;
+    WORD title_width;             /* pixels of the title bar the title was drawn on last */
     BOOL sizing;                  /* the window itself is being sized, which draws all of it */
     struct List console_units;          /* input ports of the console.device units on the window */
     struct MsgPort *console_port;       /* the one that gets the input: the unit opened last */
@@ -1667,10 +1668,22 @@ static void _calculate_gadget_box(struct Window *window, struct Requester *req,
                                   struct Gadget *gad,
                                   LONG *left, LONG *top,
                                   LONG *width, LONG *height);
-static void _rerender_requester_stack(struct Window *window);
+static void _restore_requester_box(struct Window *window, LONG left, LONG top, LONG width, LONG height);
 static struct Layer *_window_layer_behind(struct Window *window, struct Layer *prev);
+static void _render_window_damage(struct Window *window);
 static void _move_window_layers(struct Window *window, WORD dx, WORD dy);
 static void _gather_window_layers(struct Window *window);
+
+/*
+ * Which of the program's gadgets are drawn.  A selected gadget is complemented
+ * with every drawing, so none is drawn that 3.1 leaves alone (AmigaOS 3.1,
+ * probe intuition/gadredraw): all when the window opens, for
+ * RefreshWindowFrame() and, in the damaged part only, when a window is sized
+ * or repaired; otherwise the ones named here.
+ */
+#define LXA_GADGETS_ALL     0
+#define LXA_GADGETS_BORDER  1       /* in the borders: activation */
+#define LXA_GADGETS_TOP     2       /* in the title bar: a new title */
 static struct Window * _find_window_at_pos(struct Screen *screen, WORD x, WORD y);
 static struct Gadget * _find_gadget_at_pos(struct Window *window, WORD relX, WORD relY);
 static BOOL _point_in_gadget(struct Window *window, struct Gadget *gad, WORD relX, WORD relY);
@@ -6147,7 +6160,6 @@ VOID _intuition_EndRequest ( register struct IntuitionBase * IntuitionBase __asm
          * refresh) or a refresh message (simple refresh) restores it */
         DeleteLayer(0, requester->ReqLayer);
         requester->ReqLayer = NULL;
-        _rerender_requester_stack(window);
     }
     else if (window->RPort)
     {
@@ -6157,7 +6169,7 @@ VOID _intuition_EndRequest ( register struct IntuitionBase * IntuitionBase __asm
         SetAPen(window->RPort, 0);
         RectFill(window->RPort, left, top, left + width - 1, top + height - 1);
         SetAPen(window->RPort, save_fg);
-        _rerender_requester_stack(window);
+        _restore_requester_box(window, left, top, width, height);
     }
     /* AmigaOS 3.1 clears ReqLayer but keeps RWindow */
     requester->ReqLayer = NULL;
@@ -6451,51 +6463,79 @@ static void _calculate_gadget_box(struct Window *window, struct Requester *req,
         *height = calc_height;
 }
 
-static void _clear_relative_gadget_trails(struct Window *window, WORD dx, WORD dy)
+/* a box in the coordinates of a RastPort's layer has to be drawn again */
+static void _damage_box(struct RastPort *rp, LONG left, LONG top, LONG width, LONG height)
 {
-    struct Gadget *gad;
-    struct RastPort *rp;
+    struct Layer *layer = rp->Layer;
+    struct Rectangle r;
 
-    if (!window || !window->RPort)
+    if (!layer || !layer->DamageList)
         return;
+    left -= layer->Scroll_X;
+    top -= layer->Scroll_Y;
+    r.MinX = left > 0 ? left : 0;
+    r.MinY = top > 0 ? top : 0;
+    r.MaxX = left + width < layer->Width ? left + width - 1 : layer->Width - 1;
+    r.MaxY = top + height < layer->Height ? top + height - 1 : layer->Height - 1;
+    if (r.MinX <= r.MaxX && r.MinY <= r.MaxY)
+        OrRectRegion(layer->DamageList, &r);
+}
+
+/*
+ * What a new size changes joins the damage the program has not refreshed yet
+ * (AmigaOS 3.1, probe intuition/gadsizing): the gadgets placed by it, where
+ * they were and where they are, those said to be in a border, the right and
+ * the bottom border, and for a new width the title bar.  Where the gadgets
+ * were is cleared.
+ */
+static void _damage_sized_window(struct Window *window, WORD dx, WORD dy)
+{
+    struct RastPort *frame = window->BorderRPort ? window->BorderRPort : window->RPort;
+    struct Gadget *gad;
 
     for (gad = window->FirstGadget; gad; gad = gad->NextGadget)
     {
-        LONG new_left;
-        LONG new_top;
-        LONG new_width;
-        LONG new_height;
-        LONG old_left;
-        LONG old_top;
-        LONG old_width;
-        LONG old_height;
+        LONG left, top, width, height, old_left, old_top, old_width, old_height;
+        struct RastPort *rp;
+        BOOL border = (gad->Activation & (GACT_RIGHTBORDER | GACT_LEFTBORDER | GACT_TOPBORDER |
+                                          GACT_BOTTOMBORDER)) && !_is_sys_gadget(gad);
 
-        if (!(gad->Flags & (GFLG_RELRIGHT | GFLG_RELBOTTOM | GFLG_RELWIDTH | GFLG_RELHEIGHT)))
+        if (!border && !(gad->Flags & (GFLG_RELRIGHT | GFLG_RELBOTTOM | GFLG_RELWIDTH | GFLG_RELHEIGHT |
+                                       GFLG_RELSPECIAL)))
             continue;
-
-        _calculate_gadget_box(window, NULL, gad, &new_left, &new_top, &new_width, &new_height);
-
-        old_left = new_left - ((gad->Flags & GFLG_RELRIGHT) ? dx : 0);
-        old_top = new_top - ((gad->Flags & GFLG_RELBOTTOM) ? dy : 0);
-        old_width = new_width - ((gad->Flags & GFLG_RELWIDTH) ? dx : 0);
-        old_height = new_height - ((gad->Flags & GFLG_RELHEIGHT) ? dy : 0);
-
-        if (old_width <= 0 || old_height <= 0)
-            continue;
-
-        if (old_left == new_left && old_top == new_top &&
-            old_width == new_width && old_height == new_height)
+        _calculate_gadget_box(window, NULL, gad, &left, &top, &width, &height);
+        old_left = left - ((gad->Flags & GFLG_RELRIGHT) ? dx : 0);
+        old_top = top - ((gad->Flags & GFLG_RELBOTTOM) ? dy : 0);
+        old_width = width - ((gad->Flags & GFLG_RELWIDTH) ? dx : 0);
+        old_height = height - ((gad->Flags & GFLG_RELHEIGHT) ? dy : 0);
+        if (!border && !(gad->Flags & GFLG_RELSPECIAL) && old_left == left && old_top == top &&
+            old_width == width && old_height == height)
             continue;
 
         /* border gadgets of a GimmeZeroZero window are in the border layer */
-        rp = window->BorderRPort && (gad->GadgetType & (GTYP_GZZGADGET | GTYP_SYSGADGET))
-             ? window->BorderRPort : window->RPort;
-        SetAPen(rp, 0);
-        RectFill(rp,
-                 old_left,
-                 old_top,
-                 old_left + old_width - 1,
-                 old_top + old_height - 1);
+        rp = (gad->GadgetType & (GTYP_GZZGADGET | GTYP_SYSGADGET)) ? frame : window->RPort;
+        if (old_width > 0 && old_height > 0)
+        {
+            struct RastPort own = *rp;
+
+            SetAPen(&own, 0);
+            SetDrMd(&own, JAM2);
+            RectFill(&own, old_left, old_top, old_left + old_width - 1, old_top + old_height - 1);
+        }
+        _damage_box(rp, old_left, old_top, old_width, old_height);
+        _damage_box(rp, left, top, width, height);
+    }
+    {
+        WORD x = window->Width - window->BorderRight - (dx > 0 ? dx : 0);
+
+        if (dx)
+            _damage_box(frame, 0, 0, window->Width, window->BorderTop);
+        _damage_box(frame, x, window->BorderTop, window->Width - x, window->Height - window->BorderTop);
+    }
+    {
+        WORD y = window->Height - window->BorderBottom - (dy > 0 ? dy : 0);
+
+        _damage_box(frame, 0, y, window->Width, window->Height - y);
     }
 }
 
@@ -6621,27 +6661,28 @@ static BOOL _point_in_gadget(struct Window *window, struct Gadget *gad, WORD rel
     return (relX >= gx0 && relX < gx0 + width && relY >= gy0 && relY < gy0 + height);
 }
 
-static void _rerender_requester_stack(struct Window *window)
+/* a requester that had no layer of its own (no memory) is gone: draw what was
+ * behind it */
+static void _restore_requester_box(struct Window *window, LONG left, LONG top, LONG width, LONG height)
 {
     struct Requester *stack[10];
     struct Requester *req;
-    WORD count;
+    struct Gadget *gad;
+    WORD count = 0;
     WORD i;
 
-    if (!window)
-        return;
-
-    if (window->FirstGadget)
-        _intuition_RefreshGList(IntuitionBase, window->FirstGadget, window, NULL, -1);
-
-    count = 0;
-    req = window->FirstRequest;
-    while (req && count < 10)
+    for (gad = window->FirstGadget; gad; gad = gad->NextGadget)
     {
-        stack[count++] = req;
-        req = req->OlderRequest;
+        LONG x, y, w, h;
+
+        _calculate_gadget_box(window, NULL, gad, &x, &y, &w, &h);
+        if (x < left + width && x + w > left && y < top + height && y + h > top)
+            _render_gadget(window, NULL, gad);
     }
 
+    for (req = window->FirstRequest; req && count < 10; req = req->OlderRequest)
+        if (!req->ReqLayer || req->ReqLayer == window->WLayer)
+            stack[count++] = req;
     for (i = count - 1; i >= 0; i--)
         _render_requester(window, stack[i]);
 }
@@ -8679,14 +8720,11 @@ static void _compute_idcmp_mouse_coords(struct Window *window, ULONG class,
     }
 }
 
+static void _render_window_frame_ex(struct Window *window, UBYTE what);
+
 /*
  * Send IDCMP_REFRESHWINDOW to a window: its program has something to redraw.
  */
-#define LXA_FRAME_NO_GADGETS      0
-#define LXA_FRAME_BORDER_GADGETS  1
-#define LXA_FRAME_ALL_GADGETS     2
-static void _render_window_frame_ex(struct Window *window, UBYTE user_gadgets);
-
 static void _notify_window_refresh(struct Window *window)
 {
     /* Do not send for SuperBitMap or NoCareRefresh windows */
@@ -8697,6 +8735,33 @@ static void _notify_window_refresh(struct Window *window)
      * CON: windows, which are simple refresh) */
     _post_idcmp_message(window, IDCMP_REFRESHWINDOW, 0, 0, NULL,
                         window->MouseX, window->MouseY);
+}
+
+/* the frame and all gadgets, only where the window is damaged; the program
+ * still has to refresh what it drew there itself */
+static void _render_window_damage(struct Window *window)
+{
+    struct Layer *inner = window->WLayer;
+    struct Layer *border = window->BorderRPort ? window->BorderRPort->Layer : NULL;
+
+    if (border == inner)
+        border = NULL;
+    if (inner->Flags & LAYERUPDATING)
+    {
+        _render_window_frame_ex(window, LXA_GADGETS_ALL);   /* that refresh clips it */
+        return;
+    }
+    /* without the memory for it all of the layer is drawn */
+    BeginUpdate(inner);
+    if (border)
+        BeginUpdate(border);
+    _render_window_frame_ex(window, LXA_GADGETS_ALL);
+    if (border)
+    {
+        EndUpdate(border, TRUE);
+        border->Flags &= ~LAYERREFRESH;
+    }
+    EndUpdate(inner, FALSE);
 }
 
 /*
@@ -8749,14 +8814,8 @@ void lxa_repair_window(struct Layer *layer)
             if (LXA_LAYER_GREW(set[i]) && set[i] == inner)
                 notify = TRUE;
             LXA_LAYER_GREW(set[i]) = FALSE;
-            /* without the memory for it all of the layer is drawn */
-            BeginUpdate(set[i]);
         }
-        _render_window_frame_ex(window, LXA_FRAME_ALL_GADGETS);
-        for (i = 0; i < own; i++)
-            EndUpdate(set[i], set[i] != inner);
-        if (own > 1)
-            border->Flags &= ~LAYERREFRESH;
+        _render_window_damage(window);
     }
     for (i = 0; i < n; i++)
         ReleaseSemaphore(&set[i]->Lock);
@@ -10811,15 +10870,15 @@ static void _render_sys_gadget(struct Window *window, struct Gadget *gad)
     }
 }
 
-static void _render_window_frame_impl(struct Window *window, UBYTE user_gadgets);
-static void _render_window_user_gadgets_ex(struct Window *window, BOOL border_only);
+static void _render_window_frame_impl(struct Window *window, UBYTE what);
+static void _render_window_user_gadgets_ex(struct Window *window, UBYTE which);
 
 /*
  * Intuition renders the frame without leaving traces in the window's
  * RastPort: on AmigaOS 3.1 a window's RPort keeps its InitRastPort()
  * attributes (FgPen -1, BgPen 0, JAM2) - verified in Phase 220.
  */
-static void _render_window_frame_ex(struct Window *window, UBYTE user_gadgets)
+static void _render_window_frame_ex(struct Window *window, UBYTE what)
 {
     struct RastPort *rp = window ? (window->BorderRPort ? window->BorderRPort : window->RPort) : NULL;
     UBYTE fg, bg, ol, dm;
@@ -10827,7 +10886,7 @@ static void _render_window_frame_ex(struct Window *window, UBYTE user_gadgets)
 
     if (!rp)
     {
-        _render_window_frame_impl(window, user_gadgets);
+        _render_window_frame_impl(window, what);
         return;
     }
 
@@ -10837,7 +10896,7 @@ static void _render_window_frame_ex(struct Window *window, UBYTE user_gadgets)
     dm = rp->DrawMode;
     cp_x = rp->cp_x;
     cp_y = rp->cp_y;
-    _render_window_frame_impl(window, user_gadgets);
+    _render_window_frame_impl(window, what);
     SetAPen(rp, fg);
     SetBPen(rp, bg);
     rp->AOlPen = ol;    /* not SetOPen(): that also sets AREAOUTLINE */
@@ -10848,10 +10907,114 @@ static void _render_window_frame_ex(struct Window *window, UBYTE user_gadgets)
 
 static void _render_window_frame(struct Window *window)
 {
-    _render_window_frame_ex(window, LXA_FRAME_ALL_GADGETS);
+    _render_window_frame_ex(window, LXA_GADGETS_ALL);
 }
 
-static void _render_window_frame_impl(struct Window *window, UBYTE user_gadgets)
+/* the columns of the title bar between the gadgets, where the title is */
+static void _title_bar_space(struct Window *window, WORD *left, WORD *right)
+{
+    struct Gadget *gad;
+    WORD title_left = 1, title_right = window->Width - 2;
+
+    /* between the close gadget and the leftmost gadget on the right */
+    for (gad = window->FirstGadget; gad; gad = gad->NextGadget)
+    {
+        LONG gx, gy, gw, gh;
+        UWORD st;
+
+        if (!_is_sys_gadget(gad))
+            continue;
+        st = gad->GadgetType & GTYP_SYSTYPEMASK;
+        _calculate_gadget_box(window, NULL, gad, &gx, &gy, &gw, &gh);
+        if (st == GTYP_CLOSE)
+            title_left = gx + gw;
+        else if (st == GTYP_WDEPTH || st == GTYP_WZOOM)
+        {
+            if (gx - 2 < title_right)
+                title_right = gx - 2;
+        }
+    }
+    *left = title_left;
+    *right = title_right;
+}
+
+/*
+ * Draw the title.  again: a new one over the old one, whose place is cleared
+ * as wide as it was drawn (AmigaOS 3.1, probe intuition/gadredraw; the old
+ * string may be gone).
+ */
+static void _draw_window_title(struct Window *window, struct RastPort *rp, WORD title_left, WORD title_right,
+                               BOOL again)
+{
+    struct LXAWindowState *state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
+    const UWORD *pens = _intuition_screen_pens(window->WScreen);
+    BOOL active = (window->Flags & WFLG_WINDOWACTIVE) != 0;
+    /* 3.1 reference: the title starts 10 px right of the close
+     * gadget (1 px on lores screens; probe intuition/wintitle) and
+     * keeps 2 px clear of the separator (gallery-chrome) */
+    WORD gap = ((_screen_sysi_size(window->WScreen) & ~LXA_SYSI_OLDLOOK) == SYSISIZE_LOWRES) ? 1 : 10;
+    WORD tx = (title_left > 1) ? title_left + gap : 4;
+    WORD avail = title_right - tx - 1;
+    WORD fit = 0, pixels = 0;
+    /* the title is in the screen font (window->IFont), which may
+     * differ from the window's own font (Phase 236) */
+    struct TextFont *rpfont = rp->Font;
+
+    if (window->BorderTop <= 0)
+        return;
+    if (window->IFont && window->IFont != rpfont)
+        SetFont(rp, window->IFont);
+    if (window->Title && avail > 0)
+        fit = lxa_text_fit(rp, (STRPTR)window->Title, strlen((const char *)window->Title), avail);
+    if (fit > 0)
+        pixels = TextLength(rp, (STRPTR)window->Title, fit);
+    if (again)
+    {
+        WORD clear = state ? state->title_width : avail;
+
+        if (clear < pixels)
+            clear = pixels;
+        if (clear > avail)
+            clear = avail;
+        if (clear > 0 && window->BorderTop > 2)
+        {
+            SetAPen(rp, active ? pens[FILLPEN] : pens[BACKGROUNDPEN]);
+            SetDrMd(rp, JAM2);
+            RectFill(rp, tx, 1, tx + clear - 1,
+                     rp->TxHeight < window->BorderTop - 2 ? rp->TxHeight : window->BorderTop - 2);
+        }
+    }
+    if (state)
+        state->title_width = pixels;
+    if (fit > 0)
+    {
+        SetAPen(rp, active ? pens[FILLTEXTPEN] : pens[TEXTPEN]);
+        SetDrMd(rp, JAM1);
+        Move(rp, tx, 1 + rp->TxBaseline);
+        Text(rp, (STRPTR)window->Title, fit);
+    }
+    if (rpfont && rp->Font != rpfont)
+        SetFont(rp, rpfont);
+}
+
+/* the title only, and the gadgets in the title bar */
+static void _render_window_title(struct Window *window)
+{
+    struct RastPort *rp = window->BorderRPort ? window->BorderRPort : window->RPort;
+    WORD left, right;
+
+    if (!rp)
+        return;
+    {
+        struct RastPort own = *rp;
+
+        _title_bar_space(window, &left, &right);
+        _draw_window_title(window, &own, left, right, TRUE);
+    }
+    _render_window_user_gadgets_ex(window, LXA_GADGETS_TOP);
+}
+
+static void _render_window_frame_impl(struct Window *window, UBYTE what)
 {
     struct RastPort *rp;
     const UWORD *pens;
@@ -10877,27 +11040,7 @@ static void _render_window_frame_impl(struct Window *window, UBYTE user_gadgets)
     oldpen = rp->FgPen;
     olddm = rp->DrawMode;
 
-    /* extent of the title text area: between the close gadget and the
-     * leftmost gadget on the right */
-    title_left = 1;
-    title_right = W - 2;
-    for (gad = window->FirstGadget; gad; gad = gad->NextGadget)
-    {
-        LONG gx, gy, gw, gh;
-        UWORD st;
-
-        if (!_is_sys_gadget(gad))
-            continue;
-        st = gad->GadgetType & GTYP_SYSTYPEMASK;
-        _calculate_gadget_box(window, NULL, gad, &gx, &gy, &gw, &gh);
-        if (st == GTYP_CLOSE)
-            title_left = gx + gw;
-        else if (st == GTYP_WDEPTH || st == GTYP_WZOOM)
-        {
-            if (gx - 2 < title_right)
-                title_right = gx - 2;
-        }
-    }
+    _title_bar_space(window, &title_left, &title_right);
 
     if (!(window->Flags & WFLG_BORDERLESS))
     {
@@ -10939,34 +11082,7 @@ static void _render_window_frame_impl(struct Window *window, UBYTE user_gadgets)
         }
     }
 
-    /* title */
-    if (window->Title && bt > 0)
-    {
-        /* 3.1 reference: the title starts 10 px right of the close
-         * gadget (1 px on lores screens; probe intuition/wintitle) and
-         * keeps 2 px clear of the separator (gallery-chrome) */
-        WORD gap = ((_screen_sysi_size(window->WScreen) & ~LXA_SYSI_OLDLOOK) == SYSISIZE_LOWRES) ? 1 : 10;
-        WORD tx = (title_left > 1) ? title_left + gap : 4;
-        WORD avail = title_right - tx - 1;
-        WORD len = strlen((const char *)window->Title);
-        WORD fit;
-        /* the title is in the screen font (window->IFont), which may
-         * differ from the window's own font (Phase 236) */
-        struct TextFont *rpfont = rp->Font;
-
-        if (window->IFont && window->IFont != rpfont)
-            SetFont(rp, window->IFont);
-        fit = (avail > 0) ? lxa_text_fit(rp, (STRPTR)window->Title, len, avail) : 0;
-        if (fit > 0)
-        {
-            SetAPen(rp, active ? pens[FILLTEXTPEN] : pens[TEXTPEN]);
-            SetDrMd(rp, JAM1);
-            Move(rp, tx, 1 + rp->TxBaseline);
-            Text(rp, (STRPTR)window->Title, fit);
-        }
-        if (rpfont && rp->Font != rpfont)
-            SetFont(rp, rpfont);
-    }
+    _draw_window_title(window, rp, title_left, title_right, FALSE);
 
     /* system gadget imagery */
     for (gad = window->FirstGadget; gad; gad = gad->NextGadget)
@@ -10979,20 +11095,29 @@ static void _render_window_frame_impl(struct Window *window, UBYTE user_gadgets)
     SetDrMd(rp, olddm);
 
     /* Render user gadgets after the frame/system gadgets. */
-    if (user_gadgets != LXA_FRAME_NO_GADGETS)
-        _render_window_user_gadgets_ex(window, user_gadgets == LXA_FRAME_BORDER_GADGETS);
+    _render_window_user_gadgets_ex(window, what);
 }
 
 /*
  * Render n gadgets starting at first, last one first: AmigaOS 3.1 draws a
  * gadget list back to front, so the first gadget ends up on top
- * (tests/probes/intuition/gadinfo).  border_only: only GACT_*BORDER
- * gadgets (window activation, tests/probes/intuition/gadinfo); sys_too:
+ * (tests/probes/intuition/gadinfo).  which: LXA_GADGETS_...; sys_too:
  * system gadgets are drawn as well.
  */
+static BOOL _gadget_is_one_of(const struct Gadget *gad, UBYTE which)
+{
+    if (which == LXA_GADGETS_ALL)
+        return TRUE;
+    return ((which & LXA_GADGETS_BORDER) && (gad->GadgetType & GTYP_GZZGADGET)) ||
+           ((which & LXA_GADGETS_BORDER) &&
+            (gad->Activation & (GACT_BORDERSNIFF | GACT_RIGHTBORDER | GACT_LEFTBORDER | GACT_TOPBORDER |
+                                GACT_BOTTOMBORDER))) ||
+           ((which & LXA_GADGETS_TOP) && (gad->Activation & GACT_TOPBORDER));
+}
+
 static void _render_gadget_range_reverse(struct Window *window, struct Requester *req,
                                          struct Gadget *first, WORD n,
-                                         BOOL border_only, BOOL sys_too)
+                                         UBYTE which, BOOL sys_too)
 {
     WORD count = 0, i, k;
     struct Gadget *gad;
@@ -11006,26 +11131,25 @@ static void _render_gadget_range_reverse(struct Window *window, struct Requester
             gad = gad->NextGadget;
         if (!sys_too && (gad->GadgetType & GTYP_SYSGADGET))
             continue;
-        if (border_only &&
-            !(gad->Activation & (GACT_RIGHTBORDER | GACT_LEFTBORDER | GACT_TOPBORDER | GACT_BOTTOMBORDER)))
+        if (!_gadget_is_one_of(gad, which))
             continue;
         _render_gadget(window, req, gad);
     }
 }
 
-static void _render_window_user_gadgets_ex(struct Window *window, BOOL border_only)
+static void _render_window_user_gadgets_ex(struct Window *window, UBYTE which)
 {
     if (!window)
         return;
 
     _gadtools_RefreshPass(TRUE);
-    _render_gadget_range_reverse(window, NULL, window->FirstGadget, -1, border_only, FALSE);
+    _render_gadget_range_reverse(window, NULL, window->FirstGadget, -1, which, FALSE);
     _gadtools_RefreshPass(FALSE);
 }
 
 static void _render_window_user_gadgets(struct Window *window)
 {
-    _render_window_user_gadgets_ex(window, FALSE);
+    _render_window_user_gadgets_ex(window, LXA_GADGETS_ALL);
 }
 
 /* Phase 147a: Decide whether a window should get its own native host SDL
@@ -11516,7 +11640,7 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
         if (prevActive && prevActive != window)
         {
             prevActive->Flags &= ~WFLG_WINDOWACTIVE;
-            _render_window_frame_ex(prevActive, LXA_FRAME_BORDER_GADGETS);
+            _render_window_frame_ex(prevActive, LXA_GADGETS_BORDER);
             _post_idcmp_message(prevActive, IDCMP_INACTIVEWINDOW, 0, 0,
                                 prevActive, 0, 0);
         }
@@ -12177,9 +12301,7 @@ VOID _intuition_SetWindowTitles ( register struct IntuitionBase * IntuitionBase 
     if (windowTitle != (CONST_STRPTR)-1) {
         ULONG handle = _intuition_get_host_window_handle((struct LXAIntuitionBase *)IntuitionBase, window);
         window->Title = (UBYTE *)windowTitle;
-        /* AmigaOS 3.1 redraws no application gadget here, not even a
-         * border gadget (tests/probes/intuition/gadinfo) */
-        _render_window_frame_ex(window, LXA_FRAME_NO_GADGETS);
+        _render_window_title(window);
         /* the host (rootless window, liblxa's tracked title) follows */
         if (handle)
             emucall2(EMU_CALL_INT_SET_TITLE, handle, (ULONG)windowTitle);
@@ -12324,10 +12446,9 @@ static VOID _size_window_impl(struct IntuitionBase *IntuitionBase, struct Window
             _layout_custom_gadget(window, NULL, gad, FALSE);
     }
 
-    _clear_relative_gadget_trails(window, dx, dy);
     _clear_resized_window_exposed_areas(window, old_width, old_height);
-
-    _render_window_frame(window);
+    _damage_sized_window(window, dx, dy);
+    _render_window_damage(window);
 
     _console_WindowSizing(window, FALSE);
 
@@ -13880,7 +14001,7 @@ VOID _intuition_RefreshGList ( register struct IntuitionBase * IntuitionBase __a
     if (!window || !gadgets) return;
 
     _gadtools_RefreshPass(TRUE);
-    _render_gadget_range_reverse(window, requester, gad, numGad, FALSE, TRUE);
+    _render_gadget_range_reverse(window, requester, gad, numGad, LXA_GADGETS_ALL, TRUE);
     _gadtools_RefreshPass(FALSE);
 }
 
@@ -14046,7 +14167,7 @@ VOID _intuition_ActivateWindow ( register struct IntuitionBase * IntuitionBase _
         /* Re-render frame to show inactive title bar colors; of the
          * application's gadgets 3.1 redraws only border gadgets
          * (tests/probes/intuition/gadinfo) */
-        _render_window_frame_ex(prevActive, LXA_FRAME_BORDER_GADGETS);
+        _render_window_frame_ex(prevActive, LXA_GADGETS_BORDER);
     }
 
     /* Activate the new window; ActiveScreen is the screen of the active
@@ -14062,7 +14183,7 @@ VOID _intuition_ActivateWindow ( register struct IntuitionBase * IntuitionBase _
     _post_idcmp_message(window, IDCMP_ACTIVEWINDOW, 0, 0,
                         window, 0, 0);
     /* Re-render frame to show active title bar colors */
-    _render_window_frame_ex(window, LXA_FRAME_BORDER_GADGETS);
+    _render_window_frame_ex(window, LXA_GADGETS_BORDER);
 }
 
 VOID _intuition_RefreshWindowFrame ( register struct IntuitionBase * IntuitionBase __asm("a6"),

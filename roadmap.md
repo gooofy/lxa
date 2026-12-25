@@ -223,6 +223,11 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] (from Phase 281) Gadgets of a plain `Request()` do not react to clicks: `_find_gadget_at_pos()` searches the window's and screen's lists only. 3.1 highlights the gadget, sends GADGETUP and, with GACT_ENDGADGET, REQCLEAR and ends the requester; lxa sends the window MOUSEBUTTONS (which 3.1 does not) and the requester stays. Held gadgets need to know their requester (drawing, hit test, `ActivateGadget()`). Probe: `Request()` with a GACT_RELVERIFY and a GACT_ENDGADGET boolean, press and release over it.
 - [ ] (from Phase 281) `OffGadget()` on a gadget the user holds leaves other pixels than on 3.1.
 - [ ] (from Phase 281) GadTools gadgets made GACT_IMMEDIATE | GACT_TOGGLESELECT neither toggle nor follow the pointer (`_is_tracked_boolean()` leaves GACT_IMMEDIATE ones out).
+- [ ] (from Phase 281) Gadgets that reach over the lines of a window border (outer edge, inner edge around the contents): the line stays visible on 3.1, lxa draws the gadget over it (16 pixels at the left border in windows with a border gadget; the bottom line after `SizeWindow()`). Probe which lines are drawn after the gadgets.
+- [ ] (from Phase 281) Overlapping selected gadgets: 3.1 draws the imagery of all, then complements each, so both complements show; lxa finishes one gadget after the other. Seen with a plain gadget inside a GFLG_RELWIDTH | GFLG_RELHEIGHT one, first or last in the list.
+- [ ] (from Phase 281) A gadget that starts in the bottom border and ends below the window does not get GACT_BORDERSNIFF on 3.1, on lxa it does (`_sniff_border_gadget()`).
+- [ ] (from Phase 281) Disabled string gadgets differ from 3.1 by 4 to 5 pixels, an enabled one with a border by 1.
+- [ ] (from Phase 281) Disabled BOOPSI gadgets still get the old half-density ghosting (`_render_gadget_disabled_overlay()`); 3.1's is lighter, as plain gadgets have it now (probe `intuition/gadhigh`).
 - [ ] Whatever else is in the stub inventory (Phase 203) for these libraries.
 - [ ] Gate: the stub inventory for intuition, graphics, gadtools and layers is empty.
 
@@ -303,7 +308,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] (from Phase 244) SnoopDos: Hotkey title `<invalid>` (commodities `ParseIX`), window 0/256 vs 12/244, the checked "Task priority" item, sub-item width 36 vs 37; AmiBlitz3's window keeps WFLG_WINDOWTICKED at the snapshot.
 - [ ] (from Phase 244) A system requester measures its body with the screen RastPort's current font on 3.1 (probe `intuition/reqfont`); with a font other than the screen font its height differs on lxa (+3/+5 instead of +2 for topaz 9) - the probe prints widths only for that case.
 - [ ] (from Phase 222) residual divergences recorded in goldens and sweep clusters (`doc/sweeps/owners.yaml`): SimpleGad window title, DevPac Settings gadget texts, AutoRequest `WFLG_VISITOR`, Typeface's BGUI scroller knob, DirectoryOpus pixels; re-promote as they are fixed.
-- [ ] (from Phase 222) `BitMapScale()` leaves its own DDA values in `bsa_XDDA`/`bsa_YDDA` on 3.1 (X 1:2 -> -3, 3:5 -> -5, 300:301 -> -342; Y 3:1 -> -5, 7:4 -> -8); another window moving off a GimmeZeroZero window's border redraws all its gadgets on 3.1, not on lxa.
+- [ ] (from Phase 222) `BitMapScale()` leaves its own DDA values in `bsa_XDDA`/`bsa_YDDA` on 3.1 (X 1:2 -> -3, 3:5 -> -5, 300:301 -> -342; Y 3:1 -> -5, 7:4 -> -8).
 - [ ] Gate: no golden diff, pixel budget or `doc/sweeps/owners.yaml` rule names this phase; the generic catch-all rules there are removed (an unmatched cluster then gets a new phase stub) or, where a known cause remains, re-owned by the open phase that has it.
 
 ### Phase 287 — Golden residue, `rtg` profile

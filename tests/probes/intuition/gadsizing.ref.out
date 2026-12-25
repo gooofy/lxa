@@ -1,0 +1,108 @@
+relative: plain, relwidth, relright, relheight, relbottom
+  borders 4 11 13 2, flags: 0x0101 0x0101 0x0101 0x0101 0x0101
+  inactive: 33 33 33 33 33
+  wider: 33 23 20 33 33
+  narrower: 33 23 20 33 33
+  inactive: 33 33 33 33 33
+  wider: 33 23 20 33 33
+  higher: 33 20 20 23 20
+  lower: 33 20 20 23 20
+  higher, refreshed before: 33 33 33 23 20
+  lower, refreshed before: 33 33 33 23 20
+  new title: 33 33 33 33 33
+with a relspecial one: plain, relwidth, relright, relheight, relbottom, relspecial
+  borders 4 11 13 2, flags: 0x0101 0x0101 0x0101 0x0101 0x0101 0x0101
+  inactive: 33 33 33 33 33 33
+  wider: 33 23 20 33 33 23
+  narrower: 33 23 20 33 33 23
+  inactive: 33 33 33 33 33 33
+  wider: 33 23 20 33 33 23
+  higher: 33 20 20 23 20 23
+  lower: 33 20 20 23 20 23
+  higher, refreshed before: 33 33 33 23 20 23
+  lower, refreshed before: 33 33 33 23 20 23
+  new title: 33 33 33 33 33 33
+own classes and relspecial: own plain, relwidth, relright, relheight, relbottom, own relspecial
+  borders 4 11 13 2, flags: 0x0000 0x0101 0x0101 0x0101 0x0101 0x0000
+  inactive: - 33 33 33 33 -
+  wider: r 23 20 33 33 r
+  narrower: r 23 20 33 33 r
+  inactive: - 33 33 33 33 -
+  wider: r 23 20 33 33 r
+  higher: r 20 20 23 20 r
+  lower: r 20 20 23 20 r
+  higher, refreshed before: r 33 33 23 20 r
+  lower, refreshed before: r 33 33 23 20 r
+  new title: - 33 33 33 33 -
+own classes, one over all: own plain, own over all, own plain after it
+  borders 4 11 13 2, flags: 0x0000 0x0000 0x0000
+  inactive: - - -
+  wider: r r r
+  narrower: r r r
+  inactive: - - -
+  wider: r r r
+  higher: r r r
+  lower: r r r
+  higher, refreshed before: r r r
+  lower, refreshed before: r r r
+  new title: - - -
+one over all: plain, over all, plain after it
+  borders 4 11 13 2, flags: 0x0101 0x0101 0x0101
+  inactive: 33 33 33
+  wider: 10 10 10
+  narrower: 10 10 10
+  inactive: 33 33 33
+  wider: 10 10 10
+  higher: 10 10 10
+  lower: 10 10 10
+  higher, refreshed before: 10 10 10
+  lower, refreshed before: 10 10 10
+  new title: 33 33 33
+overlapping: over its left end, over its right end, inside, relwidth, where a relright one was, where it goes, relright
+  borders 4 11 13 2, flags: 0x0101 0x0101 0x0101 0x0101 0x0101 0x0101 0x0101
+  inactive: 33 33 33 33 33 33 33
+  wider: 30 10 10 10 10 13 11
+  narrower: 30 10 10 10 13 11 13
+  inactive: 33 33 33 33 33 31 33
+  wider: 30 10 10 10 13 10 13
+  higher: 33 13 13 13 13 13 13
+  lower: 33 13 13 13 13 13 13
+  higher, refreshed before: 33 33 33 33 33 33 33
+  lower, refreshed before: 33 33 33 33 33 33 33
+  new title: 33 33 33 33 33 33 33
+at the borders: image in the left, rest in the right, image in the right, rest in the bottom one, image in the bottom one, image in the title bar, in the title bar
+  borders 4 11 13 2, flags: 0x0101 0x0101 0x8101 0x0101 0x0101 0x0101 0x8101
+  inactive: 03 30 23 33 33 03 23
+  wider: 33 33 23 33 33 23 22
+  narrower: 33 00 00 33 33 23 22
+  inactive: 03 00 00 33 33 03 23
+  wider: 33 22 22 33 33 23 22
+  higher: 33 22 22 33 33 23 22
+  lower: 33 22 22 33 33 23 22
+  higher, refreshed before: 33 32 22 33 33 33 33
+  lower, refreshed before: 33 32 22 33 33 33 33
+  new title: 33 33 33 33 33 33 33
+at borders that move: rest in the right border when narrower, image in it when narrower, relright in it, relright partly in it, in the bottom border when lower
+  borders 4 11 13 2, flags: 0x0101 0x0101 0x8101 0x0101 0x0101
+  inactive: 33 33 23 33 33
+  wider: 33 33 22 23 33
+  narrower: 32 22 22 20 33
+  inactive: 30 00 23 33 33
+  wider: 33 23 22 23 33
+  higher: 30 20 22 20 33
+  lower: 30 20 22 20 33
+  higher, refreshed before: 33 33 22 33 33
+  lower, refreshed before: 33 33 22 33 33
+  new title: 33 33 33 33 33
+at a high bottom border: rest in the bottom border, image in it, relbottom in it
+  borders 4 11 4 11, flags: 0x0101 0x8101 0x8101
+  inactive: 30 23 23
+  wider: 32 22 22
+  narrower: 32 22 22
+  inactive: 30 23 23
+  wider: 32 22 22
+  higher: 33 23 22
+  lower: 32 22 22
+  higher, refreshed before: 33 23 22
+  lower, refreshed before: 32 22 22
+  new title: 33 33 33
