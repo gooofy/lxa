@@ -1,0 +1,178 @@
+"""Use a catalogued app interactively (Phase 281).
+
+    cd tools && python3 -m rdd play <App> [--reset] [--rtg]
+
+The app is copied once to ${XDG_DATA_HOME:-~/.local/share}/lxa/play/<dir>
+and lxa runs it there, so what the user saves stays; a later start reuses
+the copy.  --reset renames the copy to <dir>.bak-<timestamp> and takes a
+fresh one.  Nothing is ever deleted, and the corpus is never written to.
+"""
+
+import argparse
+import difflib
+import glob
+import json
+import os
+import shutil
+import sys
+import tempfile
+import time
+
+from rdd import appfiles
+from rdd.scenario import APPS_DIR, APPS_META, ROOT, manifest_assigns
+
+LXA = os.path.join("build", "host", "bin", "lxa")
+ROM = os.path.join("build", "target", "rom", "lxa.rom")
+BUILT = (LXA, ROM, os.path.join("build", "target", "sys", "System", "Shell"))
+
+
+class PlayError(Exception):
+    pass
+
+
+def play_root(env=None):
+    env = os.environ if env is None else env
+    data = env.get("XDG_DATA_HOME", "")
+    if not os.path.isabs(data):     # unset, empty or relative: the XDG default
+        data = os.path.join(env.get("HOME") or os.path.expanduser("~"), ".local", "share")
+    return os.path.join(data, "lxa", "play")
+
+
+def load_manifest(name):
+    """The manifest of the app `name` (apps/<name>.json, case ignored), of
+    the app it is an alias of."""
+    names = {os.path.splitext(os.path.basename(p))[0]: p
+             for p in glob.glob(os.path.join(APPS_META, "*.json"))}
+    folded = {n.casefold(): n for n in names}
+    found = name if name in names else folded.get(name.casefold())
+    if found is None:
+        close = [folded[n] for n in difflib.get_close_matches(name.casefold(), folded, n=5, cutoff=0.4)]
+        raise PlayError("no app %r. %s" % (name, "Did you mean: %s?" % ", ".join(close) if close else
+                                           "The apps are: %s" % ", ".join(sorted(names, key=str.casefold))))
+    with open(names[found]) as f:
+        manifest = json.load(f)
+    if "alias_of" in manifest:
+        return load_manifest(manifest["alias_of"])
+    return manifest
+
+
+def command(manifest, app_dir, lxa, rtg=False):
+    """The lxa command line that runs the app in the host directory `app_dir`."""
+    cmd = [lxa] + (["--rtg"] if rtg else [])
+    for name, rel, add in manifest_assigns(manifest):
+        cmd += ["--assign-add" if add else "--assign",
+                "%s=%s" % (name, os.path.normpath(os.path.join(app_dir, rel)))]
+    exe = manifest["executable"]
+    return cmd + [appfiles.locate(app_dir, exe) or os.path.join(app_dir, exe)]
+
+
+def _inside(path, parent):
+    return path == parent or path.startswith(os.path.join(parent, ""))
+
+
+def _make_private(source, copy):
+    """Make the fresh `copy` of `source` writable and keep its symbolic links
+    from leading out of it: those that do in the source are replaced."""
+    top = os.path.realpath(source)
+    for directory, dirs, files in os.walk(copy):
+        os.chmod(directory, os.stat(directory).st_mode | 0o700)
+        for name in dirs + files:
+            path = os.path.join(directory, name)
+            if not os.path.islink(path):
+                if name in files:
+                    os.chmod(path, os.stat(path).st_mode | 0o600)
+                continue
+            target = os.path.realpath(os.path.join(source, os.path.relpath(path, copy)))
+            os.unlink(path)
+            if _inside(target, top):
+                os.symlink(os.path.relpath(os.path.join(copy, os.path.relpath(target, top)), directory), path)
+            elif os.path.isdir(target):
+                shutil.copytree(target, path)
+                _make_private(target, path)
+            elif os.path.isfile(target):
+                shutil.copyfile(target, path)
+
+
+def _backup_name(copy, stamp):
+    name, n = "%s.bak-%s" % (copy, stamp), 1
+    while os.path.lexists(name):
+        n += 1
+        name = "%s.bak-%s-%d" % (copy, stamp, n)
+    return name
+
+
+def prepare(manifest, source, root, reset=False, stamp=None):
+    """The private copy of the app in `root`, taken from `source` when there
+    is none or on `reset` -> (copy, the backup made or None, copied now?)."""
+    copy = os.path.join(root, manifest["dir"])
+    have = os.path.isdir(copy)
+    if have and not reset:
+        return copy, None, False
+    if not os.path.isdir(source) or not appfiles.locate(source, manifest["executable"]):
+        raise PlayError("the files of %s are not there: %s\n(set LXA_APPS to the directory with the apps)"
+                        % (manifest["name"], os.path.join(source, manifest["executable"])))
+    os.makedirs(root, exist_ok=True)
+    # under another name until it is complete
+    partial = tempfile.mkdtemp(prefix=".%s.partial-" % manifest["dir"], dir=root)
+    backup = None
+    try:
+        shutil.copytree(source, partial, symlinks=True, dirs_exist_ok=True)
+        _make_private(source, partial)
+        if have:
+            backup = _backup_name(copy, stamp or time.strftime("%Y%m%d-%H%M%S"))
+            os.rename(copy, backup)
+        os.rename(partial, copy)
+    except (OSError, shutil.Error) as e:
+        raise PlayError("cannot copy %s to %s: %s" % (source, copy, e)) from e
+    finally:
+        if os.path.isdir(partial):
+            _make_writable_and_remove(partial)
+    return copy, backup, True
+
+
+def _make_writable_and_remove(path):
+    """Delete an unfinished copy, which may have read-only directories."""
+    for directory, _, _ in os.walk(path):
+        os.chmod(directory, os.stat(directory).st_mode | 0o700)
+    shutil.rmtree(path)
+
+
+def start(name, reset=False, rtg=False):
+    """Prepare the copy, say where things are and become lxa."""
+    manifest = load_manifest(name)
+    if not manifest.get("executable"):
+        raise PlayError("the manifest of %s names no program" % name)
+    missing = [p for p in BUILT if not os.path.isfile(os.path.join(ROOT, p))]
+    if missing:
+        raise PlayError("lxa is not built (%s is missing): run ./build.sh in %s" % (missing[0], ROOT))
+    root = play_root()
+    copy, backup, fresh = prepare(manifest, os.path.join(APPS_DIR, manifest["dir"]), root, reset=reset)
+    if not appfiles.locate(copy, manifest["executable"]):
+        raise PlayError("%s is gone from %s; `--reset` takes a fresh copy and keeps this one as a backup"
+                        % (manifest["executable"], copy))
+    lxa = os.path.join(ROOT, LXA)
+    cmd = command(manifest, copy, lxa, rtg=rtg)
+    cmd[1:1] = ["-r", os.path.join(ROOT, ROM)]     # the ROM of this build, whatever config.ini says
+    if backup:
+        print("The old copy is kept in %s" % backup)
+    print("%s runs in %s copy: %s" % (manifest["name"], "a new" if fresh else "your", copy))
+    print("Files you save go to %s" % os.path.dirname(cmd[-1]))
+    print("Closing the host window ends lxa without asking the program: save your work first.")
+    print("Right Amiga (menu shortcuts) is Right Ctrl, the Menu key or the right Super key.")
+    print("Log: %s" % os.path.join(root, "lxa.log"), flush=True)
+    os.chdir(root)      # lxa writes lxa.log into the current directory
+    os.execv(lxa, cmd)
+    return 0
+
+
+def main(argv):
+    ap = argparse.ArgumentParser(prog="rdd play", description="use a catalogued app interactively")
+    ap.add_argument("app", help="name of a manifest in apps/")
+    ap.add_argument("--reset", action="store_true", help="rename the private copy and take a fresh one")
+    ap.add_argument("--rtg", action="store_true", help="with an RTG graphics board (lxa --rtg)")
+    a = ap.parse_args(argv)
+    try:
+        return start(a.app, reset=a.reset, rtg=a.rtg)
+    except (PlayError, OSError) as e:
+        print("rdd play: %s" % e, file=sys.stderr)
+        return 1

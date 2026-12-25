@@ -132,6 +132,19 @@ The App-DB (`../lxa-apps/`) contains Amiga applications with environment manifes
 
 Each app has an `app.json` manifest defining its assigns, required libraries, and test configuration.
 
+To *work* in a catalogued app (the manifests in `apps/`, the programs in `../lxa-apps` or `$LXA_APPS`), after `./build.sh`:
+
+```bash
+cd tools
+python3 -m rdd play kickpascal2
+```
+
+The first start copies the app to `${XDG_DATA_HOME:-~/.local/share}/lxa/play/<dir>`; later starts use that copy again, and the corpus is never written to. **Files you save from the program go into the copy**, into the program's own drawer unless you choose another one (KickPascal: `~/.local/share/lxa/play/kickpascal2/bin/KP2/`). lxa's log is `lxa.log` in `.../lxa/play/`.
+
+- `--reset` renames the copy to `<dir>.bak-<date>-<time>` and takes a fresh one. Nothing is deleted.
+- `--rtg` adds the RTG graphics board (`lxa --rtg`).
+- Closing the host window ends lxa **without asking the program**: save first. Right Amiga (menu shortcuts) is Right Ctrl, the Menu key or the right Super key, see [Keyboard and Mouse](#keyboard-and-mouse).
+
 ## Usage
 
 ```bash

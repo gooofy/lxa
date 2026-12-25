@@ -154,6 +154,11 @@ def plain_name(name):
             and not any(c in name for c in "/\\\0"))
 
 
+def manifest_assigns(manifest):
+    """The assigns of an app manifest: [(name, path relative to the app dir, add?)]"""
+    return [(n, p, n.upper() in SYSTEM_ASSIGNS) for n, p in (manifest.get("assigns") or {}).items()]
+
+
 class Scenario:
     def __init__(self, path):
         self.path = os.path.abspath(path)
@@ -277,10 +282,7 @@ class Scenario:
 
     def assigns(self):
         """[(name, path relative to the app dir, add?)]"""
-        if not self.manifest:
-            return []
-        return [(n, p, n.upper() in SYSTEM_ASSIGNS)
-                for n, p in (self.manifest.get("assigns") or {}).items()]
+        return manifest_assigns(self.manifest) if self.manifest else []
 
     def lxa_fonts_dir(self):
         """Host directory lxa mounts as FONTS: (None: lxa's default FONTS:).
