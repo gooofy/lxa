@@ -1,0 +1,31 @@
+# KickPascal's 3D demo: rotates a house until it reads the code of Escape in
+# CIA-A's keyboard register, here after five minutes.  The program leaves its
+# two screens open; KickPascal is behind them.
+name: kickpascal-3d
+app: {manifest: kickpascal2, writable: true}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "KICK-PASCAL", timeout: 30000}
+  - frames: 100
+  - type: "\n"          # accepts the workspace size
+  - frames: 100
+  - menu: "Project/Load"
+  - frames: 150
+  - click: {xy: [172, 145]}     # the DEMO directory
+  - frames: 500
+  - click: {xy: [200, 110]}
+  - type: "3D.p\n"
+  - click: {xy: [58, 161]}
+  - frames: 150
+  - key: {rawkey: 0x58}         # F9: compile and run
+  - frames: 15000
+  - key: {rawkey: 0x45, hold: 5}
+  - frames: 100
+  - snapshot: ended
+  - click: {xy: [629, 5]}       # the depth gadgets of the two screens
+  - frames: 50
+  - click: {xy: [629, 5]}
+  - frames: 50
+  - snapshot: kickpascal
+  - quit

@@ -1,0 +1,83 @@
+-- screens without windows
+  opened: A B wb, active wb
+  down: A B wb, active wb
+  picture: changed
+  up: B wb A, active wb
+  picture: as before
+ left edge of the gadget
+  down: A B wb, active wb
+  picture: changed
+  up: B wb A, active wb
+  picture: as before
+  down: B wb A, active wb
+  picture: as before
+  up: B wb A, active wb
+  picture: as before
+-- let go beside it
+  picture: changed
+  picture: as before
+  picture: changed
+  up: A B wb, active wb
+  picture: as before
+-- a window on the screen
+  opened: A B wb, active A, window active activated 0x00
+  down: A B wb, active A, window active
+  picture: changed
+  up: B wb A, active A, window active
+  picture: as before
+  to front: A B wb, active A, window active
+-- while a string gadget is active
+typed = "a"
+  down: A B wb, active A, window active
+  picture: changed
+  up: B wb A, active A, window active
+  picture: as before
+typed = "a"
+  then: A B wb, active A, window active key 0x20 key 0xa0
+  left Amiga M: B wb A, active A, window active
+typed = "aa"
+  click in the window: A B wb, active A, window active button 0x68 button 0xe8
+-- keys
+  left Amiga M: B wb A, active A, window active key 0xb7
+  left Amiga M: wb A B, active A, window active key 0xb7
+  left Amiga N: wb A B, active A, window active key 0xb6
+  left Amiga M: A B wb, active A, window active key 0xb7
+  left Amiga M, repeated: A B wb, active A, window active
+  left Amiga M, repeated: A B wb, active A, window active
+  left Amiga shift N: wb A B, active A, window active key 0xb6
+  right Amiga M: A wb B, active A, window active key 0x37 key 0xb7
+  right Amiga N: A wb B, active A, window active key 0x36 key 0xb6
+-- a window over the title bar
+  down: A wb B, active A, window active activated 0x00 button 0x68
+  picture: as before
+  up: A wb B, active A, window active button 0xe8
+  picture: as before
+-- a backdrop window behind the title bar
+  down: A wb B, active A, window active activated 0x00
+  picture: changed
+  up: wb B A, active A, window active
+  picture: as before
+ title bar hidden
+  down: A wb B, active A, window active button 0x68
+  picture: as before
+  up: A wb B, active A, window active button 0xe8
+  picture: as before
+-- part of the screen behind is visible
+  moved: A B wb, active wb
+  down: A B wb, active wb
+  picture: changed
+  up: B A wb, active wb
+  picture: as before
+  down: B A wb, active wb
+  picture: changed
+  up: A wb B, active wb
+  picture: as before
+  down: A wb B, active wb
+  picture: changed
+  up: wb B A, active wb
+  picture: as before
+-- a quiet screen
+  down: A wb B, active wb
+  picture: as before
+  up: wb B A, active wb
+  picture: as before

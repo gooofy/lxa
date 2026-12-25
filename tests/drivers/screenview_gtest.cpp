@@ -213,7 +213,7 @@ TEST_F(ScreenViewTest, PointerInEveryWindowSize)
     ClickHost(180, 0, "wb button 68 0,0");
     ClickHost(819, 511, "wb button 68 639,255");
     ClickHost(10, 20, "wb button 68 0,10");
-    ClickHost(999, 20, "wb button 68 639,10");
+    ClickHost(999, 60, "wb button 68 639,30");      /* below the depth gadget */
     Resize(640, 900);
     ClickHost(5, 194, "wb button 68 5,0");
     ClickHost(5, 10, "wb button 68 5,0");

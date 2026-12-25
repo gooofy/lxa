@@ -1582,6 +1582,9 @@ static struct Window *g_active_window;
  * ActivateGadget() made active. */
 static struct Gadget *g_held_gadget;
 static struct Window *g_held_window;
+/* the screen whose depth gadget is held, and whether the pointer is over it */
+static struct Screen *g_held_screen;
+static BOOL g_held_screen_in;
 
 /* GACT_ACTIVEGADGET tells programs which gadget is active, whether held by the
  * mouse or for the keyboard (AmigaOS 3.1, probe intuition/propdrag) */
@@ -1709,6 +1712,12 @@ static BOOL _menu_hover_redraw_can_repaint_in_place(struct Window *window,
 static void _restore_menu_dropdown_area(struct Screen *screen);
 static void _save_dropdown_for_menu(struct Window *window, struct Menu *menu);
 static void _render_menu_bar(struct Window *window);
+static void _render_screen_depth(struct Screen *screen);
+VOID _intuition_ScreenDepth(register struct IntuitionBase *IntuitionBase __asm("a6"),
+                            register struct Screen *screen __asm("a0"),
+                            register ULONG flags __asm("d0"),
+                            register APTR reserved __asm("a1"));
+LONG _intuition_WBenchToFront(register struct IntuitionBase *IntuitionBase __asm("a6"));
 static const UWORD *_intuition_screen_pens(struct Screen *screen);
 static void _render_menu_items(struct Window *window);
 static void _render_menu_items_in_place(struct Window *window);
@@ -4570,6 +4579,59 @@ static VOID _boolean_track(struct Window *window, struct Gadget *gad, BOOL insid
                         gad->Activation & GACT_TOGGLESELECT ? !g_bool_before : TRUE);
 }
 
+/* The depth gadget in a screen's title bar (AmigaOS 3.1, probe
+ * intuition/screendepth).  screen: under the pointer, x, y: on it */
+static BOOL _screen_depth_hit(struct Screen *screen, WORD x, WORD y)
+{
+    struct Gadget *gad = screen ? screen->FirstGadget : NULL;
+    struct Layer *layer;
+
+    while (gad && (gad->GadgetType & (GTYP_SCRGADGET | GTYP_SYSTYPEMASK)) != (GTYP_SCRGADGET | GTYP_SDEPTH))
+        gad = gad->NextGadget;
+    if (!gad || x < screen->Width - 1 + gad->LeftEdge || x >= screen->Width || y < 0 || y >= gad->Height)
+        return FALSE;
+    /* windows may be in front of the title bar */
+    layer = WhichLayer(&screen->LayerInfo, x, y);
+    return !layer || layer == screen->BarLayer;
+}
+
+static VOID _screen_depth_track(struct Screen *screen, WORD x, WORD y)
+{
+    BOOL in = screen == g_held_screen && _screen_depth_hit(screen, x, y);
+
+    if (in == g_held_screen_in)
+        return;
+    g_held_screen_in = in;
+    _render_screen_depth(g_held_screen);
+}
+
+/* TRUE: the button was for the depth gadget */
+static BOOL _screen_depth_button(struct IntuitionBase *IntuitionBase, struct Screen *screen, WORD x, WORD y,
+                                 UWORD code)
+{
+    struct Screen *held = g_held_screen;
+
+    if (code == SELECTDOWN && !_user_holds() && _screen_depth_hit(screen, x, y))
+    {
+        _active_gadget_end();
+        g_held_screen = screen;
+        _screen_depth_track(screen, x, y);
+        return TRUE;
+    }
+    if (code != SELECTUP || !held)
+        return FALSE;
+    _screen_depth_track(screen, x, y);
+    if (g_held_screen_in)
+    {
+        g_held_screen_in = FALSE;
+        _render_screen_depth(held);
+        _intuition_ScreenDepth(IntuitionBase, held,
+                               held == IntuitionBase->FirstScreen ? SDEPTH_TOBACK : SDEPTH_TOFRONT, NULL);
+    }
+    g_held_screen = NULL;
+    return TRUE;
+}
+
 /* a held palette selects the colour nearest to the pointer (same probe) */
 static VOID _palette_track(struct Window *window, struct Gadget *gad, WORD relX, WORD relY)
 {
@@ -4611,6 +4673,9 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
 
     /* an active BOOPSI gadget gets every button (GM_HANDLEINPUT) */
     if (g_cg_gad && _cg_handleinput(&input_event, mouseX, mouseY))
+        return;
+
+    if (_screen_depth_button(IntuitionBase, screen, mouseX, mouseY, code))
         return;
 
     /* the pointer is over no window: what is held ends all the same */
@@ -5302,6 +5367,9 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
                        _point_in_gadget(g_active_window, g_held_gadget, mouseX - g_active_window->LeftEdge,
                                         mouseY - g_active_window->TopEdge));
 
+    if (g_held_screen)
+        _screen_depth_track(screen, mouseX, mouseY);
+
     /* nothing while the menus or a window are held (probe intuition/gadactive) */
     if (g_menu_mode || g_menu_held)
         g_move_kept = TRUE;
@@ -5338,6 +5406,19 @@ static VOID _intuition_handle_rawkey_event(struct IntuitionBase *IntuitionBase,
     input_event.ie_NextEvent = NULL;
     if (dispatch_input_device)
         _input_device_dispatch_event(&input_event);
+
+    /* left Amiga N: the Workbench to the front, M: the front screen to the
+     * back, whatever is active; not again while held (probe intuition/screendepth) */
+    if ((qualifier & IEQUALIFIER_LCOMMAND) && (rawkey == 0x36 || rawkey == 0x37))
+    {
+        if (qualifier & IEQUALIFIER_REPEAT)
+            ;
+        else if (rawkey == 0x36)
+            _intuition_WBenchToFront(IntuitionBase);
+        else
+            _intuition_ScreenToBack(IntuitionBase, IntuitionBase->FirstScreen);
+        return;
+    }
 
     /* an active BOOPSI gadget gets every key (GM_HANDLEINPUT) */
     if (g_cg_gad && _cg_handleinput(&input_event, mouseX, mouseY))
@@ -5729,6 +5810,12 @@ LONG _intuition_CloseScreen ( register struct IntuitionBase * IntuitionBase __as
     /* the RTG screen behind a closed front screen comes to the front */
     if (!(screen->ViewPort.Modes & VP_HIDE) && IntuitionBase->FirstScreen)
         _intuition_rtg_show_front(IntuitionBase, IntuitionBase->FirstScreen);
+
+    if (g_held_screen == screen)
+    {
+        g_held_screen = NULL;
+        g_held_screen_in = FALSE;
+    }
 
     /* Update active screen if necessary */
     if (IntuitionBase->ActiveScreen == screen)
@@ -7759,12 +7846,20 @@ static void _render_screen_title_bar(struct Screen *screen)
             Text(rp, (STRPTR)screen->Title, fit);
     }
     lxa_sysi_draw_h(rp, SDEPTHIMAGE, _screen_sysi_size(screen), screen->Width - dw, 0,
-                    screen->BarHeight + 1, IDS_NORMAL, pens);
+                    screen->BarHeight + 1, screen == g_held_screen && g_held_screen_in ? IDS_SELECTED : IDS_NORMAL,
+                    pens);
     SetAPen(rp, oldpen);
     SetDrMd(rp, olddm);
 
     DPRINTF(LOG_DEBUG, "_intuition: _render_screen_title_bar() screen=0x%08lx title='%s'\n",
             (ULONG)screen, screen->Title ? (const char *)screen->Title : "(none)");
+}
+
+/* its depth gadget was pressed or let go */
+static void _render_screen_depth(struct Screen *screen)
+{
+    if (!(screen->Flags & SCREENQUIET) && !g_menu_mode)
+        _render_screen_title_bar(screen);
 }
 
 

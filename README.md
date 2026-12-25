@@ -190,6 +190,7 @@ A key is passed on by its position on the keyboard, and the Amiga keymap decides
 
 - The Amiga has no F11, F12, Home, End, Page Up, Page Down and Num Lock; these do nothing. The keypad's `(` and `)` need a keyboard that has them.
 - The host's desktop may keep the Super keys and some Alt combinations to itself.
+- A screen's depth gadget (top right) sends it behind the others; left Amiga N brings the Workbench to the front, left Amiga M sends the front screen to the back.
 - A held key repeats at the host's rate.
 - The right mouse button opens the menus, the middle one is passed on, others do nothing.
 - Esc goes to the program. To quit lxa, close its window: closing the last one ends lxa at once, **without asking the program, so save your work first**. The same goes for the window of a whole Amiga screen. If several Amiga windows are open as host windows, closing one is the click on its close gadget.
