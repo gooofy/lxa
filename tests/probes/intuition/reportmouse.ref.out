@@ -10,3 +10,129 @@ bool: move(window) | down | move(window) | move(window) | up | move(window) |
 bool, GACT_FOLLOWMOUSE: move(window) | down | move(window) | move(window) | up | move(window) |
 knob: move(window) | down | move(window) | move(window) | up | move(window) |
 knob, GACT_FOLLOWMOUSE: move(window) | down | move(window) | move(window) | up | move(window) |
+the Workbench below
+bool
+  there: press: down
+  inside:
+  outside:
+  outside:
+  outside:
+  back:
+  release: button
+bool, GACT_FOLLOWMOUSE
+  there: press: down move(window x=40 y=46)
+  inside: move(window x=44 y=46)
+  outside: move(window x=48 y=122)
+  outside: move(window x=52 y=124)
+  outside: move(window x=56 y=126)
+  back: move(window x=60 y=62)
+  release: button
+knob
+  there: press: down
+  inside:
+  outside:
+  outside:
+  outside:
+  back:
+  release: up
+knob, GACT_FOLLOWMOUSE
+  there: press: down move(window x=70 y=86)
+  inside: move(window x=74 y=86)
+  outside: move(window x=78 y=122)
+  outside: move(window x=82 y=124)
+  outside: move(window x=86 y=126)
+  back: move(window x=90 y=102)
+  release: up
+bool: press: down | release: button
+no gadget: press: button | release: button
+GadTools slider
+  there: press: down
+  inside:
+  outside: move(gadget level=6 x=78 y=122)
+  outside:
+  outside: move(gadget level=7 x=86 y=126)
+  back:
+  release: up
+GadTools scroller
+  there: press: down
+  inside: move(gadget level=8 x=69 y=46)
+  outside: move(gadget level=9 x=73 y=122)
+  outside:
+  outside: move(gadget level=10 x=81 y=126)
+  back: move(gadget level=11 x=85 y=62)
+  release: up
+GadTools button: press: | release: button
+GadTools checkbox: press: | release: button
+GadTools cycle: press: | release: button
+close gadget: press: | release:
+another window below
+bool
+  there: press: down
+  inside: | other:
+  outside: | other:
+  outside: | other:
+  outside: | other:
+  back: | other:
+  release: button
+bool, GACT_FOLLOWMOUSE
+  there: press: down move(window x=40 y=46)
+  inside: move(window x=44 y=46) | other:
+  outside: move(window x=48 y=122) | other:
+  outside: move(window x=52 y=124) | other:
+  outside: move(window x=56 y=126) | other:
+  back: move(window x=60 y=62) | other:
+  release: button
+knob
+  there: press: down
+  inside: | other:
+  outside: | other:
+  outside: | other:
+  outside: | other:
+  back: | other:
+  release: up
+knob, GACT_FOLLOWMOUSE
+  there: press: down move(window x=70 y=86)
+  inside: move(window x=74 y=86) | other:
+  outside: move(window x=78 y=122) | other:
+  outside: move(window x=82 y=124) | other:
+  outside: move(window x=86 y=126) | other:
+  back: move(window x=90 y=102) | other:
+  release: up
+bool: press: down | release: button | other:
+no gadget: press: button | release: button | other:
+GadTools slider
+  there: press: down
+  inside: | other:
+  outside: move(gadget level=6 x=78 y=122) | other:
+  outside: | other:
+  outside: move(gadget level=7 x=86 y=126) | other:
+  back: | other:
+  release: up
+GadTools scroller
+  there: press: down
+  inside: move(gadget level=8 x=69 y=46) | other:
+  outside: move(gadget level=9 x=73 y=122) | other:
+  outside: | other:
+  outside: move(gadget level=10 x=81 y=126) | other:
+  back: move(gadget level=11 x=85 y=62) | other:
+  release: up
+GadTools button: press: | release: button | other:
+GadTools checkbox: press: | release: button | other:
+GadTools cycle: press: | release: button | other:
+close gadget: press: | release: | other:
+no gadget, WFLG_REPORTMOUSE: none
+  over active:  active: | other:  active=150 =60  other=150 =-58
+  over other:   active: | other:  active=160 =150  other=160 =32
+  over neither: active: | other:  active=170 =232  other=170 =114
+no gadget, WFLG_REPORTMOUSE: active
+  over active:  active: move(window x=150 y=60) | other:  active=150 =60  other=150 =-58
+  over other:   active: move(window x=160 y=150) | other:  active=160 =150  other=160 =32
+  over neither: active: move(window x=170 y=232) | other:  active=170 =232  other=170 =114
+no gadget, WFLG_REPORTMOUSE: other
+  over active:  active: | other:  active=150 =60  other=150 =-58
+  over other:   active: | other:  active=160 =150  other=160 =32
+  over neither: active: | other:  active=170 =232  other=170 =114
+no gadget, WFLG_REPORTMOUSE: both
+  over active:  active: move(window x=150 y=60) | other:  active=150 =60  other=150 =-58
+  over other:   active: move(window x=160 y=150) | other:  active=160 =150  other=160 =32
+  over neither: active: move(window x=170 y=232) | other:  active=170 =232  other=170 =114

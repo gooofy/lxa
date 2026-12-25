@@ -1699,18 +1699,21 @@ static void _prop_select_down(struct Window *window, struct Gadget *gad, WORD mo
     _render_gadget(window, NULL, gad);
 }
 
-/* pointer moved while a horizontal AUTOKNOB prop gadget is held: TRUE when
- * the pot changed (the gadget is then redrawn and *level is set) */
+/* pointer moved while a horizontal AUTOKNOB prop gadget is held: redraw it.
+ * TRUE when a GadTools gadget got another level: only that is reported
+ * (AmigaOS 3.1, probe intuition/reportmouse) */
 static BOOL _prop_drag(struct Window *window, struct Gadget *gad, WORD mouseX, LONG *level)
 {
     struct PropInfo *pi = (struct PropInfo *)gad->SpecialInfo;
     struct PropLayout pl;
     WORD range_left;
     UWORD old_pot;
+    LONG old_level;
 
     if (!pi || !(pi->Flags & AUTOKNOB) || !(pi->Flags & FREEHORIZ))
         return FALSE;
     old_pot = pi->HorizPot;
+    old_level = _prop_slider_level(gad, pi);
     _prop_screen_layout(window, gad, pi, &range_left, &pl);
     _prop_set_hpot(pi, &pl, range_left, mouseX - g_prop_click_offset);
     if (pi->HorizPot == old_pot)
@@ -1718,19 +1721,30 @@ static BOOL _prop_drag(struct Window *window, struct Gadget *gad, WORD mouseX, L
     _render_gadget(window, NULL, gad);
     *level = _prop_slider_level(gad, pi);
     _gadtools_UpdateSliderLevelDisplay(gad, *level);
-    return TRUE;
+    return _gadtools_IsGadTools(gad) && *level != old_level;
 }
 
-/* IDCMP_MOUSEMOVE goes to a window that has WFLG_REPORTMOUSE or whose active
- * gadget has GACT_FOLLOWMOUSE; IAddress is the window (AmigaOS 3.1, probe
- * intuition/reportmouse).  A GadTools gadget reports its level itself, and a
- * console.device unit decides for itself what it wants. */
-static void _post_pointer_move(struct Window *window, WORD mouseX, WORD mouseY, UWORD qualifier)
+/* the window that hears of the pointer's moves and the select button's release:
+ * the active one, wherever the pointer is (AmigaOS 3.1, probe
+ * intuition/reportmouse) */
+static struct Window *_pointer_window(struct IntuitionBase *IntuitionBase)
 {
-    WORD msgX, msgY;
-    BOOL follow = g_active_gadget && g_active_window == window &&
-                  (g_active_gadget->Activation & GACT_FOLLOWMOUSE) && !_gadtools_IsGadTools(g_active_gadget);
+    return g_active_gadget && g_active_window ? g_active_window : IntuitionBase->ActiveWindow;
+}
 
+/* IDCMP_MOUSEMOVE needs WFLG_REPORTMOUSE or an active gadget with
+ * GACT_FOLLOWMOUSE; IAddress is the window (same probe).  A GadTools gadget
+ * reports its level itself, and a console.device unit decides for itself what
+ * it wants. */
+static void _post_pointer_move(struct IntuitionBase *IntuitionBase, WORD mouseX, WORD mouseY, UWORD qualifier)
+{
+    struct Window *window = _pointer_window(IntuitionBase);
+    WORD msgX, msgY;
+    BOOL follow = g_active_gadget && (g_active_gadget->Activation & GACT_FOLLOWMOUSE) &&
+                  !_gadtools_IsGadTools(g_active_gadget);
+
+    if (!window)
+        return;
     window->MouseX = mouseX - window->LeftEdge;
     window->MouseY = mouseY - window->TopEdge;
     if ((window->IDCMPFlags & IDCMP_MOUSEMOVE) && !(window->Flags & WFLG_REPORTMOUSE) && !follow)
@@ -4480,7 +4494,7 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
                     _post_idcmp_message(window, IDCMP_GADGETDOWN, (UWORD)g_gt_down_code,
                                        qualifier, gad, relX, relY);
                     if ((gad->Activation & GACT_FOLLOWMOUSE) && !(window->Flags & WFLG_REPORTMOUSE))
-                        _post_pointer_move(window, mouseX, mouseY, qualifier);
+                        _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
                 }
 
                 if ((gad->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHCOMP &&
@@ -4605,6 +4619,11 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
                     {
                         gad->Flags &= ~GFLG_SELECTED;
                     }
+
+                    /* released beside it: for the window that is a button event
+                     * (AmigaOS 3.1, probe intuition/reportmouse) */
+                    if (!inside && !(gad->GadgetType & GTYP_SYSGADGET))
+                        gadgetUsed = FALSE;
 
                     /* a cycle gadget posted its GADGETUP above (once, as on 3.1) */
                     if (inside && !_gadtools_IsCycle(gad))
@@ -4745,8 +4764,12 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
         if (!gadgetUsed)
         {
             WORD btnMsgX, btnMsgY;
-            _compute_idcmp_mouse_coords(window, IDCMP_MOUSEBUTTONS, mouseX, mouseY, &btnMsgX, &btnMsgY);
-            _post_idcmp_message(window, IDCMP_MOUSEBUTTONS, code,
+            struct Window *to = code == SELECTUP ? _pointer_window(IntuitionBase) : NULL;
+
+            if (!to)
+                to = window;
+            _compute_idcmp_mouse_coords(to, IDCMP_MOUSEBUTTONS, mouseX, mouseY, &btnMsgX, &btnMsgY);
+            _post_idcmp_message(to, IDCMP_MOUSEBUTTONS, code,
                                qualifier, NULL, btnMsgX, btnMsgY);
         }
     }
@@ -4973,15 +4996,12 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
         struct Window *activeWin = g_active_window;
         LONG level;
 
-        if (_prop_drag(activeWin, gad, mouseX, &level) && _gadtools_IsGadTools(gad))
+        if (_prop_drag(activeWin, gad, mouseX, &level))
             _post_idcmp_message(activeWin, IDCMP_MOUSEMOVE, (UWORD)level, qualifier, gad,
                                 mouseX - activeWin->LeftEdge, mouseY - activeWin->TopEdge);
     }
 
-    if (window)
-    {
-        _post_pointer_move(window, mouseX, mouseY, qualifier);
-    }
+    _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
 
     /* Update previous absolute position for DELTAMOVE calculations */
     g_prev_abs_mouse_x = mouseX;
@@ -9270,7 +9290,7 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
                                 _post_idcmp_message(window, IDCMP_GADGETDOWN, (UWORD)g_gt_down_code,
                                                    qualifier, gad, relX, relY);
                                 if ((gad->Activation & GACT_FOLLOWMOUSE) && !(window->Flags & WFLG_REPORTMOUSE))
-                                    _post_pointer_move(window, mouseX, mouseY, qualifier);
+                                    _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
                             }
                             
                             /* Render selected state highlight (but not for prop gadgets - they draw their own knob) */
@@ -9414,6 +9434,11 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
                                     gad->Flags &= ~GFLG_SELECTED;
                                 }
                                 
+                                /* released beside it: for the window that is a button event
+                                 * (AmigaOS 3.1, probe intuition/reportmouse) */
+                                if (!inside && !(gad->GadgetType & GTYP_SYSGADGET))
+                                    gadgetUsed = FALSE;
+
                                 /* a cycle gadget posted its GADGETUP above
                                  * (once, as on 3.1) */
                                 if (inside && !_gadtools_IsCycle(gad))
@@ -9591,8 +9616,12 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
                     if (postMouseBtn)
                     {
                         WORD btnMsgX, btnMsgY;
-                        _compute_idcmp_mouse_coords(window, IDCMP_MOUSEBUTTONS, mouseX, mouseY, &btnMsgX, &btnMsgY);
-                        _post_idcmp_message(window, IDCMP_MOUSEBUTTONS, code,
+                        struct Window *to = code == SELECTUP ? _pointer_window(IntuitionBase) : NULL;
+
+                        if (!to)
+                            to = window;
+                        _compute_idcmp_mouse_coords(to, IDCMP_MOUSEBUTTONS, mouseX, mouseY, &btnMsgX, &btnMsgY);
+                        _post_idcmp_message(to, IDCMP_MOUSEBUTTONS, code,
                                            qualifier, NULL, btnMsgX, btnMsgY);
                     }
                 }
@@ -9708,15 +9737,13 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
                     struct Window *activeWin = g_active_window;
                     LONG level;
 
-                    if (_prop_drag(activeWin, gad, mouseX, &level) && _gadtools_IsGadTools(gad))
+                    if (_prop_drag(activeWin, gad, mouseX, &level))
                         _post_idcmp_message(activeWin, IDCMP_MOUSEMOVE, (UWORD)level, qualifier, gad,
                                             mouseX - activeWin->LeftEdge, mouseY - activeWin->TopEdge);
                 }
                 
-                if (window && !g_menu_mode)
-                {
-                    _post_pointer_move(window, mouseX, mouseY, qualifier);
-                }
+                if (!g_menu_mode)
+                    _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
 
         /* Update previous absolute position for DELTAMOVE calculations */
         g_prev_abs_mouse_x = mouseX;

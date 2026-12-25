@@ -559,17 +559,18 @@ LONG _gadtools_HandleClick(register struct Gadget *gad __asm("a0"),
     }
 }
 
-/* the level range of a slider, for Intuition's level computation */
+/* the level range of a slider or scroller (its Top), for Intuition's level computation */
 BOOL _gadtools_GetSliderRange(register struct Gadget *gad __asm("a0"),
                               register LONG *min __asm("a1"),
                               register LONG *max __asm("a2"))
 {
     struct GTGadgetData *data = gt_get_data(gad);
 
-    if (!data || data->kind != GT_KIND_SLIDER)
+    if (!data || (data->kind != GT_KIND_SLIDER && data->kind != GT_KIND_SCROLLER))
         return FALSE;
-    *min = data->min;
-    *max = data->max;
+    /* a scroller's min and max are Visible and Total */
+    *min = data->kind == GT_KIND_SLIDER ? data->min : 0;
+    *max = data->kind == GT_KIND_SLIDER ? data->max : data->max - data->min;
     return TRUE;
 }
 
