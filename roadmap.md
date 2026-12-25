@@ -336,6 +336,7 @@ Some `rtg` goldens also depend on other phases' causes: `Screen/gallery-rtg-scre
 ### Phase 263 — Rootless polish
 - [ ] Host window decorations policy, HiDPI integer scaling, AppWindow drag-and-drop from the host file manager, AppIcon → host tray.
 - [ ] (from Phase 281) Keys go to the active Amiga window. A host window that gets the focus without a click inside (its title bar, Alt-Tab) does not become the active one (SDL's focus events are ignored, seen in the source).
+- [ ] (from Phase 281) The host window of the screen-mode requester (`Tests/Gallery/Asl sm f0 m0 x30 y20 w318 h150`, 318x150 at 30,20) is 610x170 and shows the Workbench screen from row 0 to the right and above, without the requester's title bar text (seen on Xvfb without a window manager; clicks fit what is shown). Find out where position and size go wrong.
 - [ ] (from Phase 281) International key 0x2B: SDL reports an ISO keyboard's key beside Return as the US `\` key, so it gives 0x0D there and 0x2B cannot be typed (the `#` of a German Amiga keymap). Needs a setting or a look at the host's layout.
 
 ### Phase 264 — Workbench
