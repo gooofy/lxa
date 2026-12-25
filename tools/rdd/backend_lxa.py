@@ -184,9 +184,7 @@ def run(scn, out_dir, build=None):
                                           args.get("hold", 1)):
                         raise RuntimeError("pixel %r never had pen %d" % (args["xy"], args["pen"]))
                 elif kind == "wait_idle":
-                    lxa.wait_idle()
-                    lxa.frames(2)
-                    lxa.wait_idle()
+                    lxa.wait_settled(args.get("timeout", 10000))
                 elif kind == "frames":
                     lxa.frames(args["count"])
                 elif kind == "click":

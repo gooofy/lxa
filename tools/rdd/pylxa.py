@@ -169,6 +169,7 @@ class Lxa:
             "lxa_add_assign_path": (ctypes.c_bool, [ctypes.c_char_p, ctypes.c_char_p]),
             "lxa_add_drive": (ctypes.c_bool, [ctypes.c_char_p, ctypes.c_char_p]),
             "lxa_get_exception_log": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_int]),
+            "lxa_is_idle": (ctypes.c_bool, []),
             "lxa_program_exited": (ctypes.c_bool, []),
             "lxa_program_loaded": (ctypes.c_bool, []),
             "lxa_wait_program_exit": (ctypes.c_bool, [ctypes.c_int]),
@@ -347,6 +348,16 @@ class Lxa:
             n = self.lib.lxa_run_until_idle(iterations, 100000)
             if n < iterations or self.lib.lxa_get_time_us() - start >= timeout_ms * 1000:
                 return
+
+    def wait_settled(self, timeout_ms=10000, frames=5):
+        """The scenario step `wait_idle`, by the rule of lxaprobe's WAIT_IDLE:
+        every task waits for `frames` frames in a row.  A program that opens
+        its window pauses for a moment now and then."""
+        start = self.lib.lxa_get_time_us()
+        stable = 0
+        while stable < frames and self.lib.lxa_get_time_us() - start < timeout_ms * 1000:
+            self.lib.lxa_run_frames(1)
+            stable = stable + 1 if self.lib.lxa_is_idle() else 0
 
     def program_exited(self):
         """the launched program returned (its other tasks may still run)"""
