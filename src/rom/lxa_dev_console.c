@@ -369,6 +369,7 @@ static struct LxaConUnit *console_create_unit(struct Window *window)
     unit->cu.cu_FgPen = 1;  /* Default foreground (usually white/black) */
     unit->cu.cu_BgPen = 0;  /* Default background */
     unit->erase_pen = 0;
+    unit->cu.cu_Mask = 1;         /* see console_pens_changed() */
     unit->cu.cu_DrawMode = JAM2;  /* Draw both foreground and background */
     
     /* Initialize CSI parsing state */
@@ -514,10 +515,10 @@ static void console_interior(const struct Window *window, struct Rectangle *r)
  * (write mask, outline pen, area pattern, ...) has no influence on it, and the
  * program finds everything as it left it (probe console/rpattrs).
  */
-static void console_begin_draw(struct RastPort *rp, struct RastPort *save)
+static void console_begin_draw(struct RastPort *rp, struct RastPort *save, UBYTE mask)
 {
     *save = *rp;
-    rp->Mask = 0xFF;
+    rp->Mask = mask;
     rp->Flags &= ~AREAOUTLINE;
     rp->AreaPtrn = NULL;
     rp->AreaPtSz = 0;
@@ -526,6 +527,37 @@ static void console_begin_draw(struct RastPort *rp, struct RastPort *save)
 static void console_end_draw(struct RastPort *rp, const struct RastPort *save)
 {
     *rp = *save;
+}
+
+/*
+ * AmigaOS 3.1 scrolls and draws in the first bitplane only (cu_Mask 1) until a
+ * pen above 1 is selected, then in all of them.  What the program drew in the
+ * other planes stays where it is (KickPascal's status line).  The unit goes
+ * back to one plane when the display is cleared from its first cell on, or
+ * reset, while no such pen is selected (probe console/scrollplanes).
+ */
+static void console_pens_changed(struct LxaConUnit *unit, BOOL cleared)
+{
+    if (((UBYTE)unit->cu.cu_FgPen | (UBYTE)unit->cu.cu_BgPen | unit->erase_pen) > 1)
+        unit->cu.cu_Mask = (BYTE)0xFF;
+    else if (cleared)
+        unit->cu.cu_Mask = 1;
+    else
+        return;
+    unit->cu.cu_Window->RPort->Mask = (UBYTE)unit->cu.cu_Mask;
+}
+
+/* Erasing works on all planes. */
+static void console_erase_rect(struct LxaConUnit *unit, struct RastPort *rp,
+                               WORD x1, WORD y1, WORD x2, WORD y2)
+{
+    UBYTE mask = rp->Mask;
+
+    rp->Mask = 0xFF;
+    SetAPen(rp, unit->erase_pen);
+    SetDrMd(rp, JAM2);
+    RectFill(rp, x1, y1, x2, y2);
+    rp->Mask = mask;
 }
 
 static void console_update_window_geometry(struct LxaConUnit *unit)
@@ -1247,7 +1279,7 @@ static void console_follow_window_size(struct LxaConUnit *unit)
     if (x > unit->cu.cu_XMax)
         y++;
     if (y > unit->cu.cu_YMax) {
-        console_begin_draw(window->RPort, &save);
+        console_begin_draw(window->RPort, &save, (UBYTE)unit->cu.cu_Mask);
         console_scroll_up(unit, 1);
         console_end_draw(window->RPort, &save);
         unit->cu.cu_XCP = unit->cu.cu_XCCP = 0;
@@ -1319,13 +1351,7 @@ static void console_clear_text_area(struct LxaConUnit *unit)
     if (!unit->auto_page_length)
         area.MaxY = unit->cu.cu_YRExtant;
 
-    SetAPen(rp, unit->erase_pen);
-    SetDrMd(rp, JAM2);
-    RectFill(rp,
-             unit->cu.cu_XROrigin,
-             unit->cu.cu_YROrigin,
-             area.MaxX,
-             area.MaxY);
+    console_erase_rect(unit, rp, unit->cu.cu_XROrigin, unit->cu.cu_YROrigin, area.MaxX, area.MaxY);
 }
 
 static void console_refresh_scrollback_view(struct LxaConUnit *unit)
@@ -1950,10 +1976,8 @@ static void console_draw_text(struct LxaConUnit *unit)
     }
 
     console_hide_cursor(unit);
-    SetAPen(rp, unit->erase_pen);
-    SetDrMd(rp, JAM2);
     console_interior(window, &interior);
-    RectFill(rp, interior.MinX, interior.MinY, interior.MaxX, interior.MaxY);
+    console_erase_rect(unit, rp, interior.MinX, interior.MinY, interior.MaxX, interior.MaxY);
     ch[1] = '\0';
     for (row = 0; row < unit->text_rows; row++) {
         char *line = console_visible_line_ptr(unit, row);
@@ -2036,7 +2060,7 @@ static void console_process_input(struct LxaConUnit *unit)
     if (!unit->cu.cu_Window->RPort) {
         return;
     }
-    console_begin_draw(unit->cu.cu_Window->RPort, &save);
+    console_begin_draw(unit->cu.cu_Window->RPort, &save, (UBYTE)unit->cu.cu_Mask);
 
     /* Process all pending IDCMP messages */
     while ((imsg = (struct IntuiMessage *)GetMsg(port)) != NULL) {
@@ -2345,7 +2369,7 @@ static void console_attempt_repair(struct LxaConUnit *unit)
         /* BeginRefresh() of a GIMMEZEROZERO window locks this one too */
         if (!border || AttemptSemaphore(&border->Lock)) {
             console_hide_cursor(unit);
-            console_begin_draw(window->RPort, &save);
+            console_begin_draw(window->RPort, &save, 0xFF);
             console_repair_damage(unit);
             console_end_draw(window->RPort, &save);
             if (border)
@@ -2704,9 +2728,7 @@ static void console_clear_to_eol(struct LxaConUnit *unit)
     x2 = unit->cu.cu_XRExtant;
     y2 = y1 + unit->cu.cu_YRSize - 1;
     
-    SetAPen(rp, unit->erase_pen);
-    SetDrMd(rp, JAM2);
-    RectFill(rp, x1, y1, x2, y2);
+    console_erase_rect(unit, rp, x1, y1, x2, y2);
 
     if (unit->visible_text && unit->cu.cu_YCP >= 0 && unit->cu.cu_YCP < unit->text_rows) {
         ULONG col;
@@ -2736,9 +2758,7 @@ static void console_clear_to_bol(struct LxaConUnit *unit)
     x2 = unit->cu.cu_XROrigin + ((unit->cu.cu_XCP + 1) * unit->cu.cu_XRSize) - 1;
     y2 = y1 + unit->cu.cu_YRSize - 1;
     
-    SetAPen(rp, unit->erase_pen);
-    SetDrMd(rp, JAM2);
-    RectFill(rp, x1, y1, x2, y2);
+    console_erase_rect(unit, rp, x1, y1, x2, y2);
 
     if (unit->visible_text && unit->cu.cu_YCP >= 0 && unit->cu.cu_YCP < unit->text_rows) {
         ULONG col;
@@ -2769,9 +2789,7 @@ static void console_clear_line(struct LxaConUnit *unit)
     x2 = unit->cu.cu_XRExtant;
     y2 = y1 + unit->cu.cu_YRSize - 1;
     
-    SetAPen(rp, unit->erase_pen);
-    SetDrMd(rp, JAM2);
-    RectFill(rp, x1, y1, x2, y2);
+    console_erase_rect(unit, rp, x1, y1, x2, y2);
 
     if (unit->visible_text && unit->cu.cu_YCP >= 0 && unit->cu.cu_YCP < unit->text_rows) {
         console_clear_visible_line(unit, unit->cu.cu_YCP);
@@ -2802,9 +2820,7 @@ static void console_clear_to_eos(struct LxaConUnit *unit)
         WORD x2 = unit->cu.cu_XRExtant;
         WORD y2 = unit->cu.cu_YRExtant;
         
-        SetAPen(rp, unit->erase_pen);
-        SetDrMd(rp, JAM2);
-        RectFill(rp, x1, y1, x2, y2);
+        console_erase_rect(unit, rp, x1, y1, x2, y2);
     }
 
     if (unit->visible_text) {
@@ -2844,9 +2860,7 @@ static void console_clear_to_bos(struct LxaConUnit *unit)
         WORD x2 = unit->cu.cu_XRExtant;
         WORD y2 = unit->cu.cu_YROrigin + (unit->cu.cu_YCP * unit->cu.cu_YRSize) - 1;
         
-        SetAPen(rp, unit->erase_pen);
-        SetDrMd(rp, JAM2);
-        RectFill(rp, x1, y1, x2, y2);
+        console_erase_rect(unit, rp, x1, y1, x2, y2);
     }
     
     /* Then clear from start of line to cursor */
@@ -2923,6 +2937,7 @@ static void console_clear_display(struct LxaConUnit *unit)
     if (!unit || !unit->cu.cu_Window || !unit->cu.cu_Window->RPort) return;
 
     console_clear_text_area(unit);
+    console_pens_changed(unit, TRUE);
 
     if (unit->visible_text) {
         console_fill_chars(unit->visible_text,
@@ -2960,7 +2975,7 @@ static void console_invert_cursor(struct LxaConUnit *unit)
         x2 > interior.MaxX || y2 > interior.MaxY)
         return;
 
-    console_begin_draw(rp, &save);
+    console_begin_draw(rp, &save, 0xFF);
     SetDrMd(rp, COMPLEMENT);
     SetAPen(rp, 1);
     if (unit->cursor_ghosted) {
@@ -3000,6 +3015,23 @@ static void console_hide_cursor(struct LxaConUnit *unit)
 
     console_invert_cursor(unit);
     unit->cursor_drawn = FALSE;
+}
+
+/* the default pens, draw mode and style */
+static void console_reset_rendition(struct LxaConUnit *unit)
+{
+    unit->cu.cu_FgPen = 1;
+    unit->cu.cu_BgPen = 0;
+    unit->cu.cu_DrawMode = JAM2;
+    unit->cu.cu_AlgoStyle = 0;
+    unit->sgr_bold = FALSE;
+    unit->sgr_faint = FALSE;
+    unit->sgr_italic = FALSE;
+    unit->sgr_underline = FALSE;
+    unit->sgr_inverse = FALSE;
+    unit->sgr_concealed = FALSE;
+    unit->saved_fg = 1;
+    unit->saved_bg = 0;
 }
 
 /*
@@ -3125,6 +3157,8 @@ static void console_process_csi(struct LxaConUnit *unit, char final)
             switch (mode) {
                 case 0:  /* Clear from cursor to end of screen */
                     console_clear_to_eos(unit);
+                    if (unit->cu.cu_XCP == 0 && unit->cu.cu_YCP == 0)
+                        console_pens_changed(unit, TRUE);
                     break;
                 case 1:  /* Clear from start of screen to cursor */
                     console_clear_to_bos(unit);
@@ -3447,6 +3481,7 @@ static void console_process_csi(struct LxaConUnit *unit, char final)
                     unit->erase_pen = 0;
                 else if (params[0] >= 0 && params[0] <= 7)
                     unit->erase_pen = params[0];
+                console_pens_changed(unit, FALSE);
                 break;
             }
             for (int i = 0; i < nparams || nparams == 0; i++) {
@@ -3455,18 +3490,7 @@ static void console_process_csi(struct LxaConUnit *unit, char final)
                     break;      /* probe console/params */
                 switch (p) {
                     case 0:   /* Reset all attributes */
-                        unit->cu.cu_FgPen = 1;
-                        unit->cu.cu_BgPen = 0;
-                        unit->cu.cu_DrawMode = JAM2;
-                        unit->cu.cu_AlgoStyle = 0;
-                        unit->sgr_bold = FALSE;
-                        unit->sgr_faint = FALSE;
-                        unit->sgr_italic = FALSE;
-                        unit->sgr_underline = FALSE;
-                        unit->sgr_inverse = FALSE;
-                        unit->sgr_concealed = FALSE;
-                        unit->saved_fg = 1;
-                        unit->saved_bg = 0;
+                        console_reset_rendition(unit);
                         break;
                     case 1:   /* Bold/bright */
                         /* AmigaOS 3.1: soft style FSF_BOLD, pens unchanged */
@@ -3539,6 +3563,7 @@ static void console_process_csi(struct LxaConUnit *unit, char final)
                 }
                 if (nparams == 0) break;  /* Exit after handling reset with no params */
             }
+            console_pens_changed(unit, FALSE);
             break;
         }
         
@@ -3752,10 +3777,10 @@ static void console_process_char(struct LxaConUnit *unit, char c)
         } else if (uc == 'c') {
             /* ESC c - Reset to Initial State */
             unit->esc_active = FALSE;
-            unit->cu.cu_FgPen = 1;
-            unit->cu.cu_BgPen = 0;
-            unit->cu.cu_DrawMode = JAM2;
+            console_reset_rendition(unit);
+            unit->erase_pen = 0;
             unit->lf_mode = TRUE;
+            console_clear_display(unit);
         } else {
             /* Unknown ESC sequence, ignore */
             unit->esc_active = FALSE;
@@ -3868,7 +3893,7 @@ static void __g_lxa_console_Open ( register struct Library   *dev   __asm("a6"),
         if (window->RPort) {
             struct RastPort save;
 
-            console_begin_draw(window->RPort, &save);
+            console_begin_draw(window->RPort, &save, 0xFF);
             console_clear_text_area(unit);
             console_end_draw(window->RPort, &save);
         }
@@ -4076,7 +4101,7 @@ static BPTR __g_lxa_console_BeginIO ( register struct Library   *dev   __asm("a6
                 struct RastPort save;
 
                 if (wrp)
-                    console_begin_draw(wrp, &save);
+                    console_begin_draw(wrp, &save, (UBYTE)unit->cu.cu_Mask);
 
                 /* Process each character */
                 for (LONG i = 0; i < len; i++) {

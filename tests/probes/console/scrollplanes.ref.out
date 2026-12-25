@@ -1,0 +1,64 @@
+-- operations of a new unit
+  line feed: 61616160 mask=1
+  reverse index: 61616161 mask=1
+  scroll up: 70707060 mask=1
+  scroll down: 60707070 mask=1
+  insert line: 70616161 mask=1
+  delete line: 70616160 mask=1
+  insert character: 60707070 mask=1
+  delete character: 60707070 mask=1
+  erase line: 00707070 mask=1
+  erase display: 70000000 mask=1
+  clear: 00000000 mask=1
+  text: 70707070 mask=1
+  text's background: 60707070 mask=1
+-- line feed after a colour was set
+  pen 0: 61616160 mask=1
+  pen 1: 61616160 mask=1
+  pen 2: 07070700 mask=255
+  pen 3: 07070700 mask=255
+  pen 4: 07070700 mask=255
+  cell colour 2: 07070700 mask=255
+  cell colour 4: 07070700 mask=255
+  background 2: 07070702 mask=255
+  background 4: 07070704 mask=255
+  inverse: 61616160 mask=1
+  bold: 61616160 mask=1
+  concealed: 61616160 mask=1
+  pen 2 with text: 07070700 mask=255
+-- ... and taken back
+  pen 2, 1: 07070700 mask=255
+  pen 2, text, 1: 07070700 mask=255
+  pen 2, 39: 07070700 mask=255
+  pen 2, 0m: 07070700 mask=255
+  cell colour 2, 0m: 07070700 mask=255
+  background 2, 0: 07070700 mask=255
+  pen 4, text, 0m, clear: 61616160 mask=1
+  pen 4, text, 0m, home, erase: 61616160 mask=1
+  pen 4, text, 0m, erase from row 2: 07070700 mask=255
+  pen 4, text, 0m, erase from column 2: 07070700 mask=255
+  pen 4, text, 0m, erase line: 07070700 mask=255
+  pen 4, home, erase: 07070700 mask=255
+  pen 4, clear, 0m: 07070700 mask=255
+  cell colour 4, clear: 07070700 mask=255
+  pen 4, text, reset: 61616160 mask=1
+  pen 2, 4, 1: 07070700 mask=255
+-- other operations after pen 2
+  scroll up: 70707000 mask=255
+  insert line: 70070707 mask=255
+  insert character: 00707070 mask=255
+  erase line: 00707070 mask=255
+  erase display: 70000000 mask=255
+  clear: 00000000 mask=255
+-- and background 2
+  line feed: 07070702 mask=255
+  erase line: 20707070 mask=255
+  clear: 22222222 mask=255
+-- reset
+  reset: 00000000 mask=1
+  reset, pen 2, background 4: 00000000 mask=1
+  XCP=0 YCP=0 FgPen=1 BgPen=0 DrawMode=1 AlgoStyle=0
+-- a visible cursor
+  line feed: 61616160 mask=1
+-- the window's pens
+  line feed: 61616160 mask=1
