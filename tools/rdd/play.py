@@ -1,11 +1,14 @@
 """Use a catalogued app interactively (Phase 281).
 
-    cd tools && python3 -m rdd play <App> [--reset] [--rtg]
+    cd tools && python3 -m rdd play <App> [--reset] [--rtg] [--rootless]
 
 The app is copied once to ${XDG_DATA_HOME:-~/.local/share}/lxa/play/<dir>
 and lxa runs it there, so what the user saves stays; a later start reuses
 the copy.  --reset renames the copy to <dir>.bak-<timestamp> and takes a
 fresh one.  Nothing is ever deleted, and the corpus is never written to.
+
+The whole Amiga screen is shown in one host window (lxa --screen);
+--rootless gives each window on the Workbench a host window of its own.
 """
 
 import argparse
@@ -56,9 +59,9 @@ def load_manifest(name):
     return manifest
 
 
-def command(manifest, app_dir, lxa, rtg=False):
+def command(manifest, app_dir, lxa, rtg=False, rootless=False):
     """The lxa command line that runs the app in the host directory `app_dir`."""
-    cmd = [lxa] + (["--rtg"] if rtg else [])
+    cmd = [lxa, "--rootless" if rootless else "--screen"] + (["--rtg"] if rtg else [])
     for name, rel, add in manifest_assigns(manifest):
         cmd += ["--assign-add" if add else "--assign",
                 "%s=%s" % (name, os.path.normpath(os.path.join(app_dir, rel)))]
@@ -137,7 +140,7 @@ def _make_writable_and_remove(path):
     shutil.rmtree(path)
 
 
-def start(name, reset=False, rtg=False):
+def start(name, reset=False, rtg=False, rootless=False):
     """Prepare the copy, say where things are and become lxa."""
     manifest = load_manifest(name)
     if not manifest.get("executable"):
@@ -151,7 +154,7 @@ def start(name, reset=False, rtg=False):
         raise PlayError("%s is gone from %s; `--reset` takes a fresh copy and keeps this one as a backup"
                         % (manifest["executable"], copy))
     lxa = os.path.join(ROOT, LXA)
-    cmd = command(manifest, copy, lxa, rtg=rtg)
+    cmd = command(manifest, copy, lxa, rtg=rtg, rootless=rootless)
     cmd[1:1] = ["-r", os.path.join(ROOT, ROM)]     # the ROM of this build, whatever config.ini says
     if backup:
         print("The old copy is kept in %s" % backup)
@@ -170,9 +173,11 @@ def main(argv):
     ap.add_argument("app", help="name of a manifest in apps/")
     ap.add_argument("--reset", action="store_true", help="rename the private copy and take a fresh one")
     ap.add_argument("--rtg", action="store_true", help="with an RTG graphics board (lxa --rtg)")
+    ap.add_argument("--rootless", action="store_true",
+                    help="a host window for each window on the Workbench instead of the whole Amiga screen in one")
     a = ap.parse_args(argv)
     try:
-        return start(a.app, reset=a.reset, rtg=a.rtg)
+        return start(a.app, reset=a.reset, rtg=a.rtg, rootless=a.rootless)
     except (PlayError, OSError) as e:
         print("rdd play: %s" % e, file=sys.stderr)
         return 1

@@ -59,6 +59,12 @@ class PlayTest(unittest.TestCase):
         self.assertNotIn("--rtg", cmd)
         self.assertIn("--rtg", play.command(KP, "/c/kickpascal2", "/b/lxa", rtg=True))
 
+    def test_the_whole_screen_unless_rootless(self):
+        for argv, given, other in (([], "--screen", "--rootless"), (["--rootless"], "--rootless", "--screen")):
+            cmd = self.run_play(["kickpascal2"] + argv)[3][0][0][1]
+            self.assertIn(given, cmd)
+            self.assertNotIn(other, cmd)
+
     def test_second_start_keeps_user_files(self):
         copy, backup, fresh = self.prepare()
         self.assertEqual((copy, backup, fresh), (os.path.join(self.root, "kickpascal2"), None, True))
