@@ -1,0 +1,37 @@
+-- console.device, a read is pending
+ length=1: =1 "a"
+ length=2: =2 "bc"
+ length=8: =8 "cdefghij"
+ length=9: =9 "defghijkl"
+ length=16: =16 "efghijklmnopqrst"
+ length=17: =17 "fghijklmnopqrstuv"
+ length=40: =40 "ghijklmnopqrstuvwxyzabcdefghijklmnopqrst"
+ length=200: =200 "hijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxy"
+-- console.device, read afterwards
+all: =52 "bccdefghijdefghijklefghijklmnopqrstfghijklmnopqrstuv"
+-- IDCMP_VANILLAKEY
+ length=1 vanilla 0x61
+ length=2 raw 0x02
+ length=8 raw 0x03
+ length=9 raw 0x04
+ length=16 raw 0x05
+ length=17 raw 0x06
+ length=40 raw 0x07
+ length=200 raw 0x08
+-- string gadget
+ length=1: =1 "a"
+ pos=1
+ length=2: =1 "a"
+ pos=1
+ length=8: =1 "a"
+ pos=1
+ length=9: =1 "a"
+ pos=1
+ length=16: =1 "a"
+ pos=1
+ length=17: =1 "a"
+ pos=1
+ length=40: =1 "a"
+ pos=1
+ length=200: =1 "a"
+ pos=1

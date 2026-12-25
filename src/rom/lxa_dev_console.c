@@ -93,6 +93,8 @@ struct LxaConUnit {
     char   input_buf[INPUT_BUF_LEN];
     UWORD  input_head;           /* Write position */
     UWORD  input_tail;           /* Read position */
+    UBYTE  mapped[255];          /* what the keymap gives for a key: a string's length is a byte
+                                  * (probe intuition/keystrings) */
     BOOL   line_mode;            /* cooked: echo and line editing for the CON: handler,
                                   * _console_SetMode(); a program's own unit has neither
                                   * (probe console/rawread) */
@@ -1871,10 +1873,10 @@ static void console_process_input(struct LxaConUnit *unit)
                 /* held: only for a read that is waiting (AmigaOS 3.1, probe
                  * console/keyrepeat); here keys are taken when a read starts */
                 if (!(qualifier & IEQUALIFIER_REPEAT) || unit->pending_read) {
-                    UBYTE mapped[16];
+                    UBYTE *mapped = unit->mapped;
                     WORD mapped_len = console_map_rawkey(unit, rawkey, qualifier,
                                                          imsg->IAddress ? *(ULONG *)imsg->IAddress : 0,
-                                                         mapped, sizeof(mapped));
+                                                         mapped, sizeof(unit->mapped));
 
                     DPRINTF(LOG_DEBUG, "_console: key conversion -> len=%d first=0x%02x\n",
                             mapped_len,

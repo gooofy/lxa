@@ -5100,7 +5100,8 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
     g_prev_abs_mouse_y = mouseY;
 }
 
-/* the character a key gives with the default keymap; 0: none, or several */
+/* the character a key gives with the default keymap; 0: none, or several, which
+ * Intuition ignores whatever their number (AmigaOS 3.1, probe intuition/keystrings) */
 static UBYTE _intuition_map_key(struct InputEvent *event)
 {
     UBYTE buf[8];
