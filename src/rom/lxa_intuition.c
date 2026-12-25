@@ -13579,7 +13579,10 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
      *  - PROPNEWLOOK: a 1 pixel pen 1 frame around a pen 1/0 dither
      *    (pen 1 where x + y is odd), a pen 2 knob with pen 1 ends along each
      *    free axis; PROPBORDERLESS drops the frame and the knob gets a pen 1
-     *    right column and bottom row instead.
+     *    right column and bottom row instead.  In a window border the
+     *    border's own pen takes the place of the pens 0 and 2, and the
+     *    PROPBORDERLESS knob gets a shine left column and top row as well
+     *    (probe intuition/propborder).
      */
     if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_PROPGADGET && gad->SpecialInfo &&
         width > 0 && height > 0)
@@ -13590,6 +13593,13 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
         WORD x1 = (WORD)(left + width - 1), y1 = (WORD)(top + height - 1);
         BOOL newlook = (pi->Flags & PROPNEWLOOK) != 0;
         BOOL borderless = (pi->Flags & PROPBORDERLESS) != 0;
+        BOOL in_border = !req && window && (gad->Activation & (GACT_RIGHTBORDER | GACT_LEFTBORDER |
+                                                              GACT_TOPBORDER | GACT_BOTTOMBORDER));
+        UWORD ground = 0, knob_pen = 2;
+
+        if (in_border)
+            ground = knob_pen = _intuition_screen_pens(window->WScreen)
+                                    [(window->Flags & WFLG_WINDOWACTIVE) ? FILLPEN : BACKGROUNDPEN];
 
         _prop_layout(pi, (WORD)width, (WORD)height, &pl);
         pi->CWidth = (UWORD)width;
@@ -13614,7 +13624,7 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
                 static const UWORD dither[2] = { 0x5555, 0xAAAA };
                 SetAfPt(rp, (UWORD *)dither, 1);
                 SetAPen(rp, 1);
-                SetBPen(rp, 0);
+                SetBPen(rp, ground);
                 RectFill(rp, x0, y0, x1, y1);
                 SetAfPt(rp, NULL, 0);
             }
@@ -13654,8 +13664,14 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
                 }
                 else
                 {
-                    SetAPen(rp, 2);
+                    SetAPen(rp, knob_pen);
                     RectFill(rp, kx0, ky0, kx1, ky1);
+                    if (borderless && in_border)
+                    {
+                        SetAPen(rp, _intuition_screen_pens(window->WScreen)[SHINEPEN]);
+                        RectFill(rp, kx0, ky0, kx1, ky0);
+                        RectFill(rp, kx0, ky0, kx0, ky1);
+                    }
                     SetAPen(rp, 1);
                     if (borderless)
                     {
