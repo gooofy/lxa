@@ -236,7 +236,10 @@ static BOOL console_load_default_keymap(struct KeyMap *dest)
     return FALSE;
 }
 
-static WORD console_map_rawkey(struct LxaConUnit *unit, UWORD rawkey, UWORD qualifier,
+/* prev: the keys pressed before (ie_Prev1DownCode ...), for dead keys; 0: none.
+ * What the keymap gives nothing for is nothing: repeats of keys that do not
+ * repeat, keys without a character (AmigaOS 3.1, probe console/keyrepeat) */
+static WORD console_map_rawkey(struct LxaConUnit *unit, UWORD rawkey, UWORD qualifier, ULONG prev,
                                STRPTR buffer, LONG length)
 {
     struct Library *KeymapBase;
@@ -258,17 +261,13 @@ static WORD console_map_rawkey(struct LxaConUnit *unit, UWORD rawkey, UWORD qual
         event.ie_Class = IECLASS_RAWKEY;
         event.ie_Code = rawkey;
         event.ie_Qualifier = qualifier;
+        event.ie_EventAddress = (APTR)prev;
 
         result = MapRawKey(&event, buffer, length, map);
         CloseLibrary(KeymapBase);
-
-        if (result > 0) {
-            return result;
-        }
+        return result > 0 ? result : 0;
     }
-
-    buffer[0] = U_rawkeyToVanilla(rawkey, qualifier);
-    return buffer[0] ? 1 : 0;
+    return 0;
 }
 
 /*
@@ -1558,231 +1557,6 @@ static void console_emit_raw_event_report(struct LxaConUnit *unit,
 #define IEQUALIFIER_RSHIFT  0x0002
 #define IEQUALIFIER_SHIFT   (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT)
 
-/*
- * Handle special key and generate CSI sequence
- * Returns TRUE if the key was handled as a special key
- */
-static BOOL handle_special_key(struct LxaConUnit *unit, UWORD rawkey, UWORD qualifier)
-{
-    BOOL shifted = (qualifier & IEQUALIFIER_SHIFT) != 0;
-    char seq[8];
-    
-    switch (rawkey) {
-        /* Arrow keys - RKRM documented sequences */
-        case RAWKEY_UP:
-            if (shifted) {
-                /* Shifted Up: CSI T (scroll up) */
-                seq[0] = 0x9B;
-                seq[1] = 'T';
-                seq[2] = '\0';
-            } else {
-                /* Unshifted Up: CSI A */
-                seq[0] = 0x9B;
-                seq[1] = 'A';
-                seq[2] = '\0';
-            }
-            input_buf_put_string(unit, seq);
-            return TRUE;
-            
-        case RAWKEY_DOWN:
-            if (shifted) {
-                /* Shifted Down: CSI S (scroll down) */
-                seq[0] = 0x9B;
-                seq[1] = 'S';
-                seq[2] = '\0';
-            } else {
-                /* Unshifted Down: CSI B */
-                seq[0] = 0x9B;
-                seq[1] = 'B';
-                seq[2] = '\0';
-            }
-            input_buf_put_string(unit, seq);
-            return TRUE;
-            
-        case RAWKEY_RIGHT:
-            if (shifted) {
-                /* Shifted Right: CSI <space>@ (word right) */
-                seq[0] = 0x9B;
-                seq[1] = ' ';
-                seq[2] = '@';
-                seq[3] = '\0';
-            } else {
-                /* Unshifted Right: CSI C */
-                seq[0] = 0x9B;
-                seq[1] = 'C';
-                seq[2] = '\0';
-            }
-            input_buf_put_string(unit, seq);
-            return TRUE;
-            
-        case RAWKEY_LEFT:
-            if (shifted) {
-                /* Shifted Left: CSI <space>A (word left) */
-                seq[0] = 0x9B;
-                seq[1] = ' ';
-                seq[2] = 'A';
-                seq[3] = '\0';
-            } else {
-                /* Unshifted Left: CSI D */
-                seq[0] = 0x9B;
-                seq[1] = 'D';
-                seq[2] = '\0';
-            }
-            input_buf_put_string(unit, seq);
-            return TRUE;
-            
-        /* Function keys F1-F10 */
-        case RAWKEY_F1:
-        case RAWKEY_F2:
-        case RAWKEY_F3:
-        case RAWKEY_F4:
-        case RAWKEY_F5:
-        case RAWKEY_F6:
-        case RAWKEY_F7:
-        case RAWKEY_F8:
-        case RAWKEY_F9:
-        case RAWKEY_F10:
-            {
-                /* F1 = 0~, F2 = 1~, ..., F10 = 9~ (unshifted)
-                   F1 = 10~, F2 = 11~, ..., F10 = 19~ (shifted) */
-                int fnum = rawkey - RAWKEY_F1;  /* 0-9 */
-                seq[0] = 0x9B;
-                if (shifted) {
-                    seq[1] = '1';
-                    seq[2] = '0' + fnum;
-                    seq[3] = '~';
-                    seq[4] = '\0';
-                } else {
-                    seq[1] = '0' + fnum;
-                    seq[2] = '~';
-                    seq[3] = '\0';
-                }
-                input_buf_put_string(unit, seq);
-            }
-            return TRUE;
-            
-        /* Help key */
-        case RAWKEY_HELP:
-            /* Help: CSI ?~ */
-            seq[0] = 0x9B;
-            seq[1] = '?';
-            seq[2] = '~';
-            seq[3] = '\0';
-            input_buf_put_string(unit, seq);
-            return TRUE;
-            
-        /* Delete key - outputs DEL character */
-        case RAWKEY_DEL:
-            input_buf_put(unit, 0x7F);
-            return TRUE;
-        
-        /* F11, F12 (101-key keyboards) */
-        case RAWKEY_F11:
-            /* F11 = 20~ (unshifted), 30~ (shifted) */
-            seq[0] = 0x9B;
-            if (shifted) {
-                seq[1] = '3';
-                seq[2] = '0';
-            } else {
-                seq[1] = '2';
-                seq[2] = '0';
-            }
-            seq[3] = '~';
-            seq[4] = '\0';
-            input_buf_put_string(unit, seq);
-            return TRUE;
-            
-        case RAWKEY_F12:
-            /* F12 = 21~ (unshifted), 31~ (shifted) */
-            seq[0] = 0x9B;
-            if (shifted) {
-                seq[1] = '3';
-                seq[2] = '1';
-            } else {
-                seq[1] = '2';
-                seq[2] = '1';
-            }
-            seq[3] = '~';
-            seq[4] = '\0';
-            input_buf_put_string(unit, seq);
-            return TRUE;
-            
-        /* 101-key extended keys */
-        case RAWKEY_INSERT:
-            /* Insert: CSI 40~ (unshifted), CSI 50~ (shifted) */
-            seq[0] = 0x9B;
-            if (shifted) {
-                seq[1] = '5';
-            } else {
-                seq[1] = '4';
-            }
-            seq[2] = '0';
-            seq[3] = '~';
-            seq[4] = '\0';
-            input_buf_put_string(unit, seq);
-            return TRUE;
-            
-        case RAWKEY_PAGEUP:
-            /* Page Up: CSI 41~ (unshifted), CSI 51~ (shifted) */
-            seq[0] = 0x9B;
-            if (shifted) {
-                seq[1] = '5';
-            } else {
-                seq[1] = '4';
-            }
-            seq[2] = '1';
-            seq[3] = '~';
-            seq[4] = '\0';
-            input_buf_put_string(unit, seq);
-            return TRUE;
-            
-        case RAWKEY_PAGEDOWN:
-            /* Page Down: CSI 42~ (unshifted), CSI 52~ (shifted) */
-            seq[0] = 0x9B;
-            if (shifted) {
-                seq[1] = '5';
-            } else {
-                seq[1] = '4';
-            }
-            seq[2] = '2';
-            seq[3] = '~';
-            seq[4] = '\0';
-            input_buf_put_string(unit, seq);
-            return TRUE;
-            
-        case RAWKEY_HOME:
-            /* Home: CSI 44~ (unshifted), CSI 54~ (shifted) */
-            seq[0] = 0x9B;
-            if (shifted) {
-                seq[1] = '5';
-            } else {
-                seq[1] = '4';
-            }
-            seq[2] = '4';
-            seq[3] = '~';
-            seq[4] = '\0';
-            input_buf_put_string(unit, seq);
-            return TRUE;
-            
-        case RAWKEY_END:
-            /* End: CSI 45~ (unshifted), CSI 55~ (shifted) */
-            seq[0] = 0x9B;
-            if (shifted) {
-                seq[1] = '5';
-            } else {
-                seq[1] = '4';
-            }
-            seq[2] = '5';
-            seq[3] = '~';
-            seq[4] = '\0';
-            input_buf_put_string(unit, seq);
-            return TRUE;
-            
-        default:
-            return FALSE;
-    }
-}
-
 static BOOL console_handle_raw_event_message(struct LxaConUnit *unit,
                                              struct IntuiMessage *imsg)
 {
@@ -2094,15 +1868,12 @@ static void console_process_input(struct LxaConUnit *unit)
                 DPRINTF(LOG_DEBUG, "_console: RAWKEY 0x%02x qual=0x%04x\n",
                         rawkey, qualifier);
                 
-                /* First check for special keys (arrows, function keys, etc.)
-                 * that generate CSI sequences instead of ASCII characters */
-                if (handle_special_key(unit, rawkey, qualifier)) {
-                    /* Special key handled - CSI sequence added to input buffer */
-                    redraw_cursor = TRUE;
-                    DPRINTF(LOG_DEBUG, "_console: Special key handled\n");
-                } else {
+                /* held: only for a read that is waiting (AmigaOS 3.1, probe
+                 * console/keyrepeat); here keys are taken when a read starts */
+                if (!(qualifier & IEQUALIFIER_REPEAT) || unit->pending_read) {
                     UBYTE mapped[16];
                     WORD mapped_len = console_map_rawkey(unit, rawkey, qualifier,
+                                                         imsg->IAddress ? *(ULONG *)imsg->IAddress : 0,
                                                          mapped, sizeof(mapped));
 
                     DPRINTF(LOG_DEBUG, "_console: key conversion -> len=%d first=0x%02x\n",
