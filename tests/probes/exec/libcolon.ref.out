@@ -1,0 +1,44 @@
+-- PROGDIR:lxaprobe.library
+a requester = FALSE
+the opener is back = TRUE
+opened = TRUE
+-- PROGDIR:Classes/abPROGDIR:Classes/
+a requester = FALSE
+the opener is back = TRUE
+opened = FALSE
+-- PROGDIR:lxanovol:lxaprobe.library
+a requester = FALSE
+the opener is back = TRUE
+opened = FALSE
+-- PROGDIR:T:lxaprobe.library
+a requester = FALSE
+the opener is back = TRUE
+opened = FALSE
+-- PROGDIR::lxaprobe.library
+a requester = FALSE
+the opener is back = TRUE
+opened = FALSE
+-- T:lxanovol:lxaprobe.library
+a requester = FALSE
+the opener is back = TRUE
+opened = FALSE
+Lock = FALSE
+IoErr = 205
+Open = FALSE
+IoErr = 205
+-- T:T:lxaprobe.library
+a requester = FALSE
+the opener is back = TRUE
+opened = FALSE
+Lock = FALSE
+IoErr = 205
+Open = FALSE
+IoErr = 205
+-- T:lxaprobe_dir/x:lxaprobe.library
+a requester = FALSE
+the opener is back = TRUE
+opened = FALSE
+Lock = FALSE
+IoErr = 205
+Open = FALSE
+IoErr = 205

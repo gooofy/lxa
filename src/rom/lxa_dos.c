@@ -3028,7 +3028,7 @@ BPTR _dos_LockLVO ( register struct DosLibrary * __libBase __asm("a6"),
             ;
         if (*c != ':' || c == (const char *)___name)
             return l;
-        LPRINTF(LOG_INFO, "DBGVOLREQ %s\n", ___name);
+        DPRINTF(LOG_DEBUG, "_dos: Lock(): asking for the volume of %s\n", ___name);
         if (_dos_ErrorReport(DOSBase, ERROR_DEVICE_NOT_MOUNTED, REPORT_INSERT, (ULONG)___name, NULL) != DOSFALSE)
             return 0;
     }

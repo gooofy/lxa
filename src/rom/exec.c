@@ -4808,8 +4808,16 @@ static BPTR exec_load_library_file (struct LibLoad *load)
     i = exec_prefix_len (name, "progdir:");
     if (i && me->pr_HomeDir)
     {
-        BPTR old = CurrentDir (me->pr_HomeDir);
+        const char *c;
+        BPTR old;
 
+        /* Only the first colon ends a device name: the rest is for the file
+         * system, not another volume (probe exec/libcolon) */
+        for (c = name + i; *c; c++)
+            if (*c == ':')
+                return 0;
+
+        old = CurrentDir (me->pr_HomeDir);
         segList = exec_load_file (load, "", name + i);
         CurrentDir (old);
         return segList;
