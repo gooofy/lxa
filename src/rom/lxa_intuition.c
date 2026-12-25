@@ -5350,6 +5350,13 @@ static VOID _intuition_process_input_events(struct IntuitionBase *IntuitionBase,
 
         screen = _intuition_resolve_input_screen(IntuitionBase, &current_event, mouseX, mouseY);
         _intuition_update_input_snapshot(IntuitionBase, mouseX, mouseY);
+        /* from here on: the position on the screen (3.1, probe
+         * intuition/screendrag) */
+        if (screen)
+        {
+            mouseX -= screen->LeftEdge;
+            mouseY -= screen->TopEdge;
+        }
         window = _intuition_resolve_input_window(IntuitionBase, screen, mouseX, mouseY);
 
         switch (current_event.ie_Class)
@@ -9106,7 +9113,7 @@ static void _cg_timer(void)
     memset(&ie, 0, sizeof(ie));
     ie.ie_Class = IECLASS_TIMER;
     ie.ie_Qualifier = g_current_qualifier;
-    _cg_handleinput(&ie, IntuitionBase->MouseX, IntuitionBase->MouseY);
+    _cg_handleinput(&ie, g_cg_win->WScreen->MouseX, g_cg_win->WScreen->MouseY);
 }
 
 VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
@@ -9210,15 +9217,20 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
          * Screen->MouseX/Y to find the toolbar button it is released on) */
         _intuition_update_input_snapshot(IntuitionBase, mouseX, mouseY);
         
-        /* Find the window at the mouse position */
-        window = _find_window_at_pos(screen, mouseX, mouseY);
-
         input_event.ie_NextEvent = NULL;
         input_event.ie_SubClass = 0;
         input_event.ie_Code = 0;
         input_event.ie_Qualifier = 0;
         input_event.ie_X = mouseX;
         input_event.ie_Y = mouseY;      /* (one field with ie_EventAddress) */
+
+        /* from here on: the position on the screen (3.1, probe
+         * intuition/screendrag) */
+        mouseX -= screen->LeftEdge;
+        mouseY -= screen->TopEdge;
+
+        /* Find the window at the mouse position */
+        window = _find_window_at_pos(screen, mouseX, mouseY);
         
         DPRINTF(LOG_DEBUG, "_intuition: ProcessInputEvents: mouse=(%d,%d) window=0x%08lx firstWin=0x%08lx\n",
                 mouseX, mouseY, (ULONG)window, (ULONG)screen->FirstWindow);
@@ -10218,9 +10230,17 @@ struct Screen * _intuition_OpenScreen ( register struct IntuitionBase * Intuitio
         }
     }
 
-    /* Link screen into IntuitionBase screen list (at front) */
-    screen->NextScreen = IntuitionBase->FirstScreen;
-    IntuitionBase->FirstScreen = screen;
+    /* Link screen into IntuitionBase screen list: at the front, or behind
+     * all others (probe intuition/screendrag) */
+    {
+        struct Screen **link = &IntuitionBase->FirstScreen;
+
+        if (newScreen->Type & SCREENBEHIND)
+            while (*link)
+                link = &(*link)->NextScreen;
+        screen->NextScreen = *link;
+        *link = screen;
+    }
     if (!(screen->ViewPort.Modes & VP_HIDE))
         _intuition_rtg_show_front(IntuitionBase, screen);
     /* ... and its ViewPort into Intuition's View (ViewAddress()): newest
@@ -13892,7 +13912,7 @@ LONG _intuition_ActivateGadget ( register struct IntuitionBase * IntuitionBase _
             _string_gadget_leave(g_active_window, g_active_gadget);
             _set_active_gadget(NULL, NULL);
         }
-        _cg_goactive(window, requester, gadget, NULL, IntuitionBase->MouseX, IntuitionBase->MouseY);
+        _cg_goactive(window, requester, gadget, NULL, window->WScreen->MouseX, window->WScreen->MouseY);
         return g_cg_gad == gadget;
     }
     _cg_abort_window(NULL);

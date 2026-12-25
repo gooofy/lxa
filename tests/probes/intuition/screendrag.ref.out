@@ -1,0 +1,28 @@
+opened behind: workbench custom
+to front: custom workbench
+to back: workbench custom
+click 5,25
+  A button 0x68 at 5,5
+  A button 0xe8 at 5,5
+  screen 5,25
+click 30,60
+  A gadget at 30,40
+  A button 0xe8 at 30,40
+  screen 30,60
+TopEdge = 40
+click 5,25
+  A button 0x68 at 5,5
+  A button 0xe8 at 5,5
+  screen 5,25
+click 30,60
+  A gadget at 30,40
+  A button 0xe8 at 30,40
+  screen 30,60
+click 5,90
+  A button 0x68 at 5,70
+  A button 0xe8 at 5,70
+  screen 5,90
+click 5,110
+  B button 0x68 at 5,10
+  B button 0xe8 at 5,10
+  screen 5,110
