@@ -141,7 +141,7 @@ python3 -m rdd play kickpascal2
 
 The first start copies the app to `${XDG_DATA_HOME:-~/.local/share}/lxa/play/<dir>`; later starts use that copy again, and the corpus is never written to. **Files you save from the program go into the copy**, into the program's own drawer unless you choose another one (KickPascal: `~/.local/share/lxa/play/kickpascal2/bin/KP2/`). lxa's log is `lxa.log` in `.../lxa/play/`.
 
-- `--reset` renames the copy to `<dir>.bak-<date>-<time>` and takes a fresh one. Nothing is deleted.
+- `--reset` renames the copy to `<dir>.bak-<date>-<time>` and takes a fresh one. Nothing is deleted. It refuses while the app runs from the copy.
 - `--rtg` adds the RTG graphics board (`lxa --rtg`).
 - The whole Amiga screen is shown in one host window (`lxa --screen`); `--rootless` gives each window on the Workbench a host window of its own.
 - Closing the host window ends lxa **without asking the program**: save first. Right Amiga (menu shortcuts) is Right Ctrl, the Menu key or the right Super key, see [Keyboard and Mouse](#keyboard-and-mouse).

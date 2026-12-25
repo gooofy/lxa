@@ -5,7 +5,8 @@
 The app is copied once to ${XDG_DATA_HOME:-~/.local/share}/lxa/play/<dir>
 and lxa runs it there, so what the user saves stays; a later start reuses
 the copy.  --reset renames the copy to <dir>.bak-<timestamp> and takes a
-fresh one.  Nothing is ever deleted, and the corpus is never written to.
+fresh one, but not while the app runs from it.  Nothing is ever deleted,
+and the corpus is never written to.
 
 The whole Amiga screen is shown in one host window (lxa --screen);
 --rootless gives each window on the Workbench a host window of its own.
@@ -13,6 +14,7 @@ The whole Amiga screen is shown in one host window (lxa --screen);
 
 import argparse
 import difflib
+import fcntl
 import glob
 import json
 import os
@@ -143,6 +145,20 @@ def prepare(manifest, source, root, reset=False, stamp=None):
     return copy, backup, True
 
 
+def lock(root, manifest, reset):
+    """A lock on the app's copy that lxa inherits through exec and that ends
+    with it: shared by all who use the copy, exclusive for `reset`."""
+    os.makedirs(root, exist_ok=True)
+    fd = os.open(os.path.join(root, ".%s.lock" % manifest["dir"]), os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB if reset else fcntl.LOCK_SH)
+    except BlockingIOError:
+        os.close(fd)
+        raise PlayError("%s is running: close it before --reset" % manifest["name"]) from None
+    os.set_inheritable(fd, True)
+    return fd
+
+
 def _make_writable_and_remove(path):
     """Delete an unfinished copy, which may have read-only directories."""
     for directory, _, _ in os.walk(path):
@@ -159,6 +175,7 @@ def start(name, reset=False, rtg=False, rootless=False):
     if missing:
         raise PlayError("lxa is not built (%s is missing): run ./build.sh in %s" % (missing[0], ROOT))
     root = play_root()
+    held = lock(root, manifest, reset)
     copy, backup, fresh = prepare(manifest, os.path.join(APPS_DIR, manifest["dir"]), root, reset=reset)
     if not appfiles.locate(copy, manifest["executable"]):
         raise PlayError("%s is gone from %s; `--reset` takes a fresh copy and keeps this one as a backup"
@@ -173,6 +190,8 @@ def start(name, reset=False, rtg=False, rootless=False):
     print("Closing the host window ends lxa without asking the program: save your work first.")
     print("Right Amiga (menu shortcuts) is Right Ctrl, the Menu key or the right Super key.")
     print("Log: %s" % os.path.join(root, "lxa.log"), flush=True)
+    if reset:
+        fcntl.flock(held, fcntl.LOCK_SH)
     os.chdir(root)      # lxa writes lxa.log into the current directory
     os.execv(lxa, cmd)
     return 0

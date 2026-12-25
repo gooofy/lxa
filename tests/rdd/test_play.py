@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -207,6 +208,42 @@ class PlayTest(unittest.TestCase):
         self.assertEqual((status, calls), (130, []))
         self.assertEqual(len(err.splitlines()), 1, err)
         self.assertEqual([n for n in os.listdir(self.root) if "partial" in n], [])
+
+    def test_no_reset_while_the_app_runs(self):
+        """The real thing: lxa is a program that waits, started by exec."""
+        root = self.built()
+        with open(os.path.join(root, play.LXA), "w") as f:
+            f.write("#!/bin/sh\necho running\nread line\n")
+        os.chmod(os.path.join(root, play.LXA), 0o755)
+        code = ("import sys; sys.path.insert(0, %r); from rdd import play; play.ROOT, play.APPS_DIR = %r, %r; "
+                "sys.exit(play.main(sys.argv[1:]))" % (os.path.join(play.ROOT, "tools"), root, self.apps))
+        env = dict(os.environ, XDG_DATA_HOME=os.path.join(self.tmp, "data"))
+
+        def run(*args):
+            return subprocess.Popen([sys.executable, "-c", code, "kickpascal2", *args], env=env, text=True,
+                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+        def running(p):
+            return any(line == "running\n" for line in iter(p.stdout.readline, ""))
+
+        first, second = run(), None
+        try:
+            self.assertTrue(running(first))
+            reset = run("--reset")
+            out, err = reset.communicate("\n", timeout=30)
+            self.assertEqual(reset.returncode, 1, out)
+            self.assertIn("running", err)
+            self.assertEqual([n for n in os.listdir(self.root) if ".bak-" in n], [])
+            second = run()
+            self.assertTrue(running(second))        # a second one may
+        finally:
+            for p in (first, second):
+                if p:
+                    p.communicate("\n", timeout=30)
+        reset = run("--reset")
+        out, err = reset.communicate("\n", timeout=30)
+        self.assertEqual((reset.returncode, err), (0, ""))
+        self.assertEqual(len([n for n in os.listdir(self.root) if ".bak-" in n]), 1)
 
     def test_problems_are_messages(self):
         for argv, kw, text in ((["nosuchapp"], {}, "nosuchapp"),
