@@ -2627,29 +2627,20 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
             RectFill(rp, mgl, mgt, mgl + gw - 1, mgt + gh2 - 1);
             if (si && si->Buffer)
             {
-                WORD len = gt_strlen(si->Buffer);
-                WORD disp = si->DispPos;
+                WORD fit = lxa_string_layout(rp, mg, lxa_string_box(rp, gw));
+                WORD disp = si->DispPos, tx = mgl + si->CLeft;
 
-                /* rendering takes the buffer as it is (AmigaOS 3.1) */
-                si->NumChars = len;
-                if (si->BufferPos > len)
-                    si->BufferPos = len;
-                WORD fit;
-
-                if (disp < 0 || disp > len)
-                    disp = 0;
-                fit = lxa_text_fit(rp, si->Buffer + disp, len - disp, gw);
                 SetAPen(rp, pens[TEXTPEN]);
                 SetBPen(rp, pens[BACKGROUNDPEN]);
                 SetDrMd(rp, JAM2);
-                Move(rp, mgl, mgt + rp->TxBaseline);
+                Move(rp, tx, mgt + rp->TxBaseline);
                 if (fit > 0)
                     Text(rp, si->Buffer + disp, fit);
                 if (mg->Flags & GFLG_SELECTED)
                 {
                     WORD pos = si->BufferPos - disp;
-                    WORD cx = mgl + ((pos > 0) ? TextLength(rp, si->Buffer + disp, pos) : 0);
-                    WORD cw = (si->BufferPos < len) ? TextLength(rp, si->Buffer + si->BufferPos, 1)
+                    WORD cx = tx + ((pos > 0) ? TextLength(rp, si->Buffer + disp, pos) : 0);
+                    WORD cw = (si->BufferPos < si->NumChars) ? TextLength(rp, si->Buffer + si->BufferPos, 1)
                                                     : TextLength(rp, (STRPTR)" ", 1);
                     SetDrMd(rp, COMPLEMENT);
                     RectFill(rp, cx, mgt, cx + cw - 1, mgt + gh2 - 1);

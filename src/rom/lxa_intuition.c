@@ -7882,6 +7882,66 @@ static VOID _string_update_longint(struct Gadget *gad)
 }
 
 /* the active string gadget loses the input focus (a click elsewhere) */
+/* width of the part of a string gadget that shows text: whole character cells
+ * with a fixed width font */
+WORD lxa_string_box(struct RastPort *rp, WORD width)
+{
+    UWORD cw = rp->TxWidth;
+
+    if (cw && rp->Font && !(rp->Font->tf_Flags & FPF_PROPORTIONAL))
+        width = (WORD)((UWORD)width / cw * cw);
+    return width;
+}
+
+/*
+ * What a string gadget shows (probes intuition/strwidth, strscroll, strgad):
+ * the buffer as it is now.  The cursor needs a cell of its own behind the last
+ * character; DispPos moves no further than needed to keep the cursor visible
+ * and the cells filled.  Sets NumChars, BufferPos, DispPos, DispCount and CLeft
+ * and returns the number of characters shown.
+ */
+WORD lxa_string_layout(struct RastPort *rp, struct Gadget *gad, WORD box)
+{
+    struct StringInfo *si = (struct StringInfo *)gad->SpecialInfo;
+    STRPTR buf = (STRPTR)si->Buffer;
+    WORD len = 0, disp, pos, fit, cursor, cell, used;
+
+    while (buf[len] != '\0' && len < si->MaxChars)
+        len++;
+    pos = si->BufferPos;
+    if (pos > len)
+        pos = len;
+    if (pos < 0)
+        pos = 0;
+    disp = si->DispPos;
+    if (disp < 0)
+        disp = 0;
+    if (disp > pos)
+        disp = pos;
+    cell = TextLength(rp, (STRPTR)" ", 1);
+    cursor = pos == len ? cell : TextLength(rp, buf + pos, 1);
+    while (disp < len && disp <= pos && TextLength(rp, buf + disp, (UWORD)(pos - disp)) + cursor > box)
+        disp++;
+    while (disp > 0 && TextLength(rp, buf + disp - 1, (UWORD)(len - disp + 1)) + (pos == len ? cell : 0) <= box)
+        disp--;
+    fit = lxa_text_fit(rp, buf + disp, (WORD)(len - disp), box);
+    if (fit < 0)
+        fit = 0;
+    used = (fit ? TextLength(rp, buf + disp, (UWORD)fit) : 0) + (pos == len ? cell : 0);
+
+    si->NumChars = len;
+    si->BufferPos = pos;
+    si->DispPos = disp;
+    si->DispCount = fit;
+    si->CLeft = 0;
+    si->CTop = 0;
+    if (gad->Activation & GACT_STRINGCENTER)
+        si->CLeft = (box - used) / 2;
+    else if (gad->Activation & GACT_STRINGRIGHT)
+        si->CLeft = box - used;
+    return fit;
+}
+
 static VOID _string_gadget_leave(struct Window *window, struct Gadget *gad)
 {
     if (!gad || (gad->GadgetType & GTYP_GTYPEMASK) != GTYP_STRGADGET)
@@ -7944,8 +8004,7 @@ static BOOL _handle_string_gadget_key(struct Gadget *gad, struct Window *window,
     /* Check for special keys */
     switch (code) {
         case 0x44: /* Return key */
-            gad->Flags &= ~GFLG_SELECTED;
-            _string_update_longint(gad);
+            _string_gadget_leave(window, gad);      /* takes the cursor away */
             /* Post IDCMP_GADGETUP */
             if (gad->Activation & GACT_RELVERIFY) {
                 _post_idcmp_message(window, IDCMP_GADGETUP, 0, qualifier, gad,
@@ -7953,12 +8012,18 @@ static BOOL _handle_string_gadget_key(struct Gadget *gad, struct Window *window,
             }
             return FALSE;  /* Deactivate gadget */
             
-        case 0x45: /* Escape key */
-            gad->Flags &= ~GFLG_SELECTED;
-            return FALSE;  /* Deactivate gadget */
-            
         case 0x41: /* Backspace */
-            if (si->BufferPos > 0 && si->NumChars > 0) {
+            if (qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT)) {
+                /* ... with Shift: everything before the cursor */
+                WORD i, n = si->BufferPos;
+
+                for (i = n; i <= si->NumChars; i++)
+                    si->Buffer[i - n] = si->Buffer[i];
+                si->NumChars -= n;
+                si->BufferPos = 0;
+                needsRefresh = TRUE;
+            }
+            else if (si->BufferPos > 0 && si->NumChars > 0) {
                 /* Delete character before cursor */
                 WORD i;
                 for (i = si->BufferPos - 1; i < si->NumChars - 1; i++) {
@@ -7972,7 +8037,13 @@ static BOOL _handle_string_gadget_key(struct Gadget *gad, struct Window *window,
             break;
             
         case 0x46: /* Delete */
-            if (si->BufferPos < si->NumChars) {
+            if (qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT)) {
+                /* ... with Shift: everything from the cursor on */
+                si->Buffer[si->BufferPos] = '\0';
+                si->NumChars = si->BufferPos;
+                needsRefresh = TRUE;
+            }
+            else if (si->BufferPos < si->NumChars) {
                 /* Delete character at cursor */
                 WORD i;
                 for (i = si->BufferPos; i < si->NumChars - 1; i++) {
@@ -7986,14 +8057,20 @@ static BOOL _handle_string_gadget_key(struct Gadget *gad, struct Window *window,
             
         case 0x4F: /* Cursor Left */
             if (si->BufferPos > 0) {
-                si->BufferPos--;
+                if (qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT))
+                    si->BufferPos = 0;
+                else
+                    si->BufferPos--;
                 needsRefresh = TRUE;
             }
             break;
             
         case 0x4E: /* Cursor Right */
             if (si->BufferPos < si->NumChars) {
-                si->BufferPos++;
+                if (qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT))
+                    si->BufferPos = si->NumChars;
+                else
+                    si->BufferPos++;
                 needsRefresh = TRUE;
             }
             break;
@@ -9048,7 +9125,7 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
                                     LONG pos;
 
                                     _calculate_gadget_box(window, NULL, gad, &gbl, &gbt, &gbw, &gbh);
-                                    pos = si->DispPos + (relX - gbl) / cw;
+                                    pos = si->DispPos + (relX - gbl - si->CLeft) / cw;
                                     if (pos < 0)
                                         pos = 0;
                                     if (pos > si->NumChars)
@@ -13922,33 +13999,21 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
              * + font baseline), justified per GACT_STRINGCENTER/RIGHT, with
              * a full-height block cursor (COMPLEMENT) when the gadget is
              * selected. */
-            LONG len = 0;
-            WORD disp, fit, tw, textX;
+            WORD fit, disp, textX, box = lxa_string_box(rp, (WORD)width);
 
-            while (si->Buffer[len] != '\0' && len < si->MaxChars)
-                len++;
-            si->NumChars = (WORD)len;
-            if (si->BufferPos > len)
-                si->BufferPos = (WORD)len;
+            fit = lxa_string_layout(rp, gad, box);
             disp = si->DispPos;
-            if (disp < 0 || disp > len || TextLength(rp, si->Buffer, (UWORD)len) <= width)
-                disp = 0;
-            if (si->BufferPos < disp)
-                disp = si->BufferPos;
-            si->DispPos = disp;
+            textX = left + si->CLeft;
 
-            /* Clear gadget interior with background pen */
-            SetAPen(rp, 0);
-            SetDrMd(rp, JAM2);
-            RectFill(rp, left, top, left + width - 1, top + height - 1);
-
-            fit = lxa_text_fit(rp, si->Buffer + disp, (WORD)(len - disp), (WORD)width);
-            tw = fit > 0 ? TextLength(rp, si->Buffer + disp, fit) : 0;
-            textX = left;
-            if (gad->Activation & GACT_STRINGCENTER)
-                textX = left + (width - tw) / 2;
-            else if (gad->Activation & GACT_STRINGRIGHT)
-                textX = left + width - tw;
+            /* 3.1 clears the cells only, not the rest of the gadget (probe
+             * intuition/strwidth) */
+            if (box > 0)
+            {
+                SetAPen(rp, 0);
+                SetDrMd(rp, JAM2);
+                RectFill(rp, left, top, left + box - 1,
+                         top + (rp->TxHeight && rp->TxHeight < height ? rp->TxHeight : height) - 1);
+            }
 
             SetAPen(rp, 1);  /* Text pen */
             SetBPen(rp, 0);  /* Background pen */
@@ -13957,11 +14022,11 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
                 Text(rp, si->Buffer + disp, fit);
 
             /* Draw cursor if gadget is active (selected) */
-            if (gad->Flags & GFLG_SELECTED)
+            if ((gad->Flags & GFLG_SELECTED) && box > 0)
             {
                 WORD pos = si->BufferPos - disp;
                 WORD cx = textX + (pos > 0 ? TextLength(rp, si->Buffer + disp, pos) : 0);
-                WORD cw = (si->BufferPos < len) ? TextLength(rp, si->Buffer + si->BufferPos, 1)
+                WORD cw = (si->BufferPos < si->NumChars) ? TextLength(rp, si->Buffer + si->BufferPos, 1)
                                                 : TextLength(rp, (STRPTR)" ", 1);
                 WORD ch = rp->TxHeight ? rp->TxHeight : 8;
 

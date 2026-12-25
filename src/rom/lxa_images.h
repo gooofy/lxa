@@ -31,6 +31,9 @@ BOOL lxa_sysi_menu_draw(struct RastPort *rp, UWORD which, UWORD width, UWORD hei
 void lxa_draw_frame(struct RastPort *rp, ULONG type, BOOL recessed, WORD x, WORD y,
                     WORD w, WORD h, ULONG state, BOOL edges_only, const UWORD *pens);
 WORD lxa_text_fit(struct RastPort *rp, CONST_STRPTR s, WORD len, WORD width);
+/* string gadgets (lxa_intuition.c) */
+WORD lxa_string_box(struct RastPort *rp, WORD width);
+WORD lxa_string_layout(struct RastPort *rp, struct Gadget *gad, WORD box);
 void lxa_ghost_rect(struct RastPort *rp, WORD x0, WORD y0, WORD x1, WORD y1, const UWORD *pens);
 void lxa_ghost_rect_pen(struct RastPort *rp, WORD x0, WORD y0, WORD x1, WORD y1, UWORD pen, WORD phase_y);
 

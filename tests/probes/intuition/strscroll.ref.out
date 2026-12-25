@@ -1,0 +1,150 @@
+-- left
+active pos=0 num=0 disp=0 count=0 cleft=0  0xb63e1b80 0x00000000 0x00000000 0x00000000 0x00000000
+type pos=1 num=1 disp=0 count=1 cleft=0  0x89e33ca2 0xb63e1b80 0x00000000 0x00000000 0x00000000
+type pos=2 num=2 disp=0 count=2 cleft=0  0x89e33ca2 0xf5bd59e2 0xb63e1b80 0x00000000 0x00000000
+type pos=3 num=3 disp=0 count=3 cleft=0  0x89e33ca2 0xf5bd59e2 0x22d70bb4 0xb63e1b80 0x00000000
+type pos=4 num=4 disp=1 count=3 cleft=0  0xf5bd59e2 0x22d70bb4 0x03fb1e36 0xb63e1b80 0x00000000
+type pos=5 num=5 disp=2 count=3 cleft=0  0x22d70bb4 0x03fb1e36 0xb9b8a338 0xb63e1b80 0x00000000
+type pos=6 num=6 disp=3 count=3 cleft=0  0x03fb1e36 0xb9b8a338 0x6e0df20a 0xb63e1b80 0x00000000
+type pos=7 num=7 disp=4 count=3 cleft=0  0xb9b8a338 0x6e0df20a 0x3647759a 0xb63e1b80 0x00000000
+left pos=6 num=7 disp=3 count=4 cleft=0  0x03fb1e36 0xb9b8a338 0x6e0df20a 0x7ff6a5e6 0x00000000
+left pos=5 num=7 disp=3 count=4 cleft=0  0x03fb1e36 0xb9b8a338 0x48302976 0x3647759a 0x00000000
+left pos=4 num=7 disp=3 count=4 cleft=0  0x03fb1e36 0xfc857848 0x6e0df20a 0x3647759a 0x00000000
+left pos=3 num=7 disp=3 count=4 cleft=0  0xb242fd4a 0xb9b8a338 0x6e0df20a 0x3647759a 0x00000000
+left pos=2 num=7 disp=2 count=4 cleft=0  0x93670fcc 0x03fb1e36 0xb9b8a338 0x6e0df20a 0x00000000
+left pos=1 num=7 disp=1 count=4 cleft=0  0xc080c19e 0x22d70bb4 0x03fb1e36 0xb9b8a338 0x00000000
+right pos=2 num=7 disp=1 count=4 cleft=0  0xf5bd59e2 0x93670fcc 0x03fb1e36 0xb9b8a338 0x00000000
+right pos=3 num=7 disp=1 count=4 cleft=0  0xf5bd59e2 0x22d70bb4 0xb242fd4a 0xb9b8a338 0x00000000
+right pos=4 num=7 disp=1 count=4 cleft=0  0xf5bd59e2 0x22d70bb4 0x03fb1e36 0xfc857848 0x00000000
+right pos=5 num=7 disp=2 count=4 cleft=0  0x22d70bb4 0x03fb1e36 0xb9b8a338 0x48302976 0x00000000
+right pos=6 num=7 disp=3 count=4 cleft=0  0x03fb1e36 0xb9b8a338 0x6e0df20a 0x7ff6a5e6 0x00000000
+right pos=7 num=7 disp=4 count=3 cleft=0  0xb9b8a338 0x6e0df20a 0x3647759a 0xb63e1b80 0x00000000
+backspace pos=6 num=6 disp=3 count=3 cleft=0  0x03fb1e36 0xb9b8a338 0x6e0df20a 0xb63e1b80 0x00000000
+backspace pos=5 num=5 disp=2 count=3 cleft=0  0x22d70bb4 0x03fb1e36 0xb9b8a338 0xb63e1b80 0x00000000
+backspace pos=4 num=4 disp=1 count=3 cleft=0  0xf5bd59e2 0x22d70bb4 0x03fb1e36 0xb63e1b80 0x00000000
+shift left pos=0 num=4 disp=0 count=4 cleft=0  0x2c5adede 0xf5bd59e2 0x22d70bb4 0x03fb1e36 0x00000000
+type pos=1 num=5 disp=0 count=4 cleft=0  0x89e33ca2 0x2c5adede 0xf5bd59e2 0x22d70bb4 0x00000000
+delete pos=1 num=4 disp=0 count=4 cleft=0  0x89e33ca2 0xc080c19e 0x22d70bb4 0x03fb1e36 0x00000000
+shift right pos=4 num=4 disp=1 count=3 cleft=0  0xf5bd59e2 0x22d70bb4 0x03fb1e36 0xb63e1b80 0x00000000
+type pos=5 num=5 disp=2 count=3 cleft=0  0x22d70bb4 0x03fb1e36 0x89e33ca2 0xb63e1b80 0x00000000
+type pos=6 num=6 disp=3 count=3 cleft=0  0x03fb1e36 0x89e33ca2 0xf5bd59e2 0xb63e1b80 0x00000000
+type pos=7 num=7 disp=4 count=3 cleft=0  0x89e33ca2 0xf5bd59e2 0x22d70bb4 0xb63e1b80 0x00000000
+type pos=8 num=8 disp=5 count=3 cleft=0  0xf5bd59e2 0x22d70bb4 0x03fb1e36 0xb63e1b80 0x00000000
+type pos=9 num=9 disp=6 count=3 cleft=0  0x22d70bb4 0x03fb1e36 0xb9b8a338 0xb63e1b80 0x00000000
+type pos=10 num=10 disp=7 count=3 cleft=0  0x03fb1e36 0xb9b8a338 0x6e0df20a 0xb63e1b80 0x00000000
+type pos=11 num=11 disp=8 count=3 cleft=0  0xb9b8a338 0x6e0df20a 0x3647759a 0xb63e1b80 0x00000000
+shift left pos=0 num=11 disp=0 count=4 cleft=0  0x2c5adede 0xf5bd59e2 0x22d70bb4 0x03fb1e36 0x00000000
+shift right pos=11 num=11 disp=8 count=3 cleft=0  0xb9b8a338 0x6e0df20a 0x3647759a 0xb63e1b80 0x00000000
+shift backspace pos=0 num=0 disp=0 count=0 cleft=0  0xb63e1b80 0x00000000 0x00000000 0x00000000 0x00000000
+Amiga Q pos=0 num=0 disp=0 count=0 cleft=0  0xb63e1b80 0x00000000 0x00000000 0x00000000 0x00000000
+return pos=0 num=0 disp=0 count=0 cleft=0  0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+active again, type pos=1 num=1 disp=0 count=1 cleft=0  0x89e33ca2 0xb63e1b80 0x00000000 0x00000000 0x00000000
+escape pos=1 num=1 disp=0 count=1 cleft=0  0x89e33ca2 0xb63e1b80 0x00000000 0x00000000 0x00000000
+type pos=2 num=2 disp=0 count=2 cleft=0  0x89e33ca2 0xf5bd59e2 0xb63e1b80 0x00000000 0x00000000
+active again pos=2 num=2 disp=0 count=2 cleft=0  0x89e33ca2 0xf5bd59e2 0xb63e1b80 0x00000000 0x00000000
+shift left pos=0 num=2 disp=0 count=2 cleft=0  0x2c5adede 0xf5bd59e2 0x00000000 0x00000000 0x00000000
+shift delete pos=0 num=0 disp=0 count=0 cleft=0  0xb63e1b80 0x00000000 0x00000000 0x00000000 0x00000000
+return pos=0 num=0 disp=0 count=0 cleft=0  0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+cursor behind the text, not active pos=7 num=7 disp=4 count=3 cleft=0  0xb9b8a338 0x6e0df20a 0x3647759a 0x00000000 0x00000000
+DispPos 5 pos=7 num=7 disp=4 count=3 cleft=0  0xb9b8a338 0x6e0df20a 0x3647759a 0x00000000 0x00000000
+BufferPos 2 pos=2 num=7 disp=2 count=4 cleft=0  0x22d70bb4 0x03fb1e36 0xb9b8a338 0x6e0df20a 0x00000000
+-- centre
+active pos=0 num=0 disp=0 count=0 cleft=12  0x00000000 0x40a957c0 0x7594c3c0 0x00000000 0x00000000
+type pos=1 num=1 disp=0 count=1 cleft=8  0x00000000 0x89e33ca2 0xb63e1b80 0x00000000 0x00000000
+type pos=2 num=2 disp=0 count=2 cleft=4  0xcbbd0198 0x86447ac0 0xff11f06c 0x7594c3c0 0x00000000
+type pos=3 num=3 disp=0 count=3 cleft=0  0x89e33ca2 0xf5bd59e2 0x22d70bb4 0xb63e1b80 0x00000000
+type pos=4 num=4 disp=1 count=3 cleft=0  0xf5bd59e2 0x22d70bb4 0x03fb1e36 0xb63e1b80 0x00000000
+type pos=5 num=5 disp=2 count=3 cleft=0  0x22d70bb4 0x03fb1e36 0xb9b8a338 0xb63e1b80 0x00000000
+type pos=6 num=6 disp=3 count=3 cleft=0  0x03fb1e36 0xb9b8a338 0x6e0df20a 0xb63e1b80 0x00000000
+type pos=7 num=7 disp=4 count=3 cleft=0  0xb9b8a338 0x6e0df20a 0x3647759a 0xb63e1b80 0x00000000
+left pos=6 num=7 disp=3 count=4 cleft=0  0x03fb1e36 0xb9b8a338 0x6e0df20a 0x7ff6a5e6 0x00000000
+left pos=5 num=7 disp=3 count=4 cleft=0  0x03fb1e36 0xb9b8a338 0x48302976 0x3647759a 0x00000000
+left pos=4 num=7 disp=3 count=4 cleft=0  0x03fb1e36 0xfc857848 0x6e0df20a 0x3647759a 0x00000000
+left pos=3 num=7 disp=3 count=4 cleft=0  0xb242fd4a 0xb9b8a338 0x6e0df20a 0x3647759a 0x00000000
+left pos=2 num=7 disp=2 count=4 cleft=0  0x93670fcc 0x03fb1e36 0xb9b8a338 0x6e0df20a 0x00000000
+left pos=1 num=7 disp=1 count=4 cleft=0  0xc080c19e 0x22d70bb4 0x03fb1e36 0xb9b8a338 0x00000000
+right pos=2 num=7 disp=1 count=4 cleft=0  0xf5bd59e2 0x93670fcc 0x03fb1e36 0xb9b8a338 0x00000000
+right pos=3 num=7 disp=1 count=4 cleft=0  0xf5bd59e2 0x22d70bb4 0xb242fd4a 0xb9b8a338 0x00000000
+right pos=4 num=7 disp=1 count=4 cleft=0  0xf5bd59e2 0x22d70bb4 0x03fb1e36 0xfc857848 0x00000000
+right pos=5 num=7 disp=2 count=4 cleft=0  0x22d70bb4 0x03fb1e36 0xb9b8a338 0x48302976 0x00000000
+right pos=6 num=7 disp=3 count=4 cleft=0  0x03fb1e36 0xb9b8a338 0x6e0df20a 0x7ff6a5e6 0x00000000
+right pos=7 num=7 disp=4 count=3 cleft=0  0xb9b8a338 0x6e0df20a 0x3647759a 0xb63e1b80 0x00000000
+backspace pos=6 num=6 disp=3 count=3 cleft=0  0x03fb1e36 0xb9b8a338 0x6e0df20a 0xb63e1b80 0x00000000
+backspace pos=5 num=5 disp=2 count=3 cleft=0  0x22d70bb4 0x03fb1e36 0xb9b8a338 0xb63e1b80 0x00000000
+backspace pos=4 num=4 disp=1 count=3 cleft=0  0xf5bd59e2 0x22d70bb4 0x03fb1e36 0xb63e1b80 0x00000000
+shift left pos=0 num=4 disp=0 count=4 cleft=0  0x2c5adede 0xf5bd59e2 0x22d70bb4 0x03fb1e36 0x00000000
+type pos=1 num=5 disp=0 count=4 cleft=0  0x89e33ca2 0x2c5adede 0xf5bd59e2 0x22d70bb4 0x00000000
+delete pos=1 num=4 disp=0 count=4 cleft=0  0x89e33ca2 0xc080c19e 0x22d70bb4 0x03fb1e36 0x00000000
+shift right pos=4 num=4 disp=1 count=3 cleft=0  0xf5bd59e2 0x22d70bb4 0x03fb1e36 0xb63e1b80 0x00000000
+type pos=5 num=5 disp=2 count=3 cleft=0  0x22d70bb4 0x03fb1e36 0x89e33ca2 0xb63e1b80 0x00000000
+type pos=6 num=6 disp=3 count=3 cleft=0  0x03fb1e36 0x89e33ca2 0xf5bd59e2 0xb63e1b80 0x00000000
+type pos=7 num=7 disp=4 count=3 cleft=0  0x89e33ca2 0xf5bd59e2 0x22d70bb4 0xb63e1b80 0x00000000
+type pos=8 num=8 disp=5 count=3 cleft=0  0xf5bd59e2 0x22d70bb4 0x03fb1e36 0xb63e1b80 0x00000000
+type pos=9 num=9 disp=6 count=3 cleft=0  0x22d70bb4 0x03fb1e36 0xb9b8a338 0xb63e1b80 0x00000000
+type pos=10 num=10 disp=7 count=3 cleft=0  0x03fb1e36 0xb9b8a338 0x6e0df20a 0xb63e1b80 0x00000000
+type pos=11 num=11 disp=8 count=3 cleft=0  0xb9b8a338 0x6e0df20a 0x3647759a 0xb63e1b80 0x00000000
+shift left pos=0 num=11 disp=0 count=4 cleft=0  0x2c5adede 0xf5bd59e2 0x22d70bb4 0x03fb1e36 0x00000000
+shift right pos=11 num=11 disp=8 count=3 cleft=0  0xb9b8a338 0x6e0df20a 0x3647759a 0xb63e1b80 0x00000000
+shift backspace pos=0 num=0 disp=0 count=0 cleft=12  0x00000000 0x40a957c0 0x7594c3c0 0x00000000 0x00000000
+Amiga Q pos=0 num=0 disp=0 count=0 cleft=12  0x00000000 0x40a957c0 0x7594c3c0 0x00000000 0x00000000
+return pos=0 num=0 disp=0 count=0 cleft=12  0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+active again, type pos=1 num=1 disp=0 count=1 cleft=8  0x00000000 0x89e33ca2 0xb63e1b80 0x00000000 0x00000000
+escape pos=1 num=1 disp=0 count=1 cleft=8  0x00000000 0x89e33ca2 0xb63e1b80 0x00000000 0x00000000
+type pos=2 num=2 disp=0 count=2 cleft=4  0xcbbd0198 0x86447ac0 0xff11f06c 0x7594c3c0 0x00000000
+active again pos=2 num=2 disp=0 count=2 cleft=4  0xcbbd0198 0x86447ac0 0xff11f06c 0x7594c3c0 0x00000000
+shift left pos=0 num=2 disp=0 count=2 cleft=8  0x00000000 0x2c5adede 0xf5bd59e2 0x00000000 0x00000000
+shift delete pos=0 num=0 disp=0 count=0 cleft=12  0x00000000 0x40a957c0 0x7594c3c0 0x00000000 0x00000000
+return pos=0 num=0 disp=0 count=0 cleft=12  0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+cursor behind the text, not active pos=7 num=7 disp=4 count=3 cleft=0  0xb9b8a338 0x6e0df20a 0x3647759a 0x00000000 0x00000000
+DispPos 5 pos=7 num=7 disp=4 count=3 cleft=0  0xb9b8a338 0x6e0df20a 0x3647759a 0x00000000 0x00000000
+BufferPos 2 pos=2 num=7 disp=2 count=4 cleft=0  0x22d70bb4 0x03fb1e36 0xb9b8a338 0x6e0df20a 0x00000000
+-- right
+active pos=0 num=0 disp=0 count=0 cleft=24  0x00000000 0x00000000 0x00000000 0xb63e1b80 0x00000000
+type pos=1 num=1 disp=0 count=1 cleft=16  0x00000000 0x00000000 0x89e33ca2 0xb63e1b80 0x00000000
+type pos=2 num=2 disp=0 count=2 cleft=8  0x00000000 0x89e33ca2 0xf5bd59e2 0xb63e1b80 0x00000000
+type pos=3 num=3 disp=0 count=3 cleft=0  0x89e33ca2 0xf5bd59e2 0x22d70bb4 0xb63e1b80 0x00000000
+type pos=4 num=4 disp=1 count=3 cleft=0  0xf5bd59e2 0x22d70bb4 0x03fb1e36 0xb63e1b80 0x00000000
+type pos=5 num=5 disp=2 count=3 cleft=0  0x22d70bb4 0x03fb1e36 0xb9b8a338 0xb63e1b80 0x00000000
+type pos=6 num=6 disp=3 count=3 cleft=0  0x03fb1e36 0xb9b8a338 0x6e0df20a 0xb63e1b80 0x00000000
+type pos=7 num=7 disp=4 count=3 cleft=0  0xb9b8a338 0x6e0df20a 0x3647759a 0xb63e1b80 0x00000000
+left pos=6 num=7 disp=3 count=4 cleft=0  0x03fb1e36 0xb9b8a338 0x6e0df20a 0x7ff6a5e6 0x00000000
+left pos=5 num=7 disp=3 count=4 cleft=0  0x03fb1e36 0xb9b8a338 0x48302976 0x3647759a 0x00000000
+left pos=4 num=7 disp=3 count=4 cleft=0  0x03fb1e36 0xfc857848 0x6e0df20a 0x3647759a 0x00000000
+left pos=3 num=7 disp=3 count=4 cleft=0  0xb242fd4a 0xb9b8a338 0x6e0df20a 0x3647759a 0x00000000
+left pos=2 num=7 disp=2 count=4 cleft=0  0x93670fcc 0x03fb1e36 0xb9b8a338 0x6e0df20a 0x00000000
+left pos=1 num=7 disp=1 count=4 cleft=0  0xc080c19e 0x22d70bb4 0x03fb1e36 0xb9b8a338 0x00000000
+right pos=2 num=7 disp=1 count=4 cleft=0  0xf5bd59e2 0x93670fcc 0x03fb1e36 0xb9b8a338 0x00000000
+right pos=3 num=7 disp=1 count=4 cleft=0  0xf5bd59e2 0x22d70bb4 0xb242fd4a 0xb9b8a338 0x00000000
+right pos=4 num=7 disp=1 count=4 cleft=0  0xf5bd59e2 0x22d70bb4 0x03fb1e36 0xfc857848 0x00000000
+right pos=5 num=7 disp=2 count=4 cleft=0  0x22d70bb4 0x03fb1e36 0xb9b8a338 0x48302976 0x00000000
+right pos=6 num=7 disp=3 count=4 cleft=0  0x03fb1e36 0xb9b8a338 0x6e0df20a 0x7ff6a5e6 0x00000000
+right pos=7 num=7 disp=4 count=3 cleft=0  0xb9b8a338 0x6e0df20a 0x3647759a 0xb63e1b80 0x00000000
+backspace pos=6 num=6 disp=3 count=3 cleft=0  0x03fb1e36 0xb9b8a338 0x6e0df20a 0xb63e1b80 0x00000000
+backspace pos=5 num=5 disp=2 count=3 cleft=0  0x22d70bb4 0x03fb1e36 0xb9b8a338 0xb63e1b80 0x00000000
+backspace pos=4 num=4 disp=1 count=3 cleft=0  0xf5bd59e2 0x22d70bb4 0x03fb1e36 0xb63e1b80 0x00000000
+shift left pos=0 num=4 disp=0 count=4 cleft=0  0x2c5adede 0xf5bd59e2 0x22d70bb4 0x03fb1e36 0x00000000
+type pos=1 num=5 disp=0 count=4 cleft=0  0x89e33ca2 0x2c5adede 0xf5bd59e2 0x22d70bb4 0x00000000
+delete pos=1 num=4 disp=0 count=4 cleft=0  0x89e33ca2 0xc080c19e 0x22d70bb4 0x03fb1e36 0x00000000
+shift right pos=4 num=4 disp=1 count=3 cleft=0  0xf5bd59e2 0x22d70bb4 0x03fb1e36 0xb63e1b80 0x00000000
+type pos=5 num=5 disp=2 count=3 cleft=0  0x22d70bb4 0x03fb1e36 0x89e33ca2 0xb63e1b80 0x00000000
+type pos=6 num=6 disp=3 count=3 cleft=0  0x03fb1e36 0x89e33ca2 0xf5bd59e2 0xb63e1b80 0x00000000
+type pos=7 num=7 disp=4 count=3 cleft=0  0x89e33ca2 0xf5bd59e2 0x22d70bb4 0xb63e1b80 0x00000000
+type pos=8 num=8 disp=5 count=3 cleft=0  0xf5bd59e2 0x22d70bb4 0x03fb1e36 0xb63e1b80 0x00000000
+type pos=9 num=9 disp=6 count=3 cleft=0  0x22d70bb4 0x03fb1e36 0xb9b8a338 0xb63e1b80 0x00000000
+type pos=10 num=10 disp=7 count=3 cleft=0  0x03fb1e36 0xb9b8a338 0x6e0df20a 0xb63e1b80 0x00000000
+type pos=11 num=11 disp=8 count=3 cleft=0  0xb9b8a338 0x6e0df20a 0x3647759a 0xb63e1b80 0x00000000
+shift left pos=0 num=11 disp=0 count=4 cleft=0  0x2c5adede 0xf5bd59e2 0x22d70bb4 0x03fb1e36 0x00000000
+shift right pos=11 num=11 disp=8 count=3 cleft=0  0xb9b8a338 0x6e0df20a 0x3647759a 0xb63e1b80 0x00000000
+shift backspace pos=0 num=0 disp=0 count=0 cleft=24  0x00000000 0x00000000 0x00000000 0xb63e1b80 0x00000000
+Amiga Q pos=0 num=0 disp=0 count=0 cleft=24  0x00000000 0x00000000 0x00000000 0xb63e1b80 0x00000000
+return pos=0 num=0 disp=0 count=0 cleft=24  0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+active again, type pos=1 num=1 disp=0 count=1 cleft=16  0x00000000 0x00000000 0x89e33ca2 0xb63e1b80 0x00000000
+escape pos=1 num=1 disp=0 count=1 cleft=16  0x00000000 0x00000000 0x89e33ca2 0xb63e1b80 0x00000000
+type pos=2 num=2 disp=0 count=2 cleft=8  0x00000000 0x89e33ca2 0xf5bd59e2 0xb63e1b80 0x00000000
+active again pos=2 num=2 disp=0 count=2 cleft=8  0x00000000 0x89e33ca2 0xf5bd59e2 0xb63e1b80 0x00000000
+shift left pos=0 num=2 disp=0 count=2 cleft=16  0x00000000 0x00000000 0x2c5adede 0xf5bd59e2 0x00000000
+shift delete pos=0 num=0 disp=0 count=0 cleft=24  0x00000000 0x00000000 0x00000000 0xb63e1b80 0x00000000
+return pos=0 num=0 disp=0 count=0 cleft=24  0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+cursor behind the text, not active pos=7 num=7 disp=4 count=3 cleft=0  0xb9b8a338 0x6e0df20a 0x3647759a 0x00000000 0x00000000
+DispPos 5 pos=7 num=7 disp=4 count=3 cleft=0  0xb9b8a338 0x6e0df20a 0x3647759a 0x00000000 0x00000000
+BufferPos 2 pos=2 num=7 disp=2 count=4 cleft=0  0x22d70bb4 0x03fb1e36 0xb9b8a338 0x6e0df20a 0x00000000
