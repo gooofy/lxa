@@ -1,5 +1,6 @@
 /*
- * lxaprobe.library, the library that the probe exec/liblife writes to T:.
+ * lxaprobe.library, the library that the probes exec/liblife, disklibs,
+ * libtask, libwait, libprio, libremove and the test exec/libload write to T:.
  * Each of its vectors notes itself in the public port "lxaprobe.log".
  * Rebuild liblife/lxaprobe_library.h with liblife/build.sh.
  */
@@ -47,6 +48,8 @@ static struct Log *note(char c)
         l->ev[l->n].forbidden = nest >= 0;
         l->ev[l->n++].byOpener = SysBase->ThisTask == l->opener;
     }
+    if (l && l->hook)
+        l->hook(l, c);
     return l;
 }
 

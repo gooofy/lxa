@@ -1,0 +1,10 @@
+-- Init opens another library
+the opener is back = TRUE
+OpenLibrary = non-NULL
+in Init (1 = opened) = 1
+-- Open waits for a child that opens another library
+the child is back = TRUE
+child (1 = opened) = 1
+the opener is back = TRUE
+OpenLibrary = non-NULL
+-- end

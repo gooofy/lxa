@@ -1,0 +1,66 @@
+-- a process
+IoErr = 1234
+OpenLibrary = non-NULL
+  I by ramlib, TDNestCnt -1, type 13, pri 0, opener's directory, pr_WindowPtr 0, IoErr 0
+  O by the opener, TDNestCnt 0
+  C by the opener, TDNestCnt 0
+  E by main, TDNestCnt 1
+-- priority 5, pr_WindowPtr -1
+IoErr = 1234
+OpenLibrary = non-NULL
+  I by ramlib, TDNestCnt -1, type 13, pri 0, opener's directory, pr_WindowPtr -1, IoErr 0
+  O by the opener, TDNestCnt 0
+  C by the opener, TDNestCnt 0
+  E by main, TDNestCnt 1
+-- priority -5
+IoErr = 1234
+OpenLibrary = non-NULL
+  I by ramlib, TDNestCnt -1, type 13, pri 0, opener's directory, pr_WindowPtr 0, IoErr 0
+  O by the opener, TDNestCnt 0
+  C by the opener, TDNestCnt 0
+  E by main, TDNestCnt 1
+-- relative name
+IoErr = 1234
+OpenLibrary = non-NULL
+  I by ramlib, TDNestCnt -1, type 13, pri 0, opener's directory, pr_WindowPtr 0, IoErr 0
+  O by the opener, TDNestCnt 0
+  C by the opener, TDNestCnt 0
+  E by main, TDNestCnt 1
+-- relative name with a drawer
+IoErr = 1234
+OpenLibrary = non-NULL
+  I by ramlib, TDNestCnt -1, type 13, pri 0, opener's directory, pr_WindowPtr 0, IoErr 0
+  O by the opener, TDNestCnt 0
+  C by the opener, TDNestCnt 0
+  E by main, TDNestCnt 1
+-- relative name, wrong directory
+IoErr = 1234
+OpenLibrary = NULL
+-- PROGDIR:
+IoErr = 1234
+OpenLibrary = non-NULL
+  I by ramlib, TDNestCnt -1, type 13, pri 0, opener's directory, pr_WindowPtr 0, IoErr 0
+  O by the opener, TDNestCnt 0
+  C by the opener, TDNestCnt 0
+  E by main, TDNestCnt 1
+-- PROGDIR:, not there
+IoErr = 1234
+OpenLibrary = NULL
+-- no such volume, pr_WindowPtr -1
+IoErr = 1234
+OpenLibrary = NULL
+-- a task
+OpenLibrary = non-NULL
+  I by ramlib, TDNestCnt -1, type 13, pri 0, opener's directory, pr_WindowPtr 0, IoErr 0
+  O by the opener, TDNestCnt 0
+  C by the opener, TDNestCnt 0
+  E by main, TDNestCnt 1
+-- a task, relative name
+OpenLibrary = NULL
+-- under Forbid()
+OpenLibrary = non-NULL
+TDNestCnt after it = 0
+  I by ramlib, TDNestCnt -1, type 13, pri 0, opener's directory, pr_WindowPtr 0, IoErr 0
+  O by the opener, TDNestCnt 1
+  C by the opener, TDNestCnt 0
+  E by the opener, TDNestCnt 1

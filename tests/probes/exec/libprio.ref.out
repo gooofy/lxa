@@ -1,0 +1,8 @@
+-- priority -5, a task of priority 0 computes
+Init runs = TRUE
+another opener is back = TRUE
+OpenLibrary = non-NULL
+Init has ended = TRUE
+the first is back = TRUE
+OpenLibrary = non-NULL
+-- end

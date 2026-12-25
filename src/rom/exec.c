@@ -1992,27 +1992,80 @@ static LONG exec_call_mem_handler (struct ExecBase *SysBase, struct Interrupt *h
 ULONG _exec_RemLibrary ( register struct ExecBase *SysBase __asm("a6"),
                          register struct Library  *library __asm("a1"));
 
-/* Libraries are loaded one at a time, as by 3.1's ramlib process: a second
- * opener finds what the first one loads (probe exec/liblife).  A library
- * being loaded is in LibList with an open count of 0 between its init and
- * Open vectors: not to be expunged.  An init routine may load another one,
- * hence the chain. */
+/*
+ * Disk libraries are loaded by the process "ramlib", as on AmigaOS 3.1
+ * (probes exec/libtask, libwait, libprio): it reads the file and runs the init
+ * routine, one request after the other; the opener waits, finds the library
+ * in LibList and calls its Open vector itself.  A request belongs to the
+ * opener; once that was removed, to whoever looks at it next.  The list and
+ * the requests are only touched under Forbid().
+ */
+enum { LOAD_QUEUED, LOAD_RUNNING, LOAD_DONE };
+
 struct LibLoad
 {
-    struct LibLoad *outer;
-    const char     *name;
+    struct Node    node;            /* in g_loads */
+    struct Task   *opener;          /* NULL: removed while it waited */
+    ULONG          size;            /* of this structure and its strings */
+    ULONG          version;
+    BPTR           currentDir;      /* the opener's, 0 for a plain task */
+    BPTR           homeDir;
+    APTR           windowPtr;
+    UBYTE          state;
+    char          *path;            /* room for a prefix and the name */
+    char           name[1];         /* as given to OpenLibrary() */
 };
-static struct SignalSemaphore g_loadLock;
-static struct LibLoad *g_loading;       /* changed by the lock's owner */
+#define LOAD_PREFIX_MAX 8           /* "GADGETS:" */
 
-static BOOL exec_is_loading (const char *name)
+static struct List     g_loads;
+static struct Process *g_ramlib;    /* NULL while the system starts */
+
+static const char *exec_file_part (const char *name);
+
+/* Is the library being loaded (last = LOAD_RUNNING), or has its opener not
+ * yet called the Open vector (LOAD_DONE)?  Until then it is not expunged.
+ * (On 3.1 a failing allocation at that moment expunges it, and the opener
+ * gets NULL.) */
+static BOOL exec_is_loading (const char *name, UBYTE last)
 {
     struct LibLoad *l;
+    BOOL found = FALSE;
 
-    for (l = g_loading; l && name; l = l->outer)
-        if (!strcmp (l->name, name))
-            return TRUE;
-    return FALSE;
+    if (!name)
+        return FALSE;
+    Forbid();
+    for (l = (struct LibLoad *)g_loads.lh_Head; l->node.ln_Succ && !found;
+         l = (struct LibLoad *)l->node.ln_Succ)
+        found = l->state != LOAD_QUEUED && l->state <= last && !strcmp (exec_file_part (l->name), name);
+    Permit();
+    return found;
+}
+
+static void exec_free_load (struct ExecBase *SysBase, struct LibLoad *load)
+{
+    Remove (&load->node);
+    FreeMem (load, load->size);
+}
+
+/* A task was removed, perhaps while it waited for a library: nobody signals
+ * it any more (probe exec/libremove).  Called under Forbid(). */
+static void exec_forget_loads (struct ExecBase *SysBase, struct Task *task)
+{
+    struct LibLoad *l = (struct LibLoad *)g_loads.lh_Head;
+
+    while (l->node.ln_Succ)
+    {
+        struct LibLoad *next = (struct LibLoad *)l->node.ln_Succ;
+
+        if (l->opener == task)
+        {
+            if (l->state == LOAD_RUNNING)
+                l->opener = NULL;       /* ramlib frees it */
+            else
+                exec_free_load (SysBase, l);
+        }
+        l = next;
+    }
 }
 
 /* The last resort of a failing allocation: expunge the libraries nobody has
@@ -2027,7 +2080,7 @@ static APTR exec_expunge_for_memory (struct ExecBase *SysBase, ULONG byteSize, U
         struct Node *next = n->ln_Succ;
 
         if (!((struct Library *)n)->lib_OpenCnt &&
-            !exec_is_loading (n->ln_Name) &&
+            !exec_is_loading (n->ln_Name, LOAD_DONE) &&
             _exec_RemLibrary (SysBase, (struct Library *)n))
         {
             APTR mem = exec_alloc_from_memlist (SysBase, byteSize, requirements);
@@ -2673,6 +2726,7 @@ void _exec_RemTask ( register struct ExecBase * SysBase __asm("a6"),
         }
     }
 
+    Forbid();
     if (task != me)
     {
         Disable();
@@ -2685,9 +2739,9 @@ void _exec_RemTask ( register struct ExecBase * SysBase __asm("a6"),
     }
 
     task->tc_State = TS_REMOVED;
-
-    if (task == me)
-        Forbid();
+    exec_forget_loads (SysBase, task);
+    if (task != me)
+        Permit();
 
     /*
      * IMPORTANT: The task structure itself may be included in tc_MemEntry.
@@ -3606,6 +3660,11 @@ ULONG _exec_RemLibrary ( register struct ExecBase * SysBase __asm("a6"),
     BPTR seglist = 0;
 
     if (!___library)
+        return 0;
+
+    /* not before its opener has it (an init routine may remove its own) */
+    if (exec_is_loading (___library->lib_Node.ln_Name, LOAD_DONE) &&
+        SysBase->ThisTask != &g_ramlib->pr_Task)
         return 0;
 
     /* Call the library's expunge vector (LVO -18, offset 3) */
@@ -4662,14 +4721,13 @@ void _exec_Vacate ( register struct ExecBase * SysBase __asm("a6"),
 }
 
 /* Open a library that is in memory; *found: it is there (the version may be
- * too old, or its Open vector may fail).  Lookup and Open are one step under
- * Forbid(), as on AmigaOS 3.1 (probe exec/liblife): nobody can expunge the
- * library in between. */
+ * too old, or its Open vector may fail).  Called under Forbid(): lookup and
+ * Open are one step, as on AmigaOS 3.1 (probe exec/liblife), nobody can
+ * expunge the library in between. */
 static struct Library *exec_open_loaded (struct ExecBase *SysBase, const char *name, ULONG version, BOOL *found)
 {
     struct Library *lib;
 
-    Forbid();
     lib = (struct Library *) FindName (&SysBase->LibList, (STRPTR)name);
     if (!lib)
     {
@@ -4697,10 +4755,189 @@ static struct Library *exec_open_loaded (struct ExecBase *SysBase, const char *n
             lib = (struct Library *)exec_call_vector (jv->vec, lib, version, 0, NULL);
         }
     }
-    Permit();
 
     DPRINTF (LOG_DEBUG, "_exec: OpenLibrary done libName=%s, version=%ld -> lib=0x%08lx\n", name, version, lib);
     return lib;
+}
+
+static struct Resident *exec_find_romtag (BPTR segList)
+{
+    for (BPTR seg = segList; seg; seg = *((BPTR *)BADDR(seg)))
+    {
+        ULONG *hunk = BADDR(seg);
+        ULONG size = hunk[-1];                          /* with its header, 8 bytes */
+        UWORD *ptr = (UWORD *)(hunk + 1);
+        UWORD *end = (UWORD *)((UBYTE *)ptr + size - 8);
+
+        for (; ptr < end; ptr++)
+            if (*ptr == RTC_MATCHWORD && ((struct Resident *)ptr)->rt_MatchTag == (struct Resident *)ptr)
+                return (struct Resident *)ptr;
+    }
+    return NULL;
+}
+
+/* the length of the prefix (in lower case) if the name starts with it */
+static int exec_prefix_len (const char *name, const char *prefix)
+{
+    int i;
+
+    for (i = 0; prefix[i]; i++)
+        if (name[i] != prefix[i] && (name[i] < 'A' || name[i] > 'Z' || name[i] + 32 != prefix[i]))
+            return 0;
+    return i;
+}
+
+/* LoadSeg() of the requested name with something before it */
+static BPTR exec_load_file (struct LibLoad *load, const char *prefix, const char *name)
+{
+    strcpy (load->path, prefix);
+    strcat (load->path, name);
+    DPRINTF (LOG_DEBUG, "_exec: OpenLibrary: trying to load %s\n", load->path);
+    return LoadSeg ((STRPTR)load->path);
+}
+
+static BPTR exec_load_library_file (struct LibLoad *load)
+{
+    struct Process *me = (struct Process *)SysBase->ThisTask;
+    const char *name = load->name;
+    BPTR segList;
+    int i;
+
+    /* PROGDIR: is the opener's home directory (probe exec/libtask).  Without
+     * one the host knows the directory of the program lxa was started with. */
+    i = exec_prefix_len (name, "progdir:");
+    if (i && me->pr_HomeDir)
+    {
+        BPTR old = CurrentDir (me->pr_HomeDir);
+
+        segList = exec_load_file (load, "", name + i);
+        CurrentDir (old);
+        return segList;
+    }
+
+    for (i = 0; name[i] && name[i] != ':'; i++)
+        ;
+    if (name[i])
+    {
+        LONG err;
+
+        segList = exec_load_file (load, "", name);
+        /* a volume that is not there: ask for it, unless the opener's
+         * pr_WindowPtr forbids it (probe exec/libvolreq) */
+        if (!segList && ((err = IoErr ()) == ERROR_DEVICE_NOT_MOUNTED || err == ERROR_NO_DISK))
+        {
+            BPTR lock = Lock ((STRPTR)name, SHARED_LOCK);
+
+            if (lock)
+            {
+                UnLock (lock);
+                segList = exec_load_file (load, "", name);
+            }
+        }
+        return segList;
+    }
+
+    segList = exec_load_file (load, "LIBS:", name);
+    /* After LIBS: AmigaOS 3.1 tries the plain name, relative to the
+     * opener's current directory (probe exec/libpath; Fish ParM SetMouse,
+     * WhatIs For keep their library next to the program) */
+    if (!segList)
+        segList = exec_load_file (load, "", name);
+
+    /* BOOPSI gadget classes ("gadgets/foo.gadget") may also be in the
+     * GADGETS: assign: classes installed in Libs/gadgets and those in a
+     * program's own Gadgets directory */
+    i = exec_prefix_len (name, "gadgets/");
+    if (!segList && i)
+        segList = exec_load_file (load, "GADGETS:", name + i);
+    return segList;
+}
+
+/* Load the library of a request and run its init routine, unless it came
+ * into memory meanwhile: two openers share one load. */
+static void exec_load_library (struct ExecBase *SysBase, struct LibLoad *load)
+{
+    const char *part = exec_file_part (load->name);
+    struct Resident *res;
+    BOOL loaded;
+    BPTR segList;
+
+    Forbid();
+    loaded = FindName (&SysBase->LibList, (STRPTR)part) != NULL;
+    Permit();
+    if (loaded)
+        return;
+
+    segList = exec_load_library_file (load);
+    if (!segList)
+        return;
+
+    /* AmigaOS 3.1 looks at the RomTag before it calls the init routine: a
+     * library whose name is not spelled like the one asked for, or that is
+     * too old, is unloaded (probes exec/disklibs, liblife) */
+    res = exec_find_romtag (segList);
+    if (!res)
+        LPRINTF (LOG_ERROR, "_exec: OpenLibrary: no RomTag found in %s\n", load->path);
+    else if (!res->rt_Name || strcmp (res->rt_Name, part) ||
+             (WORD)res->rt_Version < (WORD)load->version)
+        res = NULL;
+
+    if (!res)
+        UnLoadSeg (segList);
+    else
+    {
+        SetIoErr (0);
+        if (!InitResident (res, segList))
+        {
+            /* The library is looked up by name once its init routine has
+             * run: AmigaOS 3.1 opens it even when the routine returns
+             * something else than the base (probe exec/libinit; Fish
+             * mmv8.library returns 1). */
+            Forbid();
+            loaded = FindName (&SysBase->LibList, (STRPTR)part) != NULL;
+            Permit();
+            if (!loaded)
+                UnLoadSeg (segList);    /* it could not initialise */
+        }
+    }
+}
+
+/* The process "ramlib".  It sees the opener's directories and window, so
+ * names resolve, and missing volumes are asked for, as for the opener. */
+static void exec_ramlib (void)
+{
+    struct Process *me = (struct Process *)SysBase->ThisTask;
+
+    Forbid();
+    for (;;)
+    {
+        struct LibLoad *load = (struct LibLoad *)g_loads.lh_Head;
+
+        while (load->node.ln_Succ && load->state != LOAD_QUEUED)
+            load = (struct LibLoad *)load->node.ln_Succ;
+        if (!load->node.ln_Succ)
+        {
+            Wait (SIGF_SINGLE);
+            continue;
+        }
+        load->state = LOAD_RUNNING;
+        me->pr_CurrentDir = load->currentDir;
+        me->pr_HomeDir = load->homeDir;
+        me->pr_WindowPtr = load->windowPtr;
+        Permit();
+
+        exec_load_library (SysBase, load);
+
+        me->pr_CurrentDir = 0;
+        me->pr_HomeDir = 0;
+        me->pr_WindowPtr = NULL;
+        Forbid();
+        load->state = LOAD_DONE;
+        if (load->opener)
+            Signal (load->opener, SIGF_SINGLE);
+        else
+            exec_free_load (SysBase, load);
+    }
 }
 
 struct Library * _exec_OpenLibrary ( register struct ExecBase *SysBase __asm("a6"),
@@ -4717,177 +4954,68 @@ struct Library * _exec_OpenLibrary ( register struct ExecBase *SysBase __asm("a6
     DPRINTF (LOG_DEBUG, "_exec: OpenLibrary called libName=%s, version=%ld\n", libName, version);
 
     BOOL found;
-    struct Library *lib = exec_open_loaded (SysBase, (const char *)libName, version, &found);
+    struct Library *lib;
+
+    Forbid();
+    lib = exec_open_loaded (SysBase, (const char *)libName, version, &found);
 
     if (!found)
     {
-        /* AmigaOS 3.1 loads libraries in the ramlib process: the caller's
-         * IoErr() does not change (probe exec/disklibs) */
-        struct Process *caller = (struct Process *)SysBase->ThisTask;
-        BOOL isProcess = caller->pr_Task.tc_Node.ln_Type == NT_PROCESS;
-        LONG callerIoErr = isProcess ? caller->pr_Result2 : 0;
+        struct Task *me = SysBase->ThisTask;
+        struct Process *proc = me->tc_Node.ln_Type == NT_PROCESS ? (struct Process *)me : NULL;
+        BOOL direct = !g_ramlib || proc == g_ramlib;
+        ULONG len = strlen ((const char *)libName) + 1;
+        ULONG size = sizeof (struct LibLoad) + LOAD_PREFIX_MAX + 2 * len;
+        struct LibLoad *load = NULL;
 
-        struct LibLoad load;
+        /* an init routine that opens its own library: it is not there yet */
+        if (!direct || !exec_is_loading (exec_file_part ((const char *)libName), LOAD_RUNNING))
+            load = AllocMem (size, MEMF_PUBLIC | MEMF_CLEAR);
+        if (load)
+        {
+            load->opener = me;
+            load->size = size;
+            load->version = version;
+            load->path = load->name + len;
+            strcpy (load->name, (const char *)libName);
 
-        ObtainSemaphore (&g_loadLock);
-        /* another task may have loaded it meanwhile */
-        lib = exec_open_loaded (SysBase, (const char *)libName, version, &found);
-        if (found)
-        {
-            ReleaseSemaphore (&g_loadLock);
-            return lib;
-        }
-        load.name = exec_file_part ((const char *)libName);
-        load.outer = g_loading;
-        g_loading = &load;
-
-        /* Library not found in resident list - try to load from disk */
-        DPRINTF (LOG_DEBUG, "_exec: OpenLibrary: %s not resident, trying disk\n", libName);
-        
-        /* Build path to library file */
-        char libPath[256];
-        libPath[0] = '\0';
-        BPTR segList = 0;
-        
-        /* Check if library name already contains a path (has a colon) */
-        const char *colon = (const char *)libName;
-        while (*colon && *colon != ':') colon++;
-        int hasPath = (*colon == ':');
-        
-        if (hasPath)
-        {
-            /* Library name is already a full path - try it directly */
-            strcpy(libPath, (const char *)libName);
-            DPRINTF (LOG_DEBUG, "_exec: OpenLibrary: trying to load %s (absolute path)\n", libPath);
-            segList = LoadSeg((STRPTR)libPath);
-        }
-         else
-         {
-             /* Try LIBS: directory first */
-             strcpy(libPath, "LIBS:");
-             strcat(libPath, (const char *)libName);
-             
-             DPRINTF (LOG_DEBUG, "_exec: OpenLibrary: trying to load %s\n", libPath);
-             segList = LoadSeg((STRPTR)libPath);
-         }
-        
-        /* After LIBS: AmigaOS 3.1 tries the plain name, relative to the
-         * caller's current directory (probe exec/libpath; Fish ParM
-         * SetMouse, WhatIs For keep their library next to the program) */
-        if (!segList && !hasPath)
-        {
-            strcpy(libPath, (const char *)libName);
-            DPRINTF (LOG_DEBUG, "_exec: OpenLibrary: trying to load %s (current directory)\n", libPath);
-            segList = LoadSeg((STRPTR)libPath);
-        }
-
-        /*
-         * BOOPSI gadget class fallback: when an app calls
-         * OpenLibrary("gadgets/foo.gadget") (the conventional path on
-         * AmigaOS), the LIBS: lookups above will fail unless LIBS:
-         * actually contains a "gadgets" subdirectory. As a fallback,
-         * also try the GADGETS: assign with just the basename. This
-         * matches both system-installed gadget classes (under
-         * share/lxa/System/Libs/gadgets) and program-local Gadgets/
-         * directories that lxa exposes via the GADGETS: assign.
-         */
-        if (!segList && !hasPath)
-        {
-            const char *name = (const char *)libName;
-            if ((name[0] == 'g' || name[0] == 'G') &&
-                (name[1] == 'a' || name[1] == 'A') &&
-                (name[2] == 'd' || name[2] == 'D') &&
-                (name[3] == 'g' || name[3] == 'G') &&
-                (name[4] == 'e' || name[4] == 'E') &&
-                (name[5] == 't' || name[5] == 'T') &&
-                (name[6] == 's' || name[6] == 'S') &&
-                (name[7] == '/'))
+            AddTail (&g_loads, &load->node);
+            if (direct)
             {
-                strcpy(libPath, "GADGETS:");
-                strcat(libPath, (const char *)(name + 8));
-                DPRINTF (LOG_DEBUG, "_exec: OpenLibrary: gadgets fallback, trying %s\n", libPath);
-                segList = LoadSeg((STRPTR)libPath);
-            }
-        }
-        
-        if (isProcess)
-            caller->pr_Result2 = callerIoErr;
+                /* an init routine opens another library, or there is no
+                 * ramlib yet */
+                LONG ioErr = proc ? proc->pr_Result2 : 0;
 
-        if (segList)
-        {
-            DPRINTF (LOG_DEBUG, "_exec: OpenLibrary: loaded segList=0x%08lx from %s\n", segList, libPath);
-            
-            /* Search the loaded code for a Resident (RomTag) structure */
-            BPTR seg = segList;
-            struct Resident *res = NULL;
-            
-            while (seg && !res)
-            {
-                ULONG *hunk = BADDR(seg);
-                ULONG size = hunk[-1];  /* Size is stored before the hunk pointer */
-                UWORD *ptr = (UWORD *)(hunk + 1);  /* Skip the next-segment pointer */
-                UWORD *end = (UWORD *)((UBYTE *)ptr + size - 8);  /* Subtract header size */
-                
-                DPRINTF (LOG_DEBUG, "_exec: OpenLibrary: scanning hunk at 0x%08lx size=%ld for RomTag\n", hunk, size);
-                
-                /* Search for RTC_MATCHWORD (0x4AFC - the ILLEGAL instruction) */
-                while (ptr < end)
-                {
-                    if (*ptr == RTC_MATCHWORD)
-                    {
-                        struct Resident *r = (struct Resident *)ptr;
-                        /* Verify it's a valid Resident structure */
-                        if (r->rt_MatchTag == r)
-                        {
-                            DPRINTF (LOG_DEBUG, "_exec: OpenLibrary: found RomTag at 0x%08lx, name=%s\n", r, r->rt_Name);
-                            res = r;
-                            break;
-                        }
-                    }
-                    ptr++;
-                }
-                
-                /* Move to next segment */
-                seg = *((BPTR *)BADDR(seg));
-            }
-            
-            /* AmigaOS 3.1 looks at the RomTag before it calls the init
-             * routine: a library whose name is not spelled like the one
-             * asked for, or that is too old, is unloaded (probes
-             * exec/disklibs, liblife) */
-            if (!res)
-                LPRINTF (LOG_ERROR, "_exec: OpenLibrary: no RomTag found in %s\n", libPath);
-            else if (!res->rt_Name || strcmp (res->rt_Name, load.name) ||
-                     (WORD)res->rt_Version < (WORD)version)
-                res = NULL;
-
-            if (res)
-            {
-                APTR result = InitResident(res, segList);
-
-                if (isProcess)
-                    caller->pr_Result2 = callerIoErr;
-
-                /* The library is looked up by name once its init routine
-                 * has run: AmigaOS 3.1 opens it even when the routine
-                 * returns something else than the base (probe
-                 * exec/libinit; Fish mmv8.library returns 1). */
-                lib = exec_open_loaded (SysBase, (const char *)libName, version, &found);
-                if (!found && !result)
-                    UnLoadSeg(segList);     /* it could not initialise */
+                load->state = LOAD_RUNNING;
+                Permit();
+                exec_load_library (SysBase, load);
+                if (proc)
+                    proc->pr_Result2 = ioErr;
+                Forbid();
             }
             else
-                UnLoadSeg(segList);
+            {
+                if (proc)
+                {
+                    load->currentDir = proc->pr_CurrentDir;
+                    load->homeDir = proc->pr_HomeDir;
+                    load->windowPtr = proc->pr_WindowPtr;
+                }
+                Signal (&g_ramlib->pr_Task, SIGF_SINGLE);
+                while (load->state != LOAD_DONE)
+                    Wait (SIGF_SINGLE);
+                SetSignal (0, SIGF_SINGLE);
+            }
+            exec_free_load (SysBase, load);
+            lib = exec_open_loaded (SysBase, (const char *)libName, version, &found);
         }
-        
-        g_loading = load.outer;
-        ReleaseSemaphore (&g_loadLock);
 
         if (!lib)
         {
             LPRINTF (LOG_ERROR, "_exec: OpenLibrary: *** ERROR: requested library %s was not found.\n", libName);
         }
     }
+    Permit();
 
     return lib;
 }
@@ -6218,8 +6346,8 @@ static struct Task *wb_window_parent;
  * The system tasks programs find by name (probe exec/systasks: AmigaOS 3.1
  * has an "input.device" task at priority 20 and a "ramlib" process at 0,
  * both waiting).  SnoopDos looks both up before it builds its window.  The
- * input.device task runs the input handler chain (lxa_dev_input.c); lxa
- * loads disk libraries in the caller's context, so the others only wait.
+ * input.device task runs the input handler chain (lxa_dev_input.c), ramlib
+ * loads the disk libraries (exec_ramlib()), the others only wait.
  */
 extern void _input_device_task(void);
 
@@ -6247,12 +6375,19 @@ static void create_system_tasks(void)
             if ((t = U_createTask((STRPTR)"trackdisk.device", 5, (APTR)sys_wait_task, 4096)))
                 emucall1(EMU_CALL_SYSTEM_TASK, (ULONG)t);
     }
-    if (!FindTask((STRPTR)"ramlib") &&
-        (t = (struct Task *)CreateNewProcTags(NP_Entry, (ULONG)sys_wait_task, NP_Name, (ULONG)"ramlib",
-                                              NP_Priority, 0, NP_StackSize, 4096, NP_Input, 0,
-                                              NP_Output, 0, NP_CloseInput, FALSE,
-                                              NP_CloseOutput, FALSE, TAG_DONE)))
-        emucall1(EMU_CALL_SYSTEM_TASK, (ULONG)t);
+}
+
+/* AmigaOS 3.1's has 2048 bytes of stack; lxa's ROM functions need more */
+#define RAMLIB_STACK 16384
+
+static void create_ramlib(void)
+{
+    g_ramlib = CreateNewProcTags(NP_Entry, (ULONG)exec_ramlib, NP_Name, (ULONG)"ramlib",
+                                 NP_Priority, 0, NP_StackSize, RAMLIB_STACK, NP_Input, 0,
+                                 NP_Output, 0, NP_CloseInput, FALSE,
+                                 NP_CloseOutput, FALSE, NP_CurrentDir, 0, TAG_DONE);
+    if (g_ramlib)
+        emucall1(EMU_CALL_SYSTEM_TASK, (ULONG)g_ramlib);
 }
 
 static void wb_window_task(void)
@@ -6305,6 +6440,7 @@ void _bootstrap(void)
 
     OpenLibrary ((STRPTR)"dos.library", 0);
     OpenLibrary ((STRPTR)"utility.library", 0);
+    create_ramlib ();
 
     /* the CPU support library stays open, as SetPatch leaves it on the
      * A4000/040 reference (probe exec/machine: 68040.library in LibList) */
@@ -6891,7 +7027,7 @@ void coldstart (void)
     g_ResidentModules[32] = NULL;
 
     SysBase->ResModules = g_ResidentModules;
-    InitSemaphore (&g_loadLock);
+    NEWLIST (&g_loads);
     /* Kickstart 3.1 is 40.70: exec 40 with SoftVer 70 (C:Version shows
      * "Kickstart 40.70", reference-verified, Phase 221) */
     SysBase->SoftVer = 70;

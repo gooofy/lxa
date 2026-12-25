@@ -121,6 +121,7 @@ set(TESTS_LIST
     "../tests/exec/tasks|main|Tests/Exec/Tasks"
     "../tests/exec/library|main|Tests/Exec/Library"
     "../tests/exec/library_lxa|main|Tests/Exec/LibraryLxa"
+    "../tests/exec/libload|main|Tests/Exec/LibLoad"
     "../tests/exec/exec_verify|main|Tests/Exec/ExecVerify"
     "../tests/exec/interrupts|main|Tests/Exec/Interrupts"
     "../tests/exec/stub_probe|main|Tests/Exec/StubProbe"

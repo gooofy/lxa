@@ -1,0 +1,18 @@
+-- the opener is removed during Init
+Init runs = TRUE
+another opener is back = TRUE
+OpenLibrary = non-NULL
+Init has ended = TRUE
+a new opener is back = TRUE
+OpenLibrary = non-NULL
+Init calls = 1
+-- an opener is removed while it waits
+Init runs = TRUE
+the second is back = FALSE
+the third is back = TRUE
+OpenLibrary = non-NULL
+the first is back = TRUE
+OpenLibrary = non-NULL
+the second library again: back = TRUE
+OpenLibrary = non-NULL
+-- end
