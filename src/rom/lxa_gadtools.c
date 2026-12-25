@@ -1289,12 +1289,40 @@ static WORD gt_label_width(CONST_STRPTR text, UBYTE us, struct TextFont *font)
 
 /* Helper: free an IntuiText label allocated by gt_create_label. */
 
+/* a slider's pot and body for its min, max and value */
+static void gt_slider_update_prop(struct GTGadgetData *data, struct PropInfo *pi)
+{
+    LONG range = data->max - data->min;
+    UWORD pot = 0, body = MAXBODY;
+
+    if (range > 0)
+    {
+        pot = (UWORD)((ULONG)(data->value - data->min) * MAXPOT / (ULONG)range);
+        body = (UWORD)(MAXBODY / (ULONG)(range + 1));
+        if (pi->Flags & FREEVERT)
+            pot = MAXPOT - pot;
+    }
+    if (pi->Flags & FREEVERT)
+    {
+        pi->VertPot = pot;
+        pi->VertBody = body;
+    }
+    else
+    {
+        pi->HorizPot = pot;
+        pi->HorizBody = body;
+    }
+}
+
 /* scroller/listview prop values (AmigaOS 3.1 GadTools: one line overlap) */
 static void gt_scroller_values(LONG top, LONG total, LONG visible, UWORD *pot, UWORD *body)
 {
     if (total > visible && total > 1 && visible > 0)
     {
         *body = (UWORD)(((ULONG)(visible - 1) * 0xFFFFUL) / (ULONG)(total - 1));
+        /* a top out of range counts as the last one */
+        if ((ULONG)top > (ULONG)(total - visible))
+            top = total - visible;
         *pot = (UWORD)(((ULONG)top * 0xFFFFUL + (ULONG)(total - visible) / 2) / (ULONG)(total - visible));
     }
     else
@@ -1787,7 +1815,6 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
                 LONG sl_max = (LONG)GetTagData(GTSL_Max, 15, taglist);
                 LONG sl_level = (LONG)GetTagData(GTSL_Level, 0, taglist);
                 UWORD max_level_len;
-                UWORD pot = 0, body = 0xFFFF;
 
                 data->kind = GT_KIND_SLIDER;
                 if (sl_level < sl_min) sl_level = sl_min;
@@ -1795,22 +1822,7 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
                 data->min = sl_min;
                 data->max = sl_max;
                 data->value = sl_level;
-                if (sl_max > sl_min)
-                {
-                    pot = (UWORD)(((ULONG)(vert ? sl_max - sl_level : sl_level - sl_min) * 0xFFFFUL) /
-                                  (ULONG)(sl_max - sl_min));
-                    body = (UWORD)(0xFFFFUL / (ULONG)(sl_max - sl_min + 1));
-                }
-                if (vert)
-                {
-                    pi->VertPot = pot;
-                    pi->VertBody = body;
-                }
-                else
-                {
-                    pi->HorizPot = pot;
-                    pi->HorizBody = body;
-                }
+                gt_slider_update_prop(data, pi);
 
                 data->format = gt_strdup((STRPTR)GetTagData(GTSL_LevelFormat, (ULONG)"%ld", taglist));
                 max_level_len = (UWORD)GetTagData(GTSL_MaxLevelLen, 2, taglist);
@@ -1853,16 +1865,7 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
                 LONG sc_visible = (LONG)GetTagData(GTSC_Visible, 2, taglist);
 
                 data->kind = GT_KIND_SCROLLER;
-                if (sc_total > sc_visible)
-                {
-                    if (sc_top > sc_total - sc_visible)
-                        sc_top = sc_total - sc_visible;
-                }
-                else
-                    sc_top = 0;
-                if (sc_top < 0)
-                    sc_top = 0;
-                data->value = sc_top;
+                data->value = sc_top;     /* kept as given (probe gadtools/getattrs) */
                 data->min = sc_visible;   /* Visible */
                 data->max = sc_total;     /* Total */
                 data->main = mg;
@@ -3020,32 +3023,25 @@ void _gadtools_GT_SetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase _
         struct PropInfo *pi = (struct PropInfo *)gad->SpecialInfo;
         if (pi)
         {
-            LONG level = (LONG)GetTagData(GTSL_Level, -1, taglist);
-            if (level != -1)
+            struct TagItem *mint = gt_find_tagitem(GTSL_Min, taglist);
+            struct TagItem *maxt = gt_find_tagitem(GTSL_Max, taglist);
+
+            tag = gt_find_tagitem(GTSL_Level, taglist);
+            if (tag || mint || maxt)
             {
-                LONG sl_min = data->min;
-                LONG sl_max = data->max;
+                LONG level = tag ? (LONG)tag->ti_Data : data->value;
 
-                if (level < sl_min) level = sl_min;
-                if (level > sl_max) level = sl_max;
+                if (mint)
+                    data->min = (LONG)mint->ti_Data;
+                if (maxt)
+                    data->max = (LONG)maxt->ti_Data;
+                if (level > data->max)
+                    level = data->max;
+                if (level < data->min)
+                    level = data->min;
                 data->value = level;
-
-                /* Recompute the pot from the new level */
-                {
-                    UWORD pot = 0;
-                    if (sl_max > sl_min)
-                        pot = (UWORD)(((ULONG)((pi->Flags & FREEVERT) ? sl_max - level : level - sl_min) *
-                                       0xFFFFUL) / (ULONG)(sl_max - sl_min));
-                    if (pi->Flags & FREEVERT)
-                        pi->VertPot = pot;
-                    else
-                        pi->HorizPot = pot;
-                }
-
+                gt_slider_update_prop(data, pi);
                 _gadtools_UpdateSliderLevelDisplay(gad, level);
-
-                DPRINTF (LOG_DEBUG, "_gadtools: GT_SetGadgetAttrsA() SLIDER level=%ld -> pot=%u\n",
-                         level, pi->HorizPot);
                 needs_refresh = TRUE;
             }
         }
@@ -3075,19 +3071,7 @@ void _gadtools_GT_SetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase _
             {
                 UWORD pot, body;
 
-                /* Clamp top */
-                if (sc_total > sc_visible)
-                {
-                    if (sc_top > sc_total - sc_visible)
-                        sc_top = sc_total - sc_visible;
-                }
-                else
-                {
-                    sc_top = 0;
-                }
-                if (sc_top < 0) sc_top = 0;
                 data->value = sc_top;
-
                 gt_scroller_values(sc_top, sc_total, sc_visible, &pot, &body);
 
                 if (pi->Flags & FREEVERT)
@@ -3157,7 +3141,11 @@ void _gadtools_GT_SetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase _
                 tag = gt_find_tagitem(GTLV_Selected, taglist);
                 if (tag)
                 {
+                    LONG last = gt_list_count((struct List *)data->aux) - 1;
+
                     data->value = (LONG)tag->ti_Data;
+                    if (data->value > last && last >= 0)
+                        data->value = last;
                     needs_refresh = TRUE;
                 }
                 tag = gt_find_tagitem(GTLV_MakeVisible, taglist);
@@ -4425,6 +4413,49 @@ static void _gadtools_Private4 ( void ) { PRIVATE_FUNCTION_ERROR("_gadtools", "P
 static void _gadtools_Private5 ( void ) { PRIVATE_FUNCTION_ERROR("_gadtools", "Private5"); }
 static void _gadtools_Private6 ( void ) { PRIVATE_FUNCTION_ERROR("_gadtools", "Private6"); }
 
+/* one attribute of a gadget: FALSE if its kind has no such attribute (AmigaOS
+ * 3.1, probe gadtools/getattrs) */
+static BOOL gt_get_attr(struct Gadget *gad, struct GTGadgetData *data, Tag tag, ULONG *result)
+{
+    struct StringInfo *si = (struct StringInfo *)gad->SpecialInfo;
+
+    if (!data)
+        return FALSE;
+    if (tag == GA_Disabled && data->kind != GT_KIND_TEXT && data->kind != GT_KIND_NUMBER)
+    {
+        if (data->kind == GT_KIND_MX && data->nitems > 0)
+            gad = data->items[0];
+        *result = (gad->Flags & GFLG_DISABLED) ? TRUE : FALSE;
+        return TRUE;
+    }
+
+#define GT_ATTR(k, t, v) if (data->kind == (k) && tag == (t)) { *result = (ULONG)(v); return TRUE; }
+    GT_ATTR(GT_KIND_CHECKBOX, GTCB_Checked, data->value ? TRUE : FALSE)
+    GT_ATTR(GT_KIND_CYCLE, GTCY_Active, data->value)
+    GT_ATTR(GT_KIND_CYCLE, GTCY_Labels, data->aux)
+    GT_ATTR(GT_KIND_LISTVIEW, GTLV_Top, data->lv_top)
+    GT_ATTR(GT_KIND_LISTVIEW, GTLV_Labels, data->aux)
+    GT_ATTR(GT_KIND_LISTVIEW, GTLV_Selected, data->lv_showsel ? data->value : ~0L)
+    GT_ATTR(GT_KIND_MX, GTMX_Active, data->value)
+    GT_ATTR(GT_KIND_NUMBER, GTNM_Number, data->value)
+    GT_ATTR(GT_KIND_PALETTE, GTPA_Color, data->value)
+    GT_ATTR(GT_KIND_PALETTE, GTPA_ColorOffset, data->pal_offset)
+    GT_ATTR(GT_KIND_SCROLLER, GTSC_Top, data->value)
+    GT_ATTR(GT_KIND_SCROLLER, GTSC_Total, data->max)
+    GT_ATTR(GT_KIND_SCROLLER, GTSC_Visible, data->min)
+    GT_ATTR(GT_KIND_SLIDER, GTSL_Min, data->min)
+    GT_ATTR(GT_KIND_SLIDER, GTSL_Max, data->max)
+    GT_ATTR(GT_KIND_SLIDER, GTSL_Level, data->value)
+    GT_ATTR(GT_KIND_TEXT, GTTX_Text, data->level_buffer)
+    if (si)
+    {
+        GT_ATTR(GT_KIND_INTEGER, GTIN_Number, si->LongInt)
+        GT_ATTR(GT_KIND_STRING, GTST_String, si->Buffer)
+    }
+#undef GT_ATTR
+    return FALSE;
+}
+
 /* GT_GetGadgetAttrsA - Get gadget attributes (V39+) */
 LONG _gadtools_GT_GetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase __asm("a6"),
                                     register struct Gadget *gad __asm("a0"),
@@ -4464,73 +4495,8 @@ LONG _gadtools_GT_GetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase _
                 continue;
         }
 
-        if (!tag->ti_Data)
-        {
-            tag++;
-            continue;
-        }
-
-        switch (tag->ti_Tag)
-        {
-            case GTCB_Checked:
-                if (data && data->kind == GT_KIND_CHECKBOX)
-                {
-                    *(ULONG *)tag->ti_Data = data->value ? TRUE : FALSE;
-                    count++;
-                }
-                break;
-
-            case GTCY_Active:
-                if (data)
-                {
-                    *(ULONG *)tag->ti_Data = (ULONG)data->value;
-                    count++;
-                }
-                break;
-
-            case GTSL_Min:
-                if (data)
-                {
-                    *(ULONG *)tag->ti_Data = (ULONG)data->min;
-                    count++;
-                }
-                break;
-
-            case GTSL_Max:
-                if (data)
-                {
-                    *(ULONG *)tag->ti_Data = (ULONG)data->max;
-                    count++;
-                }
-                break;
-
-            case GTSL_Level:
-                if (data)
-                {
-                    *(ULONG *)tag->ti_Data = (ULONG)data->value;
-                    count++;
-                }
-                break;
-
-            case GTIN_Number:
-                if (gad->SpecialInfo)
-                {
-                    struct StringInfo *si = (struct StringInfo *)gad->SpecialInfo;
-                    *(ULONG *)tag->ti_Data = (ULONG)si->LongInt;
-                    count++;
-                }
-                break;
-
-            case GTST_String:
-                if (gad->SpecialInfo)
-                {
-                    struct StringInfo *si = (struct StringInfo *)gad->SpecialInfo;
-                    *(STRPTR *)tag->ti_Data = si->Buffer;
-                    count++;
-                }
-                break;
-        }
-
+        if (tag->ti_Data && gt_get_attr(gad, data, tag->ti_Tag, (ULONG *)tag->ti_Data))
+            count++;
         tag++;
     }
 

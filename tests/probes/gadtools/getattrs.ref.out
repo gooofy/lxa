@@ -1,0 +1,69 @@
+-- BUTTON
+created: GA_Disabled =0
+changed: GA_Disabled =0
+disabled: GA_Disabled =1
+-- CHECKBOX
+created: GA_Disabled =0 GTCB_Checked =1
+changed: GA_Disabled =0 GTCB_Checked =0
+disabled: GA_Disabled =1 GTCB_Checked =0
+-- CYCLE
+created: GA_Disabled =0 GTCY_Active =1 GTCY_Labels=labels
+changed: GA_Disabled =0 GTCY_Active =2 GTCY_Labels=labels
+disabled: GA_Disabled =1 GTCY_Active =2 GTCY_Labels=labels
+-- INTEGER
+created: GA_Disabled =0 GTIN_Number =42
+changed: GA_Disabled =0 GTIN_Number =43
+disabled: GA_Disabled =1 GTIN_Number =43
+-- LISTVIEW
+created: GA_Disabled =0 GTLV_Top =2 GTLV_Labels=lines GTLV_Selected =-1
+changed: GA_Disabled =0 GTLV_Top =3 GTLV_Labels=lines GTLV_Selected =-1
+disabled: GA_Disabled =1 GTLV_Top =3 GTLV_Labels=lines GTLV_Selected =-1
+-- LISTVIEW, GTLV_ShowSelected
+created: GA_Disabled =0 GTLV_Top =0 GTLV_Labels=lines GTLV_Selected =4
+changed: GA_Disabled =0 GTLV_Top =0 GTLV_Labels=lines GTLV_Selected =11
+disabled: GA_Disabled =1 GTLV_Top =0 GTLV_Labels=lines GTLV_Selected =11
+-- MX
+created: GA_Disabled =0 GTMX_Active =1
+changed: GA_Disabled =0 GTMX_Active =2
+disabled: GA_Disabled =1 GTMX_Active =2
+-- NUMBER
+created: GTNM_Number =-5
+changed: GTNM_Number =6
+disabled: GTNM_Number =6
+-- PALETTE
+created: GA_Disabled =0 GTPA_Color =1 GTPA_ColorOffset =0
+changed: GA_Disabled =0 GTPA_Color =2 GTPA_ColorOffset =0
+disabled: GA_Disabled =1 GTPA_Color =2 GTPA_ColorOffset =0
+-- SCROLLER
+created: GA_Disabled =0 GTSC_Top =3 GTSC_Total =20 GTSC_Visible =5
+changed: GA_Disabled =0 GTSC_Top =18 GTSC_Total =20 GTSC_Visible =5
+disabled: GA_Disabled =1 GTSC_Top =18 GTSC_Total =20 GTSC_Visible =5
+-- SCROLLER, defaults
+created: GA_Disabled =0 GTSC_Top =0 GTSC_Total =0 GTSC_Visible =2
+changed: GA_Disabled =0 GTSC_Top =0 GTSC_Total =10 GTSC_Visible =2
+disabled: GA_Disabled =1 GTSC_Top =0 GTSC_Total =10 GTSC_Visible =2
+-- SLIDER
+created: GA_Disabled =0 GTSL_Min =2 GTSL_Max =9 GTSL_Level =4
+changed: GA_Disabled =0 GTSL_Min =2 GTSL_Max =9 GTSL_Level =8
+disabled: GA_Disabled =1 GTSL_Min =2 GTSL_Max =9 GTSL_Level =8
+-- SLIDER, defaults
+created: GA_Disabled =0 GTSL_Min =0 GTSL_Max =15 GTSL_Level =0
+changed: GA_Disabled =0 GTSL_Min =0 GTSL_Max =5 GTSL_Level =0
+disabled: GA_Disabled =1 GTSL_Min =0 GTSL_Max =5 GTSL_Level =0
+-- SLIDER, level beyond the new GTSL_Max
+created: GA_Disabled =0 GTSL_Min =0 GTSL_Max =15 GTSL_Level =9
+changed: GA_Disabled =0 GTSL_Min =0 GTSL_Max =5 GTSL_Level =5
+disabled: GA_Disabled =1 GTSL_Min =0 GTSL_Max =5 GTSL_Level =5
+-- SLIDER, level below the new GTSL_Min
+created: GA_Disabled =0 GTSL_Min =0 GTSL_Max =15 GTSL_Level =2
+changed: GA_Disabled =0 GTSL_Min =5 GTSL_Max =15 GTSL_Level =5
+disabled: GA_Disabled =1 GTSL_Min =5 GTSL_Max =15 GTSL_Level =5
+-- STRING
+created: GA_Disabled =0 GTST_String=text
+changed: GA_Disabled =0 GTST_String=new
+disabled: GA_Disabled =1 GTST_String=new
+-- TEXT
+created: GTTX_Text=text
+changed: GTTX_Text=new
+disabled: GTTX_Text=new
+-- no gadget
