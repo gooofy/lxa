@@ -1,0 +1,98 @@
+-- hires
+ =640 =256
+window half the size: box=160,64,320x128
+  left and up: pointer=160 =4 box=0,0,320x128
+  right and down from there: pointer=480 =132 box=320,128,320x128
+  size, right and down: pointer=634 =252 box=160,64,480x192
+  size, left and up: pointer=234 =90 box=160,64,80x30
+  left: pointer=160 =68 box=0,64,320x128
+  right: pointer=480 =68 box=320,64,320x128
+  up: pointer=320 =4 box=160,0,320x128
+  down: pointer=320 =132 box=160,128,320x128
+  past the left, 25 back: pointer=160 =68 box=0,64,320x128
+  60 back: pointer=180 =68 box=20,64,320x128
+  past the right, 60 back: pointer=460 =68 box=300,64,320x128
+  past the bottom, 35 back: pointer=320 =117 box=160,113,320x128
+  size, past the smallest, 60 back: pointer=254 =105 box=160,64,100x45
+ in many moves
+  left and up: pointer=160 =4 box=0,0,320x128
+  right and down from there: pointer=480 =132 box=320,128,320x128
+  size, right and down: pointer=634 =252 box=160,64,480x192
+  size, left and up: pointer=234 =90 box=160,64,80x30
+  left: pointer=160 =68 box=0,64,320x128
+  right: pointer=480 =68 box=320,64,320x128
+  up: pointer=320 =4 box=160,0,320x128
+  down: pointer=320 =132 box=160,128,320x128
+  past the left, 25 back: pointer=160 =68 box=0,64,320x128
+  60 back: pointer=180 =68 box=20,64,320x128
+  past the right, 60 back: pointer=460 =68 box=300,64,320x128
+  past the bottom, 35 back: pointer=320 =117 box=160,113,320x128
+  size, past the smallest, 60 back: pointer=254 =105 box=160,64,100x45
+  mouse, left: pointer=160 =68 back=180 =68 box=20,64,320x128
+  mouse, right: pointer=480 =68 back=460 =68 box=300,64,320x128
+  mouse, size, right: pointer=634 =188 back=614 =188 box=160,64,460x128
+  mouse, size, left: pointer=234 =188 back=254 =188 box=160,64,100x128
+  menu button, right and down: box=160,64,320x128 box=160,64,320x128
+  menu button, sizing: box=160,64,320x128 box=160,64,320x128
+window as large as the screen: box=0,0,640x256
+  left and up: pointer=320 =4 box=0,0,640x256
+  right and down from there: pointer=320 =4 box=0,0,640x256
+  size, right and down: pointer=634 =252 box=0,0,640x256
+  size, left and up: pointer=74 =26 box=0,0,80x30
+window as wide as the screen: box=0,98,640x60
+  left and up: pointer=320 =4 box=0,0,640x60
+  right and down from there: pointer=320 =200 box=0,196,640x60
+  size, right and down: pointer=634 =252 box=0,98,640x158
+  size, left and up: pointer=74 =124 box=0,98,80x30
+window as high as the screen: box=220,0,200x256
+  left and up: pointer=100 =4 box=0,0,200x256
+  right and down from there: pointer=540 =4 box=440,0,200x256
+  size, right and down: pointer=634 =252 box=220,0,420x256
+  size, left and up: pointer=294 =26 box=220,0,80x30
+window with a maximum: box=250,98,140x60
+  left and up: pointer=70 =4 box=0,0,140x60
+  right and down from there: pointer=570 =200 box=500,196,140x60
+  size, right and down: pointer=404 =164 box=250,98,160x70
+  size, left and up: pointer=324 =124 box=250,98,80x30
+another screen in front, from line =150
+window under it: box=160,108,320x40
+  left and up: pointer=160 =4 box=0,0,320x40
+  right and down from there: pointer=480 =220 box=320,216,320x40
+  size, right and down: pointer=634 =252 box=160,108,480x148
+  size, left and up: pointer=234 =134 box=160,108,80x30
+-- lores
+ =320 =200
+window half the size: box=80,50,160x100
+  left and up: pointer=80 =4 box=0,0,160x100
+  right and down from there: pointer=240 =104 box=160,100,160x100
+  size, right and down: pointer=314 =196 box=80,50,240x150
+  size, left and up: pointer=154 =76 box=80,50,80x30
+window as large as the screen: box=0,0,320x200
+  left and up: pointer=160 =4 box=0,0,320x200
+  right and down from there: pointer=160 =4 box=0,0,320x200
+  size, right and down: pointer=314 =196 box=0,0,320x200
+  size, left and up: pointer=74 =26 box=0,0,80x30
+-- low
+ =640 =120
+window half the size: box=160,30,320x60
+  left and up: pointer=160 =4 box=0,0,320x60
+  right and down from there: pointer=480 =64 box=320,60,320x60
+  size, right and down: pointer=634 =116 box=160,30,480x90
+  size, left and up: pointer=234 =56 box=160,30,80x30
+window as large as the screen: box=0,0,640x120
+  left and up: pointer=320 =4 box=0,0,640x120
+  right and down from there: pointer=320 =4 box=0,0,640x120
+  size, right and down: pointer=634 =116 box=0,0,640x120
+  size, left and up: pointer=74 =26 box=0,0,80x30
+-- larger than the display
+ =800 =400
+window half the size: box=200,100,400x200
+  left and up: pointer=200 =4 box=0,0,400x200
+  right and down from there: pointer=600 =204 box=400,200,400x200
+  size, right and down: pointer=794 =396 box=200,100,600x300
+  size, left and up: pointer=274 =126 box=200,100,80x30
+window as large as the screen: box=0,0,800x400
+  left and up: pointer=400 =4 box=0,0,800x400
+  right and down from there: pointer=400 =4 box=0,0,800x400
+  size, right and down: pointer=794 =396 box=0,0,800x400
+  size, left and up: pointer=74 =26 box=0,0,80x30

@@ -1,0 +1,26 @@
+# A window dragged with the mouse against the edges of the screen (Phase 281):
+# it stops there, and comes along again as soon as the pointer is back where it
+# was taken.  (All four edges, sizing and other screens: probe
+# intuition/dragedges.)
+name: interactive-window_edges
+app:
+  sample: GadToolsGadgets
+steps:
+  - launch
+  - wait_window: "GadTools Gadget Demo"
+  - wait_idle
+  - move: {anchor: title, window: "GadTools Gadget Demo", xy: [0, 0]}
+  - press: {anchor: title, window: "GadTools Gadget Demo", xy: [0, 0]}
+  - move: {xy: [100, 3]}
+  - move: {xy: [2, 1]}
+  - release: {xy: [2, 1]}
+  - frames: 10
+  - snapshot: {name: upper-left, window: "GadTools Gadget Demo"}
+  - move: {anchor: title, window: "GadTools Gadget Demo", xy: [0, 0]}
+  - press: {anchor: title, window: "GadTools Gadget Demo", xy: [0, 0]}
+  - move: {xy: [500, 120]}
+  - move: {xy: [635, 250]}
+  - release: {xy: [635, 250]}
+  - frames: 10
+  - snapshot: {name: lower-right, window: "GadTools Gadget Demo"}
+  - quit
