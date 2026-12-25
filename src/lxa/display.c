@@ -137,7 +137,8 @@ static int g_mouse_y = 0;
 static int g_last_buttons = 0;  /* mouse buttons held: 1 left, 2 right, 4 middle */
 static bool g_mouse_used = false;
 #if HAS_SDL2
-static bool g_menu_key_down = false;
+static bool g_key_down[SDL_NUM_SCANCODES];  /* host keys held, of those the Amiga has */
+static bool g_caps_on = false;              /* Caps Lock as last reported */
 #endif
 
 /* devices/inputevent.h */
@@ -165,6 +166,22 @@ static int button_qualifier(int buttons)
            (buttons & 4 ? IEQUALIFIER_MIDBUTTON : 0);
 }
 static int g_delivered_qualifier;
+
+static void reset_input_state(void)
+{
+    memset(g_event_queue, 0, sizeof(g_event_queue));
+    g_event_queue_head = 0;
+    g_event_queue_tail = 0;
+    g_mouse_x = 0;
+    g_mouse_y = 0;
+    g_last_buttons = 0;
+    g_mouse_used = false;
+    g_delivered_qualifier = 0;
+#if HAS_SDL2
+    memset(g_key_down, 0, sizeof(g_key_down));
+    g_caps_on = false;
+#endif
+}
 
 typedef struct display_rect_t
 {
@@ -686,14 +703,7 @@ bool display_init(void)
         /* a new emulator run in the same process (GTest drivers): the
          * input state starts afresh, so a run does not depend on the one
          * before it (Phase 237e) */
-        memset(g_event_queue, 0, sizeof(g_event_queue));
-        g_event_queue_head = 0;
-        g_event_queue_tail = 0;
-        g_mouse_x = 0;
-        g_mouse_y = 0;
-        g_last_buttons = 0;
-        g_mouse_used = false;
-        g_delivered_qualifier = 0;
+        reset_input_state();
         return true;
     }
 
@@ -707,13 +717,7 @@ bool display_init(void)
     /* Initialize rootless window slots */
     memset(g_windows, 0, sizeof(g_windows));
     g_active_display = NULL;
-    memset(g_event_queue, 0, sizeof(g_event_queue));
-    g_event_queue_head = 0;
-    g_event_queue_tail = 0;
-    g_mouse_x = 0;
-    g_mouse_y = 0;
-    g_last_buttons = 0;
-    g_mouse_used = false;
+    reset_input_state();
 
 #if HAS_SDL2
     if (SDL_Init(SDL_INIT_VIDEO) < 0)
@@ -760,13 +764,7 @@ void display_shutdown(void)
     g_display_initialized = false;
     g_sdl_available = false;
     g_active_display = NULL;
-    memset(g_event_queue, 0, sizeof(g_event_queue));
-    g_event_queue_head = 0;
-    g_event_queue_tail = 0;
-    g_mouse_x = 0;
-    g_mouse_y = 0;
-    g_last_buttons = 0;
-    g_mouse_used = false;
+    reset_input_state();
 }
 
 /*
@@ -1693,49 +1691,86 @@ static int sdl_mod_to_qualifier(int mod)
 
     if (mod & KMOD_LSHIFT)              qual |= IEQUALIFIER_LSHIFT;
     if (mod & KMOD_RSHIFT)              qual |= IEQUALIFIER_RSHIFT;
-    if (mod & KMOD_CAPS)                qual |= IEQUALIFIER_CAPSLOCK;
+    if (g_caps_on)                      qual |= IEQUALIFIER_CAPSLOCK;
     if (mod & KMOD_LCTRL)               qual |= IEQUALIFIER_CONTROL;
     if (mod & KMOD_LALT)                qual |= IEQUALIFIER_LALT;
     if (mod & (KMOD_RALT | KMOD_MODE))  qual |= IEQUALIFIER_RALT;      /* KMOD_MODE: AltGr */
     if (mod & KMOD_LGUI)                qual |= IEQUALIFIER_LCOMMAND;
     if (mod & (KMOD_RGUI | KMOD_RCTRL)) qual |= IEQUALIFIER_RCOMMAND;
-    if (g_menu_key_down)                qual |= IEQUALIFIER_RCOMMAND;
+    if (g_key_down[SDL_SCANCODE_APPLICATION]) qual |= IEQUALIFIER_RCOMMAND;
 
     return qual | mouse_qualifier();
 }
 
-/* Key event of the host window -> raw key event.  False: nothing to queue. */
-static bool sdl_key_event(const SDL_KeyboardEvent *key, display_event_t *ev)
+static void queue_key(int rawkey, bool down, int qualifier)
 {
-    int rawkey = sdl_scancode_to_rawkey(key->keysym.scancode);
+    display_event_t ev = {0};
+
+    ev.window = g_active_display;
+    ev.type = DISPLAY_EVENT_KEY;
+    ev.rawkey = down ? rawkey : rawkey | IECODE_UP_PREFIX;
+    ev.button_down = down;
+    ev.qualifier = qualifier;
+    ev.mouse_x = g_mouse_x;
+    ev.mouse_y = g_mouse_y;
+    queue_event(&ev);
+}
+
+/* the Amiga's Caps Lock reports going on and going off, not the key's two ways */
+static void set_caps(bool on, int mod)
+{
+    g_caps_on = on;
+    queue_key(0x62, on, sdl_mod_to_qualifier(mod));
+}
+
+/* another host key that is the same Amiga key is held */
+static bool same_key_held(SDL_Scancode sc, int rawkey)
+{
+    for (int i = 0; i < SDL_NUM_SCANCODES; i++)
+        if (g_key_down[i] && i != (int)sc && sdl_scancode_to_rawkey((SDL_Scancode)i) == rawkey)
+            return true;
+    return false;
+}
+
+/* Key event of the host window -> raw key events */
+static void sdl_key_event(const SDL_KeyboardEvent *key)
+{
+    SDL_Scancode sc = key->keysym.scancode;
+    int rawkey = sdl_scancode_to_rawkey(sc);
+    int mod = key->keysym.mod;
     bool down = key->type == SDL_KEYDOWN;
+    int qualifier;
 
     if (rawkey < 0)
-        return false;
+        return;
     if (rawkey >= 0x60 && key->repeat)          /* qualifier keys do not repeat */
-        return false;
-    if (key->keysym.scancode == SDL_SCANCODE_APPLICATION)
-        g_menu_key_down = down;
-    if (rawkey == 0x62)
-    {
-        /* the Amiga's Caps Lock reports going on and going off, not the
-         * key's two ways */
-        if (!down)
-            return false;
-        down = (key->keysym.mod & KMOD_CAPS) != 0;
-    }
+        return;
+    g_key_down[sc] = down;
 
-    ev->type = DISPLAY_EVENT_KEY;
-    ev->rawkey = down ? rawkey : rawkey | IECODE_UP_PREFIX;
-    ev->button_down = down;
-    ev->qualifier = sdl_mod_to_qualifier(key->keysym.mod);
+    if (sc == SDL_SCANCODE_CAPSLOCK && down)
+    {
+        /* each press switches it.  The modifiers do not say to what: with X11
+         * the lock is on until the key that ends it is released. */
+        set_caps(!g_caps_on, mod);
+        return;
+    }
+    /* once the key is up they do, also when another program had the keyboard
+     * while it was pressed */
+    if (!g_key_down[SDL_SCANCODE_CAPSLOCK] && g_caps_on != ((mod & KMOD_CAPS) != 0))
+        set_caps(!g_caps_on, mod);
+    if (sc == SDL_SCANCODE_CAPSLOCK)
+        return;
+
+    /* down with the first of them, up with the last */
+    if (!key->repeat && same_key_held(sc, rawkey))
+        return;
+
+    qualifier = sdl_mod_to_qualifier(mod);
     if (rawkey_is_keypad(rawkey))
-        ev->qualifier |= IEQUALIFIER_NUMERICPAD;
+        qualifier |= IEQUALIFIER_NUMERICPAD;
     if (key->repeat)                            /* the host repeats held keys, lxa does not */
-        ev->qualifier |= IEQUALIFIER_REPEAT;
-    ev->mouse_x = g_mouse_x;
-    ev->mouse_y = g_mouse_y;
-    return true;
+        qualifier |= IEQUALIFIER_REPEAT;
+    queue_key(rawkey, down, qualifier);
 }
 #endif
 
@@ -1847,8 +1882,7 @@ bool display_poll_events(void)
 
             case SDL_KEYDOWN:
             case SDL_KEYUP:
-                if (sdl_key_event(&event.key, &disp_event))
-                    queue_event(&disp_event);
+                sdl_key_event(&event.key);
                 break;
         }
     }

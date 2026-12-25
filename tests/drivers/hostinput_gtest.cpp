@@ -255,14 +255,70 @@ TEST_F(HostInputTest, QualifierKeys)
                             Line("key", 0xA1, k.qualifier) + Line("key", k.rawkey | 0x80, 0))
             << SDL_GetScancodeName(k.sc);
     }
-    /* Caps Lock: down when it goes on, up when it goes off */
-    PushKey(SDL_SCANCODE_CAPSLOCK, true, KMOD_CAPS);
-    PushKey(SDL_SCANCODE_CAPSLOCK, false, KMOD_CAPS);
+}
+
+/* down when it goes on, up when it goes off.  With X11 the modifiers of the
+ * press that ends it still say "on" (read from SDL under Xvfb with real key
+ * events); other systems say "off" there. */
+TEST_F(HostInputTest, CapsLock)
+{
+    for (int off : {KMOD_CAPS, KMOD_NONE}) {
+        PushKey(SDL_SCANCODE_CAPSLOCK, true, KMOD_CAPS);
+        PushKey(SDL_SCANCODE_CAPSLOCK, false, KMOD_CAPS);
+        PushKey(SDL_SCANCODE_A, true, KMOD_CAPS);
+        PushKey(SDL_SCANCODE_A, false, KMOD_CAPS);
+        PushKey(SDL_SCANCODE_CAPSLOCK, true, off);
+        PushKey(SDL_SCANCODE_A, true, off);         /* before the key is up */
+        PushKey(SDL_SCANCODE_A, false, off);
+        PushKey(SDL_SCANCODE_CAPSLOCK, false);
+        PushKey(SDL_SCANCODE_A, true);
+        EXPECT_EQ(Queued(), Line("key", 0x62, 4) + Line("key", 0x20, 4) + Line("key", 0xA0, 4) + Line("key", 0xE2, 0) +
+                            Line("key", 0x20, 0) + Line("key", 0xA0, 0) + Line("key", 0x20, 0));
+    }
+
+    /* switched on, then off, while another program had the keyboard */
     PushKey(SDL_SCANCODE_A, true, KMOD_CAPS);
     PushKey(SDL_SCANCODE_A, false, KMOD_CAPS);
-    PushKey(SDL_SCANCODE_CAPSLOCK, true);
+    PushKey(SDL_SCANCODE_A, true);
+    EXPECT_EQ(Queued(), Line("key", 0x62, 4) + Line("key", 0x20, 4) + Line("key", 0xA0, 4) + Line("key", 0xE2, 0) +
+                        Line("key", 0x20, 0));
+
+    /* switched on there, and off here */
+    PushKey(SDL_SCANCODE_CAPSLOCK, true, KMOD_CAPS);
     PushKey(SDL_SCANCODE_CAPSLOCK, false);
-    EXPECT_EQ(Queued(), Line("key", 0x62, 4) + Line("key", 0x20, 4) + Line("key", 0xA0, 4) + Line("key", 0xE2, 0));
+    PushKey(SDL_SCANCODE_A, true);
+    EXPECT_EQ(Queued(), Line("key", 0x62, 4) + Line("key", 0xE2, 0) + Line("key", 0x20, 0));
+}
+
+/* two host keys that are the same Amiga key: down with the first, up with the last */
+TEST_F(HostInputTest, TwoKeysForOne)
+{
+    PushKey(SDL_SCANCODE_RCTRL, true, KMOD_RCTRL);
+    PushKey(SDL_SCANCODE_APPLICATION, true, KMOD_RCTRL);
+    PushKey(SDL_SCANCODE_APPLICATION, false, KMOD_RCTRL);
+    PushKey(SDL_SCANCODE_S, true, KMOD_RCTRL);
+    PushKey(SDL_SCANCODE_RCTRL, false);
+    EXPECT_EQ(Queued(), Line("key", 0x67, 0x80) + Line("key", 0x21, 0x80) + Line("key", 0xE7, 0));
+
+    PushKey(SDL_SCANCODE_APPLICATION, true);
+    PushKey(SDL_SCANCODE_RCTRL, true, KMOD_RCTRL);
+    PushKey(SDL_SCANCODE_RCTRL, false);
+    PushKey(SDL_SCANCODE_S, true);
+    PushKey(SDL_SCANCODE_APPLICATION, false);
+    EXPECT_EQ(Queued(), Line("key", 0x67, 0x80) + Line("key", 0x21, 0x80) + Line("key", 0xE7, 0));
+}
+
+/* what is held when a run ends is not held in the next one */
+TEST_F(HostInputTest, NewRunForgetsHeldKeys)
+{
+    PushKey(SDL_SCANCODE_CAPSLOCK, true, KMOD_CAPS);
+    PushKey(SDL_SCANCODE_APPLICATION, true, KMOD_CAPS);
+    PushButton(SDL_BUTTON_LEFT, true);
+    Queued();
+    ASSERT_TRUE(display_init());
+    PushKey(SDL_SCANCODE_S, true);
+    PushKey(SDL_SCANCODE_RCTRL, true, KMOD_RCTRL);
+    EXPECT_EQ(Queued(), Line("key", 0x21, 0) + Line("key", 0x67, 0x80));
 }
 
 TEST_F(HostInputTest, HeldKeyRepeats)

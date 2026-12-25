@@ -163,6 +163,7 @@ A key is passed on by its position on the keyboard, and the Amiga keymap decides
 | Left Super/Windows key | Left Amiga |
 | Left Ctrl | Ctrl |
 | Left Alt, right Alt/AltGr | left Alt, right Alt |
+| Caps Lock | Caps Lock, on and off as on the host |
 | Insert (or Help) | Help |
 | Delete, Backspace, Esc, Tab, cursor keys, F1-F10 | the same |
 | Numeric keypad | keypad; always digits, Num Lock has no effect |
