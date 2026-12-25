@@ -469,6 +469,13 @@ static void gt_scroller_update_prop(struct GTGadgetData *data)
     }
 }
 
+BOOL _gadtools_IsPalette(register struct Gadget *gad __asm("a0"))
+{
+    struct GTGadgetData *data = gt_get_data(gad);
+
+    return data && gad == data->main && data->kind == GT_KIND_PALETTE;
+}
+
 /*
  * Click on an MX, listview, palette gadget or an arrow button (relative to
  * the gadget).  Updates the GadTools state; returns the IntuiMessage code,

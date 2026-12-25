@@ -58,6 +58,7 @@ extern BOOL _gadtools_GetCheckboxState(register struct Gadget *gad __asm("a0"));
 extern VOID _gadtools_SetCheckboxState(register struct Gadget *gad __asm("a0"),
                                        register BOOL checked __asm("d0"));
 extern BOOL _gadtools_IsCycle(register struct Gadget *gad __asm("a0"));
+extern BOOL _gadtools_IsPalette(register struct Gadget *gad __asm("a0"));
 extern UWORD _gadtools_GetCycleState(register struct Gadget *gad __asm("a0"));
 extern UWORD _gadtools_AdvanceCycleState(register struct Gadget *gad __asm("a0"));
 extern STRPTR _gadtools_GetCycleLabel(register struct Gadget *gad __asm("a0"));
@@ -4512,6 +4513,60 @@ static VOID _string_gadget_click(struct Window *window, struct Gadget *gad, WORD
     _render_gadget(window, NULL, gad);
 }
 
+/* Boolean gadgets under a held button (AmigaOS 3.1, probe intuition/relverify):
+ * one with GACT_RELVERIFY is shown pressed while the pointer is over it and as
+ * it was while it is beside it; one without is done with the press, which
+ * toggles it or leaves it alone. */
+static BOOL g_bool_before;      /* GFLG_SELECTED at the press */
+
+static BOOL _is_tracked_boolean(const struct Gadget *gad)
+{
+    if ((gad->GadgetType & GTYP_GTYPEMASK) != GTYP_BOOLGADGET || (gad->GadgetType & GTYP_SYSGADGET))
+        return FALSE;
+    return !_gadtools_IsGadTools((struct Gadget *)gad) ||
+           (gad->Activation & (GACT_RELVERIFY | GACT_IMMEDIATE)) == GACT_RELVERIFY;
+}
+
+static VOID _boolean_select(struct Window *window, struct Gadget *gad, BOOL on)
+{
+    if (((gad->Flags & GFLG_SELECTED) != 0) == (on != 0))
+        return;
+    gad->Flags ^= GFLG_SELECTED;
+    if (_gadtools_IsGadTools(gad))
+        _render_gadget(window, NULL, gad);
+    else if ((gad->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHCOMP)
+        _complement_gadget_area(window, NULL, gad);
+}
+
+static VOID _boolean_press(struct Window *window, struct Gadget *gad)
+{
+    g_bool_before = (gad->Flags & GFLG_SELECTED) != 0;
+    if (gad->Activation & GACT_TOGGLESELECT)
+        _boolean_select(window, gad, !g_bool_before);
+    else if (gad->Activation & GACT_RELVERIFY)
+        _boolean_select(window, gad, TRUE);
+}
+
+static VOID _boolean_track(struct Window *window, struct Gadget *gad, BOOL inside)
+{
+    if (gad->Activation & GACT_RELVERIFY)
+        _boolean_select(window, gad, !inside ? g_bool_before :
+                        gad->Activation & GACT_TOGGLESELECT ? !g_bool_before : TRUE);
+}
+
+/* a held palette selects the colour nearest to the pointer (same probe) */
+static VOID _palette_track(struct Window *window, struct Gadget *gad, WORD relX, WORD relY)
+{
+    LONG x, y, w, h, code;
+
+    _calculate_gadget_box(window, NULL, gad, &x, &y, &w, &h);
+    code = _gadtools_HandleClick(gad, relX - x, relY - y);
+    if (code < 0 || code == g_gt_down_code)
+        return;
+    g_gt_down_code = code;
+    _render_gadget(window, NULL, gad);
+}
+
 static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                                        struct Screen *screen,
                                        struct Window *window,
@@ -4608,10 +4663,16 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                 g_held_gadget = gad;
                 g_held_window = window;
 
-                if ((gad->GadgetType & GTYP_GTYPEMASK) != GTYP_CUSTOMGADGET)
+                BOOL tracked = _is_tracked_boolean(gad);
+
+                if (tracked)
+                    _boolean_press(window, gad);
+                else if ((gad->GadgetType & GTYP_GTYPEMASK) != GTYP_CUSTOMGADGET)
                     gad->Flags |= GFLG_SELECTED;
 
-                if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_PROPGADGET)
+                if (tracked)
+                    ;
+                else if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_PROPGADGET)
                 {
                     held = _prop_select_down(window, gad, mouseX, mouseY);
                     if (!held)
@@ -4671,7 +4732,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                         _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
                 }
 
-                if ((gad->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHCOMP &&
+                if (!tracked && (gad->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHCOMP &&
                     (gad->GadgetType & GTYP_GTYPEMASK) != GTYP_CUSTOMGADGET &&
                     (gad->GadgetType & GTYP_GTYPEMASK) != GTYP_PROPGADGET &&
                     (gad->GadgetType & GTYP_GTYPEMASK) != GTYP_STRGADGET)
@@ -4764,6 +4825,10 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                 }
                 else
                 {
+                    BOOL tracked = _is_tracked_boolean(gad);
+
+                    if (tracked)
+                        _boolean_track(activeWin, gad, inside);
                     if (_gadtools_IsCheckbox(gad))
                     {
                         if (inside)
@@ -4792,9 +4857,10 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                                                qualifier, gad, activeRelX, activeRelY);
                         }
                     }
-                    else if ((gad->Activation & GACT_TOGGLESELECT) && inside)
+                    else if (tracked)
                     {
-                        gad->Flags ^= GFLG_SELECTED;
+                        if (inside && !(gad->Activation & GACT_TOGGLESELECT) && (gad->Activation & GACT_RELVERIFY))
+                            _boolean_select(activeWin, gad, FALSE);
                     }
                     else
                     {
@@ -4803,15 +4869,28 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
 
                     /* released beside it, or without GACT_RELVERIFY: for the
                      * window that is a button event (AmigaOS 3.1, probes
-                     * intuition/reportmouse, screendrag) */
+                     * intuition/reportmouse, relverify) */
                     if ((!inside || !(gad->Activation & GACT_RELVERIFY)) && !(gad->GadgetType & GTYP_SYSGADGET))
                         gadgetUsed = FALSE;
+
+                    if (_gadtools_IsPalette(gad))
+                        _palette_track(activeWin, gad, activeRelX, activeRelY);
+
+                    /* a palette reports wherever it is released */
+                    if (!inside && _gadtools_IsPalette(gad))
+                    {
+                        gadgetUsed = TRUE;
+                        _post_idcmp_message(activeWin, IDCMP_GADGETUP, (UWORD)g_gt_down_code,
+                                            qualifier, gad, activeRelX, activeRelY);
+                    }
 
                     /* a cycle gadget posted its GADGETUP above (once, as on 3.1) */
                     if (inside && !_gadtools_IsCycle(gad))
                     {
                         LONG up_code = 0;
-                        if (_gadtools_IsGadTools(gad) && !(gad->Activation & GACT_IMMEDIATE))
+                        if (_gadtools_IsPalette(gad))
+                            up_code = g_gt_down_code;
+                        else if (_gadtools_IsGadTools(gad) && !(gad->Activation & GACT_IMMEDIATE))
                         {
                             LONG gbl, gbt, gbw, gbh;
                             _calculate_gadget_box(activeWin, NULL, gad, &gbl, &gbt, &gbw, &gbh);
@@ -4834,7 +4913,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                     {
                         _render_gadget(activeWin, NULL, gad);
                     }
-                    else if ((gad->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHCOMP &&
+                    else if (!tracked && (gad->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHCOMP &&
                              (gad->GadgetType & GTYP_GTYPEMASK) != GTYP_CUSTOMGADGET)
                     {
                         _complement_gadget_area(activeWin, NULL, gad);
@@ -5198,6 +5277,14 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
             _post_idcmp_message(activeWin, IDCMP_MOUSEMOVE, (UWORD)level, qualifier, gad,
                                 mouseX - activeWin->LeftEdge, mouseY - activeWin->TopEdge);
     }
+
+    if (g_held_gadget && g_held_gadget == g_active_gadget && _gadtools_IsPalette(g_held_gadget))
+        _palette_track(g_active_window, g_held_gadget, mouseX - g_active_window->LeftEdge,
+                       mouseY - g_active_window->TopEdge);
+    if (g_held_gadget && g_held_gadget == g_active_gadget && _is_tracked_boolean(g_held_gadget))
+        _boolean_track(g_active_window, g_held_gadget,
+                       _point_in_gadget(g_active_window, g_held_gadget, mouseX - g_active_window->LeftEdge,
+                                        mouseY - g_active_window->TopEdge));
 
     /* nothing while the menus or a window are held (probe intuition/gadactive) */
     if (g_menu_mode || g_menu_held)

@@ -1,0 +1,51 @@
+boolean: Activation 0x0000
+  over it press: (not selected, pen 0), move: (not selected, pen 0), release: button-up (not selected, pen 0)
+  beside it press: (not selected, pen 0), move: (not selected, pen 0), release: button-up (not selected, pen 0)
+boolean immediate: Activation 0x0002
+  over it press: gadgetdown (not selected, pen 0), move: (not selected, pen 0), release: button-up (not selected, pen 0)
+  beside it press: gadgetdown (not selected, pen 0), move: (not selected, pen 0), release: button-up (not selected, pen 0)
+boolean relverify: Activation 0x0001
+  over it press: (selected, pen 3), move: (selected, pen 3), release: gadgetup (not selected, pen 0)
+  beside it press: (selected, pen 3), move: (not selected, pen 0), release: button-up (not selected, pen 0)
+toggle: Activation 0x0100
+  over it press: (selected, pen 3), move: (selected, pen 3), release: button-up (selected, pen 3)
+  beside it press: (not selected, pen 0), move: (not selected, pen 0), release: button-up (not selected, pen 0)
+toggle immediate: Activation 0x0102
+  over it press: gadgetdown (selected, pen 3), move: (selected, pen 3), release: button-up (selected, pen 3)
+  beside it press: gadgetdown (not selected, pen 0), move: (not selected, pen 0), release: button-up (not selected, pen 0)
+toggle relverify: Activation 0x0101
+  over it press: (selected, pen 3), move: (selected, pen 3), release: gadgetup (selected, pen 3)
+  beside it press: (not selected, pen 0), move: (selected, pen 3), release: button-up (selected, pen 3)
+prop: Activation 0x0000
+  over it press: (selected), move: (selected), release: (not selected)
+  beside it press: (selected), move: (selected), release: (not selected)
+prop immediate: Activation 0x0002
+  over it press: gadgetdown (selected), move: (selected), release: (not selected)
+  beside it press: gadgetdown (selected), move: (selected), release: (not selected)
+string: Activation 0x0000
+  over it press: (selected), move: (selected), release: (selected)
+  beside it press: (selected), move: (selected), release: (selected)
+string immediate: Activation 0x0002
+  over it press: gadgetdown (selected), move: (selected), release: (selected)
+  beside it press: (selected), move: (selected), release: (selected)
+GadTools button: Activation 0x0001
+  over it press: (selected), move: (selected), release: gadgetup (not selected)
+  beside it press: (selected), move: (not selected), release: button-up (not selected)
+GadTools checkbox: Activation 0x0101
+  over it press: (selected), move: (selected), release: gadgetup (selected)
+  beside it press: (not selected), move: (selected), release: button-up (selected)
+GadTools slider: Activation 0x0000
+  over it press: gadgetdown (not selected), move: (not selected), release: gadgetup (not selected)
+  beside it press: gadgetdown (not selected), move: (not selected), release: gadgetup (not selected)
+GadTools scroller: Activation 0x0000
+  over it press: gadgetdown (not selected), move: (not selected), release: gadgetup (not selected)
+  beside it press: gadgetdown (not selected), move: (not selected), release: gadgetup (not selected)
+GadTools string: Activation 0x2001
+  over it press: (selected), move: (selected), release: (selected)
+  beside it press: (selected), move: (selected), release: (selected)
+GadTools palette: Activation 0x0003
+  over it press: gadgetdown (not selected), move: (not selected), release: gadgetup (not selected)
+  beside it press: gadgetdown (not selected), move: (not selected), release: gadgetup (not selected)
+... by GT_GetIMsg(): Activation 0x0003
+  over it press: (not selected), move: (not selected), release: gadgetup code 0 (not selected)
+  beside it press: (not selected), move: (not selected), release: gadgetup code 3 (not selected)

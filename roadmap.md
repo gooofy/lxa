@@ -219,6 +219,8 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] `DisplayBeep` (screen flash plus optional host bell), `MoveScreen`/`ScreenPosition` (since Phase 281 the pointer follows a moved screen, but the picture does not: `lxa --screen` always shows the front screen from its top, 3.1 shows the screen behind above it), `ModifyProp` refresh, `RethinkDisplay`, `GT_FilterIMsg`/`GT_PostFilterIMsg`, `LoadView`, `RPTAG_DrawBounds`, layers SuperBitMap sync.
 - [ ] (from Phase 281) Drawing in a layer another task holds waits on 3.1 (RectFill, Text, ...); lxa's primitives take no lock, except ScrollRaster()/ScrollRasterBF(). `LockLayerRom()`/`UnlockLayerRom()` have to become real with it; extend the probe `layers/oplocks`.
 - [ ] (from Phase 281) `ScrollRaster()` in super bitmap layers: a distance equal to or larger than the area leaves the contents untouched on 3.1, lxa fills it with the background pen; a clip region that cuts the scrolled area and areas with a negative origin differ too.
+- [ ] (from Phase 281) `GT_GetIMsg()` on 3.1 keeps back what the program did not ask for: GADGETDOWN of a palette, GADGETDOWN and GADGETUP of a slider or scroller created without GA_Immediate/GA_RelVerify (a raw `GetMsg()` shows them); lxa passes them on. Do it with `GT_FilterIMsg` and extend the probe `intuition/relverify`.
+- [ ] (from Phase 281) Boolean gadgets with GFLG_GADGHIMAGE or GFLG_GADGHBOX are not redrawn when they are pressed (seen in the source: only GFLG_GADGHCOMP and GadTools gadgets are); capture what 3.1 shows.
 - [ ] Whatever else is in the stub inventory (Phase 203) for these libraries.
 - [ ] Gate: the stub inventory for intuition, graphics, gadtools and layers is empty.
 
