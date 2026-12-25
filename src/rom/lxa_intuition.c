@@ -1668,6 +1668,9 @@ static void _calculate_gadget_box(struct Window *window, struct Requester *req,
                                   LONG *left, LONG *top,
                                   LONG *width, LONG *height);
 static void _rerender_requester_stack(struct Window *window);
+static struct Layer *_window_layer_behind(struct Window *window, struct Layer *prev);
+static void _move_window_layers(struct Window *window, WORD dx, WORD dy);
+static void _gather_window_layers(struct Window *window);
 static struct Window * _find_window_at_pos(struct Screen *screen, WORD x, WORD y);
 static struct Gadget * _find_gadget_at_pos(struct Window *window, WORD relX, WORD relY);
 static BOOL _point_in_gadget(struct Window *window, struct Gadget *gad, WORD relX, WORD relY);
@@ -6643,6 +6646,55 @@ static void _rerender_requester_stack(struct Window *window)
         _render_requester(window, stack[i]);
 }
 
+/*
+ * A window is several layers: its requesters, newest in front, its contents
+ * and, GimmeZeroZero, its border.  They move together (AmigaOS 3.1, probe
+ * intuition/gadredraw), the one in front first.  prev: NULL for that one.
+ */
+static struct Layer *_window_layer_behind(struct Window *window, struct Layer *prev)
+{
+    struct Layer *border = window->BorderRPort ? window->BorderRPort->Layer : NULL;
+    struct Requester *req;
+    BOOL next = prev == NULL;
+
+    if (prev && prev == window->WLayer)
+        return border != prev ? border : NULL;
+    if (prev && prev == border)
+        return NULL;
+    for (req = window->FirstRequest; req; req = req->OlderRequest)
+    {
+        if (!req->ReqLayer || req->ReqLayer == window->WLayer)
+            continue;
+        if (next)
+            return req->ReqLayer;
+        next = req->ReqLayer == prev;
+    }
+    return window->WLayer;
+}
+
+static void _move_window_layers(struct Window *window, WORD dx, WORD dy)
+{
+    struct Layer *l = NULL;
+
+    while ((l = _window_layer_behind(window, l)))
+        _call_MoveLayer(LayersBase, l, dx, dy);
+}
+
+/* the front one is where it belongs: the others directly behind it */
+static void _gather_window_layers(struct Window *window)
+{
+    struct Layer *front = _window_layer_behind(window, NULL), *l;
+
+    while (front && (l = _window_layer_behind(window, front)))
+    {
+        if (front->back && front->back != l)
+            _call_MoveLayerInFrontOf(LayersBase, l, front->back);
+        else if (!front->back)
+            _call_BehindLayer(LayersBase, l);
+        front = l;
+    }
+}
+
 /* Forward declarations for WindowToBack/WindowToFront (used by depth gadget handler) */
 VOID _intuition_WindowToBack(register struct IntuitionBase *IntuitionBase __asm("a6"),
                              register struct Window *window __asm("a0"));
@@ -9667,7 +9719,7 @@ VOID _intuition_MoveWindow ( register struct IntuitionBase * IntuitionBase __asm
     /* Update Layer if present */
     if (window->WLayer && LayersBase)
     {
-        _call_MoveLayer(LayersBase, window->WLayer, dx, dy);
+        _move_window_layers(window, dx, dy);
     }
     
     /* Check for rootless mode */
@@ -11866,11 +11918,17 @@ LONG _intuition_Request ( register struct IntuitionBase * IntuitionBase __asm("a
     if (window->WScreen && LayersBase)
     {
         LONG l, t, w, h;
+        BOOL gzz = (window->Flags & WFLG_GIMMEZEROZERO) != 0;
         _calculate_requester_box(window, requester, &l, &t, &w, &h);
-        if (w > window->Width - l)
-            w = window->Width - l;
-        if (h > window->Height - t)
-            h = window->Height - t;
+        if (w > (gzz ? window->GZZWidth : window->Width) - l)
+            w = (gzz ? window->GZZWidth : window->Width) - l;
+        if (h > (gzz ? window->GZZHeight : window->Height) - t)
+            h = (gzz ? window->GZZHeight : window->Height) - t;
+        if (gzz)        /* inside the borders (probe intuition/gadredraw) */
+        {
+            l += window->BorderLeft;
+            t += window->BorderTop;
+        }
         if (w > 0 && h > 0)
             requester->ReqLayer = CreateUpfrontLayer(&window->WScreen->LayerInfo,
                                                      &window->WScreen->BitMap,
@@ -12230,6 +12288,13 @@ static VOID _size_window_impl(struct IntuitionBase *IntuitionBase, struct Window
             window->BorderRPort->Layer != window->WLayer)
             MoveSizeLayer(window->BorderRPort->Layer, mx, my, dx, dy);
         MoveSizeLayer(window->WLayer, mx, my, dx, dy);
+        if (mx || my)
+        {
+            struct Layer *l = NULL;     /* the requesters keep their size */
+
+            while ((l = _window_layer_behind(window, l)) && l != window->WLayer)
+                _call_MoveLayer(LayersBase, l, mx, my);
+        }
     }
     if (state)
         state->sizing = FALSE;
@@ -12347,7 +12412,11 @@ VOID _intuition_WindowToBack ( register struct IntuitionBase * IntuitionBase __a
     /* Update internal structures */
     if (window->WLayer && LayersBase)
     {
-        _call_BehindLayer(LayersBase, window->WLayer);
+        struct Layer *l = NULL;
+
+        /* the front one first: each next one goes behind it */
+        while ((l = _window_layer_behind(window, l)))
+            _call_BehindLayer(LayersBase, l);
     }
 
     /* Check for rootless mode */
@@ -12392,7 +12461,8 @@ VOID _intuition_WindowToFront ( register struct IntuitionBase * IntuitionBase __
     /* Update internal structures */
     if (window->WLayer && LayersBase)
     {
-        _call_UpfrontLayer(LayersBase, window->WLayer);
+        _call_UpfrontLayer(LayersBase, _window_layer_behind(window, NULL));
+        _gather_window_layers(window);
     }
 
     /* Check for rootless mode */
@@ -14179,7 +14249,11 @@ VOID _intuition_MoveWindowInFrontOf ( register struct IntuitionBase * IntuitionB
     *link = window;
 
     if (window->WLayer && behindWindow->WLayer && LayersBase)
-        _call_MoveLayerInFrontOf(LayersBase, window->WLayer, behindWindow->WLayer);
+    {
+        _call_MoveLayerInFrontOf(LayersBase, _window_layer_behind(window, NULL),
+                                 _window_layer_behind(behindWindow, NULL));
+        _gather_window_layers(window);
+    }
 
     /* AmigaOS 3.1 reference: no IDCMP_CHANGEWINDOW for programmatic depth
      * changes */
