@@ -136,6 +136,7 @@ static int g_mouse_x = 0;
 static int g_mouse_y = 0;
 static int g_last_buttons = 0;  /* mouse buttons held: 1 left, 2 right, 4 middle */
 static bool g_mouse_used = false;
+static bool g_quit_requested = false;   /* stays set: whoever polls next has to hear of it too */
 #if HAS_SDL2
 static bool g_key_down[SDL_NUM_SCANCODES];  /* host keys held, of those the Amiga has */
 static bool g_caps_on = false;              /* Caps Lock as last reported */
@@ -176,6 +177,7 @@ static void reset_input_state(void)
     g_mouse_y = 0;
     g_last_buttons = 0;
     g_mouse_used = false;
+    g_quit_requested = false;
     g_delivered_qualifier = 0;
 #if HAS_SDL2
     memset(g_key_down, 0, sizeof(g_key_down));
@@ -1796,7 +1798,8 @@ static void sdl_key_event(const SDL_KeyboardEvent *key)
 
 /*
  * Process SDL events.
- * Returns true if quit was requested.
+ * Returns true if quit was requested, by an event of this call or an earlier
+ * one: input.device's task polls as well and does not end lxa.
  * Also queues events for IDCMP processing.
  */
 bool display_poll_events(void)
@@ -1818,6 +1821,7 @@ bool display_poll_events(void)
             case SDL_QUIT:
                 disp_event.type = DISPLAY_EVENT_QUIT;
                 queue_event(&disp_event);
+                g_quit_requested = true;
                 return true;
 
             case SDL_WINDOWEVENT:
@@ -1825,14 +1829,21 @@ bool display_poll_events(void)
                 {
                     /* the close button: IDCMP_CLOSEWINDOW for the Amiga window
                      * shown there; a window that shows a whole screen ends lxa,
-                     * as closing the last window does (SDL_QUIT) */
+                     * as closing the last window does (SDL_QUIT).  A second click
+                     * may arrive when the window is gone. */
                     display_window_t *win = display_window_from_sdl_id(event.window.windowID);
+
+                    if (!win && !SDL_GetWindowFromID(event.window.windowID))
+                        break;
 
                     disp_event.type = win ? DISPLAY_EVENT_CLOSEWINDOW : DISPLAY_EVENT_QUIT;
                     disp_event.amiga_window = win ? win->amiga_window_ptr : 0;
                     queue_event(&disp_event);
                     if (!win)
+                    {
+                        g_quit_requested = true;
                         return true;
+                    }
                 }
                 break;
 
@@ -1909,7 +1920,7 @@ bool display_poll_events(void)
     }  /* end if (g_sdl_available && !g_headless_mode) */
 #endif
 
-    return false;
+    return g_quit_requested;
 }
 
 /*

@@ -424,14 +424,46 @@ TEST_F(HostInputTest, EscapeDoesNotQuitClosingDoes)
     EXPECT_TRUE(quit);
 }
 
-/* the host window of a whole screen: there is no other way to close it */
+/* whoever takes the request from SDL, lxa ends: input.device's task polls too */
+TEST_F(HostInputTest, QuitIsNotLost)
+{
+    SDL_Event e;
+
+    ASSERT_EQ(lxa_load_program("SYS:TypeLine", ""), 0);
+    ASSERT_TRUE(WaitForOutput("READY console")) << GetOutput();
+    SDL_zero(e);
+    e.type = SDL_QUIT;
+    ASSERT_EQ(SDL_PushEvent(&e), 1);
+    EXPECT_TRUE(display_event_pending());       /* the VBlank interrupt's question */
+    ASSERT_TRUE(lxa_is_running());
+    lxa_run_frames(2);
+    EXPECT_FALSE(lxa_is_running());
+}
+
+/* the host window of a whole screen: there is no other way to close it.  The
+ * second click on the close button of a window that is gone is nothing. */
 TEST_F(HostInputTest, ClosingAScreensWindowQuits)
+{
+    bool quit = false;
+    Uint32 id = 0;
+
+    ASSERT_EQ(lxa_load_program("SYS:CloneScreen", ""), 0);
+    for (EmuDeadline d(20000); !id && !d.Expired(); RunFrames(1))
+        id = HostWindow("Cloned Screen");
+    ASSERT_NE(id, 0u);
+    Queued();
+    PushClose(id);
+    Queued(&quit);
+    EXPECT_TRUE(quit);
+}
+
+TEST_F(HostInputTest, ClosingAGoneWindowIsNothing)
 {
     bool quit = false;
 
     PushClose(12345);
-    Queued(&quit);
-    EXPECT_TRUE(quit);
+    EXPECT_EQ(Queued(&quit), "");
+    EXPECT_FALSE(quit);
 }
 
 /* the whole way from SDL into a program: by console.device, by a string gadget
