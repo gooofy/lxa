@@ -1,0 +1,30 @@
+{
+ "app_files": [
+  {
+   "hash_only": false,
+   "ignore": [],
+   "path": "bin/KP2/hallo.p",
+   "sha256": "40b4a85f9efa261dfab25abead5111f73b1a27c2e657ff5eb63af511638eb1d3",
+   "size": 52
+  }
+ ],
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "profile": "aga",
+ "refsys_checksum": "c0c60b5fc8aae6df-3683aacf2e9e",
+ "scenario": "kickpascal-reload",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 2,
+  "height": 256,
+  "width": 640
+ },
+ "snapshot": "saved",
+ "window": null
+}

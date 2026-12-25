@@ -1,0 +1,58 @@
+# A person's round in KickPascal: load a program with an error, compile it
+# (the compiler puts the cursor on the error), correct it, run it, save it
+# and write it to disk as a program of its own.
+name: kickpascal-build
+app:
+  manifest: kickpascal2
+  writable: true
+  seed: {"bin/KP2/fehler.p": "tests/scenarios/workflows/data/fehler.p"}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "KICK-PASCAL", timeout: 30000}
+  - frames: 100
+  - type: "\n"          # accepts the workspace size
+  - frames: 100
+  # KickPascal's own file requester: File field, then LOAD
+  - menu: "Project/Load"
+  - frames: 150
+  - click: {xy: [200, 110]}
+  - type: "fehler.p\n"
+  - click: {xy: [58, 161]}
+  - frames: 150
+  - menu: "Execute/Compile  Sft-F9"
+  - frames: 200
+  # KickPascal blinks the character with the error: take it inverted
+  - snapshot: {name: error, when_pixel: {xy: [4, 61], pen: 3}}
+  - key: {rawkey: 0x45}                     # ESC: back to the editor, on the error
+  - frames: 50
+  - key: {rawkey: 0x4c}                     # up, Shift-right: end of the line
+  - key: {rawkey: 0x4e, qualifier: 1}
+  - type: ")"
+  - frames: 50
+  - snapshot: fixed
+  - menu: "Execute/Run          F9"
+  - frames: 400
+  - snapshot: output
+  - key: {rawkey: 0x45}
+  - frames: 50
+  - menu: "Project/Save"
+  - frames: 100
+  - menu: "Project/Exe-file"                # the requester proposes "fehler"
+  - frames: 150
+  - click: {xy: [58, 161]}
+  - frames: 300
+  - snapshot:
+      name: saved
+      files:
+        - bin/KP2/fehler.p
+        - path: bin/KP2/fehler
+          hash_only: true
+          ignore:               # KickPascal writes the runtime's variables with
+                                # the pointers they hold at that moment
+            - {offset: 3992, length: 24, why: "pointer into KickPascal's memory: differs from run to run"}
+            - {offset: 4020, length: 8, why: "pointer into KickPascal's memory: differs from run to run"}
+            - {offset: 4084, length: 8, why: "library base: differs between the machines"}
+            - {offset: 4124, length: 8, why: "pointer into KickPascal's memory: differs from run to run"}
+            - {offset: 4216, length: 16, why: "pointer into KickPascal's memory: differs from run to run"}
+  - quit

@@ -1,0 +1,25 @@
+# lxa opens what the original wrote: hallo-ref.p is the file KickPascal saved
+# on AmigaOS 3.1 in kickpascal-reload (golden .../ref/saved).
+name: kickpascal-refsource
+app:
+  manifest: kickpascal2
+  writable: true
+  seed: {"bin/KP2/hallo.p": "tests/scenarios/workflows/data/hallo-ref.p"}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "KICK-PASCAL", timeout: 30000}
+  - frames: 100
+  - type: "\n"          # accepts the workspace size
+  - frames: 100
+  - menu: "Project/Load"
+  - frames: 150
+  - click: {xy: [200, 110]}
+  - type: "hallo.p\n"
+  - click: {xy: [58, 161]}
+  - frames: 150
+  - snapshot: loaded
+  - menu: "Execute/Run          F9"
+  - frames: 400
+  - snapshot: output
+  - quit

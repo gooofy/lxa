@@ -1,0 +1,39 @@
+# Type a program, save it under a new name, leave KickPascal, start it again,
+# load the program and run it.
+name: kickpascal-reload
+app: {manifest: kickpascal2, writable: true}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "KICK-PASCAL", timeout: 30000}
+  - frames: 100
+  - type: "\n"          # accepts the workspace size
+  - frames: 100
+  # The editor indents by itself: typed leading spaces add up on both sides.
+  - type: "program hallo;\nbegin\n  writeln('hallo lxa')\nend.\n"
+  - frames: 50
+  - menu: "Project/Save as"
+  - frames: 150
+  - click: {xy: [200, 110]}
+  - type: "hallo.p\n"
+  - click: {xy: [58, 161]}
+  - frames: 150
+  - snapshot: {name: saved, files: [bin/KP2/hallo.p]}
+  - menu: "Project/Quit"
+  - frames: 150
+  - restart
+  - wait_window: {title: "KICK-PASCAL", timeout: 30000}
+  - frames: 100
+  - type: "\n"
+  - frames: 100
+  - menu: "Project/Load"
+  - frames: 150
+  - click: {xy: [200, 110]}
+  - type: "hallo.p\n"
+  - click: {xy: [58, 161]}
+  - frames: 150
+  - snapshot: reloaded
+  - menu: "Execute/Run          F9"
+  - frames: 400
+  - snapshot: output
+  - quit
