@@ -90,8 +90,140 @@ typed = "aa"
   in order: A B wb, active A, window active activated 0x00
   called: A B wb, active A, window active
   menu button up: A B wb, active A, window not active menupick 0xffff deactivated 0x00
--- menu open, M
+-- menu button let go over a screen without windows
   in order: A B wb, active A, window active activated 0x00 activated 0x00
+  menu button down: A B wb, active A, window active
+  menu button up: A B wb, active A, window active menupick 0xffff
+left = 300
+top = 60
+width = 200
+height = 80
+  down in the window: A B wb, active A, window active button 0x68
+  up: A B wb, active A, window active button 0xe8
+  key a: A B wb, active A, window active key 0x20 key 0xa0
+  left Amiga N: wb A B, active A, window active key 0xb6
+  B to front: B wb A, active A, window active
+  down: B wb A, active A, window active
+  picture: changed
+  up: wb A B, active A, window active
+  picture: as before
+-- ... with menus
+  in order: A B wb, active A, window active activated 0x00
+  menu button down: A B wb, active A, window active
+  menu button up: A B wb, active A, window active menupick 0xffff
+left = 300
+top = 60
+width = 200
+height = 80
+  down in the window: A B wb, active A, window active button 0x68
+  up: A B wb, active A, window active button 0xe8
+  key a: A B wb, active A, window active key 0x20 key 0xa0
+  left Amiga N: wb A B, active A, window active key 0xb6
+  B to front: B wb A, active A, window active
+  down: B wb A, active A, window active
+  picture: changed
+  up: wb A B, active A, window active
+  picture: as before
+-- menu button held, a screen without windows comes to the front
+  in order: A B wb, active A, window active activated 0x00
+  menu button down: A B wb, active A, window active
+  B to front: A B wb, active A, window active
+  A to back: A B wb, active A, window active
+  menu button up: A B wb, active A, window active menupick 0xffff
+left = 300
+top = 60
+width = 200
+height = 80
+  down in the window: A B wb, active A, window active button 0x68
+  up: A B wb, active A, window active button 0xe8
+  key a: A B wb, active A, window active key 0x20 key 0xa0
+  left Amiga N: wb A B, active A, window active key 0xb6
+  B to front: B wb A, active A, window active
+  down: B wb A, active A, window active
+  picture: changed
+  up: wb A B, active A, window active
+  picture: as before
+-- ... with menus
+  in order: A B wb, active A, window active activated 0x00
+  menu button down: A B wb, active A, window active
+  B to front: A B wb, active A, window active
+  A to back: A B wb, active A, window active
+  menu button up: A B wb, active A, window active menupick 0xffff
+left = 300
+top = 60
+width = 200
+height = 80
+  down in the window: A B wb, active A, window active button 0x68
+  up: A B wb, active A, window active button 0xe8
+  key a: A B wb, active A, window active key 0x20 key 0xa0
+  left Amiga N: wb A B, active A, window active key 0xb6
+  B to front: B wb A, active A, window active
+  down: B wb A, active A, window active
+  picture: changed
+  up: wb A B, active A, window active
+  picture: as before
+-- window dragged, M, menu button, let go one after the other
+  in order: A B wb, active A, window active activated 0x00
+  left Amiga M: A B wb, active A, window active
+  menu button down: B wb A, active A, window active
+menu state = FALSE
+  select button up: B wb A, active A, window active button 0xe8
+  menu button up: B wb A, active A, window active button 0xe9
+left = 300
+top = 60
+width = 200
+height = 80
+  down in the window: A B wb, active A, window active button 0x68
+  up: A B wb, active A, window active button 0xe8
+  key a: A B wb, active A, window active key 0x20 key 0xa0
+  left Amiga N: wb A B, active A, window active key 0xb6
+  B to front: B wb A, active A, window active
+  down: B wb A, active A, window active
+  picture: changed
+  up: wb A B, active A, window active
+  picture: as before
+-- ... with menus, window moved
+  in order: A B wb, active A, window active activated 0x00
+  left Amiga M: A B wb, active A, window active
+  menu button down: B wb A, active A, window active
+menu state = FALSE
+  select button up: B wb A, active A, window active button 0xe8
+  menu button up: B wb A, active A, window active button 0xe9
+left = 300
+top = 60
+width = 200
+height = 80
+  down in the window: A B wb, active A, window active button 0x68
+  up: A B wb, active A, window active button 0xe8
+  key a: A B wb, active A, window active key 0x20 key 0xa0
+  left Amiga N: wb A B, active A, window active key 0xb6
+  B to front: B wb A, active A, window active
+  down: B wb A, active A, window active
+  picture: changed
+  up: wb A B, active A, window active
+  picture: as before
+-- window sized, M, menu button, with menus
+  in order: A B wb, active A, window active activated 0x00
+  left Amiga M: A B wb, active A, window active
+  menu button down: B wb A, active A, window active
+menu state = FALSE
+  select button up: B wb A, active A, window active button 0xe8
+  menu button up: B wb A, active A, window active button 0xe9
+left = 300
+top = 60
+width = 200
+height = 80
+  down in the window: A B wb, active A, window active button 0x68
+  up: A B wb, active A, window active button 0xe8
+  key a: A B wb, active A, window active key 0x20 key 0xa0
+  left Amiga N: wb A B, active A, window active key 0xb6
+  B to front: B wb A, active A, window active
+  down: B wb A, active A, window active
+  picture: changed
+  up: wb A B, active A, window active
+  picture: as before
+-- menu open, M
+  in order: A B wb, active A, window active activated 0x00
   left Amiga M: A B wb, active A, window active
   up: A B wb, active A, window active menupick 0xf800
   later: A B wb, active A, window active

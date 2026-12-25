@@ -4639,6 +4639,19 @@ static VOID _screen_depth_track(struct Screen *screen, WORD x, WORD y)
     _render_screen_depth(g_held_screen);
 }
 
+/* it is no longer held, and nothing happens */
+static VOID _screen_depth_drop(void)
+{
+    struct Screen *held = g_held_screen;
+
+    if (held && g_held_screen_in)
+    {
+        g_held_screen_in = FALSE;
+        _render_screen_depth(held);
+    }
+    g_held_screen = NULL;
+}
+
 /* TRUE: the button was for the depth gadget */
 static BOOL _screen_depth_button(struct IntuitionBase *IntuitionBase, struct Screen *screen, WORD x, WORD y,
                                  UWORD code)
@@ -4647,13 +4660,7 @@ static BOOL _screen_depth_button(struct IntuitionBase *IntuitionBase, struct Scr
 
     if (code == SELECTDOWN)
     {
-        /* still held: its release was lost */
-        if (held && g_held_screen_in)
-        {
-            g_held_screen_in = FALSE;
-            _render_screen_depth(held);
-        }
-        g_held_screen = NULL;
+        _screen_depth_drop();       /* still held: its release was lost */
         if (_user_holds() || !_screen_depth_hit(screen, x, y))
             return FALSE;
         _active_gadget_end();
@@ -4688,6 +4695,32 @@ static VOID _palette_track(struct Window *window, struct Gadget *gad, WORD relX,
         return;
     g_gt_down_code = code;
     _render_gadget(window, NULL, gad);
+}
+
+/* the menu button while a window is dragged or sized: it goes back to where and
+ * how it was, and the select button holds nothing any more (AmigaOS 3.1, probe
+ * intuition/screendepth) */
+static VOID _window_drag_cancel(struct IntuitionBase *IntuitionBase)
+{
+    struct Window *window = g_dragging_window ? g_drag_window : g_size_window;
+    struct Gadget *gad = g_held_gadget;
+
+    if (g_dragging_window)
+        _intuition_MoveWindow(IntuitionBase, window, g_drag_window_x - window->LeftEdge,
+                              g_drag_window_y - window->TopEdge);
+    else
+        _intuition_SizeWindow(IntuitionBase, window, g_size_orig_w - window->Width,
+                              g_size_orig_h - window->Height);
+    g_dragging_window = g_sizing_window = FALSE;
+    g_drag_window = g_size_window = NULL;
+    if (gad && gad == g_active_gadget)      /* the sizing gadget */
+    {
+        gad->Flags &= ~GFLG_SELECTED;
+        if ((gad->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHCOMP)
+            _complement_gadget_area(window, NULL, gad);
+        _set_active_gadget(NULL, NULL);
+    }
+    g_held_gadget = NULL;
 }
 
 static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
@@ -4729,10 +4762,19 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
         (code == SELECTDOWN || (code == SELECTUP && !g_held_gadget && !g_dragging_window && !g_sizing_window)))
         return;
 
-    /* the pointer is over no window: what is held ends all the same */
+    if (code == MENUDOWN && (g_dragging_window || g_sizing_window))
+    {
+        _window_drag_cancel(IntuitionBase);
+        return;
+    }
+
+    /* the pointer is over no window: what is held ends all the same, and a
+     * release is the active window's */
     if (!window)
         window = g_dragging_window ? g_drag_window : g_menu_mode ? g_menu_window :
-                 g_held_gadget && code == SELECTUP ? g_held_window : NULL;
+                 code == SELECTUP && g_held_gadget ? g_held_window :
+                 code == MENUUP && g_menu_held ? g_menu_held :
+                 code & IECODE_UP_PREFIX ? _pointer_window(IntuitionBase) : NULL;
     if (!window)
         return;
 
@@ -5181,9 +5223,22 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
 {
     _intuition_do_mouse_button(IntuitionBase, screen, window, mouseX, mouseY, code, qualifier,
                                dispatch_input_device);
-    /* only now: RemoveGList() and CloseWindow() may be waiting for it */
+    /* Whoever used the button up in there (a BOOPSI gadget may) and wherever it
+     * returned: nothing stays held longer than its button.  Only now:
+     * RemoveGList() and CloseWindow() may be waiting for it. */
     if (code == SELECTUP)
+    {
         g_held_gadget = NULL;
+        g_dragging_window = g_sizing_window = FALSE;
+        g_drag_window = g_size_window = NULL;
+        _screen_depth_drop();
+    }
+    else if (code == MENUUP)
+    {
+        if (g_menu_mode)
+            _exit_menu_mode(g_menu_window, mouseX, mouseY);
+        g_menu_held = NULL;
+    }
     _activate_put_off(IntuitionBase);
 }
 
@@ -12294,6 +12349,8 @@ VOID _intuition_ScreenToBack ( register struct IntuitionBase * IntuitionBase __a
     DPRINTF (LOG_DEBUG, "_intuition: ScreenToBack() screen=0x%08lx\n", (ULONG)screen);
     
     if (!screen || !IntuitionBase->FirstScreen) return;
+    /* not while the user holds the menu button (probe intuition/screendepth) */
+    if (g_menu_mode || g_menu_held) return;
     
     /* Find screen in list */
     curr = IntuitionBase->FirstScreen;
@@ -12341,6 +12398,8 @@ VOID _intuition_ScreenToFront ( register struct IntuitionBase * IntuitionBase __
     DPRINTF (LOG_DEBUG, "_intuition: ScreenToFront() screen=0x%08lx\n", (ULONG)screen);
     
     if (!screen || !IntuitionBase->FirstScreen) return;
+    /* not while the user holds the menu button (probe intuition/screendepth) */
+    if (g_menu_mode || g_menu_held) return;
 
     screen->ViewPort.Modes &= ~VP_HIDE;
     

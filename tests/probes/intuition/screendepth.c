@@ -206,6 +206,26 @@ static void in_order(void)
     state("in order");
 }
 
+/* nothing is held any more: everything works again */
+static void let_go(void)
+{
+    ScreenToFront(g_a);
+    Delay(5);
+    point(g_a, 400, 100);
+    button(TRUE);
+    state("down in the window");
+    button(FALSE);
+    state("up");
+    key(0x20, 0);
+    state("key a");
+    amiga_key(0x36);
+    ScreenToFront(g_b);
+    Delay(5);
+    state("B to front");
+    click(g_b, 630);
+    ScreenToBack(g_wb);
+}
+
 static void holding(void)
 {
     struct Window *w;
@@ -253,6 +273,66 @@ static void holding(void)
     ActivateWindow(g_win);
     Delay(5);
     CloseWindow(w);
+
+    for (i = 0; i < 7; i++) {
+        static const char *const name[] = {
+            "menu button let go over a screen without windows", "... with menus",
+            "menu button held, a screen without windows comes to the front", "... with menus",
+            "window dragged, M, menu button, let go one after the other", "... with menus, window moved",
+            "window sized, M, menu button, with menus"};
+
+        P_SECTION(name[i]);
+        if (i == 1 || i == 3 || i > 4)
+            SetMenuStrip(g_win, &g_menu);
+        in_order();
+        if (i < 2) {
+            MoveScreen(g_a, 0, 40);
+            Delay(5);
+        }
+        if (i < 4)
+            point(g_a, 400, 100);
+        else {
+            WORD x = g_win->LeftEdge + (i == 6 ? g_win->Width - 5 : 80);
+            WORD y = g_win->TopEdge + (i == 6 ? g_win->Height - 4 : 4);
+
+            point(g_a, x, y);
+            button(TRUE);
+            if (i > 4)
+                point(g_a, x + 20, y + 10);
+            amiga_key(0x37);
+        }
+        menu_button(TRUE);
+        if (i >= 4)
+            Delay(10);
+        state("menu button down");
+        if (i >= 4)
+            P_BOOL("menu state", g_win->Flags & WFLG_MENUSTATE);
+        if (i < 2)
+            point(g_b, 300, 20);
+        else if (i < 4) {
+            ScreenToFront(g_b);
+            Delay(5);
+            state("B to front");
+            ScreenToBack(g_a);
+            Delay(5);
+            state("A to back");
+        } else {
+            button(FALSE);
+            Delay(10);
+            state("select button up");
+        }
+        menu_button(FALSE);
+        state("menu button up");
+        P_LONG("left", g_win->LeftEdge);
+        P_LONG("top", g_win->TopEdge);
+        P_LONG("width", g_win->Width);
+        P_LONG("height", g_win->Height);
+        if (i < 2)
+            MoveScreen(g_a, 0, -40);
+        let_go();
+        if (i == 1 || i == 3 || i > 4)
+            ClearMenuStrip(g_win);
+    }
 
     SetMenuStrip(g_win, &g_menu);
     for (i = 0; i < 2; i++) {
