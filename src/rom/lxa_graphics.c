@@ -1801,7 +1801,10 @@ static BOOL ClipIntersectRects(WORD minX1, WORD minY1, WORD maxX1, WORD maxY1,
  * JAM2 | COMPLEMENT inverts the clear bits of a pattern, template or text as
  * well as the set ones: the whole area, with INVERSVID or without (probe
  * graphics/drawmodes).
- *
+ */
+#define DM_INVERT_ALL(dm) (((dm) & (JAM2 | COMPLEMENT)) == (JAM2 | COMPLEMENT))
+
+/*
  * Helper: resolve the pen and plane operation of a solid (pattern-less)
  * primitive (WritePixel, Draw, RectFill), as real AmigaOS renders it:
  * the solid source pattern is inverted by INVERSVID, JAM1 draws only the
@@ -1810,7 +1813,6 @@ static BOOL ClipIntersectRects(WORD minX1, WORD minY1, WORD maxX1, WORD maxY1,
  * set (independent of FgPen).  Returns FALSE when nothing is drawn
  * (JAM1|INVERSVID, COMPLEMENT|INVERSVID).
  */
-#define DM_INVERT_ALL(dm) (((dm) & (JAM2 | COMPLEMENT)) == (JAM2 | COMPLEMENT))
 static BOOL gfx_solid_pen(const struct RastPort *rp, BYTE *pen, UBYTE *drawmode)
 {
     UBYTE dm = rp->DrawMode;

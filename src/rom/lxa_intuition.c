@@ -7882,7 +7882,6 @@ static VOID _string_update_longint(struct Gadget *gad)
     si->LongInt = neg ? -v : v;
 }
 
-/* the active string gadget loses the input focus (a click elsewhere) */
 /* width of the part of a string gadget that shows text: whole character cells
  * with a fixed width font */
 WORD lxa_string_box(struct RastPort *rp, WORD width)
@@ -7943,6 +7942,7 @@ WORD lxa_string_layout(struct RastPort *rp, struct Gadget *gad, WORD box)
     return fit;
 }
 
+/* the active string gadget loses the input focus (a click elsewhere) */
 static VOID _string_gadget_leave(struct Window *window, struct Gadget *gad)
 {
     if (!gad || (gad->GadgetType & GTYP_GTYPEMASK) != GTYP_STRGADGET)
