@@ -1,0 +1,1361 @@
+{
+ "backend": "ref",
+ "schema": "lxa-tree/1",
+ "screens": [
+  {
+   "bar_hborder": 5,
+   "bar_height": 10,
+   "bar_vborder": 1,
+   "default_title": "Workbench Screen",
+   "depth": 2,
+   "display_id": 32768,
+   "flags": 1553,
+   "font": {
+    "baseline": 6,
+    "name": "topaz.font",
+    "xsize": 8,
+    "ysize": 8
+   },
+   "height": 256,
+   "left": 0,
+   "menu_hborder": 4,
+   "menu_vborder": 2,
+   "title": "Workbench Screen",
+   "top": 0,
+   "wbor": [
+    4,
+    2,
+    4,
+    2
+   ],
+   "width": 640,
+   "windows": [
+    {
+     "app": true,
+     "block_pen": 1,
+     "border": [
+      4,
+      11,
+      18,
+      2
+     ],
+     "detail_pen": 2,
+     "flags": 671101967,
+     "font": {
+      "baseline": 6,
+      "name": "topaz.font",
+      "xsize": 8,
+      "ysize": 8
+     },
+     "gadgets": [
+      {
+       "activation": 32769,
+       "flags": 32788,
+       "height": 11,
+       "id": 0,
+       "left": -22,
+       "text": [],
+       "top": 0,
+       "type": 41029,
+       "width": 24
+      },
+      {
+       "activation": 32769,
+       "flags": 32788,
+       "height": 11,
+       "id": 0,
+       "left": -45,
+       "text": [],
+       "top": 0,
+       "type": 41061,
+       "width": 24
+      },
+      {
+       "activation": 32769,
+       "flags": 32796,
+       "height": 10,
+       "id": 0,
+       "left": -17,
+       "text": [],
+       "top": -9,
+       "type": 40981,
+       "width": 18
+      },
+      {
+       "activation": 32769,
+       "flags": 32772,
+       "height": 11,
+       "id": 0,
+       "left": 0,
+       "text": [],
+       "top": 0,
+       "type": 41093,
+       "width": 20
+      },
+      {
+       "activation": 32768,
+       "flags": 32804,
+       "height": 10,
+       "id": 0,
+       "left": 0,
+       "text": [],
+       "top": 0,
+       "type": 40997,
+       "width": 0
+      }
+     ],
+     "height": 244,
+     "idcmp": 262920,
+     "left": 0,
+     "max_height": 256,
+     "max_width": 640,
+     "menus": [
+      {
+       "flags": 1,
+       "height": 10,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "New",
+         "top": 0,
+         "width": 130
+        },
+        {
+         "command": 76,
+         "flags": 86,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Load",
+         "top": 12,
+         "width": 130
+        },
+        {
+         "command": 83,
+         "flags": 86,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Save",
+         "top": 24,
+         "width": 130
+        },
+        {
+         "command": 65,
+         "flags": 86,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Save as",
+         "top": 36,
+         "width": 130
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Exe-file",
+         "top": 48,
+         "width": 130
+        },
+        {
+         "command": 79,
+         "flags": 70,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Objectfile",
+         "top": 60,
+         "width": 130
+        },
+        {
+         "command": 80,
+         "flags": 86,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Print",
+         "top": 72,
+         "width": 130
+        },
+        {
+         "command": 81,
+         "flags": 86,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Quit",
+         "top": 84,
+         "width": 130
+        }
+       ],
+       "left": 0,
+       "title": "Project",
+       "top": 0,
+       "width": 72
+      },
+      {
+       "flags": 1,
+       "height": 10,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 12,
+           "left": 80,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Begin F1 ",
+           "top": 0,
+           "width": 80
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 12,
+           "left": 80,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "End   F10",
+           "top": 12,
+           "width": 80
+          }
+         ],
+         "text": "Go to",
+         "top": 0,
+         "width": 120
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 66,
+           "flags": 86,
+           "height": 12,
+           "left": 60,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Mark",
+           "top": 0,
+           "width": 130
+          },
+          {
+           "command": 86,
+           "flags": 86,
+           "height": 12,
+           "left": 60,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Move",
+           "top": 12,
+           "width": 130
+          },
+          {
+           "command": 67,
+           "flags": 86,
+           "height": 12,
+           "left": 60,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Copy",
+           "top": 24,
+           "width": 130
+          },
+          {
+           "command": 68,
+           "flags": 86,
+           "height": 12,
+           "left": 60,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Delete",
+           "top": 36,
+           "width": 130
+          }
+         ],
+         "text": "Block",
+         "top": 12,
+         "width": 120
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 12,
+           "left": 60,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Write block",
+           "top": 0,
+           "width": 124
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 12,
+           "left": 60,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Read block",
+           "top": 12,
+           "width": 124
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 12,
+           "left": 60,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Append",
+           "top": 24,
+           "width": 124
+          }
+         ],
+         "text": "File",
+         "top": 24,
+         "width": 120
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 12,
+           "left": 120,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Left   F5",
+           "top": 0,
+           "width": 80
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 12,
+           "left": 120,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Right  F6",
+           "top": 12,
+           "width": 80
+          }
+         ],
+         "text": "Shift block",
+         "top": 36,
+         "width": 120
+        },
+        {
+         "command": 70,
+         "flags": 86,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Find",
+         "top": 48,
+         "width": 120
+        },
+        {
+         "command": 82,
+         "flags": 86,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Replace",
+         "top": 60,
+         "width": 120
+        },
+        {
+         "command": 87,
+         "flags": 86,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Rept last",
+         "top": 72,
+         "width": 120
+        }
+       ],
+       "left": 120,
+       "title": "Edit",
+       "top": 0,
+       "width": 72
+      },
+      {
+       "flags": 1,
+       "height": 10,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Compile  Sft-F9",
+         "top": 0,
+         "width": 128
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Run          F9",
+         "top": 12,
+         "width": 128
+        },
+        {
+         "command": 77,
+         "flags": 86,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Main file",
+         "top": 24,
+         "width": 128
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Compile file",
+         "top": 36,
+         "width": 128
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 83,
+           "height": 12,
+           "left": 80,
+           "mutualexclude": 2,
+           "sub": [],
+           "text": "On",
+           "top": 0,
+           "width": 64
+          },
+          {
+           "command": 0,
+           "flags": 339,
+           "height": 12,
+           "left": 80,
+           "mutualexclude": 1,
+           "sub": [],
+           "text": "Off",
+           "top": 12,
+           "width": 64
+          }
+         ],
+         "text": "Parameter",
+         "top": 48,
+         "width": 128
+        },
+        {
+         "command": 69,
+         "flags": 70,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "find Error",
+         "top": 60,
+         "width": 128
+        }
+       ],
+       "left": 240,
+       "title": "Execute",
+       "top": 0,
+       "width": 72
+      },
+      {
+       "flags": 257,
+       "height": 10,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 347,
+           "height": 12,
+           "left": 60,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Test subrange",
+           "top": 0,
+           "width": 140
+          },
+          {
+           "command": 0,
+           "flags": 347,
+           "height": 12,
+           "left": 60,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Index range",
+           "top": 12,
+           "width": 140
+          },
+          {
+           "command": 0,
+           "flags": 347,
+           "height": 12,
+           "left": 60,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Breakpoints",
+           "top": 24,
+           "width": 140
+          },
+          {
+           "command": 0,
+           "flags": 347,
+           "height": 12,
+           "left": 60,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Stacksize",
+           "top": 36,
+           "width": 140
+          },
+          {
+           "command": 0,
+           "flags": 347,
+           "height": 12,
+           "left": 60,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Arithm. Overfl.",
+           "top": 48,
+           "width": 140
+          }
+         ],
+         "text": "Compiler",
+         "top": 0,
+         "width": 100
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 339,
+           "height": 12,
+           "left": 80,
+           "mutualexclude": 2,
+           "sub": [],
+           "text": "Ignore UpCase",
+           "top": 0,
+           "width": 156
+          },
+          {
+           "command": 0,
+           "flags": 83,
+           "height": 12,
+           "left": 80,
+           "mutualexclude": 1,
+           "sub": [],
+           "text": "Case-sensitive",
+           "top": 12,
+           "width": 156
+          }
+         ],
+         "text": "Linker",
+         "top": 12,
+         "width": 100
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 347,
+           "height": 12,
+           "left": 80,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Add Semicolons",
+           "top": 0,
+           "width": 156
+          },
+          {
+           "command": 0,
+           "flags": 339,
+           "height": 12,
+           "left": 80,
+           "mutualexclude": 4,
+           "sub": [],
+           "text": "Break on ^C",
+           "top": 12,
+           "width": 156
+          },
+          {
+           "command": 0,
+           "flags": 83,
+           "height": 12,
+           "left": 80,
+           "mutualexclude": 2,
+           "sub": [],
+           "text": "Break on F10",
+           "top": 24,
+           "width": 156
+          }
+         ],
+         "text": "Special",
+         "top": 24,
+         "width": 100
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Inst/Overwr",
+         "top": 36,
+         "width": 100
+        },
+        {
+         "command": 0,
+         "flags": 91,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 83,
+           "height": 12,
+           "left": 80,
+           "mutualexclude": 2,
+           "sub": [],
+           "text": "On",
+           "top": 0,
+           "width": 64
+          },
+          {
+           "command": 0,
+           "flags": 339,
+           "height": 12,
+           "left": 80,
+           "mutualexclude": 1,
+           "sub": [],
+           "text": "Off",
+           "top": 12,
+           "width": 64
+          }
+         ],
+         "text": "Protokoll",
+         "top": 48,
+         "width": 100
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 83,
+           "height": 12,
+           "left": 80,
+           "mutualexclude": 2,
+           "sub": [],
+           "text": "German",
+           "top": 0,
+           "width": 90
+          },
+          {
+           "command": 0,
+           "flags": 339,
+           "height": 12,
+           "left": 80,
+           "mutualexclude": 1,
+           "sub": [],
+           "text": "English",
+           "top": 12,
+           "width": 90
+          }
+         ],
+         "text": "Language",
+         "top": 60,
+         "width": 100
+        },
+        {
+         "command": 0,
+         "flags": 91,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 347,
+           "height": 12,
+           "left": 80,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Autosave",
+           "top": 0,
+           "width": 100
+          },
+          {
+           "command": 0,
+           "flags": 347,
+           "height": 12,
+           "left": 80,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Backup",
+           "top": 12,
+           "width": 100
+          },
+          {
+           "command": 0,
+           "flags": 91,
+           "height": 12,
+           "left": 80,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Icons",
+           "top": 24,
+           "width": 100
+          }
+         ],
+         "text": "Files",
+         "top": 72,
+         "width": 100
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Directories",
+         "top": 84,
+         "width": 100
+        }
+       ],
+       "left": 360,
+       "title": "Options",
+       "top": 0,
+       "width": 72
+      },
+      {
+       "flags": 1,
+       "height": 10,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "About",
+         "top": 0,
+         "width": 88
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 146,
+           "height": 36,
+           "left": -204,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Kickpascal Version 2.00",
+           "top": -12,
+           "width": 200
+          }
+         ],
+         "text": "Version",
+         "top": 12,
+         "width": 88
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 12,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Help",
+         "top": 24,
+         "width": 88
+        }
+       ],
+       "left": 480,
+       "title": "Info",
+       "top": 0,
+       "width": 72
+      }
+     ],
+     "min_height": 100,
+     "min_width": 320,
+     "screen_title": "Workbench Screen",
+     "title": "KICK-PASCAL V2.0",
+     "top": 12,
+     "width": 640
+    },
+    {
+     "app": false,
+     "block_pen": 1,
+     "border": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "detail_pen": 0,
+     "flags": 35658560,
+     "font": {
+      "baseline": 6,
+      "name": "topaz.font",
+      "xsize": 8,
+      "ysize": 8
+     },
+     "gadgets": [],
+     "height": 245,
+     "idcmp": 885614,
+     "left": 0,
+     "max_height": 245,
+     "max_width": 640,
+     "menus": [
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 66,
+         "flags": 351,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Backdrop",
+         "top": 0,
+         "width": 186
+        },
+        {
+         "command": 69,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Execute Command...",
+         "top": 9,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Redraw All",
+         "top": 18,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Update All",
+         "top": 27,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Last Message",
+         "top": 36,
+         "width": 186
+        },
+        {
+         "command": 63,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "About...",
+         "top": 45,
+         "width": 186
+        },
+        {
+         "command": 81,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Quit...",
+         "top": 54,
+         "width": 186
+        }
+       ],
+       "left": 2,
+       "title": "Workbench",
+       "top": 0,
+       "width": 80
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 78,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "New Drawer",
+         "top": 0,
+         "width": 162
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Open Parent",
+         "top": 9,
+         "width": 162
+        },
+        {
+         "command": 75,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Close",
+         "top": 18,
+         "width": 162
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Update",
+         "top": 27,
+         "width": 162
+        },
+        {
+         "command": 65,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Select Contents",
+         "top": 36,
+         "width": 162
+        },
+        {
+         "command": 46,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Clean Up",
+         "top": 45,
+         "width": 162
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Window",
+           "top": -1,
+           "width": 53
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "All",
+           "top": 8,
+           "width": 53
+          }
+         ],
+         "text": "Snapshot",
+         "top": 54,
+         "width": 162
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 339,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -2,
+           "sub": [],
+           "text": "Only Icons",
+           "top": -1,
+           "width": 100
+          },
+          {
+           "command": 0,
+           "flags": 83,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -3,
+           "sub": [],
+           "text": "All Files",
+           "top": 8,
+           "width": 100
+          }
+         ],
+         "text": "Show",
+         "top": 63,
+         "width": 162
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 339,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -2,
+           "sub": [],
+           "text": "Icon",
+           "top": -1,
+           "width": 52
+          },
+          {
+           "command": 0,
+           "flags": 83,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -3,
+           "sub": [],
+           "text": "Name",
+           "top": 8,
+           "width": 52
+          },
+          {
+           "command": 0,
+           "flags": 83,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -5,
+           "sub": [],
+           "text": "Date",
+           "top": 17,
+           "width": 52
+          },
+          {
+           "command": 0,
+           "flags": 83,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -9,
+           "sub": [],
+           "text": "Size",
+           "top": 26,
+           "width": 52
+          }
+         ],
+         "text": "View By",
+         "top": 72,
+         "width": 162
+        }
+       ],
+       "left": 90,
+       "title": "Window",
+       "top": 0,
+       "width": 56
+      },
+      {
+       "flags": 0,
+       "height": 0,
+       "items": [
+        {
+         "command": 79,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Open",
+         "top": 0,
+         "width": 154
+        },
+        {
+         "command": 67,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Copy",
+         "top": 9,
+         "width": 154
+        },
+        {
+         "command": 82,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Rename...",
+         "top": 18,
+         "width": 154
+        },
+        {
+         "command": 73,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Information...",
+         "top": 27,
+         "width": 154
+        },
+        {
+         "command": 83,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Snapshot",
+         "top": 36,
+         "width": 154
+        },
+        {
+         "command": 85,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "UnSnapshot",
+         "top": 45,
+         "width": 154
+        },
+        {
+         "command": 76,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Leave Out",
+         "top": 54,
+         "width": 154
+        },
+        {
+         "command": 80,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Put Away",
+         "top": 63,
+         "width": 154
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 72,
+         "width": 154
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Delete...",
+         "top": 78,
+         "width": 154
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Format Disk...",
+         "top": 87,
+         "width": 154
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Empty Trash",
+         "top": 96,
+         "width": 154
+        }
+       ],
+       "left": 154,
+       "title": "Icons",
+       "top": 0,
+       "width": 48
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "ResetWB",
+         "top": 0,
+         "width": 61
+        }
+       ],
+       "left": 210,
+       "title": "Tools",
+       "top": 0,
+       "width": 48
+      }
+     ],
+     "min_height": 245,
+     "min_width": 640,
+     "screen_title": "Copyright \u00a9 1985-1993 Commodore-Amiga, Inc. All Rights Reserved.",
+     "title": "",
+     "top": 11,
+     "width": 640
+    }
+   ]
+  }
+ ]
+}

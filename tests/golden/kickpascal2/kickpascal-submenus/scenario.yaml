@@ -1,0 +1,40 @@
+# KickPascal's sub-menus beside their parent item, and the pointer back on the
+# menu's title: no item is selected, letting go there picks nothing.
+name: kickpascal-submenus
+app: {manifest: kickpascal2, writable: true}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "KICK-PASCAL", timeout: 30000}
+  - frames: 100
+  - type: "\n"          # accepts the workspace size
+  - frames: 100
+  - press: {xy: [130, 5], button: R}
+  - frames: 10
+  - move: {xy: [135, 17]}       # Edit/Go to
+  - frames: 10
+  - snapshot: goto
+  - move: {xy: [135, 29]}       # Block
+  - frames: 10
+  - snapshot: block
+  - move: {xy: [135, 53]}       # Shift block
+  - frames: 10
+  - snapshot: shift
+  - move: {xy: [130, 5]}
+  - frames: 10
+  - snapshot: title
+  - release: {xy: [130, 5], button: R}
+  - frames: 20
+  - press: {xy: [370, 5], button: R}
+  - frames: 10
+  - move: {xy: [375, 29]}       # Options/Linker
+  - frames: 10
+  - snapshot: linker
+  - move: {xy: [375, 53]}       # Inst/Overwr
+  - frames: 10
+  - move: {xy: [370, 5]}
+  - frames: 10
+  - release: {xy: [370, 5], button: R}
+  - frames: 20
+  - snapshot: insert            # not switched to Overwrite
+  - quit

@@ -1,0 +1,54 @@
+{
+ "app": "kickpascal2",
+ "disabled": null,
+ "lxa_version": "0.14.1",
+ "note": "Amiga key and checkmark of old-look menus (Phase 259)",
+ "promoted": "2026-12-25",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": true,
+ "scenario": "kickpascal-submenus",
+ "snapshots": {
+  "block": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 877,
+   "pixel_phase": 259,
+   "stdout_known_diff": null
+  },
+  "goto": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 438,
+   "pixel_phase": 259,
+   "stdout_known_diff": null
+  },
+  "insert": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "linker": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 43,
+   "pixel_phase": 259,
+   "stdout_known_diff": null
+  },
+  "shift": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 436,
+   "pixel_phase": 259,
+   "stdout_known_diff": null
+  },
+  "title": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 438,
+   "pixel_phase": 259,
+   "stdout_known_diff": null
+  }
+ }
+}

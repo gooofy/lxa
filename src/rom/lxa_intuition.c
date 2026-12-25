@@ -5165,16 +5165,10 @@ static void _menu_track_pointer(struct Screen *screen, WORD mouseX, WORD mouseY)
         /* AmigaOS 3.1 keeps the last menu open while the pointer is
          * over a part of the bar without a menu title */
         if (!newMenu)
-        {
             newMenu = g_active_menu;
-            if (g_active_item || g_active_subitem)
-            {
-                g_active_item = NULL;
-                g_active_subitem = NULL;
-                needRedraw = TRUE;
-            }
-        }
-        if (newMenu != g_active_menu)
+        /* none of the items is selected, also back on the open menu's title
+         * (golden kickpascal-submenus) */
+        if (newMenu != g_active_menu || g_active_item || g_active_subitem)
         {
             g_active_menu = newMenu;
             g_active_item = NULL;
