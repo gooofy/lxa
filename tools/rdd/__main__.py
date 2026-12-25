@@ -15,7 +15,7 @@
                python3 -m rdd compat [scenario.yaml...] [--out DIR] [--no-run] [--fail-on-drop]
                python3 -m rdd dashboard [--db FILE] [--html FILE]
                python3 -m rdd gallery [RUN_DIR] [--html FILE]
-               python3 -m rdd play <App> [--reset] [--rtg]
+               python3 -m rdd play <App> [--reset] [--rtg] [--rootless]
 
 (or tools/rdd.sh run ...). Each scenario runs once per backend in its own
 process; reference runs are cached (see rdd.backend_ref).  Output:
