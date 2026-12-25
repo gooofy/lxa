@@ -5,6 +5,7 @@
  * without (3.1 gives these the old pens), with one plane, like the Workbench
  * screen and on that.  The same gadgets inside the
  * window for comparison.  Knobs: AUTOKNOB, and in some runs an image of pen 3.
+ * Where such an image stands for pots of a free and of a locked axis.
  */
 #include <intuition/intuition.h>
 #include <intuition/screens.h>
@@ -122,6 +123,52 @@ static void looks(const char *screen)
     run("old look, own knob", 0);
 }
 
+/* the box of what is drawn in pen 3 in gadget 2 */
+static void image_box(const char *name)
+{
+    WORD x, y, x0 = 999, y0 = 999, x1 = -1, y1 = -1;
+
+    for (y = 0; y < g_g[2].Height; y++)
+        for (x = 0; x < g_g[2].Width; x++)
+            if (ReadPixel(g_w->RPort, g_g[2].LeftEdge + x, g_g[2].TopEdge + y) == 3)
+            {
+                x0 = x < x0 ? x : x0;
+                x1 = x > x1 ? x : x1;
+                y0 = y < y0 ? y : y0;
+                y1 = y > y1 ? y : y1;
+            }
+    probe_ch(' '); probe_s(name); probe_ch('=');
+    probe_dec(x0); probe_ch(','); probe_dec(y0); probe_ch('-'); probe_dec(x1); probe_ch(','); probe_dec(y1);
+}
+
+static void places(const char *name, UWORD pflags)
+{
+    static const UWORD pots[] = {0, 0x8000, 0xffff};
+    struct Image was = g_own;
+    WORD h, v;
+
+    /* along a locked axis 3.1 leaves the image where it says it is */
+    g_own.LeftEdge = g_own.TopEdge = 0;
+
+    probe_s(name); probe_ch('\n');
+    prop(2, 60, 20, 80, 60, 0, 0, pflags);
+    g_w = OpenWindowTags(NULL, WA_CustomScreen, g_s, WA_Left, 0, WA_Top, 12, WA_Width, 240, WA_Height, 110,
+                         WA_Gadgets, &g_g[2], TAG_END);
+    for (v = 0; v < 3; v++)
+    {
+        probe_s("  VertPot "); probe_hex(pots[v], 4); probe_ch(':');
+        for (h = 0; h < 3; h++)
+        {
+            NewModifyProp(&g_g[2], g_w, NULL, pflags, pots[h], pots[v], 0x4000, 0x4000, 1);
+            Delay(1);
+            image_box(h == 0 ? "HorizPot 0" : h == 1 ? "0x8000" : "0xffff");
+        }
+        probe_ch('\n');
+    }
+    CloseWindow(g_w);
+    g_own = was;
+}
+
 int main(void)
 {
     static UWORD pens[] = {(UWORD)~0};
@@ -138,6 +185,13 @@ int main(void)
     g_own.ImageData = g_bits;
     g_s = OpenScreenTags(NULL, SA_LikeWorkbench, TRUE, SA_Depth, 2, SA_Pens, pens, SA_Title, "S", TAG_END);
     looks("SA_Pens");
+    P_SECTION("SA_Pens, places of an own knob");
+    places("FREEVERT", FREEVERT);
+    places("FREEHORIZ", FREEHORIZ);
+    places("FREEHORIZ | FREEVERT", FREEHORIZ | FREEVERT);
+    places("neither", 0);
+    places("FREEVERT, new look", FREEVERT | PROPNEWLOOK);
+    places("FREEHORIZ, no border", FREEHORIZ | PROPBORDERLESS);
     CloseScreen(g_s);
     g_s = OpenScreenTags(NULL, SA_DisplayID, HIRES_KEY, SA_Depth, 4, SA_Pens, own, SA_Title, "S", TAG_END);
     looks("SA_Pens, all different");

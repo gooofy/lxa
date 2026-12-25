@@ -1616,16 +1616,45 @@ static UWORD _prop_pot(WORD pos, WORD max_move)
 }
 
 /* move the knob so that its corner lies at x, y of the knob range: TRUE if that
- * changed a pot.  A knob that is there keeps its pots as they were set. */
+ * changed a pot.  A locked axis stays where it is.  A knob that is there keeps
+ * its pots as they were set, and so does an axis that does not move, except at
+ * the start of the range (AmigaOS 3.1, probe intuition/propdrag) */
 static BOOL _prop_move(struct PropInfo *pi, const struct PropLayout *pl, WORD x, WORD y)
 {
     UWORD h = pi->HorizPot, v = pi->VertPot;
 
     if (x == pl->kx && y == pl->ky)
         return FALSE;
-    pi->HorizPot = _prop_pot(x, pl->rw - pl->kw);
-    pi->VertPot = _prop_pot(y, pl->rh - pl->kh);
+    if (!(pi->Flags & FREEHORIZ))
+        x = pl->kx;
+    if (!(pi->Flags & FREEVERT))
+        y = pl->ky;
+    if (x != pl->kx || x <= 0)
+        pi->HorizPot = _prop_pot(x, pl->rw - pl->kw);
+    if (y != pl->ky || y <= 0)
+        pi->VertPot = _prop_pot(y, pl->rh - pl->kh);
     return pi->HorizPot != h || pi->VertPot != v;
+}
+
+/* the knob is an image of the program's own (no AUTOKNOB): it keeps its size,
+ * the pots of the free axes move it as far as that leaves room, and along a
+ * locked one it stands where its LeftEdge or TopEdge says (same probe) */
+static struct Image *_prop_own_knob(const struct Gadget *gad, struct PropLayout *pl)
+{
+    const struct PropInfo *pi = (const struct PropInfo *)gad->SpecialInfo;
+    struct Image *own = (struct Image *)gad->GadgetRender;
+
+    if ((pi->Flags & AUTOKNOB) || !own)
+        return NULL;
+    pl->kw = own->Width;
+    pl->kh = own->Height;
+    pl->kx = own->LeftEdge;
+    pl->ky = own->TopEdge;
+    if (pi->Flags & FREEHORIZ)
+        pl->kx = pl->rw > pl->kw ? (WORD)(((ULONG)(pl->rw - pl->kw) * ((ULONG)pi->HorizPot + 1)) >> 16) : 0;
+    if (pi->Flags & FREEVERT)
+        pl->ky = pl->rh > pl->kh ? (WORD)(((ULONG)(pl->rh - pl->kh) * ((ULONG)pi->VertPot + 1)) >> 16) : 0;
+    return own;
 }
 
 /* a click at pos beside the knob moves it by what is visible: one page of the
@@ -1764,6 +1793,7 @@ static void _prop_pointer(struct Window *window, struct Gadget *gad, WORD mouseX
 
     _calculate_gadget_box(window, NULL, gad, &l, &t, &w, &h);
     _prop_layout((struct PropInfo *)gad->SpecialInfo, (WORD)w, (WORD)h, pl);
+    _prop_own_knob(gad, pl);
     *x = mouseX - (WORD)(window->LeftEdge + l + pl->lb);
     *y = mouseY - (WORD)(window->TopEdge + t + pl->tb);
 }
@@ -1776,7 +1806,7 @@ static BOOL _prop_select_down(struct Window *window, struct Gadget *gad, WORD mo
     struct PropLayout pl;
     WORD x, y;
 
-    if (!pi || !(pi->Flags & AUTOKNOB))
+    if (!pi || (!(pi->Flags & AUTOKNOB) && !gad->GadgetRender))
         return TRUE;
     _prop_pointer(window, gad, mouseX, mouseY, &pl, &x, &y);
     g_prop_off_x = x - pl.kx;
@@ -1787,7 +1817,7 @@ static BOOL _prop_select_down(struct Window *window, struct Gadget *gad, WORD mo
     return FALSE;
 }
 
-/* pointer moved while the knob of an AUTOKNOB prop gadget is held: redraw it.
+/* pointer moved while the knob of a prop gadget is held: redraw it.
  * TRUE when a GadTools gadget got another level: only that is reported
  * (AmigaOS 3.1, probe intuition/reportmouse) */
 static BOOL _prop_drag(struct Window *window, struct Gadget *gad, WORD mouseX, WORD mouseY, LONG *level)
@@ -1797,7 +1827,7 @@ static BOOL _prop_drag(struct Window *window, struct Gadget *gad, WORD mouseX, W
     WORD x, y;
     LONG old_level;
 
-    if (!pi || !(pi->Flags & AUTOKNOB))
+    if (!pi || (!(pi->Flags & AUTOKNOB) && !gad->GadgetRender))
         return FALSE;
     old_level = _gadtools_PropLevel(gad);
     _prop_pointer(window, gad, mouseX, mouseY, &pl, &x, &y);
@@ -14046,6 +14076,7 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
         const UWORD *pens = window ? _intuition_screen_pens(window->WScreen) : lxa_default_pens();
         UWORD shadow = pens[SHADOWPEN], ground = pens[BACKGROUNDPEN], knob_pen = pens[SHINEPEN];
         UWORD frame = shadow, block = window ? window->BlockPen : 1, detail = window ? window->DetailPen : 0;
+        struct Image *own;
 
         if (in_border)
         {
@@ -14151,16 +14182,21 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
                 }
             }
         }
-        else if (gad->GadgetRender)
+        else if ((own = _prop_own_knob(gad, &pl)))
         {
-            /* the program's own knob keeps its size, the pots move it as far
-             * as that leaves room (same probe) */
-            struct Image *own = (struct Image *)gad->GadgetRender;
+            /* the image says where it is, as AUTOKNOB's does */
+            own->LeftEdge = pl.kx;
+            own->TopEdge = pl.ky;
+            _intuition_DrawImage((struct IntuitionBase *)NULL, rp, own, (WORD)(left + pl.lb), (WORD)(top + pl.tb));
+            if ((gad->Flags & GFLG_SELECTED) && (pi->Flags & KNOBHIT) && pl.kw > 0 && pl.kh > 0)
+            {
+                WORD kx0 = (WORD)(left + pl.lb + pl.kx), ky0 = (WORD)(top + pl.tb + pl.ky);
 
-            pl.kx = pl.rw > own->Width ? (WORD)(((ULONG)(pl.rw - own->Width) * ((ULONG)pi->HorizPot + 1)) >> 16) : 0;
-            pl.ky = pl.rh > own->Height ? (WORD)(((ULONG)(pl.rh - own->Height) * ((ULONG)pi->VertPot + 1)) >> 16) : 0;
-            _intuition_DrawImage((struct IntuitionBase *)NULL, rp, own,
-                                 (WORD)(left + pl.lb + pl.kx), (WORD)(top + pl.tb + pl.ky));
+                /* held: inverted, with the new look too (probe intuition/propdrag) */
+                SetDrMd(rp, COMPLEMENT);
+                RectFill(rp, kx0, ky0, kx0 + pl.kw - 1, ky0 + pl.kh - 1);
+                SetDrMd(rp, JAM2);
+            }
         }
     }
 

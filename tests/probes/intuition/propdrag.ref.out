@@ -15,6 +15,11 @@ left of it, same height: down up =23406 =32768 | =23406 =32768 | button =23406 =
 above it, same place: down =32768 =32768 hit active | =32768 =32768 hit active | up =32768 =32768 hit |
 less than a page left, after: down up =9618 =256 | =9618 =256 | button =9618 =256 |
 before: down up =256 =256 | =256 =256 | button =256 =256 |
+no move: down =33059 =33059 hit active | =33059 =33059 hit active | =33059 =33059 hit active | up =33059 =33059 hit |
+only down: down =33059 =33059 hit active | =33059 =65535 hit active | =33059 =65535 hit active | up =33059 =65535 hit |
+only right: down =33059 =33059 hit active | =35659 =65535 hit active | =38550 =65535 hit active | up =38550 =65535 hit |
+small pots, only right: down =100 =100 hit active | =2891 =65535 hit active | =5782 =65535 hit active | up =5782 =65535 hit |
+small pots, only down: down =100 =100 hit active | =0 =65535 hit active | =0 =65535 hit active | up =0 =65535 hit |
 knob 0000000011111111111111111111111100000000 1111111111111111111111111111111111111111
 held 0000000022222222222222222222222200000000 2222222222222222222222222222222222222222
 after0000000011111111111111111111111100000000 1111111111111111111111111111111111111111
@@ -36,6 +41,11 @@ left of it, same height: down =32768 =32768 hit active | =32768 =32768 hit activ
 above it, same place: down up =32768 =23406 | =32768 =23406 | button =32768 =23406 |
 less than a page left, after: down up =256 =9618 | =256 =9618 | button =256 =9618 |
 before: down up =256 =256 | =256 =256 | button =256 =256 |
+no move: down =33059 =33059 hit active | =33059 =33059 hit active | =33059 =33059 hit active | up =33059 =33059 hit |
+only down: down =33059 =33059 hit active | =65535 =36278 hit active | =65535 =39789 hit active | up =65535 =39789 hit |
+only right: down =33059 =33059 hit active | =65535 =33059 hit active | =65535 =33059 hit active | up =65535 =33059 hit |
+small pots, only right: down =100 =100 hit active | =65535 =0 hit active | =65535 =0 hit active | up =65535 =0 hit |
+small pots, only down: down =100 =100 hit active | =65535 =3510 hit active | =65535 =7021 hit active | up =65535 =7021 hit |
 knob 1111111111111111111111111111111111111111 0000000000111111111111111111110000000000
 held 2222222222222222222222222222222222222222 0000000000222222222222222222220000000000
 after1111111111111111111111111111111111111111 0000000000111111111111111111110000000000
@@ -57,6 +67,11 @@ left of it, same height: down up =23406 =32768 | =23406 =32768 | button =23406 =
 above it, same place: down up =32768 =23406 | =32768 =23406 | button =32768 =23406 |
 less than a page left, after: down up =9618 =9618 | =9618 =9618 | button =9618 =9618 |
 before: down up =256 =256 | =256 =256 | button =256 =256 |
+no move: down =33059 =33059 hit active | =33059 =33059 hit active | =33059 =33059 hit active | up =33059 =33059 hit |
+only down: down =33059 =33059 hit active | =33059 =36278 hit active | =33059 =39789 hit active | up =33059 =39789 hit |
+only right: down =33059 =33059 hit active | =35659 =33059 hit active | =38550 =33059 hit active | up =38550 =33059 hit |
+small pots, only right: down =100 =100 hit active | =2891 =0 hit active | =5782 =0 hit active | up =5782 =0 hit |
+small pots, only down: down =100 =100 hit active | =0 =3510 hit active | =0 =7021 hit active | up =0 =7021 hit |
 knob 0000000011111111111111111111111100000000 0000000000111111111111111111110000000000
 held 0000000022222222222222222222222200000000 0000000000222222222222222222220000000000
 after0000000011111111111111111111111100000000 0000000000111111111111111111110000000000
@@ -77,6 +92,11 @@ left of it, same height: down =32768 =32768 hit active | =32768 =32768 hit activ
 above it, same place: down up =32768 =23406 | =32768 =23406 | button =32768 =23406 |
 less than a page left, after: down up =256 =9618 | =256 =9618 | button =256 =9618 |
 before: down up =256 =256 | =256 =256 | button =256 =256 |
+no move: down =33059 =33059 hit active | =33059 =33059 hit active | =33059 =33059 hit active | up =33059 =33059 hit |
+only down: down =33059 =33059 hit active | =65535 =36157 hit active | =65535 =39547 hit active | up =65535 =39547 hit |
+only right: down =33059 =33059 hit active | =65535 =33059 hit active | =65535 =33059 hit active | up =65535 =33059 hit |
+small pots, only right: down =100 =100 hit active | =65535 =0 hit active | =65535 =0 hit active | up =65535 =0 hit |
+small pots, only down: down =100 =100 hit active | =65535 =3389 hit active | =65535 =6779 hit active | up =65535 =6779 hit |
 knob 2222222222222222222222222222222222222222 0101010101122222222222222222210101010101
 held 2222222222222222222222222222222222222222 0101010101122222222222222222210101010101
 after2222222222222222222222222222222222222222 0101010101122222222222222222210101010101
@@ -98,6 +118,11 @@ left of it, same height: down =32768 =32768 hit active | =32768 =32768 hit activ
 above it, same place: down up =32768 =23406 | =32768 =23406 | button =32768 =23406 |
 less than a page left, after: down up =256 =9618 | =256 =9618 | button =256 =9618 |
 before: down up =256 =256 | =256 =256 | button =256 =256 |
+no move: down =33059 =33059 hit active | =33059 =33059 hit active | =33059 =33059 hit active | up =33059 =33059 hit |
+only down: down =33059 =33059 hit active | =65535 =35544 hit active | =65535 =38877 hit active | up =65535 =38877 hit |
+only right: down =33059 =33059 hit active | =65535 =33059 hit active | =65535 =33059 hit active | up =65535 =33059 hit |
+small pots, only right: down =100 =100 hit active | =65535 =0 hit active | =65535 =0 hit active | up =65535 =0 hit |
+small pots, only down: down =100 =100 hit active | =65535 =3332 hit active | =65535 =6664 hit active | up =65535 =6664 hit |
 knob 1111111111111111111111111111111111111111 0000000001111111111111111111110000000000
 held 2222222222222222222222222222222222222222 0000000002222222222222222222220000000000
 after1111111111111111111111111111111111111111 0000000001111111111111111111110000000000
@@ -105,3 +130,179 @@ hits:  pot=60854 from=64 to=74
 -- 4 planes
 knob 0000000011111111111111111111111100000000 1111111111111111111111111111111111111111
 held 00000000>>>>>>>>>>>>>>>>>>>>>>>>00000000 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- own knob, FREEHORIZ
+knob at 40,2-59,13 image at 36,0
+by (3, 2): down =32768 =32768 hit active | =35498 =0 hit active | =38229 =0 hit active | =40960 =0 hit active | =43690 =0 hit active | =46421 =0 hit active | up =46421 =0 hit |
+knob at 55,2-74,13 image at 51,0
+to the upper left: down =32768 =32768 hit active | =26396 =0 hit active | =20024 =0 hit active | =13653 =0 hit active | =7281 =0 hit active | =910 =0 hit active | =0 =0 hit active | up =0 =0 hit |
+knob at 4,2-23,13 image at 0,0
+past the end and back: down =32768 =32768 hit active | =65535 =0 hit active | up =65535 =0 hit |
+held  11000000000000000000000000000000000000000000111100001111000000000000000000000000 10000000000000000000000000000000000000000000000000000000000000000000000000000001
+moved 11000000000000000000000000000000000000000000000001111000011110000000000000000000 10001100110011000000000000000000000000000000000000000000000000000000000000000001
+after 11000000000000000000000000000000000000000000033332222333322223333000000000000000 10332233223322000000000000000000000000000000000000000000000000000000000000000001
+ down up =37319 =0 hit |
+beside, before: down up =23406 =32768 | =23406 =32768 | =23406 =32768 | button =23406 =32768 |
+beside, after: down up =42130 =32768 | =42130 =32768 | =42130 =32768 | button =42130 =32768 |
+again: down up =51492 =32768 | =51492 =32768 | button =51492 =32768 |
+bodies 0xffff: down =32768 =32768 hit active | =37319 =0 hit active | up =37319 =0 hit |
+hits: along the free axis from=36 to=63 across it from=0 to=15
+image at 5, 3: 40,5-59,16 image at 36,3
+by (3, 2): down =32768 =32768 hit active | =35498 =32768 hit active | =38229 =32768 hit active | up =38229 =32768 hit |
+knob at 46,5-65,16 image at 42,3
+only down: down =33059 =33059 hit active | =33059 =33059 hit active | =33059 =33059 hit active | up =33059 =33059 hit |
+only right: down =33059 =33059 hit active | =35498 =33059 hit active | =38229 =33059 hit active | up =38229 =33059 hit |
+no move: down =33059 =33059 hit active | =33059 =33059 hit active | =33059 =33059 hit active | up =33059 =33059 hit |
+at 0, 0, only down: down =33059 =33059 hit active | =33059 =0 hit active | =33059 =0 hit active | up =33059 =0 hit |
+at 0, 0, only right: down =33059 =33059 hit active | =35498 =0 hit active | =38229 =0 hit active | up =38229 =0 hit |
+small pots, only right: down =100 =100 hit active | =2730 =0 hit active | =5461 =0 hit active | up =5461 =0 hit |
+small pots, only down: down =100 =100 hit active | =0 =0 hit active | =0 =0 hit active | up =0 =0 hit |
+at the other end: down =33059 =33059 hit active | =35498 =33059 hit active | =38229 =33059 hit active | up =38229 =33059 hit |
+knob at 46,66-65,77 image at 42,64
+past the other end: down =33059 =33059 hit active | =35498 =33059 hit active | =38229 =33059 hit active | up =38229 =33059 hit |
+knob at 46,72-65,79 image at 42,70
+-- own knob, FREEVERT
+knob at 4,34-23,45 image at 0,32
+by (3, 2): down =32768 =32768 hit active | =0 =34816 hit active | =0 =36864 hit active | =0 =38912 hit active | =0 =40960 hit active | =0 =43008 hit active | up =0 =43008 hit |
+knob at 4,44-23,55 image at 0,42
+to the upper left: down =32768 =32768 hit active | =0 =26624 hit active | =0 =20480 hit active | =0 =14336 hit active | =0 =8192 hit active | =0 =2048 hit active | =0 =0 hit active | up =0 =0 hit |
+knob at 4,2-23,13 image at 0,0
+past the end and back: down =32768 =32768 hit active | =0 =65535 hit active | up =0 =65535 hit |
+held  11000000111100001111000000000000000000000000000000000000000000000000000000000000 10000000000000000000000000000000000011001100110000000000000000000000000000000001
+moved 11000000000000000000000000000000000000000000000000000000000000000000000000000000 10000000000000000000000000000000000000000110011001100000000000000000000000000001
+after 11003333333333333333333300000000000000000000000000000000000000000000000000000000 10000000000000000000000000000000000000033223322332200000000000000000000000000001
+ down up =0 =37888 hit |
+beside, before: down up =32768 =23406 | =32768 =23406 | =32768 =23406 | button =32768 =23406 |
+beside, after: down up =32768 =42130 | =32768 =42130 | =32768 =42130 | button =32768 =42130 |
+again: down up =32768 =51492 | =32768 =51492 | button =32768 =51492 |
+bodies 0xffff: down =32768 =32768 hit active | =0 =37888 hit active | up =0 =37888 hit |
+hits: along the free axis from=32 to=47 across it from=0 to=27
+image at 5, 3: 9,34-28,45 image at 5,32
+by (3, 2): down =32768 =32768 hit active | =32768 =34816 hit active | =32768 =36864 hit active | up =32768 =36864 hit |
+knob at 9,38-28,49 image at 5,36
+only down: down =33059 =33059 hit active | =33059 =35840 hit active | =33059 =38912 hit active | up =33059 =38912 hit |
+only right: down =33059 =33059 hit active | =33059 =33059 hit active | =33059 =33059 hit active | up =33059 =33059 hit |
+no move: down =33059 =33059 hit active | =33059 =33059 hit active | =33059 =33059 hit active | up =33059 =33059 hit |
+at 0, 0, only down: down =33059 =33059 hit active | =0 =35840 hit active | =0 =38912 hit active | up =0 =38912 hit |
+at 0, 0, only right: down =33059 =33059 hit active | =0 =33059 hit active | =0 =33059 hit active | up =0 =33059 hit |
+small pots, only right: down =100 =100 hit active | =0 =0 hit active | =0 =0 hit active | up =0 =0 hit |
+small pots, only down: down =100 =100 hit active | =0 =3072 hit active | =0 =6144 hit active | up =0 =6144 hit |
+at the other end: down =33059 =33059 hit active | =33059 =34816 hit active | =33059 =36864 hit active | up =33059 =36864 hit |
+knob at 76,38-95,49 image at 72,36
+past the other end: down =33059 =33059 hit active | =33059 =34816 hit active | =33059 =36864 hit active | up =33059 =36864 hit |
+knob at 82,38-99,49 image at 78,36
+-- own knob, FREEHORIZ | FREEVERT
+knob at 40,34-59,45 image at 36,32
+by (3, 2): down =32768 =32768 hit active | =35498 =34816 hit active | =38229 =36864 hit active | =40960 =38912 hit active | =43690 =40960 hit active | =46421 =43008 hit active | up =46421 =43008 hit |
+knob at 55,44-74,55 image at 51,42
+to the upper left: down =32768 =32768 hit active | =26396 =26624 hit active | =20024 =20480 hit active | =13653 =14336 hit active | =7281 =8192 hit active | =910 =2048 hit active | =0 =0 hit active | up =0 =0 hit |
+knob at 4,2-23,13 image at 0,0
+past the end and back: down =32768 =32768 hit active | =65535 =65535 hit active | up =65535 =65535 hit |
+held  11000000000000000000000000000000000000000000111100001111000000000000000000000000 10000000000000000000000000000000000000000000000000000000000000000000000000000001
+moved 11000000000000000000000000000000000000000000000000000000000000000000000000000000 10000000000000000000000000000000000000000110011001100000000000000000000000000001
+after 11000000000000000000000000000000000000000000033333333333333333333000000000000000 10000000000000000000000000000000000000033223322332200000000000000000000000000001
+ down up =37319 =37888 hit |
+beside, before: down up =23406 =23406 | =23406 =23406 | =23406 =23406 | button =23406 =23406 |
+beside, after: down up =42130 =42130 | =42130 =42130 | =42130 =42130 | button =42130 =42130 |
+again: down up =51492 =51492 | =51492 =51492 | button =51492 =51492 |
+bodies 0xffff: down =32768 =32768 hit active | =37319 =37888 hit active | up =37319 =37888 hit |
+image at 5, 3: 40,34-59,45 image at 36,32
+by (3, 2): down =32768 =32768 hit active | =35498 =34816 hit active | =38229 =36864 hit active | up =38229 =36864 hit |
+knob at 46,38-65,49 image at 42,36
+only down: down =33059 =33059 hit active | =33059 =35840 hit active | =33059 =38912 hit active | up =33059 =38912 hit |
+only right: down =33059 =33059 hit active | =35498 =33059 hit active | =38229 =33059 hit active | up =38229 =33059 hit |
+no move: down =33059 =33059 hit active | =33059 =33059 hit active | =33059 =33059 hit active | up =33059 =33059 hit |
+at 0, 0, only down: down =33059 =33059 hit active | =33059 =35840 hit active | =33059 =38912 hit active | up =33059 =38912 hit |
+at 0, 0, only right: down =33059 =33059 hit active | =35498 =33059 hit active | =38229 =33059 hit active | up =38229 =33059 hit |
+small pots, only right: down =100 =100 hit active | =2730 =0 hit active | =5461 =0 hit active | up =5461 =0 hit |
+small pots, only down: down =100 =100 hit active | =0 =3072 hit active | =0 =6144 hit active | up =0 =6144 hit |
+at the other end: down =33059 =33059 hit active | =35498 =34816 hit active | =38229 =36864 hit active | up =38229 =36864 hit |
+knob at 46,38-65,49 image at 42,36
+past the other end: down =33059 =33059 hit active | =35498 =34816 hit active | =38229 =36864 hit active | up =38229 =36864 hit |
+knob at 46,38-65,49 image at 42,36
+-- own knob, FREEVERT, PROPNEWLOOK
+knob at 1,34-20,45 image at 0,33
+by (3, 2): down =32768 =32768 hit active | =0 =34753 hit active | =0 =36739 hit active | =0 =38725 hit active | =0 =40711 hit active | =0 =42697 hit active | up =0 =42697 hit |
+knob at 1,44-20,55 image at 0,43
+to the upper left: down =32768 =32768 hit active | =0 =26810 hit active | =0 =20852 hit active | =0 =14894 hit active | =0 =8936 hit active | =0 =2978 hit active | =0 =0 hit active | up =0 =0 hit |
+knob at 1,1-20,12 image at 0,0
+past the end and back: down =32768 =32768 hit active | =0 =65535 hit active | up =0 =65535 hit |
+held  10000111100001111000010101010101010101010101010101010101010101010101010101010101 11010101010101010101010101010101010011001100110101010101010101010101010101010101
+moved 10000000000000000000010101010101010101010101010101010101010101010101010101010101 11010101010101010101010101010101010101000110011001110101010101010101010101010101
+after 13333333333333333333310101010101010101010101010101010101010101010101010101010101 11010101010101010101010101010101010101033223322332210101010101010101010101010101
+ down up =0 =37732 hit |
+beside, before: down up =32768 =23406 | =32768 =23406 | =32768 =23406 | button =32768 =23406 |
+beside, after: down up =32768 =42130 | =32768 =42130 | =32768 =42130 | button =32768 =42130 |
+again: down up =32768 =51492 | =32768 =51492 | button =32768 =51492 |
+bodies 0xffff: down =32768 =32768 hit active | =0 =37732 hit active | up =0 =37732 hit |
+image at 5, 3: 6,34-25,45 image at 5,33
+by (3, 2): down =32768 =32768 hit active | =32768 =34753 hit active | =32768 =36739 hit active | up =32768 =36739 hit |
+knob at 6,38-25,49 image at 5,37
+only down: down =33059 =33059 hit active | =33059 =35746 hit active | =33059 =38725 hit active | up =33059 =38725 hit |
+only right: down =33059 =33059 hit active | =33059 =33059 hit active | =33059 =33059 hit active | up =33059 =33059 hit |
+no move: down =33059 =33059 hit active | =33059 =33059 hit active | =33059 =33059 hit active | up =33059 =33059 hit |
+at 0, 0, only down: down =33059 =33059 hit active | =0 =35746 hit active | =0 =38725 hit active | up =0 =38725 hit |
+at 0, 0, only right: down =33059 =33059 hit active | =0 =33059 hit active | =0 =33059 hit active | up =0 =33059 hit |
+small pots, only right: down =100 =100 hit active | =0 =0 hit active | =0 =0 hit active | up =0 =0 hit |
+small pots, only down: down =100 =100 hit active | =0 =2978 hit active | =0 =5957 hit active | up =0 =5957 hit |
+at the other end: down =33059 =33059 hit active | =33059 =34753 hit active | =33059 =36739 hit active | up =33059 =36739 hit |
+knob at 79,38-98,49 image at 78,37
+past the other end: down =33059 =33059 hit active | =33059 =34753 hit active | =33059 =36739 hit active | up =33059 =36739 hit |
+knob at 79,38-98,49 image at 78,37
+-- own knob, FREEHORIZ, PROPBORDERLESS
+knob at 40,0-59,11 image at 40,0
+by (3, 2): down =32768 =32768 hit active | =35225 =0 hit active | =37683 =0 hit active | =40140 =0 hit active | =42598 =0 hit active | =45056 =0 hit active | up =45056 =0 hit |
+knob at 55,0-74,11 image at 55,0
+to the upper left: down =32768 =32768 hit active | =27033 =0 hit active | =21299 =0 hit active | =15564 =0 hit active | =9830 =0 hit active | =4096 =0 hit active | =0 =0 hit active | up =0 =0 hit |
+knob at 0,0-19,11 image at 0,0
+past the end and back: down =32768 =32768 hit active | =65535 =0 hit active | up =65535 =0 hit |
+held  00000000000000000000000000000000000000000000000000000000000000000000000000000000 00000000000000000000000000000000000000000000000000000000000000000000000000000000
+moved 00000000000000000000000000000000000000000000000000000000000000000000000000000000 00110011001100000000000000000000000000000000000000000000000000000000000000000000
+after 00000000000000000000000000000000000000000000033333333333333333333000000000000000 33223322332200000000000000000000000000000000000000000000000000000000000000000000
+ down up =36864 =0 hit |
+beside, before: down up =23406 =32768 | =23406 =32768 | =23406 =32768 | button =23406 =32768 |
+beside, after: down up =42130 =32768 | =42130 =32768 | =42130 =32768 | button =42130 =32768 |
+again: down up =51492 =32768 | =51492 =32768 | button =51492 =32768 |
+bodies 0xffff: down =32768 =32768 hit active | =36864 =0 hit active | up =36864 =0 hit |
+image at 5, 3: 40,3-59,14 image at 40,3
+by (3, 2): down =32768 =32768 hit active | =35225 =32768 hit active | =37683 =32768 hit active | up =37683 =32768 hit |
+knob at 46,3-65,14 image at 46,3
+only down: down =33059 =33059 hit active | =33059 =33059 hit active | =33059 =33059 hit active | up =33059 =33059 hit |
+only right: down =33059 =33059 hit active | =35225 =33059 hit active | =37683 =33059 hit active | up =37683 =33059 hit |
+no move: down =33059 =33059 hit active | =33059 =33059 hit active | =33059 =33059 hit active | up =33059 =33059 hit |
+at 0, 0, only down: down =33059 =33059 hit active | =33059 =0 hit active | =33059 =0 hit active | up =33059 =0 hit |
+at 0, 0, only right: down =33059 =33059 hit active | =35225 =0 hit active | =37683 =0 hit active | up =37683 =0 hit |
+small pots, only right: down =100 =100 hit active | =2457 =0 hit active | =4915 =0 hit active | up =4915 =0 hit |
+small pots, only down: down =100 =100 hit active | =0 =0 hit active | =0 =0 hit active | up =0 =0 hit |
+at the other end: down =33059 =33059 hit active | =35225 =33059 hit active | =37683 =33059 hit active | up =37683 =33059 hit |
+knob at 46,68-65,79 image at 46,68
+past the other end: down =33059 =33059 hit active | =35225 =33059 hit active | =37683 =33059 hit active | up =37683 =33059 hit |
+knob at 46,70-65,79 image at 46,70
+-- own knob, neither
+knob at 4,2-23,13 image at 0,0
+by (3, 2): down =32768 =32768 hit active | =0 =0 hit active | =0 =0 hit active | =0 =0 hit active | =0 =0 hit active | =0 =0 hit active | up =0 =0 hit |
+knob at 4,2-23,13 image at 0,0
+to the upper left: down =32768 =32768 hit active | =0 =0 hit active | =0 =0 hit active | =0 =0 hit active | =0 =0 hit active | =0 =0 hit active | =0 =0 hit active | up =0 =0 hit |
+knob at 4,2-23,13 image at 0,0
+past the end and back: down =32768 =32768 hit active | =0 =0 hit active | up =0 =0 hit |
+held  11000000111100001111000000000000000000000000000000000000000000000000000000000000 10001100110011000000000000000000000000000000000000000000000000000000000000000001
+moved 11000000111100001111000000000000000000000000000000000000000000000000000000000000 10001100110011000000000000000000000000000000000000000000000000000000000000000001
+after 11003333222233332222333300000000000000000000000000000000000000000000000000000000 10332233223322000000000000000000000000000000000000000000000000000000000000000001
+ down up =0 =0 hit |
+beside, before: down =32768 =32768 hit active | =0 =0 hit active | =0 =0 hit active | up =0 =0 hit |
+beside, after: down up =32768 =32768 | =32768 =32768 | =32768 =32768 | button =32768 =32768 |
+again: down up =32768 =32768 | =32768 =32768 | button =32768 =32768 |
+bodies 0xffff: down =32768 =32768 hit active | =0 =0 hit active | up =0 =0 hit |
+image at 5, 3: 9,5-28,16 image at 5,3
+by (3, 2): down =32768 =32768 hit active | =32768 =32768 hit active | =32768 =32768 hit active | up =32768 =32768 hit |
+knob at 9,5-28,16 image at 5,3
+only down: down =33059 =33059 hit active | =33059 =33059 hit active | =33059 =33059 hit active | up =33059 =33059 hit |
+only right: down =33059 =33059 hit active | =33059 =33059 hit active | =33059 =33059 hit active | up =33059 =33059 hit |
+no move: down =33059 =33059 hit active | =33059 =33059 hit active | =33059 =33059 hit active | up =33059 =33059 hit |
+at 0, 0, only down: down =33059 =33059 hit active | =0 =0 hit active | =0 =0 hit active | up =0 =0 hit |
+at 0, 0, only right: down =33059 =33059 hit active | =0 =0 hit active | =0 =0 hit active | up =0 =0 hit |
+small pots, only right: down =100 =100 hit active | =0 =0 hit active | =0 =0 hit active | up =0 =0 hit |
+small pots, only down: down =100 =100 hit active | =0 =0 hit active | =0 =0 hit active | up =0 =0 hit |
+at the other end: down =33059 =33059 hit active | =33059 =33059 hit active | =33059 =33059 hit active | up =33059 =33059 hit |
+knob at 76,66-95,77 image at 72,64
+past the other end: down =33059 =33059 hit active | =33059 =33059 hit active | =33059 =33059 hit active | up =33059 =33059 hit |
+knob at 82,72-99,79 image at 78,70

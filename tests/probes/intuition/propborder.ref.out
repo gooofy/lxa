@@ -174,6 +174,31 @@ old look, own knob
     bottom, row: 0x2 1x2 0x2 3x6 0x88 1x2 0x8
     inside, row in the knob: 0x2 1x2 0x6 1x2 0x4
     inside, column: 0x2 1 0 3x4 0x53 1 0x8
+-- SA_Pens, places of an own knob
+FREEVERT
+  VertPot 0x0000: HorizPot 0=4,2-9,5 0x8000=4,2-9,5 0xffff=4,2-9,5
+  VertPot 0x8000: HorizPot 0=4,28-9,31 0x8000=4,28-9,31 0xffff=4,28-9,31
+  VertPot 0xffff: HorizPot 0=4,54-9,57 0x8000=4,54-9,57 0xffff=4,54-9,57
+FREEHORIZ
+  VertPot 0x0000: HorizPot 0=4,2-9,5 0x8000=37,2-42,5 0xffff=70,2-75,5
+  VertPot 0x8000: HorizPot 0=4,2-9,5 0x8000=37,2-42,5 0xffff=70,2-75,5
+  VertPot 0xffff: HorizPot 0=4,2-9,5 0x8000=37,2-42,5 0xffff=70,2-75,5
+FREEHORIZ | FREEVERT
+  VertPot 0x0000: HorizPot 0=4,2-9,5 0x8000=37,2-42,5 0xffff=70,2-75,5
+  VertPot 0x8000: HorizPot 0=4,28-9,31 0x8000=37,28-42,31 0xffff=70,28-75,31
+  VertPot 0xffff: HorizPot 0=4,54-9,57 0x8000=37,54-42,57 0xffff=70,54-75,57
+neither
+  VertPot 0x0000: HorizPot 0=4,2-9,5 0x8000=4,2-9,5 0xffff=4,2-9,5
+  VertPot 0x8000: HorizPot 0=4,2-9,5 0x8000=4,2-9,5 0xffff=4,2-9,5
+  VertPot 0xffff: HorizPot 0=4,2-9,5 0x8000=4,2-9,5 0xffff=4,2-9,5
+FREEVERT, new look
+  VertPot 0x0000: HorizPot 0=1,1-6,4 0x8000=1,1-6,4 0xffff=1,1-6,4
+  VertPot 0x8000: HorizPot 0=1,28-6,31 0x8000=1,28-6,31 0xffff=1,28-6,31
+  VertPot 0xffff: HorizPot 0=1,55-6,58 0x8000=1,55-6,58 0xffff=1,55-6,58
+FREEHORIZ, no border
+  VertPot 0x0000: HorizPot 0=0,0-5,3 0x8000=37,0-42,3 0xffff=74,0-79,3
+  VertPot 0x8000: HorizPot 0=0,0-5,3 0x8000=37,0-42,3 0xffff=74,0-79,3
+  VertPot 0xffff: HorizPot 0=0,0-5,3 0x8000=37,0-42,3 0xffff=74,0-79,3
 -- SA_Pens, all different
 new look
   active
