@@ -1399,29 +1399,47 @@ void display_get_size(display_t *display, int *width, int *height, int *depth)
  * Input event queue - simple circular buffer for pending events
  */
 
+/* so many events may wait before the moves of a drag are merged as well */
+#define EVENT_QUEUE_DRAG_MOVES 64
+
+/* take the oldest pointer move out of the full queue; false: it holds none */
+static bool drop_oldest_move(void)
+{
+    int i = g_event_queue_tail, next;
+
+    while (i != g_event_queue_head && g_event_queue[i].type != DISPLAY_EVENT_MOUSEMOVE)
+        i = (i + 1) % EVENT_QUEUE_SIZE;
+    if (i == g_event_queue_head)
+        return false;
+    while ((next = (i + 1) % EVENT_QUEUE_SIZE) != g_event_queue_head)
+    {
+        g_event_queue[i] = g_event_queue[next];
+        i = next;
+    }
+    g_event_queue_head = i;
+    return true;
+}
+
 /*
  * Add an event to the queue
  */
 static void queue_event(const display_event_t *event)
 {
-    /* Coalesce consecutive mouse move events when no button is held down.
+    /* Coalesce consecutive mouse move events: the host generates far more of
+     * them than the emulated 68000 can consume, so the latest position
+     * replaces the one waiting at the end of the queue.
      *
-     * During normal pointer movement the host SDL side generates far more
-     * MOUSEMOVE events than the emulated 68000 can consume.  Coalescing
-     * replaces the tail MOUSEMOVE with the latest position so the queue
-     * does not overflow.
-     *
-     * IMPORTANT: Do NOT coalesce when any mouse button qualifier is set.
-     * During button-held drags (e.g., RMB menu selection) the Intuition
-     * menu tracker needs to see each intermediate position to correctly
-     * highlight menu items. */
-    if (event->type == DISPLAY_EVENT_MOUSEMOVE &&
-        (event->qualifier & IEQUALIFIER_BUTTONS) == 0 &&
-        g_event_queue_head != g_event_queue_tail)
+     * While a button is held (e.g. RMB menu selection) the Intuition menu
+     * tracker needs to see each intermediate position to highlight menu
+     * items, so then only if the program lags behind. */
+    if (event->type == DISPLAY_EVENT_MOUSEMOVE && g_event_queue_head != g_event_queue_tail)
     {
         int prev = (g_event_queue_head - 1 + EVENT_QUEUE_SIZE) % EVENT_QUEUE_SIZE;
+        int waiting = (g_event_queue_head - g_event_queue_tail + EVENT_QUEUE_SIZE) % EVENT_QUEUE_SIZE;
+
         if (g_event_queue[prev].type == DISPLAY_EVENT_MOUSEMOVE &&
-            (g_event_queue[prev].qualifier & IEQUALIFIER_BUTTONS) == 0)
+            (((event->qualifier | g_event_queue[prev].qualifier) & IEQUALIFIER_BUTTONS) == 0 ||
+             waiting >= EVENT_QUEUE_DRAG_MOVES))
         {
             g_event_queue[prev] = *event;
             DPRINTF(LOG_DEBUG, "display: queue_event COALESCED mousemove pos=(%d,%d)\n",
@@ -1431,6 +1449,8 @@ static void queue_event(const display_event_t *event)
     }
 
     int next_head = (g_event_queue_head + 1) % EVENT_QUEUE_SIZE;
+    if (next_head == g_event_queue_tail && drop_oldest_move())
+        next_head = (g_event_queue_head + 1) % EVENT_QUEUE_SIZE;
     if (next_head != g_event_queue_tail)  /* Don't overflow */
     {
         g_event_queue[g_event_queue_head] = *event;

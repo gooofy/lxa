@@ -378,6 +378,34 @@ TEST_F(HostInputTest, DragMovesAreNotMerged)
                         Line("move", 0, kRelative | kRight) + Line("button", 0xE9, kRelative));
 }
 
+/* a fast mouse and a slow program: moves are merged before the queue is full,
+ * buttons and keys always fit */
+TEST_F(HostInputTest, LongDragKeepsButtonsAndKeys)
+{
+    std::string got;
+    size_t moves = 0;
+
+    PushButton(SDL_BUTTON_LEFT, true, 0, 0);
+    for (int i = 1; i <= 1000; i++) {
+        PushMotion(i, i);
+        if (i % 10 == 0)
+            PushKey(SDL_SCANCODE_A, i % 20 != 0);
+    }
+    PushButton(SDL_BUTTON_LEFT, false, 1000, 1000);
+    got = Queued();
+    for (size_t at = 0; (at = got.find("move", at)) != std::string::npos; at++)
+        moves++;
+    EXPECT_GE(moves, 50u);
+    EXPECT_EQ(got.find(Line("button", 0x68, kRelative | kLeft)), 0u);
+    EXPECT_NE(got.find(Line("button", 0xE8, kRelative)), std::string::npos);
+    for (const char *kind : {"key 20", "key a0"}) {
+        size_t keys = 0;
+        for (size_t at = 0; (at = got.find(kind, at)) != std::string::npos; at++)
+            keys++;
+        EXPECT_EQ(keys, 50u) << kind;
+    }
+}
+
 TEST_F(HostInputTest, EscapeDoesNotQuitClosingDoes)
 {
     bool quit = false;
