@@ -1,0 +1,122 @@
+# Boxes of drop-downs and sub-menus with items the program placed itself:
+# they start at the leftmost item, those of sub-menus also at the topmost one
+# (Phase 281; KickPascal's sub-menus covered their parent item).
+name: gallery-menubox
+app: {sample: Tests/Gallery/MenuBox}
+steps:
+  - launch
+  - wait_window: "Menu Boxes"
+  - wait_idle
+  - menus: {window: "Menu Boxes"}
+  - press: {xy: [20, 5], button: R}
+  - frames: 10
+  - move: {xy: [30, 17]}
+  - frames: 10
+  - snapshot: right
+  - move: {xy: [320, 240]}
+  - frames: 10
+  - release: {xy: [320, 240], button: R}
+  - frames: 20
+  - press: {xy: [20, 5], button: R}
+  - frames: 10
+  - move: {xy: [30, 27]}
+  - frames: 10
+  - snapshot: below
+  - move: {xy: [320, 240]}
+  - frames: 10
+  - release: {xy: [320, 240], button: R}
+  - frames: 20
+  - press: {xy: [20, 5], button: R}
+  - frames: 10
+  - move: {xy: [30, 37]}
+  - frames: 10
+  - snapshot: mixed
+  - move: {xy: [320, 240]}
+  - frames: 10
+  - release: {xy: [320, 240], button: R}
+  - frames: 20
+  # opens under the pointer: its item is selected at once
+  - press: {xy: [155, 5], button: R}
+  - frames: 10
+  - move: {xy: [140, 27]}
+  - frames: 10
+  - snapshot: left
+  - release: {xy: [140, 27], button: R}
+  - frames: 20
+  - press: {xy: [475, 5], button: R}
+  - frames: 10
+  - move: {xy: [490, 17]}
+  - frames: 10
+  - snapshot: wide
+  - move: {xy: [320, 240]}
+  - frames: 10
+  - release: {xy: [320, 240], button: R}
+  - frames: 20
+  - press: {xy: [475, 5], button: R}
+  - frames: 10
+  - move: {xy: [490, 27]}
+  - frames: 10
+  - snapshot: far
+  - move: {xy: [320, 240]}
+  - frames: 10
+  - release: {xy: [320, 240], button: R}
+  - frames: 20
+  - press: {xy: [475, 5], button: R}
+  - frames: 10
+  - move: {xy: [490, 217]}
+  - frames: 10
+  - snapshot: deep
+  - move: {xy: [320, 240]}
+  - frames: 10
+  - release: {xy: [320, 240], button: R}
+  - frames: 20
+  - press: {xy: [245, 5], button: R}
+  - frames: 10
+  - move: {xy: [300, 77]}
+  - frames: 10
+  - snapshot: beside
+  - move: {xy: [100, 240]}
+  - frames: 10
+  - release: {xy: [100, 240], button: R}
+  - frames: 20
+  - press: {xy: [245, 5], button: R}
+  - frames: 10
+  - move: {xy: [300, 87]}
+  - frames: 10
+  - snapshot: under
+  - move: {xy: [100, 240]}
+  - frames: 10
+  - release: {xy: [100, 240], button: R}
+  - frames: 20
+  - press: {xy: [245, 5], button: R}
+  - frames: 10
+  - move: {xy: [300, 97]}
+  - frames: 10
+  - snapshot: above
+  - move: {xy: [100, 240]}
+  - frames: 10
+  - release: {xy: [100, 240], button: R}
+  - frames: 20
+  - press: {xy: [245, 5], button: R}
+  - frames: 10
+  - move: {xy: [300, 107]}
+  - frames: 10
+  - snapshot: before
+  - move: {xy: [100, 240]}
+  - frames: 10
+  - release: {xy: [100, 240], button: R}
+  - frames: 20
+  # through the item into its sub-menu, let go there
+  - press: {xy: [20, 5], button: R}
+  - frames: 10
+  - move: {xy: [30, 17]}
+  - frames: 10
+  - move: {xy: [102, 17]}
+  - frames: 10
+  - move: {xy: [120, 28]}
+  - frames: 10
+  - snapshot: pick
+  - release: {xy: [120, 28], button: R}
+  - frames: 20
+  - snapshot: picked
+  - quit

@@ -5135,6 +5135,20 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
     _activate_put_off(IntuitionBase);
 }
 
+/* the pointer is in the open sub-menu: over which of its items, if any */
+static BOOL _menu_in_submenu(WORD mouseX, WORD mouseY, struct MenuItem **subitem)
+{
+    WORD x, y, width, height, ox = 0, oy = 0;
+
+    *subitem = NULL;
+    if (!_get_active_submenu_box(g_menu_window, &x, &y, &width, &height) ||
+        mouseX < x || mouseX >= x + width || mouseY < y || mouseY >= y + height)
+        return FALSE;
+    _get_menu_submenu_origin(g_menu_window, g_active_menu, g_active_item, &ox, &oy);
+    *subitem = _find_item_in_chain_at_pos(g_active_item->SubItem, mouseX - ox, mouseY - oy);
+    return TRUE;
+}
+
 /* Menu tracking while the menu button is held: pointer at screen (mouseX, mouseY). */
 static void _menu_track_pointer(struct Screen *screen, WORD mouseX, WORD mouseY)
 {
@@ -5170,38 +5184,17 @@ static void _menu_track_pointer(struct Screen *screen, WORD mouseX, WORD mouseY)
     }
     else if (g_active_menu && g_active_menu->FirstItem)
     {
-        BOOL handledSubmenu = FALSE;
+        struct MenuItem *newSubItem;
 
-        if (g_active_item && g_active_item->SubItem)
+        if (_menu_in_submenu(mouseX, mouseY, &newSubItem))
         {
-            WORD submenuX;
-            WORD submenuY;
-            WORD submenuWidth;
-            WORD submenuHeight;
-
-            if (_get_active_submenu_box(g_menu_window, &submenuX, &submenuY,
-                                        &submenuWidth, &submenuHeight) &&
-                mouseX >= submenuX && mouseX < submenuX + submenuWidth &&
-                mouseY >= submenuY && mouseY < submenuY + submenuHeight)
+            if (newSubItem != g_active_subitem)
             {
-                struct MenuItem *newSubItem;
-
-                handledSubmenu = TRUE;
-                {
-                                                        WORD sox = 0, soy = 0;
-                                                        _get_menu_submenu_origin(g_menu_window, g_active_menu, g_active_item, &sox, &soy);
-                                                        newSubItem = _find_item_in_chain_at_pos(g_active_item->SubItem,
-                                                                                                mouseX - sox, mouseY - soy);
-                                                        }
-                if (newSubItem != g_active_subitem)
-                {
-                    g_active_subitem = newSubItem;
-                    needRedraw = TRUE;
-                }
+                g_active_subitem = newSubItem;
+                needRedraw = TRUE;
             }
         }
-
-        if (!handledSubmenu)
+        else
         {
             WORD menuTop, menuLeft;
             WORD itemX, itemY;
@@ -5216,7 +5209,8 @@ static void _menu_track_pointer(struct Screen *screen, WORD mouseX, WORD mouseY)
             if (newItem != g_active_item)
             {
                 g_active_item = newItem;
-                g_active_subitem = NULL;
+                /* a sub-menu that opens under the pointer */
+                _menu_in_submenu(mouseX, mouseY, &g_active_subitem);
                 needRedraw = TRUE;
             }
             else if (g_active_subitem)
@@ -7583,7 +7577,10 @@ static WORD _get_item_chain_index(struct MenuItem *firstItem, struct MenuItem *t
     return NOITEM;
 }
 
-static void _get_menu_item_chain_box(struct Screen *screen, struct MenuItem *firstItem,
+/* The box around the items reaches to where they belong (scenario
+ * gallery-menubox): a drop-down's to the title bar and the item origin, a
+ * sub-menu's to the edge of its parent item. */
+static void _get_menu_item_chain_box(struct Screen *screen, struct MenuItem *firstItem, struct MenuItem *parent,
                                      WORD originX, WORD originY, WORD extra,
                                      WORD *boxX, WORD *boxY,
                                      WORD *boxWidth, WORD *boxHeight)
@@ -7599,24 +7596,43 @@ static void _get_menu_item_chain_box(struct Screen *screen, struct MenuItem *fir
             minx = item->LeftEdge;
         if (item == firstItem || item->TopEdge < miny)
             miny = item->TopEdge;
-        if (item->LeftEdge + item->Width > maxx)
+        if (item == firstItem || item->LeftEdge + item->Width > maxx)
             maxx = item->LeftEdge + item->Width;
-        if (item->TopEdge + item->Height > maxy)
+        if (item == firstItem || item->TopEdge + item->Height > maxy)
             maxy = item->TopEdge + item->Height;
     }
-    if (minx > 0)
-        minx = 0;
-    if (miny > 0)
-        miny = 0;
+    /* from here on the box, its right and bottom edge excluded */
+    minx -= hb;
+    maxx += hb + extra;
+    miny -= vb;
+    maxy += 2;
+    if (parent)
+    {
+        if (minx > parent->Width - 1)
+            minx = parent->Width - 1;
+        if (maxx < 1)
+            maxx = 1;
+        if (miny > parent->Height - 1)
+            miny = parent->Height - 1;
+        if (maxy < 1)
+            maxy = 1;
+    }
+    else
+    {
+        if (minx > 0)
+            minx = 0;
+        if (miny > -vb)
+            miny = -vb;
+    }
 
     if (boxX)
-        *boxX = originX + minx - hb;
+        *boxX = originX + minx;
     if (boxY)
-        *boxY = originY + miny - vb;
+        *boxY = originY + miny;
     if (boxWidth)
-        *boxWidth = (firstItem ? (maxx - minx) : 0) + 2 * hb + extra;
+        *boxWidth = maxx - minx;
     if (boxHeight)
-        *boxHeight = (firstItem ? (maxy - miny) : 0) + vb + 2;
+        *boxHeight = maxy - miny;
 }
 
 static BOOL _get_menu_submenu_origin(struct Window *window, struct Menu *menu,
@@ -7650,7 +7666,7 @@ static BOOL _get_menu_submenu_box(struct Window *window,
     if (!_get_menu_submenu_origin(window, menu, item, &ox, &oy))
         return FALSE;
 
-    _get_menu_item_chain_box(window->WScreen, item->SubItem, ox, oy, 0,
+    _get_menu_item_chain_box(window->WScreen, item->SubItem, item, ox, oy, 0,
                              boxX, boxY, boxWidth, boxHeight);
     return TRUE;
 }
@@ -7919,7 +7935,7 @@ static void _render_menu_bar(struct Window *window)
         {
             /* the selected title is complemented */
             SetDrMd(rp, COMPLEMENT);
-            RectFill(rp, menu->LeftEdge + 1, 0, menu->LeftEdge + menu->Width, screen->BarHeight - 2);
+            RectFill(rp, menu->LeftEdge + 1, 0, menu->LeftEdge + menu->Width, screen->BarHeight - 1);
             SetDrMd(rp, JAM1);
         }
     }
@@ -7943,7 +7959,7 @@ static void _save_dropdown_for_menu(struct Window *window, struct Menu *menu)
 
     screen = window->WScreen;
     _menu_item_origin(screen, menu, &ox, &oy);
-    _get_menu_item_chain_box(screen, menu->FirstItem, ox, oy, 0,
+    _get_menu_item_chain_box(screen, menu->FirstItem, NULL, ox, oy, 0,
                              &bx, &by, &bw, &bh);
     saveRight = bx + bw;
     saveBottom = by + bh;
@@ -7966,7 +7982,8 @@ static void _save_dropdown_for_menu(struct Window *window, struct Menu *menu)
 static void _render_menu_item_chain(struct Screen *screen, struct RastPort *rp,
                                     struct MenuItem *firstItem,
                                     struct MenuItem *highlightedItem,
-                                    WORD ox, WORD oy, struct Window *window, BOOL all_ghosted)
+                                    WORD ox, WORD oy, struct Window *window, BOOL all_ghosted,
+                                    struct MenuItem *parent)
 {
     struct MenuItem *item;
     UWORD pens[NUMDRIPENS + 1];
@@ -7979,7 +7996,7 @@ static void _render_menu_item_chain(struct Screen *screen, struct RastPort *rp,
     _menu_pens(window, pens);
     oldpen = rp->FgPen;
     olddm = rp->DrawMode;
-    _get_menu_item_chain_box(screen, firstItem, ox, oy, extra, &bx, &by, &bw, &bh);
+    _get_menu_item_chain_box(screen, firstItem, parent, ox, oy, extra, &bx, &by, &bw, &bh);
 
     /* box: BARBLOCKPEN inside, BARDETAILPEN frame (2 pixels left/right) */
     SetAPen(rp, pens[BARBLOCKPEN]);
@@ -8120,12 +8137,12 @@ static void _render_menu_items(struct Window *window)
     menu = g_active_menu;
     _menu_item_origin(screen, menu, &ox, &oy);
     _render_menu_item_chain(screen, &screen->RastPort, menu->FirstItem, g_active_item, ox, oy, window,
-                            !(menu->Flags & MENUENABLED));
+                            !(menu->Flags & MENUENABLED), NULL);
 
     if (g_active_item && g_active_item->SubItem &&
         _get_menu_submenu_origin(window, menu, g_active_item, &sx, &sy))
         _render_menu_item_chain(screen, &screen->RastPort, g_active_item->SubItem,
-                                g_active_subitem, sx, sy, window, FALSE);
+                                g_active_subitem, sx, sy, window, FALSE, g_active_item);
 }
 
 /*

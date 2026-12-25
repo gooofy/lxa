@@ -452,6 +452,7 @@ set(GALLERY_LIST
     "chrome|Chrome"
     "gtkinds|GT"
     "menus|Menus"
+    "menubox|MenuBox"
     "requesters|Req"
     "sysimages|SysI"
     "frames|Frames"

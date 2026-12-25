@@ -1,0 +1,259 @@
+{
+ "app": "MenuBox",
+ "disabled": null,
+ "lxa_version": "0.14.1",
+ "promoted": "2026-12-25",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": false,
+ "scenario": "gallery-menubox",
+ "snapshots": {
+  "above": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "flags",
+     "kind": "window",
+     "lxa": 2109450,
+     "phase": 281,
+     "ref": 2142218,
+     "where": "screen[Menu boxes]/window[Menu Boxes]"
+    }
+   ],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "before": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "flags",
+     "kind": "window",
+     "lxa": 2109450,
+     "phase": 281,
+     "ref": 2142218,
+     "where": "screen[Menu boxes]/window[Menu Boxes]"
+    }
+   ],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "below": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "flags",
+     "kind": "window",
+     "lxa": 2109450,
+     "phase": 281,
+     "ref": 2142218,
+     "where": "screen[Menu boxes]/window[Menu Boxes]"
+    }
+   ],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "beside": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "flags",
+     "kind": "window",
+     "lxa": 2109450,
+     "phase": 281,
+     "ref": 2142218,
+     "where": "screen[Menu boxes]/window[Menu Boxes]"
+    }
+   ],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "deep": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "flags",
+     "kind": "window",
+     "lxa": 2109450,
+     "phase": 281,
+     "ref": 2142218,
+     "where": "screen[Menu boxes]/window[Menu Boxes]"
+    }
+   ],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "far": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "flags",
+     "kind": "window",
+     "lxa": 2109450,
+     "phase": 281,
+     "ref": 2142218,
+     "where": "screen[Menu boxes]/window[Menu Boxes]"
+    }
+   ],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "left": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "flags",
+     "kind": "window",
+     "lxa": 2109450,
+     "phase": 281,
+     "ref": 2142218,
+     "where": "screen[Menu boxes]/window[Menu Boxes]"
+    }
+   ],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "menu0": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "menu1": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "menu2": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "menu3": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "menu4": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "menu5": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "menu6": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "mixed": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "flags",
+     "kind": "window",
+     "lxa": 2109450,
+     "phase": 281,
+     "ref": 2142218,
+     "where": "screen[Menu boxes]/window[Menu Boxes]"
+    }
+   ],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "pick": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "flags",
+     "kind": "window",
+     "lxa": 2109450,
+     "phase": 281,
+     "ref": 2142218,
+     "where": "screen[Menu boxes]/window[Menu Boxes]"
+    }
+   ],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "picked": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "right": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "flags",
+     "kind": "window",
+     "lxa": 2109450,
+     "phase": 281,
+     "ref": 2142218,
+     "where": "screen[Menu boxes]/window[Menu Boxes]"
+    }
+   ],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "under": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "flags",
+     "kind": "window",
+     "lxa": 2109450,
+     "phase": 281,
+     "ref": 2142218,
+     "where": "screen[Menu boxes]/window[Menu Boxes]"
+    }
+   ],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "wide": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "flags",
+     "kind": "window",
+     "lxa": 2109450,
+     "phase": 281,
+     "ref": 2142218,
+     "where": "screen[Menu boxes]/window[Menu Boxes]"
+    }
+   ],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  }
+ }
+}
