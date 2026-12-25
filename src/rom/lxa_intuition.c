@@ -14140,8 +14140,13 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
         }
         else if (gad->GadgetRender)
         {
-            /* a custom knob image at the knob position */
-            _intuition_DrawImage((struct IntuitionBase *)NULL, rp, (struct Image *)gad->GadgetRender,
+            /* the program's own knob keeps its size, the pots move it as far
+             * as that leaves room (same probe) */
+            struct Image *own = (struct Image *)gad->GadgetRender;
+
+            pl.kx = pl.rw > own->Width ? (WORD)(((ULONG)(pl.rw - own->Width) * ((ULONG)pi->HorizPot + 1)) >> 16) : 0;
+            pl.ky = pl.rh > own->Height ? (WORD)(((ULONG)(pl.rh - own->Height) * ((ULONG)pi->VertPot + 1)) >> 16) : 0;
+            _intuition_DrawImage((struct IntuitionBase *)NULL, rp, own,
                                  (WORD)(left + pl.lb + pl.kx), (WORD)(top + pl.tb + pl.ky));
         }
     }
