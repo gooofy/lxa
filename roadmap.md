@@ -104,7 +104,7 @@ AROS code must **not** be copied or ported into lxa: its licence (AROS Public Li
 | **M2** | Ground-truth the existing suite + conformance gallery | Quality → Compatibility | 220–224 |
 | **M3** | Breadth: app corpus, compat DB, sweeps, trace diff | Compatibility | 230–239, 244 |
 | **M4** | RTG / Picasso96 (complete) | Compatibility (reclassified, see M4) | 240–243, 246 |
-| **M5W** | App workflows: usable for an evening, not only startable | Compatibility | 280 (complete), 281, 282 |
+| **M5W** | App workflows: usable for an evening, not only startable | Compatibility | 279, 280–281 (complete), 282 |
 | **M5** | Close the facades: system-library completeness (own implementations; AROS as a reference only) | Compatibility | 250–259, 283–288 |
 | **M6** | WINE-like desktop integration | New features | 260–265 |
 | **M7** | Dev platform, toolkits, performance | New features / Performance | 270, 271, 273–276, 289 |
@@ -116,7 +116,7 @@ M0 and M1 are on the critical path: nothing in M2 and later is efficient without
 ## Next Phase
 
 > **M5W — App Workflows**, in this order:
-> 1. **281** (KickPascal pilot), **282** (sweep).
+> 1. **279** (Sonix), **282** (sweep).
 > 2. The phases the sweep finds (290 on).
 > 3. **276** with the cheap speed wins of **274** (start with `cpu_instr_callback`).
 > 4. **258**, **253**, **254**; the sweep may move these three forward.
@@ -124,7 +124,7 @@ M0 and M1 are on the critical path: nothing in M2 and later is efficient without
 >
 > Later: FreeAction (**289**), AQB, JIT (**275**), bootable system.
 >
-> M0–M4 and Phase 280 (workflow harness, v0.14.1) are complete; in M5, Phases 250 (v0.13.0), 251 (v0.13.1) and 252 (v0.14.0) are closed.
+> M0–M4 and Phases 280 (workflow harness, v0.14.1) and 281 (KickPascal pilot, v0.15.0) are complete; in M5, Phases 250 (v0.13.0), 251 (v0.13.1) and 252 (v0.14.0) are closed.
 
 ---
 
@@ -168,28 +168,16 @@ Complete (Phases 230–239, 244, v0.11.88); see the summary table.  The Fred Fis
 
 ## M5W — App Workflows
 
-From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-workflows-design.md`, plan `doc/plans/2026-12-24-app-workflows.md`). Twelve apps, each with a scenario that edits, saves and reloads (and compiles and runs, for the languages) on lxa and the reference.
+From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-workflows-design.md`, plan `doc/plans/2026-12-24-app-workflows.md`). Twelve apps, each with a scenario that edits, saves and reloads (and compiles and runs, for the languages) on lxa and the reference. Sonix (279) is done on its own, before the sweep.
 
-### Phase 281 — KickPascal pilot
-**Class**: Compatibility. Objective: the user can spend an evening in KickPascal without hitting a wall.
-- [x] KickPascal's editor shows typed text as on 3.1 (golden `kickpascal-edit`; probes `console/gzzunit`, `partcell`, `linefeed`, `cursor`, `lastcol`, `edges`, `resize`, `resizecut`, `reopen`, `rpattrs`, `params`, `bigcount`, `bigcols`, `interrupt`, `locks`, `scrollrepair`).
-- [x] Room in the ROM (620 bytes were left): asl, commodities, iffparse and locale are disk libraries in `LIBS:` as on 3.1, with 3.1's library life cycle in exec (expunge by RemLibrary, by the last close and by a failing allocation; probes `exec/disklibs`, `liblife`, `loadrace`, `bootlibs`, `diskversions`), loaded by the process `ramlib` (probes `exec/libtask`, `libwait`, `libprio`, `libremove`, `libvolreq`). ctest `rom_room_check` keeps at least 16 KB free.
-- [x] KickPascal's compiler messages show as on 3.1: the console draws and scrolls in the first bitplane until a pen above 1 is used, so the editor's status line stays behind as pens 0 on 2 (probes `graphics/scrollmask`, `console/scrollplanes`).
-- [x] The full workflow (goldens `kickpascal-build`, `kickpascal-reload`, `kickpascal-refsource`, identical to 3.1 with equal files): type, compile, fix an error, run, save, restart, reload, run; a source saved on the reference loads on lxa. Found on the way: probes `console/rawread`, `twounits`, `graphics/setrast`, `drawmodes`, `intuition/strwidth`, `strscroll`, `barrepair`, `uncover`, `menuflags`.
-- [x] (from Phase 270) The subprocess behaviour KickPascal's compile and run need: none. A trace of the build workflow on lxa (screens and files equal to 3.1) shows no `CreateProc`, `CreateNewProc`, `Execute`, `SystemTagList`, `RunCommand`, `LoadSeg` or `AddTask` call; the program runs in KickPascal's process. The general work stays with the apps that need it.
-- [x] The host's keyboard and mouse: keys by position with 3.1's codes and qualifiers (`hostinput_gtest`, README "Keyboard and Mouse"); one input path for host and written events; typed characters come from the keymap (probes `console/keyrepeat`, `intuition/gadactive`, `mousebuttons`, `keymapkeys`, `keystrings`, `gadheld`, `actgadget`).
-- [x] Knobs dragged with the mouse along one or both axes, also those of GadTools sliders, scrollers and listviews, with 3.1's pots, levels, hit area, paging beside the knob and held look; GACT_ACTIVEGADGET; all V39 attributes of `GT_GetGadgetAttrs()` but GTPA_ColorTable (probes `intuition/propdrag`, `gadtools/propdrag`, `getattrs`; golden `interactive-asl-scroll`). A pot of 49151 instead of 49152 was lxa's rounding: pot = (offset << 16) / room.
-- [x] `rdd play` shows the whole Amiga screen in one host window (`lxa --screen`): proportions of the display mode, whole multiples, sharp pixels, the screen in front, pointer and keys without a click (`screenview_gtest`, `unit_screen_view`; probe `intuition/screendrag` for the pointer on moved and covered screens). What an idle program drew last was shown up to 0.5 s late in both modes, now within 0.05 s (`tests/rdd/test_interactive.py`).
-- [x] The user's first session, 3D demo: the program stopped itself with "Overflow error." after a few minutes, because `SPMul()` set V for results that are too small. `SPMul()`/`SPDiv()` (and sums of the largest negative numbers) now give 3.1's results, rounding and condition codes (probe `math/ffprange`).
-- [x] The same demo could not be ended with Esc: programs that read the keyboard from the hardware (CIA-A's serial data register, 0xBFEC01) saw 0xFF for ever. The register now holds the last key's code as on 3.1, each one for a frame at least, so that a program that polls sees a short press too (golden `KeyReg/interactive-keyreg`, `hostinput_gtest`, `tests/rdd/test_interactive.py`; scenario step `key: {rawkey, hold}` presses keys on the reference's own keyboard). The other CIA registers are Phase 284.
-- [x] After the demo (it leaves its two screens open, on 3.1 too) there was no way back to KickPascal: the depth gadget of a screen did nothing. It works as on 3.1 now, and so do left Amiga N (Workbench to the front) and M (front screen to the back) (probe `intuition/screendepth`, golden `kickpascal-3d`: five minutes of the demo, Esc, back in KickPascal). What the user holds meanwhile counts as on 3.1: nothing happens while the menu button is down, a dragged or sized window puts the switch off until it is let go, and a held depth gadget keeps the menus closed. The menu button ends a window drag and puts the window back; while it is down, programs cannot reorder the screens. Nothing stays held longer than its button, wherever it is released.
-- [x] Sub-menus covered their parent item (KickPascal's Edit and Options): the box began at the parent's own corner, on 3.1 it begins at the leftmost and topmost sub-item and only reaches to the parent's edge when it would not touch it. Drop-downs of items that do not start at 0, and a sub-menu that opens under the pointer, are as on 3.1 too (golden `MenuBox/gallery-menubox`, 20 snapshots without a pixel of difference).
-- [x] The pointer back on an open menu's title deselects its item; letting go there picked the item it had left (KickPascal switched to Overwrite) (golden `kickpascal-submenus`). What is left of its pixels is the Amiga key and checkmark of old-look menus, Phase 259.
-- [x] The status line that stays on the screen after a program has run is KickPascal's own doing: 3.1 shows the same picture, headless and with `lxa --screen` (golden `kickpascal-status`: short output, output that scrolls, back to the editor and to the prompt).
-- [x] Sizing a partly covered window loses nothing: an update (`BeginUpdate()`) of a smart refresh or super bitmap layer has a backing store for its covered part, as on 3.1 (probes `layers/updatecovered`, `intuition/sizecovered`, `sizecoveredgzz`, `sizecoveredsimple`, `sizecoveredsimplegzz`, `sizecoveredsuper`). Scrollers have 3.1's pens on every kind of screen, `SA_LikeWorkbench` gives the Workbench's pens (probes `intuition/propborder`, `likewbpens`), and area patterns are aligned to the window, not to the screen (probe `graphics/patternlayer`).
-- [x] Windows stay on their screen: a dragged or sized window stops at the edges and at its limits, and the pointer with it; `MoveWindow()`, `SizeWindow()`, `ChangeWindowBox()` and `ZipWindow()` keep it there too, and send their messages also when the box stays as it is; `WindowLimits()` never sizes the window and ignores limits the size does not meet (probes `intuition/dragedges`, `moveedges`; golden `interactive-window_edges`). Knobs that are an image of the program's own drag and page like AUTOKNOB ones; along a locked axis the image stays at its own LeftEdge or TopEdge (probes `intuition/propborder`, `propdrag`).
-- [ ] `rdd play`: the user runs a catalogued app interactively; handle what the user trips over.
-- [ ] Gate: the KickPascal workflow goldens pass with equal files and a rating of Gold or better, and the user is satisfied after an evening in it.
+### Phase 279 — Sonix: compose, play, save
+**Class**: Compatibility. Objective: in Aegis Sonix 2 the user loads an instrument and a score, plays the song, saves it and loads it again, as on 3.1.
+- [ ] Project/Load freezes: the list in Sonix's own requester window stays empty and Sonix waits for ever. On 3.1 Sonix reads the directory with StandardPackets of its own to the file system's port (PutMsg() with its own reply port, no ExNext()); on lxa it sends none. Find what Sonix checks before (lock fields `fl_Task`/`fl_Volume`, a missing reply, its own `pr_MsgPort` signal): compare the calls before the last Wait() on both systems.
+- [ ] Compare the sound data with 3.1: the samples, periods, volumes and channels audio.device and Paula get while a score plays.
+- [ ] A small KickPascal program that plays a scale on each of the four channels.
+- [ ] A workflow golden: load an instrument and a score, play, save, restart, load; compared files.
+- [ ] The user listens to it. Automated runs stay silent.
+- [ ] Gate: the Sonix workflow golden passes with equal files, and the user has heard the song and the scales.
 
 ### Phase 282 — Workflow sweep
 **Class**: Compatibility. Objective: every app of the set has a workflow scenario, and their shared failures order the remaining work.
@@ -235,7 +223,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] (from Phase 281) Overlapping selected gadgets: 3.1 draws the imagery of all, then complements each, so both complements show; lxa finishes one gadget after the other. Seen with a plain gadget inside a GFLG_RELWIDTH | GFLG_RELHEIGHT one, first or last in the list.
 - [ ] (from Phase 281) Requesters that do not fit into their window: 3.1 clips the requester's layer to the window's interior, removes it (`ReqLayer` NULL) when sizing leaves nothing of it and brings it back when the window grows; lxa lets it hang out of the window and moves a too large one at `Request()`. Over the border of a GimmeZeroZero window that damages the border at `EndRequest()`, and a selected toggle flips. Probe with `SizeWindow()` below the requester's size and back.
 - [ ] (from Phase 281) A selected toggle flips in a simple refresh GimmeZeroZero window after `MoveWindow()` while it is half covered; 3.1 leaves it.
-- [ ] (from Phase 281) Sizing a smart refresh window sends IDCMP_REFRESHWINDOW on 3.1 (the program redraws the contents lost or gained), lxa sends none.
+- [ ] (from Phase 281) Sizing a smart refresh window sends IDCMP_REFRESHWINDOW on 3.1 (the program redraws the contents lost or gained), lxa sends none. 3.1 sends it after NEWSIZE and CHANGEWINDOW, while lxa sends it before them for simple refresh windows.
 - [ ] (from Phase 281) Outside of an update a clip region (`InstallClipRegion()`) does not clip the covered part of a smart refresh layer: what is drawn outside the region shows once the layer is uncovered. On 3.1 it does not. Extend the probe `layers/updatecovered`.
 - [ ] (from Phase 281) A clip region changed inside an update (`InstallClipRegion()` between `BeginUpdate()` and `EndUpdate()`) leaves other contents under the cover than on 3.1. Extend the probe `layers/updatecovered`.
 - [ ] (from Phase 281) `WA_DetailPen, -1` and `WA_BlockPen, -1` given explicitly: 3.1 draws old-look scrollers in pen 3 (seen on a two-plane screen), lxa does not. Extend the probe `intuition/propborder`.
@@ -246,6 +234,10 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] (from Phase 281) A gadget that starts in the bottom border and ends below the window does not get GACT_BORDERSNIFF on 3.1, on lxa it does (`_sniff_border_gadget()`).
 - [ ] (from Phase 281) Disabled string gadgets differ from 3.1 by 4 to 5 pixels, an enabled one with a border by 1.
 - [ ] (from Phase 281) Disabled BOOPSI gadgets still get the old half-density ghosting (`_render_gadget_disabled_overlay()`); 3.1's is lighter, as plain gadgets have it now (probe `intuition/gadhigh`).
+- [ ] (from Phase 281) Menu multi-select: lxa reports one item per menu action (`NextSelect` is always MENUNULL, seen in the source); on 3.1 the items selected while the menu button is held are chained.
+- [ ] (from Phase 281) Screens: on 3.1 the user can drag a screen by its title bar, lxa cannot. While a window is dragged or sized, a program's screen calls (ScreenToFront()/Back(), WBenchToFront(), ScreenDepth()) block until the release on 3.1; lxa does not block.
+- [ ] (from Phase 281) Activation and menu state: 3.1 deactivates the active window on a click on a screen's empty body, and sets WFLG_MENUSTATE also for a window without menus; lxa does neither. Closing a window that was activated with ActivateWindow(): 3.1 activates the previous window again, lxa does not.
+- [ ] (from Phase 281) KickPascal's demos: GadgetDemo lacks an ellipse (111 px), Textspielereien differs in its bold, italic and underlined line (156 px), Console and ConsoleDemo get a first character 0 on 3.1 without any typing, ArpFrq ends without 3.1's "Program terminated" message.
 - [ ] Whatever else is in the stub inventory (Phase 203) for these libraries.
 - [ ] Gate: the stub inventory for intuition, graphics, gadtools and layers is empty.
 
@@ -433,12 +425,12 @@ KickPascal's part is done early, in Phase 281.
 | Metric | Baseline (v0.10.13) | M1 target | 1.0 target |
 |---|---|---|---|
 | Apps catalogued / rated Gold+ | 19 / unrated | 19 / measured | 40 / 25 |
-| Now: apps catalogued / Gold+ on startup coverage / Gold+ on workflow coverage | 36 / 27 / 0 | — | 40 / 25 / 12 of M5W |
-| Now: reference goldens | 76 | — | 300+ |
+| Now: apps catalogued / Gold+ on startup coverage / Gold+ on workflow coverage | 36 / 27 / 1 | — | 40 / 25 / 12 of M5W |
+| Now: reference goldens | 87 | — | 300+ |
 | Scenarios with reference goldens | 0 | 4 | 300+ |
 | Test programs validated on real OS | 0 / 225 | — | 225 / 225 |
 | Stubbed system-library LVOs (Phase 203 inventory) | 85 stub + 39 partial + 117 without implementation (v0.11.1) | measured | 0 used by the corpus |
-| Line coverage (host + ROM) | ROM 82.9 % / host 40.8 % (v0.14.0, Phase 252; v0.11.0: 77.3 % / 32.6 %). Phase 281: ROM 83.9 % / host 40.8 %, the ROM without asl, commodities, iffparse and locale, which are in `LIBS:` now and count per LVO only. Over the same files the ROM went from 83.7 % to 83.9 %; the four had 86.1 % when they left | measured | never decreasing |
+| Line coverage (host + ROM) | ROM 82.9 % / host 40.8 % (v0.14.0, Phase 252; v0.11.0: 77.3 % / 32.6 %). Phase 281: ROM 83.9 % / host 40.8 %, the ROM without asl, commodities, iffparse and locale, which are in `LIBS:` now and count per LVO only. Over the same files the ROM went from 83.7 % to 83.9 %; the four had 86.1 % when they left. At the close of 281 (v0.15.0): ROM 85.6 % / host 42.7 %; `lxa_intuition.c` is in the ROM figure now (objdump gives its line numbers), without it the ROM has 84.6 % | measured | never decreasing |
 | Flaky-test rate (20× runs) | 0 / 20 under load (v0.11.0) | 0 | 0 |
 | Full-suite wall time `-j16` | 22 s (v0.11.0; was 110 s) | ≤145 s | ≤120 s |
 
@@ -503,3 +495,4 @@ KickPascal's part is done early, in Phase 281.
 | 251 | commodities.library + input.device task: input.device runs its handler chain in its own task (priority 20), woken by the level-3 interrupt only when there is work (input, IntuiTick, IECLASS_TIMER), and IND_WRITEEVENT is processed there (probe `input/handlertask`: handlers and custom objects may AllocMem, custom objects run with interrupts enabled); Intuition honours handlers that swallow mouse buttons and moves (golden `InputSwallow/interactive-input_swallow`); commodities' reserved vectors (-24, -108, five trailing slots) are one `moveq #0,d0` routine as on 3.1 (probe `commodities/reserved`); CXCMD_LIST_CHG to Exchange on CxBroker, broker ActivateCxObj and deletion, BrokerCommand(NULL) to the broker "Exchange" (probe `commodities/listchg`); GfxBase->copinit is 3.1's 192-byte table (probe `graphics/copinit`; Fish KCommodity scanned it from NULL inside Forbid and hung); a GadTools cycle gadget posts one GADGETUP per click; gadget ghosting is aligned to the screen bitmap; an interrupt that cannot reschedule (Forbid, supervisor code) sets SFF_SAR for Permit()/Enable() (probe `exec/systasks`); scenario option `wb31: true` (`WB31:` = the Workbench 3.1 partition on both sides). Gate: WB 3.1 Exchange lists, hides/shows, disables/enables and removes a broker (golden `ExchangeGate/exchange-gate`, identical to 3.1). | v0.13.1 |
 | 252 | BOOPSI class completeness: itexticlass, frbuttonclass, groupgclass, pointerclass and a complete sysiclass; buttongclass/propgclass objects as 3.1's GTYP_CUSTOMGADGETs (probes `intuition/gclassnew`, `iclassnew`, `btnrender`); Intuition drives custom gadgets with GM_HITTEST/GM_GOACTIVE/GM_HANDLEINPUT incl. timer events (goldens `CustGadInput`, `GadClassInput`: colorwheel/gradientslider/tapedeck events as on 3.1); ObtainGIRPort hands out a RastPort copy (Typeface's preview window keeps its font); system requesters with frbuttonclass buttons on the caller's IntuiTexts plus 3.1's trailing gadget whose image draws the body (probe `intuition/sysreq`); old-look window images and pens, title position per resolution (`intuition/wintitle`), sysiclass images scaled to the screen font: MENUCHECK/AMIGAKEY (`sysiscaled`) and window/screen gadgets stretched to IA_Height by row maps from the reference (`sysiheight`, `tools/rdd/sysitable.py`). Gallery goldens screen-lores/menus-old/menus-topaz11/prefs-fontpal/Typeface at 0 pixels; residue (colorwheel hue precision, one old-look size-gadget column) to Phase 259, the MaxonCPP about window size to 253. | v0.14.0 |
 | 280 | Workflow harness (RDD): a snapshot's `files` compares what an app saved (ignored bytes need a reason; known differences are listed per file in the golden); `restart` and `app.seed` on both backends (`tests/scenarios/workflows/restart-selftest.yaml`); run output is deleted only where the runner made it; ratings state their coverage (`startup` or `workflow`, top-level `workflow_ratings`), and a drop is a lower rating at the same coverage or lost workflow coverage. No ROM or host code changed. | v0.14.1 |
+| 281 | KickPascal pilot: KickPascal's full workflow (type, compile, fix, run, save, restart, reload; a source saved on 3.1 loads) is identical to 3.1 with equal files (7 workflow goldens) and rated Gold; the user approved an evening in it. Console and scrolling fidelity, host keyboard and mouse with 3.1's codes, knob dragging, screen depth gadgets, sub-menus, windows held on their screen, SPMul()/SPDiv() and the CIA key register as on 3.1; `lxa --screen` and `rdd play`; asl, commodities, iffparse and locale are disk libraries loaded by `ramlib` with 3.1's library life cycle. | v0.15.0 |

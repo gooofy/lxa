@@ -273,6 +273,8 @@ Built-in C: commands with full AmigaDOS template support:
 
 ## Current Status
 
+**Version 0.15.0** - Phase 281: KickPascal. Its editor, compiler messages, compiled programs, saving and reloading behave as on AmigaOS 3.1, checked by golden scenarios against the reference. `lxa --screen` shows the whole Amiga screen in one scaled host window, and `python3 -m rdd play <App>` runs a catalogued application from a private copy. Keys and the mouse follow 3.1 (keymap, knob dragging, screen depth gadgets, sub-menus, windows stay on their screen), and asl, commodities, iffparse and locale are disk libraries in `LIBS:` as on 3.1.
+
 **Version 0.14.1** - Phase 280: the workflow test harness. Scenarios compare the files an application saves, restart it and seed its directory, and every compatibility rating in `apps/compat.yaml` states whether it was measured on a startup or on a workflow.
 
 **Version 0.14.0** - Phase 252: BOOPSI class completeness. itexticlass, frbuttonclass, groupgclass and pointerclass exist, sysiclass draws every image as on AmigaOS 3.1 (old look, scaled to the screen font, window and screen gadgets stretched to the title bar height), and buttongclass/propgclass objects are 3.1's custom gadgets. Intuition drives custom gadgets with GM_HITTEST/GM_GOACTIVE/GM_HANDLEINPUT, so colorwheel, gradientslider and tapedeck gadgets follow the mouse with 3.1's event sequence, and ObtainGIRPort hands out a RastPort copy. System requesters are built like 3.1's (frbuttonclass buttons on the caller's IntuiTexts, the body drawn by a trailing gadget's image), and old-look screens, window titles and menus in larger fonts match the reference pixel for pixel.
