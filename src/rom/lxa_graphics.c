@@ -2715,6 +2715,48 @@ WORD _graphics_TextLength ( register struct GfxBase * GfxBase __asm("a6"),
 }
 
 /*
+ * OR n bits of src, from bit sbit on, into the row of tw bits at dst, at bit
+ * dbit (which may lie outside): 8 bits at a time, as Text() composes its glyphs.
+ */
+static void gfx_or_bits(UBYTE *dst, WORD tw, WORD dbit, const UBYTE *src, WORD sbit, WORD n)
+{
+    if (dbit < 0)
+    {
+        sbit = (WORD)(sbit - dbit);
+        n = (WORD)(n + dbit);
+        dbit = 0;
+    }
+    if (n > tw - dbit)
+        n = (WORD)(tw - dbit);
+    if (n <= 0)
+        return;
+    src += sbit >> 3;
+    dst += dbit >> 3;
+    sbit &= 7;
+    dbit &= 7;
+    for (;;)
+    {
+        WORD k = n > 8 ? 8 : n;
+        UBYTE bits = (UBYTE)(src[0] << sbit);
+
+        if (sbit + k > 8)
+            bits |= (UBYTE)(src[1] >> (8 - sbit));
+        bits &= (UBYTE)(0xff << (8 - k));
+        if (bits)
+        {
+            dst[0] |= (UBYTE)(bits >> dbit);
+            if (dbit)
+                dst[1] |= (UBYTE)(bits << (8 - dbit));
+        }
+        n = (WORD)(n - k);
+        if (n <= 0)
+            return;
+        src++;
+        dst++;
+    }
+}
+
+/*
  * Fast path for one Text() template row: when the whole row lies inside
  * the bitmap (no layer) or inside one visible ClipRect, it is written a
  * byte at a time per plane.  Returns FALSE when the caller has to fall
@@ -2951,7 +2993,7 @@ static LONG _graphics_Text ( register struct GfxBase * GfxBase __asm("a6"),
                     for (k = 0; k < (WORD)count; k++)
                     {
                         WORD idx = graphics_text_char_index(font, (UBYTE)string[k]);
-                        WORD gx = xx, gw, col;
+                        WORD gx = xx, gw;
                         WORD gpos = 0;
 
                         if (prop)
@@ -2971,21 +3013,8 @@ static LONG _graphics_Text ( register struct GfxBase * GfxBase __asm("a6"),
                         if (src_row)
                             gpos = graphics_text_glyph_pos(font, idx);
 
-                        for (col = 0; col < gw; col++)
-                        {
-                            BOOL set;
-                            WORD px;
-                            if (src_row)
-                            {
-                                WORD bx = (WORD)(gpos + col);
-                                set = (src_row[bx >> 3] & (0x80 >> (bx & 7))) != 0;
-                            }
-                            else
-                                set = FALSE;
-                            px = (WORD)(gx + col + shift - ox);
-                            if (set && px >= 0 && px < tw)
-                                row[px >> 3] |= (UBYTE)(0x80 >> (px & 7));
-                        }
+                        if (src_row && gw > 0)
+                            gfx_or_bits(row, tw, (WORD)(gx + shift - ox), src_row, gpos, gw);
                     }
 
                     /* bold: the row ORed with itself shifted tf_BoldSmear
