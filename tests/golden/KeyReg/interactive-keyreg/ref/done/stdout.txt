@@ -1,0 +1,12 @@
+no key pressed yet: 02
+after a key written to input.device: 02
+READY 1
+seen: 67 66 77 76 75 74
+later: 74
+serial port on output: 74
+back on input: 74
+after writing 5a: 5a
+READY 2
+seen: 7f 7e 75 74
+later: 74
+DONE

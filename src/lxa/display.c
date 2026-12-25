@@ -34,6 +34,8 @@
 #include "lxa_rtg_host.h"
 #include "lxa_memmap.h"
 
+extern void ciaa_key(int rawkey);       /* lxa_custom.c */
+
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -1809,6 +1811,10 @@ static bool drop_oldest_move(void)
  */
 static void queue_event(const display_event_t *event)
 {
+    /* programs may read the keyboard from the hardware, which does not repeat */
+    if (event->type == DISPLAY_EVENT_KEY && !(event->qualifier & IEQUALIFIER_REPEAT))
+        ciaa_key(event->rawkey);
+
     /* Coalesce consecutive mouse move events: the host generates far more of
      * them than the emulated 68000 can consume, so the latest position
      * replaces the one waiting at the end of the queue.

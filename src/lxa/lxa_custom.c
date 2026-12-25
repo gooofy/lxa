@@ -57,6 +57,75 @@ uint16_t custom_read_beam(uint16_t reg)
     return (uint16_t)(((line & 0xffu) << 8) | hpos);
 }
 
+/*
+ * CIA-A's serial data register, 0xBFEC01 (Phase 281).  The keyboard sends
+ * each key going down or up as one byte, inverted and rotated left by one;
+ * the register keeps it until the next one, whatever keyboard.device or a
+ * program does with the handshake, and before the first key it holds the
+ * last byte of the keyboard's start-up, 0xFE (golden
+ * KeyReg/interactive-keyreg).
+ *
+ * The host delivers keys once a frame, so that a short press can arrive as
+ * down and up at the same moment: each code stays for a frame, or a program
+ * that polls the register would never see the first.
+ */
+#define KEY_CODES     32
+#define KEY_STAYS_US  20000u
+
+static struct {
+    uint8_t  sdr;
+    unsigned head, count;
+    struct { uint8_t sdr; uint64_t from; } next[KEY_CODES];     /* still to come */
+    uint64_t last_from;         /* when the newest one shows */
+} g_keyboard = { .sdr = 0x02 };
+
+void ciaa_reset(void)
+{
+    memset(&g_keyboard, 0, sizeof(g_keyboard));
+    g_keyboard.sdr = 0x02;
+}
+
+static void keyboard_next(void)
+{
+    g_keyboard.sdr = g_keyboard.next[g_keyboard.head].sdr;
+    g_keyboard.head = (g_keyboard.head + 1) % KEY_CODES;
+    g_keyboard.count--;
+}
+
+void ciaa_key(int rawkey)
+{
+    uint64_t from = vclock_now_us();
+    unsigned n;
+
+    ciaa_read_sdr();            /* what has shown by now leaves the queue */
+    if (g_keyboard.last_from > from + KEY_CODES * KEY_STAYS_US)
+        ciaa_reset();           /* the host's clock was set back */
+    if (g_keyboard.count == KEY_CODES)
+        keyboard_next();
+    if (g_keyboard.last_from && from < g_keyboard.last_from + KEY_STAYS_US)
+        from = g_keyboard.last_from + KEY_STAYS_US;
+    n = (g_keyboard.head + g_keyboard.count++) % KEY_CODES;
+    g_keyboard.next[n].sdr = (uint8_t)~((rawkey << 1) | ((rawkey >> 7) & 1));
+    g_keyboard.next[n].from = g_keyboard.last_from = from;
+}
+
+uint8_t ciaa_read_sdr(void)
+{
+    if (g_keyboard.count) {
+        uint64_t now = vclock_now_us();
+
+        while (g_keyboard.count && g_keyboard.next[g_keyboard.head].from <= now)
+            keyboard_next();
+    }
+    return g_keyboard.sdr;
+}
+
+void ciaa_write_sdr(uint8_t value)
+{
+    ciaa_read_sdr();
+    g_keyboard.sdr = value;
+}
+
 /* one barrel-shifter step: shift `cur` by `sh` bits, filling in from the
  * channel's previous word (right when ascending, left when descending) */
 static uint16_t blitter_shift(uint16_t cur, uint16_t prev, uint16_t sh, bool desc)

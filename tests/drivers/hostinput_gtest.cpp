@@ -530,6 +530,32 @@ void AcuteA()       /* the dead key Alt-f, then a */
     PushKey(SDL_SCANCODE_A, false);
 }
 
+/* CIA-A's keyboard register: the host delivers a short press as down and up
+ * at once, all the same a program that polls sees both.  The values and the
+ * rest of the output are 3.1's (golden KeyReg/interactive-keyreg). */
+TEST_F(HostInputTest, KeysInTheHardwareRegister)
+{
+    static const SDL_Scancode first[] = {SDL_SCANCODE_UP, SDL_SCANCODE_RETURN, SDL_SCANCODE_ESCAPE};
+
+    ASSERT_EQ(lxa_load_program("SYS:Tests/Devices/KeyReg", ""), 0);
+    ASSERT_TRUE(WaitForOutput("READY 1")) << GetOutput();
+    EXPECT_NE(GetOutput().find("no key pressed yet: 02\nafter a key written to input.device: 02\n"),
+              std::string::npos) << GetOutput();
+    RunFrames(10);
+    for (SDL_Scancode sc : first) {
+        PushKey(sc, true);
+        PushKey(sc, true, KMOD_NONE, true);     /* the host's repeat is none of the keyboard's */
+        PushKey(sc, false);
+    }
+    ASSERT_TRUE(WaitForOutput("READY 2")) << GetOutput();
+    EXPECT_NE(GetOutput().find("seen: 67 66 77 76 75 74\nlater: 74\n"), std::string::npos) << GetOutput();
+    RunFrames(10);
+    PushKey(SDL_SCANCODE_ESCAPE, true);
+    PushKey(SDL_SCANCODE_ESCAPE, false);
+    ASSERT_TRUE(WaitForOutput("DONE")) << GetOutput();
+    EXPECT_NE(GetOutput().find("READY 2\nseen: 75 74\nlater: 74\n"), std::string::npos) << GetOutput();
+}
+
 TEST_F(HostInputTest, TypedLineReachesTheProgram)
 {
     const std::string text = "writeln('a;b'); {x} [1..2] = \"q\"";

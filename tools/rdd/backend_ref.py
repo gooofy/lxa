@@ -22,7 +22,7 @@ import sys
 import time
 
 from rdd import appfiles, bundle, fd, geometry, rundir, tracediff
-from rdd.scenario import Scenario
+from rdd.scenario import HOST_KEYS, Scenario
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REFSYS_TOOLS = os.path.join(ROOT, "tools", "refsys")
@@ -103,6 +103,24 @@ def refsys_fingerprint(profile):
     with open(os.path.join(REFSYS_TOOLS, "agent", "lxaprobe.c"), "rb") as f:
         parts.append(hashlib.sha256(f.read()).hexdigest()[:12])
     return "-".join(parts)
+
+
+def hold_key(inst, agent, rawkey, frames):
+    """Press a key on the emulated machine's keyboard: the agent's KEY hands
+    input.device an event and does not touch the hardware."""
+    env = dict(os.environ, DISPLAY=":%d" % (100 + inst))
+
+    def xdotool(*args):
+        try:
+            subprocess.run(["xdotool"] + list(args), env=env, check=True, capture_output=True)
+        except (OSError, subprocess.CalledProcessError) as e:
+            raise AgentError("xdotool %s: %s" % (" ".join(args), e)) from e
+        time.sleep(0.1)     # FS-UAE takes it with its next frames
+
+    xdotool("search", "--name", "FS-UAE", "windowfocus")
+    xdotool("keydown", HOST_KEYS[rawkey])
+    agent.cmd("DELAY %d" % frames)
+    xdotool("keyup", HOST_KEYS[rawkey])
 
 
 def store_cache(out_dir, cdir):
@@ -317,7 +335,10 @@ def run(scn, out_dir, build=None, use_cache=True):
                             agent.cmd("KEY 44")
                     settle()
                 elif kind == "key":
-                    agent.cmd("KEY %x %x" % (args["rawkey"], args.get("qualifier", 0)))
+                    if "hold" in args:
+                        hold_key(inst, agent, args["rawkey"], args["hold"])
+                    else:
+                        agent.cmd("KEY %x %x" % (args["rawkey"], args.get("qualifier", 0)))
                     settle()
                 elif kind == "snapshot":
                     # the pixels first, then the tree (Phase 237d: a blinking

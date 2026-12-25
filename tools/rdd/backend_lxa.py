@@ -225,7 +225,10 @@ def run(scn, out_dir, build=None):
                     lxa.type(args["text"])
                     lxa.wait_idle()
                 elif kind == "key":
-                    lxa.key(args["rawkey"], args.get("qualifier", 0))
+                    if "hold" in args:
+                        lxa.hold_key(args["rawkey"], args["hold"])
+                    else:
+                        lxa.key(args["rawkey"], args.get("qualifier", 0))
                     lxa.wait_idle()
                 elif kind == "snapshot":
                     when = args.get("when_pixel")

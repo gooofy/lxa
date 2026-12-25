@@ -1,0 +1,16 @@
+# The keyboard in CIA-A's serial data register (0xBFEC01): what it holds
+# before the first key, for keys going down and up, after them, and after a
+# program's own handshake (Phase 281, KickPascal's 3D demo).
+name: interactive-keyreg
+app: {sample: Tests/Devices/KeyReg}
+steps:
+  - launch
+  - wait_output: "READY 1"
+  - key: {rawkey: 0x4c, hold: 5}    # cursor up
+  - key: {rawkey: 0x44, hold: 5}    # Return
+  - key: {rawkey: 0x45, hold: 5}    # Escape
+  - wait_output: "READY 2"
+  - key: {rawkey: 0x40, hold: 5}    # space
+  - key: {rawkey: 0x45, hold: 5}
+  - wait_output: "DONE"
+  - snapshot: {name: done, screen: false}

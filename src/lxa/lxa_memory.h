@@ -159,8 +159,10 @@ static inline uint8_t mread8(uint32_t address)
     else if ((address >= CIA_START) && (address <= CIA_END))
     {
         /* CIA chip area - return sensible defaults
-         * 0xFF = all bits high = no buttons pressed, no keys, inactive signals
+         * 0xFF = all bits high = no buttons pressed, inactive signals
          */
+        if (CIAA_IS_SDR(address))
+            return ciaa_read_sdr();
         DPRINTF (LOG_DEBUG, "lxa: mread8 CIA area 0x%08x -> 0xFF\n", address);
         return 0xff;
     }
@@ -354,6 +356,11 @@ static inline void mwrite8(uint32_t address, uint8_t value)
     else if ((address >= CIA_START) && (address <= CIA_END))
     {
         /* CIA chip area - ignore writes, we don't emulate CIA hardware */
+        if (CIAA_IS_SDR(address))
+        {
+            ciaa_write_sdr(value);
+            return;
+        }
         DPRINTF (LOG_DEBUG, "lxa: mwrite8 CIA area 0x%08x <- 0x%02x (ignored)\n", address, value);
     }
     else if ((address >= CUSTOM_START) && (address <= CUSTOM_END))

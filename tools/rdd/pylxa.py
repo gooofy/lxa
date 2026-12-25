@@ -187,6 +187,7 @@ class Lxa:
             "lxa_get_window_info": (ctypes.c_bool, [ctypes.c_int, ctypes.POINTER(LxaWindowInfo)]),
             "lxa_inject_mouse": (ctypes.c_bool, [ctypes.c_int] * 4),
             "lxa_inject_mouse_click": (ctypes.c_bool, [ctypes.c_int] * 3),
+            "lxa_inject_key": (ctypes.c_bool, [ctypes.c_int, ctypes.c_int, ctypes.c_bool]),
             "lxa_inject_keypress": (ctypes.c_bool, [ctypes.c_int, ctypes.c_int]),
             "lxa_inject_string": (ctypes.c_bool, [ctypes.c_char_p]),
             "lxa_inject_drag_begin": (ctypes.c_bool, [ctypes.c_int] * 3),
@@ -381,6 +382,11 @@ class Lxa:
 
     def key(self, rawkey, qualifier=0):
         return self.lib.lxa_inject_keypress(rawkey, qualifier)
+
+    def hold_key(self, rawkey, frames):
+        self.lib.lxa_inject_key(rawkey, 0, True)
+        self.frames(frames)
+        self.lib.lxa_inject_key(rawkey, 0, False)
 
     def type(self, text):
         return self.lib.lxa_inject_string(text.encode("latin-1"))

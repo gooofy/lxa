@@ -393,6 +393,13 @@ void _handle_custom_write(uint16_t reg, uint16_t value);
 void _handle_custom_write_ext(uint16_t reg, uint16_t value);
 /* VPOSR / VHPOSR: the beam position derived from the emulated cycles */
 uint16_t custom_read_beam(uint16_t reg);
+
+/* CIA-A's serial data register: the keyboard (lxa_custom.c) */
+#define CIAA_IS_SDR(address) (((address) & 0x1f01) == 0x0c01)
+void    ciaa_reset(void);
+void    ciaa_key(int rawkey);
+uint8_t ciaa_read_sdr(void);
+void    ciaa_write_sdr(uint8_t value);
 void paula_audio_update(void);
 /* From lxa.c (debugger) */
 void _debug(uint32_t pc);

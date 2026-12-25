@@ -44,6 +44,8 @@ class Host:
         self.x.XDefaultRootWindow.argtypes = self.x.XFlush.argtypes = self.x.XCloseDisplay.argtypes = [p]
         self.x.XGetImage.argtypes = [p, ulong] + [ctypes.c_int] * 2 + [ctypes.c_uint] * 2 + [ulong, ctypes.c_int]
         self.t.XTestFakeMotionEvent.argtypes = [p] + [ctypes.c_int] * 3 + [ulong]
+        self.x.XKeysymToKeycode.argtypes = [p, ulong]
+        self.t.XTestFakeKeyEvent.argtypes = [p, ctypes.c_uint, ctypes.c_int, ulong]
         self.t.XTestFakeButtonEvent.argtypes = [p, ctypes.c_uint, ctypes.c_int, ulong]
         self.d = self.x.XOpenDisplay(self.name.encode())
         if not self.d:
@@ -71,6 +73,13 @@ class Host:
         self.t.XTestFakeMotionEvent(self.d, 0, x, y, 0)
         self.x.XFlush(self.d)
 
+    def tap(self, keysym):
+        """as short as it can be: pressed and let go at once"""
+        code = self.x.XKeysymToKeycode(self.d, keysym)
+        self.t.XTestFakeKeyEvent(self.d, code, 1, 0)
+        self.t.XTestFakeKeyEvent(self.d, code, 0, 0)
+        self.x.XFlush(self.d)
+
     def right_button(self, down):
         self.t.XTestFakeButtonEvent(self.d, 3, down, 0)
         self.x.XFlush(self.d)
@@ -93,18 +102,41 @@ class InteractiveTest(unittest.TestCase):
         self.host = Host()
         self.addCleanup(self.host.close)
 
-    def test_the_picture_follows_when_the_program_waits(self):
+    def start(self, program, **popen):
         config = os.path.join(self.tmp, "config.ini")
         with open(config, "w") as f:
             f.write("[drives]\nSYS = %s\n" % SAMPLES)
         env = dict(os.environ, HOME=self.tmp, LXA_PREFIX=self.tmp, LXA_AUDIO="0", SDL_AUDIODRIVER="dummy",
                    SDL_VIDEODRIVER="x11", DISPLAY=self.host.name)
         env.pop("WAYLAND_DISPLAY", None)
-        empty = self.host.pixels()
-        lxa = subprocess.Popen([LXA, "-c", config, "-r", ROM, "--screen", "SYS:SimpleMenu"], cwd=self.tmp, env=env,
-                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        lxa = subprocess.Popen([LXA, "-c", config, "-r", ROM, "--screen", program], cwd=self.tmp, env=env,
+                               stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                               **{"stdout": subprocess.DEVNULL, **popen})
         self.addCleanup(lxa.wait)
         self.addCleanup(lxa.kill)
+        return lxa
+
+    def test_a_program_that_polls_the_keyboard_sees_short_taps(self):
+        empty = self.host.pixels()
+        with open(os.path.join(self.tmp, "out"), "w+b") as out:
+            lxa = self.start("SYS:Tests/Devices/KeyReg", stdout=out)
+            self.assertTrue(self.host.wait(lambda p: p != empty, 20), "no window")
+            self.host.move(300, 300)
+            time.sleep(1.5)
+            for i in range(10):
+                self.host.tap(0xff52)       # cursor up
+                time.sleep(0.2)
+            self.host.tap(0xff1b)           # Escape
+            time.sleep(1.5)
+            self.host.tap(0xff1b)
+            lxa.wait(timeout=20)
+            out.seek(0)
+            seen = [line for line in out.read().decode().splitlines() if line.startswith("seen")]
+        self.assertEqual(seen, ["seen:" + 10 * " 67 66" + " 75 74", "seen: 75 74"])
+
+    def test_the_picture_follows_when_the_program_waits(self):
+        empty = self.host.pixels()
+        self.start("SYS:SimpleMenu")
         self.assertTrue(self.host.wait(lambda p: p != empty, 20), "no window")
         time.sleep(1.5)
         # 640x512 in the middle of 800x600: the screen's title bar

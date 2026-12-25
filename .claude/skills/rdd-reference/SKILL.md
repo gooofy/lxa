@@ -74,6 +74,10 @@ python3 -m rdd report ../build/rdd                                # compare + co
 - `wb31: true` assigns `WB31:` to the Workbench 3.1 partition on both sides
   (lxa: `~/.cache/lxa/refsys/SYS-<profile>`), for driving WB 3.1 tools such as
   `WB31:Tools/Commodities/Exchange` from a sample (`exchange-gate.yaml`).
+- `key: {rawkey: 0x45, hold: 5}` presses the key on the machine's own keyboard
+  (reference: `xdotool` on FS-UAE's display). Needed for programs that read
+  CIA-A; the agent's `KEY` and `TYPE` write events to input.device and never
+  touch the hardware.
 
 ## 4. Goldens
 

@@ -46,7 +46,10 @@ A scenario is one YAML file, executed unchanged on both backends:
                                         # + optional window: "title"
       - menu: "Project/Quit..."
       - type: "hello"
-      - key: {rawkey: 0x44, qualifier: 0}
+      - key: {rawkey: 0x44, qualifier: 0}   # an event for input.device
+      - key: {rawkey: 0x45, hold: 10}   # pressed on the machine's own keyboard
+                                        # for 10 frames: programs that read
+                                        # CIA-A see it too (HOST_KEYS only)
       - snapshot: startup               # or {name: x, window: "title"}
                                         # + when_pixel: {xy: [x, y], pen: n}: take it
                                         # as soon as the front screen has that pen
@@ -104,6 +107,10 @@ APPS_DIR = os.environ.get("LXA_APPS", os.path.normpath(os.path.join(ROOT, "..", 
 STEP_KINDS = {"launch", "wait_window", "wait_idle", "frames", "click", "menu", "type",
               "key", "snapshot", "quit", "trace", "menus", "move", "press", "release",
               "wait_output", "wait_pixel", "restart"}
+
+# raw keys that `hold` can press on the reference: the X key FS-UAE maps to them
+HOST_KEYS = {0x40: "space", 0x44: "Return", 0x45: "Escape",
+             0x4C: "Up", 0x4D: "Down", 0x4E: "Right", 0x4F: "Left"}
 
 # assigns that exist on a stock system and are extended, not replaced
 SYSTEM_ASSIGNS = {"LIBS", "FONTS", "DEVS", "S", "L", "C", "KEYMAPS", "LOCALE", "HELP",
@@ -205,6 +212,9 @@ class Scenario:
         if not first or first[0] != "launch":
             raise ScenarioError("%s: the first step must be launch (trace may precede it)" % path)
         for kind, args in self.steps:
+            if kind == "key" and "hold" in args and (args["rawkey"] not in HOST_KEYS or "qualifier" in args):
+                raise ScenarioError("%s: key with hold takes one of the rawkeys %s and no qualifier"
+                                    % (path, ", ".join("0x%02x" % k for k in HOST_KEYS)))
             if kind == "snapshot" and not plain_name(args.get("name")):
                 raise ScenarioError("%s: snapshot name %r must be a single plain path component"
                                     % (path, args.get("name")))

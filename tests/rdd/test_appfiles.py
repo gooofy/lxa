@@ -491,5 +491,20 @@ class ScenarioFiles(unittest.TestCase):
                 self.load("{manifest: kickpascal2, writable: true}", files)
 
 
+class ScenarioKeys(unittest.TestCase):
+    def test_hold_takes_only_keys_the_reference_can_press(self):
+        for key, good in (("{rawkey: 0x45, hold: 5}", True), ("{rawkey: 0x20, qualifier: 1}", True),
+                          ("{rawkey: 0x20, hold: 5}", False), ("{rawkey: 0x45, hold: 5, qualifier: 1}", False)):
+            with tempfile.TemporaryDirectory() as d:
+                p = os.path.join(d, "keys.yaml")
+                with open(p, "w") as f:
+                    f.write("app: {sample: X}\nsteps:\n  - launch\n  - key: %s\n" % key)
+                if good:
+                    self.assertEqual(Scenario(p).steps[1][0], "key")
+                else:
+                    with self.assertRaisesRegex(ScenarioError, "keys.yaml.*hold", msg=key):
+                        Scenario(p)
+
+
 if __name__ == "__main__":
     unittest.main()

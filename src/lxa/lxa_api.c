@@ -505,6 +505,8 @@ int lxa_init(const lxa_config_t *config)
         .epoch_secs = config->epoch_secs,
     };
     vclock_init(&vcfg);
+    extern void ciaa_reset(void);
+    ciaa_reset();
     lxa_coverage_init();
     lxa_relay_init_from_env();
     lxa_override_init();
