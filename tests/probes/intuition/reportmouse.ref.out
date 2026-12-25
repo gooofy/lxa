@@ -1,0 +1,12 @@
+without
+no gadget: | button | | | button | |
+bool: | down | | | up | |
+bool, GACT_FOLLOWMOUSE: | down move(window) | move(window) | move(window) | up | |
+knob: | down | | | up | |
+knob, GACT_FOLLOWMOUSE: | down move(window) | move(window) | move(window) | up | |
+WFLG_REPORTMOUSE
+no gadget: move(window) | button | move(window) | move(window) | button | move(window) |
+bool: move(window) | down | move(window) | move(window) | up | move(window) |
+bool, GACT_FOLLOWMOUSE: move(window) | down | move(window) | move(window) | up | move(window) |
+knob: move(window) | down | move(window) | move(window) | up | move(window) |
+knob, GACT_FOLLOWMOUSE: move(window) | down | move(window) | move(window) | up | move(window) |

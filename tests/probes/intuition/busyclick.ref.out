@@ -1,0 +1,7 @@
+computes: down1 up1 selected=0
+draws: down1 up1 selected=0
+waits: down1 up1 selected=0
+clicked before it was added: button button selected=0
+clicked afterwards: down2 up2 selected=0
+IDCMP_MOUSEMOVE: down2 up2 selected=0
+and WFLG_REPORTMOUSE: move down2 up2 selected=0

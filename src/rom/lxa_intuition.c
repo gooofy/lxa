@@ -1721,6 +1721,24 @@ static BOOL _prop_drag(struct Window *window, struct Gadget *gad, WORD mouseX, L
     return TRUE;
 }
 
+/* IDCMP_MOUSEMOVE goes to a window that has WFLG_REPORTMOUSE or whose active
+ * gadget has GACT_FOLLOWMOUSE; IAddress is the window (AmigaOS 3.1, probe
+ * intuition/reportmouse).  A GadTools gadget reports its level itself, and a
+ * console.device unit decides for itself what it wants. */
+static void _post_pointer_move(struct Window *window, WORD mouseX, WORD mouseY, UWORD qualifier)
+{
+    WORD msgX, msgY;
+    BOOL follow = g_active_gadget && g_active_window == window &&
+                  (g_active_gadget->Activation & GACT_FOLLOWMOUSE) && !_gadtools_IsGadTools(g_active_gadget);
+
+    window->MouseX = mouseX - window->LeftEdge;
+    window->MouseY = mouseY - window->TopEdge;
+    if ((window->IDCMPFlags & IDCMP_MOUSEMOVE) && !(window->Flags & WFLG_REPORTMOUSE) && !follow)
+        return;
+    _compute_idcmp_mouse_coords(window, IDCMP_MOUSEMOVE, mouseX, mouseY, &msgX, &msgY);
+    _post_idcmp_message(window, IDCMP_MOUSEMOVE, 0, qualifier, window, msgX, msgY);
+}
+
 static LONG g_gt_down_code;     /* GADGETDOWN code of a GadTools MX click */
 static UWORD g_current_qualifier;   /* last known input qualifier (for INTUITICKS messages) */
 static BOOL g_menu_mode;
@@ -4461,6 +4479,8 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
                 {
                     _post_idcmp_message(window, IDCMP_GADGETDOWN, (UWORD)g_gt_down_code,
                                        qualifier, gad, relX, relY);
+                    if ((gad->Activation & GACT_FOLLOWMOUSE) && !(window->Flags & WFLG_REPORTMOUSE))
+                        _post_pointer_move(window, mouseX, mouseY, qualifier);
                 }
 
                 if ((gad->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHCOMP &&
@@ -4953,23 +4973,14 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
         struct Window *activeWin = g_active_window;
         LONG level;
 
-        if (_prop_drag(activeWin, gad, mouseX, &level))
+        if (_prop_drag(activeWin, gad, mouseX, &level) && _gadtools_IsGadTools(gad))
             _post_idcmp_message(activeWin, IDCMP_MOUSEMOVE, (UWORD)level, qualifier, gad,
                                 mouseX - activeWin->LeftEdge, mouseY - activeWin->TopEdge);
     }
 
     if (window)
     {
-        WORD relX = mouseX - window->LeftEdge;
-        WORD relY = mouseY - window->TopEdge;
-        WORD msgX, msgY;
-
-        window->MouseX = relX;
-        window->MouseY = relY;
-
-        _compute_idcmp_mouse_coords(window, IDCMP_MOUSEMOVE, mouseX, mouseY, &msgX, &msgY);
-        _post_idcmp_message(window, IDCMP_MOUSEMOVE, 0,
-                           qualifier, NULL, msgX, msgY);
+        _post_pointer_move(window, mouseX, mouseY, qualifier);
     }
 
     /* Update previous absolute position for DELTAMOVE calculations */
@@ -9258,6 +9269,8 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
                             {
                                 _post_idcmp_message(window, IDCMP_GADGETDOWN, (UWORD)g_gt_down_code,
                                                    qualifier, gad, relX, relY);
+                                if ((gad->Activation & GACT_FOLLOWMOUSE) && !(window->Flags & WFLG_REPORTMOUSE))
+                                    _post_pointer_move(window, mouseX, mouseY, qualifier);
                             }
                             
                             /* Render selected state highlight (but not for prop gadgets - they draw their own knob) */
@@ -9695,24 +9708,14 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
                     struct Window *activeWin = g_active_window;
                     LONG level;
 
-                    if (_prop_drag(activeWin, gad, mouseX, &level))
+                    if (_prop_drag(activeWin, gad, mouseX, &level) && _gadtools_IsGadTools(gad))
                         _post_idcmp_message(activeWin, IDCMP_MOUSEMOVE, (UWORD)level, qualifier, gad,
                                             mouseX - activeWin->LeftEdge, mouseY - activeWin->TopEdge);
                 }
                 
                 if (window && !g_menu_mode)
                 {
-                    /* Update window mouse position (always absolute) */
-                    WORD relX = mouseX - window->LeftEdge;
-                    WORD relY = mouseY - window->TopEdge;
-                    WORD msgX, msgY;
-                    window->MouseX = relX;
-                    window->MouseY = relY;
-                    
-                    /* Post IDCMP_MOUSEMOVE if requested (respects DELTAMOVE) */
-                    _compute_idcmp_mouse_coords(window, IDCMP_MOUSEMOVE, mouseX, mouseY, &msgX, &msgY);
-                    _post_idcmp_message(window, IDCMP_MOUSEMOVE, 0, 
-                                       qualifier, NULL, msgX, msgY);
+                    _post_pointer_move(window, mouseX, mouseY, qualifier);
                 }
 
         /* Update previous absolute position for DELTAMOVE calculations */

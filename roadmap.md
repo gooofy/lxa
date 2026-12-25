@@ -264,6 +264,8 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] graphics: `JAM2|COMPLEMENT` inverts clear bits too on 3.1 (probe `graphics/drawmodes`, planar only); `pen_plot()` in `src/lxa/lxa_rtg.c` still inverts the set bits only. Extend the probe to the `rtg` profile and to colour fonts.
 - [ ] intuition: making a simple refresh window smaller sends IDCMP_REFRESHWINDOW on 3.1 (seen while writing probe `intuition/uncover`), lxa sends none; find out which area is damaged.
 - [ ] intuition: MoveWindow() and WindowToFront()/ToBack() of a GimmeZeroZero window pass only the inner layer to layers.library, not the border layer (seen in the source); check with a probe.
+- [ ] intuition: a click beside the knob of a proportional gadget ends at once on 3.1 (GADGETDOWN, GADGETUP, and the button's release is a MOUSEBUTTONS event; seen while writing probe `intuition/reportmouse`); on lxa the knob jumps under the pointer and can be dragged. Probe how far the knob moves, also for GadTools sliders and scrollers.
+- [ ] intuition: while a program is between BeginRefresh() and EndRefresh(), lxa does not repair the border and gadgets for new damage, it only sends IDCMP_REFRESHWINDOW; probe what 3.1 does.
 - [ ] exec: `Debug` does nothing (there is no ROM debugger). Once no public exec vector reaches the empty-vector fallback, drop the phase number from its `LXA_UNIMPLEMENTED` text.
 - [ ] Gate: probes for every item match the reference; no stub-inventory entry naming Phase 283 is left; the `DirectoryOpus` goldens drop the lister-header ignore region.
 
