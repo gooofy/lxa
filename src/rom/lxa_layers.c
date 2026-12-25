@@ -67,6 +67,8 @@ extern struct UtilityBase *UtilityBase;
  * Defined in lxa_intuition.c.
  */
 extern void lxa_notify_window_refresh(APTR window);
+extern void lxa_repair_screen_bar(struct Layer *layer);
+extern void lxa_repair_window_border(struct Layer *layer);
 
 /*
  * LayersBase structure - library base for layers.library
@@ -1759,8 +1761,15 @@ static void NotifyDamagedWindows(struct Layer_Info *li)
         if (IS_SMARTREFRESH(layer))
             continue;
 
-        if ((layer->Flags & LAYERREFRESH) && layer->Window)
+        if (!(layer->Flags & LAYERREFRESH))
+            continue;
+        if (layer->Window)
+        {
+            lxa_repair_window_border(layer);
             lxa_notify_window_refresh(layer->Window);
+        }
+        else
+            lxa_repair_screen_bar(layer);
     }
 }
 
@@ -1876,6 +1885,7 @@ static LONG _layers_UpfrontLayer ( register struct LayersBase *LayersBase __asm(
     RebuildAllWithDamage(li);
 
     UnlockArrangement(li);
+    NotifyDamagedWindows(li);
 
     return TRUE;
 }
@@ -1914,6 +1924,7 @@ static LONG _layers_BehindLayer ( register struct LayersBase *LayersBase __asm("
     RebuildAllWithDamage(li);
 
     UnlockArrangement(li);
+    NotifyDamagedWindows(li);
 
     return TRUE;
 }
@@ -1955,7 +1966,10 @@ static LONG _layers_MoveLayer ( register struct LayersBase *LayersBase __asm("a6
     RefreshLayerGeometry(layer, li ? &old_bounds : NULL, li ? &layer->bounds : NULL);
 
     if (li)
+    {
         UnlockArrangement(li);
+        NotifyDamagedWindows(li);
+    }
 
     return TRUE;
 }
@@ -1999,7 +2013,10 @@ static LONG _layers_SizeLayer ( register struct LayersBase *LayersBase __asm("a6
                           li ? &layer->bounds : NULL);
 
     if (li)
+    {
         UnlockArrangement(li);
+        NotifyDamagedWindows(li);
+    }
 
     return TRUE;
 }
@@ -2456,6 +2473,7 @@ static LONG _layers_MoveLayerInFrontOf ( register struct LayersBase *LayersBase 
     RebuildAllWithDamage(li);
 
     UnlockArrangement(li);
+    NotifyDamagedWindows(li);
 
     return TRUE;
 }
@@ -2547,7 +2565,10 @@ static LONG _layers_MoveSizeLayer ( register struct LayersBase *LayersBase __asm
     RefreshLayerGeometry(layer, li ? &old_bounds : NULL, li ? &layer->bounds : NULL);
 
     if (li)
+    {
         UnlockArrangement(li);
+        NotifyDamagedWindows(li);
+    }
 
     return TRUE;
 }
@@ -2844,6 +2865,7 @@ static LONG _layers_HideLayer ( register struct LayersBase *LayersBase __asm("a6
     {
         RebuildAllWithDamage(li);
         UnlockArrangement(li);
+        NotifyDamagedWindows(li);
     }
 
     return TRUE;
@@ -2893,7 +2915,10 @@ static LONG _layers_ShowLayer ( register struct LayersBase *LayersBase __asm("a6
     }
 
     if (li)
+    {
         UnlockArrangement(li);
+        NotifyDamagedWindows(li);
+    }
     return result;
 }
 

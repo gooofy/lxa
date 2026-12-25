@@ -1,0 +1,24 @@
+opened refresh=0 flag=0
+covered refresh=0 flag=0
+closed refresh=1 flag=1
+covered refresh=0 flag=0
+moved refresh=1 flag=1
+moved away refresh=1 flag=1
+back refresh=0 flag=0
+sized refresh=1 flag=1
+sized back refresh=0 flag=0
+box changed refresh=1 flag=1
+to back refresh=1 flag=1
+to front refresh=0 flag=0
+in front of the cover refresh=1 flag=1
+closed behind refresh=0 flag=0
+moved itself refresh=0 flag=0
+sized itself refresh=1 flag=1
+moved itself again refresh=0 flag=0
+border 0020000000001000 2001000 gadget 00100000000000100
+covered 3333333333333333 3333333 gadget 33333333333333333
+moved away 0020000000001000 2001000 gadget 00100000000000100
+back 3333333333333333 3333333 gadget 33333333333333333
+to back 3320000000001000 2001000 gadget 00100000000000100
+to front 3333333333333333 3333333 gadget 33333333333333333
+closed 0020000000001000 2001000 gadget 00100000000000100

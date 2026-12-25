@@ -1,0 +1,131 @@
+/*
+ * Probe (Phase 281): a simple refresh window is told to refresh whichever way
+ * the window in front of it goes away.
+ */
+#include <exec/types.h>
+#include <intuition/intuition.h>
+#include <clib/exec_protos.h>
+#include <clib/intuition_protos.h>
+#include <clib/graphics_protos.h>
+#include <string.h>
+#include "idump.h"
+
+struct Library *IntuitionBase;
+struct Library *GfxBase;
+
+static struct Window *below, *cover;
+
+static void messages(const char *label)
+{
+    struct IntuiMessage *m;
+    WORD n = 0;
+
+    Delay(5);
+    while ((m = (struct IntuiMessage *)GetMsg(below->UserPort))) {
+        if (m->Class == IDCMP_REFRESHWINDOW)
+            n++;
+        ReplyMsg((struct Message *)m);
+    }
+    probe_s(label);
+    ps_kv("refresh", n);
+    ps_kv("flag", (below->WLayer->Flags & LAYERREFRESH) != 0);
+    probe_ch('\n');
+    BeginRefresh(below);
+    EndRefresh(below, TRUE);
+}
+
+/* a gadget of the program: with a border and a text */
+static WORD xy[] = { 0, 0, 40, 0, 40, 12, 0, 12, 0, 0 };
+static struct Border gb = { 0, 0, 1, 0, JAM1, 5, xy, NULL };
+static struct Gadget gad = { NULL, 100, 40, 41, 13, GFLG_GADGHCOMP, GACT_RELVERIFY, GTYP_BOOLGADGET, (APTR)&gb };
+
+static void open_cover(void)
+{
+    cover = OpenWindowTags(NULL, WA_Left, 60, WA_Top, 50, WA_Width, 100, WA_Height, 50, WA_Borderless, TRUE,
+                           WA_MinWidth, 10, WA_MinHeight, 10, WA_MaxWidth, 300, WA_MaxHeight, 200, TAG_END);
+    messages("covered");
+}
+
+/* the title bar of the lower window at the place that was covered */
+static void border(const char *label)
+{
+    WORD y;
+
+    Delay(5);
+    probe_s(label);
+    probe_ch(' ');
+    for (y = below->TopEdge - 2; y < below->TopEdge + 14; y++)
+        probe_ch('0' + ReadPixel(&below->WScreen->RastPort, 120, y));
+    probe_ch(' ');
+    for (y = below->LeftEdge; y < below->LeftEdge + 7; y++)
+        probe_ch('0' + ReadPixel(&below->WScreen->RastPort, y, 100));
+    probe_s(" gadget ");
+    for (y = 38; y < 55; y++)
+        probe_ch('0' + ReadPixel(&below->WScreen->RastPort, below->LeftEdge + 110, below->TopEdge + y));
+    probe_ch('\n');
+    BeginRefresh(below);
+    EndRefresh(below, TRUE);
+}
+
+static void borders(void)
+{
+    border("border");
+    cover = OpenWindowTags(NULL, WA_Left, 5, WA_Top, 20, WA_Width, 150, WA_Height, 100, WA_Borderless, TRUE, TAG_END);
+    SetRast(cover->RPort, 3);
+    border("covered");
+    MoveWindow(cover, 300, 0);
+    border("moved away");
+    MoveWindow(cover, -300, 0);
+    border("back");
+    WindowToBack(cover);
+    border("to back");
+    WindowToFront(cover);
+    border("to front");
+    CloseWindow(cover);
+    border("closed");
+}
+
+int main(void)
+{
+    GfxBase = OpenLibrary((STRPTR)"graphics.library", 37);
+    IntuitionBase = OpenLibrary((STRPTR)"intuition.library", 37);
+    below = OpenWindowTags(NULL, WA_Left, 20, WA_Top, 30, WA_Width, 200, WA_Height, 100, WA_Title, (ULONG)"B",
+                           WA_SimpleRefresh, TRUE, WA_MinWidth, 50, WA_MinHeight, 40, WA_MaxWidth, 400, WA_MaxHeight, 200, WA_IDCMP, IDCMP_REFRESHWINDOW,
+                           WA_Gadgets, (ULONG)&gad, TAG_END);
+    if (!below)
+        return 20;
+    messages("opened");
+    open_cover();
+    CloseWindow(cover);
+    messages("closed");
+    open_cover();
+    MoveWindow(cover, 30, 0);
+    messages("moved");
+    MoveWindow(cover, 200, 0);
+    messages("moved away");
+    ChangeWindowBox(cover, 60, 50, 100, 50);
+    messages("back");
+    SizeWindow(cover, -40, -10);
+    messages("sized");
+    SizeWindow(cover, 40, 10);
+    messages("sized back");
+    ChangeWindowBox(cover, 80, 60, 50, 30);
+    messages("box changed");
+    WindowToBack(cover);
+    messages("to back");
+    WindowToFront(cover);
+    messages("to front");
+    MoveWindowInFrontOf(below, cover);
+    messages("in front of the cover");
+    CloseWindow(cover);
+    messages("closed behind");
+    MoveWindow(below, 10, 5);
+    messages("moved itself");
+    SizeWindow(below, 40, 20);
+    messages("sized itself");
+    MoveWindow(below, 0, 10);
+    messages("moved itself again");
+    borders();
+    CloseWindow(below);
+    return 0;
+}

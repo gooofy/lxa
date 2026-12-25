@@ -8323,11 +8323,18 @@ static void _compute_idcmp_mouse_coords(struct Window *window, ULONG class,
  * IDCMP_REFRESHWINDOW).  'win' is APTR to avoid a circular include
  * dependency between layers.c and intuition.c.
  */
+#define LXA_FRAME_NO_GADGETS      0
+#define LXA_FRAME_BORDER_GADGETS  1
+#define LXA_FRAME_ALL_GADGETS     2
+static void _render_window_frame_ex(struct Window *window, UBYTE user_gadgets);
+
+static struct Layer_Info *g_damage_later;       /* see _intuition_ChangeWindowBox() */
+
 void lxa_notify_window_refresh(APTR win)
 {
     struct Window *window = (struct Window *)win;
 
-    if (!window)
+    if (!window || (g_damage_later && window->WLayer && window->WLayer->LayerInfo == g_damage_later))
         return;
 
     /* Only send if the app asked for REFRESHWINDOW events, or to the
@@ -8350,6 +8357,54 @@ void lxa_notify_window_refresh(APTR win)
 
     _post_idcmp_message(window, IDCMP_REFRESHWINDOW, 0, 0, NULL,
                         window->MouseX, window->MouseY);
+}
+
+/*
+ * lxa_repair_window_border - Intuition redraws the damaged part of a simple
+ * refresh window's border and gadgets itself, before the program hears of the
+ * damage (probe intuition/uncover).  A layer another task holds, or one in
+ * the middle of a refresh, is left alone.
+ */
+void lxa_repair_window_border(struct Layer *layer)
+{
+    struct Window *window = (struct Window *)layer->Window;
+    struct RastPort *rp = window->BorderRPort ? window->BorderRPort : window->RPort;
+
+    if (!rp || rp->Layer != layer || layer->LayerInfo == g_damage_later ||
+        (layer->Flags & LAYERUPDATING) || !AttemptSemaphore(&layer->Lock))
+        return;
+    if (BeginUpdate(layer))
+        _render_window_frame_ex(window, LXA_FRAME_ALL_GADGETS);
+    EndUpdate(layer, FALSE);
+    ReleaseSemaphore(&layer->Lock);
+}
+
+/*
+ * lxa_repair_screen_bar - repaint the damaged part of a screen's title bar
+ * (probe intuition/barrepair); called from lxa_layers.c for a damaged layer
+ * without a window.  While menus are shown the bar is redrawn at their end.
+ */
+void lxa_repair_screen_bar(struct Layer *layer)
+{
+    struct Screen *screen;
+
+    if (!IntuitionBase || g_menu_mode || layer->LayerInfo == g_damage_later)
+        return;
+    for (screen = IntuitionBase->FirstScreen; screen; screen = screen->NextScreen)
+        if (screen->BarLayer == layer)
+            break;
+    if (!screen)
+        return;
+    LockLayer(0, layer);
+    if (BeginUpdate(layer))
+    {
+        _render_screen_title_bar(screen);
+        EndUpdate(layer, TRUE);
+        layer->Flags &= ~LAYERREFRESH;
+    }
+    else
+        EndUpdate(layer, FALSE);
+    UnlockLayer(layer);
 }
 
 /*
@@ -11072,9 +11127,6 @@ static void _render_sys_gadget(struct Window *window, struct Gadget *gad)
     }
 }
 
-#define LXA_FRAME_NO_GADGETS      0
-#define LXA_FRAME_BORDER_GADGETS  1
-#define LXA_FRAME_ALL_GADGETS     2
 static void _render_window_frame_impl(struct Window *window, UBYTE user_gadgets);
 static void _render_window_user_gadgets_ex(struct Window *window, BOOL border_only);
 
@@ -14444,7 +14496,11 @@ VOID _intuition_ChangeWindowBox ( register struct IntuitionBase * IntuitionBase 
         WORD min_w = window->MinWidth, min_h = window->MinHeight;
         UWORD max_w = window->MaxWidth, max_h = window->MaxHeight;
 
+        /* move and size are one operation for the windows behind: they are
+         * told about their damage once (probe intuition/uncover) */
+        g_damage_later = window->WLayer ? window->WLayer->LayerInfo : NULL;
         _intuition_move_window_impl(IntuitionBase, window, left - window->LeftEdge, top - window->TopEdge, FALSE);
+        g_damage_later = NULL;
         window->MinWidth = 1;
         window->MinHeight = 1;
         window->MaxWidth = (UWORD)-1;
