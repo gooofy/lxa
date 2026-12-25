@@ -220,7 +220,9 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] (from Phase 281) Drawing in a layer another task holds waits on 3.1 (RectFill, Text, ...); lxa's primitives take no lock, except ScrollRaster()/ScrollRasterBF(). `LockLayerRom()`/`UnlockLayerRom()` have to become real with it; extend the probe `layers/oplocks`.
 - [ ] (from Phase 281) `ScrollRaster()` in super bitmap layers: a distance equal to or larger than the area leaves the contents untouched on 3.1, lxa fills it with the background pen; a clip region that cuts the scrolled area and areas with a negative origin differ too.
 - [ ] (from Phase 281) `GT_GetIMsg()` on 3.1 keeps back what the program did not ask for: GADGETDOWN of a palette, GADGETDOWN and GADGETUP of a slider or scroller created without GA_Immediate/GA_RelVerify (a raw `GetMsg()` shows them); lxa passes them on. Do it with `GT_FilterIMsg` and extend the probe `intuition/relverify`.
-- [ ] (from Phase 281) Boolean gadgets with GFLG_GADGHIMAGE or GFLG_GADGHBOX are not redrawn when they are pressed (seen in the source: only GFLG_GADGHCOMP and GadTools gadgets are); capture what 3.1 shows.
+- [ ] (from Phase 281) Gadgets of a plain `Request()` do not react to clicks: `_find_gadget_at_pos()` searches the window's and screen's lists only. 3.1 highlights the gadget, sends GADGETUP and, with GACT_ENDGADGET, REQCLEAR and ends the requester; lxa sends the window MOUSEBUTTONS (which 3.1 does not) and the requester stays. Held gadgets need to know their requester (drawing, hit test, `ActivateGadget()`). Probe: `Request()` with a GACT_RELVERIFY and a GACT_ENDGADGET boolean, press and release over it.
+- [ ] (from Phase 281) `OffGadget()` on a gadget the user holds leaves other pixels than on 3.1.
+- [ ] (from Phase 281) GadTools gadgets made GACT_IMMEDIATE | GACT_TOGGLESELECT neither toggle nor follow the pointer (`_is_tracked_boolean()` leaves GACT_IMMEDIATE ones out).
 - [ ] Whatever else is in the stub inventory (Phase 203) for these libraries.
 - [ ] Gate: the stub inventory for intuition, graphics, gadtools and layers is empty.
 
@@ -380,6 +382,7 @@ KickPascal's part is done early, in Phase 281.
 - [ ] With deterministic time, wall time becomes measurable per scenario. Profile host overhead with `--profile` and set budgets per scenario.
 - [ ] **Emulated-cycle cost of ROM rendering** (found in Phase 201; every ROM cycle is now emulated time): an open menu re-renders all items on every VBlank (~80–500 K cycles per item); `RectFill`/`SetPixelDirect` and `Text()` still work pixel by pixel (~37 K cycles per character including menu overhead). Make rendering row/word based and repaint only the changed highlight. Measure with `lxa_get_idle_cycles()` and PC sampling (`tools/rom_symbolize.py`).
 - [ ] (from Phase 281) console.device calls `Text()` once per character: inserting a key in the middle of a 60 character line costs KickPascal about 2.5 frames, 84 % of it in `Text()`. 3.1 draws whole runs with one call (`text.jsonl` of `kickpascal-build`), which is also why the compat database lists "Text() strings missing in lxa" for KickPascal.
+- [ ] (from Phase 281) KickPascal's file requester fills its list slowly: 3.1 is done less than 0.7 s after a click on `*.p`, lxa after more than 3 s of emulated time, the CPU never idle, with as many `ExNext()` calls. The finished list is the same. Also `ReadPixelArray8()`: about 2000 cycles per pixel.
 - [ ] (from Phase 281) Window operations on overlapping simple refresh windows can take very long (161 s of emulated time in one test, cause unknown): find where the time goes.
 - [ ] Cheap speed wins, run early with Phase 276: start with the per-instruction debug callback `cpu_instr_callback` (about 36 % of a CPU-bound run).
 

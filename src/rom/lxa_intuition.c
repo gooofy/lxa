@@ -4532,9 +4532,9 @@ static VOID _boolean_select(struct Window *window, struct Gadget *gad, BOOL on)
     if (((gad->Flags & GFLG_SELECTED) != 0) == (on != 0))
         return;
     gad->Flags ^= GFLG_SELECTED;
-    if (_gadtools_IsGadTools(gad))
+    if (_gadtools_IsGadTools(gad) || (gad->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHIMAGE)
         _render_gadget(window, NULL, gad);
-    else if ((gad->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHCOMP)
+    else
         _complement_gadget_area(window, NULL, gad);
 }
 
@@ -13100,12 +13100,35 @@ LONG _intuition_GetScreenData ( register struct IntuitionBase * IntuitionBase __
     return TRUE;
 }
 
-/*
- * Helper to complement (XOR) a gadget's area for GADGHCOMP highlight.
- * Per RKRM: When GFLG_GADGHCOMP is set, Intuition highlights the gadget
- * by complementing (XOR'ing) the select box area. Since XOR is self-inverting,
- * calling this twice restores the original appearance.
- */
+/* The highlight of a selected gadget over what is there: its box or a frame
+ * around it complemented.  Twice is none, on AmigaOS 3.1 too: a gadget whose
+ * imagery does not cover its box loses it with every second refresh (probe
+ * intuition/gadhigh).  GFLG_GADGHIMAGE is imagery, see _render_gadget(). */
+static void _draw_highlight(struct RastPort *window_rp, const struct Gadget *gad,
+                            LONG left, LONG top, LONG width, LONG height)
+{
+    struct RastPort own = *window_rp, *rp = &own;       /* the program's pens stay */
+    LONG right = left + width - 1, bottom = top + height - 1;
+    UWORD how = gad->Flags & GFLG_GADGHIGHBITS;
+
+    if (width <= 0 || height <= 0)
+        return;
+    SetDrMd(rp, COMPLEMENT);
+    SetAPen(rp, 0xFF);  /* all planes */
+    if (how == GFLG_GADGHCOMP)
+    {
+        RectFill(rp, left, top, right, bottom);
+    }
+    else if (how == GFLG_GADGHBOX)
+    {
+        RectFill(rp, left - 4, top - 2, right + 4, top - 1);
+        RectFill(rp, left - 4, bottom + 1, right + 4, bottom + 2);
+        RectFill(rp, left - 4, top, left - 1, bottom);
+        RectFill(rp, right + 1, top, right + 4, bottom);
+    }
+}
+
+/* a gadget's highlight goes on or off */
 static void _complement_gadget_area(struct Window *window, struct Requester *req, struct Gadget *gad)
 {
     struct RastPort *rp;
@@ -13140,11 +13163,7 @@ static void _complement_gadget_area(struct Window *window, struct Requester *req
     DPRINTF(LOG_DEBUG, "_intuition: _complement_gadget_area() gad=0x%08lx at (%ld,%ld) %ldx%ld flags=0x%04x\n",
             (ULONG)gad, left, top, width, height, (unsigned)gad->Flags);
     
-    /* Complement the gadget select box area using XOR draw mode */
-    SetDrMd(rp, COMPLEMENT);
-    SetAPen(rp, 0xFF);  /* All planes */
-    RectFill(rp, left, top, left + width - 1, top + height - 1);
-    SetDrMd(rp, JAM2);  /* Restore normal draw mode */
+    _draw_highlight(rp, gad, left, top, width, height);
 }
 
 /* Draw Intuition-style disabled ghosting over an already-rendered gadget.
@@ -13299,37 +13318,26 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
      * Per RKRM: GadgetRender determines the gadget's visual appearance.
      * - If GFLG_GADGIMAGE is set, GadgetRender points to an Image.
      * - If GFLG_GADGIMAGE is NOT set, GadgetRender points to a Border.
-     * The highlight flags (GFLG_GADGHCOMP, GFLG_GADGHBOX, GFLG_GADGHIMAGE)
-     * control how the gadget looks when SELECTED, not the initial rendering.
+     * A selected GFLG_GADGHIMAGE gadget shows SelectRender instead, nothing
+     * when there is none (AmigaOS 3.1, probe intuition/gadhigh).
      */
+    APTR render = (gad->Flags & GFLG_SELECTED) && (gad->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHIMAGE &&
+                  (gad->GadgetType & GTYP_GTYPEMASK) == GTYP_BOOLGADGET ? gad->SelectRender : gad->GadgetRender;
+
     if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_PROPGADGET && gad->SpecialInfo)
     {
         /* GadgetRender is the knob: drawn with the container below */
     }
     else if (gad->Flags & GFLG_GADGIMAGE)
     {
-        if (gad->GadgetRender)
-        {
-            /* Use SelectRender if selected and GFLG_GADGHIMAGE highlight mode */
-            struct Image *img = (struct Image *)gad->GadgetRender;
-            if ((gad->Flags & GFLG_SELECTED) && (gad->Flags & GFLG_GADGHIMAGE) && gad->SelectRender)
-            {
-                img = (struct Image *)gad->SelectRender;
-            }
-             
-            _intuition_DrawImage((struct IntuitionBase *)NULL, rp, img, left, top);
-        }
+        if (render)
+            _intuition_DrawImage((struct IntuitionBase *)NULL, rp, (struct Image *)render, left, top);
     }
-    else
+    else if (render)
     {
-        /* GFLG_GADGIMAGE is NOT set: GadgetRender is a Border* */
-        if (gad->GadgetRender)
-        {
-            _intuition_DrawBorder((struct IntuitionBase *)NULL, rp,
-                                  (struct Border *)gad->GadgetRender, left, top);
-        }
+        _intuition_DrawBorder((struct IntuitionBase *)NULL, rp, (struct Border *)render, left, top);
     }
-    
+
     /* Cycle gadget chrome: spec-correct implementation per cycle_gadget_spec.md.
      *
      * Layout (all offsets relative to gadget left/top):
@@ -13763,9 +13771,13 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
 
     if (gad->Flags & GFLG_DISABLED)
     {
-        _render_gadget_disabled_overlay(rp, left, top, width, height);
+        lxa_ghost_rect(rp, left, top, left + width - 1, top + height - 1, NULL);
     }
-    
+
+    /* over the ghosting too (same probe) */
+    if ((gad->Flags & GFLG_SELECTED) && (gad->GadgetType & GTYP_GTYPEMASK) == GTYP_BOOLGADGET &&
+        !_gadtools_IsGadTools(gad))
+        _draw_highlight(rp, gad, left, top, width, height);
 }
 
 VOID _intuition_RefreshGList ( register struct IntuitionBase * IntuitionBase __asm("a6"),

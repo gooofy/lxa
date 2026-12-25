@@ -1,0 +1,297 @@
+complement, nothing
+  opened: on 0333 928 0 0 640
+  RefreshGList: on 0000 1568 0 0 0
+  again: on 0333 928 0 0 640
+  click: off 0000 1568 0 0 0
+  RefreshGList: off 0000 1568 0 0 0
+  click: on 0333 928 0 0 640
+  uncovered: on 0333 928 0 0 640
+  flag changed, RefreshGadgets: off 0333 928 0 0 640
+  flag changed, RefreshGadgets: on 0000 1568 0 0 0
+  RemoveGList: on 0000 1568 0 0 0
+  flag changed, AddGList: off 0000 1568 0 0 0
+  RefreshGList: off 0000 1568 0 0 0
+  the same, on: on 0333 928 0 0 640
+  click: off 0000 1568 0 0 0
+complement, border
+  opened: on 0233 928 0 108 532
+  RefreshGList: on 0200 1460 0 108 0
+  again: on 0233 928 0 108 532
+  click: off 0100 1460 108 0 0
+  RefreshGList: off 0100 1460 108 0 0
+  click: on 0233 928 0 108 532
+  uncovered: on 0233 928 0 108 532
+  flag changed, RefreshGadgets: off 0133 928 108 0 532
+  flag changed, RefreshGadgets: on 0200 1460 0 108 0
+  RemoveGList: on 0200 1460 0 108 0
+  flag changed, AddGList: off 0200 1460 0 108 0
+  RefreshGList: off 0100 1460 108 0 0
+  the same, on: on 0233 928 0 108 532
+  click: off 0100 1460 108 0 0
+complement, text
+  opened: on 0313 928 42 0 598
+  RefreshGList: on 0010 1440 42 0 86
+  again: on 0313 928 42 0 598
+  click: off 0020 1526 0 42 0
+  RefreshGList: off 0020 1526 0 42 0
+  click: on 0313 928 42 0 598
+  uncovered: on 0313 928 42 0 598
+  flag changed, RefreshGadgets: off 0323 1014 0 42 512
+  flag changed, RefreshGadgets: on 0010 1440 42 0 86
+  RemoveGList: on 0010 1440 42 0 86
+  flag changed, AddGList: off 0010 1440 42 0 86
+  RefreshGList: off 0020 1526 0 42 0
+  the same, on: on 0313 928 42 0 598
+  click: off 0020 1526 0 42 0
+complement, image
+  opened: on 0323 928 0 128 512
+  RefreshGList: on 0020 1440 0 128 0
+  again: on 0323 928 0 128 512
+  click: off 0010 1440 128 0 0
+  RefreshGList: off 0010 1440 128 0 0
+  click: on 0323 928 0 128 512
+  uncovered: on 0323 928 0 128 512
+  flag changed, RefreshGadgets: off 0313 928 128 0 512
+  flag changed, RefreshGadgets: on 0020 1440 0 128 0
+  RemoveGList: on 0020 1440 0 128 0
+  flag changed, AddGList: off 0020 1440 0 128 0
+  RefreshGList: off 0010 1440 128 0 0
+  the same, on: on 0323 928 0 128 512
+  click: off 0010 1440 128 0 0
+complement, image and text
+  opened: on 0313 928 42 44 554
+  RefreshGList: on 0010 1396 42 44 86
+  again: on 0313 928 42 44 554
+  click: off 0020 1482 44 42 0
+  RefreshGList: off 0020 1482 44 42 0
+  click: on 0313 928 42 44 554
+  uncovered: on 0313 928 42 44 554
+  flag changed, RefreshGadgets: off 0323 1014 44 42 468
+  flag changed, RefreshGadgets: on 0010 1396 42 44 86
+  RemoveGList: on 0010 1396 42 44 86
+  flag changed, AddGList: off 0010 1396 42 44 86
+  RefreshGList: off 0020 1482 44 42 0
+  the same, on: on 0313 928 42 44 554
+  click: off 0020 1482 44 42 0
+box, nothing
+  opened: on 3000 1248 0 0 320
+  RefreshGList: on 0000 1568 0 0 0
+  again: on 3000 1248 0 0 320
+  click: off 0000 1568 0 0 0
+  RefreshGList: off 0000 1568 0 0 0
+  click: on 3000 1248 0 0 320
+  uncovered: on 3000 1248 0 0 320
+  flag changed, RefreshGadgets: off 3000 1248 0 0 320
+  flag changed, RefreshGadgets: on 0000 1568 0 0 0
+  RemoveGList: on 0000 1568 0 0 0
+  flag changed, AddGList: off 0000 1568 0 0 0
+  RefreshGList: off 0000 1568 0 0 0
+  the same, on: on 3000 1248 0 0 320
+  click: off 0000 1568 0 0 0
+box, image and text
+  opened: on 3020 1162 44 42 320
+  RefreshGList: on 0020 1482 44 42 0
+  again: on 3020 1162 44 42 320
+  click: off 0020 1482 44 42 0
+  RefreshGList: off 0020 1482 44 42 0
+  click: on 3020 1162 44 42 320
+  uncovered: on 3020 1162 44 42 320
+  flag changed, RefreshGadgets: off 3020 1162 44 42 320
+  flag changed, RefreshGadgets: on 0020 1482 44 42 0
+  RemoveGList: on 0020 1482 44 42 0
+  flag changed, AddGList: off 0020 1482 44 42 0
+  RefreshGList: off 0020 1482 44 42 0
+  the same, on: on 3020 1162 44 42 320
+  click: off 0020 1482 44 42 0
+image, image
+  opened: on 0030 1440 64 0 64
+  RefreshGList: on 0030 1440 64 0 64
+  again: on 0030 1440 64 0 64
+  click: off 0010 1440 128 0 0
+  RefreshGList: off 0010 1440 128 0 0
+  click: on 0030 1440 64 0 64
+  uncovered: on 0030 1440 64 0 64
+  flag changed, RefreshGadgets: off 0010 1440 128 0 0
+  flag changed, RefreshGadgets: on 0030 1440 64 0 64
+  RemoveGList: on 0030 1440 64 0 64
+  flag changed, AddGList: off 0030 1440 64 0 64
+  RefreshGList: off 0010 1440 128 0 0
+  the same, on: on 0030 1440 64 0 64
+  click: off 0010 1440 128 0 0
+image, image and text
+  opened: on 0020 1482 24 42 20
+  RefreshGList: on 0020 1482 24 42 20
+  again: on 0020 1482 24 42 20
+  click: off 0020 1482 44 42 0
+  RefreshGList: off 0020 1482 44 42 0
+  click: on 0020 1482 24 42 20
+  uncovered: on 0020 1482 24 42 20
+  flag changed, RefreshGadgets: off 0020 1482 44 42 0
+  flag changed, RefreshGadgets: on 0020 1482 24 42 20
+  RemoveGList: on 0020 1482 24 42 20
+  flag changed, AddGList: off 0020 1482 24 42 20
+  RefreshGList: off 0020 1482 44 42 0
+  the same, on: on 0020 1482 24 42 20
+  click: off 0020 1482 44 42 0
+image, border
+  opened: on 0020 1524 0 44 0
+  RefreshGList: on 0020 1524 0 44 0
+  again: on 0020 1524 0 44 0
+  click: off 0120 1416 108 44 0
+  RefreshGList: off 0120 1416 108 44 0
+  click: on 0120 1416 108 44 0
+  uncovered: on 0120 1416 108 44 0
+  flag changed, RefreshGadgets: off 0120 1416 108 44 0
+  flag changed, RefreshGadgets: on 0120 1416 108 44 0
+  RemoveGList: on 0120 1416 108 44 0
+  flag changed, AddGList: off 0120 1416 108 44 0
+  RefreshGList: off 0120 1416 108 44 0
+  the same, on: on 0120 1416 108 44 0
+  click: off 0120 1416 108 44 0
+image, image without another
+  opened: on 0000 1568 0 0 0
+  RefreshGList: on 0000 1568 0 0 0
+  again: on 0000 1568 0 0 0
+  click: off 0010 1440 128 0 0
+  RefreshGList: off 0010 1440 128 0 0
+  click: on 0010 1440 128 0 0
+  uncovered: on 0010 1440 128 0 0
+  flag changed, RefreshGadgets: off 0010 1440 128 0 0
+  flag changed, RefreshGadgets: on 0010 1440 128 0 0
+  RemoveGList: on 0010 1440 128 0 0
+  flag changed, AddGList: off 0010 1440 128 0 0
+  RefreshGList: off 0010 1440 128 0 0
+  the same, on: on 0010 1440 128 0 0
+  click: off 0010 1440 128 0 0
+none, image
+  opened: on 0010 1440 128 0 0
+  RefreshGList: on 0010 1440 128 0 0
+  again: on 0010 1440 128 0 0
+  click: off 0010 1440 128 0 0
+  RefreshGList: off 0010 1440 128 0 0
+  click: on 0010 1440 128 0 0
+  uncovered: on 0010 1440 128 0 0
+  flag changed, RefreshGadgets: off 0010 1440 128 0 0
+  flag changed, RefreshGadgets: on 0010 1440 128 0 0
+  RemoveGList: on 0010 1440 128 0 0
+  flag changed, AddGList: off 0010 1440 128 0 0
+  RefreshGList: off 0010 1440 128 0 0
+  the same, on: on 0010 1440 128 0 0
+  click: off 0010 1440 128 0 0
+none, border
+  opened: on 0100 1460 108 0 0
+  RefreshGList: on 0100 1460 108 0 0
+  again: on 0100 1460 108 0 0
+  click: off 0100 1460 108 0 0
+  RefreshGList: off 0100 1460 108 0 0
+  click: on 0100 1460 108 0 0
+  uncovered: on 0100 1460 108 0 0
+  flag changed, RefreshGadgets: off 0100 1460 108 0 0
+  flag changed, RefreshGadgets: on 0100 1460 108 0 0
+  RemoveGList: on 0100 1460 108 0 0
+  flag changed, AddGList: off 0100 1460 108 0 0
+  RefreshGList: off 0100 1460 108 0 0
+  the same, on: on 0100 1460 108 0 0
+  click: off 0100 1460 108 0 0
+simple refresh: complement, nothing
+  opened: on 0333 928 0 0 640
+  uncovered: on 0333 928 0 0 640
+  RefreshGList between BeginRefresh and EndRefresh: on 0000 1568 0 0 0
+  click: off 0333 928 0 0 640
+held: complement, nothing
+  opened: off 0000 1568 0 0 0
+  pressed: on 0333 928 0 0 640
+  RefreshGList: on 0000 1568 0 0 0
+  beside it: off 0333 928 0 0 640
+  over it: on 0000 1568 0 0 0
+  released: off 0333 928 0 0 640
+disabled: complement, nothing
+  opened: on 0333 928 0 160 480
+  OnGadget: on 0000 1408 160 0 0
+  OffGadget: on 0333 928 0 160 480
+simple refresh: complement, border
+  opened: on 0233 928 0 108 532
+  uncovered: on 0233 928 0 108 532
+  RefreshGList between BeginRefresh and EndRefresh: on 0200 1460 0 108 0
+  click: off 0133 928 108 0 532
+held: complement, border
+  opened: off 0100 1460 108 0 0
+  pressed: on 0233 928 0 108 532
+  RefreshGList: on 0200 1460 0 108 0
+  beside it: off 0133 928 108 0 532
+  over it: on 0200 1460 0 108 0
+  released: off 0133 928 108 0 532
+disabled: complement, border
+  opened: on 0233 928 0 241 399
+  OnGadget: on 0200 1327 133 108 0
+  OffGadget: on 0233 928 0 241 399
+simple refresh: complement, image
+  opened: on 0323 928 0 128 512
+  uncovered: on 0323 928 0 128 512
+  RefreshGList between BeginRefresh and EndRefresh: on 0020 1440 0 128 0
+  click: off 0313 928 128 0 512
+held: complement, image
+  opened: off 0010 1440 128 0 0
+  pressed: on 0323 928 0 128 512
+  RefreshGList: on 0020 1440 0 128 0
+  beside it: off 0313 928 128 0 512
+  over it: on 0020 1440 0 128 0
+  released: off 0313 928 128 0 512
+disabled: complement, image
+  opened: on 0323 928 0 256 384
+  OnGadget: on 0020 1312 128 128 0
+  OffGadget: on 0323 928 0 256 384
+simple refresh: box, nothing
+  opened: on 3000 1248 0 0 320
+  uncovered: on 3000 1248 0 0 320
+  RefreshGList between BeginRefresh and EndRefresh: on 0000 1568 0 0 0
+  click: off 3000 1248 0 0 320
+held: box, nothing
+  opened: off 0000 1568 0 0 0
+  pressed: on 3000 1248 0 0 320
+  RefreshGList: on 0000 1568 0 0 0
+  beside it: off 3000 1248 0 0 320
+  over it: on 0000 1568 0 0 0
+  released: off 3000 1248 0 0 320
+disabled: box, nothing
+  opened: on 3000 1088 160 0 320
+  OnGadget: on 0000 1408 160 0 0
+  OffGadget: on 3000 1088 160 0 320
+simple refresh: image, image
+  opened: on 0030 1440 64 0 64
+  uncovered: on 0030 1440 64 0 64
+  RefreshGList between BeginRefresh and EndRefresh: on 0030 1440 64 0 64
+  click: off 0010 1440 128 0 0
+held: image, image
+  opened: off 0010 1440 128 0 0
+  pressed: on 0030 1440 64 0 64
+  RefreshGList: on 0030 1440 64 0 64
+  beside it: off 0010 1440 128 0 0
+  over it: on 0030 1440 64 0 64
+  released: off 0010 1440 128 0 0
+disabled: image, image
+  opened: on 0030 1312 208 0 48
+  OnGadget: on 0030 1312 192 0 64
+  OffGadget: on 0030 1312 208 0 48
+simple refresh: image, border
+  opened: on 0020 1524 0 44 0
+  uncovered: on 0020 1524 0 44 0
+  RefreshGList between BeginRefresh and EndRefresh: on 0020 1524 0 44 0
+  click: off 0120 1416 108 44 0
+held: image, border
+  opened: off 0100 1460 108 0 0
+  pressed: on 0120 1416 108 44 0
+  RefreshGList: on 0120 1416 108 44 0
+  beside it: off 0120 1416 108 44 0
+  over it: on 0120 1416 108 44 0
+  released: off 0120 1416 108 44 0
+disabled: image, border
+  opened: on 0020 1372 160 36 0
+  OnGadget: on 0020 1372 152 44 0
+  OffGadget: on 0020 1372 160 36 0
+hires
+simple refresh: box, nothing
+  opened: on 3000 1248 0 0 320
+  uncovered: on 3000 1248 0 0 320
+  RefreshGList between BeginRefresh and EndRefresh: on 0000 1568 0 0 0
+  click: off 3000 1248 0 0 320
