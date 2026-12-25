@@ -6,15 +6,15 @@
 generated: '2026-12-25'
 lxa_version: 0.14.1
 ratings:
-  platinum: 3
-  gold: 24
+  platinum: 2
+  gold: 25
   silver: 9
   bronze: 0
   garbage: 0
   untested: 0
 workflow_ratings:
-  platinum: 1
-  gold: 0
+  platinum: 0
+  gold: 1
   silver: 0
   bronze: 0
   garbage: 0
@@ -413,7 +413,7 @@ apps:
   kickpascal2:
     name: KickPascal 2
     version: '2.0'
-    rating: platinum
+    rating: gold
     coverage: workflow
     last_tested: 0.14.1
     scenarios:
@@ -423,6 +423,14 @@ apps:
         verdicts:
           startup: identical
         coverage: startup
+        rating: platinum
+      tests/scenarios/workflows/kickpascal-3d.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          ended: identical
+          kickpascal: identical
+        coverage: workflow
         rating: platinum
       tests/scenarios/workflows/kickpascal-build.yaml:
         lxa: ok
@@ -458,8 +466,34 @@ apps:
           saved: identical
         coverage: workflow
         rating: platinum
+      tests/scenarios/workflows/kickpascal-status.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          editor: identical
+          editor2: identical
+          prompt: identical
+          scrolled: identical
+          short: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/kickpascal-submenus.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          block: pixels
+          goto: pixels
+          insert: identical
+          linker: pixels
+          shift: pixels
+          title: pixels
+        coverage: workflow
+        rating: gold
     divergences:
     - signature: 'app-kickpascal2: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'kickpascal-3d: Text() strings missing in lxa'
       phase: 286
       owned: true
     - signature: 'kickpascal-build: Text() strings missing in lxa'
@@ -472,6 +506,12 @@ apps:
       phase: 286
       owned: true
     - signature: 'kickpascal-reload: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'kickpascal-status: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'kickpascal-submenus: Text() strings missing in lxa'
       phase: 286
       owned: true
   MaxonBASIC:
