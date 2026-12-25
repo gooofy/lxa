@@ -121,6 +121,7 @@ struct LxaConUnit {
     struct Layer *layer;         /* the window's layer while the holder of `lock' has it too */
     BOOL   damaged;              /* the window waits for its repair by the service */
     BOOL   stale;                /* ... all of it: the text moved, the raster did not */
+    UWORD sizing;                /* the window is being sized, see _console_WindowSizing() */
     volatile UWORD busy;         /* commands in progress: the VBlank hook keeps off */
     /* Line editing state */
     UWORD  line_start_x;         /* X position where current input line started */
@@ -2249,36 +2250,36 @@ static struct ConsoleDevBase *console_base(void)
 }
 
 /*
- * Intuition is about to size (begin) or has sized a window with a console
- * unit: the cursor leaves its cell while that is still inside the window, and
+ * Intuition is about to size (begin) or has sized a window that may have console
+ * units: the cursor leaves its cell while that is still inside the window, and
  * is shown again at once, without waiting for a command (probe console/resize).
  */
-VOID _console_WindowSizing(struct MsgPort *port, BOOL begin)
+VOID _console_WindowSizing(struct Window *window, BOOL begin)
 {
     struct ConsoleDevBase *cdb = console_base();
-    struct LxaConUnit *unit = NULL;
     int i;
-
-    for (i = 0; cdb && i < MAX_CONSOLE_UNITS; i++) {
-        if (cdb->cdb_Units[i] && cdb->cdb_Units[i]->input_port == port)
-            unit = cdb->cdb_Units[i];
-    }
-    if (!unit)
-        return;
 
     /* no unit->lock here: the caller may hold any lock */
     Forbid();
-    if (begin) {
-        unit->busy++;           /* keeps the service off meanwhile */
-        console_hide_cursor(unit);
-    } else {
-        if (unit->busy == 1) {  /* else the interrupted command does it */
-            console_attempt_layer(unit);
-            console_follow_window_size(unit);
-            console_draw_cursor(unit);
-            console_release_layer(unit);
+    for (i = 0; cdb && i < MAX_CONSOLE_UNITS; i++) {
+        struct LxaConUnit *unit = cdb->cdb_Units[i];
+
+        if (!unit || unit->cu.cu_Window != window || !_intuition_has_console_port(window, unit->input_port))
+            continue;
+        if (begin) {
+            unit->busy++;           /* keeps the service off meanwhile */
+            unit->sizing++;
+            console_hide_cursor(unit);
+        } else if (unit->sizing) {  /* not if it was opened in between */
+            if (unit->busy == 1) {  /* else the interrupted command does it */
+                console_attempt_layer(unit);
+                console_follow_window_size(unit);
+                console_draw_cursor(unit);
+                console_release_layer(unit);
+            }
+            unit->sizing--;
+            unit->busy--;
         }
-        unit->busy--;
     }
     Permit();
 }

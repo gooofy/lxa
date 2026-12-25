@@ -186,7 +186,8 @@ struct LXAWindowState {
     WORD open_left, open_top;     /* position at OpenWindow() time */
     WORD zip_box[4];              /* ZipWindow() alternate box (no WA_Zoom) */
     BOOL zip_valid;
-    struct MsgPort *console_port;       /* attached console.device unit's input port */
+    struct List console_units;          /* input ports of the console.device units on the window */
+    struct MsgPort *console_port;       /* the one that gets the input: the unit opened last */
     struct MsgPort *console_reply_port; /* Intuition-owned reply port for it */
     struct Window *prev_active;   /* active when this window opened active: active again when it closes */
 };
@@ -197,7 +198,7 @@ struct LXAWindowState {
                                    IDCMP_NEWSIZE | IDCMP_REFRESHWINDOW | IDCMP_ACTIVEWINDOW | \
                                    IDCMP_INACTIVEWINDOW | IDCMP_CHANGEWINDOW)
 
-extern VOID _console_WindowSizing(struct MsgPort *port, BOOL begin);  /* lxa_dev_console.c */
+extern VOID _console_WindowSizing(struct Window *window, BOOL begin);  /* lxa_dev_console.c */
 
 struct LXAIntuiMessage {
     struct IntuiMessage msg;
@@ -637,6 +638,7 @@ static struct LXAWindowState *_intuition_ensure_window_state(struct LXAIntuition
 
     state->window = window;
     state->mouse_queue = DEFAULT_MOUSEQUEUE;
+    NEWLIST(&state->console_units);
     AddTail(&base->WindowStateList, &state->node);
 
     return state;
@@ -5455,18 +5457,24 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
     _intuition_clear_window_runtime_state(window);
 
     state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
-    if (state && state->console_port)
+    if (state)
     {
-        /* a console unit is still open: it stops drawing, and what it has not
+        /* console units still open: they stop drawing, and what they have not
          * read is freed here, the reply port goes away with the window */
-        struct MsgPort *console_port;
+        struct Node *port;
 
-        /* the port belongs to the unit, which another task may close */
+        /* the ports belong to the units, which another task may close */
         Forbid();
-        console_port = state->console_port;
         state->console_port = NULL;
-        if (console_port)
-            _flush_idcmp_port(console_port);
+        for (;;)
+        {
+            Disable();
+            port = RemHead(&state->console_units);
+            Enable();
+            if (!port)
+                break;
+            _flush_idcmp_port((struct MsgPort *)port);
+        }
         Permit();
     }
 
@@ -8298,14 +8306,35 @@ LONG lxa_force_full_redraw_all(void)
 }
 
 /*
- * Internal function to post an IDCMP message to a window
- * Returns TRUE if message was posted, FALSE if window not interested
+ * Is the window still open with this console port attached?  A program may
+ * close its window before the console unit.  Also called in the VBlank interrupt,
+ * so the lists change with interrupts off.
  */
+BOOL _intuition_has_console_port(struct Window *window, struct MsgPort *port)
+{
+    struct LXAWindowState *state;
+    struct Node *node;
+    BOOL found = FALSE;
+
+    if (!port)
+        return FALSE;
+    Disable();
+    state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
+    if (state)
+    {
+        for (node = state->console_units.lh_Head; node->ln_Succ && !found; node = node->ln_Succ)
+            found = node == &port->mp_Node;
+    }
+    Enable();
+    return found;
+}
+
 /*
- * console.device (lxa_dev_console.c) registers the port on which it wants
- * the input events of a window that the window's own IDCMP does not take;
- * NULL detaches.  Unreplied messages stay valid: the reply port is
- * Intuition's and lives until the window closes.
+ * console.device (lxa_dev_console.c) registers the port of each unit on a
+ * window.  The input events the window's own IDCMP does not take go to the
+ * unit opened last; when that is closed no other unit takes its place (AmigaOS
+ * 3.1, probe console/twounits).  Unreplied messages stay valid: the reply port
+ * is Intuition's and lives until the window closes.
  */
 VOID _intuition_set_console_port(struct Window *window, struct MsgPort *port, BOOL attach)
 {
@@ -8314,27 +8343,30 @@ VOID _intuition_set_console_port(struct Window *window, struct MsgPort *port, BO
     if (attach)
     {
         state = _intuition_ensure_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
-        if (state)
-            state->console_port = port;
+        if (!state)
+            return;
+        Disable();
+        AddTail(&state->console_units, &port->mp_Node);
+        state->console_port = port;
+        Enable();
+        return;
     }
-    else
+
+    Disable();
+    if (_intuition_has_console_port(window, port))
     {
         state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
-        if (state && state->console_port == port)
+        Remove(&port->mp_Node);
+        if (state->console_port == port)
             state->console_port = NULL;
     }
+    Enable();
 }
 
-/* is the window still open with this console port attached?  A program may
- * close its window before the console unit. */
-BOOL _intuition_has_console_port(struct Window *window, struct MsgPort *port)
-{
-    struct LXAWindowState *state =
-        _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
-
-    return state && port && state->console_port == port;
-}
-
+/*
+ * Internal function to post an IDCMP message to a window
+ * Returns TRUE if message was posted, FALSE if window not interested
+ */
 static BOOL _post_idcmp_message(struct Window *window, ULONG class, UWORD code,
                                  UWORD qualifier, APTR iaddress, WORD mouseX, WORD mouseY)
 {
@@ -12375,8 +12407,6 @@ VOID _intuition_SizeWindow ( register struct IntuitionBase * IntuitionBase __asm
 {
     LONG new_w, new_h;
     WORD old_width, old_height;
-    struct LXAWindowState *state;
-    struct MsgPort *console_port;
 
     DPRINTF(LOG_DEBUG, "_intuition: SizeWindow() window=0x%08lx dx=%d dy=%d\n", (ULONG)window, dx, dy);
 
@@ -12400,10 +12430,7 @@ VOID _intuition_SizeWindow ( register struct IntuitionBase * IntuitionBase __asm
 
     if (dx == 0 && dy == 0) return;
 
-    state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
-    console_port = state ? state->console_port : NULL;
-    if (console_port)
-        _console_WindowSizing(console_port, TRUE);
+    _console_WindowSizing(window, TRUE);
 
     /* Update Window structure */
     window->Width = new_w;
@@ -12448,8 +12475,7 @@ VOID _intuition_SizeWindow ( register struct IntuitionBase * IntuitionBase __asm
 
     _render_window_frame(window);
 
-    if (console_port)
-        _console_WindowSizing(console_port, FALSE);
+    _console_WindowSizing(window, FALSE);
 
     _post_idcmp_message(window, IDCMP_NEWSIZE, 0, 0,
                         window, window->MouseX, window->MouseY);
