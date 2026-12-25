@@ -4784,9 +4784,10 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                         gad->Flags &= ~GFLG_SELECTED;
                     }
 
-                    /* released beside it: for the window that is a button event
-                     * (AmigaOS 3.1, probe intuition/reportmouse) */
-                    if (!inside && !(gad->GadgetType & GTYP_SYSGADGET))
+                    /* released beside it, or without GACT_RELVERIFY: for the
+                     * window that is a button event (AmigaOS 3.1, probes
+                     * intuition/reportmouse, screendrag) */
+                    if ((!inside || !(gad->Activation & GACT_RELVERIFY)) && !(gad->GadgetType & GTYP_SYSGADGET))
                         gadgetUsed = FALSE;
 
                     /* a cycle gadget posted its GADGETUP above (once, as on 3.1) */
