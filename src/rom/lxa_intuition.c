@@ -7953,6 +7953,20 @@ WORD lxa_string_layout(struct RastPort *rp, struct Gadget *gad, WORD box)
     return fit;
 }
 
+/* where the cursor is, from the first character shown, and its width.  In a box
+ * narrower than the character under it DispPos is one further: then it is left
+ * of the box (AmigaOS 3.1, probe intuition/strprop) */
+WORD lxa_string_cursor(struct RastPort *rp, const struct StringInfo *si, WORD *width)
+{
+    STRPTR buf = (STRPTR)si->Buffer;
+    WORD pos = si->BufferPos - si->DispPos;
+
+    *width = si->BufferPos < si->NumChars ? TextLength(rp, buf + si->BufferPos, 1)
+                                          : TextLength(rp, (STRPTR)" ", 1);
+    return pos >= 0 ? TextLength(rp, buf + si->DispPos, (UWORD)pos)
+                    : -TextLength(rp, buf + si->BufferPos, (UWORD)-pos);
+}
+
 /* the active string gadget loses the input focus (a click elsewhere) */
 static VOID _string_gadget_leave(struct Window *window, struct Gadget *gad)
 {
@@ -14146,10 +14160,7 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
             /* Draw cursor if gadget is active (selected) */
             if ((gad->Flags & GFLG_SELECTED) && box > 0)
             {
-                WORD pos = si->BufferPos - disp;
-                WORD cx = textX + (pos > 0 ? TextLength(rp, si->Buffer + disp, pos) : 0);
-                WORD cw = (si->BufferPos < si->NumChars) ? TextLength(rp, si->Buffer + si->BufferPos, 1)
-                                                : TextLength(rp, (STRPTR)" ", 1);
+                WORD cw, cx = textX + lxa_string_cursor(rp, si, &cw);
                 WORD ch = rp->TxHeight ? rp->TxHeight : 8;
 
                 if (ch > height)

@@ -1,0 +1,18 @@
+left 5 chars=0 cleared=0 ..=4 rows=0 ..=7 text=999 ..=-99 DispCount=0 DispPos=0 CLeft=0 CTop=0
+left 8 chars=0 cleared=0 ..=7 rows=0 ..=7 text=999 ..=-99 DispCount=0 DispPos=0 CLeft=0 CTop=0
+left 33 chars=0 cleared=0 ..=32 rows=0 ..=7 text=999 ..=-99 DispCount=0 DispPos=0 CLeft=0 CTop=0
+left 5 chars=3 cleared=0 ..=4 rows=0 ..=7 text=999 ..=-99 DispCount=0 DispPos=1 CLeft=0 CTop=0
+left 8 chars=3 cleared=0 ..=7 rows=0 ..=7 text=1 ..=6 DispCount=1 DispPos=0 CLeft=0 CTop=0
+left 33 chars=3 cleared=0 ..=32 rows=0 ..=7 text=1 ..=22 DispCount=3 DispPos=0 CLeft=0 CTop=0
+left 5 chars=8 cleared=0 ..=4 rows=0 ..=7 text=999 ..=-99 DispCount=0 DispPos=1 CLeft=0 CTop=0
+left 8 chars=8 cleared=0 ..=7 rows=0 ..=7 text=1 ..=6 DispCount=1 DispPos=0 CLeft=0 CTop=0
+left 33 chars=8 cleared=0 ..=32 rows=0 ..=7 text=1 ..=30 DispCount=4 DispPos=0 CLeft=0 CTop=0
+active left 5 chars=0 cleared=5 ..=7 rows=0 ..=7 text=999 ..=-99 DispCount=0 DispPos=0 CLeft=0 CTop=0
+active left 8 chars=0 cleared=999 ..=-99 rows=99 ..=-99 text=999 ..=-99 DispCount=0 DispPos=0 CLeft=0 CTop=0
+active left 33 chars=0 cleared=8 ..=32 rows=0 ..=7 text=999 ..=-99 DispCount=0 DispPos=0 CLeft=0 CTop=0
+active left 5 chars=3 cleared=-8 ..=4 rows=0 ..=7 text=999 ..=-99 DispCount=0 DispPos=1 CLeft=0 CTop=0
+active left 8 chars=3 cleared=1 ..=6 rows=0 ..=6 text=1 ..=6 DispCount=1 DispPos=0 CLeft=0 CTop=0
+active left 33 chars=3 cleared=1 ..=32 rows=0 ..=7 text=1 ..=22 DispCount=3 DispPos=0 CLeft=0 CTop=0
+active left 5 chars=8 cleared=-8 ..=4 rows=0 ..=7 text=999 ..=-99 DispCount=0 DispPos=1 CLeft=0 CTop=0
+active left 8 chars=8 cleared=1 ..=6 rows=0 ..=6 text=1 ..=6 DispCount=1 DispPos=0 CLeft=0 CTop=0
+active left 33 chars=8 cleared=1 ..=32 rows=0 ..=7 text=1 ..=30 DispCount=4 DispPos=0 CLeft=0 CTop=0

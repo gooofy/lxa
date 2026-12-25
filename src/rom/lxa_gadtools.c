@@ -2627,7 +2627,8 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
             RectFill(rp, mgl, mgt, mgl + gw - 1, mgt + gh2 - 1);
             if (si && si->Buffer)
             {
-                WORD fit = lxa_string_layout(rp, mg, lxa_string_box(rp, gw));
+                WORD box = lxa_string_box(rp, gw);
+                WORD fit = lxa_string_layout(rp, mg, box);
                 WORD disp = si->DispPos, tx = mgl + si->CLeft;
 
                 SetAPen(rp, pens[TEXTPEN]);
@@ -2636,12 +2637,10 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
                 Move(rp, tx, mgt + rp->TxBaseline);
                 if (fit > 0)
                     Text(rp, si->Buffer + disp, fit);
-                if (mg->Flags & GFLG_SELECTED)
+                if ((mg->Flags & GFLG_SELECTED) && box > 0)
                 {
-                    WORD pos = si->BufferPos - disp;
-                    WORD cx = tx + ((pos > 0) ? TextLength(rp, si->Buffer + disp, pos) : 0);
-                    WORD cw = (si->BufferPos < si->NumChars) ? TextLength(rp, si->Buffer + si->BufferPos, 1)
-                                                    : TextLength(rp, (STRPTR)" ", 1);
+                    WORD cw, cx = tx + lxa_string_cursor(rp, si, &cw);
+
                     SetDrMd(rp, COMPLEMENT);
                     RectFill(rp, cx, mgt, cx + cw - 1, mgt + gh2 - 1);
                     SetDrMd(rp, JAM1);

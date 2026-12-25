@@ -34,6 +34,7 @@ WORD lxa_text_fit(struct RastPort *rp, CONST_STRPTR s, WORD len, WORD width);
 /* string gadgets (lxa_intuition.c) */
 WORD lxa_string_box(struct RastPort *rp, WORD width);
 WORD lxa_string_layout(struct RastPort *rp, struct Gadget *gad, WORD box);
+WORD lxa_string_cursor(struct RastPort *rp, const struct StringInfo *si, WORD *width);
 void lxa_ghost_rect(struct RastPort *rp, WORD x0, WORD y0, WORD x1, WORD y1, const UWORD *pens);
 void lxa_ghost_rect_pen(struct RastPort *rp, WORD x0, WORD y0, WORD x1, WORD y1, UWORD pen, WORD phase_y);
 
