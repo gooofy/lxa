@@ -3331,9 +3331,6 @@ static struct TextFont * _graphics_OpenFont ( register struct GfxBase * GfxBase 
     DPRINTF (LOG_DEBUG, "_graphics: OpenFont() name='%s', size=%d\n",
              textAttr->ta_Name ? (char *)textAttr->ta_Name : "(null)",
              (int)textAttr->ta_YSize);
-    LPRINTF (LOG_INFO, "_graphics: OpenFont() name='%s', size=%d\n",
-             textAttr->ta_Name ? (char *)textAttr->ta_Name : "(null)",
-             (int)textAttr->ta_YSize);
 
     best_font = NULL;
 

@@ -2489,7 +2489,6 @@ int op_illg(int level)
              * Reads the string bytes from emulated memory and forwards them
              * to the host-side g_text_hook callback if one is registered.
              */
-            LPRINTF(LOG_DEBUG, "lxa_dispatch: EMU_CALL_GFX_TEXT_HOOK hook=%p\n", (void*)g_text_hook);
             if (g_text_hook)
             {
                 uint32_t str_ptr = m68k_get_reg(NULL, M68K_REG_D1);
