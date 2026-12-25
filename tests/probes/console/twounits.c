@@ -126,6 +126,57 @@ static BOOL window_open(void)
     return w != NULL;
 }
 
+/* pixels set in the first four rows of the console */
+static void rows(const char *label)
+{
+    WORD r, x, y, n;
+
+    probe_s(label);
+    for (r = 0; r < 4; r++) {
+        for (n = 0, y = 0; y < 8; y++)
+            for (x = 0; x < 64; x++)
+                n += ReadPixel(w->RPort, w->BorderLeft + x, w->BorderTop + r * 8 + y) != 0;
+        ps_kv("row", n);
+    }
+    probe_ch('\n');
+}
+
+static void uncover(const char *label)
+{
+    struct Window *c = OpenWindowTags(NULL, WA_Left, 10, WA_Top, 10, WA_Width, 200, WA_Height, 120,
+                                      WA_Borderless, TRUE, WA_Activate, FALSE, TAG_END);
+
+    Delay(10);
+    CloseWindow(c);
+    Delay(25);
+    rows(label);
+}
+
+/* two CONU_CHARMAP units on a simple refresh window: who repairs what */
+static void repair(BOOL first)
+{
+    struct TwoUnit *left = first ? &b : &a, *gone = first ? &a : &b;
+
+    P_SECTION(first ? "repair, first unit closed" : "repair, last unit closed");
+    w = OpenWindowTags(NULL, WA_Left, 20, WA_Top, 20, WA_Width, 150, WA_Height, 80, WA_Title, (ULONG)"C",
+                       WA_Activate, FALSE, WA_SimpleRefresh, TRUE, TAG_END);
+    if (!w)
+        return;
+    cm_unit = CONU_CHARMAP;
+    unit_open(&a);
+    put(&a, "\2330 pHHHHHHHH");
+    unit_open(&b);
+    put(&b, "\2330 p\2333;1HEEEE");
+    rows("drawn");
+    uncover("uncovered");
+    unit_close(gone);
+    gone->wr = NULL;
+    uncover("one closed, uncovered");
+    unit_close(left);
+    left->wr = NULL;
+    CloseWindow(w);
+}
+
 int main(void)
 {
     if (!cm_init())
@@ -204,6 +255,8 @@ int main(void)
     probe_ch('\n');
     unit_close(&b);
     CloseWindow(w);
+    repair(FALSE);
+    repair(TRUE);
     CloseDevice((struct IORequest *)inp);
     return 0;
 }

@@ -23,6 +23,7 @@ struct GfxBase *GfxBase;
 static struct IOStdReq *io;
 static struct Window *w;
 static struct ConUnit *cu;
+static LONG cm_unit = CONU_STANDARD;     /* the unit con_open() asks for */
 
 static int cm_init(void)
 {
@@ -56,7 +57,7 @@ static int con_open(void)
 {
     io->io_Data = (APTR)w;
     io->io_Length = sizeof(struct Window);
-    if (OpenDevice((STRPTR)"console.device", CONU_STANDARD, (struct IORequest *)io, 0)) {
+    if (OpenDevice((STRPTR)"console.device", cm_unit, (struct IORequest *)io, 0)) {
         probe_s("no console\n");
         return 0;
     }

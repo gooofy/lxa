@@ -8499,9 +8499,10 @@ BOOL _intuition_has_console_port(struct Window *window, struct MsgPort *port)
 /*
  * console.device (lxa_dev_console.c) registers the port of each unit on a
  * window.  The input events the window's own IDCMP does not take go to the
- * unit opened last; when that is closed no other unit takes its place (AmigaOS
- * 3.1, probe console/twounits).  Unreplied messages stay valid: the reply port
- * is Intuition's and lives until the window closes.
+ * unit opened last; when that is closed no other unit takes its place, except
+ * for the repair of damage (AmigaOS 3.1, probe console/twounits).
+ * Unreplied messages stay valid: the reply port is Intuition's and lives until
+ * the window closes.
  */
 VOID _intuition_set_console_port(struct Window *window, struct MsgPort *port, BOOL attach)
 {
@@ -8570,7 +8571,16 @@ static BOOL _post_idcmp_message(struct Window *window, ULONG class, UWORD code,
          * console.device unit attached to the window, if any - with
          * IDCMP_RAWKEY/VANILLAKEY/MOUSEBUTTONS set, the console sees none
          * of those events (AmigaOS 3.1, tests/console/idcmp_console). */
-        if (!state->console_port || !(class & LXA_CONSOLE_INPUT_CLASSES))
+        target = state->console_port;
+        if (class == IDCMP_REFRESHWINDOW)
+        {
+            /* damage is for the last one of the units still open */
+            Disable();
+            target = IsListEmpty(&state->console_units) ? NULL
+                                                        : (struct MsgPort *)state->console_units.lh_TailPred;
+            Enable();
+        }
+        if (!target || !(class & LXA_CONSOLE_INPUT_CLASSES))
             return FALSE;
         if (!state->console_reply_port)
         {
@@ -8582,7 +8592,6 @@ static BOOL _post_idcmp_message(struct Window *window, ULONG class, UWORD code,
             NewList(&state->console_reply_port->mp_MsgList);
         }
         _flush_idcmp_port(state->console_reply_port);
-        target = state->console_port;
         reply = state->console_reply_port;
     }
 

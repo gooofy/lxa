@@ -22,3 +22,11 @@ key e: a=waits
 closed b.x=0 b.y=0 #.......|........|........|........
 b: E b.x=1 b.y=0 E#......|........|........|........
 key f: b=f
+-- repair, last unit closed
+drawn row=0 row=0 row=96 row=0
+uncovered row=0 row=0 row=96 row=0
+one closed, uncovered row=240 row=0 row=0 row=0
+-- repair, first unit closed
+drawn row=0 row=0 row=96 row=0
+uncovered row=0 row=0 row=96 row=0
+one closed, uncovered row=0 row=0 row=96 row=0
