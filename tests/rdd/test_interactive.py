@@ -20,17 +20,25 @@ SOON = 0.15     # seconds; three times what it takes
 
 
 class Host:
-    """An X server without a screen, its pixels and its right mouse button."""
+    """An X server without a screen, its pixels and its right mouse button.
+    The test is skipped where there is none."""
 
     def __init__(self):
+        try:
+            self.x, self.t = ctypes.CDLL("libX11.so.6"), ctypes.CDLL("libXtst.so.6")
+        except OSError as e:
+            raise unittest.SkipTest(str(e))
         r, w = os.pipe()
         self.server = subprocess.Popen(["Xvfb", "-displayfd", str(w), "-screen", "0", "800x600x24"],
                                        pass_fds=[w], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os.close(w)
         with os.fdopen(r) as f:
-            self.name = ":" + f.readline().strip()
+            number = f.readline().strip()       # nothing when it ends
+        if not number:
+            self.stop()
+            raise unittest.SkipTest("Xvfb does not start")
+        self.name = ":" + number
         p, ulong = ctypes.c_void_p, ctypes.c_ulong
-        self.x, self.t = ctypes.CDLL("libX11.so.6"), ctypes.CDLL("libXtst.so.6")
         self.x.XOpenDisplay.restype = self.x.XGetImage.restype = p
         self.x.XDefaultRootWindow.restype = ulong
         self.x.XDefaultRootWindow.argtypes = self.x.XFlush.argtypes = self.x.XCloseDisplay.argtypes = [p]
@@ -38,10 +46,16 @@ class Host:
         self.t.XTestFakeMotionEvent.argtypes = [p] + [ctypes.c_int] * 3 + [ulong]
         self.t.XTestFakeButtonEvent.argtypes = [p, ctypes.c_uint, ctypes.c_int, ulong]
         self.d = self.x.XOpenDisplay(self.name.encode())
+        if not self.d:
+            self.stop()
+            raise unittest.SkipTest("no connection to Xvfb")
         self.root = self.x.XDefaultRootWindow(self.d)
 
     def close(self):
         self.x.XCloseDisplay(self.d)
+        self.stop()
+
+    def stop(self):
         self.server.terminate()
         self.server.wait()
 
