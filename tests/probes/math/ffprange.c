@@ -94,6 +94,22 @@ int main(void)
                     show("div", ffp, -84, a, b);
             }
         }
+    P_SECTION("SPMul, SPDiv: second number negative");
+    for (i = 0; i < N(expo); i++)
+        for (j = 0; j < N(expo); j++) {
+            WORD mul = expo[i] + expo[j] - 64, div = expo[i] - expo[j] + 64;
+
+            for (m = 0; m < 6; m++) {
+                static const UBYTE pair[3][2] = { { 0, 0 }, { 0, 2 }, { 2, 0 } };
+                ULONG a = mant[pair[m / 2][0]] | expo[i] | (m & 1 ? 0x80 : 0);
+                ULONG b = mant[pair[m / 2][1]] | expo[j] | 0x80;
+
+                if ((mul >= -1 && mul <= 1) || (mul >= 127 && mul <= 128))
+                    show("mul", ffp, -78, a, b);
+                if ((div >= -1 && div <= 1) || (div >= 126 && div <= 128))
+                    show("div", ffp, -84, a, b);
+            }
+        }
     P_SECTION("SPAdd, SPSub: at the largest and the smallest numbers");
     for (i = 0; i < 9; i++)
         for (j = 0; j < 4; j++) {
