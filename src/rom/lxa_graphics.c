@@ -1798,6 +1798,10 @@ static BOOL ClipIntersectRects(WORD minX1, WORD minY1, WORD maxX1, WORD maxY1,
 }
 
 /*
+ * JAM2 | COMPLEMENT inverts the clear bits of a pattern, template or text as
+ * well as the set ones: the whole area, with INVERSVID or without (probe
+ * graphics/drawmodes).
+ *
  * Helper: resolve the pen and plane operation of a solid (pattern-less)
  * primitive (WritePixel, Draw, RectFill), as real AmigaOS renders it:
  * the solid source pattern is inverted by INVERSVID, JAM1 draws only the
@@ -1806,13 +1810,14 @@ static BOOL ClipIntersectRects(WORD minX1, WORD minY1, WORD maxX1, WORD maxY1,
  * set (independent of FgPen).  Returns FALSE when nothing is drawn
  * (JAM1|INVERSVID, COMPLEMENT|INVERSVID).
  */
+#define DM_INVERT_ALL(dm) (((dm) & (JAM2 | COMPLEMENT)) == (JAM2 | COMPLEMENT))
 static BOOL gfx_solid_pen(const struct RastPort *rp, BYTE *pen, UBYTE *drawmode)
 {
     UBYTE dm = rp->DrawMode;
 
     if (dm & COMPLEMENT)
     {
-        if (dm & INVERSVID)
+        if ((dm & INVERSVID) && !(dm & JAM2))
             return FALSE;
         *pen = (BYTE)rp->Mask;
         *drawmode = COMPLEMENT;
@@ -2112,7 +2117,9 @@ static void FillRectPattern(struct RastPort *rp, struct BitMap *bm,
                     continue;
 
                 w = multi ? pat[plane * rows + row] : pat[row];
-                if (dm & INVERSVID)
+                if (DM_INVERT_ALL(dm))
+                    w = 0xffff;
+                else if (dm & INVERSVID)
                     w = (UWORD)~w;
                 w32 = ((ULONG)w << 16) | w;
                 fgBit = (fgPen >> plane) & 1;
@@ -2908,7 +2915,11 @@ static LONG _graphics_Text ( register struct GfxBase * GfxBase __asm("a6"),
         ox = (WORD)(minx - left);
         tw = (WORD)(maxx + right - ox + 1);
 
-        if (tw > 0)
+        if (tw > 0 && DM_INVERT_ALL(dm))
+            gfx_fill_rect(rp, (WORD)(rp->cp_x + ox), (WORD)(rp->cp_y - font->tf_Baseline),
+                          (WORD)(rp->cp_x + ox + tw - 1), (WORD)(rp->cp_y - font->tf_Baseline + font->tf_YSize - 1),
+                          (BYTE)fg, COMPLEMENT, FALSE);
+        else if (tw > 0)
         {
             bpr = (WORD)((((tw + 15) >> 4) << 1) + 2);
             if (2 * bpr <= (WORD)sizeof(stackbuf))
@@ -4570,6 +4581,12 @@ static void gfx_template_blit(struct RastPort *rp, const UBYTE *src, LONG xSrc, 
     if (xSize <= 0 || ySize <= 0)
         return;
 
+    if (DM_INVERT_ALL(dm))
+    {
+        gfx_fill_rect(rp, (WORD)xDest, (WORD)yDest, (WORD)(xDest + xSize - 1), (WORD)(yDest + ySize - 1),
+                      (BYTE)fg, COMPLEMENT, FALSE);
+        return;
+    }
 
     for (row = 0; row < ySize; row++)
     {
@@ -4668,7 +4685,9 @@ static VOID _graphics_Draw ( register struct GfxBase * GfxBase __asm("a6"),
         UBYTE fg = complement ? rp->Mask : (UBYTE)rp->FgPen;
         UBYTE bg = (UBYTE)rp->BgPen;
 
-        if (dm & INVERSVID)
+        if (DM_INVERT_ALL(dm))
+            ptrn = 0xffff;
+        else if (dm & INVERSVID)
             ptrn = (UWORD)~ptrn;
 
         /* fast path: horizontal and vertical lines drawn in one pen are
