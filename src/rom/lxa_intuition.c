@@ -1575,6 +1575,11 @@ static void _prop_layout(const struct PropInfo *pi, WORD width, WORD height, str
 
 static struct Gadget *g_active_gadget;
 static struct Window *g_active_window;
+/* the gadget the select button went down on, of any type, until the button is
+ * released.  An active gadget need not be held: string gadgets, and whatever
+ * ActivateGadget() made active. */
+static struct Gadget *g_held_gadget;
+static struct Window *g_held_window;
 
 /* GACT_ACTIVEGADGET tells programs which gadget is active, whether held by the
  * mouse or for the keyboard (AmigaOS 3.1, probe intuition/propdrag) */
@@ -4383,20 +4388,35 @@ static struct Screen *_intuition_resolve_input_screen(struct IntuitionBase *Intu
     return IntuitionBase->FirstScreen;
 }
 
-/* a gadget is held with the select button (a string gadget is active without) */
-static BOOL _gadget_held(void)
+static BOOL _is_string_gadget(const struct Gadget *gad)
 {
-    return g_active_gadget && (g_active_gadget->GadgetType & GTYP_GTYPEMASK) != GTYP_STRGADGET;
+    return (gad->GadgetType & GTYP_GTYPEMASK) == GTYP_STRGADGET;
 }
 
-/* the active string gadget ends: a click elsewhere, or its window is no longer
- * the active one (AmigaOS 3.1, probe intuition/gadactive) */
-static VOID _string_gadget_end(void)
+/* the user holds a gadget, a window or the menus with a mouse button */
+static BOOL _user_holds(void)
+{
+    return g_held_gadget || g_menu_mode || g_dragging_window || g_sizing_window;
+}
+
+/* ... something of this window */
+static BOOL _user_holds_window(const struct Window *window)
+{
+    return (g_held_gadget && g_held_window == window) || (g_menu_mode && g_menu_window == window) ||
+           (g_dragging_window && g_drag_window == window) || (g_sizing_window && g_size_window == window);
+}
+
+/* an active gadget that is not held ends: a click elsewhere, or its window is no
+ * longer the active one (AmigaOS 3.1, probes intuition/gadactive, actgadget) */
+static VOID _active_gadget_end(void)
 {
     struct Gadget *gad = g_active_gadget;
     struct Window *window = g_active_window;
 
-    if (!gad || _gadget_held())
+    if (g_held_gadget)
+        return;
+    _cg_abort_window(NULL);
+    if (!gad)
         return;
     _set_active_gadget(NULL, NULL);
     _string_gadget_leave(window, gad);
@@ -4406,10 +4426,21 @@ static VOID _string_gadget_end(void)
  * activated: that is done when he lets go (autodoc, same probe) */
 static BOOL _activation_waits(struct Window *window)
 {
-    if (!_gadget_held() && !g_menu_mode && !g_dragging_window && !g_sizing_window)
+    if (!_user_holds())
         return FALSE;
     g_activate_later = window;
     return TRUE;
+}
+
+/* he let go, or what he held is gone */
+static VOID _activate_put_off(struct IntuitionBase *IntuitionBase)
+{
+    struct Window *window = g_activate_later;
+
+    if (!window || _activation_waits(window))
+        return;
+    g_activate_later = NULL;
+    _intuition_ActivateWindow(IntuitionBase, window);
 }
 
 /* SELECTDOWN on a string gadget: the cursor goes to the character under the
@@ -4439,14 +4470,14 @@ static VOID _string_gadget_click(struct Window *window, struct Gadget *gad, WORD
     _render_gadget(window, NULL, gad);
 }
 
-static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *IntuitionBase,
-                                                 struct Screen *screen,
-                                                 struct Window *window,
-                                                 WORD mouseX,
-                                                 WORD mouseY,
-                                                 UWORD code,
-                                                 UWORD qualifier,
-                                                 BOOL dispatch_input_device)
+static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
+                                       struct Screen *screen,
+                                       struct Window *window,
+                                       WORD mouseX,
+                                       WORD mouseY,
+                                       UWORD code,
+                                       UWORD qualifier,
+                                       BOOL dispatch_input_device)
 {
     struct InputEvent input_event;
 
@@ -4469,6 +4500,9 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
     if (g_cg_gad && _cg_handleinput(&input_event, mouseX, mouseY))
         return;
 
+    /* the pointer is over no window: what is held ends all the same */
+    if (!window)
+        window = g_dragging_window ? g_drag_window : g_menu_mode ? g_menu_window : NULL;
     if (!window)
         return;
 
@@ -4482,7 +4516,13 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
         DPRINTF(LOG_DEBUG, "_intuition: MouseButton: window=0x%08lx at (%d,%d) size=(%d,%d) rel=(%d,%d)\n",
                 (ULONG)window, window->LeftEdge, window->TopEdge, window->Width, window->Height, relX, relY);
 
-        if (code == SELECTDOWN)
+        if (code == SELECTDOWN && g_held_gadget)
+        {
+            /* a second press without a release: nothing (AmigaOS 3.1, probe
+             * intuition/gadheld) */
+            gadgetUsed = TRUE;
+        }
+        else if (code == SELECTDOWN)
         {
             if (!(window->Flags & WFLG_WINDOWACTIVE))
             {
@@ -4495,16 +4535,23 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
                     relX, relY, (ULONG)gad, (ULONG)window->FirstGadget,
                     gad ? gad->GadgetType : 0xFFFF);
             if (gad != g_active_gadget)
-                _string_gadget_end();
+                _active_gadget_end();
             if (gad)
                 gadgetUsed = TRUE;
             if (gad && _cg_goactive(window, NULL, gad, &input_event, mouseX, mouseY))
             {
                 /* a BOOPSI custom gadget handles the click itself */
+                if (g_cg_gad == gad)
+                {
+                    g_held_gadget = gad;
+                    g_held_window = window;
+                }
             }
-            else if (gad && gad == g_active_gadget)
+            else if (gad && gad == g_active_gadget && _is_string_gadget(gad))
             {
-                /* the string gadget is active already: no second GADGETDOWN */
+                /* active already: no second GADGETDOWN */
+                g_held_gadget = gad;
+                g_held_window = window;
                 _string_gadget_click(window, gad, relX);
             }
             else if (gad)
@@ -4513,10 +4560,14 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
                         gad->GadgetType);
 
                 BOOL held = TRUE;
+                BOOL already = gad == g_active_gadget;      /* by ActivateGadget() */
 
                 _set_active_gadget(gad, window);
+                g_held_gadget = gad;
+                g_held_window = window;
 
-                gad->Flags |= GFLG_SELECTED;
+                if ((gad->GadgetType & GTYP_GTYPEMASK) != GTYP_CUSTOMGADGET)
+                    gad->Flags |= GFLG_SELECTED;
 
                 if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_PROPGADGET)
                 {
@@ -4570,7 +4621,7 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
                     _string_gadget_click(window, gad, relX);
                 }
 
-                if (gad->Activation & GACT_IMMEDIATE)
+                if ((gad->Activation & GACT_IMMEDIATE) && !already)
                 {
                     _post_idcmp_message(window, IDCMP_GADGETDOWN, (UWORD)g_gt_down_code,
                                        qualifier, gad, relX, relY);
@@ -4593,6 +4644,7 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
                     if (gad->Activation & GACT_RELVERIFY)
                         _post_idcmp_message(window, IDCMP_GADGETUP, (UWORD)g_gt_down_code,
                                             qualifier, gad, relX, relY);
+                    g_held_gadget = NULL;
                 }
             }
             else
@@ -4615,7 +4667,12 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
         }
         else if (code == SELECTUP)
         {
-            if (g_active_gadget && g_active_window)
+            if (g_active_gadget && !g_held_gadget)
+            {
+                /* active for the keyboard only, the press was not its */
+                gadgetUsed = TRUE;
+            }
+            else if (g_active_gadget && g_active_window)
             {
                 gadgetUsed = TRUE;
                 struct Gadget *gad = g_active_gadget;
@@ -4855,14 +4912,24 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
         }
         if (move)
             _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
-
-        if (g_activate_later && !_activation_waits(g_activate_later))
-        {
-            window = g_activate_later;
-            g_activate_later = NULL;
-            _intuition_ActivateWindow(IntuitionBase, window);
-        }
     }
+}
+
+static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *IntuitionBase,
+                                                 struct Screen *screen,
+                                                 struct Window *window,
+                                                 WORD mouseX,
+                                                 WORD mouseY,
+                                                 UWORD code,
+                                                 UWORD qualifier,
+                                                 BOOL dispatch_input_device)
+{
+    _intuition_do_mouse_button(IntuitionBase, screen, window, mouseX, mouseY, code, qualifier,
+                               dispatch_input_device);
+    /* only now: RemoveGList() and CloseWindow() may be waiting for it */
+    if (code == SELECTUP)
+        g_held_gadget = NULL;
+    _activate_put_off(IntuitionBase);
 }
 
 /* Menu tracking while the menu button is held: pointer at screen (mouseX, mouseY). */
@@ -5130,7 +5197,7 @@ static VOID _intuition_handle_rawkey_event(struct IntuitionBase *IntuitionBase,
     if (g_cg_gad && _cg_handleinput(&input_event, mouseX, mouseY))
         return;
 
-    if (g_active_gadget && g_active_window && !_gadget_held())
+    if (g_active_gadget && g_active_window && _is_string_gadget(g_active_gadget))
     {
         if (!_handle_string_gadget_key(g_active_gadget, g_active_window, &input_event))
         {
@@ -5138,6 +5205,10 @@ static VOID _intuition_handle_rawkey_event(struct IntuitionBase *IntuitionBase,
         }
         return;
     }
+    /* nobody hears of keys while another gadget is active or the user holds
+     * something (AmigaOS 3.1, probes intuition/gadheld, actgadget) */
+    if (g_active_gadget || _user_holds())
+        return;
 
     /* keys go to the active window, not to the one under the pointer; the
      * others only where a screen has no active window */
@@ -5560,9 +5631,9 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
         return;
     }
 
-    /* the user is let finish with a gadget he holds: the window stays until the
-     * button is released (AmigaOS 3.1, probe intuition/gadactive) */
-    while (g_active_window == window && _gadget_held() && !_input_device_is_task(FindTask(NULL)))
+    /* the user is let finish with what he holds of the window: it stays until
+     * the button is released (AmigaOS 3.1, probes intuition/gadactive, gadheld) */
+    while (_user_holds_window(window) && !_input_device_is_task(FindTask(NULL)))
         WaitTOF();
 
     was_processing_events = g_processing_events;
@@ -5694,6 +5765,7 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
     /* Free the Window structure */
     FreeMem(window, sizeof(struct Window));
 
+    _activate_put_off(IntuitionBase);
     if (reactivate && reactivate != window && !IntuitionBase->ActiveWindow &&
         _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, reactivate))
         _intuition_ActivateWindow(IntuitionBase, reactivate);
@@ -6677,6 +6749,11 @@ static VOID _intuition_clear_window_runtime_state(struct Window *window)
         _set_active_gadget(NULL, NULL);
     }
     _cg_abort_window(window);
+    if (g_held_window == window)
+    {
+        g_held_gadget = NULL;
+        g_held_window = NULL;
+    }
 
     if (g_drag_window == window)
     {
@@ -6722,6 +6799,7 @@ static VOID _intuition_clear_screen_runtime_state(struct IntuitionBase *Intuitio
 
     if (IntuitionBase && IntuitionBase->ActiveWindow && IntuitionBase->ActiveWindow->WScreen == screen)
         IntuitionBase->ActiveWindow = NULL;
+    _activate_put_off(IntuitionBase);
 }
 
 static VOID _intuition_reset_runtime_state(VOID)
@@ -6733,6 +6811,8 @@ static VOID _intuition_reset_runtime_state(VOID)
     g_key_history = 0;
 
     _set_active_gadget(NULL, NULL);
+    g_held_gadget = NULL;
+    g_held_window = NULL;
     g_dragging_window = FALSE;
     g_drag_window = NULL;
     g_drag_start_x = 0;
@@ -8852,13 +8932,15 @@ static void _cg_goinactive(BOOL abort)
     g_cg_win = NULL;
     g_cg_req = NULL;
     if (!window)
-        return;
+        return;     /* (never held then) */
     _cg_ginfo(window, NULL, &gi);
     gpgi.MethodID = GM_GOINACTIVE;
     gpgi.gpgi_GInfo = &gi;
     gpgi.gpgi_Abort = abort ? 1 : 0;
     _custom_gadget_call(gad, (Msg)&gpgi, NULL);
     _cg_ginfo_free(&gi);
+    if (g_held_gadget == gad)
+        g_held_gadget = NULL;
 }
 
 /* the window or the gadget goes away while the gadget is active */
@@ -8946,8 +9028,8 @@ static BOOL _cg_goactive(struct Window *window, struct Requester *req, struct Ga
     g_cg_win = window;
     g_cg_req = req;
     /* GADGETDOWN comes before GM_GOACTIVE's notifications (colorwheel) */
-    if (ie && (gad->Activation & GACT_IMMEDIATE))
-        _post_idcmp_message(window, IDCMP_GADGETDOWN, 0, ie->ie_Qualifier, gad,
+    if (gad->Activation & GACT_IMMEDIATE)
+        _post_idcmp_message(window, IDCMP_GADGETDOWN, 0, ie ? ie->ie_Qualifier : 0, gad,
                             mouseX - window->LeftEdge, mouseY - window->TopEdge);
     _cg_ginfo(window, req, &gi);
     gpi.MethodID = GM_GOACTIVE;
@@ -9042,13 +9124,15 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
         mouseY = (WORD)(mouse_pos & 0xFFFF);
 
         /* an alert is up (DisplayAlert): mouse buttons answer it and
-         * nothing reaches the screens */
+         * nothing reaches the screens, but what the user holds since before
+         * is let go: CloseWindow() may be waiting for that */
         if (g_alert_waiting && event_type == 1)
         {
             UWORD code = (UWORD)(emucall0(EMU_CALL_INT_GET_MOUSE_BTN) & 0xFF);
             if (code == SELECTDOWN || code == MENUDOWN)
                 g_alert_button = code;
-            continue;
+            if (!(code & IECODE_UP_PREFIX) || !_user_holds())
+                continue;
         }
 
         DPRINTF(LOG_DEBUG, "_intuition: ProcessInputEvents: event_type=%ld mouse=(%d,%d)\n",
@@ -11221,7 +11305,7 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
     {
         struct Window *prevActive = IntuitionBase->ActiveWindow;
 
-        _string_gadget_end();
+        _active_gadget_end();
         if (prevActive && prevActive != window)
         {
             prevActive->Flags &= ~WFLG_WINDOWACTIVE;
@@ -13692,7 +13776,7 @@ VOID _intuition_ActivateWindow ( register struct IntuitionBase * IntuitionBase _
     }
     if (_activation_waits(window))
         return;
-    _string_gadget_end();
+    _active_gadget_end();
 
     /* Deactivate the previously active window */
     if (prevActive)
@@ -13760,6 +13844,11 @@ LONG _intuition_ActivateGadget ( register struct IntuitionBase * IntuitionBase _
     if (gadget_type == GTYP_CUSTOMGADGET && (gadget->Activation & GACT_ACTIVEGADGET))
         return FALSE;
 
+    /* not in a window that is not the active one, nor while the user holds
+     * something (AmigaOS 3.1, probe intuition/actgadget) */
+    if ((window && window != IntuitionBase->ActiveWindow) || _user_holds())
+        return FALSE;
+
     /* a BOOPSI gadget becomes the active gadget with GM_GOACTIVE (no
      * input event); another active custom gadget is aborted first */
     if (window && _cg_wants_input(gadget))
@@ -13789,8 +13878,12 @@ LONG _intuition_ActivateGadget ( register struct IntuitionBase * IntuitionBase _
     already = g_active_gadget == gadget;
     _set_active_gadget(gadget, window);
     
+    if (!already && window && (gadget->Activation & GACT_IMMEDIATE))
+        _post_idcmp_message(window, IDCMP_GADGETDOWN, 0, 0, gadget, window->MouseX, window->MouseY);
+    
     /* Mark gadget as selected (active) */
-    gadget->Flags |= GFLG_SELECTED;
+    if (gadget_type == GTYP_STRGADGET)
+        gadget->Flags |= GFLG_SELECTED;
     
     /* For string gadgets, recompute NumChars from current buffer contents.
      * The caller may have modified the buffer (e.g., updateStrGad pattern:

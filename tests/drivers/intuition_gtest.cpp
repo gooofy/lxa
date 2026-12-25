@@ -88,6 +88,8 @@ protected:
                 { "READY: alert 1", LXA_MOUSE_LEFT },
                 { "READY: alert 2", LXA_MOUSE_RIGHT },
                 { "READY: alert 3", LXA_MOUSE_LEFT },
+                { "READY: gadget", LXA_MOUSE_LEFT },     /* held, released in the alert */
+                { "READY: alert 4", LXA_MOUSE_RIGHT },
             };
             char buffer[16384];
             for (const auto &a : alerts) {
@@ -98,9 +100,11 @@ protected:
                 }
                 ASSERT_NE(strstr(buffer, a.ready), nullptr) << "no " << a.ready;
                 RunCyclesWithVBlank(5, 50000);
-                lxa_inject_mouse(100, 50, a.button, LXA_EVENT_MOUSEBUTTON);
+                lxa_inject_mouse(100, 60, a.button, LXA_EVENT_MOUSEBUTTON);
                 RunCyclesWithVBlank(5, 50000);
-                lxa_inject_mouse(100, 50, 0, LXA_EVENT_MOUSEBUTTON);
+                if (strstr(a.ready, "gadget"))
+                    RunFrames(10);
+                lxa_inject_mouse(100, 60, 0, LXA_EVENT_MOUSEBUTTON);
                 RunCyclesWithVBlank(5, 50000);
             }
         } else if (strcmp(name, "IDCMPDeltaMove") == 0) {

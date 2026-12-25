@@ -18,6 +18,7 @@
 #include <inline/intuition.h>
 #include <inline/dos.h>
 
+extern struct ExecBase *SysBase;
 extern struct DosLibrary *DOSBase;
 extern struct IntuitionBase *IntuitionBase;
 
@@ -65,6 +66,25 @@ int main(void)
     } else {
         print("  FAIL: DisplayAlert did not return FALSE for dead-end alerts\n");
         errors++;
+    }
+
+    /* the select button is held on a gadget when the alert comes up and let go
+     * before it is answered: CloseWindow() must not wait for that */
+    {
+        static struct Gadget gad = { NULL, 20, 20, 100, 20, GFLG_GADGHCOMP, GACT_IMMEDIATE | GACT_RELVERIFY, GTYP_BOOLGADGET };
+        static struct NewWindow nw = { 50, 30, 200, 80, 0, 1, IDCMP_GADGETDOWN, WFLG_ACTIVATE, &gad, NULL,
+                                       (UBYTE *)"Alert", NULL, NULL, 0, 0, 0, 0, WBENCHSCREEN };
+        struct Window *w = OpenWindow(&nw);
+
+        if (w) {
+            print("READY: gadget\n");
+            WaitPort(w->UserPort);
+            print("READY: alert 4\n");
+            DisplayAlert(RECOVERY_ALERT, alert_text, 40);
+            CloseWindow(w);
+            print("  OK: the window closed\n");
+        } else
+            errors++;
     }
 
     if (errors == 0) {
