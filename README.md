@@ -153,6 +153,28 @@ lxa [options] [program]
 
 Sound: `[audio] enabled = false` (or `LXA_AUDIO=0`, or `--no-audio`) mutes lxa's host sound output; the emulated audio hardware keeps running, so programs behave the same. Precedence: command line > `config.ini` > `LXA_AUDIO` > default. The interactive `lxa` plays sound by default; liblxa (the test drivers, `pylxa` and the RDD twin/mass runners) is silent unless `LXA_AUDIO=1` or `[audio] enabled = true`.
 
+### Keyboard and Mouse
+
+A key is passed on by its position on the keyboard, and the Amiga keymap decides which character it gives, as on a real Amiga. The host's own layout plays no part: with the default keymap the keys follow the US layout, whatever is printed on them (on a German keyboard the key marked Z types `y`). `SetKeyboard <name>` in the lxa Shell, or `ENV:Sys/input.prefs`, selects another Amiga keymap (from `DEVS:Keymaps`).
+
+| Host key | Amiga key |
+|---|---|
+| Right Ctrl, Menu key, right Super/Windows key | Right Amiga (menu shortcuts) |
+| Left Super/Windows key | Left Amiga |
+| Left Ctrl | Ctrl |
+| Left Alt, right Alt/AltGr | left Alt, right Alt |
+| Insert (or Help) | Help |
+| Delete, Backspace, Esc, Tab, cursor keys, F1-F10 | the same |
+| Numeric keypad | keypad; always digits, Num Lock has no effect |
+| key left of Z (ISO keyboards) | international key 0x30 (`<` `>`) |
+| `\` key, also where it sits beside Return | `\` (0x0D) |
+
+- The Amiga has no F11, F12, Home, End, Page Up, Page Down and Num Lock; these do nothing. The keypad's `(` and `)` need a keyboard that has them.
+- The host's desktop may keep the Super keys and some Alt combinations to itself.
+- A held key repeats at the host's rate.
+- The right mouse button opens the menus, the middle one is passed on, others do nothing.
+- Esc goes to the program. To quit lxa, close its window: closing the last one ends lxa at once, **without asking the program, so save your work first**. The same goes for the window of a whole Amiga screen. If several Amiga windows are open as host windows, closing one is the click on its close gadget.
+
 Examples:
 
 ```bash

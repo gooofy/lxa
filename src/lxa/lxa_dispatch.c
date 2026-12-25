@@ -2731,8 +2731,8 @@ int op_illg(int level)
 
         case EMU_CALL_INT_GET_EVENT_WIN:
         {
-            /* Returns display handle for window that received the event */
-            m68k_set_reg(M68K_REG_D0, display_handle_of(g_last_event.window));
+            /* the Amiga window whose host window was closed (close events) */
+            m68k_set_reg(M68K_REG_D0, g_last_event.amiga_window);
             break;
         }
 

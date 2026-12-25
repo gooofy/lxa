@@ -429,7 +429,7 @@ TEST_F(GadToolsMenuPixelTest, MenuPixelStateDuringDrag) {
     lxa_flush_display();
     const int dropdown = CountContentPixels(0, 12, 220, 75, 0);
     EXPECT_GT(dropdown, closed + 100) << "drop-down visible right after the press";
-    EXPECT_NE(lxa_get_qualifier_state() & 0x4000, 0)
+    EXPECT_NE(lxa_get_qualifier_state() & 0x2000, 0)
         << "IEQUALIFIER_RBUTTON set while the right button is held";
 
     /* hover Print: its sub-menu appears to the right of the drop-down */
@@ -463,7 +463,7 @@ TEST_F(GadToolsMenuPixelTest, MenuPixelStateDuringDrag) {
     RunFrames(5);
     lxa_flush_display();
     EXPECT_LE(CountContentPixels(0, 12, 220, 75, 0), closed + 20);
-    EXPECT_EQ(lxa_get_qualifier_state() & 0x4000, 0) << "button released";
+    EXPECT_EQ(lxa_get_qualifier_state() & 0x2000, 0) << "button released";
     EXPECT_TRUE(lxa_is_running());
 }
 

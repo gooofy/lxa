@@ -9103,6 +9103,8 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
                 input_event.ie_Class = IECLASS_RAWMOUSE;
                 input_event.ie_Code = code;
                 input_event.ie_Qualifier = qualifier;
+                if (qualifier & IEQUALIFIER_RELATIVEMOUSE)      /* ie_X/ie_Y are deltas: none */
+                    input_event.ie_X = input_event.ie_Y = 0;
                 {
                     struct InputEvent *kept = _input_device_dispatch_event(&input_event);
 
@@ -9899,6 +9901,7 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
             
             case 4:  /* Close window request (from host window manager) */
             {
+                window = (struct Window *)emucall0(EMU_CALL_INT_GET_EVENT_WIN);
                 input_event.ie_Class = IECLASS_EVENT;
                 input_event.ie_Code = IECODE_NEWACTIVE;
                 _input_device_dispatch_event(&input_event);

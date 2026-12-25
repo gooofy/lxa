@@ -134,7 +134,36 @@ static int g_event_queue_head = 0;
 static int g_event_queue_tail = 0;
 static int g_mouse_x = 0;
 static int g_mouse_y = 0;
-static int g_last_buttons = 0;  /* Track button state for inject release detection */
+static int g_last_buttons = 0;  /* mouse buttons held: 1 left, 2 right, 4 middle */
+static bool g_mouse_used = false;
+#if HAS_SDL2
+static bool g_menu_key_down = false;
+#endif
+
+/* devices/inputevent.h */
+#define IECODE_UP_PREFIX            0x80
+#define IECODE_LBUTTON              0x68    /* right 0x69, middle 0x6A */
+#define IEQUALIFIER_LSHIFT          0x0001
+#define IEQUALIFIER_RSHIFT          0x0002
+#define IEQUALIFIER_CAPSLOCK        0x0004
+#define IEQUALIFIER_CONTROL         0x0008
+#define IEQUALIFIER_LALT            0x0010
+#define IEQUALIFIER_RALT            0x0020
+#define IEQUALIFIER_LCOMMAND        0x0040
+#define IEQUALIFIER_RCOMMAND        0x0080
+#define IEQUALIFIER_NUMERICPAD      0x0100
+#define IEQUALIFIER_REPEAT          0x0200
+#define IEQUALIFIER_MIDBUTTON       0x1000
+#define IEQUALIFIER_RBUTTON         0x2000
+#define IEQUALIFIER_LEFTBUTTON      0x4000
+#define IEQUALIFIER_RELATIVEMOUSE   0x8000
+#define IEQUALIFIER_BUTTONS         (IEQUALIFIER_LEFTBUTTON | IEQUALIFIER_RBUTTON | IEQUALIFIER_MIDBUTTON)
+
+static int button_qualifier(int buttons)
+{
+    return (buttons & 1 ? IEQUALIFIER_LEFTBUTTON : 0) | (buttons & 2 ? IEQUALIFIER_RBUTTON : 0) |
+           (buttons & 4 ? IEQUALIFIER_MIDBUTTON : 0);
+}
 static int g_delivered_qualifier;
 
 typedef struct display_rect_t
@@ -663,6 +692,7 @@ bool display_init(void)
         g_mouse_x = 0;
         g_mouse_y = 0;
         g_last_buttons = 0;
+        g_mouse_used = false;
         g_delivered_qualifier = 0;
         return true;
     }
@@ -683,6 +713,7 @@ bool display_init(void)
     g_mouse_x = 0;
     g_mouse_y = 0;
     g_last_buttons = 0;
+    g_mouse_used = false;
 
 #if HAS_SDL2
     if (SDL_Init(SDL_INIT_VIDEO) < 0)
@@ -694,6 +725,9 @@ bool display_init(void)
     else
     {
         LPRINTF(LOG_INFO, "display: SDL2 initialized\n");
+        /* raw keys only: with text input on, the host's input method keeps
+         * dead keys and compose sequences to itself */
+        SDL_StopTextInput();
         g_sdl_available = true;
     }
 #else
@@ -732,6 +766,7 @@ void display_shutdown(void)
     g_mouse_x = 0;
     g_mouse_y = 0;
     g_last_buttons = 0;
+    g_mouse_used = false;
 }
 
 /*
@@ -1378,18 +1413,17 @@ static void queue_event(const display_event_t *event)
      * replaces the tail MOUSEMOVE with the latest position so the queue
      * does not overflow.
      *
-     * IMPORTANT: Do NOT coalesce when any mouse button qualifier is set
-     * (IEQUALIFIER_LEFTBUTTON, _RBUTTON, _MIDBUTTON = bits 13-15).
+     * IMPORTANT: Do NOT coalesce when any mouse button qualifier is set.
      * During button-held drags (e.g., RMB menu selection) the Intuition
      * menu tracker needs to see each intermediate position to correctly
      * highlight menu items. */
     if (event->type == DISPLAY_EVENT_MOUSEMOVE &&
-        (event->qualifier & 0xE000) == 0 &&
+        (event->qualifier & IEQUALIFIER_BUTTONS) == 0 &&
         g_event_queue_head != g_event_queue_tail)
     {
         int prev = (g_event_queue_head - 1 + EVENT_QUEUE_SIZE) % EVENT_QUEUE_SIZE;
         if (g_event_queue[prev].type == DISPLAY_EVENT_MOUSEMOVE &&
-            (g_event_queue[prev].qualifier & 0xE000) == 0)
+            (g_event_queue[prev].qualifier & IEQUALIFIER_BUTTONS) == 0)
         {
             g_event_queue[prev] = *event;
             DPRINTF(LOG_DEBUG, "display: queue_event COALESCED mousemove pos=(%d,%d)\n",
@@ -1403,7 +1437,7 @@ static void queue_event(const display_event_t *event)
     {
         g_event_queue[g_event_queue_head] = *event;
         g_event_queue_head = next_head;
-        LPRINTF(LOG_INFO, "display: queue_event type=%d code=0x%x, head=%d tail=%d\n", 
+        DPRINTF(LOG_DEBUG, "display: queue_event type=%d code=0x%x, head=%d tail=%d\n", 
                 event->type, event->button_code, g_event_queue_head, g_event_queue_tail);
     }
     else
@@ -1516,114 +1550,192 @@ void display_get_mouse_pos(int *x, int *y)
     if (y) *y = g_mouse_y;
 }
 
-/*
- * Convert SDL keycode to Amiga rawkey code
- * This is a simplified mapping for common keys
- */
 #if HAS_SDL2
-static int sdl_key_to_rawkey(SDL_Keycode key)
+/*
+ * The Amiga raw key at the position of a host key, -1 for keys the Amiga
+ * keyboard does not have.  SDL's scancodes name positions (after the US
+ * layout), so the host's own layout plays no part: which character a key gives
+ * is up to the Amiga keymap.
+ */
+static int sdl_scancode_to_rawkey(SDL_Scancode sc)
 {
-    /* Amiga rawkey codes (from devices/rawkeycodes.h) */
-    switch (key)
+    switch (sc)
     {
-        /* Letters */
-        case SDLK_a: return 0x20;
-        case SDLK_b: return 0x35;
-        case SDLK_c: return 0x33;
-        case SDLK_d: return 0x22;
-        case SDLK_e: return 0x12;
-        case SDLK_f: return 0x23;
-        case SDLK_g: return 0x24;
-        case SDLK_h: return 0x25;
-        case SDLK_i: return 0x17;
-        case SDLK_j: return 0x26;
-        case SDLK_k: return 0x27;
-        case SDLK_l: return 0x28;
-        case SDLK_m: return 0x37;
-        case SDLK_n: return 0x36;
-        case SDLK_o: return 0x18;
-        case SDLK_p: return 0x19;
-        case SDLK_q: return 0x10;
-        case SDLK_r: return 0x13;
-        case SDLK_s: return 0x21;
-        case SDLK_t: return 0x14;
-        case SDLK_u: return 0x16;
-        case SDLK_v: return 0x34;
-        case SDLK_w: return 0x11;
-        case SDLK_x: return 0x32;
-        case SDLK_y: return 0x15;
-        case SDLK_z: return 0x31;
-        
-        /* Numbers */
-        case SDLK_0: return 0x0A;
-        case SDLK_1: return 0x01;
-        case SDLK_2: return 0x02;
-        case SDLK_3: return 0x03;
-        case SDLK_4: return 0x04;
-        case SDLK_5: return 0x05;
-        case SDLK_6: return 0x06;
-        case SDLK_7: return 0x07;
-        case SDLK_8: return 0x08;
-        case SDLK_9: return 0x09;
-        
-        /* Function keys */
-        case SDLK_F1: return 0x50;
-        case SDLK_F2: return 0x51;
-        case SDLK_F3: return 0x52;
-        case SDLK_F4: return 0x53;
-        case SDLK_F5: return 0x54;
-        case SDLK_F6: return 0x55;
-        case SDLK_F7: return 0x56;
-        case SDLK_F8: return 0x57;
-        case SDLK_F9: return 0x58;
-        case SDLK_F10: return 0x59;
-        
-        /* Special keys */
-        case SDLK_SPACE: return 0x40;
-        case SDLK_BACKSPACE: return 0x41;
-        case SDLK_TAB: return 0x42;
-        case SDLK_RETURN: return 0x44;
-        case SDLK_ESCAPE: return 0x45;
-        case SDLK_DELETE: return 0x46;
-        
-        /* Cursor keys */
-        case SDLK_UP: return 0x4C;
-        case SDLK_DOWN: return 0x4D;
-        case SDLK_RIGHT: return 0x4E;
-        case SDLK_LEFT: return 0x4F;
-        
-        /* Modifiers */
-        case SDLK_LSHIFT: return 0x60;
-        case SDLK_RSHIFT: return 0x61;
-        case SDLK_CAPSLOCK: return 0x62;
-        case SDLK_LCTRL: return 0x63;
-        case SDLK_LALT: return 0x64;
-        case SDLK_RALT: return 0x65;
-        case SDLK_LGUI: return 0x66;  /* Left Amiga */
-        case SDLK_RGUI: return 0x67;  /* Right Amiga */
-        
-        default: return 0xFF;  /* Unknown key */
+        case SDL_SCANCODE_GRAVE:          return 0x00;
+        case SDL_SCANCODE_1:              return 0x01;
+        case SDL_SCANCODE_2:              return 0x02;
+        case SDL_SCANCODE_3:              return 0x03;
+        case SDL_SCANCODE_4:              return 0x04;
+        case SDL_SCANCODE_5:              return 0x05;
+        case SDL_SCANCODE_6:              return 0x06;
+        case SDL_SCANCODE_7:              return 0x07;
+        case SDL_SCANCODE_8:              return 0x08;
+        case SDL_SCANCODE_9:              return 0x09;
+        case SDL_SCANCODE_0:              return 0x0A;
+        case SDL_SCANCODE_MINUS:          return 0x0B;
+        case SDL_SCANCODE_EQUALS:         return 0x0C;
+        case SDL_SCANCODE_BACKSLASH:      return 0x0D;
+
+        case SDL_SCANCODE_Q:              return 0x10;
+        case SDL_SCANCODE_W:              return 0x11;
+        case SDL_SCANCODE_E:              return 0x12;
+        case SDL_SCANCODE_R:              return 0x13;
+        case SDL_SCANCODE_T:              return 0x14;
+        case SDL_SCANCODE_Y:              return 0x15;
+        case SDL_SCANCODE_U:              return 0x16;
+        case SDL_SCANCODE_I:              return 0x17;
+        case SDL_SCANCODE_O:              return 0x18;
+        case SDL_SCANCODE_P:              return 0x19;
+        case SDL_SCANCODE_LEFTBRACKET:    return 0x1A;
+        case SDL_SCANCODE_RIGHTBRACKET:   return 0x1B;
+
+        case SDL_SCANCODE_A:              return 0x20;
+        case SDL_SCANCODE_S:              return 0x21;
+        case SDL_SCANCODE_D:              return 0x22;
+        case SDL_SCANCODE_F:              return 0x23;
+        case SDL_SCANCODE_G:              return 0x24;
+        case SDL_SCANCODE_H:              return 0x25;
+        case SDL_SCANCODE_J:              return 0x26;
+        case SDL_SCANCODE_K:              return 0x27;
+        case SDL_SCANCODE_L:              return 0x28;
+        case SDL_SCANCODE_SEMICOLON:      return 0x29;
+        case SDL_SCANCODE_APOSTROPHE:     return 0x2A;
+        case SDL_SCANCODE_NONUSHASH:      return 0x2B;   /* international: beside Return */
+
+        case SDL_SCANCODE_NONUSBACKSLASH: return 0x30;   /* international: beside left Shift */
+        case SDL_SCANCODE_Z:              return 0x31;
+        case SDL_SCANCODE_X:              return 0x32;
+        case SDL_SCANCODE_C:              return 0x33;
+        case SDL_SCANCODE_V:              return 0x34;
+        case SDL_SCANCODE_B:              return 0x35;
+        case SDL_SCANCODE_N:              return 0x36;
+        case SDL_SCANCODE_M:              return 0x37;
+        case SDL_SCANCODE_COMMA:          return 0x38;
+        case SDL_SCANCODE_PERIOD:         return 0x39;
+        case SDL_SCANCODE_SLASH:          return 0x3A;
+
+        case SDL_SCANCODE_SPACE:          return 0x40;
+        case SDL_SCANCODE_BACKSPACE:      return 0x41;
+        case SDL_SCANCODE_TAB:            return 0x42;
+        case SDL_SCANCODE_RETURN:         return 0x44;
+        case SDL_SCANCODE_ESCAPE:         return 0x45;
+        case SDL_SCANCODE_DELETE:         return 0x46;
+        case SDL_SCANCODE_UP:             return 0x4C;
+        case SDL_SCANCODE_DOWN:           return 0x4D;
+        case SDL_SCANCODE_RIGHT:          return 0x4E;
+        case SDL_SCANCODE_LEFT:           return 0x4F;
+        case SDL_SCANCODE_F1:             return 0x50;
+        case SDL_SCANCODE_F2:             return 0x51;
+        case SDL_SCANCODE_F3:             return 0x52;
+        case SDL_SCANCODE_F4:             return 0x53;
+        case SDL_SCANCODE_F5:             return 0x54;
+        case SDL_SCANCODE_F6:             return 0x55;
+        case SDL_SCANCODE_F7:             return 0x56;
+        case SDL_SCANCODE_F8:             return 0x57;
+        case SDL_SCANCODE_F9:             return 0x58;
+        case SDL_SCANCODE_F10:            return 0x59;
+        case SDL_SCANCODE_HELP:
+        case SDL_SCANCODE_INSERT:         return 0x5F;   /* Help sits beside Del on the Amiga */
+
+        case SDL_SCANCODE_KP_0:           return 0x0F;
+        case SDL_SCANCODE_KP_1:           return 0x1D;
+        case SDL_SCANCODE_KP_2:           return 0x1E;
+        case SDL_SCANCODE_KP_3:           return 0x1F;
+        case SDL_SCANCODE_KP_4:           return 0x2D;
+        case SDL_SCANCODE_KP_5:           return 0x2E;
+        case SDL_SCANCODE_KP_6:           return 0x2F;
+        case SDL_SCANCODE_KP_PERIOD:      return 0x3C;
+        case SDL_SCANCODE_KP_7:           return 0x3D;
+        case SDL_SCANCODE_KP_8:           return 0x3E;
+        case SDL_SCANCODE_KP_9:           return 0x3F;
+        case SDL_SCANCODE_KP_ENTER:       return 0x43;
+        case SDL_SCANCODE_KP_MINUS:       return 0x4A;
+        case SDL_SCANCODE_KP_LEFTPAREN:   return 0x5A;
+        case SDL_SCANCODE_KP_RIGHTPAREN:  return 0x5B;
+        case SDL_SCANCODE_KP_DIVIDE:      return 0x5C;
+        case SDL_SCANCODE_KP_MULTIPLY:    return 0x5D;
+        case SDL_SCANCODE_KP_PLUS:        return 0x5E;
+
+        case SDL_SCANCODE_LSHIFT:         return 0x60;
+        case SDL_SCANCODE_RSHIFT:         return 0x61;
+        case SDL_SCANCODE_CAPSLOCK:       return 0x62;
+        case SDL_SCANCODE_LCTRL:          return 0x63;
+        case SDL_SCANCODE_LALT:           return 0x64;
+        case SDL_SCANCODE_RALT:           return 0x65;
+        case SDL_SCANCODE_LGUI:           return 0x66;
+        case SDL_SCANCODE_RGUI:
+        case SDL_SCANCODE_RCTRL:                         /* many keyboards have no right GUI key */
+        case SDL_SCANCODE_APPLICATION:    return 0x67;
+
+        default:                          return -1;
     }
 }
 
-/*
- * Convert SDL key modifiers to Amiga qualifier bits
- */
-static int sdl_mod_to_qualifier(uint16_t mod)
+static bool rawkey_is_keypad(int rawkey)
+{
+    return rawkey == 0x0F || (rawkey >= 0x1D && rawkey <= 0x1F) || (rawkey >= 0x2D && rawkey <= 0x2F) ||
+           (rawkey >= 0x3C && rawkey <= 0x3F) || rawkey == 0x43 || rawkey == 0x4A ||
+           (rawkey >= 0x5A && rawkey <= 0x5E);
+}
+
+/* what the mouse adds to the qualifier of every event, keys included: the
+ * buttons held, and IEQUALIFIER_RELATIVEMOUSE once it was used (read on
+ * AmigaOS 3.1 with a real mouse, see hostinput_gtest) */
+static int mouse_qualifier(void)
+{
+    return button_qualifier(g_last_buttons) | (g_mouse_used ? IEQUALIFIER_RELATIVEMOUSE : 0);
+}
+
+/* the qualifier keys held, from SDL's modifiers.  SDL has none for the menu key. */
+static int sdl_mod_to_qualifier(int mod)
 {
     int qual = 0;
-    
-    /* IEQUALIFIER bits from devices/inputevent.h */
-    if (mod & KMOD_LSHIFT) qual |= 0x0001;  /* IEQUALIFIER_LSHIFT */
-    if (mod & KMOD_RSHIFT) qual |= 0x0002;  /* IEQUALIFIER_RSHIFT */
-    if (mod & KMOD_CAPS)   qual |= 0x0004;  /* IEQUALIFIER_CAPSLOCK */
-    if (mod & KMOD_CTRL)   qual |= 0x0008;  /* IEQUALIFIER_CONTROL */
-    if (mod & KMOD_LALT)   qual |= 0x0010;  /* IEQUALIFIER_LALT */
-    if (mod & KMOD_RALT)   qual |= 0x0020;  /* IEQUALIFIER_RALT */
-    if (mod & KMOD_LGUI)   qual |= 0x0040;  /* IEQUALIFIER_LCOMMAND */
-    if (mod & KMOD_RGUI)   qual |= 0x0080;  /* IEQUALIFIER_RCOMMAND */
-    
-    return qual;
+
+    if (mod & KMOD_LSHIFT)              qual |= IEQUALIFIER_LSHIFT;
+    if (mod & KMOD_RSHIFT)              qual |= IEQUALIFIER_RSHIFT;
+    if (mod & KMOD_CAPS)                qual |= IEQUALIFIER_CAPSLOCK;
+    if (mod & KMOD_LCTRL)               qual |= IEQUALIFIER_CONTROL;
+    if (mod & KMOD_LALT)                qual |= IEQUALIFIER_LALT;
+    if (mod & (KMOD_RALT | KMOD_MODE))  qual |= IEQUALIFIER_RALT;      /* KMOD_MODE: AltGr */
+    if (mod & KMOD_LGUI)                qual |= IEQUALIFIER_LCOMMAND;
+    if (mod & (KMOD_RGUI | KMOD_RCTRL)) qual |= IEQUALIFIER_RCOMMAND;
+    if (g_menu_key_down)                qual |= IEQUALIFIER_RCOMMAND;
+
+    return qual | mouse_qualifier();
+}
+
+/* Key event of the host window -> raw key event.  False: nothing to queue. */
+static bool sdl_key_event(const SDL_KeyboardEvent *key, display_event_t *ev)
+{
+    int rawkey = sdl_scancode_to_rawkey(key->keysym.scancode);
+    bool down = key->type == SDL_KEYDOWN;
+
+    if (rawkey < 0)
+        return false;
+    if (rawkey >= 0x60 && key->repeat)          /* qualifier keys do not repeat */
+        return false;
+    if (key->keysym.scancode == SDL_SCANCODE_APPLICATION)
+        g_menu_key_down = down;
+    if (rawkey == 0x62)
+    {
+        /* the Amiga's Caps Lock reports going on and going off, not the
+         * key's two ways */
+        if (!down)
+            return false;
+        down = (key->keysym.mod & KMOD_CAPS) != 0;
+    }
+
+    ev->type = DISPLAY_EVENT_KEY;
+    ev->rawkey = down ? rawkey : rawkey | IECODE_UP_PREFIX;
+    ev->button_down = down;
+    ev->qualifier = sdl_mod_to_qualifier(key->keysym.mod);
+    if (rawkey_is_keypad(rawkey))
+        ev->qualifier |= IEQUALIFIER_NUMERICPAD;
+    if (key->repeat)                            /* the host repeats held keys, lxa does not */
+        ev->qualifier |= IEQUALIFIER_REPEAT;
+    ev->mouse_x = g_mouse_x;
+    ev->mouse_y = g_mouse_y;
+    return true;
 }
 #endif
 
@@ -1656,12 +1768,21 @@ bool display_poll_events(void)
             case SDL_WINDOWEVENT:
                 if (event.window.event == SDL_WINDOWEVENT_CLOSE)
                 {
-                    disp_event.type = DISPLAY_EVENT_CLOSEWINDOW;
+                    /* the close button: IDCMP_CLOSEWINDOW for the Amiga window
+                     * shown there; a window that shows a whole screen ends lxa,
+                     * as closing the last window does (SDL_QUIT) */
+                    display_window_t *win = display_window_from_sdl_id(event.window.windowID);
+
+                    disp_event.type = win ? DISPLAY_EVENT_CLOSEWINDOW : DISPLAY_EVENT_QUIT;
+                    disp_event.amiga_window = win ? win->amiga_window_ptr : 0;
                     queue_event(&disp_event);
+                    if (!win)
+                        return true;
                 }
                 break;
 
             case SDL_MOUSEMOTION:
+                g_mouse_used = true;
                 disp_event.type = DISPLAY_EVENT_MOUSEMOVE;
                 disp_event.qualifier = sdl_mod_to_qualifier(SDL_GetModState());
 
@@ -1685,8 +1806,24 @@ bool display_poll_events(void)
 
             case SDL_MOUSEBUTTONDOWN:
             case SDL_MOUSEBUTTONUP:
+            {
+                int bit;    /* as in g_last_buttons */
+
+                switch (event.button.button)
+                {
+                    case SDL_BUTTON_LEFT:   bit = 0; break;
+                    case SDL_BUTTON_RIGHT:  bit = 1; break;
+                    case SDL_BUTTON_MIDDLE: bit = 2; break;
+                    default:                continue;   /* no such button on the Amiga */
+                }
+                g_mouse_used = true;
                 disp_event.type = DISPLAY_EVENT_MOUSEBUTTON;
                 disp_event.button_down = (event.type == SDL_MOUSEBUTTONDOWN);
+                if (disp_event.button_down)
+                    g_last_buttons |= 1 << bit;
+                else
+                    g_last_buttons &= ~(1 << bit);
+                disp_event.button_code = (IECODE_LBUTTON + bit) | (disp_event.button_down ? 0 : IECODE_UP_PREFIX);
                 disp_event.qualifier = sdl_mod_to_qualifier(SDL_GetModState());
 
                 if (g_rootless_mode)
@@ -1704,72 +1841,14 @@ bool display_poll_events(void)
 
                 g_mouse_x = disp_event.mouse_x;
                 g_mouse_y = disp_event.mouse_y;
-                
-                /* Map SDL button to Amiga IECODE */
-                /* IECODE_LBUTTON = 0x68, IECODE_RBUTTON = 0x69, IECODE_MBUTTON = 0x6A */
-                /* IECODE_UP_PREFIX = 0x80 (added when button released) */
-                switch (event.button.button)
-                {
-                    case SDL_BUTTON_LEFT:
-                        disp_event.button_code = 0x68;
-                        break;
-                    case SDL_BUTTON_RIGHT:
-                        disp_event.button_code = 0x69;
-                        break;
-                    case SDL_BUTTON_MIDDLE:
-                        disp_event.button_code = 0x6A;
-                        break;
-                    default:
-                        disp_event.button_code = 0x68;
-                        break;
-                }
-                if (!disp_event.button_down)
-                {
-                    disp_event.button_code |= 0x80;  /* IECODE_UP_PREFIX */
-                }
-                
-                /* Set qualifier bits for button state */
-                if (event.button.button == SDL_BUTTON_LEFT)
-                {
-                    if (disp_event.button_down)
-                        disp_event.qualifier |= 0x8000;  /* IEQUALIFIER_LEFTBUTTON */
-                }
-                else if (event.button.button == SDL_BUTTON_RIGHT)
-                {
-                    if (disp_event.button_down)
-                        disp_event.qualifier |= 0x4000;  /* IEQUALIFIER_RBUTTON */
-                }
-                else if (event.button.button == SDL_BUTTON_MIDDLE)
-                {
-                    if (disp_event.button_down)
-                        disp_event.qualifier |= 0x2000;  /* IEQUALIFIER_MIDBUTTON */
-                }
-                
                 queue_event(&disp_event);
                 break;
+            }
 
             case SDL_KEYDOWN:
             case SDL_KEYUP:
-                disp_event.type = DISPLAY_EVENT_KEY;
-                disp_event.rawkey = sdl_key_to_rawkey(event.key.keysym.sym);
-                disp_event.button_down = (event.type == SDL_KEYDOWN);
-                disp_event.qualifier = sdl_mod_to_qualifier(event.key.keysym.mod);
-                disp_event.mouse_x = g_mouse_x;
-                disp_event.mouse_y = g_mouse_y;
-                
-                /* Add IECODE_UP_PREFIX for key release */
-                if (!disp_event.button_down)
-                {
-                    disp_event.rawkey |= 0x80;
-                }
-                
-                /* Check for escape to quit */
-                if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE)
-                {
-                    return true;
-                }
-                
-                queue_event(&disp_event);
+                if (sdl_key_event(&event.key, &disp_event))
+                    queue_event(&disp_event);
                 break;
         }
     }
@@ -2747,48 +2826,16 @@ bool display_inject_mouse(int x, int y, int buttons, display_event_type_t event_
         LPRINTF(LOG_DEBUG, "display: inject_mouse button: last=0x%x cur=0x%x pressed=0x%x released=0x%x\n",
                 g_last_buttons, buttons, pressed, released);
         
-        if (pressed)
+        if (pressed || released)
         {
-            /* Button pressed */
-            if (pressed & 0x01)
-            {
-                event.button_code = 0x68;  /* IECODE_LBUTTON */
-                event.qualifier = 0x8000;   /* IEQUALIFIER_LEFTBUTTON */
-            }
-            else if (pressed & 0x02)
-            {
-                event.button_code = 0x69;  /* IECODE_RBUTTON */
-                event.qualifier = 0x4000;   /* IEQUALIFIER_RBUTTON */
-            }
-            else if (pressed & 0x04)
-            {
-                event.button_code = 0x6A;  /* IECODE_MBUTTON */
-                event.qualifier = 0x2000;   /* IEQUALIFIER_MIDBUTTON */
-            }
-            event.button_down = true;
+            int changed = pressed ? pressed : released;
+            int bit = changed & 1 ? 0 : changed & 2 ? 1 : 2;
+
+            event.button_down = pressed != 0;
+            event.button_code = (IECODE_LBUTTON + bit) | (pressed ? 0 : IECODE_UP_PREFIX);
         }
-        else if (released)
-        {
-            /* Button released - add IECODE_UP_PREFIX (0x80) */
-            if (released & 0x01)
-            {
-                event.button_code = 0x68 | 0x80;  /* IECODE_LBUTTON | UP */
-            }
-            else if (released & 0x02)
-            {
-                event.button_code = 0x69 | 0x80;  /* IECODE_RBUTTON | UP */
-            }
-            else if (released & 0x04)
-            {
-                event.button_code = 0x6A | 0x80;  /* IECODE_MBUTTON | UP */
-            }
-            event.button_down = false;
-            /* Keep qualifier showing buttons still held */
-            if (buttons & 0x01) event.qualifier |= 0x8000;
-            if (buttons & 0x02) event.qualifier |= 0x4000;
-            if (buttons & 0x04) event.qualifier |= 0x2000;
-        }
-        
+        event.qualifier = IEQUALIFIER_RELATIVEMOUSE | button_qualifier(buttons);
+
         /* Update button state tracking */
         g_last_buttons = buttons;
     }
@@ -2798,9 +2845,7 @@ bool display_inject_mouse(int x, int y, int buttons, display_event_type_t event_
      * distinguish idle pointer movement from button-held drags. */
     if (event_type == DISPLAY_EVENT_MOUSEMOVE)
     {
-        if (g_last_buttons & 0x01) event.qualifier |= 0x8000;  /* IEQUALIFIER_LEFTBUTTON */
-        if (g_last_buttons & 0x02) event.qualifier |= 0x4000;  /* IEQUALIFIER_RBUTTON */
-        if (g_last_buttons & 0x04) event.qualifier |= 0x2000;  /* IEQUALIFIER_MIDBUTTON */
+        event.qualifier |= button_qualifier(g_last_buttons);
     }
 
     queue_event(&event);

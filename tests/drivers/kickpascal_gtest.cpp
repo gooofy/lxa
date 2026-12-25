@@ -332,7 +332,7 @@ TEST_F(KickPascalTest, ZMenuBarRMBDragSurvivesWithoutPanic) {
     ASSERT_TRUE(lxa_get_menu_rect(0, 0, 0, -1, &ix, &iy, &iw, &ih));
     ASSERT_TRUE(lxa_inject_drag_begin(tx + tw / 2, ty + th / 2, LXA_MOUSE_RIGHT));
     ASSERT_TRUE(lxa_inject_drag_step(ix + iw / 2, iy + ih / 2));
-    EXPECT_NE(lxa_get_qualifier_state() & 0x4000, 0) << "menu button held during the drag";
+    EXPECT_NE(lxa_get_qualifier_state() & 0x2000, 0) << "menu button held during the drag";
     ASSERT_TRUE(lxa_inject_drag_end(tx + tw / 2, ty + th / 2));
     RunFrames(10);
     lxa_flush_display();

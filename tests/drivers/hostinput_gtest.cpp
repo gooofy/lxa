@@ -1,0 +1,380 @@
+/**
+ * hostinput_gtest.cpp - keyboard and mouse as the host window delivers them
+ *
+ * Every other driver injects Amiga raw keys.  This one pushes SDL events
+ * (SDL's dummy video driver, no window on the desktop) through
+ * display_poll_events(), the code a person's keyboard and mouse go through.
+ *
+ * The expected qualifiers were read on AmigaOS 3.1 with keys and buttons
+ * pressed at the emulated machine's own keyboard and mouse: a button counts
+ * in every event while it is held, IEQUALIFIER_RELATIVEMOUSE stays set once
+ * the mouse was used, repeats of a held key carry IEQUALIFIER_REPEAT,
+ * qualifier keys do not repeat and Caps Lock sends one code for "on" and
+ * one for "off".
+ */
+
+#include "lxa_test.h"
+
+#include <SDL.h>
+
+extern "C" {
+#include "display.h"
+}
+
+using namespace lxa::testing;
+
+namespace {
+
+constexpr int kRelative = 0x8000, kLeft = 0x4000, kRight = 0x2000, kMiddle = 0x1000;
+constexpr int kRepeat = 0x0200, kKeypad = 0x0100;
+
+void PushKey(SDL_Scancode sc, bool down, int mod = KMOD_NONE, bool repeat = false)
+{
+    SDL_Event e;
+
+    SDL_zero(e);
+    e.type = down ? SDL_KEYDOWN : SDL_KEYUP;
+    e.key.state = down ? SDL_PRESSED : SDL_RELEASED;
+    e.key.repeat = repeat;
+    e.key.keysym.scancode = sc;
+    /* what the host's own layout makes of the key must not matter */
+    e.key.keysym.sym = SDLK_UNKNOWN;
+    e.key.keysym.mod = static_cast<Uint16>(mod);
+    ASSERT_EQ(SDL_PushEvent(&e), 1);
+}
+
+void PushButton(int button, bool down, int x = 10, int y = 10)
+{
+    SDL_Event e;
+
+    SDL_zero(e);
+    e.type = down ? SDL_MOUSEBUTTONDOWN : SDL_MOUSEBUTTONUP;
+    e.button.state = down ? SDL_PRESSED : SDL_RELEASED;
+    e.button.button = static_cast<Uint8>(button);
+    e.button.clicks = 1;
+    e.button.x = x;
+    e.button.y = y;
+    ASSERT_EQ(SDL_PushEvent(&e), 1);
+}
+
+void PushMotion(int x, int y)
+{
+    SDL_Event e;
+
+    SDL_zero(e);
+    e.type = SDL_MOUSEMOTION;
+    e.motion.x = x;
+    e.motion.y = y;
+    ASSERT_EQ(SDL_PushEvent(&e), 1);
+}
+
+/* the close button of a host window that is not the last one */
+void PushClose(Uint32 window)
+{
+    SDL_Event e;
+
+    SDL_zero(e);
+    e.type = SDL_WINDOWEVENT;
+    e.window.event = SDL_WINDOWEVENT_CLOSE;
+    e.window.windowID = window;
+    ASSERT_EQ(SDL_PushEvent(&e), 1);
+}
+
+Uint32 HostWindow(const char *title)
+{
+    for (Uint32 id = 1; id < 1000; id++) {
+        SDL_Window *w = SDL_GetWindowFromID(id);
+        if (w && !strcmp(SDL_GetWindowTitle(w), title))
+            return id;
+    }
+    return 0;
+}
+
+/* the events lxa queued, one per line: "key 20 0001", "button 68 c000", ... */
+std::string Queued(bool *quit = nullptr)
+{
+    std::string out;
+    display_event_t ev;
+    bool q = display_poll_events();
+
+    if (quit)
+        *quit = q;
+    while (display_get_event(&ev)) {
+        char line[64];
+        const char *kind = ev.type == DISPLAY_EVENT_KEY ? "key" : ev.type == DISPLAY_EVENT_MOUSEBUTTON ? "button" :
+                           ev.type == DISPLAY_EVENT_MOUSEMOVE ? "move" : ev.type == DISPLAY_EVENT_CLOSEWINDOW ? "close" :
+                           ev.type == DISPLAY_EVENT_QUIT ? "quit" : "other";
+        snprintf(line, sizeof(line), "%s %02x %04x\n", kind,
+                 ev.type == DISPLAY_EVENT_KEY ? ev.rawkey : ev.button_code, ev.qualifier);
+        out += line;
+    }
+    return out;
+}
+
+std::string Line(const char *kind, int code, int qualifier)
+{
+    char line[64];
+
+    snprintf(line, sizeof(line), "%s %02x %04x\n", kind, code, qualifier);
+    return line;
+}
+
+} // namespace
+
+class HostInputTest : public LxaTest {
+protected:
+    void SetUp() override
+    {
+        setenv("SDL_VIDEODRIVER", "dummy", 1);
+        setenv("SDL_AUDIODRIVER", "dummy", 1);
+        config.headless = false;
+        LxaTest::SetUp();
+        ASSERT_TRUE(display_available());
+        SDL_SetModState(KMOD_NONE);
+        SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
+        Queued();
+    }
+
+    void TypeKey(SDL_Scancode sc, bool shift)
+    {
+        int mod = shift ? KMOD_LSHIFT : KMOD_NONE;
+
+        if (shift)
+            PushKey(SDL_SCANCODE_LSHIFT, true, mod);
+        PushKey(sc, true, mod);
+        PushKey(sc, false, mod);
+        if (shift)
+            PushKey(SDL_SCANCODE_LSHIFT, false);
+        RunFrames(2);
+    }
+
+    /* the keys a person presses on a US keyboard for the text */
+    void Type(const std::string &text)
+    {
+        static const struct { const char *chars; SDL_Scancode sc; } keys[] = {
+            {"`~", SDL_SCANCODE_GRAVE}, {"1!", SDL_SCANCODE_1}, {"2@", SDL_SCANCODE_2}, {"3#", SDL_SCANCODE_3},
+            {"4$", SDL_SCANCODE_4}, {"5%", SDL_SCANCODE_5}, {"6^", SDL_SCANCODE_6}, {"7&", SDL_SCANCODE_7},
+            {"8*", SDL_SCANCODE_8}, {"9(", SDL_SCANCODE_9}, {"0)", SDL_SCANCODE_0}, {"-_", SDL_SCANCODE_MINUS},
+            {"=+", SDL_SCANCODE_EQUALS}, {"\\|", SDL_SCANCODE_BACKSLASH}, {"[{", SDL_SCANCODE_LEFTBRACKET},
+            {"]}", SDL_SCANCODE_RIGHTBRACKET}, {";:", SDL_SCANCODE_SEMICOLON}, {"'\"", SDL_SCANCODE_APOSTROPHE},
+            {",<", SDL_SCANCODE_COMMA}, {".>", SDL_SCANCODE_PERIOD}, {"/?", SDL_SCANCODE_SLASH},
+            {" ", SDL_SCANCODE_SPACE}, {"\n", SDL_SCANCODE_RETURN},
+        };
+
+        for (char c : text) {
+            bool found = false;
+
+            if (isalpha(static_cast<unsigned char>(c))) {
+                TypeKey(static_cast<SDL_Scancode>(SDL_SCANCODE_A + (tolower(c) - 'a')), isupper(c) != 0);
+                continue;
+            }
+            for (const auto &k : keys)
+                for (int shift = 0; shift < 2 && k.chars[shift]; shift++)
+                    if (k.chars[shift] == c) {
+                        TypeKey(k.sc, shift != 0);
+                        found = true;
+                    }
+            ASSERT_TRUE(found) << "no key for '" << c << "'";
+        }
+    }
+
+    bool WaitForOutput(const char *text)
+    {
+        EmuDeadline d(20000);
+
+        while (GetOutput().find(text) == std::string::npos) {
+            if (d.Expired())
+                return false;
+            RunFrames(1);
+        }
+        return true;
+    }
+};
+
+/* every key of the Amiga keyboard that a PC keyboard has, by position */
+TEST_F(HostInputTest, KeysByPosition)
+{
+    static const struct { SDL_Scancode sc; int rawkey; int qualifier; } keys[] = {
+        {SDL_SCANCODE_GRAVE, 0x00, 0}, {SDL_SCANCODE_1, 0x01, 0}, {SDL_SCANCODE_2, 0x02, 0}, {SDL_SCANCODE_3, 0x03, 0},
+        {SDL_SCANCODE_4, 0x04, 0}, {SDL_SCANCODE_5, 0x05, 0}, {SDL_SCANCODE_6, 0x06, 0}, {SDL_SCANCODE_7, 0x07, 0},
+        {SDL_SCANCODE_8, 0x08, 0}, {SDL_SCANCODE_9, 0x09, 0}, {SDL_SCANCODE_0, 0x0A, 0}, {SDL_SCANCODE_MINUS, 0x0B, 0},
+        {SDL_SCANCODE_EQUALS, 0x0C, 0}, {SDL_SCANCODE_BACKSLASH, 0x0D, 0},
+        {SDL_SCANCODE_Q, 0x10, 0}, {SDL_SCANCODE_W, 0x11, 0}, {SDL_SCANCODE_E, 0x12, 0}, {SDL_SCANCODE_R, 0x13, 0},
+        {SDL_SCANCODE_T, 0x14, 0}, {SDL_SCANCODE_Y, 0x15, 0}, {SDL_SCANCODE_U, 0x16, 0}, {SDL_SCANCODE_I, 0x17, 0},
+        {SDL_SCANCODE_O, 0x18, 0}, {SDL_SCANCODE_P, 0x19, 0}, {SDL_SCANCODE_LEFTBRACKET, 0x1A, 0},
+        {SDL_SCANCODE_RIGHTBRACKET, 0x1B, 0},
+        {SDL_SCANCODE_A, 0x20, 0}, {SDL_SCANCODE_S, 0x21, 0}, {SDL_SCANCODE_D, 0x22, 0}, {SDL_SCANCODE_F, 0x23, 0},
+        {SDL_SCANCODE_G, 0x24, 0}, {SDL_SCANCODE_H, 0x25, 0}, {SDL_SCANCODE_J, 0x26, 0}, {SDL_SCANCODE_K, 0x27, 0},
+        {SDL_SCANCODE_L, 0x28, 0}, {SDL_SCANCODE_SEMICOLON, 0x29, 0}, {SDL_SCANCODE_APOSTROPHE, 0x2A, 0},
+        {SDL_SCANCODE_NONUSHASH, 0x2B, 0}, {SDL_SCANCODE_NONUSBACKSLASH, 0x30, 0},
+        {SDL_SCANCODE_Z, 0x31, 0}, {SDL_SCANCODE_X, 0x32, 0}, {SDL_SCANCODE_C, 0x33, 0}, {SDL_SCANCODE_V, 0x34, 0},
+        {SDL_SCANCODE_B, 0x35, 0}, {SDL_SCANCODE_N, 0x36, 0}, {SDL_SCANCODE_M, 0x37, 0}, {SDL_SCANCODE_COMMA, 0x38, 0},
+        {SDL_SCANCODE_PERIOD, 0x39, 0}, {SDL_SCANCODE_SLASH, 0x3A, 0},
+        {SDL_SCANCODE_SPACE, 0x40, 0}, {SDL_SCANCODE_BACKSPACE, 0x41, 0}, {SDL_SCANCODE_TAB, 0x42, 0},
+        {SDL_SCANCODE_RETURN, 0x44, 0}, {SDL_SCANCODE_ESCAPE, 0x45, 0}, {SDL_SCANCODE_DELETE, 0x46, 0},
+        {SDL_SCANCODE_UP, 0x4C, 0}, {SDL_SCANCODE_DOWN, 0x4D, 0}, {SDL_SCANCODE_RIGHT, 0x4E, 0}, {SDL_SCANCODE_LEFT, 0x4F, 0},
+        {SDL_SCANCODE_F1, 0x50, 0}, {SDL_SCANCODE_F2, 0x51, 0}, {SDL_SCANCODE_F3, 0x52, 0}, {SDL_SCANCODE_F4, 0x53, 0},
+        {SDL_SCANCODE_F5, 0x54, 0}, {SDL_SCANCODE_F6, 0x55, 0}, {SDL_SCANCODE_F7, 0x56, 0}, {SDL_SCANCODE_F8, 0x57, 0},
+        {SDL_SCANCODE_F9, 0x58, 0}, {SDL_SCANCODE_F10, 0x59, 0},
+        {SDL_SCANCODE_HELP, 0x5F, 0}, {SDL_SCANCODE_INSERT, 0x5F, 0},   /* a PC has no Help key */
+        {SDL_SCANCODE_KP_0, 0x0F, kKeypad}, {SDL_SCANCODE_KP_1, 0x1D, kKeypad}, {SDL_SCANCODE_KP_2, 0x1E, kKeypad},
+        {SDL_SCANCODE_KP_3, 0x1F, kKeypad}, {SDL_SCANCODE_KP_4, 0x2D, kKeypad}, {SDL_SCANCODE_KP_5, 0x2E, kKeypad},
+        {SDL_SCANCODE_KP_6, 0x2F, kKeypad}, {SDL_SCANCODE_KP_7, 0x3D, kKeypad}, {SDL_SCANCODE_KP_8, 0x3E, kKeypad},
+        {SDL_SCANCODE_KP_9, 0x3F, kKeypad}, {SDL_SCANCODE_KP_PERIOD, 0x3C, kKeypad}, {SDL_SCANCODE_KP_ENTER, 0x43, kKeypad},
+        {SDL_SCANCODE_KP_MINUS, 0x4A, kKeypad}, {SDL_SCANCODE_KP_PLUS, 0x5E, kKeypad},
+        {SDL_SCANCODE_KP_DIVIDE, 0x5C, kKeypad}, {SDL_SCANCODE_KP_MULTIPLY, 0x5D, kKeypad},
+        {SDL_SCANCODE_KP_LEFTPAREN, 0x5A, kKeypad}, {SDL_SCANCODE_KP_RIGHTPAREN, 0x5B, kKeypad},
+    };
+
+    for (const auto &k : keys) {
+        PushKey(k.sc, true);
+        PushKey(k.sc, false);
+        EXPECT_EQ(Queued(), Line("key", k.rawkey, k.qualifier) + Line("key", k.rawkey | 0x80, k.qualifier))
+            << SDL_GetScancodeName(k.sc);
+    }
+}
+
+TEST_F(HostInputTest, QualifierKeys)
+{
+    static const struct { SDL_Scancode sc; int mod; int rawkey; int qualifier; } keys[] = {
+        {SDL_SCANCODE_LSHIFT, KMOD_LSHIFT, 0x60, 0x0001}, {SDL_SCANCODE_RSHIFT, KMOD_RSHIFT, 0x61, 0x0002},
+        {SDL_SCANCODE_LCTRL, KMOD_LCTRL, 0x63, 0x0008}, {SDL_SCANCODE_LALT, KMOD_LALT, 0x64, 0x0010},
+        {SDL_SCANCODE_RALT, KMOD_RALT, 0x65, 0x0020}, {SDL_SCANCODE_RALT, KMOD_MODE, 0x65, 0x0020},
+        {SDL_SCANCODE_LGUI, KMOD_LGUI, 0x66, 0x0040}, {SDL_SCANCODE_RGUI, KMOD_RGUI, 0x67, 0x0080},
+        /* Right Amiga on keyboards without a right GUI key */
+        {SDL_SCANCODE_RCTRL, KMOD_RCTRL, 0x67, 0x0080}, {SDL_SCANCODE_APPLICATION, KMOD_NONE, 0x67, 0x0080},
+    };
+
+    for (const auto &k : keys) {
+        PushKey(k.sc, true, k.mod);
+        PushKey(k.sc, true, k.mod, true);       /* qualifier keys do not repeat */
+        PushKey(SDL_SCANCODE_S, true, k.mod);
+        PushKey(SDL_SCANCODE_S, false, k.mod);
+        PushKey(k.sc, false);
+        EXPECT_EQ(Queued(), Line("key", k.rawkey, k.qualifier) + Line("key", 0x21, k.qualifier) +
+                            Line("key", 0xA1, k.qualifier) + Line("key", k.rawkey | 0x80, 0))
+            << SDL_GetScancodeName(k.sc);
+    }
+    /* Caps Lock: down when it goes on, up when it goes off */
+    PushKey(SDL_SCANCODE_CAPSLOCK, true, KMOD_CAPS);
+    PushKey(SDL_SCANCODE_CAPSLOCK, false, KMOD_CAPS);
+    PushKey(SDL_SCANCODE_A, true, KMOD_CAPS);
+    PushKey(SDL_SCANCODE_A, false, KMOD_CAPS);
+    PushKey(SDL_SCANCODE_CAPSLOCK, true);
+    PushKey(SDL_SCANCODE_CAPSLOCK, false);
+    EXPECT_EQ(Queued(), Line("key", 0x62, 4) + Line("key", 0x20, 4) + Line("key", 0xA0, 4) + Line("key", 0xE2, 0));
+}
+
+TEST_F(HostInputTest, HeldKeyRepeats)
+{
+    PushKey(SDL_SCANCODE_A, true);
+    PushKey(SDL_SCANCODE_A, true, KMOD_NONE, true);
+    PushKey(SDL_SCANCODE_A, true, KMOD_NONE, true);
+    PushKey(SDL_SCANCODE_A, false);
+    EXPECT_EQ(Queued(), Line("key", 0x20, 0) + Line("key", 0x20, kRepeat) + Line("key", 0x20, kRepeat) + Line("key", 0xA0, 0));
+}
+
+TEST_F(HostInputTest, KeysTheAmigaLacksAreDropped)
+{
+    for (SDL_Scancode sc : {SDL_SCANCODE_F11, SDL_SCANCODE_F12, SDL_SCANCODE_HOME, SDL_SCANCODE_END, SDL_SCANCODE_PAGEUP,
+                            SDL_SCANCODE_PAGEDOWN, SDL_SCANCODE_NUMLOCKCLEAR, SDL_SCANCODE_VOLUMEUP, SDL_SCANCODE_UNKNOWN}) {
+        PushKey(sc, true);
+        PushKey(sc, false);
+    }
+    PushButton(SDL_BUTTON_X1, true);
+    PushButton(SDL_BUTTON_X1, false);
+    EXPECT_EQ(Queued(), "");
+}
+
+/* the sequence measured on 3.1 */
+TEST_F(HostInputTest, MouseButtonQualifiers)
+{
+    PushMotion(20, 20);
+    PushButton(SDL_BUTTON_LEFT, true, 20, 20);
+    PushMotion(23, 23);
+    PushKey(SDL_SCANCODE_E, true);
+    PushKey(SDL_SCANCODE_E, false);
+    PushButton(SDL_BUTTON_LEFT, false, 23, 23);
+    PushButton(SDL_BUTTON_RIGHT, true, 23, 23);
+    PushButton(SDL_BUTTON_RIGHT, false, 23, 23);
+    PushButton(SDL_BUTTON_MIDDLE, true, 23, 23);
+    PushButton(SDL_BUTTON_MIDDLE, false, 23, 23);
+    PushKey(SDL_SCANCODE_F10, false);
+    EXPECT_EQ(Queued(), Line("move", 0, kRelative) + Line("button", 0x68, kRelative | kLeft) +
+                        Line("move", 0, kRelative | kLeft) + Line("key", 0x12, kRelative | kLeft) +
+                        Line("key", 0x92, kRelative | kLeft) + Line("button", 0xE8, kRelative) +
+                        Line("button", 0x69, kRelative | kRight) + Line("button", 0xE9, kRelative) +
+                        Line("button", 0x6A, kRelative | kMiddle) + Line("button", 0xEA, kRelative) +
+                        Line("key", 0xD9, kRelative));
+}
+
+/* every step of a drag arrives; an idle pointer's moves are merged */
+TEST_F(HostInputTest, DragMovesAreNotMerged)
+{
+    PushMotion(1, 1);
+    PushMotion(2, 2);
+    EXPECT_EQ(Queued(), Line("move", 0, kRelative));
+    PushButton(SDL_BUTTON_RIGHT, true);
+    PushMotion(3, 3);
+    PushMotion(4, 4);
+    PushButton(SDL_BUTTON_RIGHT, false);
+    EXPECT_EQ(Queued(), Line("button", 0x69, kRelative | kRight) + Line("move", 0, kRelative | kRight) +
+                        Line("move", 0, kRelative | kRight) + Line("button", 0xE9, kRelative));
+}
+
+TEST_F(HostInputTest, EscapeDoesNotQuitClosingDoes)
+{
+    bool quit = false;
+    SDL_Event e;
+
+    PushKey(SDL_SCANCODE_ESCAPE, true);
+    PushKey(SDL_SCANCODE_ESCAPE, false);
+    EXPECT_EQ(Queued(&quit), Line("key", 0x45, 0) + Line("key", 0xC5, 0));
+    EXPECT_FALSE(quit);
+
+    /* what SDL sends when the last window is closed */
+    SDL_zero(e);
+    e.type = SDL_QUIT;
+    ASSERT_EQ(SDL_PushEvent(&e), 1);
+    EXPECT_EQ(Queued(&quit), Line("quit", 0, 0));
+    EXPECT_TRUE(quit);
+}
+
+/* the host window of a whole screen: there is no other way to close it */
+TEST_F(HostInputTest, ClosingAScreensWindowQuits)
+{
+    bool quit = false;
+
+    PushClose(12345);
+    Queued(&quit);
+    EXPECT_TRUE(quit);
+}
+
+/* the whole way from SDL into a program: by console.device, by a string gadget
+ * and by the close button of one of two windows */
+TEST_F(HostInputTest, TypedLineReachesTheProgram)
+{
+    const std::string text = "writeln('a;b'); {x} [1..2] = \"q\"";
+
+    ASSERT_EQ(lxa_load_program("SYS:TypeLine", ""), 0);
+    ASSERT_TRUE(WaitForOutput("READY console")) << GetOutput();
+    RunFrames(20);
+    Type(text + "\n");
+    ASSERT_TRUE(WaitForOutput("READY gadget")) << GetOutput();
+    RunFrames(20);
+    Type(text + "\n");
+    ASSERT_TRUE(WaitForOutput("gadget [")) << GetOutput();
+    EXPECT_NE(GetOutput().find("console [" + text + "]"), std::string::npos) << GetOutput();
+    EXPECT_NE(GetOutput().find("gadget [" + text + "]"), std::string::npos) << GetOutput();
+    ASSERT_TRUE(WaitForOutput("READY close")) << GetOutput();
+    RunFrames(20);
+    PushClose(HostWindow("Type into the gadget"));
+    ASSERT_TRUE(WaitForOutput("closed [")) << GetOutput();
+    EXPECT_NE(GetOutput().find("closed [Type into the gadget]"), std::string::npos) << GetOutput();
+}
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}

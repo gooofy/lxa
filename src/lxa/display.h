@@ -222,6 +222,7 @@ typedef struct {
     int qualifier;        /* Key/mouse qualifier bits */
     bool button_down;     /* true = pressed, false = released */
     display_t *window;    /* Display that received the event */
+    uint32_t amiga_window; /* Amiga window to close - for close events */
 } display_event_t;
 
 /*

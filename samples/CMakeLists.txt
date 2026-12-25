@@ -75,6 +75,7 @@ set(SAMPLES_LIST
     "intuition|gadtoolsgadgets|GadToolsGadgets"
     "intuition|mousetest|MouseTest"
     "intuition|rawkey|RawKey"
+    "intuition|typeline|TypeLine"
     "intuition|custompointer|CustomPointer"
     "intuition|clonescreen|CloneScreen"
     "intuition|publicscreen|PublicScreen"
