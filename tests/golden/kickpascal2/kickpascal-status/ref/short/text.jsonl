@@ -1,0 +1,1253 @@
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"KICK-PASCAL V2.0","x":30,"y":7}
+{"text":"The Himpel","x":100,"y":14}
+{"text":"Software","x":100,"y":22}
+{"text":"Systems","x":100,"y":30}
+{"text":"Company","x":100,"y":38}
+{"text":"presents:","x":280,"y":38}
+{"text":" Version 2.00, 20.10.90 - Written by Jens Gelhar, (c) Maxon ","x":0,"y":126}
+{"text":" Workspace/KBytes (max 16373) : 200  ","x":0,"y":142}
+{"text":" EDITOR              Insert     Line:     1    Col.:   1    ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":14}
+{"text":"                                                            ","x":0,"y":22}
+{"text":"                                                            ","x":0,"y":30}
+{"text":"                                                            ","x":0,"y":38}
+{"text":"                                                            ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"                                                            ","x":0,"y":62}
+{"text":"                                                            ","x":0,"y":70}
+{"text":"                                                            ","x":0,"y":78}
+{"text":"                                                            ","x":0,"y":86}
+{"text":"                                                            ","x":0,"y":94}
+{"text":"                                                            ","x":0,"y":102}
+{"text":"                                                            ","x":0,"y":110}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":" EDITOR              Insert     Line:     1    Col.:   1    ","x":0,"y":6}
+{"text":"p                                                           ","x":0,"y":14}
+{"text":" EDITOR              Insert     Line:     1    Col.:   2    ","x":0,"y":6}
+{"text":"pr                                                          ","x":0,"y":14}
+{"text":" EDITOR              Insert     Line:     1    Col.:   3    ","x":0,"y":6}
+{"text":"pro                                                         ","x":0,"y":14}
+{"text":" EDITOR              Insert     Line:     1    Col.:   4    ","x":0,"y":6}
+{"text":"prog                                                        ","x":0,"y":14}
+{"text":" EDITOR              Insert     Line:     1    Col.:   5    ","x":0,"y":6}
+{"text":"progr                                                       ","x":0,"y":14}
+{"text":" EDITOR              Insert     Line:     1    Col.:   6    ","x":0,"y":6}
+{"text":"progra                                                      ","x":0,"y":14}
+{"text":" EDITOR              Insert     Line:     1    Col.:   7    ","x":0,"y":6}
+{"text":"program                                                     ","x":0,"y":14}
+{"text":" EDITOR              Insert     Line:     1    Col.:   8    ","x":0,"y":6}
+{"text":"program                                                     ","x":0,"y":14}
+{"text":" EDITOR              Insert     Line:     1    Col.:   9    ","x":0,"y":6}
+{"text":"program t                                                   ","x":0,"y":14}
+{"text":" EDITOR              Insert     Line:     1    Col.:  10    ","x":0,"y":6}
+{"text":"program t;                                                  ","x":0,"y":14}
+{"text":" EDITOR              Insert     Line:     1    Col.:  11    ","x":0,"y":6}
+{"text":"program t;                                                  ","x":0,"y":14}
+{"text":" EDITOR              Insert     Line:     2    Col.:   1    ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":22}
+{"text":"program t;                                                  ","x":0,"y":14}
+{"text":"                                                            ","x":0,"y":30}
+{"text":"                                                            ","x":0,"y":38}
+{"text":"                                                            ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"                                                            ","x":0,"y":62}
+{"text":"                                                            ","x":0,"y":70}
+{"text":"                                                            ","x":0,"y":78}
+{"text":"                                                            ","x":0,"y":86}
+{"text":"                                                            ","x":0,"y":94}
+{"text":"                                                            ","x":0,"y":102}
+{"text":"                                                            ","x":0,"y":110}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":" EDITOR              Insert     Line:     2    Col.:   1    ","x":0,"y":6}
+{"text":"b                                                           ","x":0,"y":22}
+{"text":" EDITOR              Insert     Line:     2    Col.:   2    ","x":0,"y":6}
+{"text":"be                                                          ","x":0,"y":22}
+{"text":" EDITOR              Insert     Line:     2    Col.:   3    ","x":0,"y":6}
+{"text":"beg                                                         ","x":0,"y":22}
+{"text":" EDITOR              Insert     Line:     2    Col.:   4    ","x":0,"y":6}
+{"text":"begi                                                        ","x":0,"y":22}
+{"text":" EDITOR              Insert     Line:     2    Col.:   5    ","x":0,"y":6}
+{"text":"begin                                                       ","x":0,"y":22}
+{"text":" EDITOR              Insert     Line:     2    Col.:   6    ","x":0,"y":6}
+{"text":"begin                                                       ","x":0,"y":22}
+{"text":" EDITOR              Insert     Line:     3    Col.:   1    ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":30}
+{"text":"begin                                                       ","x":0,"y":22}
+{"text":"program t;                                                  ","x":0,"y":14}
+{"text":"                                                            ","x":0,"y":38}
+{"text":"                                                            ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"                                                            ","x":0,"y":62}
+{"text":"                                                            ","x":0,"y":70}
+{"text":"                                                            ","x":0,"y":78}
+{"text":"                                                            ","x":0,"y":86}
+{"text":"                                                            ","x":0,"y":94}
+{"text":"                                                            ","x":0,"y":102}
+{"text":"                                                            ","x":0,"y":110}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":" EDITOR              Insert     Line:     3    Col.:   1    ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":30}
+{"text":" EDITOR              Insert     Line:     3    Col.:   2    ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":30}
+{"text":" EDITOR              Insert     Line:     3    Col.:   3    ","x":0,"y":6}
+{"text":"  w                                                         ","x":0,"y":30}
+{"text":" EDITOR              Insert     Line:     3    Col.:   4    ","x":0,"y":6}
+{"text":"  wr                                                        ","x":0,"y":30}
+{"text":" EDITOR              Insert     Line:     3    Col.:   5    ","x":0,"y":6}
+{"text":"  wri                                                       ","x":0,"y":30}
+{"text":" EDITOR              Insert     Line:     3    Col.:   6    ","x":0,"y":6}
+{"text":"  writ                                                      ","x":0,"y":30}
+{"text":" EDITOR              Insert     Line:     3    Col.:   7    ","x":0,"y":6}
+{"text":"  write                                                     ","x":0,"y":30}
+{"text":" EDITOR              Insert     Line:     3    Col.:   8    ","x":0,"y":6}
+{"text":"  writel                                                    ","x":0,"y":30}
+{"text":" EDITOR              Insert     Line:     3    Col.:   9    ","x":0,"y":6}
+{"text":"  writeln                                                   ","x":0,"y":30}
+{"text":" EDITOR              Insert     Line:     3    Col.:  10    ","x":0,"y":6}
+{"text":"  writeln(                                                  ","x":0,"y":30}
+{"text":" EDITOR              Insert     Line:     3    Col.:  11    ","x":0,"y":6}
+{"text":"  writeln('                                                 ","x":0,"y":30}
+{"text":" EDITOR              Insert     Line:     3    Col.:  12    ","x":0,"y":6}
+{"text":"  writeln('h                                                ","x":0,"y":30}
+{"text":" EDITOR              Insert     Line:     3    Col.:  13    ","x":0,"y":6}
+{"text":"  writeln('ha                                               ","x":0,"y":30}
+{"text":" EDITOR              Insert     Line:     3    Col.:  14    ","x":0,"y":6}
+{"text":"  writeln('hal                                              ","x":0,"y":30}
+{"text":" EDITOR              Insert     Line:     3    Col.:  15    ","x":0,"y":6}
+{"text":"  writeln('hall                                             ","x":0,"y":30}
+{"text":" EDITOR              Insert     Line:     3    Col.:  16    ","x":0,"y":6}
+{"text":"  writeln('hallo                                            ","x":0,"y":30}
+{"text":" EDITOR              Insert     Line:     3    Col.:  17    ","x":0,"y":6}
+{"text":"  writeln('hallo'                                           ","x":0,"y":30}
+{"text":" EDITOR              Insert     Line:     3    Col.:  18    ","x":0,"y":6}
+{"text":"  writeln('hallo')                                          ","x":0,"y":30}
+{"text":" EDITOR              Insert     Line:     3    Col.:  19    ","x":0,"y":6}
+{"text":"  writeln('hallo')                                          ","x":0,"y":30}
+{"text":" EDITOR              Insert     Line:     4    Col.:   3    ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":38}
+{"text":"  writeln('hallo')                                          ","x":0,"y":30}
+{"text":"begin                                                       ","x":0,"y":22}
+{"text":"program t;                                                  ","x":0,"y":14}
+{"text":"                                                            ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"                                                            ","x":0,"y":62}
+{"text":"                                                            ","x":0,"y":70}
+{"text":"                                                            ","x":0,"y":78}
+{"text":"                                                            ","x":0,"y":86}
+{"text":"                                                            ","x":0,"y":94}
+{"text":"                                                            ","x":0,"y":102}
+{"text":"                                                            ","x":0,"y":110}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":" EDITOR              Insert     Line:     4    Col.:   3    ","x":0,"y":6}
+{"text":"  e                                                         ","x":0,"y":38}
+{"text":" EDITOR              Insert     Line:     4    Col.:   4    ","x":0,"y":6}
+{"text":"  en                                                        ","x":0,"y":38}
+{"text":" EDITOR              Insert     Line:     4    Col.:   5    ","x":0,"y":6}
+{"text":"  end                                                       ","x":0,"y":38}
+{"text":" EDITOR              Insert     Line:     4    Col.:   6    ","x":0,"y":6}
+{"text":"  end.                                                      ","x":0,"y":38}
+{"text":" EDITOR              Insert     Line:     4    Col.:   7    ","x":0,"y":6}
+{"text":"  end.                                                      ","x":0,"y":38}
+{"text":" EDITOR              Insert     Line:     5    Col.:   3    ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":46}
+{"text":"  end.                                                      ","x":0,"y":38}
+{"text":"  writeln('hallo')                                          ","x":0,"y":30}
+{"text":"begin                                                       ","x":0,"y":22}
+{"text":"program t;                                                  ","x":0,"y":14}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"                                                            ","x":0,"y":62}
+{"text":"                                                            ","x":0,"y":70}
+{"text":"                                                            ","x":0,"y":78}
+{"text":"                                                            ","x":0,"y":86}
+{"text":"                                                            ","x":0,"y":94}
+{"text":"                                                            ","x":0,"y":102}
+{"text":"                                                            ","x":0,"y":110}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":" EDITOR              Insert     Line:     5    Col.:   3    ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":46}
+{"text":"Compiling...","x":0,"y":222}
+{"text":"Line     1","x":0,"y":222}
+{"text":"Line     2","x":0,"y":222}
+{"text":"Line     6","x":0,"y":222}
+{"text":"Linking...","x":0,"y":214}
+{"text":"Ready.","x":0,"y":222}
+{"text":"Saving.","x":0,"y":222}
+{"text":"KICK-PASCAL V2.0","x":30,"y":7}
+{"text":"KP:","x":80,"y":11}
+{"text":"Path:","x":8,"y":11}
+{"text":"File:","x":8,"y":101}
+{"text":"*.p","x":146,"y":153}
+{"text":"   CANCEL   ","x":208,"y":154}
+{"text":"    SAVE    ","x":8,"y":154}
+{"text":"PAS:","x":265,"y":136}
+{"text":"SYSP","x":203,"y":136}
+{"text":"DEMO","x":141,"y":136}
+{"text":"RAD:","x":79,"y":136}
+{"text":"RAM:","x":17,"y":136}
+{"text":"DH1:","x":265,"y":120}
+{"text":"DH0:","x":203,"y":120}
+{"text":"DF2:","x":141,"y":120}
+{"text":"DF1:","x":79,"y":120}
+{"text":"DF0:","x":17,"y":120}
+{"text":"KP:","x":80,"y":11}
+{"text":"Path:","x":8,"y":11}
+{"text":"File:","x":8,"y":101}
+{"text":"                                ","x":11,"y":28}
+{"text":"                                ","x":11,"y":36}
+{"text":"                                ","x":11,"y":44}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":36}
+{"text":"                                ","x":11,"y":44}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":44}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":84}
+{"text":"t                            dir","x":11,"y":28}
+{"text":"                                ","x":11,"y":36}
+{"text":"                                ","x":11,"y":44}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":36}
+{"text":"                                ","x":11,"y":44}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":44}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":84}
+{"text":"KP:","x":80,"y":11}
+{"text":"Path:","x":8,"y":11}
+{"text":"File:","x":8,"y":101}
+{"text":"t                            dir","x":11,"y":28}
+{"text":"                                ","x":11,"y":36}
+{"text":"                                ","x":11,"y":44}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":36}
+{"text":"                                ","x":11,"y":44}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":44}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":28}
+{"text":"t                            dir","x":11,"y":36}
+{"text":"                                ","x":11,"y":44}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"t                            dir","x":11,"y":36}
+{"text":"                                ","x":11,"y":44}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":44}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":28}
+{"text":"t                            dir","x":11,"y":36}
+{"text":"                                ","x":11,"y":44}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"t                            dir","x":11,"y":36}
+{"text":"                                ","x":11,"y":44}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":44}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":28}
+{"text":"t                            dir","x":11,"y":36}
+{"text":"paslib.o                        ","x":11,"y":44}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"t                            dir","x":11,"y":36}
+{"text":"paslib.o                        ","x":11,"y":44}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"paslib.o                        ","x":11,"y":44}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":84}
+{"text":"l                            dir","x":11,"y":28}
+{"text":"ray                          dir","x":11,"y":36}
+{"text":"t                            dir","x":11,"y":44}
+{"text":"paslib.o                        ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":36}
+{"text":"t                            dir","x":11,"y":44}
+{"text":"paslib.o                        ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"t                            dir","x":11,"y":44}
+{"text":"paslib.o                        ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"paslib.o                        ","x":11,"y":52}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":84}
+{"text":"devs                         dir","x":11,"y":28}
+{"text":"l                            dir","x":11,"y":36}
+{"text":"ray                          dir","x":11,"y":44}
+{"text":"t                            dir","x":11,"y":52}
+{"text":"paslib.o                        ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"l                            dir","x":11,"y":36}
+{"text":"ray                          dir","x":11,"y":44}
+{"text":"t                            dir","x":11,"y":52}
+{"text":"paslib.o                        ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":44}
+{"text":"t                            dir","x":11,"y":52}
+{"text":"paslib.o                        ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"t                            dir","x":11,"y":52}
+{"text":"paslib.o                        ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"paslib.o                        ","x":11,"y":60}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":84}
+{"text":"c                            dir","x":11,"y":28}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"t                            dir","x":11,"y":60}
+{"text":"paslib.o                        ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"t                            dir","x":11,"y":60}
+{"text":"paslib.o                        ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"t                            dir","x":11,"y":60}
+{"text":"paslib.o                        ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"t                            dir","x":11,"y":60}
+{"text":"paslib.o                        ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"t                            dir","x":11,"y":60}
+{"text":"paslib.o                        ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"paslib.o                        ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":84}
+{"text":"c                            dir","x":11,"y":28}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"t                            dir","x":11,"y":60}
+{"text":"paslib.o                        ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"t                            dir","x":11,"y":60}
+{"text":"paslib.o                        ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"t                            dir","x":11,"y":60}
+{"text":"paslib.o                        ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"t                            dir","x":11,"y":60}
+{"text":"paslib.o                        ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"t                            dir","x":11,"y":60}
+{"text":"paslib.o                        ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"paslib.o                        ","x":11,"y":68}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":84}
+{"text":"c                            dir","x":11,"y":28}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"t                            dir","x":11,"y":60}
+{"text":"UNIT                         dir","x":11,"y":68}
+{"text":"paslib.o                        ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"t                            dir","x":11,"y":60}
+{"text":"UNIT                         dir","x":11,"y":68}
+{"text":"paslib.o                        ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"t                            dir","x":11,"y":60}
+{"text":"UNIT                         dir","x":11,"y":68}
+{"text":"paslib.o                        ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"t                            dir","x":11,"y":60}
+{"text":"UNIT                         dir","x":11,"y":68}
+{"text":"paslib.o                        ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"t                            dir","x":11,"y":60}
+{"text":"UNIT                         dir","x":11,"y":68}
+{"text":"paslib.o                        ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"UNIT                         dir","x":11,"y":68}
+{"text":"paslib.o                        ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"paslib.o                        ","x":11,"y":76}
+{"text":"                                ","x":11,"y":84}
+{"text":"                                ","x":11,"y":84}
+{"text":"c                            dir","x":11,"y":28}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"c                            dir","x":11,"y":28}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"c                            dir","x":11,"y":28}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"c                            dir","x":11,"y":28}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"paslib.o                        ","x":11,"y":84}
+{"text":"c                            dir","x":11,"y":28}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"c                            dir","x":11,"y":28}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"c                            dir","x":11,"y":28}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"c                            dir","x":11,"y":28}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"PascalPrefs                     ","x":11,"y":84}
+{"text":"c                            dir","x":11,"y":28}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"INHALT                          ","x":11,"y":84}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"INHALT                          ","x":11,"y":84}
+{"text":"l                            dir","x":11,"y":44}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"INHALT                          ","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":52}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"INHALT                          ","x":11,"y":84}
+{"text":"System                       dir","x":11,"y":60}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"INHALT                          ","x":11,"y":84}
+{"text":"t                            dir","x":11,"y":68}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"INHALT                          ","x":11,"y":84}
+{"text":"UNIT                         dir","x":11,"y":76}
+{"text":"INHALT                          ","x":11,"y":84}
+{"text":"INHALT                          ","x":11,"y":84}
+{"text":"c                            dir","x":11,"y":28}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"INCLUDE                      dir","x":11,"y":44}
+{"text":"l                            dir","x":11,"y":52}
+{"text":"ray                          dir","x":11,"y":60}
+{"text":"System                       dir","x":11,"y":68}
+{"text":"t                            dir","x":11,"y":76}
+{"text":"UNIT                         dir","x":11,"y":84}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"INCLUDE                      dir","x":11,"y":44}
+{"text":"l                            dir","x":11,"y":52}
+{"text":"ray                          dir","x":11,"y":60}
+{"text":"System                       dir","x":11,"y":68}
+{"text":"t                            dir","x":11,"y":76}
+{"text":"UNIT                         dir","x":11,"y":84}
+{"text":"INCLUDE                      dir","x":11,"y":44}
+{"text":"l                            dir","x":11,"y":52}
+{"text":"ray                          dir","x":11,"y":60}
+{"text":"System                       dir","x":11,"y":68}
+{"text":"t                            dir","x":11,"y":76}
+{"text":"UNIT                         dir","x":11,"y":84}
+{"text":"l                            dir","x":11,"y":52}
+{"text":"ray                          dir","x":11,"y":60}
+{"text":"System                       dir","x":11,"y":68}
+{"text":"t                            dir","x":11,"y":76}
+{"text":"UNIT                         dir","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":60}
+{"text":"System                       dir","x":11,"y":68}
+{"text":"t                            dir","x":11,"y":76}
+{"text":"UNIT                         dir","x":11,"y":84}
+{"text":"System                       dir","x":11,"y":68}
+{"text":"t                            dir","x":11,"y":76}
+{"text":"UNIT                         dir","x":11,"y":84}
+{"text":"t                            dir","x":11,"y":76}
+{"text":"UNIT                         dir","x":11,"y":84}
+{"text":"UNIT                         dir","x":11,"y":84}
+{"text":"c                            dir","x":11,"y":28}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"INCLUDE                      dir","x":11,"y":44}
+{"text":"l                            dir","x":11,"y":52}
+{"text":"ray                          dir","x":11,"y":60}
+{"text":"System                       dir","x":11,"y":68}
+{"text":"t                            dir","x":11,"y":76}
+{"text":"UNIT                         dir","x":11,"y":84}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"INCLUDE                      dir","x":11,"y":44}
+{"text":"l                            dir","x":11,"y":52}
+{"text":"ray                          dir","x":11,"y":60}
+{"text":"System                       dir","x":11,"y":68}
+{"text":"t                            dir","x":11,"y":76}
+{"text":"UNIT                         dir","x":11,"y":84}
+{"text":"INCLUDE                      dir","x":11,"y":44}
+{"text":"l                            dir","x":11,"y":52}
+{"text":"ray                          dir","x":11,"y":60}
+{"text":"System                       dir","x":11,"y":68}
+{"text":"t                            dir","x":11,"y":76}
+{"text":"UNIT                         dir","x":11,"y":84}
+{"text":"l                            dir","x":11,"y":52}
+{"text":"ray                          dir","x":11,"y":60}
+{"text":"System                       dir","x":11,"y":68}
+{"text":"t                            dir","x":11,"y":76}
+{"text":"UNIT                         dir","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":60}
+{"text":"System                       dir","x":11,"y":68}
+{"text":"t                            dir","x":11,"y":76}
+{"text":"UNIT                         dir","x":11,"y":84}
+{"text":"System                       dir","x":11,"y":68}
+{"text":"t                            dir","x":11,"y":76}
+{"text":"UNIT                         dir","x":11,"y":84}
+{"text":"t                            dir","x":11,"y":76}
+{"text":"UNIT                         dir","x":11,"y":84}
+{"text":"UNIT                         dir","x":11,"y":84}
+{"text":"c                            dir","x":11,"y":28}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"INCLUDE                      dir","x":11,"y":44}
+{"text":"KP-DEMOS                     dir","x":11,"y":52}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"ray                          dir","x":11,"y":68}
+{"text":"System                       dir","x":11,"y":76}
+{"text":"t                            dir","x":11,"y":84}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"INCLUDE                      dir","x":11,"y":44}
+{"text":"KP-DEMOS                     dir","x":11,"y":52}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"ray                          dir","x":11,"y":68}
+{"text":"System                       dir","x":11,"y":76}
+{"text":"t                            dir","x":11,"y":84}
+{"text":"INCLUDE                      dir","x":11,"y":44}
+{"text":"KP-DEMOS                     dir","x":11,"y":52}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"ray                          dir","x":11,"y":68}
+{"text":"System                       dir","x":11,"y":76}
+{"text":"t                            dir","x":11,"y":84}
+{"text":"KP-DEMOS                     dir","x":11,"y":52}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"ray                          dir","x":11,"y":68}
+{"text":"System                       dir","x":11,"y":76}
+{"text":"t                            dir","x":11,"y":84}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"ray                          dir","x":11,"y":68}
+{"text":"System                       dir","x":11,"y":76}
+{"text":"t                            dir","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":68}
+{"text":"System                       dir","x":11,"y":76}
+{"text":"t                            dir","x":11,"y":84}
+{"text":"System                       dir","x":11,"y":76}
+{"text":"t                            dir","x":11,"y":84}
+{"text":"t                            dir","x":11,"y":84}
+{"text":"c                            dir","x":11,"y":28}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"INCLUDE                      dir","x":11,"y":44}
+{"text":"KP-DEMOS                     dir","x":11,"y":52}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"ray                          dir","x":11,"y":68}
+{"text":"s                            dir","x":11,"y":76}
+{"text":"System                       dir","x":11,"y":84}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"INCLUDE                      dir","x":11,"y":44}
+{"text":"KP-DEMOS                     dir","x":11,"y":52}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"ray                          dir","x":11,"y":68}
+{"text":"s                            dir","x":11,"y":76}
+{"text":"System                       dir","x":11,"y":84}
+{"text":"INCLUDE                      dir","x":11,"y":44}
+{"text":"KP-DEMOS                     dir","x":11,"y":52}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"ray                          dir","x":11,"y":68}
+{"text":"s                            dir","x":11,"y":76}
+{"text":"System                       dir","x":11,"y":84}
+{"text":"KP-DEMOS                     dir","x":11,"y":52}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"ray                          dir","x":11,"y":68}
+{"text":"s                            dir","x":11,"y":76}
+{"text":"System                       dir","x":11,"y":84}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"ray                          dir","x":11,"y":68}
+{"text":"s                            dir","x":11,"y":76}
+{"text":"System                       dir","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":68}
+{"text":"s                            dir","x":11,"y":76}
+{"text":"System                       dir","x":11,"y":84}
+{"text":"s                            dir","x":11,"y":76}
+{"text":"System                       dir","x":11,"y":84}
+{"text":"System                       dir","x":11,"y":84}
+{"text":"c                            dir","x":11,"y":28}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"INCLUDE                      dir","x":11,"y":44}
+{"text":"KP-DEMOS                     dir","x":11,"y":52}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"libs                         dir","x":11,"y":68}
+{"text":"ray                          dir","x":11,"y":76}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"INCLUDE                      dir","x":11,"y":44}
+{"text":"KP-DEMOS                     dir","x":11,"y":52}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"libs                         dir","x":11,"y":68}
+{"text":"ray                          dir","x":11,"y":76}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"INCLUDE                      dir","x":11,"y":44}
+{"text":"KP-DEMOS                     dir","x":11,"y":52}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"libs                         dir","x":11,"y":68}
+{"text":"ray                          dir","x":11,"y":76}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"KP-DEMOS                     dir","x":11,"y":52}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"libs                         dir","x":11,"y":68}
+{"text":"ray                          dir","x":11,"y":76}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"libs                         dir","x":11,"y":68}
+{"text":"ray                          dir","x":11,"y":76}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"libs                         dir","x":11,"y":68}
+{"text":"ray                          dir","x":11,"y":76}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":76}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"c                            dir","x":11,"y":28}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"INCLUDE                      dir","x":11,"y":44}
+{"text":"KP-DEMOS                     dir","x":11,"y":52}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"libs                         dir","x":11,"y":68}
+{"text":"ray                          dir","x":11,"y":76}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"INCLUDE                      dir","x":11,"y":44}
+{"text":"KP-DEMOS                     dir","x":11,"y":52}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"libs                         dir","x":11,"y":68}
+{"text":"ray                          dir","x":11,"y":76}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"INCLUDE                      dir","x":11,"y":44}
+{"text":"KP-DEMOS                     dir","x":11,"y":52}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"libs                         dir","x":11,"y":68}
+{"text":"ray                          dir","x":11,"y":76}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"KP-DEMOS                     dir","x":11,"y":52}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"libs                         dir","x":11,"y":68}
+{"text":"ray                          dir","x":11,"y":76}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"libs                         dir","x":11,"y":68}
+{"text":"ray                          dir","x":11,"y":76}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"libs                         dir","x":11,"y":68}
+{"text":"ray                          dir","x":11,"y":76}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":76}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"KP:","x":80,"y":11}
+{"text":"Path:","x":8,"y":11}
+{"text":"File:","x":8,"y":101}
+{"text":"c                            dir","x":11,"y":28}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"INCLUDE                      dir","x":11,"y":44}
+{"text":"KP-DEMOS                     dir","x":11,"y":52}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"libs                         dir","x":11,"y":68}
+{"text":"ray                          dir","x":11,"y":76}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"devs                         dir","x":11,"y":36}
+{"text":"INCLUDE                      dir","x":11,"y":44}
+{"text":"KP-DEMOS                     dir","x":11,"y":52}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"libs                         dir","x":11,"y":68}
+{"text":"ray                          dir","x":11,"y":76}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"INCLUDE                      dir","x":11,"y":44}
+{"text":"KP-DEMOS                     dir","x":11,"y":52}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"libs                         dir","x":11,"y":68}
+{"text":"ray                          dir","x":11,"y":76}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"KP-DEMOS                     dir","x":11,"y":52}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"libs                         dir","x":11,"y":68}
+{"text":"ray                          dir","x":11,"y":76}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"l                            dir","x":11,"y":60}
+{"text":"libs                         dir","x":11,"y":68}
+{"text":"ray                          dir","x":11,"y":76}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"libs                         dir","x":11,"y":68}
+{"text":"ray                          dir","x":11,"y":76}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"ray                          dir","x":11,"y":76}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"s                            dir","x":11,"y":84}
+{"text":"x","x":80,"y":101}
+{"text":"x.","x":80,"y":101}
+{"text":"x.p","x":80,"y":101}
+{"text":"x.p","x":80,"y":101}
+{"text":"x.p","x":80,"y":101}
+{"text":"KICK-PASCAL V2.0","x":30,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"KICK-PASCAL V2.0","x":30,"y":7}
+{"text":"Ram Disk","x":5,"y":34}
+{"text":"LXAREF","x":13,"y":69}
+{"text":"APPS","x":21,"y":104}
+{"text":"System","x":13,"y":139}
+{"text":"Running.","x":0,"y":222}
+{"text":"hallo","x":0,"y":222}
+{"text":"> ","x":0,"y":222}

@@ -1,0 +1,46 @@
+# The status line after a program has run from the editor (F9): KickPascal
+# itself leaves it, grey on white, in the prompt's screen and lets the output
+# run through it.  Short output, output that scrolls; back to the editor and
+# to the prompt.  (A program with its own screens: kickpascal-3d.)
+name: kickpascal-status
+app: {manifest: kickpascal2, writable: true}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "KICK-PASCAL", timeout: 30000}
+  - frames: 100
+  - type: "\n"          # accepts the workspace size
+  - frames: 100
+  - type: "program t;\nbegin\n  writeln('hallo')\nend.\n"
+  - frames: 50
+  - key: {rawkey: 0x58}         # F9: compile, save, run
+  - frames: 300
+  - click: {xy: [200, 110]}
+  - type: "x.p\n"
+  - click: {xy: [58, 161]}
+  - frames: 300
+  - snapshot: short
+  - key: {rawkey: 0x45}         # Escape
+  - frames: 50
+  - snapshot: editor
+  - key: {rawkey: 0x45}
+  - frames: 50
+  - snapshot: prompt
+  - restart
+  - wait_window: {title: "KICK-PASCAL", timeout: 30000}
+  - frames: 100
+  - type: "\n"
+  - frames: 100
+  - type: "program t;\nvar i:integer;\nbegin\nfor i:=1 to 60 do writeln('line ',i)\nend.\n"
+  - frames: 50
+  - key: {rawkey: 0x58}
+  - frames: 300
+  - click: {xy: [200, 110]}
+  - type: "y.p\n"
+  - click: {xy: [58, 161]}
+  - frames: 400
+  - snapshot: scrolled
+  - key: {rawkey: 0x45}
+  - frames: 50
+  - snapshot: editor2
+  - quit
