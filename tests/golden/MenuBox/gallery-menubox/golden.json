@@ -9,112 +9,49 @@
  "snapshots": {
   "above": {
    "known_file_diffs": [],
-   "known_tree_diffs": [
-    {
-     "field": "flags",
-     "kind": "window",
-     "lxa": 2109450,
-     "phase": 281,
-     "ref": 2142218,
-     "where": "screen[Menu boxes]/window[Menu Boxes]"
-    }
-   ],
+   "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null
   },
   "before": {
    "known_file_diffs": [],
-   "known_tree_diffs": [
-    {
-     "field": "flags",
-     "kind": "window",
-     "lxa": 2109450,
-     "phase": 281,
-     "ref": 2142218,
-     "where": "screen[Menu boxes]/window[Menu Boxes]"
-    }
-   ],
+   "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null
   },
   "below": {
    "known_file_diffs": [],
-   "known_tree_diffs": [
-    {
-     "field": "flags",
-     "kind": "window",
-     "lxa": 2109450,
-     "phase": 281,
-     "ref": 2142218,
-     "where": "screen[Menu boxes]/window[Menu Boxes]"
-    }
-   ],
+   "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null
   },
   "beside": {
    "known_file_diffs": [],
-   "known_tree_diffs": [
-    {
-     "field": "flags",
-     "kind": "window",
-     "lxa": 2109450,
-     "phase": 281,
-     "ref": 2142218,
-     "where": "screen[Menu boxes]/window[Menu Boxes]"
-    }
-   ],
+   "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null
   },
   "deep": {
    "known_file_diffs": [],
-   "known_tree_diffs": [
-    {
-     "field": "flags",
-     "kind": "window",
-     "lxa": 2109450,
-     "phase": 281,
-     "ref": 2142218,
-     "where": "screen[Menu boxes]/window[Menu Boxes]"
-    }
-   ],
+   "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null
   },
   "far": {
    "known_file_diffs": [],
-   "known_tree_diffs": [
-    {
-     "field": "flags",
-     "kind": "window",
-     "lxa": 2109450,
-     "phase": 281,
-     "ref": 2142218,
-     "where": "screen[Menu boxes]/window[Menu Boxes]"
-    }
-   ],
+   "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null
   },
   "left": {
    "known_file_diffs": [],
-   "known_tree_diffs": [
-    {
-     "field": "flags",
-     "kind": "window",
-     "lxa": 2109450,
-     "phase": 281,
-     "ref": 2142218,
-     "where": "screen[Menu boxes]/window[Menu Boxes]"
-    }
-   ],
+   "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null
@@ -170,32 +107,14 @@
   },
   "mixed": {
    "known_file_diffs": [],
-   "known_tree_diffs": [
-    {
-     "field": "flags",
-     "kind": "window",
-     "lxa": 2109450,
-     "phase": 281,
-     "ref": 2142218,
-     "where": "screen[Menu boxes]/window[Menu Boxes]"
-    }
-   ],
+   "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null
   },
   "pick": {
    "known_file_diffs": [],
-   "known_tree_diffs": [
-    {
-     "field": "flags",
-     "kind": "window",
-     "lxa": 2109450,
-     "phase": 281,
-     "ref": 2142218,
-     "where": "screen[Menu boxes]/window[Menu Boxes]"
-    }
-   ],
+   "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null
@@ -209,48 +128,21 @@
   },
   "right": {
    "known_file_diffs": [],
-   "known_tree_diffs": [
-    {
-     "field": "flags",
-     "kind": "window",
-     "lxa": 2109450,
-     "phase": 281,
-     "ref": 2142218,
-     "where": "screen[Menu boxes]/window[Menu Boxes]"
-    }
-   ],
+   "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null
   },
   "under": {
    "known_file_diffs": [],
-   "known_tree_diffs": [
-    {
-     "field": "flags",
-     "kind": "window",
-     "lxa": 2109450,
-     "phase": 281,
-     "ref": 2142218,
-     "where": "screen[Menu boxes]/window[Menu Boxes]"
-    }
-   ],
+   "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null
   },
   "wide": {
    "known_file_diffs": [],
-   "known_tree_diffs": [
-    {
-     "field": "flags",
-     "kind": "window",
-     "lxa": 2109450,
-     "phase": 281,
-     "ref": 2142218,
-     "where": "screen[Menu boxes]/window[Menu Boxes]"
-    }
-   ],
+   "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null

@@ -8267,6 +8267,7 @@ static void _enter_menu_mode(struct Window *window, struct Screen *screen, WORD 
     
     g_menu_mode = TRUE;
     g_menu_window = window;
+    window->Flags |= WFLG_MENUSTATE;
     g_active_menu = NULL;
     g_active_item = NULL;
     g_active_subitem = NULL;
@@ -8359,6 +8360,8 @@ static void _exit_menu_mode(struct Window *window, WORD mouseX, WORD mouseY)
     /* Clear menu mode state (the drawn-state flags of the final state
      * stay set, as on AmigaOS 3.1) */
     g_menu_mode = FALSE;
+    if (g_menu_window)
+        g_menu_window->Flags &= ~WFLG_MENUSTATE;
     g_menu_window = NULL;
     g_active_menu = NULL;
     g_active_item = NULL;
