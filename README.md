@@ -167,7 +167,7 @@ lxa [options] [program]
 
 `rootless_mode = true` keeps the Workbench screen hidden and exposes application windows as separate host windows, which is the recommended default for app launches. `--screen` and `--rootless` go before the setting.
 
-With `--screen` (or `rootless_mode = false`) one host window shows the screen in front, with the proportions of its display mode: 640x256 is shown as 640x512, 320x256 too, RTG screens pixel by pixel. It starts at the largest whole multiple that fits the desktop. Resized, it keeps the proportions, with black borders; whole multiples look best. The host's pointer is the pointer; at a border it counts as at the edge of the Amiga's screen. Closing the window ends lxa.
+With `--screen` (or `rootless_mode = false`) one host window shows the screen in front, with the proportions of its display mode: 640x256 is shown as 640x512, 320x256 too, RTG screens pixel by pixel. It starts at the largest whole multiple that fits the desktop. Resized, it keeps the proportions, with black borders; whole multiples have sharp pixels, sizes between them slightly soft edges. The host's pointer is the pointer; at a border it counts as at the edge of the Amiga's screen. Closing the window ends lxa.
 
 Sound: `[audio] enabled = false` (or `LXA_AUDIO=0`, or `--no-audio`) mutes lxa's host sound output; the emulated audio hardware keeps running, so programs behave the same. Precedence: command line > `config.ini` > `LXA_AUDIO` > default. The interactive `lxa` plays sound by default; liblxa (the test drivers, `pylxa` and the RDD twin/mass runners) is silent unless `LXA_AUDIO=1` or `[audio] enabled = true`.
 

@@ -47,6 +47,17 @@ screen_view_rect_t screen_view_place(int picture_width, int picture_height, int 
     return r;
 }
 
+int screen_view_smooth_scale(int picture_width, int picture_height, const screen_view_rect_t *place)
+{
+    int across = (place->w + picture_width - 1) / picture_width;
+    int down = (place->h + picture_height - 1) / picture_height;
+    int scale = across > down ? across : down;
+
+    if (place->w == scale * picture_width && place->h == scale * picture_height)
+        return 0;
+    return scale;
+}
+
 /* the source pixel drawn at `pos` of `shown` host pixels: the renderer
  * samples at the centre of the host pixel */
 static int source_pixel(int pos, int shown, int size)

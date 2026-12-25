@@ -808,6 +808,9 @@ static struct
     SDL_Texture        *texture;
     display_t          *display;        /* shown last */
     int                 texture_w, texture_h;
+    SDL_Texture        *enlarged;       /* the picture at a whole multiple, for sizes between two */
+    int                 enlarged_w, enlarged_h;
+    bool                no_targets;     /* the renderer cannot draw into textures */
     int                 picture_w, picture_h;   /* see screen_view.h */
     int                 set_w, set_h;   /* the size lxa gave the window */
     screen_view_rect_t  place;
@@ -817,10 +820,19 @@ static struct
     int                 empty_frames;
 } g_view;
 
-static void view_close(void)
+static void view_drop_textures(void)
 {
     if (g_view.texture)
         SDL_DestroyTexture(g_view.texture);
+    if (g_view.enlarged)
+        SDL_DestroyTexture(g_view.enlarged);
+    g_view.texture = g_view.enlarged = NULL;
+    g_view.redraw = true;
+}
+
+static void view_close(void)
+{
+    view_drop_textures();
     if (g_view.renderer)
         SDL_DestroyRenderer(g_view.renderer);
     if (g_view.window)
@@ -947,11 +959,48 @@ static bool view_set_texture(int w, int h)
     return true;
 }
 
+/* Draw the picture `scale` times as large, pixels sharp, into `enlarged`.
+ * false: the renderer cannot. */
+static bool view_enlarge(int scale)
+{
+    int w = g_view.picture_w * scale, h = g_view.picture_h * scale;
+    SDL_RendererInfo info;
+    bool drawn;
+
+    if (g_view.no_targets)
+        return false;
+    if (!g_view.enlarged || g_view.enlarged_w != w || g_view.enlarged_h != h)
+    {
+        if (g_view.enlarged)
+            SDL_DestroyTexture(g_view.enlarged);
+        g_view.enlarged = NULL;
+        if (SDL_GetRendererInfo(g_view.renderer, &info) == 0 &&
+            ((info.max_texture_width && w > info.max_texture_width) ||
+             (info.max_texture_height && h > info.max_texture_height)))
+            return false;       /* at this size */
+        if (SDL_RenderTargetSupported(g_view.renderer))
+            g_view.enlarged = SDL_CreateTexture(g_view.renderer, SDL_PIXELFORMAT_ARGB8888,
+                                                SDL_TEXTUREACCESS_TARGET, w, h);
+        if (!g_view.enlarged)
+        {
+            LPRINTF(LOG_WARNING, "display: no smooth scaling, the renderer cannot draw into textures\n");
+            g_view.no_targets = true;
+            return false;
+        }
+        SDL_SetTextureScaleMode(g_view.enlarged, SDL_ScaleModeLinear);
+        g_view.enlarged_w = w;
+        g_view.enlarged_h = h;
+    }
+    drawn = SDL_SetRenderTarget(g_view.renderer, g_view.enlarged) == 0 &&
+            SDL_RenderCopy(g_view.renderer, g_view.texture, NULL, NULL) == 0;
+    return SDL_SetRenderTarget(g_view.renderer, NULL) == 0 && drawn;
+}
+
 static void view_show(display_t *display, uint32_t screen)
 {
     size_t pixels = (size_t)display->width * (size_t)display->height;
     const uint32_t *rgb = display->rgb_valid ? display->rgb : NULL;
-    int pw, ph, ww, wh, ow, oh;
+    int pw, ph, ww, wh, ow, oh, smooth;
     screen_view_rect_t place;
     rtg_bitmap_t bitmap;
     uint32_t *next;
@@ -984,9 +1033,12 @@ static void view_show(display_t *display, uint32_t screen)
 
     to = (SDL_Rect){place.x, place.y, place.w, place.h};
     SDL_UpdateTexture(g_view.texture, NULL, g_view.frame, display->width * (int)sizeof(uint32_t));
+    smooth = screen_view_smooth_scale(g_view.picture_w, g_view.picture_h, &place);
+    if (smooth && !view_enlarge(smooth))
+        smooth = 0;
     SDL_SetRenderDrawColor(g_view.renderer, 0, 0, 0, 255);
     SDL_RenderClear(g_view.renderer);
-    SDL_RenderCopy(g_view.renderer, g_view.texture, NULL, &to);
+    SDL_RenderCopy(g_view.renderer, smooth ? g_view.enlarged : g_view.texture, NULL, &to);
     SDL_RenderPresent(g_view.renderer);
 }
 
@@ -2153,6 +2205,14 @@ bool display_poll_events(void)
                 queue_event(&disp_event);
                 g_quit_requested = true;
                 return true;
+
+            case SDL_RENDER_TARGETS_RESET:      /* what is in textures drawn into is lost */
+                g_view.redraw = true;
+                break;
+
+            case SDL_RENDER_DEVICE_RESET:       /* all textures are */
+                view_drop_textures();
+                break;
 
             case SDL_WINDOWEVENT:
                 g_view.redraw = true;       /* uncovered, for one */

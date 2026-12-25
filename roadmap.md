@@ -347,7 +347,6 @@ Some `rtg` goldens also depend on other phases' causes: `Screen/gallery-rtg-scre
 - [ ] (from Phase 281) Host windows of requesters are too large and show more than the requester: KickPascal's, about 320x170, gets 630x174 at 10,0 and the title "LXA Window". The one of the screen-mode requester (`Tests/Gallery/Asl sm f0 m0 x30 y20 w318 h150`, 318x150 at 30,20) is 610x170 and shows the Workbench screen from row 0 to the right and above, without the requester's title bar text (seen on Xvfb without a window manager; clicks fit what is shown). Find out where position and size go wrong.
 - [ ] (from Phase 281) Host windows are unscaled: 640x256 is small, and hires and lores pixels are not in proportion. `screen_view.c` has the arithmetic for `--screen`.
 - [ ] (from Phase 281) The pointer is the host's in both modes: `SetPointer()` images (a busy pointer, a paint program's cross) are not shown. Hand them to the host as cursor, scaled as the picture.
-- [ ] (from Phase 281) `--screen` at a factor that is not whole (tiling window managers): pixels are sharp but of uneven width. Scale to the next whole multiple first and then down smoothly, and look at both.
 - [ ] (from Phase 281) International key 0x2B: SDL reports an ISO keyboard's key beside Return as the US `\` key, so it gives 0x0D there and 0x2B cannot be typed (the `#` of a German Amiga keymap). Needs a setting or a look at the host's layout.
 
 ### Phase 264 — Workbench

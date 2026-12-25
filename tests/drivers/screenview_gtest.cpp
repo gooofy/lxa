@@ -10,6 +10,7 @@
 #include "lxa_test.h"
 
 #include <SDL.h>
+#include <set>
 #include <vector>
 
 extern "C" {
@@ -141,6 +142,33 @@ protected:
         ExpectSize(w, h);
     }
 
+    /* `h` lines of the picture, from the top */
+    std::vector<Uint32> Lines(int h)
+    {
+        int w, all;
+
+        SDL_GetWindowSize(Window(), &w, &all);
+        std::vector<Uint32> p(static_cast<size_t>(w) * h);
+        SDL_Rect r = {0, 0, w, h};
+        EXPECT_EQ(SDL_RenderReadPixels(SDL_GetRenderer(Window()), &r, SDL_PIXELFORMAT_ARGB8888, p.data(), w * 4), 0);
+        return p;
+    }
+
+    std::set<Uint32> Colours()
+    {
+        std::vector<Uint32> p = Lines(20);
+        return {p.begin(), p.end()};
+    }
+
+    /* how much black there is in the title bar, at factor 1 */
+    double Ink(double factor)
+    {
+        double sum = 0;
+        for (Uint32 p : Lines(static_cast<int>(20 * factor)))
+            sum += 255 - (p >> 8 & 255);
+        return sum / factor / factor;
+    }
+
     Colour At(int x, int y)
     {
         Uint32 p = 0;
@@ -260,6 +288,52 @@ TEST_F(ScreenViewTest, BordersAreBlackAndPixelsSharp)
     EXPECT_EQ(At(350, 170), kRed);
     EXPECT_EQ(At(699, 729), kRed);
     EXPECT_EQ(At(350, 730), kBlack);
+}
+
+/* the title bar's text: a stroke is as wide everywhere, whatever the size; whole
+ * multiples have the screen's colours only */
+TEST_F(ScreenViewTest, EvenStrokesAtOddSizes)
+{
+    Start();
+    Resize(640, 512);
+    std::set<Uint32> colours = Colours();
+    double ink = Ink(1.0);
+
+    ASSERT_GT(ink, 0);
+    for (int n = 2; n <= 3; n++)
+    {
+        Resize(640 * n, 512 * n);
+        EXPECT_EQ(Colours(), colours);
+        EXPECT_NEAR(Ink(n), ink, ink * 0.001);
+    }
+    for (double f : {616 / 640.0, 1.4, 1.5, 1248 / 640.0})
+    {
+        Resize(static_cast<int>(640 * f), static_cast<int>(512 * f));
+        EXPECT_GT(Colours().size(), colours.size()) << f;
+        EXPECT_NEAR(Ink(f), ink, ink * 0.05) << f;
+    }
+}
+
+/* what the renderer kept is gone (a display driver restarted): drawn again */
+TEST_F(ScreenViewTest, PictureSurvivesLostTargets)
+{
+    Start();
+    Key(SDL_SCANCODE_O, "wb key o");
+    Resize(900, 720);
+    for (Uint32 type : {SDL_RENDER_TARGETS_RESET, SDL_RENDER_DEVICE_RESET})
+    {
+        SDL_Event e;
+        SDL_Renderer *r = SDL_GetRenderer(Window());
+
+        SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
+        SDL_RenderClear(r);
+        EXPECT_EQ(At(450, 360), kBlack);
+        SDL_zero(e);
+        e.type = type;
+        Push(e);
+        RunFrames(3);
+        EXPECT_EQ(At(450, 360), kRed);
+    }
 }
 
 TEST_F(ScreenViewTest, ClosingTheWindowQuits)

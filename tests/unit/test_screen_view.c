@@ -123,6 +123,26 @@ void test_pointer_beside_the_picture_is_at_its_edge(void)
     TEST_ASSERT_EQUAL_INT(0, y);
 }
 
+void test_smooth_scale(void)
+{
+    screen_view_rect_t r;
+
+    /* whole multiples need none */
+    r = screen_view_place(640, 512, 640, 512);
+    TEST_ASSERT_EQUAL_INT(0, screen_view_smooth_scale(640, 512, &r));
+    r = screen_view_place(640, 512, 2000, 1024);
+    TEST_ASSERT_EQUAL_INT(0, screen_view_smooth_scale(640, 512, &r));
+    /* others: the next one above, to be made smaller */
+    r = screen_view_place(640, 512, 616, 768);
+    TEST_ASSERT_EQUAL_INT(1, screen_view_smooth_scale(640, 512, &r));
+    r = screen_view_place(640, 512, 641, 900);
+    TEST_ASSERT_EQUAL_INT(2, screen_view_smooth_scale(640, 512, &r));
+    r = screen_view_place(640, 512, 1248, 768);
+    TEST_ASSERT_EQUAL_INT(2, screen_view_smooth_scale(640, 512, &r));
+    r = screen_view_place(640, 512, 1290, 2000);
+    TEST_ASSERT_EQUAL_INT(3, screen_view_smooth_scale(640, 512, &r));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -131,5 +151,6 @@ int main(void)
     RUN_TEST(test_picture_keeps_its_proportions);
     RUN_TEST(test_pointer_in_every_size);
     RUN_TEST(test_pointer_beside_the_picture_is_at_its_edge);
+    RUN_TEST(test_smooth_scale);
     return UNITY_END();
 }
