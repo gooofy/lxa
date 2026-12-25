@@ -38,6 +38,10 @@ usr/bin/lxa
 # Execute an Amiga program
 usr/bin/lxa path/to/program
 
+# The same with the whole Amiga screen in one scaled host window
+# (the better view for working in a program)
+usr/bin/lxa --screen path/to/program
+
 # Run with a script
 usr/bin/lxa SYS:System/Shell myscript.txt
 ```
@@ -71,6 +75,8 @@ echo "Welcome to lxa!"
 ./build.sh
 make -C build install
 ```
+
+The host side was ported to macOS (arm64, Clang); that build has not been tried with the changes made since the port was merged on 2026-11-30.
 
 See [doc/building.md](doc/building.md) for detailed build instructions.
 
@@ -106,38 +112,25 @@ rootless_mode = true
 enabled = true
 
 [assigns]
-KP2 = /path/to/kickpascal2
-LIBS = /path/to/kickpascal2/libs
+KP2 = /path/to/kickpascal2/bin/KP2
 ```
+
+Do not set `LIBS` there: it would replace lxa's own `LIBS:`, which holds system libraries (asl, iffparse, locale, ...). Add a program's libraries with `lxa --assign-add LIBS=/path/to/libs` instead.
 
 See [doc/configuration.md](doc/configuration.md) for details.
 
-### Running Applications from App-DB
+### Working in a Catalogued Application
 
-The App-DB (`../lxa-apps/`) contains Amiga applications with environment manifests:
+The repository has a manifest for each application it is tested with (`apps/<App>.json`: program, assigns and third-party libraries). The applications themselves are **not** part of the repository: put your own copy into `../lxa-apps/<dir>` (or point `LXA_APPS` at another directory), laid out as the manifest says; see [apps/README.md](apps/README.md).
 
-```bash
-# List available apps
-./tests/run_apps.py --list
-
-# Run an app
-./tests/run_apps.py kickpascal2
-
-# Run with custom timeout
-./tests/run_apps.py kickpascal2 --timeout 30
-
-# Run all apps
-./tests/run_apps.py --all
-```
-
-Each app has an `app.json` manifest defining its assigns, required libraries, and test configuration.
-
-To *work* in a catalogued app (the manifests in `apps/`, the programs in `../lxa-apps` or `$LXA_APPS`), after `./build.sh`:
+To work in one, after `./build.sh` (needs Python 3 with PyYAML):
 
 ```bash
 cd tools
 python3 -m rdd play kickpascal2
 ```
+
+KickPascal 2 is the first application whose whole workflow (type, compile, fix, run, save, restart, reload) behaves on lxa as on AmigaOS 3.1.
 
 The first start copies the app to `${XDG_DATA_HOME:-~/.local/share}/lxa/play/<dir>`; later starts use that copy again, and the corpus is never written to. **Files you save from the program go into the copy**, into the program's own drawer unless you choose another one (KickPascal: `~/.local/share/lxa/play/kickpascal2/bin/KP2/`). lxa's log is `lxa.log` in `.../lxa/play/`.
 
@@ -165,7 +158,7 @@ lxa [options] [program]
 - `--screen` - Show the whole Amiga screen in one host window
 - `--rootless` - Give each window on the Workbench a host window of its own (default)
 
-`rootless_mode = true` keeps the Workbench screen hidden and exposes application windows as separate host windows, which is the recommended default for app launches. `--screen` and `--rootless` go before the setting.
+`rootless_mode = true`, the default, keeps the Workbench screen hidden and shows application windows as separate host windows. `--screen` and `--rootless` override the setting. For working in a program, especially one with screens of its own, use `--screen`.
 
 With `--screen` (or `rootless_mode = false`) one host window shows the screen in front, with the proportions of its display mode: 640x256 is shown as 640x512, 320x256 too, RTG screens pixel by pixel. It starts at the largest whole multiple that fits the desktop. Resized, it keeps the proportions, with black borders; whole multiples have sharp pixels, sizes between them slightly soft edges. The host's pointer is the pointer; at a border it counts as at the edge of the Amiga's screen. Closing the window ends lxa.
 
