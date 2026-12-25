@@ -697,6 +697,9 @@ static struct ClipRect *ClipClipRectListToRegion(struct Layer_Info *li,
 static struct ClipRect *ApplyLayerClipRegion(struct Layer *layer,
                                              struct ClipRect *visible)
 {
+    /* a SuperBitMap layer's drawing coordinates do not follow its scroll offset
+     * (probe graphics/setrast) */
+    BOOL super = (layer->Flags & LAYERSUPER) != 0;
     struct ClipRect *clipped;
     BOOL failed;
 
@@ -708,8 +711,8 @@ static struct ClipRect *ApplyLayerClipRegion(struct Layer *layer,
 
     /* the clip region is in layer coordinates (AmigaOS 3.1, Phase 220) */
     clipped = ClipClipRectListToRegion(layer->LayerInfo, visible, layer->ClipRegion,
-                                       layer->bounds.MinX - layer->Scroll_X,
-                                       layer->bounds.MinY - layer->Scroll_Y, &failed);
+                                       layer->bounds.MinX - (super ? 0 : layer->Scroll_X),
+                                       layer->bounds.MinY - (super ? 0 : layer->Scroll_Y), &failed);
     FreeClipRectList(layer->LayerInfo, visible);
     return clipped;
 }
@@ -1279,7 +1282,7 @@ struct ArrangeCtx
     struct Layer        *only;          /* the other layers stay as they are */
 };
 
-static void ArrangeSyncSuper(struct Layer *l, const struct Rectangle *bounds, BOOL to_super)
+static void ArrangeSyncSuper(struct Layer *l, const struct Rectangle *bounds, BOOL to_super, BOOL visible)
 {
     struct ClipRect *cr;
     if (!l->SuperBitMap || !l->rp || !l->rp->BitMap)
@@ -1288,6 +1291,8 @@ static void ArrangeSyncSuper(struct Layer *l, const struct Rectangle *bounds, BO
     {
         WORD sx, sy, w, h, bx, by;
         struct BitMap *bm;
+        if (!cr->obscured && !visible)
+            continue;
         if (!cr->obscured)
         {
             bm = l->rp->BitMap;
@@ -1341,7 +1346,7 @@ static struct ArrangeCtx *ArrangeBegin(struct Layer_Info *li, struct Layer *chan
             c->screen = l->rp->BitMap;
         if (l->Flags & LAYERSUPER)
         {
-            ArrangeSyncSuper(l, &c->snap[i].bounds, TRUE);
+            ArrangeSyncSuper(l, &c->snap[i].bounds, TRUE, !only);
             continue;
         }
         if (!c->img)
@@ -1391,7 +1396,7 @@ static void ArrangeEnd(struct Layer_Info *li, struct ArrangeCtx *c, struct Layer
             continue;
         if (l->Flags & LAYERSUPER)
         {
-            ArrangeSyncSuper(l, &l->bounds, FALSE);
+            ArrangeSyncSuper(l, &l->bounds, FALSE, !c->nodamage);
             continue;
         }
         if (!c->img || !c->img[e - c->snap])
@@ -1734,8 +1739,12 @@ static struct Layer * CreateLayerInternal ( struct LayersBase  *LayersBase,
     /* ClipRects of all layers; the layers behind keep their contents */
     ArrangeEnd(li, actx, NULL);
 
-    /* the new layer is backfilled (visible parts and backing store) */
-    InvokeBackfillForNewLayer(layer);
+    /* the new layer is backfilled (visible parts and backing store), but a
+     * SuperBitMap shows what it holds (AmigaOS 3.1, probe graphics/setrast) */
+    if ((layer->Flags & LAYERSUPER) && layer->SuperBitMap)
+        ArrangeSyncSuper(layer, &layer->bounds, FALSE, TRUE);
+    else
+        InvokeBackfillForNewLayer(layer);
 
     /* Add layer's semaphore to the gs_Head list */
     AddTail((struct List *)&li->gs_Head, (struct Node *)&layer->Lock);

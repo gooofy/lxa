@@ -116,6 +116,57 @@ static void run(struct RastPort *rp, struct Layer *l, const char *name)
     show("scrolled layer", rp);
 }
 
+/* a layer that shows 32 x 16 pixels of a 128 x 64 SuperBitMap */
+static void super(struct Layer_Info *li, const char *name, WORD sx, WORD sy, UBYTE mask, BOOL covered)
+{
+    struct BitMap *sb = AllocBitMap(128, 64, 3, BMF_CLEAR, NULL);
+    struct Layer *l, *top = NULL;
+    struct RastPort s;
+    struct Region *r = NULL;
+    struct Rectangle rect = { 4, 3, 20, 12 };
+    WORD x, y;
+
+    InitRastPort(&s);
+    s.BitMap = sb;
+    SetRast(&s, 5);
+    SetRast(&all, 0);
+    l = CreateUpfrontLayer(li, bm, 8, 4, 39, 19, LAYERSUPER | LAYERSMART, sb);
+    if (covered)
+        top = CreateUpfrontLayer(li, bm, 24, 10, 63, 31, LAYERSMART, NULL);
+    if (!sx)
+        show("created", l->rp);
+    if (sx || sy)
+        ScrollLayer(0, l, sx, sy);
+    if (mask == 0) {                    /* with a clip region */
+        r = NewRegion();
+        OrRectRegion(r, &rect);
+        InstallClipRegion(l, r);
+    } else
+        l->rp->Mask = mask;
+    SetRast(l->rp, 3);
+    show(name, l->rp);
+    if (r) {
+        InstallClipRegion(l, NULL);
+        DisposeRegion(r);
+    }
+    for (x = 0; x < 2; x++) {
+        probe_s(x ? " after SyncSBitMap()\n" : " SuperBitMap\n");
+        for (y = 2; y < 64; y += 6) {
+            WORD i;
+
+            probe_s("  ");
+            for (i = 1; i < 128; i += 4)
+                probe_ch('0' + ReadPixel(&s, i, y));
+            probe_ch('\n');
+        }
+        SyncSBitMap(l);
+    }
+    if (top)
+        DeleteLayer(0, top);
+    DeleteLayer(0, l);
+    FreeBitMap(sb);
+}
+
 int main(void)
 {
     struct Layer_Info *li;
@@ -137,5 +188,11 @@ int main(void)
     DeleteLayer(0, top);
     show("uncovered", l->rp);
     DeleteLayer(0, l);
+    P_SECTION("super bitmap layer");
+    super(li, "at the corner", 0, 0, 0xff, FALSE);
+    super(li, "scrolled", 20, 10, 0xff, FALSE);
+    super(li, "scrolled, partly covered", 20, 10, 0xff, TRUE);
+    super(li, "scrolled, mask 2", 20, 10, 2, FALSE);
+    super(li, "clip region", 20, 10, 0, FALSE);
     return 0;
 }

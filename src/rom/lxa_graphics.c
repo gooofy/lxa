@@ -4463,7 +4463,9 @@ static VOID _graphics_SetRast ( register struct GfxBase * GfxBase __asm("a6"),
     if (rp->Layer)
     {
         /* the layer's visible part, whatever draw mode, pattern and outline
-         * say; the RastPort stays as it is (probe graphics/setrast) */
+         * say; the RastPort stays as it is.  A SuperBitMap is filled as a
+         * whole, whatever part of it the layer shows, clip region or not
+         * (probe graphics/setrast) */
         struct Layer *layer = rp->Layer;
         struct RastPort fill = *rp;
 
@@ -4472,9 +4474,18 @@ static VOID _graphics_SetRast ( register struct GfxBase * GfxBase __asm("a6"),
         fill.AreaPtrn = NULL;
         fill.AreaPtSz = 0;
         fill.Flags &= ~AREAOUTLINE;
-        _graphics_RectFill(GfxBase, &fill, layer->Scroll_X, layer->Scroll_Y,
-                           layer->Scroll_X + layer->bounds.MaxX - layer->bounds.MinX,
-                           layer->Scroll_Y + layer->bounds.MaxY - layer->bounds.MinY);
+        if ((layer->Flags & LAYERSUPER) && layer->SuperBitMap)
+        {
+            struct RastPort super = fill;
+
+            super.Layer = NULL;
+            super.BitMap = layer->SuperBitMap;
+            _graphics_SetRast(GfxBase, &super, pen);
+        }
+        _graphics_RectFill(GfxBase, &fill, layer->bounds.MinX - LAYER_ORIGIN_X(layer),
+                           layer->bounds.MinY - LAYER_ORIGIN_Y(layer),
+                           layer->bounds.MaxX - LAYER_ORIGIN_X(layer),
+                           layer->bounds.MaxY - LAYER_ORIGIN_Y(layer));
         return;
     }
 
