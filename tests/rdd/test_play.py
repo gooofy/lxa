@@ -173,6 +173,13 @@ class PlayTest(unittest.TestCase):
                      os.path.join(self.root, "lxa.log")):
             self.assertIn(text, out)
 
+    def test_ctrl_c_is_one_line(self):
+        with mock.patch.object(play.shutil, "copytree", side_effect=KeyboardInterrupt):
+            status, _, err, calls = self.run_play(["kickpascal2"])
+        self.assertEqual((status, calls), (130, []))
+        self.assertEqual(len(err.splitlines()), 1, err)
+        self.assertEqual([n for n in os.listdir(self.root) if "partial" in n], [])
+
     def test_problems_are_messages(self):
         for argv, kw, text in ((["nosuchapp"], {}, "nosuchapp"),
                                (["kickpascal2"], {"apps": os.path.join(self.tmp, "none")}, "LXA_APPS"),

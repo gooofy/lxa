@@ -181,3 +181,6 @@ def main(argv):
     except (PlayError, OSError) as e:
         print("rdd play: %s" % e, file=sys.stderr)
         return 1
+    except KeyboardInterrupt:
+        print("rdd play: interrupted", file=sys.stderr)
+        return 130
