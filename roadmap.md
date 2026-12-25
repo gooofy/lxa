@@ -260,6 +260,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] console: in a window without GimmeZeroZero whose interior is smaller than one character cell, text is drawn over the border; probe what 3.1 shows there.
 - [ ] console: a unit opened as CONU_STANDARD does not repair a simple refresh window on 3.1, only CONU_CHARMAP does (seen while writing probe `console/locks`); lxa repairs both.
 - [x] console: with a read pending, lxa echoes a typed key into the window; 3.1's console.device does not (seen in the same probe: `a`). Echo belongs to the CON: handler. Fixed in Phase 281 (probe `console/rawread`).
+- [ ] input: IECLASS_POINTERPOS positions count interlaced lines on 3.1 (y 26 is row 13 of a 256 line screen, seen while writing probe `intuition/menuflags`), lxa takes pixels.
 - [ ] intuition: making a simple refresh window smaller sends IDCMP_REFRESHWINDOW on 3.1 (seen while writing probe `intuition/uncover`), lxa sends none; find out which area is damaged.
 - [ ] intuition: MoveWindow() and WindowToFront()/ToBack() of a GimmeZeroZero window pass only the inner layer to layers.library, not the border layer (seen in the source); check with a probe.
 - [ ] exec: `Debug` does nothing (there is no ROM debugger). Once no public exec vector reaches the empty-vector fallback, drop the phase number from its `LXA_UNIMPLEMENTED` text.

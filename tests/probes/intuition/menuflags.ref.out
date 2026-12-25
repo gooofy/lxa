@@ -1,0 +1,23 @@
+set: menu 0x0001 items 0x0052 0x0052 picks=0 x=0 y=0
+Second picked: menu 0x0101 items 0x0052 0x2052 picks=1 x=22 y=26
+a key: menu 0x0101 items 0x0052 0x2052 picks=0 x=22 y=26
+the pointer moved: menu 0x0101 items 0x0052 0x2052 picks=0 x=100 y=120
+a click in the window: menu 0x0101 items 0x0052 0x2052 picks=0 x=100 y=120
+Second picked: menu 0x0101 items 0x0052 0x2052 picks=1 x=22 y=26
+a window opened, not active: menu 0x0101 items 0x0052 0x2052 picks=0 x=22 y=26
+it was activated: menu 0x0101 items 0x0052 0x2052 picks=0 x=22 y=26
+the first one again: menu 0x0001 items 0x0052 0x0052 picks=0 x=22 y=26
+Second picked: menu 0x0101 items 0x0052 0x2052 picks=1 x=22 y=26
+activated while active: menu 0x0101 items 0x0052 0x2052 picks=0 x=22 y=26
+the other window closed: menu 0x0101 items 0x0052 0x2052 picks=0 x=22 y=26
+a window opened, active: menu 0x0101 items 0x0052 0x2052 picks=0 x=22 y=26
+closed: menu 0x0001 items 0x0052 0x0052 picks=0 x=22 y=26
+Second picked: menu 0x0101 items 0x0052 0x2052 picks=1 x=22 y=26
+a click outside of all windows: menu 0x0101 items 0x0052 0x2052 picks=0 x=500 y=180
+active again: menu 0x0001 items 0x0052 0x0052 picks=0 x=500 y=180
+Second picked: menu 0x0101 items 0x0052 0x2052 picks=1 x=22 y=26
+moved: menu 0x0101 items 0x0052 0x2052 picks=0 x=22 y=26
+ResetMenuStrip: menu 0x0101 items 0x0052 0x2052 picks=0 x=22 y=26
+Second picked: menu 0x0101 items 0x0052 0x2052 picks=1 x=22 y=26
+ClearMenuStrip: menu 0x0101 items 0x0052 0x2052 picks=0 x=22 y=26
+SetMenuStrip: menu 0x0101 items 0x0052 0x2052 picks=0 x=22 y=26

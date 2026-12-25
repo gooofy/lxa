@@ -1629,6 +1629,7 @@ static void _exit_menu_mode(struct Window *window, WORD mouseX, WORD mouseY);
 static UWORD _find_menu_commkey(struct Menu *strip, char key);
 static void _menu_check_item(struct MenuItem *chain, struct MenuItem *item, BOOL mark_toggled);
 static void _menu_sync_drawn_flags(void);
+static void _menu_clear_session_flags(struct Menu *strip);
 static void _handle_sys_gadget_verify(struct Window *window, struct Gadget *gadget);
 static void _compute_idcmp_mouse_coords(struct Window *window, ULONG class,
                                          WORD absX, WORD absY,
@@ -14278,6 +14279,10 @@ VOID _intuition_ActivateWindow ( register struct IntuitionBase * IntuitionBase _
     IntuitionBase->ActiveWindow = window;
     if (window->WScreen)
         IntuitionBase->ActiveScreen = window->WScreen;
+    /* the state the last menu session left in the strip goes (probe
+     * intuition/menuflags) */
+    if (!g_menu_mode)
+        _menu_clear_session_flags(window->MenuStrip);
     window->Flags |= WFLG_WINDOWACTIVE;
     _post_idcmp_message(window, IDCMP_ACTIVEWINDOW, 0, 0,
                         window, 0, 0);
