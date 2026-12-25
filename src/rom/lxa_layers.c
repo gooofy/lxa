@@ -1049,8 +1049,9 @@ static BOOL IntersectRectangles(const struct Rectangle *r1, const struct Rectang
  * (observed with tests/probes/layers/cliprects.c):
  *  - a SIMPLE_REFRESH layer that stays in place is damaged where it became
  *    visible;
- *  - a SIMPLE_REFRESH layer that moved keeps only what was visible before
- *    (it is copied along); everything else of it is damaged, visible or not;
+ *  - a SIMPLE_REFRESH layer that moved or was sized keeps only what was
+ *    visible before (it is copied along); everything else of it is damaged,
+ *    visible or not;
  *  - SMART_REFRESH and SUPER_BITMAP layers keep their contents (backing
  *    store); only area they did not have before (a size increase) is
  *    damaged.
@@ -1117,7 +1118,7 @@ static void LayerVisSnapDamage(struct Layer_Info *li, struct LayerVisSnap *s, WO
         if (!dmg)
             continue;
 
-        if (simple && !dx && !dy)
+        if (simple && !dx && !dy && l->bounds.MaxX == e->bounds.MaxX && l->bounds.MaxY == e->bounds.MaxY)
         {
             struct ClipRect *cr;
             for (cr = l->ClipRect; cr; cr = cr->Next)
