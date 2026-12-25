@@ -1316,6 +1316,7 @@ static BOOL lxa_dos_con_port_packet(struct MsgPort *port, struct Message *messag
                 break;
             case ACTION_SCREEN_MODE:
                 ch->ch_RawMode = dp->dp_Arg1 ? TRUE : FALSE;
+                _console_SetMode(ch->ch_IORequest, ch->ch_RawMode ? 1 : 0);
                 res1 = DOSTRUE;
                 break;
             case ACTION_DISK_INFO:
@@ -1643,6 +1644,9 @@ static struct ConHandle *open_con_window(const char *path)
         return NULL;
     }
     
+    /* CON: echoes and edits the line, RAW: and the device itself do not */
+    _console_SetMode(ch->ch_IORequest, ch->ch_RawMode ? 1 : 0);
+
     DPRINTF(LOG_DEBUG, "_dos: open_con_window: console.device opened, ch=0x%08lx\n", ch);
 
     CloseLibrary((struct Library *)IntuitionBase);

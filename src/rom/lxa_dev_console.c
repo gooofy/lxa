@@ -93,8 +93,9 @@ struct LxaConUnit {
     char   input_buf[INPUT_BUF_LEN];
     UWORD  input_head;           /* Write position */
     UWORD  input_tail;           /* Read position */
-    BOOL   echo_enabled;         /* Echo typed characters */
-    BOOL   line_mode;            /* Line-buffered (cooked) vs raw mode */
+    BOOL   line_mode;            /* cooked: echo and line editing for the CON: handler,
+                                  * _console_SetMode(); a program's own unit has neither
+                                  * (probe console/rawread) */
     /* Cursor state */
     BOOL   cursor_visible;       /* Whether cursor should be displayed */
     BOOL   cursor_drawn;         /* Whether cursor is currently rendered */
@@ -294,7 +295,6 @@ static void console_cursor_up(struct LxaConUnit *unit, LONG n);
 static void console_cursor_down(struct LxaConUnit *unit, LONG n);
 static void console_init_tab_stops(struct LxaConUnit *unit);
 static void console_try_complete_pending_read(struct LxaConUnit *unit);
-static BOOL console_should_pass_backspace(struct LxaConUnit *unit);
 static void console_update_window_geometry(struct LxaConUnit *unit);
 static void console_sync_text_geometry(struct LxaConUnit *unit);
 static void console_refresh_scrollback_view(struct LxaConUnit *unit);
@@ -379,8 +379,7 @@ static struct LxaConUnit *console_create_unit(struct Window *window)
     /* Initialize input buffer */
     unit->input_head = 0;
     unit->input_tail = 0;
-    unit->echo_enabled = TRUE;   /* Echo by default */
-    unit->line_mode = TRUE;      /* Line-buffered by default */
+    unit->line_mode = FALSE;
     
     /* Initialize cursor state */
     unit->cursor_visible = TRUE;  /* Cursor visible by default */
@@ -2115,7 +2114,7 @@ static void console_process_input(struct LxaConUnit *unit)
                             char c = mapped[mi];
 
                             /* Handle special characters */
-                            if (c == '\b') {
+                            if (c == '\b' && unit->line_mode) {
                                 /* Backspace - remove last character from buffer if possible */
                                 BOOL can_backspace = FALSE;
 
@@ -2130,20 +2129,18 @@ static void console_process_input(struct LxaConUnit *unit)
                                     }
                                 }
 
-                                if (can_backspace && unit->echo_enabled) {
+                                if (can_backspace) {
                                     /* Echo backspace: move cursor back, space, move back again */
                                     console_process_char(unit, '\b');
                                     console_process_char(unit, ' ');
                                     console_process_char(unit, '\b');
-                                } else if (!can_backspace && console_should_pass_backspace(unit)) {
-                                    input_buf_put(unit, c);
                                 }
                             } else {
                                 /* Add character to buffer */
                                 input_buf_put(unit, c);
 
-                                /* Echo if enabled */
-                                if (unit->echo_enabled) {
+                                /* Echo (cooked mode only) */
+                                if (unit->line_mode) {
                                     if (c == '\r') {
                                         console_process_char(unit, '\r');
                                         console_process_char(unit, '\n');
@@ -2231,15 +2228,6 @@ static void console_try_complete_pending_read(struct LxaConUnit *unit)
     
     /* Complete the request via ReplyMsg */
     ReplyMsg(&iostd->io_Message);
-}
-
-static BOOL console_should_pass_backspace(struct LxaConUnit *unit)
-{
-    if (!unit || !unit->pending_read) {
-        return FALSE;
-    }
-
-    return unit->pending_read->io_Length == 1;
 }
 
 /* the device base, looked up: ROM code has no static variable for it */
