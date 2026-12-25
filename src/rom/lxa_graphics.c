@@ -617,9 +617,16 @@ static inline UWORD gfx_bm_rowbytes(const struct BitMap *bm)
 /* width of a bitmap in pixels (RTG: the chunky width) */
 static inline LONG gfx_bm_width(const struct BitMap *bm)
 {
+    ULONG bytes;
+
     if (lxa_rtg_is(bm))
         return (LONG)LXA_RTG_EXTL(bm, LXA_RTG_EXT_WIDTH);
-    return (LONG)gfx_bm_rowbytes(bm) * 8;
+    bytes = gfx_bm_rowbytes(bm);
+    /* Without this m68k GCC multiplied the low word only and compared all 32
+     * bits of the register, whose upper half was whatever the caller left
+     * there (ScrollRasterBF() with a negative distance; AGENTS.md 6.1). */
+    __asm__ ("" : "+d" (bytes));
+    return (LONG)(bytes << 3);
 }
 
 /* Move(), SetAPen(), SetBPen(), SetDrMd() and SetABPenDrMd() restart the
@@ -6527,7 +6534,7 @@ static void gfx_scroll_layer(struct GfxBase *GfxBase, struct RastPort *rp, LONG 
             }
             _graphics_BltBitMap(GfxBase, img, is.MinX + dx - a.MinX, is.MinY + dy - a.MinY,
                                 cr->obscured ? cr->BitMap : rp->BitMap, is.MinX - ox, is.MinY - oy,
-                                is.MaxX - is.MinX + 1, is.MaxY - is.MinY + 1, 0xC0, 0xFF, NULL);
+                                is.MaxX - is.MinX + 1, is.MaxY - is.MinY + 1, 0xC0, rp->Mask, NULL);
         }
     }
     _graphics_FreeBitMap(GfxBase, img);
@@ -6729,7 +6736,7 @@ static void gfx_scroll_raster(struct GfxBase *GfxBase, struct RastPort *rp, LONG
         {
             _graphics_BltBitMap(GfxBase, rp->BitMap, dx > 0 ? xMin + dx : xMin, dy > 0 ? yMin + dy : yMin,
                                 rp->BitMap, dx < 0 ? xMin - dx : xMin, dy < 0 ? yMin - dy : yMin,
-                                width - (dx < 0 ? -dx : dx), height - (dy < 0 ? -dy : dy), 0xC0, 0xFF, NULL);
+                                width - (dx < 0 ? -dx : dx), height - (dy < 0 ? -dy : dy), 0xC0, rp->Mask, NULL);
         }
 
         /* the vacated strips; the distance counts from the unclipped corner,
