@@ -90,8 +90,49 @@ typed = "aa"
   in order: A B wb, active A, window active activated 0x00
   called: A B wb, active A, window active
   menu button up: A B wb, active A, window not active menupick 0xffff deactivated 0x00
--- menu button let go over a screen without windows
+-- clicks on a screen without windows
   in order: A B wb, active A, window active activated 0x00 activated 0x00
+  title bar, down: B A wb, active A, window active
+  up: B A wb, active A, window active
+  body, down:
+  up:
+-- menu button there
+  in order: A B wb, active A, window active activated 0x00
+  down: B A wb, active A, window active
+  B to back: B A wb, active A, window active
+  up: B A wb, active A, window active menupick 0xffff
+  title bar, down: B A wb, active A, window active
+  up: B A wb, active A, window active menupick 0xffff
+-- menu button there, with menus
+  in order: A B wb, active A, window active activated 0x00
+  down: B A wb, active A, window active
+  B to back: B A wb, active A, window active
+  up: B A wb, active A, window active menupick 0xffff
+  title bar, down: B A wb, active A, window active
+  up: B A wb, active A, window active menupick 0xffff
+-- menu button there, WFLG_RMBTRAP
+  in order: A B wb, active A, window active activated 0x00
+  down: B A wb, active A, window active button 0x69
+  B to back: A wb B, active A, window active
+  up: A wb B, active A, window active button 0xe9
+  title bar, down: B A wb, active A, window active button 0x69
+  up: B A wb, active A, window active button 0xe9
+-- pressed in the window, let go over the other screen
+  in order: A B wb, active A, window active activated 0x00
+  down: A B wb, active A, window active button 0x68
+  up: B A wb, active A, window active button 0xe8
+-- select button pressed while the menu button is held, let go after it
+  in order: A B wb, active A, window active activated 0x00
+  menu button up: A B wb, active A, window active menupick 0xffff
+  up: A B wb, active A, window active button 0xe8
+-- pressed over the other screen, let go in the window
+  in order: A B wb, active A, window active activated 0x00
+  down:
+  up:
+  down: button 0x0068
+  up: button 0x00e8
+-- menu button let go over a screen without windows
+  in order: A B wb, active A, window active activated 0x00
   menu button down: A B wb, active A, window active
   menu button up: A B wb, active A, window active menupick 0xffff
 left = 300

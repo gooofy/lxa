@@ -1590,6 +1590,9 @@ static BOOL g_held_screen_in;
 static struct Screen *g_back_later;     /* the screen that was in front at the M */
 static BOOL g_wb_later;
 static BOOL g_wb_later_first;           /* N was pressed before M */
+/* the select button went down where there is no window: nobody hears of its
+ * release either */
+static BOOL g_select_unheard;
 
 /* GACT_ACTIVEGADGET tells programs which gadget is active, whether held by the
  * mouse or for the keyboard (AmigaOS 3.1, probe intuition/propdrag) */
@@ -4749,6 +4752,9 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
     DPRINTF(LOG_DEBUG, "_intuition: MouseButton code=0x%02x qual=0x%04x at (%d,%d)\n",
             code, qualifier, mouseX, mouseY);
 
+    if (code == SELECTDOWN)
+        g_select_unheard = FALSE;
+
     /* an active BOOPSI gadget gets every button (GM_HANDLEINPUT) */
     if (g_cg_gad && _cg_handleinput(&input_event, mouseX, mouseY))
         return;
@@ -4768,13 +4774,19 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
         return;
     }
 
-    /* the pointer is over no window: what is held ends all the same, and a
-     * release is the active window's */
+    /* the pointer is over no window: what is held ends all the same.  The menu
+     * button and releases are the active window's, a press of the select button
+     * is nobody's, and then its release is not either (probe
+     * intuition/screendepth) */
+    if (!window && code == SELECTDOWN)
+        g_select_unheard = TRUE;
+    if (code == SELECTUP && g_select_unheard && !_user_holds())
+        return;
     if (!window)
         window = g_dragging_window ? g_drag_window : g_menu_mode ? g_menu_window :
                  code == SELECTUP && g_held_gadget ? g_held_window :
                  code == MENUUP && g_menu_held ? g_menu_held :
-                 code & IECODE_UP_PREFIX ? _pointer_window(IntuitionBase) : NULL;
+                 code != SELECTDOWN ? _pointer_window(IntuitionBase) : NULL;
     if (!window)
         return;
 
@@ -5142,7 +5154,8 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
             g_move_kept = FALSE;
             g_menu_held = NULL;
 
-            if (menuWin && menuWin->MenuStrip && screen)
+            /* (menus open on their window's screen only) */
+            if (menuWin && menuWin->MenuStrip && screen && menuWin->WScreen == screen)
             {
                 DPRINTF(LOG_DEBUG, "_intuition: MENUDOWN calling _enter_menu_mode at (%d,%d) menuWin=0x%08lx\n",
                         mouseX, mouseY, (ULONG)menuWin);

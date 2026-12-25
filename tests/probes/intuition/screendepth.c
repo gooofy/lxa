@@ -46,7 +46,7 @@ static void event(UBYTE class, UBYTE subclass, UWORD code, UWORD qualifier, APTR
     g_ireq->io_Data = (APTR)&ie;
     g_ireq->io_Length = sizeof(ie);
     DoIO((struct IORequest *)g_ireq);
-    Delay(5);
+    Delay(class == IECLASS_NEWPOINTERPOS || (class == IECLASS_RAWKEY && !(code & IECODE_UP_PREFIX)) ? 2 : 5);
 }
 
 static void state(const char *label)
@@ -226,6 +226,116 @@ static void let_go(void)
     ScreenToBack(g_wb);
 }
 
+/* only the buttons the window hears of */
+static void buttons(const char *label)
+{
+    struct IntuiMessage *m;
+
+    probe_s("  ");
+    probe_s(label);
+    probe_ch(':');
+    while ((m = (struct IntuiMessage *)GetMsg(g_win->UserPort))) {
+        if (m->Class == IDCMP_MOUSEBUTTONS || m->Class == IDCMP_MENUPICK) {
+            probe_s(m->Class == IDCMP_MENUPICK ? " menupick " : " button ");
+            probe_hex(m->Code, 4);
+        }
+        ReplyMsg((struct Message *)m);
+    }
+    probe_ch('\n');
+}
+
+/* B without windows is in front, the active window is on A */
+static void other_screen(void)
+{
+    WORD i;
+
+    P_SECTION("clicks on a screen without windows");
+    in_order();
+    ScreenToFront(g_b);
+    Delay(5);
+    point(g_b, 300, 5);
+    button(TRUE);
+    state("title bar, down");
+    button(FALSE);
+    state("up");
+    point(g_b, 300, 100);
+    button(TRUE);
+    buttons("body, down");
+    button(FALSE);
+    buttons("up");
+
+    for (i = 0; i < 3; i++) {
+        P_SECTION(i == 2 ? "menu button there, WFLG_RMBTRAP" : i ? "menu button there, with menus" :
+                  "menu button there");
+        if (i == 1)
+            SetMenuStrip(g_win, &g_menu);
+        if (i == 2) {
+            Forbid();
+            g_win->Flags |= WFLG_RMBTRAP;
+            Permit();
+        }
+        in_order();
+        ScreenToFront(g_b);
+        Delay(5);
+        point(g_b, 300, 100);
+        menu_button(TRUE);
+        state("down");
+        ScreenToBack(g_b);
+        Delay(5);
+        state("B to back");
+        menu_button(FALSE);
+        state("up");
+        ScreenToFront(g_b);
+        Delay(5);
+        point(g_b, 20, 5);
+        menu_button(TRUE);
+        state("title bar, down");
+        menu_button(FALSE);
+        state("up");
+        if (i == 1)
+            ClearMenuStrip(g_win);
+    }
+    Forbid();
+    g_win->Flags &= ~WFLG_RMBTRAP;
+    Permit();
+
+    P_SECTION("pressed in the window, let go over the other screen");
+    in_order();
+    point(g_a, 400, 100);
+    button(TRUE);
+    state("down");
+    ScreenToFront(g_b);
+    Delay(5);
+    button(FALSE);
+    state("up");
+
+    P_SECTION("select button pressed while the menu button is held, let go after it");
+    in_order();
+    point(g_a, 400, 100);
+    menu_button(TRUE);
+    button(TRUE);
+    menu_button(FALSE);
+    state("menu button up");
+    button(FALSE);
+    state("up");
+
+    P_SECTION("pressed over the other screen, let go in the window");
+    in_order();
+    MoveScreen(g_a, 0, 40);
+    Delay(5);
+    point(g_b, 300, 20);        /* (its title bar would drag it) */
+    button(TRUE);
+    buttons("down");
+    point(g_a, 400, 100);
+    button(FALSE);
+    buttons("up");
+    button(TRUE);
+    buttons("down");
+    button(FALSE);
+    buttons("up");
+    MoveScreen(g_a, 0, -40);
+}
+
 static void holding(void)
 {
     struct Window *w;
@@ -273,6 +383,8 @@ static void holding(void)
     ActivateWindow(g_win);
     Delay(5);
     CloseWindow(w);
+
+    other_screen();
 
     for (i = 0; i < 7; i++) {
         static const char *const name[] = {
