@@ -1,96 +1,142 @@
 -- 640x256
-MoveWindow(10, 5): box=110,65,300x80 box=110,65,300x80
-MoveWindow(-100, -60): box=0,0,300x80 box=0,0,300x80
-MoveWindow(-101, 0): box=0,60,300x80 box=0,60,300x80
-MoveWindow(-1000, 0): box=0,60,300x80 box=0,60,300x80
-MoveWindow(1000, 0): box=340,60,300x80 box=340,60,300x80
-MoveWindow(0, -61): box=100,0,300x80 box=100,0,300x80
-MoveWindow(0, -1000): box=100,0,300x80 box=100,0,300x80
-MoveWindow(0, 1000): box=100,176,300x80 box=100,176,300x80
-MoveWindow(-1000, -1000): box=0,0,300x80 box=0,0,300x80
-MoveWindow(1000, 1000): box=340,176,300x80 box=340,176,300x80
-MoveWindow(1000, 5): box=340,65,300x80 box=340,65,300x80
-MoveWindow(5, 1000): box=105,176,300x80 box=105,176,300x80
-MoveWindow(0, 0): box=100,60,300x80 box=100,60,300x80
-SizeWindow(100, 20): box=100,60,400x100 box=100,60,400x100
-SizeWindow(1000, 0): box=100,60,540x80 box=100,60,540x80
-SizeWindow(0, 1000): box=100,60,300x196 box=100,60,300x196
-SizeWindow(1000, 1000): box=100,60,540x196 box=100,60,540x196
-SizeWindow(1000, 5): box=100,60,540x85 box=100,60,540x85
-SizeWindow(-1000, -1000): box=100,60,80x30 box=100,60,80x30
-ChangeWindowBox(-10, 60, 300, 80): box=0,60,300x80 box=0,60,300x80
-ChangeWindowBox(100, -10, 300, 80): box=100,0,300x80 box=100,0,300x80
-ChangeWindowBox(341, 60, 300, 80): box=340,60,300x80 box=340,60,300x80
-ChangeWindowBox(1000, 1000, 300, 80): box=340,176,300x80 box=340,176,300x80
-ChangeWindowBox(-1000, -1000, 300, 80): box=0,0,300x80 box=0,0,300x80
-ChangeWindowBox(200, 60, 540, 80): box=100,60,540x80 box=100,60,540x80
-ChangeWindowBox(100, 100, 300, 206): box=100,50,300x206 box=100,50,300x206
-ChangeWindowBox(100, 60, 1000, 1000): box=0,0,640x256 box=0,0,640x256
-ChangeWindowBox(1000, 60, 200, 80): box=440,60,200x80 box=440,60,200x80
-ChangeWindowBox(-50, -50, 200, 50): box=0,0,200x50 box=0,0,200x50
-ChangeWindowBox(0, 0, 640, 256): box=0,0,640x256 box=0,0,640x256
-ChangeWindowBox(5, 5, 640, 256): box=0,0,640x256 box=0,0,640x256
+MoveWindow(10, 5): box=110,65,300x80 box=110,65,300x80 changewindow
+MoveWindow(-100, -60): box=0,0,300x80 box=0,0,300x80 changewindow
+MoveWindow(-101, 0): box=0,60,300x80 box=0,60,300x80 changewindow
+MoveWindow(-1000, 0): box=0,60,300x80 box=0,60,300x80 changewindow
+MoveWindow(1000, 0): box=340,60,300x80 box=340,60,300x80 changewindow
+MoveWindow(0, -61): box=100,0,300x80 box=100,0,300x80 changewindow
+MoveWindow(0, -1000): box=100,0,300x80 box=100,0,300x80 changewindow
+MoveWindow(0, 1000): box=100,176,300x80 box=100,176,300x80 changewindow
+MoveWindow(-1000, -1000): box=0,0,300x80 box=0,0,300x80 changewindow
+MoveWindow(1000, 1000): box=340,176,300x80 box=340,176,300x80 changewindow
+MoveWindow(1000, 5): box=340,65,300x80 box=340,65,300x80 changewindow
+MoveWindow(5, 1000): box=105,176,300x80 box=105,176,300x80 changewindow
+MoveWindow(0, 0): box=100,60,300x80 box=100,60,300x80 changewindow
+SizeWindow(100, 20): box=100,60,400x100 box=100,60,400x100 newsize changewindow
+SizeWindow(1000, 0): box=100,60,540x80 box=100,60,540x80 newsize changewindow
+SizeWindow(0, 1000): box=100,60,300x196 box=100,60,300x196 newsize changewindow
+SizeWindow(1000, 1000): box=100,60,540x196 box=100,60,540x196 newsize changewindow
+SizeWindow(1000, 5): box=100,60,540x85 box=100,60,540x85 newsize changewindow
+SizeWindow(-1000, -1000): box=100,60,80x30 box=100,60,80x30 newsize changewindow
+ChangeWindowBox(-10, 60, 300, 80): box=0,60,300x80 box=0,60,300x80 newsize changewindow
+ChangeWindowBox(100, -10, 300, 80): box=100,0,300x80 box=100,0,300x80 newsize changewindow
+ChangeWindowBox(341, 60, 300, 80): box=340,60,300x80 box=340,60,300x80 newsize changewindow
+ChangeWindowBox(1000, 1000, 300, 80): box=340,176,300x80 box=340,176,300x80 newsize changewindow
+ChangeWindowBox(-1000, -1000, 300, 80): box=0,0,300x80 box=0,0,300x80 newsize changewindow
+ChangeWindowBox(200, 60, 540, 80): box=100,60,540x80 box=100,60,540x80 newsize changewindow
+ChangeWindowBox(100, 100, 300, 206): box=100,50,300x206 box=100,50,300x206 newsize changewindow
+ChangeWindowBox(100, 60, 1000, 1000): box=0,0,640x256 box=0,0,640x256 newsize changewindow
+ChangeWindowBox(1000, 60, 200, 80): box=440,60,200x80 box=440,60,200x80 newsize changewindow
+ChangeWindowBox(-50, -50, 200, 50): box=0,0,200x50 box=0,0,200x50 newsize changewindow
+ChangeWindowBox(0, 0, 640, 256): box=0,0,640x256 box=0,0,640x256 newsize changewindow
+ChangeWindowBox(5, 5, 640, 256): box=0,0,640x256 box=0,0,640x256 newsize changewindow
+at the left edge
+ MoveWindow(-50, 0): box=0,60,300x80 box=0,60,300x80 changewindow
+ ChangeWindowBox(-50, 60, 300, 80): box=0,60,300x80 box=0,60,300x80 newsize changewindow
+ ChangeWindowBox(0, 60, 300, 80): box=0,60,300x80 box=0,60,300x80 newsize changewindow
+at the right and bottom edge
+ SizeWindow(50, 0): box=340,176,300x80 box=340,176,300x80 newsize changewindow
+ SizeWindow(0, 50): box=340,176,300x80 box=340,176,300x80 newsize changewindow
+ SizeWindow(0, 0): box=340,176,300x80 box=340,176,300x80 newsize changewindow
+at the minimum
+ SizeWindow(-10, -10): box=100,60,80x30 box=100,60,80x30 newsize changewindow
+WindowLimits(90, 40, 300, 80): 1 min 90x40 max 300x80 box=100,60,300x80 box=100,60,300x80
+ SizeWindow(10, 10): box=100,60,300x80 box=100,60,300x80 newsize changewindow
+WindowLimits(320, 41, 400, 100): 0 min 90x41 max 400x100 box=100,60,300x80 box=100,60,300x80
+WindowLimits(91, 90, 401, 101): 0 min 91x41 max 401x101 box=100,60,300x80 box=100,60,300x80
+WindowLimits(92, 42, 200, 102): 0 min 92x42 max 401x102 box=100,60,300x80 box=100,60,300x80
+WindowLimits(93, 43, 402, 60): 0 min 93x43 max 402x102 box=100,60,300x80 box=100,60,300x80
+WindowLimits(0, 44, 0, 103): 1 min 93x44 max 402x103 box=100,60,300x80 box=100,60,300x80
+WindowLimits(94, 0, 403, 0): 1 min 94x44 max 403x103 box=100,60,300x80 box=100,60,300x80
+WindowLimits(300, 80, 300, 80): 1 min 300x80 max 300x80 box=100,60,300x80 box=100,60,300x80
 ZipWindow() to box=0,0,200x50
- there: box=0,0,200x50 box=0,0,200x50
- MoveWindow(500, 0): box=440,0,200x50 box=440,0,200x50
- back: box=100,60,300x80 box=100,60,300x80
+ there: box=0,0,200x50 box=0,0,200x50 newsize changewindow
+ MoveWindow(500, 0): box=440,0,200x50 box=440,0,200x50 changewindow
+ back: box=100,60,300x80 box=100,60,300x80 newsize changewindow
 ZipWindow() to box=-20,-20,200x50
- there: box=0,0,200x50 box=0,0,200x50
- MoveWindow(500, 0): box=440,0,200x50 box=440,0,200x50
- back: box=100,60,300x80 box=100,60,300x80
+ there: box=0,0,200x50 box=0,0,200x50 newsize changewindow
+ MoveWindow(500, 0): box=440,0,200x50 box=440,0,200x50 changewindow
+ back: box=100,60,300x80 box=100,60,300x80 newsize changewindow
 ZipWindow() to box=540,236,200x50
- there: box=440,206,200x50 box=440,206,200x50
- MoveWindow(500, 0): box=440,206,200x50 box=440,206,200x50
- back: box=100,60,300x80 box=100,60,300x80
+ there: box=440,206,200x50 box=440,206,200x50 newsize changewindow
+ MoveWindow(500, 0): box=440,206,200x50 box=440,206,200x50 changewindow
+ back: box=100,60,300x80 box=100,60,300x80 newsize changewindow
 ZipWindow() to box=50,20,1000x1000
- there: box=0,0,640x256 box=0,0,640x256
- MoveWindow(500, 0): box=0,0,640x256 box=0,0,640x256
- back: box=100,60,300x80 box=100,60,300x80
+ there: box=0,0,640x256 box=0,0,640x256 newsize changewindow
+ MoveWindow(500, 0): box=0,0,640x256 box=0,0,640x256 changewindow
+ back: box=100,60,300x80 box=100,60,300x80 newsize changewindow
+ZipWindow() to box=100,60,300x80
+ there: box=100,60,300x80 box=100,60,300x80 newsize changewindow
+ MoveWindow(500, 0): box=340,60,300x80 box=340,60,300x80 changewindow
+ back: box=100,60,300x80 box=100,60,300x80 newsize changewindow
 -- 800x400
-MoveWindow(10, 5): box=110,65,300x80 box=110,65,300x80
-MoveWindow(-100, -60): box=0,0,300x80 box=0,0,300x80
-MoveWindow(-101, 0): box=0,60,300x80 box=0,60,300x80
-MoveWindow(-1000, 0): box=0,60,300x80 box=0,60,300x80
-MoveWindow(1000, 0): box=500,60,300x80 box=500,60,300x80
-MoveWindow(0, -61): box=100,0,300x80 box=100,0,300x80
-MoveWindow(0, -1000): box=100,0,300x80 box=100,0,300x80
-MoveWindow(0, 1000): box=100,320,300x80 box=100,320,300x80
-MoveWindow(-1000, -1000): box=0,0,300x80 box=0,0,300x80
-MoveWindow(1000, 1000): box=500,320,300x80 box=500,320,300x80
-MoveWindow(1000, 5): box=500,65,300x80 box=500,65,300x80
-MoveWindow(5, 1000): box=105,320,300x80 box=105,320,300x80
-MoveWindow(0, 0): box=100,60,300x80 box=100,60,300x80
-SizeWindow(100, 20): box=100,60,400x100 box=100,60,400x100
-SizeWindow(1000, 0): box=100,60,700x80 box=100,60,700x80
-SizeWindow(0, 1000): box=100,60,300x340 box=100,60,300x340
-SizeWindow(1000, 1000): box=100,60,700x340 box=100,60,700x340
-SizeWindow(1000, 5): box=100,60,700x85 box=100,60,700x85
-SizeWindow(-1000, -1000): box=100,60,80x30 box=100,60,80x30
-ChangeWindowBox(-10, 60, 300, 80): box=0,60,300x80 box=0,60,300x80
-ChangeWindowBox(100, -10, 300, 80): box=100,0,300x80 box=100,0,300x80
-ChangeWindowBox(501, 60, 300, 80): box=500,60,300x80 box=500,60,300x80
-ChangeWindowBox(1000, 1000, 300, 80): box=500,320,300x80 box=500,320,300x80
-ChangeWindowBox(-1000, -1000, 300, 80): box=0,0,300x80 box=0,0,300x80
-ChangeWindowBox(200, 60, 700, 80): box=100,60,700x80 box=100,60,700x80
-ChangeWindowBox(100, 100, 300, 350): box=100,50,300x350 box=100,50,300x350
-ChangeWindowBox(100, 60, 1000, 1000): box=0,0,800x400 box=0,0,800x400
-ChangeWindowBox(1000, 60, 200, 80): box=600,60,200x80 box=600,60,200x80
-ChangeWindowBox(-50, -50, 200, 50): box=0,0,200x50 box=0,0,200x50
-ChangeWindowBox(0, 0, 800, 400): box=0,0,800x400 box=0,0,800x400
-ChangeWindowBox(5, 5, 800, 400): box=0,0,800x400 box=0,0,800x400
+MoveWindow(10, 5): box=110,65,300x80 box=110,65,300x80 changewindow
+MoveWindow(-100, -60): box=0,0,300x80 box=0,0,300x80 changewindow
+MoveWindow(-101, 0): box=0,60,300x80 box=0,60,300x80 changewindow
+MoveWindow(-1000, 0): box=0,60,300x80 box=0,60,300x80 changewindow
+MoveWindow(1000, 0): box=500,60,300x80 box=500,60,300x80 changewindow
+MoveWindow(0, -61): box=100,0,300x80 box=100,0,300x80 changewindow
+MoveWindow(0, -1000): box=100,0,300x80 box=100,0,300x80 changewindow
+MoveWindow(0, 1000): box=100,320,300x80 box=100,320,300x80 changewindow
+MoveWindow(-1000, -1000): box=0,0,300x80 box=0,0,300x80 changewindow
+MoveWindow(1000, 1000): box=500,320,300x80 box=500,320,300x80 changewindow
+MoveWindow(1000, 5): box=500,65,300x80 box=500,65,300x80 changewindow
+MoveWindow(5, 1000): box=105,320,300x80 box=105,320,300x80 changewindow
+MoveWindow(0, 0): box=100,60,300x80 box=100,60,300x80 changewindow
+SizeWindow(100, 20): box=100,60,400x100 box=100,60,400x100 newsize changewindow
+SizeWindow(1000, 0): box=100,60,700x80 box=100,60,700x80 newsize changewindow
+SizeWindow(0, 1000): box=100,60,300x340 box=100,60,300x340 newsize changewindow
+SizeWindow(1000, 1000): box=100,60,700x340 box=100,60,700x340 newsize changewindow
+SizeWindow(1000, 5): box=100,60,700x85 box=100,60,700x85 newsize changewindow
+SizeWindow(-1000, -1000): box=100,60,80x30 box=100,60,80x30 newsize changewindow
+ChangeWindowBox(-10, 60, 300, 80): box=0,60,300x80 box=0,60,300x80 newsize changewindow
+ChangeWindowBox(100, -10, 300, 80): box=100,0,300x80 box=100,0,300x80 newsize changewindow
+ChangeWindowBox(501, 60, 300, 80): box=500,60,300x80 box=500,60,300x80 newsize changewindow
+ChangeWindowBox(1000, 1000, 300, 80): box=500,320,300x80 box=500,320,300x80 newsize changewindow
+ChangeWindowBox(-1000, -1000, 300, 80): box=0,0,300x80 box=0,0,300x80 newsize changewindow
+ChangeWindowBox(200, 60, 700, 80): box=100,60,700x80 box=100,60,700x80 newsize changewindow
+ChangeWindowBox(100, 100, 300, 350): box=100,50,300x350 box=100,50,300x350 newsize changewindow
+ChangeWindowBox(100, 60, 1000, 1000): box=0,0,800x400 box=0,0,800x400 newsize changewindow
+ChangeWindowBox(1000, 60, 200, 80): box=600,60,200x80 box=600,60,200x80 newsize changewindow
+ChangeWindowBox(-50, -50, 200, 50): box=0,0,200x50 box=0,0,200x50 newsize changewindow
+ChangeWindowBox(0, 0, 800, 400): box=0,0,800x400 box=0,0,800x400 newsize changewindow
+ChangeWindowBox(5, 5, 800, 400): box=0,0,800x400 box=0,0,800x400 newsize changewindow
+at the left edge
+ MoveWindow(-50, 0): box=0,60,300x80 box=0,60,300x80 changewindow
+ ChangeWindowBox(-50, 60, 300, 80): box=0,60,300x80 box=0,60,300x80 newsize changewindow
+ ChangeWindowBox(0, 60, 300, 80): box=0,60,300x80 box=0,60,300x80 newsize changewindow
+at the right and bottom edge
+ SizeWindow(50, 0): box=500,320,300x80 box=500,320,300x80 newsize changewindow
+ SizeWindow(0, 50): box=500,320,300x80 box=500,320,300x80 newsize changewindow
+ SizeWindow(0, 0): box=500,320,300x80 box=500,320,300x80 newsize changewindow
+at the minimum
+ SizeWindow(-10, -10): box=100,60,80x30 box=100,60,80x30 newsize changewindow
+WindowLimits(90, 40, 300, 80): 1 min 90x40 max 300x80 box=100,60,300x80 box=100,60,300x80
+ SizeWindow(10, 10): box=100,60,300x80 box=100,60,300x80 newsize changewindow
+WindowLimits(320, 41, 400, 100): 0 min 90x41 max 400x100 box=100,60,300x80 box=100,60,300x80
+WindowLimits(91, 90, 401, 101): 0 min 91x41 max 401x101 box=100,60,300x80 box=100,60,300x80
+WindowLimits(92, 42, 200, 102): 0 min 92x42 max 401x102 box=100,60,300x80 box=100,60,300x80
+WindowLimits(93, 43, 402, 60): 0 min 93x43 max 402x102 box=100,60,300x80 box=100,60,300x80
+WindowLimits(0, 44, 0, 103): 1 min 93x44 max 402x103 box=100,60,300x80 box=100,60,300x80
+WindowLimits(94, 0, 403, 0): 1 min 94x44 max 403x103 box=100,60,300x80 box=100,60,300x80
+WindowLimits(300, 80, 300, 80): 1 min 300x80 max 300x80 box=100,60,300x80 box=100,60,300x80
 ZipWindow() to box=0,0,200x50
- there: box=0,0,200x50 box=0,0,200x50
- MoveWindow(500, 0): box=500,0,200x50 box=500,0,200x50
- back: box=100,60,300x80 box=100,60,300x80
+ there: box=0,0,200x50 box=0,0,200x50 newsize changewindow
+ MoveWindow(500, 0): box=500,0,200x50 box=500,0,200x50 changewindow
+ back: box=100,60,300x80 box=100,60,300x80 newsize changewindow
 ZipWindow() to box=-20,-20,200x50
- there: box=0,0,200x50 box=0,0,200x50
- MoveWindow(500, 0): box=500,0,200x50 box=500,0,200x50
- back: box=100,60,300x80 box=100,60,300x80
+ there: box=0,0,200x50 box=0,0,200x50 newsize changewindow
+ MoveWindow(500, 0): box=500,0,200x50 box=500,0,200x50 changewindow
+ back: box=100,60,300x80 box=100,60,300x80 newsize changewindow
 ZipWindow() to box=700,380,200x50
- there: box=600,350,200x50 box=600,350,200x50
- MoveWindow(500, 0): box=600,350,200x50 box=600,350,200x50
- back: box=100,60,300x80 box=100,60,300x80
+ there: box=600,350,200x50 box=600,350,200x50 newsize changewindow
+ MoveWindow(500, 0): box=600,350,200x50 box=600,350,200x50 changewindow
+ back: box=100,60,300x80 box=100,60,300x80 newsize changewindow
 ZipWindow() to box=50,20,1000x1000
- there: box=0,0,800x400 box=0,0,800x400
- MoveWindow(500, 0): box=0,0,800x400 box=0,0,800x400
- back: box=100,60,300x80 box=100,60,300x80
+ there: box=0,0,800x400 box=0,0,800x400 newsize changewindow
+ MoveWindow(500, 0): box=0,0,800x400 box=0,0,800x400 changewindow
+ back: box=100,60,300x80 box=100,60,300x80 newsize changewindow
+ZipWindow() to box=100,60,300x80
+ there: box=100,60,300x80 box=100,60,300x80 newsize changewindow
+ MoveWindow(500, 0): box=500,60,300x80 box=500,60,300x80 changewindow
+ back: box=100,60,300x80 box=100,60,300x80 newsize changewindow

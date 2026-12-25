@@ -4797,7 +4797,7 @@ static VOID _window_drag_cancel(struct IntuitionBase *IntuitionBase)
     if (g_dragging_window)
         _intuition_MoveWindow(IntuitionBase, window, g_drag_window_x - window->LeftEdge,
                               g_drag_window_y - window->TopEdge);
-    else
+    else if (window->Width != g_size_orig_w || window->Height != g_size_orig_h)
         _intuition_SizeWindow(IntuitionBase, window, g_size_orig_w - window->Width,
                               g_size_orig_h - window->Height);
     g_dragging_window = g_sizing_window = FALSE;
@@ -10055,21 +10055,15 @@ VOID _intuition_MoveScreen ( register struct IntuitionBase * IntuitionBase __asm
     /* TODO: Update display hardware/host window if applicable */
 }
 
-VOID _intuition_MoveWindow ( register struct IntuitionBase * IntuitionBase __asm("a6"),
-                                                        register struct Window * window __asm("a0"),
-                                                        register WORD dx __asm("d0"),
-                                                        register WORD dy __asm("d1"))
+/* move a window as far as its screen lets it; the caller posts the messages */
+static VOID _move_window_impl(struct IntuitionBase *IntuitionBase, struct Window *window, LONG dx, LONG dy)
 {
-    DPRINTF(LOG_DEBUG, "_intuition: MoveWindow() window=0x%08lx dx=%d dy=%d\n", (ULONG)window, dx, dy);
-
     LONG new_x, new_y;
     BOOL rootless_mode;
 
-    if (!window) return;
-
     /* Update internal coordinates */
-    new_x = _window_edge_pos((LONG)window->LeftEdge + dx, window->Width, window->WScreen->Width);
-    new_y = _window_edge_pos((LONG)window->TopEdge + dy, window->Height, window->WScreen->Height);
+    new_x = _window_edge_pos(window->LeftEdge + dx, window->Width, window->WScreen->Width);
+    new_y = _window_edge_pos(window->TopEdge + dy, window->Height, window->WScreen->Height);
     dx = new_x - window->LeftEdge;
     dy = new_y - window->TopEdge;
     
@@ -10096,7 +10090,18 @@ VOID _intuition_MoveWindow ( register struct IntuitionBase * IntuitionBase __asm
             emucall3(EMU_CALL_INT_MOVE_WINDOW, window_handle, (ULONG)new_x, (ULONG)new_y);
         }
     }
+}
 
+VOID _intuition_MoveWindow ( register struct IntuitionBase * IntuitionBase __asm("a6"),
+                                                        register struct Window * window __asm("a0"),
+                                                        register WORD dx __asm("d0"),
+                                                        register WORD dy __asm("d1"))
+{
+    DPRINTF(LOG_DEBUG, "_intuition: MoveWindow() window=0x%08lx dx=%d dy=%d\n", (ULONG)window, dx, dy);
+
+    if (!window) return;
+
+    _move_window_impl(IntuitionBase, window, dx, dy);
     _post_idcmp_message(window, IDCMP_CHANGEWINDOW, CWCODE_MOVESIZE, 0,
                         window, window->MouseX, window->MouseY);
 }
@@ -12656,6 +12661,17 @@ VOID _intuition_ShowTitle ( register struct IntuitionBase * IntuitionBase __asm(
 static VOID _size_window_impl(struct IntuitionBase *IntuitionBase, struct Window *window,
                               WORD mx, WORD my, WORD dx, WORD dy);
 
+/* SizeWindow() and ChangeWindowBox() send both, also when the window stays as it
+ * is: programs wait for them after the call (AmigaOS 3.1, probe
+ * intuition/moveedges) */
+static VOID _post_window_sized(struct Window *window)
+{
+    _post_idcmp_message(window, IDCMP_NEWSIZE, 0, 0,
+                        window, window->MouseX, window->MouseY);
+    _post_idcmp_message(window, IDCMP_CHANGEWINDOW, CWCODE_MOVESIZE, 0,
+                        window, window->MouseX, window->MouseY);
+}
+
 VOID _intuition_SizeWindow ( register struct IntuitionBase * IntuitionBase __asm("a6"),
                                                         register struct Window * window __asm("a0"),
                                                         register WORD dx __asm("d0"),
@@ -12677,12 +12693,13 @@ VOID _intuition_SizeWindow ( register struct IntuitionBase * IntuitionBase __asm
     dx = new_w - window->Width;
     dy = new_h - window->Height;
 
-    if (dx == 0 && dy == 0) return;
-
-    _size_window_impl(IntuitionBase, window, 0, 0, dx, dy);
+    if (dx || dy)
+        _size_window_impl(IntuitionBase, window, 0, 0, dx, dy);
+    _post_window_sized(window);
 }
 
-/* move and size a window in one operation, whatever its limits are */
+/* move and size a window in one operation, whatever its limits are; the caller
+ * posts the messages */
 static VOID _size_window_impl(struct IntuitionBase *IntuitionBase, struct Window *window,
                               WORD mx, WORD my, WORD dx, WORD dy)
 {
@@ -12757,11 +12774,6 @@ static VOID _size_window_impl(struct IntuitionBase *IntuitionBase, struct Window
     _render_window_damage(window);
 
     _console_WindowSizing(window, FALSE);
-
-    _post_idcmp_message(window, IDCMP_NEWSIZE, 0, 0,
-                        window, window->MouseX, window->MouseY);
-    _post_idcmp_message(window, IDCMP_CHANGEWINDOW, CWCODE_MOVESIZE, 0,
-                        window, window->MouseX, window->MouseY);
 }
 
 struct View * _intuition_ViewAddress ( register struct IntuitionBase * IntuitionBase __asm("a6"))
@@ -12914,6 +12926,8 @@ LONG _intuition_WindowLimits ( register struct IntuitionBase * IntuitionBase __a
                                                         register ULONG widthMax __asm("d2"),
                                                         register ULONG heightMax __asm("d3"))
 {
+    LONG ok = TRUE;
+
     /* GCC m68k move.w fix: sign-extend LONG params, zero-extend ULONG params */
     widthMin  = (LONG)(WORD)widthMin;
     heightMin = (LONG)(WORD)heightMin;
@@ -12925,15 +12939,27 @@ LONG _intuition_WindowLimits ( register struct IntuitionBase * IntuitionBase __a
             
     if (!window) return FALSE;
 
-    if (widthMin) window->MinWidth = widthMin;
-    if (heightMin) window->MinHeight = heightMin;
-    if (widthMax) window->MaxWidth = widthMax;
-    if (heightMax) window->MaxHeight = heightMax;
+    /* the window keeps its size: a limit that the size does not meet is
+     * ignored, the others are set, 0 leaves one as it is (AmigaOS 3.1, probe
+     * intuition/moveedges) */
+    if (widthMin > window->Width)
+        ok = FALSE;
+    else if (widthMin)
+        window->MinWidth = widthMin;
+    if (heightMin > window->Height)
+        ok = FALSE;
+    else if (heightMin)
+        window->MinHeight = heightMin;
+    if (widthMax && widthMax < (ULONG)window->Width)
+        ok = FALSE;
+    else if (widthMax)
+        window->MaxWidth = widthMax;
+    if (heightMax && heightMax < (ULONG)window->Height)
+        ok = FALSE;
+    else if (heightMax)
+        window->MaxHeight = heightMax;
 
-    /* Calling SizeWindow with 0,0 will enforce new limits */
-    _intuition_SizeWindow(IntuitionBase, window, 0, 0);
-
-    return TRUE;
+    return ok;
 }
 
 struct Preferences  * _intuition_SetPrefs ( register struct IntuitionBase * IntuitionBase __asm("a6"),
@@ -14748,8 +14774,9 @@ VOID _intuition_ChangeWindowBox ( register struct IntuitionBase * IntuitionBase 
     }
     else if (left != window->LeftEdge || top != window->TopEdge)
     {
-        _intuition_MoveWindow(IntuitionBase, window, left - window->LeftEdge, top - window->TopEdge);
+        _move_window_impl(IntuitionBase, window, left - window->LeftEdge, top - window->TopEdge);
     }
+    _post_window_sized(window);
 }
 
 struct Hook * _intuition_SetEditHook ( register struct IntuitionBase * IntuitionBase __asm("a6"),
