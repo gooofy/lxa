@@ -1,11 +1,15 @@
 /*
  * Probe (Phase 281): proportional gadgets in a window border, active and
  * inactive: the pens of one row and one column through each, run-length
- * encoded, on a screen with the new look.  The same gadgets inside the window
- * for comparison.
+ * encoded, on screens with SA_Pens (also with a pen of its own for each purpose),
+ * without (3.1 gives these the old pens), with one plane, like the Workbench
+ * screen and on that.  The same gadgets inside the
+ * window for comparison.  Knobs: AUTOKNOB, and in some runs an image of pen 3.
  */
 #include <intuition/intuition.h>
 #include <intuition/screens.h>
+#include <exec/memory.h>
+#include <graphics/modeid.h>
 #include <clib/exec_protos.h>
 #include <clib/dos_protos.h>
 #include <clib/intuition_protos.h>
@@ -22,6 +26,8 @@ static struct Window *g_w;
 static struct Gadget g_g[3];
 static struct PropInfo g_pi[3];
 static struct Image g_knob[3];
+static UWORD *g_bits;       /* chip memory */
+static struct Image g_own = {0, 0, 6, 4, 2, NULL, 3, 0, NULL};
 
 static void line(const char *name, WORD x, WORD y, WORD dx, WORD dy, WORD n)
 {
@@ -75,7 +81,9 @@ static void prop(WORD i, WORD x, WORD y, WORD w, WORD h, UWORD flags, UWORD acti
     g_g[i].GadgetType = GTYP_PROPGADGET;
     g_g[i].GadgetRender = &g_knob[i];
     g_g[i].SpecialInfo = &g_pi[i];
-    g_pi[i].Flags = AUTOKNOB | pflags;
+    if (!(pflags & AUTOKNOB))
+        g_g[i].GadgetRender = &g_own;
+    g_pi[i].Flags = pflags;
     g_pi[i].VertBody = g_pi[i].HorizBody = 0x8000;
     if (i < 2)
         g_g[i].NextGadget = &g_g[i + 1];
@@ -102,20 +110,58 @@ static void run(const char *name, UWORD pflags)
     CloseWindow(g_w);
 }
 
+static void looks(const char *screen)
+{
+    P_SECTION(screen);
+    run("new look", AUTOKNOB | PROPNEWLOOK);
+    run("new look, no border", AUTOKNOB | PROPNEWLOOK | PROPBORDERLESS);
+    run("old look", AUTOKNOB);
+    run("old look, no border", AUTOKNOB | PROPBORDERLESS);
+    run("new look, own knob", PROPNEWLOOK);
+    run("new look, no border, own knob", PROPNEWLOOK | PROPBORDERLESS);
+    run("old look, own knob", 0);
+}
+
 int main(void)
 {
     static UWORD pens[] = {(UWORD)~0};
+    static UWORD own[] = {4, 5, 6, 7, 8, 9, 10, 3, 11, 12, 13, 14, (UWORD)~0};
+    static UWORD same[] = {4, 5, 6, 7, 8, 8, 10, 0, 11, 12, 13, 14, (UWORD)~0};
+    WORD i;
 
     IntuitionBase = (struct IntuitionBase *)OpenLibrary("intuition.library", 37);
     GfxBase = (struct GfxBase *)OpenLibrary("graphics.library", 37);
-    if (!IntuitionBase || !GfxBase)
+    if (!IntuitionBase || !GfxBase || !(g_bits = AllocMem(16, MEMF_CHIP)))
         return 20;
+    for (i = 0; i < 8; i++)
+        g_bits[i] = 0xffff;
+    g_own.ImageData = g_bits;
     g_s = OpenScreenTags(NULL, SA_LikeWorkbench, TRUE, SA_Depth, 2, SA_Pens, pens, SA_Title, "S", TAG_END);
-    run("new look", PROPNEWLOOK);
-    run("new look, no border", PROPNEWLOOK | PROPBORDERLESS);
-    run("old look", 0);
-    run("old look, no border", PROPBORDERLESS);
+    looks("SA_Pens");
     CloseScreen(g_s);
+    g_s = OpenScreenTags(NULL, SA_DisplayID, HIRES_KEY, SA_Depth, 4, SA_Pens, own, SA_Title, "S", TAG_END);
+    looks("SA_Pens, all different");
+    CloseScreen(g_s);
+    g_s = OpenScreenTags(NULL, SA_DisplayID, HIRES_KEY, SA_Depth, 4, SA_Pens, same, SA_Title, "S", TAG_END);
+    looks("SA_Pens, FILLPEN is SHADOWPEN");
+    CloseScreen(g_s);
+    g_s = OpenScreenTags(NULL, SA_DisplayID, HIRES_KEY, SA_Depth, 2, SA_Title, "S", TAG_END);
+    looks("no pens");
+    CloseScreen(g_s);
+    g_s = OpenScreenTags(NULL, SA_DisplayID, HIRES_KEY, SA_Depth, 2, SA_DetailPen, 2, SA_BlockPen, 3,
+                         SA_Title, "S", TAG_END);
+    looks("no pens, SA_DetailPen 2, SA_BlockPen 3");
+    CloseScreen(g_s);
+    g_s = OpenScreenTags(NULL, SA_DisplayID, HIRES_KEY, SA_Depth, 1, SA_Title, "S", TAG_END);
+    looks("no pens, one plane");
+    CloseScreen(g_s);
+    g_s = OpenScreenTags(NULL, SA_LikeWorkbench, TRUE, SA_Title, "S", TAG_END);
+    looks("SA_LikeWorkbench");
+    CloseScreen(g_s);
+    g_s = LockPubScreen("Workbench");
+    looks("Workbench");
+    UnlockPubScreen(NULL, g_s);
+    FreeMem(g_bits, 16);
     CloseLibrary((struct Library *)GfxBase);
     CloseLibrary((struct Library *)IntuitionBase);
     return 0;

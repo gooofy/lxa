@@ -14017,16 +14017,20 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
      * _prop_layout(); Intuition stores the container size and knob inset in
      * the PropInfo and the knob box in the AUTOKNOB Image.
      *
-     *  - old look: a pen 1 frame (1 pixel top/bottom, 2 pixels left/right)
-     *    around a pen 0 container, a solid pen 1 knob; PROPBORDERLESS
-     *    drops the frame;
-     *  - PROPNEWLOOK: a 1 pixel pen 1 frame around a pen 1/0 dither
-     *    (pen 1 where x + y is odd), a pen 2 knob with pen 1 ends along each
-     *    free axis; PROPBORDERLESS drops the frame and the knob gets a pen 1
-     *    right column and bottom row instead.  In a window border the
-     *    border's own pen takes the place of the pens 0 and 2, and the
-     *    PROPBORDERLESS knob gets a shine left column and top row as well
-     *    (probe intuition/propborder).
+     *  - old look: a frame (1 pixel top/bottom, 2 pixels left/right) and a
+     *    solid knob in the window's BlockPen, the container in its DetailPen;
+     *    PROPBORDERLESS drops the frame;
+     *  - PROPNEWLOOK: a 1 pixel SHADOWPEN frame around a SHADOWPEN and
+     *    BACKGROUNDPEN dither (shadow where x + y is odd), a SHINEPEN knob
+     *    with shadow ends along each free axis; PROPBORDERLESS drops the
+     *    frame and the knob gets a shadow right column and bottom row
+     *    instead.  In a window border the border's own pen takes the place of
+     *    background and shine, and the PROPBORDERLESS knob gets a shine left
+     *    column and top row as well.  The border of an active window has the
+     *    shadow's pen on a screen without the new look (no SA_Pens): there the
+     *    dither keeps the background and the frame is drawn in it, on a
+     *    new-look screen with such pens it is all one colour (probe
+     *    intuition/propborder).
      */
     if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_PROPGADGET && gad->SpecialInfo &&
         width > 0 && height > 0)
@@ -14039,11 +14043,20 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
         BOOL borderless = (pi->Flags & PROPBORDERLESS) != 0;
         BOOL in_border = !req && window && (gad->Activation & (GACT_RIGHTBORDER | GACT_LEFTBORDER |
                                                               GACT_TOPBORDER | GACT_BOTTOMBORDER));
-        UWORD ground = 0, knob_pen = 2;
+        const UWORD *pens = window ? _intuition_screen_pens(window->WScreen) : lxa_default_pens();
+        UWORD shadow = pens[SHADOWPEN], ground = pens[BACKGROUNDPEN], knob_pen = pens[SHINEPEN];
+        UWORD frame = shadow, block = window ? window->BlockPen : 1, detail = window ? window->DetailPen : 0;
 
         if (in_border)
-            ground = knob_pen = _intuition_screen_pens(window->WScreen)
-                                    [(window->Flags & WFLG_WINDOWACTIVE) ? FILLPEN : BACKGROUNDPEN];
+        {
+            BOOL active = (window->Flags & WFLG_WINDOWACTIVE) != 0;
+
+            knob_pen = pens[active ? FILLPEN : BACKGROUNDPEN];
+            if (!(_screen_sysi_size(window->WScreen) & LXA_SYSI_OLDLOOK))
+                ground = knob_pen;
+            else if (active)
+                frame = ground;
+        }
 
         _prop_layout(pi, (WORD)width, (WORD)height, &pl);
         pi->CWidth = (UWORD)width;
@@ -14054,7 +14067,7 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
         SetDrMd(rp, JAM2);
         if (!borderless)
         {
-            SetAPen(rp, 1);
+            SetAPen(rp, newlook ? frame : block);
             RectFill(rp, x0, y0, x1, y1);
             x0 += newlook ? 1 : 2;
             x1 -= newlook ? 1 : 2;
@@ -14067,14 +14080,14 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
             {
                 static const UWORD dither[2] = { 0x5555, 0xAAAA };
                 SetAfPt(rp, (UWORD *)dither, 1);
-                SetAPen(rp, 1);
+                SetAPen(rp, shadow);
                 SetBPen(rp, ground);
                 RectFill(rp, x0, y0, x1, y1);
                 SetAfPt(rp, NULL, 0);
             }
             else
             {
-                SetAPen(rp, 0);
+                SetAPen(rp, detail);
                 RectFill(rp, x0, y0, x1, y1);
             }
         }
@@ -14096,7 +14109,7 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
             {
                 if (!newlook)
                 {
-                    SetAPen(rp, 1);
+                    SetAPen(rp, block);
                     if ((gad->Flags & GFLG_SELECTED) && (pi->Flags & KNOBHIT))
                     {
                         /* held: inverted (probe intuition/propdrag) */
@@ -14112,11 +14125,11 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
                     RectFill(rp, kx0, ky0, kx1, ky1);
                     if (borderless && in_border)
                     {
-                        SetAPen(rp, _intuition_screen_pens(window->WScreen)[SHINEPEN]);
+                        SetAPen(rp, pens[SHINEPEN]);
                         RectFill(rp, kx0, ky0, kx1, ky0);
                         RectFill(rp, kx0, ky0, kx0, ky1);
                     }
-                    SetAPen(rp, 1);
+                    SetAPen(rp, shadow);
                     if (borderless)
                     {
                         RectFill(rp, kx1, ky0, kx1, ky1);
