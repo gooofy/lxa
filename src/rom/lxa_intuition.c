@@ -10071,9 +10071,6 @@ VOID _intuition_MoveScreen ( register struct IntuitionBase * IntuitionBase __asm
     /* TODO: Update display hardware/host window if applicable */
 }
 
-static VOID _intuition_move_window_impl(struct IntuitionBase *IntuitionBase, struct Window *window,
-                                        WORD dx, WORD dy, BOOL notify);
-
 VOID _intuition_MoveWindow ( register struct IntuitionBase * IntuitionBase __asm("a6"),
                                                         register struct Window * window __asm("a0"),
                                                         register WORD dx __asm("d0"),
@@ -10081,12 +10078,6 @@ VOID _intuition_MoveWindow ( register struct IntuitionBase * IntuitionBase __asm
 {
     DPRINTF(LOG_DEBUG, "_intuition: MoveWindow() window=0x%08lx dx=%d dy=%d\n", (ULONG)window, dx, dy);
 
-    _intuition_move_window_impl(IntuitionBase, window, dx, dy, TRUE);
-}
-
-static VOID _intuition_move_window_impl(struct IntuitionBase *IntuitionBase, struct Window *window,
-                                        WORD dx, WORD dy, BOOL notify)
-{
     LONG new_x, new_y;
     BOOL rootless_mode;
 
@@ -10120,9 +10111,8 @@ static VOID _intuition_move_window_impl(struct IntuitionBase *IntuitionBase, str
         }
     }
 
-    if (notify)
-        _post_idcmp_message(window, IDCMP_CHANGEWINDOW, CWCODE_MOVESIZE, 0,
-                            window, window->MouseX, window->MouseY);
+    _post_idcmp_message(window, IDCMP_CHANGEWINDOW, CWCODE_MOVESIZE, 0,
+                        window, window->MouseX, window->MouseY);
 }
 
 VOID _intuition_OffGadget ( register struct IntuitionBase * IntuitionBase __asm("a6"),
@@ -14588,7 +14578,7 @@ VOID _intuition_ChangeWindowBox ( register struct IntuitionBase * IntuitionBase 
     }
     else if (left != window->LeftEdge || top != window->TopEdge)
     {
-        _intuition_move_window_impl(IntuitionBase, window, left - window->LeftEdge, top - window->TopEdge, TRUE);
+        _intuition_MoveWindow(IntuitionBase, window, left - window->LeftEdge, top - window->TopEdge);
     }
 }
 
