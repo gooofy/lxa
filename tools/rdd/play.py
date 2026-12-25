@@ -124,7 +124,17 @@ def prepare(manifest, source, root, reset=False, stamp=None):
         if have:
             backup = _backup_name(copy, stamp or time.strftime("%Y%m%d-%H%M%S"))
             os.rename(copy, backup)
-        os.rename(partial, copy)
+        try:
+            os.rename(partial, copy)
+        except BaseException as e:
+            if backup:
+                try:
+                    os.rename(backup, copy)
+                except OSError:
+                    raise PlayError("cannot put the new copy of %s in place: %s\nYour files are in %s; "
+                                    "rename it to %s to go on with them"
+                                    % (manifest["name"], e, backup, copy)) from e
+            raise
     except (OSError, shutil.Error) as e:
         raise PlayError("cannot copy %s to %s: %s" % (source, copy, e)) from e
     finally:

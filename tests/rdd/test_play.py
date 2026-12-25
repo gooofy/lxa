@@ -133,6 +133,34 @@ class PlayTest(unittest.TestCase):
         self.assertEqual(read(os.path.join(copy, "bin", "KP2", "KP")), b"program")
         self.assertEqual(os.listdir(self.root), ["kickpascal2"])
 
+    def failing_rename(self, *fail):
+        """os.rename that fails for the calls with these numbers (from 1)"""
+        real, calls = os.rename, []
+
+        def rename(src, dst):
+            calls.append((src, dst))
+            if len(calls) in fail:
+                raise OSError(5, "no luck")
+            return real(src, dst)
+        return mock.patch.object(play.os, "rename", rename)
+
+    def test_failed_reset_puts_the_old_copy_back(self):
+        copy = self.prepare()[0]
+        mine = os.path.join(copy, "bin", "KP2", "mine.p")
+        write(mine, b"mine")
+        with self.failing_rename(2), self.assertRaises(play.PlayError) as e:
+            self.prepare(reset=True, stamp="S")
+        self.assertIn("no luck", str(e.exception))
+        self.assertEqual(os.listdir(self.root), ["kickpascal2"])
+        self.assertEqual(read(mine), b"mine")
+
+    def test_failed_reset_names_the_backup_when_it_cannot(self):
+        copy = self.prepare()[0]
+        with self.failing_rename(2, 3), self.assertRaises(play.PlayError) as e:
+            self.prepare(reset=True, stamp="S")
+        self.assertIn(copy + ".bak-S", str(e.exception))
+        self.assertEqual(os.listdir(self.root), ["kickpascal2.bak-S"])
+
     def test_manifest_by_name(self):
         self.assertEqual(play.load_manifest("kickpascal2"), KP)
         self.assertEqual(play.load_manifest("KickPascal2"), KP)
