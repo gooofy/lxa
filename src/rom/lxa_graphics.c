@@ -4418,6 +4418,24 @@ static VOID _graphics_SetRast ( register struct GfxBase * GfxBase __asm("a6"),
     if (!rp || !rp->BitMap)
         return;
 
+    if (rp->Layer)
+    {
+        /* the layer's visible part, whatever draw mode, pattern and outline
+         * say; the RastPort stays as it is (probe graphics/setrast) */
+        struct Layer *layer = rp->Layer;
+        struct RastPort fill = *rp;
+
+        fill.FgPen = pen;
+        fill.DrawMode = JAM1;
+        fill.AreaPtrn = NULL;
+        fill.AreaPtSz = 0;
+        fill.Flags &= ~AREAOUTLINE;
+        _graphics_RectFill(GfxBase, &fill, layer->Scroll_X, layer->Scroll_Y,
+                           layer->Scroll_X + layer->bounds.MaxX - layer->bounds.MinX,
+                           layer->Scroll_Y + layer->bounds.MaxY - layer->bounds.MinY);
+        return;
+    }
+
     struct BitMap *bm = rp->BitMap;
     ULONG planeSize = bm->BytesPerRow * bm->Rows;
     BOOL interleaved = gfx_bm_interleaved(bm);
@@ -4426,14 +4444,14 @@ static VOID _graphics_SetRast ( register struct GfxBase * GfxBase __asm("a6"),
     if (lxa_rtg_is(bm))
     {
         graphics_rtg_render(RTG_R_FILL, bm, 0, 0, gfx_bm_width(bm), bm->Rows, pen, 0,
-                            JAM1 | 0xff00, NULL, 0, 0, 0);
+                            JAM1 | (rp->Mask << 8), NULL, 0, 0, 0);
         return;
     }
 
     /* Fill each plane with 0x00 or 0xFF depending on pen bit */
     for (UBYTE plane = 0; plane < bm->Depth; plane++)
     {
-        if (bm->Planes[plane] && bm->Planes[plane] != (PLANEPTR)-1)
+        if ((rp->Mask & (1 << plane)) && bm->Planes[plane] && bm->Planes[plane] != (PLANEPTR)-1)
         {
             UBYTE fillByte = (pen & (1 << plane)) ? 0xFF : 0x00;
             if (interleaved)
