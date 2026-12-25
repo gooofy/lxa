@@ -12655,18 +12655,21 @@ static VOID _size_window_impl(struct IntuitionBase *IntuitionBase, struct Window
     /* Update Layer if present */
     if (window->WLayer && LayersBase)
     {
+        /* the requesters keep their size and go first: what they cover on the
+         * way is lost to a simple refresh window (AmigaOS 3.1, probe
+         * intuition/sizecoveredsimple) */
+        if (mx || my)
+        {
+            struct Layer *l = NULL;
+
+            while ((l = _window_layer_behind(window, l)) && l != window->WLayer)
+                _call_MoveLayer(LayersBase, l, mx, my);
+        }
         /* a GimmeZeroZero window has a layer of its own for the borders */
         if (window->BorderRPort && window->BorderRPort->Layer &&
             window->BorderRPort->Layer != window->WLayer)
             MoveSizeLayer(window->BorderRPort->Layer, mx, my, dx, dy);
         MoveSizeLayer(window->WLayer, mx, my, dx, dy);
-        if (mx || my)
-        {
-            struct Layer *l = NULL;     /* the requesters keep their size */
-
-            while ((l = _window_layer_behind(window, l)) && l != window->WLayer)
-                _call_MoveLayer(LayersBase, l, mx, my);
-        }
     }
     if (state)
         state->sizing = FALSE;
