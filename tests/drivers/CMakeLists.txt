@@ -152,6 +152,12 @@ if(BUILD_GTESTS AND GTEST_FOUND)
         target_include_directories(hostinput_gtest PRIVATE ${SDL2_INCLUDE_DIRS})
     endif()
 
+    # lxa --screen: the front screen in one host window (Phase 281)
+    if(SDL2_FOUND AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/screenview_gtest.cpp)
+        add_gtest_driver(screenview_gtest)
+        target_include_directories(screenview_gtest PRIVATE ${SDL2_INCLUDE_DIRS})
+    endif()
+
     # RawKey - raw keyboard input test
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/rawkey_gtest.cpp)
         add_gtest_driver(rawkey_gtest)

@@ -190,6 +190,11 @@ lxa [options] <program>
 - Add an RTG graphics board, as the `rtg` reference profile has it (Picasso96 2.0 with one uaegfx board): the uaegfx display modes (8, 16 and 32 bit, 320x200 to 1344x1080) appear in the display database, screens of those modes are chunky bitmaps shown through the host display, and `LIBS:Picasso96API.library` and `LIBS:cybergraphics.library` (lxa's own disk libraries) open. Without it both libraries refuse to open, as on a machine without a board.
 - Example: `lxa --rtg ppaint`
 
+**--screen / --rootless**
+- `--screen`: show the whole Amiga screen, the one in front, in one host window (as `[display] rootless_mode = false`)
+- `--rootless`: give each window on the Workbench a host window of its own (as `rootless_mode = true`, the default)
+- Example: `lxa --screen myapp`
+
 **-b <addr|symbol>**
 - Set breakpoint at address or symbol
 - Can be specified multiple times

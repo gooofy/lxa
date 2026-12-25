@@ -1,0 +1,114 @@
+"""lxa on the wall clock in a real host window (Phase 281): what the program
+draws is on the host's screen soon after, also when nothing happens next.  The
+test drivers cannot see this: they run on the virtual clock and have a main
+loop of their own.  Needs Xvfb; opens nothing on the user's display."""
+import ctypes
+import os
+import shutil
+import subprocess
+import tempfile
+import time
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+BUILD = os.environ.get("LXA_BUILD", os.path.join(ROOT, "build"))
+LXA = os.path.join(BUILD, "host", "bin", "lxa")
+ROM = os.path.join(BUILD, "target", "rom", "lxa.rom")
+SAMPLES = os.path.join(BUILD, "target", "samples", "Samples")
+
+SOON = 0.15     # seconds; three times what it takes
+
+
+class Host:
+    """An X server without a screen, its pixels and its right mouse button."""
+
+    def __init__(self):
+        r, w = os.pipe()
+        self.server = subprocess.Popen(["Xvfb", "-displayfd", str(w), "-screen", "0", "800x600x24"],
+                                       pass_fds=[w], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        os.close(w)
+        with os.fdopen(r) as f:
+            self.name = ":" + f.readline().strip()
+        p, ulong = ctypes.c_void_p, ctypes.c_ulong
+        self.x, self.t = ctypes.CDLL("libX11.so.6"), ctypes.CDLL("libXtst.so.6")
+        self.x.XOpenDisplay.restype = self.x.XGetImage.restype = p
+        self.x.XDefaultRootWindow.restype = ulong
+        self.x.XDefaultRootWindow.argtypes = self.x.XFlush.argtypes = self.x.XCloseDisplay.argtypes = [p]
+        self.x.XGetImage.argtypes = [p, ulong] + [ctypes.c_int] * 2 + [ctypes.c_uint] * 2 + [ulong, ctypes.c_int]
+        self.t.XTestFakeMotionEvent.argtypes = [p] + [ctypes.c_int] * 3 + [ulong]
+        self.t.XTestFakeButtonEvent.argtypes = [p, ctypes.c_uint, ctypes.c_int, ulong]
+        self.d = self.x.XOpenDisplay(self.name.encode())
+        self.root = self.x.XDefaultRootWindow(self.d)
+
+    def close(self):
+        self.x.XCloseDisplay(self.d)
+        self.server.terminate()
+        self.server.wait()
+
+    def pixels(self):
+        image = self.x.XGetImage(self.d, self.root, 0, 0, 800, 600, 0xffffffff, 2)
+        data = ctypes.c_void_p.from_address(image + 16).value      # XImage.data
+        found = ctypes.string_at(data, 800 * 600 * 4)
+        self.x.XFree(ctypes.c_void_p(data))
+        self.x.XFree(ctypes.c_void_p(image))
+        return found
+
+    def move(self, x, y):
+        self.t.XTestFakeMotionEvent(self.d, 0, x, y, 0)
+        self.x.XFlush(self.d)
+
+    def right_button(self, down):
+        self.t.XTestFakeButtonEvent(self.d, 3, down, 0)
+        self.x.XFlush(self.d)
+
+    def wait(self, done, seconds):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            if done(self.pixels()):
+                return True
+            time.sleep(0.01)
+        return False
+
+
+@unittest.skipUnless(shutil.which("Xvfb") and os.path.exists(LXA) and os.path.exists(os.path.join(SAMPLES, "SimpleMenu")),
+                     "needs Xvfb and a built lxa")
+class InteractiveTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="test-interactive-")
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.host = Host()
+        self.addCleanup(self.host.close)
+
+    def test_the_picture_follows_when_the_program_waits(self):
+        config = os.path.join(self.tmp, "config.ini")
+        with open(config, "w") as f:
+            f.write("[drives]\nSYS = %s\n" % SAMPLES)
+        env = dict(os.environ, HOME=self.tmp, LXA_PREFIX=self.tmp, LXA_AUDIO="0", SDL_AUDIODRIVER="dummy",
+                   SDL_VIDEODRIVER="x11", DISPLAY=self.host.name)
+        env.pop("WAYLAND_DISPLAY", None)
+        empty = self.host.pixels()
+        lxa = subprocess.Popen([LXA, "-c", config, "-r", ROM, "--screen", "SYS:SimpleMenu"], cwd=self.tmp, env=env,
+                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(lxa.wait)
+        self.addCleanup(lxa.kill)
+        self.assertTrue(self.host.wait(lambda p: p != empty, 20), "no window")
+        time.sleep(1.5)
+        # 640x512 in the middle of 800x600: the screen's title bar
+        self.host.move(100, 50)
+        time.sleep(0.5)
+        closed = self.host.pixels()
+        delays = []
+        for i in range(12):
+            for down in (1, 0):
+                self.host.right_button(down)
+                start = time.monotonic()
+                shown = self.host.wait(lambda p: (p == closed) != down, 5)
+                delays.append(time.monotonic() - start if shown else 5)
+                time.sleep(0.3)
+        # on a busy machine a few may take longer
+        slow = [round(d, 2) for d in delays if d > SOON]
+        self.assertLessEqual(len(slow), 3, "slow: %s of %d" % (slow, len(delays)))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -27,6 +27,10 @@
 #define OFF_SCR_VP         44  /* struct Screen.ViewPort */
 #define OFF_SCR_RP         84  /* struct Screen.RastPort */
 #define OFF_SCR_BM        184  /* struct Screen.BitMap */
+#define OFF_SCR_EXTDATA   338  /* struct Screen.ExtData */
+#define OFF_VP_MODES       32  /* struct ViewPort.Modes */
+#define OFF_EB_LIBLIST    378  /* struct ExecBase.LibList */
+#define OFF_LN_NAME        10  /* struct Node.ln_Name */
 #define OFF_VP_CM           4  /* struct ViewPort.ColorMap */
 #define OFF_CM_MODEID      36  /* struct ColorMap.VPModeID */
 #define OFF_CM_COUNT        2  /* struct ColorMap.Count */

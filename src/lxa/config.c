@@ -10,6 +10,7 @@
 static char *g_rom_path = NULL;
 static int g_ram_size = 10 * 1024 * 1024;
 static bool g_rootless_mode = true;  /* Phase 15: Rootless windowing mode */
+static int  g_rootless_cli = -1;     /* --screen: 0, --rootless: 1, -1: not given */
 
 /*
  * Host sound output.  The emulated audio hardware always runs; this only
@@ -100,6 +101,7 @@ void config_reset(void) {
 
     g_ram_size = 10 * 1024 * 1024;
     g_rootless_mode = true;
+    g_rootless_cli = -1;
     g_audio_cli = -1;
     g_audio_ini = -1;
     g_audio_default = true;
@@ -114,7 +116,11 @@ int config_get_ram_size(void) {
 }
 
 bool config_get_rootless_mode(void) {
-    return g_rootless_mode;
+    return g_rootless_cli >= 0 ? g_rootless_cli : g_rootless_mode;
+}
+
+void config_set_rootless_option(bool enable) {
+    g_rootless_cli = enable ? 1 : 0;
 }
 
 void config_set_rootless_mode(bool enable) {

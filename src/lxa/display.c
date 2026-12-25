@@ -27,6 +27,8 @@
 #include "display.h"
 #include "config.h"
 #include "rootless_layout.h"
+#include "screen_view.h"
+#include "lxa_ndk_offsets.h"
 #include "util.h"
 #include "m68k.h"
 #include "lxa_rtg_host.h"
@@ -61,6 +63,7 @@ struct display_t
     SDL_Renderer *renderer;
     SDL_Texture  *texture;
 #endif
+    char          title[128];
     int           width;
     int           height;
     int           depth;
@@ -696,6 +699,287 @@ static void display_window_sync_from_screen(display_window_t *window)
 }
 
 /*
+ * lxa --screen: one host window that shows the front screen, whatever screens
+ * come and go.  It opens when the first screen is there to be shown.
+ */
+
+#define VP_HIDE_BIT             0x2000      /* graphics/view.h: VP_HIDE */
+#define VIEW_FRAME_WIDTH        16          /* room for the host's window frame */
+#define VIEW_FRAME_HEIGHT       48
+#define VIEW_EMPTY_FRAMES       50          /* without a screen: then the window goes */
+
+static uint32_t g_intuition_base;
+
+static uint32_t find_intuition_base(void)
+{
+    static const char name[] = "intuition.library";
+    uint32_t sysbase, node, end;
+
+    if (g_intuition_base)
+        return g_intuition_base;
+    sysbase = m68k_read_memory_32(4);
+    if (!sysbase)
+        return 0;
+    end = sysbase + OFF_EB_LIBLIST + 4;
+    for (node = m68k_read_memory_32(end - 4); node && node != end; node = m68k_read_memory_32(node))
+    {
+        uint32_t str = m68k_read_memory_32(node + OFF_LN_NAME);
+        size_t i = 0;
+
+        while (str && i < sizeof(name) && m68k_read_memory_8(str + i) == (uint8_t)name[i])
+            i++;
+        if (i == sizeof(name))
+            return g_intuition_base = node;
+    }
+    return 0;
+}
+
+/* the display of the screen in front and its struct Screen; the frontmost
+ * hidden one only when there is no other */
+static display_t *front_screen(uint32_t *screen)
+{
+    display_t *hidden = NULL;
+    uint32_t base = find_intuition_base(), s;
+    int n = 0;
+
+    *screen = 0;
+    if (!base)
+        return NULL;
+    for (s = m68k_read_memory_32(base + OFF_IB_FIRSTSCR); s && n < 100; s = m68k_read_memory_32(s + OFF_SCR_NEXT), n++)
+    {
+        display_t *d = display_handle_ptr(m68k_read_memory_32(s + OFF_SCR_EXTDATA));
+
+        if (!d)
+            continue;
+        if (!(m68k_read_memory_16(s + OFF_SCR_VP + OFF_VP_MODES) & VP_HIDE_BIT))
+        {
+            *screen = s;
+            return d;
+        }
+        if (!hidden)
+        {
+            hidden = d;
+            *screen = s;
+        }
+    }
+    return hidden;
+}
+
+/* the front screen has the one host window */
+static bool view_in_use(void)
+{
+    return g_sdl_available && !g_headless_mode && !g_rootless_mode;
+}
+
+#if HAS_SDL2
+static struct
+{
+    SDL_Window         *window;
+    SDL_Renderer       *renderer;
+    SDL_Texture        *texture;
+    display_t          *display;        /* shown last */
+    int                 texture_w, texture_h;
+    int                 picture_w, picture_h;   /* see screen_view.h */
+    int                 set_w, set_h;   /* the size lxa gave the window */
+    screen_view_rect_t  place;
+    uint32_t           *frame;          /* what the texture holds, then room for the next one */
+    bool                redraw;
+    bool                failed;
+    int                 empty_frames;
+} g_view;
+
+static void view_close(void)
+{
+    if (g_view.texture)
+        SDL_DestroyTexture(g_view.texture);
+    if (g_view.renderer)
+        SDL_DestroyRenderer(g_view.renderer);
+    if (g_view.window)
+        SDL_DestroyWindow(g_view.window);
+    free(g_view.frame);
+    memset(&g_view, 0, sizeof(g_view));
+}
+
+/* the size for a new window or a new kind of screen */
+static void view_start_size(int *w, int *h)
+{
+    SDL_Rect usable = {0, 0, 0, 0};
+    int scale, on = g_view.window ? SDL_GetWindowDisplayIndex(g_view.window) : 0;
+
+    if (SDL_GetDisplayUsableBounds(on < 0 ? 0 : on, &usable) < 0)
+        LPRINTF(LOG_WARNING, "display: size of the desktop unknown: %s\n", SDL_GetError());
+    scale = screen_view_start_scale(g_view.picture_w, g_view.picture_h,
+                                    usable.w - VIEW_FRAME_WIDTH, usable.h - VIEW_FRAME_HEIGHT);
+    *w = g_view.picture_w * scale;
+    *h = g_view.picture_h * scale;
+}
+
+static bool view_open(const char *title)
+{
+    int w, h;
+
+    if (g_view.failed)
+        return false;
+    view_start_size(&w, &h);
+    g_view.window = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h,
+                                     SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+    if (g_view.window)
+        g_view.renderer = SDL_CreateRenderer(g_view.window, -1, display_renderer_flags());
+    if (g_view.window && !g_view.renderer)
+        g_view.renderer = SDL_CreateRenderer(g_view.window, -1, 0);
+    if (!g_view.renderer)
+    {
+        LPRINTF(LOG_ERROR, "display: no host window for the screen: %s\n", SDL_GetError());
+        view_close();
+        g_view.failed = true;
+        return false;
+    }
+    g_view.set_w = w;
+    g_view.set_h = h;
+    LPRINTF(LOG_INFO, "display: opened a %dx%d host window for the screen '%s'\n", w, h, title);
+    return true;
+}
+
+/* where the picture is now, in pixels of the renderer.
+ * @param window_w, window_h  size of the window in the unit of mouse events */
+static screen_view_rect_t view_place(int *window_w, int *window_h, int *out_w, int *out_h)
+{
+    SDL_GetWindowSize(g_view.window, window_w, window_h);
+    if (SDL_GetRendererOutputSize(g_view.renderer, out_w, out_h) < 0)
+    {
+        *out_w = *window_w;
+        *out_h = *window_h;
+    }
+    return screen_view_place(g_view.picture_w, g_view.picture_h, *out_w, *out_h);
+}
+
+/* a position in the host window -> on the Amiga's display */
+static void view_pointer(int host_x, int host_y, int *x, int *y)
+{
+    int ww, wh, ow, oh;
+    uint32_t screen;
+    display_t *display = front_screen(&screen);
+    screen_view_rect_t place;
+
+    *x = host_x;
+    *y = host_y;
+    if (!g_view.window || !display)
+        return;
+    place = view_place(&ww, &wh, &ow, &oh);
+    if (ww > 0 && ow != ww)
+        host_x = (int)(((2 * (int64_t)host_x + 1) * ow) / (2 * ww));
+    if (wh > 0 && oh != wh)
+        host_y = (int)(((2 * (int64_t)host_y + 1) * oh) / (2 * wh));
+    screen_view_to_screen(&place, display->width, display->height, host_x, host_y, x, y);
+    *x += (int16_t)m68k_read_memory_16(screen + OFF_SCR_LEFT);
+    *y += (int16_t)m68k_read_memory_16(screen + OFF_SCR_TOP);
+}
+
+/* the picture's size follows the screen's mode, the window that of the
+ * picture unless the user or the window manager gave it another size */
+static void view_set_picture(int w, int h)
+{
+    int ww, wh;
+
+    if (w == g_view.picture_w && h == g_view.picture_h)
+        return;
+    g_view.picture_w = w;
+    g_view.picture_h = h;
+    if (!g_view.window)
+        return;
+    SDL_GetWindowSize(g_view.window, &ww, &wh);
+    if (ww == g_view.set_w && wh == g_view.set_h &&
+        !(SDL_GetWindowFlags(g_view.window) & (SDL_WINDOW_MAXIMIZED | SDL_WINDOW_FULLSCREEN)))
+    {
+        view_start_size(&g_view.set_w, &g_view.set_h);
+        SDL_SetWindowSize(g_view.window, g_view.set_w, g_view.set_h);
+    }
+}
+
+static bool view_set_texture(int w, int h)
+{
+    if (g_view.texture && g_view.texture_w == w && g_view.texture_h == h)
+        return true;
+    if (g_view.texture)
+        SDL_DestroyTexture(g_view.texture);
+    free(g_view.frame);
+    g_view.frame = malloc(2 * (size_t)w * (size_t)h * sizeof(uint32_t));
+    g_view.texture = SDL_CreateTexture(g_view.renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, w, h);
+    if (!g_view.texture || !g_view.frame)
+    {
+        LPRINTF(LOG_ERROR, "display: cannot show the screen: %s\n", SDL_GetError());
+        g_view.texture_w = 0;
+        return false;
+    }
+    SDL_SetTextureScaleMode(g_view.texture, SDL_ScaleModeNearest);
+    g_view.texture_w = w;
+    g_view.texture_h = h;
+    g_view.redraw = true;
+    return true;
+}
+
+static void view_show(display_t *display, uint32_t screen)
+{
+    size_t pixels = (size_t)display->width * (size_t)display->height;
+    const uint32_t *rgb = display->rgb_valid ? display->rgb : NULL;
+    int pw, ph, ww, wh, ow, oh;
+    screen_view_rect_t place;
+    rtg_bitmap_t bitmap;
+    uint32_t *next;
+    SDL_Rect to;
+
+    screen_view_pixel_size(m68k_read_memory_16(screen + OFF_SCR_VP + OFF_VP_MODES),
+                           display_rtg_bitmap(display, &bitmap), &pw, &ph);
+    view_set_picture(display->width * pw, display->height * ph);
+    if (!g_view.window && !view_open(display->title))
+        return;
+    if (!view_set_texture(display->width, display->height))
+        return;
+    if (g_view.display != display)
+        SDL_SetWindowTitle(g_view.window, display->title);
+    if (g_view.empty_frames > VIEW_EMPTY_FRAMES)
+        SDL_ShowWindow(g_view.window);
+    g_view.display = display;
+    g_view.empty_frames = 0;
+
+    next = g_view.frame + pixels;
+    for (size_t i = 0; i < pixels; i++)
+        next[i] = display_px_argb(display->pixels, rgb, display->palette, i);
+    place = view_place(&ww, &wh, &ow, &oh);
+    if (!g_view.redraw && !memcmp(&place, &g_view.place, sizeof(place)) &&
+        !memcmp(next, g_view.frame, pixels * sizeof(*next)))
+        return;
+    memcpy(g_view.frame, next, pixels * sizeof(*next));
+    g_view.place = place;
+    g_view.redraw = false;
+
+    to = (SDL_Rect){place.x, place.y, place.w, place.h};
+    SDL_UpdateTexture(g_view.texture, NULL, g_view.frame, display->width * (int)sizeof(uint32_t));
+    SDL_SetRenderDrawColor(g_view.renderer, 0, 0, 0, 255);
+    SDL_RenderClear(g_view.renderer);
+    SDL_RenderCopy(g_view.renderer, g_view.texture, NULL, &to);
+    SDL_RenderPresent(g_view.renderer);
+}
+
+/* a frame without any screen: black, and no window if it stays like that */
+static void view_show_nothing(void)
+{
+    if (!g_view.window || g_view.empty_frames > VIEW_EMPTY_FRAMES)
+        return;
+    g_view.empty_frames++;
+    g_view.redraw = true;
+    if (g_view.empty_frames > VIEW_EMPTY_FRAMES)
+    {
+        SDL_HideWindow(g_view.window);
+        return;
+    }
+    SDL_SetRenderDrawColor(g_view.renderer, 0, 0, 0, 255);
+    SDL_RenderClear(g_view.renderer);
+    SDL_RenderPresent(g_view.renderer);
+}
+#endif
+
+/*
  * Initialize the display subsystem.
  */
 bool display_init(void)
@@ -717,6 +1001,7 @@ bool display_init(void)
     /* Initialize rootless window slots */
     memset(g_windows, 0, sizeof(g_windows));
     g_active_display = NULL;
+    g_intuition_base = 0;
     reset_input_state();
 
 #if HAS_SDL2
@@ -757,6 +1042,7 @@ void display_shutdown(void)
 #if HAS_SDL2
     if (g_sdl_available)
     {
+        view_close();
         SDL_Quit();
     }
 #endif
@@ -817,6 +1103,7 @@ display_t *display_open_ex(int width, int height, int depth,
     display->width = width;
     display->height = height;
     display->depth = depth;
+    snprintf(display->title, sizeof(display->title), "%s", title ? title : "LXA Display");
 
     /* Allocate pixel buffer */
     display->pixels = calloc(width * height, sizeof(uint8_t));
@@ -853,10 +1140,15 @@ display_t *display_open_ex(int width, int height, int depth,
      * does NOT get a host window — each Workbench window becomes its own
      * native host window via display_window_open_ex(). Custom screens
      * (like Typeface's) DO get a host window and render chrome + child
-     * windows into it. Non-rootless mode always wants a host window. */
-    if (g_sdl_available && !g_headless_mode && wants_host_window)
+     * windows into it. In non-rootless mode all screens share one host
+     * window (g_view), which shows the front one. */
+    if (view_in_use())
     {
-        const char *window_title = title ? title : "LXA Display";
+        LPRINTF(LOG_INFO, "display: opened %dx%dx%d screen '%s'\n", width, height, depth, display->title);
+    }
+    else if (g_sdl_available && !g_headless_mode && wants_host_window)
+    {
+        const char *window_title = display->title;
 
         display->window = SDL_CreateWindow(
             window_title,
@@ -961,6 +1253,10 @@ void display_close(display_t *display)
     }
 
 #if HAS_SDL2
+    if (g_view.display == display)
+    {
+        g_view.display = NULL;
+    }
     if (g_sdl_available)
     {
         if (display->texture)
@@ -1303,7 +1599,14 @@ void display_refresh(display_t *display)
     }
 
 #if HAS_SDL2
-    if (g_sdl_available && display->texture)
+    if (view_in_use())
+    {
+        uint32_t screen;
+
+        if (display == front_screen(&screen))
+            view_show(display, screen);
+    }
+    else if (g_sdl_available && display->texture)
     {
         /* Phase 128: clamp dirty rows to valid range */
         int row_min = display->dirty_row_min;
@@ -1823,6 +2126,7 @@ bool display_poll_events(void)
                 return true;
 
             case SDL_WINDOWEVENT:
+                g_view.redraw = true;       /* uncovered, for one */
                 if (event.window.event == SDL_WINDOWEVENT_CLOSE)
                 {
                     /* the close button: IDCMP_CLOSEWINDOW for the Amiga window
@@ -1859,8 +2163,7 @@ bool display_poll_events(void)
                 }
                 else
                 {
-                    disp_event.mouse_x = event.motion.x;
-                    disp_event.mouse_y = event.motion.y;
+                    view_pointer(event.motion.x, event.motion.y, &disp_event.mouse_x, &disp_event.mouse_y);
                 }
 
                 g_mouse_x = disp_event.mouse_x;
@@ -1899,8 +2202,7 @@ bool display_poll_events(void)
                 }
                 else
                 {
-                    disp_event.mouse_x = event.button.x;
-                    disp_event.mouse_y = event.button.y;
+                    view_pointer(event.button.x, event.button.y, &disp_event.mouse_x, &disp_event.mouse_y);
                 }
 
                 g_mouse_x = disp_event.mouse_x;
@@ -2637,6 +2939,17 @@ void display_refresh_all(void)
     {
         display_refresh(g_active_display);
     }
+#if HAS_SDL2
+    else if (view_in_use())
+    {
+        view_show_nothing();
+    }
+#endif
+
+    /* lxa --screen: nobody looks at the windows one by one, a capture of one
+     * syncs it itself.  Tests (liblxa) read them. */
+    if (view_in_use() && !g_library_mode)
+        return;
 
     /* Sync all rootless windows from their screen bitmaps.
      * This must happen regardless of SDL2 so that headless capture
@@ -2680,10 +2993,17 @@ void display_set_amiga_bitmap(display_t *display, uint32_t planes_ptr, uint32_t 
 }
 
 /*
- * Get the active display (for VBlank refresh).
+ * Get the active display (for VBlank refresh): the screen opened last, with
+ * one host window for all of them (--screen) the one in front.
  */
 display_t *display_get_active(void)
 {
+    if (view_in_use())
+    {
+        uint32_t screen;
+
+        g_active_display = front_screen(&screen);
+    }
     return g_active_display;
 }
 

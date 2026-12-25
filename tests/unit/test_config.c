@@ -169,6 +169,26 @@ void test_config_rootless_mode_defaults_true(void)
     TEST_ASSERT_TRUE(config_get_rootless_mode());
 }
 
+void test_config_rootless_option_goes_before_the_file(void)
+{
+    config_reset();
+    config_set_rootless_option(false);      /* lxa --screen */
+    write_config("[display]\nrootless_mode = true\n");
+    TEST_ASSERT_TRUE(config_load(g_config_path));
+    TEST_ASSERT_FALSE(config_get_rootless_mode());
+
+    config_reset();
+    config_set_rootless_option(true);       /* lxa --rootless */
+    write_config("[display]\nrootless_mode = false\n");
+    TEST_ASSERT_TRUE(config_load(g_config_path));
+    TEST_ASSERT_TRUE(config_get_rootless_mode());
+
+    config_reset();
+    TEST_ASSERT_TRUE(config_load(g_config_path));
+    TEST_ASSERT_FALSE(config_get_rootless_mode());
+    config_reset();
+}
+
 void test_config_display_rootless_mode_false(void)
 {
     write_config(
@@ -461,6 +481,7 @@ int main(void)
     RUN_TEST(test_config_default_ram_size);
     RUN_TEST(test_config_rootless_mode_defaults_true);
     RUN_TEST(test_config_display_rootless_mode_false);
+    RUN_TEST(test_config_rootless_option_goes_before_the_file);
 
     /* Drive configuration */
     RUN_TEST(test_config_drives_section);

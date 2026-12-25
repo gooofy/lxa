@@ -1228,6 +1228,8 @@ static void print_usage(char *argv[])
     fprintf(stderr, "    -h, --help     display this help and exit\n");
     fprintf(stderr, "    --rtg          RTG graphics board: Picasso96 modes and chunky screens\n");
     fprintf(stderr, "                      (also LXA_RTG=1)\n");
+    fprintf(stderr, "    --screen       show the whole Amiga screen in one host window\n");
+    fprintf(stderr, "    --rootless     a host window for each window on the Workbench (default)\n");
     fprintf(stderr, "    --profile <path>  write profiling JSON to path on exit\n");
     fprintf(stderr, "    -r <rom>       use kickstart ROM (auto-detected if not specified)\n");
     fprintf(stderr, "    -v             verbose mode\n");
@@ -1379,6 +1381,12 @@ int main(int argc, char **argv, char **envp)
         if (strcmp(argv[optind], "--rtg") == 0)
         {
             rtg_set_enabled(true);
+            continue;
+        }
+
+        if (strcmp(argv[optind], "--screen") == 0 || strcmp(argv[optind], "--rootless") == 0)
+        {
+            config_set_rootless_option(argv[optind][2] == 'r');
             continue;
         }
 

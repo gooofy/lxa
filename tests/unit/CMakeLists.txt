@@ -115,6 +115,24 @@ target_compile_definitions(test_rootless_layout PRIVATE
 
 add_test(NAME unit_rootless_layout COMMAND test_rootless_layout)
 
+# === Screen View Unit Tests ===
+add_executable(test_screen_view
+    test_screen_view.c
+    ${LXA_SRC_DIR}/screen_view.c
+)
+target_include_directories(test_screen_view PRIVATE
+    ${UNITY_DIR}
+    ${LXA_SRC_DIR}
+    ${INCLUDE_DIR}
+)
+target_link_libraries(test_screen_view unity)
+target_compile_definitions(test_screen_view PRIVATE
+    UNIT_TESTING=1
+    _GNU_SOURCE
+)
+
+add_test(NAME unit_screen_view COMMAND test_screen_view)
+
 # === Logging Utility Unit Tests ===
 add_executable(test_util
     test_util.c
@@ -136,7 +154,7 @@ add_test(NAME unit_util COMMAND test_util)
 # === Custom target to run all unit tests ===
 add_custom_target(test-unit
     COMMAND ${CMAKE_CTEST_COMMAND} --output-on-failure
-    DEPENDS test_vfs test_config test_memory test_rootless_layout test_util
+    DEPENDS test_vfs test_config test_memory test_rootless_layout test_screen_view test_util
     COMMENT "Running unit tests..."
 )
 

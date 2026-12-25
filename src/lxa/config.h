@@ -15,6 +15,8 @@ int config_get_ram_size(void);
  */
 bool config_get_rootless_mode(void);
 void config_set_rootless_mode(bool enable);
+/* the command line (--rootless, --screen): goes before config.ini */
+void config_set_rootless_option(bool enable);
 
 /*
  * Host sound output (the emulated audio hardware runs either way).

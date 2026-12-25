@@ -46,6 +46,7 @@ set(LXA_CORE_SOURCES
     config.c
     display.c
     rootless_layout.c
+    screen_view.c
     lxa_copper.c
     lxa_profile.c
     lxa_vclock.c
