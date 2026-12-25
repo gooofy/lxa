@@ -215,14 +215,15 @@ typedef enum {
  */
 typedef struct {
     display_event_type_t type;
-    int mouse_x;          /* Mouse X position (screen-relative) */
-    int mouse_y;          /* Mouse Y position (screen-relative) */
+    int mouse_x;          /* Mouse X position on the Amiga's display (0 = where screens start that were not moved) */
+    int mouse_y;          /* Mouse Y position on the Amiga's display */
     int button_code;      /* Button code (IECODE_LBUTTON, etc) - for mouse events */
     int rawkey;           /* Raw key code - for key events */
     int qualifier;        /* Key/mouse qualifier bits */
     bool button_down;     /* true = pressed, false = released */
     display_t *window;    /* Display that received the event */
     uint32_t amiga_window; /* Amiga window to close - for close events */
+    uint32_t amiga_screen; /* Screen the pointer is on - for pointer events; 0: the one at the position */
 } display_event_t;
 
 /*

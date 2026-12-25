@@ -559,6 +559,11 @@ static void display_window_remove_front_window_overlaps(display_window_t *window
     }
 }
 
+static uint32_t screen_in_host_window(uint32_t sdl_window_id, display_window_t *window);
+
+/* The event's screen and position on the display.  Host windows show their
+ * screen from its first line, wherever it was moved to, and also when another
+ * screen is in front of it. */
 static void display_event_set_rootless_coords(display_event_t *event,
                                               uint32_t sdl_window_id,
                                               int local_x,
@@ -575,17 +580,20 @@ static void display_event_set_rootless_coords(display_event_t *event,
     event->mouse_y = local_y;
 
     window = display_window_from_sdl_id(sdl_window_id);
-    if (!window)
-    {
-        return;
-    }
+    if (window)
+        rootless_layout_screen_coords(window->x,
+                                      window->y,
+                                      local_x,
+                                      local_y,
+                                      &event->mouse_x,
+                                      &event->mouse_y);
 
-    rootless_layout_screen_coords(window->x,
-                                  window->y,
-                                  local_x,
-                                  local_y,
-                                  &event->mouse_x,
-                                  &event->mouse_y);
+    event->amiga_screen = screen_in_host_window(sdl_window_id, window);
+    if (event->amiga_screen)
+    {
+        event->mouse_x += (int16_t)m68k_read_memory_16(event->amiga_screen + OFF_SCR_LEFT);
+        event->mouse_y += (int16_t)m68k_read_memory_16(event->amiga_screen + OFF_SCR_TOP);
+    }
 }
 
 #if HAS_SDL2
@@ -763,6 +771,27 @@ static display_t *front_screen(uint32_t *screen)
         }
     }
     return hidden;
+}
+
+/* the struct Screen that a host window of rootless mode shows, or that
+ * `window`, shown there, is on */
+static uint32_t screen_in_host_window(uint32_t sdl_window_id, display_window_t *window)
+{
+#if HAS_SDL2
+    uint32_t base = find_intuition_base(), s;
+    int n = 0;
+
+    if (!base)
+        return 0;
+    for (s = m68k_read_memory_32(base + OFF_IB_FIRSTSCR); s && n < 100; s = m68k_read_memory_32(s + OFF_SCR_NEXT), n++)
+    {
+        display_t *d = display_handle_ptr(m68k_read_memory_32(s + OFF_SCR_EXTDATA));
+
+        if (d && (window ? d == window->screen : d->window && SDL_GetWindowID(d->window) == sdl_window_id))
+            return s;
+    }
+#endif
+    return 0;
 }
 
 /* the front screen has the one host window */

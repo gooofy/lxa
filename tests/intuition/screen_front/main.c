@@ -6,7 +6,8 @@
  * screen print the keys and buttons they get.  Keys work the screens:
  *   o  open the lores screen      b  open it behind the others
  *   t  send it to the back        f  bring it to the front
- *   d  drag it 20 lines down      c  close it
+ *   d  drag it 20 lines down (the Workbench screen when it is not there)
+ *   c  close it
  *   q  quit
  * The lores screen is filled with pen 1, 0xff0000.
  */
@@ -91,8 +92,7 @@ int main(void)
                         ActivateWindow(lw);
                     break;
                 case 'd':
-                    if (lo)
-                        MoveScreen(lo, 0, 20);
+                    MoveScreen(lo ? lo : wb, 0, 20);
                     break;
                 case 'c':
                     if (lw)

@@ -176,6 +176,7 @@
 #define EMU_CALL_INT_GET_MOUSE_BTN 3012  /* Get mouse button state: () -> button_code (IECODE_LBUTTON, etc) */
 #define EMU_CALL_INT_GET_KEY       3013  /* Get key event: () -> rawkey | (qualifier << 16) */
 #define EMU_CALL_INT_GET_EVENT_WIN 3014  /* Get the window a close event is for: () -> struct Window * */
+#define EMU_CALL_INT_GET_EVENT_SCR 3015  /* Get the screen a pointer event is for: () -> struct Screen *, 0: the one at the position */
 
 /* Rootless Windowing (Phase 15) */
 #define EMU_CALL_INT_OPEN_WINDOW   3020  /* Open window: (screen_handle, x, y, w, h, title_ptr) -> window_handle */

@@ -46,12 +46,15 @@ constexpr Colour kBlack{0, 0, 0}, kRed{255, 0, 0}, kRed565{248, 0, 0};
 
 class ScreenViewTest : public LxaTest {
 protected:
+    bool rootless_ = false;
+    Uint32 window_id_ = 0;      /* of the host window that is clicked in */
+
     void SetUp() override
     {
         setenv("SDL_VIDEODRIVER", "dummy", 1);
         setenv("SDL_AUDIODRIVER", "dummy", 1);
         config.headless = false;
-        config.rootless = false;
+        config.rootless = rootless_;
         LxaTest::SetUp();
         ASSERT_TRUE(display_available());
         SDL_SetModState(KMOD_NONE);
@@ -100,6 +103,7 @@ protected:
         SDL_zero(e);
         e.type = SDL_MOUSEBUTTONDOWN;
         e.button.button = SDL_BUTTON_LEFT;
+        e.button.windowID = window_id_;
         e.button.x = x;
         e.button.y = y;
         Push(e);
@@ -290,6 +294,58 @@ TEST_F(ScreenViewRtgTest, RtgScreensAreOneToOne)
     EXPECT_EQ(At(10, 10), kRed565);
     EXPECT_EQ(At(109, 109), kRed565);
     EXPECT_EQ(At(110, 109), kBlack);
+}
+
+/* a host window for each window on the Workbench screen and for each other
+ * screen: its positions are on that screen, wherever that is */
+class RootlessScreenTest : public ScreenViewTest {
+protected:
+    void SetUp() override
+    {
+        rootless_ = true;
+        ScreenViewTest::SetUp();
+    }
+
+    static SDL_Window *Titled(const std::string &title)
+    {
+        for (SDL_Window *w : HostWindows())
+            if (title == SDL_GetWindowTitle(w))
+                return w;
+        return nullptr;
+    }
+
+    void ClickIn(SDL_Window *w, int x, int y, const std::string &expect)
+    {
+        ASSERT_NE(w, nullptr);
+        window_id_ = SDL_GetWindowID(w);
+        ClickHost(x, y, expect);
+    }
+};
+
+TEST_F(RootlessScreenTest, PointerOnADraggedScreen)
+{
+    Start();
+    SDL_Window *wb = Window();
+    Key(SDL_SCANCODE_O, "wb key o");
+    SDL_Window *lores = Titled("Lores");
+    ClickIn(lores, 100, 101, "lores button 68 100,101");
+    ClickIn(wb, 100, 101, "wb button 68 100,101");     /* its own window, though the other screen is in front */
+    ClickIn(lores, 100, 101, "lores button 68 100,101");
+    Key(SDL_SCANCODE_D, "lores key d");
+    ClickIn(lores, 100, 101, "lores button 68 100,101");
+    ClickIn(lores, 100, 10, "lores button 68 100,10");
+    ClickIn(lores, 100, 255, "lores button 68 100,255");
+    ClickIn(wb, 100, 101, "wb button 68 100,101");
+    ClickIn(wb, 600, 5, "wb button 68 600,5");
+}
+
+/* the same for windows with a host window of their own: the Workbench screen moves */
+TEST_F(RootlessScreenTest, PointerInAWindowOnADraggedWorkbench)
+{
+    Start();
+    Key(SDL_SCANCODE_D, "wb key d");
+    ClickIn(Window(), 100, 101, "wb button 68 100,101");
+    ClickIn(Window(), 100, 5, "wb button 68 100,5");
 }
 
 int main(int argc, char **argv)

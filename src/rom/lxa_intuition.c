@@ -4352,6 +4352,20 @@ static struct Window *_intuition_resolve_input_window(struct IntuitionBase *Intu
     return window;
 }
 
+/* the screen whose host window the pointer event being processed came from;
+ * NULL: the one at its position */
+static struct Screen *g_event_screen;
+
+static struct Screen *_intuition_event_screen(struct IntuitionBase *IntuitionBase)
+{
+    struct Screen *want = (struct Screen *)emucall0(EMU_CALL_INT_GET_EVENT_SCR);
+    struct Screen *s = want ? IntuitionBase->FirstScreen : NULL;
+
+    while (s && s != want)      /* it may be closed by now */
+        s = s->NextScreen;
+    return s;
+}
+
 static struct Screen *_intuition_resolve_input_screen(struct IntuitionBase *IntuitionBase,
                                                       const struct InputEvent *iEvent,
                                                       WORD mouseX,
@@ -4367,6 +4381,9 @@ static struct Screen *_intuition_resolve_input_screen(struct IntuitionBase *Intu
     {
         return IntuitionBase->ActiveWindow->WScreen;
     }
+
+    if (g_event_screen)
+        return g_event_screen;
 
     for (screen = IntuitionBase->FirstScreen; screen; screen = screen->NextScreen)
     {
@@ -9178,10 +9195,12 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
          * coordinates.  The event queue is global, so we must route
          * each event to the screen that actually contains the pointer
          * position — otherwise the first screen in the chain would
-         * consume events intended for other screens.
+         * consume events intended for other screens.  In rootless mode
+         * the host window says which screen it is.
          */
-        screen = NULL;
-        if (IntuitionBase)
+        g_event_screen = IntuitionBase ? _intuition_event_screen(IntuitionBase) : NULL;
+        screen = g_event_screen;
+        if (!screen && IntuitionBase)
         {
             struct Screen *s;
             for (s = IntuitionBase->FirstScreen; s; s = s->NextScreen)
@@ -9372,6 +9391,7 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
         }
     }
     
+    g_event_screen = NULL;
     /* Release re-entry guard */
     g_processing_events = FALSE;
 }
