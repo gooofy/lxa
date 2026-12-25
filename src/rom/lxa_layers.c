@@ -37,6 +37,7 @@
 
 //#define ENABLE_DEBUG
 #include "util.h"
+#include "lxa_layers.h"
 
 #define VERSION    40
 #define REVISION   1
@@ -61,14 +62,6 @@ extern struct ExecBase *SysBase;
 #define LAYER_FRIEND(bm) (lxa_rtg_is(bm) ? (bm) : NULL)
 extern struct GfxBase  *GfxBase;
 extern struct UtilityBase *UtilityBase;
-
-/*
- * Forward declaration for Intuition IDCMP_REFRESHWINDOW notification.
- * Defined in lxa_intuition.c.
- */
-extern void lxa_notify_window_refresh(APTR window);
-extern void lxa_repair_screen_bar(struct Layer *layer);
-extern void lxa_repair_window_border(struct Layer *layer);
 
 /*
  * LayersBase structure - library base for layers.library
@@ -189,6 +182,68 @@ static void UnlockArrangement(struct Layer_Info *li)
 
     for (l = li->top_layer; l; l = l->back)
         ReleaseSemaphore(&l->Lock);
+    ReleaseSemaphore(&li->Lock);
+}
+
+/*
+ * The same for a few layers.  The caller has locked Layer_Info, so they stay;
+ * while it waits for one it holds none of the others.
+ */
+void lxa_lock_layer_set(struct Layer **set, WORD n)
+{
+    WORD i, k, waited = -1;
+
+    for (;;)
+    {
+        for (i = 0; i < n; i++)
+            if (i != waited && !AttemptSemaphore(&set[i]->Lock))
+                break;
+        if (i == n)
+            return;
+        for (k = 0; k < i; k++)
+            if (k != waited)
+                ReleaseSemaphore(&set[k]->Lock);
+        if (waited >= 0)
+            ReleaseSemaphore(&set[waited]->Lock);
+        waited = i;
+        ObtainSemaphore(&set[i]->Lock);
+    }
+}
+
+/*
+ * Intuition repairs the layers whose damage grew and tells the programs, with
+ * Layer_Info locked: until it is done no layer goes away, and CloseWindow()
+ * takes the window off its layers under the same lock.  Each step starts from
+ * the front again, for what a gadget class does while it draws.
+ */
+static void RepairDamage(struct Layer_Info *li)
+{
+    struct Layer *l;
+
+    for (;;)
+    {
+        for (l = li->top_layer; l && !LXA_LAYER_GREW(l); l = l->back)
+            ;
+        if (!l)
+            return;
+        LXA_LAYER_GREW(l) = FALSE;
+        if (l->Window)
+            lxa_repair_window(l);
+        else
+            lxa_repair_screen_bar(l);
+    }
+}
+
+/* the end of a change that may have damaged layers; `gone' has left the list */
+static void FinishArrangement(struct Layer_Info *li, struct Layer *gone)
+{
+    struct Layer *l;
+
+    for (l = li->top_layer; l; l = l->back)
+        ReleaseSemaphore(&l->Lock);
+    if (gone)
+        ReleaseSemaphore(&gone->Lock);
+    RepairDamage(li);
     ReleaseSemaphore(&li->Lock);
 }
 
@@ -1099,6 +1154,9 @@ static void LayerVisSnapDamage(struct Layer_Info *li, struct LayerVisSnap *s, WO
             ClearRectRegion(dmg, &old);
         }
 
+        /* a smart refresh layer got its pixels back: nothing to draw */
+        if (dmg->RegionRectangle && !IS_SMARTREFRESH(l))
+            LXA_LAYER_GREW(l) = TRUE;
         for (rr = dmg->RegionRectangle; rr; rr = rr->Next)
         {
             struct Rectangle r = rr->bounds;
@@ -1738,42 +1796,6 @@ static struct Layer * __attribute__((optimize("O0"))) _layers_CreateBehindLayer 
 }
 
 /*
- * NotifyDamagedWindows - Send IDCMP_REFRESHWINDOW to windows whose
- * SIMPLE_REFRESH layers have LAYERREFRESH set.
- *
- * Must be called AFTER releasing the LayerInfo semaphore to avoid
- * deadlocks with Intuition message ports.
- *
- * SMART_REFRESH windows are intentionally skipped: their backing store has
- * already restored the visible pixels by the time this is called, so they
- * do not need an app-driven redraw.  SIMPLE_REFRESH windows have no backing
- * store and must redraw when their content is damaged.
- */
-static void NotifyDamagedWindows(struct Layer_Info *li)
-{
-    struct Layer *layer;
-    if (!li)
-        return;
-
-    for (layer = li->top_layer; layer; layer = layer->back)
-    {
-        /* Skip SMART_REFRESH layers (backing store already restored pixels) */
-        if (IS_SMARTREFRESH(layer))
-            continue;
-
-        if (!(layer->Flags & LAYERREFRESH))
-            continue;
-        if (layer->Window)
-        {
-            lxa_repair_window_border(layer);
-            lxa_notify_window_refresh(layer->Window);
-        }
-        else
-            lxa_repair_screen_bar(layer);
-    }
-}
-
-/*
  * DeleteLayer - Delete a layer (offset -0x5a)
  *
  * Returns TRUE on success, FALSE on failure.
@@ -1805,12 +1827,7 @@ static LONG _layers_DeleteLayer ( register struct LayersBase *LayersBase __asm("
         ArrangeEnd(li, actx, layer);
     }
 
-    UnlockArrangement(li);
-    ReleaseSemaphore(&layer->Lock);     /* no longer in the list */
-
-    /* Notify windows that need refresh — MUST be after ReleaseSemaphore
-     * to avoid deadlocks with Intuition message-port locking. */
-    NotifyDamagedWindows(li);
+    FinishArrangement(li, layer);
 
     /* Free DamageList if any */
     if (layer->DamageList)
@@ -1884,8 +1901,7 @@ static LONG _layers_UpfrontLayer ( register struct LayersBase *LayersBase __asm(
     /* Rebuild ClipRects for all layers (z-order changed) */
     RebuildAllWithDamage(li);
 
-    UnlockArrangement(li);
-    NotifyDamagedWindows(li);
+    FinishArrangement(li, NULL);
 
     return TRUE;
 }
@@ -1923,8 +1939,7 @@ static LONG _layers_BehindLayer ( register struct LayersBase *LayersBase __asm("
     /* Rebuild ClipRects for all layers (z-order changed) */
     RebuildAllWithDamage(li);
 
-    UnlockArrangement(li);
-    NotifyDamagedWindows(li);
+    FinishArrangement(li, NULL);
 
     return TRUE;
 }
@@ -1967,8 +1982,7 @@ static LONG _layers_MoveLayer ( register struct LayersBase *LayersBase __asm("a6
 
     if (li)
     {
-        UnlockArrangement(li);
-        NotifyDamagedWindows(li);
+        FinishArrangement(li, NULL);
     }
 
     return TRUE;
@@ -2014,8 +2028,7 @@ static LONG _layers_SizeLayer ( register struct LayersBase *LayersBase __asm("a6
 
     if (li)
     {
-        UnlockArrangement(li);
-        NotifyDamagedWindows(li);
+        FinishArrangement(li, NULL);
     }
 
     return TRUE;
@@ -2472,8 +2485,7 @@ static LONG _layers_MoveLayerInFrontOf ( register struct LayersBase *LayersBase 
     /* Rebuild ClipRects for all layers (z-order changed) */
     RebuildAllWithDamage(li);
 
-    UnlockArrangement(li);
-    NotifyDamagedWindows(li);
+    FinishArrangement(li, NULL);
 
     return TRUE;
 }
@@ -2566,8 +2578,7 @@ static LONG _layers_MoveSizeLayer ( register struct LayersBase *LayersBase __asm
 
     if (li)
     {
-        UnlockArrangement(li);
-        NotifyDamagedWindows(li);
+        FinishArrangement(li, NULL);
     }
 
     return TRUE;
@@ -2864,8 +2875,7 @@ static LONG _layers_HideLayer ( register struct LayersBase *LayersBase __asm("a6
     if (li)
     {
         RebuildAllWithDamage(li);
-        UnlockArrangement(li);
-        NotifyDamagedWindows(li);
+        FinishArrangement(li, NULL);
     }
 
     return TRUE;
@@ -2916,8 +2926,7 @@ static LONG _layers_ShowLayer ( register struct LayersBase *LayersBase __asm("a6
 
     if (li)
     {
-        UnlockArrangement(li);
-        NotifyDamagedWindows(li);
+        FinishArrangement(li, NULL);
     }
     return result;
 }

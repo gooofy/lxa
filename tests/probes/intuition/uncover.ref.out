@@ -22,3 +22,28 @@ back 3333333333333333 3333333 gadget 33333333333333333
 to back 3320000000001000 2001000 gadget 00100000000000100
 to front 3333333333333333 3333333 gadget 33333333333333333
 closed 0020000000001000 2001000 gadget 00100000000000100
+plain
+covered refresh=0 bar=0 gadget=0 title=0
+one move refresh=0 bar=0 gadget=0 title=0
+ten moves refresh=9 bar=0 gadget=0 title=184
+away refresh=1 bar=0 gadget=1 title=292
+ten moves elsewhere refresh=0 bar=2 gadget=2 title=292
+a window opened elsewhere refresh=0 bar=2 gadget=2 title=292
+to back and closed refresh=0 bar=2 gadget=2 title=292
+box changed elsewhere refresh=0 bar=2 gadget=2 title=292
+same place covered and uncovered refresh=1 bar=0 gadget=1 title=292
+inside uncovered refresh=1 bar=0 gadget=1 title=292
+title bar uncovered refresh=1 bar=0 gadget=2 title=292
+gimmezerozero
+ border layer's window=1 inner layer's=1
+covered refresh=0 bar=0 gadget=0 title=0
+one move refresh=0 bar=0 gadget=0 title=0
+ten moves refresh=9 bar=0 gadget=0 title=184
+away refresh=1 bar=0 gadget=1 title=292
+ten moves elsewhere refresh=0 bar=2 gadget=2 title=292
+a window opened elsewhere refresh=0 bar=2 gadget=2 title=292
+to back and closed refresh=0 bar=2 gadget=2 title=292
+box changed elsewhere refresh=0 bar=2 gadget=2 title=292
+same place covered and uncovered refresh=1 bar=0 gadget=1 title=292
+inside uncovered refresh=1 bar=0 gadget=1 title=292
+title bar uncovered refresh=0 bar=0 gadget=2 title=292

@@ -39,6 +39,7 @@
 #include <inline/utility.h>
 
 #include "util.h"
+#include "lxa_layers.h"
 #include "lxa_images.h"
 #include "lxa_iprefs.h"
 
@@ -119,20 +120,6 @@ static inline void _call_MoveLayer(struct Library *base, struct Layer *layer, LO
         : "d0", "d1", "a0", "a1", "memory", "cc");
 }
 
-static inline LONG _call_SizeLayer(struct Library *base, struct Layer *layer, LONG dx, LONG dy) {
-    register struct Library * _base __asm("a6") = base;
-    register LONG _dummy __asm("a0") = 0;
-    register struct Layer * _layer __asm("a1") = layer;
-    register LONG _dx __asm("d0") = dx;
-    register LONG _dy __asm("d1") = dy;
-    register LONG _res __asm("d0");
-    __asm volatile ("jsr -66(%%a6)"
-        : "=r"(_res)
-        : "r"(_base), "r"(_dummy), "r"(_layer), "r"(_dx), "r"(_dy)
-        : "d1", "a0", "a1", "memory", "cc");
-    return _res;
-}
-
 static inline LONG _call_UpfrontLayer(struct Library *base, struct Layer *layer) {
     register struct Library * _base __asm("a6") = base;
     register LONG _dummy __asm("a0") = 0;
@@ -186,6 +173,7 @@ struct LXAWindowState {
     WORD open_left, open_top;     /* position at OpenWindow() time */
     WORD zip_box[4];              /* ZipWindow() alternate box (no WA_Zoom) */
     BOOL zip_valid;
+    BOOL sizing;                  /* the window itself is being sized, which draws all of it */
     struct List console_units;          /* input ports of the console.device units on the window */
     struct MsgPort *console_port;       /* the one that gets the input: the unit opened last */
     struct MsgPort *console_reply_port; /* Intuition-owned reply port for it */
@@ -568,20 +556,27 @@ VOID _intuition_DrawImageState ( register struct IntuitionBase * IntuitionBase _
 static struct LXAWindowState *_intuition_find_window_state(struct LXAIntuitionBase *base,
                                                            const struct Window *window)
 {
+    struct LXAWindowState *found = NULL;
     struct Node *node;
 
     if (!base || !window)
         return NULL;
 
+    /* other tasks open and close windows */
+    Forbid();
     for (node = base->WindowStateList.lh_Head; node && node->ln_Succ; node = node->ln_Succ)
     {
         struct LXAWindowState *state = (struct LXAWindowState *)node;
 
         if (state->window == window)
-            return state;
+        {
+            found = state;
+            break;
+        }
     }
+    Permit();
 
-    return NULL;
+    return found;
 }
 
 static struct Gadget *_intuition_public_gadget_list(struct Gadget *gadgets)
@@ -639,7 +634,9 @@ static struct LXAWindowState *_intuition_ensure_window_state(struct LXAIntuition
     state->window = window;
     state->mouse_queue = DEFAULT_MOUSEQUEUE;
     NEWLIST(&state->console_units);
+    Forbid();
     AddTail(&base->WindowStateList, &state->node);
+    Permit();
 
     return state;
 }
@@ -663,6 +660,7 @@ static VOID _intuition_remove_window_state(struct LXAIntuitionBase *base, const 
     struct Node *node;
 
     /* nobody may keep lending menus to a window that goes away */
+    Forbid();
     for (node = base->WindowStateList.lh_Head; node && node->ln_Succ; node = node->ln_Succ)
     {
         if (((struct LXAWindowState *)node)->lend_menus_to == window)
@@ -670,10 +668,12 @@ static VOID _intuition_remove_window_state(struct LXAIntuitionBase *base, const 
     }
 
     state = _intuition_find_window_state(base, window);
+    if (state)
+        Remove(&state->node);
+    Permit();
     if (!state)
         return;
 
-    Remove(&state->node);
     if (state->console_reply_port)
     {
         _flush_idcmp_port(state->console_reply_port);
@@ -5455,6 +5455,17 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
     was_processing_events = g_processing_events;
     g_processing_events = TRUE;
 
+    /* another task may be repairing the window: from here on none starts to
+     * (lxa_repair_window(), probe intuition/closerace) */
+    if (window->WLayer)
+    {
+        LockLayerInfo(&window->WScreen->LayerInfo);
+        window->WLayer->Window = NULL;
+        if (window->BorderRPort && window->BorderRPort->Layer)
+            window->BorderRPort->Layer->Window = NULL;
+        UnlockLayerInfo(&window->WScreen->LayerInfo);
+    }
+
     _intuition_clear_window_runtime_state(window);
 
     state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
@@ -8317,67 +8328,88 @@ static void _compute_idcmp_mouse_coords(struct Window *window, ULONG class,
 }
 
 /*
- * lxa_notify_window_refresh - Send IDCMP_REFRESHWINDOW to a window.
- *
- * Called from lxa_layers.c when a layer is damaged (e.g. after a covering
- * window is deleted), as Intuition does for damage on 3.1 (RKRM:
- * IDCMP_REFRESHWINDOW).  'win' is APTR to avoid a circular include
- * dependency between layers.c and intuition.c.
+ * Send IDCMP_REFRESHWINDOW to a window: its program has something to redraw.
  */
 #define LXA_FRAME_NO_GADGETS      0
 #define LXA_FRAME_BORDER_GADGETS  1
 #define LXA_FRAME_ALL_GADGETS     2
 static void _render_window_frame_ex(struct Window *window, UBYTE user_gadgets);
 
-static struct Layer_Info *g_damage_later;       /* see _intuition_ChangeWindowBox() */
-
-void lxa_notify_window_refresh(APTR win)
+static void _notify_window_refresh(struct Window *window)
 {
-    struct Window *window = (struct Window *)win;
-
-    if (!window || (g_damage_later && window->WLayer && window->WLayer->LayerInfo == g_damage_later))
-        return;
-
-    /* Only send if the app asked for REFRESHWINDOW events, or to the
-     * console.device unit attached to the window (it repairs CON: windows,
-     * which are simple refresh) */
-    if (!(window->IDCMPFlags & IDCMP_REFRESHWINDOW))
-    {
-        struct LXAWindowState *state =
-            _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
-        if (!state || !state->console_port)
-            return;
-    }
-
     /* Do not send for SuperBitMap or NoCareRefresh windows */
     if (window->Flags & (WFLG_SUPER_BITMAP | WFLG_NOCAREREFRESH))
         return;
 
-    DPRINTF(LOG_DEBUG, "_intuition: lxa_notify_window_refresh() window=0x%08lx\n",
-            (ULONG)window);
-
+    /* to the program, or to a console.device unit on the window (it repairs
+     * CON: windows, which are simple refresh) */
     _post_idcmp_message(window, IDCMP_REFRESHWINDOW, 0, 0, NULL,
                         window->MouseX, window->MouseY);
 }
 
 /*
- * lxa_repair_window_border - Intuition redraws the damaged part of a simple
- * refresh window's border and gadgets itself, before the program hears of the
- * damage (probe intuition/uncover).  A layer another task holds, or one in
- * the middle of a refresh, is left alone.
+ * lxa_repair_window - a layer of the window has new damage.  Intuition redraws
+ * the damaged part of a simple refresh window's border and gadgets itself, then
+ * it tells the program; a GimmeZeroZero window's border is none of the
+ * program's business (AmigaOS 3.1, probe intuition/uncover).
+ * RepairDamage() has locked Layer_Info.
  */
-void lxa_repair_window_border(struct Layer *layer)
+#define REPAIR_LAYERS 8
+
+void lxa_repair_window(struct Layer *layer)
 {
     struct Window *window = (struct Window *)layer->Window;
-    struct RastPort *rp = window->BorderRPort ? window->BorderRPort : window->RPort;
+    struct Layer *set[REPAIR_LAYERS], *inner = window->WLayer;
+    struct Layer *border = window->BorderRPort ? window->BorderRPort->Layer : NULL;
+    struct Requester *req;
+    struct LXAWindowState *state;
+    BOOL notify = layer == inner, updating = FALSE;
+    WORD i, n = 0, own;
 
-    if (!rp || rp->Layer != layer || layer->LayerInfo == g_damage_later ||
-        (layer->Flags & LAYERUPDATING) || !AttemptSemaphore(&layer->Lock))
+    /* OpenWindow() is not that far yet: it draws all of it */
+    state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
+    if (!inner || !state)
         return;
-    if (BeginUpdate(layer))
+    if (state->sizing)
+    {
+        if (notify)
+            _notify_window_refresh(window);
+        return;
+    }
+
+    set[n++] = inner;
+    if (border && border != inner)
+        set[n++] = border;
+    own = n;
+    for (req = window->FirstRequest; req && n < REPAIR_LAYERS; req = req->OlderRequest)
+        if (req->ReqLayer && req->ReqLayer != inner)
+            set[n++] = req->ReqLayer;
+
+    /* gadgets in all of them are drawn, some lock the layer they are in */
+    lxa_lock_layer_set(set, n);
+    for (i = 0; i < own; i++)
+        if (set[i]->Flags & LAYERUPDATING)
+            updating = TRUE;            /* our own task, in the middle of a refresh */
+    if (!updating)
+    {
+        for (i = 0; i < own; i++)
+        {
+            if (LXA_LAYER_GREW(set[i]) && set[i] == inner)
+                notify = TRUE;
+            LXA_LAYER_GREW(set[i]) = FALSE;
+            /* without the memory for it all of the layer is drawn */
+            BeginUpdate(set[i]);
+        }
         _render_window_frame_ex(window, LXA_FRAME_ALL_GADGETS);
-    EndUpdate(layer, FALSE);
-    ReleaseSemaphore(&layer->Lock);
+        for (i = 0; i < own; i++)
+            EndUpdate(set[i], set[i] != inner);
+        if (own > 1)
+            border->Flags &= ~LAYERREFRESH;
+    }
+    for (i = 0; i < n; i++)
+        ReleaseSemaphore(&set[i]->Lock);
+    if (notify)
+        _notify_window_refresh(window);
 }
 
 /*
@@ -8389,11 +8421,13 @@ void lxa_repair_screen_bar(struct Layer *layer)
 {
     struct Screen *screen;
 
-    if (!IntuitionBase || g_menu_mode || layer->LayerInfo == g_damage_later)
+    if (!IntuitionBase || g_menu_mode)
         return;
+    Forbid();
     for (screen = IntuitionBase->FirstScreen; screen; screen = screen->NextScreen)
         if (screen->BarLayer == layer)
             break;
+    Permit();
     if (!screen)
         return;
     LockLayer(0, layer);
@@ -8429,7 +8463,7 @@ LONG lxa_force_full_redraw_all(void)
     {
         for (window = screen->FirstWindow; window; window = window->NextWindow)
         {
-            lxa_notify_window_refresh(window);
+            _notify_window_refresh(window);
             count++;
         }
     }
@@ -11663,6 +11697,10 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
                 { LA_WindowPtr, (ULONG)window },
                 { TAG_DONE, 0 }
             };
+            struct TagItem border_tags[] = {
+                { LA_WindowPtr, (ULONG)window },
+                { TAG_DONE, 0 }
+            };
             LONG inner_x0 = x0 + window->BorderLeft;
             LONG inner_y0 = y0 + window->BorderTop;
             LONG inner_x1 = inner_x0 + window->GZZWidth - 1;
@@ -11671,7 +11709,7 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
             border_layer = CreateLayerTagList(&screen->LayerInfo, &screen->BitMap,
                                               x0, y0, x1, y1,
                                               LAYERSIMPLE | (layer_flags & LAYERBACKDROP),
-                                              NULL);
+                                              border_tags);
             if (border_layer)
             {
                 content_layer = CreateLayerTagList(&screen->LayerInfo, &screen->BitMap,
@@ -12530,20 +12568,19 @@ VOID _intuition_ShowTitle ( register struct IntuitionBase * IntuitionBase __asm(
         _render_screen_title_bar(screen);
 }
 
+static VOID _size_window_impl(struct IntuitionBase *IntuitionBase, struct Window *window,
+                              WORD mx, WORD my, WORD dx, WORD dy);
+
 VOID _intuition_SizeWindow ( register struct IntuitionBase * IntuitionBase __asm("a6"),
                                                         register struct Window * window __asm("a0"),
                                                         register WORD dx __asm("d0"),
                                                         register WORD dy __asm("d1"))
 {
     LONG new_w, new_h;
-    WORD old_width, old_height;
 
     DPRINTF(LOG_DEBUG, "_intuition: SizeWindow() window=0x%08lx dx=%d dy=%d\n", (ULONG)window, dx, dy);
 
     if (!window) return;
-
-    old_width = window->Width;
-    old_height = window->Height;
 
     new_w = window->Width + dx;
     new_h = window->Height + dy;
@@ -12560,14 +12597,31 @@ VOID _intuition_SizeWindow ( register struct IntuitionBase * IntuitionBase __asm
 
     if (dx == 0 && dy == 0) return;
 
+    _size_window_impl(IntuitionBase, window, 0, 0, dx, dy);
+}
+
+/* move and size a window in one operation, whatever its limits are */
+static VOID _size_window_impl(struct IntuitionBase *IntuitionBase, struct Window *window,
+                              WORD mx, WORD my, WORD dx, WORD dy)
+{
+    WORD old_width = window->Width, old_height = window->Height;
+    struct LXAWindowState *state;
+
     _console_WindowSizing(window, TRUE);
 
     /* Update Window structure */
-    window->Width = new_w;
-    window->Height = new_h;
+    window->LeftEdge += mx;
+    window->TopEdge += my;
+    window->Width += dx;
+    window->Height += dy;
 
     window->GZZWidth = window->Width - window->BorderLeft - window->BorderRight;
     window->GZZHeight = window->Height - window->BorderTop - window->BorderBottom;
+
+    /* the gadgets are laid out before they are drawn */
+    state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
+    if (state)
+        state->sizing = TRUE;
 
     /* Update Layer if present */
     if (window->WLayer && LayersBase)
@@ -12575,9 +12629,11 @@ VOID _intuition_SizeWindow ( register struct IntuitionBase * IntuitionBase __asm
         /* a GimmeZeroZero window has a layer of its own for the borders */
         if (window->BorderRPort && window->BorderRPort->Layer &&
             window->BorderRPort->Layer != window->WLayer)
-            _call_SizeLayer(LayersBase, window->BorderRPort->Layer, dx, dy);
-        _call_SizeLayer(LayersBase, window->WLayer, dx, dy);
+            MoveSizeLayer(window->BorderRPort->Layer, mx, my, dx, dy);
+        MoveSizeLayer(window->WLayer, mx, my, dx, dy);
     }
+    if (state)
+        state->sizing = FALSE;
 
     /* Always notify the host so tracked window dimensions stay up to date.
      * In rootless mode this also resizes the host-side SDL2 window;
@@ -12587,7 +12643,11 @@ VOID _intuition_SizeWindow ( register struct IntuitionBase * IntuitionBase __asm
 
         if (window_handle)
         {
-            emucall3(EMU_CALL_INT_SIZE_WINDOW, window_handle, (ULONG)new_w, (ULONG)new_h);
+            if ((mx || my) && emucall0(EMU_CALL_INT_GET_ROOTLESS))
+                emucall3(EMU_CALL_INT_MOVE_WINDOW, window_handle, (ULONG)(LONG)window->LeftEdge,
+                         (ULONG)(LONG)window->TopEdge);
+            emucall3(EMU_CALL_INT_SIZE_WINDOW, window_handle, (ULONG)(LONG)window->Width,
+                     (ULONG)(LONG)window->Height);
         }
     }
 
@@ -14497,24 +14557,11 @@ VOID _intuition_ChangeWindowBox ( register struct IntuitionBase * IntuitionBase 
     if (width != window->Width || height != window->Height)
     {
         /* ChangeWindowBox() (and ZipWindow() through it) is not bound by the
-         * window's size limits, unlike SizeWindow() (AmigaOS 3.1, Phase 220) */
-        WORD min_w = window->MinWidth, min_h = window->MinHeight;
-        UWORD max_w = window->MaxWidth, max_h = window->MaxHeight;
-
-        /* move and size are one operation for the windows behind: they are
-         * told about their damage once (probe intuition/uncover) */
-        g_damage_later = window->WLayer ? window->WLayer->LayerInfo : NULL;
-        _intuition_move_window_impl(IntuitionBase, window, left - window->LeftEdge, top - window->TopEdge, FALSE);
-        g_damage_later = NULL;
-        window->MinWidth = 1;
-        window->MinHeight = 1;
-        window->MaxWidth = (UWORD)-1;
-        window->MaxHeight = (UWORD)-1;
-        _intuition_SizeWindow(IntuitionBase, window, width - window->Width, height - window->Height);
-        window->MinWidth = min_w;
-        window->MinHeight = min_h;
-        window->MaxWidth = max_w;
-        window->MaxHeight = max_h;
+         * window's size limits, unlike SizeWindow() (AmigaOS 3.1, Phase 220).
+         * One operation: the windows behind get no damage from a state in
+         * between (probe intuition/uncover) */
+        _size_window_impl(IntuitionBase, window, left - window->LeftEdge, top - window->TopEdge,
+                          width - window->Width, height - window->Height);
     }
     else if (left != window->LeftEdge || top != window->TopEdge)
     {
@@ -17696,7 +17743,7 @@ VOID _intuition_ScrollWindowRaster ( register struct IntuitionBase * IntuitionBa
     ScrollRasterBF(win->RPort, dx, dy, xMin, yMin, xMax, yMax);
     if (win->WLayer && (win->WLayer->Flags & LAYERREFRESH) &&
         !(win->WLayer->Flags & (LAYERSMART | LAYERSUPER)))
-        lxa_notify_window_refresh(win);
+        _notify_window_refresh(win);
 }
 
 VOID _intuition_LendMenus ( register struct IntuitionBase * IntuitionBase __asm("a6"),
