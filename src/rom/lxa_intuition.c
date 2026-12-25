@@ -4388,6 +4388,13 @@ static struct Screen *_intuition_resolve_input_screen(struct IntuitionBase *Intu
     return IntuitionBase->FirstScreen;
 }
 
+static BOOL _gadget_in_list(const struct Gadget *gad, const struct Gadget *first, const struct Gadget *last)
+{
+    while (first && first != gad && first != last)
+        first = first->NextGadget;
+    return gad && first == gad;
+}
+
 static BOOL _is_string_gadget(const struct Gadget *gad)
 {
     return (gad->GadgetType & GTYP_GTYPEMASK) == GTYP_STRGADGET;
@@ -4420,6 +4427,24 @@ static VOID _active_gadget_end(void)
         return;
     _set_active_gadget(NULL, NULL);
     _string_gadget_leave(window, gad);
+}
+
+/* the program may free the gadgets first ... last from here on: an active one
+ * among them ends.  window: where to draw it, or NULL (AmigaOS 3.1, probes
+ * intuition/gadheld, actgadget) */
+static VOID _gadgets_gone(struct Window *window, struct Gadget *first, struct Gadget *last)
+{
+    struct Gadget *gad = g_active_gadget;
+
+    if (_gadget_in_list(g_held_gadget, first, last))
+        g_held_gadget = NULL;
+    if (_gadget_in_list(g_cg_gad, first, last))
+        _cg_abort_gadget(g_cg_gad);
+    if (_gadget_in_list(gad, first, last))
+    {
+        _set_active_gadget(NULL, NULL);
+        _string_gadget_leave(window, gad);
+    }
 }
 
 /* While the user holds a gadget, the menus or a window, another window is not
@@ -5982,6 +6007,8 @@ VOID _intuition_EndRequest ( register struct IntuitionBase * IntuitionBase __asm
     }
     
     if (!curr) return; /* Not found */
+
+    _gadgets_gone(NULL, requester->ReqGadget, NULL);
     
     if (prev)
     {
@@ -13720,38 +13747,44 @@ UWORD _intuition_RemoveGList ( register struct IntuitionBase * IntuitionBase __a
     if (!remPtr || !gadget || numGad == 0)
         return (UWORD)-1;
 
-    link = &remPtr->FirstGadget;
-    position = 0;
-    while (*link && *link != gadget)
+    for (;;)
     {
-        link = &(*link)->NextGadget;
-        position++;
-    }
-
-    if (!*link)
-        return (UWORD)-1;
-
-    last = gadget;
-    remaining = numGad;
-    while (last->NextGadget && remaining != 1)
-    {
-        last = last->NextGadget;
-        if (remaining > 0)
-            remaining--;
-    }
-
-    /* an active BOOPSI gadget that leaves the window is aborted */
-    {
-        struct Gadget *g;
-        for (g = gadget; g; g = g->NextGadget)
+        Forbid();
+        link = &remPtr->FirstGadget;
+        position = 0;
+        while (*link && *link != gadget)
         {
-            _cg_abort_gadget(g);
-            if (g == last)
-                break;
+            link = &(*link)->NextGadget;
+            position++;
         }
+
+        if (!*link)
+        {
+            Permit();
+            return (UWORD)-1;
+        }
+
+        last = gadget;
+        remaining = numGad;
+        while (last->NextGadget && remaining != 1)
+        {
+            last = last->NextGadget;
+            if (remaining > 0)
+                remaining--;
+        }
+
+        /* the user is let finish with a gadget he holds (AmigaOS 3.1, probe
+         * intuition/gadheld) */
+        if (!_gadget_in_list(g_held_gadget, gadget, last) || _input_device_is_task(FindTask(NULL)))
+            break;
+        Permit();
+        WaitTOF();
     }
 
     *link = last->NextGadget;
+    Permit();
+
+    _gadgets_gone(remPtr, gadget, last);
 
     return position;
 }

@@ -1,0 +1,86 @@
+-- the select button is pressed twice
+string gadget
+  press A: active down B: selected=1 active=1 text="abcdef" pos=6
+  press A: B: selected=1 active=1 text="abcdef" pos=6
+  moved A: B: selected=1 active=1 text="abcdef" pos=6
+  release A: B: selected=1 active=1 text="abcdef" pos=6
+  moved A: B: selected=1 active=1 text="abcdef" pos=6
+  release A: B: selected=1 active=1 text="abcdef" pos=6
+boolean gadget
+  press A: active down B: selected=1 active=1
+  press A: B: selected=1 active=1
+  moved A: B: selected=1 active=1
+  release A: up B: selected=0 active=0
+  moved A: B: selected=0 active=0
+  release A: button(0xe8) B: selected=0 active=0
+knob
+  press A: active down B: selected=1 active=1 pots=0x8000 =0x0000 bodies=0x2000 =0xffff
+  press A: B: selected=1 active=1 pots=0x8000 =0x0000 bodies=0x2000 =0xffff
+  moved A: B: selected=1 active=1 pots=0xc000 =0xffff bodies=0x2000 =0xffff
+  release A: up B: selected=0 active=0 pots=0xc000 =0xffff bodies=0x2000 =0xffff
+  moved A: B: selected=0 active=0 pots=0xc000 =0xffff bodies=0x2000 =0xffff
+  release A: button(0xe8) B: selected=0 active=0 pots=0xc000 =0xffff bodies=0x2000 =0xffff
+-- removed
+string gadget
+  press A: active down B: selected=1 active=1 text="abcdef" pos=6
+  removed A: B: cursor=0 selected=0 active=0 text="abcdef" pos=6
+  key A: key(0x61) B: selected=0 active=0 text="abcdef" pos=6
+  moved A: B: selected=0 active=0 text="abcdef" pos=6
+  B activated A: inactive B: active selected=0 active=0 text="abcdef" pos=6
+  written=0
+boolean gadget
+  press A: active down B: selected=1 active=1
+  RemoveGList() waits A: B: selected=1 active=1
+  key A: B: selected=1 active=1
+  moved, release A: up B: selected=0 active=0
+  B activated A: inactive B: active selected=0 active=0
+knob
+  press A: active down B: selected=1 active=1 pots=0x8000 =0x0000 bodies=0x2000 =0xffff
+  RemoveGList() waits A: B: selected=1 active=1 pots=0x8000 =0x0000 bodies=0x2000 =0xffff
+  key A: B: selected=1 active=1 pots=0x8000 =0x0000 bodies=0x2000 =0xffff
+  moved, release A: up B: selected=0 active=0 pots=0xc000 =0xffff bodies=0x2000 =0xffff
+  B activated A: inactive B: active selected=0 active=0 pots=0xc000 =0xffff bodies=0x2000 =0xffff
+-- removed and added again
+string gadget
+  press A: active down B: selected=1 active=1 text="abcdef" pos=6
+  removed A: B: cursor=0 selected=0 active=0 text="abcdef" pos=6
+  added A: B: selected=0 active=0 text="abcdef" pos=6
+  key A: key(0x61) B: selected=0 active=0 text="abcdef" pos=6
+  moved A: B: selected=0 active=0 text="abcdef" pos=6
+  B activated A: inactive B: active selected=0 active=0 text="abcdef" pos=6
+-- another gadget removed
+boolean gadget
+  press A: active down B: selected=1 active=1
+  removed A: B: selected=1 active=1
+  key A: B: selected=1 active=1
+  moved, release A: up B: selected=0 active=0
+  B activated A: inactive B: active selected=0 active=0
+knob
+  press A: active down B: selected=1 active=1 pots=0x8000 =0x0000 bodies=0x2000 =0xffff
+  removed A: B: selected=1 active=1 pots=0x8000 =0x0000 bodies=0x2000 =0xffff
+  key A: B: selected=1 active=1 pots=0x8000 =0x0000 bodies=0x2000 =0xffff
+  moved, release A: up B: selected=0 active=0 pots=0xc000 =0xffff bodies=0x2000 =0xffff
+  B activated A: inactive B: active selected=0 active=0 pots=0xc000 =0xffff bodies=0x2000 =0xffff
+-- string gadget, the button still down
+press A: active down B: selected=1 active=1 text="abcdef" pos=6
+  key A: B: selected=1 active=1 text="abcdefa" pos=7
+  B activated A: B: selected=1 active=1 text="abcdefa" pos=7
+  release A: inactive B: active selected=0 active=0 text="abcdefa" pos=7
+press A: active down B: selected=1 active=1 text="abcdef" pos=6
+  key A: B: selected=1 active=1 text="abcdefa" pos=7
+  RemoveGList() waits A: B: selected=1 active=1 text="abcdefa" pos=7
+  release, removed A: B: selected=0 active=0 text="abcdefa" pos=7
+-- A dragged, B activated, A closes
+press A: active B:
+B activated A: B:
+CloseWindow() waits B:
+key B:
+release, closed B: active
+key B: key(0x61)
+-- A's menus held, B activated, A closes
+press A: active B:
+B activated A: B:
+CloseWindow() waits B:
+key B:
+release, closed B: active
+key B: key(0x61)

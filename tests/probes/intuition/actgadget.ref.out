@@ -1,0 +1,93 @@
+-- ActivateGadget() of the string gadget
+nothing held
+  before A: active B: 
+  ActivateGadget=1, A: down B: selected=1 active=1 text="abcdef" pos=0
+  key A: B: selected=1 active=1 text="aabcdef" pos=1
+  release A: B: selected=1 active=1 text="aabcdef" pos=1
+  key A: B: selected=1 active=1 text="aaabcdef" pos=2
+boolean gadget held
+  before A: active down B: 
+  ActivateGadget=0, A: B: selected=0 active=0 text="abcdef" pos=0
+  key A: B: selected=0 active=0 text="abcdef" pos=0
+  release A: up B: selected=0 active=0 text="abcdef" pos=0
+  key A: key(0x61) B: selected=0 active=0 text="abcdef" pos=0
+knob held
+  before A: active down B: 
+  ActivateGadget=0, A: B: selected=0 active=0 text="abcdef" pos=0
+  key A: B: selected=0 active=0 text="abcdef" pos=0
+  release A: up B: selected=0 active=0 text="abcdef" pos=0
+  key A: key(0x61) B: selected=0 active=0 text="abcdef" pos=0
+A dragged
+  before A: active B: 
+  ActivateGadget=0, A: B: selected=0 active=0 text="abcdef" pos=0
+  key A: B: selected=0 active=0 text="abcdef" pos=0
+  release A: B: selected=0 active=0 text="abcdef" pos=0
+  key A: key(0x61) B: selected=0 active=0 text="abcdef" pos=0
+A's menus held
+  before A: active B: 
+  ActivateGadget=0, A: B: selected=0 active=0 text="abcdef" pos=0
+  key A: B: selected=0 active=0 text="abcdef" pos=0
+  release A: B: selected=0 active=0 text="abcdef" pos=0
+  key A: key(0x61) B: selected=0 active=0 text="abcdef" pos=0
+active already
+  before A: active down B: 
+  ActivateGadget=1, A: B: selected=1 active=1 text="abcdef" pos=0
+  key A: B: selected=1 active=1 text="aabcdef" pos=1
+  release A: B: selected=1 active=1 text="aabcdef" pos=1
+  key A: B: selected=1 active=1 text="aaabcdef" pos=2
+B is active
+  before A: active inactive B: active 
+  ActivateGadget=0, A: B: selected=0 active=0 text="abcdef" pos=0
+  key A: B: key(0x61) selected=0 active=0 text="abcdef" pos=0
+  release A: B: button(0xe8) selected=0 active=0 text="abcdef" pos=0
+  key A: B: key(0x61) selected=0 active=0 text="abcdef" pos=0
+-- ActivateGadget() in a requester, EndRequest()
+ Request=1  ActivateGadget=1, A: active down B: selected=1 active=1 text="abcdef" pos=0
+key A: B: selected=1 active=1 text="aabcdef" pos=1
+EndRequest() A: B: selected=0 active=0 text="aabcdef" pos=1
+key A: key(0x61) B: selected=0 active=0 text="aabcdef" pos=1
+-- a palette, ActivateGadget()
+ ActivateGadget=1, A: active down B: selected=0 active=1
+  key A: B: selected=0 active=1
+  B activated A: inactive B: active selected=0 active=0
+  closed B:
+ ActivateGadget=1, A: active down B: selected=0 active=1
+  key A: B: selected=0 active=1
+  closed B:
+-- a palette, ActivateGadget(), click
+active  A: active down B: selected=0 active=1
+  press A: B: selected=0 active=1
+  release A: up B: selected=0 active=0
+-- a custom gadget
+ActivateGadget(), B activated [goactive]
+  start A: active down B: selected=0 active=1
+  key A: B: selected=0 active=1
+ [goinactive abort]  B activated A: inactive B: active selected=0 active=0
+ActivateGadget(), removed [goactive]
+  start A: active down B: selected=0 active=1
+  key A: B: selected=0 active=1
+ [goinactive abort]  removed A: B: selected=0 active=0
+ActivateGadget(), A closes [goactive]
+  start A: active down B: selected=0 active=1
+  key A: B: selected=0 active=1
+ [goinactive abort]  closed B: selected=0 active=0
+ActivateGadget(), click beside [goactive]
+  start A: active down B: selected=0 active=1
+  key A: B: selected=0 active=1
+ [goinactive]  press A: button(0x68) B: selected=0 active=0
+  release A: button(0xe8) B: selected=0 active=0
+held, B activated [goactive event]
+  start A: active down B: selected=0 active=1
+  key A: B: selected=0 active=1
+  B activated A: B: selected=0 active=1
+ [goinactive]  release, done A: up inactive B: active selected=0 active=0
+held, removed [goactive event]
+  start A: active down B: selected=0 active=1
+  key A: B: selected=0 active=1
+  RemoveGList() waits A: B: selected=0 active=1
+ [goinactive]  release, done A: up B: selected=0 active=0
+held, A closes [goactive event]
+  start A: active down B: selected=0 active=1
+  key A: B: selected=0 active=1
+  CloseWindow() waits B: selected=0 active=1
+ [goinactive]  release, done B: selected=0 active=0
