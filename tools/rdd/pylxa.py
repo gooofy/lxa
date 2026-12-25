@@ -356,7 +356,8 @@ class Lxa:
         start = self.lib.lxa_get_time_us()
         stable = 0
         while stable < frames and self.lib.lxa_get_time_us() - start < timeout_ms * 1000:
-            self.lib.lxa_run_frames(1)
+            if self.lib.lxa_run_frames(1):
+                return      # the emulator has stopped: no time passes any more
             stable = stable + 1 if self.lib.lxa_is_idle() else 0
 
     def program_exited(self):
