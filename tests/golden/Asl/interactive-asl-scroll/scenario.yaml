@@ -1,0 +1,40 @@
+# A GadTools listview scrolled with the mouse (Phase 281): the mode list of the
+# screen-mode requester, its knob dragged down, past the end and back, then a
+# click below and one above the knob.  (lxa's file requester has no list gadget
+# yet: Phase 258.)
+name: interactive-asl-scroll
+app:
+  sample: Tests/Gallery/Asl
+  args: "sm f0 m0 x30 y20 w318 h150 tModes"
+steps:
+  - launch
+  - wait_window: "Modes"
+  - frames: 50
+  - snapshot: {name: start, window: "Modes"}
+  - move: {window: "Modes", xy: [301, 34]}
+  - press: {window: "Modes", xy: [301, 34]}
+  - move: {window: "Modes", xy: [301, 38]}
+  - move: {window: "Modes", xy: [301, 43]}
+  - move: {window: "Modes", xy: [301, 49]}
+  - frames: 10
+  - snapshot: {name: dragged, window: "Modes"}
+  - move: {window: "Modes", xy: [301, 124]}
+  - frames: 10
+  - snapshot: {name: end, window: "Modes"}
+  - move: {window: "Modes", xy: [301, 44]}
+  - release: {window: "Modes", xy: [301, 44]}
+  - frames: 10
+  - snapshot: {name: released, window: "Modes"}
+  - move: {window: "Modes", xy: [301, 90]}
+  - press: {window: "Modes", xy: [301, 90]}
+  - release: {window: "Modes", xy: [301, 90]}
+  - frames: 10
+  - snapshot: {name: below, window: "Modes"}
+  - move: {window: "Modes", xy: [301, 18]}
+  - press: {window: "Modes", xy: [301, 18]}
+  - release: {window: "Modes", xy: [301, 18]}
+  - frames: 10
+  - snapshot: {name: above, window: "Modes"}
+  - click: {window: "Modes", xy: [280, 131]}
+  - wait_output: "DONE"
+  - quit

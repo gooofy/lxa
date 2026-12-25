@@ -1,0 +1,69 @@
+-- slider, vertical
+knob 00000000000011111111000000000000
+held 00000000000022222222000000000000
+after00000000000011111111000000000000
+ down =5 up =5  at=5 pots=0 =32768 |
+down: down =5  at=5 pots=0 =32768 active |  at=5 pots=65535 =35225 active | move =4  at=4 pots=65535 =37683 active |  at=4 pots=65535 =40140 active | move =3  at=3 pots=65535 =42598 active |  at=3 pots=65535 =45056 active |  at=3 pots=65535 =47513 active | move =2  at=2 pots=65535 =49971 active |  at=2 pots=65535 =52428 active | up =2  at=2 pots=65535 =52428 |
+up, off the end: down =5  at=5 pots=65535 =32768 active | move =7  at=7 pots=65535 =22937 active | move =8  at=8 pots=65535 =13107 active | move =10  at=10 pots=65535 =3276 active |  at=10 pots=65535 =0 active |  at=10 pots=65535 =0 active | up =10  at=10 pots=65535 =0 |
+beside, below: down =9 up =9  at=9 pots=65535 =6554 |  at=9 pots=65535 =6554 | button  at=9 pots=65535 =6554 |
+again: down =8 up =8  at=8 pots=65535 =13107 |  at=8 pots=65535 =13107 | button  at=8 pots=65535 =13107 |
+beside, above: down =9 up =9  at=9 pots=65535 =6554 |  at=9 pots=65535 =6554 | button  at=9 pots=65535 =6554 |
+again: down =10 up =10  at=10 pots=65535 =0 |  at=10 pots=65535 =0 | button  at=10 pots=65535 =0 |
+-- slider, horizontal
+right: down =5  at=5 pots=32767 =0 active |  at=5 pots=34741 =65535 active | move =6  at=6 pots=37110 =65535 active |  at=6 pots=39479 =65535 active |  at=6 pots=41848 =65535 active | move =7  at=7 pots=44217 =65535 active |  at=7 pots=46585 =65535 active |  at=7 pots=48954 =65535 active | move =8  at=8 pots=51323 =65535 active | up =8  at=8 pots=52428 =65535 |
+left, off the end: down =5  at=5 pots=32767 =65535 active | move =3  at=3 pots=22898 =65535 active | move =2  at=2 pots=13423 =65535 active | move =1  at=1 pots=3947 =65535 active | move =0  at=0 pots=0 =65535 active |  at=0 pots=0 =65535 active | up =0  at=0 pots=0 =65535 |
+beside, right: down =1 up =1  at=1 pots=6553 =65535 |  at=1 pots=6553 =65535 | button  at=1 pots=6553 =65535 |
+again: down =2 up =2  at=2 pots=13107 =65535 |  at=2 pots=13107 =65535 | button  at=2 pots=13107 =65535 |
+beside, left: down =1 up =1  at=1 pots=6553 =65535 |  at=1 pots=6553 =65535 | button  at=1 pots=6553 =65535 |
+again: down =0 up =0  at=0 pots=0 =65535 |  at=0 pots=0 =65535 | button  at=0 pots=0 =65535 |
+-- scroller, vertical
+knob 00000000001111111111111111111000
+held 00000000002222222222222222222000
+after00000000001111111111111111111000
+ down =7 up =7  at=7 pots=0 =30583 |
+down: down =7  at=7 pots=0 =30583 active | move =8  at=8 pots=65535 =33242 active |  at=8 pots=65535 =36092 active | move =9  at=9 pots=65535 =38941 active | move =10  at=10 pots=65535 =41791 active |  at=10 pots=65535 =44640 active | move =11  at=11 pots=65535 =47489 active | move =12  at=12 pots=65535 =50339 active |  at=12 pots=65535 =53188 active | up =12  at=12 pots=65535 =53188 |
+up, off the end: down =7  at=7 pots=65535 =30583 active | move =4  at=4 pots=65535 =18995 active | move =2  at=2 pots=65535 =7598 active | move =0  at=0 pots=65535 =0 active |  at=0 pots=65535 =0 active |  at=0 pots=65535 =0 active | up =0  at=0 pots=65535 =0 |
+beside, below: down =4 up =4  at=4 pots=65535 =17474 |  at=4 pots=65535 =17474 | button  at=4 pots=65535 =17474 |
+again: down =8 up =8  at=8 pots=65535 =34948 |  at=8 pots=65535 =34948 | button  at=8 pots=65535 =34948 |
+beside, above: down =4 up =4  at=4 pots=65535 =17474 |  at=4 pots=65535 =17474 | button  at=4 pots=65535 =17474 |
+again: down =0 up =0  at=0 pots=65535 =0 |  at=0 pots=65535 =0 | button  at=0 pots=65535 =0 |
+-- scroller, horizontal
+right: down =7  at=7 pots=30583 =0 active |  at=7 pots=32768 =65535 active | move =8  at=8 pots=35498 =65535 active | move =9  at=9 pots=38229 =65535 active |  at=9 pots=40960 =65535 active | move =10  at=10 pots=43690 =65535 active | move =11  at=11 pots=46421 =65535 active |  at=11 pots=49152 =65535 active | move =12  at=12 pots=51882 =65535 active | up =12  at=12 pots=51882 =65535 |
+left, off the end: down =7  at=7 pots=30583 =65535 active | move =4  at=4 pots=19114 =65535 active | move =2  at=2 pots=8192 =65535 active | move =0  at=0 pots=0 =65535 active |  at=0 pots=0 =65535 active |  at=0 pots=0 =65535 active | up =0  at=0 pots=0 =65535 |
+beside, right: down =4 up =4  at=4 pots=17474 =65535 |  at=4 pots=17474 =65535 | button  at=4 pots=17474 =65535 |
+again: down =8 up =8  at=8 pots=34948 =65535 |  at=8 pots=34948 =65535 | button  at=8 pots=34948 =65535 |
+beside, left: down =4 up =4  at=4 pots=17474 =65535 |  at=4 pots=17474 =65535 | button  at=4 pots=17474 =65535 |
+again: down =0 up =0  at=0 pots=0 =65535 |  at=0 pots=0 =65535 | button  at=0 pots=0 =65535 |
+-- scroller, vertical, arrows
+knob 00111111111111111000000000000000
+held 00222222222222222000000000000000
+after00111111111111111000000000000000
+ down =7 up =7  at=7 pots=0 =30583 |
+down: down =7  at=7 pots=0 =30583 active | move =8  at=8 pots=65535 =33386 active |  at=8 pots=65535 =37095 active | move =9  at=9 pots=65535 =40805 active | move =10  at=10 pots=65535 =44515 active | move =11  at=11 pots=65535 =48224 active | move =12  at=12 pots=65535 =51934 active | move =13  at=13 pots=65535 =55643 active | move =14  at=14 pots=65535 =59353 active | up =14  at=14 pots=65535 =59353 |
+up, off the end: down =7  at=7 pots=65535 =30583 active | move =3  at=3 pots=65535 =14838 active | move =0  at=0 pots=65535 =0 active |  at=0 pots=65535 =0 active |  at=0 pots=65535 =0 active |  at=0 pots=65535 =0 active | up =0  at=0 pots=65535 =0 |
+beside, below: down =4 up =4  at=4 pots=65535 =17474 |  at=4 pots=65535 =17474 | button  at=4 pots=65535 =17474 |
+again: down =8 up =8  at=8 pots=65535 =34948 |  at=8 pots=65535 =34948 | button  at=8 pots=65535 =34948 |
+beside, above: down =4 up =4  at=4 pots=65535 =17474 |  at=4 pots=65535 =17474 | button  at=4 pots=65535 =17474 |
+again: down =0 up =0  at=0 pots=65535 =0 |  at=0 pots=65535 =0 | button  at=0 pots=65535 =0 |
+-- listview
+knob 00111111111111111111111111100000
+held 00222222222222222222222222200000
+after00111111111111111111111111100000
+  at=10 pots=0 =34492 |
+down:  at=10 pots=0 =34492 active |  at=11 pots=65535 =37648 active |  at=12 pots=65535 =41831 active |  at=13 pots=65535 =46014 active |  at=15 pots=65535 =50197 active |  at=16 pots=65535 =54380 active |  at=17 pots=65535 =58564 active |  at=18 pots=65535 =62747 active |  at=19 pots=65535 =65535 active |  at=19 pots=65535 =65535 |
+up, off the end:  at=10 pots=65535 =34492 active |  at=5 pots=65535 =16732 active |  at=0 pots=65535 =0 active |  at=0 pots=65535 =0 active |  at=0 pots=65535 =0 active |  at=0 pots=65535 =0 active |  at=0 pots=65535 =0 |
+beside, below:  at=10 pots=65535 =34491 |  at=10 pots=65535 =34491 | button  at=10 pots=65535 =34491 |
+again:  at=19 pots=65535 =65535 |  at=19 pots=65535 =65535 | button  at=19 pots=65535 =65535 |
+beside, above:  at=9 pots=65535 =31044 |  at=9 pots=65535 =31044 | button  at=9 pots=65535 =31044 |
+again:  at=0 pots=65535 =0 |  at=0 pots=65535 =0 | button  at=0 pots=65535 =0 |
+-- propgclass, vertical
+knob 00000000001111111111111111111000
+held 00000000002222222222222222222000
+after00000000001111111111111111111000
+ down up  at=7 pots=0 =30583 |
+down: down  at=7 pots=0 =30583 active |  at=8 pots=65535 =33242 active |  at=8 pots=65535 =36092 active |  at=9 pots=65535 =38941 active |  at=10 pots=65535 =41791 active |  at=10 pots=65535 =44640 active |  at=11 pots=65535 =47489 active |  at=12 pots=65535 =50339 active |  at=12 pots=65535 =53188 active | up  at=12 pots=65535 =53188 |
+up, off the end: down  at=7 pots=65535 =30583 active |  at=4 pots=65535 =18995 active |  at=2 pots=65535 =7598 active |  at=0 pots=65535 =0 active |  at=0 pots=65535 =0 active |  at=0 pots=65535 =0 active | up  at=0 pots=65535 =0 |
+beside, below: down up  at=4 pots=65535 =17474 |  at=4 pots=65535 =17474 | button  at=4 pots=65535 =17474 |
+again: down up  at=8 pots=65535 =34948 |  at=8 pots=65535 =34948 | button  at=8 pots=65535 =34948 |
+beside, above: down up  at=4 pots=65535 =17474 |  at=4 pots=65535 =17474 | button  at=4 pots=65535 =17474 |
+again: down up  at=0 pots=65535 =0 |  at=0 pots=65535 =0 | button  at=0 pots=65535 =0 |

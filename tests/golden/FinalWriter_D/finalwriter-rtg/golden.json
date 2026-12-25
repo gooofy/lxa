@@ -1,14 +1,14 @@
 {
  "app": "FinalWriter_D",
  "disabled": null,
- "lxa_version": "0.12.10",
- "note": "Phase 243 rtg profile; residue owned by 256 (WB screen flags 0x2000 by 246)",
- "promoted": "2026-10-18",
+ "lxa_version": "0.14.1",
+ "promoted": "2026-12-25",
  "reference": "AmigaOS 3.1 (KS 40.70), profile rtg",
  "requires_apps": true,
  "scenario": "finalwriter-rtg",
  "snapshots": {
   "dialog": {
+   "known_file_diffs": [],
    "known_tree_diffs": [
     {
      "field": "flags",
@@ -59,11 +59,12 @@
      "where": "screen[Workbench Screen]/window[Final Writer - Version 5.05]/gadget[8 id=0]"
     }
    ],
-   "pixel_budget": 4225,
+   "pixel_budget": 4201,
    "pixel_phase": 287,
    "stdout_known_diff": null
   },
   "editor": {
+   "known_file_diffs": [],
    "known_tree_diffs": [
     {
      "field": "flags",

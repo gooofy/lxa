@@ -1,0 +1,107 @@
+-- FREEHORIZ
+in the middle, by (3, 2): down =32768 =32768 hit active | =35659 =65535 hit active | =38550 =65535 hit active | =41441 =65535 hit active | =44333 =65535 hit active | =47224 =65535 hit active | up =47224 =65535 hit |
+again: down =32768 =32768 hit active | =35659 =65535 hit active | =38550 =65535 hit active | =41441 =65535 hit active | =44333 =65535 hit active | =47224 =65535 hit active | up =47224 =65535 hit |
+knob's upper left: down =32768 =32768 hit active | =26021 =65535 hit active | =19275 =65535 hit active | =12528 =65535 hit active | =5782 =65535 hit active | =0 =65535 hit active | up =0 =65535 hit |
+back from past the end: down =32768 =32768 hit active | =65535 =65535 hit active | up =65535 =65535 hit |
+smaller knob: down =32768 =32768 hit active | =33587 =65535 hit active | =34406 =65535 hit active | =35225 =65535 hit active | =36044 =65535 hit active | =36864 =65535 hit active | =37683 =65535 hit active | up =37683 =65535 hit |
+knob fills it: down =32768 =32768 hit active | =65535 =65535 hit active | up =65535 =65535 hit |
+beside, before: down up =23406 =32768 | =23406 =32768 | =23406 =32768 | button =23406 =32768 |
+again: down up =14044 =32768 | =14044 =32768 | =14044 =32768 | button =14044 =32768 |
+beside, after: down up =42130 =32768 | =42130 =32768 | =42130 =32768 | button =42130 =32768 |
+again: down up =51492 =32768 | =51492 =32768 | button =51492 =32768 |
+again: down up =60854 =32768 | =60854 =32768 | button =60854 =32768 |
+again: down =60854 =32768 hit active | =60854 =32768 hit active | up =60854 =32768 hit |
+left of it, same height: down up =23406 =32768 | =23406 =32768 | button =23406 =32768 |
+above it, same place: down =32768 =32768 hit active | =32768 =32768 hit active | up =32768 =32768 hit |
+less than a page left, after: down up =9618 =256 | =9618 =256 | button =9618 =256 |
+before: down up =256 =256 | =256 =256 | button =256 =256 |
+knob 0000000011111111111111111111111100000000 1111111111111111111111111111111111111111
+held 0000000022222222222222222222222200000000 2222222222222222222222222222222222222222
+after0000000011111111111111111111111100000000 1111111111111111111111111111111111111111
+hits:  pot=60854 from=74 to=93
+-- FREEVERT
+in the middle, by (3, 2): down =32768 =32768 hit active | =65535 =35108 hit active | =65535 =37449 hit active | =65535 =39789 hit active | =65535 =42130 hit active | =65535 =44470 hit active | up =65535 =44470 hit |
+again: down =32768 =32768 hit active | =65535 =35108 hit active | =65535 =37449 hit active | =65535 =39789 hit active | =65535 =42130 hit active | =65535 =44470 hit active | up =65535 =44470 hit |
+knob's upper left: down =32768 =32768 hit active | =65535 =25746 hit active | =65535 =18724 hit active | =65535 =11702 hit active | =65535 =4681 hit active | =65535 =0 hit active | up =65535 =0 hit |
+back from past the end: down =32768 =32768 hit active | =65535 =65535 hit active | up =65535 =65535 hit |
+smaller knob: down =32768 =32768 hit active | =65535 =33229 hit active | =65535 =34152 hit active | =65535 =35075 hit active | =65535 =35998 hit active | =65535 =36921 hit active | =65535 =37844 hit active | up =65535 =37844 hit |
+knob fills it: down =32768 =32768 hit active | =65535 =65535 hit active | up =65535 =65535 hit |
+beside, before: down up =32768 =23406 | =32768 =23406 | =32768 =23406 | button =32768 =23406 |
+again: down up =32768 =14044 | =32768 =14044 | =32768 =14044 | button =32768 =14044 |
+beside, after: down up =32768 =42130 | =32768 =42130 | =32768 =42130 | button =32768 =42130 |
+again: down up =32768 =51492 | =32768 =51492 | button =32768 =51492 |
+again: down up =32768 =60854 | =32768 =60854 | button =32768 =60854 |
+again: down =32768 =60854 hit active | =32768 =60854 hit active | up =32768 =60854 hit |
+left of it, same height: down =32768 =32768 hit active | =32768 =32768 hit active | up =32768 =32768 hit |
+above it, same place: down up =32768 =23406 | =32768 =23406 | button =32768 =23406 |
+less than a page left, after: down up =256 =9618 | =256 =9618 | button =256 =9618 |
+before: down up =256 =256 | =256 =256 | button =256 =256 |
+knob 1111111111111111111111111111111111111111 0000000000111111111111111111110000000000
+held 2222222222222222222222222222222222222222 0000000000222222222222222222220000000000
+after1111111111111111111111111111111111111111 0000000000111111111111111111110000000000
+hits:  pot=60854 from=61 to=74
+-- FREEHORIZ | FREEVERT
+in the middle, by (3, 2): down =32768 =32768 hit active | =35659 =35108 hit active | =38550 =37449 hit active | =41441 =39789 hit active | =44333 =42130 hit active | =47224 =44470 hit active | up =47224 =44470 hit |
+again: down =32768 =32768 hit active | =35659 =35108 hit active | =38550 =37449 hit active | =41441 =39789 hit active | =44333 =42130 hit active | =47224 =44470 hit active | up =47224 =44470 hit |
+knob's upper left: down =32768 =32768 hit active | =26021 =25746 hit active | =19275 =18724 hit active | =12528 =11702 hit active | =5782 =4681 hit active | =0 =0 hit active | up =0 =0 hit |
+back from past the end: down =32768 =32768 hit active | =65535 =65535 hit active | up =65535 =65535 hit |
+smaller knob: down =32768 =32768 hit active | =33587 =33229 hit active | =34406 =34152 hit active | =35225 =35075 hit active | =36044 =35998 hit active | =36864 =36921 hit active | =37683 =37844 hit active | up =37683 =37844 hit |
+knob fills it: down =32768 =32768 hit active | =65535 =65535 hit active | up =65535 =65535 hit |
+beside, before: down up =23406 =23406 | =23406 =23406 | =23406 =23406 | button =23406 =23406 |
+again: down up =14044 =14044 | =14044 =14044 | =14044 =14044 | button =14044 =14044 |
+beside, after: down up =42130 =42130 | =42130 =42130 | =42130 =42130 | button =42130 =42130 |
+again: down up =51492 =51492 | =51492 =51492 | button =51492 =51492 |
+again: down up =60854 =60854 | =60854 =60854 | button =60854 =60854 |
+again: down =60854 =60854 hit active | =60854 =60854 hit active | up =60854 =60854 hit |
+left of it, same height: down up =23406 =32768 | =23406 =32768 | button =23406 =32768 |
+above it, same place: down up =32768 =23406 | =32768 =23406 | button =32768 =23406 |
+less than a page left, after: down up =9618 =9618 | =9618 =9618 | button =9618 =9618 |
+before: down up =256 =256 | =256 =256 | button =256 =256 |
+knob 0000000011111111111111111111111100000000 0000000000111111111111111111110000000000
+held 0000000022222222222222222222222200000000 0000000000222222222222222222220000000000
+after0000000011111111111111111111111100000000 0000000000111111111111111111110000000000
+-- FREEVERT, PROPNEWLOOK
+in the middle, by (3, 2): down =32768 =32768 hit active | =65535 =35027 hit active | =65535 =37287 hit active | =65535 =39547 hit active | =65535 =41807 hit active | =65535 =44067 hit active | up =65535 =44067 hit |
+again: down =32768 =32768 hit active | =65535 =35027 hit active | =65535 =37287 hit active | =65535 =39547 hit active | =65535 =41807 hit active | =65535 =44067 hit active | up =65535 =44067 hit |
+knob's upper left: down =32768 =32768 hit active | =65535 =25988 hit active | =65535 =19208 hit active | =65535 =12429 hit active | =65535 =5649 hit active | =65535 =0 hit active | up =65535 =0 hit |
+back from past the end: down =32768 =32768 hit active | =65535 =65535 hit active | up =65535 =65535 hit |
+smaller knob: down =32768 =32768 hit active | =65535 =33216 hit active | =65535 =34114 hit active | =65535 =35012 hit active | =65535 =35910 hit active | =65535 =36807 hit active | =65535 =37705 hit active | up =65535 =37705 hit |
+knob fills it: down =32768 =32768 hit active | =65535 =65535 hit active | up =65535 =65535 hit |
+beside, before: down up =32768 =23406 | =32768 =23406 | =32768 =23406 | button =32768 =23406 |
+again: down up =32768 =14044 | =32768 =14044 | =32768 =14044 | button =32768 =14044 |
+beside, after: down up =32768 =42130 | =32768 =42130 | =32768 =42130 | button =32768 =42130 |
+again: down up =32768 =51492 | =32768 =51492 | button =32768 =51492 |
+again: down up =32768 =60854 | =32768 =60854 | button =32768 =60854 |
+again: down =32768 =60854 hit active | =32768 =60854 hit active | up =32768 =60854 hit |
+left of it, same height: down =32768 =32768 hit active | =32768 =32768 hit active | up =32768 =32768 hit |
+above it, same place: down up =32768 =23406 | =32768 =23406 | button =32768 =23406 |
+less than a page left, after: down up =256 =9618 | =256 =9618 | button =256 =9618 |
+before: down up =256 =256 | =256 =256 | button =256 =256 |
+knob 2222222222222222222222222222222222222222 0101010101122222222222222222210101010101
+held 2222222222222222222222222222222222222222 0101010101122222222222222222210101010101
+after2222222222222222222222222222222222222222 0101010101122222222222222222210101010101
+hits:  pot=60854 from=63 to=74
+-- FREEVERT, PROPBORDERLESS
+in the middle, by (3, 2): down =32768 =32768 hit active | =65535 =34434 hit active | =65535 =36655 hit active | =65535 =38877 hit active | =65535 =41098 hit active | =65535 =43320 hit active | up =65535 =43320 hit |
+again: down =32768 =32768 hit active | =65535 =34434 hit active | =65535 =36655 hit active | =65535 =38877 hit active | =65535 =41098 hit active | =65535 =43320 hit active | up =65535 =43320 hit |
+knob's upper left: down =32768 =32768 hit active | =65535 =25547 hit active | =65535 =18883 hit active | =65535 =12218 hit active | =65535 =5553 hit active | =65535 =0 hit active | up =65535 =0 hit |
+back from past the end: down =32768 =32768 hit active | =65535 =65535 hit active | up =65535 =65535 hit |
+smaller knob: down =32768 =32768 hit active | =65535 =33653 hit active | =65535 =34539 hit active | =65535 =35424 hit active | =65535 =36310 hit active | =65535 =37196 hit active | =65535 =38081 hit active | up =65535 =38081 hit |
+knob fills it: down =32768 =32768 hit active | =65535 =65535 hit active | up =65535 =65535 hit |
+beside, before: down up =32768 =23406 | =32768 =23406 | =32768 =23406 | button =32768 =23406 |
+again: down up =32768 =14044 | =32768 =14044 | =32768 =14044 | button =32768 =14044 |
+beside, after: down up =32768 =42130 | =32768 =42130 | =32768 =42130 | button =32768 =42130 |
+again: down up =32768 =51492 | =32768 =51492 | button =32768 =51492 |
+again: down up =32768 =60854 | =32768 =60854 | button =32768 =60854 |
+again: down =32768 =60854 hit active | =32768 =60854 hit active | up =32768 =60854 hit |
+left of it, same height: down =32768 =32768 hit active | =32768 =32768 hit active | up =32768 =32768 hit |
+above it, same place: down up =32768 =23406 | =32768 =23406 | button =32768 =23406 |
+less than a page left, after: down up =256 =9618 | =256 =9618 | button =256 =9618 |
+before: down up =256 =256 | =256 =256 | button =256 =256 |
+knob 1111111111111111111111111111111111111111 0000000001111111111111111111110000000000
+held 2222222222222222222222222222222222222222 0000000002222222222222222222220000000000
+after1111111111111111111111111111111111111111 0000000001111111111111111111110000000000
+hits:  pot=60854 from=64 to=74
+-- 4 planes
+knob 0000000011111111111111111111111100000000 1111111111111111111111111111111111111111
+held 00000000>>>>>>>>>>>>>>>>>>>>>>>>00000000 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
