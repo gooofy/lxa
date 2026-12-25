@@ -1585,6 +1585,11 @@ static struct Window *g_held_window;
 /* the screen whose depth gadget is held, and whether the pointer is over it */
 static struct Screen *g_held_screen;
 static BOOL g_held_screen_in;
+/* left Amiga M and N while the user drags or sizes a window: done when he lets
+ * go (see _screens_put_off) */
+static struct Screen *g_back_later;     /* the screen that was in front at the M */
+static BOOL g_wb_later;
+static BOOL g_wb_later_first;           /* N was pressed before M */
 
 /* GACT_ACTIVEGADGET tells programs which gadget is active, whether held by the
  * mouse or for the keyboard (AmigaOS 3.1, probe intuition/propdrag) */
@@ -4443,10 +4448,11 @@ static BOOL _is_string_gadget(const struct Gadget *gad)
     return (gad->GadgetType & GTYP_GTYPEMASK) == GTYP_STRGADGET;
 }
 
-/* the user holds a gadget, a window or the menus with a mouse button */
+/* the user holds a gadget, a window or the menus with a mouse button (also the
+ * menu button alone, without menus: probe intuition/screendepth) */
 static BOOL _user_holds(void)
 {
-    return g_held_gadget || g_menu_mode || g_dragging_window || g_sizing_window;
+    return g_held_gadget || g_held_screen || g_menu_mode || g_menu_held || g_dragging_window || g_sizing_window;
 }
 
 /* ... something of this window */
@@ -4500,11 +4506,31 @@ static BOOL _activation_waits(struct Window *window)
     return TRUE;
 }
 
+/* The window is no longer dragged or sized: the screens change places, for the
+ * key pressed last first (AmigaOS 3.1, probe intuition/screendepth) */
+static VOID _screens_put_off(struct IntuitionBase *IntuitionBase)
+{
+    struct Screen *back = g_back_later;
+    BOOL wb = g_wb_later;
+
+    if (g_dragging_window || g_sizing_window || (!back && !wb))
+        return;
+    g_back_later = NULL;
+    g_wb_later = FALSE;
+    if (wb && !g_wb_later_first)
+        _intuition_WBenchToFront(IntuitionBase);
+    if (back)
+        _intuition_ScreenToBack(IntuitionBase, back);
+    if (wb && g_wb_later_first)
+        _intuition_WBenchToFront(IntuitionBase);
+}
+
 /* he let go, or what he held is gone */
 static VOID _activate_put_off(struct IntuitionBase *IntuitionBase)
 {
     struct Window *window = g_activate_later;
 
+    _screens_put_off(IntuitionBase);
     if (!window || _activation_waits(window))
         return;
     g_activate_later = NULL;
@@ -4595,10 +4621,18 @@ static BOOL _screen_depth_hit(struct Screen *screen, WORD x, WORD y)
     return !layer || layer == screen->BarLayer;
 }
 
+/* screen: under the pointer.  The held one may be behind it by now (left Amiga
+ * M); what counts is where its gadget would be */
 static VOID _screen_depth_track(struct Screen *screen, WORD x, WORD y)
 {
-    BOOL in = screen == g_held_screen && _screen_depth_hit(screen, x, y);
+    BOOL in;
 
+    if (screen)
+    {
+        x += screen->LeftEdge - g_held_screen->LeftEdge;
+        y += screen->TopEdge - g_held_screen->TopEdge;
+    }
+    in = _screen_depth_hit(g_held_screen, x, y);
     if (in == g_held_screen_in)
         return;
     g_held_screen_in = in;
@@ -4611,15 +4645,26 @@ static BOOL _screen_depth_button(struct IntuitionBase *IntuitionBase, struct Scr
 {
     struct Screen *held = g_held_screen;
 
-    if (code == SELECTDOWN && !_user_holds() && _screen_depth_hit(screen, x, y))
+    if (code == SELECTDOWN)
     {
+        /* still held: its release was lost */
+        if (held && g_held_screen_in)
+        {
+            g_held_screen_in = FALSE;
+            _render_screen_depth(held);
+        }
+        g_held_screen = NULL;
+        if (_user_holds() || !_screen_depth_hit(screen, x, y))
+            return FALSE;
         _active_gadget_end();
         g_held_screen = screen;
         _screen_depth_track(screen, x, y);
         return TRUE;
     }
-    if (code != SELECTUP || !held)
+    if (!held)
         return FALSE;
+    if (code != SELECTUP)
+        return TRUE;    /* no menus meanwhile */
     _screen_depth_track(screen, x, y);
     if (g_held_screen_in)
     {
@@ -4678,9 +4723,16 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
     if (_screen_depth_button(IntuitionBase, screen, mouseX, mouseY, code))
         return;
 
+    /* the select button does nothing while the menu button is held, but what it
+     * held before ends (probe intuition/screendepth) */
+    if ((g_menu_mode || g_menu_held) &&
+        (code == SELECTDOWN || (code == SELECTUP && !g_held_gadget && !g_dragging_window && !g_sizing_window)))
+        return;
+
     /* the pointer is over no window: what is held ends all the same */
     if (!window)
-        window = g_dragging_window ? g_drag_window : g_menu_mode ? g_menu_window : NULL;
+        window = g_dragging_window ? g_drag_window : g_menu_mode ? g_menu_window :
+                 g_held_gadget && code == SELECTUP ? g_held_window : NULL;
     if (!window)
         return;
 
@@ -5396,11 +5448,22 @@ static VOID _intuition_handle_rawkey_event(struct IntuitionBase *IntuitionBase,
         _input_device_dispatch_event(&input_event);
 
     /* left Amiga N: the Workbench to the front, M: the front screen to the
-     * back, whatever is active; not again while held (probe intuition/screendepth) */
+     * back, whatever is active; not again while held, not while the menu button
+     * is, and later while a window is moved (probe intuition/screendepth) */
     if ((qualifier & IEQUALIFIER_LCOMMAND) && (rawkey == 0x36 || rawkey == 0x37))
     {
-        if (qualifier & IEQUALIFIER_REPEAT)
+        if ((qualifier & IEQUALIFIER_REPEAT) || g_menu_mode || g_menu_held)
             ;
+        else if (g_dragging_window || g_sizing_window)
+        {
+            if (rawkey == 0x37 && !g_back_later)
+                g_back_later = IntuitionBase->FirstScreen;
+            else if (rawkey == 0x36 && !g_wb_later)
+            {
+                g_wb_later = TRUE;
+                g_wb_later_first = !g_back_later;
+            }
+        }
         else if (rawkey == 0x36)
             _intuition_WBenchToFront(IntuitionBase);
         else
@@ -7106,6 +7169,8 @@ static VOID _intuition_clear_screen_runtime_state(struct IntuitionBase *Intuitio
 
     if (IntuitionBase && IntuitionBase->ActiveWindow && IntuitionBase->ActiveWindow->WScreen == screen)
         IntuitionBase->ActiveWindow = NULL;
+    if (g_back_later == screen)
+        g_back_later = NULL;
     _activate_put_off(IntuitionBase);
 }
 
@@ -7115,6 +7180,10 @@ static VOID _intuition_reset_runtime_state(VOID)
     g_menu_held = NULL;
     g_move_kept = FALSE;
     g_activate_later = NULL;
+    g_held_screen = NULL;
+    g_held_screen_in = FALSE;
+    g_back_later = NULL;
+    g_wb_later = FALSE;
     g_key_history = 0;
 
     _set_active_gadget(NULL, NULL);

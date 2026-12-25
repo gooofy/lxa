@@ -5,12 +5,14 @@
  *
  * Printed are the order of the screens after each step, which window is
  * active, what the windows are told and, while the gadget is held, whether
- * its picture changed.
+ * its picture changed.  Also: what happens while the user holds something
+ * else, or holds the depth gadget and does something else.
  */
 #include <exec/types.h>
 #include <exec/ports.h>
 #include <devices/input.h>
 #include <devices/inputevent.h>
+#include <exec/interrupts.h>
 #include <intuition/intuition.h>
 #include <intuition/intuitionbase.h>
 #include <intuition/screens.h>
@@ -63,6 +65,14 @@ static void state(const char *label)
     if (g_win) {
         probe_s(IntuitionBase->ActiveWindow == g_win ? ", window active" : ", window not active");
         while ((m = (struct IntuiMessage *)GetMsg(g_win->UserPort))) {
+            if (m->Class == IDCMP_MENUPICK || m->Class == IDCMP_GADGETDOWN || m->Class == IDCMP_GADGETUP) {
+                probe_s(m->Class == IDCMP_MENUPICK ? " menupick " :
+                        m->Class == IDCMP_GADGETDOWN ? " gadgetdown" : " gadgetup");
+                if (m->Class == IDCMP_MENUPICK)     /* a boolean gadget's code is undefined */
+                    probe_hex(m->Code, 4);
+                ReplyMsg((struct Message *)m);
+                continue;
+            }
             probe_s(m->Class == IDCMP_MOUSEBUTTONS ? " button " : m->Class == IDCMP_RAWKEY ? " key " :
                     m->Class == IDCMP_ACTIVEWINDOW ? " activated " : " deactivated ");
             probe_hex(m->Code, 2);
@@ -105,6 +115,12 @@ static void button(BOOL down)
           IEQUALIFIER_RELATIVEMOUSE, NULL);
 }
 
+static void menu_button(BOOL down)
+{
+    event(IECLASS_RAWMOUSE, 0, down ? IECODE_RBUTTON : IECODE_RBUTTON | IECODE_UP_PREFIX,
+          IEQUALIFIER_RELATIVEMOUSE, NULL);
+}
+
 static void click(struct Screen *s, WORD x)
 {
     point(s, x, 5);
@@ -143,6 +159,307 @@ static UBYTE g_buffer[16];
 static struct StringInfo g_sinfo = {g_buffer, NULL, 0, sizeof(g_buffer)};
 static struct Gadget g_string = {NULL, 10, 10, 100, 12, GFLG_GADGHCOMP, 0, GTYP_STRGADGET, NULL, NULL, NULL, 0,
                                  &g_sinfo};
+
+static struct IntuiText g_item_text = {0, 1, JAM1, 1, 1, NULL, (UBYTE *)"Item", NULL};
+static struct MenuItem g_item = {NULL, 0, 0, 80, 10, ITEMTEXT | ITEMENABLED | HIGHCOMP, 0, (APTR)&g_item_text};
+static struct Menu g_menu = {NULL, 0, 0, 60, 10, MENUENABLED, (BYTE *)"Menu", &g_item};
+static struct Gadget g_button = {NULL, 10, 30, 60, 20, GFLG_GADGHCOMP, GACT_IMMEDIATE | GACT_RELVERIFY,
+                                 GTYP_BOOLGADGET};
+
+/* swallows the release of the select button */
+static ULONG __saveds swallow(register struct InputEvent *list __asm("a0"), register APTR data __asm("a1"))
+{
+    struct InputEvent *ie;
+
+    (void)data;
+    for (ie = list; ie; ie = ie->ie_NextEvent)
+        if (ie->ie_Class == IECLASS_RAWMOUSE && ie->ie_Code == (IECODE_LBUTTON | IECODE_UP_PREFIX))
+            ie->ie_Class = IECLASS_NULL;
+    return (ULONG)list;
+}
+
+static struct Interrupt g_handler;
+
+static void handler(UWORD command)
+{
+    g_handler.is_Node.ln_Type = NT_INTERRUPT;
+    g_handler.is_Node.ln_Pri = 100;
+    g_handler.is_Code = (VOID (*)())swallow;
+    g_ireq->io_Command = command;
+    g_ireq->io_Data = (APTR)&g_handler;
+    DoIO((struct IORequest *)g_ireq);
+}
+
+static void amiga_key(UWORD code)
+{
+    key(code, IEQUALIFIER_LCOMMAND);
+    state(code == 0x36 ? "left Amiga N" : "left Amiga M");
+}
+
+/* A in front, B behind it, the Workbench last */
+static void in_order(void)
+{
+    ScreenToFront(g_b);
+    ScreenToFront(g_a);
+    ActivateWindow(g_win);
+    Delay(5);
+    state("in order");
+}
+
+static void holding(void)
+{
+    struct Window *w;
+    WORD i;
+
+    g_win = OpenWindowTags(NULL, WA_CustomScreen, g_a, WA_Left, 300, WA_Top, 60, WA_Width, 200, WA_Height, 80,
+                           WA_MinWidth, 100, WA_MinHeight, 40, WA_MaxWidth, 400, WA_MaxHeight, 120,
+                           WA_DragBar, TRUE, WA_SizeGadget, TRUE, WA_Activate, TRUE, WA_Title, "Window",
+                           WA_IDCMP, IDCMP_MOUSEBUTTONS | IDCMP_RAWKEY | IDCMP_ACTIVEWINDOW | IDCMP_INACTIVEWINDOW |
+                           IDCMP_MENUPICK | IDCMP_GADGETDOWN | IDCMP_GADGETUP, TAG_END);
+    Delay(10);
+
+    P_SECTION("menu button held, no menus");
+    in_order();
+    point(g_a, 400, 100);
+    menu_button(TRUE);
+    amiga_key(0x37);
+    key(0x20, 0);
+    state("key a");
+    point(g_a, 630, 5);
+    g_picture = picture(g_a);
+    button(TRUE);
+    state("select button down on the depth gadget");
+    changed(g_a);
+    button(FALSE);
+    state("up");
+    point(g_a, 400, 100);
+    button(TRUE);
+    state("down in the window");
+    button(FALSE);
+    state("up");
+    menu_button(FALSE);
+    state("menu button up");
+
+    P_SECTION("menu button held, no menus, ActivateWindow()");
+    in_order();
+    w = OpenWindowTags(NULL, WA_CustomScreen, g_a, WA_Left, 20, WA_Top, 60, WA_Width, 100, WA_Height, 40, TAG_END);
+    point(g_a, 400, 100);
+    menu_button(TRUE);
+    ActivateWindow(w);
+    Delay(5);
+    state("called");
+    menu_button(FALSE);
+    state("menu button up");
+    ActivateWindow(g_win);
+    Delay(5);
+    CloseWindow(w);
+
+    SetMenuStrip(g_win, &g_menu);
+    for (i = 0; i < 2; i++) {
+        P_SECTION(i ? "menu open, N" : "menu open, M");
+        if (i)
+            ScreenToBack(g_wb);
+        in_order();
+        point(g_a, 20, 5);
+        menu_button(TRUE);
+        point(g_a, 20, 16);
+        amiga_key(i ? 0x36 : 0x37);
+        menu_button(FALSE);
+        state("up");
+        Delay(10);
+        state("later");
+    }
+
+    P_SECTION("menu open, select button");
+    in_order();
+    point(g_a, 20, 5);
+    menu_button(TRUE);
+    point(g_a, 630, 5);
+    g_picture = picture(g_a);
+    button(TRUE);
+    state("down on the depth gadget");
+    changed(g_a);
+    button(FALSE);
+    state("up");
+    point(g_a, 400, 100);
+    button(TRUE);
+    state("down in the window");
+    button(FALSE);
+    state("up");
+    menu_button(FALSE);
+    state("menu button up");
+
+    P_SECTION("select button held in the window, menu button");
+    in_order();
+    point(g_a, 400, 100);
+    button(TRUE);
+    state("down");
+    menu_button(TRUE);
+    state("menu button down");
+    P_BOOL("menu state", g_win->Flags & WFLG_MENUSTATE);
+    button(FALSE);
+    state("up");
+    menu_button(FALSE);
+    state("menu button up");
+
+    P_SECTION("depth gadget held, menu button");
+    in_order();
+    point(g_a, 630, 5);
+    button(TRUE);
+    state("down");
+    g_picture = picture(g_a);
+    menu_button(TRUE);
+    state("menu button down");
+    P_BOOL("menu state", g_win->Flags & WFLG_MENUSTATE);
+    changed(g_a);
+    menu_button(FALSE);
+    state("menu button up");
+    button(FALSE);
+    state("up");
+
+    for (i = 0; i < 2; i++) {
+        P_SECTION(i ? "depth gadget held, N" : "depth gadget held, M");
+        in_order();
+        point(g_a, 630, 5);
+        button(TRUE);
+        amiga_key(i ? 0x36 : 0x37);
+        button(FALSE);
+        state("up");
+    }
+    for (i = 0; i < 2; i++) {
+        P_SECTION(i ? "depth gadget held, M, pointer away and back" : "depth gadget held, M, pointer away");
+        in_order();
+        point(g_a, 630, 5);
+        g_picture = picture(g_a);
+        button(TRUE);
+        amiga_key(0x37);
+        changed(g_a);
+        point(g_b, 300, 100);
+        changed(g_a);
+        if (i) {
+            point(g_b, 630, 5);
+            changed(g_a);
+        }
+        button(FALSE);
+        state("up");
+        changed(g_a);
+    }
+
+    P_SECTION("depth gadget held, ActivateWindow()");
+    in_order();
+    point(g_a, 630, 5);
+    button(TRUE);
+    w = OpenWindowTags(NULL, WA_CustomScreen, g_a, WA_Left, 20, WA_Top, 60, WA_Width, 100, WA_Height, 40, TAG_END);
+    ActivateWindow(w);
+    Delay(5);
+    state("called");
+    point(g_a, 300, 30);
+    button(FALSE);
+    state("up");
+    ActivateWindow(g_win);
+    Delay(5);
+    CloseWindow(w);
+
+    for (i = 0; i < 6; i++) {
+        static const char *const name[] = {"window dragged, M", "window dragged, N", "window dragged, M N",
+                                           "window dragged, N M", "window dragged, M M", "window sized, M"};
+
+        P_SECTION(name[i]);
+        in_order();
+        if (i == 5)
+            point(g_a, g_win->LeftEdge + g_win->Width - 5, g_win->TopEdge + g_win->Height - 4);
+        else
+            point(g_a, g_win->LeftEdge + 80, g_win->TopEdge + 4);
+        button(TRUE);
+        amiga_key(i == 1 || i == 3 ? 0x36 : 0x37);
+        if (i >= 2 && i <= 4)
+            amiga_key(i == 2 ? 0x36 : 0x37);
+        button(FALSE);
+        Delay(10);          /* the screens change one after the other */
+        state("up");
+    }
+
+    w = g_win;
+    g_win = OpenWindowTags(NULL, WA_CustomScreen, g_wb, WA_Left, 300, WA_Top, 60, WA_Width, 200, WA_Height, 80,
+                           WA_DragBar, TRUE, WA_Activate, TRUE, WA_Title, "Window", WA_IDCMP, IDCMP_RAWKEY, TAG_END);
+    for (i = 0; i < 3; i++) {
+        P_SECTION(i == 2 ? "window on the Workbench dragged, N M" : i ? "window on the Workbench dragged, M N" :
+                  "window on the Workbench dragged, M");
+        ScreenToFront(g_b);
+        ScreenToFront(g_a);
+        ScreenToFront(g_wb);
+        ActivateWindow(g_win);
+        Delay(5);
+        point(g_wb, 380, 64);
+        button(TRUE);
+        amiga_key(i == 2 ? 0x36 : 0x37);
+        if (i)
+            amiga_key(i == 2 ? 0x37 : 0x36);
+        button(FALSE);
+        Delay(10);
+        state("up");
+    }
+    CloseWindow(g_win);
+    g_win = w;
+    ScreenToBack(g_wb);
+
+    P_SECTION("a program's gadget held");
+    AddGList(g_win, &g_button, -1, 1, NULL);
+    RefreshGList(&g_button, g_win, NULL, 1);
+    for (i = 0; i < 2; i++) {
+        in_order();
+        point(g_a, g_win->LeftEdge + 30, g_win->TopEdge + 40);
+        button(TRUE);
+        state("down");
+        amiga_key(i ? 0x36 : 0x37);
+        button(FALSE);
+        state("up");
+    }
+    RemoveGList(g_win, &g_button, 1);
+
+    for (i = 0; i < 2; i++) {
+        P_SECTION(i ? "release lost, then the menu button" : "release lost, then a click in the window");
+        in_order();
+        point(g_a, 630, 5);
+        g_picture = picture(g_a);
+        handler(IND_ADDHANDLER);
+        button(TRUE);
+        button(FALSE);
+        handler(IND_REMHANDLER);
+        state("release swallowed");
+        changed(g_a);
+        point(g_a, g_win->LeftEdge + 80, g_win->TopEdge + 40);
+        changed(g_a);
+        if (i) {
+            menu_button(TRUE);
+            state("menu button down");
+            menu_button(FALSE);
+            state("menu button up");
+        }
+        button(TRUE);
+        state("down");
+        button(FALSE);
+        state("up");
+        button(TRUE);
+        state("down");
+        button(FALSE);
+        state("up");
+    }
+
+    P_SECTION("release lost, then the depth gadget again");
+    in_order();
+    point(g_a, 630, 5);
+    handler(IND_ADDHANDLER);
+    button(TRUE);
+    button(FALSE);
+    handler(IND_REMHANDLER);
+    state("release swallowed");
+    click(g_a, 630);
+
+    ClearMenuStrip(g_win);
+    CloseWindow(g_win);
+    g_win = NULL;
+}
 
 int main(void)
 {
@@ -261,6 +578,10 @@ int main(void)
     click(g_b, 630);
     ScreenToFront(g_a);
     click(g_a, 630);
+
+    MoveScreen(g_a, 0, -40);
+    Delay(5);
+    holding();
 
     P_SECTION("a quiet screen");
     CloseScreen(g_a);

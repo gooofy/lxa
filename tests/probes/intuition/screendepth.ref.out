@@ -76,8 +76,156 @@ typed = "aa"
   picture: changed
   up: wb B A, active wb
   picture: as before
--- a quiet screen
-  down: A wb B, active wb
+-- menu button held, no menus
+  in order: A B wb, active A, window active activated 0x00 activated 0x00
+  left Amiga M: A B wb, active A, window active
+  key a: A B wb, active A, window active
+  select button down on the depth gadget: A B wb, active A, window active
   picture: as before
-  up: wb B A, active wb
+  up: A B wb, active A, window active
+  down in the window: A B wb, active A, window active
+  up: A B wb, active A, window active
+  menu button up: A B wb, active A, window active menupick 0xffff
+-- menu button held, no menus, ActivateWindow()
+  in order: A B wb, active A, window active activated 0x00
+  called: A B wb, active A, window active
+  menu button up: A B wb, active A, window not active menupick 0xffff deactivated 0x00
+-- menu open, M
+  in order: A B wb, active A, window active activated 0x00 activated 0x00
+  left Amiga M: A B wb, active A, window active
+  up: A B wb, active A, window active menupick 0xf800
+  later: A B wb, active A, window active
+-- menu open, N
+  in order: A B wb, active A, window active activated 0x00
+  left Amiga N: A B wb, active A, window active
+  up: A B wb, active A, window active menupick 0xf800
+  later: A B wb, active A, window active
+-- menu open, select button
+  in order: A B wb, active A, window active activated 0x00
+  down on the depth gadget: A B wb, active A, window active
+  picture: as before
+  up: A B wb, active A, window active
+  down in the window: A B wb, active A, window active
+  up: A B wb, active A, window active
+  menu button up: A B wb, active A, window active menupick 0xffff
+-- select button held in the window, menu button
+  in order: A B wb, active A, window active activated 0x00
+  down: A B wb, active A, window active button 0x68
+  menu button down: A B wb, active A, window active
+menu state = TRUE
+  up: A B wb, active A, window active
+  menu button up: A B wb, active A, window active menupick 0xffff
+-- depth gadget held, menu button
+  in order: A B wb, active A, window active activated 0x00
+  down: A B wb, active A, window active
+  menu button down: A B wb, active A, window active
+menu state = FALSE
+  picture: as before
+  menu button up: A B wb, active A, window active
+  up: B wb A, active A, window active
+-- depth gadget held, M
+  in order: A B wb, active A, window active activated 0x00
+  left Amiga M: B wb A, active A, window active
+  up: A B wb, active A, window active
+-- depth gadget held, N
+  in order: A B wb, active A, window active activated 0x00
+  left Amiga N: wb A B, active A, window active
+  up: A wb B, active A, window active
+-- depth gadget held, M, pointer away
+  in order: A B wb, active A, window active activated 0x00
+  left Amiga M: B wb A, active A, window active
+  picture: changed
+  picture: as before
+  up: B wb A, active A, window active
+  picture: as before
+-- depth gadget held, M, pointer away and back
+  in order: A B wb, active A, window active activated 0x00
+  left Amiga M: B wb A, active A, window active
+  picture: changed
+  picture: as before
+  picture: changed
+  up: A B wb, active A, window active
+  picture: as before
+-- depth gadget held, ActivateWindow()
+  in order: A B wb, active A, window active activated 0x00
+  called: A B wb, active A, window active
+  up: A B wb, active A, window not active deactivated 0x00
+-- window dragged, M
+  in order: A B wb, active A, window active activated 0x00 activated 0x00
+  left Amiga M: A B wb, active A, window active
+  up: B wb A, active A, window active
+-- window dragged, N
+  in order: A B wb, active A, window active activated 0x00
+  left Amiga N: A B wb, active A, window active
+  up: wb A B, active A, window active
+-- window dragged, M N
+  in order: A B wb, active A, window active activated 0x00
+  left Amiga M: A B wb, active A, window active
+  left Amiga N: A B wb, active A, window active
+  up: wb B A, active A, window active
+-- window dragged, N M
+  in order: A B wb, active A, window active activated 0x00
+  left Amiga N: A B wb, active A, window active
+  left Amiga M: A B wb, active A, window active
+  up: wb B A, active A, window active
+-- window dragged, M M
+  in order: A B wb, active A, window active activated 0x00
+  left Amiga M: A B wb, active A, window active
+  left Amiga M: A B wb, active A, window active
+  up: B wb A, active A, window active
+-- window sized, M
+  in order: A B wb, active A, window active activated 0x00
+  left Amiga M: A B wb, active A, window active
+  up: B wb A, active A, window active
+-- window on the Workbench dragged, M
+  left Amiga M: wb A B, active wb, window active
+  up: A B wb, active wb, window active
+-- window on the Workbench dragged, M N
+  left Amiga M: wb A B, active wb, window active
+  left Amiga N: wb A B, active wb, window active
+  up: A B wb, active wb, window active
+-- window on the Workbench dragged, N M
+  left Amiga N: wb A B, active wb, window active
+  left Amiga M: wb A B, active wb, window active
+  up: wb A B, active wb, window active
+-- a program's gadget held
+  in order: A B wb, active A, window active deactivated 0x00 activated 0x00 activated 0x00
+  down: A B wb, active A, window active gadgetdown
+  left Amiga M: B wb A, active A, window active
+  up: B wb A, active A, window active gadgetup
+  in order: A B wb, active A, window active activated 0x00
+  down: A B wb, active A, window active gadgetdown
+  left Amiga N: wb A B, active A, window active
+  up: wb A B, active A, window active gadgetup
+-- release lost, then a click in the window
+  in order: A B wb, active A, window active activated 0x00
+  release swallowed: A B wb, active A, window active
+  picture: changed
+  picture: as before
+  down: A B wb, active A, window active button 0x68
+  up: A B wb, active A, window active button 0xe8
+  down: A B wb, active A, window active button 0x68
+  up: A B wb, active A, window active button 0xe8
+-- release lost, then the menu button
+  in order: A B wb, active A, window active activated 0x00
+  release swallowed: A B wb, active A, window active
+  picture: changed
+  picture: as before
+  menu button down: A B wb, active A, window active
+  menu button up: A B wb, active A, window active
+  down: A B wb, active A, window active button 0x68
+  up: A B wb, active A, window active button 0xe8
+  down: A B wb, active A, window active button 0x68
+  up: A B wb, active A, window active button 0xe8
+-- release lost, then the depth gadget again
+  in order: A B wb, active A, window active activated 0x00
+  release swallowed: A B wb, active A, window active
+  down: A B wb, active A, window active
+  picture: as before
+  up: B wb A, active A, window active
+  picture: changed
+-- a quiet screen
+  down: A B wb, active wb
+  picture: as before
+  up: B wb A, active wb
   picture: as before
