@@ -151,8 +151,35 @@ Command-line options override configuration file settings.
 ### Usage
 
 ```bash
-lxa [options] <program>
+lxa [options] [program [arguments...]]
 ```
+
+`program` is looked up in this order:
+- With a `:` it is an Amiga name (`SYS:C/Type`).
+- With a `/` it is a Linux path (`./hello`, `/opt/amiga/bin/tool`), else a path in `SYS:` (`System/Shell`).
+- A bare name is a file in the current directory, else a command in `C:`, else a file in `SYS:`. Commands built into the Shell (`Echo`, `CD`, ...) are not files: use `lxa Execute script`.
+
+The program starts in the current Linux directory (`CWD:`); `PROGDIR:` is its own directory. If that lies outside all volumes it becomes the volume `PROG:`. A program that expects to be started in its own drawer, as from the Workbench, needs a `cd` there first.
+
+Everything after `program` goes to it unchanged, joined by spaces. Quote for AmigaDOS where a name has spaces: `lxa Type '"my file"'`.
+
+### Output and Exit Codes
+
+stdout carries only what the program writes to its output. What it writes to its console (`*`, `CONSOLE:`) goes to stderr, as do lxa's own errors (`lxa: ...`). All other messages go to the log, see `LXA_LOG`.
+
+| Exit code | Meaning |
+|---|---|
+| 0-255 | the program's return code; 255 for one that does not fit |
+| 125 | lxa could not start (option, configuration, ROM), or `--strict-unimplemented` stopped |
+| 126 | the file is not an Amiga program |
+| 127 | program not found |
+| 130 | ended by Ctrl-C (SIGINT) |
+| 139 | the program crashed |
+| 129, 143 | ended by SIGHUP, SIGTERM |
+
+A program can return these numbers itself; lxa's come with a `lxa:` line on stderr, except for the signals.
+
+Ctrl-C is a break signal (SIGBREAKF_CTRL_C) for the program, and for what it has started in the same Shell. A second one ends lxa if the first has not been taken, or comes within a second of it. In the interactive Shell the first only breaks the command. A program started with Ctrl-C ignored (`nohup`, a script's background job) keeps ignoring it.
 
 ### Options Reference
 
@@ -172,13 +199,11 @@ lxa [options] <program>
 - Example: `lxa -s /mnt/amiga myapp`
 
 **-d**
-- Enable debug output
-- Shows detailed execution traces
+- Show all messages on stderr, debug messages too, and the debugger when a program crashes
 - Example: `lxa -d myapp`
 
 **-v**
-- Verbose mode
-- More detailed output than normal
+- Show the messages that go to the log on stderr too
 - Example: `lxa -v myapp`
 
 **-t**
@@ -243,6 +268,10 @@ Path of a WAV file for the sound, as `--audio-file` (which takes precedence); al
 
 `1` adds the RTG graphics board, as `--rtg` does (liblxa: `lxa_config_t.rtg`).
 
+### LXA_LOG
+
+The file for lxa's messages. Default: `lxa.log` in `~/.lxa` (or `$LXA_PREFIX`). Each start begins a new log, so runs at the same time share the default one: give them different files to keep them apart.
+
 ### LXA_PREFIX
 
 Override the default lxa user environment location.
@@ -305,6 +334,13 @@ Amiga uses case-insensitive filenames, Linux is case-sensitive. lxa resolves thi
 
 **Performance**: First match is cached to avoid repeated directory scans.
 
+#### Automatic Volumes
+
+- `CWD:` the Linux directory lxa was started in, and the current directory of the program
+- `HOME:` your home directory
+
+A volume has no parent, so `/name` in the start directory fails as on AmigaOS, and `..` is not an Amiga name (`Open()` lets it through at present, `Lock()` does not, so do not count on it). Files elsewhere are reached through an assign (`--assign INC=/usr/local/amiga/include`). lxa does not put the Linux root into a volume by itself: every program could then list and change whatever you can. If you want that, `--assign ROOT=/` does it (`ROOT:usr/include/x.h`). Absolute Linux paths in arguments are never translated: `/x` has a meaning of its own on the Amiga.
+
 #### Example Mappings
 
 With configuration:
@@ -338,7 +374,7 @@ Certain Amiga device names have special handling:
 
 **CONSOLE:**
 - Console I/O (terminal)
-- Reads from stdin, writes to stdout
+- Reads from stdin, writes to stderr (stdout is for the program's output)
 - Used by Shell and interactive programs
 
 ### Legacy Sysroot Mode
@@ -362,11 +398,10 @@ On first execution, lxa automatically creates a default environment.
 
 ```bash
 $ lxa
-lxa: First run detected - creating default environment at /home/user/.lxa
-lxa: Copying system files...
-lxa: Creating directory structure...
-lxa: Environment created successfully.
+lxa: first run: created /home/user/.lxa (settings: config.ini)
 ```
+
+The line goes to stderr. Let the first run finish before you start others at the same time (`make -j`).
 
 ### Created Structure
 
