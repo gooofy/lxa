@@ -247,6 +247,7 @@ static bool next_cycle(paula_t *p, int i)
 
     count_cycles(c, 1);
     if (c->cycles && --c->cycles == 0) {
+        c->write_ended = true;
         if (!c->queued) {
             c->dma = c->device = false;
             return false;
@@ -498,12 +499,13 @@ bool paula_stop(paula_t *p, int i, bool queued_only)
 {
     paula_channel_t *c = &p->ch[i];
 
-    if (queued_only && c->ended)
+    if (queued_only && c->write_ended)
         return false;
     c->queued = 0;
     if (queued_only)
         return true;
     c->ended = 0;
+    c->write_ended = false;
     if (!c->device)
         return true;
     c->dma = c->device = false;
@@ -517,6 +519,7 @@ uint32_t paula_progress(paula_t *p, int i, bool *playing)
     uint32_t n = p->ch[i].ended;
 
     p->ch[i].ended = 0;
+    p->ch[i].write_ended = false;
     *playing = p->ch[i].device;
     return n;
 }

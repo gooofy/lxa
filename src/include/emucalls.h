@@ -207,7 +207,7 @@
  * Audio Device emucalls (3600-3699)
  */
 #define EMU_CALL_AUDIO_PLAY        3600  /* Play a write after those before it: d1=(cycles<<8)|channel, d2=data, d3=len, d4=period, d5=volume; 0: too many wait */
-#define EMU_CALL_AUDIO_STOP        3601  /* Stop a channel: d1=channel, d2=only what is queued; 0: cycles have ended, ask for them first */
+#define EMU_CALL_AUDIO_STOP        3601  /* Stop a channel: d1=channel, d2=only what is queued; 0: a write has ended, ask for the progress first */
 #define EMU_CALL_AUDIO_PROGRESS    3602  /* d1=channel: (cycles that ended since the last call << 1) | still playing */
 
 /*

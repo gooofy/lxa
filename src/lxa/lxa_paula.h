@@ -42,6 +42,7 @@ typedef struct {
     bool     device;
     uint32_t cycles;            /* left, 0: until it is stopped */
     uint32_t ended;             /* cycles since paula_progress() */
+    bool     write_ended;       /* ... and one of them was a write's last */
     paula_play_t queue[PAULA_QUEUE];    /* what follows, a ring */
     unsigned first, queued;
 } paula_channel_t;
@@ -95,7 +96,7 @@ void paula_dma(paula_t *p, int ch, bool on);
 bool paula_play(paula_t *p, int ch, uint32_t lc, uint32_t bytes, uint32_t cycles,
                 uint16_t per, uint16_t vol);
 /* ends them, or only those that wait; a channel that the program plays on by
- * its registers goes on.  False: those that wait stay, because cycles have
+ * its registers goes on.  False: those that wait stay, because a write has
  * ended that paula_progress() has not told and one of them may play. */
 bool paula_stop(paula_t *p, int ch, bool queued_only);
 /* how many cycles have ended since the last call; *playing: more to come */

@@ -415,6 +415,16 @@ static void test_device_tells_what_has_ended(void)
     TEST_ASSERT_EQUAL_UINT32(2, progress(0, &playing));
     TEST_ASSERT_FALSE(playing);
 
+    /* cycles of a write that plays on are no obstacle: one without an end
+     * and with a short buffer has always ended some */
+    paula_play(&p, 0, SQUARE, 2, 0, 113, 64);
+    paula_play(&p, 0, SQUARE, 32, 1, 200, 64);
+    run(100000);
+    TEST_ASSERT_TRUE(paula_stop(&p, 0, true));
+    TEST_ASSERT_TRUE(progress(0, &playing) > 0);
+    TEST_ASSERT_TRUE(playing);
+    paula_stop(&p, 0, false);
+
     /* a stop also forgets what was not asked for */
     paula_play(&p, 0, SQUARE, 32, 1, 200, 64);
     run(100000);
