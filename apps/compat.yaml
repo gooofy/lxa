@@ -3,8 +3,8 @@
 # coverage: what a rating was measured on (startup only, or a workflow).
 # Ratings: platinum > gold > silver > bronze > garbage; untested = no oracle/run.
 # Each divergence names the roadmap phase that owns it (231 = triage).
-generated: '2026-12-25'
-lxa_version: 0.14.1
+generated: '2026-12-26'
+lxa_version: 0.15.0
 ratings:
   platinum: 2
   gold: 25
@@ -14,7 +14,7 @@ ratings:
   untested: 0
 workflow_ratings:
   platinum: 0
-  gold: 1
+  gold: 2
   silver: 0
   bronze: 0
   garbage: 0
@@ -792,20 +792,34 @@ apps:
     name: Sonix
     version: '2.0'
     rating: gold
-    last_tested: 0.11.45
+    coverage: workflow
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/sonix2.yaml:
         lxa: ok
         ref: ok
         verdicts:
           startup: pixels
-        rating: gold
         coverage: startup
+        rating: gold
+      tests/scenarios/workflows/sonix-workflow.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          cancelled: pixels
+          instrument: pixels
+          reloaded: pixels
+          saved: pixels
+          score: pixels
+        coverage: workflow
+        rating: gold
     divergences:
     - signature: 'app-sonix2: Text() strings missing in lxa'
-      phase: 256
+      phase: 286
       owned: true
-    coverage: startup
+    - signature: 'sonix-workflow: Text() strings missing in lxa'
+      phase: 286
+      owned: true
   SysInfo:
     name: SysInfo
     version: '4.4'

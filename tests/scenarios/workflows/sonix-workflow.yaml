@@ -1,0 +1,72 @@
+# Aegis Sonix: load an instrument and a score, change the tempo, save the
+# score under a new name, start Sonix again and load it.  The requester reads
+# the directory while it is open, one entry per timer interrupt: its Look,
+# arrow and Cancel buttons are used on the way.  Sonix lists a directory in the
+# order the file system gives it, which depends on the copy, so the names are
+# typed and the list appears in no snapshot.
+name: sonix-workflow
+app: {manifest: Sonix2, writable: true}
+coverage: workflow
+steps:
+  - launch
+  - frames: 250
+  - click: {xy: [410, 135]}     # the title picture
+  - frames: 100
+  - menu: "Project/Load"        # an instrument
+  - frames: 300
+  - click: {xy: [388, 122]}     # list down, up
+  - frames: 20
+  - click: {xy: [388, 86]}
+  - frames: 20
+  - click: {xy: [440, 122]}     # Cancel
+  - frames: 100
+  - snapshot: cancelled
+  - menu: "Project/Load"
+  - frames: 300
+  - click: {xy: [340, 136]}
+  - type: "ElectricPiano2"
+  - frames: 100
+  - click: {xy: [440, 104]}     # Load
+  - frames: 200
+  - snapshot: instrument
+  - menu: "Screens/  Score"
+  - frames: 150
+  - menu: "Project/Load"
+  - frames: 200
+  - click: {xy: [440, 86]}      # Look: reads the directory again
+  - frames: 200
+  - click: {xy: [340, 136]}
+  - type: "Birthday Mix"
+  - frames: 100
+  - click: {xy: [440, 104]}
+  - frames: 300
+  - snapshot: score
+  - click: {xy: [130, 160]}     # faster
+  - frames: 50
+  - menu: "Project/Save As..."
+  - frames: 200
+  - click: {xy: [340, 136]}
+  - type: "mysong"
+  - frames: 100
+  - click: {xy: [440, 104]}     # Save
+  - frames: 300
+  - snapshot: {name: saved, files: [{path: Scores/mysong.smus, hash_only: true}]}
+  - menu: "Project/Quit"
+  - frames: 100
+  - click: {xy: [262, 109]}     # "Are you sure you want to quit?"
+  - frames: 150
+  - restart
+  - frames: 250
+  - click: {xy: [410, 135]}
+  - frames: 100
+  - menu: "Screens/  Score"
+  - frames: 150
+  - menu: "Project/Load"
+  - frames: 200
+  - click: {xy: [340, 136]}
+  - type: "mysong"
+  - frames: 100
+  - click: {xy: [440, 104]}
+  - frames: 300
+  - snapshot: reloaded
+  - quit

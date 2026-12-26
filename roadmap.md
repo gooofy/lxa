@@ -172,10 +172,10 @@ From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-wor
 
 ### Phase 279 — Sonix: compose, play, save
 **Class**: Compatibility. Objective: in Aegis Sonix 2 the user loads an instrument and a score, plays the song, saves it and loads it again, as on 3.1.
-- [ ] Project/Load freezes: the list in Sonix's own requester window stays empty and Sonix waits for ever. On 3.1 Sonix reads the directory with StandardPackets of its own to the file system's port (PutMsg() with its own reply port, no ExNext()); on lxa it sends none. Find what Sonix checks before (lock fields `fl_Task`/`fl_Volume`, a missing reply, its own `pr_MsgPort` signal): compare the calls before the last Wait() on both systems.
+- [x] Project/Load froze: the list in Sonix's requester stayed empty and Sonix waited for ever. Its clock is timer A of CIA-A: it adds an interrupt handler through ciaa.resource, writes the timer registers, and the handler signals the task, which reads one directory entry per signal. lxa had no running CIA timers, so the first signal never came. Now both CIAs' timers run and interrupt (levels 2 and 6, probe `exec/ciatimer`), and the file system's port answers the packets a program needs to read directories and files (probe `dos/fspacket`): Sonix sends ACTION_EXAMINE_NEXT itself.
 - [ ] Compare the sound data with 3.1: the samples, periods, volumes and channels audio.device and Paula get while a score plays.
 - [ ] A small KickPascal program that plays a scale on each of the four channels.
-- [ ] A workflow golden: load an instrument and a score, play, save, restart, load; compared files.
+- [x] A workflow golden: load an instrument and a score, change the tempo, save, restart, load; the saved files are equal (`sonix-workflow`).
 - [ ] The user listens to it. Automated runs stay silent.
 - [ ] Gate: the Sonix workflow golden passes with equal files, and the user has heard the song and the scales.
 
@@ -238,6 +238,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] (from Phase 281) Screens: on 3.1 the user can drag a screen by its title bar, lxa cannot. While a window is dragged or sized, a program's screen calls (ScreenToFront()/Back(), WBenchToFront(), ScreenDepth()) block until the release on 3.1; lxa does not block.
 - [ ] (from Phase 281) Activation and menu state: 3.1 deactivates the active window on a click on a screen's empty body, and sets WFLG_MENUSTATE also for a window without menus; lxa does neither. Closing a window that was activated with ActivateWindow(): 3.1 activates the previous window again, lxa does not.
 - [ ] (from Phase 281) KickPascal's demos: GadgetDemo lacks an ellipse (111 px), Textspielereien differs in its bold, italic and underlined line (156 px), Console and ConsoleDemo get a first character 0 on 3.1 without any typing, ArpFrq ends without 3.1's "Program terminated" message.
+- [ ] (from Phase 279) A window that starts on the last line of the screen's title bar (Sonix: bar of 11 lines, window at 10): 3.1 shows the window there, lxa draws the bar over it. The screen's depth gadget is one line taller on 3.1 (font of 9 lines). 654 pixels in golden `Sonix2/sonix-workflow`.
 - [ ] Whatever else is in the stub inventory (Phase 203) for these libraries.
 - [ ] Gate: the stub inventory for intuition, graphics, gadtools and layers is empty.
 
@@ -267,6 +268,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] exec: `RawIOInit`/`RawMayGetChar`/`RawPutChar` (routed to `lxa.log`), `Child*`, `ObtainQuickVector`, plus `Alert` (logged guru plus host dialog) and the `Cache*` functions (flush the CPU core).
 - [ ] (from Phase 281) exec: `OpenDevice()` loads a device that is not in memory from `DEVS:` on 3.1; lxa knows its built-in devices only.
 - [ ] (from Phase 281) dos: `PROGDIR:` is the process's `pr_HomeDir` on 3.1; lxa's file functions use the directory of the program lxa was started with (`OpenLibrary()` is right, probe `exec/libtask`), and `CreateNewProc()` ignores `NP_HomeDir` and does not copy the parent's. `Lock()` and `OpenLibrary()` ask for a missing volume (probes `dos/volreq`, `exec/libvolreq`), `Open()` and `LoadSeg()` do not: probe 3.1 first.
+- [ ] (from Phase 279) dos: packets a program sends to the file system's port itself: ACTION_DELETE_OBJECT, RENAME_OBJECT, CREATE_DIR, SET_PROTECT, SET_COMMENT, SET_DATE, SAME_LOCK, FH_FROM_LOCK, EXAMINE_FH, PARENT_FH, COPY_DIR_FH, CHANGE_MODE, SET_FILE_SIZE, EXAMINE_ALL, LOCK_RECORD, CURRENT_VOLUME, INHIBIT, FLUSH and the notify packets still get ERROR_ACTION_NOT_KNOWN. All volumes share one port: ACTION_DISK_INFO always answers for SYS:, and a name without a lock and a volume is taken from there.
 - [ ] dos: `FindSegment`, `AbortPkt`, the remaining `AllocDosObject` types (the DosList and real FileLocks exist since 237c).
 - [ ] (from Phase 237) Input() handles with a real `fh_Buf` buffer that Read/FGetC/FGets consume first: Manx `fexecv` copies the command line into `BADDR(fh_Buf)` (Fish Pdc make wrote it over address 0). Probe `dos/inputbuf` first.
 - [ ] (from Phase 237e) Open("*") goes to the console task (`pr_ConsoleTask`, a FINDINPUT/FINDOUTPUT packet with the name "*"): with `RUN >file` the console task is the file system, and Open("*") fails (Fish Sushi's SAS/C startup exits with rc 20). Under `LXA_STDIO_FILE` the output handle's fh_Type must then be the file system port. Probe `dos/openstar` first.
@@ -300,7 +302,6 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 
 ### Phase 284 — SysInfo and machine identity
 **Class**: Compatibility (split from Phase 255). Objective: the CIA and gate-array hardware a program uses to identify the machine reads as on the A4000 reference.
-- [ ] (from Phase 237d) cia.resource timers and ICR interrupts with running CIA timers (Fish GurusGuide cia waits for 10 CIA-B timer A interrupts).
 - [ ] (from Phase 240) SysInfo shows "Ramsey rev $F" and "Gary rev $0" on the A4000 reference, "N/A" on lxa: the A4000 gate-array registers are not emulated. Find the registers SysInfo reads with a relay/bus trace of lxa (clean-room: observe, never read Kickstart code), then probe their values on the reference.
 - [ ] (from Phase 234) Re-enable `SysInfoTest.DISABLED_{Memory,Boards,Libraries,Speed}Gadget…` (`sysinfo_gtest.cpp`): SysInfo busy-waits for 60 ticks of CIA-A's time-of-day counter ($BFE801-$BFEA01) and its DRIVES scan walks the DOS device list (exists since 237c - re-check); battclock.resource is missing. Golden `SysInfo/sysinfo-gadgets` records the divergence: SysInfo busy-waits for the TOD counter inside `Forbid()`, so since input.device runs as a task (Phase 251) its page clicks are not processed at all (the main window stays inactive).
 - [ ] Gate: the four `DISABLED_` SysInfo tests are re-enabled and pass; golden `SysInfo/sysinfo-gadgets` has no tree diffs or pixel budget.

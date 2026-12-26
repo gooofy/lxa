@@ -1,0 +1,47 @@
+{
+ "app": "Sonix2",
+ "disabled": null,
+ "lxa_version": "0.15.0",
+ "note": "title bar's last line over a window at 10, depth gadget one line shorter",
+ "promoted": "2026-12-26",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": true,
+ "scenario": "sonix-workflow",
+ "snapshots": {
+  "cancelled": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 654,
+   "pixel_phase": 256,
+   "stdout_known_diff": null
+  },
+  "instrument": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 654,
+   "pixel_phase": 256,
+   "stdout_known_diff": null
+  },
+  "reloaded": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 654,
+   "pixel_phase": 256,
+   "stdout_known_diff": null
+  },
+  "saved": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 654,
+   "pixel_phase": 256,
+   "stdout_known_diff": null
+  },
+  "score": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 654,
+   "pixel_phase": 256,
+   "stdout_known_diff": null
+  }
+ }
+}
