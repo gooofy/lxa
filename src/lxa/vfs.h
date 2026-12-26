@@ -13,6 +13,35 @@ const char *vfs_get_drive_path(const char *amiga_name);
 /* False: there is no such path (errno ENOENT or ENOTDIR).  No path leads out
  * of the drive it names, or of the volume an assign's directory is in. */
 bool vfs_resolve_path(const char *amiga_path, char *linux_path, size_t maxlen);
+/* The same for the object with that name itself: a link that stands at the
+ * end is not followed. */
+bool vfs_resolve_name(const char *amiga_path, char *linux_path, size_t maxlen);
+/* next to a soft link a program made: its Amiga name, as the program gave it */
+#define LINK_NAME_SUFFIX ".amiga.readlink"
+bool vfs_read_link_name(const char *link, char *name, size_t maxlen);
+void vfs_write_link_name(const char *link, const char *name);
+/* ... whose text for the host is this, if it leads nowhere yet */
+#define DEAD_LINK "/dev/null/"
+
+/* What a program may do to the host files it can name.  All of them take
+ * host paths; a link at the end is the link itself. */
+bool vfs_same_volume(const char *path_a, const char *path_b);
+/* is path, or is there in it, the root of a drive or an assign's directory
+ * outside every volume?  It must stay where it is. */
+bool vfs_holds_root(const char *path);
+/* does an assign stand for this directory? */
+bool vfs_assign_holds(const char *path);
+/* False: a relative link would lead out of the volumes after the move, to
+ * something it does not lead to now. */
+bool vfs_may_move(const char *from, const char *to);
+/* assigns and PROGDIR: go along with a renamed directory (real names) */
+void vfs_renamed(const char *from, const char *to);
+/* path, if it is from or lies below it, with to in its place */
+bool vfs_renamed_path(const char *path, const char *from, const char *to, char *out, size_t maxlen);
+/* path without links except for its last component */
+bool vfs_real_name(const char *path, char *real, size_t maxlen);
+/* A link on the way leads out only since one of its parts was replaced. */
+bool vfs_link_misled(const char *path);
 bool vfs_is_drive_root(const char *linux_path);
 bool vfs_is_volume_root(const char *linux_path);
 bool vfs_volume_root_name(const char *linux_path, char *name, size_t maxlen);

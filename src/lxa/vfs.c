@@ -401,27 +401,43 @@ const char *vfs_amiga_component(const char *host_name)
     return !strcmp(host_name, "%2E") ? "." : !strcmp(host_name, "%2E%2E") ? ".." : host_name;
 }
 
-bool vfs_host_child(const char *dir, const char *name, char *path, size_t maxlen)
+/* dir/name, also in the root directory of the host */
+static bool join(const char *dir, const char *name, char *path, size_t maxlen)
 {
-    int n;
+    int n = snprintf(path, maxlen, "%s/%s", strcmp(dir, "/") ? dir : "", name);
 
-    if (strchr(name, '/'))
-        return false;
-    n = snprintf(path, maxlen, "%s/%s", dir, host_component(name));
     return n > 0 && (size_t)n < maxlen;
 }
 
+/* path becomes its parent directory */
+static bool go_up(char *path)
+{
+    char *slash = strrchr(path, '/');
+
+    if (!slash || !slash[1])
+        return false;
+    slash[slash == path] = '\0';
+    return true;
+}
+
+bool vfs_host_child(const char *dir, const char *name, char *path, size_t maxlen)
+{
+    return !strchr(name, '/') && join(dir, host_component(name), path, maxlen);
+}
+
 static bool resolve_case(const char *base, const char *component, char *resolved, size_t maxlen) {
+    struct stat st;
     DIR *dir = opendir(base);
-    if (!dir) return false;
+    /* a directory that may be searched but not listed: the exact name only */
+    if (!dir)
+        return errno == EACCES && vfs_host_child(base, component, resolved, maxlen) && lstat(resolved, &st) == 0;
 
     struct dirent *de;
     bool found = false;
     component = host_component(component);
     while ((de = readdir(dir)) != NULL) {
         if (strcasecmp(de->d_name, component) == 0) {
-            int n = snprintf(resolved, maxlen, "%s/%s", base, de->d_name);
-            found = n > 0 && (size_t)n < maxlen;
+            found = join(base, de->d_name, resolved, maxlen);
             break;
         }
     }
@@ -461,6 +477,298 @@ static const char *root_of_volume(const char *dir)
     return best;
 }
 
+/* The root of the volume an object is in, or the directory of the outermost
+ * assign; NULL outside of both. */
+static const char *limit_of(const char *path)
+{
+    const char *volume = root_of_volume(path);
+    size_t best = 0, len;
+
+    if (volume != path)
+        return volume;
+    for (assign_entry_t *a = g_assigns; a; a = a->next)
+        for (assign_path_t *p = a->paths; p; p = p->next)
+            if (p->linux_path && (len = root_match(path, p->linux_path)) > 0 && (!best || len < best)) {
+                best = len;
+                volume = p->linux_path;
+            }
+    return best ? volume : NULL;
+}
+
+bool vfs_same_volume(const char *path_a, const char *path_b)
+{
+    const char *a = limit_of(path_a), *b = limit_of(path_b);
+    assign_entry_t *sys = find_assign("SYS");
+    int in_sys = 0;
+
+    if (!a || !b)
+        return false;
+    /* SYS: may be made of several directories */
+    for (assign_path_t *p = sys ? sys->paths : NULL; p; p = p->next)
+        in_sys |= (strcmp(p->linux_path, a) ? 0 : 1) | (strcmp(p->linux_path, b) ? 0 : 2);
+    return !strcmp(a, b) || in_sys == 3;
+}
+
+/* path without its "." and ".." components, going by the names alone */
+static void plain_path(char *path)
+{
+    char in[2 * PATH_MAX], *save = NULL;
+
+    snprintf(in, sizeof(in), "%s", path);
+    strcpy(path, "/");
+    for (char *comp = strtok_r(in, "/", &save); comp; comp = strtok_r(NULL, "/", &save))
+        if (!strcmp(comp, ".."))
+            go_up(path);
+        else if (strcmp(comp, "."))
+            sprintf(path + strlen(path), "%s%s", strcmp(path, "/") ? "/" : "", comp);
+}
+
+/* Where an absolute host path leads: every link is followed, what does not
+ * exist counts by its name (a program may create it).  *tricked: a link of
+ * the user leads out of the volumes only because one of the names in it is a
+ * link now, too: "b/../../f" after b was replaced by a link to elsewhere. */
+static bool leads_to(const char *path, char *out, int *links, bool *tricked)
+{
+    char rest[2 * PATH_MAX], next[2 * PATH_MAX], text[PATH_MAX];
+    char *p = rest;
+
+    if (snprintf(rest, sizeof(rest), "%s", path) >= (int)sizeof(rest))
+        return false;
+    strcpy(out, "/");
+    while (*(p += strspn(p, "/"))) {
+        size_t len = strcspn(p, "/"), at = strlen(out);
+        char *comp = p;
+        ssize_t n;
+
+        p += len;
+        if (len == 1 && comp[0] == '.')
+            continue;
+        if (len == 2 && comp[0] == '.' && comp[1] == '.') {
+            go_up(out);
+            continue;
+        }
+        if (at + len + 2 > PATH_MAX)
+            return false;
+        sprintf(out + at, "%s%.*s", at > 1 ? "/" : "", (int)len, comp);
+        n = readlink(out, text, sizeof(text) - 1);
+        if (n <= 0)
+            continue;
+        text[n] = '\0';
+        if (++*links > 40)
+            return false;
+        go_up(out);
+        if (text[0] == '/')
+            strcpy(out, "/");
+        else if (tricked && strstr(text, "..")) {
+            char plain[2 * PATH_MAX], now[PATH_MAX], meant[PATH_MAX];
+
+            snprintf(plain, sizeof(plain), "%s/%s", out, text);
+            if (!leads_to(plain, now, links, tricked))
+                return false;
+            plain_path(plain);
+            if (!leads_to(plain, meant, links, NULL))
+                return false;
+            if (strcmp(now, meant) && !limit_of(now))
+                *tricked = true;
+        }
+        if (snprintf(next, sizeof(next), "%s/%s", text, p) >= (int)sizeof(next))
+            return false;
+        strcpy(rest, next);
+        p = rest;
+    }
+    return true;
+}
+
+/* a host path without links except for its last component */
+static bool real_name(const char *path, char *out)
+{
+    char dir[PATH_MAX], real[PATH_MAX];
+    const char *name = strrchr(path, '/');
+    int links = 0;
+
+    if (!name || !name[1] || strlen(path) >= sizeof(dir))
+        return false;
+    strcpy(dir, path);
+    return go_up(dir) && leads_to(dir, real, &links, NULL) && join(real, name + 1, out, PATH_MAX);
+}
+
+bool vfs_link_misled(const char *path)
+{
+    char out[PATH_MAX];
+    int links = 0;
+    bool tricked = false;
+    struct stat st;
+
+    if (stat(path, &st) != 0 && errno == ELOOP)
+        return false;       /* it leads nowhere, and has its own error */
+    return !leads_to(path, out, &links, &tricked) || tricked;
+}
+
+bool vfs_holds_root(const char *path)
+{
+    char real[PATH_MAX];
+
+    if (!strcmp(path, "/"))
+        return true;
+    if (!real_name(path, real))
+        return false;
+    for (drive_map_t *d = g_drive_maps; d; d = d->next)
+        if (d->linux_path && root_match(d->linux_path, real))
+            return true;
+    for (assign_entry_t *a = g_assigns; a; a = a->next)
+        for (assign_path_t *p = a->paths; p; p = p->next)
+            if (p->linux_path && root_match(p->linux_path, real) &&
+                (!strcasecmp(a->name, "SYS") || root_of_volume(p->linux_path) == p->linux_path))
+                return true;
+    return g_progdir[0] && root_match(g_progdir, real) && root_of_volume(g_progdir) == g_progdir;
+}
+
+bool vfs_assign_holds(const char *path)
+{
+    char real[PATH_MAX];
+
+    if (!real_name(path, real))
+        return false;
+    for (assign_entry_t *a = g_assigns; a; a = a->next)
+        for (assign_path_t *p = a->type == ASSIGN_LOCK ? a->paths : NULL; p; p = p->next)
+            if (p->linux_path && !strcmp(p->linux_path, real))
+                return true;
+    return false;
+}
+
+/* what vfs_may_move() asks of every link in the directory that moves */
+static struct {
+    char from[PATH_MAX], to[PATH_MAX];
+    size_t skip;        /* length of the path nftw() was given */
+} g_move;
+
+static int link_may_move(const char *path, const struct stat *st, int type, struct FTW *ftw)
+{
+    char text[PATH_MAX], dir[PATH_MAX], a[2 * PATH_MAX], b[2 * PATH_MAX], before[PATH_MAX], after[PATH_MAX];
+    ssize_t n;
+    size_t len;
+    int links = 0;
+    bool known;
+
+    (void)st; (void)ftw;
+    if (type == FTW_DNR || type == FTW_NS)      /* it may hold anything */
+        return 1;
+    if (type != FTW_SL || (n = readlink(path, text, sizeof(text) - 1)) <= 0 || text[0] == '/')
+        return 0;
+    text[n] = '\0';
+    if (snprintf(a, sizeof(a), "%s%s", g_move.from, path + g_move.skip) >= PATH_MAX ||
+        snprintf(b, sizeof(b), "%s%s", g_move.to, path + g_move.skip) >= PATH_MAX)
+        return 1;
+    go_up(a);
+    go_up(b);
+    snprintf(a + strlen(a), sizeof(a) - strlen(a), "/%s", text);
+    snprintf(b + strlen(b), sizeof(b) - strlen(b), "/%s", text);
+    known = leads_to(a, before, &links, NULL);
+    links = 0;
+    if (!leads_to(b, after, &links, NULL) || limit_of(after))
+        return 0;
+    if (known && (len = root_match(before, g_move.from))) {     /* inside of what moves */
+        if (snprintf(dir, sizeof(dir), "%s%s", g_move.to, before + len) >= (int)sizeof(dir))
+            return 1;
+        strcpy(before, dir);
+    }
+    return !known || strcmp(before, after) != 0;
+}
+
+bool vfs_may_move(const char *from, const char *to)
+{
+    char a[PATH_MAX], b[PATH_MAX];
+
+    if (!real_name(from, g_move.from) || !real_name(to, g_move.to))
+        return false;
+    strcpy(a, g_move.from);
+    strcpy(b, g_move.to);
+    go_up(a);
+    go_up(b);
+    g_move.skip = strlen(g_move.from);
+    return !strcmp(a, b) || nftw(g_move.from, link_may_move, 16, FTW_PHYS) == 0;
+}
+
+bool vfs_renamed_path(const char *path, const char *from, const char *to, char *out, size_t maxlen)
+{
+    size_t len = root_match(path, from);
+    int n = len ? snprintf(out, maxlen, "%s%s", to, path + len) : -1;
+
+    return n > 0 && (size_t)n < maxlen;
+}
+
+bool vfs_real_name(const char *path, char *real, size_t maxlen)
+{
+    char out[PATH_MAX];
+
+    return real_name(path, out) && snprintf(real, maxlen, "%s", out) < (int)maxlen;
+}
+
+void vfs_renamed(const char *from, const char *to)
+{
+    char path[PATH_MAX];
+
+    for (assign_entry_t *a = g_assigns; a; a = a->next)
+        for (assign_path_t *p = a->type == ASSIGN_LOCK ? a->paths : NULL; p; p = p->next)
+            if (p->linux_path && vfs_renamed_path(p->linux_path, from, to, path, sizeof(path))) {
+                free(p->linux_path);
+                p->linux_path = strdup(path);
+            }
+    if (vfs_renamed_path(g_progdir, from, to, path, sizeof(path)))
+        strcpy(g_progdir, path);
+}
+
+/* The Amiga name of a soft link stands in a file beside it.  That is a file
+ * the program could replace by a link, so no link is followed here. */
+static int open_link_name(const char *link, int flags)
+{
+    char file[PATH_MAX];
+
+    if (snprintf(file, sizeof(file), "%s" LINK_NAME_SUFFIX, link) >= (int)sizeof(file))
+        return -1;
+    if (flags & O_CREAT)
+        unlink(file);
+    return open(file, flags | O_NOFOLLOW | O_CLOEXEC, 0644);
+}
+
+bool vfs_read_link_name(const char *link, char *name, size_t maxlen)
+{
+    int fd = open_link_name(link, O_RDONLY);
+    ssize_t n = fd < 0 ? -1 : read(fd, name, maxlen - 1);
+
+    if (fd >= 0)
+        close(fd);
+    while (n > 0 && (name[n - 1] == '\n' || name[n - 1] == '\r'))
+        n--;
+    if (n > 0)
+        name[n] = '\0';
+    return n > 0;
+}
+
+void vfs_write_link_name(const char *link, const char *name)
+{
+    int fd = open_link_name(link, O_WRONLY | O_CREAT | O_EXCL);
+
+    if (fd < 0)
+        return;
+    if (write(fd, name, strlen(name)) < 0)
+        DPRINTF(LOG_DEBUG, "vfs: no name for the link %s\n", link);
+    close(fd);
+}
+
+/* The object a link leads to, for a link that is dead for the host.  A soft
+ * link a program made is a name, looked up when it is used: what it means may
+ * have been created since, with other upper and lower case.  False: nothing. */
+static bool resolve(const char *amiga_path, char *linux_path, size_t maxlen, bool follow, int depth);
+
+static bool revive_link(const char *link, char *linux_path, size_t maxlen, int depth)
+{
+    char name[PATH_MAX];
+    struct stat st;
+
+    return depth < 15 && vfs_read_link_name(link, name, sizeof(name)) && strchr(name, ':') && resolve(name, linux_path, maxlen, true, depth + 1) && stat(linux_path, &st) == 0;
+}
+
 /* The host path of a path relative to the directory root.  An empty
  * component ("/", "a//b") is the parent directory; volume (root or a
  * directory above it) is never left.  True also when only the last component
@@ -468,7 +776,7 @@ static const char *root_of_volume(const char *dir)
  * ENOENT, or ENOTDIR if a file is used as a directory.
  */
 static bool resolve_path_from_root(const char *root, const char *volume, const char *relative_path,
-                                   char *linux_path, size_t maxlen)
+                                   char *linux_path, size_t maxlen, bool follow, int depth)
 {
     char work_path[PATH_MAX], next_step[PATH_MAX], comp[PATH_MAX];
     const char *p = relative_path;
@@ -490,18 +798,28 @@ static bool resolve_path_from_root(const char *root, const char *volume, const c
             p++;
 
         if (!len) {
-            char *slash = strrchr(work_path, '/');
             struct stat st;
 
-            if (strlen(work_path) <= strlen(volume) || !slash)
+            if (strlen(work_path) <= strlen(volume))
                 return false;
             if (stat(work_path, &st) != 0) {
                 errno = ENOENT;
                 return false;
             }
-            *slash = '\0';
+            go_up(work_path);
         } else if (resolve_case(work_path, comp, next_step, sizeof(next_step))) {
+            struct stat st;
+
             strcpy(work_path, next_step);
+            if ((*p || follow) && lstat(work_path, &st) == 0 && S_ISLNK(st.st_mode)) {
+                if (stat(work_path, &st) != 0 && revive_link(work_path, next_step, sizeof(next_step), depth)) {
+                    strcpy(work_path, next_step);
+                    volume = root_of_volume(work_path);
+                } else if (vfs_link_misled(work_path)) {
+                    errno = ENOENT;
+                    return false;
+                }
+            }
         } else {
             struct stat st;
             bool file = stat(work_path, &st) == 0 && !S_ISDIR(st.st_mode);
@@ -523,7 +841,7 @@ static bool resolve_path_from_root(const char *root, const char *volume, const c
 static bool resolve_path_with_duplicate_root_component(const char *root,
                                                        const char *relative_path,
                                                        char *linux_path,
-                                                       size_t maxlen)
+                                                       size_t maxlen, bool follow, int depth)
 {
     const char *root_leaf;
     size_t root_leaf_len;
@@ -554,7 +872,7 @@ static bool resolve_path_with_duplicate_root_component(const char *root,
         return true;
     }
 
-    return resolve_path_from_root(root, root, relative_path + root_leaf_len + 1, linux_path, maxlen);
+    return resolve_path_from_root(root, root, relative_path + root_leaf_len + 1, linux_path, maxlen, follow, depth);
 }
 
 /* SYS: is a volume, whatever it is made of */
@@ -563,7 +881,8 @@ static const char *volume_of_assign(const assign_entry_t *assign, const char *di
     return strcasecmp(assign->name, "SYS") ? root_of_volume(dir) : dir;
 }
 
-bool vfs_resolve_path(const char *amiga_path, char *linux_path, size_t maxlen) {
+static bool resolve(const char *amiga_path, char *linux_path, size_t maxlen, bool follow, int depth)
+{
     /* Phase 235: LXA_OVERRIDE - LIBS:<name>.library from the user's WB 3.1 */
     if (!strncasecmp(amiga_path, "LIBS:", 5) && lxa_override_lookup(amiga_path + 5, linux_path, maxlen))
         return true;
@@ -579,7 +898,8 @@ bool vfs_resolve_path(const char *amiga_path, char *linux_path, size_t maxlen) {
      */
     if (!strncasecmp(amiga_path, "PROGDIR:", 8)) {
         if (g_progdir[0] != '\0') {
-            return resolve_path_from_root(g_progdir, root_of_volume(g_progdir), amiga_path + 8, linux_path, maxlen);
+            return resolve_path_from_root(g_progdir, root_of_volume(g_progdir), amiga_path + 8, linux_path, maxlen,
+                                          follow, depth);
         } else {
             DPRINTF(LOG_WARNING, "vfs: PROGDIR: requested but no program directory set\n");
             return false;
@@ -620,7 +940,7 @@ bool vfs_resolve_path(const char *amiga_path, char *linux_path, size_t maxlen) {
             for (assign_path_t *ap = assign->paths; ap; ap = ap->next) {
                 char candidate[PATH_MAX];
                 if (resolve_path_from_root(ap->linux_path, volume_of_assign(assign, ap->linux_path), p,
-                                           candidate, sizeof(candidate))) {
+                                           candidate, sizeof(candidate), follow, depth)) {
                     struct stat st;
                     if (stat(candidate, &st) == 0) {
                         /* File exists in this assign path */
@@ -676,44 +996,37 @@ bool vfs_resolve_path(const char *amiga_path, char *linux_path, size_t maxlen) {
         if (!root) return false;
     }
 
-    if (resolve_path_from_root(root, volume ? volume : root, p, linux_path, maxlen)) {
+    if (resolve_path_from_root(root, volume ? volume : root, p, linux_path, maxlen, follow, depth)) {
         return true;
     }
 
     int why = errno;
-    if (resolve_path_with_duplicate_root_component(root, p, linux_path, maxlen))
+    if (resolve_path_with_duplicate_root_component(root, p, linux_path, maxlen, follow, depth))
         return true;
     errno = why;
     return false;
+}
+
+bool vfs_resolve_path(const char *amiga_path, char *linux_path, size_t maxlen)
+{
+    return resolve(amiga_path, linux_path, maxlen, true, 0);
+}
+
+bool vfs_resolve_name(const char *amiga_path, char *linux_path, size_t maxlen)
+{
+    return resolve(amiga_path, linux_path, maxlen, false, 0);
 }
 
 /* The parent of an object in a volume (or an assign's directory outside
  * every volume); false for its root. */
 bool vfs_parent(const char *linux_path, char *parent, size_t maxlen)
 {
-    const char *volume = root_of_volume(linux_path);
-    char *slash;
+    const char *limit = limit_of(linux_path);
 
-    if (volume == linux_path) {     /* not in a volume: in an assign? */
-        size_t best = 0, len;
-
-        for (assign_entry_t *a = g_assigns; a; a = a->next)
-            for (assign_path_t *p = a->paths; p; p = p->next)
-                if (p->linux_path && (len = root_match(linux_path, p->linux_path)) > 0 && (!best || len < best)) {
-                    best = len;
-                    volume = p->linux_path;
-                }
-        if (!best)
-            return false;
-    }
-    if (strlen(linux_path) <= strlen(volume) || strlen(linux_path) >= maxlen)
+    if (!limit || strlen(linux_path) <= strlen(limit) || strlen(linux_path) >= maxlen)
         return false;
     strcpy(parent, linux_path);
-    slash = strrchr(parent, '/');
-    if (!slash)
-        return false;
-    *slash = '\0';
-    return true;
+    return go_up(parent);
 }
 
 const char *vfs_get_home_dir(void)

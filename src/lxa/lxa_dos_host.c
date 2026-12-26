@@ -167,6 +167,7 @@ uint32_t _timer_get_expired(void)
 #define ERROR_OBJECT_TOO_LARGE   207
 #define ERROR_ACTION_NOT_KNOWN   209
 #define ERROR_INVALID_LOCK       211
+#define ERROR_INVALID_COMPONENT_NAME 210
 #define ERROR_OBJECT_WRONG_TYPE  212
 #define ERROR_DISK_NOT_VALIDATED 213
 #define ERROR_DISK_WRITE_PROTECTED 214
@@ -912,11 +913,11 @@ static bool _path_has_known_device (const char *amiga_path)
  * not exist becomes a host path with which every operation fails the same
  * way (ENOENT or ENOTDIR): never one made from the Amiga path, which could
  * lie anywhere on the host. */
-static bool _dos_path2linux (const char *amiga_path, char *linux_path, int buf_len)
+static bool _dos_host_path (const char *amiga_path, char *linux_path, int buf_len, bool follow)
 {
     g_path_unknown_device = false;
 
-    if (vfs_resolve_path (amiga_path, linux_path, buf_len))
+    if (follow ? vfs_resolve_path (amiga_path, linux_path, buf_len) : vfs_resolve_name (amiga_path, linux_path, buf_len))
     {
         DPRINTF (LOG_DEBUG, "lxa: _dos_path2linux: %s -> %s\n", amiga_path, linux_path);
         return true;
@@ -925,6 +926,26 @@ static bool _dos_path2linux (const char *amiga_path, char *linux_path, int buf_l
     g_path_unknown_device = !_path_has_known_device (amiga_path);
     DPRINTF (LOG_DEBUG, "lxa: _dos_path2linux: no path %s\n", amiga_path);
     return false;
+}
+
+static bool _dos_path2linux (const char *amiga_path, char *linux_path, int buf_len)
+{
+    return _dos_host_path (amiga_path, linux_path, buf_len, true);
+}
+
+/* ... for an operation on a link itself, not on what it leads to */
+static bool _dos_name2linux (const char *amiga_path, char *linux_path, int buf_len)
+{
+    return _dos_host_path (amiga_path, linux_path, buf_len, false);
+}
+
+/* a soft link that a program made to something that does not exist */
+static bool _is_dead_link (const char *linux_path)
+{
+    char text[sizeof(DEAD_LINK) + 1];
+    ssize_t n = readlink (linux_path, text, sizeof(text));
+
+    return n == sizeof(DEAD_LINK) - 1 && !memcmp (text, DEAD_LINK, n);
 }
 
 /* AmigaDOS error code of the last failed name-based host operation
@@ -1083,6 +1104,15 @@ int _dos_open (uint32_t path68k, uint32_t accessMode, uint32_t fh68k)
         // FIXME: amiga paths are case insensitive!
         _dos_path2linux (amiga_path, lxpath, PATH_MAX);
         DPRINTF (LOG_DEBUG, "lxa: _dos_open(): lxpath=%s\n", lxpath);
+
+        if (_is_dead_link (lxpath))
+        {
+            /* 3.1 on a disk: the name is taken, and there is nothing */
+            int amiga_err = accessMode == MODE_OLDFILE ? ERROR_OBJECT_NOT_FOUND : ERROR_OBJECT_EXISTS;
+
+            m68k_write_memory_32 (fh68k+40, amiga_err);  // fh_Arg2
+            return amiga_err;
+        }
 
         int flags = 0;
         mode_t mode = 0644;
@@ -2293,6 +2323,8 @@ uint32_t _dos_lock(uint32_t name68k, int32_t mode)
     /* Check if the path exists */
     struct stat st;
     if (stat(linux_path, &st) != 0) {
+        if (_is_dead_link(linux_path))
+            errno = ENOENT;
         DPRINTF(LOG_DEBUG, "lxa: _dos_lock: stat failed: %s\n", strerror(errno));
         DPRINTF(LOG_DEBUG, "lxa: _dos_lock: FAILED '%s' -> '%s'\n", amiga_path, linux_path);
         g_dos_last_error = (errno == ENOTDIR) ? ERROR_OBJECT_WRONG_TYPE : errno2Amiga();
@@ -2930,6 +2962,43 @@ uint32_t _dos_createdir(uint32_t name68k)
     return _lock_export(lock_id);
 }
 
+/* Is there nothing in a directory?  (Yes, if it cannot be read: rmdir() will say.) */
+static bool _dir_empty(const char *linux_path)
+{
+    DIR *dir = opendir(linux_path);
+    struct dirent *de;
+    bool empty = true;
+
+    while (dir && empty && (de = readdir(dir)) != NULL)
+        empty = !strcmp(de->d_name, ".") || !strcmp(de->d_name, "..");
+    if (dir)
+        closedir(dir);
+    return empty;
+}
+
+static bool _no_last_name(const char *amiga_path)
+{
+    size_t len = strlen(amiga_path);
+
+    return !len || amiga_path[len - 1] == ':' || amiga_path[len - 1] == '/';
+}
+
+/* what is locked or open below a renamed path goes along */
+static void _rename_locks(const char *from, const char *to)
+{
+    char path[PATH_MAX];
+
+    for (int i = 0; i < MAX_LOCKS; i++)
+        if (g_locks[i].in_use && vfs_renamed_path(g_locks[i].linux_path, from, to, path, sizeof(path)))
+            strcpy(g_locks[i].linux_path, path);
+    for (int i = 0; i < MAX_OPEN_FILES; i++)
+        if (g_open_files[i].in_use && g_open_files[i].path &&
+            vfs_renamed_path(g_open_files[i].path, from, to, path, sizeof(path))) {
+            free(g_open_files[i].path);
+            g_open_files[i].path = strdup(path);
+        }
+}
+
 /* Delete a file or directory */
 int _dos_deletefile(uint32_t name68k)
 {
@@ -2938,7 +3007,7 @@ int _dos_deletefile(uint32_t name68k)
     
     DPRINTF(LOG_DEBUG, "lxa: _dos_deletefile(): amiga_path=%s\n", amiga_path);
     
-    _dos_path2linux(amiga_path, linux_path, sizeof(linux_path));
+    _dos_name2linux(amiga_path, linux_path, sizeof(linux_path));
     
     struct stat st;
     if (lstat(linux_path, &st) != 0) {
@@ -2947,6 +3016,20 @@ int _dos_deletefile(uint32_t name68k)
         return 0;
     }
     
+    /* A drawer with something in it, whatever holds it; and the root of a
+     * volume stays, and so does the drawer an assign stands for (probe
+     * dos/roots). */
+    if (S_ISDIR(st.st_mode)) {
+        if (!_dir_empty(linux_path)) {
+            g_dos_last_error = ERROR_DIRECTORY_NOT_EMPTY;
+            return 0;
+        }
+        if (vfs_holds_root(linux_path) || vfs_assign_holds(linux_path)) {
+            g_dos_last_error = ERROR_OBJECT_IN_USE;
+            return 0;
+        }
+    }
+
     /* AmigaOS 3.1 (Tests/Probes/dos/locks): an object that is locked or
      * open, or protected from deletion, is not deleted */
     if (_object_in_use(st.st_dev, st.st_ino, true, 0, 0)) {
@@ -2974,7 +3057,7 @@ int _dos_deletefile(uint32_t name68k)
 
     if (!S_ISDIR(st.st_mode)) {
         char sidecar[PATH_MAX + 32];
-        if (snprintf(sidecar, sizeof(sidecar), "%s.amiga.readlink", linux_path) < (int)sizeof(sidecar)) {
+        if (snprintf(sidecar, sizeof(sidecar), "%s" LINK_NAME_SUFFIX, linux_path) < (int)sizeof(sidecar)) {
             unlink(sidecar);
         }
     }
@@ -2992,21 +3075,34 @@ int _dos_rename(uint32_t old68k, uint32_t new68k)
     
     DPRINTF(LOG_DEBUG, "lxa: _dos_rename(): old=%s, new=%s\n", old_amiga, new_amiga);
     
-    _dos_path2linux(old_amiga, old_linux, sizeof(old_linux));
-    _dos_path2linux(new_amiga, new_linux, sizeof(new_linux));
+    _dos_name2linux(old_amiga, old_linux, sizeof(old_linux));
+    bool new_known = _dos_name2linux(new_amiga, new_linux, sizeof(new_linux));
     
+    char old_real[PATH_MAX], new_real[PATH_MAX], link_name[PATH_MAX + 32], new_link_name[PATH_MAX + 32];
+    bool is_link;
+
     {
-        /* AmigaOS 3.1 semantics: the source must exist and must not be held
-         * exclusively (exclusive lock or MODE_NEWFILE handle), and an
-         * existing target is never replaced (ERROR_OBJECT_EXISTS) */
+        /* AmigaOS 3.1 semantics (probes dos/locks, dos/roots): nothing moves
+         * to another volume; both names need a last component ("ASSIGN:",
+         * "" and "x/" name nothing that could be renamed); the source must
+         * exist and must not be held exclusively (exclusive lock or
+         * MODE_NEWFILE handle), and an existing target is never replaced.
+         * The root of a volume never moves, also not with the drawer it is
+         * in (lxa's drives may lie in one another). */
         struct stat st_old, st_new;
         uint32_t err = 0;
+        bool have_old = lstat(old_linux, &st_old) == 0;
 
-        if (stat(old_linux, &st_old) != 0)
+        is_link = have_old && S_ISLNK(st_old.st_mode);
+        if (*old_linux && new_known && !vfs_same_volume(old_linux, new_linux))
+            err = ERROR_RENAME_ACROSS_DEVICES;
+        else if (!have_old || _no_last_name(old_amiga))
             err = ERROR_OBJECT_NOT_FOUND;
-        else if (_object_in_use(st_old.st_dev, st_old.st_ino, false, 0, 0))
+        else if (_no_last_name(new_amiga))
+            err = ERROR_INVALID_COMPONENT_NAME;
+        else if (vfs_holds_root(old_linux) || _object_in_use(st_old.st_dev, st_old.st_ino, false, 0, 0))
             err = ERROR_OBJECT_IN_USE;
-        else if (stat(new_linux, &st_new) == 0 &&
+        else if (lstat(new_linux, &st_new) == 0 &&
                  !(st_new.st_dev == st_old.st_dev && st_new.st_ino == st_old.st_ino))
             err = ERROR_OBJECT_EXISTS;
         else if (S_ISDIR(st_old.st_mode)) {
@@ -3015,6 +3111,10 @@ int _dos_rename(uint32_t old68k, uint32_t new68k)
             if (strncmp(new_linux, old_linux, ol) == 0 && new_linux[ol] == '/')
                 err = ERROR_OBJECT_IN_USE;
         }
+        /* A relative link of the host would lead out of the volume from
+         * there: for a program that is another volume. */
+        if (!err && *new_linux && !vfs_may_move(old_linux, new_linux))
+            err = ERROR_RENAME_ACROSS_DEVICES;
 
         if (err) {
             g_dos_last_error = err;
@@ -3026,7 +3126,7 @@ int _dos_rename(uint32_t old68k, uint32_t new68k)
         /* a case-only rename: the case-insensitive lookup found the source
          * itself; rename to the name as given */
         struct stat st_old, st_new;
-        if (stat(old_linux, &st_old) == 0 && stat(new_linux, &st_new) == 0 &&
+        if (lstat(old_linux, &st_old) == 0 && lstat(new_linux, &st_new) == 0 &&
             st_old.st_dev == st_new.st_dev && st_old.st_ino == st_new.st_ino) {
             const char *base = new_amiga + strlen(new_amiga);
             char *slash = strrchr(new_linux, '/'), named[PATH_MAX];
@@ -3042,12 +3142,26 @@ int _dos_rename(uint32_t old68k, uint32_t new68k)
         }
     }
 
+    bool known = vfs_real_name(old_linux, old_real, sizeof(old_real)) &&
+                 vfs_real_name(new_linux, new_real, sizeof(new_real));
     if (rename(old_linux, new_linux) != 0) {
         DPRINTF(LOG_DEBUG, "lxa: _dos_rename(): rename failed: %s\n", strerror(errno));
-        g_dos_last_error = errno2Amiga();
+        g_dos_last_error = (errno == ENOTDIR) ? ERROR_OBJECT_WRONG_TYPE : errno2Amiga();
         return 0;
     }
     
+    if (is_link) {
+        snprintf(link_name, sizeof(link_name), "%s" LINK_NAME_SUFFIX, old_linux);
+        snprintf(new_link_name, sizeof(new_link_name), "%s" LINK_NAME_SUFFIX, new_linux);
+        rename(link_name, new_link_name);
+    }
+    /* locks and assigns stand for the object, not for its name */
+    _rename_locks(old_linux, new_linux);
+    if (known) {
+        _rename_locks(old_real, new_real);
+        vfs_renamed(old_real, new_real);
+    }
+
     DPRINTF(LOG_DEBUG, "lxa: _dos_rename(): success\n");
     return 1;
 }
@@ -3273,7 +3387,6 @@ int _dos_readlink(uint32_t path68k, uint32_t buffer68k, uint32_t size, uint32_t 
     char *amiga_path = _mgetstr(path68k);
     char linux_path[PATH_MAX];
     char target[PATH_MAX];
-    char sidecar[PATH_MAX + 32];
     ssize_t len;
 
     DPRINTF(LOG_DEBUG, "lxa: _dos_readlink(): amiga_path=%s, size=%u\n",
@@ -3285,7 +3398,7 @@ int _dos_readlink(uint32_t path68k, uint32_t buffer68k, uint32_t size, uint32_t 
         return -1;
     }
 
-    _dos_path2linux(amiga_path, linux_path, sizeof(linux_path));
+    _dos_name2linux(amiga_path, linux_path, sizeof(linux_path));
     len = readlink(linux_path, target, sizeof(target) - 1);
     if (len < 0)
     {
@@ -3295,16 +3408,8 @@ int _dos_readlink(uint32_t path68k, uint32_t buffer68k, uint32_t size, uint32_t 
 
     target[len] = '\0';
 
-    if (snprintf(sidecar, sizeof(sidecar), "%s.amiga.readlink", linux_path) < (int)sizeof(sidecar)) {
-        FILE *f = fopen(sidecar, "r");
-        if (f) {
-            len = fread(target, 1, sizeof(target) - 1, f);
-            fclose(f);
-            while (len > 0 && (target[len - 1] == '\n' || target[len - 1] == '\r'))
-                len--;
-            target[len] = '\0';
-        }
-    }
+    if (vfs_read_link_name(linux_path, target, sizeof(target)))
+        len = strlen(target);
 
     if ((size_t)len >= size)
     {
@@ -3334,13 +3439,12 @@ int _dos_makelink(uint32_t name68k, uint32_t dest_param, int32_t soft, uint32_t 
         return 0;
     }
 
-    _dos_path2linux(name, name_linux, sizeof(name_linux));
+    _dos_name2linux(name, name_linux, sizeof(name_linux));
 
     if (soft == LINK_SOFT)
     {
         char *dest_name = _mgetstr(dest_param);
         char dest_linux[PATH_MAX];
-        char sidecar[PATH_MAX + 32];
 
         if (!dest_name)
         {
@@ -3350,18 +3454,12 @@ int _dos_makelink(uint32_t name68k, uint32_t dest_param, int32_t soft, uint32_t 
 
         /* no such path: a link that leads nowhere */
         if (!_dos_path2linux(dest_name, dest_linux, sizeof(dest_linux)))
-            snprintf(dest_linux, sizeof(dest_linux), "/dev/null/");
+            snprintf(dest_linux, sizeof(dest_linux), DEAD_LINK);
 
         result = symlink(dest_linux, name_linux);
         if (result == 0)
         {
-            if (snprintf(sidecar, sizeof(sidecar), "%s.amiga.readlink", name_linux) < (int)sizeof(sidecar)) {
-                FILE *f = fopen(sidecar, "w");
-                if (f) {
-                    fwrite(dest_name, 1, strlen(dest_name), f);
-                    fclose(f);
-                }
-            }
+            vfs_write_link_name(name_linux, dest_name);
         }
     }
     else
@@ -3375,7 +3473,16 @@ int _dos_makelink(uint32_t name68k, uint32_t dest_param, int32_t soft, uint32_t 
             return 0;
         }
 
-        result = link(lock->linux_path, name_linux);
+        /* to what a link leads to, never to the link itself: from another
+         * drawer a relative one leads elsewhere */
+        char real[PATH_MAX];
+
+        result = -1;
+        if (realpath(lock->linux_path, real)) {
+            errno = EXDEV;
+            if (vfs_same_volume(real, name_linux))
+                result = link(real, name_linux);
+        }
     }
 
     if (result != 0)
@@ -4133,7 +4240,11 @@ int _dos_openfromlock(uint32_t lock_id, uint32_t fh68k)
         return 0;
     }
     
-    /* Open the file for reading */
+    /* Open the file for reading, unless its name leads elsewhere by now */
+    if (vfs_link_misled(lock->linux_path)) {
+        m68k_write_memory_32(fh68k + 40, ERROR_OBJECT_NOT_FOUND);  /* fh_Arg2 */
+        return 0;
+    }
     int fd = open(lock->linux_path, O_RDONLY);
     if (fd < 0) {
         DPRINTF(LOG_DEBUG, "lxa: _dos_openfromlock(): open failed: %s\n", strerror(errno));

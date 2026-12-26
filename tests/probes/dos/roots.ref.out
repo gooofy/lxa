@@ -1,0 +1,87 @@
+-- the root of a volume
+Rename "%" to "%roots/moved" = error 205
+Rename "%" to "%moved" = error 205
+Rename "%" to "%" = error 205
+Rename "%roots/" to "%moved/" = error 205
+Rename "%moved" to "%roots" = error 205
+Rename "%roots//" to "%roots/moved" = error 205
+Rename "%roots/a//b//" to "%moved" = error 205
+Rename "%roots/f" to "%" = error 210
+Rename "%roots/f" to "%roots//" = error 210
+DeleteFile "%" = error 216
+DeleteFile "%roots//" = error 216
+DeleteFile "%roots/" = error 216
+Rename "" to "moved" = error 205
+Rename "" to "roots/moved" = error 205
+Rename ":" to "moved" = error 205
+Rename "roots//" to "moved" = error 205
+DeleteFile "" = error 216
+DeleteFile ":" = error 216
+DeleteFile "roots//" = error 216
+%roots/f is roots/f
+-- another volume
+Rename "%" to "SYS:moved" = error 215
+Rename "SYS:" to "%moved" = error 215
+Rename "%roots/f" to "SYS:roots-f" = error 215
+Rename "%roots/a" to "SYS:roots-a" = error 215
+Rename "%none" to "SYS:roots-f" = error 215
+Rename "%roots/f" to "SYS:C" = error 215
+Rename "%roots/f" to "%none/f" = error 205
+Rename "%roots/f" to "%roots/f/g" = error 212
+%roots/f is roots/f
+-- the drawer of an assign
+DeleteFile "ROOTS:" = error 216
+DeleteFile "%roots/a" = error 216
+DeleteFile "EMPTY:" = error 202
+DeleteFile "%roots/empty" = error 202
+DeleteFile "%roots/empty" = ok
+Rename "ROOTS:" to "%roots/c" = error 205
+ROOTS: is roots/a
+ROOTS:sub/x is roots/a/sub/x
+%roots/a is roots/a
+%roots/c is nothing
+Rename "%roots/c" to "%roots/a" = error 205
+ROOTS: is roots/a
+Rename "ROOTS:sub//" to "%roots/b/a" = error 205
+ROOTS: is roots/a
+Rename "ROOTS:" to "ROOTS:sub/a" = error 205
+Rename "ROOTS:" to "ROOTS:/a2" = error 205
+ROOTS: is roots/a
+Rename "ROOTS:sub" to "ROOTS:/sub" = ok
+ROOTS:/sub/x is roots/sub/x
+Rename "%roots/b" to "%roots/d" = ok
+ROOTS: is roots/a
+Rename "ROOTS:/sub" to "ROOTS:sub" = ok
+Rename "%roots/a" to "%roots/d/a" = ok
+ROOTS: is roots/d/a
+ROOTS:/a/sub/x is roots/d/a/sub/x
+Rename "%roots/d" to "%roots/b" = ok
+ROOTS: is roots/b/a
+ROOTS:sub// is roots/b/a
+Rename "%roots/b/a" to "%roots/a" = ok
+ROOTS: is roots/a
+-- a lock and an open file go along
+Rename "%roots/a" to "%roots/b/e" = ok
+the lock is roots/b/e
+the lock on a file in it is roots/b/e/sub/x
+sub/x is roots/b/e/sub/x
+/ is roots/b
+%roots/b/e/new is roots/b/e/new
+DeleteFile "new" = ok
+the open file's drawer is roots/b/e/sub
+Rename "" to "/g" = error 205
+Rename "/e" to "/g" = ok
+the lock is roots/b/g
+DeleteFile "" = error 216
+DeleteFile "%roots/b/g" = error 216
+DeleteFile "sub/x" = error 202
+DeleteFile "sub" = error 216
+DeleteFile "" = error 216
+DeleteFile "/g" = error 216
+DeleteFile "%roots/b/g/sub/x" = error 202
+DeleteFile "%roots/b/g/sub/x" = ok
+DeleteFile "%roots/b/g/sub" = ok
+DeleteFile "%roots/b/g" = ok
+DeleteFile "%roots/b" = ok
+DeleteFile "%roots/f" = ok
+DeleteFile "%roots" = ok

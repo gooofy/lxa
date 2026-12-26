@@ -3143,6 +3143,25 @@ LONG _dos_DeleteFile ( register struct DosLibrary * __libBase __asm("a6"),
     return DOSTRUE;
 }
 
+/* A name for Rename(): one that ends with the parent or the current
+ * directory ("", "/", "x//") keeps a '/' at its end, so that the host sees
+ * that it has no last component (probe dos/roots). */
+static const char *resolve_rename_path(const char *name, char *resolved)
+{
+    const char *path = resolve_amiga_path(name, resolved);
+    LONG n = strlen(name), r;
+
+    if (path != resolved || (n && name[n - 1] != '/'))
+        return path;
+    r = strlen(resolved);
+    if (r && r < 255 && resolved[r - 1] != '/' && resolved[r - 1] != ':')
+    {
+        resolved[r] = '/';
+        resolved[r + 1] = 0;
+    }
+    return resolved;
+}
+
 LONG _dos_Rename ( register struct DosLibrary * __libBase __asm("a6"),
                                                         register CONST_STRPTR ___oldName  __asm("d1"),
                                                         register CONST_STRPTR ___newName  __asm("d2"))
@@ -3158,8 +3177,8 @@ LONG _dos_Rename ( register struct DosLibrary * __libBase __asm("a6"),
 
     /* Resolve relative paths */
     char resolved_old[256], resolved_new[256];
-    const char *old_to_use = resolve_amiga_path((const char *)___oldName, resolved_old);
-    const char *new_to_use = resolve_amiga_path((const char *)___newName, resolved_new);
+    const char *old_to_use = resolve_rename_path((const char *)___oldName, resolved_old);
+    const char *new_to_use = resolve_rename_path((const char *)___newName, resolved_new);
     
     LONG result = emucall2(EMU_CALL_DOS_RENAME, (ULONG)old_to_use, (ULONG)new_to_use);
 

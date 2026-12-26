@@ -382,6 +382,155 @@ class CliTest(unittest.TestCase):
         self.check((0, b"CWD:file\nCWD:\n", b""), "clitool", "climb", "file", "victim")
         self.check((0, b"CWD:there/new\nCWD:there\nOpen\nCWD:\n", b""), "clitool", "climb", "there/new", "victim")
 
+    def ops(self, *lines, args=(), **kw):
+        """Operations of `clitool ops` ("r old new"), each with what must come of it."""
+        self.tool()
+        words = [w for line, _ in lines for w in [line.split()[0]] + ['"%s"' % n.strip('"') for n in line.split()[1:]]]
+        rc, out, err = self.run_lxa(*args, "clitool", "ops", *words, **kw)
+        self.assertEqual((rc, err), (0, b""))
+        self.assertEqual(list(zip([line for line, _ in lines], out.decode().splitlines())),
+                         [(line, line[0] + " " + want) for line, want in lines])
+
+    def outside_of(self, *names):
+        """A drawer beside the start directory, for assigns."""
+        top = os.path.realpath(tempfile.mkdtemp(prefix="test-cli-top-"))
+        self.addCleanup(shutil.rmtree, top)
+        for name in names:
+            if name.endswith("/"):
+                os.makedirs(os.path.join(top, name))
+            else:
+                self.file(name, b"mine\n", top)
+        return top
+
+    def test_the_root_of_a_drive_stays(self):
+        """Whatever name leads to it (probe dos/roots), and whatever contains it."""
+        top = self.outside_of("emp/", "cwd/sub/x", "cwd/own/x")
+        far = self.outside_of("v/in/x", "v/x", "empty/")
+        cwd = os.path.join(top, "cwd")
+        with open(os.path.join(self.home, ".lxa", "config.ini"), "rb") as f:
+            config = f.read()
+        home = os.path.join(self.dir, "home")
+        shutil.copytree(self.home, home, symlinks=True)
+        with open(home + "/.lxa/config.ini", "wb") as f:
+            f.write(config + b"\n[drives]\nEMP = %s\nTOP = %s\nOWN = %s\n"
+                    % ((top + "/emp").encode(), top.encode(), (cwd + "/own").encode()))
+        shutil.copy(TOOL, cwd)
+
+        def tree():
+            return [sorted(os.path.join(p, n) for p, dirs, files in os.walk(d) for n in dirs + files) for d in (top, far)]
+        before = tree()
+        roots = ("CWD:", "CWD:sub//", "CWD:/", "sub//", ":", "/", "TOP:", "TOP:cwd//", "EMP:", "SYS:", "V:", "V:/", "V:in//", "E:",
+                 "U:")
+        lines = []
+        for name in roots:
+            lines += [("r %s %s" % (name, to), None) for to in ("SYS:moved", "CWD:moved", "CWD:sub/moved", "TOP:moved",
+                                                                "V:moved", "moved", "RAM:moved")]
+            lines += [("d " + name, None)]
+        # a drive in a drive, also under the drawer it lies in, and an assign's directory
+        for name in ("TOP:cwd", "TOP:emp", "CWD:own", "own", "V:in"):
+            lines += [("r %s %s" % (name, to), None) for to in ("TOP:moved", "CWD:moved", "V:moved")] + [("d " + name, None)]
+        args = ("--assign", "V=" + far + "/v", "--assign", "U=" + far + "/v/in", "--assign",
+                "E=" + far + "/empty")
+        for i in range(0, len(lines), 12):
+            part = [w for line, _ in lines[i:i + 12] for w in line.split()]
+            rc, out, err = self.run_lxa(*args, "clitool", "ops", *part, cwd=cwd, HOME=home)
+            self.assertEqual((rc, err), (0, b""))
+            self.assertEqual(len(out.splitlines()), len(lines[i:i + 12]), out)
+            for (line, _), got in zip(lines[i:i + 12], out.splitlines()):
+                self.assertRegex(got, rb"\A[rd] \d+\Z", line)
+        self.assertEqual(tree(), before)
+
+    def test_the_directory_of_an_assign(self):
+        """In a volume it may be renamed, as on 3.1, and the assign goes along."""
+        self.file("d/x", b"x\n")
+        self.ops(("r A: CWD:e", "205"), ("d A:", "216"), ("d d", "216"), ("r d e", "ok"), ("l A:", "CWD:e"),
+                 ("o A:x", "x"), ("m f", "ok"), ("r e f/g", "ok"), ("o A:x", "x"), ("r f h", "ok"), ("l A:x", "CWD:h/g/x"),
+                 ("m empty", "ok"), ("a B empty", "ok"), ("d empty", "202"), ("d B:", "202"), args=("--assign", "A=d"))
+
+    def test_a_link_that_is_moved(self):
+        """A relative link that stays in the drive never leads out of it later."""
+        out, state = self.outside()
+        up = "../" + os.path.basename(out)
+        for name in ("p/bin", "deep/a/b", "in"):
+            os.makedirs(os.path.join(self.dir, name))
+        self.file("in/f", b"in\n")
+        base = os.path.basename(self.dir)
+        for name, text in (("p/bin/w", "../" + up + "/victim"),              # leads to p/../<out>: nothing there
+                           ("deep/a/b/w", "../../" + up + "/victim"), ("p/bin/f", "../../in/f"),
+                           ("p/bin/back", "../../../%s/in/f" % base), ("p/own", "bin/f"), ("ext", up + "/victim"),
+                           ("in/far", "../" + up + "/victim"),
+                           ("abs", out + "/victim")):
+            os.symlink(text, os.path.join(self.dir, name))
+        before = state()
+        self.ops(("o p/bin/w", "205"), ("r p/bin/w w", "215"), ("r p/bin/w p/w", "215"), ("m p/b", "ok"),
+                 ("r p/bin/w p/b/v", "ok"), ("h w p/b/v", "205"), ("n w", "ok"), ("d w", "ok"),
+                 # with the drawer it is in, and the drawer around that
+                 ("r deep/a/b b", "215"), ("r deep/a/b deep/b", "215"), ("r deep/a a", "215"), ("m deep/c", "ok"),
+                 ("r deep/a/b deep/c/b", "ok"), ("r deep deep2", "ok"), ("o deep2/c/b/w", "205"),
+                 # inside it may go on leading elsewhere
+                 ("o p/bin/f", "in"), ("r p/bin/f p/f", "215"), ("r p/bin/f p/bin/g", "ok"), ("o p/bin/g", "in"),
+                 ("r p q", "ok"), ("o q/bin/g", "in"),
+                 # what led out leads to the same or stays
+                 ("o ext", "mine"), ("r ext ext2", "ok"), ("o ext2", "mine"), ("o in/far", "mine"),
+                 ("r in/far far", "215"), ("r in/far deep2/far", "ok"), ("o deep2/far", "mine"),
+                 ("r abs in/abs", "ok"), ("o in/abs", "mine"),
+                 ("h hard abs", "205"), ("h hard in/abs", "215"), ("h hard q/bin/g", "ok"), ("o hard", "in"))
+        self.assertEqual(state(), before)
+        self.assertFalse(os.path.islink(os.path.join(self.dir, "hard")))
+
+    def test_a_link_through_what_was_replaced(self):
+        out, state = self.outside()
+        os.makedirs(self.dir + "/a/b/c")
+        os.symlink("b/../../%s/victim" % os.path.basename(out), self.dir + "/a/w")      # nothing: in the drive
+        os.symlink("b/../../%s/new" % os.path.basename(out), self.dir + "/a/n")
+        os.symlink("c/../x", self.dir + "/a/b/fine")
+        self.file("a/b/x", b"x\n")
+        before = state()
+        self.ops(("o a/w", "205"), ("o a/b/fine", "x"), ("r a/b was", "ok"), ("s a/b CWD:was", "ok"), ("o a/b/x", "x"),
+                 ("o a/w", "205"), ("n a/w", "205"), ("n a/n", "205"), ("l a/w", "205"), ("d a/w", "ok"),
+                 ("o was/fine", "x"),
+                 # nor through the file with the name of a soft link
+                 ("r a/n a/L.amiga.readlink", "ok"), ("s a/L CWD:none", "ok"), ("o a/L", "205"))
+        self.assertEqual(state(), before)
+
+    def test_a_soft_link_to_what_comes_later(self):
+        out, state = self.outside()
+        before = state()
+        self.ops(("s L1 CWD:later/f", "ok"), ("s L2 CWD:later", "ok"), ("s L3 later/F", "ok"), ("s L4 soon:f", "ok"),
+                 ("o L1", "205"), ("l L1", "205"), ("n L1", "203"), ("m L1", "203"), ("o L2/f", "205"),
+                 ("m Later", "ok"), ("l L2", "CWD:Later"), ("n Later/f", "ok"), ("o L1", "new"), ("o L2/f", "new"),
+                 ("o L3", "new"), ("m d", "ok"), ("r L1 d/L1", "ok"), ("o d/L1", "new"), ("a soon Later", "ok"),
+                 ("o L4", "new"), ("d d/L1", "ok"), ("o later/f", "new"),
+                 # never by a way out
+                 ('s E1 CWD:%s/victim' % ("../" * 9 + out[1:]), "ok"), ("s E2 CWD:%s/victim" % ("/" * 9 + out[1:]), "ok"),
+                 ("s E3 %s/victim" % out, "ok"), ("o E1", "205"), ("o E2", "205"), ("o E3", "205"), ("n E1", "203"),
+                 ("s loop1 CWD:loop2/x", "ok"), ("s loop2 CWD:loop1/x", "ok"), ("o loop1", "205"))
+        self.assertEqual(state(), before)
+        self.assertEqual(sorted(n for n in os.listdir(self.dir) if n.startswith(("L1", "d"))), ["d"])
+        self.assertEqual(os.listdir(self.dir + "/d"), [])
+
+    @unittest.skipIf(os.geteuid() == 0, "root may read everything")
+    def test_a_directory_that_cannot_be_listed(self):
+        """... but searched: the exact name works, as for any Linux program."""
+        self.file("shut/sub/f", b"in it\n")
+        os.chmod(self.dir + "/shut", 0o311)
+        self.addCleanup(os.chmod, self.dir + "/shut", 0o755)
+        self.ops(("o shut/sub/f", "in it"), ("l shut/sub", "CWD:shut/sub"), ("o SHUT/sub/F", "in it"),
+                 ("o shut/none/f", "205"), ("n shut/new", "ok"), ("o shut/new", "new"), ("o shut/..", "205"),
+                 ("d shut/new", "ok"))
+
+    def test_an_assign_in_the_root_directory(self):
+        first = self.dir.split("/")[1]
+        rest = self.dir[len(first) + 2:]
+        home = os.path.join(self.dir, "home")
+        shutil.copytree(self.home, home, symlinks=True)
+        with open(home + "/.lxa/config.ini", "a") as f:
+            f.write("\n[drives]\nROOT = /\n")
+        self.ops(("l U:", "ROOT:" + first), ("l U:/", "ROOT:"), ("l U:/" + first, "ROOT:" + first),
+                 ("l U:/" + first.upper(), "ROOT:" + first), ("l U:%s/hello.txt" % rest, "CWD:hello.txt"),
+                 ("o U:/%s/%s/hello.txt" % (first, rest), "one line"), ("l U://", "205"), ("d ROOT:", "216"),
+                 args=("--assign", "U=/" + first), HOME=home)
+
     def test_linux_paths_for_lxa_itself(self):
         """What lxa is given on its command line and in config.ini is a Linux path."""
         self.file("sub/x")

@@ -248,6 +248,55 @@ static void climb(const char *file, const char *name)
         Close(fh);
 }
 
+/* One operation after the other, each named by a letter and followed by its
+ * names; what comes of each is printed. */
+static void operations(int argc, char **argv)
+{
+    char buf[256];
+
+    for (int i = 0; i + 1 < argc; ) {
+        char op[2] = {argv[i][0], 0};
+        STRPTR a = (STRPTR)argv[i + 1], b = (STRPTR)(i + 2 < argc ? argv[i + 2] : "");
+        LONG ok = 0, err, n = 0;
+        BPTR l = 0;
+
+        i += strchr("rsha", op[0]) ? 3 : 2;
+        SetIoErr(0);
+        switch (op[0]) {
+            case 'r': ok = Rename(a, b); break;
+            case 'd': ok = DeleteFile(a); break;
+            case 's': ok = MakeLink(a, (LONG)b, LINK_SOFT); break;
+            case 'a': ok = AssignLock(a, Lock(b, SHARED_LOCK)); break;
+            case 'm': ok = l = CreateDir(a); break;
+            case 'l': ok = l = Lock(a, SHARED_LOCK); break;
+            case 'h': ok = (l = Lock(b, SHARED_LOCK)) && MakeLink(a, l, LINK_HARD); break;
+            case 'o': ok = l = Open(a, MODE_OLDFILE); break;
+            case 'n': ok = l = Open(a, MODE_NEWFILE); break;
+        }
+        err = IoErr();
+        say(op);
+        say(" ");
+        if (!ok) {
+            VPrintf((STRPTR)"%ld", &err);
+            Flush(Output());
+        } else if (op[0] == 'l')
+            say(NameFromLock(l, (STRPTR)buf, sizeof(buf)) ? buf : "?");
+        else if (op[0] == 'o') {
+            n = Read(l, buf, sizeof(buf));
+            Write(Output(), buf, n > 0 && buf[n - 1] == '\n' ? n - 1 : n);
+        } else {
+            if (op[0] == 'n')
+                Write(l, (APTR)"new\n", 4);
+            say("ok");
+        }
+        say("\n");
+        if (op[0] == 'o' || op[0] == 'n')
+            Close(l);
+        else
+            UnLock(l);
+    }
+}
+
 int main(int argc, char **argv)
 {
     const char *deed = argc > 1 ? argv[1] : "", *arg = argc > 2 ? argv[2] : "";
@@ -271,6 +320,10 @@ int main(int argc, char **argv)
             reach(argv[i]);
         CurrentDir(old);
         return DeleteFile((STRPTR)"T:mine") ? 0 : 20;
+    }
+    if (!strcmp(deed, "ops")) {
+        operations(argc - 2, argv + 2);
+        return 0;
     }
     if (!strcmp(deed, "climb") && argc > 3) {
         climb(argv[2], argv[3]);
