@@ -13,11 +13,11 @@ steps:
   - wait_window: {title: "BECKERtext II", timeout: 30000}
   - frames: 300
   - menu: " Projekt/ Laden..."
-  - frames: 100
+  - frames: 200
   - click: {xy: [300, 85]}
   - key: {rawkey: 0x32, qualifier: 128}
   - type: "hallo.txt\n"
-  - frames: 20
+  - frames: 50
   - click: {xy: [520, 117]}
   - frames: 100
   - snapshot:

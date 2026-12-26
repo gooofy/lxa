@@ -62,7 +62,7 @@ steps:
       files:
         - path: PageStream2/Documents/hallo
           ignore:
-            - {offset: 250, length: 4, why: "differs from run to run"}
+            - {offset: 250, length: 4, why: "a number such as 00690180 or 006900b8, about 6.9 million; differs from run to run, meaning unknown (an address or an amount of memory?)"}
             - {offset: 656, length: 4, why: "pointer: the program writes its structure as it is in memory"}
             - {offset: 704, length: 12, why: "pointer, count, pointer"}
             - {offset: 722, length: 12, why: "three pointers"}
@@ -92,15 +92,17 @@ steps:
   - click: {xy: [504, 328]}
   - frames: 100
   - click: {xy: [376, 339]}                 # Cancel
-  - frames: 50
+  - frames: 200
   - menu: "File/Open"
-  - frames: 100
+  - frames: 200
   - click: {xy: [350, 339]}
   - key: {rawkey: 0x32, qualifier: 128}
   - type: "hallo"
-  - frames: 20
+  - frames: 100
   - snapshot: open
   - click: {xy: [472, 299]}
   - frames: 200
+  - click: {xy: [300, 300]}                 # empty page: without it the menus are
+  - frames: 50                              # sometimes not yet greyed on 3.1
   - snapshot: reloaded
   - quit

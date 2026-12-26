@@ -22,11 +22,11 @@ steps:
       when_pixel: {xy: [78, 76], pen: 6}
       hide: [{xy: [78, 42], size: [2, 7], why: "blinks in the ruler, not with the cursor"}]
   - menu: " Projekt/ Sichern unter.../ BECKERtext"
-  - frames: 100
+  - frames: 200
   - click: {xy: [300, 85]}                  # Datei
   - key: {rawkey: 0x32, qualifier: 128}     # Amiga-X empties the field
   - type: "hallo.txt\n"
-  - frames: 20
+  - frames: 50
   - click: {xy: [520, 117]}                 # OK
   - frames: 100
   - snapshot:
@@ -36,10 +36,10 @@ steps:
       files:
         - path: hallo.txt
           ignore:
-            - {offset: 627, length: 2, why: "differs from run to run (style sheet STANDARD1)"}
-            - {offset: 632, length: 2, why: "the same"}
-            - {offset: 653, length: 2, why: "the same"}
-            - {offset: 658, length: 2, why: "the same"}
+            - {offset: 627, length: 2, why: "first half of a pair of words after the style name STANDARD1, e.g. 01c7 or 01b5; differs from run to run, meaning unknown"}
+            - {offset: 632, length: 2, why: "second half of that pair, e.g. c7cc or b5fc: it starts with the byte the first ends with; meaning unknown"}
+            - {offset: 653, length: 2, why: "the pair again, first half (same value as at 627)"}
+            - {offset: 658, length: 2, why: "the pair again, second half (same value as at 632)"}
   - menu: " Projekt/ Ende"
   - frames: 100
   - click: {xy: [218, 164]}                 # Beenden
@@ -48,11 +48,11 @@ steps:
   - wait_window: {title: "BECKERtext II", timeout: 30000}
   - frames: 300
   - menu: " Projekt/ Laden..."
-  - frames: 100
+  - frames: 200
   - click: {xy: [300, 85]}
   - key: {rawkey: 0x32, qualifier: 128}
   - type: "hallo.txt\n"
-  - frames: 20
+  - frames: 50
   - click: {xy: [520, 117]}
   - frames: 100
   - snapshot:
