@@ -1,8 +1,10 @@
 # Launch scenario: the compat DB (apps/compat.yaml) derives the rating of
-# ProfessionalPage4 from it.  The first start asks for the screen mode with
-# asl.library's requester (never idle on the reference, and its buttons carry
-# no text: OK is gadget 1), then the program reads its fonts and genies and
-# writes lists of them into its own directory, so it runs from a copy.  Its
+# ProfessionalPage4 from it.  Without S:PPage.DFLT the program asks for the
+# screen mode with asl.library's requester (never idle on the reference, and
+# its buttons carry no text: OK is gadget 1).  Project/Quit writes that file
+# on AmigaOS 3.1, and the next start asks no more.  Starting writes the font
+# list CGFonts/fontlist.pp into the program's directory, so it runs from a
+# copy, and genielist.pp, fontsize.pp and PPageFilters.dflt into S:.  Its
 # windows have no titles.
 name: app-professionalpage4
 app: {manifest: ProfessionalPage4, writable: true}

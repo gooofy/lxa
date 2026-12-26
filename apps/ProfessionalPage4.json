@@ -37,7 +37,7 @@
     "notes": [
         "Installed on the reference (AmigaOS 3.1) with the package's own Installer script, everything selected, on a volume named ProPage: with REXX: assigned to ProPage:Rexx; what it put into LIBS:, L:, S: and FONTS: was collected into Libs, L, S and Fonts",
         "S:PPage.INI holds the paths the installer wrote (ProPage:...), so the ProPage: assign is required",
-        "The program writes font and genie lists into CGFonts: and S: at startup: scenarios need writable: true",
+        "At startup the program writes fontlist.pp into its font directory CGFonts and three more files into S:; Project/Quit writes S:PPage.DFLT, without which the next start asks for the screen mode again: scenarios need writable: true",
         "Version as the About requester shows it (V4.0a); the screen title says V4.0. The 4.1 update is not applied"
     ]
 }
