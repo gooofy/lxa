@@ -30,6 +30,7 @@
 #define AUDIO_CHANNELS 4
 #define AUDIO_MAX_MASK 0x0f
 #define AUDIO_INT_VECTOR(ch) (INTB_AUD0 + (ch))
+#define AUDIO_CLOCK 3546895UL       /* colour clocks per second, PAL */
 
 char __aligned _g_audio_ExDevName [] = EXDEVNAME ".device";
 char __aligned _g_audio_ExDevID   [] = EXDEVNAME EXDEVVER;
@@ -204,6 +205,7 @@ static ULONG audio_compute_cycle_micros(struct IOAudio *io)
 {
     ULONG product_hi;
     ULONG product_lo;
+    ULONG seconds;
     ULONG micros;
     ULONG remainder;
     ULONG period;
@@ -222,17 +224,12 @@ static ULONG audio_compute_cycle_micros(struct IOAudio *io)
     }
 
     audio_mul_u32_u32_to_u64(length, period, &product_hi, &product_lo);
-    audio_divmod_u64_u32(product_hi, product_lo, 3579545UL, &micros, &remainder);
-    if (remainder != 0)
-    {
-        micros++;
-    }
-    if (micros == 0)
-    {
-        micros = 1;
-    }
+    audio_divmod_u64_u32(product_hi, product_lo, AUDIO_CLOCK, &seconds, &remainder);
+    audio_mul_u32_u32_to_u64(remainder, 1000000UL, &product_hi, &product_lo);
+    audio_divmod_u64_u32(product_hi, product_lo, AUDIO_CLOCK, &micros, &remainder);
+    micros += seconds * 1000000UL;
 
-    return micros;
+    return micros ? micros : 1;
 }
 
 static WORD audio_next_key(struct AudioBase *audio)
@@ -1067,6 +1064,7 @@ static void audio_tick_channel(struct AudioBase *audio,
     while (current && audio_cmp_time(&channel->ac_CycleDeadline, now) <= 0)
     {
         BOOL finish_now = FALSE;
+        struct timeval end = channel->ac_CycleDeadline;
 
         audio_dispatch_irq(channel->ac_Channel);
         audio_process_misc_for_channel(audio, channel, &finish_now);
@@ -1090,6 +1088,9 @@ static void audio_tick_channel(struct AudioBase *audio,
             {
                 return;
             }
+            /* the next write follows without a gap, however late this is */
+            channel->ac_CycleDeadline = end;
+            audio_add_micros(&channel->ac_CycleDeadline, channel->ac_CycleMicros);
             continue;
         }
 

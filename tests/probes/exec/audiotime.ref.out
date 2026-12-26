@@ -1,0 +1,4 @@
+130 cycles of 32 samples, period 424 = TRUE
+one cycle of 2000 samples, period 500 = TRUE
+3 cycles of 2000 samples, period 1000 = TRUE
+8 writes in a row, no gaps = TRUE
