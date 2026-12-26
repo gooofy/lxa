@@ -1,0 +1,32 @@
+{
+ "app": "kickpascal2",
+ "disabled": null,
+ "lxa_version": "0.15.0",
+ "promoted": "2026-12-26",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": true,
+ "scenario": "kickpascal-scale",
+ "snapshots": {
+  "done": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "playing": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "stopped": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  }
+ }
+}

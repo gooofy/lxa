@@ -1,0 +1,37 @@
+# Sound from a program of one's own: compile and run scale.p, which plays a
+# scale on each channel and a chord through audio.device, to its end; then
+# run it again and end it with Escape, which it reads from the keyboard
+# register.  The text of each part appears when the part before it has been
+# played, so "Done." after 1100 frames also checks how long the notes last.
+name: kickpascal-scale
+app:
+  manifest: kickpascal2
+  writable: true
+  seed: {"bin/KP2/scale.p": "tests/scenarios/workflows/data/scale.p"}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "KICK-PASCAL", timeout: 30000}
+  - frames: 100
+  - type: "\n"          # accepts the workspace size
+  - frames: 100
+  - menu: "Project/Load"
+  - frames: 150
+  - click: {xy: [200, 110]}
+  - type: "scale.p\n"
+  - click: {xy: [58, 161]}
+  - frames: 150
+  - key: {rawkey: 0x58}         # F9: compile and run
+  - frames: 300                 # in the second scale
+  - snapshot: playing
+  - frames: 1000
+  - snapshot: done
+  - key: {rawkey: 0x45}         # Escape: back to the editor
+  - frames: 50
+  - key: {rawkey: 0x58}
+  - frames: 50
+  - wait_pixel: {xy: [191, 223], pen: 1}     # "left" of channel 0, moved up: channel 1 plays
+  - key: {rawkey: 0x45, hold: 5}
+  - frames: 100
+  - snapshot: stopped
+  - quit

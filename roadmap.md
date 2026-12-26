@@ -173,8 +173,9 @@ From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-wor
 ### Phase 279 — Sonix: compose, play, save
 **Class**: Compatibility. Objective: in Aegis Sonix 2 the user loads an instrument and a score, plays the song, saves it and loads it again, as on 3.1.
 - [x] Project/Load froze: the list in Sonix's requester stayed empty and Sonix waited for ever. Its clock is timer A of CIA-A: it adds an interrupt handler through ciaa.resource, writes the timer registers, and the handler signals the task, which reads one directory entry per signal. lxa had no running CIA timers, so the first signal never came. Now both CIAs' timers run and interrupt (levels 2 and 6, probe `exec/ciatimer`), and the file system's port answers the packets a program needs to read directories and files (probe `dos/fspacket`): Sonix sends ACTION_EXAMINE_NEXT itself.
-- [ ] Compare the sound data with 3.1: the samples, periods, volumes and channels audio.device and Paula get while a score plays.
-- [ ] A small KickPascal program that plays a scale on each of the four channels.
+- [x] Compare the sound data with 3.1. Sonix allocates all four channels through audio.device, then writes Paula's registers itself from its timer interrupt. The first 20 s of each of its three songs are equal to 3.1 in every tick (sample, length, period, volume, DMA starts and stops), the ticks' times within 1.4 ms; so are the notes of a synthetic and a sampled instrument while the key is held.
+- [ ] Sonix is silent on lxa: the register writes reach no sound output (Phase 265 has the cause and the work).
+- [x] A small KickPascal program that plays a scale on each of the four channels (`tests/scenarios/workflows/data/scale.p`, golden `kickpascal-scale`). audio.device ended every write at the next VBlank, so a scale took half a second instead of four: fixed (probe `exec/audiotime`). It plays on lxa as wrong sound until Phase 265.
 - [x] A workflow golden: load an instrument and a score, change the tempo, save, restart, load; the saved files are equal (`sonix-workflow`).
 - [ ] The user listens to it. Automated runs stay silent.
 - [ ] Gate: the Sonix workflow golden passes with equal files, and the user has heard the song and the scales.
@@ -379,7 +380,10 @@ Some `rtg` goldens also depend on other phases' causes: `Screen/gallery-rtg-scre
 - [ ] Decide the scope: a hosted `LoadWB` desktop versus relying on the host desktop. If a desktop is in scope, write lxa's own (AROS Wanderer as a reference only).
 
 ### Phase 265 — Audio validation (was legacy 169)
-- [ ] Observable audio output (a captured sample buffer), checked against an audio-using app scenario on the reference.
+- [ ] Paula makes no sound: AUDxLC, AUDxLEN, AUDxPER, AUDxVOL and DMACON only feed the interrupt request bits (`paula_audio_update()` in `src/lxa/lxa_custom.c`). Programs that write the registers themselves, such as Aegis Sonix, are silent. Needs the four DMA channels with their latches, manual mode after DMA off, the last sample held, and a stereo mix (0 and 3 left, 1 and 2 right).
+- [ ] What audio.device sends to the host is not what 3.1 plays (`_audio_queue_fragment()` in `src/lxa/lxa_dos_host.c`): every sample at 22050 Hz whatever its period, one cycle instead of ioa_Cycles, at most 4096 bytes, mono, and each write cuts off what the other channels play. Each note of `scale.p` is a click of 32 samples (1.5 ms). It has to go through the same four channels.
+- [ ] audio.device looks at the time once a frame, so a reply comes up to 20 ms late (`scale.p` takes 5 % longer than on 3.1), and ADCMD_PERVOL changes nothing that is playing. CMD_STOP and CMD_START do nothing, and the channel interrupts (level 4) come from its VBlank hook only, not from DMA a program starts itself (seen in the source).
+- [ ] Observable audio output: lxa writes its mix to a file for tests (silent), checked against FS-UAE's own output of Sonix and `scale.p` (OpenAL's `wave` driver writes a file without a sound device; needs `warp_mode = 0` and `sound_output = exact` in a copy of the reference configuration).
 
 ---
 
