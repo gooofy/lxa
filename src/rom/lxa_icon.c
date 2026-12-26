@@ -1106,7 +1106,7 @@ struct DiskObject * _icon_GetDiskObjectNew ( register struct IconBase *IconBase 
 {
     struct FileInfoBlock *fib;
     struct DiskObject *dobj;
-    BPTR lock;
+    BPTR lock, parent;
     LONG type;
 
     DPRINTF (LOG_DEBUG, "_icon: GetDiskObjectNew() called name='%s'\n", STRORNULL(name));
@@ -1134,9 +1134,12 @@ struct DiskObject * _icon_GetDiskObjectNew ( register struct IconBase *IconBase 
         UnLock(lock);
         return NULL;
     }
+    parent = ParentDir(lock);
     UnLock(lock);
 
-    if (fib->fib_DirEntryType == ST_ROOT)
+    /* a volume: RAM:'s root is an ordinary directory (ST_USERDIR) without
+     * a parent */
+    if (!parent)
         type = WBDISK;
     else if (fib->fib_DirEntryType > 0)
         type = WBDRAWER;
@@ -1144,6 +1147,8 @@ struct DiskObject * _icon_GetDiskObjectNew ( register struct IconBase *IconBase 
         type = WBPROJECT;
     else
         type = WBTOOL;
+    if (parent)
+        UnLock(parent);
     FreeDosObject(DOS_FIB, fib);
 
     return _icon_GetDefDiskObject(IconBase, type);

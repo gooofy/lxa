@@ -265,6 +265,8 @@ VOID _dos_ReplyPkt ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                                          register struct DosPacket * dp __asm("d1"),
                                                          register LONG res1 __asm("d2"),
                                                          register LONG res2 __asm("d3"));
+static VOID lxa_dos_reply_packet(struct DosPacket *dp, struct MsgPort *from, LONG res1, LONG res2);
+static VOID lxa_dos_fs_packet(struct DosPacket *dp);
 struct DosPacket * _dos_WaitPkt ( register struct DosLibrary * __dos_a6 __asm("a6"));
 
 static BOOL lxa_dos_is_process(const struct Process *process)
@@ -391,7 +393,7 @@ BOOL lxa_dos_try_handle_special_port(struct MsgPort *port, struct Message *messa
     if (port && port == g_lxa_fs_port)
     {
         /* packets to a DosList device's handler: lxa's file system has no
-         * handler process (files are host files); answer the queries */
+         * handler process (files are host files) and answers at once */
         dp = message ? lxa_dos_packet_from_message(message) : NULL;
         if (!dp)
         {
@@ -399,52 +401,7 @@ BOOL lxa_dos_try_handle_special_port(struct MsgPort *port, struct Message *messa
                 ReplyMsg(message);
             return TRUE;
         }
-        switch (dp->dp_Type)
-        {
-            case ACTION_IS_FILESYSTEM:
-                res1 = DOSTRUE;
-                break;
-            /* packets for a file: dp_Arg1 is the handle's fh_Arg1 (the host
-             * file, Phase 237d - Fish asendpacket writes with ACTION_WRITE
-             * to fh_Type) */
-            case ACTION_READ:
-            case ACTION_WRITE:
-            case ACTION_SEEK:
-            {
-                struct FileHandle *tfh = (struct FileHandle *)AllocDosObject(DOS_FILEHANDLE, NULL);
-                struct Process *pme = U_getCurrentProcess();
-                if (!tfh)
-                {
-                    res2 = ERROR_NO_FREE_STORE;
-                    break;
-                }
-                tfh->fh_Func3 = FILE_KIND_REGULAR;
-                tfh->fh_Type = g_lxa_fs_port;
-                tfh->fh_Arg1 = dp->dp_Arg1;
-                if (dp->dp_Type == ACTION_READ)
-                    res1 = _dos_Read(DOSBase, MKBADDR(tfh), (APTR)dp->dp_Arg2, dp->dp_Arg3);
-                else if (dp->dp_Type == ACTION_WRITE)
-                    res1 = _dos_Write(DOSBase, MKBADDR(tfh), (CONST APTR)dp->dp_Arg2, dp->dp_Arg3);
-                else
-                    res1 = _dos_Seek(DOSBase, MKBADDR(tfh), dp->dp_Arg2, dp->dp_Arg3);
-                res2 = pme ? pme->pr_Result2 : 0;
-                tfh->fh_Arg1 = 0;
-                FreeDosObject(DOS_FILEHANDLE, tfh);
-                break;
-            }
-            case ACTION_DISK_INFO:
-            {
-                BPTR l = Lock((STRPTR)"SYS:", SHARED_LOCK);
-                res1 = l ? Info(l, (struct InfoData *)BADDR(dp->dp_Arg1)) : DOSFALSE;
-                if (l)
-                    UnLock(l);
-                break;
-            }
-            default:
-                res2 = ERROR_ACTION_NOT_KNOWN;
-                break;
-        }
-        _dos_ReplyPkt(DOSBase, dp, res1, res2);
+        lxa_dos_fs_packet(dp);
         return TRUE;
     }
 
@@ -619,7 +576,7 @@ struct LocalVar * _dos_FindVar ( register struct DosLibrary * __dos_a6 __asm("a6
  * Returns:
  *   Pointer to the path to use (either the original name if absolute, or resolved if relative)
  */
-static const char *resolve_amiga_path(const char *name, char *resolved)
+static const char *resolve_path_from(BPTR curdir, const char *name, char *resolved)
 {
     if (!name || !resolved) return name;
     
@@ -627,11 +584,10 @@ static const char *resolve_amiga_path(const char *name, char *resolved)
      * (AmigaOS 3.1, probe dos/lockcolon; Fred Fish Seeker locks ":") */
     if (name[0] == ':')
     {
-        struct Process *me = U_getCurrentProcess();
         char cur[256];
         int i = 0, j;
 
-        if (lxa_dos_is_process(me) && me->pr_CurrentDir && NameFromLock(me->pr_CurrentDir, (STRPTR)cur, sizeof(cur)))
+        if (curdir && NameFromLock(curdir, (STRPTR)cur, sizeof(cur)))
         {
             for (j = 0; cur[j] && cur[j] != ':' && i < 250; j++)
                 resolved[i++] = cur[j];
@@ -656,10 +612,6 @@ static const char *resolve_amiga_path(const char *name, char *resolved)
     }
     
     /* It's a relative path - need to resolve against current directory */
-    struct Process *me = U_getCurrentProcess();
-    /* a plain task (it may open a disk library) has no current directory */
-    BPTR curdir = lxa_dos_is_process(me) ? me->pr_CurrentDir : 0;
-    
     if (!curdir) {
         /* No current directory - prefix with SYS: for paths that don't start with / */
         if (name[0] != '/') {
@@ -752,6 +704,198 @@ static const char *resolve_amiga_path(const char *name, char *resolved)
     
     DPRINTF(LOG_DEBUG, "_dos: resolve_amiga_path() resolved: '%s' -> '%s'\n", name - up_count, resolved);
     return resolved;
+}
+
+static const char *resolve_amiga_path(const char *name, char *resolved)
+{
+    struct Process *me = U_getCurrentProcess();
+
+    /* a plain task (it may open a disk library) has no current directory */
+    return resolve_path_from(lxa_dos_is_process(me) ? me->pr_CurrentDir : 0, name, resolved);
+}
+
+/* The object a packet names: a BSTR relative to a lock, whatever stands
+ * before a ':' (dos.library passes the name as the program gave it).
+ * Without a lock it is relative to the root of the handler's volume; lxa has
+ * one handler for all of them, so there the volume's name counts. */
+static const char *lxa_dos_packet_path(BPTR lock, BPTR bname, char *resolved)
+{
+    const UBYTE *b = (const UBYTE *)BADDR(bname);
+    char name[256];
+    LONG i, n = b ? b[0] : 0, start = 0;
+
+    for (i = 0; i < n; i++)
+    {
+        name[i] = b[i + 1];
+        if (lock && name[i] == ':' && !start)
+            start = i + 1;
+    }
+    name[n] = 0;
+    /* the result may be the name itself, which ends with this function */
+    const char *path = resolve_path_from(lock, name + start, resolved);
+    if (path != resolved)
+        strcpy(resolved, path);
+    return resolved;
+}
+
+/* a handler fills in the strings of a FileInfoBlock as BSTRs; dos.library
+ * makes C strings of them for Examine() and ExNext() */
+static VOID lxa_dos_fib_bstr(char *s, LONG size)
+{
+    LONG n = 0, i;
+
+    while (n < size - 1 && s[n])
+        n++;
+    for (i = n; i > 0; i--)
+        s[i] = s[i - 1];
+    s[0] = (char)n;
+}
+
+/*
+ * A packet a program sent to the file system itself, with PutMsg() or DoPkt()
+ * (probe dos/fspacket; Aegis Sonix reads directories that way, Fish
+ * asendpacket writes a file).  Results and errors are the ones of the
+ * dos.library call that would send the packet; the sender's IoErr() stays.
+ */
+static VOID lxa_dos_fs_packet(struct DosPacket *dp)
+{
+    struct Process *me = U_getCurrentProcess();
+    LONG ioerr = lxa_dos_is_process(me) ? me->pr_Result2 : 0;
+    LONG res1 = DOSFALSE, res2 = 0;
+    char path[256];
+
+    switch (dp->dp_Type)
+    {
+        case ACTION_IS_FILESYSTEM:
+            res1 = DOSTRUE;
+            break;
+
+        case ACTION_LOCATE_OBJECT:
+            res1 = emucall2(EMU_CALL_DOS_LOCK, (ULONG)lxa_dos_packet_path(dp->dp_Arg1, dp->dp_Arg2, path), dp->dp_Arg3);
+            if (!res1)
+                res2 = emucall1(EMU_CALL_DOS_LASTERROR, 0);
+            break;
+
+        case ACTION_FREE_LOCK:
+            if (dp->dp_Arg1)
+                emucall1(EMU_CALL_DOS_UNLOCK, dp->dp_Arg1);
+            res1 = DOSTRUE;
+            break;
+
+        case ACTION_COPY_DIR:
+        case ACTION_PARENT:
+            if (dp->dp_Arg1)
+            {
+                res1 = emucall1(dp->dp_Type == ACTION_PARENT ? EMU_CALL_DOS_PARENTDIR : EMU_CALL_DOS_DUPLOCK, dp->dp_Arg1);
+                if (!res1)
+                    res2 = emucall1(EMU_CALL_DOS_LASTERROR, 0);
+            }
+            break;
+
+        case ACTION_EXAMINE_OBJECT:
+        case ACTION_EXAMINE_NEXT:
+        {
+            struct FileInfoBlock *fib = (struct FileInfoBlock *)BADDR(dp->dp_Arg2);
+            BOOL next = dp->dp_Type == ACTION_EXAMINE_NEXT;
+
+            if (dp->dp_Arg1 && fib && emucall2(next ? EMU_CALL_DOS_EXNEXT : EMU_CALL_DOS_EXAMINE, dp->dp_Arg1, (ULONG)fib))
+            {
+                lxa_dos_fib_bstr((char *)fib->fib_FileName, sizeof(fib->fib_FileName));
+                lxa_dos_fib_bstr((char *)fib->fib_Comment, sizeof(fib->fib_Comment));
+                res1 = DOSTRUE;
+            }
+            else
+                res2 = next && dp->dp_Arg1 && fib ? ERROR_NO_MORE_ENTRIES : ERROR_OBJECT_NOT_FOUND;
+            break;
+        }
+
+        case ACTION_FINDINPUT:
+        case ACTION_FINDOUTPUT:
+        case ACTION_FINDUPDATE:
+        {
+            /* the packet types are Open()'s modes */
+            struct FileHandle *fh = (struct FileHandle *)BADDR(dp->dp_Arg1);
+            struct FileHandle before;
+            LONG err;
+
+            if (!fh)
+            {
+                res2 = ERROR_REQUIRED_ARG_MISSING;
+                break;
+            }
+            before = *fh;
+            err = emucall3(EMU_CALL_DOS_OPEN, (ULONG)lxa_dos_packet_path(dp->dp_Arg2, dp->dp_Arg3, path), dp->dp_Type, (ULONG)fh);
+            if (!err && fh->fh_Func3 == FILE_KIND_REGULAR)
+            {
+                fh->fh_Arg2 = before.fh_Arg2;
+                res1 = DOSTRUE;
+            }
+            else
+            {
+                /* (CON:, "*": not this handler's) */
+                res2 = !err ? ERROR_OBJECT_NOT_FOUND : fh->fh_Arg2 ? fh->fh_Arg2 : err;
+                *fh = before;
+            }
+            break;
+        }
+
+        /* packets for an open file: dp_Arg1 is the handle's fh_Arg1, the
+         * host file */
+        case ACTION_READ:
+        case ACTION_WRITE:
+        case ACTION_SEEK:
+        case ACTION_END:
+        {
+            struct FileHandle *fh = (struct FileHandle *)AllocDosObject(DOS_FILEHANDLE, NULL);
+
+            if (!fh)
+            {
+                res2 = ERROR_NO_FREE_STORE;
+                break;
+            }
+            fh->fh_Func3 = FILE_KIND_REGULAR;
+            fh->fh_Type = g_lxa_fs_port;
+            fh->fh_Arg1 = dp->dp_Arg1;
+            SetIoErr(0);
+            if (dp->dp_Type == ACTION_READ)
+                res1 = _dos_Read(DOSBase, MKBADDR(fh), (APTR)dp->dp_Arg2, dp->dp_Arg3);
+            else if (dp->dp_Type == ACTION_WRITE)
+                res1 = _dos_Write(DOSBase, MKBADDR(fh), (CONST APTR)dp->dp_Arg2, dp->dp_Arg3);
+            else if (dp->dp_Type == ACTION_SEEK)
+                res1 = _dos_Seek(DOSBase, MKBADDR(fh), dp->dp_Arg2, dp->dp_Arg3);
+            else
+            {
+                emucall1(EMU_CALL_DOS_CLOSE, (ULONG)fh);
+                res1 = DOSTRUE;
+            }
+            res2 = IoErr();
+            fh->fh_Arg1 = 0;
+            FreeDosObject(DOS_FILEHANDLE, fh);
+            break;
+        }
+
+        case ACTION_INFO:
+            if (dp->dp_Arg1 && dp->dp_Arg2 && emucall2(EMU_CALL_DOS_INFO, dp->dp_Arg1, (ULONG)BADDR(dp->dp_Arg2)))
+                res1 = DOSTRUE;
+            else
+                res2 = ERROR_OBJECT_NOT_FOUND;
+            break;
+
+        case ACTION_DISK_INFO:
+        {
+            BPTR l = Lock((STRPTR)"SYS:", SHARED_LOCK);
+            res1 = l ? Info(l, (struct InfoData *)BADDR(dp->dp_Arg1)) : DOSFALSE;
+            if (l)
+                UnLock(l);
+            break;
+        }
+
+        default:
+            res2 = ERROR_ACTION_NOT_KNOWN;
+            break;
+    }
+    SetIoErr(ioerr);
+    lxa_dos_reply_packet(dp, g_lxa_fs_port, res1, res2);
 }
 
 static BOOL tag_exists(Tag tag, const struct TagItem *tags)
@@ -4769,9 +4913,16 @@ VOID _dos_ReplyPkt ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                                         register LONG res2 __asm("d3"))
 {
     struct Process *me = U_getCurrentProcess();
+
+    lxa_dos_reply_packet(dp, lxa_dos_is_process(me) ? &me->pr_MsgPort : NULL, res1, res2);
+}
+
+/* `from`: the port the handler takes its packets at; the sender finds it in
+ * dp_Port */
+static VOID lxa_dos_reply_packet(struct DosPacket *dp, struct MsgPort *from, LONG res1, LONG res2)
+{
     struct MsgPort *replyport;
     struct Message *msg;
-    struct MsgPort *current_port = NULL;
 
     if (!dp || !dp->dp_Link || !dp->dp_Port)
         return;
@@ -4779,9 +4930,7 @@ VOID _dos_ReplyPkt ( register struct DosLibrary * __dos_a6 __asm("a6"),
     replyport = dp->dp_Port;
     msg = dp->dp_Link;
     lxa_dos_bind_packet_message(dp, msg);
-    if (lxa_dos_is_process(me))
-        current_port = &me->pr_MsgPort;
-    dp->dp_Port = current_port;
+    dp->dp_Port = from;
     dp->dp_Res1 = res1;
     dp->dp_Res2 = res2;
     PutMsg(replyport, msg);

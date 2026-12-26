@@ -679,6 +679,7 @@ typedef struct
 {
     bool     in_use;
     uint32_t fh68k;
+    int      fd;
     dev_t    dev;
     ino_t    ino;
     bool     exclusive;
@@ -699,6 +700,7 @@ static void _open_file_register(uint32_t fh68k, int fd, bool exclusive)
         {
             g_open_files[i].in_use = true;
             g_open_files[i].fh68k = fh68k;
+            g_open_files[i].fd = fd;
             g_open_files[i].dev = st.st_dev;
             g_open_files[i].ino = st.st_ino;
             g_open_files[i].exclusive = exclusive;
@@ -717,12 +719,19 @@ static open_file_entry_t *_open_file_find(uint32_t fh68k)
     return NULL;
 }
 
-static void _open_file_unregister(uint32_t fh68k)
+/* Returns the handle the file was opened with: ACTION_END names only the
+ * host file (Phase 279). */
+static uint32_t _open_file_unregister(uint32_t fh68k, int fd)
 {
-    open_file_entry_t *entry = _open_file_find(fh68k);
-
-    if (entry)
-        entry->in_use = false;
+    for (int i = 0; i < MAX_OPEN_FILES; i++)
+    {
+        if (g_open_files[i].in_use && g_open_files[i].fd == fd)
+        {
+            g_open_files[i].in_use = false;
+            return g_open_files[i].fh68k;
+        }
+    }
+    return fh68k;
 }
 
 /* true when an access of the given kind to (dev, ino) collides with an
@@ -2220,8 +2229,7 @@ int _dos_close (uint32_t fh68k)
 
     int fd = m68k_read_memory_32 (fh68k+36);
 
-    _record_lock_release_all(fh68k);
-    _open_file_unregister(fh68k);
+    _record_lock_release_all(_open_file_unregister(fh68k, fd));
 
     /* console handles ("*", CONSOLE:, Input()/Output()) share the host's
      * stdin/stdout/stderr: closing them must not close the emulator's own */
@@ -2710,7 +2718,9 @@ int _dos_examine(uint32_t lock_id, uint32_t fib68k)
     /* Fill the FileInfoBlock */
     m68k_write_memory_32(fib68k + FIB_fib_DiskKey, (uint32_t)st.st_ino);
     
-    int32_t type = is_root ? ST_ROOT : S_ISDIR(st.st_mode) ? ST_USERDIR : ST_FILE;
+    /* the RAM handler calls its root an ordinary directory (AmigaOS 3.1,
+     * probe dos/fspacket) */
+    int32_t type = is_root && strcmp(volname, "Ram Disk") ? ST_ROOT : S_ISDIR(st.st_mode) ? ST_USERDIR : ST_FILE;
     m68k_write_memory_32(fib68k + FIB_fib_DirEntryType, type);
     m68k_write_memory_32(fib68k + FIB_fib_EntryType, type);
     
