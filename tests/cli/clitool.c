@@ -116,6 +116,23 @@ static LONG frame(void)
     return 0;
 }
 
+/* a task that crashes; the server it has added goes on */
+static struct Interrupt s_server;
+
+static LONG no_frame(void)
+{
+    return 0;
+}
+
+static void crash_with_server(void)
+{
+    s_server.is_Node.ln_Type = NT_INTERRUPT;
+    s_server.is_Node.ln_Name = (char *)"helper";
+    s_server.is_Code = (void (*)())no_frame;
+    AddIntServer(INTB_VERTB, &s_server);
+    crash();
+}
+
 static BPTR s_out;
 
 static void helper(void)
@@ -217,6 +234,15 @@ int main(int argc, char **argv)
         if (CreateNewProc(tags))
             Wait(SIGBREAKF_CTRL_F);
         RemIntServer(INTB_VERTB, &server);
+        return 7;
+    }
+    if (!strcmp(deed, "crashed-helpers-server"))    /* nobody will wake this one */
+    {
+        static struct TagItem tags[] = {{NP_Entry, (ULONG)crash_with_server}, {NP_Name, (ULONG)"helper"},
+                                        {TAG_DONE, 0}};
+
+        if (CreateNewProc(tags))
+            Wait(SIGBREAKF_CTRL_F);
         return 7;
     }
     if (!strcmp(deed, "waitforchar"))           /* a helper says something meanwhile */

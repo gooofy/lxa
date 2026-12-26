@@ -37,6 +37,9 @@ uint32_t lxa_cli_address_offset(void);
 /* the program has been loaded, runs as `task`; a task has crashed */
 void lxa_cli_loaded(uint32_t task);
 void lxa_cli_crashed(uint32_t task, bool everything);
+
+/* the running task has added an interrupt server */
+void lxa_cli_server(uint32_t server);
 const char *lxa_cli_task_name(uint32_t task);
 
 /* Called while no task is ready.  A crashed task never ends, and what waits

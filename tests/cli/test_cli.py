@@ -213,6 +213,11 @@ class CliTest(unittest.TestCase):
         self.tool()
         self.fails(7, b"", "clitool", "crashed-helper-server")
 
+    def test_the_interrupt_server_of_a_crashed_task(self):
+        """It still runs, but nobody waits for it."""
+        self.tool()
+        self.fails(139, b"helper crashed: divide by zero", "clitool", "crashed-helpers-server")
+
     def test_a_crash_beside_a_window(self):
         """The program waits for its user, who can still act; without a
         display nobody can."""

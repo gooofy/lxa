@@ -447,6 +447,10 @@ int op_illg(int level)
             m68k_set_reg(M68K_REG_D0, lxa_cli_address_offset());
             break;
 
+        case EMU_CALL_INT_SERVER:
+            lxa_cli_server(m68k_get_reg(NULL, M68K_REG_D1));
+            break;
+
         case EMU_CALL_CLIP_ENABLED:
             m68k_set_reg(M68K_REG_D0, clip_enabled());
             break;

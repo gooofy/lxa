@@ -1723,6 +1723,7 @@ void _exec_AddIntServer ( register struct ExecBase * SysBase __asm("a6"),
 
     Disable();
     exec_add_interrupt_server(SysBase, ___intNumber, ___interrupt);
+    emucall1(EMU_CALL_INT_SERVER, (ULONG)___interrupt);
     Enable();
 }
 

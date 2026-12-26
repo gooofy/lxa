@@ -225,14 +225,57 @@ const char *lxa_cli_task_name(uint32_t task)
     return len ? name : own ? _mgetstr(own) : "?";
 }
 
-/* an interrupt server may signal a task; lxa has none of its own */
+/* which task has added an interrupt server */
+static struct server
+{
+    uint32_t server, task;
+} *s_servers;
+static size_t s_num_servers;
+
+void lxa_cli_server(uint32_t server)
+{
+    uint32_t task = m68k_read_memory_32(m68k_read_memory_32(4) + EXECBASE_THISTASK);
+    struct server *more;
+    size_t i;
+
+    if (g_library_mode)
+        return;
+    for (i = 0; i < s_num_servers && s_servers[i].server != server; i++)
+        ;
+    if (i == s_num_servers)
+    {
+        more = realloc(s_servers, (i + 1) * sizeof(*more));
+        if (!more)
+            return;
+        s_servers = more;
+        s_num_servers++;
+    }
+    s_servers[i] = (struct server){server, task};
+}
+
+static bool is_of_held_task(uint32_t server)
+{
+    for (size_t i = 0; i < s_num_servers; i++)
+        if (s_servers[i].server == server)
+            return lxa_is_held_task(s_servers[i].task);
+    return false;
+}
+
+/* An interrupt server may signal a task, its own above all: that of a crashed
+ * task does not count.  lxa has none. */
 static bool has_interrupt_servers(uint32_t sysbase)
 {
     static const int chains[] = {3, 5, 13};     /* INTB_PORTS, INTB_VERTB, INTB_EXTER */
 
     for (size_t i = 0; i < sizeof(chains) / sizeof(chains[0]); i++)
-        if (!is_list_empty(m68k_read_memory_32(sysbase + EXECBASE_INTVECTS + 12 * chains[i])))
-            return true;
+    {
+        uint32_t node = m68k_read_memory_32(m68k_read_memory_32(sysbase + EXECBASE_INTVECTS + 12 * chains[i]));
+        uint32_t next;
+
+        for (; (next = m68k_read_memory_32(node)); node = next)
+            if (!is_of_held_task(node))
+                return true;
+    }
     return false;
 }
 
