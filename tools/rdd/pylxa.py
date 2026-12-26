@@ -99,43 +99,38 @@ class Lxa:
             raise RuntimeError("lxa_init failed")
         self._open = True
         # same standard assigns as the GTest fixtures (tests/drivers/lxa_test.h)
-        samples = os.path.join(self.build, "target", "samples", "Samples")
         # LXA_SYSTEM_DIR: a system directory the caller made for untrusted
         # programs (mass runs); what installers write into its LIBS: stays
         # for the next session
         shared = os.environ.get("LXA_SYSTEM_DIR")
         system = shared or SYSTEM
-        sysbuild = os.path.join(self.build, "target", "sys")
         self._keep = home is not None
         self._tmp = home or tempfile.mkdtemp(prefix="pylxa-")
         # SYS: (the boot volume "System") is laid out like the reference's
-        # Workbench 3.1 partition: a private root directory whose drawers
-        # link to lxa's built files (C, System, Tests ...) or are private
-        # (S, Libs, Prefs/Env-Archive = ENVARC:): programs write their
-        # settings and libraries there, and nothing may write into the
-        # checked-in share/lxa/System, so no path leads to it.
-        # The samples and the built sys tree follow as further SYS: paths,
-        # so SYS:SimpleGad and the names of their files (System:C/List)
-        # resolve as before.
+        # Workbench 3.1 partition.  Everything in it is a copy of this
+        # session: programs write their settings and libraries there, and
+        # delete or replace what they find, so no path may lead to the
+        # checked-in share/lxa/System or into the build tree.
+        # The samples (and with LXA_SYSTEM_DIR lxa's disk libraries) follow
+        # as further SYS: paths, so SYS:SimpleGad resolves.
         root = os.path.join(self._tmp, "SYS")
         ram = os.path.join(self._tmp, "RAM")
+        built = os.path.join(self._tmp, "BUILT")
+        samples = os.path.join(built, "Samples")
         self.first_session = not os.path.isdir(root)
-        disklibs = os.path.join(sysbuild, "Libs")   # lxa's disk libraries
         if self.first_session:
-            self._make_sys(root, system, shared, sysbuild, samples, disklibs)
+            self._make_sys(root, system, shared, built)
             for d in ("T", "ENV"):
                 os.makedirs(os.path.join(ram, d))
         self.assign("SYS", root)
         self.assign_add("SYS", samples)
-        if shared:
-            self.assign_add("SYS", shared)
-        if os.path.isdir(sysbuild):
-            self.assign_add("SYS", sysbuild)
         libs = os.path.join(system if shared else root, "Libs")
         self.assign("LIBS", libs)
-        if shared and os.path.isdir(disklibs):
-            self.assign_add("LIBS", disklibs)
-        self.assign("C", os.path.join(sysbuild, "C"))
+        if shared:
+            self.assign_add("SYS", shared)
+            self.assign_add("SYS", os.path.join(built, "sys"))
+            self.assign_add("LIBS", os.path.join(built, "sys", "Libs"))
+        self.assign("C", os.path.join(root, "C"))
         for name, rel in (("S", "S"), ("REXX", "S"), ("L", "L"), ("DEVS", "Devs"), ("ENVARC", "Prefs/Env-Archive")):
             self.assign(name, os.path.join(root, rel))
         apps = apps or os.environ.get("LXA_APPS") or os.path.normpath(os.path.join(ROOT, "..", "lxa-apps"))
@@ -154,27 +149,38 @@ class Lxa:
             self.assign(name, path)
         self._text_cb = None
 
-    @staticmethod
-    def _make_sys(root, system, shared, sysbuild, samples, disklibs):
-        """The private root of SYS:."""
+    def _make_sys(self, root, system, shared, built):
+        """The private root of SYS:, and the private copies in `built`."""
+        target = os.path.join(self.build, "target")
+        sysbuild = os.path.join(target, "sys")
+        disklibs = os.path.join(sysbuild, "Libs")   # lxa's disk libraries
+        samples = os.path.join(built, "Samples")
         os.makedirs(root)
-        links = {"C": os.path.join(sysbuild, "C"), "System": os.path.join(sysbuild, "System"),
-                 "Tests": os.path.join(samples, "Tests"), "Rexxc": os.path.join(sysbuild, "Rexxc")}
+        os.makedirs(samples)
+
+        def copy(source, to):
+            if os.path.isdir(source):
+                shutil.copytree(source, to, dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.d"))
+
+        copy(os.path.join(target, "samples", "Samples"), samples)
         copies = {"S": [os.path.join(system, "S")], "Fonts": [os.path.join(system, "Fonts")]}
+        for name in ("C", "System", "Rexxc"):
+            copies[name] = [os.path.join(sysbuild, name)]
+        links = {"Tests": os.path.join(samples, "Tests")}
         if shared:
             links["Libs"] = os.path.join(shared, "Libs")
+            copy(disklibs, os.path.join(built, "sys", "Libs"))
         else:
             copies["Libs"] = [disklibs, os.path.join(system, "Libs")]
         for name in ("C", "Classes", "Devs", "Expansion", "Fonts", "L", "Libs", "Locale", "Prefs",
                      "Rexxc", "S", "Storage", "System", "T", "Tests", "Tools", "Utilities", "WBStartup"):
-            target = links.get(name)
-            if target and os.path.isdir(target):
-                os.symlink(target, os.path.join(root, name))
+            link = links.get(name)
+            if link and os.path.isdir(link):
+                os.symlink(link, os.path.join(root, name))
             elif name != "Tests":
                 os.makedirs(os.path.join(root, name))
                 for source in copies.get(name, []):
-                    if os.path.isdir(source):
-                        shutil.copytree(source, os.path.join(root, name), dirs_exist_ok=True)
+                    copy(source, os.path.join(root, name))
         # the drawers of a Workbench 3.1 DEVS: (Fish KeyMapEd locks DEVS:Keymaps)
         for sub in ("DataTypes", "DOSDrivers", "Keymaps", "Monitors", "Printers"):
             os.makedirs(os.path.join(root, "Devs", sub))

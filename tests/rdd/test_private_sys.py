@@ -1,5 +1,6 @@
-"""pylxa's S: and LIBS: are private: what a program writes there never
-reaches the checked-in share/lxa/System, and the next run is a first start."""
+"""pylxa's SYS: is private: what a program writes, replaces or deletes there
+never reaches the checked-in share/lxa/System or the build tree, and the next
+run is a first start."""
 import os
 import shutil
 import sys
@@ -8,6 +9,7 @@ import unittest
 from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+BUILD = os.path.abspath(os.environ.get("LXA_BUILD", os.path.join(ROOT, "build")))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 from rdd import pylxa  # noqa: E402
@@ -62,6 +64,46 @@ class PrivateSys(unittest.TestCase):
                 run("C:Copy", "S:Startup-Sequence GADGETS:mine.gadget")
                 self.assertIn("mine.gadget", os.listdir(os.path.join(libs, "gadgets")))
             self.assertEqual(files(), before)
+
+    def test_the_build_tree_is_out_of_reach(self):
+        """Every Delete runs twice: behind the private file there is no other."""
+        with tempfile.TemporaryDirectory() as d:
+            build = os.path.join(d, "build")        # a copy, so that a failure harms nothing
+            os.makedirs(os.path.join(build, "target"))
+            for name in ("host", os.path.join("target", "rom")):
+                os.symlink(os.path.join(BUILD, name), os.path.join(build, name))
+            target = os.path.join(build, "target")
+            for name in ("sys", "samples"):
+                shutil.copytree(os.path.join(BUILD, "target", name), os.path.join(target, name),
+                                ignore=shutil.ignore_patterns("regina", "CMakeFiles"))
+            shared = os.path.join(d, "System")
+            shutil.copytree(os.path.join(ROOT, "share", "lxa", "System"), shared)
+
+            def files():
+                return {os.path.relpath(os.path.join(p, n), target): os.stat(os.path.join(p, n)).st_mtime_ns
+                        for p, _dirs, names in os.walk(target) for n in names}
+
+            before = files()
+            victims = ["SYS:Libs/asl.library", "LIBS:locale.library", "C:List", "SYS:C/Type",
+                       "SYS:System/RexxMast", "SYS:Rexxc/RX", "SYS:SimpleGad", "SYS:Tests/Dos/NoFastMem"]
+            for i, system in enumerate((None, shared)):
+                with mock.patch.dict(os.environ):
+                    os.environ.pop("LXA_SYSTEM_DIR", None)
+                    if system:
+                        os.environ["LXA_SYSTEM_DIR"] = system
+                    home = os.path.join(d, "home%d" % i)
+                    for again in (False, True):
+                        with Lxa(build=build, home=home) as lxa:
+                            lxa.run("C:Delete", " ".join(victims))
+                            self.assertTrue(lxa.wait_exit(20000))
+                            if again:
+                                self.assertEqual(lxa.output(), "No file to delete\n")
+                            for v in [] if again else victims:
+                                self.assertIn(v + "  Deleted", lxa.output())
+                    with Lxa(build=build, home=home) as lxa:
+                        lxa.run("C:Copy", "S:Startup-Sequence C:Type")
+                        self.assertTrue(lxa.wait_exit(20000))
+                self.assertEqual(files(), before)
 
 
 if __name__ == "__main__":
