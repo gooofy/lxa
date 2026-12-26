@@ -1,0 +1,23 @@
+# lxa opens what the original wrote: hallo-ppage-ref is the document that
+# Professional Page saved on AmigaOS 3.1 in workflow-professionalpage4
+# (snapshot saved).
+name: workflow-professionalpage4-refsource
+app:
+  manifest: ProfessionalPage4
+  writable: true
+  seed: {"PPage4.0/hallo": "tests/scenarios/workflows/data/hallo-ppage-ref"}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "Select Screen Mode", timeout: 30000}
+  - frames: 100
+  - click: {window: "Select Screen Mode", gadget_id: 1}     # OK
+  - wait_window: {title: "*", timeout: 60000}
+  - frames: 500
+  - menu: "Project/Open"
+  - frames: 200
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "hallo\n"
+  - frames: 300
+  - snapshot: loaded
+  - quit

@@ -1,0 +1,31 @@
+# lxa opens what the original wrote: hallo-beckertext-ref is the document that
+# BeckerText saved on AmigaOS 3.1 in workflow-beckertext2 (snapshot saved).  About the
+# ruler see there.
+name: workflow-beckertext2-refsource
+app:
+  manifest: BTII
+  writable: true
+  seed: {"hallo.txt": "tests/scenarios/workflows/data/hallo-beckertext-ref"}
+fonts: wb31
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "BECKERtext II", timeout: 30000}
+  - frames: 300
+  - menu: " Projekt/ Laden..."
+  - frames: 100
+  - click: {xy: [300, 85]}
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "hallo.txt\n"
+  - frames: 20
+  - click: {xy: [520, 117]}
+  - frames: 100
+  - snapshot:
+      name: loaded
+      when_pixel: {xy: [78, 52], pen: 6}
+      hide: [{xy: [78, 42], size: [2, 7], why: "blinks in the ruler, not with the cursor"}]
+  - menu: " Projekt/ Ende"
+  - frames: 100
+  - click: {xy: [218, 164]}
+  - frames: 100
+  - quit

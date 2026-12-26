@@ -1,0 +1,72 @@
+# Final Writer: type, change the font and the style, save, start again and open
+# the document.  The program has file requesters of its own (no asl).  Return
+# in a requester only goes to the next field, so the buttons are clicked.
+# Font names are PostScript fonts of the package: Courier_BoldItalic is the
+# third of the list; the U in the gadget bar underlines what is typed next.
+name: workflow-finalwriter
+app: {manifest: FinalWriter_D, writable: true}
+fonts: wb31
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "Final Writer", timeout: 30000}
+  - frames: 100
+  - click: {xy: [416, 150]}                 # OK: a screen of its own
+  - wait_window: {title: "Unbenannt", timeout: 30000}
+  - frames: 400
+  - type: "hallo lxa\n"
+  - frames: 100
+  - menu: "Layout/Font..."
+  - frames: 100
+  - click: {xy: [150, 91]}                  # Courier_BoldItalic
+  - frames: 50
+  - click: {xy: [157, 172]}                 # OK
+  - frames: 100
+  - type: "Courier\n"
+  - frames: 100
+  - click: {xy: [366, 29]}                  # U
+  - type: "unterstrichen\n"
+  - frames: 100
+  - snapshot: {name: typed, hide: [{xy: [499, 236], size: [7, 9], why: "minute of the clock"}]}
+  - menu: "Projekt/Sichern/Sichern als..."
+  - frames: 100
+  - key: {rawkey: 0x32, qualifier: 128}     # Amiga-X empties the field
+  - type: "hallo\n"
+  - frames: 50
+  - click: {xy: [80, 172]}                  # Sichern
+  - frames: 200
+  - snapshot:
+      name: saved
+      hide: [{xy: [499, 236], size: [7, 9], why: "minute of the clock"}]
+      files:
+        - path: FWDocs/hallo
+          ignore:
+            - {offset: 14880, length: 8, why: "two pointers: the program writes its structures as they are in memory"}
+            - {offset: 14918, length: 6, why: "a count and a pointer"}
+            - {offset: 14932, length: 4, why: "pointer"}
+            - {offset: 15000, length: 28, why: "seven pointers"}
+            - {offset: 15032, length: 8, why: "two pointers"}
+            - {offset: 15082, length: 24, why: "pointers and a count"}
+            - {offset: 15128, length: 4, why: "pointer"}
+            - {offset: 15136, length: 8, why: "two pointers"}
+            - {offset: 15148, length: 4, why: "pointer"}
+            - {offset: 15156, length: 4, why: "pointer"}
+            - {offset: 15176, length: 8, why: "two pointers"}
+            - {offset: 15188, length: 4, why: "pointer"}
+            - {offset: 15634, length: 12, why: "three pointers"}
+  - menu: "Projekt/Verlassen"
+  - frames: 100
+  - restart
+  - wait_window: {title: "Final Writer", timeout: 30000}
+  - frames: 100
+  - click: {xy: [416, 150]}
+  - wait_window: {title: "Unbenannt", timeout: 30000}
+  - frames: 400
+  - menu: "Projekt/Öffnen/Dokument..."
+  - frames: 100
+  - click: {xy: [150, 49]}                  # the only document
+  - frames: 50
+  - click: {xy: [157, 172]}
+  - frames: 300
+  - snapshot: {name: reloaded, hide: [{xy: [499, 236], size: [7, 9], why: "minute of the clock"}]}
+  - quit

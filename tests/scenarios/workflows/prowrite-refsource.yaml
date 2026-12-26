@@ -1,0 +1,23 @@
+# lxa opens what the original wrote: hallo-prowrite-ref is the document that
+# ProWrite saved on AmigaOS 3.1 in workflow-prowrite (snapshot saved).
+name: workflow-prowrite-refsource
+app:
+  manifest: ProWrite
+  writable: true
+  seed: {"hallo": "tests/scenarios/workflows/data/hallo-prowrite-ref"}
+fonts: wb31
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "Untitled", timeout: 30000}
+  - frames: 100
+  - menu: " Project/Open..."
+  - frames: 100
+  - click: {xy: [220, 103]}                 # hallo
+  - frames: 20
+  - click: {xy: [430, 160]}                 # Open
+  - frames: 100
+  - menu: " Edit/Select All"
+  - frames: 50
+  - snapshot: loaded
+  - quit

@@ -1,0 +1,66 @@
+# BeckerText II: type, change the format to bold, save, start again and open the
+# document.  The program has file requesters of its own (no asl).  Its menu
+# titles and items begin with a blank, and Ende asks for a confirmation.
+name: workflow-beckertext2
+app: {manifest: BTII, writable: true}
+fonts: wb31
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "BECKERtext II", timeout: 30000}
+  - frames: 300
+  - type: "hallo lxa\nnormal"
+  - menu: " Format/ Zeichenformat..."
+  - frames: 100
+  - click: {xy: [345, 104]}                 # Fett
+  - click: {xy: [508, 174]}                 # OK
+  - frames: 50
+  - type: " und fett\n"
+  - frames: 50
+  - snapshot:                             # the cursor blinks
+      name: typed
+      when_pixel: {xy: [78, 76], pen: 6}
+      hide: [{xy: [78, 42], size: [2, 7], why: "blinks in the ruler, not with the cursor"}]
+  - menu: " Projekt/ Sichern unter.../ BECKERtext"
+  - frames: 100
+  - click: {xy: [300, 85]}                  # Datei
+  - key: {rawkey: 0x32, qualifier: 128}     # Amiga-X empties the field
+  - type: "hallo.txt\n"
+  - frames: 20
+  - click: {xy: [520, 117]}                 # OK
+  - frames: 100
+  - snapshot:
+      name: saved
+      when_pixel: {xy: [78, 76], pen: 6}
+      hide: [{xy: [78, 42], size: [2, 7], why: "blinks in the ruler, not with the cursor"}]
+      files:
+        - path: hallo.txt
+          ignore:
+            - {offset: 627, length: 2, why: "differs from run to run (style sheet STANDARD1)"}
+            - {offset: 632, length: 2, why: "the same"}
+            - {offset: 653, length: 2, why: "the same"}
+            - {offset: 658, length: 2, why: "the same"}
+  - menu: " Projekt/ Ende"
+  - frames: 100
+  - click: {xy: [218, 164]}                 # Beenden
+  - frames: 100
+  - restart
+  - wait_window: {title: "BECKERtext II", timeout: 30000}
+  - frames: 300
+  - menu: " Projekt/ Laden..."
+  - frames: 100
+  - click: {xy: [300, 85]}
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "hallo.txt\n"
+  - frames: 20
+  - click: {xy: [520, 117]}
+  - frames: 100
+  - snapshot:
+      name: reloaded
+      when_pixel: {xy: [78, 52], pen: 6}
+      hide: [{xy: [78, 42], size: [2, 7], why: "blinks in the ruler, not with the cursor"}]
+  - menu: " Projekt/ Ende"
+  - frames: 100
+  - click: {xy: [218, 164]}
+  - frames: 100
+  - quit

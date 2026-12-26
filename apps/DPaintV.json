@@ -5,10 +5,14 @@
     "description": "Electronic Arts' bitmap paint program",
     "executable": "bin/DPaintV/DPaint",
     "assigns": {
+        "DPaintV": "bin/DPaintV",
         "LIBS": "bin/DPaintV/Libs"
     },
     "libraries": ["rexxsyslib.library"],
     "requirements": {"graphics": true, "intuition": true, "kickstart_version": 37, "profile": "aga"},
     "test": {"timeout": 20, "expected_returncode": 0, "args": ""},
-    "notes": ["Probes display modes at startup (Screen Format dialog)"]
+    "notes": [
+        "Probes display modes at startup (Screen Format dialog)",
+        "Its file requesters start in DPaintV:Picture: without the assign AmigaOS asks for the volume"
+    ]
 }

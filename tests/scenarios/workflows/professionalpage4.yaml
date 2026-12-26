@@ -1,0 +1,69 @@
+# Professional Page 4: choose the screen mode (only the first start asks), make a
+# page with a text box, type into it, save, start again and open the document.
+# The program has file requesters of its own (no asl).  Save as only opens with
+# the pointer tool.  Shadows of closed requesters stay on the page: that is what
+# AmigaOS 3.1 shows.
+name: workflow-professionalpage4
+app: {manifest: ProfessionalPage4, writable: true}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "Select Screen Mode", timeout: 30000}
+  - frames: 100
+  - click: {window: "Select Screen Mode", gadget_id: 1}     # OK
+  - wait_window: {title: "*", timeout: 60000}
+  - frames: 500
+  - menu: "Page/Create/from Default   cN"
+  - frames: 200
+  - snapshot: format
+  - click: {xy: [215, 162]}                 # OK
+  - frames: 200
+  - menu: "Preferences/Magnification/100%"
+  - frames: 200
+  - click: {xy: [592, 65]}                  # text tool
+  - click: {xy: [300, 120]}
+  - frames: 50
+  - menu: "Type/Size/36"
+  - frames: 50
+  - type: "hallo lxa"
+  - frames: 100
+  - click: {xy: [622, 37]}                  # pointer
+  - frames: 100
+  - snapshot: typed
+  - menu: "Project/Save as"
+  - frames: 200
+  - key: {rawkey: 0x32, qualifier: 128}     # Amiga-X empties the field
+  - type: "hallo\n"
+  - frames: 200
+  - snapshot:
+      name: saved
+      files:
+        - path: PPage4.0/hallo
+          ignore:
+            - {offset: 1108, length: 4, why: "pointer: the program writes its structure as it is in memory"}
+            - {offset: 1360, length: 2, why: "low half of the time the document was made"}
+            - {offset: 1364, length: 2, why: "low half of the time it was saved"}
+            - {offset: 1372, length: 4, why: "count that goes on with the time"}
+            - {offset: 1506, length: 4, why: "count that goes on with the time"}
+            - {offset: 1640, length: 4, why: "count that goes on with the time"}
+            - {offset: 1774, length: 4, why: "count that goes on with the time"}
+            - {offset: 1794, length: 4, why: "pointer"}
+            - {offset: 1908, length: 4, why: "count that goes on with the time"}
+            - {offset: 1920, length: 4, why: "pointer"}
+            - {offset: 2012, length: 4, why: "pointer"}
+            - {offset: 2104, length: 4, why: "pointer"}
+            - {offset: 2230, length: 4, why: "count that goes on with the time"}
+            - {offset: 2345, length: 8, why: "two of these counts"}
+  - menu: "Project/Quit"
+  - frames: 200
+  - restart
+  - wait_window: {title: "*", timeout: 60000}
+  - frames: 500
+  - menu: "Project/Open"
+  - frames: 200
+  - snapshot: open
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "hallo\n"
+  - frames: 300
+  - snapshot: reloaded
+  - quit

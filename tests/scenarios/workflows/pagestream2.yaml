@@ -1,0 +1,106 @@
+# PageStream 2.1: register the fonts of PSFonts, make a page, put text and a box
+# on it, save, start again and open the document.  The program has file
+# requesters of its own (no asl).
+#
+# The font manager keeps nothing: the fonts are registered again after the
+# restart, before the document needs them.  The typeface is chosen with the
+# text tool placed on the page: chosen before that, the program stops for good
+# at the first letter typed (AmigaOS 3.1).  "Fonts/Points" has a slash and is no
+# path for `menu`, hence the drag.
+name: workflow-pagestream2
+app: {manifest: PageStream2, writable: true}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "*", timeout: 60000}
+  - frames: 400
+  - menu: "File/New"
+  - frames: 50
+  - click: {xy: [272, 339]}                 # OK: letter size
+  - frames: 100
+  - click: {xy: [592, 36]}                  # text tool
+  - click: {xy: [60, 80]}
+  - frames: 50
+  - press: {xy: [230, 4], button: R}        # Style, Fonts/Points
+  - move: {xy: [240, 15]}
+  - release: {xy: [240, 15], button: R}
+  - frames: 100
+  - click: {xy: [149, 337]}                 # Manager
+  - frames: 50
+  - click: {xy: [120, 218]}                 # PSFonts
+  - frames: 20
+  - click: {xy: [383, 328]}                 # Update
+  - frames: 100
+  - click: {xy: [504, 328]}                 # Exit
+  - frames: 100
+  - click: {xy: [100, 268]}                 # Cour
+  - frames: 20
+  - click: {xy: [525, 298]}                 # 36
+  - frames: 20
+  - snapshot: fonts
+  - click: {xy: [288, 339]}                 # OK
+  - frames: 50
+  - type: "hallo lxa"
+  - frames: 100
+  - click: {xy: [593, 101]}                 # box: two clicks
+  - click: {xy: [60, 200]}
+  - move: {xy: [150, 250]}
+  - frames: 10
+  - click: {xy: [250, 300]}
+  - frames: 50
+  - snapshot: drawn
+  - menu: "File/Save As..."
+  - frames: 100
+  - click: {xy: [350, 339]}                 # File
+  - key: {rawkey: 0x32, qualifier: 128}     # Amiga-X empties the field
+  - type: "hallo"
+  - frames: 20
+  - click: {xy: [472, 299]}                 # OK
+  - frames: 100
+  - snapshot:
+      name: saved
+      files:
+        - path: PageStream2/Documents/hallo
+          ignore:
+            - {offset: 250, length: 4, why: "differs from run to run"}
+            - {offset: 656, length: 4, why: "pointer: the program writes its structure as it is in memory"}
+            - {offset: 704, length: 12, why: "pointer, count, pointer"}
+            - {offset: 722, length: 12, why: "three pointers"}
+            - {offset: 754, length: 8, why: "memory that the program never set"}
+  - menu: "File/Quit"
+  - frames: 100
+  - restart
+  - wait_window: {title: "*", timeout: 60000}
+  - frames: 400
+  - menu: "File/New"
+  - frames: 50
+  - click: {xy: [272, 339]}
+  - frames: 100
+  - click: {xy: [592, 36]}
+  - click: {xy: [60, 80]}
+  - frames: 50
+  - press: {xy: [230, 4], button: R}
+  - move: {xy: [240, 15]}
+  - release: {xy: [240, 15], button: R}
+  - frames: 100
+  - click: {xy: [149, 337]}
+  - frames: 50
+  - click: {xy: [120, 218]}
+  - frames: 20
+  - click: {xy: [383, 328]}
+  - frames: 100
+  - click: {xy: [504, 328]}
+  - frames: 100
+  - click: {xy: [376, 339]}                 # Cancel
+  - frames: 50
+  - menu: "File/Open"
+  - frames: 100
+  - click: {xy: [350, 339]}
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "hallo"
+  - frames: 20
+  - snapshot: open
+  - click: {xy: [472, 299]}
+  - frames: 200
+  - snapshot: reloaded
+  - quit

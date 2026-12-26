@@ -1,0 +1,24 @@
+# lxa opens what the original wrote: hallo-finalwriter-ref is the document that
+# Final Writer saved on AmigaOS 3.1 in workflow-finalwriter (snapshot saved).
+name: workflow-finalwriter-refsource
+app:
+  manifest: FinalWriter_D
+  writable: true
+  seed: {"FWDocs/hallo": "tests/scenarios/workflows/data/hallo-finalwriter-ref"}
+fonts: wb31
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "Final Writer", timeout: 30000}
+  - frames: 100
+  - click: {xy: [416, 150]}
+  - wait_window: {title: "Unbenannt", timeout: 30000}
+  - frames: 400
+  - menu: "Projekt/Öffnen/Dokument..."
+  - frames: 100
+  - click: {xy: [150, 49]}                  # the only document
+  - frames: 50
+  - click: {xy: [157, 172]}
+  - frames: 300
+  - snapshot: {name: loaded, hide: [{xy: [499, 236], size: [7, 9], why: "minute of the clock"}]}
+  - quit

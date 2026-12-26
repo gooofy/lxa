@@ -1,0 +1,54 @@
+# ProWrite: type, change the font and the style, save, start again and open the
+# document.  The program has file requesters of its own (no asl).  Its menu
+# titles and items begin with a blank.  Everything is selected in the
+# snapshots: without a selection the cursor blinks, and it is drawn so slowly
+# that a snapshot may have half of it.
+name: workflow-prowrite
+app: {manifest: ProWrite, writable: true}
+fonts: wb31
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "Untitled", timeout: 30000}
+  - frames: 100
+  - type: "hallo lxa\n"
+  - menu: " Format/Font/Helvetica-12"
+  - type: "Helvetica "
+  - menu: " Format/Style/Bold"
+  - type: "fett "
+  - menu: " Format/Style/Italic"
+  - type: "und kursiv\n"
+  - frames: 50
+  - menu: " Edit/Select All"                # and the cursor no longer blinks
+  - frames: 50
+  - snapshot: typed
+  - menu: " Project/Save As..."
+  - frames: 100
+  - type: "hallo\n"
+  - frames: 100
+  - snapshot:
+      name: saved
+      files:
+        - path: hallo
+          ignore:
+            - {offset: 24, length: 8, why: "time of day the document was made"}
+            - {offset: 36, length: 8, why: "time of day it was saved"}
+            - {offset: 146, length: 4, why: "pointer: the program writes its structure as it is in memory"}
+            - {offset: 174, length: 16, why: "four pointers"}
+            - {offset: 206, length: 20, why: "five pointers"}
+            - {offset: 230, length: 16, why: "four pointers"}
+  - menu: " Project/Quit"
+  - frames: 100
+  - restart
+  - wait_window: {title: "Untitled", timeout: 30000}
+  - frames: 100
+  - menu: " Project/Open..."
+  - frames: 100
+  - click: {xy: [220, 103]}                 # hallo
+  - frames: 20
+  - click: {xy: [430, 160]}                 # Open
+  - frames: 100
+  - menu: " Edit/Select All"
+  - frames: 50
+  - snapshot: reloaded
+  - quit

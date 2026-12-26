@@ -1,0 +1,39 @@
+# lxa opens what the original wrote: hallo-ref.iff is the picture that Deluxe
+# Paint V saved on AmigaOS 3.1 in workflow-dpaint5 (snapshot saved).
+#
+# The picture is loaded through asl's file requester.  lxa's has its File field
+# at another place and does not activate it, where workflow-dpaint5 stops.
+# Here the steps click into the field and type the name twice, at lxa's place
+# and at the original's: in each requester one of the two reaches nothing.
+# The name has no letter that is the shortcut of a button (hallo has: o).
+name: workflow-dpaint5-refsource
+app:
+  manifest: DPaintV
+  writable: true
+  seed: {"bin/DPaintV/Picture/haus.iff": "tests/scenarios/workflows/data/hallo-ref.iff"}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "Screen Format", timeout: 30000}
+  - frames: 100
+  - click: {xy: [120, 103]}                 # PAL:Standard 320x256
+  - frames: 50
+  - click: {xy: [36, 245]}                  # Use
+  - frames: 300
+  - menu: "Pic./Load.."
+  - wait_window: {title: "Load Picture", timeout: 30000}
+  - frames: 200
+  - click: {xy: [150, 163]}                 # File on lxa
+  - key: {rawkey: 0x32, qualifier: 128}     # Amiga-X empties the field
+  - type: "haus.iff"
+  - frames: 20
+  - click: {xy: [150, 173]}                 # File on AmigaOS 3.1
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "haus.iff"
+  - frames: 20
+  - click: {xy: [38, 187]}                  # OK
+  - frames: 200
+  - move: {xy: [310, 250]}                  # the cross hair is out of the picture
+  - frames: 30
+  - snapshot: loaded
+  - quit
