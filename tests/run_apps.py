@@ -218,6 +218,7 @@ class AppRunner:
                 str(self.lxa_bin),
                 "-r",
                 str(self.lxa_rom),
+                "--no-clipboard",       # it is the user's
                 "-c",
                 str(config_path),
                 str(exe_path),

@@ -9,6 +9,9 @@
 # Usage: generate_test_report.sh [output_file]
 #
 
+# the clipboard is the user's
+export LXA_CLIPBOARD=0
+
 OUTPUT_FILE="${1:-test_report.txt}"
 REPORT_DIR="${2:-/tmp/lxa_test_report}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -117,7 +120,7 @@ for test_dir in "$SCRIPT_DIR/apps/"*/; do
             local_binary="$test_dir/$test_name"
             [ -f "$local_binary" ] || local_binary="$test_dir/main"
             
-            timeout 60 "$BASE_DIR/build/host/bin/lxa" \
+            timeout 60 "$BASE_DIR/build/host/bin/lxa" --no-clipboard \
                 -r "$BASE_DIR/build/target/rom/lxa.rom" \
                 "$local_binary" > "$raw_file" 2>&1
             exit_code=$?

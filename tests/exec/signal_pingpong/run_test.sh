@@ -2,6 +2,9 @@
 # Test runner for signal_pingpong test
 # This test may crash during cleanup, so we just check for PASS in output
 
+# the clipboard is the user's
+export LXA_CLIPBOARD=0
+
 cd "$(dirname "$0")"
 
 LXA_BIN="../../../build/host/bin/lxa"

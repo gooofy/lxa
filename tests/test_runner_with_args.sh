@@ -5,6 +5,9 @@
 # Note: We don't use set -e because grep returns 1 when no matches found,
 # and we want to continue even when individual commands "fail"
 
+# the clipboard is the user's
+export LXA_CLIPBOARD=0
+
 LXA_BIN="$1"
 LXA_ROM="$2"
 TEST_BINARY="$3"

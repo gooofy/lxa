@@ -1,6 +1,9 @@
 #!/bin/bash
 # Test runner for exec/msgport test
 
+# the clipboard is the user's
+export LXA_CLIPBOARD=0
+
 cd "$(dirname "$0")"
 
 LXA_BIN="../../../build/host/bin/lxa"
