@@ -28,6 +28,6 @@
         "Installed on the reference (AmigaOS 3.1) with the package's own HD-Install, started from its Workbench icon",
         "The Compugraphic fonts (disks Fonts1 and Fonts2 in HD-Install) are not installed. The fonts of the PageStreamFonts disk, which HD-Install does not copy, were added to PSFonts by hand",
         "PSFonts/FONTLISTv2 is as HD-Install leaves it and lists the Compugraphic fonts: register the installed ones with Style, Fonts/Points, Manager, PSFonts, Update",
-        "The program keeps its font list and settings in its own directory: scenarios need writable: true"
+        "File, Save Doc Defaults writes PSPrefs beside the program (seen on AmigaOS 3.1; starting it writes nothing), and the font list is PSFonts/FONTLISTv2: scenarios that change either need writable: true"
     ]
 }
