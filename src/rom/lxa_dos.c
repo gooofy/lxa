@@ -643,6 +643,7 @@ static const char *resolve_path_from(BPTR curdir, const char *name, char *resolv
     
     /* Handle leading slashes - each '/' means "go up one level" */
     int up_count = 0;
+    BOOL above_root = FALSE;
     while (*name == '/') {
         up_count++;
         name++;
@@ -663,11 +664,18 @@ static const char *resolve_path_from(BPTR curdir, const char *name, char *resolv
                 /* Remove last component */
                 curdir_path[last_slash] = '\0';
                 cur_len = last_slash;
-            } else if (colon_pos >= 0) {
-                /* At root already - just keep the volume: */
+            } else if (colon_pos >= 0 && cur_len > colon_pos + 1) {
+                /* From a drawer in the root to the root */
                 curdir_path[colon_pos + 1] = '\0';
                 cur_len = colon_pos + 1;
-                break;  /* Can't go higher than root */
+            } else if (colon_pos >= 0) {
+                /* The root has no parent (probe dos/rootparent): a drawer
+                 * ":", which no volume can have, gives that error */
+                curdir_path[colon_pos + 1] = ':';
+                curdir_path[colon_pos + 2] = '\0';
+                cur_len = colon_pos + 2;
+                above_root = TRUE;
+                break;
             }
         }
     }
@@ -677,7 +685,7 @@ static const char *resolve_path_from(BPTR curdir, const char *name, char *resolv
         /* There's more path after the slashes */
         int i;
         /* Check if curdir_path ends with ':' (root) */
-        BOOL ends_with_colon = (cur_len > 0 && curdir_path[cur_len - 1] == ':');
+        BOOL ends_with_colon = (cur_len > 0 && curdir_path[cur_len - 1] == ':' && !above_root);
         
         /* Copy curdir_path */
         for (i = 0; i < cur_len && i < 255; i++) {

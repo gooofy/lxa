@@ -1,0 +1,10 @@
+Lock("/") = 0
+  IoErr = 205
+Lock("/rootparent") = 0
+  IoErr = 205
+Open("/rootparent") = 0
+  IoErr = 205
+Open("/rootparent2"), new = 0
+  IoErr = 205
+CreateDir("/rootparent3") = 0
+  IoErr = 205
