@@ -3079,13 +3079,18 @@ int op_illg(int level)
             uint32_t period = m68k_get_reg(NULL, M68K_REG_D4);
             uint32_t volume = m68k_get_reg(NULL, M68K_REG_D5);
 
-            sound_play(packed & 3, data_ptr, length, packed >> 8, (uint16_t)period, (uint16_t)volume);
-            m68k_set_reg(M68K_REG_D0, 1);
+            m68k_set_reg(M68K_REG_D0, sound_play(packed & 3, data_ptr, length, packed >> 8,
+                                                 (uint16_t)period, (uint16_t)volume));
             break;
         }
 
+        case EMU_CALL_AUDIO_PROGRESS:
+            m68k_set_reg(M68K_REG_D0, sound_progress(m68k_get_reg(NULL, M68K_REG_D1) & 3));
+            break;
+
         case EMU_CALL_AUDIO_STOP:
-            sound_stop(m68k_get_reg(NULL, M68K_REG_D1) & 3, (uint16_t)m68k_get_reg(NULL, M68K_REG_D2) != 0);
+            m68k_set_reg(M68K_REG_D0, sound_stop(m68k_get_reg(NULL, M68K_REG_D1) & 3,
+                                                 (uint16_t)m68k_get_reg(NULL, M68K_REG_D2) != 0));
             break;
 
         /*

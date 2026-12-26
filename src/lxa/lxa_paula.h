@@ -16,6 +16,7 @@
 #define PAULA_RATE      48000           /* output frames per second */
 #define PAULA_TAPS      32              /* of the band limiting filter */
 #define PAULA_BLOCK     256             /* frames given to the sink at a time */
+#define PAULA_QUEUE     64              /* writes that wait on a channel */
 
 /* the mix: interleaved 16 bit frames, left and right */
 typedef void (*paula_sink_t)(const int16_t *frames, int n);
@@ -40,8 +41,9 @@ typedef struct {
     /* audio.device's writes */
     bool     device;
     uint32_t cycles;            /* left, 0: until it is stopped */
-    paula_play_t queue[2];      /* what follows */
-    int      queued;
+    uint32_t ended;             /* cycles since paula_progress() */
+    paula_play_t queue[PAULA_QUEUE];    /* what follows, a ring */
+    unsigned first, queued;
 } paula_channel_t;
 
 typedef struct {
@@ -75,6 +77,9 @@ void paula_set_rate(paula_t *p, double frames_per_second);
 
 /* plays up to a time; everything below takes effect at that time */
 void paula_run(paula_t *p, uint64_t now);
+/* the same without a sound, and quick for any time: what an emulation that
+ * stood still has missed */
+void paula_skip(paula_t *p, uint64_t now);
 /* gives the sink what is mixed */
 void paula_flush(paula_t *p);
 
@@ -85,10 +90,16 @@ void paula_adkcon(paula_t *p, uint16_t adkcon);
 void paula_dma(paula_t *p, int ch, bool on);
 
 /* audio.device: play `bytes` at lc `cycles` times (0: until paula_stop()),
- * right after the writes that still play */
-void paula_play(paula_t *p, int ch, uint32_t lc, uint32_t bytes, uint32_t cycles,
+ * right after the writes that still play.  Only the lower 17 bits of the
+ * length count, as in AUDxLEN.  False: too many wait already, try later. */
+bool paula_play(paula_t *p, int ch, uint32_t lc, uint32_t bytes, uint32_t cycles,
                 uint16_t per, uint16_t vol);
-void paula_stop(paula_t *p, int ch, bool queued_only);
+/* ends them, or only those that wait; a channel that the program plays on by
+ * its registers goes on.  False: those that wait stay, because cycles have
+ * ended that paula_progress() has not told and one of them may play. */
+bool paula_stop(paula_t *p, int ch, bool queued_only);
+/* how many cycles have ended since the last call; *playing: more to come */
+uint32_t paula_progress(paula_t *p, int ch, bool *playing);
 
 /* does any channel play? */
 bool paula_busy(const paula_t *p);

@@ -10,6 +10,8 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
+#include <stdio.h>
 
 #include "config.h"
 #include "lxa_paula.h"
@@ -18,6 +20,7 @@
 #define RATE  PAULA_RATE
 #define CHIP  0x10000u
 #define SQUARE 0x1000u          /* 32 samples: 16 * 100, 16 * -100 */
+#define SILENCE 0x8000
 #define SINE   0x2000u          /* 32 samples */
 
 /* lxa_sound.c belongs to the emulator */
@@ -387,6 +390,136 @@ static void test_device_writes_follow_without_a_gap(void)
     TEST_ASSERT_EQUAL_INT(AUD_IDLE, p.ch[0].state);
 }
 
+static uint32_t progress(int ch, bool *playing)
+{
+    return paula_progress(&p, ch, playing);
+}
+
+static void test_device_tells_what_has_ended(void)
+{
+    bool playing;
+
+    paula_play(&p, 0, SQUARE, 32, 3, 200, 64);      /* a cycle: 6400 clocks */
+    paula_play(&p, 0, SQUARE, 32, 1, 200, 64);
+    TEST_ASSERT_TRUE(paula_stop(&p, 0, true));      /* the second one goes */
+    paula_play(&p, 0, SQUARE, 32, 2, 200, 64);
+    run(6399);
+    TEST_ASSERT_EQUAL_UINT32(0, progress(0, &playing));
+    TEST_ASSERT_TRUE(playing);
+    run(6401 + 6400);
+    /* the write that waits may play by now: it must not be dropped unseen */
+    TEST_ASSERT_FALSE(paula_stop(&p, 0, true));
+    TEST_ASSERT_EQUAL_UINT32(3, progress(0, &playing));
+    TEST_ASSERT_TRUE(playing);
+    run(100000);
+    TEST_ASSERT_EQUAL_UINT32(2, progress(0, &playing));
+    TEST_ASSERT_FALSE(playing);
+
+    /* a stop also forgets what was not asked for */
+    paula_play(&p, 0, SQUARE, 32, 1, 200, 64);
+    run(100000);
+    paula_stop(&p, 0, false);
+    paula_play(&p, 0, SQUARE, 32, 1, 200, 64);
+    TEST_ASSERT_EQUAL_UINT32(0, progress(0, &playing));
+    TEST_ASSERT_TRUE(playing);
+}
+
+static void test_device_drops_no_write(void)
+{
+    bool playing;
+
+    /* one plays, PAULA_QUEUE wait, the next is refused */
+    for (int i = 0; i <= PAULA_QUEUE; i++)
+        TEST_ASSERT_TRUE(paula_play(&p, 0, SQUARE, 2, 1, 200, 64));
+    TEST_ASSERT_FALSE(paula_play(&p, 0, SQUARE, 2, 1, 200, 64));
+    run(400 * 10);
+    TEST_ASSERT_EQUAL_UINT32(10, progress(0, &playing));
+    TEST_ASSERT_TRUE(paula_play(&p, 0, SQUARE, 2, 1, 200, 64));
+    run(400 * 100);
+    TEST_ASSERT_EQUAL_UINT32(PAULA_QUEUE + 2 - 10, progress(0, &playing));
+    TEST_ASSERT_FALSE(playing);
+}
+
+/* paula_skip() leaves everything as paula_run() does, but the mix */
+static void test_skip(void)
+{
+    static paula_t q;
+    static uint16_t q_intreq;
+
+    for (int kind = 0; kind < 6; kind++) {
+        setUp();
+        paula_play(&p, 0, SQUARE, 32, 900, 200, 64);
+        paula_play(&p, 0, SINE, 6, 7, 100, 20);
+        paula_play(&p, 0, SQUARE, 32, kind & 1 ? 0 : 60000, 0, 40);
+        registers(1, SQUARE, 16, 124, 64);
+        paula_dma(&p, 1, true);
+        registers(1, SINE, 7, 124, 50);     /* taken after a round */
+        registers(2, SINE, 0, 100, 64);     /* 65536 words */
+        paula_dma(&p, 2, true);
+        registers(3, SINE, 16, 300, 64);
+        paula_dma(&p, 3, true);
+        run(5000);
+        paula_dma(&p, 3, false);
+        if (kind >= 4)
+            paula_adkcon(&p, 0x02);         /* 1 changes 2's volume */
+        intreq = 0;
+        q = p;
+        q_intreq = 0;
+        q.intreq = &q_intreq;
+        now += kind < 2 ? 7777777 : 77777777;
+        q.sink = NULL;
+        paula_run(&q, now);
+        paula_skip(&p, now);
+        TEST_ASSERT_EQUAL_HEX16(q_intreq, intreq);
+        TEST_ASSERT_TRUE(q.now == p.now);
+        TEST_ASSERT_TRUE(p.sink == sink);
+        for (int i = 0; i < PAULA_CHANNELS; i++) {
+            char what[32];
+            snprintf(what, sizeof(what), "kind %d channel %d", kind, i);
+            /* a write without an end counts to a limit only */
+            if (p.ch[i].cycles == 0)
+                q.ch[i].ended = p.ch[i].ended;
+            TEST_ASSERT_EQUAL_MEMORY_MESSAGE(&q.ch[i], &p.ch[i], sizeof(p.ch[i]), what);
+        }
+        /* the mix goes on at the level of now */
+        TEST_ASSERT_EQUAL_INT32((p.ch[1].level + p.ch[2].level) * 32768, p.acc[1]);
+    }
+}
+
+static void opens(void)
+{
+    paula_set_sink(&p, sink);
+}
+
+/* The first sound falls into what is skipped: what follows is heard. */
+static void test_output_opens_after_a_skip(void)
+{
+    paula_set_sink(&p, NULL);
+    p.sound_starts = opens;
+    paula_play(&p, 0, SILENCE, 32, 1, 200, 64);
+    paula_play(&p, 0, SQUARE, 32, 0, 200, 64);
+    TEST_ASSERT_NULL(p.sink);
+    paula_skip(&p, 1000000);
+    now = 1000000;
+    run(100000);
+    TEST_ASSERT_TRUE(frames > 0);
+}
+
+static void test_a_day_is_skipped_at_once(void)
+{
+    bool playing;
+    clock_t t = clock();
+
+    paula_play(&p, 0, SQUARE, 32, 0, 124, 64);
+    registers(1, SQUARE, 1, 124, 64);
+    paula_dma(&p, 1, true);
+    paula_skip(&p, 86400ull * PAULA_HZ);
+    TEST_ASSERT_TRUE(clock() - t < CLOCKS_PER_SEC / 2);
+    TEST_ASSERT_TRUE(progress(0, &playing) <= 0xffff);
+    TEST_ASSERT_TRUE(playing);
+    TEST_ASSERT_EQUAL_INT(0, frames);
+}
+
 static void test_led_filter(void)
 {
     static const struct { double hz, db; } ref[] = {    /* 3.1's output */
@@ -518,6 +651,11 @@ int main(void)
     RUN_TEST(test_addresses_stay_in_chip_memory);
     RUN_TEST(test_device_plays_its_cycles);
     RUN_TEST(test_device_writes_follow_without_a_gap);
+    RUN_TEST(test_device_tells_what_has_ended);
+    RUN_TEST(test_device_drops_no_write);
+    RUN_TEST(test_skip);
+    RUN_TEST(test_output_opens_after_a_skip);
+    RUN_TEST(test_a_day_is_skipped_at_once);
     RUN_TEST(test_led_filter);
     RUN_TEST(test_no_aliases);
     RUN_TEST(test_the_loudest_sound);

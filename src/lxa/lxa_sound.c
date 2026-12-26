@@ -8,6 +8,11 @@
  * a program touches them, when the CPU takes an interrupt (its handler may
  * change the samples) and from the run loops.
  *
+ * This is the only clock of what is played: audio.device asks here how far
+ * its writes are (sound_progress()).  So a write comes back when its last
+ * sample has been taken from memory, also after the time that opening a
+ * device takes, which is not counted, or a stop of the process.
+ *
  * On the virtual clock the mix depends on emulated cycles only.  On the
  * host's clock the sound follows the time of day; the sound card's clock
  * differs a little, so the mix is made up to 0.3 % faster or slower to keep
@@ -39,6 +44,7 @@ static uint64_t s_ns_start, s_ns_lost;  /* ... at the first use, and not counted
 
 static FILE    *s_wav;
 static uint32_t s_wav_bytes;
+static uint32_t s_wav_told;             /* the length in the header */
 
 #ifdef SDL2_FOUND
 static SDL_AudioDeviceID s_device;
@@ -179,6 +185,7 @@ static void wav_header(void)
     put32(h + 24, PAULA_RATE);
     put32(h + 28, PAULA_RATE * 4);
     put32(h + 40, s_wav_bytes);
+    s_wav_told = s_wav_bytes;
     fseek(s_wav, 0, SEEK_SET);
     fwrite(h, 1, sizeof(h), s_wav);
 }
@@ -194,6 +201,12 @@ static void wav_put(const int16_t *frames, int n)
         b[2 * i + 1] = (uint8_t)((uint16_t)frames[i] >> 8);
     }
     s_wav_bytes += (uint32_t)(4 * n * (int)fwrite(b, (size_t)(4 * n), 1, s_wav));
+    /* a run that is killed leaves a file that can be played */
+    if (s_wav_bytes >= s_wav_told + PAULA_RATE * 4) {
+        wav_header();
+        fseek(s_wav, 0, SEEK_END);
+        fflush(s_wav);
+    }
 }
 
 #ifdef SDL2_FOUND
@@ -225,6 +238,15 @@ static bool device_open(void)
 }
 #endif
 
+static paula_sink_t s_test_sink;
+static unsigned     s_test_open_ms;
+
+void sound_test_device(paula_sink_t sink, unsigned open_ms)
+{
+    s_test_sink = sink;
+    s_test_open_ms = open_ms;
+}
+
 static void sound_starts(void)
 {
     const char *path = config_get_audio_file();
@@ -242,18 +264,28 @@ static void sound_starts(void)
         paula_set_sink(&s_paula, wav_put);
         return;
     }
+    if (s_test_sink) {
+        while (host_ns() - t < s_test_open_ms * 1000000ull)
+            ;
+        paula_set_sink(&s_paula, s_test_sink);
+        s_ns_lost += host_ns() - t;
+        return;
+    }
     if (!config_get_audio_enabled())
         return;
 #ifdef SDL2_FOUND
+    bool opened;
+
     sound_buffer_reset();
-    if (!device_open()) {
+    opened = device_open();
+    /* the first note is late by this, not cut */
+    s_ns_lost += host_ns() - t;
+    if (!opened) {
         LPRINTF(LOG_WARNING, "lxa: no sound: %s\n", SDL_GetError());
         return;
     }
     s_to_device = true;
     paula_set_sink(&s_paula, sound_buffer_put);
-    /* the first note is late by this, not cut */
-    s_ns_lost += host_ns() - t;
 #else
     (void)t;
 #endif
@@ -263,6 +295,8 @@ static void sound_starts(void)
 
 static void update(void)
 {
+    uint64_t now;
+
     if (!s_ready) {
         paula_init(&s_paula, g_ram, RAM_SIZE, &g_intreq);
         s_paula.sound_starts = sound_starts;
@@ -270,7 +304,12 @@ static void update(void)
         s_paula.filter = !s_led_dim;
         s_ready = true;
     }
-    paula_run(&s_paula, clocks_now());
+    now = clocks_now();
+    /* After a stop of the whole process only the last second is mixed; the
+     * buffer drops most of that, too. */
+    if (!vclock_deterministic() && now > s_paula.now + PAULA_HZ)
+        paula_skip(&s_paula, now - PAULA_HZ);
+    paula_run(&s_paula, now);
 }
 
 void sound_poll(void)
@@ -323,17 +362,27 @@ void sound_led(bool bright)
     s_led_dim = !bright;
 }
 
-void sound_play(int channel, uint32_t data, uint32_t length, uint32_t cycles,
+bool sound_play(int channel, uint32_t data, uint32_t length, uint32_t cycles,
                 uint16_t period, uint16_t volume)
 {
     update();
-    paula_play(&s_paula, channel, data, length, cycles, period, volume);
+    return paula_play(&s_paula, channel, data, length, cycles, period, volume);
 }
 
-void sound_stop(int channel, bool queued_only)
+uint32_t sound_progress(int channel)
+{
+    bool playing;
+    uint32_t n;
+
+    update();
+    n = paula_progress(&s_paula, channel, &playing);
+    return n << 1 | playing;
+}
+
+bool sound_stop(int channel, bool queued_only)
 {
     update();
-    paula_stop(&s_paula, channel, queued_only);
+    return paula_stop(&s_paula, channel, queued_only);
 }
 
 void sound_shutdown(void)

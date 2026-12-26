@@ -1,12 +1,21 @@
 /*
- * PlaySound registers|device - the same sounds on both ways to Paula
+ * PlaySound registers|device|short|refill
+ *
+ * registers, device: the same sounds on both ways to Paula.
  *
  * A square wave of 32 samples:  half a second on channel 0 at period 254
  * (436 Hz, volume 64), then half a second on channel 1 at period 400 (277 Hz,
  * volume 32), then on both.  "registers" writes AUDxLC/LEN/PER/VOL and DMACON,
  * "device" uses audio.device: a write of several cycles with a queued one
  * behind it, and writes with ioa_Cycles 0 that CMD_FLUSH and CloseDevice()
- * end.  Used by sound_gtest, which measures lxa's mix.
+ * end.
+ *
+ * short: 24 queued writes of 5 ms, one wave each, by turns loud and soft.
+ *
+ * refill: 20 writes of 60 ms from two buffers, each filled again when its
+ * write comes back, by turns high and low; the first sample of each is 0.
+ *
+ * Used by sound_gtest, which measures lxa's mix.
  */
 #include <exec/types.h>
 #include <exec/memory.h>
@@ -28,7 +37,7 @@ extern struct DosLibrary *DOSBase;
 #define LENGTH 32
 
 static BYTE *wave = NULL;
-static struct IOAudio io[4];
+static struct IOAudio io[24];
 
 static void on(int ch, UWORD period, UWORD volume)
 {
@@ -59,35 +68,48 @@ static void registers(void)
     CUSTOM->intreq = INTF_AUD0 | INTF_AUD1;
 }
 
-static void play(int i, int ch, UWORD period, UWORD volume, UWORD cycles)
+static void play_data(int i, int ch, BYTE *data, ULONG length, UWORD period, UWORD volume, UWORD cycles)
 {
     io[i].ioa_Request.io_Command = CMD_WRITE;
     io[i].ioa_Request.io_Flags = ADIOF_PERVOL;
     io[i].ioa_Request.io_Unit = (struct Unit *)(1 << ch);
-    io[i].ioa_Data = (UBYTE *)wave;
-    io[i].ioa_Length = LENGTH;
+    io[i].ioa_Data = (UBYTE *)data;
+    io[i].ioa_Length = length;
     io[i].ioa_Period = period;
     io[i].ioa_Volume = volume;
     io[i].ioa_Cycles = cycles;
     BeginIO((struct IORequest *)&io[i]);
 }
 
-static int device(void)
+static void play(int i, int ch, UWORD period, UWORD volume, UWORD cycles)
 {
-    struct MsgPort *port = CreatePort(NULL, 0);
-    UBYTE mask = 15;
+    play_data(i, ch, wave, LENGTH, period, volume, cycles);
+}
+
+static BOOL open_device(struct MsgPort *port)
+{
+    static UBYTE mask = 15;
     int i;
 
     if (!port)
-        return 20;
+        return FALSE;
     io[0].ioa_Request.io_Message.mn_ReplyPort = port;
     io[0].ioa_Request.io_Message.mn_Length = sizeof(io[0]);
     io[0].ioa_Data = &mask;
     io[0].ioa_Length = 1;
     if (OpenDevice("audio.device", 0, (struct IORequest *)&io[0], 0))
-        return 20;
-    for (i = 1; i < 4; i++)
+        return FALSE;
+    for (i = 1; i < 24; i++)
         memcpy(&io[i], &io[0], sizeof(io[0]));
+    return TRUE;
+}
+
+static int device(void)
+{
+    struct MsgPort *port = CreatePort(NULL, 0);
+
+    if (!open_device(port))
+        return 20;
 
     play(0, 0, 254, 64, 109);                   /* 109 cycles: a quarter second */
     play(1, 0, 254, 64, 109);
@@ -108,6 +130,48 @@ static int device(void)
     return 0;
 }
 
+static int short_writes(void)
+{
+    struct MsgPort *port = CreatePort(NULL, 0);
+    int i;
+
+    if (!open_device(port))
+        return 20;
+    for (i = 0; i < 24; i++)
+        play(i, 0, 543, (i & 1) ? 32 : 64, 1);
+    for (i = 0; i < 24; i++)
+        WaitIO((struct IORequest *)&io[i]);
+    CloseDevice((struct IORequest *)&io[0]);
+    DeletePort(port);
+    return 0;
+}
+
+#define BUFFER 532                              /* 60 ms at period 400 */
+
+static int refill(void)
+{
+    struct MsgPort *port = CreatePort(NULL, 0);
+    BYTE *buf = AllocMem(2 * BUFFER, MEMF_CHIP);
+    int i;
+
+    if (!buf || !open_device(port))
+        return 20;
+    for (i = 0; i < 22; i++) {
+        BYTE *b = buf + (i & 1) * BUFFER;
+        if (i >= 2)
+            WaitIO((struct IORequest *)&io[i & 1]);
+        if (i >= 20)
+            continue;
+        memset(b, (i & 1) ? -100 : 100, BUFFER);
+        b[0] = 0;
+        play_data(i & 1, 0, b, BUFFER, 400, 64, 1);
+    }
+    CloseDevice((struct IORequest *)&io[2]);
+    FreeMem(buf, 2 * BUFFER);
+    DeletePort(port);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     int i, rc = 0;
@@ -119,6 +183,10 @@ int main(int argc, char **argv)
         wave[i] = i < LENGTH / 2 ? 100 : -100;
     if (argv[1][0] == 'd')
         rc = device();
+    else if (argv[1][0] == 's')
+        rc = short_writes();
+    else if (argv[1][2] == 'f')
+        rc = refill();
     else
         registers();
     Delay(10);                                  /* nothing plays any more */

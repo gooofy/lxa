@@ -1,0 +1,10 @@
+-- period 0
+done = 0
+CMD_FLUSH ends it = TRUE
+-- more than 131072 bytes
+error = 0
+131074 = TRUE
+error = 0
+200000 = TRUE
+-- short writes
+24 writes of 5 ms = TRUE

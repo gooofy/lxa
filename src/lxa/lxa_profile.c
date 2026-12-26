@@ -166,6 +166,7 @@ void lxa_profile_emucall_name(int emucall_id, char *buf, int buf_size)
         /* Audio */
         { 3600, "EMU_CALL_AUDIO_PLAY" },
         { 3601, "EMU_CALL_AUDIO_STOP" },
+        { 3602, "EMU_CALL_AUDIO_PROGRESS" },
         /* Console */
         { 4000, "EMU_CALL_CON_READ" },
         { 4001, "EMU_CALL_CON_INPUT_READY" },

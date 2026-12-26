@@ -8,12 +8,17 @@
 
 #include "lxa_test.h"
 
+extern "C" {
+#include "lxa_sound.h"
+}
+
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
 #include <unistd.h>
+#include <vector>
 
 using namespace lxa::testing;
 
@@ -144,6 +149,98 @@ TEST_F(SoundTest, NoSoundDeviceUnlessAskedFor)
     EXPECT_NE(access(raw.c_str(), F_OK), 0);
     Play("registers", "a.wav");
     EXPECT_NE(access(raw.c_str(), F_OK), 0);
+}
+
+/* 24 queued writes, each shorter than the frame audio.device looks at */
+TEST_F(SoundTest, ShortWritesAreAllHeard)
+{
+    std::string wav = Play("short", "a.wav");
+    std::vector<double> start, peak;
+    size_t n = (wav.size() - 44) / 4;
+    bool high = false;
+
+    for (size_t i = 0; i < n; i++) {
+        int y = At(wav, i, 0);
+        if (!high && y > 2000) {
+            high = true;
+            start.push_back(i / kRate);
+            peak.push_back(0);
+        } else if (high && y < -2000) {
+            high = false;
+        }
+        if (high)
+            peak.back() = std::max(peak.back(), (double)y);
+    }
+    ASSERT_EQ(start.size(), 24u);
+    for (size_t i = 1; i < start.size(); i++) {
+        EXPECT_NEAR(start[i] - start[i - 1], 32 * 543 / 3546895.0, 0.0002) << i;
+        EXPECT_NEAR(peak[i] / peak[i - 1], (i & 1) ? 0.5 : 2.0, 0.2) << i;
+    }
+}
+
+TEST_F(SoundTest, FileIsUsableWhenLxaIsKilled)
+{
+    std::string path = dir + "/a.wav";
+    setenv("LXA_AUDIO_FILE", path.c_str(), 1);
+    EXPECT_EQ(RunProgram("SYS:Tests/Devices/PlaySound", "registers", 20000), 0);
+    std::ifstream f(path, std::ios::binary);
+    std::string wav((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    ASSERT_GT(wav.size(), 44u);
+    uint32_t data;
+    memcpy(&data, wav.data() + 40, 4);
+    EXPECT_GE(data, 4 * kRate);
+    EXPECT_LE(data, wav.size() - 44);
+}
+
+/* On the host's clock, with a sound device that takes long to open */
+class SlowDeviceTest : public LxaTest {
+protected:
+    static std::vector<int16_t> left;
+
+    static void Take(const int16_t *frames, int n)
+    {
+        for (int i = 0; i < n; i++)
+            left.push_back(frames[2 * i]);
+    }
+
+    SlowDeviceTest() { config.realtime_clock = true; }
+
+    void SetUp() override
+    {
+        left.clear();
+        sound_test_device(Take, 100);
+        LxaTest::SetUp();
+    }
+
+    void TearDown() override
+    {
+        LxaTest::TearDown();
+        sound_test_device(nullptr, 0);
+    }
+};
+
+std::vector<int16_t> SlowDeviceTest::left;
+
+/* A write comes back when it has been played: a buffer filled again then is
+ * heard to its end.  A loaded host only makes the pauses longer. */
+TEST_F(SlowDeviceTest, BuffersComeBackWhenTheyHaveBeenPlayed)
+{
+    ASSERT_EQ(RunProgram("SYS:Tests/Devices/PlaySound", "refill", 60000), 0) << GetOutput();
+    LxaTest::TearDown();        /* the rest of the mix */
+    LxaTest::SetUp();
+    std::vector<int> length;
+    int sign = 0;
+    for (int16_t y : left) {
+        int s = y > 4000 ? 1 : y < -4000 ? -1 : sign;
+        if (s != sign)
+            length.push_back(0);
+        sign = s;
+        if (s)
+            length.back()++;
+    }
+    ASSERT_EQ(length.size(), 20u);
+    for (size_t i = 0; i < length.size(); i++)
+        EXPECT_GE(length[i] / kRate, 0.058) << "buffer " << i;
 }
 
 int main(int argc, char **argv)

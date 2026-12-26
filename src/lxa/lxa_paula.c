@@ -233,18 +233,26 @@ static void set_registers(paula_channel_t *c, const paula_play_t *w)
     c->cycles = w->cycles;
 }
 
+/* A write without an end may repeat for days before anybody asks. */
+static void count_cycles(paula_channel_t *c, uint64_t n)
+{
+    if (c->cycles || c->ended + n < 0xffff)
+        c->ended += (uint32_t)n;
+}
+
 /* audio.device's write has been played once more: false if that was all */
 static bool next_cycle(paula_t *p, int i)
 {
     paula_channel_t *c = &p->ch[i];
 
+    count_cycles(c, 1);
     if (c->cycles && --c->cycles == 0) {
         if (!c->queued) {
             c->dma = c->device = false;
             return false;
         }
-        set_registers(c, &c->queue[0]);
-        c->queue[0] = c->queue[1];
+        set_registers(c, &c->queue[c->first]);
+        c->first = (c->first + 1) % PAULA_QUEUE;
         c->queued--;
     }
     take_registers(p, i);
@@ -337,6 +345,66 @@ void paula_run(paula_t *p, uint64_t now)
         mix_until(p, now);
 }
 
+/* Leaps over whole rounds of a buffer that repeats, up to time t. */
+static void leap(paula_t *p, int i, uint64_t t)
+{
+    paula_channel_t *c = &p->ch[i];
+    uint32_t words = c->len ? c->len : 65536u;
+    uint32_t per = c->per ? c->per : 65536u;
+    uint64_t round = words * (uint64_t)(per * 2 < LINE_CLOCKS ? LINE_CLOCKS : per * 2);
+    uint64_t n;
+
+    /* only if the next round is the same: the registers have not changed */
+    if (!c->dma || (p->adkcon & 0xff) || c->ptr + 2 * c->words != c->lc + 2 * words)
+        return;
+    n = (t - c->next) / round;
+    if (c->device && c->cycles && n > c->cycles - 1)
+        n = c->cycles - 1;
+    if (!n)
+        return;
+    c->next += n * round;
+    if (c->device) {
+        count_cycles(c, n);
+        if (c->cycles)
+            c->cycles -= (uint32_t)n;
+    } else {
+        request(p, i);
+    }
+}
+
+void paula_skip(paula_t *p, uint64_t now)
+{
+    paula_sink_t sink = p->sink;
+    void (*starts)(void) = p->sound_starts;
+    uint64_t t;
+
+    /* the output opens at the first sound that is mixed, not in here */
+    p->sink = NULL;
+    p->sound_starts = NULL;
+    if (p->adkcon & 0xff) {     /* the channels depend on each other */
+        paula_run(p, now);
+    } else {
+        for (int i = 0; i < PAULA_CHANNELS; i++) {
+            paula_channel_t *c = &p->ch[i];
+
+            while (c->state != AUD_IDLE && c->next <= now) {
+                leap(p, i, now);
+                t = p->now;
+                p->now = c->next;
+                next_byte(p, i);
+                p->now = t;
+            }
+        }
+        p->now = now > p->now ? now : p->now;
+    }
+    p->sink = sink;
+    p->sound_starts = starts;
+    /* the mix goes on with the levels of now */
+    memset(p->ring, 0, sizeof(p->ring));
+    p->acc[0] = (p->ch[0].level + p->ch[3].level) * (1 << KERNEL_BITS);
+    p->acc[1] = (p->ch[1].level + p->ch[2].level) * (1 << KERNEL_BITS);
+}
+
 /* ------------------------------------------------------------------ */
 /* what programs do                                                   */
 /* ------------------------------------------------------------------ */
@@ -402,37 +470,53 @@ void paula_adkcon(paula_t *p, uint16_t adkcon)
         set_level(p, i);
 }
 
-void paula_play(paula_t *p, int i, uint32_t lc, uint32_t bytes, uint32_t cycles,
+bool paula_play(paula_t *p, int i, uint32_t lc, uint32_t bytes, uint32_t cycles,
                 uint16_t per, uint16_t vol)
 {
     paula_channel_t *c = &p->ch[i];
     paula_play_t w = {
         .lc = lc,
         .cycles = cycles,
-        .len = (uint16_t)(bytes >> 1),          /* 131072 bytes: 0, as in AUDxLEN */
+        .len = (uint16_t)(bytes >> 1),          /* probe exec/audioedge */
         .per = per,
         .vol = vol > 64 ? 64 : (uint8_t)vol,
     };
 
     if (c->device) {
-        if (c->queued < 2)
-            c->queue[c->queued++] = w;
-        return;
+        if (c->queued == PAULA_QUEUE)
+            return false;
+        c->queue[(c->first + c->queued++) % PAULA_QUEUE] = w;
+        return true;
     }
-    paula_stop(p, i, false);
     set_registers(c, &w);
     c->device = true;
     start_dma(p, i);
+    return true;
 }
 
-void paula_stop(paula_t *p, int i, bool queued_only)
+bool paula_stop(paula_t *p, int i, bool queued_only)
 {
     paula_channel_t *c = &p->ch[i];
 
+    if (queued_only && c->ended)
+        return false;
     c->queued = 0;
     if (queued_only)
-        return;
+        return true;
+    c->ended = 0;
+    if (!c->device)
+        return true;
     c->dma = c->device = false;
     c->cycles = 0;
     c->state = AUD_IDLE;        /* the last sample stays */
+    return true;
+}
+
+uint32_t paula_progress(paula_t *p, int i, bool *playing)
+{
+    uint32_t n = p->ch[i].ended;
+
+    p->ch[i].ended = 0;
+    *playing = p->ch[i].device;
+    return n;
 }

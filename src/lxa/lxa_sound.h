@@ -22,9 +22,15 @@ void sound_dmacon(uint16_t before, uint16_t now);
 void sound_led(bool bright);
 
 /* audio.device */
-void sound_play(int channel, uint32_t data, uint32_t length, uint32_t cycles,
+bool sound_play(int channel, uint32_t data, uint32_t length, uint32_t cycles,
                 uint16_t period, uint16_t volume);
-void sound_stop(int channel, bool queued_only);
+bool sound_stop(int channel, bool queued_only);
+/* bits 1-31: cycles that have ended since the last call; bit 0: it plays on */
+uint32_t sound_progress(int channel);
+
+/* for tests: this takes the mix instead of a sound device, whose opening
+ * takes open_ms; NULL ends it */
+void sound_test_device(void (*sink)(const int16_t *frames, int n), unsigned open_ms);
 
 /*
  * The buffer between the emulation, which mixes, and the host's sound

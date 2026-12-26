@@ -30,7 +30,6 @@
 #define AUDIO_CHANNELS 4
 #define AUDIO_MAX_MASK 0x0f
 #define AUDIO_INT_VECTOR(ch) (INTB_AUD0 + (ch))
-#define AUDIO_CLOCK 3546895UL       /* colour clocks per second, PAL */
 
 char __aligned _g_audio_ExDevName [] = EXDEVNAME ".device";
 char __aligned _g_audio_ExDevID   [] = EXDEVNAME EXDEVVER;
@@ -51,9 +50,8 @@ struct AudioChannel
     UWORD        ac_Period;
     UWORD        ac_Volume;
     UWORD        ac_CyclesRemaining;
-    ULONG        ac_CycleMicros;
-    struct timeval ac_CycleDeadline;
-    struct IOAudio *ac_Following;   /* the host has it: it plays after the head */
+    ULONG        ac_CyclesEnded;    /* on the host, not handled here yet */
+    struct IOAudio *ac_Handed;      /* the last write that the host has */
 };
 
 struct AudioPrivate
@@ -89,150 +87,6 @@ static struct List *audio_misc_requests(struct AudioBase *audio)
 static struct AudioChannel *audio_channel_state(struct AudioBase *audio, UBYTE channel)
 {
     return &audio_private(audio)->ap_Channels[channel];
-}
-
-static void audio_get_raw_time(struct timeval *tv)
-{
-    emucall1(EMU_CALL_GETSYSTIME, (ULONG)tv);
-}
-
-static void audio_normalize_timeval(struct timeval *tv)
-{
-    while (tv->tv_micro >= 1000000)
-    {
-        tv->tv_secs++;
-        tv->tv_micro -= 1000000;
-    }
-}
-
-static void audio_add_micros(struct timeval *tv, ULONG micros)
-{
-    tv->tv_secs += micros / 1000000UL;
-    tv->tv_micro += micros % 1000000UL;
-    audio_normalize_timeval(tv);
-}
-
-static LONG audio_cmp_time(const struct timeval *a, const struct timeval *b)
-{
-    if (a->tv_secs < b->tv_secs)
-    {
-        return -1;
-    }
-    if (a->tv_secs > b->tv_secs)
-    {
-        return 1;
-    }
-    if (a->tv_micro < b->tv_micro)
-    {
-        return -1;
-    }
-    if (a->tv_micro > b->tv_micro)
-    {
-        return 1;
-    }
-    return 0;
-}
-
-static void audio_u64_add_u32(ULONG *hi, ULONG *lo, ULONG value)
-{
-    ULONG old_lo = *lo;
-
-    *lo += value;
-    if (*lo < old_lo)
-    {
-        (*hi)++;
-    }
-}
-
-static void audio_mul_u32_u32_to_u64(ULONG a, ULONG b, ULONG *hi, ULONG *lo)
-{
-    ULONG a_lo = a & 0xffff;
-    ULONG a_hi = a >> 16;
-    ULONG b_lo = b & 0xffff;
-    ULONG b_hi = b >> 16;
-    ULONG p0 = a_lo * b_lo;
-    ULONG p1 = a_lo * b_hi;
-    ULONG p2 = a_hi * b_lo;
-    ULONG p3 = a_hi * b_hi;
-    ULONG carry;
-
-    *lo = p0;
-    *hi = p3;
-
-    carry = (p1 & 0xffff) << 16;
-    audio_u64_add_u32(hi, lo, carry);
-    *hi += p1 >> 16;
-
-    carry = (p2 & 0xffff) << 16;
-    audio_u64_add_u32(hi, lo, carry);
-    *hi += p2 >> 16;
-}
-
-static void audio_divmod_u64_u32(ULONG num_hi,
-                                 ULONG num_lo,
-                                 ULONG denom,
-                                 ULONG *quot,
-                                 ULONG *rem)
-{
-    ULONG q = 0;
-    ULONG r = 0;
-    int bit;
-
-    for (bit = 31; bit >= 0; bit--)
-    {
-        r = (r << 1) | ((num_hi >> bit) & 1);
-        if (r >= denom)
-        {
-            r -= denom;
-            q |= (1UL << bit);
-        }
-    }
-
-    for (bit = 31; bit >= 0; bit--)
-    {
-        r = (r << 1) | ((num_lo >> bit) & 1);
-        if (r >= denom)
-        {
-            r -= denom;
-            q |= (1UL << bit);
-        }
-    }
-
-    *quot = q;
-    *rem = r;
-}
-
-static ULONG audio_compute_cycle_micros(struct IOAudio *io, UWORD io_period)
-{
-    ULONG product_hi;
-    ULONG product_lo;
-    ULONG seconds;
-    ULONG micros;
-    ULONG remainder;
-    ULONG period;
-    ULONG length;
-
-    period = io_period;
-    length = io->ioa_Length;
-
-    if (length < 2)
-    {
-        length = 2;
-    }
-    if (period < 114)
-    {
-        /* DMA brings two samples per raster line (probe exec/audioloop) */
-        period = 227;
-        length >>= 1;
-    }
-
-    audio_mul_u32_u32_to_u64(length, period, &product_hi, &product_lo);
-    audio_divmod_u64_u32(product_hi, product_lo, AUDIO_CLOCK, &seconds, &remainder);
-    audio_mul_u32_u32_to_u64(remainder, 1000000UL, &product_hi, &product_lo);
-    audio_divmod_u64_u32(product_hi, product_lo, AUDIO_CLOCK, &micros, &remainder);
-    micros += seconds * 1000000UL;
-
-    return micros ? micros : 1;
 }
 
 static WORD audio_next_key(struct AudioBase *audio)
@@ -330,38 +184,61 @@ static BOOL audio_brings_pervol(struct AudioChannel *channel, struct IOAudio *io
     return (io->ioa_Request.io_Flags & ADIOF_PERVOL) || channel->ac_Period == 0;
 }
 
-/* The host plays it when the writes it has got before have ended. */
-static void audio_host_play(struct AudioChannel *channel, struct IOAudio *io)
+/* Gives the host the writes it does not have.  It plays them without a gap
+ * and keeps their time (audio_tick_channel()); this device, which looks only
+ * once a frame, could not. */
+static void audio_host_hand_over(struct AudioChannel *channel)
 {
-    BOOL own = audio_brings_pervol(channel, io);
+    struct IOAudio *io = (struct IOAudio *)GETHEAD(&channel->ac_WriteList);
+    UWORD period = channel->ac_Period;
+    UWORD volume = channel->ac_Volume;
+    BOOL handed = channel->ac_Handed != NULL;
 
-    emucall5(EMU_CALL_AUDIO_PLAY,
-             ((ULONG)io->ioa_Cycles << 8) | (ULONG)channel->ac_Channel,
-             (ULONG)io->ioa_Data,
-             io->ioa_Length,
-             own ? io->ioa_Period : channel->ac_Period,
-             own ? io->ioa_Volume : channel->ac_Volume);
-}
-
-/* The channel falls silent, or only what was to follow is dropped. */
-static void audio_host_stop(struct AudioChannel *channel, BOOL following_only)
-{
-    channel->ac_Following = NULL;
-    emucall2(EMU_CALL_AUDIO_STOP, channel->ac_Channel, following_only);
-}
-
-/* Hands over the write after the one that plays: this device looks at the
- * time only once a frame, which would leave a gap. */
-static void audio_host_prepare_next(struct AudioChannel *channel)
-{
-    struct IOAudio *head = (struct IOAudio *)GETHEAD(&channel->ac_WriteList);
-    struct IOAudio *next = head ? (struct IOAudio *)GETSUCC(head) : NULL;
-
-    if (next && !channel->ac_Following)
+    for (; io; io = (struct IOAudio *)GETSUCC(io))
     {
-        channel->ac_Following = next;
-        audio_host_play(channel, next);
+        /* the channel's values are those of the head once it plays */
+        if (audio_brings_pervol(channel, io) &&
+            !(channel->ac_Playing && io == (struct IOAudio *)GETHEAD(&channel->ac_WriteList)))
+        {
+            period = io->ioa_Period;
+            volume = io->ioa_Volume;
+        }
+        if (handed)
+        {
+            handed = io != channel->ac_Handed;
+            continue;
+        }
+        if (!emucall5(EMU_CALL_AUDIO_PLAY,
+                      ((ULONG)io->ioa_Cycles << 8) | (ULONG)channel->ac_Channel,
+                      (ULONG)io->ioa_Data,
+                      io->ioa_Length,
+                      period,
+                      volume))
+        {
+            return;     /* full: at the next look */
+        }
+        channel->ac_Handed = io;
     }
+}
+
+/* The channel falls silent and what was to follow is dropped. */
+static void audio_host_stop(struct AudioChannel *channel)
+{
+    channel->ac_Handed = NULL;
+    channel->ac_CyclesEnded = 0;
+    emucall2(EMU_CALL_AUDIO_STOP, channel->ac_Channel, FALSE);
+}
+
+/* Takes back all writes but the head.  FALSE: the head has just ended and the
+ * next one may play already, so audio_tick_channel() is due. */
+static BOOL audio_host_take_back(struct AudioChannel *channel)
+{
+    if (!emucall2(EMU_CALL_AUDIO_STOP, channel->ac_Channel, TRUE))
+    {
+        return FALSE;
+    }
+    channel->ac_Handed = (struct IOAudio *)GETHEAD(&channel->ac_WriteList);
+    return TRUE;
 }
 
 static UBYTE audio_lowest_channel(UBYTE mask)
@@ -427,6 +304,10 @@ static void audio_complete_current_write(struct AudioBase *audio,
         return;
     }
 
+    if (channel->ac_Handed == io)
+    {
+        channel->ac_Handed = NULL;
+    }
     Remove((struct Node *)io);
     channel->ac_Playing = FALSE;
     audio_reply_request(io, error);
@@ -445,10 +326,7 @@ static void audio_abort_channel(struct AudioBase *audio,
     struct IOAudio *next;
     UBYTE mask = (1U << channel->ac_Channel);
 
-    if (channel->ac_Playing)
-    {
-        audio_host_stop(channel, FALSE);
-    }
+    audio_host_stop(channel);
 
     for (io = (struct IOAudio *)GETHEAD(&channel->ac_WriteList);
          io;
@@ -463,9 +341,6 @@ static void audio_abort_channel(struct AudioBase *audio,
     channel->ac_Playing = FALSE;
     channel->ac_Stopped = FALSE;
     channel->ac_CyclesRemaining = 0;
-    channel->ac_CycleMicros = 0;
-    channel->ac_CycleDeadline.tv_secs = 0;
-    channel->ac_CycleDeadline.tv_micro = 0;
 }
 
 static void audio_release_mask(struct AudioBase *audio, UBYTE mask)
@@ -512,13 +387,9 @@ static void audio_start_channel_if_possible(struct AudioBase *audio,
         return;
     }
 
-    if (channel->ac_Following == io)
+    if (!channel->ac_Handed)
     {
-        channel->ac_Following = NULL;   /* the host has started it */
-    }
-    else
-    {
-        audio_host_play(channel, io);
+        audio_host_hand_over(channel);
     }
 
     if (audio_brings_pervol(channel, io))
@@ -527,10 +398,7 @@ static void audio_start_channel_if_possible(struct AudioBase *audio,
         channel->ac_Volume = io->ioa_Volume;
     }
 
-    channel->ac_CycleMicros = audio_compute_cycle_micros(io, channel->ac_Period);
     channel->ac_CyclesRemaining = io->ioa_Cycles;
-    audio_get_raw_time(&channel->ac_CycleDeadline);
-    audio_add_micros(&channel->ac_CycleDeadline, channel->ac_CycleMicros);
     channel->ac_Playing = TRUE;
 
     if ((io->ioa_Request.io_Flags & ADIOF_WRITEMESSAGE) &&
@@ -538,19 +406,21 @@ static void audio_start_channel_if_possible(struct AudioBase *audio,
     {
         ReplyMsg(&io->ioa_WriteMsg);
     }
-
-    audio_host_prepare_next(channel);
 }
+
+static void audio_tick_channel(struct AudioBase *audio,
+                               struct AudioChannel *channel);
 
 static void audio_finish_immediately(struct AudioBase *audio,
                                      struct AudioChannel *channel)
 {
+    audio_tick_channel(audio, channel);
     if (!audio_list_head(&channel->ac_WriteList))
     {
         return;
     }
 
-    audio_host_stop(channel, FALSE);
+    audio_host_stop(channel);
     audio_complete_current_write(audio, channel, 0);
 }
 
@@ -849,16 +719,11 @@ static BOOL audio_handle_finish(struct AudioBase *audio, struct IOAudio *io)
     return TRUE;
 }
 
-static void audio_tick_channel(struct AudioBase *audio,
-                               struct AudioChannel *channel,
-                               const struct timeval *now);
-
 static BOOL audio_handle_write(struct AudioBase *audio, struct IOAudio *io)
 {
     UBYTE requested = (UBYTE)(ULONG)io->ioa_Request.io_Unit & AUDIO_MAX_MASK;
     UBYTE channel_num = audio_lowest_channel(requested);
     struct AudioChannel *channel;
-    struct timeval now;
 
     audio_clear_request_mask(io);
     io->ioa_Request.io_Error = 0;
@@ -877,16 +742,14 @@ static BOOL audio_handle_write(struct AudioBase *audio, struct IOAudio *io)
     }
 
     /* the head may have ended since the last VBlank */
-    audio_get_raw_time(&now);
-    audio_normalize_timeval(&now);
-    audio_tick_channel(audio, channel, &now);
+    audio_tick_channel(audio, channel);
 
     audio_set_request_mask(io, (1U << channel_num));
     AddTail(&channel->ac_WriteList, (struct Node *)io);
     io->ioa_Request.io_Flags &= ~IOF_QUICK;
     if (channel->ac_Playing)
     {
-        audio_host_prepare_next(channel);
+        audio_host_hand_over(channel);
     }
     else
     {
@@ -1107,67 +970,69 @@ static void audio_process_misc_for_channel(struct AudioBase *audio,
     }
 }
 
+/* What the host has played since the last look. */
 static void audio_tick_channel(struct AudioBase *audio,
-                               struct AudioChannel *channel,
-                               const struct timeval *now)
+                               struct AudioChannel *channel)
 {
-    struct IOAudio *current;
+    ULONG progress;
 
     if (!channel->ac_Playing || channel->ac_Stopped)
     {
         return;
     }
 
-    current = audio_list_head(&channel->ac_WriteList);
-    while (current && audio_cmp_time(&channel->ac_CycleDeadline, now) <= 0)
+    progress = emucall1(EMU_CALL_AUDIO_PROGRESS, channel->ac_Channel);
+    channel->ac_CyclesEnded += progress >> 1;
+
+    while (channel->ac_Playing && channel->ac_CyclesEnded)
     {
         BOOL finish_now = FALSE;
-        struct timeval end = channel->ac_CycleDeadline;
 
+        channel->ac_CyclesEnded--;
         audio_dispatch_irq(channel->ac_Channel);
         audio_process_misc_for_channel(audio, channel, &finish_now);
 
         if (finish_now)
         {
-            audio_host_stop(channel, FALSE);
+            audio_host_stop(channel);
             audio_complete_current_write(audio, channel, 0);
-            current = audio_list_head(&channel->ac_WriteList);
-            if (!current || !channel->ac_Playing)
-            {
-                return;
-            }
-            continue;
+            return;
         }
 
         if (channel->ac_CyclesRemaining == 1)
         {
             audio_complete_current_write(audio, channel, 0);
-            current = audio_list_head(&channel->ac_WriteList);
-            if (!current || !channel->ac_Playing)
-            {
-                return;
-            }
-            /* the next write follows without a gap, however late this is */
-            channel->ac_CycleDeadline = end;
-            audio_add_micros(&channel->ac_CycleDeadline, channel->ac_CycleMicros);
-            continue;
         }
-
-        if (channel->ac_CyclesRemaining > 1)
+        else if (channel->ac_CyclesRemaining > 1)
         {
             channel->ac_CyclesRemaining--;
         }
-
-        audio_add_micros(&channel->ac_CycleDeadline, channel->ac_CycleMicros);
-        current = audio_list_head(&channel->ac_WriteList);
     }
+
+    if (!channel->ac_Playing)
+    {
+        return;
+    }
+    if (!(progress & 1))
+    {
+        /* ask again: a write may just have been started */
+        progress = emucall1(EMU_CALL_AUDIO_PROGRESS, channel->ac_Channel);
+        channel->ac_CyclesEnded += progress >> 1;
+    }
+    if (progress == 0 && channel->ac_CyclesRemaining)
+    {
+        /* the program has taken the channel over by its registers */
+        audio_host_stop(channel);
+        audio_complete_current_write(audio, channel, 0);
+        return;
+    }
+    audio_host_hand_over(channel);
 }
 
 VOID _audio_VBlankHook(void)
 {
     struct Node *node;
     struct AudioBase *audio = NULL;
-    struct timeval now;
     int ch;
 
     for (node = GETHEAD(&SysBase->DeviceList); node; node = GETSUCC(node))
@@ -1184,12 +1049,9 @@ VOID _audio_VBlankHook(void)
         return;
     }
 
-    audio_get_raw_time(&now);
-    audio_normalize_timeval(&now);
-
     for (ch = 0; ch < AUDIO_CHANNELS; ch++)
     {
-        audio_tick_channel(audio, audio_channel_state(audio, ch), &now);
+        audio_tick_channel(audio, audio_channel_state(audio, ch));
     }
 }
 
@@ -1218,10 +1080,8 @@ static struct Library * __g_lxa_audio_InitDev(register struct Library *dev __asm
         channel->ac_Period = 0;
         channel->ac_Volume = 0;
         channel->ac_CyclesRemaining = 0;
-        channel->ac_CycleMicros = 0;
-        channel->ac_CycleDeadline.tv_secs = 0;
-        channel->ac_CycleDeadline.tv_micro = 0;
-        channel->ac_Following = NULL;
+        channel->ac_CyclesEnded = 0;
+        channel->ac_Handed = NULL;
     }
 
     return dev;
@@ -1335,33 +1195,36 @@ static ULONG audio_abort_request(struct AudioBase *audio, struct IOAudio *io)
     for (ch = 0; ch < AUDIO_CHANNELS; ch++)
     {
         struct AudioChannel *channel = audio_channel_state(audio, ch);
-        struct IOAudio *head = audio_list_head(&channel->ac_WriteList);
 
-        if (!audio_request_is_on_list(&channel->ac_WriteList, io))
+        /* what has ended meanwhile cannot be aborted any more */
+        audio_tick_channel(audio, channel);
+        while (audio_request_is_on_list(&channel->ac_WriteList, io))
         {
-            continue;
-        }
+            BOOL is_head = io == audio_list_head(&channel->ac_WriteList);
 
-        Remove((struct Node *)io);
-        audio_reply_request(io, IOERR_ABORTED);
-
-        if (channel->ac_Following == io)
-        {
-            audio_host_stop(channel, TRUE);
-            audio_host_prepare_next(channel);
-        }
-
-        if (head == io)
-        {
-            if (channel->ac_Playing)
+            if (is_head)
             {
-                audio_host_stop(channel, FALSE);
+                audio_host_stop(channel);
+                channel->ac_Playing = FALSE;
             }
-            channel->ac_Playing = FALSE;
-            audio_start_channel_if_possible(audio, channel);
-        }
+            else if (!audio_host_take_back(channel))
+            {
+                audio_tick_channel(audio, channel);
+                continue;
+            }
 
-        return 0;
+            Remove((struct Node *)io);
+            audio_reply_request(io, IOERR_ABORTED);
+            if (is_head)
+            {
+                audio_start_channel_if_possible(audio, channel);
+            }
+            else
+            {
+                audio_host_hand_over(channel);
+            }
+            return 0;
+        }
     }
 
     return (ULONG)-1;
