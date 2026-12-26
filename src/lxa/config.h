@@ -27,4 +27,15 @@ void config_set_audio(bool enable);
 void config_set_audio_default(bool enable);
 bool config_get_audio_enabled(void);
 
+/*
+ * The file (WAV) the sound is written to instead of being played, or NULL:
+ * command line > LXA_AUDIO_FILE env.  Written also when the sound is off.
+ */
+void config_set_audio_file(const char *path);
+const char *config_get_audio_file(void);
+
+/* config.ini [audio] separation: how far the stereo sides are apart, in
+ * percent (default 100: as on an Amiga, a channel is heard on one side only) */
+int config_get_audio_separation(void);
+
 #endif

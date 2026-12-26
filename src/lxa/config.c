@@ -22,6 +22,8 @@ static int  g_rootless_cli = -1;     /* --screen: 0, --rootless: 1, -1: not give
 static int  g_audio_cli = -1;      /* -1: not given */
 static int  g_audio_ini = -1;
 static bool g_audio_default = true;
+static const char *g_audio_file = NULL;     /* --audio-file */
+static int  g_audio_separation = 100;
 
 static int parse_bool(const char *val)
 {
@@ -80,6 +82,9 @@ bool config_load(const char *path) {
             } else if (strcmp(section, "audio") == 0) {
                 if (strcmp(key, "enabled") == 0) {
                     g_audio_ini = parse_bool(val);
+                } else if (strcmp(key, "separation") == 0) {
+                    int n = atoi(val);
+                    g_audio_separation = n < 0 ? 0 : n > 100 ? 100 : n;
                 }
             } else if (strcmp(section, "display") == 0) {
                 if (strcmp(key, "rootless_mode") == 0) {
@@ -105,6 +110,8 @@ void config_reset(void) {
     g_audio_cli = -1;
     g_audio_ini = -1;
     g_audio_default = true;
+    g_audio_file = NULL;
+    g_audio_separation = 100;
 }
 
 const char *config_get_rom_path(void) {
@@ -146,4 +153,18 @@ bool config_get_audio_enabled(void) {
     if (env && parse_bool(env) >= 0)
         return parse_bool(env);
     return g_audio_default;
+}
+
+void config_set_audio_file(const char *path) {
+    g_audio_file = path;
+}
+
+const char *config_get_audio_file(void) {
+    const char *env = getenv("LXA_AUDIO_FILE");
+
+    return g_audio_file ? g_audio_file : env && *env ? env : NULL;
+}
+
+int config_get_audio_separation(void) {
+    return g_audio_separation;
 }

@@ -206,7 +206,8 @@
 /*
  * Audio Device emucalls (3600-3699)
  */
-#define EMU_CALL_AUDIO_PLAY        3600  /* Queue hosted audio fragment: d1=(cycles<<8)|channel, d2=data, d3=len, d4=period, d5=volume */
+#define EMU_CALL_AUDIO_PLAY        3600  /* Play a write after those before it: d1=(cycles<<8)|channel, d2=data, d3=len, d4=period, d5=volume */
+#define EMU_CALL_AUDIO_STOP        3601  /* Stop a channel: d1=channel, d2=only what is queued */
 
 /*
  * Console Device emucalls (4000-4099)

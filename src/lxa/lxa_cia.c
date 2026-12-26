@@ -12,8 +12,10 @@
  * a register is read or written, and the run loops end their slice where an
  * enabled timer interrupts next (cia_limit_slice()).
  *
- * The other registers of the CIAs are not here: the keyboard's serial data
- * register is in lxa_custom.c, everything else reads as $FF.
+ * Of the ports only the two outputs of CIA-A's port A are here: the power
+ * LED, which switches the audio filter, and the ROM overlay; its inputs (mouse
+ * button, disk drive) read as inactive.  The keyboard's serial data register
+ * is in lxa_custom.c, everything else reads as $FF.
  */
 
 #include "lxa_internal.h"
@@ -45,6 +47,7 @@ typedef struct {
 
 static cia_t s_cia[2];          /* CIA-A, CIA-B */
 static const uint16_t s_intreq_bit[2] = { INTREQ_PORTS, INTREQ_EXTER };
+static uint8_t s_pra;            /* CIA-A port A, the outputs */
 static bool  s_vblank;          /* the VBlank interrupt waits for the CPU */
 static bool  s_slice_cut;
 
@@ -215,6 +218,8 @@ void cia_reset(void)
     for (int i = 0; i < 2; i++)
         for (int k = 0; k < 2; k++)
             s_cia[i].t[k].latch = s_cia[i].t[k].count = 0xffff;
+    s_pra = 0;                  /* LED bright (probe exec/ledfilter) */
+    sound_led(true);
     s_vblank = false;
     s_slice_cut = false;
     /* until the ROM has set up its handlers (liblxa may start again) */
@@ -281,11 +286,16 @@ void irq_vblank(bool on)
  * the handler clears INTREQ */
 int cpu_irq_ack(int level)
 {
+    sound_poll();               /* the handler may change what is played */
     if (level == 3)
         s_vblank = false;
     irq_line();
     return M68K_INT_ACK_AUTOVECTOR;
 }
+
+#define PRA_OUTPUTS     0x03u
+#define PRA_LED         0x02u           /* 0: bright, the filter is on */
+#define IS_PRA(address) (((address) & 0x1f01) == 0x0001)
 
 /* the CIA and register at an address: CIA-A on odd addresses with A12 low,
  * CIA-B on even ones with A13 low */
@@ -306,6 +316,10 @@ bool cia_read(uint32_t address, uint8_t *value)
     unsigned reg;
     cia_t *c = decode(address, &reg);
 
+    if (IS_PRA(address)) {
+        *value = (uint8_t)~PRA_OUTPUTS | s_pra;
+        return true;
+    }
     if (!c)
         return false;
     cia_sync(c, false);
@@ -340,6 +354,11 @@ bool cia_write(uint32_t address, uint8_t value)
     cia_t *c = decode(address, &reg);
     cia_timer_t *t;
 
+    if (IS_PRA(address)) {
+        s_pra = value & PRA_OUTPUTS;
+        sound_led(!(s_pra & PRA_LED));
+        return true;
+    }
     if (!c)
         return false;
     cia_sync(c, false);

@@ -458,6 +458,29 @@ void test_config_audio_precedence(void)
     TEST_ASSERT_TRUE(config_get_audio_enabled());
 }
 
+void test_config_audio_file_and_separation(void)
+{
+    unsetenv("LXA_AUDIO_FILE");
+    config_reset();
+    TEST_ASSERT_NULL(config_get_audio_file());
+    TEST_ASSERT_EQUAL_INT(100, config_get_audio_separation());
+    setenv("LXA_AUDIO_FILE", "", 1);
+    TEST_ASSERT_NULL(config_get_audio_file());
+    setenv("LXA_AUDIO_FILE", "env.wav", 1);
+    TEST_ASSERT_EQUAL_STRING("env.wav", config_get_audio_file());
+    config_set_audio_file("cli.wav");
+    TEST_ASSERT_EQUAL_STRING("cli.wav", config_get_audio_file());
+    unsetenv("LXA_AUDIO_FILE");
+
+    write_config("[audio]\nseparation = 60\n");
+    config_load(g_config_path);
+    TEST_ASSERT_EQUAL_INT(60, config_get_audio_separation());
+    write_config("[audio]\nseparation = 250\n");
+    config_load(g_config_path);
+    TEST_ASSERT_EQUAL_INT(100, config_get_audio_separation());
+    config_reset();
+}
+
 /*-------------------------------------------------------
  * Main Test Runner
  *-------------------------------------------------------*/
@@ -498,6 +521,7 @@ int main(void)
     RUN_TEST(test_config_unknown_key_ignored);
     RUN_TEST(test_config_overwrite_value);
     RUN_TEST(test_config_audio_precedence);
+    RUN_TEST(test_config_audio_file_and_separation);
 
     return UNITY_END();
 }

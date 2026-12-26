@@ -1,0 +1,4 @@
+LED and overlay bits after boot = 0
+LED bit set = 2
+LED bit cleared = 0
+mouse button not pressed = TRUE

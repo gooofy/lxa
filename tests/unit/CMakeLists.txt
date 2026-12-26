@@ -151,10 +151,32 @@ target_compile_definitions(test_util PRIVATE
 
 add_test(NAME unit_util COMMAND test_util)
 
+# === Paula Unit Tests ===
+add_executable(test_paula
+    test_paula.c
+    ${LXA_SRC_DIR}/lxa_paula.c
+    ${LXA_SRC_DIR}/lxa_sound.c
+    ${LXA_SRC_DIR}/config.c
+    ${LXA_SRC_DIR}/vfs.c
+    ${LXA_SRC_DIR}/lxa_override.c
+)
+target_include_directories(test_paula PRIVATE
+    ${UNITY_DIR}
+    ${LXA_SRC_DIR}
+    ${INCLUDE_DIR}
+)
+target_link_libraries(test_paula unity test_stubs m)
+target_compile_definitions(test_paula PRIVATE
+    UNIT_TESTING=1
+    _GNU_SOURCE
+)
+
+add_test(NAME unit_paula COMMAND test_paula)
+
 # === Custom target to run all unit tests ===
 add_custom_target(test-unit
     COMMAND ${CMAKE_CTEST_COMMAND} --output-on-failure
-    DEPENDS test_vfs test_config test_memory test_rootless_layout test_screen_view test_util
+    DEPENDS test_vfs test_config test_memory test_rootless_layout test_screen_view test_util test_paula
     COMMENT "Running unit tests..."
 )
 

@@ -217,11 +217,11 @@ static inline uint8_t mread8(uint32_t address)
                 result = (reg & 1) ? (g_intena & 0xFF) : ((g_intena >> 8) & 0xFF);
                 break;
             case CUSTOM_REG_INTREQR:  /* Interrupt request bits read */
-                paula_audio_update();
+                sound_poll();
                 result = (reg & 1) ? (g_intreq & 0xFF) : ((g_intreq >> 8) & 0xFF);
                 break;
-            case CUSTOM_REG_ADKCONR:  /* Audio/disk control read - return 0 */
-                result = 0;
+            case CUSTOM_REG_ADKCONR:  /* Audio/disk control read */
+                result = (reg & 1) ? (g_adkcon & 0xFF) : ((g_adkcon >> 8) & 0xFF);
                 break;
             default:
                 if ((reg & ~1) >= CUSTOM_REG_COLOR00 &&
@@ -371,6 +371,12 @@ static inline void mwrite8(uint32_t address, uint8_t value)
     }
     else if ((address >= CUSTOM_START) && (address <= CUSTOM_END))
     {
+        /* the bus carries a byte on both halves: players set AUDxVOL so */
+        if ((address & 0xfff) >= 0x0a0 && (address & 0xfff) < 0x0e0)
+        {
+            _handle_custom_write(address & 0xffe, (uint16_t)(value * 0x0101u));
+            return;
+        }
         /* Custom chip area - handle via custom write handler (byte writes are rare but possible) */
         DPRINTF (LOG_DEBUG, "lxa: mwrite8 custom area 0x%08x <- 0x%02x (ignored)\n", address, value);
     }

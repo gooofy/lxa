@@ -1,0 +1,26 @@
+-- cycles 0, ADCMD_FINISH
+first done = 0
+second done = 0
+control error = 0
+first error = 0
+the first ends at once = TRUE
+second error = 0
+the second plays then = TRUE
+-- cycles 0, other ends
+done = 0
+AbortIO ends it = TRUE
+done = 0
+control error = 0
+CMD_FLUSH ends it = TRUE
+done = 0
+control error = 0
+CMD_RESET ends it = TRUE
+-- without ADIOF_PERVOL
+the period before = TRUE
+-- short periods
+period = 124
+16 cycles = TRUE
+period = 113
+16 cycles = TRUE
+period = 2
+16 cycles = TRUE

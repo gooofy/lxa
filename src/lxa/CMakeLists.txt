@@ -35,6 +35,8 @@ set(LXA_CORE_SOURCES
     lxa.c
     lxa_custom.c
     lxa_cia.c
+    lxa_paula.c
+    lxa_sound.c
     lxa_dos_host.c
     lxa_dispatch.c
     lxa_events.c

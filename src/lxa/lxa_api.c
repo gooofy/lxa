@@ -15,6 +15,7 @@
 #include "lxa_copper.h"
 #include "lxa_vclock.h"
 #include "lxa_cia.h"
+#include "lxa_sound.h"
 #include "lxa_coverage.h"
 #include "lxa_relay.h"
 #include "lxa_override.h"
@@ -586,6 +587,7 @@ void lxa_shutdown(void)
     lxa_coverage_flush();
     lxa_relay_stop();
     lxa_unimpl_summary();
+    sound_shutdown();           /* before config_reset(): its output's settings */
 
     /* Shutdown display */
     display_shutdown();
@@ -760,6 +762,7 @@ static int api_run_cycles_deterministic(int cycles)
             irq_vblank(false);
         }
         cia_poll();
+        sound_poll();
 
         int chunk = (int)vclock_cycles_to_next_frame();
         if (chunk > remaining)
@@ -813,6 +816,7 @@ int lxa_run_cycles(int cycles)
             irq_vblank(false);
     }
     cia_poll();
+    sound_poll();
 
     /* Execute CPU cycles */
     vclock_execute(cycles);

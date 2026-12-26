@@ -116,6 +116,11 @@ Host sound output. The emulated audio hardware (audio.device, Paula DMA and its 
 - Example: `enabled = false`
 - Also: `--audio`/`--no-audio` on the command line, `LXA_AUDIO=0/1` in the environment
 
+**separation**
+- Values: 0 to 100 (percent)
+- Default: `100`: channels 0 and 3 only on the left, 1 and 2 only on the right, as on the Amiga; `0` is mono
+- Example: `separation = 60`
+
 #### [debug]
 
 Debug and diagnostic options.
@@ -186,6 +191,11 @@ lxa [options] <program>
 - Play or mute host sound output (see `[audio]`)
 - Example: `lxa --no-audio myapp`
 
+**--audio-file <path>**
+- Write the sound to a WAV file (48 kHz, stereo) instead of playing it; no sound device is opened, and it works with sound muted
+- The file starts with the first sound
+- Example: `lxa --audio-file song.wav myapp`
+
 **--rtg**
 - Add an RTG graphics board, as the `rtg` reference profile has it (Picasso96 2.0 with one uaegfx board): the uaegfx display modes (8, 16 and 32 bit, 320x200 to 1344x1080) appear in the display database, screens of those modes are chunky bitmaps shown through the host display, and `LIBS:Picasso96API.library` and `LIBS:cybergraphics.library` (lxa's own disk libraries) open. Without it both libraries refuse to open, as on a machine without a board.
 - Example: `lxa --rtg ppaint`
@@ -224,6 +234,10 @@ lxa -r /tmp/test.rom myapp
 ### LXA_AUDIO
 
 `0`/`off` mutes, `1`/`on` enables host sound output (see `[audio]`; a `config.ini` setting or `--audio`/`--no-audio` takes precedence).
+
+### LXA_AUDIO_FILE
+
+Path of a WAV file for the sound, as `--audio-file` (which takes precedence); also for liblxa and the RDD runners.
 
 ### LXA_RTG
 

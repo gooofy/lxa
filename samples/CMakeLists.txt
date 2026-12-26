@@ -301,6 +301,7 @@ set(TESTS_LIST
     "../tests/devices/timer_async|main|Tests/Devices/TimerAsync"
     "../tests/devices/vclock|main|Tests/Devices/VClock"
     "../tests/devices/ciaclock|main|Tests/Devices/CIAClock"
+    "../tests/devices/playsound|main|Tests/Devices/PlaySound"
     "../tests/devices/input|main|Tests/Devices/Input"
     "../tests/devices/input_swallow|main|Tests/Devices/InputSwallow"
     "../tests/devices/keyreg|main|Tests/Devices/KeyReg"

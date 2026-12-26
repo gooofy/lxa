@@ -1,0 +1,9 @@
+period 2 waits for the sample's end (12..19 lines) = TRUE
+-- DMA back after 3 lines
+it starts = TRUE
+three words to the next request (129..136 lines) = TRUE
+then four (172..180 lines) = TRUE
+-- DMA back at once
+it starts = TRUE
+three words to the next request (129..136 lines) = TRUE
+then four (172..180 lines) = TRUE

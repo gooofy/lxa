@@ -1,7 +1,7 @@
 /*
  * lxa_dos_host.c - Host-side AmigaDOS filesystem bridge.
  *
- * Contains: timer, audio, lock/record-lock management, DOS filesystem
+ * Contains: timer, lock/record-lock management, DOS filesystem
  * operations, trackdisk, console emulation, and notify.
  *
  * Phase 125: extracted from lxa.c.
@@ -21,140 +21,10 @@ record_lock_entry_t g_record_locks[MAX_RECORD_LOCKS];
 timer_request_t     g_timer_queue[MAX_TIMER_REQUESTS];
 notify_entry_t      g_notify_requests[MAX_NOTIFY_REQUESTS];
 
-#ifdef SDL2_FOUND
-audio_channel_state_t g_audio_channels[AUDIO_HOST_CHANNELS];
-SDL_AudioDeviceID     g_audio_device;
-bool                  g_audio_initialized = false;
-#endif
-
 static uint64_t _timer_get_time_us(void)
 {
     /* Phase 201: wall clock in real-time mode, virtual clock otherwise */
     return vclock_now_us();
-}
-
-static void __attribute__((unused)) _audio_init(void)
-{
-#ifdef SDL2_FOUND
-    SDL_AudioSpec want;
-
-    if (g_audio_initialized)
-    {
-        return;
-    }
-
-    /* muted: the samples are dropped, emulation is unaffected */
-    if (!config_get_audio_enabled())
-    {
-        return;
-    }
-
-    if (!(SDL_WasInit(SDL_INIT_AUDIO) & SDL_INIT_AUDIO))
-    {
-        if (SDL_InitSubSystem(SDL_INIT_AUDIO) < 0)
-        {
-            DPRINTF(LOG_WARNING, "lxa: SDL audio init failed: %s\n", SDL_GetError());
-            return;
-        }
-    }
-
-    memset(&want, 0, sizeof(want));
-    want.freq = 22050;
-    want.format = AUDIO_S16SYS;
-    want.channels = 1;
-    want.samples = 1024;
-
-    g_audio_device = SDL_OpenAudioDevice(NULL, 0, &want, NULL, 0);
-    if (g_audio_device == 0)
-    {
-        DPRINTF(LOG_WARNING, "lxa: SDL_OpenAudioDevice failed: %s\n", SDL_GetError());
-        return;
-    }
-
-    SDL_PauseAudioDevice(g_audio_device, 0);
-    g_audio_initialized = true;
-#endif
-}
-
-void _audio_shutdown(void)
-{
-#ifdef SDL2_FOUND
-    if (g_audio_initialized)
-    {
-        SDL_ClearQueuedAudio(g_audio_device);
-        SDL_CloseAudioDevice(g_audio_device);
-        g_audio_device = 0;
-        g_audio_initialized = false;
-    }
-#endif
-
-    return;
-}
-
-void _audio_queue_fragment(uint32_t packed,
-                                  uint32_t data_ptr,
-                                  uint32_t length,
-                                  uint32_t period,
-                                  uint32_t volume)
-{
-#ifdef SDL2_FOUND
-    uint8_t channel = packed & 0xff;
-    uint32_t cycles = packed >> 8;
-    int16_t mixbuf[4096];
-    uint32_t count;
-    uint32_t i;
-
-    if (channel >= AUDIO_HOST_CHANNELS)
-    {
-        return;
-    }
-
-    _audio_init();
-
-    if (!g_audio_initialized)
-    {
-        return;
-    }
-
-    if (length > 4096)
-    {
-        length = 4096;
-    }
-
-    count = length;
-    if (count == 0)
-    {
-        return;
-    }
-
-    if (volume > 64)
-    {
-        volume = 64;
-    }
-
-    for (i = 0; i < count; i++)
-    {
-        int8_t sample = (int8_t)m68k_read_memory_8(data_ptr + i);
-        mixbuf[i] = (int16_t)((sample * (int32_t)volume * 256) / 64);
-    }
-
-    SDL_ClearQueuedAudio(g_audio_device);
-    SDL_QueueAudio(g_audio_device, mixbuf, count * sizeof(int16_t));
-
-    g_audio_channels[channel].active = true;
-    g_audio_channels[channel].channel = channel;
-    g_audio_channels[channel].volume = (uint16_t)volume;
-    g_audio_channels[channel].period = (uint16_t)period;
-    g_audio_channels[channel].length = count;
-    g_audio_channels[channel].cycles = cycles;
-#else
-#endif
-
-    (void)packed;
-    (void)data_ptr;
-    (void)length;
-    (void)period;
-    (void)volume;
 }
 
 /* Add a timer request to the queue.

@@ -325,6 +325,10 @@ if(BUILD_GTESTS AND GTEST_FOUND)
         add_gtest_driver(determinism_gtest)
     endif()
 
+    if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/sound_gtest.cpp)
+        add_gtest_driver(sound_gtest)
+    endif()
+
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/stub_telemetry_gtest.cpp)
         add_gtest_driver(stub_telemetry_gtest)
     endif()

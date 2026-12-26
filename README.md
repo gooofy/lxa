@@ -163,6 +163,7 @@ lxa [options] [program]
 - `-d` - Enable debug output
 - `-v` - Verbose mode
 - `--audio` / `--no-audio` - Play or mute host sound output
+- `--audio-file <path>` - Write the sound to a WAV file instead of playing it
 - `--screen` - Show the whole Amiga screen in one host window
 - `--rootless` - Give each window on the Workbench a host window of its own (default)
 
@@ -171,6 +172,8 @@ lxa [options] [program]
 With `--screen` (or `rootless_mode = false`) one host window shows the screen in front, with the proportions of its display mode: 640x256 is shown as 640x512, 320x256 too, RTG screens pixel by pixel. It starts at the largest whole multiple that fits the desktop. Resized, it keeps the proportions, with black borders; whole multiples have sharp pixels, sizes between them slightly soft edges. The host's pointer is the pointer; at a border it counts as at the edge of the Amiga's screen. Closing the window ends lxa.
 
 Sound: `[audio] enabled = false` (or `LXA_AUDIO=0`, or `--no-audio`) mutes lxa's host sound output; the emulated audio hardware keeps running, so programs behave the same. Precedence: command line > `config.ini` > `LXA_AUDIO` > default. The interactive `lxa` plays sound by default; liblxa (the test drivers, `pylxa` and the RDD twin/mass runners) is silent unless `LXA_AUDIO=1` or `[audio] enabled = true`.
+
+Paula's four channels sound whether a program uses audio.device or writes the registers itself. As on the Amiga, channels 0 and 3 are on the left and 1 and 2 on the right; with headphones, `[audio] separation = 60` (percent, default 100) mixes the sides a little. The sound comes about 45 ms after the program made it, plus what the sound card adds. `--audio-file <path>` (or `LXA_AUDIO_FILE`) writes the same mix to a WAV file, 48 kHz stereo, and opens no sound device; it works with sound muted too, and on the virtual clock the same run gives the same file. The file starts with the first sound.
 
 ### Keyboard and Mouse
 
@@ -463,7 +466,7 @@ See [roadmap.md](roadmap.md) for detailed status and future plans.
 - Third-party libraries such as `dopus.library` are not shipped and must be installed on disk in `LIBS:`. Stub disk libraries are provided for `amigaguide.library`, `req.library`, `reqtools.library`, `powerpacker.library`, and `arp.library` (apps can OpenLibrary them but all functions return safe failure values).
 - RTG: enabled per run (`--rtg`, `LXA_RTG=1`, `config.rtg`). `Picasso96API.library` and `cybergraphics.library` are lxa's own; menus of windows on the 8-bit RTG Workbench still highlight differently from the reference (Phase 287).
 - Networking: Not implemented.
-- Audio: Hosted `audio.device` playback is available, but Paula chip-level DMA timing/mixing remains approximate rather than cycle-exact.
+- Audio: Paula's channels are modelled sample by sample, but audio.device answers a finished write up to 20 ms late, and DMA a program starts itself raises no level 4 interrupt (Phase 265).
 
 ## Troubleshooting
 

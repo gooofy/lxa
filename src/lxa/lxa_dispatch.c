@@ -685,6 +685,7 @@ int op_illg(int level)
                 vclock_idle(system_idle, sleeps ? cia_sleep_us(1000) : 0);
                 if (sleeps)
                     cia_slept();    /* a slice lasts long while idle */
+                sound_poll();
             }
 
             /* An idle system runs few cycles: back to the main loop, or what
@@ -3078,10 +3079,14 @@ int op_illg(int level)
             uint32_t period = m68k_get_reg(NULL, M68K_REG_D4);
             uint32_t volume = m68k_get_reg(NULL, M68K_REG_D5);
 
-            _audio_queue_fragment(packed, data_ptr, length, period, volume);
+            sound_play(packed & 3, data_ptr, length, packed >> 8, (uint16_t)period, (uint16_t)volume);
             m68k_set_reg(M68K_REG_D0, 1);
             break;
         }
+
+        case EMU_CALL_AUDIO_STOP:
+            sound_stop(m68k_get_reg(NULL, M68K_REG_D1) & 3, (uint16_t)m68k_get_reg(NULL, M68K_REG_D2) != 0);
+            break;
 
         /*
          * Console device emucalls

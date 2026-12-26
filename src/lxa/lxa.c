@@ -222,6 +222,9 @@ uint16_t g_intreq  = 0;
  */
 uint16_t g_dmacon = 0x03F0;  /* MASTER|RASTER|COPPER|BLITTER|SPRITE|DISK + audio */
 
+/* ADKCON: only the audio attach bits do anything */
+uint16_t g_adkcon = 0;
+
 /*
  * Phase 6.5: Timer-driven preemptive multitasking
  *
@@ -430,11 +433,8 @@ void lxa_reset_host_state(void)
     memset(g_color_regs, 0, sizeof(g_color_regs));
     copper_reset();
 
-#ifdef SDL2_FOUND
-    memset(g_audio_channels, 0, sizeof(audio_channel_state_t) * AUDIO_HOST_CHANNELS);
-    g_audio_device = 0;
-    g_audio_initialized = false;
-#endif
+    g_adkcon = 0;
+    sound_shutdown();
 }
 
 /* Get current time in microseconds since epoch */
@@ -1223,6 +1223,8 @@ static void print_usage(char *argv[])
     fprintf(stderr, "                      system-library function is called\n");
     fprintf(stderr, "    --audio, --no-audio  play / mute host sound output (default: on;\n");
     fprintf(stderr, "                      also LXA_AUDIO=0/1 or config.ini [audio] enabled)\n");
+    fprintf(stderr, "    --audio-file <path>  write the sound to a WAV file instead of playing it\n");
+    fprintf(stderr, "                      (also LXA_AUDIO_FILE=<path>)\n");
     fprintf(stderr, "    --deterministic   run on the virtual clock (time derived from emulated\n");
     fprintf(stderr, "                      cycles, idle time skipped; reproducible runs)\n");
     fprintf(stderr, "    -h, --help     display this help and exit\n");
@@ -1393,6 +1395,18 @@ int main(int argc, char **argv, char **envp)
         if (strcmp(argv[optind], "--audio") == 0 || strcmp(argv[optind], "--no-audio") == 0)
         {
             config_set_audio(argv[optind][2] == 'a');
+            continue;
+        }
+
+        if (strcmp(argv[optind], "--audio-file") == 0)
+        {
+            const char *val = get_option_value(argc, argv, &optind, argv[optind], "--audio-file");
+            if (!val)
+            {
+                print_usage(argv);
+                exit(EXIT_FAILURE);
+            }
+            config_set_audio_file(val);
             continue;
         }
 
@@ -1735,6 +1749,7 @@ int main(int argc, char **argv, char **envp)
         }
 
         cia_poll();
+        sound_poll();
 
         /*
          * Execute a batch of instructions. The batch size is chosen to be
@@ -1767,7 +1782,7 @@ int main(int argc, char **argv, char **envp)
         setitimer(ITIMER_REAL, &timer, NULL);
     }
 
-    _audio_shutdown();
+    sound_shutdown();
     lxa_coverage_flush();
     lxa_relay_stop();
     lxa_unimpl_summary();
