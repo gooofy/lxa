@@ -1234,6 +1234,8 @@ static void print_usage(char *argv[])
     printf("                      (also LXA_RTG=1)\n");
     printf("    --screen       show the whole Amiga screen in one host window\n");
     printf("    --rootless     a host window for each window on the Workbench (default)\n");
+    printf("    --stack <bytes>  stack of the program, as the STACK command of a shell sets\n");
+    printf("                      it (default: 32768)\n");
     printf("    --profile <path>  write profiling JSON to path on exit\n");
     printf("    -r <rom>       use kickstart ROM (auto-detected if not specified)\n");
     printf("    -v             show lxa's messages on stderr (they are in ~/.lxa/lxa.log)\n");
@@ -1291,6 +1293,22 @@ static void unknown_option(const char *option)
 {
     lxa_error("unknown option %s (lxa --help lists them)", option);
     exit(LXA_EXIT_FAILED);
+}
+
+/* the smallest a 3.1 program can expect, and what fits into the machine for sure */
+#define STACK_MIN 4096
+#define STACK_MAX (4 * 1024 * 1024)
+
+static uint32_t stack_size(const char *text)
+{
+    char *end;
+    unsigned long bytes = strtoul(text, &end, 10);
+
+    if (*text < '0' || *text > '9' || *end || bytes < STACK_MIN || bytes > STACK_MAX) {
+        lxa_error("--stack: %s is not a number of bytes from %d to %d", text, STACK_MIN, STACK_MAX);
+        exit(LXA_EXIT_FAILED);
+    }
+    return bytes;
 }
 
 static const char *get_option_value(int argc, char **argv, int *optind,
@@ -1430,6 +1448,15 @@ int main(int argc, char **argv, char **envp)
             continue;
         }
 
+        if (strncmp(argv[optind], "--stack", strlen("--stack")) == 0)
+        {
+            const char *val = get_option_value(argc, argv, &optind, argv[optind], "--stack");
+            if (!val)
+                unknown_option(argv[optind]);
+            g_program_stack = stack_size(val);
+            continue;
+        }
+
         if (strcmp(argv[optind], "--strict-unimplemented") == 0)
         {
             lxa_unimpl_set_strict(true);
@@ -1543,6 +1570,7 @@ int main(int argc, char **argv, char **envp)
 
     /* Set up automatic HOME: and CWD: drives */
     vfs_setup_dynamic_drives();
+    vfs_setup_ram_drive();
     
     /* Set up default assigns (C:, S:, LIBS:, etc.) pointing to SYS: subdirectories */
     vfs_setup_default_assigns();

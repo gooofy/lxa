@@ -160,7 +160,7 @@ See [doc/configuration.md](doc/configuration.md) for details.
 
 ### Working in a Catalogued Application
 
-The repository has a manifest for each application it is tested with (`apps/<App>.json`: program, assigns and third-party libraries). The applications themselves are **not** part of the repository: put your own copy into `../lxa-apps/<dir>` (or point `LXA_APPS` at another directory), laid out as the manifest says; see [apps/README.md](apps/README.md).
+The repository has a manifest for each application it is tested with (`apps/<App>.json`: program, assigns, third-party libraries and what it needs to start). The applications themselves are **not** part of the repository: put your own copy into `../lxa-apps/<dir>` (or point `LXA_APPS` at another directory), laid out as the manifest says; see [apps/README.md](apps/README.md).
 
 To work in one, after `./build.sh` (needs Python 3 with PyYAML):
 
@@ -175,6 +175,7 @@ The first start copies the app to `${XDG_DATA_HOME:-~/.local/share}/lxa/play/<di
 
 - `--reset` renames the copy to `<dir>.bak-<date>-<time>` and takes a fresh one. Nothing is deleted. It refuses while the app runs from the copy.
 - `--rtg` adds the RTG graphics board (`lxa --rtg`).
+- Some programs need the Workbench 3.1 fonts, which come from your own Workbench disks (`tools/refsys/`). Without them `rdd play` says so and starts the program all the same.
 - The whole Amiga screen is shown in one host window (`lxa --screen`); `--rootless` gives each window on the Workbench a host window of its own.
 - Closing the host window ends lxa **without asking the program**: save first. Right Amiga (menu shortcuts) is Right Ctrl, the Menu key or the right Super key, see [Keyboard and Mouse](#keyboard-and-mouse).
 
@@ -198,6 +199,7 @@ lxa [options] [program]
 - `--audio-file <path>` - Write the sound to a WAV file instead of playing it
 - `--screen` - Show the whole Amiga screen in one host window
 - `--rootless` - Give each window on the Workbench a host window of its own (default)
+- `--stack <bytes>` - Stack of the program, as the shell's `STACK` command sets it
 
 `rootless_mode = true`, the default, keeps the Workbench screen hidden and shows application windows as separate host windows. `--screen` and `--rootless` override the setting. For working in a program, especially one with screens of its own, use `--screen`.
 

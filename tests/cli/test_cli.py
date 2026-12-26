@@ -693,6 +693,40 @@ class CliTest(unittest.TestCase):
         self.addCleanup(os.chmod, home, 0o755)
         self.fails(125, b"%s/.lxa: Permission denied" % home.encode(), "C:Type", "hello.txt", HOME=home)
 
+    def test_the_stack(self):
+        """--stack is what the STACK command of a shell sets."""
+        self.tool()
+        self.check((0, b"32768 yes\n", b""), "clitool", "stack", "32768")
+        self.check((0, b"200000 yes\n", b""), "--stack", "200000", "clitool", "stack", "200000")
+        self.check((0, b"200000 yes\n", b""), "--stack=200000", "clitool", "stack", "200000")
+        for bad in ("", "0", "-5", "64k", "1000", "99999999999999999999"):
+            self.fails(125, b"--stack", "--stack", bad, "clitool", "stack", "1")
+        self.fails(125, b"--stack", "--stack")
+
+    def test_the_assigns_of_the_startup_sequence(self):
+        """3.1 makes these at boot, so no program is asked to insert them."""
+        for name in ("LOCALE:", "KEYMAPS:", "PRINTERS:", "HELP:"):
+            self.assertIn(b"object not found", self.run_lxa("C:Type", name + "nosuch")[1], name)
+
+    def test_the_ram_disk(self):
+        """Every Amiga has one; it is there without a drive of that name in
+        the configuration, and gone afterwards."""
+        temp = os.path.join(self.dir, "temp")
+        os.mkdir(temp)
+        self.tool()
+        for name in ("RAM:", "Ram Disk:"):
+            self.assertIn(b"object not found", self.run_lxa("C:Type", name + "nosuch", TMPDIR=temp)[1], name)
+        self.assertEqual(os.listdir(temp), [])
+        self.assertEqual(self.run_lxa("C:Copy", "hello.txt", "RAM:", TMPDIR=temp)[0], 0)
+        found = [os.path.join(d, n) for d, _, names in os.walk(temp) for n in names if n == "hello.txt"]
+        self.assertEqual(len(found), 1)     # a file saved there is not lost
+        mine = os.path.join(self.dir, "mine")
+        self.file("hello.txt", b"mine\n", mine)
+        with open(self.home + "/.lxa/config.ini", "rb") as f:
+            config = f.read()
+        self.file("ram.ini", config.replace(b"[drives]", b"[drives]\nRAM = " + mine.encode()))
+        self.check((0, b"mine\n", b""), "-c", "ram.ini", "C:Type", "RAM:hello.txt")
+
     # -- which program -----------------------------------------------------------
 
     def test_ways_to_name_the_program(self):

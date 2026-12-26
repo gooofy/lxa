@@ -1034,16 +1034,21 @@ const char *vfs_get_home_dir(void)
     return g_lxa_home[0] ? g_lxa_home : NULL;
 }
 
-bool vfs_has_sys_drive(void)
+static bool has_drive(const char *name)
 {
     drive_map_t *map = g_drive_maps;
     while (map) {
-        if (strcasecmp(map->amiga_name, "SYS") == 0) {
+        if (strcasecmp(map->amiga_name, name) == 0) {
             return true;
         }
         map = map->next;
     }
     return false;
+}
+
+bool vfs_has_sys_drive(void)
+{
+    return has_drive("SYS");
 }
 
 /* what went wrong first while files were being set up (an errno value) */
@@ -1411,6 +1416,16 @@ static bool std_empty_dir(const char *subdir, char *out, size_t outlen)
     return mkdir(out, 0755) == 0 || errno == EEXIST;
 }
 
+/* RAM: exists on every Amiga; unless the configuration names a directory for
+ * it, it is one of this run's empty drawers. */
+void vfs_setup_ram_drive(void)
+{
+    char dir[PATH_MAX];
+
+    if (!has_drive("RAM") && std_empty_dir("RAM", dir, sizeof(dir)))
+        vfs_add_drive("RAM", dir);
+}
+
 void vfs_setup_default_assigns(void)
 {
     /*
@@ -1446,6 +1461,10 @@ void vfs_setup_default_assigns(void)
         {"ENV",  "Prefs/Env-Archive"},  /* Environment variables */
         {"ENVARC", "Prefs/Env-Archive"}, /* Environment archive */
         {"FONTS", "Fonts"},  /* Fonts */
+        {"LOCALE", "Locale"}, /* Catalogs, phrase books */
+        {"HELP", "Locale/Help"},
+        {"KEYMAPS", "Devs/Keymaps"},
+        {"PRINTERS", "Devs/Printers"},
         {NULL, NULL}
     };
     

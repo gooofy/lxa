@@ -154,7 +154,9 @@ class Lxa:
             self.assign_add("SYS", os.path.join(built, "sys"))
             self.assign_add("LIBS", os.path.join(built, "sys", "Libs"))
         self.assign("C", os.path.join(root, "C"))
-        for name, rel in (("S", "S"), ("REXX", "S"), ("L", "L"), ("DEVS", "Devs"), ("ENVARC", "Prefs/Env-Archive")):
+        for name, rel in (("S", "S"), ("REXX", "S"), ("L", "L"), ("DEVS", "Devs"), ("ENVARC", "Prefs/Env-Archive"),
+                          ("LOCALE", "Locale"), ("HELP", "Locale/Help"),
+                          ("KEYMAPS", "Devs/Keymaps"), ("PRINTERS", "Devs/Printers")):
             self.assign(name, os.path.join(root, rel))
         apps = apps or os.environ.get("LXA_APPS") or os.path.normpath(os.path.join(ROOT, "..", "lxa-apps"))
         if os.path.isdir(apps):
@@ -207,6 +209,7 @@ class Lxa:
         # the drawers of a Workbench 3.1 DEVS: (Fish KeyMapEd locks DEVS:Keymaps)
         for sub in ("DataTypes", "DOSDrivers", "Keymaps", "Monitors", "Printers"):
             os.makedirs(os.path.join(root, "Devs", sub))
+        os.makedirs(os.path.join(root, "Locale", "Help"))
         envarc = os.path.join(root, "Prefs", "Env-Archive")
         if os.path.isdir(os.path.join(system, "Prefs", "Env-Archive")):
             shutil.copytree(os.path.join(system, "Prefs", "Env-Archive"), envarc)

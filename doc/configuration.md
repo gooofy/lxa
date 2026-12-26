@@ -264,6 +264,10 @@ Ctrl-C is a break signal (SIGBREAKF_CTRL_C) for the program, and for what it has
 - `--rootless`: give each window on the Workbench a host window of its own (as `rootless_mode = true`, the default)
 - Example: `lxa --screen myapp`
 
+**--stack <bytes>**
+- Stack of the program (4096 to 4194304), as the shell's `STACK` command sets it. Without it the program is told 32768 bytes, the default of a 3.1 shell
+- Example: `lxa --stack 65536 myapp`
+
 **-b <addr|symbol>**
 - Set breakpoint at address or symbol
 - Can be specified multiple times
@@ -376,8 +380,11 @@ Amiga uses case-insensitive filenames, Linux is case-sensitive. lxa resolves thi
 
 - `CWD:` the Linux directory lxa was started in, and the current directory of the program
 - `HOME:` your home directory
+- `RAM:` (volume `Ram Disk`) an empty directory of this run in `$TMPDIR` or `/tmp`, unless `[drives]` has a `RAM`. It is removed at the end only if it is empty: what a program saved there stays in `lxa-sys-*/RAM`
 
-A volume has no parent, so `/name` in the start directory fails as on AmigaOS, and `..` is not an Amiga name (`Open()` lets it through at present, `Lock()` does not, so do not count on it). Files elsewhere are reached through an assign (`--assign INC=/usr/local/amiga/include`). lxa does not put the Linux root into a volume by itself: every program could then list and change whatever you can. If you want that, `--assign ROOT=/` does it (`ROOT:usr/include/x.h`). Absolute Linux paths in arguments are never translated: `/x` has a meaning of its own on the Amiga.
+The assigns `C:`, `S:`, `REXX:`, `L:`, `LIBS:`, `DEVS:`, `T:`, `ENV:`, `ENVARC:`, `FONTS:`, `LOCALE:`, `HELP:`, `KEYMAPS:` and `PRINTERS:` lead to the drawers of `SYS:` that 3.1 gives them. For a drawer that `SYS:` does not have, an empty one of this run takes its place.
+
+A volume has no parent, so `/name` in the start directory fails as on AmigaOS, and `..` is a name like any other. Files elsewhere are reached through an assign (`--assign INC=/usr/local/amiga/include`). lxa does not put the Linux root into a volume by itself: every program could then list and change whatever you can. If you want that, `--assign ROOT=/` does it (`ROOT:usr/include/x.h`). Absolute Linux paths in arguments are never translated: `/x` has a meaning of its own on the Amiga.
 
 #### Example Mappings
 

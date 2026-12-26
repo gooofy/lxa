@@ -502,6 +502,15 @@ int main(int argc, char **argv)
         VPrintf((STRPTR)" %ld\n", &((LONG[]){(LONG)FindTask(NULL)}));
         return 0;
     }
+    if (!strcmp(deed, "stack"))                 /* told, and is it really there? */
+    {
+        struct Process *me = (struct Process *)FindTask(NULL);
+        ULONG told = ((struct CommandLineInterface *)BADDR(me->pr_CLI))->cli_DefaultStack * 4;
+        LONG below = (LONG)((char *)&n - (char *)me->pr_Task.tc_SPLower);
+
+        VPrintf((STRPTR)"%ld %s\n", &((LONG[]){(LONG)told, (LONG)(below > atoi(arg) - 4096 ? "yes" : "no")}));
+        return 0;
+    }
     if (!strcmp(deed, "full"))
         return full(arg);
     if (!strcmp(deed, "wait"))                  /* a well-behaved program */
