@@ -1,0 +1,6 @@
+ActivateGadget = TRUE
+right Amiga-V = "abcvdef"
+  BufferPos = 4
+right Amiga-C = "abcvcdef"
+  BufferPos = 5
+the clip = 46 4f 52 4d 00 00 00 12 46 54 58 54 43 48 52 53 00 00 00 06 70 61 73 74 65 64

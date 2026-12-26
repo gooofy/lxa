@@ -28,6 +28,14 @@ void config_set_audio_default(bool enable);
 bool config_get_audio_enabled(void);
 
 /*
+ * The host's clipboard for Amiga programs: command line > config.ini
+ * [clipboard] enabled > LXA_CLIPBOARD env > on.  Never in liblxa and on the
+ * virtual clock (lxa_clip.c).
+ */
+void config_set_clipboard(bool enable);
+bool config_get_clipboard_enabled(void);
+
+/*
  * The file (WAV) the sound is written to instead of being played, or NULL:
  * command line > LXA_AUDIO_FILE env.  Written also when the sound is off.
  */

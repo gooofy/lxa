@@ -25,6 +25,10 @@ static bool g_audio_default = true;
 static const char *g_audio_file = NULL;     /* --audio-file */
 static int  g_audio_separation = 100;
 
+/* The host's clipboard, with the same precedence */
+static int  g_clipboard_cli = -1;
+static int  g_clipboard_ini = -1;
+
 static int parse_bool(const char *val)
 {
     if (!strcasecmp(val, "1") || !strcasecmp(val, "true") || !strcasecmp(val, "on") || !strcasecmp(val, "yes"))
@@ -86,6 +90,10 @@ bool config_load(const char *path) {
                     int n = atoi(val);
                     g_audio_separation = n < 0 ? 0 : n > 100 ? 100 : n;
                 }
+            } else if (strcmp(section, "clipboard") == 0) {
+                if (strcmp(key, "enabled") == 0) {
+                    g_clipboard_ini = parse_bool(val);
+                }
             } else if (strcmp(section, "display") == 0) {
                 if (strcmp(key, "rootless_mode") == 0) {
                     g_rootless_mode = (strcmp(val, "true") == 0 || strcmp(val, "1") == 0);
@@ -112,6 +120,8 @@ void config_reset(void) {
     g_audio_default = true;
     g_audio_file = NULL;
     g_audio_separation = 100;
+    g_clipboard_cli = -1;
+    g_clipboard_ini = -1;
 }
 
 const char *config_get_rom_path(void) {
@@ -142,17 +152,29 @@ void config_set_audio_default(bool enable) {
     g_audio_default = enable;
 }
 
-bool config_get_audio_enabled(void) {
+static bool switch_state(int cli, int ini, const char *env_name, bool standard) {
     const char *env;
 
-    if (g_audio_cli >= 0)
-        return g_audio_cli;
-    if (g_audio_ini >= 0)
-        return g_audio_ini;
-    env = getenv("LXA_AUDIO");
+    if (cli >= 0)
+        return cli;
+    if (ini >= 0)
+        return ini;
+    env = getenv(env_name);
     if (env && parse_bool(env) >= 0)
         return parse_bool(env);
-    return g_audio_default;
+    return standard;
+}
+
+bool config_get_audio_enabled(void) {
+    return switch_state(g_audio_cli, g_audio_ini, "LXA_AUDIO", g_audio_default);
+}
+
+void config_set_clipboard(bool enable) {
+    g_clipboard_cli = enable ? 1 : 0;
+}
+
+bool config_get_clipboard_enabled(void) {
+    return switch_state(g_clipboard_cli, g_clipboard_ini, "LXA_CLIPBOARD", true);
 }
 
 void config_set_audio_file(const char *path) {

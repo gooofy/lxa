@@ -479,19 +479,21 @@ foreach(gallery_info ${GALLERY_LIST})
     list(APPEND ALL_SAMPLES ${output})
 endforeach()
 
-# === lxa on the command line (Phase 276) ===
-# tests/cli/test_cli.py runs it; it tells how lxa treats Linux, so there is
+# === lxa on the command line and the shared clipboard (Phases 276, 261) ===
+# tests/cli/test_*.py run them; they tell how lxa treats Linux, so there is
 # nothing to compare with AmigaOS 3.1.
-set(CLITOOL "${CMAKE_CURRENT_BINARY_DIR}/Samples/Tests/Cli/clitool")
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/Samples/Tests/Cli")
-add_custom_command(
-    OUTPUT ${CLITOOL}
-    COMMAND ${M68K_GCC_BIN} ${SAMPLES_CFLAGS} ${SAMPLES_LDFLAGS} -o ${CLITOOL}
-            "${CMAKE_CURRENT_SOURCE_DIR}/../tests/cli/clitool.c"
-    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../tests/cli/clitool.c"
-    COMMENT "Building Test: Tests/Cli/clitool"
-)
-list(APPEND ALL_SAMPLES ${CLITOOL})
+foreach(name clitool cliptool)
+    set(output "${CMAKE_CURRENT_BINARY_DIR}/Samples/Tests/Cli/${name}")
+    set(src "${CMAKE_CURRENT_SOURCE_DIR}/../tests/cli/${name}.c")
+    add_custom_command(
+        OUTPUT ${output}
+        COMMAND ${M68K_GCC_BIN} ${SAMPLES_CFLAGS} ${SAMPLES_LDFLAGS} -o ${output} ${src}
+        DEPENDS ${src}
+        COMMENT "Building Test: Tests/Cli/${name}"
+    )
+    list(APPEND ALL_SAMPLES ${output})
+endforeach()
 
 # === Shell parity scripts (Phase 221) ===
 # tests/shell_parity/<name>.script runs as "SYS:Tests/ShellParity/Run <name>"

@@ -61,7 +61,7 @@ implemented in `sys/C` or listed here.
 | AddBuffers | implemented (dos `AddBuffers()`, ACTION_MORE_CACHE) |
 | AddDataTypes | out of scope for now: lxa's datatypes.library has its types built in and no descriptor list to add to; belongs to the datatypes.library completion (M5) |
 | BindDrivers | out of scope: loads Zorro expansion drivers (hardware) |
-| ConClip | out of scope: console cut-and-paste commodity; lxa's consoles are host windows (console work, not shell parity) |
+| ConClip | open: console cut-and-paste commodity, needs selection and paste in lxa's console first (Phase 261) |
 | CPU | implemented (AttnFlags, CacheControl); parity test waits for the 68040 model of Phase 240 |
 | DiskChange | implemented (dos `Inhibit()` on/off) |
 | Ed | out of scope: full-screen editor application, not a shell command; use the host's editor or WB 3.1's binary |

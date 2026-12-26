@@ -335,7 +335,7 @@ The difference between CON: and RAW: is the input mode:
 
 5. **Global Background Color**: The >n SGR parameter for global background color is not implemented
 
-6. **Copy/Paste**: No clipboard integration (CONU_SNIPMAP not supported)
+6. **Copy/Paste**: No selection, copy or paste (CONU_CHARMAP and CONU_SNIPMAP are not supported; roadmap, Phase 261)
 
 7. **Window Resize**: Console does not automatically redraw on window resize
 

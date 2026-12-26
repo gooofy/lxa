@@ -121,6 +121,26 @@ Host sound output. The emulated audio hardware (audio.device, Paula DMA and its 
 - Default: `100`: channels 0 and 3 only on the left, 1 and 2 only on the right, as on the Amiga; `0` is mono
 - Example: `separation = 60`
 
+#### [clipboard]
+
+Unit 0 of clipboard.device and the host's clipboard hold the same text, whichever side copied last: copy in an Amiga program and paste in a Linux program, or the other way round.
+
+**enabled**
+- Values: `true`/`false` (also `1`/`0`, `on`/`off`, `yes`/`no`)
+- Default: `true`. Always off, whatever is set, in liblxa (GTest drivers, `pylxa`, the RDD runners), with `--deterministic` and without a display; the clipboard then works between the Amiga programs of one lxa
+- Example: `enabled = false`
+- Also: `--clipboard`/`--no-clipboard` on the command line, `LXA_CLIPBOARD=0/1` in the environment
+
+What to expect:
+
+- **Programs**: a program must use clipboard.device (or iffparse.library, which does). Many Amiga programs keep a clipboard of their own that nobody else sees. String gadgets have none on AmigaOS 3.1, and lxa's console windows cannot copy and paste yet (roadmap, Phase 261).
+- **Text only**: IFF `FTXT` clips, all their `CHRS` chunks in order. Pictures and other clips, and units 1 to 255, stay inside lxa.
+- **Characters**: the Amiga has ISO 8859-1. Typographic quotes become `'` and `"`, dashes and the minus sign `-`, an ellipsis `...`, a bullet `*`, the euro sign `EUR`, the trade mark sign `TM`, `Œ` `OE`; characters without width are left out, everything else becomes `?`. CR LF becomes LF.
+- **Size**: a text of the host's that takes more than 1 MB on the Amiga is not taken; the Amiga keeps the clip it has, and lxa says so once.
+- **Privacy**: lxa reads the host's clipboard only when an Amiga program asks for the current clip, or while one has a change hook (`CBD_CHANGEHOOK`) on unit 0 and the clipboard has changed. The text is never written to a log.
+- **Deferred clips** (`CBD_POST`): the host cannot ask for the data later, so the program that posted a clip is asked for it at once.
+- A host program that does not answer holds lxa up for up to a second. On X11 a clip of lxa's is gone when lxa ends, unless a clipboard manager keeps it. On Wayland a program gets the clipboard only while one of its windows has the focus.
+
 #### [debug]
 
 Debug and diagnostic options.
@@ -220,6 +240,10 @@ Ctrl-C is a break signal (SIGBREAKF_CTRL_C) for the program, and for what it has
 - Play or mute host sound output (see `[audio]`)
 - Example: `lxa --no-audio myapp`
 
+**--clipboard / --no-clipboard**
+- Share the host's clipboard or not (see `[clipboard]`)
+- Example: `lxa --no-clipboard myapp`
+
 **--audio-file <path>**
 - Write the sound to a WAV file (48 kHz, stereo) instead of playing it; no sound device is opened, and it works with sound muted
 - The file starts with the first sound
@@ -267,6 +291,10 @@ lxa -r /tmp/test.rom myapp
 ### LXA_AUDIO_FILE
 
 Path of a WAV file for the sound, as `--audio-file` (which takes precedence); also for liblxa and the RDD runners.
+
+### LXA_CLIPBOARD
+
+`0`/`off` keeps the clipboard inside lxa, `1`/`on` shares the host's (see `[clipboard]`; a `config.ini` setting or `--clipboard`/`--no-clipboard` takes precedence).
 
 ### LXA_RTG
 

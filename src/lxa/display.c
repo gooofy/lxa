@@ -26,6 +26,7 @@
 
 #include "display.h"
 #include "config.h"
+#include "lxa_clip.h"
 #include "rootless_layout.h"
 #include "screen_view.h"
 #include "lxa_ndk_offsets.h"
@@ -2225,6 +2226,10 @@ bool display_poll_events(void)
                 queue_event(&disp_event);
                 g_quit_requested = true;
                 return true;
+
+            case SDL_CLIPBOARDUPDATE:
+                clip_host_changed();
+                break;
 
             case SDL_RENDER_TARGETS_RESET:      /* what is in textures drawn into is lost */
                 g_view.redraw = true;

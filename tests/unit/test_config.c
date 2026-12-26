@@ -458,6 +458,22 @@ void test_config_audio_precedence(void)
     TEST_ASSERT_TRUE(config_get_audio_enabled());
 }
 
+void test_config_clipboard_precedence(void)
+{
+    config_reset();
+    unsetenv("LXA_CLIPBOARD");
+    TEST_ASSERT_TRUE(config_get_clipboard_enabled());
+    setenv("LXA_CLIPBOARD", "off", 1);
+    TEST_ASSERT_FALSE(config_get_clipboard_enabled());
+    write_config("[clipboard]\nenabled = true\n");
+    TEST_ASSERT_TRUE(config_load(g_config_path));
+    TEST_ASSERT_TRUE(config_get_clipboard_enabled());
+    config_set_clipboard(false);
+    TEST_ASSERT_FALSE(config_get_clipboard_enabled());
+    unsetenv("LXA_CLIPBOARD");
+    config_reset();
+}
+
 void test_config_audio_file_and_separation(void)
 {
     unsetenv("LXA_AUDIO_FILE");
@@ -521,6 +537,7 @@ int main(void)
     RUN_TEST(test_config_unknown_key_ignored);
     RUN_TEST(test_config_overwrite_value);
     RUN_TEST(test_config_audio_precedence);
+    RUN_TEST(test_config_clipboard_precedence);
     RUN_TEST(test_config_audio_file_and_separation);
 
     return UNITY_END();

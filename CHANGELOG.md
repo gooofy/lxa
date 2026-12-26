@@ -5,7 +5,8 @@ Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 ## Unreleased
 
 - **Sound**: Paula's four channels are modelled sample by sample and play through SDL; `--audio-file` writes a WAV file, `[audio] separation` sets the stereo width. Aegis Sonix 2 loads, plays and saves its scores (Phase 279).
-- **Command line**: stdout carries only the program's own output, lxa's messages go to stderr or `~/.lxa/lxa.log`, programs start in the current Linux directory (`CWD:`), and exit codes tell errors, crashes and signals apart (Phase 276).
+- **Command line**: stdout carries only the program's own output, lxa's messages go to stderr or `~/.lxa/lxa.log`, programs start in the current Linux directory (`CWD:`), and exit codes tell errors, crashes and signals apart (Phase 276). An update of the system files is safe on a full disk and ends on SIGTERM, a program with an interrupt server lives on after a helper crashed, and `WaitForChar()` on a pipe waits its whole time.
+- **Clipboard**: clipboard.device shares its text with the host's clipboard, both ways (`[clipboard] enabled`, `--no-clipboard`). After a `SatisfyMsg` the clip counts as being written, as on 3.1 (Phase 261).
 
 ## 0.15.0
 

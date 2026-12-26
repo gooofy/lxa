@@ -358,8 +358,14 @@ Some `rtg` goldens also depend on other phases' causes: `Screen/gallery-rtg-scre
 - [ ] Volume model: every host path must belong to a volume. Today `ParentDir()` from an assign that lies outside all drives walks up to a bogus `home:` volume (FinalWriter builds its font path this way), so `HOME:` cannot simply be pointed elsewhere. Add a fallback root volume and isolate `HOME:` in test prefixes.
 
 ### Phase 261 — Host clipboard bridge
-- [ ] C:ConClip (console copy/paste through clipboard.device), ruled out of Phase 221 until the console has clipboard support.
-- [ ] clipboard.device unit 0 ↔ host clipboard (IFF FTXT ↔ UTF-8, with Latin-1 mapping).
+- [x] clipboard.device unit 0 <-> host clipboard: IFF FTXT <-> UTF-8 with Latin-1 mapping, both ways, change hooks, deferred clips, 1 MB limit; off in liblxa, on the virtual clock and without a display (`src/lxa/lxa_clip.c`, `lxa_ftxt.c`, `tests/cli/test_clipboard.py`, doc/configuration.md `[clipboard]`). Probe `clipboard/changes`: hook timing and the state after a SatisfyMsg. Tried both ways with Devpac, MaxonBASIC and EdWord Pro on Xvfb.
+- [ ] Copy and paste in the console, then C:ConClip: a task of its own, because lxa's console has no character map, no selection and no snip hooks. String gadgets need nothing: on 3.1 right Amiga-V and right Amiga-C type the letters there (probe `clipboard/strgadget`). Measured on 3.1 with the Startup-Sequence's ConClip running, in a CON: window on the Workbench:
+  - Dragging with the left button marks characters, across lines too. Right Amiga-C writes one FTXT clip with one CHRS chunk to unit 0: the marked text, lines without trailing spaces and joined by LF, no LF at the end.
+  - Right Amiga-V in cooked mode gives `Read()` the clip's text as typed input, with its LFs (after Return for the last line); in raw mode (`SetMode(fh, 1)`) each LF arrives as CR (0x0D).
+  - In a window opened with console.device itself (units 0, 1 and 3) right Amiga-V gives the reader `9b 30 20 76` (`CSI 0 SPACE v`), and the program has to paste. Nothing was copied there, on unit 3 (CONU_SNIPMAP) neither, which RKRM lets one expect: measure that again first.
+  - Parts: a character map per console (CONU_CHARMAP, CONU_SNIPMAP), marking and showing it (also while the text scrolls and after a resize), the way ConClip gets the snips (console.device autodoc: a private buffer without it, clipboard unit 0 with it), ConClip's public port `ConClip.rendezvous`, paste into cooked and raw input, C:ConClip with its arguments. Gate: a probe for each point above equal to 3.1, and `tests/cli/test_clipboard.py` copies and pastes through a CON: window.
+- [ ] Undo in a string gadget (right Amiga-Q) puts the cursor at the end of the text, on 3.1 where it was before (measured: "abcdef", cursor at 3, right Amiga-X, right Amiga-Q).
+- [ ] EdWord Pro ignores right Amiga-V from the real keyboard on lxa (seen on Xvfb, with and without the shared clipboard; its menu entry works), but takes it on lxa and 3.1 when the event is injected. Devpac and MaxonBASIC take the same key. Find the difference between the two event sequences.
 
 ### Phase 262 — Disk images
 - [ ] Mount ADF/HDF read-only as DOS volumes on the host side, then trackdisk.device on top of ADF images (it does no I/O today).

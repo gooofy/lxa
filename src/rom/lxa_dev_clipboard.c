@@ -29,6 +29,19 @@
  *
  * On AmigaOS 3.1 a held request blocks inside BeginIO(); here it is
  * queued (not replied) until it can be served, and AbortIO() ends it.
+ *
+ * Unit 0 shares its clip with the host's clipboard (Phase 261, the host's
+ * side is src/lxa/lxa_clip.c), which behaves like one more program:
+ *
+ *  - An Amiga program's clip goes to the host with its CMD_UPDATE.
+ *  - A new clip of the host is written, and the change hooks called, when a
+ *    program asks for the current clip: CMD_READ with io_ClipID 0,
+ *    CBD_CURRENTREADID, CBD_CURRENTWRITEID.  While there are change hooks a
+ *    process of the device asks.  Unfinished reads, a write in progress and
+ *    held requests hold it off.
+ *  - The host cannot ask for the data of a post when it needs it, so the
+ *    SatisfyMsg is sent at once.  Other than after a read, nobody waits, and
+ *    a later clip or post still takes the place of the post.
  */
 
 #include <exec/execbase.h>
@@ -39,9 +52,12 @@
 #include <exec/errors.h>
 #include <exec/lists.h>
 #include <utility/hooks.h>
+#include <dos/dostags.h>
 #include <clib/exec_protos.h>
+#include <clib/dos_protos.h>
 #include <clib/utility_protos.h>
 #include <inline/exec.h>
+#include <inline/dos.h>
 #include <inline/utility.h>
 
 #include <devices/clipboard.h>
@@ -63,6 +79,7 @@ char __aligned _g_clipboard_VERSTRING [] = "\0$VER: " EXDEVNAME EXDEVVER;
 
 extern struct ExecBase *SysBase;
 extern struct UtilityBase *UtilityBase;
+extern struct DosLibrary *DOSBase;
 
 /* Maximum stored clip size */
 #define MAX_CLIP_SIZE (1024UL * 1024UL)
@@ -103,6 +120,7 @@ struct ClipboardBase {
     struct Device  cb_Device;
     BPTR           cb_SegList;
     struct List    cb_Units;
+    struct Task   *cb_Watcher;      /* clipboard_watch_host() */
 };
 
 /* result of serving a request */
@@ -458,6 +476,8 @@ static LONG clipboard_update(struct ClipboardUnit *clip_unit, struct IOClipReq *
             return r;
     }
 
+    if (clip_unit->cu_Partial.cu_UnitNum == PRIMARY_CLIP)
+        emucall2(EMU_CALL_CLIP_PUT, (ULONG)clip_unit->cu_WriteData, clip_unit->cu_WriteSize);
     clipboard_commit(clip_unit);
     return CLIP_DONE;
 }
@@ -474,7 +494,96 @@ static LONG clipboard_post(struct ClipboardUnit *clip_unit, struct IOClipReq *cl
     clip_unit->cu_SatisfySent = FALSE;
 
     clipboard_notify_changehooks(clip_unit, CBD_POST, clipreq->io_ClipID);
+    if (clip_unit->cu_Partial.cu_UnitNum == PRIMARY_CLIP && emucall0(EMU_CALL_CLIP_ENABLED))
+    {
+        emucall2(EMU_CALL_CLIP_PUT, 0, 0);
+        clipboard_send_satisfy(clip_unit);
+    }
     return CLIP_DONE;
+}
+
+/* A program wants to know the current clip: is there a new one of the host's? */
+static void clipboard_take_host(struct ClipboardUnit *clip_unit)
+{
+    ULONG size;
+
+    if (clip_unit->cu_Partial.cu_UnitNum != PRIMARY_CLIP)
+        return;
+
+    Forbid();
+    /* a negative count (see above) is no read in progress */
+    if (!clip_unit->cu_Writing && clip_unit->cu_Readers <= 0 && IsListEmpty(&clip_unit->cu_Held) &&
+        (size = emucall0(EMU_CALL_CLIP_CHECK)) != 0)
+    {
+        if (clipboard_reserve_buffer(&clip_unit->cu_WriteData, &clip_unit->cu_WriteAllocated, size) != 0)
+            emucall1(EMU_CALL_CLIP_TAKE, 0);    /* no memory: the last clip stays */
+        else
+        {
+            emucall1(EMU_CALL_CLIP_TAKE, (ULONG)clip_unit->cu_WriteData);
+            clip_unit->cu_WriteSize = size;
+            clip_unit->cu_WriteID = ++clip_unit->cu_ReadID;
+            clipboard_commit(clip_unit);
+        }
+    }
+    Permit();
+}
+
+/*
+ * The process "clipboard.device": as long as unit 0 has change hooks, it looks
+ * for new clips of the host ten times a second.  (On 3.1 a hook runs in the
+ * process that has written the clip.)
+ */
+static void clipboard_watch_host(void)
+{
+    struct ClipboardBase *clipbase = (struct ClipboardBase *)FindTask(NULL)->tc_UserData;
+
+    for (;;)
+    {
+        struct ClipboardUnit *clip_unit;
+        BOOL hooks = FALSE;
+
+        Forbid();
+        for (clip_unit = (struct ClipboardUnit *)clipbase->cb_Units.lh_Head;
+             clip_unit->cu_Partial.cu_Node.ln_Succ;
+             clip_unit = (struct ClipboardUnit *)clip_unit->cu_Partial.cu_Node.ln_Succ)
+        {
+            if (clip_unit->cu_Partial.cu_UnitNum == PRIMARY_CLIP && !IsListEmpty(&clip_unit->cu_ChangeHooks))
+            {
+                hooks = TRUE;
+                clipboard_take_host(clip_unit);
+                break;
+            }
+        }
+        Permit();
+        if (hooks)
+            Delay(5);
+        else
+            Wait(SIGBREAKF_CTRL_F);
+    }
+}
+
+/* unit 0 has a change hook */
+static void clipboard_start_watcher(struct ClipboardBase *clipbase)
+{
+    if (!emucall0(EMU_CALL_CLIP_ENABLED))
+        return;
+    Forbid();
+    if (!clipbase->cb_Watcher)
+    {
+        clipbase->cb_Watcher = (struct Task *)CreateNewProcTags(
+            NP_Entry, (ULONG)clipboard_watch_host, NP_Name, (ULONG)_g_clipboard_ExDevName,
+            NP_StackSize, 8192, NP_Priority, 0,
+            NP_Input, 0, NP_Output, 0, NP_CloseInput, FALSE, NP_CloseOutput, FALSE,
+            NP_CurrentDir, 0, NP_HomeDir, 0, NP_WindowPtr, -1, TAG_DONE);
+        if (clipbase->cb_Watcher)
+        {
+            clipbase->cb_Watcher->tc_UserData = clipbase;
+            emucall1(EMU_CALL_SYSTEM_TASK, (ULONG)clipbase->cb_Watcher);
+        }
+    }
+    else
+        Signal(clipbase->cb_Watcher, SIGBREAKF_CTRL_F);
+    Permit();
 }
 
 static LONG clipboard_serve(struct ClipboardUnit *clip_unit, struct IOClipReq *clipreq)
@@ -629,6 +738,7 @@ static BPTR __g_lxa_clipboard_Expunge ( register struct Library   *dev   __asm("
 static BPTR __g_lxa_clipboard_BeginIO ( register struct Library   *dev   __asm("a6"),
                                          register struct IORequest *ioreq __asm("a1"))
 {
+    struct ClipboardBase *clipbase = (struct ClipboardBase *)dev;
     struct IOClipReq *clipreq = (struct IOClipReq *)ioreq;
     struct ClipboardUnit *clip_unit = (struct ClipboardUnit *)ioreq->io_Unit;
     UWORD command = ioreq->io_Command;
@@ -654,6 +764,7 @@ static BPTR __g_lxa_clipboard_BeginIO ( register struct Library   *dev   __asm("
             {
                 if (command == CMD_READ)
                 {
+                    clipboard_take_host(clip_unit);
                     clipreq->io_ClipID = clip_unit->cu_ReadID;
                     ioreq->io_Flags |= CLIPF_COUNTED;
                 }
@@ -681,10 +792,12 @@ static BPTR __g_lxa_clipboard_BeginIO ( register struct Library   *dev   __asm("
             return 0;
 
         case CBD_CURRENTREADID:
+            clipboard_take_host(clip_unit);
             clipreq->io_ClipID = clip_unit->cu_ReadID;
             break;
 
         case CBD_CURRENTWRITEID:
+            clipboard_take_host(clip_unit);
             clipreq->io_ClipID = clip_unit->cu_WriteID;
             break;
 
@@ -711,6 +824,8 @@ static BPTR __g_lxa_clipboard_BeginIO ( register struct Library   *dev   __asm("
                 }
                 node->chn_Hook = hook;
                 AddTail(&clip_unit->cu_ChangeHooks, &node->chn_Node);
+                if (clip_unit->cu_Partial.cu_UnitNum == PRIMARY_CLIP)
+                    clipboard_start_watcher(clipbase);
             }
             break;
         }

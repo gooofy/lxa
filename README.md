@@ -194,6 +194,7 @@ lxa [options] [program]
 - `-d` - Show all messages on stderr, and the debugger when a program crashes
 - `-v` - Show lxa's messages on stderr
 - `--audio` / `--no-audio` - Play or mute host sound output
+- `--clipboard` / `--no-clipboard` - Share the host's clipboard or not
 - `--audio-file <path>` - Write the sound to a WAV file instead of playing it
 - `--screen` - Show the whole Amiga screen in one host window
 - `--rootless` - Give each window on the Workbench a host window of its own (default)
@@ -203,6 +204,8 @@ lxa [options] [program]
 With `--screen` (or `rootless_mode = false`) one host window shows the screen in front, with the proportions of its display mode: 640x256 is shown as 640x512, 320x256 too, RTG screens pixel by pixel. It starts at the largest whole multiple that fits the desktop. Resized, it keeps the proportions, with black borders; whole multiples have sharp pixels, sizes between them slightly soft edges. The host's pointer is the pointer; at a border it counts as at the edge of the Amiga's screen. Closing the window ends lxa.
 
 Sound: `[audio] enabled = false` (or `LXA_AUDIO=0`, or `--no-audio`) mutes lxa's host sound output; the emulated audio hardware keeps running, so programs behave the same. Precedence: command line > `config.ini` > `LXA_AUDIO` > default. The interactive `lxa` plays sound by default; liblxa (the test drivers, `pylxa` and the RDD twin/mass runners) is silent unless `LXA_AUDIO=1` or `[audio] enabled = true`.
+
+Clipboard: text copied in an Amiga program that uses clipboard.device can be pasted in Linux programs, and the other way round (tried with Devpac 3, MaxonBASIC and EdWord). Console windows cannot copy and paste yet. `[clipboard] enabled = false` (or `LXA_CLIPBOARD=0`, or `--no-clipboard`) keeps them apart; what is converted and the limits are in [doc/configuration.md](doc/configuration.md).
 
 Paula's four channels sound whether a program uses audio.device or writes the registers itself. As on the Amiga, channels 0 and 3 are on the left and 1 and 2 on the right; with headphones, `[audio] separation = 60` (percent, default 100) mixes the sides a little. The sound comes about 45 ms after the program made it, plus what the sound card adds. `--audio-file <path>` (or `LXA_AUDIO_FILE`) writes the same mix to a WAV file, 48 kHz stereo, and opens no sound device; it works with sound muted too, and on the virtual clock the same run gives the same file. The file starts with the first sound.
 

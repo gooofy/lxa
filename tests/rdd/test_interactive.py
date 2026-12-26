@@ -106,8 +106,8 @@ class InteractiveTest(unittest.TestCase):
         config = os.path.join(self.tmp, "config.ini")
         with open(config, "w") as f:
             f.write("[drives]\nSYS = %s\n" % SAMPLES)
-        env = dict(os.environ, HOME=self.tmp, LXA_PREFIX=self.tmp, LXA_AUDIO="0", SDL_AUDIODRIVER="dummy",
-                   SDL_VIDEODRIVER="x11", DISPLAY=self.host.name)
+        env = dict(os.environ, HOME=self.tmp, LXA_PREFIX=self.tmp, LXA_AUDIO="0", LXA_CLIPBOARD="0",
+                   SDL_AUDIODRIVER="dummy", SDL_VIDEODRIVER="x11", DISPLAY=self.host.name)
         env.pop("WAYLAND_DISPLAY", None)
         lxa = subprocess.Popen([LXA, "-c", config, "-r", ROM, "--screen", program], cwd=self.tmp, env=env,
                                stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL,

@@ -9,6 +9,7 @@
 
 #include "lxa_internal.h"
 #include "lxa_cli.h"
+#include "lxa_clip.h"
 #include "lxa_hostpath.h"
 #include "lxa_memory.h"
 #include "config.h"
@@ -444,6 +445,22 @@ int op_illg(int level)
 
         case EMU_CALL_ADDRESS_OFFSET:
             m68k_set_reg(M68K_REG_D0, lxa_cli_address_offset());
+            break;
+
+        case EMU_CALL_CLIP_ENABLED:
+            m68k_set_reg(M68K_REG_D0, clip_enabled());
+            break;
+
+        case EMU_CALL_CLIP_PUT:
+            clip_put(m68k_get_reg(NULL, M68K_REG_D1), m68k_get_reg(NULL, M68K_REG_D2));
+            break;
+
+        case EMU_CALL_CLIP_CHECK:
+            m68k_set_reg(M68K_REG_D0, clip_check());
+            break;
+
+        case EMU_CALL_CLIP_TAKE:
+            clip_take(m68k_get_reg(NULL, M68K_REG_D1));
             break;
 
         case EMU_CALL_SYSTEM_TASK:

@@ -34,6 +34,8 @@ endif()
 set(LXA_CORE_SOURCES
     lxa.c
     lxa_cli.c
+    lxa_clip.c
+    lxa_ftxt.c
     lxa_custom.c
     lxa_cia.c
     lxa_paula.c

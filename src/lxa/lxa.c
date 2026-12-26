@@ -1227,6 +1227,8 @@ static void print_usage(char *argv[])
     printf("                      also LXA_AUDIO=0/1 or config.ini [audio] enabled)\n");
     printf("    --audio-file <path>  write the sound to a WAV file instead of playing it\n");
     printf("                      (also LXA_AUDIO_FILE=<path>)\n");
+    printf("    --clipboard, --no-clipboard  share the host's clipboard or not (default:\n");
+    printf("                      on; also LXA_CLIPBOARD=0/1 or config.ini [clipboard] enabled)\n");
     printf("    --deterministic   run on the virtual clock (time derived from emulated\n");
     printf("                      cycles, idle time skipped; reproducible runs)\n");
     printf("    -h, --help     display this help and exit\n");
@@ -1412,6 +1414,12 @@ int main(int argc, char **argv, char **envp)
         if (strcmp(argv[optind], "--audio") == 0 || strcmp(argv[optind], "--no-audio") == 0)
         {
             config_set_audio(argv[optind][2] == 'a');
+            continue;
+        }
+
+        if (strcmp(argv[optind], "--clipboard") == 0 || strcmp(argv[optind], "--no-clipboard") == 0)
+        {
+            config_set_clipboard(argv[optind][2] == 'c');
             continue;
         }
 

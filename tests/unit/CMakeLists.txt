@@ -173,10 +173,26 @@ target_compile_definitions(test_paula PRIVATE
 
 add_test(NAME unit_paula COMMAND test_paula)
 
+# === Clipboard Text Unit Tests ===
+add_executable(test_ftxt
+    test_ftxt.c
+    ${LXA_SRC_DIR}/lxa_ftxt.c
+)
+target_include_directories(test_ftxt PRIVATE
+    ${UNITY_DIR}
+    ${LXA_SRC_DIR}
+)
+target_link_libraries(test_ftxt unity)
+target_compile_definitions(test_ftxt PRIVATE
+    UNIT_TESTING=1
+)
+
+add_test(NAME unit_ftxt COMMAND test_ftxt)
+
 # === Custom target to run all unit tests ===
 add_custom_target(test-unit
     COMMAND ${CMAKE_CTEST_COMMAND} --output-on-failure
-    DEPENDS test_vfs test_config test_memory test_rootless_layout test_screen_view test_util test_paula
+    DEPENDS test_vfs test_config test_memory test_rootless_layout test_screen_view test_util test_paula test_ftxt
     COMMENT "Running unit tests..."
 )
 
