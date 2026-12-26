@@ -740,38 +740,6 @@ static bool copy_file(const char *src_path, const char *dst_path)
     return true;
 }
 
-/* Install a system file.  It is there completely or not at all: another lxa
- * may be loading the old one. */
-static bool install_file(const char *src_path, const char *dst_path)
-{
-    char tmp_path[PATH_MAX];
-    const char *slash = strrchr(dst_path, '/');
-    int n = snprintf(tmp_path, sizeof(tmp_path), "%.*s/.%s.%d", (int)(slash - dst_path), dst_path, slash + 1,
-                     (int)getpid());
-
-    if (n < 0 || (size_t)n >= sizeof(tmp_path)) {
-        errno = ENAMETOOLONG;
-        return setup_failed("failed to create", dst_path);
-    }
-    if (!copy_file(src_path, tmp_path))
-        return false;
-
-    struct timespec now[2];
-    clock_gettime(CLOCK_REALTIME, &now[0]);
-    now[0].tv_nsec = INSTALLED_NSEC;
-    now[1] = now[0];
-    /* executable, if it is a command; some file systems cannot do either */
-    if (chmod(tmp_path, 0755) != 0 || utimensat(AT_FDCWD, tmp_path, now, 0) != 0)
-        DPRINTF(LOG_DEBUG, "vfs: no mode or time for %s: %s\n", dst_path, strerror(errno));
-    if (rename(tmp_path, dst_path) != 0) {
-        setup_failed("failed to install", dst_path);
-        unlink(tmp_path);
-        return false;
-    }
-    DPRINTF(LOG_INFO, "vfs: installed %s\n", dst_path);
-    return true;
-}
-
 static bool same_content(const char *path_a, const char *path_b)
 {
     char a[4096], b[4096];
@@ -793,15 +761,16 @@ static int  g_kept;                 /* files of the user's that were replaced */
 static char g_kept_first[PATH_MAX];
 
 /* Before `path` (below the lxa home) is replaced by src_path: what the user
- * may have changed goes to the drawer `replaced`.  False when that is not
- * possible; then it stays where it is. */
-static bool keep_user_file(const char *src_path, const char *path)
+ * may have changed goes to the drawer `replaced`, under the name `kept` (empty:
+ * there was no need).  False when that is not possible; then it stays where it
+ * is. */
+static bool keep_user_file(const char *src_path, const char *path, char kept[PATH_MAX])
 {
-    char kept[PATH_MAX];
     struct stat st;
     size_t home_len = strlen(g_lxa_home);
     int n;
 
+    kept[0] = 0;
     if (lstat(path, &st) != 0 || !S_ISREG(st.st_mode) ||
 #ifdef __APPLE__
         st.st_mtimespec.tv_nsec == INSTALLED_NSEC ||
@@ -811,8 +780,8 @@ static bool keep_user_file(const char *src_path, const char *path)
         same_content(src_path, path))
         return true;
 
-    n = snprintf(kept, sizeof(kept), "%s/replaced%s", g_lxa_home, path + home_len);
-    if (n < 0 || (size_t)n >= sizeof(kept) - 12)
+    n = snprintf(kept, PATH_MAX, "%s/replaced%s", g_lxa_home, path + home_len);
+    if (n < 0 || (size_t)n >= PATH_MAX - 12)
         return false;
     for (char *p = kept + home_len + 1; (p = strchr(p, '/')); p++) {
         *p = 0;
@@ -827,10 +796,54 @@ static bool keep_user_file(const char *src_path, const char *path)
                 break;
             return setup_failed("failed to keep", path);
         }
-        snprintf(kept + n, sizeof(kept) - (size_t)n, ".%d", i);
+        snprintf(kept + n, PATH_MAX - (size_t)n, ".%d", i);
     }
-    if (g_kept++ == 0)
+    return true;
+}
+
+/* `kept` is all there is of a file now, or there was no need for it */
+static void count_kept(const char *kept)
+{
+    if (*kept && g_kept++ == 0)
         snprintf(g_kept_first, sizeof(g_kept_first), "%s", kept);
+}
+
+/* Install a system file.  It is there completely or not at all: another lxa
+ * may be loading the old one, or the disk is full. */
+static bool install_file(const char *src_path, const char *dst_path)
+{
+    char tmp_path[PATH_MAX], kept[PATH_MAX];
+    const char *slash = strrchr(dst_path, '/');
+    int n = snprintf(tmp_path, sizeof(tmp_path), "%.*s/.%s.%d", (int)(slash - dst_path), dst_path, slash + 1,
+                     (int)getpid());
+
+    if (n < 0 || (size_t)n >= sizeof(tmp_path)) {
+        errno = ENAMETOOLONG;
+        return setup_failed("failed to create", dst_path);
+    }
+    if (!copy_file(src_path, tmp_path))
+        return false;
+
+    struct timespec now[2];
+    clock_gettime(CLOCK_REALTIME, &now[0]);
+    now[0].tv_nsec = INSTALLED_NSEC;
+    now[1] = now[0];
+    /* executable, if it is a command; some file systems cannot do either */
+    if (chmod(tmp_path, 0755) != 0 || utimensat(AT_FDCWD, tmp_path, now, 0) != 0)
+        DPRINTF(LOG_DEBUG, "vfs: no mode or time for %s: %s\n", dst_path, strerror(errno));
+    if (!keep_user_file(src_path, dst_path, kept)) {
+        unlink(tmp_path);
+        return false;
+    }
+    if (rename(tmp_path, dst_path) != 0) {
+        setup_failed("failed to install", dst_path);
+        unlink(tmp_path);
+        if (*kept)
+            unlink(kept);
+        return false;
+    }
+    count_kept(kept);
+    DPRINTF(LOG_INFO, "vfs: installed %s\n", dst_path);
     return true;
 }
 
@@ -1102,25 +1115,35 @@ static int update_directory_files(const char *src_dir, const char *dst_dir)
         
         struct stat st;
         if (stat(src_file, &st) == 0 && S_ISREG(st.st_mode)) {
+            if (needs_update(src_file, dst_file)) {
+                if (!install_file(src_file, dst_file))
+                    continue;
+                updated_count++;
+            }
             /* a file renamed only in case (C:list -> C:List) replaces the
-             * old copy: lxa resolves names case-insensitively */
+             * old copy: lxa resolves names case-insensitively.  (Where the
+             * host does as well, they are the same file.) */
             DIR *ddir = opendir(dst_dir);
             if (ddir) {
                 struct dirent *de;
                 while ((de = readdir(ddir)) != NULL) {
                     if (strcasecmp(de->d_name, entry->d_name) == 0 &&
                         strcmp(de->d_name, entry->d_name) != 0) {
-                        char old_file[PATH_MAX];
+                        char old_file[PATH_MAX], kept[PATH_MAX];
+                        struct stat new_st, old_st;
                         n = snprintf(old_file, sizeof(old_file), "%s/%s", dst_dir, de->d_name);
-                        if (n > 0 && (size_t)n < sizeof(old_file) && keep_user_file(src_file, old_file))
-                            unlink(old_file);
+                        if (n > 0 && (size_t)n < sizeof(old_file) &&
+                            stat(dst_file, &new_st) == 0 && lstat(old_file, &old_st) == 0 &&
+                            new_st.st_ino != old_st.st_ino && keep_user_file(src_file, old_file, kept)) {
+                            if (unlink(old_file) == 0)
+                                count_kept(kept);
+                            else if (*kept)
+                                unlink(kept);
+                        }
                     }
                 }
                 closedir(ddir);
             }
-            if (needs_update(src_file, dst_file) && keep_user_file(src_file, dst_file) &&
-                install_file(src_file, dst_file))
-                updated_count++;
         } else if (stat(src_file, &st) == 0 && S_ISDIR(st.st_mode) && strstr(src_dir, "/Libs")) {
             /* LIBS: subdirectories such as Libs/gadgets (the gadget classes) */
             updated_count += update_directory_files(src_file, dst_file);

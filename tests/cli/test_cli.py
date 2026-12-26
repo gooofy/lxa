@@ -388,6 +388,29 @@ class CliTest(unittest.TestCase):
                 self.assertEqual(f.read(), text)
             self.assertEqual(self.together(home, 1), b"")
 
+    def test_an_update_on_a_full_disk(self):
+        """Nothing is replaced, so nothing is kept; the next start does it."""
+        home = self.fresh_home()
+        self.together(home, 1)
+        commands = home + "/.lxa/System/C/"
+        old = b"changed" * 1000
+        self.file("Avail", old, commands)
+
+        def limit():
+            signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+            resource.setrlimit(resource.RLIMIT_FSIZE, (1000, 1000))
+        for _ in range(2):
+            r = subprocess.run([LXA, "Type", "hello.txt"], cwd=self.dir, preexec_fn=limit, capture_output=True,
+                               env={**self.env, "HOME": home, "LXA_LOG": "/dev/null"}, stdin=subprocess.DEVNULL)
+            self.assertEqual((r.returncode, r.stdout), (0, b"one line\n"))
+            self.assertNotIn(b"updated", r.stderr)
+            with open(commands + "Avail", "rb") as f:
+                self.assertEqual(f.read(), old)
+            self.assertFalse(os.path.exists(home + "/.lxa/replaced/System/C/Avail"))
+        self.assertEqual([name for name in os.listdir(commands) if name.startswith(".")], [])
+        self.assertRegex(self.together(home, 1), rb"\Alxa: updated a system file [^\n]*C/Avail\n\Z")
+        self.assertEqual(os.listdir(home + "/.lxa/replaced/System/C"), ["Avail"])
+
     @unittest.skipIf(os.geteuid() == 0, "root may write everywhere")
     def test_a_home_that_cannot_be_written(self):
         home = self.fresh_home()
