@@ -189,10 +189,11 @@ From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-wor
   - [ ] Word processing, painting and DTP.
 - [ ] What stops the language workflows on lxa (Cluster 2 equals 3.1 throughout):
   - [ ] `Signal()` and `RemTask()` ignore tasks whose `ln_Type` is not NT_TASK or NT_PROCESS; AmigaBASIC adds its tasks with type 0 and then hears neither keys nor menus.
+  - [ ] AmigaBASIC, once its tasks get their signals (tried in an uncommitted copy): text typed into the string gadget of its Save requester does not arrive, so it saves nothing, and the menu bar stays on the screen after a choice.
   - [ ] File handles have no buffer (`fh_Buf` is 0); Aztec C's make copies a command line into the buffer of its input handle, as BCPL programs do, and overwrites the exception vectors.
-  - [ ] asl's file requester is a sketch: no directory listing, no pattern, Volumes and Parent, and the File field is not active, so Oberon's Save as never ends.
+  - [ ] (Phase 258) asl's file requester is a sketch: no directory listing, no pattern, Volumes and Parent, and the File field is not active, so Oberon's Save as never ends.
   - [ ] GFA-BASIC quits with a bus error after it ran a program: it calls `CloseDevice(NULL)`, on 3.1 with its output window's console request. Find out where the pointer gets lost.
-  - [ ] Pixels: the menu bar stays on the screen with the chosen title highlighted (AmigaBASIC); a window with a depth gadget and no title has its contents one line too high and no inner bottom line (GFA-BASIC); a program's own border arrows stay blue in an inactive window (Oberon).
+  - [ ] Pixels: a window with a depth gadget and no title has its contents one line too high and no inner bottom line (GFA-BASIC); a program's own border arrows stay blue in an inactive window (Oberon).
 - [ ] Triage and cluster the failures; create phases from 290 on, ordered by the number of workflows blocked (or move 253, 254, 258 or 270 up where they own the cause).
 - [ ] Gate: every app has a workflow golden (disabled ones name their phase) and `apps/compat.yaml` shows workflow coverage for all twelve.
 
