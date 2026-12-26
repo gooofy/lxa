@@ -509,35 +509,24 @@ bool vfs_same_volume(const char *path_a, const char *path_b)
     return !strcmp(a, b) || in_sys == 3;
 }
 
-/* path without its "." and ".." components, going by the names alone */
-static void plain_path(char *path)
-{
-    char in[2 * PATH_MAX], *save = NULL;
-
-    snprintf(in, sizeof(in), "%s", path);
-    strcpy(path, "/");
-    for (char *comp = strtok_r(in, "/", &save); comp; comp = strtok_r(NULL, "/", &save))
-        if (!strcmp(comp, ".."))
-            go_up(path);
-        else if (strcmp(comp, "."))
-            sprintf(path + strlen(path), "%s%s", strcmp(path, "/") ? "/" : "", comp);
-}
-
 /* Where an absolute host path leads: every link is followed, what does not
- * exist counts by its name (a program may create it).  *tricked: a link of
- * the user leads out of the volumes only because one of the names in it is a
- * link now, too: "b/../../f" after b was replaced by a link to elsewhere. */
-static bool leads_to(const char *path, char *out, int *links, bool *tricked)
+ * exist counts by its name (a program may create it).  *climbed: it leads out
+ * of the volumes, and a ".." that stands after a name in a link took part in
+ * that.  Such a link cannot be trusted: a program may have made what has that
+ * name, "b/../../f" leads elsewhere once b is another drawer or a link.  The
+ * ".." at the start of a link depend on nothing but the place of the link. */
+static bool leads_to(const char *path, char *out, int *links, bool *climbed)
 {
     char rest[2 * PATH_MAX], next[2 * PATH_MAX], text[PATH_MAX];
     char *p = rest;
+    bool up = false;
 
     if (snprintf(rest, sizeof(rest), "%s", path) >= (int)sizeof(rest))
         return false;
     strcpy(out, "/");
     while (*(p += strspn(p, "/"))) {
         size_t len = strcspn(p, "/"), at = strlen(out);
-        char *comp = p;
+        char *comp = p, *t;
         ssize_t n;
 
         p += len;
@@ -545,6 +534,7 @@ static bool leads_to(const char *path, char *out, int *links, bool *tricked)
             continue;
         if (len == 2 && comp[0] == '.' && comp[1] == '.') {
             go_up(out);
+            up = up || !limit_of(out);
             continue;
         }
         if (at + len + 2 > PATH_MAX)
@@ -559,23 +549,22 @@ static bool leads_to(const char *path, char *out, int *links, bool *tricked)
         go_up(out);
         if (text[0] == '/')
             strcpy(out, "/");
-        else if (tricked && strstr(text, "..")) {
-            char plain[2 * PATH_MAX], now[PATH_MAX], meant[PATH_MAX];
+        for (t = text + strspn(text, "/"); *t == '.'; t += strspn(t, "/")) {
+            size_t dots = strcspn(t, "/");
 
-            snprintf(plain, sizeof(plain), "%s/%s", out, text);
-            if (!leads_to(plain, now, links, tricked))
-                return false;
-            plain_path(plain);
-            if (!leads_to(plain, meant, links, NULL))
-                return false;
-            if (strcmp(now, meant) && !limit_of(now))
-                *tricked = true;
+            if (dots > 2 || t[dots - 1] != '.')
+                break;
+            if (dots == 2)
+                go_up(out);
+            t += dots;
         }
-        if (snprintf(next, sizeof(next), "%s/%s", text, p) >= (int)sizeof(next))
+        if (snprintf(next, sizeof(next), "%s/%s", t, p) >= (int)sizeof(next))
             return false;
         strcpy(rest, next);
         p = rest;
     }
+    if (climbed)
+        *climbed = up && !limit_of(out);
     return true;
 }
 
@@ -596,12 +585,12 @@ bool vfs_link_misled(const char *path)
 {
     char out[PATH_MAX];
     int links = 0;
-    bool tricked = false;
+    bool climbed = false;
     struct stat st;
 
     if (stat(path, &st) != 0 && errno == ELOOP)
         return false;       /* it leads nowhere, and has its own error */
-    return !leads_to(path, out, &links, &tricked) || tricked;
+    return !leads_to(path, out, &links, &climbed) || climbed;
 }
 
 bool vfs_holds_root(const char *path)
@@ -1469,9 +1458,10 @@ void vfs_setup_default_assigns(void)
     };
     
     for (int i = 0; default_assigns[i].name != NULL; i++) {
-        /* Skip if assign already exists (user may have custom config) */
-        if (vfs_assign_exists(default_assigns[i].name)) {
-            DPRINTF(LOG_DEBUG, "vfs: %s: already assigned, skipping\n", default_assigns[i].name);
+        /* The user's own assign or drive of that name comes first (an assign
+         * would hide the drive) */
+        if (vfs_assign_exists(default_assigns[i].name) || has_drive(default_assigns[i].name)) {
+            DPRINTF(LOG_DEBUG, "vfs: %s: already there, skipping\n", default_assigns[i].name);
             continue;
         }
         

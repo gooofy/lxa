@@ -493,6 +493,60 @@ class CliTest(unittest.TestCase):
                  ("r a/n a/L.amiga.readlink", "ok"), ("s a/L CWD:none", "ok"), ("o a/L", "205"))
         self.assertEqual(state(), before)
 
+    def test_a_link_that_was_inside_and_leads_out_now(self):
+        """Its text did not change, but the program replaced a part of it that
+        stands before a "..": each way out is tried for reading and writing."""
+        def tree(*parts):
+            """A volume V in an own directory with "f" beside it."""
+            top = self.outside_of("f", "out/victim", "v/a/", "v/c/d/e/")
+            self.file("v/f", b"in\n", top)
+            for name, text in parts:
+                os.symlink(text, os.path.join(top, "v", name))
+            return top
+
+        def contents(top):
+            found = {}
+            for name in ("f", "out/victim"):
+                with open(os.path.join(top, name), "rb") as f:
+                    found[name] = f.read()
+            return found, sorted(os.listdir(top)), os.listdir(top + "/out")
+
+        for gone in (("d V:a/deep", "ok"), ("r V:a/deep V:a/was", "ok")):
+            for made in (("m V:a/deep", "ok"), ("s V:a/deep V:c", "ok"), ("r V:c/d V:a/deep", "ok")):
+                for way in ("o", "n", "l"):
+                    with self.subTest(gone=gone[0], made=made[0], way=way):
+                        top = tree(("a/deep", "../c/d/e"), ("a/w", "deep/../../../f"))
+                        before = contents(top)
+                        self.ops(("o V:a/w", "in"), gone, made, (way + " V:a/w", "205"),
+                                 args=("--assign", "V=%s/v" % top))
+                        self.assertEqual(contents(top), before)
+        for text in ("nodir/../../../out/victim", "/%s/v/a/nodir/../../../out/victim"):
+            for way in ("o", "n", "l"):
+                with self.subTest(text=text, way=way):
+                    top = self.outside_of("out/victim", "f", "v/a/")
+                    os.symlink(text.replace("/%s", top), top + "/v/a/w")
+                    before = contents(top)
+                    self.ops((way + " V:a/w", "205"), ("m V:a/nodir", "ok"), (way + " V:a/w", "205"),
+                             args=("--assign", "V=%s/v" % top))
+                    self.assertEqual(contents(top), before)
+
+    def test_links_of_the_user_that_go_on_working(self):
+        top = self.outside_of("shared/f", "shared/sub/f", "v/a/b/f", "v/in")
+        os.symlink("../shared", top + "/v/dir")
+        os.symlink("../f", top + "/shared/sub/up")
+        for name, text in (("up", "../shared/f"), ("a/up", "../../shared/sub/f"), ("abs", top + "/shared/f"),
+                           ("through", "dir/f"), ("a/in", "b/../../in"), ("a/twice", "b/../../dir/sub/up"),
+                           ("a/back", "b/../../../v/in")):
+            os.symlink(text, os.path.join(top, "v", name))
+        # the one kind that does not: out of the drive by a ".." after a name
+        os.symlink("a/../../shared/f", top + "/v/not")
+        self.ops(*[("o V:" + n, "mine") for n in ("up", "a/up", "abs", "through", "dir/f", "a/in", "a/twice", "a/back",
+                                                  "dir/sub/up")],
+                 ("n V:up", "ok"), ("o V:abs", "new"), ("n V:dir/more", "ok"), ("o V:not", "205"), ("n V:not", "205"),
+                 args=("--assign", "V=%s/v" % top))
+        with open(top + "/shared/more", "rb") as f:
+            self.assertEqual(f.read(), b"new\n")
+
     def test_a_soft_link_to_what_comes_later(self):
         out, state = self.outside()
         before = state()
@@ -707,6 +761,18 @@ class CliTest(unittest.TestCase):
         """3.1 makes these at boot, so no program is asked to insert them."""
         for name in ("LOCALE:", "KEYMAPS:", "PRINTERS:", "HELP:"):
             self.assertIn(b"object not found", self.run_lxa("C:Type", name + "nosuch")[1], name)
+
+    def test_a_drive_of_the_configuration_comes_before_such_an_assign(self):
+        names = ("LOCALE", "HELP", "KEYMAPS", "PRINTERS")
+        top = self.outside_of(*[n + "/f" for n in names])
+        with open(self.home + "/.lxa/config.ini", "rb") as f:
+            config = f.read()
+        drives = "".join("\n%s = %s/%s" % (n.lower() if n == "HELP" else n, top, n) for n in names)
+        self.file("own.ini", config.replace(b"[drives]", b"[drives]" + drives.encode()))
+        for n in names:
+            self.check((0, b"mine\n", b""), "-c", "own.ini", "C:Type", n + ":f")
+            self.assertEqual(self.run_lxa("-c", "own.ini", "C:Copy", "hello.txt", n + ":new")[0], 0)
+            self.assertEqual(sorted(os.listdir(os.path.join(top, n))), ["f", "new"])
 
     def test_the_ram_disk(self):
         """Every Amiga has one; it is there without a drive of that name in

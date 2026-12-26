@@ -87,6 +87,7 @@ TEMP = /tmp/lxa_temp
 - Paths support tilde expansion (~)
 - Multiple drives can point to the same directory
 - Relative paths are relative to lxa working directory
+- A program cannot leave a drive by a path, but it follows the symbolic links you put there: a link leads out of the drive if it is absolute (`/data/shared/f`) or starts with `..` (`../shared/f`, `../../shared/f`). A link that leaves by a `..` after a name (`a/../../shared/f`, `/data/amiga/../shared/f`) is refused with "object not found" (205): the program could replace `a` and so choose where the link leads. Write such a link without the detour. Links that stay within the drives may have `..` anywhere
 
 #### [floppies]
 
@@ -382,7 +383,7 @@ Amiga uses case-insensitive filenames, Linux is case-sensitive. lxa resolves thi
 - `HOME:` your home directory
 - `RAM:` (volume `Ram Disk`) an empty directory of this run in `$TMPDIR` or `/tmp`, unless `[drives]` has a `RAM`. It is removed at the end only if it is empty: what a program saved there stays in `lxa-sys-*/RAM`
 
-The assigns `C:`, `S:`, `REXX:`, `L:`, `LIBS:`, `DEVS:`, `T:`, `ENV:`, `ENVARC:`, `FONTS:`, `LOCALE:`, `HELP:`, `KEYMAPS:` and `PRINTERS:` lead to the drawers of `SYS:` that 3.1 gives them. For a drawer that `SYS:` does not have, an empty one of this run takes its place.
+The assigns `C:`, `S:`, `REXX:`, `L:`, `LIBS:`, `DEVS:`, `T:`, `ENV:`, `ENVARC:`, `FONTS:`, `LOCALE:`, `HELP:`, `KEYMAPS:` and `PRINTERS:` lead to the drawers of `SYS:` that 3.1 gives them. For a drawer that `SYS:` does not have, an empty one of this run takes its place. A drive or an assign of that name in the configuration file comes first.
 
 A volume has no parent, so `/name` in the start directory fails as on AmigaOS, and `..` is a name like any other. Files elsewhere are reached through an assign (`--assign INC=/usr/local/amiga/include`). lxa does not put the Linux root into a volume by itself: every program could then list and change whatever you can. If you want that, `--assign ROOT=/` does it (`ROOT:usr/include/x.h`). Absolute Linux paths in arguments are never translated: `/x` has a meaning of its own on the Amiga.
 
