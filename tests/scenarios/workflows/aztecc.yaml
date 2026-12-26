@@ -1,0 +1,18 @@
+# Aztec C: its make compiles a C program (cc, which starts the assembler as),
+# links it (ln, c.lib) and runs it.  Everything goes to stdout: the tools'
+# messages, the program's line and make's report of its exit code (7).
+name: workflow-aztecc
+app:
+  manifest: AztecC
+  program: Bin/make
+  writable: true
+  args: "-f hallo.make"
+  seed:
+    "Bin/hallo.c": "tests/scenarios/workflows/data/hallo.c"
+    "Bin/hallo.make": "tests/scenarios/workflows/data/hallo.make"
+coverage: workflow
+steps:
+  - launch
+  - wait_output: {text: "exit code 7", timeout: 60000}
+  - frames: 50
+  - snapshot: {name: built, screen: false, files: [{path: Bin/hallo, hash_only: true}]}

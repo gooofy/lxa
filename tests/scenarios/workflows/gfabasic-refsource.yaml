@@ -1,0 +1,22 @@
+# lxa opens what the original wrote: hallo-ref.gfa is the file GFA-BASIC saved
+# on AmigaOS 3.1 in workflow-gfabasic (snapshot saved).  About the clock and
+# the file requester see there.
+name: workflow-gfabasic-refsource
+app:
+  manifest: GFABasic
+  writable: true
+  seed: {"hallo.gfa": "tests/scenarios/workflows/data/hallo-ref.gfa"}
+coverage: workflow
+steps:
+  - launch
+  - frames: 300
+  - menu: "GFA-BASIC 3.041/  Load"
+  - frames: 200
+  - key: {rawkey: 0x4e, qualifier: 1}
+  - type: "hallo.gfa\n"
+  - frames: 100
+  - snapshot: {name: loaded, hide: [{xy: [576, 11], size: [64, 16], why: "clock and line number"}]}
+  - menu: "GFA-BASIC 3.041/  Run"
+  - frames: 200
+  - snapshot: running
+  - quit

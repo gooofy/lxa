@@ -1,0 +1,76 @@
+# Cluster: type a module, save it, compile, link and run it, start Cluster
+# again and load it.  The editor draws everything itself: buttons are clicked
+# by position, and snapshots wait until its blinking cursor turns on.
+# The file requester lists the machine's drives, and the compiler's, linker's
+# and loader's windows show the free memory: they are in no snapshot.
+name: workflow-cluster2
+app: {manifest: Cluster2, writable: true}
+coverage: workflow
+steps:
+  - launch
+  - frames: 300
+  - type: "MODULE Hallo;\nFROM InOut IMPORT WriteString,WriteLn;\nBEGIN\n  WriteString(\"hallo lxa\");\n  WriteLn;\nEND Hallo.\n"
+  - frames: 100
+  - wait_pixel: {xy: [34, 79], pen: 0}
+  - snapshot: {name: typed, when_pixel: {xy: [34, 79], pen: 1}}
+  - click: {xy: [343, 229]}                 # SAVEAS
+  - frames: 200
+  - click: {xy: [140, 211]}                 # PATH, Shift-Del empties it
+  - frames: 20
+  - key: {rawkey: 0x46, qualifier: 1}
+  - frames: 20
+  - type: "Cluster:Work/TXT\n"
+  - frames: 100
+  - click: {xy: [140, 226]}                 # FILE
+  - type: "Hallo.mod\n"
+  - frames: 100
+  - click: {xy: [488, 195]}                 # OK
+  - frames: 100
+  - wait_pixel: {xy: [34, 79], pen: 0}
+  - snapshot: {name: saved, when_pixel: {xy: [34, 79], pen: 1}, files: [bin/Cluster2/Work/TXT/Hallo.mod]}
+  - click: {xy: [480, 209]}                 # COMPIL
+  - frames: 600
+  - click: {xy: [574, 94]}                  # EXIT
+  - frames: 100
+  - click: {xy: [480, 219]}                 # LINK
+  - frames: 600
+  - click: {xy: [574, 94]}
+  - frames: 100
+  - wait_pixel: {xy: [34, 79], pen: 0}
+  - snapshot:
+      name: linked
+      when_pixel: {xy: [34, 79], pen: 1}
+      files:
+        - path: bin/Cluster2/Work/OBJ/Hallo.OBS
+          hash_only: true
+          ignore: [{offset: 4, length: 8, why: "time of the compilation, twice"}]
+        - path: bin/Cluster2/Work/Hallo
+          hash_only: true
+          ignore: [{offset: 348, length: 12, why: "DateStamp of the link"}]
+  - click: {xy: [480, 229]}                 # RUN
+  - frames: 300
+  - snapshot: running
+  - type: "\n"
+  - frames: 100
+  - click: {xy: [383, 134]}                 # "Nochmal ?": NEIN
+  - frames: 100
+  - click: {xy: [608, 250]}                 # EXIT
+  - frames: 100
+  - restart
+  - frames: 300
+  - click: {xy: [343, 209]}                 # LOAD
+  - frames: 200
+  - click: {xy: [140, 211]}
+  - frames: 20
+  - key: {rawkey: 0x46, qualifier: 1}
+  - frames: 20
+  - type: "Cluster:Work/TXT\n"
+  - frames: 100
+  - click: {xy: [140, 226]}
+  - type: "Hallo.mod\n"
+  - frames: 100
+  - click: {xy: [488, 195]}
+  - frames: 100
+  - wait_pixel: {xy: [2, 18], pen: 0}
+  - snapshot: {name: reloaded, when_pixel: {xy: [2, 18], pen: 1}}
+  - quit

@@ -1,0 +1,71 @@
+# AmigaBASIC: type a program, run and stop it, save it, start AmigaBASIC again,
+# load the program and run it, then load and run a bundled demo.
+#
+# AmigaBASIC keeps pointers to strings in 24 bits: with the fast memory of an
+# A4000 AmigaOS 3.1 shows boxes instead of texts and finds no file, neither for
+# Save As nor for Open.  So it runs after NoFastMem, as on a real machine.
+#
+# Run/Stop ends a program at SLEEP; `weiter: GOTO weiter` alone never answers
+# it on 3.1.  The LIST window is active at the start, and Start takes it away.
+name: workflow-amigabasic
+app: {manifest: AmigaBasic, writable: true, fast: false}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "BASIC", timeout: 30000}
+  - frames: 100
+  - type: "PRINT \"hallo lxa\"\nweiter:\nSLEEP\nGOTO weiter\n"
+  - frames: 50
+  - snapshot: {name: typed, window: "LIST"}     # the other one shows the free memory
+  - menu: "Run/Start"
+  - frames: 150
+  - snapshot: running
+  - click: {xy: [300, 120]}     # the output window
+  - frames: 50
+  - menu: "Run/Stop"
+  - frames: 150
+  - snapshot: stopped
+  - menu: "Windows/Show List"
+  - frames: 100
+  - menu: "Project/Save As"
+  - frames: 150
+  - snapshot: requester
+  - click: {xy: [100, 24]}
+  - type: "hallo\n"
+  - frames: 100
+  - snapshot: {name: saved, files: [hallo]}
+  - menu: "Project/Quit"
+  - frames: 100
+  - restart
+  - wait_window: {title: "BASIC", timeout: 30000}
+  - frames: 100
+  - menu: "Project/Open"
+  - frames: 100
+  - click: {xy: [100, 24]}
+  - type: "hallo\n"
+  - frames: 100
+  - snapshot: reloaded
+  - menu: "Run/Start"
+  - frames: 150
+  - snapshot: running-again
+  - click: {xy: [300, 120]}
+  - frames: 50
+  - menu: "Run/Stop"
+  - frames: 150
+  # The demo calls graphics.library; its graphics.bmap is looked for in the
+  # current directory.
+  - type: "CHDIR \"BasicDemos\"\n"
+  - frames: 100
+  - menu: "Project/Open"
+  - frames: 100
+  - click: {xy: [100, 24]}
+  - type: "Library\n"
+  - frames: 100
+  - snapshot: demo-loaded
+  - click: {xy: [100, 150]}
+  - menu: "Run/Start"
+  - frames: 200
+  - snapshot: demo
+  - menu: "Project/Quit"
+  - frames: 100
+  - quit

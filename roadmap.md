@@ -185,6 +185,14 @@ From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-wor
 - [x] Install PageStream and Professional Page and write their manifests: PageStream 2.1 (instead of 3) and Professional Page 4.0a, with startup goldens. PageStream 2 equals 3.1.
 - [ ] Professional Page 4 startup (golden `ProfessionalPage4/app-professionalpage4`): asl's screen mode requester gives the "Colors:" number 64 instead of 48 pixels, so the slider starts 16 pixels too far right; the program's two windows on its own screen carry WFLG_VISITOR, on 3.1 they do not; the inner bevel of the tool box's preview frame (134 pixels) stands one pixel too far right.
 - [ ] Workflow scenarios for the other eleven apps, built on the reference first, with a cross-check of each saved format.
+  - [x] Programming languages: `cluster2`, `aztecc`, `oberon`, `gfabasic`, `amigabasic` and the cross-checks `*-refsource` in `tests/scenarios/workflows/`. All complete and repeat on 3.1; not promoted yet.
+  - [ ] Word processing, painting and DTP.
+- [ ] What stops the language workflows on lxa (Cluster 2 equals 3.1 throughout):
+  - [ ] `Signal()` and `RemTask()` ignore tasks whose `ln_Type` is not NT_TASK or NT_PROCESS; AmigaBASIC adds its tasks with type 0 and then hears neither keys nor menus.
+  - [ ] File handles have no buffer (`fh_Buf` is 0); Aztec C's make copies a command line into the buffer of its input handle, as BCPL programs do, and overwrites the exception vectors.
+  - [ ] asl's file requester is a sketch: no directory listing, no pattern, Volumes and Parent, and the File field is not active, so Oberon's Save as never ends.
+  - [ ] GFA-BASIC quits with a bus error after it ran a program: it calls `CloseDevice(NULL)`, on 3.1 with its output window's console request. Find out where the pointer gets lost.
+  - [ ] Pixels: the menu bar stays on the screen with the chosen title highlighted (AmigaBASIC); a window with a depth gadget and no title has its contents one line too high and no inner bottom line (GFA-BASIC); a program's own border arrows stay blue in an inactive window (Oberon).
 - [ ] Triage and cluster the failures; create phases from 290 on, ordered by the number of workflows blocked (or move 253, 254, 258 or 270 up where they own the cause).
 - [ ] Gate: every app has a workflow golden (disabled ones name their phase) and `apps/compat.yaml` shows workflow coverage for all twelve.
 

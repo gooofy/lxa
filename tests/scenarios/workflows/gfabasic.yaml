@@ -1,0 +1,51 @@
+# GFA-BASIC: type a program, run it, save it, start GFA-BASIC again, load the
+# program, then load and run a bundled example (a text in ruby 15, so lxa needs
+# the Workbench's fonts).
+#
+# The editor shows a clock that it sets every ten seconds, and below it a line
+# number that is there in some runs on 3.1 only: both are hidden.  The file
+# requester lists the machine's drives and starts with the name of the volume,
+# so it is in no snapshot.
+name: workflow-gfabasic
+app: {manifest: GFABasic, writable: true}
+fonts: wb31
+coverage: workflow
+steps:
+  - launch
+  - frames: 300
+  - type: "PRINT \"hallo lxa\"\n"
+  - frames: 100
+  - snapshot: {name: typed, hide: [{xy: [576, 11], size: [64, 16], why: "clock and line number"}]}
+  - menu: "GFA-BASIC 3.041/  Run"
+  - frames: 200
+  - snapshot: running
+  - type: "\n"                              # "Program End"
+  - frames: 100
+  - menu: "GFA-BASIC 3.041/  Save"
+  - frames: 200
+  - key: {rawkey: 0x4e, qualifier: 1}       # behind the path in the name field
+  - type: "hallo.gfa\n"
+  - frames: 100
+  - snapshot: {name: saved, hide: [{xy: [576, 11], size: [64, 16], why: "clock and line number"}], files: [hallo.gfa]}
+  - click: {xy: [168, 14]}                  # Quit
+  - frames: 100
+  - type: "\n"                              # "Really Quit Interpreter?"
+  - frames: 100
+  - restart
+  - frames: 300
+  - menu: "GFA-BASIC 3.041/  Load"
+  - frames: 200
+  - key: {rawkey: 0x4e, qualifier: 1}
+  - type: "hallo.gfa\n"
+  - frames: 100
+  - snapshot: {name: reloaded, hide: [{xy: [576, 11], size: [64, 16], why: "clock and line number"}]}
+  - menu: "GFA-BASIC 3.041/  Load"
+  - frames: 200
+  - key: {rawkey: 0x4e, qualifier: 1}
+  - type: "\b\b\b\b\bSOFTFONT.GFA\n"  # in place of HALLO, shown without .gfa
+  - frames: 100
+  - snapshot: {name: example-loaded, hide: [{xy: [576, 11], size: [64, 16], why: "clock and line number"}]}
+  - menu: "GFA-BASIC 3.041/  Run"
+  - frames: 300
+  - snapshot: example
+  - quit

@@ -1,0 +1,24 @@
+# lxa opens what the original wrote: hallo-oberon-ref.mod is the file OEd saved
+# on AmigaOS 3.1 in workflow-oberon (snapshot saved).  OEd gets its name as an
+# argument, so this scenario needs no file requester.
+name: workflow-oberon-refsource
+app:
+  manifest: Oberon
+  writable: true
+  args: "HalloLxa.mod"
+  seed: {"HalloLxa.mod": "tests/scenarios/workflows/data/hallo-oberon-ref.mod"}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "col: 1", timeout: 30000}
+  - frames: 100
+  - snapshot: loaded
+  - menu: "Oberon/Compile"
+  - frames: 400
+  - menu: "Oberon/Link"
+  - frames: 400
+  - snapshot: {name: linked, files: [{path: HalloLxa, hash_only: true}]}
+  - menu: "Oberon/Execute"
+  - frames: 100
+  - snapshot: running
+  - quit

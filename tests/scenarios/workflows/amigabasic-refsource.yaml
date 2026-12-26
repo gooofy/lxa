@@ -1,0 +1,23 @@
+# lxa opens what the original wrote: hallo-ref.bas is the file AmigaBASIC saved
+# on AmigaOS 3.1 in workflow-amigabasic (snapshot saved).
+name: workflow-amigabasic-refsource
+app:
+  manifest: AmigaBasic
+  writable: true
+  fast: false
+  seed: {"hallo": "tests/scenarios/workflows/data/hallo-ref.bas"}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "BASIC", timeout: 30000}
+  - frames: 100
+  - menu: "Project/Open"
+  - frames: 100
+  - click: {xy: [100, 24]}
+  - type: "hallo\n"
+  - frames: 100
+  - snapshot: loaded
+  - menu: "Run/Start"
+  - frames: 150
+  - snapshot: running
+  - quit
