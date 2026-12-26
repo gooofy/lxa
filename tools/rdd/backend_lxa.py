@@ -4,7 +4,8 @@
 
 Runs in its own process because liblxa is a per-process singleton; the twin
 runner starts one process per scenario.  Writes <out_dir>/<snapshot>/
-bundles and <out_dir>/result.json.
+bundles and <out_dir>/result.json.  LXA_RDD_KEEP=1 leaves the temporary
+directory (a writable app's copy, the last tree and trace) for a look.
 """
 
 import argparse
@@ -280,8 +281,14 @@ def run(scn, out_dir, build=None):
         result["exit_code"] = lxa.exit_code() if lxa and not lxa.running() else None
         result["unimplemented"] = unimplemented()
     finally:
-        if lxa:
-            lxa.close()
+        try:
+            if lxa:
+                lxa.close()
+        finally:
+            if os.environ.get("LXA_RDD_KEEP"):
+                print("kept: %s" % tmp)
+            else:
+                shutil.rmtree(tmp, ignore_errors=True)
     result["seconds"] = round(time.time() - t0, 2)
     with open(os.path.join(out_dir, "result.json"), "w") as f:
         json.dump(result, f, indent=1)

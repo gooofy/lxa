@@ -243,6 +243,15 @@ def check(gdir, build=None, keep=None):
         except rundir.UnsafeOutput as e:
             print("FAIL %s: --keep: %s" % (scn.name, e))
             return 1
+    try:
+        return check_run(gdir, golden, scn, out, build)
+    finally:
+        if not keep:
+            shutil.rmtree(out, ignore_errors=True)
+
+
+def check_run(gdir, golden, scn, out, build):
+    """Runs the scenario on lxa into `out` and compares it with the golden."""
     env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, "tools") + os.pathsep + os.environ.get("PYTHONPATH", ""))
     cmd = [sys.executable, "-m", "rdd.backend_lxa", scn.path, out]
     if build:
@@ -279,8 +288,6 @@ def check(gdir, build=None, keep=None):
         print("tighten %s/%s: %s" % (golden["app"], golden["scenario"], t))
     for f in fails:
         print("FAIL %s/%s: %s" % (golden["app"], golden["scenario"], f))
-    if not keep:
-        shutil.rmtree(out, ignore_errors=True)
     if fails:
         return 1
     print("PASS %s/%s" % (golden["app"], golden["scenario"]))

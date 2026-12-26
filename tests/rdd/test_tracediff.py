@@ -1,6 +1,7 @@
 """Phase 233: relay-trace differential."""
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -57,6 +58,7 @@ class InjectedBug(unittest.TestCase):
 
     def run_lxa(self, inject=None):
         out = tempfile.mkdtemp(prefix="tracediff-")
+        self.addCleanup(shutil.rmtree, out)
         env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, "tools"))
         env.pop("LXA_TRACE_INJECT", None)
         if inject:
