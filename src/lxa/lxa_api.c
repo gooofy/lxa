@@ -66,6 +66,7 @@ extern void *g_text_hook_userdata;
 #define TIMER_INTERVAL_US 20000
 #define EXECBASE_LIBLIST             378
 #define EXECBASE_TASKREADY           406
+#define INTUITIONBASE_ACTIVEWINDOW   52
 #define INTUITIONBASE_FIRSTSCREEN    60
 
 #define NODE_SUCC_OFFSET             0
@@ -2025,6 +2026,19 @@ static bool menu_label_matches(const char *label, const char *want, size_t want_
     menu_label_norm(label, strlen(label), a, sizeof(a));
     menu_label_norm(want, want_len, b, sizeof(b));
     return a[0] && strcmp(a, b) == 0;
+}
+
+int lxa_get_active_window_index(void)
+{
+    uint32_t base = lxa_api_find_library("intuition.library"), active, ptr;
+
+    active = base ? m68k_read_memory_32(base + INTUITIONBASE_ACTIVEWINDOW) : 0;
+    if (!active)
+        return -1;
+    for (int i = 0; display_get_window_emulated_pointer(i, &ptr); i++)
+        if (ptr == active)
+            return i;
+    return -1;
 }
 
 bool lxa_find_menu_path(int window_index, const char *path,

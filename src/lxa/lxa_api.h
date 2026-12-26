@@ -774,6 +774,13 @@ bool lxa_get_menu_rect(int window_index, int menu_idx, int item_idx, int sub_idx
                        int *x, int *y, int *width, int *height);
 
 /*
+ * Index of Intuition's active window for the window_index arguments of this
+ * API, or -1 when no window of the program is active.  The indices follow the
+ * order in which the windows were opened, not the activation.
+ */
+int lxa_get_active_window_index(void);
+
+/*
  * Resolve a path like "Project/Save As..." or "Edit/Paste" (or
  * "Project/Print/NLQ" for a sub-item) to indices.  Matching is
  * case-insensitive and ignores leading/trailing blanks and a trailing "..."

@@ -77,10 +77,11 @@ class Lxa:
     `home` is a host directory for the session's private SYS: and RAM: (with
     S:, LIBS:, ENVARC:, T:, ENV: ...).  It outlives the session: a second one
     with the same `home` finds what programs left there, as on a machine that
-    was not switched off.  Without it both are temporary."""
+    was not switched off.  Without it both are temporary.  `epoch` is the Unix
+    time the machine starts at (0: 2024-01-01)."""
 
     def __init__(self, build=None, rootless=False, strict_unimplemented=False,
-                 apps=None, extra_assigns=None, home=None):
+                 apps=None, extra_assigns=None, home=None, epoch=0):
         self.build = build or os.environ.get("LXA_BUILD", os.path.join(ROOT, "build"))
         libpath = (_find(self.build, "host", "lib", "liblxa.so")
                    or _find(self.build, "host", "lib", "liblxa.dylib"))
@@ -92,7 +93,7 @@ class Lxa:
         os.environ.setdefault("LXA_PREFIX", os.path.normpath(os.path.join(ROOT, "..", "..", "usr")))
         self._rom = os.path.join(self.build, "target", "rom", "lxa.rom").encode()
         cfg = LxaConfig(rom_path=self._rom, headless=True, rootless=rootless,
-                        strict_unimplemented=strict_unimplemented,
+                        strict_unimplemented=strict_unimplemented, epoch_secs=epoch,
                         rtg=os.environ.get("LXA_RTG") == "1")
         if self.lib.lxa_init(ctypes.byref(cfg)) != 0:
             raise RuntimeError("lxa_init failed")
@@ -219,6 +220,7 @@ class Lxa:
             "lxa_inject_drag_begin": (ctypes.c_bool, [ctypes.c_int] * 3),
             "lxa_inject_drag_step": (ctypes.c_bool, [ctypes.c_int] * 2),
             "lxa_inject_drag_end": (ctypes.c_bool, [ctypes.c_int] * 2),
+            "lxa_get_active_window_index": (ctypes.c_int, []),
             "lxa_select_menu_path": (ctypes.c_bool, [ctypes.c_int, ctypes.c_char_p]),
             "lxa_get_output": (ctypes.c_int, [ctypes.c_char_p, ctypes.c_int]),
             "lxa_clear_output": (None, []),
@@ -418,7 +420,10 @@ class Lxa:
     def type(self, text):
         return self.lib.lxa_inject_string(text.encode("latin-1"))
 
-    def menu(self, path, window=0):
+    def menu(self, path, window=None):
+        """Select an entry of the window's menus; None: of the active window."""
+        if window is None:
+            window = self.lib.lxa_get_active_window_index()
         return self.lib.lxa_select_menu_path(window, path.encode("latin-1"))
 
     def drag(self, points, button=MOUSE_RIGHT):

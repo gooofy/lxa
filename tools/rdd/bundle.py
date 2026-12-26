@@ -50,6 +50,19 @@ def read_snap(data):
     return w, h, depth, palette, pens
 
 
+def hide(snap, areas):
+    """LXASNAP1 bytes with each area ({xy, size}) of the snapshot in pen 0."""
+    w, h, _, _, pens = read_snap(snap)
+    pens = bytearray(pens)
+    for a in areas:
+        (x, y), (aw, ah) = a["xy"], a["size"]
+        if x + aw > w or y + ah > h:
+            raise ValueError("hide: area %s is outside of the %dx%d snapshot" % (a, w, h))
+        for row in range(y, y + ah):
+            pens[row * w + x:row * w + x + aw] = bytes(aw)
+    return snap[:len(snap) - len(pens)] + bytes(pens)
+
+
 def write_palette_png(path, w, h, palette, pens):
     """8-bit indexed PNG whose pixel values are the pen indices."""
     def chunk(tag, body):

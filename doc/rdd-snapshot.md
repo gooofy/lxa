@@ -84,6 +84,14 @@ golden check fails, and `rdd report` gives the snapshot an `error` (below).
 A step that refuses one file writes nothing for the others.
 Bundles without `app_files` have no saved files.
 
+## Hidden areas
+
+`snapshot: {name: x, hide: [{xy: [576, 11], size: [64, 16], why: "clock"}]}`
+sets an area of the captured picture to pen 0 on both sides before the bundle
+is written. It is for what differs between two runs of the reference itself
+(clocks, free memory), never for a difference between lxa and the reference;
+`why` is mandatory.
+
 ## Restart and seeded files
 
 A workflow saves a file, quits the program and reloads the file:
@@ -108,9 +116,11 @@ so an app that never saved over its seed is refused.
 
 `restart` ends the program as `quit` does if it still runs, and fails with
 `program did not exit` if it survives. It then launches it again with the same
-files, assigns and arguments. lxa starts a new emulator, so only the app
-directory survives: `RAM:` (with `T:` and `ENV:`) does not, unlike on the
-reference. `quit` closes a window on both sides, but only the reference's
+files, assigns and arguments. lxa starts a new emulator, but the app
+directory, `SYS:` (`S:`, `LIBS:`, `ENVARC:`, ...) and `RAM:` (`T:`, `ENV:`)
+stay and the clock goes on, as on the reference. Only the reference also keeps
+what is in memory: assigns the program made, resident tasks, open screens, the
+clipboard. `quit` closes a window on both sides, but only the reference's
 agent also sends CTRL-C: a scenario whose program needs that has to quit it
 itself (a menu, a key) before `restart`. `restart` checks the launched process
 only: a program that detaches is discarded with the emulator on lxa, but its

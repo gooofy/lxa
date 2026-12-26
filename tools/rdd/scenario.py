@@ -26,9 +26,16 @@ A scenario is one YAML file, executed unchanged on both backends:
     app:
       sample: SimpleGTGadget            # lxa sample/test binary (SYS:<path>)
       # manifest: DPaintV               # or an app from apps/<App>.json
+      # program: Bin/make               # another program of the manifest's app
+      #                                 # than its `executable`
       args: ""
       # stack: 65536                    # stack size of the program (as the
       #                                 # STACK command sets it; Phase 238)
+      # fast: false                     # without fast memory: Workbench 3.1's
+      #                                 # System/NoFastMem runs first on the
+      #                                 # reference, lxa's test program of that
+      #                                 # name on lxa.  For programs that are
+      #                                 # not 32 bit clean (AmigaBASIC)
       # writable: true                  # run from a private copy of the app
       #                                 # directory (RDDAPP:<dir>) because the
       #                                 # program writes into it (APPS: is
@@ -54,6 +61,10 @@ A scenario is one YAML file, executed unchanged on both backends:
                                         # + when_pixel: {xy: [x, y], pen: n}: take it
                                         # as soon as the front screen has that pen
                                         # there (a blinking cursor; Phase 237d)
+                                        # + hide: [{xy: [x, y], size: [w, h],
+                                        # why: "clock"}]: set the area to pen 0
+                                        # on both sides, for what differs from
+                                        # run to run on the reference itself
       - press: {anchor: size_gadget, window: "x", button: L}   # mouse button down
       - move: {anchor: size_gadget, window: "x", xy: [40, 20]} # (anchor: title|inside|
       - release: {xy: [300, 200], button: L}                    #  size_gadget|center)
@@ -80,8 +91,9 @@ A scenario is one YAML file, executed unchanged on both backends:
                                         # Nothing is switched off: the files
                                         # in the app directory, SYS: (S:,
                                         # LIBS:, ENVARC: ...) and RAM: (T:,
-                                        # ENV:) stay on both sides; the next
-                                        # scenario run starts afresh.  Only
+                                        # ENV:) stay on both sides and the
+                                        # clock goes on; the next scenario
+                                        # run starts afresh.  Only
                                         # the reference also keeps what the
                                         # program left in memory (assigns it
                                         # made, resident tasks, open screens,
@@ -199,6 +211,7 @@ class Scenario:
         self.args = app.get("args", "")
         self.stack = int(app.get("stack", 0))
         self.writable = bool(app.get("writable", False))
+        self.fast = bool(app.get("fast", True))
         self.sample = app.get("sample")
         self.manifest_name = app.get("manifest")
         if bool(self.sample) == bool(self.manifest_name):
@@ -211,6 +224,14 @@ class Scenario:
                 raise ScenarioError("no manifest %s" % mpath)
             with open(mpath) as f:
                 self.manifest = json.load(f)
+        self.program = app.get("program")
+        if self.program is not None:
+            if not self.manifest:
+                raise ScenarioError("%s: program needs a manifest app" % path)
+            try:
+                appfiles.check_path(self.program)
+            except ValueError as e:
+                raise ScenarioError("%s: program: %s" % (path, e)) from e
         if "seed" in app:
             self.seed = self._seed(path, app["seed"])
         self.steps = [normalise_step(s) for s in doc.get("steps", [])]
@@ -224,8 +245,19 @@ class Scenario:
             if kind == "snapshot" and not plain_name(args.get("name")):
                 raise ScenarioError("%s: snapshot name %r must be a single plain path component"
                                     % (path, args.get("name")))
+            if kind == "snapshot" and "hide" in args:
+                self._check_hide(path, args["hide"])
             if kind == "snapshot" and "files" in args:
                 args["files"] = self._files(path, args["files"])
+
+    @staticmethod
+    def _check_hide(path, areas):
+        def pair(v, least):
+            return isinstance(v, list) and len(v) == 2 and all(type(n) is int and n >= least for n in v)
+        if not (isinstance(areas, list) and areas and all(
+                isinstance(a, dict) and set(a) == {"xy", "size", "why"} and pair(a["xy"], 0)
+                and pair(a["size"], 1) and isinstance(a["why"], str) and a["why"].strip() for a in areas)):
+            raise ScenarioError("%s: hide needs a list of {xy: [x, y], size: [w, h], why: text}" % path)
 
     def _seed(self, path, seed):
         """`app.seed` as {app path: host file of the repository}."""
@@ -285,13 +317,13 @@ class Scenario:
     def lxa_program(self):
         if self.sample:
             return "SYS:" + self.sample
-        return "%s/%s" % (self.app_amiga_dir(), self.manifest["executable"])
+        return "%s/%s" % (self.app_amiga_dir(), self.program or self.manifest["executable"])
 
     def ref_program(self):
         """Samples are copied to LXAREF:bin/ by the reference backend."""
         if self.sample:
             return "LXAREF:bin/" + os.path.basename(self.sample)
-        return "%s/%s" % (self.app_amiga_dir(), self.manifest["executable"])
+        return "%s/%s" % (self.app_amiga_dir(), self.program or self.manifest["executable"])
 
     def sample_host_path(self, build):
         return os.path.join(build, "target", "samples", "Samples", self.sample) if self.sample else None

@@ -21,14 +21,16 @@ from rdd.pylxa import Lxa, MOUSE_LEFT, MOUSE_RIGHT, RTG_WB_MODE
 from rdd.scenario import Scenario
 
 RAWKEY_MAP = {}
+NO_FAST_MEM = "SYS:Tests/Dos/NoFastMem"      # runs its argument with chip memory only
 
 
-def boot(scn, tmp, app_dir, build):
+def boot(scn, tmp, app_dir, build, epoch=0):
     """A new emulator set up for the scenario, for `launch` and `restart`.
     `app_dir` is the host directory of the app (the private copy when
     writable).  SYS: and RAM: are kept in `tmp`: a restart finds the files
-    of the runs before it, as on the reference, which goes on running."""
-    lxa = Lxa(build=build, home=os.path.join(tmp, "home"))
+    of the runs before it, as on the reference, which goes on running, and
+    `epoch` lets its clock go on from there."""
+    lxa = Lxa(build=build, home=os.path.join(tmp, "home"), epoch=epoch)
     try:
         if scn.profile == "rtg" and lxa.first_session:
             lxa.screenmode_prefs(*RTG_WB_MODE)
@@ -122,7 +124,10 @@ def run(scn, out_dir, build=None):
                 trace["part"] = None
 
         def start():
-            lxa.run(scn.lxa_program(), scn.args, stack=scn.stack)
+            prog, prog_args = scn.lxa_program(), scn.args
+            if not scn.fast:
+                prog, prog_args = NO_FAST_MEM, ('"%s" %s' % (prog, prog_args)).rstrip()
+            lxa.run(prog, prog_args, stack=scn.stack)
             lxa.frames(1)
 
         def close_window():
@@ -155,7 +160,7 @@ def run(scn, out_dir, build=None):
             if args.get("screen", True):
                 lxa.snap(sp, window)
                 with open(sp, "rb") as f:
-                    snap = f.read()
+                    snap = bundle.hide(f.read(), args.get("hide", ()))
             lxa.text_dump(xp)
             saved = None
             if "files" in args:
@@ -260,9 +265,10 @@ def run(scn, out_dir, build=None):
                     if trace["spec"]:
                         trace_stop()
                     earlier.update(output=output(), unimplemented=unimplemented())
+                    epoch = lxa.lib.lxa_get_time_us() // 1000000
                     lxa.close()
                     lxa = None
-                    lxa = boot(scn, tmp, app_dir, build)
+                    lxa = boot(scn, tmp, app_dir, build, epoch)
                     held[0], gesture_tree[0] = 0, None
                     if trace["spec"]:
                         with open(trace_path, "a") as f:

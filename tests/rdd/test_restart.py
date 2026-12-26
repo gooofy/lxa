@@ -22,7 +22,7 @@ TOOLS = os.path.join(ROOT, "tools")
 BUILD = os.environ.get("LXA_BUILD", os.path.join(ROOT, "build"))
 sys.path.insert(0, TOOLS)
 
-from rdd import appfiles, backend_ref, scenario, tracediff  # noqa: E402
+from rdd import appfiles, backend_ref, bundle, scenario, tracediff  # noqa: E402
 from rdd.scenario import Scenario, ScenarioError  # noqa: E402
 
 SEED = "tests/scenarios/workflows/data/hallo.p"
@@ -262,6 +262,40 @@ class Restart(Base):
         result, _ = self.run_lxa(Scenario(scn.path))
         self.assert_ok(result)
 
+    def test_the_clock_goes_on_over_a_restart(self):
+        # the first run ends at 00:01; for the second that is tomorrow
+        scn = self.scn("[launch, {frames: 3500}, restart, {frames: 3500}]",
+                       program=os.path.join(C_DIR, "Wait"), args="UNTIL 00:01")
+        result, _ = self.run_lxa(scn)
+        self.assert_ok(result)
+        self.assertIsNone(result["exit_code"], "it is 00:01 again")
+
+    def test_no_fast_memory(self):
+        for extra, some in (("", True), ("fast: false", False)):
+            scn = self.scn("[launch, {frames: 100}, {snapshot: {name: s, screen: false}}]", app_extra=extra,
+                           program=os.path.join(C_DIR, "Avail"), args="FAST")
+            result, out = self.run_lxa(scn)
+            self.assert_ok(result)
+            with open(os.path.join(out, "s", "stdout.txt")) as f:
+                free = int(f.read())
+            self.assertEqual(free > 1 << 20, some, free)
+
+    def test_menu_of_the_active_window(self):
+        scn = self.scn("[launch, {wait_window: Second}, {frames: 10}, {menu: Second/Pick}, {wait_output: picked in the second}]",
+                       program=os.path.join(BUILD, "target", "samples", "Samples", "Tests", "Intuition", "MenuActive"))
+        result, _ = self.run_lxa(scn)
+        self.assert_ok(result)
+        self.assertEqual(result["exit_code"], 0)
+
+    def test_another_program_of_the_app(self):
+        scn = self.scn("[launch, {frames: 100}]", app_extra="program: bin/Other", args="FAST")
+        shutil.copy(os.path.join(C_DIR, "Avail"), os.path.join(self.app, "bin", "Other"))
+        result, _ = self.run_lxa(Scenario(scn.path))
+        self.assert_ok(result)
+        for bad in ("/up", "SYS:C/Avail"):
+            with self.assertRaises(ScenarioError):
+                self.scn("[launch]", app_extra="program: '%s'" % bad)
+
     def test_output_and_exit_status_across_restart(self):
         scn = self.scn("[launch, {wait_output: Deleted}, restart, {wait_output: No file}, {frames: 25}, "
                        "{snapshot: {name: after, screen: false}}]",
@@ -349,7 +383,8 @@ class FakeAgent:
     """What backend_ref needs of lxaprobe: RUN writes the program's output,
     QUIT answers as `quits` says (a reply list or an error)."""
 
-    def __init__(self, exch, quits, fail_run=0):
+    def __init__(self, exch, quits=(), fail_run=0, pens=()):
+        self.pens = list(pens)
         self.exch, self.quits, self.fail_run = exch, list(quits), fail_run
         self.cmds, self.runs, self.closed, self.traced = [], 0, False, []
 
@@ -371,6 +406,9 @@ class FakeAgent:
             if isinstance(reply, str):
                 raise backend_ref.AgentError("%s -> ERR %s" % (line, reply))
             return reply
+        elif verb == "WAIT_PIXEL":      # a cursor that is off again when the pixels are read
+            with open(os.path.join(self.exch, "rdd-snap.bin"), "wb") as f:
+                f.write(b"LXASNAP1 2 1 1 2\n" + bytes(6) + bytes([0, self.pens.pop(0)]))
         elif verb == "DUMP_TREE":
             self.write("rdd-tree.json", json.dumps({"schema": "lxa-tree/1", "backend": "ref", "screens": []}))
         elif verb == "TEXT_DUMP":
@@ -386,11 +424,11 @@ class FakeAgent:
 
 
 class Reference(Base):
-    def run_ref(self, steps, **agent_args):
+    def run_ref(self, steps, app_extra="", **agent_args):
         refsys = os.path.join(self.d, "refsys")
         exch = os.path.join(refsys, "inst", "99", "exchange")
         self.agent = FakeAgent(exch, **agent_args)
-        scn = self.scn(steps)
+        scn = self.scn(steps, app_extra=app_extra)
         out = os.path.join(self.d, "ref-out")
         done = subprocess.CompletedProcess([], 0, "", "")
         with mock.patch.object(backend_ref, "REFSYS", refsys), \
@@ -413,6 +451,34 @@ class Reference(Base):
             self.assertEqual(f.read(), "run 1\nrun 2\n")
         recs = tracediff.load(os.path.join(out, "trace.jsonl"))
         self.assertEqual([r.get("ret", "restart") for r in recs], [1, "restart", 2])
+
+    def test_a_cursor_that_blinks_too_early_is_taken_again(self):
+        steps = "[launch, {snapshot: {name: s, when_pixel: {xy: [1, 0], pen: 1}}}]"
+        result, out = self.run_ref(steps, pens=[0, 0, 1])
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(self.agent.pens, [])
+        self.assertEqual(bundle.read_palette_png(os.path.join(out, "s", "screen.png"))[2], bytes([0, 1]))
+        result, _ = self.run_ref(steps, pens=[0] * backend_ref.WHEN_PIXEL_TRIES)
+        self.assertIn("was gone", result["steps"][-1]["error"])
+
+    def test_hidden_area(self):
+        step = "[launch, {snapshot: {name: s, when_pixel: {xy: [1, 0], pen: 1}, hide: %s}}]"
+        result, out = self.run_ref(step % "[{xy: [1, 0], size: [1, 1], why: clock}]", pens=[1])
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(bundle.read_palette_png(os.path.join(out, "s", "screen.png"))[2], bytes([0, 0]))
+        result, _ = self.run_ref(step % "[{xy: [1, 0], size: [2, 1], why: clock}]", pens=[1])
+        self.assertIn("outside", result["steps"][-1]["error"])
+        for bad in ("[{xy: [1, 0], size: [1, 1]}]", "[{xy: [1, 0], size: [0, 1], why: clock}]", "clock"):
+            with self.assertRaises(ScenarioError):
+                self.scn(step % bad)
+
+    def test_no_fast_memory(self):
+        """`fast: false`: the helper runs once, before the first launch, and
+        keeps the memory over a restart."""
+        result, _ = self.run_ref("[launch, restart]", quits=[["SURVIVOR no"]], app_extra="fast: false")
+        self.assertTrue(result["ok"], result)
+        runs = [c for c in self.agent.cmds if c.startswith("RUN")]
+        self.assertEqual([c.startswith("RUN SYS:System/NoFastMem") for c in runs], [True, False, False])
 
     def test_nothing_running_means_it_exited(self):
         result, _ = self.run_ref("[launch, quit, restart]", quits=[["SURVIVOR no"], "nothing running"])

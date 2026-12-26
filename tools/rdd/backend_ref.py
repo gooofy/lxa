@@ -41,10 +41,17 @@ def _pool():
 
 POOL = _pool()
 EPOCH = 1704067200   # lxa's deterministic boot time (2024-01-01 00:00)
+WHEN_PIXEL_TRIES = 10
 
 
 class AgentError(Exception):
     pass
+
+
+def snap_pen(snap, xy):
+    """The pen at `xy` of a snapshot of the whole screen."""
+    w, h, _, _, pens = bundle.read_snap(snap)
+    return pens[xy[1] * w + xy[0]] if xy[0] < w and xy[1] < h else None
 
 
 class Agent:
@@ -238,14 +245,22 @@ def run(scn, out_dir, build=None, use_cache=True):
             snap = None
             if args.get("screen", True):
                 when = args.get("when_pixel")
-                if when:
-                    agent.cmd("WAIT_PIXEL %d %d %d %d %d %s" % (when["xy"][0], when["xy"][1], when["pen"],
-                                                                when.get("timeout", 10000), when.get("hold", 1), cmd),
-                              timeout=when.get("timeout", 10000) / 1000 + 30)
+                # the emulated machine is so fast that a cursor may blink
+                # before the agent has read the pixels: then once more
+                for _ in range(WHEN_PIXEL_TRIES):
+                    if when:
+                        agent.cmd("WAIT_PIXEL %d %d %d %d %d %s" % (when["xy"][0], when["xy"][1], when["pen"],
+                                                                    when.get("timeout", 10000), when.get("hold", 1), cmd),
+                                  timeout=when.get("timeout", 10000) / 1000 + 30)
+                    else:
+                        agent.cmd(cmd)
+                    with open(os.path.join(exch, "rdd-snap.bin"), "rb") as f:
+                        snap = f.read()
+                    if not when or window is not None or snap_pen(snap, when["xy"]) == when["pen"]:
+                        break
                 else:
-                    agent.cmd(cmd)
-                with open(os.path.join(exch, "rdd-snap.bin"), "rb") as f:
-                    snap = f.read()
+                    raise AgentError("pen %d at %s was gone in %d snapshots" % (when["pen"], when["xy"], WHEN_PIXEL_TRIES))
+                snap = bundle.hide(snap, args.get("hide", ()))
             if t is None:
                 tree()      # after the pixels: dumping the tree takes time
             agent.cmd("TEXT_DUMP rdd-text.jsonl")
@@ -280,6 +295,10 @@ def run(scn, out_dir, build=None, use_cache=True):
                     for name, rel, add in scn.assigns():
                         path = scn.app_amiga_dir() + ("/" + rel if rel not in ("", ".") else "")
                         agent.cmd("ASSIGN %s %s%s" % (name, path, " ADD" if add else ""))
+                    if not scn.fast:
+                        # it goes on running and holds the memory, also over a restart
+                        agent.cmd("RUN SYS:System/NoFastMem")
+                        agent.cmd("DELAY 50")
                     start()
                 elif kind == "wait_window":
                     agent.cmd("WAIT_WINDOW %s %d" % (args.get("title", ""), args.get("timeout", 10000)),
