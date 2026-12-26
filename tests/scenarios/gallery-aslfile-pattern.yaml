@@ -1,0 +1,22 @@
+# The file requester with a pattern field (ASLFR_DoPatterns) and a reject
+# pattern: drawers stay; another pattern and Return reads the drawer again and
+# goes on to the Drawer field.
+name: gallery-aslfile-pattern
+app:
+  sample: Tests/Gallery/AslFile
+  args: "dRAM:AslTest P p#?.(info|c|o) r#?.o"
+steps:
+  - launch
+  - wait_window: "Select File"
+  - frames: 100
+  - snapshot: {name: requester, window: "Select File"}
+  - click: {window: "Select File", xy: [250, 109]}
+  - key: {rawkey: 0x41, qualifier: 1}
+  - type: "FILE#?"
+  - key: {rawkey: 0x44}
+  - frames: 60
+  - snapshot: {name: other, window: "Select File"}
+  - click: {gadget_id: 1, window: "Select File"}
+  - wait_output: "DONE"
+  - snapshot: {name: result, screen: false}
+  - quit

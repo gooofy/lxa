@@ -1,0 +1,24 @@
+# Several files in the file requester (ASLFR_DoMultiSelect): Shift adds to the
+# selection and never takes away; what the user typed counts too.
+name: interactive-aslfile-multi
+app:
+  sample: Tests/Gallery/AslFile
+  args: "dRAM:AslTest M"
+steps:
+  - launch
+  - wait_window: "Select File"
+  - frames: 100
+  - click: {window: "Select File", xy: [70, 28]}
+  - click: {window: "Select File", xy: [70, 46], qualifier: 1}
+  - click: {window: "Select File", xy: [70, 64], qualifier: 2}
+  - frames: 20
+  - snapshot: {name: three, window: "Select File"}
+  - click: {window: "Select File", xy: [70, 46], qualifier: 1}
+  - click: {window: "Select File", xy: [70, 19], qualifier: 1}
+  - frames: 20
+  - snapshot: {name: four, window: "Select File"}
+  - type: "x"
+  - key: {rawkey: 0x44}
+  - wait_output: "DONE"
+  - snapshot: {name: result, screen: false}
+  - quit

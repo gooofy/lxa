@@ -1,0 +1,46 @@
+{
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "hide": [
+  {
+   "size": [
+    30,
+    245
+   ],
+   "why": "icons: the reference has a Workbench",
+   "xy": [
+    0,
+    11
+   ]
+  },
+  {
+   "size": [
+    40,
+    9
+   ],
+   "why": "an icon behind the requester",
+   "xy": [
+    30,
+    11
+   ]
+  }
+ ],
+ "ignore_tick": "the click on the parent window meets an IntuiTick of the requester or not",
+ "profile": "aga",
+ "refsys_checksum": "0a69e79e069b3f15-d92c97d5d324",
+ "scenario": "interactive-aslfile-window",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 2,
+  "height": 256,
+  "width": 640
+ },
+ "snapshot": "parent",
+ "window": null
+}

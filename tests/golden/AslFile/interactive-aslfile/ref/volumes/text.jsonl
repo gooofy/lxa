@@ -1,0 +1,71 @@
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Select File","x":30,"y":7}
+{"text":"File","x":48,"y":143}
+{"text":"RAM:AslTest","x":94,"y":127}
+{"text":"Drawer","x":32,"y":127}
+{"text":"Cancel","x":252,"y":161}
+{"text":"Parent","x":174,"y":161}
+{"text":"Volumes","x":92,"y":161}
+{"text":"OK","x":34,"y":161}
+{"text":"a name with spaces","x":12,"y":21}
+{"text":"alpha.c","x":12,"y":30}
+{"text":"Alpha.o","x":12,"y":39}
+{"text":"a_very_long_file_name_30_chars","x":12,"y":48}
+{"text":"10","x":268,"y":48}
+{"text":"Drawer.info","x":12,"y":57}
+{"text":"file10","x":12,"y":66}
+{"text":"file9","x":12,"y":75}
+{"text":"picture.iff","x":12,"y":84}
+{"text":"4","x":276,"y":84}
+{"text":"readme","x":12,"y":93}
+{"text":"Readme.info","x":12,"y":102}
+{"text":"Zebra","x":12,"y":111}
+{"text":"Alpha.o","x":94,"y":143}
+{"text":"File","x":48,"y":143}
+{"text":"a name with spaces","x":12,"y":21}
+{"text":"alpha.c","x":12,"y":30}
+{"text":"Alpha.o","x":12,"y":39}
+{"text":"a_very_long_file_name_30_chars","x":12,"y":48}
+{"text":"10","x":268,"y":48}
+{"text":"Drawer.info","x":12,"y":57}
+{"text":"file10","x":12,"y":66}
+{"text":"file9","x":12,"y":75}
+{"text":"picture.iff","x":12,"y":84}
+{"text":"4","x":276,"y":84}
+{"text":"readme","x":12,"y":93}
+{"text":"Readme.info","x":12,"y":102}
+{"text":"Zebra","x":12,"y":111}
+{"text":"Alpha.o","x":94,"y":143}
+{"text":"Alpha.o","x":94,"y":143}
+{"text":"another drawer","x":12,"y":93}
+{"text":"D","x":276,"y":93}
+{"text":"Drawer","x":12,"y":102}
+{"text":"D","x":276,"y":102}
+{"text":"Zoo","x":12,"y":111}
+{"text":"D","x":276,"y":111}
+{"text":"Alpha.o","x":12,"y":21}
+{"text":"Volumes","x":92,"y":161}
+{"text":"Volumes","x":92,"y":161}
+{"text":"Alpha.o","x":94,"y":143}
+{"text":"APPS","x":12,"y":21}
+{"text":"(DH1)   50% full, 2047M","x":100,"y":21}
+{"text":"LXAREF","x":12,"y":30}
+{"text":"(DH2)   50% full, 2047M","x":100,"y":30}
+{"text":"Ram Disk","x":12,"y":39}
+{"text":"(RAM)  100% full,    0K","x":100,"y":39}
+{"text":"System","x":12,"y":48}
+{"text":"(DH0)   50% full, 2047M","x":100,"y":48}
+{"text":"C:","x":12,"y":57}
+{"text":"Assign","x":92,"y":57}
+{"text":"CLIPS:","x":12,"y":66}
+{"text":"Assign","x":92,"y":66}
+{"text":"DEVS:","x":12,"y":75}
+{"text":"Assign","x":92,"y":75}
+{"text":"ENV:","x":12,"y":84}
+{"text":"Assign","x":92,"y":84}
+{"text":"ENVARC:","x":12,"y":93}
+{"text":"Assign","x":92,"y":93}
+{"text":"FONTS:","x":12,"y":102}
+{"text":"Assign","x":92,"y":102}
+{"text":"HELP:","x":12,"y":111}
+{"text":"Assign","x":92,"y":111}

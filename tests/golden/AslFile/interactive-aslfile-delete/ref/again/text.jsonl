@@ -1,0 +1,207 @@
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Select File","x":30,"y":7}
+{"text":"File","x":48,"y":143}
+{"text":"RAM:AslTest","x":94,"y":127}
+{"text":"Drawer","x":32,"y":127}
+{"text":"Cancel","x":252,"y":161}
+{"text":"Parent","x":174,"y":161}
+{"text":"Volumes","x":92,"y":161}
+{"text":"OK","x":34,"y":161}
+{"text":"a name with spaces","x":12,"y":21}
+{"text":"alpha.c","x":12,"y":30}
+{"text":"Alpha.o","x":12,"y":39}
+{"text":"a_very_long_file_name_30_chars","x":12,"y":48}
+{"text":"10","x":268,"y":48}
+{"text":"Drawer.info","x":12,"y":57}
+{"text":"file10","x":12,"y":66}
+{"text":"file9","x":12,"y":75}
+{"text":"picture.iff","x":12,"y":84}
+{"text":"4","x":276,"y":84}
+{"text":"readme","x":12,"y":93}
+{"text":"Readme.info","x":12,"y":102}
+{"text":"Zebra","x":12,"y":111}
+{"text":"Alpha.o","x":94,"y":143}
+{"text":"File","x":48,"y":143}
+{"text":"a name with spaces","x":12,"y":21}
+{"text":"alpha.c","x":12,"y":30}
+{"text":"Alpha.o","x":12,"y":39}
+{"text":"a_very_long_file_name_30_chars","x":12,"y":48}
+{"text":"10","x":268,"y":48}
+{"text":"Drawer.info","x":12,"y":57}
+{"text":"file10","x":12,"y":66}
+{"text":"file9","x":12,"y":75}
+{"text":"picture.iff","x":12,"y":84}
+{"text":"4","x":276,"y":84}
+{"text":"readme","x":12,"y":93}
+{"text":"Readme.info","x":12,"y":102}
+{"text":"Zebra","x":12,"y":111}
+{"text":"Alpha.o","x":94,"y":143}
+{"text":"Alpha.o","x":94,"y":143}
+{"text":"Control","x":7,"y":7}
+{"text":"Last Name","x":9,"y":9}
+{"text":"L","x":111,"y":9}
+{"text":"Next Name","x":9,"y":18}
+{"text":"N","x":111,"y":18}
+{"text":"Restore","x":9,"y":33}
+{"text":"R","x":111,"y":33}
+{"text":"Parent","x":9,"y":42}
+{"text":"P","x":111,"y":42}
+{"text":"Volumes","x":9,"y":51}
+{"text":"V","x":111,"y":51}
+{"text":"Delete","x":9,"y":60}
+{"text":"D","x":111,"y":60}
+{"text":"OK","x":9,"y":75}
+{"text":"O","x":111,"y":75}
+{"text":"Cancel","x":9,"y":84}
+{"text":"C","x":111,"y":84}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Select File","x":30,"y":7}
+{"text":"Delete File","x":4,"y":7}
+{"text":"Warning: you cannot get back","x":33,"y":27}
+{"text":"what you delete! Ok to delete","x":33,"y":36}
+{"text":"RAM:AslTest/Alpha.o?","x":33,"y":45}
+{"text":"Cancel","x":230,"y":65}
+{"text":"Delete","x":20,"y":65}
+{"text":"Cancel","x":230,"y":65}
+{"text":"Cancel","x":230,"y":65}
+{"text":"Select File","x":30,"y":7}
+{"text":"Alpha.o","x":94,"y":143}
+{"text":"File","x":48,"y":143}
+{"text":"RAM:AslTest","x":94,"y":127}
+{"text":"Drawer","x":32,"y":127}
+{"text":"Cancel","x":252,"y":161}
+{"text":"Parent","x":174,"y":161}
+{"text":"Volumes","x":92,"y":161}
+{"text":"OK","x":34,"y":161}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Select File","x":30,"y":7}
+{"text":"Alpha.o","x":94,"y":143}
+{"text":"a name with spaces","x":12,"y":21}
+{"text":"alpha.c","x":12,"y":30}
+{"text":"Alpha.o","x":12,"y":39}
+{"text":"a_very_long_file_name_30_chars","x":12,"y":48}
+{"text":"10","x":268,"y":48}
+{"text":"Drawer.info","x":12,"y":57}
+{"text":"file10","x":12,"y":66}
+{"text":"file9","x":12,"y":75}
+{"text":"picture.iff","x":12,"y":84}
+{"text":"4","x":276,"y":84}
+{"text":"readme","x":12,"y":93}
+{"text":"Readme.info","x":12,"y":102}
+{"text":"Zebra","x":12,"y":111}
+{"text":"Ram Disk","x":5,"y":34}
+{"text":"LXAREF","x":13,"y":69}
+{"text":"APPS","x":21,"y":104}
+{"text":"System","x":13,"y":139}
+{"text":"Alpha.o","x":94,"y":143}
+{"text":"Control","x":7,"y":7}
+{"text":"Last Name","x":9,"y":9}
+{"text":"L","x":111,"y":9}
+{"text":"Next Name","x":9,"y":18}
+{"text":"N","x":111,"y":18}
+{"text":"Restore","x":9,"y":33}
+{"text":"R","x":111,"y":33}
+{"text":"Parent","x":9,"y":42}
+{"text":"P","x":111,"y":42}
+{"text":"Volumes","x":9,"y":51}
+{"text":"V","x":111,"y":51}
+{"text":"Delete","x":9,"y":60}
+{"text":"D","x":111,"y":60}
+{"text":"OK","x":9,"y":75}
+{"text":"O","x":111,"y":75}
+{"text":"Cancel","x":9,"y":84}
+{"text":"C","x":111,"y":84}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Select File","x":30,"y":7}
+{"text":"Delete File","x":4,"y":7}
+{"text":"Warning: you cannot get back","x":33,"y":27}
+{"text":"what you delete! Ok to delete","x":33,"y":36}
+{"text":"RAM:AslTest/Alpha.o?","x":33,"y":45}
+{"text":"Cancel","x":230,"y":65}
+{"text":"Delete","x":20,"y":65}
+{"text":"Delete","x":20,"y":65}
+{"text":"Delete","x":20,"y":65}
+{"text":"Select File","x":30,"y":7}
+{"text":"Alpha.o","x":94,"y":143}
+{"text":"File","x":48,"y":143}
+{"text":"RAM:AslTest","x":94,"y":127}
+{"text":"Drawer","x":32,"y":127}
+{"text":"Cancel","x":252,"y":161}
+{"text":"Parent","x":174,"y":161}
+{"text":"Volumes","x":92,"y":161}
+{"text":"OK","x":34,"y":161}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Select File","x":30,"y":7}
+{"text":"File","x":48,"y":143}
+{"text":"a name with spaces","x":12,"y":21}
+{"text":"alpha.c","x":12,"y":30}
+{"text":"a_very_long_file_name_30_chars","x":12,"y":39}
+{"text":"10","x":268,"y":39}
+{"text":"Drawer.info","x":12,"y":48}
+{"text":"file10","x":12,"y":57}
+{"text":"file9","x":12,"y":66}
+{"text":"picture.iff","x":12,"y":75}
+{"text":"4","x":276,"y":75}
+{"text":"readme","x":12,"y":84}
+{"text":"Readme.info","x":12,"y":93}
+{"text":"Zebra","x":12,"y":102}
+{"text":"another drawer","x":12,"y":111}
+{"text":"D","x":276,"y":111}
+{"text":"a name with spaces","x":12,"y":21}
+{"text":"alpha.c","x":12,"y":30}
+{"text":"a_very_long_file_name_30_chars","x":12,"y":39}
+{"text":"10","x":268,"y":39}
+{"text":"Drawer.info","x":12,"y":48}
+{"text":"file10","x":12,"y":57}
+{"text":"file9","x":12,"y":66}
+{"text":"picture.iff","x":12,"y":75}
+{"text":"4","x":276,"y":75}
+{"text":"readme","x":12,"y":84}
+{"text":"Readme.info","x":12,"y":93}
+{"text":"Zebra","x":12,"y":102}
+{"text":"another drawer","x":12,"y":111}
+{"text":"D","x":276,"y":111}
+{"text":"Ram Disk","x":5,"y":34}
+{"text":"LXAREF","x":13,"y":69}
+{"text":"APPS","x":21,"y":104}
+{"text":"System","x":13,"y":139}
+{"text":"Volumes","x":92,"y":161}
+{"text":"Volumes","x":92,"y":161}
+{"text":"APPS","x":12,"y":21}
+{"text":"(DH1)   50% full, 2047M","x":100,"y":21}
+{"text":"LXAREF","x":12,"y":30}
+{"text":"(DH2)   50% full, 2047M","x":100,"y":30}
+{"text":"Ram Disk","x":12,"y":39}
+{"text":"(RAM)  100% full,    0K","x":100,"y":39}
+{"text":"System","x":12,"y":48}
+{"text":"(DH0)   50% full, 2047M","x":100,"y":48}
+{"text":"C:","x":12,"y":57}
+{"text":"Assign","x":92,"y":57}
+{"text":"CLIPS:","x":12,"y":66}
+{"text":"Assign","x":92,"y":66}
+{"text":"DEVS:","x":12,"y":75}
+{"text":"Assign","x":92,"y":75}
+{"text":"ENV:","x":12,"y":84}
+{"text":"Assign","x":92,"y":84}
+{"text":"ENVARC:","x":12,"y":93}
+{"text":"Assign","x":92,"y":93}
+{"text":"FONTS:","x":12,"y":102}
+{"text":"Assign","x":92,"y":102}
+{"text":"HELP:","x":12,"y":111}
+{"text":"Assign","x":92,"y":111}
+{"text":"Volumes","x":92,"y":161}
+{"text":"Volumes","x":92,"y":161}
+{"text":"a name with spaces","x":12,"y":21}
+{"text":"alpha.c","x":12,"y":30}
+{"text":"a_very_long_file_name_30_chars","x":12,"y":39}
+{"text":"10","x":268,"y":39}
+{"text":"Drawer.info","x":12,"y":48}
+{"text":"file10","x":12,"y":57}
+{"text":"file9","x":12,"y":66}
+{"text":"picture.iff","x":12,"y":75}
+{"text":"4","x":276,"y":75}
+{"text":"readme","x":12,"y":84}
+{"text":"Readme.info","x":12,"y":93}
+{"text":"Zebra","x":12,"y":102}
+{"text":"another drawer","x":12,"y":111}
+{"text":"D","x":276,"y":111}

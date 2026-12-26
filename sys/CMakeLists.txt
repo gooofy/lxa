@@ -125,6 +125,9 @@ add_disk_library(datatypes_disklib datatypes.library
 add_disk_library(asl_disklib asl.library
     SOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/lxa_asl.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/lxa_aslfr.c
+    HEADERS
+        ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/lxa_aslfr.h
 )
 
 add_disk_library(commodities_disklib commodities.library

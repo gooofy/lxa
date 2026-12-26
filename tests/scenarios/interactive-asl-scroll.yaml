@@ -1,7 +1,6 @@
 # A GadTools listview scrolled with the mouse (Phase 281): the mode list of the
 # screen-mode requester, its knob dragged down, past the end and back, then a
-# click below and one above the knob.  (lxa's file requester has no list gadget
-# yet: Phase 258.)
+# click below and one above the knob.
 name: interactive-asl-scroll
 app:
   sample: Tests/Gallery/Asl

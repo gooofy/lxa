@@ -1,0 +1,34 @@
+{
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "hide": [
+  {
+   "size": [
+    302,
+    104
+   ],
+   "why": "the current directory of the two systems",
+   "xy": [
+    8,
+    13
+   ]
+  }
+ ],
+ "profile": "aga",
+ "refsys_checksum": "0a69e79e069b3f15-d92c97d5d324",
+ "scenario": "gallery-aslfile-old",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 2,
+  "height": 178,
+  "width": 318
+ },
+ "snapshot": "requester",
+ "window": 0
+}

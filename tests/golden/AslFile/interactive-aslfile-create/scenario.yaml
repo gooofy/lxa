@@ -1,0 +1,32 @@
+# Save mode offers to create a drawer that is not there; Cancel shows the
+# volumes instead.  A file is saved in the new drawer.
+name: interactive-aslfile-create
+app:
+  sample: Tests/Gallery/AslFile
+  args: "dRAM:AslTest S"
+steps:
+  - launch
+  - wait_window: "Select File"
+  - frames: 100
+  - click: {gadget_id: 9, window: "Select File"}
+  - type: "/none/none"
+  - key: {rawkey: 0x44}
+  - wait_window: "Create Drawer"
+  - frames: 30
+  - click: {gadget_id: 0, window: "Create Drawer"}
+  - frames: 60
+  - click: {gadget_id: 9, window: "Select File"}
+  - key: {rawkey: 0x32, qualifier: 0x80}
+  - type: "RAM:AslTest/new"
+  - key: {rawkey: 0x44}
+  - wait_window: "Create Drawer"
+  - frames: 30
+  - snapshot: {name: asked, window: "Create Drawer"}
+  - click: {gadget_id: 1, window: "Create Drawer"}
+  - frames: 60
+  - snapshot: {name: created, window: "Select File"}
+  - type: "myfile"
+  - key: {rawkey: 0x44}
+  - wait_output: "DONE"
+  - snapshot: {name: result, screen: false}
+  - quit

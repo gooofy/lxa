@@ -1,0 +1,53 @@
+# The file requester with the mouse (Phase 258): select, scroll, the volumes
+# (their list differs between the systems: hidden), Parent, a drawer entered,
+# a file selected in it and OK.  The second requester starts where the first
+# ended; a double click ends it.
+name: interactive-aslfile
+app:
+  sample: Tests/Gallery/AslFile
+  args: "dRAM:AslTest n2"
+steps:
+  - launch
+  - wait_window: "Select File"
+  - frames: 100
+  - click: {window: "Select File", xy: [70, 37]}
+  - frames: 20
+  - snapshot: {name: selected, window: "Select File"}
+  - press: {window: "Select File", xy: [300, 50]}
+  - move: {window: "Select File", xy: [300, 80]}
+  - frames: 10
+  - snapshot: {name: dragged, window: "Select File"}
+  - release: {window: "Select File", xy: [300, 80]}
+  - frames: 10
+  - click: {window: "Select File", xy: [300, 106]}
+  - frames: 10
+  - snapshot: {name: up, window: "Select File"}
+  - click: {gadget_id: 6, window: "Select File"}
+  - frames: 60
+  - snapshot:
+      name: volumes
+      window: "Select File"
+      hide: [{xy: [8, 13], size: [302, 104], why: "the volumes and assigns of the two systems and how full they are"}]
+  - click: {gadget_id: 6, window: "Select File"}
+  - frames: 60
+  - snapshot: {name: back, window: "Select File"}
+  - press: {window: "Select File", xy: [300, 50]}
+  - move: {window: "Select File", xy: [300, 80]}
+  - release: {window: "Select File", xy: [300, 80]}
+  - click: {window: "Select File", xy: [70, 100]}
+  - frames: 60
+  - snapshot: {name: drawer, window: "Select File"}
+  - click: {window: "Select File", xy: [70, 19]}
+  - frames: 20
+  - snapshot: {name: inside, window: "Select File"}
+  - click: {gadget_id: 1, window: "Select File"}
+  - wait_output: "request 1"
+  - frames: 100
+  - snapshot: {name: second, window: "Select File"}
+  - click: {gadget_id: 5, window: "Select File"}
+  - frames: 60
+  - snapshot: {name: parent, window: "Select File"}
+  - click: {window: "Select File", xy: [70, 28], double: true}
+  - wait_output: "DONE"
+  - snapshot: {name: result, screen: false}
+  - quit

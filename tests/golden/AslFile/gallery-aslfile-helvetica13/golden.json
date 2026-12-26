@@ -1,0 +1,25 @@
+{
+ "app": "AslFile",
+ "disabled": null,
+ "lxa_version": "0.15.0",
+ "promoted": "2026-12-27",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": false,
+ "scenario": "gallery-aslfile-helvetica13",
+ "snapshots": {
+  "requester": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 39,
+   "pixel_phase": 258,
+   "stdout_known_diff": null
+  },
+  "result": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  }
+ }
+}

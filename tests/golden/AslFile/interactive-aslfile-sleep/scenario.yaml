@@ -1,0 +1,15 @@
+# ASLFR_SleepWindow: the parent window sleeps while the requester is open.
+name: interactive-aslfile-sleep
+app:
+  sample: Tests/Gallery/AslFile
+  args: "dRAM:AslTest W Z k I"
+steps:
+  - launch
+  - wait_window: "Select File"
+  - frames: 100
+  - snapshot: {name: requester, window: "Select File"}
+  - snapshot: {name: parent, window: "Parent"}
+  - click: {gadget_id: 1, window: "Select File"}
+  - wait_output: "DONE"
+  - snapshot: {name: result, screen: false}
+  - quit

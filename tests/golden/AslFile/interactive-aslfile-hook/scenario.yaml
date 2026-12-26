@@ -1,0 +1,19 @@
+# ASLFR_HookFunc with ASLFR_Flags1 (V36): one function for the entries and for
+# the messages of the program's window, here with a private port; the accept
+# pattern also filters drawers (ASLFR_FilterDrawers).
+name: interactive-aslfile-hook
+app:
+  sample: Tests/Gallery/AslFile
+  args: "dRAM:AslTest 1d1 H W F a#?r#?"
+steps:
+  - launch
+  - wait_window: "Select File"
+  - frames: 100
+  - snapshot: {name: requester, window: "Select File"}
+  - click: {window: "Parent", xy: [100, 40]}
+  - key: {rawkey: 0x45}
+  - frames: 20
+  - click: {gadget_id: 2, window: "Select File"}
+  - wait_output: "DONE"
+  - snapshot: {name: result, screen: false}
+  - quit

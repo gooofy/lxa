@@ -1,0 +1,20 @@
+# AllocFileRequest() and RequestFile(), the entry points of asl.library V36:
+# the requester with its defaults.  It lists the current directory, which is
+# another one on each system: hidden.
+name: gallery-aslfile-old
+app:
+  sample: Tests/Gallery/AslFile
+  args: "O"
+steps:
+  - launch
+  - wait_window: "Select File"
+  - frames: 100
+  - snapshot:
+      name: requester
+      window: "Select File"
+      hide: [{xy: [8, 13], size: [302, 104], why: "the current directory of the two systems"}]
+  - type: "abc"
+  - key: {rawkey: 0x44}
+  - wait_output: "DONE"
+  - snapshot: {name: result, screen: false}
+  - quit

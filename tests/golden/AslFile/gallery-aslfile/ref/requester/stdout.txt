@@ -1,0 +1,4 @@
+allocated
+fr_File=[] fr_Drawer=[RAM:AslTest] fr_Pattern=[#?]
+fr_Left/Top/Width/Height=30,20,500,200 fr_UserData=12345678
+fr_NumArgs=0 fr_ArgList=NULL

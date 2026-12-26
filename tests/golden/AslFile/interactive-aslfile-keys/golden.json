@@ -1,0 +1,211 @@
+{
+ "app": "AslFile",
+ "disabled": null,
+ "lxa_version": "0.15.0",
+ "promoted": "2026-12-27",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": false,
+ "scenario": "interactive-aslfile-keys",
+ "snapshots": {
+  "d": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "entered": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "flags",
+     "kind": "menu",
+     "lxa": 257,
+     "phase": 258,
+     "ref": 1,
+     "where": "screen[Workbench Screen]/window[Select File]/menu[Control]"
+    },
+    {
+     "field": "flags",
+     "kind": "item",
+     "lxa": 8278,
+     "phase": 258,
+     "ref": 86,
+     "where": "screen[Workbench Screen]/window[Select File]/menu[Control]/Next Name"
+    }
+   ],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "last": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "flags",
+     "kind": "menu",
+     "lxa": 257,
+     "phase": 258,
+     "ref": 1,
+     "where": "screen[Workbench Screen]/window[Select File]/menu[Control]"
+    },
+    {
+     "field": "flags",
+     "kind": "item",
+     "lxa": 8278,
+     "phase": 258,
+     "ref": 86,
+     "where": "screen[Workbench Screen]/window[Select File]/menu[Control]/Next Name"
+    }
+   ],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "menu0": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 859,
+   "pixel_phase": 258,
+   "stdout_known_diff": null
+  },
+  "next": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "next2": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "flags",
+     "kind": "menu",
+     "lxa": 257,
+     "phase": 258,
+     "ref": 1,
+     "where": "screen[Workbench Screen]/window[Select File]/menu[Control]"
+    },
+    {
+     "field": "flags",
+     "kind": "item",
+     "lxa": 8278,
+     "phase": 258,
+     "ref": 86,
+     "where": "screen[Workbench Screen]/window[Select File]/menu[Control]/Next Name"
+    }
+   ],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "page": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "flags",
+     "kind": "menu",
+     "lxa": 257,
+     "phase": 258,
+     "ref": 1,
+     "where": "screen[Workbench Screen]/window[Select File]/menu[Control]"
+    },
+    {
+     "field": "flags",
+     "kind": "item",
+     "lxa": 8278,
+     "phase": 258,
+     "ref": 86,
+     "where": "screen[Workbench Screen]/window[Select File]/menu[Control]/Next Name"
+    }
+   ],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "path": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "restored": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "result": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "slash": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "start": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "typed": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "flags",
+     "kind": "menu",
+     "lxa": 257,
+     "phase": 258,
+     "ref": 1,
+     "where": "screen[Workbench Screen]/window[Select File]/menu[Control]"
+    },
+    {
+     "field": "flags",
+     "kind": "item",
+     "lxa": 8278,
+     "phase": 258,
+     "ref": 86,
+     "where": "screen[Workbench Screen]/window[Select File]/menu[Control]/Next Name"
+    }
+   ],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "up": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "flags",
+     "kind": "menu",
+     "lxa": 257,
+     "phase": 258,
+     "ref": 1,
+     "where": "screen[Workbench Screen]/window[Select File]/menu[Control]"
+    },
+    {
+     "field": "flags",
+     "kind": "item",
+     "lxa": 8278,
+     "phase": 258,
+     "ref": 86,
+     "where": "screen[Workbench Screen]/window[Select File]/menu[Control]/Next Name"
+    }
+   ],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  }
+ }
+}

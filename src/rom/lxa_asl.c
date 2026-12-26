@@ -1,8 +1,8 @@
 /*
  * lxa asl.library implementation
  *
- * Provides the ASL (AmigaOS Standard Library) requester API.
- * Implements basic file and font requesters using Intuition windows.
+ * The requester API, the font requester and the screen mode requester; the
+ * file requester is in lxa_aslfr.c.
  */
 
 #include <exec/types.h>
@@ -43,6 +43,7 @@
 #include <libraries/asl.h>
 
 #include "util.h"
+#include "lxa_aslfr.h"
 
 #define VERSION    40
 #define REVISION   6
@@ -61,6 +62,7 @@ struct GfxBase *GfxBase = NULL;
 struct IntuitionBase *IntuitionBase = NULL;
 struct Library *GadToolsBase = NULL;
 struct UtilityBase *UtilityBase = NULL;
+struct LocaleBase *LocaleBase = NULL;
 
 /* AslBase structure */
 struct AslBase {
@@ -74,35 +76,6 @@ struct AslRequestHeader {
     ULONG magic;
     ULONG type;
     ULONG size;
-};
-
-/* Internal FileRequester structure - public prefix matches NDK FileRequester. */
-struct LXAFileRequester {
-    UBYTE         fr_Reserved0[4];
-    STRPTR        fr_File;          /* Contents of File gadget on exit */
-    STRPTR        fr_Drawer;        /* Contents of Drawer gadget on exit */
-    UBYTE         fr_Reserved1[10];
-    WORD          fr_LeftEdge;      /* Coordinates of requester on exit */
-    WORD          fr_TopEdge;
-    WORD          fr_Width;
-    WORD          fr_Height;
-    UBYTE         fr_Reserved2[2];
-    LONG          fr_NumArgs;       /* Number of files selected */
-    struct WBArg *fr_ArgList;       /* List of files selected */
-    APTR          fr_UserData;      /* You can store your own data here */
-    UBYTE         fr_Reserved3[8];
-    STRPTR        fr_Pattern;       /* Contents of Pattern gadget on exit */
-    
-    /* Private fields */
-    STRPTR        fr_Title;         /* Window title */
-    STRPTR        fr_OkText;        /* OK button text */
-    STRPTR        fr_CancelText;    /* Cancel button text */
-    struct Window *fr_Window;       /* Parent window */
-    struct Screen *fr_Screen;       /* Screen to open on */
-    BOOL          fr_DoSaveMode;    /* Save mode? */
-    BOOL          fr_DoPatterns;    /* Show pattern gadget? */
-    BOOL          fr_DoMultiSelect; /* Multi-select requested? */
-    BOOL          fr_DrawersOnly;   /* Only show drawers? */
 };
 
 /* Internal FontRequester structure - public prefix matches NDK FontRequester. */
@@ -187,25 +160,10 @@ struct LXAScreenModeRequester {
     BOOL          sm_DoAutoScroll;
 };
 
-/* Gadget IDs - File Requester */
-#define GID_DRAWER_STR   1
-#define GID_FILE_STR     2
-#define GID_PATTERN_STR  3
-#define GID_OK           4
-#define GID_CANCEL       5
-#define GID_PARENT       6
-#define GID_VOLUMES      7
-#define GID_LISTVIEW     8
-
 /* Gadget IDs - Font Requester */
 #define GID_FONT_OK      10
 #define GID_FONT_CANCEL  11
 #define GID_FONT_LIST    12
-
-/* Maximum entries in file list */
-#define MAX_FILE_ENTRIES 100
-#define MAX_PATH_LEN     256
-#define MAX_FILE_LEN     108
 
 /*
  * Library init/open/close/expunge
@@ -213,6 +171,7 @@ struct LXAScreenModeRequester {
 
 static void asl_close_libs(void)
 {
+    CloseLibrary((struct Library *)LocaleBase);
     CloseLibrary(GadToolsBase);
     CloseLibrary((struct Library *)IntuitionBase);
     CloseLibrary((struct Library *)GfxBase);
@@ -232,7 +191,8 @@ struct AslBase * __g_lxa_asl_InitLib ( register struct AslBase *aslb __asm("d0")
     GfxBase = (struct GfxBase *)OpenLibrary((CONST_STRPTR)"graphics.library", 37);
     IntuitionBase = (struct IntuitionBase *)OpenLibrary((CONST_STRPTR)"intuition.library", 37);
     GadToolsBase = OpenLibrary((CONST_STRPTR)"gadtools.library", 37);
-    if (!DOSBase || !UtilityBase || !GfxBase || !IntuitionBase || !GadToolsBase)
+    LocaleBase = (struct LocaleBase *)OpenLibrary((CONST_STRPTR)"locale.library", 38);
+    if (!DOSBase || !UtilityBase || !GfxBase || !IntuitionBase || !GadToolsBase || !LocaleBase)
     {
         asl_close_libs();
         disklib_free_base(&aslb->lib);
@@ -278,36 +238,22 @@ ULONG __g_lxa_asl_ExtFuncLib ( void )
  * Helper functions
  */
 
-/* Copy string to allocated buffer */
-static STRPTR asl_strdup(CONST_STRPTR str)
+/* A private copy of a string; NULL gives an empty one */
+STRPTR asl_strdup(CONST_STRPTR str)
 {
     STRPTR copy;
-    LONG len;
-    
+
     if (!str)
-        return NULL;
-    
-    len = 0;
-    while (str[len]) len++;
-    len++;
-    
-    copy = AllocMem(len, MEMF_PUBLIC);
-    if (copy) {
-        LONG i;
-        for (i = 0; i < len; i++)
-            copy[i] = str[i];
-    }
+        str = (CONST_STRPTR)"";
+    copy = AllocVec(strlen((const char *)str) + 1, MEMF_PUBLIC);
+    if (copy)
+        strcpy((char *)copy, (const char *)str);
     return copy;
 }
 
-/* Free string allocated with asl_strdup */
-static void asl_strfree(STRPTR str)
+void asl_strfree(STRPTR str)
 {
-    if (str) {
-        LONG len = 0;
-        while (str[len]) len++;
-        FreeMem(str, len + 1);
-    }
+    FreeVec(str);
 }
 
 static APTR asl_alloc_request(ULONG req_type, ULONG struct_size)
@@ -363,63 +309,6 @@ static void asl_free_request_memory(APTR requester)
     FreeMem(hdr, total_size);
 }
 
-static void asl_clear_file_arglist(struct LXAFileRequester *fr)
-{
-    LONG i;
-
-    if (!fr || !fr->fr_ArgList)
-    {
-        if (fr)
-            fr->fr_NumArgs = 0;
-        return;
-    }
-
-    for (i = 0; i < fr->fr_NumArgs; i++)
-    {
-        if (fr->fr_ArgList[i].wa_Lock)
-            UnLock(fr->fr_ArgList[i].wa_Lock);
-        if (fr->fr_ArgList[i].wa_Name)
-            asl_strfree(fr->fr_ArgList[i].wa_Name);
-    }
-
-    FreeMem(fr->fr_ArgList, sizeof(struct WBArg) * fr->fr_NumArgs);
-    fr->fr_ArgList = NULL;
-    fr->fr_NumArgs = 0;
-}
-
-static void asl_build_file_arglist(struct LXAFileRequester *fr)
-{
-    BPTR lock = 0;
-    STRPTR name_copy;
-
-    if (!fr)
-        return;
-
-    asl_clear_file_arglist(fr);
-
-    if (!fr->fr_File || !fr->fr_File[0])
-        return;
-
-    fr->fr_ArgList = AllocMem(sizeof(struct WBArg), MEMF_PUBLIC | MEMF_CLEAR);
-    if (!fr->fr_ArgList)
-        return;
-
-    name_copy = asl_strdup(fr->fr_File);
-    if (!name_copy)
-    {
-        FreeMem(fr->fr_ArgList, sizeof(struct WBArg));
-        fr->fr_ArgList = NULL;
-        return;
-    }
-
-    if (fr->fr_Drawer && fr->fr_Drawer[0])
-        lock = Lock(fr->fr_Drawer, ACCESS_READ);
-
-    fr->fr_ArgList[0].wa_Lock = lock;
-    fr->fr_ArgList[0].wa_Name = name_copy;
-    fr->fr_NumArgs = 1;
-}
-
 static void asl_set_font_selection(struct LXAFontRequester *fo, CONST_STRPTR name, UWORD size, UBYTE style, UBYTE flags)
 {
     if (!fo)
@@ -438,95 +327,6 @@ static void asl_set_font_selection(struct LXAFontRequester *fo, CONST_STRPTR nam
     fo->fo_TAttr.tta_Style = fo->fo_Attr.ta_Style;
     fo->fo_TAttr.tta_Flags = fo->fo_Attr.ta_Flags;
     fo->fo_TAttr.tta_Tags = NULL;
-}
-
-/* Parse tags for file requester */
-static void parse_fr_tags(struct LXAFileRequester *fr, struct TagItem *tagList)
-{
-    struct TagItem *tag;
-    
-    if (!tagList)
-        return;
-    
-    for (tag = tagList; tag->ti_Tag != TAG_DONE; tag++) {
-        if (tag->ti_Tag == TAG_SKIP) {
-            tag += tag->ti_Data;
-            continue;
-        }
-        if (tag->ti_Tag == TAG_IGNORE)
-            continue;
-        if (tag->ti_Tag == TAG_MORE) {
-            tag = (struct TagItem *)tag->ti_Data;
-            if (!tag) break;
-            tag--;
-            continue;
-        }
-        
-        switch (tag->ti_Tag) {
-            case ASLFR_TitleText:
-                fr->fr_Title = (STRPTR)tag->ti_Data;
-                break;
-            case ASLFR_PositiveText:
-                fr->fr_OkText = (STRPTR)tag->ti_Data;
-                break;
-            case ASLFR_NegativeText:
-                fr->fr_CancelText = (STRPTR)tag->ti_Data;
-                break;
-            case ASLFR_InitialLeftEdge:
-                fr->fr_LeftEdge = (WORD)tag->ti_Data;
-                break;
-            case ASLFR_InitialTopEdge:
-                fr->fr_TopEdge = (WORD)tag->ti_Data;
-                break;
-            case ASLFR_InitialWidth:
-                fr->fr_Width = (WORD)tag->ti_Data;
-                break;
-            case ASLFR_InitialHeight:
-                fr->fr_Height = (WORD)tag->ti_Data;
-                break;
-            case ASLFR_InitialFile:
-                if (fr->fr_File) asl_strfree(fr->fr_File);
-                fr->fr_File = asl_strdup((CONST_STRPTR)tag->ti_Data);
-                break;
-            case ASLFR_InitialDrawer:
-                if (fr->fr_Drawer) asl_strfree(fr->fr_Drawer);
-                fr->fr_Drawer = asl_strdup((CONST_STRPTR)tag->ti_Data);
-                break;
-            case ASLFR_InitialPattern:
-                if (fr->fr_Pattern) asl_strfree(fr->fr_Pattern);
-                fr->fr_Pattern = asl_strdup((CONST_STRPTR)tag->ti_Data);
-                break;
-            case ASLFR_Window:
-                fr->fr_Window = (struct Window *)tag->ti_Data;
-                break;
-            case ASLFR_Screen:
-                fr->fr_Screen = (struct Screen *)tag->ti_Data;
-                break;
-            case ASLFR_DoSaveMode:
-                fr->fr_DoSaveMode = (BOOL)tag->ti_Data;
-                break;
-            case ASLFR_DoPatterns:
-                fr->fr_DoPatterns = (BOOL)tag->ti_Data;
-                break;
-            case ASLFR_DoMultiSelect:
-                fr->fr_DoMultiSelect = (BOOL)tag->ti_Data;
-                break;
-            case ASLFR_DrawersOnly:
-                fr->fr_DrawersOnly = (BOOL)tag->ti_Data;
-                break;
-            case ASLFR_Flags1:
-                fr->fr_DoSaveMode = (tag->ti_Data & FRF_DOSAVEMODE) ? TRUE : FALSE;
-                fr->fr_DoPatterns = (tag->ti_Data & FRF_DOPATTERNS) ? TRUE : FALSE;
-                fr->fr_DoMultiSelect = (tag->ti_Data & FRF_DOMULTISELECT) ? TRUE : FALSE;
-                break;
-            case ASLFR_Flags2:
-                fr->fr_DrawersOnly = (tag->ti_Data & FRF_DRAWERSONLY) ? TRUE : FALSE;
-                break;
-            case ASLFR_UserData:
-                fr->fr_UserData = (APTR)tag->ti_Data;
-                break;
-        }
-    }
 }
 
 /* Parse tags for font requester */
@@ -619,331 +419,6 @@ static void parse_fo_tags(struct LXAFontRequester *fo, struct TagItem *tagList)
     }
 }
 
-
-/* Display the file requester window and handle interaction */
-static BOOL do_file_request(struct LXAFileRequester *fr)
-{
-    LXA_UNIMPLEMENTED("asl", "AslRequest", "partial: simplified file requester - own drawing instead of 3.1's GadTools layout, no Control menu, at most 100 entries, no volume list/pattern filtering as on 3.1 (Phase 258)");
-    struct NewWindow nw;
-    struct Window *win;
-    struct Screen *scr;
-    struct IntuiMessage *imsg;
-    struct Gadget *gadList = NULL, *gad, *lastGad = NULL;
-    struct StringInfo *drawerSI = NULL, *fileSI = NULL;
-    struct RastPort *rp;
-    BOOL result = FALSE;
-    BOOL done = FALSE;
-    UBYTE drawerBuf[MAX_PATH_LEN];
-    UBYTE fileBuf[MAX_FILE_LEN];
-    WORD winWidth, winHeight;
-    WORD btnWidth = 60, btnHeight = 14;
-    WORD strHeight = 14;
-    WORD margin = 8;
-    WORD listTop, listHeight;
-    BPTR lock;
-    struct FileInfoBlock *fib = NULL;
-    WORD fileCount = 0;
-    WORD entryY;
-    
-    DPRINTF(LOG_DEBUG, "_asl: do_file_request() drawer='%s' file='%s'\n",
-            fr->fr_Drawer ? (char*)fr->fr_Drawer : "(null)",
-            fr->fr_File ? (char*)fr->fr_File : "(null)");
-    
-    /* Get screen to open on */
-    if (fr->fr_Window) {
-        scr = fr->fr_Window->WScreen;
-    } else if (fr->fr_Screen) {
-        scr = fr->fr_Screen;
-    } else {
-        /* Use Workbench screen */
-        scr = NULL;  /* Will use default public screen */
-    }
-    
-    /* Set defaults */
-    winWidth = fr->fr_Width > 0 ? fr->fr_Width : 300;
-    winHeight = fr->fr_Height > 0 ? fr->fr_Height : 200;
-    
-    /* Determine window position and clamp to screen bounds */
-    {
-        WORD scrWidth = 640, scrHeight = 256;
-        WORD winLeft, winTop;
-        
-        if (scr)
-        {
-            scrWidth = scr->Width;
-            scrHeight = scr->Height;
-        }
-        
-        winLeft = fr->fr_LeftEdge >= 0 ? fr->fr_LeftEdge : 50;
-        winTop = fr->fr_TopEdge >= 0 ? fr->fr_TopEdge : 30;
-        
-        if (winHeight > scrHeight - winTop)
-            winHeight = scrHeight - winTop;
-        if (winWidth > scrWidth - winLeft)
-            winWidth = scrWidth - winLeft;
-        if (winHeight < 100)
-            winHeight = 100;
-        if (winWidth < 200)
-            winWidth = 200;
-    }
-    
-    /* Initialize buffers */
-    if (fr->fr_Drawer) {
-        LONG i;
-        for (i = 0; i < MAX_PATH_LEN - 1 && fr->fr_Drawer[i]; i++)
-            drawerBuf[i] = fr->fr_Drawer[i];
-        drawerBuf[i] = 0;
-    } else {
-        drawerBuf[0] = 0;
-    }
-    
-    if (fr->fr_File) {
-        LONG i;
-        for (i = 0; i < MAX_FILE_LEN - 1 && fr->fr_File[i]; i++)
-            fileBuf[i] = fr->fr_File[i];
-        fileBuf[i] = 0;
-    } else {
-        fileBuf[0] = 0;
-    }
-    
-    /* Allocate StringInfo structures */
-    drawerSI = AllocMem(sizeof(struct StringInfo), MEMF_PUBLIC | MEMF_CLEAR);
-    fileSI = AllocMem(sizeof(struct StringInfo), MEMF_PUBLIC | MEMF_CLEAR);
-    if (!drawerSI || !fileSI)
-        goto cleanup;
-    
-    drawerSI->Buffer = drawerBuf;
-    drawerSI->MaxChars = MAX_PATH_LEN;
-    drawerSI->NumChars = 0;
-    while (drawerBuf[drawerSI->NumChars]) drawerSI->NumChars++;
-    
-    fileSI->Buffer = fileBuf;
-    fileSI->MaxChars = MAX_FILE_LEN;
-    fileSI->NumChars = 0;
-    while (fileBuf[fileSI->NumChars]) fileSI->NumChars++;
-    
-    /* Create gadgets */
-    /* Drawer string gadget */
-    gad = AllocMem(sizeof(struct Gadget), MEMF_PUBLIC | MEMF_CLEAR);
-    if (!gad) goto cleanup;
-    gadList = gad;
-    lastGad = gad;
-    
-    gad->LeftEdge = margin + 60;
-    gad->TopEdge = 20;
-    gad->Width = winWidth - margin*2 - 60;
-    gad->Height = strHeight;
-    gad->GadgetID = GID_DRAWER_STR;
-    gad->GadgetType = GTYP_STRGADGET;
-    gad->Flags = GFLG_GADGHCOMP;
-    gad->Activation = GACT_RELVERIFY;
-    gad->SpecialInfo = drawerSI;
-    
-    /* File string gadget */
-    gad = AllocMem(sizeof(struct Gadget), MEMF_PUBLIC | MEMF_CLEAR);
-    if (!gad) goto cleanup;
-    lastGad->NextGadget = gad;
-    lastGad = gad;
-    
-    gad->LeftEdge = margin + 60;
-    gad->TopEdge = winHeight - 20 - strHeight - btnHeight - margin;
-    gad->Width = winWidth - margin*2 - 60;
-    gad->Height = strHeight;
-    gad->GadgetID = GID_FILE_STR;
-    gad->GadgetType = GTYP_STRGADGET;
-    gad->Flags = GFLG_GADGHCOMP;
-    gad->Activation = GACT_RELVERIFY;
-    gad->SpecialInfo = fileSI;
-    
-    /* OK button */
-    gad = AllocMem(sizeof(struct Gadget), MEMF_PUBLIC | MEMF_CLEAR);
-    if (!gad) goto cleanup;
-    lastGad->NextGadget = gad;
-    lastGad = gad;
-    
-    gad->LeftEdge = margin;
-    gad->TopEdge = winHeight - 20 - btnHeight;
-    gad->Width = btnWidth;
-    gad->Height = btnHeight;
-    gad->GadgetID = GID_OK;
-    gad->GadgetType = GTYP_BOOLGADGET;
-    gad->Flags = GFLG_GADGHCOMP;
-    gad->Activation = GACT_RELVERIFY;
-    
-    /* Cancel button */
-    gad = AllocMem(sizeof(struct Gadget), MEMF_PUBLIC | MEMF_CLEAR);
-    if (!gad) goto cleanup;
-    lastGad->NextGadget = gad;
-    lastGad = gad;
-    
-    gad->LeftEdge = winWidth - margin - btnWidth;
-    gad->TopEdge = winHeight - 20 - btnHeight;
-    gad->Width = btnWidth;
-    gad->Height = btnHeight;
-    gad->GadgetID = GID_CANCEL;
-    gad->GadgetType = GTYP_BOOLGADGET;
-    gad->Flags = GFLG_GADGHCOMP;
-    gad->Activation = GACT_RELVERIFY;
-    
-    /* Open window */
-    nw.LeftEdge = fr->fr_LeftEdge >= 0 ? fr->fr_LeftEdge : 50;
-    nw.TopEdge = fr->fr_TopEdge >= 0 ? fr->fr_TopEdge : 30;
-    nw.Width = winWidth;
-    nw.Height = winHeight;
-    nw.DetailPen = 0;
-    nw.BlockPen = 1;
-    nw.IDCMPFlags = IDCMP_GADGETUP | IDCMP_CLOSEWINDOW | IDCMP_REFRESHWINDOW | IDCMP_MOUSEBUTTONS;
-    nw.Flags = WFLG_DRAGBAR | WFLG_DEPTHGADGET | WFLG_CLOSEGADGET | WFLG_ACTIVATE | WFLG_SMART_REFRESH;
-    nw.FirstGadget = gadList;
-    nw.CheckMark = NULL;
-    nw.Title = fr->fr_Title ? fr->fr_Title : (UBYTE *)"Select File";
-    nw.Screen = scr;
-    nw.BitMap = NULL;
-    nw.MinWidth = 200;
-    nw.MinHeight = 100;
-    nw.MaxWidth = 640;
-    nw.MaxHeight = 480;
-    nw.Type = scr ? CUSTOMSCREEN : WBENCHSCREEN;
-    
-    win = OpenWindow(&nw);
-    if (!win) {
-        DPRINTF(LOG_ERROR, "_asl: Failed to open requester window\n");
-        goto cleanup;
-    }
-    
-    rp = win->RPort;
-    
-    /* Draw labels */
-    SetAPen(rp, 1);
-    Move(rp, margin, 20 + 10);
-    Text(rp, (STRPTR)"Drawer:", 7);
-    Move(rp, margin, winHeight - 20 - strHeight - btnHeight - margin + 10);
-    Text(rp, (STRPTR)"File:", 5);
-    
-    /* Draw button labels */
-    Move(rp, margin + (btnWidth - 16)/2, winHeight - 20 - btnHeight + 10);
-    Text(rp, fr->fr_OkText ? fr->fr_OkText : (STRPTR)"OK", fr->fr_OkText ? strlen((char*)fr->fr_OkText) : 2);
-    Move(rp, winWidth - margin - btnWidth + (btnWidth - 48)/2, winHeight - 20 - btnHeight + 10);
-    Text(rp, fr->fr_CancelText ? fr->fr_CancelText : (STRPTR)"Cancel", fr->fr_CancelText ? strlen((char*)fr->fr_CancelText) : 6);
-    
-    /* Draw file list area */
-    listTop = 20 + strHeight + margin;
-    listHeight = winHeight - listTop - strHeight - btnHeight - margin*2 - 20;
-    
-    SetAPen(rp, 2);
-    Move(rp, margin, listTop);
-    Draw(rp, margin, listTop + listHeight);
-    Draw(rp, winWidth - margin, listTop + listHeight);
-    SetAPen(rp, 1);
-    Draw(rp, winWidth - margin, listTop);
-    Draw(rp, margin, listTop);
-    
-    /* Read and display directory contents */
-    fib = AllocMem(sizeof(struct FileInfoBlock), MEMF_PUBLIC);
-    if (fib && drawerBuf[0]) {
-        lock = Lock(drawerBuf, ACCESS_READ);
-        if (lock) {
-            if (Examine(lock, fib)) {
-                entryY = listTop + 10;
-                fileCount = 0;
-                
-                while (ExNext(lock, fib) && entryY < listTop + listHeight - 10 && fileCount < MAX_FILE_ENTRIES) {
-                    /* Skip if drawers only and this is a file */
-                    if (fr->fr_DrawersOnly && fib->fib_DirEntryType < 0)
-                        continue;
-                    
-                    SetAPen(rp, 1);
-                    Move(rp, margin + 4, entryY);
-                    
-                    /* Show directory indicator */
-                    if (fib->fib_DirEntryType > 0) {
-                        Text(rp, (STRPTR)"[", 1);
-                    }
-                    Text(rp, fib->fib_FileName, strlen((char*)fib->fib_FileName));
-                    if (fib->fib_DirEntryType > 0) {
-                        Text(rp, (STRPTR)"]", 1);
-                    }
-                    
-                    entryY += 10;
-                    fileCount++;
-                }
-            }
-            UnLock(lock);
-        }
-    }
-    
-    /* Refresh gadgets */
-    RefreshGList(gadList, win, NULL, -1);
-    
-    /* Event loop */
-    while (!done) {
-        WaitPort(win->UserPort);
-        
-        while ((imsg = (struct IntuiMessage *)GetMsg(win->UserPort))) {
-            ULONG msgClass = imsg->Class;
-            struct Gadget *msgGadget = (struct Gadget *)imsg->IAddress;
-            
-            ReplyMsg((struct Message *)imsg);
-            
-            switch (msgClass) {
-                case IDCMP_CLOSEWINDOW:
-                    done = TRUE;
-                    result = FALSE;
-                    break;
-                    
-                case IDCMP_GADGETUP:
-                    if (msgGadget) {
-                        switch (msgGadget->GadgetID) {
-                            case GID_OK:
-                                /* Update requester with current values */
-                                if (fr->fr_File) asl_strfree(fr->fr_File);
-                                fr->fr_File = asl_strdup(fileBuf);
-                                if (fr->fr_Drawer) asl_strfree(fr->fr_Drawer);
-                                fr->fr_Drawer = asl_strdup(drawerBuf);
-                                asl_build_file_arglist(fr);
-                                done = TRUE;
-                                result = TRUE;
-                                break;
-                                
-                            case GID_CANCEL:
-                                done = TRUE;
-                                result = FALSE;
-                                break;
-                                
-                            case GID_DRAWER_STR:
-                            case GID_FILE_STR:
-                                /* String gadget updated - could refresh list here */
-                                break;
-                        }
-                    }
-                    break;
-                    
-                case IDCMP_REFRESHWINDOW:
-                    BeginRefresh(win);
-                    EndRefresh(win, TRUE);
-                    break;
-            }
-        }
-    }
-    
-    CloseWindow(win);
-    win = NULL;
-    
-cleanup:
-    /* Free gadgets */
-    gad = gadList;
-    while (gad) {
-        struct Gadget *next = gad->NextGadget;
-        FreeMem(gad, sizeof(struct Gadget));
-        gad = next;
-    }
-    
-    if (drawerSI) FreeMem(drawerSI, sizeof(struct StringInfo));
-    if (fileSI) FreeMem(fileSI, sizeof(struct StringInfo));
-    if (fib) FreeMem(fib, sizeof(struct FileInfoBlock));
-    
-    return result;
-}
 
 /* Display the font requester window and handle interaction */
 static BOOL do_font_request(struct LXAFontRequester *fo)
@@ -2655,50 +2130,39 @@ out:
  * ASL Functions (V36+)
  */
 
+APTR _asl_AllocAslRequest ( register struct AslBase *AslBase __asm("a6"),
+                            register ULONG reqType __asm("d0"),
+                            register struct TagItem *tagList __asm("a0") );
+void _asl_FreeAslRequest ( register struct AslBase *AslBase __asm("a6"),
+                           register APTR requester __asm("a0") );
+LONG _asl_AslRequest ( register struct AslBase *AslBase __asm("a6"),
+                       register APTR requester __asm("a0"),
+                       register struct TagItem *tagList __asm("a1") );
+
 /* AllocFileRequest - Obsolete, use AllocAslRequest instead */
 APTR _asl_AllocFileRequest ( register struct AslBase *AslBase __asm("a6") )
 {
     DPRINTF (LOG_DEBUG, "_asl: AllocFileRequest() (obsolete) -> AllocAslRequest(ASL_FileRequest)\n");
     
-    struct LXAFileRequester *req = asl_alloc_request(ASL_FileRequest, sizeof(struct LXAFileRequester));
-    if (req) {
-        req->fr_LeftEdge = -1;
-        req->fr_TopEdge = -1;
-        req->fr_Width = 300;
-        req->fr_Height = 200;
-    }
-    return req;
+    return _asl_AllocAslRequest(AslBase, ASL_FileRequest, NULL);
 }
 
 /* FreeFileRequest - Obsolete, use FreeAslRequest instead */
 void _asl_FreeFileRequest ( register struct AslBase *AslBase __asm("a6"),
                             register APTR fileReq __asm("a0") )
 {
-    struct LXAFileRequester *fr = (struct LXAFileRequester *)fileReq;
-    
     DPRINTF (LOG_DEBUG, "_asl: FreeFileRequest() fileReq=0x%08lx\n", (ULONG)fileReq);
-    
-    if (fr) {
-        asl_clear_file_arglist(fr);
-        if (fr->fr_File) asl_strfree(fr->fr_File);
-        if (fr->fr_Drawer) asl_strfree(fr->fr_Drawer);
-        if (fr->fr_Pattern) asl_strfree(fr->fr_Pattern);
-        asl_free_request_memory(fr);
-    }
+
+    _asl_FreeAslRequest(AslBase, fileReq);
 }
 
 /* RequestFile - Obsolete, use AslRequest instead */
 LONG _asl_RequestFile ( register struct AslBase *AslBase __asm("a6"),
                         register APTR fileReq __asm("a0") )
 {
-    struct LXAFileRequester *fr = (struct LXAFileRequester *)fileReq;
-    
     DPRINTF (LOG_DEBUG, "_asl: RequestFile() fileReq=0x%08lx\n", (ULONG)fileReq);
-    
-    if (!fr)
-        return FALSE;
-    
-    return do_file_request(fr);
+
+    return _asl_AslRequest(AslBase, fileReq, NULL);
 }
 
 /* AllocAslRequest - Allocate an ASL requester */
@@ -2712,11 +2176,11 @@ APTR _asl_AllocAslRequest ( register struct AslBase *AslBase __asm("a6"),
         case ASL_FileRequest: {
             struct LXAFileRequester *fr = asl_alloc_request(reqType, sizeof(struct LXAFileRequester));
             if (fr) {
-                fr->fr_LeftEdge = -1;  /* Sentinel: not set by app */
-                fr->fr_TopEdge = -1;   /* Sentinel: not set by app */
-                fr->fr_Width = 300;
-                fr->fr_Height = 200;
-                parse_fr_tags(fr, tagList);
+                if (!fr_init(fr)) {
+                    asl_free_request_memory(fr);
+                    return NULL;
+                }
+                fr_parse_tags(fr, tagList);
             }
             return fr;
         }
@@ -2765,15 +2229,10 @@ void _asl_FreeAslRequest ( register struct AslBase *AslBase __asm("a6"),
         return;
 
     switch (asl_request_type(requester)) {
-    case ASL_FileRequest: {
-        struct LXAFileRequester *fr = (struct LXAFileRequester *)requester;
-        asl_clear_file_arglist(fr);
-        if (fr->fr_File) asl_strfree(fr->fr_File);
-        if (fr->fr_Drawer) asl_strfree(fr->fr_Drawer);
-        if (fr->fr_Pattern) asl_strfree(fr->fr_Pattern);
-        asl_free_request_memory(fr);
+    case ASL_FileRequest:
+        fr_cleanup((struct LXAFileRequester *)requester);
+        asl_free_request_memory(requester);
         break;
-    }
     case ASL_FontRequest: {
         struct LXAFontRequester *fo = (struct LXAFontRequester *)requester;
         if (fo->fo_Attr.ta_Name) asl_strfree(fo->fo_Attr.ta_Name);
@@ -2801,8 +2260,8 @@ LONG _asl_AslRequest ( register struct AslBase *AslBase __asm("a6"),
     /* Apply any tags passed to AslRequest */
     if (asl_request_type(requester) == ASL_FileRequest) {
         struct LXAFileRequester *fr = (struct LXAFileRequester *)requester;
-        parse_fr_tags(fr, tagList);
-        return do_file_request(fr);
+        fr_parse_tags(fr, tagList);
+        return fr_request(fr);
     } else if (asl_request_type(requester) == ASL_FontRequest) {
         struct LXAFontRequester *fo = (struct LXAFontRequester *)requester;
         parse_fo_tags(fo, tagList);

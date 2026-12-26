@@ -8,8 +8,28 @@
 
 using namespace lxa::testing;
 
+// the gadget IDs of AmigaOS 3.1's requester
+enum { GID_OK = 1, GID_CANCEL = 2, GID_DRAWER = 9, GID_LIST = 12 };
+
 class FileReqTest : public LxaUITest {
 protected:
+    bool FindGadget(int id, lxa_gadget_info_t *info) {
+        for (int i = 0; i < GetGadgetCount(); i++)
+            if (GetGadgetInfo(i, info) && info->gadget_id == id)
+                return true;
+        return false;
+    }
+
+    bool ClickGadgetID(int id) {
+        lxa_gadget_info_t g;
+
+        if (!FindGadget(id, &g))
+            return false;
+        Click(window_info.x + g.left + g.width / 2, window_info.y + g.top + g.height / 2);
+        RunFrames(5);
+        return true;
+    }
+
     void SetUp() override {
         LxaUITest::SetUp();
         
@@ -25,8 +45,8 @@ protected:
         ASSERT_TRUE(GetWindowInfo(0, &window_info)) 
             << "Could not get window info";
         
-        // Let task process
-        WaitForEventLoop(100, 10000);
+        // The drawer is read once the gadgets are there
+        RunFrames(60);
     }
 };
 
@@ -49,72 +69,44 @@ TEST_F(FileReqTest, WindowPositionAndSize) {
 }
 
 TEST_F(FileReqTest, CancelButton) {
-    // Cancel button position relative to window:
-    //   margin=8, btnWidth=60, btnHeight=14
-    //   X = winWidth - margin - btnWidth + btnWidth/2 = width - 8 - 60 + 30
-    //   Y = winHeight - 20 - btnHeight + btnHeight/2 = height - 20 - 14 + 7
-    int cancel_x = window_info.x + window_info.width - 8 - 60 + 30;
-    int cancel_y = window_info.y + window_info.height - 20 - 14 + 7;
-    
-    Click(cancel_x, cancel_y);
-    
-    // Process event
-    RunCyclesWithVBlank(20, 50000);
-    
-    // Run more for output
-    for (int i = 0; i < 100; i++) {
-        RunCycles(10000);
-    }
-    
-    // Wait for exit
-    bool exited = lxa_wait_exit(5000);
-    
-    // If Cancel didn't work, try close gadget as fallback
-    if (!exited) {
-        Click(window_info.x + 10, window_info.y + 5);
-        exited = lxa_wait_exit(3000);
-    }
-    
-    EXPECT_TRUE(exited) << "Program should exit after Cancel button";
+    ASSERT_TRUE(ClickGadgetID(GID_CANCEL));
+    ASSERT_TRUE(lxa_wait_exit(5000)) << "Program should exit after Cancel button";
+    EXPECT_EQ(GetOutput().find("PATH="), std::string::npos) << GetOutput();
 }
 
-TEST_F(FileReqTest, OKBuildsArgList) {
-    int drawer_x = window_info.x + 70;
-    int drawer_y = window_info.y + 27;
-    int file_x = window_info.x + 70;
-    int file_y = window_info.y + window_info.height - 35;
-    int ok_x = window_info.x + 8 + 30;
-    int ok_y = window_info.y + window_info.height - 20 - 14 + 7;
+// The program does not ask for ASLFR_DoMultiSelect: AmigaOS 3.1 leaves
+// fr_NumArgs 0 then (golden AslFile/interactive-aslfile).
+TEST_F(FileReqTest, SelectWithTheMouse) {
+    lxa_gadget_info_t list;
 
+    ASSERT_TRUE(FindGadget(GID_LIST, &list));
     ClearOutput();
-    Click(drawer_x, drawer_y);
-    RunCyclesWithVBlank(5, 50000);
-    TypeString("SYS:");
-    RunCyclesWithVBlank(10, 50000);
-
-    Click(file_x, file_y);
-    RunCyclesWithVBlank(5, 50000);
-    TypeString("asl.library");
-    RunCyclesWithVBlank(10, 50000);
-
-    Click(ok_x, ok_y);
-    RunCyclesWithVBlank(20, 50000);
-
-    bool exited = lxa_wait_exit(5000);
-    if (!exited) {
-        Click(window_info.x + 10, window_info.y + 5);
-        exited = lxa_wait_exit(3000);
-    }
-
-    EXPECT_TRUE(exited) << "Program should exit after OK button";
+    Click(window_info.x + list.left + 30, window_info.y + list.top + 5);    // the first file
+    RunFrames(10);
+    ASSERT_TRUE(ClickGadgetID(GID_OK));
+    ASSERT_TRUE(lxa_wait_exit(5000));
 
     std::string output = GetOutput();
-    EXPECT_NE(output.find("NUMARGS=1"), std::string::npos)
-        << output;
-    EXPECT_NE(output.find("ARG0_NAME=asl.library"), std::string::npos)
-        << output;
-    EXPECT_NE(output.find("ARG0_LOCK="), std::string::npos)
-        << output;
+    // which library is the first depends on the installation; asl.library is
+    // the initial name
+    EXPECT_NE(output.find("PATH=libs:  FILE="), std::string::npos) << output;
+    EXPECT_NE(output.find(".library\n"), std::string::npos) << output;
+    EXPECT_EQ(output.find("FILE=asl.library"), std::string::npos) << output;
+    EXPECT_NE(output.find("NUMARGS=0"), std::string::npos) << output;
+}
+
+TEST_F(FileReqTest, TypedDrawerAndName) {
+    ClearOutput();
+    ASSERT_TRUE(ClickGadgetID(GID_DRAWER));
+    PressKey(0x32, 0x80);                   // Amiga-X clears the field
+    TypeString("SYS:\n");                   // read; File has the keyboard now
+    RunFrames(20);
+    PressKey(0x32, 0x80);
+    TypeString("typed.name\n");
+    ASSERT_TRUE(lxa_wait_exit(5000)) << "Return in the File field ends the requester";
+
+    std::string output = GetOutput();
+    EXPECT_NE(output.find("PATH=SYS:  FILE=typed.name"), std::string::npos) << output;
 }
 
 int main(int argc, char **argv) {

@@ -463,6 +463,7 @@ set(GALLERY_LIST
     "screen|Screen"
     "prefs|Prefs"
     "asl|Asl"
+    "aslfile|AslFile"
     "rtgreq|RtgReq"
 )
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/Samples/Tests/Gallery")

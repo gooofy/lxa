@@ -1,0 +1,34 @@
+# The file requester beside its parent window: resized; the parent sleeps
+# (ASLFR_SleepWindow) and its messages go to the hook (ASLFR_IntuiMsgFunc).
+name: interactive-aslfile-window
+app:
+  sample: Tests/Gallery/AslFile
+  args: "dRAM:AslTest W K"
+steps:
+  - launch
+  - wait_window: "Select File"
+  - frames: 100
+  - click: {window: "Select File", xy: [70, 37]}
+  - press: {window: "Select File", anchor: size_gadget}
+  - move: {window: "Select File", anchor: size_gadget, xy: [40, 24]}
+  - release: {window: "Select File", anchor: size_gadget, xy: [40, 24]}
+  - frames: 60
+  - snapshot: {name: larger, window: "Select File"}
+  - key: {rawkey: 0x4d}
+  - frames: 20
+  - snapshot: {name: down, window: "Select File"}
+  - click: {window: "Parent", xy: [80, 30]}
+  - key: {rawkey: 0x10}
+  - frames: 20
+  - snapshot:
+      name: parent
+      screen: true
+      hide:
+        - {xy: [0, 11], size: [30, 245], why: "icons: the reference has a Workbench"}
+        - {xy: [30, 11], size: [40, 9], why: "an icon behind the requester"}
+      ignore_tick: "the click on the parent window meets an IntuiTick of the requester or not"
+  - click: {window: "Select File", xy: [70, 28]}
+  - click: {window: "Select File", xy: [8, 5]}
+  - wait_output: "DONE"
+  - snapshot: {name: result, screen: false}
+  - quit

@@ -1,0 +1,165 @@
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Select File","x":30,"y":7}
+{"text":"alpha.c","x":94,"y":75}
+{"text":"File","x":48,"y":75}
+{"text":"RAM:AslTest","x":94,"y":59}
+{"text":"Drawer","x":32,"y":59}
+{"text":"Cancel","x":252,"y":93}
+{"text":"Parent","x":174,"y":93}
+{"text":"Volumes","x":92,"y":93}
+{"text":"OK","x":34,"y":93}
+{"text":"alpha.c","x":94,"y":75}
+{"text":"a name with spaces","x":12,"y":21}
+{"text":"alpha.c","x":12,"y":30}
+{"text":"Alpha.o","x":12,"y":39}
+{"text":"alpha.c","x":94,"y":75}
+{"text":"Control","x":7,"y":7}
+{"text":"Last Name","x":9,"y":9}
+{"text":"L","x":111,"y":9}
+{"text":"Next Name","x":9,"y":18}
+{"text":"N","x":111,"y":18}
+{"text":"Restore","x":9,"y":33}
+{"text":"R","x":111,"y":33}
+{"text":"Parent","x":9,"y":42}
+{"text":"P","x":111,"y":42}
+{"text":"Volumes","x":9,"y":51}
+{"text":"V","x":111,"y":51}
+{"text":"Delete","x":9,"y":60}
+{"text":"D","x":111,"y":60}
+{"text":"OK","x":9,"y":75}
+{"text":"O","x":111,"y":75}
+{"text":"Cancel","x":9,"y":84}
+{"text":"C","x":111,"y":84}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"alpha.c","x":94,"y":75}
+{"text":"alpha.c","x":94,"y":75}
+{"text":"Control","x":7,"y":7}
+{"text":"Last Name","x":9,"y":9}
+{"text":"L","x":111,"y":9}
+{"text":"Next Name","x":9,"y":18}
+{"text":"N","x":111,"y":18}
+{"text":"Restore","x":9,"y":33}
+{"text":"R","x":111,"y":33}
+{"text":"Parent","x":9,"y":42}
+{"text":"P","x":111,"y":42}
+{"text":"Volumes","x":9,"y":51}
+{"text":"V","x":111,"y":51}
+{"text":"Delete","x":9,"y":60}
+{"text":"D","x":111,"y":60}
+{"text":"OK","x":9,"y":75}
+{"text":"O","x":111,"y":75}
+{"text":"Cancel","x":9,"y":84}
+{"text":"C","x":111,"y":84}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Alpha.o","x":94,"y":75}
+{"text":"File","x":48,"y":75}
+{"text":"a name with spaces","x":12,"y":21}
+{"text":"alpha.c","x":12,"y":30}
+{"text":"Alpha.o","x":12,"y":39}
+{"text":"Alpha.o","x":94,"y":75}
+{"text":"Alpha.o","x":94,"y":75}
+{"text":"Alpha.o","x":94,"y":75}
+{"text":"Alpha.o","x":94,"y":75}
+{"text":"Alpha.o","x":94,"y":75}
+{"text":"Alpha.o","x":94,"y":75}
+{"text":"a_very_long_file_name_30_c","x":94,"y":75}
+{"text":"File","x":48,"y":75}
+{"text":"a_very_long_file_name_30_c","x":94,"y":75}
+{"text":"a name with spaces","x":12,"y":21}
+{"text":"alpha.c","x":12,"y":30}
+{"text":"Alpha.o","x":12,"y":39}
+{"text":"a_very_long_file_name_30_chars","x":12,"y":39}
+{"text":"10","x":268,"y":39}
+{"text":"a_very_long_file_name_30_c","x":94,"y":75}
+{"text":"a_very_long_file_name_30_c","x":94,"y":75}
+{"text":"a_very_long_file_name_30_c","x":94,"y":75}
+{"text":"Drawer.info","x":94,"y":75}
+{"text":"File","x":48,"y":75}
+{"text":"Drawer.info","x":94,"y":75}
+{"text":"alpha.c","x":12,"y":21}
+{"text":"Alpha.o","x":12,"y":30}
+{"text":"a_very_long_file_name_30_chars","x":12,"y":39}
+{"text":"10","x":268,"y":39}
+{"text":"Drawer.info","x":12,"y":39}
+{"text":"Drawer.info","x":94,"y":75}
+{"text":"Drawer.info","x":94,"y":75}
+{"text":"file9","x":94,"y":75}
+{"text":"File","x":48,"y":75}
+{"text":"Alpha.o","x":12,"y":21}
+{"text":"a_very_long_file_name_30_chars","x":12,"y":30}
+{"text":"10","x":268,"y":30}
+{"text":"Drawer.info","x":12,"y":39}
+{"text":"Drawer.info","x":12,"y":21}
+{"text":"file10","x":12,"y":30}
+{"text":"file9","x":12,"y":39}
+{"text":"file9","x":94,"y":75}
+{"text":"file9","x":94,"y":75}
+{"text":"file9","x":94,"y":75}
+{"text":"Zoo/","x":94,"y":75}
+{"text":"File","x":48,"y":75}
+{"text":"Drawer.info","x":12,"y":21}
+{"text":"file10","x":12,"y":30}
+{"text":"file9","x":12,"y":39}
+{"text":"another drawer","x":12,"y":21}
+{"text":"D","x":276,"y":21}
+{"text":"Drawer","x":12,"y":30}
+{"text":"D","x":276,"y":30}
+{"text":"Zoo","x":12,"y":39}
+{"text":"D","x":276,"y":39}
+{"text":"Zoo/","x":94,"y":75}
+{"text":"Zoo/","x":94,"y":75}
+{"text":"Zoo/","x":94,"y":75}
+{"text":"Drawer/","x":94,"y":75}
+{"text":"File","x":48,"y":75}
+{"text":"another drawer","x":12,"y":21}
+{"text":"D","x":276,"y":21}
+{"text":"Drawer","x":12,"y":30}
+{"text":"D","x":276,"y":30}
+{"text":"Zoo","x":12,"y":39}
+{"text":"D","x":276,"y":39}
+{"text":"Drawer/","x":94,"y":75}
+{"text":"Drawer/","x":94,"y":75}
+{"text":"Drawer/","x":94,"y":75}
+{"text":"RAM:AslTest/Drawer","x":94,"y":59}
+{"text":"Drawer","x":32,"y":59}
+{"text":"File","x":48,"y":75}
+{"text":"deeper","x":12,"y":21}
+{"text":"Drawer  09/14/91 10:00","x":108,"y":21}
+{"text":"inside","x":12,"y":21}
+{"text":"77  09/13/91 1:30","x":148,"y":21}
+{"text":"inside.info","x":12,"y":30}
+{"text":"78  09/13/91 1:30","x":148,"y":30}
+{"text":"deeper","x":12,"y":39}
+{"text":"Drawer  09/14/91 10:0","x":116,"y":39}
+{"text":"z","x":94,"y":75}
+{"text":"z","x":94,"y":75}
+{"text":"Control","x":7,"y":7}
+{"text":"Last Name","x":9,"y":9}
+{"text":"L","x":111,"y":9}
+{"text":"Next Name","x":9,"y":18}
+{"text":"N","x":111,"y":18}
+{"text":"Restore","x":9,"y":33}
+{"text":"R","x":111,"y":33}
+{"text":"Parent","x":9,"y":42}
+{"text":"P","x":111,"y":42}
+{"text":"Volumes","x":9,"y":51}
+{"text":"V","x":111,"y":51}
+{"text":"Delete","x":9,"y":60}
+{"text":"D","x":111,"y":60}
+{"text":"OK","x":9,"y":75}
+{"text":"O","x":111,"y":75}
+{"text":"Cancel","x":9,"y":84}
+{"text":"C","x":111,"y":84}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"alpha.c","x":94,"y":75}
+{"text":"File","x":48,"y":75}
+{"text":"RAM:AslTest","x":94,"y":59}
+{"text":"Drawer","x":32,"y":59}
+{"text":"alpha.c","x":94,"y":75}
+{"text":"a name with spaces","x":12,"y":21}
+{"text":"alpha.c","x":12,"y":30}
+{"text":"Alpha.o","x":12,"y":39}
+{"text":"a","x":94,"y":75}
+{"text":"ad","x":94,"y":75}
+{"text":"a_very_long_file_name_30_chars","x":12,"y":39}
+{"text":"10","x":268,"y":39}

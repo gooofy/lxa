@@ -1,0 +1,14 @@
+allocated
+fr_File=[] fr_Drawer=[RAM:AslTest] fr_Pattern=[#?]
+fr_Left/Top/Width/Height=30,20,318,178 fr_UserData=12345678
+fr_NumArgs=0 fr_ArgList=NULL
+request 1: result=1 IoErr=0
+fr_File=[xa name with spaces] fr_Drawer=[RAM:AslTest] fr_Pattern=[#?]
+fr_Left/Top/Width/Height=30,20,318,178 fr_UserData=12345678
+fr_NumArgs=5 fr_ArgList=set
+  arg 0: lock=[Ram Disk:AslTest] name=[a name with spaces]
+  arg 1: lock=[Ram Disk:AslTest] name=[alpha.c]
+  arg 2: lock=[Ram Disk:AslTest] name=[a_very_long_file_name_30_chars]
+  arg 3: lock=[Ram Disk:AslTest] name=[file10]
+  arg 4: lock=[Ram Disk:AslTest] name=[xa name with spaces]
+DONE

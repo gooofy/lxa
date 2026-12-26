@@ -1,0 +1,34 @@
+{
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "hide": [
+  {
+   "size": [
+    302,
+    104
+   ],
+   "why": "the volumes and assigns of the two systems and how full they are",
+   "xy": [
+    8,
+    13
+   ]
+  }
+ ],
+ "profile": "aga",
+ "refsys_checksum": "0a69e79e069b3f15-d92c97d5d324",
+ "scenario": "interactive-aslfile",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 2,
+  "height": 178,
+  "width": 318
+ },
+ "snapshot": "volumes",
+ "window": 0
+}

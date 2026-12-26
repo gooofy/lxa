@@ -1,0 +1,41 @@
+# A drawer with 300 files: the list has no limit; typing goes to a name, the
+# cursor keys and the scroll bar (container, knob, arrow) move through all of it.
+name: interactive-aslfile-many
+app:
+  sample: Tests/Gallery/AslFile
+  args: "dRAM:AslTest/many m300"
+steps:
+  - launch
+  - wait_window: {title: "Select File", timeout: 60000}
+  - frames: 300
+  - type: "entry15"
+  - frames: 20
+  - snapshot: {name: typed, window: "Select File"}
+  - key: {rawkey: 0x4d}
+  - key: {rawkey: 0x4d, qualifier: 1}
+  - frames: 20
+  - snapshot: {name: page, window: "Select File"}
+  - key: {rawkey: 0x4d, qualifier: 0x10}
+  - frames: 20
+  - snapshot: {name: last, window: "Select File"}
+  - click: {window: "Select File", xy: [301, 30]}
+  - frames: 20
+  - snapshot: {name: bar, window: "Select File"}
+  - key: {rawkey: 0x4c, qualifier: 0x10}
+  - press: {window: "Select File", xy: [301, 18]}
+  - move: {window: "Select File", xy: [301, 55]}
+  - frames: 10
+  - snapshot: {name: dragging, window: "Select File"}
+  - release: {window: "Select File", xy: [301, 55]}
+  - frames: 20
+  - snapshot: {name: dragged, window: "Select File"}
+  - click: {window: "Select File", xy: [301, 111]}
+  - click: {window: "Select File", xy: [301, 111]}
+  - frames: 20
+  - snapshot: {name: arrow, window: "Select File"}
+  - click: {window: "Select File", xy: [70, 28]}
+  - frames: 10
+  - click: {gadget_id: 1, window: "Select File"}
+  - wait_output: "DONE"
+  - snapshot: {name: result, screen: false}
+  - quit

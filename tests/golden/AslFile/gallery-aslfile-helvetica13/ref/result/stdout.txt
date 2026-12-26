@@ -1,0 +1,9 @@
+allocated
+fr_File=[] fr_Drawer=[RAM:AslTest] fr_Pattern=[#?]
+fr_Left/Top/Width/Height=30,20,10,10 fr_UserData=12345678
+fr_NumArgs=0 fr_ArgList=NULL
+request 1: result=0 IoErr=0
+fr_File=[] fr_Drawer=[RAM:AslTest] fr_Pattern=[#?]
+fr_Left/Top/Width/Height=30,20,230,121 fr_UserData=12345678
+fr_NumArgs=0 fr_ArgList=NULL
+DONE

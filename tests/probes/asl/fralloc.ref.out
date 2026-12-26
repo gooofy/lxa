@@ -1,0 +1,71 @@
+-- defaults
+fr_File = []
+fr_Drawer = []
+fr_Pattern = [#?]
+fr_LeftEdge = 30
+fr_TopEdge = 20
+fr_Width = 318
+fr_Height = 178
+fr_NumArgs = 0
+fr_ArgList = 0x00000000
+fr_UserData = 0x00000000
+-- no tag list
+fr_File = []
+fr_Drawer = []
+fr_Pattern = [#?]
+fr_LeftEdge = 30
+fr_TopEdge = 20
+fr_Width = 318
+fr_Height = 178
+fr_NumArgs = 0
+fr_ArgList = 0x00000000
+fr_UserData = 0x00000000
+-- AllocFileRequest
+fr_File = []
+fr_Drawer = []
+fr_Pattern = [#?]
+fr_LeftEdge = 30
+fr_TopEdge = 20
+fr_Width = 318
+fr_Height = 178
+fr_NumArgs = 0
+fr_ArgList = 0x00000000
+fr_UserData = 0x00000000
+-- tags
+fr_File = [a file]
+fr_Drawer = [a drawer]
+fr_Pattern = [#?.c]
+fr_LeftEdge = -5
+fr_TopEdge = 6
+fr_Width = 7
+fr_Height = 8
+fr_NumArgs = 0
+fr_ArgList = 0x00000000
+fr_UserData = 0x00001234
+-- a font that is not there
+fr_File = [other]
+fr_Drawer = [a drawer]
+fr_Pattern = [#?.c]
+fr_LeftEdge = -5
+fr_TopEdge = 6
+fr_Width = 400
+fr_Height = 8
+fr_NumArgs = 0
+fr_ArgList = 0x00000000
+fr_UserData = 0x00005678
+AslRequest = 0
+IoErr = 103
+-- NULL strings
+fr_File = []
+fr_Drawer = []
+fr_Pattern = []
+fr_LeftEdge = 30
+fr_TopEdge = 20
+fr_Width = 318
+fr_Height = 178
+fr_NumArgs = 0
+fr_ArgList = 0x00000000
+fr_UserData = 0x00000000
+-- other calls
+AllocAslRequest of an unknown type = 0x00000000
+freed NULL

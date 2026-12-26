@@ -1,0 +1,55 @@
+# The file requester with the keyboard and its Control menu (Phase 258): typing
+# moves the list, cursor keys select, a typed path changes the drawer.
+name: interactive-aslfile-keys
+app:
+  sample: Tests/Gallery/AslFile
+  args: "dRAM:AslTest falpha.c h110"
+steps:
+  - launch
+  - wait_window: "Select File"
+  - frames: 100
+  - snapshot: {name: start, window: "Select File"}
+  - menus: {window: "Select File"}
+  - menu: "Control/Next Name"
+  - frames: 20
+  - snapshot: {name: next, window: "Select File"}
+  - key: {rawkey: 0x37, qualifier: 0x80}
+  - key: {rawkey: 0x36, qualifier: 0x80}
+  - key: {rawkey: 0x36, qualifier: 0x80}
+  - frames: 20
+  - snapshot: {name: next2, window: "Select File"}
+  - key: {rawkey: 0x4d, qualifier: 1}
+  - frames: 20
+  - snapshot: {name: page, window: "Select File"}
+  - key: {rawkey: 0x4d, qualifier: 0x10}
+  - frames: 20
+  - snapshot: {name: last, window: "Select File"}
+  - key: {rawkey: 0x4c}
+  - frames: 20
+  - snapshot: {name: up, window: "Select File"}
+  - key: {rawkey: 0x44}
+  - frames: 60
+  - snapshot: {name: entered, window: "Select File"}
+  - type: "z"
+  - frames: 20
+  - snapshot: {name: typed, window: "Select File"}
+  - menu: "Control/Restore"
+  - frames: 60
+  - snapshot: {name: restored, window: "Select File"}
+  - key: {rawkey: 0x46, qualifier: 1}
+  - type: "d"
+  - frames: 20
+  - snapshot: {name: d, window: "Select File"}
+  - type: "rawer/"
+  - frames: 20
+  - snapshot: {name: slash, window: "Select File"}
+  - key: {rawkey: 0x44}
+  - frames: 60
+  - type: "RAM:AslTest/new"
+  - key: {rawkey: 0x44}
+  - frames: 60
+  - snapshot: {name: path, window: "Select File"}
+  - key: {rawkey: 0x44}
+  - wait_output: "DONE"
+  - snapshot: {name: result, screen: false}
+  - quit

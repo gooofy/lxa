@@ -1,0 +1,16 @@
+# The file requester in a proportional font: the list keeps the fixed one.
+# The smallest size the requester has.
+name: gallery-aslfile-helvetica13
+fonts: wb31
+app:
+  sample: Tests/Gallery/AslFile
+  args: "dRAM:AslTest w10 h10 Thelvetica.font/13"
+steps:
+  - launch
+  - wait_window: "Select File"
+  - frames: 100
+  - snapshot: {name: requester, window: "Select File"}
+  - click: {gadget_id: 2, window: "Select File"}
+  - wait_output: "DONE"
+  - snapshot: {name: result, screen: false}
+  - quit

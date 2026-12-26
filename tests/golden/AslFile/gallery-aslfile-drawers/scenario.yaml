@@ -1,0 +1,23 @@
+# The file requester for drawers only (ASLFR_DrawersOnly): no File field, the
+# Drawer field is active; a click enters a drawer, Parent leaves it.
+name: gallery-aslfile-drawers
+app:
+  sample: Tests/Gallery/AslFile
+  args: "dRAM:AslTest D ffile"
+steps:
+  - launch
+  - wait_window: "Select File"
+  - frames: 100
+  - snapshot: {name: requester, window: "Select File"}
+  - click: {window: "Select File", xy: [70, 28]}
+  - frames: 60
+  - snapshot: {name: entered, window: "Select File"}
+  - click: {gadget_id: 5, window: "Select File"}
+  - frames: 60
+  - snapshot: {name: parent, window: "Select File"}
+  - click: {window: "Select File", xy: [70, 37]}
+  - frames: 60
+  - click: {gadget_id: 1, window: "Select File"}
+  - wait_output: "DONE"
+  - snapshot: {name: result, screen: false}
+  - quit

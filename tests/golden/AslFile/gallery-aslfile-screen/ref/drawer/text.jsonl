@@ -1,0 +1,50 @@
+{"text":"Gallery Screen","x":5,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Select File","x":30,"y":7}
+{"text":"File","x":48,"y":139}
+{"text":"RAM:AslTest","x":94,"y":120}
+{"text":"Drawer","x":32,"y":120}
+{"text":"#?","x":94,"y":101}
+{"text":"Pattern","x":24,"y":101}
+{"text":"Cancel","x":252,"y":160}
+{"text":"Parent","x":174,"y":160}
+{"text":"Volumes","x":92,"y":160}
+{"text":"OK","x":34,"y":160}
+{"text":"a name with spaces","x":12,"y":23}
+{"text":"alpha.c","x":12,"y":35}
+{"text":"Alpha.o","x":12,"y":47}
+{"text":"a_very_long_file_name_30_chars","x":12,"y":59}
+{"text":"10","x":268,"y":59}
+{"text":"Drawer.info","x":12,"y":71}
+{"text":"file10","x":12,"y":83}
+{"text":"alpha.c","x":94,"y":139}
+{"text":"File","x":48,"y":139}
+{"text":"a name with spaces","x":12,"y":23}
+{"text":"alpha.c","x":12,"y":35}
+{"text":"Alpha.o","x":12,"y":47}
+{"text":"a_very_long_file_name_30_chars","x":12,"y":59}
+{"text":"10","x":268,"y":59}
+{"text":"Drawer.info","x":12,"y":71}
+{"text":"file10","x":12,"y":83}
+{"text":"alpha.c","x":94,"y":139}
+{"text":"alpha.c","x":94,"y":139}
+{"text":"alpha.c","x":94,"y":139}
+{"text":"Zoo/","x":94,"y":139}
+{"text":"File","x":48,"y":139}
+{"text":"a name with spaces","x":12,"y":23}
+{"text":"alpha.c","x":12,"y":35}
+{"text":"Alpha.o","x":12,"y":47}
+{"text":"a_very_long_file_name_30_chars","x":12,"y":59}
+{"text":"10","x":268,"y":59}
+{"text":"Drawer.info","x":12,"y":71}
+{"text":"file10","x":12,"y":83}
+{"text":"readme","x":12,"y":23}
+{"text":"Readme.info","x":12,"y":35}
+{"text":"Zebra","x":12,"y":47}
+{"text":"another drawer","x":12,"y":59}
+{"text":"D","x":276,"y":59}
+{"text":"Drawer","x":12,"y":71}
+{"text":"D","x":276,"y":71}
+{"text":"Zoo","x":12,"y":83}
+{"text":"D","x":276,"y":83}
+{"text":"Zoo/","x":94,"y":139}

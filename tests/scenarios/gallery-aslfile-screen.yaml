@@ -1,0 +1,22 @@
+# The file requester on the program's own screen with a pen of its own for
+# each use (SA_Pens), at a corner: it is moved onto the screen; topaz 11.
+name: gallery-aslfile-screen
+fonts: wb31
+app:
+  sample: Tests/Gallery/AslFile
+  args: "dRAM:AslTest Cp P x600 y200 Ttopaz.font/11"
+steps:
+  - launch
+  - wait_window: "Select File"
+  - frames: 100
+  - snapshot: {name: requester, window: "Select File"}
+  - click: {window: "Select File", xy: [70, 35]}
+  - frames: 20
+  - snapshot: {name: selected, window: "Select File"}
+  - key: {rawkey: 0x4d, qualifier: 0x10}
+  - frames: 20
+  - snapshot: {name: drawer, window: "Select File"}
+  - click: {gadget_id: 1, window: "Select File"}
+  - wait_output: "DONE"
+  - snapshot: {name: result, screen: false}
+  - quit

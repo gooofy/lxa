@@ -1,0 +1,19 @@
+# The file requester in save mode (ASLFR_DoSaveMode): dark list; its own
+# title and button texts; a double click in the list does not end it.
+name: gallery-aslfile-save
+app:
+  sample: Tests/Gallery/AslFile
+  args: "dRAM:AslTest fnewfile S tSave oSave cForget"
+steps:
+  - launch
+  - wait_window: "Save"
+  - frames: 100
+  - snapshot: {name: requester, window: "Save"}
+  - click: {window: "Save", xy: [70, 37], double: true}
+  - frames: 20
+  - snapshot: {name: selected, window: "Save"}
+  - type: "my"
+  - key: {rawkey: 0x44}
+  - wait_output: "DONE"
+  - snapshot: {name: result, screen: false}
+  - quit

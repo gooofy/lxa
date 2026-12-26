@@ -1,0 +1,33 @@
+# Control/Delete of the file requester asks first; then the file is gone from
+# the list and from the disk.
+name: interactive-aslfile-delete
+app:
+  sample: Tests/Gallery/AslFile
+  args: "dRAM:AslTest"
+steps:
+  - launch
+  - wait_window: "Select File"
+  - frames: 100
+  - click: {window: "Select File", xy: [70, 37]}
+  - menu: "Control/Delete"
+  - wait_window: "Delete File"
+  - frames: 20
+  - snapshot: {name: asked, window: "Delete File"}
+  - click: {window: "Delete File", xy: [250, 65]}
+  - frames: 30
+  - snapshot: {name: kept, window: "Select File"}
+  - menu: "Control/Delete"
+  - wait_window: "Delete File"
+  - frames: 20
+  - click: {window: "Delete File", xy: [40, 65]}
+  - frames: 60
+  - snapshot: {name: gone, window: "Select File"}
+  - click: {gadget_id: 6, window: "Select File"}
+  - frames: 60
+  - click: {gadget_id: 6, window: "Select File"}
+  - frames: 60
+  - snapshot: {name: again, window: "Select File"}
+  - click: {gadget_id: 2, window: "Select File"}
+  - wait_output: "DONE"
+  - snapshot: {name: result, screen: false}
+  - quit
