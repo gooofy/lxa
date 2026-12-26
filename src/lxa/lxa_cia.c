@@ -121,14 +121,23 @@ void irq_update(void)
         cut_slice();
 }
 
-/* timer k has underflowed `under` times */
+/* Timer k has underflowed `under` times.  A CIA holds one request: further
+ * underflows are lost unless the CPU would have taken each interrupt at once,
+ * which it would while it only slept, let the interrupt through and had not
+ * left one waiting.  An underflow at any other time means that the CPU is
+ * late by itself, so what is still owed is lost then too. */
 static void request(cia_t *c, int k, uint64_t under, bool slept)
 {
+    uint8_t bit = (uint8_t)(1u << k);
+    uint16_t gate = INTENA_MASTER | s_intreq_bit[c - s_cia];
+
     if (!under)
         return;
-    c->request |= (uint8_t)(1u << k);
-    if (slept && (c->mask & (1u << k)))
-        c->t[k].owed += (uint32_t)(under - 1);
+    if (slept && (c->mask & ~c->request & bit) && (g_intena & gate) == gate)
+        c->t[k].owed = (uint32_t)(under - 1);
+    else
+        c->t[k].owed = 0;
+    c->request |= bit;
 }
 
 /* slept: the host slept because the emulated CPU had nothing to do, which on

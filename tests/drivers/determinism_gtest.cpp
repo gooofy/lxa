@@ -252,6 +252,17 @@ TEST_F(RealtimeClockTest, CiaInterruptsFasterThanTheIdleSleep)
     EXPECT_GT(n, 2500);
 }
 
+TEST_F(RealtimeClockTest, CiaInterruptsHeldBackComeOnce)
+{
+    /* what the host slept through while the program held the interrupt back
+     * is lost, as on an Amiga (Phase 279); the bounds are the probe's */
+    EXPECT_EQ(RunProgram("SYS:Tests/Probes/exec/cialate", "", 20000), 0);
+    std::string out = GetOutput();
+    EXPECT_NE(out.find("few at once = TRUE"), std::string::npos) << out;
+    EXPECT_NE(out.find("stall = 3"), std::string::npos) << out;
+    EXPECT_EQ(out.find("= FALSE"), std::string::npos) << out;
+}
+
 int main(int argc, char **argv) {
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();

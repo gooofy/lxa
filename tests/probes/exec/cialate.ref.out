@@ -1,0 +1,19 @@
+none while EXTER is off = TRUE
+-- EXTER off in INTENA
+few at once = TRUE
+and they go on = TRUE
+-- Disable()
+few at once = TRUE
+and they go on = TRUE
+-- AbleICR() off and on
+few at once = TRUE
+and they go on = TRUE
+-- timer stopped and started
+few at once = TRUE
+and they go on = TRUE
+-- handler removed and added
+few at once = TRUE
+and they go on = TRUE
+-- handler that takes 50 periods
+stall = 3
+few in the 5 periods after it = TRUE
