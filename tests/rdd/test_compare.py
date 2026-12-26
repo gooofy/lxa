@@ -62,6 +62,14 @@ class Compare(unittest.TestCase):
             self.assertEqual(sum(mask), 2)
             self.assertEqual(res["verdict"], "tree")
 
+    def test_a_pending_intuitick_is_no_difference(self):
+        a, b = tree("lxa"), tree("ref")
+        a["screens"][0]["windows"][0]["flags"] = 0x1000
+        b["screens"][0]["windows"][0]["flags"] = 0x1000 | compare.WFLG_WINDOWTICKED
+        self.assertEqual(compare.diff_trees(a, b), [])
+        b["screens"][0]["windows"][0]["flags"] |= 2
+        self.assertEqual([(t["field"], t["lxa"], t["ref"]) for t in compare.diff_trees(a, b)], [("flags", 0x1000, 0x1002)])
+
     def test_hidden_areas_are_reported_and_must_be_the_same(self):
         clock = {"xy": [2, 0], "size": [8, 4], "why": "the <clock>"}
         with tempfile.TemporaryDirectory() as d:
@@ -74,6 +82,11 @@ class Compare(unittest.TestCase):
             self.assertEqual((row["verdict"], row["hidden_pixels"]), ("identical", 32))
             with open(os.path.join(run, "report.html")) as f:
                 self.assertIn("not compared: 8x4 pixels at 2,0 (same area, other words)", f.read())
+            # 8x4 at 2,0 and at 6,2 share 4x2 pixels
+            make_bundle(d, "ref", pens, hidden=[clock, dict(clock, xy=[6, 2])])
+            make_bundle(d, "lxa", pens, hidden=[clock, dict(clock, xy=[6, 2])])
+            self.assertEqual(report.build(run)[0]["hidden_pixels"], 56)
+            make_bundle(d, "lxa", pens, hidden=[clock])
             for other in (None, [dict(clock, size=[8, 5])], [clock, dict(clock, xy=[3, 0])]):
                 make_bundle(d, "ref", pens, hidden=other)
                 with self.assertRaisesRegex(appfiles.CompareError, "hide"):

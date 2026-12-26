@@ -51,9 +51,11 @@ def boot(scn, tmp, app_dir, build, epoch=0):
             # ENV:Sys/*.prefs - applied by C:IPrefs when the program boots
             lxa.install_prefs(os.path.join(scn.prefs_dir(), f))
         if scn.writable:
-            # the reference's names: NameFromLock() gives LXAREF:rddapp/<dir>
-            # there, which programs show and keep in the files they save
-            lxa.drive("LXAREF", os.path.join(tmp, "LXAREF"))
+            # the reference's names: the exchange directory is the volume
+            # LXAREF in drive DH2 (tools/refsys/lxa-ref.fs-uae.in).  Programs
+            # list the drives, and NameFromLock() gives LXAREF:rddapp/<dir>,
+            # which they show and keep in the files they save
+            lxa.drive("DH2", os.path.join(tmp, "LXAREF"), "LXAREF")
             lxa.assign("RDDAPP", os.path.join(tmp, "LXAREF", "rddapp"))
         for name, rel, add in scn.assigns():
             path = os.path.join(app_dir, rel)
@@ -149,11 +151,13 @@ def run(scn, out_dir, build=None):
         def snapshot(snap_name, args, t=None):
             t = t or tree()
             window = None
+            origin = (0, 0)
             if "window" in args:
                 found = geometry.find_window(t, args["window"])
                 if not found:
                     raise RuntimeError("no window %r" % args["window"])
                 window = found[1]
+                origin = (found[2]["left"], found[2]["top"])
             tp = os.path.join(tmp, "tree-snap.json")
             with open(tp, "w") as f:
                 json.dump(t, f)
@@ -163,7 +167,11 @@ def run(scn, out_dir, build=None):
             if args.get("screen", True):
                 lxa.snap(sp, window)
                 with open(sp, "rb") as f:
-                    snap = bundle.hide(f.read(), args.get("hide", ()))
+                    snap = f.read()
+                when = args.get("when_pixel")
+                if when and bundle.snap_pen(snap, when["xy"], origin) is None:
+                    raise RuntimeError("when_pixel %s is outside of the snapshot" % when["xy"])
+                snap = bundle.hide(snap, args.get("hide", ()))
             lxa.text_dump(xp)
             saved = None
             if "files" in args:

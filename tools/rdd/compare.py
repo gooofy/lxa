@@ -32,6 +32,10 @@ GADGET_FIELDS = ["id", "type", "flags", "activation", "left", "top", "width", "h
 MENU_FIELDS = ["left", "top", "width", "height", "flags"]
 ITEM_FIELDS = ["left", "top", "width", "height", "flags", "mutualexclude", "command", "text"]
 
+# set while an IntuiTick is on its way to the window: it depends on the moment
+# of the snapshot and differs between two runs of the reference (PageStream 2)
+WFLG_WINDOWTICKED = 0x04000000
+
 CELL = 16   # heat-map cell size in pixels
 
 
@@ -114,7 +118,8 @@ def diff_trees(lt, rt):
                 continue
             if (lwin.get("title") or None) != rtitle:
                 d.add("window", wwhere, "title", lwin.get("title"), rwin.get("title"))
-            d.fields("window", wwhere, lwin, rwin, WINDOW_FIELDS)
+            d.fields("window", wwhere, *(dict(w, flags=w.get("flags", 0) & ~WFLG_WINDOWTICKED) for w in (lwin, rwin)),
+                     WINDOW_FIELDS)
             if _font_key(lwin.get("font")) != _font_key(rwin.get("font")):
                 d.add("window", wwhere, "font", _font_key(lwin.get("font")), _font_key(rwin.get("font")))
             lg, rg = lwin.get("gadgets", []), rwin.get("gadgets", [])
@@ -237,6 +242,12 @@ def diff_text(ltext, rtext):
 def hidden_areas(hide):
     """The geometry of a bundle's `hide` list, without the reasons."""
     return sorted((a["xy"], a["size"]) for a in hide)
+
+
+def area_pixels(areas):
+    """How many pixels the areas cover; where two overlap they count once."""
+    return len({(x, y) for a in areas for x in range(a["xy"][0], a["xy"][0] + a["size"][0])
+                for y in range(a["xy"][1], a["xy"][1] + a["size"][1])})
 
 
 def compare_bundles(lpath, rpath):

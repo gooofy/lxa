@@ -191,6 +191,7 @@ void vfs_reset(void)
         drive = next;
     }
     g_drive_maps = NULL;
+    g_nvolnames = -1;       /* the next session names its volumes itself */
 
     while (assign)
     {
@@ -355,6 +356,22 @@ bool vfs_add_drive(const char *amiga_name, const char *linux_path) {
 
     DPRINTF(LOG_DEBUG, "vfs: mapped %s: to %s\n", amiga_name, map->linux_path);
     return true;
+}
+
+bool vfs_remove_drive(const char *amiga_name)
+{
+    for (drive_map_t **link = &g_drive_maps; *link; link = &(*link)->next) {
+        drive_map_t *map = *link;
+
+        if (strcasecmp(map->amiga_name, amiga_name) == 0) {
+            *link = map->next;
+            free(map->amiga_name);
+            free(map->linux_path);
+            free(map);
+            return true;
+        }
+    }
+    return false;
 }
 
 const char *vfs_get_drive_path(const char *amiga_name)

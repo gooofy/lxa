@@ -122,6 +122,11 @@ class Lxa:
             self._make_sys(root, system, shared, built)
             for d in ("T", "ENV"):
                 os.makedirs(os.path.join(ram, d))
+        # Outside of it lie the drives liblxa starts with: HOME: and CWD:, which
+        # the reference does not have, and SYS: itself, the current directory
+        for name in ("HOME", "CWD"):
+            self.lib.lxa_remove_drive(name.encode())
+        self.drive("SYS", root, "System")
         self.assign("SYS", root)
         self.assign_add("SYS", samples)
         libs = os.path.join(system if shared else root, "Libs")
@@ -135,12 +140,12 @@ class Lxa:
             self.assign(name, os.path.join(root, rel))
         apps = apps or os.environ.get("LXA_APPS") or os.path.normpath(os.path.join(ROOT, "..", "lxa-apps"))
         if os.path.isdir(apps):
-            self.assign("APPS", apps)
+            self.drive("DH1", apps, "APPS")     # as on the reference
         gadgets = os.path.join(libs, "gadgets")
         if os.path.isdir(gadgets):
             self.assign("GADGETS", gadgets)
         # RAM: is the volume "Ram Disk"; T: and ENV: are drawers in it (3.1)
-        self.drive("RAM", ram)
+        self.drive("RAM", ram, "Ram Disk")
         self.assign("T", os.path.join(ram, "T"))
         self.assign("ENV", os.path.join(ram, "ENV"))
         # FONTS: always exists on AmigaOS (disk fonts; topaz is in ROM)
@@ -201,6 +206,8 @@ class Lxa:
             "lxa_add_assign": (ctypes.c_bool, [ctypes.c_char_p, ctypes.c_char_p]),
             "lxa_add_assign_path": (ctypes.c_bool, [ctypes.c_char_p, ctypes.c_char_p]),
             "lxa_add_drive": (ctypes.c_bool, [ctypes.c_char_p, ctypes.c_char_p]),
+            "lxa_remove_drive": (ctypes.c_bool, [ctypes.c_char_p]),
+            "lxa_set_volume_name": (ctypes.c_bool, [ctypes.c_char_p, ctypes.c_char_p]),
             "lxa_get_exception_log": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_int]),
             "lxa_is_idle": (ctypes.c_bool, []),
             "lxa_program_exited": (ctypes.c_bool, []),
@@ -294,8 +301,10 @@ class Lxa:
     def trace_stop(self):
         self.lib.lxa_trace_stop()
 
-    def drive(self, name, path):
-        return self.lib.lxa_add_drive(name.encode(), path.encode())
+    def drive(self, name, path, volume=None):
+        """A drive; `volume` names the volume in it (without: like the drive)."""
+        return self.lib.lxa_add_drive(name.encode(), path.encode()) \
+            and self.lib.lxa_set_volume_name(name.encode(), volume.encode() if volume else None)
 
     # -- execution -------------------------------------------------------------
     def run(self, program, args="", stack=0):

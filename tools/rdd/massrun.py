@@ -113,7 +113,7 @@ def run_lxa_one(rel, root, frames, build=None, drive="FISH"):
         else:
             # a volume, as the reference's exchange drive: its root has no
             # parent (Fish Mkid builds its current directory's path)
-            lxa.drive(drive, root)
+            lxa.drive("DH2", root, drive)
         lxa.run(drive + ":" + rel.replace(os.sep, "/"), "")
         # the reference's run time starts when RUN returns, i.e. after
         # LoadSeg(); on lxa booting and loading take emulated time too, so

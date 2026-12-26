@@ -9,6 +9,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -294,6 +295,26 @@ class Restart(Base):
         result, out = self.run_lxa(scn)
         self.assert_ok(result)
         self.assertRegex(self.read(out, "s/stdout.txt"), r"(?m)^RDDAPP +LXAREF:rddapp$")
+
+    def test_the_app_sees_the_reference_s_drives(self):
+        """LXAREF is the volume in DH2, no drive of its own; HOME: and CWD: are lxa's."""
+        scn = self.scn("[launch, {frames: 100}, {snapshot: {name: s, screen: false}}]", args="all",
+                       program=os.path.join(TESTS_DIR, "Probes", "dos", "devlist"))
+        result, out = self.run_lxa(scn)
+        self.assert_ok(result)
+        entries = re.findall(r"(?m)^type (\d+) task \w+ name (.*)$", self.read(out, "s/stdout.txt"))
+        drives = {name for kind, name in entries if kind == "0"}        # DLT_DEVICE
+        volumes = {name for kind, name in entries if kind == "2"}       # DLT_VOLUME
+        # DH1 is there where the applications are installed
+        self.assertEqual({d for d in drives if d[:2] in ("DH", "HO", "CW", "LX", "RA")} - {"DH1"}, {"DH2", "RAM"})
+        self.assertEqual(volumes - {"APPS"}, {"System", "Ram Disk", "LXAREF"})
+
+    def test_when_pixel_outside_of_the_window(self):
+        steps = "[launch, {wait_window: Second}, {frames: 10}, " \
+                "{snapshot: {name: s, window: Second, when_pixel: {xy: [%d, %d], pen: 0}}}]"
+        program = os.path.join(TESTS_DIR, "Intuition", "MenuActive")
+        result, _ = self.run_lxa(self.scn(steps % (639, 255), program=program))
+        self.assertIn("outside", result["steps"][-1]["error"])
 
     def test_another_program_of_the_app(self):
         scn = self.scn("[launch, {frames: 100}]", app_extra="program: bin/Other", args="FAST")

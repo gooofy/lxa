@@ -48,14 +48,6 @@ class AgentError(Exception):
     pass
 
 
-def snap_pen(snap, xy, origin=(0, 0)):
-    """The pen at the screen position `xy` of a snapshot whose top left corner
-    is at `origin` (a window's); None: outside of the snapshot."""
-    w, h, _, _, pens = bundle.read_snap(snap)
-    x, y = xy[0] - origin[0], xy[1] - origin[1]
-    return pens[y * w + x] if 0 <= x < w and 0 <= y < h else None
-
-
 class Agent:
     def __init__(self, inst):
         self.inst = inst
@@ -262,7 +254,7 @@ def run(scn, out_dir, build=None, use_cache=True):
                         snap = f.read()
                     if not when:
                         break
-                    pen = snap_pen(snap, when["xy"], origin)
+                    pen = bundle.snap_pen(snap, when["xy"], origin)
                     if pen is None:
                         raise AgentError("when_pixel %s is outside of the snapshot" % when["xy"])
                     if pen == when["pen"]:

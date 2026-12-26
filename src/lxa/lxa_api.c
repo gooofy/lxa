@@ -661,6 +661,16 @@ bool lxa_add_drive(const char *name, const char *linux_path)
     return true;
 }
 
+bool lxa_remove_drive(const char *name)
+{
+    return g_api_initialized && name && vfs_remove_drive(name);
+}
+
+bool lxa_set_volume_name(const char *drive, const char *volume)
+{
+    return g_api_initialized && drive && vfs_set_volume_name(drive, volume);
+}
+
 
 /*
  * Automatic VBlank cadence based on emulated cycle count.

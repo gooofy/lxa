@@ -7,6 +7,7 @@
 void vfs_init(void);
 void vfs_reset(void);
 bool vfs_add_drive(const char *amiga_name, const char *linux_path);
+bool vfs_remove_drive(const char *amiga_name);
 int vfs_drive_list(const char **names, int max_count);
 const char *vfs_get_drive_path(const char *amiga_name);
 bool vfs_resolve_path(const char *amiga_path, char *linux_path, size_t maxlen);

@@ -302,6 +302,26 @@ bool lxa_add_assign_path(const char *name, const char *linux_path);
  */
 bool lxa_add_drive(const char *name, const char *linux_path);
 
+/*
+ * Remove an AmigaDOS drive, also HOME and CWD, which lxa_init() adds.
+ * Must be called after lxa_init() but before lxa_load_program().
+ *
+ * @param name        Drive name (without colon)
+ * @return true if there was such a drive
+ */
+bool lxa_remove_drive(const char *name);
+
+/*
+ * Name the volume in a drive.  Without a name of its own the volume is called
+ * like the drive.  Paths work with either name, NameFromLock() returns the
+ * volume's.  Must be called after lxa_init() but before lxa_load_program().
+ *
+ * @param drive       Drive name (without colon, e.g. "DH1")
+ * @param volume      Volume name (without colon, e.g. "Work"), NULL: none
+ * @return true on success
+ */
+bool lxa_set_volume_name(const char *drive, const char *volume);
+
 /* ========== Event Injection API ========== */
 
 /* Mouse button constants */

@@ -65,6 +65,21 @@ class PrivateSys(unittest.TestCase):
                 self.assertIn("mine.gadget", os.listdir(os.path.join(libs, "gadgets")))
             self.assertEqual(files(), before)
 
+    def test_the_current_and_the_home_directory_are_out_of_reach(self):
+        """lxa's drives HOME: and CWD: do not exist in a session."""
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, HOME=d):
+            victim = os.path.join(d, "victim")
+            self.addCleanup(os.chdir, os.getcwd())
+            os.chdir(d)
+            for path in ("CWD:victim", "HOME:victim", "SYS:victim", "victim"):
+                with open(victim, "w"):
+                    pass
+                with Lxa() as lxa:
+                    lxa.run("C:Delete", path)
+                    lxa.frames(200)     # no exit: "Please insert volume" for the first two
+                    self.assertNotIn("Deleted", lxa.output())
+                self.assertTrue(os.path.exists(victim), path)
+
     def test_the_build_tree_is_out_of_reach(self):
         """Every Delete runs twice: behind the private file there is no other."""
         with tempfile.TemporaryDirectory() as d:

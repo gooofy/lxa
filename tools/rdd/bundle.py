@@ -63,6 +63,14 @@ def hide(snap, areas):
     return snap[:len(snap) - len(pens)] + bytes(pens)
 
 
+def snap_pen(snap, xy, origin=(0, 0)):
+    """The pen at the screen position `xy` of a snapshot whose top left corner
+    is at `origin` (a window's); None: outside of the snapshot."""
+    w, h, _, _, pens = read_snap(snap)
+    x, y = xy[0] - origin[0], xy[1] - origin[1]
+    return pens[y * w + x] if 0 <= x < w and 0 <= y < h else None
+
+
 def write_palette_png(path, w, h, palette, pens):
     """8-bit indexed PNG whose pixel values are the pen indices."""
     def chunk(tag, body):

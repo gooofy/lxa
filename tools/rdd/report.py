@@ -20,7 +20,7 @@ import os
 
 from rdd import bundle, rundir
 from rdd.appfiles import CompareError
-from rdd.compare import CELL, compare_bundles
+from rdd.compare import CELL, area_pixels, compare_bundles
 
 try:
     from PIL import Image, ImageDraw
@@ -153,7 +153,7 @@ def build(out_dir, html_path=None):
                          "text_extra": len(res["text"]["extra_in_lxa"]),
                          "stdout_equal": res["stdout_equal"],
                          "files_equal": res["files_equal"],
-                         "hidden_pixels": sum(a["size"][0] * a["size"][1] for a in res.get("hide", [])),
+                         "hidden_pixels": area_pixels(res.get("hide", [])),
                          "compare": os.path.relpath(os.path.join(cdir, "compare.json"), out_dir),
                          "composite": os.path.relpath(res["composite"], out_dir) if res.get("composite") else None})
     with open(os.path.join(out_dir, "compare-summary.json"), "w") as f:
