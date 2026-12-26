@@ -1,5 +1,6 @@
 
 #include <inttypes.h>
+#include <hardware/cia.h>
 #include <hardware/custom.h>
 #include <hardware/intbits.h>
 
@@ -159,6 +160,8 @@ struct LxaCIAResource
     struct Library lib;
     UBYTE enable_mask;
     UBYTE active_mask;
+    UWORD intreq;                   /* its bit in INTREQ and INTENA */
+    volatile UBYTE *icr;            /* its interrupt control register */
     struct Interrupt *vectors[5];
 };
 
@@ -173,9 +176,10 @@ static WORD _cia_AbleICR(register struct Library *resource __asm("a6"),
 static WORD _cia_SetICR(register struct Library *resource __asm("a6"),
                         register LONG mask __asm("d0"));
 static struct Library *exec_create_cia_resource(struct ExecBase *SysBase,
-                                                CONST_STRPTR name);
-struct LxaCIAResource;
-static void cia_service(struct LxaCIAResource *cia);
+                                                CONST_STRPTR name, int number);
+static void exec_run_servers(LONG int_number);
+/* ciaa.resource, ciab.resource */
+static struct LxaCIAResource *g_cia[2];
 
 #ifndef JMPINSTR
 #define JMPINSTR 0x4ef9
@@ -232,11 +236,34 @@ static BOOL cia_icr_bit_valid(LONG iCRBit)
     return iCRBit >= 0 && iCRBit < 5;
 }
 
+#define INTENA_REG ((volatile UWORD *)0xdff09a)
+#define INTREQ_REG ((volatile UWORD *)0xdff09c)
+
+/* a request that is enabled interrupts: also one the chip has given up
+ * already (kept in active_mask) or that SetICR() causes */
+static void cia_request(struct LxaCIAResource *cia)
+{
+    if (cia->active_mask & cia->enable_mask)
+        *INTREQ_REG = 0x8000 | cia->intreq;
+}
+
+/* the enable mask, also the chip's: bit 7 sets the other bits, else clears */
+static void cia_enable(struct LxaCIAResource *cia, UBYTE mask)
+{
+    if (mask & 0x80)
+        cia->enable_mask |= mask & 0x1f;
+    else
+        cia->enable_mask &= (UBYTE)~mask;
+    *cia->icr = mask;
+    cia_request(cia);
+}
+
 static struct Interrupt *_cia_AddICRVector(register struct Library *resource __asm("a6"),
                                            register LONG iCRBit __asm("d0"),
                                            register struct Interrupt *interrupt __asm("a1"))
 {
     struct LxaCIAResource *cia = (struct LxaCIAResource *)resource;
+    struct ExecBase *SysBase = *(struct ExecBase **)4;
     struct Interrupt *old;
 
     iCRBit = (LONG)(WORD)iCRBit; /* sign-extend: GCC m68k move.w workaround */
@@ -246,12 +273,14 @@ static struct Interrupt *_cia_AddICRVector(register struct Library *resource __a
         return interrupt;
     }
 
+    Disable();
     old = cia->vectors[iCRBit];
     if (!old)
     {
         cia->vectors[iCRBit] = interrupt;
-        cia->enable_mask |= (1U << iCRBit);
+        cia_enable(cia, (UBYTE)(0x80 | (1U << iCRBit)));
     }
+    Enable();
 
     return old;
 }
@@ -261,6 +290,7 @@ static VOID _cia_RemICRVector(register struct Library *resource __asm("a6"),
                               register struct Interrupt *interrupt __asm("a1"))
 {
     struct LxaCIAResource *cia = (struct LxaCIAResource *)resource;
+    struct ExecBase *SysBase = *(struct ExecBase **)4;
 
     iCRBit = (LONG)(WORD)iCRBit; /* sign-extend: GCC m68k move.w workaround */
 
@@ -269,17 +299,20 @@ static VOID _cia_RemICRVector(register struct Library *resource __asm("a6"),
         return;
     }
 
+    Disable();
     if (cia->vectors[iCRBit] == interrupt)
     {
         cia->vectors[iCRBit] = NULL;
-        cia->enable_mask &= ~(1U << iCRBit);
+        cia_enable(cia, (UBYTE)(1U << iCRBit));
     }
+    Enable();
 }
 
 static WORD _cia_AbleICR(register struct Library *resource __asm("a6"),
                          register LONG mask __asm("d0"))
 {
     struct LxaCIAResource *cia = (struct LxaCIAResource *)resource;
+    struct ExecBase *SysBase = *(struct ExecBase **)4;
     UBYTE old_mask;
 
     mask = (LONG)(WORD)mask; /* sign-extend: GCC m68k move.w workaround */
@@ -289,43 +322,37 @@ static WORD _cia_AbleICR(register struct Library *resource __asm("a6"),
         return 0;
     }
 
+    Disable();
     old_mask = cia->enable_mask;
-    if (mask & 0x80)
-    {
-        cia->enable_mask |= (UBYTE)(mask & 0x1f);
-        cia_service(cia);   /* enabling a pending request interrupts at once */
-    }
-    else
-    {
-        cia->enable_mask &= (UBYTE)~mask;
-    }
+    cia_enable(cia, (UBYTE)mask);
+    Enable();                       /* enabling a pending request interrupts at once */
 
     return old_mask;
 }
 
 /*
- * Service pending CIA requests the way the CIA interrupt server does: every
- * bit that is both requested and enabled runs its handler (A1 = is_Data,
- * A5 = is_Code, A6 = SysBase) and is acknowledged.  While interrupts are
- * disabled the request stays pending, as on the hardware.
+ * The level-2 (CIA-A) and level-6 (CIA-B) interrupt, called from
+ * exceptions.s with the number of the CIA: every bit that is both requested
+ * and enabled runs its handler (A1 = is_Data, A5 = is_Code, A6 = SysBase),
+ * then the servers of the interrupt's chain get their turn.
  */
-static void cia_service(struct LxaCIAResource *cia)
+VOID _exec_CIAInterrupt(ULONG number)
 {
+    struct LxaCIAResource *cia = g_cia[number];
     struct ExecBase *SysBase = *(struct ExecBase **)4;
+    UBYTE run;
     LONG bit;
 
-    if (SysBase->IDNestCnt >= 0)
-        return;
+    cia->active_mask |= *cia->icr & 0x1f;       /* reading takes them from the chip */
+    *INTREQ_REG = cia->intreq;
+    run = cia->active_mask & cia->enable_mask;
+    cia->active_mask &= (UBYTE)~run;
 
     for (bit = 0; bit < 5; bit++)
     {
-        UBYTE m = (UBYTE)(1U << bit);
         struct Interrupt *irq = cia->vectors[bit];
 
-        if (!(cia->active_mask & cia->enable_mask & m))
-            continue;
-        cia->active_mask &= (UBYTE)~m;
-        if (irq && irq->is_Code)
+        if ((run & (1U << bit)) && irq && irq->is_Code)
         {
             APTR code = (APTR)irq->is_Code;
             APTR data = irq->is_Data;
@@ -343,12 +370,14 @@ static void cia_service(struct LxaCIAResource *cia)
             );
         }
     }
+    exec_run_servers(number ? INTB_EXTER : INTB_PORTS);
 }
 
 static WORD _cia_SetICR(register struct Library *resource __asm("a6"),
                         register LONG mask __asm("d0"))
 {
     struct LxaCIAResource *cia = (struct LxaCIAResource *)resource;
+    struct ExecBase *SysBase = *(struct ExecBase **)4;
     UBYTE old_mask;
 
     mask = (LONG)(WORD)mask; /* sign-extend: GCC m68k move.w workaround */
@@ -358,22 +387,29 @@ static WORD _cia_SetICR(register struct Library *resource __asm("a6"),
         return 0;
     }
 
+    Disable();
+    cia->active_mask |= *cia->icr & 0x1f;
     old_mask = cia->active_mask;
     if (mask & 0x80)
-    {
         cia->active_mask |= (UBYTE)(mask & 0x1f);
-        cia_service(cia);
-    }
     else
-    {
         cia->active_mask &= (UBYTE)~mask;
-    }
+    cia_request(cia);
+    Enable();                       /* what is requested and enabled interrupts here */
 
     return old_mask;
 }
 
+/* The interrupts the system keeps for itself, as on AmigaOS 3.1 (probe
+ * exec/ciatimer): AddICRVector() tells who has them.  lxa's devices use the
+ * host instead, so they never occur. */
+static const struct Interrupt g_cia_timer = { { NULL, NULL, NT_INTERRUPT, 0, (char *)"timer.device" }, NULL, NULL };
+static const struct Interrupt g_cia_keyboard = { { NULL, NULL, NT_INTERRUPT, 0, (char *)"keyboard.device" }, NULL, NULL };
+static const struct Interrupt g_cia_graphics = { { NULL, NULL, NT_INTERRUPT, 0, (char *)"graphics.library" }, NULL, NULL };
+static const struct Interrupt g_cia_disk = { { NULL, NULL, NT_INTERRUPT, 0, (char *)"disk.resource" }, NULL, NULL };
+
 static struct Library *exec_create_cia_resource(struct ExecBase *SysBase,
-                                                CONST_STRPTR name)
+                                                CONST_STRPTR name, int number)
 {
     APTR raw;
     struct LxaCIAResource *cia;
@@ -403,6 +439,26 @@ static struct Library *exec_create_cia_resource(struct ExecBase *SysBase,
     cia->lib.lib_Flags = LIBF_SUMUSED | LIBF_CHANGED;
     cia->lib.lib_NegSize = sizeof(struct JumpVec) * 4;
     cia->lib.lib_PosSize = sizeof(*cia);
+
+    if (number == 0)
+    {
+        cia->icr = (volatile UBYTE *)0xbfed01;
+        cia->intreq = INTF_PORTS;
+        cia->vectors[CIAICRB_TB] = cia->vectors[CIAICRB_ALRM] = (struct Interrupt *)&g_cia_timer;
+        cia->vectors[CIAICRB_SP] = (struct Interrupt *)&g_cia_keyboard;
+        cia->enable_mask = CIAICRF_TA | CIAICRF_TB | CIAICRF_ALRM | CIAICRF_SP;
+    }
+    else
+    {
+        cia->icr = (volatile UBYTE *)0xbfdd00;
+        cia->intreq = INTF_EXTER;
+        cia->vectors[CIAICRB_ALRM] = (struct Interrupt *)&g_cia_graphics;
+        cia->vectors[CIAICRB_FLG] = (struct Interrupt *)&g_cia_disk;
+        cia->enable_mask = CIAICRF_ALRM;
+    }
+    g_cia[number] = cia;
+    *cia->icr = 0x80 | cia->enable_mask;
+    *INTENA_REG = 0x8000 | cia->intreq;
 
     AddTail(&SysBase->ResourceList, (struct Node *)&cia->lib);
     return &cia->lib;
@@ -725,15 +781,15 @@ static void exec_add_interrupt_server(struct ExecBase *SysBase,
 }
 
 /*
- * Run the INTB_VERTB server chain; called from the level-3 interrupt
- * handler once per frame.  Servers are called the AmigaOS way (A0 = custom
- * chip base, A1 = is_Data, A5 = is_Code, A6 = SysBase, D1 = interrupt
- * bits) in priority order; a server returning non-zero (Z flag clear) ends
- * the chain.
+ * Run the server chain of an interrupt.  Servers are called the AmigaOS way
+ * (A0 = custom chip base, A1 = is_Data, A5 = is_Code, A6 = SysBase, D1 =
+ * interrupt bits) in priority order; a server returning non-zero (Z flag
+ * clear) ends the chain.
  */
-VOID _exec_VBlankServers(void)
+static void exec_run_servers(LONG int_number)
 {
-    struct List *chain = &g_IntVectorState[INTB_VERTB].server_list;
+    struct List *chain = &g_IntVectorState[int_number].server_list;
+    ULONG bits = 1UL << int_number;
     struct Node *node;
     struct Node *next;
     struct ExecBase *sysbase = *(struct ExecBase **)4;
@@ -752,17 +808,23 @@ VOID _exec_VBlankServers(void)
             "move.l  %2,a1\n\t"
             "move.l  %3,a6\n\t"
             "move.l  #0xdff000,a0\n\t"
-            "moveq   #0x20,d1\n\t"
+            "move.l  %4,d1\n\t"
             "jsr     (a5)\n\t"
             "movem.l (sp)+,a5/a6"
             : "=r" (result)
-            : "r" (irq->is_Code), "r" (irq->is_Data), "r" (sysbase)
+            : "r" (irq->is_Code), "r" (irq->is_Data), "r" (sysbase), "r" (bits)
             : "a0", "a1", "d1", "memory", "cc"
         );
 
         if (result)
             break;
     }
+}
+
+/* INTB_VERTB, from the level-3 interrupt handler once per frame */
+VOID _exec_VBlankServers(void)
+{
+    exec_run_servers(INTB_VERTB);
 }
 
 static void exec_remove_interrupt_server(struct ExecBase *SysBase,
@@ -6807,6 +6869,8 @@ void coldstart (void)
     p = (uint32_t*) 0x0000002c; *p = (uint32_t) handleVec11; // line 1111
 
     p = (uint32_t*) 0x0000006c; *p = (uint32_t) handleIRQ3;
+    p = (uint32_t*) 0x00000068; *p = (uint32_t) handleIRQ2; // CIA-A
+    p = (uint32_t*) 0x00000078; *p = (uint32_t) handleIRQ6; // CIA-B
 
     /* Setup trap vectors (trap #0 - trap #14)
      * Trap vectors are at 0x80-0xBC (vectors 32-47)
@@ -7300,11 +7364,11 @@ void coldstart (void)
     SysBase->ResourceList.lh_Type = NT_RESOURCE;
     
     /* Create CIA resources with callable vectors for apps that expect cia.resource APIs. */
-    if (exec_create_cia_resource(SysBase, (CONST_STRPTR)"ciaa.resource")) {
+    if (exec_create_cia_resource(SysBase, (CONST_STRPTR)"ciaa.resource", 0)) {
         DPRINTF (LOG_DEBUG, "coldstart: registered ciaa.resource\n");
     }
 
-    if (exec_create_cia_resource(SysBase, (CONST_STRPTR)"ciab.resource")) {
+    if (exec_create_cia_resource(SysBase, (CONST_STRPTR)"ciab.resource", 1)) {
         DPRINTF (LOG_DEBUG, "coldstart: registered ciab.resource\n");
     }
 

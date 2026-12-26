@@ -1,0 +1,322 @@
+/*
+ * lxa_cia.c - the interval timers of the two CIAs and their interrupts
+ * (Phase 279, probe exec/ciatimer).
+ *
+ * Programs start timers A and B by writing the registers and get their
+ * interrupts through cia.resource (Aegis Sonix' sequencer, Fish GurusGuide).
+ * A timer counts the E clock, or timer B the underflows of timer A; it
+ * interrupts every latch + 1 counts.  CIA-A interrupts at level 2 (INTREQ
+ * PORTS), CIA-B at level 6 (EXTER).
+ *
+ * Nothing runs in the background: the state is brought up to date whenever
+ * a register is read or written, and the run loops end their slice where an
+ * enabled timer interrupts next (cia_limit_slice()).
+ *
+ * The other registers of the CIAs are not here: the keyboard's serial data
+ * register is in lxa_custom.c, everything else reads as $FF.
+ */
+
+#include "lxa_internal.h"
+#include "lxa_vclock.h"
+#include "lxa_cia.h"
+
+#define ECLOCK_HZ       709379u         /* PAL */
+
+#define CR_START        0x01u
+#define CR_ONESHOT      0x08u
+#define CR_LOAD         0x10u
+#define CR_NO_ECLOCK    0x20u           /* timer A: counts CNT, not the E clock */
+#define CRB_INMODE      0x60u
+#define CRB_COUNTS_A    0x40u           /* $40 and $60: CNT is high, no device pulls it */
+
+#define ICR_SETCLR      0x80u
+
+typedef struct {
+    uint16_t latch, count;
+    uint8_t  cr;
+} cia_timer_t;
+
+typedef struct {
+    cia_timer_t t[2];           /* A, B */
+    uint8_t     request, mask;  /* interrupt control register */
+    uint64_t    now;            /* E clock ticks counted so far */
+} cia_t;
+
+static cia_t s_cia[2];          /* CIA-A, CIA-B */
+static const uint16_t s_intreq_bit[2] = { INTREQ_PORTS, INTREQ_EXTER };
+static bool  s_vblank;          /* the VBlank interrupt waits for the CPU */
+static bool  s_slice_cut;
+
+static uint64_t eclock_now(void)
+{
+    uint64_t c, hz;
+
+    if (vclock_deterministic()) {
+        c = vclock_cycles();
+        hz = vclock_cpu_hz();
+    } else {
+        c = vclock_now_us();
+        hz = 1000000u;
+    }
+    return c / hz * ECLOCK_HZ + c % hz * ECLOCK_HZ / hz;
+}
+
+/* count n pulses; returns the number of underflows */
+static uint64_t timer_count(cia_timer_t *t, uint64_t n)
+{
+    uint64_t under, period = (uint64_t)t->latch + 1;
+
+    if (!(t->cr & CR_START))
+        return 0;
+    if (n <= t->count) {
+        t->count -= (uint16_t)n;
+        return 0;
+    }
+    n -= (uint64_t)t->count + 1;
+    if (t->cr & CR_ONESHOT) {
+        t->cr &= (uint8_t)~CR_START;
+        t->count = t->latch;
+        return 1;
+    }
+    under = 1 + n / period;
+    t->count = (uint16_t)(t->latch - n % period);
+    return under;
+}
+
+static bool counts_a(const cia_timer_t *b)
+{
+    return (b->cr & CRB_COUNTS_A) != 0;
+}
+
+static void cut_slice(void)
+{
+    s_slice_cut = true;
+    vclock_end_timeslice();
+}
+
+void irq_update(void)
+{
+    unsigned level = s_vblank ? 3 : 0;
+    uint16_t cia;
+
+    for (int i = 0; i < 2; i++)
+        if (s_cia[i].request & s_cia[i].mask)
+            g_intreq |= s_intreq_bit[i];
+    cia = (g_intena & INTENA_MASTER) ? g_intena & g_intreq & (INTREQ_PORTS | INTREQ_EXTER) : 0;
+    if (cia & INTREQ_EXTER)
+        level = 6;
+    else if (cia && !level)
+        level = 2;
+    m68k_set_irq(level);
+
+    /* Musashi looks at the line when a slice starts and when SR changes.
+     * (VBlank alone waits for one of them.) */
+    if (cia && level > ((m68k_get_reg(NULL, M68K_REG_SR) >> 8) & 7u))
+        cut_slice();
+}
+
+static void cia_sync(cia_t *c)
+{
+    uint64_t now, n, a;
+
+    if (!((c->t[0].cr | c->t[1].cr) & CR_START))
+        return;
+    now = eclock_now();
+    n = now > c->now ? now - c->now : 0;    /* the host's clock was set back */
+    c->now = now;
+    if (!n)
+        return;
+    a = c->t[0].cr & CR_NO_ECLOCK ? 0 : timer_count(&c->t[0], n);
+    if (a)
+        c->request |= 1;
+    if (counts_a(&c->t[1]))
+        n = a;
+    else if (c->t[1].cr & CRB_INMODE)
+        n = 0;
+    if (n && timer_count(&c->t[1], n))
+        c->request |= 2;
+}
+
+/* the tick at which the CIA asks for an interrupt it has not asked for yet */
+static uint64_t cia_next(const cia_t *c)
+{
+    const cia_timer_t *a = &c->t[0], *b = &c->t[1];
+    uint8_t want = c->mask & (uint8_t)~c->request;
+    uint64_t next = UINT64_MAX, t;
+    bool a_runs = (a->cr & (CR_START | CR_NO_ECLOCK)) == CR_START;
+
+    if (c->request & c->mask)
+        return next;            /* the interrupt is on its way */
+    if ((want & 1) && a_runs)
+        next = c->now + a->count + 1;
+    if ((want & 2) && (b->cr & CR_START)) {
+        if (counts_a(b))
+            t = !a_runs || ((a->cr & CR_ONESHOT) && b->count) ? UINT64_MAX
+              : c->now + a->count + 1 + (uint64_t)b->count * ((uint64_t)a->latch + 1);
+        else
+            t = b->cr & CRB_INMODE ? UINT64_MAX : c->now + b->count + 1;
+        if (t < next)
+            next = t;
+    }
+    return next;
+}
+
+/* the same as a cycle count of the virtual clock */
+static uint64_t next_cycle(void)
+{
+    uint64_t next = UINT64_MAX, hz = vclock_cpu_hz();
+
+    for (int i = 0; i < 2; i++) {
+        uint64_t t = cia_next(&s_cia[i]);
+        if (t < next)
+            next = t;
+    }
+    if (next == UINT64_MAX)
+        return next;
+    return next / ECLOCK_HZ * hz + (next % ECLOCK_HZ * hz + ECLOCK_HZ - 1) / ECLOCK_HZ;
+}
+
+/* the running slice was planned without the interrupt that comes next now */
+static void slice_end_early(void)
+{
+    if (vclock_deterministic() && next_cycle() < vclock_slice_end())
+        cut_slice();
+}
+
+void cia_reset(void)
+{
+    memset(s_cia, 0, sizeof(s_cia));
+    for (int i = 0; i < 2; i++)
+        for (int k = 0; k < 2; k++)
+            s_cia[i].t[k].latch = s_cia[i].t[k].count = 0xffff;
+    s_vblank = false;
+    s_slice_cut = false;
+    /* until the ROM has set up its handlers (liblxa may start again) */
+    g_intena &= (uint16_t)~(INTREQ_PORTS | INTREQ_EXTER);
+    g_intreq &= (uint16_t)~(INTREQ_PORTS | INTREQ_EXTER);
+}
+
+void cia_poll(void)
+{
+    cia_sync(&s_cia[0]);
+    cia_sync(&s_cia[1]);
+    irq_update();
+}
+
+bool cia_slice_was_cut(void)
+{
+    bool cut = s_slice_cut;
+    s_slice_cut = false;
+    return cut;
+}
+
+int cia_limit_slice(int cycles)
+{
+    uint64_t next = next_cycle(), now = vclock_cycles();
+
+    if (next == UINT64_MAX || next >= now + (uint64_t)cycles)
+        return cycles;
+    s_slice_cut = true;
+    return next > now ? (int)(next - now) : 1;
+}
+
+void irq_vblank(bool on)
+{
+    s_vblank = on;
+    irq_update();
+}
+
+/* the CPU takes an interrupt: VBlank's request ends with it, a CIA's when
+ * the handler clears INTREQ */
+int cpu_irq_ack(int level)
+{
+   
+    if (level == 3)
+        s_vblank = false;
+    irq_update();
+    return M68K_INT_ACK_AUTOVECTOR;
+}
+
+/* the CIA and register at an address: CIA-A on odd addresses with A12 low,
+ * CIA-B on even ones with A13 low */
+static cia_t *decode(uint32_t address, unsigned *reg)
+{
+    *reg = (address >> 8) & 15;
+    if (*reg < 4 || (*reg > 7 && *reg < 13))
+        return NULL;
+    if ((address & 0x1001) == 0x0001)
+        return &s_cia[0];
+    if ((address & 0x2001) == 0x0000)
+        return &s_cia[1];
+    return NULL;
+}
+
+bool cia_read(uint32_t address, uint8_t *value)
+{
+    unsigned reg;
+    cia_t *c = decode(address, &reg);
+
+    if (!c)
+        return false;
+    cia_sync(c);
+    switch (reg) {
+        case 4: case 6:
+            *value = (uint8_t)c->t[(reg - 4) / 2].count;
+            break;
+        case 5: case 7:
+            *value = (uint8_t)(c->t[(reg - 4) / 2].count >> 8);
+            break;
+        case 13:                /* reading takes the requests away */
+            irq_update();
+            *value = c->request | (c->request & c->mask ? ICR_SETCLR : 0);
+            c->request = 0;
+            slice_end_early();
+            break;
+        default:
+            *value = c->t[reg - 14].cr;
+            break;
+    }
+    return true;
+}
+
+bool cia_write(uint32_t address, uint8_t value)
+{
+    unsigned reg;
+    cia_t *c = decode(address, &reg);
+    cia_timer_t *t;
+
+    if (!c)
+        return false;
+    cia_sync(c);
+    c->now = eclock_now();      /* a timer may start here */
+    switch (reg) {
+        case 4: case 6:
+            t = &c->t[(reg - 4) / 2];
+            t->latch = (uint16_t)((t->latch & 0xff00u) | value);
+            break;
+        case 5: case 7:
+            t = &c->t[(reg - 4) / 2];
+            t->latch = (uint16_t)((t->latch & 0x00ffu) | (value << 8));
+            if (!(t->cr & CR_START)) {
+                t->count = t->latch;
+                if (t->cr & CR_ONESHOT)
+                    t->cr |= CR_START;
+            }
+            break;
+        case 13:
+            if (value & ICR_SETCLR)
+                c->mask |= value & 0x1f;
+            else
+                c->mask &= (uint8_t)~value;
+            break;
+        default:
+            t = &c->t[reg - 14];
+            t->cr = value & (uint8_t)~CR_LOAD;
+            if (value & CR_LOAD)
+                t->count = t->latch;
+            break;
+    }
+    irq_update();
+    slice_end_early();
+    return true;
+}

@@ -1,0 +1,110 @@
+-- ciaa.resource
+timer A = "(free)"
+timer B = "timer.device"
+alarm = "timer.device"
+serial = "keyboard.device"
+flag = "(free)"
+-- ciab.resource
+timer A = "(free)"
+timer B = "(free)"
+alarm = "graphics.library"
+serial = "(free)"
+flag = "disk.resource"
+-- CIA-A timer A
+free
+counter of the stopped timer = 0x00004321
+control register, stopped = 0x00000000
+control register, running = 0x00000001
+continuous: 97..103 interrupts in a second = TRUE
+the counter is not above the latch = TRUE
+half as fast: 48..53 interrupts = TRUE
+1000 Hz: 12 or more seen by a busy loop in one frame = TRUE
+interrupts while disabled = 0
+after Enable() = 1
+AbleICR(0) shows the bit = TRUE
+off after AbleICR(bit) = TRUE
+interrupts with the bit off = 0
+SetICR(0) reports the request = TRUE
+and again = TRUE
+SetICR(bit) returns the old requests = TRUE
+cleared = TRUE
+SetICR(0x80 | bit) with the bit off: interrupts = 0
+after AbleICR(0x80 | bit) = 1
+SetICR(0x80 | bit) with the bit on = 2
+one-shot: started by the high byte = 0x00000009
+one-shot interrupts = 1
+one-shot: control register after = 0x00000008
+one-shot: counter after = 3000
+started again by the control register = 2
+woken by the handler = 5
+the owner is reported = TRUE
+interrupts after RemICRVector() = 0
+-- CIA-A timer B
+owned by the system
+-- CIA-B timer A
+free
+counter of the stopped timer = 0x00004321
+control register, stopped = 0x00000000
+control register, running = 0x00000001
+continuous: 97..103 interrupts in a second = TRUE
+the counter is not above the latch = TRUE
+half as fast: 48..53 interrupts = TRUE
+1000 Hz: 12 or more seen by a busy loop in one frame = TRUE
+interrupts while disabled = 0
+after Enable() = 1
+AbleICR(0) shows the bit = TRUE
+off after AbleICR(bit) = TRUE
+interrupts with the bit off = 0
+SetICR(0) reports the request = TRUE
+and again = TRUE
+SetICR(bit) returns the old requests = TRUE
+cleared = TRUE
+SetICR(0x80 | bit) with the bit off: interrupts = 0
+after AbleICR(0x80 | bit) = 1
+SetICR(0x80 | bit) with the bit on = 2
+one-shot: started by the high byte = 0x00000009
+one-shot interrupts = 1
+one-shot: control register after = 0x00000008
+one-shot: counter after = 3000
+started again by the control register = 2
+woken by the handler = 5
+the owner is reported = TRUE
+RemICRVector() switches the bit off = TRUE
+interrupts after RemICRVector() = 0
+-- CIA-B timer B
+free
+counter of the stopped timer = 0x00004321
+control register, stopped = 0x00000000
+control register, running = 0x00000001
+continuous: 97..103 interrupts in a second = TRUE
+the counter is not above the latch = TRUE
+half as fast: 48..53 interrupts = TRUE
+1000 Hz: 12 or more seen by a busy loop in one frame = TRUE
+interrupts while disabled = 0
+after Enable() = 1
+AbleICR(0) shows the bit = TRUE
+off after AbleICR(bit) = TRUE
+interrupts with the bit off = 0
+SetICR(0) reports the request = TRUE
+and again = TRUE
+SetICR(bit) returns the old requests = TRUE
+cleared = TRUE
+SetICR(0x80 | bit) with the bit off: interrupts = 0
+after AbleICR(0x80 | bit) = 1
+SetICR(0x80 | bit) with the bit on = 2
+one-shot: started by the high byte = 0x00000009
+one-shot interrupts = 1
+one-shot: control register after = 0x00000008
+one-shot: counter after = 3000
+started again by the control register = 2
+woken by the handler = 5
+the owner is reported = TRUE
+RemICRVector() switches the bit off = TRUE
+interrupts after RemICRVector() = 0
+-- CIA-A: B counts A
+timer B is not free
+-- CIA-B: B counts A
+A: 97..103 interrupts = TRUE
+B: 19..21 interrupts (every fifth) = TRUE
+INTENA: CIA-A's level (PORTS) = TRUE
+INTENA: CIA-B's level (EXTER) = TRUE

@@ -14,6 +14,7 @@
 
 #include "lxa_internal.h"
 #include "lxa_vclock.h"
+#include "lxa_cia.h"
 #include <string.h>  /* memcpy */
 
 /*
@@ -163,6 +164,9 @@ static inline uint8_t mread8(uint32_t address)
          */
         if (CIAA_IS_SDR(address))
             return ciaa_read_sdr();
+        uint8_t cia;
+        if (cia_read(address, &cia))
+            return cia;
         DPRINTF (LOG_DEBUG, "lxa: mread8 CIA area 0x%08x -> 0xFF\n", address);
         return 0xff;
     }
@@ -355,12 +359,14 @@ static inline void mwrite8(uint32_t address, uint8_t value)
     }
     else if ((address >= CIA_START) && (address <= CIA_END))
     {
-        /* CIA chip area - ignore writes, we don't emulate CIA hardware */
+        /* CIAs: the timers and the keyboard register; other writes are ignored */
         if (CIAA_IS_SDR(address))
         {
             ciaa_write_sdr(value);
             return;
         }
+        if (cia_write(address, value))
+            return;
         DPRINTF (LOG_DEBUG, "lxa: mwrite8 CIA area 0x%08x <- 0x%02x (ignored)\n", address, value);
     }
     else if ((address >= CUSTOM_START) && (address <= CUSTOM_END))

@@ -294,6 +294,25 @@ __dispatch:
     movem.l  (a5), d0-d7/a0-a6                      | restore regs
     rte                                             | this should return to ThisTask now
 
+    /*
+     * CIA interrupts (Phase 279): A at level 2, B at level 6.
+     */
+    .global _handleIRQ2
+    .global _handleIRQ6
+
+_handleIRQ2:
+    movem.l     d0-d2/a0-a2/a6, -(sp)           | the registers _irq_exit restores
+    clr.l       -(sp)
+    bra.s       1f
+
+_handleIRQ6:
+    movem.l     d0-d2/a0-a2/a6, -(sp)
+    pea         1.w
+1:  jsr         __exec_CIAInterrupt
+    addq.l      #4, sp
+    move.l      4, a6
+    bra         _irq_exit
+
     .global _handleIRQ3
 
 _handleIRQ3:
@@ -351,6 +370,7 @@ _handleIRQ3:
     bset        #SFF_QuantumOver, SysFlags(a6)      | set QuantumOver bit SysFlags(a6) for scheduler
 
 2:
+_irq_exit:
     /*
      * Reschedule only on the way back to user mode, as exec does: an
      * interrupt that hit supervisor code (_exec_Dispatch building the

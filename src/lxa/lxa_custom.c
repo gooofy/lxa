@@ -704,8 +704,7 @@ void _handle_custom_write (uint16_t reg, uint16_t value)
                     (g_pending_irq & (1 << 3)))
                 {
                     g_pending_irq &= ~(1 << 3);
-                    m68k_set_irq(0);    /* Musashi edge-trigger: lower first */
-                    m68k_set_irq(3);
+                    irq_vblank(true);
                 }
             }
             else
@@ -713,6 +712,7 @@ void _handle_custom_write (uint16_t reg, uint16_t value)
                 /* Clear bits */
                 g_intena &= ~(value & 0x7fff);
             }
+            irq_update();
 
             DPRINTF (LOG_DEBUG, "lxa: _handle_custom_write -> INTENA=0x%04x\n", g_intena);
 
@@ -750,6 +750,7 @@ void _handle_custom_write (uint16_t reg, uint16_t value)
             {
                 g_intreq &= ~(value & 0x7fff);
             }
+            irq_update();
             DPRINTF (LOG_DEBUG, "lxa: _handle_custom_write -> INTREQ=0x%04x\n", g_intreq);
             break;
         }

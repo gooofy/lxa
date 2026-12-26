@@ -1646,6 +1646,7 @@ int main(int argc, char **argv, char **envp)
     /* Phase 201: time model */
     vclock_config_t vcfg = { .deterministic = deterministic };
     vclock_init(&vcfg);
+    cia_reset();
     lxa_coverage_init();
     lxa_relay_init_from_env();
     lxa_override_init();
@@ -1729,19 +1730,11 @@ int main(int argc, char **argv, char **envp)
 
         if ((g_pending_irq & (1 << 3)) && (g_intena & INTENA_MASTER) && (g_intena & INTENA_VBLANK))
         {
-            /* Clear pending flag and trigger interrupt.
-             *
-             * Phase 108c: Pulse the IRQ line (lower then raise) so Musashi
-             * recognises a fresh edge.  Without this, consecutive VBlanks
-             * at the same level are silently ignored because Musashi treats
-             * same-level interrupts as edge-triggered.  This was already
-             * fixed in lxa_run_cycles() (Phase 105) but the main interactive
-             * loop was still missing the pulse, causing buttons in apps like
-             * SysInfo to appear unresponsive in SDL mode. */
             g_pending_irq &= ~(1 << 3);
-            m68k_set_irq(0);
-            m68k_set_irq(3);
+            irq_vblank(true);
         }
+
+        cia_poll();
 
         /*
          * Execute a batch of instructions. The batch size is chosen to be
@@ -1751,7 +1744,7 @@ int main(int argc, char **argv, char **envp)
          */
         if (deterministic)
         {
-            vclock_execute((int)vclock_cycles_to_next_frame());
+            vclock_execute(cia_limit_slice((int)vclock_cycles_to_next_frame()));
             if (vclock_frame_due())
             {
                 g_pending_irq |= (1 << 3);

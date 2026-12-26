@@ -1,0 +1,38 @@
+/*
+ * lxa_cia.h - CIA timers and the CPU's interrupt line (see lxa_cia.c)
+ */
+
+#ifndef LXA_CIA_H
+#define LXA_CIA_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+/* INTENA/INTREQ bits of the two CIAs */
+#define INTREQ_PORTS    0x0008u         /* CIA-A, level 2 */
+#define INTREQ_EXTER    0x2000u         /* CIA-B, level 6 */
+
+void cia_reset(void);
+
+/* a timer or interrupt register at this address?  Anything else is left to
+ * the caller (false) */
+bool cia_read(uint32_t address, uint8_t *value);
+bool cia_write(uint32_t address, uint8_t value);
+
+/* Bring the timers up to date and set the interrupt line, at the start of a
+ * slice. */
+void cia_poll(void);
+
+/* Set the CPU's interrupt line; INTENA or INTREQ changed. */
+void irq_update(void);
+
+/* The VBlank interrupt (level 3) wants the CPU, or no longer does. */
+void irq_vblank(bool on);
+
+/* Deterministic clock: `cycles`, or less when an enabled timer interrupts
+ * before. */
+int  cia_limit_slice(int cycles);
+/* Did the last slice end early for a CIA?  (Asking resets it.) */
+bool cia_slice_was_cut(void);
+
+#endif /* LXA_CIA_H */

@@ -668,8 +668,7 @@ int op_illg(int level)
                 (g_intena & INTENA_MASTER) && (g_intena & INTENA_VBLANK))
             {
                 g_pending_irq &= ~(1 << 3);
-                m68k_set_irq(0);    /* Musashi edge-trigger: lower first */
-                m68k_set_irq(3);
+                irq_vblank(true);
             }
             
             /* Phase 201: real-time mode sleeps 1 ms.  On the virtual clock
@@ -682,6 +681,8 @@ int op_illg(int level)
                 uint32_t ready_head = m68k_read_memory_32(sb + EXECBASE_TASKREADY);
                 bool system_idle = ready_head == sb + EXECBASE_TASKREADY + 4;
                 vclock_idle(system_idle);
+                if (!vclock_deterministic())
+                    cia_poll();     /* it slept: a slice lasts long while idle */
             }
 
             /* An idle system runs few cycles: back to the main loop, or what
