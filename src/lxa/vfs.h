@@ -24,8 +24,9 @@ const char *vfs_device_of_volume(const char *volume);   /* NULL: not a volume na
 /*
  * Phase 3: Automatic Environment Setup
  * 
- * Check if ~/.lxa exists and create it with the default structure if not.
- * Returns the path to the lxa home directory.
+ * Check if ~/.lxa exists and create it with the default structure if not;
+ * bring its system files up to date.  Many lxa may do this at once.
+ * False (and a message) when there is no home and none can be made.
  * 
  * Structure created:
  *   ~/.lxa/

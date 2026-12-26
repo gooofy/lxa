@@ -1,3 +1,6 @@
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE         /* nftw() */
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -7,6 +10,10 @@
 #include <errno.h>
 #include <limits.h>
 #include <pwd.h>
+#include <fcntl.h>
+#include <ftw.h>
+#include <sys/file.h>
+#include <time.h>
 #include "vfs.h"
 #include "lxa_hostpath.h"
 #include "lxa_override.h"
@@ -650,19 +657,32 @@ bool vfs_has_sys_drive(void)
     return false;
 }
 
+/* what went wrong first while files were being set up (an errno value) */
+static int g_setup_error;
+
+static bool setup_failed(const char *what, const char *path)
+{
+    if (!g_setup_error)
+        g_setup_error = errno ? errno : EIO;
+    DPRINTF(LOG_ERROR, "vfs: %s %s: %s\n", what, path, strerror(errno));
+    return false;
+}
+
 /* Create a directory if it doesn't exist */
 static bool ensure_dir(const char *path)
 {
     struct stat st;
     if (stat(path, &st) == 0) {
-        return S_ISDIR(st.st_mode);
+        if (S_ISDIR(st.st_mode))
+            return true;
+        errno = ENOTDIR;
+        return setup_failed("no directory:", path);
     }
-    if (mkdir(path, 0755) == 0) {
+    if (mkdir(path, 0755) == 0 || errno == EEXIST) {
         DPRINTF(LOG_INFO, "vfs: created directory %s\n", path);
         return true;
     }
-    DPRINTF(LOG_ERROR, "vfs: failed to create directory %s: %s\n", path, strerror(errno));
-    return false;
+    return setup_failed("failed to create directory", path);
 }
 
 /* Write a text file if it doesn't exist */
@@ -675,26 +695,26 @@ static bool write_file_if_missing(const char *path, const char *content)
     }
     
     FILE *f = fopen(path, "w");
-    if (!f) {
-        DPRINTF(LOG_ERROR, "vfs: failed to create %s: %s\n", path, strerror(errno));
-        return false;
-    }
+    if (!f)
+        return setup_failed("failed to create", path);
     
-    fputs(content, f);
-    fclose(f);
+    bool ok = fputs(content, f) >= 0;
+    if (fclose(f) != 0 || !ok)
+        return setup_failed("failed to write", path);
     DPRINTF(LOG_INFO, "vfs: created %s\n", path);
     return true;
 }
 
-/* Copy a file from source to destination (optionally force overwrite) */
-static bool copy_file_ex(const char *src_path, const char *dst_path, bool force)
+/* The fraction of a second in the time stamp of the system files lxa has
+ * installed: a file with another one was changed, or put there, by the user
+ * (or by an lxa before Phase 276). */
+#define INSTALLED_NSEC 276276276
+
+static bool copy_file(const char *src_path, const char *dst_path)
 {
-    struct stat st;
-    if (!force && stat(dst_path, &st) == 0) {
-        /* Destination already exists and we're not forcing */
-        return true;
-    }
-    
+    char buf[8192];
+    size_t n;
+    bool ok = true;
     FILE *src = fopen(src_path, "rb");
     if (!src) {
         DPRINTF(LOG_DEBUG, "vfs: source file not found: %s\n", src_path);
@@ -703,32 +723,115 @@ static bool copy_file_ex(const char *src_path, const char *dst_path, bool force)
     
     FILE *dst = fopen(dst_path, "wb");
     if (!dst) {
-        DPRINTF(LOG_ERROR, "vfs: failed to create %s: %s\n", dst_path, strerror(errno));
+        setup_failed("failed to create", dst_path);
         fclose(src);
         return false;
     }
     
-    char buf[8192];
-    size_t n;
-    while ((n = fread(buf, 1, sizeof(buf), src)) > 0) {
-        if (fwrite(buf, 1, n, dst) != n) {
-            DPRINTF(LOG_ERROR, "vfs: failed to write to %s\n", dst_path);
-            fclose(src);
-            fclose(dst);
-            return false;
-        }
-    }
-    
+    while (ok && (n = fread(buf, 1, sizeof(buf), src)) > 0)
+        ok = fwrite(buf, 1, n, dst) == n;
+    ok = !ferror(src) && ok;
     fclose(src);
-    fclose(dst);
-    DPRINTF(LOG_INFO, "vfs: copied %s -> %s\n", src_path, dst_path);
+    if (fclose(dst) != 0 || !ok) {
+        setup_failed("failed to write", dst_path);
+        unlink(dst_path);
+        return false;
+    }
     return true;
 }
 
-/* Copy a file from source to destination (don't overwrite existing) */
-static bool copy_file(const char *src_path, const char *dst_path)
+/* Install a system file.  It is there completely or not at all: another lxa
+ * may be loading the old one. */
+static bool install_file(const char *src_path, const char *dst_path)
 {
-    return copy_file_ex(src_path, dst_path, false);
+    char tmp_path[PATH_MAX];
+    const char *slash = strrchr(dst_path, '/');
+    int n = snprintf(tmp_path, sizeof(tmp_path), "%.*s/.%s.%d", (int)(slash - dst_path), dst_path, slash + 1,
+                     (int)getpid());
+
+    if (n < 0 || (size_t)n >= sizeof(tmp_path)) {
+        errno = ENAMETOOLONG;
+        return setup_failed("failed to create", dst_path);
+    }
+    if (!copy_file(src_path, tmp_path))
+        return false;
+
+    struct timespec now[2];
+    clock_gettime(CLOCK_REALTIME, &now[0]);
+    now[0].tv_nsec = INSTALLED_NSEC;
+    now[1] = now[0];
+    /* executable, if it is a command; some file systems cannot do either */
+    if (chmod(tmp_path, 0755) != 0 || utimensat(AT_FDCWD, tmp_path, now, 0) != 0)
+        DPRINTF(LOG_DEBUG, "vfs: no mode or time for %s: %s\n", dst_path, strerror(errno));
+    if (rename(tmp_path, dst_path) != 0) {
+        setup_failed("failed to install", dst_path);
+        unlink(tmp_path);
+        return false;
+    }
+    DPRINTF(LOG_INFO, "vfs: installed %s\n", dst_path);
+    return true;
+}
+
+static bool same_content(const char *path_a, const char *path_b)
+{
+    char a[4096], b[4096];
+    size_t n = 0;
+    FILE *fa = fopen(path_a, "rb"), *fb = fopen(path_b, "rb");
+    bool same = fa && fb;
+
+    while (same && (n = fread(a, 1, sizeof(a), fa)) > 0)
+        same = fread(b, 1, n, fb) == n && memcmp(a, b, n) == 0;
+    same = same && fgetc(fb) == EOF && !ferror(fa) && !ferror(fb);
+    if (fa)
+        fclose(fa);
+    if (fb)
+        fclose(fb);
+    return same;
+}
+
+static int  g_kept;                 /* files of the user's that were replaced */
+static char g_kept_first[PATH_MAX];
+
+/* Before `path` (below the lxa home) is replaced by src_path: what the user
+ * may have changed goes to the drawer `replaced`.  False when that is not
+ * possible; then it stays where it is. */
+static bool keep_user_file(const char *src_path, const char *path)
+{
+    char kept[PATH_MAX];
+    struct stat st;
+    size_t home_len = strlen(g_lxa_home);
+    int n;
+
+    if (lstat(path, &st) != 0 || !S_ISREG(st.st_mode) ||
+#ifdef __APPLE__
+        st.st_mtimespec.tv_nsec == INSTALLED_NSEC ||
+#else
+        st.st_mtim.tv_nsec == INSTALLED_NSEC ||
+#endif
+        same_content(src_path, path))
+        return true;
+
+    n = snprintf(kept, sizeof(kept), "%s/replaced%s", g_lxa_home, path + home_len);
+    if (n < 0 || (size_t)n >= sizeof(kept) - 12)
+        return false;
+    for (char *p = kept + home_len + 1; (p = strchr(p, '/')); p++) {
+        *p = 0;
+        bool ok = ensure_dir(kept);
+        *p = '/';
+        if (!ok)
+            return false;
+    }
+    for (int i = 1; link(path, kept) != 0; i++) {
+        if (errno != EEXIST) {          /* a file system without links */
+            if (access(kept, F_OK) != 0 && copy_file(path, kept))
+                break;
+            return setup_failed("failed to keep", path);
+        }
+        snprintf(kept + n, sizeof(kept) - (size_t)n, ".%d", i);
+    }
+    if (g_kept++ == 0)
+        snprintf(g_kept_first, sizeof(g_kept_first), "%s", kept);
+    return true;
 }
 
 /* Check if source file is different from destination (needs update) */
@@ -754,16 +857,6 @@ static bool needs_update(const char *src_path, const char *dst_path)
     }
     
     return false;
-}
-
-/* Update a file if the source is different (newer or different size) */
-static bool update_file_if_changed(const char *src_path, const char *dst_path)
-{
-    if (needs_update(src_path, dst_path)) {
-        DPRINTF(LOG_INFO, "vfs: updating %s\n", dst_path);
-        return copy_file_ex(src_path, dst_path, true);
-    }
-    return true;
 }
 
 /* Copy system template files from installation directory */
@@ -823,9 +916,7 @@ static bool copy_system_template(const char *data_dir, const char *system_dir)
                     
                     struct stat fst;
                     if (stat(src_file, &fst) == 0 && S_ISREG(fst.st_mode)) {
-                        copy_file(src_file, dst_file);
-                        /* Make executable if it's a command */
-                        chmod(dst_file, 0755);
+                        install_file(src_file, dst_file);
                     }
                 }
                 closedir(subdir);
@@ -1021,18 +1112,15 @@ static int update_directory_files(const char *src_dir, const char *dst_dir)
                         strcmp(de->d_name, entry->d_name) != 0) {
                         char old_file[PATH_MAX];
                         n = snprintf(old_file, sizeof(old_file), "%s/%s", dst_dir, de->d_name);
-                        if (n > 0 && (size_t)n < sizeof(old_file))
+                        if (n > 0 && (size_t)n < sizeof(old_file) && keep_user_file(src_file, old_file))
                             unlink(old_file);
                     }
                 }
                 closedir(ddir);
             }
-            if (needs_update(src_file, dst_file)) {
-                if (update_file_if_changed(src_file, dst_file)) {
-                    chmod(dst_file, 0755);
-                    updated_count++;
-                }
-            }
+            if (needs_update(src_file, dst_file) && keep_user_file(src_file, dst_file) &&
+                install_file(src_file, dst_file))
+                updated_count++;
         } else if (stat(src_file, &st) == 0 && S_ISDIR(st.st_mode) && strstr(src_dir, "/Libs")) {
             /* LIBS: subdirectories such as Libs/gadgets (the gadget classes) */
             updated_count += update_directory_files(src_file, dst_file);
@@ -1110,29 +1198,38 @@ static void update_system_binaries(void)
     }
 }
 
-bool vfs_setup_environment(void)
+/* Bring the system files of an existing home up to date, one lxa at a time
+ * (make -j starts many). */
+static void update_home(void)
 {
-    if (!g_lxa_home[0]) {
-        DPRINTF(LOG_ERROR, "vfs: lxa home directory not set\n");
-        return false;
-    }
-    
-    /* Check if LXA_PREFIX already exists */
-    struct stat st;
-    if (stat(g_lxa_home, &st) == 0 && S_ISDIR(st.st_mode)) {
-        DPRINTF(LOG_DEBUG, "vfs: lxa home directory %s already exists\n", g_lxa_home);
-        
-        /* Ensure new directories exist for existing installations */
-        char path[PATH_MAX];
-        if (make_path(path, sizeof(path), "/System/Fonts")) ensure_dir(path);
-        if (make_path(path, sizeof(path), "/System/Prefs")) ensure_dir(path);
-        if (make_path(path, sizeof(path), "/System/Prefs/Env-Archive")) ensure_dir(path);
+    char path[PATH_MAX];
+    int fd = open(g_lxa_home, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
 
-        /* Check for and apply any updates to system binaries */
-        update_system_binaries();
-        return true;
-    }
-    
+    /* without a lock (some network file systems) every file is still replaced
+     * as a whole */
+    if (fd >= 0)
+        while (flock(fd, LOCK_EX) != 0 && errno == EINTR)
+            ;
+
+    /* Ensure new directories exist for existing installations */
+    if (make_path(path, sizeof(path), "/System/Fonts")) ensure_dir(path);
+    if (make_path(path, sizeof(path), "/System/Prefs")) ensure_dir(path);
+    if (make_path(path, sizeof(path), "/System/Prefs/Env-Archive")) ensure_dir(path);
+
+    /* Check for and apply any updates to system binaries */
+    update_system_binaries();
+    if (fd >= 0)
+        close(fd);
+    if (g_kept == 1)
+        lxa_error("updated a system file that you may have changed; the old one is kept as %s", g_kept_first);
+    else if (g_kept)
+        lxa_error("updated %d system files that you may have changed; the old ones are kept, the first as %s",
+                  g_kept, g_kept_first);
+}
+
+/* Fill g_lxa_home, which is to get the name `home` */
+static bool create_home(const char *home)
+{
     /* Create the directory structure */
     if (!ensure_dir(g_lxa_home)) return false;
     
@@ -1217,7 +1314,7 @@ bool vfs_setup_environment(void)
         "[display]\n"
         "# Track each Intuition window as a separate host window by default\n"
         "rootless_mode = true\n",
-        g_lxa_home);
+        home);
     
     if (!write_file_if_missing(path, config_content)) return false;
     
@@ -1245,8 +1342,57 @@ bool vfs_setup_environment(void)
     
     if (!write_file_if_missing(path, startup_content)) return false;
     
-    lxa_error("first run: created %s (settings: config.ini)", g_lxa_home);
-    return true;
+    return g_setup_error == 0;
+}
+
+static int remove_entry(const char *path, const struct stat *st, int type, struct FTW *ftw)
+{
+    (void)st; (void)type; (void)ftw;
+    return remove(path);
+}
+
+bool vfs_setup_environment(void)
+{
+    char home[PATH_MAX];
+    struct stat st;
+    size_t len;
+    int n;
+
+    if (!g_lxa_home[0]) {
+        DPRINTF(LOG_ERROR, "vfs: lxa home directory not set\n");
+        return false;
+    }
+    if (stat(g_lxa_home, &st) == 0 && S_ISDIR(st.st_mode)) {
+        update_home();
+        return true;
+    }
+
+    /* The first run.  Others may start at the same moment (make -j): the
+     * home is made under another name and is there at once, complete.  Who
+     * comes second uses the first one's. */
+    snprintf(home, sizeof(home), "%s", g_lxa_home);
+    for (len = strlen(home); len > 1 && home[len - 1] == '/'; len--)
+        home[len - 1] = 0;
+    n = snprintf(g_lxa_home, sizeof(g_lxa_home), "%s.tmp-%d", home, (int)getpid());
+    g_setup_error = 0;
+    errno = ENAMETOOLONG;
+    bool ok = n > 0 && (size_t)n < sizeof(g_lxa_home) && create_home(home);
+    int error = g_setup_error ? g_setup_error : errno;
+    bool first = ok && rename(g_lxa_home, home) == 0;
+    if (ok && !first)
+        error = errno;
+    if (!first && n > 0 && (size_t)n < sizeof(g_lxa_home))
+        nftw(g_lxa_home, remove_entry, 16, FTW_DEPTH | FTW_PHYS);
+    snprintf(g_lxa_home, sizeof(g_lxa_home), "%s", home);
+
+    if (first) {
+        lxa_error("first run: created %s (settings: config.ini)", g_lxa_home);
+        return true;
+    }
+    if (stat(g_lxa_home, &st) == 0 && S_ISDIR(st.st_mode))
+        return true;
+    lxa_error("cannot create %s: %s", g_lxa_home, strerror(error));
+    return false;
 }
 
 /*
