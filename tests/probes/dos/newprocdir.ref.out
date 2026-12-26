@@ -1,0 +1,24 @@
+no tag
+  current directory = 1
+  the parent's = 1
+  a lock of its own = 1
+  home directory = 1
+  a lock of its own = 1
+NP_CurrentDir 0
+  current directory = 0
+  the parent's = 0
+  a lock of its own = 1
+  home directory = 1
+  a lock of its own = 1
+NP_HomeDir 0
+  current directory = 1
+  the parent's = 1
+  a lock of its own = 1
+  home directory = 0
+  a lock of its own = 1
+Ram Disk:newprocdir
+System("CD") = 0
+exclusive lock afterwards = 1
+SYS:
+exclusive: System("CD") = 0
+deleted = 1

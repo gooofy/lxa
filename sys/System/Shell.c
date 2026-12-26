@@ -628,6 +628,8 @@ static LONG cmd_cd(char *args, const char *name)
     if (!a[0]) {
         if (NameFromLock(me->pr_CurrentDir, (STRPTR)buf, sizeof(buf)))
             out_fmt("%s\n", buf);
+        else if (!me->pr_CurrentDir)        /* probe dos/newprocdir */
+            out_fmt("%s\n", "SYS:");
     } else {
         BPTR lock = Lock((STRPTR)a[0], SHARED_LOCK);
         struct FileInfoBlock *fib = AllocDosObject(DOS_FIB, NULL);

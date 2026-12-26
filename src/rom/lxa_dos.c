@@ -181,6 +181,7 @@ struct lxa_dos_exit_cleanup
     char *args;
     BPTR close_input;
     BPTR close_output;
+    BOOL unlock_current, unlock_home;
     LONG *result_ptr;
     /* Optional user-supplied NP_ExitCode/NP_ExitData chained after our
      * internal cleanup runs. NULL when no user callback was requested. */
@@ -634,12 +635,17 @@ static const char *resolve_path_from(BPTR curdir, const char *name, char *resolv
     
     /* Get current directory path */
     char curdir_path[256];
-    if (!NameFromLock(curdir, (STRPTR)curdir_path, sizeof(curdir_path))) {
-        return name;  /* Can't get current dir path, use original */
+    int cur_len = 0;
+
+    if (NameFromLock(curdir, (STRPTR)curdir_path, sizeof(curdir_path)))
+        cur_len = strlen(curdir_path);
+    /* A name that does not fit, or a directory without one: no object has
+     * the name (error 205).  A part of it, or the name alone, would mean
+     * another object, the latter one in SYS:. */
+    if (!cur_len || cur_len + strlen(name) > 254) {
+        strcpy(resolved, "SYS::/?");
+        return resolved;
     }
-    
-    int cur_len;
-    for (cur_len = 0; curdir_path[cur_len]; cur_len++);
     
     /* Handle leading slashes - each '/' means "go up one level" */
     int up_count = 0;
@@ -2042,39 +2048,55 @@ static LONG lxa_dos_raw_seek(struct FileHandle *fh, LONG position, LONG mode)
 }
 
 /* Buffered output goes through dos buffers on AmigaOS 3.1 and sends no
- * packet per call, so a successful call leaves IoErr() alone (unlike a
- * plain Write(), whose packet resets it). */
+ * packet per call, so a call leaves IoErr() alone (unlike a plain Write(),
+ * whose packet sets it), also when the disk is full. */
 static LONG lxa_dos_buffered_write(struct DosLibrary *DOSBase, BPTR fh, CONST APTR buf, LONG len)
 {
     LONG saved = IoErr();
     LONG result = _dos_Write(DOSBase, fh, buf, len);
-    if (result >= 0)
-        SetIoErr(saved);
+    SetIoErr(saved);
     return result;
 }
 
-/* write out pending output; FALSE on a write error */
+/* write out pending output; FALSE on a write error: then it stays in the
+ * buffer, and IoErr() is as before (AmigaOS 3.1) */
 static BOOL lxa_dos_wflush(struct DosLibrary *DOSBase, BPTR fh, struct lxa_dos_buffer_state *state)
 {
-    LONG n;
-
     if (!state || !(state->flags & LXA_DOS_BF_WRITE))
         return TRUE;
-    n = state->pos;
-    state->pos = 0;
-    state->end = 0;
-    state->flags &= ~LXA_DOS_BF_WRITE;
-    if (n > 0 && state->buffer)
+    if (state->pos > 0 && state->buffer)
     {
-        LONG r = lxa_dos_buffered_write(DOSBase, fh, state->buffer, n);
-        if (r != n)
+        LONG n = lxa_dos_buffered_write(DOSBase, fh, state->buffer, state->pos);
+
+        if (n != state->pos)
         {
-            if (r >= 0)
-                SetIoErr(ERROR_DISK_FULL);
+            /* what the disk still took is not written again */
+            if (n > 0)
+            {
+                LONG i;
+
+                for (i = n; i < state->pos; i++)
+                    state->buffer[i - n] = state->buffer[i];
+                state->pos -= n;
+            }
             return FALSE;
         }
     }
+    state->pos = 0;
+    state->end = 0;
+    state->flags &= ~LXA_DOS_BF_WRITE;
     return TRUE;
+}
+
+/* ... and forget what cannot be written: the buffer gets another use */
+static void lxa_dos_wdrain(struct DosLibrary *DOSBase, BPTR fh, struct lxa_dos_buffer_state *state)
+{
+    if (!lxa_dos_wflush(DOSBase, fh, state))
+    {
+        state->pos = 0;
+        state->end = 0;
+        state->flags &= ~LXA_DOS_BF_WRITE;
+    }
 }
 
 /* characters read ahead but not consumed yet */
@@ -2139,7 +2161,7 @@ static LONG lxa_dos_read_single_byte(struct DosLibrary *DOSBase, BPTR fh, struct
     /* reading shows the output still pending on the handle (AmigaOS 3.1:
      * a prompt is visible while the console waits for input) */
     if (state->flags & LXA_DOS_BF_WRITE)
-        lxa_dos_wflush(DOSBase, fh, state);
+        lxa_dos_wdrain(DOSBase, fh, state);
 
     if (state->pos < state->end)
     {
@@ -2272,7 +2294,7 @@ static LONG lxa_dos_buffer_state_setvbuf(struct DosLibrary *DOSBase, struct File
     }
 
     /* pending output is written, read-ahead data given back */
-    lxa_dos_wflush(DOSBase, MKBADDR(fh), state);
+    lxa_dos_wdrain(DOSBase, MKBADDR(fh), state);
     lxa_dos_rdiscard(fh, state, TRUE);
 
     if (size >= 0)
@@ -5613,8 +5635,9 @@ LONG _dos_Flush ( register struct DosLibrary * __dos_a6 __asm("a6"),
         struct lxa_dos_buffer_state *state = lxa_dos_buffer_state_from_fh(fhp);
         if (state)
         {
+            /* DOSTRUE also when the disk is full (AmigaOS 3.1) */
             if (!lxa_dos_wflush(DOSBase, fh, state))
-                return DOSFALSE;
+                return DOSTRUE;
             lxa_dos_rdiscard(fhp, state, TRUE);
         }
     }
@@ -6772,6 +6795,7 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
            outp      =          GetTagData(NP_Output   , outp                 , tags);
     char  *args      = (char*)  GetTagData(NP_Arguments, (ULONG)NULL          , tags);
     BPTR   curdir    =          GetTagData(NP_CurrentDir, 0                   , tags);
+    BPTR   homedir   =          GetTagData(NP_HomeDir  , 0                    , tags);
     BOOL   hasWindowPtrTag = tag_exists(NP_WindowPtr, tags);
     APTR   userExitCode = (APTR)GetTagData(NP_ExitCode, (ULONG)NULL            , tags);
     LONG   userExitData =       GetTagData(NP_ExitData, 0                      , tags);
@@ -6807,7 +6831,12 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
         args = nargs;
     }
 
-    if (freeSeglist || args || closeInput || closeOutput || userExitCode)
+    /* without a tag the child gets copies of its creator's directories, which
+     * go when it ends (AmigaOS 3.1, probe dos/newprocdir) */
+    BOOL copyCurrent = IS_PROCESS(me) && me->pr_CurrentDir && !tag_exists(NP_CurrentDir, tags);
+    BOOL copyHome    = IS_PROCESS(me) && me->pr_HomeDir && !tag_exists(NP_HomeDir, tags);
+
+    if (freeSeglist || args || closeInput || closeOutput || userExitCode || copyCurrent || copyHome)
     {
         cleanup = (struct lxa_dos_exit_cleanup *)AllocVec(sizeof(*cleanup), MEMF_CLEAR | MEMF_PUBLIC);
         if (!cleanup)
@@ -6824,6 +6853,8 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
         cleanup->close_output = closeOutput ? outp : 0;
         cleanup->user_exit_code = userExitCode;
         cleanup->user_exit_data = userExitData;
+        cleanup->unlock_current = copyCurrent;
+        cleanup->unlock_home = copyHome;
     }
 
     // create process
@@ -6832,6 +6863,11 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
 
     if (!process)
         return NULL;
+
+    if (copyCurrent)
+        curdir = DupLock(me->pr_CurrentDir);
+    if (copyHome)
+        homedir = DupLock(me->pr_HomeDir);
 
     U_prepareProcess (process, initpc, 0, stackSize, args);
 
@@ -6852,6 +6888,10 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
             // Note: process is on tc_MemEntry, will be cleaned up by RemTask eventually,
             // but since we haven't added it to TaskReady yet, we need to free it manually
             U_freeTask (&process->pr_Task);
+            if (copyCurrent)
+                UnLock(curdir);
+            if (copyHome)
+                UnLock(homedir);
             if (cleanup)
                 FreeVec(cleanup);
             if (args)
@@ -6894,6 +6934,7 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
     process->pr_CIS = inp;
     process->pr_COS = outp;
     process->pr_CurrentDir = curdir;
+    process->pr_HomeDir = homedir;
     process->pr_ExitCode = cleanup ? (APTR)lxa_dos_process_exit_cleanup : NULL;
     process->pr_ExitData = (LONG)cleanup;
 
@@ -7617,7 +7658,6 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
      * (AmigaOS 3.1 reports 32768 there) */
     if (via_shell && stackSize < 32768)
         stackSize = 32768;
-    BPTR curDir = 0;
     BOOL asynch = GetTagData(SYS_Asynch, FALSE, tags);
     APTR childWindowPtr = NULL;
 
@@ -7625,10 +7665,6 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
     if (IS_PROCESS(me)) {
         if (!input) input = me->pr_CIS;
         if (!output) output = me->pr_COS;
-        /* Pass current directory to child if parent has one */
-        if (me->pr_CurrentDir) {
-            curDir = DupLock(me->pr_CurrentDir);
-        }
 
         childWindowPtr = asynch ? NULL : me->pr_WindowPtr;
     }
@@ -7657,7 +7693,6 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
         { NP_CloseInput, FALSE },
         { NP_CloseOutput, FALSE },
         { NP_Arguments, (ULONG)args },
-        { NP_CurrentDir, (ULONG)curDir },
         { NP_WindowPtr, (ULONG)childWindowPtr },
         { blk ? NP_ExitCode : TAG_IGNORE, (ULONG)lxa_dos_runcommand_exit_cleanup },
         { blk ? NP_ExitData : TAG_IGNORE, (ULONG)blk },
@@ -9441,6 +9476,21 @@ static void lxa_dos_process_exit_cleanup(LONG return_code, LONG exit_data)
 
     if (cleanup->args)
         FreeVec(cleanup->args);
+
+    {
+        struct Process *me = (struct Process *)FindTask(NULL);
+
+        if (cleanup->unlock_current)
+        {
+            UnLock(me->pr_CurrentDir);
+            me->pr_CurrentDir = 0;
+        }
+        if (cleanup->unlock_home)
+        {
+            UnLock(me->pr_HomeDir);
+            me->pr_HomeDir = 0;
+        }
+    }
 
     if (cleanup->seglist)
         _dos_UnLoadSeg(DOSBase, cleanup->seglist);
