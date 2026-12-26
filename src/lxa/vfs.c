@@ -15,6 +15,7 @@
 #include <sys/file.h>
 #include <time.h>
 #include "vfs.h"
+#include "lxa_cli.h"
 #include "lxa_hostpath.h"
 #include "lxa_override.h"
 #include "util.h"
@@ -1230,9 +1231,13 @@ static void update_home(void)
 
     /* without a lock (some network file systems) every file is still replaced
      * as a whole */
-    if (fd >= 0)
-        while (flock(fd, LOCK_EX) != 0 && errno == EINTR)
-            ;
+    while (fd >= 0 && flock(fd, LOCK_EX | LOCK_NB) != 0 && (errno == EWOULDBLOCK || errno == EINTR)) {
+        if (lxa_cli_must_end()) {       /* it does, before it runs anything */
+            close(fd);
+            return;
+        }
+        usleep(5000);
+    }
 
     /* Ensure new directories exist for existing installations */
     if (make_path(path, sizeof(path), "/System/Fonts")) ensure_dir(path);

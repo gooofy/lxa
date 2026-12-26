@@ -70,3 +70,9 @@ void util_init(void)
 {
     /* Stub: do nothing in unit tests */
 }
+
+/* lxa_cli.c: no signals here */
+bool lxa_cli_must_end(void)
+{
+    return false;
+}

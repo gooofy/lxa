@@ -3,6 +3,7 @@ subprocess, what comes out of stdout, stderr and the exit code is compared
 to the byte."""
 
 import contextlib
+import fcntl
 import os
 import pty
 import resource
@@ -410,6 +411,22 @@ class CliTest(unittest.TestCase):
         self.assertEqual([name for name in os.listdir(commands) if name.startswith(".")], [])
         self.assertRegex(self.together(home, 1), rb"\Alxa: updated a system file [^\n]*C/Avail\n\Z")
         self.assertEqual(os.listdir(home + "/.lxa/replaced/System/C"), ["Avail"])
+
+    def test_a_signal_while_another_lxa_updates(self):
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            fd = os.open(self.home + "/.lxa", os.O_RDONLY)
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX)
+                p = subprocess.Popen([LXA, "Type", "hello.txt"], cwd=self.dir, env=self.env,
+                                     stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
+                self.addCleanup(p.communicate)
+                self.addCleanup(p.kill)
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    p.wait(0.5)
+                p.send_signal(sig)
+                self.assertEqual(p.wait(5), 128 + sig)
+            finally:
+                os.close(fd)
 
     @unittest.skipIf(os.geteuid() == 0, "root may write everywhere")
     def test_a_home_that_cannot_be_written(self):
