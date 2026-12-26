@@ -2,6 +2,7 @@
 # rating of FinalWriter_D from it.  Window title from the discovery twin run.
 name: app-finalwriter-d
 app: {manifest: FinalWriter_D}
+fonts: none        # what it shows needs none of the Workbench 3.1 fonts
 steps:
   - launch
   - wait_window: {title: "Final Writer", timeout: 30000}

@@ -11,7 +11,8 @@ A scenario is one YAML file, executed unchanged on both backends:
                                         # only with coverage: workflow
     fonts: wb31                         # optional: lxa gets the reference's
                                         # Workbench 3.1 FONTS: (user-supplied
-                                        # media, never committed)
+                                        # media, never committed); none: not,
+                                        # whatever the app's manifest says
     prefs: tests/prefs/fontpal          # optional: *.prefs files installed as
                                         # ENVARC:Sys (reference, applied by its
                                         # boot-time IPrefs) / ENV:Sys (lxa,
@@ -23,6 +24,8 @@ A scenario is one YAML file, executed unchanged on both backends:
                                         # system (reference: SYS:, lxa: the
                                         # reference's files, never committed)
                                         # - programs such as Exchange (Phase 251)
+    # args, stack, fast and fonts of an app come from `start` in its manifest
+    # (apps/README.md); here they stand only to say something else
     app:
       sample: SimpleGTGadget            # lxa sample/test binary (SYS:<path>)
       # manifest: DPaintV               # or an app from apps/<App>.json
@@ -188,6 +191,24 @@ def manifest_assigns(manifest):
     return [(n, p, n.upper() in SYSTEM_ASSIGNS) for n, p in (manifest.get("assigns") or {}).items()]
 
 
+START = {"args": "", "stack": 0, "fonts": None, "fast": True}
+
+
+def start_needs(manifest):
+    """What the app needs to start (`start` of its manifest), all fields."""
+    return {**START, **((manifest or {}).get("start") or {})}
+
+
+def refsys_dir():
+    """The user's reference system (tools/refsys/), or where it would be."""
+    return os.environ.get("LXA_REFSYS_DIR", os.path.expanduser("~/.cache/lxa/refsys"))
+
+
+def workbench_fonts_dir(profile):
+    """The Workbench 3.1 FONTS: of the reference system, from the user's ADFs."""
+    return os.path.join(refsys_dir(), "SYS-%s" % profile, "Fonts")
+
+
 class Scenario:
     def __init__(self, path):
         self.path = os.path.abspath(path)
@@ -201,9 +222,6 @@ class Scenario:
         self.coverage = doc.get("coverage", "startup")
         if self.coverage not in ("startup", "workflow"):
             raise ScenarioError("%s: coverage must be startup or workflow" % path)
-        self.fonts = doc.get("fonts")
-        if self.fonts not in (None, "wb31"):
-            raise ScenarioError("%s: fonts must be wb31" % path)
         self.keymaps = doc.get("keymaps")
         if self.keymaps not in (None, "wb31"):
             raise ScenarioError("%s: keymaps must be wb31" % path)
@@ -212,10 +230,7 @@ class Scenario:
         if self.prefs and not os.path.isdir(self.prefs_dir()):
             raise ScenarioError("%s: prefs directory %s missing" % (path, self.prefs))
         app = doc.get("app") or {}
-        self.args = app.get("args", "")
-        self.stack = int(app.get("stack", 0))
         self.writable = bool(app.get("writable", False))
-        self.fast = bool(app.get("fast", True))
         self.sample = app.get("sample")
         self.manifest_name = app.get("manifest")
         if bool(self.sample) == bool(self.manifest_name):
@@ -236,6 +251,18 @@ class Scenario:
                 appfiles.check_path(self.program)
             except ValueError as e:
                 raise ScenarioError("%s: program: %s" % (path, e)) from e
+        # the app's needs, unless the scenario says something else
+        needs = start_needs(self.manifest)
+        if self.program is not None:
+            needs["args"] = ""          # those are for the `executable`
+        self.args = app.get("args", needs["args"])
+        self.stack = int(app.get("stack", needs["stack"]))
+        self.fast = bool(app.get("fast", needs["fast"]))
+        self.fonts = doc.get("fonts", needs["fonts"])
+        if self.fonts not in (None, "none", "wb31"):
+            raise ScenarioError("%s: fonts must be wb31 or none" % path)
+        if self.fonts == "none":
+            self.fonts = None
         if "seed" in app:
             self.seed = self._seed(path, app["seed"])
         self.steps = [normalise_step(s) for s in doc.get("steps", [])]
@@ -342,29 +369,22 @@ class Scenario:
         return manifest_assigns(self.manifest) if self.manifest else []
 
     def lxa_fonts_dir(self):
-        """Host directory lxa mounts as FONTS: (None: lxa's default FONTS:).
-        `fonts: wb31` uses the Workbench 3.1 fonts of the reference system
-        (~/.cache/lxa/refsys/SYS-<profile>/Fonts, built from the user's ADFs)."""
-        if not self.fonts:
-            return None
-        refsys = os.environ.get("LXA_REFSYS_DIR", os.path.expanduser("~/.cache/lxa/refsys"))
-        return os.path.join(refsys, "SYS-%s" % self.profile, "Fonts")
+        """Host directory lxa mounts as FONTS: (None: lxa's default FONTS:)."""
+        return workbench_fonts_dir(self.profile) if self.fonts else None
 
     def keymaps_dir(self):
         """Host directory with the Workbench 3.1 keymaps (`keymaps: wb31`),
         built from the user's ADFs; None: no disk keymaps."""
         if not self.keymaps:
             return None
-        refsys = os.environ.get("LXA_REFSYS_DIR", os.path.expanduser("~/.cache/lxa/refsys"))
-        return os.path.join(refsys, "SYS-%s" % self.profile, "Storage", "Keymaps")
+        return os.path.join(refsys_dir(), "SYS-%s" % self.profile, "Storage", "Keymaps")
 
     def wb31_dir(self):
         """Host directory lxa mounts as WB31: (`wb31: true`): the reference's
         Workbench 3.1 system, built from the user's ADFs; None: no WB31:."""
         if not self.wb31:
             return None
-        refsys = os.environ.get("LXA_REFSYS_DIR", os.path.expanduser("~/.cache/lxa/refsys"))
-        return os.path.join(refsys, "SYS-%s" % self.profile)
+        return os.path.join(refsys_dir(), "SYS-%s" % self.profile)
 
     def prefs_dir(self):
         """Host directory with the scenario's ENV:Sys/*.prefs files (None: the

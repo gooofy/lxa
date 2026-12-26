@@ -6,7 +6,6 @@ app:
   manifest: BTII
   writable: true
   seed: {"hallo.txt": "tests/scenarios/workflows/data/hallo-beckertext-ref"}
-fonts: wb31
 coverage: workflow
 steps:
   - launch

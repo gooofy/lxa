@@ -2,6 +2,7 @@
 # by `python3 -m rdd sweep gen` - edit the app scenario, not this file.
 name: sweep-gfabasic
 app: {manifest: GFABasic}
+fonts: none        # what it shows needs none of the Workbench 3.1 fonts
 steps:
   - launch
   - frames: 150

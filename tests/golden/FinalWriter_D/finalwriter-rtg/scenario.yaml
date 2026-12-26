@@ -6,6 +6,7 @@
 name: finalwriter-rtg
 profile: rtg
 app: {manifest: FinalWriter_D, writable: true}
+fonts: none        # what it shows needs none of the Workbench 3.1 fonts
 steps:
   - launch
   - wait_window: {title: "Final Writer", timeout: 30000}

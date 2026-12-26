@@ -25,12 +25,15 @@
         "kickstart_version": 37,
         "profile": "aga"
     },
+    "start": {
+        "fonts": "wb31"
+    },
     "test": {
         "timeout": 30,
-        "expected_returncode": 0,
-        "args": ""
+        "expected_returncode": 0
     },
     "notes": [
-        "All SoftWood libraries are bundled in FWLibs"
+        "All SoftWood libraries are bundled in FWLibs",
+        "The documents of the workflow scenarios were made with the Workbench 3.1 fonts"
     ]
 }

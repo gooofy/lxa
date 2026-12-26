@@ -6,6 +6,7 @@ app:
   manifest: GFABasic
   writable: true
   seed: {"hallo.gfa": "tests/scenarios/workflows/data/hallo-ref.gfa"}
+fonts: none        # what it shows needs none of the Workbench 3.1 fonts
 coverage: workflow
 steps:
   - launch

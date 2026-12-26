@@ -1,7 +1,7 @@
 # Phase 230 launch scenario: the compat DB (apps/compat.yaml) derives the
 # rating of AmigaBasic from it.  Window title from the discovery twin run.
 name: app-amigabasic
-app: {manifest: AmigaBasic}
+app: {manifest: AmigaBasic, fast: true}      # the start window is right with fast memory too
 steps:
   - launch
   - wait_window: {title: "BASIC", timeout: 30000}

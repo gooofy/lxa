@@ -174,7 +174,7 @@ class PlayTest(unittest.TestCase):
     def built(self):
         """A repository root with a built lxa."""
         root = os.path.join(self.tmp, "repo")
-        for rel in play.BUILT:
+        for rel in play.BUILT + (play.NO_FAST_MEM,):
             write(os.path.join(root, rel))
         return root
 
@@ -206,6 +206,71 @@ class PlayTest(unittest.TestCase):
                      os.path.join(self.root, "lxa.log")):
             self.assertIn(text, out)
         self.assertEqual(self.exec_in, (os.path.dirname(cmd[-1]), os.path.join(self.root, "lxa.log")))
+
+    def needs(self, start, fonts=True):
+        """run_play() of an app that needs `start`, with or without the
+        Workbench's fonts -> (.., the command, their directory)."""
+        m = dict(KP, start=start)
+        refsys = os.path.join(self.tmp, "refsys")
+        for profile in ("aga", "rtg") if fonts else ():
+            write(os.path.join(refsys, "SYS-" + profile, "Fonts", "topaz", "11"), b"font")
+        with mock.patch.object(play, "load_manifest", return_value=m), \
+                mock.patch.dict(os.environ, {"LXA_REFSYS_DIR": refsys}):
+            status, out, err, calls = self.run_play(["kickpascal2"])
+        self.assertEqual((status, err), (0, ""))
+        self.refsys = refsys
+        return out, calls[0][0][1], os.path.join(self.root, ".fonts-aga")
+
+    def test_arguments_and_stack(self):
+        self.prepare()      # a copy made before the manifest said so
+        _, cmd, _ = self.needs({"args": "-PED x y", "stack": 65536})
+        self.assertEqual(cmd[-2:], [os.path.join(self.root, "kickpascal2", "bin", "KP2", "KP"), "-PED x y"])
+        self.assertIn(("--stack", "65536"), list(zip(cmd, cmd[1:])))
+        self.assertNotIn("--stack", self.needs({})[1])
+
+    def test_workbench_fonts(self):
+        m_out, cmd, fonts = self.needs({"fonts": "wb31"})
+        self.assertIn(("--assign-add", "FONTS=" + fonts), list(zip(cmd, cmd[1:])))
+        self.assertNotIn("missing", m_out)
+        cmd = play.command(dict(KP, assigns={"FONTS": "f"}, start={"fonts": "wb31"}), "/c", "/b/lxa", fonts=fonts)
+        self.assertLess(cmd.index("FONTS=/c/f"), cmd.index("FONTS=" + fonts))
+        self.assertFalse([a for a in self.needs({})[1] if a.startswith("FONTS")])
+
+    def test_the_program_gets_a_copy_of_the_fonts(self):
+        """FONTS: is writable: the reference system must stay as it is."""
+        _, _, fonts = self.needs({"fonts": "wb31"})
+        original = os.path.join(self.refsys, "SYS-aga", "Fonts")
+        write(os.path.join(fonts, "topaz", "11"), b"changed")
+        self.assertEqual(read(os.path.join(original, "topaz", "11")), b"font")
+        self.assertIn("FONTS=" + fonts, self.needs({"fonts": "wb31"})[1])
+        self.assertEqual(read(os.path.join(fonts, "topaz", "11")), b"changed")
+        shutil.rmtree(self.refsys)      # the copy is enough
+        out, cmd, _ = self.needs({"fonts": "wb31"}, fonts=False)
+        self.assertIn("FONTS=" + fonts, cmd)
+        self.assertNotIn("missing", out)
+        self.assertEqual([n for n in os.listdir(self.root) if "partial" in n], [])
+
+    def test_fonts_that_cannot_be_copied(self):
+        self.prepare()
+        with mock.patch.object(play.shutil, "copytree", side_effect=OSError(28, "No space left on device")):
+            out, cmd, _ = self.needs({"fonts": "wb31"})
+        self.assertFalse([a for a in cmd if a.startswith("FONTS")])
+        self.assertIn("No space left on device", out)
+
+    def test_without_the_workbench_fonts(self):
+        out, cmd, fonts = self.needs({"fonts": "wb31"}, fonts=False)
+        self.assertFalse([a for a in cmd if a.startswith("FONTS")])
+        fonts = os.path.join(self.refsys, "SYS-aga", "Fonts")
+        lines = [n for n in out.splitlines() if fonts in n]
+        self.assertEqual(len(lines), 1, out)
+        self.assertIn("missing", lines[0])
+        self.assertNotIn(fonts, self.needs({}, fonts=False)[0])
+
+    def test_without_fast_memory(self):
+        _, cmd, _ = self.needs({"fast": False, "args": "a b"})
+        self.assertTrue(cmd[-3].endswith("/Tests/Dos/NoFastMem"), cmd)
+        self.assertEqual(cmd[-2:], ['"CWD:KP"', "a b"])
+        self.assertEqual(self.exec_in[0], os.path.join(self.root, "kickpascal2", "bin", "KP2"))
 
     def test_ctrl_c_is_one_line(self):
         with mock.patch.object(play.shutil, "copytree", side_effect=KeyboardInterrupt):

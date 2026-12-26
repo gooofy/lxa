@@ -5,7 +5,6 @@ app:
   manifest: FinalWriter_D
   writable: true
   seed: {"FWDocs/hallo": "tests/scenarios/workflows/data/hallo-finalwriter-ref"}
-fonts: wb31
 coverage: workflow
 steps:
   - launch

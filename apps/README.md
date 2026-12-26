@@ -32,7 +32,7 @@ Minimal manifest (`apps/Asm-One.json`):
     "libraries": ["reqtools.library"],
     "env": { "WORKDIR": "bin/ASM-One" },
     "requirements": { "graphics": true, "intuition": true, "kickstart_version": 37 },
-    "test": { "timeout": 15, "expected_returncode": 0, "args": "" },
+    "test": { "timeout": 15, "expected_returncode": 0 },
     "notes": []
 }
 ```
@@ -46,9 +46,24 @@ Minimal manifest (`apps/Asm-One.json`):
 | `libraries` | Disk libraries the app opens. Third-party libraries must be present as real binaries (AGENTS.md §1: never stubbed). |
 | `env.WORKDIR` | Current directory at launch, relative to the app directory. |
 | `requirements` | `graphics`/`intuition` flags, minimum Kickstart version, optional `profile` (`aga` / `rtg`). |
-| `test` | Defaults for the shallow sweep: timeout (seconds), expected return code, arguments. |
+| `start` (optional) | What the program needs to start, see below. |
+| `test` | Defaults for the shallow sweep: timeout (seconds), expected return code. |
 | `kind` (optional) | `gui` (default) or `cli`; a CLI tool's scenario snapshots without a screen. |
 | `source` (optional) | Where the binary came from (Fish disk, Aminet path, vendor), for provenance. |
+
+**`start`: what a program needs to start.** `rdd play` and the scenarios both
+read it from here. A scenario names a value (in `app:`, `fonts` at the top
+level) only to say something else, never to repeat it (a test checks that).
+
+| Field of `start` | Meaning |
+|---|---|
+| `args` | Arguments of `executable`, e.g. `"-PED"`. Not used when a scenario runs another `program`. |
+| `stack` | Stack in bytes (4096 to 4194304), as the shell's `STACK` command sets it. |
+| `fonts` | `"wb31"`: the Workbench 3.1 fonts, from your own reference system (`tools/refsys/build_refsys.sh`, `LXA_REFSYS_DIR`). In a scenario they are `FONTS:`, and `fonts: none` leaves them out. `rdd play` adds a copy of them behind lxa's and the program's own; without them it says so and starts the program all the same. |
+| `fast` | `false`: without fast memory, for programs that keep addresses in 24 bits. |
+
+What every Amiga has is no matter of the manifest: `RAM:`, `LOCALE:`,
+`KEYMAPS:`, `PRINTERS:` and `HELP:` exist in lxa too.
 
 **Alias manifests.** A directory that merely duplicates another app (e.g. the
 case-variant symlinks `DOPUS`, `SYSINFO`, `KP2`) gets

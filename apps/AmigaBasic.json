@@ -13,13 +13,16 @@
         "kickstart_version": 33,
         "profile": "aga"
     },
+    "start": {
+        "fast": false
+    },
     "test": {
         "timeout": 20,
-        "expected_returncode": 0,
-        "args": ""
+        "expected_returncode": 0
     },
     "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/AmigaBasic)",
     "notes": [
-        "Commodore Extras files (Say, Tools, PCUtil, devs) were not copied"
+        "Commodore Extras files (Say, Tools, PCUtil, devs) were not copied",
+        "Keeps pointers to strings in 24 bits: with fast memory above 16 MB AmigaOS 3.1 shows boxes instead of texts and finds no file"
     ]
 }

@@ -37,10 +37,17 @@ HUNK_HEADER = b"\x00\x00\x03\xf3"
 KINDS = ("gui", "cli")
 PROFILES = ("aga", "rtg")
 TOP_KEYS = {"dir", "name", "version", "description", "executable", "kind", "assigns", "libraries",
-            "env", "requirements", "test", "source", "notes"}
+            "env", "requirements", "start", "test", "source", "notes"}
 REQUIRED = ("dir", "name", "version", "description", "executable")
 REQ_KEYS = {"graphics": bool, "intuition": bool, "kickstart_version": int, "profile": str, "cpu": str}
 TEST_KEYS = {"timeout": (int, float), "expected_returncode": int, "args": str, "description": str}
+# what the app needs to start, for scenarios and `rdd play`: field -> (check, what it must be)
+START_CHECKS = {
+    "args": (lambda v: isinstance(v, str) and v.isprintable(), "one line of text"),
+    "stack": (lambda v: type(v) is int and 4096 <= v <= 4 << 20, "a number of bytes from 4096 to 4194304"),
+    "fonts": (lambda v: v == "wb31", "wb31"),
+    "fast": (lambda v: type(v) is bool, "true or false"),
+}
 ALIAS_KEYS = {"dir", "alias_of", "notes"}
 
 
@@ -101,6 +108,15 @@ def validate(m, name="?"):
                 errs.append("%s: requirements.%s has the wrong type" % (name, k))
         if req.get("profile", "aga") not in PROFILES:
             errs.append("%s: requirements.profile must be one of %s" % (name, "/".join(PROFILES)))
+    start = m.get("start", {})
+    if not isinstance(start, dict):
+        errs.append("%s: start must be an object" % name)
+    else:
+        for k, v in start.items():
+            if k not in START_CHECKS:
+                errs.append("%s: unknown start key %r" % (name, k))
+            elif not START_CHECKS[k][0](v):
+                errs.append("%s: start.%s must be %s" % (name, k, START_CHECKS[k][1]))
     test = m.get("test", {})
     if not isinstance(test, dict):
         errs.append("%s: test must be an object" % name)
@@ -110,6 +126,8 @@ def validate(m, name="?"):
                 errs.append("%s: unknown test key %r" % (name, k))
             elif not isinstance(v, TEST_KEYS[k]) or isinstance(v, bool):
                 errs.append("%s: test.%s has the wrong type" % (name, k))
+        if test.get("args"):
+            errs.append("%s: the program's arguments belong into start.args" % name)
     if "source" in m and not isinstance(m["source"], str):
         errs.append("%s: source must be a string" % name)
     if "notes" in m and not _is_str_list(m["notes"]):

@@ -3,12 +3,12 @@
 #
 # AmigaBASIC keeps pointers to strings in 24 bits: with the fast memory of an
 # A4000 AmigaOS 3.1 shows boxes instead of texts and finds no file, neither for
-# Save As nor for Open.  So it runs after NoFastMem, as on a real machine.
+# Save As nor for Open.  So it runs without (`start` in its manifest).
 #
 # Run/Stop ends a program at SLEEP; `weiter: GOTO weiter` alone never answers
 # it on 3.1.  The LIST window is active at the start, and Start takes it away.
 name: workflow-amigabasic
-app: {manifest: AmigaBasic, writable: true, fast: false}
+app: {manifest: AmigaBasic, writable: true}
 coverage: workflow
 steps:
   - launch

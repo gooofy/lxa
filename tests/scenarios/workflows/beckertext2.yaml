@@ -3,7 +3,6 @@
 # titles and items begin with a blank, and Ende asks for a confirmation.
 name: workflow-beckertext2
 app: {manifest: BTII, writable: true}
-fonts: wb31
 coverage: workflow
 steps:
   - launch

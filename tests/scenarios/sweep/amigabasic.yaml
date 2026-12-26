@@ -1,7 +1,7 @@
 # Phase 231 sweep scenario, generated from tests/scenarios/apps/amigabasic.yaml
 # by `python3 -m rdd sweep gen` - edit the app scenario, not this file.
 name: sweep-amigabasic
-app: {manifest: AmigaBasic}
+app: {manifest: AmigaBasic, fast: true}      # the start window is right with fast memory too
 steps:
   - launch
   - wait_window: {title: "BASIC", timeout: 30000}

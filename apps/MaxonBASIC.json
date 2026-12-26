@@ -16,10 +16,14 @@
         "kickstart_version": 37,
         "profile": "aga"
     },
+    "start": {
+        "fonts": "wb31"
+    },
     "test": {
         "timeout": 20,
-        "expected_returncode": 0,
-        "args": ""
+        "expected_returncode": 0
     },
-    "notes": []
+    "notes": [
+        "The editor uses topaz 11 from the Workbench 3.1 FONTS:"
+    ]
 }

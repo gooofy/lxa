@@ -5,7 +5,6 @@
 # third of the list; the U in the gadget bar underlines what is typed next.
 name: workflow-finalwriter
 app: {manifest: FinalWriter_D, writable: true}
-fonts: wb31
 coverage: workflow
 steps:
   - launch

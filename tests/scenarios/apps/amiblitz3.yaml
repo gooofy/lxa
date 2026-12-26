@@ -3,7 +3,7 @@
 # into its own directory (writable copy).  On a 4-colour Workbench it first
 # shows an "Info" requester (16 colours recommended) - Phase 238.
 name: app-amiblitz3
-app: {manifest: AmiBlitz3, writable: true, args: "-PED"}
+app: {manifest: AmiBlitz3, writable: true}
 steps:
   - launch
   - wait_window: {title: "Info", timeout: 60000}

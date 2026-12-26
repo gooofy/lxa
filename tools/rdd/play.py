@@ -24,10 +24,12 @@ import tempfile
 import time
 
 from rdd import appfiles
-from rdd.scenario import APPS_DIR, APPS_META, ROOT, manifest_assigns
+from rdd.scenario import APPS_DIR, APPS_META, ROOT, manifest_assigns, start_needs, workbench_fonts_dir
 
 LXA = os.path.join("build", "host", "bin", "lxa")
 ROM = os.path.join("build", "target", "rom", "lxa.rom")
+# runs its argument with chip memory only
+NO_FAST_MEM = os.path.join("build", "target", "samples", "Samples", "Tests", "Dos", "NoFastMem")
 BUILT = (LXA, ROM, os.path.join("build", "target", "sys", "System", "Shell"))
 
 
@@ -61,14 +63,28 @@ def load_manifest(name):
     return manifest
 
 
-def command(manifest, app_dir, lxa, rtg=False, rootless=False):
-    """The lxa command line that runs the app in the host directory `app_dir`."""
+def program(manifest, app_dir):
+    """The host path of the app's program in the host directory `app_dir`."""
+    exe = manifest["executable"]
+    return appfiles.locate(app_dir, exe) or os.path.join(app_dir, exe)
+
+
+def command(manifest, app_dir, lxa, rtg=False, rootless=False, fonts=None):
+    """The lxa command line that runs the app in the host directory `app_dir`,
+    from the program's own drawer.  `fonts`: the Workbench's fonts, which come
+    behind those of the program and of lxa."""
+    needs = start_needs(manifest)
     cmd = [lxa, "--rootless" if rootless else "--screen"] + (["--rtg"] if rtg else [])
     for name, rel, add in manifest_assigns(manifest):
         cmd += ["--assign-add" if add else "--assign",
                 "%s=%s" % (name, os.path.normpath(os.path.join(app_dir, rel)))]
-    exe = manifest["executable"]
-    return cmd + [appfiles.locate(app_dir, exe) or os.path.join(app_dir, exe)]
+    if fonts:
+        cmd += ["--assign-add", "FONTS=%s" % fonts]
+    if needs["stack"]:
+        cmd += ["--stack", str(needs["stack"])]
+    exe = program(manifest, app_dir)
+    cmd += [exe] if needs["fast"] else [os.path.join(ROOT, NO_FAST_MEM), '"CWD:%s"' % os.path.basename(exe)]
+    return cmd + ([needs["args"]] if needs["args"] else [])
 
 
 def _inside(path, parent):
@@ -145,6 +161,29 @@ def prepare(manifest, source, root, reset=False, stamp=None):
     return copy, backup, True
 
 
+def workbench_fonts(root, profile):
+    """The copy of the Workbench's fonts in `root`, made on the first use ->
+    (directory or None, why not).  A copy, because FONTS: is writable and the
+    reference system must stay as it was built."""
+    source, copy = workbench_fonts_dir(profile), os.path.join(root, ".fonts-%s" % profile)
+    if os.path.isdir(copy):
+        return copy, None
+    if not os.path.isdir(source):
+        return None, "%s; tools/refsys/build_refsys.sh makes them from your Workbench disks" % source
+    partial = tempfile.mkdtemp(prefix=".fonts.partial-", dir=root)
+    try:
+        shutil.copytree(source, partial, dirs_exist_ok=True)
+        _make_private(source, partial)
+        os.rename(partial, copy)
+    except (OSError, shutil.Error) as e:
+        if not os.path.isdir(copy):     # else another start was faster
+            return None, "cannot copy %s: %s" % (source, e)
+    finally:
+        if os.path.isdir(partial):
+            _make_writable_and_remove(partial)
+    return copy, None
+
+
 def lock(root, manifest, reset):
     """A lock on the app's copy that lxa inherits through exec and that ends
     with it: shared by all who use the copy, exclusive for `reset`.  None
@@ -181,7 +220,9 @@ def start(name, reset=False, rtg=False, rootless=False):
     manifest = load_manifest(name)
     if not manifest.get("executable"):
         raise PlayError("the manifest of %s names no program" % name)
-    missing = [p for p in BUILT if not os.path.isfile(os.path.join(ROOT, p))]
+    needs = start_needs(manifest)
+    built = BUILT if needs["fast"] else BUILT + (NO_FAST_MEM,)
+    missing = [p for p in built if not os.path.isfile(os.path.join(ROOT, p))]
     if missing:
         raise PlayError("lxa is not built (%s is missing): run ./build.sh in %s" % (missing[0], ROOT))
     root = play_root()
@@ -191,18 +232,23 @@ def start(name, reset=False, rtg=False, rootless=False):
         raise PlayError("%s is gone from %s; `--reset` takes a fresh copy and keeps this one as a backup"
                         % (manifest["executable"], copy))
     lxa = os.path.join(ROOT, LXA)
-    cmd = command(manifest, copy, lxa, rtg=rtg, rootless=rootless)
+    fonts, no_fonts = workbench_fonts(root, "rtg" if rtg else "aga") if needs["fonts"] else (None, None)
+    cmd = command(manifest, copy, lxa, rtg=rtg, rootless=rootless, fonts=fonts)
+    drawer = os.path.dirname(program(manifest, copy))
     cmd[1:1] = ["-r", os.path.join(ROOT, ROM)]     # the ROM of this build, whatever config.ini says
     if backup:
         print("The old copy is kept in %s" % backup)
     print("%s runs in %s copy: %s" % (manifest["name"], "a new" if fresh else "your", copy))
-    print("Files you save go to %s" % os.path.dirname(cmd[-1]))
+    if no_fonts:
+        print("The Workbench 3.1 fonts are missing (%s): %s uses them and may refuse to start or show other letters."
+              % (no_fonts, manifest["name"]))
+    print("Files you save go to %s" % drawer)
     print("Closing the host window ends lxa without asking the program: save your work first.")
     print("Right Amiga (menu shortcuts) is Right Ctrl, the Menu key or the right Super key.")
     print("Log: %s" % os.path.join(root, "lxa.log"), flush=True)
     if reset and held is not None:
         fcntl.flock(held, fcntl.LOCK_SH)
-    os.chdir(os.path.dirname(cmd[-1]))      # the program starts in its own drawer, as from the Workbench
+    os.chdir(drawer)      # the program starts in its own drawer, as from the Workbench
     os.environ["LXA_LOG"] = os.path.join(root, "lxa.log")
     os.execv(lxa, cmd)
     return 0

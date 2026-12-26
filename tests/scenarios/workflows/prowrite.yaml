@@ -5,7 +5,6 @@
 # that a snapshot may have half of it.
 name: workflow-prowrite
 app: {manifest: ProWrite, writable: true}
-fonts: wb31
 coverage: workflow
 steps:
   - launch

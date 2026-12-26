@@ -1,18 +1,21 @@
 """Phase 230: app corpus manifests, compat-DB rating derivation, rating-drop
 detection and the dashboard (synthetic data; no emulator, no reference)."""
+import glob
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
-from rdd import compat, corpus  # noqa: E402
+from rdd import compat, corpus, scenario  # noqa: E402
 from rdd.scenario import normalise_step  # noqa: E402
 
 HUNK = b"\x00\x00\x03\xf3" + b"\x00" * 28
@@ -45,6 +48,17 @@ class ManifestSchema(unittest.TestCase):
                     dict(test={"timeout": True}), dict(dir="Foo Bar", assigns={"X": ""})):
             self.assertNotEqual(corpus.validate(manifest(**bad), "Foo"), [], bad)
 
+    def test_start(self):
+        for good in ({}, {"args": "-PED"}, {"stack": 65536}, {"fonts": "wb31", "fast": False}):
+            self.assertEqual(corpus.validate(manifest(start=good), "Foo"), [], good)
+        for bad in ([], {"stack": "65536"}, {"stack": True}, {"stack": 0}, {"args": 1}, {"args": "a\nb"},
+                    {"fonts": "none"}, {"fast": 0}, {"assigns": {}}):
+            self.assertNotEqual(corpus.validate(manifest(start=bad), "Foo"), [], bad)
+
+    def test_arguments_stand_in_one_place(self):
+        errs = corpus.validate(manifest(test={"args": "-PED"}), "Foo")
+        self.assertTrue(any("start.args" in e for e in errs), errs)
+
     def test_alias(self):
         ms = {"Foo": manifest(), "FOO_alias": {"dir": "FOO", "alias_of": "Foo"}, "Bad": {"dir": "B", "alias_of": "Nope"}}
         errs = corpus.check_schema(ms)
@@ -63,6 +77,74 @@ class ManifestSchema(unittest.TestCase):
         ms = corpus.load()
         self.assertEqual(corpus.check_schema(ms), [])
         self.assertGreaterEqual(len(corpus.apps(ms)), 35)
+
+
+class Launchers(unittest.TestCase):
+    """.vscode/launch.json starts the apps with `rdd play`."""
+    def test_every_graphical_app_has_one(self):
+        with open(os.path.join(ROOT, ".vscode", "launch.json")) as f:
+            doc = json.loads(re.sub(r"^\s*//.*$", "", f.read(), flags=re.M))
+        started = [c["args"][3:] for c in doc["configurations"] if c.get("args", [])[:3] == ["-m", "rdd", "play"]]
+        apps = corpus.apps(corpus.load())
+        self.assertEqual([a for a in started if a[0] not in apps or a[1:] not in ([], ["--rtg"])], [])
+        self.assertEqual(sorted(a[0] for a in started if not a[1:]),
+                         sorted(n for n, m in apps.items() if m.get("kind", "gui") == "gui"))
+        names = [c["name"] for c in doc["configurations"]]
+        self.assertEqual(sorted(set(names)), sorted(names))
+
+
+class ScenarioStart(unittest.TestCase):
+    """What an app needs to start comes from its manifest, unless the
+    scenario says something else."""
+    NEEDS = {"args": "-PED", "stack": 65536, "fonts": "wb31", "fast": False}
+
+    def scenario(self, start=None, top="", app=""):
+        with tempfile.TemporaryDirectory(prefix="test-start-") as d:
+            with open(os.path.join(d, "Foo.json"), "w") as f:
+                json.dump(manifest(**({"start": start} if start is not None else {})), f)
+            path = os.path.join(d, "foo.yaml")
+            with open(path, "w") as f:
+                f.write("name: foo\n%sapp: {manifest: Foo%s}\nsteps: [launch]\n" % (top, app))
+            with mock.patch.object(scenario, "APPS_META", d):
+                scn = scenario.Scenario(path)
+        return scn, {k: getattr(scn, k) for k in self.NEEDS}
+
+    def test_from_the_manifest(self):
+        self.assertEqual(self.scenario()[1], {"args": "", "stack": 0, "fonts": None, "fast": True})
+        scn, got = self.scenario(self.NEEDS)
+        self.assertEqual(got, self.NEEDS)
+        self.assertTrue(scn.lxa_fonts_dir().endswith("/SYS-aga/Fonts"))
+
+    def test_the_scenario_overrides(self):
+        scn, got = self.scenario(self.NEEDS, "fonts: none\n", ', args: "", stack: 0, fast: true')
+        self.assertEqual(got, {"args": "", "stack": 0, "fonts": None, "fast": True})
+        self.assertIsNone(scn.lxa_fonts_dir())
+        self.assertEqual(self.scenario({}, "fonts: wb31\n", ', args: x, stack: 9, fast: false')[1],
+                         {"args": "x", "stack": 9, "fonts": "wb31", "fast": False})
+
+    def test_another_program_has_its_own_arguments(self):
+        self.assertEqual(self.scenario(self.NEEDS, app=", program: bin/Bar")[1], {**self.NEEDS, "args": ""})
+
+    def test_the_manifests_are_the_place(self):
+        """No scenario repeats what the manifest of its app says."""
+        manifests = corpus.apps(corpus.load())
+        for path in sorted(glob.glob(os.path.join(ROOT, "tests", "scenarios", "**", "*.yaml"), recursive=True)):
+            with open(path) as f:
+                doc = yaml.safe_load(f) or {}
+            app = doc.get("app") or {}
+            if "manifest" not in app:
+                continue
+            start = manifests[app["manifest"]].get("start", {})
+            said = {**app, **{k: v for k, v in doc.items() if k == "fonts"}}
+            self.assertEqual([k for k, v in start.items() if k in said and said[k] == v], [], path)
+
+    def test_known_needs(self):
+        m = corpus.load()
+        self.assertEqual(m["AmiBlitz3"]["start"]["args"], "-PED")
+        self.assertEqual(m["AQB"]["start"]["stack"], 65536)
+        self.assertIs(m["AmigaBasic"]["start"]["fast"], False)
+        for name in ("BTII", "MaxonBASIC", "ProWrite", "GFABasic", "FinalWriter_D"):
+            self.assertEqual(m[name]["start"]["fonts"], "wb31", name)
 
 
 class InstallCheck(unittest.TestCase):

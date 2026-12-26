@@ -4,7 +4,6 @@ name: workflow-amigabasic-refsource
 app:
   manifest: AmigaBasic
   writable: true
-  fast: false
   seed: {"hallo": "tests/scenarios/workflows/data/hallo-ref.bas"}
 coverage: workflow
 steps:

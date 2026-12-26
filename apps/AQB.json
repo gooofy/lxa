@@ -15,11 +15,15 @@
         "kickstart_version": 37,
         "profile": "aga"
     },
+    "start": {
+        "stack": 65536
+    },
     "test": {
         "timeout": 20,
-        "expected_returncode": 0,
-        "args": ""
+        "expected_returncode": 0
     },
     "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/aqb)",
-    "notes": []
+    "notes": [
+        "Refuses to start with less than 65536 bytes of stack"
+    ]
 }
