@@ -21,6 +21,7 @@ import struct
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SYSTEM = os.path.join(ROOT, "share", "lxa", "System")      # checked in: programs must never write here
 
 
 class LxaConfig(ctypes.Structure):
@@ -71,10 +72,15 @@ class LxaException(ctypes.Structure):
 
 
 class Lxa:
-    """One emulator session."""
+    """One emulator session.
+
+    `home` is a host directory for the session's private SYS: and RAM: (with
+    S:, LIBS:, ENVARC:, T:, ENV: ...).  It outlives the session: a second one
+    with the same `home` finds what programs left there, as on a machine that
+    was not switched off.  Without it both are temporary."""
 
     def __init__(self, build=None, rootless=False, strict_unimplemented=False,
-                 apps=None, extra_assigns=None):
+                 apps=None, extra_assigns=None, home=None):
         self.build = build or os.environ.get("LXA_BUILD", os.path.join(ROOT, "build"))
         libpath = (_find(self.build, "host", "lib", "liblxa.so")
                    or _find(self.build, "host", "lib", "liblxa.dylib"))
@@ -93,50 +99,40 @@ class Lxa:
         self._open = True
         # same standard assigns as the GTest fixtures (tests/drivers/lxa_test.h)
         samples = os.path.join(self.build, "target", "samples", "Samples")
-        # LXA_SYSTEM_DIR: a private copy for runs of untrusted programs (mass
-        # runs) - installers write into LIBS: and must not touch the repo
-        system = os.environ.get("LXA_SYSTEM_DIR") or os.path.join(ROOT, "share", "lxa", "System")
+        # LXA_SYSTEM_DIR: a system directory the caller made for untrusted
+        # programs (mass runs); what installers write into its LIBS: stays
+        # for the next session
+        shared = os.environ.get("LXA_SYSTEM_DIR")
+        system = shared or SYSTEM
         sysbuild = os.path.join(self.build, "target", "sys")
-        self._tmp = tempfile.mkdtemp(prefix="pylxa-")
+        self._keep = home is not None
+        self._tmp = home or tempfile.mkdtemp(prefix="pylxa-")
         # SYS: (the boot volume "System") is laid out like the reference's
         # Workbench 3.1 partition: a private root directory whose drawers
-        # link to lxa's files (C, Libs, System, Tests ...) or are private
-        # (S, Prefs/Env-Archive = ENVARC:): programs write their settings
-        # there, and nothing may write into the checked-in share/lxa/System.
-        # The samples, share/lxa/System and the built sys tree follow as
-        # further SYS: paths, so SYS:SimpleGad and the names of their files
-        # (System:C/List) resolve as before.
+        # link to lxa's built files (C, System, Tests ...) or are private
+        # (S, Libs, Prefs/Env-Archive = ENVARC:): programs write their
+        # settings and libraries there, and nothing may write into the
+        # checked-in share/lxa/System, so no path leads to it.
+        # The samples and the built sys tree follow as further SYS: paths,
+        # so SYS:SimpleGad and the names of their files (System:C/List)
+        # resolve as before.
         root = os.path.join(self._tmp, "SYS")
-        os.makedirs(root)
-        links = {"C": os.path.join(sysbuild, "C"), "Libs": os.path.join(system, "Libs"),
-                 "System": os.path.join(sysbuild, "System"),
-                 "Fonts": os.path.join(system, "Fonts"), "Tests": os.path.join(samples, "Tests"),
-                 "Rexxc": os.path.join(sysbuild, "Rexxc")}
-        for name in ("C", "Classes", "Devs", "Expansion", "Fonts", "L", "Libs", "Locale", "Prefs",
-                     "Rexxc", "S", "Storage", "System", "T", "Tests", "Tools", "Utilities", "WBStartup"):
-            target = links.get(name)
-            if target and os.path.isdir(target):
-                os.symlink(target, os.path.join(root, name))
-            elif name == "S" and os.path.isdir(os.path.join(system, "S")):
-                shutil.copytree(os.path.join(system, "S"), os.path.join(root, "S"))
-            elif name != "Tests":
-                os.makedirs(os.path.join(root, name))
-        # the drawers of a Workbench 3.1 DEVS: (Fish KeyMapEd locks DEVS:Keymaps)
-        for sub in ("DataTypes", "DOSDrivers", "Keymaps", "Monitors", "Printers"):
-            os.makedirs(os.path.join(root, "Devs", sub))
-        envarc = os.path.join(root, "Prefs", "Env-Archive")
-        if os.path.isdir(os.path.join(system, "Prefs", "Env-Archive")):
-            shutil.copytree(os.path.join(system, "Prefs", "Env-Archive"), envarc, symlinks=True)
-        else:
-            os.makedirs(envarc)
+        ram = os.path.join(self._tmp, "RAM")
+        self.first_session = not os.path.isdir(root)
+        disklibs = os.path.join(sysbuild, "Libs")   # lxa's disk libraries
+        if self.first_session:
+            self._make_sys(root, system, shared, sysbuild, samples, disklibs)
+            for d in ("T", "ENV"):
+                os.makedirs(os.path.join(ram, d))
         self.assign("SYS", root)
         self.assign_add("SYS", samples)
-        self.assign_add("SYS", system)
+        if shared:
+            self.assign_add("SYS", shared)
         if os.path.isdir(sysbuild):
             self.assign_add("SYS", sysbuild)
-        self.assign("LIBS", os.path.join(system, "Libs"))
-        disklibs = os.path.join(sysbuild, "Libs")   # lxa's disk libraries
-        if os.path.isdir(disklibs):
+        libs = os.path.join(system if shared else root, "Libs")
+        self.assign("LIBS", libs)
+        if shared and os.path.isdir(disklibs):
             self.assign_add("LIBS", disklibs)
         self.assign("C", os.path.join(sysbuild, "C"))
         for name, rel in (("S", "S"), ("REXX", "S"), ("L", "L"), ("DEVS", "Devs"), ("ENVARC", "Prefs/Env-Archive")):
@@ -144,13 +140,10 @@ class Lxa:
         apps = apps or os.environ.get("LXA_APPS") or os.path.normpath(os.path.join(ROOT, "..", "lxa-apps"))
         if os.path.isdir(apps):
             self.assign("APPS", apps)
-        gadgets = os.path.join(system, "Libs", "gadgets")
+        gadgets = os.path.join(libs, "gadgets")
         if os.path.isdir(gadgets):
             self.assign("GADGETS", gadgets)
         # RAM: is the volume "Ram Disk"; T: and ENV: are drawers in it (3.1)
-        ram = os.path.join(self._tmp, "RAM")
-        for d in ("T", "ENV"):
-            os.makedirs(os.path.join(ram, d))
         self.drive("RAM", ram)
         self.assign("T", os.path.join(ram, "T"))
         self.assign("ENV", os.path.join(ram, "ENV"))
@@ -159,6 +152,36 @@ class Lxa:
         for name, path in (extra_assigns or {}).items():
             self.assign(name, path)
         self._text_cb = None
+
+    @staticmethod
+    def _make_sys(root, system, shared, sysbuild, samples, disklibs):
+        """The private root of SYS:."""
+        os.makedirs(root)
+        links = {"C": os.path.join(sysbuild, "C"), "System": os.path.join(sysbuild, "System"),
+                 "Tests": os.path.join(samples, "Tests"), "Rexxc": os.path.join(sysbuild, "Rexxc")}
+        copies = {"S": [os.path.join(system, "S")], "Fonts": [os.path.join(system, "Fonts")]}
+        if shared:
+            links["Libs"] = os.path.join(shared, "Libs")
+        else:
+            copies["Libs"] = [disklibs, os.path.join(system, "Libs")]
+        for name in ("C", "Classes", "Devs", "Expansion", "Fonts", "L", "Libs", "Locale", "Prefs",
+                     "Rexxc", "S", "Storage", "System", "T", "Tests", "Tools", "Utilities", "WBStartup"):
+            target = links.get(name)
+            if target and os.path.isdir(target):
+                os.symlink(target, os.path.join(root, name))
+            elif name != "Tests":
+                os.makedirs(os.path.join(root, name))
+                for source in copies.get(name, []):
+                    if os.path.isdir(source):
+                        shutil.copytree(source, os.path.join(root, name), dirs_exist_ok=True)
+        # the drawers of a Workbench 3.1 DEVS: (Fish KeyMapEd locks DEVS:Keymaps)
+        for sub in ("DataTypes", "DOSDrivers", "Keymaps", "Monitors", "Printers"):
+            os.makedirs(os.path.join(root, "Devs", sub))
+        envarc = os.path.join(root, "Prefs", "Env-Archive")
+        if os.path.isdir(os.path.join(system, "Prefs", "Env-Archive")):
+            shutil.copytree(os.path.join(system, "Prefs", "Env-Archive"), envarc)
+        else:
+            os.makedirs(envarc)
 
     # -- plumbing ------------------------------------------------------------
     def _prototypes(self):
@@ -218,7 +241,8 @@ class Lxa:
         if self._open:
             self.lib.lxa_shutdown()
             self._open = False
-            shutil.rmtree(self._tmp, ignore_errors=True)
+            if not self._keep:
+                shutil.rmtree(self._tmp, ignore_errors=True)
 
     def __enter__(self):
         return self

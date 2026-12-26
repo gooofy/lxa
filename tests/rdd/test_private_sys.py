@@ -1,5 +1,5 @@
-"""pylxa's SYS:S is private: what a program writes to S: never reaches the
-checked-in share/lxa/System, and the next run is a first start again."""
+"""pylxa's S: and LIBS: are private: what a program writes there never
+reaches the checked-in share/lxa/System, and the next run is a first start."""
 import os
 import shutil
 import sys
@@ -10,6 +10,7 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
+from rdd import pylxa  # noqa: E402
 from rdd.pylxa import Lxa  # noqa: E402
 
 
@@ -27,6 +28,40 @@ class PrivateSys(unittest.TestCase):
                 mine = os.path.join(lxa._tmp, "SYS", "S")
                 self.assertEqual(sorted(os.listdir(mine)), sorted(before + ["private-sys-test"]))
             self.assertEqual(sorted(os.listdir(os.path.join(system, "S"))), before)
+
+    def test_a_program_changes_its_own_libs(self):
+        with tempfile.TemporaryDirectory() as d:
+            system = os.path.join(d, "System")
+            shutil.copytree(os.path.join(ROOT, "share", "lxa", "System"), system)
+            home = os.path.join(d, "home")
+
+            def files():
+                return {os.path.relpath(os.path.join(p, n), system): os.stat(os.path.join(p, n)).st_mtime_ns
+                        for p, _dirs, names in os.walk(system) for n in names}
+
+            def run(program, args):
+                with Lxa(home=home) as lxa:
+                    lxa.run(program, args)
+                    self.assertTrue(lxa.wait_exit(20000))
+                    return lxa.output()
+
+            before = files()
+            self.assertIn("Libs/arp.library", before)
+            libs = os.path.join(home, "SYS", "Libs")
+            with mock.patch.dict(os.environ), mock.patch.object(pylxa, "SYSTEM", system):
+                os.environ.pop("LXA_SYSTEM_DIR", None)
+                # new file, file replaced, file deleted - twice: the second time
+                # the name must not lead to a file behind the private one
+                run("C:Copy", "S:Startup-Sequence LIBS:new.library")
+                self.assertIn("new.library", os.listdir(libs))
+                run("C:Copy", "S:Startup-Sequence LIBS:arp.library")
+                run("C:Delete", "LIBS:req.library")
+                self.assertIn("No file", run("C:Delete", "LIBS:req.library SYS:Libs/req.library"))
+                self.assertNotIn("req.library", os.listdir(libs))
+                run("C:Copy", "S:Startup-Sequence LIBS:gadgets/bgui_bar.gadget")
+                run("C:Copy", "S:Startup-Sequence GADGETS:mine.gadget")
+                self.assertIn("mine.gadget", os.listdir(os.path.join(libs, "gadgets")))
+            self.assertEqual(files(), before)
 
 
 if __name__ == "__main__":
