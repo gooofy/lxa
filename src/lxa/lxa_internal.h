@@ -313,7 +313,6 @@ typedef struct notify_entry_s {
  * ========================================================= */
 
 extern uint8_t  g_rom[];
-extern bool     g_verbose;
 extern bool     g_running;
 extern char    *g_loadfile;
 extern uint32_t g_wb_window;
@@ -402,6 +401,7 @@ int errno2Amiga(void);
 bool is_list_empty(uint32_t list_addr);
 bool other_tasks_running(void);
 void lxa_note_held_task(uint32_t task);
+bool lxa_is_held_task(uint32_t task);
 void lxa_reset_held_tasks(void);
 void lxa_dos_io_reset(void);
 void lxa_exscan_reset(void);

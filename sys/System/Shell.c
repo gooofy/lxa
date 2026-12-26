@@ -1914,6 +1914,10 @@ int main(void)
             nblocks = 0;
             continue;
         }
+        /* a break typed at the prompt, or one the last command did not take,
+         * is not for the next command */
+        if (interactive && ninputs == 1)
+            SetSignal(0, SIGBREAKF_CTRL_C);
         run_line(line);
         if (SetSignal(0, SIGBREAKF_CTRL_D) & SIGBREAKF_CTRL_D) {
             if (in_script()) {

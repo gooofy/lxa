@@ -8,6 +8,8 @@
  */
 
 #include "lxa_internal.h"
+#include "lxa_cli.h"
+#include <poll.h>
 #include "lxa_hostpath.h"
 #include "lxa_memory.h"
 #include "lxa_vclock.h"
@@ -824,7 +826,7 @@ void lxa_reset_held_tasks(void)
     g_num_held_tasks = 0;
 }
 
-static bool is_held(uint32_t task)
+bool lxa_is_held_task(uint32_t task)
 {
     for (int i = 0; i < g_num_held_tasks; i++)
         if (g_held_tasks[i] == task)
@@ -838,7 +840,7 @@ static bool list_has_live_task(uint32_t list)
     int guard = 0;
     for (uint32_t n = m68k_read_memory_32(list); n && m68k_read_memory_32(n) && guard < 1024;
          n = m68k_read_memory_32(n), guard++)
-        if (!is_held(n))
+        if (!lxa_is_held_task(n))
             return true;
     return false;
 }
@@ -1054,6 +1056,10 @@ int _dos_open (uint32_t path68k, uint32_t accessMode, uint32_t fh68k)
     if (!strncasecmp (amiga_path, "CONSOLE:", 8) || (amiga_path[0]=='*'))
     {
         _dos_stdinout_fh (fh68k, 0);
+        /* the console is not what stdout was redirected to: as on a 3.1
+         * shell, what is written to "*" does not end up in the file */
+        if (!g_library_mode)
+            m68k_write_memory_32 (fh68k+36, STDERR_FILENO);     // fh_Args
     }
     else if (!strncasecmp (amiga_path, "CON:", 4) || !strncasecmp (amiga_path, "RAW:", 4))
     {
@@ -1221,7 +1227,26 @@ int _dos_read (uint32_t fh68k, uint32_t buf68k, uint32_t len68k)
     if (kind == FILE_KIND_CONSOLE && g_console_stdin_detached)
         return 0;
 
-    ssize_t l = read (fd, buf, len68k);
+    if (kind == FILE_KIND_CONSOLE)
+        fd = STDIN_FILENO;      /* also of a handle on "*" */
+
+    /* the whole emulation waits for the input: a signal must end it */
+    if (!g_library_mode)
+    {
+        struct pollfd p = { .fd = fd, .events = POLLIN };
+
+        while (fd >= 0 && poll (&p, 1, 200) <= 0)
+            if (lxa_cli_must_end())
+            {
+                vclock_end_timeslice();
+                return 0;
+            }
+    }
+
+    ssize_t l;
+    do
+        l = read (fd, buf, len68k);
+    while (l < 0 && errno == EINTR);
 
     if (l<0)
         m68k_write_memory_32 (fh68k+40, errno2Amiga()); // fh_Arg2
@@ -1974,6 +1999,31 @@ int _dos_write(uint32_t fh68k, uint32_t buf68k, uint32_t len68k)
     }
     char *buf = len68k ? _mgetstr(buf68k) : (char *)"";
     ssize_t l = 0;
+
+    if (kind == FILE_KIND_CONSOLE && fd == STDIN_FILENO)
+        fd = STDOUT_FILENO;     /* Write(Input(), ...) */
+
+    /* a file or a pipe gets the program's bytes as they are; the codes of
+     * the Amiga console mean something on a terminal only */
+    if (kind == FILE_KIND_CONSOLE && !g_library_mode && !(isatty(fd) && isatty(STDOUT_FILENO)))
+    {
+        uint32_t done = 0;
+
+        while (done < len68k)
+        {
+            ssize_t n = write(fd, buf + done, len68k - done);
+
+            if (n < 0 && errno == EINTR && !lxa_cli_must_end())
+                continue;
+            if (n < 0)
+            {
+                m68k_write_memory_32(fh68k + 40, errno2Amiga()); // fh_Arg2
+                return -1;
+            }
+            done += n;
+        }
+        return (int)done;
+    }
 
     switch (kind) {
         case FILE_KIND_REGULAR:
@@ -4258,6 +4308,8 @@ int _dos_waitforchar(uint32_t fh68k, uint32_t timeout_us)
 
     if (kind == FILE_KIND_CONSOLE && !lxa_host_console_input_empty())
         return 1;
+    if (kind == FILE_KIND_CONSOLE)
+        fd = STDIN_FILENO;
 
     /* liblxa: the host stdin is detached; no injected input means the
      * timeout elapses (in virtual time, so it stays deterministic). */

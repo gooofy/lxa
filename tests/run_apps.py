@@ -234,7 +234,7 @@ class AppRunner:
                     capture_output=True,
                     text=True,
                     timeout=run_timeout,
-                    cwd=str(app_dir),
+                    cwd=str(exe_path.parent),
                 )
                 return result
             except subprocess.TimeoutExpired:

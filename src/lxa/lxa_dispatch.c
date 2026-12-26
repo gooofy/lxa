@@ -8,6 +8,7 @@
  */
 
 #include "lxa_internal.h"
+#include "lxa_cli.h"
 #include "lxa_hostpath.h"
 #include "lxa_memory.h"
 #include "config.h"
@@ -317,6 +318,31 @@ static bool dos_fh_is_file(uint32_t fh68k)
     return fh68k && m68k_read_memory_32(fh68k + 32) == FILE_KIND_REGULAR;
 }
 
+/* what exec's default trap handler reports, by exception number */
+static const char *exception_name(uint32_t excn)
+{
+    static char trap[16];
+
+    switch (excn)
+    {
+        case  2: return "bus error";
+        case  3: return "address error";
+        case  4: return "illegal instruction";
+        case  5: return "divide by zero";
+        case  6: return "chk instruction";
+        case  7: return "trapv instruction";
+        case  8: return "privilege violation";
+        case  9: return "trace";
+        case 10: return "line 1010 emulator";
+        case 11: return "line 1111 emulator";
+        case 34: return "trap #2 (stack overflow)";
+    }
+    if (excn < 32 || excn > 46)
+        return "???";
+    snprintf(trap, sizeof(trap), "trap #%u", excn - 32);
+    return trap;
+}
+
 int op_illg(int level)
 {
     /* Emulator calls are the ILLEGAL instruction ($4AFC) with the call
@@ -399,6 +425,11 @@ int op_illg(int level)
             break;
         }
 
+        case EMU_CALL_START_DIR:
+            /* liblxa's programs start in their own directory, as before */
+            m68k_set_reg(M68K_REG_D0, !g_library_mode);
+            break;
+
         case EMU_CALL_SYSTEM_TASK:
             lxa_note_held_task(m68k_get_reg(NULL, M68K_REG_D1));
             break;
@@ -407,8 +438,6 @@ int op_illg(int level)
         {
             g_rv = m68k_get_reg(NULL, M68K_REG_D1);
             g_program_exited = true;   /* the launched program returned */
-            fprintf(stderr, "EMU_CALL_STOP called, rv=%d, current PC=0x%08x\n", 
-                     g_rv, m68k_get_reg(NULL, M68K_REG_PC));
             DPRINTF (LOG_DEBUG, "EMU_CALL_STOP called, rv=%d, current PC=0x%08x\n", 
                      g_rv, m68k_get_reg(NULL, M68K_REG_PC));
             
@@ -462,7 +491,6 @@ int op_illg(int level)
         {
             g_rv = m68k_get_reg(NULL, M68K_REG_D1);
             g_program_exited = true;   /* the launched program returned */
-            fprintf(stderr, "EMU_CALL_EXIT called, rv=%d\n", g_rv);
             DPRINTF (LOG_DEBUG, "*** emulator exit via libnix, rv=%d\n", g_rv);
             
             /*
@@ -545,8 +573,11 @@ int op_illg(int level)
                 if ((sr & 0x2000) && (sr & 0x0700)) {
                     vclock_end_timeslice();
                     g_running = FALSE;
-                } else if (task)
+                    lxa_cli_crashed(task, true);
+                } else if (task) {
                     lxa_note_held_task(task);
+                    lxa_cli_crashed(task, false);
+                }
                 break;
             }
             {
@@ -572,41 +603,18 @@ int op_illg(int level)
                              excn, pc);
                     vclock_end_timeslice();
                     g_running = FALSE;
+                    lxa_cli_crashed(task, true);
                 }
                 else if (task)
+                {
                     lxa_note_held_task(task);   /* exec holds the faulting task */
+                    lxa_cli_crashed(task, false);
+                }
+                if (!g_library_mode)
+                    lxa_error("%s crashed: %s at 0x%08x", lxa_cli_task_name(task, tname ? _mgetstr(tname) : "?"),
+                              exception_name(excn), pc);
             }
-
-            switch (excn)
-            {
-                case  2: LPRINTF (LOG_WARNING, "bus error\n"); break;
-                case  3: LPRINTF (LOG_WARNING, "address error\n"); break;
-                case  4: LPRINTF (LOG_WARNING, "illegal instruction\n"); break;
-                case  5: LPRINTF (LOG_WARNING, "divide by zero\n"); break;
-                case  6: LPRINTF (LOG_WARNING, "chk instruction\n"); break;
-                case  7: LPRINTF (LOG_WARNING, "trapv instruction\n"); break;
-                case  8: LPRINTF (LOG_WARNING, "privilege violation\n"); break;
-                case  9: LPRINTF (LOG_WARNING, "trace\n"); break;
-                case 10: LPRINTF (LOG_WARNING, "line 1010 emulator\n"); break;
-                case 11: LPRINTF (LOG_WARNING, "line 1111 emulator\n"); break;
-                case 32: LPRINTF (LOG_WARNING, "trap #0\n"); break;
-                case 33: LPRINTF (LOG_WARNING, "trap #1\n"); break;
-                case 34: LPRINTF (LOG_WARNING, "trap #2 (stack overflow)\n"); break;
-                case 35: LPRINTF (LOG_WARNING, "trap #3\n"); break;
-                case 36: LPRINTF (LOG_WARNING, "trap #4\n"); break;
-                case 37: LPRINTF (LOG_WARNING, "trap #5\n"); break;
-                case 38: LPRINTF (LOG_WARNING, "trap #6\n"); break;
-                case 39: LPRINTF (LOG_WARNING, "trap #7\n"); break;
-                case 40: LPRINTF (LOG_WARNING, "trap #8\n"); break;
-                case 41: LPRINTF (LOG_WARNING, "trap #9\n"); break;
-                case 42: LPRINTF (LOG_WARNING, "trap #10\n"); break;
-                case 43: LPRINTF (LOG_WARNING, "trap #11\n"); break;
-                case 44: LPRINTF (LOG_WARNING, "trap #12\n"); break;
-                case 45: LPRINTF (LOG_WARNING, "trap #13\n"); break;
-                case 46: LPRINTF (LOG_WARNING, "trap #14\n"); break;
-                default: LPRINTF (LOG_WARNING, "???\n"); break;
-            }
-
+            LPRINTF (LOG_WARNING, "%s\n", exception_name(excn));
             hexdump (LOG_WARNING, isp, 16);
 
             /*
@@ -653,9 +661,10 @@ int op_illg(int level)
                 uint32_t sysbase = m68k_read_memory_32(4);
                 uint32_t thisTask = m68k_read_memory_32(sysbase + EXECBASE_THISTASK);
                 
-                if (thisTask == 0)
+                /* a held task was the last one: liblxa's users see it frozen,
+                 * on the command line nobody would end lxa */
+                if (thisTask == 0 || (!g_library_mode && lxa_is_held_task(thisTask)))
                 {
-                    fprintf(stderr, "*** EMU_CALL_WAIT: no tasks left, stopping emulator\n");
                     DPRINTF(LOG_DEBUG, "*** EMU_CALL_WAIT: no tasks left, stopping emulator\n");
                     vclock_end_timeslice();
                     g_running = false;
@@ -759,14 +768,15 @@ int op_illg(int level)
         case EMU_CALL_LOADED:
         {
             g_program_loaded = true;   /* LoadSeg() of the program succeeded */
+            lxa_cli_loaded(m68k_read_memory_32(m68k_read_memory_32(4) + EXECBASE_THISTASK));
             /* Handle pending breakpoints */
             for (pending_bp_t *pbp = _g_pending_bps; pbp; pbp=pbp->next)
             {
                 uint32_t addr = _debug_parse_addr (pbp->name);
                 if (!addr)
                 {
-                    fprintf (stderr, "*** error: failed to resolve pending breakpoint '%s'\n", pbp->name);
-                    exit(23);
+                    lxa_error ("-b: %s is no address and no symbol", pbp->name);
+                    exit(LXA_EXIT_FAILED);
                 }
                 DPRINTF (LOG_DEBUG, "lxa: op_illg(): EMU_CALL_LOADED pbp '%s' -> addr=0x%08lx\n", pbp->name, addr);
                 _debug_add_bp (addr);
@@ -1146,7 +1156,10 @@ int op_illg(int level)
                 const char *e = getenv("LXA_STDIO_FILE");
                 stdio_file = e && *e && strcmp(e, "0") != 0;
             }
-            m68k_set_reg(M68K_REG_D0, (stdio_file && (fd == STDOUT_FILENO || fd == STDIN_FILENO)) ? 0 : 1);
+            if (stdio_file && (fd == STDOUT_FILENO || fd == STDIN_FILENO))
+                m68k_set_reg(M68K_REG_D0, 0);
+            else    /* on the command line a pipe or a file is none (Phase 276) */
+                m68k_set_reg(M68K_REG_D0, g_library_mode || isatty((int)fd) ? 1 : 0);
             break;
         }
 
@@ -1450,8 +1463,7 @@ int op_illg(int level)
 
         case EMU_CALL_DOS_NOTIFY_POLL:
         {
-            uint32_t res = _dos_notify_poll();
-            m68k_set_reg(M68K_REG_D0, res);
+            m68k_set_reg(M68K_REG_D0, lxa_cli_take_break() ? LXA_NOTIFY_BREAK : _dos_notify_poll());
             break;
         }
 

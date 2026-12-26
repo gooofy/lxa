@@ -1,4 +1,5 @@
 #include "lxa_internal.h"
+#include "lxa_cli.h"
 #include "lxa_hostpath.h"
 #include "lxa_memory.h"
 #include "lxa_api.h"
@@ -138,7 +139,6 @@ uint8_t  g_ram[RAM_SIZE];
 uint8_t  g_fastram[FASTRAM_SIZE];
 uint8_t  g_z3ram[Z3RAM_SIZE];
 uint8_t  g_rom[ROM_SIZE];
-bool     g_verbose                       = FALSE;
 bool     g_trace                         = FALSE;
 static bool     g_stepping                      = FALSE;
 static uint32_t g_next_pc                       = 0;
@@ -986,6 +986,8 @@ void _debug(uint32_t pcFinal)
     if (in_debug)
         return;
     in_debug = TRUE;
+    g_verbose = true;       /* it was asked for: -d, -b */
+    rl_outstream = stderr;
 
     CPRINTF("\n     *** LXA DEBUGGER ***\n\n");
 
@@ -1007,7 +1009,7 @@ void _debug(uint32_t pcFinal)
 
     char* buf;
     uint32_t caddr = pcFinal;
-    fputs(CSI "?25h", stdout);  // cursor visible
+    fputs(CSI "?25h", stderr);  // cursor visible
     while ((buf = readline(">> ")))
     {
         int l = strlen(buf);
@@ -1126,7 +1128,7 @@ bool _load_rom_map (const char *rom_path)
     FILE *mapf = fopen (map_path, "r");
     if (!mapf)
     {
-        fprintf (stderr, "failed to open %s\n", map_path);
+        lxa_error ("cannot open %s", map_path);
         return false;
     }
 
@@ -1209,47 +1211,55 @@ void lxa_clear_text_hook(void)
 #ifndef LXA_LIBRARY_BUILD
 static void print_usage(char *argv[])
 {
-    fprintf(stderr, "lxa - Linux Amiga Emulation Layer\n");
-    fprintf(stderr, "usage: %s [ options ] [ program [ args... ] ]\n", argv[0]);
-    fprintf(stderr, "\n");
-    fprintf(stderr, "Options:\n");
-    fprintf(stderr, "    -a <name=path>          replace assign (legacy alias for --assign)\n");
-    fprintf(stderr, "    --assign <name=path>    replace assign target (e.g., Cluster=/path/to/Cluster)\n");
-    fprintf(stderr, "    --assign-add <name=path> append path to multi-assign search list\n");
-    fprintf(stderr, "    -b <addr|sym>  add breakpoint, examples: -b _start\n");
-    fprintf(stderr, "    -c <config>    use config file (default: ~/.lxa/config.ini)\n");
-    fprintf(stderr, "    -d             enable debug output\n");
-    fprintf(stderr, "    --strict-unimplemented  stop (exit 125) when a stub or unimplemented\n");
-    fprintf(stderr, "                      system-library function is called\n");
-    fprintf(stderr, "    --audio, --no-audio  play / mute host sound output (default: on;\n");
-    fprintf(stderr, "                      also LXA_AUDIO=0/1 or config.ini [audio] enabled)\n");
-    fprintf(stderr, "    --audio-file <path>  write the sound to a WAV file instead of playing it\n");
-    fprintf(stderr, "                      (also LXA_AUDIO_FILE=<path>)\n");
-    fprintf(stderr, "    --deterministic   run on the virtual clock (time derived from emulated\n");
-    fprintf(stderr, "                      cycles, idle time skipped; reproducible runs)\n");
-    fprintf(stderr, "    -h, --help     display this help and exit\n");
-    fprintf(stderr, "    --rtg          RTG graphics board: Picasso96 modes and chunky screens\n");
-    fprintf(stderr, "                      (also LXA_RTG=1)\n");
-    fprintf(stderr, "    --screen       show the whole Amiga screen in one host window\n");
-    fprintf(stderr, "    --rootless     a host window for each window on the Workbench (default)\n");
-    fprintf(stderr, "    --profile <path>  write profiling JSON to path on exit\n");
-    fprintf(stderr, "    -r <rom>       use kickstart ROM (auto-detected if not specified)\n");
-    fprintf(stderr, "    -v             verbose mode\n");
-    fprintf(stderr, "    -t             trace mode\n");
-    fprintf(stderr, "\n");
-    fprintf(stderr, "If no program is specified, the interactive Amiga shell is launched.\n");
-    fprintf(stderr, "\n");
-    fprintf(stderr, "Drives:\n");
-    fprintf(stderr, "    SYS:   System drive (configured via config.ini)\n");
-    fprintf(stderr, "    HOME:  User's home directory (automatic)\n");
-    fprintf(stderr, "    CWD:   Current working directory (automatic)\n");
-    fprintf(stderr, "\n");
-    fprintf(stderr, "Examples:\n");
-    fprintf(stderr, "    %s                          # Launch interactive shell\n", argv[0]);
-    fprintf(stderr, "    %s hello.world              # Run a program\n", argv[0]);
-    fprintf(stderr, "    %s -r /path/to/lxa.rom prog # Specify ROM location\n", argv[0]);
-    fprintf(stderr, "\n");
-    fprintf(stderr, "Configuration: ~/.lxa/config.ini (created on first run)\n");
+    printf("lxa - Linux Amiga Emulation Layer\n");
+    printf("usage: %s [ options ] [ program [ args... ] ]\n", argv[0]);
+    printf("\n");
+    printf("Options:\n");
+    printf("    -a <name=path>          replace assign (legacy alias for --assign)\n");
+    printf("    --assign <name=path>    replace assign target (e.g., Cluster=/path/to/Cluster)\n");
+    printf("    --assign-add <name=path> append path to multi-assign search list\n");
+    printf("    -b <addr|sym>  add breakpoint, examples: -b _start\n");
+    printf("    -c <config>    use config file (default: ~/.lxa/config.ini)\n");
+    printf("    -d             show all messages, and the debugger when a program crashes\n");
+    printf("    --strict-unimplemented  stop (exit 125) when a stub or unimplemented\n");
+    printf("                      system-library function is called\n");
+    printf("    --audio, --no-audio  play / mute host sound output (default: on;\n");
+    printf("                      also LXA_AUDIO=0/1 or config.ini [audio] enabled)\n");
+    printf("    --audio-file <path>  write the sound to a WAV file instead of playing it\n");
+    printf("                      (also LXA_AUDIO_FILE=<path>)\n");
+    printf("    --deterministic   run on the virtual clock (time derived from emulated\n");
+    printf("                      cycles, idle time skipped; reproducible runs)\n");
+    printf("    -h, --help     display this help and exit\n");
+    printf("    --rtg          RTG graphics board: Picasso96 modes and chunky screens\n");
+    printf("                      (also LXA_RTG=1)\n");
+    printf("    --screen       show the whole Amiga screen in one host window\n");
+    printf("    --rootless     a host window for each window on the Workbench (default)\n");
+    printf("    --profile <path>  write profiling JSON to path on exit\n");
+    printf("    -r <rom>       use kickstart ROM (auto-detected if not specified)\n");
+    printf("    -v             show lxa's messages on stderr (they are in ~/.lxa/lxa.log)\n");
+    printf("    -t             trace mode\n");
+    printf("\n");
+    printf("If no program is specified, the interactive Amiga shell is launched.\n");
+    printf("\n");
+    printf("The program is a Linux path, a file in the current directory, a command in C:\n");
+    printf("or an Amiga name (SYS:C/Type).  It starts in the current Linux directory, the\n");
+    printf("volume CWD:, and gets the arguments as they are, joined by spaces.\n");
+    printf("\n");
+    printf("Exit code: the program's; 125 lxa cannot start, 126 not an Amiga program,\n");
+    printf("127 program not found, 139 crash, 130 Ctrl-C twice, 143 SIGTERM.\n");
+    printf("\n");
+    printf("Drives:\n");
+    printf("    SYS:   System drive (configured via config.ini)\n");
+    printf("    HOME:  User's home directory (automatic)\n");
+    printf("    CWD:   Current working directory (automatic)\n");
+    printf("\n");
+    printf("Examples:\n");
+    printf("    %s                          # Launch interactive shell\n", argv[0]);
+    printf("    %s hello.world              # Run a program\n", argv[0]);
+    printf("    %s Type README              # Run a command of C:\n", argv[0]);
+    printf("    %s -r /path/to/lxa.rom prog # Specify ROM location\n", argv[0]);
+    printf("\n");
+    printf("Configuration: ~/.lxa/config.ini (created on first run)\n");
 }
 
 #define MAX_PENDING_ASSIGNS 32
@@ -1264,6 +1274,23 @@ typedef struct pending_assign_s {
     char path[PATH_MAX];
     pending_assign_mode_t mode;
 } pending_assign_t;
+
+static char *next_argument(int argc, char **argv, int *optind)
+{
+    const char *option = argv[*optind];
+
+    if (++*optind >= argc) {
+        lxa_error("%s needs an argument", option);
+        exit(LXA_EXIT_FAILED);
+    }
+    return argv[*optind];
+}
+
+static void unknown_option(const char *option)
+{
+    lxa_error("unknown option %s (lxa --help lists them)", option);
+    exit(LXA_EXIT_FAILED);
+}
 
 static const char *get_option_value(int argc, char **argv, int *optind,
                                     const char *current_arg, const char *option_name)
@@ -1282,13 +1309,7 @@ static const char *get_option_value(int argc, char **argv, int *optind,
         return NULL;
     }
 
-    (*optind)++;
-    if (*optind >= argc) {
-        fprintf(stderr, "Error: %s requires name=path argument\n", option_name);
-        exit(EXIT_FAILURE);
-    }
-
-    return argv[*optind];
+    return next_argument(argc, argv, optind);
 }
 
 static void queue_pending_assign(pending_assign_t *pending_assigns, int *num_pending_assigns,
@@ -1299,13 +1320,13 @@ static void queue_pending_assign(pending_assign_t *pending_assigns, int *num_pen
     size_t name_len;
 
     if (!eq || eq == spec || eq[1] == '\0') {
-        fprintf(stderr, "Error: %s argument must be in name=path format\n", option_name);
-        exit(EXIT_FAILURE);
+        lxa_error("%s: %s is not name=path", option_name, spec);
+        exit(LXA_EXIT_FAILED);
     }
 
     if (*num_pending_assigns >= MAX_PENDING_ASSIGNS) {
-        fprintf(stderr, "Error: too many assign options (max %d)\n", MAX_PENDING_ASSIGNS);
-        exit(EXIT_FAILURE);
+        lxa_error("too many assign options (at most %d)", MAX_PENDING_ASSIGNS);
+        exit(LXA_EXIT_FAILED);
     }
 
     name_len = (size_t)(eq - spec);
@@ -1350,10 +1371,7 @@ int main(int argc, char **argv, char **envp)
         {
             const char *spec = get_option_value(argc, argv, &optind, argv[optind], "--assign-add");
             if (!spec)
-            {
-                print_usage(argv);
-                exit(EXIT_FAILURE);
-            }
+                unknown_option(argv[optind]);
 
             queue_pending_assign(pending_assigns, &num_pending_assigns, spec,
                                  PENDING_ASSIGN_APPEND, "--assign-add");
@@ -1364,10 +1382,7 @@ int main(int argc, char **argv, char **envp)
         {
             const char *spec = get_option_value(argc, argv, &optind, argv[optind], "--assign");
             if (!spec)
-            {
-                print_usage(argv);
-                exit(EXIT_FAILURE);
-            }
+                unknown_option(argv[optind]);
 
             queue_pending_assign(pending_assigns, &num_pending_assigns, spec,
                                  PENDING_ASSIGN_REPLACE, "--assign");
@@ -1402,10 +1417,7 @@ int main(int argc, char **argv, char **envp)
         {
             const char *val = get_option_value(argc, argv, &optind, argv[optind], "--audio-file");
             if (!val)
-            {
-                print_usage(argv);
-                exit(EXIT_FAILURE);
-            }
+                unknown_option(argv[optind]);
             config_set_audio_file(val);
             continue;
         }
@@ -1420,10 +1432,7 @@ int main(int argc, char **argv, char **envp)
         {
             const char *val = get_option_value(argc, argv, &optind, argv[optind], "--profile");
             if (!val)
-            {
-                print_usage(argv);
-                exit(EXIT_FAILURE);
-            }
+                unknown_option(argv[optind]);
             profile_path = (char *)val;
             continue;
         }
@@ -1432,29 +1441,21 @@ int main(int argc, char **argv, char **envp)
         {
             case 'a':
             {
-                optind++;
-                if (optind >= argc)
-                {
-                    fprintf(stderr, "Error: -a requires name=path argument\n");
-                    exit(EXIT_FAILURE);
-                }
-                queue_pending_assign(pending_assigns, &num_pending_assigns, argv[optind],
-                                     PENDING_ASSIGN_REPLACE, "-a");
+                queue_pending_assign(pending_assigns, &num_pending_assigns,
+                                     next_argument(argc, argv, &optind), PENDING_ASSIGN_REPLACE, "-a");
                 break;
             }
             case 'b':
             {
-                optind++;
                 pending_bp_t *pbp = malloc (sizeof (*pbp));
-                strncpy (pbp->name, argv[optind], 256);
+                strncpy (pbp->name, next_argument(argc, argv, &optind), 256);
                 pbp->next = _g_pending_bps;
                 _g_pending_bps = pbp;
                 break;
             }
             case 'c':
             {
-                optind++;
-                config_path = argv[optind];
+                config_path = next_argument(argc, argv, &optind);
                 break;
             }
             case 'd':
@@ -1465,8 +1466,7 @@ int main(int argc, char **argv, char **envp)
                 exit(EXIT_SUCCESS);
             case 'r':
             {
-                optind++;
-                rom_path = argv[optind];
+                rom_path = next_argument(argc, argv, &optind);
                 break;
             }
             case 'v':
@@ -1477,8 +1477,7 @@ int main(int argc, char **argv, char **envp)
                 _update_debug_active();
                 break;
             default:
-                print_usage(argv);
-                exit(EXIT_FAILURE);
+                unknown_option(argv[optind]);
         }
     }
 
@@ -1492,7 +1491,10 @@ int main(int argc, char **argv, char **envp)
     }
 
     if (config_path) {
-        config_load(config_path);
+        if (!config_load(config_path)) {
+            lxa_error("cannot read the configuration %s: %s", config_path, strerror(errno));
+            exit(LXA_EXIT_FAILED);
+        }
     } else {
         const char *lxa_home = vfs_get_home_dir();
         if (lxa_home) {
@@ -1509,6 +1511,16 @@ int main(int argc, char **argv, char **envp)
             vfs_add_drive("SYS", DEFAULT_AMIGA_SYSROOT);
         } else {
             vfs_add_drive("SYS", ".");
+        }
+    }
+
+    {
+        char sys[PATH_MAX];
+        struct stat st;
+
+        if (!vfs_resolve_path("SYS:", sys, sizeof(sys)) || stat(sys, &st) != 0 || !S_ISDIR(st.st_mode)) {
+            lxa_error("SYS: is not there: %s (see the configuration)", sys);
+            exit(LXA_EXIT_FAILED);
         }
     }
 
@@ -1534,9 +1546,9 @@ int main(int argc, char **argv, char **envp)
 
         if (!ok)
         {
-            fprintf(stderr, "lxa: WARNING: Failed to %s assign %s: -> %s\n",
-                    pending_assigns[i].mode == PENDING_ASSIGN_APPEND ? "append to" : "set",
-                    pending_assigns[i].name, pending_assigns[i].path);
+            lxa_error("cannot %s assign %s: -> %s",
+                      pending_assigns[i].mode == PENDING_ASSIGN_APPEND ? "append to" : "set",
+                      pending_assigns[i].name, pending_assigns[i].path);
         }
         else
         {
@@ -1551,17 +1563,8 @@ int main(int argc, char **argv, char **envp)
         if (!rom_path) {
             rom_path = (char *)auto_detect_rom_path();
             if (!rom_path) {
-                fprintf(stderr, "lxa: ERROR: Could not find lxa.rom\n");
-                fprintf(stderr, "lxa: Searched in:\n");
-                fprintf(stderr, "lxa:   - ../share/lxa/ (relative to binary)\n");
-                fprintf(stderr, "lxa:   - Current directory\n");
-                fprintf(stderr, "lxa:   - src/rom/ (relative to current)\n");
-                fprintf(stderr, "lxa:   - LXA_PREFIX/ (if LXA_PREFIX env var is set)\n");
-                fprintf(stderr, "lxa:   - ~/.lxa/\n");
-                fprintf(stderr, "lxa:   - /usr/local/share/lxa/\n");
-                fprintf(stderr, "lxa:   - /usr/share/lxa/\n");
-                fprintf(stderr, "lxa: Please specify ROM path with -r option or install lxa.rom\n");
-                exit(EXIT_FAILURE);
+                lxa_error("lxa.rom not found: install lxa, or name the file with -r");
+                exit(LXA_EXIT_FAILED);
             }
         }
     }
@@ -1575,31 +1578,39 @@ int main(int argc, char **argv, char **envp)
     }
     else
     {
-        g_loadfile = argv[optind];
-    
+        static char program[PATH_MAX];
+
+        if (!lxa_cli_find_program(argv[optind], program, sizeof(program)))
+            exit(LXA_EXIT_NOT_FOUND);
+        g_loadfile = program;
+
         /* Store remaining arguments for the program */
-        if (argc > optind + 1) {
-            /* Build argument string from remaining arguments */
-            g_args_len = 0;
-            for (int i = optind + 1; i < argc && g_args_len < MAX_ARGS_LEN - 1; i++) {
-                if (i > optind + 1) {
-                    g_args[g_args_len++] = ' ';
-                }
-                int arg_len = strlen(argv[i]);
-                int copy_len = (g_args_len + arg_len < MAX_ARGS_LEN - 1) ? arg_len : (MAX_ARGS_LEN - 1 - g_args_len);
-                memcpy(g_args + g_args_len, argv[i], copy_len);
-                g_args_len += copy_len;
+        g_args_len = 0;
+        for (int i = optind + 1; i < argc; i++) {
+            int n = snprintf(g_args + g_args_len, MAX_ARGS_LEN - g_args_len, "%s%s",
+                             i > optind + 1 ? " " : "", argv[i]);
+            /* the ROM adds a newline */
+            if (n >= MAX_ARGS_LEN - 1 - g_args_len) {
+                lxa_error("the arguments are too long (at most %d characters)", MAX_ARGS_LEN - 2);
+                exit(LXA_EXIT_FAILED);
             }
-            g_args[g_args_len] = '\0';
-        } else {
-            g_args[0] = '\0';
-            g_args_len = 0;
+            g_args_len += n;
         }
     }
-    
-    g_sysroot = ".";
 
-    util_init();
+    {
+        const char *log = getenv("LXA_LOG");
+        char path[PATH_MAX];
+
+        /* without a file there is no log; that is no reason to stop */
+        if (log && *log) {
+            if (!util_log_to(log))
+                lxa_error("cannot write the log %s: %s", log, strerror(errno));
+        } else if (vfs_get_home_dir()) {
+            snprintf(path, sizeof(path), "%s/lxa.log", vfs_get_home_dir());
+            util_log_to(path);
+        }
+    }
 
     DPRINTF (g_verbose ? LOG_INFO : LOG_DEBUG, "lxa:       ROM_START          = 0x%08x\n", ROM_START         );
     DPRINTF (g_verbose ? LOG_INFO : LOG_DEBUG, "lxa:       ROM_END            = 0x%08x\n", ROM_END           );
@@ -1610,18 +1621,18 @@ int main(int argc, char **argv, char **envp)
     FILE *romf = fopen (rom_path, "r");
     if (!romf)
     {
-        fprintf (stderr, "failed to open %s\n", rom_path);
-        exit(1);
+        lxa_error ("cannot open the ROM %s: %s", rom_path, strerror(errno));
+        exit(LXA_EXIT_FAILED);
     }
     if (fread (g_rom, ROM_SIZE, 1, romf) != 1)
     {
-        fprintf (stderr, "failed to read from %s\n", rom_path);
-        exit(2);
+        lxa_error ("%s is not an lxa ROM", rom_path);
+        exit(LXA_EXIT_FAILED);
     }
     fclose(romf);
 
     if (!_load_rom_map(rom_path))
-        exit(3);
+        exit(LXA_EXIT_FAILED);
 
 
     // setup memory image
@@ -1656,6 +1667,7 @@ int main(int argc, char **argv, char **envp)
      * EMU_CALL_INT_OPEN_SCREEN arrives.
      */
     display_init();
+    lxa_cli_catch_signals();
 
     /* Phase 201: time model */
     vclock_config_t vcfg = { .deterministic = deterministic };
@@ -1682,7 +1694,7 @@ int main(int argc, char **argv, char **envp)
         if (sigaction(SIGALRM, &sa, NULL) < 0)
         {
             perror("sigaction");
-            exit(EXIT_FAILURE);
+            exit(LXA_EXIT_FAILED);
         }
 
         timer.it_value.tv_sec = 0;
@@ -1692,13 +1704,13 @@ int main(int argc, char **argv, char **envp)
         if (setitimer(ITIMER_REAL, &timer, NULL) < 0)
         {
             perror("setitimer");
-            exit(EXIT_FAILURE);
+            exit(LXA_EXIT_FAILED);
         }
     }
 
     DPRINTF(LOG_DEBUG, "lxa: Timer-driven scheduler enabled at %d Hz\n", 1000000 / TIMER_INTERVAL_US);
 
-    while (g_running)
+    while (g_running && !lxa_cli_must_end())
     {
         if (g_host_frame_due)
         {
@@ -1790,6 +1802,6 @@ int main(int argc, char **argv, char **envp)
     if (profile_path)
         lxa_profile_write_json(profile_path);
 
-    return g_rv;
+    return lxa_cli_exit_code(g_rv);
 }
 #endif /* !LXA_LIBRARY_BUILD */

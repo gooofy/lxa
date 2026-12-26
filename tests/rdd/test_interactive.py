@@ -113,7 +113,7 @@ class InteractiveTest(unittest.TestCase):
                                stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                **{"stdout": subprocess.DEVNULL, **popen})
         self.addCleanup(lxa.wait)
-        self.addCleanup(lxa.kill)
+        self.addCleanup(lxa.terminate)
         return lxa
 
     def test_a_program_that_polls_the_keyboard_sees_short_taps(self):

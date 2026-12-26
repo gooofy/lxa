@@ -1144,6 +1144,18 @@ bool display_available(void)
     return g_sdl_available;
 }
 
+/* A program that needs a window runs on without a display, and may wait for
+ * ever: say so, once. */
+static void note_no_display(void)
+{
+    static bool said;
+
+    if (g_sdl_available || g_library_mode || said)
+        return;
+    said = true;
+    lxa_error("no display: the program opens a window that cannot be shown");
+}
+
 /*
  * Open a display window.
  */
@@ -1187,6 +1199,8 @@ display_t *display_open_ex(int width, int height, int depth,
     display->height = height;
     display->depth = depth;
     snprintf(display->title, sizeof(display->title), "%s", title ? title : "LXA Display");
+    if (wants_host_window)
+        note_no_display();
 
     /* Allocate pixel buffer */
     display->pixels = calloc(width * height, sizeof(uint8_t));
@@ -2608,6 +2622,9 @@ display_window_t *display_window_open_ex(display_t *screen, int x, int y,
             win->palette[3] = 0xFF0055AA;  /* Blue */
         }
     }
+
+    if (uses_native_host)
+        note_no_display();
 
 #if HAS_SDL2
     if (uses_native_host && g_sdl_available && !g_headless_mode)

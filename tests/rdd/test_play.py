@@ -180,11 +180,14 @@ class PlayTest(unittest.TestCase):
 
     def run_play(self, argv, root=None, apps=None):
         """(exit status, stdout, stderr, the exec calls)"""
+        def execv(*_):
+            self.exec_in = os.getcwd(), os.environ.get("LXA_LOG")
+
         out, err = io.StringIO(), io.StringIO()
         cwd = os.getcwd()
         env = {"XDG_DATA_HOME": os.path.join(self.tmp, "data")}
         with mock.patch.dict(os.environ, env), mock.patch.object(play, "ROOT", root or self.built()), \
-                mock.patch.object(play, "APPS_DIR", apps or self.apps), mock.patch.object(os, "execv") as ex, \
+                mock.patch.object(play, "APPS_DIR", apps or self.apps), mock.patch.object(os, "execv", side_effect=execv) as ex, \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             try:
                 status = play.main(argv)
@@ -202,6 +205,7 @@ class PlayTest(unittest.TestCase):
         for text in (os.path.join(self.root, "kickpascal2"), "without asking", "save", "Right Ctrl",
                      os.path.join(self.root, "lxa.log")):
             self.assertIn(text, out)
+        self.assertEqual(self.exec_in, (os.path.dirname(cmd[-1]), os.path.join(self.root, "lxa.log")))
 
     def test_ctrl_c_is_one_line(self):
         with mock.patch.object(play.shutil, "copytree", side_effect=KeyboardInterrupt):

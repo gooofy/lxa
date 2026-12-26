@@ -256,7 +256,7 @@ static void sound_starts(void)
     if (path) {
         s_wav = fopen(path, "wb");
         if (!s_wav) {
-            LPRINTF(LOG_ERROR, "lxa: cannot write the sound to %s: %s\n", path, strerror(errno));
+            lxa_error("cannot write the sound to %s: %s", path, strerror(errno));
             return;
         }
         s_wav_bytes = 0;

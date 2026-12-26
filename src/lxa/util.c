@@ -3,12 +3,14 @@
 #include <stdbool.h>
 #include <stdarg.h>
 #include <assert.h>
+#include <fcntl.h>
 #include <pthread.h>
 
 #define LXA_LOG_FILENAME "lxa.log"
 
 FILE    *g_logf                          = NULL;
 bool     g_debug                         = false;
+bool     g_verbose                       = false;
 bool     g_library_mode                  = false;
 
 static pthread_mutex_t g_log_mutex;
@@ -36,8 +38,19 @@ static void unlock_log_output(void)
     pthread_mutex_unlock(&g_log_mutex);
 }
 
+/* Besides the log file: liblxa's users read stdout, on the command line
+ * stdout belongs to the Amiga program (Phase 276). */
+static FILE *echo_to(int lvl)
+{
+    if (g_library_mode)
+        return lvl || g_debug ? stdout : NULL;
+    return g_debug || (lvl && g_verbose) ? stderr : NULL;
+}
+
 void lputc (int lvl, char ch)
 {
+    FILE *echo = echo_to(lvl);
+
     if (!g_log_line_locked)
     {
         lock_log_output();
@@ -51,9 +64,9 @@ void lputc (int lvl, char ch)
             fflush (g_logf);
     }
 
-    if (lvl || g_debug)
+    if (echo)
     {
-        printf ("%c", ch); fflush (stdout);
+        fputc (ch, echo); fflush (echo);
     }
 
     if (ch == '\n')
@@ -65,6 +78,8 @@ void lputc (int lvl, char ch)
 
 void lputs (int lvl, const char *s)
 {
+    FILE *echo = echo_to(lvl);
+
     lock_log_output();
 
     if (g_logf)
@@ -73,9 +88,9 @@ void lputs (int lvl, const char *s)
         fflush (g_logf);
     }
 
-    if (lvl || g_debug)
+    if (echo)
     {
-        printf ("%s", s); fflush (stdout);
+        fputs (s, echo); fflush (echo);
     }
 
     unlock_log_output();
@@ -95,6 +110,28 @@ void lprintf (int level, const char *format, ...)
     va_start (ap, format);
     vlprintf (level, format, ap);
     va_end(ap);
+}
+
+void lxa_error(const char *format, ...)
+{
+    char buf[1024];
+    va_list ap;
+
+    va_start (ap, format);
+    vsnprintf (buf, sizeof(buf), format, ap);
+    va_end(ap);
+    LPRINTF (LOG_ERROR, "lxa: %s\n", buf);
+    if (!echo_to(LOG_ERROR))
+        fprintf (stderr, "lxa: %s\n", buf);
+}
+
+bool util_log_to(const char *path)
+{
+    /* O_APPEND: two lxa at the same time (make -j) share the file */
+    int fd = open (path, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND | O_CLOEXEC, 0644);
+
+    g_logf = fd < 0 ? NULL : fdopen (fd, "a");
+    return g_logf != NULL;
 }
 
 void util_init(void)

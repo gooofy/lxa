@@ -11423,12 +11423,48 @@ VOID _dos_EndNotify ( register struct DosLibrary * __dos_a6 __asm("a6"),
     notify->nr_Flags &= ~NRF_MAGIC;
 }
 
+static BOOL lxa_dos_is_host_console(BPTR file)
+{
+    struct FileHandle *fh = (struct FileHandle *)BADDR(file);
+
+    return fh && fh->fh_Func3 == FILE_KIND_CONSOLE;
+}
+
+/* Ctrl-C at the terminal: a break for the CLI processes that use it, as
+ * from a 3.1 console window.  What was started with Run has NIL:. */
+static VOID lxa_dos_break(void)
+{
+    struct RootNode *root = DOSBase ? DOSBase->dl_Root : NULL;
+    ULONG *tasks = root ? (ULONG *)BADDR(root->rn_TaskArray) : NULL;
+    ULONG i;
+
+    for (i = 1; tasks && i <= tasks[0]; i++)
+    {
+        struct Process *p;
+        struct CommandLineInterface *cli;
+
+        if (!tasks[i])
+            continue;
+        p = (struct Process *)(tasks[i] - (ULONG)&((struct Process *)0)->pr_MsgPort);
+        cli = (struct CommandLineInterface *)BADDR(p->pr_CLI);
+        if (lxa_dos_is_host_console(p->pr_CIS) || lxa_dos_is_host_console(p->pr_COS) ||
+            /* a command whose input and output the shell has redirected */
+            (cli && lxa_dos_is_host_console(cli->cli_StandardInput)))
+            Signal(&p->pr_Task, SIGBREAKF_CTRL_C);
+    }
+}
+
 VOID _dos_NotifyVBlankHook(void)
 {
     struct NotifyRequest *notify;
 
     while ((notify = (struct NotifyRequest *)emucall0(EMU_CALL_DOS_NOTIFY_POLL)) != NULL)
     {
+        if ((ULONG)notify == LXA_NOTIFY_BREAK)
+        {
+            lxa_dos_break();
+            continue;
+        }
         if (notify->nr_Flags & NRF_SEND_MESSAGE)
         {
             struct NotifyMessage *msg = (struct NotifyMessage *)AllocMem(sizeof(struct NotifyMessage), MEMF_PUBLIC | MEMF_CLEAR);

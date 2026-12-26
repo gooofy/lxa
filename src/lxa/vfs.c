@@ -1106,7 +1106,7 @@ static void update_system_binaries(void)
     }
     
     if (updated_count > 0) {
-        fprintf(stderr, "lxa: Updated %d system file(s) to latest version\n", updated_count);
+        LPRINTF(LOG_INFO, "lxa: updated %d system file(s) from %s\n", updated_count, data_dir);
     }
 }
 
@@ -1132,8 +1132,6 @@ bool vfs_setup_environment(void)
         update_system_binaries();
         return true;
     }
-    
-    fprintf(stderr, "lxa: First run detected - creating default environment at %s\n", g_lxa_home);
     
     /* Create the directory structure */
     if (!ensure_dir(g_lxa_home)) return false;
@@ -1187,14 +1185,11 @@ bool vfs_setup_environment(void)
     /* Try to copy system files from installation or build directory */
     const char *data_dir = get_data_dir();
     if (data_dir) {
-        fprintf(stderr, "lxa: Copying system files from %s\n", data_dir);
         copy_system_template(data_dir, path);
         /* Also use update_system_binaries to copy any binaries not in the template */
         update_system_binaries();
     } else {
-        fprintf(stderr, "lxa: WARNING: No system files found to copy.\n");
-        fprintf(stderr, "lxa: Shell and commands will not be available.\n");
-        fprintf(stderr, "lxa: Set LXA_DATA_DIR or install lxa properly.\n");
+        lxa_error("no system files found, so there is no shell and no command: install lxa or set LXA_DATA_DIR");
     }
     
     /* Create default config.ini (only if not copied from template) */
@@ -1250,8 +1245,7 @@ bool vfs_setup_environment(void)
     
     if (!write_file_if_missing(path, startup_content)) return false;
     
-    fprintf(stderr, "lxa: Environment created successfully.\n");
-    fprintf(stderr, "lxa: Edit %s/config.ini to customize your setup.\n", g_lxa_home);
+    lxa_error("first run: created %s (settings: config.ini)", g_lxa_home);
     return true;
 }
 
@@ -1530,6 +1524,16 @@ bool vfs_is_volume_root(const char *linux_path)
     return false;
 }
 
+/* length of root if path is it or lies below it, otherwise 0 */
+static size_t root_match(const char *path, const char *root)
+{
+    size_t len = strlen(root);
+
+    if (strncmp(path, root, len) != 0)
+        return 0;
+    return path[len] == '\0' || path[len] == '/' || !strcmp(root, "/") ? len : 0;
+}
+
 bool vfs_path_to_amiga(const char *linux_path, char *amiga_path, size_t maxlen)
 {
     char normalized_input[PATH_MAX];
@@ -1567,13 +1571,7 @@ bool vfs_path_to_amiga(const char *linux_path, char *amiga_path, size_t maxlen)
                 if (!p->linux_path) {
                     continue;
                 }
-                plen = strlen(p->linux_path);
-                if (strncmp(path_to_match, p->linux_path, plen) != 0) {
-                    continue;
-                }
-                if (path_to_match[plen] != '\0' && path_to_match[plen] != '/') {
-                    continue;
-                }
+                plen = root_match(path_to_match, p->linux_path);
                 if (plen > best_len) {
                     best_len = plen;
                     best_name = a->name;
@@ -1590,13 +1588,7 @@ bool vfs_path_to_amiga(const char *linux_path, char *amiga_path, size_t maxlen)
             if (!drive->linux_path || !drive->amiga_name) {
                 continue;
             }
-            plen = strlen(drive->linux_path);
-            if (strncmp(path_to_match, drive->linux_path, plen) != 0) {
-                continue;
-            }
-            if (path_to_match[plen] != '\0' && path_to_match[plen] != '/') {
-                continue;
-            }
+            plen = root_match(path_to_match, drive->linux_path);
             if (plen > best_len) {
                 best_len = plen;
                 best_name = drive->amiga_name;

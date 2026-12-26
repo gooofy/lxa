@@ -6547,6 +6547,11 @@ void _bootstrap(void)
         struct DosLibrary *DOSBase = (struct DosLibrary *) OpenLibrary ((STRPTR)"dos.library", 0);
         if (DOSBase)
         {
+            /* this process is CLI 1, and dos.library was there before it */
+            struct RootNode *root = DOSBase->dl_Root;
+            struct Process *me = U_getCurrentProcess();
+
+            ((ULONG *)BADDR(root->rn_TaskArray))[me->pr_TaskNum] = (ULONG)&me->pr_MsgPort;
             LockDosList (LDF_READ | LDF_ALL);
             UnLockDosList (LDF_READ | LDF_ALL);
             CloseLibrary ((struct Library *)DOSBase);
@@ -6576,10 +6581,9 @@ void _bootstrap(void)
         emu_stop(1);
     }
 
-    /* Set current directory to the directory containing the loaded program.
-     * This is important for programs that expect to find files relative to their
-     * location (e.g., config files, data files). Extract the directory part
-     * of the path and lock it.
+    /* PROGDIR: is the directory of the program.  Its current directory is
+     * the one lxa was started in (Phase 276); in liblxa it is the program's
+     * directory too, where many programs look for their files.
      */
     {
         char dirbuf[1024];
@@ -6619,9 +6623,13 @@ void _bootstrap(void)
             BPTR dirLock = Lock((STRPTR)dirbuf, ACCESS_READ);
             if (dirLock) {
                 struct Process *me = U_getCurrentProcess();
+                BPTR startLock = 0;
+
+                if (emucall0 (EMU_CALL_START_DIR))
+                    startLock = Lock((STRPTR)"CWD:", ACCESS_READ);
+                me->pr_HomeDir = dirLock;
                 /* CurrentDir() also records the name in cli_SetName */
-                CurrentDir(dirLock);
-                me->pr_HomeDir = DupLock(dirLock);  /* Also set HomeDir for PROGDIR: */
+                CurrentDir(startLock ? startLock : DupLock(dirLock));
                 DPRINTF (LOG_INFO, "_exec: _bootstrap(): current dir lock=0x%08lx\n", dirLock);
             } else {
                 DPRINTF (LOG_WARNING, "_exec: _bootstrap(): failed to lock dir: %s\n", dirbuf);

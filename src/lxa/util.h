@@ -51,11 +51,16 @@ void  vlprintf (int level, const char *format, va_list ap);
 
 extern FILE    *g_logf;
 extern bool     g_debug;
+extern bool     g_verbose;
 extern bool     g_library_mode;   /* liblxa: tests, pylxa - never prompts */
 
 void hexdump (int lvl, uint32_t offset, uint32_t len);
 
-void util_init(void);
+/* What the user of the lxa program must know: one line "lxa: ..." on stderr. */
+void lxa_error(const char *format, ...) __attribute__((format(printf, 1, 2)));
+
+void util_init(void);                   /* liblxa: lxa.log in the current directory */
+bool util_log_to(const char *path);     /* the lxa program */
 void util_shutdown(void);
 
 #endif

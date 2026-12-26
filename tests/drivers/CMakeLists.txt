@@ -544,6 +544,16 @@ if(BUILD_GTESTS AND GTEST_FOUND)
             ENVIRONMENT "LXA_BUILD=${CMAKE_BINARY_DIR}"
         )
 
+        # Phase 276: lxa on the command line (stdout, stderr, exit code)
+        add_test(
+            NAME cli_python
+            COMMAND ${Python3_EXECUTABLE} -m unittest discover -s ${CMAKE_SOURCE_DIR}/tests/cli
+        )
+        set_tests_properties(cli_python PROPERTIES
+            TIMEOUT 180
+            ENVIRONMENT "LXA_BUILD=${CMAKE_BINARY_DIR}"
+        )
+
         # Phase 230: every app in ../lxa-apps (LXA_APPS) has a valid manifest
         # apps/<App>.json whose executable and assigns exist.  Skipped (77)
         # when the corpus is not installed; the schema is checked regardless.

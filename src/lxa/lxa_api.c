@@ -420,6 +420,7 @@ int lxa_init(const lxa_config_t *config)
     g_verbose = config->verbose;
 
     /* Initialize utilities */
+    g_library_mode = true;
     util_init();
 
     /* liblxa (test drivers, twin runner) is silent unless LXA_AUDIO=1 or
@@ -553,7 +554,6 @@ int lxa_init(const lxa_config_t *config)
 
     g_running = true;
     g_api_initialized = true;
-    g_library_mode = true;
     g_output_len = 0;
     s_display_dirty = true;
 

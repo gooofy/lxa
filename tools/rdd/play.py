@@ -202,7 +202,8 @@ def start(name, reset=False, rtg=False, rootless=False):
     print("Log: %s" % os.path.join(root, "lxa.log"), flush=True)
     if reset and held is not None:
         fcntl.flock(held, fcntl.LOCK_SH)
-    os.chdir(root)      # lxa writes lxa.log into the current directory
+    os.chdir(os.path.dirname(cmd[-1]))      # the program starts in its own drawer, as from the Workbench
+    os.environ["LXA_LOG"] = os.path.join(root, "lxa.log")
     os.execv(lxa, cmd)
     return 0
 

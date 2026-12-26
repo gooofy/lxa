@@ -45,6 +45,11 @@ void lprintf(int level, const char *format, ...)
     */
 }
 
+void lxa_error(const char *format, ...)
+{
+    (void)format;
+}
+
 void vlprintf(int level, const char *format, va_list ap)
 {
     (void)level;

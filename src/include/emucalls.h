@@ -57,7 +57,8 @@
 #define EMU_CALL_DOS_GETDEVPROC    1034  /* GetDeviceProc(name, devproc, errptr) -> success */
 #define EMU_CALL_DOS_NOTIFY_START  1035  /* StartNotify(notify, fullname, flags) -> success */
 #define EMU_CALL_DOS_NOTIFY_END    1036  /* EndNotify(notify) */
-#define EMU_CALL_DOS_NOTIFY_POLL   1037  /* Poll next changed notify -> notify ptr or 0 */
+#define EMU_CALL_DOS_NOTIFY_POLL   1037  /* Poll next changed notify -> notify ptr, 0, or: */
+#define LXA_NOTIFY_BREAK           1     /* ... Ctrl-C at the terminal lxa was started from */
 #define EMU_CALL_DOS_ASSIGN_INFO   1038  /* AssignInfo(name, buf, buflen) -> type+1 (0: none); buf = paths, NUL-separated */
 
 /* Phase 10: File Handle Utilities */
@@ -344,5 +345,8 @@
 /* Phase 244: d1=task - a system task that only waits (input.device,
  * ramlib); like a held task it does not keep the emulation running */
 #define EMU_CALL_SYSTEM_TASK         5203
+/* Phase 276: -> d0=1 if the program starts in the volume CWD:, the Linux
+ * directory lxa was started in, instead of its own directory */
+#define EMU_CALL_START_DIR           5204
 
 #endif

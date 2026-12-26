@@ -42,7 +42,7 @@ class OptionsTest(unittest.TestCase):
             self.assertEqual((ONE_WINDOW in log, ROOTLESS in log), (one, not one), (options, mode))
 
     def test_help_names_them(self):
-        text = subprocess.run([LXA, "--help"], capture_output=True, text=True, timeout=60).stderr
+        text = subprocess.run([LXA, "--help"], capture_output=True, text=True, timeout=60).stdout
         self.assertIn("--screen ", text)
         self.assertIn("--rootless ", text)
 
