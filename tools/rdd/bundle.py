@@ -99,7 +99,7 @@ def read_palette_png(path):
 
 def write_bundle(out_dir, backend, scenario, snapshot, snap_bytes, tree_path,
                  text_path=None, stdout=None, trace_path=None, unimplemented=None,
-                 window=None, extra_meta=None, app_files=None):
+                 window=None, extra_meta=None, app_files=None, hidden=None):
     os.makedirs(out_dir, exist_ok=True)
     if app_files is None:       # no content of an earlier snapshot may stay
         appfiles.drop_content(out_dir)
@@ -141,6 +141,8 @@ def write_bundle(out_dir, backend, scenario, snapshot, snap_bytes, tree_path,
             "snapshot": snapshot, "window": window, "screen": screen, "files": files}
     if app_files is not None:               # records of appfiles.collect()
         meta["app_files"] = app_files
+    if hidden:                              # areas blanked by hide()
+        meta["hide"] = hidden
     meta.update(extra_meta or {})
     with open(os.path.join(out_dir, "meta.json"), "w") as f:
         json.dump(meta, f, indent=1, sort_keys=True)

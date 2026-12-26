@@ -90,7 +90,30 @@ Bundles without `app_files` have no saved files.
 sets an area of the captured picture to pen 0 on both sides before the bundle
 is written. It is for what differs between two runs of the reference itself
 (clocks, free memory), never for a difference between lxa and the reference;
-`why` is mandatory.
+`why` is mandatory. The position counts from the snapshot's corner, so with
+`window` from the window's; `hide` with `screen: false` is refused.
+
+`meta.json` keeps the list as `hide`, `compare.json` too, and `report.html`
+names every area that was not compared (`hidden_pixels` in
+`compare-summary.json`). Bundles with different areas cannot be compared: the
+golden check fails, the report gives an `error`.
+
+`when_pixel: {xy: [2, 18], pen: 1}` takes the picture while the front screen
+has that pen at that position, e.g. while a cursor is on. It counts from the
+screen's corner, also with `window`, and must then lie inside the window.
+
+## What is started
+
+`app` names the program and how it runs:
+
+- `program: Bin/make` (manifest apps only) starts this program of the
+  application instead of the manifest's `executable`; the path is relative to
+  the app directory. Assigns, seeds and the private copy stay the manifest's.
+- `fast: false` runs it without fast memory, for programs that are not 32 bit
+  clean (AmigaBASIC). On the reference Workbench 3.1's `System/NoFastMem`
+  starts before the program and holds the memory until the scenario ends, also
+  over a restart; on lxa the test program `Tests/Dos/NoFastMem` starts the
+  program with chip memory only.
 
 ## Restart and seeded files
 
@@ -118,7 +141,8 @@ so an app that never saved over its seed is refused.
 `program did not exit` if it survives. It then launches it again with the same
 files, assigns and arguments. lxa starts a new emulator, but the app
 directory, `SYS:` (`S:`, `LIBS:`, `ENVARC:`, ...) and `RAM:` (`T:`, `ENV:`)
-stay and the clock goes on, as on the reference. Only the reference also keeps
+stay and the clock goes on (on lxa from the last whole second), as on the
+reference. Only the reference also keeps
 what is in memory: assigns the program made, resident tasks, open screens, the
 clipboard. `quit` closes a window on both sides, but only the reference's
 agent also sends CTRL-C: a scenario whose program needs that has to quit it

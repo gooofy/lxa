@@ -234,8 +234,17 @@ def diff_text(ltext, rtext):
             "extra_in_lxa": sorted((lc - rc).elements())}
 
 
+def hidden_areas(hide):
+    """The geometry of a bundle's `hide` list, without the reasons."""
+    return sorted((a["xy"], a["size"]) for a in hide)
+
+
 def compare_bundles(lpath, rpath):
-    res = {"lxa": lpath, "ref": rpath}
+    hidden = [(_load(p, "meta.json") or {}).get("hide") or [] for p in (lpath, rpath)]
+    if hidden_areas(hidden[0]) != hidden_areas(hidden[1]):
+        raise appfiles.CompareError("%s and %s were taken with different `hide` areas; "
+                                    "re-promote the golden (or repeat the reference run)" % (lpath, rpath))
+    res = {"lxa": lpath, "ref": rpath, "hide": hidden[1]}
     lt, rt = _load(lpath, "tree.json"), _load(rpath, "tree.json")
     res["tree"] = diff_trees(lt or {}, rt or {})
     pixel_diff = None

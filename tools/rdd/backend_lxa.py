@@ -169,7 +169,8 @@ def run(scn, out_dir, build=None):
             bundle.write_bundle(os.path.join(out_dir, snap_name), "lxa", scn.name, snap_name,
                                 snap, tp, text_path=xp, stdout=output(),
                                 unimplemented=unimplemented(), window=window,
-                                extra_meta={"profile": scn.profile}, app_files=saved)
+                                extra_meta={"profile": scn.profile}, app_files=saved,
+                                hidden=args.get("hide"))
             result["snapshots"].append(snap_name)
 
         held = [0]   # mouse buttons held by press/release steps
@@ -265,6 +266,8 @@ def run(scn, out_dir, build=None):
                     if trace["spec"]:
                         trace_stop()
                     earlier.update(output=output(), unimplemented=unimplemented())
+                    # the new emulator starts at a whole second: the clock
+                    # is cut, so it is up to a second behind here
                     epoch = lxa.lib.lxa_get_time_us() // 1000000
                     lxa.close()
                     lxa = None

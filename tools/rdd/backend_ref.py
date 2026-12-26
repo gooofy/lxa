@@ -48,10 +48,12 @@ class AgentError(Exception):
     pass
 
 
-def snap_pen(snap, xy):
-    """The pen at `xy` of a snapshot of the whole screen."""
+def snap_pen(snap, xy, origin=(0, 0)):
+    """The pen at the screen position `xy` of a snapshot whose top left corner
+    is at `origin` (a window's); None: outside of the snapshot."""
     w, h, _, _, pens = bundle.read_snap(snap)
-    return pens[xy[1] * w + xy[0]] if xy[0] < w and xy[1] < h else None
+    x, y = xy[0] - origin[0], xy[1] - origin[1]
+    return pens[y * w + x] if 0 <= x < w and 0 <= y < h else None
 
 
 class Agent:
@@ -235,12 +237,14 @@ def run(scn, out_dir, build=None, use_cache=True):
 
         def snapshot(snap_name, args, t):
             window = None
+            origin = (0, 0)
             cmd = "SNAP rdd-snap.bin"
             if "window" in args:
                 found = geometry.find_window(t, args["window"])
                 if not found:
                     raise AgentError("no window %r" % args["window"])
                 window = found[1]
+                origin = (found[2]["left"], found[2]["top"])
                 cmd += " WINDOW %d" % window
             snap = None
             if args.get("screen", True):
@@ -256,7 +260,12 @@ def run(scn, out_dir, build=None, use_cache=True):
                         agent.cmd(cmd)
                     with open(os.path.join(exch, "rdd-snap.bin"), "rb") as f:
                         snap = f.read()
-                    if not when or window is not None or snap_pen(snap, when["xy"]) == when["pen"]:
+                    if not when:
+                        break
+                    pen = snap_pen(snap, when["xy"], origin)
+                    if pen is None:
+                        raise AgentError("when_pixel %s is outside of the snapshot" % when["xy"])
+                    if pen == when["pen"]:
                         break
                 else:
                     raise AgentError("pen %d at %s was gone in %d snapshots" % (when["pen"], when["xy"], WHEN_PIXEL_TRIES))
@@ -275,7 +284,7 @@ def run(scn, out_dir, build=None, use_cache=True):
                                 stdout=earlier[0] + output(), window=window,
                                 extra_meta={"profile": scn.profile,
                                             "refsys_checksum": refsys_fingerprint(scn.profile)},
-                                app_files=saved)
+                                app_files=saved, hidden=args.get("hide"))
             result["snapshots"].append(snap_name)
 
         for kind, args in scn.steps:

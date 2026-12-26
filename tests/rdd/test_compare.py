@@ -8,7 +8,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
-from rdd import bundle, compare, findings, report  # noqa: E402
+from rdd import appfiles, bundle, compare, findings, report  # noqa: E402
 
 
 def tree(backend, wbor_top=2, gadget_top=20, title="Win"):
@@ -27,12 +27,12 @@ def tree(backend, wbor_top=2, gadget_top=20, title="Win"):
                                             "drawmode": 1}]}]}]}]}
 
 
-def make_bundle(d, backend, pens, **kw):
+def make_bundle(d, backend, pens, hidden=None, **kw):
     tp = os.path.join(d, "t-%s.json" % backend)
     json.dump(tree(backend, **kw), open(tp, "w"))
     snap = b"LXASNAP1 32 16 2 4\n" + bytes([0, 0, 0, 255, 255, 255, 0, 0, 0, 102, 136, 187]) + pens
     out = os.path.join(d, "run", "s", backend, "startup")
-    bundle.write_bundle(out, backend, "s", "startup", snap, tp, stdout="x")
+    bundle.write_bundle(out, backend, "s", "startup", snap, tp, stdout="x", hidden=hidden)
     return out
 
 
@@ -61,6 +61,24 @@ class Compare(unittest.TestCase):
             self.assertEqual((regions[0]["w"], regions[0]["h"]), (32, 16))
             self.assertEqual(sum(mask), 2)
             self.assertEqual(res["verdict"], "tree")
+
+    def test_hidden_areas_are_reported_and_must_be_the_same(self):
+        clock = {"xy": [2, 0], "size": [8, 4], "why": "the <clock>"}
+        with tempfile.TemporaryDirectory() as d:
+            pens = bytes(32 * 16)
+            a = make_bundle(d, "lxa", pens, hidden=[clock])
+            b = make_bundle(d, "ref", pens, hidden=[dict(clock, why="same area, other words")])
+            self.assertEqual(bundle.validate_bundle(a), [])
+            run = os.path.join(d, "run")
+            row = report.build(run)[0]
+            self.assertEqual((row["verdict"], row["hidden_pixels"]), ("identical", 32))
+            with open(os.path.join(run, "report.html")) as f:
+                self.assertIn("not compared: 8x4 pixels at 2,0 (same area, other words)", f.read())
+            for other in (None, [dict(clock, size=[8, 5])], [clock, dict(clock, xy=[3, 0])]):
+                make_bundle(d, "ref", pens, hidden=other)
+                with self.assertRaisesRegex(appfiles.CompareError, "hide"):
+                    compare.compare_bundles(a, b)
+                self.assertEqual(report.build(run)[0]["verdict"], "error")
 
     def test_report_renders(self):
         with tempfile.TemporaryDirectory() as d:

@@ -153,6 +153,7 @@ def build(out_dir, html_path=None):
                          "text_extra": len(res["text"]["extra_in_lxa"]),
                          "stdout_equal": res["stdout_equal"],
                          "files_equal": res["files_equal"],
+                         "hidden_pixels": sum(a["size"][0] * a["size"][1] for a in res.get("hide", [])),
                          "compare": os.path.relpath(os.path.join(cdir, "compare.json"), out_dir),
                          "composite": os.path.relpath(res["composite"], out_dir) if res.get("composite") else None})
     with open(os.path.join(out_dir, "compare-summary.json"), "w") as f:
@@ -189,6 +190,9 @@ def _write_html(out_dir, rows, path):
                                                    html.escape(r["scenario"]), html.escape(r["snapshot"])))
         if r["composite"]:
             parts.append("<img src='data:image/png;base64,%s'>" % _b64(os.path.join(out_dir, r["composite"])))
+        for a in res.get("hide", []):
+            parts.append("<p>not compared: %dx%d pixels at %d,%d (%s)</p>" % (
+                *a["size"], *a["xy"], html.escape(a["why"])))
         if res["tree"]:
             parts.append("<details open><summary>%d tree differences</summary><table>"
                          "<tr><th>where</th><th>field</th><th>lxa</th><th>reference</th></tr>" % len(res["tree"]))

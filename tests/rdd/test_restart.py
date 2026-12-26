@@ -383,8 +383,9 @@ class FakeAgent:
     """What backend_ref needs of lxaprobe: RUN writes the program's output,
     QUIT answers as `quits` says (a reply list or an error)."""
 
-    def __init__(self, exch, quits=(), fail_run=0, pens=()):
+    def __init__(self, exch, quits=(), fail_run=0, pens=(), window=None):
         self.pens = list(pens)
+        self.screens = [{"windows": [window]}] if window else []
         self.exch, self.quits, self.fail_run = exch, list(quits), fail_run
         self.cmds, self.runs, self.closed, self.traced = [], 0, False, []
 
@@ -410,7 +411,7 @@ class FakeAgent:
             with open(os.path.join(self.exch, "rdd-snap.bin"), "wb") as f:
                 f.write(b"LXASNAP1 2 1 1 2\n" + bytes(6) + bytes([0, self.pens.pop(0)]))
         elif verb == "DUMP_TREE":
-            self.write("rdd-tree.json", json.dumps({"schema": "lxa-tree/1", "backend": "ref", "screens": []}))
+            self.write("rdd-tree.json", json.dumps({"schema": "lxa-tree/1", "backend": "ref", "screens": self.screens}))
         elif verb == "TEXT_DUMP":
             self.write("rdd-text.jsonl", "")
         elif verb == "TRACE":
@@ -461,6 +462,17 @@ class Reference(Base):
         result, _ = self.run_ref(steps, pens=[0] * backend_ref.WHEN_PIXEL_TRIES)
         self.assertIn("was gone", result["steps"][-1]["error"])
 
+    def test_a_blinking_cursor_in_a_window_snapshot(self):
+        """when_pixel counts in the screen, the pixels of a window in the window."""
+        steps = "[launch, {snapshot: {name: s, window: w, when_pixel: {xy: [%d, 20], pen: 1}}}]"
+        window = {"title": "w", "left": 10, "top": 20, "width": 2, "height": 1}
+        result, out = self.run_ref(steps % 11, pens=[0, 1], window=window)
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(self.agent.pens, [])
+        self.assertEqual(bundle.read_palette_png(os.path.join(out, "s", "screen.png"))[2], bytes([0, 1]))
+        result, _ = self.run_ref(steps % 1, pens=[1], window=window)
+        self.assertIn("outside", result["steps"][-1]["error"])
+
     def test_hidden_area(self):
         step = "[launch, {snapshot: {name: s, when_pixel: {xy: [1, 0], pen: 1}, hide: %s}}]"
         result, out = self.run_ref(step % "[{xy: [1, 0], size: [1, 1], why: clock}]", pens=[1])
@@ -468,6 +480,10 @@ class Reference(Base):
         self.assertEqual(bundle.read_palette_png(os.path.join(out, "s", "screen.png"))[2], bytes([0, 0]))
         result, _ = self.run_ref(step % "[{xy: [1, 0], size: [2, 1], why: clock}]", pens=[1])
         self.assertIn("outside", result["steps"][-1]["error"])
+        with open(os.path.join(out, "s", "meta.json")) as f:
+            self.assertEqual(json.load(f)["hide"], [{"xy": [1, 0], "size": [1, 1], "why": "clock"}])
+        with self.assertRaisesRegex(ScenarioError, "screen: false"):
+            self.scn("[launch, {snapshot: {name: s, screen: false, hide: [{xy: [1, 0], size: [1, 1], why: clock}]}}]")
         for bad in ("[{xy: [1, 0], size: [1, 1]}]", "[{xy: [1, 0], size: [0, 1], why: clock}]", "clock"):
             with self.assertRaises(ScenarioError):
                 self.scn(step % bad)

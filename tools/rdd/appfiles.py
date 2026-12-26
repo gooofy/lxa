@@ -18,8 +18,8 @@ IGNORE_KEYS = {"offset", "length", "why"}
 
 
 class CompareError(ValueError):
-    """Two bundles whose saved files cannot be compared: different `files`
-    settings, or a reference without the file."""
+    """Two bundles that cannot be compared: different `files` settings or
+    hidden areas, or a reference without the saved file."""
 
 
 def normalise(entry):

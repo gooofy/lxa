@@ -4,6 +4,7 @@
   "title": "Snapshot bundle metadata (lxa-bundle/1)",
   "type": "object",
   "required": ["schema", "backend", "scenario", "snapshot", "files"],
+  "$defs": {"pair": {"type": "array", "items": {"type": "integer", "minimum": 0}, "minItems": 2, "maxItems": 2}},
   "properties": {
     "schema": {"const": "lxa-bundle/1"},
     "backend": {"enum": ["lxa", "ref"]},
@@ -22,6 +23,12 @@
     "files": {"type": "array", "items": {"enum": ["screen.png", "palette.json", "tree.json",
                                                     "text.jsonl", "stdout.txt", "trace.jsonl",
                                                     "unimplemented.json"]}},
+    "hide": {
+      "type": "array", "minItems": 1,
+      "items": {"type": "object", "required": ["xy", "size", "why"], "additionalProperties": false,
+                "properties": {"xy": {"$ref": "#/$defs/pair"}, "size": {"$ref": "#/$defs/pair"},
+                               "why": {"type": "string"}}}
+    },
     "app_files": {
       "type": "array",
       "items": {

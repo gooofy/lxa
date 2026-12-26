@@ -65,6 +65,8 @@ A scenario is one YAML file, executed unchanged on both backends:
                                         # why: "clock"}]: set the area to pen 0
                                         # on both sides, for what differs from
                                         # run to run on the reference itself
+                                        # (when_pixel counts in the screen, hide
+                                        # in the snapshot; both also with window)
       - press: {anchor: size_gadget, window: "x", button: L}   # mouse button down
       - move: {anchor: size_gadget, window: "x", xy: [40, 20]} # (anchor: title|inside|
       - release: {xy: [300, 200], button: L}                    #  size_gadget|center)
@@ -247,6 +249,8 @@ class Scenario:
                                     % (path, args.get("name")))
             if kind == "snapshot" and "hide" in args:
                 self._check_hide(path, args["hide"])
+                if not args.get("screen", True):
+                    raise ScenarioError("%s: hide needs the picture that screen: false leaves out" % path)
             if kind == "snapshot" and "files" in args:
                 args["files"] = self._files(path, args["files"])
 
@@ -373,6 +377,8 @@ class Scenario:
         h = hashlib.sha256()
         h.update(self.raw.encode())
         h.update(json.dumps(self.manifest, sort_keys=True).encode())
+        if any("hide" in args for _, args in self.steps):
+            h.update(b"hide in meta.json")      # older bundles do not name the areas
         sp = self.sample_host_path(build)
         if sp and os.path.exists(sp):
             with open(sp, "rb") as f:
