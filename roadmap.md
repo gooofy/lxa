@@ -177,7 +177,7 @@ From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-wor
 - [x] Sound: lxa mixes Paula's four channels (`src/lxa/lxa_paula.c`), fed by the registers and by audio.device, and plays them or writes a WAV file (`--audio-file`, `sound_gtest`). Compared with FS-UAE's recordings of the three songs: loudness within 0.1 dB in the median, frequency response within 0.3 dB up to 10 kHz, note starts within 5 ms in two songs; in the third two voices share each side and the starts could not be told apart, but there two recordings of 3.1 differ more from each other than lxa does from one (probes `exec/audiocut`, `exec/audioloop`, `exec/ledfilter`).
 - [x] A small KickPascal program that plays a scale on each of the four channels (`tests/scenarios/workflows/data/scale.p`, golden `kickpascal-scale`). audio.device ended every write at the next VBlank, so a scale took half a second instead of four: fixed (probe `exec/audiotime`).
 - [x] A workflow golden: load an instrument and a score, change the tempo, save, restart, load; the saved files are equal (`sonix-workflow`).
-- [ ] The user listens to it. Automated runs stay silent.
+- [x] The user listened to Sonix (2026-12-26): works without a fault, the sound is perfect. Automated runs stay silent.
 - [ ] Gate: the Sonix workflow golden passes with equal files, and the user has heard the song and the scales.
 
 ### Phase 282 — Workflow sweep
