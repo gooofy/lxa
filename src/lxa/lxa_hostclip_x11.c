@@ -5,28 +5,35 @@
  *
  * On a connection of its own, opened when an Amiga program first uses the
  * clipboard.  The XFIXES extension tells of every new owner, also of one that
- * copies again.  libxcb is loaded at run time: without it, or built without
- * its headers, Amiga programs do not see the host's clips.
+ * copies again; on Xwayland also of the old clip, whenever the focus changes,
+ * because the compositor hands it over anew.  libxcb is loaded at run time:
+ * without it, or built without its headers, Amiga programs do not see the
+ * host's clips.
  */
 
 #include "lxa_internal.h"
 
 #include "lxa_hostclip.h"
 
-#if defined(SDL2_FOUND) && defined(HAVE_XCB)
+#if defined(SDL2_FOUND) && defined(HAVE_XCB) && defined(HAVE_XLIB)
+
+#include <SDL_syswm.h>
+#endif
+
+#if defined(SDL2_FOUND) && defined(HAVE_XCB) && defined(HAVE_XLIB) && defined(SDL_VIDEO_DRIVER_X11)
 
 #include <dlfcn.h>
 #include <xcb/xcb.h>
 #include <xcb/xfixes.h>
 
 #define ANSWERS         8       /* properties, used in turn */
-#define PUT_MS          200     /* for the server to tell of lxa's own clip */
 
 /* the functions of libxcb and libxcb-xfixes used here */
 #define XCB(x) \
     x(xcb_connect) x(xcb_connection_has_error) x(xcb_disconnect) x(xcb_flush) x(xcb_generate_id) \
     x(xcb_get_setup) x(xcb_setup_roots_iterator) x(xcb_get_file_descriptor) x(xcb_poll_for_event) \
-    x(xcb_get_extension_data) x(xcb_intern_atom) x(xcb_intern_atom_reply) x(xcb_create_window) \
+    x(xcb_get_extension_data) x(xcb_query_extension) x(xcb_query_extension_reply) \
+    x(xcb_intern_atom) x(xcb_intern_atom_reply) x(xcb_create_window) \
     x(xcb_get_selection_owner) x(xcb_get_selection_owner_reply) x(xcb_convert_selection) \
     x(xcb_get_property) x(xcb_get_property_reply) x(xcb_get_property_value) \
     x(xcb_get_property_value_length) x(xcb_delete_property)
@@ -42,10 +49,11 @@ static const char *const target_names[] = {"UTF8_STRING", "text/plain;charset=ut
 #define LATIN1          2
 
 static xcb_connection_t *s_x;
-static xcb_window_t s_window, s_own;    /* s_own: owns what SDL has put */
+static xcb_window_t s_window;
+static uint32_t s_sdl;                  /* what the IDs of SDL's windows begin with */
+static bool s_xwayland;
 static xcb_atom_t s_clipboard, s_incr, s_targets[TARGETS], s_answers[ANSWERS];
 static uint8_t s_owner_event;           /* number of XFIXES' event */
-static bool s_learn_own;
 
 static unsigned s_answer;               /* the property the answer goes to */
 static int s_target;
@@ -86,6 +94,40 @@ static void new_clip(xcb_timestamp_t time)
     s_sent = false;
 }
 
+/* The IDs of everything a client makes begin with the same bits.  SDL owns its
+ * clips with a window that it does not tell of. */
+static uint32_t client_of(xcb_window_t window)
+{
+    return window & ~p_xcb_get_setup(s_x)->resource_id_mask;
+}
+
+static bool find_sdl(void)
+{
+    SDL_Window *window = SDL_CreateWindow("lxa", 0, 0, 1, 1, SDL_WINDOW_HIDDEN);
+    SDL_SysWMinfo info;
+    bool ok;
+
+    SDL_VERSION(&info.version);
+    ok = window && SDL_GetWindowWMInfo(window, &info) && info.subsystem == SDL_SYSWM_X11;
+    if (ok)
+        s_sdl = client_of(info.info.x11.window);
+    if (window)
+        SDL_DestroyWindow(window);
+    return ok;
+}
+
+/* only Xwayland has this extension, since 2022 (xwaylandproto) */
+static bool is_xwayland(void)
+{
+    static const char name[] = "XWAYLAND";
+    xcb_query_extension_reply_t *r =
+        p_xcb_query_extension_reply(s_x, p_xcb_query_extension(s_x, strlen(name), name), NULL);
+    bool present = r && r->present;
+
+    free(r);
+    return present;
+}
+
 static bool open_connection(void)
 {
     static bool tried;
@@ -94,6 +136,7 @@ static bool open_connection(void)
     const xcb_query_extension_reply_t *found;
     xcb_xfixes_query_version_reply_t *version;
     xcb_get_selection_owner_reply_t *owner;
+    const char *trouble = NULL;
     const uint32_t events = XCB_EVENT_MASK_PROPERTY_CHANGE;
     xcb_screen_t *screen;
     bool ok = true;
@@ -121,14 +164,20 @@ static bool open_connection(void)
     found = p_xcb_get_extension_data(s_x, extension);
     version = p_xcb_xfixes_query_version_reply(s_x, p_xcb_xfixes_query_version(s_x, 1, 0), NULL);
     if (!found || !found->present || !version)
+        trouble = "the X server has no XFIXES";
+    else if (!find_sdl())
+        trouble = "SDL does not tell of its windows";
+    if (trouble)
     {
-        LPRINTF(LOG_WARNING, "clipboard: the X server has no XFIXES: the host's clips cannot be read\n");
+        LPRINTF(LOG_WARNING, "clipboard: %s: the host's clips cannot be read\n", trouble);
+        free(version);
         p_xcb_disconnect(s_x);
         s_x = NULL;
         return false;
     }
     free(version);
     s_owner_event = found->first_event + XCB_XFIXES_SELECTION_NOTIFY;
+    s_xwayland = is_xwayland();
 
     s_clipboard = atom("CLIPBOARD");
     s_incr = atom("INCR");
@@ -148,7 +197,7 @@ static bool open_connection(void)
                                         XCB_XFIXES_SELECTION_EVENT_MASK_SELECTION_WINDOW_DESTROY |
                                         XCB_XFIXES_SELECTION_EVENT_MASK_SELECTION_CLIENT_CLOSE);
     owner = p_xcb_get_selection_owner_reply(s_x, p_xcb_get_selection_owner(s_x, s_clipboard), NULL);
-    if (owner && owner->owner != XCB_WINDOW_NONE)
+    if (owner && owner->owner != XCB_WINDOW_NONE && client_of(owner->owner) != s_sdl)
         new_clip(XCB_CURRENT_TIME);
     free(owner);
     return true;
@@ -222,12 +271,7 @@ static void owner_changed(const xcb_xfixes_selection_notify_event_t *e)
 {
     if (e->selection != s_clipboard)
         return;
-    if (e->owner != XCB_WINDOW_NONE && s_learn_own)
-    {
-        s_own = e->owner;
-        s_learn_own = false;
-    }
-    if (e->owner == XCB_WINDOW_NONE || e->owner == s_own)
+    if (e->owner == XCB_WINDOW_NONE || client_of(e->owner) == s_sdl)
         hostclip_none();
     else
         new_clip(e->timestamp);
@@ -272,6 +316,10 @@ static void x11_look(bool fetch)
 
 static void x11_drop(void)
 {
+    /* the server answers when it has told of every clip until now */
+    if (open_connection())
+        free(p_xcb_get_selection_owner_reply(s_x, p_xcb_get_selection_owner(s_x, s_clipboard), NULL));
+    x11_look(false);
 }
 
 static int x11_fd(void)
@@ -281,18 +329,19 @@ static int x11_fd(void)
 
 static bool x11_put(const char *text)
 {
-    uint64_t end = hostclip_ms() + PUT_MS;
-
     if (SDL_SetClipboardText(text) != 0)
         return false;
     SDL_PumpEvents();       /* sends it to the server */
-    for (s_learn_own = true; s_learn_own && x11_fd() >= 0 && hostclip_ms() < end; x11_look(false))
-        hostclip_wait(x11_fd(), 5);
-    s_learn_own = false;
     return true;
 }
 
-const struct hostclip_system hostclip_x11 = {x11_look, x11_drop, x11_put, open_connection, x11_fd, NULL, true, false};
+static bool x11_tells_copies(void)
+{
+    return !s_xwayland;
+}
+
+const struct hostclip_system hostclip_x11 = {x11_look, x11_drop, x11_put, open_connection, x11_fd, NULL,
+                                            x11_tells_copies, false};
 
 #else
 
@@ -323,6 +372,6 @@ static int no_fd(void)
     return -1;
 }
 
-const struct hostclip_system hostclip_x11 = {no_look, no_drop, no_put, no_listens, no_fd, NULL, false, false};
+const struct hostclip_system hostclip_x11 = {no_look, no_drop, no_put, no_listens, no_fd, NULL, NULL, false};
 
 #endif

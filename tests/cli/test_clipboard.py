@@ -224,6 +224,18 @@ class ClipboardTest(Base):
         time.sleep(0.3)
         self.assertEqual(self.get(), (9, PICTURE))
 
+    def test_the_host_copies_at_the_same_time(self):
+        """Its clip is not taken for lxa's own."""
+        host = self.gtk_owner()
+        self.start()
+        for i in range(5):
+            host("flood 0.5 meanwhile")
+            time.sleep(0.2)
+            self.put(ftxt(b"amiga"))
+            host("copy after %d" % i)           # when the flood is over
+            time.sleep(0.2)
+            self.assertEqual(self.get()[1], ftxt(b"after %d" % i))
+
     def test_other_units_are_private(self):
         self.start()
         self.copy("host")
@@ -637,6 +649,21 @@ class WaylandTest(Base):
         other.wait()
         time.sleep(0.5)                         # the same clip is offered again
         self.assertEqual(self.get(), (4, ftxt(b"last", b" of all")))
+
+    def test_a_picture_stays_on_the_amiga(self):
+        """The host's text is offered again when lxa gets the focus back."""
+        self.start()
+        self.copy("host text")
+        self.until((2, ftxt(b"host text")), self.get)
+        self.assertEqual(self.put(PICTURE), 3)
+        other = self.gtk_window()
+        other.kill()
+        other.wait()
+        time.sleep(0.5)
+        self.assertEqual(self.get(), (3, PICTURE))
+        self.assertEqual(self.paste(), "host text")
+        self.copy("newer")
+        self.until((4, ftxt(b"newer")), self.get)
 
     unfocused = 2
 

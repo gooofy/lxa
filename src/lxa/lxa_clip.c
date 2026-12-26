@@ -6,9 +6,11 @@
  * clip_check() when a program asks for the current one; only then the text in
  * the host's clipboard is read.  Nothing of the text is ever logged.
  *
- * A clipboard manager may put lxa's clip back as its own, and on Wayland the
- * same clip is offered again and again: what is equal to the text the host had
- * last is no new clip.
+ * A clipboard manager may put lxa's clip back as its own, and on Wayland and
+ * Xwayland the same clip is offered again and again: what is equal to the text
+ * the host had last is no new clip.  A text that no Amiga program has asked for
+ * is not known here, so it may still replace an Amiga picture when it is
+ * offered again.
  *
  * Off in liblxa and on the virtual clock, whatever the settings say, and
  * without a display.

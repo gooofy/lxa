@@ -137,7 +137,7 @@ static int sdl_fd(void)
     return -1;
 }
 
-static const struct hostclip_system hostclip_sdl = {sdl_look, sdl_drop, sdl_put, sdl_listens, sdl_fd, NULL, false, false};
+static const struct hostclip_system hostclip_sdl = {sdl_look, sdl_drop, sdl_put, sdl_listens, sdl_fd, NULL, NULL, false};
 #endif
 
 static const struct hostclip_system *hostclip_system(void)
@@ -183,7 +183,7 @@ bool hostclip_tells_copies(void)
 {
     const struct hostclip_system *host = hostclip_system();
 
-    return host && host->tells_copies;
+    return host && host->tells_copies && host->tells_copies();
 }
 
 enum hostclip_state hostclip_look(char **text, int wait_ms)
@@ -222,7 +222,6 @@ void hostclip_drop(void)
 
     if (!host)
         return;
-    host->look(false);
     host->drop();
     hostclip_none();
 }

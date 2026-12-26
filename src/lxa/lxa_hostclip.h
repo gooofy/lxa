@@ -54,7 +54,7 @@ struct hostclip_system
     bool (*listens)(void);
     int  (*fd)(void);       /* readable when look() may find something, or -1 */
     void (*window)(uint32_t id);
-    bool tells_copies;
+    bool (*tells_copies)(void);     /* NULL: no */
     bool needs_events;      /* of SDL's, while waiting */
 };
 

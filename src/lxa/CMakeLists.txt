@@ -114,8 +114,9 @@ endif()
 # them Amiga programs do not see the host's clips.
 include(CheckIncludeFile)
 check_include_file(xcb/xfixes.h HAVE_XCB)
+check_include_file(X11/Xlib.h HAVE_XLIB)     # SDL_syswm.h needs it
 check_include_file(wayland-client.h HAVE_WAYLAND_CLIENT)
-foreach(header HAVE_XCB HAVE_WAYLAND_CLIENT)
+foreach(header HAVE_XCB HAVE_XLIB HAVE_WAYLAND_CLIENT)
     if(${header})
         list(APPEND LXA_COMPILE_DEFINITIONS ${header})
     else()

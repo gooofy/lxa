@@ -4,6 +4,7 @@ stdin, "ok" when it has been obeyed.
     copy TEXT           into the clipboard
     busy SECONDS TEXT   does nothing else for a while, then copies TEXT
     freeze SECONDS TEXT copies TEXT, and at once does nothing for a while
+    flood SECONDS TEXT  copies TEXT, again and again
 
 With the argument "window" it has a window, and says "ok" when that is shown.
 """
@@ -25,12 +26,18 @@ def obey(_channel, _condition):
         Gtk.main_quit()
     if command != "copy":
         seconds, _, rest = rest.partition(" ")
-    if command == "busy":
+    if command in ("busy", "flood"):
         print("ok", flush=True)
+    if command == "busy":
         time.sleep(float(seconds))
+    if command == "flood":
+        end = time.monotonic() + float(seconds)
+        while time.monotonic() < end:
+            clipboard.set_text(rest, -1)
+            Gdk.Display.get_default().sync()
     if rest:
         clipboard.set_text(rest, -1)
-    if command != "busy":
+    if command not in ("busy", "flood"):
         Gdk.Display.get_default().sync()
         print("ok", flush=True)
     if command == "freeze":

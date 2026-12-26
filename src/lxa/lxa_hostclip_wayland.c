@@ -23,6 +23,15 @@
 
 #include "lxa_hostclip.h"
 
+#ifdef SDL2_FOUND
+/* Without a connection of lxa's own SDL still sets the clipboard: the Amiga's
+ * clips reach the host, but not the other way round. */
+static bool put_by_sdl(const char *text)
+{
+    return SDL_GetKeyboardFocus() && SDL_SetClipboardText(text) == 0;
+}
+#endif
+
 #if defined(SDL2_FOUND) && defined(HAVE_WAYLAND_CLIENT)
 
 #include <SDL_syswm.h>
@@ -87,6 +96,7 @@ struct offer
 };
 
 static struct wl_display *s_display;
+static bool s_tried;                    /* to get it */
 static struct wl_event_queue *s_queue;
 static struct wl_seat *s_seat;
 static struct wl_data_device_manager *s_manager;
@@ -242,7 +252,6 @@ static bool load(void *library, void *pointer, const char *name)
 
 static void wayland_window(uint32_t id)
 {
-    static bool tried;
     SDL_Window *window = SDL_GetWindowFromID(id);
     SDL_SysWMinfo info;
     void *library;
@@ -252,9 +261,9 @@ static void wayland_window(uint32_t id)
     bool ok = true;
 
     SDL_VERSION(&info.version);
-    if (tried || !window || !SDL_GetWindowWMInfo(window, &info) || info.subsystem != SDL_SYSWM_WAYLAND)
+    if (s_tried || !window || !SDL_GetWindowWMInfo(window, &info) || info.subsystem != SDL_SYSWM_WAYLAND)
         return;
-    tried = true;
+    s_tried = true;
     library = dlopen("libwayland-client.so.0", RTLD_NOW);
 #define LOAD(name) ok = load(library, &p_##name, #name) && ok;
     WAYLAND(LOAD)
@@ -279,18 +288,20 @@ static void wayland_window(uint32_t id)
     s_display = info.info.wl.display;
 }
 
-static void read_events(void)
+/* false: the connection has failed */
+static bool read_events(void)
 {
     struct pollfd p = {.fd = wl_display_get_fd(s_display), .events = POLLIN};
 
     while (wl_display_prepare_read_queue(s_display, s_queue) != 0)
-        wl_display_dispatch_queue_pending(s_display, s_queue);
+        if (wl_display_dispatch_queue_pending(s_display, s_queue) < 0)
+            return false;
     wl_display_flush(s_display);
     if (poll(&p, 1, 0) > 0)
         wl_display_read_events(s_display);
     else
         wl_display_cancel_read(s_display);
-    wl_display_dispatch_queue_pending(s_display, s_queue);
+    return wl_display_dispatch_queue_pending(s_display, s_queue) >= 0;
 }
 
 /* false: more is to come */
@@ -327,7 +338,14 @@ static void wayland_look(bool fetch)
 {
     if (!s_display)
         return;
-    read_events();
+    if (!read_events())
+    {
+        LPRINTF(LOG_WARNING, "clipboard: no connection to the compositor any more\n");
+        end_reading();
+        hostclip_none();
+        s_display = NULL;
+        return;
+    }
     if (!fetch || hostclip_state() != HOSTCLIP_ASKED)
         return;
     if (s_fd < 0)
@@ -351,6 +369,12 @@ static void wayland_look(bool fetch)
         read_text();
 }
 
+static void wayland_drop(void)
+{
+    wayland_look(false);
+    end_reading();
+}
+
 static bool wayland_listens(void)
 {
     return s_display != NULL;
@@ -366,7 +390,9 @@ static bool wayland_put(const char *text)
     uint64_t end;
     bool taken;
 
-    if (!s_display || !SDL_GetKeyboardFocus())
+    if (!s_display)
+        return s_tried && put_by_sdl(text);
+    if (!SDL_GetKeyboardFocus())
         return false;
     s_learn_own = true;
     if (SDL_SetClipboardText(text) == 0)
@@ -387,7 +413,7 @@ static bool wayland_put(const char *text)
 }
 
 const struct hostclip_system hostclip_wayland = {
-    wayland_look, end_reading, wayland_put, wayland_listens, wayland_fd, wayland_window, false, true};
+    wayland_look, wayland_drop, wayland_put, wayland_listens, wayland_fd, wayland_window, NULL, true};
 
 #else
 
@@ -401,7 +427,11 @@ static void no_drop(void)
 
 static bool no_put(const char *text)
 {
+#ifdef SDL2_FOUND
+    return put_by_sdl(text);
+#else
     return false;
+#endif
 }
 
 static bool no_listens(void)
@@ -414,6 +444,6 @@ static int no_fd(void)
     return -1;
 }
 
-const struct hostclip_system hostclip_wayland = {no_look, no_drop, no_put, no_listens, no_fd, NULL, false, false};
+const struct hostclip_system hostclip_wayland = {no_look, no_drop, no_put, no_listens, no_fd, NULL, NULL, false};
 
 #endif
