@@ -276,7 +276,7 @@ def run(scn, out_dir, build=None, use_cache=True):
                                 stdout=earlier[0] + output(), window=window,
                                 extra_meta={"profile": scn.profile,
                                             "refsys_checksum": refsys_fingerprint(scn.profile)},
-                                app_files=saved, hidden=args.get("hide"))
+                                app_files=saved, hidden=args.get("hide"), ignore_tick=args.get("ignore_tick"))
             result["snapshots"].append(snap_name)
 
         for kind, args in scn.steps:

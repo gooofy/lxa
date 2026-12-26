@@ -67,6 +67,8 @@ A scenario is one YAML file, executed unchanged on both backends:
                                         # run to run on the reference itself
                                         # (when_pixel counts in the screen, hide
                                         # in the snapshot; both also with window)
+                                        # + ignore_tick: "why": an IntuiTick may
+                                        # be on its way or not (WFLG_WINDOWTICKED)
       - press: {anchor: size_gadget, window: "x", button: L}   # mouse button down
       - move: {anchor: size_gadget, window: "x", xy: [40, 20]} # (anchor: title|inside|
       - release: {xy: [300, 200], button: L}                    #  size_gadget|center)
@@ -251,6 +253,9 @@ class Scenario:
                 self._check_hide(path, args["hide"])
                 if not args.get("screen", True):
                     raise ScenarioError("%s: hide needs the picture that screen: false leaves out" % path)
+            if kind == "snapshot" and "ignore_tick" in args:
+                if not (isinstance(args["ignore_tick"], str) and args["ignore_tick"].strip()):
+                    raise ScenarioError("%s: ignore_tick needs a text that says why" % path)
             if kind == "snapshot" and "files" in args:
                 args["files"] = self._files(path, args["files"])
 

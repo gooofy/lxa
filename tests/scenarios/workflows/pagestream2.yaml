@@ -99,7 +99,7 @@ steps:
   - key: {rawkey: 0x32, qualifier: 128}
   - type: "hallo"
   - frames: 100
-  - snapshot: open
+  - snapshot: {name: open, ignore_tick: "set in 4 of 53 runs of 3.1: whether the program has answered the last IntuiTick"}
   - click: {xy: [472, 299]}
   - frames: 200
   - click: {xy: [300, 300]}                 # empty page: without it the menus are

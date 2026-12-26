@@ -98,6 +98,12 @@ names every area that was not compared (`hidden_pixels` in
 `compare-summary.json`). Bundles with different areas cannot be compared: the
 golden check fails, the report gives an `error`.
 
+`snapshot: {name: x, ignore_tick: "why"}` does the same for one window flag,
+`WFLG_WINDOWTICKED`: set while an IntuiTick is on its way to the program. It is
+compared in every other snapshot. `why` goes into `meta.json`, `compare.json`
+and `report.html` as `ignore_tick`; a bundle with and one without it cannot be
+compared.
+
 `when_pixel: {xy: [2, 18], pen: 1}` takes the picture while the front screen
 has that pen at that position, e.g. while a cursor is on. It counts from the
 screen's corner, also with `window`, and must then lie inside the window.

@@ -84,8 +84,9 @@ def diff_items(d, where, a_items, b_items, depth=0):
             diff_items(d, w, ia.get("sub", []), ib.get("sub", []), 1)
 
 
-def diff_trees(lt, rt):
+def diff_trees(lt, rt, ignore_tick=False):
     d = TreeDiff()
+    mask = ~WFLG_WINDOWTICKED if ignore_tick else ~0
     ls, rs = lt.get("screens", []), rt.get("screens", [])
     # A screen without application windows that exists on one side only is
     # environment (lxa opens Workbench lazily; the reference always has it).
@@ -118,7 +119,7 @@ def diff_trees(lt, rt):
                 continue
             if (lwin.get("title") or None) != rtitle:
                 d.add("window", wwhere, "title", lwin.get("title"), rwin.get("title"))
-            d.fields("window", wwhere, *(dict(w, flags=w.get("flags", 0) & ~WFLG_WINDOWTICKED) for w in (lwin, rwin)),
+            d.fields("window", wwhere, *(dict(w, flags=w.get("flags", 0) & mask) for w in (lwin, rwin)),
                      WINDOW_FIELDS)
             if _font_key(lwin.get("font")) != _font_key(rwin.get("font")):
                 d.add("window", wwhere, "font", _font_key(lwin.get("font")), _font_key(rwin.get("font")))
@@ -251,13 +252,18 @@ def area_pixels(areas):
 
 
 def compare_bundles(lpath, rpath):
-    hidden = [(_load(p, "meta.json") or {}).get("hide") or [] for p in (lpath, rpath)]
+    metas = [_load(p, "meta.json") or {} for p in (lpath, rpath)]
+    hidden = [m.get("hide") or [] for m in metas]
     if hidden_areas(hidden[0]) != hidden_areas(hidden[1]):
         raise appfiles.CompareError("%s and %s were taken with different `hide` areas; "
                                     "re-promote the golden (or repeat the reference run)" % (lpath, rpath))
-    res = {"lxa": lpath, "ref": rpath, "hide": hidden[1]}
+    tick = metas[1].get("ignore_tick")
+    if bool(tick) != bool(metas[0].get("ignore_tick")):
+        raise appfiles.CompareError("only one of %s and %s was taken with `ignore_tick`; "
+                                    "re-promote the golden (or repeat the reference run)" % (lpath, rpath))
+    res = {"lxa": lpath, "ref": rpath, "hide": hidden[1], "ignore_tick": tick}
     lt, rt = _load(lpath, "tree.json"), _load(rpath, "tree.json")
-    res["tree"] = diff_trees(lt or {}, rt or {})
+    res["tree"] = diff_trees(lt or {}, rt or {}, bool(tick))
     pixel_diff = None
     if os.path.exists(os.path.join(lpath, "screen.png")) and os.path.exists(os.path.join(rpath, "screen.png")):
         res["pixels"], pixel_diff = diff_pixels(lpath, rpath)

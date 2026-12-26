@@ -517,6 +517,16 @@ class Reference(Base):
             with self.assertRaises(ScenarioError):
                 self.scn(step % bad)
 
+    def test_ignore_tick(self):
+        step = "[launch, {snapshot: {name: s, when_pixel: {xy: [1, 0], pen: 1}, ignore_tick: %s}}]"
+        result, out = self.run_ref(step % "sometimes set", pens=[1])
+        self.assertTrue(result["ok"], result)
+        with open(os.path.join(out, "s", "meta.json")) as f:
+            self.assertEqual(json.load(f)["ignore_tick"], "sometimes set")
+        for bad in ("true", '""', "[why]"):
+            with self.assertRaisesRegex(ScenarioError, "ignore_tick"):
+                self.scn(step % bad)
+
     def test_no_fast_memory(self):
         """`fast: false`: the helper runs once, before the first launch, and
         keeps the memory over a restart."""

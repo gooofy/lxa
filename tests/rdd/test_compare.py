@@ -27,12 +27,15 @@ def tree(backend, wbor_top=2, gadget_top=20, title="Win"):
                                             "drawmode": 1}]}]}]}]}
 
 
-def make_bundle(d, backend, pens, hidden=None, **kw):
+def make_bundle(d, backend, pens, hidden=None, ignore_tick=None, flags=0, **kw):
     tp = os.path.join(d, "t-%s.json" % backend)
-    json.dump(tree(backend, **kw), open(tp, "w"))
+    t = tree(backend, **kw)
+    t["screens"][0]["windows"][0]["flags"] = flags
+    json.dump(t, open(tp, "w"))
     snap = b"LXASNAP1 32 16 2 4\n" + bytes([0, 0, 0, 255, 255, 255, 0, 0, 0, 102, 136, 187]) + pens
     out = os.path.join(d, "run", "s", backend, "startup")
-    bundle.write_bundle(out, backend, "s", "startup", snap, tp, stdout="x", hidden=hidden)
+    bundle.write_bundle(out, backend, "s", "startup", snap, tp, stdout="x", hidden=hidden,
+                        ignore_tick=ignore_tick)
     return out
 
 
@@ -62,13 +65,30 @@ class Compare(unittest.TestCase):
             self.assertEqual(sum(mask), 2)
             self.assertEqual(res["verdict"], "tree")
 
-    def test_a_pending_intuitick_is_no_difference(self):
-        a, b = tree("lxa"), tree("ref")
-        a["screens"][0]["windows"][0]["flags"] = 0x1000
-        b["screens"][0]["windows"][0]["flags"] = 0x1000 | compare.WFLG_WINDOWTICKED
-        self.assertEqual(compare.diff_trees(a, b), [])
-        b["screens"][0]["windows"][0]["flags"] |= 2
-        self.assertEqual([(t["field"], t["lxa"], t["ref"]) for t in compare.diff_trees(a, b)], [("flags", 0x1000, 0x1002)])
+    def test_a_pending_intuitick_counts_unless_the_snapshot_says_why_not(self):
+        """The flag is compared; a snapshot with ignore_tick leaves it, and only it, out."""
+        with tempfile.TemporaryDirectory() as d:
+            run = os.path.join(d, "run")
+
+            def compared(lxa_why, ref_why, more=0):
+                for name, why, flags in (("lxa", lxa_why, 0x1000),
+                                         ("ref", ref_why, 0x1000 | compare.WFLG_WINDOWTICKED | more)):
+                    make_bundle(d, name, bytes(32 * 16), flags=flags, ignore_tick=why)
+                return report.build(run)[0]
+
+            def result(row):
+                with open(os.path.join(run, row["compare"])) as f:
+                    return json.load(f)
+
+            self.assertEqual([t["field"] for t in result(compared(None, None))["tree"]], ["flags"])
+            row = compared("a <tick>", "a <tick>")
+            self.assertEqual((row["tree_diffs"], result(row)["ignore_tick"]), (0, "a <tick>"))
+            with open(os.path.join(run, "report.html")) as f:
+                self.assertIn("WINDOWTICKED (a &lt;tick&gt;)", f.read())
+            self.assertEqual([(t["field"], t["lxa"], t["ref"]) for t in result(compared("a", "a", 2))["tree"]],
+                             [("flags", 0x1000, 0x1002)])
+            self.assertIn("ignore_tick", result(compared("a", None))["error"])
+            self.assertIn("ignore_tick", result(compared(None, "a"))["error"])
 
     def test_hidden_areas_are_reported_and_must_be_the_same(self):
         clock = {"xy": [2, 0], "size": [8, 4], "why": "the <clock>"}
