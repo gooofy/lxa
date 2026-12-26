@@ -451,8 +451,18 @@ class Lxa:
         return self.lib.lxa_wait_exit(timeout_ms)
 
     # -- input -------------------------------------------------------------
-    def click(self, x, y, button=MOUSE_LEFT):
-        return self.lib.lxa_inject_mouse_click(x, y, button)
+    def click(self, x, y, button=MOUSE_LEFT, qualifier=0):
+        """`qualifier`: its keys (Shift for 1) are held down during the click."""
+        bits = [n for n in range(8) if qualifier & 1 << n]
+        held = 0
+        for n in bits:
+            held |= 1 << n
+            self.lib.lxa_inject_key(0x60 + n, held, True)
+        done = self.lib.lxa_inject_mouse_click(x, y, button)
+        for n in bits:
+            held &= ~(1 << n)
+            self.lib.lxa_inject_key(0x60 + n, held, False)
+        return done
 
     def key(self, rawkey, qualifier=0):
         return self.lib.lxa_inject_keypress(rawkey, qualifier)

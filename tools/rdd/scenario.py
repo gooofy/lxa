@@ -54,6 +54,9 @@ A scenario is one YAML file, executed unchanged on both backends:
       - frames: 25                      # let 25 frames (0.5 s) pass
       - click: {gadget_id: 3}           # {label: "OK"} | {xy: [x, y]}
                                         # + optional window: "title"
+                                        # + optional qualifier: 1 (Shift is held
+                                        # down; IEQUALIFIER_* bits 0-7), double: true
+                                        # (two click steps are too slow for that)
       - menu: "Project/Quit..."
       - type: "hello"
       - key: {rawkey: 0x44, qualifier: 0}   # an event for input.device

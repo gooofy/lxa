@@ -142,6 +142,7 @@ static int g_event_queue_tail = 0;
 static int g_mouse_x = 0;
 static int g_mouse_y = 0;
 static int g_last_buttons = 0;  /* mouse buttons held: 1 left, 2 right, 4 middle */
+static int g_injected_qualifier_keys = 0;  /* qualifier keys held by injected key events */
 static bool g_mouse_used = false;
 static bool g_quit_requested = false;   /* stays set: whoever polls next has to hear of it too */
 #if HAS_SDL2
@@ -183,6 +184,7 @@ static void reset_input_state(void)
     g_mouse_x = 0;
     g_mouse_y = 0;
     g_last_buttons = 0;
+    g_injected_qualifier_keys = 0;
     g_mouse_used = false;
     g_quit_requested = false;
     g_delivered_qualifier = 0;
@@ -3254,6 +3256,16 @@ bool display_inject_key(int rawkey, int qualifier, bool down)
     event.qualifier = qualifier;
     event.button_down = down;
     event.window = g_active_display;
+
+    if ((rawkey & 0x7F) >= 0x60 && (rawkey & 0x7F) <= 0x67)
+    {
+        int bit = 1 << (rawkey & 7);
+
+        if (down)
+            g_injected_qualifier_keys |= bit;
+        else
+            g_injected_qualifier_keys &= ~bit;
+    }
     
     /* Get current mouse position */
     display_get_mouse_pos(&event.mouse_x, &event.mouse_y);
@@ -3319,6 +3331,7 @@ bool display_inject_mouse(int x, int y, int buttons, display_event_type_t event_
     event.mouse_x = x;
     event.mouse_y = y;
     event.window = g_active_display;
+    event.qualifier = g_injected_qualifier_keys;
     
     if (event_type == DISPLAY_EVENT_MOUSEBUTTON)
     {
@@ -3337,7 +3350,7 @@ bool display_inject_mouse(int x, int y, int buttons, display_event_type_t event_
             event.button_down = pressed != 0;
             event.button_code = (IECODE_LBUTTON + bit) | (pressed ? 0 : IECODE_UP_PREFIX);
         }
-        event.qualifier = IEQUALIFIER_RELATIVEMOUSE | button_qualifier(buttons);
+        event.qualifier |= IEQUALIFIER_RELATIVEMOUSE | button_qualifier(buttons);
 
         /* Update button state tracking */
         g_last_buttons = buttons;

@@ -208,7 +208,8 @@ def run(scn, out_dir, build=None):
                     lxa.frames(args["count"])
                 elif kind == "click":
                     x, y = geometry.click_point(tree(), args)
-                    lxa.click(x, y, MOUSE_LEFT)
+                    for _ in range(2 if args.get("double") else 1):
+                        lxa.click(x, y, MOUSE_LEFT, args.get("qualifier", 0))
                     lxa.wait_idle()
                 elif kind in ("move", "press", "release"):
                     # a gesture stays anchored where it started: while a

@@ -66,6 +66,9 @@ python3 -m rdd report ../build/rdd                                # compare + co
 
 - lxa runs are deterministic (virtual clock, epoch 2024-01-01); the
   reference clock is set to the same epoch by `SETCLOCK`.
+- `click: {xy: [x, y], qualifier: 1, double: true}`: a click with a key held down
+  (IEQUALIFIER_* bits 0-7: Shift, Ctrl, Alt, Amiga) and a double click; two
+  `click` steps are too far apart for that.
 - Reference runs are cached in `~/.cache/lxa/rdd/ref/` keyed by scenario,
   app binaries, refsys checksum and agent source; `--no-cache` forces a
   re-run (e.g. after a reference looked wrong).

@@ -24,7 +24,9 @@
  *   DUMP_TREE <file>             screens/windows/gadgets/menus as JSON
  *                                (schema lxa-tree/1, doc/rdd-snapshot.md)
  *   SNAP <file> [WINDOW <n>]     pen-index snapshot (screen or window n)
- *   MOVE x y | CLICK x y [L|R|M] | PRESS x y [L|R|M] | RELEASE x y [L|R|M]
+ *   MOVE x y | CLICK x y [L|R|M [qualifier-hex]] | PRESS x y [L|R|M] | RELEASE x y [L|R|M]
+ *                                (with a qualifier: its keys, Shift for 1, are
+ *                                held down during the click)
  *   KEY rawkey [qualifier]       raw key down+up
  *   TYPE <text>                  type text (keymap.library MapANSI)
  *   MENU <Menu/Item[/Sub]>       select a menu entry of the active window
@@ -935,13 +937,13 @@ static UWORD button_qual(char b)
     return b == 'R' ? IEQUALIFIER_RBUTTON : b == 'M' ? IEQUALIFIER_MIDBUTTON : IEQUALIFIER_LEFTBUTTON;
 }
 
-static void button(char b, BOOL down)
+static void button(char b, BOOL down, UWORD qual)
 {
     struct InputEvent ie;
     memset(&ie, 0, sizeof(ie));
     ie.ie_Class = IECLASS_RAWMOUSE;
     ie.ie_Code = button_code(b) | (down ? 0 : IECODE_UP_PREFIX);
-    ie.ie_Qualifier = IEQUALIFIER_RELATIVEMOUSE | (down ? button_qual(b) : 0);
+    ie.ie_Qualifier = IEQUALIFIER_RELATIVEMOUSE | (down ? button_qual(b) : 0) | qual;
     send_event(&ie);
 }
 
@@ -976,11 +978,31 @@ static void rawkey(UWORD code, UWORD qual)
     delay_ticks(1);
 }
 
+/* press or release the qualifier keys of `qual`: rawkey 0x60 + n is bit n */
+static void qualifier_keys(UWORD qual, BOOL down)
+{
+    struct InputEvent ie;
+    UWORD i, held = 0;
+
+    for (i = 0; i < 8; i++)
+    {
+        if (!(qual & (1 << i)))
+            continue;
+        held |= 1 << i;
+        memset(&ie, 0, sizeof(ie));
+        ie.ie_Class = IECLASS_RAWKEY;
+        ie.ie_Code = (0x60 + i) | (down ? 0 : IECODE_UP_PREFIX);
+        ie.ie_Qualifier = down ? held : qual & ~held;
+        send_event(&ie);
+    }
+}
+
 static void cmd_mouse(const char *cmd, char *args)
 {
     int x = 0, y = 0;
+    unsigned int qual = 0;
     char b = 'L';
-    if (sscanf(args, "%d %d %c", &x, &y, &b) < 2)
+    if (sscanf(args, "%d %d %c %x", &x, &y, &b, &qual) < 2)
     {
         reply("ERR usage: %s x y [L|R|M]", cmd);
         return;
@@ -991,21 +1013,23 @@ static void cmd_mouse(const char *cmd, char *args)
     {
         move_to(x, y, 0);
         delay_ticks(1);
-        button(b, TRUE);
+        button(b, TRUE, 0);
     }
     else if (!strcmp(cmd, "RELEASE"))
     {
         move_to(x, y, button_qual(b));
         delay_ticks(1);
-        button(b, FALSE);
+        button(b, FALSE, 0);
     }
     else
     {
-        move_to(x, y, 0);
+        qualifier_keys(qual, TRUE);
+        move_to(x, y, qual);
         delay_ticks(1);
-        button(b, TRUE);
+        button(b, TRUE, qual);
         delay_ticks(2);
-        button(b, FALSE);
+        button(b, FALSE, qual);
+        qualifier_keys(qual, FALSE);
     }
     delay_ticks(2);
     reply("OK");
@@ -1125,7 +1149,7 @@ static void cmd_menu(char *path)
     }
     move_to(mx, my, 0);
     delay_ticks(1);
-    button('R', TRUE);
+    button('R', TRUE, 0);
     delay_ticks(3);
     move_to(ix + it->Width / 2, iy, IEQUALIFIER_RBUTTON);           /* enter the list */
     delay_ticks(3);
@@ -1141,7 +1165,7 @@ static void cmd_menu(char *path)
         move_to(sx, sy, IEQUALIFIER_RBUTTON);
         delay_ticks(3);
     }
-    button('R', FALSE);
+    button('R', FALSE, 0);
     delay_ticks(3);
     reply("OK");
 }
@@ -1552,9 +1576,9 @@ static void cmd_quit(char *args)
                     UnlockIBase(lock);
                     move_to(x, y, 0);
                     delay_ticks(1);
-                    button('L', TRUE);
+                    button('L', TRUE, 0);
                     delay_ticks(1);
-                    button('L', FALSE);
+                    button('L', FALSE, 0);
                     delay_ticks(5);
                     lock = LockIBase(0);
                     break;
