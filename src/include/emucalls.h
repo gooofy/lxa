@@ -353,5 +353,8 @@
  * that could not be opened */
 #define EMU_CALL_ALERT               5205
 #define EMU_CALL_NO_LIBRARY          5206
+/* Phase 276: -> d0=bytes to leave free before the first process, so that its
+ * addresses differ from those in another lxa */
+#define EMU_CALL_ADDRESS_OFFSET      5207
 
 #endif

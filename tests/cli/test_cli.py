@@ -347,6 +347,20 @@ class CliTest(unittest.TestCase):
             with open(home + "/.lxa/config.ini") as f:
                 self.assertIn("SYS = %s/.lxa/System\n" % home, f.read())
 
+    def test_programs_at_the_same_time_have_their_own_addresses(self):
+        """Temporary names are made from the address of the task or the stack:
+        three of its last four digits.  Aztec's cc took the assembler source
+        of another cc in the same directory (make -j)."""
+        self.tool()
+        jobs = [subprocess.Popen([LXA, "clitool", "id"], cwd=self.dir, env=self.env, stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.PIPE) for _ in range(16)]
+        ids = [job.communicate(timeout=60)[0].split() for job in jobs]
+        for n in (0, 1):
+            self.assertEqual(len({int(i[n]) % 1000 for i in ids}), 16, ids)
+            self.assertEqual(len({int(i[n]) // 10 % 1000 for i in ids}), 16, ids)
+        runs = [self.run_lxa("--deterministic", "clitool", "id") for _ in range(2)]
+        self.assertEqual(runs[0], runs[1])
+
     def test_an_update_at_the_same_time(self):
         home = self.fresh_home()
         self.together(home, 1)

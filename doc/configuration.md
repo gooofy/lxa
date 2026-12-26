@@ -163,6 +163,8 @@ The program starts in the current Linux directory (`CWD:`), and lxa does not sta
 
 Everything after `program` goes to it unchanged, joined by spaces. Quote for AmigaDOS where a name has spaces: `lxa Type '"my file"'`.
 
+Several lxa can work in the same directory at the same time (`make -j`). Amiga programs name their temporary files after the address of their task or stack, so lxa places each run at slightly different addresses, taken from its process ID; with `--deterministic` all runs are alike.
+
 ### Output and Exit Codes
 
 stdout carries only what the program writes to its output. What it writes to its console (`*`, `CONSOLE:`) goes to stderr, as do lxa's own errors (`lxa: ...`). All other messages go to the log, see `LXA_LOG`.

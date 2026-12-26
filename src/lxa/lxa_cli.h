@@ -28,6 +28,12 @@ void lxa_cli_catch_signals(void);
 bool lxa_cli_take_break(void);      /* one to deliver? */
 bool lxa_cli_must_end(void);
 
+/* Amiga programs make the names of temporary files from the address of their
+ * task or stack, which no two processes of one Amiga share.  Those of several
+ * lxa (make -j) differ by this, except on the virtual clock, where all runs
+ * are alike. */
+uint32_t lxa_cli_address_offset(void);
+
 /* the program has been loaded, runs as `task`; a task has crashed */
 void lxa_cli_loaded(uint32_t task);
 void lxa_cli_crashed(uint32_t task, bool everything);

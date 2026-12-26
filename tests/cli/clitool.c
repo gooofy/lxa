@@ -210,6 +210,12 @@ int main(int argc, char **argv)
             CloseLibrary(lib);
         return lib ? 0 : atoi(argv[3]);
     }
+    if (!strcmp(deed, "id"))                    /* what serves as a process ID */
+    {
+        VPrintf((STRPTR)"%ld", &((LONG[]){(LONG)&n}));
+        VPrintf((STRPTR)" %ld\n", &((LONG[]){(LONG)FindTask(NULL)}));
+        return 0;
+    }
     if (!strcmp(deed, "full"))
         return full(arg);
     if (!strcmp(deed, "wait"))                  /* a well-behaved program */

@@ -181,6 +181,13 @@ bool lxa_cli_must_end(void)
 
 /* -- the end ----------------------------------------------------------------- */
 
+uint32_t lxa_cli_address_offset(void)
+{
+    /* mktemp() mostly takes the last three decimal digits, or the three
+     * before the last one: steps of 16 change both */
+    return g_library_mode || vclock_deterministic() ? 0 : (uint32_t)getpid() % 625 * 16;
+}
+
 void lxa_cli_loaded(uint32_t task)
 {
     s_main_task = task;

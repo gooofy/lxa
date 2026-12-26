@@ -442,6 +442,10 @@ int op_illg(int level)
             lxa_cli_no_library(_mgetstr(m68k_get_reg(NULL, M68K_REG_D1)));
             break;
 
+        case EMU_CALL_ADDRESS_OFFSET:
+            m68k_set_reg(M68K_REG_D0, lxa_cli_address_offset());
+            break;
+
         case EMU_CALL_SYSTEM_TASK:
             lxa_note_held_task(m68k_get_reg(NULL, M68K_REG_D1));
             break;

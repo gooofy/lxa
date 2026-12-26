@@ -7465,6 +7465,14 @@ void coldstart (void)
     SysBase->MaxLocMem           = (ULONG)LXA_CHIP_END;
     SysBase->ex_EClockFrequency  = 709379;  /* PAL */
 
+    /* a gap that differs from one lxa to the next: see lxa_cli.h */
+    {
+        ULONG gap = emucall0 (EMU_CALL_ADDRESS_OFFSET);
+
+        if (gap)
+            AllocMem (gap, MEMF_PUBLIC);
+    }
+
     // create a bootstrap process
     struct Process *rootProc = (struct Process *) U_allocTask ((STRPTR)"exec bootstrap", 0, DEFAULT_STACKSIZE, /*isProcess=*/ TRUE);
     U_prepareProcess (rootProc, _bootstrap, 0, DEFAULT_STACKSIZE, /*args=*/NULL);
