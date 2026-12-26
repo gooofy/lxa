@@ -26,6 +26,7 @@ Current CTest workflow, Google Test drivers, Unity unit tests, reliability loops
 - [../README.md](../README.md) - repository overview and quick start
 - [../AGENTS.md](../AGENTS.md) - AI-agent workflow and mandatory project rules
 - [../roadmap.md](../roadmap.md) - implementation roadmap and current status
+- [../CHANGELOG.md](../CHANGELOG.md) - what changed in each version
 - [../AMIGA_COMMAND_GUIDE.md](../AMIGA_COMMAND_GUIDE.md) - historical command-design reference
 
 ## Historical Documents
@@ -53,7 +54,7 @@ Some files under `doc/` are preserved as historical planning or audit notes rath
 ## Documentation Maintenance
 
 When updating the project:
-- keep `README.md`, `roadmap.md`, and the relevant guide in sync
+- keep `README.md`, `CHANGELOG.md`, `roadmap.md`, and the relevant guide in sync
 - prefer updating current guides instead of copying stale instructions into new files
 - mark planning or audit material as historical once it stops reflecting current behavior
 

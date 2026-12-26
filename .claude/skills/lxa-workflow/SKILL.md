@@ -25,7 +25,7 @@ This skill guides you through the project management, versioning, and build proc
    - Remove or rewrite roadmap items that would incorrectly re-implement third-party libraries; document that those libraries must be loaded from disk instead.
    - **RTG phases (M4, 240–243)**: `Picasso96API.library` and `cybergraphics.library` are disk libraries — never add P96/CGX ROM stubs. They are compiled via `add_disk_library()` in `sys/CMakeLists.txt`. New RTG bitmap code goes in `lxa_graphics.c` (the `BMF_RTG` chunky path); new P96 API code goes in `lxa_p96.c`.
    - **RDD**: expected values come from the reference machine (AGENTS.md §1a). If a phase introduces new behaviour that can be observed on AmigaOS 3.1, add a reference golden (scenario, probe output or `expected.ref.out`) rather than a hand-written expectation.
-   - Update `README.md`.
+   - Update `README.md` where behaviour, options or limitations changed, and the version in its short "Current Status". What changed goes into `CHANGELOG.md` (newest first; collect it under "Unreleased" until the version number is raised), not into the README.
    - Update Version Number.
 
 ### Roadmap Maintenance Rules
