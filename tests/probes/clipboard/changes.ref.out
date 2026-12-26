@@ -1,0 +1,44 @@
+-- another clip after the SatisfyMsg of a post
+read done = FALSE
+SatisfyMsg = TRUE
+read done after AbortIO = TRUE
+another program's clip: err=0 actual=36 offset=36 clip=base+2
+  ids: readid=base+2 writeid=base+1
+the poster's data: err=0 actual=28 offset=28 clip=base+1
+  update: err=0 actual=28 offset=28 clip=base+1
+  ids: readid=base+2 writeid=base+1
+read: err=0 actual=28 offset=28 clip=base+2
+  data = 46 4f 52 4d 00 00 00 14 46 54 58 54 43 48 52 53 00 00 00 08 43 6c 69 70 20 74 77 6f 00 00 00 00 00 00 00 00
+  read on: err=0 actual=0 offset=28 clip=-1
+another SatisfyMsg = FALSE
+-- another post after the SatisfyMsg of a post
+read done = FALSE
+SatisfyMsg = TRUE
+read done after AbortIO = TRUE
+second post done = FALSE
+  post: pending
+  ids: readid=base+2 writeid=base+1
+data of the first: err=0 actual=36 offset=36 clip=base+1
+  update: err=0 actual=36 offset=36 clip=base+1
+second post done = TRUE
+  post: err=0 actual=0 offset=0 clip=base+2
+  ids: readid=base+2 writeid=base+2
+read done = FALSE
+  read: pending
+SatisfyMsg for = base+2
+data of the second: err=0 actual=28 offset=28 clip=base+2
+read done = TRUE
+  read: err=0 actual=28 offset=28 clip=base+2
+  data = 46 4f 52 4d 00 00 00 14 46 54 58 54 43 48 52 53 00 00 00 08 43 6c 69 70 20 74 77 6f 00 00 00 00 00 00 00 00
+  read on: err=0 actual=0 offset=28 clip=-1
+-- the hook of a clip
+calls after the write = 0
+calls after the update = 1
+runs as the task that updates = TRUE
+before the update returns = TRUE
+TDNestCnt = 0
+IDNestCnt = -1
+chm_ClipID = base+1
+CBD_CURRENTREADID in the hook = base+1
+CBD_CURRENTWRITEID in the hook = base+1
+-- done

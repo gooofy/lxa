@@ -20,8 +20,10 @@
  *    ends one.  While the count is not zero, the first CMD_WRITE of a new
  *    clip, a CMD_UPDATE without a write and CBD_POST are held off.
  *  - While a clip is being written (first CMD_WRITE until CMD_UPDATE),
- *    reads that are not obsolete are held off.  A read of a pending post
- *    sends the SatisfyMsg and waits for the clip.
+ *    reads that are not obsolete and posts are held off.  A read of a
+ *    pending post sends the SatisfyMsg and waits for the clip, which counts
+ *    as being written from then on: a write of whatever clip ID belongs to it
+ *    (probe clipboard/changes).
  *  - A clip is 8 + the big-endian long at offset 4 bytes long (the IFF
  *    chunk size, no padding); bytes beyond the stored data read as zeros.
  *
@@ -85,7 +87,8 @@ struct ClipboardUnit {
     BOOL    cu_PostActive;
     LONG    cu_PostID;
     struct MsgPort *cu_SatisfyPort;
-    struct SatisfyMsg cu_SatisfyMsg;
+    struct SatisfyMsg *cu_SatisfyMsg;   /* of the port cu_SatisfyMsgPort */
+    struct MsgPort *cu_SatisfyMsgPort;
     BOOL    cu_SatisfySent;
     struct List cu_Held;            /* requests waiting (not yet replied) */
 };
@@ -224,17 +227,39 @@ static void clipboard_notify_changehooks(struct ClipboardUnit *clip_unit,
     }
 }
 
+/* ask the poster for its data */
 static void clipboard_send_satisfy(struct ClipboardUnit *clip_unit)
 {
-    if (clip_unit->cu_SatisfySent || !clip_unit->cu_SatisfyPort)
+    struct MsgPort *port = clip_unit->cu_SatisfyPort;
+    struct SatisfyMsg *msg = clip_unit->cu_SatisfyMsg;
+    struct Node *n;
+
+    if (clip_unit->cu_SatisfySent || !port)
         return;
 
+    /* The message is not replied, and the poster may not have looked at the
+     * last one yet: that one is brought up to date.  Another port gets a
+     * message of its own; the one before stays with its receiver. */
+    if (!msg || clip_unit->cu_SatisfyMsgPort != port)
+    {
+        msg = (struct SatisfyMsg *)AllocMem(sizeof(*msg), MEMF_PUBLIC | MEMF_CLEAR);
+        if (!msg)
+            return;
+        clip_unit->cu_SatisfyMsg = msg;
+        clip_unit->cu_SatisfyMsgPort = port;
+    }
+    Disable();
+    n = port->mp_MsgList.lh_Head;
+    while (n->ln_Succ && n != &msg->sm_Msg.mn_Node)
+        n = n->ln_Succ;
+    if (n->ln_Succ)
+        Remove(n);
+    Enable();
+
     /* 3.1 sends the message with mn_Length 0 and no reply port */
-    clip_unit->cu_SatisfyMsg.sm_Msg.mn_ReplyPort = NULL;
-    clip_unit->cu_SatisfyMsg.sm_Msg.mn_Length = 0;
-    clip_unit->cu_SatisfyMsg.sm_Unit = (UWORD)clip_unit->cu_Partial.cu_UnitNum;
-    clip_unit->cu_SatisfyMsg.sm_ClipID = clip_unit->cu_PostID;
-    PutMsg(clip_unit->cu_SatisfyPort, &clip_unit->cu_SatisfyMsg.sm_Msg);
+    msg->sm_Unit = (UWORD)clip_unit->cu_Partial.cu_UnitNum;
+    msg->sm_ClipID = clip_unit->cu_PostID;
+    PutMsg(port, &msg->sm_Msg);
     clip_unit->cu_SatisfySent = TRUE;
     /* 3.1 calls the change hooks (CBD_POST) when it asks for the data */
     clipboard_notify_changehooks(clip_unit, CBD_POST, clip_unit->cu_PostID);
@@ -328,6 +353,8 @@ static LONG clipboard_read(struct ClipboardUnit *clip_unit, struct IOClipReq *cl
     if (clip_unit->cu_PostActive && clipreq->io_ClipID >= clip_unit->cu_PostID)
     {
         clipboard_send_satisfy(clip_unit);
+        clip_unit->cu_Writing = TRUE;
+        clip_unit->cu_WriteSize = 0;
         return CLIP_HOLD;
     }
 
@@ -437,7 +464,7 @@ static LONG clipboard_update(struct ClipboardUnit *clip_unit, struct IOClipReq *
 
 static LONG clipboard_post(struct ClipboardUnit *clip_unit, struct IOClipReq *clipreq)
 {
-    if (clip_unit->cu_Readers != 0)
+    if (clip_unit->cu_Readers != 0 || clip_unit->cu_Writing)
         return CLIP_HOLD;
 
     clip_unit->cu_PostActive = TRUE;
