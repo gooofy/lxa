@@ -1,0 +1,54 @@
+-- string
+tab cycle = 1
+MaxChars = 65
+BufferPos = 0
+NumChars = 0
+the hook = 0
+no hook = 1
+a work buffer = 0
+InitialModes = 0x00000000
+-- string with a hook
+tab cycle = 1
+MaxChars = 65
+BufferPos = 0
+NumChars = 0
+the hook = 1
+no hook = 0
+a work buffer = 1
+InitialModes = 0x00000000
+-- string in replace mode, no tab cycle
+tab cycle = 0
+MaxChars = 65
+BufferPos = 0
+NumChars = 0
+the hook = 0
+no hook = 1
+a work buffer = 0
+InitialModes = 0x00000001
+-- integer with a hook
+tab cycle = 1
+MaxChars = 11
+BufferPos = 0
+NumChars = 0
+the hook = 1
+no hook = 0
+a work buffer = 1
+InitialModes = 0x00000000
+-- set, cursor at 2
+tab cycle = 1
+MaxChars = 65
+BufferPos = 2
+NumChars = 11
+the hook = 0
+no hook = 1
+a work buffer = 0
+InitialModes = 0x00000000
+-- set to a shorter text
+tab cycle = 1
+MaxChars = 65
+BufferPos = 1
+NumChars = 1
+the hook = 0
+no hook = 1
+a work buffer = 0
+InitialModes = 0x00000000
