@@ -182,7 +182,7 @@ stdout carries only what the program writes to its output. What it writes to its
 A program can return these numbers itself; lxa's come with a `lxa:` line on stderr, except for the signals.
 
 - **Lost output**: when Linux cannot write (disk full, file too large), lxa says so. The program is told what AmigaOS 3.1 tells it, and 3.1's own `Type` returns 0 all the same, as a requester has told the user. So lxa turns a 0 into 125.
-- **Crashes**: a crashed task never ends, on AmigaOS neither; the others go on. lxa ends with 139 when the program itself has crashed. It also does when, after the crash of any task, nothing has happened for a second and nothing can: every task waits, with no timer, sound or file notification pending, and there is no window (or no display) in which the user could act. That is what becomes of a script when one of its commands crashes.
+- **Crashes**: a crashed task never ends, on AmigaOS neither; the others go on. lxa ends with 139 when the program itself has crashed. It also does when, after the crash of any task, nothing has happened for a second and nothing can: every task waits, with no timer, sound or file notification pending and no interrupt server of a program's own, and there is no window (or no display) in which the user could act. That is what becomes of a script when one of its commands crashes. A program that only waits for Ctrl-C is ended as well when a helper task of it has crashed.
 - **Alerts** (gurus) are reported on stderr; the program goes on.
 - **Missing libraries**: many programs only ask whether a library is there, so lxa names the ones that could not be opened only when the program returns 20 or more. In other cases look into the log: `grep "was not found" ~/.lxa/lxa.log`.
 

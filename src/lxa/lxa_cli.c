@@ -15,6 +15,7 @@
 #define PROCESS_CLI     172         /* pr_CLI */
 #define CLI_COMMANDNAME 16          /* cli_CommandName */
 #define EXECBASE_DISPCOUNT 284
+#define EXECBASE_INTVECTS 84        /* IntVects[16]: iv_Data, iv_Code, iv_Node */
 #define RETURN_FAIL     20
 #define BREAK_C         0x1000      /* SIGBREAKF_CTRL_C */
 #define IMPATIENT_MS    1000        /* two Ctrl-C within this time end lxa */
@@ -224,6 +225,17 @@ const char *lxa_cli_task_name(uint32_t task)
     return len ? name : own ? _mgetstr(own) : "?";
 }
 
+/* an interrupt server may signal a task; lxa has none of its own */
+static bool has_interrupt_servers(uint32_t sysbase)
+{
+    static const int chains[] = {3, 5, 13};     /* INTB_PORTS, INTB_VERTB, INTB_EXTER */
+
+    for (size_t i = 0; i < sizeof(chains) / sizeof(chains[0]); i++)
+        if (!is_list_empty(m68k_read_memory_32(sysbase + EXECBASE_INTVECTS + 12 * chains[i])))
+            return true;
+    return false;
+}
+
 static bool can_wake_up(void)
 {
     uint32_t sysbase = m68k_read_memory_32(4);
@@ -236,7 +248,7 @@ static bool can_wake_up(void)
     /* a task that ran since the last look, or runs */
     if (ran || (task && m68k_read_memory_8(task + TASK_STATE) == TS_RUN))
         return true;
-    if (!is_list_empty(sysbase + EXECBASE_TASKREADY) || sound_busy())
+    if (!is_list_empty(sysbase + EXECBASE_TASKREADY) || sound_busy() || has_interrupt_servers(sysbase))
         return true;
     if (display_available() && display_in_use())
         return true;

@@ -207,6 +207,12 @@ class CliTest(unittest.TestCase):
         rc, out, _ = self.run_lxa("clitool", "crash-beside-helper")
         self.assertEqual((rc, out), (139, b"helper\n"))
 
+    def test_a_crash_beside_an_interrupt_server(self):
+        """The program waits for its own interrupt server, longer than lxa
+        waits after a crash."""
+        self.tool()
+        self.fails(7, b"", "clitool", "crashed-helper-server")
+
     def test_a_crash_beside_a_window(self):
         """The program waits for its user, who can still act; without a
         display nobody can."""

@@ -6,6 +6,8 @@
 #include <dos/dos.h>
 #include <dos/dosextens.h>
 #include <dos/dostags.h>
+#include <exec/interrupts.h>
+#include <hardware/intbits.h>
 #include <clib/exec_protos.h>
 #include <clib/dos_protos.h>
 #include <inline/exec.h>
@@ -103,6 +105,17 @@ static void crash(void)
     __asm volatile ("moveq #1,d0; divu.w #0,d0" : : : "d0", "cc");
 }
 
+/* an interrupt server that signals its task after two seconds */
+static struct Task *s_task;
+static LONG s_frames;
+
+static LONG frame(void)
+{
+    if (++s_frames == 100)
+        Signal(s_task, SIGBREAKF_CTRL_F);
+    return 0;
+}
+
 static BPTR s_out;
 
 static void helper(void)
@@ -189,6 +202,21 @@ int main(int argc, char **argv)
         Wait(1L << w->UserPort->mp_SigBit | SIGBREAKF_CTRL_C);
         CloseWindow(w);
         CloseLibrary((struct Library *)IntuitionBase);
+        return 7;
+    }
+    if (!strcmp(deed, "crashed-helper-server")) /* an interrupt will wake this one */
+    {
+        static struct TagItem tags[] = {{NP_Entry, (ULONG)crash}, {NP_Name, (ULONG)"helper"}, {TAG_DONE, 0}};
+        static struct Interrupt server;
+
+        s_task = FindTask(NULL);
+        server.is_Node.ln_Type = NT_INTERRUPT;
+        server.is_Node.ln_Name = (char *)"clitool";
+        server.is_Code = (void (*)())frame;
+        AddIntServer(INTB_VERTB, &server);
+        if (CreateNewProc(tags))
+            Wait(SIGBREAKF_CTRL_F);
+        RemIntServer(INTB_VERTB, &server);
         return 7;
     }
     if (!strcmp(deed, "nowhere"))               /* where there is no memory */
