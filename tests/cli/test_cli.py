@@ -322,6 +322,81 @@ class CliTest(unittest.TestCase):
         self.assertEqual(rc, 10)
         self.assertNotIn(b"wrong", out)
 
+    def outside(self):
+        """Files next to the start directory, and what they are like."""
+        out = os.path.realpath(tempfile.mkdtemp(prefix="test-cli-outside-"))
+        self.addCleanup(shutil.rmtree, out)
+        self.file("victim", b"mine\n", where=out)
+        self.file("dir/victim", b"mine\n", where=out)
+
+        def state():
+            return {os.path.join(p, n): (os.stat(os.path.join(p, n)).st_mode, os.stat(os.path.join(p, n)).st_mtime_ns,
+                                         os.listxattr(os.path.join(p, n)))
+                    for p, dirs, files in os.walk(out) for n in dirs + files}
+        return out, state
+
+    def test_no_name_leads_out_of_a_drive(self):
+        """`..` is a name like any other (probe dos/dotnames), `/` ends at the
+        root, and a Linux path is no Amiga path: with every call that takes a
+        name, with and without a current directory."""
+        out, state = self.outside()
+        before = state()
+        self.tool()
+        self.file("sub/x")
+        up = "../" * 12 + out[1:]
+        parents = "/" * 12 + out[1:]
+        paths = [start + rest + end for end in ("/victim", "/new", "/dir")
+                 for start, rest in [("", out), ("", up), ("", parents), ("sub", "/" + up), ("sub", parents)] +
+                 [(v, r) for v in ("CWD:", "SYS:", "SYS:C/", "RAM:", "T:", "C:", "PROGDIR:", "Ram Disk:")
+                  for r in (out, up, parents)]]
+        for i in range(0, len(paths), 9):
+            self.check((0, b"", b""), "clitool", "reach", *('"%s"' % p for p in paths[i:i + 9]))
+        self.assertEqual(state(), before)
+        self.assertEqual(sorted(os.listdir(self.dir)), ["clitool", "hello.txt", "sub"])
+
+    def test_commands_stay_in_the_drive(self):
+        out, state = self.outside()
+        before = state()
+        for path in (out, "SYS:" + "../" * 12 + out[1:], "RAM:" + "../" * 12 + out[1:], "../" * 12 + out[1:]):
+            for args in (("C:Type", path + "/victim"), ("C:List", path), ("C:Copy", "hello.txt", path + "/new"),
+                         ("C:Copy", "hello.txt", path), ("C:MakeDir", path + "/new"), ("C:Delete", path + "/victim"),
+                         ("C:Rename", "hello.txt", path + "/new"), ("C:Rename", path + "/victim", "mine"),
+                         ("C:Protect", path + "/victim", "r"), ("C:Filenote", path + "/victim", "mine")):
+                rc, text, err = self.run_lxa(*args)
+                self.assertNotIn(b"mine\n", text, args)
+                self.assertEqual(state(), before, (args, rc, text, err))
+        self.assertEqual(os.listdir(self.dir), ["hello.txt"])
+
+    def test_a_link_of_the_user_leads_out(self):
+        """... and only to what it names."""
+        out, _ = self.outside()
+        self.tool()
+        os.symlink(out + "/dir", os.path.join(self.dir, "there"))
+        os.symlink(out + "/victim", os.path.join(self.dir, "file"))
+        self.check((0, b"mine\n", b""), "C:Type", "there/victim")
+        self.check((0, b"mine\n", b""), "C:Type", "file")
+        self.assertEqual(self.run_lxa("C:Copy", "hello.txt", "there/new")[0], 0)
+        with open(out + "/dir/new", "rb") as f:
+            self.assertEqual(f.read(), b"one line\n")
+        self.check((0, b"one line\n", b""), "C:Type", "there//hello.txt")
+        self.check((0, b"CWD:file\nCWD:\n", b""), "clitool", "climb", "file", "victim")
+        self.check((0, b"CWD:there/new\nCWD:there\nOpen\nCWD:\n", b""), "clitool", "climb", "there/new", "victim")
+
+    def test_linux_paths_for_lxa_itself(self):
+        """What lxa is given on its command line and in config.ini is a Linux path."""
+        self.file("sub/x")
+        self.file("data/file", b"data\n")
+        self.tool("bin/clitool")
+        sub = self.dir + "/sub"
+        self.check((3, b"", b""), "../bin/clitool", "rc", "3", cwd=sub)
+        self.check((0, b"data\n", b""), "--assign", "X=../data", "C:Type", "X:file", cwd=sub)
+        home = os.path.join(self.dir, "home")
+        shutil.copytree(self.home, home, symlinks=True)
+        with open(home + "/.lxa/config.ini", "a") as f:
+            f.write("\n[drives]\nY = ../data\n[assigns]\nZ = ../data\n")
+        self.check((0, b"data\n", b""), "C:Type", "Y:file", cwd=sub, HOME=home)
+        self.check((0, b"data\n", b""), "C:Type", "Z:file", cwd=sub, HOME=home)
+
     def test_the_root_directory(self):
         path = os.path.join(self.dir, "hello.txt")
         self.check((0, b"one line\n", b""), "C:Type", path[1:], cwd="/")

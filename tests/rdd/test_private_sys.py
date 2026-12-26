@@ -80,6 +80,25 @@ class PrivateSys(unittest.TestCase):
                     self.assertNotIn("Deleted", lxa.output())
                 self.assertTrue(os.path.exists(victim), path)
 
+    def test_no_path_leads_out_of_the_drives(self):
+        """Neither `..` nor `/` above the root nor a Linux path."""
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as apps:
+            victim = os.path.join(d, "victim")
+            with open(victim, "w") as f:
+                f.write("mine\n")
+            for drive in ("SYS:", "RAM:", "T:", "APPS:", ""):
+                for up in ("../" * 12, "/" * 12, "/"):
+                    path = drive + up + d[1:]
+                    with Lxa(apps=apps) as lxa:
+                        for program, args in (("C:Type", path + "/victim"), ("C:MakeDir", path + "/new"),
+                                              ("C:Copy", "S:Startup-Sequence %s/new" % path),
+                                              ("C:Rename", "S:Startup-Sequence %s/new" % path),
+                                              ("C:Rename", path + "/victim T:mine"), ("C:Delete", path + "/victim")):
+                            lxa.run(program, args)
+                            self.assertTrue(lxa.wait_exit(20000), (program, args))
+                        self.assertNotIn("mine\n", lxa.output())
+                    self.assertEqual(os.listdir(d), ["victim"], path)
+
     def test_the_build_tree_is_out_of_reach(self):
         """Every Delete runs twice: behind the private file there is no other."""
         with tempfile.TemporaryDirectory() as d:

@@ -316,20 +316,63 @@ void test_resolve_path_with_trailing_slash(void)
     TEST_ASSERT_EQUAL_STRING(expected, result);
 }
 
-void test_resolve_path_with_double_slash(void)
+/* An empty component is the parent directory (probe dos/dotnames). */
+void test_resolve_parent(void)
 {
     char result[4096];
     char expected[4096];
 
-    /* Double slashes should be handled gracefully */
-    /* Note: This depends on implementation - may normalize or fail */
-    snprintf(expected, sizeof(expected), "%s/C", g_fixture_sys);
-    /* If implementation handles double slashes */
-    if (vfs_resolve_path("SYS:C//", result, sizeof(result))) {
-        /* Just check it returns a valid path */
-        TEST_ASSERT_TRUE(strlen(result) > 0);
-    }
-    /* Otherwise just pass - not a critical failure */
+    TEST_ASSERT_TRUE(vfs_resolve_path("SYS:C//", result, sizeof(result)));
+    TEST_ASSERT_EQUAL_STRING(g_fixture_sys, result);
+    snprintf(expected, sizeof(expected), "%s/S", g_fixture_sys);
+    TEST_ASSERT_TRUE(vfs_resolve_path("SYS:C//S", result, sizeof(result)));
+    TEST_ASSERT_EQUAL_STRING(expected, result);
+    TEST_ASSERT_FALSE(vfs_resolve_path("SYS:none//S", result, sizeof(result)));
+}
+
+void test_resolve_stays_in_the_volume(void)
+{
+    static const char *const outside[] = {
+        "SYS:/", "SYS:/x", "SYS:C///", "SYS:C///x", "SYS:../x", "SYS:C/../../x", "../x", "/tmp", "/tmp/x", "//tmp",
+    };
+    char result[4096], dir[4096], expected[4096];
+
+    for (size_t i = 0; i < sizeof(outside) / sizeof(outside[0]); i++)
+        TEST_ASSERT_FALSE_MESSAGE(vfs_resolve_path(outside[i], result, sizeof(result)), outside[i]);
+
+    /* an assign leads up to the root of its volume, no further */
+    snprintf(dir, sizeof(dir), "%s/C", g_fixture_sys);
+    TEST_ASSERT_TRUE(vfs_assign_add("INSIDE", dir, ASSIGN_LOCK));
+    snprintf(expected, sizeof(expected), "%s/S", g_fixture_sys);
+    TEST_ASSERT_TRUE(vfs_resolve_path("INSIDE:/S", result, sizeof(result)));
+    TEST_ASSERT_EQUAL_STRING(expected, result);
+    TEST_ASSERT_FALSE(vfs_resolve_path("INSIDE://S", result, sizeof(result)));
+    TEST_ASSERT_TRUE(vfs_parent(dir, result, sizeof(result)));
+    TEST_ASSERT_EQUAL_STRING(g_fixture_sys, result);
+    TEST_ASSERT_FALSE(vfs_parent(g_fixture_sys, result, sizeof(result)));
+
+    /* a directory outside every volume has no parent */
+    TEST_ASSERT_TRUE(vfs_assign_add("OUTSIDE", "/usr/bin", ASSIGN_LOCK));
+    TEST_ASSERT_FALSE(vfs_resolve_path("OUTSIDE:/", result, sizeof(result)));
+    TEST_ASSERT_FALSE(vfs_resolve_path("OUTSIDE:/lib", result, sizeof(result)));
+    TEST_ASSERT_FALSE(vfs_parent("/usr", result, sizeof(result)));
+    vfs_assign_remove("INSIDE");
+    vfs_assign_remove("OUTSIDE");
+}
+
+/* "." and ".." are ordinary names, which the host cannot store. */
+void test_dot_names(void)
+{
+    char result[4096], expected[4096], name[4096];
+
+    snprintf(expected, sizeof(expected), "%s/C/%%2E%%2E", g_fixture_sys);
+    TEST_ASSERT_TRUE(vfs_resolve_path("SYS:C/..", result, sizeof(result)));
+    TEST_ASSERT_EQUAL_STRING(expected, result);
+    TEST_ASSERT_TRUE(vfs_path_to_amiga(result, name, sizeof(name)));
+    TEST_ASSERT_EQUAL_STRING("System:C/..", name);
+    snprintf(expected, sizeof(expected), "%s/%%2E", g_fixture_sys);
+    TEST_ASSERT_TRUE(vfs_resolve_path("SYS:.", result, sizeof(result)));
+    TEST_ASSERT_EQUAL_STRING(expected, result);
 }
 
 void test_resolve_empty_path_after_drive(void)
@@ -537,7 +580,9 @@ int main(void)
 
     /* Path normalization */
     RUN_TEST(test_resolve_path_with_trailing_slash);
-    RUN_TEST(test_resolve_path_with_double_slash);
+    RUN_TEST(test_resolve_parent);
+    RUN_TEST(test_resolve_stays_in_the_volume);
+    RUN_TEST(test_dot_names);
     RUN_TEST(test_resolve_empty_path_after_drive);
     RUN_TEST(test_resolve_deeply_nested_path);
 

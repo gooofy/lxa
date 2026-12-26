@@ -171,6 +171,83 @@ static void helper(void)
     Write(s_out, (APTR)"helper\n", 7);
 }
 
+static void got(BOOL ok, const char *what)
+{
+    if (ok) {
+        say(what);
+        say("\n");
+    }
+}
+
+/* every call of dos.library that takes a name, on a path: which succeed? */
+static void reach(const char *path)
+{
+    struct DateStamp ds = {5000, 0, 0};
+    char buf[256];
+    BPTR l;
+
+    got((l = Lock((STRPTR)path, SHARED_LOCK)) != 0, "Lock");
+    if (l)
+        UnLock(l);
+    for (LONG mode = MODE_READWRITE; mode <= MODE_NEWFILE; mode++) {
+        got((l = Open((STRPTR)path, mode)) != 0, "Open");
+        if (l)
+            Close(l);
+    }
+    got((l = CreateDir((STRPTR)path)) != 0, "CreateDir");
+    if (l)
+        UnLock(l);
+    got((l = LoadSeg((STRPTR)path)) != 0, "LoadSeg");
+    got(GetVar((STRPTR)path, (STRPTR)buf, sizeof(buf), GVF_GLOBAL_ONLY) >= 0, "GetVar");
+    SetVar((STRPTR)path, (STRPTR)"x", -1, GVF_GLOBAL_ONLY);     /* 3.1 says TRUE to any name */
+    got(SetProtection((STRPTR)path, FIBF_WRITE), "SetProtection");
+    got(SetComment((STRPTR)path, (STRPTR)"mine"), "SetComment");
+    got(SetFileDate((STRPTR)path, &ds), "SetFileDate");
+    got(Rename((STRPTR)"T:mine", (STRPTR)path), "Rename to");
+    got(Rename((STRPTR)path, (STRPTR)"T:yours"), "Rename from");
+    l = Lock((STRPTR)"T:mine", SHARED_LOCK);
+    got(MakeLink((STRPTR)path, l, LINK_HARD), "MakeLink hard");
+    UnLock(l);
+    got(MakeLink((STRPTR)path, (LONG)"T:mine", LINK_SOFT), "MakeLink soft");
+    if (MakeLink((STRPTR)"T:link", (LONG)path, LINK_SOFT)) {    /* text only: it may lead nowhere */
+        got((l = Open((STRPTR)"T:link", MODE_READWRITE)) != 0, "Open link");
+        if (l)
+            Close(l);
+        DeleteFile((STRPTR)"T:link");
+    }
+    if (AssignPath((STRPTR)"REACH", (STRPTR)path)) {
+        got((l = Lock((STRPTR)"REACH:", SHARED_LOCK)) != 0, "AssignPath");
+        if (l)
+            UnLock(l);
+        AssignLock((STRPTR)"REACH", 0);
+    }
+    got(DeleteFile((STRPTR)path), "DeleteFile");
+}
+
+/* from an open file upwards, and a name from there */
+static void climb(const char *file, const char *name)
+{
+    char buf[256];
+    BPTR fh = Open((STRPTR)file, MODE_OLDFILE), l = fh ? ParentOfFH(fh) : 0, next, f;
+
+    got(fh && NameFromFH(fh, (STRPTR)buf, sizeof(buf)), buf);
+    while (l) {
+        BPTR old = CurrentDir(l);
+
+        got(NameFromLock(l, (STRPTR)buf, sizeof(buf)), buf);
+        f = Open((STRPTR)name, MODE_OLDFILE);
+        got(f != 0, "Open");
+        if (f)
+            Close(f);
+        CurrentDir(old);
+        next = ParentDir(l);
+        UnLock(l);
+        l = next;
+    }
+    if (fh)
+        Close(fh);
+}
+
 int main(int argc, char **argv)
 {
     const char *deed = argc > 1 ? argv[1] : "", *arg = argc > 2 ? argv[2] : "";
@@ -181,6 +258,24 @@ int main(int argc, char **argv)
         return atoi(arg);
     if (!strcmp(deed, "names"))
         return names(arg);
+    if (!strcmp(deed, "reach")) {
+        BPTR fh = Open((STRPTR)"T:mine", MODE_NEWFILE), old;
+
+        if (!fh)
+            return 20;
+        Close(fh);
+        for (int i = 2; i < argc; i++)
+            reach(argv[i]);
+        old = CurrentDir(0);
+        for (int i = 2; i < argc; i++)
+            reach(argv[i]);
+        CurrentDir(old);
+        return DeleteFile((STRPTR)"T:mine") ? 0 : 20;
+    }
+    if (!strcmp(deed, "climb") && argc > 3) {
+        climb(argv[2], argv[3]);
+        return 0;
+    }
     if (!strcmp(deed, "bytes"))                 /* every byte there is */
     {
         for (n = 0; n < 256; n++)

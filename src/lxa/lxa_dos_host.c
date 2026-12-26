@@ -566,11 +566,12 @@ typedef struct
     dev_t    dev;
     ino_t    ino;
     bool     exclusive;
+    char    *path;      /* host path it was opened with */
 } open_file_entry_t;
 
 static open_file_entry_t g_open_files[MAX_OPEN_FILES];
 
-static void _open_file_register(uint32_t fh68k, int fd, bool exclusive)
+static void _open_file_register(uint32_t fh68k, int fd, bool exclusive, const char *path)
 {
     struct stat st;
 
@@ -587,6 +588,7 @@ static void _open_file_register(uint32_t fh68k, int fd, bool exclusive)
             g_open_files[i].dev = st.st_dev;
             g_open_files[i].ino = st.st_ino;
             g_open_files[i].exclusive = exclusive;
+            g_open_files[i].path = strdup(path);
             return;
         }
     }
@@ -611,6 +613,8 @@ static uint32_t _open_file_unregister(uint32_t fh68k, int fd)
         if (g_open_files[i].in_use && g_open_files[i].fd == fd)
         {
             g_open_files[i].in_use = false;
+            free(g_open_files[i].path);
+            g_open_files[i].path = NULL;
             return g_open_files[i].fh68k;
         }
     }
@@ -891,61 +895,36 @@ char *_mgetstr (uint32_t address)
  * ERROR_DEVICE_NOT_MOUNTED, as AmigaOS does */
 static bool g_path_unknown_device = false;
 
-static void _dos_path2linux (const char *amiga_path, char *linux_path, int buf_len)
+/* Is what stands before the ':' a drive, a volume or an assign? */
+static bool _path_has_known_device (const char *amiga_path)
+{
+    const char *colon = strchr (amiga_path, ':');
+    char dev[64];
+
+    if (!colon || colon == amiga_path)
+        return true;
+    snprintf (dev, sizeof(dev), "%.*s", (int)(colon - amiga_path), amiga_path);
+    return vfs_assign_exists (dev) || vfs_device_of_volume (dev) || vfs_get_drive_path (dev) ||
+           (!strcasecmp (dev, "PROGDIR") && vfs_get_progdir ());
+}
+
+/* The host path of an Amiga path, for a host operation.  A path that does
+ * not exist becomes a host path with which every operation fails the same
+ * way (ENOENT or ENOTDIR): never one made from the Amiga path, which could
+ * lie anywhere on the host. */
+static bool _dos_path2linux (const char *amiga_path, char *linux_path, int buf_len)
 {
     g_path_unknown_device = false;
 
-    // First try VFS resolution
     if (vfs_resolve_path (amiga_path, linux_path, buf_len))
     {
-        DPRINTF (LOG_DEBUG, "lxa: _dos_path2linux: VFS resolved %s -> %s\n", amiga_path, linux_path);
-        return;
+        DPRINTF (LOG_DEBUG, "lxa: _dos_path2linux: %s -> %s\n", amiga_path, linux_path);
+        return true;
     }
-    
-    // Fallback to legacy behavior for backward compatibility
-    if (!strncasecmp (amiga_path, "NIL:", 4))
-        snprintf (linux_path, buf_len, "/dev/null");
-    else if (g_sysroot && !vfs_resolve_case_path (g_sysroot, amiga_path, linux_path, buf_len))
-        snprintf (linux_path, buf_len, "%s/%s", g_sysroot, amiga_path);
-    else if (!g_sysroot)
-    {
-        const char *colon = strchr (amiga_path, ':');
-
-        if (colon && colon != amiga_path)
-        {
-            /* never touch the host's current directory: a known device or
-             * assign maps below its own directory (the object just does
-             * not exist), an unknown one fails like on AmigaOS */
-            char dev[64];
-            size_t dlen = (size_t)(colon - amiga_path);
-            const char *base = NULL;
-
-            if (dlen >= sizeof(dev))
-                dlen = sizeof(dev) - 1;
-            memcpy (dev, amiga_path, dlen);
-            dev[dlen] = '\0';
-            if (!vfs_assign_exists (dev) && vfs_device_of_volume (dev))
-                snprintf (dev, sizeof(dev), "%s", vfs_device_of_volume (dev));   /* "System" -> SYS */
-
-            base = vfs_get_drive_path (dev);
-            if (!base && vfs_assign_exists (dev))
-                base = vfs_assign_get_path (dev);
-            if (!base && !strcasecmp (dev, "PROGDIR"))
-                base = vfs_get_progdir ();
-
-            if (base)
-                snprintf (linux_path, buf_len, "%s/%s", base, colon + 1);
-            else
-            {
-                g_path_unknown_device = true;
-                linux_path[0] = '\0';
-            }
-        }
-        else
-            snprintf (linux_path, buf_len, "%s", amiga_path);
-    }
-    
-    DPRINTF (LOG_DEBUG, "lxa: _dos_path2linux: legacy resolved %s -> %s\n", amiga_path, linux_path);
+    snprintf (linux_path, buf_len, "%s", errno == ENOTDIR ? "/dev/null/" : "");
+    g_path_unknown_device = !_path_has_known_device (amiga_path);
+    DPRINTF (LOG_DEBUG, "lxa: _dos_path2linux: no path %s\n", amiga_path);
+    return false;
 }
 
 /* AmigaDOS error code of the last failed name-based host operation
@@ -1048,6 +1027,8 @@ void lxa_fd_reset(void)
     memset(g_fd_interactive, 0, sizeof(g_fd_interactive));
     /* the previous run's open files (exclusive opens, keyed by handle
      * addresses that the next run uses again) */
+    for (int i = 0; i < MAX_OPEN_FILES; i++)
+        free(g_open_files[i].path);
     memset(g_open_files, 0, sizeof(g_open_files));
 }
 
@@ -1164,7 +1145,7 @@ int _dos_open (uint32_t path68k, uint32_t accessMode, uint32_t fh68k)
             fd = lxa_fd_virtualize(fd);
             m68k_write_memory_32 (fh68k+36, fd);                // fh_Args
             m68k_write_memory_32 (fh68k+32, FILE_KIND_REGULAR); // fh_Func3
-            _open_file_register (fh68k, fd, accessMode == MODE_NEWFILE);
+            _open_file_register (fh68k, fd, accessMode == MODE_NEWFILE, lxpath);
             return 0;  // Success
         }
         else
@@ -2289,37 +2270,6 @@ static time_t _datestamp68k_to_unix_time(uint32_t ds68k)
     return (time_t)(amiga_time + AMIGA_EPOCH_OFFSET);
 }
 
-static bool _resolve_amiga_path_host(const char *amiga_path, char *linux_path, size_t maxlen)
-{
-    if (vfs_resolve_path(amiga_path, linux_path, maxlen))
-        return true;
-
-    _dos_path2linux(amiga_path, linux_path, (int)maxlen);
-    return linux_path[0] != '\0';
-}
-
-/* "." and ".." are ordinary (normally nonexistent) names in AmigaDOS, not
- * the current/parent directory as on the host. */
-static bool _amiga_path_has_dot_component(const char *amiga_path)
-{
-    const char *p = amiga_path;
-
-    while (p && *p)
-    {
-        const char *start = p;
-        size_t len;
-
-        while (*p && *p != '/' && *p != ':')
-            p++;
-        len = (size_t)(p - start);
-        if ((len == 1 && start[0] == '.') || (len == 2 && start[0] == '.' && start[1] == '.'))
-            return *p != ':';
-        if (*p)
-            p++;
-    }
-    return false;
-}
-
 /* Lock a file or directory */
 uint32_t _dos_lock(uint32_t name68k, int32_t mode)
 {
@@ -2329,11 +2279,6 @@ uint32_t _dos_lock(uint32_t name68k, int32_t mode)
     
     DPRINTF(LOG_DEBUG, "lxa: _dos_lock: amiga_path='%s'\n", amiga_path);
 
-    if (_amiga_path_has_dot_component(amiga_path)) {
-        g_dos_last_error = ERROR_OBJECT_NOT_FOUND;
-        return 0;
-    }
-
     if (_is_printer_path(amiga_path)) {
         g_dos_last_error = ERROR_ACTION_NOT_KNOWN;
         return 0;
@@ -2341,10 +2286,7 @@ uint32_t _dos_lock(uint32_t name68k, int32_t mode)
 
     
     /* Resolve the Amiga path to Linux path */
-    if (!vfs_resolve_path(amiga_path, linux_path, sizeof(linux_path))) {
-        /* Try legacy fallback */
-        _dos_path2linux(amiga_path, linux_path, sizeof(linux_path));
-    }
+    _dos_path2linux(amiga_path, linux_path, sizeof(linux_path));
     
     DPRINTF(LOG_DEBUG, "lxa: _dos_lock: linux_path='%s'\n", linux_path);
     
@@ -2652,7 +2594,7 @@ int _dos_examine(uint32_t lock_id, uint32_t fib68k)
     char volname[108];
     bool is_root = S_ISDIR(st.st_mode) && vfs_volume_root_name(lock->linux_path, volname, sizeof(volname));
     const char *filename = strrchr(lock->linux_path, '/');
-    filename = filename ? filename + 1 : lock->linux_path;
+    filename = vfs_amiga_component(filename ? filename + 1 : lock->linux_path);
     if (is_root)
         filename = volname;
     
@@ -2793,10 +2735,11 @@ int _dos_exnext(uint32_t lock_id, uint32_t fib68k)
     m68k_write_memory_32(fib68k + FIB_fib_EntryType, type);
     
     /* Write filename (null-terminated C string, NOT BSTR) */
-    int namelen = strlen(de->d_name);
+    const char *name = vfs_amiga_component(de->d_name);
+    int namelen = strlen(name);
     if (namelen > 107) namelen = 107;  /* Leave room for null terminator */
     for (int i = 0; i < namelen; i++) {
-        m68k_write_memory_8(fib68k + FIB_fib_FileName + i, de->d_name[i]);
+        m68k_write_memory_8(fib68k + FIB_fib_FileName + i, name[i]);
     }
     m68k_write_memory_8(fib68k + FIB_fib_FileName + namelen, 0);  /* Null terminator */
     
@@ -2929,42 +2872,15 @@ uint32_t _dos_parentdir(uint32_t lock_id)
         return 0;
     }
 
-    /* The root of a volume has no parent: ParentDir() returns 0 */
-    if (vfs_is_volume_root(lock->linux_path)) {
+    /* The root of a volume has no parent: ParentDir() returns 0.  Neither has
+     * "ASSIGN:" itself, on a host directory outside every volume: walking on
+     * into the host file system exposed host paths (Fred Fish ARPTools L
+     * built a 300-byte path from them and overwrote its IORequest - Phase
+     * 237). */
+    char parent_path[PATH_MAX], parent_amiga[PATH_MAX];
+    if (!vfs_parent(lock->linux_path, parent_path, sizeof(parent_path)) ||
+        !vfs_path_to_amiga(parent_path, parent_amiga, sizeof(parent_amiga)))
         return 0;
-    }
-    
-    /* Find parent path (linux) */
-    char parent_path[PATH_MAX];
-    strncpy(parent_path, lock->linux_path, sizeof(parent_path) - 1);
-    
-    char *last_slash = strrchr(parent_path, '/');
-    if (!last_slash || last_slash == parent_path) {
-        /* Already at root */
-        return 0;
-    }
-    *last_slash = '\0';
-
-    
-    /* Find parent path (amiga) */
-    char parent_amiga[PATH_MAX];
-    strncpy(parent_amiga, lock->amiga_path, sizeof(parent_amiga) - 1);
-    
-    /* Amiga paths use / or : as separators */
-    char *last_sep = strrchr(parent_amiga, '/');
-    char *colon = strchr(parent_amiga, ':');
-    if (last_sep) {
-        *last_sep = '\0';
-    } else if (colon && colon[1] != '\0') {
-        /* Path is like "SYS:dir" - parent is "SYS:" */
-        colon[1] = '\0';
-    } else if (!vfs_path_to_amiga(parent_path, parent_amiga, sizeof(parent_amiga))) {
-        /* "ASSIGN:" itself, on a host directory outside every volume: it
-         * is the root of its own namespace.  Walking on into the host file
-         * system exposed host paths (Fred Fish ARPTools L built a 300-byte
-         * path from them and overwrote its IORequest - Phase 237). */
-        return 0;
-    }
     
     /* Create lock for parent */
     int new_lock_id = _lock_alloc();
@@ -2989,9 +2905,7 @@ uint32_t _dos_createdir(uint32_t name68k)
     
     DPRINTF(LOG_DEBUG, "lxa: _dos_createdir(): amiga_path=%s\n", amiga_path);
     
-    if (!vfs_resolve_path(amiga_path, linux_path, sizeof(linux_path))) {
-        _dos_path2linux(amiga_path, linux_path, sizeof(linux_path));
-    }
+    _dos_path2linux(amiga_path, linux_path, sizeof(linux_path));
     
     if (mkdir(linux_path, 0755) != 0) {
         DPRINTF(LOG_DEBUG, "lxa: _dos_createdir(): mkdir failed: %s\n", strerror(errno));
@@ -3024,9 +2938,7 @@ int _dos_deletefile(uint32_t name68k)
     
     DPRINTF(LOG_DEBUG, "lxa: _dos_deletefile(): amiga_path=%s\n", amiga_path);
     
-    if (!vfs_resolve_path(amiga_path, linux_path, sizeof(linux_path))) {
-        _dos_path2linux(amiga_path, linux_path, sizeof(linux_path));
-    }
+    _dos_path2linux(amiga_path, linux_path, sizeof(linux_path));
     
     struct stat st;
     if (lstat(linux_path, &st) != 0) {
@@ -3080,12 +2992,8 @@ int _dos_rename(uint32_t old68k, uint32_t new68k)
     
     DPRINTF(LOG_DEBUG, "lxa: _dos_rename(): old=%s, new=%s\n", old_amiga, new_amiga);
     
-    if (!vfs_resolve_path(old_amiga, old_linux, sizeof(old_linux))) {
-        _dos_path2linux(old_amiga, old_linux, sizeof(old_linux));
-    }
-    if (!vfs_resolve_path(new_amiga, new_linux, sizeof(new_linux))) {
-        _dos_path2linux(new_amiga, new_linux, sizeof(new_linux));
-    }
+    _dos_path2linux(old_amiga, old_linux, sizeof(old_linux));
+    _dos_path2linux(new_amiga, new_linux, sizeof(new_linux));
     
     {
         /* AmigaOS 3.1 semantics: the source must exist and must not be held
@@ -3121,11 +3029,16 @@ int _dos_rename(uint32_t old68k, uint32_t new68k)
         if (stat(old_linux, &st_old) == 0 && stat(new_linux, &st_new) == 0 &&
             st_old.st_dev == st_new.st_dev && st_old.st_ino == st_new.st_ino) {
             const char *base = new_amiga + strlen(new_amiga);
-            char *slash = strrchr(new_linux, '/');
+            char *slash = strrchr(new_linux, '/'), named[PATH_MAX];
             while (base > new_amiga && base[-1] != '/' && base[-1] != ':')
                 base--;
-            if (slash && *base && (size_t)(slash - new_linux) + 1 + strlen(base) < sizeof(new_linux))
-                strcpy(slash + 1, base);
+            if (slash && *base) {
+                *slash = 0;
+                if (vfs_host_child(new_linux, base, named, sizeof(named)))
+                    strcpy(new_linux, named);
+                else
+                    *slash = '/';
+            }
         }
     }
 
@@ -3210,9 +3123,7 @@ int _dos_setprotection(uint32_t name68k, uint32_t protect)
     
     DPRINTF(LOG_DEBUG, "lxa: _dos_setprotection(): amiga_path=%s, protect=0x%08x\n", amiga_path, protect);
     
-    if (!vfs_resolve_path(amiga_path, linux_path, sizeof(linux_path))) {
-        _dos_path2linux(amiga_path, linux_path, sizeof(linux_path));
-    }
+    _dos_path2linux(amiga_path, linux_path, sizeof(linux_path));
     
     /* Amiga protection bits are inverted (bit SET = permission denied)
      * Map to Unix permissions:
@@ -3273,9 +3184,7 @@ int _dos_setcomment(uint32_t name68k, uint32_t comment68k)
     
     DPRINTF(LOG_DEBUG, "lxa: _dos_setcomment(): amiga_path=%s, comment=%s\n", amiga_path, comment);
     
-    if (!vfs_resolve_path(amiga_path, linux_path, sizeof(linux_path))) {
-        _dos_path2linux(amiga_path, linux_path, sizeof(linux_path));
-    }
+    _dos_path2linux(amiga_path, linux_path, sizeof(linux_path));
     
     /* Check if file exists first */
     struct stat st;
@@ -3336,12 +3245,7 @@ int _dos_setfiledate(uint32_t name68k, uint32_t date68k, uint32_t err68k)
         return 0;
     }
 
-    if (!_resolve_amiga_path_host(amiga_path, linux_path, sizeof(linux_path)))
-    {
-        m68k_write_memory_32(err68k, ERROR_OBJECT_NOT_FOUND);
-        return 0;
-    }
-
+    _dos_path2linux(amiga_path, linux_path, sizeof(linux_path));
     if (stat(linux_path, &st) != 0)
     {
         m68k_write_memory_32(err68k, errno2Amiga());
@@ -3381,38 +3285,7 @@ int _dos_readlink(uint32_t path68k, uint32_t buffer68k, uint32_t size, uint32_t 
         return -1;
     }
 
-    if (!_resolve_amiga_path_host(amiga_path, linux_path, sizeof(linux_path)))
-    {
-        const char *slash = strrchr(amiga_path, '/');
-        if (slash)
-        {
-            char parent_amiga[PATH_MAX];
-            char parent_linux[PATH_MAX];
-            size_t parent_len = (size_t)(slash - amiga_path);
-            if (parent_len >= sizeof(parent_amiga))
-                parent_len = sizeof(parent_amiga) - 1;
-            memcpy(parent_amiga, amiga_path, parent_len);
-            parent_amiga[parent_len] = '\0';
-
-            if (!_resolve_amiga_path_host(parent_amiga, parent_linux, sizeof(parent_linux)))
-            {
-                m68k_write_memory_32(err68k, ERROR_OBJECT_NOT_FOUND);
-                return -1;
-            }
-
-            if (snprintf(linux_path, sizeof(linux_path), "%s/%s", parent_linux, slash + 1) >= (int)sizeof(linux_path))
-            {
-                m68k_write_memory_32(err68k, ERROR_BAD_STREAM_NAME);
-                return -1;
-            }
-        }
-        else
-        {
-            m68k_write_memory_32(err68k, ERROR_OBJECT_NOT_FOUND);
-            return -1;
-        }
-    }
-
+    _dos_path2linux(amiga_path, linux_path, sizeof(linux_path));
     len = readlink(linux_path, target, sizeof(target) - 1);
     if (len < 0)
     {
@@ -3461,37 +3334,7 @@ int _dos_makelink(uint32_t name68k, uint32_t dest_param, int32_t soft, uint32_t 
         return 0;
     }
 
-    if (!_resolve_amiga_path_host(name, name_linux, sizeof(name_linux)))
-    {
-        const char *slash = strrchr(name, '/');
-        if (slash)
-        {
-            char parent_amiga[PATH_MAX];
-            char parent_linux[PATH_MAX];
-            size_t parent_len = (size_t)(slash - name);
-            if (parent_len >= sizeof(parent_amiga))
-                parent_len = sizeof(parent_amiga) - 1;
-            memcpy(parent_amiga, name, parent_len);
-            parent_amiga[parent_len] = '\0';
-
-            if (!_resolve_amiga_path_host(parent_amiga, parent_linux, sizeof(parent_linux)))
-            {
-                m68k_write_memory_32(err68k, ERROR_OBJECT_NOT_FOUND);
-                return 0;
-            }
-
-            if (snprintf(name_linux, sizeof(name_linux), "%s/%s", parent_linux, slash + 1) >= (int)sizeof(name_linux))
-            {
-                m68k_write_memory_32(err68k, ERROR_BAD_STREAM_NAME);
-                return 0;
-            }
-        }
-        else
-        {
-            m68k_write_memory_32(err68k, ERROR_OBJECT_NOT_FOUND);
-            return 0;
-        }
-    }
+    _dos_path2linux(name, name_linux, sizeof(name_linux));
 
     if (soft == LINK_SOFT)
     {
@@ -3505,11 +3348,9 @@ int _dos_makelink(uint32_t name68k, uint32_t dest_param, int32_t soft, uint32_t 
             return 0;
         }
 
-        if (!_resolve_amiga_path_host(dest_name, dest_linux, sizeof(dest_linux)))
-        {
-            strncpy(dest_linux, dest_name, sizeof(dest_linux) - 1);
-            dest_linux[sizeof(dest_linux) - 1] = '\0';
-        }
+        /* no such path: a link that leads nowhere */
+        if (!_dos_path2linux(dest_name, dest_linux, sizeof(dest_linux)))
+            snprintf(dest_linux, sizeof(dest_linux), "/dev/null/");
 
         result = symlink(dest_linux, name_linux);
         if (result == 0)
@@ -3569,24 +3410,9 @@ int _dos_assign_add(uint32_t name68k, uint32_t path68k, uint32_t type)
         return 0;
     }
     
-    /* Determine if we received a Linux path or an Amiga path.
-     * Linux paths start with '/' while Amiga paths contain ':'
-     * Note: NameFromLock currently returns Linux paths, while
-     * AssignLate/AssignPath pass Amiga paths directly.
-     */
     if (path && strlen(path) > 0) {
-        if (path[0] == '/') {
-            /* Already a Linux path - use it directly */
-            strncpy(linux_path, path, sizeof(linux_path));
-            linux_path[sizeof(linux_path) - 1] = '\0';
-            DPRINTF(LOG_DEBUG, "lxa: _dos_assign_add(): using Linux path directly: %s\n", linux_path);
-        } else {
-            /* Amiga path - resolve to Linux */
-            if (!vfs_resolve_path(path, linux_path, sizeof(linux_path))) {
-                _dos_path2linux(path, linux_path, sizeof(linux_path));
-            }
-            DPRINTF(LOG_DEBUG, "lxa: _dos_assign_add(): resolved Amiga path to: %s\n", linux_path);
-        }
+        _dos_path2linux(path, linux_path, sizeof(linux_path));
+        DPRINTF(LOG_DEBUG, "lxa: _dos_assign_add(): resolved Amiga path to: %s\n", linux_path);
         
         /* Verify the path exists */
         struct stat st;
@@ -3818,12 +3644,8 @@ int _dos_assign_remove_path(uint32_t name68k, uint32_t path68k)
         return 0;
     }
 
-    if (path[0] == '/') {
-        strncpy(linux_path, path, sizeof(linux_path) - 1);
-        linux_path[sizeof(linux_path) - 1] = '\0';
-    } else {
-        _dos_path2linux(path, linux_path, sizeof(linux_path));
-    }
+    if (!_dos_path2linux(path, linux_path, sizeof(linux_path)))
+        return 0;
 
     return vfs_assign_remove_path(name, linux_path) ? 1 : 0;
 }
@@ -3924,11 +3746,19 @@ int _dos_getdevproc(uint32_t name68k, uint32_t dp68k, uint32_t err68k)
     return (int)dp68k;
 }
 
+/* the drawers of the path may be made later */
+static int _notify_stat(notify_entry_t *entry, struct stat *st)
+{
+    if (!entry->linux_path[0] && !vfs_resolve_path(entry->name, entry->linux_path, sizeof(entry->linux_path)))
+        entry->linux_path[0] = 0;
+    return entry->linux_path[0] ? stat(entry->linux_path, st) : -1;
+}
+
 static void _notify_snapshot(notify_entry_t *entry)
 {
     struct stat st;
 
-    if (stat(entry->linux_path, &st) == 0) {
+    if (_notify_stat(entry, &st) == 0) {
         entry->existed = true;
         entry->mtime = st.st_mtime;
         entry->size = st.st_size;
@@ -3946,7 +3776,7 @@ static void _notify_snapshot(notify_entry_t *entry)
 static bool _notify_changed(notify_entry_t *entry)
 {
     struct stat st;
-    bool exists_now = (stat(entry->linux_path, &st) == 0);
+    bool exists_now = (_notify_stat(entry, &st) == 0);
 
     if (exists_now != entry->existed) {
         _notify_snapshot(entry);
@@ -3971,19 +3801,16 @@ static bool _notify_changed(notify_entry_t *entry)
 int _dos_notify_start(uint32_t notify68k, uint32_t fullname68k, uint32_t flags)
 {
     char *full_name = _mgetstr(fullname68k);
-    char linux_path[PATH_MAX];
 
     if (!notify68k || !full_name || full_name[0] == '\0') {
         return 0;
     }
 
-    _dos_path2linux(full_name, linux_path, sizeof(linux_path));
-
     for (int i = 0; i < MAX_NOTIFY_REQUESTS; i++) {
         if (g_notify_requests[i].in_use && g_notify_requests[i].notify68k == notify68k) {
             g_notify_requests[i].pending = (flags & NRF_NOTIFY_INITIAL) != 0;
-            strncpy(g_notify_requests[i].linux_path, linux_path, sizeof(g_notify_requests[i].linux_path) - 1);
-            g_notify_requests[i].linux_path[sizeof(g_notify_requests[i].linux_path) - 1] = '\0';
+            snprintf(g_notify_requests[i].name, sizeof(g_notify_requests[i].name), "%s", full_name);
+            g_notify_requests[i].linux_path[0] = '\0';
             _notify_snapshot(&g_notify_requests[i]);
             return 1;
         }
@@ -3994,8 +3821,8 @@ int _dos_notify_start(uint32_t notify68k, uint32_t fullname68k, uint32_t flags)
             g_notify_requests[i].in_use = true;
             g_notify_requests[i].notify68k = notify68k;
             g_notify_requests[i].pending = (flags & NRF_NOTIFY_INITIAL) != 0;
-            strncpy(g_notify_requests[i].linux_path, linux_path, sizeof(g_notify_requests[i].linux_path) - 1);
-            g_notify_requests[i].linux_path[sizeof(g_notify_requests[i].linux_path) - 1] = '\0';
+            snprintf(g_notify_requests[i].name, sizeof(g_notify_requests[i].name), "%s", full_name);
+            g_notify_requests[i].linux_path[0] = '\0';
             _notify_snapshot(&g_notify_requests[i]);
             return 1;
         }
@@ -4036,9 +3863,23 @@ uint32_t _dos_notify_poll(void)
  * Phase 10: File Handle Utilities
  */
 
-/* Get host path from fd (portable: /proc/self/fd or F_GETPATH) */
+/* The host path of an open file: the one it was opened with, which is in a
+ * volume also when a link of the host leads out of it.  When something else
+ * has that name now, what the host says (/proc/self/fd or F_GETPATH). */
 static int _get_path_from_fd(int fd, char *buf, size_t bufsize)
 {
+    for (int i = 0; i < MAX_OPEN_FILES; i++)
+    {
+        open_file_entry_t *f = &g_open_files[i];
+        struct stat st;
+
+        if (f->in_use && f->fd == fd && f->path && strlen(f->path) < bufsize && stat(f->path, &st) == 0 &&
+            st.st_dev == f->dev && st.st_ino == f->ino)
+        {
+            strcpy(buf, f->path);
+            return 1;
+        }
+    }
     if (lxa_fd_path(fd, buf, bufsize) < 0) {
         DPRINTF(LOG_DEBUG, "lxa: _get_path_from_fd(): fd path lookup failed for fd=%d: %s\n", fd, strerror(errno));
         return 0;
@@ -4139,7 +3980,7 @@ int _dos_examinefh(uint32_t fh68k, uint32_t fib68k)
     const char *filename = "";
     if (_get_path_from_fd(fd, linux_path, sizeof(linux_path))) {
         const char *last_slash = strrchr(linux_path, '/');
-        filename = last_slash ? last_slash + 1 : linux_path;
+        filename = vfs_amiga_component(last_slash ? last_slash + 1 : linux_path);
     }
     
     /* Fill the FileInfoBlock */
@@ -4241,18 +4082,12 @@ uint32_t _dos_parentoffh(uint32_t fh68k)
         return 0;
     }
     
-    /* Get the parent directory */
-    char *last_slash = strrchr(linux_path, '/');
-    if (!last_slash) {
+    /* Get the parent directory, never one outside the volumes */
+    char parent[PATH_MAX];
+    if (!vfs_parent(linux_path, parent, sizeof(parent))) {
         return 0;
     }
-    
-    if (last_slash == linux_path) {
-        /* Parent is root */
-        linux_path[1] = '\0';
-    } else {
-        *last_slash = '\0';
-    }
+    strcpy(linux_path, parent);
     
     /* Check if parent exists */
     struct stat st;
@@ -4310,7 +4145,7 @@ int _dos_openfromlock(uint32_t lock_id, uint32_t fh68k)
     fd = lxa_fd_virtualize(fd);
     m68k_write_memory_32(fh68k + 36, fd);                /* fh_Args */
     m68k_write_memory_32(fh68k + 32, FILE_KIND_REGULAR); /* fh_Func3 */
-    _open_file_register(fh68k, fd, lock->access_mode == EXCLUSIVE_LOCK);
+    _open_file_register(fh68k, fd, lock->access_mode == EXCLUSIVE_LOCK, lock->linux_path);
 
     /* Free the lock - it's consumed */
     _lock_free(lock_id);

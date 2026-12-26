@@ -10,11 +10,19 @@ bool vfs_add_drive(const char *amiga_name, const char *linux_path);
 bool vfs_remove_drive(const char *amiga_name);
 int vfs_drive_list(const char **names, int max_count);
 const char *vfs_get_drive_path(const char *amiga_name);
+/* False: there is no such path (errno ENOENT or ENOTDIR).  No path leads out
+ * of the drive it names, or of the volume an assign's directory is in. */
 bool vfs_resolve_path(const char *amiga_path, char *linux_path, size_t maxlen);
 bool vfs_is_drive_root(const char *linux_path);
 bool vfs_is_volume_root(const char *linux_path);
 bool vfs_volume_root_name(const char *linux_path, char *name, size_t maxlen);
 bool vfs_path_to_amiga(const char *linux_path, char *amiga_path, size_t maxlen);
+/* the parent of an object, false for the root of its volume */
+bool vfs_parent(const char *linux_path, char *parent, size_t maxlen);
+/* the host path of the object called name in a host directory, and the
+ * Amiga name of a host directory entry ("." and ".." differ) */
+bool vfs_host_child(const char *dir, const char *name, char *path, size_t maxlen);
+const char *vfs_amiga_component(const char *host_name);
 
 /* Volume names of drives and of SYS: (defaults: SYS -> "System", RAM ->
  * "Ram Disk", as on Workbench 3.1); NULL/"" removes one. */
@@ -108,10 +116,5 @@ void vfs_set_progdir(const char *path);
 
 /* Get the current program directory (for PROGDIR:) */
 const char *vfs_get_progdir(void);
-
-/* Resolve a relative path from a root directory with case-insensitive matching.
- * Returns true if the path (or its parent for the last component) exists. */
-bool vfs_resolve_case_path(const char *root, const char *relative_path,
-                           char *linux_path, size_t maxlen);
 
 #endif

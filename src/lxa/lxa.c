@@ -171,7 +171,6 @@ uint32_t g_program_stack                 = 0;   /* lxa_set_program_stack() */
 static uint32_t g_breakpoints[MAX_BREAKPOINTS];
 static int      g_num_breakpoints               = 0;
 int      g_rv                            = 0;
-char    *g_sysroot                       = NULL;
 
 /*
  * Hardware blitter emulation state.
@@ -409,7 +408,6 @@ void lxa_reset_host_state(void)
     memset(g_breakpoints, 0, sizeof(g_breakpoints));
     g_num_breakpoints = 0;
     g_rv = 0;
-    g_sysroot = NULL;
     g_last_event = (display_event_t){0};
     lxa_exscan_reset();
     lxa_fd_reset();

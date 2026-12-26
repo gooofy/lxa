@@ -1,0 +1,112 @@
+Open new "RAM:dots/f" = ok
+-- SYS:
+Lock "SYS:." = error 205
+Lock "SYS:.." = error 205
+Lock "SYS:C/." = error 205
+Lock "SYS:C/.." = error 205
+Lock "SYS:C/../S" = error 205
+Lock "SYS:./S" = error 205
+Lock "SYS:../../S" = error 205
+Lock "SYS:C/" = System:C
+Lock "SYS:C//" = System:
+Lock "SYS:C//S" = System:S
+Lock "SYS:nodir//S" = error 205
+Open "SYS:../S/Startup-Sequence" = error 205
+Open "SYS:C/../S/Startup-Sequence" = error 205
+Open "SYS:C//S/Startup-Sequence" = ok
+-- RAM:
+Lock "RAM:." = error 205
+Lock "RAM:.." = error 205
+Lock "RAM:/" = error 205
+Lock "RAM:/dots" = error 205
+Lock "RAM:dots/.." = error 205
+Lock "RAM:dots/../dots" = error 205
+Lock "RAM:dots/a//b" = Ram Disk:dots/b
+Lock "RAM:dots/a/" = Ram Disk:dots/a
+Lock "RAM:dots/a///dots/f" = Ram Disk:dots/f
+Lock "RAM:dots/a////dots/f" = error 205
+Lock "RAM:dots/f/" = Ram Disk:dots/f
+Lock "RAM:dots/f//a" = Ram Disk:dots/a
+Lock "RAM:dots/none//a" = error 205
+-- an assign is a drawer of its volume
+Lock "DOTS:" = Ram Disk:dots/a
+Lock "DOTS:.." = error 205
+Lock "DOTS:/" = Ram Disk:dots
+Lock "DOTS:/b" = Ram Disk:dots/b
+Lock "DOTS://dots/f" = Ram Disk:dots/f
+Lock "DOTS:///" = error 205
+Lock "DOTS:///dots" = error 205
+-- ParentDir
+from "RAM:dots/a//b" = Ram Disk:dots/b, Ram Disk:dots, Ram Disk:, none
+from "RAM:dots/a//b//f" = Ram Disk:dots/f, Ram Disk:dots, Ram Disk:, none
+-- current directory RAM:dots/a
+Lock "." = error 205
+Lock ".." = error 205
+Lock "../b" = error 205
+Lock "./../b" = error 205
+Lock "/" = Ram Disk:dots
+Lock "/b" = Ram Disk:dots/b
+Lock "/b//f" = Ram Disk:dots/f
+Lock "//" = Ram Disk:
+Lock "///" = error 205
+Lock "////dots" = error 205
+Lock "/../dots" = error 205
+Open "../f" = error 205
+Open "/f" = ok
+-- no current directory
+Lock "S" = System:S
+Lock ".." = error 205
+Lock "../S" = error 205
+Lock "C//S" = System:S
+Open "tmp/nothing" = error 205
+-- nothing has such a name
+Open ".." = error 205
+Open "RAM:dots/../f" = error 205
+Open new "RAM:dots/../new" = error 205
+Open r/w "RAM:dots/../new" = error 205
+Open new "RAM:/new" = error 205
+CreateDir "RAM:dots/../new" = error 205
+CreateDir "RAM:/new" = error 205
+Rename "RAM:dots/../f" = to "RAM:dots/g" = error 205
+Rename "RAM:dots/f" = to "RAM:dots/../g" = error 205
+Rename "RAM:dots/f" = to "RAM:/g" = error 205
+Rename "RAM:dots/f" = to "/../g" = error 205
+DeleteFile "RAM:dots/../f" = error 205
+DeleteFile "RAM:/dots" = error 205
+DeleteFile ".." = error 205
+SetProtection "RAM:dots/../f" = error 205
+SetComment "RAM:dots/../f" = error 205
+SetFileDate "RAM:dots/../f" = error 205
+GetVar "RAM:dots/../f" = error 205
+LoadSeg "RAM:dots/../f" = error 205
+SetProtection ".." = error 205
+SetComment ".." = error 205
+SetFileDate ".." = error 205
+GetVar ".." = error 205
+LoadSeg ".." = error 205
+entries of "RAM:dots" = 3, with a dot in front 0
+-- until something has it
+CreateDir ".." = ok
+Lock ".." = Ram Disk:dots/a/..
+Lock "../b" = error 205
+Lock "RAM:dots/a/.." = Ram Disk:dots/a/..
+Open "../f" = error 205
+Open new "../f" = ok
+Lock "../f" = Ram Disk:dots/a/../f
+Lock "..//" = Ram Disk:dots/a
+entries of "" = 1, with a dot in front 1
+DeleteFile ".." = error 216
+DeleteFile "../f" = ok
+DeleteFile ".." = ok
+Open new "." = ok
+Lock "." = Ram Disk:dots/a/.
+Rename "." = to ".." = ok
+Lock ".." = Ram Disk:dots/a/..
+Lock "." = error 205
+Rename "/f" = to "." = ok
+Lock "." = Ram Disk:dots/a/.
+entries of "" = 2, with a dot in front 2
+DeleteFile "." = ok
+DeleteFile ".." = ok
+entries of "" = 0, with a dot in front 0
+DeleteFile "RAM:dots" = ok

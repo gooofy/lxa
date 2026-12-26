@@ -25,6 +25,7 @@ extern bool g_program_exited;      /* lxa_dispatch.c */
 extern bool g_program_loaded;      /* lxa_dispatch.c */
 extern uint32_t g_wb_window;       /* lxa.c: harness Workbench backdrop (Phase 238) */
 #include "lxa_unimpl.h"
+#include "lxa_cli.h"
 #include "lxa_rtg_host.h"
 
 #include <stdio.h>
@@ -615,8 +616,10 @@ int lxa_load_program(const char *program, const char *args)
 
     /* Store program path */
     static char loadfile_buf[PATH_MAX];
-    strncpy(loadfile_buf, program, PATH_MAX - 1);
-    loadfile_buf[PATH_MAX - 1] = '\0';
+    if (program[0] != '/' || !lxa_cli_amiga_name(program, loadfile_buf, sizeof(loadfile_buf))) {
+        strncpy(loadfile_buf, program, PATH_MAX - 1);
+        loadfile_buf[PATH_MAX - 1] = '\0';
+    }
     g_loadfile = loadfile_buf;
 
     /* Store arguments */

@@ -389,16 +389,39 @@ const char *vfs_get_drive_path(const char *amiga_name)
     return NULL;
 }
 
+/* On AmigaOS "." and ".." are names like any other (probe dos/dotnames); on
+ * the host they are not, so there such an object has another one. */
+static const char *host_component(const char *name)
+{
+    return !strcmp(name, ".") ? "%2E" : !strcmp(name, "..") ? "%2E%2E" : name;
+}
+
+const char *vfs_amiga_component(const char *host_name)
+{
+    return !strcmp(host_name, "%2E") ? "." : !strcmp(host_name, "%2E%2E") ? ".." : host_name;
+}
+
+bool vfs_host_child(const char *dir, const char *name, char *path, size_t maxlen)
+{
+    int n;
+
+    if (strchr(name, '/'))
+        return false;
+    n = snprintf(path, maxlen, "%s/%s", dir, host_component(name));
+    return n > 0 && (size_t)n < maxlen;
+}
+
 static bool resolve_case(const char *base, const char *component, char *resolved, size_t maxlen) {
     DIR *dir = opendir(base);
     if (!dir) return false;
 
     struct dirent *de;
     bool found = false;
+    component = host_component(component);
     while ((de = readdir(dir)) != NULL) {
         if (strcasecmp(de->d_name, component) == 0) {
-            snprintf(resolved, maxlen, "%s/%s", base, de->d_name);
-            found = true;
+            int n = snprintf(resolved, maxlen, "%s/%s", base, de->d_name);
+            found = n > 0 && (size_t)n < maxlen;
             break;
         }
     }
@@ -406,63 +429,94 @@ static bool resolve_case(const char *base, const char *component, char *resolved
     return found;
 }
 
-/* Helper function to resolve a path from a given root directory.
- * Returns true if the path exists, false otherwise.
- * If the last component doesn't exist but the parent does, still returns true
- * (for file creation scenarios).
- */
-static bool resolve_path_from_root(const char *root, const char *relative_path, 
-                                    char *linux_path, size_t maxlen) {
-    char work_path[PATH_MAX];
-    strncpy(work_path, root, sizeof(work_path));
-    work_path[sizeof(work_path) - 1] = '\0';
-    
-    char *path_copy = strdup(relative_path);
-    if (!path_copy) return false;
-    
-    char *saveptr;
-    char *comp = strtok_r(path_copy, "/", &saveptr);
-    
-    bool error = false;
-    while (comp) {
-        if (strlen(comp) == 0 || strcmp(comp, ".") == 0) {
-            // skip
-        } else if (strcmp(comp, "..") == 0) {
-            char *last_slash = strrchr(work_path, '/');
-            if (last_slash && last_slash != work_path) {
-                *last_slash = '\0';
-            }
-        } else {
-            char next_step[PATH_MAX];
-            if (resolve_case(work_path, comp, next_step, sizeof(next_step))) {
-                strncpy(work_path, next_step, sizeof(work_path));
-            } else {
-                /* Component not found - check if this is the last component */
-                char *next_comp = strtok_r(NULL, "/", &saveptr);
-                if (next_comp) {
-                    /* Not the last component - intermediate directory doesn't exist */
-                    error = true;
-                    break;
-                } else {
-                    /* Last component - append it and return (might be creating file) */
-                    int n = snprintf(next_step, sizeof(next_step), "%s/%s", work_path, comp);
-                    if (n >= (int)sizeof(next_step)) {
-                        error = true;
-                        break;
-                    }
-                    strncpy(work_path, next_step, sizeof(work_path));
-                }
-                break;
-            }
+/* length of root if path is it or lies below it, otherwise 0 */
+static size_t root_match(const char *path, const char *root)
+{
+    size_t len = strlen(root);
+
+    if (strncmp(path, root, len) != 0)
+        return 0;
+    return path[len] == '\0' || path[len] == '/' || !strcmp(root, "/") ? len : 0;
+}
+
+/* The root of the volume in which an assign's directory lies: its parent
+ * directories up to there can be reached through it (probe dos/dotnames).
+ * One outside every volume is a volume of its own. */
+static const char *root_of_volume(const char *dir)
+{
+    const char *best = dir;
+    size_t best_len = 0, len;
+    assign_entry_t *sys = find_assign("SYS");
+
+    for (drive_map_t *d = g_drive_maps; d; d = d->next)
+        if (d->linux_path && (len = root_match(dir, d->linux_path)) > best_len) {
+            best = d->linux_path;
+            best_len = len;
         }
-        comp = strtok_r(NULL, "/", &saveptr);
+    for (assign_path_t *p = sys ? sys->paths : NULL; p; p = p->next)
+        if (p->linux_path && (len = root_match(dir, p->linux_path)) > best_len) {
+            best = p->linux_path;
+            best_len = len;
+        }
+    return best;
+}
+
+/* The host path of a path relative to the directory root.  An empty
+ * component ("/", "a//b") is the parent directory; volume (root or a
+ * directory above it) is never left.  True also when only the last component
+ * does not exist: the caller may create it.  False: no such path; errno is
+ * ENOENT, or ENOTDIR if a file is used as a directory.
+ */
+static bool resolve_path_from_root(const char *root, const char *volume, const char *relative_path,
+                                   char *linux_path, size_t maxlen)
+{
+    char work_path[PATH_MAX], next_step[PATH_MAX], comp[PATH_MAX];
+    const char *p = relative_path;
+
+    errno = ENOENT;
+    if (strlen(root) >= sizeof(work_path))
+        return false;
+    strcpy(work_path, root);
+
+    while (*p) {
+        size_t len = strcspn(p, "/");
+
+        if (len >= sizeof(comp))
+            return false;
+        memcpy(comp, p, len);
+        comp[len] = '\0';
+        p += len;
+        if (*p)
+            p++;
+
+        if (!len) {
+            char *slash = strrchr(work_path, '/');
+            struct stat st;
+
+            if (strlen(work_path) <= strlen(volume) || !slash)
+                return false;
+            if (stat(work_path, &st) != 0) {
+                errno = ENOENT;
+                return false;
+            }
+            *slash = '\0';
+        } else if (resolve_case(work_path, comp, next_step, sizeof(next_step))) {
+            strcpy(work_path, next_step);
+        } else {
+            struct stat st;
+            bool file = stat(work_path, &st) == 0 && !S_ISDIR(st.st_mode);
+
+            errno = file ? ENOTDIR : ENOENT;
+            if (*p || !vfs_host_child(work_path, comp, next_step, sizeof(next_step)))
+                return false;
+            strcpy(work_path, next_step);
+        }
     }
-    
-    free(path_copy);
-    if (error) return false;
-    
-    strncpy(linux_path, work_path, maxlen);
-    linux_path[maxlen - 1] = '\0';
+
+    errno = ENOENT;
+    if (strlen(work_path) >= maxlen)
+        return false;
+    strcpy(linux_path, work_path);
     return true;
 }
 
@@ -500,7 +554,13 @@ static bool resolve_path_with_duplicate_root_component(const char *root,
         return true;
     }
 
-    return resolve_path_from_root(root, relative_path + root_leaf_len + 1, linux_path, maxlen);
+    return resolve_path_from_root(root, root, relative_path + root_leaf_len + 1, linux_path, maxlen);
+}
+
+/* SYS: is a volume, whatever it is made of */
+static const char *volume_of_assign(const assign_entry_t *assign, const char *dir)
+{
+    return strcasecmp(assign->name, "SYS") ? root_of_volume(dir) : dir;
 }
 
 bool vfs_resolve_path(const char *amiga_path, char *linux_path, size_t maxlen) {
@@ -519,50 +579,19 @@ bool vfs_resolve_path(const char *amiga_path, char *linux_path, size_t maxlen) {
      */
     if (!strncasecmp(amiga_path, "PROGDIR:", 8)) {
         if (g_progdir[0] != '\0') {
-            const char *relative = amiga_path + 8;
-            if (*relative == '\0') {
-                /* Just "PROGDIR:" - return the directory itself */
-                strncpy(linux_path, g_progdir, maxlen);
-            } else {
-                /* "PROGDIR:path" - use case-insensitive path resolution */
-                if (!resolve_path_from_root(g_progdir, relative, linux_path, maxlen)) {
-                    /* Fall back to direct path if resolution fails */
-                    snprintf(linux_path, maxlen, "%s/%s", g_progdir, relative);
-                }
-            }
-            linux_path[maxlen - 1] = '\0';
-            DPRINTF(LOG_DEBUG, "vfs: resolved PROGDIR:%s -> %s\n", relative, linux_path);
-            return true;
+            return resolve_path_from_root(g_progdir, root_of_volume(g_progdir), amiga_path + 8, linux_path, maxlen);
         } else {
             DPRINTF(LOG_WARNING, "vfs: PROGDIR: requested but no program directory set\n");
             return false;
         }
     }
 
-    /*
-     * Handle absolute Linux paths - pass through unchanged.
-     * BUT: In AmigaOS, a path starting with '/' means "parent directory",
-     * so we only treat it as a Linux absolute path if it looks like one:
-     * - Must start with '/' followed by an alphanumeric character
-     * - Paths like '//' or '/' followed by another '/' are Amiga parent paths
-     */
-    if (amiga_path[0] == '/' && amiga_path[1] != '\0' && amiga_path[1] != '/') {
-        /* Could be Linux absolute path - check if second char is alphanumeric */
-        if ((amiga_path[1] >= 'a' && amiga_path[1] <= 'z') ||
-            (amiga_path[1] >= 'A' && amiga_path[1] <= 'Z') ||
-            (amiga_path[1] >= '0' && amiga_path[1] <= '9')) {
-            strncpy(linux_path, amiga_path, maxlen);
-            linux_path[maxlen - 1] = '\0';
-            DPRINTF(LOG_DEBUG, "vfs: absolute Linux path: %s\n", amiga_path);
-            return true;
-        }
-    }
-
     const char *p = amiga_path;
     const char *colon = strchr(amiga_path, ':');
-    const char *root = NULL;
+    const char *root = NULL, *volume = NULL;
     assign_entry_t *assign = NULL;
 
+    errno = ENOENT;
     if (colon) {
         size_t name_len = colon - amiga_path;
         char drive_name[name_len + 32];
@@ -590,7 +619,8 @@ bool vfs_resolve_path(const char *amiga_path, char *linux_path, size_t maxlen) {
             /* For multi-assigns, try each path */
             for (assign_path_t *ap = assign->paths; ap; ap = ap->next) {
                 char candidate[PATH_MAX];
-                if (resolve_path_from_root(ap->linux_path, p, candidate, sizeof(candidate))) {
+                if (resolve_path_from_root(ap->linux_path, volume_of_assign(assign, ap->linux_path), p,
+                                           candidate, sizeof(candidate))) {
                     struct stat st;
                     if (stat(candidate, &st) == 0) {
                         /* File exists in this assign path */
@@ -605,6 +635,7 @@ bool vfs_resolve_path(const char *amiga_path, char *linux_path, size_t maxlen) {
             
             /* If file not found in any path, use the first path (for file creation) */
             root = assign->paths->linux_path;
+            volume = volume_of_assign(assign, root);
             DPRINTF(LOG_DEBUG, "vfs: resolved assign %s: -> %s (default)\n", drive_name, root);
         }
 
@@ -645,17 +676,44 @@ bool vfs_resolve_path(const char *amiga_path, char *linux_path, size_t maxlen) {
         if (!root) return false;
     }
 
-    if (resolve_path_from_root(root, p, linux_path, maxlen)) {
+    if (resolve_path_from_root(root, volume ? volume : root, p, linux_path, maxlen)) {
         return true;
     }
 
-    return resolve_path_with_duplicate_root_component(root, p, linux_path, maxlen);
+    int why = errno;
+    if (resolve_path_with_duplicate_root_component(root, p, linux_path, maxlen))
+        return true;
+    errno = why;
+    return false;
 }
 
-bool vfs_resolve_case_path(const char *root, const char *relative_path,
-                           char *linux_path, size_t maxlen)
+/* The parent of an object in a volume (or an assign's directory outside
+ * every volume); false for its root. */
+bool vfs_parent(const char *linux_path, char *parent, size_t maxlen)
 {
-    return resolve_path_from_root(root, relative_path, linux_path, maxlen);
+    const char *volume = root_of_volume(linux_path);
+    char *slash;
+
+    if (volume == linux_path) {     /* not in a volume: in an assign? */
+        size_t best = 0, len;
+
+        for (assign_entry_t *a = g_assigns; a; a = a->next)
+            for (assign_path_t *p = a->paths; p; p = p->next)
+                if (p->linux_path && (len = root_match(linux_path, p->linux_path)) > 0 && (!best || len < best)) {
+                    best = len;
+                    volume = p->linux_path;
+                }
+        if (!best)
+            return false;
+    }
+    if (strlen(linux_path) <= strlen(volume) || strlen(linux_path) >= maxlen)
+        return false;
+    strcpy(parent, linux_path);
+    slash = strrchr(parent, '/');
+    if (!slash)
+        return false;
+    *slash = '\0';
+    return true;
 }
 
 const char *vfs_get_home_dir(void)
@@ -1715,34 +1773,12 @@ bool vfs_is_volume_root(const char *linux_path)
     return false;
 }
 
-/* length of root if path is it or lies below it, otherwise 0 */
-static size_t root_match(const char *path, const char *root)
+static bool name_in_volume(const char *path_to_match, char *amiga_path, size_t maxlen)
 {
-    size_t len = strlen(root);
-
-    if (strncmp(path, root, len) != 0)
-        return 0;
-    return path[len] == '\0' || path[len] == '/' || !strcmp(root, "/") ? len : 0;
-}
-
-bool vfs_path_to_amiga(const char *linux_path, char *amiga_path, size_t maxlen)
-{
-    char normalized_input[PATH_MAX];
-    const char *path_to_match;
     size_t best_len = 0;
     const char *best_name = NULL;
     const char *best_remainder = NULL;
     int written;
-
-    if (!linux_path || !amiga_path || maxlen == 0) {
-        return false;
-    }
-
-    if (!normalize_host_path(linux_path, normalized_input, sizeof(normalized_input))) {
-        return false;
-    }
-
-    path_to_match = normalized_input;
 
     /*
      * AmigaOS names an object by its volume - NameFromLock() never returns
@@ -1801,8 +1837,36 @@ bool vfs_path_to_amiga(const char *linux_path, char *amiga_path, size_t maxlen)
         return written > 0 && (size_t)written < maxlen;
     }
 
-    written = snprintf(amiga_path, maxlen, "%s:%s", vfs_volume_of(best_name), best_remainder);
-    return written > 0 && (size_t)written < maxlen;
+    written = snprintf(amiga_path, maxlen, "%s:", vfs_volume_of(best_name));
+    while (written > 0 && (size_t)written < maxlen) {
+        char comp[PATH_MAX];
+        size_t len = strcspn(best_remainder, "/");
+
+        if (len >= sizeof(comp))
+            return false;
+        memcpy(comp, best_remainder, len);
+        comp[len] = '\0';
+        best_remainder += len;
+        written += snprintf(amiga_path + written, maxlen - written, "%s%s", vfs_amiga_component(comp),
+                            *best_remainder ? "/" : "");
+        if (!*best_remainder)
+            return (size_t)written < maxlen;
+        best_remainder++;
+    }
+    return false;
+}
+
+/* The name of a host file in a volume; for one reached through a link that
+ * leads out of every volume, the name of the link. */
+bool vfs_path_to_amiga(const char *linux_path, char *amiga_path, size_t maxlen)
+{
+    char normalized[PATH_MAX];
+
+    if (!linux_path || !amiga_path || maxlen == 0)
+        return false;
+    return (normalize_host_path(linux_path, normalized, sizeof(normalized)) &&
+            name_in_volume(normalized, amiga_path, maxlen)) ||
+           name_in_volume(linux_path, amiga_path, maxlen);
 }
 
 bool vfs_assign_exists(const char *name)

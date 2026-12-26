@@ -58,7 +58,7 @@ static bool is_program(const char *path)
 /* The Amiga name of a Linux file.  A directory outside every volume becomes
  * the volume PROG:, so that the names the program makes from PROGDIR: work;
  * also one with a colon in its name, which no Amiga name can have. */
-static bool amiga_name(const char *path, char *name, size_t size)
+bool lxa_cli_amiga_name(const char *path, char *name, size_t size)
 {
     char real[PATH_MAX], dir[PATH_MAX];
 
@@ -83,7 +83,7 @@ int lxa_cli_find_program(const char *arg, char *name, size_t size)
 
     if (has_dir && is_file(arg))
     {
-        if (amiga_name(arg, name, size))
+        if (lxa_cli_amiga_name(arg, name, size))
             return 0;
     }
     else if (strchr(arg, ':'))
@@ -102,7 +102,7 @@ int lxa_cli_find_program(const char *arg, char *name, size_t size)
                 continue;
             /* data in the project may have the name of a command */
             if (is_program(path))
-                return amiga_name(path, name, size) ? 0 : LXA_EXIT_NOT_FOUND;
+                return lxa_cli_amiga_name(path, name, size) ? 0 : LXA_EXIT_NOT_FOUND;
             data = true;
         }
     if (data)

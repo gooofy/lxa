@@ -83,7 +83,7 @@ lxa --assign ROOT=/ Type ROOT:etc/hostname
 - **Input**: a pipe or a file works as input, its end is the end of file.
 - **Exit code**: the program's return code (0, 5, 10, 20, ...). lxa's own: 125 lxa could not start, or output could not be written although the program returned 0 (a full disk: many Amiga programs do not notice), 126 not an Amiga program, 127 program not found, 139 the program or a command it waits for crashed, 130 ended by Ctrl-C, 143 by SIGTERM.
 - **Ctrl-C** is the Amiga's break for the program. A second one ends lxa if the program has not reacted to the first, or if it follows within a second. SIGTERM ends lxa at once: what the program or dos.library still had in a buffer is not written.
-- **Names**: the current directory is the volume `CWD:`. It has no parent, and `/` at the start of a name means "one up" on the Amiga, so `/usr/include/x.h` does not work, and `../x.h` only in some programs (`..` is not an Amiga name): give such directories a name with `--assign NAME=<dir>`. `--assign ROOT=/` opens the whole file system to the program. lxa never changes arguments.
+- **Names**: the current directory is the volume `CWD:`. It has no parent, and `/` at the start of a name means "one up" on the Amiga, so `/usr/include/x.h` does not work, and neither does `../x.h` (`..` is a name like any other): give such directories a name with `--assign NAME=<dir>`. `--assign ROOT=/` opens the whole file system to the program. lxa never changes arguments.
 - **Arguments** are joined by spaces, as AmigaDOS has one line of them. A name with spaces needs AmigaDOS quotes: `lxa Type '"my file"'`.
 
 A Makefile for Aztec C 5.0a (not included), tried without a display. Its `cc` looks for `as` in `C:`, hence the second assign:

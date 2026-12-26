@@ -307,7 +307,8 @@ typedef struct timer_request_s {
 typedef struct notify_entry_s {
     bool in_use;
     uint32_t notify68k;
-    char linux_path[PATH_MAX];
+    char name[PATH_MAX];
+    char linux_path[PATH_MAX];      /* "": none yet */
     bool pending;
     bool existed;
     time_t mtime;
@@ -341,7 +342,6 @@ extern display_event_t g_last_event;
 extern void   (*g_console_output_hook)(const char *data, int len);
 extern void   (*g_text_hook)(const char *str, int len, int x, int y, void *userdata);
 extern void    *g_text_hook_userdata;
-extern char    *g_sysroot;
 
 /* Phase 131: event log — declared in lxa_api.c, called from lxa_dispatch.c */
 #ifndef LXA_INTUI_EVENT_OPEN_WINDOW

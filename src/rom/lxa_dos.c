@@ -616,23 +616,13 @@ static const char *resolve_path_from(BPTR curdir, const char *name, char *resolv
     
     /* It's a relative path - need to resolve against current directory */
     if (!curdir) {
-        /* No current directory - prefix with SYS: for paths that don't start with / */
-        if (name[0] != '/') {
-            int i = 0;
-            const char *prefix = "SYS:";
-            while (prefix[i] && i < 255) {
-                resolved[i] = prefix[i];
-                i++;
-            }
-            int j = 0;
-            while (name[j] && i < 255) {
-                resolved[i++] = name[j++];
-            }
-            resolved[i] = '\0';
-            DPRINTF(LOG_DEBUG, "_dos: resolve_amiga_path() no curdir, using SYS: prefix: '%s'\n", resolved);
-            return resolved;
-        }
-        return name;  /* Can't resolve / paths without current dir */
+        /* No current directory: the root of the boot volume (probe
+         * dos/dotnames; a leading '/' leads nowhere there either) */
+        if (strlen(name) > 250)
+            name = ":/?";
+        strcpy(resolved, "SYS:");
+        strcpy(resolved + 4, name);
+        return resolved;
     }
     
     /* Get current directory path */

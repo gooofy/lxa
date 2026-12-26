@@ -18,6 +18,8 @@
 #define LXA_EXIT_NOT_FOUND  127
 #define LXA_EXIT_CRASHED    139     /* as after SIGSEGV */
 
+/* The Amiga name of a Linux file. */
+bool lxa_cli_amiga_name(const char *path, char *name, size_t size);
 /* The Amiga name of the program the user means: 0, or the exit code (and a
  * message) when there is none. */
 int lxa_cli_find_program(const char *arg, char *name, size_t size);
