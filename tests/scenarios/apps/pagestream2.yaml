@@ -1,0 +1,11 @@
+# Launch scenario: the compat DB (apps/compat.yaml) derives the rating of
+# PageStream2 from it.  The program's windows have no titles.  It keeps its
+# font list and settings in its own directory, so it runs from a copy.
+name: app-pagestream2
+app: {manifest: PageStream2, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "*", timeout: 60000}
+  - frames: 400
+  - snapshot: startup
+  - quit

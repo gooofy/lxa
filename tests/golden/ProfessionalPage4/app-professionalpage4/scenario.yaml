@@ -1,0 +1,18 @@
+# Launch scenario: the compat DB (apps/compat.yaml) derives the rating of
+# ProfessionalPage4 from it.  The first start asks for the screen mode with
+# asl.library's requester (never idle on the reference, and its buttons carry
+# no text: OK is gadget 1), then the program reads its fonts and genies and
+# writes lists of them into its own directory, so it runs from a copy.  Its
+# windows have no titles.
+name: app-professionalpage4
+app: {manifest: ProfessionalPage4, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "Select Screen Mode", timeout: 30000}
+  - frames: 100
+  - snapshot: {name: screenmode, window: "Select Screen Mode"}
+  - click: {window: "Select Screen Mode", gadget_id: 1}
+  - wait_window: {title: "*", timeout: 60000}
+  - frames: 500
+  - snapshot: startup
+  - quit

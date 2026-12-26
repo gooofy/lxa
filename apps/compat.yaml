@@ -6,9 +6,9 @@
 generated: '2026-12-26'
 lxa_version: 0.15.0
 ratings:
-  platinum: 2
+  platinum: 3
   gold: 25
-  silver: 9
+  silver: 10
   bronze: 0
   garbage: 0
   untested: 0
@@ -601,6 +601,21 @@ apps:
       phase: 256
       owned: true
     coverage: startup
+  PageStream2:
+    name: PageStream
+    version: '2.1'
+    rating: platinum
+    coverage: startup
+    last_tested: 0.15.0
+    scenarios:
+      tests/scenarios/apps/pagestream2.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          startup: identical
+        coverage: startup
+        rating: platinum
+    divergences: []
   ppaint:
     name: Personal Paint
     version: 6.x
@@ -619,6 +634,34 @@ apps:
       phase: 256
       owned: true
     coverage: startup
+  ProfessionalPage4:
+    name: Professional Page
+    version: 4.0a
+    rating: silver
+    coverage: startup
+    last_tested: 0.15.0
+    scenarios:
+      tests/scenarios/apps/professionalpage4.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          screenmode: tree
+          startup: tree
+        coverage: startup
+        rating: silver
+    divergences:
+    - signature: 'app-professionalpage4: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: gadget geometry (left) differs
+      phase: 282
+      owned: true
+    - signature: gadget geometry (width) differs
+      phase: 282
+      owned: true
+    - signature: 'window.flags: lxa adds 0x8000000'
+      phase: 282
+      owned: true
   ProWrite:
     name: ProWrite
     version: '3.3'

@@ -1,0 +1,83 @@
+{
+ "app": "ProfessionalPage4",
+ "disabled": null,
+ "lxa_version": "0.15.0",
+ "promoted": "2026-12-26",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": true,
+ "scenario": "app-professionalpage4",
+ "snapshots": {
+  "screenmode": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "width",
+     "kind": "gadget",
+     "lxa": 64,
+     "phase": 282,
+     "ref": 48,
+     "where": "screen[Workbench Screen]/window[Select Screen Mode]/gadget[4 id=7]"
+    },
+    {
+     "field": "left",
+     "kind": "gadget",
+     "lxa": 143,
+     "phase": 282,
+     "ref": 127,
+     "where": "screen[Workbench Screen]/window[Select Screen Mode]/gadget[5 id=7]"
+    },
+    {
+     "field": "width",
+     "kind": "gadget",
+     "lxa": 109,
+     "phase": 282,
+     "ref": 125,
+     "where": "screen[Workbench Screen]/window[Select Screen Mode]/gadget[5 id=7]"
+    },
+    {
+     "field": "left",
+     "kind": "gadget",
+     "lxa": 139,
+     "phase": 282,
+     "ref": 123,
+     "where": "screen[Workbench Screen]/window[Select Screen Mode]/gadget[6 id=7]"
+    },
+    {
+     "field": "width",
+     "kind": "gadget",
+     "lxa": 117,
+     "phase": 282,
+     "ref": 133,
+     "where": "screen[Workbench Screen]/window[Select Screen Mode]/gadget[6 id=7]"
+    }
+   ],
+   "pixel_budget": 263,
+   "pixel_phase": 282,
+   "stdout_known_diff": null
+  },
+  "startup": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "flags",
+     "kind": "window",
+     "lxa": 134232832,
+     "phase": 282,
+     "ref": 15104,
+     "where": "screen[ Professional Page V4.0 \u00a91993 Gold Disk Inc. : Untitled                        ]/window[0]"
+    },
+    {
+     "field": "flags",
+     "kind": "window",
+     "lxa": 134220032,
+     "phase": 282,
+     "ref": 2304,
+     "where": "screen[ Professional Page V4.0 \u00a91993 Gold Disk Inc. : Untitled                        ]/window[1]"
+    }
+   ],
+   "pixel_budget": 134,
+   "pixel_phase": 282,
+   "stdout_known_diff": null
+  }
+ }
+}

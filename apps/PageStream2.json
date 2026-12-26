@@ -1,0 +1,33 @@
+{
+    "dir": "PageStream2",
+    "name": "PageStream",
+    "version": "2.1",
+    "description": "Desktop publishing program (Soft-Logik)",
+    "executable": "PageStream2/PageStream2",
+    "kind": "gui",
+    "assigns": {
+        "PageStream2": "PageStream2"
+    },
+    "libraries": [],
+    "env": {
+        "WORKDIR": "PageStream2"
+    },
+    "requirements": {
+        "graphics": true,
+        "intuition": true,
+        "kickstart_version": 33,
+        "profile": "aga"
+    },
+    "test": {
+        "timeout": 30,
+        "expected_returncode": 0,
+        "args": ""
+    },
+    "source": "Soft-Logik Publishing Corp., 1990, with a hard disk installation script",
+    "notes": [
+        "Installed on the reference (AmigaOS 3.1) with the package's own HD-Install, started from its Workbench icon",
+        "The Compugraphic fonts (disks Fonts1 and Fonts2 in HD-Install) are not installed. The fonts of the PageStreamFonts disk, which HD-Install does not copy, were added to PSFonts by hand",
+        "PSFonts/FONTLISTv2 is as HD-Install leaves it and lists the Compugraphic fonts: register the installed ones with Style, Fonts/Points, Manager, PSFonts, Update",
+        "The program keeps its font list and settings in its own directory: scenarios need writable: true"
+    ]
+}

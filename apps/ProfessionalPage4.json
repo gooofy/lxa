@@ -1,0 +1,43 @@
+{
+    "dir": "ProfessionalPage4",
+    "name": "Professional Page",
+    "version": "4.0a",
+    "description": "Desktop publishing program (Gold Disk)",
+    "executable": "PPage4.0/PPage",
+    "kind": "gui",
+    "assigns": {
+        "ProPage": ".",
+        "CGFonts": "PPage4.0/CGFonts",
+        "LIBS": "Libs",
+        "L": "L",
+        "S": "S",
+        "FONTS": "Fonts",
+        "REXX": "Rexx"
+    },
+    "libraries": [
+        "FontEngine.library",
+        "golddisk.library",
+        "GDArexxSupport.library"
+    ],
+    "env": {
+        "WORKDIR": "PPage4.0"
+    },
+    "requirements": {
+        "graphics": true,
+        "intuition": true,
+        "kickstart_version": 37,
+        "profile": "aga"
+    },
+    "test": {
+        "timeout": 30,
+        "expected_returncode": 0,
+        "args": ""
+    },
+    "source": "Gold Disk Inc., 1993, four disks with a Commodore Installer script",
+    "notes": [
+        "Installed on the reference (AmigaOS 3.1) with the package's own Installer script, everything selected, on a volume named ProPage: with REXX: assigned to ProPage:Rexx; what it put into LIBS:, L:, S: and FONTS: was collected into Libs, L, S and Fonts",
+        "S:PPage.INI holds the paths the installer wrote (ProPage:...), so the ProPage: assign is required",
+        "The program writes font and genie lists into CGFonts: and S: at startup: scenarios need writable: true",
+        "Version as the About requester shows it (V4.0a); the screen title says V4.0. The 4.1 update is not applied"
+    ]
+}

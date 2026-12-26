@@ -182,7 +182,8 @@ From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-wor
 
 ### Phase 282 — Workflow sweep
 **Class**: Compatibility. Objective: every app of the set has a workflow scenario, and their shared failures order the remaining work.
-- [ ] Install PageStream 3 and Professional Page 4 and write their manifests.
+- [x] Install PageStream and Professional Page and write their manifests: PageStream 2.1 (instead of 3) and Professional Page 4.0a, with startup goldens. PageStream 2 equals 3.1.
+- [ ] Professional Page 4 startup (golden `ProfessionalPage4/app-professionalpage4`): asl's screen mode requester gives the "Colors:" number 64 instead of 48 pixels, so the slider starts 16 pixels too far right; the program's two windows on its own screen carry WFLG_VISITOR, on 3.1 they do not; the inner bevel of the tool box's preview frame (134 pixels) stands one pixel too far right.
 - [ ] Workflow scenarios for the other eleven apps, built on the reference first, with a cross-check of each saved format.
 - [ ] Triage and cluster the failures; create phases from 290 on, ordered by the number of workflows blocked (or move 253, 254, 258 or 270 up where they own the cause).
 - [ ] Gate: every app has a workflow golden (disabled ones name their phase) and `apps/compat.yaml` shows workflow coverage for all twelve.

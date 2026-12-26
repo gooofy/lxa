@@ -1,0 +1,16 @@
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Select Screen Mode","x":30,"y":7}
+{"text":"Colors:","x":8,"y":164}
+{"text":"200","x":205,"y":149}
+{"text":"Height:","x":135,"y":149}
+{"text":"640","x":78,"y":149}
+{"text":"Width:","x":16,"y":149}
+{"text":"Cancel","x":198,"y":183}
+{"text":"OK","x":30,"y":183}
+{"text":"PAL:1280 x 256 ","x":12,"y":22}
+{"text":"PAL:1280 x 512 Interlaced","x":12,"y":31}
+{"text":"PAL:320 x 256 ","x":12,"y":40}
+{"text":"PAL:320 x 512 Interlaced","x":12,"y":49}
+{"text":"PAL:640 x 256 ","x":12,"y":58}
+{"text":"PAL:640 x 512 Interlaced","x":12,"y":67}
+{"text":"16","x":104,"y":164}
