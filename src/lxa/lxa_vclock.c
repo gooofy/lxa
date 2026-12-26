@@ -169,11 +169,12 @@ void vclock_end_timeslice(void)
     m68k_end_timeslice();
 }
 
-void vclock_idle(bool system_idle)
+void vclock_idle(bool system_idle, uint32_t sleep_us)
 {
     if (!s_deterministic)
     {
-        usleep(1000);   /* 1ms - avoid busy-waiting */
+        if (sleep_us)
+            usleep(sleep_us);   /* avoid busy-waiting */
         return;
     }
 

@@ -671,7 +671,8 @@ int op_illg(int level)
                 irq_vblank(true);
             }
             
-            /* Phase 201: real-time mode sleeps 1 ms.  On the virtual clock
+            /* Phase 201: real-time mode sleeps 1 ms, less when a CIA timer
+             * interrupts before (Phase 279).  On the virtual clock
              * time may only skip ahead when no task is ready to run (the
              * dispatcher idle loop, or a task polling while everything else
              * waits); a task busy-polling while others are ready just burns
@@ -680,9 +681,10 @@ int op_illg(int level)
                 uint32_t sb = m68k_read_memory_32(4);
                 uint32_t ready_head = m68k_read_memory_32(sb + EXECBASE_TASKREADY);
                 bool system_idle = ready_head == sb + EXECBASE_TASKREADY + 4;
-                vclock_idle(system_idle);
-                if (!vclock_deterministic())
-                    cia_poll();     /* it slept: a slice lasts long while idle */
+                bool sleeps = !vclock_deterministic();
+                vclock_idle(system_idle, sleeps ? cia_sleep_us(1000) : 0);
+                if (sleeps)
+                    cia_slept();    /* a slice lasts long while idle */
             }
 
             /* An idle system runs few cycles: back to the main loop, or what

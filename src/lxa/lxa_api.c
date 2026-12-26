@@ -767,7 +767,13 @@ static int api_run_cycles_deterministic(int cycles)
         chunk = cia_limit_slice(chunk);
 
         int used = vclock_execute(chunk);
-        remaining -= used > 0 ? used : chunk;
+        if (used <= 0) {
+            /* ended within its first instruction: that takes time as well,
+             * and the loop has to come to an end */
+            vclock_consume(1);
+            used = 1;
+        }
+        remaining -= used;
 
         if (vclock_frame_due())
             g_pending_irq |= (1 << 3);
@@ -803,7 +809,8 @@ int lxa_run_cycles(int cycles)
             /* Process will happen on the next lxa_run_cycles call */
         }
 
-        irq_vblank(false);
+        if (!cia_slice_was_cut())
+            irq_vblank(false);
     }
     cia_poll();
 

@@ -141,7 +141,7 @@ static void try(const struct timer *t)
     P_HEX("control register, running", CR(t));
     Delay(50);
     n = c.hits;
-P_BOOL("continuous: 97..103 interrupts in a second", n >= 97 && n <= 103);
+    P_BOOL("continuous: 97..103 interrupts in a second", n >= 97 && n <= 103);
     a = counter(t);
     P_BOOL("the counter is not above the latch", a <= 7093);
 
@@ -150,7 +150,7 @@ P_BOOL("continuous: 97..103 interrupts in a second", n >= 97 && n <= 103);
     c.hits = 0;
     Delay(50);
     n = c.hits;
-P_BOOL("half as fast: 48..53 interrupts", n >= 48 && n <= 53);
+    P_BOOL("half as fast: 48..53 interrupts", n >= 48 && n <= 53);
 
     /* the interrupt comes in the middle of a busy loop, not at the frame */
     set_latch(t, 709);
@@ -222,6 +222,26 @@ P_BOOL("half as fast: 48..53 interrupts", n >= 48 && n <= 53);
     Delay(3);
     P_LONG("started again by the control register", c.hits);
 
+    /* the high byte also starts a running one again, from the new latch */
+    *t->cr = CIACRAF_RUNMODE;
+    Disable();
+    set_latch(t, 60000);
+    set_latch(t, 3000);
+    a = counter(t);
+    n = CR(t);
+    Enable();
+    P_BOOL("one-shot, running: the high byte loads the counter", a <= 3000);
+    P_HEX("one-shot, running: control register", n);
+    *t->cr = 0;
+    set_latch(t, 60000);
+    *t->cr = CIACRAF_START;
+    Disable();
+    set_latch(t, 3000);
+    a = counter(t);
+    Enable();
+    P_BOOL("continuous, running: it does not", a > 3000);
+    *t->cr = 0;
+
     /* the handler wakes a waiting task */
     c.task = FindTask(NULL);
     c.sig = SIGBREAKF_CTRL_F;
@@ -237,7 +257,7 @@ P_BOOL("half as fast: 48..53 interrupts", n >= 48 && n <= 53);
     *t->cr = 0;
     P_BOOL("the owner is reported", add_icr(res, t->bit, &irq) == &irq);
     rem_icr(res, t->bit, &irq);
-    if (t != &timers[0])    /* stays on for CIA-A timer A, as it was before */
+    if (t != &timers[0])    /* CIA-A timer A stays on (Phase 284) */
         P_BOOL("RemICRVector() switches the bit off", !(able_icr(res, 0) & m));
     c.hits = 0;
     set_latch(t, 709);

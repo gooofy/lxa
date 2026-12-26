@@ -26,6 +26,11 @@ void cia_poll(void);
 /* Set the CPU's interrupt line; INTENA or INTREQ changed. */
 void irq_update(void);
 
+/* Wall clock: how long an idle host may sleep, at most `max` microseconds,
+ * and to be called when it has slept. */
+uint32_t cia_sleep_us(uint32_t max);
+void cia_slept(void);
+
 /* The VBlank interrupt (level 3) wants the CPU, or no longer does. */
 void irq_vblank(bool on);
 

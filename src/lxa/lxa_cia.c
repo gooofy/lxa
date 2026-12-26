@@ -34,6 +34,7 @@
 typedef struct {
     uint16_t latch, count;
     uint8_t  cr;
+    uint32_t owed;              /* interrupts the host slept through */
 } cia_timer_t;
 
 typedef struct {
@@ -94,7 +95,8 @@ static void cut_slice(void)
     vclock_end_timeslice();
 }
 
-void irq_update(void)
+/* sets the CPU's interrupt line; is it a CIA's? */
+static unsigned irq_line(void)
 {
     unsigned level = s_vblank ? 3 : 0;
     uint16_t cia;
@@ -108,14 +110,30 @@ void irq_update(void)
     else if (cia && !level)
         level = 2;
     m68k_set_irq(level);
+    return cia ? level : 0;
+}
 
+void irq_update(void)
+{
     /* Musashi looks at the line when a slice starts and when SR changes.
      * (VBlank alone waits for one of them.) */
-    if (cia && level > ((m68k_get_reg(NULL, M68K_REG_SR) >> 8) & 7u))
+    if (irq_line() > ((m68k_get_reg(NULL, M68K_REG_SR) >> 8) & 7u))
         cut_slice();
 }
 
-static void cia_sync(cia_t *c)
+/* timer k has underflowed `under` times */
+static void request(cia_t *c, int k, uint64_t under, bool slept)
+{
+    if (!under)
+        return;
+    c->request |= (uint8_t)(1u << k);
+    if (slept && (c->mask & (1u << k)))
+        c->t[k].owed += (uint32_t)(under - 1);
+}
+
+/* slept: the host slept because the emulated CPU had nothing to do, which on
+ * an Amiga takes each interrupt then.  (Not after a longer stall.) */
+static void cia_sync(cia_t *c, bool slept)
 {
     uint64_t now, n, a;
 
@@ -126,15 +144,14 @@ static void cia_sync(cia_t *c)
     c->now = now;
     if (!n)
         return;
+    slept = slept && n < ECLOCK_HZ / 50;
     a = c->t[0].cr & CR_NO_ECLOCK ? 0 : timer_count(&c->t[0], n);
-    if (a)
-        c->request |= 1;
+    request(c, 0, a, slept);
     if (counts_a(&c->t[1]))
         n = a;
     else if (c->t[1].cr & CRB_INMODE)
         n = 0;
-    if (n && timer_count(&c->t[1], n))
-        c->request |= 2;
+    request(c, 1, n ? timer_count(&c->t[1], n) : 0, slept);
 }
 
 /* the tick at which the CIA asks for an interrupt it has not asked for yet */
@@ -198,8 +215,33 @@ void cia_reset(void)
 
 void cia_poll(void)
 {
-    cia_sync(&s_cia[0]);
-    cia_sync(&s_cia[1]);
+    cia_sync(&s_cia[0], false);
+    cia_sync(&s_cia[1], false);
+    irq_update();
+}
+
+uint32_t cia_sleep_us(uint32_t max)
+{
+    uint64_t us;
+
+    cia_poll();
+    if (irq_line() > ((m68k_get_reg(NULL, M68K_REG_SR) >> 8) & 7u))
+        return 0;
+    for (int i = 0; i < 2; i++) {
+        uint64_t next = cia_next(&s_cia[i]);
+        if (next == UINT64_MAX)
+            continue;
+        us = (next - s_cia[i].now) * 1000000u / ECLOCK_HZ + 1;
+        if (us < max)
+            max = (uint32_t)us;
+    }
+    return max < 100 ? 100 : max;   /* no busy host at very high rates */
+}
+
+void cia_slept(void)
+{
+    cia_sync(&s_cia[0], true);
+    cia_sync(&s_cia[1], true);
     irq_update();
 }
 
@@ -230,10 +272,9 @@ void irq_vblank(bool on)
  * the handler clears INTREQ */
 int cpu_irq_ack(int level)
 {
-   
     if (level == 3)
         s_vblank = false;
-    irq_update();
+    irq_line();
     return M68K_INT_ACK_AUTOVECTOR;
 }
 
@@ -258,7 +299,7 @@ bool cia_read(uint32_t address, uint8_t *value)
 
     if (!c)
         return false;
-    cia_sync(c);
+    cia_sync(c, false);
     switch (reg) {
         case 4: case 6:
             *value = (uint8_t)c->t[(reg - 4) / 2].count;
@@ -270,6 +311,11 @@ bool cia_read(uint32_t address, uint8_t *value)
             irq_update();
             *value = c->request | (c->request & c->mask ? ICR_SETCLR : 0);
             c->request = 0;
+            for (int k = 0; k < 2; k++)
+                if (c->t[k].owed) {
+                    c->t[k].owed--;
+                    c->request |= (uint8_t)(1u << k);
+                }
             slice_end_early();
             break;
         default:
@@ -287,7 +333,7 @@ bool cia_write(uint32_t address, uint8_t value)
 
     if (!c)
         return false;
-    cia_sync(c);
+    cia_sync(c, false);
     c->now = eclock_now();      /* a timer may start here */
     switch (reg) {
         case 4: case 6:
@@ -297,21 +343,24 @@ bool cia_write(uint32_t address, uint8_t value)
         case 5: case 7:
             t = &c->t[(reg - 4) / 2];
             t->latch = (uint16_t)((t->latch & 0x00ffu) | (value << 8));
-            if (!(t->cr & CR_START)) {
+            if ((t->cr & (CR_START | CR_ONESHOT)) != CR_START)
                 t->count = t->latch;
-                if (t->cr & CR_ONESHOT)
-                    t->cr |= CR_START;
-            }
+            if (t->cr & CR_ONESHOT)     /* (re)starts, also a running one */
+                t->cr |= CR_START;
             break;
         case 13:
             if (value & ICR_SETCLR)
                 c->mask |= value & 0x1f;
             else
                 c->mask &= (uint8_t)~value;
+            for (int k = 0; k < 2; k++)
+                if (!(c->mask & (1u << k)))
+                    c->t[k].owed = 0;
             break;
         default:
             t = &c->t[reg - 14];
             t->cr = value & (uint8_t)~CR_LOAD;
+            t->owed = 0;
             if (value & CR_LOAD)
                 t->count = t->latch;
             break;

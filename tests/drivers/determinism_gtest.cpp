@@ -76,6 +76,28 @@ TEST_F(VirtualClockTest, RunFramesAdvancesExactFrameCount)
     EXPECT_LE(d, 10u * 500000u + 200u);
 }
 
+TEST_F(VirtualClockTest, FramesKeepTheirLengthWhileACiaInterrupts)
+{
+    /* every interrupt ends an execution slice early (Phase 279) */
+    ASSERT_EQ(lxa_load_program("SYS:Tests/Devices/CIAClock", "1000 4"), 0);
+    lxa_run_frames(100);    /* the program is started and its timer runs */
+    uint64_t f0 = lxa_get_frame_count();
+    uint64_t c0 = lxa_get_emulated_cycles();
+    lxa_run_frames(1);
+    EXPECT_EQ(lxa_get_frame_count() - f0, 1u);
+    EXPECT_NEAR((double)(lxa_get_emulated_cycles() - c0), 500000.0, 1000.0);
+    lxa_run_frames(49);
+    EXPECT_EQ(lxa_get_frame_count() - f0, 50u);
+    EXPECT_NEAR((double)(lxa_get_emulated_cycles() - c0), 25000000.0, 1000.0);
+
+    /* the timer did run: 4 s, each interrupt delivered */
+    ASSERT_NE(lxa_run_until_exit(10000), -1);
+    long n = 0;
+    std::string out = GetOutput();
+    ASSERT_EQ(sscanf(out.c_str(), "interrupts = %ld", &n), 1) << out;
+    EXPECT_NEAR((double)n, 4000.0, 60.0);
+}
+
 /* ------------------------------------------------------------------ */
 /* Byte-identical replay                                               */
 /* ------------------------------------------------------------------ */
@@ -216,6 +238,18 @@ TEST_F(RealtimeClockTest, RealtimeClockIsOptIn)
     }
     EXPECT_EQ(checks, 4) << out;
     EXPECT_TRUE(rc == 0 || rc == 10) << out;
+}
+
+TEST_F(RealtimeClockTest, CiaInterruptsFasterThanTheIdleSleep)
+{
+    /* an idle host sleeps 1 ms at a time: at most 1000 a second came
+     * through (Phase 279).  A host under load may lose some. */
+    int rc = RunProgram("SYS:Tests/Devices/CIAClock", "5000 1", 20000);
+    std::string out = GetOutput();
+    long n = 0;
+    EXPECT_EQ(rc, 0);
+    ASSERT_EQ(sscanf(out.c_str(), "interrupts = %ld", &n), 1) << out;
+    EXPECT_GT(n, 2500);
 }
 
 int main(int argc, char **argv) {

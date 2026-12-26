@@ -72,11 +72,11 @@ bool     vclock_frame_due(void);
 
 /*
  * Called from EMU_CALL_WAIT (scheduler idle loop and polling loops).
- * Real-time mode: sleeps 1 ms.  Deterministic mode: if `system_idle` (no
+ * Real-time mode: sleeps `sleep_us`.  Deterministic mode: if `system_idle` (no
  * task ready), ends the current slice and lets the clock skip to its end;
  * otherwise does nothing.
  */
-void     vclock_idle(bool system_idle);
+void     vclock_idle(bool system_idle, uint32_t sleep_us);
 
 /* End the current execution slice early (wraps m68k_end_timeslice()). */
 void     vclock_end_timeslice(void);
