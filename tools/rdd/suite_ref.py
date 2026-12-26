@@ -35,6 +35,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -314,6 +315,22 @@ def run_lxa_one(name, build, timeout_ms, prog=None, args="", fonts=None, profile
     return res
 
 
+def died(r, result):
+    """How the child process `r` ended, or None if it delivered `result`."""
+    if r.returncode == 0 and result is not None:
+        return None
+    if r.returncode < 0:
+        try:
+            how = "killed by %s" % signal.Signals(-r.returncode).name
+        except ValueError:
+            how = "killed by signal %d" % -r.returncode
+    else:
+        how = "return code %d" % r.returncode
+    how += ", result written" if result is not None else ", no result written"
+    return "\n".join([how] + ["%s: %s" % (name, text.rstrip()) for name, text in
+                              (("stderr", r.stderr), ("stdout", r.stdout)) if text.strip()])
+
+
 def run_lxa(progs, build, jobs, timeout_ms):
     env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, "tools"))
 
@@ -326,7 +343,8 @@ def run_lxa(progs, build, jobs, timeout_ms):
                 extra += ["--fonts", p["fonts"]]
             if p.get("profile", "aga") != "aga":
                 extra += ["--profile", p["profile"]]
-            r = subprocess.run([sys.executable, "-m", "rdd.suite_ref", "--lxa-one", p["name"], "--build", build,
+            # faulthandler: a fatal signal leaves the Python stack on stderr
+            r = subprocess.run([sys.executable, "-X", "faulthandler", "-m", "rdd.suite_ref", "--lxa-one", p["name"], "--build", build,
                                 "--timeout", str(timeout_ms), "--result", tmp] + extra, capture_output=True,
                                encoding="latin-1", env=env, cwd=ROOT, timeout=timeout_ms / 1000 * 10 + 60)
         except subprocess.TimeoutExpired:
@@ -334,12 +352,16 @@ def run_lxa(progs, build, jobs, timeout_ms):
             return {"name": p["name"], "status": "hang", "stdout": "", "error": "wall-clock timeout"}
         try:
             with open(tmp) as f:
-                return json.load(f)
+                res = json.load(f)
         except (OSError, ValueError):
-            return {"name": p["name"], "status": "crash", "stdout": "", "error": r.stderr[-500:]}
+            res = None
         finally:
             if os.path.exists(tmp):
                 os.unlink(tmp)
+        error = died(r, res)
+        if error:
+            res = dict(res or {"name": p["name"], "stdout": ""}, status="crash", error=error)
+        return res
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as ex:
         return {r["name"]: r for r in ex.map(one, progs)}
@@ -420,6 +442,8 @@ def lxa_check(a):
         if x["status"] != "exit" or x.get("rc") or got != want:
             bad += 1
             print("FAIL %s: status=%s rc=%s" % (p["name"], x["status"], x.get("rc")))
+            for ln in (x.get("error") or "").splitlines():
+                print("    " + ln)
             import difflib
             for ln in list(difflib.unified_diff(want.split("\n"), got.split("\n"), "expected.ref.out",
                                                 "lxa", lineterm="", n=1))[:30]:
