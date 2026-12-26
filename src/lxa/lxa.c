@@ -1245,8 +1245,9 @@ static void print_usage(char *argv[])
     printf("or an Amiga name (SYS:C/Type).  It starts in the current Linux directory, the\n");
     printf("volume CWD:, and gets the arguments as they are, joined by spaces.\n");
     printf("\n");
-    printf("Exit code: the program's; 125 lxa cannot start, 126 not an Amiga program,\n");
-    printf("127 program not found, 139 crash, 130 Ctrl-C twice, 143 SIGTERM.\n");
+    printf("Exit code: the program's; 125 lxa cannot start or output is lost,\n");
+    printf("126 not an Amiga program, 127 program not found, 139 crash, 130 Ctrl-C twice,\n");
+    printf("143 SIGTERM.\n");
     printf("\n");
     printf("Drives:\n");
     printf("    SYS:   System drive (configured via config.ini)\n");
@@ -1355,6 +1356,7 @@ int main(int argc, char **argv, char **envp)
     pending_assign_t pending_assigns[MAX_PENDING_ASSIGNS];
     int num_pending_assigns = 0;
 
+    lxa_cli_catch_signals();
     vfs_init();
 
     // argument parsing
@@ -1481,14 +1483,23 @@ int main(int argc, char **argv, char **envp)
         }
     }
 
+    {
+        char cwd[PATH_MAX];
+
+        if (!getcwd(cwd, sizeof(cwd)))
+        {
+            lxa_cli_no_directory(strerror(errno));
+            exit(LXA_EXIT_FAILED);
+        }
+    }
+
     /*
      * Phase 3: Automatic Environment Setup
      * 
      * Check if ~/.lxa exists. If not, create it with the default structure.
      */
-    if (!config_path) {
-        vfs_setup_environment();
-    }
+    if (!config_path && !vfs_setup_environment() && vfs_get_home_dir())
+        exit(LXA_EXIT_FAILED);
 
     if (config_path) {
         if (!config_load(config_path)) {
@@ -1579,9 +1590,10 @@ int main(int argc, char **argv, char **envp)
     else
     {
         static char program[PATH_MAX];
+        int code = lxa_cli_find_program(argv[optind], program, sizeof(program));
 
-        if (!lxa_cli_find_program(argv[optind], program, sizeof(program)))
-            exit(LXA_EXIT_NOT_FOUND);
+        if (code)
+            exit(code);
         g_loadfile = program;
 
         /* Store remaining arguments for the program */
@@ -1667,7 +1679,6 @@ int main(int argc, char **argv, char **envp)
      * EMU_CALL_INT_OPEN_SCREEN arrives.
      */
     display_init();
-    lxa_cli_catch_signals();
 
     /* Phase 201: time model */
     vclock_config_t vcfg = { .deterministic = deterministic };

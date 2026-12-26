@@ -14,6 +14,9 @@ void sound_shutdown(void);
 /* brings the channels, INTREQ's audio bits and the output up to date */
 void sound_poll(void);
 
+/* a channel plays, and its end may be waited for */
+bool sound_busy(void);
+
 /* the program writes a register: AUDxLCH..AUDxDAT, ADKCON, DMACON */
 void sound_audio_register(uint16_t reg, uint16_t value);
 void sound_adkcon(uint16_t adkcon);

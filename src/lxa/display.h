@@ -555,6 +555,9 @@ int display_get_region_content(int x, int y, int width, int height);
  */
 int display_get_window_count(void);
 
+/* Does the user see a window of a program or a screen? */
+bool display_in_use(void);
+
 /*
  * Get dimensions of a rootless window by index.
  * @param index   Window index (0-based)

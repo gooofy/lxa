@@ -5,15 +5,20 @@
 #include <exec/types.h>
 #include <dos/dos.h>
 #include <dos/dosextens.h>
+#include <dos/dostags.h>
 #include <clib/exec_protos.h>
 #include <clib/dos_protos.h>
 #include <inline/exec.h>
 #include <inline/dos.h>
+#include <intuition/intuition.h>
+#include <clib/intuition_protos.h>
+#include <inline/intuition.h>
 #include <stdlib.h>
 #include <string.h>
 
 extern struct ExecBase *SysBase;
 extern struct DosLibrary *DOSBase;
+struct IntuitionBase *IntuitionBase = NULL;
 
 static void say(const char *s)
 {
@@ -52,6 +57,58 @@ static int names(const char *file)
         Close(fh);
     UnLock(lock);
     return 0;
+}
+
+#define SHOW(call) do { LONG r_; SetIoErr(0); r_ = (LONG)(call); show(#call, r_, IoErr()); } while (0)
+
+static void show(const char *what, LONG result, LONG err)
+{
+    LONG a[3];
+
+    a[0] = (LONG)what;
+    a[1] = result;
+    a[2] = err;
+    VPrintf((STRPTR)"%s = %ld %ld\n", a);
+}
+
+/* buffered output to a full disk */
+static int full(const char *file)
+{
+    static char big[2000];
+    LONG a = 7;
+    BPTR f = Open((STRPTR)file, MODE_NEWFILE);
+
+    if (!f)
+        return 20;
+    memset(big, 'x', sizeof(big) - 1);
+    SHOW(Write(f, big, 10));
+    SHOW(FPutC(f, 'x'));
+    SHOW(Flush(f));
+    SHOW(Flush(f));
+    SHOW(FPuts(f, (STRPTR)"abc\n"));
+    SHOW(Flush(f));
+    SHOW(FWrite(f, big, 1, 10));
+    SHOW(Flush(f));
+    SHOW(FWrite(f, big, 1, 1999));
+    SHOW(Flush(f));
+    SHOW(FPuts(f, (STRPTR)big));
+    SHOW(Flush(f));
+    SHOW(VFPrintf(f, (STRPTR)"%ld\n", &a));
+    SHOW(Close(f));
+    return 0;
+}
+
+static void crash(void)
+{
+    __asm volatile ("moveq #1,d0; divu.w #0,d0" : : : "d0", "cc");
+}
+
+static BPTR s_out;
+
+static void helper(void)
+{
+    Delay(75);
+    Write(s_out, (APTR)"helper\n", 7);
 }
 
 int main(int argc, char **argv)
@@ -98,9 +155,63 @@ int main(int argc, char **argv)
         return SystemTagList((STRPTR)arg, NULL);
     if (!strcmp(deed, "crash"))
     {
-        __asm volatile ("moveq #1,d0; divu.w #0,d0" : : : "d0", "cc");
+        crash();
         return 0;
     }
+    if (!strcmp(deed, "crash-beside-helper"))   /* the other way round */
+    {
+        static struct TagItem tags[] = {{NP_Entry, (ULONG)helper}, {NP_Name, (ULONG)"helper"}, {TAG_DONE, 0}};
+
+        s_out = Output();
+        if (!CreateNewProc(tags))
+            return 20;
+        crash();
+    }
+    if (!strcmp(deed, "crashed-helper"))        /* one task crashes, this one goes on */
+    {
+        static struct TagItem tags[] = {{NP_Entry, 0}, {NP_Name, (ULONG)"helper"}, {TAG_DONE, 0}};
+
+        tags[0].ti_Data = (ULONG)crash;
+        if (!CreateNewProc(tags))
+            return 20;
+        Delay(100);
+        return 7;
+    }
+    if (!strcmp(deed, "crashed-helper-window")) /* the user can still close the window */
+    {
+        static struct TagItem tags[] = {{NP_Entry, (ULONG)crash}, {NP_Name, (ULONG)"helper"}, {TAG_DONE, 0}};
+        struct Window *w;
+
+        IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 37);
+        w = OpenWindowTags(NULL, WA_Width, 200, WA_Height, 80, WA_IDCMP, IDCMP_CLOSEWINDOW, TAG_DONE);
+        if (!w || !CreateNewProc(tags))
+            return 20;
+        Wait(1L << w->UserPort->mp_SigBit | SIGBREAKF_CTRL_C);
+        CloseWindow(w);
+        CloseLibrary((struct Library *)IntuitionBase);
+        return 7;
+    }
+    if (!strcmp(deed, "nowhere"))               /* where there is no memory */
+    {
+        __asm volatile ("move.b 0xfffffff0.l,d0; move.b d0,0xfffffff0.l" : : : "d0", "cc");
+        say("hi\n");
+        return 0;
+    }
+    if (!strcmp(deed, "alert"))
+    {
+        Alert(strtoul(arg, NULL, 16));
+        return 0;
+    }
+    if (!strcmp(deed, "library"))               /* open one, return the code given */
+    {
+        struct Library *lib = OpenLibrary((STRPTR)arg, 0);
+
+        if (lib)
+            CloseLibrary(lib);
+        return lib ? 0 : atoi(argv[3]);
+    }
+    if (!strcmp(deed, "full"))
+        return full(arg);
     if (!strcmp(deed, "wait"))                  /* a well-behaved program */
     {
         say("ready\n");

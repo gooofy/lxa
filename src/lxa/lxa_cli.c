@@ -4,17 +4,33 @@
 
 #include "lxa_internal.h"
 #include "lxa_cli.h"
+#include "lxa_vclock.h"
 
+#define TASK_STATE      15          /* tc_State */
+#define TASK_NAME       10
+#define TS_RUN          2
 #define TASK_SIGRECVD   26          /* tc_SigRecvd */
+#define TASK_TYPE       8
+#define NT_PROCESS      13
+#define PROCESS_CLI     172         /* pr_CLI */
+#define CLI_COMMANDNAME 16          /* cli_CommandName */
+#define EXECBASE_DISPCOUNT 284
+#define RETURN_FAIL     20
 #define BREAK_C         0x1000      /* SIGBREAKF_CTRL_C */
 #define IMPATIENT_MS    1000        /* two Ctrl-C within this time end lxa */
+#define DEAD_US         1000000     /* nothing happens for so long after a crash */
 
 extern bool g_program_exited, g_program_loaded;     /* lxa_dispatch.c */
 
 static volatile sig_atomic_t s_break;       /* a Ctrl-C to deliver */
 static volatile sig_atomic_t s_end;         /* the signal that ends lxa */
 static uint32_t s_main_task;
-static bool     s_crashed;
+static bool     s_crashed;                  /* the program */
+static bool     s_task_crashed;             /* any; the others may go on */
+static bool     s_dead;                     /* nothing can happen any more */
+static bool     s_no_directory;
+static bool     s_output_lost;
+static char     s_missing[256];             /* libraries */
 
 /* -- which program ------------------------------------------------------- */
 
@@ -25,50 +41,75 @@ static bool is_file(const char *path)
     return stat(path, &st) == 0 && S_ISREG(st.st_mode);
 }
 
+/* what LoadSeg() takes: a hunk file */
+static bool is_program(const char *path)
+{
+    uint8_t head[4];
+    int fd = open(path, O_RDONLY | O_CLOEXEC);
+    bool ok = fd >= 0 && read(fd, head, 4) == 4 && memcmp(head, "\0\0\3\363", 4) == 0;
+
+    if (fd >= 0)
+        close(fd);
+    return ok;
+}
+
 /* The Amiga name of a Linux file.  A directory outside every volume becomes
- * the volume PROG:, so that the names the program makes from PROGDIR: work. */
+ * the volume PROG:, so that the names the program makes from PROGDIR: work;
+ * also one with a colon in its name, which no Amiga name can have. */
 static bool amiga_name(const char *path, char *name, size_t size)
 {
     char real[PATH_MAX], dir[PATH_MAX];
 
     if (!realpath(path, real))
         return false;
-    if (vfs_path_to_amiga(real, name, size))
+    if (vfs_path_to_amiga(real, name, size) && !strchr(strchr(name, ':') + 1, ':'))
         return true;
     snprintf(dir, sizeof(dir), "%s", real);
     *strrchr(dir, '/') = 0;
-    return vfs_add_drive("PROG", dir) && vfs_path_to_amiga(real, name, size);
+    if (!vfs_add_drive("PROG", dir))
+        return false;
+    snprintf(name, size, "PROG:%s", strrchr(real, '/') + 1);
+    return true;
 }
 
-bool lxa_cli_find_program(const char *arg, char *name, size_t size)
+int lxa_cli_find_program(const char *arg, char *name, size_t size)
 {
     /* where the AmigaDOS shell looks for a name, then SYS: */
     static const char *const places[] = {"CWD:", "C:", "SYS:"};
     char path[PATH_MAX], amiga[PATH_MAX];
-    bool has_dir = strchr(arg, '/') != NULL;
+    bool has_dir = strchr(arg, '/') != NULL, data = false;
 
-    if (strchr(arg, ':'))
+    if (has_dir && is_file(arg))
+    {
+        if (amiga_name(arg, name, size))
+            return 0;
+    }
+    else if (strchr(arg, ':'))
     {
         if (vfs_resolve_path(arg, path, sizeof(path)) && is_file(path))
         {
             snprintf(name, size, "%s", arg);
-            return true;
+            return 0;
         }
     }
-    else
+    else if (arg[0] != '/')
+        for (int i = has_dir ? 2 : 0; i < 3; i++)
+        {
+            snprintf(amiga, sizeof(amiga), "%s%s", places[i], arg);
+            if (!vfs_resolve_path(amiga, path, sizeof(path)) || !is_file(path))
+                continue;
+            /* data in the project may have the name of a command */
+            if (is_program(path))
+                return amiga_name(path, name, size) ? 0 : LXA_EXIT_NOT_FOUND;
+            data = true;
+        }
+    if (data)
     {
-        if (has_dir && is_file(arg))
-            return amiga_name(arg, name, size);
-        if (arg[0] != '/')
-            for (int i = has_dir ? 2 : 0; i < 3; i++)
-            {
-                snprintf(amiga, sizeof(amiga), "%s%s", places[i], arg);
-                if (vfs_resolve_path(amiga, path, sizeof(path)) && is_file(path))
-                    return amiga_name(path, name, size);
-            }
+        lxa_error("%s: not an Amiga program", arg);
+        return LXA_EXIT_NO_PROGRAM;
     }
     lxa_error("%s: program not found", arg);
-    return false;
+    return LXA_EXIT_NOT_FOUND;
 }
 
 /* -- signals --------------------------------------------------------------- */
@@ -77,21 +118,27 @@ static void on_signal(int sig)
 {
     static struct timespec last;
     struct timespec now;
-    long ms;
+    bool soon;
 
-    if (s_end)              /* ending already, and it does not get on */
-        _exit(128 + sig);
-    if (sig != SIGINT)
-    {
-        s_end = sig;
-        return;
-    }
     clock_gettime(CLOCK_MONOTONIC, &now);
-    ms = (now.tv_sec - last.tv_sec) * 1000 + (now.tv_nsec - last.tv_nsec) / 1000000;
-    if (s_break || (last.tv_sec && ms < IMPATIENT_MS))
-        s_end = sig;
-    s_break = 1;
+    soon = last.tv_sec && (now.tv_sec - last.tv_sec) * 1000 + (now.tv_nsec - last.tv_nsec) / 1000000 < IMPATIENT_MS;
+    if (s_end)
+    {
+        /* timeout(1) sends the same one twice.  Otherwise: lxa is ending
+         * already, and does not get on. */
+        if (sig == s_end && soon)
+            return;
+        _exit(128 + sig);
+    }
     last = now;
+    if (sig != SIGINT)
+        s_end = sig;
+    else
+    {
+        if (s_break || soon)
+            s_end = sig;
+        s_break = 1;
+    }
 }
 
 void lxa_cli_catch_signals(void)
@@ -112,7 +159,7 @@ void lxa_cli_catch_signals(void)
 
 bool lxa_cli_take_break(void)
 {
-    if (!s_break || s_end)
+    if (!s_break || s_end || !g_program_loaded)
         return false;
     /* the program has not looked at the last one yet */
     if (s_main_task && (m68k_read_memory_32(s_main_task + TASK_SIGRECVD) & BREAK_C))
@@ -126,10 +173,10 @@ bool lxa_cli_take_break(void)
 
 bool lxa_cli_must_end(void)
 {
-    /* nobody is left to break */
-    if (s_break && (g_program_exited || s_crashed))
+    /* nobody is there to break */
+    if (s_break && (!g_program_loaded || g_program_exited || s_crashed))
         s_end = SIGINT;
-    return s_end != 0;
+    return s_end || s_dead || s_no_directory;
 }
 
 /* -- the end ----------------------------------------------------------------- */
@@ -141,20 +188,145 @@ void lxa_cli_loaded(uint32_t task)
 
 void lxa_cli_crashed(uint32_t task, bool everything)
 {
+    s_task_crashed = true;
     if (everything || task == s_main_task)
         s_crashed = true;
 }
 
-/* the first process runs the program under a name of lxa's own */
-const char *lxa_cli_task_name(uint32_t task, const char *name)
+/* a Shell's process runs its commands; the first process runs the program
+ * under a name of lxa's own */
+const char *lxa_cli_task_name(uint32_t task)
 {
-    return task && task == s_main_task ? g_loadfile : name;
+    static char name[256];
+    uint32_t cli = task && m68k_read_memory_8(task + TASK_TYPE) == NT_PROCESS
+                 ? m68k_read_memory_32(task + PROCESS_CLI) << 2 : 0;
+    uint32_t bstr = cli ? m68k_read_memory_32(cli + CLI_COMMANDNAME) << 2 : 0;
+    uint32_t own = task ? m68k_read_memory_32(task + TASK_NAME) : 0;
+    int len = bstr ? m68k_read_memory_8(bstr) : 0;
+
+    for (int i = 0; i < len; i++)
+        name[i] = (char)m68k_read_memory_8(bstr + 1 + i);
+    name[len] = 0;
+    if (task && task == s_main_task)
+    {
+        const char *file = strrchr(g_loadfile, '/') ? strrchr(g_loadfile, '/') : strchr(g_loadfile, ':');
+
+        if (!len || strcasecmp(name, g_loadfile) == 0 || (file && strcasecmp(name, file + 1) == 0))
+            return g_loadfile;
+    }
+    return len ? name : own ? _mgetstr(own) : "?";
 }
+
+static bool can_wake_up(void)
+{
+    uint32_t sysbase = m68k_read_memory_32(4);
+    uint32_t task = m68k_read_memory_32(sysbase + EXECBASE_THISTASK);
+    static uint32_t dispatched;
+    uint32_t count = m68k_read_memory_32(sysbase + EXECBASE_DISPCOUNT);
+    bool ran = count != dispatched && task && !lxa_is_held_task(task);
+
+    dispatched = count;
+    /* a task that ran since the last look, or runs */
+    if (ran || (task && m68k_read_memory_8(task + TASK_STATE) == TS_RUN))
+        return true;
+    if (!is_list_empty(sysbase + EXECBASE_TASKREADY) || sound_busy())
+        return true;
+    if (display_available() && display_in_use())
+        return true;
+    for (int i = 0; i < MAX_TIMER_REQUESTS; i++)
+        if (g_timer_queue[i].in_use)
+            return true;
+    for (int i = 0; i < MAX_NOTIFY_REQUESTS; i++)
+        if (g_notify_requests[i].in_use)
+            return true;
+    return false;
+}
+
+void lxa_cli_idle(void)
+{
+    static uint64_t since;
+
+    if (!s_task_crashed || g_library_mode)
+        return;
+    if (!since || can_wake_up())
+        since = vclock_now_us() + 1;
+    else if (vclock_now_us() + 1 - since >= DEAD_US)
+        s_crashed = s_dead = true;
+}
+
+/* -- what the Amiga program does not tell ------------------------------------ */
+
+void lxa_cli_no_directory(const char *why)
+{
+    lxa_error("cannot use the current directory: %s", why);
+    s_no_directory = true;
+}
+
+void lxa_cli_write_failed(int fd)
+{
+    static char last[PATH_MAX];
+    char link[32], path[PATH_MAX];
+    int error = errno;
+    ssize_t n;
+
+    if (g_library_mode || (error != ENOSPC && error != EDQUOT && error != EFBIG && error != EIO))
+        return;
+    s_output_lost = true;
+    snprintf(link, sizeof(link), "/proc/self/fd/%d", fd);
+    n = readlink(link, path, sizeof(path) - 1);
+    path[n < 0 ? 0 : n] = 0;
+    if (!*last || strcmp(last, path) != 0)      /* once for each file */
+    {
+        snprintf(last, sizeof(last), "%s", *path ? path : "?");
+        lxa_error("cannot write %s%s: %s", fd == STDOUT_FILENO ? "the output " : "", last, strerror(error));
+    }
+    errno = error;      /* the caller tells the program */
+}
+
+void lxa_cli_alert(uint32_t number)
+{
+    /* exec/alerts.h */
+    static const char *const causes[] = {
+        NULL, "no memory", "cannot make a library", "cannot open a library", "cannot open a device",
+        "cannot open a resource", "I/O error", "no signal", "bad parameter", "cannot close a library",
+        "cannot close a device", "cannot create a process"};
+    static const char *const libraries[] = {
+        NULL, "exec", "graphics", "layers", "intuition", "math", NULL, "dos", "ram", "icon", "expansion", "diskfont",
+        "utility", "keymap"};
+    unsigned cause = (number >> 16) & 0xff, object = number & 0xffff;
+    char what[80] = "";
+
+    if (g_library_mode)
+        return;
+    if (cause < sizeof(causes) / sizeof(causes[0]) && causes[cause])
+    {
+        snprintf(what, sizeof(what), " (%s", causes[cause]);
+        if (cause == 3 && object > 0x8000 && object < 0x8000 + sizeof(libraries) / sizeof(libraries[0]) &&
+            libraries[object - 0x8000])
+            snprintf(what + strlen(what), sizeof(what) - strlen(what), ": %s.library", libraries[object - 0x8000]);
+        strcat(what, ")");
+    }
+    lxa_error("%s: %s %08X%s", lxa_cli_task_name(m68k_read_memory_32(m68k_read_memory_32(4) + EXECBASE_THISTASK)),
+              number & 0x80000000 ? "guru, alert" : "alert", number, what);
+}
+
+void lxa_cli_no_library(const char *name)
+{
+    size_t len = strlen(s_missing);
+
+    if (g_library_mode || !g_program_loaded || strstr(s_missing, name) || len + strlen(name) + 3 > sizeof(s_missing))
+        return;
+    sprintf(s_missing + len, "%s%s", len ? ", " : "", name);
+}
+
+/* -- the exit code ------------------------------------------------------------ */
 
 int lxa_cli_exit_code(int program_rc)
 {
     if (s_end)
         return 128 + s_end;
+    if (s_no_directory)
+        return LXA_EXIT_FAILED;
     if (s_crashed)
         return LXA_EXIT_CRASHED;
     if (g_program_exited && !g_program_loaded)
@@ -162,6 +334,12 @@ int lxa_cli_exit_code(int program_rc)
         lxa_error("%s: not an Amiga program", g_loadfile);
         return LXA_EXIT_NO_PROGRAM;
     }
+    /* many programs only ask whether a library is there; this one gave up */
+    if (*s_missing && (program_rc < 0 || program_rc >= RETURN_FAIL))
+        lxa_error("%s could not open %s", g_loadfile, s_missing);
+    /* 3.1's Type and others return 0 all the same: there a requester tells */
+    if (s_output_lost && program_rc == 0)
+        return LXA_EXIT_FAILED;
     /* only the low byte would arrive: 256 must not look like success */
     return program_rc < 0 || program_rc > 255 ? 255 : program_rc;
 }

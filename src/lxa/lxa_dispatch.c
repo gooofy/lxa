@@ -427,7 +427,19 @@ int op_illg(int level)
 
         case EMU_CALL_START_DIR:
             /* liblxa's programs start in their own directory, as before */
+            if (m68k_get_reg(NULL, M68K_REG_D1)) {
+                lxa_cli_no_directory("it is gone");
+                vclock_end_timeslice();
+            }
             m68k_set_reg(M68K_REG_D0, !g_library_mode);
+            break;
+
+        case EMU_CALL_ALERT:
+            lxa_cli_alert(m68k_get_reg(NULL, M68K_REG_D1));
+            break;
+
+        case EMU_CALL_NO_LIBRARY:
+            lxa_cli_no_library(_mgetstr(m68k_get_reg(NULL, M68K_REG_D1)));
             break;
 
         case EMU_CALL_SYSTEM_TASK:
@@ -611,7 +623,7 @@ int op_illg(int level)
                     lxa_cli_crashed(task, false);
                 }
                 if (!g_library_mode)
-                    lxa_error("%s crashed: %s at 0x%08x", lxa_cli_task_name(task, tname ? _mgetstr(tname) : "?"),
+                    lxa_error("%s crashed: %s at 0x%08x", lxa_cli_task_name(task),
                               exception_name(excn), pc);
             }
             LPRINTF (LOG_WARNING, "%s\n", exception_name(excn));
@@ -672,6 +684,8 @@ int op_illg(int level)
                 }
             }
             
+            lxa_cli_idle();
+
             /* If VBlank is pending, set the IRQ now so it fires after we return */
             if ((g_pending_irq & (1 << 3)) && 
                 (g_intena & INTENA_MASTER) && (g_intena & INTENA_VBLANK))

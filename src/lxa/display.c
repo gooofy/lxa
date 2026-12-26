@@ -3819,6 +3819,28 @@ int display_get_window_count(void)
     return count;
 }
 
+bool display_in_use(void)
+{
+    if (display_get_window_count())
+        return true;
+#if HAS_SDL2
+    uint32_t base = find_intuition_base(), s;
+    int n = 0;
+
+    if (g_view.window && g_view.empty_frames <= VIEW_EMPTY_FRAMES)
+        return true;
+    for (s = base ? m68k_read_memory_32(base + OFF_IB_FIRSTSCR) : 0; s && n < 100;
+         s = m68k_read_memory_32(s + OFF_SCR_NEXT), n++)
+    {
+        display_t *d = display_handle_ptr(m68k_read_memory_32(s + OFF_SCR_EXTDATA));
+
+        if (d && d->window)
+            return true;
+    }
+#endif
+    return false;
+}
+
 /*
  * Get dimensions of a rootless window by index.
  * @param index   Window index (0-based)

@@ -345,8 +345,13 @@
 /* Phase 244: d1=task - a system task that only waits (input.device,
  * ramlib); like a held task it does not keep the emulation running */
 #define EMU_CALL_SYSTEM_TASK         5203
-/* Phase 276: -> d0=1 if the program starts in the volume CWD:, the Linux
- * directory lxa was started in, instead of its own directory */
+/* Phase 276: d1=0 -> d0=1 if the program starts in the volume CWD:, the
+ * Linux directory lxa was started in, instead of its own directory; d1=1:
+ * CWD: cannot be locked, lxa ends */
 #define EMU_CALL_START_DIR           5204
+/* Phase 276: for the user's eyes: d1=alert number; d1=name of a library
+ * that could not be opened */
+#define EMU_CALL_ALERT               5205
+#define EMU_CALL_NO_LIBRARY          5206
 
 #endif

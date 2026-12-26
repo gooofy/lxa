@@ -329,6 +329,11 @@ void sound_poll(void)
     }
 }
 
+bool sound_busy(void)
+{
+    return s_ready && paula_busy(&s_paula);
+}
+
 void sound_audio_register(uint16_t reg, uint16_t value)
 {
     update();

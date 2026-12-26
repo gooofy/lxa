@@ -1518,6 +1518,7 @@ void _exec_Alert ( register struct ExecBase *SysBase   __asm("a6"),
     LPRINTF (LOG_ERROR, "_exec: Alert 0x%08lx (%s)\n",
              alertNum,
              (alertNum & 0x80000000) ? "DEADEND" : "recovery");
+    emucall1 (EMU_CALL_ALERT, alertNum);
 }
 
 void _exec_Debug ( register struct ExecBase * SysBase __asm("a6"),
@@ -5087,6 +5088,8 @@ struct Library * _exec_OpenLibrary ( register struct ExecBase *SysBase __asm("a6
     }
     Permit();
 
+    if (!lib)
+        emucall1 (EMU_CALL_NO_LIBRARY, (ULONG)libName);
     return lib;
 }
 
@@ -6588,12 +6591,13 @@ void _bootstrap(void)
     {
         char dirbuf[1024];
         int i, last_slash = -1, colon_pos = -1;
+        BPTR homeLock = 0, startLock = 0;
         
-        /* Copy path and find last slash or colon */
+        /* Copy path and find last slash and the volume's colon */
         for (i = 0; binfn[i] && i < 1023; i++) {
             dirbuf[i] = binfn[i];
             if (binfn[i] == '/') last_slash = i;
-            if (binfn[i] == ':') colon_pos = i;
+            if (binfn[i] == ':' && colon_pos < 0) colon_pos = i;
         }
         dirbuf[i] = '\0';
         
@@ -6620,21 +6624,24 @@ void _bootstrap(void)
             }
             DPRINTF (LOG_INFO, "_exec: _bootstrap(): setting current dir to: %s\n", dirbuf);
             
-            BPTR dirLock = Lock((STRPTR)dirbuf, ACCESS_READ);
-            if (dirLock) {
-                struct Process *me = U_getCurrentProcess();
-                BPTR startLock = 0;
-
-                if (emucall0 (EMU_CALL_START_DIR))
-                    startLock = Lock((STRPTR)"CWD:", ACCESS_READ);
-                me->pr_HomeDir = dirLock;
-                /* CurrentDir() also records the name in cli_SetName */
-                CurrentDir(startLock ? startLock : DupLock(dirLock));
-                DPRINTF (LOG_INFO, "_exec: _bootstrap(): current dir lock=0x%08lx\n", dirLock);
+            homeLock = Lock((STRPTR)dirbuf, ACCESS_READ);
+            if (homeLock) {
+                U_getCurrentProcess()->pr_HomeDir = homeLock;
+                DPRINTF (LOG_INFO, "_exec: _bootstrap(): home dir lock=0x%08lx\n", homeLock);
             } else {
                 DPRINTF (LOG_WARNING, "_exec: _bootstrap(): failed to lock dir: %s\n", dirbuf);
             }
         }
+        if (emucall1 (EMU_CALL_START_DIR, 0)) {
+            startLock = Lock((STRPTR)"CWD:", ACCESS_READ);
+            /* never another directory instead: that would be SYS: */
+            if (!startLock)
+                emucall1 (EMU_CALL_START_DIR, 1);
+        } else if (homeLock)
+            startLock = DupLock(homeLock);
+        /* CurrentDir() also records the name in cli_SetName */
+        if (startLock)
+            CurrentDir(startLock);
     }
 
     /* the shell's local variables, as for a command run from a 3.1 CLI

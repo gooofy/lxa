@@ -5,6 +5,7 @@ to the byte."""
 import contextlib
 import os
 import pty
+import resource
 import select
 import shutil
 import signal
@@ -112,6 +113,46 @@ class CliTest(unittest.TestCase):
         self.tool()
         self.check((0, b"output\n", b"console\n"), "clitool", "console")
 
+    def test_lxas_own_remarks_are_no_output(self):
+        self.tool()
+        self.check((0, b"hi\n", b""), "clitool", "nowhere")
+
+    # -- a full disk ---------------------------------------------------------
+
+    def test_output_that_cannot_be_written(self):
+        """Type and List return 0 on 3.1 too (a requester tells the user)."""
+        for args in (("C:List", "SYS:C"), ("C:Type", "hello.txt"), ("clitool", "bytes")):
+            self.tool()
+            with open("/dev/full", "wb") as full:
+                r = subprocess.run([LXA, *args], cwd=self.dir, env=self.env, stdin=subprocess.DEVNULL, stdout=full,
+                                   stderr=subprocess.PIPE, timeout=60)
+            self.assertEqual(r.returncode, 20 if args[0] == "clitool" else 125, args)
+            self.assertRegex(r.stderr, rb"\Alxa: [^\n]*output[^\n]*No space left[^\n]*\n\Z")
+
+    def test_a_file_that_becomes_too_large(self):
+        self.file("big", b"0123456789abcde\n" * 5000)
+
+        def limit():
+            signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+            resource.setrlimit(resource.RLIMIT_FSIZE, (40000, 40000))
+        for args in (("C:Type", "big"), ("C:Type", "big", "TO", "out"), ("C:Join", "big", "AS", "out")):
+            with open(os.path.join(self.dir, "out"), "wb") as out:
+                r = subprocess.run([LXA, *args], cwd=self.dir, env={**self.env, "LXA_LOG": "/dev/null"}, stdout=out,
+                                   stdin=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=60, preexec_fn=limit)
+            self.assertNotEqual(r.returncode, 0, args)
+            self.assertRegex(r.stderr, rb"\Alxa: [^\n]*out[^\n]*File too large[^\n]*\n")
+
+    def test_the_answers_of_dos_library_on_a_full_disk(self):
+        """What 3.1 answers: nothing is lost from the buffer, Flush() and
+        Close() do not tell."""
+        self.tool()
+        rc, out, err = self.run_lxa("--assign", "DEV=/dev", "clitool", "full", "DEV:full")
+        self.assertEqual([line.rsplit(" = ", 1)[1] for line in out.decode().splitlines()],
+                         ["-1 221", "120 0", "-1 0", "-1 0", "0 0", "-1 0", "10 0", "-1 0", "181 0", "-1 0", "-1 0",
+                          "-1 0", "-1 0", "-1 0"])
+        self.assertEqual(rc, 125)
+        self.assertRegex(err, rb"\Alxa: [^\n]*/dev/full[^\n]*\n\Z")
+
     def test_help_goes_to_stdout(self):
         rc, out, err = self.run_lxa("--help")
         self.assertEqual((rc, err), (0, b""))
@@ -142,6 +183,61 @@ class CliTest(unittest.TestCase):
     def test_a_crash(self):
         self.tool()
         self.fails(139, b"CWD:clitool crashed: divide by zero", "clitool", "crash")
+
+    def test_a_crash_in_a_command_of_a_script(self):
+        """The Shell waits for a command that never returns; without a window
+        nobody can do anything about it."""
+        self.tool()
+        self.file("script", b"echo one\nclitool crash\necho two\n")
+        rc, out, err = self.run_lxa("C:Execute", "script")
+        self.assertEqual((rc, out), (139, b"one\n"))
+        self.assertRegex(err, rb"\Alxa: clitool crashed: divide by zero[^\n]*\n\Z")
+        rc, out, err = self.run_lxa("clitool", "run", '"clitool crash"')
+        self.assertEqual((rc, out), (139, b""))
+
+    def test_a_crash_that_leaves_the_program_running(self):
+        self.tool()
+        rc, out, err = self.run_lxa("clitool", "crashed-helper")
+        self.assertEqual((rc, out), (7, b""))
+        self.assertRegex(err, rb"\Alxa: helper crashed: divide by zero[^\n]*\n\Z")
+
+    def test_a_crash_of_the_program_leaves_its_tasks_running(self):
+        self.tool()
+        rc, out, _ = self.run_lxa("clitool", "crash-beside-helper")
+        self.assertEqual((rc, out), (139, b"helper\n"))
+
+    def test_a_crash_beside_a_window(self):
+        """The program waits for its user, who can still act; without a
+        display nobody can."""
+        self.tool()
+        rc, out, _ = self.run_lxa("clitool", "crashed-helper-window")
+        self.assertEqual((rc, out), (139, b""))
+        for mode in ("--screen", "--rootless"):
+            p = subprocess.Popen([LXA, mode, "clitool", "crashed-helper-window"], cwd=self.dir,
+                                 env={**self.env, "SDL_VIDEODRIVER": "dummy"}, stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            self.addCleanup(p.communicate)
+            self.addCleanup(p.kill)
+            self.assertRegex(p.stderr.readline(), rb"helper crashed")
+            time.sleep(2.5)
+            self.assertIsNone(p.poll(), mode)
+            p.send_signal(signal.SIGINT)
+            self.assertEqual(p.wait(5), 7, mode)
+
+    def test_an_alert(self):
+        self.tool()
+        rc, out, err = self.run_lxa("clitool", "alert", "84038007")
+        self.assertEqual((rc, out), (0, b""))
+        self.assertRegex(err, rb"\Alxa: [^\n]*clitool[^\n]*84038007[^\n]*\n\Z")
+
+    def test_a_library_that_is_missing(self):
+        """A hint when the program gives up; many only ask."""
+        self.tool()
+        self.check((0, b"", b""), "clitool", "library", "nosuch.library", "0")
+        self.check((5, b"", b""), "clitool", "library", "nosuch.library", "5")
+        rc, out, err = self.run_lxa("clitool", "library", "nosuch.library", "20")
+        self.assertEqual((rc, out), (20, b""))
+        self.assertRegex(err, rb"\Alxa: [^\n]*nosuch\.library[^\n]*\n\Z")
 
     # -- input ---------------------------------------------------------------
 
@@ -199,6 +295,92 @@ class CliTest(unittest.TestCase):
         self.check((0, b"CWD:\nfound\nCWD:%s\nfound\n" % self.dir[1:].encode(), b""),
                    self.dir + "/clitool", "names", path[1:], cwd="/")
 
+    def test_a_start_directory_that_is_gone(self):
+        """No program may work in another directory instead."""
+        avail = os.path.join(self.home, ".lxa", "System", "C", "Avail")
+        for args in ("C:Delete Avail", "Delete Avail", ""):
+            r = subprocess.run(["sh", "-c", 'mkdir gone; cd gone; rmdir ../gone; echo "delete Avail" | "$0" ' + args,
+                                LXA], cwd=self.dir, env=self.env, capture_output=True, timeout=60)
+            self.assertTrue(os.path.exists(avail), args)
+            self.assertEqual((r.returncode, r.stdout), (125, b""), args)
+            self.assertRegex(r.stderr, rb"\Alxa: [^\n]*directory[^\n]*\n\Z")
+
+    def test_a_start_directory_that_cannot_be_searched(self):
+        avail = os.path.join(self.home, ".lxa", "System", "C", "Avail")
+        r = subprocess.run(["sh", "-c", 'mkdir shut; cd shut; chmod 0 .; "$0" C:Delete Avail', LXA], cwd=self.dir,
+                           env=self.env, capture_output=True, timeout=60)
+        os.chmod(os.path.join(self.dir, "shut"), 0o755)
+        self.assertTrue(os.path.exists(avail))
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_a_directory_with_a_very_long_name(self):
+        avail = os.path.join(self.home, ".lxa", "System", "C", "Avail")
+        parts = [c * 90 for c in "abcd"]
+        self.file("/".join(parts) + "/x")
+        script = b"".join(b"cd %s\n" % part.encode() for part in parts) + b"delete Avail\n"
+        self.run_lxa(stdin=b"failat 30\n" + script)
+        self.assertTrue(os.path.exists(avail))
+
+    # -- the first run -----------------------------------------------------------
+
+    def fresh_home(self):
+        home = os.path.realpath(tempfile.mkdtemp(prefix="test-cli-fresh-"))
+        self.addCleanup(shutil.rmtree, home)
+        return home
+
+    def together(self, home, count=8):
+        """the same small job, several times at once"""
+        jobs = [subprocess.Popen([LXA, "Type", "hello.txt"], cwd=self.dir, env={**self.env, "HOME": home},
+                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                for _ in range(count)]
+        done = [job.communicate(timeout=60) for job in jobs]
+        self.assertEqual([(job.returncode, out) for job, (out, _) in zip(jobs, done)], [(0, b"one line\n")] * count,
+                         done)
+        return b"".join(err for _, err in done)
+
+    def test_first_runs_at_the_same_time(self):
+        for _ in range(4):
+            home = self.fresh_home()
+            err = self.together(home)
+            self.assertRegex(err, rb"\Alxa: first run: created %s/\.lxa [^\n]*\n\Z" % home.encode())
+            self.assertEqual(os.listdir(home), [".lxa"])
+            with open(home + "/.lxa/config.ini") as f:
+                self.assertIn("SYS = %s/.lxa/System\n" % home, f.read())
+
+    def test_an_update_at_the_same_time(self):
+        home = self.fresh_home()
+        self.together(home, 1)
+        commands = home + "/.lxa/System/C/"
+        self.file("Mine", b"the user's own", commands)
+        for name in os.listdir(commands):       # what an older lxa left there
+            if name != "Mine":
+                st = os.stat(commands + name)
+                with open(commands + name, "ab") as f:
+                    f.write(b"old")
+                os.utime(commands + name, ns=(st.st_atime_ns, st.st_mtime_ns))
+        self.assertEqual(self.together(home), b"")
+        with open(commands + "Mine", "rb") as f:
+            self.assertEqual(f.read(), b"the user's own")
+        self.assertEqual(sorted(os.listdir(home + "/.lxa")), ["System", "config.ini", "lxa.log"])
+
+    def test_what_the_user_changed_is_kept(self):
+        home = self.fresh_home()
+        self.together(home, 1)
+        for n, text in enumerate((b"changed", b"changed again")):
+            self.file("Avail", text, home + "/.lxa/System/C")
+            err = self.together(home)
+            self.assertRegex(err, rb"\Alxa: [^\n]*C/Avail[^\n]*\n\Z")
+            with open(home + "/.lxa/replaced/System/C/Avail" + ("" if n == 0 else ".1"), "rb") as f:
+                self.assertEqual(f.read(), text)
+            self.assertEqual(self.together(home, 1), b"")
+
+    @unittest.skipIf(os.geteuid() == 0, "root may write everywhere")
+    def test_a_home_that_cannot_be_written(self):
+        home = self.fresh_home()
+        os.chmod(home, 0o555)
+        self.addCleanup(os.chmod, home, 0o755)
+        self.fails(125, b"%s/.lxa: Permission denied" % home.encode(), "C:Type", "hello.txt", HOME=home)
+
     # -- which program -----------------------------------------------------------
 
     def test_ways_to_name_the_program(self):
@@ -211,6 +393,19 @@ class CliTest(unittest.TestCase):
             self.check((0, b"one line\n", b""), name, "hello.txt")
         os.symlink(self.dir + "/sub/clitool", self.dir + "/link")
         self.check((0, b"CWD:\nfound\nCWD:sub\nfound\n", b""), "link", "names", "hello.txt")
+
+    def test_data_with_the_name_of_a_command(self):
+        self.file("TYPE", b"no program")
+        self.check((0, b"one line\n", b""), "Type", "hello.txt")
+        self.file("notes", b"no program")
+        self.fails(126, b"notes: not an Amiga program", "notes")
+        self.fails(126, b"TYPE: not an Amiga program", "./TYPE", "hello.txt")
+
+    def test_a_colon_in_a_linux_path(self):
+        self.tool("co:lon/clitool")
+        for name in ("./co:lon/clitool", "co:lon/clitool", self.dir + "/co:lon/clitool"):
+            self.check((3, b"", b""), name, "rc", "3")
+        self.check((0, b"one line\n", b""), "SYS:C/Type", "hello.txt")
 
     # -- no display ----------------------------------------------------------------
 
@@ -302,6 +497,41 @@ class CliTest(unittest.TestCase):
                 self.start("clitool", deed)
                 os.kill(self.pid, signal.SIGTERM)
                 self.assertEqual(self.ended(), 143)
+
+    def test_a_signal_while_lxa_starts(self):
+        """None gets lost, whenever it comes."""
+        self.tool()
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            for ms in range(0, 80, 2):
+                p = subprocess.Popen([LXA, "clitool", "deaf"], cwd=self.dir, env=self.env, stdin=subprocess.DEVNULL,
+                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                time.sleep(ms / 1000)
+                ready = select.select([p.stdout], [], [], 0)[0]
+                p.send_signal(sig)
+                try:
+                    if sig == signal.SIGINT:        # ready: a break only
+                        with contextlib.suppress(subprocess.TimeoutExpired):
+                            p.wait(0.3)
+                        ready = ready or select.select([p.stdout], [], [], 0)[0]
+                        if ready and p.poll() is None:
+                            p.send_signal(sig)
+                    self.assertIn(p.wait(3), (-sig, 128 + sig), "%s after %d ms" % (sig.name, ms))
+                finally:
+                    p.kill()
+                    p.communicate()
+
+    def test_the_same_signal_twice(self):
+        """timeout(1) sends it to the process and to its group: the end is
+        orderly all the same."""
+        profile = os.path.join(self.dir, "profile.json")
+        for ms in (0, 1, 2, 3, 4):
+            self.start("--profile", profile, "clitool", "wait")
+            os.kill(self.pid, signal.SIGTERM)
+            time.sleep(ms / 1000)
+            os.kill(self.pid, signal.SIGTERM)
+            self.assertEqual(self.ended(), 143)
+            self.assertTrue(os.path.exists(profile), ms)
+            os.unlink(profile)
 
     def test_the_shell_at_a_terminal(self):
         self.tool()

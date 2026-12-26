@@ -13,14 +13,14 @@
 
 /* lxa's own exit codes, those of a Unix shell; 125 is also
  * LXA_EXIT_UNIMPLEMENTED.  A signal is 128 + its number, as there. */
-#define LXA_EXIT_FAILED     125     /* options, configuration, ROM */
+#define LXA_EXIT_FAILED     125     /* options, configuration, ROM, lost output */
 #define LXA_EXIT_NO_PROGRAM 126     /* the file is no Amiga program */
 #define LXA_EXIT_NOT_FOUND  127
 #define LXA_EXIT_CRASHED    139     /* as after SIGSEGV */
 
-/* The Amiga name of the program the user means; false (and a message) when
- * there is none. */
-bool lxa_cli_find_program(const char *arg, char *name, size_t size);
+/* The Amiga name of the program the user means: 0, or the exit code (and a
+ * message) when there is none. */
+int lxa_cli_find_program(const char *arg, char *name, size_t size);
 
 /* Ctrl-C is a break for the Amiga program; a second one ends lxa when the
  * first has had no effect.  SIGTERM and SIGHUP end it. */
@@ -31,7 +31,21 @@ bool lxa_cli_must_end(void);
 /* the program has been loaded, runs as `task`; a task has crashed */
 void lxa_cli_loaded(uint32_t task);
 void lxa_cli_crashed(uint32_t task, bool everything);
-const char *lxa_cli_task_name(uint32_t task, const char *name);
+const char *lxa_cli_task_name(uint32_t task);
+
+/* Called while no task is ready.  A crashed task never ends, and what waits
+ * for it (the Shell for its command) waits for ever: when nothing else can
+ * happen and nobody can act, lxa ends as after a crash of the program. */
+void lxa_cli_idle(void);
+
+/* The current directory cannot be used: no program may run in another one. */
+void lxa_cli_no_directory(const char *why);
+
+/* What Amiga programs do not hear of or do not pass on: output that could
+ * not be written (errno says why), alerts, libraries that are missing. */
+void lxa_cli_write_failed(int fd);
+void lxa_cli_alert(uint32_t number);
+void lxa_cli_no_library(const char *name);
 
 int lxa_cli_exit_code(int program_rc);
 

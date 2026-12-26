@@ -2017,6 +2017,7 @@ int _dos_write(uint32_t fh68k, uint32_t buf68k, uint32_t len68k)
                 continue;
             if (n < 0)
             {
+                lxa_cli_write_failed(fd);
                 m68k_write_memory_32(fh68k + 40, errno2Amiga()); // fh_Arg2
                 return -1;
             }
@@ -2028,8 +2029,15 @@ int _dos_write(uint32_t fh68k, uint32_t buf68k, uint32_t len68k)
     switch (kind) {
         case FILE_KIND_REGULAR:
         {
-            l = write(fd, buf, len68k);
+            /* a disk that gets full takes a part first; the program is told
+             * how much, and why with its next Write() */
+            ssize_t n = l = write(fd, buf, len68k);
 
+            while (n > 0 && l < (ssize_t)len68k)
+                if ((n = write(fd, buf + l, len68k - l)) > 0)
+                    l += n;
+            if (n < 0)
+                lxa_cli_write_failed(fd);
             if (l < 0)
                 m68k_write_memory_32(fh68k + 40, errno2Amiga()); // fh_Arg2
 
@@ -2157,7 +2165,9 @@ int _dos_close (uint32_t fh68k)
     {
         if (fd < MAX_DEVICE_FDS)
             g_fd_interactive[fd] = 0;
-        close(fd);
+        /* Close() has no error on 3.1; some file systems only report here */
+        if (close(fd) < 0)
+            lxa_cli_write_failed(fd);
     }
 
     DPRINTF (LOG_DEBUG, "lxa: _dos_close(): fh=0x%08x done\n", fh68k);
