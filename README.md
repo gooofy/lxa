@@ -64,7 +64,7 @@ hello   world
      C (dir)
      Libs (dir)
      ...
-1> quit
+1> endcli
 ```
 
 ### On the command line
@@ -81,8 +81,8 @@ lxa --assign ROOT=/ Type ROOT:etc/hostname
 
 - **Output**: stdout is the program's alone. lxa's own errors are short lines on stderr that start with `lxa:`; everything else it has to say is in `~/.lxa/lxa.log` (`LXA_LOG=<file>` puts it elsewhere, `-v` shows it on stderr).
 - **Input**: a pipe or a file works as input, its end is the end of file.
-- **Exit code**: the program's return code (0, 5, 10, 20, ...). lxa's own: 125 lxa could not start, 126 not an Amiga program, 127 program not found, 139 the program crashed, 130 ended by Ctrl-C, 143 by SIGTERM.
-- **Ctrl-C** is the Amiga's break for the program. A second one ends lxa if the program has not reacted to the first, or if it follows within a second.
+- **Exit code**: the program's return code (0, 5, 10, 20, ...). lxa's own: 125 lxa could not start, or output could not be written although the program returned 0 (a full disk: many Amiga programs do not notice), 126 not an Amiga program, 127 program not found, 139 the program or a command it waits for crashed, 130 ended by Ctrl-C, 143 by SIGTERM.
+- **Ctrl-C** is the Amiga's break for the program. A second one ends lxa if the program has not reacted to the first, or if it follows within a second. SIGTERM ends lxa at once: what the program or dos.library still had in a buffer is not written.
 - **Names**: the current directory is the volume `CWD:`. It has no parent, and `/` at the start of a name means "one up" on the Amiga, so `/usr/include/x.h` does not work, and `../x.h` only in some programs (`..` is not an Amiga name): give such directories a name with `--assign NAME=<dir>`. `--assign ROOT=/` opens the whole file system to the program. lxa never changes arguments.
 - **Arguments** are joined by spaces, as AmigaDOS has one line of them. A name with spaces needs AmigaDOS quotes: `lxa Type '"my file"'`.
 
@@ -99,8 +99,6 @@ build/%.o: src/%.c
 	@mkdir -p build
 	$(RUN) cc -IAZTEC:Include -Isrc -o $@ $<
 ```
-
-Run `lxa` once by hand before the first `make -j`: the first run creates `~/.lxa`.
 
 ## Building from Source
 
@@ -248,8 +246,8 @@ lxa
 # Run a program
 lxa myprogram
 
-# Custom system root
-lxa -s /path/to/amiga myprogram
+# An assign for one run
+lxa --assign Work=/path/to/work myprogram
 
 # Debug mode
 lxa -d -v myprogram
@@ -517,9 +515,9 @@ sudo cp build/target/rom/lxa.rom /usr/share/lxa/
 
 ### Commands not found in Shell
 
-**Solution**: Set system root:
+The first run copies them from lxa's data directory to `~/.lxa/System`. **Solution**: if lxa does not find that directory, name it:
 ```bash
-lxa -s . usr/share/lxa/System/Shell
+LXA_DATA_DIR=/usr/share/lxa lxa
 ```
 
 ### Case sensitivity issues

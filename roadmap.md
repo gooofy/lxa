@@ -417,10 +417,8 @@ KickPascal's part is done early, in Phase 281.
 - [ ] (from Phase 240) The 68040 MMU: on the reference 68040.library/SetPatch enable it (TC = $8000, SysInfo "68040 (IN USE)", VBR at $07820CA4 allocated then); lxa reports TC 0 and keeps its VBR at the start of fast RAM. Musashi has no 68040 MMU; the probe `exec/machine` leaves TC out until a core has one.
 
 ### Phase 276 — Developer experience
-- [x] lxa as a command line tool: stdout is the program's alone, messages go to `~/.lxa/lxa.log`, exit codes, stdin from pipes and files, the current Linux directory as `CWD:`, Ctrl-C as a break, SIGTERM (`tests/cli/`, README "On the command line"). Tried with a Makefile and Aztec C 5.0a: compile, assemble, link and run, no display.
-- [ ] The first run, and the update of `~/.lxa` after a new build, copy the system files in place: programs started at the same time (`make -j`) can see half a file. Copy to a temporary name and rename.
+- [x] lxa as a command line tool: stdout is the program's alone, messages go to `~/.lxa/lxa.log`, exit codes, stdin from pipes and files, the current Linux directory as `CWD:`, Ctrl-C as a break, SIGTERM (`tests/cli/`, README "On the command line"). Tried with a Makefile and Aztec C 5.0a: compile, assemble, link and run, no display, also with `make -j8` in a fresh home. A crash that leaves nothing to wait for ends lxa with 139, lost output with 125.
 - [ ] `..` in a name: `Open()` goes up as Linux does, out of the volume too, `Lock()` finds nothing (`lxa Type ../f` works, `lxa Copy ../f g` does not). Probe what 3.1 does with a file of that name, then make both the same.
-- [ ] A program started by another one that crashes leaves its parent waiting, so lxa does not end by itself (Ctrl-C twice or SIGTERM ends it). In a build nobody presses Ctrl-C: end lxa with 139 when no task can run any more because of it.
 - [ ] Host-side debugging of m68k apps: a gdb stub on Musashi, and symbol loading from hunk debug info.
 - [ ] Together these make lxa the "viable development platform" from the original vision.
 

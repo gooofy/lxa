@@ -155,11 +155,11 @@ lxa [options] [program [arguments...]]
 ```
 
 `program` is looked up in this order:
-- With a `:` it is an Amiga name (`SYS:C/Type`).
-- With a `/` it is a Linux path (`./hello`, `/opt/amiga/bin/tool`), else a path in `SYS:` (`System/Shell`).
-- A bare name is a file in the current directory, else a command in `C:`, else a file in `SYS:`. Commands built into the Shell (`Echo`, `CD`, ...) are not files: use `lxa Execute script`.
+- With a `/` it is the Linux path of an existing file (`./hello`, `/opt/amiga/bin/tool`), else an Amiga name (`SYS:C/Type`) or a path in `SYS:` (`System/Shell`).
+- With a `:` it is an Amiga name (`C:Type`).
+- A bare name is a program in the current directory, else a command in `C:`, else a program in `SYS:`. Files that are no Amiga programs do not count, so a file `version` in your project does not hide the command. Commands built into the Shell (`Echo`, `CD`, ...) are not files: use `lxa Execute script`.
 
-The program starts in the current Linux directory (`CWD:`); `PROGDIR:` is its own directory. If that lies outside all volumes it becomes the volume `PROG:`. A program that expects to be started in its own drawer, as from the Workbench, needs a `cd` there first.
+The program starts in the current Linux directory (`CWD:`), and lxa does not start it at all when that directory is gone; `PROGDIR:` is its own directory. If that lies outside all volumes, or has a `:` in its name, it becomes the volume `PROG:`. A program that expects to be started in its own drawer, as from the Workbench, needs a `cd` there first.
 
 Everything after `program` goes to it unchanged, joined by spaces. Quote for AmigaDOS where a name has spaces: `lxa Type '"my file"'`.
 
@@ -170,14 +170,21 @@ stdout carries only what the program writes to its output. What it writes to its
 | Exit code | Meaning |
 |---|---|
 | 0-255 | the program's return code; 255 for one that does not fit |
-| 125 | lxa could not start (option, configuration, ROM), or `--strict-unimplemented` stopped |
+| 125 | lxa could not start (option, configuration, ROM), `--strict-unimplemented` stopped, or output was lost although the program returned 0 |
 | 126 | the file is not an Amiga program |
 | 127 | program not found |
 | 130 | ended by Ctrl-C (SIGINT) |
-| 139 | the program crashed |
+| 139 | the program crashed, or waits for ever because of a crash |
 | 129, 143 | ended by SIGHUP, SIGTERM |
 
 A program can return these numbers itself; lxa's come with a `lxa:` line on stderr, except for the signals.
+
+- **Lost output**: when Linux cannot write (disk full, file too large), lxa says so. The program is told what AmigaOS 3.1 tells it, and 3.1's own `Type` returns 0 all the same, as a requester has told the user. So lxa turns a 0 into 125.
+- **Crashes**: a crashed task never ends, on AmigaOS neither; the others go on. lxa ends with 139 when the program itself has crashed. It also does when, after the crash of any task, nothing has happened for a second and nothing can: every task waits, with no timer, sound or file notification pending, and there is no window (or no display) in which the user could act. That is what becomes of a script when one of its commands crashes.
+- **Alerts** (gurus) are reported on stderr; the program goes on.
+- **Missing libraries**: many programs only ask whether a library is there, so lxa names the ones that could not be opened only when the program returns 20 or more. In other cases look into the log: `grep "was not found" ~/.lxa/lxa.log`.
+
+SIGTERM and SIGHUP end lxa at once: data that the program or dos.library still holds in a buffer is not written.
 
 Ctrl-C is a break signal (SIGBREAKF_CTRL_C) for the program, and for what it has started in the same Shell. A second one ends lxa if the first has not been taken, or comes within a second of it. In the interactive Shell the first only breaks the command. A program started with Ctrl-C ignored (`nohup`, a script's background job) keeps ignoring it.
 
@@ -192,11 +199,6 @@ Ctrl-C is a break signal (SIGBREAKF_CTRL_C) for the program, and for what it has
 - Specify ROM file path
 - Overrides `rom_path` in config
 - Example: `lxa -r /opt/lxa/lxa.rom myapp`
-
-**-s <sysroot>**
-- Set system root directory (legacy mode)
-- Maps to `SYS:` drive
-- Example: `lxa -s /mnt/amiga myapp`
 
 **-d**
 - Show all messages on stderr, debug messages too, and the debugger when a program crashes
@@ -377,19 +379,6 @@ Certain Amiga device names have special handling:
 - Reads from stdin, writes to stderr (stdout is for the program's output)
 - Used by Shell and interactive programs
 
-### Legacy Sysroot Mode
-
-For backward compatibility, lxa supports legacy mode without configuration:
-
-```bash
-lxa -s /path/to/amiga myprogram
-```
-
-In this mode:
-- `/path/to/amiga` maps to `SYS:`
-- No other drives are mapped
-- Configuration file is ignored
-
 ## First-Run Setup
 
 On first execution, lxa automatically creates a default environment.
@@ -401,7 +390,11 @@ $ lxa
 lxa: first run: created /home/user/.lxa (settings: config.ini)
 ```
 
-The line goes to stderr. Let the first run finish before you start others at the same time (`make -j`).
+The line goes to stderr. Several first runs at the same time (`make -j`) are fine: the directory appears complete, and all use the same one. If it cannot be created, lxa says why and ends with 125.
+
+### Updates
+
+After an update of lxa the next run replaces the system files in `~/.lxa/System` that are older than, or differ in size from, the installed ones. Files you have added stay. A system file that you may have changed is kept in `~/.lxa/replaced/` before it is replaced, and lxa says so; so for your own version of a command use another name or another directory. (Homes made by older versions of lxa do not tell what was changed: there every replaced file is kept once.)
 
 ### Created Structure
 
