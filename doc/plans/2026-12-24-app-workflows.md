@@ -250,11 +250,9 @@ It copies the app once to `${XDG_DATA_HOME:-~/.local/share}/lxa/play/<dir>`, the
 
 ### Task 8: Install the DTP packages
 
-**Files:** Create `apps/PageStream3.json`, `apps/ProfessionalPage4.json`, `tests/scenarios/apps/pagestream3.yaml`, `professionalpage4.yaml`. Installed files go to `../lxa-apps/PageStream3` and `../lxa-apps/ProfessionalPage4` and are not committed.
+**Files:** Create `apps/PageStream2.json`, `apps/ProfessionalPage4.json`, `tests/scenarios/apps/pagestream2.yaml`, `professionalpage4.yaml`. Installed files go to `../lxa-apps/PageStream2` and `../lxa-apps/ProfessionalPage4` and are not committed.
 
-Sources in the user's own disk images (not part of this repository) (read only; copy images to a scratch directory first):
-- `PageStream 3 v3.0i (1996-03)(Soft-Logik)(Disk 1..7 of 7)*.adf`. The disks hold LHA archives and an Installer script, which asks for AmigaOS 2.04, 4 MB and a hard drive. Fallback: `PageStream 2 v2.1`, three disks.
-- `Professional Page v4.0a (1993)(Gold Disk)(Disk 1..4 of 4)[HD].adf`, then the `v4.1 Update` disk if it applies cleanly. Fallback: v3.0, three disks.
+Sources: PageStream 2.1 and Professional Page 4.0a from the user's own disks (not part of this repository; read only, copy to a scratch directory first).
 
 - [ ] **Step 1: Unpack** with `xdftool <image> unpack <dir>`, one directory per disk.
 - [ ] **Step 2: Install on the reference** by running each package's own installer there; if it cannot be driven, unpack the archives by hand following its script. Record the method in the manifest's `notes`.
@@ -291,7 +289,7 @@ Same steps and rules as Task 9, with these files:
 | `prowrite.yaml` | `ProWrite` | the same | document |
 | `beckertext2.yaml` | `BTII` | type, format, save, `restart`, reload | document |
 | `dpaint5.yaml` | `DPaintV` | choose a screen mode, draw, save an ILBM, clear, reload | picture |
-| `pagestream3.yaml` | `PageStream3` | new page, text and graphic object, save, `restart`, reload | document |
+| `pagestream2.yaml` | `PageStream2` | register the installed fonts, new page, text and graphic object, save, `restart`, reload | document |
 | `professionalpage4.yaml` | `ProfessionalPage4` | new page, text box, save, `restart`, reload | document |
 
 Each gets a `-refsource.yaml` cross-check. The name inside a scenario must be unique: use `workflow-<file>` for all of Tasks 9 and 10.
