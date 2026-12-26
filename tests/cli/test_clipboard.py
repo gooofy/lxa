@@ -565,6 +565,11 @@ class WaylandTest(Base):
         return subprocess.run(["wl-paste", "-n"], env={**self.env, **self.host}, capture_output=True,
                               timeout=10).stdout.decode()
 
+    def arrives(self, text):
+        """an Amiga clip that has just been put: the compositor has it when
+        lxa goes on"""
+        self.assertEqual(self.paste(), text)
+
     def start(self, *options, **env):
         super().start(*options, **env)
         self.assertEqual(self.ask("window"), "ok")
@@ -575,15 +580,15 @@ class WaylandTest(Base):
         self.start()
         self.until((2, ftxt(b"before lxa")), self.get)
         self.put(ftxt(b"from the ", b"\xc4miga"))
-        self.assertEqual(self.paste(), "from the \u00c4miga")
+        self.arrives("from the \u00c4miga")
         self.assertEqual(self.get(), (3, ftxt(b"from the ", b"\xc4miga")))
         self.copy("from the host \u20ac")
-        self.assertEqual(self.get(), (4, ftxt(b"from the host EUR")))
+        self.until((4, ftxt(b"from the host EUR")), self.get)
         self.assertEqual(self.put(PICTURE), 5)
         self.assertEqual(self.get(), (5, PICTURE))
         self.assertEqual(self.paste(), "from the host \u20ac")
         self.put(ftxt(b"again"))
-        self.assertEqual(self.paste(), "again")
+        self.arrives("again")
         self.assertEqual(self.get(), (6, ftxt(b"again")))
         self.assertEqual(self.end(), b"")
 
@@ -635,6 +640,7 @@ class WaylandTest(Base):
     def test_without_the_focus(self):
         self.start()
         self.put(ftxt(b"first", b" of all"))
+        self.arrives("first of all")
         other = self.gtk_window()
         time.sleep(0.5)
         self.copy("meanwhile")
@@ -643,7 +649,7 @@ class WaylandTest(Base):
         other.wait()
         self.until((3, ftxt(b"meanwhile")), self.get)
         self.put(ftxt(b"last", b" of all"))
-        self.assertEqual(self.paste(), "last of all")
+        self.arrives("last of all")
         other = self.gtk_window()
         other.kill()
         other.wait()
@@ -685,6 +691,12 @@ class XwaylandTest(WaylandTest):
     one: X11, and Xwayland passes the clipboard on."""
 
     driver = "x11"
+
+    def arrives(self, text):
+        """lxa's clip is in Xwayland's clipboard at once; the program that
+        passes it on to the compositor (niri: xwayland-satellite) does so when
+        it gets to it"""
+        self.until(text, self.paste)
 
 
 if __name__ == "__main__":
