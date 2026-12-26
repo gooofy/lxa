@@ -66,6 +66,24 @@ def _find(build, *parts):
     return p if os.path.exists(p) else None
 
 
+def copy_built(source, to):
+    """Copy a directory of the build tree.  Test programs that a GTest driver
+    runs there make and delete files at the same time: what is gone or cannot
+    be read when its turn comes is one of those."""
+    for directory, _, files in os.walk(source):
+        target = os.path.normpath(os.path.join(to, os.path.relpath(directory, source)))
+        os.makedirs(target, exist_ok=True)
+        for name in files:
+            if name.endswith(".d"):
+                continue
+            path = os.path.join(target, name)
+            try:
+                shutil.copy2(os.path.join(directory, name), path)
+            except (FileNotFoundError, PermissionError):
+                if os.path.lexists(path):
+                    os.unlink(path)
+
+
 class LxaException(ctypes.Structure):
     _fields_ = [("vector", ctypes.c_int), ("pc", ctypes.c_uint32), ("task", ctypes.c_char * 64),
                 ("count", ctypes.c_int)]
@@ -165,7 +183,7 @@ class Lxa:
 
         def copy(source, to):
             if os.path.isdir(source):
-                shutil.copytree(source, to, dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.d"))
+                copy_built(source, to)
 
         copy(os.path.join(target, "samples", "Samples"), samples)
         copies = {"S": [os.path.join(system, "S")], "Fonts": [os.path.join(system, "Fonts")]}

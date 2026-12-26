@@ -17,6 +17,34 @@ from rdd.pylxa import Lxa  # noqa: E402
 
 
 class PrivateSys(unittest.TestCase):
+    def test_the_build_tree_changes_while_it_is_copied(self):
+        """GTest drivers run test programs in the build tree, which make and
+        delete files there: a session that started at that moment died (Task
+        S5: "status=crash rc=None" in about one suite run of ten)."""
+        with tempfile.TemporaryDirectory() as d:
+            source, to = os.path.join(d, "source"), os.path.join(d, "to")
+            os.makedirs(os.path.join(source, "sub", "gone"))
+            for name in ("a", "a.d", "b", "shut", "sub/c"):
+                with open(os.path.join(source, name), "w") as f:
+                    f.write(name)
+            os.chmod(os.path.join(source, "b"), 0o755)
+            os.chmod(os.path.join(source, "shut"), 0)
+            copy2 = shutil.copy2
+
+            def slow_copy(src, dst, **kw):
+                if src.endswith("/a"):      # deleted after the directory was read
+                    os.unlink(src)
+                return copy2(src, dst, **kw)
+            with mock.patch.object(pylxa.shutil, "copy2", slow_copy):
+                pylxa.copy_built(source, to)
+            found = sorted(os.path.relpath(os.path.join(p, n), to) for p, _, names in os.walk(to) for n in names)
+            if os.geteuid():
+                self.assertEqual(found, ["b", "sub/c"])
+            self.assertTrue(os.access(os.path.join(to, "b"), os.X_OK))
+            with mock.patch.object(pylxa.shutil, "copy2", side_effect=OSError(28, "No space left on device")), \
+                    self.assertRaises(OSError):
+                pylxa.copy_built(source, to)
+
     def test_a_program_writes_to_its_own_s(self):
         with tempfile.TemporaryDirectory() as d:
             # a copy, so that a failure cannot write into the repository either
