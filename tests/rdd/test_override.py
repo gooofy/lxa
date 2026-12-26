@@ -3,6 +3,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -66,6 +67,25 @@ class Override(unittest.TestCase):
     def test_app_runs_with_overridden_library(self):
         out, _ = run("SYS:Tests/IffParse/Basic", "", "iffparse")
         self.assertIn("RC=0", out)
+
+    def test_file_requester_of_3_1_lists_and_selects(self):
+        # it reads a drawer with packets of its own (SendPkt() of
+        # ACTION_EXAMINE_NEXT): its list was empty until lxa's file system
+        # answered those (Phase 279)
+        name = "interactive-aslfile"
+        env = dict(os.environ, LXA_OVERRIDE="asl", LXA_OVERRIDE_DIR=WB_LIBS)
+        with tempfile.TemporaryDirectory() as tmp:
+            r = subprocess.run([sys.executable, "-m", "rdd", "run", "--backend", "lxa", "--build", BUILD,
+                                "--out", tmp, os.path.join(ROOT, "tests", "scenarios", name + ".yaml")],
+                               cwd=os.path.join(ROOT, "tools"), env=env, capture_output=True, text=True,
+                               timeout=120)
+            self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+            with open(os.path.join(tmp, name, "lxa.log"), errors="replace") as f:
+                self.assertIn("LXA_OVERRIDE: asl.library from", f.read())
+            with open(os.path.join(tmp, name, "lxa", "result", "stdout.txt")) as f:
+                got = f.read()
+        with open(os.path.join(ROOT, "tests", "golden", "AslFile", name, "ref", "result", "stdout.txt")) as f:
+            self.assertEqual(f.read(), got)
 
     def test_rom_resident_libraries_are_refused(self):
         _, err = run("SYS:Tests/Exec/LibIdent", "graphics.library", "graphics")
