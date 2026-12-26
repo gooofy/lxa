@@ -1137,8 +1137,8 @@ struct DiskObject * _icon_GetDiskObjectNew ( register struct IconBase *IconBase 
     parent = ParentDir(lock);
     UnLock(lock);
 
-    /* a volume: RAM:'s root is an ordinary directory (ST_USERDIR) without
-     * a parent */
+    /* a volume: its root is an ordinary directory (ST_USERDIR) without a
+     * parent */
     if (!parent)
         type = WBDISK;
     else if (fib->fib_DirEntryType > 0)

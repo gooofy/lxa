@@ -171,7 +171,6 @@ static void directory(void)
     if (d)
         ask(ACTION_FREE_LOCK, d, 0, 0);
     P_RES("PARENT of the root", ask(ACTION_PARENT, root, 0, 0));
-    P_RES("FREE_LOCK 0", ask(ACTION_FREE_LOCK, 0, 0, 0));
 
     P_SECTION("examine");
     P_RES("EXAMINE_OBJECT file", ask(ACTION_EXAMINE_OBJECT, file, MKBADDR(fib), 0));
@@ -256,6 +255,61 @@ static void directory(void)
     ask(ACTION_FREE_LOCK, root, 0, 0);
 }
 
+/* Lock 0 is the root of the handler's volume.  Which volume that is is not
+ * printed: lxa has one handler for all and takes SYS: (Phase 283). */
+static void lock0(void)
+{
+    LONG r;
+    BPTR d;
+
+    P_SECTION("lock 0");
+    P_RES("FREE_LOCK", ask(ACTION_FREE_LOCK, 0, 0, 0));
+    P_RES("PARENT", ask(ACTION_PARENT, 0, 0, 0));
+    d = ask(ACTION_COPY_DIR, 0, 0, 0);
+    P_RES("COPY_DIR", d);
+    if (d) {
+        P_RES("  PARENT of it", ask(ACTION_PARENT, d, 0, 0));
+        ask(ACTION_FREE_LOCK, d, 0, 0);
+    }
+    d = ask(ACTION_LOCATE_OBJECT, 0, bstr(0, ""), SHARED_LOCK);
+    P_RES("LOCATE_OBJECT \"\"", d);
+    if (d)
+        ask(ACTION_FREE_LOCK, d, 0, 0);
+    P_RES("LOCATE_OBJECT \"/nothing\"", ask(ACTION_LOCATE_OBJECT, 0, bstr(0, "/nothing"), SHARED_LOCK));
+    P_RES("EXAMINE_OBJECT", ask(ACTION_EXAMINE_OBJECT, 0, MKBADDR(fib), 0));
+    P_BOOL("  it has a name", fib->fib_FileName[0] > 0);
+    P_LONG("  type", fib->fib_DirEntryType);
+    P_RES("EXAMINE_NEXT", ask(ACTION_EXAMINE_NEXT, 0, MKBADDR(fib), 0));
+    while ((r = ask(ACTION_EXAMINE_NEXT, 0, MKBADDR(fib), 0)) != 0)
+        ;
+    P_RES("EXAMINE_NEXT after the last one", r);
+    id->id_DiskState = 0;
+    P_RES("INFO", ask(ACTION_INFO, 0, MKBADDR(id), 0));
+    P_LONG("  id_DiskState", id->id_DiskState);
+}
+
+/* The boot volume.  (A file's lock with EXAMINE_NEXT: 3.1's disk file system,
+ * tried on RAD:, says ERROR_NO_MORE_ENTRIES as here; its RAM handler gives
+ * one entry without a name first.) */
+static void disk(void)
+{
+    BPTR root = Lock((STRPTR)"SYS:", SHARED_LOCK), file = Lock((STRPTR)"SYS:C/Dir", SHARED_LOCK);
+    struct MsgPort *ram = handler;
+
+    P_SECTION("SYS:");
+    handler = ((struct FileLock *)BADDR(root))->fl_Task;
+    P_RES("EXAMINE_OBJECT root", ask(ACTION_EXAMINE_OBJECT, root, MKBADDR(fib), 0));
+    P_LONG("type", fib->fib_DirEntryType);
+    P_BOOL("Examine()", Examine(root, fib));
+    P_LONG("type", fib->fib_DirEntryType);
+    P_RES("EXAMINE_OBJECT file", ask(ACTION_EXAMINE_OBJECT, file, MKBADDR(fib), 0));
+    P_RES("EXAMINE_NEXT file", ask(ACTION_EXAMINE_NEXT, file, MKBADDR(fib), 0));
+    P_RES("and again", ask(ACTION_EXAMINE_NEXT, file, MKBADDR(fib), 0));
+    UnLock(file);
+    UnLock(root);
+    handler = ram;
+}
+
 static void files(void)
 {
     static char buf[32];
@@ -331,6 +385,8 @@ int main(void)
     UnLock(l);
 
     directory();
+    lock0();
+    disk();
     files();
 
     DeleteFile((STRPTR)"RAM:pktprobe/gamma");

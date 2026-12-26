@@ -751,6 +751,21 @@ static VOID lxa_dos_fib_bstr(char *s, LONG size)
     s[0] = (char)n;
 }
 
+/* The lock a packet means: 0 is the root of the handler's volume, a normal
+ * value (pr_CurrentDir of a process on the boot volume).  For lxa's one
+ * handler that is SYS:.  The lock on it stays, so that a directory scan can
+ * go on from packet to packet. */
+static BPTR lxa_dos_packet_lock(BPTR lock)
+{
+    static BPTR root;
+
+    if (lock)
+        return lock;
+    if (!root)
+        root = (BPTR)emucall2(EMU_CALL_DOS_LOCK, (ULONG)"SYS:", SHARED_LOCK);
+    return root;
+}
+
 /*
  * A packet a program sent to the file system itself, with PutMsg() or DoPkt()
  * (probe dos/fspacket; Aegis Sonix reads directories that way, Fish
@@ -783,10 +798,15 @@ static VOID lxa_dos_fs_packet(struct DosPacket *dp)
             break;
 
         case ACTION_COPY_DIR:
+            res1 = emucall1(EMU_CALL_DOS_DUPLOCK, (ULONG)lxa_dos_packet_lock(dp->dp_Arg1));
+            if (!res1)
+                res2 = emucall1(EMU_CALL_DOS_LASTERROR, 0);
+            break;
+
         case ACTION_PARENT:
-            if (dp->dp_Arg1)
+            if (dp->dp_Arg1)        /* else the root: it has none */
             {
-                res1 = emucall1(dp->dp_Type == ACTION_PARENT ? EMU_CALL_DOS_PARENTDIR : EMU_CALL_DOS_DUPLOCK, dp->dp_Arg1);
+                res1 = emucall1(EMU_CALL_DOS_PARENTDIR, dp->dp_Arg1);
                 if (!res1)
                     res2 = emucall1(EMU_CALL_DOS_LASTERROR, 0);
             }
@@ -798,14 +818,14 @@ static VOID lxa_dos_fs_packet(struct DosPacket *dp)
             struct FileInfoBlock *fib = (struct FileInfoBlock *)BADDR(dp->dp_Arg2);
             BOOL next = dp->dp_Type == ACTION_EXAMINE_NEXT;
 
-            if (dp->dp_Arg1 && fib && emucall2(next ? EMU_CALL_DOS_EXNEXT : EMU_CALL_DOS_EXAMINE, dp->dp_Arg1, (ULONG)fib))
+            if (fib && emucall2(next ? EMU_CALL_DOS_EXNEXT : EMU_CALL_DOS_EXAMINE, (ULONG)lxa_dos_packet_lock(dp->dp_Arg1), (ULONG)fib))
             {
                 lxa_dos_fib_bstr((char *)fib->fib_FileName, sizeof(fib->fib_FileName));
                 lxa_dos_fib_bstr((char *)fib->fib_Comment, sizeof(fib->fib_Comment));
                 res1 = DOSTRUE;
             }
             else
-                res2 = next && dp->dp_Arg1 && fib ? ERROR_NO_MORE_ENTRIES : ERROR_OBJECT_NOT_FOUND;
+                res2 = next && fib ? ERROR_NO_MORE_ENTRIES : ERROR_OBJECT_NOT_FOUND;
             break;
         }
 
@@ -875,18 +895,15 @@ static VOID lxa_dos_fs_packet(struct DosPacket *dp)
         }
 
         case ACTION_INFO:
-            if (dp->dp_Arg1 && dp->dp_Arg2 && emucall2(EMU_CALL_DOS_INFO, dp->dp_Arg1, (ULONG)BADDR(dp->dp_Arg2)))
+        case ACTION_DISK_INFO:
+        {
+            BOOL disk = dp->dp_Type == ACTION_DISK_INFO;
+            BPTR id = disk ? dp->dp_Arg1 : dp->dp_Arg2;
+
+            if (id && emucall2(EMU_CALL_DOS_INFO, (ULONG)lxa_dos_packet_lock(disk ? 0 : dp->dp_Arg1), (ULONG)BADDR(id)))
                 res1 = DOSTRUE;
             else
                 res2 = ERROR_OBJECT_NOT_FOUND;
-            break;
-
-        case ACTION_DISK_INFO:
-        {
-            BPTR l = Lock((STRPTR)"SYS:", SHARED_LOCK);
-            res1 = l ? Info(l, (struct InfoData *)BADDR(dp->dp_Arg1)) : DOSFALSE;
-            if (l)
-                UnLock(l);
             break;
         }
 

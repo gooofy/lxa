@@ -2706,8 +2706,8 @@ int _dos_examine(uint32_t lock_id, uint32_t fib68k)
         m68k_write_memory_8(fib68k + i, 0);
     }
     
-    /* Get the filename from the path; the root of a volume is examined as
-     * ST_ROOT named after the volume (as on AmigaOS) */
+    /* Get the filename from the path; the root of a volume is
+     * named after the volume (as on AmigaOS) */
     char volname[108];
     bool is_root = S_ISDIR(st.st_mode) && vfs_volume_root_name(lock->linux_path, volname, sizeof(volname));
     const char *filename = strrchr(lock->linux_path, '/');
@@ -2718,9 +2718,9 @@ int _dos_examine(uint32_t lock_id, uint32_t fib68k)
     /* Fill the FileInfoBlock */
     m68k_write_memory_32(fib68k + FIB_fib_DiskKey, (uint32_t)st.st_ino);
     
-    /* the RAM handler calls its root an ordinary directory (AmigaOS 3.1,
-     * probe dos/fspacket) */
-    int32_t type = is_root && strcmp(volname, "Ram Disk") ? ST_ROOT : S_ISDIR(st.st_mode) ? ST_USERDIR : ST_FILE;
+    /* a volume's root is an ordinary directory too, not ST_ROOT: so say 3.1's
+     * RAM handler and its disk file system (probe dos/fspacket) */
+    int32_t type = S_ISDIR(st.st_mode) ? ST_USERDIR : ST_FILE;
     m68k_write_memory_32(fib68k + FIB_fib_DirEntryType, type);
     m68k_write_memory_32(fib68k + FIB_fib_EntryType, type);
     

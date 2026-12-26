@@ -17,7 +17,6 @@ SameLock() = TRUE
 PARENT of the file = non-zero
 is the directory = TRUE
 PARENT of the root = 0, error 0
-FREE_LOCK 0 = DOSTRUE
 -- examine
 EXAMINE_OBJECT file = DOSTRUE
 name = 5 "alpha"
@@ -65,6 +64,28 @@ reply to packet = 3
   dp_Link and ln_Name kept = TRUE
 no more replies = TRUE
 IoErr() after a packet of one's own = 77
+-- lock 0
+FREE_LOCK = DOSTRUE
+PARENT = 0, error 0
+COPY_DIR = non-zero
+  PARENT of it = 0, error 0
+LOCATE_OBJECT "" = non-zero
+LOCATE_OBJECT "/nothing" = 0, error 205
+EXAMINE_OBJECT = DOSTRUE
+  it has a name = TRUE
+  type = 2
+EXAMINE_NEXT = DOSTRUE
+EXAMINE_NEXT after the last one = 0, error 232
+INFO = DOSTRUE
+  id_DiskState = 82
+-- SYS:
+EXAMINE_OBJECT root = DOSTRUE
+type = 2
+Examine() = TRUE
+type = 2
+EXAMINE_OBJECT file = DOSTRUE
+EXAMINE_NEXT file = 0, error 232
+and again = 0, error 232
 -- files
 FINDINPUT, no such file = 0, error 205
 FINDINPUT of a directory = 0, error 212
