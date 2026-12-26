@@ -358,8 +358,10 @@
 /* Phase 276: -> d0=bytes to leave free before the first process, so that its
  * addresses differ from those in another lxa */
 #define EMU_CALL_ADDRESS_OFFSET      5207
+/* Phase 261: d1=interrupt server that this task has added; after a crash lxa
+ * looks whether anybody can still be woken */
+#define EMU_CALL_INT_SERVER          5212
 /* Phase 261: the host's clipboard, for unit 0 of clipboard.device (lxa_clip.h) */
-#define EMU_CALL_INT_SERVER          5212  /* d1=interrupt server that this task has added */
 #define EMU_CALL_CLIP_ENABLED        5208  /* -> d0=1 if there is one to share */
 #define EMU_CALL_CLIP_PUT            5209  /* d1=clip, d2=size: the newest is an Amiga program's; d1=0: a post */
 #define EMU_CALL_CLIP_CHECK          5210  /* -> d0=size of a new clip of the host, or 0 */

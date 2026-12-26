@@ -270,10 +270,11 @@ static bool has_interrupt_servers(uint32_t sysbase)
 
     for (size_t i = 0; i < sizeof(chains) / sizeof(chains[0]); i++)
     {
+        int guard = 0;      /* the program may have damaged the list */
         uint32_t node = m68k_read_memory_32(m68k_read_memory_32(sysbase + EXECBASE_INTVECTS + 12 * chains[i]));
         uint32_t next;
 
-        for (; (next = m68k_read_memory_32(node)); node = next)
+        for (; (next = m68k_read_memory_32(node)) && guard < 1024; node = next, guard++)
             if (!is_of_held_task(node))
                 return true;
     }
@@ -297,7 +298,7 @@ static bool can_wake_up(void)
     if ((display_available() && display_in_use()) || clip_watched())
         return true;
     for (int i = 0; i < MAX_TIMER_REQUESTS; i++)
-        if (g_timer_queue[i].in_use && !lxa_is_held_task(g_timer_queue[i].task))
+        if (g_timer_queue[i].in_use && !lxa_is_held_task(g_timer_queue[i].wakes))
             return true;
     for (int i = 0; i < MAX_NOTIFY_REQUESTS; i++)
         if (g_notify_requests[i].in_use)

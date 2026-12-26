@@ -213,6 +213,12 @@ class CliTest(unittest.TestCase):
         self.tool()
         self.fails(7, b"", "clitool", "crashed-helper-server")
 
+    def test_a_crash_beside_a_timer(self):
+        """Its request is sent again by a software interrupt, whichever task
+        is the current one then."""
+        self.tool()
+        self.fails(7, b"", "clitool", "crashed-helper-timer")
+
     def test_the_interrupt_server_of_a_crashed_task(self):
         """It still runs, but nobody waits for it."""
         self.tool()

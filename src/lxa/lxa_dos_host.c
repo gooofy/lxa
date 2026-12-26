@@ -29,6 +29,16 @@ static uint64_t _timer_get_time_us(void)
     return vclock_now_us();
 }
 
+/* The task that the reply to a request signals; 0 when a software interrupt or
+ * nothing follows. */
+static uint32_t woken_by_reply(uint32_t ioreq)
+{
+    uint32_t port = m68k_read_memory_32(ioreq + MN_REPLYPORT);
+
+    return port && (m68k_read_memory_8(port + MP_FLAGS) & PF_ACTION) == PA_SIGNAL
+         ? m68k_read_memory_32(port + MP_SIGTASK) : 0;
+}
+
 /* Add a timer request to the queue.
  * The delay is specified as seconds + microseconds from NOW.
  */
@@ -47,7 +57,7 @@ bool _timer_add_request(uint32_t ioreq_ptr, uint32_t delay_secs, uint32_t delay_
             g_timer_queue[i].in_use = true;
             g_timer_queue[i].expired = false;
             g_timer_queue[i].ioreq_ptr = ioreq_ptr;
-            g_timer_queue[i].task = m68k_read_memory_32(m68k_read_memory_32(4) + EXECBASE_THISTASK);
+            g_timer_queue[i].wakes = woken_by_reply(ioreq_ptr);
             g_timer_queue[i].wake_time_us = wake_time_us;
             return true;
         }

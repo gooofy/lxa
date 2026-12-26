@@ -187,6 +187,13 @@
 #define EXECBASE_TASKREADY   406
 #define EXECBASE_TASKWAIT    420
 
+/* struct Message and struct MsgPort */
+#define MN_REPLYPORT         14
+#define MP_FLAGS             14
+#define PF_ACTION            3
+#define PA_SIGNAL            0
+#define MP_SIGTASK           16
+
 /* Interrupt flags */
 #define INTENA_MASTER 0x4000
 #define INTENA_VBLANK 0x0020
@@ -293,7 +300,7 @@ typedef struct timer_request_s {
     bool in_use;
     bool expired;
     uint32_t ioreq_ptr;
-    uint32_t task;              /* that has sent it */
+    uint32_t wakes;             /* the task its reply signals, or 0 */
     uint64_t wake_time_us;
 } timer_request_t;
 

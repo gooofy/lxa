@@ -4,6 +4,7 @@
  */
 #include <exec/types.h>
 #include <devices/clipboard.h>
+#include <devices/timer.h>
 #include <utility/hooks.h>
 #include <dos/dos.h>
 #include <dos/dosextens.h>
@@ -116,6 +117,26 @@ static LONG frame(void)
     if (++s_frames == 100)
         Signal(s_task, SIGBREAKF_CTRL_F);
     return 0;
+}
+
+/* a software interrupt that sends a timer request again, and signals its task
+ * after three seconds */
+static struct MsgPort s_port;
+static struct timerequest s_timer;
+
+static void next_tenth(void)
+{
+    static LONG tenths;
+
+    GetMsg(&s_port);
+    if (++tenths == 30)
+        Signal(s_task, SIGBREAKF_CTRL_F);
+    else
+    {
+        s_timer.tr_time.tv_secs = 0;
+        s_timer.tr_time.tv_micro = 100000;
+        SendIO((struct IORequest *)&s_timer);
+    }
 }
 
 /* a task that crashes; the server it has added goes on */
@@ -243,6 +264,32 @@ int main(int argc, char **argv)
         if (CreateNewProc(tags))
             Wait(SIGBREAKF_CTRL_F);
         RemIntServer(INTB_VERTB, &server);
+        return 7;
+    }
+    if (!strcmp(deed, "crashed-helper-timer"))  /* a software interrupt will */
+    {
+        static struct TagItem tags[] = {{NP_Entry, (ULONG)crash}, {NP_Name, (ULONG)"helper"}, {TAG_DONE, 0}};
+        static struct Interrupt soft;
+
+        s_task = FindTask(NULL);
+        soft.is_Node.ln_Type = NT_INTERRUPT;
+        soft.is_Code = (void (*)())next_tenth;
+        s_port.mp_Node.ln_Type = NT_MSGPORT;
+        s_port.mp_Flags = PA_SOFTINT;
+        s_port.mp_SoftInt = &soft;
+        s_port.mp_MsgList.lh_Head = (struct Node *)&s_port.mp_MsgList.lh_Tail;
+        s_port.mp_MsgList.lh_TailPred = (struct Node *)&s_port.mp_MsgList.lh_Head;
+        s_timer.tr_node.io_Message.mn_ReplyPort = &s_port;
+        s_timer.tr_node.io_Message.mn_Length = sizeof(s_timer);
+        if (OpenDevice((STRPTR)"timer.device", UNIT_MICROHZ, (struct IORequest *)&s_timer, 0) != 0)
+            return 20;
+        s_timer.tr_node.io_Command = TR_ADDREQUEST;
+        s_timer.tr_time.tv_micro = 100000;
+        SendIO((struct IORequest *)&s_timer);
+        if (!CreateNewProc(tags))
+            return 20;
+        Wait(SIGBREAKF_CTRL_F);
+        CloseDevice((struct IORequest *)&s_timer);
         return 7;
     }
     if (!strcmp(deed, "crashed-helpers-server"))    /* nobody will wake this one */
