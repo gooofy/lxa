@@ -26,10 +26,11 @@ RAWKEY_MAP = {}
 def boot(scn, tmp, app_dir, build):
     """A new emulator set up for the scenario, for `launch` and `restart`.
     `app_dir` is the host directory of the app (the private copy when
-    writable)."""
-    lxa = Lxa(build=build)
+    writable).  SYS: and RAM: are kept in `tmp`: a restart finds the files
+    of the runs before it, as on the reference, which goes on running."""
+    lxa = Lxa(build=build, home=os.path.join(tmp, "home"))
     try:
-        if scn.profile == "rtg":
+        if scn.profile == "rtg" and lxa.first_session:
             lxa.screenmode_prefs(*RTG_WB_MODE)
         fonts = scn.lxa_fonts_dir()
         if fonts:
@@ -44,7 +45,7 @@ def boot(scn, tmp, app_dir, build):
             if not os.path.isdir(scn.wb31_dir()):
                 raise RuntimeError("wb31: %s missing (build the reference system)" % scn.wb31_dir())
             lxa.assign("WB31", scn.wb31_dir())
-        for f in scn.prefs_files():
+        for f in scn.prefs_files() if lxa.first_session else []:
             # ENV:Sys/*.prefs - applied by C:IPrefs when the program boots
             lxa.install_prefs(os.path.join(scn.prefs_dir(), f))
         if scn.writable:

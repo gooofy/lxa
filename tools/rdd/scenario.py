@@ -77,10 +77,16 @@ A scenario is one YAML file, executed unchanged on both backends:
                                         # the program as quit does if it still
                                         # runs, then launch it again with the
                                         # same files, assigns and arguments.
-                                        # The files in the app directory stay;
-                                        # RAM: (with T: and ENV:) does not
-                                        # survive on lxa, so what must survive
-                                        # belongs in the app directory.
+                                        # Nothing is switched off: the files
+                                        # in the app directory, SYS: (S:,
+                                        # LIBS:, ENVARC: ...) and RAM: (T:,
+                                        # ENV:) stay on both sides; the next
+                                        # scenario run starts afresh.  Only
+                                        # the reference also keeps what the
+                                        # program left in memory (assigns it
+                                        # made, resident tasks, open screens,
+                                        # the clipboard): on lxa the emulator
+                                        # starts anew.
                                         # wait_output then sees the new run
                                         # only; snapshots keep all output
       # - trace: "graphics.library:Text,Move;dos.library:*"

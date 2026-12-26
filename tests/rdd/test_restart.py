@@ -238,6 +238,30 @@ class Restart(Base):
         records = json.loads(self.read(out, "after/meta.json"))["app_files"]
         self.assertEqual(records[0]["sha256"], hashlib.sha256(SEED_DATA).hexdigest())
 
+    def test_restart_keeps_sys_and_ram(self):
+        # the reference goes on running: what the first run left in S:,
+        # ENVARC:, LIBS:, ENV:, T: and RAM: is there for the second
+        for d in ("S:", "ENVARC:", "LIBS:", "ENV:", "T:", "RAM:"):
+            with self.subTest(d):
+                # MakeDir says nothing when it made the drawer
+                scn = self.scn("[launch, restart, {wait_output: already exists}, {frames: 25}, "
+                               "{snapshot: {name: s, screen: false}}]",
+                               program=os.path.join(C_DIR, "MakeDir"), args=d + "kept")
+                # the second scenario run is a first start again
+                for _ in range(2):
+                    result, out = self.run_lxa(scn)
+                    self.assert_ok(result)
+                    self.assertEqual(self.read(out, "s/stdout.txt"), d + "kept already exists\n")
+
+    def test_restart_does_not_put_the_prefs_back(self):
+        # `prefs:` are installed once, before the first run
+        scn = self.scn("[launch, {wait_output: Deleted}, restart, {wait_output: No file}]",
+                       program=os.path.join(C_DIR, "Delete"), args="ENV:Sys/#?.prefs")
+        with open(scn.path, "a") as f:
+            f.write("prefs: tests/prefs/fontpal\n")
+        result, _ = self.run_lxa(Scenario(scn.path))
+        self.assert_ok(result)
+
     def test_output_and_exit_status_across_restart(self):
         scn = self.scn("[launch, {wait_output: Deleted}, restart, {wait_output: No file}, {frames: 25}, "
                        "{snapshot: {name: after, screen: false}}]",
