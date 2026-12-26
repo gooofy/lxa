@@ -184,9 +184,9 @@ From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-wor
 **Class**: Compatibility. Objective: every app of the set has a workflow scenario, and their shared failures order the remaining work.
 - [x] Install PageStream and Professional Page and write their manifests: PageStream 2.1 (instead of 3) and Professional Page 4.0a, with startup goldens. PageStream 2 equals 3.1.
 - [ ] Professional Page 4 startup (golden `ProfessionalPage4/app-professionalpage4`): asl's screen mode requester gives the "Colors:" number 64 instead of 48 pixels, so the slider starts 16 pixels too far right; the program's two windows on its own screen carry WFLG_VISITOR, on 3.1 they do not; the inner bevel of the tool box's preview frame (134 pixels) stands one pixel too far right.
-- [ ] Workflow scenarios for the other eleven apps, built on the reference first, with a cross-check of each saved format.
+- [x] Workflow scenarios for the other eleven apps, built on the reference first, with a cross-check of each saved format.
   - [x] Programming languages: `cluster2`, `aztecc`, `oberon`, `gfabasic`, `amigabasic` and the cross-checks `*-refsource` in `tests/scenarios/workflows/`. All complete and repeat on 3.1; not promoted yet.
-  - [ ] Word processing, painting and DTP.
+  - [x] Word processing, painting and DTP: `finalwriter`, `prowrite`, `beckertext2`, `dpaint5`, `pagestream2`, `professionalpage4` and their `*-refsource`. All complete and repeat on 3.1; not promoted yet.
 - [ ] What stops the language workflows on lxa (Cluster 2 equals 3.1 throughout):
   - [ ] `Signal()` and `RemTask()` ignore tasks whose `ln_Type` is not NT_TASK or NT_PROCESS; AmigaBASIC adds its tasks with type 0 and then hears neither keys nor menus.
   - [ ] AmigaBASIC, once its tasks get their signals (tried in an uncommitted copy): text typed into the string gadget of its Save requester does not arrive, so it saves nothing, and the menu bar stays on the screen after a choice.
@@ -194,6 +194,16 @@ From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-wor
   - [ ] (Phase 258) asl's file requester is a sketch: no directory listing, no pattern, Volumes and Parent, and the File field is not active, so Oberon's Save as never ends.
   - [ ] GFA-BASIC quits with a bus error after it ran a program: it calls `CloseDevice(NULL)`, on 3.1 with its output window's console request. Find out where the pointer gets lost.
   - [ ] Pixels: a window with a depth gadget and no title has its contents one line too high and no inner bottom line (GFA-BASIC); a program's own border arrows stay blue in an inactive window (Oberon).
+- [ ] What the writing and graphics workflows show on lxa. All but Deluxe Paint V reach the end; PageStream 2 and Professional Page 4 save the same files as 3.1 (apart from the pointers and times that the scenarios leave out):
+  - [ ] (Phase 258) Deluxe Paint V stops at Save: the File field of asl's file requester is not active. With the field clicked, lxa loads the picture 3.1 saved without a wrong pixel.
+  - [ ] (Phase 256) `SA_Colors` is ignored: Final Writer's screen keeps the Workbench colours, and its text is black on black.
+  - [ ] Intuition's own drawing (title, frame, border gadgets) is cut by the clip region a program installed in the window's layer; on 3.1 it is not (tried with a small program on both). ProWrite keeps such a region: its title stays "Untitled #1" and its scroll bars never change. The rest of a closed requester that stays in its tool bar may have the same cause.
+  - [ ] ProWrite saves another number for topaz (9 instead of 12, in FONT and PARA) and 0x20 instead of 0x80 in three flag bytes. Find out where it gets them.
+  - [ ] Directory listings come in the host's order (`readdir()`), which differs from file system to file system. BeckerText II takes the first printer driver of its drawer, "Generic / Bildschirmtreiber" on 3.1, "NEC Pinwriter" on lxa, and saves its name.
+  - [ ] Professional Page 4: the page area lies on grey (pen 3) on 3.1 and is white on lxa, with the shadows of the closed requesters: lxa clears bitplane 1 there, 3.1 leaves it alone. Its file requesters list `CWD:`, `HOME:` and `SYS:` as drives.
+  - [ ] PageStream 2: the borders of its inactive document window lose their gadgets and frame, the knobs of the scroll bars are far too small after loading a document, and the tool box has a blue frame instead of a black one.
+  - [ ] BeckerText II: after loading a document the ruler's numbers are bold (200 pixels; the style of the bold text is left set), and 3 pixels differ at the size gadget.
+  - [ ] Final Writer: 11 gadgets lack GFLG_IMAGEDISABLE, and the document has other bytes than 3.1's in 16 places behind names and in list nodes, memory the program seems never to set.
 - [ ] Triage and cluster the failures; create phases from 290 on, ordered by the number of workflows blocked (or move 253, 254, 258 or 270 up where they own the cause).
 - [ ] Gate: every app has a workflow golden (disabled ones name their phase) and `apps/compat.yaml` shows workflow coverage for all twelve.
 
