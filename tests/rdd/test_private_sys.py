@@ -1,6 +1,8 @@
 """pylxa's SYS: is private: what a program writes, replaces or deletes there
 never reaches the checked-in share/lxa/System or the build tree, and the next
 run is a first start."""
+import contextlib
+import io
 import os
 import shutil
 import sys
@@ -35,15 +37,63 @@ class PrivateSys(unittest.TestCase):
                 if src.endswith("/a"):      # deleted after the directory was read
                     os.unlink(src)
                 return copy2(src, dst, **kw)
-            with mock.patch.object(pylxa.shutil, "copy2", slow_copy):
-                pylxa.copy_built(source, to)
+            err = io.StringIO()
+            with mock.patch.object(pylxa.shutil, "copy2", slow_copy), contextlib.redirect_stderr(err):
+                pylxa.copy_samples(source, to)
+            self.assertIn(os.path.join(source, "a"), err.getvalue())
+            self.assertNotIn(os.path.join(source, "b"), err.getvalue())
             found = sorted(os.path.relpath(os.path.join(p, n), to) for p, _, names in os.walk(to) for n in names)
             if os.geteuid():
                 self.assertEqual(found, ["b", "sub/c"])
             self.assertTrue(os.access(os.path.join(to, "b"), os.X_OK))
             with mock.patch.object(pylxa.shutil, "copy2", side_effect=OSError(28, "No space left on device")), \
                     self.assertRaises(OSError):
-                pylxa.copy_built(source, to)
+                pylxa.copy_samples(source, to)
+
+    @unittest.skipIf(os.geteuid() == 0, "root may read everything")
+    def test_a_directory_of_samples_that_cannot_be_listed(self):
+        with tempfile.TemporaryDirectory() as d:
+            source, to = os.path.join(d, "source"), os.path.join(d, "to")
+            for name in ("shut", "real"):
+                os.makedirs(os.path.join(source, name))
+                with open(os.path.join(source, name, "f"), "w"):
+                    pass
+            os.symlink("real", os.path.join(source, "link"))
+            os.chmod(os.path.join(source, "shut"), 0)
+            self.addCleanup(lambda: os.path.isdir(source) and os.chmod(os.path.join(source, "shut"), 0o755))
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                pylxa.copy_samples(source, to)
+            os.chmod(os.path.join(source, "shut"), 0o755)
+            self.assertIn(os.path.join(source, "shut"), err.getvalue())
+            self.assertTrue(os.path.isfile(os.path.join(to, "link", "f")))
+            with mock.patch.object(pylxa.os, "scandir", side_effect=OSError(5, "Input/output error")), \
+                    self.assertRaises(OSError):
+                pylxa.copy_samples(source, to)
+
+    @unittest.skipIf(os.geteuid() == 0, "root may read everything")
+    def test_no_session_without_a_part_of_the_system(self):
+        """Libraries and commands do not change under a test: one that cannot
+        be copied must stop the session, not make lxa look incomplete."""
+        for shut in ("target/sys/Libs/asl.library", "target/sys/Rexxc", "target/sys/C/List", "System/S", "System/Fonts"):
+            with self.subTest(shut), tempfile.TemporaryDirectory() as d:
+                target = os.path.join(d, "target")
+                shutil.copytree(os.path.join(BUILD, "target", "sys"), os.path.join(target, "sys"),
+                                ignore=shutil.ignore_patterns("regina", "CMakeFiles"))
+                os.makedirs(os.path.join(target, "samples", "Samples"))
+                system = os.path.join(d, "System")
+                shutil.copytree(os.path.join(ROOT, "share", "lxa", "System"), system)
+                os.makedirs(os.path.join(system, "Fonts"), exist_ok=True)
+                lxa = Lxa.__new__(Lxa)      # only the copying
+                lxa.build = d
+                path = os.path.join(d, shut)
+                mode = os.stat(path).st_mode
+                os.chmod(path, 0)
+                try:
+                    with self.assertRaises((OSError, shutil.Error)):
+                        lxa._make_sys(os.path.join(d, "SYS"), system, None, os.path.join(d, "BUILT"))
+                finally:
+                    os.chmod(path, mode)
 
     def test_a_program_writes_to_its_own_s(self):
         with tempfile.TemporaryDirectory() as d:

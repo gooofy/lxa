@@ -18,6 +18,7 @@ import ctypes
 import os
 import shutil
 import struct
+import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -66,11 +67,16 @@ def _find(build, *parts):
     return p if os.path.exists(p) else None
 
 
-def copy_built(source, to):
-    """Copy a directory of the build tree.  Test programs that a GTest driver
+def copy_samples(source, to):
+    """Copy the test programs of the build tree.  Those that a GTest driver
     runs there make and delete files at the same time: what is gone or cannot
-    be read when its turn comes is one of those."""
-    for directory, _, files in os.walk(source):
+    be read when its turn comes is one of those, and is named on stderr."""
+    def left_out(error):
+        if not isinstance(error, (FileNotFoundError, PermissionError)):
+            raise error
+        print("pylxa: not copied: %s" % error, file=sys.stderr)
+
+    for directory, _, files in os.walk(source, onerror=left_out, followlinks=True):
         target = os.path.normpath(os.path.join(to, os.path.relpath(directory, source)))
         os.makedirs(target, exist_ok=True)
         for name in files:
@@ -79,7 +85,8 @@ def copy_built(source, to):
             path = os.path.join(target, name)
             try:
                 shutil.copy2(os.path.join(directory, name), path)
-            except (FileNotFoundError, PermissionError):
+            except OSError as error:
+                left_out(error)
                 if os.path.lexists(path):
                     os.unlink(path)
 
@@ -185,9 +192,11 @@ class Lxa:
 
         def copy(source, to):
             if os.path.isdir(source):
-                copy_built(source, to)
+                shutil.copytree(source, to, dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.d"))
 
-        copy(os.path.join(target, "samples", "Samples"), samples)
+        source = os.path.join(target, "samples", "Samples")
+        if os.path.isdir(source):
+            copy_samples(source, samples)
         copies = {"S": [os.path.join(system, "S")], "Fonts": [os.path.join(system, "Fonts")]}
         for name in ("C", "System", "Rexxc"):
             copies[name] = [os.path.join(sysbuild, name)]
