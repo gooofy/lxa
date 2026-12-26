@@ -12,8 +12,9 @@
 /* is there a host clipboard to share? */
 bool clip_enabled(void);
 
-/* SDL says that the host's clipboard has changed, maybe by lxa itself */
-void clip_host_changed(void);
+/* Does a program with a change hook wait for the host's next clip, and can it
+ * come? */
+bool clip_watched(void);
 
 /* A clip of an Amiga program is the newest now: its text goes to the host.
  * Address 0: its data is not known yet (CBD_POST). */

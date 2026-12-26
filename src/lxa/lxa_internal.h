@@ -293,6 +293,7 @@ typedef struct timer_request_s {
     bool in_use;
     bool expired;
     uint32_t ioreq_ptr;
+    uint32_t task;              /* that has sent it */
     uint64_t wake_time_us;
 } timer_request_t;
 

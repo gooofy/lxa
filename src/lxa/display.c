@@ -27,6 +27,7 @@
 #include "display.h"
 #include "config.h"
 #include "lxa_clip.h"
+#include "lxa_hostclip.h"
 #include "rootless_layout.h"
 #include "screen_view.h"
 #include "lxa_ndk_offsets.h"
@@ -2228,7 +2229,7 @@ bool display_poll_events(void)
                 return true;
 
             case SDL_CLIPBOARDUPDATE:
-                clip_host_changed();
+                hostclip_changed();
                 break;
 
             case SDL_RENDER_TARGETS_RESET:      /* what is in textures drawn into is lost */
@@ -2240,6 +2241,8 @@ bool display_poll_events(void)
                 break;
 
             case SDL_WINDOWEVENT:
+                if (clip_enabled())
+                    hostclip_window(event.window.windowID);
                 g_view.redraw = true;       /* uncovered, for one */
                 if (event.window.event == SDL_WINDOWEVENT_CLOSE)
                 {

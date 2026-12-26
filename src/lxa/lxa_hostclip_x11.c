@@ -1,0 +1,328 @@
+/*
+ * lxa_hostclip_x11.c - the host's clipboard on X11 (Phase 261), see
+ * lxa_hostclip.c.  The selection CLIPBOARD as in the Inter-Client
+ * Communication Conventions Manual, chapter 2.
+ *
+ * On a connection of its own, opened when an Amiga program first uses the
+ * clipboard.  The XFIXES extension tells of every new owner, also of one that
+ * copies again.  libxcb is loaded at run time: without it, or built without
+ * its headers, Amiga programs do not see the host's clips.
+ */
+
+#include "lxa_internal.h"
+
+#include "lxa_hostclip.h"
+
+#if defined(SDL2_FOUND) && defined(HAVE_XCB)
+
+#include <dlfcn.h>
+#include <xcb/xcb.h>
+#include <xcb/xfixes.h>
+
+#define ANSWERS         8       /* properties, used in turn */
+#define PUT_MS          200     /* for the server to tell of lxa's own clip */
+
+/* the functions of libxcb and libxcb-xfixes used here */
+#define XCB(x) \
+    x(xcb_connect) x(xcb_connection_has_error) x(xcb_disconnect) x(xcb_flush) x(xcb_generate_id) \
+    x(xcb_get_setup) x(xcb_setup_roots_iterator) x(xcb_get_file_descriptor) x(xcb_poll_for_event) \
+    x(xcb_get_extension_data) x(xcb_intern_atom) x(xcb_intern_atom_reply) x(xcb_create_window) \
+    x(xcb_get_selection_owner) x(xcb_get_selection_owner_reply) x(xcb_convert_selection) \
+    x(xcb_get_property) x(xcb_get_property_reply) x(xcb_get_property_value) \
+    x(xcb_get_property_value_length) x(xcb_delete_property)
+#define XFIXES(x) \
+    x(xcb_xfixes_query_version) x(xcb_xfixes_query_version_reply) x(xcb_xfixes_select_selection_input)
+#define DECLARE(name) static __typeof__(name) *p_##name;
+XCB(DECLARE)
+XFIXES(DECLARE)
+
+/* what may be asked for, the best first */
+static const char *const target_names[] = {"UTF8_STRING", "text/plain;charset=utf-8", "STRING"};
+#define TARGETS         3
+#define LATIN1          2
+
+static xcb_connection_t *s_x;
+static xcb_window_t s_window, s_own;    /* s_own: owns what SDL has put */
+static xcb_atom_t s_clipboard, s_incr, s_targets[TARGETS], s_answers[ANSWERS];
+static uint8_t s_owner_event;           /* number of XFIXES' event */
+static bool s_learn_own;
+
+static unsigned s_answer;               /* the property the answer goes to */
+static int s_target;
+static xcb_timestamp_t s_time;          /* of the clip asked for */
+static bool s_sent;                     /* the request for it */
+static bool s_parts;                    /* the answer comes in parts */
+
+static bool load(void *library, void *function, const char *name)
+{
+    *(void **)function = library ? dlsym(library, name) : NULL;
+    return *(void **)function != NULL;
+}
+
+static xcb_atom_t atom(const char *name)
+{
+    xcb_intern_atom_reply_t *r = p_xcb_intern_atom_reply(s_x, p_xcb_intern_atom(s_x, 0, strlen(name), name), NULL);
+    xcb_atom_t a = r ? r->atom : XCB_ATOM_NONE;
+
+    free(r);
+    return a;
+}
+
+static void ask(int target)
+{
+    s_target = target;
+    s_sent = true;
+    s_parts = false;
+    s_answer = (s_answer + 1) % ANSWERS;
+    p_xcb_delete_property(s_x, s_window, s_answers[s_answer]);
+    p_xcb_convert_selection(s_x, s_window, s_clipboard, s_targets[target], s_answers[s_answer], s_time);
+    p_xcb_flush(s_x);
+}
+
+static void new_clip(xcb_timestamp_t time)
+{
+    hostclip_asked();
+    s_time = time;
+    s_sent = false;
+}
+
+static bool open_connection(void)
+{
+    static bool tried;
+    void *xcb, *xfixes;
+    xcb_extension_t *extension;
+    const xcb_query_extension_reply_t *found;
+    xcb_xfixes_query_version_reply_t *version;
+    xcb_get_selection_owner_reply_t *owner;
+    const uint32_t events = XCB_EVENT_MASK_PROPERTY_CHANGE;
+    xcb_screen_t *screen;
+    bool ok = true;
+    char name[20];
+
+    if (tried)
+        return s_x && !p_xcb_connection_has_error(s_x);
+    tried = true;
+    xcb = dlopen("libxcb.so.1", RTLD_NOW);
+    xfixes = dlopen("libxcb-xfixes.so.0", RTLD_NOW);
+#define LOAD_XCB(name) ok = load(xcb, &p_##name, #name) && ok;
+#define LOAD_XFIXES(name) ok = load(xfixes, &p_##name, #name) && ok;
+    XCB(LOAD_XCB)
+    XFIXES(LOAD_XFIXES)
+    extension = xfixes ? dlsym(xfixes, "xcb_xfixes_id") : NULL;
+    if (!ok || !extension)
+    {
+        LPRINTF(LOG_WARNING, "clipboard: no libxcb and libxcb-xfixes: the host's clips cannot be read\n");
+        return false;
+    }
+
+    s_x = p_xcb_connect(NULL, NULL);
+    if (p_xcb_connection_has_error(s_x))
+        return false;
+    found = p_xcb_get_extension_data(s_x, extension);
+    version = p_xcb_xfixes_query_version_reply(s_x, p_xcb_xfixes_query_version(s_x, 1, 0), NULL);
+    if (!found || !found->present || !version)
+    {
+        LPRINTF(LOG_WARNING, "clipboard: the X server has no XFIXES: the host's clips cannot be read\n");
+        p_xcb_disconnect(s_x);
+        s_x = NULL;
+        return false;
+    }
+    free(version);
+    s_owner_event = found->first_event + XCB_XFIXES_SELECTION_NOTIFY;
+
+    s_clipboard = atom("CLIPBOARD");
+    s_incr = atom("INCR");
+    for (int i = 0; i < TARGETS; i++)
+        s_targets[i] = atom(target_names[i]);
+    for (int i = 0; i < ANSWERS; i++)
+    {
+        snprintf(name, sizeof(name), "LXA_CLIP_%d", i);
+        s_answers[i] = atom(name);
+    }
+    screen = p_xcb_setup_roots_iterator(p_xcb_get_setup(s_x)).data;
+    s_window = p_xcb_generate_id(s_x);
+    p_xcb_create_window(s_x, 0, s_window, screen->root, -10, -10, 1, 1, 0, XCB_WINDOW_CLASS_INPUT_ONLY,
+                        XCB_COPY_FROM_PARENT, XCB_CW_EVENT_MASK, &events);
+    p_xcb_xfixes_select_selection_input(s_x, s_window, s_clipboard,
+                                        XCB_XFIXES_SELECTION_EVENT_MASK_SET_SELECTION_OWNER |
+                                        XCB_XFIXES_SELECTION_EVENT_MASK_SELECTION_WINDOW_DESTROY |
+                                        XCB_XFIXES_SELECTION_EVENT_MASK_SELECTION_CLIENT_CLOSE);
+    owner = p_xcb_get_selection_owner_reply(s_x, p_xcb_get_selection_owner(s_x, s_clipboard), NULL);
+    if (owner && owner->owner != XCB_WINDOW_NONE)
+        new_clip(XCB_CURRENT_TIME);
+    free(owner);
+    return true;
+}
+
+static void add_latin1(const uint8_t *data, int size)
+{
+    for (int i = 0; i < size; i++)
+    {
+        uint8_t two[2] = {0xc0 | data[i] >> 6, 0x80 | (data[i] & 0x3f)};
+
+        if (!(data[i] < 0x80 ? hostclip_add(data + i, 1) : hostclip_add(two, 2)))
+            return;
+    }
+}
+
+/* some programs answer with what nobody has asked for */
+static bool is_text(const xcb_get_property_reply_t *r)
+{
+    for (int i = 0; i < TARGETS; i++)
+        if (r->type == s_targets[i] && r->format == 8)
+            return true;
+    return false;
+}
+
+static void next_target(void)
+{
+    if (s_target + 1 < TARGETS)
+        ask(s_target + 1);
+    else
+        hostclip_none();
+}
+
+/* the property has the answer, or a part of it */
+static void take_answer(void)
+{
+    /* at most four bytes more than will be taken; deleted when read to its
+     * end, which asks for the next part */
+    xcb_get_property_reply_t *r = p_xcb_get_property_reply(
+        s_x, p_xcb_get_property(s_x, 1, s_window, s_answers[s_answer], XCB_GET_PROPERTY_TYPE_ANY, 0,
+                                HOSTCLIP_MOST / 4 + 1), NULL);
+    int size = r ? p_xcb_get_property_value_length(r) : 0;
+    const uint8_t *data = r ? p_xcb_get_property_value(r) : NULL;
+
+    if (!r)
+        hostclip_none();
+    else if (r->type == XCB_ATOM_NONE && !s_parts)
+        next_target();
+    else if (r->type != s_incr && r->type != XCB_ATOM_NONE && !is_text(r))
+        hostclip_none();
+    else if (r->type == s_incr && !s_parts)
+        s_parts = true;
+    else if (size == 0)
+        hostclip_complete();
+    else
+    {
+        if (r->type == s_targets[LATIN1])
+            add_latin1(data, size);
+        else
+            hostclip_add(data, size);
+        if (hostclip_state() == HOSTCLIP_ASKED && !s_parts)
+            hostclip_complete();
+        if (r->bytes_after)
+            p_xcb_delete_property(s_x, s_window, s_answers[s_answer]);
+    }
+    free(r);
+    p_xcb_flush(s_x);
+}
+
+static void owner_changed(const xcb_xfixes_selection_notify_event_t *e)
+{
+    if (e->selection != s_clipboard)
+        return;
+    if (e->owner != XCB_WINDOW_NONE && s_learn_own)
+    {
+        s_own = e->owner;
+        s_learn_own = false;
+    }
+    if (e->owner == XCB_WINDOW_NONE || e->owner == s_own)
+        hostclip_none();
+    else
+        new_clip(e->timestamp);
+}
+
+static void x11_look(bool fetch)
+{
+    xcb_generic_event_t *event;
+
+    if (!open_connection())
+        return;
+    while ((event = p_xcb_poll_for_event(s_x)))
+    {
+        uint8_t type = event->response_type & 0x7f;
+
+        if (type == s_owner_event)
+            owner_changed((xcb_xfixes_selection_notify_event_t *)event);
+        else if (hostclip_state() != HOSTCLIP_ASKED || !s_sent)
+            ;       /* the late answer for an older clip */
+        else if (type == XCB_SELECTION_NOTIFY)
+        {
+            const xcb_selection_notify_event_t *e = (xcb_selection_notify_event_t *)event;
+
+            /* anything else is such an answer, too */
+            if (e->property == s_answers[s_answer])
+                take_answer();
+            else if (e->property == XCB_ATOM_NONE && e->target == s_targets[s_target] && e->time == s_time)
+                next_target();
+        }
+        else if (type == XCB_PROPERTY_NOTIFY)
+        {
+            const xcb_property_notify_event_t *e = (xcb_property_notify_event_t *)event;
+
+            if (s_parts && e->atom == s_answers[s_answer] && e->state == XCB_PROPERTY_NEW_VALUE)
+                take_answer();
+        }
+        free(event);
+    }
+    if (fetch && hostclip_state() == HOSTCLIP_ASKED && !s_sent)
+        ask(0);
+}
+
+static void x11_drop(void)
+{
+}
+
+static int x11_fd(void)
+{
+    return s_x ? p_xcb_get_file_descriptor(s_x) : -1;
+}
+
+static bool x11_put(const char *text)
+{
+    uint64_t end = hostclip_ms() + PUT_MS;
+
+    if (SDL_SetClipboardText(text) != 0)
+        return false;
+    SDL_PumpEvents();       /* sends it to the server */
+    for (s_learn_own = true; s_learn_own && x11_fd() >= 0 && hostclip_ms() < end; x11_look(false))
+        hostclip_wait(x11_fd(), 5);
+    s_learn_own = false;
+    return true;
+}
+
+const struct hostclip_system hostclip_x11 = {x11_look, x11_drop, x11_put, open_connection, x11_fd, NULL, true, false};
+
+#else
+
+static void no_look(bool fetch)
+{
+}
+
+static void no_drop(void)
+{
+}
+
+static bool no_put(const char *text)
+{
+#ifdef SDL2_FOUND
+    return SDL_SetClipboardText(text) == 0;
+#else
+    return false;
+#endif
+}
+
+static bool no_listens(void)
+{
+    return false;
+}
+
+static int no_fd(void)
+{
+    return -1;
+}
+
+const struct hostclip_system hostclip_x11 = {no_look, no_drop, no_put, no_listens, no_fd, NULL, false, false};
+
+#endif

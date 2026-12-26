@@ -107,6 +107,7 @@ struct ClipboardUnit {
     struct SatisfyMsg *cu_SatisfyMsg;   /* of the port cu_SatisfyMsgPort */
     struct MsgPort *cu_SatisfyMsgPort;
     BOOL    cu_SatisfySent;
+    BOOL    cu_Awaited;             /* cu_Writing, but only a reader waits for the post's data */
     struct List cu_Held;            /* requests waiting (not yet replied) */
 };
 
@@ -245,15 +246,15 @@ static void clipboard_notify_changehooks(struct ClipboardUnit *clip_unit,
     }
 }
 
-/* ask the poster for its data */
-static void clipboard_send_satisfy(struct ClipboardUnit *clip_unit)
+/* ask the poster for its data; FALSE: there is no memory for that */
+static BOOL clipboard_send_satisfy(struct ClipboardUnit *clip_unit)
 {
     struct MsgPort *port = clip_unit->cu_SatisfyPort;
     struct SatisfyMsg *msg = clip_unit->cu_SatisfyMsg;
     struct Node *n;
 
     if (clip_unit->cu_SatisfySent || !port)
-        return;
+        return TRUE;
 
     /* The message is not replied, and the poster may not have looked at the
      * last one yet: that one is brought up to date.  Another port gets a
@@ -262,7 +263,7 @@ static void clipboard_send_satisfy(struct ClipboardUnit *clip_unit)
     {
         msg = (struct SatisfyMsg *)AllocMem(sizeof(*msg), MEMF_PUBLIC | MEMF_CLEAR);
         if (!msg)
-            return;
+            return FALSE;
         clip_unit->cu_SatisfyMsg = msg;
         clip_unit->cu_SatisfyMsgPort = port;
     }
@@ -281,6 +282,7 @@ static void clipboard_send_satisfy(struct ClipboardUnit *clip_unit)
     clip_unit->cu_SatisfySent = TRUE;
     /* 3.1 calls the change hooks (CBD_POST) when it asks for the data */
     clipboard_notify_changehooks(clip_unit, CBD_POST, clip_unit->cu_PostID);
+    return TRUE;
 }
 
 static void clipboard_reply_request(struct IORequest *ioreq)
@@ -340,6 +342,7 @@ static void clipboard_commit(struct ClipboardUnit *clip_unit)
     clip_unit->cu_WriteAllocated = old_alloc;
     clip_unit->cu_WriteSize = 0;
     clip_unit->cu_Writing = FALSE;
+    clip_unit->cu_Awaited = FALSE;
 
     /* the post is satisfied (or superseded) */
     if (clip_unit->cu_PostActive && clip_unit->cu_WriteID >= clip_unit->cu_PostID)
@@ -370,8 +373,14 @@ static LONG clipboard_read(struct ClipboardUnit *clip_unit, struct IOClipReq *cl
 
     if (clip_unit->cu_PostActive && clipreq->io_ClipID >= clip_unit->cu_PostID)
     {
-        clipboard_send_satisfy(clip_unit);
+        if (!clipboard_send_satisfy(clip_unit))
+        {
+            clipreq->io_Actual = 0;
+            clipreq->io_Error = IOERR_NOCMD;
+            return CLIP_DONE;
+        }
         clip_unit->cu_Writing = TRUE;
+        clip_unit->cu_Awaited = TRUE;
         clip_unit->cu_WriteSize = 0;
         return CLIP_HOLD;
     }
@@ -431,6 +440,7 @@ static LONG clipboard_write(struct ClipboardUnit *clip_unit, struct IOClipReq *c
             return r;
     }
 
+    clip_unit->cu_Awaited = FALSE;
     clipreq->io_Actual = 0;
     required = offset + length;
     if (required > MAX_CLIP_SIZE || required < offset)
@@ -511,8 +521,10 @@ static void clipboard_take_host(struct ClipboardUnit *clip_unit)
         return;
 
     Forbid();
-    /* a negative count (see above) is no read in progress */
-    if (!clip_unit->cu_Writing && clip_unit->cu_Readers <= 0 && IsListEmpty(&clip_unit->cu_Held) &&
+    /* a negative count (see above) is no read in progress; a post whose data
+     * has not come, and nobody waits for it any more, is no write */
+    if ((!clip_unit->cu_Writing || clip_unit->cu_Awaited) && clip_unit->cu_Readers <= 0 &&
+        IsListEmpty(&clip_unit->cu_Held) &&
         (size = emucall0(EMU_CALL_CLIP_CHECK)) != 0)
     {
         if (clipboard_reserve_buffer(&clip_unit->cu_WriteData, &clip_unit->cu_WriteAllocated, size) != 0)

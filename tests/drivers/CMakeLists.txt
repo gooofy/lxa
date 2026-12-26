@@ -545,11 +545,17 @@ if(BUILD_GTESTS AND GTEST_FOUND)
         )
 
         # Phase 276: lxa on the command line (stdout, stderr, exit code)
-        add_test(
-            NAME cli_python
-            COMMAND ${Python3_EXECUTABLE} -m unittest discover -s ${CMAKE_SOURCE_DIR}/tests/cli
-        )
-        set_tests_properties(cli_python PROPERTIES
+        set(cli_python test_cli)
+        set(cli_clipboard_x11 test_clipboard.ClipboardTest)
+        set(cli_clipboard_wayland test_clipboard.WaylandTest test_clipboard.XwaylandTest)
+        foreach(name cli_python cli_clipboard_x11 cli_clipboard_wayland)
+            add_test(
+                NAME ${name}
+                COMMAND ${Python3_EXECUTABLE} -m unittest ${${name}}
+                WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/tests/cli
+            )
+        endforeach()
+        set_tests_properties(cli_python cli_clipboard_x11 cli_clipboard_wayland PROPERTIES
             TIMEOUT 180
             ENVIRONMENT "LXA_BUILD=${CMAKE_BINARY_DIR}"
         )

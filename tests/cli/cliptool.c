@@ -11,8 +11,10 @@
  *   ids U          CBD_CURRENTREADID, CBD_CURRENTWRITEID
  *   post U         CBD_POST                              ID error
  *   asked          the SatisfyMsg that has come          ID, or none
+ *   abort U        AbortIO() of a request held off       ID error
  *   hook U 0|1     CBD_CHANGEHOOK                        ok
  *   called         the hook's calls since the last time  command:ID ...
+ *   window         opens a window                        ok
  *   memory         AvailMem(MEMF_LARGEST)
  *
  * A request that is held off answers "held", and "done U" asks for it again.
@@ -22,15 +24,21 @@
 #include <dos/dos.h>
 #include <utility/hooks.h>
 #include <devices/clipboard.h>
+#include <intuition/intuition.h>
 #include <clib/exec_protos.h>
+#include <clib/intuition_protos.h>
 #include <clib/dos_protos.h>
 #include <inline/exec.h>
 #include <inline/dos.h>
+#include <inline/intuition.h>
 #include <stdlib.h>
 #include <string.h>
 
 extern struct ExecBase *SysBase;
 extern struct DosLibrary *DOSBase;
+
+struct IntuitionBase *IntuitionBase = NULL;
+static struct Window *window;
 
 #define UNITS 2
 #define MOST  2000
@@ -165,6 +173,11 @@ static void obey(char *command)
     }
     else if (!strcmp(command, "done"))
         answer(u, last == CMD_READ);
+    else if (!strcmp(command, "abort"))
+    {
+        AbortIO((struct IORequest *)req[u]);
+        answer(u, FALSE);
+    }
     else if (!strcmp(command, "size"))
         size(u);
     else if (!strcmp(command, "ids"))
@@ -209,6 +222,12 @@ static void obey(char *command)
         for (i = 0; i < n && i < 20; i++)
             say(i ? " %ld:%ld" : "%ld:%ld", calls[i].cmd, calls[i].id);
         say("\n", 0, 0);
+    }
+    else if (!strcmp(command, "window"))
+    {
+        IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 37);
+        window = OpenWindowTags(NULL, WA_Width, 300, WA_Height, 100, WA_Title, (ULONG)"cliptool", TAG_DONE);
+        say(window ? "ok\n" : "no\n", 0, 0);
     }
     else if (!strcmp(command, "memory"))
         say("%ld\n", AvailMem(MEMF_LARGEST), 0);
@@ -255,5 +274,7 @@ end:
         DeleteMsgPort(port[u]);
     }
     DeleteMsgPort(posts);
+    if (window)
+        CloseWindow(window);
     return 0;
 }

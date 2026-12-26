@@ -139,7 +139,10 @@ What to expect:
 - **Size**: a text of the host's that takes more than 1 MB on the Amiga is not taken; the Amiga keeps the clip it has, and lxa says so once.
 - **Privacy**: lxa reads the host's clipboard only when an Amiga program asks for the current clip, or while one has a change hook (`CBD_CHANGEHOOK`) on unit 0 and the clipboard has changed. The text is never written to a log.
 - **Deferred clips** (`CBD_POST`): the host cannot ask for the data later, so the program that posted a clip is asked for it at once.
-- A host program that does not answer holds lxa up for up to a second. On X11 a clip of lxa's is gone when lxa ends, unless a clipboard manager keeps it. On Wayland a program gets the clipboard only while one of its windows has the focus.
+- **A host program that is busy** and does not hand out its clip: the Amiga program waits for up to half a second, once for each clip, and keeps the clip it has. The new one is there as soon as the host program has answered and an Amiga program asks again. Asking never changes the host's clipboard.
+- **X11**: a clip of lxa's is gone when lxa ends, unless a clipboard manager keeps it. Needs libxcb and libxcb-xfixes at run time, and their headers to build; without them the Amiga's clips still go to the host, but not back.
+- **Wayland**: a program gets and sets the clipboard only while one of its windows has the focus. What an Amiga program copies while no window of lxa's has it does not reach the host. The compositor offers the same clip again when a window gets the focus, so a text copied a second time on the host is no new clip when a picture has been copied on the Amiga meanwhile. Where the compositor has no `wp_fifo_manager_v1` (niri 26.04 for one), SDL uses X11 through Xwayland if `DISPLAY` is set; that works, too. Needs the headers of libwayland-client to build.
+- **After a crash** of one of its tasks lxa ends when nothing can happen any more. A change hook on unit 0 keeps it running while the host's clipboard is shared, because the next copy on the host calls the hook. Ctrl-C ends it.
 
 #### [debug]
 
@@ -202,7 +205,7 @@ stdout carries only what the program writes to its output. What it writes to its
 A program can return these numbers itself; lxa's come with a `lxa:` line on stderr, except for the signals.
 
 - **Lost output**: when Linux cannot write (disk full, file too large), lxa says so. The program is told what AmigaOS 3.1 tells it, and 3.1's own `Type` returns 0 all the same, as a requester has told the user. So lxa turns a 0 into 125.
-- **Crashes**: a crashed task never ends, on AmigaOS neither; the others go on. lxa ends with 139 when the program itself has crashed. It also does when, after the crash of any task, nothing has happened for a second and nothing can: every task waits, with no timer, sound or file notification pending and no interrupt server of a program's own, and there is no window (or no display) in which the user could act. That is what becomes of a script when one of its commands crashes. A program that only waits for Ctrl-C is ended as well when a helper task of it has crashed.
+- **Crashes**: a crashed task never ends, on AmigaOS neither; the others go on. lxa ends with 139 when the program itself has crashed. It also does when, after the crash of any task, nothing has happened for a second and nothing can: every task waits, with no timer, sound or file notification pending and no interrupt server of a task that is still alive, no change hook that waits for the host's clipboard (see `[clipboard]`), and there is no window (or no display) in which the user could act. That is what becomes of a script when one of its commands crashes. A program that only waits for Ctrl-C is ended as well when a helper task of it has crashed.
 - **Alerts** (gurus) are reported on stderr; the program goes on.
 - **Missing libraries**: many programs only ask whether a library is there, so lxa names the ones that could not be opened only when the program returns 20 or more. In other cases look into the log: `grep "was not found" ~/.lxa/lxa.log`.
 

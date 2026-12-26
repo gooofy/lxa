@@ -4,6 +4,7 @@
 
 #include "lxa_internal.h"
 #include "lxa_cli.h"
+#include "lxa_clip.h"
 #include "lxa_vclock.h"
 
 #define TASK_STATE      15          /* tc_State */
@@ -293,10 +294,10 @@ static bool can_wake_up(void)
         return true;
     if (!is_list_empty(sysbase + EXECBASE_TASKREADY) || sound_busy() || has_interrupt_servers(sysbase))
         return true;
-    if (display_available() && display_in_use())
+    if ((display_available() && display_in_use()) || clip_watched())
         return true;
     for (int i = 0; i < MAX_TIMER_REQUESTS; i++)
-        if (g_timer_queue[i].in_use)
+        if (g_timer_queue[i].in_use && !lxa_is_held_task(g_timer_queue[i].task))
             return true;
     for (int i = 0; i < MAX_NOTIFY_REQUESTS; i++)
         if (g_notify_requests[i].in_use)

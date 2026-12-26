@@ -218,6 +218,11 @@ class CliTest(unittest.TestCase):
         self.tool()
         self.fails(139, b"helper crashed: divide by zero", "clitool", "crashed-helpers-server")
 
+    def test_a_crash_beside_a_clipboard_hook(self):
+        """No clipboard is shared here, so nothing calls the hook."""
+        self.tool()
+        self.fails(139, b"helper crashed: divide by zero", "clitool", "crashed-helper-hook")
+
     def test_a_crash_beside_a_window(self):
         """The program waits for its user, who can still act; without a
         display nobody can."""

@@ -47,6 +47,7 @@ bool _timer_add_request(uint32_t ioreq_ptr, uint32_t delay_secs, uint32_t delay_
             g_timer_queue[i].in_use = true;
             g_timer_queue[i].expired = false;
             g_timer_queue[i].ioreq_ptr = ioreq_ptr;
+            g_timer_queue[i].task = m68k_read_memory_32(m68k_read_memory_32(4) + EXECBASE_THISTASK);
             g_timer_queue[i].wake_time_us = wake_time_us;
             return true;
         }

@@ -3,6 +3,8 @@
  * the first argument.
  */
 #include <exec/types.h>
+#include <devices/clipboard.h>
+#include <utility/hooks.h>
 #include <dos/dos.h>
 #include <dos/dosextens.h>
 #include <dos/dostags.h>
@@ -133,6 +135,13 @@ static void crash_with_server(void)
     crash();
 }
 
+/* a change hook of clipboard.device */
+static ULONG clip_changed(void)
+{
+    Signal(s_task, SIGBREAKF_CTRL_F);
+    return 0;
+}
+
 static BPTR s_out;
 
 static void helper(void)
@@ -241,6 +250,23 @@ int main(int argc, char **argv)
         static struct TagItem tags[] = {{NP_Entry, (ULONG)crash_with_server}, {NP_Name, (ULONG)"helper"},
                                         {TAG_DONE, 0}};
 
+        if (CreateNewProc(tags))
+            Wait(SIGBREAKF_CTRL_F);
+        return 7;
+    }
+    if (!strcmp(deed, "crashed-helper-hook"))   /* a clip of the host may wake this one */
+    {
+        static struct TagItem tags[] = {{NP_Entry, (ULONG)crash}, {NP_Name, (ULONG)"helper"}, {TAG_DONE, 0}};
+        static struct Hook hook = {{NULL, NULL}, (ULONG (*)())clip_changed, NULL, NULL};
+        struct IOClipReq *req = (struct IOClipReq *)CreateIORequest(CreateMsgPort(), sizeof(*req));
+
+        s_task = FindTask(NULL);
+        if (!req || OpenDevice((STRPTR)"clipboard.device", 0, (struct IORequest *)req, 0) != 0)
+            return 20;
+        req->io_Command = CBD_CHANGEHOOK;
+        req->io_Data = (STRPTR)&hook;
+        req->io_Length = 1;
+        DoIO((struct IORequest *)req);
         if (CreateNewProc(tags))
             Wait(SIGBREAKF_CTRL_F);
         return 7;

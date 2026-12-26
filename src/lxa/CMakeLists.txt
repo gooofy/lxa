@@ -36,6 +36,9 @@ set(LXA_CORE_SOURCES
     lxa_cli.c
     lxa_clip.c
     lxa_ftxt.c
+    lxa_hostclip.c
+    lxa_hostclip_wayland.c
+    lxa_hostclip_x11.c
     lxa_custom.c
     lxa_cia.c
     lxa_paula.c
@@ -106,7 +109,21 @@ if(SDL2_FOUND)
     list(APPEND LXA_COMPILE_DEFINITIONS SDL2_FOUND)
 endif()
 
-set(LXA_SDL_LINK_LIBS)
+# The host's clipboard is read on X11 and Wayland with their own libraries,
+# loaded at run time (dlopen): only the headers are needed here, and without
+# them Amiga programs do not see the host's clips.
+include(CheckIncludeFile)
+check_include_file(xcb/xfixes.h HAVE_XCB)
+check_include_file(wayland-client.h HAVE_WAYLAND_CLIENT)
+foreach(header HAVE_XCB HAVE_WAYLAND_CLIENT)
+    if(${header})
+        list(APPEND LXA_COMPILE_DEFINITIONS ${header})
+    else()
+        message(STATUS "${header}: no, the host's clipboard cannot be read there")
+    endif()
+endforeach()
+
+set(LXA_SDL_LINK_LIBS ${CMAKE_DL_LIBS})
 if(SDL2_FOUND)
     # SDL2_LINK_LIBRARIES carries the -L<dir> from pkg-config; plain
     # SDL2_LIBRARIES would let the linker pick a wrong-arch copy from

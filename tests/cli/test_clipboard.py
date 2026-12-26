@@ -4,6 +4,7 @@ the program on the host.  Never on the user's display: what is there is the
 user's own."""
 
 import os
+import re
 import select
 import shutil
 import signal
@@ -35,9 +36,7 @@ def ftxt(*chunks):
 PICTURE = chunk(b"FORM", b"ILBM" + chunk(b"BMHD", b"no text") + chunk(b"CHRS", b"none either"))
 
 
-@unittest.skipUnless(os.path.exists(LXA) and os.path.exists(TOOL), "lxa is not built")
-@unittest.skipUnless(shutil.which("Xvfb") and shutil.which("xclip"), "needs Xvfb and xclip")
-class ClipboardTest(unittest.TestCase):
+class Base(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.home = tempfile.mkdtemp(prefix="test-clip-home-")
@@ -52,7 +51,7 @@ class ClipboardTest(unittest.TestCase):
         self.dir = tempfile.mkdtemp(prefix="test-clip-")
         self.addCleanup(shutil.rmtree, self.dir)
         shutil.copy(TOOL, self.dir)
-        self.display = self.start_display()
+        self.start_display()
         self.jobs = []
 
     def start_display(self):
@@ -68,7 +67,8 @@ class ClipboardTest(unittest.TestCase):
             display = ":" + f.readline().strip()
         self.assertRegex(display, r"\A:\d+\Z")
         self.assertNotEqual(display, os.environ.get("DISPLAY", "").split(".")[0])
-        return display
+        self.display = display
+        self.shown = {"DISPLAY": display}
 
     # -- the host --------------------------------------------------------------
 
@@ -76,9 +76,9 @@ class ClipboardTest(unittest.TestCase):
         return subprocess.Popen(["xclip", "-display", self.display, "-selection", "clipboard", *args], env=self.env,
                                 **kw)
 
-    def copy(self, text):
+    def copy(self, text, *options):
         """on the host; waits until lxa may know"""
-        p = self.xclip("-quiet", "-i", stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        p = self.xclip("-quiet", "-i", *options, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.addCleanup(p.wait)
         self.addCleanup(p.kill)
         p.stdin.write(text.encode() if isinstance(text, str) else text)
@@ -93,11 +93,25 @@ class ClipboardTest(unittest.TestCase):
         p = self.xclip("-o", stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         return p.communicate(timeout=10)[0].decode()
 
+    def gtk_owner(self):
+        """a function that hands commands to gtk_owner.py"""
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gtk_owner.py")
+        p = subprocess.Popen([sys.executable, script], env={**self.env, "DISPLAY": self.display, "GDK_BACKEND": "x11"},
+                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0)
+        self.addCleanup(p.communicate)
+        self.addCleanup(p.kill)
+
+        def command(line):
+            p.stdin.write(line.encode() + b"\n")
+            if p.stdout.readline() != b"ok\n":
+                self.skipTest("needs GTK 3 for Python")
+        return command
+
     # -- the Amiga program ---------------------------------------------------------
 
     def start(self, *options, **env):
         self.lxa = subprocess.Popen([LXA, *options, "cliptool"], cwd=self.dir, bufsize=0,
-                                    env={**self.env, "DISPLAY": self.display, **env}, stdin=subprocess.PIPE,
+                                    env={**self.env, **self.shown, **env}, stdin=subprocess.PIPE,
                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.addCleanup(self.lxa.communicate)
         self.addCleanup(self.lxa.kill)
@@ -137,6 +151,16 @@ class ClipboardTest(unittest.TestCase):
         self.assertEqual(read, write)
         return int(read)
 
+    def until(self, value, ask, seconds=5):
+        end = time.monotonic() + seconds
+        while (got := ask()) != value and time.monotonic() < end:
+            time.sleep(0.1)
+        self.assertEqual(got, value)
+
+
+@unittest.skipUnless(os.path.exists(LXA) and os.path.exists(TOOL), "lxa is not built")
+@unittest.skipUnless(shutil.which("Xvfb") and shutil.which("xclip"), "needs Xvfb and xclip")
+class ClipboardTest(Base):
     # -- both ways -------------------------------------------------------------------
 
     def test_from_the_amiga(self):
@@ -192,9 +216,13 @@ class ClipboardTest(unittest.TestCase):
         self.copy("text")                   # again, and newer than the picture
         self.assertEqual(self.get(), (4, ftxt(b"text")))
         self.put(ftxt(b"amiga"))
+        self.put(PICTURE)
+        self.copy("amiga")                  # also right after the copy on the Amiga
+        self.assertEqual(self.get(), (7, ftxt(b"amiga")))
+        self.put(ftxt(b"amiga"))
         self.put(PICTURE)                   # at once: the echo of the text comes later
         time.sleep(0.3)
-        self.assertEqual(self.get(), (6, PICTURE))
+        self.assertEqual(self.get(), (9, PICTURE))
 
     def test_other_units_are_private(self):
         self.start()
@@ -273,6 +301,18 @@ class ClipboardTest(unittest.TestCase):
         self.assertEqual(self.get(), (4, ftxt(b"newer")))
         self.assertEqual(self.paste(), "newer")
 
+    def test_a_post_that_is_abandoned(self):
+        """Somebody wants to read it, the data never comes, the reader gives
+        up: the host's next clip takes its place, not before."""
+        self.start()
+        self.assertEqual(self.ask("post", 0), "2 0")
+        self.assertEqual(self.ask("read", 0, 100), "held")
+        self.copy("host")
+        self.assertEqual(self.ask("done", 0), "held")
+        self.ask("abort", 0)
+        self.assertEqual(self.get(), (3, ftxt(b"host")))
+        self.assertEqual(self.ask("asked"), "2")
+
     def test_posts_nobody_has_looked_at(self):
         self.start()
         self.assertEqual(self.ask("post", 0), "2 0")
@@ -297,18 +337,112 @@ class ClipboardTest(unittest.TestCase):
         self.assertEqual(self.ids(), 2)             # stays as it was
         self.assertLess(time.monotonic() - started, 2)
         self.assertEqual(self.ask("size", 0), "%d %d" % (len(clip), sum(clip)))
+        self.assertEqual(len(self.paste()), 32 << 20)       # still the host's
         self.copy("small")
         self.assertEqual(self.get(), (3, ftxt(b"small")))
         self.assertRegex(self.end(), rb"\Alxa: [^\n]*too large[^\n]*\n\Z")
 
+    # -- a program on the host that does not answer ------------------------------------------
+
     def test_a_host_program_that_does_not_answer(self):
+        """It keeps its clip, and the Amiga gets it when it answers again."""
         self.start()
         self.put(ftxt(b"amiga"))
-        self.copy("host").send_signal(signal.SIGSTOP)
+        host = self.copy("host")
+        host.send_signal(signal.SIGSTOP)
         started = time.monotonic()
         for _ in range(5):
             self.assertEqual(self.ids(), 2)
-        self.assertLess(time.monotonic() - started, 3)
+        self.assertLess(time.monotonic() - started, 1.5)
+        self.assertEqual(self.get(), (2, ftxt(b"amiga")))
+        host.send_signal(signal.SIGCONT)
+        self.assertEqual(self.paste(), "host")
+        self.until(3, self.ids)
+        self.assertEqual(self.get(), (3, ftxt(b"host")))
+
+    def test_a_host_program_that_does_not_answer_a_hook(self):
+        host = self.gtk_owner()
+        self.start()
+        self.put(ftxt(b"amiga"))
+        self.ask("hook", 0, 1)
+        host("copy host")
+        host("busy 2 ")
+        started = time.monotonic()
+        while time.monotonic() - started < 1.8:     # the program goes on meanwhile
+            asked = time.monotonic()
+            self.ask("memory")
+            self.assertLess(time.monotonic() - asked, 0.9)
+        self.assertEqual(self.paste(), "host")
+        self.until((3, ftxt(b"host")), self.get)
+        self.assertEqual(self.ask("called"), "%d:3" % CMD_UPDATE)
+        self.assertEqual(self.paste(), "host")
+
+    def test_a_second_copy_of_a_busy_program(self):
+        """The late answer for the first one is not the second one."""
+        host = self.gtk_owner()
+        self.start()
+        self.put(ftxt(b"amiga"))
+        host("freeze 1.5 zero")
+        self.assertEqual(self.ids(), 2)         # it does not answer
+        time.sleep(1.5)
+        self.assertEqual(self.paste(), "zero")
+        self.until(3, self.ids)
+        host("copy one")
+        time.sleep(0.3)
+        host("busy 2 ")                         # after everybody knows of its clip
+        self.assertEqual(self.ids(), 3)
+        time.sleep(2)
+        self.assertEqual(self.paste(), "one")
+        self.until(4, self.ids)
+        self.assertEqual(self.get(), (4, ftxt(b"one")))
+        host("copy again")
+        time.sleep(0.3)
+        host("busy 1.5 two")
+        self.assertEqual(self.ids(), 4)
+        time.sleep(1.5)
+        self.assertEqual(self.paste(), "two")
+        self.until(5, self.ids)
+        self.assertEqual(self.get(), (5, ftxt(b"two")))
+        self.assertEqual(self.paste(), "two")
+        host("busy 1 ")
+        self.assertEqual(self.ids(), 5)         # nothing new, nothing to ask for
+        time.sleep(1)
+        self.assertEqual(self.paste(), "two")
+
+    def test_a_host_program_that_ends_without_an_answer(self):
+        self.start()
+        self.put(ftxt(b"amiga"))
+        host = self.copy("host")
+        host.send_signal(signal.SIGSTOP)
+        self.assertEqual(self.ids(), 2)
+        host.kill()
+        host.wait()
+        self.assertEqual(self.get(), (2, ftxt(b"amiga")))
+        self.copy("next")
+        self.assertEqual(self.get(), (3, ftxt(b"next")))
+
+    def test_a_hook_is_a_reason_to_live(self):
+        """After a crash lxa ends when nothing can happen any more; the host's
+        next clip can."""
+        shutil.copy(os.path.join(os.path.dirname(TOOL), "clitool"), self.dir)
+        lxa = subprocess.Popen([LXA, "clitool", "crashed-helper-hook"], cwd=self.dir, stdin=subprocess.DEVNULL,
+                               env={**self.env, "DISPLAY": self.display}, stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE)
+        self.addCleanup(lxa.communicate)
+        self.addCleanup(lxa.kill)
+        self.assertRegex(lxa.stderr.readline(), rb"helper crashed")
+        time.sleep(3)
+        self.assertIsNone(lxa.poll())
+        self.copy("host")
+        self.assertEqual(lxa.wait(5), 7)
+
+    def test_a_host_clip_that_is_no_text(self):
+        self.start()
+        self.put(ftxt(b"amiga"))
+        self.copy("<b>host</b>", "-target", "text/html")
+        self.assertEqual(self.get(), (2, ftxt(b"amiga")))
+        self.copy("host", "-target", "STRING")
+        self.assertEqual(self.get(), (3, ftxt(b"host")))
 
     def test_nothing_gets_into_the_log(self):
         log = os.path.join(self.dir, "log")
@@ -365,6 +499,165 @@ class ClipboardTest(unittest.TestCase):
 
     def test_without_a_display(self):
         self.alone(DISPLAY="")
+
+
+@unittest.skipUnless(os.path.exists(LXA) and os.path.exists(TOOL), "lxa is not built")
+@unittest.skipUnless(all(map(shutil.which, ("Xvfb", "niri", "wl-copy", "wl-paste"))), "needs Xvfb, niri and wl-clipboard")
+class WaylandTest(Base):
+    """On a compositor of its own, niri in a window of a private X server.
+    A program sees and sets the clipboard while its window has the focus; a
+    new window gets it."""
+
+    driver = "wayland"
+
+    def start_display(self):
+        super().start_display()
+        run = os.path.join(self.dir, "run")
+        os.mkdir(run, 0o700)
+        config = os.path.join(self.dir, "niri.kdl")
+        open(config, "w").close()
+        log = open(os.path.join(self.dir, "niri.log"), "w+")
+        self.addCleanup(log.close)
+        # nothing of the user's session: neither its runtime directory nor its bus
+        env = {"PATH": os.environ["PATH"], "HOME": self.home, "XDG_RUNTIME_DIR": run, "DISPLAY": self.display,
+               "LIBGL_ALWAYS_SOFTWARE": "1", "DBUS_SESSION_BUS_ADDRESS": "disabled:"}
+        niri = subprocess.Popen(["niri", "-c", config], env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log)
+        self.addCleanup(niri.wait)
+        self.addCleanup(niri.terminate)
+        end = time.monotonic() + 15
+        while time.monotonic() < end:
+            time.sleep(0.2)
+            log.seek(0)
+            text = log.read()
+            wayland = re.search(r"listening on Wayland socket: (\S+)", text)
+            x11 = re.search(r"listening on X11 socket: (:\d+)", text)
+            if wayland and (x11 or self.driver == "wayland"):
+                break
+        else:
+            self.skipTest("niri does not start here")
+        self.assertNotEqual(run, os.environ.get("XDG_RUNTIME_DIR"))
+        self.host = {"XDG_RUNTIME_DIR": run, "WAYLAND_DISPLAY": wayland[1]}
+        self.shown = {**self.host, "SDL_VIDEODRIVER": self.driver, "DISPLAY": x11[1] if x11 else ""}
+
+    def copy(self, text, *options):
+        p = subprocess.Popen(["wl-copy", "--foreground", *options], env={**self.env, **self.host},
+                             stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(p.wait)
+        self.addCleanup(p.kill)
+        p.stdin.write(text if isinstance(text, bytes) else text.encode())
+        p.stdin.close()
+        time.sleep(0.5)
+        return p
+
+    def paste(self):
+        return subprocess.run(["wl-paste", "-n"], env={**self.env, **self.host}, capture_output=True,
+                              timeout=10).stdout.decode()
+
+    def start(self, *options, **env):
+        super().start(*options, **env)
+        self.assertEqual(self.ask("window"), "ok")
+        time.sleep(1)
+
+    def test_both_ways(self):
+        self.copy("before lxa")
+        self.start()
+        self.until((2, ftxt(b"before lxa")), self.get)
+        self.put(ftxt(b"from the ", b"\xc4miga"))
+        self.assertEqual(self.paste(), "from the \u00c4miga")
+        self.assertEqual(self.get(), (3, ftxt(b"from the ", b"\xc4miga")))
+        self.copy("from the host \u20ac")
+        self.assertEqual(self.get(), (4, ftxt(b"from the host EUR")))
+        self.assertEqual(self.put(PICTURE), 5)
+        self.assertEqual(self.get(), (5, PICTURE))
+        self.assertEqual(self.paste(), "from the host \u20ac")
+        self.put(ftxt(b"again"))
+        self.assertEqual(self.paste(), "again")
+        self.assertEqual(self.get(), (6, ftxt(b"again")))
+        self.assertEqual(self.end(), b"")
+
+    def test_large_clips(self):
+        self.start()
+        text = b"0123456789abcde\n" * 60000
+        clip = ftxt(text)
+        self.copy(text)
+        self.assertEqual(self.ask("size", 0), "%d %d" % (len(clip), sum(clip)))
+        self.copy(b"SECRET! " * (4 << 20))          # 32 MB
+        started = time.monotonic()
+        self.assertEqual(self.ids(), 2)
+        self.assertLess(time.monotonic() - started, 2)
+        self.assertEqual(len(self.paste()), 32 << 20)
+
+    def test_a_host_program_that_does_not_answer(self):
+        self.start()
+        self.put(ftxt(b"amiga"))
+        self.ask("hook", 0, 1)
+        host = self.copy("one", "--type", "text/plain")
+        self.until((3, ftxt(b"one")), self.get)
+        host = self.copy("two")
+        self.until((4, ftxt(b"two")), self.get)
+        self.put(ftxt(b"amiga"))
+        self.ask("hook", 0, 0)
+        host = self.copy("three")
+        host.send_signal(signal.SIGSTOP)
+        started = time.monotonic()
+        for _ in range(5):
+            self.assertEqual(self.ids(), 5)
+        self.assertLess(time.monotonic() - started, 1.5)
+        host.send_signal(signal.SIGCONT)
+        self.assertEqual(self.paste(), "three")
+        self.until((6, ftxt(b"three")), self.get)
+
+    def test_a_late_answer(self):
+        """of a program whose clip has been replaced meanwhile"""
+        self.start()
+        host = self.copy("late")
+        host.send_signal(signal.SIGSTOP)
+        self.assertEqual(self.ids(), 1)
+        self.copy("newer")
+        host.send_signal(signal.SIGCONT)
+        self.until((2, ftxt(b"newer")), self.get)
+        time.sleep(0.5)
+        self.assertEqual(self.get(), (2, ftxt(b"newer")))
+        self.assertEqual(self.paste(), "newer")
+
+    def test_without_the_focus(self):
+        self.start()
+        self.put(ftxt(b"first", b" of all"))
+        other = self.gtk_window()
+        time.sleep(0.5)
+        self.copy("meanwhile")
+        self.assertEqual(self.ids(), self.unfocused)
+        other.kill()
+        other.wait()
+        self.until((3, ftxt(b"meanwhile")), self.get)
+        self.put(ftxt(b"last", b" of all"))
+        self.assertEqual(self.paste(), "last of all")
+        other = self.gtk_window()
+        other.kill()
+        other.wait()
+        time.sleep(0.5)                         # the same clip is offered again
+        self.assertEqual(self.get(), (4, ftxt(b"last", b" of all")))
+
+    unfocused = 2
+
+    def gtk_window(self):
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gtk_owner.py")
+        p = subprocess.Popen([sys.executable, script, "window"], env={**self.env, **self.host,
+                             "GDK_BACKEND": "wayland"}, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                             stderr=subprocess.DEVNULL)
+        self.addCleanup(p.communicate)
+        self.addCleanup(p.kill)
+        if p.stdout.readline() != b"ok\n":
+            self.skipTest("needs GTK 3 for Python")
+        time.sleep(1)
+        return p
+
+
+class XwaylandTest(WaylandTest):
+    """What SDL chooses on compositors without wp_fifo_manager_v1, niri for
+    one: X11, and Xwayland passes the clipboard on."""
+
+    driver = "x11"
 
 
 if __name__ == "__main__":
