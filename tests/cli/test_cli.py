@@ -382,12 +382,12 @@ class CliTest(unittest.TestCase):
         self.check((0, b"CWD:file\nCWD:\n", b""), "clitool", "climb", "file", "victim")
         self.check((0, b"CWD:there/new\nCWD:there\nOpen\nCWD:\n", b""), "clitool", "climb", "there/new", "victim")
 
-    def ops(self, *lines, args=(), **kw):
+    def ops(self, *lines, args=(), err=b"", **kw):
         """Operations of `clitool ops` ("r old new"), each with what must come of it."""
         self.tool()
         words = [w for line, _ in lines for w in [line.split()[0]] + ['"%s"' % n.strip('"') for n in line.split()[1:]]]
-        rc, out, err = self.run_lxa(*args, "clitool", "ops", *words, **kw)
-        self.assertEqual((rc, err), (0, b""))
+        rc, out, told = self.run_lxa(*args, "clitool", "ops", *words, **kw)
+        self.assertEqual((rc, told), (0, err))
         self.assertEqual(list(zip([line for line, _ in lines], out.decode().splitlines())),
                          [(line, line[0] + " " + want) for line, want in lines])
 
@@ -762,13 +762,58 @@ class CliTest(unittest.TestCase):
         for name in ("LOCALE:", "KEYMAPS:", "PRINTERS:", "HELP:"):
             self.assertIn(b"object not found", self.run_lxa("C:Type", name + "nosuch")[1], name)
 
+    def own_config(self, **drives):
+        """own.ini: the configuration with these drives, too"""
+        with open(self.home + "/.lxa/config.ini", "rb") as f:
+            config = f.read()
+        lines = "".join("\n%s = %s" % d for d in drives.items())
+        self.file("own.ini", config.replace(b"[drives]", b"[drives]" + lines.encode()))
+        return "-c", "own.ini"
+
+    def test_a_drive_without_its_directory(self):
+        """T: and LIBS: are lxa's own then, and one line for each says so."""
+        self.tool()
+        top = self.outside_of("file")
+        self.file("script", b".key name\nEcho \"<name>\"\n")
+        for gone in (top + "/gone", top + "/file"):
+            config = self.own_config(T=gone, libs=gone)
+            told = b"".join(b"lxa: %s: is lxa's own, the drive's directory is not there: %s\n" % (n, gone.encode())
+                            for n in (b"LIBS", b"T"))
+            with self.subTest(gone=gone):
+                self.ops(("n T:x", "ok"), ("m T:d", "ok"), ("o T:x", "new"), ("d T:d", "ok"), ("d T:x", "ok"),
+                         ("l LIBS:asl.library", "System:Libs/asl.library"), args=config, err=told)
+                self.check((0, b"works\n", told), *config, "C:Execute", "script", "works")
+            self.assertEqual(os.listdir(top), ["file"])         # nothing was made
+
+    def test_a_drive_with_its_directory(self):
+        top = self.outside_of("t/", "libs/own.library")
+        config = self.own_config(T=top + "/t", LIBS=top + "/libs")
+        self.check((0, b"mine\n", b""), *config, "C:Type", "LIBS:own.library")
+        self.check((0, b"", b""), *config, "C:Copy", "hello.txt", "T:new", "QUIET")
+        self.assertEqual(os.listdir(top + "/t"), ["new"])
+
+    def test_a_directory_added_to_a_drive(self):
+        """comes after the drive, as after an assign"""
+        self.tool()
+        top = self.outside_of("drive/", "more/", "later/")
+        for name in ("drive/both", "drive/first", "more/both", "more/second", "later/third"):
+            self.file(name, name.split("/")[0].encode() + b"\n", top)
+        for name in ("LIBS", "Mine"):
+            with self.subTest(name):
+                config = self.own_config(**{name: top + "/drive"})
+                add = ("--assign-add", "%s=%s/more" % (name.lower(), top), "--assign-add", "%s=%s/later" % (name, top))
+                self.ops(*[("o %s:%s" % (name, f), text) for f, text in
+                           (("both", "drive"), ("first", "drive"), ("second", "more"), ("third", "later"))],
+                         ("n %s:new" % name, "ok"), args=config + add)
+                self.assertTrue(os.path.exists(top + "/drive/new"))
+                os.unlink(top + "/drive/new")
+        config = self.own_config(Mine=top + "/gone")
+        self.ops(("o Mine:second", "more"), ("n Mine:new", "ok"), args=config + ("--assign-add", "Mine=%s/more" % top))
+
     def test_a_drive_of_the_configuration_comes_before_such_an_assign(self):
         names = ("LOCALE", "HELP", "KEYMAPS", "PRINTERS")
         top = self.outside_of(*[n + "/f" for n in names])
-        with open(self.home + "/.lxa/config.ini", "rb") as f:
-            config = f.read()
-        drives = "".join("\n%s = %s/%s" % (n.lower() if n == "HELP" else n, top, n) for n in names)
-        self.file("own.ini", config.replace(b"[drives]", b"[drives]" + drives.encode()))
+        self.own_config(**{n.lower() if n == "HELP" else n: "%s/%s" % (top, n) for n in names})
         for n in names:
             self.check((0, b"mine\n", b""), "-c", "own.ini", "C:Type", n + ":f")
             self.assertEqual(self.run_lxa("-c", "own.ini", "C:Copy", "hello.txt", n + ":new")[0], 0)

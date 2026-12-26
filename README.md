@@ -190,7 +190,7 @@ lxa [options] [program]
 - `-c <config>` - Specify configuration file
 - `-r <rom>` - Specify ROM path
 - `--assign <name=path>` - Replace or create an assign from the command line
-- `--assign-add <name=path>` - Append a path to an existing multi-assign
+- `--assign-add <name=path>` - Append a path to an assign or a drive: it is searched last
 - `-a <name=path>` - Legacy alias for `--assign`
 - `-d` - Show all messages on stderr, and the debugger when a program crashes
 - `-v` - Show lxa's messages on stderr

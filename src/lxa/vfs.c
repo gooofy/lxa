@@ -1023,16 +1023,25 @@ const char *vfs_get_home_dir(void)
     return g_lxa_home[0] ? g_lxa_home : NULL;
 }
 
+/* a drive's directory on the host, whether it exists or not */
+static const char *drive_dir(const char *name)
+{
+    for (drive_map_t *map = g_drive_maps; map; map = map->next)
+        if (strcasecmp(map->amiga_name, name) == 0)
+            return map->linux_path;
+    return NULL;
+}
+
 static bool has_drive(const char *name)
 {
-    drive_map_t *map = g_drive_maps;
-    while (map) {
-        if (strcasecmp(map->amiga_name, name) == 0) {
-            return true;
-        }
-        map = map->next;
-    }
-    return false;
+    return drive_dir(name) != NULL;
+}
+
+static bool is_directory(const char *path)
+{
+    struct stat st;
+
+    return stat(path, &st) == 0 && S_ISDIR(st.st_mode);
 }
 
 bool vfs_has_sys_drive(void)
@@ -1459,11 +1468,15 @@ void vfs_setup_default_assigns(void)
     
     for (int i = 0; default_assigns[i].name != NULL; i++) {
         /* The user's own assign or drive of that name comes first (an assign
-         * would hide the drive) */
-        if (vfs_assign_exists(default_assigns[i].name) || has_drive(default_assigns[i].name)) {
+         * would hide the drive).  A drive without its directory does not: no
+         * program could work without T: or LIBS:. */
+        const char *drive = drive_dir(default_assigns[i].name);
+        if (vfs_assign_exists(default_assigns[i].name) || (drive && is_directory(drive))) {
             DPRINTF(LOG_DEBUG, "vfs: %s: already there, skipping\n", default_assigns[i].name);
             continue;
         }
+        if (drive)
+            lxa_error("%s: is lxa's own, the drive's directory is not there: %s", default_assigns[i].name, drive);
         
         /* Build path to subdirectory */
         int n = snprintf(subdir_path, sizeof(subdir_path), "%s/%s", sys_path, default_assigns[i].subdir);
@@ -1472,8 +1485,7 @@ void vfs_setup_default_assigns(void)
         }
         
         /* Check if the directory exists (don't create assigns to non-existent dirs) */
-        struct stat st;
-        if (stat(subdir_path, &st) != 0 || !S_ISDIR(st.st_mode)) {
+        if (!is_directory(subdir_path)) {
             DPRINTF(LOG_DEBUG, "vfs: %s: subdirectory %s doesn't exist, an empty drawer instead\n",
                     default_assigns[i].name, subdir_path);
             if (!std_empty_dir(default_assigns[i].subdir, subdir_path, sizeof(subdir_path)))
@@ -1937,11 +1949,18 @@ bool vfs_assign_add_path(const char *name, const char *linux_path)
         return false;
     }
     
-    assign_entry_t *entry = find_assign(name);
-    if (!entry) {
-        /* Create new assign with this path */
-        return vfs_assign_add(name, normalized_path, ASSIGN_LOCK);
+    /* An assign hides the drive or volume of its name: that one's directory
+     * stays the first */
+    if (!find_assign(name)) {
+        const char *device = has_drive(name) ? name : vfs_device_of_volume(name);
+        const char *drive = device ? drive_dir(device) : NULL;
+
+        if (!drive || !is_directory(drive))
+            return vfs_assign_add(name, normalized_path, ASSIGN_LOCK);
+        if (!vfs_assign_add(name, drive, ASSIGN_LOCK))
+            return false;
     }
+    assign_entry_t *entry = find_assign(name);
     
     /* Add path to existing assign (at the end) */
     assign_path_t *new_path = malloc(sizeof(assign_path_t));
