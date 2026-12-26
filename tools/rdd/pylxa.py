@@ -100,15 +100,16 @@ class Lxa:
         self._tmp = tempfile.mkdtemp(prefix="pylxa-")
         # SYS: (the boot volume "System") is laid out like the reference's
         # Workbench 3.1 partition: a private root directory whose drawers
-        # link to lxa's files (C, Libs, S, System, Tests ...) or are private
-        # (Prefs/Env-Archive = ENVARC:), so nothing writes into the checked-in
-        # share/lxa/System.  The samples, share/lxa/System and the built sys
-        # tree follow as further SYS: paths, so SYS:SimpleGad and the names
-        # of their files (System:C/List) resolve as before.
+        # link to lxa's files (C, Libs, System, Tests ...) or are private
+        # (S, Prefs/Env-Archive = ENVARC:): programs write their settings
+        # there, and nothing may write into the checked-in share/lxa/System.
+        # The samples, share/lxa/System and the built sys tree follow as
+        # further SYS: paths, so SYS:SimpleGad and the names of their files
+        # (System:C/List) resolve as before.
         root = os.path.join(self._tmp, "SYS")
         os.makedirs(root)
         links = {"C": os.path.join(sysbuild, "C"), "Libs": os.path.join(system, "Libs"),
-                 "S": os.path.join(system, "S"), "System": os.path.join(sysbuild, "System"),
+                 "System": os.path.join(sysbuild, "System"),
                  "Fonts": os.path.join(system, "Fonts"), "Tests": os.path.join(samples, "Tests"),
                  "Rexxc": os.path.join(sysbuild, "Rexxc")}
         for name in ("C", "Classes", "Devs", "Expansion", "Fonts", "L", "Libs", "Locale", "Prefs",
@@ -116,6 +117,8 @@ class Lxa:
             target = links.get(name)
             if target and os.path.isdir(target):
                 os.symlink(target, os.path.join(root, name))
+            elif name == "S" and os.path.isdir(os.path.join(system, "S")):
+                shutil.copytree(os.path.join(system, "S"), os.path.join(root, "S"))
             elif name != "Tests":
                 os.makedirs(os.path.join(root, name))
         # the drawers of a Workbench 3.1 DEVS: (Fish KeyMapEd locks DEVS:Keymaps)
