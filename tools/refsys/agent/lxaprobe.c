@@ -287,8 +287,18 @@ static LONG exit_hook(LONG rc __asm("d0"), LONG data __asm("d1"))
     return rc;
 }
 static ULONG mem_before;
-static struct Window *known_windows[64];
+static struct
+{
+    struct Window *window;
+    struct Screen *screen;
+    struct Task *task;              /* that its UserPort signals */
+} known_windows[64];
 static int known_count;
+
+static struct Task *window_task(struct Window *w)
+{
+    return w->UserPort ? (struct Task *)w->UserPort->mp_SigTask : NULL;
+}
 
 static BOOL task_alive(struct Task *t)
 {
@@ -309,13 +319,18 @@ static BOOL task_alive(struct Task *t)
     return found;
 }
 
-/* windows that did not exist before RUN belong to the program */
+/* Windows that did not exist before RUN belong to the program. The address
+ * alone does not tell: a program that closes the Workbench (Deluxe Paint V)
+ * may get the memory of LoadWB's window for one of its own. */
 static BOOL is_app_window(struct Window *w)
 {
     int i;
     for (i = 0; i < known_count; i++)
-        if (known_windows[i] == w)
-            return FALSE;
+        if (known_windows[i].window == w)
+        {
+            struct Task *before = known_windows[i].task, *now = window_task(w);
+            return known_windows[i].screen != w->WScreen || (before && now && before != now);
+        }
     return TRUE;
 }
 
@@ -327,7 +342,11 @@ static void snapshot_windows(void)
     known_count = 0;
     for (s = IntuitionBase->FirstScreen; s; s = s->NextScreen)
         for (w = s->FirstWindow; w && known_count < 64; w = w->NextWindow)
-            known_windows[known_count++] = w;
+        {
+            known_windows[known_count].window = w;
+            known_windows[known_count].screen = s;
+            known_windows[known_count++].task = window_task(w);
+        }
     UnlockIBase(lock);
 }
 

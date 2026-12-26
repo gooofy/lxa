@@ -287,6 +287,14 @@ class Restart(Base):
         self.assert_ok(result)
         self.assertEqual(result["exit_code"], 0)
 
+    def test_the_app_has_the_reference_s_path_names(self):
+        # Assign prints what NameFromLock() gives
+        scn = self.scn("[launch, {frames: 100}, {snapshot: {name: s, screen: false}}]",
+                       program=os.path.join(C_DIR, "Assign"))
+        result, out = self.run_lxa(scn)
+        self.assert_ok(result)
+        self.assertRegex(self.read(out, "s/stdout.txt"), r"(?m)^RDDAPP +LXAREF:rddapp$")
+
     def test_another_program_of_the_app(self):
         scn = self.scn("[launch, {frames: 100}]", app_extra="program: bin/Other", args="FAST")
         shutil.copy(os.path.join(C_DIR, "Avail"), os.path.join(self.app, "bin", "Other"))

@@ -51,7 +51,10 @@ def boot(scn, tmp, app_dir, build, epoch=0):
             # ENV:Sys/*.prefs - applied by C:IPrefs when the program boots
             lxa.install_prefs(os.path.join(scn.prefs_dir(), f))
         if scn.writable:
-            lxa.assign("RDDAPP", os.path.join(tmp, "rddapp"))
+            # the reference's names: NameFromLock() gives LXAREF:rddapp/<dir>
+            # there, which programs show and keep in the files they save
+            lxa.drive("LXAREF", os.path.join(tmp, "LXAREF"))
+            lxa.assign("RDDAPP", os.path.join(tmp, "LXAREF", "rddapp"))
         for name, rel, add in scn.assigns():
             path = os.path.join(app_dir, rel)
             (lxa.assign_add if add else lxa.assign)(name, path)
@@ -92,7 +95,7 @@ def run(scn, out_dir, build=None):
         app_dir = scn.app_host_dir()
         if scn.writable:
             # a private copy the program may write into (RDDAPP:<dir>)
-            app_dir = os.path.join(tmp, "rddapp", scn.manifest["dir"])
+            app_dir = os.path.join(tmp, "LXAREF", "rddapp", scn.manifest["dir"])
             shutil.copytree(scn.app_host_dir(), app_dir, symlinks=True)
             scn.seed_into(app_dir)
         lxa = boot(scn, tmp, app_dir, build)
