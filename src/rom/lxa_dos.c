@@ -102,6 +102,8 @@ LONG _dos_Write ( register struct DosLibrary * __dos_a6 __asm("a6"),
 LONG _dos_WaitForChar ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                         register BPTR file __asm("d1"),
                                         register LONG timeout __asm("d2"));
+void _dos_Delay ( register struct DosLibrary * __libBase __asm("a6"),
+                  register ULONG ticks __asm("d1"));
 LONG _dos_Seek ( register struct DosLibrary * __libBase __asm("a6"),
                  register BPTR file __asm("d1"),
                  register LONG position __asm("d2"),
@@ -4391,6 +4393,23 @@ LONG _dos_WaitForChar ( register struct DosLibrary * __libBase __asm("a6"),
 
     struct FileHandle *fh = (struct FileHandle *) BADDR(___file);
     LONG result = emucall2(EMU_CALL_DOS_WAITFORCHAR, (ULONG)fh, (ULONG)___timeout);
+
+    if (result == WAITFORCHAR_AGAIN)
+    {
+        ULONG timeout = (ULONG)___timeout, ticks;
+        struct DateStamp start, now;
+
+        _dos_DateStamp(DOSBase, &start);
+        do
+        {
+            _dos_Delay(DOSBase, 1);
+            _dos_DateStamp(DOSBase, &now);
+            ticks = (now.ds_Days - start.ds_Days) * (24 * 60 * 60 * TICKS_PER_SECOND)
+                  + (now.ds_Minute - start.ds_Minute) * (60 * TICKS_PER_SECOND) + now.ds_Tick - start.ds_Tick;
+            result = emucall2(EMU_CALL_DOS_WAITFORCHAR, (ULONG)fh,
+                              ticks >= timeout / WAITFORCHAR_TICK_US ? 0 : timeout - ticks * WAITFORCHAR_TICK_US);
+        } while (result == WAITFORCHAR_AGAIN);
+    }
 
     DPRINTF (LOG_DEBUG, "_dos: WaitForChar() result: %ld\n", result);
 

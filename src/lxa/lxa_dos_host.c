@@ -4308,6 +4308,13 @@ int _dos_openfromlock(uint32_t lock_id, uint32_t fh68k)
     return 1;
 }
 
+static bool _has_input(int fd, int timeout_ms)
+{
+    struct pollfd p = { .fd = fd, .events = POLLIN };
+
+    return poll(&p, 1, timeout_ms) > 0 && (p.revents & (POLLIN | POLLHUP));
+}
+
 /* WaitForChar - Check if input is available on a file handle */
 int _dos_waitforchar(uint32_t fh68k, uint32_t timeout_us)
 {
@@ -4339,30 +4346,33 @@ int _dos_waitforchar(uint32_t fh68k, uint32_t timeout_us)
         return 0;
     }
 
-    /* Use select() to check for available input */
-    fd_set readfds;
-    FD_ZERO(&readfds);
-    FD_SET(fd, &readfds);
-    
-    struct timeval tv;
-    tv.tv_sec = timeout_us / 1000000;
-    tv.tv_usec = timeout_us % 1000000;
-
     /* liblxa runs on the virtual clock: never block in real time - poll,
      * and let the timeout pass in virtual time (Fred Fish Hextract waited
      * on a non-console handle and stalled the emulator in wall-clock time) */
     if (g_console_stdin_detached)
     {
-        tv.tv_sec = 0;
-        tv.tv_usec = 0;
+        if (_has_input(fd, 0))
+            return 1;
+        vclock_advance_us(timeout_us);
+        return 0;
     }
 
-    int result = (fd >= 0 && fd < FD_SETSIZE) ? select(fd + 1, &readfds, NULL, NULL, &tv) : -1;
+    /* The other tasks go on during a long wait: dos.library asks again after
+     * each tick.  Not on the virtual clock, where a tick takes no time. */
+    if (timeout_us >= WAITFORCHAR_TICK_US && !vclock_deterministic())
+        return _has_input(fd, 0) ? 1 : WAITFORCHAR_AGAIN;
 
-    DPRINTF(LOG_DEBUG, "lxa: _dos_waitforchar(): select returned %d\n", result);
+    /* lxa's own timer signal interrupts the wait 50 times a second */
+    struct timespec start, now;
+    int64_t left = timeout_us;
 
-    if (result <= 0 && g_console_stdin_detached)
-        vclock_advance_us(timeout_us);
-
-    return (result > 0) ? 1 : 0;
+    clock_gettime(CLOCK_MONOTONIC, &start);
+    while (!_has_input(fd, left > 200000 ? 200 : (int)((left + 999) / 1000)))
+    {
+        clock_gettime(CLOCK_MONOTONIC, &now);
+        left = timeout_us - ((now.tv_sec - start.tv_sec) * 1000000LL + (now.tv_nsec - start.tv_nsec) / 1000);
+        if (left <= 0 || lxa_cli_must_end())
+            return 0;
+    }
+    return 1;
 }

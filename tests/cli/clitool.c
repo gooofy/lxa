@@ -219,6 +219,17 @@ int main(int argc, char **argv)
         RemIntServer(INTB_VERTB, &server);
         return 7;
     }
+    if (!strcmp(deed, "waitforchar"))           /* a helper says something meanwhile */
+    {
+        static struct TagItem tags[] = {{NP_Entry, (ULONG)helper}, {NP_Name, (ULONG)"helper"}, {TAG_DONE, 0}};
+
+        s_out = Output();
+        if (!CreateNewProc(tags))
+            return 20;
+        say(WaitForChar(Input(), atoi(arg)) ? "input\n" : "nothing\n");
+        Delay(100);
+        return 0;
+    }
     if (!strcmp(deed, "nowhere"))               /* where there is no memory */
     {
         __asm volatile ("move.b 0xfffffff0.l,d0; move.b d0,0xfffffff0.l" : : : "d0", "cc");

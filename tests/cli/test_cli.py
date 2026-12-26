@@ -258,6 +258,18 @@ class CliTest(unittest.TestCase):
         self.assertEqual((r.returncode, r.stdout, r.stderr), (0, b"one line\n", b""))
         self.check((0, b"input no\noutput no\n", b""), "clitool", "interactive")
 
+    def test_waiting_for_input(self):
+        """WaitForChar() on a pipe takes its time, and other tasks run."""
+        self.tool()
+        for wait, late, expected in ((3, 0, b"input\nhelper\n"), (4, 2.5, b"helper\ninput\n"),
+                                     (2.5, 9, b"helper\nnothing\n")):
+            with self.subTest(wait=wait, late=late):
+                p = subprocess.Popen([LXA, "clitool", "waitforchar", str(int(wait * 1000000))], cwd=self.dir,
+                                     env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+                with contextlib.suppress(subprocess.TimeoutExpired):
+                    p.wait(late)
+                self.assertEqual(p.communicate(b"x", timeout=20)[0], expected)
+
     def test_a_shell_script_from_a_pipe(self):
         """no greeting and no prompt; the script's return code"""
         self.check((5, b"hi\none line\n", b""), stdin=b"echo hi\ntype hello.txt\nquit 5\n")

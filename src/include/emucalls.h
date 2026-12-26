@@ -67,7 +67,9 @@
 #define EMU_CALL_DOS_NAMEFROMFH    1042  /* NameFromFH(fh, buf, len) -> success */
 #define EMU_CALL_DOS_PARENTOFFH    1043  /* ParentOfFH(fh) -> lock_id */
 #define EMU_CALL_DOS_OPENFROMLOCK  1044  /* OpenFromLock(lock) -> fh */
-#define EMU_CALL_DOS_WAITFORCHAR   1045  /* WaitForChar(fh, timeout) -> success */
+#define EMU_CALL_DOS_WAITFORCHAR   1045  /* WaitForChar(fh, timeout) -> success, or: */
+#define WAITFORCHAR_AGAIN          2     /* nothing yet, ask again after a tick */
+#define WAITFORCHAR_TICK_US        20000
 #define EMU_CALL_DOS_SETFILESIZE   1046  /* SetFileSize(fh, offset, mode) -> size */
 #define EMU_CALL_DOS_SETFILEDATE   1047  /* SetFileDate(name, date, errptr) -> success */
 #define EMU_CALL_DOS_READLINK      1048  /* ReadLink(path, buffer, size, errptr) -> len */
