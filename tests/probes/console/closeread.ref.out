@@ -1,0 +1,4 @@
+answered before CloseDevice() = FALSE
+answered after it = FALSE
+a message at its port = FALSE
+io_Error = 0

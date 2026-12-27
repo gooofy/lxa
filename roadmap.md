@@ -232,6 +232,7 @@ From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-wor
   - [ ] AIDE (ACE BASIC), main window: on 3.1 the labels of most buttons are black, also of the disabled ones, on lxa they are white, and the second and third button of two groups of radio buttons stand too close together (`tests/scenarios/apps/ace.yaml`).
   - [ ] SnoopDos, Functions window: on lxa the headings "System Functions" and "AmigaDOS Functions" are cut off, and the first letter of the function names is underlined, on 3.1 not.
   - [ ] GadToolsBox 3, tool bar after the choice of the screen mode: the buttons have no pictures.
+  - [ ] CON: window in cooked mode: a key that no longer fits into the full input buffer (511 characters) is dropped, but lxa still echoes it. Find out what 3.1 shows, and whether it echoes keys typed ahead at once; lxa does so only when the program reads or waits.
   - [ ] A window resized with `press`, `move`, `release` ends at the last `move` on lxa, at the `release` on 3.1 (seen with Vim). Find out whether lxa or the test harness is at fault.
 - [ ] `C:Stack` started by `lxa` itself (`lxa C:Stack`) shows a used stack larger than the stack and a free one of 4 GB, and 65536 bytes where the program is told 32768.
 - [ ] A command file (`Execute`) runs its commands with the default stack, also after `lxa --stack`. Find out what 3.1 does after `Stack 200000`, then follow it.

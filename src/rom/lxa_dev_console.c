@@ -1963,14 +1963,12 @@ static BOOL console_read_waits(struct LxaConUnit *unit, struct IOStdReq *iostd)
     return FALSE;
 }
 
-/* A read that waits.  KickPascal sends its request again while it waits: it
- * still counts once (probe console/tworeads). */
+/* a read that waits; see BeginIO() for one that is sent again */
 static void console_queue_read(struct LxaConUnit *unit, struct IOStdReq *iostd)
 {
     iostd->io_Flags &= ~IOF_QUICK;
     Forbid();
-    if (!console_read_waits(unit, iostd))
-        AddTail(&unit->reads, &iostd->io_Message.mn_Node);
+    AddTail(&unit->reads, &iostd->io_Message.mn_Node);
     Permit();
 }
 
@@ -3657,6 +3655,7 @@ static BPTR __g_lxa_console_Close( register struct Library   *dev   __asm("a6"),
 {
     struct ConsoleDevBase *cdb = (struct ConsoleDevBase *)dev;
     struct LxaConUnit *unit = CONSOLE_UNIT(ioreq);
+    struct Node *node;
     int i;
     
     DPRINTF (LOG_DEBUG, "_console: Close() called, unit=0x%08lx\n", (ULONG)unit);
@@ -3675,6 +3674,13 @@ static BPTR __g_lxa_console_Close( register struct Library   *dev   __asm("a6"),
         }
         
         console_check_window(unit);
+
+        /* reads that wait stay unanswered (probe console/closeread) and may
+         * be aborted later, without the unit */
+        Forbid();
+        while ((node = RemHead(&unit->reads)) != NULL)
+            ((struct IORequest *)node)->io_Unit = (struct Unit *)-1;
+        Permit();
         console_destroy_unit(unit);
     }
     
@@ -3717,12 +3723,25 @@ static BPTR __g_lxa_console_BeginIO ( register struct Library   *dev   __asm("a6
 {
     struct IOStdReq *iostd = (struct IOStdReq *)ioreq;
     struct LxaConUnit *unit = CONSOLE_UNIT(ioreq);
+    BOOL again = FALSE;
     
     DPRINTF (LOG_DEBUG, "_console: BeginIO() cmd=%d, len=%ld, data=0x%08lx, unit=0x%08lx\n", 
              ioreq->io_Command, iostd->io_Length, (ULONG)iostd->io_Data, (ULONG)unit);
     
-    ioreq->io_Error = 0;
-    iostd->io_Actual = 0;
+    /* KickPascal sends its read again while it waits: it counts once (probe
+     * console/tworeads).  Looked up before anything waits: the service may
+     * answer it meanwhile, and then it is not ours any more. */
+    if (unit && ioreq->io_Command == CMD_READ) {
+        Forbid();
+        again = console_read_waits(unit, iostd);
+        if (again)
+            ioreq->io_Flags &= ~IOF_QUICK;
+        Permit();
+    }
+    if (!again) {
+        ioreq->io_Error = 0;
+        iostd->io_Actual = 0;
+    }
     if (unit) {
         struct Layer *layer = NULL;
 
@@ -3744,6 +3763,13 @@ static BPTR __g_lxa_console_BeginIO ( register struct Library   *dev   __asm("a6
      * IDCMP takes IDCMP_NEWSIZE (AmigaOS 3.1, tests/console/csi_unit). */
     if (unit && unit->cu.cu_Window) {
         console_follow_window_size(unit);
+    }
+
+    if (again) {
+        if (unit->cu.cu_Window)
+            console_process_input(unit);        /* may answer it */
+        console_end_command(unit);
+        return 0;
     }
     
     switch (ioreq->io_Command)
@@ -4021,10 +4047,13 @@ static ULONG __g_lxa_console_AbortIO ( register struct Library   *dev   __asm("a
     
     /* Check if this is a pending async read we can abort */
     Forbid();
-    if (unit && console_read_waits(unit, iostd)) {
+    if (unit ? console_read_waits(unit, iostd)
+             : ioreq->io_Command == CMD_READ && !(ioreq->io_Flags & IOF_QUICK) &&
+               ioreq->io_Message.mn_Node.ln_Type == NT_MESSAGE) {      /* its unit was closed */
         DPRINTF(LOG_DEBUG, "_console: AbortIO() aborting pending read\n");
         
-        Remove(&iostd->io_Message.mn_Node);
+        if (unit)
+            Remove(&iostd->io_Message.mn_Node);
         Permit();
         
         /* Mark as aborted */

@@ -52,6 +52,7 @@ static void type_key(UWORD code, LONG presses, LONG repeats, LONG gap)
             }
         }
         CloseDevice((struct IORequest *)io);
+        Delay(3);               /* the window's handler gets them after input.device */
     }
     if (io)
         DeleteExtIO((struct IORequest *)io);

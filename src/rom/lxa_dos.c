@@ -6040,9 +6040,9 @@ LONG _dos_SetMode ( register struct DosLibrary * __dos_a6 __asm("a6"),
             return DOSFALSE;
         }
 
-        ch->ch_RawMode = (mode == 1) ? TRUE : FALSE;
+        ch->ch_RawMode = mode != 0 && mode != 2;
         SetIoErr(0);
-        return DOSTRUE;
+        return 1;               /* not DOSTRUE (probe dos/conrepeat) */
     }
 
     if (fhp->fh_Func3 == FILE_KIND_CONSOLE)

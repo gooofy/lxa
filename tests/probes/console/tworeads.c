@@ -35,6 +35,76 @@ static void start(int i, LONG len)
     SendIO((struct IORequest *)rd[i]);
 }
 
+/* a window with a unit, and requests that have not been used */
+static BOOL open_unit(void)
+{
+    int i;
+
+    w = OpenWindowTags(NULL, WA_Left, 20, WA_Top, 20, WA_Width, 200, WA_Height, 45,
+                       WA_Title, (ULONG)"C", WA_Activate, TRUE, TAG_END);
+    if (!w)
+        return FALSE;
+    Delay(25);
+    io->io_Data = (APTR)w;
+    io->io_Length = sizeof(struct Window);
+    if (OpenDevice((STRPTR)"console.device", CONU_STANDARD, (struct IORequest *)io, 0))
+        return FALSE;
+    for (i = 0; i < 3; i++) {
+        rd[i] = (struct IOStdReq *)CreateIORequest(CreateMsgPort(), sizeof(struct IOStdReq));
+        rd[i]->io_Device = io->io_Device;
+        rd[i]->io_Unit = io->io_Unit;
+        used[i] = FALSE;
+    }
+    return TRUE;
+}
+
+/* Keys, and at once the request again if it still waits, as a program that asks
+ * CheckIO() first does.  3.1 has answered it by then; on lxa console.device has
+ * not looked at the keys yet.  Then what the reply port gets, and whether the
+ * request goes on working. */
+static void again(const char *what, int keys, LONG len)
+{
+    int n, k, b;
+
+    /* a unit of its own: on 3.1 the request sent twice above stays in the way */
+    if (!open_unit())
+        return;
+    start(0, len);
+    Delay(5);
+    for (k = 0; k < keys; k++)
+        key(k ? 0x35 : 0x20);
+    Forbid();
+    if (!CheckIO((struct IORequest *)rd[0]))
+        SendIO((struct IORequest *)rd[0]);
+    Permit();
+    probe_s(what);
+    for (k = 0; k < 5; k++) {
+        Delay(5);
+        for (n = 0; n < 8 && GetMsg(rd[0]->io_Message.mn_ReplyPort); n++)
+            ;
+        probe_s(k ? " | " : ": ");
+        if (n > 1) {
+            probe_dec(n);
+            probe_s(" replies");
+        }
+        if (n)
+            for (b = 0; b < (LONG)rd[0]->io_Actual; b++) {
+                probe_hex(buf[0][b], 2);
+            }
+        else
+            probe_ch('-');
+        if (n)
+            SendIO((struct IORequest *)rd[0]);
+        if (k == 1 || k == 2)
+            key(0x33);
+    }
+    probe_ch('\n');
+    AbortIO((struct IORequest *)rd[0]);
+    WaitIO((struct IORequest *)rd[0]);
+    CloseDevice((struct IORequest *)io);
+    CloseWindow(w);
+}
+
 static void show(const char *what)
 {
     int i, k;
@@ -72,21 +142,10 @@ int main(void)
     inp = (struct IOStdReq *)CreateIORequest(CreateMsgPort(), sizeof(struct IOStdReq));
     if (OpenDevice((STRPTR)"input.device", 0, (struct IORequest *)inp, 0))
         return 20;
-    w = OpenWindowTags(NULL, WA_Left, 20, WA_Top, 20, WA_Width, 200, WA_Height, 45,
-                       WA_Title, (ULONG)"C", WA_Activate, TRUE, TAG_END);
-    if (!w)
+    if (!open_unit())
         return 20;
-    Delay(25);
-    io->io_Data = (APTR)w;
-    io->io_Length = sizeof(struct Window);
-    if (OpenDevice((STRPTR)"console.device", CONU_STANDARD, (struct IORequest *)io, 0))
-        return 20;
-    for (i = 0; i < 3; i++) {
-        rd[i] = (struct IOStdReq *)CreateIORequest(CreateMsgPort(), sizeof(struct IOStdReq));
-        rd[i]->io_Device = io->io_Device;
-        rd[i]->io_Unit = io->io_Unit;
+    for (i = 0; i < 3; i++)
         start(i, 8);
-    }
     show("three reads");
     key(0x20);
     show("a");
@@ -130,6 +189,10 @@ int main(void)
     }
     CloseDevice((struct IORequest *)io);
     CloseWindow(w);
+    P_SECTION("keys, the request again if it still waits; then c, c");
+    again("a", 1, 8);
+    again("a, one byte", 1, 1);
+    again("a and b, one byte", 2, 1);
     CloseDevice((struct IORequest *)inp);
     return 0;
 }

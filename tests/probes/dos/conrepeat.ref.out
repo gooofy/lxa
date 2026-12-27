@@ -30,5 +30,11 @@ keys not read, then cooked mode
   and later: 0x0a
 a line edited while a read waits
   read: a c 0x0a
+SetMode(1) = 1
+SetMode(0) = 1
+SetMode(2) = 1
+SetMode(99) = 1
+  WaitForChar() = yes
+  and Return: a 0x0d
 without a free signal: Write() = 1
 without a free signal: Read() = 1

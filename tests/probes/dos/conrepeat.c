@@ -132,6 +132,17 @@ int main(void)
     show_bytes(keybuf, n);
     type_done();
 
+    P_LONG("SetMode(1)", SetMode(fh, 1));
+    P_LONG("SetMode(0)", SetMode(fh, 0));
+    P_LONG("SetMode(2)", SetMode(fh, 2));
+    P_LONG("SetMode(99)", SetMode(fh, 99));
+    type_key(KEY_A, 1, 0, 0);
+    Delay(5);
+    early(fh);
+    type_key(KEY_RETURN, 1, 0, 0);
+    read_all("  and Return", fh, 1000);
+    SetMode(fh, 0);
+
     /* a program without a free signal reads and writes all the same */
     for (n = 0; AllocSignal(-1) != -1; n++)
         ;
