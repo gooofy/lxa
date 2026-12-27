@@ -10,7 +10,10 @@ steps:
   - snapshot: startup
   - click: {anchor: inside, xy: [20, 10], window: "Untitled"}
   - type: "\tmove.l\t#1,d0\n"
-  - frames: 50
+  # Not 50: WFLG_WINDOWTICKED of "Untitled" in the snapshot "settings" depends on this
+  # number on lxa (set with 51 to 57 of 50 to 59), on 3.1 it is set with all ten; the
+  # capture is the same with 50 and 54 there (roadmap, Phase 286)
+  - frames: 54
   - snapshot: typed
   - menu: "Settings/Settings..."
   - wait_window: {title: "Settings", timeout: 10000}
