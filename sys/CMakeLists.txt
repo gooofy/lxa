@@ -44,14 +44,21 @@ set(LIBS_LDFLAGS
 
 set(LIBS_OUTPUTS)
 
+# KEEPS_A4: the library calls hooks of the program that find the caller's A4, as
+# on 3.1 (small data model; probe iffparse/hooka4): its code never uses A4.
 function(add_disk_library target output_name)
-    set(options)
+    set(options KEEPS_A4)
     set(oneValueArgs)
     set(multiValueArgs SOURCES HEADERS)
     cmake_parse_arguments(DISKLIB "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
     if(NOT DISKLIB_SOURCES)
         message(FATAL_ERROR "add_disk_library(${target}) requires SOURCES")
+    endif()
+
+    set(DISKLIB_CFLAGS)
+    if(DISKLIB_KEEPS_A4)
+        set(DISKLIB_CFLAGS -ffixed-a4)
     endif()
 
     set(output "${CMAKE_CURRENT_BINARY_DIR}/Libs/${output_name}")
@@ -62,7 +69,7 @@ function(add_disk_library target output_name)
 
     add_custom_command(
         OUTPUT ${output}
-        COMMAND ${M68K_GCC_BIN} ${LIBS_CFLAGS} ${LIBS_LDFLAGS} -o ${output} ${DISKLIB_SOURCES}
+        COMMAND ${M68K_GCC_BIN} ${LIBS_CFLAGS} ${DISKLIB_CFLAGS} ${LIBS_LDFLAGS} -o ${output} ${DISKLIB_SOURCES}
         DEPENDS ${DISKLIB_SOURCES} ${DISKLIB_HEADERS} ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/util.h
         COMMENT "Building LIBS:${output_name}"
     )
@@ -122,7 +129,7 @@ add_disk_library(datatypes_disklib datatypes.library
 )
 
 # Phase 281: libraries that AmigaOS 3.1 has in LIBS: too, not in its ROM
-add_disk_library(asl_disklib asl.library
+add_disk_library(asl_disklib asl.library KEEPS_A4
     SOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/lxa_asl.c
         ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/lxa_aslfr.c
@@ -135,7 +142,7 @@ add_disk_library(commodities_disklib commodities.library
         ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/lxa_commodities.c
 )
 
-add_disk_library(iffparse_disklib iffparse.library
+add_disk_library(iffparse_disklib iffparse.library KEEPS_A4
     SOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/lxa_iffparse.c
 )

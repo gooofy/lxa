@@ -1,0 +1,43 @@
+-- write
+OpenIFF: stream command 0 a4 kept
+OpenIFF = 0
+PushChunk FORM: stream command 3 a4 kept
+PushChunk FORM: stream command 3 a4 kept
+PushChunk FORM = 0
+PushChunk BODY: stream command 3 a4 kept
+PushChunk BODY = 0
+WriteChunkBytes: stream command 3 a4 kept
+WriteChunkBytes = 5
+WriteChunkRecords: stream command 3 a4 kept
+WriteChunkRecords = 2
+PopChunk BODY: stream command 3 a4 kept
+PopChunk BODY: stream command 4 a4 kept
+PopChunk BODY: stream command 3 a4 kept
+PopChunk BODY: stream command 4 a4 kept
+PopChunk BODY = 0
+PopChunk FORM: stream command 4 a4 kept
+PopChunk FORM: stream command 3 a4 kept
+PopChunk FORM: stream command 4 a4 kept
+PopChunk FORM = 0
+CloseIFF: stream command 1 a4 kept
+-- read
+OpenIFF: stream command 0 a4 kept
+OpenIFF = 0
+EntryHandler = 0
+ExitHandler = 0
+StopOnExit = 0
+StoreLocalItem = 0
+ParseIFF step: stream command 2 a4 kept
+ParseIFF step: stream command 2 a4 kept
+ParseIFF step = 0
+ParseIFF step: stream command 2 a4 kept
+ParseIFF step = 0
+ReadChunkBytes: stream command 2 a4 kept
+ReadChunkBytes = 3
+ReadChunkRecords: stream command 2 a4 kept
+ReadChunkRecords = 2
+ParseIFF scan: exit handler 6 a4 kept
+ParseIFF scan: stream command 4 a4 kept
+ParseIFF scan = -2
+CloseIFF: stream command 1 a4 kept
+FreeIFF: purge 7 a4 kept

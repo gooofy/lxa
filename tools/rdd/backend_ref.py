@@ -314,8 +314,7 @@ def run(scn, out_dir, build=None, use_cache=True):
                     agent.cmd("DELAY %d" % args["count"])
                 elif kind == "click":
                     x, y = geometry.click_point(tree(), args)
-                    for _ in range(2 if args.get("double") else 1):
-                        agent.cmd("CLICK %d %d L %x" % (x, y, args.get("qualifier", 0)))
+                    agent.cmd("CLICK %d %d L %x %d" % (x, y, args.get("qualifier", 0), 2 if args.get("double") else 1))
                     settle()
                 elif kind in ("move", "press", "release"):
                     # a gesture stays anchored where it started: while a

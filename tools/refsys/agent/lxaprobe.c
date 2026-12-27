@@ -24,7 +24,7 @@
  *   DUMP_TREE <file>             screens/windows/gadgets/menus as JSON
  *                                (schema lxa-tree/1, doc/rdd-snapshot.md)
  *   SNAP <file> [WINDOW <n>]     pen-index snapshot (screen or window n)
- *   MOVE x y | CLICK x y [L|R|M [qualifier-hex]] | PRESS x y [L|R|M] | RELEASE x y [L|R|M]
+ *   MOVE x y | CLICK x y [L|R|M [qualifier-hex [count]]] | PRESS x y [L|R|M] | RELEASE x y [L|R|M]
  *                                (with a qualifier: its keys, Shift for 1, are
  *                                held down during the click)
  *   KEY rawkey [qualifier]       raw key down+up
@@ -999,10 +999,10 @@ static void qualifier_keys(UWORD qual, BOOL down)
 
 static void cmd_mouse(const char *cmd, char *args)
 {
-    int x = 0, y = 0;
+    int x = 0, y = 0, count = 1;
     unsigned int qual = 0;
     char b = 'L';
-    if (sscanf(args, "%d %d %c %x", &x, &y, &b, &qual) < 2)
+    if (sscanf(args, "%d %d %c %x %d", &x, &y, &b, &qual, &count) < 2)
     {
         reply("ERR usage: %s x y [L|R|M]", cmd);
         return;
@@ -1026,9 +1026,14 @@ static void cmd_mouse(const char *cmd, char *args)
         qualifier_keys(qual, TRUE);
         move_to(x, y, qual);
         delay_ticks(1);
-        button(b, TRUE, qual);
-        delay_ticks(2);
-        button(b, FALSE, qual);
+        while (count-- > 0)     /* a double click cannot wait for the host */
+        {
+            button(b, TRUE, qual);
+            delay_ticks(2);
+            button(b, FALSE, qual);
+            if (count > 0)
+                delay_ticks(2);
+        }
         qualifier_keys(qual, FALSE);
     }
     delay_ticks(2);

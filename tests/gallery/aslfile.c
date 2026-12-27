@@ -46,6 +46,7 @@ static struct Hook filter_hook, msg_hook;
 static struct Screen *own_screen;
 static struct Window *own_window;
 static LONG filter_calls, filter_drawers, msg_calls;
+static BOOL hook_func_used;
 
 static void make_file(const char *name, LONG size, LONG day, LONG minute, const char *comment)
 {
@@ -129,6 +130,31 @@ static void make_files(LONG many, LONG big)
     make_drawer("Drawer", 5000);
 }
 
+/* Programs with a small data model reach their globals through A4.  3.1 calls
+ * ASLFR_HookFunc with the A4 of AslRequest()'s caller (the two Hook functions
+ * not): the request is made with a mark in A4, hook_a4 looks for it. */
+LONG a4_lost;
+
+__asm__(
+    "    .text\n"
+    "_hook_a4:\n"
+    "    cmp.l #0x4d41524b,a4\n"
+    "    beq 1f\n"
+    "    addq.l #1,_a4_lost\n"
+    "1:  jmp _hook_func\n"
+    /* LONG asl_request_a4(struct Library *base, APTR requester): AslRequest(requester, NULL) */
+    "_asl_request_a4:\n"
+    "    movem.l d2-d7/a2-a6,-(sp)\n"
+    "    move.l 48(sp),a6\n"
+    "    move.l 52(sp),a0\n"
+    "    sub.l a1,a1\n"
+    "    move.l #0x4d41524b,a4\n"
+    "    jsr -60(a6)\n"
+    "    movem.l (sp)+,d2-d7/a2-a6\n"
+    "    rts\n");
+extern ULONG hook_a4(void);
+extern LONG asl_request_a4(struct Library *base, APTR requester);
+
 static BOOL wants(const struct AnchorPath *ap)
 {
     char c = ap->ap_Info.fib_FileName[0];
@@ -158,7 +184,7 @@ static ULONG msg_entry(register struct Hook *h __asm("a0"), register struct File
 }
 
 /* ASLFR_HookFunc: called with its arguments on the stack */
-static ULONG hook_func(ULONG mask, APTR object, struct FileRequester *fr)
+ULONG hook_func(ULONG mask, APTR object, struct FileRequester *fr)
 {
     if (mask == FRF_FILTERFUNC)
         return !wants((struct AnchorPath *)object);
@@ -190,6 +216,8 @@ static void print_result(struct FileRequester *fr)
     }
     if (filter_calls)
         printf("filter calls=%ld drawers=%ld\n", (long)filter_calls, (long)filter_drawers);
+    if (hook_func_used)
+        printf("A4 %s in ASLFR_HookFunc\n", a4_lost ? "changed" : "kept");
     filter_calls = filter_drawers = 0;
 }
 
@@ -250,7 +278,7 @@ int main(int argc, char **argv)
             case 'a': TAG(ASLFR_AcceptPattern, parsed(v)); break;
             case '1': TAG(ASLFR_Flags1, strtoul(v, NULL, 16)); break;
             case '2': TAG(ASLFR_Flags2, strtoul(v, NULL, 16)); break;
-            case 'H': TAG(ASLFR_HookFunc, hook_func); break;
+            case 'H': TAG(ASLFR_HookFunc, hook_a4); hook_func_used = TRUE; break;
             case 'k': TAG(ASLFR_FilterFunc, &filter_hook); break;
             case 'K': TAG(ASLFR_IntuiMsgFunc, &msg_hook); break;
             case 'Q': TAG(ASLFR_PrivateIDCMP, TRUE); break;
@@ -321,7 +349,7 @@ int main(int argc, char **argv)
 
         fflush(stdout);
         SetIoErr(-1);
-        ok = old ? RequestFile(fr) : AslRequest(fr, NULL);
+        ok = old ? RequestFile(fr) : asl_request_a4(AslBase, fr);
         err = IoErr();
         printf("request %d: result=%ld IoErr=%ld\n", i + 1, (ok & 0xffff) ? 1L : 0L, ok ? 0L : (long)err);
         print_result(fr);
