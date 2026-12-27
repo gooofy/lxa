@@ -24,6 +24,9 @@ Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 - **Fonts**: a size that does not exist is scaled from the best one in memory or on the disk, as on 3.1; before, sizes in the ROM did not count (PageStream's topaz 5, probe `diskfont/memsource`).
 - **Logs of `rdd play`**: every app has its own log beside its copy, `<dir>.log`, and the one of the run before is kept as `<dir>.previous.log`. An app that runs twice at the same time writes a second one.
 
+- **App gallery**: [doc/apps.md](doc/apps.md) shows free programs on lxa with a picture, a rating, what was tested and the known faults (`rdd appgallery`). Manifests state the licence of a program and whether it may be shown publicly.
+- **Ratings** (`apps/compat.yaml`) are measured anew, 15 of 38 applications in whole workflows. The rules are stricter: gold without a golden allows differences in at most 0.5 % of the picture, and two pictures of one colour are no comparison. The disk icons of 3.1's Workbench no longer count. AIDE (ACE BASIC) gets its font and starts; before, only its error message was compared.
+
 ## 0.15.0
 
 Phase 281: KickPascal. Its editor, compiler messages, compiled programs, saving and reloading behave as on AmigaOS 3.1, checked by golden scenarios against the reference. `lxa --screen` shows the whole Amiga screen in one scaled host window, and `python3 -m rdd play <App>` runs a catalogued application from a private copy. Keys and the mouse follow 3.1 (keymap, knob dragging, screen depth gadgets, sub-menus, windows stay on their screen), and asl, commodities, iffparse and locale are disk libraries in `LIBS:` as on 3.1.

@@ -197,7 +197,7 @@ Screen Size string gadgets render ghosted in the captured screen format dialog.
 
 ### Phase 158a — DPaint Screen Format Dialog Review ✓ DONE
 
-Visual review against `screenshots/dpaint_screen_format.png` found that Phase
+Visual review against a capture from FS-UAE (since removed) found that Phase
 158 did not complete the Screen Format dialog: lxa still draws the custom panel
 headings/list content at the wrong coordinates and the Workbench/rootless capture
 height differs from the FS-UAE PAL reference. The review artifact is persisted

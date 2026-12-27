@@ -5,13 +5,15 @@ lxa runs AmigaOS executables natively on Linux, similar to how WINE runs Windows
 
 The long-term goal is for lxa to become a **viable development platform for Amiga software on Linux** — enabling Amiga developers to write, test, and run productivity applications and IDEs directly on commodity hardware (Linux PC, Raspberry Pi) without needing real Amiga hardware. RTG (Retargetable Graphics) via Picasso96 is the primary display strategy, targeting full true-color screens at arbitrary resolutions.
 
-![KickPascal 2 on lxa: a program in the editor, the Execute menu open](screenshots/readme-kickpascal.png)
+![AmiBlitz 3 on lxa: a BASIC program in the editor and the window it draws into](doc/apps/AmiBlitz3.png)
 
-| Directory Opus 4 | ProWrite 3.3 |
+| AQB | Vim 5.3 |
 |---|---|
-| ![Directory Opus 4 showing lxa's C: directory](screenshots/readme-directoryopus.png) | ![ProWrite 3.3 with a short text](screenshots/readme-prowrite.png) |
+| ![AQB with a BASIC program and the window it draws into](doc/apps/AQB.png) | ![Vim 5.3 with a short text](doc/apps/vim-5.3.png) |
 
-*KickPascal 2, Directory Opus 4 and ProWrite 3.3 on lxa 0.15.0. Programs keep their original Amiga look; they are not translated to Linux widgets. The applications are not part of this repository.*
+*AmiBlitz 3, AQB and Vim 5.3 on lxa. Programs keep their original Amiga look; they are not translated to Linux widgets. The applications are not part of this repository.*
+
+**[Applications on lxa](doc/apps.md)** shows free programs with a picture, a rating of how well each one runs, and where to get it.
 
 ## Features
 

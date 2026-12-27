@@ -327,8 +327,7 @@ TEST_F(DPaintPixelTest, OwnershipWindowBodyContainsVisibleContent) {
 TEST_F(DPaintPixelTest, ScreenFormatLayoutOnCanonicalPALWorkbench) {
     /* Phase 158b/c — re-framed.
      *
-     * The "FS-UAE reference" image (`screenshots/dpaint_screen_format.png`,
-     * 639×290) was captured on FS-UAE with PAL OSCAN_STANDARD overscan
+     * An earlier reference image from FS-UAE (639×290) was captured on FS-UAE with PAL OSCAN_STANDARD overscan
      * enabled, giving an unusually tall Workbench screen.  Real Amiga
      * canonical PAL Workbench is 640×256 (RKRM, GfxBase->NormalDisplayRows
      * == 256), and that is what lxa correctly reports.  DPaint sizes its
