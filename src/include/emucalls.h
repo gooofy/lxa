@@ -369,5 +369,6 @@
 /* d1=struct LxaIScreenModePrefs to fill -> d0=0: the ROM's own Workbench mode;
  * 1: this mode, unless the preferences have one; 2: this mode, whatever they say */
 #define EMU_CALL_WORKBENCH_MODE      5213
+#define EMU_CALL_WORKBENCH_OPENS     5214  /* with that mode, or another */
 
 #endif

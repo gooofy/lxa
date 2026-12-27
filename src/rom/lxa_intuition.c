@@ -12080,6 +12080,7 @@ ULONG _intuition_OpenWorkBench ( register struct IntuitionBase * IntuitionBase _
         }
         wbscreen = wbscreen->NextScreen;
     }
+    emucall0(EMU_CALL_WORKBENCH_OPENS);
 
     /* Create a new Workbench screen.
      * Note: We use CUSTOMSCREEN here as the internal type because

@@ -16,6 +16,9 @@ SYS = os.path.join(BUILD, "target", "sys")
 SHOW = os.path.join(BUILD, "target", "samples", "Samples", "Tests", "Intuition", "WBMode")
 
 LACED = "640x512x3 0x00029004"
+# opens no screen and no window
+QUIET = os.path.join(SYS, "C", "Version")
+
 OLD = "640x256x2 0x00029000"
 
 
@@ -33,7 +36,7 @@ class WorkbenchModeTest(unittest.TestCase):
         self.env_drawer = os.path.join(self.tmp, "env")
         os.makedirs(os.path.join(self.env_drawer, "Sys"))
 
-    def run_lxa(self, *options, display=None, env=None):
+    def run_lxa(self, *options, display=None, env=None, program=SHOW):
         config = os.path.join(self.tmp, "config.ini")
         with open(config, "w") as f:
             f.write("[drives]\nSYS = %s\n[assigns]\nENV = %s\n" % (SYS, self.env_drawer))
@@ -44,7 +47,7 @@ class WorkbenchModeTest(unittest.TestCase):
         environment.pop("LXA_WORKBENCH", None)
         environment.pop("LXA_RTG", None)
         environment.update(env or {})
-        r = subprocess.run([LXA, "-c", config, "-r", ROM, "--deterministic", *options, SHOW], cwd=self.tmp,
+        r = subprocess.run([LXA, "-c", config, "-r", ROM, "--deterministic", *options, program], cwd=self.tmp,
                            env=environment, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                            errors="replace", timeout=60)
         self.assertEqual(r.returncode, 0, r.stdout[-500:] + r.stderr[-500:])
@@ -82,6 +85,14 @@ class WorkbenchModeTest(unittest.TestCase):
         self.check(LACED, display="workbench = 640x512x7",
                    message="config.ini [display] workbench: '640x512x7' has a number of colours")
         self.check(LACED, display="workbench = 800x600", message="needs --rtg")
+
+    def test_a_setting_for_the_board_is_reported_when_the_workbench_opens(self):
+        """programs without a window, such as compilers, have nothing to do with it"""
+        for more in ({"display": "workbench = 800x600"}, {"env": {"LXA_WORKBENCH": "800x600"}}):
+            self.assertEqual(self.run_lxa(program=QUIET, **more)[1], "")
+            out, err = self.run_lxa(**more)
+            self.assertEqual(err.count("needs --rtg"), 1, err)
+        self.assertIn("needs --rtg", self.run_lxa("--workbench", "800x600", program=QUIET)[1])
 
     def test_the_amiga_preferences_go_before_the_default_only(self):
         self.prefs(0x29000, 640, 256, 2)

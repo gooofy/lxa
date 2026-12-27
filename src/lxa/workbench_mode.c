@@ -72,7 +72,11 @@ workbench_mode_result_t workbench_mode_parse(const char *text, bool board, workb
     return WORKBENCH_MODE_OK;
 }
 
-static bool choose(const char *where, const char *text)
+/* the configuration's and the environment's sizes of the graphics board, passed over */
+static struct { const char *where, *text; } g_unreported[2];
+static int g_unreported_count;
+
+static void report(const char *where, const char *text, workbench_mode_result_t result)
 {
     static const char *const why[] = {
         [WORKBENCH_MODE_FORM] = "is not WIDTHxHEIGHT or WIDTHxHEIGHTxCOLOURS, for example 640x512x8",
@@ -82,6 +86,12 @@ static bool choose(const char *where, const char *text)
         [WORKBENCH_MODE_COLOURS] = "has a number of colours the screen cannot have: 640x256 and 640x512 have 2, 4, 8, "
                                    "16, 32, 64, 128 or 256, the other sizes 256",
     };
+
+    lxa_error("%s: '%s' %s. It is ignored", where, text, why[result]);
+}
+
+static bool choose(const char *where, const char *text, bool at_once)
+{
     workbench_mode_result_t result;
 
     if (!text || !*text)
@@ -89,18 +99,32 @@ static bool choose(const char *where, const char *text)
     result = workbench_mode_parse(text, rtg_enabled(), &g_mode);
     if (result != WORKBENCH_MODE_OK)
     {
-        lxa_error("%s: '%s' %s. It is ignored", where, text, why[result]);
+        if (result == WORKBENCH_MODE_NEEDS_BOARD && !at_once)
+        {
+            g_unreported[g_unreported_count].where = where;
+            g_unreported[g_unreported_count++].text = text;
+        }
+        else
+            report(where, text, result);
         return false;
     }
     g_source = WORKBENCH_MODE_CHOSEN;
     return true;
 }
 
+void workbench_mode_report(void)
+{
+    for (int i = 0; i < g_unreported_count; i++)
+        report(g_unreported[i].where, g_unreported[i].text, WORKBENCH_MODE_NEEDS_BOARD);
+    g_unreported_count = 0;
+}
+
 void workbench_mode_setup(void)
 {
-    if (choose("--workbench", config_get_workbench_option()) ||
-        choose("config.ini [display] workbench", config_get_workbench()) ||
-        choose("LXA_WORKBENCH", getenv("LXA_WORKBENCH")))
+    g_unreported_count = 0;
+    if (choose("--workbench", config_get_workbench_option(), true) ||
+        choose("config.ini [display] workbench", config_get_workbench(), false) ||
+        choose("LXA_WORKBENCH", getenv("LXA_WORKBENCH"), false))
         return;
     g_mode = g_default;
     g_source = WORKBENCH_MODE_DEFAULT;

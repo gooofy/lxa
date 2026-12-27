@@ -445,6 +445,10 @@ int op_illg(int level)
             break;
         }
 
+        case EMU_CALL_WORKBENCH_OPENS:
+            workbench_mode_report();
+            break;
+
         case EMU_CALL_START_DIR:
             /* liblxa's programs start in their own directory, as before */
             if (m68k_get_reg(NULL, M68K_REG_D1)) {

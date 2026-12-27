@@ -32,8 +32,13 @@ workbench_mode_result_t workbench_mode_parse(const char *text, bool board, workb
 
 /* What applies when this run wants a mode of its own: the option, else the
  * configuration, else LXA_WORKBENCH, else 640x512 in 8 colours.  A text that
- * names no mode is reported and passed over. */
+ * names no mode is reported and passed over.  A configured size of the graphics
+ * board is right for other runs, so without the board it is reported only by
+ * workbench_mode_report(). */
 void workbench_mode_setup(void);
+
+/* The Workbench opens: says once which of the configured modes it could not have. */
+void workbench_mode_report(void);
 
 typedef enum
 {

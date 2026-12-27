@@ -122,11 +122,12 @@ DF2 = /mnt/nfs/amiga/floppies
 | a size of the graphics board, with `--rtg`: 320x200, 640x480, 800x600, 1024x768, 1280x1024 and others up to 1344x1080 | 256 |
 
 - `640x256x4` is the Workbench of a plain Amiga 3.1, and of lxa up to 0.15.
+- Why 8 colours: programs such as Final Writer colour their tool icons from 8 on, and more cost speed and chip memory.
 - 16 colours and more slow old programs down, and AmiBlitz 3 does not start on a Workbench of 640x512 in 16 colours, on a real Amiga neither.
 - With `--rtg`, `640x512x256` is the graphics board's mode.
 - Programs that open a screen like the Workbench follow it. Compilers and other programs without a window never open the Workbench, so the size costs them nothing.
 - Which one wins: `--workbench`, then this setting, then `LXA_WORKBENCH`, then the Amiga's own preferences (`ENV:Sys/screenmode.prefs`), then the default.
-- What is not a size lxa has is reported on stderr and passed over; so is a size of the graphics board without `--rtg`.
+- What is not a size lxa has is reported on stderr and passed over. So is a size of the graphics board without `--rtg`; in this file or in `LXA_WORKBENCH` it is right for other runs, so it is reported only when the Workbench opens.
 
 **rootless_mode**
 - Values: `true`/`false` (also `1`/`0`)
