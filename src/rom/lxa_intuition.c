@@ -1751,7 +1751,8 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
 /* what of a gadget is drawn: all of it, all but its GFLG_GADGIMAGE imagery, or
  * only the knob, where it was and where it is */
 enum { GADGET_ALL, GADGET_NO_IMAGE, GADGET_KNOB };
-static void _render_gadget_ex(struct Window *window, struct Requester *req, struct Gadget *gad, UBYTE what);
+static void _render_gadget_as(struct Window *window, struct Requester *req, struct Gadget *gad, UWORD kind);
+static void _render_gadget_ex(struct Window *window, struct Requester *req, struct Gadget *gad, UWORD kind, UBYTE what);
 static void _own_rastport(struct RastPort *own, const struct RastPort *rp, struct TextFont *font);
 static void _render_window_user_gadgets(struct Window *window);
 static void _free_window_sys_gadgets(struct Window *window);
@@ -2542,7 +2543,7 @@ VOID _intuition_DisposeObject(register struct IntuitionBase *IntuitionBase __asm
                               register APTR object __asm("a0"));
 APTR _intuition_NextObject(register struct IntuitionBase *IntuitionBase __asm("a6"),
                            register APTR objectPtrPtr __asm("a0"));
-static VOID _string_update_longint(struct Gadget *gad);
+static VOID _string_parse_longint(struct Gadget *gad);
 #define DSUPER(cl, obj, msg) _intuition_dispatch_method((cl)->cl_Super, (Object *)(obj), (Msg)(msg))
 
 /* a disabled gadget whose image shows that itself; otherwise Intuition ghosts
@@ -3270,16 +3271,12 @@ static ULONG _propg_set(struct PropGData *d, struct TagItem *taglist, BOOL init)
     return changed;
 }
 
-/* render a propgclass gadget with the built-in prop gadget code */
+/* render a propgclass gadget with the built-in prop gadget code; its type must
+ * stay as it is, another task may draw it at the same time */
 static void _propg_render(struct GadgetInfo *gi, struct Gadget *gad)
 {
-    UWORD type = gad->GadgetType;
-
-    if (!gi || !gi->gi_Window)
-        return;
-    gad->GadgetType = (type & ~GTYP_GTYPEMASK) | GTYP_PROPGADGET;
-    _render_gadget(gi->gi_Window, gi->gi_Requester, gad);
-    gad->GadgetType = type;
+    if (gi && gi->gi_Window)
+        _render_gadget_as(gi->gi_Window, gi->gi_Requester, gad, GTYP_PROPGADGET);
 }
 
 static ULONG propgclass_dispatch(
@@ -3560,13 +3557,8 @@ static ULONG _strg_set(struct Gadget *gad, struct StrGData *d, struct TagItem *t
 /* run the built-in string gadget code on a strgclass gadget */
 static void _strg_render(struct GadgetInfo *gi, struct Gadget *gad)
 {
-    UWORD type = gad->GadgetType;
-
-    if (!gi || !gi->gi_Window)
-        return;
-    gad->GadgetType = (type & ~GTYP_GTYPEMASK) | GTYP_STRGADGET;
-    _render_gadget(gi->gi_Window, gi->gi_Requester, gad);
-    gad->GadgetType = type;
+    if (gi && gi->gi_Window)
+        _render_gadget_as(gi->gi_Window, gi->gi_Requester, gad, GTYP_STRGADGET);
 }
 
 static WORD _strg_pos_at(struct GadgetInfo *gi, struct Gadget *gad, WORD x)
@@ -3580,14 +3572,11 @@ static void _strg_leave(struct IClass *cl, Object *obj, struct GadgetInfo *gi)
 {
     struct Gadget *gad = (struct Gadget *)obj;
     struct StrGData *d = (struct StrGData *)INST_DATA(cl, obj);
-    UWORD type = gad->GadgetType;
 
     if (!(gad->Flags & GFLG_SELECTED))
         return;
     gad->Flags &= ~GFLG_SELECTED;
-    gad->GadgetType = (type & ~GTYP_GTYPEMASK) | GTYP_STRGADGET;
-    _string_update_longint(gad);
-    gad->GadgetType = type;
+    _string_parse_longint(gad);
     _strg_render(gi, gad);
     if (gad->Activation & GACT_LONGINT)
         _gc_notify(cl, obj, gi, 0, STRINGA_LongVal, (ULONG)d->strinfo.LongInt);
@@ -8867,13 +8856,18 @@ static void _exit_menu_mode(struct Window *window, WORD mouseX, WORD mouseY)
  * value from LongInt (AmigaOS 3.1, scenario gallery-asl-screenmode). */
 static VOID _string_update_longint(struct Gadget *gad)
 {
+    if (gad && (gad->GadgetType & GTYP_GTYPEMASK) == GTYP_STRGADGET)
+        _string_parse_longint(gad);
+}
+
+static VOID _string_parse_longint(struct Gadget *gad)
+{
     struct StringInfo *si;
     LONG v = 0;
     WORD i = 0;
     BOOL neg = FALSE;
 
-    if (!gad || !(gad->Activation & GACT_LONGINT) ||
-        (gad->GadgetType & GTYP_GTYPEMASK) != GTYP_STRGADGET)
+    if (!(gad->Activation & GACT_LONGINT))
         return;
     si = (struct StringInfo *)gad->SpecialInfo;
     if (!si || !si->Buffer)
@@ -8998,7 +8992,7 @@ static VOID _string_gadget_leave(struct Window *window, struct Gadget *gad)
     _string_update_longint(gad);
     /* the cursor goes; its image is not drawn again (AmigaOS 3.1, probe
      * intuition/imagestate) */
-    _render_gadget_ex(window, NULL, gad, GADGET_NO_IMAGE);
+    _render_gadget_ex(window, NULL, gad, GTYP_STRGADGET, GADGET_NO_IMAGE);
 }
 
 static struct StringExtend *_string_extend(const struct Gadget *gad)
@@ -13962,15 +13956,22 @@ static void _complement_gadget_area(struct Window *window, struct Requester *req
 
 static void _render_gadget(struct Window *window, struct Requester *req, struct Gadget *gad)
 {
+    if (gad)
+        _render_gadget_as(window, req, gad, gad->GadgetType & GTYP_GTYPEMASK);
+}
+
+/* kind: how it is drawn, a gadget object's class may use the code for GTYP_PROPGADGET
+ * or GTYP_STRGADGET */
+static void _render_gadget_as(struct Window *window, struct Requester *req, struct Gadget *gad, UWORD kind)
+{
     /* a string gadget that is active keeps its image as it is (AmigaOS 3.1,
      * probe intuition/imagestate) */
-    _render_gadget_ex(window, req, gad, gad && (gad->Flags & GFLG_SELECTED) &&
-                                        (gad->GadgetType & GTYP_GTYPEMASK) == GTYP_STRGADGET ?
-                                        GADGET_NO_IMAGE : GADGET_ALL);
+    _render_gadget_ex(window, req, gad, kind, (gad->Flags & GFLG_SELECTED) && kind == GTYP_STRGADGET ?
+                                              GADGET_NO_IMAGE : GADGET_ALL);
 }
 
 /* Helper to render a single gadget; what: GADGET_... */
-static void _render_gadget_ex(struct Window *window, struct Requester *req, struct Gadget *gad, UBYTE what)
+static void _render_gadget_ex(struct Window *window, struct Requester *req, struct Gadget *gad, UWORD kind, UBYTE what)
 {
     struct RastPort *rp, own;
     LONG left, top, width, height;
@@ -13990,7 +13991,7 @@ static void _render_gadget_ex(struct Window *window, struct Requester *req, stru
      * The gadget object was created by NewObjectA() with a proper _Object
      * header preceding it, so OCLASS() is valid.
      */
-    if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_CUSTOMGADGET)
+    if (kind == GTYP_CUSTOMGADGET)
     {
         struct Hook *ch = (struct Hook *)gad->MutualExclude;
         if (ch ? ch->h_Entry != NULL : OCLASS((Object *)gad) != NULL)
@@ -14090,9 +14091,9 @@ static void _render_gadget_ex(struct Window *window, struct Requester *req, stru
      * when there is none (AmigaOS 3.1, probe intuition/gadhigh).
      */
     APTR render = (gad->Flags & GFLG_SELECTED) && (gad->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHIMAGE &&
-                  (gad->GadgetType & GTYP_GTYPEMASK) == GTYP_BOOLGADGET ? gad->SelectRender : gad->GadgetRender;
+                  kind == GTYP_BOOLGADGET ? gad->SelectRender : gad->GadgetRender;
 
-    if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_PROPGADGET && gad->SpecialInfo)
+    if (kind == GTYP_PROPGADGET && gad->SpecialInfo)
     {
         /* GadgetRender is the knob: drawn with the container below */
     }
@@ -14314,7 +14315,7 @@ static void _render_gadget_ex(struct Window *window, struct Requester *req, stru
      *    new-look screen with such pens it is all one colour (probe
      *    intuition/propborder).
      */
-    if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_PROPGADGET && gad->SpecialInfo &&
+    if (kind == GTYP_PROPGADGET && gad->SpecialInfo &&
         width > 0 && height > 0)
     {
         struct PropInfo *pi = (struct PropInfo *)gad->SpecialInfo;
@@ -14495,7 +14496,7 @@ static void _render_gadget_ex(struct Window *window, struct Requester *req, stru
      * The border/image (GadgetRender) provides the visual frame, and Intuition
      * draws the actual editable text buffer on top.
      */
-    if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_STRGADGET)
+    if (kind == GTYP_STRGADGET)
     {
         struct StringInfo *si = (struct StringInfo *)gad->SpecialInfo;
         if (si && si->Buffer)
@@ -14574,7 +14575,7 @@ static void _render_gadget_ex(struct Window *window, struct Requester *req, stru
     }
 
     /* over the ghosting too (same probe) */
-    if ((gad->Flags & GFLG_SELECTED) && (gad->GadgetType & GTYP_GTYPEMASK) == GTYP_BOOLGADGET &&
+    if ((gad->Flags & GFLG_SELECTED) && kind == GTYP_BOOLGADGET &&
         !_gadtools_IsGadTools(gad))
         _draw_highlight(rp, gad, left, top, width, height);
 }
@@ -14918,7 +14919,7 @@ VOID _intuition_NewModifyProp ( register struct IntuitionBase * IntuitionBase __
         if (knob->Width > 0 && pi->CWidth == width && pi->CHeight == height)
         {
             if (knob->LeftEdge != pl.kx || knob->TopEdge != pl.ky || knob->Width != pl.kw || knob->Height != pl.kh)
-                _render_gadget_ex(window, requester, gadget, GADGET_KNOB);
+                _render_gadget_ex(window, requester, gadget, GTYP_PROPGADGET, GADGET_KNOB);
             return;
         }
     }
