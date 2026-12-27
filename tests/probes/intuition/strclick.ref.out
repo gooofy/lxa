@@ -1,0 +1,92 @@
+topaz screen, the program's RastPort: as it is
+  left shows 0+6: 0@0-7 3@24-31 6@48-55 6@48-55
+    typed shows 0+8: 8@64-71
+    again shows 0+8: 0@0-7 3@24-31 6@48-55 8@64-71
+  centred shows 0+6: 0@24-31 0@24-31 3@48-55 6@68-75
+    typed shows 0+8: 8@76-83
+    again shows 0+8: 0@16-23 1@24-31 4@48-55 8@76-83
+  right, long shows 0+12: 0@0-7 3@24-31 6@48-55 11@88-95
+    typed shows 2+12: 13@88-95
+    again shows 2+12: 2@0-7 5@24-31 8@48-55 13@88-95
+  left, full shows 0+12: 0@0-7 3@24-31 6@48-55 12@88-95
+    typed shows 3+11: 14@88-95
+    again shows 3+11: 3@8-15 5@24-31 8@48-55 14@88-95
+  StringExtend, topaz shows 0+6: 0@0-7 3@24-31 6@48-55 6@48-55
+    typed shows 0+8: 8@64-71
+    again shows 0+8: 0@0-7 3@24-31 6@48-55 8@64-71
+  StringExtend, wide shows 0+6: 0@0-11 2@24-35 4@48-59 6@72-83
+    typed shows 1+7: 8@84-95
+    again shows 1+7: 1@12-23 2@24-35 4@48-59 8@84-95
+  strgclass shows 0+6: 0@0-7 3@24-31 6@48-55 6@48-55
+    typed shows 0+8: 8@64-71
+    again shows 0+8: 0@0-7 3@24-31 6@48-55 8@64-71
+  requester, activated: 1 shows 0+6: 3@24-31
+topaz screen, the program's RastPort: SetFont()
+  left shows 0+6: 0@0-7 3@24-31 6@48-55 6@48-55
+    typed shows 0+8: 8@64-71
+    again shows 0+8: 0@0-7 3@24-31 6@48-55 8@64-71
+  centred shows 0+6: 0@24-31 0@24-31 3@48-55 6@68-75
+    typed shows 0+8: 8@76-83
+    again shows 0+8: 0@16-23 1@24-31 4@48-55 8@76-83
+  right, long shows 0+12: 0@0-7 3@24-31 6@48-55 11@88-95
+    typed shows 2+12: 13@88-95
+    again shows 2+12: 2@0-7 5@24-31 8@48-55 13@88-95
+  left, full shows 0+12: 0@0-7 3@24-31 6@48-55 12@88-95
+    typed shows 3+11: 14@88-95
+    again shows 3+11: 3@8-15 5@24-31 8@48-55 14@88-95
+  StringExtend, topaz shows 0+6: 0@0-7 3@24-31 6@48-55 6@48-55
+    typed shows 0+8: 8@64-71
+    again shows 0+8: 0@0-7 3@24-31 6@48-55 8@64-71
+  StringExtend, wide shows 0+6: 0@0-11 2@24-35 4@48-59 6@72-83
+    typed shows 1+7: 8@84-95
+    again shows 1+7: 1@12-23 2@24-35 4@48-59 8@84-95
+  strgclass shows 0+6: 0@0-7 3@24-31 6@48-55 6@48-55
+    typed shows 0+8: 8@64-71
+    again shows 0+8: 0@0-7 3@24-31 6@48-55 8@64-71
+  requester, activated: 1 shows 0+6: 3@24-31
+topaz screen, the program's RastPort: spacing
+  left shows 0+6: 0@0-7 3@24-31 6@48-55 6@48-55
+    typed shows 0+8: 8@64-71
+    again shows 0+8: 0@0-7 3@24-31 6@48-55 8@64-71
+  centred shows 0+6: 0@24-31 0@24-31 3@48-55 6@68-75
+    typed shows 0+8: 8@76-83
+    again shows 0+8: 0@16-23 1@24-31 4@48-55 8@76-83
+  right, long shows 0+12: 0@0-7 3@24-31 6@48-55 11@88-95
+    typed shows 2+12: 13@88-95
+    again shows 2+12: 2@0-7 5@24-31 8@48-55 13@88-95
+  left, full shows 0+12: 0@0-7 3@24-31 6@48-55 12@88-95
+    typed shows 3+11: 14@88-95
+    again shows 3+11: 3@8-15 5@24-31 8@48-55 14@88-95
+  StringExtend, topaz shows 0+6: 0@0-7 3@24-31 6@48-55 6@48-55
+    typed shows 0+8: 8@64-71
+    again shows 0+8: 0@0-7 3@24-31 6@48-55 8@64-71
+  StringExtend, wide shows 0+6: 0@0-11 2@24-35 4@48-59 6@72-83
+    typed shows 1+7: 8@84-95
+    again shows 1+7: 1@12-23 2@24-35 4@48-59 8@84-95
+  strgclass shows 0+6: 0@0-7 3@24-31 6@48-55 6@48-55
+    typed shows 0+8: 8@64-71
+    again shows 0+8: 0@0-7 3@24-31 6@48-55 8@64-71
+  requester, activated: 1 shows 0+6: 3@24-31
+topaz screen, the program's RastPort: bold
+  left shows 0+6: 0@0-7 3@24-31 6@48-55 6@48-55
+    typed shows 0+8: 8@64-71
+    again shows 0+8: 0@0-7 3@24-31 6@48-55 8@64-71
+  centred shows 0+6: 0@24-31 0@24-31 3@48-55 6@68-75
+    typed shows 0+8: 8@76-83
+    again shows 0+8: 0@16-23 1@24-31 4@48-55 8@76-83
+  right, long shows 0+12: 0@0-7 3@24-31 6@48-55 11@88-95
+    typed shows 2+12: 13@88-95
+    again shows 2+12: 2@0-7 5@24-31 8@48-55 13@88-95
+  left, full shows 0+12: 0@0-7 3@24-31 6@48-55 12@88-95
+    typed shows 3+11: 14@88-95
+    again shows 3+11: 3@8-15 5@24-31 8@48-55 14@88-95
+  StringExtend, topaz shows 0+6: 0@0-7 3@24-31 6@48-55 6@48-55
+    typed shows 0+8: 8@64-71
+    again shows 0+8: 0@0-7 3@24-31 6@48-55 8@64-71
+  StringExtend, wide shows 0+6: 0@0-11 2@24-35 4@48-59 6@72-83
+    typed shows 1+7: 8@84-95
+    again shows 1+7: 1@12-23 2@24-35 4@48-59 8@84-95
+  strgclass shows 0+6: 0@0-7 3@24-31 6@48-55 6@48-55
+    typed shows 0+8: 8@64-71
+    again shows 0+8: 0@0-7 3@24-31 6@48-55 8@64-71
+  requester, activated: 1 shows 0+6: 3@24-31

@@ -296,7 +296,7 @@ static VOID _string_gadget_begin(struct Gadget *gad);
 static VOID _string_gadget_leave(struct Window *window, struct Gadget *gad);
 static struct Hook *_string_edit_hook(const struct Gadget *gad);
 static struct StringExtend *_string_extend(const struct Gadget *gad);
-static WORD _string_pos_at(const struct RastPort *from, struct Gadget *gad, WORD x);
+static WORD _string_pos_at(struct Window *window, struct Gadget *gad, WORD x);
 static VOID _string_edit_begin(struct Gadget *gad, struct SGWork *sg, struct InputEvent *event, struct Hook *hook);
 static ULONG _string_edit_commit(struct Gadget *gad, struct Window *window, struct SGWork *sg, ULONG cmd,
                                  struct Hook *hook);
@@ -3524,7 +3524,7 @@ static WORD _strg_pos_at(struct GadgetInfo *gi, struct Gadget *gad, WORD x)
 {
     struct StringInfo *si = (struct StringInfo *)gad->SpecialInfo;
 
-    return gi && gi->gi_Window ? _string_pos_at(gi->gi_Window->RPort, gad, x) : (WORD)strlen((char *)si->Buffer);
+    return gi && gi->gi_Window ? _string_pos_at(gi->gi_Window, gad, x) : (WORD)strlen((char *)si->Buffer);
 }
 
 static void _strg_leave(struct IClass *cl, Object *obj, struct GadgetInfo *gi)
@@ -4657,7 +4657,7 @@ static VOID _string_gadget_click(struct Window *window, struct Gadget *gad, stru
     if (si && si->Buffer && window->RPort)
     {
         _calculate_gadget_box(window, NULL, gad, &l, &t, &w, &h);
-        pos = _string_pos_at(window->RPort, gad, (WORD)(relX - l));
+        pos = _string_pos_at(window, gad, (WORD)(relX - l));
         {
             struct Hook *hook = _string_edit_hook(gad);
             struct SGWork sg;
@@ -8788,21 +8788,24 @@ static struct StringExtend *_string_extend(const struct Gadget *gad)
     return ((struct StringInfo *)gad->SpecialInfo)->Extension;
 }
 
-/* the buffer position under the gadget-relative x; from: the RastPort whose
- * font the gadget has without one of its own */
-static WORD _string_pos_at(const struct RastPort *from, struct Gadget *gad, WORD x)
+/* the buffer position under the gadget-relative x, measured as the gadget is
+ * drawn, whatever the program's RastPort has.  Behind the text it is the end of
+ * it, or the last character shown when there are more (AmigaOS 3.1, probe
+ * intuition/strclick) */
+static WORD _string_pos_at(struct Window *window, struct Gadget *gad, WORD x)
 {
     struct StringInfo *si = (struct StringInfo *)gad->SpecialInfo;
     struct StringExtend *ext = _string_extend(gad);
-    struct RastPort rp = *from;
+    struct RastPort rp;
     WORD len = (WORD)strlen((char *)si->Buffer), i;
 
-    if (ext && ext->Font)
-        SetFont(&rp, ext->Font);
+    _own_rastport(&rp, window->RPort, ext && ext->Font ? ext->Font : window->IFont);
     x -= si->CLeft;
     for (i = si->DispPos; i < len; i++)
         if (TextLength(&rp, si->Buffer + si->DispPos, (WORD)(i - si->DispPos + 1)) > x)
             break;
+    if (si->DispCount > 0 && si->DispPos + si->DispCount < len && i >= si->DispPos + si->DispCount)
+        i = si->DispPos + si->DispCount - 1;
     return i;
 }
 
@@ -12297,10 +12300,11 @@ VOID _intuition_ReportMouse ( register struct IntuitionBase * IntuitionBase __as
         window->Flags &= ~WFLG_REPORTMOUSE;
 }
 
-/* Helper to render a requester */
+/* Helper to render a requester, with a RastPort of Intuition's own like the
+ * gadgets (AmigaOS 3.1, probe intuition/reqattrs) */
 static void _render_requester(struct Window *window, struct Requester *req)
 {
-    struct RastPort *rp;
+    struct RastPort *rp, own;
     LONG left, top, width, height;
     
     if (!window || !req || !window->RPort) return;
@@ -12315,6 +12319,9 @@ static void _render_requester(struct Window *window, struct Requester *req)
         left = 0;
         top = 0;
     }
+
+    _own_rastport(&own, rp, window->IFont);
+    rp = &own;
 
     /* Draw background */
     if (!(req->Flags & NOREQBACKFILL))
@@ -12377,8 +12384,6 @@ LONG _intuition_Request ( register struct IntuitionBase * IntuitionBase __asm("a
                                                      window->LeftEdge + l + w - 1,
                                                      window->TopEdge + t + h - 1,
                                                      LAYERSMART, NULL);
-        if (requester->ReqLayer && window->RPort && window->RPort->Font)
-            SetFont(requester->ReqLayer->rp, window->RPort->Font);
     }
     if (!requester->ReqLayer)
         requester->ReqLayer = window->WLayer;
