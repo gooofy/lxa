@@ -1,0 +1,22 @@
+# An own program in the editor, and what it draws: compiled and run from the menu.
+name: picture-amiblitz3
+prefs: tests/prefs/laced
+app: {manifest: AmiBlitz3, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "Info", timeout: 60000}
+  - wait_idle
+  - click: {label: "Ok", window: "Info"}
+  - wait_window: {title: "AmiBlitz3 - PED", timeout: 30000}
+  - frames: 200
+  - type: "; Straight lines that form a curve\n\nFindScreen 0\nWindow 0,60,200,320,270,$140e,\"Curve\",1,2\n\nFor i=0 To 240 Step 10\n  WLine i,0,240,i,1+(i/10) MOD 3\nWLine 0,i,i,240,1+(i/10) MOD 3\n\b\bNext i\n\nRepeat\n  ev.l=WaitEvent\n\b\bUntil ev=$200\nEnd\n"
+  - frames: 200
+  - menu: "Compiler/Create Debug Code"      # off: without the debugger's windows
+  - frames: 50
+  - menu: "Compiler/Compile & Run"
+  - frames: 1500
+  - click: {xy: [377, 17]}                  # the empty console comes to the front,
+  - frames: 50
+  - click: {xy: [377, 17]}                  # then goes behind the editor
+  - frames: 100
+  - snapshot: picture

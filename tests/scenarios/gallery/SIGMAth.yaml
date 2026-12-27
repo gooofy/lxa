@@ -1,0 +1,8 @@
+name: picture-sigmath
+prefs: tests/prefs/laced
+app: {manifest: SIGMAth, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "Analysis", timeout: 30000}
+  - frames: 100
+  - snapshot: picture

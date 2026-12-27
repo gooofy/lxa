@@ -49,6 +49,9 @@ Minimal manifest (`apps/Asm-One.json`):
 | `start` (optional) | What the program needs to start, see below. |
 | `test` | Defaults for the shallow sweep: timeout (seconds), expected return code. |
 | `kind` (optional) | `gui` (default) or `cli`; a CLI tool's scenario snapshots without a screen. |
+| `licence` | `{"name": ..., "stated_in": ...}`: the licence, and the document that states it. |
+| `public` (optional) | `true`: the app may be shown publicly, in `doc/apps.md` and the README. **Without this field it may not.** See below. |
+| `gallery` (optional) | What the app gallery says about it, see below. |
 | `source` (optional) | Where the binary came from (Fish disk, Aminet path, vendor), for provenance. |
 
 **`start`: what a program needs to start.** `rdd play` and the scenarios both
@@ -64,6 +67,24 @@ level) only to say something else, never to repeat it (a test checks that).
 
 What every Amiga has is no matter of the manifest: `RAM:`, `LOCALE:`,
 `KEYMAPS:`, `PRINTERS:` and `HELP:` exist in lxa too.
+
+**`public`: may the app be shown publicly?** Only `"public": true` says so,
+and only a program that everybody may copy, by its own documents, gets it: open
+source, public domain, freeware with terms that allow copying. Shareware and
+commercial programs do not, whatever their age, nor does one whose terms are
+not stated. In doubt leave it out. A public app must have `licence.name`,
+`licence.stated_in`, `gallery.get` and `gallery.picture`.
+
+**`gallery`: texts for `rdd appgallery`.** `licence`, `public` and `gallery`
+do not repeat reference runs when they change.
+
+| Field of `gallery` | Meaning |
+|---|---|
+| `get` | Where to get the program, an `https://` address: the project's page or Aminet. |
+| `needs` | What it needs that does not come with it. |
+| `tested` | What the workflow does. Required for a rating from a workflow, an error for one from the start only. |
+| `faults` | What is wrong, one sentence for users. Required for silver, bronze and garbage. |
+| `picture` | What the picture shows (its alternative text). |
 
 **Alias manifests.** A directory that merely duplicates another app (e.g. the
 case-variant symlinks `DOPUS`, `SYSINFO`, `KP2`) gets
@@ -87,6 +108,9 @@ python3 tools/rdd/corpus.py --check [--list]     # = python3 -m rdd corpus --che
 cd tools
 python3 -m rdd compat [--out ../build/rdd-apps]  # twin-run the app and workflow scenarios, rewrite compat.yaml
 python3 -m rdd compat --no-run --out DIR         # re-derive compat.yaml from an existing run
+python3 -m rdd appgallery capture [App...]       # pictures from tests/scenarios/gallery/, on lxa
+python3 -m rdd appgallery public                 # doc/apps.md: the public apps
+python3 -m rdd appgallery private [--out DIR]    # a page with all apps, outside of any git work tree
 python3 -m rdd dashboard                         # compat.yaml -> build/rdd/dashboard.html
 python3 -m rdd loop                              # also refreshes compat.yaml; fails on a rating drop
 ```
@@ -95,10 +119,12 @@ python3 -m rdd loop                              # also refreshes compat.yaml; f
 app's scenarios in `tests/scenarios/apps/` and `tests/scenarios/workflows/`
 (rules in `tools/rdd/compat.py`):
 platinum (identical to the reference) > gold (tree-equal, pixel differences
-only, within the golden budget) > silver (all steps pass, divergences each
+only, within the golden budget or, without a golden, in at most 0.5 % of the
+picture) > silver (all steps pass, divergences each
 owned by a phase) > bronze (window, but a later step fails that passes on the
 reference) > garbage (crash or no window); `untested` when the reference
-itself cannot run the scenario. An app's rating is the worst of its tested
+itself cannot run the scenario or its pictures are all of one colour. The disk
+icons that 3.1 shows beside the program's windows do not count. An app's rating is the worst of its tested
 scenarios.
 
 Each rating states its `coverage`: `workflow` when a tested scenario says

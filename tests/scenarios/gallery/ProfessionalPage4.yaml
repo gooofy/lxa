@@ -1,0 +1,26 @@
+name: picture-professionalpage4
+prefs: tests/prefs/laced
+app: {manifest: ProfessionalPage4, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "Select Screen Mode", timeout: 30000}
+  - frames: 100
+  - click: {window: "Select Screen Mode", gadget_id: 1}     # OK
+  - wait_window: {title: "*", timeout: 60000}
+  - frames: 500
+  - menu: "Page/Create/from Default   cN"
+  - frames: 200
+  - click: {xy: [215, 162]}                 # OK
+  - frames: 200
+  - menu: "Preferences/Magnification/100%"
+  - frames: 200
+  - click: {xy: [592, 65]}                  # text tool
+  - click: {xy: [300, 120]}
+  - frames: 50
+  - menu: "Type/Size/36"
+  - frames: 50
+  - type: "hallo lxa"
+  - frames: 100
+  - click: {xy: [622, 37]}                  # pointer
+  - frames: 100
+  - snapshot: picture

@@ -1,0 +1,10 @@
+name: picture-amigabasic
+prefs: tests/prefs/laced
+app: {manifest: AmigaBasic, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "BASIC", timeout: 30000}
+  - frames: 500
+  - type: "PRINT \"hallo lxa\"\nFOR i=1 TO 5\nPRINT i, i*i\nNEXT i\n"
+  - frames: 200
+  - snapshot: picture

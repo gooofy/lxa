@@ -1,0 +1,41 @@
+name: picture-pagestream2
+prefs: tests/prefs/laced
+app: {manifest: PageStream2, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "*", timeout: 60000}
+  - frames: 400
+  - menu: "File/New"
+  - frames: 50
+  - click: {xy: [272, 339]}                 # OK: letter size
+  - frames: 100
+  - click: {xy: [592, 36]}                  # text tool
+  - click: {xy: [60, 80]}
+  - frames: 50
+  - press: {xy: [230, 4], button: R}        # Style, Fonts/Points
+  - move: {xy: [240, 15]}
+  - release: {xy: [240, 15], button: R}
+  - frames: 100
+  - click: {xy: [149, 337]}                 # Manager
+  - frames: 50
+  - click: {xy: [120, 218]}                 # PSFonts
+  - frames: 20
+  - click: {xy: [383, 328]}                 # Update
+  - frames: 100
+  - click: {xy: [504, 328]}                 # Exit
+  - frames: 100
+  - click: {xy: [100, 268]}                 # Cour
+  - frames: 20
+  - click: {xy: [525, 298]}                 # 36
+  - frames: 20
+  - click: {xy: [288, 339]}                 # OK
+  - frames: 50
+  - type: "hallo lxa"
+  - frames: 100
+  - click: {xy: [593, 101]}                 # box: two clicks
+  - click: {xy: [60, 200]}
+  - move: {xy: [150, 250]}
+  - frames: 10
+  - click: {xy: [250, 300]}
+  - frames: 50
+  - snapshot: picture

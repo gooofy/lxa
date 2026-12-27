@@ -15,6 +15,7 @@
                python3 -m rdd compat [scenario.yaml...] [--out DIR] [--no-run] [--fail-on-drop]
                python3 -m rdd dashboard [--db FILE] [--html FILE]
                python3 -m rdd gallery [RUN_DIR] [--html FILE]
+               python3 -m rdd appgallery capture|public|private [...]
                python3 -m rdd play <App> [--reset] [--rtg] [--rootless]
 
 (or tools/rdd.sh run ...). Each scenario runs once per backend in its own
@@ -279,6 +280,9 @@ def main():
     if len(sys.argv) > 1 and sys.argv[1] == "play":
         from rdd import play
         return play.main(sys.argv[2:])
+    if len(sys.argv) > 1 and sys.argv[1] == "appgallery":
+        from rdd import appgallery
+        return appgallery.main(sys.argv[2:])
     ap = argparse.ArgumentParser(prog="rdd")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("run", help="run scenarios on lxa and/or the reference")

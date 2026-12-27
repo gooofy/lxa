@@ -1,0 +1,10 @@
+name: picture-snoopdos
+prefs: tests/prefs/laced
+app: {manifest: SnoopDos}
+steps:
+  - launch
+  - wait_window: {title: "SnoopDos", timeout: 30000}
+  - frames: 100
+  - click: {xy: [556, 244]}                 # Functions...
+  - frames: 150
+  - snapshot: picture

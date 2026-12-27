@@ -23,6 +23,21 @@ For `/loop`: use `/loop python3 -m rdd loop …` with a long interval (the
 reference cache makes unchanged scenarios cheap); on each wake, act only on
 a non-zero exit (see §4).
 
+**Ratings and the app gallery.** `python3 -m rdd compat --build ../build -j 12`
+reruns all app and workflow scenarios and rewrites `apps/compat.yaml` (minutes
+with the reference cache). Then:
+
+1. Look at the composites of new or changed ratings. A rating that misleads
+   (a scenario that stops at an error message, two black pictures) is mended in
+   the scenario, the manifest or the rules of `tools/rdd/compat.py`, never in
+   the file.
+2. Update `gallery.faults` and `gallery.tested` in `apps/<App>.json`.
+3. `python3 -m rdd appgallery capture <App>` where an app looks different now;
+   look at the picture. Only our own texts and programs may be in it.
+4. `python3 -m rdd appgallery public` rewrites `doc/apps.md`; ctest
+   `rdd_python` fails when it does not fit the ratings. `... private` writes
+   the page with all apps outside the repository.
+
 ## 2. Parallel triage (one subagent per app)
 
 When a sweep shows divergences in several apps, do not review them serially

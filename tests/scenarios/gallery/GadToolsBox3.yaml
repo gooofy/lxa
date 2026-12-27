@@ -1,0 +1,10 @@
+name: picture-gadtoolsbox3
+prefs: tests/prefs/laced
+app: {manifest: GadToolsBox3, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "Select Screen Mode", timeout: 30000}
+  - frames: 100
+  - click: {xy: [67, 197]}                  # OK
+  - frames: 400
+  - snapshot: picture

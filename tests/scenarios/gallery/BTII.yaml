@@ -1,0 +1,10 @@
+name: picture-btii
+prefs: tests/prefs/laced
+app: {manifest: BTII, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "BECKERtext II", timeout: 30000}
+  - frames: 300        # the reference needs > 2 s to finish loading (menus, Phase 244)
+  - type: "Ein Brief\n\nDieser Text wurde auf lxa geschrieben.\n"
+  - frames: 100
+  - snapshot: picture

@@ -1,0 +1,7 @@
+name: picture-ace
+prefs: tests/prefs/laced
+app: {manifest: ACE, writable: true}
+steps:
+  - launch
+  - frames: 600
+  - snapshot: picture

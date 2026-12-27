@@ -1,0 +1,16 @@
+name: picture-prowrite
+prefs: tests/prefs/laced
+app: {manifest: ProWrite, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "Untitled", timeout: 30000}
+  - frames: 100
+  - type: "hallo lxa\n"
+  - menu: " Format/Font/Helvetica-12"
+  - type: "Helvetica "
+  - menu: " Format/Style/Bold"
+  - type: "bold "
+  - menu: " Format/Style/Italic"
+  - type: "and italic\n"
+  - frames: 100
+  - snapshot: picture

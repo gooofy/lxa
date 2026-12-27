@@ -1,0 +1,10 @@
+name: picture-cluster2
+prefs: tests/prefs/laced
+app: {manifest: Cluster2, writable: true}
+steps:
+  - launch
+  - frames: 150
+  - frames: 100
+  - type: "MODULE Hallo;\nFROM InOut IMPORT WriteString,WriteLn;\nBEGIN\n  WriteString(\"hallo lxa\");\n  WriteLn;\nEND Hallo.\n"
+  - frames: 100
+  - snapshot: picture

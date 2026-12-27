@@ -1,0 +1,8 @@
+name: picture-adpro
+prefs: tests/prefs/laced
+app: {manifest: ADPro, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "ADPro", timeout: 30000}
+  - frames: 100
+  - snapshot: picture

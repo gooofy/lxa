@@ -1,0 +1,8 @@
+name: picture-resource
+prefs: tests/prefs/laced
+app: {manifest: ReSource, writable: true}
+steps:
+  - launch
+  - frames: 150
+  - frames: 100
+  - snapshot: picture

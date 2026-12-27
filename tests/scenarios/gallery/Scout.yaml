@@ -1,0 +1,10 @@
+name: picture-scout
+prefs: tests/prefs/laced
+app: {manifest: Scout}
+steps:
+  - launch
+  - wait_window: {title: "SCOUT", timeout: 30000}
+  - frames: 150
+  - click: {xy: [570, 230]}                 # Libraries
+  - frames: 400
+  - snapshot: picture

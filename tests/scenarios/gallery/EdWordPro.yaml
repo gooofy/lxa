@@ -1,0 +1,12 @@
+name: picture-edwordpro
+prefs: tests/prefs/laced
+app: {manifest: EdWordPro, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "EdWord Pro V6.0", timeout: 30000}
+  - frames: 400
+  - type: "\n"
+  - frames: 200
+  - type: "This text was typed on lxa.\n\nSecond paragraph.\n"
+  - frames: 100
+  - snapshot: picture

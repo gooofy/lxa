@@ -1,0 +1,12 @@
+name: picture-blitzbasic2
+prefs: tests/prefs/laced
+app: {manifest: BlitzBasic2, writable: true}
+steps:
+  - launch
+  - frames: 500
+  - frames: 100
+  - click: {xy: [300, 200]}
+  - frames: 50
+  - type: "For i=1 To 10\nNPrint i*i\nNext i\n"
+  - frames: 100
+  - snapshot: picture

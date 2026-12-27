@@ -1,0 +1,8 @@
+name: picture-blitzbasic1
+prefs: tests/prefs/laced
+app: {manifest: BlitzBasic1, writable: true}
+steps:
+  - launch
+  - frames: 150
+  - frames: 100
+  - snapshot: picture

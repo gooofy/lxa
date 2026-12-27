@@ -1,0 +1,12 @@
+name: picture-kickpascal2
+prefs: tests/prefs/laced
+app: {manifest: kickpascal2, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "KICK-PASCAL", timeout: 30000}
+  - frames: 100
+  - type: "\n"
+  - frames: 100
+  - type: "program hallo;\nvar i: integer;\nbegin\n  for i := 1 to 10 do\n  writeln(i, i * i)\nend.\n"
+  - frames: 100
+  - snapshot: picture

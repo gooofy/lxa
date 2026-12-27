@@ -1,0 +1,13 @@
+name: picture-finalwriter_d
+prefs: tests/prefs/laced
+app: {manifest: FinalWriter_D, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "Final Writer", timeout: 30000}
+  - frames: 100
+  - click: {label: "OK"}
+  - wait_window: {title: "Unbenannt", timeout: 30000}
+  - frames: 500
+  - type: "Ein Brief\n\nDieser Text wurde auf lxa geschrieben.\n"
+  - frames: 100
+  - snapshot: picture

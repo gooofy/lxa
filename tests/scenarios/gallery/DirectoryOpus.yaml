@@ -1,0 +1,8 @@
+name: picture-directoryopus
+prefs: tests/prefs/laced
+app: {manifest: DirectoryOpus, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "DOPUS", timeout: 30000}
+  - frames: 600
+  - snapshot: picture

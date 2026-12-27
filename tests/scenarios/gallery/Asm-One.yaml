@@ -1,0 +1,10 @@
+name: picture-asm-one
+prefs: tests/prefs/laced
+app: {manifest: Asm-One, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "Select a Screen Mode", timeout: 30000}
+  - frames: 100
+  - click: {gadget_id: 7}                   # Ok
+  - frames: 300
+  - snapshot: picture

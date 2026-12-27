@@ -1,0 +1,9 @@
+name: picture-sonix2
+prefs: tests/prefs/laced
+app: {manifest: Sonix2, writable: true}
+steps:
+  - launch
+  - frames: 250
+  - click: {xy: [410, 135]}                 # Ok
+  - frames: 100
+  - snapshot: picture

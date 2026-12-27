@@ -1,0 +1,9 @@
+name: picture-maxoncpp
+prefs: tests/prefs/laced
+app: {manifest: MaxonCPP, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "MaxonDev", timeout: 30000}
+  - frames: 100
+  - frames: 200
+  - snapshot: picture

@@ -1,0 +1,10 @@
+name: picture-oberon
+prefs: tests/prefs/laced
+app: {manifest: Oberon, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "col: 1", timeout: 30000}
+  - frames: 100
+  - type: "MODULE HalloLxa;\nIMPORT io;\nBEGIN\n  io.WriteString(\"hallo lxa\"); io.WriteLn;\nEND HalloLxa.\n"
+  - frames: 100
+  - snapshot: picture

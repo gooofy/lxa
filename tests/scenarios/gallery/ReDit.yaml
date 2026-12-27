@@ -1,0 +1,10 @@
+name: picture-redit
+prefs: tests/prefs/laced
+app: {manifest: ReDit, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "new file", timeout: 30000}
+  - frames: 100
+  - type: "This text was typed on lxa.\n\nSecond paragraph.\n"
+  - frames: 100
+  - snapshot: picture

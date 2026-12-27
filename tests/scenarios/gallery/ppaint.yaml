@@ -1,0 +1,18 @@
+name: picture-ppaint
+prefs: tests/prefs/laced
+app: {manifest: ppaint, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "*", timeout: 30000}
+  - frames: 150
+  - click: {xy: [320, 163]}                 # Weiter
+  - frames: 100
+  - press: {xy: [150, 60]}
+  - move: {xy: [300, 120]}
+  - move: {xy: [450, 60]}
+  - move: {xy: [450, 200]}
+  - move: {xy: [150, 200]}
+  - move: {xy: [150, 60]}
+  - release: {xy: [150, 60]}
+  - frames: 50
+  - snapshot: picture

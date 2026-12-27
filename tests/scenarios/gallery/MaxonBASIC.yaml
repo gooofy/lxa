@@ -1,0 +1,10 @@
+name: picture-maxonbasic
+prefs: tests/prefs/laced
+app: {manifest: MaxonBASIC, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "Unbenannt", timeout: 30000}
+  - frames: 100
+  - type: "REM Quadratzahlen\nFOR i=1 TO 10\nPRINT i, i*i\nNEXT i\n"
+  - frames: 100
+  - snapshot: picture

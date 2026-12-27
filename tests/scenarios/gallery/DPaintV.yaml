@@ -1,0 +1,28 @@
+name: picture-dpaintv
+prefs: tests/prefs/laced
+app: {manifest: DPaintV, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "Screen Format", timeout: 30000}
+  - frames: 100
+  - click: {xy: [120, 213]}                 # PAL:Standard 320x256
+  - frames: 50
+  - click: {xy: [36, 352]}                  # Use
+  - frames: 300
+  - click: {xy: [313, 160]}                 # a colour
+  - click: {xy: [301, 50]}                  # line
+  - press: {xy: [40, 40]}
+  - move: {xy: [80, 60]}
+  - move: {xy: [120, 110]}
+  - release: {xy: [120, 110]}
+  - frames: 20
+  - click: {xy: [301, 200]}                 # another colour
+  - click: {xy: [303, 76]}                  # filled rectangle
+  - press: {xy: [140, 120]}
+  - move: {xy: [180, 150]}
+  - move: {xy: [220, 180]}
+  - release: {xy: [220, 180]}
+  - frames: 50
+  - move: {xy: [310, 250]}                 # the cross hair is out of the picture
+  - frames: 30
+  - snapshot: picture

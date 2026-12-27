@@ -1,0 +1,8 @@
+name: picture-fontview
+prefs: tests/prefs/laced
+app: {manifest: FontView, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "FontView", timeout: 30000}
+  - frames: 100
+  - snapshot: picture

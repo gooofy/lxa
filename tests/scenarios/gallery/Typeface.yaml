@@ -1,0 +1,12 @@
+name: picture-typeface
+prefs: tests/prefs/laced
+app: {manifest: Typeface}
+steps:
+  - launch
+  - wait_window: {title: "topaz/8", timeout: 30000}
+  - frames: 100
+  - click: {xy: [138, 89]}                  # the & character
+  - frames: 50
+  - menu: "Font/Edit Character..."
+  - frames: 100
+  - snapshot: picture

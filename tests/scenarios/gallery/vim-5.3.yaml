@@ -1,0 +1,16 @@
+# Own text.  -f: Vim stays in the process it was started in.
+name: picture-vim
+prefs: tests/prefs/laced
+app: {manifest: vim-5.3, writable: true, args: "-f"}
+steps:
+  - launch
+  - wait_window: {title: "VIM", timeout: 30000}
+  - frames: 200
+  - press: {anchor: size_gadget, window: "VIM", button: L}
+  - move: {xy: [637, 509]}
+  - release: {xy: [637, 509], button: L}
+  - frames: 100
+  - type: ":set nocp ruler showmode\ni"
+  - type: "Vim on lxa\n==========\n\nThis is Vim 5.3, the version for the Amiga from 1998.  It runs here\nas a normal program on Linux: lxa takes the place of AmigaOS 3.1.\n\nThings to try:\n\n  dd    delete a line\n  p     put it back\n  u     undo\n  .     do it again\n"
+  - frames: 200
+  - snapshot: picture

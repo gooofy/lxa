@@ -1,0 +1,16 @@
+# An own program in the editor, and what it draws: compiled and run with F5.
+name: picture-aqb
+prefs: tests/prefs/laced
+app: {manifest: AQB, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "AQB", timeout: 30000}
+  - frames: 100
+  - type: "REM Straight lines that form a curve\n\nWINDOW 1, \"Curve\", (64, 190)-(470, 500)\n\nFOR i% = 0 TO 250 STEP 10\nLINE (i%, 0)-(250, i%), 1 + i% \\ 10 MOD 3\nLINE (0, i%)-(i%, 250), 1 + i% \\ 10 MOD 3\nNEXT i%\n\nWHILE INKEY$ = \"\"\nSLEEP\nWEND\n"
+  - frames: 100
+  - key: {rawkey: 0x54}                     # F5: Compile+Run
+  - wait_window: {title: "AQB", timeout: 30000}
+  - frames: 100
+  - type: "curve.bas\n"
+  - frames: 1500
+  - snapshot: picture
