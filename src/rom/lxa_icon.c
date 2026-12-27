@@ -2028,11 +2028,62 @@ struct DiskObject * _icon_GetIconTagList ( register struct IconBase      *IconBa
                                            register CONST_STRPTR          name     __asm("a0"),
                                            register CONST struct TagItem *tags     __asm("a1"))
 {
-    LXA_UNIMPLEMENTED("icon", "GetIconTagList", "partial: ignores all ICONGETA_* tags, behaves like GetDiskObjectNew");
+    struct DiskObject *icon = NULL;
+    struct TagItem *t = (struct TagItem *)tags;
+    LONG type = (LONG)GetTagData(ICONGETA_GetDefaultType, 0, t);
+    CONST_STRPTR default_name = (CONST_STRPTR)GetTagData(ICONGETA_GetDefaultName, 0, t);
+    LONG *error = (LONG *)GetTagData(ICONA_ErrorCode, 0, t);
+    LONG *is_default = (LONG *)GetTagData(ICONGETA_IsDefaultIcon, 0, t);
+    BOOL fake = TRUE;
+
+    LXA_UNIMPLEMENTED("icon", "GetIconTagList", "partial: no palette mapped icons, no identification hook");
 
     DPRINTF (LOG_DEBUG, "_icon: GetIconTagList() called name='%s'\n", STRORNULL(name));
-    /* For now, just call GetDiskObjectNew */
-    return _icon_GetDiskObjectNew(IconBase, name);
+
+    SetIoErr(0);
+    if (default_name || type)
+    {
+        /* a default icon, by its name first */
+        if (default_name)
+        {
+            UBYTE path[128];
+
+            strcpy((char *)path, "ENV:Sys/def_");
+            if (strlen((const char *)default_name) < sizeof(path) - 16)
+            {
+                strcat((char *)path, (const char *)default_name);
+                icon = _icon_GetDiskObject(IconBase, path);
+            }
+            else
+                SetIoErr(ERROR_OBJECT_NOT_FOUND);
+        }
+        if (!icon && type)
+        {
+            SetIoErr(0);
+            icon = _icon_GetDefDiskObject(IconBase, type);
+            if (!icon && !IoErr())
+                SetIoErr(ERROR_BAD_NUMBER);
+        }
+    }
+    else
+    {
+        icon = _icon_GetDiskObject(IconBase, name);     /* NULL name: an empty DiskObject */
+        if (icon)
+            fake = FALSE;
+        else if (!GetTagData(ICONGETA_FailIfUnavailable, TRUE, t))
+        {
+            SetIoErr(0);
+            icon = _icon_GetDiskObjectNew(IconBase, name);
+        }
+    }
+
+    if (icon)
+        SetIoErr(0);
+    if (error)
+        *error = icon ? 0 : IoErr();
+    if (is_default)
+        *is_default = icon && fake;
+    return icon;
 }
 
 LONG _icon_PutIconTagList ( register struct IconBase       *IconBase __asm("a6"),

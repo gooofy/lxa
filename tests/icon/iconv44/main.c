@@ -126,6 +126,82 @@ static struct Image *alloc_icon_image(UWORD width, UWORD height, UWORD depth, UW
     return image;
 }
 
+static int check(BOOL ok, const char *what)
+{
+    print(ok ? "OK: " : "FAIL: ");
+    print(what);
+    print("\n");
+    return ok ? 0 : 1;
+}
+
+static BOOL has_type(struct DiskObject *icon, UBYTE type)
+{
+    return icon && icon->do_Type == type && icon->do_Gadget.GadgetRender;
+}
+
+/* the tags of GetIconTagList(), as the autodoc of icon.library V44 has them
+ * (Directory Opus 5 takes its default disk icon that way) */
+static int test_geticontags(void)
+{
+    struct TagItem tags[5];
+    struct DiskObject *icon;
+    LONG error = -1, fake = -1;
+    int errors = 0;
+
+    print("Test 4: GetIconTagList...\n");
+    tags[0].ti_Tag = ICONA_ErrorCode;
+    tags[0].ti_Data = (ULONG)&error;
+    tags[1].ti_Tag = ICONGETA_IsDefaultIcon;
+    tags[1].ti_Data = (ULONG)&fake;
+    tags[2].ti_Tag = ICONGETA_GetDefaultType;
+    tags[2].ti_Data = WBDISK;
+    tags[3].ti_Tag = TAG_DONE;
+    icon = GetIconTagList(NULL, tags);
+    errors += check(has_type(icon, WBDISK) && error == 0 && fake, "the default icon of a type");
+    if (icon)
+        FreeDiskObject(icon);
+    icon = GetIconTagList(STR("SYS:C/List"), tags);
+    errors += check(has_type(icon, WBDISK), "the name does not count then");
+    if (icon)
+        FreeDiskObject(icon);
+
+    tags[3].ti_Tag = ICONGETA_GetDefaultName;
+    tags[3].ti_Data = (ULONG)"no_such_type";
+    tags[4].ti_Tag = TAG_DONE;
+    icon = GetIconTagList(NULL, tags);
+    errors += check(has_type(icon, WBDISK) && error == 0, "a name without an icon falls back to the type");
+    if (icon)
+        FreeDiskObject(icon);
+    tags[2].ti_Tag = TAG_IGNORE;
+    icon = GetIconTagList(NULL, tags);
+    errors += check(!icon && error == ERROR_OBJECT_NOT_FOUND && IoErr() == error, "without a type it is an error");
+    if (icon)
+        FreeDiskObject(icon);
+
+    tags[3].ti_Tag = TAG_DONE;
+    icon = GetIconTagList(STR("SYS:C/List"), tags);
+    errors += check(!icon && error == ERROR_OBJECT_NOT_FOUND, "a file without an icon has none");
+    if (icon)
+        FreeDiskObject(icon);
+    tags[3].ti_Tag = ICONGETA_FailIfUnavailable;
+    tags[3].ti_Data = FALSE;
+    error = fake = -1;
+    icon = GetIconTagList(STR("SYS:"), tags);
+    errors += check(has_type(icon, WBDISK) && error == 0 && fake, "or a default one, if asked for");
+    if (icon)
+    {
+        PutDiskObject(STR("RAM:iconv44"), icon);
+        FreeDiskObject(icon);
+    }
+    error = fake = -1;
+    icon = GetIconTagList(STR("RAM:iconv44"), tags);
+    errors += check(has_type(icon, WBDISK) && error == 0 && !fake, "an icon on the disk is no default one");
+    if (icon)
+        FreeDiskObject(icon);
+    DeleteDiskObject(STR("RAM:iconv44"));
+    return errors;
+}
+
 int main(void)
 {
     int errors = 0;
@@ -180,6 +256,8 @@ int main(void)
         print("FAIL: Could not open icon.library\n");
         return 20;
     }
+
+    errors += test_geticontags();
 
     print("Test 5: IconControlA / LayoutIconA / GetIconRectangleA / DrawIconStateA...\n");
     selected_icon = GetDefDiskObject(WBTOOL);

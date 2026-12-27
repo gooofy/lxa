@@ -627,7 +627,7 @@
   "lib": "icon",
   "function": "GetIconTagList",
   "kind": "partial",
-  "detail": "partial: ignores all ICONGETA_* tags, behaves like GetDiskObjectNew",
+  "detail": "partial: no palette mapped icons, no identification hook",
   "file": "src/rom/lxa_icon.c",
   "symbol": "_icon_GetIconTagList"
  },

@@ -141,7 +141,7 @@ implementing the function, never by deleting the macro.
 
 ## icon
 
-- `GetIconTagList` — partial: ignores all ICONGETA_* tags, behaves like GetDiskObjectNew (`src/rom/lxa_icon.c`)
+- `GetIconTagList` — partial: no palette mapped icons, no identification hook (`src/rom/lxa_icon.c`)
 - `PutIconTagList` — partial: ignores all ICONPUTA_* tags, behaves like PutDiskObject (`src/rom/lxa_icon.c`)
 
 ## intuition
