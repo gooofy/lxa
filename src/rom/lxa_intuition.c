@@ -2861,6 +2861,14 @@ static ULONG gadgetclass_dispatch(
     return DSUPER(cl, obj, msg);
 }
 
+static ULONG _gadget_image_state(struct Window *window, struct Requester *req, struct Gadget *gad);
+
+/* the state in which a gadget class draws its image (probe intuition/btnstate) */
+static ULONG _class_image_state(struct GadgetInfo *gi, struct Gadget *gad)
+{
+    return _gadget_image_state(gi ? gi->gi_Window : NULL, gi ? gi->gi_Requester : NULL, gad);
+}
+
 /*
  * buttongclass: a push (or toggle) button drawn from its image or border
  * and its label.  OM_NEW adds no flags of its own; the box takes the size
@@ -2904,7 +2912,8 @@ static ULONG buttongclass_dispatch(
                 gadget->Width = im->Width;
                 gadget->Height = im->Height;
             }
-            return res;
+            /* only a new image is drawn (probe intuition/btnstate) */
+            return im ? res : 0;
         }
 
         case GM_RENDER:
@@ -2921,11 +2930,9 @@ static ULONG buttongclass_dispatch(
             if (gadget->Flags & GFLG_GADGIMAGE)
             {
                 struct Image *im = (struct Image *)gadget->GadgetRender;
-                ULONG state = sel ? IDS_SELECTED : IDS_NORMAL;
+                ULONG state = _class_image_state(gpr->gpr_GInfo, gadget);
                 if (sel && gadget->SelectRender && (gadget->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHIMAGE)
                     im = (struct Image *)gadget->SelectRender;
-                if (_image_draws_disabled(gadget))
-                    state = sel ? IDS_SELECTEDDISABLED : IDS_DISABLED;
                 if (im)
                     _intuition_DrawImageState(IntuitionBase, rp, im, l, t, state, dri);
             }
@@ -3132,8 +3139,7 @@ static ULONG frbuttonclass_dispatch(
                 imd.imp_RPort = rp;
                 imd.imp_Offset.X = (WORD)l;
                 imd.imp_Offset.Y = (WORD)t;
-                imd.imp_State = _image_draws_disabled(gadget) ? (sel ? IDS_SELECTEDDISABLED : IDS_DISABLED) :
-                                sel ? IDS_SELECTED : IDS_NORMAL;
+                imd.imp_State = _class_image_state(gpr->gpr_GInfo, gadget);
                 imd.imp_DrInfo = dri;
                 imd.imp_Dimensions.Width = (WORD)w;
                 imd.imp_Dimensions.Height = (WORD)h;
@@ -7544,7 +7550,7 @@ static ULONG _gadget_image_state(struct Window *window, struct Requester *req, s
 {
     BOOL selected = (gad->Flags & GFLG_SELECTED) != 0;
 
-    if (!req && (gad->Activation & LXA_GACT_BORDERS) && !(window->Flags & WFLG_WINDOWACTIVE))
+    if (window && !req && (gad->Activation & LXA_GACT_BORDERS) && !(window->Flags & WFLG_WINDOWACTIVE))
         return selected ? IDS_INACTIVESELECTED : IDS_INACTIVENORMAL;
     if (_image_draws_disabled(gad))
         return selected ? IDS_SELECTEDDISABLED : IDS_DISABLED;
@@ -17398,13 +17404,15 @@ static struct IClass *_intuition_find_class(struct LXAIntuitionBase *base, CONST
 /* TRUE if cl is, or is derived from, one of the ROM's gadget classes
  * that draw themselves on OM_SET on AmigaOS 3.1 (buttongclass, propgclass,
  * strgclass) */
-static BOOL _intuition_is_builtin_gadget_class(struct IClass *cl)
+static BOOL _class_draws_on_set(struct IClass *cl, const struct TagItem *tags)
 {
     for (; cl; cl = cl->cl_Super)
     {
         ULONG (*entry)() = cl->cl_Dispatcher.h_Entry;
-        if (entry == (ULONG (*)())buttongclass_dispatch ||
-            entry == (ULONG (*)())propgclass_dispatch ||
+        /* a button, only for a new image (probe intuition/btnstate) */
+        if (entry == (ULONG (*)())buttongclass_dispatch)
+            return FindTagItem(GA_Image, tags) != NULL;
+        if (entry == (ULONG (*)())propgclass_dispatch ||
             entry == (ULONG (*)())strgclass_dispatch ||
             entry == (ULONG (*)())groupgclass_dispatch)
             return TRUE;
@@ -17574,7 +17582,7 @@ ULONG _intuition_SetGadgetAttrsA ( register struct IntuitionBase * IntuitionBase
      * (tests/probes/intuition/gadinfo: a gadgetclass subclass sees no
      * GM_RENDER).  lxa's built-in classes do not, so they are re-rendered
      * here on their behalf (and then report no further refresh need). */
-    if (result && window && _intuition_is_builtin_gadget_class(cl))
+    if (result && window && _class_draws_on_set(cl, tagList))
     {
         if (window->RPort)
         {

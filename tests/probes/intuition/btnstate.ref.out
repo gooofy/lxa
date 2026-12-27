@@ -1,0 +1,157 @@
+-- states
+buttongclass inside
+opened: NORMAL
+active, RefreshGList: NORMAL
+active, selected:
+result = 0
+  RefreshGList: SELECTED
+active, disabled:
+result = 0
+  RefreshGList: NORMAL
+active, enabled:
+result = 0
+  RefreshGList: NORMAL
+active, image: NORMAL
+result = 0
+  RefreshGList: NORMAL
+active, moved:
+result = 0
+  RefreshGList: NORMAL
+active, GA_Highlight:
+result = 0
+  RefreshGList: NORMAL
+active, text:
+result = 0
+  RefreshGList: NORMAL
+another window activated:
+inactive, RefreshGList: NORMAL
+inactive, selected:
+result = 0
+  RefreshGList: SELECTED
+inactive, selected and disabled:
+result = 0
+  RefreshGList: SELECTED
+inactive, disabled:
+result = 0
+  RefreshGList: NORMAL
+inactive, enabled:
+result = 0
+  RefreshGList: NORMAL
+activated:
+buttongclass in the border
+opened: NORMAL
+active, RefreshGList: NORMAL
+active, selected:
+result = 0
+  RefreshGList: SELECTED
+active, disabled:
+result = 0
+  RefreshGList: NORMAL
+active, enabled:
+result = 0
+  RefreshGList: NORMAL
+active, image: NORMAL
+result = 0
+  RefreshGList: NORMAL
+active, moved:
+result = 0
+  RefreshGList: NORMAL
+active, GA_Highlight:
+result = 0
+  RefreshGList: NORMAL
+active, text:
+result = 0
+  RefreshGList: NORMAL
+another window activated: INACTIVENORMAL
+inactive, RefreshGList: INACTIVENORMAL
+inactive, selected:
+result = 0
+  RefreshGList: INACTIVESELECTED
+inactive, selected and disabled:
+result = 0
+  RefreshGList: INACTIVESELECTED
+inactive, disabled:
+result = 0
+  RefreshGList: INACTIVENORMAL
+inactive, enabled:
+result = 0
+  RefreshGList: INACTIVENORMAL
+activated: NORMAL
+frbuttonclass inside
+opened: NORMAL
+active, RefreshGList: NORMAL
+active, selected:
+result = 0
+  RefreshGList: SELECTED
+active, disabled:
+result = 0
+  RefreshGList: NORMAL
+active, enabled:
+result = 0
+  RefreshGList: NORMAL
+active, image: NORMAL
+result = 0
+  RefreshGList: NORMAL
+active, moved:
+result = 0
+  RefreshGList: NORMAL
+active, GA_Highlight:
+result = 0
+  RefreshGList: NORMAL
+active, text:
+result = 0
+  RefreshGList: NORMAL
+another window activated:
+inactive, RefreshGList: NORMAL
+inactive, selected:
+result = 0
+  RefreshGList: SELECTED
+inactive, selected and disabled:
+result = 0
+  RefreshGList: SELECTED
+inactive, disabled:
+result = 0
+  RefreshGList: NORMAL
+inactive, enabled:
+result = 0
+  RefreshGList: NORMAL
+activated:
+frbuttonclass in the border
+opened: NORMAL
+active, RefreshGList: NORMAL
+active, selected:
+result = 0
+  RefreshGList: SELECTED
+active, disabled:
+result = 0
+  RefreshGList: NORMAL
+active, enabled:
+result = 0
+  RefreshGList: NORMAL
+active, image: NORMAL
+result = 0
+  RefreshGList: NORMAL
+active, moved:
+result = 0
+  RefreshGList: NORMAL
+active, GA_Highlight:
+result = 0
+  RefreshGList: NORMAL
+active, text:
+result = 0
+  RefreshGList: NORMAL
+another window activated: INACTIVENORMAL
+inactive, RefreshGList: INACTIVENORMAL
+inactive, selected:
+result = 0
+  RefreshGList: INACTIVESELECTED
+inactive, selected and disabled:
+result = 0
+  RefreshGList: INACTIVESELECTED
+inactive, disabled:
+result = 0
+  RefreshGList: INACTIVENORMAL
+inactive, enabled:
+result = 0
+  RefreshGList: INACTIVENORMAL
+activated: NORMAL
