@@ -300,7 +300,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] The left and right arrows of a GadTools scroller that is not 11 rows high have another shape on 3.1 (seen at 16x12; `gt_draw_chevron()`).
 - [ ] Menus on a lores screen: with 3.1 the box of a boxed item, the left edge of the items (one column further left) and the frame's width are other ones than lxa's.
 - [ ] System requesters in topaz 9: buttons are 16 rows high on 3.1, 15 on lxa, and the frame 36 against 37. In topaz 8 they are equal in the PAL and board modes tried; NTSC modes were not tried.
-- [ ] Final Writer, 32 and 128 colours: of several keys that arrive within one frame, one after the first word is lost on lxa (3.1 keeps it); with one key in each frame none is. Find out where it goes.
+- [ ] Final Writer: of several keys that arrive within one frame, one after the first word is lost on lxa; on 3.1 none was, also with pauses of 1 to 6 frames around the space. First seen with 32 and 128 colours. Intuition posts the key, but the program removes it unread: its swshell.library takes waiting messages out of the port by class (function -600; two callers include RAWKEY), once after the first word. How often depends on the timing: six texts at ten moments each, 10 of 60 before Task S12a's last round and 16 of 60 after it; "hallo lxa" on the laced Workbench 0 and 22 of 80. Golden `FinalWriter_D/finalwriter-laced` pauses there since then (0 of 80). Find out which caller it is, and why no key waits at that moment on 3.1.
 - [ ] Gate: the stub inventory for intuition, graphics, gadtools and layers is empty.
 
 ### Phase 257 — Locale catalogs & non-English apps
