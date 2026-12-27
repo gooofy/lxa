@@ -310,6 +310,7 @@ static void console_sync_text_geometry(struct LxaConUnit *unit);
 static void console_refresh_scrollback_view(struct LxaConUnit *unit);
 extern VOID _intuition_set_console_port(struct Window *window, struct MsgPort *port, BOOL attach);
 extern BOOL _intuition_has_console_port(struct Window *window, struct MsgPort *port);
+extern BOOL _intuition_menus_shown(const struct Screen *screen);
 static BOOL console_raw_event_enabled(struct LxaConUnit *unit, UBYTE event_class);
 static void console_emit_raw_event_report(struct LxaConUnit *unit,
                                           UBYTE event_class,
@@ -1223,7 +1224,9 @@ static void console_attempt_layer(struct LxaConUnit *unit)
 {
     struct Layer *layer = console_window_layer(unit);
 
-    if (!unit->layer && layer && AttemptSemaphore(&layer->Lock))
+    /* input.device's task would get it also while it shows menus there */
+    if (!unit->layer && layer && !_intuition_menus_shown(unit->cu.cu_Window->WScreen) &&
+        AttemptSemaphore(&layer->Lock))
         unit->layer = layer;
 }
 
@@ -2125,7 +2128,7 @@ static void console_attempt_repair(struct LxaConUnit *unit)
         unit->damaged = unit->stale = FALSE;
         return;
     }
-    if (!AttemptSemaphore(&li->Lock))
+    if (_intuition_menus_shown(window->WScreen) || !AttemptSemaphore(&li->Lock))
         return;
     if (AttemptSemaphore(&layer->Lock)) {
         /* BeginRefresh() of a GIMMEZEROZERO window locks this one too */

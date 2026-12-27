@@ -1,0 +1,12 @@
+before XCP=0 YCP=1 XCCP=0 YCCP=1 HEHE..........|#.............|..............|..............|..............|..............|..............
+menus = 1
+a read is answered = 1
+the menu is as it was = 1
+a read is answered = 0
+the menu is as it was = 1
+answered = 0
+the menu is as it was = 1
+menus = 0
+answered = 0
+after XCP=0 YCP=1 XCCP=0 YCCP=1 HEHE..........|#.............|..............|..............|..............|..............|..............
+written XCP=1 YCP=1 XCCP=1 YCCP=1 HEHE..........|H#............|..............|..............|..............|..............|..............

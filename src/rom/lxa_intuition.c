@@ -7387,6 +7387,12 @@ static WORD   g_menu_compose_depth;
  * covered can be put back (AmigaOS 3.1, probe intuition/menuhold) */
 static struct Layer_Info *g_menu_layers;
 
+/* console.device's service runs in the task that holds them */
+BOOL _intuition_menus_shown(const struct Screen *screen)
+{
+    return g_menu_layers == &screen->LayerInfo;
+}
+
 static VOID _menu_release_layers(VOID)
 {
     struct Layer_Info *li = g_menu_layers;
