@@ -24,8 +24,8 @@
   "mouse-loaded": {
    "known_file_diffs": [],
    "known_tree_diffs": [],
-   "pixel_budget": 1059,
-   "pixel_phase": 282,
+   "pixel_budget": 0,
+   "pixel_phase": null,
    "stdout_known_diff": null
   },
   "reloaded": {

@@ -11,6 +11,10 @@
 {"text":"Ian Cogings","x":105,"y":75}
 {"text":"12642205EA574637","x":84,"y":135}
 {"text":"Copyright © 1985-1993 Commodore-Amiga, Inc. All Rights Reser","x":5,"y":7}
+{"text":"Ram Disk","x":5,"y":34}
+{"text":"LXAREF","x":13,"y":69}
+{"text":"APPS","x":21,"y":104}
+{"text":"System","x":13,"y":139}
 {"text":"Workbench Screen","x":5,"y":7}
 {"text":"DeluxePaint 5.2 - Screen Format","x":30,"y":7}
 {"text":"Cancel","x":567,"y":247}
@@ -95,7 +99,3 @@
 {"text":"Aspect Ratio = 22x44","x":378,"y":115}
 {"text":"Pixel Speed = 70nS","x":378,"y":124}
 {"text":"Bits Per RGB = [8:8:8]","x":378,"y":133}
-{"text":"Ram Disk","x":5,"y":34}
-{"text":"LXAREF","x":13,"y":69}
-{"text":"APPS","x":21,"y":104}
-{"text":"System","x":13,"y":139}

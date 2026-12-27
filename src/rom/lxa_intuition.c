@@ -11284,6 +11284,8 @@ static void _render_sys_gadget(struct Window *window, struct Gadget *gad)
 }
 
 static void _render_window_user_gadgets_ex(struct Window *window, UBYTE which);
+static void _render_gadget_range_reverse(struct Window *window, struct Requester *req, struct Gadget *first,
+                                         WORD n, UBYTE which, BOOL sys_too);
 
 static void _render_window_frame(struct Window *window)
 {
@@ -11392,7 +11394,6 @@ static void _render_window_frame_ex(struct Window *window, UBYTE what)
 {
     struct RastPort *rp, own;
     const UWORD *pens;
-    struct Gadget *gad;
     BOOL active;
     WORD W, H, bl, bt, br, bb;
     WORD title_left, title_right;
@@ -11456,22 +11457,18 @@ static void _render_window_frame_ex(struct Window *window, UBYTE what)
 
     _draw_window_title(window, rp, title_left, title_right, FALSE);
 
-    /* system gadget imagery */
-    for (gad = window->FirstGadget; gad; gad = gad->NextGadget)
-    {
-        if (_is_sys_gadget(gad) && gad->GadgetRender)
-            _render_sys_gadget(window, gad);
-    }
-
-    /* Render user gadgets after the frame/system gadgets. */
-    _render_window_user_gadgets_ex(window, what);
+    /* the first gadget ends up on top, so the program's lie below the system
+     * gadgets they overlap (AmigaOS 3.1, probe intuition/gadgetorder) */
+    _gadtools_RefreshPass(TRUE);
+    _render_gadget_range_reverse(window, NULL, window->FirstGadget, -1, what, TRUE);
+    _gadtools_RefreshPass(FALSE);
 }
 
 /*
  * Render n gadgets starting at first (0 or -1: all), last one first: AmigaOS
  * 3.1 draws a gadget list back to front, so the first gadget ends up on top
  * (tests/probes/intuition/gadinfo).  which: LXA_GADGETS_...; sys_too:
- * system gadgets are drawn as well.
+ * all system gadgets are drawn as well.
  */
 static BOOL _gadget_is_one_of(const struct Gadget *gad, UBYTE which)
 {
@@ -11498,9 +11495,7 @@ static void _render_gadget_range_reverse(struct Window *window, struct Requester
         gad = first;
         for (k = 0; k < i; k++)
             gad = gad->NextGadget;
-        if (!sys_too && (gad->GadgetType & GTYP_SYSGADGET))
-            continue;
-        if (!_gadget_is_one_of(gad, which))
+        if (gad->GadgetType & GTYP_SYSGADGET ? !sys_too : !_gadget_is_one_of(gad, which))
             continue;
         _render_gadget(window, req, gad);
     }

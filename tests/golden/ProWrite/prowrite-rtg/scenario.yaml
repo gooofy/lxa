@@ -3,7 +3,6 @@
 # 800x600 8 bit): its document window on the RTG Workbench.
 name: prowrite-rtg
 profile: rtg
-fonts: wb31        # its Font menu lists the Workbench 3.1 fonts (Phase 244)
 app: {manifest: ProWrite}
 steps:
   - launch
