@@ -1,0 +1,367 @@
+{"text":"Copyright © 1985-1993 Commodore-Amiga, Inc. All Rights Reser","x":5,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"unnamed","x":30,"y":7}
+{"text":"unnamed","x":5,"y":7}
+{"text":"col: 1 line: 1 of 1 chgs: 0 file: unnamed","x":30,"y":7}
+{"text":"col: 1 line: 1 of 1 chgs: 0 file: unnamed","x":30,"y":7}
+{"text":"Project","x":5,"y":7}
+{"text":"Search","x":83,"y":7}
+{"text":"Block","x":153,"y":7}
+{"text":"Special","x":215,"y":7}
+{"text":"Macros","x":293,"y":7}
+{"text":"Oberon","x":363,"y":7}
+{"text":"Options","x":433,"y":7}
+{"text":"Settings","x":511,"y":7}
+{"text":"Load...","x":9,"y":9}
+{"text":"L","x":207,"y":9}
+{"text":"New Window...","x":9,"y":20}
+{"text":"W","x":207,"y":20}
+{"text":"Save","x":9,"y":31}
+{"text":"S","x":207,"y":31}
+{"text":"Save as...","x":9,"y":42}
+{"text":"V","x":207,"y":42}
+{"text":"Save Block...","x":9,"y":53}
+{"text":"O","x":207,"y":53}
+{"text":"Insert File...","x":9,"y":64}
+{"text":"I","x":207,"y":64}
+{"text":"Print","x":9,"y":80}
+{"text":"Ctrl+p","x":167,"y":80}
+{"text":"Print Block","x":9,"y":91}
+{"text":"Ctrl+b","x":167,"y":91}
+{"text":"Print As...","x":9,"y":102}
+{"text":"Ctrl+i","x":167,"y":102}
+{"text":"Print Block As...","x":9,"y":113}
+{"text":"Ctrl+o","x":167,"y":113}
+{"text":"Hide","x":9,"y":129}
+{"text":"Ctrl+Esc","x":151,"y":129}
+{"text":"Reveal...","x":9,"y":140}
+{"text":"Ctrl+v","x":167,"y":140}
+{"text":"Screen Mode...","x":9,"y":156}
+{"text":"Ctrl+d","x":167,"y":156}
+{"text":"About...","x":9,"y":172}
+{"text":"J","x":207,"y":172}
+{"text":"Quit","x":9,"y":183}
+{"text":"Q","x":207,"y":183}
+{"text":"unnamed","x":5,"y":7}
+{"text":"unnamed","x":5,"y":7}
+{"text":"col: 1 line: 1 of 1 chgs: 0 file: unnamed","x":30,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Datei laden:","x":30,"y":7}
+{"text":"unnamed","x":94,"y":181}
+{"text":"File","x":48,"y":181}
+{"text":"Drawer","x":32,"y":165}
+{"text":"~(#?.info)","x":94,"y":149}
+{"text":"Pattern","x":24,"y":149}
+{"text":"Cancel","x":534,"y":199}
+{"text":"Parent","x":362,"y":199}
+{"text":"Volumes","x":186,"y":199}
+{"text":"OK","x":34,"y":199}
+{"text":"unnamed","x":94,"y":181}
+{"text":"DDC.README","x":12,"y":21}
+{"text":"638  02/25/94 5:45 PM","x":260,"y":21}
+{"text":"Fehler-Meldungen","x":12,"y":30}
+{"text":"5,961  11/03/93 3:56 PM","x":244,"y":30}
+{"text":"GarbageCollector.LiesMich","x":12,"y":39}
+{"text":"7,666  11/02/92 9:47 PM","x":244,"y":39}
+{"text":"GarbagePrefs","x":12,"y":48}
+{"text":"17,732  11/03/93 12:22 AM","x":236,"y":48}
+{"text":"GCStat","x":12,"y":57}
+{"text":"16,244  11/03/93 12:24 AM","x":236,"y":57}
+{"text":"Hallo","x":12,"y":66}
+{"text":"3,520  05/28/23 10:16 PM","x":244,"y":66}
+{"text":"HalloLxa","x":12,"y":75}
+{"text":"3,540  12/27/26 1:12 AM","x":244,"y":75}
+{"text":"HalloLxa.mod","x":12,"y":84}
+{"text":"116  12/27/26 1:12 AM","x":260,"y":84}
+{"text":"hello.mod","x":12,"y":93}
+{"text":"99  05/28/23 10:25 PM","x":268,"y":93}
+{"text":"LiesMich","x":12,"y":102}
+{"text":"6,369  11/03/93 3:43 PM","x":244,"y":102}
+{"text":"ModToDef","x":12,"y":111}
+{"text":"45,376  11/03/93 12:21 AM","x":236,"y":111}
+{"text":"ModulaToOberon","x":12,"y":120}
+{"text":"29,673  10/15/92 8:41 PM","x":236,"y":120}
+{"text":"Oberon","x":12,"y":129}
+{"text":"172,692  11/01/93 8:50 PM","x":228,"y":129}
+{"text":"H","x":94,"y":181}
+{"text":"Oberon-Bericht","x":12,"y":93}
+{"text":"44,822  10/15/92 8:41 PM","x":236,"y":93}
+{"text":"Oberon2.txt","x":12,"y":102}
+{"text":"67,907  11/03/92 10:35 PM","x":236,"y":102}
+{"text":"OEd","x":12,"y":111}
+{"text":"168,004  11/01/93 9:39 PM","x":228,"y":111}
+{"text":"OEdRexxHelp.txt","x":12,"y":120}
+{"text":"12,533  11/03/92 9:40 PM","x":236,"y":120}
+{"text":"Ha","x":94,"y":181}
+{"text":"OEd_Keys.txt","x":12,"y":129}
+{"text":"8,353  11/02/92 8:36 PM","x":244,"y":129}
+{"text":"Hal","x":94,"y":181}
+{"text":"Hall","x":94,"y":181}
+{"text":"Hallo","x":94,"y":181}
+{"text":"HalloL","x":94,"y":181}
+{"text":"HalloLx","x":94,"y":181}
+{"text":"OEd_Menu.txt","x":12,"y":129}
+{"text":"5,672  11/02/92 8:53 PM","x":244,"y":129}
+{"text":"HalloLxa","x":94,"y":181}
+{"text":"HalloLxa.","x":94,"y":181}
+{"text":"OEd_Menu.txt.d","x":12,"y":129}
+{"text":"6,219  11/02/92 8:54 PM","x":244,"y":129}
+{"text":"HalloLxa.m","x":94,"y":181}
+{"text":"HalloLxa.mo","x":94,"y":181}
+{"text":"HalloLxa.mod","x":94,"y":181}
+{"text":"HalloLxa.mod","x":94,"y":181}
+{"text":"HalloLxa.mod","x":94,"y":181}
+{"text":"unnamed","x":5,"y":7}
+{"text":"col: 1 line: 1 of 1 chgs: 0 file: unnamed","x":30,"y":7}
+{"text":"HalloLxa.mod","x":5,"y":7}
+{"text":"lade...","x":30,"y":7}
+{"text":"ok.","x":30,"y":7}
+{"text":"col: 1 line: 1 of 6 chgs: 0 file: HalloLxa.mod","x":30,"y":7}
+{"text":"MODULE HalloLxa;","x":4,"y":17}
+{"text":"col: 1 line: 1 of 6 chgs: 0 file: HalloLxa.mod","x":30,"y":7}
+{"text":"col: 1 line: 1 of 6 chgs: 0 file: HalloLxa.mod","x":30,"y":7}
+{"text":"col: 1 line: 1 of 6 chgs: 0 file: HalloLxa.mod","x":30,"y":7}
+{"text":"MODULE HalloLxa;","x":4,"y":17}
+{"text":"IMPORT io;","x":4,"y":25}
+{"text":"BEGIN","x":4,"y":33}
+{"text":"  io.closeDelay := 200; io.WriteString(\"hallo lxa\"); io.Writ","x":4,"y":41}
+{"text":"  END HalloLxa.","x":4,"y":49}
+{"text":"Project","x":5,"y":7}
+{"text":"Search","x":83,"y":7}
+{"text":"Block","x":153,"y":7}
+{"text":"Special","x":215,"y":7}
+{"text":"Macros","x":293,"y":7}
+{"text":"Oberon","x":363,"y":7}
+{"text":"Options","x":433,"y":7}
+{"text":"Settings","x":511,"y":7}
+{"text":"Load...","x":9,"y":9}
+{"text":"L","x":207,"y":9}
+{"text":"New Window...","x":9,"y":20}
+{"text":"W","x":207,"y":20}
+{"text":"Save","x":9,"y":31}
+{"text":"S","x":207,"y":31}
+{"text":"Save as...","x":9,"y":42}
+{"text":"V","x":207,"y":42}
+{"text":"Save Block...","x":9,"y":53}
+{"text":"O","x":207,"y":53}
+{"text":"Insert File...","x":9,"y":64}
+{"text":"I","x":207,"y":64}
+{"text":"Print","x":9,"y":80}
+{"text":"Ctrl+p","x":167,"y":80}
+{"text":"Print Block","x":9,"y":91}
+{"text":"Ctrl+b","x":167,"y":91}
+{"text":"Print As...","x":9,"y":102}
+{"text":"Ctrl+i","x":167,"y":102}
+{"text":"Print Block As...","x":9,"y":113}
+{"text":"Ctrl+o","x":167,"y":113}
+{"text":"Hide","x":9,"y":129}
+{"text":"Ctrl+Esc","x":151,"y":129}
+{"text":"Reveal...","x":9,"y":140}
+{"text":"Ctrl+v","x":167,"y":140}
+{"text":"Screen Mode...","x":9,"y":156}
+{"text":"Ctrl+d","x":167,"y":156}
+{"text":"About...","x":9,"y":172}
+{"text":"J","x":207,"y":172}
+{"text":"Quit","x":9,"y":183}
+{"text":"Q","x":207,"y":183}
+{"text":"HalloLxa.mod","x":5,"y":7}
+{"text":"HalloLxa.mod","x":5,"y":7}
+{"text":"col: 1 line: 1 of 6 chgs: 0 file: HalloLxa.mod","x":30,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Datei laden:","x":30,"y":7}
+{"text":"HalloLxa.mod","x":94,"y":181}
+{"text":"File","x":48,"y":181}
+{"text":"Drawer","x":32,"y":165}
+{"text":"~(#?.info)","x":94,"y":149}
+{"text":"Pattern","x":24,"y":149}
+{"text":"Cancel","x":534,"y":199}
+{"text":"Parent","x":362,"y":199}
+{"text":"Volumes","x":186,"y":199}
+{"text":"OK","x":34,"y":199}
+{"text":"HalloLxa.mod","x":94,"y":181}
+{"text":"DDC.README","x":12,"y":21}
+{"text":"638  02/25/94 5:45 PM","x":260,"y":21}
+{"text":"Fehler-Meldungen","x":12,"y":30}
+{"text":"5,961  11/03/93 3:56 PM","x":244,"y":30}
+{"text":"GarbageCollector.LiesMich","x":12,"y":39}
+{"text":"7,666  11/02/92 9:47 PM","x":244,"y":39}
+{"text":"GarbagePrefs","x":12,"y":48}
+{"text":"17,732  11/03/93 12:22 AM","x":236,"y":48}
+{"text":"GCStat","x":12,"y":57}
+{"text":"16,244  11/03/93 12:24 AM","x":236,"y":57}
+{"text":"Hallo","x":12,"y":66}
+{"text":"3,520  05/28/23 10:16 PM","x":244,"y":66}
+{"text":"HalloLxa","x":12,"y":75}
+{"text":"3,540  12/27/26 1:12 AM","x":244,"y":75}
+{"text":"HalloLxa.mod","x":12,"y":84}
+{"text":"116  12/27/26 1:12 AM","x":260,"y":84}
+{"text":"hello.mod","x":12,"y":93}
+{"text":"99  05/28/23 10:25 PM","x":268,"y":93}
+{"text":"LiesMich","x":12,"y":102}
+{"text":"6,369  11/03/93 3:43 PM","x":244,"y":102}
+{"text":"ModToDef","x":12,"y":111}
+{"text":"45,376  11/03/93 12:21 AM","x":236,"y":111}
+{"text":"ModulaToOberon","x":12,"y":120}
+{"text":"29,673  10/15/92 8:41 PM","x":236,"y":120}
+{"text":"Oberon","x":12,"y":129}
+{"text":"172,692  11/01/93 8:50 PM","x":228,"y":129}
+{"text":"Oberon","x":12,"y":21}
+{"text":"172,692  11/01/93 8:50 PM","x":228,"y":21}
+{"text":"Oberon-Bericht","x":12,"y":30}
+{"text":"44,822  10/15/92 8:41 PM","x":236,"y":30}
+{"text":"Oberon2.txt","x":12,"y":39}
+{"text":"67,907  11/03/92 10:35 PM","x":236,"y":39}
+{"text":"OEd","x":12,"y":48}
+{"text":"168,004  11/01/93 9:39 PM","x":228,"y":48}
+{"text":"OEdRexxHelp.txt","x":12,"y":57}
+{"text":"12,533  11/03/92 9:40 PM","x":236,"y":57}
+{"text":"OEd_Keys.txt","x":12,"y":66}
+{"text":"8,353  11/02/92 8:36 PM","x":244,"y":66}
+{"text":"OEd_Menu.txt","x":12,"y":75}
+{"text":"5,672  11/02/92 8:53 PM","x":244,"y":75}
+{"text":"OEd_Menu.txt.d","x":12,"y":84}
+{"text":"6,219  11/02/92 8:54 PM","x":244,"y":84}
+{"text":"OEd_NOGC","x":12,"y":93}
+{"text":"123,096  11/17/92 8:42 PM","x":228,"y":93}
+{"text":"OErr","x":12,"y":102}
+{"text":"15,288  11/01/93 9:46 PM","x":236,"y":102}
+{"text":"OLink","x":12,"y":111}
+{"text":"32,300  11/01/93 9:00 PM","x":236,"y":111}
+{"text":"OMake","x":12,"y":120}
+{"text":"33,928  11/01/93 9:46 PM","x":236,"y":120}
+{"text":"Path","x":12,"y":129}
+{"text":"24  11/03/93 7:06 PM","x":268,"y":129}
+{"text":"Path","x":12,"y":21}
+{"text":"24  11/03/93 7:06 PM","x":268,"y":21}
+{"text":"Path.1","x":12,"y":30}
+{"text":"124  05/28/23 10:24 PM","x":260,"y":30}
+{"text":"QuickInstall","x":12,"y":39}
+{"text":"312  11/03/92 9:34 PM","x":260,"y":39}
+{"text":"ResidentManager","x":12,"y":48}
+{"text":"10,864  11/01/93 9:01 PM","x":236,"y":48}
+{"text":"ResidentModules","x":12,"y":57}
+{"text":"4  01/11/78 11:45 AM","x":276,"y":57}
+{"text":"c","x":12,"y":66}
+{"text":"Drawer  11/03/93 3:55 PM","x":236,"y":66}
+{"text":"DDCin1994","x":12,"y":75}
+{"text":"Drawer  02/25/94 5:43 PM","x":236,"y":75}
+{"text":"Demos","x":12,"y":84}
+{"text":"Drawer  11/03/92 12:44 AM","x":236,"y":84}
+{"text":"Icons","x":12,"y":93}
+{"text":"Drawer  11/02/92 8:58 PM","x":236,"y":93}
+{"text":"Interfaces","x":12,"y":102}
+{"text":"Drawer  11/03/93 6:47 PM","x":236,"y":102}
+{"text":"LibLink","x":12,"y":111}
+{"text":"Drawer  11/03/93 12:33 AM","x":236,"y":111}
+{"text":"libs","x":12,"y":120}
+{"text":"Drawer  11/01/93 9:38 PM","x":236,"y":120}
+{"text":"Module","x":12,"y":129}
+{"text":"Drawer  11/03/93 6:43 PM","x":236,"y":129}
+{"text":"Demos","x":94,"y":165}
+{"text":"Drawer","x":32,"y":165}
+{"text":"Path","x":12,"y":21}
+{"text":"24  11/03/93 7:06 PM","x":268,"y":21}
+{"text":"Path.1","x":12,"y":30}
+{"text":"124  05/28/23 10:24 PM","x":260,"y":30}
+{"text":"QuickInstall","x":12,"y":39}
+{"text":"312  11/03/92 9:34 PM","x":260,"y":39}
+{"text":"ResidentManager","x":12,"y":48}
+{"text":"10,864  11/01/93 9:01 PM","x":236,"y":48}
+{"text":"ResidentModules","x":12,"y":57}
+{"text":"4  01/11/78 11:45 AM","x":276,"y":57}
+{"text":"c","x":12,"y":66}
+{"text":"Drawer  11/03/93 3:55 PM","x":236,"y":66}
+{"text":"DDCin1994","x":12,"y":75}
+{"text":"Drawer  02/25/94 5:43 PM","x":236,"y":75}
+{"text":"Demos","x":12,"y":84}
+{"text":"Drawer  11/03/92 12:44 AM","x":236,"y":84}
+{"text":"Icons","x":12,"y":93}
+{"text":"Drawer  11/02/92 8:58 PM","x":236,"y":93}
+{"text":"Interfaces","x":12,"y":102}
+{"text":"Drawer  11/03/93 6:47 PM","x":236,"y":102}
+{"text":"LibLink","x":12,"y":111}
+{"text":"Drawer  11/03/93 12:33 AM","x":236,"y":111}
+{"text":"libs","x":12,"y":120}
+{"text":"Drawer  11/01/93 9:38 PM","x":236,"y":120}
+{"text":"Module","x":12,"y":129}
+{"text":"Drawer  11/03/93 6:43 PM","x":236,"y":129}
+{"text":"Amok","x":12,"y":21}
+{"text":"3,432  11/03/92 12:39 AM","x":132,"y":21}
+{"text":"Amok.mod","x":12,"y":30}
+{"text":"7,715  11/03/92 12:37 AM","x":132,"y":30}
+{"text":"Demo","x":12,"y":39}
+{"text":"3,356  11/03/92 12:39 AM","x":132,"y":39}
+{"text":"Demo.mod","x":12,"y":48}
+{"text":"7,159  11/03/92 12:37 AM","x":132,"y":48}
+{"text":"Pute","x":12,"y":57}
+{"text":"4,052  11/03/92 12:40 AM","x":132,"y":57}
+{"text":"Pute.mod","x":12,"y":66}
+{"text":"3,688  11/03/92 12:36 AM","x":132,"y":66}
+{"text":"Sparks","x":12,"y":75}
+{"text":"1,696  11/03/92 12:40 AM","x":132,"y":75}
+{"text":"Sparks.mod","x":12,"y":84}
+{"text":"2,113  11/03/92 12:36 AM","x":132,"y":84}
+{"text":"Sparks2","x":12,"y":93}
+{"text":"1,884  11/03/92 12:40 AM","x":132,"y":93}
+{"text":"Sparks2.mod","x":12,"y":102}
+{"text":"2,718  11/03/92 12:36 AM","x":132,"y":102}
+{"text":"Tetriz","x":12,"y":111}
+{"text":"5,592  11/03/92 12:40 AM","x":132,"y":111}
+{"text":"Tetriz.mod","x":12,"y":120}
+{"text":"9,494  11/03/92 12:36 AM","x":132,"y":120}
+{"text":"Amok.mod","x":94,"y":181}
+{"text":"File","x":48,"y":181}
+{"text":"Amok","x":12,"y":21}
+{"text":"3,432  11/03/92 12:39 AM","x":132,"y":21}
+{"text":"Amok.mod","x":12,"y":30}
+{"text":"7,715  11/03/92 12:37 AM","x":132,"y":30}
+{"text":"Demo","x":12,"y":39}
+{"text":"3,356  11/03/92 12:39 AM","x":132,"y":39}
+{"text":"Demo.mod","x":12,"y":48}
+{"text":"7,159  11/03/92 12:37 AM","x":132,"y":48}
+{"text":"Pute","x":12,"y":57}
+{"text":"4,052  11/03/92 12:40 AM","x":132,"y":57}
+{"text":"Pute.mod","x":12,"y":66}
+{"text":"3,688  11/03/92 12:36 AM","x":132,"y":66}
+{"text":"Sparks","x":12,"y":75}
+{"text":"1,696  11/03/92 12:40 AM","x":132,"y":75}
+{"text":"Sparks.mod","x":12,"y":84}
+{"text":"2,113  11/03/92 12:36 AM","x":132,"y":84}
+{"text":"Sparks2","x":12,"y":93}
+{"text":"1,884  11/03/92 12:40 AM","x":132,"y":93}
+{"text":"Sparks2.mod","x":12,"y":102}
+{"text":"2,718  11/03/92 12:36 AM","x":132,"y":102}
+{"text":"Tetriz","x":12,"y":111}
+{"text":"5,592  11/03/92 12:40 AM","x":132,"y":111}
+{"text":"Tetriz.mod","x":12,"y":120}
+{"text":"9,494  11/03/92 12:36 AM","x":132,"y":120}
+{"text":"Amok.mod","x":94,"y":181}
+{"text":"Amok.mod","x":94,"y":181}
+{"text":"OK","x":34,"y":199}
+{"text":"OK","x":34,"y":199}
+{"text":"HalloLxa.mod","x":5,"y":7}
+{"text":"col: 1 line: 1 of 6 chgs: 0 file: HalloLxa.mod","x":30,"y":7}
+{"text":"Demos/Amok.mod","x":5,"y":7}
+{"text":"lade...","x":30,"y":7}
+{"text":"ok.","x":30,"y":7}
+{"text":"col: 1 line: 1 of 333 chgs: 0 file: Demos/Amok.mod","x":30,"y":7}
+{"text":"(*----------------------------------------------------------","x":4,"y":17}
+{"text":"col: 1 line: 1 of 333 chgs: 0 file: Demos/Amok.mod","x":30,"y":7}
+{"text":"col: 1 line: 1 of 333 chgs: 0 file: Demos/Amok.mod","x":30,"y":7}
+{"text":"(*----------------------------------------------------------","x":4,"y":17}
+{"text":"    Kleines 3D-Demo","x":4,"y":33}
+{"text":"    An einem Sonntag Vor(!)mittag geschrieben.","x":4,"y":57}
+{"text":"    (Es ist doch etwas aus meiner 3D-Grafik-Zeit hängengebli","x":4,"y":81}
+{"text":"  --- Fridtjof.","x":4,"y":105}
+{"text":"  :Program.   Amok","x":4,"y":129}
+{"text":"  :Contents.  Kleines 3D-Demo","x":4,"y":137}
+{"text":"  :Version.   V1.0, Dezember 89, Fridtjof Siebert","x":4,"y":145}
+{"text":"  :Version.   V1.1, Juni     90, Fridtjof Siebert, Now uses ","x":4,"y":153}
+{"text":"  :Author.    Fridtjof Siebert","x":4,"y":161}
+{"text":"  :Address.   Nobileweg 67, D-7000 Suttgart 40","x":4,"y":169}
+{"text":"  :CopyRight. PD","x":4,"y":177}
+{"text":"  :Language.  OBERON","x":4,"y":185}
+{"text":"  :Compiler.  AMOK OBORON Compiler, V0.2 beta","x":4,"y":193}
+{"text":"------------------------------------------------------------","x":4,"y":209}
+{"text":"MODULE Amok;","x":4,"y":225}
+{"text":"(* $OvflChk- $RangeChk- $StackChk- $NilChk- $ReturnChk- $Cas","x":4,"y":241}

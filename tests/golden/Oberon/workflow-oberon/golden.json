@@ -1,0 +1,303 @@
+{
+ "app": "Oberon",
+ "disabled": null,
+ "lxa_version": "0.15.0",
+ "promoted": "2026-12-27",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": true,
+ "scenario": "workflow-oberon",
+ "snapshots": {
+  "compiled": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "linked": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "mouse-loaded": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 1059,
+   "pixel_phase": 282,
+   "stdout_known_diff": null
+  },
+  "reloaded": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "running": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "count",
+     "kind": "window",
+     "lxa": 3,
+     "phase": 282,
+     "ref": 2,
+     "where": "screen[HalloLxa.mod]"
+    },
+    {
+     "field": "title",
+     "kind": "window",
+     "lxa": "HALLOLXA",
+     "phase": 282,
+     "ref": "col: 3 line: 6 of 6 chgs: 0 file: HalloLxa.mod",
+     "where": "screen[HalloLxa.mod]/window[col: 3 line: 6 of 6 chgs: 0 file: HalloLxa.mod]"
+    },
+    {
+     "field": "top",
+     "kind": "window",
+     "lxa": 20,
+     "phase": 282,
+     "ref": 0,
+     "where": "screen[HalloLxa.mod]/window[col: 3 line: 6 of 6 chgs: 0 file: HalloLxa.mod]"
+    },
+    {
+     "field": "height",
+     "kind": "window",
+     "lxa": 149,
+     "phase": 282,
+     "ref": 256,
+     "where": "screen[HalloLxa.mod]/window[col: 3 line: 6 of 6 chgs: 0 file: HalloLxa.mod]"
+    },
+    {
+     "field": "min_width",
+     "kind": "window",
+     "lxa": 80,
+     "phase": 282,
+     "ref": 150,
+     "where": "screen[HalloLxa.mod]/window[col: 3 line: 6 of 6 chgs: 0 file: HalloLxa.mod]"
+    },
+    {
+     "field": "min_height",
+     "kind": "window",
+     "lxa": 50,
+     "phase": 282,
+     "ref": 53,
+     "where": "screen[HalloLxa.mod]/window[col: 3 line: 6 of 6 chgs: 0 file: HalloLxa.mod]"
+    },
+    {
+     "field": "flags",
+     "kind": "window",
+     "lxa": 671101007,
+     "phase": 282,
+     "ref": 538980367,
+     "where": "screen[HalloLxa.mod]/window[col: 3 line: 6 of 6 chgs: 0 file: HalloLxa.mod]"
+    },
+    {
+     "field": "idcmp",
+     "kind": "window",
+     "lxa": 0,
+     "phase": 282,
+     "ref": 788346,
+     "where": "screen[HalloLxa.mod]/window[col: 3 line: 6 of 6 chgs: 0 file: HalloLxa.mod]"
+    },
+    {
+     "field": "count",
+     "kind": "gadget",
+     "lxa": 5,
+     "phase": 282,
+     "ref": 8,
+     "where": "screen[HalloLxa.mod]/window[col: 3 line: 6 of 6 chgs: 0 file: HalloLxa.mod]"
+    },
+    {
+     "field": "missing",
+     "kind": "gadget",
+     "lxa": null,
+     "phase": 282,
+     "ref": 0,
+     "where": "screen[HalloLxa.mod]/window[col: 3 line: 6 of 6 chgs: 0 file: HalloLxa.mod]/gadget[id=0]"
+    },
+    {
+     "field": "missing",
+     "kind": "gadget",
+     "lxa": null,
+     "phase": 282,
+     "ref": 2,
+     "where": "screen[HalloLxa.mod]/window[col: 3 line: 6 of 6 chgs: 0 file: HalloLxa.mod]/gadget[id=2]"
+    },
+    {
+     "field": "missing",
+     "kind": "gadget",
+     "lxa": null,
+     "phase": 282,
+     "ref": 1,
+     "where": "screen[HalloLxa.mod]/window[col: 3 line: 6 of 6 chgs: 0 file: HalloLxa.mod]/gadget[id=1]"
+    },
+    {
+     "field": "count",
+     "kind": "menu",
+     "lxa": 0,
+     "phase": 282,
+     "ref": 8,
+     "where": "screen[HalloLxa.mod]/window[col: 3 line: 6 of 6 chgs: 0 file: HalloLxa.mod]"
+    },
+    {
+     "field": "title",
+     "kind": "window",
+     "lxa": " laufe ... ",
+     "phase": 282,
+     "ref": "",
+     "where": "screen[HalloLxa.mod]/window[1]"
+    },
+    {
+     "field": "width",
+     "kind": "window",
+     "lxa": 640,
+     "phase": 282,
+     "ref": 1,
+     "where": "screen[HalloLxa.mod]/window[1]"
+    },
+    {
+     "field": "height",
+     "kind": "window",
+     "lxa": 256,
+     "phase": 282,
+     "ref": 1,
+     "where": "screen[HalloLxa.mod]/window[1]"
+    },
+    {
+     "field": "min_width",
+     "kind": "window",
+     "lxa": 150,
+     "phase": 282,
+     "ref": 1,
+     "where": "screen[HalloLxa.mod]/window[1]"
+    },
+    {
+     "field": "min_height",
+     "kind": "window",
+     "lxa": 53,
+     "phase": 282,
+     "ref": 1,
+     "where": "screen[HalloLxa.mod]/window[1]"
+    },
+    {
+     "field": "max_width",
+     "kind": "window",
+     "lxa": 65535,
+     "phase": 282,
+     "ref": 1,
+     "where": "screen[HalloLxa.mod]/window[1]"
+    },
+    {
+     "field": "max_height",
+     "kind": "window",
+     "lxa": 65535,
+     "phase": 282,
+     "ref": 1,
+     "where": "screen[HalloLxa.mod]/window[1]"
+    },
+    {
+     "field": "flags",
+     "kind": "window",
+     "lxa": 538972175,
+     "phase": 282,
+     "ref": 256,
+     "where": "screen[HalloLxa.mod]/window[1]"
+    },
+    {
+     "field": "idcmp",
+     "kind": "window",
+     "lxa": 786690,
+     "phase": 282,
+     "ref": 0,
+     "where": "screen[HalloLxa.mod]/window[1]"
+    },
+    {
+     "field": "border",
+     "kind": "window",
+     "lxa": [
+      4,
+      11,
+      18,
+      2
+     ],
+     "phase": 282,
+     "ref": [
+      4,
+      2,
+      4,
+      2
+     ],
+     "where": "screen[HalloLxa.mod]/window[1]"
+    },
+    {
+     "field": "block_pen",
+     "kind": "window",
+     "lxa": 1,
+     "phase": 282,
+     "ref": 0,
+     "where": "screen[HalloLxa.mod]/window[1]"
+    },
+    {
+     "field": "count",
+     "kind": "gadget",
+     "lxa": 8,
+     "phase": 282,
+     "ref": 0,
+     "where": "screen[HalloLxa.mod]/window[1]"
+    },
+    {
+     "field": "extra",
+     "kind": "gadget",
+     "lxa": 0,
+     "phase": 282,
+     "ref": null,
+     "where": "screen[HalloLxa.mod]/window[1]/gadget[id=0]"
+    },
+    {
+     "field": "extra",
+     "kind": "gadget",
+     "lxa": 2,
+     "phase": 282,
+     "ref": null,
+     "where": "screen[HalloLxa.mod]/window[1]/gadget[id=2]"
+    },
+    {
+     "field": "extra",
+     "kind": "gadget",
+     "lxa": 1,
+     "phase": 282,
+     "ref": null,
+     "where": "screen[HalloLxa.mod]/window[1]/gadget[id=1]"
+    },
+    {
+     "field": "count",
+     "kind": "menu",
+     "lxa": 8,
+     "phase": 282,
+     "ref": 0,
+     "where": "screen[HalloLxa.mod]/window[1]"
+    }
+   ],
+   "pixel_budget": 244,
+   "pixel_phase": 282,
+   "stdout_known_diff": null
+  },
+  "saved": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "typed": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  }
+ }
+}

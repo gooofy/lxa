@@ -1,0 +1,74 @@
+# Deluxe Paint V: choose a screen mode, draw a line and a filled rectangle, save
+# an ILBM, clear the page and load it again (asl's file requester, which begins
+# in DPaintV:Picture), first by its name, then with the mouse: Parent, the
+# drawer Picture on the list's second page, the file, OK.  The rectangle's cross hair follows the pointer: it is
+# parked on the tool box for the snapshots.
+name: workflow-dpaint5
+app: {manifest: DPaintV, writable: true}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "Screen Format", timeout: 30000}
+  - frames: 100
+  - click: {xy: [120, 103]}                 # PAL:Standard 320x256
+  - frames: 50
+  - snapshot: mode
+  - click: {xy: [36, 245]}                  # Use
+  - frames: 300
+  - click: {xy: [313, 160]}                 # a colour
+  - click: {xy: [301, 50]}                  # line
+  - press: {xy: [40, 40]}
+  - move: {xy: [80, 60]}
+  - move: {xy: [120, 110]}
+  - release: {xy: [120, 110]}
+  - frames: 20
+  - click: {xy: [301, 200]}                 # another colour
+  - click: {xy: [303, 76]}                  # filled rectangle
+  - press: {xy: [140, 120]}
+  - move: {xy: [180, 150]}
+  - move: {xy: [220, 180]}
+  - release: {xy: [220, 180]}
+  - frames: 50
+  - move: {xy: [310, 250]}                 # the cross hair is out of the picture
+  - frames: 30
+  - snapshot: drawn
+  - menu: "Pic./Save.."
+  - wait_window: {title: "Save Picture", timeout: 30000}
+  - frames: 200
+  - type: "hallo.iff\n"
+  - frames: 200
+  - move: {xy: [310, 250]}
+  - frames: 30
+  - snapshot: {name: saved, files: [bin/DPaintV/Picture/hallo.iff]}
+  - click: {xy: [314, 133]}                 # CLR
+  - frames: 100
+  - snapshot: cleared
+  - menu: "Pic./Load.."
+  - wait_window: {title: "Load Picture", timeout: 30000}
+  - frames: 200
+  - key: {rawkey: 0x32, qualifier: 128}     # Amiga-X empties the field
+  - type: "hallo.iff\n"
+  - frames: 200
+  - move: {xy: [310, 250]}
+  - frames: 30
+  - snapshot: reloaded
+  - click: {xy: [314, 133]}                 # CLR
+  - frames: 100
+  - menu: "Pic./Load.."
+  - wait_window: {title: "Load Picture", timeout: 30000}
+  - frames: 200
+  - key: {rawkey: 0x32, qualifier: 128}
+  - click: {gadget_id: 5, window: "Load Picture"}              # Parent
+  - frames: 100
+  - click: {window: "Load Picture", xy: [276, 90]}             # below the knob
+  - frames: 50
+  - click: {window: "Load Picture", xy: [70, 100]}             # Picture
+  - frames: 100
+  - click: {window: "Load Picture", xy: [70, 46]}              # hallo.iff
+  - frames: 20
+  - click: {gadget_id: 1, window: "Load Picture"}              # OK
+  - frames: 200
+  - move: {xy: [310, 250]}
+  - frames: 30
+  - snapshot: mouse-loaded
+  - quit

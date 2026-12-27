@@ -1,0 +1,139 @@
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"AQB Amiga BASIC 0.9.0alpha1","x":30,"y":7}
+{"text":"AQB Amiga BASIC 0.9.0alpha1","x":30,"y":7}
+{"text":"AQB Amiga BASIC 0.9.0alpha1","x":30,"y":7}
+{"text":"Project","x":7,"y":7}
+{"text":"Edit","x":79,"y":7}
+{"text":"Find","x":127,"y":7}
+{"text":"Run","x":175,"y":7}
+{"text":"Settings","x":215,"y":7}
+{"text":"New","x":9,"y":9}
+{"text":"Open...","x":9,"y":18}
+{"text":"O","x":119,"y":18}
+{"text":"Save","x":9,"y":33}
+{"text":"S","x":119,"y":33}
+{"text":"Save As...","x":9,"y":42}
+{"text":"A","x":119,"y":42}
+{"text":"Help...","x":9,"y":57}
+{"text":"About...","x":9,"y":66}
+{"text":"Quit...","x":9,"y":81}
+{"text":"Q","x":119,"y":81}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"AQB Amiga BASIC 0.9.0alpha1","x":30,"y":7}
+{"text":"AQB","x":30,"y":7}
+{"text":"File","x":48,"y":143}
+{"text":"LXAREF:rddapp/AQB","x":94,"y":127}
+{"text":"Drawer","x":32,"y":127}
+{"text":"#?.bas","x":94,"y":111}
+{"text":"Pattern","x":24,"y":111}
+{"text":"Cancel","x":252,"y":161}
+{"text":"Parent","x":174,"y":161}
+{"text":"Volumes","x":92,"y":161}
+{"text":"OK","x":34,"y":161}
+{"text":"examples","x":12,"y":21}
+{"text":"Drawer  03/03/22 1:02 ","x":108,"y":21}
+{"text":"help","x":12,"y":30}
+{"text":"Drawer  02/05/22 7:40 ","x":108,"y":30}
+{"text":"lib","x":12,"y":39}
+{"text":"Drawer  12/25/25 1:27 ","x":108,"y":39}
+{"text":"libsrc","x":12,"y":48}
+{"text":"Drawer  06/25/23 3:27 ","x":108,"y":48}
+{"text":"tutorial","x":12,"y":57}
+{"text":"Drawer  02/05/22 7:40 ","x":108,"y":57}
+{"text":"LXAREF:rddapp/AQB/examples","x":94,"y":127}
+{"text":"Drawer","x":32,"y":127}
+{"text":"examples","x":12,"y":21}
+{"text":"Drawer  03/03/22 1:02 ","x":108,"y":21}
+{"text":"help","x":12,"y":30}
+{"text":"Drawer  02/05/22 7:40 ","x":108,"y":30}
+{"text":"lib","x":12,"y":39}
+{"text":"Drawer  12/25/25 1:27 ","x":108,"y":39}
+{"text":"libsrc","x":12,"y":48}
+{"text":"Drawer  06/25/23 3:27 ","x":108,"y":48}
+{"text":"tutorial","x":12,"y":57}
+{"text":"Drawer  02/05/22 7:40 ","x":108,"y":57}
+{"text":"bench","x":12,"y":21}
+{"text":"Drawer  02/05/22 7:40 ","x":108,"y":21}
+{"text":"demo","x":12,"y":30}
+{"text":"Drawer  03/03/22 1:02 ","x":108,"y":30}
+{"text":"LXAREF:rddapp/AQB/examples","x":94,"y":127}
+{"text":"Drawer","x":32,"y":127}
+{"text":"bench","x":12,"y":21}
+{"text":"Drawer  02/05/22 7:40 ","x":108,"y":21}
+{"text":"demo","x":12,"y":30}
+{"text":"Drawer  03/03/22 1:02 ","x":108,"y":30}
+{"text":"ctHLBenchInt.bas","x":12,"y":21}
+{"text":"391  02/05/2","x":188,"y":21}
+{"text":"ctHLBenchReal.bas","x":12,"y":30}
+{"text":"368  02/05/2","x":188,"y":30}
+{"text":"fib.bas","x":12,"y":39}
+{"text":"376  02/05/2","x":188,"y":39}
+{"text":"sieve.bas","x":12,"y":48}
+{"text":"949  02/05/2","x":188,"y":48}
+{"text":"fib.bas","x":94,"y":143}
+{"text":"File","x":48,"y":143}
+{"text":"ctHLBenchInt.bas","x":12,"y":21}
+{"text":"391  02/05/2","x":188,"y":21}
+{"text":"ctHLBenchReal.bas","x":12,"y":30}
+{"text":"368  02/05/2","x":188,"y":30}
+{"text":"fib.bas","x":12,"y":39}
+{"text":"376  02/05/2","x":188,"y":39}
+{"text":"sieve.bas","x":12,"y":48}
+{"text":"949  02/05/2","x":188,"y":48}
+{"text":"fib.bas","x":94,"y":143}
+{"text":"fib.bas","x":94,"y":143}
+{"text":"OK","x":34,"y":161}
+{"text":"OK","x":34,"y":161}
+{"text":"AQB Amiga BASIC 0.9.0alpha1","x":30,"y":7}
+{"text":"Project","x":7,"y":7}
+{"text":"Edit","x":79,"y":7}
+{"text":"Find","x":127,"y":7}
+{"text":"Run","x":175,"y":7}
+{"text":"Settings","x":215,"y":7}
+{"text":"New","x":9,"y":9}
+{"text":"Open...","x":9,"y":18}
+{"text":"O","x":119,"y":18}
+{"text":"Save","x":9,"y":33}
+{"text":"S","x":119,"y":33}
+{"text":"Save As...","x":9,"y":42}
+{"text":"A","x":119,"y":42}
+{"text":"Help...","x":9,"y":57}
+{"text":"About...","x":9,"y":66}
+{"text":"Quit...","x":9,"y":81}
+{"text":"Q","x":119,"y":81}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"AQB Amiga BASIC 0.9.0alpha1","x":30,"y":7}
+{"text":"AQB","x":30,"y":7}
+{"text":"fib.bas","x":94,"y":143}
+{"text":"File","x":48,"y":143}
+{"text":"LXAREF:rddapp/AQB/examples","x":94,"y":127}
+{"text":"Drawer","x":32,"y":127}
+{"text":"#?.bas","x":94,"y":111}
+{"text":"Pattern","x":24,"y":111}
+{"text":"Cancel","x":252,"y":161}
+{"text":"Parent","x":174,"y":161}
+{"text":"Volumes","x":92,"y":161}
+{"text":"OK","x":34,"y":161}
+{"text":"fib.bas","x":94,"y":143}
+{"text":"ctHLBenchInt.bas","x":12,"y":21}
+{"text":"391  02/05/2","x":188,"y":21}
+{"text":"ctHLBenchReal.bas","x":12,"y":30}
+{"text":"368  02/05/2","x":188,"y":30}
+{"text":"fib.bas","x":12,"y":39}
+{"text":"376  02/05/2","x":188,"y":39}
+{"text":"sieve.bas","x":12,"y":48}
+{"text":"949  02/05/2","x":188,"y":48}
+{"text":"l","x":94,"y":143}
+{"text":"lx","x":94,"y":143}
+{"text":"lxa","x":94,"y":143}
+{"text":"lxat","x":94,"y":143}
+{"text":"lxate","x":94,"y":143}
+{"text":"lxates","x":94,"y":143}
+{"text":"lxatest","x":94,"y":143}
+{"text":"lxatest.","x":94,"y":143}
+{"text":"lxatest.b","x":94,"y":143}
+{"text":"lxatest.ba","x":94,"y":143}
+{"text":"lxatest.bas","x":94,"y":143}
+{"text":"lxatest.bas","x":94,"y":143}
+{"text":"lxatest.bas","x":94,"y":143}
+{"text":"AQB Amiga BASIC 0.9.0alpha1","x":30,"y":7}

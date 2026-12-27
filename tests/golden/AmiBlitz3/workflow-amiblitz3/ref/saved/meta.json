@@ -1,0 +1,44 @@
+{
+ "app_files": [
+  {
+   "hash_only": true,
+   "ignore": [],
+   "path": "Sourcecodes/Examples/lxatest.ab3",
+   "sha256": "7ba9e5a7eff8a2d941818465b5c00ac1727fa33f660c2fd1912d3b9e25f57a34",
+   "size": 8181
+  }
+ ],
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "hide": [
+  {
+   "size": [
+    234,
+    10
+   ],
+   "why": "the free memory",
+   "xy": [
+    140,
+    236
+   ]
+  }
+ ],
+ "ignore_tick": "the IDE has answered the last IntuiTick or not, also on 3.1",
+ "profile": "aga",
+ "refsys_checksum": "198d57d24913029e-abd923455cc5",
+ "scenario": "workflow-amiblitz3",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 2,
+  "height": 256,
+  "width": 640
+ },
+ "snapshot": "saved",
+ "window": null
+}

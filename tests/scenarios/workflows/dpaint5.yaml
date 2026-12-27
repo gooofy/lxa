@@ -1,6 +1,7 @@
 # Deluxe Paint V: choose a screen mode, draw a line and a filled rectangle, save
 # an ILBM, clear the page and load it again (asl's file requester, which begins
-# in DPaintV:Picture).  The rectangle's cross hair follows the pointer: it is
+# in DPaintV:Picture), first by its name, then with the mouse: Parent, the
+# drawer Picture on the list's second page, the file, OK.  The rectangle's cross hair follows the pointer: it is
 # parked on the tool box for the snapshots.
 name: workflow-dpaint5
 app: {manifest: DPaintV, writable: true}
@@ -51,4 +52,23 @@ steps:
   - move: {xy: [310, 250]}
   - frames: 30
   - snapshot: reloaded
+  - click: {xy: [314, 133]}                 # CLR
+  - frames: 100
+  - menu: "Pic./Load.."
+  - wait_window: {title: "Load Picture", timeout: 30000}
+  - frames: 200
+  - key: {rawkey: 0x32, qualifier: 128}
+  - click: {gadget_id: 5, window: "Load Picture"}              # Parent
+  - frames: 100
+  - click: {window: "Load Picture", xy: [276, 90]}             # below the knob
+  - frames: 50
+  - click: {window: "Load Picture", xy: [70, 100]}             # Picture
+  - frames: 100
+  - click: {window: "Load Picture", xy: [70, 46]}              # hallo.iff
+  - frames: 20
+  - click: {gadget_id: 1, window: "Load Picture"}              # OK
+  - frames: 200
+  - move: {xy: [310, 250]}
+  - frames: 30
+  - snapshot: mouse-loaded
   - quit

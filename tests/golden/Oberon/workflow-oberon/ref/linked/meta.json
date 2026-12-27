@@ -1,0 +1,30 @@
+{
+ "app_files": [
+  {
+   "hash_only": true,
+   "ignore": [],
+   "path": "HalloLxa",
+   "sha256": "4e78ba2aadde8a4d98326706f9bafbfc34fa4d067b1372a1ab456a01c3b7c3e8",
+   "size": 3540
+  }
+ ],
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "profile": "aga",
+ "refsys_checksum": "198d57d24913029e-abd923455cc5",
+ "scenario": "workflow-oberon",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 2,
+  "height": 256,
+  "width": 640
+ },
+ "snapshot": "linked",
+ "window": null
+}

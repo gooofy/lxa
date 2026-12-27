@@ -1,0 +1,385 @@
+{"text":"Copyright © 1985-1993 Commodore-Amiga, Inc. All Rights Reser","x":5,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Amiblitz3","x":4,"y":7}
+{"text":"Initiating AmiBlitz3 Environment...","x":91,"y":53}
+{"text":"Amiblitz3 V3.8.0 (29.08.2020) Build 331","x":4,"y":7}
+{"text":"Preparing preprocessor/tokenizer ...","x":91,"y":53}
+{"text":"Loading helpindex for include-functions ...","x":91,"y":53}
+{"text":"Starting IDE ...","x":91,"y":53}
+{"text":"Building tokenindex...","x":91,"y":53}
+{"text":"Copyright © 1985-1993 Commodore-Amiga, Inc. All Rights Reser","x":5,"y":7}
+{"text":"Ram Disk","x":5,"y":34}
+{"text":"LXAREF","x":13,"y":69}
+{"text":"APPS","x":21,"y":104}
+{"text":"System","x":13,"y":139}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Info","x":4,"y":7}
+{"text":"It is recommended to open a screen with at least 16 colors.","x":33,"y":27}
+{"text":"Ok","x":261,"y":47}
+{"text":"Ok","x":261,"y":47}
+{"text":"Ok","x":261,"y":47}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Copyright © 1985-1993 Commodore-Amiga, Inc. All Rights Reser","x":5,"y":7}
+{"text":"Ram Disk","x":5,"y":34}
+{"text":"LXAREF","x":13,"y":69}
+{"text":"APPS","x":21,"y":104}
+{"text":"System","x":13,"y":139}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"AmiBlitz3","x":30,"y":7}
+{"text":"AmiBlitz3 - PED V3.8.0","x":30,"y":7}
+{"text":"Line:       ","x":173,"y":210}
+{"text":"Column:    ","x":277,"y":210}
+{"text":"000001","x":221,"y":210}
+{"text":"001","x":341,"y":210}
+{"text":"CHIP 1,958kb | FAST 16,797kb","x":141,"y":221}
+{"text":"Line:       ","x":173,"y":210}
+{"text":"Column:    ","x":277,"y":210}
+{"text":"000001","x":221,"y":210}
+{"text":"001","x":341,"y":210}
+{"text":"CHIP 1,958kb | FAST 16,797kb","x":141,"y":221}
+{"text":"001","x":341,"y":210}
+{"text":"000001","x":221,"y":210}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Source Browser","x":30,"y":7}
+{"text":" ","x":16,"y":58}
+{"text":"All","x":198,"y":45}
+{"text":";","x":149,"y":45}
+{"text":"Case","x":80,"y":45}
+{"text":"Reset","x":19,"y":45}
+{"text":"Source","x":16,"y":27}
+{"text":"Libs","x":80,"y":28}
+{"text":";","x":149,"y":45}
+{"text":"All","x":198,"y":45}
+{"text":" ","x":16,"y":58}
+{"text":" ","x":16,"y":71}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"AmiBlitz3 - PED V3.8.0","x":30,"y":7}
+{"text":"Definition Browser","x":30,"y":7}
+{"text":"Parent","x":101,"y":65}
+{"text":"STRUCT","x":178,"y":51}
+{"text":"VAR","x":113,"y":51}
+{"text":"CONST","x":28,"y":51}
+{"text":"Reset","x":192,"y":26}
+{"text":" ","x":14,"y":26}
+{"text":"Type","x":15,"y":77}
+{"text":"Value","x":154,"y":77}
+{"text":" ","x":14,"y":26}
+{"text":"CONST","x":28,"y":51}
+{"text":"VAR","x":113,"y":51}
+{"text":"STRUCT","x":178,"y":51}
+{"text":" ","x":14,"y":26}
+{"text":" ","x":14,"y":26}
+{"text":"001","x":341,"y":210}
+{"text":"000001","x":221,"y":210}
+{"text":"Line:       ","x":173,"y":210}
+{"text":"Column:    ","x":277,"y":210}
+{"text":"000001","x":221,"y":210}
+{"text":"001","x":341,"y":210}
+{"text":"CHIP 1,958kb | FAST 16,731kb","x":141,"y":221}
+{"text":"Definition Browser","x":30,"y":7}
+{"text":"AmiBlitz3 - PED V3.8.0","x":30,"y":7}
+{"text":"unnamed   ","x":8,"y":210}
+{"text":"Line:       ","x":173,"y":210}
+{"text":"Column:    ","x":277,"y":210}
+{"text":"000001","x":221,"y":210}
+{"text":"001","x":341,"y":210}
+{"text":"CHIP 1,958kb | FAST 16,731kb","x":141,"y":221}
+{"text":"001","x":341,"y":210}
+{"text":"000001","x":221,"y":210}
+{"text":"AmiBlitz3 - PED V3.8.0","x":30,"y":7}
+{"text":"Name of file to open","x":30,"y":7}
+{"text":"File","x":48,"y":221}
+{"text":"Blitz3:Sourcecodes","x":94,"y":205}
+{"text":"Drawer","x":32,"y":205}
+{"text":"#?.(bb2|ab2|ab3|asc|txt)","x":94,"y":189}
+{"text":"Pattern","x":24,"y":189}
+{"text":"Cancel","x":294,"y":239}
+{"text":"Parent","x":202,"y":239}
+{"text":"Volumes","x":106,"y":239}
+{"text":"OK","x":34,"y":239}
+{"text":"Amiblitz3","x":12,"y":21}
+{"text":"Drawer  08/29/20 10:40 AM","x":108,"y":21}
+{"text":"Bin","x":12,"y":30}
+{"text":"Drawer  08/29/20 10:40 AM","x":108,"y":30}
+{"text":"Data","x":12,"y":39}
+{"text":"Drawer  08/29/20 10:40 AM","x":108,"y":39}
+{"text":"Examples","x":12,"y":48}
+{"text":"Drawer  08/29/20 10:40 AM","x":108,"y":48}
+{"text":"Includes","x":12,"y":57}
+{"text":"Drawer  08/29/20 10:40 AM","x":108,"y":57}
+{"text":"Templates","x":12,"y":66}
+{"text":"Drawer  08/29/20 10:40 AM","x":108,"y":66}
+{"text":"Blitz3:Sourcecodes/Examples","x":94,"y":205}
+{"text":"Drawer","x":32,"y":205}
+{"text":"Amiblitz3","x":12,"y":21}
+{"text":"Drawer  08/29/20 10:40 AM","x":108,"y":21}
+{"text":"Bin","x":12,"y":30}
+{"text":"Drawer  08/29/20 10:40 AM","x":108,"y":30}
+{"text":"Data","x":12,"y":39}
+{"text":"Drawer  08/29/20 10:40 AM","x":108,"y":39}
+{"text":"Examples","x":12,"y":48}
+{"text":"Drawer  08/29/20 10:40 AM","x":108,"y":48}
+{"text":"Includes","x":12,"y":57}
+{"text":"Drawer  08/29/20 10:40 AM","x":108,"y":57}
+{"text":"Templates","x":12,"y":66}
+{"text":"Drawer  08/29/20 10:40 AM","x":108,"y":66}
+{"text":"dbl_3Dcube.ab3","x":12,"y":21}
+{"text":"8,182  0","x":260,"y":21}
+{"text":"dbl_DotTunnel.ab3","x":12,"y":30}
+{"text":"4,040  0","x":260,"y":30}
+{"text":"dbl_Fireworks.ab3","x":12,"y":39}
+{"text":"5,083  0","x":260,"y":39}
+{"text":"dbl_mirror.ab3","x":12,"y":48}
+{"text":"5,806  0","x":260,"y":48}
+{"text":"dbl_moving_waters.ab3","x":12,"y":57}
+{"text":"6,902  0","x":260,"y":57}
+{"text":"dbl_shooter.ab3","x":12,"y":66}
+{"text":"8,579  0","x":260,"y":66}
+{"text":"dbl_simple_01.ab3","x":12,"y":75}
+{"text":"3,203  0","x":260,"y":75}
+{"text":"dbl_simple_02_bg.ab3","x":12,"y":84}
+{"text":"3,086  0","x":260,"y":84}
+{"text":"dbl_simple_03_zoom.ab3","x":12,"y":93}
+{"text":"3,078  0","x":260,"y":93}
+{"text":"dbl_simple_04_100Hz.ab3","x":12,"y":102}
+{"text":"2,863  0","x":260,"y":102}
+{"text":"dbl_simple_05_scroll.ab3","x":12,"y":111}
+{"text":"3,609  0","x":260,"y":111}
+{"text":"dbl_simple_06_wall.ab3","x":12,"y":120}
+{"text":"3,996  0","x":260,"y":120}
+{"text":"dbl_simple_07_ahi.ab3","x":12,"y":129}
+{"text":"4,204  0","x":260,"y":129}
+{"text":"dbl_simple_08_drawing.ab3","x":12,"y":138}
+{"text":"3,235  0","x":260,"y":138}
+{"text":"dbl_simple_09_playfield.ab3","x":12,"y":147}
+{"text":"5,018  0","x":260,"y":147}
+{"text":"dbl_simple_10_control.ab3","x":12,"y":156}
+{"text":"4,390  0","x":260,"y":156}
+{"text":"dbl_simple_11_trans.ab3","x":12,"y":165}
+{"text":"4,674  0","x":260,"y":165}
+{"text":"dbl_simple_12_alpha.ab3","x":12,"y":174}
+{"text":"3,333  0","x":260,"y":174}
+{"text":"dbl_3Dcube.ab3","x":94,"y":221}
+{"text":"File","x":48,"y":221}
+{"text":"dbl_3Dcube.ab3","x":12,"y":21}
+{"text":"8,182  0","x":260,"y":21}
+{"text":"dbl_DotTunnel.ab3","x":12,"y":30}
+{"text":"4,040  0","x":260,"y":30}
+{"text":"dbl_Fireworks.ab3","x":12,"y":39}
+{"text":"5,083  0","x":260,"y":39}
+{"text":"dbl_mirror.ab3","x":12,"y":48}
+{"text":"5,806  0","x":260,"y":48}
+{"text":"dbl_moving_waters.ab3","x":12,"y":57}
+{"text":"6,902  0","x":260,"y":57}
+{"text":"dbl_shooter.ab3","x":12,"y":66}
+{"text":"8,579  0","x":260,"y":66}
+{"text":"dbl_simple_01.ab3","x":12,"y":75}
+{"text":"3,203  0","x":260,"y":75}
+{"text":"dbl_simple_02_bg.ab3","x":12,"y":84}
+{"text":"3,086  0","x":260,"y":84}
+{"text":"dbl_simple_03_zoom.ab3","x":12,"y":93}
+{"text":"3,078  0","x":260,"y":93}
+{"text":"dbl_simple_04_100Hz.ab3","x":12,"y":102}
+{"text":"2,863  0","x":260,"y":102}
+{"text":"dbl_simple_05_scroll.ab3","x":12,"y":111}
+{"text":"3,609  0","x":260,"y":111}
+{"text":"dbl_simple_06_wall.ab3","x":12,"y":120}
+{"text":"3,996  0","x":260,"y":120}
+{"text":"dbl_simple_07_ahi.ab3","x":12,"y":129}
+{"text":"4,204  0","x":260,"y":129}
+{"text":"dbl_simple_08_drawing.ab3","x":12,"y":138}
+{"text":"3,235  0","x":260,"y":138}
+{"text":"dbl_simple_09_playfield.ab3","x":12,"y":147}
+{"text":"5,018  0","x":260,"y":147}
+{"text":"dbl_simple_10_control.ab3","x":12,"y":156}
+{"text":"4,390  0","x":260,"y":156}
+{"text":"dbl_simple_11_trans.ab3","x":12,"y":165}
+{"text":"4,674  0","x":260,"y":165}
+{"text":"dbl_simple_12_alpha.ab3","x":12,"y":174}
+{"text":"3,333  0","x":260,"y":174}
+{"text":"dbl_3Dcube.ab3","x":94,"y":221}
+{"text":"dbl_3Dcube.ab3","x":94,"y":221}
+{"text":"OK","x":34,"y":239}
+{"text":"OK","x":34,"y":239}
+{"text":"AmiBlitz3 - PED V3.8.0","x":30,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"AmiBlitz3 - PED V3.8.0","x":30,"y":7}
+{"text":" ","x":16,"y":58}
+{"text":";","x":149,"y":45}
+{"text":"All","x":198,"y":45}
+{"text":" ","x":14,"y":26}
+{"text":"Identifier","x":15,"y":77}
+{"text":"Value","x":154,"y":77}
+{"text":"001","x":341,"y":210}
+{"text":"!D3_project{x,y,z,distance,cubesize,!dbl_GetWidth/2,!dbl_Get","x":16,"y":71}
+{"text":"!D3_rotate{cube(n)\\x,cube(n)\\y,cube(n)\\z,a,b,c,x.f,y.f,z.f}","x":16,"y":80}
+{"text":"!setfpcr {8}","x":16,"y":89}
+{"text":"#max_stars = 100  ; number of background stars","x":16,"y":98}
+{"text":"; Our cube newtype !","x":16,"y":107}
+{"text":"; and writes the result in rx,ry,rz","x":16,"y":116}
+{"text":"; calculate coordinates","x":16,"y":125}
+{"text":"optimize","x":0,"y":6}
+{"text":" 5  ","x":64,"y":6}
+{"text":"; we could optimize for fpu if w","x":96,"y":6}
+{"text":"Syntax","x":0,"y":14}
+{"text":" 6    ","x":48,"y":14}
+{"text":"; not really needed, but always ","x":96,"y":14}
+{"text":"WBStartup","x":0,"y":30}
+{"text":"RunErrsOff","x":0,"y":46}
+{"text":"XINCLUDE","x":0,"y":54}
+{"text":" \"dbl_display.include.ab3\"  ","x":64,"y":54}
+{"text":"; includ","x":288,"y":54}
+{"text":"\"dbl_display.include.ab3\"","x":72,"y":54}
+{"text":"XINCLUDE","x":0,"y":62}
+{"text":" \"intuition.include.ab3\"","x":64,"y":62}
+{"text":"\"intuition.include.ab3\"","x":72,"y":62}
+{"text":"XINCLUDE","x":0,"y":70}
+{"text":" \"perlin.include.ab3\"","x":64,"y":70}
+{"text":"\"perlin.include.ab3\"","x":72,"y":70}
+{"text":"XINCLUDE","x":0,"y":78}
+{"text":" \"image_ext.include.ab3\"","x":64,"y":78}
+{"text":"\"image_ext.include.ab3\"","x":72,"y":78}
+{"text":"LastRunErrsMode","x":0,"y":86}
+{"text":"; Our cube newtype !","x":0,"y":102}
+{"text":"NEWTYPE","x":0,"y":110}
+{"text":".coo","x":56,"y":110}
+{"text":"  x.f:y.f:z.f  ","x":0,"y":118}
+{"text":"; fix 3D coordinates","x":120,"y":118}
+{"text":"  rx.f:ry.f    ","x":0,"y":126}
+{"text":"; 2D coos after rotation","x":120,"y":126}
+{"text":"End","x":0,"y":134}
+{"text":" ","x":24,"y":134}
+{"text":"NEWTYPE","x":32,"y":134}
+{"text":"!setfpcr {8}","x":0,"y":142}
+{"text":"; this macro rotates the coordinates x,y,z w","x":0,"y":158}
+{"text":"; and writes the result in rx,ry,rz","x":0,"y":166}
+{"text":"Macro","x":0,"y":174}
+{"text":" D3_rotate ","x":40,"y":174}
+{"text":"; {x.f,y.f,z.f,a.f,b.f,c.f,*","x":128,"y":174}
+{"text":"  `9 =  (`2)*","x":0,"y":182}
+{"text":"Sin","x":104,"y":182}
+{"text":"(`4) + (`3)*","x":128,"y":182}
+{"text":"Cos","x":224,"y":182}
+{"text":"(`4)","x":248,"y":182}
+{"text":"  `8 =  (`2)*","x":0,"y":190}
+{"text":"Cos","x":104,"y":190}
+{"text":"(`4) - (`3)*","x":128,"y":190}
+{"text":"Sin","x":224,"y":190}
+{"text":"(`4)","x":248,"y":190}
+{"text":"  `7 =  (`1)*","x":0,"y":198}
+{"text":"Cos","x":104,"y":198}
+{"text":"(`5) + (`9)*","x":128,"y":198}
+{"text":"Sin","x":224,"y":198}
+{"text":"(`5)","x":248,"y":198}
+{"text":"File - dbl_3Dcube.ab3  Dir - LXAREF:rd","x":30,"y":7}
+{"text":"dbl_3Dcube","x":8,"y":210}
+{"text":"Line:       ","x":173,"y":210}
+{"text":"Column:    ","x":277,"y":210}
+{"text":"000002","x":221,"y":210}
+{"text":"001","x":341,"y":210}
+{"text":"CHIP 1,958kb | FAST 16,223kb","x":141,"y":221}
+{"text":"000002","x":221,"y":210}
+{"text":"001","x":341,"y":210}
+{"text":"000002","x":221,"y":210}
+{"text":"File - dbl_3Dcube.ab3  Dir - LXAREF:rd","x":30,"y":7}
+{"text":"Name to save file as","x":30,"y":7}
+{"text":"dbl_3Dcube.ab3","x":94,"y":221}
+{"text":"File","x":48,"y":221}
+{"text":"LXAREF:rddapp/AmiBlitz3/Sourcec","x":94,"y":205}
+{"text":"Drawer","x":32,"y":205}
+{"text":"#?.(bb2|ab2|ab3|asc|txt)","x":94,"y":189}
+{"text":"Pattern","x":24,"y":189}
+{"text":"Cancel","x":294,"y":239}
+{"text":"Parent","x":202,"y":239}
+{"text":"Volumes","x":106,"y":239}
+{"text":"OK","x":34,"y":239}
+{"text":"dbl_3Dcube.ab3","x":94,"y":221}
+{"text":"dbl_3Dcube.ab3","x":12,"y":21}
+{"text":"8,182  0","x":260,"y":21}
+{"text":"dbl_DotTunnel.ab3","x":12,"y":30}
+{"text":"4,040  0","x":260,"y":30}
+{"text":"dbl_Fireworks.ab3","x":12,"y":39}
+{"text":"5,083  0","x":260,"y":39}
+{"text":"dbl_mirror.ab3","x":12,"y":48}
+{"text":"5,806  0","x":260,"y":48}
+{"text":"dbl_moving_waters.ab3","x":12,"y":57}
+{"text":"6,902  0","x":260,"y":57}
+{"text":"dbl_shooter.ab3","x":12,"y":66}
+{"text":"8,579  0","x":260,"y":66}
+{"text":"dbl_simple_01.ab3","x":12,"y":75}
+{"text":"3,203  0","x":260,"y":75}
+{"text":"dbl_simple_02_bg.ab3","x":12,"y":84}
+{"text":"3,086  0","x":260,"y":84}
+{"text":"dbl_simple_03_zoom.ab3","x":12,"y":93}
+{"text":"3,078  0","x":260,"y":93}
+{"text":"dbl_simple_04_100Hz.ab3","x":12,"y":102}
+{"text":"2,863  0","x":260,"y":102}
+{"text":"dbl_simple_05_scroll.ab3","x":12,"y":111}
+{"text":"3,609  0","x":260,"y":111}
+{"text":"dbl_simple_06_wall.ab3","x":12,"y":120}
+{"text":"3,996  0","x":260,"y":120}
+{"text":"dbl_simple_07_ahi.ab3","x":12,"y":129}
+{"text":"4,204  0","x":260,"y":129}
+{"text":"dbl_simple_08_drawing.ab3","x":12,"y":138}
+{"text":"3,235  0","x":260,"y":138}
+{"text":"dbl_simple_09_playfield.ab3","x":12,"y":147}
+{"text":"5,018  0","x":260,"y":147}
+{"text":"dbl_simple_10_control.ab3","x":12,"y":156}
+{"text":"4,390  0","x":260,"y":156}
+{"text":"dbl_simple_11_trans.ab3","x":12,"y":165}
+{"text":"4,674  0","x":260,"y":165}
+{"text":"dbl_simple_12_alpha.ab3","x":12,"y":174}
+{"text":"3,333  0","x":260,"y":174}
+{"text":"l","x":94,"y":221}
+{"text":"dbl_simple_13_fade.ab3","x":12,"y":57}
+{"text":"3,439  0","x":260,"y":57}
+{"text":"dbl_timingtest.ab3","x":12,"y":66}
+{"text":"6,533  0","x":260,"y":66}
+{"text":"dbl_Voxelspace.ab3","x":12,"y":75}
+{"text":"9,285  0","x":260,"y":75}
+{"text":"dbl_Voxelspace2.ab3","x":12,"y":84}
+{"text":"10,241  0","x":252,"y":84}
+{"text":"LibraryTest.ab3","x":12,"y":93}
+{"text":"3,921  0","x":260,"y":93}
+{"text":"NIB_ExampleNIB.ab3","x":12,"y":102}
+{"text":"4,080  0","x":260,"y":102}
+{"text":"SDL_Paralax2.ab3","x":12,"y":111}
+{"text":"11,340  0","x":252,"y":111}
+{"text":"lx","x":94,"y":221}
+{"text":"undo_paint_01.ab3","x":12,"y":120}
+{"text":"4,062  0","x":260,"y":120}
+{"text":"undo_paint_02.ab3","x":12,"y":129}
+{"text":"6,187  0","x":260,"y":129}
+{"text":"bench_gfxbus_speed","x":12,"y":138}
+{"text":"Drawer  0","x":252,"y":138}
+{"text":"Compilerfunctions","x":12,"y":147}
+{"text":"Drawer  0","x":252,"y":147}
+{"text":"ptplayerlib","x":12,"y":156}
+{"text":"Drawer  0","x":252,"y":156}
+{"text":"simple_3D_Tutorial","x":12,"y":165}
+{"text":"Drawer  0","x":252,"y":165}
+{"text":"stormwizard","x":12,"y":174}
+{"text":"Drawer  0","x":252,"y":174}
+{"text":"lxa","x":94,"y":221}
+{"text":"lxat","x":94,"y":221}
+{"text":"lxate","x":94,"y":221}
+{"text":"lxates","x":94,"y":221}
+{"text":"lxatest","x":94,"y":221}
+{"text":"lxatest.","x":94,"y":221}
+{"text":"lxatest.a","x":94,"y":221}
+{"text":"lxatest.ab","x":94,"y":221}
+{"text":"lxatest.ab3","x":94,"y":221}
+{"text":"lxatest.ab3","x":94,"y":221}
+{"text":"lxatest.ab3","x":94,"y":221}
+{"text":"File - dbl_3Dcube.ab3  Dir - LXAREF:rd","x":30,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"File - dbl_3Dcube.ab3  Dir - LXAREF:rd","x":30,"y":7}
+{"text":"File - lxatest.ab3  Dir - LXAREF:rddap","x":30,"y":7}
+{"text":"lxatest.ab","x":8,"y":210}
+{"text":"Line:       ","x":173,"y":210}
+{"text":"Column:    ","x":277,"y":210}
+{"text":"000002","x":221,"y":210}
+{"text":"001","x":341,"y":210}
+{"text":"CHIP 1,958kb | FAST 16,223kb","x":141,"y":221}
+{"text":"001","x":341,"y":210}
+{"text":"000002","x":221,"y":210}

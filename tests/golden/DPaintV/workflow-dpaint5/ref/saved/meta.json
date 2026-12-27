@@ -1,0 +1,30 @@
+{
+ "app_files": [
+  {
+   "hash_only": false,
+   "ignore": [],
+   "path": "bin/DPaintV/Picture/hallo.iff",
+   "sha256": "c6337d0ff80a78027c5f2febfd0bff67e5b267225ef0617aaceb1fbc3b60dd90",
+   "size": 6644
+  }
+ ],
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "profile": "aga",
+ "refsys_checksum": "198d57d24913029e-abd923455cc5",
+ "scenario": "workflow-dpaint5",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 8,
+  "height": 256,
+  "width": 320
+ },
+ "snapshot": "saved",
+ "window": null
+}

@@ -1,0 +1,27 @@
+# AQB: open a program with the mouse (asl's file requester: two drawers, a
+# file, OK) and save it under a typed name.  The requester shows dates of the
+# app directory, so it is in no snapshot.
+name: workflow-aqb
+app: {manifest: AQB, writable: true}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "AQB", timeout: 30000}
+  - frames: 100
+  - menu: "Project/Open..."
+  - frames: 100
+  - click: {window: "AQB", xy: [70, 19]}        # examples
+  - frames: 60
+  - click: {window: "AQB", xy: [70, 19]}        # bench
+  - frames: 60
+  - click: {window: "AQB", xy: [70, 37]}        # fib.bas
+  - click: {gadget_id: 1, window: "AQB"}        # OK
+  - frames: 200
+  - snapshot: opened
+  - menu: "Project/Save As..."
+  - frames: 100
+  - key: {rawkey: 0x32, qualifier: 128}         # Amiga-X empties the field
+  - type: "lxatest.bas\n"
+  - frames: 100
+  - snapshot: {name: saved, files: [{path: examples/bench/lxatest.bas, hash_only: true}]}
+  - quit

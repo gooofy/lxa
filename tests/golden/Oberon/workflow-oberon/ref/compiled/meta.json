@@ -1,0 +1,49 @@
+{
+ "app_files": [
+  {
+   "hash_only": true,
+   "ignore": [
+    {
+     "length": 12,
+     "offset": 438,
+     "why": "DateStamp of the compilation in hexadecimal, part of a symbol's name"
+    }
+   ],
+   "path": "obj/HalloLxa.obj",
+   "sha256": "df2b9e6976d078b51f756228e339cb0a08979781b39f024f9969c000cee3fb1c",
+   "size": 880
+  },
+  {
+   "hash_only": true,
+   "ignore": [
+    {
+     "length": 12,
+     "offset": 38,
+     "why": "DateStamp of the compilation"
+    }
+   ],
+   "path": "sym/HalloLxa.sym",
+   "sha256": "f939eba10b50f46f576860952f6fbe0308777ed66f15a281a39cb4d037e319c1",
+   "size": 78
+  }
+ ],
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "profile": "aga",
+ "refsys_checksum": "198d57d24913029e-abd923455cc5",
+ "scenario": "workflow-oberon",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 2,
+  "height": 256,
+  "width": 640
+ },
+ "snapshot": "compiled",
+ "window": null
+}

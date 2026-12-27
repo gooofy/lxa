@@ -1,5 +1,6 @@
 # AmigaOberon: type a module in OEd, save it, compile, link and run it from the
-# Oberon menu, start OEd again and load it.  The compiler and the linker open
+# Oberon menu, start OEd again and load it by its name; then load a module
+# from the drawer Demos with the mouse.  The compiler and the linker open
 # their own console windows for a moment; `closeDelay` keeps the program's
 # window open for four seconds.  The requester shows a directory listing with
 # dates, so it is in no snapshot.
@@ -48,4 +49,18 @@ steps:
   - type: "HalloLxa.mod\n"
   - frames: 100
   - snapshot: reloaded
+  - menu: "Project/Load"
+  - frames: 150
+  - key: {rawkey: 0x32, qualifier: 128}
+  - click: {window: "Datei", xy: [582, 100]}    # below the knob: two pages down
+  - frames: 50
+  - click: {window: "Datei", xy: [582, 100]}
+  - frames: 50
+  - click: {window: "Datei", xy: [70, 82]}      # Demos
+  - frames: 100
+  - click: {window: "Datei", xy: [70, 28]}      # Amok.mod
+  - frames: 20
+  - click: {gadget_id: 1, window: "Datei"}      # OK
+  - frames: 100
+  - snapshot: mouse-loaded
   - quit
