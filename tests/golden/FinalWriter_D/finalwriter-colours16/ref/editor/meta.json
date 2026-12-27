@@ -1,0 +1,35 @@
+{
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "hide": [
+  {
+   "size": [
+    7,
+    9
+   ],
+   "why": "minute of the clock",
+   "xy": [
+    499,
+    236
+   ]
+  }
+ ],
+ "ignore_tick": "a tick may be on its way",
+ "profile": "aga",
+ "refsys_checksum": "198d57d24913029e-abd923455cc5",
+ "scenario": "finalwriter-colours16",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 4,
+  "height": 256,
+  "width": 640
+ },
+ "snapshot": "editor",
+ "window": null
+}

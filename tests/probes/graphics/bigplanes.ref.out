@@ -1,0 +1,36 @@
+bytes from row to row = 640
+-- drawing
+WritePixel: rows 250-250, columns 96-127, bits 8
+RectFill: rows 250-253, columns 32-127, bits 2112
+RectFill in one byte: rows 250-253, columns 32-63, bits 64
+RectFill COMPLEMENT: rows 250-253, columns 32-127, bits 2112
+RectFill with a pattern: rows 250-253, columns 32-127, bits 1056
+Draw across: rows 250-250, columns 32-95, bits 408
+Draw aslant: rows 245-255, columns 32-63, bits 88
+Text: rows 244-250, columns 32-63, bits 424
+BltTemplate: rows 250-253, columns 32-63, bits 200
+BltPattern: rows 250-253, columns 32-63, bits 200
+DrawEllipse: rows 245-255, columns 64-127, bits 672
+RectFill, one plane: rows 250-253, columns 32-127, bits 264
+BltBitMapRastPort: rows 250-257, columns 32-95, bits 2048
+BltBitMap: rows 250-257, columns 32-95, bits 2048
+BltMaskBitMapRastPort: rows 250-257, columns 32-95, bits 2048
+ScrollRaster: rows 248-251, columns 32-127, bits 2112
+BitMapScale: rows 250-265, columns 64-127, bits 8192
+SetRast, all but the last 50 rows filled with pen 0: rows 250-299, columns 0-639, bits 32000
+-- reading
+ReadPixel = 165
+ReadPixel, the pixel beside it = 0
+ReadPixelLine8 = 00 00 00 00 a5 00 00 00
+ReadPixelArray8 = 00 00 00 00 a5 00 00 00
+by hand: rows 250-250, columns 96-127, bits 4
+WritePixelLine8: rows 250-250, columns 96-127, bits 128
+WritePixelArray8: rows 250-250, columns 96-127, bits 128
+-- covered layer
+ReadPixel = 165
+ReadPixel above = 0
+ReadPixel after WritePixel = 60
+ReadPixel after RectFill = 60
+what is seen: rows -1--1, columns 640--1, bits 0
+uncovered: rows 200-255, columns 32-255, bits 5080
+and deleted: rows -1--1, columns 640--1, bits 0

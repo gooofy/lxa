@@ -1,0 +1,23 @@
+# Final Writer (German) on a screen of its own in 16 colours: the arrow at the
+# right of the number of colours goes from 8 to 16.  Such a screen's bitmap is
+# interleaved, 320 bytes per row, so that what lies below row 204 is more than
+# 64 KB into its bitplane (probe graphics/bigplanes).
+name: finalwriter-colours16
+app: {manifest: FinalWriter_D, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "Final Writer", timeout: 30000}
+  - frames: 100
+  - click: {xy: [183, 110]}
+  - frames: 25
+  - snapshot: {name: colours, window: "Final Writer"}
+  - click: {label: "OK"}
+  - wait_window: {title: "Unbenannt", timeout: 30000}
+  - frames: 500
+  - type: "hallo lxa\n"
+  - frames: 100
+  - snapshot: {name: editor, ignore_tick: "a tick may be on its way", hide: [{xy: [499, 236], size: [7, 9], why: "minute of the clock"}]}
+  - menu: "Layout/Absatz..."
+  - frames: 150
+  - snapshot: {name: dialog, ignore_tick: "a tick may be on its way", hide: [{xy: [499, 236], size: [7, 9], why: "minute of the clock"}]}
+  - quit
