@@ -1,6 +1,7 @@
 # AmiBlitz 3: open an example with the mouse (asl's file requester: a drawer, a
 # file, OK) and save it under a typed name.  The requester shows dates of the
-# app directory, so it is in no snapshot; the IDE shows the free memory.
+# app directory, so it is in no snapshot; the IDE shows the free memory and its
+# cursor blinks (two runs of 3.1 differ in it).
 name: workflow-amiblitz3
 app: {manifest: AmiBlitz3, writable: true}
 coverage: workflow
@@ -19,7 +20,8 @@ steps:
   - click: {window: "Name of file", xy: [70, 19]}       # dbl_3Dcube.ab3
   - click: {gadget_id: 1, window: "Name of file"}       # OK
   - frames: 300
-  - snapshot: {name: opened, hide: [{xy: [140, 236], size: [234, 10], why: "the free memory"}],
+  - snapshot: {name: opened, hide: [{xy: [140, 236], size: [234, 10], why: "the free memory"},
+                      {xy: [4, 36], size: [8, 2], why: "the blinking cursor"}],
                ignore_tick: "the IDE has answered the last IntuiTick or not, also on 3.1"}
   - key: {rawkey: 0x20, qualifier: 128}         # Amiga-A: Save As
   - wait_window: {title: "Name to save file as", timeout: 30000}
@@ -28,6 +30,7 @@ steps:
   - type: "lxatest.ab3\n"
   - frames: 200
   - snapshot: {name: saved, files: [{path: Sourcecodes/Examples/lxatest.ab3, hash_only: true}],
-               hide: [{xy: [140, 236], size: [234, 10], why: "the free memory"}],
+               hide: [{xy: [140, 236], size: [234, 10], why: "the free memory"},
+                      {xy: [4, 36], size: [8, 2], why: "the blinking cursor"}],
                ignore_tick: "the IDE has answered the last IntuiTick or not, also on 3.1"}
   - quit

@@ -27,6 +27,17 @@
     140,
     236
    ]
+  },
+  {
+   "size": [
+    8,
+    2
+   ],
+   "why": "the blinking cursor",
+   "xy": [
+    4,
+    36
+   ]
   }
  ],
  "ignore_tick": "the IDE has answered the last IntuiTick or not, also on 3.1",
