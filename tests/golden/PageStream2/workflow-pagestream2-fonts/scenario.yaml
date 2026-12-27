@@ -1,0 +1,107 @@
+# PageStream 2.1 with its Compugraphic fonts: register all five drawers of PSFonts
+# and save the list (Default), start again, type in the default typeface (CS
+# Triumvirate), go on in another one and a larger size, and open the FontSpec
+# template, which shows three typefaces in many sizes.  At the end File, New
+# proves that the program still answers.
+#
+# Where the fonts are missing the program stops for good at the first letter or
+# with the template (AmigaOS 3.1), hence `needs`.  The saved list is not compared:
+# it holds memory that the program never set.  The template takes more than 1000
+# frames on 3.1.
+name: workflow-pagestream2-fonts
+app:
+  manifest: PageStream2
+  writable: true
+  needs:
+    - PageStream2/PSFonts/CSTimes/CSTimes
+    - PageStream2/PSFonts/CSTriumvirate/CSTriumvirate
+    - PageStream2/PSFonts/PlugIn.TypeBucket
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "*", timeout: 60000}
+  - frames: 400
+  - menu: "File/New"
+  - frames: 50
+  - click: {xy: [272, 339]}                 # OK: letter size
+  - frames: 100
+  - click: {xy: [592, 36]}                  # text tool
+  - click: {xy: [60, 80]}
+  - frames: 50
+  - press: {xy: [230, 4], button: R}        # Style, Fonts/Points
+  - move: {xy: [240, 15]}
+  - release: {xy: [240, 15], button: R}
+  - frames: 100
+  - click: {xy: [149, 337]}                 # Manager
+  - frames: 50
+  - click: {xy: [120, 218]}                 # the drawer on top of those left
+  - frames: 20
+  - click: {xy: [383, 328]}                 # Update
+  - frames: 100
+  - click: {xy: [120, 218]}                 # the drawer on top of those left
+  - frames: 20
+  - click: {xy: [383, 328]}                 # Update
+  - frames: 100
+  - click: {xy: [120, 218]}                 # the drawer on top of those left
+  - frames: 20
+  - click: {xy: [383, 328]}                 # Update
+  - frames: 100
+  - click: {xy: [120, 218]}                 # the drawer on top of those left
+  - frames: 20
+  - click: {xy: [383, 328]}                 # Update
+  - frames: 100
+  - click: {xy: [120, 218]}                 # the drawer on top of those left
+  - frames: 20
+  - click: {xy: [383, 328]}                 # Update
+  - frames: 100
+  - click: {xy: [140, 328]}                 # Default
+  - frames: 200
+  - snapshot: registered
+  - click: {xy: [504, 328]}                 # Exit
+  - frames: 100
+  - click: {xy: [376, 339]}                 # Cancel
+  - frames: 50
+  - menu: "File/Quit"
+  - frames: 200
+  - restart
+  - wait_window: {title: "*", timeout: 60000}
+  - frames: 400
+  - menu: "File/New"
+  - frames: 50
+  - click: {xy: [272, 339]}                 # OK: letter size
+  - frames: 100
+  - click: {xy: [592, 36]}                  # text tool
+  - click: {xy: [60, 80]}
+  - frames: 50
+  - type: "hallo"
+  - frames: 300
+  - snapshot: typed
+  - press: {xy: [230, 4], button: R}        # Style, Fonts/Points
+  - move: {xy: [240, 15]}
+  - release: {xy: [240, 15], button: R}
+  - frames: 100
+  - snapshot: {name: typefaces, ignore_tick: "whether the program has answered the last IntuiTick, see workflow-pagestream2"}
+  - click: {xy: [100, 268]}                 # Cour
+  - frames: 20
+  - click: {xy: [525, 298]}                 # 36
+  - frames: 20
+  - click: {xy: [288, 339]}                 # OK
+  - frames: 50
+  - type: " lxa"
+  - frames: 300
+  - snapshot: larger
+  - menu: "File/Open"
+  - frames: 200
+  - click: {xy: [180, 198]}                 # Templates
+  - frames: 100
+  - click: {xy: [180, 198]}                 # FontSpec.Template
+  - frames: 50
+  - click: {xy: [472, 299]}                 # OK
+  - frames: 3000
+  - click: {xy: [400, 60]}                  # nothing there: without it the menus
+  - frames: 50                              # are sometimes not yet greyed on 3.1
+  - snapshot: template
+  - menu: "File/New"
+  - frames: 100
+  - snapshot: {name: answers, ignore_tick: "whether the program has answered the last IntuiTick, see workflow-pagestream2"}
+  - quit

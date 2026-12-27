@@ -2,11 +2,13 @@
 # on it, save, start again and open the document.  The program has file
 # requesters of its own (no asl).
 #
-# The font manager keeps nothing: the fonts are registered again after the
-# restart, before the document needs them.  The typeface is chosen with the
-# text tool placed on the page: chosen before that, the program stops for good
-# at the first letter typed (AmigaOS 3.1).  "Fonts/Points" has a slash and is no
-# path for `menu`, hence the drag.
+# The drawer is registered by hand (Manager, Update), before the restart and
+# after it: Update lasts until the program ends, only Default saves the list
+# (workflow-pagestream2-fonts).  The typeface is chosen with the text tool placed
+# on the page: chosen before that, the text gets the default typeface, CS
+# Triumvirate, and where its file is missing the program stops for good at the
+# first letter (AmigaOS 3.1).  "Fonts/Points" has a slash and is no path for
+# `menu`, hence the drag.
 name: workflow-pagestream2
 app: {manifest: PageStream2, writable: true}
 coverage: workflow
