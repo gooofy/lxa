@@ -86,7 +86,8 @@ class Launchers(unittest.TestCase):
             doc = json.loads(re.sub(r"^\s*//.*$", "", f.read(), flags=re.M))
         started = [c["args"][3:] for c in doc["configurations"] if c.get("args", [])[:3] == ["-m", "rdd", "play"]]
         apps = corpus.apps(corpus.load())
-        self.assertEqual([a for a in started if a[0] not in apps or a[1:] not in ([], ["--rtg"])], [])
+        options = re.compile(r"(--rtg( --workbench \d+x\d+)?)?")
+        self.assertEqual([a for a in started if a[0] not in apps or not options.fullmatch(" ".join(a[1:]))], [])
         self.assertEqual(sorted(a[0] for a in started if not a[1:]),
                          sorted(n for n, m in apps.items() if m.get("kind", "gui") == "gui"))
         names = [c["name"] for c in doc["configurations"]]
