@@ -1,0 +1,27 @@
+A opened: window 280 70
+  ACTIVEWINDOW 280 70
+A, B activated: window 280 70
+  INACTIVEWINDOW 280 70
+B, B activated: window 50 50
+  ACTIVEWINDOW 50 50
+A, A activated: window 280 70
+  ACTIVEWINDOW 280 70
+B, A activated: window 50 50
+  INACTIVEWINDOW 50 50
+A, activated once more: window 280 70
+  ACTIVEWINDOW 280 70
+A moved: window 270 65
+  CHANGEWINDOW 270 65
+A sized: window 270 65
+  NEWSIZE 270 65
+  CHANGEWINDOW 270 65
+  REFRESHWINDOW 270 65
+A changed: window 295 60
+  NEWSIZE 295 60
+  CHANGEWINDOW 295 60
+  REFRESHWINDOW 295 60
+A, delta: window 305 64
+  MOUSEMOVE 10 8
+A, delta, activated: window 305 64
+  INACTIVEWINDOW 0 0
+  ACTIVEWINDOW 0 0

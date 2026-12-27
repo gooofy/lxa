@@ -4447,6 +4447,16 @@ VOID _intuition_OpenIntuition ( register struct IntuitionBase * IntuitionBase __
     (void)_intuition_OpenWorkBench(IntuitionBase);
 }
 
+/* a window knows where the pointer is, also when it is new or the window itself
+ * has moved (AmigaOS 3.1, probe intuition/msgmouse) */
+static VOID _window_track_pointer(struct IntuitionBase *IntuitionBase, struct Window *w)
+{
+    w->MouseX = IntuitionBase->MouseX - w->WScreen->LeftEdge - w->LeftEdge;
+    w->MouseY = IntuitionBase->MouseY - w->WScreen->TopEdge - w->TopEdge;
+    w->GZZMouseX = w->MouseX - w->BorderLeft;
+    w->GZZMouseY = w->MouseY - w->BorderTop;
+}
+
 static VOID _intuition_update_input_snapshot(struct IntuitionBase *IntuitionBase,
                                              WORD mouseX,
                                              WORD mouseY)
@@ -4472,12 +4482,7 @@ static VOID _intuition_update_input_snapshot(struct IntuitionBase *IntuitionBase
             scr->MouseX = mouseX - scr->LeftEdge;
             scr->MouseY = mouseY - scr->TopEdge;
             for (w = scr->FirstWindow; w; w = w->NextWindow)
-            {
-                w->MouseX = scr->MouseX - w->LeftEdge;
-                w->MouseY = scr->MouseY - w->TopEdge;
-                w->GZZMouseX = w->MouseX - w->BorderLeft;
-                w->GZZMouseY = w->MouseY - w->BorderTop;
-            }
+                _window_track_pointer(IntuitionBase, w);
         }
     }
     IntuitionBase->Seconds = tv.tv_secs;
@@ -9503,6 +9508,15 @@ static BOOL _post_idcmp_message(struct Window *window, ULONG class, UWORD code,
     {
         imsg->IAddress = iaddress;
     }
+    if (class & (IDCMP_ACTIVEWINDOW | IDCMP_INACTIVEWINDOW | IDCMP_NEWSIZE | IDCMP_CHANGEWINDOW |
+                 IDCMP_REFRESHWINDOW))
+    {
+        /* where the pointer is, no move of it (probe intuition/msgmouse) */
+        BOOL delta = (window->IDCMPFlags & IDCMP_DELTAMOVE) != 0;
+
+        mouseX = delta ? 0 : window->MouseX;
+        mouseY = delta ? 0 : window->MouseY;
+    }
     imsg->MouseX = mouseX;
     imsg->MouseY = mouseY;
     imsg->IDCMPWindow = window;
@@ -9512,10 +9526,6 @@ static BOOL _post_idcmp_message(struct Window *window, ULONG class, UWORD code,
     emucall1(EMU_CALL_GETSYSTIME, (ULONG)&tv);
     imsg->Seconds = tv.tv_secs;
     imsg->Micros = tv.tv_micro;
-    
-    /* Update window's mouse position */
-    window->MouseX = mouseX;
-    window->MouseY = mouseY;
     
     /* Post the message to the window's UserPort (or the console's port) */
     PutMsg(target, (struct Message *)imsg);
@@ -10219,6 +10229,7 @@ static VOID _move_window_impl(struct IntuitionBase *IntuitionBase, struct Window
     /* Update Window structure */
     window->LeftEdge = new_x;
     window->TopEdge = new_y;
+    _window_track_pointer(IntuitionBase, window);
 
     /* Update Layer if present */
     if (window->WLayer && LayersBase)
@@ -12042,6 +12053,8 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
         }
     }
 
+    _window_track_pointer(IntuitionBase, window);
+
     /* the windows are a chain: a new one comes right behind the active one,
      * on whatever screen and activated or not (AmigaOS 3.1, probe
      * intuition/parentwin) */
@@ -12855,6 +12868,7 @@ static VOID _size_window_impl(struct IntuitionBase *IntuitionBase, struct Window
 
     window->GZZWidth = window->Width - window->BorderLeft - window->BorderRight;
     window->GZZHeight = window->Height - window->BorderTop - window->BorderBottom;
+    _window_track_pointer(IntuitionBase, window);
 
     /* the gadgets are laid out before they are drawn */
     state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
