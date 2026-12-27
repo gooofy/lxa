@@ -280,6 +280,15 @@ protected:
         return std::max(4, s_window_info.y / 2);
     }
 
+    /* "OKEE DOKEE" */
+    void ClickStartRequester() {
+        if (lxa_get_window_count() > 1) {
+            lxa_inject_mouse_click(316, 151, LXA_MOUSE_LEFT);
+            RunCyclesWithVBlank(50, 500000);
+        }
+        ASSERT_EQ(lxa_get_window_count(), 1);
+    }
+
     /**
      * Two-phase menu interaction that gives ted enough CPU time to process
      * the menu selection.
@@ -296,15 +305,6 @@ protected:
      * If @p release is false, the RMB stays pressed (menu stays open).
      * Use this for screenshot captures.
      */
-    /* "OKEE DOKEE" */
-    void ClickStartRequester() {
-        if (lxa_get_window_count() > 1) {
-            lxa_inject_mouse_click(316, 151, LXA_MOUSE_LEFT);
-            RunCyclesWithVBlank(50, 500000);
-        }
-        ASSERT_EQ(lxa_get_window_count(), 1);
-    }
-
     void DragMenu(int menu_x, int item_y, bool release = true) {
         int bar_y = MenuBarY();
 
@@ -465,7 +465,7 @@ TEST_F(BlitzBasic2Test, ProjectMenuRendersFullDropdown) {
     ClearOutput();
     /* no menus while the start requester (WFLG_RMBTRAP) is active, as on
      * AmigaOS 3.1 (probe intuition/menuverify) */
-    ClickStartRequester();
+    ASSERT_NO_FATAL_FAILURE(ClickStartRequester());
     /* Keep menu open (no release) for the screenshot capture */
     DragMenu(40, window_info.y + 80, false);
 
@@ -499,7 +499,7 @@ TEST_F(BlitzBasic2Test, ProjectMenuRendersFullDropdown) {
 /* ===================================================================== */
 
 TEST_F(BlitzBasic2Test, AboutDialogOpensAndCloses) {
-    ClickStartRequester();
+    ASSERT_NO_FATAL_FAILURE(ClickStartRequester());
     const int baseline_windows = lxa_get_window_count();
 
     /* BB2's Project menu layout (each item H=12, menuTop=11):
@@ -550,7 +550,7 @@ TEST_F(BlitzBasic2Test, AboutDialogOpensAndCloses) {
 /* ===================================================================== */
 
 TEST_F(BlitzBasic2Test, ProjectOpenShowsFileRequester) {
-    ClickStartRequester();
+    ASSERT_NO_FATAL_FAILURE(ClickStartRequester());
     const int baseline_windows = lxa_get_window_count();
 
     /* BB2 Project menu: "LOAD" is item 2 at TopEdge=12,
@@ -641,7 +641,7 @@ TEST_F(BlitzBasic2Test, YEditorSurfaceShowsContentAfterMenuInteraction) {
 
 TEST_F(BlitzBasic2Test, YSecondaryWindowIsTracked) {
     /* the about requester again, from the menu */
-    ClickStartRequester();
+    ASSERT_NO_FATAL_FAILURE(ClickStartRequester());
     DragMenu(40, 65);
     RunCyclesWithVBlank(50, 500000);
 
