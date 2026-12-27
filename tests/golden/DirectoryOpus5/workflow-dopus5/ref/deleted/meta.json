@@ -1,4 +1,16 @@
 {
+ "app_files": [
+  {
+   "found": "gone",
+   "is": "gone",
+   "path": "Work/To/Copy"
+  },
+  {
+   "found": "drawer",
+   "is": "drawer",
+   "path": "Work/To/Drawer"
+  }
+ ],
  "backend": "ref",
  "files": [
   "screen.png",

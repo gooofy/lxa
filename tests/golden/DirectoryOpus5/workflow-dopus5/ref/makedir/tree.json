@@ -20,7 +20,7 @@
    "left": 0,
    "menu_hborder": 4,
    "menu_vborder": 2,
-   "title": "Directory Opus  1,980,840 graphics  22,529,880 other",
+   "title": "Directory Opus  1,980,840 graphics  22,529,816 other",
    "top": 0,
    "wbor": [
     4,
@@ -123,7 +123,7 @@
      "menus": [],
      "min_height": 81,
      "min_width": 298,
-     "screen_title": "Directory Opus  1,980,840 graphics  22,529,880 other",
+     "screen_title": "Directory Opus  1,980,840 graphics  22,529,816 other",
      "title": "Directory Opus Request",
      "top": 153,
      "width": 298
@@ -1819,7 +1819,7 @@
      ],
      "min_height": 65,
      "min_width": 131,
-     "screen_title": "Directory Opus  1,980,840 graphics  22,529,880 other",
+     "screen_title": "Directory Opus  1,980,840 graphics  22,529,816 other",
      "title": "LXAREF:..To",
      "top": 133,
      "width": 640
@@ -1834,7 +1834,7 @@
       10
      ],
      "detail_pen": 0,
-     "flags": 538968127,
+     "flags": 606076991,
      "font": {
       "baseline": 6,
       "name": "topaz.font",
@@ -3515,7 +3515,7 @@
      ],
      "min_height": 77,
      "min_width": 131,
-     "screen_title": "Directory Opus  1,980,840 graphics  22,529,880 other",
+     "screen_title": "Directory Opus  1,980,840 graphics  22,529,816 other",
      "title": "LXAREF:..From",
      "top": 11,
      "width": 640
@@ -5057,7 +5057,7 @@
      ],
      "min_height": 256,
      "min_width": 84,
-     "screen_title": "Directory Opus  1,980,840 graphics  22,529,880 other",
+     "screen_title": "Directory Opus  1,980,840 graphics  22,529,816 other",
      "title": "",
      "top": 0,
      "width": 84
@@ -6587,7 +6587,7 @@
      ],
      "min_height": 40,
      "min_width": 100,
-     "screen_title": "Directory Opus  1,980,840 graphics  22,529,880 other",
+     "screen_title": "Directory Opus  1,980,840 graphics  22,529,816 other",
      "title": "",
      "top": 11,
      "width": 640

@@ -6,6 +6,11 @@
    "path": "Work/To/Copy",
    "sha256": "c6ca3c93a09d13f9478323780a8074a624f60fba73eade7e2e8db5810673c91a",
    "size": 58
+  },
+  {
+   "found": "gone",
+   "is": "gone",
+   "path": "Work/To/Letter"
   }
  ],
  "backend": "ref",

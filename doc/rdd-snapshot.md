@@ -46,13 +46,16 @@ steps:
         - bin/KP2/hallo.p
         - {path: bin/KP2/hallo, hash_only: true}                          # compiled program
         - {path: doc.x, ignore: [{offset: 12, length: 4, why: "date"}]}   # why is required
+        - {path: Old, is: gone}                                           # deleted or renamed
+        - {path: New, is: drawer}                                         # a drawer was made
 ```
 
 Paths name files inside the app directory of the private copy (so `files`
 needs a manifest app with `writable: true`): no leading `/`, no `..`, no
 device name. They are matched without regard to case. `meta.json` gets one
 `app_files` record per file, in the order of the list:
-`{"path","size","sha256","hash_only","ignore"}` or `{"path","missing":true}`.
+`{"path","size","sha256","hash_only","ignore"}` or `{"path","missing":true}`,
+with `is` `{"path","is","found"}` (`found`: `gone`, `drawer` or `file`).
 Ignored ranges (clipped to the file) are zeroed before hashing and storing;
 the size is always compared.
 
@@ -68,7 +71,7 @@ stores size and hash only. The same applies to any other file that must not
 be redistributed. Writing a snapshot drops the content of an earlier one, and
 bundle validation and `promote` reject content that no record allows.
 
-`compare.json` has `files` (`[{"path","kind":"missing"|"size"|"content",
+`compare.json` has `files` (`[{"path","kind":"missing"|"left"|"size"|"content",
 "lxa","ref","first_offset"}]`, `lxa`/`ref` = `{"size","sha256"}` of the masked
 content or `null` for no file; `first_offset` is `null` for missing and
 `hash_only` files) and `files_equal`.

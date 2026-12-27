@@ -3,7 +3,7 @@
  "disabled": null,
  "lxa_version": "0.15.0",
  "promoted": "2026-12-27",
- "ref_sha256": "b7d6e12b412bc3e586fa9739894301b1ed67d7992b121965f3a4ca9f902a7bfb",
+ "ref_sha256": "aa7f424da69ccfae794bc7c3b96c99aaf7b78f1b7cb07f71d2cb5a78cd252de8",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "workflow-dopus5",

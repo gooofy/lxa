@@ -20,7 +20,7 @@
    "left": 0,
    "menu_hborder": 4,
    "menu_vborder": 2,
-   "title": "Directory Opus  1,979,048 graphics  22,524,080 other",
+   "title": "Directory Opus  1,979,048 graphics  22,524,016 other",
    "top": 0,
    "wbor": [
     4,
@@ -134,7 +134,7 @@
      "menus": [],
      "min_height": 94,
      "min_width": 330,
-     "screen_title": "Directory Opus  1,979,048 graphics  22,524,080 other",
+     "screen_title": "Directory Opus  1,979,048 graphics  22,524,016 other",
      "title": "Directory Opus Request",
      "top": 147,
      "width": 330
@@ -149,7 +149,7 @@
       10
      ],
      "detail_pen": 0,
-     "flags": 606076991,
+     "flags": 538968127,
      "font": {
       "baseline": 6,
       "name": "topaz.font",
@@ -1830,7 +1830,7 @@
      ],
      "min_height": 65,
      "min_width": 131,
-     "screen_title": "Directory Opus  1,979,048 graphics  22,524,080 other",
+     "screen_title": "Directory Opus  1,979,048 graphics  22,524,016 other",
      "title": "LXAREF:..To",
      "top": 133,
      "width": 640
@@ -1845,7 +1845,7 @@
       10
      ],
      "detail_pen": 0,
-     "flags": 538968127,
+     "flags": 606076991,
      "font": {
       "baseline": 6,
       "name": "topaz.font",
@@ -3526,7 +3526,7 @@
      ],
      "min_height": 77,
      "min_width": 131,
-     "screen_title": "Directory Opus  1,979,048 graphics  22,524,080 other",
+     "screen_title": "Directory Opus  1,979,048 graphics  22,524,016 other",
      "title": "LXAREF:..From",
      "top": 11,
      "width": 640
@@ -5068,7 +5068,7 @@
      ],
      "min_height": 256,
      "min_width": 84,
-     "screen_title": "Directory Opus  1,979,048 graphics  22,524,080 other",
+     "screen_title": "Directory Opus  1,979,048 graphics  22,524,016 other",
      "title": "",
      "top": 0,
      "width": 84
@@ -6598,7 +6598,7 @@
      ],
      "min_height": 40,
      "min_width": 100,
-     "screen_title": "Directory Opus  1,979,048 graphics  22,524,080 other",
+     "screen_title": "Directory Opus  1,979,048 graphics  22,524,016 other",
      "title": "",
      "top": 11,
      "width": 640

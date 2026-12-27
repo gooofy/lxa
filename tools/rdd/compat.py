@@ -223,6 +223,9 @@ def rate_scenario(steps, lxa_res, ref_res, compares, golden=None, coverage="star
     unsaved = [f["path"] for c in compares.values() for f in c.get("files") or () if f["kind"] == "missing"]
     if unsaved:
         return "bronze", dict(ev, reason="lxa did not save %s, the reference did" % ", ".join(unsaved))
+    left = [f["path"] for c in compares.values() for f in c.get("files") or () if f["kind"] == "left"]
+    if left:
+        return "bronze", dict(ev, reason="lxa did not delete or rename %s, the reference did" % ", ".join(left))
     if lost:
         return "bronze", dict(ev, reason="typed text did not arrive on lxa: %s" % ", ".join(map(repr, lost)))
     if lr < n or not compares:

@@ -35,6 +35,9 @@
         "oneOf": [
           {"type": "object", "required": ["path", "missing"], "additionalProperties": false,
            "properties": {"path": {"type": "string"}, "missing": {"const": true}}},
+          {"type": "object", "required": ["path", "is", "found"], "additionalProperties": false,
+           "properties": {"path": {"type": "string"}, "is": {"enum": ["gone", "drawer"]},
+                          "found": {"enum": ["gone", "drawer", "file"]}}},
           {"type": "object", "required": ["path", "size", "sha256", "hash_only", "ignore"],
            "additionalProperties": false,
            "properties": {

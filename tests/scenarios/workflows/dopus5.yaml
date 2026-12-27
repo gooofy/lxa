@@ -64,6 +64,7 @@ steps:
   - frames: 200
   - snapshot:
       name: made
+      files: [{path: Work/To/Drawer, is: drawer}]
       hide:
         - {xy: [112, 0], size: [444, 10], why: "free memory in the screen title"}
         - {xy: [180, 57], size: [68, 18], why: "times of the files"}
@@ -86,7 +87,9 @@ steps:
   - frames: 300
   - snapshot:
       name: renamed
-      files: [Work/To/Copy]
+      files:
+        - Work/To/Copy
+        - {path: Work/To/Letter, is: gone}
       hide:
         - {xy: [112, 0], size: [444, 10], why: "free memory in the screen title"}
         - {xy: [180, 57], size: [68, 18], why: "times of the files"}
@@ -109,6 +112,9 @@ steps:
   - frames: 300
   - snapshot:
       name: deleted
+      files:
+        - {path: Work/To/Copy, is: gone}
+        - {path: Work/To/Drawer, is: drawer}
       hide:
         - {xy: [112, 0], size: [444, 10], why: "free memory in the screen title"}
         - {xy: [180, 57], size: [68, 18], why: "times of the files"}

@@ -125,6 +125,22 @@ class AppFiles(unittest.TestCase):
         with self.assertRaisesRegex(appfiles.CompareError, "reference.*gone"):
             appfiles.compare(a, b)
 
+    def test_a_file_that_is_gone_and_a_new_drawer(self):
+        entries = [appfiles.normalise({"path": "old", "is": "gone"}), appfiles.normalise({"path": "New", "is": "drawer"})]
+        for bad in ({"path": "x", "is": "there"}, {"path": "x", "is": "gone", "hash_only": True}):
+            with self.assertRaises(ValueError):
+                appfiles.normalise(bad)
+        os.makedirs(os.path.join(self.app, "new"))
+        ref = save_bundle(os.path.join(self.d, "r"), self.app, entries, True)
+        self.assertEqual(appfiles.compare(save_bundle(os.path.join(self.d, "a"), self.app, entries, False), ref), [])
+        os.rmdir(os.path.join(self.app, "new"))
+        write(self.app, "old", b"1")
+        d = appfiles.compare(save_bundle(os.path.join(self.d, "b"), self.app, entries, False), ref)
+        self.assertEqual([(x["path"], x["kind"], x["lxa"]) for x in d],
+                         [("New", "missing", {"found": "gone"}), ("old", "left", {"found": "file"})])
+        with self.assertRaisesRegex(ValueError, "old: is file, not gone"):
+            save_bundle(os.path.join(self.d, "c"), self.app, entries, True)
+
     def test_unchanged_shipped_file_is_refused(self):
         shipped = os.path.join(self.d, "shipped")
         write(shipped, "Doc", b"as delivered")

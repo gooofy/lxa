@@ -1,7 +1,7 @@
-# The environment settings, opened with their menu key: two of their pages, a
-# setting changed, and the menus with a pop-up of the program's own instead of
-# Intuition's over a lister (Task S12a).  Opus fits the window to its texts
-# first, which takes 3.1 about half a minute.
+# The menus over a lister, with a pop-up of the program's own instead of
+# Intuition's, and the environment settings: opened with their menu key, two of
+# their pages, and left with Cancel (Task S12a).  Opus fits the window to its
+# texts first, which takes 3.1 about half a minute.
 name: workflow-dopus5-settings
 coverage: workflow
 app:

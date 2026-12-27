@@ -481,12 +481,19 @@ apps:
     coverage: workflow
     last_tested: 0.15.0
     scenarios:
-      tests/scenarios/apps/directoryopus5.yaml:
+      tests/scenarios/workflows/dopus5.yaml:
         lxa: ok
         ref: ok
         verdicts:
-          startup: identical
-        coverage: startup
+          copied: identical
+          delete: identical
+          deleted: identical
+          made: identical
+          makedir: identical
+          rename: identical
+          renamed: identical
+          selected: identical
+        coverage: workflow
         rating: platinum
       tests/scenarios/workflows/dopus5-settings.yaml:
         lxa: ok
@@ -506,22 +513,15 @@ apps:
           desktop: identical
         coverage: workflow
         rating: platinum
-      tests/scenarios/workflows/dopus5.yaml:
+      tests/scenarios/apps/directoryopus5.yaml:
         lxa: ok
         ref: ok
         verdicts:
-          copied: identical
-          delete: identical
-          deleted: identical
-          made: identical
-          makedir: identical
-          rename: identical
-          renamed: identical
-          selected: identical
-        coverage: workflow
+          startup: identical
+        coverage: startup
         rating: platinum
     divergences:
-    - signature: 'app-dopus5: Text() strings missing in lxa'
+    - signature: 'workflow-dopus5: Text() strings missing in lxa'
       phase: 286
       owned: true
     - signature: 'workflow-dopus5-settings: Text() strings missing in lxa'
@@ -530,7 +530,7 @@ apps:
     - signature: 'workflow-dopus5-workbench: Text() strings missing in lxa'
       phase: 286
       owned: true
-    - signature: 'workflow-dopus5: Text() strings missing in lxa'
+    - signature: 'app-dopus5: Text() strings missing in lxa'
       phase: 286
       owned: true
   DPaintV:

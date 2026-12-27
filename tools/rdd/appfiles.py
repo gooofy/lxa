@@ -14,6 +14,7 @@ import shutil
 
 CONTENT_DIR = "files"   # <bundle>/files/<record index>.bin
 KEYS = {"path", "hash_only", "ignore"}
+STATES = ("gone", "drawer")
 IGNORE_KEYS = {"offset", "length", "why"}
 
 
@@ -23,9 +24,14 @@ class CompareError(ValueError):
 
 
 def normalise(entry):
-    """A `files` item (path or mapping) -> {"path", "hash_only", "ignore"}."""
+    """A `files` item (path or mapping) -> {"path", "hash_only", "ignore"}, or
+    {"path", "is"} for a file that is to be gone and for a drawer."""
     if isinstance(entry, str):
         entry = {"path": entry}
+    if isinstance(entry, dict) and "is" in entry:
+        if set(entry) != {"path", "is"} or not isinstance(entry["path"], str) or entry["is"] not in STATES:
+            raise ValueError("`is` goes with a path only and is one of %s: %r" % (", ".join(STATES), entry))
+        return {"path": check_path(entry["path"]), "is": entry["is"]}
     if not isinstance(entry, dict) or not set(entry) <= KEYS or not isinstance(entry.get("path"), str):
         raise ValueError("a file is a path or a mapping of %s: %r" % (", ".join(sorted(KEYS)), entry))
     path = check_path(entry["path"])
@@ -146,6 +152,13 @@ def collect(app_dir, entries, bundle_dir, require, baseline=None):
     still identical to it was never saved, which is an error."""
     records, contents = [], []
     for e in entries:       # check every entry before the bundle is touched
+        if "is" in e:
+            found = _state(app_dir, e["path"])
+            if require and found != e["is"]:
+                raise ValueError("%s: is %s, not %s" % (e["path"], found, e["is"]))
+            records.append(dict(e, found=found))
+            contents.append(None)
+            continue
         src = locate(app_dir, e["path"])
         if src is None:
             if require:
@@ -171,6 +184,11 @@ def collect(app_dir, entries, bundle_dir, require, baseline=None):
     return records
 
 
+def _state(app_dir, rel):
+    path = _locate(app_dir, rel)
+    return "gone" if path is None else "drawer" if os.path.isdir(path) else "file"
+
+
 def drop_content(bundle_dir):
     """Delete the content an earlier snapshot stored: only files named as
     `collect` names them (validate_bundle rejects anything else)."""
@@ -193,7 +211,7 @@ def content_problems(bundle_dir, records):
     """Stored content that does not match the records: missing, or a file
     under files/ that no record allows (it must not reach a golden)."""
     stored = {content_path(bundle_dir, i) for i, r in enumerate(records)
-              if not (r.get("missing") or r.get("hash_only"))}
+              if not (r.get("missing") or r.get("hash_only") or "is" in r)}
     hashed = {content_path(bundle_dir, i) for i, r in enumerate(records) if r.get("hash_only")}
     found = {os.path.join(root, name) for root, _, names in os.walk(os.path.join(bundle_dir, CONTENT_DIR))
              for name in names}
@@ -217,18 +235,21 @@ def _first_offset(lpath, rpath):
 
 def _value(record):
     """What a difference reports for one side; None: no file."""
+    if "is" in record:
+        return {"found": record["found"]}
     return None if record.get("missing") else {"size": record["size"], "sha256": record["sha256"]}
 
 
 def _settings(record):
-    return record["hash_only"], record["ignore"]
+    return record.get("is"), record.get("hash_only"), record.get("ignore")
 
 
 def compare(lpath, rpath):
     """Differences of the saved files of two bundle directories (lxa,
-    reference): [{"path", "kind": "missing"|"size"|"content", "lxa", "ref",
+    reference): [{"path", "kind": "missing"|"left"|"size"|"content", "lxa", "ref",
     "first_offset"}] where lxa and ref are {"size", "sha256"} of the masked
-    content, or None for no file."""
+    content, None for no file, or {"found"} where `is` was asked for; "left" is
+    a file that should be gone."""
     lrec, rrec = _records(lpath), _records(rpath)
     out = []
     for path in sorted(set(lrec) | set(rrec)):
@@ -239,8 +260,14 @@ def compare(lpath, rpath):
         if a is None or b is None or (not a.get("missing") and _settings(a) != _settings(b)):
             raise CompareError("saved file %s: %s and %s were taken with different `files` settings; "
                                "re-promote the golden (or repeat the reference run)" % (path, lpath, rpath))
+        if "is" in b and b["found"] != b["is"]:
+            raise CompareError("the reference bundle %s: %s is %s" % (rpath, path, b["found"]))
         offset = None
-        if a.get("missing"):
+        if "is" in a:
+            if a["found"] == a["is"]:
+                continue
+            kind = "left" if a["is"] == "gone" else "missing"
+        elif a.get("missing"):
             kind = "missing"
         elif _value(a) == _value(b):
             continue
