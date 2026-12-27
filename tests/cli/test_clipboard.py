@@ -57,7 +57,7 @@ class Base(unittest.TestCase):
     def start_display(self):
         """an X server nobody else uses"""
         out, inp = os.pipe()
-        server = subprocess.Popen(["Xvfb", "-displayfd", str(inp), "-nolisten", "tcp", "-screen", "0", "800x600x24"],
+        server = subprocess.Popen(["Xvfb", "-displayfd", str(inp), "-noreset", "-nolisten", "tcp", "-screen", "0", "800x600x24"],
                                   env=self.env, pass_fds=[inp], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                   stderr=subprocess.DEVNULL)
         self.addCleanup(server.wait)
@@ -513,21 +513,19 @@ class ClipboardTest(Base):
         self.alone(DISPLAY="")
 
 
-@unittest.skipUnless(os.path.exists(LXA) and os.path.exists(TOOL), "lxa is not built")
-@unittest.skipUnless(all(map(shutil.which, ("Xvfb", "niri", "wl-copy", "wl-paste"))), "needs Xvfb, niri and wl-clipboard")
-class WaylandTest(Base):
-    """On a compositor of its own, niri in a window of a private X server.
-    A program sees and sets the clipboard while its window has the focus; a
-    new window gets it."""
+class NiriBase(Base):
+    """On a compositor of its own, niri in a window of a private X server."""
 
     driver = "wayland"
+    config = ""
 
     def start_display(self):
         super().start_display()
         run = os.path.join(self.dir, "run")
         os.mkdir(run, 0o700)
         config = os.path.join(self.dir, "niri.kdl")
-        open(config, "w").close()
+        with open(config, "w") as f:
+            f.write(self.config)
         log = open(os.path.join(self.dir, "niri.log"), "w+")
         self.addCleanup(log.close)
         # nothing of the user's session: neither its runtime directory nor its bus
@@ -550,6 +548,13 @@ class WaylandTest(Base):
         self.assertNotEqual(run, os.environ.get("XDG_RUNTIME_DIR"))
         self.host = {"XDG_RUNTIME_DIR": run, "WAYLAND_DISPLAY": wayland[1]}
         self.shown = {**self.host, "SDL_VIDEODRIVER": self.driver, "DISPLAY": x11[1] if x11 else ""}
+
+
+@unittest.skipUnless(os.path.exists(LXA) and os.path.exists(TOOL), "lxa is not built")
+@unittest.skipUnless(all(map(shutil.which, ("Xvfb", "niri", "wl-copy", "wl-paste"))), "needs Xvfb, niri and wl-clipboard")
+class WaylandTest(NiriBase):
+    """A program sees and sets the clipboard while its window has the focus; a
+    new window gets it."""
 
     def copy(self, text, *options):
         p = subprocess.Popen(["wl-copy", "--foreground", *options], env={**self.env, **self.host},

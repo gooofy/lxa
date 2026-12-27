@@ -244,7 +244,7 @@ def start(name, reset=False, rtg=False, rootless=False):
               % (no_fonts, manifest["name"]))
     print("Files you save go to %s" % drawer)
     print("Closing the host window ends lxa without asking the program: save your work first.")
-    print("Right Amiga (menu shortcuts) is Right Ctrl, the Menu key or the right Super key.")
+    print("Right Amiga (menu shortcuts) is Right Ctrl, the Menu key or the right Super key, or what [keyboard] in config.ini says.")
     print("Log: %s" % os.path.join(root, "lxa.log"), flush=True)
     if reset and held is not None:
         fcntl.flock(held, fcntl.LOCK_SH)

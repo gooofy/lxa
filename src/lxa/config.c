@@ -29,6 +29,24 @@ static int  g_audio_separation = 100;
 static int  g_clipboard_cli = -1;
 static int  g_clipboard_ini = -1;
 
+/*
+ * The host keys that can be Amiga keys.  hid: USB HID usage of the keyboard
+ * page, which is SDL's scancode; amiga: the Amiga key it is by default.
+ */
+enum { AMIGA_LEFT, AMIGA_RIGHT, AMIGA_NONE };
+static const struct { const char *name; int hid; int amiga; } g_host_keys[] = {
+    {"ralt", 0xE6, AMIGA_NONE},        {"lalt", 0xE2, AMIGA_NONE},     {"rctrl", 0xE4, AMIGA_RIGHT},
+    {"lctrl", 0xE0, AMIGA_NONE},       {"lsuper", 0xE3, AMIGA_LEFT},   {"rsuper", 0xE7, AMIGA_RIGHT},
+    {"menu", 0x65, AMIGA_RIGHT},       {"capslock", 0x39, AMIGA_NONE}, {"scrolllock", 0x47, AMIGA_NONE},
+    {"pause", 0x48, AMIGA_NONE},       {"printscreen", 0x46, AMIGA_NONE},
+    {"f11", 0x44, AMIGA_NONE},         {"f12", 0x45, AMIGA_NONE},      {"home", 0x4A, AMIGA_NONE},
+    {"end", 0x4D, AMIGA_NONE},         {"pageup", 0x4B, AMIGA_NONE},   {"pagedown", 0x4E, AMIGA_NONE},
+    {"numlock", 0x53, AMIGA_NONE},
+};
+#define NUM_HOST_KEYS ((int)(sizeof(g_host_keys) / sizeof(g_host_keys[0])))
+static const char *const g_amiga_names[] = {"left_amiga", "right_amiga"};
+static unsigned g_amiga_keys[2];    /* config.ini [keyboard]: a bit per host key; 0: the default */
+
 static int parse_bool(const char *val)
 {
     if (!strcasecmp(val, "1") || !strcasecmp(val, "true") || !strcasecmp(val, "on") || !strcasecmp(val, "yes"))
@@ -46,6 +64,39 @@ static char *trim(char *str) {
     while (end > str && isspace((unsigned char)*end)) end--;
     end[1] = '\0';
     return str;
+}
+
+static void keyboard_error(const char *what, const char *name) {
+    char names[256] = "";
+
+    for (int i = 0; i < NUM_HOST_KEYS; i++) {
+        strcat(names, i ? ", " : "");
+        strcat(names, g_host_keys[i].name);
+    }
+    lxa_error("config.ini [keyboard] %s '%s', the default stays; the keys are %s", what, name, names);
+}
+
+/* a list of host keys, separated by commas; 0 if one is unknown */
+static unsigned parse_keys(const char *setting, char *val) {
+    unsigned keys = 0;
+    char *name;
+
+    while ((name = strsep(&val, ","))) {
+        int i = 0;
+
+        name = trim(name);
+        while (i < NUM_HOST_KEYS && strcasecmp(name, g_host_keys[i].name))
+            i++;
+        if (i == NUM_HOST_KEYS) {
+            char what[64];
+
+            snprintf(what, sizeof(what), "%s: unknown key", setting);
+            keyboard_error(what, name);
+            return 0;
+        }
+        keys |= 1u << i;
+    }
+    return keys;
 }
 
 bool config_load(const char *path) {
@@ -94,6 +145,10 @@ bool config_load(const char *path) {
                 if (strcmp(key, "enabled") == 0) {
                     g_clipboard_ini = parse_bool(val);
                 }
+            } else if (strcmp(section, "keyboard") == 0) {
+                for (int side = 0; side < 2; side++)
+                    if (strcmp(key, g_amiga_names[side]) == 0)
+                        g_amiga_keys[side] = parse_keys(key, val);
             } else if (strcmp(section, "display") == 0) {
                 if (strcmp(key, "rootless_mode") == 0) {
                     g_rootless_mode = (strcmp(val, "true") == 0 || strcmp(val, "1") == 0);
@@ -103,6 +158,12 @@ bool config_load(const char *path) {
     }
 
     fclose(f);
+
+    for (int i = 0; i < NUM_HOST_KEYS; i++)
+        if (g_amiga_keys[AMIGA_LEFT] & g_amiga_keys[AMIGA_RIGHT] & 1u << i) {
+            keyboard_error("left_amiga and right_amiga: both have the key", g_host_keys[i].name);
+            g_amiga_keys[AMIGA_LEFT] = g_amiga_keys[AMIGA_RIGHT] = 0;
+        }
     return true;
 }
 
@@ -122,6 +183,7 @@ void config_reset(void) {
     g_audio_separation = 100;
     g_clipboard_cli = -1;
     g_clipboard_ini = -1;
+    g_amiga_keys[AMIGA_LEFT] = g_amiga_keys[AMIGA_RIGHT] = 0;
 }
 
 const char *config_get_rom_path(void) {
@@ -189,4 +251,19 @@ const char *config_get_audio_file(void) {
 
 int config_get_audio_separation(void) {
     return g_audio_separation;
+}
+
+int config_get_amiga_key(int hid) {
+    static const int rawkey[] = {0x66, 0x67};
+    int i = 0, side;
+
+    while (i < NUM_HOST_KEYS && g_host_keys[i].hid != hid)
+        i++;
+    if (i == NUM_HOST_KEYS)
+        return -1;
+    for (side = 0; side < 2; side++)
+        if (g_amiga_keys[side] & 1u << i)
+            return rawkey[side];
+    side = g_host_keys[i].amiga;
+    return side != AMIGA_NONE && !g_amiga_keys[side] ? rawkey[side] : -1;
 }

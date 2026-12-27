@@ -146,7 +146,7 @@ static int g_injected_qualifier_keys = 0;  /* qualifier keys held by injected ke
 static bool g_mouse_used = false;
 static bool g_quit_requested = false;   /* stays set: whoever polls next has to hear of it too */
 #if HAS_SDL2
-static bool g_key_down[SDL_NUM_SCANCODES];  /* host keys held, of those the Amiga has */
+static unsigned char g_key_down[SDL_NUM_SCANCODES]; /* host keys held: raw key + 1, 0 for the others */
 static bool g_caps_on = false;              /* Caps Lock as last reported */
 #endif
 
@@ -1981,7 +1981,7 @@ void display_get_mouse_pos(int *x, int *y)
  * The Amiga raw key at the position of a host key, -1 for keys the Amiga
  * keyboard does not have.  SDL's scancodes name positions (after the US
  * layout), so the host's own layout plays no part: which character a key gives
- * is up to the Amiga keymap.
+ * is up to the Amiga keymap.  The Amiga keys are not here, see sdl_key_to_rawkey().
  */
 static int sdl_scancode_to_rawkey(SDL_Scancode sc)
 {
@@ -2088,13 +2088,23 @@ static int sdl_scancode_to_rawkey(SDL_Scancode sc)
         case SDL_SCANCODE_LCTRL:          return 0x63;
         case SDL_SCANCODE_LALT:           return 0x64;
         case SDL_SCANCODE_RALT:           return 0x65;
-        case SDL_SCANCODE_LGUI:           return 0x66;
-        case SDL_SCANCODE_RGUI:
-        case SDL_SCANCODE_RCTRL:                         /* many keyboards have no right GUI key */
-        case SDL_SCANCODE_APPLICATION:    return 0x67;
 
         default:                          return -1;
     }
+}
+
+/* the raw key of a host key as it is configured, -1 for none */
+static int sdl_key_to_rawkey(SDL_Scancode sc, SDL_Keycode sym)
+{
+    int rawkey = config_get_amiga_key(sc);
+
+    if (rawkey >= 0)
+        return rawkey;
+    /* the one key that is asked what the host's layout makes of it: a Caps Lock
+     * turned into Ctrl (xkb's ctrl:nocaps) locks nothing */
+    if (sc == SDL_SCANCODE_CAPSLOCK && (sym == SDLK_LCTRL || sym == SDLK_RCTRL))
+        return 0x63;
+    return sdl_scancode_to_rawkey(sc);
 }
 
 static bool rawkey_is_keypad(int rawkey)
@@ -2112,22 +2122,21 @@ static int mouse_qualifier(void)
     return button_qualifier(g_last_buttons) | (g_mouse_used ? IEQUALIFIER_RELATIVEMOUSE : 0);
 }
 
-/* the qualifier keys held, from SDL's modifiers.  SDL has none for the menu key. */
-static int sdl_mod_to_qualifier(int mod)
+/* the qualifier of an event: the keys held, not SDL's modifiers.  Those follow
+ * the host's layout: none for a right Alt that is the compose key, sometimes
+ * both sides for one key. */
+static int input_qualifier(void)
 {
-    int qual = 0;
+    int qual = mouse_qualifier() | (g_caps_on ? IEQUALIFIER_CAPSLOCK : 0);
 
-    if (mod & KMOD_LSHIFT)              qual |= IEQUALIFIER_LSHIFT;
-    if (mod & KMOD_RSHIFT)              qual |= IEQUALIFIER_RSHIFT;
-    if (g_caps_on)                      qual |= IEQUALIFIER_CAPSLOCK;
-    if (mod & KMOD_LCTRL)               qual |= IEQUALIFIER_CONTROL;
-    if (mod & KMOD_LALT)                qual |= IEQUALIFIER_LALT;
-    if (mod & (KMOD_RALT | KMOD_MODE))  qual |= IEQUALIFIER_RALT;      /* KMOD_MODE: AltGr */
-    if (mod & KMOD_LGUI)                qual |= IEQUALIFIER_LCOMMAND;
-    if (mod & (KMOD_RGUI | KMOD_RCTRL)) qual |= IEQUALIFIER_RCOMMAND;
-    if (g_key_down[SDL_SCANCODE_APPLICATION]) qual |= IEQUALIFIER_RCOMMAND;
+    for (int i = 0; i < SDL_NUM_SCANCODES; i++)
+    {
+        int rawkey = g_key_down[i] - 1;
 
-    return qual | mouse_qualifier();
+        if (rawkey >= 0x60 && rawkey <= 0x67 && rawkey != 0x62)
+            qual |= 1 << (rawkey - 0x60);       /* the bits are in the order of the raw keys */
+    }
+    return qual;
 }
 
 static void queue_key(int rawkey, bool down, int qualifier)
@@ -2145,17 +2154,17 @@ static void queue_key(int rawkey, bool down, int qualifier)
 }
 
 /* the Amiga's Caps Lock reports going on and going off, not the key's two ways */
-static void set_caps(bool on, int mod)
+static void set_caps(bool on)
 {
     g_caps_on = on;
-    queue_key(0x62, on, sdl_mod_to_qualifier(mod));
+    queue_key(0x62, on, input_qualifier());
 }
 
 /* another host key that is the same Amiga key is held */
 static bool same_key_held(SDL_Scancode sc, int rawkey)
 {
     for (int i = 0; i < SDL_NUM_SCANCODES; i++)
-        if (g_key_down[i] && i != (int)sc && sdl_scancode_to_rawkey((SDL_Scancode)i) == rawkey)
+        if (i != (int)sc && g_key_down[i] == rawkey + 1)
             return true;
     return false;
 }
@@ -2164,36 +2173,39 @@ static bool same_key_held(SDL_Scancode sc, int rawkey)
 static void sdl_key_event(const SDL_KeyboardEvent *key)
 {
     SDL_Scancode sc = key->keysym.scancode;
-    int rawkey = sdl_scancode_to_rawkey(sc);
-    int mod = key->keysym.mod;
     bool down = key->type == SDL_KEYDOWN;
-    int qualifier;
+    int rawkey, qualifier;
 
+    if (sc == SDL_SCANCODE_MODE)                /* X11: a right Alt that is Mode_switch */
+        sc = SDL_SCANCODE_RALT;
+    /* a key goes up as what it went down as */
+    rawkey = g_key_down[sc] ? g_key_down[sc] - 1 : sdl_key_to_rawkey(sc, key->keysym.sym);
     if (rawkey < 0)
         return;
     if (rawkey >= 0x60 && key->repeat)          /* qualifier keys do not repeat */
         return;
-    g_key_down[sc] = down;
+    g_key_down[sc] = down ? rawkey + 1 : 0;
 
-    if (sc == SDL_SCANCODE_CAPSLOCK && down)
+    if (rawkey == 0x62 && down)
     {
         /* each press switches it.  The modifiers do not say to what: with X11
          * the lock is on until the key that ends it is released. */
-        set_caps(!g_caps_on, mod);
+        set_caps(!g_caps_on);
         return;
     }
     /* once the key is up they do, also when another program had the keyboard
-     * while it was pressed */
-    if (!g_key_down[SDL_SCANCODE_CAPSLOCK] && g_caps_on != ((mod & KMOD_CAPS) != 0))
-        set_caps(!g_caps_on, mod);
-    if (sc == SDL_SCANCODE_CAPSLOCK)
+     * while it was pressed.  A Caps Lock that is an Amiga key is no lock. */
+    if (!g_key_down[SDL_SCANCODE_CAPSLOCK] && g_caps_on != ((key->keysym.mod & KMOD_CAPS) != 0) &&
+        config_get_amiga_key(SDL_SCANCODE_CAPSLOCK) < 0)
+        set_caps(!g_caps_on);
+    if (rawkey == 0x62)
         return;
 
     /* down with the first of them, up with the last */
     if (!key->repeat && same_key_held(sc, rawkey))
         return;
 
-    qualifier = sdl_mod_to_qualifier(mod);
+    qualifier = input_qualifier();
     if (rawkey_is_keypad(rawkey))
         qualifier |= IEQUALIFIER_NUMERICPAD;
     if (key->repeat)                            /* the host repeats held keys, lxa does not */
@@ -2271,7 +2283,7 @@ bool display_poll_events(void)
             case SDL_MOUSEMOTION:
                 g_mouse_used = true;
                 disp_event.type = DISPLAY_EVENT_MOUSEMOVE;
-                disp_event.qualifier = sdl_mod_to_qualifier(SDL_GetModState());
+                disp_event.qualifier = input_qualifier();
 
                 if (g_rootless_mode)
                 {
@@ -2310,7 +2322,7 @@ bool display_poll_events(void)
                 else
                     g_last_buttons &= ~(1 << bit);
                 disp_event.button_code = (IECODE_LBUTTON + bit) | (disp_event.button_down ? 0 : IECODE_UP_PREFIX);
-                disp_event.qualifier = sdl_mod_to_qualifier(SDL_GetModState());
+                disp_event.qualifier = input_qualifier();
 
                 if (g_rootless_mode)
                 {

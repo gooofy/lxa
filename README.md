@@ -177,7 +177,7 @@ The first start copies the app to `${XDG_DATA_HOME:-~/.local/share}/lxa/play/<di
 - `--rtg` adds the RTG graphics board (`lxa --rtg`).
 - Some programs need the Workbench 3.1 fonts, which come from your own Workbench disks (`tools/refsys/`). Without them `rdd play` says so and starts the program all the same.
 - The whole Amiga screen is shown in one host window (`lxa --screen`); `--rootless` gives each window on the Workbench a host window of its own.
-- Closing the host window ends lxa **without asking the program**: save first. Right Amiga (menu shortcuts) is Right Ctrl, the Menu key or the right Super key, see [Keyboard and Mouse](#keyboard-and-mouse).
+- Closing the host window ends lxa **without asking the program**: save first. Right Amiga (menu shortcuts) is Right Ctrl, the Menu key or the right Super key, or the key you choose, see [Keyboard and Mouse](#keyboard-and-mouse).
 
 ## Usage
 
@@ -217,9 +217,9 @@ A key is passed on by its position on the keyboard, and the Amiga keymap decides
 
 | Host key | Amiga key |
 |---|---|
-| Right Ctrl, Menu key, right Super/Windows key | Right Amiga (menu shortcuts) |
-| Left Super/Windows key | Left Amiga |
-| Left Ctrl | Ctrl |
+| Right Ctrl, Menu key, right Super/Windows key | Right Amiga (menu shortcuts); other keys by `right_amiga`, see below |
+| Left Super/Windows key | Left Amiga; other keys by `left_amiga` |
+| Left Ctrl, and Caps Lock where the desktop makes it a Ctrl key | Ctrl |
 | Left Alt, right Alt/AltGr | left Alt, right Alt |
 | Caps Lock | Caps Lock, on and off as on the host |
 | Insert (or Help) | Help |
@@ -228,7 +228,15 @@ A key is passed on by its position on the keyboard, and the Amiga keymap decides
 | key left of Z (ISO keyboards) | international key 0x30 (`<` `>`) |
 | `\` key, also where it sits beside Return | `\` (0x0D) |
 
-- The Amiga has no F11, F12, Home, End, Page Up, Page Down and Num Lock; these do nothing. The keypad's `(` and `)` need a keyboard that has them.
+- **Choosing the Amiga keys**: for a keyboard without Windows and Menu keys, or a desktop that needs Right Ctrl itself, name other keys in `~/.lxa/config.ini`. The names and rules are in [doc/configuration.md](doc/configuration.md#keyboard).
+
+  ```ini
+  [keyboard]
+  right_amiga = ralt
+  left_amiga = f11
+  ```
+
+- The Amiga has no F11, F12, Home, End, Page Up, Page Down and Num Lock; these do nothing unless you make them Amiga keys. The keypad's `(` and `)` need a keyboard that has them.
 - The host's desktop may keep the Super keys and some Alt combinations to itself.
 - A screen's depth gadget (top right) sends it behind the others; left Amiga N brings the Workbench to the front, left Amiga M sends the front screen to the back.
 - A held key repeats at the host's rate.

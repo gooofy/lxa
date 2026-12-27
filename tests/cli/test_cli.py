@@ -54,6 +54,10 @@ class CliTest(unittest.TestCase):
         with open(os.path.join(self.dir, name), "rb") as f:
             return f.read()
 
+    def config(self):
+        with open(os.path.join(self.home, ".lxa", "config.ini"), "rb") as f:
+            return f.read()
+
     def tool(self, name="clitool"):
         path = os.path.join(self.dir, name)
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -86,6 +90,15 @@ class CliTest(unittest.TestCase):
         self.check((0, b"one line\n", b""), "C:Type", "hello.txt")
         self.check((0, b"one line\n", b""), "--screen", "C:Type", "hello.txt")
         self.check((0, b"one line\n", b""), "--deterministic", "C:Type", "hello.txt")
+
+    def test_wrong_amiga_keys(self):
+        """One line for the user, and the program runs."""
+        for setting, told in (("right_amiga = ralt, altgr", "right_amiga: unknown key 'altgr'"),
+                              ("right_amiga = f12\nleft_amiga = F12", "left_amiga and right_amiga: both have the key 'f12'")):
+            config = self.file("own.ini", self.config() + b"\n[keyboard]\n" + setting.encode() + b"\n")
+            self.check((0, b"one line\n", b"lxa: config.ini [keyboard] " + told.encode() + b", the default stays; the keys "
+                        b"are ralt, lalt, rctrl, lctrl, lsuper, rsuper, menu, capslock, scrolllock, pause, printscreen, "
+                        b"f11, f12, home, end, pageup, pagedown, numlock\n"), "-c", config, "C:Type", "hello.txt")
 
     def test_every_byte_arrives(self):
         self.tool()

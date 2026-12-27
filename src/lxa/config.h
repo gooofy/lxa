@@ -46,4 +46,11 @@ const char *config_get_audio_file(void);
  * percent (default 100: as on an Amiga, a channel is heard on one side only) */
 int config_get_audio_separation(void);
 
+/*
+ * The Amiga key (raw key 0x66 left, 0x67 right) that a host key is, or -1:
+ * config.ini [keyboard] left_amiga and right_amiga, else the defaults.  hid is
+ * the key's USB HID usage, that is its SDL_Scancode.
+ */
+int config_get_amiga_key(int hid);
+
 #endif

@@ -458,6 +458,45 @@ void test_config_audio_precedence(void)
     TEST_ASSERT_TRUE(config_get_audio_enabled());
 }
 
+/* the raw keys of right Alt, F12, the right Ctrl and the left Super key */
+static void check_amiga_keys(int ralt, int f12, int rctrl, int lsuper)
+{
+    TEST_ASSERT_EQUAL_INT(ralt, config_get_amiga_key(0xE6));
+    TEST_ASSERT_EQUAL_INT(f12, config_get_amiga_key(0x45));
+    TEST_ASSERT_EQUAL_INT(rctrl, config_get_amiga_key(0xE4));
+    TEST_ASSERT_EQUAL_INT(lsuper, config_get_amiga_key(0xE3));
+    TEST_ASSERT_EQUAL_INT(-1, config_get_amiga_key(0x04));      /* A */
+}
+
+void test_config_amiga_keys(void)
+{
+    static const struct { const char *ini; int ralt, f12, rctrl, lsuper; } cases[] = {
+        {"", -1, -1, 0x67, 0x66},
+        {"right_amiga = RAlt , f12\n", 0x67, 0x67, -1, 0x66},
+        {"left_amiga = f12\n", -1, 0x66, 0x67, -1},
+        {"left_amiga = rctrl\n", -1, -1, 0x66, -1},              /* taken from the other's default */
+        {"right_amiga = ralt, f13\n", -1, -1, 0x67, 0x66},
+        {"right_amiga =\n", -1, -1, 0x67, 0x66},
+        {"right_amiga = ralt, f12\nleft_amiga = f12\n", -1, -1, 0x67, 0x66},
+        {"right_amiga = ralt\nright_amiga = f12\n", -1, 0x67, -1, 0x66},
+    };
+
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++)
+    {
+        char ini[200];
+
+        config_reset();
+        snprintf(ini, sizeof(ini), "[keyboard]\n%s", cases[i].ini);
+        write_config(ini);
+        TEST_ASSERT_TRUE(config_load(g_config_path));
+        check_amiga_keys(cases[i].ralt, cases[i].f12, cases[i].rctrl, cases[i].lsuper);
+    }
+    write_config("[keyboard]\nright_amiga = ralt\n");
+    TEST_ASSERT_TRUE(config_load(g_config_path));
+    config_reset();
+    check_amiga_keys(-1, -1, 0x67, 0x66);
+}
+
 void test_config_clipboard_precedence(void)
 {
     config_reset();
@@ -537,6 +576,7 @@ int main(void)
     RUN_TEST(test_config_unknown_key_ignored);
     RUN_TEST(test_config_overwrite_value);
     RUN_TEST(test_config_audio_precedence);
+    RUN_TEST(test_config_amiga_keys);
     RUN_TEST(test_config_clipboard_precedence);
     RUN_TEST(test_config_audio_file_and_separation);
 

@@ -16,8 +16,11 @@
 #include "lxa_test.h"
 
 #include <SDL.h>
+#include <algorithm>
+#include <unistd.h>
 
 extern "C" {
+#include "config.h"
 #include "display.h"
 }
 
@@ -28,7 +31,8 @@ namespace {
 constexpr int kRelative = 0x8000, kLeft = 0x4000, kRight = 0x2000, kMiddle = 0x1000;
 constexpr int kRepeat = 0x0200, kKeypad = 0x0100;
 
-void PushKey(SDL_Scancode sc, bool down, int mod = KMOD_NONE, bool repeat = false)
+/* sym is what the host's own layout makes of the key: it matters for Caps Lock only */
+void PushKey(SDL_Scancode sc, bool down, int mod = KMOD_NONE, bool repeat = false, SDL_Keycode sym = SDLK_UNKNOWN)
 {
     SDL_Event e;
 
@@ -37,8 +41,7 @@ void PushKey(SDL_Scancode sc, bool down, int mod = KMOD_NONE, bool repeat = fals
     e.key.state = down ? SDL_PRESSED : SDL_RELEASED;
     e.key.repeat = repeat;
     e.key.keysym.scancode = sc;
-    /* what the host's own layout makes of the key must not matter */
-    e.key.keysym.sym = SDLK_UNKNOWN;
+    e.key.keysym.sym = sym;
     e.key.keysym.mod = static_cast<Uint16>(mod);
     ASSERT_EQ(SDL_PushEvent(&e), 1);
 }
@@ -133,6 +136,30 @@ protected:
         SDL_SetModState(KMOD_NONE);
         SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
         Queued();
+    }
+
+    /* a config.ini with this [keyboard] section; what lxa says about it */
+    std::string Configure(const std::string &keyboard)
+    {
+        char path[] = "/tmp/lxa_test_config_XXXXXX";
+        int fd = mkstemp(path);
+        std::string ini = "[keyboard]\n" + keyboard;
+
+        EXPECT_GE(fd, 0);
+        EXPECT_EQ(write(fd, ini.data(), ini.size()), static_cast<ssize_t>(ini.size()));
+        close(fd);
+        ::testing::internal::CaptureStdout();       /* where liblxa says it, lxa: stderr (test_cli.py) */
+        EXPECT_TRUE(config_load(path));
+        unlink(path);
+        return ::testing::internal::GetCapturedStdout();
+    }
+
+    /* what a press and a release of the key give */
+    std::string Tap(SDL_Scancode sc)
+    {
+        PushKey(sc, true);
+        PushKey(sc, false);
+        return Queued();
     }
 
     void TypeKey(SDL_Scancode sc, bool shift)
@@ -306,6 +333,173 @@ TEST_F(HostInputTest, TwoKeysForOne)
     PushKey(SDL_SCANCODE_S, true);
     PushKey(SDL_SCANCODE_APPLICATION, false);
     EXPECT_EQ(Queued(), Line("key", 0x67, 0x80) + Line("key", 0x21, 0x80) + Line("key", 0xE7, 0));
+}
+
+/* the qualifiers are the keys held.  SDL's modifiers follow what the host's
+ * layout makes of a key: with Right Alt as the compose key it sets none, and it
+ * may name both sides for one key. */
+TEST_F(HostInputTest, QualifiersAreTheKeysHeld)
+{
+    PushKey(SDL_SCANCODE_RALT, true);
+    PushKey(SDL_SCANCODE_S, true);
+    PushKey(SDL_SCANCODE_RALT, false);
+    PushKey(SDL_SCANCODE_S, false);
+    EXPECT_EQ(Queued(), Line("key", 0x65, 0x20) + Line("key", 0x21, 0x20) + Line("key", 0xE5, 0) + Line("key", 0xA1, 0));
+
+    PushKey(SDL_SCANCODE_RCTRL, true, KMOD_CTRL | KMOD_GUI);
+    PushKey(SDL_SCANCODE_S, true, KMOD_CTRL | KMOD_GUI);
+    SDL_SetModState(KMOD_CTRL);
+    PushButton(SDL_BUTTON_LEFT, true);
+    PushMotion(12, 12);
+    PushKey(SDL_SCANCODE_RCTRL, false, KMOD_CTRL);
+    PushKey(SDL_SCANCODE_S, false, KMOD_CTRL);
+    PushButton(SDL_BUTTON_LEFT, false);
+    EXPECT_EQ(Queued(), Line("key", 0x67, 0x80) + Line("key", 0x21, 0x80) +
+                        Line("button", 0x68, kRelative | kLeft | 0x80) + Line("move", 0, kRelative | kLeft | 0x80) +
+                        Line("key", 0xE7, kRelative | kLeft) + Line("key", 0xA1, kRelative | kLeft) +
+                        Line("button", 0xE8, kRelative));
+}
+
+/* what SDL makes of an AltGr that is X11's Mode_switch */
+TEST_F(HostInputTest, ModeSwitchIsRightAlt)
+{
+    PushKey(SDL_SCANCODE_MODE, true, KMOD_MODE);
+    PushKey(SDL_SCANCODE_S, true, KMOD_MODE);
+    PushKey(SDL_SCANCODE_MODE, false);
+    EXPECT_EQ(Queued(), Line("key", 0x65, 0x20) + Line("key", 0x21, 0x20) + Line("key", 0xE5, 0));
+    EXPECT_EQ(Configure("right_amiga = ralt\n"), "");
+    EXPECT_EQ(Tap(SDL_SCANCODE_MODE), Line("key", 0x67, 0x80) + Line("key", 0xE7, 0));
+}
+
+/* xkb's ctrl:nocaps: the key is Caps Lock by its position, Left Ctrl by its
+ * symbol, and there is no lock */
+TEST_F(HostInputTest, CapsLockThatIsCtrl)
+{
+    PushKey(SDL_SCANCODE_CAPSLOCK, true, KMOD_LCTRL, false, SDLK_LCTRL);
+    PushKey(SDL_SCANCODE_CAPSLOCK, true, KMOD_LCTRL, true, SDLK_LCTRL);
+    PushKey(SDL_SCANCODE_C, true, KMOD_LCTRL);
+    PushKey(SDL_SCANCODE_C, false, KMOD_LCTRL);
+    PushKey(SDL_SCANCODE_LCTRL, true, KMOD_LCTRL, false, SDLK_LCTRL);
+    PushKey(SDL_SCANCODE_CAPSLOCK, false, KMOD_LCTRL, false, SDLK_LCTRL);
+    PushKey(SDL_SCANCODE_C, true, KMOD_LCTRL);
+    PushKey(SDL_SCANCODE_LCTRL, false, KMOD_NONE, false, SDLK_LCTRL);
+    PushKey(SDL_SCANCODE_C, false);
+    EXPECT_EQ(Queued(), Line("key", 0x63, 8) + Line("key", 0x33, 8) + Line("key", 0xB3, 8) + Line("key", 0x33, 8) +
+                        Line("key", 0xE3, 0) + Line("key", 0xB3, 0));
+
+    /* the lock may still be there, on another key: it is followed */
+    PushKey(SDL_SCANCODE_A, true, KMOD_CAPS);
+    PushKey(SDL_SCANCODE_CAPSLOCK, true, KMOD_CAPS, false, SDLK_LCTRL);
+    PushKey(SDL_SCANCODE_CAPSLOCK, false, KMOD_CAPS, false, SDLK_LCTRL);
+    EXPECT_EQ(Queued(), Line("key", 0x62, 4) + Line("key", 0x20, 4) + Line("key", 0x63, 0xC) + Line("key", 0xE3, 4));
+}
+
+/* config.ini [keyboard]: the key is that Amiga key and nothing else, and it
+ * takes the place of the keys that were */
+TEST_F(HostInputTest, ChosenAmigaKeys)
+{
+    EXPECT_EQ(Configure("right_amiga = RAlt\n"), "");
+    PushKey(SDL_SCANCODE_RALT, true, KMOD_RALT);
+    PushKey(SDL_SCANCODE_RALT, true, KMOD_RALT, true);
+    PushKey(SDL_SCANCODE_S, true, KMOD_RALT);
+    PushKey(SDL_SCANCODE_S, false, KMOD_RALT);
+    PushKey(SDL_SCANCODE_RALT, false);
+    EXPECT_EQ(Queued(), Line("key", 0x67, 0x80) + Line("key", 0x21, 0x80) + Line("key", 0xA1, 0x80) + Line("key", 0xE7, 0));
+    for (SDL_Scancode sc : {SDL_SCANCODE_RCTRL, SDL_SCANCODE_APPLICATION, SDL_SCANCODE_RGUI})
+        EXPECT_EQ(Tap(sc), "") << SDL_GetScancodeName(sc);
+    EXPECT_EQ(Tap(SDL_SCANCODE_LGUI), Line("key", 0x66, 0x40) + Line("key", 0xE6, 0));
+    EXPECT_EQ(Tap(SDL_SCANCODE_LALT), Line("key", 0x64, 0x10) + Line("key", 0xE4, 0));
+
+    /* both, with several keys each: down with the first, up with the last */
+    EXPECT_EQ(Configure("left_amiga = lalt , F11\nright_amiga=ralt,f12\n"), "");
+    PushKey(SDL_SCANCODE_LALT, true, KMOD_LALT);
+    PushKey(SDL_SCANCODE_F12, true, KMOD_LALT);
+    PushKey(SDL_SCANCODE_RALT, true, KMOD_ALT);
+    PushKey(SDL_SCANCODE_F12, false, KMOD_ALT);
+    PushKey(SDL_SCANCODE_M, true, KMOD_ALT);
+    PushKey(SDL_SCANCODE_RALT, false, KMOD_LALT);
+    PushKey(SDL_SCANCODE_LALT, false);
+    EXPECT_EQ(Queued(), Line("key", 0x66, 0x40) + Line("key", 0x67, 0xC0) + Line("key", 0x37, 0xC0) +
+                        Line("key", 0xE7, 0x40) + Line("key", 0xE6, 0));
+    EXPECT_EQ(Tap(SDL_SCANCODE_F11), Line("key", 0x66, 0x40) + Line("key", 0xE6, 0));
+    EXPECT_EQ(Tap(SDL_SCANCODE_LGUI), "");
+
+    /* a key the other one had by default, and one that means Ctrl otherwise */
+    EXPECT_EQ(Configure("right_amiga = lsuper\nleft_amiga = lctrl\n"), "");
+    EXPECT_EQ(Tap(SDL_SCANCODE_LGUI), Line("key", 0x67, 0x80) + Line("key", 0xE7, 0));
+    EXPECT_EQ(Tap(SDL_SCANCODE_LCTRL), Line("key", 0x66, 0x40) + Line("key", 0xE6, 0));
+}
+
+TEST_F(HostInputTest, KeyNames)
+{
+    static const struct { const char *name; SDL_Scancode sc; } keys[] = {
+        {"ralt", SDL_SCANCODE_RALT}, {"lalt", SDL_SCANCODE_LALT}, {"rctrl", SDL_SCANCODE_RCTRL},
+        {"lctrl", SDL_SCANCODE_LCTRL}, {"lsuper", SDL_SCANCODE_LGUI}, {"rsuper", SDL_SCANCODE_RGUI},
+        {"menu", SDL_SCANCODE_APPLICATION}, {"capslock", SDL_SCANCODE_CAPSLOCK},
+        {"scrolllock", SDL_SCANCODE_SCROLLLOCK}, {"pause", SDL_SCANCODE_PAUSE},
+        {"printscreen", SDL_SCANCODE_PRINTSCREEN}, {"f11", SDL_SCANCODE_F11}, {"f12", SDL_SCANCODE_F12},
+        {"home", SDL_SCANCODE_HOME}, {"end", SDL_SCANCODE_END}, {"pageup", SDL_SCANCODE_PAGEUP},
+        {"pagedown", SDL_SCANCODE_PAGEDOWN}, {"numlock", SDL_SCANCODE_NUMLOCKCLEAR},
+    };
+
+    for (const auto &k : keys) {
+        EXPECT_EQ(Configure(std::string("right_amiga = ") + k.name + "\n"), "");
+        EXPECT_EQ(Tap(k.sc), Line("key", 0x67, 0x80) + Line("key", 0xE7, 0)) << k.name;
+    }
+}
+
+/* Caps Lock as an Amiga key: the lock that goes on in the host is not passed on */
+TEST_F(HostInputTest, CapsLockAsAmigaKey)
+{
+    EXPECT_EQ(Configure("right_amiga = capslock\n"), "");
+    PushKey(SDL_SCANCODE_CAPSLOCK, true, KMOD_CAPS);
+    PushKey(SDL_SCANCODE_S, true, KMOD_CAPS);
+    PushKey(SDL_SCANCODE_CAPSLOCK, false, KMOD_CAPS);
+    PushKey(SDL_SCANCODE_S, false, KMOD_CAPS);
+    EXPECT_EQ(Queued(), Line("key", 0x67, 0x80) + Line("key", 0x21, 0x80) + Line("key", 0xE7, 0) + Line("key", 0xA1, 0));
+}
+
+/* one line that says what is wrong, and the default stays */
+TEST_F(HostInputTest, InvalidAmigaKeys)
+{
+    for (const char *wrong : {"right_amiga = ralt, altgr\n", "right_amiga =\n", "right_amiga = ralt,\n",
+                              "right_amiga = f12, ralt\nleft_amiga = pause, F12\n"}) {
+        std::string said = Configure(wrong);
+
+        EXPECT_EQ(std::count(said.begin(), said.end(), '\n'), 1) << said;
+        EXPECT_NE(said.find("[keyboard]"), std::string::npos) << said;
+        for (const char *name : {"ralt", "capslock", "printscreen", "numlock"})
+            EXPECT_NE(said.find(name), std::string::npos) << said;
+        EXPECT_EQ(Tap(SDL_SCANCODE_RALT), Line("key", 0x65, 0x20) + Line("key", 0xE5, 0)) << wrong;
+        EXPECT_EQ(Tap(SDL_SCANCODE_RCTRL), Line("key", 0x67, 0x80) + Line("key", 0xE7, 0)) << wrong;
+        EXPECT_EQ(Tap(SDL_SCANCODE_LGUI), Line("key", 0x66, 0x40) + Line("key", 0xE6, 0)) << wrong;
+        EXPECT_EQ(Tap(SDL_SCANCODE_F12), "") << wrong;
+    }
+
+    /* the other setting is not affected by a wrong name */
+    EXPECT_NE(Configure("left_amiga = pause\nright_amiga = altgr\n"), "");
+    EXPECT_EQ(Tap(SDL_SCANCODE_PAUSE), Line("key", 0x66, 0x40) + Line("key", 0xE6, 0));
+}
+
+/* a menu shortcut, all the way into the program */
+TEST_F(HostInputTest, ChosenAmigaKeyPicksFromTheMenu)
+{
+    ASSERT_EQ(Configure("right_amiga = ralt\n"), "");
+    ASSERT_EQ(lxa_load_program("SYS:MenuLayout", ""), 0);
+    ASSERT_TRUE(WaitForWindows(1, 5000));
+    RunFrames(20);
+    PushKey(SDL_SCANCODE_RCTRL, true, KMOD_RCTRL);      /* no longer */
+    PushKey(SDL_SCANCODE_O, true, KMOD_RCTRL);
+    PushKey(SDL_SCANCODE_O, false, KMOD_RCTRL);
+    PushKey(SDL_SCANCODE_RCTRL, false);
+    PushKey(SDL_SCANCODE_RALT, true);
+    PushKey(SDL_SCANCODE_S, true);
+    PushKey(SDL_SCANCODE_S, false);
+    PushKey(SDL_SCANCODE_RALT, false);
+    ASSERT_TRUE(WaitForOutput("IDCMP_MENUPICK")) << GetOutput();
+    RunFrames(20);
+    EXPECT_NE(GetOutput().find("IDCMP_MENUPICK: Selected Save\n"), std::string::npos) << GetOutput();
+    EXPECT_EQ(GetOutput().find("Open"), std::string::npos) << GetOutput();
 }
 
 /* what is held when a run ends is not held in the next one */

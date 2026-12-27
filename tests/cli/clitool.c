@@ -4,6 +4,7 @@
  */
 #include <exec/types.h>
 #include <devices/clipboard.h>
+#include <devices/inputevent.h>
 #include <devices/timer.h>
 #include <utility/hooks.h>
 #include <dos/dos.h>
@@ -534,6 +535,32 @@ int main(int argc, char **argv)
         say("ready\n");
         for (;;)
             Delay(5);
+    }
+    if (!strcmp(deed, "keys"))                  /* "code qualifier" of the keys, up to the Esc key */
+    {
+        struct Window *w;
+        struct IntuiMessage *msg;
+        ULONG key[2] = {0, 0};
+
+        IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 37);
+        w = OpenWindowTags(NULL, WA_Width, 300, WA_Height, 100, WA_Title, (ULONG)"keys", WA_Activate, TRUE,
+                           WA_IDCMP, IDCMP_RAWKEY, TAG_DONE);
+        if (!w)
+            return 20;
+        while (key[0] != (0x45 | IECODE_UP_PREFIX))
+        {
+            WaitPort(w->UserPort);
+            while ((msg = (struct IntuiMessage *)GetMsg(w->UserPort)))
+            {
+                key[0] = msg->Code;
+                key[1] = msg->Qualifier & 0xff;     /* the qualifier keys */
+                ReplyMsg((struct Message *)msg);
+                VFPrintf(Output(), (STRPTR)"%02lx %02lx\n", key);
+            }
+        }
+        CloseWindow(w);
+        CloseLibrary((struct Library *)IntuitionBase);
+        return 0;
     }
     if (!strcmp(deed, "busy"))                  /* ... and lets nobody else run */
     {

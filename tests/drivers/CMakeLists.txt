@@ -561,14 +561,15 @@ if(BUILD_GTESTS AND GTEST_FOUND)
         set(cli_python test_cli)
         set(cli_clipboard_x11 test_clipboard.ClipboardTest)
         set(cli_clipboard_wayland test_clipboard.WaylandTest test_clipboard.XwaylandTest)
-        foreach(name cli_python cli_clipboard_x11 cli_clipboard_wayland)
+        set(cli_keyboard test_keyboard)
+        foreach(name cli_python cli_clipboard_x11 cli_clipboard_wayland cli_keyboard)
             add_test(
                 NAME ${name}
                 COMMAND ${Python3_EXECUTABLE} -m unittest ${${name}}
                 WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/tests/cli
             )
         endforeach()
-        set_tests_properties(cli_python cli_clipboard_x11 cli_clipboard_wayland PROPERTIES
+        set_tests_properties(cli_python cli_clipboard_x11 cli_clipboard_wayland cli_keyboard PROPERTIES
             TIMEOUT 180
             ENVIRONMENT "LXA_BUILD=${CMAKE_BINARY_DIR}"
         )

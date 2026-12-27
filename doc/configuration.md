@@ -149,6 +149,28 @@ What to expect:
   - On X11 a clipboard manager that takes over a text of lxa's after a picture has been copied on the Amiga looks like a user who copies that text: it replaces the picture.
 - **After a crash** of one of its tasks lxa ends when nothing can happen any more. A change hook on unit 0 keeps it running while the host's clipboard is shared, because the next copy on the host calls the hook. Ctrl-C ends it.
 
+#### [keyboard]
+
+Which host keys are the two Amiga keys. Right Amiga with a letter is a menu shortcut.
+
+**right_amiga**
+- Values: one or more host keys, separated by commas
+- Default: `rctrl, menu, rsuper`
+- Example: `right_amiga = ralt`
+
+**left_amiga**
+- Values: as for `right_amiga`
+- Default: `lsuper`
+- Example: `left_amiga = f11, pause`
+
+The keys are `ralt`, `lalt`, `rctrl`, `lctrl`, `lsuper`, `rsuper`, `menu`, `capslock`, `scrolllock`, `pause`, `printscreen`, `f11`, `f12`, `home`, `end`, `pageup`, `pagedown` and `numlock`, in upper or lower case. They name places on the keyboard, whatever the desktop makes of the key: `ralt` works also where right Alt is AltGr or the compose key.
+
+- A key named here is that Amiga key and nothing else: with `right_amiga = ralt` there is no right Alt.
+- A setting takes the place of that Amiga key's default. With `right_amiga = ralt`, Right Ctrl, the Menu key and the right Super key do nothing.
+- An unknown name, or an empty list, leaves the default of that setting; the same key in both settings leaves both defaults. lxa says so on stderr.
+- lxa gets only the keys the desktop passes on; it does not grab the keyboard. A key or combination that the window manager uses itself needs another choice here, or a change there.
+- Caps Lock needs no setting: where the desktop turns it into a Ctrl key (xkb's `ctrl:nocaps`), it is the Amiga's Ctrl.
+
 #### [debug]
 
 Debug and diagnostic options.

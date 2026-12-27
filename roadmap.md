@@ -222,7 +222,7 @@ From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-wor
   - [ ] Final Writer: the start window has no choice made; 3.1 has "Neue Anzeige öffnen" selected, on an RTG Workbench also its display mode in the list.
   - [ ] AmiBlitz3: the editor's background is grey (pen 0), on 3.1 white, and its keywords cannot be seen (72 700 pixels, golden `AmiBlitz3/workflow-amiblitz3`). Opening and saving work; the saved file has 3.1's bytes.
   - [ ] Blitz Basic 1 is black on 3.1 too: every colour of its screen is 0, and it looks for `L:blitzbasic.opts`, which the installed copy lacks. The rating gold of its scenario compares two black pictures: find out with the file, or a way to set the colours, whether it works.
-- [ ] With SDL's X11 driver Right Ctrl and the right Super key also press the left one (seen on a bare Xvfb with `xdotool`, SDL sends the extra key itself; not tried with a real keyboard or Wayland), so a menu shortcut arrives as Control and Amiga and does nothing. The Menu key works. AmiBlitz 3 crashes on Control-A, on 3.1 too, so there Save As by shortcut ended the program.
+- [x] "Right Ctrl and the right Super key also press the left one" was `xdotool`, not SDL or lxa: given the *name* of a modifier key (`xdotool key Control_R`) it presses the first key of that modifier, the left one, before it; a plain Xlib program sees the same. By keycode (`xdotool keydown 105`) the right key comes alone, on X11, Wayland and Xwayland. AmiBlitz 3 crashes on Control-A, on 3.1 too, which is why Save As by such a shortcut ended it.
 - [ ] `C:Stack` started by `lxa` itself (`lxa C:Stack`) shows a used stack larger than the stack and a free one of 4 GB, and 65536 bytes where the program is told 32768.
 - [ ] A command file (`Execute`) runs its commands with the default stack, also after `lxa --stack`. Find out what 3.1 does after `Stack 200000`, then follow it.
 - [ ] Triage and cluster the failures; create phases from 290 on, ordered by the number of workflows blocked (or move 253, 254, 258 or 270 up where they own the cause).
@@ -420,6 +420,7 @@ Some `rtg` goldens also depend on other phases' causes: `Screen/gallery-rtg-scre
 - [ ] Undo in a string gadget (right Amiga-Q) puts the cursor at the end of the text, on 3.1 where it was before (measured: "abcdef", cursor at 3, right Amiga-X, right Amiga-Q).
 - [ ] EdWord Pro ignores right Amiga-V from the real keyboard on lxa (seen on Xvfb, with and without the shared clipboard; its menu entry works), but takes it on lxa and 3.1 when the event is injected. Devpac and MaxonBASIC take the same key. Find the difference between the two event sequences.
 - [ ] `cli_clipboard_wayland` under load: with 16 copies of `WaylandTest.test_a_late_answer` at once about a quarter end with "no answer" from the test program within its time (18 of 64 before, 17 of 64 after Phase 258's file requester), and it failed once in a normal parallel run, with one update of the clip too many (3 instead of 2). Find out whether lxa hangs or is only slow.
+- [ ] console.device's `RawKeyConvert()` returns the 16 bits of `MapRawKey()` with garbage in the upper half of D0 (0x07820000 after the release of right Alt: `SYS:RawKey` then prints 65536 characters again and again). `_keymap_MapRawKey()` is a `WORD` function and `__g_lxa_console_RawKeyConvert()` reads D0 as a `LONG`. Probe what 3.1 returns, and audit the other `WORD` entry points.
 
 ### Phase 262 — Disk images
 - [ ] Mount ADF/HDF read-only as DOS volumes on the host side, then trackdisk.device on top of ADF images (it does no I/O today).
@@ -432,6 +433,7 @@ Some `rtg` goldens also depend on other phases' causes: `Screen/gallery-rtg-scre
 - [ ] (from Phase 281) `MoveWindow()` puts the host window in the wrong place: the ROM hands `EMU_CALL_INT_MOVE_WINDOW` x and y in two registers, the host expects both in one (`lxa_dispatch.c`), so x becomes 0 or -1 and y becomes x. Dragging an Amiga title bar goes through it, too.
 - [ ] (from Phase 281) Host windows are unscaled: 640x256 is small, and hires and lores pixels are not in proportion. `screen_view.c` has the arithmetic for `--screen`.
 - [ ] (from Phase 281) The pointer is the host's in both modes: `SetPointer()` images (a busy pointer, a paint program's cross) are not shown. Hand them to the host as cursor, scaled as the picture.
+- [x] The Amiga keys can be chosen (`config.ini` `[keyboard]`), for keyboards without Windows keys; qualifiers come from the keys held; Caps Lock as Ctrl (`hostinput_gtest`, `cli_keyboard`: X11, Wayland, Xwayland with `compose:ralt`, `ctrl:nocaps`).
 - [ ] (from Phase 281) International key 0x2B: SDL reports an ISO keyboard's key beside Return as the US `\` key, so it gives 0x0D there and 0x2B cannot be typed (the `#` of a German Amiga keymap). Needs a setting or a look at the host's layout.
 
 ### Phase 264 — Workbench
