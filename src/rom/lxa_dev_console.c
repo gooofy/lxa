@@ -108,6 +108,7 @@ struct LxaConUnit {
     /* Cursor state */
     BOOL   cursor_visible;       /* Whether cursor should be displayed */
     BOOL   cursor_drawn;         /* Whether cursor is currently rendered */
+    BOOL   cursor_late;          /* it is to change, but the layer was not free */
     BOOL   cursor_ghosted;       /* drawn as in an inactive window */
     WORD   cursor_x, cursor_y;   /* pixel position it was drawn at */
     BOOL   window_closed;        /* the program closed the window before the unit */
@@ -1231,11 +1232,17 @@ static void console_attempt_layer(struct LxaConUnit *unit)
  * not wait.  Without the layer nothing is drawn; the text is kept, and the
  * service draws all of the window as soon as it gets the layer.
  */
-static BOOL console_may_draw(struct LxaConUnit *unit)
+static BOOL console_has_layer(struct LxaConUnit *unit)
 {
     struct Layer *layer = unit->cu.cu_Window->RPort->Layer;
 
-    if (!layer || unit->layer == layer)
+    /* unit->layer may be another task's: _console_WindowSizing() */
+    return !layer || (unit->layer == layer && layer->Lock.ss_Owner == FindTask(NULL));
+}
+
+static BOOL console_may_draw(struct LxaConUnit *unit)
+{
+    if (console_has_layer(unit))
         return TRUE;
     unit->damaged = unit->stale = TRUE;
     return FALSE;
@@ -2078,7 +2085,8 @@ static BOOL console_needs_service(struct LxaConUnit *unit)
         return TRUE;
     if (unit->damaged || window->Width != unit->known_width || window->Height != unit->known_height)
         return TRUE;
-    return unit->cursor_drawn && unit->cursor_ghosted != !(window->Flags & WFLG_WINDOWACTIVE);
+    return unit->cursor_late ||
+           (unit->cursor_drawn && unit->cursor_ghosted != !(window->Flags & WFLG_WINDOWACTIVE));
 }
 
 /* VBlank interrupt: only looks, never draws, allocates or waits */
@@ -2175,8 +2183,8 @@ static void console_service_unit(struct LxaConUnit *unit)
         console_attempt_repair(unit);
 
     /* the cursor shows whether the window is active */
-    if (unit->cursor_drawn &&
-        unit->cursor_ghosted != !(unit->cu.cu_Window->Flags & WFLG_WINDOWACTIVE)) {
+    if (unit->cursor_late || (unit->cursor_drawn &&
+        unit->cursor_ghosted != !(unit->cu.cu_Window->Flags & WFLG_WINDOWACTIVE))) {
         console_hide_cursor(unit);
         console_draw_cursor(unit);
         _graphics_RefreshAllScreens();
@@ -2723,9 +2731,6 @@ static void console_invert_cursor(struct LxaConUnit *unit)
     struct Rectangle interior;
     struct RastPort save;
 
-    if (!console_may_draw(unit))
-        return;
-
     /* the cell of a window that has become smaller belongs to the border now */
     console_interior(unit->cu.cu_Window, &interior);
     if (unit->cursor_x < interior.MinX || unit->cursor_y < interior.MinY ||
@@ -2743,6 +2748,15 @@ static void console_invert_cursor(struct LxaConUnit *unit)
     console_end_draw(rp, &save);
 }
 
+/* Without the layer the cursor stays as it is, and the service corrects it.
+ * That is no reason to draw all of the text again: the program may have drawn
+ * over it (probe console/owndraw). */
+static BOOL console_cursor_may_change(struct LxaConUnit *unit)
+{
+    unit->cursor_late = !console_has_layer(unit);
+    return !unit->cursor_late;
+}
+
 /*
  * Show the cursor at its position (cu_XCCP, cu_YCCP).  As on AmigaOS 3.1 it is visible
  * whenever the unit is idle, whether or not a read is pending (probe
@@ -2751,6 +2765,7 @@ static void console_invert_cursor(struct LxaConUnit *unit)
 static void console_draw_cursor(struct LxaConUnit *unit)
 {
     if (!unit || !unit->cu.cu_Window || !unit->cu.cu_Window->RPort) return;
+    if (!console_cursor_may_change(unit)) return;
     if (!unit->cursor_visible) return;
     if (unit->cursor_drawn) return;  /* Already drawn */
     if (unit->scrollback_position != unit->scrollback_line_count) return;  /* the history is shown */
@@ -2769,6 +2784,7 @@ static void console_hide_cursor(struct LxaConUnit *unit)
 {
     if (!unit || !unit->cu.cu_Window || !unit->cu.cu_Window->RPort) return;
     if (!unit->cursor_drawn) return;  /* Not drawn */
+    if (!console_cursor_may_change(unit)) return;
 
     console_invert_cursor(unit);
     unit->cursor_drawn = FALSE;
