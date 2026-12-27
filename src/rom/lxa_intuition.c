@@ -10348,25 +10348,25 @@ static void _intuition_setup_palextra(struct Screen *screen, ULONG last)
 
 /* The menu check mark and Amiga key in the size of the screen's font, which
  * every DrawInfo has (probe intuition/menuimages); disposed of with the
- * screen's entry. */
+ * screen's entry.  They keep the DrawInfo they are created with and draw with
+ * its pens when DrawImage() gives none: the entry's own, which lives as long
+ * as they do, not one of GetScreenDrawInfo()'s copies. */
 static void _intuition_create_menu_images(struct Screen *screen)
 {
     struct LXAPubScreenNode *entry = (struct LXAPubScreenNode *)
         _intuition_find_pubscreen_by_screen((struct LXAIntuitionBase *)IntuitionBase, screen);
-    struct DrawInfo *dri;
     struct TagItem tags[] = {
         { SYSIA_Which, MENUCHECK },
         { SYSIA_DrawInfo, 0 },
         { TAG_DONE, 0 }
     };
 
-    if (!entry || !(dri = _intuition_GetScreenDrawInfo(IntuitionBase, screen)))
+    if (!entry)
         return;
-    tags[1].ti_Data = (ULONG)dri;
+    tags[1].ti_Data = (ULONG)&entry->drawInfo;
     entry->drawInfo.dri_CheckMark = _intuition_NewObjectA(IntuitionBase, NULL, (CONST_STRPTR)SYSICLASS, tags);
     tags[0].ti_Data = AMIGAKEY;
     entry->drawInfo.dri_AmigaKey = _intuition_NewObjectA(IntuitionBase, NULL, (CONST_STRPTR)SYSICLASS, tags);
-    _intuition_FreeScreenDrawInfo(IntuitionBase, screen, dri);
 }
 
 /* once the screen has its pens, flags and font */
@@ -13793,7 +13793,7 @@ static void _render_gadget_ex(struct Window *window, struct Requester *req, stru
              * double-subtract the border widths when resolving GA_RelWidth /
              * GA_RelHeight on the master group gadget, resulting in collapsed layout. */
             _intuition_gadget_domain(window, &gi.gi_Domain);
-            gi.gi_DrInfo = _intuition_GetScreenDrawInfo((struct IntuitionBase *)NULL, window->WScreen);
+            gi.gi_DrInfo = _intuition_GetScreenDrawInfo(IntuitionBase, window->WScreen);
 
             struct gpRender gpr;
             gpr.MethodID = GM_RENDER;
@@ -13804,7 +13804,7 @@ static void _render_gadget_ex(struct Window *window, struct Requester *req, stru
             _custom_gadget_call(gad, (Msg)&gpr, NULL);
 
             if (gi.gi_DrInfo)
-                _intuition_FreeScreenDrawInfo((struct IntuitionBase *)NULL, window->WScreen, gi.gi_DrInfo);
+                _intuition_FreeScreenDrawInfo(IntuitionBase, window->WScreen, gi.gi_DrInfo);
         }
         return;
     }
@@ -13883,7 +13883,7 @@ static void _render_gadget_ex(struct Window *window, struct Requester *req, stru
     }
     else if (render)
     {
-        _intuition_DrawBorder((struct IntuitionBase *)NULL, rp, (struct Border *)render, left, top);
+        _intuition_DrawBorder(IntuitionBase, rp, (struct Border *)render, left, top);
     }
 
     /* Cycle gadget chrome: spec-correct implementation per cycle_gadget_spec.md.
@@ -14213,7 +14213,7 @@ static void _render_gadget_ex(struct Window *window, struct Requester *req, stru
             /* the image says where it is, as AUTOKNOB's does */
             own->LeftEdge = pl.kx;
             own->TopEdge = pl.ky;
-            _intuition_DrawImage((struct IntuitionBase *)NULL, rp, own, (WORD)(left + pl.lb), (WORD)(top + pl.tb));
+            _intuition_DrawImage(IntuitionBase, rp, own, (WORD)(left + pl.lb), (WORD)(top + pl.tb));
             if ((gad->Flags & GFLG_SELECTED) && (pi->Flags & KNOBHIT) && pl.kw > 0 && pl.kh > 0)
             {
                 WORD kx0 = (WORD)(left + pl.lb + pl.kx), ky0 = (WORD)(top + pl.tb + pl.ky);

@@ -1,0 +1,16 @@
+pens 4 to 15
+  window opened: version 2 pens 12: 4 5 6 7 8 9 10 11 12 13 14 15, flags 0x00000001, depth 4, resolution 22:44, the screen's font, check mark 15, Amiga key 23
+  RefreshGList: version 2 pens 12: 4 5 6 7 8 9 10 11 12 13 14 15, flags 0x00000001, depth 4, resolution 22:44, the screen's font, check mark 15, Amiga key 23
+  Request: version 2 pens 12: 4 5 6 7 8 9 10 11 12 13 14 15, flags 0x00000001, depth 4, resolution 22:44, the screen's font, check mark 15, Amiga key 23
+SA_Pens without a pen
+  window opened: version 2 pens 12: 0 1 1 2 1 3 1 0 2 1 2 1, flags 0x00000001, depth 2, resolution 22:44, the screen's font, check mark 15, Amiga key 23
+  RefreshGList: version 2 pens 12: 0 1 1 2 1 3 1 0 2 1 2 1, flags 0x00000001, depth 2, resolution 22:44, the screen's font, check mark 15, Amiga key 23
+  Request: version 2 pens 12: 0 1 1 2 1 3 1 0 2 1 2 1, flags 0x00000001, depth 2, resolution 22:44, the screen's font, check mark 15, Amiga key 23
+no SA_Pens, lores
+  window opened: version 2 pens 12: 0 1 1 1 1 1 0 0 1 0 1 1, flags 0x00000000, depth 2, resolution 44:44, the screen's font, check mark 15, Amiga key 23
+  RefreshGList: version 2 pens 12: 0 1 1 1 1 1 0 0 1 0 1 1, flags 0x00000000, depth 2, resolution 44:44, the screen's font, check mark 15, Amiga key 23
+  Request: version 2 pens 12: 0 1 1 1 1 1 0 0 1 0 1 1, flags 0x00000000, depth 2, resolution 44:44, the screen's font, check mark 15, Amiga key 23
+Workbench
+  window opened: version 2 pens 12: 0 1 1 2 1 3 1 0 2 1 2 1, flags 0x00000001, depth 2, resolution 22:44, the screen's font, check mark 15, Amiga key 23
+  RefreshGList: version 2 pens 12: 0 1 1 2 1 3 1 0 2 1 2 1, flags 0x00000001, depth 2, resolution 22:44, the screen's font, check mark 15, Amiga key 23
+  Request: version 2 pens 12: 0 1 1 2 1 3 1 0 2 1 2 1, flags 0x00000001, depth 2, resolution 22:44, the screen's font, check mark 15, Amiga key 23

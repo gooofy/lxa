@@ -11,3 +11,41 @@ SA_Pens, mode 0x00008000 font 8: check mark 15x8 class 15, Amiga key 23x8 class 
 SA_Pens, mode 0x00008000 font 9: check mark 17x8 class 17, Amiga key 27x8 class 27
 SA_Pens, mode 0x00008000 font 8: check mark 15x8 class 15, Amiga key 23x8 class 23
 Workbench font 8: check mark 15x8 class 15, Amiga key 23x8 class 23
+drawn with pens 4 to 15, mode 0x50041000
+check mark
+  eeeeeeeeeeeeddd
+  eeeeeeeeeeeddee
+  eeeeeeeeeeddeee
+  eeeeeeeeeddeeee
+  ddddeeeeddeeeee
+  eedddeeddeeeeee
+  eeedddddeeeeeee
+  eeeedddeeeeeeee
+Amiga key
+  eedddddddddddddddddddee
+  ddddddddddddddeeeeddddd
+  ddddddddddddeeeeeeddddd
+  ddddddddddeeeddeeeddddd
+  ddddddddeeeddddeeeddddd
+  ddddddeeeeeeeeeeeeddddd
+  dddeeeeeedddddeeeeeeddd
+  eedddddddddddddddddddee
+drawn with pens 4 to 15, mode 0x00008000
+check mark
+  eeeeeeeeeeeeddd
+  eeeeeeeeeeeddee
+  eeeeeeeeeeddeee
+  eeeeeeeeeddeeee
+  ddddeeeeddeeeee
+  eedddeeddeeeeee
+  eeedddddeeeeeee
+  eeeedddeeeeeeee
+Amiga key
+  eedddddddddddddddddddee
+  ddddddddddddddeeeeddddd
+  ddddddddddddeeeeeeddddd
+  ddddddddddeeeddeeeddddd
+  ddddddddeeeddddeeeddddd
+  ddddddeeeeeeeeeeeeddddd
+  dddeeeeeedddddeeeeeeddd
+  eedddddddddddddddddddee
