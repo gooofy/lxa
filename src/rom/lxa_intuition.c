@@ -275,6 +275,17 @@ static WORD g_sysreq_w, g_sysreq_h;
 static struct IntuiText *g_sysreq_body, *g_sysreq_pos, *g_sysreq_neg;
 static void _create_screen_sys_gadgets(struct Screen *screen);
 static void _free_screen_sys_gadgets(struct Screen *screen);
+APTR _intuition_NewObjectA(register struct IntuitionBase *IntuitionBase __asm("a6"),
+                           register struct IClass *classPtr __asm("a0"),
+                           register CONST_STRPTR classID __asm("a1"),
+                           register const struct TagItem *tagList __asm("a2"));
+VOID _intuition_DisposeObject(register struct IntuitionBase *IntuitionBase __asm("a6"),
+                              register APTR object __asm("a0"));
+struct DrawInfo *_intuition_GetScreenDrawInfo(register struct IntuitionBase *IntuitionBase __asm("a6"),
+                                              register struct Screen *screen __asm("a0"));
+VOID _intuition_FreeScreenDrawInfo(register struct IntuitionBase *IntuitionBase __asm("a6"),
+                                   register struct Screen *screen __asm("a0"),
+                                   register struct DrawInfo *drawInfo __asm("a1"));
 
 /* Forward declaration for internal string gadget key handling */
 enum { STRING_STAYS, STRING_ENDS, STRING_ENDS_REUSE };
@@ -1395,6 +1406,8 @@ static VOID _intuition_unregister_pubscreen(struct IntuitionBase *IntuitionBase,
     if (base->DefaultPubScreen == screen)
         base->DefaultPubScreen = NULL;
 
+    _intuition_DisposeObject(IntuitionBase, ((struct LXAPubScreenNode *)pub)->drawInfo.dri_CheckMark);
+    _intuition_DisposeObject(IntuitionBase, ((struct LXAPubScreenNode *)pub)->drawInfo.dri_AmigaKey);
     FreeMem(pub, pub->psn_Size);
 
     if (!base->DefaultPubScreen)
@@ -10276,11 +10289,11 @@ static BOOL g_opening_workbench_screen = FALSE;
  * Intuition attaches one to every screen, obtains the pens its DrawInfo
  * uses as shared pens (in pen order), and - unless the screen is PENSHARED
  * (SA_SharePens) - every other pen of the screen exclusively, so that
- * ObtainBestPenA() only shares the DrawInfo pens.  The Workbench, and a
- * screen like it that shares its pens, has the last two pens shared too
- * (probe intuition/sharedpens).  Called once the screen's pens are final.
+ * ObtainBestPenA() only shares the DrawInfo pens.  The Workbench has
+ * the last four pens shared too, a screen like it that shares its pens the
+ * last two (probes intuition/sharedpens, rtg/sharedpens).  Called once the screen's pens are final.
  */
-static void _intuition_setup_palextra(struct Screen *screen, BOOL workbench)
+static void _intuition_setup_palextra(struct Screen *screen, ULONG last)
 {
     struct ColorMap *cm = screen->ViewPort.ColorMap;
     const UWORD *pens = _intuition_screen_pens(screen);
@@ -10301,8 +10314,8 @@ static void _intuition_setup_palextra(struct Screen *screen, BOOL workbench)
      * (AmigaOS 3.1, probe graphics/rgb32) */
     if (ncol >= 32)
         used[17] = used[18] = used[19] = 1;
-    if (workbench && ncol >= 4)
-        used[ncol - 1] = used[ncol - 2] = 1;
+    for (p = ncol; p > 0 && p + last > ncol; p--)
+        used[p - 1] = 1;
     for (p = 0; p < ncol; p++)
         if (used[p])
             ObtainPen(cm, p, 0, 0, 0, PENF_NO_SETCOLOR);
@@ -10319,6 +10332,36 @@ static void _intuition_setup_palextra(struct Screen *screen, BOOL workbench)
         pe->pe_NFree = 0;
         ReleaseSemaphore(&pe->pe_Semaphore);
     }
+}
+
+/* The menu check mark and Amiga key in the size of the screen's font, which
+ * every DrawInfo has (probe intuition/menuimages); disposed of with the
+ * screen's entry. */
+static void _intuition_create_menu_images(struct Screen *screen)
+{
+    struct LXAPubScreenNode *entry = (struct LXAPubScreenNode *)
+        _intuition_find_pubscreen_by_screen((struct LXAIntuitionBase *)IntuitionBase, screen);
+    struct DrawInfo *dri;
+    struct TagItem tags[] = {
+        { SYSIA_Which, MENUCHECK },
+        { SYSIA_DrawInfo, 0 },
+        { TAG_DONE, 0 }
+    };
+
+    if (!entry || !(dri = _intuition_GetScreenDrawInfo(IntuitionBase, screen)))
+        return;
+    tags[1].ti_Data = (ULONG)dri;
+    entry->drawInfo.dri_CheckMark = _intuition_NewObjectA(IntuitionBase, NULL, (CONST_STRPTR)SYSICLASS, tags);
+    tags[0].ti_Data = AMIGAKEY;
+    entry->drawInfo.dri_AmigaKey = _intuition_NewObjectA(IntuitionBase, NULL, (CONST_STRPTR)SYSICLASS, tags);
+    _intuition_FreeScreenDrawInfo(IntuitionBase, screen, dri);
+}
+
+/* once the screen has its pens, flags and font */
+static void _intuition_screen_ready(struct Screen *screen, ULONG last)
+{
+    _intuition_setup_palextra(screen, last);
+    _intuition_create_menu_images(screen);
 }
 
 struct Screen * _intuition_OpenScreen ( register struct IntuitionBase * IntuitionBase __asm("a6"),
@@ -10826,7 +10869,7 @@ struct Screen * _intuition_OpenScreen ( register struct IntuitionBase * Intuitio
     /* OpenScreenTagList() and OpenWorkBench() do this once the screen has
      * its pens and flags */
     if (!g_screen_from_tags && !g_opening_workbench_screen)
-        _intuition_setup_palextra(screen, FALSE);
+        _intuition_screen_ready(screen, 0);
 
     if (screen->Flags & SHOWTITLE)
         _render_screen_title_bar(screen);
@@ -12174,7 +12217,7 @@ ULONG _intuition_OpenWorkBench ( register struct IntuitionBase * IntuitionBase _
         stale_pub = _intuition_find_pubscreen_by_screen(base, wbscreen);
         if (stale_pub)
             ((struct LXAPubScreenNode *)stale_pub)->default_font = TRUE;
-        _intuition_setup_palextra(wbscreen, TRUE);
+        _intuition_screen_ready(wbscreen, 4);
         _render_screen_title_bar(wbscreen);
 
         DPRINTF (LOG_DEBUG, "_intuition: OpenWorkBench() - opened at 0x%08lx, Width=%d Height=%d\n", 
@@ -16994,7 +17037,7 @@ struct Screen * _intuition_OpenScreenTagList ( register struct IntuitionBase * I
         }
     }
 
-    _intuition_setup_palextra(screen, like_wb && share_pens);
+    _intuition_screen_ready(screen, like_wb && share_pens ? 2 : 0);
 
     return screen;
 }
@@ -17619,8 +17662,11 @@ struct DrawInfo * _intuition_GetScreenDrawInfo ( register struct IntuitionBase *
     drawInfo->dri_Depth      = screen->RastPort.BitMap ? screen->RastPort.BitMap->Depth : 2;
     drawInfo->dri_Resolution.X = (screen->Flags & SCREENHIRES) ? 22 : 44;
     drawInfo->dri_Resolution.Y = (screen->ViewPort.Modes & LACE) ? 22 : 44;
-    drawInfo->dri_CheckMark  = NULL;
-    drawInfo->dri_AmigaKey   = NULL;
+    if (pub)
+    {
+        drawInfo->dri_CheckMark = lxa_pub->drawInfo.dri_CheckMark;
+        drawInfo->dri_AmigaKey  = lxa_pub->drawInfo.dri_AmigaKey;
+    }
 
     DPRINTF (LOG_DEBUG, "_intuition: GetScreenDrawInfo() -> drawInfo=0x%08lx, Version=%d, NumPens=%d, Font=0x%08lx, Depth=%d, Pens=0x%08lx, Flags=0x%lx\n",
              (ULONG)drawInfo, drawInfo->dri_Version, drawInfo->dri_NumPens,

@@ -1,0 +1,25 @@
+mode 0x00008000 font 8: check mark 15x8 class 15, Amiga key 23x8 class 23
+mode 0x00008000 font 9: check mark 17x8 class 17, Amiga key 27x8 class 27
+mode 0x00008000 font 8: check mark 15x8 class 15, Amiga key 23x8 class 23
+SA_Pens, mode 0x00008000 font 8: check mark 15x8 class 15, Amiga key 23x8 class 23
+SA_Pens, mode 0x00008000 font 9: check mark 17x8 class 17, Amiga key 27x8 class 27
+SA_Pens, mode 0x00008000 font 8: check mark 15x8 class 15, Amiga key 23x8 class 23
+mode 0x00008004 font 8: check mark 15x8 class 15, Amiga key 23x8 class 23
+mode 0x00008004 font 9: check mark 17x8 class 17, Amiga key 27x8 class 27
+mode 0x00008004 font 8: check mark 15x8 class 15, Amiga key 23x8 class 23
+SA_Pens, mode 0x00008004 font 8: check mark 15x8 class 15, Amiga key 23x8 class 23
+SA_Pens, mode 0x00008004 font 9: check mark 17x8 class 17, Amiga key 27x8 class 27
+SA_Pens, mode 0x00008004 font 8: check mark 15x8 class 15, Amiga key 23x8 class 23
+mode 0x00000000 font 8: check mark 15x8 class 15, Amiga key 23x8 class 23
+mode 0x00000000 font 9: check mark 17x8 class 17, Amiga key 27x8 class 27
+mode 0x00000000 font 8: check mark 15x8 class 15, Amiga key 23x8 class 23
+SA_Pens, mode 0x00000000 font 8: check mark 15x8 class 15, Amiga key 23x8 class 23
+SA_Pens, mode 0x00000000 font 9: check mark 17x8 class 17, Amiga key 27x8 class 27
+SA_Pens, mode 0x00000000 font 8: check mark 15x8 class 15, Amiga key 23x8 class 23
+mode 0x00008020 font 8: check mark 15x8 class 15, Amiga key 23x8 class 23
+mode 0x00008020 font 9: check mark 17x8 class 17, Amiga key 27x8 class 27
+mode 0x00008020 font 8: check mark 15x8 class 15, Amiga key 23x8 class 23
+SA_Pens, mode 0x00008020 font 8: check mark 15x8 class 15, Amiga key 23x8 class 23
+SA_Pens, mode 0x00008020 font 9: check mark 17x8 class 17, Amiga key 27x8 class 27
+SA_Pens, mode 0x00008020 font 8: check mark 15x8 class 15, Amiga key 23x8 class 23
+Workbench font 8: check mark 15x8 class 15, Amiga key 23x8 class 23

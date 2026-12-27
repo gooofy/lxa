@@ -41,6 +41,11 @@ static void show(const char *name, struct Screen *s)
     probe_ch('\n');
 }
 
+#ifndef DEPTH_FIRST
+#define DEPTH_FIRST 2
+#define DEPTH_LAST 5
+#endif
+
 #define SCREEN(name, ...) \
     s = OpenScreenTags(NULL, SA_Depth, depth, __VA_ARGS__, TAG_END); \
     show(name, s); \
@@ -56,7 +61,7 @@ int main(void)
     GfxBase = (struct GfxBase *)OpenLibrary("graphics.library", 39);
     IntuitionBase = (struct IntuitionBase *)OpenLibrary("intuition.library", 39);
 
-    for (depth = 2; depth < 6; depth++)
+    for (depth = DEPTH_FIRST; depth <= DEPTH_LAST; depth++)
     {
         probe_s("depth ");
         probe_dec(depth);
