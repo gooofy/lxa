@@ -1,0 +1,11 @@
+# Vim started without -f goes on in a process of its own: does the text that
+# is typed arrive there?  (writable: its swap file is in the current directory.)
+name: app-vim-typing
+app: {manifest: vim-5.3, writable: true}
+steps:
+  - launch
+  - frames: 250
+  - type: "iThis line is typed.\nSo is this one, which is somewhat longer.\nAnd here is the third line of text.\n"
+  - frames: 100
+  - snapshot: typed
+  - quit

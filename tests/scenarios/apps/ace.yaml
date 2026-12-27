@@ -4,7 +4,7 @@ name: app-ace
 app: {manifest: ACE}
 steps:
   - launch
-  - wait_window: {title: "AIDE Alert Request", timeout: 30000}
+  - wait_window: {title: "AIDE Main Window", timeout: 30000}
   - wait_idle: {timeout: 20000}
   - frames: 100
   - snapshot: startup

@@ -3,20 +3,20 @@
 # coverage: what a rating was measured on (startup only, or a workflow).
 # Ratings: platinum > gold > silver > bronze > garbage; untested = no oracle/run.
 # Each divergence names the roadmap phase that owns it (231 = triage).
-generated: '2026-12-26'
+generated: '2026-12-27'
 lxa_version: 0.15.0
 ratings:
-  platinum: 3
-  gold: 25
-  silver: 10
-  bronze: 0
+  platinum: 10
+  gold: 8
+  silver: 15
+  bronze: 4
   garbage: 0
-  untested: 0
+  untested: 1
 workflow_ratings:
-  platinum: 0
-  gold: 2
-  silver: 0
-  bronze: 0
+  platinum: 2
+  gold: 4
+  silver: 6
+  bronze: 3
   garbage: 0
   untested: 0
 apps:
@@ -24,398 +24,602 @@ apps:
     name: ACE BASIC (AIDE)
     version: 2.4b / AIDE 2.04
     rating: silver
-    last_tested: 0.11.45
+    coverage: startup
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/ace.yaml:
         lxa: ok
         ref: ok
         verdicts:
           startup: tree
-        rating: silver
         coverage: startup
+        rating: silver
     divergences:
-    - signature: 'gadget.type: lxa lacks 0x4'
-      phase: 259
+    - signature: gadget geometry (height) differs
+      phase: 286
       owned: true
-    - signature: 'gadget.count: lxa 3, reference 4'
-      phase: 259
+    - signature: gadget geometry (top) differs
+      phase: 286
       owned: true
-    - signature: 'gadget.flags: lxa lacks 0x8004'
-      phase: 256
-      owned: true
-    coverage: startup
   ADPro:
     name: Art Department Professional
     version: 2.5.1
     rating: gold
-    last_tested: 0.11.45
+    coverage: startup
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/adpro.yaml:
         lxa: ok
         ref: ok
         verdicts:
           startup: pixels
-        rating: gold
         coverage: startup
+        rating: gold
     divergences:
     - signature: 'app-adpro: Text() strings missing in lxa'
-      phase: 256
+      phase: 286
       owned: true
-    coverage: startup
   AmiBlitz3:
     name: AmiBlitz 3
     version: 3.7.4
-    rating: silver
-    last_tested: 0.11.45
+    rating: gold
+    coverage: workflow
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/amiblitz3.yaml:
         lxa: ok
         ref: ok
         verdicts:
-          startup: tree
-        rating: silver
+          startup: pixels
         coverage: startup
+        rating: gold
+      tests/scenarios/workflows/amiblitz3.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          opened: identical
+          saved: identical
+        coverage: workflow
+        rating: platinum
     divergences:
-    - signature: 'gadget.flags: lxa lacks 0x801c'
-      phase: 256
-      owned: true
-    - signature: 'gadget.flags: lxa lacks 0x802c'
-      phase: 256
-      owned: true
-    - signature: 'gadget.flags: lxa lacks 0x8054'
-      phase: 256
-      owned: true
     - signature: 'app-amiblitz3: Text() strings missing in lxa'
       phase: 259
       owned: true
-    - signature: 'gadget.activation: lxa lacks 0x8010'
-      phase: 256
+    - signature: 'workflow-amiblitz3: Text() strings missing in lxa'
+      phase: 286
       owned: true
-    - signature: 'gadget.activation: lxa lacks 0x8012'
-      phase: 256
-      owned: true
-    - signature: 'gadget.activation: lxa lacks 0x8080'
-      phase: 256
-      owned: true
-    - signature: 'gadget.activation: lxa lacks 0x8082'
-      phase: 256
-      owned: true
-    - signature: 'gadget.flags: lxa adds 0x80'
-      phase: 256
-      owned: true
-    - signature: 'gadget.type: lxa lacks 0x2004'
-      phase: 259
-      owned: true
-    - signature: 'gadget.type: lxa lacks 0x2004 lxa adds 0x2'
-      phase: 259
-      owned: true
-    - signature: 'window.flags: lxa adds 0x4000000'
-      phase: 256
-      owned: true
-    coverage: startup
   AmigaBasic:
     name: AmigaBASIC
     version: '1.2'
-    rating: gold
-    last_tested: 0.11.45
+    rating: bronze
+    coverage: workflow
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/amigabasic.yaml:
         lxa: ok
         ref: ok
         verdicts:
           startup: pixels
-        rating: gold
         coverage: startup
+        rating: gold
+      tests/scenarios/workflows/amigabasic-refsource.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          loaded: tree
+          running: tree
+        coverage: workflow
+        rating: silver
+      tests/scenarios/workflows/amigabasic.yaml:
+        lxa: 'restart: program did not exit'
+        ref: ok
+        reason: lxa failed at step 25 (restart), reference passed it
+        coverage: workflow
+        rating: bronze
     divergences:
     - signature: 'app-amigabasic: Text() strings missing in lxa'
-      phase: 256
+      phase: 286
       owned: true
-    coverage: startup
+    - signature: 'item.flags: lxa adds 0x10'
+      phase: 286
+      owned: true
+    - signature: 'item.flags: lxa lacks 0x10'
+      phase: 286
+      owned: true
+    - signature: 'menu.flags: lxa adds 0x1'
+      phase: 286
+      owned: true
+    - signature: 'window.flags: lxa adds 0x2000'
+      phase: 286
+      owned: true
+    - signature: 'window.flags: lxa lacks 0x2000'
+      phase: 286
+      owned: true
+    - signature: 'window.title: lxa BASIC, reference hallo'
+      phase: 286
+      owned: true
+    - signature: 'workflow-amigabasic-refsource: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-amigabasic: restart: program did not exit'
+      phase: 231
+      owned: false
+    - signature: 'gadget.count: lxa 5, reference 0'
+      phase: 259
+      owned: true
+    - signature: 'window.border: lxa [4, 11, 18, 2], reference [0, 0, 0, 0]'
+      phase: 286
+      owned: true
+    - signature: 'window.count: lxa 2, reference 3'
+      phase: 286
+      owned: true
+    - signature: 'window.flags: lxa lacks 0x4800 lxa adds 0x2000000f'
+      phase: 286
+      owned: true
+    - signature: 'window.height: lxa 186, reference 72'
+      phase: 286
+      owned: true
+    - signature: 'window.left: lxa 292, reference 0'
+      phase: 286
+      owned: true
+    - signature: 'window.title: lxa LIST, reference '
+      phase: 286
+      owned: true
+    - signature: 'window.top: lxa 12, reference 0'
+      phase: 286
+      owned: true
+    - signature: 'window.width: lxa 343, reference 287'
+      phase: 286
+      owned: true
+    - signature: 'workflow-amigabasic: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-amigabasic: comparison failed'
+      phase: 231
+      owned: false
+    - signature: 'workflow-amigabasic: saved file hallo missing'
+      phase: 231
+      owned: false
   AQB:
     name: AQB
     version: 0.9.0a1
     rating: platinum
-    last_tested: 0.11.45
+    coverage: workflow
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/aqb.yaml:
         lxa: ok
         ref: ok
         verdicts:
           startup: identical
-        rating: platinum
         coverage: startup
-    divergences: []
-    coverage: startup
+        rating: platinum
+      tests/scenarios/workflows/aqb.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          opened: identical
+          saved: identical
+        coverage: workflow
+        rating: platinum
+    divergences:
+    - signature: 'workflow-aqb: Text() strings missing in lxa'
+      phase: 286
+      owned: true
   Asm-One:
     name: ASM-One
     version: '1.48'
-    rating: gold
-    last_tested: 0.11.45
+    rating: silver
+    coverage: startup
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/asm-one.yaml:
         lxa: ok
         ref: ok
         verdicts:
           startup: pixels
-        rating: gold
+        reason: more than 0.5 % of the pixels differ in startup
         coverage: startup
+        rating: silver
     divergences:
     - signature: 'app-asm-one: Text() strings missing in lxa'
-      phase: 256
+      phase: 286
       owned: true
-    coverage: startup
   ASMPro:
     name: Asm-Pro
     version: '1.17'
-    rating: gold
-    last_tested: 0.11.45
+    rating: silver
+    coverage: startup
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/asmpro.yaml:
         lxa: ok
         ref: ok
         verdicts:
           startup: pixels
-        rating: gold
+        reason: more than 0.5 % of the pixels differ in startup
         coverage: startup
+        rating: silver
     divergences:
     - signature: 'app-asmpro: Text() strings missing in lxa'
-      phase: 256
+      phase: 286
       owned: true
-    coverage: startup
   AztecC:
     name: Aztec C
     version: 5.x
-    rating: platinum
-    last_tested: 0.11.45
+    rating: bronze
+    coverage: workflow
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/aztecc.yaml:
         lxa: ok
         ref: ok
         verdicts:
           startup: identical
-        rating: platinum
         coverage: startup
-    divergences: []
-    coverage: startup
+        rating: platinum
+      tests/scenarios/workflows/aztecc.yaml:
+        lxa: 'wait_output: output never contained ''exit code 7'' (output ends: ''    cc -I/Include -o hallo.o hallo.c\n'')'
+        ref: ok
+        reason: lxa failed at step 1 (wait_output), reference passed it
+        coverage: workflow
+        rating: bronze
+    divergences:
+    - signature: 'workflow-aztecc: wait_output: output never contained ''exit code 7'' (output ends: ''    cc -I/Include
+        -o hallo.o hallo.c\n'')'
+      phase: 231
+      owned: false
+    - signature: 'workflow-aztecc: comparison failed'
+      phase: 231
+      owned: false
   BlitzBasic1:
     name: Blitz Basic 1
     version: 1.x
-    rating: gold
-    last_tested: 0.11.45
+    rating: untested
+    coverage: startup
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/blitzbasic1.yaml:
         lxa: ok
         ref: ok
         verdicts:
-          startup: pixels
-        rating: gold
+          startup: identical
+        reason: 'the reference shows a picture of one colour: nothing to compare'
         coverage: startup
+        rating: untested
     divergences:
     - signature: 'app-blitzbasic1: Text() strings missing in lxa'
-      phase: 256
+      phase: 286
       owned: true
-    coverage: startup
   BlitzBasic2:
     name: Blitz Basic 2
     version: 1.x
-    rating: gold
-    last_tested: 0.11.45
+    rating: platinum
+    coverage: startup
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/blitzbasic2.yaml:
         lxa: ok
         ref: ok
         verdicts:
-          startup: pixels
-        rating: gold
+          startup: identical
         coverage: startup
+        rating: platinum
     divergences: []
-    coverage: startup
   BTII:
     name: BeckerText II
     version: 2.x
-    rating: gold
-    last_tested: 0.11.45
+    rating: silver
+    coverage: workflow
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/btii.yaml:
         lxa: ok
         ref: ok
         verdicts:
-          startup: pixels
-        rating: gold
+          startup: identical
         coverage: startup
+        rating: platinum
+      tests/scenarios/workflows/beckertext2-refsource.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          loaded: pixels
+        coverage: workflow
+        rating: gold
+      tests/scenarios/workflows/beckertext2.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          reloaded: pixels
+          saved: files
+          typed: identical
+        coverage: workflow
+        rating: silver
     divergences:
-    - signature: 'app-btii: Text() strings missing in lxa'
-      phase: 256
+    - signature: 'workflow-beckertext2-refsource: Text() strings missing in lxa'
+      phase: 286
       owned: true
-    coverage: startup
+    - signature: 'workflow-beckertext2: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-beckertext2: saved file hallo.txt size'
+      phase: 231
+      owned: false
   Cluster2:
     name: Cluster 2
     version: 2.x
     rating: gold
-    last_tested: 0.11.45
+    coverage: workflow
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/cluster2.yaml:
         lxa: ok
         ref: ok
         verdicts:
           startup: pixels
-        rating: gold
         coverage: startup
+        rating: gold
+      tests/scenarios/workflows/cluster2-refsource.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          loaded: identical
+          running: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/cluster2.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          linked: identical
+          reloaded: identical
+          running: identical
+          saved: identical
+          typed: identical
+        coverage: workflow
+        rating: platinum
     divergences:
     - signature: 'app-cluster2: Text() strings missing in lxa'
-      phase: 256
+      phase: 286
       owned: true
-    coverage: startup
+    - signature: 'workflow-cluster2-refsource: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-cluster2: Text() strings missing in lxa'
+      phase: 286
+      owned: true
   DevPac:
     name: Devpac
     version: '3.18'
-    rating: gold
-    last_tested: 0.11.45
+    rating: platinum
+    coverage: startup
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/devpac.yaml:
         lxa: ok
         ref: ok
         verdicts:
-          startup: pixels
-        rating: gold
+          startup: identical
         coverage: startup
+        rating: platinum
     divergences:
     - signature: 'app-devpac: Text() strings missing in lxa'
-      phase: 256
+      phase: 286
       owned: true
-    coverage: startup
   DirectoryOpus:
     name: Directory Opus
     version: '4.16'
     rating: gold
-    last_tested: 0.11.45
+    coverage: startup
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/directoryopus.yaml:
         lxa: ok
         ref: ok
         verdicts:
           startup: pixels
-        rating: gold
         coverage: startup
+        rating: gold
     divergences:
     - signature: 'app-directoryopus: Text() strings missing in lxa'
-      phase: 256
+      phase: 286
       owned: true
-    coverage: startup
   DPaintV:
     name: Deluxe Paint V
     version: '5.2'
     rating: silver
-    last_tested: 0.11.45
+    coverage: workflow
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/dpaintv.yaml:
         lxa: ok
         ref: ok
         verdicts:
           startup: tree
-        rating: silver
         coverage: startup
+        rating: silver
+      tests/scenarios/workflows/dpaint5-refsource.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          loaded: tree
+        coverage: workflow
+        rating: silver
+      tests/scenarios/workflows/dpaint5.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          cleared: tree
+          drawn: tree
+          mode: tree
+          mouse-loaded: tree
+          reloaded: tree
+          saved: tree
+        coverage: workflow
+        rating: silver
     divergences:
     - signature: item geometry (width) differs
-      phase: 256
+      phase: 286
       owned: true
     - signature: 'app-dpaintv: Text() strings missing in lxa'
-      phase: 256
+      phase: 286
       owned: true
-    coverage: startup
+    - signature: item geometry (left) differs
+      phase: 286
+      owned: true
+    - signature: menu geometry (left) differs
+      phase: 286
+      owned: true
+    - signature: menu geometry (width) differs
+      phase: 286
+      owned: true
+    - signature: 'workflow-dpaint5-refsource: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-dpaint5: Text() strings missing in lxa'
+      phase: 286
+      owned: true
   EdWordPro:
     name: EdWord Professional
     version: '6.0'
     rating: gold
-    last_tested: 0.11.45
+    coverage: startup
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/edwordpro.yaml:
         lxa: ok
         ref: ok
         verdicts:
           startup: pixels
-        rating: gold
         coverage: startup
+        rating: gold
     divergences:
     - signature: 'app-edwordpro: Text() strings missing in lxa'
-      phase: 256
+      phase: 286
       owned: true
-    coverage: startup
   FinalWriter_D:
     name: Final Writer (German)
     version: 4.x
     rating: silver
-    last_tested: 0.11.45
+    coverage: workflow
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/finalwriter-d.yaml:
         lxa: ok
         ref: ok
         verdicts:
-          startup: tree
-        rating: silver
+          startup: pixels
         coverage: startup
+        rating: platinum
+      tests/scenarios/workflows/finalwriter-refsource.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          loaded: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/finalwriter.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          reloaded: identical
+          saved: files
+          typed: identical
+        coverage: workflow
+        rating: silver
     divergences:
-    - signature: 'gadget.flags: lxa lacks 0x800'
-      phase: 256
+    - signature: 'workflow-finalwriter-refsource: Text() strings missing in lxa'
+      phase: 286
       owned: true
-    coverage: startup
+    - signature: 'workflow-finalwriter: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-finalwriter: saved file FWDocs/hallo content'
+      phase: 231
+      owned: false
   FontView:
     name: FontView
     version: '3.1'
-    rating: gold
-    last_tested: 0.11.45
+    rating: silver
+    coverage: startup
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/fontview.yaml:
         lxa: ok
         ref: ok
         verdicts:
           startup: pixels
-        rating: gold
+        reason: more than 0.5 % of the pixels differ in startup
         coverage: startup
+        rating: silver
     divergences:
     - signature: 'app-fontview: Text() strings missing in lxa'
-      phase: 256
+      phase: 286
       owned: true
-    coverage: startup
   GadToolsBox3:
     name: GadToolsBox
     version: '3.0'
-    rating: gold
-    last_tested: 0.11.45
+    rating: platinum
+    coverage: startup
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/gadtoolsbox3.yaml:
         lxa: ok
         ref: ok
         verdicts:
           startup: pixels
-        rating: gold
         coverage: startup
+        rating: platinum
     divergences: []
-    coverage: startup
   GFABasic:
     name: GFA-BASIC
     version: 3.x
-    rating: gold
-    last_tested: 0.11.45
+    rating: bronze
+    coverage: workflow
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/gfabasic.yaml:
         lxa: ok
         ref: ok
         verdicts:
           startup: pixels
-        rating: gold
         coverage: startup
+        rating: gold
+      tests/scenarios/workflows/gfabasic-refsource.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          loaded: identical
+          running: pixels
+        reason: more than 0.5 % of the pixels differ in running
+        coverage: workflow
+        rating: silver
+      tests/scenarios/workflows/gfabasic.yaml:
+        lxa: 'restart: program did not exit'
+        ref: ok
+        reason: lxa failed at step 20 (restart), reference passed it
+        coverage: workflow
+        rating: bronze
     divergences:
-    - signature: 'app-gfabasic: Text() strings missing in lxa'
-      phase: 256
+    - signature: 'workflow-gfabasic-refsource: Text() strings missing in lxa'
+      phase: 286
       owned: true
-    coverage: startup
+    - signature: 'workflow-gfabasic: restart: program did not exit'
+      phase: 231
+      owned: false
+    - signature: 'workflow-gfabasic: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-gfabasic: comparison failed'
+      phase: 231
+      owned: false
   kickpascal2:
     name: KickPascal 2
     version: '2.0'
     rating: gold
     coverage: workflow
-    last_tested: 0.14.1
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/kickpascal2.yaml:
         lxa: ok
@@ -466,6 +670,15 @@ apps:
           saved: identical
         coverage: workflow
         rating: platinum
+      tests/scenarios/workflows/kickpascal-scale.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          done: identical
+          playing: identical
+          stopped: identical
+        coverage: workflow
+        rating: platinum
       tests/scenarios/workflows/kickpascal-status.yaml:
         lxa: ok
         ref: ok
@@ -508,6 +721,9 @@ apps:
     - signature: 'kickpascal-reload: Text() strings missing in lxa'
       phase: 286
       owned: true
+    - signature: 'kickpascal-scale: Text() strings missing in lxa'
+      phase: 286
+      owned: true
     - signature: 'kickpascal-status: Text() strings missing in lxa'
       phase: 286
       owned: true
@@ -517,95 +733,252 @@ apps:
   MaxonBASIC:
     name: MaxonBASIC
     version: '3.00'
-    rating: gold
-    last_tested: 0.11.45
+    rating: platinum
+    coverage: startup
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/maxonbasic.yaml:
         lxa: ok
         ref: ok
         verdicts:
-          startup: pixels
-        rating: gold
+          startup: identical
         coverage: startup
+        rating: platinum
     divergences:
     - signature: 'app-maxonbasic: Text() strings missing in lxa'
-      phase: 256
+      phase: 286
       owned: true
-    coverage: startup
   MaxonCPP:
     name: MaxonDevelop (Maxon C++ 4 Pro)
     version: '4.0'
-    rating: silver
-    last_tested: 0.11.45
+    rating: bronze
+    coverage: startup
+    last_tested: 0.15.0
     scenarios:
+      tests/scenarios/apps/maxoncpp-about.yaml:
+        lxa: 'snapshot: no window ''Über MaxonDev'''
+        ref: ok
+        reason: lxa failed at step 3 (snapshot), reference passed it
+        coverage: startup
+        rating: bronze
       tests/scenarios/apps/maxoncpp.yaml:
         lxa: ok
         ref: ok
         verdicts:
           startup: tree
-        rating: silver
         coverage: startup
+        rating: silver
     divergences:
+    - signature: 'maxoncpp-about: snapshot: no window ''Über MaxonDev'''
+      phase: 231
+      owned: false
+    - signature: 'maxoncpp-about: comparison failed'
+      phase: 231
+      owned: false
+    - signature: gadget geometry (height) differs
+      phase: 286
+      owned: true
+    - signature: gadget geometry (left) differs
+      phase: 282
+      owned: true
+    - signature: gadget geometry (top) differs
+      phase: 286
+      owned: true
+    - signature: gadget geometry (width) differs
+      phase: 282
+      owned: true
     - signature: 'app-maxoncpp: Text() strings missing in lxa'
       phase: 259
       owned: true
-    - signature: 'gadget.count: lxa 3, reference 9'
+    - signature: 'app-maxoncpp: stdout differs'
+      phase: 283
+      owned: true
+    - signature: 'gadget.activation: lxa lacks 0x1'
+      phase: 286
+      owned: true
+    - signature: 'gadget.count: lxa 5, reference 9'
       phase: 259
       owned: true
-    - signature: 'window.count: lxa 2, reference 1'
-      phase: 256
+    - signature: 'gadget.flags: lxa adds 0x18'
+      phase: 286
       owned: true
-    - signature: 'window.flags: lxa lacks 0x4002000'
-      phase: 256
+    - signature: 'gadget.type: lxa adds 0x10'
+      phase: 259
       owned: true
-    - signature: 'window.height: lxa 163, reference 204'
-      phase: 256
+    - signature: 'menu.count: lxa 7, reference 0'
+      phase: 286
       owned: true
-    - signature: 'window.left: lxa 171, reference 89'
-      phase: 256
+    - signature: 'window.flags: lxa lacks 0x4014000 lxa adds 0x20000000'
+      phase: 286
       owned: true
-    - signature: 'window.max_height: lxa 163, reference 204'
-      phase: 256
+    - signature: 'window.height: lxa 245, reference 204'
+      phase: 286
       owned: true
-    - signature: 'window.max_width: lxa 298, reference 462'
-      phase: 256
+    - signature: 'window.left: lxa 0, reference 89'
+      phase: 286
       owned: true
-    - signature: 'window.min_height: lxa 163, reference 204'
-      phase: 256
+    - signature: 'window.max_height: lxa 2036, reference 204'
+      phase: 286
       owned: true
-    - signature: 'window.min_width: lxa 298, reference 462'
-      phase: 256
+    - signature: 'window.max_width: lxa 4297, reference 462'
+      phase: 286
       owned: true
-    - signature: 'window.top: lxa 52, reference 31'
-      phase: 256
+    - signature: 'window.min_height: lxa 46, reference 204'
+      phase: 286
       owned: true
-    - signature: 'window.width: lxa 298, reference 462'
-      phase: 256
+    - signature: 'window.min_width: lxa 337, reference 462'
+      phase: 286
       owned: true
-    coverage: startup
+    - signature: 'window.title: lxa Editor, reference Über MaxonDev4.0'
+      phase: 286
+      owned: true
+    - signature: 'window.top: lxa 11, reference 31'
+      phase: 286
+      owned: true
+    - signature: 'window.width: lxa 498, reference 462'
+      phase: 286
+      owned: true
   Oberon:
     name: AmigaOberon (OEd)
     version: '3.10'
-    rating: gold
-    last_tested: 0.11.45
+    rating: silver
+    coverage: workflow
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/oberon.yaml:
         lxa: ok
         ref: ok
         verdicts:
-          startup: pixels
-        rating: gold
+          startup: identical
         coverage: startup
+        rating: platinum
+      tests/scenarios/workflows/oberon-refsource.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          linked: identical
+          loaded: identical
+          running: tree
+        coverage: workflow
+        rating: silver
+      tests/scenarios/workflows/oberon.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          compiled: identical
+          linked: identical
+          mouse-loaded: identical
+          reloaded: identical
+          running: tree
+          saved: identical
+          typed: identical
+        coverage: workflow
+        rating: silver
     divergences:
     - signature: 'app-oberon: Text() strings missing in lxa'
-      phase: 256
+      phase: 286
       owned: true
-    coverage: startup
+    - signature: 'gadget.count: lxa 5, reference 8'
+      phase: 282
+      owned: true
+    - signature: 'gadget.count: lxa 8, reference 0'
+      phase: 282
+      owned: true
+    - signature: 'gadget.extra: lxa 0, reference null'
+      phase: 282
+      owned: true
+    - signature: 'gadget.extra: lxa 1, reference null'
+      phase: 282
+      owned: true
+    - signature: 'gadget.extra: lxa 2, reference null'
+      phase: 282
+      owned: true
+    - signature: 'gadget.missing: lxa null, reference 0'
+      phase: 282
+      owned: true
+    - signature: 'gadget.missing: lxa null, reference 1'
+      phase: 282
+      owned: true
+    - signature: 'gadget.missing: lxa null, reference 2'
+      phase: 282
+      owned: true
+    - signature: 'menu.count: lxa 0, reference 8'
+      phase: 282
+      owned: true
+    - signature: 'menu.count: lxa 8, reference 0'
+      phase: 282
+      owned: true
+    - signature: 'window.block_pen: lxa 1, reference 0'
+      phase: 282
+      owned: true
+    - signature: 'window.border: lxa [4, 11, 18, 2], reference [4, 2, 4, 2]'
+      phase: 282
+      owned: true
+    - signature: 'window.count: lxa 3, reference 2'
+      phase: 282
+      owned: true
+    - signature: 'window.flags: lxa lacks 0x100 lxa adds 0x2020100f'
+      phase: 282
+      owned: true
+    - signature: 'window.flags: lxa lacks 0x200000 lxa adds 0x8000040'
+      phase: 282
+      owned: true
+    - signature: 'window.height: lxa 149, reference 256'
+      phase: 282
+      owned: true
+    - signature: 'window.height: lxa 256, reference 1'
+      phase: 282
+      owned: true
+    - signature: 'window.idcmp: lxa adds 0xc0102'
+      phase: 282
+      owned: true
+    - signature: 'window.idcmp: lxa lacks 0xc077a'
+      phase: 282
+      owned: true
+    - signature: 'window.max_height: lxa 65535, reference = window size'
+      phase: 282
+      owned: true
+    - signature: 'window.max_width: lxa 65535, reference = window size'
+      phase: 282
+      owned: true
+    - signature: 'window.min_height: lxa 50, reference 53'
+      phase: 282
+      owned: true
+    - signature: 'window.min_height: lxa 53, reference 1'
+      phase: 282
+      owned: true
+    - signature: 'window.min_width: lxa 150, reference 1'
+      phase: 282
+      owned: true
+    - signature: 'window.min_width: lxa 80, reference 150'
+      phase: 282
+      owned: true
+    - signature: 'window.title: lxa  laufe ... , reference '
+      phase: 282
+      owned: true
+    - signature: 'window.top: lxa 20, reference 0'
+      phase: 282
+      owned: true
+    - signature: 'window.width: lxa 640, reference 1'
+      phase: 282
+      owned: true
+    - signature: 'window.title: lxa HALLOLXA, reference col: 1 line: 1 of 6 chgs: 0 file: HalloLxa.mod'
+      phase: 286
+      owned: true
+    - signature: 'workflow-oberon-refsource: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'window.title: lxa HALLOLXA, reference col: 3 line: 6 of 6 chgs: 0 file: HalloLxa.mod'
+      phase: 282
+      owned: true
+    - signature: 'workflow-oberon: Text() strings missing in lxa'
+      phase: 286
+      owned: true
   PageStream2:
     name: PageStream
     version: '2.1'
     rating: platinum
-    coverage: startup
+    coverage: workflow
     last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/pagestream2.yaml:
@@ -615,30 +988,69 @@ apps:
           startup: identical
         coverage: startup
         rating: platinum
-    divergences: []
+      tests/scenarios/workflows/pagestream2-fonts.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          answers: identical
+          larger: identical
+          registered: identical
+          template: identical
+          typed: identical
+          typefaces: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/pagestream2-refsource.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          loaded: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/pagestream2.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          drawn: identical
+          fonts: identical
+          open: identical
+          reloaded: identical
+          saved: identical
+        coverage: workflow
+        rating: platinum
+    divergences:
+    - signature: 'workflow-pagestream2-fonts: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-pagestream2-refsource: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-pagestream2: Text() strings missing in lxa'
+      phase: 286
+      owned: true
   ppaint:
     name: Personal Paint
     version: 6.x
     rating: silver
-    last_tested: 0.12.8
+    coverage: startup
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/ppaint.yaml:
         lxa: ok
         ref: ok
         verdicts:
           startup: tree
-        rating: silver
         coverage: startup
+        rating: silver
     divergences:
     - signature: 'gadget.activation: lxa lacks 0x8000'
-      phase: 256
+      phase: 286
       owned: true
-    coverage: startup
   ProfessionalPage4:
     name: Professional Page
     version: 4.0a
     rating: silver
-    coverage: startup
+    coverage: workflow
     last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/professionalpage4.yaml:
@@ -649,9 +1061,27 @@ apps:
           startup: tree
         coverage: startup
         rating: silver
+      tests/scenarios/workflows/professionalpage4-refsource.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          loaded: tree
+        coverage: workflow
+        rating: silver
+      tests/scenarios/workflows/professionalpage4.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          format: tree
+          open: tree
+          reloaded: tree
+          saved: tree
+          typed: tree
+        coverage: workflow
+        rating: silver
     divergences:
-    - signature: 'app-professionalpage4: Text() strings missing in lxa'
-      phase: 286
+    - signature: 'window.flags: lxa adds 0x8000000'
+      phase: 282
       owned: true
     - signature: gadget geometry (left) differs
       phase: 282
@@ -659,178 +1089,201 @@ apps:
     - signature: gadget geometry (width) differs
       phase: 282
       owned: true
-    - signature: 'window.flags: lxa adds 0x8000000'
-      phase: 282
+    - signature: 'app-professionalpage4: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-professionalpage4-refsource: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 0: lxa [0, 0, 0], reference [170, 170, 170]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 1: lxa [255, 255, 255], reference [0, 0, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 2: lxa [153, 153, 153], reference [255, 255, 255]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 3: lxa [221, 221, 221], reference [102, 136, 187]'
+      phase: 286
+      owned: true
+    - signature: 'screen.depth: lxa 2, reference 1'
+      phase: 231
+      owned: false
+    - signature: 'screen.display_id: lxa 32768, reference 167936'
+      phase: 286
+      owned: true
+    - signature: 'screen.flags: lxa lacks 0x4082 lxa adds 0x1'
+      phase: 286
+      owned: true
+    - signature: 'screen.height: lxa 256, reference 200'
+      phase: 231
+      owned: false
+    - signature: 'window.count: lxa 0, reference 2'
+      phase: 286
+      owned: true
+    - signature: 'window.missing: lxa null, reference '
+      phase: 231
+      owned: false
+    - signature: 'workflow-professionalpage4: Text() strings missing in lxa'
+      phase: 286
       owned: true
   ProWrite:
     name: ProWrite
     version: '3.3'
-    rating: gold
-    last_tested: 0.11.45
+    rating: silver
+    coverage: workflow
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/prowrite.yaml:
         lxa: ok
         ref: ok
         verdicts:
           startup: pixels
-        rating: gold
         coverage: startup
+        rating: gold
+      tests/scenarios/workflows/prowrite-refsource.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          loaded: pixels
+        reason: more than 0.5 % of the pixels differ in loaded
+        coverage: workflow
+        rating: silver
+      tests/scenarios/workflows/prowrite.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          reloaded: pixels
+          saved: files
+          typed: pixels
+        coverage: workflow
+        rating: silver
     divergences:
     - signature: 'app-prowrite: Text() strings missing in lxa'
-      phase: 256
+      phase: 286
       owned: true
-    coverage: startup
+    - signature: 'workflow-prowrite-refsource: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-prowrite: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-prowrite: saved file hallo content'
+      phase: 231
+      owned: false
   ReDit:
     name: ReDit
     version: '2.0'
     rating: gold
-    last_tested: 0.11.45
+    coverage: startup
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/redit.yaml:
         lxa: ok
         ref: ok
         verdicts:
           startup: pixels
-        rating: gold
         coverage: startup
+        rating: gold
     divergences:
     - signature: 'app-redit: Text() strings missing in lxa'
-      phase: 256
+      phase: 286
       owned: true
-    coverage: startup
   ReSource:
     name: ReSource
     version: '6.06'
-    rating: gold
-    last_tested: 0.11.45
+    rating: platinum
+    coverage: startup
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/resource.yaml:
         lxa: ok
         ref: ok
         verdicts:
-          startup: pixels
-        rating: gold
+          startup: identical
         coverage: startup
+        rating: platinum
     divergences: []
-    coverage: startup
   Scout:
     name: Scout
     version: '37.290'
-    rating: gold
-    last_tested: 0.11.45
+    rating: platinum
+    coverage: startup
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/scout.yaml:
         lxa: ok
         ref: ok
         verdicts:
           startup: pixels
-        rating: gold
         coverage: startup
+        rating: platinum
     divergences:
     - signature: 'app-scout: Text() strings missing in lxa'
-      phase: 256
+      phase: 286
       owned: true
-    coverage: startup
   SIGMAth:
     name: SIGMAth (demo)
     version: '2.2'
-    rating: gold
-    last_tested: 0.11.45
+    rating: silver
+    coverage: startup
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/sigmath.yaml:
         lxa: ok
         ref: ok
         verdicts:
           startup: pixels
-        rating: gold
+        reason: more than 0.5 % of the pixels differ in startup
         coverage: startup
+        rating: silver
     divergences: []
-    coverage: startup
   SIGMAth2:
     name: SIGMAth 2
     version: '2.0'
-    rating: gold
-    last_tested: 0.11.45
+    rating: platinum
+    coverage: startup
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/sigmath2.yaml:
         lxa: ok
         ref: ok
         verdicts:
-          startup: pixels
-        rating: gold
+          startup: identical
         coverage: startup
+        rating: platinum
     divergences:
     - signature: 'app-sigmath2: Text() strings missing in lxa'
-      phase: 256
+      phase: 286
       owned: true
-    coverage: startup
   SnoopDos:
     name: SnoopDos
     version: '3.11'
     rating: silver
-    last_tested: 0.11.45
+    coverage: startup
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/snoopdos.yaml:
         lxa: ok
         ref: ok
         verdicts:
           startup: tree
-        rating: silver
         coverage: startup
+        rating: silver
     divergences:
-    - signature: 'gadget.flags: lxa lacks 0x801c'
-      phase: 256
-      owned: true
-    - signature: 'gadget.flags: lxa lacks 0x802c'
-      phase: 256
-      owned: true
-    - signature: 'gadget.flags: lxa lacks 0x8054'
-      phase: 256
-      owned: true
-    - signature: 'gadget.type: lxa lacks 0x4'
-      phase: 259
-      owned: true
     - signature: item geometry (width) differs
-      phase: 256
+      phase: 286
       owned: true
     - signature: 'app-snoopdos: Text() strings missing in lxa'
       phase: 259
       owned: true
-    - signature: 'gadget.activation: lxa adds 0x8000'
-      phase: 256
-      owned: true
-    - signature: 'gadget.activation: lxa lacks 0x12'
-      phase: 256
-      owned: true
-    - signature: 'gadget.activation: lxa lacks 0x8010 lxa adds 0x3'
-      phase: 256
-      owned: true
-    - signature: 'gadget.activation: lxa lacks 0x8080 lxa adds 0x3'
-      phase: 256
-      owned: true
-    - signature: 'gadget.activation: lxa lacks 0x82'
-      phase: 256
-      owned: true
-    - signature: 'gadget.type: lxa lacks 0x4 lxa adds 0x2'
-      phase: 259
-      owned: true
     - signature: 'item.flags: lxa adds 0x100'
-      phase: 256
+      phase: 286
       owned: true
     - signature: 'item.flags: lxa lacks 0x100'
-      phase: 256
+      phase: 286
       owned: true
-    - signature: 'window.height: lxa 244, reference 256'
-      phase: 256
-      owned: true
-    - signature: 'window.title: lxa SnoopDos 3.11 © Eddy Carroll, August 2021. Hotkey=<invalid>, reference SnoopDos
-        3.11 © Eddy Carroll, August 2021. Hotkey=<ctrl alt d>'
-      phase: 256
-      owned: true
-    - signature: 'window.top: lxa 12, reference 0'
-      phase: 256
-      owned: true
-    coverage: startup
   Sonix2:
     name: Sonix
     version: '2.0'
@@ -867,59 +1320,62 @@ apps:
     name: SysInfo
     version: '4.4'
     rating: silver
-    last_tested: 0.11.45
+    coverage: startup
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/sysinfo.yaml:
         lxa: ok
         ref: ok
         verdicts:
-          startup: tree
-        rating: silver
+          startup: pixels
+        reason: more than 0.5 % of the pixels differ in startup
         coverage: startup
+        rating: silver
     divergences:
     - signature: 'app-sysinfo: Text() strings missing in lxa'
-      phase: 255
+      phase: 284
       owned: true
-    - signature: 'gadget.flags: lxa adds 0x100'
-      phase: 256
-      owned: true
-    - signature: 'gadget.flags: lxa lacks 0x100'
-      phase: 256
-      owned: true
-    coverage: startup
   Typeface:
     name: Typeface
     version: '1.24'
-    rating: gold
-    last_tested: 0.11.45
+    rating: platinum
+    coverage: startup
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/typeface.yaml:
         lxa: ok
         ref: ok
         verdicts:
-          startup: pixels
-        rating: gold
+          startup: identical
         coverage: startup
+        rating: platinum
     divergences: []
-    coverage: startup
   vim-5.3:
     name: Vim
     version: '5.3'
     rating: silver
-    last_tested: 0.11.45
+    coverage: startup
+    last_tested: 0.15.0
     scenarios:
       tests/scenarios/apps/vim-5.3.yaml:
         lxa: ok
         ref: ok
         verdicts:
-          startup: tree
-        rating: silver
+          startup: identical
         coverage: startup
+        rating: platinum
+      tests/scenarios/apps/vim-typing.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          typed: pixels
+        reason: more than 0.5 % of the pixels differ in typed
+        coverage: startup
+        rating: silver
     divergences:
     - signature: 'app-vim-53: Text() strings missing in lxa'
-      phase: 255
+      phase: 283
       owned: true
-    - signature: 'window.title: lxa , reference VIM -'
-      phase: 256
+    - signature: 'app-vim-typing: Text() strings missing in lxa'
+      phase: 286
       owned: true
-    coverage: startup
