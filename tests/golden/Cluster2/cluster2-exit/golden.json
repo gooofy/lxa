@@ -4,6 +4,7 @@
  "lxa_version": "0.11.65",
  "note": "Phase 237d: startup snapshot taken in an on phase of the cursor; no ignore region",
  "promoted": "2026-10-10",
+ "ref_sha256": "151400a2f9718e9d70d239290d49a328b880516a72105a3dc33250b0db97a519",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "cluster2-exit",

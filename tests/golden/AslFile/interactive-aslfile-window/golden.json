@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.15.0",
  "promoted": "2026-12-27",
+ "ref_sha256": "a8b64118d59b666b3012c9aacc15b34981d504bffa3668c4c008e15f6453c6ee",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "interactive-aslfile-window",

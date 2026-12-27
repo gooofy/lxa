@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.15.0",
  "promoted": "2026-12-27",
+ "ref_sha256": "a7660c2d769847ed3930a65a981ab451121253cd8d08d6c3c62d612c1c774fd6",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "workflow-dpaint5-refsource",

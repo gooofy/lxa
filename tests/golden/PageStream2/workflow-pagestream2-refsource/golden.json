@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.15.0",
  "promoted": "2026-12-27",
+ "ref_sha256": "cb19bb7c9294c738642cfca1d171e98b2fd690a8915b7f09eb424c7e45e56b58",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "workflow-pagestream2-refsource",

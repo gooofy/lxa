@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.15.0",
  "promoted": "2026-12-27",
+ "ref_sha256": "c0d6e133168cfb9604ccaeaf4aabf36690b95457a2e3701e93b613025b69f454",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "app-vim-typing",

@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.11.18",
  "promoted": "2026-10-03",
+ "ref_sha256": "c233456cacf22f03e67730c9822597bcf0910e00680f26a4b3046b7e1c2e70cb",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "interactive-raw_events_unit",

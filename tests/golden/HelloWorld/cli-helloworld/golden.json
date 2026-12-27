@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.11.7",
  "promoted": "2026-10-02",
+ "ref_sha256": "8a01c88efb6b9f0272884e863ce79c28b200eeaac8084bdccf59bd381330aa2f",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "cli-helloworld",

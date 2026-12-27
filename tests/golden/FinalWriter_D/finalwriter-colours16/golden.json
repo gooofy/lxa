@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.15.0",
  "promoted": "2026-12-27",
+ "ref_sha256": "b164459314c42c28886d9237d32fd9d91bc53128fb6f0631dcc59c612fb7dc37",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "finalwriter-colours16",

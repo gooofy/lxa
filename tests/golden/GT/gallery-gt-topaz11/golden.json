@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.11.23",
  "promoted": "2026-10-03",
+ "ref_sha256": "cd9eb4ea8146348bf19660288f7192420c34f70e95eba53a6d32d1815c08b9ea",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "gallery-gt-topaz11",

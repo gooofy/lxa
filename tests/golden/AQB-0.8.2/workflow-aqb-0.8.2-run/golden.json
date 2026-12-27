@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.15.0",
  "promoted": "2026-12-27",
+ "ref_sha256": "62450f6ab9397e49b9855e50c2d2e2fff01ef2a87c6e16940e66cf701c9042e8",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "workflow-aqb-0.8.2-run",

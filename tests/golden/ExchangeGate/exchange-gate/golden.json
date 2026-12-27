@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.13.0",
  "promoted": "2026-11-07",
+ "ref_sha256": "b21af8d48018cb4e6e2d35990464a0770486eda5520fde44292aa8df0a08a07b",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "exchange-gate",

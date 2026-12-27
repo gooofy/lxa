@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.11.17",
  "promoted": "2026-10-03",
+ "ref_sha256": "6e7dd445a19f213a256acb751183bc28c8436e6aa1998abf6338f3e75b743985",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "interactive-IDCMPSizeVerify",

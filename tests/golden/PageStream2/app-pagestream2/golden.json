@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.15.0",
  "promoted": "2026-12-26",
+ "ref_sha256": "bcebfc4bcc92b230f3cce7b4dc94407ad94b46f6a13e274cc7f306ef358414e9",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "app-pagestream2",

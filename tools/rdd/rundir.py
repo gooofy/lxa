@@ -3,12 +3,14 @@
 The runner deletes what an earlier run left, in directories whose path the
 user chooses.  Every recursive delete of run output goes through `clear` or
 `remove`: a non-empty directory is only emptied when it carries the marker
-`create` wrote into it, nothing inside tests/golden is ever deleted, and no
-symbolic link on the way is followed.
+`create` wrote into it, nothing inside tests/golden or the directory of the
+private captures is ever deleted, and no symbolic link on the way is followed.
 """
 
 import os
 import shutil
+
+from rdd import captures
 
 MARKER = ".rdd-output"
 NOTE = "Run output of tools/rdd: the next run deletes the contents of this directory.\n"
@@ -39,9 +41,10 @@ def no_symlinks(path, below):
 
 
 def _not_golden(path):
-    if GOLDEN_ROOT and _inside(os.path.realpath(path), os.path.realpath(GOLDEN_ROOT)):
-        raise UnsafeOutput("%s is inside the golden directory %s, where rdd deletes nothing; "
-                           "choose another --out" % (path, GOLDEN_ROOT))
+    for root in (GOLDEN_ROOT, captures.private_root()):
+        if root and _inside(os.path.realpath(path), os.path.realpath(root)):
+            raise UnsafeOutput("%s is inside the golden directory %s, where rdd deletes nothing; "
+                               "choose another --out" % (path, root))
 
 
 def _empty_or_missing(path):

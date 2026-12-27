@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.14.1",
  "promoted": "2026-12-25",
+ "ref_sha256": "60c0c2ebe9860dabe3eb3fc37d2c0f356031943de2df1810ce8f64a87342b49d",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "kickpascal-3d",

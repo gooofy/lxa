@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from rdd import __main__ as cli, appfiles, bundle, cluster, compare, compat, golden, report, rundir, sweep  # noqa: E402
+from rdd import __main__ as cli, appfiles, bundle, captures, cluster, compare, compat, golden, report, rundir, sweep  # noqa: E402
 from rdd.scenario import Scenario, ScenarioError  # noqa: E402
 from test_compare import make_bundle  # noqa: E402
 
@@ -453,9 +453,10 @@ class StaleResults(unittest.TestCase):
         os.makedirs(gdir)
         with open(os.path.join(gdir, "scenario.yaml"), "w") as f:
             f.write("app: {sample: Tests/Dos/HelloWorld}\nsteps: [launch, {snapshot: startup}]\n")
-        with open(os.path.join(gdir, "golden.json"), "w") as f:
-            json.dump({"app": "x", "scenario": "x", "snapshots": {"startup": {}}}, f)
         shutil.copytree(self.snap("a", "ref"), os.path.join(gdir, "ref", "startup"))
+        with open(os.path.join(gdir, "golden.json"), "w") as f:
+            json.dump({"app": "x", "scenario": "x", "snapshots": {"startup": {}},
+                       "ref_sha256": captures.checksum(os.path.join(gdir, "ref"))}, f)
         keep = os.path.join(self.d, "keep")
         rundir.create(keep)
         shutil.copytree(self.snap("a", "lxa"), os.path.join(keep, "startup"))

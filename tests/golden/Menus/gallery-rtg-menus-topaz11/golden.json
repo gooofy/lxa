@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.13.1",
  "promoted": "2026-11-07",
+ "ref_sha256": "52a22ff341b4c3db1323abf9b4559f3c3168be72ff525f881d92f7920f25266f",
  "reference": "AmigaOS 3.1 (KS 40.70), profile rtg",
  "requires_apps": false,
  "scenario": "gallery-rtg-menus-topaz11",

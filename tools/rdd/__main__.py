@@ -127,19 +127,26 @@ def cmd_gallery(a):
 
 
 def cmd_promote(a):
-    from rdd import golden
+    from rdd import captures, golden
     for s in a.scenarios:
-        print("promoted %s" % os.path.relpath(golden.promote(s, a.run, a.phase, reason=a.note), ROOT))
+        gdir = golden.promote(s, a.run, a.phase, reason=a.note)
+        print("promoted %s" % os.path.relpath(gdir, ROOT))
+        if captures.keeps_outside(gdir):
+            print("  its reference captures are in %s: commit them there, too" % captures.ref_dir(gdir))
     return 0
 
 
 def cmd_golden(a):
-    from rdd import golden
+    from rdd import captures, golden
     if a.lint:
         probs = golden.lint()
         for p in probs:
             print(p)
-        print("%d goldens, %d problems" % (len(golden.all_goldens()), len(probs)))
+        goldens = golden.all_goldens()
+        print("%d goldens, %d problems" % (len(goldens), len(probs)))
+        without = sum(1 for d in goldens if captures.missing(d))
+        if without:
+            print("%d goldens have no reference captures here and are skipped (LXA_PRIVATE_GOLDENS)" % without)
         return 1 if probs else 0
     dirs = golden.all_goldens() if a.all else [os.path.abspath(d) for d in a.dirs]
     build = os.path.abspath(a.build) if a.build else None

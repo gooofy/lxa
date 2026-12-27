@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.14.1",
  "promoted": "2026-12-25",
+ "ref_sha256": "29503e577957d318dbbaa3f64aec8b23e2455c0e4bea32b9fa32a29f0a9a59b5",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "interactive-asl-scroll",

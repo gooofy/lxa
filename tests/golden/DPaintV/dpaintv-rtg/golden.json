@@ -4,6 +4,7 @@
  "lxa_version": "0.13.0",
  "note": "Phase 243 rtg profile; residue owned by 256 (WB screen flags 0x2000 by 246)",
  "promoted": "2026-11-07",
+ "ref_sha256": "764158a05f0424b37b2202c7b904d4eb292d33b678067b7b35a37fe1f88a3266",
  "reference": "AmigaOS 3.1 (KS 40.70), profile rtg",
  "requires_apps": true,
  "scenario": "dpaintv-rtg",

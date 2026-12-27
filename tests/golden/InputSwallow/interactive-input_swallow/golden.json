@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.13.0",
  "promoted": "2026-11-07",
+ "ref_sha256": "68a42364b1e55be58813f4215c057337b1812fa355f5c2182d3798aef8bfadf7",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "interactive-input_swallow",

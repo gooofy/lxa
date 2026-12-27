@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.15.0",
  "promoted": "2026-12-27",
+ "ref_sha256": "2a98fd20ae26c6bb439b24f85c53f74a51dea1ca4ee1c60b15ce8f906fc439b3",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "gallery-aslfile-drawers",

@@ -4,12 +4,16 @@
     python3 -m rdd golden <tests/golden/<app>/<scenario>> [--build DIR]
     python3 -m rdd golden --lint
 
-A golden is a **reference** bundle checked into the repository:
+A golden is a **reference** bundle with the scenario that made it:
 
     tests/golden/<app>/<scenario>/
         scenario.yaml        copy of the scenario (the golden replays this one)
         golden.json          ratchet: known divergences + pixel budget
         ref/<snapshot>/      reference bundle(s) (doc/rdd-snapshot.md)
+
+The `ref/` of programs that are not freely licensed is kept outside of the
+repository (rdd/captures.py finds it); without it the golden is skipped.
+golden.json has the checksum of its `ref/`, other captures are a failure.
 
 `golden` replays the scenario on lxa and compares every snapshot with the
 reference bundle.  It passes when lxa is at least as close to the reference
@@ -33,8 +37,8 @@ A golden may be quarantined only by a phase whose objective is equivalence:
 `"disabled": {"phase": N, "reason": "..."}` (CTest marks it DISABLED; the
 lint checks that the phase exists in roadmap.md).
 
-Exit codes of `golden`: 0 pass, 1 regression, 77 skipped (app, or a file
-of it that the scenario needs, not installed).
+Exit codes of `golden`: 0 pass, 1 regression, 77 skipped (app, a file of it
+that the scenario needs, or the private captures not installed).
 """
 
 import datetime
@@ -46,7 +50,7 @@ import subprocess
 import sys
 import tempfile
 
-from rdd import appfiles, rundir
+from rdd import appfiles, captures, rundir
 from rdd.compare import compare_bundles
 from rdd.scenario import APPS_DIR, ROOT, Scenario
 
@@ -80,7 +84,8 @@ def _version():
 
 def promote(scenario_path, run_dir, phase, root=GOLDEN_ROOT, reason=None):
     """Copy the reference bundles of a twin run into a golden and record the
-    current lxa divergence as the ratchet.  Returns the golden directory."""
+    current lxa divergence as the ratchet.  Returns the golden directory; the
+    bundles are in captures.ref_dir() of it."""
     scn = Scenario(scenario_path)
     sdir = os.path.join(run_dir, scn.name)
     with open(os.path.join(sdir, "ref", "result.json")) as f:
@@ -95,22 +100,50 @@ def promote(scenario_path, run_dir, phase, root=GOLDEN_ROOT, reason=None):
     # build the new golden beside the old one: a failure leaves that untouched
     new = os.path.join(os.path.dirname(gdir), ".promote-%s-%d" % (scn.name, os.getpid()))
     shutil.rmtree(new, ignore_errors=True)
+    new_ref = None
     try:
-        _build_golden(scn, sdir, ref_res, old, new, phase, reason)
-        if os.path.exists(gdir):
-            os.rename(gdir, new + "-old")
-        os.rename(new, gdir)
+        os.makedirs(new)
+        shutil.copyfile(scn.path, os.path.join(new, "scenario.yaml"))
+        swaps = [(new, gdir)]
+        if captures.keeps_outside(new):
+            problem = captures.private_root_problem()
+            if problem:
+                raise RuntimeError(problem)
+            ref = os.path.join(captures.private_root(), app_name(scn), scn.name, "ref")
+            new_ref = os.path.join(os.path.dirname(ref), ".promote-%d" % os.getpid())
+            shutil.rmtree(new_ref, ignore_errors=True)
+            swaps.insert(0, (new_ref, ref))
+        _build_golden(scn, sdir, ref_res, old, new, new_ref or os.path.join(new, "ref"), phase, reason)
+        _put_in_place(swaps)
     finally:
-        shutil.rmtree(new, ignore_errors=True)
-        if os.path.exists(gdir):
-            shutil.rmtree(new + "-old", ignore_errors=True)
+        for left in filter(None, (new, new_ref)):
+            shutil.rmtree(left, ignore_errors=True)
     return gdir
 
 
-def _build_golden(scn, sdir, ref_res, old, gdir, phase, reason):
-    """Write the golden of a twin run into the new directory `gdir`."""
-    os.makedirs(os.path.join(gdir, "ref"), exist_ok=True)
-    shutil.copyfile(scn.path, os.path.join(gdir, "scenario.yaml"))
+def _put_in_place(swaps):
+    """Rename every (new, place) pair; if one fails, all places are as before."""
+    done = []
+    try:
+        for new, place in swaps:
+            if os.path.exists(place):
+                os.rename(place, new + "-old")
+            done.append((new, place))
+            os.rename(new, place)
+    except OSError:
+        for new, place in done:
+            if os.path.exists(place):
+                os.rename(place, new)
+            if os.path.exists(new + "-old"):
+                os.rename(new + "-old", place)
+        raise
+    for new, _ in done:
+        shutil.rmtree(new + "-old", ignore_errors=True)
+
+
+def _build_golden(scn, sdir, ref_res, old, gdir, ref, phase, reason):
+    """Write golden.json of a twin run into `gdir` and its bundles into `ref`."""
+    os.makedirs(ref)
     snaps = {}
     for snap in ref_res.get("snapshots", []):
         rdir = os.path.join(sdir, "ref", snap)
@@ -118,12 +151,12 @@ def _build_golden(scn, sdir, ref_res, old, gdir, phase, reason):
             stray = appfiles.content_problems(rdir, json.load(f).get("app_files", []))
         if stray:
             raise RuntimeError("reference bundle %s: %s" % (rdir, ", ".join(stray)))
-        shutil.copytree(rdir, os.path.join(gdir, "ref", snap))
+        shutil.copytree(rdir, os.path.join(ref, snap))
         lpath = os.path.join(sdir, "lxa", snap)
         entry = {"known_tree_diffs": [], "pixel_budget": 0, "pixel_phase": None, "stdout_known_diff": None,
                  "known_file_diffs": []}
         if os.path.exists(os.path.join(lpath, "meta.json")):
-            res, mask = compare_bundles(lpath, os.path.join(gdir, "ref", snap))
+            res, mask = compare_bundles(lpath, os.path.join(ref, snap))
             old_entry = old.get("snapshots", {}).get(snap, {})
             if old_entry.get("ignore_regions"):
                 entry["ignore_regions"] = old_entry["ignore_regions"]
@@ -147,7 +180,7 @@ def _build_golden(scn, sdir, ref_res, old, gdir, phase, reason):
     doc = {"scenario": scn.name, "app": app_name(scn), "requires_apps": bool(scn.manifest),
            "promoted": datetime.date.today().isoformat(), "lxa_version": _version(),
            "reference": "AmigaOS 3.1 (KS 40.70), profile %s" % scn.profile,
-           "snapshots": snaps, "disabled": old.get("disabled")}
+           "ref_sha256": captures.checksum(ref), "snapshots": snaps, "disabled": old.get("disabled")}
     if reason:
         doc["note"] = reason
     with open(os.path.join(gdir, "golden.json"), "w") as f:
@@ -222,6 +255,10 @@ def check(gdir, build=None, keep=None):
     with open(os.path.join(gdir, "golden.json")) as f:
         golden = json.load(f)
     scn = Scenario(os.path.join(gdir, "scenario.yaml"))
+    problem = captures.mismatch(gdir, golden)
+    if problem:
+        print("FAIL %s/%s: %s" % (golden["app"], golden["scenario"], problem))
+        return 1
     if scn.manifest and not os.path.isdir(scn.app_host_dir()):
         print("SKIP %s: %s not installed (LXA_APPS=%s)" % (scn.name, scn.manifest["dir"], APPS_DIR))
         return 77
@@ -236,6 +273,9 @@ def check(gdir, build=None, keep=None):
         return 77
     if scn.wb31_dir() and not os.path.isdir(scn.wb31_dir()):
         print("SKIP %s: reference system %s not built" % (scn.name, scn.wb31_dir()))
+        return 77
+    if captures.missing(gdir):
+        print("SKIP %s: %s" % (scn.name, captures.missing(gdir)))
         return 77
     out = os.path.abspath(keep) if keep else tempfile.mkdtemp(prefix="rdd-golden-")
     if keep:        # results of an earlier run in there must not count
@@ -280,7 +320,7 @@ def check_run(gdir, golden, scn, out, build):
             fails.append("%s: no lxa snapshot" % snap)
             continue
         try:
-            res, mask = compare_bundles(lpath, os.path.join(gdir, "ref", snap))
+            res, mask = compare_bundles(lpath, os.path.join(captures.ref_dir(gdir), snap))
         except appfiles.CompareError as e:
             fails.append("%s: %s" % (snap, e))
             continue
@@ -312,16 +352,21 @@ def all_goldens(root=GOLDEN_ROOT):
 
 
 def lint(root=GOLDEN_ROOT, roadmap=os.path.join(ROOT, "roadmap.md")):
-    """Every golden is well-formed and every phase it names is scheduled."""
+    """Every golden is well-formed, every phase it names is scheduled."""
     with open(roadmap) as f:
         phases = set(re.findall(r"^### Phase (\d+)", f.read(), re.M))
     problems = []
+    if captures.private_root_problem():
+        problems.append(captures.private_root_problem())
     for d in all_goldens(root):
         with open(os.path.join(d, "golden.json")) as f:
             g = json.load(f)
         rel = os.path.relpath(d, root)
+        ref = captures.ref_dir(d)
+        if captures.mismatch(d, g):
+            problems.append("%s: %s" % (rel, captures.mismatch(d, g)))
         for snap, e in g["snapshots"].items():
-            if not os.path.exists(os.path.join(d, "ref", snap, "meta.json")):
+            if os.path.isdir(ref) and not os.path.exists(os.path.join(ref, snap, "meta.json")):
                 problems.append("%s: missing reference bundle %s" % (rel, snap))
             for reg in e.get("ignore_regions", []):
                 if str(reg.get("phase")) not in phases or not reg.get("why"):

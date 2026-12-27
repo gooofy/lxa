@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.15.0",
  "promoted": "2026-12-27",
+ "ref_sha256": "30edc54181acf736ac3d64ab6c15f10f6bb8fed98b2793f0d7a99354c9dfc860",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "interactive-aslfile-sleep",

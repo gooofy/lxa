@@ -4,6 +4,7 @@
  "lxa_version": "0.15.0",
  "note": "Amiga key and checkmark of old-look menus (Phase 259)",
  "promoted": "2026-12-27",
+ "ref_sha256": "84955d981904f14e0d776709683d4571e30ec2255e44c68b8d1920631461e893",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "kickpascal-submenus",

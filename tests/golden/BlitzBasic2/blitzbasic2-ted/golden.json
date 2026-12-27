@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.11.96",
  "promoted": "2026-10-18",
+ "ref_sha256": "6ace32fe0882890272f410baac3c284aeec4017ba6ee32dfd7b34e7adb318ebb",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "blitzbasic2-ted",

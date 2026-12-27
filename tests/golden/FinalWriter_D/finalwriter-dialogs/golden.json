@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.15.0",
  "promoted": "2026-12-27",
+ "ref_sha256": "2aad32fa8499b24b5ef3008ed585f0902c35a25fe22dba7b6fd26880c8e28b5f",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "finalwriter-dialogs",

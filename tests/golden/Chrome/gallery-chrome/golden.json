@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.11.23",
  "promoted": "2026-10-03",
+ "ref_sha256": "86611f1178f84380688575debb87dc73022544f4a9811440e6864f417506a0c8",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "gallery-chrome",

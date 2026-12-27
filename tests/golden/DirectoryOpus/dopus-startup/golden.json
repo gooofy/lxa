@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.11.96",
  "promoted": "2026-10-18",
+ "ref_sha256": "a589a2e47dcc9d98793be6e53121d8f79aa9f838ca35fc1d4b26db3e87ddab8a",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "dopus-startup",

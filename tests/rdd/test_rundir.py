@@ -14,7 +14,7 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
-from rdd import __main__ as cli, appfiles, backend_ref, golden, rundir, sweep  # noqa: E402
+from rdd import __main__ as cli, appfiles, backend_ref, captures, golden, rundir, sweep  # noqa: E402
 from rdd.scenario import Scenario, ScenarioError  # noqa: E402
 
 HELLO = "app: {sample: Tests/Dos/HelloWorld}\nsteps: [launch, {snapshot: startup}]\n"
@@ -174,9 +174,10 @@ class Keep(Base):
         super().setUp()
         self.gdir = os.path.join(self.d, "golden")
         write(self.gdir, "scenario.yaml", HELLO.encode())
-        write(self.gdir, "golden.json",
-              json.dumps({"app": "x", "scenario": "x", "snapshots": {"startup": {}}}).encode())
         write(self.gdir, "ref/startup/tree.json")
+        write(self.gdir, "golden.json",
+              json.dumps({"app": "x", "scenario": "x", "snapshots": {"startup": {}},
+                          "ref_sha256": captures.checksum(os.path.join(self.gdir, "ref"))}).encode())
 
     def check(self, keep):
         done = argparse.Namespace(stdout="crash")

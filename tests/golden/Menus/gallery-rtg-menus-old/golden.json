@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.13.1",
  "promoted": "2026-11-07",
+ "ref_sha256": "8b9e1f1042431441c684cce488604edaef9e1e1687c29187d5a9f18f68b6b8ca",
  "reference": "AmigaOS 3.1 (KS 40.70), profile rtg",
  "requires_apps": false,
  "scenario": "gallery-rtg-menus-old",

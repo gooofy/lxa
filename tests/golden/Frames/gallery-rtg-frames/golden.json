@@ -4,6 +4,7 @@
  "lxa_version": "0.12.9",
  "note": "rtg profile: residue as in the aga gallery",
  "promoted": "2026-10-18",
+ "ref_sha256": "8e4220696e4761d382d362b4590b72fc94d245cf6fd87d2c2cdef351d2de1c77",
  "reference": "AmigaOS 3.1 (KS 40.70), profile rtg",
  "requires_apps": false,
  "scenario": "gallery-rtg-frames",

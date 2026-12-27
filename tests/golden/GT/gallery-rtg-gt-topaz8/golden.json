@@ -4,6 +4,7 @@
  "lxa_version": "0.12.9",
  "note": "rtg profile: residue as in the aga gallery",
  "promoted": "2026-10-18",
+ "ref_sha256": "4b1a714ff79d61dcfd9b35b79982ab0886b19db5b7a2cd68b86dc45c128b2010",
  "reference": "AmigaOS 3.1 (KS 40.70), profile rtg",
  "requires_apps": false,
  "scenario": "gallery-rtg-gt-topaz8",

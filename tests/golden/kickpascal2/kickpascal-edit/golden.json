@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.14.1",
  "promoted": "2026-12-24",
+ "ref_sha256": "be62f1573187bf0c813cb7e1860ee0225721d183b1db69c0426e7d5a3d400b49",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "kickpascal-edit",

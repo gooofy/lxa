@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.11.26",
  "promoted": "2026-10-04",
+ "ref_sha256": "73bd282126be6f2a8d2bad1c9da3414ac121f2cbf5987624b1a37ca8416972e2",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "gallery-prefs-sys",

@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.11.23",
  "promoted": "2026-10-03",
+ "ref_sha256": "311e02f2080cd3a7bcb1105c12746bd5665e68691709dd8c44e7c5898d6fee71",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "gallery-gt-helvetica13",

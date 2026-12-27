@@ -55,6 +55,9 @@ ALIAS_KEYS = {"dir", "alias_of", "notes"}
 # what the app gallery says about the app (rdd appgallery)
 LICENCE_KEYS = {"name", "stated_in", "demo"}
 GALLERY_KEYS = {"get", "install", "needs", "tested", "faults", "picture"}
+# licences (licence.name) that make a program free even if it is not shown publicly
+FREE_LICENCES = {"MIT", "BSD-2-Clause", "BSD-3-Clause", "GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-only",
+                 "GPL-3.0-or-later", "LGPL-2.1-or-later", "public domain"}
 # fields that change nothing about a run
 SHOWN_ONLY = {"licence", "public", "gallery", "also_called"}
 
@@ -66,6 +69,15 @@ def _is_str_list(v):
 def is_public(m):
     """Whether the app may be shown publicly: only if its manifest says so."""
     return m.get("public") is True
+
+
+def is_free(m):
+    """Whether the app is freely licensed, so that captures of it may be in the
+    repository: it is public, or its manifest names an open source licence and
+    the document that states it (a development version is free, not public)."""
+    licence = m.get("licence")
+    return is_public(m) or (isinstance(licence, dict) and bool(licence.get("stated_in"))
+                            and licence.get("name") in FREE_LICENCES)
 
 
 def _check_shown(m, name):

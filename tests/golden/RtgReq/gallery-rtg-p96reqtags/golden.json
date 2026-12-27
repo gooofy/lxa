@@ -4,6 +4,7 @@
  "lxa_version": "0.12.53",
  "note": "Phase 246 RTG screen mode requesters; menu0 residue: menu title highlight and bar pens on the 8-bit Workbench, Workbench icons (Phase 256)",
  "promoted": "2026-10-18",
+ "ref_sha256": "b728182386968133a17acb62a70f5e0c519b285eab27a394086e47e0671a9b60",
  "reference": "AmigaOS 3.1 (KS 40.70), profile rtg",
  "requires_apps": false,
  "scenario": "gallery-rtg-p96reqtags",

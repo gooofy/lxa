@@ -589,7 +589,9 @@ if(BUILD_GTESTS AND GTEST_FOUND)
 
         # Phase 215: reference goldens (tests/golden/<app>/<scenario>), one
         # test per golden.  Picked up at configure time; a golden is
-        # quarantined via "disabled": {"phase": N} in its golden.json.
+        # quarantined via "disabled": {"phase": N} in its golden.json.  One
+        # whose captures are kept outside of the repository and are not there
+        # (rdd/captures.py, LXA_PRIVATE_GOLDENS) is skipped.
         file(GLOB _golden_jsons CONFIGURE_DEPENDS
             ${CMAKE_SOURCE_DIR}/tests/golden/*/*/golden.json)
         foreach(_gj ${_golden_jsons})

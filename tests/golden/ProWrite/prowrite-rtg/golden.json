@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.15.0",
  "promoted": "2026-12-27",
+ "ref_sha256": "6dfbfc95ab36690a5c6e1c27466aadb2757e866fb99aefe79337cfb757a95e8c",
  "reference": "AmigaOS 3.1 (KS 40.70), profile rtg",
  "requires_apps": true,
  "scenario": "prowrite-rtg",

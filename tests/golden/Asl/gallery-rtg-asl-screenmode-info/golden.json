@@ -4,6 +4,7 @@
  "lxa_version": "0.15.0",
  "note": "rtg profile: residue as in the aga gallery",
  "promoted": "2026-12-27",
+ "ref_sha256": "483d84660d8f564257cd462773be0d46059451af67d06d774e8a8b0754d939ad",
  "reference": "AmigaOS 3.1 (KS 40.70), profile rtg",
  "requires_apps": false,
  "scenario": "gallery-rtg-asl-screenmode-info",

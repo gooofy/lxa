@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.11.17",
  "promoted": "2026-10-03",
+ "ref_sha256": "3d1fdb4cf99cbcd802b0fa0be23a1265e63b93448a15940f7b8f05da292294d2",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "interactive-kp2_test",

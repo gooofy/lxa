@@ -4,6 +4,7 @@
  "lxa_version": "0.12.51",
  "note": "Phase 243 rtg profile; residue owned by 256",
  "promoted": "2026-10-18",
+ "ref_sha256": "b7fe2580ac5dd854a9a80e6aec8a9c0df0730c233ef7e514cf65129d0d0e6570",
  "reference": "AmigaOS 3.1 (KS 40.70), profile rtg",
  "requires_apps": true,
  "scenario": "ppaint-rtg",

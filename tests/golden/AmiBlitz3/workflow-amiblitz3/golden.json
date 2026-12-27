@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.15.0",
  "promoted": "2026-12-27",
+ "ref_sha256": "5a027f62aa27838e47efa9033b87fd5c7f0f0a0fbc3959ccb40aebbcfe76412b",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "workflow-amiblitz3",

@@ -4,6 +4,7 @@
  "lxa_version": "0.11.29",
  "note": "Workbench desktop icons (no LoadWB on lxa)",
  "promoted": "2026-10-09",
+ "ref_sha256": "9cdd140d46ae9b17357d3d36f7a3e8ecbd25e337c6a45309ee284eb5c4dca1b1",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "gallery-asl-screenmode-info",

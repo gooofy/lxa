@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.11.20",
  "promoted": "2026-10-03",
+ "ref_sha256": "ef961c1a7e64b921fa9fb7f68e223eb7148a8dc074c83555325bf710b9c1276b",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "interactive-keymap_unit",

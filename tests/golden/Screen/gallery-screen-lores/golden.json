@@ -3,6 +3,7 @@
  "disabled": null,
  "lxa_version": "0.13.1",
  "promoted": "2026-11-07",
+ "ref_sha256": "8ca1ebf0b85c0677cba9fa925ce964be42d3b7d4838a9bb8da280e3120a4a07d",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "gallery-screen-lores",

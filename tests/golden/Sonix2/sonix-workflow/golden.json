@@ -4,6 +4,7 @@
  "lxa_version": "0.15.0",
  "note": "title bar's last line over a window at 10, depth gadget one line shorter",
  "promoted": "2026-12-26",
+ "ref_sha256": "33e589052c9c4cd358dd4d0c4c83131110bcc1db61d6a11644f08ae4e08a8bf6",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "sonix-workflow",

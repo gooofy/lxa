@@ -4,6 +4,7 @@
  "lxa_version": "0.15.0",
  "note": "Phase 246 RTG screen mode requesters; menu0 residue: Workbench icons (Phase 264)",
  "promoted": "2026-12-27",
+ "ref_sha256": "9ff2a154d518951bb969f0fef96a97dbca492a8cd5a040739831d8ca82c807fd",
  "reference": "AmigaOS 3.1 (KS 40.70), profile rtg",
  "requires_apps": false,
  "scenario": "gallery-rtg-p96req",
