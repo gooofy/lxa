@@ -1,0 +1,44 @@
+ActivateGadget() 1
+ActivateGadget()
+  GM_GOACTIVE: program, layer free, Layer_Info free
+a key
+  GM_HANDLEINPUT: input.device, layer free, Layer_Info free
+ActivateWindow() of another window
+  GM_GOINACTIVE: program, layer free, Layer_Info free
+ActivateWindow()
+  nothing
+a click
+  GM_HITTEST: input.device, layer free, Layer_Info free
+  GM_GOACTIVE: input.device, layer free, Layer_Info free
+the menu button
+  nothing
+RefreshGList()
+  GM_RENDER: program, layer locked, Layer_Info free
+RemoveGList()
+  GM_GOINACTIVE: program, layer free, Layer_Info free
+AddGList()
+  nothing
+layer held, ActivateWindow waits
+layer held, RemoveGList at once
+layer held, AddGList at once
+layer held, SetGadgetAttrs at once
+layer held, RefreshGList waits
+layer held, SetWindowTitles waits
+layer held, ModifyIDCMP at once
+layer held, WindowLimits at once
+layer held, a key for the gadget at once
+then
+  GM_HANDLEINPUT: input.device, layer another's, Layer_Info free
+Layer_Info held, ActivateWindow waits
+Layer_Info held, ActivateGadget at once
+Layer_Info held, RemoveGList at once
+Layer_Info held, AddGList at once
+Layer_Info held, SetGadgetAttrs at once
+Layer_Info held, RefreshGList at once
+Layer_Info held, ModifyIDCMP at once
+Layer_Info held, WindowLimits at once
+Layer_Info held, a key for the gadget at once
+then
+  GM_HANDLEINPUT: input.device, layer free, Layer_Info another's
+CloseWindow()
+  GM_GOINACTIVE: program, layer free, Layer_Info free

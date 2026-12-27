@@ -290,6 +290,24 @@ TEST_P(MenuSessionTest, ScreensWithoutMenus) {
 
 INSTANTIATE_TEST_SUITE_P(Seeds, MenuSessionTest, ::testing::Range(1, 9));
 
+/* A window or gadget goes away while another task is at work with it: one case
+ * after the other, where ScreenStress has them in random order. */
+class CloseBusyTest : public LxaUITest, public ::testing::WithParamInterface<const char *> {};
+
+TEST_P(CloseBusyTest, Case) {
+    int result = RunProgram("SYS:Tests/Intuition/CloseBusy", GetParam(), 60000);
+    std::string output = GetOutput();
+
+    EXPECT_EQ(result, 0) << output;
+    EXPECT_NE(output.find("PASS: the end"), std::string::npos) << output;
+    EXPECT_EQ(output.find("FAIL:"), std::string::npos) << output;
+}
+
+INSTANTIATE_TEST_SUITE_P(Cases, CloseBusyTest,
+    ::testing::Values("string", "inactive", "working", "remove", "input", "lend", "held", "activate", "arrange",
+                      "title", "depth", "requester", "console"),
+    [](const ::testing::TestParamInfo<const char *> &info) { return std::string(info.param); });
+
 TEST_F(IntuitionTest, BOOPSI) { RunIntuitionTest("BOOPSI"); }
 TEST_F(IntuitionTest, BOOPSI_IC) { RunIntuitionTest("BOOPSI_IC"); }
 TEST_F(IntuitionTest, DisplayAlert) { RunIntuitionTest("DisplayAlert"); }

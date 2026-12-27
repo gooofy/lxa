@@ -1,0 +1,36 @@
+GM_GOINACTIVE, CloseWindow waits
+GM_GOINACTIVE, RemoveGList waits
+GM_GOINACTIVE, RemoveGList of another gadget waits
+GM_GOINACTIVE, RectFill at once
+GM_GOACTIVE, CloseWindow waits
+GM_GOACTIVE, RemoveGList waits
+GM_GOACTIVE, RemoveGList of another gadget waits
+GM_GOACTIVE, RectFill at once
+GM_HANDLEINPUT, CloseWindow waits
+GM_HANDLEINPUT, RemoveGList waits
+GM_HANDLEINPUT, RemoveGList of another gadget waits
+GM_HANDLEINPUT, RectFill at once
+GM_RENDER, CloseWindow waits
+GM_RENDER, RemoveGList waits
+GM_RENDER, RemoveGList of another gadget waits
+GM_RENDER, RectFill waits
+GM_GOINACTIVE, the method calls ObtainGIRPort and RectFill: returns
+GM_GOINACTIVE, the method calls SetGadgetAttrs of another gadget: returns
+GM_GOINACTIVE, the method calls RefreshGList of another gadget: returns
+GM_GOINACTIVE, the method calls RectFill in another window: returns
+GM_GOINACTIVE, the method calls WindowToFront: returns
+GM_GOACTIVE, the method calls ObtainGIRPort and RectFill: returns
+GM_GOACTIVE, the method calls SetGadgetAttrs of another gadget: returns
+GM_GOACTIVE, the method calls RefreshGList of another gadget: returns
+GM_GOACTIVE, the method calls RectFill in another window: returns
+GM_GOACTIVE, the method calls WindowToFront: returns
+GM_HANDLEINPUT, the method calls ObtainGIRPort and RectFill: returns
+GM_HANDLEINPUT, the method calls SetGadgetAttrs of another gadget: returns
+GM_HANDLEINPUT, the method calls RefreshGList of another gadget: returns
+GM_HANDLEINPUT, the method calls RectFill in another window: returns
+GM_HANDLEINPUT, the method calls WindowToFront: returns
+GM_RENDER, the method calls ObtainGIRPort and RectFill: returns
+GM_RENDER, the method calls SetGadgetAttrs of another gadget: returns
+GM_RENDER, the method calls RefreshGList of another gadget: returns
+GM_RENDER, the method calls RectFill in another window: returns
+GM_RENDER, the method calls WindowToFront: returns
