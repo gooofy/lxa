@@ -408,26 +408,33 @@ static VOID graphics_color_get(CONST struct ColorMap *cm,
     *b = blue8 * 0x01010101UL;
 }
 
-static ULONG graphics_color_distance(CONST struct ColorMap *cm,
-                                     ULONG r,
-                                     ULONG g,
-                                     ULONG b,
-                                     ULONG index)
+/*
+ * How far a pen's colour is from a wanted one, as AmigaOS 3.1 measures it
+ * (probe graphics/nearpen): the largest gun difference and a half of the
+ * middle one and a quarter of the smallest, here times four.  FindColor()
+ * takes the wanted guns with all their bits, the pen's with 8.
+ */
+static ULONG graphics_color_distance(CONST struct ColorMap *cm, ULONG pen, CONST ULONG want[3], ULONG shift)
 {
-    ULONG cr;
-    ULONG cg;
-    ULONG cb;
-    LONG dr;
-    LONG dg;
-    LONG db;
+    ULONG have[3], max = 0, min = (ULONG)-1, sum = 0;
+    WORD i;
 
-    graphics_color_get(cm, index, &cr, &cg, &cb);
+    graphics_color_get(cm, pen, &have[0], &have[1], &have[2]);
+    for (i = 0; i < 3; i++)
+    {
+        ULONG h = (have[i] & 0xff000000) >> shift;
+        ULONG w = want[i] >> shift;
+        ULONG d = h > w ? h - w : w - h;
 
-    dr = (LONG)((r >> 24) & 0xff) - (LONG)((cr >> 24) & 0xff);
-    dg = (LONG)((g >> 24) & 0xff) - (LONG)((cg >> 24) & 0xff);
-    db = (LONG)((b >> 24) & 0xff) - (LONG)((cb >> 24) & 0xff);
+        if (d > max)
+            max = d;
+        if (d < min)
+            min = d;
+        sum += d;
+    }
 
-    return (ULONG)(dr * dr) + (ULONG)(dg * dg) + (ULONG)(db * db);
+    /* 4 * max + 2 * mid + min */
+    return 2 * (sum + max) - min;
 }
 
 /*
@@ -10691,23 +10698,27 @@ static LONG _graphics_ObtainBestPenA ( register struct GfxBase * GfxBase __asm("
     BOOL good;
     UWORD pen;
     UWORD guard = 0;
+    ULONG want[3];
 
     if (!cm || !cm->PalExtra)
         return -1;
 
+    want[0] = r;
+    want[1] = g;
+    want[2] = b;
     precision = (LONG)GetTagData(OBP_Precision, PRECISION_IMAGE, (struct TagItem *)tags);
     fail_if_bad = GetTagData(OBP_FailIfBad, FALSE, (struct TagItem *)tags);
     pe = cm->PalExtra;
     alloc_list = graphics_palette_alloc_list(pe);
     ObtainSemaphore(&pe->pe_Semaphore);
 
-    /* the closest shared pen (sum of the squared 8 bit differences) */
+    /* the closest shared pen; of equally close ones the last */
     pen = pe->pe_FirstShared;
     while (guard++ < pe->pe_NShared && pen < 256)
     {
-        ULONG distance = graphics_color_distance(cm, r, g, b, pen);
+        ULONG distance = graphics_color_distance(cm, pen, want, 24);
 
-        if (distance < best_distance)
+        if (distance < best_distance || (distance == best_distance && pen > retval))
         {
             best_distance = distance;
             retval = pen;
@@ -10717,10 +10728,9 @@ static LONG _graphics_ObtainBestPenA ( register struct GfxBase * GfxBase __asm("
     }
 
     /*
-     * Is it good enough?  Measured on AmigaOS 3.1 (reference, Phase 222b,
-     * 4400 samples over depths 3-5, 1-31 free pens, all precisions): with
-     * Q = 8 * (precision + pe_SharableColors) / pe_NFree, a pen at squared
-     * distance S is shared when S * 256 <= Q^4; PRECISION_EXACT needs S 0.
+     * Is it good enough?  On AmigaOS 3.1 (probe graphics/nearpen), with
+     * Q = 8 * (precision + pe_SharableColors) / pe_NFree, a pen at distance
+     * D is shared when 4 * D <= Q^2; PRECISION_EXACT needs D 0.
      */
     good = FALSE;
     if (retval != -1)
@@ -10734,8 +10744,8 @@ static LONG _graphics_ObtainBestPenA ( register struct GfxBase * GfxBase __asm("
             LONG num = 8 * (precision + (LONG)pe->pe_SharableColors);
             ULONG q = num > 0 ? (ULONG)num / pe->pe_NFree : 0;
 
-            /* 3 * 255^2 * 256 < 85^4: beyond that every pen is good */
-            good = (q >= 85) || (best_distance * 256 <= q * q * q * q);
+            /* 4 * 7 * 255 < 85^2: beyond that every pen is good */
+            good = (q >= 85) || (best_distance * 4 <= q * q);
         }
     }
 
@@ -11607,6 +11617,7 @@ static LONG _graphics_FindColor ( register struct GfxBase * GfxBase __asm("a6"),
     ULONG best_distance = (ULONG)-1;
     ULONG limit;
     ULONG i;
+    ULONG want[3];
 
     /* GCC m68k inline stubs may use move.w for the maxcolor d-register arg,
      * leaving upper 16 bits with garbage.  Sign-extend from WORD to LONG.
@@ -11633,17 +11644,18 @@ static LONG _graphics_FindColor ( register struct GfxBase * GfxBase __asm("a6"),
             limit = (ULONG)cm->Count - 1;
     }
 
+    /* of equally close pens the last */
+    want[0] = r;
+    want[1] = g;
+    want[2] = b;
     for (i = 0; i <= limit; i++)
     {
-        ULONG distance = graphics_color_distance(cm, r, g, b, i);
+        ULONG distance = graphics_color_distance(cm, i, want, 4);
 
-        if (distance < best_distance)
+        if (distance <= best_distance)
         {
             best_distance = distance;
             best_pen = i;
-
-            if (distance == 0)
-                break;
         }
     }
 

@@ -1,0 +1,37 @@
+depth 2
+SA_LikeWorkbench: free 0, shared 4, PENSHARED, in use 0 1 2 3
+SA_LikeWorkbench, no SA_SharePens: free 0, shared 4, in use 0 1 2 3
+SA_LikeWorkbench, no SA_FullPalette: free 0, shared 4, PENSHARED, in use 0 1 2 3
+SA_LikeWorkbench, SA_Pens: free 0, shared 4, PENSHARED, in use 0 1 2 3
+SA_SharePens: free 2, shared 2, PENSHARED, in use 0 1
+SA_FullPalette: free 0, shared 2, in use 0 1 2 3
+SA_FullPalette, SA_SharePens: free 2, shared 2, PENSHARED, in use 0 1
+SA_FullPalette, SA_SharePens, SA_Pens: free 0, shared 4, PENSHARED, in use 0 1 2 3
+depth 3
+SA_LikeWorkbench: free 2, shared 6, PENSHARED, in use 0 1 2 3 6 7
+SA_LikeWorkbench, no SA_SharePens: free 0, shared 4, in use 0 1 2 3 4 5 6 7
+SA_LikeWorkbench, no SA_FullPalette: free 2, shared 6, PENSHARED, in use 0 1 2 3 6 7
+SA_LikeWorkbench, SA_Pens: free 2, shared 6, PENSHARED, in use 0 1 2 3 6 7
+SA_SharePens: free 6, shared 2, PENSHARED, in use 0 1
+SA_FullPalette: free 0, shared 2, in use 0 1 2 3 4 5 6 7
+SA_FullPalette, SA_SharePens: free 6, shared 2, PENSHARED, in use 0 1
+SA_FullPalette, SA_SharePens, SA_Pens: free 4, shared 4, PENSHARED, in use 0 1 2 3
+depth 4
+SA_LikeWorkbench: free 10, shared 6, PENSHARED, in use 0 1 2 3 14 15
+SA_LikeWorkbench, no SA_SharePens: free 0, shared 4, in use 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+SA_LikeWorkbench, no SA_FullPalette: free 10, shared 6, PENSHARED, in use 0 1 2 3 14 15
+SA_LikeWorkbench, SA_Pens: free 10, shared 6, PENSHARED, in use 0 1 2 3 14 15
+SA_SharePens: free 14, shared 2, PENSHARED, in use 0 1
+SA_FullPalette: free 0, shared 2, in use 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+SA_FullPalette, SA_SharePens: free 14, shared 2, PENSHARED, in use 0 1
+SA_FullPalette, SA_SharePens, SA_Pens: free 12, shared 4, PENSHARED, in use 0 1 2 3
+depth 5
+SA_LikeWorkbench: free 23, shared 9, PENSHARED, in use 0 1 2 3 17 18 19 30 31
+SA_LikeWorkbench, no SA_SharePens: free 0, shared 7, in use 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31
+SA_LikeWorkbench, no SA_FullPalette: free 23, shared 9, PENSHARED, in use 0 1 2 3 17 18 19 30 31
+SA_LikeWorkbench, SA_Pens: free 23, shared 9, PENSHARED, in use 0 1 2 3 17 18 19 30 31
+SA_SharePens: free 27, shared 5, PENSHARED, in use 0 1 17 18 19
+SA_FullPalette: free 0, shared 5, in use 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31
+SA_FullPalette, SA_SharePens: free 27, shared 5, PENSHARED, in use 0 1 17 18 19
+SA_FullPalette, SA_SharePens, SA_Pens: free 25, shared 7, PENSHARED, in use 0 1 2 3 17 18 19
+Workbench: free 0, shared 4, PENSHARED, in use 0 1 2 3

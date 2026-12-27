@@ -755,7 +755,7 @@
   "lib": "intuition",
   "function": "OpenScreenTagList",
   "kind": "partial",
-  "detail": "partial: ignores SA_DClip, SA_Overscan, SA_Colors; SA_ErrorCode only for mode errors (Phase 256)",
+  "detail": "partial: ignores SA_DClip, SA_Overscan; SA_ErrorCode only for mode errors (Phase 256)",
   "file": "src/rom/lxa_intuition.c",
   "symbol": "_intuition_OpenScreenTagList"
  },

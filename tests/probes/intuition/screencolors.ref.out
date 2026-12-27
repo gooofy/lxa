@@ -1,0 +1,41 @@
+depth 2
+no colours: 32 colours; pens 0 1 1 1 1 1 0 0 1 0 1 1; best for yellow 0
+four: 32 colours, 0 0xffffffff 0xffffffff 0xffffffff, 2 0xaaaaaaaa 0xbbbbbbbb 0xcccccccc, 3 0x11111111 0x22222222 0x33333333; pens 0 1 1 1 1 1 0 0 1 0 1 1; best for yellow 0
+sparse, one twice: 32 colours, 1 0x00000000 0xffffffff 0x00000000, 3 0x00000000 0x00000000 0xffffffff; pens 0 1 1 1 1 1 0 0 1 0 1 1; best for yellow 0
+more than 4 bits: 32 colours, 1 0xffffffff 0xf5f5f5f5 0xf0f0f0f0, 17 0x11111111 0x11111111 0x11111111; pens 0 1 1 1 1 1 0 0 1 0 1 1; best for yellow 0
+empty: 32 colours; pens 0 1 1 1 1 1 0 0 1 0 1 1; best for yellow 0
+outside: 32 colours, 1 0x11111111 0x11111111 0x11111111, 2 0x55555555 0x55555555 0x55555555, 9 0xffffffff 0xffffffff 0x00000000, 31 0x22222222 0x22222222 0x22222222; pens 0 1 1 1 1 1 0 0 1 0 1 1; best for yellow 0
+two tables: 32 colours, 0 0xffffffff 0xffffffff 0xffffffff, 2 0xaaaaaaaa 0xbbbbbbbb 0xcccccccc, 3 0x11111111 0x22222222 0x33333333; pens 0 1 1 1 1 1 0 0 1 0 1 1; best for yellow 0
+SA_Colors32: 32 colours, 1 0x12121212 0x9a9a9a9a 0x11111111, 2 0xffffffff 0x80808080 0x00000000; pens 0 1 1 1 1 1 0 0 1 0 1 1; best for yellow 0
+SA_Colors32, runs: 32 colours, 0 0xaaaaaaaa 0xbbbbbbbb 0xcccccccc, 3 0x01010101 0x02020202 0x03030303; pens 0 1 1 1 1 1 0 0 1 0 1 1; best for yellow 0
+SA_Colors, then SA_Colors32: 32 colours, 0 0xffffffff 0xffffffff 0xffffffff, 1 0x12121212 0x9a9a9a9a 0x11111111, 2 0xffffffff 0x80808080 0x00000000, 3 0x11111111 0x22222222 0x33333333; pens 0 1 1 1 1 1 0 0 1 0 1 1; best for yellow 0
+SA_Colors32, then SA_Colors: 32 colours, 0 0xffffffff 0xffffffff 0xffffffff, 1 0x12121212 0x9a9a9a9a 0x11111111, 2 0xffffffff 0x80808080 0x00000000, 3 0x11111111 0x22222222 0x33333333; pens 0 1 1 1 1 1 0 0 1 0 1 1; best for yellow 0
+SA_Pens: 32 colours, 0 0xffffffff 0xffffffff 0xffffffff, 2 0xaaaaaaaa 0xbbbbbbbb 0xcccccccc, 3 0x11111111 0x22222222 0x33333333; pens 0 1 1 2 1 3 1 0 2 1 2 1; best for yellow 0
+SA_Pens of its own: 32 colours, 0 0xffffffff 0xffffffff 0xffffffff, 2 0xaaaaaaaa 0xbbbbbbbb 0xcccccccc, 3 0x11111111 0x22222222 0x33333333; pens 0 1 1 2 1 3 1 0 3 0 1 1; best for yellow 0
+SA_SharePens: 32 colours, 0 0xffffffff 0xffffffff 0xffffffff, 2 0xaaaaaaaa 0xbbbbbbbb 0xcccccccc, 3 0x11111111 0x22222222 0x33333333; pens 0 1 1 1 1 1 0 0 1 0 1 1; best for yellow 0
+ExtNewScreen: 32 colours, 0 0xffffffff 0xffffffff 0xffffffff, 2 0xaaaaaaaa 0xbbbbbbbb 0xcccccccc, 3 0x11111111 0x22222222 0x33333333; pens 0 1 1 1 1 1 0 0 1 0 1 1; best for yellow 0
+ExtNewScreen and a tag: 32 colours, 1 0x00000000 0xffffffff 0x00000000, 3 0x00000000 0x00000000 0xffffffff; pens 0 1 1 1 1 1 0 0 1 0 1 1; best for yellow 0
+depth 3
+four: 32 colours, 0 0xffffffff 0xffffffff 0xffffffff, 2 0xaaaaaaaa 0xbbbbbbbb 0xcccccccc, 3 0x11111111 0x22222222 0x33333333; pens 0 1 1 1 1 1 0 0 1 0 1 1; best for yellow 0
+outside: 32 colours, 1 0x11111111 0x11111111 0x11111111, 2 0x55555555 0x55555555 0x55555555, 9 0xffffffff 0xffffffff 0x00000000, 31 0x22222222 0x22222222 0x22222222; pens 0 1 1 1 1 1 0 0 1 0 1 1; best for yellow 0
+SA_Colors, SA_Colors32 and SA_Pens: 32 colours, 0 0xffffffff 0xffffffff 0xffffffff, 1 0x12121212 0x9a9a9a9a 0x11111111, 2 0xffffffff 0x80808080 0x00000000, 3 0x11111111 0x22222222 0x33333333; pens 0 1 1 2 1 3 1 0 2 1 2 1; best for yellow 2
+SA_SharePens and SA_Pens: 32 colours, 0 0xffffffff 0xffffffff 0xffffffff, 2 0xaaaaaaaa 0xbbbbbbbb 0xcccccccc, 3 0x11111111 0x22222222 0x33333333; pens 0 1 1 2 1 3 1 0 2 1 2 1; best for yellow 0
+depth 4
+four: 32 colours, 0 0xffffffff 0xffffffff 0xffffffff, 2 0xaaaaaaaa 0xbbbbbbbb 0xcccccccc, 3 0x11111111 0x22222222 0x33333333; pens 0 1 1 1 1 1 0 0 1 0 1 1; best for yellow 0
+outside: 32 colours, 1 0x11111111 0x11111111 0x11111111, 2 0x55555555 0x55555555 0x55555555, 9 0xffffffff 0xffffffff 0x00000000, 31 0x22222222 0x22222222 0x22222222; pens 0 1 1 1 1 1 0 0 1 0 1 1; best for yellow 0
+SA_Colors, SA_Colors32 and SA_Pens: 32 colours, 0 0xffffffff 0xffffffff 0xffffffff, 1 0x12121212 0x9a9a9a9a 0x11111111, 2 0xffffffff 0x80808080 0x00000000, 3 0x11111111 0x22222222 0x33333333; pens 0 1 1 2 1 3 1 0 2 1 2 1; best for yellow 2
+SA_SharePens and SA_Pens: 32 colours, 0 0xffffffff 0xffffffff 0xffffffff, 2 0xaaaaaaaa 0xbbbbbbbb 0xcccccccc, 3 0x11111111 0x22222222 0x33333333; pens 0 1 1 2 1 3 1 0 2 1 2 1; best for yellow 15
+depth 5
+four: 32 colours, 0 0xffffffff 0xffffffff 0xffffffff, 2 0xaaaaaaaa 0xbbbbbbbb 0xcccccccc, 3 0x11111111 0x22222222 0x33333333; pens 0 1 1 1 1 1 0 0 1 0 1 1; best for yellow 19
+outside: 32 colours, 1 0x11111111 0x11111111 0x11111111, 2 0x55555555 0x55555555 0x55555555, 9 0xffffffff 0xffffffff 0x00000000, 31 0x22222222 0x22222222 0x22222222; pens 0 1 1 1 1 1 0 0 1 0 1 1; best for yellow 19
+SA_Colors, SA_Colors32 and SA_Pens: 32 colours, 0 0xffffffff 0xffffffff 0xffffffff, 1 0x12121212 0x9a9a9a9a 0x11111111, 2 0xffffffff 0x80808080 0x00000000, 3 0x11111111 0x22222222 0x33333333; pens 0 1 1 2 1 3 1 0 2 1 2 1; best for yellow 2
+SA_SharePens and SA_Pens: 32 colours, 0 0xffffffff 0xffffffff 0xffffffff, 2 0xaaaaaaaa 0xbbbbbbbb 0xcccccccc, 3 0x11111111 0x22222222 0x33333333; pens 0 1 1 2 1 3 1 0 2 1 2 1; best for yellow 31
+depth 6
+four: 64 colours, 0 0xffffffff 0xffffffff 0xffffffff, 2 0xaaaaaaaa 0xbbbbbbbb 0xcccccccc, 3 0x11111111 0x22222222 0x33333333; pens 0 1 1 1 1 1 0 0 1 0 1 1; best for yellow 19
+outside: 64 colours, 1 0x11111111 0x11111111 0x11111111, 2 0x55555555 0x55555555 0x55555555, 9 0xffffffff 0xffffffff 0x00000000, 31 0x22222222 0x22222222 0x22222222; pens 0 1 1 1 1 1 0 0 1 0 1 1; best for yellow 19
+SA_Colors, SA_Colors32 and SA_Pens: 64 colours, 0 0xffffffff 0xffffffff 0xffffffff, 1 0x12121212 0x9a9a9a9a 0x11111111, 2 0xffffffff 0x80808080 0x00000000, 3 0x11111111 0x22222222 0x33333333; pens 0 1 1 2 1 3 1 0 2 1 2 1; best for yellow 2
+SA_SharePens and SA_Pens: 64 colours, 0 0xffffffff 0xffffffff 0xffffffff, 2 0xaaaaaaaa 0xbbbbbbbb 0xcccccccc, 3 0x11111111 0x22222222 0x33333333; pens 0 1 1 2 1 3 1 0 2 1 2 1; best for yellow 63
+depth 3
+SA_FullPalette: 32 colours, 0 0xffffffff 0xffffffff 0xffffffff, 2 0xaaaaaaaa 0xbbbbbbbb 0xcccccccc, 3 0x11111111 0x22222222 0x33333333; pens 0 1 1 1 1 1 0 0 1 0 1 1; best for yellow 0
+depth 3
+SA_LikeWorkbench: 32 colours, 0 0xffffffff 0xffffffff 0xffffffff, 2 0xaaaaaaaa 0xbbbbbbbb 0xcccccccc, 3 0x11111111 0x22222222 0x33333333; pens 0 1 1 2 1 3 1 0 2 1 2 1; best for yellow 7

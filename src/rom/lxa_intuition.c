@@ -1080,8 +1080,8 @@ static VOID _intuition_set_screen_color(struct Screen *screen, ULONG index, cons
 }
 
 /* The preferences colours of a screen (AmigaOS 3.1 reference): colours 0-3
- * on every screen, the pointer colours 17-19 on screens of 32 colours or
- * more, and on the Workbench (SA_FullPalette) colours 4-7 as the last four
+ * and the pointer colours 17-19 on every screen, whatever its depth
+ * (probe intuition/screenpalette), and on the Workbench (SA_FullPalette) colours 4-7 as the last four
  * colours of a palette of 8 or more. */
 static VOID _intuition_apply_pref_colors(struct Screen *screen, BOOL full_palette)
 {
@@ -1092,14 +1092,13 @@ static VOID _intuition_apply_pref_colors(struct Screen *screen, BOOL full_palett
     if (!screen->ViewPort.ColorMap)
         return;
     ncolors = 1UL << screen->BitMap.Depth;
-    for (i = 0; i < 4 && i < ncolors; i++)
+    for (i = 0; i < 4; i++)
         _intuition_set_screen_color(screen, i, base->PrefColors[i]);
     if (full_palette && ncolors >= 8)
         for (i = 0; i < 4; i++)
             _intuition_set_screen_color(screen, ncolors - 4 + i, base->PrefColors[4 + i]);
-    if (ncolors >= 32)
-        for (i = 0; i < 3; i++)
-            _intuition_set_screen_color(screen, 17 + i, base->PrefColors[8 + i]);
+    for (i = 0; i < 3; i++)
+        _intuition_set_screen_color(screen, 17 + i, base->PrefColors[8 + i]);
 }
 
 static struct Screen *_intuition_find_workbench_screen(struct IntuitionBase *IntuitionBase);
@@ -10277,10 +10276,11 @@ static BOOL g_opening_workbench_screen = FALSE;
  * Intuition attaches one to every screen, obtains the pens its DrawInfo
  * uses as shared pens (in pen order), and - unless the screen is PENSHARED
  * (SA_SharePens) - every other pen of the screen exclusively, so that
- * ObtainBestPenA() only shares the DrawInfo pens.  Called once the screen's
- * pens are final.
+ * ObtainBestPenA() only shares the DrawInfo pens.  The Workbench, and a
+ * screen like it that shares its pens, has the last two pens shared too
+ * (probe intuition/sharedpens).  Called once the screen's pens are final.
  */
-static void _intuition_setup_palextra(struct Screen *screen)
+static void _intuition_setup_palextra(struct Screen *screen, BOOL workbench)
 {
     struct ColorMap *cm = screen->ViewPort.ColorMap;
     const UWORD *pens = _intuition_screen_pens(screen);
@@ -10301,6 +10301,8 @@ static void _intuition_setup_palextra(struct Screen *screen)
      * (AmigaOS 3.1, probe graphics/rgb32) */
     if (ncol >= 32)
         used[17] = used[18] = used[19] = 1;
+    if (workbench && ncol >= 4)
+        used[ncol - 1] = used[ncol - 2] = 1;
     for (p = 0; p < ncol; p++)
         if (used[p])
             ObtainPen(cm, p, 0, 0, 0, PENF_NO_SETCOLOR);
@@ -10821,9 +10823,10 @@ struct Screen * _intuition_OpenScreen ( register struct IntuitionBase * Intuitio
 
     _create_screen_sys_gadgets(screen);
 
-    /* OpenScreenTagList() does this once SA_Pens/SA_SharePens are applied */
-    if (!g_screen_from_tags)
-        _intuition_setup_palextra(screen);
+    /* OpenScreenTagList() and OpenWorkBench() do this once the screen has
+     * its pens and flags */
+    if (!g_screen_from_tags && !g_opening_workbench_screen)
+        _intuition_setup_palextra(screen, FALSE);
 
     if (screen->Flags & SHOWTITLE)
         _render_screen_title_bar(screen);
@@ -12171,6 +12174,7 @@ ULONG _intuition_OpenWorkBench ( register struct IntuitionBase * IntuitionBase _
         stale_pub = _intuition_find_pubscreen_by_screen(base, wbscreen);
         if (stale_pub)
             ((struct LXAPubScreenNode *)stale_pub)->default_font = TRUE;
+        _intuition_setup_palextra(wbscreen, TRUE);
         _render_screen_title_bar(wbscreen);
 
         DPRINTF (LOG_DEBUG, "_intuition: OpenWorkBench() - opened at 0x%08lx, Width=%d Height=%d\n", 
@@ -16544,11 +16548,19 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
     return win;
 }
 
+/* what a tag says that counts once: in the tag list, else in the Extension */
+static ULONG _screen_tag(const struct TagItem *const lists[2], Tag tag)
+{
+    ULONG v = GetTagData(tag, 0, (struct TagItem *)lists[1]);
+
+    return v ? v : GetTagData(tag, 0, (struct TagItem *)lists[0]);
+}
+
 struct Screen * _intuition_OpenScreenTagList ( register struct IntuitionBase * IntuitionBase __asm("a6"),
                                                         register const struct NewScreen * newScreen __asm("a0"),
                                                         register const struct TagItem * tagList __asm("a1"))
 {
-    LXA_UNIMPLEMENTED("intuition", "OpenScreenTagList", "partial: ignores SA_DClip, SA_Overscan, SA_Colors; SA_ErrorCode only for mode errors (Phase 256)");
+    LXA_UNIMPLEMENTED("intuition", "OpenScreenTagList", "partial: ignores SA_DClip, SA_Overscan; SA_ErrorCode only for mode errors (Phase 256)");
 
     struct NewScreen ns;
     struct TagItem *tstate;
@@ -16722,10 +16734,9 @@ struct Screen * _intuition_OpenScreenTagList ( register struct IntuitionBase * I
                     DPRINTF(LOG_DEBUG, "_intuition: OpenScreenTagList() storing pub signal tag 0x%08lx\n",
                             tag->ti_Tag);
                     break;
+                case SA_Colors:
                 case SA_Colors32:
-                    /* SA_Colors32 handled after screen is open */
-                    DPRINTF(LOG_DEBUG, "_intuition: OpenScreenTagList() SA_Colors32=0x%08lx\n",
-                            (ULONG)tag->ti_Data);
+                    /* handled after screen is open */
                     break;
                 case SA_SysFont:
                     sys_font = (BYTE)tag->ti_Data;
@@ -16740,7 +16751,6 @@ struct Screen * _intuition_OpenScreenTagList ( register struct IntuitionBase * I
                     break;
                 case SA_DClip:
                 case SA_Overscan:
-                case SA_Colors:
                     DPRINTF(LOG_DEBUG, "_intuition: OpenScreenTagList() ignoring tag 0x%08lx (not yet implemented)\n",
                             tag->ti_Tag);
                     break;
@@ -16851,7 +16861,6 @@ struct Screen * _intuition_OpenScreenTagList ( register struct IntuitionBase * I
         struct PubScreenNode *pub_node;
         const UWORD *sa_pens = NULL;
         const char *sa_pub_name = NULL;
-        const ULONG *sa_colors32 = NULL;
         APTR sa_pub_task = NULL;
         BYTE sa_pub_sig = -1;
 
@@ -16879,9 +16888,6 @@ struct Screen * _intuition_OpenScreenTagList ( register struct IntuitionBase * I
                     break;
                 case SA_PubSig:
                     sa_pub_sig = (BYTE)tag->ti_Data;
-                    break;
-                case SA_Colors32:
-                    sa_colors32 = (const ULONG *)tag->ti_Data;
                     break;
                 default:
                     break;
@@ -16967,47 +16973,28 @@ struct Screen * _intuition_OpenScreenTagList ( register struct IntuitionBase * I
                 lxa_pub->pub.psn_SigBit = (UBYTE)sa_pub_sig;
         }
 
-        /* Apply SA_Colors32: load a palette from a LoadRGB32-style array.
-         * Format: { numcolors_high16 | first_color_low16,
-         *           r32, g32, b32, r32, g32, b32, ..., 0 }
-         */
-        if (sa_colors32 && screen->ViewPort.ColorMap)
+        /* SA_Colors first, over the default palette, then SA_Colors32,
+         * whatever the order of the tags; of two tables the first counts, one
+         * among the tags before one in the ExtNewScreen's Extension (probe
+         * intuition/screencolors) */
+        if (screen->ViewPort.ColorMap)
         {
-            ULONG display_handle = (ULONG)screen->ExtData;
-            const ULONG *ptr = sa_colors32;
+            struct ViewPort *vp = &screen->ViewPort;
+            const struct ColorSpec *cs = (const struct ColorSpec *)_screen_tag(tag_lists, SA_Colors);
+            const ULONG *rgb32 = (const ULONG *)_screen_tag(tag_lists, SA_Colors32);
 
-            while (*ptr != 0)
-            {
-                UWORD num_colors = (UWORD)(*ptr >> 16);
-                UWORD first_color = (UWORD)(*ptr & 0xFFFF);
-
-                ptr++;  /* skip header word */
-
-                for (UWORD c = 0; c < num_colors; c++)
-                {
-                    UWORD color_index = first_color + c;
-                    UBYTE r8 = (UBYTE)(ptr[0] >> 24);
-                    UBYTE g8 = (UBYTE)(ptr[1] >> 24);
-                    UBYTE b8 = (UBYTE)(ptr[2] >> 24);
-                    ULONG rgb24 = ((ULONG)r8 << 16) | ((ULONG)g8 << 8) | (ULONG)b8;
-                    UBYTE r4 = r8 >> 4;
-                    UBYTE g4 = g8 >> 4;
-                    UBYTE b4 = b8 >> 4;
-
-                    SetRGB4CM(screen->ViewPort.ColorMap, color_index, r4, g4, b4);
-
-                    if (display_handle)
-                        emucall3(EMU_CALL_GFX_SET_COLOR, display_handle, color_index, rgb24);
-
-                    ptr += 3;
-                }
-            }
-
-            DPRINTF(LOG_DEBUG, "_intuition: OpenScreenTagList() applied SA_Colors32 palette\n");
+            for (; cs && cs->ColorIndex != -1; cs++)
+                if (cs->ColorIndex >= 0 && cs->ColorIndex < (LONG)vp->ColorMap->Count)
+                    /* a gun of more than 4 bits runs into its upper half */
+                    SetRGB32(vp, cs->ColorIndex, (ULONG)(cs->Red | cs->Red << 4) << 24,
+                             (ULONG)(cs->Green | cs->Green << 4) << 24,
+                             (ULONG)(cs->Blue | cs->Blue << 4) << 24);
+            if (rgb32)
+                LoadRGB32(vp, rgb32);
         }
     }
 
-    _intuition_setup_palextra(screen);
+    _intuition_setup_palextra(screen, like_wb && share_pens);
 
     return screen;
 }
