@@ -5,6 +5,6 @@ steps:
   - launch
   - wait_window: {title: "Untitled", timeout: 30000}
   - frames: 100
-  - type: "; Sum of the numbers from 1 to 100\n\nstart\tmoveq\t#100,d0\n\tmoveq\t#0,d1\nloop\tadd.l\td0,d1\n\tsubq.l\t#1,d0\n\tbne.s\tloop\n\trts\n"
+  - type: "; Sum of the numbers from 1 to 100\n\nstart\tmoveq\t#100,d0\n\tmoveq\t#0,d1\n\bloop\tadd.l\td0,d1\n\tsubq.l\t#1,d0\nbne.s\tloop\nrts\n"
   - frames: 100
   - snapshot: picture
