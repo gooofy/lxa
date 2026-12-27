@@ -42,6 +42,7 @@ that the scenario needs, or the private captures not installed).
 """
 
 import datetime
+import glob
 import json
 import os
 import re
@@ -56,6 +57,10 @@ from rdd.scenario import APPS_DIR, ROOT, Scenario
 
 GOLDEN_ROOT = os.path.join(ROOT, "tests", "golden")
 BUNDLE_FILES = None   # copy the whole bundle directory
+
+
+class PromoteRefused(RuntimeError):
+    """promote would lose captures or has no place for them."""
 
 
 def app_name(scn):
@@ -97,21 +102,23 @@ def promote(scenario_path, run_dir, phase, root=GOLDEN_ROOT, reason=None):
     if os.path.exists(os.path.join(gdir, "golden.json")):
         with open(os.path.join(gdir, "golden.json")) as f:
             old = json.load(f)
+    ref = os.path.join(captures.private_root(), app_name(scn), scn.name, "ref")
+    left = (glob.glob(glob.escape(os.path.join(os.path.dirname(gdir), captures.PROMOTE + scn.name)) + "-*") +
+            glob.glob(glob.escape(os.path.join(os.path.dirname(ref), captures.PROMOTE)) + "*"))
+    if left:
+        raise PromoteRefused(_left_over(left[0]))
     # build the new golden beside the old one: a failure leaves that untouched
-    new = os.path.join(os.path.dirname(gdir), ".promote-%s-%d" % (scn.name, os.getpid()))
-    shutil.rmtree(new, ignore_errors=True)
+    new = os.path.join(os.path.dirname(gdir), "%s%s-%d" % (captures.PROMOTE, scn.name, os.getpid()))
     new_ref = None
     try:
         os.makedirs(new)
         shutil.copyfile(scn.path, os.path.join(new, "scenario.yaml"))
         swaps = [(new, gdir)]
         if captures.keeps_outside(new):
-            problem = captures.private_root_problem()
+            problem = captures.promote_problem(app_name(scn), scn.name)
             if problem:
-                raise RuntimeError(problem)
-            ref = os.path.join(captures.private_root(), app_name(scn), scn.name, "ref")
-            new_ref = os.path.join(os.path.dirname(ref), ".promote-%d" % os.getpid())
-            shutil.rmtree(new_ref, ignore_errors=True)
+                raise PromoteRefused(problem)
+            new_ref = os.path.join(os.path.dirname(ref), "%s%d" % (captures.PROMOTE, os.getpid()))
             swaps.insert(0, (new_ref, ref))
         _build_golden(scn, sdir, ref_res, old, new, new_ref or os.path.join(new, "ref"), phase, reason)
         _put_in_place(swaps)
@@ -121,23 +128,27 @@ def promote(scenario_path, run_dir, phase, root=GOLDEN_ROOT, reason=None):
     return gdir
 
 
+def _left_over(path):
+    return ("%s is left over from an interrupted promote and may be the only copy of the old captures: "
+            "look what is missing beside it, move that back, then delete it" % path)
+
+
 def _put_in_place(swaps):
-    """Rename every (new, place) pair; if one fails, all places are as before."""
-    done = []
+    """Rename every (new, place) pair; if one fails or the user interrupts, all
+    places are as before."""
     try:
         for new, place in swaps:
             if os.path.exists(place):
                 os.rename(place, new + "-old")
-            done.append((new, place))
             os.rename(new, place)
-    except OSError:
-        for new, place in done:
-            if os.path.exists(place):
+    except BaseException:       # Ctrl-C, too: what is on the disk says how far it got
+        for new, place in swaps:
+            if not os.path.exists(new):
                 os.rename(place, new)
             if os.path.exists(new + "-old"):
                 os.rename(new + "-old", place)
         raise
-    for new, _ in done:
+    for new, _ in swaps:
         shutil.rmtree(new + "-old", ignore_errors=True)
 
 
@@ -352,14 +363,22 @@ def all_goldens(root=GOLDEN_ROOT):
 
 
 def lint(root=GOLDEN_ROOT, roadmap=os.path.join(ROOT, "roadmap.md")):
-    """Every golden is well-formed, every phase it names is scheduled, and no
-    captures that are kept outside of the repository are in it."""
+    """Every golden is well-formed, every phase it names is scheduled, no
+    captures that are kept outside of the repository are in it, and those that
+    are here are complete and known to git."""
     with open(roadmap) as f:
         phases = set(re.findall(r"^### Phase (\d+)", f.read(), re.M))
     problems = ["%s: must not be in the repository: captures of programs that are not freely licensed belong "
                 "to %s, the others into ref/" % (f, captures.private_root()) for f in captures.strays(root)]
+    problems += [_left_over(p) for p in captures.left_overs(root)]
+    problems += captures.untracked(os.path.dirname(os.path.dirname(root)), root)
+    private = captures.private_root()
     if captures.private_root_problem():
         problems.append(captures.private_root_problem())
+    elif os.path.isdir(private):
+        problems += [_left_over(p) for p in captures.left_overs(private)]
+        problems += captures.untracked(private, private)
+        problems += captures.incomplete(root, all_goldens(root))
     for d in all_goldens(root):
         with open(os.path.join(d, "golden.json")) as f:
             g = json.load(f)

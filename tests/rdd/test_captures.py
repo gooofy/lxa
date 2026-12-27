@@ -30,6 +30,11 @@ def put(path, text):
     return path
 
 
+def git(where, *args):
+    subprocess.run(["git", "-C", where, "-c", "user.name=x", "-c", "user.email=x", *args], check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 class Licence(unittest.TestCase):
     def test_what_counts_as_free(self):
         for name, free in (("Paid", False), ("Open", True), ("Shown", True), ("Silent", False)):
@@ -67,6 +72,11 @@ class Place(unittest.TestCase):
             os.environ["LXA_PRIVATE_GOLDENS"] = self.d
             self.assertEqual(captures.private_root(), self.d)
             self.assertIsNone(captures.private_root_problem())
+            self.addCleanup(os.chdir, os.getcwd())
+            os.chdir(self.d)
+            os.environ["LXA_PRIVATE_GOLDENS"] = "../elsewhere"      # from the main checkout, not from here
+            self.assertEqual(captures.private_root(),
+                             os.path.join(os.path.dirname(captures.main_checkout()), "elsewhere"))
             os.environ["LXA_PRIVATE_GOLDENS"] = os.path.join(ROOT, "tests", "golden")
             self.assertIn("inside the repository", captures.private_root_problem())
 
@@ -75,7 +85,9 @@ class Private(unittest.TestCase):
     def setUp(self):
         self.d = os.path.realpath(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.d)
-        self.root, self.priv = os.path.join(self.d, "golden"), os.path.join(self.d, "private")
+        self.root, self.priv = os.path.join(self.d, "repo", "tests", "golden"), os.path.join(self.d, "private")
+        os.makedirs(self.priv)
+        git(self.priv, "init", "-q")
         meta, apps = os.path.join(self.d, "meta"), os.path.join(self.d, "apps")
         for name, licence in LICENCES.items():
             put(os.path.join(meta, name + ".json"), json.dumps({"dir": name, "executable": "x", **licence}))
@@ -88,6 +100,10 @@ class Private(unittest.TestCase):
             make_bundle(self.d, side, bytes([0] * 512))
         put(os.path.join(self.d, "run", "s", "ref", "result.json"), '{"ok": true, "snapshots": ["startup"]}')
         self.roadmap = put(os.path.join(self.d, "roadmap.md"), "### Phase 223 x\n")
+
+    def commit(self):
+        git(self.priv, "add", "-A", "-f")
+        git(self.priv, "commit", "-q", "--allow-empty", "-m", "x")
 
     def promote(self, app, phase=223):
         if app == "sample":
@@ -116,21 +132,26 @@ class Private(unittest.TestCase):
             with open(os.path.join(gdir, "golden.json")) as f:
                 self.assertEqual(json.load(f)["ref_sha256"], captures.checksum(ref))
             self.assertEqual(self.check(gdir), ("run", ""))
-        self.assertEqual(sorted(os.listdir(self.priv)), ["Paid", "Silent"])
+        self.assertEqual(sorted(os.listdir(self.priv)), [".git", "Paid", "Silent"])
+        self.commit()
         self.assertEqual(self.lint(), [])
 
     def test_promote_again_replaces_and_leaves_nothing_behind(self):
         gdir = self.promote("Paid")
         put(os.path.join(captures.ref_dir(gdir), "old"), "x")
         put(os.path.join(gdir, "ref", "old"), "x")
+        self.commit()
         self.promote("Paid")
+        self.commit()
         self.assertEqual(os.listdir(os.path.join(self.priv, "Paid", "s")), ["ref"])
         self.assertEqual(os.listdir(captures.ref_dir(gdir)), ["startup"])
         self.assertEqual(self.lint(), [])
 
     def test_a_failed_promote_changes_neither_place(self):
         gdir = self.promote("Paid")
-        before = {p: captures.checksum(p) for p in (self.root, self.priv)}
+        self.commit()
+        paid = os.path.join(self.priv, "Paid")
+        before = {p: captures.checksum(p) for p in (self.root, paid)}
         rename = os.rename
 
         def last_step_fails(src, dst):
@@ -143,7 +164,7 @@ class Private(unittest.TestCase):
         shutil.rmtree(os.path.join(self.d, "run", "s", "lxa", "startup"))
         with self.assertRaisesRegex(RuntimeError, "no lxa bundle"):
             self.promote("Paid")
-        self.assertEqual({p: captures.checksum(p) for p in (self.root, self.priv)}, before)
+        self.assertEqual({p: captures.checksum(p) for p in (self.root, paid)}, before)
         self.assertEqual(os.listdir(os.path.join(self.priv, "Paid", "s")), ["ref"])
 
     def test_promote_says_that_a_commit_is_due(self):
@@ -182,7 +203,9 @@ class Private(unittest.TestCase):
         for change in (lambda ref: put(os.path.join(ref, "startup", "stdout.txt"), "other"),
                        lambda ref: put(os.path.join(ref, "more", "x"), ""),
                        lambda ref: shutil.rmtree(os.path.join(ref, "startup"))):
+            self.commit()
             self.promote("Paid")
+            self.commit()
             change(captures.ref_dir(gdir))
             rc, out = self.check(gdir)
             self.assertEqual(rc, 1)
@@ -191,7 +214,7 @@ class Private(unittest.TestCase):
 
     def test_missing_captures_of_a_free_program_fail(self):
         gdir = self.promote("Open")
-        shutil.rmtree(os.path.join(gdir, "ref"))
+        shutil.rmtree(os.path.join(gdir, "ref"))        # nothing private is needed for this
         self.assertEqual(self.check(gdir)[0], 1)
         self.assertTrue(any("missing" in p for p in self.lint()))
 
@@ -216,6 +239,189 @@ class Private(unittest.TestCase):
         rundir.create(os.path.join(self.priv, "Paid", "s", "marked"))
         with self.assertRaisesRegex(rundir.UnsafeOutput, "golden"):
             rundir.check_marked(os.path.join(self.priv, "Paid", "s", "marked"))
+
+    # -- an interrupted promote
+
+    def state(self):
+        """{path: content} of both places, hidden directories included, without .git"""
+        out = {}
+        for place in (self.root, self.priv):
+            for top, dirs, files in os.walk(place):
+                dirs[:] = [d for d in dirs if d != ".git"]
+                for d in dirs:
+                    out[os.path.join(top, d)] = None
+                for name in files:
+                    with open(os.path.join(top, name), "rb") as f:
+                        out[os.path.join(top, name)] = f.read()
+        return out
+
+    def test_ctrl_c_at_any_rename_restores_both_places(self):
+        for app in ("Paid", "Open"):
+            self.promote(app)
+            self.commit()
+            put(os.path.join(self.d, "run", "s", "ref", "startup", "stdout.txt"), "new " + app)
+            before, rename = self.state(), os.rename
+            steps = 4 if app == "Paid" else 2
+            for stop in range(steps):
+                for after in (False, True):
+                    calls = []
+
+                    def interrupted(src, dst, calls=calls, stop=stop, after=after):
+                        calls.append(dst)
+                        if len(calls) == stop + 1 and not after:
+                            raise KeyboardInterrupt
+                        rename(src, dst)
+                        if len(calls) == stop + 1:
+                            raise KeyboardInterrupt
+                    with mock.patch.object(golden.os, "rename", interrupted), self.assertRaises(KeyboardInterrupt):
+                        self.promote(app)
+                    self.assertEqual(self.state(), before, (app, stop, after))
+            self.promote(app)
+            self.assertNotEqual(self.state(), before)
+
+    def test_ctrl_c_in_a_first_promote_leaves_nothing(self):
+        rename = os.rename
+
+        def interrupted(src, dst):
+            if dst.startswith(self.root):
+                raise KeyboardInterrupt
+            rename(src, dst)
+        with mock.patch.object(golden.os, "rename", interrupted), self.assertRaises(KeyboardInterrupt):
+            self.promote("Paid")
+        self.assertEqual([p for p, content in self.state().items() if content is not None], [])
+
+    def test_left_overs_are_reported_and_kept(self):
+        self.promote("Paid")
+        self.commit()
+        public = put(os.path.join(self.root, "Paid", ".promote-s-1", "golden.json"), "{}")
+        put(os.path.join(self.priv, "Paid", "s", ".promote-1-old", "startup", "screen.png"), "the only copy")
+        before = self.state()
+        text = [p for p in self.lint() if "interrupted promote" in p]
+        self.assertEqual(len(text), 2, text)
+        with self.assertRaisesRegex(RuntimeError, "interrupted promote"):
+            self.promote("Paid")
+        self.assertEqual(self.state(), before)
+        shutil.rmtree(os.path.dirname(public))
+        with self.assertRaisesRegex(RuntimeError, "promote-1-old"):
+            self.promote("Paid")
+
+    # -- the state of the private place
+
+    def test_promote_needs_a_git_repository_there(self):
+        for place in ("none", os.path.join("private", "inner")):    # missing; a directory of another repository
+            where = os.path.join(self.d, place)
+            with mock.patch.dict(os.environ, LXA_PRIVATE_GOLDENS=where):
+                with self.assertRaisesRegex(RuntimeError, "not a git repository.*git init"):
+                    self.promote("Paid")
+                self.promote("Open")
+            self.assertFalse(os.path.exists(where))
+        self.assertFalse(os.path.exists(os.path.join(self.root, "Paid", "s")))
+
+    def test_promote_overwrites_nothing_that_is_not_committed(self):
+        gdir = self.promote("Paid")
+        shot = os.path.join(captures.ref_dir(gdir), "startup", "screen.png")
+        for prepare in (lambda: None, lambda: git(self.priv, "add", "-A"),
+                        lambda: (self.commit(), put(shot, "changed")),
+                        lambda: (self.commit(), put(os.path.join(self.priv, ".gitignore"), "*.log\n"), self.commit(),
+                                 put(shot + ".log", "ignored"))):
+            prepare()
+            before = self.state()
+            with self.assertRaisesRegex(RuntimeError, "not committed"):
+                self.promote("Paid")
+            self.assertEqual(self.state(), before)
+        self.commit()
+        put(os.path.join(self.priv, "Silent", "s", "ref", "x"), "of another golden")
+        self.promote("Paid")
+
+    def test_the_command_exits_2_with_the_message(self):
+        scn = put(os.path.join(self.d, "s.yaml"), "name: s\napp: {manifest: Paid}\nsteps: [launch]\n")
+        with mock.patch.dict(os.environ, LXA_PRIVATE_GOLDENS=os.path.join(self.d, "none")), \
+                mock.patch.object(golden.promote, "__defaults__", (self.root, None)), \
+                mock.patch.object(sys, "argv", ["rdd", "promote", scn, "--phase", "223", "--run",
+                                                os.path.join(self.d, "run")]), \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(cli.main(), 2)
+        self.assertRegex(err.getvalue(), "^rdd: .*git init .*/none\n$")
+
+    def test_git_variables_of_a_hook_do_not_matter(self):
+        with mock.patch.dict(os.environ, GIT_DIR=os.path.join(self.d, "nowhere")):
+            self.promote("Paid")
+
+    # -- both places are complete
+
+    def test_lint_compares_what_is_there(self):
+        for app in ("Paid", "Silent", "Open"):
+            self.promote(app)
+        self.commit()
+        self.assertEqual(self.lint(), [])
+        shutil.rmtree(os.path.join(self.priv, "Silent"))
+        put(os.path.join(self.priv, "Gone", "s", "ref", "startup", "screen.png"), "x")
+        put(os.path.join(self.priv, "Open", "s", "ref", "startup", "screen.png"), "x")
+        self.commit()
+        problems = self.lint()
+        self.assertEqual(len(problems), 3, problems)
+        self.assertRegex(problems[0], "^Silent/s: no reference captures")
+        self.assertRegex(problems[1], "^Gone/s: .*no golden")
+        self.assertRegex(problems[2], "^Open/s: .*no golden")
+
+    def test_an_empty_or_missing_place_passes(self):
+        self.promote("Paid")
+        for place in (os.path.join(self.d, "none"), os.path.join(self.d, "empty")):
+            with mock.patch.dict(os.environ, LXA_PRIVATE_GOLDENS=place):
+                self.assertEqual(self.lint(), [])
+                os.makedirs(place)
+                git(place, "init", "-q")
+                self.assertEqual(self.lint(), [])
+
+    # -- files git does not have
+
+    def ignore_png(self, place):
+        put(os.path.join(place, ".gitignore"), "*.png\n")
+
+    def test_promote_names_files_that_git_ignores(self):
+        repo = os.path.join(self.d, "repo")
+        os.makedirs(repo)
+        git(repo, "init", "-q")
+        for app, place in (("Paid", self.priv), ("Open", repo)):
+            self.ignore_png(place)
+            scn = put(os.path.join(self.d, "s.yaml"),
+                      "name: s\napp: {manifest: %s}\nsteps: [launch, {snapshot: startup}]\n" % app)
+            promote = golden.promote
+            with mock.patch.object(golden, "promote", side_effect=lambda *a, **k: promote(*a, root=self.root, **k)), \
+                    contextlib.redirect_stdout(io.StringIO()) as out:
+                cli.cmd_promote(mock.Mock(scenarios=[scn], run=os.path.join(self.d, "run"), phase=223, note=None))
+            self.assertIn("startup/screen.png", out.getvalue())
+            self.assertIn("git add -f", out.getvalue())
+            self.assertNotIn("tree.json", out.getvalue())
+
+    def test_lint_finds_captures_that_git_does_not_track(self):
+        repo = os.path.join(self.d, "repo")
+        self.promote("Paid")
+        self.promote("Open")
+        for place in (repo, self.priv):
+            shutil.rmtree(os.path.join(place, ".git"), ignore_errors=True)
+        self.assertEqual(self.lint(), [], "an unpacked archive")
+        for app, place in (("Open", repo), ("Paid", self.priv)):
+            git(place, "init", "-q")
+            self.ignore_png(place)
+            git(place, "add", "-A")
+            problems = self.lint()
+            self.assertEqual(len(problems), 1, problems)
+            self.assertRegex(problems[0], "^%s/s: git does not track 1 .*startup/screen.png.*git add -f" % app)
+            git(place, "add", "-A", "-f")
+            self.assertEqual(self.lint(), [])
+
+    def test_an_archive_unpacked_inside_another_repository_passes(self):
+        self.promote("Paid")
+        self.promote("Open")
+        shutil.rmtree(os.path.join(self.priv, ".git"))
+        git(self.d, "init", "-q")
+        self.assertEqual(self.lint(), [])
+
+    def test_a_repository_that_git_cannot_read_is_a_problem(self):
+        self.promote("Paid")
+        shutil.rmtree(os.path.join(self.priv, ".git", "objects"))
+        self.assertTrue(any("cannot read" in p for p in self.lint()))
 
 
 if __name__ == "__main__":

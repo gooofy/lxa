@@ -29,6 +29,9 @@ def pens(n_diff):
 class Golden(unittest.TestCase):
     def setUp(self):
         self.d = tempfile.mkdtemp()
+        env = mock.patch.dict(os.environ, LXA_PRIVATE_GOLDENS=os.path.join(self.d, "private"))
+        env.start()
+        self.addCleanup(env.stop)
         self.scn = os.path.join(self.d, "s.yaml")
         with open(self.scn, "w") as f:
             f.write("name: s\napp:\n  sample: Tests/Dos/HelloWorld\nsteps:\n  - launch\n  - snapshot: startup\n")
@@ -207,6 +210,8 @@ class Golden(unittest.TestCase):
             json.dump(self.g, f)
         self.assertEqual(len(golden.lint(self.root, rm)), 1)
 
+
+class Repository(unittest.TestCase):
     def test_repo_goldens_lint_clean(self):
         self.assertEqual(golden.lint(), [])
         self.assertGreaterEqual(len(golden.all_goldens()), 4)

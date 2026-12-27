@@ -133,6 +133,11 @@ def cmd_promote(a):
         print("promoted %s" % os.path.relpath(gdir, ROOT))
         if captures.keeps_outside(gdir):
             print("  its reference captures are in %s: commit them there, too" % captures.ref_dir(gdir))
+        ignored = captures.ignored(captures.ref_dir(gdir))
+        if ignored:
+            print("  git ignores these captures, so a clone would fail; add them with git add -f %s:"
+                  % captures.ref_dir(gdir))
+            print("".join("    %s\n" % f for f in ignored), end="")
     return 0
 
 
@@ -356,10 +361,10 @@ def main():
         a.run = os.path.abspath(a.run)
     if getattr(a, "keep", None):
         a.keep = os.path.abspath(a.keep)
-    from rdd import rundir
+    from rdd import golden, rundir
     try:
         return a.fn(a)
-    except rundir.UnsafeOutput as e:
+    except (rundir.UnsafeOutput, golden.PromoteRefused) as e:
         print("rdd: %s" % e, file=sys.stderr)
         return 2
 

@@ -11,12 +11,17 @@ of programs that are not freely licensed are kept outside of the repository:
 manifest (`corpus.is_free`), and `ref_dir` the only lookup.  The golden's
 scenario.yaml and golden.json are always in the repository; `ref_sha256` in
 golden.json says which captures they were made with.
+
+The private directory is a git repository of its own, because it has the only
+copy of these captures: promote replaces nothing there that is not committed.
 """
 
+import glob
 import hashlib
 import json
 import os
 import re
+import subprocess
 
 import yaml
 
@@ -24,6 +29,7 @@ from rdd import corpus, scenario
 
 ROOT = scenario.ROOT
 PUBLIC_FILES = ("scenario.yaml", "golden.json")
+PROMOTE = ".promote-"       # promote builds and keeps things under this name; it leaves none behind
 
 
 def main_checkout(root=ROOT):
@@ -39,9 +45,10 @@ def main_checkout(root=ROOT):
 
 
 def private_root():
-    """The directory with the captures that are kept outside."""
-    return os.path.abspath(os.environ.get("LXA_PRIVATE_GOLDENS") or
-                           os.path.join(main_checkout(), "..", "lxa-private-goldens"))
+    """The directory with the captures that are kept outside.  A relative
+    LXA_PRIVATE_GOLDENS counts from the main checkout, wherever rdd runs."""
+    return os.path.abspath(os.path.join(main_checkout(), os.environ.get("LXA_PRIVATE_GOLDENS") or
+                                        os.path.join("..", "lxa-private-goldens")))
 
 
 def private_root_problem():
@@ -120,12 +127,97 @@ def mismatch(gdir, golden):
     return None
 
 
+def _git(where, *args):
+    """git's answer in the directory `where` -> (output or None, error text)"""
+    env = {k: v for k, v in os.environ.items()      # a hook's variables name another repository
+           if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY")}
+    try:
+        p = subprocess.run(["git", "-C", where, *args], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    except OSError as e:
+        return None, str(e)
+    if p.returncode:
+        return None, p.stderr.decode("utf-8", "replace").strip()
+    return p.stdout.decode("utf-8", "surrogateescape"), ""
+
+
+def _is_repository(where):
+    """Whether `where` is the top of a git work tree (not a directory in one) -> (bool, error text)"""
+    top, err = _git(where, "rev-parse", "--show-toplevel")
+    return top is not None and os.path.realpath(top.rstrip("\n")) == os.path.realpath(where), err
+
+
+def promote_problem(app, name):
+    """Why promote must not write the private captures of the golden, or None."""
+    where = private_root()
+    problem = private_root_problem()
+    if problem:
+        return problem
+    ok, err = _is_repository(where)
+    if not ok:
+        return ("the directory for private captures, %s, is not a git repository of its own%s; for a new one: "
+                "git init %s" % (where, " (%s)" % err if err else "", where))
+    changed, err = _git(where, "status", "--porcelain", "-z", "--ignored", "--untracked-files=all", "--",
+                        ":(literal)%s/%s/ref" % (app, name))
+    if changed is None:
+        return "git cannot read %s: %s" % (where, err)
+    if changed:
+        return ("%s/%s/ref in %s has changes that are not committed and would be lost: commit them there "
+                "(git add -f) or restore the old state" % (app, name, where))
+    return None
+
+
+def left_overs(root):
+    """Directories below `root` that an interrupted promote left."""
+    return sorted(glob.glob(os.path.join(glob.escape(root), "*", PROMOTE + "*")) +
+                  glob.glob(os.path.join(glob.escape(root), "*", "*", PROMOTE + "*")))
+
+
+def ignored(ref):
+    """The files below `ref` that git ignores: `git add` leaves them out."""
+    out, _ = _git(ref, "ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--", ".")
+    return sorted(filter(None, (out or "").split("\0")))
+
+
+def untracked(repo, root):
+    """Lint: captures below the golden directory `root` that the git
+    repository `repo` does not have, so that no clone gets them."""
+    ok, err = _is_repository(repo)
+    if not ok:
+        return ["git cannot read the repository %s: %s" % (repo, err)] if os.path.exists(
+            os.path.join(repo, ".git")) else []         # else an unpacked archive
+    out, err = _git(root, "ls-files", "--others", "-z", "--", ".")
+    if out is None:
+        return ["git cannot read %s: %s" % (root, err)]
+    found = {}
+    for path in sorted(filter(None, out.split("\0"))):
+        parts = path.split("/", 3)
+        if len(parts) == 4 and parts[2] == "ref" and not parts[1].startswith(PROMOTE):
+            found.setdefault("/".join(parts[:2]), []).append(path)
+    return ["%s: git does not track %d of its captures in %s, such as %s: git add -f" % (g, len(f), root, f[0])
+            for g, f in found.items()]
+
+
+def incomplete(root, gdirs):
+    """Lint: goldens (`gdirs`, below `root`) without private captures and
+    private captures without a golden; none if there are no private captures."""
+    where = private_root()
+    have = {os.path.relpath(os.path.dirname(r), where)
+            for r in glob.glob(os.path.join(glob.escape(where), "*", "*", "ref"))}
+    want = {os.path.relpath(d, root) for d in gdirs if keeps_outside(d)}
+    if not have and not left_overs(where):
+        return []
+    return (["%s: no reference captures in %s, which has those of other goldens" % (g, where)
+             for g in sorted(want - have)] +
+            ["%s: captures in %s, but no golden here that keeps its captures there" % (g, where)
+             for g in sorted(have - want)])
+
+
 def strays(root):
     """What must not be in the repository below the golden directory `root`:
     the `ref/` of golden directories that are kept outside, and stray files."""
     out = []
     for top, dirs, files in os.walk(root):
-        dirs.sort()
+        dirs[:] = sorted(d for d in dirs if not d.startswith(PROMOTE))      # see left_overs
         parts = os.path.relpath(top, root).split(os.sep)
         if len(parts) == 3 and parts[2] == "ref":
             dirs[:] = []
