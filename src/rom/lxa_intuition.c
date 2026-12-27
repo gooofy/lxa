@@ -440,7 +440,10 @@ static VOID _dispose_window_idcmp_ports(struct Window *window)
     window->MoreFlags &= ~(LXA_WMF_IDCMP_USERPORT_OWNED | LXA_WMF_IDCMP_WINDOWPORT_OWNED);
 
     if (state)
+    {
         state->pending_mousemoves = 0;
+        state->verify = NULL;       /* its answer has nowhere to go (probe intuition/verifylost) */
+    }
 
     if (owned_flags & LXA_WMF_IDCMP_WINDOWPORT_OWNED)
     {
@@ -4653,6 +4656,33 @@ static VOID _gadgets_gone(struct Window *window, struct Gadget *first, struct Ga
     }
 }
 
+static BOOL _window_is_open(struct Window *window)
+{
+    return window && _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
+}
+
+/* The active window becomes another one, in one step: drawing the old one waits
+ * for locks, and meanwhile another task may close it.  Returns the old one. */
+static struct Window *_active_window_change(struct IntuitionBase *IntuitionBase, struct Window *window)
+{
+    struct Window *old;
+
+    Forbid();
+    old = IntuitionBase->ActiveWindow;
+    if (old && old != window)
+    {
+        old->Flags &= ~WFLG_WINDOWACTIVE;
+        _post_idcmp_message(old, IDCMP_INACTIVEWINDOW, 0, 0, old, 0, 0);
+    }
+    /* ActiveScreen is the screen of the active window (intuition/intuitionbase.h) */
+    IntuitionBase->ActiveWindow = window;
+    if (window->WScreen)
+        IntuitionBase->ActiveScreen = window->WScreen;
+    window->Flags |= WFLG_WINDOWACTIVE;
+    Permit();
+    return old == window ? NULL : old;
+}
+
 /* While the user holds a gadget, the menus or a window, another window is not
  * activated: that is done when he lets go (autodoc, same probe) */
 static BOOL _activation_waits(struct Window *window)
@@ -4885,7 +4915,10 @@ static BOOL _menu_verify_ask(struct IntuitionBase *IntuitionBase, struct Window 
 {
     struct LXAWindowState *state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
 
-    if (!state || !(window->IDCMPFlags & IDCMP_MENUVERIFY))
+    if (!state)
+        return FALSE;
+    state->verify = NULL;       /* one that was never answered counts no longer (probe intuition/verifylost) */
+    if (!(window->IDCMPFlags & IDCMP_MENUVERIFY))
         return FALSE;
     Forbid();
     if (_post_idcmp_message(window, IDCMP_MENUVERIFY, code, g_current_qualifier, NULL,
@@ -4930,7 +4963,7 @@ static void _menu_verify_step(struct IntuitionBase *IntuitionBase)
         return;
     screen = window->WScreen;
     for (w = screen->FirstWindow; w; w = w->NextWindow)
-        if (_menu_verify_open(IntuitionBase, w))
+        if (_menu_verify_open(IntuitionBase, w))    /* asked for this press */
             return;
     g_verify_stage = VERIFY_NONE;
     g_verify_window = NULL;
@@ -5478,8 +5511,7 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
         if (g_menu_mode)
             _exit_menu_mode(g_menu_window, mouseX, mouseY);
         g_menu_held = NULL;
-        g_verify_stage = VERIFY_NONE;
-        g_verify_window = NULL;
+        _menu_verify_end(IntuitionBase, qualifier);
     }
     _activate_put_off(IntuitionBase);
 }
@@ -6228,15 +6260,22 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
 
     /* closing the active window activates its parent (AmigaOS 3.1, probes
      * intuition/activation, parentwin; the chain: OpenWindow()) */
+    /* In one step: what follows waits for locks, and a window that another
+     * task opens meanwhile must not become a child of this one (probe
+     * intuition/closechain) */
+    Forbid();
     if (IntuitionBase->ActiveWindow == window)
     {
         was_on = window->WScreen;
         reactivate = window->Parent;
+        IntuitionBase->ActiveWindow = NULL;
     }
     if (window->Parent)
         window->Parent->Descendant = window->Descendant;
     if (window->Descendant)
         window->Descendant->Parent = window->Parent;
+    window->Parent = window->Descendant = NULL;
+    Permit();
 
     /* Close the tracked host window if one exists. */
     if (state && state->host_window_handle)
@@ -6287,6 +6326,8 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
     if (window->WScreen)
     {
         struct Window **wp = &window->WScreen->FirstWindow;
+
+        Forbid();
         while (*wp)
         {
             if (*wp == window)
@@ -6296,6 +6337,7 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
             }
             wp = &(*wp)->NextWindow;
         }
+        Permit();
     }
 
     /* Free ZoomData if we allocated it (via WA_Zoom / ExtData) */
@@ -6303,12 +6345,6 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
     {
         FreeMem(window->ExtData, sizeof(struct ZoomData));
         window->ExtData = NULL;
-    }
-
-    /* If this was the active window, clear ActiveWindow */
-    if (IntuitionBase->ActiveWindow == window)
-    {
-        IntuitionBase->ActiveWindow = NULL;
     }
 
     /* Free the Window structure */
@@ -7346,8 +7382,23 @@ static WORD   g_menu_compose_w;
 static WORD   g_menu_compose_h;
 static WORD   g_menu_compose_depth;
 
+/* The screen's layers are held while its menus are shown: whoever draws, opens
+ * or closes a window there waits until the menus are gone, and what they
+ * covered can be put back (AmigaOS 3.1, probe intuition/menuhold) */
+static struct Layer_Info *g_menu_layers;
+
+static VOID _menu_release_layers(VOID)
+{
+    struct Layer_Info *li = g_menu_layers;
+
+    g_menu_layers = NULL;
+    if (li && li->Lock.ss_Owner == FindTask(NULL))      /* otherwise the screen goes, and they with it */
+        UnlockLayers(li);
+}
+
 static VOID _intuition_discard_menu_runtime_state(VOID)
 {
+    _menu_release_layers();
     if (g_menu_save_bm)
     {
         FreeBitMap(g_menu_save_bm);
@@ -8714,6 +8765,13 @@ static void _enter_menu_mode(struct Window *window, struct Screen *screen, WORD 
     
     g_menu_mode = TRUE;
     g_menu_window = window;
+    LockLayers(&screen->LayerInfo);
+    if (g_menu_window != window)        /* it was closed meanwhile */
+    {
+        UnlockLayers(&screen->LayerInfo);
+        return;
+    }
+    g_menu_layers = &screen->LayerInfo;
     window->Flags |= WFLG_MENUSTATE;
     g_active_menu = NULL;
     g_active_item = NULL;
@@ -8830,6 +8888,7 @@ static void _exit_menu_mode(struct Window *window, WORD mouseX, WORD mouseY)
     {
         LPRINTF(LOG_WARNING, "_intuition: NO screen to restore menu area!\n");
     }
+    _menu_release_layers();
 
     /* Phase 133: free the off-screen compose BitMap; it will be lazily
      * re-allocated next time menu mode is entered. */
@@ -12169,6 +12228,7 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
     /* the windows are a chain: a new one comes right behind the active one,
      * on whatever screen and activated or not (AmigaOS 3.1, probe
      * intuition/parentwin) */
+    Forbid();
     window->Parent = IntuitionBase->ActiveWindow;
     if (window->Parent)
     {
@@ -12181,24 +12241,18 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
     /* Link window into screen's window list */
     window->NextWindow = screen->FirstWindow;
     screen->FirstWindow = window;
+    Permit();
 
     /* Activate window if requested */
     if ((newWindow->Flags & WFLG_ACTIVATE) && !_activation_waits(window))
     {
-        struct Window *prevActive = IntuitionBase->ActiveWindow;
+        struct Window *prevActive;
 
         _active_gadget_end();
-        if (prevActive && prevActive != window)
-        {
-            prevActive->Flags &= ~WFLG_WINDOWACTIVE;
+        prevActive = _active_window_change(IntuitionBase, window);
+        if (_window_is_open(prevActive))
             _render_window_frame_ex(prevActive, LXA_GADGETS_BORDER);
-            _post_idcmp_message(prevActive, IDCMP_INACTIVEWINDOW, 0, 0,
-                                prevActive, 0, 0);
-        }
-        IntuitionBase->ActiveWindow = window;
-        IntuitionBase->ActiveScreen = window->WScreen;  /* screen of the active window */
-        window->Flags |= WFLG_WINDOWACTIVE;
-        if (prevActive && prevActive->WScreen != window->WScreen)
+        if (_window_is_open(prevActive) && prevActive->WScreen != window->WScreen)
             _screen_title_changed(prevActive->WScreen, prevActive->WScreen->DefaultTitle);
         _screen_title_changed(window->WScreen, window->ScreenTitle);
 
@@ -14752,33 +14806,21 @@ VOID _intuition_ActivateWindow ( register struct IntuitionBase * IntuitionBase _
         return;
     _active_gadget_end();
 
-    /* Deactivate the previously active window */
-    if (prevActive)
-    {
-        prevActive->Flags &= ~WFLG_WINDOWACTIVE;
-        _post_idcmp_message(prevActive, IDCMP_INACTIVEWINDOW, 0, 0,
-                            prevActive, 0, 0);
-        /* Re-render frame to show inactive title bar colors; of the
-         * application's gadgets 3.1 redraws only border gadgets
-         * (tests/probes/intuition/gadinfo) */
+    /* Of the application's gadgets 3.1 redraws only border gadgets
+     * (tests/probes/intuition/gadinfo) */
+    prevActive = _active_window_change(IntuitionBase, window);
+    if (_window_is_open(prevActive))
         _render_window_frame_ex(prevActive, LXA_GADGETS_BORDER);
-    }
 
-    /* Activate the new window; ActiveScreen is the screen of the active
-     * window (intuition/intuitionbase.h) */
-    IntuitionBase->ActiveWindow = window;
-    if (window->WScreen)
-        IntuitionBase->ActiveScreen = window->WScreen;
     /* the state the last menu session left in the strip goes (probe
      * intuition/menuflags) */
     if (!g_menu_mode)
         _menu_clear_session_flags(window->MenuStrip);
-    window->Flags |= WFLG_WINDOWACTIVE;
     _post_idcmp_message(window, IDCMP_ACTIVEWINDOW, 0, 0,
                         window, 0, 0);
     /* Re-render frame to show active title bar colors */
     _render_window_frame_ex(window, LXA_GADGETS_BORDER);
-    if (prevActive && prevActive->WScreen != window->WScreen)
+    if (_window_is_open(prevActive) && prevActive->WScreen != window->WScreen)
         _screen_title_changed(prevActive->WScreen, prevActive->WScreen->DefaultTitle);
     _screen_title_changed(window->WScreen, window->ScreenTitle);
 }
