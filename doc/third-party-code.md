@@ -21,4 +21,5 @@ sizes and depth follow 3.1.
 | Component | Directory | Origin | Licence | Phase |
 |---|---|---|---|---|
 | BGUI | `src/bgui/` | BGUI | LGPL | - |
+| reqtools.library (the binary as in ReqToolsUsr, unchanged; Copyright (c) Nico François and Magnus Holmgren) | `share/lxa/System/Libs/` | ReqTools | its guide allows to include it in freely distributable programs | - |
 | Regina REXX 3.9.6 (the ARexx interpreter, `SYS:System/ARexx`; lxa's changes in `src/regina/README.lxa`) | `src/regina/` | Regina REXX | LGPL | 250 |

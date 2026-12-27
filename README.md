@@ -342,7 +342,8 @@ Built-in C: commands with full AmigaDOS template support:
 ## Known Limitations
 
 - Machine: the A4000/040 of the reference is emulated (68040 with FPU, no MMU; AGA chipset; 2 MB chip, 8 MB fast and 16 MB Zorro III RAM). The 68040 MMU and the A4000 gate arrays (Ramsey, Gary) are not emulated.
-- Third-party libraries such as `dopus.library` are not shipped and must be installed on disk in `LIBS:`. Stub disk libraries are provided for `amigaguide.library`, `req.library`, `reqtools.library`, `powerpacker.library`, and `arp.library` (apps can OpenLibrary them but all functions return safe failure values).
+- Third-party libraries such as `dopus.library` are not shipped and must be installed on disk in `LIBS:`. The real `req.library`, `reqtools.library`, `powerpacker.library` and `arp.library` are part of lxa's installation.
+- `amigaguide.library` is lxa's own and shows no texts yet: it opens, but its functions fail, so the on-line help of many programs does not come up (Phase 254).
 - RTG: enabled per run (`--rtg`, `LXA_RTG=1`, `config.rtg`). `Picasso96API.library` and `cybergraphics.library` are lxa's own.
 - Networking: Not implemented.
 - Audio: Paula's channels are modelled sample by sample, but audio.device answers a finished write up to 20 ms late, and DMA a program starts itself raises no level 4 interrupt (Phase 265).
@@ -436,6 +437,8 @@ See [doc/architecture.md](doc/architecture.md) for technical details.
 lxa's own code is under the MIT License - see [LICENSE](LICENSE) for details.
 
 Some parts are third-party code under other licences and are **not** MIT licensed: BGUI (`src/bgui/`) and the Regina REXX interpreter that lxa uses for ARexx (`src/regina/`) are under the LGPL. Each such part keeps its original licence in its own directory; [doc/third-party-code.md](doc/third-party-code.md) lists them all.
+
+The installation includes reqtools.library, unchanged: ReqTools is Copyright (c) Nico François and Magnus Holmgren.
 
 Amiga and AmigaOS are trademarks of their respective owners. lxa is an independent project, not affiliated with or endorsed by them. Other names belong to their owners.
 

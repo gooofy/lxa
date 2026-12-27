@@ -106,7 +106,9 @@ there is skipped (exit 77), so the test suite passes without them;
 
 - captures that belong outside are inside `tests/golden`;
 - the outside directory has captures, but not those of every golden, or some
-  without a golden (an empty or missing directory is fine);
+  without a golden (an empty or missing directory is fine). The outside
+  directory serves all branches, so captures whose golden is on another branch
+  are reported, too: do not remove those;
 - git does not track a file of a `ref/`, in either repository: the golden would
   pass here and fail in every clone. `.gitignore` hides names such as `*.out`,
   so use `git add -f`. Without a git repository (an unpacked archive) this is
