@@ -217,6 +217,9 @@ struct lxa_fs_handler
 static struct lxa_fs_handler *g_lxa_fs_handlers;    /* LXA_MAX_VOLNODES */
 static UBYTE *g_lxa_volnodes;       /* their volume nodes */
 static struct lxa_fs_handler *lxa_dos_fs_handler(struct MsgPort *port);
+static struct DosList **g_lxa_dosents;    /* LXA_MAX_DOSLIST entries, allocated (ROM bss is small) */
+static int g_lxa_ndosents;
+static BOOL lxa_dos_is_volnode(struct DosList *dl);
 /* the handlers of the floppy drives DF0:/DF1: (no disks): their processes
  * are not scheduled, lxa_dos_try_handle_special_port() answers packets */
 static struct MsgPort *g_lxa_df_port[2];
@@ -8202,8 +8205,6 @@ VOID _dos_FreeDeviceProc ( register struct DosLibrary * __dos_a6 __asm("a6"),
  * their handler (packets: lxa_dos_try_handle_special_port()).
  */
 #define LXA_MAX_DOSLIST 96
-static struct DosList **g_lxa_dosents;    /* LXA_MAX_DOSLIST entries, allocated (ROM bss is small) */
-static int g_lxa_ndosents;
 
 /* The handlers: a process for each volume, as on 3.1 (probe dos/handlers;
  * Directory Opus 5 finds the device of a volume by its port).  A handler's port
@@ -8376,6 +8377,8 @@ static void lxa_dos_sync_doslist(struct DosLibrary *DOSBase)
 {
     struct RootNode *root = initRootNode();
     struct DosInfo *info;
+    static ULONG state;         /* of the host's list the entries were made from */
+    ULONG now;
     UBYTE *buf, *p;
     int i;
 
@@ -8387,7 +8390,13 @@ static void lxa_dos_sync_doslist(struct DosLibrary *DOSBase)
     buf = AllocVec(4096, MEMF_CLEAR | MEMF_PUBLIC);
     if (!buf)
         return;
-    emucall2(EMU_CALL_DOS_DEVICE_LIST, (ULONG)buf, 4096);
+    now = emucall2(EMU_CALL_DOS_DEVICE_LIST, (ULONG)buf, 4096);
+    if (now == state)           /* nothing new: the entries stay (probe dos/devlist) */
+    {
+        FreeVec(buf);
+        return;
+    }
+    state = now;
 
     Forbid();
     /* take our previous entries out of the list */
@@ -8435,7 +8444,8 @@ static void lxa_dos_sync_doslist(struct DosLibrary *DOSBase)
                     lxa_dos_copy_bstr(dev->dol_Name, (STRPTR)h->name, sizeof(h->name));
                 }
                 dl->dol_Next = 0;
-                DateStamp(&dl->dol_misc.dol_volume.dol_VolumeDate);
+                if (!dl->dol_misc.dol_volume.dol_VolumeDate.ds_Days)    /* a new one */
+                    DateStamp(&dl->dol_misc.dol_volume.dol_VolumeDate);
                 g_lxa_dosents[g_lxa_ndosents++] = dl;
                 if (last)
                     last->dol_Next = MKBADDR(dl);
@@ -8521,8 +8531,8 @@ struct DosList * _dos_LockDosList ( register struct DosLibrary * __dos_a6 __asm(
     DPRINTF(LOG_DEBUG, "_dos: LockDosList(flags=0x%lx)\n", flags);
     if (!info)
         return NULL;
+    ObtainSemaphore(&info->di_DevLock);     /* first: others may be walking the list */
     lxa_dos_sync_doslist(__dos_a6);
-    ObtainSemaphore(&info->di_DevLock);
     return lxa_dos_list_head();
 }
 
@@ -8547,9 +8557,7 @@ struct DosList * _dos_AttemptLockDosList ( register struct DosLibrary * __dos_a6
         return NULL;
     if (!AttemptSemaphore(&info->di_DevLock))
         return NULL;
-    ReleaseSemaphore(&info->di_DevLock);
     lxa_dos_sync_doslist(__dos_a6);
-    ObtainSemaphore(&info->di_DevLock);
     return lxa_dos_list_head();
 }
 
@@ -8748,10 +8756,20 @@ struct DosList * _dos_MakeDosEntry ( register struct DosLibrary * __dos_a6 __asm
 VOID _dos_FreeDosEntry ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                                         register struct DosList * dlist __asm("d1"))
 {
+    int i;
+
     (void)DOSBase;
 
-    if (!dlist)
+    if (!dlist || lxa_dos_is_volnode(dlist))
         return;
+
+    /* one of lxa's own that a program removed */
+    for (i = 0; i < g_lxa_ndosents; i++)
+        if (g_lxa_dosents[i] == dlist)
+        {
+            g_lxa_dosents[i] = g_lxa_dosents[--g_lxa_ndosents];
+            break;
+        }
 
     if (dlist->dol_Name)
         FreeVec((APTR)BADDR(dlist->dol_Name));

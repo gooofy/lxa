@@ -11,10 +11,45 @@
 #include <dos/dos.h>
 #include <dos/dosextens.h>
 #include <clib/exec_protos.h>
+#include <clib/dos_protos.h>
 #include <inline/exec.h>
+#include <inline/dos.h>
 #include "probe.h"
 
 extern struct ExecBase *SysBase;
+
+/* the list later on: the same entries, and the date of a volume is not the
+ * time of the look at it (Directory Opus 5 redraws the icon of a disk whose
+ * date has changed) */
+static void later(void)
+{
+    static struct { struct DosList *dl; struct DateStamp date; } seen[64];
+    struct DosList *dl;
+    int n = 0, i = 0, other = 0, dates = 0;
+
+    dl = LockDosList(LDF_READ | LDF_ALL);
+    while (n < 64 && (dl = NextDosEntry(dl, LDF_ALL))) {
+        seen[n].dl = dl;
+        if (dl->dol_Type == DLT_VOLUME)
+            seen[n].date = dl->dol_misc.dol_volume.dol_VolumeDate;
+        n++;
+    }
+    UnLockDosList(LDF_READ | LDF_ALL);
+    Delay(5);
+    dl = LockDosList(LDF_READ | LDF_ALL);
+    while (i < 64 && (dl = NextDosEntry(dl, LDF_ALL))) {
+        if (i >= n || seen[i].dl != dl)
+            other++;
+        else if (dl->dol_Type == DLT_VOLUME &&
+                 CompareDates(&seen[i].date, &dl->dol_misc.dol_volume.dol_VolumeDate))
+            dates++;
+        i++;
+    }
+    UnLockDosList(LDF_READ | LDF_ALL);
+    P_BOOL("later on: as many entries", i == n);
+    P_LONG("later on: entries that are others", other);
+    P_LONG("later on: volumes with another date", dates);
+}
 
 int main(int argc, char **argv)
 {
@@ -61,5 +96,6 @@ int main(int argc, char **argv)
     P_BOOL("has volumes", volumes > 0);
     P_BOOL("names of devices with a task fit 30 characters", longest <= 30);
     P_BOOL("every entry has a name", bad == 0);
+    later();
     return 0;
 }

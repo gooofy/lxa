@@ -3,3 +3,6 @@ has a device with a handler task = TRUE
 has volumes = TRUE
 names of devices with a task fit 30 characters = TRUE
 every entry has a name = TRUE
+later on: as many entries = TRUE
+later on: entries that are others = 0
+later on: volumes with another date = 0
