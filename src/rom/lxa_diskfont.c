@@ -1313,32 +1313,6 @@ static BOOL _df_read_contents(CONST_STRPTR path, struct df_contents *c)
     return TRUE;
 }
 
-/*
- * The source for a size that is not designed (AmigaOS 3.1): a size of
- * which the request is twice, or twice the request; else the largest
- * smaller size; else the smallest larger one.  Returns the entry index.
- */
-static WORD _df_pick_source(struct df_contents *c, UWORD T)
-{
-    WORD i, best = -1;
-
-    for (i = 0; i < (WORD)c->num; i++)
-        if (c->ysize[i] && (ULONG)c->ysize[i] * 2 == T)
-            return i;
-    for (i = 0; i < (WORD)c->num; i++)
-        if ((ULONG)T * 2 == c->ysize[i])
-            return i;
-    for (i = 0; i < (WORD)c->num; i++)
-        if (c->ysize[i] < T && (best < 0 || c->ysize[i] > c->ysize[best]))
-            best = i;
-    if (best >= 0)
-        return best;
-    for (i = 0; i < (WORD)c->num; i++)
-        if (c->ysize[i] > T && (best < 0 || c->ysize[i] < c->ysize[best]))
-            best = i;
-    return best;
-}
-
 static CONST_STRPTR _df_basename(CONST_STRPTR name)
 {
     CONST_STRPTR base = name;
@@ -1375,6 +1349,64 @@ static struct TextFont *_df_find_memory_font(CONST_STRPTR name, UWORD ysize, ULO
     }
     Permit();
     return found;
+}
+
+/* how well a size serves as the source of the size T, 0 for not at all: that size,
+ * one of which T is twice, twice T, the largest smaller one, the smallest larger
+ * one (AmigaOS 3.1) */
+static LONG _df_source_rank(ULONG size, UWORD T)
+{
+    if (!size)
+        return 0;
+    if (size == T)
+        return 0x50000;
+    if (size * 2 == T)
+        return 0x40000;
+    if (size == (ULONG)T * 2)
+        return 0x30000;
+    return size < T ? 0x20000 + size : 0x20000 - size;
+}
+
+/*
+ * The source for a size that is not designed: one in memory, *memory is set, or
+ * one of the contents file, whose index is returned; -1: none on the disk is
+ * better.  A font in memory counts when it came from the ROM or a disk, not
+ * when it was scaled, and wins over the same size on the disk (AmigaOS 3.1,
+ * probe diskfont/memsource).
+ */
+static WORD _df_pick_source(CONST_STRPTR name, struct df_contents *c, UWORD T, struct TextFont **memory)
+{
+    struct Node *node;
+    WORD i, best = -1;
+    LONG rank = 0, r;
+
+    *memory = NULL;
+    Forbid();
+    for (node = GETHEAD(&GfxBase->TextFonts); node; node = GETSUCC(node))
+    {
+        struct TextFont *font = (struct TextFont *)node;
+
+        if (!node->ln_Name || strcmp(node->ln_Name, (const char *)name) != 0 ||
+            !(font->tf_Flags & (FPF_ROMFONT | FPF_DISKFONT)) || _df_font_dpi(font))
+            continue;
+        r = _df_source_rank(font->tf_YSize, T);
+        if (r > rank)
+        {
+            rank = r;
+            *memory = font;
+        }
+    }
+    Permit();
+    for (i = 0; i < (WORD)c->num; i++)
+    {
+        r = _df_source_rank(c->ysize[i], T);
+        if (r > rank)
+        {
+            rank = r;
+            best = i;
+        }
+    }
+    return best;
 }
 
 /* rank of a memory font for the no-contents fallback: designed, then
@@ -1561,19 +1593,20 @@ struct TextFont * _diskfont_OpenDiskFont ( register struct DiskfontBase *Diskfon
     }
     else
     {
+        struct TextFont *src = NULL;
+
         if (idx < 0)
-            idx = _df_pick_source(&c, T);
-
+            idx = _df_pick_source(name, &c, T, &src);
         if (idx >= 0)
+            src = _df_designed_font((CONST_STRPTR)dir, name, &c, idx);
+        if (src)
         {
-            struct TextFont *src = _df_designed_font((CONST_STRPTR)dir, name, &c, idx);
-
-            if (src && designed_only)
+            if (designed_only)
             {
                 font = src;
                 font->tf_Accessors++;
             }
-            else if (src)
+            else
             {
                 struct DiskFontHeader *dfh = _df_scale_font(src, T, dpi);
 
