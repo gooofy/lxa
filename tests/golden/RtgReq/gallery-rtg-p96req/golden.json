@@ -2,7 +2,7 @@
  "app": "RtgReq",
  "disabled": null,
  "lxa_version": "0.15.0",
- "note": "Phase 246 RTG screen mode requesters; menu0 residue: Workbench icons (Phase 287)",
+ "note": "Phase 246 RTG screen mode requesters; menu0 residue: Workbench icons (Phase 264)",
  "promoted": "2026-12-27",
  "reference": "AmigaOS 3.1 (KS 40.70), profile rtg",
  "requires_apps": false,
@@ -12,7 +12,7 @@
    "known_file_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 2752,
-   "pixel_phase": 287,
+   "pixel_phase": 264,
    "stdout_known_diff": null
   },
   "picked": {
