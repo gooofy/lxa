@@ -200,6 +200,23 @@ def diff_pixels(lpath, rpath):
     return res, diff
 
 
+def desktop_pixels(rt, width, height, lpens, diff):
+    """How many differing pixels are the reference's desktop: its Workbench
+    program shows disk icons in a window behind the application's, lxa has
+    none (Phase 264) and leaves the screen empty there."""
+    front = (rt.get("screens") or [{}])[0]
+    windows = front.get("windows", [])
+
+    def inside(w, x, y):
+        return w["left"] <= x < w["left"] + w["width"] and w["top"] <= y < w["top"] + w["height"]
+    desktop = [w for w in windows if not w.get("app", True)]
+    apps = _app_windows(front)
+    bar = front.get("bar_height", 0) + 1
+    return sum(1 for y in range(bar, height) for x in range(width)
+               if diff[y * width + x] and lpens[y * width + x] == 0
+               and any(inside(w, x, y) for w in desktop) and not any(inside(w, x, y) for w in apps))
+
+
 def _regions(cells):
     """Group adjacent differing heat-map cells into rectangles."""
     todo = set(cells)
@@ -267,7 +284,15 @@ def compare_bundles(lpath, rpath):
     pixel_diff = None
     if os.path.exists(os.path.join(lpath, "screen.png")) and os.path.exists(os.path.join(rpath, "screen.png")):
         res["pixels"], pixel_diff = diff_pixels(lpath, rpath)
-        res["palette"] = diff_palette(_load(lpath, "palette.json"), _load(rpath, "palette.json"))
+        lpal, rpal = _load(lpath, "palette.json"), _load(rpath, "palette.json")
+        res["palette"] = diff_palette(lpal, rpal)
+        px = res["pixels"]
+        px["desktop_pixels"] = 0
+        if px["diff_pixels"] and metas[1].get("window") is None and not px.get("size_mismatch"):
+            lpens = bundle.read_palette_png(os.path.join(lpath, "screen.png"))[2]
+            px["desktop_pixels"] = desktop_pixels(rt or {}, px["width"], px["height"], lpens, pixel_diff)
+        rpens = bundle.read_palette_png(os.path.join(rpath, "screen.png"))[2]
+        px["blank"] = len({tuple(rpal[p]) for p in set(rpens)}) < 2     # the reference shows one colour
     res["text"] = diff_text(_load(lpath, "text.jsonl"), _load(rpath, "text.jsonl"))
     lo, ro = _load(lpath, "stdout.txt"), _load(rpath, "stdout.txt")
     res["stdout_equal"] = (lo or "") == (ro or "")

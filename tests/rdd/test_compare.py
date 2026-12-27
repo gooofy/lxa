@@ -113,6 +113,48 @@ class Compare(unittest.TestCase):
                     compare.compare_bundles(a, b)
                 self.assertEqual(report.build(run)[0]["verdict"], "error")
 
+    def test_the_references_desktop_icons_are_counted_apart(self):
+        """lxa has no Workbench program: icons that 3.1 shows beside the
+        application's windows are no fault of the application."""
+        def result(at, lxa_pen=0, desktop=True, window=None):
+            with tempfile.TemporaryDirectory() as d:
+                pa, pb = bytearray(32 * 16), bytearray(32 * 16)
+                pa[at], pb[at] = lxa_pen, 2
+                out = []
+                for backend, pens in (("lxa", pa), ("ref", pb)):
+                    path = make_bundle(d, backend, bytes(pens))
+                    with open(os.path.join(path, "tree.json")) as f:
+                        t = json.load(f)
+                    windows = t["screens"][0]["windows"]
+                    windows[0].update(width=10, height=4)
+                    if backend == "ref" and desktop:
+                        windows.append(dict(windows[0], app=False, title="", top=3, width=32, height=13))
+                    with open(os.path.join(path, "tree.json"), "w") as f:
+                        json.dump(t, f)
+                    out.append(path)
+                    if window is not None:
+                        with open(os.path.join(path, "meta.json")) as f:
+                            meta = dict(json.load(f), window=window)
+                        with open(os.path.join(path, "meta.json"), "w") as f:
+                            json.dump(meta, f)
+                px = compare.compare_bundles(*out)[0]["pixels"]
+            self.assertEqual(px["diff_pixels"], 1)
+            return px["desktop_pixels"]
+        icon = 13 * 32 + 20
+        self.assertEqual(result(icon), 1)
+        self.assertEqual(result(icon, lxa_pen=1), 0)        # lxa draws something there
+        self.assertEqual(result(icon, desktop=False), 0)    # nothing of the Workbench's there
+        self.assertEqual(result(3 * 32 + 5), 0)             # in the application's window
+        self.assertEqual(result(1 * 32 + 20), 0)            # in the screen's title bar
+        self.assertEqual(result(icon, window=0), 0)         # a snapshot of one window
+
+    def test_a_picture_of_one_colour_is_named(self):
+        with tempfile.TemporaryDirectory() as d:
+            for pens, blank in ((bytes(32 * 16), True), (bytes(32 * 8) + b"\2" * 32 * 8, True),    # pens 0 and 2: black
+                                (bytes(32 * 15) + b"\1" * 32, False)):
+                a, b = make_bundle(d, "lxa", bytes(32 * 16)), make_bundle(d, "ref", pens)
+                self.assertIs(compare.compare_bundles(a, b)[0]["pixels"]["blank"], blank)
+
     def test_report_renders(self):
         with tempfile.TemporaryDirectory() as d:
             make_bundle(d, "lxa", bytes([1]) + bytes(32 * 16 - 1))

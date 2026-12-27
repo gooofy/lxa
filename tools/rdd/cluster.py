@@ -199,6 +199,8 @@ def owning_phases(c, roadmap_text):
         if h:
             cur = int(h.group(1))
             continue
+        if line.startswith("## "):      # the chapters behind the last phase
+            cur = None
         if cur and any(p and p in line for p in probes) and cur not in phases:
             phases.append(cur)
     return phases

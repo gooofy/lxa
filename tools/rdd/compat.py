@@ -14,14 +14,21 @@ Every rating is *derived*, never hand-written.  Per scenario:
 
   untested  the reference itself did not get past launch/the first window
             (no oracle), or no run exists; for a ``coverage: workflow``
-            scenario, the reference did not pass every step
+            scenario, the reference did not pass every step; or the
+            reference's pictures are all of one colour, so that equal
+            pictures say nothing
   garbage   lxa crashed (no result) or never opened the window
   bronze    lxa opened the window but failed a later step the reference passed
   silver    every lxa step passed; tree/stdout/saved-file divergences remain (each one is
             listed under ``divergences`` with its owning phase)
   gold      tree-equal to the reference in every snapshot; pixel differences
-            only, within the golden's pixel budget when a golden exists
+            only, within the golden's pixel budget when a golden exists, else
+            in at most 1 pixel of 200 (GOLD_SHARE).  More is visible: texts
+            or buttons that are not drawn leave the tree equal
   platinum  every snapshot identical to the reference
+
+The disk icons that 3.1's Workbench shows beside the application's windows are
+not counted as differences: lxa has no Workbench program (Phase 264).
 
 An app's rating is the worst rating of its (tested) scenarios.  Its coverage
 says what that was measured on: ``workflow`` when a workflow scenario is among
@@ -54,6 +61,7 @@ DASHBOARD = os.path.join(ROOT, "build", "rdd", "dashboard.html")
 RATINGS = ["garbage", "bronze", "silver", "gold", "platinum"]   # worst .. best
 UNTESTED = "untested"
 TRIAGE_PHASE = 231
+GOLD_SHARE = 0.005      # of the picture's pixels may differ in a gold rating
 
 
 def rank(rating):
@@ -139,6 +147,25 @@ def window_step(steps):
     return kinds.index("wait_window") if "wait_window" in kinds else 0
 
 
+def _differing(compare):
+    """Pixels of a snapshot that differ, without the reference's desktop icons."""
+    px = compare.get("pixels") or {}
+    return (px.get("diff_pixels") or 0) - (px.get("desktop_pixels") or 0)
+
+
+def _gold_problem(compares, golden):
+    """Why pixel differences alone keep the rating from gold, or None."""
+    budgets = (golden or {}).get("snapshots", {})
+    over = [s for s, c in compares.items() if s in budgets and _differing(c) > budgets[s].get("pixel_budget", 0)]
+    if over:
+        return "pixel diff above the golden budget in %s" % ", ".join(over)
+    much = [s for s, c in compares.items() if s not in budgets and _differing(c) and
+            _differing(c) > GOLD_SHARE * c["pixels"]["width"] * c["pixels"]["height"]]
+    if much:
+        return "more than %g %% of the pixels differ in %s" % (100 * GOLD_SHARE, ", ".join(much))
+    return None
+
+
 def rate_scenario(steps, lxa_res, ref_res, compares, golden=None, coverage="startup"):
     """-> (rating, evidence dict).
 
@@ -175,18 +202,18 @@ def rate_scenario(steps, lxa_res, ref_res, compares, golden=None, coverage="star
         return "silver", dict(ev, reason="comparison failed: %s" % errors[0])
     if lr < n or not compares:
         return "silver", dict(ev, reason="no snapshot to compare" if not compares else "lxa stopped early")
-    if all(v == "identical" for v in verdicts.values()) and rr == n:
-        return "platinum", ev
+    pictures = [c["pixels"] for c in compares.values() if c.get("pixels")]
+    if pictures and all(p.get("blank") for p in pictures):
+        return UNTESTED, dict(ev, reason="the reference shows a picture of one colour: nothing to compare")
     tree_equal = all(not c.get("tree") for c in compares.values())
     stdout_equal = all(c.get("stdout_equal", True) for c in compares.values())
     files_equal = all(c.get("files_equal", True) for c in compares.values())
     if tree_equal and stdout_equal and files_equal:
-        if golden:
-            over = [s for s, c in compares.items() if s in golden.get("snapshots", {}) and
-                    (c.get("pixels") or {}).get("diff_pixels", 0) > golden["snapshots"][s].get("pixel_budget", 0)]
-            if over:
-                return "silver", dict(ev, reason="pixel diff above the golden budget in %s" % ", ".join(over))
-        return "gold", ev
+        if rr == n and all(c.get("verdict") == "identical" or c.get("pixels") and not _differing(c)
+                           for c in compares.values()):
+            return "platinum", ev
+        problem = _gold_problem(compares, golden)
+        return ("silver", dict(ev, reason=problem)) if problem else ("gold", ev)
     return "silver", ev
 
 

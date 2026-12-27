@@ -39,6 +39,11 @@ class Cluster(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.d)
 
+    def test_the_last_phase_does_not_own_what_follows_it(self):
+        c = {"signature": "window.missing: lxa null, reference x"}
+        roadmap = "### Phase 7 - x\n- null\n### Phase 9 - y\n\n## Completed\n| null |\n"
+        self.assertEqual(cluster.owning_phases(c, roadmap), [7])
+
     def test_clusters(self):
         cl = {c["signature"]: c for c in cluster.cluster_run(self.d, roadmap=self.rm, owners=[])}
         mv = cl["screen.menu_vborder: lxa 0, reference 2"]

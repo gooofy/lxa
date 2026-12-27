@@ -204,8 +204,9 @@ def result(fail_at=None, n=len(STEPS)):
     return {"ok": fail_at is None, "steps": steps}
 
 
-def cmp(verdict="identical", tree=(), diff_pixels=0, stdout_equal=True):
-    return {"verdict": verdict, "tree": list(tree), "pixels": {"diff_pixels": diff_pixels},
+def cmp(verdict="identical", tree=(), diff_pixels=0, stdout_equal=True, **pixels):
+    return {"verdict": verdict, "tree": list(tree),
+            "pixels": dict({"diff_pixels": diff_pixels, "width": 640, "height": 256}, **pixels),
             "stdout_equal": stdout_equal}
 
 
@@ -224,6 +225,27 @@ class Rating(unittest.TestCase):
         self.assertEqual(self.rate(result(), result(), {"s": cmp("pixels", diff_pixels=40)}, g), "silver")
         g["snapshots"]["s"]["pixel_budget"] = 50
         self.assertEqual(self.rate(result(), result(), {"s": cmp("pixels", diff_pixels=40)}, g), "gold")
+
+    def test_gold_differs_in_little_only(self):
+        """Without a golden's budget: at most 1 pixel in 200 (819 of 640x256).
+        A requester without its text has all its gadgets, and is not gold."""
+        self.assertEqual(self.rate(result(), result(), {"s": cmp("pixels", diff_pixels=819)}), "gold")
+        self.assertEqual(self.rate(result(), result(), {"s": cmp("pixels", diff_pixels=820)}), "silver")
+        self.assertEqual(self.rate(result(), result(), {"s": cmp(), "t": cmp("pixels", diff_pixels=820)}), "silver")
+        g = {"snapshots": {"s": {"pixel_budget": 2000}}}
+        self.assertEqual(self.rate(result(), result(), {"s": cmp("pixels", diff_pixels=820)}, g), "gold")
+
+    def test_desktop_icons_do_not_count(self):
+        self.assertEqual(self.rate(result(), result(), {"s": cmp("pixels", diff_pixels=3427, desktop_pixels=3427)}),
+                         "platinum")
+        self.assertEqual(self.rate(result(), result(), {"s": cmp("pixels", diff_pixels=3428, desktop_pixels=3427)}),
+                         "gold")
+
+    def test_a_picture_without_content_rates_nothing(self):
+        self.assertEqual(self.rate(result(), result(), {"s": cmp(blank=True)}), compat.UNTESTED)
+        self.assertEqual(self.rate(result(), result(), {"s": cmp(blank=True), "t": cmp(blank=False)}), "platinum")
+        # but a program that fails on lxa has failed
+        self.assertEqual(self.rate(result(fail_at=1), result(), {"s": cmp(blank=True)}), "garbage")
 
     def test_silver_tree_diff(self):
         d = {"kind": "window", "where": "w", "field": "flags", "lxa": 1, "ref": 2}
