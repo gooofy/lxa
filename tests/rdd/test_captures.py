@@ -195,6 +195,16 @@ class Private(unittest.TestCase):
         self.assertEqual(self.check(gdir)[0], 1)
         self.assertTrue(any("missing" in p for p in self.lint()))
 
+    def test_lint_finds_captures_that_must_not_be_in_the_repository(self):
+        gdir = self.promote("Paid")
+        shutil.copytree(captures.ref_dir(gdir), os.path.join(gdir, "ref"))
+        put(os.path.join(self.root, "Gone", "s", "ref", "startup", "screen.png"), "no golden.json, no manifest")
+        put(os.path.join(self.promote("Open"), "screen.png"), "beside ref")
+        text = "\n".join(self.lint())
+        for path in ("Paid/s/ref: must not", "Gone/s/ref: must not", "Open/s/screen.png: must not"):
+            self.assertIn(path, text)
+        self.assertNotIn("Open/s/ref", text)
+
     def test_an_unknown_program_is_not_free(self):
         for app in ("{manifest: Unknown}", "{sample: Tools/Commodities/Exchange}", "{}", "x"):
             gdir = os.path.join(self.root, "A", "s")

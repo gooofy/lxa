@@ -23,6 +23,7 @@ import yaml
 from rdd import corpus, scenario
 
 ROOT = scenario.ROOT
+PUBLIC_FILES = ("scenario.yaml", "golden.json")
 
 
 def main_checkout(root=ROOT):
@@ -117,3 +118,20 @@ def mismatch(gdir, golden):
                 % (ref, " (private captures and repository are of different age: bring both up to date)"
                    if keeps_outside(gdir) else ""))
     return None
+
+
+def strays(root):
+    """What must not be in the repository below the golden directory `root`:
+    the `ref/` of golden directories that are kept outside, and stray files."""
+    out = []
+    for top, dirs, files in os.walk(root):
+        dirs.sort()
+        parts = os.path.relpath(top, root).split(os.sep)
+        if len(parts) == 3 and parts[2] == "ref":
+            dirs[:] = []
+            if keeps_outside(os.path.dirname(top)):
+                out.append(os.path.relpath(top, root))
+            continue
+        out += [os.path.relpath(os.path.join(top, f), root) for f in sorted(files)
+                if len(parts) != 2 or f not in PUBLIC_FILES]
+    return out

@@ -352,10 +352,12 @@ def all_goldens(root=GOLDEN_ROOT):
 
 
 def lint(root=GOLDEN_ROOT, roadmap=os.path.join(ROOT, "roadmap.md")):
-    """Every golden is well-formed, every phase it names is scheduled."""
+    """Every golden is well-formed, every phase it names is scheduled, and no
+    captures that are kept outside of the repository are in it."""
     with open(roadmap) as f:
         phases = set(re.findall(r"^### Phase (\d+)", f.read(), re.M))
-    problems = []
+    problems = ["%s: must not be in the repository: captures of programs that are not freely licensed belong "
+                "to %s, the others into ref/" % (f, captures.private_root()) for f in captures.strays(root)]
     if captures.private_root_problem():
         problems.append(captures.private_root_problem())
     for d in all_goldens(root):
