@@ -107,7 +107,7 @@ AROS code must **not** be copied or ported into lxa: its licence (AROS Public Li
 | **M5W** | App workflows: usable for an evening, not only startable | Compatibility | 279, 280–281 (complete), 282 |
 | **M5** | Close the facades: system-library completeness (own implementations; AROS as a reference only) | Compatibility | 250–259, 283–288 |
 | **M6** | WINE-like desktop integration | New features | 260–265 |
-| **M7** | Dev platform, toolkits, performance | New features / Performance | 270, 271, 273–276, 289, 299 |
+| **M7** | Dev platform, toolkits, performance | New features / Performance | 270, 271, 273–276, 289, 298, 299 |
 
 M0 and M1 are on the critical path: nothing in M2 and later is efficient without them. From M3 on, the milestones form a feedback loop. M3 sweeps show which gaps actually matter, M4 and M5 fix them, and the fixes are verified by re-running the M3 sweeps. M4 and M5 may run in parallel in separate worktrees.
 
@@ -122,7 +122,7 @@ M0 and M1 are on the critical path: nothing in M2 and later is efficient without
 > 4. **258**, **253**, **254**; the sweep may move these three forward.
 > 5. The rest of M5: 255, 256, 259, 257, 283–287, then 288.
 >
-> Later: FreeAction (**289**), AQB, JIT (**275**), native applications (**299**), bootable system.
+> Later: FreeAction (**289**), AQB, JIT (**275**), beyond 3.1 (**298**), native applications (**299**), bootable system.
 >
 > M0–M4 and Phases 280 (workflow harness, v0.14.1) and 281 (KickPascal pilot, v0.15.0) are complete; in M5, Phases 250 (v0.13.0), 251 (v0.13.1) and 252 (v0.14.0) are closed.
 
@@ -463,7 +463,7 @@ Some `rtg` goldens also depend on other phases' causes: `DPaintV/dpaintv-rtg` on
 - [ ] CMD_FLUSH, CMD_RESET and AbortIO() of a write that plays: on 3.1 it comes back with io_Error 0 and the write queued behind it still plays; lxa gives IOERR_ABORTED and aborts both. A write without ADIOF_PERVOL lasts one or two cycles for ioa_Cycles 1 on 3.1, always one on lxa (probe `exec/audioloop` only checks the period).
 - [ ] The host's sound device stays open, and is fed silence, from the first sound until lxa ends: SDL's and PulseAudio's threads cost up to 4 % of a core, and the host's output cannot sleep. SDL's pause does not help, it plays silence itself. Closing it after some seconds of silence cuts the next first note where the host's output needs time to wake up (50 to 70 ms on PipeWire), so that has to be solved first, e.g. with silence ahead of the sound.
 - [ ] The attach modes (ADKCON: a channel modulates the volume or period of the next one) follow the Hardware Reference Manual; compare them with FS-UAE's output.
-- [ ] ProTracker as a test program: plays a module with 3.1's register writes, as Sonix does (279). Find out first how much of the custom chips it drives itself; a version that needs more than Paula and the CIA timers is out of scope.
+- [ ] ProTracker as a test program: plays a module with 3.1's register writes, as Sonix does (279). The version to try is ProTracker 4.1 (https://github.com/akustikrausch/protracker4): Kickstart 2.04 and newer, 68000 and up, a window on an RTG screen and AHI as options; its own licence (free to copy, not for sale, the names stay in the about box). Find out first how much of the custom chips it drives itself; a version that needs more than Paula and the CIA timers is out of scope.
 
 ---
 
@@ -513,6 +513,13 @@ KickPascal's part is done early, in Phase 281.
 - [ ] Keep FreeAction clean of the disassembly in `../../../revaction` and `../../../freeaction/others`.
 - [ ] Needs an OS 3.9 reference profile (the user has AmigaOS 3.9 media). Add a second refsys profile.
 - [ ] Gate: a ReAction app's main window on lxa with FreeAction matches the OS 3.9 reference tree.
+
+### Phase 298 — Beyond AmigaOS 3.1 (study)
+**Class**: New feature. Objective: decide whether and how lxa offers programs more than AmigaOS 3.1, while 3.1 stays the tested base. The first goal program is CodeCraft (GPL-2.0, https://gitlab.com/boemann/codecraft, Aminet `dev/misc/Codecraft`), an IDE with a source-level debugger that needs AmigaOS 3.2.3 and its TextEdit.
+- [ ] Which functions and classes of 3.2 well-behaved programs use, CodeCraft first: list its library and class calls and compare them with the public documents of the NDK 3.2.
+- [ ] How a 3.2 reference machine is set up from the user's own licensed copy, beside the 3.1 one: a second refsys profile, nothing of it in the repository.
+- [ ] Whether the version numbers of the libraries become a setting, so that programs see 3.1 unless told otherwise and every present test keeps its meaning. This includes the rule Phase 273 asks for.
+- [ ] Gate: a written decision, and a list of what CodeCraft needs with an estimate for each part.
 
 ### Phase 299 — Native applications (study)
 **Class**: New feature, after 275. Objective: decide whether and how lxa runs applications compiled for the host's processor (x86-64, ARM) beside 68k ones. A faster 68k is not the end of the road: a living Amiga would have changed its processor.
