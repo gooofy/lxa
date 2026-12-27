@@ -8812,19 +8812,27 @@ struct DevProc * _dos_GetDeviceProc ( register struct DosLibrary * __dos_a6 __as
     }
     else
     {
+        char path[256];
+        BOOL late, named;
+
         dl = _dos_FindDosEntry(__dos_a6, list, name, LDF_ASSIGNS);
         if (!dl)
             dl = _dos_FindDosEntry(__dos_a6, list, name, LDF_DEVICES);
         if (!dl)
             dl = _dos_FindDosEntry(__dos_a6, list, name, LDF_VOLUMES);
-        if (dl && (dl->dol_Type == DLT_LATE || dl->dol_Type == DLT_NONBINDING))
+        /* until it is unlocked another program may make it a common assign and
+         * free the text (below), with no more than Forbid() */
+        Forbid();
+        late = dl && dl->dol_Type == DLT_LATE;
+        named = late || (dl && dl->dol_Type == DLT_NONBINDING);
+        path[0] = 0;
+        if (named && dl->dol_misc.dol_assign.dol_AssignName && strlen((char *)dl->dol_misc.dol_assign.dol_AssignName) < sizeof(path))
+            strcpy(path, (char *)dl->dol_misc.dol_assign.dol_AssignName);
+        Permit();
+        if (named)
         {
-            char path[256], assign[64];
-            BOOL late = dl->dol_Type == DLT_LATE;
+            char assign[64];
 
-            path[0] = 0;
-            if (dl->dol_misc.dol_assign.dol_AssignName && strlen((char *)dl->dol_misc.dol_assign.dol_AssignName) < sizeof(path))
-                strcpy(path, (char *)dl->dol_misc.dol_assign.dol_AssignName);
             lxa_dos_copy_bstr(dl->dol_Name, (STRPTR)assign, sizeof(assign));
             _dos_UnLockDosList(__dos_a6, LDF_READ | LDF_ALL);
             lock = Lock((STRPTR)path, SHARED_LOCK);
