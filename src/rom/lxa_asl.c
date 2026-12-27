@@ -1543,13 +1543,27 @@ static void sm_relayout(struct SMSession *s)
 
 /* ---- the property window ------------------------------------------------ */
 
+/* A function of its own: with the session in one more address register GCC
+ * parks a pointer in sp (tools/sp_check.py). */
+static __attribute__((noinline)) void sm_info_labels(struct Gadget *list, struct Window *w, struct List *labels)
+{
+    struct TagItem tags[3];
+
+    tags[0].ti_Tag = GTLV_Labels;
+    tags[0].ti_Data = labels ? (ULONG)labels : ~0UL;
+    tags[1].ti_Tag = labels ? GTLV_Top : TAG_END;
+    tags[1].ti_Data = 0;
+    tags[2].ti_Tag = TAG_END;
+    GT_SetGadgetAttrsA(list, w, NULL, tags);
+}
+
 static void sm_info_update(struct SMSession *s)
 {
     if (!s->info || !s->g_infolist)
         return;
-    GT_SetGadgetAttrs(s->g_infolist, s->info, NULL, GTLV_Labels, ~0, TAG_END);
+    sm_info_labels(s->g_infolist, s->info, NULL);
     sm_build_props(s);
-    GT_SetGadgetAttrs(s->g_infolist, s->info, NULL, GTLV_Labels, (ULONG)&s->props, GTLV_Top, 0, TAG_END);
+    sm_info_labels(s->g_infolist, s->info, (struct List *)&s->props);
 }
 
 static void sm_info_close(struct SMSession *s, BOOL remember)

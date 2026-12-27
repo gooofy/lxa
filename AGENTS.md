@@ -133,6 +133,15 @@ through inline `__asm` stubs.
 - **Scope**: 92+ functions across 13 ROM files were affected. Any new ROM
   function taking coordinate/size parameters must be audited for this.
 
+**A data pointer in the stack pointer**: short of address registers GCC emits
+`exg d2,sp; movea.l 14(sp),a1; exg d2,sp`. A task switch in between saves the
+registers through that pointer. `-ffixed-a4` (`KEEPS_A4` in `add_disk_library()`)
+makes it likely; the compiler may print an `(insn ...)` dump then.
+
+- **Fix**: split the function so that it needs fewer pointers at once.
+- **Detection**: ctest `sp_check` (`tools/sp_check.py`) looks at every disk
+  library and the ROM.
+
 **`a2` register clobber in complex functions**: GCC's m68k register allocator
 sometimes clobbers `a2` across function calls in layer-creation code. The
 symptom is a corrupted pointer after a `JSR` to another ROM function.

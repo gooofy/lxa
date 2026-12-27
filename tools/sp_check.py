@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Fail when compiled m68k code exchanges the stack pointer with a register.
+
+    tools/sp_check.py [--objdump PROGRAM] <file or directory>...
+
+Short of address registers (add_disk_library(... KEEPS_A4) takes one away) GCC
+parks a data pointer in sp: `exg d2,sp; movea.l 14(sp),a1; exg d2,sp`.  A task
+switch or an interrupt in between saves the registers below that pointer and
+overwrites memory.  Cure: a function that needs fewer pointers at once.
+ctest sp_check looks at LIBS: and the ROM.
+"""
+import argparse
+import os
+import re
+import subprocess
+import sys
+
+EXG_SP = re.compile(r"\texg\s+(\w+,(sp|a7)|(sp|a7),\w+)\b")
+FUNCTION = re.compile(r"^[0-9a-f]+ <(.+)>:$")
+
+
+def files(paths):
+    for path in paths:
+        if os.path.isdir(path):
+            for directory, _, names in os.walk(path):
+                yield from (os.path.join(directory, n) for n in sorted(names))
+        else:
+            yield path
+
+
+def exchanges(objdump, path):
+    """-> (number of instructions, ["function: line", ...])"""
+    out = subprocess.run([objdump, "-d", path], capture_output=True, encoding="latin-1", check=True).stdout
+    found, function, count = [], "?", 0
+    for line in out.splitlines():
+        m = FUNCTION.match(line)
+        if m:
+            function = m.group(1)
+        elif "\t" in line:
+            count += 1
+            if EXG_SP.search(line):
+                found.append("%s: %s" % (function, " ".join(line.split())))
+    return count, found
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--objdump", default="/opt/amiga/bin/m68k-amigaos-objdump")
+    ap.add_argument("path", nargs="+")
+    a = ap.parse_args(argv)
+    bad = checked = 0
+    for path in files(a.path):
+        count, found = exchanges(a.objdump, path)
+        if not count:
+            print("FAIL: %s has no code to look at" % path)
+            bad += 1
+        checked += 1
+        for f in found:
+            print("FAIL: %s: %s" % (os.path.basename(path), f))
+        bad += len(found)
+    print("sp_check: %d files, %d faults" % (checked, bad))
+    return 1 if bad or not checked else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

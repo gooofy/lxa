@@ -521,6 +521,19 @@ if(BUILD_GTESTS AND GTEST_FOUND)
             LABELS "meta"
         )
 
+        # Phase 258: no data pointer in the stack pointer
+        add_test(
+            NAME sp_check
+            COMMAND ${Python3_EXECUTABLE}
+                ${CMAKE_SOURCE_DIR}/tools/sp_check.py
+                ${CMAKE_BINARY_DIR}/target/sys/Libs
+                ${CMAKE_BINARY_DIR}/target/rom/lxa.rom.hunk
+        )
+        set_tests_properties(sp_check PROPERTIES
+            TIMEOUT 60
+            LABELS "meta"
+        )
+
         # Phase 225: the ROM font tables are generated from the romfont
         # probe's AmigaOS 3.1 output
         add_test(
