@@ -1422,7 +1422,7 @@ static int _strnicmp_prefix(const char *s1, const char *s2, int n)
 struct ConHandle {
     struct Window    *ch_Window;      /* Intuition window */
     struct IOStdReq  *ch_IORequest;   /* Console device IORequest */
-    struct MsgPort   *ch_MsgPort;     /* Reply port for console I/O */
+    struct MsgPort   *ch_MsgPort;     /* its reply port; I/O uses con_io() */
     BOOL              ch_RawMode;     /* TRUE for RAW:, FALSE for CON: */
     char              ch_Title[128];  /* window title (Intuition keeps the pointer) */
     WORD              ch_Zoom[4];     /* WA_Zoom box (Intuition keeps the pointer) */
@@ -1695,6 +1695,11 @@ static struct ConHandle *open_con_window(const char *path)
         CloseLibrary((struct Library *)IntuitionBase);
         return NULL;
     }
+    /* the window may outlive this process: no signal of its own */
+    FreeSignal(ch->ch_MsgPort->mp_SigBit);
+    ch->ch_MsgPort->mp_Flags = PA_IGNORE;
+    ch->ch_MsgPort->mp_SigBit = (UBYTE)-1;
+    ch->ch_MsgPort->mp_SigTask = NULL;
 
     scr = LockPubScreen(NULL);
     if (scr) {
@@ -1855,6 +1860,28 @@ static void close_con_window(struct ConHandle *ch)
 }
 
 /*
+ * One request to the window's console.device unit, answered to the calling
+ * process: the one that opened the window may have ended, and another may be
+ * waiting in Read() (probe dos/conowner).
+ */
+static LONG con_io(struct ConHandle *ch, UWORD command, APTR data, LONG length)
+{
+    struct IOStdReq io = *ch->ch_IORequest;
+    struct MsgPort *port = CreateMsgPort();
+
+    if (!port)
+        return -1;
+    io.io_Message.mn_ReplyPort = port;
+    io.io_Message.mn_Node.ln_Type = 0;
+    io.io_Command = command;
+    io.io_Data = data;
+    io.io_Length = length;
+    DoIO((struct IORequest *)&io);
+    DeleteMsgPort(port);
+    return io.io_Actual;
+}
+
+/*
  * Read from a CON: window using console.device
  */
 static LONG con_read(struct ConHandle *ch, APTR buffer, LONG length)
@@ -1864,13 +1891,8 @@ static LONG con_read(struct ConHandle *ch, APTR buffer, LONG length)
 
     if (!ch || !ch->ch_IORequest) return -1;
 
-    if (ch->ch_RawMode) {
-        ch->ch_IORequest->io_Command = CMD_READ;
-        ch->ch_IORequest->io_Data = buffer;
-        ch->ch_IORequest->io_Length = length;
-        DoIO((struct IORequest *)ch->ch_IORequest);
-        return ch->ch_IORequest->io_Actual;
-    }
+    if (ch->ch_RawMode)
+        return con_io(ch, CMD_READ, buffer, length);
 
     /* cooked (CON:): a read returns only once a whole line was typed, as
      * with the AmigaOS 3.1 CON: handler (conbuf golden: the Return is
@@ -1879,11 +1901,7 @@ static LONG con_read(struct ConHandle *ch, APTR buffer, LONG length)
         if (ch->ch_Line[i] == '\n')
             line = TRUE;
     while (!line && ch->ch_LineLen < (LONG)sizeof(ch->ch_Line)) {
-        ch->ch_IORequest->io_Command = CMD_READ;
-        ch->ch_IORequest->io_Data = ch->ch_Line + ch->ch_LineLen;
-        ch->ch_IORequest->io_Length = sizeof(ch->ch_Line) - ch->ch_LineLen;
-        DoIO((struct IORequest *)ch->ch_IORequest);
-        n = ch->ch_IORequest->io_Actual;
+        n = con_io(ch, CMD_READ, ch->ch_Line + ch->ch_LineLen, sizeof(ch->ch_Line) - ch->ch_LineLen);
         if (n <= 0)
             break;
         for (i = ch->ch_LineLen; i < ch->ch_LineLen + n; i++) {
@@ -1913,14 +1931,8 @@ static LONG con_read(struct ConHandle *ch, APTR buffer, LONG length)
 static LONG con_write(struct ConHandle *ch, CONST APTR buffer, LONG length)
 {
     if (!ch || !ch->ch_IORequest) return -1;
-    
-    ch->ch_IORequest->io_Command = CMD_WRITE;
-    ch->ch_IORequest->io_Data = (APTR)buffer;
-    ch->ch_IORequest->io_Length = length;
-    
-    DoIO((struct IORequest *)ch->ch_IORequest);
 
-    return ch->ch_IORequest->io_Actual;
+    return con_io(ch, CMD_WRITE, (APTR)buffer, length);
 }
 
 static struct lxa_dos_buffer_state *lxa_dos_buffer_state_from_fh(struct FileHandle *fh)
