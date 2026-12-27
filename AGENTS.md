@@ -294,7 +294,7 @@ windows expect backing-store behavior.
 - If an app requires one and the binary is not already in `share/lxa/System/Libs/` or the app's own `Libs/`, **STOP immediately and notify the user**.
 - The user must supply the real binary. Do not proceed without it.
 
-**Which system libraries are on disk** (as on 3.1, `LIBS:`): asl, commodities, iffparse, locale (Phase 281), amigaguide, datatypes, rexxsyslib, version, 68040, Picasso96API, cybergraphics. Everything else is in the ROM. The 512 KB ROM is nearly full: every build prints the free bytes (`tools/rom_room.py`) and ctest `rom_room_check` fails below 16 KB. Then move a library 3.1 loads from disk (diskfont, 15.6 KB, is the next candidate) rather than change compiler flags.
+**Which system libraries are on disk** (as on 3.1, `LIBS:`): asl, commodities, iffparse, locale (Phase 281), amigaguide, datatypes, mathieeesingtrans, rexxsyslib, version, 68040, Picasso96API, cybergraphics. Everything else is in the ROM. The 512 KB ROM is nearly full: every build prints the free bytes (`tools/rom_room.py`) and ctest `rom_room_check` fails below 16 KB. Then move a library 3.1 loads from disk (diskfont, 15.6 KB, is the next candidate) rather than change compiler flags.
 
 **Disk library build pattern** (for system libraries that are not part of ROM):
 Some system libraries are disk-loaded rather than ROM-resident. Use `add_disk_library()` in `sys/CMakeLists.txt`:
