@@ -63,6 +63,9 @@ static void init_topaz8_font(void);
 #define GFXASSOCIATE_HASHSIZE 8
 #define GRAPHICS_TFE_MATCHWORD 0x4E1B   /* value AmigaOS 3.1 uses (reference) */
 
+static BOOL ClipIntersectRects(WORD minX1, WORD minY1, WORD maxX1, WORD maxY1,
+                                WORD minX2, WORD minY2, WORD maxX2, WORD maxY2,
+                                WORD *outMinX, WORD *outMinY, WORD *outMaxX, WORD *outMaxY);
 static LONG BltBitMapCore(CONST struct BitMap *srcBitMap,
                           WORD xSrc,
                           WORD ySrc,
@@ -1437,6 +1440,52 @@ static BOOL graphics_bob_save_bitmap(struct RastPort *rp, struct VSprite *vSprit
     return TRUE;
 }
 
+/*
+ * Copy a GEL between bm, which has its size, and x, y of the RastPort, through
+ * the RastPort's layer (probe graphics/boblayer; Final Writer's pop-up menus
+ * are Bobs in a window).
+ */
+static VOID graphics_gel_blit(struct RastPort *rp, CONST struct VSprite *vSprite, WORD x, WORD y,
+                              struct BitMap *bm, BOOL save, UBYTE planes, PLANEPTR mask)
+{
+    WORD x1 = x + (vSprite->Width << 4) - 1;
+    WORD y1 = y + vSprite->Height - 1;
+    struct ClipRect whole, *cr = &whole;
+
+    if (rp->Layer)
+    {
+        x += LAYER_ORIGIN_X(rp->Layer);
+        y += LAYER_ORIGIN_Y(rp->Layer);
+        x1 += LAYER_ORIGIN_X(rp->Layer);
+        y1 += LAYER_ORIGIN_Y(rp->Layer);
+        cr = rp->Layer->ClipRect;
+    }
+    else
+    {
+        lxa_memset(&whole, 0, sizeof(whole));
+        whole.bounds.MinX = x;
+        whole.bounds.MinY = y;
+        whole.bounds.MaxX = x1;
+        whole.bounds.MaxY = y1;
+    }
+    for (; cr; cr = cr->Next)
+    {
+        struct BitMap *dest = cr->obscured ? cr->BitMap : rp->BitMap;
+        WORD cx0, cy0, cx1, cy1, dx, dy;
+
+        if (!dest || !ClipIntersectRects(x, y, x1, y1, cr->bounds.MinX, cr->bounds.MinY,
+                                         cr->bounds.MaxX, cr->bounds.MaxY, &cx0, &cy0, &cx1, &cy1))
+            continue;
+        dx = cr->obscured ? cx0 - cr->bounds.MinX : cx0;
+        dy = cr->obscured ? cy0 - cr->bounds.MinY : cy0;
+        if (save)
+            BltBitMapCore(dest, dx, dy, bm, cx0 - x, cy0 - y, cx1 - cx0 + 1, cy1 - cy0 + 1, 0xC0, planes, NULL, 0);
+        else
+            BltBitMapCore(bm, cx0 - x, cy0 - y, dest, dx, dy, cx1 - cx0 + 1, cy1 - cy0 + 1, 0xC0, planes, mask,
+                          bm->BytesPerRow);
+    }
+}
+
 static VOID graphics_save_bob_background(struct RastPort *rp, struct VSprite *vSprite)
 {
     struct BitMap save_bm;
@@ -1444,8 +1493,7 @@ static VOID graphics_save_bob_background(struct RastPort *rp, struct VSprite *vS
     if (!graphics_bob_save_bitmap(rp, vSprite, &save_bm))
         return;
 
-    BltBitMapCore(rp->BitMap, vSprite->X, vSprite->Y, &save_bm, 0, 0,
-                  (WORD)(vSprite->Width << 4), vSprite->Height, 0xC0, 0xFF, NULL, 0);
+    graphics_gel_blit(rp, vSprite, vSprite->X, vSprite->Y, &save_bm, TRUE, 0xFF, NULL);
 }
 
 /* put back the background a SAVEBACK Bob covered at OldX/OldY */
@@ -1460,8 +1508,7 @@ static VOID graphics_restore_bob_background(struct RastPort *rp, struct VSprite 
     if ((vSprite->Flags & (SAVEBACK | BACKSAVED)) == (SAVEBACK | BACKSAVED) &&
         (bob->Flags & SAVEBOB) == 0 && graphics_bob_save_bitmap(rp, vSprite, &save_bm))
     {
-        BltBitMapCore(&save_bm, 0, 0, rp->BitMap, vSprite->OldX, vSprite->OldY,
-                      (WORD)(vSprite->Width << 4), vSprite->Height, 0xC0, 0xFF, NULL, 0);
+        graphics_gel_blit(rp, vSprite, vSprite->OldX, vSprite->OldY, &save_bm, FALSE, 0xFF, NULL);
     }
     vSprite->Flags &= ~BACKSAVED;
 }
@@ -1616,29 +1663,15 @@ static VOID graphics_draw_vsprite(struct GfxBase *GfxBase,
                                         (PLANEPTR)0xFFFFFFFF : NULL;
         }
 
-        BltBitMapCore(&pick_bm, 0, 0, rp->BitMap, vSprite->X, vSprite->Y,
-                      (WORD)(vSprite->Width << 4), vSprite->Height, 0xC0, pick,
-                      (vSprite->Flags & OVERLAY) ? shadow : NULL, src_bm.BytesPerRow);
+        graphics_gel_blit(rp, vSprite, vSprite->X, vSprite->Y, &pick_bm, FALSE, pick,
+                          (vSprite->Flags & OVERLAY) ? shadow : NULL);
         if (shadow)
-            BltBitMapCore(&pick_bm, 0, 0, rp->BitMap, vSprite->X, vSprite->Y,
-                          (WORD)(vSprite->Width << 4), vSprite->Height, 0xC0,
-                          (UBYTE)~pick, shadow, src_bm.BytesPerRow);
+            graphics_gel_blit(rp, vSprite, vSprite->X, vSprite->Y, &pick_bm, FALSE, (UBYTE)~pick, shadow);
         return;
     }
 
-    BltBitMapCore(&src_bm,
-                  0,
-                  0,
-                  rp->BitMap,
-                  vSprite->X,
-                  vSprite->Y,
-                  (WORD)(vSprite->Width << 4),
-                  vSprite->Height,
-                  0xC0,
-                  0xFF,
-                  (vSprite->VSBob && vSprite->VSBob->ImageShadow) ?
-                      (PLANEPTR)vSprite->VSBob->ImageShadow : NULL,
-                  src_bm.BytesPerRow);
+    graphics_gel_blit(rp, vSprite, vSprite->X, vSprite->Y, &src_bm, FALSE, 0xFF,
+                      vSprite->VSBob ? (PLANEPTR)vSprite->VSBob->ImageShadow : NULL);
 
     (void)GfxBase;
 }

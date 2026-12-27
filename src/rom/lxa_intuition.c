@@ -1544,7 +1544,8 @@ static BOOL _post_idcmp_message(struct Window *window, ULONG class, UWORD code,
  *  - the knob moves inside it, inset by LeftBorder/TopBorder on each side:
  *    0/0 with PROPBORDERLESS, 1/1 with PROPNEWLOOK, 4/2 otherwise;
  *  - along a free axis the knob is range * Body / MAXBODY pixels, rounded up
- *    (probe intuition/propknob; at least KNOBHMIN/KNOBVMIN, at most the range), otherwise the range;
+ *    (probe intuition/propknob; at least KNOBHMIN/KNOBVMIN, at most the range),
+ *    otherwise the range;
  *  - its offset is (range - knob) * Pot / MAXPOT.
  */
 struct PropLayout
