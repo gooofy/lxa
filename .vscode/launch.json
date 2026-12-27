@@ -692,12 +692,42 @@
             "miDebuggerPath": "/usr/bin/gdb"
         },
         {
-            "name": "App: EdWord Professional",
+            "name": "App: Directory Opus 5",
             "type": "cppdbg",
             "request": "launch",
             "presentation": {
                 "group": "2-other-apps",
                 "order": 11
+            },
+            "program": "/usr/bin/python3",
+            "args": [
+                "-m",
+                "rdd",
+                "play",
+                "DirectoryOpus5"
+            ],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}/tools",
+            "environment": [],
+            "externalConsole": false,
+            "preLaunchTask": "Build latest lxa runtime",
+            "MIMode": "gdb",
+            "setupCommands": [
+                {
+                    "description": "Enable pretty-printing for gdb",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                }
+            ],
+            "miDebuggerPath": "/usr/bin/gdb"
+        },
+        {
+            "name": "App: EdWord Professional",
+            "type": "cppdbg",
+            "request": "launch",
+            "presentation": {
+                "group": "2-other-apps",
+                "order": 12
             },
             "program": "/usr/bin/python3",
             "args": [
@@ -727,7 +757,7 @@
             "request": "launch",
             "presentation": {
                 "group": "2-other-apps",
-                "order": 12
+                "order": 13
             },
             "program": "/usr/bin/python3",
             "args": [
@@ -757,7 +787,7 @@
             "request": "launch",
             "presentation": {
                 "group": "2-other-apps",
-                "order": 13
+                "order": 14
             },
             "program": "/usr/bin/python3",
             "args": [
@@ -787,7 +817,7 @@
             "request": "launch",
             "presentation": {
                 "group": "2-other-apps",
-                "order": 14
+                "order": 15
             },
             "program": "/usr/bin/python3",
             "args": [
@@ -817,7 +847,7 @@
             "request": "launch",
             "presentation": {
                 "group": "2-other-apps",
-                "order": 15
+                "order": 16
             },
             "program": "/usr/bin/python3",
             "args": [
@@ -847,7 +877,7 @@
             "request": "launch",
             "presentation": {
                 "group": "2-other-apps",
-                "order": 16
+                "order": 17
             },
             "program": "/usr/bin/python3",
             "args": [
@@ -877,7 +907,7 @@
             "request": "launch",
             "presentation": {
                 "group": "2-other-apps",
-                "order": 17
+                "order": 18
             },
             "program": "/usr/bin/python3",
             "args": [
@@ -907,7 +937,7 @@
             "request": "launch",
             "presentation": {
                 "group": "2-other-apps",
-                "order": 18
+                "order": 19
             },
             "program": "/usr/bin/python3",
             "args": [
@@ -937,7 +967,7 @@
             "request": "launch",
             "presentation": {
                 "group": "2-other-apps",
-                "order": 19
+                "order": 20
             },
             "program": "/usr/bin/python3",
             "args": [
@@ -967,7 +997,7 @@
             "request": "launch",
             "presentation": {
                 "group": "2-other-apps",
-                "order": 20
+                "order": 21
             },
             "program": "/usr/bin/python3",
             "args": [
@@ -997,7 +1027,7 @@
             "request": "launch",
             "presentation": {
                 "group": "2-other-apps",
-                "order": 21
+                "order": 22
             },
             "program": "/usr/bin/python3",
             "args": [
@@ -1027,7 +1057,7 @@
             "request": "launch",
             "presentation": {
                 "group": "2-other-apps",
-                "order": 22
+                "order": 23
             },
             "program": "/usr/bin/python3",
             "args": [
@@ -1057,7 +1087,7 @@
             "request": "launch",
             "presentation": {
                 "group": "2-other-apps",
-                "order": 23
+                "order": 24
             },
             "program": "/usr/bin/python3",
             "args": [
@@ -1087,7 +1117,7 @@
             "request": "launch",
             "presentation": {
                 "group": "2-other-apps",
-                "order": 24
+                "order": 25
             },
             "program": "/usr/bin/python3",
             "args": [
@@ -1117,7 +1147,7 @@
             "request": "launch",
             "presentation": {
                 "group": "2-other-apps",
-                "order": 25
+                "order": 26
             },
             "program": "/usr/bin/python3",
             "args": [
@@ -1147,7 +1177,7 @@
             "request": "launch",
             "presentation": {
                 "group": "2-other-apps",
-                "order": 26
+                "order": 27
             },
             "program": "/usr/bin/python3",
             "args": [
@@ -1180,7 +1210,7 @@
             "request": "launch",
             "presentation": {
                 "group": "2-other-apps",
-                "order": 27
+                "order": 28
             },
             "program": "/usr/bin/python3",
             "args": [

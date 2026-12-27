@@ -34,6 +34,7 @@ A rating is the result of running the same steps on lxa and on AmigaOS 3.1 in an
 | Program | What it is | Rating | Tested |
 |---|---|---|---|
 | [AQB](#AQB-0.8.2) | BASIC compiler with integrated editor | Platinum | workflow |
+| [Directory Opus 5](#DirectoryOpus5) | File manager with its own desktop | Platinum | workflow |
 | [Scout](#Scout) | System monitor (MUI) | Platinum | start |
 | [Typeface](#Typeface) | Bitmap font editor (BGUI) | Platinum | start |
 | [Vim](#vim-5.3) | Vi IMproved text editor | Platinum | start and more |
@@ -58,6 +59,22 @@ BASIC compiler with integrated editor.
 - **Get it**: <https://github.com/gooofy/aqb/releases>
 - **Install**: The archive is `aqb-0.8.2.lha`. Rename its directory `aqb` to `AQB-0.8.2`.
 - **Start**: `python3 -m rdd play AQB-0.8.2`, with the program at `lxa-apps/AQB-0.8.2/aqb`
+
+<a id="DirectoryOpus5"></a>
+## Directory Opus 5
+
+File manager with its own desktop.
+
+![The desktop of Directory Opus 5 with two listers, one of them with icons, and a button bank](apps/DirectoryOpus5.png)
+
+- **Rating**: Platinum
+- **What was tested**: Workflow. Files were copied, renamed and deleted with two listers, a drawer was made, the settings and a file's pop-up menu were opened; all looks the same as on AmigaOS 3.1. It does not replace lxa's Workbench screen by itself.
+- **Known faults**: None seen in the test.
+- **Version**: 5.108
+- **Licence**: AROS Public License 1.1 (COPYING and README.md of the source repository; parts of others: Help/THIRD_PARTY_NOTICES.md)
+- **Get it**: <https://github.com/BlitterStudio/dopus5/releases>
+- **Install**: Unpack the archive, rename its drawer `DOpus5` to `DirectoryOpus5`, and copy the contents of `IconSets/MagicWB/DOpus5` over it. Only this drawer is needed.
+- **Start**: `python3 -m rdd play DirectoryOpus5`, with the program at `lxa-apps/DirectoryOpus5/DirectoryOpus`
 
 <a id="Scout"></a>
 ## Scout

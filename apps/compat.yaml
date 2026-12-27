@@ -6,14 +6,14 @@
 generated: '2026-12-27'
 lxa_version: 0.15.0
 ratings:
-  platinum: 12
+  platinum: 13
   gold: 8
   silver: 14
   bronze: 4
   garbage: 0
   untested: 1
 workflow_ratings:
-  platinum: 3
+  platinum: 4
   gold: 4
   silver: 6
   bronze: 3
@@ -472,6 +472,55 @@ apps:
         rating: gold
     divergences:
     - signature: 'app-directoryopus: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+  DirectoryOpus5:
+    name: Directory Opus 5
+    version: '5.108'
+    rating: platinum
+    coverage: workflow
+    last_tested: 0.15.0
+    scenarios:
+      tests/scenarios/apps/directoryopus5.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          startup: identical
+        coverage: startup
+        rating: platinum
+      tests/scenarios/workflows/dopus5.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          copied: identical
+          delete: identical
+          deleted: identical
+          made: identical
+          makedir: identical
+          rename: identical
+          renamed: identical
+          selected: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/dopus5-settings.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          closed: identical
+          environment: identical
+          lister: identical
+          palette: identical
+          popup: identical
+        coverage: workflow
+        rating: platinum
+    divergences:
+    - signature: 'app-dopus5: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-dopus5: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-dopus5-settings: Text() strings missing in lxa'
       phase: 286
       owned: true
   DPaintV:
