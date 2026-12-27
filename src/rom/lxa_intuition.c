@@ -2864,8 +2864,8 @@ static ULONG gadgetclass_dispatch(
 
 /*
  * buttongclass: a push (or toggle) button drawn from its image or border
- * and its label.  OM_NEW adds no flags of its own; without GA_Width or
- * GA_Height the box takes the size of GA_Image.
+ * and its label.  OM_NEW adds no flags of its own; the box takes the size
+ * of GA_Image, whatever GA_Width and GA_Height say (probe intuition/arrowgad).
  */
 static ULONG buttongclass_dispatch(
     register struct IClass *cl __asm("a0"),
@@ -2888,12 +2888,24 @@ static ULONG buttongclass_dispatch(
             im = (struct Image *)GetTagData(GA_Image, 0, ops->ops_AttrList);
             if (im)
             {
-                if (!FindTagItem(GA_Width, ops->ops_AttrList) && !FindTagItem(GA_RelWidth, ops->ops_AttrList))
-                    gadget->Width = im->Width;
-                if (!FindTagItem(GA_Height, ops->ops_AttrList) && !FindTagItem(GA_RelHeight, ops->ops_AttrList))
-                    gadget->Height = im->Height;
+                gadget->Width = im->Width;
+                gadget->Height = im->Height;
             }
             return (ULONG)obj;
+        }
+
+        case OM_SET:
+        case OM_UPDATE:
+        {
+            struct Image *im = (struct Image *)GetTagData(GA_Image, 0, ((struct opSet *)msg)->ops_AttrList);
+            ULONG res = DSUPER(cl, obj, msg);
+
+            if (im)
+            {
+                gadget->Width = im->Width;
+                gadget->Height = im->Height;
+            }
+            return res;
         }
 
         case GM_RENDER:
@@ -7535,7 +7547,10 @@ static VOID _sniff_border_gadget(struct Window *window, struct Requester *req, s
 
     if (!window || req || !gad || (gad->GadgetType & GTYP_SYSGADGET))
         return;
-    if (gad->Activation & (GACT_RIGHTBORDER | GACT_LEFTBORDER | GACT_TOPBORDER | GACT_BOTTOMBORDER))
+    /* so is a drag, size, depth, zoom or close gadget of the program's own,
+     * wherever it is (probe intuition/arrowgad) */
+    if ((gad->Activation & (GACT_RIGHTBORDER | GACT_LEFTBORDER | GACT_TOPBORDER | GACT_BOTTOMBORDER)) ||
+        (gad->GadgetType & GTYP_SYSTYPEMASK))
     {
         gad->Activation |= GACT_BORDERSNIFF;
         return;

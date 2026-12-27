@@ -1,0 +1,96 @@
+-- SYSISIZE_MEDRES
+left image: 0 0 16 10
+up image: 0 0 18 11
+right image: 0 0 16 10
+down image: 0 0 18 11
+left: 0 0 16 10
+left, width 12: 0 0 16 10
+left, height 9: 0 0 16 10
+left, width 12, height 9: 0 0 16 10
+up: 0 0 18 11
+up, width 12: 0 0 18 11
+up, height 9: 0 0 18 11
+up, width 12, height 9: 0 0 18 11
+right: 0 0 16 10
+right, width 12: 0 0 16 10
+right, height 9: 0 0 16 10
+right, width 12, height 9: 0 0 16 10
+down: 0 0 18 11
+down, width 12: 0 0 18 11
+down, height 9: 0 0 18 11
+down, width 12, height 9: 0 0 18 11
+-- SYSISIZE_LOWRES
+left image: 0 0 16 11
+up image: 0 0 13 11
+right image: 0 0 16 11
+down image: 0 0 13 11
+left: 0 0 16 11
+left, width 12: 0 0 16 11
+left, height 9: 0 0 16 11
+left, width 12, height 9: 0 0 16 11
+up: 0 0 13 11
+up, width 12: 0 0 13 11
+up, height 9: 0 0 13 11
+up, width 12, height 9: 0 0 13 11
+right: 0 0 16 11
+right, width 12: 0 0 16 11
+right, height 9: 0 0 16 11
+right, width 12, height 9: 0 0 16 11
+down: 0 0 13 11
+down, width 12: 0 0 13 11
+down, height 9: 0 0 13 11
+down, width 12, height 9: 0 0 13 11
+-- SYSISIZE_HIRES
+left image: 0 0 23 22
+up image: 0 0 23 22
+right image: 0 0 23 22
+down image: 0 0 23 22
+left: 0 0 23 22
+left, width 12: 0 0 23 22
+left, height 9: 0 0 23 22
+left, width 12, height 9: 0 0 23 22
+up: 0 0 23 22
+up, width 12: 0 0 23 22
+up, height 9: 0 0 23 22
+up, width 12, height 9: 0 0 23 22
+right: 0 0 23 22
+right, width 12: 0 0 23 22
+right, height 9: 0 0 23 22
+right, width 12, height 9: 0 0 23 22
+down: 0 0 23 22
+down, width 12: 0 0 23 22
+down, height 9: 0 0 23 22
+down, width 12, height 9: 0 0 23 22
+-- others
+larger: 0 0 18 11
+size first: 0 0 18 11
+plain image: 0 0 16 8
+fillrectclass: 0 0 20 7
+relative width: 0 0 18 11
+no image: 0 0 40 30
+select image: 0 0 40 30
+gadgetclass: 0 0 40 30
+GA_LabelImage: 0 0 40 30
+frbuttonclass: 0 0 20 7
+size set later: 0 0 40 30
+image set later: 0 0 18 11
+frame and text: 0 0 36 12
+size set later: 0 0 90 80
+frame set later: 0 0 80 40
+-- no borders
+drag, relative width: activation 0x8003 type 0x0020
+drag, height 4: activation 0x8003 type 0x0020
+drag, height 40: activation 0x8003 type 0x0020
+drag, at 60: activation 0x8003 type 0x0020
+drag, at 60, width 20: activation 0x8003 type 0x0020
+bool, relative width: activation 0x0003 type 0x0001
+bool, height 3: activation 0x8003 type 0x0001
+bool, height 4: activation 0x0003 type 0x0001
+bool, at 60: activation 0x0003 type 0x0001
+sizing, at 60: activation 0x8003 type 0x0010
+depth, at 60: activation 0x8003 type 0x0040
+close, at 60: activation 0x8003 type 0x0080
+-- borders
+drag, at 60: activation 0x8003 type 0x0020
+bool, at 60: activation 0x0003 type 0x0001
+close, at 60: activation 0x8003 type 0x0080
