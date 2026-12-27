@@ -7224,6 +7224,7 @@ static WORD   g_menu_save_x;               /* Left edge of saved area on screen 
 static WORD   g_menu_save_y;               /* Top edge of saved area on screen */
 static WORD   g_menu_save_w;               /* Width of saved area in pixels */
 static WORD   g_menu_save_h;               /* Height of saved area in pixels */
+static struct BitMap *g_menu_bar_bm;       /* what the menu bar covers: windows may lie over the title bar */
 
 /* Phase 133: off-screen compose BitMap for atomic menu rendering.
  *
@@ -7249,6 +7250,11 @@ static VOID _intuition_discard_menu_runtime_state(VOID)
     {
         FreeBitMap(g_menu_save_bm);
         g_menu_save_bm = NULL;
+    }
+    if (g_menu_bar_bm)
+    {
+        FreeBitMap(g_menu_bar_bm);
+        g_menu_bar_bm = NULL;
     }
 
     if (g_menu_compose_bm)
@@ -8062,6 +8068,30 @@ static void _restore_menu_dropdown_area(struct Screen *screen)
     g_menu_save_h = 0;
 }
 
+/* the rows of the screen that the menu bar covers, before it is drawn and at the
+ * end: windows may lie over the title bar (probe intuition/menubar) */
+static void _save_menu_bar_area(struct Screen *screen)
+{
+    struct BitMap *bm = &screen->BitMap;
+
+    if (g_menu_bar_bm || !bm->Planes[0])
+        return;
+    g_menu_bar_bm = AllocBitMap(screen->Width, screen->BarHeight + 1, bm->Depth, 0, lxa_rtg_is(bm) ? bm : NULL);
+    if (g_menu_bar_bm)
+        BltBitMap(bm, 0, 0, g_menu_bar_bm, 0, 0, screen->Width, screen->BarHeight + 1, 0xC0, 0xFF, NULL);
+}
+
+static void _restore_menu_bar_area(struct Screen *screen)
+{
+    if (!g_menu_bar_bm)
+        return;
+    if (screen->BitMap.Planes[0])
+        BltBitMap(g_menu_bar_bm, 0, 0, &screen->BitMap, 0, 0, screen->Width, screen->BarHeight + 1,
+                  0xC0, 0xFF, NULL);
+    FreeBitMap(g_menu_bar_bm);
+    g_menu_bar_bm = NULL;
+}
+
 /*
  * Render the screen title bar (shown when not in menu mode)
  * This restores the title bar after menu mode ends
@@ -8185,11 +8215,9 @@ static void _render_menu_bar(struct Window *window)
     olddm = rp->DrawMode;
     SetAPen(rp, pens[BARBLOCKPEN]);
     RectFill(rp, 0, 0, screen->Width - 1, screen->BarHeight - 1);
-    if (window->Flags & WFLG_NEWLOOKMENUS)
-    {
-        SetAPen(rp, pens[BARTRIMPEN]);
-        RectFill(rp, 0, screen->BarHeight, screen->Width - 1, screen->BarHeight);
-    }
+    /* the line below stays the screen's, also with old-look menus */
+    SetAPen(rp, _intuition_screen_pens(screen)[BARTRIMPEN]);
+    RectFill(rp, 0, screen->BarHeight, screen->Width - 1, screen->BarHeight);
     SetDrMd(rp, JAM1);
 
     for (menu = window->MenuStrip; menu; menu = menu->NextMenu)
@@ -8583,6 +8611,7 @@ static void _enter_menu_mode(struct Window *window, struct Screen *screen, WORD 
     _menu_clear_session_flags(window->MenuStrip);
     
     /* Render the menu bar */
+    _save_menu_bar_area(screen);
     _render_menu_bar(window);
     
     /* Check if mouse is already over a menu */
@@ -8683,6 +8712,7 @@ static void _exit_menu_mode(struct Window *window, WORD mouseX, WORD mouseY)
     if (screen)
     {
         _restore_menu_dropdown_area(screen);
+        _restore_menu_bar_area(screen);
         _render_screen_title_bar(screen);
     }
     else

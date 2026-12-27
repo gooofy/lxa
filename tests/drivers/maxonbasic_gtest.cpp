@@ -325,37 +325,26 @@ TEST_F(MaxonBasicTest, ZEditorRendersTypedText) {
 }
 
 TEST_F(MaxonBasicTest, ZMenuBarAppearsOnRMB) {
-    /* RMB click on the screen menu bar area should activate MaxonBASIC's menu.
-     * The menu titles may already be visible before RMB, so assert stable
-     * visible strip content plus a pixel change caused by menu activation. */
+    /* The held right button shows the menu bar, its release gives the screen
+     * back as it was, with the window that lies over the title bar (AmigaOS
+     * 3.1, probe intuition/menubar). */
     RunCyclesWithVBlank(20, 50000);
 
-    /* Quiet sample: middle-right of editor area, well below menu bar. */
     int before = CountScreenContent(0, 0, 400, 9, 500, 100);
     auto before_patch = ReadScreenPatch(0, 0, 400, 30);
 
-    /* RMB click on menu bar area.
-     *
-     * Phase 133 note: post-RMB cycle budget was raised from 30x50k to 150x50k
-     * because the compose-then-blit menu-bar render path (introduced to fix
-     * flicker) now performs Text() into an off-screen BitMap followed by a
-     * full-width BltBitMap to the screen, both of which traverse m68k memory
-     * hooks per byte (lessons section 6.6). 150x50k = 7.5M cycles gives ~25%
-     * headroom over observed completion (~6M cycles for 8 menu titles). */
-    lxa_inject_rmb_click(100, 5);
-    RunCyclesWithVBlank(150, 50000);
+    ASSERT_TRUE(lxa_inject_drag_begin(500, 5, LXA_MOUSE_RIGHT));
+    int held = CountScreenContent(0, 0, 400, 9, 500, 100);
+    auto held_patch = ReadScreenPatch(0, 0, 400, 30);
+    ASSERT_TRUE(lxa_inject_drag_end(500, 5));
+    RunCyclesWithVBlank(20, 50000);
 
-    int after = CountScreenContent(0, 0, 400, 9, 500, 100);
-    auto after_patch = ReadScreenPatch(0, 0, 400, 30);
-
-    EXPECT_GT(before, 100)
-        << "MaxonBASIC menu bar should have visible title pixels before RMB (before="
-        << before << ")";
-    EXPECT_GT(after, 100)
-        << "RMB on menu bar should leave visible menu title pixels (before=" << before
-        << " after=" << after << ")";
-    EXPECT_GT(CountPatchDifferences(before_patch, after_patch), 20)
-        << "RMB on menu bar should change menu-region pixels";
+    EXPECT_GT(before, 100) << "visible title pixels before";
+    EXPECT_GT(held, 100) << "visible menu titles while the button is held";
+    EXPECT_GT(CountPatchDifferences(before_patch, held_patch), 20)
+        << "the menu bar should change the top of the screen";
+    EXPECT_EQ(CountPatchDifferences(before_patch, ReadScreenPatch(0, 0, 400, 30)), 0)
+        << "the end of the menus should restore the top of the screen";
     EXPECT_TRUE(lxa_is_running());
 
     /* Capture artifact for failure inspection. */

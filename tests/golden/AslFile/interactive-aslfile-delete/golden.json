@@ -3,7 +3,7 @@
  "disabled": null,
  "lxa_version": "0.15.0",
  "promoted": "2026-12-27",
- "ref_sha256": "8f3f6c04de34c59705168995c6bfe954f6871357380332a8527449c979594fe4",
+ "ref_sha256": "af87899ec68ffeb46f88500cbeca7c67ec8b1be227cf2c138a8db0f687c7c5bf",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "interactive-aslfile-delete",

@@ -7,8 +7,9 @@
   "text.jsonl",
   "stdout.txt"
  ],
+ "ignore_tick": "the requester has answered the last IntuiTick before it asks, or not",
  "profile": "aga",
- "refsys_checksum": "0a69e79e069b3f15-d92c97d5d324",
+ "refsys_checksum": "198d57d24913029e-abd923455cc5",
  "scenario": "interactive-aslfile-delete",
  "schema": "lxa-bundle/1",
  "screen": {

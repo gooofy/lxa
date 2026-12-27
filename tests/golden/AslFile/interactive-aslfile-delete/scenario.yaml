@@ -12,7 +12,7 @@ steps:
   - menu: "Control/Delete"
   - wait_window: "Delete File"
   - frames: 20
-  - snapshot: {name: asked, window: "Delete File"}
+  - snapshot: {name: asked, window: "Delete File", ignore_tick: "the requester has answered the last IntuiTick before it asks, or not"}
   - click: {window: "Delete File", xy: [250, 65]}
   - frames: 30
   - snapshot: {name: kept, window: "Select File"}
