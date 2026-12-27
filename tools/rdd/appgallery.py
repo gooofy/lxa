@@ -161,12 +161,18 @@ def _names_part(m, manifests):
 def without_longer_names(text, manifests):
     """The text without what names a public app whose name may contain that of
     another one: a demo, or a free successor.  The full or older version is an
-    app of its own and not public."""
+    app of its own and not public; so is one whose name goes on after that of
+    the public app, and its name stays in the text."""
+    private = {n for name, m in corpus.apps(manifests).items() if not corpus.is_public(m)
+               for n in {name, m.get("dir", name), m.get("name", name)} | set(m.get("also_called", ())) if n}
     for name, m in corpus.apps(manifests).items():
         if corpus.is_public(m) and (m["licence"].get("demo") or _names_part(m, manifests)):
             own = {name, m["name"], m["gallery"]["get"], _program(m)}
             for word in sorted(own, key=len, reverse=True):
-                text = text.replace(word, "")
+                longer = sorted((n for n in private if word.casefold() in n.casefold() and len(n) > len(word)),
+                                key=len, reverse=True)
+                text = re.sub("(%s)|%s" % ("|".join(r"(?<!\w)(?i:%s)(?!\w)" % re.escape(n) for n in longer) or "(?!)",
+                                           re.escape(word)), lambda found: found.group(1) or "", text)
     return text
 
 

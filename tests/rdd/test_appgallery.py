@@ -179,6 +179,18 @@ class PublicPage(Base):
             with self.assertRaises(appgallery.GalleryError, msg=text):
                 self.write({"Lister": old, "Lister5": free("Lister5", **dict(new, description=text))})
 
+    def test_a_private_program_with_a_longer_name(self):
+        """The name of a public app does not hide that of a private one which
+        only begins with it."""
+        old = manifest("Lister", name="Lister", licence={"name": "commercial"})
+        big = manifest("Suite", name="Lister 5 Magellan", licence={"name": "commercial"})
+        new = dict(name="Lister 5", gallery=dict(GALLERY, picture="Lister 5 with two windows"))
+        self.picture("Lister5")
+        self.write({"Lister": old, "Suite": big, "Lister5": free("Lister5", **new)})
+        with self.assertRaises(appgallery.GalleryError):
+            self.write({"Lister": old, "Suite": big,
+                        "Lister5": free("Lister5", **dict(new, description="Not Lister 5 Magellan"))})
+
     def test_a_demo_says_so_in_its_name_and_names_the_source(self):
         self.assertEqual(corpus.validate(self.demo(), "PaintDemo"), [])
         self.assertNotEqual(corpus.validate(self.demo(name="Paint 2"), "PaintDemo"), [])
