@@ -16,7 +16,7 @@ import subprocess
 import sys
 
 EXG_SP = re.compile(r"\texg\s+(\w+,(sp|a7)|(sp|a7),\w+)\b")
-FUNCTION = re.compile(r"^[0-9a-f]+ <(.+)>:$")
+FUNCTION = re.compile(r"^[0-9a-f]+ (?:[0-9a-f]+ (.+)|<(.+)>):$")      # "00000010 00000010 _f:"
 
 
 def files(paths):
@@ -39,7 +39,7 @@ def search(listing):
     for line in listing.splitlines():
         m = FUNCTION.match(line)
         if m:
-            function = m.group(1)
+            function = m.group(1) or m.group(2)
         elif "\t" in line:
             count += 1
             m = EXG_SP.search(line)
