@@ -113,6 +113,49 @@ class PublicPage(Base):
                     self.write({"Free": m, "scrt": secret})
         self.assertFalse(os.path.exists(self.page))
 
+    def demo(self, **kw):
+        return free("PaintDemo", **dict({
+            "name": "Paint 2 demo", "description": "drawing program", "executable": "Paint 2",
+            "licence": {"name": "free distribution", "stated_in": "ReadMe of the demo", "demo": "cannot save"},
+            "gallery": dict(GALLERY, get="https://example.org/Paint-2-demo", picture="Paint 2 demo")}, **kw))
+
+    def test_a_demo_is_shown_as_one(self):
+        m = {"PaintDemo": self.demo(), "Free": free("Free")}
+        text = appgallery.render_public(m, database(m))
+        self.assertIn("**Demo version**: cannot save", text)
+        self.assertIn("ReadMe of the demo", text)
+        self.assertEqual(text.count("Demo version"), 1)
+        self.assertIn("drawing program (demo version)", text)
+
+    def test_a_demo_does_not_make_the_full_version_public(self):
+        full = manifest("Paint2", name="Paint 2", licence={"name": "commercial"})
+        m = {"Paint2": full, "PaintDemo": self.demo()}
+        self.picture("PaintDemo")
+        self.write(m)
+        with open(self.page) as f:
+            text = f.read()
+        self.assertFalse(corpus.is_public(full))
+        self.assertNotIn("Paint2", text)
+        self.assertEqual([e["app"] for e in appgallery.entries(m, database(m))], ["PaintDemo"])
+        # nor may the demo's entry speak of the full version, or its picture be there
+        for more in (dict(description="like Paint 2"), dict(gallery=dict(GALLERY, picture="Paint 2 at work"))):
+            with self.assertRaises(appgallery.GalleryError, msg=more):
+                self.write({"Paint2": full, "PaintDemo": self.demo(**more)})
+        self.picture("Paint2")
+        with self.assertRaises(appgallery.GalleryError):
+            self.write(m)
+
+    def test_a_demo_says_so_in_its_name_and_names_the_source(self):
+        self.assertEqual(corpus.validate(self.demo(), "PaintDemo"), [])
+        self.assertNotEqual(corpus.validate(self.demo(name="Paint 2"), "PaintDemo"), [])
+        for licence in ({"name": "free distribution", "demo": "cannot save"},
+                        {"name": "free distribution", "stated_in": "ReadMe", "demo": ""}):
+            self.assertNotEqual(corpus.validate(self.demo(licence=licence), "PaintDemo"), [], licence)
+
+    def test_trademarks(self):
+        m = {"Free": free("Free")}
+        self.assertIn("not affiliated with or endorsed by", appgallery.render_public(m, database(m)))
+
     def test_a_picture_of_another_app_is_refused(self):
         self.picture("Free")
         self.picture("Secret")
@@ -245,13 +288,14 @@ class Committed(unittest.TestCase):
     def test_no_private_app(self):
         apps = corpus.apps(self.manifests)
         public = {n for n, m in apps.items() if m.get("public") is True}
+        text = appgallery.without_demos(self.text, self.manifests)
         self.assertTrue(public)
         self.assertLess(len(public), len(apps))
         self.assertEqual({f for f in os.listdir(appgallery.PUBLIC_PICTURES)}, {n + ".png" for n in public})
         for n, m in self.manifests.items():
             if n not in public:
                 for word in {n, m.get("name", n), m["dir"]}:
-                    self.assertIsNone(re.search(r"(?<!\w)%s(?!\w)" % re.escape(word), self.text, re.I), word)
+                    self.assertIsNone(re.search(r"(?<!\w)%s(?!\w)" % re.escape(word), text, re.I), word)
         self.assertNotIn(os.path.basename(appgallery.PRIVATE_DIR), self.text)
 
     def test_every_app_can_be_shown_privately(self):

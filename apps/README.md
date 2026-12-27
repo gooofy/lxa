@@ -49,7 +49,7 @@ Minimal manifest (`apps/Asm-One.json`):
 | `start` (optional) | What the program needs to start, see below. |
 | `test` | Defaults for the shallow sweep: timeout (seconds), expected return code. |
 | `kind` (optional) | `gui` (default) or `cli`; a CLI tool's scenario snapshots without a screen. |
-| `licence` | `{"name": ..., "stated_in": ...}`: the licence, and the document that states it. |
+| `licence` | `{"name": ..., "stated_in": ...}`: the licence, and the document that states it. For a demo version also `"demo"`: what it cannot do, e.g. `"cannot save"`. |
 | `public` (optional) | `true`: the app may be shown publicly, in `doc/apps.md` and the README. **Without this field it may not.** See below. |
 | `gallery` (optional) | What the app gallery says about it, see below. |
 | `source` (optional) | Where the binary came from (Fish disk, Aminet path, vendor), for provenance. |
@@ -70,10 +70,15 @@ What every Amiga has is no matter of the manifest: `RAM:`, `LOCALE:`,
 
 **`public`: may the app be shown publicly?** Only `"public": true` says so,
 and only a program that everybody may copy, by its own documents, gets it: open
-source, public domain, freeware with terms that allow copying. Shareware and
+source, public domain, freeware with terms that allow copying, or a demo
+version that its publisher released for free distribution. Shareware and
 commercial programs do not, whatever their age, nor does one whose terms are
 not stated. In doubt leave it out. A public app must have `licence.name`,
 `licence.stated_in`, `gallery.get` and `gallery.picture`.
+
+A demo version has a manifest of its own, with `licence.demo` and "demo" in
+its name. The full version stays private, and the entry of the demo may not
+name it either (its own name, address and path may contain the name).
 
 **`gallery`: texts for `rdd appgallery`.** `licence`, `public` and `gallery`
 do not repeat reference runs when they change.

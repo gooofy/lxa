@@ -50,7 +50,7 @@ START_CHECKS = {
 }
 ALIAS_KEYS = {"dir", "alias_of", "notes"}
 # what the app gallery says about the app (rdd appgallery)
-LICENCE_KEYS = {"name", "stated_in"}
+LICENCE_KEYS = {"name", "stated_in", "demo"}
 GALLERY_KEYS = {"get", "needs", "tested", "faults", "picture"}
 # fields that change nothing about a run
 SHOWN_ONLY = {"licence", "public", "gallery"}
@@ -80,6 +80,8 @@ def _check_shown(m, name):
         needed = {"licence": ("name", "stated_in"), "gallery": ("get", "picture")}[field]
         if is_public(m):
             errs += ["%s: a public app needs %s.%s" % (name, field, k) for k in needed if k not in v]
+        if v.get("demo") and is_public(m) and "demo" not in str(m.get("name")).lower():
+            errs.append("%s: the name of a demo version must say so" % name)
         if field == "gallery" and not v.get("get", "https://").startswith("https://"):
             errs.append("%s: gallery.get must be an https:// address" % name)
     return errs
