@@ -81,7 +81,7 @@ def command(manifest, app_dir, lxa, rtg=False, rootless=False, fonts=None, workb
         cmd += ["--workbench", workbench]
     for name, rel, add in manifest_assigns(manifest):
         cmd += ["--assign-add" if add else "--assign",
-                "%s=%s" % (name, os.path.normpath(os.path.join(app_dir, rel)))]
+                "%s=%s" % (name, appfiles.locate_dir(app_dir, rel) or os.path.normpath(os.path.join(app_dir, rel)))]
     if fonts:
         cmd += ["--assign-add", "FONTS=%s" % fonts]
     if needs["stack"]:

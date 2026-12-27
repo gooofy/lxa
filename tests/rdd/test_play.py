@@ -64,6 +64,15 @@ class PlayTest(unittest.TestCase):
         cmd = play.command(KP, "/c/kickpascal2", "/b/lxa", workbench="640x256x4")
         self.assertEqual(cmd[cmd.index("--workbench") + 1], "640x256x4")
 
+    def test_assigns_ignore_case(self):
+        """AmigaDOS does, and an archive may spell a drawer in another way
+        than the manifest (ACE: aide/Libs)."""
+        os.makedirs(os.path.join(self.tmp, "Foo", "Aide", "Libs"))
+        cmd = play.command({"dir": "Foo", "executable": "foo", "assigns": {"LIBS": "aide/libs", "GONE": "aide/no"}},
+                           os.path.join(self.tmp, "Foo"), "lxa")
+        self.assertIn("LIBS=%s" % os.path.join(self.tmp, "Foo", "Aide", "Libs"), cmd)
+        self.assertIn("GONE=%s" % os.path.join(self.tmp, "Foo", "aide", "no"), cmd)    # lxa names it
+
     def test_the_whole_screen_unless_rootless(self):
         for argv, given, other in (([], "--screen", "--rootless"), (["--rootless"], "--rootless", "--screen")):
             cmd = self.run_play(["kickpascal2"] + argv)[3][0][0][1]

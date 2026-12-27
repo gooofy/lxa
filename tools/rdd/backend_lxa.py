@@ -58,7 +58,7 @@ def boot(scn, tmp, app_dir, build, epoch=0):
             lxa.drive("DH2", os.path.join(tmp, "LXAREF"), "LXAREF")
             lxa.assign("RDDAPP", os.path.join(tmp, "LXAREF", "rddapp"))
         for name, rel, add in scn.assigns():
-            path = os.path.join(app_dir, rel)
+            path = appfiles.locate_dir(app_dir, rel) or os.path.join(app_dir, rel)
             (lxa.assign_add if add else lxa.assign)(name, path)
         lxa.text_start()
     except BaseException:

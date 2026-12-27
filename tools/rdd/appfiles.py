@@ -70,16 +70,27 @@ def _match(directory, part):
     return part if part in names else next((n for n in sorted(names) if _fold(n) == _fold(part)), None)
 
 
-def locate(app_dir, rel):
-    """Host path of the file `rel`, matched without regard to case; None if
-    there is no such file."""
+def _locate(app_dir, rel):
     path = app_dir
-    for part in rel.split("/"):
+    for part in rel.split("/") if rel else []:
         match = _match(path, part)
         if match is None:
             return None
         path = os.path.join(path, match)
-    return path if os.path.isfile(path) else None
+    return path
+
+
+def locate(app_dir, rel):
+    """Host path of the file `rel`, matched without regard to case; None if
+    there is no such file."""
+    path = _locate(app_dir, rel)
+    return path if path and os.path.isfile(path) else None
+
+
+def locate_dir(app_dir, rel):
+    """The same for a directory; "" is `app_dir` itself."""
+    path = _locate(app_dir, rel)
+    return path if path and os.path.isdir(path) else None
 
 
 def listing(app_dir):
