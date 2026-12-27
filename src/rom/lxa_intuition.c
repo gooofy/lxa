@@ -252,6 +252,9 @@ static BOOL _menu_session_start(struct Window *window);
 static VOID _menu_session_end(BOOL select, WORD mouseX, WORD mouseY);
 static VOID _menu_change_begin(VOID);
 static VOID _intuition_clear_window_runtime_state(struct Window *window);
+static BOOL _hold_begin(struct Screen *screen, struct Window *window);
+static VOID _hold_end(struct Screen *screen, struct Window *window);
+static void _render_window_frame_ex(struct Window *window, UBYTE what);
 static void _screen_title_changed(struct Screen *screen, UBYTE *title);
 static VOID _intuition_clear_screen_runtime_state(struct IntuitionBase *IntuitionBase,
                                                   struct Screen *screen);
@@ -273,6 +276,7 @@ struct LXAScreenPriv
 {
     PLANEPTR planes;
     ULONG    planes_size;
+    BOOL     closing;       /* CloseScreen() has begun (_screen_is_open()) */
 };
 #define LXA_SCREEN_ALLOC_SIZE (sizeof(struct Screen) + sizeof(struct LXAScreenPriv))
 #define LXA_SCREEN_PRIV(s)    ((struct LXAScreenPriv *)((struct Screen *)(s) + 1))
@@ -4629,16 +4633,21 @@ static BOOL _user_holds_window(const struct Window *window)
  * longer the active one (AmigaOS 3.1, probes intuition/gadactive, actgadget) */
 static VOID _active_gadget_end(void)
 {
-    struct Gadget *gad = g_active_gadget;
+    struct Gadget *gad;
     struct Window *window = g_active_window;
 
     if (g_held_gadget)
         return;
     _cg_abort_window(NULL);
-    if (!gad)
+    if (!g_active_gadget || !_hold_begin(NULL, window))
         return;
-    _set_active_gadget(NULL, NULL);
-    _string_gadget_leave(window, gad);
+    gad = g_active_gadget;
+    if (gad && window == g_active_window)
+    {
+        _set_active_gadget(NULL, NULL);
+        _string_gadget_leave(window, gad);
+    }
+    _hold_end(NULL, window);
 }
 
 /* the program may free the gadgets first ... last from here on: an active one
@@ -4670,6 +4679,103 @@ static BOOL _window_is_open(struct Window *window)
     return state && !state->closing;
 }
 
+static BOOL _screen_is_open(struct Screen *screen)
+{
+    struct Screen *s = IntuitionBase->FirstScreen;
+
+    while (s && s != screen)
+        s = s->NextScreen;
+    return s && !LXA_SCREEN_PRIV(s)->closing;
+}
+
+/*
+ * Who draws a window or a screen's title bar that another task may close
+ * meanwhile, the active window for example, keeps it with this: CloseWindow()
+ * and CloseScreen() need the same locks before they free anything.  Between two
+ * drawing calls without it the window is freed, and the next one waits for ever
+ * for the layer that was (tests/intuition/screenstress).
+ *
+ * FALSE: it is gone, or being closed.  While this waits for a lock it has none of
+ * the others, and who frees a lock lets it through first, until it has given the
+ * lock back (lxa_retire_lock()).
+ * input.device's task does not wait while it shows menus: FALSE, too, and
+ * nothing is drawn.
+ */
+static BOOL _hold_begin(struct Screen *screen, struct Window *window)
+{
+    struct SignalSemaphore *busy, *waited = NULL;
+    struct Layer *set[3];
+
+    for (;;)
+    {
+        Forbid();
+        if (window ? !_window_is_open(window) : !_screen_is_open(screen))
+            break;
+        if (window)
+            screen = window->WScreen;
+        set[0] = screen->BarLayer;
+        set[1] = window ? window->WLayer : NULL;
+        set[2] = window && window->BorderRPort ? window->BorderRPort->Layer : NULL;
+        busy = lxa_try_layer_set(&screen->LayerInfo, set, 3);
+        /* the one it has waited for is kept until here: given back at once it
+         * would go from one waiting task to the next and never be free */
+        if (waited)
+            ReleaseSemaphore(waited);
+        if (!busy)
+        {
+            Permit();
+            return TRUE;
+        }
+        if (g_menu_mode && _input_device_is_task(FindTask(NULL)))
+        {
+            Permit();
+            return FALSE;
+        }
+        if (waited)
+        {
+            /* two that get in each other's way start afresh */
+            Permit();
+            WaitTOF();
+            waited = NULL;
+            continue;
+        }
+        ObtainSemaphore(busy);
+        waited = busy;
+        Permit();
+    }
+    if (waited)
+        ReleaseSemaphore(waited);
+    Permit();
+    return FALSE;
+}
+
+static VOID _hold_end(struct Screen *screen, struct Window *window)
+{
+    if (window)
+    {
+        screen = window->WScreen;
+        if (window->BorderRPort && window->BorderRPort->Layer)
+            ReleaseSemaphore(&window->BorderRPort->Layer->Lock);
+        if (window->WLayer)
+            ReleaseSemaphore(&window->WLayer->Lock);
+    }
+    if (screen->BarLayer)
+        ReleaseSemaphore(&screen->BarLayer->Lock);
+    ReleaseSemaphore(&screen->LayerInfo.Lock);
+}
+
+/* The window is no longer the active one: its frame, and the title of its screen
+ * unless the active one (now) is there, too */
+static VOID _draw_deactivated(struct Window *window, struct Screen *now)
+{
+    if (!_hold_begin(NULL, window))
+        return;
+    _render_window_frame_ex(window, LXA_GADGETS_BORDER);
+    if (window->WScreen != now)
+        _screen_title_changed(window->WScreen, window->WScreen->DefaultTitle);
+    _hold_end(NULL, window);
+}
+
 /* The active window becomes another one, in one step: drawing the old one waits
  * for locks, and meanwhile another task may close it, or the new one.  Returns
  * the old one, or the new one if that is not open any more. */
@@ -4698,13 +4804,27 @@ static struct Window *_active_window_change(struct IntuitionBase *IntuitionBase,
     return old == window ? NULL : old;
 }
 
+/* A gadget class in input.device's task has the window in its hands: CloseWindow()
+ * waits for its method to return, unless the class waits for a layer that the
+ * closing task has itself. */
+static struct Window *volatile g_cg_busy;
+
+static BOOL _cg_uses(const struct Window *window)
+{
+    return g_cg_busy == window && !(window->WLayer && window->WLayer->Lock.ss_NestCount > 0 &&
+                                    window->WLayer->Lock.ss_Owner == FindTask(NULL));
+}
+
 /* While the user holds a gadget, the menus or a window, another window is not
  * activated: that is done when he lets go (autodoc, same probe) */
 static BOOL _activation_waits(struct Window *window)
 {
     if (!_user_holds())
         return FALSE;
-    g_activate_later = window;
+    Forbid();
+    if (_window_is_open(window))
+        g_activate_later = window;
+    Permit();
     return TRUE;
 }
 
@@ -4715,7 +4835,7 @@ static VOID _screens_put_off(struct IntuitionBase *IntuitionBase)
     struct Screen *back = g_back_later;
     BOOL wb = g_wb_later;
 
-    if (g_dragging_window || g_sizing_window || (!back && !wb))
+    if (g_menu_mode || g_dragging_window || g_sizing_window || (!back && !wb))
         return;
     g_back_later = NULL;
     g_wb_later = FALSE;
@@ -5064,7 +5184,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
         g_select_unheard = FALSE;
 
     /* an active BOOPSI gadget gets every button (GM_HANDLEINPUT) */
-    if (g_cg_gad && _cg_handleinput(&input_event, mouseX, mouseY))
+    if (g_cg_gad && !g_menu_mode && _cg_handleinput(&input_event, mouseX, mouseY))
         return;
 
     if (_screen_depth_button(IntuitionBase, screen, mouseX, mouseY, code))
@@ -5456,10 +5576,16 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
              * (probe intuition/gadactive), and it has none with WFLG_RMBTRAP, the
              * menu bar included (probe intuition/menuverify) */
             struct Window *menuWin = NULL;
-            struct Window *owner = IntuitionBase->ActiveWindow;
+            struct Window *owner;
 
-            if (!owner || owner->WScreen != screen)
+            /* before that an active gadget ends, also with WFLG_RMBTRAP (probe
+             * intuition/menukeys) */
+            _active_gadget_end();
+            owner = IntuitionBase->ActiveWindow;
+            if (!owner)
                 owner = window;
+            if (!_window_is_open(owner))
+                return;
 
             if (!(owner->Flags & WFLG_RMBTRAP))
             {
@@ -5683,7 +5809,7 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
     if (dispatch_input_device)
         _input_device_dispatch_event(&input_event);
 
-    if (g_cg_gad)
+    if (g_cg_gad && !g_menu_mode)
     {
         struct InputEvent move = input_event;
         move.ie_Class = IECLASS_RAWMOUSE;
@@ -5797,14 +5923,30 @@ static VOID _intuition_handle_rawkey_event(struct IntuitionBase *IntuitionBase,
         return;
     }
 
+    /* nobody hears of keys while menus are shown (AmigaOS 3.1, probe
+     * intuition/menukeys) */
+    if (g_menu_mode)
+        return;
+
     /* an active BOOPSI gadget gets every key (GM_HANDLEINPUT) */
     if (g_cg_gad && _cg_handleinput(&input_event, mouseX, mouseY))
         return;
 
     if (g_active_gadget && g_active_window && _is_string_gadget(g_active_gadget))
     {
-        if (_handle_string_gadget_key(g_active_gadget, g_active_window, &input_event) != STRING_ENDS_REUSE)
+        struct Window *active = g_active_window;
+        WORD result = STRING_ENDS_REUSE;
+
+        if (_hold_begin(NULL, active))
+        {
+            if (g_active_gadget && active == g_active_window)
+                result = _handle_string_gadget_key(g_active_gadget, active, &input_event);
+            _hold_end(NULL, active);
+        }
+        if (result != STRING_ENDS_REUSE)
             return;
+        if (!_window_is_open(window))
+            window = NULL;
     }
     /* nobody hears of keys while another gadget is active or the user holds
      * something (AmigaOS 3.1, probes intuition/gadheld, actgadget) */
@@ -6130,6 +6272,10 @@ LONG _intuition_CloseScreen ( register struct IntuitionBase * IntuitionBase __as
      * that waits for the screen's layers still has to find that out */
     while (g_menu_locking == screen && !_input_device_is_task(FindTask(NULL)))
         WaitTOF();
+    /* from here on nobody starts to draw its title (_hold_begin()) */
+    LXA_SCREEN_PRIV(screen)->closing = TRUE;
+    lxa_retire_lock(&screen->LayerInfo.Lock);
+    ReleaseSemaphore(&screen->LayerInfo.Lock);
 
     was_processing_events = g_processing_events;
     g_processing_events = TRUE;
@@ -6163,6 +6309,7 @@ LONG _intuition_CloseScreen ( register struct IntuitionBase * IntuitionBase __as
         FreeMem(LXA_SCREEN_PRIV(screen)->planes, LXA_SCREEN_PRIV(screen)->planes_size);
 
     /* Unlink its ViewPort from Intuition's View */
+    Forbid();
     {
         struct ViewPort **vpp = &IntuitionBase->ViewLord.ViewPort;
         while (*vpp && *vpp != &screen->ViewPort)
@@ -6189,6 +6336,7 @@ LONG _intuition_CloseScreen ( register struct IntuitionBase * IntuitionBase __as
             prev->NextScreen = screen->NextScreen;
         }
     }
+    Permit();
     
     /* the RTG screen behind a closed front screen comes to the front */
     if (!(screen->ViewPort.Modes & VP_HIDE) && IntuitionBase->FirstScreen)
@@ -6269,7 +6417,7 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
             _menu_session_end(FALSE, 0, 0);
     }
     else
-        while (_user_holds_window(window))
+        while (_user_holds_window(window) || _cg_uses(window))
         {
             Permit();
             WaitTOF();
@@ -6417,8 +6565,12 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
     _activate_put_off(IntuitionBase);
     if (reactivate && reactivate != window && !IntuitionBase->ActiveWindow && _window_is_open(reactivate))
         _intuition_ActivateWindow(IntuitionBase, reactivate);
-    if (was_on && (!IntuitionBase->ActiveWindow || IntuitionBase->ActiveWindow->WScreen != was_on))
-        _screen_title_changed(was_on, was_on->DefaultTitle);
+    if (was_on && _hold_begin(was_on, NULL))
+    {
+        if (!IntuitionBase->ActiveWindow || IntuitionBase->ActiveScreen != was_on)
+            _screen_title_changed(was_on, was_on->DefaultTitle);
+        _hold_end(was_on, NULL);
+    }
 
     g_processing_events = was_processing_events;
 
@@ -7471,8 +7623,14 @@ static WORD   g_menu_compose_depth;
  *   input.device's task waits for one (lxa_lock_layers()): their holder may need
  *   any of the others first.  The window may be closed or lose its strip
  *   meanwhile; g_menu_wanted and the strip are looked at again afterwards, and
- *   g_menu_mode is set in the same Forbid().  During the session the task waits
- *   for nothing that a program may hold.
+ *   g_menu_mode is set in the same Forbid().
+ * - During the session the task waits for no layer, Layer_Info or console unit
+ *   of any screen, for a program may have it and wait for this one.  An active
+ *   gadget has ended before (probe intuition/menukeys), keys, moves and timer
+ *   events reach none, screens stay where they are, activations are put off,
+ *   IntuiTicks and what the host asks for are messages only, console.device
+ *   takes only what is free, and _hold_begin() refuses rather than wait.  Not
+ *   in our hands is an input handler or commodity that itself waits for something.
  */
 static struct Layer_Info *g_menu_layers;
 
@@ -8404,11 +8562,12 @@ static void _screen_title_changed(struct Screen *screen, UBYTE *title)
 /* its depth gadget was pressed or let go */
 static void _render_screen_depth(struct Screen *screen)
 {
-    if (!(screen->Flags & SCREENQUIET) && !g_menu_mode)
+    if (g_menu_mode || !_hold_begin(screen, NULL))
+        return;
+    if (!(screen->Flags & SCREENQUIET))
         _render_screen_title_bar(screen);
+    _hold_end(screen, NULL);
 }
-
-
 
 /*
  * Render the menu bar background on the screen's title bar area
@@ -10005,7 +10164,11 @@ static BOOL _cg_goactive(struct Window *window, struct Requester *req, struct Ga
     gpi.gpi_Termination = (LONG *)&g_cg_term;
     _cg_mouse(window, req, gad, mouseX, mouseY, &gpi.gpi_Mouse.X, &gpi.gpi_Mouse.Y);
     gpi.gpi_TabletData = NULL;
+    if (_input_device_is_task(FindTask(NULL)))
+        g_cg_busy = window;
     _custom_gadget_call(gad, (Msg)&gpi, &r);
+    if (_input_device_is_task(FindTask(NULL)))
+        g_cg_busy = NULL;
     _cg_ginfo_free(&gi);
     _cg_result(r, ie ? ie->ie_Qualifier : 0);
     return TRUE;
@@ -10030,7 +10193,11 @@ static BOOL _cg_handleinput(struct InputEvent *ie, WORD mouseX, WORD mouseY)
     gpi.gpi_Termination = (LONG *)&g_cg_term;
     _cg_mouse(window, g_cg_req, gad, mouseX, mouseY, &gpi.gpi_Mouse.X, &gpi.gpi_Mouse.Y);
     gpi.gpi_TabletData = NULL;
+    if (_input_device_is_task(FindTask(NULL)))
+        g_cg_busy = window;
     _custom_gadget_call(gad, (Msg)&gpi, &r);
+    if (_input_device_is_task(FindTask(NULL)))
+        g_cg_busy = NULL;
     _cg_ginfo_free(&gi);
     return _cg_result(r, ie->ie_Qualifier);
 }
@@ -10040,7 +10207,7 @@ static void _cg_timer(void)
 {
     struct InputEvent ie;
 
-    if (!g_cg_gad || !IntuitionBase)
+    if (!g_cg_gad || !IntuitionBase || g_menu_mode)
         return;
     memset(&ie, 0, sizeof(ie));
     ie.ie_Class = IECLASS_TIMER;
@@ -11206,19 +11373,23 @@ struct Screen * _intuition_OpenScreen ( register struct IntuitionBase * Intuitio
     {
         struct Screen **link = &IntuitionBase->FirstScreen;
 
+        Forbid();
         if (newScreen->Type & SCREENBEHIND)
             while (*link)
                 link = &(*link)->NextScreen;
         screen->NextScreen = *link;
         *link = screen;
+        Permit();
     }
     if (!(screen->ViewPort.Modes & VP_HIDE))
         _intuition_rtg_show_front(IntuitionBase, screen);
     /* ... and its ViewPort into Intuition's View (ViewAddress()): newest
      * screen first, the order does not follow depth arrangement (AmigaOS
      * 3.1, probe intuition/viewaddress; Fish EOMS reads ViewPort->ColorMap) */
+    Forbid();
     screen->ViewPort.Next = IntuitionBase->ViewLord.ViewPort;
     IntuitionBase->ViewLord.ViewPort = &screen->ViewPort;
+    Permit();
     _intuition_register_pubscreen(IntuitionBase, screen);
     {
         struct PubScreenNode *pub = _intuition_find_pubscreen_by_screen(
@@ -12330,10 +12501,7 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
 
         _active_gadget_end();
         prevActive = _active_window_change(IntuitionBase, window);
-        if (_window_is_open(prevActive))
-            _render_window_frame_ex(prevActive, LXA_GADGETS_BORDER);
-        if (_window_is_open(prevActive) && prevActive->WScreen != window->WScreen)
-            _screen_title_changed(prevActive->WScreen, prevActive->WScreen->DefaultTitle);
+        _draw_deactivated(prevActive, window->WScreen);
         _screen_title_changed(window->WScreen, window->ScreenTitle);
 
         if (window->IDCMPFlags & IDCMP_ACTIVEWINDOW)
@@ -12819,6 +12987,7 @@ VOID _intuition_ScreenToBack ( register struct IntuitionBase * IntuitionBase __a
     if (_menu_button_held()) return;
     
     /* Find screen in list */
+    Forbid();
     curr = IntuitionBase->FirstScreen;
     while (curr && curr != screen)
     {
@@ -12826,9 +12995,11 @@ VOID _intuition_ScreenToBack ( register struct IntuitionBase * IntuitionBase __a
         curr = curr->NextScreen;
     }
     
-    if (!curr) return; /* Not found */
-    
-    if (!screen->NextScreen) return; /* Already at back */
+    if (!curr || !screen->NextScreen)   /* not found, or at the back already */
+    {
+        Permit();
+        return;
+    }
     
     /* Unlink */
     if (prev)
@@ -12851,6 +13022,7 @@ VOID _intuition_ScreenToBack ( register struct IntuitionBase * IntuitionBase __a
     /* Link at tail */
     curr->NextScreen = screen;
     screen->NextScreen = NULL;
+    Permit();
     _intuition_rtg_show_front(IntuitionBase, IntuitionBase->FirstScreen);
 }
 
@@ -12876,6 +13048,7 @@ VOID _intuition_ScreenToFront ( register struct IntuitionBase * IntuitionBase __
     }
 
     /* Find screen in list */
+    Forbid();
     curr = IntuitionBase->FirstScreen;
     while (curr && curr != screen)
     {
@@ -12883,7 +13056,11 @@ VOID _intuition_ScreenToFront ( register struct IntuitionBase * IntuitionBase __
         curr = curr->NextScreen;
     }
     
-    if (!curr) return; /* Not found */
+    if (!curr)      /* not found */
+    {
+        Permit();
+        return;
+    }
     
     /* Unlink */
     if (prev)
@@ -12894,6 +13071,7 @@ VOID _intuition_ScreenToFront ( register struct IntuitionBase * IntuitionBase __
     /* Link at front */
     screen->NextScreen = IntuitionBase->FirstScreen;
     IntuitionBase->FirstScreen = screen;
+    Permit();
     _intuition_rtg_show_front(IntuitionBase, screen);
 }
 
@@ -14871,20 +15049,18 @@ VOID _intuition_ActivateWindow ( register struct IntuitionBase * IntuitionBase _
 {
     DPRINTF (LOG_DEBUG, "_intuition: ActivateWindow() window=0x%08lx\n", (ULONG)window);
 
-    if (!_window_is_open(window))
-        return;
-
-    struct Window *prevActive = IntuitionBase->ActiveWindow;
+    struct Window *prevActive;
+    BOOL active;
 
     /* AmigaOS 3.1 reference (probe intuition/activate): activating the
      * already active window still sends it IDCMP_ACTIVEWINDOW (AmigaOberon's
      * OEd sets its IDCMP after OpenWindow and waits for that message) */
-    if (prevActive == window)
-    {
+    Forbid();
+    active = IntuitionBase->ActiveWindow == window;
+    if (active)
         _post_idcmp_message(window, IDCMP_ACTIVEWINDOW, 0, 0, window, 0, 0);
-        return;
-    }
-    if (_activation_waits(window))
+    Permit();
+    if (active || _activation_waits(window))
         return;
     _active_gadget_end();
 
@@ -14893,22 +15069,22 @@ VOID _intuition_ActivateWindow ( register struct IntuitionBase * IntuitionBase _
     prevActive = _active_window_change(IntuitionBase, window);
     if (prevActive == window)
         return;
-    if (_window_is_open(prevActive))
-        _render_window_frame_ex(prevActive, LXA_GADGETS_BORDER);
-    if (!_window_is_open(window))
-        return;
+    _draw_deactivated(prevActive, IntuitionBase->ActiveScreen);
 
-    /* the state the last menu session left in the strip goes (probe
-     * intuition/menuflags) */
-    if (!g_menu_mode)
-        _menu_clear_session_flags(window->MenuStrip);
-    _post_idcmp_message(window, IDCMP_ACTIVEWINDOW, 0, 0,
-                        window, 0, 0);
-    /* Re-render frame to show active title bar colors */
-    _render_window_frame_ex(window, LXA_GADGETS_BORDER);
-    if (_window_is_open(prevActive) && prevActive->WScreen != window->WScreen)
-        _screen_title_changed(prevActive->WScreen, prevActive->WScreen->DefaultTitle);
-    _screen_title_changed(window->WScreen, window->ScreenTitle);
+    /* it may be another task's (CloseWindow() of the active one) */
+    if (_hold_begin(NULL, window))
+    {
+        /* the state the last menu session left in the strip goes (probe
+         * intuition/menuflags) */
+        if (!g_menu_mode)
+            _menu_clear_session_flags(window->MenuStrip);
+        _post_idcmp_message(window, IDCMP_ACTIVEWINDOW, 0, 0,
+                            window, 0, 0);
+        /* Re-render frame to show active title bar colors */
+        _render_window_frame_ex(window, LXA_GADGETS_BORDER);
+        _screen_title_changed(window->WScreen, window->ScreenTitle);
+        _hold_end(NULL, window);
+    }
 }
 
 VOID _intuition_RefreshWindowFrame ( register struct IntuitionBase * IntuitionBase __asm("a6"),

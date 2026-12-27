@@ -10,7 +10,7 @@
 #include <dos/dosextens.h>
 #include <stdlib.h>
 
-#define TASKS 6
+#define TASKS 7
 
 static volatile BOOL g_stop;
 static volatile int g_running;
@@ -172,7 +172,20 @@ static void mover(ULONG *seed)
     Delay(1 + rnd(seed, 5));
 }
 
-static void (*const g_work[TASKS])(ULONG *) = { opener, refresher, menu_changer, assigner, console, mover };
+/* activates the window with the menus when the user wants it: the user himself must
+ * not wait for the menus to go */
+static volatile BOOL g_activate;
+
+static void activator(ULONG *seed)
+{
+    if (g_activate) {
+        g_activate = FALSE;
+        ActivateWindow(g_a);
+    }
+    Delay(1);
+}
+
+static void (*const g_work[TASKS])(ULONG *) = { opener, refresher, menu_changer, assigner, console, mover, activator };
 static volatile int g_next;
 
 static void worker(void)
@@ -225,9 +238,18 @@ int main(int argc, char **argv)
         switch (rnd(&seed, 12)) {
         case 0: case 1: case 2: case 10:
             presses++;
+            if (rnd(&seed, 4) && !any_menus()) {
+                /* the button may still be held for a window without menus */
+                event(IECLASS_RAWMOUSE, IECODE_RBUTTON | IECODE_UP_PREFIX, IEQUALIFIER_RELATIVEMOUSE, 0, 0);
+                g_activate = TRUE;
+                Delay(2);
+            }
             event(IECLASS_RAWMOUSE, IECODE_RBUTTON, IEQUALIFIER_RELATIVEMOUSE | IEQUALIFIER_RBUTTON, 0, 0);
+            /* mostly he waits for them: the layers may be busy */
+            for (i = rnd(&seed, 4) ? 25 : 0; i && !any_menus(); i--)
+                Delay(1);
             break;                  /* also twice, and never released */
-        case 3: case 4: case 5:
+        case 3: case 4:
             event(IECLASS_RAWMOUSE, IECODE_RBUTTON | IECODE_UP_PREFIX, IEQUALIFIER_RELATIVEMOUSE, 0, 0);
             break;
         case 6:
@@ -238,7 +260,7 @@ int main(int argc, char **argv)
             event(IECLASS_RAWMOUSE, IECODE_LBUTTON | IECODE_UP_PREFIX, IEQUALIFIER_RELATIVEMOUSE, 0, 0);
             break;
         case 8:
-            ActivateWindow(g_a);
+            g_activate = TRUE;
             break;
         default:
             event(IECLASS_NEWPOINTERPOS, IECODE_NOBUTTON, 0, rnd(&seed, 640), rnd(&seed, 3) ? rnd(&seed, 256) : 4);
@@ -284,6 +306,8 @@ int main(int argc, char **argv)
     down();
     printf("%s: menus afterwards\n", menus() ? "PASS" : "FAIL");
     up();
+    /* else this is no test: at least every fifth time that it was looked at */
+    printf("%s: menus were shown\n", shown * 5 >= n ? "PASS" : "FAIL");
     printf("%lu times: %lu menus, %lu active\n", n, shown, active);
     printf("rounds %lu %lu %lu %lu %lu %lu\n", (unsigned long)g_rounds[0], (unsigned long)g_rounds[1],
            (unsigned long)g_rounds[2], (unsigned long)g_rounds[3], (unsigned long)g_rounds[4], (unsigned long)g_rounds[5]);

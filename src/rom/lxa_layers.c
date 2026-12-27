@@ -214,6 +214,50 @@ void lxa_lock_layers(struct Layer_Info *li)
 }
 
 /*
+ * A semaphore whose memory is about to be freed: whoever waits for it gets it
+ * first and finds nothing left to do; otherwise he would wait for ever.  The
+ * caller may have it several times (CloseWindow() between BeginRefresh() and
+ * EndRefresh()) and gives all of them back.
+ */
+void lxa_retire_lock(struct SignalSemaphore *lock)
+{
+    struct Task *me = FindTask(NULL);
+
+    Forbid();
+    while (lock->ss_NestCount > 0 && lock->ss_Owner == me)
+        ReleaseSemaphore(lock);
+    ObtainSemaphore(lock);
+    while (lock->ss_WaitQueue.mlh_Head->mln_Succ)
+    {
+        ReleaseSemaphore(lock);
+        ObtainSemaphore(lock);
+    }
+    Permit();
+}
+
+/*
+ * Layer_Info and a few layers (NULL: none) at once, if nobody has one of them.
+ * Otherwise nothing is locked, and the busy one is returned.
+ */
+struct SignalSemaphore *lxa_try_layer_set(struct Layer_Info *li, struct Layer **set, WORD n)
+{
+    WORD i, k;
+
+    if (!AttemptSemaphore(&li->Lock))
+        return &li->Lock;
+    for (i = 0; i < n; i++)
+        if (set[i] && !AttemptSemaphore(&set[i]->Lock))
+        {
+            for (k = 0; k < i; k++)
+                if (set[k])
+                    ReleaseSemaphore(&set[k]->Lock);
+            ReleaseSemaphore(&li->Lock);
+            return &set[i]->Lock;
+        }
+    return NULL;
+}
+
+/*
  * The same for a few layers.  The caller has locked Layer_Info, so they stay;
  * while it waits for one it holds none of the others.
  */
@@ -1910,16 +1954,7 @@ static LONG _layers_DeleteLayer ( register struct LayersBase *LayersBase __asm("
 
     FinishArrangement(li, layer);
 
-    /* Who waited for the layer meanwhile gets it before it is freed; he finds
-     * nothing left to draw in.  Otherwise he would wait for ever. */
-    Forbid();
-    ObtainSemaphore(&layer->Lock);
-    while (layer->Lock.ss_NestCount == 1 && layer->Lock.ss_WaitQueue.mlh_Head->mln_Succ)
-    {
-        ReleaseSemaphore(&layer->Lock);
-        ObtainSemaphore(&layer->Lock);
-    }
-    Permit();
+    lxa_retire_lock(&layer->Lock);
 
     /* Free DamageList if any */
     if (layer->DamageList)
@@ -2416,10 +2451,12 @@ static VOID _layers_UnlockLayers ( register struct LayersBase *LayersBase __asm(
         while (layer->back)
             layer = layer->back;
 
-        /* Unlock from back to front */
+        /* Unlock from back to front, but not a layer that this task has made
+         * meanwhile and never locked */
         while (layer)
         {
-            ReleaseSemaphore(&layer->Lock);
+            if (layer->Lock.ss_NestCount > 0 && layer->Lock.ss_Owner == FindTask(NULL))
+                ReleaseSemaphore(&layer->Lock);
             layer = layer->front;
         }
     }

@@ -4,7 +4,8 @@
  * good.  And menus that a handler takes away while they are shown.
  *
  * Not a probe: AmigaOS 3.1 hangs already in the first case (its input.device
- * waits for one window's layer and has the other one's).
+ * waits for one window's layer and has the other one's), and also when a window is
+ * closed during its own refresh while the menu button is pressed.
  */
 #include "../../probes/intuition/menusess.h"
 #include <stdlib.h>
@@ -33,6 +34,14 @@ static void refresh_and_open(void)
     w = window(100, 150, FALSE);
     CloseWindow(w);
     EndRefresh(g_refreshed, TRUE);
+}
+
+static void refresh_and_close(void)
+{
+    BeginRefresh(g_b);
+    g_begun = 1;
+    Delay(20);
+    CloseWindow(g_b);
 }
 
 static void check(const char *what, BOOL ok)
@@ -66,14 +75,18 @@ static void with_menus(const char *what, void (*job)(void))
 
 /* a handler takes the window or its menus away at the next key */
 static volatile int g_take;
+static struct Window *g_new;
 
 static struct InputEvent *handler(struct InputEvent *list __asm("a0"), APTR data __asm("a1"))
 {
     if (list->ie_Class == IECLASS_RAWKEY && g_take) {
         if (g_take == 1)
             ClearMenuStrip(g_a);
-        else
+        else if (g_take == 2)
             CloseWindow(g_a);
+        else
+            g_new = OpenWindowTags(NULL, WA_CustomScreen, (ULONG)g_s, WA_Left, 250, WA_Top, 160, WA_Width, 200,
+                                   WA_Height, 80, WA_Activate, FALSE, TAG_END);
         g_take = 0;
     }
     return list;
@@ -107,6 +120,24 @@ static void taken(const char *what, int take)
     after(what);
 }
 
+/* its layer was not there when the others were locked */
+static void opened(void)
+{
+    g_take = 3;
+    down();
+    event(IECLASS_RAWKEY, 0x20, 0, 0, 0);
+    Delay(5);
+    check("a handler opened a window while menus are shown", g_new && menus());
+    up();
+    g_done = 1;
+    printf("the new layer: %d locks, %d waiting\n", g_new->WLayer->Lock.ss_NestCount,
+           g_new->WLayer->Lock.ss_QueueCount);
+    check("it is not locked, and no lock too many was given back",
+          g_new->WLayer->Lock.ss_NestCount == 0 && g_new->WLayer->Lock.ss_QueueCount == -1);
+    CloseWindow(g_new);
+    after("that window is closed");
+}
+
 int main(void)
 {
     if (!setup())
@@ -119,6 +150,11 @@ int main(void)
     g_drawn_in = g_a;
     with_menus("refreshes the other window and draws in the front one", refresh_and_draw);
     with_menus("opens and closes a window during a refresh", refresh_and_open);
+    with_menus("closes a window during its refresh", refresh_and_close);
+    g_b = window(300, 60, FALSE);
+    start(refresh_and_close);
+    after("the same without menus");
+    g_b = window(300, 60, FALSE);
 
     g_handler.is_Code = (void (*)())handler;
     g_handler.is_Node.ln_Pri = 60;
@@ -127,6 +163,7 @@ int main(void)
     taken("a handler clears the menu strip", 1);
     SetMenuStrip(g_a, &g_menu);
     taken("a handler closes the window", 2);
+    opened();
     set_handler(IND_REMHANDLER);
     down();
     check("menus afterwards", menus());

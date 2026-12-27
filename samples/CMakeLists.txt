@@ -125,6 +125,7 @@ set(TESTS_LIST
     "../tests/exec/libload|main|Tests/Exec/LibLoad"
     "../tests/intuition/menurefresh|main|Tests/Intuition/MenuRefresh"
     "../tests/intuition/menustress|main|Tests/Intuition/MenuStress"
+    "../tests/intuition/screenstress|main|Tests/Intuition/ScreenStress"
     "../tests/exec/exec_verify|main|Tests/Exec/ExecVerify"
     "../tests/exec/interrupts|main|Tests/Exec/Interrupts"
     "../tests/exec/stub_probe|main|Tests/Exec/StubProbe"

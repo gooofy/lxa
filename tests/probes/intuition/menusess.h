@@ -106,21 +106,23 @@ static BOOL finish_events(void)
     return TRUE;
 }
 
-static BOOL layers_free(void)
+static BOOL screen_free(struct Screen *s)
 {
     struct Layer *l, *u;
-    BOOL ok = AttemptSemaphore(&g_s->LayerInfo.Lock);
+    BOOL ok = AttemptSemaphore(&s->LayerInfo.Lock);
 
     if (!ok)
         return FALSE;
-    for (l = g_s->LayerInfo.top_layer; l; l = l->back)
+    for (l = s->LayerInfo.top_layer; l; l = l->back)
         if (!AttemptSemaphore(&l->Lock))
             break;
-    for (u = g_s->LayerInfo.top_layer; u != l; u = u->back)
+    for (u = s->LayerInfo.top_layer; u != l; u = u->back)
         ReleaseSemaphore(&u->Lock);
-    ReleaseSemaphore(&g_s->LayerInfo.Lock);
+    ReleaseSemaphore(&s->LayerInfo.Lock);
     return l == NULL;
 }
+
+static BOOL layers_free(void) { return screen_free(g_s); }
 
 static BOOL menus(void)
 {

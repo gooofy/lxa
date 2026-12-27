@@ -280,6 +280,14 @@ TEST_P(MenuSessionTest, Stress) {
     Run("MenuStress", (std::to_string(GetParam()) + " 20").c_str(), "PASS: menus afterwards");
 }
 
+TEST_P(MenuSessionTest, Screens) {
+    Run("ScreenStress", std::to_string(GetParam()).c_str(), "PASS: menus afterwards");
+}
+
+TEST_P(MenuSessionTest, ScreensWithoutMenus) {
+    Run("ScreenStress", (std::to_string(GetParam()) + " nomenu").c_str(), "PASS: menus afterwards");
+}
+
 INSTANTIATE_TEST_SUITE_P(Seeds, MenuSessionTest, ::testing::Range(1, 9));
 
 TEST_F(IntuitionTest, BOOPSI) { RunIntuitionTest("BOOPSI"); }

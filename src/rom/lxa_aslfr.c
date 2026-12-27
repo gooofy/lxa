@@ -1757,7 +1757,7 @@ static void fr_menu_pick(struct FRSession *s, UWORD num)
             case FR_MENU_RESTORE: fr_restore(s); break;
             case FR_MENU_PARENT:  fr_parent(s); break;
             case FR_MENU_VOLUMES: fr_toggle_volumes(s); break;
-            case FR_MENU_DELETE:  fr_delete(s); fr_activate(s); break;
+            case FR_MENU_DELETE:  fr_delete(s); break;
             case FR_MENU_OK:      fr_finish(s, TRUE); break;
             case FR_MENU_CANCEL:  fr_finish(s, FALSE); break;
         }
@@ -1833,6 +1833,9 @@ static void fr_handle(struct FRSession *s, struct IntuiMessage *im)
 
         case IDCMP_MENUPICK:
             fr_menu_pick(s, im->Code);
+            /* the menus have ended the field, also when nothing was chosen */
+            if (!s->done)
+                fr_activate(s);
             break;
     }
 }

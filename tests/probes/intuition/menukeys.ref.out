@@ -1,0 +1,65 @@
+-- the same screen
+  ActivateGadget 1
+  before "a"
+  menus of the two windows 0 0, of the gadget's 1
+  layers held
+  meanwhile "a"
+  released "a"
+  message 00000100 ffff
+  afterwards "a"
+  input.device goes on, layers free
+-- WFLG_RMBTRAP
+  ActivateGadget 1
+  before "a"
+  menus of the two windows 0 0, of the gadget's 0
+  layers free
+  meanwhile "a"
+  released "a"
+  message 00000400 0033
+  message 00000400 00b3
+  message 00000008 0069
+  message 00000400 0035
+  message 00000400 00b5
+  message 00000008 00e9
+  afterwards "a"
+  input.device goes on, layers free
+-- the active window is on another screen, no menus
+  ActivateGadget 1
+  before "a"
+  menus of the two windows 0 0, of the gadget's 1
+  layers free
+  meanwhile "a"
+  released "a"
+  message 00000100 ffff
+  afterwards "a"
+  input.device goes on, layers free
+-- the active window is on another screen
+  ActivateGadget 1
+  before "a"
+  menus of the two windows 0 0, of the gadget's 1
+  layers free
+  meanwhile "a"
+  released "a"
+  message 00000400 0033
+  message 00000400 00b3
+  message 00000100 ffff
+  afterwards "a"
+  input.device goes on, layers free
+-- the same, and the pointer, too
+  ActivateGadget 1
+  before "a"
+  menus of the two windows 0 0, of the gadget's 1
+  layers free
+  meanwhile "a"
+  released "a"
+  message 00000400 0033
+  message 00000400 00b3
+  message 00000100 ffff
+  afterwards "a"
+  input.device goes on, layers free
+-- another task refreshes the window
+  ActivateGadget 1
+  before "a"
+  refresh done
+  "a"
+  input.device goes on, layers free
