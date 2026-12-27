@@ -7161,8 +7161,8 @@ GFX_LOCKED(ReadPixelArray8, "a0")
 GFX_LOCKED(WritePixelArray8, "a0")
 GFX_LOCKED(WriteChunkyPixels, "a0")
 
-/* the layer comes in A5, GCC's frame pointer; all registers are kept but the
- * result of the attempt */
+/* the layer comes in A5, GCC's frame pointer; all registers are kept but D0
+ * with the result of the attempt (AmigaOS 3.1, probe graphics/layerromregs) */
 asm(".text\n\t.even\n"
     "__graphics_LockLayerRom:\n\t"
     "movem.l d0-d1/a0-a1/a6,-(sp)\n\t"
@@ -7179,11 +7179,11 @@ asm(".text\n\t.even\n"
     "movem.l (sp)+,d0-d1/a0-a1/a6\n\t"
     "rts\n"
     "__graphics_AttemptLockLayerRom:\n\t"
-    "move.l a6,-(sp)\n\t"
+    "movem.l d1/a0-a1/a6,-(sp)\n\t"
     "lea 72(a5),a0\n\t"
     "move.l 4.w,a6\n\t"
     "jsr -576(a6)\n\t"
-    "move.l (sp)+,a6\n\t"
+    "movem.l (sp)+,d1/a0-a1/a6\n\t"
     "rts\n");
 extern void _graphics_LockLayerRom(void);
 extern void _graphics_UnlockLayerRom(void);

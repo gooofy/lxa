@@ -1,0 +1,9 @@
+LockLayerRom d0 kept d1 kept a0 kept a1 kept
+LockLayerRom, again d0 kept d1 kept a0 kept a1 kept
+AttemptLockLayerRom, again d0 1 d1 kept a0 kept a1 kept
+UnlockLayerRom d0 kept d1 kept a0 kept a1 kept
+UnlockLayerRom d0 kept d1 kept a0 kept a1 kept
+UnlockLayerRom, last d0 kept d1 kept a0 kept a1 kept
+AttemptLockLayerRom d0 1 d1 kept a0 kept a1 kept
+UnlockLayerRom, last d0 kept d1 kept a0 kept a1 kept
+AttemptLockLayerRom, not free d0 0 d1 kept a0 kept a1 kept
