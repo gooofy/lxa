@@ -248,6 +248,7 @@ static ULONG _intuition_get_host_window_handle(struct LXAIntuitionBase *base,
 static VOID _intuition_reset_runtime_state(VOID);
 static VOID _intuition_discard_menu_runtime_state(VOID);
 static VOID _intuition_clear_window_runtime_state(struct Window *window);
+static void _screen_title_changed(struct Screen *screen, UBYTE *title);
 static VOID _intuition_clear_screen_runtime_state(struct IntuitionBase *IntuitionBase,
                                                   struct Screen *screen);
 static volatile BOOL g_processing_events;
@@ -6055,6 +6056,7 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
     struct Layer *content_layer = NULL;
     BOOL was_processing_events;
     struct Window *reactivate = NULL;
+    struct Screen *was_on = NULL;       /* the screen that it was active on */
 
     DPRINTF (LOG_DEBUG, "_intuition: CloseWindow() window=0x%08lx\n", (ULONG)window);
 
@@ -6115,6 +6117,8 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
         struct Node *node;
         struct LXAIntuitionBase *lb = (struct LXAIntuitionBase *)IntuitionBase;
 
+        if (IntuitionBase->ActiveWindow == window)
+            was_on = window->WScreen;
         if (state && IntuitionBase->ActiveWindow == window)
             reactivate = state->prev_active;
         for (node = lb->WindowStateList.lh_Head; node && node->ln_Succ; node = node->ln_Succ)
@@ -6202,6 +6206,8 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
     if (reactivate && reactivate != window && !IntuitionBase->ActiveWindow &&
         _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, reactivate))
         _intuition_ActivateWindow(IntuitionBase, reactivate);
+    if (was_on && (!IntuitionBase->ActiveWindow || IntuitionBase->ActiveWindow->WScreen != was_on))
+        _screen_title_changed(was_on, was_on->DefaultTitle);
 
     g_processing_events = was_processing_events;
 
@@ -8102,6 +8108,17 @@ static void _render_screen_title_bar(struct Screen *screen)
 
     DPRINTF(LOG_DEBUG, "_intuition: _render_screen_title_bar() screen=0x%08lx title='%s'\n",
             (ULONG)screen, screen->Title ? (const char *)screen->Title : "(none)");
+}
+
+/* The screen shows the screen title of its active window (probe
+ * intuition/scrtitle); without an active window its own. */
+static void _screen_title_changed(struct Screen *screen, UBYTE *title)
+{
+    if (!screen || screen->Title == title)
+        return;
+    screen->Title = title;
+    if ((screen->Flags & SHOWTITLE) && !(screen->Flags & SCREENQUIET) && !g_menu_mode)
+        _render_screen_title_bar(screen);
 }
 
 /* its depth gadget was pressed or let go */
@@ -11993,6 +12010,7 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
         IntuitionBase->ActiveWindow = window;
         IntuitionBase->ActiveScreen = window->WScreen;  /* screen of the active window */
         window->Flags |= WFLG_WINDOWACTIVE;
+        _screen_title_changed(window->WScreen, window->ScreenTitle);
 
         if (window->IDCMPFlags & IDCMP_ACTIVEWINDOW)
         {
@@ -12669,10 +12687,12 @@ VOID _intuition_SetWindowTitles ( register struct IntuitionBase * IntuitionBase 
     }
 
     /* Update screen title if requested */
-    if (screenTitle != (CONST_STRPTR)-1 && window->WScreen) {
-        window->WScreen->Title = (UBYTE *)screenTitle;
-        if (window->WScreen->Flags & SHOWTITLE)
-            _render_screen_title_bar(window->WScreen);
+    if (screenTitle != (CONST_STRPTR)-1) {
+        window->ScreenTitle = (UBYTE *)screenTitle;
+        if (window->WScreen && (window->Flags & WFLG_WINDOWACTIVE)) {
+            window->WScreen->Title = NULL;      /* the text behind the pointer may be new */
+            _screen_title_changed(window->WScreen, window->ScreenTitle);
+        }
     }
 }
 
@@ -14557,6 +14577,7 @@ VOID _intuition_ActivateWindow ( register struct IntuitionBase * IntuitionBase _
                         window, 0, 0);
     /* Re-render frame to show active title bar colors */
     _render_window_frame_ex(window, LXA_GADGETS_BORDER);
+    _screen_title_changed(window->WScreen, window->ScreenTitle);
 }
 
 VOID _intuition_RefreshWindowFrame ( register struct IntuitionBase * IntuitionBase __asm("a6"),
@@ -16157,6 +16178,7 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
     struct TagItem *tag;
     LONG inner_width = -1;
     LONG inner_height = -1;
+    UBYTE *screen_title = NULL;
     WORD *zoom_coords = NULL;  /* WA_Zoom: pointer to WORD[4] {left,top,w,h} */
     
     DPRINTF(LOG_DEBUG, "_intuition: OpenWindowTagList() called, newWindow=0x%08lx, tagList=0x%08lx\n",
@@ -16442,6 +16464,8 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
                         nw.Flags &= ~WFLG_NEWLOOKMENUS;
                     break;
                 case WA_ScreenTitle:
+                    screen_title = (UBYTE *)tag->ti_Data;
+                    break;
                 case WA_Checkmark:
                 case WA_MenuHelp:
                 case WA_NotifyDepth:
@@ -16570,6 +16594,8 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
 
     /* Call our existing OpenWindow with the assembled NewWindow */
     struct Window *win = _intuition_OpenWindow(IntuitionBase, &nw);
+    if (win && screen_title)
+        _intuition_SetWindowTitles(IntuitionBase, win, (CONST_STRPTR)-1, (CONST_STRPTR)screen_title);
 
     /* AmigaOS 3.1 reference (dopus-startup): an ExtNewWindow keeps
      * WFLG_NW_EXTENDED in Window->Flags */

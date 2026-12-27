@@ -1,0 +1,24 @@
+two windows, the second is active
+  screen: default, first window: default, second window: default
+the first gets a screen title
+  screen: default, first window: one, second window: default
+the second gets one
+  screen: two, first window: one, second window: two
+the first is active
+  screen: one, first window: one, second window: two
+its screen title changes
+  screen: three, first window: three, second window: two
+only its own title changes
+  screen: three, first window: three, second window: two
+the second gives its screen title back
+  screen: three, first window: three, second window: (null)
+the second is active
+  screen: (null), first window: three, second window: (null)
+an active window gives its screen title back
+  screen: (null), first window: three, second window: (null)
+the second opened again with a screen title
+  screen: own, first window: three, second window: own
+the second is closed
+  screen: three, first window: three, second window: three
+no window is open
+  screen: default
