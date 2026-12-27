@@ -996,6 +996,13 @@ typedef struct
 
 static void pen_setup(rtg_pen_t *p, uint32_t fg, uint32_t bg, uint32_t mode, uint32_t cm)
 {
+    /* the pens' bits above the bitmap's planes are lost, but not in
+     * WritePixel() (probe rtg/fewplanes) */
+    if (p->b.format == 1 && !(mode & RTGM_PIXEL))
+    {
+        fg &= px_allbits(&p->b);
+        bg &= px_allbits(&p->b);
+    }
     cmap_open(cm ? cm : p->b.cmap, &p->cm);
     p->fg_raw = pen_raw(&p->b, &p->cm, fg);
     p->bg_raw = pen_raw(&p->b, &p->cm, bg);
@@ -1546,7 +1553,10 @@ bool rtg_blt_bitmap(uint32_t src_bm, int sx, int sy, uint32_t dst_bm, int dx, in
     if (d_rtg)
     {
         uint32_t m = d.format == 1 ? mask : 0xffffffffu;
-        uint32_t all = d.bpp >= 4 ? 0xffffffffu : (1u << (d.bpp * 8)) - 1;
+        /* a plain copy on the board moves whole bytes, bits above the planes
+         * and all (probe rtg/fewplanes) */
+        bool moved = s_rtg && s.format == d.format && (minterm & 0xf0) == 0xc0;
+        uint32_t all = moved ? 0xffffffffu : px_allbits(&d);
 
         for (int y = 0; y < h; y++)
         {

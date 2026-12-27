@@ -1,0 +1,64 @@
+-- one plane
+depth bitmap=1 attribute=1 mask=255
+RectFill: 0 1 0 1 1 0 0 1
+Draw: 0 1 0 1 1 0 0 1
+WritePixel: 0 1 2 3 5 14 16 255
+Text, background: 0 1 0 1 1 0 0 1
+complement: 1 1 1 1 1 1 1 1
+EraseRect: 0 0 0 0 0 0 0 0
+WriteChunkyPixels: 0 1 2 3 5 14 16 255
+BltBitMapRastPort, eight planes: 0 1 0 1 1 0 0 1
+RectFill, a friend's bitmap: 0 1 0 1 1 0 0 1
+pixels of 255 after RectFill, EraseRect, complement, Draw, a copy of 0: 0 0 254 0 0
+copies of 255 on the board: 255 255
+SetRast 0 over 255: 0 0 0 0 0 0 0 0
+SetRast 255: 1 1 1 1 1 1 1 1
+SetRast 2: 0 0 0 0 0 0 0 0
+-- two planes
+depth bitmap=2 attribute=2 mask=255
+RectFill: 0 1 2 3 1 2 0 3
+Draw: 0 1 2 3 1 2 0 3
+WritePixel: 0 1 2 3 5 14 16 255
+Text, background: 0 1 2 3 1 2 0 3
+complement: 3 3 3 3 3 3 3 3
+EraseRect: 0 0 0 0 0 0 0 0
+WriteChunkyPixels: 0 1 2 3 5 14 16 255
+BltBitMapRastPort, eight planes: 0 1 2 3 1 2 0 3
+RectFill, a friend's bitmap: 0 1 2 3 1 2 0 3
+pixels of 255 after RectFill, EraseRect, complement, Draw, a copy of 0: 0 0 252 0 0
+copies of 255 on the board: 255 255
+SetRast 0 over 255: 0 0 0 0 0 0 0 0
+SetRast 255: 3 3 3 3 3 3 3 3
+SetRast 2: 2 2 2 2 2 2 2 2
+-- four planes
+depth bitmap=4 attribute=4 mask=255
+RectFill: 0 1 2 3 5 14 0 15
+Draw: 0 1 2 3 5 14 0 15
+WritePixel: 0 1 2 3 5 14 16 255
+Text, background: 0 1 2 3 5 14 0 15
+complement: 15 15 15 15 15 15 15 15
+EraseRect: 0 0 0 0 0 0 0 0
+WriteChunkyPixels: 0 1 2 3 5 14 16 255
+BltBitMapRastPort, eight planes: 0 1 2 3 5 14 0 15
+RectFill, a friend's bitmap: 0 1 2 3 5 14 0 15
+pixels of 255 after RectFill, EraseRect, complement, Draw, a copy of 0: 0 0 240 0 0
+copies of 255 on the board: 255 255
+SetRast 0 over 255: 0 0 0 0 0 0 0 0
+SetRast 255: 15 15 15 15 15 15 15 15
+SetRast 2: 2 2 2 2 2 2 2 2
+-- eight planes
+depth bitmap=8 attribute=8 mask=255
+RectFill: 0 1 2 3 5 14 16 255
+Draw: 0 1 2 3 5 14 16 255
+WritePixel: 0 1 2 3 5 14 16 255
+Text, background: 0 1 2 3 5 14 16 255
+complement: 255 255 255 255 255 255 255 255
+EraseRect: 0 0 0 0 0 0 0 0
+WriteChunkyPixels: 0 1 2 3 5 14 16 255
+BltBitMapRastPort, eight planes: 0 1 2 3 5 14 16 255
+RectFill, a friend's bitmap: 0 1 2 3 5 14 16 255
+pixels of 255 after RectFill, EraseRect, complement, Draw, a copy of 0: 0 0 0 0 0
+copies of 255 on the board: 255 255
+SetRast 0 over 255: 0 0 0 0 0 0 0 0
+SetRast 255: 255 255 255 255 255 255 255 255
+SetRast 2: 2 2 2 2 2 2 2 2
