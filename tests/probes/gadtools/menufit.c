@@ -19,7 +19,7 @@ struct Library *GadToolsBase;
 static struct TextAttr topaz8 = { (STRPTR)"topaz.font", 8, 0, 0 };
 static UWORD pens[] = { (UWORD)~0 };
 
-static struct NewMenu nm[80];
+static struct NewMenu nm[200];
 static char names[80][40];
 static int nn;
 
@@ -163,6 +163,48 @@ int main(void)
     run("columns 640x196", 640, 196, FALSE);
     run("columns 640x198", 640, 198, FALSE);
     run("columns 640x199", 640, 199, FALSE);
+
+    /* sub-menus at the lower edge move up (Directory Opus 5's "View As") */
+    nn = 0;
+    add(NM_TITLE, "Lower edge");
+    for (i = 0; i < 24; i++)
+    {
+        add(NM_ITEM, num("Item ", i));
+        if (i >= 14 && i % 3 != 2)
+        {
+            int k, n = i % 3 ? 4 : i - 11;
+
+            for (k = 0; k < n; k++)
+                add(NM_SUB, k == 2 ? NULL : "Sub");
+        }
+    }
+    add(NM_TITLE, "Long");
+    for (i = 0; i < 3; i++)
+    {
+        int k;
+
+        add(NM_ITEM, num("Long ", i));
+        for (k = 0; k < 24 + 2 * i; k++)
+            add(NM_SUB, "Sub");
+    }
+    add(NM_END, NULL);
+    run("lower edge 640x256", 640, 256, FALSE);
+    run("lower edge 640x256 newlook", 640, 256, TRUE);
+    run("lower edge 640x230", 640, 230, FALSE);
+    run("lower edge 640x231", 640, 231, FALSE);
+    run("lower edge 640x232", 640, 232, FALSE);
+
+    /* both edges, two columns of sub-items */
+    nn = 0;
+    add(NM_TITLE, "A title that takes most of the menu bar and even more of it.");
+    add(NM_ITEM, "Item");
+    add(NM_TITLE, "Long");
+    add(NM_ITEM, "First");
+    add(NM_ITEM, "Second");
+    for (i = 0; i < 30; i++)
+        add(NM_SUB, i == 28 ? "A longer one" : "Sub");
+    add(NM_END, NULL);
+    run("corner 640x256", 640, 256, FALSE);
 
     CloseLibrary(GadToolsBase);
     CloseLibrary(GfxBase);

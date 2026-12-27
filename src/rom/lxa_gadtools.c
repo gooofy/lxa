@@ -3438,6 +3438,7 @@ struct gt_menu_layout
     WORD check_width;
     WORD comm_width;
     WORD item_height;
+    WORD max_bottom;        /* of an item below the menu bar, 0: anywhere */
 };
 
 static __attribute__((noinline)) WORD gt_menu_text_width(struct gt_menu_layout *ml, CONST_STRPTR text)
@@ -3461,6 +3462,7 @@ static void gt_menu_layout_init(struct gt_menu_layout *ml, struct VisualInfo *vi
     struct Image *amigakey_img = (struct Image *)GetTagData(GTMN_AmigaKey, 0, taglist);
     UBYTE default_pen = 0;
 
+    ml->max_bottom = 0;
     InitRastPort(&ml->rp);
     ml->textattr = (struct TextAttr *)GetTagData(GTMN_TextAttr, 0, taglist);
     if (!ml->textattr && screen)
@@ -3627,8 +3629,19 @@ static BOOL gt_layout_menu_column(struct gt_menu_layout *ml, struct MenuItem *fi
 
         if (item->SubItem)
         {
-            if (!gt_layout_menu_item_chain(ml, item->SubItem, width - width / 4, -1, 0, 0))
+            struct MenuItem *it;
+            WORD up = 0;
+
+            if (!gt_layout_menu_item_chain(ml, item->SubItem, width - width / 4, -1, 0,
+                                           ml->max_bottom ? ml->max_bottom - 1 : 0))
                 return FALSE;
+            /* a sub-menu that would leave the bottom of the screen moves up
+             * (probe gadtools/menufit) */
+            for (it = item->SubItem; it && ml->max_bottom; it = it->NextItem)
+                if (y + it->TopEdge + it->Height - ml->max_bottom > up)
+                    up = y + it->TopEdge + it->Height - ml->max_bottom;
+            for (it = item->SubItem; it && up; it = it->NextItem)
+                it->TopEdge -= up;
         }
 
         y += item->Height;
@@ -4070,6 +4083,7 @@ LONG _gadtools_LayoutMenusA ( register struct GadToolsBase *GadToolsBase __asm("
          * column (probe gadtools/menufit) */
         if (scr)
             max_bottom = scr->Height - scr->BarHeight - 1 - scr->MenuVBorder;
+        ml.max_bottom = max_bottom;
         if (menu->FirstItem)
             ok = gt_layout_menu_item_chain(&ml, menu->FirstItem, 0, 0, menu->Width + 1, max_bottom);
 
@@ -4092,13 +4106,13 @@ LONG _gadtools_LayoutMenusA ( register struct GadToolsBase *GadToolsBase __asm("
 
             for (it = menu->FirstItem; it; it = it->NextItem)
             {
-                WORD maxleft;
-                if (!it->SubItem)
-                    continue;
-                maxleft = limit - it->LeftEdge - it->SubItem->Width;
-                if (it->SubItem->LeftEdge > maxleft)
-                    for (sub = it->SubItem; sub; sub = sub->NextItem)
-                        sub->LeftEdge = maxleft;
+                WORD over = 0;
+
+                for (sub = it->SubItem; sub; sub = sub->NextItem)
+                    if (it->LeftEdge + sub->LeftEdge + sub->Width - limit > over)
+                        over = it->LeftEdge + sub->LeftEdge + sub->Width - limit;
+                for (sub = it->SubItem; sub && over; sub = sub->NextItem)
+                    sub->LeftEdge -= over;
             }
         }
 
