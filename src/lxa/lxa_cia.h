@@ -33,6 +33,7 @@ void cia_slept(void);
 
 /* The VBlank interrupt (level 3) wants the CPU, or no longer does. */
 void irq_vblank(bool on);
+bool irq_vblank_waits(void);
 
 /* Deterministic clock: `cycles`, or less when an enabled timer interrupts
  * before. */

@@ -282,6 +282,11 @@ void irq_vblank(bool on)
     irq_update();
 }
 
+bool irq_vblank_waits(void)
+{
+    return s_vblank;
+}
+
 /* the CPU takes an interrupt: VBlank's request ends with it, a CIA's when
  * the handler clears INTREQ */
 int cpu_irq_ack(int level)

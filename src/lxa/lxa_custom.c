@@ -647,6 +647,13 @@ void _handle_custom_write (uint16_t reg, uint16_t value)
             {
                 /* Clear bits */
                 g_intena &= ~(value & 0x7fff);
+                /* a VBlank the CPU was told of but has not taken yet waits
+                 * for the next enable (probe exec/disabled) */
+                if (!((g_intena & INTENA_MASTER) && (g_intena & INTENA_VBLANK)) && irq_vblank_waits())
+                {
+                    irq_vblank(false);
+                    g_pending_irq |= 1 << 3;
+                }
             }
             irq_update();
 
