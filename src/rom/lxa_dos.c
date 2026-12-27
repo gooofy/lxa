@@ -8844,18 +8844,23 @@ struct DevProc * _dos_GetDeviceProc ( register struct DosLibrary * __dos_a6 __as
                  * to date later: the entry becomes the common assign here
                  * (probe dos/devproclock) */
                 BPTR own = Lock((STRPTR)path, SHARED_LOCK);
-                APTR text = dl->dol_misc.dol_assign.dol_AssignName;
+                APTR text = NULL;
 
-                if (own)
+                Forbid();
+                if (own && dl->dol_Type == DLT_LATE)
                 {
-                    Forbid();
+                    text = dl->dol_misc.dol_assign.dol_AssignName;
                     dl->dol_misc.dol_assign.dol_AssignName = NULL;
                     dl->dol_Lock = own;
                     dl->dol_Type = DLT_DIRECTORY;
-                    Permit();
-                    FreeVec(text);
+                    own = 0;
                 }
-                else
+                Permit();
+                if (text)
+                    FreeVec(text);
+                if (own)
+                    UnLock(own);    /* another task was first */
+                if (dl->dol_Type == DLT_LATE)
                     dl = NULL;
             }
         }

@@ -58,6 +58,10 @@ protected:
     }
 };
 
+TEST_F(DosTest, LateRace) {
+    RunDosTest("LateRace", 20000);
+}
+
 TEST_F(DosTest, CharIO) {
     RunDosTest("CharIO");
 }
