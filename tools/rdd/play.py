@@ -6,7 +6,8 @@ The app is copied once to ${XDG_DATA_HOME:-~/.local/share}/lxa/play/<dir>
 and lxa runs it there, so what the user saves stays; a later start reuses
 the copy.  --reset renames the copy to <dir>.bak-<timestamp> and takes a
 fresh one, but not while the app runs from it.  Nothing is ever deleted,
-and the corpus is never written to.
+and the corpus is never written to.  Each app has its log beside its copy,
+<dir>.log, and that of its previous run in <dir>.previous.log.
 
 The whole Amiga screen is shown in one host window (lxa --screen);
 --rootless gives each window on the Workbench a host window of its own.
@@ -208,6 +209,32 @@ def lock(root, manifest, reset):
     return fd
 
 
+def take_log(root, manifest):
+    """The log file of this run -> (path, path of the log before it).  Each app
+    has its own, and a second one when it runs twice at the same time: the one
+    whose lock is free, which lxa inherits through exec.  What was in it is
+    kept as the previous log.  The file stays the same one, so that the lock
+    counts for everybody who opens it."""
+    n = 1
+    while True:
+        name = os.path.join(root, manifest["dir"] if n == 1 else "%s.%d" % (manifest["dir"], n))
+        log, previous = name + ".log", name + ".previous.log"
+        fd = os.open(log, os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            os.close(fd)
+            n += 1
+            continue
+        except OSError:         # no locks here: runs at the same time share the log
+            pass
+        os.set_inheritable(fd, True)
+        if os.fstat(fd).st_size:
+            shutil.copyfile(log, previous + ".new")
+            os.replace(previous + ".new", previous)
+        return log, previous
+
+
 def _make_writable_and_remove(path):
     """Delete an unfinished copy, which may have read-only directories."""
     for directory, _, _ in os.walk(path):
@@ -245,11 +272,12 @@ def start(name, reset=False, rtg=False, rootless=False):
     print("Files you save go to %s" % drawer)
     print("Closing the host window ends lxa without asking the program: save your work first.")
     print("Right Amiga (menu shortcuts) is Right Ctrl, the Menu key or the right Super key, or what [keyboard] in config.ini says.")
-    print("Log: %s" % os.path.join(root, "lxa.log"), flush=True)
+    log, previous = take_log(root, manifest)
+    print("Log: %s (of the run before: %s)" % (log, previous), flush=True)
     if reset and held is not None:
         fcntl.flock(held, fcntl.LOCK_SH)
     os.chdir(drawer)      # the program starts in its own drawer, as from the Workbench
-    os.environ["LXA_LOG"] = os.path.join(root, "lxa.log")
+    os.environ["LXA_LOG"] = log
     os.execv(lxa, cmd)
     return 0
 

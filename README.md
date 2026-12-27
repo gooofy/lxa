@@ -171,7 +171,7 @@ python3 -m rdd play kickpascal2
 
 KickPascal 2 is the first application whose whole workflow (type, compile, fix, run, save, restart, reload) behaves on lxa as on AmigaOS 3.1.
 
-The first start copies the app to `${XDG_DATA_HOME:-~/.local/share}/lxa/play/<dir>`; later starts use that copy again, and the corpus is never written to. **Files you save from the program go into the copy**, into the program's own drawer unless you choose another one (KickPascal: `~/.local/share/lxa/play/kickpascal2/bin/KP2/`). lxa's log is `lxa.log` in `.../lxa/play/`.
+The first start copies the app to `${XDG_DATA_HOME:-~/.local/share}/lxa/play/<dir>`; later starts use that copy again, and the corpus is never written to. **Files you save from the program go into the copy**, into the program's own drawer unless you choose another one (KickPascal: `~/.local/share/lxa/play/kickpascal2/bin/KP2/`). lxa's log of each app is beside its copy, `.../lxa/play/<dir>.log`, and that of the run before in `<dir>.previous.log`; an app that runs twice at the same time writes the second one to `<dir>.2.log`.
 
 - `--reset` renames the copy to `<dir>.bak-<date>-<time>` and takes a fresh one. Nothing is deleted. It refuses while the app runs from the copy.
 - `--rtg` adds the RTG graphics board (`lxa --rtg`).

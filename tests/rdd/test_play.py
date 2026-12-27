@@ -203,9 +203,9 @@ class PlayTest(unittest.TestCase):
         self.assertEqual(cmd[1], "-r")
         self.assertEqual(cmd[-1], os.path.join(self.root, "kickpascal2", "bin", "KP2", "KP"))
         for text in (os.path.join(self.root, "kickpascal2"), "without asking", "save", "Right Ctrl",
-                     os.path.join(self.root, "lxa.log")):
+                     os.path.join(self.root, "kickpascal2.log"), os.path.join(self.root, "kickpascal2.previous.log")):
             self.assertIn(text, out)
-        self.assertEqual(self.exec_in, (os.path.dirname(cmd[-1]), os.path.join(self.root, "lxa.log")))
+        self.assertEqual(self.exec_in, (os.path.dirname(cmd[-1]), os.path.join(self.root, "kickpascal2.log")))
 
     def needs(self, start, fonts=True):
         """run_play() of an app that needs `start`, with or without the
@@ -279,23 +279,28 @@ class PlayTest(unittest.TestCase):
         self.assertEqual(len(err.splitlines()), 1, err)
         self.assertEqual([n for n in os.listdir(self.root) if "partial" in n], [])
 
-    def test_no_reset_while_the_app_runs(self):
-        """The real thing: lxa is a program that waits, started by exec."""
+    def waiting_lxa(self, script):
+        """The real thing: lxa is a program that says "running" and waits,
+        started by exec -> a function that starts `rdd play kickpascal2`."""
         root = self.built()
         with open(os.path.join(root, play.LXA), "w") as f:
-            f.write("#!/bin/sh\necho running\nread line\n")
+            f.write("#!/bin/sh\n%s\necho running\nread line\n" % script)
         os.chmod(os.path.join(root, play.LXA), 0o755)
         code = ("import sys; sys.path.insert(0, %r); from rdd import play; play.ROOT, play.APPS_DIR = %r, %r; "
                 "sys.exit(play.main(sys.argv[1:]))" % (os.path.join(play.ROOT, "tools"), root, self.apps))
         env = dict(os.environ, XDG_DATA_HOME=os.path.join(self.tmp, "data"))
 
-        def run(*args):
-            return subprocess.Popen([sys.executable, "-c", code, "kickpascal2", *args], env=env, text=True,
+        def run(*args, **more):
+            return subprocess.Popen([sys.executable, "-c", code, "kickpascal2", *args], env=dict(env, **more), text=True,
                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        return run
 
-        def running(p):
-            return any(line == "running\n" for line in iter(p.stdout.readline, ""))
+    @staticmethod
+    def running(p):
+        return any(line == "running\n" for line in iter(p.stdout.readline, ""))
 
+    def test_no_reset_while_the_app_runs(self):
+        run, running = self.waiting_lxa(""), self.running
         first, second = run(), None
         try:
             self.assertTrue(running(first))
@@ -315,6 +320,46 @@ class PlayTest(unittest.TestCase):
         self.assertEqual((reset.returncode, err), (0, ""))
         self.assertEqual(len([n for n in os.listdir(self.root) if ".bak-" in n]), 1)
 
+    def logs(self):
+        return {n: read(os.path.join(self.root, n)).decode() for n in os.listdir(self.root) if n.endswith(".log")}
+
+    def test_each_run_has_its_log_and_the_previous_one_is_kept(self):
+        write(os.path.join(self.root, "lxa.log"), b"from before")
+        run = self.waiting_lxa('echo "$RUN" > "$LXA_LOG"')
+
+        def once(name):
+            p = run(RUN=name)
+            self.assertTrue(self.running(p))
+            return p
+
+        def end(p):
+            p.communicate("\n", timeout=30)
+
+        end(once("one"))
+        self.assertEqual(self.logs(), {"lxa.log": "from before", "kickpascal2.log": "one\n"})
+        end(once("two"))
+        self.assertEqual(self.logs(), {"lxa.log": "from before", "kickpascal2.log": "two\n",
+                                       "kickpascal2.previous.log": "one\n"})
+        three = once("three")
+        four = once("four")         # at the same time
+        try:
+            self.assertEqual(self.logs(), {"lxa.log": "from before", "kickpascal2.log": "three\n",
+                                           "kickpascal2.previous.log": "two\n", "kickpascal2.2.log": "four\n"})
+        finally:
+            end(three)
+        five = once("five")         # while the second one still runs
+        end(five)
+        end(four)
+        self.assertEqual(self.logs(), {"lxa.log": "from before", "kickpascal2.log": "five\n",
+                                       "kickpascal2.previous.log": "three\n", "kickpascal2.2.log": "four\n"})
+
+    def test_a_start_that_fails_leaves_the_logs(self):
+        self.run_play(["kickpascal2"])
+        write(os.path.join(self.root, "kickpascal2.log"), b"crash")
+        shutil.rmtree(os.path.join(self.root, "kickpascal2", "bin"))
+        self.assertEqual(self.run_play(["kickpascal2"])[0], 1)
+        self.assertEqual(self.logs(), {"kickpascal2.log": "crash"})
+
     def test_a_file_system_without_locks(self):
         """Some network mounts: only --reset needs the lock, and only when
         there is a copy the app may be running from."""
@@ -323,8 +368,10 @@ class PlayTest(unittest.TestCase):
         with none:
             status, _, err, calls = self.run_play(["kickpascal2", "--reset"])
             self.assertEqual((status, err, len(calls)), (0, "", 1))
+            write(os.path.join(self.root, "kickpascal2.log"), b"first")
             status, _, err, calls = self.run_play(["kickpascal2"])
             self.assertEqual((status, err, len(calls)), (0, "", 1))
+            self.assertEqual(self.logs()["kickpascal2.previous.log"], "first")
             status, _, err, calls = self.run_play(["kickpascal2", "--reset"])
         self.assertEqual((status, calls), (1, []))
         self.assertIn("cannot tell whether KickPascal 2 is running", err)
