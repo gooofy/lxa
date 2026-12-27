@@ -97,7 +97,9 @@ Never edit a golden's reference bundle (rule 4).
 Captures of programs that are not freely licensed are kept outside of the
 repository, in `../lxa-private-goldens` (`LXA_PRIVATE_GOLDENS`), a local git
 repository without a remote. `promote` puts them there and says so: commit
-them there together with the change of `golden.json` here. A golden whose
+them there (`git add -f`) together with the change of `golden.json` here, and
+before you promote the same golden again: `promote` refuses to replace
+uncommitted captures. For a new place `git init` it first. A golden whose
 captures are missing is skipped; "are not those golden.json was made with"
 means that one of the two repositories is older than the other. Never copy
 such captures into this repository, also not into `doc/` or a test

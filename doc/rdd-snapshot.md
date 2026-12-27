@@ -91,7 +91,8 @@ golden. The bundles, `ref/<snapshot>/`, stand beside them for lxa's own
 programs and for freely licensed ones. **Captures of programs that are not
 freely licensed are kept outside of the repository**, in
 `<app>/<scenario>/ref/` of the directory `lxa-private-goldens` beside the main
-checkout (a git worktree finds the same one) or of `LXA_PRIVATE_GOLDENS`.
+checkout (a git worktree finds the same one) or of `LXA_PRIVATE_GOLDENS` (a
+relative path counts from the main checkout, not from the current directory).
 `tools/rdd/captures.py` has the rule (`keeps_outside`, from the app's manifest,
 see `apps/README.md`) and the lookup (`ref_dir`).
 
@@ -99,8 +100,27 @@ see `apps/README.md`) and the lookup (`ref_dir`).
 files in `ref/` (`sha256sum` lines in the order of the names). Other captures
 fail the golden and `golden_lint`. A golden whose outside captures are not
 there is skipped (exit 77), so the test suite passes without them;
-`golden_lint` says how many there are, and fails when captures that belong
-outside are inside `tests/golden`.
+`golden_lint` says how many there are.
+
+`golden_lint` fails when
+
+- captures that belong outside are inside `tests/golden`;
+- the outside directory has captures, but not those of every golden, or some
+  without a golden (an empty or missing directory is fine);
+- git does not track a file of a `ref/`, in either repository: the golden would
+  pass here and fail in every clone. `.gitignore` hides names such as `*.out`,
+  so use `git add -f`. Without a git repository (an unpacked archive) this is
+  not checked;
+- a `.promote-*` directory is left over from an interrupted `promote`. It may be
+  the only copy of the old captures: compare, move back what is missing, then
+  delete it by hand. `promote` refuses until then.
+
+The outside directory has the only copy of its captures, so `promote` writes
+there only if it is a git repository of its own and nothing in this golden's
+`ref/` is uncommitted (ignored files count, too). Afterwards it says that a
+commit is due, and names files that git ignores. It creates no repository. The
+first time: `git init ../lxa-private-goldens` (no remote), or clone an existing
+one there.
 
 ## Hidden areas
 
@@ -263,4 +283,5 @@ Strings are UTF-8 (converted from Latin-1).
 
 Any incompatible change bumps the version (`lxa-tree/2`, `LXASNAP2`,
 `lxa-bundle/2`) in the agent, `lxa_rdd.c`, the schemas and this document in
-the same commit. Checked-in goldens record the version in `meta.json`.
+the same commit. Every bundle of a golden records the version in its
+`meta.json`.
