@@ -345,7 +345,6 @@
 {"text":"4,080  0","x":260,"y":102}
 {"text":"SDL_Paralax2.ab3","x":12,"y":111}
 {"text":"11,340  0","x":252,"y":111}
-{"text":"lx","x":94,"y":221}
 {"text":"undo_paint_01.ab3","x":12,"y":120}
 {"text":"4,062  0","x":260,"y":120}
 {"text":"undo_paint_02.ab3","x":12,"y":129}
@@ -360,6 +359,7 @@
 {"text":"Drawer  0","x":252,"y":165}
 {"text":"stormwizard","x":12,"y":174}
 {"text":"Drawer  0","x":252,"y":174}
+{"text":"lx","x":94,"y":221}
 {"text":"lxa","x":94,"y":221}
 {"text":"lxat","x":94,"y":221}
 {"text":"lxate","x":94,"y":221}

@@ -1,0 +1,21 @@
+{
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "profile": "aga",
+ "refsys_checksum": "198d57d24913029e-abd923455cc5",
+ "scenario": "finalwriter-start",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 2,
+  "height": 117,
+  "width": 480
+ },
+ "snapshot": "start",
+ "window": 0
+}

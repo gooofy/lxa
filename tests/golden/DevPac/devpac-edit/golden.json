@@ -1,28 +1,31 @@
 {
  "app": "DevPac",
  "disabled": null,
- "lxa_version": "0.11.45",
- "promoted": "2026-10-10",
+ "lxa_version": "0.15.0",
+ "promoted": "2026-12-27",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "devpac-edit",
  "snapshots": {
   "settings": {
+   "known_file_diffs": [],
    "known_tree_diffs": [],
-   "pixel_budget": 2108,
+   "pixel_budget": 280,
    "pixel_phase": 286,
    "stdout_known_diff": null
   },
   "startup": {
+   "known_file_diffs": [],
    "known_tree_diffs": [],
-   "pixel_budget": 524,
-   "pixel_phase": 286,
+   "pixel_budget": 0,
+   "pixel_phase": null,
    "stdout_known_diff": null
   },
   "typed": {
+   "known_file_diffs": [],
    "known_tree_diffs": [],
-   "pixel_budget": 524,
-   "pixel_phase": 286,
+   "pixel_budget": 0,
+   "pixel_phase": null,
    "stdout_known_diff": null
   }
  }

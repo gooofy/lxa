@@ -1,0 +1,72 @@
+# Final Writer (German), what it opens besides its start window: a
+# pop-up menu (a Bob in the dialog's window), list views, choices and string
+# gadgets with fonts and pens of their own, ghosted gadgets, file requesters,
+# and a dialog that only fits the screen in topaz.
+name: finalwriter-dialogs
+app: {manifest: FinalWriter_D, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "Final Writer", timeout: 30000}
+  - frames: 100
+  - click: {xy: [416, 150]}                 # OK: a screen of its own
+  - wait_window: {title: "Unbenannt", timeout: 30000}
+  - frames: 400
+  - type: "hallo lxa\n"
+  - frames: 100
+  - snapshot: {name: editor, ignore_tick: "a tick may be on its way", hide: [{xy: [499, 236], size: [7, 9], why: "minute of the clock"}]}
+  - menu: "Layout/Absatz..."
+  - frames: 100
+  - press: {xy: [254, 96], button: L}
+  - frames: 100
+  - snapshot: {name: popup, ignore_tick: "a tick may be on its way", hide: [{xy: [499, 236], size: [7, 9], why: "minute of the clock"}]}
+  - release: {xy: [254, 96], button: L}
+  - frames: 50
+  - click: {label: "Abbruch"}
+  - frames: 100
+  - menu: "Layout/Font..."
+  - frames: 100
+  - click: {xy: [150, 91]}
+  - frames: 50
+  - click: {xy: [500, 123]}
+  - frames: 50
+  - click: {xy: [500, 123]}
+  - frames: 50
+  - frames: 100
+  - snapshot: {name: font, ignore_tick: "a tick may be on its way", hide: [{xy: [499, 236], size: [7, 9], why: "minute of the clock"}]}
+  - click: {label: "Abbruch"}
+  - frames: 100
+  - menu: "Layout/Schriftspez...."
+  - frames: 100
+  - frames: 100
+  - snapshot: {name: fontspec, ignore_tick: "a tick may be on its way", hide: [{xy: [499, 236], size: [7, 9], why: "minute of the clock"}]}
+  - click: {label: "Abbruch"}
+  - frames: 100
+  - menu: "Grafik/Voreinsteller..."
+  - frames: 100
+  - frames: 100
+  - snapshot: {name: graphics, ignore_tick: "a tick may be on its way", hide: [{xy: [499, 236], size: [7, 9], why: "minute of the clock"}]}
+  - click: {label: "Abbruch"}
+  - frames: 100
+  - menu: "User/Andere/ARexx-Skript..."
+  - frames: 100
+  - frames: 100
+  - snapshot: {name: arexx, ignore_tick: "a tick may be on its way", hide: [{xy: [499, 236], size: [7, 9], why: "minute of the clock"}]}
+  - click: {label: "Abbruch"}
+  - frames: 100
+  - menu: "Projekt/Voreinsteller..."
+  - frames: 100
+  - frames: 100
+  - snapshot: {name: settings, ignore_tick: "a tick may be on its way", hide: [{xy: [499, 236], size: [7, 9], why: "minute of the clock"}]}
+  - click: {label: "Abbruch"}
+  - frames: 100
+  - menu: "Projekt/Sichern/Sichern als..."
+  - frames: 100
+  - frames: 100
+  - snapshot: {name: saveas, ignore_tick: "a tick may be on its way", hide: [{xy: [499, 236], size: [7, 9], why: "minute of the clock"}]}
+  - click: {label: "Abbruch"}
+  - frames: 100
+  - menu: "Ansicht/Editiere rechte Seitenvorlage"
+  - frames: 100
+  - frames: 100
+  - snapshot: {name: master, ignore_tick: "a tick may be on its way", hide: [{xy: [499, 236], size: [7, 9], why: "minute of the clock"}]}
+  - quit

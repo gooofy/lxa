@@ -281,8 +281,8 @@
      "where": "screen[HalloLxa.mod]/window[1]"
     }
    ],
-   "pixel_budget": 244,
-   "pixel_phase": 282,
+   "pixel_budget": 0,
+   "pixel_phase": null,
    "stdout_known_diff": null
   },
   "saved": {

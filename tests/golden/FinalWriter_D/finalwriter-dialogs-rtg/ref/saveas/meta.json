@@ -1,0 +1,35 @@
+{
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "hide": [
+  {
+   "size": [
+    8,
+    14
+   ],
+   "why": "minute of the clock",
+   "xy": [
+    629,
+    575
+   ]
+  }
+ ],
+ "ignore_tick": "a tick may be on its way",
+ "profile": "rtg",
+ "refsys_checksum": "73616647967d6f30-abd923455cc5",
+ "scenario": "finalwriter-dialogs-rtg",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 8,
+  "height": 600,
+  "width": 800
+ },
+ "snapshot": "saveas",
+ "window": null
+}

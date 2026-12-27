@@ -1,0 +1,25 @@
+# Final Writer (German), the start window: "Neue Anzeige öffnen" is chosen when
+# it opens; a click on the other choice moves the mark, a click back moves it
+# again.  The buttons are BOOPSI images of the program's own class
+# (swshell.library), which draw the mark when Intuition tells them the state.
+name: finalwriter-start
+app: {manifest: FinalWriter_D, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "Final Writer", timeout: 30000}
+  - wait_idle: {timeout: 30000}
+  - frames: 100
+  - snapshot: {name: start, window: "Final Writer"}
+  - click: {label: "Workbench verwenden"}
+  - frames: 25
+  - snapshot: {name: workbench, window: "Final Writer"}
+  - click: {label: "Neue Anzeige öffnen"}
+  - frames: 25
+  - snapshot: {name: screen, window: "Final Writer"}
+  - press: {anchor: inside, window: "Final Writer", xy: [310, 97], button: L}
+  - frames: 10
+  - snapshot: {name: held, window: "Final Writer"}
+  - release: {xy: [20, 150], button: L}
+  - frames: 10
+  - snapshot: {name: released, window: "Final Writer"}
+  - quit
