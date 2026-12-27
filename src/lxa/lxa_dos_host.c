@@ -3688,7 +3688,7 @@ int _dos_device_list(uint32_t buf68k, uint32_t buflen)
         return 0;
     for (int i = 0; i < nd; i++)
         PUT('D', drives[i]);
-    for (int i = 0; i < nd; i++)
+    for (int i = nd - 1; i >= 0; i--)       /* the one mounted last comes first */
         PUT('V', vfs_volume_of(drives[i]));
     for (int i = 0; i < na; i++) {
         PUT('A', names[i]);

@@ -6,3 +6,5 @@ every entry has a name = TRUE
 later on: as many entries = TRUE
 later on: entries that are others = 0
 later on: volumes with another date = 0
+place of RAM:'s volume = 0
+the boot volume is the last one = TRUE

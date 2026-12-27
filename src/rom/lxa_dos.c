@@ -8422,7 +8422,7 @@ static void lxa_dos_sync_doslist(struct DosLibrary *DOSBase)
     /* the new entries, in host order, in front of the others */
     {
         struct DosList *first = NULL, *last = NULL;
-        int volumes = 0;
+        int devices = -1;
 
         for (p = buf; *p && g_lxa_ndosents < LXA_MAX_DOSLIST; p += strlen((char *)p) + 1)
         {
@@ -8433,11 +8433,13 @@ static void lxa_dos_sync_doslist(struct DosLibrary *DOSBase)
             /* a volume is the node its locks' fl_Volume points to */
             if (type == DLT_VOLUME && (dl = (struct DosList *)emucall1(EMU_CALL_DOS_VOLNODE, (ULONG)(p + 1))))
             {
-                /* the devices come first, in the order of their volumes */
-                struct DosList *dev = volumes < g_lxa_ndosents ? g_lxa_dosents[volumes] : NULL;
+                /* the devices come first, their volumes in the reverse order */
                 struct lxa_fs_handler *h = lxa_dos_fs_handler(dl->dol_Task);
+                struct DosList *dev;
 
-                volumes++;
+                if (devices < 0)
+                    devices = g_lxa_ndosents;
+                dev = devices > 0 ? g_lxa_dosents[--devices] : NULL;
                 if (h && dev && dev->dol_Type == DLT_DEVICE)
                 {
                     dev->dol_Task = dl->dol_Task;

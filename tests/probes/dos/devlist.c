@@ -51,6 +51,28 @@ static void later(void)
     P_LONG("later on: volumes with another date", dates);
 }
 
+/* the volume mounted last comes first: RAM: before the boot disk */
+static void order(void)
+{
+    BPTR sys = Lock((CONST_STRPTR)"SYS:", SHARED_LOCK), ram = Lock((CONST_STRPTR)"RAM:", SHARED_LOCK);
+    struct DosList *dl;
+    int n = 0, at_sys = -1, at_ram = -1;
+
+    dl = LockDosList(LDF_READ | LDF_VOLUMES);
+    while ((dl = NextDosEntry(dl, LDF_VOLUMES))) {
+        if (dl == (struct DosList *)BADDR(((struct FileLock *)BADDR(sys))->fl_Volume))
+            at_sys = n;
+        if (dl == (struct DosList *)BADDR(((struct FileLock *)BADDR(ram))->fl_Volume))
+            at_ram = n;
+        n++;
+    }
+    UnLockDosList(LDF_READ | LDF_VOLUMES);
+    UnLock(sys);
+    UnLock(ram);
+    P_LONG("place of RAM:'s volume", at_ram);
+    P_BOOL("the boot volume is the last one", at_sys == n - 1);
+}
+
 int main(int argc, char **argv)
 {
     struct RootNode *root = DOSBase->dl_Root;
@@ -97,5 +119,6 @@ int main(int argc, char **argv)
     P_BOOL("names of devices with a task fit 30 characters", longest <= 30);
     P_BOOL("every entry has a name", bad == 0);
     later();
+    order();
     return 0;
 }
