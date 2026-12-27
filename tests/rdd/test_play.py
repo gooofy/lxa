@@ -60,6 +60,9 @@ class PlayTest(unittest.TestCase):
         self.assertEqual(cmd[-1], "/c/kickpascal2/bin/KP2/KP")
         self.assertNotIn("--rtg", cmd)
         self.assertIn("--rtg", play.command(KP, "/c/kickpascal2", "/b/lxa", rtg=True))
+        self.assertNotIn("--workbench", cmd)
+        cmd = play.command(KP, "/c/kickpascal2", "/b/lxa", workbench="640x256x4")
+        self.assertEqual(cmd[cmd.index("--workbench") + 1], "640x256x4")
 
     def test_the_whole_screen_unless_rootless(self):
         for argv, given, other in (([], "--screen", "--rootless"), (["--rootless"], "--rootless", "--screen")):

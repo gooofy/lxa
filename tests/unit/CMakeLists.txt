@@ -79,6 +79,27 @@ target_compile_definitions(test_config PRIVATE
 
 add_test(NAME unit_config COMMAND test_config)
 
+# === Workbench screen mode ===
+add_executable(test_workbench_mode
+    test_workbench_mode.c
+    ${LXA_SRC_DIR}/workbench_mode.c
+    ${LXA_SRC_DIR}/config.c
+    ${LXA_SRC_DIR}/vfs.c
+    ${LXA_SRC_DIR}/lxa_override.c
+)
+target_include_directories(test_workbench_mode PRIVATE
+    ${UNITY_DIR}
+    ${LXA_SRC_DIR}
+    ${INCLUDE_DIR}
+)
+target_link_libraries(test_workbench_mode unity test_stubs)
+target_compile_definitions(test_workbench_mode PRIVATE
+    UNIT_TESTING=1
+    _GNU_SOURCE
+)
+
+add_test(NAME unit_workbench_mode COMMAND test_workbench_mode)
+
 # === Memory Access Unit Tests ===
 # Tests memory read/write operations, byte ordering, and region boundaries
 add_executable(test_memory
@@ -192,7 +213,7 @@ add_test(NAME unit_ftxt COMMAND test_ftxt)
 # === Custom target to run all unit tests ===
 add_custom_target(test-unit
     COMMAND ${CMAKE_CTEST_COMMAND} --output-on-failure
-    DEPENDS test_vfs test_config test_memory test_rootless_layout test_screen_view test_util test_paula test_ftxt
+    DEPENDS test_vfs test_config test_workbench_mode test_memory test_rootless_layout test_screen_view test_util test_paula test_ftxt
     COMMENT "Running unit tests..."
 )
 

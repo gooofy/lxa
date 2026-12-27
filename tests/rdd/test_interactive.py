@@ -81,7 +81,10 @@ class Host:
         self.x.XFlush(self.d)
 
     def right_button(self, down):
-        self.t.XTestFakeButtonEvent(self.d, 3, down, 0)
+        self.button(3, down)
+
+    def button(self, which, down):
+        self.t.XTestFakeButtonEvent(self.d, which, down, 0)
         self.x.XFlush(self.d)
 
     def wait(self, done, seconds):
@@ -102,12 +105,12 @@ class InteractiveTest(unittest.TestCase):
         self.host = Host()
         self.addCleanup(self.host.close)
 
-    def start(self, program, **popen):
+    def start(self, program, workbench="640x256x4", **popen):
         config = os.path.join(self.tmp, "config.ini")
         with open(config, "w") as f:
             f.write("[drives]\nSYS = %s\n" % SAMPLES)
         env = dict(os.environ, HOME=self.tmp, LXA_PREFIX=self.tmp, LXA_AUDIO="0", LXA_CLIPBOARD="0",
-                   SDL_AUDIODRIVER="dummy", SDL_VIDEODRIVER="x11", DISPLAY=self.host.name)
+                   LXA_WORKBENCH=workbench, SDL_AUDIODRIVER="dummy", SDL_VIDEODRIVER="x11", DISPLAY=self.host.name)
         env.pop("WAYLAND_DISPLAY", None)
         lxa = subprocess.Popen([LXA, "-c", config, "-r", ROM, "--screen", program], cwd=self.tmp, env=env,
                                stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -154,6 +157,37 @@ class InteractiveTest(unittest.TestCase):
         # on a busy machine a few may take longer
         slow = [round(d, 2) for d in delays if d > SOON]
         self.assertLessEqual(len(slow), 3, "slow: %s of %d" % (slow, len(delays)))
+
+    def test_the_pointer_on_a_laced_workbench(self):
+        """The window follows the pointer line by line, and the menu item under
+        the pointer is the one that is chosen: the default Workbench, 640x512
+        pixels, is as large as its picture in the middle of 800x600."""
+        left, top = 80, 44
+        empty = self.host.pixels()
+        lxa = self.start("SYS:SimpleMenu", workbench="")
+        self.assertTrue(self.host.wait(lambda p: p != empty, 20), "no window")
+        time.sleep(1.5)
+
+        def area(pixels, x, y, w, h):
+            return [pixels[4 * (800 * (top + y + i) + left + x):][:4 * w] for i in range(h)]
+
+        window = area(self.host.pixels(), 40, 40, 300, 100)
+        self.host.move(left + 200, top + 45)
+        time.sleep(0.2)
+        self.host.button(1, 1)
+        for step in range(1, 12):
+            self.host.move(left + 200 + 3 * step, top + 45 + 17 * step)
+            time.sleep(0.05)
+        self.host.button(1, 0)
+        self.assertTrue(self.host.wait(lambda p: area(p, 40 + 33, 40 + 187, 300, 100) == window, 5), "not moved with it")
+
+        self.host.move(left + 20, top + 5)
+        self.host.right_button(1)
+        time.sleep(0.5)
+        self.host.move(left + 20, top + 11 + 3 * 10 + 5)       # the fourth item
+        time.sleep(0.5)
+        self.host.right_button(0)
+        self.assertEqual(lxa.wait(timeout=10), 0)
 
 
 if __name__ == "__main__":

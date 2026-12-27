@@ -145,6 +145,7 @@ DH1 = /mnt/data/amiga
 DF0 = ~/.lxa/floppy0
 
 [display]
+workbench = 640x512x8
 rootless_mode = true
 
 [audio]
@@ -175,6 +176,7 @@ The first start copies the app to `${XDG_DATA_HOME:-~/.local/share}/lxa/play/<di
 
 - `--reset` renames the copy to `<dir>.bak-<date>-<time>` and takes a fresh one. Nothing is deleted. It refuses while the app runs from the copy.
 - `--rtg` adds the RTG graphics board (`lxa --rtg`).
+- `--workbench <size>` gives the Workbench another size, as lxa's option does. Final Writer shows a whole page width with `--rtg --workbench 1024x768`.
 - Some programs need the Workbench 3.1 fonts, which come from your own Workbench disks (`tools/refsys/`). Without them `rdd play` says so and starts the program all the same.
 - The whole Amiga screen is shown in one host window (`lxa --screen`); `--rootless` gives each window on the Workbench a host window of its own.
 - Closing the host window ends lxa **without asking the program**: save first. Right Amiga (menu shortcuts) is Right Ctrl, the Menu key or the right Super key, or the key you choose, see [Keyboard and Mouse](#keyboard-and-mouse).
@@ -199,11 +201,12 @@ lxa [options] [program]
 - `--audio-file <path>` - Write the sound to a WAV file instead of playing it
 - `--screen` - Show the whole Amiga screen in one host window
 - `--rootless` - Give each window on the Workbench a host window of its own (default)
+- `--workbench <size>` - Workbench screen: `640x512x8` (default: 640x512 in 8 colours), `640x256x4`, with `--rtg` also `800x600` and the like; `[display] workbench` in `config.ini` sets it for good ([doc/configuration.md](doc/configuration.md#display))
 - `--stack <bytes>` - Stack of the program, as the shell's `STACK` command sets it
 
 `rootless_mode = true`, the default, keeps the Workbench screen hidden and shows application windows as separate host windows. `--screen` and `--rootless` override the setting. For working in a program, especially one with screens of its own, use `--screen`.
 
-With `--screen` (or `rootless_mode = false`) one host window shows the screen in front, with the proportions of its display mode: 640x256 is shown as 640x512, 320x256 too, RTG screens pixel by pixel. It starts at the largest whole multiple that fits the desktop. Resized, it keeps the proportions, with black borders; whole multiples have sharp pixels, sizes between them slightly soft edges. The host's pointer is the pointer; at a border it counts as at the edge of the Amiga's screen. Closing the window ends lxa.
+With `--screen` (or `rootless_mode = false`) one host window shows the screen in front, with the proportions of its display mode: 640x256 is shown as 640x512, 320x256 too, laced and RTG screens pixel by pixel. It starts at the largest whole multiple that fits the desktop. Resized, it keeps the proportions, with black borders; whole multiples have sharp pixels, sizes between them slightly soft edges. The host's pointer is the pointer; at a border it counts as at the edge of the Amiga's screen. Closing the window ends lxa.
 
 Sound: `[audio] enabled = false` (or `LXA_AUDIO=0`, or `--no-audio`) mutes lxa's host sound output; the emulated audio hardware keeps running, so programs behave the same. Precedence: command line > `config.ini` > `LXA_AUDIO` > default. The interactive `lxa` plays sound by default; liblxa (the test drivers, `pylxa` and the RDD twin/mass runners) is silent unless `LXA_AUDIO=1` or `[audio] enabled = true`.
 
@@ -338,7 +341,7 @@ Built-in C: commands with full AmigaDOS template support:
 
 - Machine: the A4000/040 of the reference is emulated (68040 with FPU, no MMU; AGA chipset; 2 MB chip, 8 MB fast and 16 MB Zorro III RAM). The 68040 MMU and the A4000 gate arrays (Ramsey, Gary) are not emulated.
 - Third-party libraries such as `dopus.library` are not shipped and must be installed on disk in `LIBS:`. Stub disk libraries are provided for `amigaguide.library`, `req.library`, `reqtools.library`, `powerpacker.library`, and `arp.library` (apps can OpenLibrary them but all functions return safe failure values).
-- RTG: enabled per run (`--rtg`, `LXA_RTG=1`, `config.rtg`). `Picasso96API.library` and `cybergraphics.library` are lxa's own; menus of windows on the 8-bit RTG Workbench still highlight differently from the reference (Phase 287).
+- RTG: enabled per run (`--rtg`, `LXA_RTG=1`, `config.rtg`). `Picasso96API.library` and `cybergraphics.library` are lxa's own.
 - Networking: Not implemented.
 - Audio: Paula's channels are modelled sample by sample, but audio.device answers a finished write up to 20 ms late, and DMA a program starts itself raises no level 4 interrupt (Phase 265).
 

@@ -108,6 +108,31 @@ DF2 = /mnt/nfs/amiga/floppies
 - No actual floppy hardware emulation
 - Directories work the same as hard drive mappings
 
+#### [display]
+
+**workbench**
+- Size and colours of the Workbench screen, `WIDTHxHEIGHT` or `WIDTHxHEIGHTxCOLOURS`
+- Default: `640x512x8` (PAL hires laced)
+- Example: `workbench = 640x256x4`
+- Also: `--workbench` on the command line, `LXA_WORKBENCH` in the environment
+
+| Size | Colours |
+|---|---|
+| `640x256`, `640x512` | 2, 4, 8 (if not given), 16, 32, 64, 128 or 256 |
+| a size of the graphics board, with `--rtg`: 320x200, 640x480, 800x600, 1024x768, 1280x1024 and others up to 1344x1080 | 256 |
+
+- `640x256x4` is the Workbench of a plain Amiga 3.1, and of lxa up to 0.15.
+- 16 colours and more slow old programs down, and AmiBlitz 3 does not start on a Workbench of 640x512 in 16 colours, on a real Amiga neither.
+- With `--rtg`, `640x512x256` is the graphics board's mode.
+- Programs that open a screen like the Workbench follow it. Compilers and other programs without a window never open the Workbench, so the size costs them nothing.
+- Which one wins: `--workbench`, then this setting, then `LXA_WORKBENCH`, then the Amiga's own preferences (`ENV:Sys/screenmode.prefs`), then the default.
+- What is not a size lxa has is reported on stderr and passed over; so is a size of the graphics board without `--rtg`.
+
+**rootless_mode**
+- Values: `true`/`false` (also `1`/`0`)
+- Default: `true`: each window on the Workbench gets a host window of its own; `false` shows the whole Amiga screen, the one in front, in one host window
+- Also: `--rootless`/`--screen` on the command line
+
 #### [audio]
 
 Host sound output. The emulated audio hardware (audio.device, Paula DMA and its interrupts) always runs; this only decides whether the samples reach the host's speakers, so programs behave the same either way.
@@ -288,6 +313,11 @@ Ctrl-C is a break signal (SIGBREAKF_CTRL_C) for the program, and for what it has
 - `--rootless`: give each window on the Workbench a host window of its own (as `rootless_mode = true`, the default)
 - Example: `lxa --screen myapp`
 
+**--workbench <size>**
+- Size and colours of the Workbench screen (see `[display]`), for example `640x256x4`, or `800x600` with `--rtg`
+- Default: `640x512x8`
+- Example: `lxa --rtg --workbench 1024x768 myapp`
+
 **--stack <bytes>**
 - Stack of the program (4096 to 4194304), as the shell's `STACK` command sets it. Without it the program is told 32768 bytes, the default of a 3.1 shell
 - Example: `lxa --stack 65536 myapp`
@@ -333,6 +363,10 @@ Path of a WAV file for the sound, as `--audio-file` (which takes precedence); al
 ### LXA_RTG
 
 `1` adds the RTG graphics board, as `--rtg` does (liblxa: `lxa_config_t.rtg`).
+
+### LXA_WORKBENCH
+
+Size and colours of the Workbench screen, as `--workbench` (see `[display]`; a `config.ini` setting or the option takes precedence). liblxa does not look at it: test drivers and `pylxa` always have the Workbench of 640x256 in 4 colours or that of `ENV:Sys/screenmode.prefs`.
 
 ### LXA_LOG
 

@@ -10,6 +10,8 @@
 /* RTG on/off for this run: lxa_config_t.rtg, `lxa --rtg`, LXA_RTG=1 */
 void rtg_set_enabled(bool enabled);
 bool rtg_enabled(void);
+/* the mode ID of the board's 8 bit mode of this size, or 0 */
+uint32_t rtg_mode_id(int width, int height);
 /* forget per-run state (monitor pointers, screen colours) */
 void rtg_reset(void);
 

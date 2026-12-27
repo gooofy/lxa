@@ -17,6 +17,7 @@
 #include "lxa_unimpl.h"
 #include "lxa_override.h"
 #include "lxa_rtg_host.h"
+#include "workbench_mode.h"
 
 bool g_program_exited = false;   /* Phase 220: lxa_program_exited() */
 bool g_program_loaded = false;   /* Phase 237b: lxa_program_loaded() */
@@ -423,6 +424,24 @@ int op_illg(int level)
                 const char *e = getenv("LXA_WB_WINDOW");
                 m68k_set_reg(M68K_REG_D0, e && *e == '1' ? 1 : 0);
             }
+            break;
+        }
+
+        case EMU_CALL_WORKBENCH_MODE:
+        {
+            uint32_t to = m68k_get_reg(NULL, M68K_REG_D1);
+            workbench_mode_t mode;
+            workbench_mode_source_t source = workbench_mode_get(&mode);
+
+            if (source != WORKBENCH_MODE_NONE)
+            {
+                m68k_write_memory_32(to, mode.display_id);
+                m68k_write_memory_16(to + 4, mode.width);
+                m68k_write_memory_16(to + 6, mode.height);
+                m68k_write_memory_16(to + 8, mode.depth);
+                m68k_write_memory_16(to + 10, 1);       /* SMF_AUTOSCROLL, as 3.1's editor sets it */
+            }
+            m68k_set_reg(M68K_REG_D0, source);
             break;
         }
 

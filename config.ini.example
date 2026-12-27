@@ -34,3 +34,9 @@ DF1 = ~/.lxa/floppy1
 
 # Note: ADF (Amiga Disk File) support is not yet implemented
 # For now, floppies are simply directories like hard drives
+
+[display]
+# The Workbench screen: 640x512x8 (640x512 in 8 colours, the default),
+# 640x256x4 as on a plain Amiga, or with --rtg a size of the graphics board,
+# such as 800x600
+# workbench = 640x512x8

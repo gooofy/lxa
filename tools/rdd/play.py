@@ -1,6 +1,6 @@
 """Use a catalogued app interactively (Phase 281).
 
-    cd tools && python3 -m rdd play <App> [--reset] [--rtg] [--rootless]
+    cd tools && python3 -m rdd play <App> [--reset] [--rtg] [--workbench <size>] [--rootless]
 
 The app is copied once to ${XDG_DATA_HOME:-~/.local/share}/lxa/play/<dir>
 and lxa runs it there, so what the user saves stays; a later start reuses
@@ -11,6 +11,7 @@ and the corpus is never written to.  Each app has its log beside its copy,
 
 The whole Amiga screen is shown in one host window (lxa --screen);
 --rootless gives each window on the Workbench a host window of its own.
+--workbench is lxa's option: the size and colours of the Workbench screen.
 """
 
 import argparse
@@ -70,12 +71,14 @@ def program(manifest, app_dir):
     return appfiles.locate(app_dir, exe) or os.path.join(app_dir, exe)
 
 
-def command(manifest, app_dir, lxa, rtg=False, rootless=False, fonts=None):
+def command(manifest, app_dir, lxa, rtg=False, rootless=False, fonts=None, workbench=None):
     """The lxa command line that runs the app in the host directory `app_dir`,
     from the program's own drawer.  `fonts`: the Workbench's fonts, which come
     behind those of the program and of lxa."""
     needs = start_needs(manifest)
     cmd = [lxa, "--rootless" if rootless else "--screen"] + (["--rtg"] if rtg else [])
+    if workbench:
+        cmd += ["--workbench", workbench]
     for name, rel, add in manifest_assigns(manifest):
         cmd += ["--assign-add" if add else "--assign",
                 "%s=%s" % (name, os.path.normpath(os.path.join(app_dir, rel)))]
@@ -260,7 +263,7 @@ def _make_writable_and_remove(path):
     shutil.rmtree(path)
 
 
-def start(name, reset=False, rtg=False, rootless=False):
+def start(name, reset=False, rtg=False, rootless=False, workbench=None):
     """Prepare the copy, say where things are and become lxa."""
     manifest = load_manifest(name)
     if not manifest.get("executable"):
@@ -278,7 +281,7 @@ def start(name, reset=False, rtg=False, rootless=False):
                         % (manifest["executable"], copy))
     lxa = os.path.join(ROOT, LXA)
     fonts, no_fonts = workbench_fonts(root, "rtg" if rtg else "aga") if needs["fonts"] else (None, None)
-    cmd = command(manifest, copy, lxa, rtg=rtg, rootless=rootless, fonts=fonts)
+    cmd = command(manifest, copy, lxa, rtg=rtg, rootless=rootless, fonts=fonts, workbench=workbench)
     drawer = os.path.dirname(program(manifest, copy))
     cmd[1:1] = ["-r", os.path.join(ROOT, ROM)]     # the ROM of this build, whatever config.ini says
     if backup:
@@ -305,11 +308,13 @@ def main(argv):
     ap.add_argument("app", help="name of a manifest in apps/")
     ap.add_argument("--reset", action="store_true", help="rename the private copy and take a fresh one")
     ap.add_argument("--rtg", action="store_true", help="with an RTG graphics board (lxa --rtg)")
+    ap.add_argument("--workbench", metavar="SIZE",
+                    help="the Workbench screen, for example 640x256x4 or, with --rtg, 800x600 (lxa --workbench)")
     ap.add_argument("--rootless", action="store_true",
                     help="a host window for each window on the Workbench instead of the whole Amiga screen in one")
     a = ap.parse_args(argv)
     try:
-        return start(a.app, reset=a.reset, rtg=a.rtg, rootless=a.rootless)
+        return start(a.app, reset=a.reset, rtg=a.rtg, rootless=a.rootless, workbench=a.workbench)
     except (PlayError, OSError) as e:
         print("rdd play: %s" % e, file=sys.stderr)
         return 1

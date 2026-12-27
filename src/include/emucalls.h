@@ -366,5 +366,8 @@
 #define EMU_CALL_CLIP_PUT            5209  /* d1=clip, d2=size: the newest is an Amiga program's; d1=0: a post */
 #define EMU_CALL_CLIP_CHECK          5210  /* -> d0=size of a new clip of the host, or 0 */
 #define EMU_CALL_CLIP_TAKE           5211  /* d1=where to put it; 0: drop it */
+/* d1=struct LxaIScreenModePrefs to fill -> d0=0: the ROM's own Workbench mode;
+ * 1: this mode, unless the preferences have one; 2: this mode, whatever they say */
+#define EMU_CALL_WORKBENCH_MODE      5213
 
 #endif

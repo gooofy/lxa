@@ -27,7 +27,7 @@ class OptionsTest(unittest.TestCase):
         with open(config, "w") as f:
             f.write("[drives]\nSYS = %s\n[display]\nrootless_mode = %s\n" % (SAMPLES, rootless_mode))
         env = dict(os.environ, HOME=self.tmp, LXA_PREFIX=self.tmp, LXA_AUDIO="0", LXA_CLIPBOARD="0",
-                   SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
+                   LXA_WORKBENCH="640x256x4", SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
         r = subprocess.run([LXA, "-c", config, "-r", ROM, "--deterministic", *options, "SYS:CloneScreen"],
                            cwd=self.tmp, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                            errors="replace", timeout=60)

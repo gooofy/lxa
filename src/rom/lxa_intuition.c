@@ -225,6 +225,7 @@ struct LXAIntuitionBase {
     UWORD Pens8[NUMDRIPENS + 1];    /* Workbench pens from 8 colours on */
     struct LxaIScreenModePrefs ScreenModePrefs;
     BOOL HasScreenModePrefs;
+    BOOL ScreenModeChosen;      /* by lxa's user: the preferences do not change it */
     struct TextFont *ScreenFont;    /* screen font prefs (NULL: topaz 8) */
     struct LxaIIControlPrefs IControlPrefs;
     struct LxaIPointerPrefs PointerPrefs[2];   /* normal, busy (image copied) */
@@ -1067,7 +1068,12 @@ static VOID _intuition_init_iprefs(struct LXAIntuitionBase *base)
     }
     base->Pens4[NUMDRIPENS] = (UWORD)~0;
     base->Pens8[NUMDRIPENS] = (UWORD)~0;
-    base->HasScreenModePrefs = FALSE;
+    {
+        ULONG from = emucall1(EMU_CALL_WORKBENCH_MODE, (ULONG)&base->ScreenModePrefs);
+
+        base->HasScreenModePrefs = from != 0;
+        base->ScreenModeChosen = from == 2;
+    }
     base->ScreenFont = NULL;
     /* IControl defaults as written by the 3.1 IControl editor */
     base->IControlPrefs.ic_TimeOut = 50;
@@ -1170,6 +1176,8 @@ ULONG _intuition_SetIPrefs ( register struct IntuitionBase * IntuitionBase __asm
         {
             const struct LxaIScreenModePrefs *sm = (const struct LxaIScreenModePrefs *)data;
 
+            if (base->ScreenModeChosen)
+                return TRUE;
             if (base->HasScreenModePrefs &&
                 base->ScreenModePrefs.smp_DisplayID == sm->smp_DisplayID &&
                 base->ScreenModePrefs.smp_Width == sm->smp_Width &&

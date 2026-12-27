@@ -11,6 +11,8 @@ static char *g_rom_path = NULL;
 static int g_ram_size = 10 * 1024 * 1024;
 static bool g_rootless_mode = true;  /* Phase 15: Rootless windowing mode */
 static int  g_rootless_cli = -1;     /* --screen: 0, --rootless: 1, -1: not given */
+static char *g_workbench = NULL;     /* the Workbench's screen mode */
+static const char *g_workbench_cli = NULL;
 
 /*
  * Host sound output.  The emulated audio hardware always runs; this only
@@ -152,6 +154,8 @@ bool config_load(const char *path) {
             } else if (strcmp(section, "display") == 0) {
                 if (strcmp(key, "rootless_mode") == 0) {
                     g_rootless_mode = (strcmp(val, "true") == 0 || strcmp(val, "1") == 0);
+                } else if (strcmp(key, "workbench") == 0) {
+                    config_set_workbench(val);
                 }
             }
         }
@@ -176,6 +180,8 @@ void config_reset(void) {
     g_ram_size = 10 * 1024 * 1024;
     g_rootless_mode = true;
     g_rootless_cli = -1;
+    config_set_workbench(NULL);
+    g_workbench_cli = NULL;
     g_audio_cli = -1;
     g_audio_ini = -1;
     g_audio_default = true;
@@ -204,6 +210,23 @@ void config_set_rootless_option(bool enable) {
 
 void config_set_rootless_mode(bool enable) {
     g_rootless_mode = enable;
+}
+
+void config_set_workbench(const char *text) {
+    free(g_workbench);
+    g_workbench = text ? strdup(text) : NULL;
+}
+
+const char *config_get_workbench(void) {
+    return g_workbench;
+}
+
+void config_set_workbench_option(const char *text) {
+    g_workbench_cli = text;
+}
+
+const char *config_get_workbench_option(void) {
+    return g_workbench_cli;
 }
 
 void config_set_audio(bool enable) {

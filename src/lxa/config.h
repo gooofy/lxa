@@ -19,6 +19,15 @@ void config_set_rootless_mode(bool enable);
 void config_set_rootless_option(bool enable);
 
 /*
+ * The screen mode of the Workbench as text (workbench_mode.h), NULL if not
+ * given: config.ini [display] workbench, and the option --workbench.
+ */
+void config_set_workbench(const char *text);
+const char *config_get_workbench(void);
+void config_set_workbench_option(const char *text);
+const char *config_get_workbench_option(void);
+
+/*
  * Host sound output (the emulated audio hardware runs either way).
  * Command line > config.ini [audio] enabled > LXA_AUDIO env (0/1, on/off) >
  * default (on for interactive lxa; liblxa sets it off: tests run silently).

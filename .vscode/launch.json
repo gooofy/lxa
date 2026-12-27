@@ -1125,7 +1125,9 @@
                 "rdd",
                 "play",
                 "FinalWriter_D",
-                "--rtg"
+                "--rtg",
+                "--workbench",
+                "1024x768"
             ],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}/tools",

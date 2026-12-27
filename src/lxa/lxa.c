@@ -9,6 +9,7 @@
 #include "lxa_override.h"
 #include "lxa_unimpl.h"
 #include "lxa_rtg_host.h"
+#include "workbench_mode.h"
 #include <unistd.h>
 
 
@@ -1230,6 +1231,9 @@ static void print_usage(char *argv[])
     printf("                      (also LXA_RTG=1)\n");
     printf("    --screen       show the whole Amiga screen in one host window\n");
     printf("    --rootless     a host window for each window on the Workbench (default)\n");
+    printf("    --workbench <size>  Workbench screen: 640x256, 640x512 (default), with --rtg also\n");
+    printf("                      800x600 and the like; x4, x8 or x16 behind it: number of\n");
+    printf("                      colours (also config.ini [display] workbench)\n");
     printf("    --stack <bytes>  stack of the program, as the STACK command of a shell sets\n");
     printf("                      it (default: 32768)\n");
     printf("    --profile <path>  write profiling JSON to path on exit\n");
@@ -1423,6 +1427,15 @@ int main(int argc, char **argv, char **envp)
             continue;
         }
 
+        if (strncmp(argv[optind], "--workbench", strlen("--workbench")) == 0)
+        {
+            const char *val = get_option_value(argc, argv, &optind, argv[optind], "--workbench");
+            if (!val)
+                unknown_option(argv[optind]);
+            config_set_workbench_option(val);
+            continue;
+        }
+
         if (strcmp(argv[optind], "--audio") == 0 || strcmp(argv[optind], "--no-audio") == 0)
         {
             config_set_audio(argv[optind][2] == 'a');
@@ -1543,6 +1556,8 @@ int main(int argc, char **argv, char **envp)
             config_load(default_cfg);
         }
     }
+
+    workbench_mode_setup();
 
     if (!vfs_has_sys_drive()) {
         /* No SYS: drive configured - try sys/ subdirectory first, then current directory */

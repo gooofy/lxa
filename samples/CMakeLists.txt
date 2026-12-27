@@ -135,6 +135,7 @@ set(TESTS_LIST
     "../tests/dos/stubborn|main|Tests/Dos/Stubborn"
     "../tests/dos/nofastmem|main|Tests/Dos/NoFastMem"
     "../tests/intuition/menu_active|main|Tests/Intuition/MenuActive"
+    "../tests/intuition/wb_mode|main|Tests/Intuition/WBMode"
     "../tests/dos/createdir|main|Tests/Dos/CreateDir"
     "../tests/dos/fhutils|main|Tests/Dos/FHUtils"
     "../tests/dos/fileio|main|Tests/Dos/FileIO"

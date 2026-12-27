@@ -198,6 +198,14 @@ static uint32_t mode_id(int r, int f)
     return 0x50000000u | ((uint32_t)s_res[r].code << 16) | s_fmt[f].suffix;
 }
 
+uint32_t rtg_mode_id(int width, int height)
+{
+    for (int r = 0; r < RES_P96MODE; r++)
+        if (s_res[r].w == width && s_res[r].h == height)
+            return mode_id(r, 0);
+    return 0;
+}
+
 /* mode ID -> resolution and format index; false: no RTG mode */
 static bool mode_lookup(uint32_t id, int *r, int *f)
 {

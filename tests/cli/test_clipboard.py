@@ -43,7 +43,7 @@ class Base(unittest.TestCase):
         cls.addClassCleanup(shutil.rmtree, cls.home)
         cls.env = {k: v for k, v in os.environ.items()
                    if not k.startswith(("LXA_", "SDL_")) and k not in ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY")}
-        cls.env.update(HOME=cls.home, LXA_AUDIO="0", SDL_VIDEODRIVER="x11")
+        cls.env.update(HOME=cls.home, LXA_AUDIO="0", LXA_WORKBENCH="640x256x4", SDL_VIDEODRIVER="x11")
         subprocess.run([LXA, "C:Version"], env=cls.env, cwd=cls.home, stdin=subprocess.DEVNULL, capture_output=True,
                        timeout=60)
 
