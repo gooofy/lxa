@@ -2168,6 +2168,8 @@ static void console_service_unit(struct LxaConUnit *unit)
                     break;
                 }
             }
+            if (!imsg)
+                unit->input_port->mp_Node.ln_Pri = 0;   /* none is left: see console_unit_needs_service() */
             Enable();
             if (!imsg)
                 break;
