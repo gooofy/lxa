@@ -22,7 +22,9 @@ steps:
   - click: {xy: [58, 161]}
   - frames: 150
   - key: {rawkey: 0x58}         # F9: compile and run
-  - frames: 300                 # in the second scale
+  - frames: 100
+  - wait_pixel: {xy: [198, 234], pen: 1}     # "right" of channel 1: in the second scale
+  - frames: 10
   - snapshot: playing
   - frames: 1000
   - snapshot: done

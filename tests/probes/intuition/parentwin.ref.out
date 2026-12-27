@@ -1,0 +1,28 @@
+-- B activated later
+A: active A, A parent other descendant none
+B opened: active A, A parent other descendant B, B parent A descendant none
+B activated: active B, A parent other descendant B, B parent A descendant none
+B closed: active A, A parent other descendant none
+-- C active in between
+C activated: active C, A parent other descendant C, B parent C descendant none, C parent A descendant B
+B activated: active B, A parent other descendant C, B parent C descendant none, C parent A descendant B
+B closed: active C, A parent other descendant C, C parent A descendant none
+-- the parent closes first
+three: active C, A parent other descendant B, B parent A descendant C, C parent B descendant none
+B closed: active C, A parent other descendant C, C parent A descendant none
+C closed: active A, A parent other descendant none
+-- two children, the parent closes
+four: active D, A parent other descendant D, B parent C descendant none, C parent D descendant B, D parent A descendant C
+C closed: active D, A parent other descendant D, B parent D descendant none, D parent A descendant B
+A closed: active other, B parent D descendant none, D parent other descendant B
+B closed: active D, D parent other descendant none
+-- two children, the grandparent takes them
+four: active D, A parent other descendant B, B parent A descendant D, C parent D descendant none, D parent B descendant C
+B closed: active D, A parent other descendant D, C parent D descendant none, D parent A descendant C
+D closed: active A, A parent other descendant C, C parent A descendant none
+C closed: active A, A parent other descendant none
+-- opened while another window is active, never activated
+three: active A, A parent other descendant C, B parent C descendant none, C parent A descendant B
+A closed: active other, B parent C descendant none, C parent other descendant B
+C activated: active C, B parent C descendant none, C parent other descendant B
+C closed: active other, B parent other descendant none

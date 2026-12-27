@@ -179,7 +179,6 @@ struct LXAWindowState {
     struct List console_units;          /* input ports of the console.device units on the window */
     struct MsgPort *console_port;       /* the one that gets the input: the unit opened last */
     struct MsgPort *console_reply_port; /* Intuition-owned reply port for it */
-    struct Window *prev_active;   /* active when this window opened active: active again when it closes */
 };
 
 /* the input events Intuition passes on to an attached console.device unit */
@@ -6125,22 +6124,17 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
         Permit();
     }
 
-    /* AmigaOS 3.1 (tests/probes/intuition/activation): closing the active
-     * window activates the window that was active when it opened (with
-     * WFLG_ACTIVATE), if that one is still open.  Forget this window as
-     * the predecessor of others. */
+    /* closing the active window activates its parent (AmigaOS 3.1, probes
+     * intuition/activation, parentwin; the chain: OpenWindow()) */
+    if (IntuitionBase->ActiveWindow == window)
     {
-        struct Node *node;
-        struct LXAIntuitionBase *lb = (struct LXAIntuitionBase *)IntuitionBase;
-
-        if (IntuitionBase->ActiveWindow == window)
-            was_on = window->WScreen;
-        if (state && IntuitionBase->ActiveWindow == window)
-            reactivate = state->prev_active;
-        for (node = lb->WindowStateList.lh_Head; node && node->ln_Succ; node = node->ln_Succ)
-            if (((struct LXAWindowState *)node)->prev_active == window)
-                ((struct LXAWindowState *)node)->prev_active = NULL;
+        was_on = window->WScreen;
+        reactivate = window->Parent;
     }
+    if (window->Parent)
+        window->Parent->Descendant = window->Descendant;
+    if (window->Descendant)
+        window->Descendant->Parent = window->Parent;
 
     /* Close the tracked host window if one exists. */
     if (state && state->host_window_handle)
@@ -11994,7 +11988,6 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
         state->host_window_handle = window_handle;
         state->open_left = window->LeftEdge;
         state->open_top = window->TopEdge;
-        state->prev_active = (newWindow->Flags & WFLG_ACTIVATE) ? IntuitionBase->ActiveWindow : NULL;
         host_window_handle = window_handle;
 
         if (window_handle)
@@ -12017,6 +12010,18 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
             FreeMem(window, sizeof(struct Window));
             return NULL;
         }
+    }
+
+    /* the windows are a chain: a new one comes right behind the active one,
+     * on whatever screen and activated or not (AmigaOS 3.1, probe
+     * intuition/parentwin) */
+    window->Parent = IntuitionBase->ActiveWindow;
+    if (window->Parent)
+    {
+        window->Descendant = window->Parent->Descendant;
+        window->Parent->Descendant = window;
+        if (window->Descendant)
+            window->Descendant->Parent = window;
     }
 
     /* Link window into screen's window list */
