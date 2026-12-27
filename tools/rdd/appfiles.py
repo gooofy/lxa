@@ -88,8 +88,8 @@ def locate(app_dir, rel):
 
 
 def locate_dir(app_dir, rel):
-    """The same for a directory; "" is `app_dir` itself."""
-    path = _locate(app_dir, rel)
+    """The same for a directory; "" and "." are `app_dir` itself."""
+    path = _locate(app_dir, "/".join(p for p in rel.split("/") if p != "."))
     return path if path and os.path.isdir(path) else None
 
 

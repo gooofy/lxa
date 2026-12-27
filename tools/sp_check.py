@@ -28,19 +28,29 @@ def files(paths):
             yield path
 
 
-def exchanges(objdump, path):
-    """-> (number of instructions, ["function: line", ...])"""
-    out = subprocess.run([objdump, "-d", path], capture_output=True, encoding="latin-1", check=True).stdout
+def search(listing):
+    """-> (number of instructions, ["function: line", ...])
+
+    An exchange counts when the same one follows in the function: the compiler
+    always takes the stack pointer back.  Without that it is data, for example
+    an address in a function table.
+    """
     found, function, count = [], "?", 0
-    for line in out.splitlines():
+    for line in listing.splitlines():
         m = FUNCTION.match(line)
         if m:
             function = m.group(1)
         elif "\t" in line:
             count += 1
-            if EXG_SP.search(line):
-                found.append("%s: %s" % (function, " ".join(line.split())))
-    return count, found
+            m = EXG_SP.search(line)
+            if m:
+                found.append(((function, frozenset(m.group(1).split(","))), line))
+    keys = [k for k, _ in found]
+    return count, ["%s: %s" % (k[0], " ".join(line.split())) for k, line in found if keys.count(k) > 1]
+
+
+def exchanges(objdump, path):
+    return search(subprocess.run([objdump, "-d", path], capture_output=True, encoding="latin-1", check=True).stdout)
 
 
 def main(argv=None):

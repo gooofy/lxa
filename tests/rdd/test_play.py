@@ -15,7 +15,7 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
-from rdd import play  # noqa: E402
+from rdd import appfiles, play  # noqa: E402
 
 with open(os.path.join(ROOT, "apps", "kickpascal2.json")) as f:
     KP = json.load(f)
@@ -72,6 +72,13 @@ class PlayTest(unittest.TestCase):
                            os.path.join(self.tmp, "Foo"), "lxa")
         self.assertIn("LIBS=%s" % os.path.join(self.tmp, "Foo", "Aide", "Libs"), cmd)
         self.assertIn("GONE=%s" % os.path.join(self.tmp, "Foo", "aide", "no"), cmd)    # lxa names it
+
+    def test_the_directory_of_the_app_itself(self):
+        top = os.path.join(self.tmp, "Foo")
+        os.makedirs(os.path.join(top, "Sub"))
+        self.assertEqual(appfiles.locate_dir(top, "."), top)
+        self.assertEqual(appfiles.locate_dir(top, "./sub"), os.path.join(top, "Sub"))
+        self.assertIsNone(appfiles.locate_dir(top, "none"))
 
     def test_the_whole_screen_unless_rootless(self):
         for argv, given, other in (([], "--screen", "--rootless"), (["--rootless"], "--rootless", "--screen")):

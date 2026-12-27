@@ -25,9 +25,9 @@ import json
 import os
 import sys
 
-from rdd import appfiles
-
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, "tools"))     # also when run as a script
+from rdd import appfiles  # noqa: E402
 APPS_META = os.path.join(ROOT, "apps")
 
 
