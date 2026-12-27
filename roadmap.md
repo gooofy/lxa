@@ -286,6 +286,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] (from Phase 279) A window that starts on the last line of the screen's title bar (Sonix: bar of 11 lines, window at 10): 3.1 shows the window there, lxa draws the bar over it. The screen's depth gadget is one line taller on 3.1 (font of 9 lines). 654 pixels in golden `Sonix2/sonix-workflow`.
 - [ ] Whatever else is in the stub inventory (Phase 203) for these libraries.
 - [ ] MENUVERIFY: 3.1 waits for the program's answer before it opens the menu, so items the program disables then are ghosted when it appears. lxa sends the message and opens the menu at once (Final Writer's menus, 282 pixels; PageStream 2's look alike).
+- [ ] On Final Writer's own screen in 2 colours the left edge of the size gadget (8 pixels at 622,247) is white on lxa and grey on 3.1; probe `intuition/monoscreen`, with other pens, is equal.
 - [ ] Menus on a lores screen: with 3.1 the box of a boxed item, the left edge of the items (one column further left) and the frame's width are other ones than lxa's.
 - [ ] System requesters in topaz 9: buttons are 16 rows high on 3.1, 15 on lxa, and the frame 36 against 37. In topaz 8 they are equal in the PAL and board modes tried; NTSC modes were not tried.
 - [ ] Final Writer, 32 and 128 colours: of several keys that arrive within one frame, one after the first word is lost on lxa (3.1 keeps it); with one key in each frame none is. Find out where it goes.
