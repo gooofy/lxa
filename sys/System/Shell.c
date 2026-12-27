@@ -220,6 +220,18 @@ static void set_local_num(const char *name, LONG value)
 
 /* -- input stack ------------------------------------------------------- */
 
+static BOOL in_script(void)
+{
+    return ninputs > 0 && (inputs[ninputs - 1].close || !interactive);
+}
+
+/* cli_Interactive says whether the shell reads the user's own lines now, not
+ * those of a command file (probe dos/clifrom) */
+static void set_interactive(void)
+{
+    cli->cli_Interactive = interactive && !in_script() ? DOSTRUE : DOSFALSE;
+}
+
 static void push_input(BPTR fh, BOOL close, BOOL startup)
 {
     struct Input *in;
@@ -242,6 +254,7 @@ static void push_input(BPTR fh, BOOL close, BOOL startup)
             strcpy(in->tmpname, name);
     }
     cli->cli_CurrentInput = fh;
+    set_interactive();
 }
 
 static void pop_input(void)
@@ -256,6 +269,7 @@ static void pop_input(void)
     if (in->tmpname[0])
         DeleteFile((STRPTR)in->tmpname);
     cli->cli_CurrentInput = ninputs ? inputs[ninputs - 1].fh : cli->cli_StandardInput;
+    set_interactive();
 }
 
 /* a failure ends every command file (back to the interactive input) */
@@ -267,11 +281,6 @@ static void abort_scripts(void)
         pop_input();
     }
     nblocks = 0;
-}
-
-static BOOL in_script(void)
-{
-    return ninputs > 0 && (inputs[ninputs - 1].close || !interactive);
 }
 
 /* read one line from the current input; FALSE at end of file */
@@ -1728,16 +1737,9 @@ static LONG run_line_work(char *line, struct LineWork *w)
         if (rc)
             last_result2 = IoErr();
     } else {
-        /* AmigaOS 3.1: a command run from a command file reads its input
-         * from the command file (Eval, ReadArgs "?" prompts consume the
-         * following lines) */
-        BPTR oldcis = 0;
-        BOOL from_script = !infh && in_script() && ninputs;
-        if (from_script)
-            oldcis = SelectInput(inputs[ninputs - 1].fh);
+        /* a command's Input() is the shell's own input, also in a command
+         * file (probe dos/clifrom) */
         rc = run_external(b ? b->name : name, args);
-        if (from_script)
-            SelectInput(oldcis);
     }
     Flush(Output());
 

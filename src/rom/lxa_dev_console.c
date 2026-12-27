@@ -3718,6 +3718,30 @@ static BPTR __g_lxa_console_Expunge ( register struct Library   *dev   __asm("a6
     return 0;
 }
 
+/*
+ * WaitForChar() on a CON:/RAW: window: is there something to read?  In cooked
+ * mode only a whole line counts (probe dos/clifrom).
+ */
+BOOL _console_InputWaiting(struct IOStdReq *iostd)
+{
+    struct LxaConUnit *unit = CONSOLE_UNIT(iostd);
+    BOOL waiting = FALSE;
+
+    if (!unit)
+        return FALSE;
+    ObtainSemaphore(&unit->lock);
+    unit->busy++;
+    unit->layer = NULL;
+    console_check_window(unit);
+    console_attempt_layer(unit);
+    if (unit->cu.cu_Window) {
+        console_process_input(unit);
+        waiting = unit->line_mode ? input_has_line(unit) : !input_buf_empty(unit);
+    }
+    console_end_command(unit);
+    return waiting;
+}
+
 static BPTR __g_lxa_console_BeginIO ( register struct Library   *dev   __asm("a6"),
                                              register struct IORequest *ioreq __asm("a1"))
 {

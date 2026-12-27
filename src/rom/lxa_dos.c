@@ -149,6 +149,7 @@ struct lxa_dos_buffer_state
 #define LXA_DOS_UNGET_EOF (-3)
 
 extern LONG _console_SetMode(struct IOStdReq *iostd, LONG mode);
+extern BOOL _console_InputWaiting(struct IOStdReq *iostd);
 
 static void lxa_dos_sprintf_hook(register UBYTE ch __asm("d0"),
                                  register STRPTR *cursor __asm("a3"));
@@ -4390,6 +4391,24 @@ struct DateStamp * _dos_DateStamp ( register struct DosLibrary *__dos_a6 __asm("
     return ds;
 }
 
+/* one look for WaitForChar(): the host knows the files, not the windows */
+static LONG wait_for_char_once(struct FileHandle *fh, ULONG timeout)
+{
+    if (fh->fh_Func3 == FILE_KIND_CON)
+    {
+        struct ConHandle *ch = (struct ConHandle *)fh->fh_Arg1;
+        LONG i;
+
+        for (i = 0; ch && i < ch->ch_LineLen; i++)
+            if (ch->ch_Line[i] == '\n')
+                return 1;
+        if (ch && ch->ch_IORequest && _console_InputWaiting(ch->ch_IORequest))
+            return 1;
+        return timeout >= WAITFORCHAR_TICK_US ? WAITFORCHAR_AGAIN : 0;
+    }
+    return emucall2(EMU_CALL_DOS_WAITFORCHAR, (ULONG)fh, timeout);
+}
+
 LONG _dos_WaitForChar ( register struct DosLibrary * __libBase __asm("a6"),
                                         register BPTR ___file  __asm("d1"),
                                         register LONG ___timeout  __asm("d2"))
@@ -4401,7 +4420,7 @@ LONG _dos_WaitForChar ( register struct DosLibrary * __libBase __asm("a6"),
     }
 
     struct FileHandle *fh = (struct FileHandle *) BADDR(___file);
-    LONG result = emucall2(EMU_CALL_DOS_WAITFORCHAR, (ULONG)fh, (ULONG)___timeout);
+    LONG result = wait_for_char_once(fh, (ULONG)___timeout);
 
     if (result == WAITFORCHAR_AGAIN)
     {
@@ -4415,8 +4434,8 @@ LONG _dos_WaitForChar ( register struct DosLibrary * __libBase __asm("a6"),
             _dos_DateStamp(DOSBase, &now);
             ticks = (now.ds_Days - start.ds_Days) * (24 * 60 * 60 * TICKS_PER_SECOND)
                   + (now.ds_Minute - start.ds_Minute) * (60 * TICKS_PER_SECOND) + now.ds_Tick - start.ds_Tick;
-            result = emucall2(EMU_CALL_DOS_WAITFORCHAR, (ULONG)fh,
-                              ticks >= timeout / WAITFORCHAR_TICK_US ? 0 : timeout - ticks * WAITFORCHAR_TICK_US);
+            result = wait_for_char_once(fh, ticks >= timeout / WAITFORCHAR_TICK_US ? 0
+                                            : timeout - ticks * WAITFORCHAR_TICK_US);
         } while (result == WAITFORCHAR_AGAIN);
     }
 

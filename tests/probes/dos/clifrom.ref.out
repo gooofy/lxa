@@ -1,0 +1,31 @@
+started by the FROM file
+  Input() is a console = yes
+  Output() is a console = yes
+  Input() is cli_StandardInput = yes
+  Input() is cli_CurrentInput = no
+  cli_StandardInput is a console = yes
+  cli_CurrentInput is a console = no
+  cli_Interactive = no
+  cli_Background = no
+  a key read from Input() = none, key, a
+  a key read from Output() = none, key, a
+  a line read from Input() = none, line, a
+started by a file that Execute runs
+  Input() is a console = yes
+  Output() is a console = yes
+  Input() is cli_StandardInput = yes
+  Input() is cli_CurrentInput = no
+  cli_StandardInput is a console = yes
+  cli_CurrentInput is a console = no
+  cli_Interactive = no
+  cli_Background = no
+started by the FROM file after that
+  Input() is a console = yes
+  Output() is a console = yes
+  Input() is cli_StandardInput = yes
+  Input() is cli_CurrentInput = no
+  cli_StandardInput is a console = yes
+  cli_CurrentInput is a console = no
+  cli_Interactive = no
+  cli_Background = no
+the FROM file ran to its end
