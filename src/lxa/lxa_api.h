@@ -905,6 +905,13 @@ bool lxa_capture_window(int window_index, const char *filename);
 bool lxa_set_active_window(int window_index);
 
 /*
+ * How many locks and files the programs and the system have open, for tests
+ * that look for losses.  Either pointer may be NULL.  Returns how many locks
+ * there can be at once.
+ */
+int lxa_get_dos_use(int *locks, int *files);
+
+/*
  * Read a 32-bit value from emulated memory.
  * @param addr  Address in emulated memory space
  * @return 32-bit value at address

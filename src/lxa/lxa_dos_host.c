@@ -3833,6 +3833,21 @@ int _dos_assign_remove_path(uint32_t name68k, uint32_t path68k)
     return vfs_assign_remove_path(name, linux_path) ? 1 : 0;
 }
 
+int lxa_get_dos_use(int *locks, int *files)
+{
+    int nl = 0, nf = 0;
+
+    for (int i = 1; i < MAX_LOCKS; i++)
+        nl += g_locks[i].in_use;
+    for (int i = 0; i < MAX_OPEN_FILES; i++)
+        nf += g_open_files[i].in_use;
+    if (locks)
+        *locks = nl;
+    if (files)
+        *files = nf;
+    return MAX_LOCKS - 1;
+}
+
 /* the drawers of the path may be made later */
 static int _notify_stat(notify_entry_t *entry, struct stat *st)
 {

@@ -1,0 +1,26 @@
+jobs = 23
+console.device = 0
+RectFill: waits, result -99, then -99; pixels 2 2 1 0
+ReadPixel: waits, result -99, then 2; pixels 2 2 1 0
+PrintIText: waits, result -99, then -99; pixels 2 2 1 0
+ScrollRaster: waits, result -99, then -99; pixels 2 2 1 0
+OpenWindow: waits, result -99, then -99; pixels 2 2 2 2
+MoveWindow: done, result -99, then -99; pixels 2 2 1 2
+WindowToFront: done, result -99, then -99; pixels 2 2 1 2
+SetWindowTitles: at once, result -99, then -99; pixels 2 2 1 2
+CloseWindow: waits, result -99, then -99; pixels 2 2 1 0
+RectFill, other screen: at once, result -99, then -99; pixels 2 2 1 0
+OpenWindow, other screen: done, result -99, then -99; pixels 2 2 1 0
+CloseWindow, other screen: done, result -99, then -99; pixels 2 2 1 0
+WritePixel, screen: at once, result 0, then 0; pixels 2 2 1 0
+AttemptLockLayerRom: at once, result 0, then 0; pixels 2 2 1 0
+LockLayerInfo: waits, result -99, then -99; pixels 2 2 1 0
+WhichLayer: at once, result 1, then 1; pixels 2 2 1 0
+LockIBase: at once, result -99, then -99; pixels 2 2 1 0
+ActivateWindow: at once, result -99, then -99; pixels 2 2 1 0
+the active window is another one
+console write: waits, result -99, then -99; pixels 2 2 1 0
+OffGadget: waits, result -99, then -99; pixels 2 2 1 0
+LockPubScreen: at once, result -99, then -99; pixels 2 2 1 0
+ModifyIDCMP: at once, result -99, then -99; pixels 2 2 1 0
+ScreenToBack: at once, result -99, then -99; pixels 2 2 1 0

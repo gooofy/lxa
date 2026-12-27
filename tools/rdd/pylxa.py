@@ -276,6 +276,8 @@ class Lxa:
             "lxa_get_unimplemented_log": (ctypes.c_int, [ctypes.POINTER(LxaUnimplemented), ctypes.c_int]),
             "lxa_get_emulated_cycles": (ctypes.c_uint64, []),
             "lxa_get_time_us": (ctypes.c_uint64, []),
+            "lxa_peek32": (ctypes.c_uint32, [ctypes.c_uint32]),
+            "lxa_get_dos_use": (ctypes.c_int, [ctypes.POINTER(ctypes.c_int)] * 2),
         }
         for name, (res, args) in sig.items():
             fn = getattr(L, name)
@@ -490,6 +492,21 @@ class Lxa:
         return self.lib.lxa_inject_drag_end(x1, y1)
 
     # -- observation ---------------------------------------------------------
+    def dos_use(self):
+        """(locks, files) that are open"""
+        locks, files = ctypes.c_int(), ctypes.c_int()
+        self.lib.lxa_get_dos_use(ctypes.byref(locks), ctypes.byref(files))
+        return locks.value, files.value
+
+    def free_memory(self):
+        """what AvailMem(MEMF_ANY) says"""
+        peek = self.lib.lxa_peek32
+        node, total = peek(peek(4) + 322), 0        # ExecBase.MemList
+        while peek(node):
+            total += peek(node + 28)                # mh_Free
+            node = peek(node)
+        return total
+
     def output(self):
         buf = ctypes.create_string_buffer(1 << 20)
         n = self.lib.lxa_get_output(buf, len(buf))
