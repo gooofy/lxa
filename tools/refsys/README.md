@@ -60,7 +60,7 @@ tools/refsys/refctl cmd --id 0 "SETCLOCK 1704067200" "RUN SYS:Utilities/Clock" \
 
 Commands: `PING`, `RUN`, `WAIT_WINDOW` (`*`: any window of the program),
 `WAIT_PIXEL` (until a pen shows at a point, optionally `SNAP` at once), `WAIT_IDLE`, `DUMP_TREE` (schema
-`lxa-tree/1`), `SNAP` (`LXASNAP1` pen indices + palette), `MOVE`/`CLICK`/
+`lxa-tree/1`), `SNAP` (`LXASNAP1` pen indices + palette), `MOVE`/`CLICK` (with qualifier and count)/
 `PRESS`/`RELEASE`/`KEY`/`TYPE`/`MENU` (input.device), `TEXT_START`/
 `TEXT_DUMP`/`TEXT_STOP` (Text() hook), `TRACE`/`TRACE_DUMP`/`TRACE_STOP`
 (SetFunction relay logging arguments and return values), `MODES`, `QUIT`

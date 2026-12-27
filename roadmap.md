@@ -185,17 +185,20 @@ From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-wor
 - [x] Install PageStream and Professional Page and write their manifests: PageStream 2.1 (instead of 3) and Professional Page 4.0a, with startup goldens. PageStream 2 equals 3.1.
 - [ ] Professional Page 4 startup (golden `ProfessionalPage4/app-professionalpage4`): asl's screen mode requester gives the "Colors:" number 64 instead of 48 pixels, so the slider starts 16 pixels too far right; the program's two windows on its own screen carry WFLG_VISITOR, on 3.1 they do not; the inner bevel of the tool box's preview frame (134 pixels) stands one pixel too far right.
 - [x] Workflow scenarios for the other eleven apps, built on the reference first, with a cross-check of each saved format.
-  - [x] Programming languages: `cluster2`, `aztecc`, `oberon`, `gfabasic`, `amigabasic` and the cross-checks `*-refsource` in `tests/scenarios/workflows/`. All complete and repeat on 3.1; not promoted yet.
-  - [x] Word processing, painting and DTP: `finalwriter`, `prowrite`, `beckertext2`, `dpaint5`, `pagestream2`, `professionalpage4` and their `*-refsource`. All complete and repeat on 3.1; not promoted yet.
+  - [x] Programming languages: `cluster2`, `aztecc`, `oberon`, `gfabasic`, `amigabasic` and the cross-checks `*-refsource` in `tests/scenarios/workflows/`. All complete and repeat on 3.1; `oberon` is promoted, with `aqb` and `amiblitz3` added (open with the mouse, save under a typed name).
+  - [x] Word processing, painting and DTP: `finalwriter`, `prowrite`, `beckertext2`, `dpaint5`, `pagestream2`, `professionalpage4` and their `*-refsource`. All complete and repeat on 3.1; `dpaint5` and `dpaint5-refsource` are promoted.
 - [ ] What stops the language workflows on lxa (Cluster 2 equals 3.1 throughout):
   - [ ] `Signal()` and `RemTask()` ignore tasks whose `ln_Type` is not NT_TASK or NT_PROCESS; AmigaBASIC adds its tasks with type 0 and then hears neither keys nor menus.
   - [ ] AmigaBASIC, once its tasks get their signals (tried in an uncommitted copy): text typed into the string gadget of its Save requester does not arrive, so it saves nothing, and the menu bar stays on the screen after a choice.
   - [ ] File handles have no buffer (`fh_Buf` is 0); Aztec C's make copies a command line into the buffer of its input handle, as BCPL programs do, and overwrites the exception vectors.
-  - [ ] (Phase 258) asl's file requester is a sketch: no directory listing, no pattern, Volumes and Parent, and the File field is not active, so Oberon's Save as never ends.
+  - [x] (Phase 258) Oberon's Save as: asl's file requester takes the name; saving, compiling, linking, running and loading with the mouse work (golden `Oberon/workflow-oberon`).
+  - [ ] Oberon: after loading a text the knob of OEd's scroll bar keeps its old size (1059 pixels, snapshot `mouse-loaded`).
   - [ ] GFA-BASIC quits with a bus error after it ran a program: it calls `CloseDevice(NULL)`, on 3.1 with its output window's console request. Find out where the pointer gets lost.
   - [ ] Pixels: a window with a depth gadget and no title has its contents one line too high and no inner bottom line (GFA-BASIC); a program's own border arrows stay blue in an inactive window (Oberon).
 - [ ] What the writing and graphics workflows show on lxa. All but Deluxe Paint V reach the end; PageStream 2 and Professional Page 4 save the same files as 3.1 (apart from the pointers and times that the scenarios leave out):
-  - [ ] (Phase 258) Deluxe Paint V stops at Save: the File field of asl's file requester is not active. With the field clicked, lxa loads the picture 3.1 saved without a wrong pixel.
+  - [x] (Phase 258) Deluxe Paint V saves and loads: the saved file has 3.1's bytes, the loaded picture has no wrong pixel (goldens `DPaintV/workflow-dpaint5*`). It crashed while saving, because lxa's iffparse called its stream hook without the caller's A4.
+  - [ ] Deluxe Paint V changes the pens in the structure of `GetScreenDrawInfo()`. On 3.1 that is the screen's own, the same for every caller, so the requesters on its screen have those colours; lxa returns copies.
+  - [ ] Files of the installed applications have dates in `.uaem` files; lxa shows the host file's date in listings.
   - [ ] (Phase 256) `SA_Colors` is ignored: Final Writer's screen keeps the Workbench colours, and its text is black on black.
   - [ ] Intuition's own drawing (title, frame, border gadgets) is cut by the clip region a program installed in the window's layer; on 3.1 it is not (tried with a small program on both). ProWrite keeps such a region: its title stays "Untitled #1", its scroll bars never change (750 pixels) and some pixels of the frame are missing. The rest of a closed requester that stays in its tool bar may have the same cause, and so may part of what Phase 287 has about ProWrite's title bar, frame and scroll gadgets.
   - [ ] `AssignPath()` and `AssignLate()` succeed on 3.1 also for a path that does not exist (tried with `RAM:dots/..`; the assign then leads to error 205); lxa refuses them, and resolves the path at once.
@@ -217,8 +220,9 @@ From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-wor
   - [ ] Asm-One, Asm-Pro (screen mode requester of `reqtools.library`) and FontView ("Unregistered" requester, file gadgets): buttons, some labels, the frame of the list and the text of the message are not drawn. The gadgets are there, as on 3.1, and a click where "Ok" belongs goes on. The library makes an image class of its own (`NewObjectA()` with a class pointer); probably lxa does not draw such images as gadgets do on 3.1 (not traced to the end), 57 drawing and object calls against 78 on 3.1 (`rdd tracediff`).
   - [ ] SnoopDos: the lower row of buttons (Hide, Quit, Pause, ...) is cut off. Its window is 640x256 at 0,0 on 3.1 and 640x244 at 0,12 on lxa: probably 3.1 moves a window up that does not fit below the title bar, and lxa makes it smaller (inferred from the numbers).
   - [ ] Final Writer: the start window has no choice made; 3.1 has "Neue Anzeige öffnen" selected, on an RTG Workbench also its display mode in the list.
-  - [ ] AmiBlitz3: the editor's background is grey (pen 0), on 3.1 white.
+  - [ ] AmiBlitz3: the editor's background is grey (pen 0), on 3.1 white, and its keywords cannot be seen (72 700 pixels, golden `AmiBlitz3/workflow-amiblitz3`). Opening and saving work; the saved file has 3.1's bytes.
   - [ ] Blitz Basic 1 is black on 3.1 too: every colour of its screen is 0, and it looks for `L:blitzbasic.opts`, which the installed copy lacks. The rating gold of its scenario compares two black pictures: find out with the file, or a way to set the colours, whether it works.
+- [ ] With SDL's X11 driver Right Ctrl and the right Super key also press the left one (seen on a bare Xvfb with `xdotool`, SDL sends the extra key itself; not tried with a real keyboard or Wayland), so a menu shortcut arrives as Control and Amiga and does nothing. The Menu key works. AmiBlitz 3 crashes on Control-A, on 3.1 too, so there Save As by shortcut ended the program.
 - [ ] `C:Stack` started by `lxa` itself (`lxa C:Stack`) shows a used stack larger than the stack and a free one of 4 GB, and 65536 bytes where the program is told 32768.
 - [ ] A command file (`Execute`) runs its commands with the default stack, also after `lxa --stack`. Find out what 3.1 does after `Stack 200000`, then follow it.
 - [ ] Triage and cluster the failures; create phases from 290 on, ordered by the number of workflows blocked (or move 253, 254, 258 or 270 up where they own the cause).
@@ -254,7 +258,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] (from Phase 281) Drawing in a layer another task holds waits on 3.1 (RectFill, Text, ...); lxa's primitives take no lock, except ScrollRaster()/ScrollRasterBF(). `LockLayerRom()`/`UnlockLayerRom()` have to become real with it; extend the probe `layers/oplocks`.
 - [ ] (from Phase 281) `ScrollRaster()` in super bitmap layers: a distance equal to or larger than the area leaves the contents untouched on 3.1, lxa fills it with the background pen; a clip region that cuts the scrolled area and areas with a negative origin differ too. The same for `ClipBlit()` and `ScrollRaster()` between `BeginUpdate()` and `EndUpdate()`: 3.1 copies from the super bitmap itself. After `ScrollLayer()` 3.1 draws into a super bitmap layer in scrolled coordinates, lxa ignores the scroll there.
 - [ ] (from Phase 281) `GT_GetIMsg()` on 3.1 keeps back what the program did not ask for: GADGETDOWN of a palette, GADGETDOWN and GADGETUP of a slider or scroller created without GA_Immediate/GA_RelVerify (a raw `GetMsg()` shows them); lxa passes them on. Do it with `GT_FilterIMsg` and extend the probe `intuition/relverify`.
-- [ ] (from Phase 281) Gadgets of a plain `Request()` do not react to clicks: `_find_gadget_at_pos()` searches the window's and screen's lists only. 3.1 highlights the gadget, sends GADGETUP and, with GACT_ENDGADGET, REQCLEAR and ends the requester; lxa sends the window MOUSEBUTTONS (which 3.1 does not) and the requester stays. Held gadgets need to know their requester (drawing, hit test, `ActivateGadget()`). Probe: `Request()` with a GACT_RELVERIFY and a GACT_ENDGADGET boolean, press and release over it.
+- [ ] (from Phase 281) Gadgets of a plain `Request()` do not react to clicks: `_find_gadget_at_pos()` searches the window's and screen's lists only. 3.1 highlights the gadget, sends GADGETUP and, with GACT_ENDGADGET, REQCLEAR and ends the requester; lxa sends the window MOUSEBUTTONS (which 3.1 does not) and the requester stays. Held gadgets need to know their requester (drawing, hit test, `ActivateGadget()`). This is why nothing can be selected in GFA-BASIC's Load requester: its list, buttons and drives are such gadgets (`Request()`, then `RefreshGList()` with the requester on both systems; a click selects on 3.1 and does nothing on lxa). Probe: `Request()` with a GACT_RELVERIFY and a GACT_ENDGADGET boolean, press and release over it.
 - [ ] (from Phase 281) `OffGadget()` on a gadget the user holds leaves other pixels than on 3.1.
 - [ ] (from Phase 281) GadTools gadgets made GACT_IMMEDIATE | GACT_TOGGLESELECT neither toggle nor follow the pointer (`_is_tracked_boolean()` leaves GACT_IMMEDIATE ones out).
 - [ ] (from Phase 281) Gadgets that reach over the lines of a window border (outer edge, inner edge around the contents): the line stays visible on 3.1, lxa draws the gadget over it (16 pixels at the left border in windows with a border gadget; the bottom line after `SizeWindow()`). Probe which lines are drawn after the gadgets.
@@ -285,11 +289,20 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 
 
 ### Phase 258 — asl.library file and font requesters as on 3.1
-**Class**: Compatibility. Phase 238 made the screen-mode requester identical to 3.1 (goldens `Asl/gallery-asl-screenmode`, `-info`); the file and font requesters are still lxa's own simplified windows (`LXA_UNIMPLEMENTED` partial in `AslRequest`).
-- [ ] File requester: 3.1's GadTools layout, Control menu, volume list, pattern gadget, unlimited entries, all ASLFR_* tags and results - verified with a gallery scenario and probes on the reference.
-- [ ] (from Phase 281) A golden that drags the scroll bar of the file requester, as `interactive-asl-scroll` does for the mode list: lxa's file requester has no list gadget yet. With 3.1's own library (`LXA_OVERRIDE=asl`) the file list stays empty on lxa: find out what it needs from dos or exec.
+**Class**: Compatibility. The screen mode requester (Phase 238) and the file requester equal 3.1; the font requester is still lxa's own simplified window (`LXA_UNIMPLEMENTED` partial in `AslRequest`).
+- [x] File requester: 3.1's GadTools layout, Control menu, volume list, pattern gadget, unlimited entries, all ASLFR_* tags and results (`src/rom/lxa_aslfr.c`; sample `AslFile`, 7 gallery and 10 interactive goldens `AslFile/*`, probe `asl/fralloc`).
+- [x] (from Phase 281) A golden that drags the scroll bar of the file requester (`interactive-aslfile-many`). With 3.1's own library the list stayed empty because that library reads drawers with packets of its own (`ACTION_EXAMINE_NEXT`), which lxa's file system answers since Phase 279 (`test_override.py` keeps it so).
+- [ ] File requester, what still differs: the string cursor in a proportional font (39 pixels, `gallery-aslfile-helvetica13`); the scroller of a GadTools list with the program's own pens (530 pixels, `gallery-aslfile-screen`; the pens come from GadTools, Phase 259).
+- [ ] After a menu shortcut 3.1 leaves MIDRAWN and HIGHITEM set in the menu and shows it so when it opens next (2 tree differences, 859 pixels in `interactive-aslfile-keys`).
+- [ ] The texts of asl's requesters are English only: 3.1 takes them from asl's catalogue (Phase 257); `ASLFR_Locale` decides on dates and numbers.
+- [ ] 3.1 shows the first entries of a large drawer before it has read all of it; lxa shows the list when it is complete.
+- [ ] `DateToStr()` with FORMAT_DEF gives the DOS format although a locale is set, and 3.1's asl shows numbers without separators on lxa (seen with `LXA_OVERRIDE=asl`; probably locale.library patches both on 3.1, not traced).
+- [ ] All drives of lxa share one handler port (`dol_Task`), so 3.1's asl names the wrong device in its list of volumes.
+- [ ] `ActivateGadget()` while another gadget is active fails on 3.1; lxa changes to the new one.
+- [ ] The global edit hook (`SetEditHook()`) is stored and never called, and `SGWork.EditOp` is never EO_BADFORMAT.
+- [ ] Hooks and callbacks of a program find its A4 on 3.1 in asl's `ASLFR_HookFunc` and iffparse (probe `iffparse/hooka4`; Deluxe Paint V needs it). Not checked for the other libraries that call hooks (locale, the ROM).
 - [ ] Font requester: size list, style/pen/draw-mode gadgets, sample text, Control menu, all ASLFO_* tags and results.
-- [ ] Gate: gallery goldens for both requesters; the stub inventory has no asl entry.
+- [ ] Gate: gallery goldens for both requesters (the file requester has them); the stub inventory has no asl entry.
 
 ### Phase 259 — Gadget-class and window-chrome pixel parity
 **Class**: Compatibility (residue of Phase 252; event sequences already match 3.1).
@@ -480,7 +493,7 @@ KickPascal's part is done early, in Phase 281.
 |---|---|---|---|
 | Apps catalogued / rated Gold+ | 19 / unrated | 19 / measured | 40 / 25 |
 | Now: apps catalogued / Gold+ on startup coverage / Gold+ on workflow coverage | 36 / 27 / 1 | — | 40 / 25 / 12 of M5W |
-| Now: reference goldens | 87 | — | 300+ |
+| Now: reference goldens | 113 | — | 300+ |
 | Scenarios with reference goldens | 0 | 4 | 300+ |
 | Test programs validated on real OS | 0 / 225 | — | 225 / 225 |
 | Stubbed system-library LVOs (Phase 203 inventory) | 85 stub + 39 partial + 117 without implementation (v0.11.1) | measured | 0 used by the corpus |
