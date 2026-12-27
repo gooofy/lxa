@@ -1,5 +1,5 @@
 /*
- * lxa_memmap.h - the emulated machine's RAM (Phase 240).
+ * lxa_memmap.h - the emulated machine's RAM and ROM (Phase 240).
  *
  * Shared by the emulator core, liblxa and the display code: the RAM
  * regions, their host arrays and the translation of an emulated address
@@ -27,9 +27,15 @@
 #define Z3RAM_SIZE  (16u * 1024u * 1024u)
 #define Z3RAM_END   (Z3RAM_START + Z3RAM_SIZE - 1u)
 
+/* lxa's ROM */
+#define ROM_START   0xf80000
+#define ROM_SIZE    (512 * 1024)
+#define ROM_END     (ROM_START + ROM_SIZE - 1)
+
 extern uint8_t  g_ram[];
 extern uint8_t  g_fastram[];
 extern uint8_t  g_z3ram[];
+extern uint8_t  g_rom[];
 
 /* The host address of len bytes of emulated RAM at addr (chip, fast or
  * Zorro III RAM, all of them inside one region), else NULL. */

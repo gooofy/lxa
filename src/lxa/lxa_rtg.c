@@ -29,10 +29,6 @@
 
 #define INVALID_ID 0xffffffffu
 
-#define RTG_ROM_START 0xf80000u
-#define RTG_ROM_SIZE  (512u * 1024u)
-extern uint8_t g_rom[];
-
 static bool s_enabled_config = false;
 static uint32_t s_monitors[19];
 static uint32_t s_screen_cm;
@@ -80,8 +76,8 @@ static inline bool ram_ok(uint32_t a, uint32_t n)
  * the ROM (probe rtg/proprtg) */
 static inline const uint8_t *rd_ptr(uint32_t a, uint32_t n)
 {
-    if (a >= RTG_ROM_START && a - RTG_ROM_START <= RTG_ROM_SIZE - n)
-        return g_rom + (a - RTG_ROM_START);
+    if (n <= ROM_SIZE && a >= ROM_START && a - ROM_START <= ROM_SIZE - n)
+        return g_rom + (a - ROM_START);
     return ram_ptr(a, n);
 }
 

@@ -14,10 +14,6 @@
 
 #define DEFAULT_ROM_PATH "../rom/lxa.rom"
 
-#define ROM_SIZE    512 * 1024
-#define ROM_START   0xf80000
-#define ROM_END     ROM_START + ROM_SIZE - 1
-
 #define CUSTOM_START 0xdff000
 #define CUSTOM_END   0xdfffff
 

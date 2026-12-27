@@ -62,8 +62,6 @@ extern void (*g_text_hook)(const char *str, int len, int x, int y, void *userdat
 extern void *g_text_hook_userdata;
 
 /* Configuration constants from lxa.c */
-#define ROM_SIZE (512 * 1024)
-#define ROM_START 0xf80000
 #define TIMER_INTERVAL_US 20000
 #define EXECBASE_LIBLIST             378
 #define EXECBASE_TASKREADY           406
