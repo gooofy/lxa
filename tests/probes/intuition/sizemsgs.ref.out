@@ -1,0 +1,272 @@
+-- smart refresh
+-- larger
+  NEWSIZE code 0, window 300x100 damage 0 0 300 99 area 17663
+  CHANGEWINDOW code 0, window 300x100 damage 0 0 300 99 area 17663
+  REFRESHWINDOW code 0, window 300x100 damage 0 0 300 99 area 17663
+row 14: 0:2 1:0 3:1 4:2 182:3 282:2 283:0 299:1
+row 40: 0:2 1:0 3:1 4:2 182:3 282:2 283:0 299:1
+row 85: 0:2 1:0 3:1 4:3 282:2 283:0 299:1
+-- wider, less high
+  NEWSIZE code 0, window 340x60 damage 0 0 340 99 area 7693
+  CHANGEWINDOW code 0, window 340x60 damage 0 0 340 99 area 7693
+  REFRESHWINDOW code 0, window 340x60 damage 0 0 340 99 area 7693
+row 14: 0:2 1:0 3:1 4:2 182:3 322:2 323:0 339:1
+row 30: 0:2 1:0 3:1 4:2 182:3 322:2 323:0 339:1
+-- smaller
+  NEWSIZE code 0, window 150x50 damage 0 0 340 59 area 5618
+  CHANGEWINDOW code 0, window 150x50 damage 0 0 340 59 area 5618
+  REFRESHWINDOW code 0, window 150x50 damage 0 0 340 59 area 5618
+row 14: 0:2 1:0 3:1 4:2 133:0 149:1
+-- moved
+  NEWSIZE code 0, window 150x50 no damage
+  CHANGEWINDOW code 0, window 150x50 no damage
+-- moved and larger, not refreshed
+  NEWSIZE code 0, window 200x80 damage 0 0 200 79 area 11023
+  CHANGEWINDOW code 0, window 200x80 damage 0 0 200 79 area 11023
+  REFRESHWINDOW code 0, window 200x80 damage 0 0 200 79 area 11023
+-- larger once more
+  NEWSIZE code 0, window 250x80 damage 0 0 250 79 area 15023
+  CHANGEWINDOW code 0, window 250x80 damage 0 0 250 79 area 15023
+  REFRESHWINDOW code 0, window 250x80 damage 0 0 250 79 area 15023
+-- moved, not refreshed
+  NEWSIZE code 0, window 250x80 damage 0 0 250 79 area 15023
+  CHANGEWINDOW code 0, window 250x80 damage 0 0 250 79 area 15023
+-- MoveWindow()
+  CHANGEWINDOW code 0, window 250x80 damage 0 0 250 79 area 15023
+-- SizeWindow()
+  NEWSIZE code 0, window 260x80 damage 0 0 260 79 area 15823
+  CHANGEWINDOW code 0, window 260x80 damage 0 0 260 79 area 15823
+  REFRESHWINDOW code 0, window 260x80 damage 0 0 260 79 area 15823
+-- ZipWindow()
+  NEWSIZE code 0, window 100x60 damage 0 0 260 79 area 4978
+  CHANGEWINDOW code 0, window 100x60 damage 0 0 260 79 area 4978
+  REFRESHWINDOW code 0, window 100x60 damage 0 0 260 79 area 4978
+-- SizeWindow() by nothing
+  NEWSIZE code 0, window 100x60 no damage
+  CHANGEWINDOW code 0, window 100x60 no damage
+-- smart refresh, own damage
+-- larger
+  NEWSIZE code 0, window 300x100 damage 0 0 300 99 area 17663
+  CHANGEWINDOW code 0, window 300x100 damage 0 0 300 99 area 17663
+  REFRESHWINDOW code 0, window 300x100 damage 0 0 300 99 area 17663
+row 14: 0:2 1:0 3:1 4:3 282:2 283:0 299:1
+row 40: 0:2 1:0 3:1 4:2 182:3 282:2 283:0 299:1
+row 85: 0:2 1:0 3:1 4:3 282:2 283:0 299:1
+-- wider, less high
+  NEWSIZE code 0, window 340x60 damage 0 0 340 99 area 7693
+  CHANGEWINDOW code 0, window 340x60 damage 0 0 340 99 area 7693
+  REFRESHWINDOW code 0, window 340x60 damage 0 0 340 99 area 7693
+row 14: 0:2 1:0 3:1 4:3 322:2 323:0 339:1
+row 30: 0:2 1:0 3:1 4:2 182:3 322:2 323:0 339:1
+-- smaller
+  NEWSIZE code 0, window 150x50 damage 0 0 340 59 area 5618
+  CHANGEWINDOW code 0, window 150x50 damage 0 0 340 59 area 5618
+  REFRESHWINDOW code 0, window 150x50 damage 0 0 340 59 area 5618
+row 14: 0:2 1:0 3:1 4:3 132:2 133:0 149:1
+-- moved
+  NEWSIZE code 0, window 150x50 no damage
+  CHANGEWINDOW code 0, window 150x50 no damage
+-- moved and larger, not refreshed
+  NEWSIZE code 0, window 200x80 damage 0 0 200 79 area 11023
+  CHANGEWINDOW code 0, window 200x80 damage 0 0 200 79 area 11023
+  REFRESHWINDOW code 0, window 200x80 damage 0 0 200 79 area 11023
+-- larger once more
+  NEWSIZE code 0, window 250x80 damage 0 0 250 79 area 15023
+  CHANGEWINDOW code 0, window 250x80 damage 0 0 250 79 area 15023
+  REFRESHWINDOW code 0, window 250x80 damage 0 0 250 79 area 15023
+-- moved, not refreshed
+  NEWSIZE code 0, window 250x80 damage 0 0 250 79 area 15023
+  CHANGEWINDOW code 0, window 250x80 damage 0 0 250 79 area 15023
+-- MoveWindow()
+  CHANGEWINDOW code 0, window 250x80 damage 0 0 250 79 area 15023
+-- SizeWindow()
+  NEWSIZE code 0, window 260x80 damage 0 0 260 79 area 15823
+  CHANGEWINDOW code 0, window 260x80 damage 0 0 260 79 area 15823
+  REFRESHWINDOW code 0, window 260x80 damage 0 0 260 79 area 15823
+-- ZipWindow()
+  NEWSIZE code 0, window 100x60 damage 0 0 260 79 area 4978
+  CHANGEWINDOW code 0, window 100x60 damage 0 0 260 79 area 4978
+  REFRESHWINDOW code 0, window 100x60 damage 0 0 260 79 area 4978
+-- SizeWindow() by nothing
+  NEWSIZE code 0, window 100x60 no damage
+  CHANGEWINDOW code 0, window 100x60 no damage
+-- simple refresh
+-- larger
+  NEWSIZE code 0, window 300x100 damage 0 0 300 99 area 17663
+  CHANGEWINDOW code 0, window 300x100 damage 0 0 300 99 area 17663
+  REFRESHWINDOW code 0, window 300x100 damage 0 0 300 99 area 17663
+row 14: 0:2 1:0 3:1 4:2 182:3 282:2 283:0 299:1
+row 40: 0:2 1:0 3:1 4:2 182:3 282:2 283:0 299:1
+row 85: 0:2 1:0 3:1 4:3 282:2 283:0 299:1
+-- wider, less high
+  NEWSIZE code 0, window 340x60 damage 0 0 340 99 area 7693
+  CHANGEWINDOW code 0, window 340x60 damage 0 0 340 99 area 7693
+  REFRESHWINDOW code 0, window 340x60 damage 0 0 340 99 area 7693
+row 14: 0:2 1:0 3:1 4:2 182:3 322:2 323:0 339:1
+row 30: 0:2 1:0 3:1 4:2 182:3 322:2 323:0 339:1
+-- smaller
+  NEWSIZE code 0, window 150x50 damage 0 0 340 59 area 5618
+  CHANGEWINDOW code 0, window 150x50 damage 0 0 340 59 area 5618
+  REFRESHWINDOW code 0, window 150x50 damage 0 0 340 59 area 5618
+row 14: 0:2 1:0 3:1 4:2 133:0 149:1
+-- moved
+  NEWSIZE code 0, window 150x50 no damage
+  CHANGEWINDOW code 0, window 150x50 no damage
+-- moved and larger, not refreshed
+  NEWSIZE code 0, window 200x80 damage 0 0 200 79 area 11023
+  CHANGEWINDOW code 0, window 200x80 damage 0 0 200 79 area 11023
+  REFRESHWINDOW code 0, window 200x80 damage 0 0 200 79 area 11023
+-- larger once more
+  NEWSIZE code 0, window 250x80 damage 0 0 250 79 area 15023
+  CHANGEWINDOW code 0, window 250x80 damage 0 0 250 79 area 15023
+  REFRESHWINDOW code 0, window 250x80 damage 0 0 250 79 area 15023
+-- moved, not refreshed
+  NEWSIZE code 0, window 250x80 damage 0 0 250 79 area 15023
+  CHANGEWINDOW code 0, window 250x80 damage 0 0 250 79 area 15023
+-- MoveWindow()
+  CHANGEWINDOW code 0, window 250x80 damage 0 0 250 79 area 15023
+-- SizeWindow()
+  NEWSIZE code 0, window 260x80 damage 0 0 260 79 area 15823
+  CHANGEWINDOW code 0, window 260x80 damage 0 0 260 79 area 15823
+  REFRESHWINDOW code 0, window 260x80 damage 0 0 260 79 area 15823
+-- ZipWindow()
+  NEWSIZE code 0, window 100x60 damage 0 0 260 79 area 4978
+  CHANGEWINDOW code 0, window 100x60 damage 0 0 260 79 area 4978
+  REFRESHWINDOW code 0, window 100x60 damage 0 0 260 79 area 4978
+-- SizeWindow() by nothing
+  NEWSIZE code 0, window 100x60 no damage
+  CHANGEWINDOW code 0, window 100x60 no damage
+-- simple refresh, own damage
+-- larger
+  NEWSIZE code 0, window 300x100 damage 0 0 300 99 area 17663
+  CHANGEWINDOW code 0, window 300x100 damage 0 0 300 99 area 17663
+  REFRESHWINDOW code 0, window 300x100 damage 0 0 300 99 area 17663
+row 14: 0:2 1:0 3:1 4:3 282:2 283:0 299:1
+row 40: 0:2 1:0 3:1 4:2 182:3 282:2 283:0 299:1
+row 85: 0:2 1:0 3:1 4:3 282:2 283:0 299:1
+-- wider, less high
+  NEWSIZE code 0, window 340x60 damage 0 0 340 99 area 7693
+  CHANGEWINDOW code 0, window 340x60 damage 0 0 340 99 area 7693
+  REFRESHWINDOW code 0, window 340x60 damage 0 0 340 99 area 7693
+row 14: 0:2 1:0 3:1 4:3 322:2 323:0 339:1
+row 30: 0:2 1:0 3:1 4:2 182:3 322:2 323:0 339:1
+-- smaller
+  NEWSIZE code 0, window 150x50 damage 0 0 340 59 area 5618
+  CHANGEWINDOW code 0, window 150x50 damage 0 0 340 59 area 5618
+  REFRESHWINDOW code 0, window 150x50 damage 0 0 340 59 area 5618
+row 14: 0:2 1:0 3:1 4:3 132:2 133:0 149:1
+-- moved
+  NEWSIZE code 0, window 150x50 no damage
+  CHANGEWINDOW code 0, window 150x50 no damage
+-- moved and larger, not refreshed
+  NEWSIZE code 0, window 200x80 damage 0 0 200 79 area 11023
+  CHANGEWINDOW code 0, window 200x80 damage 0 0 200 79 area 11023
+  REFRESHWINDOW code 0, window 200x80 damage 0 0 200 79 area 11023
+-- larger once more
+  NEWSIZE code 0, window 250x80 damage 0 0 250 79 area 15023
+  CHANGEWINDOW code 0, window 250x80 damage 0 0 250 79 area 15023
+  REFRESHWINDOW code 0, window 250x80 damage 0 0 250 79 area 15023
+-- moved, not refreshed
+  NEWSIZE code 0, window 250x80 damage 0 0 250 79 area 15023
+  CHANGEWINDOW code 0, window 250x80 damage 0 0 250 79 area 15023
+-- MoveWindow()
+  CHANGEWINDOW code 0, window 250x80 damage 0 0 250 79 area 15023
+-- SizeWindow()
+  NEWSIZE code 0, window 260x80 damage 0 0 260 79 area 15823
+  CHANGEWINDOW code 0, window 260x80 damage 0 0 260 79 area 15823
+  REFRESHWINDOW code 0, window 260x80 damage 0 0 260 79 area 15823
+-- ZipWindow()
+  NEWSIZE code 0, window 100x60 damage 0 0 260 79 area 4978
+  CHANGEWINDOW code 0, window 100x60 damage 0 0 260 79 area 4978
+  REFRESHWINDOW code 0, window 100x60 damage 0 0 260 79 area 4978
+-- SizeWindow() by nothing
+  NEWSIZE code 0, window 100x60 no damage
+  CHANGEWINDOW code 0, window 100x60 no damage
+-- smart refresh, GimmeZeroZero
+-- larger
+  NEWSIZE code 0, window 300x100 damage 0 0 277 86 area 12260
+  CHANGEWINDOW code 0, window 300x100 damage 0 0 277 86 area 12260
+  REFRESHWINDOW code 0, window 300x100 damage 0 0 277 86 area 12260
+row 14: 0:2 1:0 3:1 4:0 282:2 283:0 299:1
+row 40: 0:2 1:0 3:1 4:0 8:2 182:3 282:2 283:0 299:1
+row 85: 0:2 1:0 3:1 4:0 8:3 282:2 283:0 299:1
+-- wider, less high
+  NEWSIZE code 0, window 340x60 damage 278 0 317 46 area 1880
+  CHANGEWINDOW code 0, window 340x60 damage 278 0 317 46 area 1880
+  REFRESHWINDOW code 0, window 340x60 damage 278 0 317 46 area 1880
+row 14: 0:2 1:0 3:1 4:0 322:2 323:0 339:1
+row 30: 0:2 1:0 3:1 4:0 8:2 182:3 322:2 323:0 339:1
+-- smaller
+  NEWSIZE code 0, window 150x50 no damage
+  CHANGEWINDOW code 0, window 150x50 no damage
+row 14: 0:2 1:0 3:1 4:0 132:2 133:0 149:1
+-- moved
+  NEWSIZE code 0, window 150x50 no damage
+  CHANGEWINDOW code 0, window 150x50 no damage
+-- moved and larger, not refreshed
+  NEWSIZE code 0, window 200x80 damage 0 0 177 66 area 7190
+  CHANGEWINDOW code 0, window 200x80 damage 0 0 177 66 area 7190
+  REFRESHWINDOW code 0, window 200x80 damage 0 0 177 66 area 7190
+-- larger once more
+  NEWSIZE code 0, window 250x80 damage 0 0 227 66 area 10540
+  CHANGEWINDOW code 0, window 250x80 damage 0 0 227 66 area 10540
+  REFRESHWINDOW code 0, window 250x80 damage 0 0 227 66 area 10540
+-- moved, not refreshed
+  NEWSIZE code 0, window 250x80 damage 0 0 227 66 area 10540
+  CHANGEWINDOW code 0, window 250x80 damage 0 0 227 66 area 10540
+-- MoveWindow()
+  CHANGEWINDOW code 0, window 250x80 damage 0 0 227 66 area 10540
+-- SizeWindow()
+  NEWSIZE code 0, window 260x80 damage 0 0 237 66 area 11210
+  CHANGEWINDOW code 0, window 260x80 damage 0 0 237 66 area 11210
+  REFRESHWINDOW code 0, window 260x80 damage 0 0 237 66 area 11210
+-- ZipWindow()
+  NEWSIZE code 0, window 100x60 no damage
+  CHANGEWINDOW code 0, window 100x60 no damage
+-- SizeWindow() by nothing
+  NEWSIZE code 0, window 100x60 no damage
+  CHANGEWINDOW code 0, window 100x60 no damage
+-- simple refresh, GimmeZeroZero
+-- larger
+  NEWSIZE code 0, window 300x100 damage 0 0 277 86 area 12260
+  CHANGEWINDOW code 0, window 300x100 damage 0 0 277 86 area 12260
+  REFRESHWINDOW code 0, window 300x100 damage 0 0 277 86 area 12260
+row 14: 0:2 1:0 3:1 4:0 282:2 283:0 299:1
+row 40: 0:2 1:0 3:1 4:0 8:2 182:3 282:2 283:0 299:1
+row 85: 0:2 1:0 3:1 4:0 8:3 282:2 283:0 299:1
+-- wider, less high
+  NEWSIZE code 0, window 340x60 damage 278 0 317 46 area 1880
+  CHANGEWINDOW code 0, window 340x60 damage 278 0 317 46 area 1880
+  REFRESHWINDOW code 0, window 340x60 damage 278 0 317 46 area 1880
+row 14: 0:2 1:0 3:1 4:0 322:2 323:0 339:1
+row 30: 0:2 1:0 3:1 4:0 8:2 182:3 322:2 323:0 339:1
+-- smaller
+  NEWSIZE code 0, window 150x50 no damage
+  CHANGEWINDOW code 0, window 150x50 no damage
+row 14: 0:2 1:0 3:1 4:0 132:2 133:0 149:1
+-- moved
+  NEWSIZE code 0, window 150x50 no damage
+  CHANGEWINDOW code 0, window 150x50 no damage
+-- moved and larger, not refreshed
+  NEWSIZE code 0, window 200x80 damage 0 0 177 66 area 7190
+  CHANGEWINDOW code 0, window 200x80 damage 0 0 177 66 area 7190
+  REFRESHWINDOW code 0, window 200x80 damage 0 0 177 66 area 7190
+-- larger once more
+  NEWSIZE code 0, window 250x80 damage 0 0 227 66 area 10540
+  CHANGEWINDOW code 0, window 250x80 damage 0 0 227 66 area 10540
+  REFRESHWINDOW code 0, window 250x80 damage 0 0 227 66 area 10540
+-- moved, not refreshed
+  NEWSIZE code 0, window 250x80 damage 0 0 227 66 area 10540
+  CHANGEWINDOW code 0, window 250x80 damage 0 0 227 66 area 10540
+-- MoveWindow()
+  CHANGEWINDOW code 0, window 250x80 damage 0 0 227 66 area 10540
+-- SizeWindow()
+  NEWSIZE code 0, window 260x80 damage 0 0 237 66 area 11210
+  CHANGEWINDOW code 0, window 260x80 damage 0 0 237 66 area 11210
+  REFRESHWINDOW code 0, window 260x80 damage 0 0 237 66 area 11210
+-- ZipWindow()
+  NEWSIZE code 0, window 100x60 no damage
+  CHANGEWINDOW code 0, window 100x60 no damage
+-- SizeWindow() by nothing
+  NEWSIZE code 0, window 100x60 no damage
+  CHANGEWINDOW code 0, window 100x60 no damage

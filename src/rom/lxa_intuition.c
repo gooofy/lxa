@@ -4694,11 +4694,14 @@ static VOID _string_gadget_click(struct Window *window, struct Gadget *gad, stru
 /* Boolean gadgets under a held button (AmigaOS 3.1, probe intuition/relverify):
  * one with GACT_RELVERIFY is shown pressed while the pointer is over it and as
  * it was while it is beside it; one without is done with the press, which
- * toggles it or leaves it alone. */
+ * toggles it or leaves it alone.  The window's system gadgets are shown that way
+ * too (probe intuition/ownsysgad). */
 static BOOL g_bool_before;      /* GFLG_SELECTED at the press */
 
 static BOOL _is_tracked_boolean(const struct Gadget *gad)
 {
+    if (_is_sys_gadget(gad))
+        return (gad->Activation & GACT_RELVERIFY) != 0;
     if ((gad->GadgetType & GTYP_GTYPEMASK) != GTYP_BOOLGADGET || (gad->GadgetType & GTYP_SYSGADGET))
         return FALSE;
     return !_gadtools_IsGadTools((struct Gadget *)gad) ||
@@ -5181,7 +5184,8 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                     /* released beside it, or without GACT_RELVERIFY: for the
                      * window that is a button event (AmigaOS 3.1, probes
                      * intuition/reportmouse, relverify) */
-                    if ((!inside || !(gad->Activation & GACT_RELVERIFY)) && !(gad->GadgetType & GTYP_SYSGADGET))
+                    if ((!inside || !(gad->Activation & GACT_RELVERIFY)) &&
+                        !(gad->GadgetType & GTYP_SYSGADGET) && !_is_sys_gadget(gad))
                         gadgetUsed = FALSE;
 
                     if (_gadtools_IsPalette(gad))
@@ -5558,7 +5562,7 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
     if (g_held_gadget && g_held_gadget == g_active_gadget && _gadtools_IsPalette(g_held_gadget))
         _palette_track(g_active_window, g_held_gadget, mouseX - g_active_window->LeftEdge,
                        mouseY - g_active_window->TopEdge);
-    if (g_held_gadget && g_held_gadget == g_active_gadget && _is_tracked_boolean(g_held_gadget))
+    if (g_held_gadget && g_held_gadget == g_active_gadget && !g_sizing_window && _is_tracked_boolean(g_held_gadget))
         _boolean_track(g_active_window, g_held_gadget,
                        _point_in_gadget(g_active_window, g_held_gadget, mouseX - g_active_window->LeftEdge,
                                         mouseY - g_active_window->TopEdge));
@@ -6761,7 +6765,8 @@ static void _calculate_gadget_box(struct Window *window, struct Requester *req,
         *height = calc_height;
 }
 
-/* a box in the coordinates of a RastPort's layer has to be drawn again */
+/* a box in the coordinates of a RastPort's layer has to be drawn again; what of
+ * it is outside of the layer stays in the damage (probe intuition/sizemsgs) */
 static void _damage_box(struct RastPort *rp, LONG left, LONG top, LONG width, LONG height)
 {
     struct Layer *layer = rp->Layer;
@@ -6773,8 +6778,8 @@ static void _damage_box(struct RastPort *rp, LONG left, LONG top, LONG width, LO
     top -= layer->Scroll_Y;
     r.MinX = left > 0 ? left : 0;
     r.MinY = top > 0 ? top : 0;
-    r.MaxX = left + width < layer->Width ? left + width - 1 : layer->Width - 1;
-    r.MaxY = top + height < layer->Height ? top + height - 1 : layer->Height - 1;
+    r.MaxX = left + width - 1;
+    r.MaxY = top + height - 1;
     if (r.MinX <= r.MaxX && r.MinY <= r.MaxY)
         OrRectRegion(layer->DamageList, &r);
 }
@@ -6827,13 +6832,19 @@ static void _damage_sized_window(struct Window *window, WORD dx, WORD dy)
         WORD x = window->Width - window->BorderRight - (dx > 0 ? dx : 0);
 
         if (dx)
-            _damage_box(frame, 0, 0, window->Width, window->BorderTop);
+            _damage_box(frame, 0, 0, window->Width, window->BorderTop - 1);
         _damage_box(frame, x, window->BorderTop, window->Width - x, window->Height - window->BorderTop);
     }
     {
         WORD y = window->Height - window->BorderBottom - (dy > 0 ? dy : 0);
 
         _damage_box(frame, 0, y, window->Width, window->Height - y);
+        /* a smaller window: where these borders were (probe intuition/sizemsgs) */
+        if (dy < 0)
+            _damage_box(frame, 0, y - dy, window->Width - window->BorderRight + 1, window->BorderBottom);
+        if (dx < 0)
+            _damage_box(frame, window->Width - dx - window->BorderRight, window->BorderTop,
+                        window->BorderRight, window->Height - window->BorderTop);
     }
 }
 
@@ -9218,11 +9229,7 @@ void lxa_repair_window(struct Layer *layer)
     if (!inner || !state)
         return;
     if (state->sizing)
-    {
-        if (notify)
-            _notify_window_refresh(window);
-        return;
-    }
+        return;         /* _post_window_sized() tells the program */
 
     set[n++] = inner;
     if (border && border != inner)
@@ -11127,11 +11134,12 @@ static void _free_sys_gadget(struct Gadget *gad)
     FreeMem((UBYTE *)gad - sizeof(struct _Object), sizeof(struct _Object) + sizeof(struct ExtGadget));
 }
 
+/* one that _create_sys_gadget() made, also when the program has cleared its type
+ * to use it for itself (probe intuition/ownsysgad) */
 static BOOL _is_sys_gadget(const struct Gadget *gad)
 {
-    return gad && (gad->GadgetType & GTYP_SYSGADGET) &&
-           (gad->GadgetType & GTYP_GTYPEMASK) == GTYP_CUSTOMGADGET &&
-           OCLASS((Object *)gad) == NULL;
+    return gad && (gad->GadgetType & GTYP_GTYPEMASK) == GTYP_CUSTOMGADGET &&
+           gad->MutualExclude == (ULONG)&g_sysgadget_hook;
 }
 
 /*
@@ -11570,7 +11578,7 @@ static void _render_gadget_range_reverse(struct Window *window, struct Requester
         gad = first;
         for (k = 0; k < i; k++)
             gad = gad->NextGadget;
-        if (gad->GadgetType & GTYP_SYSGADGET ? !sys_too : !_gadget_is_one_of(gad, which))
+        if ((gad->GadgetType & GTYP_SYSGADGET) || _is_sys_gadget(gad) ? !sys_too : !_gadget_is_one_of(gad, which))
             continue;
         _render_gadget(window, req, gad);
     }
@@ -12754,13 +12762,18 @@ static VOID _size_window_impl(struct IntuitionBase *IntuitionBase, struct Window
 
 /* SizeWindow() and ChangeWindowBox() send both, also when the window stays as it
  * is: programs wait for them after the call (AmigaOS 3.1, probe
- * intuition/moveedges) */
-static VOID _post_window_sized(struct Window *window)
+ * intuition/moveedges).  A window of another size has to be refreshed when its
+ * layer has any damage, new or not, a smart refresh window too: this message is
+ * the last one (probe intuition/sizemsgs). */
+static VOID _post_window_sized(struct Window *window, BOOL sized)
 {
     _post_idcmp_message(window, IDCMP_NEWSIZE, 0, 0,
                         window, window->MouseX, window->MouseY);
     _post_idcmp_message(window, IDCMP_CHANGEWINDOW, CWCODE_MOVESIZE, 0,
                         window, window->MouseX, window->MouseY);
+    if (sized && window->WLayer && window->WLayer->DamageList &&
+        window->WLayer->DamageList->RegionRectangle)
+        _notify_window_refresh(window);
 }
 
 VOID _intuition_SizeWindow ( register struct IntuitionBase * IntuitionBase __asm("a6"),
@@ -12786,7 +12799,7 @@ VOID _intuition_SizeWindow ( register struct IntuitionBase * IntuitionBase __asm
 
     if (dx || dy)
         _size_window_impl(IntuitionBase, window, 0, 0, dx, dy);
-    _post_window_sized(window);
+    _post_window_sized(window, dx || dy);
 }
 
 /* move and size a window in one operation, whatever its limits are; the caller
@@ -14833,6 +14846,8 @@ VOID _intuition_ChangeWindowBox ( register struct IntuitionBase * IntuitionBase 
     DPRINTF(LOG_DEBUG, "_intuition: ChangeWindowBox() window=0x%08lx pos=%ld,%ld size=%ldx%ld\n", 
             (ULONG)window, left, top, width, height);
 
+    BOOL sized;
+
     if (!window) return;
 
     /* AmigaOS 3.1 reference: ChangeWindowBox() ignores the window limits, but
@@ -14844,7 +14859,8 @@ VOID _intuition_ChangeWindowBox ( register struct IntuitionBase * IntuitionBase 
 
     /* AmigaOS 3.1 reference: one IDCMP_NEWSIZE + IDCMP_CHANGEWINDOW for a
      * box change (no separate CHANGEWINDOW for the move part) */
-    if (width != window->Width || height != window->Height)
+    sized = width != window->Width || height != window->Height;
+    if (sized)
     {
         /* ChangeWindowBox() (and ZipWindow() through it) is not bound by the
          * window's size limits, unlike SizeWindow() (AmigaOS 3.1, Phase 220).
@@ -14857,7 +14873,7 @@ VOID _intuition_ChangeWindowBox ( register struct IntuitionBase * IntuitionBase 
     {
         _move_window_impl(IntuitionBase, window, left - window->LeftEdge, top - window->TopEdge);
     }
-    _post_window_sized(window);
+    _post_window_sized(window, sized);
 }
 
 struct Hook * _intuition_SetEditHook ( register struct IntuitionBase * IntuitionBase __asm("a6"),
