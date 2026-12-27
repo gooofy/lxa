@@ -10370,6 +10370,97 @@ static UWORD gfx_chunky_stride(UWORD width)
     return (UWORD)(((width + 15) >> 4) << 4);
 }
 
+/* Eight pens (first pixel in the top byte of v[0]) <-> eight plane bytes
+ * (plane 7 in the top byte of v[0]): the 8x8 bit matrix, transposed. */
+static void gfx_transpose8(ULONG *v)
+{
+    ULONG a = v[0], b = v[1], t;
+
+    t = (a ^ (a >> 7)) & 0x00aa00aaUL;
+    a ^= t ^ (t << 7);
+    t = (b ^ (b >> 7)) & 0x00aa00aaUL;
+    b ^= t ^ (t << 7);
+    t = (a ^ (a >> 14)) & 0x0000ccccUL;
+    a ^= t ^ (t << 14);
+    t = (b ^ (b >> 14)) & 0x0000ccccUL;
+    b ^= t ^ (t << 14);
+    v[0] = (a & 0xf0f0f0f0UL) | ((b >> 4) & 0x0f0f0f0fUL);
+    v[1] = ((a << 4) & 0xf0f0f0f0UL) | (b & 0x0f0f0f0fUL);
+}
+
+/* Whether a row lies in the planes themselves: no layer, no RTG bitmap,
+ * nothing outside of the bitmap. */
+static BOOL gfx_plain_row(struct RastPort *rp, WORD x, WORD y, UWORD count)
+{
+    struct BitMap *bm = rp->BitMap;
+
+    return !rp->Layer && !lxa_rtg_is(bm) && x >= 0 && y >= 0 && y < bm->Rows &&
+           (LONG)x + (LONG)count <= gfx_bm_width(bm);
+}
+
+static void gfx_plain_row_write(struct RastPort *rp, WORD x, WORD y, const UBYTE *src, UWORD count)
+{
+    struct BitMap *bm = rp->BitMap;
+    ULONG offset = (ULONG)y * bm->BytesPerRow + (x >> 3);
+    UWORD skip = x & 7;
+
+    while (count)
+    {
+        ULONG v[2];
+        UBYTE *b = (UBYTE *)v;
+        UWORD i, n = 8 - skip;
+        UBYTE bits;
+        UBYTE plane;
+
+        if (n > count)
+            n = count;
+        bits = (UBYTE)((0xff >> skip) & (0xff << (8 - skip - n)));
+        if (n < 8)
+            v[0] = v[1] = 0;
+        for (i = 0; i < n; i++)
+            b[skip + i] = *src++;
+        gfx_transpose8(v);
+        for (plane = 0; plane < bm->Depth && plane < 8; plane++)
+        {
+            UBYTE *p = bm->Planes[plane];
+
+            if (p && (rp->Mask & (1 << plane)))
+                p[offset] = (UBYTE)((p[offset] & ~bits) | b[7 - plane]);
+        }
+        offset++;
+        count -= n;
+        skip = 0;
+    }
+}
+
+static void gfx_plain_row_read(struct RastPort *rp, WORD x, WORD y, UBYTE *dst, UWORD count)
+{
+    struct BitMap *bm = rp->BitMap;
+    ULONG offset = (ULONG)y * bm->BytesPerRow + (x >> 3);
+    UWORD skip = x & 7;
+
+    while (count)
+    {
+        ULONG v[2];
+        UBYTE *b = (UBYTE *)v;
+        UWORD i, n = 8 - skip;
+        UBYTE plane;
+
+        if (n > count)
+            n = count;
+        v[0] = v[1] = 0;
+        for (plane = 0; plane < bm->Depth && plane < 8; plane++)
+            if (bm->Planes[plane])
+                b[7 - plane] = bm->Planes[plane][offset];
+        gfx_transpose8(v);
+        for (i = 0; i < n; i++)
+            *dst++ = b[skip + i];
+        offset++;
+        count -= n;
+        skip = 0;
+    }
+}
+
 static void gfx_chunky_write(struct GfxBase *GfxBase, struct RastPort *rp, WORD x, WORD y,
                              const UBYTE *src, UWORD width)
 {
@@ -10377,6 +10468,11 @@ static void gfx_chunky_write(struct GfxBase *GfxBase, struct RastPort *rp, WORD 
     UBYTE savedMode = rp->DrawMode;
     UWORD i;
 
+    if (gfx_plain_row(rp, x, y, width))
+    {
+        gfx_plain_row_write(rp, x, y, src, width);
+        return;
+    }
     rp->DrawMode = JAM2;
     for (i = 0; i < width; i++)
     {
@@ -10392,6 +10488,11 @@ static void gfx_chunky_read(struct GfxBase *GfxBase, struct RastPort *rp, WORD x
 {
     UWORD i;
 
+    if (gfx_plain_row(rp, x, y, count))
+    {
+        gfx_plain_row_read(rp, x, y, dst, count);
+        return;
+    }
     for (i = 0; i < count; i++)
     {
         ULONG pen = _graphics_ReadPixel(GfxBase, rp, (WORD)(x + i), y);
@@ -10430,7 +10531,11 @@ static void gfx_temprp_read_row(struct GfxBase *GfxBase, struct RastPort *rp,
     t.Layer = NULL;
     gfx_chunky_read(GfxBase, rp, x, y, dst, width);
     gfx_chunky_write(GfxBase, &t, 0, 0, dst, width);
-    gfx_chunky_read(GfxBase, &t, 0, 0, dst, stride);
+    /* a line as deep as the source gives the same pens back: only the
+     * padding is new */
+    if (t.BitMap->Depth < rp->BitMap->Depth || t.Mask != 0xff)
+        width = 0;
+    gfx_chunky_read(GfxBase, &t, (WORD)width, 0, dst + width, (UWORD)(stride - width));
 }
 
 /*

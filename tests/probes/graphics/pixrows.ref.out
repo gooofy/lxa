@@ -1,0 +1,17 @@
+-- all planes
+bitmap = 0x8319c3b8
+read = 0x7f34b978
+temporary line = 0x2289cf36
+-- write mask 6
+bitmap = 0x22e4d47f
+read = 0x70a3b337
+temporary line = 0x1e74e095
+-- write mask 0
+bitmap = 0xa7ffffff
+read = 0x318c6319
+temporary line = 0x1e74e095
+-- time of a row
+read 64x2 = "in time"
+write 64x2 = "in time"
+read 320x4 = "in time"
+write 320x4 = "in time"
