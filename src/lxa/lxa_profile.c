@@ -224,6 +224,7 @@ void lxa_profile_emucall_name(int emucall_id, char *buf, int buf_size)
         { 5110, "EMU_CALL_IEEESP_FLOOR" },
         { 5111, "EMU_CALL_IEEESP_CEIL" },
         /* FFP math */
+        { 5112, "EMU_CALL_IEEESP_TRANS" },
         { 5120, "EMU_CALL_FFP_ATAN" },
         { 5121, "EMU_CALL_FFP_SIN" },
         { 5122, "EMU_CALL_FFP_COS" },

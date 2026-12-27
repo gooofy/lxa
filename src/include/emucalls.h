@@ -310,6 +310,29 @@
 #define EMU_CALL_IEEESP_CEIL         5111  /* IEEESPCeil: d1=float -> d0=float */
 
 /*
+ * mathieeesingtrans.library: one call for all of its functions
+ * d1 = number of the function (LXA_SPT_*), d2 = float, d3 = exponent (Pow)
+ * -> d0 = float, d1 = cosine (Sincos)
+ */
+#define EMU_CALL_IEEESP_TRANS        5112
+
+#define LXA_SPT_ATAN    0
+#define LXA_SPT_SIN     1
+#define LXA_SPT_COS     2
+#define LXA_SPT_TAN     3
+#define LXA_SPT_SINCOS  4
+#define LXA_SPT_SINH    5
+#define LXA_SPT_COSH    6
+#define LXA_SPT_TANH    7
+#define LXA_SPT_EXP     8
+#define LXA_SPT_LOG     9
+#define LXA_SPT_POW     10
+#define LXA_SPT_SQRT    11
+#define LXA_SPT_ASIN    12
+#define LXA_SPT_ACOS    13
+#define LXA_SPT_LOG10   14
+
+/*
  * Motorola FFP/mathtrans helpers (5120-5136)
  *
  * These bridge Motorola Fast Floating Point values to host-native math.

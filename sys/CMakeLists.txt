@@ -152,6 +152,11 @@ add_disk_library(locale_disklib locale.library
         ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/lxa_locale.c
 )
 
+add_disk_library(mathieeesingtrans_disklib mathieeesingtrans.library
+    SOURCES
+        ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/lxa_mathieeesingtrans.c
+)
+
 # AmigaOS 3.1 BOOPSI gadget classes (LIBS:gadgets/, lxa own code,
 # see doc/gadget-classes.md)
 add_disk_library(colorwheel_disklib gadgets/colorwheel.gadget

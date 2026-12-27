@@ -26,6 +26,7 @@ bool g_program_loaded = false;   /* Phase 237b: lxa_program_loaded() */
 static float ffp_to_host_float(uint32_t raw);
 static uint32_t host_float_to_ffp(float value);
 static float host_float_from_bits(uint32_t bits);
+static uint32_t ieeesp_trans(uint32_t fn, uint32_t arg, uint32_t expo, uint32_t *cosine);
 static uint32_t host_float_to_bits(float value);
 static float host_float_from_m68k_register(int reg);
 static void host_float_to_m68k_register(float value, int reg);
@@ -3911,6 +3912,17 @@ int op_illg(int level)
             break;
         }
 
+        case EMU_CALL_IEEESP_TRANS:
+        {
+            uint32_t cosine = m68k_get_reg(NULL, M68K_REG_D1);
+            uint32_t result = ieeesp_trans(cosine, m68k_get_reg(NULL, M68K_REG_D2),
+                                           m68k_get_reg(NULL, M68K_REG_D3), &cosine);
+
+            m68k_set_reg(M68K_REG_D0, result);
+            m68k_set_reg(M68K_REG_D1, cosine);
+            break;
+        }
+
         case EMU_CALL_FFP_ATAN:
         case EMU_CALL_FFP_SIN:
         case EMU_CALL_FFP_COS:
@@ -4303,6 +4315,82 @@ static float ffp_to_host_float(uint32_t raw)
     }
 
     return value;
+}
+
+/* mathieeesingtrans.library: the function `fn` (LXA_SPT_*) of the number with
+ * the bits `arg`, and of the exponent `expo` for Pow.  Special values follow
+ * AmigaOS 3.1 (probe math/singtrans), not C99.  *cosine: Sincos only. */
+static uint32_t ieeesp_trans(uint32_t fn, uint32_t arg, uint32_t expo, uint32_t *cosine)
+{
+    static const uint32_t invalid = 0xffc00000, domain = 0x7fc00000;
+    double x = host_float_from_bits(arg), y = host_float_from_bits(expo), r;
+
+    if (isnan(x) && !(fn == LXA_SPT_POW && y == 0.0))
+    {
+        *cosine = arg | 0x00400000;
+        return arg | 0x00400000;
+    }
+    switch (fn)
+    {
+        case LXA_SPT_SIN:
+        case LXA_SPT_COS:
+        case LXA_SPT_TAN:
+        case LXA_SPT_SINCOS:
+            if (isinf(x))
+            {
+                *cosine = invalid;
+                return invalid;
+            }
+            *cosine = host_float_to_bits((float)cos(x));
+            r = fn == LXA_SPT_COS ? cos(x) : fn == LXA_SPT_TAN ? tan(x) : sin(x);
+            break;
+        case LXA_SPT_ATAN:  r = atan(x); break;
+        case LXA_SPT_SINH:  r = sinh(x); break;
+        case LXA_SPT_COSH:  r = cosh(x); break;
+        case LXA_SPT_TANH:  r = tanh(x); break;
+        case LXA_SPT_EXP:   r = exp(x); break;
+        case LXA_SPT_LOG:
+            if (x < 0.0)
+                return invalid;
+            r = log(x);
+            break;
+        case LXA_SPT_LOG10:
+            if (x < 0.0)
+                return domain;
+            r = log10(x);
+            break;
+        case LXA_SPT_SQRT:
+            if (x < 0.0)
+                return invalid;
+            r = sqrt(x);
+            break;
+        case LXA_SPT_ASIN:
+        case LXA_SPT_ACOS:
+            if (fabs(x) > 1.0)
+                return domain;
+            r = fn == LXA_SPT_ASIN ? asin(x) : acos(x);
+            break;
+        case LXA_SPT_POW:
+            /* 3.1 hangs for whole exponents other than 0 and 1, and for a
+             * negative number with an infinite exponent or NaN: here they get
+             * the mathematical result */
+            if (y == 0.0)
+                r = 1.0;
+            else if (x == 0.0)
+                r = 0.0;
+            else if (isnan(y))
+                return expo | 0x00400000;
+            else if (x == 1.0 && isinf(y))
+                return invalid;
+            else if (x < 0.0 && isfinite(y) && floor(y) != y)
+                r = 0.0;
+            else
+                r = pow(x, y);
+            break;
+        default:
+            return invalid;
+    }
+    return host_float_to_bits((float)r);
 }
 
 static float host_float_from_bits(uint32_t bits)

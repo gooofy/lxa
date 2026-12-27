@@ -223,7 +223,6 @@ libraries lxa does not provide at all are listed in full.
 - **graphics**: WeighTAMatch (-804)
 - **intuition**: AlohaWorkbench (-402), ShowWindow (-834), HideWindow (-840), IntuitionControlA (-1212)
 - **lowlevel**: ReadJoyPort (-30), GetLanguageSelection (-36), GetKey (-48), QueryKeys (-54), AddKBInt (-60), RemKBInt (-66), SystemControlA (-72), AddTimerInt (-78), RemTimerInt (-84), StopTimerInt (-90), StartTimerInt (-96), ElapsedTime (-102), AddVBlankInt (-108), RemVBlankInt (-114), SetJoyPortAttrsA (-132)
-- **mathieeesingtrans**: IEEESPAtan (-30), IEEESPSin (-36), IEEESPCos (-42), IEEESPTan (-48), IEEESPSincos (-54), IEEESPSinh (-60), IEEESPCosh (-66), IEEESPTanh (-72), IEEESPExp (-78), IEEESPLog (-84), IEEESPPow (-90), IEEESPSqrt (-96), IEEESPTieee (-102), IEEESPFieee (-108), IEEESPAsin (-114), IEEESPAcos (-120), IEEESPLog10 (-126)
 - **misc**: AllocMiscResource (-6), FreeMiscResource (-12)
 - **nonvolatile**: GetCopyNV (-30), FreeNVData (-36), StoreNV (-42), DeleteNV (-48), GetNVInfo (-54), GetNVList (-60), SetNVProtection (-66)
 - **potgo**: AllocPotBits (-6), FreePotBits (-12), WritePotgo (-18)
