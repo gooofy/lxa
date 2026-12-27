@@ -24,5 +24,14 @@
     },
     "notes": [
         "bgui.library is bundled in Libs/"
-    ]
+    ],
+    "licence": {
+        "name": "freely distributable, copyright of the author",
+        "stated_in": "Typeface.guide"
+    },
+    "public": true,
+    "gallery": {
+        "get": "https://aminet.net/package/text/font/Typeface124",
+        "picture": "Typeface with the topaz font and the & character in the editor"
+    }
 }

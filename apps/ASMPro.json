@@ -2,7 +2,7 @@
     "dir": "ASMPro",
     "name": "Asm-Pro",
     "version": "1.17",
-    "description": "68000 assembler IDE (ASM-One successor)",
+    "description": "68000 assembler with its own editor",
     "executable": "AsmPro",
     "kind": "gui",
     "assigns": {
@@ -26,5 +26,16 @@
     "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/ASMPro)",
     "notes": [
         "reqtools.library copied into Libs/ from the user's FS-UAE system Libs"
-    ]
+    ],
+    "licence": {
+        "name": "source released by its author, 2000",
+        "stated_in": "AsmPro_OpenSource.readme"
+    },
+    "public": true,
+    "gallery": {
+        "get": "https://aminet.net/package/dev/asm/ASMPro1.23",
+        "needs": "reqtools.library",
+        "faults": "In the window that chooses the screen mode the Ok and Cancel buttons and some labels are not drawn; the buttons work.",
+        "picture": "Asm-Pro with a short program in the editor"
+    }
 }

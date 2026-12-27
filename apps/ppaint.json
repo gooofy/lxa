@@ -23,5 +23,11 @@
     },
     "notes": [
         "Probes RTG display IDs (AGENTS 6.16)"
-    ]
+    ],
+    "licence": {
+        "name": "commercial"
+    },
+    "gallery": {
+        "faults": "One internal gadget flag differs; nothing of it is visible."
+    }
 }

@@ -21,5 +21,8 @@
     "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/BlitzBasic1)",
     "notes": [
         "The bundled Workbench 1.3 c/l/s/devs/libs were not copied"
-    ]
+    ],
+    "licence": {
+        "name": "commercial"
+    }
 }

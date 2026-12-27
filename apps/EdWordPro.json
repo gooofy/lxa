@@ -26,5 +26,8 @@
     "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/EdWordPro)",
     "notes": [
         "reqtools.library copied into Libs/; rexxhost.library is not available (optional ARexx host)"
-    ]
+    ],
+    "licence": {
+        "name": "commercial"
+    }
 }

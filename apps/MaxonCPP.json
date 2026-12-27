@@ -25,5 +25,11 @@
     "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/MCPP4.0_PRO)",
     "notes": [
         "hothelp.library is not available (optional online help)"
-    ]
+    ],
+    "licence": {
+        "name": "commercial"
+    },
+    "gallery": {
+        "faults": "The information window closes at once and the editor opens; on AmigaOS 3.1 it stays while the program loads."
+    }
 }

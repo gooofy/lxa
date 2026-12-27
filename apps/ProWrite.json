@@ -25,5 +25,12 @@
     "notes": [
         "hotlinks.library is optional (HotLinks publish/subscribe)",
         "Its Font menu lists the Workbench 3.1 fonts"
-    ]
+    ],
+    "licence": {
+        "name": "commercial"
+    },
+    "gallery": {
+        "tested": "A text in several styles was typed, saved, and loaded after a restart.",
+        "faults": "After saving, remains of the requester stay on the screen and the title still says Untitled."
+    }
 }

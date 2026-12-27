@@ -35,5 +35,12 @@
     "notes": [
         "All SoftWood libraries are bundled in FWLibs",
         "The documents of the workflow scenarios were made with the Workbench 3.1 fonts"
-    ]
+    ],
+    "licence": {
+        "name": "commercial"
+    },
+    "gallery": {
+        "tested": "A text in two fonts was typed, saved, and loaded after a restart.",
+        "faults": "The saved file differs from the one AmigaOS 3.1 writes."
+    }
 }

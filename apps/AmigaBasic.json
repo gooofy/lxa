@@ -24,5 +24,12 @@
     "notes": [
         "Commodore Extras files (Say, Tools, PCUtil, devs) were not copied",
         "Keeps pointers to strings in 24 bits: with fast memory above 16 MB AmigaOS 3.1 shows boxes instead of texts and finds no file"
-    ]
+    ],
+    "licence": {
+        "name": "commercial"
+    },
+    "gallery": {
+        "tested": "A program was typed, run and saved; after a restart it should be loaded and run.",
+        "faults": "What is typed and chosen from the menus does not arrive, so no program can be written."
+    }
 }

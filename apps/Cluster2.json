@@ -25,5 +25,11 @@
     },
     "notes": [
         "Custom UI: no Intuition gadgets, no MenuStrip, WFLG_RMBTRAP (AGENTS 6.12)"
-    ]
+    ],
+    "licence": {
+        "name": "commercial"
+    },
+    "gallery": {
+        "tested": "A module was typed, saved, compiled, linked and run, and loaded after a restart."
+    }
 }

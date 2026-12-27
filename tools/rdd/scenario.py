@@ -130,7 +130,7 @@ import os
 
 import yaml
 
-from rdd import appfiles
+from rdd import appfiles, corpus
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 APPS_META = os.path.join(ROOT, "apps")
@@ -424,7 +424,8 @@ class Scenario:
     def cache_key(self, build, extra=""):
         h = hashlib.sha256()
         h.update(self.raw.encode())
-        h.update(json.dumps(self.manifest, sort_keys=True).encode())
+        runs = self.manifest and {k: v for k, v in self.manifest.items() if k not in corpus.SHOWN_ONLY}
+        h.update(json.dumps(runs, sort_keys=True).encode())
         if any("hide" in args for _, args in self.steps):
             h.update(b"hide in meta.json")      # older bundles do not name the areas
         sp = self.sample_host_path(build)

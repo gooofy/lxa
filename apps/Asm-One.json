@@ -31,5 +31,11 @@
         "Asks for a screen mode at first start (no prefs)",
         "SOURCES: is required at startup (the user's S:User-Startup assigns it); without it AmigaOS asks for the volume",
         "Migrated from ../lxa-apps/Asm-One/app.json"
-    ]
+    ],
+    "licence": {
+        "name": "called freeware, no terms for copying"
+    },
+    "gallery": {
+        "faults": "In the window that chooses the screen mode the buttons and some labels are not drawn."
+    }
 }

@@ -23,5 +23,8 @@
         "expected_returncode": 0,
         "args": ""
     },
-    "notes": []
+    "notes": [],
+    "licence": {
+        "name": "commercial"
+    }
 }

@@ -25,5 +25,11 @@
     "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/SIGMath)",
     "notes": [
         "rct.library copied into Libs/"
-    ]
+    ],
+    "licence": {
+        "name": "demo of a commercial program"
+    },
+    "gallery": {
+        "faults": "At the time of the comparison it shows another window than on AmigaOS 3.1."
+    }
 }

@@ -11,5 +11,11 @@
     "libraries": ["dopus.library", "arp.library"],
     "requirements": {"graphics": true, "intuition": true, "kickstart_version": 37, "profile": "aga"},
     "test": {"timeout": 20, "expected_returncode": 0, "args": ""},
-    "notes": ["Reads DOpus:S/DirectoryOpus.CFG; dopus.library from DOpus:libs"]
+    "notes": ["Reads DOpus:S/DirectoryOpus.CFG; dopus.library from DOpus:libs"],
+    "licence": {
+        "name": "commercial"
+    },
+    "gallery": {
+        "faults": "The memory display and the length of a scroll bar differ."
+    }
 }

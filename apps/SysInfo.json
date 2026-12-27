@@ -23,5 +23,11 @@
     },
     "notes": [
         "Probes battclock/misc/potgo resources (Phase 234)"
-    ]
+    ],
+    "licence": {
+        "name": "shareware"
+    },
+    "gallery": {
+        "faults": "Hardware details such as the clock and the display chip are empty, and the list of libraries differs."
+    }
 }

@@ -19,5 +19,8 @@
         "args": ""
     },
     "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/Redit2.0)",
-    "notes": []
+    "notes": [],
+    "licence": {
+        "name": "not stated"
+    }
 }

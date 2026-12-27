@@ -25,5 +25,8 @@
     },
     "notes": [
         "The editor uses topaz 11 from the Workbench 3.1 FONTS:"
-    ]
+    ],
+    "licence": {
+        "name": "commercial"
+    }
 }

@@ -29,5 +29,8 @@
     "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/RS)",
     "notes": [
         "Libraries bundled in libs/"
-    ]
+    ],
+    "licence": {
+        "name": "commercial"
+    }
 }

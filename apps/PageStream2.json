@@ -32,5 +32,11 @@
         "PSFonts holds the PageStreamFonts, which HD-Install does not copy (added by hand), and the Compugraphic fonts CSTimes, CSTriumvirate, Garamond and PGSFonts as HD-Install copies them from the disks Fonts1 and Fonts2. Without the Compugraphic fonts the program stops for good on AmigaOS 3.1 at the first letter typed in its default typeface, CS Triumvirate, and when it opens a document that uses them, such as Templates/FontSpec.Template: it reads on without looking whether the font's file opened",
         "PSFonts/FONTLISTv2 as HD-Install leaves it names the screen fonts of an earlier version (.12H, the disks have .14I), so the letters of the Compugraphic fonts stay invisible. It is replaced by the list PageStream wrote on AmigaOS 3.1: Style, Fonts/Points, Manager, then a drawer and Update for each of the five drawers, then Default, which saves the list. Update alone lasts until the program ends. FONTLISTv2.old is the list of HD-Install",
         "File, Save Doc Defaults writes PSPrefs beside the program (seen on AmigaOS 3.1; starting it writes nothing), and the font list is PSFonts/FONTLISTv2: scenarios that change either need writable: true"
-    ]
+    ],
+    "licence": {
+        "name": "commercial"
+    },
+    "gallery": {
+        "tested": "Fonts were registered, text and a box placed on a page, saved, and loaded after a restart."
+    }
 }

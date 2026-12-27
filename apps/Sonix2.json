@@ -20,5 +20,11 @@
     },
     "notes": [
         "No Sonix: assign: the reference agent cannot assign paths with spaces"
-    ]
+    ],
+    "licence": {
+        "name": "commercial"
+    },
+    "gallery": {
+        "tested": "An instrument and a score were loaded, the tempo changed, and the score saved and loaded after a restart."
+    }
 }

@@ -26,5 +26,15 @@
     "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/Scout)",
     "notes": [
         "MUI 3.8 libraries and classes (user's Apps/MUI install) + NList classes + identify.library copied into libs/"
-    ]
+    ],
+    "licence": {
+        "name": "freeware, may be copied unchanged",
+        "stated_in": "help/english/scout-39.guide, \"Copyright\""
+    },
+    "public": true,
+    "gallery": {
+        "get": "https://aminet.net/package/util/moni/Scout_os3",
+        "needs": "MUI 3.8 (shareware, not included), the NList classes and identify.library",
+        "picture": "Scout with its list of the open libraries"
+    }
 }

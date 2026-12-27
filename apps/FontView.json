@@ -25,5 +25,11 @@
     "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/FontView)",
     "notes": [
         "reqtools.library copied into Libs/"
-    ]
+    ],
+    "licence": {
+        "name": "shareware"
+    },
+    "gallery": {
+        "faults": "List frames, labels and the text of the message window are not drawn."
+    }
 }

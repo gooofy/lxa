@@ -37,7 +37,7 @@ HUNK_HEADER = b"\x00\x00\x03\xf3"
 KINDS = ("gui", "cli")
 PROFILES = ("aga", "rtg")
 TOP_KEYS = {"dir", "name", "version", "description", "executable", "kind", "assigns", "libraries",
-            "env", "requirements", "start", "test", "source", "notes"}
+            "env", "requirements", "start", "test", "source", "notes", "licence", "public", "gallery"}
 REQUIRED = ("dir", "name", "version", "description", "executable")
 REQ_KEYS = {"graphics": bool, "intuition": bool, "kickstart_version": int, "profile": str, "cpu": str}
 TEST_KEYS = {"timeout": (int, float), "expected_returncode": int, "args": str, "description": str}
@@ -49,10 +49,40 @@ START_CHECKS = {
     "fast": (lambda v: type(v) is bool, "true or false"),
 }
 ALIAS_KEYS = {"dir", "alias_of", "notes"}
+# what the app gallery says about the app (rdd appgallery)
+LICENCE_KEYS = {"name", "stated_in"}
+GALLERY_KEYS = {"get", "needs", "tested", "faults", "picture"}
+# fields that change nothing about a run
+SHOWN_ONLY = {"licence", "public", "gallery"}
 
 
 def _is_str_list(v):
     return isinstance(v, list) and all(isinstance(x, str) for x in v)
+
+
+def is_public(m):
+    """Whether the app may be shown publicly: only if its manifest says so."""
+    return m.get("public") is True
+
+
+def _check_shown(m, name):
+    """The fields for the gallery -> [error strings]."""
+    errs = []
+    if "public" in m and type(m["public"]) is not bool:
+        errs.append("%s: public must be true or false" % name)
+    for field, keys in (("licence", LICENCE_KEYS), ("gallery", GALLERY_KEYS)):
+        v = m.get(field, {})
+        if not isinstance(v, dict) or not all(isinstance(x, str) and x.strip() and x.isprintable()
+                                              for x in v.values()):
+            errs.append("%s: %s must map names to lines of text" % (name, field))
+            continue
+        errs += ["%s: unknown %s key %r" % (name, field, k) for k in sorted(set(v) - keys)]
+        needed = {"licence": ("name", "stated_in"), "gallery": ("get", "picture")}[field]
+        if is_public(m):
+            errs += ["%s: a public app needs %s.%s" % (name, field, k) for k in needed if k not in v]
+        if field == "gallery" and not v.get("get", "https://").startswith("https://"):
+            errs.append("%s: gallery.get must be an https:// address" % name)
+    return errs
 
 
 def validate(m, name="?"):
@@ -132,7 +162,7 @@ def validate(m, name="?"):
         errs.append("%s: source must be a string" % name)
     if "notes" in m and not _is_str_list(m["notes"]):
         errs.append("%s: notes must be a list of strings" % name)
-    return errs
+    return errs + _check_shown(m, name)
 
 
 def load(meta=APPS_META):

@@ -27,5 +27,11 @@
         "popupmenu.library copied into Libs/, the third-party page/progress/listview/textfield gadgets into Libs/gadgets/ and smartbitmap.image into Libs/images/ from the user's FS-UAE system (Libs, Classes)",
         "Also needs the AmigaOS 3.1 classes colorwheel.gadget, gradientslider.gadget and tapedeck.gadget",
         "Asks for a screen mode at first start (no prefs)"
-    ]
+    ],
+    "licence": {
+        "name": "shareware"
+    },
+    "gallery": {
+        "faults": "After the choice of the screen mode, which is all that was rated, the tool bar has no pictures on its buttons."
+    }
 }

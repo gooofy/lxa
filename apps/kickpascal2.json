@@ -32,5 +32,11 @@
     "notes": [
         "Configuration file: S:Pascal.config",
         "Migrated from ../lxa-apps/kickpascal2/app.json (DEVS/L/T assigns dropped (they replaced system dirs), FONTS dropped (no fonts dir))"
-    ]
+    ],
+    "licence": {
+        "name": "commercial"
+    },
+    "gallery": {
+        "tested": "Programs were typed, loaded, corrected, compiled, run and saved, also as programs of their own."
+    }
 }

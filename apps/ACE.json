@@ -10,7 +10,8 @@
         "ACElib": "lib",
         "ACEinclude": "include",
         "ACEbmaps": "bmaps",
-        "LIBS": "aide/libs"
+        "LIBS": "aide/libs",
+        "FONTS": "aide/fonts"
     },
     "libraries": [
         "mrt.library"
@@ -31,6 +32,16 @@
     },
     "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/ACE)",
     "notes": [
-        "Assigns from the user's S:User-Startup; mrt.library bundled in aide/libs"
-    ]
+        "mrt.library is bundled in aide/libs, thinpaz.font in aide/fonts: AIDE does not start without that font"
+    ],
+    "licence": {
+        "name": "GPL (ACE); AIDE is freely distributable",
+        "stated_in": "README_FIRST and Gnu_Public_Lisence.html; aide/AIDE.doc"
+    },
+    "public": true,
+    "gallery": {
+        "get": "https://aminet.net/package/dev/basic/ace_final",
+        "faults": "Many button labels are drawn in white instead of black and are hard to read; two groups of round buttons stand too close together.",
+        "picture": "The main window of AIDE"
+    }
 }

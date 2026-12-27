@@ -26,5 +26,12 @@
     "notes": [
         "Bundled Commodore math libraries and Topaz font were not copied",
         "Does not start without topaz 11, which is in the Workbench 3.1 FONTS:"
-    ]
+    ],
+    "licence": {
+        "name": "commercial"
+    },
+    "gallery": {
+        "tested": "A text was typed, set in bold, saved, and loaded after a restart.",
+        "faults": "The saved file differs from the one AmigaOS 3.1 writes."
+    }
 }

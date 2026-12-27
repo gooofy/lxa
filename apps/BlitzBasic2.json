@@ -27,5 +27,8 @@
     },
     "notes": [
         "Assigns as in tests/drivers/blitzbasic2_gtest.cpp"
-    ]
+    ],
+    "licence": {
+        "name": "commercial"
+    }
 }

@@ -24,5 +24,8 @@
     },
     "notes": [
         "rct.library copied into Libs/ from the user's FS-UAE system Libs (Phase 230)"
-    ]
+    ],
+    "licence": {
+        "name": "commercial"
+    }
 }

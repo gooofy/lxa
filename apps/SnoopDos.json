@@ -19,5 +19,15 @@
         "args": ""
     },
     "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/SnoopDos)",
-    "notes": []
+    "notes": [],
+    "licence": {
+        "name": "freely distributable, not for profit and unchanged",
+        "stated_in": "SnoopDos.guide, \"Distribution\""
+    },
+    "public": true,
+    "gallery": {
+        "get": "https://aminet.net/package/util/moni/SnoopDos",
+        "faults": "In the Functions window two headings are cut off and letters are underlined that should not be; some menu entries differ slightly.",
+        "picture": "SnoopDos with the window that chooses which functions to watch"
+    }
 }
