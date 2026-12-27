@@ -184,8 +184,8 @@ int main(void)
     ram_info("now", &blocks);
     ram_info("once more", &blocks);
     mem = AllocMem(10000, MEMF_CLEAR);
-    for (i = 1; mem && i <= 3; i++) {
-        static const LONG size[3] = { 1, 5000, 10000 };
+    for (i = 1; mem && i <= 4; i++) {
+        static const LONG size[4] = { 1, 5000, 8192, 10000 };
 
         DeleteFile((CONST_STRPTR)file[1]);
         if ((fh = Open((CONST_STRPTR)file[1], MODE_NEWFILE))) {

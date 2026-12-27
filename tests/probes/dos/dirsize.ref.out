@@ -1,0 +1,15 @@
+-- RAM:dirsize
+Examine: size 0 blocks 1
+ExNext f1025: size 1025 blocks 2
+ExNext f1024: size 1024 blocks 2
+ExNext f1: size 1 blocks 1
+ExNext empty: size 0 blocks 1
+ExNext sub: size 0 blocks 1
+ExAll f1025 = 1025
+ExAll f1024 = 1024
+ExAll f1 = 1
+ExAll empty = 0
+ExAll sub = 0
+-- roots
+RAM:: size 0
+SYS:: size 0

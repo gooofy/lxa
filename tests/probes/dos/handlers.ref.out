@@ -90,6 +90,16 @@ with it
   blocks that the contents do not explain = 1
   some are used = TRUE
   blocks more than before = 4
+bytes in the file = 8192
+with it
+  as many blocks as used = TRUE
+  bytes in a block = 1024
+  disk type = 0x444f5300
+  state = 82
+  unit = -1
+  blocks that the contents do not explain = 1
+  some are used = TRUE
+  blocks more than before = 3
 bytes in the file = 10000
 with it
   as many blocks as used = TRUE
@@ -99,7 +109,7 @@ with it
   unit = -1
   blocks that the contents do not explain = 1
   some are used = TRUE
-  blocks more than before = 5
+  blocks more than before = 2
 without the file
   as many blocks as used = TRUE
   bytes in a block = 1024

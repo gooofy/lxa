@@ -2613,6 +2613,26 @@ static void _read_file_comment(const char *linux_path, uint32_t fib68k)
     m68k_write_memory_8(fib68k + FIB_fib_Comment, 0);
 }
 
+static bool _is_on_ram_disk(const char *linux_path)
+{
+    uint32_t vol = _volume_node_of_path(linux_path);
+
+    return vol && vol == _dos_volume_node(vfs_volume_of("RAM"));
+}
+
+/* a drawer has no size; RAM: has blocks of 1024 bytes and counts one more than
+ * the file fills (3.1, probe dos/dirsize) */
+static void _fib_size(uint32_t fib68k, const char *linux_path, const struct stat *st)
+{
+    uint32_t size = S_ISDIR(st->st_mode) ? 0 : (uint32_t)st->st_size;
+    uint32_t blocks = S_ISDIR(st->st_mode) ? 1 : (uint32_t)((st->st_size + 511) / 512);
+
+    if (_is_on_ram_disk(linux_path))
+        blocks = size / 1024 + 1;
+    m68k_write_memory_32(fib68k + FIB_fib_Size, size);
+    m68k_write_memory_32(fib68k + FIB_fib_NumBlocks, blocks);
+}
+
 /* Examine a lock (fill FileInfoBlock) */
 int _dos_examine(uint32_t lock_id, uint32_t fib68k)
 {
@@ -2662,8 +2682,7 @@ int _dos_examine(uint32_t lock_id, uint32_t fib68k)
     m68k_write_memory_8(fib68k + FIB_fib_FileName + namelen, 0);  /* Null terminator */
     
     m68k_write_memory_32(fib68k + FIB_fib_Protection, _amiga_protection_path(lock->linux_path, st.st_mode));
-    m68k_write_memory_32(fib68k + FIB_fib_Size, st.st_size);
-    m68k_write_memory_32(fib68k + FIB_fib_NumBlocks, (st.st_size + 511) / 512);
+    _fib_size(fib68k, lock->linux_path, &st);
     
     _unix_timespec_to_datestamp(st.st_mtime, st.st_mtim.tv_nsec, fib68k + FIB_fib_Date);
     
@@ -2790,8 +2809,7 @@ int _dos_exnext(uint32_t lock_id, uint32_t fib68k)
     m68k_write_memory_8(fib68k + FIB_fib_FileName + namelen, 0);  /* Null terminator */
     
     m68k_write_memory_32(fib68k + FIB_fib_Protection, _amiga_protection_path(fullpath, st.st_mode));
-    m68k_write_memory_32(fib68k + FIB_fib_Size, st.st_size);
-    m68k_write_memory_32(fib68k + FIB_fib_NumBlocks, (st.st_size + 511) / 512);
+    _fib_size(fib68k, fullpath, &st);
     
     _unix_timespec_to_datestamp(st.st_mtime, st.st_mtim.tv_nsec, fib68k + FIB_fib_Date);
     
@@ -2862,7 +2880,7 @@ int _dos_info(uint32_t lock_id, uint32_t infodata68k)
     char ram[PATH_MAX];
 
     /* RAM: is as large as what is in it (probe dos/handlers) */
-    if (vol && vol == _dos_volume_node(vfs_volume_of("RAM")) && vfs_resolve_path("RAM:", ram, sizeof(ram))) {
+    if (_is_on_ram_disk(lock->linux_path) && vfs_resolve_path("RAM:", ram, sizeof(ram))) {
         uint32_t blocks = _ram_blocks(ram, 0);
 
         m68k_write_memory_32(infodata68k + ID_id_NumSoftErrors, 0);
@@ -4161,8 +4179,7 @@ int _dos_examinefh(uint32_t fh68k, uint32_t fib68k)
     m68k_write_memory_8(fib68k + FIB_fib_FileName + namelen, 0);
     
     m68k_write_memory_32(fib68k + FIB_fib_Protection, _amiga_protection_fd(fd, st.st_mode));
-    m68k_write_memory_32(fib68k + FIB_fib_Size, st.st_size);
-    m68k_write_memory_32(fib68k + FIB_fib_NumBlocks, (st.st_size + 511) / 512);
+    _fib_size(fib68k, linux_path, &st);
     
     _unix_timespec_to_datestamp(st.st_mtime, st.st_mtim.tv_nsec, fib68k + FIB_fib_Date);
     
