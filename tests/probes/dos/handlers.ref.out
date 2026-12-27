@@ -1,0 +1,111 @@
+-- SYS:
+fl_Task is dol_Task of fl_Volume = TRUE
+DeviceProc() is fl_Task = TRUE
+dvp_Port is fl_Task = TRUE
+fh_Type is fl_Task = TRUE
+type of the port's task = 13
+the port is the process's = TRUE
+  volume System
+  devices with it = 1
+  volumes with it = 1
+  its process has the name of the device = TRUE
+ACTION_DISK_INFO = -1
+  volume System
+ACTION_EXAMINE_OBJECT without a lock = -1
+  name = "System"
+ACTION_LOCATE_OBJECT of an empty name = TRUE
+  volume System
+-- RAM:
+fl_Task is dol_Task of fl_Volume = TRUE
+DeviceProc() is fl_Task = TRUE
+dvp_Port is fl_Task = TRUE
+fh_Type is fl_Task = TRUE
+type of the port's task = 13
+the port is the process's = TRUE
+  volume Ram Disk
+  devices with it = 1
+  volumes with it = 1
+  its process has the name of the device = TRUE
+ACTION_DISK_INFO = -1
+  volume Ram Disk
+ACTION_EXAMINE_OBJECT without a lock = -1
+  name = "Ram Disk"
+ACTION_LOCATE_OBJECT of an empty name = TRUE
+  volume Ram Disk
+-- ENV:
+fl_Task is dol_Task of fl_Volume = TRUE
+DeviceProc() is fl_Task = TRUE
+dvp_Port is fl_Task = TRUE
+fh_Type is fl_Task = TRUE
+type of the port's task = 13
+the port is the process's = TRUE
+  volume Ram Disk
+  devices with it = 1
+  volumes with it = 1
+  its process has the name of the device = TRUE
+ACTION_DISK_INFO = -1
+  volume Ram Disk
+ACTION_EXAMINE_OBJECT without a lock = -1
+  name = "Ram Disk"
+ACTION_LOCATE_OBJECT of an empty name = TRUE
+  volume Ram Disk
+-- two volumes
+SYS: and RAM: have the same port = FALSE
+RAM: and ENV: have the same port = TRUE
+-- Info() of RAM:
+now
+  as many blocks as used = TRUE
+  bytes in a block = 1024
+  disk type = 0x444f5300
+  state = 82
+  unit = -1
+  blocks that the contents do not explain = 1
+  some are used = TRUE
+once more
+  as many blocks as used = TRUE
+  bytes in a block = 1024
+  disk type = 0x444f5300
+  state = 82
+  unit = -1
+  blocks that the contents do not explain = 1
+  some are used = TRUE
+  blocks more than before = 0
+bytes in the file = 1
+with it
+  as many blocks as used = TRUE
+  bytes in a block = 1024
+  disk type = 0x444f5300
+  state = 82
+  unit = -1
+  blocks that the contents do not explain = 1
+  some are used = TRUE
+  blocks more than before = 0
+bytes in the file = 5000
+with it
+  as many blocks as used = TRUE
+  bytes in a block = 1024
+  disk type = 0x444f5300
+  state = 82
+  unit = -1
+  blocks that the contents do not explain = 1
+  some are used = TRUE
+  blocks more than before = 4
+bytes in the file = 10000
+with it
+  as many blocks as used = TRUE
+  bytes in a block = 1024
+  disk type = 0x444f5300
+  state = 82
+  unit = -1
+  blocks that the contents do not explain = 1
+  some are used = TRUE
+  blocks more than before = 5
+without the file
+  as many blocks as used = TRUE
+  bytes in a block = 1024
+  disk type = 0x444f5300
+  state = 82
+  unit = -1
+  blocks that the contents do not explain = 1
+  some are used = TRUE
+  blocks more than before = -13

@@ -205,7 +205,18 @@ static void lxa_dos_process_exit_cleanup(LONG return_code, LONG exit_data);
 
 struct MsgPort *lxa_dos_host_console_port(void);
 BOOL lxa_dos_try_handle_special_port(struct MsgPort *port, struct Message *message);
-static struct MsgPort *g_lxa_fs_port;
+/* the handlers of the file systems, one for each volume (lxa_dos_fs_port()) */
+#define LXA_MAX_VOLNODES  16
+#define LXA_VOLNODE_SIZE  80
+struct lxa_fs_handler
+{
+    struct Process process;
+    BPTR           root;            /* lock on the root, for packets without one */
+    char           name[32];        /* of the process: the device's */
+};
+static struct lxa_fs_handler *g_lxa_fs_handlers;    /* LXA_MAX_VOLNODES */
+static UBYTE *g_lxa_volnodes;       /* their volume nodes */
+static struct lxa_fs_handler *lxa_dos_fs_handler(struct MsgPort *port);
 /* the handlers of the floppy drives DF0:/DF1: (no disks): their processes
  * are not scheduled, lxa_dos_try_handle_special_port() answers packets */
 static struct MsgPort *g_lxa_df_port[2];
@@ -270,7 +281,7 @@ VOID _dos_ReplyPkt ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                                          register LONG res1 __asm("d2"),
                                                          register LONG res2 __asm("d3"));
 static VOID lxa_dos_reply_packet(struct DosPacket *dp, struct MsgPort *from, LONG res1, LONG res2);
-static VOID lxa_dos_fs_packet(struct DosPacket *dp);
+static VOID lxa_dos_fs_packet(struct DosPacket *dp, struct MsgPort *port);
 struct DosPacket * _dos_WaitPkt ( register struct DosLibrary * __dos_a6 __asm("a6"));
 
 static BOOL lxa_dos_is_process(const struct Process *process)
@@ -394,7 +405,7 @@ BOOL lxa_dos_try_handle_special_port(struct MsgPort *port, struct Message *messa
     struct FileHandle *fh = NULL;
     BPTR temp_fh = 0;
 
-    if (port && port == g_lxa_fs_port)
+    if (lxa_dos_fs_handler(port))
     {
         /* packets to a DosList device's handler: lxa's file system has no
          * handler process (files are host files) and answers at once */
@@ -405,7 +416,7 @@ BOOL lxa_dos_try_handle_special_port(struct MsgPort *port, struct Message *messa
                 ReplyMsg(message);
             return TRUE;
         }
-        lxa_dos_fs_packet(dp);
+        lxa_dos_fs_packet(dp, port);
         return TRUE;
     }
 
@@ -721,11 +732,39 @@ static const char *resolve_amiga_path(const char *name, char *resolved)
     return resolve_path_from(lxa_dos_is_process(me) ? me->pr_CurrentDir : 0, name, resolved);
 }
 
+/* The lock a packet to `port` means: 0 is the root of the handler's volume, a
+ * normal value (pr_CurrentDir of a process on the boot volume).  The lock on
+ * it stays, so that a directory scan can go on from packet to packet. */
+static BPTR lxa_dos_packet_lock(struct MsgPort *port, BPTR lock)
+{
+    struct lxa_fs_handler *h = lxa_dos_fs_handler(port);
+
+    if (lock || !h)
+        return lock;
+    if (!h->root)
+    {
+        struct DosList *vol = (struct DosList *)(g_lxa_volnodes + (h - g_lxa_fs_handlers) * LXA_VOLNODE_SIZE);
+        const UBYTE *b = (const UBYTE *)BADDR(vol->dol_Name);
+        char name[34];
+        LONG i;
+
+        if (b)
+        {
+            for (i = 0; i < b[0] && i < 32; i++)
+                name[i] = b[i + 1];
+            name[i++] = ':';
+            name[i] = 0;
+        }
+        else
+            strcpy(name, "SYS:");
+        h->root = (BPTR)emucall2(EMU_CALL_DOS_LOCK, (ULONG)name, SHARED_LOCK);
+    }
+    return h->root;
+}
+
 /* The object a packet names: a BSTR relative to a lock, whatever stands
- * before a ':' (dos.library passes the name as the program gave it).
- * Without a lock it is relative to the root of the handler's volume; lxa has
- * one handler for all of them, so there the volume's name counts. */
-static const char *lxa_dos_packet_path(BPTR lock, BPTR bname, char *resolved)
+ * before a ':' (dos.library passes the name as the program gave it). */
+static const char *lxa_dos_packet_path(struct MsgPort *port, BPTR lock, BPTR bname, char *resolved)
 {
     const UBYTE *b = (const UBYTE *)BADDR(bname);
     char name[256];
@@ -734,12 +773,12 @@ static const char *lxa_dos_packet_path(BPTR lock, BPTR bname, char *resolved)
     for (i = 0; i < n; i++)
     {
         name[i] = b[i + 1];
-        if (lock && name[i] == ':' && !start)
+        if (name[i] == ':' && !start)
             start = i + 1;
     }
     name[n] = 0;
     /* the result may be the name itself, which ends with this function */
-    const char *path = resolve_path_from(lock, name + start, resolved);
+    const char *path = resolve_path_from(lxa_dos_packet_lock(port, lock), name + start, resolved);
     if (path != resolved)
         strcpy(resolved, path);
     return resolved;
@@ -758,28 +797,13 @@ static VOID lxa_dos_fib_bstr(char *s, LONG size)
     s[0] = (char)n;
 }
 
-/* The lock a packet means: 0 is the root of the handler's volume, a normal
- * value (pr_CurrentDir of a process on the boot volume).  For lxa's one
- * handler that is SYS:.  The lock on it stays, so that a directory scan can
- * go on from packet to packet. */
-static BPTR lxa_dos_packet_lock(BPTR lock)
-{
-    static BPTR root;
-
-    if (lock)
-        return lock;
-    if (!root)
-        root = (BPTR)emucall2(EMU_CALL_DOS_LOCK, (ULONG)"SYS:", SHARED_LOCK);
-    return root;
-}
-
 /*
  * A packet a program sent to the file system itself, with PutMsg() or DoPkt()
  * (probe dos/fspacket; Aegis Sonix reads directories that way, Fish
  * asendpacket writes a file).  Results and errors are the ones of the
  * dos.library call that would send the packet; the sender's IoErr() stays.
  */
-static VOID lxa_dos_fs_packet(struct DosPacket *dp)
+static VOID lxa_dos_fs_packet(struct DosPacket *dp, struct MsgPort *port)
 {
     struct Process *me = U_getCurrentProcess();
     LONG ioerr = lxa_dos_is_process(me) ? me->pr_Result2 : 0;
@@ -793,7 +817,7 @@ static VOID lxa_dos_fs_packet(struct DosPacket *dp)
             break;
 
         case ACTION_LOCATE_OBJECT:
-            res1 = emucall2(EMU_CALL_DOS_LOCK, (ULONG)lxa_dos_packet_path(dp->dp_Arg1, dp->dp_Arg2, path), dp->dp_Arg3);
+            res1 = emucall2(EMU_CALL_DOS_LOCK, (ULONG)lxa_dos_packet_path(port, dp->dp_Arg1, dp->dp_Arg2, path), dp->dp_Arg3);
             if (!res1)
                 res2 = emucall1(EMU_CALL_DOS_LASTERROR, 0);
             break;
@@ -805,7 +829,7 @@ static VOID lxa_dos_fs_packet(struct DosPacket *dp)
             break;
 
         case ACTION_COPY_DIR:
-            res1 = emucall1(EMU_CALL_DOS_DUPLOCK, (ULONG)lxa_dos_packet_lock(dp->dp_Arg1));
+            res1 = emucall1(EMU_CALL_DOS_DUPLOCK, (ULONG)lxa_dos_packet_lock(port, dp->dp_Arg1));
             if (!res1)
                 res2 = emucall1(EMU_CALL_DOS_LASTERROR, 0);
             break;
@@ -825,7 +849,7 @@ static VOID lxa_dos_fs_packet(struct DosPacket *dp)
             struct FileInfoBlock *fib = (struct FileInfoBlock *)BADDR(dp->dp_Arg2);
             BOOL next = dp->dp_Type == ACTION_EXAMINE_NEXT;
 
-            if (fib && emucall2(next ? EMU_CALL_DOS_EXNEXT : EMU_CALL_DOS_EXAMINE, (ULONG)lxa_dos_packet_lock(dp->dp_Arg1), (ULONG)fib))
+            if (fib && emucall2(next ? EMU_CALL_DOS_EXNEXT : EMU_CALL_DOS_EXAMINE, (ULONG)lxa_dos_packet_lock(port, dp->dp_Arg1), (ULONG)fib))
             {
                 lxa_dos_fib_bstr((char *)fib->fib_FileName, sizeof(fib->fib_FileName));
                 lxa_dos_fib_bstr((char *)fib->fib_Comment, sizeof(fib->fib_Comment));
@@ -851,7 +875,7 @@ static VOID lxa_dos_fs_packet(struct DosPacket *dp)
                 break;
             }
             before = *fh;
-            err = emucall3(EMU_CALL_DOS_OPEN, (ULONG)lxa_dos_packet_path(dp->dp_Arg2, dp->dp_Arg3, path), dp->dp_Type, (ULONG)fh);
+            err = emucall3(EMU_CALL_DOS_OPEN, (ULONG)lxa_dos_packet_path(port, dp->dp_Arg2, dp->dp_Arg3, path), dp->dp_Type, (ULONG)fh);
             if (!err && fh->fh_Func3 == FILE_KIND_REGULAR)
             {
                 fh->fh_Arg2 = before.fh_Arg2;
@@ -881,7 +905,7 @@ static VOID lxa_dos_fs_packet(struct DosPacket *dp)
                 break;
             }
             fh->fh_Func3 = FILE_KIND_REGULAR;
-            fh->fh_Type = g_lxa_fs_port;
+            fh->fh_Type = port;
             fh->fh_Arg1 = dp->dp_Arg1;
             SetIoErr(0);
             if (dp->dp_Type == ACTION_READ)
@@ -907,7 +931,7 @@ static VOID lxa_dos_fs_packet(struct DosPacket *dp)
             BOOL disk = dp->dp_Type == ACTION_DISK_INFO;
             BPTR id = disk ? dp->dp_Arg1 : dp->dp_Arg2;
 
-            if (id && emucall2(EMU_CALL_DOS_INFO, (ULONG)lxa_dos_packet_lock(disk ? 0 : dp->dp_Arg1), (ULONG)BADDR(id)))
+            if (id && emucall2(EMU_CALL_DOS_INFO, (ULONG)lxa_dos_packet_lock(port, disk ? 0 : dp->dp_Arg1), (ULONG)BADDR(id)))
                 res1 = DOSTRUE;
             else
                 res2 = ERROR_OBJECT_NOT_FOUND;
@@ -919,7 +943,7 @@ static VOID lxa_dos_fs_packet(struct DosPacket *dp)
             break;
     }
     SetIoErr(ioerr);
-    lxa_dos_reply_packet(dp, g_lxa_fs_port, res1, res2);
+    lxa_dos_reply_packet(dp, port, res1, res2);
 }
 
 static BOOL tag_exists(Tag tag, const struct TagItem *tags)
@@ -8174,43 +8198,69 @@ VOID _dos_FreeDeviceProc ( register struct DosLibrary * __dos_a6 __asm("a6"),
  * ReOrg) see them.  The host-side state is the truth: the list is brought
  * up to date at boot and by every LockDosList().  Volume entries are the
  * nodes the locks' fl_Volume points to.  Entries others add with
- * AddDosEntry() stay.  Device and volume entries carry the lxa file system
- * port as their handler (packets: lxa_dos_try_handle_special_port()).
+ * AddDosEntry() stay.  A device entry and that of its volume carry the port of
+ * their handler (packets: lxa_dos_try_handle_special_port()).
  */
 #define LXA_MAX_DOSLIST 96
 static struct DosList **g_lxa_dosents;    /* LXA_MAX_DOSLIST entries, allocated (ROM bss is small) */
 static int g_lxa_ndosents;
 
+/* The handlers: a process for each volume, as on 3.1 (probe dos/handlers;
+ * Directory Opus 5 finds the device of a volume by its port).  A handler's port
+ * is its process's pr_MsgPort: programs reach the process from DeviceProc()'s
+ * result (Directory Opus 4).  The processes are not scheduled, packets are
+ * answered by lxa_dos_try_handle_special_port().  Handler i belongs to volume
+ * node i, whose dol_Task it is; the host copies that into the locks and file
+ * handles of the volume. */
+static void lxa_dos_init_fs_handlers(void)
+{
+    LONG i;
+
+    g_lxa_fs_handlers = AllocMem(LXA_MAX_VOLNODES * sizeof(struct lxa_fs_handler), MEMF_CLEAR | MEMF_PUBLIC);
+    if (!g_lxa_fs_handlers)
+        return;
+    for (i = 0; i < LXA_MAX_VOLNODES; i++)
+    {
+        struct lxa_fs_handler *h = &g_lxa_fs_handlers[i];
+        struct MsgPort *port = &h->process.pr_MsgPort;
+
+        strcpy(h->name, "File System");
+        h->process.pr_Task.tc_Node.ln_Type = NT_PROCESS;
+        h->process.pr_Task.tc_Node.ln_Name = h->name;
+        h->process.pr_Task.tc_State = TS_WAIT;
+        port->mp_SigTask = &h->process.pr_Task;
+        port->mp_Node.ln_Type = NT_MSGPORT;
+        port->mp_Flags = PA_IGNORE;
+        NEWLIST(&port->mp_MsgList);
+        port->mp_MsgList.lh_Type = NT_MESSAGE;
+        if (g_lxa_volnodes)
+            ((struct DosList *)(g_lxa_volnodes + i * LXA_VOLNODE_SIZE))->dol_Task = port;
+    }
+}
+
+/* the handler with this port, or NULL */
+static struct lxa_fs_handler *lxa_dos_fs_handler(struct MsgPort *port)
+{
+    LONG i;
+
+    if (!g_lxa_fs_handlers || (UBYTE *)port < (UBYTE *)g_lxa_fs_handlers ||
+        (UBYTE *)port >= (UBYTE *)(g_lxa_fs_handlers + LXA_MAX_VOLNODES))
+        return NULL;
+    i = ((UBYTE *)port - (UBYTE *)g_lxa_fs_handlers) / sizeof(struct lxa_fs_handler);
+    return port == &g_lxa_fs_handlers[i].process.pr_MsgPort ? &g_lxa_fs_handlers[i] : NULL;
+}
+
+/* the first one, for what is on no volume */
 struct MsgPort *lxa_dos_fs_port(void)
 {
-    if (!g_lxa_fs_port)
-    {
-        /* a handler's port is its process's pr_MsgPort: programs reach the
-         * process from DeviceProc()'s result (Directory Opus); the lxa
-         * file system process is not scheduled, packets are answered by
-         * lxa_dos_try_handle_special_port() */
-        struct Process *fsproc = (struct Process *)AllocMem(sizeof(struct Process), MEMF_CLEAR | MEMF_PUBLIC);
-        if (!fsproc)
-            return NULL;
-        fsproc->pr_Task.tc_Node.ln_Type = NT_PROCESS;
-        fsproc->pr_Task.tc_Node.ln_Name = (char *)"File System";
-        fsproc->pr_Task.tc_State = TS_WAIT;
-        g_lxa_fs_port = &fsproc->pr_MsgPort;
-        g_lxa_fs_port->mp_SigTask = &fsproc->pr_Task;
-        g_lxa_fs_port->mp_Node.ln_Type = NT_MSGPORT;
-        g_lxa_fs_port->mp_Flags = PA_IGNORE;
-        NEWLIST(&g_lxa_fs_port->mp_MsgList);
-        g_lxa_fs_port->mp_MsgList.lh_Type = NT_MESSAGE;
-    }
-    return g_lxa_fs_port;
+    if (!g_lxa_fs_handlers)
+        lxa_dos_init_fs_handlers();
+    return g_lxa_fs_handlers ? &g_lxa_fs_handlers[0].process.pr_MsgPort : NULL;
 }
 
 /* FileLock and volume node tables in emulated memory (see the host's
  * lxa_dos_host.c: locks are BPTRs to these FileLocks, Phase 237c) */
 #define LXA_MAX_LOCKS     256
-#define LXA_MAX_VOLNODES  16
-#define LXA_VOLNODE_SIZE  80
-static UBYTE *g_lxa_volnodes;
 
 void lxa_dos_init_lock_tables(void)
 {
@@ -8363,6 +8413,7 @@ static void lxa_dos_sync_doslist(struct DosLibrary *DOSBase)
     /* the new entries, in host order, in front of the others */
     {
         struct DosList *first = NULL, *last = NULL;
+        int volumes = 0;
 
         for (p = buf; *p && g_lxa_ndosents < LXA_MAX_DOSLIST; p += strlen((char *)p) + 1)
         {
@@ -8373,6 +8424,16 @@ static void lxa_dos_sync_doslist(struct DosLibrary *DOSBase)
             /* a volume is the node its locks' fl_Volume points to */
             if (type == DLT_VOLUME && (dl = (struct DosList *)emucall1(EMU_CALL_DOS_VOLNODE, (ULONG)(p + 1))))
             {
+                /* the devices come first, in the order of their volumes */
+                struct DosList *dev = volumes < g_lxa_ndosents ? g_lxa_dosents[volumes] : NULL;
+                struct lxa_fs_handler *h = lxa_dos_fs_handler(dl->dol_Task);
+
+                volumes++;
+                if (h && dev && dev->dol_Type == DLT_DEVICE)
+                {
+                    dev->dol_Task = dl->dol_Task;
+                    lxa_dos_copy_bstr(dev->dol_Name, (STRPTR)h->name, sizeof(h->name));
+                }
                 dl->dol_Next = 0;
                 DateStamp(&dl->dol_misc.dol_volume.dol_VolumeDate);
                 g_lxa_dosents[g_lxa_ndosents++] = dl;
@@ -8396,7 +8457,7 @@ static void lxa_dos_sync_doslist(struct DosLibrary *DOSBase)
                 path[n++] = ':';
                 path[n] = 0;
                 dl->dol_Lock = Lock((STRPTR)path, SHARED_LOCK);
-                dl->dol_Task = lxa_dos_fs_port();
+                dl->dol_Task = dl->dol_Lock ? ((struct FileLock *)BADDR(dl->dol_Lock))->fl_Task : lxa_dos_fs_port();
             }
             else
             {

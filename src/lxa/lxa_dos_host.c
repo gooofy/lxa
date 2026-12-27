@@ -207,7 +207,7 @@ uint32_t _timer_get_expired(void)
  * The ROM hands the host a table of MAX_LOCKS FileLocks in emulated memory
  * (EMU_CALL_DOS_LOCK_TABLES); the lock a program sees is the BPTR of the
  * entry of its slot, whose fl_Key (the object), fl_Access, fl_Task (the
- * file system port) and fl_Volume (a DLT_VOLUME node in the volume table,
+ * port of the volume's handler) and fl_Volume (a DLT_VOLUME node in the volume table,
  * named like the volume NameFromLock() reports) are filled in.  Programs
  * read them directly: Modula-2 programs take the volume name from
  * fl_Volume (Fish calendarfactory, AmigaPunt, Pennywise).  Locks made
@@ -249,9 +249,9 @@ uint32_t _dos_volume_node(const char *name)
                 l = 30;
             snprintf(g_volnode_names[i], sizeof(g_volnode_names[i]), "%.*s", (int)l, name);
             for (uint32_t k = 0; k < LXA_VOLNODE_SIZE; k += 4)
-                m68k_write_memory_32(n + k, 0);
+                if (k != 8)     /* dol_Task: the ROM's, the handler of this node */
+                    m68k_write_memory_32(n + k, 0);
             m68k_write_memory_32(n + 4, 2);                 /* dol_Type = DLT_VOLUME */
-            m68k_write_memory_32(n + 8, g_fs_port68k);      /* dol_Task */
             m68k_write_memory_32(n + 32, 0x444F5300);       /* dol_DiskType 'DOS\0' */
             m68k_write_memory_32(n + 40, b >> 2);           /* dol_Name */
             m68k_write_memory_8(b, (uint8_t)l);
@@ -262,29 +262,41 @@ uint32_t _dos_volume_node(const char *name)
     return 0;
 }
 
+/* the DLT_VOLUME node of the volume a host file is on, 0 if on none */
+static uint32_t _volume_node_of_path(const char *linux_path)
+{
+    char amiga[PATH_MAX], *c;
+
+    if (!vfs_path_to_amiga(linux_path, amiga, sizeof(amiga)) || !(c = strchr(amiga, ':')))
+        return 0;
+    *c = 0;
+    return _dos_volume_node(amiga);
+}
+
+/* the port of the handler of a volume node */
+static uint32_t _volume_port(uint32_t node)
+{
+    uint32_t port = node ? m68k_read_memory_32(node + 8) : 0;       /* dol_Task */
+
+    return port ? port : g_fs_port68k;
+}
+
 /* the lock value of slot idx, its FileLock filled in */
 static uint32_t _lock_export(int idx)
 {
     uint32_t fl;
     struct stat st;
-    char amiga[PATH_MAX];
-    uint32_t vol = 0;
+    uint32_t vol;
 
     if (idx <= 0 || !g_lock_table68k)
         return (uint32_t)idx;
     fl = g_lock_table68k + (uint32_t)idx * LXA_FILELOCK_SIZE;
-    if (vfs_path_to_amiga(g_locks[idx].linux_path, amiga, sizeof(amiga))) {
-        char *c = strchr(amiga, ':');
-        if (c) {
-            *c = 0;
-            vol = _dos_volume_node(amiga);
-        }
-    }
+    vol = _volume_node_of_path(g_locks[idx].linux_path);
     m68k_write_memory_32(fl + 0, 0);                                    /* fl_Link */
     m68k_write_memory_32(fl + 4, stat(g_locks[idx].linux_path, &st) == 0
                                  ? (uint32_t)(st.st_ino ? st.st_ino : 1) : (uint32_t)idx);   /* fl_Key */
     m68k_write_memory_32(fl + 8, (uint32_t)(g_locks[idx].access_mode == EXCLUSIVE_LOCK ? -1 : -2));
-    m68k_write_memory_32(fl + 12, g_fs_port68k);                        /* fl_Task */
+    m68k_write_memory_32(fl + 12, _volume_port(vol));                   /* fl_Task */
     m68k_write_memory_32(fl + 16, vol >> 2);                            /* fl_Volume */
     return fl >> 2;
 }
@@ -1175,6 +1187,8 @@ int _dos_open (uint32_t path68k, uint32_t accessMode, uint32_t fh68k)
             fd = lxa_fd_virtualize(fd);
             m68k_write_memory_32 (fh68k+36, fd);                // fh_Args
             m68k_write_memory_32 (fh68k+32, FILE_KIND_REGULAR); // fh_Func3
+            if (strncasecmp (amiga_path, "NIL:", 4))            // it has no handler
+                m68k_write_memory_32 (fh68k+8, _volume_port (_volume_node_of_path (lxpath)));    // fh_Type
             _open_file_register (fh68k, fd, accessMode == MODE_NEWFILE, lxpath);
             return 0;  // Success
         }
@@ -2805,6 +2819,34 @@ int _dos_exnext(uint32_t lock_id, uint32_t fib68k)
 #define ID_VALIDATED        82   /* ID_VALIDATED */
 #define ID_DOS_DISK    0x444F5300  /* 'DOS\0' */
 
+/* Blocks of 1024 bytes that 3.1's RAM disk needs for a directory and what is
+ * below it: one for the directory, for each file one and those of its
+ * contents, one at least. */
+static uint32_t _ram_blocks(const char *linux_path, int depth)
+{
+    DIR *dir = depth < 64 ? opendir(linux_path) : NULL;
+    struct dirent *de;
+    uint32_t n = 1;
+
+    if (!dir)
+        return n;
+    while ((de = readdir(dir))) {
+        char path[PATH_MAX];
+        struct stat st;
+
+        if (!strcmp(de->d_name, ".") || !strcmp(de->d_name, "..") ||
+            snprintf(path, sizeof(path), "%s/%s", linux_path, de->d_name) >= (int)sizeof(path) ||
+            lstat(path, &st) != 0)
+            continue;
+        if (S_ISDIR(st.st_mode))
+            n += _ram_blocks(path, depth + 1);
+        else
+            n += 1 + (st.st_size > 1024 ? (uint32_t)((st.st_size + 1023) / 1024) : 1);
+    }
+    closedir(dir);
+    return n;
+}
+
 /* Get volume info */
 int _dos_info(uint32_t lock_id, uint32_t infodata68k)
 {
@@ -2816,6 +2858,25 @@ int _dos_info(uint32_t lock_id, uint32_t infodata68k)
         return 0;
     }
     
+    uint32_t vol = _volume_node_of_path(lock->linux_path);
+    char ram[PATH_MAX];
+
+    /* RAM: is as large as what is in it (probe dos/handlers) */
+    if (vol && vol == _dos_volume_node(vfs_volume_of("RAM")) && vfs_resolve_path("RAM:", ram, sizeof(ram))) {
+        uint32_t blocks = _ram_blocks(ram, 0);
+
+        m68k_write_memory_32(infodata68k + ID_id_NumSoftErrors, 0);
+        m68k_write_memory_32(infodata68k + ID_id_UnitNumber, (uint32_t)-1);
+        m68k_write_memory_32(infodata68k + ID_id_DiskState, ID_VALIDATED);
+        m68k_write_memory_32(infodata68k + ID_id_NumBlocks, blocks);
+        m68k_write_memory_32(infodata68k + ID_id_NumBlocksUsed, blocks);
+        m68k_write_memory_32(infodata68k + ID_id_BytesPerBlock, 1024);
+        m68k_write_memory_32(infodata68k + ID_id_DiskType, ID_DOS_DISK);
+        m68k_write_memory_32(infodata68k + ID_id_VolumeNode, vol >> 2);
+        m68k_write_memory_32(infodata68k + ID_id_InUse, 0);
+        return 1;
+    }
+
     struct statvfs vfs;
     if (statvfs(lock->linux_path, &vfs) != 0) {
         DPRINTF(LOG_DEBUG, "lxa: _dos_info(): statvfs failed: %s\n", strerror(errno));
@@ -2832,18 +2893,7 @@ int _dos_info(uint32_t lock_id, uint32_t infodata68k)
     m68k_write_memory_32(infodata68k + ID_id_DiskType, ID_DOS_DISK);
     /* the volume's DosList node, as on AmigaOS 3.1 (probe dos/infovol;
      * Fish IInfo prints its name) */
-    {
-        char amiga[PATH_MAX];
-        uint32_t vol = 0;
-        if (vfs_path_to_amiga(lock->linux_path, amiga, sizeof(amiga))) {
-            char *c = strchr(amiga, ':');
-            if (c) {
-                *c = 0;
-                vol = _dos_volume_node(amiga);
-            }
-        }
-        m68k_write_memory_32(infodata68k + ID_id_VolumeNode, vol >> 2);
-    }
+    m68k_write_memory_32(infodata68k + ID_id_VolumeNode, vol >> 2);
     m68k_write_memory_32(infodata68k + ID_id_InUse, 0);
     
     DPRINTF(LOG_DEBUG, "lxa: _dos_info(): success, blocks=%lu, used=%lu\n", 
@@ -3842,7 +3892,7 @@ int _dos_getdevproc(uint32_t name68k, uint32_t dp68k, uint32_t err68k)
         return 0;
     }
 
-    m68k_write_memory_32(dp68k + DVP_DVP_PORT, 0);
+    m68k_write_memory_32(dp68k + DVP_DVP_PORT, g_lock_table68k ? m68k_read_memory_32((lock_id << 2) + 12) : 0);   /* fl_Task */
     m68k_write_memory_32(dp68k + DVP_DVP_LOCK, lock_id);
     m68k_write_memory_32(dp68k + DVP_DVP_FLAGS, flags);
 
@@ -4256,6 +4306,7 @@ int _dos_openfromlock(uint32_t lock_id, uint32_t fh68k)
     fd = lxa_fd_virtualize(fd);
     m68k_write_memory_32(fh68k + 36, fd);                /* fh_Args */
     m68k_write_memory_32(fh68k + 32, FILE_KIND_REGULAR); /* fh_Func3 */
+    m68k_write_memory_32(fh68k + 8, _volume_port(_volume_node_of_path(lock->linux_path)));     /* fh_Type */
     _open_file_register(fh68k, fd, lock->access_mode == EXCLUSIVE_LOCK, lock->linux_path);
 
     /* Free the lock - it's consumed */
