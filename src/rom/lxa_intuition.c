@@ -252,8 +252,19 @@ static BOOL _menu_session_start(struct Window *window);
 static VOID _menu_session_end(BOOL select, WORD mouseX, WORD mouseY);
 static VOID _menu_change_begin(VOID);
 static VOID _intuition_clear_window_runtime_state(struct Window *window);
-static BOOL _hold_begin(struct Screen *screen, struct Window *window);
-static VOID _hold_end(struct Screen *screen, struct Window *window);
+#define NOINLINE __attribute__((noinline))      /* the ROM is nearly full */
+
+/* a window or screen that a task has in use (see _hold_begin()) */
+struct LxaUse
+{
+    struct LxaUse *next;
+    const void *what;
+    struct Task *task;
+};
+static BOOL _use_begin(struct LxaUse *use, struct Screen *screen, struct Window *window);
+static VOID _use_end(struct LxaUse *use);
+static BOOL _hold_begin(struct LxaUse *use, struct Screen *screen, struct Window *window);
+static VOID _hold_end(struct LxaUse *use, struct Screen *screen, struct Window *window);
 static void _render_window_frame_ex(struct Window *window, UBYTE what);
 static void _screen_title_changed(struct Screen *screen, UBYTE *title);
 static VOID _intuition_clear_screen_runtime_state(struct IntuitionBase *IntuitionBase,
@@ -299,18 +310,19 @@ VOID _intuition_FreeScreenDrawInfo(register struct IntuitionBase *IntuitionBase 
 
 /* Forward declaration for internal string gadget key handling */
 enum { STRING_STAYS, STRING_ENDS, STRING_ENDS_REUSE };
-static WORD _handle_string_gadget_key(struct Gadget *gad, struct Window *window,
+static WORD _handle_string_gadget_key(struct Gadget *gad, struct Window *window, struct Requester *req,
                                       struct InputEvent *event);
 static UBYTE _intuition_map_key(struct InputEvent *event);
 static VOID _string_gadget_begin(struct Gadget *gad);
-static VOID _string_gadget_leave(struct Window *window, struct Gadget *gad);
+static VOID _string_gadget_leave(struct Window *window, struct Requester *req, struct Gadget *gad);
 static struct Hook *_string_edit_hook(const struct Gadget *gad);
 static struct StringExtend *_string_extend(const struct Gadget *gad);
 static WORD _string_pos_at(struct Window *window, struct Gadget *gad, WORD x);
 static VOID _string_edit_begin(struct Gadget *gad, struct SGWork *sg, struct InputEvent *event, struct Hook *hook);
-static ULONG _string_edit_commit(struct Gadget *gad, struct Window *window, struct SGWork *sg, ULONG cmd,
-                                 struct Hook *hook);
-static ULONG _string_gadget_edit(struct Gadget *gad, struct Window *window, struct InputEvent *event, UWORD *code);
+static ULONG _string_edit_commit(struct Gadget *gad, struct Window *window, struct Requester *req,
+                                 struct SGWork *sg, ULONG cmd, struct Hook *hook);
+static ULONG _string_gadget_edit(struct Gadget *gad, struct Window *window, struct Requester *req,
+                                 struct InputEvent *event, UWORD *code);
 
 UWORD _intuition_RemoveGList ( register struct IntuitionBase * IntuitionBase __asm("a6"),
                                                         register struct Window * remPtr __asm("a0"),
@@ -511,7 +523,7 @@ static BOOL _ensure_window_idcmp_ports(struct Window *window)
     return TRUE;
 }
 
-static VOID _reap_window_idcmp_replies(struct Window *window)
+static NOINLINE VOID _reap_window_idcmp_replies(struct Window *window)
 {
     if (!window || !(window->MoreFlags & LXA_WMF_IDCMP_WINDOWPORT_OWNED))
     {
@@ -1638,6 +1650,7 @@ static void _prop_layout(const struct PropInfo *pi, WORD width, WORD height, str
 }
 
 static struct Gadget *g_active_gadget;
+static struct Requester *g_active_req;  /* the one it is in, or NULL */
 static struct Window *g_active_window;
 /* the gadget the select button went down on, of any type, until the button is
  * released.  An active gadget need not be held: string gadgets, and whatever
@@ -1658,7 +1671,7 @@ static BOOL g_select_unheard;
 
 /* GACT_ACTIVEGADGET tells programs which gadget is active, whether held by the
  * mouse or for the keyboard (AmigaOS 3.1, probe intuition/propdrag) */
-static void _set_active_gadget(struct Gadget *gad, struct Window *window)
+static NOINLINE void _set_active_gadget(struct Gadget *gad, struct Window *window)
 {
     if (g_active_gadget)
         g_active_gadget->Activation &= ~GACT_ACTIVEGADGET;
@@ -1666,6 +1679,7 @@ static void _set_active_gadget(struct Gadget *gad, struct Window *window)
         gad->Activation |= GACT_ACTIVEGADGET;
     g_active_gadget = gad;
     g_active_window = window;
+    g_active_req = NULL;
 }
 
 /* the pot of a knob whose offset in its range is pos, of max_move at most; an
@@ -1763,6 +1777,7 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
 enum { GADGET_ALL, GADGET_NO_IMAGE, GADGET_KNOB };
 static void _render_gadget_as(struct Window *window, struct Requester *req, struct Gadget *gad, UWORD kind);
 static void _render_gadget_ex(struct Window *window, struct Requester *req, struct Gadget *gad, UWORD kind, UBYTE what);
+static void _render_gadget_locked(struct Window *window, struct Requester *req, struct Gadget *gad, UWORD kind, UBYTE what);
 static void _own_rastport(struct RastPort *own, const struct RastPort *rp, struct TextFont *font);
 static void _render_window_user_gadgets(struct Window *window);
 static void _free_window_sys_gadgets(struct Window *window);
@@ -1846,12 +1861,12 @@ static BOOL _cg_goactive(struct Window *window, struct Requester *req, struct Ga
                          struct InputEvent *ie, WORD mouseX, WORD mouseY);
 static BOOL _cg_handleinput(struct InputEvent *ie, WORD mouseX, WORD mouseY);
 static void _cg_timer(void);
-static void _cg_abort_window(struct Window *window);
-static void _cg_abort_gadget(struct Gadget *gad);
+static VOID _cg_end(BOOL abort);
 static void _cg_ginfo(struct Window *window, struct Requester *req, struct GadgetInfo *gi);
 static void _cg_ginfo_free(struct GadgetInfo *gi);
-static void _cg_tab_cycle(struct Window *window, struct Gadget *from, BOOL prev);
+static void _cg_tab_cycle(struct Window *window, struct Requester *req, struct Gadget *from, BOOL prev);
 static struct Gadget *g_cg_gad;
+static struct Window *g_cg_win;
 static WORD g_prop_off_x, g_prop_off_y; /* pointer to the held knob's corner, in screen pixels */
 
 /* the pointer's place in the knob range of a prop gadget, and its layout */
@@ -3748,7 +3763,7 @@ static ULONG strgclass_dispatch(
                     return GMR_NOREUSE;
                 }
                 if (gi && gi->gi_Window)
-                    actions = _string_gadget_edit(gadget, gi->gi_Window, ie, &code);
+                    actions = _string_gadget_edit(gadget, gi->gi_Window, gi->gi_Requester, ie, &code);
                 if (actions & SGA_END)
                 {
                     _strg_leave(cl, obj, gi);
@@ -4598,7 +4613,7 @@ static struct Screen *_intuition_resolve_input_screen(struct IntuitionBase *Intu
     return IntuitionBase->FirstScreen;
 }
 
-static BOOL _gadget_in_list(const struct Gadget *gad, const struct Gadget *first, const struct Gadget *last)
+static NOINLINE BOOL _gadget_in_list(const struct Gadget *gad, const struct Gadget *first, const struct Gadget *last)
 {
     while (first && first != gad && first != last)
         first = first->NextGadget;
@@ -4612,7 +4627,7 @@ static BOOL _is_string_gadget(const struct Gadget *gad)
 
 /* the user holds a gadget, a window or the menus with a mouse button (also the
  * menu button alone, without menus: probe intuition/screendepth) */
-static BOOL _menu_button_held(void)
+static NOINLINE BOOL _menu_button_held(void)
 {
     return g_menu_mode || g_menu_wanted || g_menu_held || g_verify_stage == VERIFY_HOT || g_verify_stage == VERIFY_WAITING;
 }
@@ -4634,44 +4649,30 @@ static BOOL _user_holds_window(const struct Window *window)
 static VOID _active_gadget_end(void)
 {
     struct Gadget *gad;
-    struct Window *window = g_active_window;
+    struct Requester *req;
+    struct Window *window;
+    struct LxaUse use;
 
     if (g_held_gadget)
         return;
-    _cg_abort_window(NULL);
-    if (!g_active_gadget || !_hold_begin(NULL, window))
+    _cg_end(TRUE);
+    window = g_active_window;
+    if (!g_active_gadget || !_hold_begin(&use, NULL, window))
         return;
     gad = g_active_gadget;
+    req = g_active_req;
     if (gad && window == g_active_window)
     {
         _set_active_gadget(NULL, NULL);
-        _string_gadget_leave(window, gad);
+        _string_gadget_leave(window, req, gad);
     }
-    _hold_end(NULL, window);
-}
-
-/* the program may free the gadgets first ... last from here on: an active one
- * among them ends.  window: where to draw it, or NULL (AmigaOS 3.1, probes
- * intuition/gadheld, actgadget) */
-static VOID _gadgets_gone(struct Window *window, struct Gadget *first, struct Gadget *last)
-{
-    struct Gadget *gad = g_active_gadget;
-
-    if (_gadget_in_list(g_held_gadget, first, last))
-        g_held_gadget = NULL;
-    if (_gadget_in_list(g_cg_gad, first, last))
-        _cg_abort_gadget(g_cg_gad);
-    if (_gadget_in_list(gad, first, last))
-    {
-        _set_active_gadget(NULL, NULL);
-        _string_gadget_leave(window, gad);
-    }
+    _hold_end(&use, NULL, window);
 }
 
 /* Not open any more from the moment that CloseWindow() begins, although it is
  * in the screen's list until its layers are gone: from then on nobody may click
  * on it, activate it, ask it or keep a pointer to it, for its memory is freed. */
-static BOOL _window_is_open(struct Window *window)
+static NOINLINE BOOL _window_is_open(struct Window *window)
 {
     struct LXAWindowState *state = window ?
         _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window) : NULL;
@@ -4679,7 +4680,20 @@ static BOOL _window_is_open(struct Window *window)
     return state && !state->closing;
 }
 
-static BOOL _screen_is_open(struct Screen *screen)
+/* it leaves the screen's list, which changes under Forbid(); FALSE: not in it */
+static NOINLINE BOOL _window_unlink(struct Window *window)
+{
+    struct Window **link = &window->WScreen->FirstWindow;
+
+    while (*link && *link != window)
+        link = &(*link)->NextWindow;
+    if (!*link)
+        return FALSE;
+    *link = window->NextWindow;
+    return TRUE;
+}
+
+static NOINLINE BOOL _screen_is_open(struct Screen *screen)
 {
     struct Screen *s = IntuitionBase->FirstScreen;
 
@@ -4689,68 +4703,249 @@ static BOOL _screen_is_open(struct Screen *screen)
 }
 
 /*
- * Who draws a window or a screen's title bar that another task may close
- * meanwhile, the active window for example, keeps it with this: CloseWindow()
- * and CloseScreen() need the same locks before they free anything.  Between two
- * drawing calls without it the window is freed, and the next one waits for ever
- * for the layer that was (tests/intuition/screenstress).
+ * Windows, screens and gadgets that another task may close or remove at any
+ * moment, the active window for example.  One rule for all of Intuition:
  *
- * FALSE: it is gone, or being closed.  While this waits for a lock it has none of
- * the others, and who frees a lock lets it through first, until it has given the
- * lock back (lxa_retire_lock()).
- * input.device's task does not wait while it shows menus: FALSE, too, and
- * nothing is drawn.
+ * - Who draws one or keeps a pointer to it over anything that may wait has it in
+ *   use, and CloseWindow(), CloseScreen(), RemoveGList() and EndRequest() wait
+ *   until no other task has.  From the first step of CloseWindow() on nobody else
+ *   can begin to.
+ * - To draw takes _hold_begin(): in use, and with the locks, so that nothing
+ *   changes between two drawing calls.  While it waits for a lock it has none of
+ *   the others and nothing in use, and who frees a lock lets it through first,
+ *   until it has given the lock back (lxa_retire_lock()).
+ * - To call a program's code (methods of a gadget class but GM_RENDER) or to work
+ *   on an input event takes _use_begin(), and no locks: the methods draw for
+ *   themselves, and a key reaches the gadget also while a program holds the layer
+ *   (AmigaOS 3.1, probes intuition/gadlocks, gadbusy; it has a lock of its own for
+ *   that, IntuitionBase's).
+ * - Who waits for the others to finish lends them the layers that he has locked
+ *   himself (_wait_unused()), or gives them back (CloseWindow() between
+ *   BeginRefresh() and EndRefresh()): 3.1 hangs for good there.
+ *
+ * What a method waits for is its program's business, as on 3.1: until it returns
+ * its window stays, and when it runs in input.device's task so does all input.
+ *
+ * Without this a drawing call finds the memory of a window that was, and waits for
+ * ever for its layer (tests/intuition/screenstress, closebusy).
  */
-static BOOL _hold_begin(struct Screen *screen, struct Window *window)
+static struct LxaUse *g_uses;
+
+static NOINLINE VOID _use_add(struct LxaUse *use, const void *what)
+{
+    Forbid();
+    use->what = what;
+    use->task = FindTask(NULL);
+    use->next = g_uses;
+    g_uses = use;
+    Permit();
+}
+
+/* FALSE: the window (NULL: the screen) is not open, or being closed; _use_end()
+ * does no harm then */
+static NOINLINE BOOL _use_begin(struct LxaUse *use, struct Screen *screen, struct Window *window)
+{
+    BOOL open;
+
+    Forbid();
+    open = window ? _window_is_open(window) : _screen_is_open(screen);
+    if (open)
+        _use_add(use, window ? (void *)window : (void *)screen);
+    Permit();
+    return open;
+}
+
+static NOINLINE VOID _use_end(struct LxaUse *use)
+{
+    struct LxaUse **link;
+
+    Forbid();
+    for (link = &g_uses; *link && *link != use; link = &(*link)->next)
+        ;
+    if (*link)
+        *link = use->next;
+    Permit();
+}
+
+static NOINLINE BOOL _used_by_others(const void *what)
+{
+    struct LxaUse *use = g_uses;
+
+    while (use && (use->what != what || use->task == FindTask(NULL)))
+        use = use->next;
+    return use != NULL;
+}
+
+static NOINLINE BOOL _is_own_lock(const struct SignalSemaphore *lock)
+{
+    return lock->ss_NestCount > 0 && lock->ss_Owner == FindTask(NULL);
+}
+
+/* all of the caller's locks of it */
+static NOINLINE WORD _give_back(struct SignalSemaphore *lock)
+{
+    WORD n = 0;
+
+    while (_is_own_lock(lock))
+    {
+        ReleaseSemaphore(lock);
+        n++;
+    }
+    return n;
+}
+
+/* the locks of all screens and their layers, one after the other */
+static struct SignalSemaphore *_next_lock(struct Screen **screen, struct Layer **layer)
+{
+    if (*layer)
+        *layer = (*layer)->back;
+    else if (*screen)
+        *layer = (*screen)->LayerInfo.top_layer;
+    if (*layer)
+        return &(*layer)->Lock;
+    *screen = *screen ? (*screen)->NextScreen : IntuitionBase->FirstScreen;
+    return *screen ? &(*screen)->LayerInfo.Lock : NULL;
+}
+
+static BOOL _lock_exists(const struct SignalSemaphore *lock)
+{
+    struct Screen *s = NULL;
+    struct Layer *l = NULL;
+    struct SignalSemaphore *have;
+
+    while ((have = _next_lock(&s, &l)) && have != lock)
+        ;
+    return have != NULL;
+}
+
+/*
+ * A frame passes.  Called in Forbid() by who waits for another task to finish with
+ * a window.  That one may be waiting for a layer that this task has locked: it gets
+ * it meanwhile.
+ */
+#define LEND_LOCKS 8
+
+static VOID _wait_lending(VOID)
+{
+    struct SignalSemaphore *had[LEND_LOCKS], *lock;
+    WORD nest[LEND_LOCKS], n = 0, i;
+    BOOL wanted = FALSE;
+    struct Screen *s = NULL;
+    struct Layer *l = NULL;
+
+    while (n < LEND_LOCKS && (lock = _next_lock(&s, &l)))
+        if (_is_own_lock(lock) && !s->LayerInfo.LockLayersCount)    /* (UnlockLayers() frees them all) */
+        {
+            had[n++] = lock;
+            if (lock->ss_WaitQueue.mlh_Head->mln_Succ)
+                wanted = TRUE;
+        }
+    if (!wanted)
+        n = 0;
+    for (i = 0; i < n; i++)
+        nest[i] = _give_back(had[i]);
+    Permit();
+    WaitTOF();
+    Forbid();
+    lxa_lock_set(had, n, _lock_exists);     /* but for a layer that was deleted */
+    for (i = 0; i < n; i++)
+        while (--nest[i] > 0 && _lock_exists(had[i]))
+            ObtainSemaphore(had[i]);
+}
+
+/* Called in Forbid(), and returns in it when no other task has it in use */
+static VOID _wait_unused(const void *what)
+{
+    while (_used_by_others(what))
+    {
+        /* a handler or class closes it: who has it in use may want to draw */
+        if (g_menu_mode && _input_device_is_task(FindTask(NULL)))
+            _menu_session_end(FALSE, 0, 0);
+        _wait_lending();
+    }
+}
+
+/* The active BOOPSI gadget ends for a caller in Forbid(), who then looks again.
+ * FALSE: its class activates one whenever one ends; that is not called any more. */
+static NOINLINE BOOL _cg_end_for(WORD *ended)
+{
+    if (++*ended > 4)
+    {
+        g_cg_gad = NULL;
+        g_cg_win = NULL;
+        return FALSE;
+    }
+    Permit();
+    _cg_end(TRUE);
+    Forbid();
+    return TRUE;
+}
+
+/*
+ * The program may free the gadgets first ... last of its window as soon as they are
+ * out of the list.  Called in Forbid(); TRUE: it had to wait, and the caller looks
+ * again.  Otherwise nobody uses them and none of them is active, but for a string
+ * gadget: that is returned and drawn by the caller without its cursor (AmigaOS
+ * 3.1, probes intuition/gadheld, actgadget, gadbusy).
+ */
+static BOOL _gadgets_busy(struct Window *window, struct Gadget *first, struct Gadget *last, struct Gadget **string,
+                          WORD *ended)
+{
+    if (_used_by_others(window))
+    {
+        _wait_unused(window);
+        return TRUE;
+    }
+    if (_gadget_in_list(g_cg_gad, first, last) && _cg_end_for(ended))
+        return TRUE;
+    if (_gadget_in_list(g_held_gadget, first, last))
+        g_held_gadget = NULL;
+    *string = NULL;
+    if (_gadget_in_list(g_active_gadget, first, last))
+    {
+        *string = g_active_gadget;
+        _set_active_gadget(NULL, NULL);
+    }
+    return FALSE;
+}
+
+/* The locks of the window, or of the screen's title bar.  FALSE: it is gone, or
+ * being closed.  input.device's task does not wait while it shows menus: FALSE,
+ * too, and nothing is drawn. */
+static BOOL _hold_begin(struct LxaUse *use, struct Screen *screen, struct Window *window)
 {
     struct SignalSemaphore *busy, *waited = NULL;
     struct Layer *set[3];
+    BOOL ok = FALSE;
 
-    for (;;)
+    Forbid();
+    while (window ? _window_is_open(window) : _screen_is_open(screen))
     {
-        Forbid();
-        if (window ? !_window_is_open(window) : !_screen_is_open(screen))
-            break;
         if (window)
             screen = window->WScreen;
         set[0] = screen->BarLayer;
         set[1] = window ? window->WLayer : NULL;
         set[2] = window && window->BorderRPort ? window->BorderRPort->Layer : NULL;
         busy = lxa_try_layer_set(&screen->LayerInfo, set, 3);
-        /* the one it has waited for is kept until here: given back at once it
-         * would go from one waiting task to the next and never be free */
-        if (waited)
-            ReleaseSemaphore(waited);
         if (!busy)
         {
-            Permit();
-            return TRUE;
+            _use_add(use, window ? (void *)window : (void *)screen);
+            ok = TRUE;
+            break;
         }
         if (g_menu_mode && _input_device_is_task(FindTask(NULL)))
-        {
-            Permit();
-            return FALSE;
-        }
-        if (waited)
-        {
-            /* two that get in each other's way start afresh */
-            Permit();
-            WaitTOF();
-            waited = NULL;
-            continue;
-        }
-        ObtainSemaphore(busy);
-        waited = busy;
-        Permit();
+            break;
+        lxa_wait_for_lock(busy, &waited);
     }
     if (waited)
         ReleaseSemaphore(waited);
     Permit();
-    return FALSE;
+    return ok;
 }
 
-static VOID _hold_end(struct Screen *screen, struct Window *window)
+static VOID _hold_end(struct LxaUse *use, struct Screen *screen, struct Window *window)
 {
+    _use_end(use);
     if (window)
     {
         screen = window->WScreen;
@@ -4768,12 +4963,14 @@ static VOID _hold_end(struct Screen *screen, struct Window *window)
  * unless the active one (now) is there, too */
 static VOID _draw_deactivated(struct Window *window, struct Screen *now)
 {
-    if (!_hold_begin(NULL, window))
+    struct LxaUse use;
+
+    if (!_hold_begin(&use, NULL, window))
         return;
     _render_window_frame_ex(window, LXA_GADGETS_BORDER);
     if (window->WScreen != now)
         _screen_title_changed(window->WScreen, window->WScreen->DefaultTitle);
-    _hold_end(NULL, window);
+    _hold_end(&use, NULL, window);
 }
 
 /* The active window becomes another one, in one step: drawing the old one waits
@@ -4804,20 +5001,9 @@ static struct Window *_active_window_change(struct IntuitionBase *IntuitionBase,
     return old == window ? NULL : old;
 }
 
-/* A gadget class in input.device's task has the window in its hands: CloseWindow()
- * waits for its method to return, unless the class waits for a layer that the
- * closing task has itself. */
-static struct Window *volatile g_cg_busy;
-
-static BOOL _cg_uses(const struct Window *window)
-{
-    return g_cg_busy == window && !(window->WLayer && window->WLayer->Lock.ss_NestCount > 0 &&
-                                    window->WLayer->Lock.ss_Owner == FindTask(NULL));
-}
-
 /* While the user holds a gadget, the menus or a window, another window is not
  * activated: that is done when he lets go (autodoc, same probe) */
-static BOOL _activation_waits(struct Window *window)
+static NOINLINE BOOL _activation_waits(struct Window *window)
 {
     if (!_user_holds())
         return FALSE;
@@ -4877,7 +5063,7 @@ static VOID _string_gadget_click(struct Window *window, struct Gadget *gad, stru
 
             _string_edit_begin(gad, &sg, event, hook);
             sg.BufferPos = (WORD)pos;
-            _string_edit_commit(gad, window, &sg, SGH_CLICK, hook);
+            _string_edit_commit(gad, window, NULL, &sg, SGH_CLICK, hook);
         }
     }
     _render_gadget(window, NULL, gad);
@@ -5079,13 +5265,13 @@ static BOOL _menu_verify_open(struct IntuitionBase *IntuitionBase, struct Window
 static void _menu_verify_step(struct IntuitionBase *IntuitionBase)
 {
     struct Window *window = g_verify_window, *w;
-    struct Screen *screen;
 
     if (g_verify_stage == VERIFY_HOT)
     {
         if (_menu_verify_open(IntuitionBase, window) || g_verify_stage != VERIFY_HOT)
             return;
         g_verify_stage = VERIFY_WAITING;
+        Forbid();
         for (w = window->WScreen->FirstWindow; w; w = w->NextWindow)
         {
             struct LXAWindowState *state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, w);
@@ -5093,13 +5279,17 @@ static void _menu_verify_step(struct IntuitionBase *IntuitionBase)
             if (w != window && _menu_verify_ask(IntuitionBase, w, MENUWAITING))
                 state->menu_waits = TRUE;
         }
+        Permit();
     }
-    if (g_verify_stage != VERIFY_WAITING)
+    Forbid();
+    window = g_verify_window;
+    w = NULL;
+    if (g_verify_stage == VERIFY_WAITING)
+        for (w = window->WScreen->FirstWindow; w && !_menu_verify_open(IntuitionBase, w); w = w->NextWindow)
+            ;
+    Permit();
+    if (g_verify_stage != VERIFY_WAITING || w)      /* asked for this press */
         return;
-    screen = window->WScreen;
-    for (w = screen->FirstWindow; w; w = w->NextWindow)
-        if (_menu_verify_open(IntuitionBase, w))    /* asked for this press */
-            return;
     g_verify_stage = VERIFY_NONE;
     g_verify_window = NULL;
     if (!g_verify_menus || !_menu_session_start(window))
@@ -5117,10 +5307,17 @@ static void _menu_verify_step(struct IntuitionBase *IntuitionBase)
 
 static void _menu_verify_start(struct IntuitionBase *IntuitionBase, struct Window *window, BOOL menus)
 {
+    Forbid();
+    if (!_window_is_open(window))
+    {
+        Permit();
+        return;
+    }
     g_verify_menus = menus;
     g_verify_stage = VERIFY_HOT;
     g_verify_window = window;
     _menu_verify_ask(IntuitionBase, window, MENUHOT);
+    Permit();
     _menu_verify_step(IntuitionBase);
 }
 
@@ -5132,6 +5329,7 @@ static void _menu_verify_end(struct IntuitionBase *IntuitionBase, UWORD qualifie
 
     g_verify_stage = VERIFY_NONE;
     g_verify_window = NULL;
+    Forbid();
     for (screen = IntuitionBase->FirstScreen; screen; screen = screen->NextScreen)
         for (w = screen->FirstWindow; w; w = w->NextWindow)
         {
@@ -5143,6 +5341,7 @@ static void _menu_verify_end(struct IntuitionBase *IntuitionBase, UWORD qualifie
                 _post_idcmp_message(w, IDCMP_MOUSEBUTTONS, MENUUP, qualifier, NULL, w->MouseX, w->MouseY);
             }
         }
+    Permit();
 }
 
 /* VBlank interrupt */
@@ -5152,6 +5351,7 @@ BOOL _intuition_menu_verify_pending(void)
 }
 
 static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
+                                       struct LxaUse *use,
                                        struct Screen *screen,
                                        struct Window *window,
                                        WORD mouseX,
@@ -5173,9 +5373,13 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
 
     if (dispatch_input_device)
         _input_device_dispatch_event(&input_event);
-    /* a window that is being closed is hit, but nobody's any more */
-    if (!_window_is_open(window))
+    /* a window that is being closed is hit, but nobody's any more; another one
+     * and its gadgets stay until the event is done */
+    if (!_use_begin(&use[0], NULL, window))
         window = NULL;
+    if (!_use_begin(&use[1], screen, NULL))
+        screen = NULL;
+    _use_begin(&use[2], g_held_screen, NULL);
 
     DPRINTF(LOG_DEBUG, "_intuition: MouseButton code=0x%02x qual=0x%04x at (%d,%d)\n",
             code, qualifier, mouseX, mouseY);
@@ -5242,7 +5446,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
             {
                 _intuition_ActivateWindow(IntuitionBase, window);
                 if (!_window_is_open(window))
-                    return;     /* closed while it was drawn */
+                    return;     /* closed by a gadget class */
                 move = TRUE;    /* the first it hears of the pointer (probe intuition/gadactive) */
             }
 
@@ -5593,7 +5797,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                 gadgetUsed = TRUE;
             }
             g_move_kept = FALSE;
-            if (_window_is_open(menuWin))
+            if (menuWin)
                 _menu_verify_start(IntuitionBase, menuWin, menuWin->WScreen == screen);
         }
         else if (code == MENUUP)
@@ -5654,8 +5858,14 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
                                                  UWORD qualifier,
                                                  BOOL dispatch_input_device)
 {
-    _intuition_do_mouse_button(IntuitionBase, screen, window, mouseX, mouseY, code, qualifier,
+    struct LxaUse use[3];
+    WORD i;
+
+    use[0].what = use[1].what = use[2].what = NULL;
+    _intuition_do_mouse_button(IntuitionBase, use, screen, window, mouseX, mouseY, code, qualifier,
                                dispatch_input_device);
+    for (i = 0; i < 3; i++)
+        _use_end(&use[i]);
     /* Whoever used the button up in there (a BOOPSI gadget may) and wherever it
      * returned: nothing stays held longer than its button.  Only now:
      * RemoveGList() and CloseWindow() may be waiting for it. */
@@ -5797,6 +6007,7 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
                                                BOOL dispatch_input_device)
 {
     struct InputEvent input_event;
+    struct LxaUse use[2];
 
     input_event.ie_NextEvent = NULL;
     input_event.ie_Class = IECLASS_POINTERPOS;
@@ -5808,6 +6019,9 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
 
     if (dispatch_input_device)
         _input_device_dispatch_event(&input_event);
+    if (!_use_begin(&use[0], screen, NULL))
+        screen = NULL;
+    _use_begin(&use[1], g_held_screen, NULL);
 
     if (g_cg_gad && !g_menu_mode)
     {
@@ -5871,6 +6085,8 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
     /* Update previous absolute position for DELTAMOVE calculations */
     g_prev_abs_mouse_x = mouseX;
     g_prev_abs_mouse_y = mouseY;
+    _use_end(&use[0]);
+    _use_end(&use[1]);
 }
 
 /* the character a key gives with the default keymap; 0: none, or several, which
@@ -5934,19 +6150,26 @@ static VOID _intuition_handle_rawkey_event(struct IntuitionBase *IntuitionBase,
 
     if (g_active_gadget && g_active_window && _is_string_gadget(g_active_gadget))
     {
-        struct Window *active = g_active_window;
+        struct Window *active;
+        struct Gadget *gad;
+        struct Requester *req;
+        struct LxaUse use;
         WORD result = STRING_ENDS_REUSE;
 
-        if (_hold_begin(NULL, active))
+        Forbid();
+        active = g_active_window;
+        gad = g_active_gadget;
+        req = g_active_req;
+        if (gad && _use_begin(&use, NULL, active))
         {
-            if (g_active_gadget && active == g_active_window)
-                result = _handle_string_gadget_key(g_active_gadget, active, &input_event);
-            _hold_end(NULL, active);
+            Permit();
+            result = _handle_string_gadget_key(gad, active, req, &input_event);
+            _use_end(&use);
         }
+        else
+            Permit();
         if (result != STRING_ENDS_REUSE)
             return;
-        if (!_window_is_open(window))
-            window = NULL;
     }
     /* nobody hears of keys while another gadget is active or the user holds
      * something (AmigaOS 3.1, probes intuition/gadheld, actgadget) */
@@ -5960,7 +6183,7 @@ static VOID _intuition_handle_rawkey_event(struct IntuitionBase *IntuitionBase,
     else if (g_active_window && g_active_window->WScreen == screen)
         window = g_active_window;
 
-    if (window)
+    if (_window_is_open(window))        /* the handlers and the gadget took their time */
     {
         WORD relX = mouseX - window->LeftEdge;
         WORD relY = mouseY - window->TopEdge;
@@ -6009,7 +6232,7 @@ static VOID _intuition_handle_event_class_event(struct IntuitionBase *IntuitionB
     if (dispatch_input_device)
         _input_device_dispatch_event(&input_event);
 
-    if (window)
+    if (_window_is_open(window))
     {
         WORD relX = mouseX - window->LeftEdge;
         WORD relY = mouseY - window->TopEdge;
@@ -6273,7 +6496,22 @@ LONG _intuition_CloseScreen ( register struct IntuitionBase * IntuitionBase __as
     while (g_menu_locking == screen && !_input_device_is_task(FindTask(NULL)))
         WaitTOF();
     /* from here on nobody starts to draw its title (_hold_begin()) */
+    Forbid();
+    _wait_unused(screen);
+    if (screen->FirstWindow)
+    {
+        Permit();
+        return FALSE;
+    }
     LXA_SCREEN_PRIV(screen)->closing = TRUE;
+    if (g_back_later == screen)
+        g_back_later = NULL;
+    if (g_held_screen == screen)
+    {
+        g_held_screen = NULL;
+        g_held_screen_in = FALSE;
+    }
+    Permit();
     lxa_retire_lock(&screen->LayerInfo.Lock);
     ReleaseSemaphore(&screen->LayerInfo.Lock);
 
@@ -6342,12 +6580,6 @@ LONG _intuition_CloseScreen ( register struct IntuitionBase * IntuitionBase __as
     if (!(screen->ViewPort.Modes & VP_HIDE) && IntuitionBase->FirstScreen)
         _intuition_rtg_show_front(IntuitionBase, IntuitionBase->FirstScreen);
 
-    if (g_held_screen == screen)
-    {
-        g_held_screen = NULL;
-        g_held_screen_in = FALSE;
-    }
-
     /* Update active screen if necessary */
     if (IntuitionBase->ActiveScreen == screen)
     {
@@ -6385,6 +6617,28 @@ LONG _intuition_CloseScreen ( register struct IntuitionBase * IntuitionBase __as
     return TRUE;
 }
 
+/* The caller is done with what he has locked of his window, also between
+ * BeginRefresh() and EndRefresh() */
+static VOID _window_give_back(struct Window *window)
+{
+    struct Layer *own[2];
+    struct Requester *rq;
+    WORD i;
+
+    own[0] = window->WLayer;
+    own[1] = window->BorderRPort ? window->BorderRPort->Layer : NULL;
+    for (i = 0; i < 2; i++)
+        if (own[i] && _is_own_lock(&own[i]->Lock))
+        {
+            if (own[i]->Flags & LAYERUPDATING)
+                EndUpdate(own[i], TRUE);
+            _give_back(&own[i]->Lock);
+        }
+    for (rq = window->FirstRequest; rq; rq = rq->OlderRequest)
+        if (rq->ReqLayer)
+            _give_back(&rq->ReqLayer->Lock);
+}
+
 VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __asm("a6"),
                                                         register struct Window * window __asm("a0"))
 {
@@ -6394,6 +6648,8 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
     BOOL was_processing_events;
     struct Window *reactivate = NULL;
     struct Screen *was_on = NULL;       /* the screen that it was active on */
+    struct LxaUse use;
+    WORD ended = 0;
 
     DPRINTF (LOG_DEBUG, "_intuition: CloseWindow() window=0x%08lx\n", (ULONG)window);
 
@@ -6409,20 +6665,27 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
      * waits for locks, and meanwhile the user presses buttons and other tasks
      * open windows, which must not become a child of this one (probes
      * intuition/closechain, menuclose, menuclick).  A handler that closes it is
-     * in input.device's task, where the menus just end. */
+     * in input.device's task, where the menus just end.  Nor does another task
+     * have it in use then (_hold_begin()), and its BOOPSI gadget has ended. */
     Forbid();
-    if (_input_device_is_task(FindTask(NULL)))
+    _window_give_back(window);
+    for (;;)
     {
-        if (g_menu_window == window)
-            _menu_session_end(FALSE, 0, 0);
-    }
-    else
-        while (_user_holds_window(window) || _cg_uses(window))
+        if (_input_device_is_task(FindTask(NULL)))
         {
-            Permit();
-            WaitTOF();
-            Forbid();
+            if (g_menu_window == window)
+                _menu_session_end(FALSE, 0, 0);
         }
+        else if (_user_holds_window(window))
+        {
+            _wait_lending();
+            continue;
+        }
+        if (_used_by_others(window))
+            _wait_unused(window);
+        else if (!g_cg_gad || g_cg_win != window || !_cg_end_for(&ended))
+            break;
+    }
     state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
     if (state)
         state->closing = TRUE;
@@ -6445,6 +6708,10 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
         reactivate = window->Parent;
         IntuitionBase->ActiveWindow = NULL;
     }
+    /* another one was made the active one, but the screen still has the title of
+     * this: who did that finds it closing */
+    else if (window->WScreen->Title == window->ScreenTitle)
+        was_on = window->WScreen;
     if (window->Parent)
         window->Parent->Descendant = window->Descendant;
     if (window->Descendant)
@@ -6534,23 +6801,9 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
 
     _intuition_remove_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
 
-    /* Unlink window from screen's window list */
-    if (window->WScreen)
-    {
-        struct Window **wp = &window->WScreen->FirstWindow;
-
-        Forbid();
-        while (*wp)
-        {
-            if (*wp == window)
-            {
-                *wp = window->NextWindow;
-                break;
-            }
-            wp = &(*wp)->NextWindow;
-        }
-        Permit();
-    }
+    Forbid();
+    _window_unlink(window);
+    Permit();
 
     /* Free ZoomData if we allocated it (via WA_Zoom / ExtData) */
     if (window->ExtData)
@@ -6565,11 +6818,11 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
     _activate_put_off(IntuitionBase);
     if (reactivate && reactivate != window && !IntuitionBase->ActiveWindow && _window_is_open(reactivate))
         _intuition_ActivateWindow(IntuitionBase, reactivate);
-    if (was_on && _hold_begin(was_on, NULL))
+    if (was_on && _hold_begin(&use, was_on, NULL))
     {
         if (!IntuitionBase->ActiveWindow || IntuitionBase->ActiveScreen != was_on)
             _screen_title_changed(was_on, was_on->DefaultTitle);
-        _hold_end(was_on, NULL);
+        _hold_end(&use, was_on, NULL);
     }
 
     g_processing_events = was_processing_events;
@@ -6768,7 +7021,9 @@ VOID _intuition_EndRequest ( register struct IntuitionBase * IntuitionBase __asm
                                                         register struct Requester * requester __asm("a0"),
                                                         register struct Window * window __asm("a1"))
 {
-    struct Requester *curr, *prev = NULL;
+    struct Requester *curr, *prev;
+    struct Gadget *string;
+    WORD ended = 0;
     LONG left, top, width, height;
 
     DPRINTF (LOG_DEBUG, "_intuition: EndRequest() req=0x%08lx win=0x%08lx\n", (ULONG)requester, (ULONG)window);
@@ -6776,17 +7031,24 @@ VOID _intuition_EndRequest ( register struct IntuitionBase * IntuitionBase __asm
     if (!requester || !window) return;
     
     /* Find and unlink */
-    curr = window->FirstRequest;
-    while (curr && curr != requester)
+    Forbid();
+    do
     {
-        prev = curr;
-        curr = curr->OlderRequest;
+        prev = NULL;
+        curr = window->FirstRequest;
+        while (curr && curr != requester)
+        {
+            prev = curr;
+            curr = curr->OlderRequest;
+        }
+        if (!curr) /* Not found */
+        {
+            Permit();
+            return;
+        }
     }
-    
-    if (!curr) return; /* Not found */
+    while (_gadgets_busy(window, requester->ReqGadget, NULL, &string, &ended));
 
-    _gadgets_gone(NULL, requester->ReqGadget, NULL);
-    
     if (prev)
     {
         prev->OlderRequest = requester->OlderRequest;
@@ -6795,7 +7057,10 @@ VOID _intuition_EndRequest ( register struct IntuitionBase * IntuitionBase __asm
     {
         window->FirstRequest = requester->OlderRequest;
     }
-    
+    Permit();
+    if (string)
+        _string_gadget_leave(NULL, NULL, string);
+
     requester->Flags &= ~REQACTIVE;
     requester->OlderRequest = NULL;
     if (window->ReqCount > 0)
@@ -7436,17 +7701,6 @@ static void _handle_sys_gadget_verify(struct Window *window, struct Gadget *gadg
             if (scr && scr->FirstWindow == window && window->NextWindow)
             {
                 /* Window is frontmost and there are others — send to back */
-                struct Window *last;
-
-                /* Unlink from front of list */
-                scr->FirstWindow = window->NextWindow;
-
-                /* Append to end of list */
-                for (last = scr->FirstWindow; last->NextWindow; last = last->NextWindow)
-                    ;
-                last->NextWindow = window;
-                window->NextWindow = NULL;
-
                 _intuition_WindowToBack(IntuitionBase, window);
                 _post_idcmp_message(window, IDCMP_CHANGEWINDOW, CWCODE_DEPTH, 0,
                                     window, window->MouseX, window->MouseY);
@@ -7455,22 +7709,6 @@ static void _handle_sys_gadget_verify(struct Window *window, struct Gadget *gadg
             else if (scr)
             {
                 /* Window is not frontmost — bring to front */
-                struct Window **wp;
-
-                /* Unlink from current position */
-                for (wp = &scr->FirstWindow; *wp; wp = &(*wp)->NextWindow)
-                {
-                    if (*wp == window)
-                    {
-                        *wp = window->NextWindow;
-                        break;
-                    }
-                }
-
-                /* Prepend to front of list */
-                window->NextWindow = scr->FirstWindow;
-                scr->FirstWindow = window;
-
                 _intuition_WindowToFront(IntuitionBase, window);
                 _post_idcmp_message(window, IDCMP_CHANGEWINDOW, CWCODE_DEPTH, 0,
                                     window, window->MouseX, window->MouseY);
@@ -7669,7 +7907,6 @@ static VOID _intuition_clear_window_runtime_state(struct Window *window)
     {
         _set_active_gadget(NULL, NULL);
     }
-    _cg_abort_window(window);
     if (g_held_window == window)
     {
         g_held_gadget = NULL;
@@ -7711,8 +7948,6 @@ static VOID _intuition_clear_screen_runtime_state(struct IntuitionBase *Intuitio
 
     if (IntuitionBase && IntuitionBase->ActiveWindow && IntuitionBase->ActiveWindow->WScreen == screen)
         IntuitionBase->ActiveWindow = NULL;
-    if (g_back_later == screen)
-        g_back_later = NULL;
     _activate_put_off(IntuitionBase);
 }
 
@@ -8562,11 +8797,13 @@ static void _screen_title_changed(struct Screen *screen, UBYTE *title)
 /* its depth gadget was pressed or let go */
 static void _render_screen_depth(struct Screen *screen)
 {
-    if (g_menu_mode || !_hold_begin(screen, NULL))
+    struct LxaUse use;
+
+    if (g_menu_mode || !_hold_begin(&use, screen, NULL))
         return;
     if (!(screen->Flags & SCREENQUIET))
         _render_screen_title_bar(screen);
-    _hold_end(screen, NULL);
+    _hold_end(&use, screen, NULL);
 }
 
 /*
@@ -9275,7 +9512,7 @@ static VOID _string_gadget_begin(struct Gadget *gad)
 }
 
 /* the active string gadget loses the input focus (a click elsewhere) */
-static VOID _string_gadget_leave(struct Window *window, struct Gadget *gad)
+static VOID _string_gadget_leave(struct Window *window, struct Requester *req, struct Gadget *gad)
 {
     if (!gad || (gad->GadgetType & GTYP_GTYPEMASK) != GTYP_STRGADGET)
         return;
@@ -9283,7 +9520,7 @@ static VOID _string_gadget_leave(struct Window *window, struct Gadget *gad)
     _string_update_longint(gad);
     /* the cursor goes; its image is not drawn again (AmigaOS 3.1, probe
      * intuition/imagestate) */
-    _render_gadget_ex(window, NULL, gad, GTYP_STRGADGET, GADGET_NO_IMAGE);
+    _render_gadget_ex(window, req, gad, GTYP_STRGADGET, GADGET_NO_IMAGE);
 }
 
 static struct StringExtend *_string_extend(const struct Gadget *gad)
@@ -9325,8 +9562,8 @@ static struct Hook *_string_edit_hook(const struct Gadget *gad)
 /* A string gadget's edit hook decides about what Intuition planned for a key or
  * a click (SGWork, sghooks.h); the result goes into the gadget.  Returns the
  * SGA_* actions (probe intuition/edithook). */
-static ULONG _string_edit_commit(struct Gadget *gad, struct Window *window, struct SGWork *sg, ULONG cmd,
-                                 struct Hook *hook)
+static ULONG _string_edit_commit(struct Gadget *gad, struct Window *window, struct Requester *req,
+                                 struct SGWork *sg, ULONG cmd, struct Hook *hook)
 {
     struct StringInfo *si = (struct StringInfo *)gad->SpecialInfo;
     WORD i;
@@ -9335,7 +9572,7 @@ static ULONG _string_edit_commit(struct Gadget *gad, struct Window *window, stru
     {
         struct GadgetInfo gi;
 
-        _cg_ginfo(window, NULL, &gi);
+        _cg_ginfo(window, req, &gi);
         sg->GadgetInfo = &gi;
         CallHookPkt(hook, sg, &cmd);
         _cg_ginfo_free(&gi);
@@ -9395,7 +9632,8 @@ static VOID _string_edit_begin(struct Gadget *gad, struct SGWork *sg, struct Inp
 /* A key for a string gadget: changes what it holds.  Returns the SGA_* actions
  * that are left to the caller (SGA_REDISPLAY, SGA_END and what goes with it),
  * and the Code of the gadget's end. */
-static ULONG _string_gadget_edit(struct Gadget *gad, struct Window *window, struct InputEvent *event, UWORD *code)
+static ULONG _string_gadget_edit(struct Gadget *gad, struct Window *window, struct Requester *req,
+                                 struct InputEvent *event, UWORD *code)
 {
     struct StringInfo *si = (struct StringInfo *)gad->SpecialInfo;
     struct Hook *hook = _string_edit_hook(gad);
@@ -9527,14 +9765,14 @@ static ULONG _string_gadget_edit(struct Gadget *gad, struct Window *window, stru
             break;
     }
 
-    _string_edit_commit(gad, window, &sg, SGH_KEY, hook);
+    _string_edit_commit(gad, window, req, &sg, SGH_KEY, hook);
     *code = sg.Code;
     return sg.Actions;
 }
 
 /* A key for the active string gadget.  STRING_ENDS: it is no longer active;
  * STRING_ENDS_REUSE: and the key is anybody's. */
-static WORD _handle_string_gadget_key(struct Gadget *gad, struct Window *window,
+static WORD _handle_string_gadget_key(struct Gadget *gad, struct Window *window, struct Requester *req,
                                       struct InputEvent *event)
 {
     struct StringInfo *si = (struct StringInfo *)gad->SpecialInfo;
@@ -9544,21 +9782,22 @@ static WORD _handle_string_gadget_key(struct Gadget *gad, struct Window *window,
     if (!si || !si->Buffer || (event->ie_Code & IECODE_UP_PREFIX))
         return STRING_STAYS;
 
-    actions = _string_gadget_edit(gad, window, event, &code);
+    actions = _string_gadget_edit(gad, window, req, event, &code);
     if (!(actions & SGA_END))
     {
         if (actions & SGA_REDISPLAY)
-            _intuition_RefreshGList(IntuitionBase, gad, window, NULL, 1);
+            _intuition_RefreshGList(IntuitionBase, gad, window, req, 1);
         return STRING_STAYS;
     }
 
-    _set_active_gadget(NULL, NULL);
-    _string_gadget_leave(window, gad);      /* takes the cursor away */
+    if (g_active_gadget == gad)
+        _set_active_gadget(NULL, NULL);
+    _string_gadget_leave(window, req, gad);     /* takes the cursor away */
     if (gad->Activation & GACT_RELVERIFY)
         _post_idcmp_message(window, IDCMP_GADGETUP, code, event->ie_Qualifier, gad,
                             window->MouseX, window->MouseY);
     if (actions & (SGA_NEXTACTIVE | SGA_PREVACTIVE))
-        _cg_tab_cycle(window, gad, (actions & SGA_PREVACTIVE) != 0);
+        _cg_tab_cycle(window, req, gad, (actions & SGA_PREVACTIVE) != 0);
     return actions & SGA_REUSE ? STRING_ENDS_REUSE : STRING_ENDS;
 }
 
@@ -9645,22 +9884,24 @@ static void _render_window_damage(struct Window *window)
  */
 #define REPAIR_LAYERS 8
 
-void lxa_repair_window(struct Layer *layer)
+struct SignalSemaphore *lxa_repair_window(struct Layer *layer)
 {
     struct Window *window = (struct Window *)layer->Window;
     struct Layer *set[REPAIR_LAYERS], *inner = window->WLayer;
     struct Layer *border = window->BorderRPort ? window->BorderRPort->Layer : NULL;
     struct Requester *req;
+    struct SignalSemaphore *busy;
     struct LXAWindowState *state;
+    struct LxaUse use;
     BOOL notify = layer == inner, updating = FALSE;
     WORD i, n = 0, own;
 
     /* OpenWindow() is not that far yet: it draws all of it */
     state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
     if (!inner || !state)
-        return;
+        return NULL;
     if (state->sizing)
-        return;         /* _post_window_sized() tells the program */
+        return NULL;    /* _post_window_sized() tells the program */
 
     set[n++] = inner;
     if (border && border != inner)
@@ -9671,7 +9912,13 @@ void lxa_repair_window(struct Layer *layer)
             set[n++] = req->ReqLayer;
 
     /* gadgets in all of them are drawn, some lock the layer they are in */
-    lxa_lock_layer_set(set, n);
+    Forbid();
+    busy = lxa_try_layer_set(&window->WScreen->LayerInfo, set, n);
+    if (!busy)
+        _use_begin(&use, NULL, window);
+    Permit();
+    if (busy)
+        return busy;
     for (i = 0; i < own; i++)
         if (set[i]->Flags & LAYERUPDATING)
             updating = TRUE;            /* our own task, in the middle of a refresh */
@@ -9689,6 +9936,9 @@ void lxa_repair_window(struct Layer *layer)
         ReleaseSemaphore(&set[i]->Lock);
     if (notify)
         _notify_window_refresh(window);
+    _use_end(&use);
+    ReleaseSemaphore(&window->WScreen->LayerInfo.Lock);
+    return NULL;
 }
 
 /*
@@ -9696,20 +9946,21 @@ void lxa_repair_window(struct Layer *layer)
  * (probe intuition/barrepair); called from lxa_layers.c for a damaged layer
  * without a window.  While menus are shown the bar is redrawn at their end.
  */
-void lxa_repair_screen_bar(struct Layer *layer)
+struct SignalSemaphore *lxa_repair_screen_bar(struct Layer *layer)
 {
     struct Screen *screen;
 
     if (!IntuitionBase || g_menu_mode)
-        return;
+        return NULL;
     Forbid();
     for (screen = IntuitionBase->FirstScreen; screen; screen = screen->NextScreen)
         if (screen->BarLayer == layer)
             break;
     Permit();
     if (!screen)
-        return;
-    LockLayer(0, layer);
+        return NULL;
+    if (!AttemptSemaphore(&layer->Lock))
+        return &layer->Lock;
     if (BeginUpdate(layer))
     {
         _render_screen_title_bar(screen);
@@ -9719,6 +9970,7 @@ void lxa_repair_screen_bar(struct Layer *layer)
     else
         EndUpdate(layer, FALSE);
     UnlockLayer(layer);
+    return NULL;
 }
 
 /*
@@ -9738,6 +9990,7 @@ LONG lxa_force_full_redraw_all(void)
     if (!IntuitionBase)
         return 0;
 
+    Forbid();
     for (screen = IntuitionBase->FirstScreen; screen; screen = screen->NextScreen)
     {
         for (window = screen->FirstWindow; window; window = window->NextWindow)
@@ -9746,6 +9999,7 @@ LONG lxa_force_full_redraw_all(void)
             count++;
         }
     }
+    Permit();
 
     DPRINTF(LOG_DEBUG, "_intuition: lxa_force_full_redraw_all() notified %ld windows\n", count);
     return count;
@@ -9970,7 +10224,6 @@ static BOOL _post_idcmp_message(struct Window *window, ULONG class, UWORD code,
  *  - the termination code lives on between sessions: classes that do not
  *    set it leave the code of an earlier gadget in GADGETUP.
  */
-static struct Window *g_cg_win;
 static struct Requester *g_cg_req;
 static ULONG g_cg_term;
 
@@ -10044,22 +10297,35 @@ static BOOL _cg_hit(struct Window *window, struct Gadget *gad, WORD relX, WORD r
     return r == GMR_GADGETHIT;
 }
 
-static void _cg_goinactive(BOOL abort)
+/* GM_GOINACTIVE: the active BOOPSI gadget ends, if there is one */
+static VOID _cg_end(BOOL abort)
 {
-    struct Gadget *gad = g_cg_gad;
-    struct Window *window = g_cg_win;
+    struct Gadget *gad;
+    struct Window *window;
+    struct Requester *req;
     struct GadgetInfo gi;
     struct gpGoInactive gpgi;
+    struct LxaUse use;
+    BOOL open;
 
+    Forbid();
+    gad = g_cg_gad;
     if (!gad)
+    {
+        Permit();
         return;
+    }
+    window = g_cg_win;
+    req = g_cg_req;
     g_cg_gad = NULL;
-    gad->Activation &= ~GACT_ACTIVEGADGET;
     g_cg_win = NULL;
     g_cg_req = NULL;
-    if (!window)
-        return;     /* (never held then) */
-    _cg_ginfo(window, NULL, &gi);
+    gad->Activation &= ~GACT_ACTIVEGADGET;
+    open = _use_begin(&use, NULL, window);
+    Permit();
+    if (!open)
+        return;
+    _cg_ginfo(window, req, &gi);
     gpgi.MethodID = GM_GOINACTIVE;
     gpgi.gpgi_GInfo = &gi;
     gpgi.gpgi_Abort = abort ? 1 : 0;
@@ -10067,19 +10333,7 @@ static void _cg_goinactive(BOOL abort)
     _cg_ginfo_free(&gi);
     if (g_held_gadget == gad)
         g_held_gadget = NULL;
-}
-
-/* the window or the gadget goes away while the gadget is active */
-static void _cg_abort_window(struct Window *window)
-{
-    if (g_cg_gad && (!window || g_cg_win == window))
-        _cg_goinactive(TRUE);
-}
-
-static void _cg_abort_gadget(struct Gadget *gad)
-{
-    if (g_cg_gad && g_cg_gad == gad)
-        _cg_goinactive(TRUE);
+    _use_end(&use);
 }
 
 LONG _intuition_ActivateGadget(register struct IntuitionBase *IntuitionBase __asm("a6"),
@@ -10088,13 +10342,13 @@ LONG _intuition_ActivateGadget(register struct IntuitionBase *IntuitionBase __as
                                register struct Requester *requester __asm("a2"));
 
 /* GMR_NEXTACTIVE/GMR_PREVACTIVE: the next (previous) GFLG_TABCYCLE gadget
- * of the window, wrapping around */
-static void _cg_tab_cycle(struct Window *window, struct Gadget *from, BOOL prev)
+ * of the window or requester, wrapping around */
+static void _cg_tab_cycle(struct Window *window, struct Requester *req, struct Gadget *from, BOOL prev)
 {
     struct Gadget *g, *first = NULL, *last = NULL, *before = NULL, *after = NULL;
     BOOL seen = FALSE;
 
-    for (g = window->FirstGadget; g; g = g->NextGadget)
+    for (g = req ? req->ReqGadget : window->FirstGadget; g; g = g->NextGadget)
     {
         if (g == from)
         {
@@ -10113,31 +10367,32 @@ static void _cg_tab_cycle(struct Window *window, struct Gadget *from, BOOL prev)
     }
     g = prev ? (before ? before : last) : (after ? after : first);
     if (g)
-        _intuition_ActivateGadget(IntuitionBase, g, window, NULL);
+        _intuition_ActivateGadget(IntuitionBase, g, window, req);
 }
 
-/* a GM_GOACTIVE/GM_HANDLEINPUT result: TRUE when the event is used up */
-static BOOL _cg_result(ULONG r, UWORD qualifier)
+/* a GM_GOACTIVE/GM_HANDLEINPUT result: TRUE when the event is used up.  The
+ * caller has the window in use. */
+static BOOL _cg_result(struct Window *window, struct Requester *req, struct Gadget *gad, ULONG r, UWORD qualifier)
 {
-    struct Gadget *gad = g_cg_gad;
-    struct Window *window = g_cg_win;
-
     if (!(r & (GMR_NOREUSE | GMR_REUSE | GMR_NEXTACTIVE | GMR_PREVACTIVE)))
         return TRUE;
+    if (g_cg_gad != gad)        /* another task has ended it meanwhile */
+        return (r & GMR_REUSE) ? FALSE : TRUE;
     /* GADGETUP comes before GM_GOINACTIVE: a class's final notification
      * from GM_GOINACTIVE follows it (gradientslider, interactive-gadclass_input) */
-    if (window && (r & GMR_VERIFY) && (gad->Activation & GACT_RELVERIFY))
+    if ((r & GMR_VERIFY) && (gad->Activation & GACT_RELVERIFY))
         _post_idcmp_message(window, IDCMP_GADGETUP, (UWORD)g_cg_term, qualifier, gad,
                             window->MouseX, window->MouseY);
-    _cg_goinactive(FALSE);
-    if (window && (r & (GMR_NEXTACTIVE | GMR_PREVACTIVE)))
-        _cg_tab_cycle(window, gad, (r & GMR_PREVACTIVE) != 0);
+    _cg_end(FALSE);
+    if (r & (GMR_NEXTACTIVE | GMR_PREVACTIVE))
+        _cg_tab_cycle(window, req, gad, (r & GMR_PREVACTIVE) != 0);
     return (r & GMR_REUSE) ? FALSE : TRUE;
 }
 
 /* SELECTDOWN on gadget gad (found by _find_gadget_at_pos, so GM_HITTEST
  * said yes) or ActivateGadget() (ie NULL): GM_GOACTIVE.  FALSE when gad is
- * not a custom gadget lxa should drive this way. */
+ * not a custom gadget lxa should drive this way.  The caller has the window in
+ * use. */
 static BOOL _cg_goactive(struct Window *window, struct Requester *req, struct Gadget *gad,
                          struct InputEvent *ie, WORD mouseX, WORD mouseY)
 {
@@ -10147,12 +10402,13 @@ static BOOL _cg_goactive(struct Window *window, struct Requester *req, struct Ga
 
     if (!window || !_cg_wants_input(gad))
         return FALSE;
-    if (g_cg_gad)
-        _cg_goinactive(TRUE);
+    _cg_end(TRUE);
+    Forbid();
     g_cg_gad = gad;
     gad->Activation |= GACT_ACTIVEGADGET;
     g_cg_win = window;
     g_cg_req = req;
+    Permit();
     /* GADGETDOWN comes before GM_GOACTIVE's notifications (colorwheel) */
     if (gad->Activation & GACT_IMMEDIATE)
         _post_idcmp_message(window, IDCMP_GADGETDOWN, 0, ie ? ie->ie_Qualifier : 0, gad,
@@ -10164,13 +10420,9 @@ static BOOL _cg_goactive(struct Window *window, struct Requester *req, struct Ga
     gpi.gpi_Termination = (LONG *)&g_cg_term;
     _cg_mouse(window, req, gad, mouseX, mouseY, &gpi.gpi_Mouse.X, &gpi.gpi_Mouse.Y);
     gpi.gpi_TabletData = NULL;
-    if (_input_device_is_task(FindTask(NULL)))
-        g_cg_busy = window;
     _custom_gadget_call(gad, (Msg)&gpi, &r);
-    if (_input_device_is_task(FindTask(NULL)))
-        g_cg_busy = NULL;
     _cg_ginfo_free(&gi);
-    _cg_result(r, ie ? ie->ie_Qualifier : 0);
+    _cg_result(window, req, gad, r, ie ? ie->ie_Qualifier : 0);
     return TRUE;
 }
 
@@ -10180,39 +10432,54 @@ static BOOL _cg_handleinput(struct InputEvent *ie, WORD mouseX, WORD mouseY)
 {
     struct GadgetInfo gi;
     struct gpInput gpi;
-    struct Gadget *gad = g_cg_gad;
-    struct Window *window = g_cg_win;
+    struct Gadget *gad;
+    struct Window *window;
+    struct Requester *req;
+    struct LxaUse use;
     ULONG r = GMR_NOREUSE;
+    BOOL used;
 
-    if (!gad || !window)
+    Forbid();
+    gad = g_cg_gad;
+    window = g_cg_win;
+    req = g_cg_req;
+    used = gad && _use_begin(&use, NULL, window);
+    Permit();
+    if (!used)
         return FALSE;
-    _cg_ginfo(window, g_cg_req, &gi);
+    _cg_ginfo(window, req, &gi);
     gpi.MethodID = GM_HANDLEINPUT;
     gpi.gpi_GInfo = &gi;
     gpi.gpi_IEvent = ie;
     gpi.gpi_Termination = (LONG *)&g_cg_term;
-    _cg_mouse(window, g_cg_req, gad, mouseX, mouseY, &gpi.gpi_Mouse.X, &gpi.gpi_Mouse.Y);
+    _cg_mouse(window, req, gad, mouseX, mouseY, &gpi.gpi_Mouse.X, &gpi.gpi_Mouse.Y);
     gpi.gpi_TabletData = NULL;
-    if (_input_device_is_task(FindTask(NULL)))
-        g_cg_busy = window;
     _custom_gadget_call(gad, (Msg)&gpi, &r);
-    if (_input_device_is_task(FindTask(NULL)))
-        g_cg_busy = NULL;
     _cg_ginfo_free(&gi);
-    return _cg_result(r, ie->ie_Qualifier);
+    used = _cg_result(window, req, gad, r, ie->ie_Qualifier);
+    _use_end(&use);
+    return used;
 }
 
 /* the 10 Hz timer event for the active custom gadget */
 static void _cg_timer(void)
 {
     struct InputEvent ie;
+    WORD x = 0, y = 0;
 
+    Forbid();
+    if (g_cg_win)
+    {
+        x = g_cg_win->WScreen->MouseX;
+        y = g_cg_win->WScreen->MouseY;
+    }
+    Permit();
     if (!g_cg_gad || !IntuitionBase || g_menu_mode)
         return;
     memset(&ie, 0, sizeof(ie));
     ie.ie_Class = IECLASS_TIMER;
     ie.ie_Qualifier = g_current_qualifier;
-    _cg_handleinput(&ie, g_cg_win->WScreen->MouseX, g_cg_win->WScreen->MouseY);
+    _cg_handleinput(&ie, x, y);
 }
 
 VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
@@ -10445,6 +10712,7 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
                 input_event.ie_Code = IECODE_NEWACTIVE;
                 _input_device_dispatch_event(&input_event);
 
+                Forbid();
                 if (_window_is_open(window))
                 {
                     WORD relX = mouseX - window->LeftEdge;
@@ -10452,6 +10720,7 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
                     _post_idcmp_message(window, IDCMP_CLOSEWINDOW, 0, 
                                        0, window, relX, relY);
                 }
+                Permit();
                 break;
             }
             
@@ -10459,6 +10728,7 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
             {
                 /* System quit requested - post close to all windows on ALL screens */
                 struct Screen *qs;
+                Forbid();
                 if (IntuitionBase)
                 {
                     for (qs = IntuitionBase->FirstScreen; qs; qs = qs->NextScreen)
@@ -10470,6 +10740,7 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
                         }
                     }
                 }
+                Permit();
                 break;
             }
         }
@@ -10540,7 +10811,10 @@ VOID _intuition_InputTaskWork(BOOL tick)
         _cg_timer();
     if (tick)
     {
-        struct Window *win = IntuitionBase->ActiveWindow;
+        struct Window *win;
+
+        Forbid();
+        win = IntuitionBase->ActiveWindow;
 
         if (win && _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, win))
         {
@@ -10553,6 +10827,7 @@ VOID _intuition_InputTaskWork(BOOL tick)
                     win->Flags |= WFLG_WINDOWTICKED;
             }
         }
+        Permit();
     }
 }
 
@@ -11594,7 +11869,7 @@ static void _free_sys_gadget(struct Gadget *gad)
 
 /* one that _create_sys_gadget() made, also when the program has cleared its type
  * to use it for itself (probe intuition/ownsysgad) */
-static BOOL _is_sys_gadget(const struct Gadget *gad)
+static NOINLINE BOOL _is_sys_gadget(const struct Gadget *gad)
 {
     return gad && (gad->GadgetType & GTYP_GTYPEMASK) == GTYP_CUSTOMGADGET &&
            gad->MutualExclude == (ULONG)&g_sysgadget_hook;
@@ -13389,42 +13664,20 @@ VOID _intuition_WindowToBack ( register struct IntuitionBase * IntuitionBase __a
 {
     BOOL rootless_mode;
     struct Window **link;
-    struct Window *tail;
 
     DPRINTF (LOG_DEBUG, "_intuition: WindowToBack() window=0x%08lx\n", (ULONG)window);
     
     if (!window) return;
 
-    if (window->WScreen && window->WScreen->FirstWindow != window)
+    Forbid();
+    if (_window_unlink(window))
     {
-        link = &window->WScreen->FirstWindow;
-        while (*link && *link != window)
-            link = &(*link)->NextWindow;
-
-        if (*link == window)
-        {
-            *link = window->NextWindow;
-            tail = window->WScreen->FirstWindow;
-            while (tail && tail->NextWindow)
-                tail = tail->NextWindow;
-
-            if (tail)
-                tail->NextWindow = window;
-            else
-                window->WScreen->FirstWindow = window;
-
-            window->NextWindow = NULL;
-        }
-    }
-    else if (window->WScreen && window->NextWindow)
-    {
-        window->WScreen->FirstWindow = window->NextWindow;
-        tail = window->WScreen->FirstWindow;
-        while (tail->NextWindow)
-            tail = tail->NextWindow;
-        tail->NextWindow = window;
+        for (link = &window->WScreen->FirstWindow; *link; link = &(*link)->NextWindow)
+            ;
+        *link = window;
         window->NextWindow = NULL;
     }
+    Permit();
 
     /* Update internal structures */
     if (window->WLayer && LayersBase)
@@ -13455,25 +13708,18 @@ VOID _intuition_WindowToFront ( register struct IntuitionBase * IntuitionBase __
                                                         register struct Window * window __asm("a0"))
 {
     BOOL rootless_mode;
-    struct Window **link;
 
     DPRINTF (LOG_DEBUG, "_intuition: WindowToFront() window=0x%08lx\n", (ULONG)window);
     
     if (!window) return;
 
-    if (window->WScreen && window->WScreen->FirstWindow != window)
+    Forbid();
+    if (_window_unlink(window))
     {
-        link = &window->WScreen->FirstWindow;
-        while (*link && *link != window)
-            link = &(*link)->NextWindow;
-
-        if (*link == window)
-        {
-            *link = window->NextWindow;
-            window->NextWindow = window->WScreen->FirstWindow;
-            window->WScreen->FirstWindow = window;
-        }
+        window->NextWindow = window->WScreen->FirstWindow;
+        window->WScreen->FirstWindow = window;
     }
+    Permit();
 
     /* Update internal structures */
     if (window->WLayer && LayersBase)
@@ -14284,14 +14530,38 @@ static void _render_gadget_as(struct Window *window, struct Requester *req, stru
                                               GADGET_NO_IMAGE : GADGET_ALL);
 }
 
-/* Helper to render a single gadget; what: GADGET_... */
+/* Render a single gadget; what: GADGET_...  Its layer is locked, also for
+ * GM_RENDER, and it is not removed meanwhile (AmigaOS 3.1, probes
+ * intuition/gadlocks, gadbusy). */
 static void _render_gadget_ex(struct Window *window, struct Requester *req, struct Gadget *gad, UWORD kind, UBYTE what)
+{
+    struct Layer *layer;
+    struct LxaUse use;
+
+    if (!window || !gad || !window->RPort)
+        return;
+    if ((window->Flags & WFLG_GIMMEZEROZERO) && window->BorderRPort &&
+        (gad->GadgetType & (GTYP_GZZGADGET | GTYP_SYSGADGET)))
+        layer = window->BorderRPort->Layer;
+    else
+        layer = window->RPort->Layer;
+    if (req && req->ReqLayer && kind != GTYP_CUSTOMGADGET)
+        layer = req->ReqLayer;
+    if (layer)
+        LockLayerRom(layer);
+    _use_add(&use, window);
+    _render_gadget_locked(window, req, gad, kind, what);
+    _use_end(&use);
+    if (layer)
+        UnlockLayerRom(layer);
+}
+
+static void _render_gadget_locked(struct Window *window, struct Requester *req, struct Gadget *gad, UWORD kind,
+                                  UBYTE what)
 {
     struct RastPort *rp, own;
     LONG left, top, width, height;
     
-    if (!window || !gad || !window->RPort) return;
-
     if (_is_sys_gadget(gad))
     {
         _render_sys_gadget(window, gad);
@@ -14940,6 +15210,7 @@ UWORD _intuition_AddGList ( register struct IntuitionBase * IntuitionBase __asm(
             remaining--;
     }
 
+    Forbid();
     insert_link = &window->FirstGadget;
     actual_position = 0;
 
@@ -14963,6 +15234,7 @@ UWORD _intuition_AddGList ( register struct IntuitionBase * IntuitionBase __asm(
     scan = *insert_link;
     *insert_link = gadget;
     last->NextGadget = scan;
+    Permit();
 
     {
         struct Gadget *init = gadget;
@@ -14992,8 +15264,8 @@ UWORD _intuition_RemoveGList ( register struct IntuitionBase * IntuitionBase __a
                                                         register WORD numGad __asm("d0"))
 {
     struct Gadget **link;
-    struct Gadget *last;
-    WORD remaining;
+    struct Gadget *last, *string;
+    WORD remaining, ended = 0;
     UWORD position;
 
     DPRINTF (LOG_DEBUG, "_intuition: RemoveGList() window=0x%08lx gadget=0x%08lx numGad=%d\n",
@@ -15002,9 +15274,9 @@ UWORD _intuition_RemoveGList ( register struct IntuitionBase * IntuitionBase __a
     if (!remPtr || !gadget || numGad == 0)
         return (UWORD)-1;
 
+    Forbid();
     for (;;)
     {
-        Forbid();
         link = &remPtr->FirstGadget;
         position = 0;
         while (*link && *link != gadget)
@@ -15030,16 +15302,16 @@ UWORD _intuition_RemoveGList ( register struct IntuitionBase * IntuitionBase __a
 
         /* the user is let finish with a gadget he holds (AmigaOS 3.1, probe
          * intuition/gadheld) */
-        if (!_gadget_in_list(g_held_gadget, gadget, last) || _input_device_is_task(FindTask(NULL)))
+        if (_gadget_in_list(g_held_gadget, gadget, last) && !_input_device_is_task(FindTask(NULL)))
+            _wait_lending();
+        else if (!_gadgets_busy(remPtr, gadget, last, &string, &ended))
             break;
-        Permit();
-        WaitTOF();
     }
 
     *link = last->NextGadget;
     Permit();
-
-    _gadgets_gone(remPtr, gadget, last);
+    if (string)
+        _string_gadget_leave(remPtr, NULL, string);
 
     return position;
 }
@@ -15050,6 +15322,7 @@ VOID _intuition_ActivateWindow ( register struct IntuitionBase * IntuitionBase _
     DPRINTF (LOG_DEBUG, "_intuition: ActivateWindow() window=0x%08lx\n", (ULONG)window);
 
     struct Window *prevActive;
+    struct LxaUse use;
     BOOL active;
 
     /* AmigaOS 3.1 reference (probe intuition/activate): activating the
@@ -15072,7 +15345,7 @@ VOID _intuition_ActivateWindow ( register struct IntuitionBase * IntuitionBase _
     _draw_deactivated(prevActive, IntuitionBase->ActiveScreen);
 
     /* it may be another task's (CloseWindow() of the active one) */
-    if (_hold_begin(NULL, window))
+    if (_hold_begin(&use, NULL, window))
     {
         /* the state the last menu session left in the strip goes (probe
          * intuition/menuflags) */
@@ -15083,7 +15356,7 @@ VOID _intuition_ActivateWindow ( register struct IntuitionBase * IntuitionBase _
         /* Re-render frame to show active title bar colors */
         _render_window_frame_ex(window, LXA_GADGETS_BORDER);
         _screen_title_changed(window->WScreen, window->ScreenTitle);
-        _hold_end(NULL, window);
+        _hold_end(&use, NULL, window);
     }
 }
 
@@ -15098,10 +15371,8 @@ VOID _intuition_RefreshWindowFrame ( register struct IntuitionBase * IntuitionBa
     }
 }
 
-LONG _intuition_ActivateGadget ( register struct IntuitionBase * IntuitionBase __asm("a6"),
-                                                        register struct Gadget * gadget __asm("a0"),
-                                                        register struct Window * window __asm("a1"),
-                                                        register struct Requester * requester __asm("a2"))
+/* the caller has the window in use */
+static LONG _activate_gadget(struct Gadget *gadget, struct Window *window, struct Requester *requester)
 {
     UWORD gadget_type;
     BOOL already;
@@ -15130,35 +15401,35 @@ LONG _intuition_ActivateGadget ( register struct IntuitionBase * IntuitionBase _
     if ((window && window != IntuitionBase->ActiveWindow) || _user_holds())
         return FALSE;
 
+    /* only one is active: the other one ends */
+    already = g_active_gadget == gadget;
+    if (!already)
+        _active_gadget_end();
+
     /* a BOOPSI gadget becomes the active gadget with GM_GOACTIVE (no
-     * input event); another active custom gadget is aborted first */
+     * input event) */
     if (window && _cg_wants_input(gadget))
     {
-        if (g_active_gadget && (g_active_gadget->GadgetType & GTYP_GTYPEMASK) == GTYP_STRGADGET)
-        {
-            _string_gadget_leave(g_active_window, g_active_gadget);
-            _set_active_gadget(NULL, NULL);
-        }
+        /* ... unless the window or the user went on meanwhile */
+        if (window != IntuitionBase->ActiveWindow || _user_holds())
+            return FALSE;
         _cg_goactive(window, requester, gadget, NULL, window->WScreen->MouseX, window->WScreen->MouseY);
         return g_cg_gad == gadget;
     }
-    _cg_abort_window(NULL);
-    
+
     /* Per RKRM, ActivateGadget() is primarily used for string gadgets.
      * It makes the gadget the active input gadget so it receives keyboard input.
-     * If there's already an active gadget, deactivate it first.
      */
-    
-    /* Deactivate previous active gadget if any */
-    if (g_active_gadget && g_active_gadget != gadget)
+    Forbid();
+    if ((window && window != IntuitionBase->ActiveWindow) || _user_holds())
     {
-        g_active_gadget->Flags &= ~GFLG_SELECTED;
+        Permit();
+        return FALSE;
     }
-    
-    /* Set the new active gadget */
-    already = g_active_gadget == gadget;
     _set_active_gadget(gadget, window);
-    
+    g_active_req = requester;
+    Permit();
+
     if (!already && window && (gadget->Activation & GACT_IMMEDIATE))
         _post_idcmp_message(window, IDCMP_GADGETDOWN, 0, 0, gadget, window->MouseX, window->MouseY);
     
@@ -15187,6 +15458,22 @@ LONG _intuition_ActivateGadget ( register struct IntuitionBase * IntuitionBase _
     }
 
     return TRUE;
+}
+
+LONG _intuition_ActivateGadget ( register struct IntuitionBase * IntuitionBase __asm("a6"),
+                                                        register struct Gadget * gadget __asm("a0"),
+                                                        register struct Window * window __asm("a1"),
+                                                        register struct Requester * requester __asm("a2"))
+{
+    struct LxaUse use;
+    LONG ok;
+
+    if (window && !_use_begin(&use, NULL, window))
+        return FALSE;
+    ok = _activate_gadget(gadget, window, requester);
+    if (window)
+        _use_end(&use);
+    return ok;
 }
 
 /* a single gadget that is drawn already: only its knob, where it was and where it
@@ -15275,13 +15562,12 @@ VOID _intuition_MoveWindowInFrontOf ( register struct IntuitionBase * IntuitionB
     if (window == behindWindow || behindWindow->WScreen != window->WScreen)
         return;
 
-    link = &window->WScreen->FirstWindow;
-    while (*link && *link != window)
-        link = &(*link)->NextWindow;
-    if (*link != window)
+    Forbid();
+    if (!_window_unlink(window))
+    {
+        Permit();
         return;
-
-    *link = window->NextWindow;
+    }
 
     link = &window->WScreen->FirstWindow;
     while (*link && *link != behindWindow)
@@ -15289,6 +15575,7 @@ VOID _intuition_MoveWindowInFrontOf ( register struct IntuitionBase * IntuitionB
 
     window->NextWindow = *link;
     *link = window;
+    Permit();
 
     if (window->WLayer && behindWindow->WLayer && LayersBase)
     {

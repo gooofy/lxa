@@ -146,34 +146,65 @@ ULONG __g_lxa_layers_ExtFuncLib(void)
  * ======================================================================== */
 
 /*
- * What changes the arrangement rebuilds the ClipRects of every layer, so it
+ * Several locks are needed, and `busy' is another task's.  Called in Forbid() with
+ * none of them locked but `*waited', the one this waited for before: that was kept
+ * until everything had been tried again, for given back at once it would go from
+ * one waiting task to the next and never be free.  Two tasks that get in each
+ * other's way like this start afresh with the next frame.
+ */
+void lxa_wait_for_lock(struct SignalSemaphore *busy, struct SignalSemaphore **waited)
+{
+    if (*waited)
+    {
+        ReleaseSemaphore(*waited);
+        *waited = NULL;
+        Permit();
+        WaitTOF();
+        Forbid();
+        return;
+    }
+    ObtainSemaphore(busy);
+    *waited = busy;
+}
+
+/*
+ * A change of the layers: Layer_Info and every layer are locked.  The change
  * waits for every layer, as on AmigaOS 3.1 (probe layers/oplocks): a task that
  * draws between BeginUpdate() and EndUpdate() keeps its ClipRects.
- * While it waits for a layer it holds none of the others.  The holder may have
- * to draw in one of them before it lets go: the program that refreshes one
- * window and writes to the console in another while the user drags the first.
- * A layer that joins or leaves the list in between is the caller's.
+ * While it waits for one of the locks it has none of the others, not even
+ * Layer_Info: the holder may have to draw in another layer before it lets go,
+ * or open or close a window (the program that refreshes one window and writes to
+ * the console in another while the user drags the first).  The layer may be
+ * deleted meanwhile: DeleteLayer() lets everybody through who waits for it.
  */
+static struct SignalSemaphore *TryArrangement(struct Layer_Info *li)
+{
+    struct Layer *l, *u;
+
+    if (!AttemptSemaphore(&li->Lock))
+        return &li->Lock;
+    for (l = li->top_layer; l && AttemptSemaphore(&l->Lock); l = l->back)
+        ;
+    if (!l)
+        return NULL;
+    for (u = li->top_layer; u != l; u = u->back)
+        ReleaseSemaphore(&u->Lock);
+    ReleaseSemaphore(&li->Lock);
+    return &l->Lock;
+}
+
 static void LockArrangement(struct Layer_Info *li)
 {
-    struct Layer *l, *u, *waited = NULL;
+    struct SignalSemaphore *busy, *waited = NULL;
 
-    ObtainSemaphore(&li->Lock);         /* from here on the list stays */
-    for (;;)
+    Forbid();
+    while ((busy = TryArrangement(li)))
     {
-        for (l = li->top_layer; l; l = l->back)
-            if (l != waited && !AttemptSemaphore(&l->Lock))
-                break;
-        if (!l)
-            return;
-        for (u = li->top_layer; u != l; u = u->back)
-            if (u != waited)
-                ReleaseSemaphore(&u->Lock);
-        if (waited)
-            ReleaseSemaphore(&waited->Lock);
-        waited = l;
-        ObtainSemaphore(&l->Lock);
+        lxa_wait_for_lock(busy, &waited);
     }
+    if (waited)
+        ReleaseSemaphore(waited);
+    Permit();
 }
 
 static void UnlockArrangement(struct Layer_Info *li)
@@ -185,31 +216,11 @@ static void UnlockArrangement(struct Layer_Info *li)
     ReleaseSemaphore(&li->Lock);
 }
 
-/*
- * LockLayers() for Intuition's menus: input.device's task must get out of every
- * wait, so while it waits for a layer it has not even Layer_Info; the holder may
- * open or close a window before it lets go.  The layer may be deleted meanwhile:
- * DeleteLayer() lets everybody through who waits for it.
- */
+/* LockLayers() for Intuition's menus: input.device's task must get out of every
+ * wait, so it has no lock while it waits for one */
 void lxa_lock_layers(struct Layer_Info *li)
 {
-    struct Layer *l, *u;
-
-    for (;;)
-    {
-        ObtainSemaphore(&li->Lock);
-        for (l = li->top_layer; l && AttemptSemaphore(&l->Lock); l = l->back)
-            ;
-        if (!l)
-            break;
-        for (u = li->top_layer; u != l; u = u->back)
-            ReleaseSemaphore(&u->Lock);
-        Forbid();                       /* it stays until this task is in its queue */
-        ReleaseSemaphore(&li->Lock);
-        ObtainSemaphore(&l->Lock);
-        ReleaseSemaphore(&l->Lock);
-        Permit();
-    }
+    LockArrangement(li);
     li->LockLayersCount++;
 }
 
@@ -258,38 +269,40 @@ struct SignalSemaphore *lxa_try_layer_set(struct Layer_Info *li, struct Layer **
 }
 
 /*
- * The same for a few layers.  The caller has locked Layer_Info, so they stay;
- * while it waits for one it holds none of the others.
+ * A few locks.  While this waits for one it has none of the others.  exists: tells
+ * whether one is still there, it is passed over otherwise; NULL: they cannot go away.
  */
-void lxa_lock_layer_set(struct Layer **set, WORD n)
+void lxa_lock_set(struct SignalSemaphore **set, WORD n, BOOL (*exists)(const struct SignalSemaphore *))
 {
-    WORD i, k, waited = -1;
+    struct SignalSemaphore *busy, *waited = NULL;
+    WORD i;
 
-    for (;;)
+    Forbid();
+    for (i = 0; i < n; i++)
     {
-        for (i = 0; i < n; i++)
-            if (i != waited && !AttemptSemaphore(&set[i]->Lock))
-                break;
-        if (i == n)
-            return;
-        for (k = 0; k < i; k++)
-            if (k != waited)
-                ReleaseSemaphore(&set[k]->Lock);
-        if (waited >= 0)
-            ReleaseSemaphore(&set[waited]->Lock);
-        waited = i;
-        ObtainSemaphore(&set[i]->Lock);
+        if ((exists && !exists(set[i])) || AttemptSemaphore(set[i]))
+            continue;
+        busy = set[i];
+        while (--i >= 0)
+            if (!exists || exists(set[i]))
+                ReleaseSemaphore(set[i]);
+        lxa_wait_for_lock(busy, &waited);       /* i is -1: from the first again */
     }
+    if (waited)
+        ReleaseSemaphore(waited);
+    Permit();
 }
 
 /*
  * Intuition repairs the layers whose damage grew and tells the programs, with
- * Layer_Info locked: until it is done no layer goes away, and CloseWindow()
- * takes the window off its layers under the same lock.  Each step starts from
- * the front again, for what a gadget class does while it draws.
+ * Layer_Info locked: CloseWindow() takes the window off its layers under the same
+ * lock.  When a layer is another task's, that is waited for without Layer_Info,
+ * which its holder may need to get on.  Each step starts from the front again: for
+ * that, and for what a gadget class does while it draws.
  */
 static void RepairDamage(struct Layer_Info *li)
 {
+    struct SignalSemaphore *busy;
     struct Layer *l;
 
     for (;;)
@@ -299,10 +312,17 @@ static void RepairDamage(struct Layer_Info *li)
         if (!l)
             return;
         LXA_LAYER_GREW(l) = FALSE;
-        if (l->Window)
-            lxa_repair_window(l);
-        else
-            lxa_repair_screen_bar(l);
+        busy = l->Window ? lxa_repair_window(l) : lxa_repair_screen_bar(l);
+        if (busy)
+        {
+            LXA_LAYER_GREW(l) = TRUE;
+            Forbid();                   /* it stays until this task is in its queue */
+            ReleaseSemaphore(&li->Lock);
+            ObtainSemaphore(busy);
+            ReleaseSemaphore(busy);
+            Permit();
+            ObtainSemaphore(&li->Lock);
+        }
     }
 }
 
@@ -2660,7 +2680,14 @@ static LONG _layers_MoveLayerInFrontOf ( register struct LayersBase *LayersBase 
 
     LockArrangement(li);
 
-    target = other_layer;
+    /* another task's window may have been closed while this waited */
+    for (target = li->top_layer; target && target != other_layer; target = target->back)
+        ;
+    if (!target)
+    {
+        UnlockArrangement(li);
+        return FALSE;
+    }
     if (!IsBackdropLayer(layer_to_move) && IsBackdropLayer(other_layer))
         target = FindFrontmostBackdrop(li);
 
