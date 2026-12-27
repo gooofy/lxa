@@ -175,6 +175,8 @@ struct LXAWindowState {
     WORD zip_box[4];              /* ZipWindow() alternate box (no WA_Zoom) */
     BOOL zip_valid;
     WORD title_width;             /* pixels of the title bar the title was drawn on last */
+    struct IntuiMessage *verify;  /* its IDCMP_MENUVERIFY that has no answer yet */
+    BOOL menu_waits;              /* it was told MENUWAITING and will hear when the menus close */
     BOOL sizing;                  /* the window itself is being sized, which draws all of it */
     struct List console_units;          /* input ports of the console.device units on the window */
     struct MsgPort *console_port;       /* the one that gets the input: the unit opened last */
@@ -341,6 +343,16 @@ static ULONG _idcmp_update_payload_size(APTR payload)
     return 0;
 }
 
+/*
+ * The menu button is down, and windows with IDCMP_MENUVERIFY are asked before
+ * the menus open: the active one (MENUHOT), which can refuse, then all others
+ * (MENUWAITING).  Input goes on meanwhile (probe intuition/menuverify).
+ */
+enum { VERIFY_NONE, VERIFY_HOT, VERIFY_WAITING, VERIFY_CANCELLED };
+static UBYTE g_verify_stage;
+static struct Window *g_verify_window;
+static BOOL g_verify_menus;             /* the button was pressed on the window's own screen */
+
 static VOID _dispose_idcmp_message(struct IntuiMessage *msg)
 {
     struct LXAWindowState *state;
@@ -362,6 +374,17 @@ static VOID _dispose_idcmp_message(struct IntuiMessage *msg)
      * sent until Intuition reaps its reply (tests/probes/intuition/ticks). */
     if (msg->Class == IDCMP_INTUITICKS && msg->IDCMPWindow)
         msg->IDCMPWindow->Flags &= ~WFLG_WINDOWTICKED;
+
+    if (msg->Class == IDCMP_MENUVERIFY && msg->IDCMPWindow)
+    {
+        state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, msg->IDCMPWindow);
+        if (state && state->verify == msg)
+        {
+            state->verify = NULL;
+            if (g_verify_stage == VERIFY_HOT && g_verify_window == msg->IDCMPWindow && msg->Code == MENUCANCEL)
+                g_verify_stage = VERIFY_CANCELLED;
+        }
+    }
 
     if (msg->Class == IDCMP_IDCMPUPDATE && msg->IAddress)
     {
@@ -4590,9 +4613,14 @@ static BOOL _is_string_gadget(const struct Gadget *gad)
 
 /* the user holds a gadget, a window or the menus with a mouse button (also the
  * menu button alone, without menus: probe intuition/screendepth) */
+static BOOL _menu_button_held(void)
+{
+    return g_menu_mode || g_menu_held || g_verify_stage == VERIFY_HOT || g_verify_stage == VERIFY_WAITING;
+}
+
 static BOOL _user_holds(void)
 {
-    return g_held_gadget || g_held_screen || g_menu_mode || g_menu_held || g_dragging_window || g_sizing_window;
+    return g_held_gadget || g_held_screen || _menu_button_held() || g_dragging_window || g_sizing_window;
 }
 
 /* ... something of this window */
@@ -4863,6 +4891,105 @@ static VOID _window_drag_cancel(struct IntuitionBase *IntuitionBase)
     g_held_gadget = NULL;
 }
 
+/* ask the window, if it wants that; its message is kept in mind */
+static BOOL _menu_verify_ask(struct IntuitionBase *IntuitionBase, struct Window *window, UWORD code)
+{
+    struct LXAWindowState *state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
+
+    if (!state || !(window->IDCMPFlags & IDCMP_MENUVERIFY))
+        return FALSE;
+    Forbid();
+    if (_post_idcmp_message(window, IDCMP_MENUVERIFY, code, g_current_qualifier, NULL,
+                            window->MouseX, window->MouseY))
+        state->verify = (struct IntuiMessage *)window->UserPort->mp_MsgList.lh_TailPred;
+    Permit();
+    return TRUE;
+}
+
+/* the window has not answered yet */
+static BOOL _menu_verify_open(struct IntuitionBase *IntuitionBase, struct Window *window)
+{
+    struct LXAWindowState *state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
+
+    if (!state || !state->verify)
+        return FALSE;
+    _reap_window_idcmp_replies(window);
+    return state->verify != NULL;
+}
+
+/* what the answers that have come allow; input.device's task comes here with
+ * every VBlank as long as one is missing */
+static void _menu_verify_step(struct IntuitionBase *IntuitionBase)
+{
+    struct Window *window = g_verify_window, *w;
+    struct Screen *screen;
+
+    if (g_verify_stage == VERIFY_HOT)
+    {
+        if (_menu_verify_open(IntuitionBase, window) || g_verify_stage != VERIFY_HOT)
+            return;
+        g_verify_stage = VERIFY_WAITING;
+        for (w = window->WScreen->FirstWindow; w; w = w->NextWindow)
+        {
+            struct LXAWindowState *state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, w);
+
+            if (w != window && _menu_verify_ask(IntuitionBase, w, MENUWAITING))
+                state->menu_waits = TRUE;
+        }
+    }
+    if (g_verify_stage != VERIFY_WAITING)
+        return;
+    screen = window->WScreen;
+    for (w = screen->FirstWindow; w; w = w->NextWindow)
+        if (_menu_verify_open(IntuitionBase, w))
+            return;
+    g_verify_stage = VERIFY_NONE;
+    g_verify_window = NULL;
+    if (window->MenuStrip && g_verify_menus)
+        _enter_menu_mode(window, screen, screen->MouseX, screen->MouseY);
+    else
+    {
+        g_menu_held = window;
+        window->Flags |= WFLG_MENUSTATE;
+    }
+}
+
+static void _menu_verify_start(struct IntuitionBase *IntuitionBase, struct Window *window, BOOL menus)
+{
+    g_verify_menus = menus;
+    g_verify_stage = VERIFY_HOT;
+    g_verify_window = window;
+    _menu_verify_ask(IntuitionBase, window, MENUHOT);
+    _menu_verify_step(IntuitionBase);
+}
+
+/* the menu button is up: who was told to wait hears of it */
+static void _menu_verify_end(struct IntuitionBase *IntuitionBase, UWORD qualifier)
+{
+    struct Screen *screen;
+    struct Window *w;
+
+    g_verify_stage = VERIFY_NONE;
+    g_verify_window = NULL;
+    for (screen = IntuitionBase->FirstScreen; screen; screen = screen->NextScreen)
+        for (w = screen->FirstWindow; w; w = w->NextWindow)
+        {
+            struct LXAWindowState *state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, w);
+
+            if (state && state->menu_waits)
+            {
+                state->menu_waits = FALSE;
+                _post_idcmp_message(w, IDCMP_MOUSEBUTTONS, MENUUP, qualifier, NULL, w->MouseX, w->MouseY);
+            }
+        }
+}
+
+/* VBlank interrupt */
+BOOL _intuition_menu_verify_pending(void)
+{
+    return g_verify_stage == VERIFY_HOT || g_verify_stage == VERIFY_WAITING;
+}
+
 static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                                        struct Screen *screen,
                                        struct Window *window,
@@ -4901,7 +5028,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
 
     /* the select button does nothing while the menu button is held, but what it
      * held before ends (probe intuition/screendepth) */
-    if ((g_menu_mode || g_menu_held) &&
+    if (_menu_button_held() &&
         (code == SELECTDOWN || (code == SELECTUP && !g_held_gadget && !g_dragging_window && !g_sizing_window)))
         return;
 
@@ -4923,6 +5050,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
         window = g_dragging_window ? g_drag_window : g_menu_mode ? g_menu_window :
                  code == SELECTUP && g_held_gadget ? g_held_window :
                  code == MENUUP && g_menu_held ? g_menu_held :
+                 code == MENUUP && g_verify_window ? g_verify_window :
                  code != SELECTDOWN ? _pointer_window(IntuitionBase) : NULL;
     if (!window)
         return;
@@ -5268,10 +5396,10 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
         else if (code == MENUDOWN)
         {
             /* the menus are the active window's, wherever the pointer is
-             * (probe intuition/gadactive) */
-            struct Window *menuWin = NULL, *w;
+             * (probe intuition/gadactive), and it has none with WFLG_RMBTRAP, the
+             * menu bar included (probe intuition/menuverify) */
+            struct Window *menuWin = NULL;
             struct Window *owner = IntuitionBase->ActiveWindow;
-            BOOL in_title_bar = (screen && mouseY <= screen->BarHeight);
 
             if (!owner || owner->WScreen != screen)
                 owner = window;
@@ -5281,51 +5409,10 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                 menuWin = _intuition_menu_window((struct LXAIntuitionBase *)IntuitionBase, owner);
                 gadgetUsed = TRUE;
             }
-            else if (in_title_bar)
-            {
-                /* Title bar is system territory: ignore WFLG_RMBTRAP */
-                for (w = screen->FirstWindow; w && !menuWin; w = w->NextWindow)
-                    if (w->MenuStrip)
-                        menuWin = w;
-                gadgetUsed = menuWin != NULL;
-            }
             g_move_kept = FALSE;
             g_menu_held = NULL;
-
-            /* (menus open on their window's screen only) */
-            if (menuWin && menuWin->MenuStrip && screen && menuWin->WScreen == screen)
-            {
-                DPRINTF(LOG_DEBUG, "_intuition: MENUDOWN calling _enter_menu_mode at (%d,%d) menuWin=0x%08lx\n",
-                        mouseX, mouseY, (ULONG)menuWin);
-
-                /* Per RKRM: Post IDCMP_MENUVERIFY with MENUHOT to the active
-                 * window before activating menus.  The app can set Code to
-                 * MENUCANCEL before replying to suppress menu activation.
-                 * In lxa's cooperative emulator we cannot block for the reply,
-                 * so we post the notification and proceed immediately. */
-                _post_idcmp_message(menuWin, IDCMP_MENUVERIFY, MENUHOT,
-                                    qualifier, NULL, mouseX - menuWin->LeftEdge, mouseY - menuWin->TopEdge);
-
-                /* Post MENUWAITING to all other MENUVERIFY-interested windows */
-                if (screen)
-                {
-                    struct Window *w;
-                    for (w = screen->FirstWindow; w; w = w->NextWindow)
-                    {
-                        if (w != menuWin && (w->IDCMPFlags & IDCMP_MENUVERIFY))
-                        {
-                            WORD wRelX = mouseX - w->LeftEdge;
-                            WORD wRelY = mouseY - w->TopEdge;
-                            _post_idcmp_message(w, IDCMP_MENUVERIFY, MENUWAITING,
-                                                qualifier, NULL, wRelX, wRelY);
-                        }
-                    }
-                }
-
-                _enter_menu_mode(menuWin, screen, mouseX, mouseY);
-            }
-            else if (gadgetUsed)
-                g_menu_held = menuWin;
+            if (menuWin)
+                _menu_verify_start(IntuitionBase, menuWin, menuWin->WScreen == screen);
         }
         else if (code == MENUUP)
         {
@@ -5337,13 +5424,26 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                 gadgetUsed = TRUE;
                 _exit_menu_mode(g_menu_window, mouseX, mouseY);
             }
+            else if (g_verify_stage == VERIFY_HOT || g_verify_stage == VERIFY_WAITING)
+            {
+                /* nobody waits for the answers any more */
+                struct Window *asked = g_verify_window;
+
+                gadgetUsed = TRUE;
+                _post_idcmp_message(asked, IDCMP_MOUSEBUTTONS, MENUUP, qualifier, NULL,
+                                    mouseX - asked->LeftEdge, mouseY - asked->TopEdge);
+                _post_idcmp_message(asked, IDCMP_MENUPICK, MENUNULL, qualifier, NULL,
+                                    mouseX - asked->LeftEdge, mouseY - asked->TopEdge);
+            }
             else if (g_menu_held)
             {
                 gadgetUsed = TRUE;
                 _post_idcmp_message(g_menu_held, IDCMP_MENUPICK, MENUNULL, qualifier, NULL,
                                     mouseX - g_menu_held->LeftEdge, mouseY - g_menu_held->TopEdge);
+                g_menu_held->Flags &= ~WFLG_MENUSTATE;
                 g_menu_held = NULL;
             }
+            _menu_verify_end(IntuitionBase, qualifier);
             move = gadgetUsed && g_move_kept;
         }
 
@@ -5389,6 +5489,8 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
         if (g_menu_mode)
             _exit_menu_mode(g_menu_window, mouseX, mouseY);
         g_menu_held = NULL;
+        g_verify_stage = VERIFY_NONE;
+        g_verify_window = NULL;
     }
     _activate_put_off(IntuitionBase);
 }
@@ -5581,7 +5683,7 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
         _screen_depth_track(screen, mouseX, mouseY);
 
     /* nothing while the menus or a window are held (probe intuition/gadactive) */
-    if (g_menu_mode || g_menu_held)
+    if (_menu_button_held())
         g_move_kept = TRUE;
     else if (!g_dragging_window)
         _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
@@ -5622,7 +5724,7 @@ static VOID _intuition_handle_rawkey_event(struct IntuitionBase *IntuitionBase,
      * is, and later while a window is moved (probe intuition/screendepth) */
     if ((qualifier & IEQUALIFIER_LCOMMAND) && (rawkey == 0x36 || rawkey == 0x37))
     {
-        if ((qualifier & IEQUALIFIER_REPEAT) || g_menu_mode || g_menu_held)
+        if ((qualifier & IEQUALIFIER_REPEAT) || _menu_button_held())
             ;
         else if (g_dragging_window || g_sizing_window)
         {
@@ -7332,6 +7434,11 @@ static VOID _intuition_clear_window_runtime_state(struct Window *window)
         _intuition_discard_menu_runtime_state();
     if (g_menu_held == window)
         g_menu_held = NULL;
+    if (g_verify_window == window)
+    {
+        g_verify_stage = VERIFY_NONE;
+        g_verify_window = NULL;
+    }
     if (g_activate_later == window)
         g_activate_later = NULL;
 }
@@ -7361,6 +7468,8 @@ static VOID _intuition_reset_runtime_state(VOID)
 {
     _intuition_discard_menu_runtime_state();
     g_menu_held = NULL;
+    g_verify_stage = VERIFY_NONE;
+    g_verify_window = NULL;
     g_move_kept = FALSE;
     g_activate_later = NULL;
     g_held_screen = NULL;
@@ -8603,14 +8712,7 @@ static void _enter_menu_mode(struct Window *window, struct Screen *screen, WORD 
     if (!window || !window->MenuStrip || !screen)
         return;
     
-    /*
-     * Note: WFLG_RMBTRAP filtering is done by the callers — the
-     * MENUDOWN handler already decides based on whether the mouse
-     * is in the screen title bar (system territory, RMBTRAP ignored)
-     * or over a window (RMBTRAP respected).  We do not re-check it
-     * here so that title-bar menu activation works for programs like
-     * BlitzBasic2 that use RMBTRAP + SetMenuStrip together.
-     */
+    /* WFLG_RMBTRAP is looked at by the MENUDOWN handler */
     
     g_menu_mode = TRUE;
     g_menu_window = window;
@@ -10099,7 +10201,9 @@ VOID _intuition_InputTaskWork(BOOL tick)
      * to clear it: if a previous pass was cut short, the flag would remain
      * set and block all future input processing. */
     g_processing_events = FALSE;
-    
+
+    _menu_verify_step(IntuitionBase);
+
     /*
      * Process all pending input events.  The function resolves the
      * correct target screen for each event internally using mouse
@@ -12577,7 +12681,7 @@ VOID _intuition_ScreenToBack ( register struct IntuitionBase * IntuitionBase __a
     
     if (!screen || !IntuitionBase->FirstScreen) return;
     /* not while the user holds the menu button (probe intuition/screendepth) */
-    if (g_menu_mode || g_menu_held) return;
+    if (_menu_button_held()) return;
     
     /* Find screen in list */
     curr = IntuitionBase->FirstScreen;
@@ -12626,7 +12730,7 @@ VOID _intuition_ScreenToFront ( register struct IntuitionBase * IntuitionBase __
     
     if (!screen || !IntuitionBase->FirstScreen) return;
     /* not while the user holds the menu button (probe intuition/screendepth) */
-    if (g_menu_mode || g_menu_held) return;
+    if (_menu_button_held()) return;
 
     screen->ViewPort.Modes &= ~VP_HIDE;
     

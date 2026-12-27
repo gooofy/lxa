@@ -358,6 +358,7 @@ void _input_device_VBlankHook(void)
 extern VOID _console_Service(void);     /* lxa_dev_console.c */
 
 extern VOID _intuition_InputTaskWork(BOOL tick);
+extern BOOL _intuition_menu_verify_pending(void);
 extern VOID _intuition_ProcessInputEvents(struct Screen *screen);
 extern struct IntuitionBase *IntuitionBase;
 
@@ -456,7 +457,7 @@ void _input_device_VBlankSignal(void)
         g_input_vblanks = 0;
         g_input_tick = TRUE;
     }
-    work = g_input_tick || emucall0(EMU_CALL_INT_INPUT_PENDING) || input_timer_due();
+    work = g_input_tick || _intuition_menu_verify_pending() || emucall0(EMU_CALL_INT_INPUT_PENDING) || input_timer_due();
     if (!work)
         return;
     if (g_input_task)

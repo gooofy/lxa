@@ -1,0 +1,112 @@
+-- no menu strip
+  events done: yes, no menu
+  A MENUVERIFY 0x0001 40 40
+  A has answered
+  events done: yes, menu
+  released
+  events done: yes yes, no menu
+  A MENUPICK 0xffff 40 40
+-- no menu strip, nobody asks
+  events done: yes, menu
+  released
+  events done: yes yes, no menu
+  A MENUPICK 0xffff 40 40
+-- answered late
+  events done: yes, no menu
+  A MENUVERIFY 0x0001 40 40
+  A has answered
+  events done: yes, menu
+  released
+  events done: yes yes, no menu
+  A MENUPICK 0xffff 40 40
+-- answered late, over the menu bar
+  events done: yes, no menu
+  A MENUVERIFY 0x0001 180 -36
+  A has answered
+  events done: yes, menu
+  released
+  events done: yes yes, no menu
+  A MENUPICK 0xffff 180 -36
+-- MENUCANCEL
+  events done: yes, no menu
+  A MENUVERIFY 0x0001 40 40
+  A has answered
+  events done: yes, no menu
+  released
+  events done: yes yes, no menu
+  A MOUSEBUTTONS 0x00e9 40 40
+-- MENUCANCEL, over the menu bar
+  events done: yes, no menu
+  A MENUVERIFY 0x0001 180 -36
+  A has answered
+  events done: yes, no menu
+  released
+  events done: yes yes, no menu
+  A MOUSEBUTTONS 0x00e9 180 -36
+-- MENUCANCEL, over the other window
+  events done: yes, no menu
+  A MENUVERIFY 0x0001 330 40
+  A has answered
+  events done: yes, no menu
+  released
+  events done: yes yes, no menu
+  A MOUSEBUTTONS 0x00e9 330 40
+-- released before the answer
+  events done: yes yes, no menu
+  A MENUVERIFY 0x0001 40 40
+  A has answered
+  events done: yes yes, no menu
+  A MOUSEBUTTONS 0x00e9 40 40
+  A MENUPICK 0xffff 40 40
+-- released before MENUCANCEL
+  events done: yes yes, no menu
+  A MENUVERIFY 0x0001 40 40
+  A has answered
+  events done: yes yes, no menu
+  A MOUSEBUTTONS 0x00e9 40 40
+  A MENUPICK 0xffff 40 40
+-- RMBTRAP
+  events done: yes, no menu
+  A MOUSEBUTTONS 0x0069 40 40
+  released
+  events done: yes yes, no menu
+  A MOUSEBUTTONS 0x00e9 40 40
+-- RMBTRAP, over the menu bar
+  events done: yes, no menu
+  A MOUSEBUTTONS 0x0069 180 -36
+  released
+  events done: yes yes, no menu
+  A MOUSEBUTTONS 0x00e9 180 -36
+-- both windows ask
+  events done: yes, no menu
+  A MENUVERIFY 0x0001 40 40
+  A has answered
+  events done: yes, no menu
+  B MENUVERIFY 0x0003 -240 40
+  released
+  events done: yes yes, no menu
+  A MOUSEBUTTONS 0x00e9 40 40
+  A MENUPICK 0xffff 40 40
+  B MOUSEBUTTONS 0x00e9 -240 40
+-- both windows ask, MENUCANCEL
+  events done: yes, no menu
+  A MENUVERIFY 0x0001 40 40
+  A has answered
+  events done: yes, no menu
+  released
+  events done: yes yes, no menu
+  A MOUSEBUTTONS 0x00e9 40 40
+-- only the other window asks
+  events done: yes, no menu
+  B MENUVERIFY 0x0003 -240 40
+  B has answered
+  events done: yes, menu
+  released
+  events done: yes yes, no menu
+  A MENUPICK 0xffff 40 40
+  B MOUSEBUTTONS 0x00e9 -240 40
+-- a key while Intuition waits
+  events done: yes yes, no menu
+  A MENUVERIFY 0x0001 40 40
+  events done: yes yes, no menu
+  A MOUSEBUTTONS 0x00e9 40 40
