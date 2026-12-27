@@ -1,0 +1,11 @@
+# An EasyRequest on the Workbench lxa has for its users (tests/prefs/laced):
+# lines half as high, so the requester's distances are other ones.
+name: laced-easyrequest
+prefs: tests/prefs/laced
+app: {sample: Tests/Gallery/Req}
+steps:
+  - launch
+  - wait_window: "Gallery Request"
+  - wait_idle
+  - snapshot: {name: requester, window: "Gallery Request"}
+  - quit

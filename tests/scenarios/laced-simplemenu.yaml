@@ -1,0 +1,17 @@
+# The Workbench lxa has for its users (tests/prefs/laced: 640x512 PAL hires
+# laced in 8 colours): a window is dragged to the lower half, which the usual
+# 256 lines do not have.
+name: laced-simplemenu
+prefs: tests/prefs/laced
+app: {sample: SimpleMenu}
+steps:
+  - launch
+  - wait_window: "Menu Test Window"
+  - wait_idle
+  - press: {xy: [200, 45]}
+  - move: {xy: [210, 180]}
+  - move: {xy: [221, 385]}
+  - release: {xy: [221, 385]}
+  - wait_idle
+  - snapshot: {name: dragged, window: "Menu Test Window"}
+  - quit

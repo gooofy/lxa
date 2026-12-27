@@ -1,0 +1,21 @@
+# Final Writer (German) on the Workbench lxa has for its users
+# (tests/prefs/laced): its own screen takes the size and the 8 colours from it,
+# in which the program's tools are coloured.
+name: finalwriter-laced
+prefs: tests/prefs/laced
+app: {manifest: FinalWriter_D, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "Final Writer", timeout: 30000}
+  - frames: 100
+  - snapshot: {name: start, window: "Final Writer"}
+  - click: {label: "OK"}
+  - wait_window: {title: "Unbenannt", timeout: 30000}
+  - frames: 500
+  - type: "hallo lxa\n"
+  - frames: 100
+  - snapshot: {name: editor, ignore_tick: "a tick may be on its way", hide: [{xy: [499, 492], size: [7, 9], why: "minute of the clock"}]}
+  - menu: "Layout/Absatz..."
+  - frames: 100
+  - snapshot: {name: dialog, hide: [{xy: [499, 492], size: [7, 9], why: "minute of the clock"}]}
+  - quit

@@ -145,6 +145,7 @@ def main():
             (0x99, 0x99, 0x99), (0x00, 0x00, 0x22), (0xff, 0xff, 0xee), (0x44, 0x66, 0x99),
             (0xaa, 0x22, 0x88), (0x22, 0x88, 0xaa), (0x88, 0xaa, 0x22), (0xff, 0x88, 0x00)])))
     write("sys", "screenmode.prefs", form(screenmode(0x29000, -1, -1, 3)))
+    write("laced", "screenmode.prefs", form(screenmode(0x29004, 640, 512, 3)))
     write("sys", "overscan.prefs", form(overscan(0x29000, (129, 44), (672, 270), (-16, -7, 687, 276))))
     write("sys", "input.prefs", form(inputp("d", 2, 0.8, 0.3, 0.04, 1)))
     write("sys", "locale.prefs", form(localep("deutschland", ["english"], -60, {
