@@ -29,6 +29,10 @@
 
 #define INVALID_ID 0xffffffffu
 
+#define RTG_ROM_START 0xf80000u
+#define RTG_ROM_SIZE  (512u * 1024u)
+extern uint8_t g_rom[];
+
 static bool s_enabled_config = false;
 static uint32_t s_monitors[19];
 static uint32_t s_screen_cm;
@@ -72,21 +76,30 @@ static inline bool ram_ok(uint32_t a, uint32_t n)
     return ram_ptr(a, n) != NULL;
 }
 
+/* the same for reading: patterns and images of the ROM's own drawing lie in
+ * the ROM (probe rtg/proprtg) */
+static inline const uint8_t *rd_ptr(uint32_t a, uint32_t n)
+{
+    if (a >= RTG_ROM_START && a - RTG_ROM_START <= RTG_ROM_SIZE - n)
+        return g_rom + (a - RTG_ROM_START);
+    return ram_ptr(a, n);
+}
+
 static inline uint32_t rd8(uint32_t a)
 {
-    uint8_t *p = ram_ptr(a, 1);
+    const uint8_t *p = rd_ptr(a, 1);
     return p ? p[0] : 0;
 }
 
 static inline uint32_t rd16(uint32_t a)
 {
-    uint8_t *p = ram_ptr(a, 2);
+    const uint8_t *p = rd_ptr(a, 2);
     return p ? ((uint32_t)p[0] << 8) | p[1] : 0;
 }
 
 static inline uint32_t rd32(uint32_t a)
 {
-    uint8_t *p = ram_ptr(a, 4);
+    const uint8_t *p = rd_ptr(a, 4);
     return p ? ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3] : 0;
 }
 
