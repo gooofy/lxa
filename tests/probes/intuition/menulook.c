@@ -3,7 +3,10 @@
  * default pens and with others: the pens of the chosen title and the chosen
  * item, separators (images without planes, as GadTools makes them, of one to
  * three lines, and a text of dashes), and where the Amiga key stands
- * when the letters of the screen's font have different widths.
+ * when the letters of the screen's font have different widths, and in which
+ * rows it and its letter stand: with the screen and the item's text in fonts of
+ * several sizes, the text at several rows and items of several heights.
+ * rdd: fonts wb31
  */
 #include <exec/types.h>
 #include <exec/memory.h>
@@ -14,6 +17,7 @@
 #include <intuition/screens.h>
 #include <clib/exec_protos.h>
 #include <clib/alib_protos.h>
+#include <clib/diskfont_protos.h>
 #include <clib/graphics_protos.h>
 #include <clib/intuition_protos.h>
 #include <string.h>
@@ -21,6 +25,7 @@
 
 struct Library *IntuitionBase;
 struct Library *GfxBase;
+struct Library *DiskfontBase;
 
 static struct Screen *s;
 static struct Window *w;
@@ -260,6 +265,130 @@ static void make_font(void)
     AddFont(&f_font);
 }
 
+/* the rows of an item in which something is drawn in the columns x0 to x1 - 1 */
+static void drawn_rows(const char *what, struct MenuItem *it, WORD x0, WORD x1, WORD ox, WORD oy)
+{
+    WORD x, y, first = -1, last = -1;
+
+    for (y = 0; y < it->Height; y++)
+        for (x = x0; x < x1; x++)
+            if (ReadPixel(&rp, ox + x, oy + it->TopEdge + y) != ReadPixel(&rp, ox + 60, oy + it->TopEdge + y)) {
+                if (first < 0)
+                    first = y;
+                last = y;
+            }
+    probe_s(what);
+    probe_dec(first);
+    probe_ch('-');
+    probe_dec(last);
+}
+
+static BOOL blank(struct MenuItem *it, WORD x, WORD ox, WORD oy)
+{
+    WORD y;
+
+    for (y = 0; y < it->Height; y++)
+        if (ReadPixel(&rp, ox + x, oy + it->TopEdge + y) != ReadPixel(&rp, ox + 60, oy + it->TopEdge + y))
+            return FALSE;
+    return TRUE;
+}
+
+/* items with a key, 1 to 5 rows higher than the screen's font; what they show is
+ * a text in a font of its own (or NULL) or an image, at the row top */
+static void key_rows(struct TextAttr *font, struct TextAttr *text, BOOL image, WORD top)
+{
+    static const UWORD def[] = { (UWORD)~0 };
+    static struct Image block = { 0, 0, 8, 2, 1, NULL, 0, 1, NULL };
+    WORD i, y = 0, ox, oy, key, letter;
+
+    probe_s((char *)font->ta_Name);
+    ps_kv("rows", font->ta_YSize);
+    probe_s(image ? ", an image" : text ? ", text in " : ", text without a font");
+    if (text) {
+        probe_s((char *)text->ta_Name);
+        ps_kv("rows", text->ta_YSize);
+    }
+    ps_kv("at", top);
+    probe_ch('\n');
+    s = OpenScreenTags(NULL, SA_Width, 640, SA_Height, 256, SA_Depth, 2, SA_DisplayID, 0x29000,
+                       SA_Title, (ULONG)"S", SA_Pens, (ULONG)def, SA_Font, (ULONG)font, TAG_END);
+    w = s ? OpenWindowTags(NULL, WA_CustomScreen, (ULONG)s, WA_Left, 300, WA_Top, 60, WA_Width, 200,
+                           WA_Height, 100, WA_Activate, TRUE, WA_NewLookMenus, TRUE, TAG_END) : NULL;
+    if (w) {
+        InitRastPort(&rp);
+        rp.BitMap = s->RastPort.BitMap;
+        memset(item, 0, sizeof(item));
+        t_item.FrontPen = 1;
+        t_item.TopEdge = block.TopEdge = top;
+        t_item.ITextFont = text;
+        for (i = 0; i < 5; i++) {
+            item[i].NextItem = i < 4 ? &item[i + 1] : NULL;
+            item[i].TopEdge = y;
+            item[i].Width = 200;
+            item[i].Height = font->ta_YSize + 1 + i;
+            item[i].Flags = (image ? 0 : ITEMTEXT) | ITEMENABLED | HIGHNONE | COMMSEQ;
+            item[i].Command = 'H';
+            item[i].ItemFill = image ? (APTR)&block : (APTR)&t_item;
+            y += item[i].Height;
+        }
+        Delay(10);
+        SetMenuStrip(w, &menu);
+        go(20, 3);
+        press(TRUE);
+        ox = 1 + s->MenuHBorder;
+        oy = s->BarHeight + s->MenuVBorder - 1;
+        for (key = 100; key < 200 && blank(&item[4], key, ox, oy); key++)
+            ;
+        for (letter = key; letter < 200 && !blank(&item[4], letter, ox, oy); letter++)
+            ;
+        for (i = 0; i < 5; i++) {
+            probe_s("  item of");
+            ps_kv("rows", item[i].Height);
+            drawn_rows(": Amiga key ", &item[i], key, letter, ox, oy);
+            drawn_rows(" letter ", &item[i], letter, 200, ox, oy);
+            probe_ch('\n');
+        }
+        go(300, 180);
+        press(FALSE);
+        ClearMenuStrip(w);
+        CloseWindow(w);
+    }
+    if (s)
+        CloseScreen(s);
+}
+
+static void rows_of_keys(void)
+{
+    static struct TextAttr fonts[] = {
+        { (STRPTR)"topaz.font", 8, 0, 0 }, { (STRPTR)"topaz.font", 9, 0, 0 }, { (STRPTR)"topaz.font", 11, 0, 0 },
+        { (STRPTR)"helvetica.font", 13, 0, 0 }, { (STRPTR)"courier.font", 15, 0, 0 }, { (STRPTR)"times.font", 18, 0, 0 }
+    };
+    struct TextFont *open[6];
+    WORD i;
+
+    P_SECTION("rows of the Amiga key");
+    for (i = 0; i < 6; i++) {
+        open[i] = OpenDiskFont(&fonts[i]);
+        if (!open[i])
+            probe_s("a font is missing\n");
+    }
+    for (i = 0; i < 6; i++)
+        key_rows(&fonts[i], &fonts[i], FALSE, 1);
+    key_rows(&fonts[2], NULL, FALSE, 1);
+    key_rows(&fonts[3], NULL, FALSE, 3);
+    key_rows(&fonts[2], &fonts[2], FALSE, 0);
+    key_rows(&fonts[2], &fonts[2], FALSE, 2);
+    key_rows(&fonts[0], &fonts[2], FALSE, 1);
+    key_rows(&fonts[0], &fonts[5], FALSE, 1);
+    key_rows(&fonts[3], &fonts[0], FALSE, 2);
+    key_rows(&fonts[0], NULL, TRUE, 1);
+    key_rows(&fonts[3], NULL, TRUE, 1);
+    key_rows(&fonts[3], NULL, TRUE, 3);
+    for (i = 0; i < 6; i++)
+        if (open[i])
+            CloseFont(open[i]);
+}
+
 int main(void)
 {
     static const UWORD def[] = { (UWORD)~0 };
@@ -268,6 +397,7 @@ int main(void)
 
     IntuitionBase = OpenLibrary((STRPTR)"intuition.library", 39);
     GfxBase = OpenLibrary((STRPTR)"graphics.library", 39);
+    DiskfontBase = OpenLibrary((STRPTR)"diskfont.library", 36);
     inp = (struct IOStdReq *)CreateIORequest(CreateMsgPort(), sizeof(struct IOStdReq));
     if (OpenDevice((STRPTR)"input.device", 0, (struct IORequest *)inp, 0))
         return 20;
@@ -287,6 +417,8 @@ int main(void)
     Forbid();
     RemFont(&f_font);
     Permit();
+    if (DiskfontBase)
+        rows_of_keys();
     CloseDevice((struct IORequest *)inp);
     return 0;
 }

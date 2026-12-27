@@ -8210,6 +8210,43 @@ static void _save_dropdown_for_menu(struct Window *window, struct Menu *menu)
     _save_menu_dropdown_area(screen, bx, by, saveRight - bx, saveBottom - by);
 }
 
+/*
+ * The shortcut of an item: the Amiga key, scaled for the screen's font, and the
+ * letter from x on.  Both follow the item's text (AmigaOS 3.1, probe
+ * intuition/menulook): the letter stands in its row and its font; the key at
+ * the row's top, or lower, where it ends on the baseline of a font the text has
+ * of its own.
+ */
+static void _render_menu_key(struct Screen *screen, struct RastPort *rp, const struct MenuItem *item,
+                             WORD x, WORD iy, const UWORD *pens)
+{
+    UBYTE c[2] = { (UBYTE)item->Command, 0 };
+    struct IntuiText letter = { (UBYTE)pens[BARDETAILPEN], 0, JAM1, 0, 1, NULL, c, NULL };
+    UWORD aw = 23, ah = 8;
+    WORD lower = 0;
+
+    lxa_sysi_menu_size(AMIGAKEY, screen->RastPort.Font, &aw, &ah);
+    if (item->ItemFill && (item->Flags & ITEMTEXT))
+    {
+        const struct IntuiText *text = (const struct IntuiText *)item->ItemFill;
+        struct TextFont *font = text->ITextFont ? OpenFont(text->ITextFont) : NULL;
+
+        letter.TopEdge = text->TopEdge;
+        letter.ITextFont = text->ITextFont;
+        if (font)
+        {
+            lower = (WORD)font->tf_Baseline + 1 - (WORD)ah;
+            CloseFont(font);
+        }
+    }
+    else if (item->ItemFill)
+        letter.TopEdge = ((const struct Image *)item->ItemFill)->TopEdge;
+
+    lxa_sysi_menu_draw(rp, AMIGAKEY, aw, ah, x - aw - 4, iy + letter.TopEdge + (lower > 0 ? lower : 0), pens);
+    /* the letter ends 2 pixels inside the item, 2 right of the key */
+    _intuition_PrintIText(IntuitionBase, rp, &letter, x - 2, iy);
+}
+
 static void _render_menu_item_chain(struct Screen *screen, struct RastPort *rp,
                                     struct MenuItem *firstItem,
                                     struct MenuItem *highlightedItem,
@@ -8287,22 +8324,7 @@ static void _render_menu_item_chain(struct Screen *screen, struct RastPort *rp,
         }
 
         if (item->Flags & COMMSEQ)
-        {
-            UBYTE c = (UBYTE)item->Command;
-            UWORD aw = 23, ah = 8;
-            WORD cx = ix + item->Width - key_width;
-
-            /* scaled for the screen font (probe intuition/sysiscaled) */
-            lxa_sysi_menu_size(AMIGAKEY, screen->RastPort.Font, &aw, &ah);
-            /* vertically centred in the item (rounded up; 3.1 reference) */
-            lxa_sysi_menu_draw(rp, AMIGAKEY, aw, ah, cx - aw - 4, iy + (item->Height - (WORD)ah + 1) / 2, pens);
-            SetAPen(rp, pens[BARDETAILPEN]);
-            SetDrMd(rp, JAM1);
-            /* 3.1 reference: the key ends 2 px inside the item, 2 px
-             * right of the Amiga key image */
-            Move(rp, cx - 2, iy + 1 + rp->TxBaseline);
-            Text(rp, (STRPTR)&c, 1);
-        }
+            _render_menu_key(screen, rp, item, ix + item->Width - key_width, iy, pens);
 
         if (!(item->Flags & ITEMENABLED) || all_ghosted)
             lxa_ghost_rect_pen(rp, ix, iy, ix + item->Width - 1, iy + item->Height - 1, pens[BARBLOCKPEN],
@@ -10933,26 +10955,20 @@ static const UWORD *_intuition_screen_pens(struct Screen *screen)
 }
 
 /* the system imagery of a screen: SYSISIZE_* by resolution, plus
- * LXA_SYSI_OLDLOOK on an old-look screen (a DrawInfo without DRIF_NEWLOOK,
- * e.g. a custom screen opened without SA_Pens) */
+ * LXA_SYSI_TWOCOL with two colours or LXA_SYSI_OLDLOOK on an old-look screen
+ * (a DrawInfo without DRIF_NEWLOOK, e.g. a custom screen opened without
+ * SA_Pens) */
 static UWORD _screen_sysi_size(struct Screen *screen)
 {
     UWORD size = (screen && !(screen->Flags & SCREENHIRES)) ? SYSISIZE_LOWRES : SYSISIZE_MEDRES;
     struct PubScreenNode *pub = screen ? _intuition_find_pubscreen_by_screen(
         (struct LXAIntuitionBase *)IntuitionBase, screen) : NULL;
 
-    if (pub && !(((struct LXAPubScreenNode *)pub)->drawInfo.dri_Flags & DRIF_NEWLOOK))
+    if (screen && screen->BitMap.Depth == 1)
+        size |= LXA_SYSI_TWOCOL;
+    else if (pub && !(((struct LXAPubScreenNode *)pub)->drawInfo.dri_Flags & DRIF_NEWLOOK))
         size |= LXA_SYSI_OLDLOOK;
     return size;
-}
-
-/* the same for the gadgets of its windows: with two colours they always have
- * the old look (probe intuition/monoscreen) */
-static UWORD _window_sysi_size(struct Screen *screen)
-{
-    UWORD size = _screen_sysi_size(screen);
-
-    return screen && screen->BitMap.Depth == 1 ? size | LXA_SYSI_OLDLOOK : size;
 }
 
 static WORD _screen_font_height(struct Screen *screen)
@@ -11054,7 +11070,7 @@ static struct Gadget *_create_sys_gadget(struct Window *window, UWORD systype,
     {
         struct TagItem tags[] = {
             { SYSIA_Which, (ULONG)which },
-            { SYSIA_Size, _window_sysi_size(window->WScreen) },
+            { SYSIA_Size, _screen_sysi_size(window->WScreen) },
             /* the images follow the title bar's height (probe sysiheight) */
             { IA_Height, (ULONG)height },
             { TAG_DONE, 0 }
@@ -11088,7 +11104,7 @@ static void _create_window_sys_gadgets(struct Window *window)
 {
     struct Gadget *list[5];
     WORD n = 0, i;
-    UWORD size = _window_sysi_size(window->WScreen);
+    UWORD size = _screen_sysi_size(window->WScreen);
     UWORD dw = 24, zw = 24, sw = 18, sh = 10, cw = 20, h, gh;
     WORD right_left = 0;
     BOOL borderless = (window->Flags & WFLG_BORDERLESS) != 0;
@@ -11291,7 +11307,7 @@ static void _render_sys_gadget(struct Window *window, struct Gadget *gad)
         {
             /* old-look screens: the old-look images (LXA_SYSI_OLDLOOK, see
              * _screen_sysi_size()) in the screen's pre-V36 pens */
-            dri.dri_Flags = (_window_sysi_size(window->WScreen) & LXA_SYSI_OLDLOOK) ? 0 : DRIF_NEWLOOK;
+            dri.dri_Flags = (_screen_sysi_size(window->WScreen) & LXA_SYSI_LOOK) ? 0 : DRIF_NEWLOOK;
             _intuition_DrawImageState(IntuitionBase, rp, im, (WORD)x, (WORD)y,
                                       _window_image_state(window, gad), &dri);
         }
@@ -11349,7 +11365,7 @@ static void _draw_window_title(struct Window *window, struct RastPort *rp, WORD 
     /* 3.1 reference: the title starts 10 px right of the close
      * gadget (1 px on lores screens; probe intuition/wintitle) and
      * keeps 2 px clear of the separator (gallery-chrome) */
-    WORD gap = ((_window_sysi_size(window->WScreen) & ~LXA_SYSI_OLDLOOK) == SYSISIZE_LOWRES) ? 1 : 10;
+    WORD gap = ((_screen_sysi_size(window->WScreen) & ~LXA_SYSI_LOOK) == SYSISIZE_LOWRES) ? 1 : 10;
     WORD tx = (title_left > 1) ? title_left + gap : 4;
     WORD avail = title_right - tx - 1;
     WORD fit = 0, pixels = 0;
@@ -11457,9 +11473,6 @@ static void _render_window_frame_ex(struct Window *window, UBYTE what)
             SetAPen(rp, pens[SHADOWPEN]);
             RectFill(rp, bl - 1, bt - 1, W - br, bt - 1);
             RectFill(rp, bl - 1, bt - 1, bl - 1, H - bb);
-            SetAPen(rp, pens[SHINEPEN]);
-            RectFill(rp, W - br, bt, W - br, H - bb);
-            RectFill(rp, bl, H - bb, W - br, H - bb);
         }
 
         /* separator left of the right title bar gadgets */
@@ -11477,6 +11490,15 @@ static void _render_window_frame_ex(struct Window *window, UBYTE what)
     _gadtools_RefreshPass(TRUE);
     _render_gadget_range_reverse(window, NULL, window->FirstGadget, -1, what, TRUE);
     _gadtools_RefreshPass(FALSE);
+
+    /* the shine at the right and below the contents lies above the gadgets: it
+     * covers the edges of the size gadget (AmigaOS 3.1, probe intuition/sizecorner) */
+    if (!(window->Flags & WFLG_BORDERLESS) && bt > 0 && bl > 0)
+    {
+        SetAPen(rp, pens[SHINEPEN]);
+        RectFill(rp, W - br, bt, W - br, H - bb);
+        RectFill(rp, bl, H - bb, W - br, H - bb);
+    }
 }
 
 /*
@@ -12058,7 +12080,7 @@ ULONG _intuition_OpenWorkBench ( register struct IntuitionBase * IntuitionBase _
         }
         wbscreen = wbscreen->NextScreen;
     }
-    
+
     /* Create a new Workbench screen.
      * Note: We use CUSTOMSCREEN here as the internal type because
      * OpenScreen() rejects WBENCHSCREEN from public callers.
@@ -14092,7 +14114,7 @@ static void _render_gadget_ex(struct Window *window, struct Requester *req, stru
             BOOL active = (window->Flags & WFLG_WINDOWACTIVE) != 0;
 
             knob_pen = pens[active ? FILLPEN : BACKGROUNDPEN];
-            if (!(_window_sysi_size(window->WScreen) & LXA_SYSI_OLDLOOK))
+            if (!(_screen_sysi_size(window->WScreen) & LXA_SYSI_LOOK))
                 ground = knob_pen;
             else if (active)
                 frame = ground;

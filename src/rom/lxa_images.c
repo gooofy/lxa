@@ -72,13 +72,14 @@ static const struct LXASysIEntry *sysi_find(UWORD which, UWORD size)
 }
 
 /* size: SYSISIZE_* optionally ORed with LXA_SYSI_OLDLOOK (the images of an
- * old-look DrawInfo, i.e. one without DRIF_NEWLOOK) */
+ * old-look DrawInfo, i.e. one without DRIF_NEWLOOK) or LXA_SYSI_TWOCOL (those
+ * of a DrawInfo with one plane, whatever its look: probe intuition/monopens) */
 static const struct LXASysIEntry *sysi_entry(UWORD which, UWORD size)
 {
-    UWORD look = size & LXA_SYSI_OLDLOOK;
+    UWORD look = size & LXA_SYSI_LOOK;
     const struct LXASysIEntry *e;
 
-    size &= ~LXA_SYSI_OLDLOOK;
+    size &= ~LXA_SYSI_LOOK;
     if (size > SYSISIZE_HIRES)
         size = SYSISIZE_MEDRES;
     e = look ? sysi_find(which, size | look) : NULL;
@@ -125,7 +126,8 @@ static UWORD role_pen(UBYTE role, const UWORD *pens)
         case 3: return pens[SHADOWPEN];
         case 4: return pens[FILLPEN];
         case 5: return pens[BARDETAILPEN];
-        default: return pens[BARBLOCKPEN];
+        case 6: return pens[BARBLOCKPEN];
+        default: return pens[TEXTPEN];
     }
 }
 
@@ -250,81 +252,25 @@ BOOL lxa_sysi_stretches(UWORD which, UWORD size)
             which == SDEPTHIMAGE);
 }
 
-/*
- * On a screen of two colours the images are lines on a ground: in the fill
- * pens in an active window, in the background and text pens in one that is not
- * (AmigaOS 3.1, probe intuition/monoscreen).
- */
-static void sysi_two_pens(UWORD which, ULONG state, const UWORD *pens, UWORD *two)
-{
-    BOOL active = state_index(state) != 2;
-    UWORD ground = pens[active ? FILLPEN : BACKGROUNDPEN];
-    UWORD line = pens[active ? FILLTEXTPEN : TEXTPEN], i;
-
-    for (i = 0; i < NUMDRIPENS; i++)
-    {
-        if (which == SDEPTHIMAGE)
-            two[i] = pens[i == SHINEPEN ? SHADOWPEN : i];
-        else
-            two[i] = (i == BACKGROUNDPEN || i == BARDETAILPEN) == active ? line : ground;
-    }
-}
-
-/* what has the shine's pen there: the edges at the top and the left, the line
- * beside the zoom and depth gadgets of a window that is not active, the inside
- * of the active one's close box */
-static void sysi_two_edges(struct RastPort *rp, UWORD which, ULONG state, WORD x, WORD y, WORD w, WORD h,
-                           const UWORD *pens)
-{
-    BOOL active = state_index(state) != 2;
-    UBYTE oldpen = rp->FgPen;
-
-    SetAPen(rp, pens[SHINEPEN]);
-    if (which != SIZEIMAGE)
-        RectFill(rp, x, y, x + w - 1, y);
-    if (which == CLOSEIMAGE || which == SIZEIMAGE || which == SDEPTHIMAGE)
-        RectFill(rp, x, y, x, y + h - (which == CLOSEIMAGE ? 1 : 2));
-    else if (!active)
-        RectFill(rp, x + 1, y, x + 1, y + h - 2);
-    if (which == CLOSEIMAGE)
-    {
-        if (active && w == 20)
-            RectFill(rp, x + 8, y + 4, x + 10, y + 6);
-        SetAPen(rp, pens[active ? SHINEPEN : BACKGROUNDPEN]);
-        RectFill(rp, x + w - 1, y + 1, x + w - 1, y + h - 2);
-    }
-    SetAPen(rp, oldpen);
-}
-
 BOOL lxa_sysi_draw_h(struct RastPort *rp, UWORD which, UWORD size, WORD x, WORD y, WORD h,
                      ULONG state, const UWORD *pens)
 {
     const struct LXASysIEntry *e = sysi_entry(which, size);
-    UWORD two[NUMDRIPENS];
-    const UWORD *own = pens ? pens : g_default_pens;
-    BOOL mono;
     UBYTE rows[64];
     UBYTE oldpen;
     WORD j;
 
     if (!rp || !e)
         return FALSE;
-    pens = own;
-    mono = rp->BitMap && rp->BitMap->Depth == 1 && (which == SDEPTHIMAGE || (size & LXA_SYSI_OLDLOOK));
-    if (mono)
-    {
-        sysi_two_pens(which, state, own, two);
-        pens = two;
-    }
+    if (!pens)
+        pens = g_default_pens;
     if (h <= 2 || h == e->height || h > 64 || e->dy != 0 || e->dh != e->height ||
         !lxa_sysi_stretches(which, size))
     {
         sysi_blit(rp, e->state[state_index(state)], e->dw, e->dh, x + e->dx, y + e->dy, pens);
-        if (mono)
-            sysi_two_edges(rp, which, state, x + e->dx, y + e->dy, e->dw, e->dh, own);
         return TRUE;
     }
-    size &= ~LXA_SYSI_OLDLOOK;
+    size &= ~LXA_SYSI_LOOK;
     if (size > SYSISIZE_HIRES)
         size = SYSISIZE_MEDRES;
     sysi_rows(e, size == SYSISIZE_HIRES ? SYSISIZE_MEDRES : size, h, rows);
@@ -424,8 +370,10 @@ BOOL lxa_sysi_menu_draw(struct RastPort *rp, UWORD which, UWORD width, UWORD hei
             role = sysi_role_at(best->bitmap, best->dw, sx, sy);
             if (role)
             {
+                /* not WritePixel(): on the board that keeps the pen's bits
+                 * above the planes (probe rtg/fewplanes) */
                 SetAPen(rp, role_pen(role, pens));
-                WritePixel(rp, x + px, y + py);
+                RectFill(rp, x + px, y + py, x + px, y + py);
             }
         }
     SetAPen(rp, oldpen);
@@ -834,7 +782,7 @@ ULONG lxa_fillrectclass_dispatch(register struct IClass *cl __asm("a0"),
 struct SysIData
 {
     UWORD which;
-    UWORD size;             /* SYSISIZE_* | LXA_SYSI_OLDLOOK */
+    UWORD size;             /* SYSISIZE_* | LXA_SYSI_LOOK flags */
     struct DrawInfo *dri;
     UWORD mw, mh;           /* MENUCHECK/AMIGAKEY: the size for the font */
 };
@@ -863,11 +811,12 @@ ULONG lxa_sysiclass_dispatch(register struct IClass *cl __asm("a0"),
             sd->which = (UWORD)GetTagData(SYSIA_Which, (ULONG)~0, tags);
             sd->size = (UWORD)GetTagData(SYSIA_Size, SYSISIZE_MEDRES, tags);
             sd->dri = (struct DrawInfo *)GetTagData(SYSIA_DrawInfo, 0, tags);
-            /* Intuition's own window gadgets pass LXA_SYSI_OLDLOOK */
-            if ((sd->size & ~LXA_SYSI_OLDLOOK) > SYSISIZE_HIRES)
+            /* Intuition's own window gadgets pass LXA_SYSI_LOOK flags */
+            if ((sd->size & ~LXA_SYSI_LOOK) > SYSISIZE_HIRES)
                 sd->size = SYSISIZE_MEDRES;
-            if (sd->dri && (!(sd->dri->dri_Flags & DRIF_NEWLOOK) ||
-                            (sd->dri->dri_Depth == 1 && sd->which != SDEPTHIMAGE)))
+            if (sd->dri && sd->dri->dri_Depth == 1)
+                sd->size = (sd->size & ~LXA_SYSI_LOOK) | LXA_SYSI_TWOCOL;
+            else if (sd->dri && !(sd->dri->dri_Flags & DRIF_NEWLOOK))
                 sd->size |= LXA_SYSI_OLDLOOK;
             sd->mw = sd->mh = 0;
             if (lxa_sysi_menu_size(sd->which, sd->dri ? sd->dri->dri_Font : NULL, &sd->mw, &sd->mh))

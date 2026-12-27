@@ -11,10 +11,13 @@
 #include <graphics/rastport.h>
 #include <graphics/text.h>
 
-/* SYSIA_Size flag of Intuition's own gadgets: the old-look images */
+/* SYSIA_Size flags of Intuition's own gadgets: the old-look images, and the
+ * ones of a screen of two colours, which has no other look */
 #ifndef LXA_SYSI_OLDLOOK
 #define LXA_SYSI_OLDLOOK 0x10
+#define LXA_SYSI_TWOCOL 0x20
 #endif
+#define LXA_SYSI_LOOK (LXA_SYSI_OLDLOOK | LXA_SYSI_TWOCOL)
 
 const UWORD *lxa_default_pens(void);
 

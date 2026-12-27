@@ -362,3 +362,100 @@ key M Amiga key starts at=70 letter=167 to=170
 key Z Amiga key starts at=70 letter=167 to=170
 key C Amiga key starts at=70 letter=167 to=170
 key C Amiga key starts at=93 letter=190 to=193
+-- rows of the Amiga key
+topaz.font rows=8, text in topaz.font rows=8 at=1
+  item of rows=9: Amiga key 1-8 letter 1-7
+  item of rows=10: Amiga key 1-8 letter 1-7
+  item of rows=11: Amiga key 1-8 letter 1-7
+  item of rows=12: Amiga key 1-8 letter 1-7
+  item of rows=13: Amiga key 1-8 letter 1-7
+topaz.font rows=9, text in topaz.font rows=9 at=1
+  item of rows=10: Amiga key 1-8 letter 1-7
+  item of rows=11: Amiga key 1-8 letter 1-7
+  item of rows=12: Amiga key 1-8 letter 1-7
+  item of rows=13: Amiga key 1-8 letter 1-7
+  item of rows=14: Amiga key 1-8 letter 1-7
+topaz.font rows=11, text in topaz.font rows=11 at=1
+  item of rows=12: Amiga key 2-9 letter 1-9
+  item of rows=13: Amiga key 2-9 letter 1-9
+  item of rows=14: Amiga key 2-9 letter 1-9
+  item of rows=15: Amiga key 2-9 letter 1-9
+  item of rows=16: Amiga key 2-9 letter 1-9
+helvetica.font rows=13, text in helvetica.font rows=13 at=1
+  item of rows=14: Amiga key 2-10 letter 2-10
+  item of rows=15: Amiga key 2-10 letter 2-10
+  item of rows=16: Amiga key 2-10 letter 2-10
+  item of rows=17: Amiga key 2-10 letter 2-10
+  item of rows=18: Amiga key 2-10 letter 2-10
+courier.font rows=15, text in courier.font rows=15 at=1
+  item of rows=16: Amiga key 2-12 letter 4-12
+  item of rows=17: Amiga key 2-12 letter 4-12
+  item of rows=18: Amiga key 2-12 letter 4-12
+  item of rows=19: Amiga key 2-12 letter 4-12
+  item of rows=20: Amiga key 2-12 letter 4-12
+times.font rows=18, text in times.font rows=18 at=1
+  item of rows=19: Amiga key 2-14 letter 2-14
+  item of rows=20: Amiga key 2-14 letter 2-14
+  item of rows=21: Amiga key 2-14 letter 2-14
+  item of rows=22: Amiga key 2-14 letter 2-14
+  item of rows=23: Amiga key 2-14 letter 2-14
+topaz.font rows=11, text without a font at=1
+  item of rows=12: Amiga key 1-8 letter 1-9
+  item of rows=13: Amiga key 1-8 letter 1-9
+  item of rows=14: Amiga key 1-8 letter 1-9
+  item of rows=15: Amiga key 1-8 letter 1-9
+  item of rows=16: Amiga key 1-8 letter 1-9
+helvetica.font rows=13, text without a font at=3
+  item of rows=14: Amiga key 3-11 letter 4-12
+  item of rows=15: Amiga key 3-11 letter 4-12
+  item of rows=16: Amiga key 3-11 letter 4-12
+  item of rows=17: Amiga key 3-11 letter 4-12
+  item of rows=18: Amiga key 3-11 letter 4-12
+topaz.font rows=11, text in topaz.font rows=11 at=0
+  item of rows=12: Amiga key 1-8 letter 0-8
+  item of rows=13: Amiga key 1-8 letter 0-8
+  item of rows=14: Amiga key 1-8 letter 0-8
+  item of rows=15: Amiga key 1-8 letter 0-8
+  item of rows=16: Amiga key 1-8 letter 0-8
+topaz.font rows=11, text in topaz.font rows=11 at=2
+  item of rows=12: Amiga key 3-10 letter 2-10
+  item of rows=13: Amiga key 3-10 letter 2-10
+  item of rows=14: Amiga key 3-10 letter 2-10
+  item of rows=15: Amiga key 3-10 letter 2-10
+  item of rows=16: Amiga key 3-10 letter 2-10
+topaz.font rows=8, text in topaz.font rows=11 at=1
+  item of rows=9: Amiga key 2-8 letter 1-8
+  item of rows=10: Amiga key 0-9 letter 0-9
+  item of rows=11: Amiga key 2-9 letter 1-9
+  item of rows=12: Amiga key 2-9 letter 1-9
+  item of rows=13: Amiga key 2-9 letter 1-9
+topaz.font rows=8, text in times.font rows=18 at=1
+  item of rows=9: Amiga key 7-8 letter 2-8
+  item of rows=10: Amiga key 0-9 letter 0-9
+  item of rows=11: Amiga key 0-10 letter 0-10
+  item of rows=12: Amiga key 0-11 letter 0-11
+  item of rows=13: Amiga key 0-12 letter 0-12
+helvetica.font rows=13, text in topaz.font rows=8 at=2
+  item of rows=14: Amiga key 2-10 letter 2-8
+  item of rows=15: Amiga key 2-10 letter 2-8
+  item of rows=16: Amiga key 2-10 letter 2-8
+  item of rows=17: Amiga key 2-10 letter 2-8
+  item of rows=18: Amiga key 2-10 letter 2-8
+topaz.font rows=8, an image at=1
+  item of rows=9: Amiga key 1-8 letter 1-7
+  item of rows=10: Amiga key 1-8 letter 1-7
+  item of rows=11: Amiga key 1-8 letter 1-7
+  item of rows=12: Amiga key 1-8 letter 1-7
+  item of rows=13: Amiga key 1-8 letter 1-7
+helvetica.font rows=13, an image at=1
+  item of rows=14: Amiga key 1-9 letter 2-10
+  item of rows=15: Amiga key 1-9 letter 2-10
+  item of rows=16: Amiga key 1-9 letter 2-10
+  item of rows=17: Amiga key 1-9 letter 2-10
+  item of rows=18: Amiga key 1-9 letter 2-10
+helvetica.font rows=13, an image at=3
+  item of rows=14: Amiga key 3-11 letter 4-12
+  item of rows=15: Amiga key 3-11 letter 4-12
+  item of rows=16: Amiga key 3-11 letter 4-12
+  item of rows=17: Amiga key 3-11 letter 4-12
+  item of rows=18: Amiga key 3-11 letter 4-12
