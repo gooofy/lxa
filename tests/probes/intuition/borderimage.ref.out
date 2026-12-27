@@ -1,0 +1,136 @@
+inside
+  opened: 0x0007 0x0000 624 16 0 0, get 0x8002001a, draw 0 at 20,30 dri
+  inactive: 0x0007 0x0000 624 16 0 0
+  RefreshGList: 0x0007 0x0000 624 16 0 0, draw 0 at 20,30 dri
+  active: 0x0007 0x0000 624 16 0 0
+over the left border and beside it
+  opened: 0x0007 0x0000 578 62 0 0, get 0x8002001a, draw 0 at 1,30 dri
+  inactive: 0x0007 0x0000 610 30 0 0
+  RefreshGList: 0x0007 0x0000 610 30 0 0, draw 0 at 1,30 dri
+  active: 0x0007 0x0000 578 62 0 0
+in the right border
+  opened: 0x0007 0x0000 574 66 0 0, get 0x8002001a, draw 0 at 153,30 dri
+  inactive: 0x0007 0x0000 606 34 0 0
+  RefreshGList: 0x0007 0x0000 602 38 0 0, draw 0 at 153,30 dri
+  active: 0x0007 0x0000 574 66 0 0
+in the right border, GACT_RIGHTBORDER
+  opened: 0x0007 0x8010 528 112 0 0, get 0x8002001a, draw 0 at 153,30 dri
+  inactive: 0x0007 0x8010 580 60 0 0, draw 5 at 153,30 dri
+  RefreshGList: 0x0007 0x8010 580 60 0 0, draw 5 at 153,30 dri
+  active: 0x0007 0x8010 528 112 0 0, draw 0 at 153,30 dri
+into the border, GACT_LEFTBORDER
+  opened: 0x0007 0x8020 0 640 0 0, get 0x8002001a, draw 0 at 1,30 dri
+  inactive: 0x0007 0x8020 568 72 0 0, draw 5 at 1,30 dri
+  RefreshGList: 0x0007 0x8020 568 72 0 0, draw 5 at 1,30 dri
+  active: 0x0007 0x8020 0 640 0 0, draw 0 at 1,30 dri
+inside, a drag gadget
+  opened: 0x0007 0x8000 624 16 0 0, get 0x8002001a, draw 0 at 20,30 dri
+  inactive: 0x0007 0x8000 584 56 0 0, draw 5 at 20,30 dri
+  RefreshGList: 0x0007 0x8000 584 56 0 0, draw 5 at 20,30 dri
+  active: 0x0007 0x8000 584 56 0 0, draw 0 at 20,30 dri
+inside, a zoom gadget
+  opened: 0x0007 0x8000 624 16 0 0, get 0x8002001a, draw 0 at 20,30 dri
+  inactive: 0x0007 0x8000 584 56 0 0, draw 5 at 20,30 dri
+  RefreshGList: 0x0007 0x8000 584 56 0 0, draw 5 at 20,30 dri
+  active: 0x0007 0x8000 584 56 0 0, draw 0 at 20,30 dri
+a window of 100 x 60, borders 4 11 4 2
+93,20 5x10: border
+97,20 0x10: border
+20,54 10x4: border
+20,57 10x0: border
+-4,20 4x10: border
+20,-4 10x4: border
+94,20 5x10: border
+97,20 1x10: border
+20,55 10x4: border
+20,57 10x1: border
+-3,20 4x10: border
+20,-3 10x4: border
+95,20 5x10: border
+97,20 2x10: border
+20,56 10x4: border
+20,57 10x2: border
+-2,20 4x10: border
+20,-2 10x4: border
+96,20 5x10: border
+97,20 3x10: border
+20,57 10x4: border
+20,57 10x3: border
+-1,20 4x10: border
+20,-1 10x4: border
+97,20 5x10: border
+97,20 4x10: border
+20,58 10x4: border
+20,57 10x4: border
+0,20 4x10: border
+20,0 10x4: border
+98,20 5x10: border
+97,20 5x10: border
+20,59 10x4: border
+20,57 10x5: border
+1,20 4x10: border
+20,1 10x4: border
+99,20 5x10: border
+97,20 6x10: border
+20,60 10x4: border
+20,57 10x6: border
+2,20 4x10: border
+20,2 10x4: -
+97,20 6x10: border
+101,20 2x10: border
+20,57 10x6: border
+20,61 10x2: border
+97,20 7x10: border
+102,20 2x10: border
+20,57 10x7: border
+20,62 10x2: border
+97,20 8x10: -
+103,20 2x10: -
+20,57 10x8: -
+20,63 10x2: -
+97,20 9x10: -
+104,20 2x10: -
+20,57 10x9: -
+20,64 10x2: -
+97,20 10x10: -
+105,20 2x10: -
+20,57 10x10: -
+20,65 10x2: -
+97,20 11x10: -
+106,20 2x10: -
+20,57 10x11: -
+20,66 10x2: -
+97,20 12x10: -
+107,20 2x10: -
+20,57 10x12: -
+20,67 10x2: -
+97,20 13x10: -
+108,20 2x10: -
+20,57 10x13: -
+20,68 10x2: -
+97,20 14x10: -
+109,20 2x10: -
+20,57 10x14: -
+20,69 10x2: -
+97,20 15x10: -
+110,20 2x10: -
+20,57 10x15: -
+20,70 10x2: -
+0,0 0x0: -
+2,20 0x0: -
+20,3 0x0: -
+97,20 0x0: -
+20,57 0x0: -
+2,20 0x10: border
+2,20 10x0: -
+20,3 10x0: border
+20,3 0x10: -
+97,20 10x0: -
+20,57 0x10: -
+50,30 0x0: -
+97,20 30x10: -
+97,20 100x10: -
+-20,20 10x10: border
+120,20 10x10: -
+20,-20 10x10: border
+20,80 10x10: -

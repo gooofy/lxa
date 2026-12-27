@@ -7653,13 +7653,21 @@ static VOID _gadget_ask_image(struct Requester *req, struct Gadget *gad)
         gad->Flags |= GFLG_IMAGEDISABLE;
 }
 
+/* a gadget of the border: one that says so, that lies in it, or a system gadget,
+ * also a program's own (GACT_BORDERSNIFF: probes intuition/bordersniff,
+ * borderimage) */
+static BOOL _gadget_in_border(const struct Gadget *gad)
+{
+    return (gad->Activation & (GACT_BORDERSNIFF | LXA_GACT_BORDERS)) != 0;
+}
+
 /* the state a gadget's image is drawn in; only a border gadget looks
  * different in an inactive window (same probe) */
 static ULONG _gadget_image_state(struct Window *window, struct Requester *req, struct Gadget *gad)
 {
     BOOL selected = (gad->Flags & GFLG_SELECTED) != 0;
 
-    if (window && !req && (gad->Activation & LXA_GACT_BORDERS) && !(window->Flags & WFLG_WINDOWACTIVE))
+    if (window && !req && _gadget_in_border(gad) && !(window->Flags & WFLG_WINDOWACTIVE))
         return selected ? IDS_INACTIVESELECTED : IDS_INACTIVENORMAL;
     if (_image_draws_disabled(gad))
         return selected ? IDS_SELECTEDDISABLED : IDS_DISABLED;
@@ -7692,12 +7700,13 @@ static VOID _sniff_border_gadget(struct Window *window, struct Requester *req, s
     /* a gadget that lies against a border is marked: it ends at most 3
      * pixels inside the left/top border's inner edge or starts at most 4
      * pixels before the right/bottom border's (probe intuition/bordersniff;
-     * DirectoryOpus' lister scroll strips) */
-    if (w > 0 && h > 0 &&
+     * DirectoryOpus' lister scroll strips), and then it leaves the window by at
+     * most 4 pixels (probe intuition/borderimage) */
+    if (w >= 0 && h >= 0 && (w || h) &&
         (l + w <= window->BorderLeft + 3 ||
          t + h <= window->BorderTop + 3 ||
-         l >= window->Width - window->BorderRight - 4 ||
-         t >= window->Height - window->BorderBottom - 4))
+         (l >= window->Width - window->BorderRight - 4 && l + w <= window->Width + 4) ||
+         (t >= window->Height - window->BorderBottom - 4 && t + h <= window->Height + 4)))
         gad->Activation |= GACT_BORDERSNIFF;
 }
 
@@ -11703,9 +11712,7 @@ static BOOL _gadget_is_one_of(const struct Gadget *gad, UBYTE which)
     if (which == LXA_GADGETS_ALL)
         return TRUE;
     return ((which & LXA_GADGETS_BORDER) && (gad->GadgetType & GTYP_GZZGADGET)) ||
-           ((which & LXA_GADGETS_BORDER) &&
-            (gad->Activation & (GACT_BORDERSNIFF | GACT_RIGHTBORDER | GACT_LEFTBORDER | GACT_TOPBORDER |
-                                GACT_BOTTOMBORDER))) ||
+           ((which & LXA_GADGETS_BORDER) && _gadget_in_border(gad)) ||
            ((which & LXA_GADGETS_TOP) && (gad->Activation & GACT_TOPBORDER));
 }
 
