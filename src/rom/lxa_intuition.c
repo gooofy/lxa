@@ -11579,7 +11579,6 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
     struct Layer *border_layer = NULL;
     struct Layer *content_layer = NULL;
     WORD width, height;
-    WORD requested_width, requested_height;
     ULONG rootless_mode;
     ULONG host_window_handle = 0;
 
@@ -11677,51 +11676,25 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
     }
 
     /* Calculate window dimensions */
-    requested_width = newWindow->Width;
-    requested_height = newWindow->Height;
-    width = requested_width;
-    height = requested_height;
+    width = newWindow->Width;
+    height = newWindow->Height;
 
-    /*
-     * Width/height are signed WORDs. Keep them signed while validating so
-     * compatibility sentinels and other negative values do not wrap into huge
-     * unsigned host sizes when the tracking window is created.
-     */
+    /* A size of 0 crashes AmigaOS 3.1: the window gets the rest of the screen.
+     * A window that does not fit its screen does not open; only WA_AutoAdjust
+     * makes it fit (AmigaOS 3.1, probe intuition/winfit; Final Writer opens
+     * its dialogs in topaz when they are refused in its own font) */
+    if (width == 0)
+        width = screen->Width - newWindow->LeftEdge;
+    if (height == 0)
+        height = screen->Height - newWindow->TopEdge;
+    if (newWindow->LeftEdge < 0 || newWindow->TopEdge < 0 || width <= 0 || height <= 0 ||
+        (LONG)newWindow->LeftEdge + width > screen->Width ||
+        (LONG)newWindow->TopEdge + height > screen->Height)
     {
-        WORD max_width = screen->Width;
-        WORD max_height = screen->Height;
-
-        if (newWindow->LeftEdge > 0 && newWindow->LeftEdge < screen->Width)
-            max_width = screen->Width - newWindow->LeftEdge;
-        if (newWindow->TopEdge > 0 && newWindow->TopEdge < screen->Height)
-            max_height = screen->Height - newWindow->TopEdge;
-
-        if (requested_width <= 0)
-            width = max_width;
-        if (requested_height <= 0)
-            height = max_height;
-
-        if (width <= 0 || width > max_width)
-            width = max_width;
-        if (height <= 0 || height > max_height)
-            height = max_height;
-
-        if (requested_width != width || requested_height != height)
-        {
-            DPRINTF(LOG_DEBUG,
-                    "_intuition: OpenWindow() sanitized %dx%d to %dx%d on screen %dx%d at (%d,%d)\n",
-                    (int)requested_width,
-                    (int)requested_height,
-                    (int)width,
-                    (int)height,
-                    (int)screen->Width,
-                    (int)screen->Height,
-                    (int)newWindow->LeftEdge,
-                    (int)newWindow->TopEdge);
-        }
-
+        DPRINTF (LOG_DEBUG, "_intuition: OpenWindow() %dx%d at (%d,%d) does not fit the screen\n",
+                 (int)width, (int)height, (int)newWindow->LeftEdge, (int)newWindow->TopEdge);
+        return NULL;
     }
-    
 
     DPRINTF (LOG_DEBUG, "_intuition: OpenWindow() %dx%d at (%d,%d) flags=0x%08lx\n",
              (int)width, (int)height, (int)newWindow->LeftEdge, (int)newWindow->TopEdge,
@@ -11735,59 +11708,8 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
         return NULL;
     }
 
-    /* Initialize window fields — clamp position to screen bounds.
-     * Some apps (e.g. BlitzBasic2) pass garbage sentinel values in
-     * LeftEdge/TopEdge; the host side uses these to compute the tracked
-     * window extent, so out-of-range values cause oversized host windows.
-     *
-     * Phase 135: When the requested position would place the window
-     * largely off-screen, CENTER the window instead of clipping it to a
-     * single pixel at the screen corner.  Old apps (BlitzBasic2 in
-     * particular) hand us garbage LE/TE for popup-style windows and
-     * expect Intuition to "do something reasonable" — clipping the
-     * window to (639,255) on a 640x256 screen meant the user could
-     * never click it and the app's main loop, which waits on that
-     * window's UserPort, hung forever.
-     */
-    {
-        WORD clampedLeft = newWindow->LeftEdge;
-        WORD clampedTop  = newWindow->TopEdge;
-        BOOL recenter = FALSE;
-
-        /* If the requested position would put the window mostly or fully
-         * off the visible screen area, recentre it. */
-        if (clampedLeft < 0 || clampedLeft + (WORD)width > screen->Width ||
-            clampedTop  < 0 || clampedTop  + (WORD)height > screen->Height)
-        {
-            recenter = TRUE;
-        }
-
-        if (recenter)
-        {
-            if ((WORD)width  < screen->Width)
-                clampedLeft = (screen->Width  - (WORD)width)  / 2;
-            else
-                clampedLeft = 0;
-            if ((WORD)height < screen->Height)
-                clampedTop  = (screen->Height - (WORD)height) / 2;
-            else
-                clampedTop  = 0;
-        }
-
-        if (clampedLeft != newWindow->LeftEdge || clampedTop != newWindow->TopEdge)
-        {
-            DPRINTF(LOG_DEBUG,
-                    "_intuition: OpenWindow() repositioned (%d,%d) to (%d,%d) for %dx%d on screen %dx%d (recenter=%d)\n",
-                    (int)newWindow->LeftEdge, (int)newWindow->TopEdge,
-                    (int)clampedLeft, (int)clampedTop,
-                    (int)width, (int)height,
-                    (int)screen->Width, (int)screen->Height,
-                    (int)recenter);
-        }
-
-        window->LeftEdge = clampedLeft;
-        window->TopEdge  = clampedTop;
-    }
+    window->LeftEdge = newWindow->LeftEdge;
+    window->TopEdge = newWindow->TopEdge;
     window->Width = width;
     window->Height = height;
     window->MinWidth = newWindow->MinWidth ? newWindow->MinWidth : width;
@@ -16135,7 +16057,7 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
 {
     LXA_UNIMPLEMENTED("intuition", "OpenWindowTagList", "partial: ignores WA_BackFill, WA_RptQueue, WA_Pointer, WA_BusyPointer, WA_Checkmark, WA_HelpGroup (Phase 256)");
 
-    BOOL auto_adjust = FALSE;
+    BOOL auto_adjust = newWindow == NULL;   /* (probe intuition/winfit) */
     BOOL pubname_missing = FALSE;   /* WA_PubScreenName not found / private */
     BOOL pubname_fallback = FALSE;  /* WA_PubScreenFallBack */
     BOOL top_specified = FALSE;
@@ -16532,53 +16454,41 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
             nw.TopEdge = def_screen->BarHeight + 1;
     }
 
-    if (auto_adjust)
+    if (!newWindow || auto_adjust)
     {
-        struct Screen *adjust_screen = nw.Screen;
-        WORD adjust_width;
-        WORD adjust_height;
+        struct Screen *fit_screen = (nw.Type & SCREENTYPE) == WBENCHSCREEN ? NULL : nw.Screen;
 
-        if (!adjust_screen)
+        if (!fit_screen)
+            fit_screen = _intuition_find_workbench_screen(IntuitionBase);
+        if (!fit_screen && _intuition_OpenWorkBench(IntuitionBase))
+            fit_screen = _intuition_find_workbench_screen(IntuitionBase);
+        if (fit_screen)
         {
-            adjust_screen = IntuitionBase->FirstScreen;
-            while (adjust_screen)
+            /* a size that no tag gives is the screen's, wherever the window lies */
+            if (!newWindow && nw.Width == (WORD)~0)
+                nw.Width = fit_screen->Width;
+            if (!newWindow && nw.Height == (WORD)~0)
+                nw.Height = fit_screen->Height;
+            if (auto_adjust)
             {
-                if (_intuition_screen_is_wb(adjust_screen))
-                    break;
-                adjust_screen = adjust_screen->NextScreen;
+                /* (a size of 0 or less crashes AmigaOS 3.1) */
+                if (nw.Width <= 0)
+                    nw.Width = fit_screen->Width - nw.LeftEdge;
+                if (nw.Height <= 0)
+                    nw.Height = fit_screen->Height - nw.TopEdge;
+                if (nw.Width <= 0 || nw.Width > fit_screen->Width)
+                    nw.Width = fit_screen->Width;
+                if (nw.Height <= 0 || nw.Height > fit_screen->Height)
+                    nw.Height = fit_screen->Height;
+                if (nw.LeftEdge > fit_screen->Width - nw.Width)
+                    nw.LeftEdge = fit_screen->Width - nw.Width;
+                if (nw.TopEdge > fit_screen->Height - nw.Height)
+                    nw.TopEdge = fit_screen->Height - nw.Height;
+                if (nw.LeftEdge < 0)
+                    nw.LeftEdge = 0;
+                if (nw.TopEdge < 0)
+                    nw.TopEdge = 0;
             }
-
-            if (!adjust_screen && _intuition_OpenWorkBench(IntuitionBase))
-                adjust_screen = _intuition_find_workbench_screen(IntuitionBase);
-        }
-
-        if (adjust_screen)
-        {
-            adjust_width = nw.Width;
-            adjust_height = nw.Height;
-
-            if (adjust_width <= 0 || adjust_width > adjust_screen->Width)
-                adjust_width = adjust_screen->Width;
-            if (adjust_height <= 0 || adjust_height > adjust_screen->Height)
-                adjust_height = adjust_screen->Height;
-
-            /* AmigaOS 3.1 reference (gadtoolsgadgets golden): WA_AutoAdjust
-             * only moves the window into the screen, it does not place it
-             * at the mouse pointer */
-            if (nw.LeftEdge < 0)
-                nw.LeftEdge = 0;
-            if (nw.TopEdge < 0)
-                nw.TopEdge = 0;
-
-            if (nw.LeftEdge + adjust_width > adjust_screen->Width)
-                nw.LeftEdge = adjust_screen->Width - adjust_width;
-            if (nw.TopEdge + adjust_height > adjust_screen->Height)
-                nw.TopEdge = adjust_screen->Height - adjust_height;
-
-            if (nw.LeftEdge < 0)
-                nw.LeftEdge = 0;
-            if (nw.TopEdge < 0)
-                nw.TopEdge = 0;
         }
     }
 

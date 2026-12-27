@@ -1,0 +1,26 @@
+0 0 320 200: OpenWindow 0 0 320 200 max 320 200, tags 0 0 320 200 max 320 200, not adjusted 0 0 320 200 max 320 200, NewWindow and tags 0 0 320 200 max 320 200, adjusted 0 0 320 200 max 320 200
+0 0 321 200: OpenWindow none, tags 0 0 320 200 max 320 200, not adjusted none, NewWindow and tags none, adjusted 0 0 320 200 max 320 200
+0 0 320 201: OpenWindow none, tags 0 0 320 200 max 320 200, not adjusted none, NewWindow and tags none, adjusted 0 0 320 200 max 320 200
+0 0 400 300: OpenWindow none, tags 0 0 320 200 max 320 200, not adjusted none, NewWindow and tags none, adjusted 0 0 320 200 max 320 200
+1 0 320 200: OpenWindow none, tags 0 0 320 200 max 320 200, not adjusted none, NewWindow and tags none, adjusted 0 0 320 200 max 320 200
+0 1 320 200: OpenWindow none, tags 0 0 320 200 max 320 200, not adjusted none, NewWindow and tags none, adjusted 0 0 320 200 max 320 200
+200 100 120 100: OpenWindow 200 100 120 100 max 120 100, tags 200 100 120 100 max 120 100, not adjusted 200 100 120 100 max 120 100, NewWindow and tags 200 100 120 100 max 120 100, adjusted 200 100 120 100 max 120 100
+200 100 121 100: OpenWindow none, tags 199 100 121 100 max 121 100, not adjusted none, NewWindow and tags none, adjusted 199 100 121 100 max 121 100
+200 100 120 101: OpenWindow none, tags 200 99 120 101 max 120 101, not adjusted none, NewWindow and tags none, adjusted 200 99 120 101 max 120 101
+-1 0 100 50: OpenWindow none, tags 0 0 100 50 max 100 50, not adjusted none, NewWindow and tags none, adjusted 0 0 100 50 max 100 50
+0 -1 100 50: OpenWindow none, tags 0 0 100 50 max 100 50, not adjusted none, NewWindow and tags none, adjusted 0 0 100 50 max 100 50
+-50 -50 100 50: OpenWindow none, tags 0 0 100 50 max 100 50, not adjusted none, NewWindow and tags none, adjusted 0 0 100 50 max 100 50
+320 0 100 50: OpenWindow none, tags 220 0 100 50 max 100 50, not adjusted none, NewWindow and tags none, adjusted 220 0 100 50 max 100 50
+0 200 100 50: OpenWindow none, tags 0 150 100 50 max 100 50, not adjusted none, NewWindow and tags none, adjusted 0 150 100 50 max 100 50
+319 199 100 50: OpenWindow none, tags 220 150 100 50 max 100 50, not adjusted none, NewWindow and tags none, adjusted 220 150 100 50 max 100 50
+1000 1000 100 50: OpenWindow none, tags 220 150 100 50 max 100 50, not adjusted none, NewWindow and tags none, adjusted 220 150 100 50 max 100 50
+0 0 100 5: OpenWindow 0 0 100 5 max 100 5, tags 0 0 100 5 max 100 5, not adjusted 0 0 100 5 max 100 5, NewWindow and tags 0 0 100 5 max 100 5, adjusted 0 0 100 5 max 100 5
+0 0 10 50: OpenWindow 0 0 10 50 max 10 50, tags 0 0 10 50 max 10 50, not adjusted 0 0 10 50 max 10 50, NewWindow and tags 0 0 10 50 max 10 50, adjusted 0 0 10 50 max 10 50
+-1 -1 400 50: OpenWindow none, tags 0 0 320 50 max 320 50, not adjusted none, NewWindow and tags none, adjusted 0 0 320 50 max 320 50
+-1 -1: OpenWindow none
+-1 -1: OpenWindow none
+-1 50: OpenWindow none
+no size, 0 0: 0 0 320 200 max 320 200, width 0 0 100 200 max 100 200
+no size, 0 0, not adjusted: 0 0 320 200 max 320 200, width 0 0 100 200 max 100 200
+no size, 10 20: 0 0 320 200 max 320 200, width 10 0 100 200 max 100 200
+no size, 10 20, not adjusted: none, width none
