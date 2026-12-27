@@ -385,6 +385,8 @@ See documentation for more troubleshooting tips.
 ctest --test-dir build --output-on-failure --timeout 60 -j16
 ```
 
+Tests of applications that are not installed are skipped, and so are the comparisons with AmigaOS 3.1 whose captures are missing: captures of programs that are not freely licensed are kept outside of the repository ([doc/rdd-snapshot.md](doc/rdd-snapshot.md)).
+
 ### Code Coverage
 
 ```bash

@@ -62,7 +62,7 @@ same path in the installed app directory ("<path> was not changed by the
 app"). On lxa a missing file is recorded as missing and is a difference.
 
 Without `hash_only` the masked content is stored as `files/<index>.bin`, and
-a promoted golden checks it into the repository. **Programs an app compiled
+a promoted golden keeps it (where: see "Where a golden's bundles are"). **Programs an app compiled
 must never end up in the repository**: give them `hash_only: true`, which
 stores size and hash only. The same applies to any other file that must not
 be redistributed. Writing a snapshot drops the content of an earlier one, and
@@ -83,6 +83,24 @@ Some bundle pairs cannot be compared: different paths, `ignore` or
 golden check fails, and `rdd report` gives the snapshot an `error` (below).
 A step that refuses one file writes nothing for the others.
 Bundles without `app_files` have no saved files.
+
+## Where a golden's bundles are
+
+`tests/golden/<app>/<scenario>/` has `scenario.yaml` and `golden.json` of every
+golden. The bundles, `ref/<snapshot>/`, stand beside them for lxa's own
+programs and for freely licensed ones. **Captures of programs that are not
+freely licensed are kept outside of the repository**, in
+`<app>/<scenario>/ref/` of the directory `lxa-private-goldens` beside the main
+checkout (a git worktree finds the same one) or of `LXA_PRIVATE_GOLDENS`.
+`tools/rdd/captures.py` has the rule (`keeps_outside`, from the app's manifest,
+see `apps/README.md`) and the lookup (`ref_dir`).
+
+`golden.json` has `ref_sha256`, a SHA-256 over the names and contents of all
+files in `ref/` (`sha256sum` lines in the order of the names). Other captures
+fail the golden and `golden_lint`. A golden whose outside captures are not
+there is skipped (exit 77), so the test suite passes without them;
+`golden_lint` says how many there are, and fails when captures that belong
+outside are inside `tests/golden`.
 
 ## Hidden areas
 
@@ -185,7 +203,7 @@ directory is rdd's own: the marker file `.rdd-output`, written when a run
 creates `<out>/<scenario>/<backend>/` or the `--keep` directory. A missing or
 empty directory is always fine. rdd stops with a message (exit 2 for `run`,
 `loop`, `compat` and `sweep`; a FAIL for `golden --keep`) and changes nothing
-when a directory has content but no marker, lies inside `tests/golden`, or is
+when a directory has content but no marker, lies inside `tests/golden` or the directory of the private captures, or is
 reached through a symbolic link below `--out`. Output directories made before
 the marker existed are refused too: remove them or choose another `--out`.
 Scenario and snapshot names must be single path components. The marker is not

@@ -17,7 +17,7 @@
 | **Behavioural equivalence** | stdout, exit codes, files written and the library call/return trace match the real OS. |
 | **App rating** | Each app gets a WINE-AppDB-style rating (Platinum / Gold / Silver / Bronze / Garbage), computed from the three levels above over its scenarios. |
 
-**1.0 release criterion**: 25 real applications rated Gold or better, including the twelve of M5W on workflow coverage, every rating backed by checked-in reference goldens, and no stubbed system-library LVO left that any corpus app calls.
+**1.0 release criterion**: 25 real applications rated Gold or better, including the twelve of M5W on workflow coverage, every rating backed by reference goldens, and no stubbed system-library LVO left that any corpus app calls.
 
 ---
 
@@ -55,7 +55,7 @@ lxa has a strong core: a 68030 CPU, about 150k lines of library code, a host-sid
                                     │
                  ┌──────────────────┴───────────────────┐
                  ▼                                      ▼
-      finding → root-cause cluster →          reference bundle → checked-in golden
+      finding → root-cause cluster →          reference bundle → golden
       phase TODO / fix                        + generated GTest regression
 ```
 
@@ -64,7 +64,7 @@ lxa has a strong core: a 68030 CPU, about 150k lines of library code, a host-sid
 1. **Real AmigaOS 3.1 is the oracle.** The RKRM and NDK explain *why* something behaves as it does; the reference machine settles *what* it does. Expected values come from the reference backend.
 2. **Compare structure first, then pixels, then use vision.** Vision (attaching captures to Claude) is for triage and for explaining a diff. Every vision finding must be turned into a deterministic tree or pixel assertion before the phase closes.
 3. **Breadth before depth.** Sweep many apps shallowly, cluster the divergences by root cause, then fix them in order of how often they occur, not in order of which app was looked at most recently.
-4. **Goldens are never edited to match lxa.** A golden comes only from the reference backend. If you believe a golden is wrong, re-capture it on the reference.
+4. **Goldens are never edited to match lxa.** A golden comes only from the reference backend. If you believe a golden is wrong, re-capture it on the reference. Captures of programs that are not freely licensed are kept outside of the repository (since 2026-12-27); their goldens' scenarios and ratchets are here, and they are skipped where the captures are missing (`doc/rdd-snapshot.md`).
 5. **Clean-room.** Observe AmigaOS only as a black box: run it, probe it, trace it. Never consult leaked AmigaOS source or Kickstart disassembly for implementation (`~/media/sys/amiga/os/` contains such material; it is off limits). Disassembling *applications* to understand what they call remains allowed (AGENTS §6.20).
 
 ### Canonical Reference Configuration

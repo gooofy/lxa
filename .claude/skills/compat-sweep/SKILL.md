@@ -68,11 +68,14 @@ in the main context:
   gaps). No pooling sections.
 - Unowned single-scenario cluster: a TODO in that app's phase (Phase 224 for
   legacy apps, the app's own phase otherwise).
-- After fixing, re-run the loop; promote goldens that print `tighten`.
+- After fixing, re-run the loop; promote goldens that print `tighten`. Commit in
+  `../lxa-private-goldens` as well when `promote` says so.
 
 ## 4. Reacting to a loop failure
 
-1. Golden FAIL → a regression. Bisect with `git bisect run python3 -m rdd golden <dir> --build ../build`
+1. Golden FAIL → a regression, unless it says that the captures "are not those
+   golden.json was made with": then bring `../lxa-private-goldens` and this
+   repository to the same state (a bisect needs that at every step, too). Bisect with `git bisect run python3 -m rdd golden <dir> --build ../build`
    (rebuild in the run script); fix before any other work.
 2. New unowned cluster → §3.
 3. Reference run failed → check `build/rdd/<scenario>/ref.log`; never

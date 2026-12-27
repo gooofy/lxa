@@ -83,6 +83,13 @@ Shareware and commercial programs do not get it, whatever their age, nor does
 a program that only somebody else uploaded. In doubt leave it out. A public app must have `licence.name`,
 `licence.stated_in`, `gallery.get` and `gallery.picture`.
 
+The licence also decides where reference captures of the app are (`ref/` of its
+goldens): captures of programs that are not freely licensed are kept outside of
+the repository (`doc/rdd-snapshot.md`). An app is freely licensed when it is
+`public`, or when `licence.name` is one of `FREE_LICENCES` in
+`tools/rdd/corpus.py` (open source) and `licence.stated_in` is there: a
+development version of a free program need not be public.
+
 A demo version has a manifest of its own, with `licence.demo` and "demo" in
 its name. The full version stays private, and the entry of the demo may not
 name it either (its own name, address and path may contain the name).

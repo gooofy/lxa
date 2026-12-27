@@ -94,6 +94,15 @@ records the reference bundle plus a ratchet of the current lxa divergence;
 after a fix, `golden` prints `tighten` — re-promote so the gain is locked in.
 Never edit a golden's reference bundle (rule 4).
 
+Captures of programs that are not freely licensed are kept outside of the
+repository, in `../lxa-private-goldens` (`LXA_PRIVATE_GOLDENS`), a local git
+repository without a remote. `promote` puts them there and says so: commit
+them there together with the change of `golden.json` here. A golden whose
+captures are missing is skipped; "are not those golden.json was made with"
+means that one of the two repositories is older than the other. Never copy
+such captures into this repository, also not into `doc/` or a test
+(`golden_lint` looks at `tests/golden` only).
+
 ## 5. Relay traces
 
 Add `- trace: "lib:Func,Func;lib:*"` before `launch` in a scenario; both
