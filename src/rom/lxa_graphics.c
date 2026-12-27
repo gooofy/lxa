@@ -35,6 +35,7 @@
 
 #include <intuition/intuitionbase.h>
 
+#include "lxa_layers.h"
 #include "util.h"
 #include "romfont_data.h"
 
@@ -496,6 +497,9 @@ asm(".text\n\t.even\n"
     "moveq #0,d0\n\t"
     "move.w #0x10,ccr\n\t"
     "rts\n");
+
+/* called from GFX_LOCKED() */
+#define GFX_ENTRY __attribute__((used))
 
 static VOID _graphics_RectFill ( register struct GfxBase * GfxBase __asm("a6"),
                                  register struct RastPort * rp __asm("a1"),
@@ -2468,7 +2472,7 @@ static LONG _graphics_BltBitMap ( register struct GfxBase * GfxBase __asm("a6"),
 static void gfx_template_blit(struct RastPort *rp, const UBYTE *src, LONG xSrc, LONG srcMod,
                               LONG xDest, LONG yDest, LONG xSize, LONG ySize);
 
-static VOID _graphics_BltTemplate ( register struct GfxBase * GfxBase __asm("a6"),
+static GFX_ENTRY VOID _graphics_BltTemplate ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register CONST PLANEPTR source __asm("a0"),
                                                         register LONG xSrc __asm("d0"),
                                                         register LONG srcMod __asm("d1"),
@@ -2490,7 +2494,7 @@ static VOID _graphics_BltTemplate ( register struct GfxBase * GfxBase __asm("a6"
                       (LONG)(WORD)xDest, (LONG)(WORD)yDest, (LONG)(WORD)xSize, (LONG)(WORD)ySize);
 }
 
-static VOID _graphics_ClearEOL ( register struct GfxBase * GfxBase __asm("a6"),
+static GFX_ENTRY VOID _graphics_ClearEOL ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct RastPort * rp __asm("a1"))
 {
     UBYTE oldDrMd;
@@ -2514,7 +2518,7 @@ static VOID _graphics_ClearEOL ( register struct GfxBase * GfxBase __asm("a6"),
     gfx_fill_rect(rp, rp->cp_x, ymin, width - 1, ymax, (rp->DrawMode & INVERSVID) ? rp->FgPen : rp->BgPen, JAM2, FALSE);
 }
 
-static VOID _graphics_ClearScreen ( register struct GfxBase * GfxBase __asm("a6"),
+static GFX_ENTRY VOID _graphics_ClearScreen ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct RastPort * rp __asm("a1"))
 {
     UBYTE oldDrMd;
@@ -2916,7 +2920,7 @@ static void gfx_text_style_extra(struct RastPort *rp, struct TextFont *tf, WORD 
 static WORD gfx_text_plain_extent(struct RastPort *rp, struct TextFont *tf,
                                   CONST_STRPTR string, LONG count, WORD *minx, WORD *maxx);
 
-static LONG _graphics_Text ( register struct GfxBase * GfxBase __asm("a6"),
+static GFX_ENTRY LONG _graphics_Text ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct RastPort * rp __asm("a1"),
                                                         register CONST_STRPTR string __asm("a0"),
                                                         register UWORD count __asm("d0"))
@@ -4209,7 +4213,7 @@ static void gfx_ellipse_draw_plot(void *ctx, WORD dx, WORD dy)
     _graphics_WritePixel(c->gfx, c->rp, (WORD)(c->cx + dx), (WORD)(c->cy + dy));
 }
 
-static VOID _graphics_DrawEllipse ( register struct GfxBase * GfxBase __asm("a6"),
+static GFX_ENTRY VOID _graphics_DrawEllipse ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct RastPort * rp __asm("a1"),
                                                         register WORD xCenter __asm("d0"),
                                                         register WORD yCenter __asm("d1"),
@@ -4490,7 +4494,7 @@ static __attribute__((used)) VOID _graphics_WaitBlit ( register struct GfxBase *
     graphics_process_queued_blits(GfxBase);
 }
 
-static VOID _graphics_SetRast ( register struct GfxBase * GfxBase __asm("a6"),
+static GFX_ENTRY VOID _graphics_SetRast ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct RastPort * rp __asm("a1"),
                                                         register UBYTE pen __asm("d0"))
 {
@@ -4732,7 +4736,7 @@ static void gfx_template_blit(struct RastPort *rp, const UBYTE *src, LONG xSrc, 
  *  - INVERSVID inverts the pattern; JAM2 draws clear bits with BgPen,
  *    COMPLEMENT inverts the planes enabled in Mask.
  */
-static VOID _graphics_Draw ( register struct GfxBase * GfxBase __asm("a6"),
+static GFX_ENTRY VOID _graphics_Draw ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct RastPort * rp __asm("a1"),
                                                         register WORD x __asm("d0"),
                                                         register WORD y __asm("d1"))
@@ -5126,7 +5130,7 @@ static void gfx_am_walk(struct gfx_area_mask *m, struct AreaInfo *ai, UWORD coun
         gfx_am_line(m, lastx, lasty, firstx, firsty, op == 0);
 }
 
-static LONG _graphics_AreaEnd ( register struct GfxBase * GfxBase __asm("a6"),
+static GFX_ENTRY LONG _graphics_AreaEnd ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct RastPort * rp __asm("a1"))
 {
     struct AreaInfo *ai;
@@ -5573,7 +5577,7 @@ static __attribute__((used)) VOID _graphics_BltClear ( register struct GfxBase *
         emucall3(EMU_CALL_GFX_BLT_CLEAR, (ULONG)memBlock, totalBytes, pattern);
 }
 
-static VOID _graphics_RectFill ( register struct GfxBase * GfxBase __asm("a6"),
+static GFX_ENTRY VOID _graphics_RectFill ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct RastPort * rp __asm("a1"),
                                                         register WORD xMin __asm("d0"),
                                                         register WORD yMin __asm("d1"),
@@ -5698,7 +5702,7 @@ static void gfx_fill_rect(struct RastPort *rp, WORD xMin, WORD yMin, WORD xMax, 
         FillRectDirect(bm, xMin, yMin, xMax, yMax, pen, drawmode, mask);
 }
 
-static VOID _graphics_BltPattern ( register struct GfxBase * GfxBase __asm("a6"),
+static GFX_ENTRY VOID _graphics_BltPattern ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct RastPort * rp __asm("a1"),
                                                         register CONST PLANEPTR mask __asm("a0"),
                                                         register LONG xMin __asm("d0"),
@@ -5759,7 +5763,7 @@ static VOID _graphics_BltPattern ( register struct GfxBase * GfxBase __asm("a6")
     }
 }
 
-static ULONG _graphics_ReadPixel ( register struct GfxBase * GfxBase __asm("a6"),
+static GFX_ENTRY ULONG _graphics_ReadPixel ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct RastPort * rp __asm("a1"),
                                                         register WORD x __asm("d0"),
                                                         register WORD y __asm("d1"))
@@ -5845,7 +5849,7 @@ static ULONG _graphics_ReadPixel ( register struct GfxBase * GfxBase __asm("a6")
     return color;
 }
 
-static LONG _graphics_WritePixel ( register struct GfxBase * GfxBase __asm("a6"),
+static GFX_ENTRY LONG _graphics_WritePixel ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct RastPort * rp __asm("a1"),
                                                         register WORD x __asm("d0"),
                                                         register WORD y __asm("d1"))
@@ -6183,7 +6187,7 @@ static BOOL FloodFillScanline(struct FloodFillInfo *fi, LONG start_x, LONG start
     return TRUE;
 }
 
-static BOOL _graphics_Flood ( register struct GfxBase * GfxBase __asm("a6"),
+static GFX_ENTRY BOOL _graphics_Flood ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct RastPort * rp __asm("a1"),
                                                         register ULONG mode __asm("d2"),
                                                         register LONG x __asm("d0"),
@@ -6311,7 +6315,7 @@ static BOOL _graphics_Flood ( register struct GfxBase * GfxBase __asm("a6"),
     return success;
 }
 
-static VOID _graphics_PolyDraw ( register struct GfxBase * GfxBase __asm("a6"),
+static GFX_ENTRY VOID _graphics_PolyDraw ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct RastPort * rp __asm("a1"),
                                                         register LONG count __asm("d0"),
                                                         register CONST WORD * polyTable __asm("a0"))
@@ -7062,41 +7066,128 @@ static VOID _graphics_MoveSprite ( register struct GfxBase * GfxBase __asm("a6")
     (void)GfxBase;
 }
 
-/* NOTE: These functions use __attribute__((optimize("O0"))) to work around
- * an internal compiler error in m68k-amigaos-gcc when DPRINTF is optimized out
- * and the function becomes effectively empty with a5/a6 register constraints. */
+/*
+ * What draws in a layer waits while another task holds it (AmigaOS 3.1, probe
+ * layers/drawlock): Intuition and layers.library hold the layers while they
+ * arrange them, and what a program draws meanwhile must not be lost.
+ * The layer pointer is the first field of a RastPort; Lock is at 72 of a Layer.
+ */
+_Static_assert(__builtin_offsetof(struct RastPort, Layer) == 0 && __builtin_offsetof(struct Layer, Lock) == 72,
+               "GFX_LOCKED uses these offsets");
 
-static VOID __attribute__((optimize("O0"))) _graphics_LockLayerRom ( register struct GfxBase * GfxBase __asm("a6"),
-                                                         register struct Layer * layer __asm("a5"))
-{
-    LXA_UNIMPLEMENTED("graphics", "LockLayerRom", "partial: no-op, layer is not locked (Phase 256)");
+#define GFX_LOCKED(fn, rp)                                     \
+    extern void _graphics_##fn##_Locked(void);                 \
+    asm(".text\n\t.even\n"                                     \
+        "__graphics_" #fn "_Locked:\n\t"                       \
+        "cmp.w #0," rp "\n\t"                                  \
+        "beq.s 1f\n\t"                                         \
+        "move.l (" rp "),-(sp)\n\t"                            \
+        "beq.s 2f\n\t"                                         \
+        "movem.l a0/a6,-(sp)\n\t"                              \
+        "move.l 8(sp),a0\n\t"                                  \
+        "lea 72(a0),a0\n\t"                                    \
+        "move.l 4.w,a6\n\t"                                    \
+        "jsr -564(a6)\n\t"             /* ObtainSemaphore() */ \
+        "movem.l (sp)+,a0/a6\n\t"                              \
+        "jsr __graphics_" #fn "\n\t"                           \
+        "move.l (sp)+,a0\n\t"                                  \
+        "lea 72(a0),a0\n\t"                                    \
+        "move.l a6,-(sp)\n\t"                                  \
+        "move.l 4.w,a6\n\t"                                    \
+        "jsr -570(a6)\n\t"             /* ReleaseSemaphore() */ \
+        "move.l (sp)+,a6\n\t"                                  \
+        "rts\n"                                                \
+        "2:\taddq.l #4,sp\n"                                   \
+        "1:\tjmp __graphics_" #fn "\n");
 
-    DPRINTF (LOG_DEBUG, "_graphics: LockLayerRom() layer=0x%08lx\n", (ULONG)layer);
+/*
+ * Programs call these for every pixel, so they do not take a layer that is free
+ * or their own: they only keep it from being taken meanwhile (Forbid()).
+ */
+#define GFX_BRIEF(fn)                                          \
+    extern void _graphics_##fn##_Brief(void);                  \
+    asm(".text\n\t.even\n"                                     \
+        "__graphics_" #fn "_Brief:\n\t"                        \
+        "cmp.w #0,a1\n\t"                                      \
+        "beq.s 1f\n\t"                                         \
+        "movem.l a0/a6,-(sp)\n\t"                              \
+        "move.l (a1),a0\n\t"                                   \
+        "cmp.w #0,a0\n\t"                                      \
+        "beq.s 2f\n\t"                                         \
+        "move.l 4.w,a6\n\t"                                    \
+        "addq.b #1,295(a6)\n\t"                                \
+        "tst.w 116(a0)\n\t"            /* ss_QueueCount */     \
+        "bmi.s 3f\n\t"                                         \
+        "move.l 112(a0),a0\n\t"        /* ss_Owner */          \
+        "cmp.l 276(a6),a0\n\t"                                 \
+        "beq.s 3f\n\t"                                         \
+        "subq.b #1,295(a6)\n\t"                                \
+        "movem.l (sp)+,a0/a6\n\t"                              \
+        "bra __graphics_" #fn "_Locked\n"                      \
+        "3:\tmovem.l (sp)+,a0/a6\n\t"                          \
+        "jsr __graphics_" #fn "\n\t"                           \
+        "move.l a6,-(sp)\n\t"                                  \
+        "move.l 4.w,a6\n\t"                                    \
+        "tst.w 292(a6)\n\t"            /* Permit() */          \
+        "bmi.s 4f\n\t"                                         \
+        "subq.b #1,295(a6)\n\t"                                \
+        "bra.s 5f\n"                                           \
+        "4:\tjsr -138(a6)\n"           /* keeps D0 */          \
+        "5:\tmove.l (sp)+,a6\n\t"                              \
+        "rts\n"                                                \
+        "2:\tmovem.l (sp)+,a0/a6\n"                            \
+        "1:\tjmp __graphics_" #fn "\n");
 
-    /* LockLayerRom is a compatibility wrapper that calls layers.library LockLayer().
-     * In lxa, layers.library functions are internal and can be called directly via emucall.
-     * For now, we implement a simple no-op since layer locking is handled by layers.library
-     * functions that already lock when needed. */
+GFX_LOCKED(Text, "a1")
+GFX_LOCKED(ClearEOL, "a1")
+GFX_LOCKED(ClearScreen, "a1")
+GFX_LOCKED(Draw, "a1")
+GFX_LOCKED(AreaEnd, "a1")
+GFX_LOCKED(SetRast, "a1")
+GFX_LOCKED(RectFill, "a1")
+GFX_LOCKED(BltPattern, "a1")
+GFX_LOCKED(ReadPixel, "a1")
+GFX_BRIEF(ReadPixel)
+GFX_LOCKED(WritePixel, "a1")
+GFX_BRIEF(WritePixel)
+GFX_LOCKED(Flood, "a1")
+GFX_LOCKED(PolyDraw, "a1")
+GFX_LOCKED(BltTemplate, "a1")
+GFX_LOCKED(DrawEllipse, "a1")
+GFX_LOCKED(EraseRect, "a1")
+GFX_LOCKED(ReadPixelLine8, "a0")
+GFX_LOCKED(WritePixelLine8, "a0")
+GFX_LOCKED(ReadPixelArray8, "a0")
+GFX_LOCKED(WritePixelArray8, "a0")
+GFX_LOCKED(WriteChunkyPixels, "a0")
 
-    (void)GfxBase;
-    (void)layer;
-}
-
-static VOID __attribute__((optimize("O0"))) _graphics_UnlockLayerRom ( register struct GfxBase * GfxBase __asm("a6"),
-                                                         register struct Layer * layer __asm("a5"))
-{
-    LXA_UNIMPLEMENTED("graphics", "UnlockLayerRom", "partial: no-op, layer is not locked (Phase 256)");
-
-    DPRINTF (LOG_DEBUG, "_graphics: UnlockLayerRom() layer=0x%08lx\n", (ULONG)layer);
-
-    /* UnlockLayerRom is a compatibility wrapper that calls layers.library UnlockLayer().
-     * In lxa, layers.library functions are internal and can be called directly via emucall.
-     * For now, we implement a simple no-op since layer locking is handled by layers.library
-     * functions that already lock when needed. */
-
-    (void)GfxBase;
-    (void)layer;
-}
+/* the layer comes in A5, GCC's frame pointer; all registers are kept but the
+ * result of the attempt */
+asm(".text\n\t.even\n"
+    "__graphics_LockLayerRom:\n\t"
+    "movem.l d0-d1/a0-a1/a6,-(sp)\n\t"
+    "lea 72(a5),a0\n\t"
+    "move.l 4.w,a6\n\t"
+    "jsr -564(a6)\n\t"
+    "movem.l (sp)+,d0-d1/a0-a1/a6\n\t"
+    "rts\n"
+    "__graphics_UnlockLayerRom:\n\t"
+    "movem.l d0-d1/a0-a1/a6,-(sp)\n\t"
+    "lea 72(a5),a0\n\t"
+    "move.l 4.w,a6\n\t"
+    "jsr -570(a6)\n\t"
+    "movem.l (sp)+,d0-d1/a0-a1/a6\n\t"
+    "rts\n"
+    "__graphics_AttemptLockLayerRom:\n\t"
+    "move.l a6,-(sp)\n\t"
+    "lea 72(a5),a0\n\t"
+    "move.l 4.w,a6\n\t"
+    "jsr -576(a6)\n\t"
+    "move.l (sp)+,a6\n\t"
+    "rts\n");
+extern void _graphics_LockLayerRom(void);
+extern void _graphics_UnlockLayerRom(void);
+extern void _graphics_AttemptLockLayerRom(void);
 
 /*
  * SuperBitMap layers keep their obscured parts in backing store ClipRects
@@ -7864,21 +7955,19 @@ static void ClipBlitFromLayer(struct Layer *layer, struct BitMap *src_bm, LONG x
     }
 }
 
-static VOID _graphics_ClipBlit ( register struct GfxBase * GfxBase __asm("a6"),
-                                                        register struct RastPort * srcRP __asm("a0"),
-                                                        register LONG xSrc __asm("d0"),
-                                                        register LONG ySrc __asm("d1"),
-                                                        register struct RastPort * destRP __asm("a1"),
-                                                        register LONG xDest __asm("d2"),
-                                                        register LONG yDest __asm("d3"),
-                                                        register LONG xSize __asm("d4"),
-                                                        register LONG ySize __asm("d5"),
-                                                        register ULONG minterm __asm("d6"))
+static VOID __attribute__((noinline)) gfx_clipblit ( struct GfxBase * GfxBase,
+        struct RastPort * srcRP,
+        LONG xSrc,
+        LONG ySrc,
+        struct RastPort * destRP,
+        LONG xDest,
+        LONG yDest,
+        LONG xSize,
+        LONG ySize,
+        ULONG minterm)
 {
     struct Layer *srcLayer;
     struct Layer *destLayer;
-
-    gfx_app_charge(690, xSize, ySize, destRP, __builtin_return_address(0));
 
     /* GCC m68k inline stubs may use move.w for d-register args, leaving
      * upper 16 bits with garbage.  Sign-extend from WORD to LONG. */
@@ -7897,15 +7986,6 @@ static VOID _graphics_ClipBlit ( register struct GfxBase * GfxBase __asm("a6"),
         LPRINTF (LOG_ERROR, "_graphics: ClipBlit() NULL pointer\n");
         return;
     }
-
-    /* NOTE: Do NOT call _graphics_LockLayerRom/_graphics_UnlockLayerRom
-     * directly from here.  Those functions take the layer pointer in A5
-     * (per AmigaOS ABI), but GCC uses A5 as the frame pointer.  A direct
-     * call clobbers the frame pointer and corrupts the stack, causing an
-     * RTS to address 0.  Since layer locking is currently a no-op in lxa,
-     * we simply skip the calls.  If real layer locking is ever needed,
-     * use the library-vector LockLayerRom() macro (which goes through
-     * EMU_CALL and properly saves/restores registers). */
 
     srcLayer = srcRP->Layer;
     destLayer = destRP->Layer;
@@ -8003,6 +8083,31 @@ static VOID _graphics_ClipBlit ( register struct GfxBase * GfxBase __asm("a6"),
                       NULL,
                       0);
     }
+}
+
+static VOID _graphics_ClipBlit ( register struct GfxBase * GfxBase __asm("a6"),
+                                                        register struct RastPort * srcRP __asm("a0"),
+                                                        register LONG xSrc __asm("d0"),
+                                                        register LONG ySrc __asm("d1"),
+                                                        register struct RastPort * destRP __asm("a1"),
+                                                        register LONG xDest __asm("d2"),
+                                                        register LONG yDest __asm("d3"),
+                                                        register LONG xSize __asm("d4"),
+                                                        register LONG ySize __asm("d5"),
+                                                        register ULONG minterm __asm("d6"))
+{
+    struct Layer *set[2] = { NULL, NULL };
+    WORD n = 0;
+
+    gfx_app_charge(690, xSize, ySize, destRP, __builtin_return_address(0));
+    if (srcRP && srcRP->Layer)
+        set[n++] = srcRP->Layer;
+    if (destRP && destRP->Layer && destRP->Layer != set[0])
+        set[n++] = destRP->Layer;
+    lxa_lock_layer_set(set, n);
+    gfx_clipblit(GfxBase, srcRP, xSrc, ySrc, destRP, xDest, yDest, xSize, ySize, minterm);
+    while (n)
+        ReleaseSemaphore(&set[--n]->Lock);
 }
 
 /*
@@ -8385,18 +8490,17 @@ static VOID _graphics_FreeGBuffers ( register struct GfxBase * GfxBase __asm("a6
     (void)rp;
 }
 
-static VOID _graphics_BltBitMapRastPort ( register struct GfxBase * GfxBase __asm("a6"),
-                                                        register CONST struct BitMap * srcBitMap __asm("a0"),
-                                                        register LONG xSrc __asm("d0"),
-                                                        register LONG ySrc __asm("d1"),
-                                                        register struct RastPort * destRP __asm("a1"),
-                                                        register LONG xDest __asm("d2"),
-                                                        register LONG yDest __asm("d3"),
-                                                        register LONG xSize __asm("d4"),
-                                                        register LONG ySize __asm("d5"),
-                                                        register ULONG minterm __asm("d6"))
+static VOID __attribute__((noinline)) gfx_bltbitmaprastport ( struct GfxBase * GfxBase,
+        CONST struct BitMap * srcBitMap,
+        LONG xSrc,
+        LONG ySrc,
+        struct RastPort * destRP,
+        LONG xDest,
+        LONG yDest,
+        LONG xSize,
+        LONG ySize,
+        ULONG minterm)
 {
-    gfx_app_charge(590, xSize, ySize, destRP, __builtin_return_address(0));
     /* GCC m68k inline stubs may use move.w for d-register args, leaving
      * upper 16 bits with garbage.  Sign-extend from WORD to LONG. */
     xSrc  = (LONG)(WORD)xSrc;
@@ -8491,6 +8595,27 @@ static VOID _graphics_BltBitMapRastPort ( register struct GfxBase * GfxBase __as
                   0xFF,
                   NULL,
                   0);
+}
+
+static VOID _graphics_BltBitMapRastPort ( register struct GfxBase * GfxBase __asm("a6"),
+                                                        register CONST struct BitMap * srcBitMap __asm("a0"),
+                                                        register LONG xSrc __asm("d0"),
+                                                        register LONG ySrc __asm("d1"),
+                                                        register struct RastPort * destRP __asm("a1"),
+                                                        register LONG xDest __asm("d2"),
+                                                        register LONG yDest __asm("d3"),
+                                                        register LONG xSize __asm("d4"),
+                                                        register LONG ySize __asm("d5"),
+                                                        register ULONG minterm __asm("d6"))
+{
+    struct Layer *layer = destRP ? destRP->Layer : NULL;
+
+    gfx_app_charge(590, xSize, ySize, destRP, __builtin_return_address(0));
+    if (layer)
+        ObtainSemaphore(&layer->Lock);
+    gfx_bltbitmaprastport(GfxBase, srcBitMap, xSrc, ySrc, destRP, xDest, yDest, xSize, ySize, minterm);
+    if (layer)
+        ReleaseSemaphore(&layer->Lock);
 }
 
 /*
@@ -8894,19 +9019,18 @@ static VOID _graphics_SetRGB4CM ( register struct GfxBase * GfxBase __asm("a6"),
     }
 }
 
-static VOID _graphics_BltMaskBitMapRastPort ( register struct GfxBase * GfxBase __asm("a6"),
-                                                        register CONST struct BitMap * srcBitMap __asm("a0"),
-                                                        register LONG xSrc __asm("d0"),
-                                                        register LONG ySrc __asm("d1"),
-                                                        register struct RastPort * destRP __asm("a1"),
-                                                        register LONG xDest __asm("d2"),
-                                                        register LONG yDest __asm("d3"),
-                                                        register LONG xSize __asm("d4"),
-                                                        register LONG ySize __asm("d5"),
-                                                        register ULONG minterm __asm("d6"),
-                                                        register CONST PLANEPTR bltMask __asm("a2"))
+static VOID __attribute__((noinline)) gfx_bltmaskbitmaprastport ( struct GfxBase * GfxBase,
+        CONST struct BitMap * srcBitMap,
+        LONG xSrc,
+        LONG ySrc,
+        struct RastPort * destRP,
+        LONG xDest,
+        LONG yDest,
+        LONG xSize,
+        LONG ySize,
+        ULONG minterm,
+        CONST PLANEPTR bltMask)
 {
-    gfx_app_charge(1300, xSize, ySize, destRP, __builtin_return_address(0));
     /* GCC m68k inline stubs may use move.w for d-register args, leaving
      * upper 16 bits with garbage.  Sign-extend from WORD to LONG. */
     xSrc  = (LONG)(WORD)xSrc;
@@ -9001,21 +9125,26 @@ static VOID _graphics_BltMaskBitMapRastPort ( register struct GfxBase * GfxBase 
                   srcBitMap->BytesPerRow, 1, 0);
 }
 
-static BOOL __attribute__((optimize("O0"))) _graphics_AttemptLockLayerRom ( register struct GfxBase * GfxBase __asm("a6"),
-                                                         register struct Layer * layer __asm("a5"))
+static VOID _graphics_BltMaskBitMapRastPort ( register struct GfxBase * GfxBase __asm("a6"),
+                                                        register CONST struct BitMap * srcBitMap __asm("a0"),
+                                                        register LONG xSrc __asm("d0"),
+                                                        register LONG ySrc __asm("d1"),
+                                                        register struct RastPort * destRP __asm("a1"),
+                                                        register LONG xDest __asm("d2"),
+                                                        register LONG yDest __asm("d3"),
+                                                        register LONG xSize __asm("d4"),
+                                                        register LONG ySize __asm("d5"),
+                                                        register ULONG minterm __asm("d6"),
+                                                        register CONST PLANEPTR bltMask __asm("a2"))
 {
-    LXA_UNIMPLEMENTED("graphics", "AttemptLockLayerRom", "partial: always succeeds, layer is not locked (Phase 256)");
+    struct Layer *layer = destRP ? destRP->Layer : NULL;
 
-    /* Attempt to lock a layer without blocking.
-     * In our single-threaded emulation, this always succeeds.
-     * Based on LockLayerRom which is already a no-op.
-     */
-    DPRINTF (LOG_DEBUG, "_graphics: AttemptLockLayerRom(layer=%p)\n", layer);
-
-    (void)GfxBase;
-
-    /* No actual locking needed in emulation - always succeeds */
-    return TRUE;
+    gfx_app_charge(1300, xSize, ySize, destRP, __builtin_return_address(0));
+    if (layer)
+        ObtainSemaphore(&layer->Lock);
+    gfx_bltmaskbitmaprastport(GfxBase, srcBitMap, xSrc, ySrc, destRP, xDest, yDest, xSize, ySize, minterm, bltMask);
+    if (layer)
+        ReleaseSemaphore(&layer->Lock);
 }
 
 static APTR _graphics_GfxNew ( register struct GfxBase * GfxBase __asm("a6"),
@@ -10323,7 +10452,7 @@ static BOOL gfx_rtg_pixarray(struct RastPort *rp, ULONG op, WORD x, WORD y, UWOR
 /*
  * ReadPixelLine8 - Read a horizontal line of chunky pen values (offset -768)
  */
-static LONG _graphics_ReadPixelLine8 ( register struct GfxBase * GfxBase __asm("a6"),
+static GFX_ENTRY LONG _graphics_ReadPixelLine8 ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct RastPort * rp __asm("a0"),
                                                         register UWORD xstart __asm("d0"),
                                                         register UWORD ystart __asm("d1"),
@@ -10350,7 +10479,7 @@ static LONG _graphics_ReadPixelLine8 ( register struct GfxBase * GfxBase __asm("
 /*
  * ReadPixelArray8 - Read a rectangular area of chunky pen values (offset -780)
  */
-static LONG _graphics_ReadPixelArray8 ( register struct GfxBase * GfxBase __asm("a6"),
+static GFX_ENTRY LONG _graphics_ReadPixelArray8 ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct RastPort * rp __asm("a0"),
                                                         register UWORD xstart __asm("d0"),
                                                         register UWORD ystart __asm("d1"),
@@ -10391,7 +10520,7 @@ static LONG _graphics_ReadPixelArray8 ( register struct GfxBase * GfxBase __asm(
 /*
  * WritePixelArray8 - Write a rectangular area of chunky pen values (offset -786)
  */
-static LONG _graphics_WritePixelArray8 ( register struct GfxBase * GfxBase __asm("a6"),
+static GFX_ENTRY LONG _graphics_WritePixelArray8 ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct RastPort * rp __asm("a0"),
                                                         register UWORD xstart __asm("d0"),
                                                         register UWORD ystart __asm("d1"),
@@ -10434,7 +10563,7 @@ static LONG _graphics_WritePixelArray8 ( register struct GfxBase * GfxBase __asm
 /*
  * WritePixelLine8 - Write a horizontal line of chunky pen values (offset -774)
  */
-static LONG _graphics_WritePixelLine8 ( register struct GfxBase * GfxBase __asm("a6"),
+static GFX_ENTRY LONG _graphics_WritePixelLine8 ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct RastPort * rp __asm("a0"),
                                                         register UWORD xstart __asm("d0"),
                                                         register UWORD ystart __asm("d1"),
@@ -10504,7 +10633,7 @@ static VOID _graphics_private5 ( register struct GfxBase * GfxBase __asm("a6"))
     PRIVATE_FUNCTION_ERROR("_graphics", "private5");
 }
 
-static VOID _graphics_EraseRect ( register struct GfxBase * GfxBase __asm("a6"),
+static GFX_ENTRY VOID _graphics_EraseRect ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct RastPort * rp __asm("a1"),
                                                         register LONG xMin __asm("d0"),
                                                         register LONG yMin __asm("d1"),
@@ -12367,7 +12496,7 @@ static ULONG _graphics_BestModeIDA ( register struct GfxBase * GfxBase __asm("a6
     return candidate;
 }
 
-static VOID _graphics_WriteChunkyPixels ( register struct GfxBase * GfxBase __asm("a6"),
+static GFX_ENTRY VOID _graphics_WriteChunkyPixels ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct RastPort * rp __asm("a0"),
                                                         register ULONG xstart __asm("d0"),
                                                         register ULONG ystart __asm("d1"),
@@ -12488,11 +12617,11 @@ APTR __g_lxa_graphics_FuncTab [] =
     __g_lxa_graphics_ExpungeLib,
     __g_lxa_graphics_ExtFuncLib,
     _graphics_BltBitMap, // offset = -30
-    _graphics_BltTemplate, // offset = -36
-    _graphics_ClearEOL, // offset = -42
-    _graphics_ClearScreen, // offset = -48
+    _graphics_BltTemplate_Locked, // offset = -36
+    _graphics_ClearEOL_Locked, // offset = -42
+    _graphics_ClearScreen_Locked, // offset = -48
     _graphics_TextLength_A0, // offset = -54
-    _graphics_Text, // offset = -60
+    _graphics_Text_Locked, // offset = -60
     _graphics_SetFont, // offset = -66
     _graphics_OpenFont, // offset = -72
     _graphics_CloseFont, // offset = -78
@@ -12512,7 +12641,7 @@ APTR __g_lxa_graphics_FuncTab [] =
     _graphics_Animate, // offset = -162
     _graphics_GetGBuffers, // offset = -168
     _graphics_InitGMasks, // offset = -174
-    _graphics_DrawEllipse, // offset = -180
+    _graphics_DrawEllipse_Locked, // offset = -180
     _graphics_AreaEllipse, // offset = -186
     _graphics_LoadRGB4, // offset = -192
     _graphics_InitRastPort, // offset = -198
@@ -12521,24 +12650,24 @@ APTR __g_lxa_graphics_FuncTab [] =
     _graphics_MakeVPort, // offset = -216
     _graphics_LoadView, // offset = -222
     _graphics_WaitBlit_regs, // offset = -228
-    _graphics_SetRast, // offset = -234
+    _graphics_SetRast_Locked, // offset = -234
     _graphics_Move, // offset = -240
-    _graphics_Draw, // offset = -246
+    _graphics_Draw_Locked, // offset = -246
     _graphics_AreaMove, // offset = -252
     _graphics_AreaDraw, // offset = -258
-    _graphics_AreaEnd, // offset = -264
+    _graphics_AreaEnd_Locked, // offset = -264
     _graphics_WaitTOF, // offset = -270
     _graphics_QBlit, // offset = -276
     _graphics_InitArea, // offset = -282
     _graphics_SetRGB4, // offset = -288
     _graphics_QBSBlit, // offset = -294
     _graphics_BltClear_Regs, // offset = -300
-    _graphics_RectFill, // offset = -306
-    _graphics_BltPattern, // offset = -312
-    _graphics_ReadPixel, // offset = -318
-    _graphics_WritePixel, // offset = -324
-    _graphics_Flood, // offset = -330
-    _graphics_PolyDraw, // offset = -336
+    _graphics_RectFill_Locked, // offset = -306
+    _graphics_BltPattern_Locked, // offset = -312
+    _graphics_ReadPixel_Brief, // offset = -318
+    _graphics_WritePixel_Brief, // offset = -324
+    _graphics_Flood_Locked, // offset = -330
+    _graphics_PolyDraw_Locked, // offset = -336
     _graphics_SetAPen, // offset = -342
     _graphics_SetBPen, // offset = -348
     _graphics_SetDrMd, // offset = -354
@@ -12610,14 +12739,14 @@ APTR __g_lxa_graphics_FuncTab [] =
     _graphics_SetDisplayInfoData, // offset = -750
     _graphics_GetDisplayInfoData, // offset = -756
     _graphics_FontExtent, // offset = -762
-    _graphics_ReadPixelLine8, // offset = -768
-    _graphics_WritePixelLine8, // offset = -774
-    _graphics_ReadPixelArray8, // offset = -780
-    _graphics_WritePixelArray8, // offset = -786
+    _graphics_ReadPixelLine8_Locked, // offset = -768
+    _graphics_WritePixelLine8_Locked, // offset = -774
+    _graphics_ReadPixelArray8_Locked, // offset = -780
+    _graphics_WritePixelArray8_Locked, // offset = -786
     _graphics_GetVPModeID, // offset = -792
     _graphics_ModeNotAvailable, // offset = -798
     _graphics_private5, // offset = -804
-    _graphics_EraseRect, // offset = -810
+    _graphics_EraseRect_Locked, // offset = -810
     _graphics_ExtendFont, // offset = -816
     _graphics_StripFont, // offset = -822
     _graphics_CalcIVG, // offset = -828
@@ -12658,7 +12787,7 @@ APTR __g_lxa_graphics_FuncTab [] =
     _graphics_SetRPAttrsA, // offset = -1038
     _graphics_GetRPAttrsA, // offset = -1044
     _graphics_BestModeIDA, // offset = -1050
-    _graphics_WriteChunkyPixels, // offset = -1056
+    _graphics_WriteChunkyPixels_Locked, // offset = -1056
     (APTR) ((LONG)-1)
 };
 

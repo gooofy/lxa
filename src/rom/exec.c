@@ -1598,9 +1598,78 @@ EXEC_PRESERVE_ALL(_exec_Disable)
 EXEC_PRESERVE_ALL(_exec_Enable)
 EXEC_PRESERVE_ALL(_exec_Forbid)
 EXEC_PRESERVE_ALL(_exec_Permit)
-EXEC_PRESERVE_ALL(_exec_ObtainSemaphore)
 EXEC_PRESERVE_ALL(_exec_ObtainSemaphoreShared)
-EXEC_PRESERVE_ALL(_exec_ReleaseSemaphore)
+
+/*
+ * Every drawing function locks its layer, so the usual cases do not go through
+ * the C functions: the semaphore is free or belongs to the task, and nobody
+ * waits for it.  All registers are kept.
+ */
+_Static_assert(__builtin_offsetof(struct ExecBase, ThisTask) == 276 &&
+               __builtin_offsetof(struct ExecBase, SysFlags) == 292 &&
+               __builtin_offsetof(struct ExecBase, TDNestCnt) == 295 && LXA_SFF_SAR == 0x8000 &&
+               __builtin_offsetof(struct Task, tc_State) == 15 &&
+               __builtin_offsetof(struct SignalSemaphore, ss_NestCount) == 14 &&
+               __builtin_offsetof(struct SignalSemaphore, ss_Owner) == 40 &&
+               __builtin_offsetof(struct SignalSemaphore, ss_QueueCount) == 44, "used below");
+extern void _exec_ObtainSemaphore_PreserveAll(void);
+extern void _exec_ReleaseSemaphore_PreserveAll(void);
+asm(".text\n\t.even\n"
+    "__exec_ObtainSemaphore_PreserveAll:\n\t"
+    "movem.l d0-d1/a0-a1,-(sp)\n\t"
+    "move.l a0,d0\n\t"
+    "beq.s 5f\n\t"
+    "move.l 276(a6),d0\n\t"        /* no task yet, or one that is being removed */
+    "beq.s 5f\n\t"
+    "move.l d0,a1\n\t"
+    "cmp.b #6,15(a1)\n\t"
+    "beq.s 5f\n\t"
+    "addq.b #1,295(a6)\n\t"        /* Forbid() */
+    "tst.w 44(a0)\n\t"
+    "bpl.s 1f\n\t"
+    "clr.w 44(a0)\n\t"             /* free */
+    "move.l d0,40(a0)\n\t"
+    "move.w #1,14(a0)\n\t"
+    "bra.s 3f\n"
+    "1:\tcmp.l 40(a0),d0\n\t"
+    "bne.s 4f\n\t"
+    "addq.w #1,44(a0)\n\t"         /* its own */
+    "addq.w #1,14(a0)\n"
+    "3:\ttst.w 292(a6)\n\t"         /* Permit(): a switch may be due */
+    "bmi.s 6f\n\t"
+    "subq.b #1,295(a6)\n\t"
+    "movem.l (sp)+,d0-d1/a0-a1\n\t"
+    "rts\n"
+    "6:\tjsr -138(a6)\n\t"
+    "movem.l (sp)+,d0-d1/a0-a1\n\t"
+    "rts\n"
+    "4:\tsubq.b #1,295(a6)\n"
+    "5:\tjsr __exec_ObtainSemaphore\n\t"
+    "movem.l (sp)+,d0-d1/a0-a1\n\t"
+    "rts\n"
+    "__exec_ReleaseSemaphore_PreserveAll:\n\t"
+    "movem.l d0-d1/a0-a1,-(sp)\n\t"
+    "move.l a0,d0\n\t"
+    "beq.s 5f\n\t"
+    "move.l 276(a6),d0\n\t"
+    "beq.s 5f\n\t"
+    "move.l d0,a1\n\t"
+    "cmp.b #6,15(a1)\n\t"
+    "beq.s 5f\n\t"
+    "addq.b #1,295(a6)\n\t"
+    "cmp.w #1,14(a0)\n\t"
+    "bgt.s 1f\n\t"
+    "blt.s 4f\n\t"
+    "tst.w 44(a0)\n\t"
+    "bne.s 4f\n\t"                 /* somebody waits */
+    "clr.l 40(a0)\n"
+    "1:\tsubq.w #1,14(a0)\n\t"
+    "subq.w #1,44(a0)\n\t"
+    "bra.s 3b\n"
+    "4:\tsubq.b #1,295(a6)\n"
+    "5:\tjsr __exec_ReleaseSemaphore\n\t"
+    "movem.l (sp)+,d0-d1/a0-a1\n\t"
+    "rts\n");
 
 /* AllocMem(): AmigaOS 3.1 returns with A1 = the result and, after a
  * MEMF_CLEAR allocation, D1 = 0 (probe exec/allocregs).  Fish AskFirst

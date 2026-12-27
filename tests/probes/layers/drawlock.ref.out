@@ -1,0 +1,31 @@
+-- another task holds the layer
+RectFill: waits
+Draw: waits
+Text: waits
+WritePixel: waits
+ReadPixel: waits
+SetRast: waits
+BltTemplate: waits
+BltPattern: waits
+BltBitMapRastPort: waits
+BltMaskBitMapRastPort: waits
+ClipBlit from the layer: waits
+ClipBlit into the layer: waits
+EraseRect: waits
+ClearEOL: waits
+ClearScreen: waits
+PolyDraw: waits
+DrawEllipse: waits
+AreaEnd: waits
+Flood: waits
+WritePixelLine8: waits
+ReadPixelLine8: waits
+WritePixelArray8: waits
+ReadPixelArray8: waits
+WriteChunkyPixels: waits
+ScrollRaster: waits
+Move: at once
+SetAPen: at once
+TextLength: at once
+LockLayerRom: waits
+AttemptLockLayerRom: at once

@@ -129,7 +129,7 @@ struct LxaConUnit {
     struct SignalSemaphore lock;
     struct Layer *layer;         /* the window's layer while the holder of `lock' has it too */
     BOOL   damaged;              /* the window waits for its repair by the service */
-    BOOL   stale;                /* ... all of it: the text moved, the raster did not */
+    BOOL   stale;                /* ... all of it: the text changed, the raster did not */
     UWORD sizing;                /* the window is being sized, see _console_WindowSizing() */
     volatile UWORD busy;         /* commands in progress: the VBlank hook keeps off */
     /* Line editing state */
@@ -289,6 +289,7 @@ static void console_newline(struct LxaConUnit *unit);
 static void console_carriage_return(struct LxaConUnit *unit);
 static void console_process_char(struct LxaConUnit *unit, char c);
 static void console_draw_cursor(struct LxaConUnit *unit);
+static BOOL console_may_draw(struct LxaConUnit *unit);
 static void console_clear_text_area(struct LxaConUnit *unit);
 static void console_cursor_moved(struct LxaConUnit *unit);
 static BOOL console_take_wrap(struct LxaConUnit *unit);
@@ -560,6 +561,8 @@ static void console_erase_rect(struct LxaConUnit *unit, struct RastPort *rp,
 {
     UBYTE mask = rp->Mask;
 
+    if (!console_may_draw(unit))
+        return;
     rp->Mask = 0xFF;
     SetAPen(rp, unit->erase_pen);
     SetDrMd(rp, JAM2);
@@ -1221,6 +1224,21 @@ static void console_attempt_layer(struct LxaConUnit *unit)
 
     if (!unit->layer && layer && AttemptSemaphore(&layer->Lock))
         unit->layer = layer;
+}
+
+/*
+ * Drawing waits for whoever holds the layer, and whoever has unit->lock must
+ * not wait.  Without the layer nothing is drawn; the text is kept, and the
+ * service draws all of the window as soon as it gets the layer.
+ */
+static BOOL console_may_draw(struct LxaConUnit *unit)
+{
+    struct Layer *layer = unit->cu.cu_Window->RPort->Layer;
+
+    if (!layer || unit->layer == layer)
+        return TRUE;
+    unit->damaged = unit->stale = TRUE;
+    return FALSE;
 }
 
 static void console_release_layer(struct LxaConUnit *unit)
@@ -2010,7 +2028,13 @@ VOID _console_WindowSizing(struct Window *window, BOOL begin)
         if (begin) {
             unit->busy++;           /* keeps the service off meanwhile */
             unit->sizing++;
-            console_hide_cursor(unit);
+            if (unit->busy == 1) {
+                console_attempt_layer(unit);
+                console_hide_cursor(unit);
+                console_release_layer(unit);
+            } else {
+                console_hide_cursor(unit);
+            }
         } else if (unit->sizing) {  /* not if it was opened in between */
             if (unit->busy == 1) {  /* else the interrupted command does it */
                 console_attempt_layer(unit);
@@ -2098,10 +2122,14 @@ static void console_attempt_repair(struct LxaConUnit *unit)
     if (AttemptSemaphore(&layer->Lock)) {
         /* BeginRefresh() of a GIMMEZEROZERO window locks this one too */
         if (!border || AttemptSemaphore(&border->Lock)) {
+            struct Layer *had = unit->layer;
+
+            unit->layer = window->RPort->Layer;
             console_hide_cursor(unit);
             console_begin_draw(window->RPort, &save, 0xFF);
             console_repair_damage(unit);
             console_end_draw(window->RPort, &save);
+            unit->layer = had;
             if (border)
                 ReleaseSemaphore(&border->Lock);
         }
@@ -2214,7 +2242,8 @@ static void console_write_char(struct LxaConUnit *unit, char c)
     Move(rp, x, y);
     str[0] = c;
     str[1] = '\0';
-    Text(rp, (CONST_STRPTR)str, 1);
+    if (console_may_draw(unit))
+        Text(rp, (CONST_STRPTR)str, 1);
 
     console_set_cell(unit, unit->cu.cu_YCP, unit->cu.cu_XCP, c);
     
@@ -2316,8 +2345,7 @@ static void console_carriage_return(struct LxaConUnit *unit)
  *
  * In a simple refresh window ScrollRaster() moves the damage along and damages
  * what comes out from under another window; the service repairs that.  It waits
- * for the layer.  Without the layer (echo while another task holds it) only the
- * text moves, and the service draws all of the window as soon as it can.
+ * for the layer.
  */
 static void console_scroll_raster(struct LxaConUnit *unit, struct RastPort *rp,
                                   WORD dx, WORD dy, WORD x1, WORD y1, WORD x2, WORD y2)
@@ -2326,7 +2354,7 @@ static void console_scroll_raster(struct LxaConUnit *unit, struct RastPort *rp,
     WORD height = y2 - y1 + 1;
     struct Layer *layer = rp->Layer;
 
-    if (unit->stale || (layer && unit->layer != layer)) {
+    if (unit->stale || !console_may_draw(unit)) {
         unit->damaged = unit->stale = TRUE;
         return;
     }
@@ -2694,6 +2722,9 @@ static void console_invert_cursor(struct LxaConUnit *unit)
     WORD y2 = unit->cursor_y + unit->cu.cu_YRSize - 1;
     struct Rectangle interior;
     struct RastPort save;
+
+    if (!console_may_draw(unit))
+        return;
 
     /* the cell of a window that has become smaller belongs to the border now */
     console_interior(unit->cu.cu_Window, &interior);
@@ -3619,11 +3650,16 @@ static void __g_lxa_console_Open ( register struct Library   *dev   __asm("a6"),
         if (window->RPort) {
             struct RastPort save;
 
+            /* the unit is not known to anybody yet: this may wait */
+            unit->layer = window->RPort->Layer;
+            if (unit->layer)
+                ObtainSemaphore(&unit->layer->Lock);
             console_begin_draw(window->RPort, &save, 0xFF);
             console_clear_text_area(unit);
             console_end_draw(window->RPort, &save);
         }
         console_draw_cursor(unit);
+        console_release_layer(unit);
         _graphics_RefreshAllScreens();
 
         /* Register unit in tracking array for VBlank hook (Phase 45: async I/O) */

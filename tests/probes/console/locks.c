@@ -25,6 +25,7 @@ static struct Window *w2, *cover;
 static struct IOStdReq *input, *rd;
 static volatile int running;
 static int which;
+static BOOL answered;      /* the read, before the lock was given back */
 static BPTR confile;
 
 static void drain(void)
@@ -93,11 +94,13 @@ static void locker(void)
         case 5:
             LockLayer(0, w->WLayer);
             Delay(12);
+            answered = CheckIO((struct IORequest *)rd) != NULL;
             UnlockLayer(w->WLayer);
             break;
         case 6:
             LockLayerInfo(li);
             Delay(12);
+            answered = CheckIO((struct IORequest *)rd) != NULL;
             UnlockLayerInfo(li);
             break;
     }
@@ -190,6 +193,7 @@ static int run(int n, const char *name)
         DeleteMsgPort(rd->io_Message.mn_ReplyPort);
         ps_kv("read", rd->io_Actual);
         ps_kv("byte", got[0]);
+        ps_kv("while locked", answered);
     }
     Delay(10);
     if (w && n != 2 && n != 3)
