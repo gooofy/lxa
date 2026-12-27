@@ -8838,6 +8838,26 @@ struct DevProc * _dos_GetDeviceProc ( register struct DosLibrary * __dos_a6 __as
             dl = assign[0] ? _dos_FindDosEntry(__dos_a6, list, (STRPTR)assign, LDF_ASSIGNS) : NULL;
             if (dl)
                 error = 0;
+            if (dl && dl->dol_Type == DLT_LATE && late && !lock)
+            {
+                /* the program has the list locked itself, so it is brought up
+                 * to date later: the entry becomes the common assign here
+                 * (probe dos/devproclock) */
+                BPTR own = Lock((STRPTR)path, SHARED_LOCK);
+                APTR text = dl->dol_misc.dol_assign.dol_AssignName;
+
+                if (own)
+                {
+                    Forbid();
+                    dl->dol_misc.dol_assign.dol_AssignName = NULL;
+                    dl->dol_Lock = own;
+                    dl->dol_Type = DLT_DIRECTORY;
+                    Permit();
+                    FreeVec(text);
+                }
+                else
+                    dl = NULL;
+            }
         }
         if (dl)
         {
