@@ -2,6 +2,7 @@ allocated
 fr_File=[] fr_Drawer=[RAM:AslTest] fr_Pattern=[#?]
 fr_Left/Top/Width/Height=30,20,318,178 fr_UserData=12345678
 fr_NumArgs=0 fr_ArgList=NULL
+A4 kept in ASLFR_HookFunc
 message class=00000400 of the parent window
 message class=00000400 of the parent window
 request 1: result=0 IoErr=0
@@ -9,4 +10,5 @@ fr_File=[] fr_Drawer=[RAM:AslTest] fr_Pattern=[#?]
 fr_Left/Top/Width/Height=30,20,318,178 fr_UserData=12345678
 fr_NumArgs=0 fr_ArgList=NULL
 filter calls=8 drawers=2
+A4 kept in ASLFR_HookFunc
 DONE
