@@ -1,24 +1,74 @@
 two windows, the second is active
   screen: default, first window: default, second window: default
+  bar: 0x2c079ffe
 the first gets a screen title
   screen: default, first window: one, second window: default
+  bar: 0x2c079ffe
 the second gets one
   screen: two, first window: one, second window: two
+  bar: 0xf95314ba
 the first is active
   screen: one, first window: one, second window: two
+  bar: 0x5f3f58ca
 its screen title changes
   screen: three, first window: three, second window: two
+  bar: 0xd17a009f
 only its own title changes
   screen: three, first window: three, second window: two
+  bar: 0xd17a009f
 the second gives its screen title back
   screen: three, first window: three, second window: (null)
+  bar: 0xd17a009f
 the second is active
   screen: (null), first window: three, second window: (null)
+  bar: 0x91be9daf
+its screen title changes
+  screen: four, first window: three, second window: four
+  bar: 0x9dd545ca
 an active window gives its screen title back
   screen: (null), first window: three, second window: (null)
+  bar: 0x91be9daf
 the second opened again with a screen title
   screen: own, first window: three, second window: own
+  bar: 0xac31c55b
 the second is closed
   screen: three, first window: three, second window: three
+  bar: 0xd17a009f
 no window is open
   screen: default
+  bar: 0x2c079ffe
+-- another screen, one window here
+the active window is on the other screen
+  screen: default
+  bar: 0x2c079ffe
+the last active one here gets another screen title
+  screen: default
+  bar: 0x2c079ffe
+the last active one here is closed
+  screen: default
+  bar: 0x2c079ffe
+the window on the other screen is closed
+  screen: default
+  bar: 0x2c079ffe
+-- another screen, two windows here
+the active window is on the other screen
+  screen: default
+  bar: 0x2c079ffe
+the last active one here gets another screen title
+  screen: default
+  bar: 0x2c079ffe
+the other one gets one
+  screen: default
+  bar: 0x2c079ffe
+the last active one here is closed
+  screen: default
+  bar: 0x2c079ffe
+the other one gets one
+  screen: default
+  bar: 0x2c079ffe
+the other one is closed
+  screen: default
+  bar: 0x2c079ffe
+the window on the other screen is closed
+  screen: default
+  bar: 0x2c079ffe

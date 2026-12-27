@@ -8110,15 +8110,21 @@ static void _render_screen_title_bar(struct Screen *screen)
             (ULONG)screen, screen->Title ? (const char *)screen->Title : "(none)");
 }
 
-/* The screen shows the screen title of its active window (probe
- * intuition/scrtitle); without an active window its own. */
+/* sets and draws it, also when only the text behind the pointer is new */
+static void _screen_title_set(struct Screen *screen, UBYTE *title)
+{
+    screen->Title = title;
+    if ((screen->Flags & SHOWTITLE) && !(screen->Flags & SCREENQUIET) && !g_menu_mode)
+        _render_screen_title_bar(screen);
+}
+
+/* The screen shows the screen title of the active window if that is on it,
+ * otherwise its own (probe intuition/scrtitle). */
 static void _screen_title_changed(struct Screen *screen, UBYTE *title)
 {
     if (!screen || screen->Title == title)
         return;
-    screen->Title = title;
-    if ((screen->Flags & SHOWTITLE) && !(screen->Flags & SCREENQUIET) && !g_menu_mode)
-        _render_screen_title_bar(screen);
+    _screen_title_set(screen, title);
 }
 
 /* its depth gadget was pressed or let go */
@@ -12010,6 +12016,8 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
         IntuitionBase->ActiveWindow = window;
         IntuitionBase->ActiveScreen = window->WScreen;  /* screen of the active window */
         window->Flags |= WFLG_WINDOWACTIVE;
+        if (prevActive && prevActive->WScreen != window->WScreen)
+            _screen_title_changed(prevActive->WScreen, prevActive->WScreen->DefaultTitle);
         _screen_title_changed(window->WScreen, window->ScreenTitle);
 
         if (window->IDCMPFlags & IDCMP_ACTIVEWINDOW)
@@ -12689,10 +12697,8 @@ VOID _intuition_SetWindowTitles ( register struct IntuitionBase * IntuitionBase 
     /* Update screen title if requested */
     if (screenTitle != (CONST_STRPTR)-1) {
         window->ScreenTitle = (UBYTE *)screenTitle;
-        if (window->WScreen && (window->Flags & WFLG_WINDOWACTIVE)) {
-            window->WScreen->Title = NULL;      /* the text behind the pointer may be new */
-            _screen_title_changed(window->WScreen, window->ScreenTitle);
-        }
+        if (window->WScreen && (window->Flags & WFLG_WINDOWACTIVE))
+            _screen_title_set(window->WScreen, window->ScreenTitle);
     }
 }
 
@@ -14577,6 +14583,8 @@ VOID _intuition_ActivateWindow ( register struct IntuitionBase * IntuitionBase _
                         window, 0, 0);
     /* Re-render frame to show active title bar colors */
     _render_window_frame_ex(window, LXA_GADGETS_BORDER);
+    if (prevActive && prevActive->WScreen != window->WScreen)
+        _screen_title_changed(prevActive->WScreen, prevActive->WScreen->DefaultTitle);
     _screen_title_changed(window->WScreen, window->ScreenTitle);
 }
 
