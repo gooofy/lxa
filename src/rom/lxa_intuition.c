@@ -10938,6 +10938,15 @@ static UWORD _screen_sysi_size(struct Screen *screen)
     return size;
 }
 
+/* the same for the gadgets of its windows: with two colours they always have
+ * the old look (probe intuition/monoscreen) */
+static UWORD _window_sysi_size(struct Screen *screen)
+{
+    UWORD size = _screen_sysi_size(screen);
+
+    return screen && screen->BitMap.Depth == 1 ? size | LXA_SYSI_OLDLOOK : size;
+}
+
 static WORD _screen_font_height(struct Screen *screen)
 {
     return (screen && screen->Font && screen->Font->ta_YSize > 0) ? screen->Font->ta_YSize : 8;
@@ -11037,7 +11046,7 @@ static struct Gadget *_create_sys_gadget(struct Window *window, UWORD systype,
     {
         struct TagItem tags[] = {
             { SYSIA_Which, (ULONG)which },
-            { SYSIA_Size, _screen_sysi_size(window->WScreen) },
+            { SYSIA_Size, _window_sysi_size(window->WScreen) },
             /* the images follow the title bar's height (probe sysiheight) */
             { IA_Height, (ULONG)height },
             { TAG_DONE, 0 }
@@ -11071,7 +11080,7 @@ static void _create_window_sys_gadgets(struct Window *window)
 {
     struct Gadget *list[5];
     WORD n = 0, i;
-    UWORD size = _screen_sysi_size(window->WScreen);
+    UWORD size = _window_sysi_size(window->WScreen);
     UWORD dw = 24, zw = 24, sw = 18, sh = 10, cw = 20, h, gh;
     WORD right_left = 0;
     BOOL borderless = (window->Flags & WFLG_BORDERLESS) != 0;
@@ -11274,7 +11283,7 @@ static void _render_sys_gadget(struct Window *window, struct Gadget *gad)
         {
             /* old-look screens: the old-look images (LXA_SYSI_OLDLOOK, see
              * _screen_sysi_size()) in the screen's pre-V36 pens */
-            dri.dri_Flags = (_screen_sysi_size(window->WScreen) & LXA_SYSI_OLDLOOK) ? 0 : DRIF_NEWLOOK;
+            dri.dri_Flags = (_window_sysi_size(window->WScreen) & LXA_SYSI_OLDLOOK) ? 0 : DRIF_NEWLOOK;
             _intuition_DrawImageState(IntuitionBase, rp, im, (WORD)x, (WORD)y,
                                       _window_image_state(window, gad), &dri);
         }
@@ -11332,7 +11341,7 @@ static void _draw_window_title(struct Window *window, struct RastPort *rp, WORD 
     /* 3.1 reference: the title starts 10 px right of the close
      * gadget (1 px on lores screens; probe intuition/wintitle) and
      * keeps 2 px clear of the separator (gallery-chrome) */
-    WORD gap = ((_screen_sysi_size(window->WScreen) & ~LXA_SYSI_OLDLOOK) == SYSISIZE_LOWRES) ? 1 : 10;
+    WORD gap = ((_window_sysi_size(window->WScreen) & ~LXA_SYSI_OLDLOOK) == SYSISIZE_LOWRES) ? 1 : 10;
     WORD tx = (title_left > 1) ? title_left + gap : 4;
     WORD avail = title_right - tx - 1;
     WORD fit = 0, pixels = 0;
@@ -14075,7 +14084,7 @@ static void _render_gadget_ex(struct Window *window, struct Requester *req, stru
             BOOL active = (window->Flags & WFLG_WINDOWACTIVE) != 0;
 
             knob_pen = pens[active ? FILLPEN : BACKGROUNDPEN];
-            if (!(_screen_sysi_size(window->WScreen) & LXA_SYSI_OLDLOOK))
+            if (!(_window_sysi_size(window->WScreen) & LXA_SYSI_OLDLOOK))
                 ground = knob_pen;
             else if (active)
                 frame = ground;
