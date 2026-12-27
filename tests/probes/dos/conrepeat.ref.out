@@ -1,0 +1,34 @@
+-- raw
+held while the program waits in WaitForChar(): a*11
+cursor key held: 0x9b A 0x9b A 0x9b A 0x9b A 0x9b A
+held while it reads one character: a
+  and later: a*10
+held while it does neither: a*11
+the same without a pause between the events: a*11
+two keys held while it does neither: b*4 a*4
+701 keys while it does neither: a*511
+a key with 700 repeats, and one more: a*511
+-- cooked
+held while the program does nothing: a*6 0x0a
+no line
+held while it waits in WaitForChar(): a*6 0x0a
+a line read in part, then raw mode
+  read: a b
+  WaitForChar() = yes
+  WaitForChar() = yes
+  a key more: c 0x0a a
+a line not ended, then raw mode
+  WaitForChar() = no
+  WaitForChar() = no
+  a key more: a b c
+keys not read, then cooked mode
+  WaitForChar() = yes
+  WaitForChar() = yes
+  a key and Return more: a b c 0x0a
+  WaitForChar() = yes
+  the same, one read: a b
+  and later: 0x0a
+a line edited while a read waits
+  read: a c 0x0a
+without a free signal: Write() = 1
+without a free signal: Read() = 1

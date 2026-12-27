@@ -1426,7 +1426,7 @@ struct ConHandle {
     BOOL              ch_RawMode;     /* TRUE for RAW:, FALSE for CON: */
     char              ch_Title[128];  /* window title (Intuition keeps the pointer) */
     WORD              ch_Zoom[4];     /* WA_Zoom box (Intuition keeps the pointer) */
-    LONG              ch_LineLen;     /* cooked mode: typed input not read yet */
+    LONG              ch_LineLen;     /* the rest of a line that was read in part */
     char              ch_Line[256];
     struct MsgPort    ch_Port;        /* the window's handler port (fh_Type):
                                          packets are answered in
@@ -1867,61 +1867,79 @@ static void close_con_window(struct ConHandle *ch)
 static LONG con_io(struct ConHandle *ch, UWORD command, APTR data, LONG length)
 {
     struct IOStdReq io = *ch->ch_IORequest;
-    struct MsgPort *port = CreateMsgPort();
+    struct Process *me = (struct Process *)FindTask(NULL);
+    struct MsgPort *own = CreateMsgPort();
+    struct MsgPort *port = own;
 
-    if (!port)
-        return -1;
+    if (!port) {                /* no signal or memory left: as DoPkt() does */
+        if (me->pr_Task.tc_Node.ln_Type != NT_PROCESS)
+            return -1;
+        port = &me->pr_MsgPort;
+    }
     io.io_Message.mn_ReplyPort = port;
     io.io_Message.mn_Node.ln_Type = 0;
     io.io_Command = command;
     io.io_Data = data;
     io.io_Length = length;
+    io.io_Offset = command == CMD_READ ? LXA_CON_HANDLER_READ : 0;
     DoIO((struct IORequest *)&io);
-    DeleteMsgPort(port);
+    if (own)
+        DeleteMsgPort(own);
+    else if (!IsListEmpty(&port->mp_MsgList))
+        SetSignal(SIGF_DOS, SIGF_DOS);  /* another message came meanwhile */
     return io.io_Actual;
 }
 
-/*
- * Read from a CON: window using console.device
- */
-static LONG con_read(struct ConHandle *ch, APTR buffer, LONG length)
+/* what an earlier read left of its line; 0: nothing */
+static LONG con_take_rest(struct ConHandle *ch, char *buffer, LONG length)
 {
-    LONG n, i;
-    BOOL line = FALSE;
+    LONG n = 0, i;
 
-    if (!ch || !ch->ch_IORequest) return -1;
-
-    if (ch->ch_RawMode)
-        return con_io(ch, CMD_READ, buffer, length);
-
-    /* cooked (CON:): a read returns only once a whole line was typed, as
-     * with the AmigaOS 3.1 CON: handler (conbuf golden: the Return is
-     * echoed before FGetC() returns); Return reads as '\n' */
-    for (i = 0; i < ch->ch_LineLen; i++)
-        if (ch->ch_Line[i] == '\n')
-            line = TRUE;
-    while (!line && ch->ch_LineLen < (LONG)sizeof(ch->ch_Line)) {
-        n = con_io(ch, CMD_READ, ch->ch_Line + ch->ch_LineLen, sizeof(ch->ch_Line) - ch->ch_LineLen);
-        if (n <= 0)
-            break;
-        for (i = ch->ch_LineLen; i < ch->ch_LineLen + n; i++) {
-            if (ch->ch_Line[i] == '\r')
-                ch->ch_Line[i] = '\n';
-            if (ch->ch_Line[i] == '\n')
-                line = TRUE;
-        }
-        ch->ch_LineLen += n;
-    }
-
-    for (n = 0; n < length && n < ch->ch_LineLen; ) {
-        char c = ch->ch_Line[n];
-        ((char *)buffer)[n++] = c;
-        if (c == '\n')
+    Forbid();
+    while (n < length && n < ch->ch_LineLen) {
+        buffer[n] = ch->ch_Line[n];
+        if (buffer[n++] == '\n')
             break;
     }
     for (i = n; i < ch->ch_LineLen; i++)
         ch->ch_Line[i - n] = ch->ch_Line[i];
     ch->ch_LineLen -= n;
+    Permit();
+    return n;
+}
+
+/*
+ * Read from a CON: window using console.device.  In cooked mode the unit gives
+ * out whole lines, and what was typed in raw mode before (probe dos/conrepeat).
+ */
+static LONG con_read(struct ConHandle *ch, APTR buffer, LONG length)
+{
+    char line[sizeof(ch->ch_Line)];
+    char *to = (char *)buffer;
+    LONG n, i;
+
+    if (!ch || !ch->ch_IORequest) return -1;
+    if (length <= 0) return 0;
+
+    n = con_take_rest(ch, to, length);
+    if (n > 0)
+        return n;
+    if (ch->ch_RawMode)
+        return con_io(ch, CMD_READ, buffer, length);
+
+    n = con_io(ch, CMD_READ, line, sizeof(line));
+    for (i = 0; i < n; i++)     /* Return reads as '\n' */
+        if (line[i] == '\r')
+            line[i] = '\n';
+    for (i = 0; i < n && i < length; i++)
+        to[i] = line[i];
+    if (n > length) {
+        Forbid();
+        for (; i < n && ch->ch_LineLen < (LONG)sizeof(ch->ch_Line); i++)
+            ch->ch_Line[ch->ch_LineLen++] = line[i];
+        Permit();
+        n = length;
+    }
     return n;
 }
 
@@ -4409,11 +4427,9 @@ static LONG wait_for_char_once(struct FileHandle *fh, ULONG timeout)
     if (fh->fh_Func3 == FILE_KIND_CON)
     {
         struct ConHandle *ch = (struct ConHandle *)fh->fh_Arg1;
-        LONG i;
 
-        for (i = 0; ch && i < ch->ch_LineLen; i++)
-            if (ch->ch_Line[i] == '\n')
-                return 1;
+        if (ch && ch->ch_LineLen > 0)
+            return 1;
         if (ch && ch->ch_IORequest && _console_InputWaiting(ch->ch_IORequest))
             return 1;
         return timeout >= WAITFORCHAR_TICK_US ? WAITFORCHAR_AGAIN : 0;

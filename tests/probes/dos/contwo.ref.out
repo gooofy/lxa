@@ -1,0 +1,22 @@
+-- cooked
+both read
+  first waits
+  second waits
+a line
+  first 2: a 0x0a
+  second waits
+another line
+  first 2: a 0x0a
+  second 2: b 0x0a
+left: nothing
+-- raw
+both read
+  first waits
+  second waits
+a key
+  first 1: a
+  second waits
+another key
+  first 1: a
+  second 1: b
+left: nothing

@@ -150,4 +150,8 @@ struct Task    *U_createTask     (STRPTR name, LONG pri, APTR initpc, ULONG stac
 BOOL            U_isSystemSegment(BPTR seg);
 void            U_prepareProcess (struct Process *process, APTR initPC, APTR finalPC, ULONG stacksize, char *args);
 
+/* io_Offset of a CMD_READ that dos.library sends for a CON: window (console.device
+ * ignores the field in other reads) */
+#define LXA_CON_HANDLER_READ 0x434f4e3aUL
+
 #endif

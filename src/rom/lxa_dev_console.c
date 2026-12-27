@@ -72,8 +72,12 @@ extern struct GfxBase       *GfxBase;
 /* CSI parsing state */
 #define CSI_MAX_PARAMS 24   /* further ones are ignored (probe console/params) */
 
-/* Input buffer size */
-#define INPUT_BUF_LEN 256
+/* Input buffer size, and how much of it is used: a CON: window keeps 511
+ * characters (AmigaOS 3.1, probe dos/conrepeat), a program's own unit 252
+ * (probe console/keyrepeat) */
+#define INPUT_BUF_LEN 512
+#define INPUT_KEPT_CON 511
+#define INPUT_KEPT_UNIT 252
 
 /* Required console IDCMP flags */
 
@@ -93,6 +97,9 @@ struct LxaConUnit {
     char   input_buf[INPUT_BUF_LEN];
     UWORD  input_head;           /* Write position */
     UWORD  input_tail;           /* Read position */
+    UWORD  input_released;       /* up to here the CON: handler gives it out: in cooked
+                                  * mode the line being edited is not (probe dos/conrepeat) */
+    BOOL   handler;              /* a CON: window: 3.1's handler always has a read waiting */
     UBYTE  mapped[255];          /* what the keymap gives for a key: a string's length is a byte
                                   * (probe intuition/keystrings) */
     BOOL   line_mode;            /* cooked: echo and line editing for the CON: handler,
@@ -173,8 +180,7 @@ struct LxaConUnit {
     UWORD  line_length;          /* Explicit line length in character columns */
     WORD   left_offset;          /* Explicit left offset in pixels */
     WORD   top_offset;           /* Explicit top offset in pixels */
-    /* Pending async read request (Phase 45) */
-    struct IOStdReq *pending_read;  /* Currently pending async read, or NULL */
+    struct List reads;           /* CMD_READs that wait, served in order (probe console/tworeads) */
 };
 
 /* lxa_graphics.c: non-blocking display refresh (also safe in interrupts) */
@@ -296,7 +302,7 @@ static void console_delete_char(struct LxaConUnit *unit, int n);
 static void console_cursor_up(struct LxaConUnit *unit, LONG n);
 static void console_cursor_down(struct LxaConUnit *unit, LONG n);
 static void console_init_tab_stops(struct LxaConUnit *unit);
-static void console_try_complete_pending_read(struct LxaConUnit *unit);
+static void console_complete_reads(struct LxaConUnit *unit);
 static void console_update_window_geometry(struct LxaConUnit *unit);
 static void console_sync_text_geometry(struct LxaConUnit *unit);
 static void console_refresh_scrollback_view(struct LxaConUnit *unit);
@@ -419,7 +425,7 @@ static struct LxaConUnit *console_create_unit(struct Window *window)
     unit->use_keymap = FALSE;
 
     /* Initialize pending read (Phase 45: async I/O) */
-    unit->pending_read = NULL;
+    NEWLIST(&unit->reads);
     unit->raw_prev1 = 0;
     unit->raw_prev2 = 0;
     unit->scrollback_gadget = NULL;
@@ -717,39 +723,35 @@ static BOOL input_buf_empty(struct LxaConUnit *unit)
     return unit->input_head == unit->input_tail;
 }
 
-static BOOL input_buf_full(struct LxaConUnit *unit)
+static UWORD input_buf_count(struct LxaConUnit *unit)
 {
-    return ((unit->input_head + 1) % INPUT_BUF_LEN) == unit->input_tail;
+    return (unit->input_head + INPUT_BUF_LEN - unit->input_tail) % INPUT_BUF_LEN;
 }
 
 static void input_buf_put(struct LxaConUnit *unit, char c)
 {
-    if (!input_buf_full(unit)) {
-        unit->input_buf[unit->input_head] = c;
-        unit->input_head = (unit->input_head + 1) % INPUT_BUF_LEN;
-    }
+    BOOL ends = c == '\r' || c == '\n';
+    UWORD kept = unit->handler ? INPUT_KEPT_CON : INPUT_KEPT_UNIT;
+
+    /* room for the Return that ends a line */
+    if (input_buf_count(unit) >= (unit->line_mode && !ends ? kept - 1 : kept))
+        return;
+    unit->input_buf[unit->input_head] = c;
+    unit->input_head = (unit->input_head + 1) % INPUT_BUF_LEN;
+    if (!unit->line_mode || ends)
+        unit->input_released = unit->input_head;
 }
 
 static char input_buf_get(struct LxaConUnit *unit)
 {
     char c;
     if (input_buf_empty(unit)) return 0;
+    if (unit->input_released == unit->input_tail)   /* taken from the line being edited */
+        unit->input_released = (unit->input_tail + 1) % INPUT_BUF_LEN;
     c = unit->input_buf[unit->input_tail];
     unit->input_tail = (unit->input_tail + 1) % INPUT_BUF_LEN;
     return c;
 }
-
-static UWORD input_buf_count(struct LxaConUnit *unit) __attribute__((unused));
-static UWORD input_buf_count(struct LxaConUnit *unit)
-{
-    if (unit->input_head >= unit->input_tail) {
-        return unit->input_head - unit->input_tail;
-    } else {
-        return INPUT_BUF_LEN - unit->input_tail + unit->input_head;
-    }
-}
-
-static BOOL input_has_line(struct LxaConUnit *unit);
 
 static void input_buf_clear(struct LxaConUnit *unit)
 {
@@ -759,6 +761,7 @@ static void input_buf_clear(struct LxaConUnit *unit)
 
     unit->input_head = 0;
     unit->input_tail = 0;
+    unit->input_released = 0;
 }
 
 LONG _console_SetMode(struct IOStdReq *iostd, LONG mode)
@@ -774,7 +777,8 @@ LONG _console_SetMode(struct IOStdReq *iostd, LONG mode)
         return FALSE;
     }
 
-    switch (mode) {
+    unit->handler = TRUE;       /* only the CON: handler sets a mode */
+    switch (mode) {             /* what was typed stays (probe dos/conrepeat) */
         case 0:
         case 2:
             unit->line_mode = TRUE;
@@ -784,9 +788,6 @@ LONG _console_SetMode(struct IOStdReq *iostd, LONG mode)
         default:
             /* AmigaOS 3.1 accepts any other mode as well (reference: SetMode
              * with 99 succeeds) - like RAW, as for 1 */
-            if (unit->line_mode) {
-                input_buf_clear(unit);
-            }
             unit->line_mode = FALSE;
             break;
     }
@@ -794,28 +795,24 @@ LONG _console_SetMode(struct IOStdReq *iostd, LONG mode)
     return TRUE;
 }
 
-static BOOL console_input_ready(struct LxaConUnit *unit)
+/* The CON: handler's reads get what is released; a program's own read on the
+ * unit of a cooked window gets whatever is there. */
+static BOOL console_input_ready(struct LxaConUnit *unit, struct IOStdReq *iostd)
 {
-    if (!unit) {
-        return FALSE;
-    }
-
-    if (unit->line_mode) {
-        return input_has_line(unit) || !input_buf_empty(unit);
-    }
-
+    if (iostd->io_Offset == LXA_CON_HANDLER_READ)
+        return unit->input_released != unit->input_tail;
     return !input_buf_empty(unit);
 }
 
-static LONG console_consume_input(struct LxaConUnit *unit, char *data, LONG len)
+static LONG console_consume_input(struct LxaConUnit *unit, struct IOStdReq *iostd)
 {
+    char *data = (char *)iostd->io_Data;
+    LONG len = iostd->io_Length;
     LONG count = 0;
 
-    if (!unit || !data || len <= 0) {
+    if (!data)
         return 0;
-    }
-
-    while (count < len && !input_buf_empty(unit)) {
+    while (count < len && console_input_ready(unit, iostd)) {
         char c = input_buf_get(unit);
         data[count++] = c;
 
@@ -825,21 +822,6 @@ static LONG console_consume_input(struct LxaConUnit *unit, char *data, LONG len)
     }
 
     return count;
-}
-
-/*
- * Check if there's a complete line in the buffer (for line mode)
- */
-static BOOL input_has_line(struct LxaConUnit *unit)
-{
-    UWORD i = unit->input_tail;
-    while (i != unit->input_head) {
-        if (unit->input_buf[i] == '\r' || unit->input_buf[i] == '\n') {
-            return TRUE;
-        }
-        i = (i + 1) % INPUT_BUF_LEN;
-    }
-    return FALSE;
 }
 
 /*
@@ -1871,8 +1853,9 @@ static void console_process_input(struct LxaConUnit *unit)
                         rawkey, qualifier);
                 
                 /* held: only for a read that is waiting (AmigaOS 3.1, probe
-                 * console/keyrepeat); here keys are taken when a read starts */
-                if (!(qualifier & IEQUALIFIER_REPEAT) || unit->pending_read) {
+                 * console/keyrepeat); here keys are taken when a read starts.
+                 * The CON: handler's read always waits (probe dos/conrepeat) */
+                if (!(qualifier & IEQUALIFIER_REPEAT) || unit->handler || !IsListEmpty(&unit->reads)) {
                     UBYTE *mapped = unit->mapped;
                     WORD mapped_len = console_map_rawkey(unit, rawkey, qualifier,
                                                          imsg->IAddress ? *(ULONG *)imsg->IAddress : 0,
@@ -1894,7 +1877,7 @@ static void console_process_input(struct LxaConUnit *unit)
 
                                 /* Only allow backspace if we have characters in our input buffer
                                  * that are part of the current line (not past a newline) */
-                                if (!input_buf_empty(unit)) {
+                                if (unit->input_head != unit->input_released) {
                                     UWORD prev = (unit->input_head + INPUT_BUF_LEN - 1) % INPUT_BUF_LEN;
                                     if (unit->input_buf[prev] != '\r' &&
                                         unit->input_buf[prev] != '\n') {
@@ -1939,7 +1922,7 @@ static void console_process_input(struct LxaConUnit *unit)
     console_end_draw(unit->cu.cu_Window->RPort, &save);
     
     /* Try to complete any pending async read now that we have new input */
-    console_try_complete_pending_read(unit);
+    console_complete_reads(unit);
     
     /* Redraw cursor and refresh display */
     if (redraw_cursor || (unit->cursor_visible && !unit->cursor_drawn)) {
@@ -1949,59 +1932,46 @@ static void console_process_input(struct LxaConUnit *unit)
 }
 
 /*
- * Try to complete a pending async read request (Phase 45: Async I/O)
- * Called after input is processed to check if we can satisfy a pending read.
+ * Gives new input to the reads that wait, the oldest first.
  */
-static void console_try_complete_pending_read(struct LxaConUnit *unit)
+static void console_complete_reads(struct LxaConUnit *unit)
 {
     struct IOStdReq *iostd;
-    char *data;
-    LONG len;
-    LONG count = 0;
-    
-    if (!unit || !unit->pending_read) {
-        return;
-    }
-    
-    /* Check if we have enough data to satisfy the read */
-    if (unit->line_mode) {
-        /* In line mode, any available buffered data may satisfy the read.
-         * A complete line is common for cooked keyboard input, but console
-         * reads also return escape/report sequences without trailing newlines. */
-        if (!console_input_ready(unit)) {
-            return;  /* Not ready yet */
+
+    for (;;) {
+        Forbid();                   /* AbortIO() may want it too */
+        iostd = (struct IOStdReq *)unit->reads.lh_Head;
+        if (!iostd->io_Message.mn_Node.ln_Succ || !console_input_ready(unit, iostd)) {
+            Permit();
+            return;
         }
-    } else {
-        /* In raw mode, any data is enough */
-        if (!console_input_ready(unit)) {
-            return;  /* Not ready yet */
-        }
+        Remove(&iostd->io_Message.mn_Node);
+        Permit();
+        iostd->io_Actual = console_consume_input(unit, iostd);
+        iostd->io_Error = 0;
+        ReplyMsg(&iostd->io_Message);
     }
-    
-    /* We have data - complete the pending read */
-    Forbid();                   /* AbortIO() may want it too */
-    iostd = unit->pending_read;
-    unit->pending_read = NULL;  /* Clear before completing */
+}
+
+static BOOL console_read_waits(struct LxaConUnit *unit, struct IOStdReq *iostd)
+{
+    struct Node *node;
+
+    for (node = unit->reads.lh_Head; node->ln_Succ; node = node->ln_Succ)
+        if (node == &iostd->io_Message.mn_Node)
+            return TRUE;
+    return FALSE;
+}
+
+/* A read that waits.  KickPascal sends its request again while it waits: it
+ * still counts once (probe console/tworeads). */
+static void console_queue_read(struct LxaConUnit *unit, struct IOStdReq *iostd)
+{
+    iostd->io_Flags &= ~IOF_QUICK;
+    Forbid();
+    if (!console_read_waits(unit, iostd))
+        AddTail(&unit->reads, &iostd->io_Message.mn_Node);
     Permit();
-    if (!iostd) {
-        return;
-    }
-    
-    DPRINTF(LOG_DEBUG, "_console: completing pending read, iostd=0x%08lx\n", (ULONG)iostd);
-    
-    /* Copy available characters to buffer */
-    data = (char *)iostd->io_Data;
-    len = iostd->io_Length;
-    
-    count = console_consume_input(unit, data, len);
-    
-    iostd->io_Actual = count;
-    iostd->io_Error = 0;
-    
-    DPRINTF(LOG_DEBUG, "_console: async read completed, %ld bytes\n", count);
-    
-    /* Complete the request via ReplyMsg */
-    ReplyMsg(&iostd->io_Message);
 }
 
 /* the device base, looked up: ROM code has no static variable for it */
@@ -2082,7 +2052,7 @@ static BOOL console_needs_service(struct LxaConUnit *unit)
     if (!window || !unit->input_port ||
         !_intuition_has_console_port(window, unit->input_port))
         return FALSE;
-    if (console_has_message(unit, unit->pending_read ? 0 : IDCMP_REFRESHWINDOW))
+    if (console_has_message(unit, IsListEmpty(&unit->reads) ? IDCMP_REFRESHWINDOW : 0))
         return TRUE;
     if (unit->damaged || window->Width != unit->known_width || window->Height != unit->known_height)
         return TRUE;
@@ -2152,7 +2122,7 @@ static void console_service_unit(struct LxaConUnit *unit)
         return;
     console_attempt_layer(unit);
 
-    if (unit->pending_read) {
+    if (!IsListEmpty(&unit->reads)) {
         console_process_input(unit);
     } else {
         /* no read pending: only damage is of interest, other input waits for
@@ -3720,7 +3690,7 @@ static BPTR __g_lxa_console_Expunge ( register struct Library   *dev   __asm("a6
 
 /*
  * WaitForChar() on a CON:/RAW: window: is there something to read?  In cooked
- * mode only a whole line counts (probe dos/clifrom).
+ * mode the line being edited does not count (probes dos/clifrom, dos/conrepeat).
  */
 BOOL _console_InputWaiting(struct IOStdReq *iostd)
 {
@@ -3736,7 +3706,7 @@ BOOL _console_InputWaiting(struct IOStdReq *iostd)
     console_attempt_layer(unit);
     if (unit->cu.cu_Window) {
         console_process_input(unit);
-        waiting = unit->line_mode ? input_has_line(unit) : !input_buf_empty(unit);
+        waiting = unit->input_released != unit->input_tail;
     }
     console_end_command(unit);
     return waiting;
@@ -3785,8 +3755,6 @@ static BPTR __g_lxa_console_BeginIO ( register struct Library   *dev   __asm("a6
             
             if (unit && unit->cu.cu_Window) {
                 /* Read from window's IDCMP keyboard input */
-                char *data = (char *)iostd->io_Data;
-                LONG len = iostd->io_Length;
                 LONG count = 0;
                 BOOL data_available = FALSE;
                 
@@ -3804,17 +3772,17 @@ static BPTR __g_lxa_console_BeginIO ( register struct Library   *dev   __asm("a6
                 console_process_input(unit);
                 
                 /* Check if we have enough data to satisfy the request immediately */
-                data_available = console_input_ready(unit);
+                data_available = console_input_ready(unit, iostd);
 
                 if (!data_available) {
                     console_process_input(unit);
-                    data_available = console_input_ready(unit);
+                    data_available = console_input_ready(unit, iostd);
                 }
                  
             if (data_available) {
                     /* Data is available - complete immediately */
                     /* Copy available characters to buffer */
-                    count = console_consume_input(unit, data, len);
+                    count = console_consume_input(unit, iostd);
                     
                     iostd->io_Actual = count;
                     ioreq->io_Error = 0;
@@ -3822,28 +3790,15 @@ static BPTR __g_lxa_console_BeginIO ( register struct Library   *dev   __asm("a6
                 } else {
                     /* No data available yet - queue as async request */
                     DPRINTF(LOG_DEBUG, "_console: CMD_READ queuing async read\n");
-                    /* Only one pending read at a time per unit */
-                    if (unit->pending_read != NULL) {
-                        LPRINTF(LOG_WARNING, "_console: CMD_READ already has pending read, aborting previous\n");
-                        /* Complete previous with 0 bytes */
-                        unit->pending_read->io_Actual = 0;
-                        unit->pending_read->io_Error = 0;
-                        ReplyMsg(&unit->pending_read->io_Message);
-                    }
-                    
-                    unit->pending_read = iostd;
-                    
-                    /* Clear IOF_QUICK to indicate we're going async */
-                    ioreq->io_Flags &= ~IOF_QUICK;
-                    
+                    console_queue_read(unit, iostd);
+
                     /* Don't reply yet - will be completed when input arrives */
                     console_end_command(unit);
                     return 0;
                 }
             } else {
-                if (unit && unit->window_closed && !unit->pending_read) {
-                    unit->pending_read = iostd;     /* until AbortIO() */
-                    ioreq->io_Flags &= ~IOF_QUICK;
+                if (unit && unit->window_closed) {
+                    console_queue_read(unit, iostd);    /* until AbortIO() */
                     console_end_command(unit);
                     return 0;
                 }
@@ -4066,10 +4021,10 @@ static ULONG __g_lxa_console_AbortIO ( register struct Library   *dev   __asm("a
     
     /* Check if this is a pending async read we can abort */
     Forbid();
-    if (unit && unit->pending_read == iostd) {
+    if (unit && console_read_waits(unit, iostd)) {
         DPRINTF(LOG_DEBUG, "_console: AbortIO() aborting pending read\n");
         
-        unit->pending_read = NULL;
+        Remove(&iostd->io_Message.mn_Node);
         Permit();
         
         /* Mark as aborted */

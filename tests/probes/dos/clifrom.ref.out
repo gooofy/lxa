@@ -29,3 +29,15 @@ started by the FROM file after that
   cli_Interactive = no
   cli_Background = no
 the FROM file ran to its end
+Execute in System(), input NIL:
+  Input() is cli_StandardInput = yes
+  Input() is cli_CurrentInput = no
+  cli_Interactive = no
+  read: nothing
+  the next line of the file ran
+Execute in System(), input a file
+  Input() is cli_StandardInput = yes
+  Input() is cli_CurrentInput = no
+  cli_Interactive = no
+  read: a line of the input
+  the next line of the file ran

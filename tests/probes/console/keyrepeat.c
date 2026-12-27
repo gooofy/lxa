@@ -140,6 +140,19 @@ int main(void)
     event(0x35, IEQUALIFIER_REPEAT);
     event(0x20, 0);
     unread("a, b, again, a:");
+    for (i = 0; i < 700; i++)
+        event(0x20, 0);
+    Delay(4);
+    for (i = 0; ; i += rd->io_Actual) {
+        read_start();
+        Delay(2);
+        if (!CheckIO((struct IORequest *)rd))
+            break;
+        WaitIO((struct IORequest *)rd);
+    }
+    AbortIO((struct IORequest *)rd);
+    WaitIO((struct IORequest *)rd);
+    P_LONG("kept of 700 keys", i);
     CloseDevice((struct IORequest *)io);
     CloseWindow(w);
     CloseDevice((struct IORequest *)inp);

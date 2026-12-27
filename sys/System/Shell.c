@@ -1877,8 +1877,8 @@ int main(void)
         /* System(): one command line (and the command files it starts) */
         cli->cli_Interactive = DOSFALSE;
         cli->cli_Background = DOSTRUE;
-        cli->cli_CurrentInput = 0;
-        cli->cli_StandardInput = 0;
+        cli->cli_CurrentInput = 0;      /* until a command file is read; Input() stays
+                                         * cli_StandardInput (probe dos/clifrom) */
         run_line(line);
     } else {
         interactive = IsInteractive(Input()) ? TRUE : FALSE;
