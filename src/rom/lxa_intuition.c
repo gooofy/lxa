@@ -1702,6 +1702,7 @@ extern VOID _gadtools_SnapSlider(register struct Gadget *gad __asm("a0"));
 /* Forward declarations for gadget rendering helpers */
 static void _complement_gadget_area(struct Window *window, struct Requester *req, struct Gadget *gad);
 static void _render_gadget(struct Window *window, struct Requester *req, struct Gadget *gad);
+static void _render_gadget_ex(struct Window *window, struct Requester *req, struct Gadget *gad, BOOL image);
 static void _render_window_user_gadgets(struct Window *window);
 static void _free_window_sys_gadgets(struct Window *window);
 static BOOL _is_sys_gadget(const struct Gadget *gad);
@@ -2494,6 +2495,14 @@ APTR _intuition_NextObject(register struct IntuitionBase *IntuitionBase __asm("a
 static VOID _string_update_longint(struct Gadget *gad);
 #define DSUPER(cl, obj, msg) _intuition_dispatch_method((cl)->cl_Super, (Object *)(obj), (Msg)(msg))
 
+/* a disabled gadget whose image shows that itself; otherwise Intuition ghosts
+ * it, but not a gadget object: that is up to its class (probe
+ * intuition/imagestate) */
+static BOOL _image_draws_disabled(const struct Gadget *gad)
+{
+    return (gad->Flags & (GFLG_DISABLED | GFLG_IMAGEDISABLE)) == (GFLG_DISABLED | GFLG_IMAGEDISABLE);
+}
+
 /* draw a gadget of one of these classes again (from GM_HANDLEINPUT etc.) */
 static void _gc_redraw(struct GadgetInfo *gi, struct Gadget *gad)
 {
@@ -2876,8 +2885,8 @@ static ULONG buttongclass_dispatch(
                 ULONG state = sel ? IDS_SELECTED : IDS_NORMAL;
                 if (sel && gadget->SelectRender && (gadget->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHIMAGE)
                     im = (struct Image *)gadget->SelectRender;
-                if (gadget->Flags & GFLG_DISABLED)
-                    state = IDS_DISABLED;
+                if (_image_draws_disabled(gadget))
+                    state = sel ? IDS_SELECTEDDISABLED : IDS_DISABLED;
                 if (im)
                     _intuition_DrawImageState(IntuitionBase, rp, im, l, t, state, dri);
             }
@@ -3084,7 +3093,7 @@ static ULONG frbuttonclass_dispatch(
                 imd.imp_RPort = rp;
                 imd.imp_Offset.X = (WORD)l;
                 imd.imp_Offset.Y = (WORD)t;
-                imd.imp_State = (gadget->Flags & GFLG_DISABLED) ? IDS_DISABLED :
+                imd.imp_State = _image_draws_disabled(gadget) ? (sel ? IDS_SELECTEDDISABLED : IDS_DISABLED) :
                                 sel ? IDS_SELECTED : IDS_NORMAL;
                 imd.imp_DrInfo = dri;
                 imd.imp_Dimensions.Width = (WORD)w;
@@ -7464,6 +7473,41 @@ static VOID _sniff_window_borders(struct Window *window, WORD *bl, WORD *bt, WOR
     }
 }
 
+#define LXA_GACT_BORDERS (GACT_RIGHTBORDER | GACT_LEFTBORDER | GACT_TOPBORDER | GACT_BOTTOMBORDER)
+
+/* A gadget that joins a window: GFLG_IMAGEDISABLE when its BOOPSI image says
+ * that it draws the disabled state itself.  Intuition never takes the flag
+ * away, and does not ask for a requester's gadgets (probe
+ * intuition/imagestate). */
+static VOID _gadget_ask_image(struct Requester *req, struct Gadget *gad)
+{
+    struct Image *im = (struct Image *)gad->GadgetRender;
+    struct opGet get;
+    ULONG supports = FALSE;
+
+    if (req || !(gad->Flags & GFLG_GADGIMAGE) || !im || im->Depth != CUSTOMIMAGEDEPTH ||
+        (gad->GadgetType & GTYP_SYSGADGET))
+        return;
+    get.MethodID = OM_GET;
+    get.opg_AttrID = IA_SupportsDisable;
+    get.opg_Storage = &supports;
+    if (_intuition_dispatch_method(OCLASS((Object *)im), (Object *)im, (Msg)&get) && supports)
+        gad->Flags |= GFLG_IMAGEDISABLE;
+}
+
+/* the state a gadget's image is drawn in; only a border gadget looks
+ * different in an inactive window (same probe) */
+static ULONG _gadget_image_state(struct Window *window, struct Requester *req, struct Gadget *gad)
+{
+    BOOL selected = (gad->Flags & GFLG_SELECTED) != 0;
+
+    if (!req && (gad->Activation & LXA_GACT_BORDERS) && !(window->Flags & WFLG_WINDOWACTIVE))
+        return selected ? IDS_INACTIVESELECTED : IDS_INACTIVENORMAL;
+    if (_image_draws_disabled(gad))
+        return selected ? IDS_SELECTEDDISABLED : IDS_DISABLED;
+    return selected ? IDS_SELECTED : IDS_NORMAL;
+}
+
 /*
  * AmigaOS 3.1 marks every gadget that reaches into the window border with
  * GACT_BORDERSNIFF when it joins a window (reference: dopus-startup and
@@ -8722,8 +8766,9 @@ static VOID _string_gadget_leave(struct Window *window, struct Gadget *gad)
         return;
     gad->Flags &= ~GFLG_SELECTED;
     _string_update_longint(gad);
-    if (window && IntuitionBase)
-        _intuition_RefreshGList(IntuitionBase, gad, window, NULL, 1);
+    /* the cursor goes; its image is not drawn again (AmigaOS 3.1, probe
+     * intuition/imagestate) */
+    _render_gadget_ex(window, NULL, gad, FALSE);
 }
 
 static struct StringExtend *_string_extend(const struct Gadget *gad)
@@ -11986,6 +12031,7 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
         {
             _init_string_gadget_info(gad);
             _sniff_border_gadget(window, NULL, gad);
+            _gadget_ask_image(NULL, gad);
             _layout_custom_gadget(window, NULL, gad, TRUE);
             gad = gad->NextGadget;
         }
@@ -12157,13 +12203,18 @@ VOID _intuition_PrintIText ( register struct IntuitionBase * IntuitionBase __asm
             BYTE oldAPen = rp->FgPen;
             BYTE oldBPen = rp->BgPen;
             BYTE oldDrMd = rp->DrawMode;
-            /* the text's own font for this text only (AmigaOS 3.1, probe
-             * intuition/itextfont: the RastPort keeps its font) */
+            BYTE oldStyle = rp->AlgoStyle;
+            /* the text's own font for this text only, in the style it asks
+             * for (AmigaOS 3.1, probe intuition/itextfont: the RastPort keeps
+             * its font) */
             struct TextFont *oldFont = rp->Font;
             struct TextFont *itFont = iText->ITextFont ? OpenFont(iText->ITextFont) : NULL;
 
             if (itFont)
+            {
                 SetFont(rp, itFont);
+                SetSoftStyle(rp, iText->ITextFont->ta_Style, 0xff);
+            }
             
             /* Set colors and drawmode from IntuiText */
             SetAPen(rp, iText->FrontPen);
@@ -12205,6 +12256,7 @@ VOID _intuition_PrintIText ( register struct IntuitionBase * IntuitionBase __asm
             {
                 if (oldFont)
                     SetFont(rp, oldFont);
+                rp->AlgoStyle = oldStyle;
                 CloseFont(itFont);
             }
         }
@@ -13682,40 +13734,16 @@ static void _complement_gadget_area(struct Window *window, struct Requester *req
     _draw_highlight(rp, gad, left, top, width, height);
 }
 
-/* Draw Intuition-style disabled ghosting over an already-rendered gadget.
- * Pattern matches the classic 0x5555/0xAAAA checker mask. */
-static void _render_gadget_disabled_overlay(struct RastPort *rp,
-                                            LONG left,
-                                            LONG top,
-                                            LONG width,
-                                            LONG height)
+static void _render_gadget(struct Window *window, struct Requester *req, struct Gadget *gad)
 {
-    WORD x0, y0, x1, y1, x, y;
-
-    if (!rp || width <= 0 || height <= 0)
-        return;
-
-    x0 = (WORD)left;
-    y0 = (WORD)top;
-    x1 = (WORD)(left + width - 1);
-    y1 = (WORD)(top + height - 1);
-
-    SetDrMd(rp, JAM1);
-    SetAPen(rp, 1);
-
-    /* Classic ghosting checker: draw pen 1 on every other pixel. */
-    for (y = y0; y <= y1; y++)
-    {
-        WORD parity = (WORD)(y & 1);
-        for (x = (WORD)(x0 + parity); x <= x1; x += 2)
-            WritePixel(rp, x, y);
-    }
-
-    SetDrMd(rp, JAM2);
+    /* a string gadget that is active keeps its image as it is (AmigaOS 3.1,
+     * probe intuition/imagestate) */
+    _render_gadget_ex(window, req, gad, !gad || !(gad->Flags & GFLG_SELECTED) ||
+                                        (gad->GadgetType & GTYP_GTYPEMASK) != GTYP_STRGADGET);
 }
 
-/* Helper to render a single gadget */
-static void _render_gadget(struct Window *window, struct Requester *req, struct Gadget *gad)
+/* Helper to render a single gadget; image: its GFLG_GADGIMAGE imagery too */
+static void _render_gadget_ex(struct Window *window, struct Requester *req, struct Gadget *gad, BOOL image)
 {
     struct RastPort *rp, own;
     LONG left, top, width, height;
@@ -13770,12 +13798,6 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
             gpr.gpr_Redraw = GREDRAW_REDRAW;
 
             _custom_gadget_call(gad, (Msg)&gpr, NULL);
-
-            if (gad->Flags & GFLG_DISABLED)
-            {
-                _calculate_gadget_box(window, req, gad, &left, &top, &width, &height);
-                _render_gadget_disabled_overlay(brp, left, top, width, height);
-            }
 
             if (gi.gi_DrInfo)
                 _intuition_FreeScreenDrawInfo((struct IntuitionBase *)NULL, window->WScreen, gi.gi_DrInfo);
@@ -13846,8 +13868,14 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
     }
     else if (gad->Flags & GFLG_GADGIMAGE)
     {
-        if (render)
-            _intuition_DrawImage((struct IntuitionBase *)NULL, rp, (struct Image *)render, left, top);
+        if (render && image)
+        {
+            struct DrawInfo *dri = _intuition_GetScreenDrawInfo(IntuitionBase, window->WScreen);
+
+            _intuition_DrawImageState(IntuitionBase, rp, (struct Image *)render, left, top,
+                                      _gadget_image_state(window, req, gad), dri);
+            _intuition_FreeScreenDrawInfo(IntuitionBase, window->WScreen, dri);
+        }
     }
     else if (render)
     {
@@ -14032,58 +14060,10 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
         }
     }
 
-    /* Draw Text — walk the IntuiText chain (NextText) so that
-     * GT_Underscore underline IntuiTexts are rendered too.
-     * Per RKRM: IntuiText.TopEdge is the top edge of the character cell,
-     * not the baseline.  Text() renders at the baseline, so we must add
-     * tf_Baseline to convert from cell-top to baseline coordinates. */
+    /* in the texts' own fonts (probe intuition/imagestate) */
     if (gad->GadgetText)
-    {
-        struct IntuiText *it = gad->GadgetText;
-        BOOL has_underline = FALSE;
-        
-        /* Phase 157: Check if there's an underline marker (secondary IntuiText with "_") */
-        if (it && it->NextText && it->NextText->IText && 
-            it->NextText->IText[0] == '_' && it->NextText->IText[1] == '\0')
-        {
-            has_underline = TRUE;
-        }
-        
-        while (it)
-        {
-            if (it->IText)
-            {
-                /* Skip the underscore marker IntuiText */
-                if (it->IText[0] == '_' && it->IText[1] == '\0')
-                {
-                    it = it->NextText;
-                    continue;
-                }
-                
-                LONG tx = left + it->LeftEdge;
-                LONG ty = top + it->TopEdge;
-                WORD baseline = rp->Font ? rp->Font->tf_Baseline : 6;
-                SetAPen(rp, it->FrontPen);
-                SetBPen(rp, it->BackPen);
-                SetDrMd(rp, it->DrawMode);
-                Move(rp, tx, ty + baseline);
-                
-                /* Phase 157: Set FSF_UNDERLINED if this text should be underlined */
-                if (has_underline && it == gad->GadgetText)
-                {
-                    SetSoftStyle(rp, FSF_UNDERLINED, 1);
-                    Text(rp, (STRPTR)it->IText, strlen((char *)it->IText));
-                    SetSoftStyle(rp, 0, FSF_UNDERLINED);   /* enable 0 would change nothing */
-                }
-                else
-                {
-                    Text(rp, (STRPTR)it->IText, strlen((char *)it->IText));
-                }
-            }
-            it = it->NextText;
-        }
-    }
-    
+        _intuition_PrintIText(IntuitionBase, rp, gad->GadgetText, left, top);
+
     /* Proportional gadget: container and knob as AmigaOS 3.1 draws them
      * (tests/probes/intuition/propgad.ref.out).  The layout is in
      * _prop_layout(); Intuition stores the container size and knob inset in
@@ -14325,7 +14305,7 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
         }
     }
 
-    if (gad->Flags & GFLG_DISABLED)
+    if ((gad->Flags & (GFLG_DISABLED | GFLG_IMAGEDISABLE)) == GFLG_DISABLED)
     {
         lxa_ghost_rect(rp, left, top, left + width - 1, top + height - 1, NULL);
     }
@@ -14414,6 +14394,7 @@ UWORD _intuition_AddGList ( register struct IntuitionBase * IntuitionBase __asm(
         {
             _init_string_gadget_info(init);
             _sniff_border_gadget(window, requester, init);
+            _gadget_ask_image(requester, init);
             _layout_custom_gadget(window, requester, init, TRUE);
             init = init->NextGadget;
             if (init_remaining > 0)

@@ -1,0 +1,434 @@
+image, the same
+  opened: 0x0006 624 16 0 0, get 0x8002001a, draw 0 at 20,30 dri
+  RefreshGList: 0x0006 624 16 0 0, draw 0 at 20,30 dri
+  pressed: 0x0086 616 24 0 0, draw 1 at 20,30 dri
+  beside it: 0x0006 616 24 0 0, draw 0 at 20,30 dri
+  over it: 0x0086 616 24 0 0, draw 1 at 20,30 dri
+  released: 0x0006 616 24 0 0, draw 0 at 20,30 dri
+  OffGadget: 0x0106 462 178 0 0, draw 0 at 20,30 dri
+  OnGadget: 0x0006 462 178 0 0, draw 0 at 20,30 dri
+  inactive: 0x0006 462 178 0 0
+  RefreshGList: 0x0006 462 178 0 0, draw 0 at 20,30 dri
+  OffGadget: 0x0106 462 178 0 0, draw 0 at 20,30 dri
+  OnGadget: 0x0006 462 178 0 0, draw 0 at 20,30 dri
+  selected: 0x0086 462 178 0 0, draw 1 at 20,30 dri
+  OffGadget: 0x0186 462 178 0 0, draw 1 at 20,30 dri
+  active: 0x0186 462 178 0 0
+  OnGadget: 0x0086 462 178 0 0, draw 1 at 20,30 dri
+  RemoveGList: 0x0086 462 178 0 0
+  AddGList: 0x0086 462 178 0 0, get 0x8002001a
+  AddGadget: 0x0086 462 178 0 0, get 0x8002001a
+  without the flag, RefreshGadgets: 0x0086 462 178 0 0, draw 1 at 20,30 dri
+image, the same, draws disabled
+  opened: 0x0806 624 16 0 0, get 0x8002001a, draw 0 at 20,30 dri
+  RefreshGList: 0x0806 624 16 0 0, draw 0 at 20,30 dri
+  pressed: 0x0886 616 24 0 0, draw 1 at 20,30 dri
+  beside it: 0x0806 616 24 0 0, draw 0 at 20,30 dri
+  over it: 0x0886 616 24 0 0, draw 1 at 20,30 dri
+  released: 0x0806 616 24 0 0, draw 0 at 20,30 dri
+  OffGadget: 0x0906 608 32 0 0, draw 2 at 20,30 dri
+  OnGadget: 0x0806 608 32 0 0, draw 0 at 20,30 dri
+  inactive: 0x0806 608 32 0 0
+  RefreshGList: 0x0806 608 32 0 0, draw 0 at 20,30 dri
+  OffGadget: 0x0906 608 32 0 0, draw 2 at 20,30 dri
+  OnGadget: 0x0806 608 32 0 0, draw 0 at 20,30 dri
+  selected: 0x0886 608 32 0 0, draw 1 at 20,30 dri
+  OffGadget: 0x0986 560 80 0 0, draw 8 at 20,30 dri
+  active: 0x0986 560 80 0 0
+  OnGadget: 0x0886 560 80 0 0, draw 1 at 20,30 dri
+  RemoveGList: 0x0886 560 80 0 0
+  AddGList: 0x0886 560 80 0 0, get 0x8002001a
+  AddGadget: 0x0886 560 80 0 0, get 0x8002001a
+  without the flag, RefreshGadgets: 0x0086 560 80 0 0, draw 1 at 20,30 dri
+image, another
+  opened: 0x0006 624 16 0 0, get 0x8002001a, draw 0 at 20,30 dri
+  RefreshGList: 0x0006 624 16 0 0, draw 0 at 20,30 dri
+  pressed: 0x0086 616 0 24 0, draw 1 at 20,30 dri (2nd)
+  beside it: 0x0006 616 16 8 0, draw 0 at 20,30 dri
+  over it: 0x0086 616 0 24 0, draw 1 at 20,30 dri (2nd)
+  released: 0x0006 616 16 8 0, draw 0 at 20,30 dri
+  OffGadget: 0x0106 462 172 6 0, draw 0 at 20,30 dri
+  OnGadget: 0x0006 462 172 6 0, draw 0 at 20,30 dri
+  inactive: 0x0006 462 172 6 0
+  RefreshGList: 0x0006 462 172 6 0, draw 0 at 20,30 dri
+  OffGadget: 0x0106 462 172 6 0, draw 0 at 20,30 dri
+  OnGadget: 0x0006 462 172 6 0, draw 0 at 20,30 dri
+  selected: 0x0086 462 154 24 0, draw 1 at 20,30 dri (2nd)
+  OffGadget: 0x0186 462 160 18 0, draw 1 at 20,30 dri (2nd)
+  active: 0x0186 462 160 18 0
+  OnGadget: 0x0086 462 154 24 0, draw 1 at 20,30 dri (2nd)
+  RemoveGList: 0x0086 462 154 24 0
+  AddGList: 0x0086 462 154 24 0, get 0x8002001a
+  AddGadget: 0x0086 462 154 24 0, get 0x8002001a
+  without the flag, RefreshGadgets: 0x0086 462 154 24 0, draw 1 at 20,30 dri (2nd)
+image, another, draws disabled
+  opened: 0x0806 624 16 0 0, get 0x8002001a, draw 0 at 20,30 dri
+  RefreshGList: 0x0806 624 16 0 0, draw 0 at 20,30 dri
+  pressed: 0x0886 616 0 24 0, draw 1 at 20,30 dri (2nd)
+  beside it: 0x0806 616 16 8 0, draw 0 at 20,30 dri
+  over it: 0x0886 616 0 24 0, draw 1 at 20,30 dri (2nd)
+  released: 0x0806 616 16 8 0, draw 0 at 20,30 dri
+  OffGadget: 0x0906 608 32 0 0, draw 2 at 20,30 dri
+  OnGadget: 0x0806 608 32 0 0, draw 0 at 20,30 dri
+  inactive: 0x0806 608 32 0 0
+  RefreshGList: 0x0806 608 32 0 0, draw 0 at 20,30 dri
+  OffGadget: 0x0906 608 32 0 0, draw 2 at 20,30 dri
+  OnGadget: 0x0806 608 32 0 0, draw 0 at 20,30 dri
+  selected: 0x0886 608 8 24 0, draw 1 at 20,30 dri (2nd)
+  OffGadget: 0x0986 560 0 80 0, draw 8 at 20,30 dri (2nd)
+  active: 0x0986 560 0 80 0
+  OnGadget: 0x0886 560 0 80 0, draw 1 at 20,30 dri (2nd)
+  RemoveGList: 0x0886 560 0 80 0
+  AddGList: 0x0886 560 0 80 0, get 0x8002001a
+  AddGadget: 0x0886 560 0 80 0, get 0x8002001a
+  without the flag, RefreshGadgets: 0x0086 560 0 80 0, draw 1 at 20,30 dri (2nd)
+image, none
+  opened: 0x0006 624 16 0 0, get 0x8002001a, draw 0 at 20,30 dri
+  RefreshGList: 0x0006 624 16 0 0, draw 0 at 20,30 dri
+  pressed: 0x0086 624 16 0 0
+  beside it: 0x0006 624 16 0 0, draw 0 at 20,30 dri
+  over it: 0x0086 624 16 0 0
+  released: 0x0006 624 16 0 0, draw 0 at 20,30 dri
+  OffGadget: 0x0106 468 172 0 0, draw 0 at 20,30 dri
+  OnGadget: 0x0006 468 172 0 0, draw 0 at 20,30 dri
+  inactive: 0x0006 468 172 0 0
+  RefreshGList: 0x0006 468 172 0 0, draw 0 at 20,30 dri
+  OffGadget: 0x0106 468 172 0 0, draw 0 at 20,30 dri
+  OnGadget: 0x0006 468 172 0 0, draw 0 at 20,30 dri
+  selected: 0x0086 468 172 0 0
+  OffGadget: 0x0186 468 172 0 0
+  active: 0x0186 468 172 0 0
+  OnGadget: 0x0086 468 172 0 0
+  RemoveGList: 0x0086 468 172 0 0
+  AddGList: 0x0086 468 172 0 0, get 0x8002001a
+  AddGadget: 0x0086 468 172 0 0, get 0x8002001a
+  without the flag, RefreshGadgets: 0x0086 468 172 0 0
+complement
+  opened: 0x0004 624 16 0 0, get 0x8002001a, draw 0 at 20,30 dri
+  RefreshGList: 0x0004 624 16 0 0, draw 0 at 20,30 dri
+  pressed: 0x0084 0 0 16 624
+  beside it: 0x0004 624 16 0 0
+  over it: 0x0084 0 0 16 624
+  released: 0x0004 624 16 0 0
+  OffGadget: 0x0104 468 172 0 0, draw 0 at 20,30 dri
+  OnGadget: 0x0004 468 172 0 0, draw 0 at 20,30 dri
+  inactive: 0x0004 468 172 0 0
+  RefreshGList: 0x0004 468 172 0 0, draw 0 at 20,30 dri
+  OffGadget: 0x0104 468 172 0 0, draw 0 at 20,30 dri
+  OnGadget: 0x0004 468 172 0 0, draw 0 at 20,30 dri
+  selected: 0x0084 0 0 178 462, draw 1 at 20,30 dri
+  OffGadget: 0x0184 462 0 178 0, draw 1 at 20,30 dri
+  active: 0x0184 462 0 178 0
+  OnGadget: 0x0084 0 154 24 462, draw 1 at 20,30 dri
+  RemoveGList: 0x0084 0 154 24 462
+  AddGList: 0x0084 0 154 24 462, get 0x8002001a
+  AddGadget: 0x0084 0 154 24 462, get 0x8002001a
+  without the flag, RefreshGadgets: 0x0084 462 0 178 0, draw 1 at 20,30 dri
+complement, draws disabled
+  opened: 0x0804 624 16 0 0, get 0x8002001a, draw 0 at 20,30 dri
+  RefreshGList: 0x0804 624 16 0 0, draw 0 at 20,30 dri
+  pressed: 0x0884 0 0 16 624
+  beside it: 0x0804 624 16 0 0
+  over it: 0x0884 0 0 16 624
+  released: 0x0804 624 16 0 0
+  OffGadget: 0x0904 608 32 0 0, draw 2 at 20,30 dri
+  OnGadget: 0x0804 608 32 0 0, draw 0 at 20,30 dri
+  inactive: 0x0804 608 32 0 0
+  RefreshGList: 0x0804 608 32 0 0, draw 0 at 20,30 dri
+  OffGadget: 0x0904 608 32 0 0, draw 2 at 20,30 dri
+  OnGadget: 0x0804 608 32 0 0, draw 0 at 20,30 dri
+  selected: 0x0884 0 0 32 608, draw 1 at 20,30 dri
+  OffGadget: 0x0984 560 0 80 0, draw 8 at 20,30 dri
+  active: 0x0984 560 0 80 0
+  OnGadget: 0x0884 0 56 24 560, draw 1 at 20,30 dri
+  RemoveGList: 0x0884 0 56 24 560
+  AddGList: 0x0884 0 56 24 560, get 0x8002001a
+  AddGadget: 0x0884 0 56 24 560, get 0x8002001a
+  without the flag, RefreshGadgets: 0x0084 560 0 80 0, draw 1 at 20,30 dri
+box
+  opened: 0x0005 624 16 0 0, get 0x8002001a, draw 0 at 20,30 dri
+  RefreshGList: 0x0005 624 16 0 0, draw 0 at 20,30 dri
+  pressed: 0x0085 624 16 0 0
+  beside it: 0x0005 624 16 0 0
+  over it: 0x0085 624 16 0 0
+  released: 0x0005 624 16 0 0
+  OffGadget: 0x0105 468 172 0 0, draw 0 at 20,30 dri
+  OnGadget: 0x0005 468 172 0 0, draw 0 at 20,30 dri
+  inactive: 0x0005 468 172 0 0
+  RefreshGList: 0x0005 468 172 0 0, draw 0 at 20,30 dri
+  OffGadget: 0x0105 468 172 0 0, draw 0 at 20,30 dri
+  OnGadget: 0x0005 468 172 0 0, draw 0 at 20,30 dri
+  selected: 0x0085 462 178 0 0, draw 1 at 20,30 dri
+  OffGadget: 0x0185 462 178 0 0, draw 1 at 20,30 dri
+  active: 0x0185 462 178 0 0
+  OnGadget: 0x0085 462 178 0 0, draw 1 at 20,30 dri
+  RemoveGList: 0x0085 462 178 0 0
+  AddGList: 0x0085 462 178 0 0, get 0x8002001a
+  AddGadget: 0x0085 462 178 0 0, get 0x8002001a
+  without the flag, RefreshGadgets: 0x0085 462 178 0 0, draw 1 at 20,30 dri
+none
+  opened: 0x0007 624 16 0 0, get 0x8002001a, draw 0 at 20,30 dri
+  RefreshGList: 0x0007 624 16 0 0, draw 0 at 20,30 dri
+  pressed: 0x0087 624 16 0 0
+  beside it: 0x0007 624 16 0 0
+  over it: 0x0087 624 16 0 0
+  released: 0x0007 624 16 0 0
+  OffGadget: 0x0107 468 172 0 0, draw 0 at 20,30 dri
+  OnGadget: 0x0007 468 172 0 0, draw 0 at 20,30 dri
+  inactive: 0x0007 468 172 0 0
+  RefreshGList: 0x0007 468 172 0 0, draw 0 at 20,30 dri
+  OffGadget: 0x0107 468 172 0 0, draw 0 at 20,30 dri
+  OnGadget: 0x0007 468 172 0 0, draw 0 at 20,30 dri
+  selected: 0x0087 462 178 0 0, draw 1 at 20,30 dri
+  OffGadget: 0x0187 462 178 0 0, draw 1 at 20,30 dri
+  active: 0x0187 462 178 0 0
+  OnGadget: 0x0087 462 178 0 0, draw 1 at 20,30 dri
+  RemoveGList: 0x0087 462 178 0 0
+  AddGList: 0x0087 462 178 0 0, get 0x8002001a
+  AddGadget: 0x0087 462 178 0 0, get 0x8002001a
+  without the flag, RefreshGadgets: 0x0087 462 178 0 0, draw 1 at 20,30 dri
+after a plain image
+  opened: 0x0006 496 144 0 0, draw 0 at 20,30 dri
+  RefreshGList: 0x0006 496 144 0 0, draw 0 at 20,30 dri
+  pressed: 0x0086 488 152 0 0, draw 1 at 20,30 dri
+  beside it: 0x0006 488 152 0 0, draw 0 at 20,30 dri
+  over it: 0x0086 488 152 0 0, draw 1 at 20,30 dri
+  released: 0x0006 488 152 0 0, draw 0 at 20,30 dri
+  OffGadget: 0x0106 366 274 0 0, draw 0 at 20,30 dri
+  OnGadget: 0x0006 366 274 0 0, draw 0 at 20,30 dri
+  inactive: 0x0006 366 274 0 0
+  RefreshGList: 0x0006 366 274 0 0, draw 0 at 20,30 dri
+  OffGadget: 0x0106 366 274 0 0, draw 0 at 20,30 dri
+  OnGadget: 0x0006 366 274 0 0, draw 0 at 20,30 dri
+  selected: 0x0086 366 274 0 0, draw 1 at 20,30 dri
+  OffGadget: 0x0186 366 274 0 0, draw 1 at 20,30 dri
+  active: 0x0186 366 274 0 0
+  OnGadget: 0x0086 366 274 0 0, draw 1 at 20,30 dri
+  RemoveGList: 0x0086 366 274 0 0
+  AddGList: 0x0086 366 274 0 0
+  AddGadget: 0x0086 366 274 0 0
+  without the flag, RefreshGadgets: 0x0086 366 274 0 0, draw 1 at 20,30 dri
+in the border: image, the same, draws disabled
+  opened: 0x0806 0 640 0 0, get 0x8002001a, draw 0 at 20,30 dri
+  RefreshGList: 0x0806 0 640 0 0, draw 0 at 20,30 dri
+  pressed: 0x0886 0 640 0 0, draw 1 at 20,30 dri
+  beside it: 0x0806 0 640 0 0, draw 0 at 20,30 dri
+  over it: 0x0886 0 640 0 0, draw 1 at 20,30 dri
+  released: 0x0806 0 640 0 0, draw 0 at 20,30 dri
+  OffGadget: 0x0906 0 640 0 0, draw 2 at 20,30 dri
+  OnGadget: 0x0806 0 640 0 0, draw 0 at 20,30 dri
+  inactive: 0x0806 544 96 0 0, draw 5 at 20,30 dri
+  RefreshGList: 0x0806 544 96 0 0, draw 5 at 20,30 dri
+  OffGadget: 0x0906 544 96 0 0, draw 5 at 20,30 dri
+  OnGadget: 0x0806 544 96 0 0, draw 5 at 20,30 dri
+  selected: 0x0886 536 104 0 0, draw 6 at 20,30 dri
+  OffGadget: 0x0986 536 104 0 0, draw 6 at 20,30 dri
+  active: 0x0986 0 640 0 0, draw 8 at 20,30 dri
+  OnGadget: 0x0886 0 640 0 0, draw 1 at 20,30 dri
+  RemoveGList: 0x0886 0 640 0 0
+  AddGList: 0x0886 0 640 0 0, get 0x8002001a
+  AddGadget: 0x0886 0 640 0 0, get 0x8002001a
+  without the flag, RefreshGadgets: 0x0086 0 640 0 0, draw 1 at 20,30 dri
+toggle: image, the same, draws disabled
+  opened: 0x0806 624 16 0 0, get 0x8002001a, draw 0 at 20,30 dri
+  RefreshGList: 0x0806 624 16 0 0, draw 0 at 20,30 dri
+  pressed: 0x0886 616 24 0 0, draw 1 at 20,30 dri
+  beside it: 0x0806 616 24 0 0, draw 0 at 20,30 dri
+  over it: 0x0886 616 24 0 0, draw 1 at 20,30 dri
+  released: 0x0886 616 24 0 0
+  OffGadget: 0x0986 560 80 0 0, draw 8 at 20,30 dri
+  OnGadget: 0x0886 560 80 0 0, draw 1 at 20,30 dri
+  inactive: 0x0886 560 80 0 0
+  RefreshGList: 0x0886 560 80 0 0, draw 1 at 20,30 dri
+  OffGadget: 0x0986 560 80 0 0, draw 8 at 20,30 dri
+  OnGadget: 0x0886 560 80 0 0, draw 1 at 20,30 dri
+  selected: 0x0886 560 80 0 0, draw 1 at 20,30 dri
+  OffGadget: 0x0986 560 80 0 0, draw 8 at 20,30 dri
+  active: 0x0986 560 80 0 0
+  OnGadget: 0x0886 560 80 0 0, draw 1 at 20,30 dri
+  RemoveGList: 0x0886 560 80 0 0
+  AddGList: 0x0886 560 80 0 0, get 0x8002001a
+  AddGadget: 0x0886 560 80 0 0, get 0x8002001a
+  without the flag, RefreshGadgets: 0x0086 560 80 0 0, draw 1 at 20,30 dri
+image, the same, draws disabled
+  opened: 0x0806 566 74 0 0, get 0x8002001a, draw 0 at 20,30 dri
+  OffGadget: 0x0906 550 90 0 0, draw 2 at 20,30 dri
+image, the same, draws disabled
+  Request: 0x0006 566 74 0 0, draw 0 at 20,30 dri
+  OffGadget: 0x0106 422 218 0 0, draw 0 at 20,30 dri
+  OnGadget: 0x0006 422 218 0 0, draw 0 at 20,30 dri
+string gadget: image, the same, draws disabled
+  opened: 0x0806 594 46 0 0, get 0x8002001a, draw 0 at 20,30 dri
+  active: 0x0886 550 26 20 44
+  a key: 0x0886 530 46 20 44
+  RefreshGList: 0x0886 530 46 20 44
+  Return: 0x0806 574 66 0 0
+button class, draws disabled
+  opened: 0x8804 624 16 0 0, get 0x8002001a, draw 0 at 20,30 dri
+  OffGadget: 0x8904 608 32 0 0, draw 2 at 20,30 dri
+  OnGadget: 0x8804 608 32 0 0, draw 0 at 20,30 dri
+image, the same
+  opened: 0x0006 566 74 0 0, get 0x8002001a, draw 0 at 20,30 dri
+  OffGadget: 0x0106 422 218 0 0, draw 0 at 20,30 dri
+image, the same
+  Request: 0x0006 566 74 0 0, draw 0 at 20,30 dri
+  OffGadget: 0x0106 422 218 0 0, draw 0 at 20,30 dri
+  OnGadget: 0x0006 422 218 0 0, draw 0 at 20,30 dri
+string gadget: image, the same
+  opened: 0x0006 594 46 0 0, get 0x8002001a, draw 0 at 20,30 dri
+  active: 0x0086 550 26 20 44
+  a key: 0x0086 530 46 20 44
+  RefreshGList: 0x0086 530 46 20 44
+  Return: 0x0006 574 66 0 0
+button class
+  opened: 0x8004 624 16 0 0, get 0x8002001a, draw 0 at 20,30 dri
+  OffGadget: 0x8104 624 16 0 0, draw 0 at 20,30 dri
+  OnGadget: 0x8004 624 16 0 0, draw 0 at 20,30 dri
+disabled object: gadgetclass
+  opened: 0x8100 560 0 0 0
+    ........................................
+    ........................................
+    ........................................
+    ........................................
+    ........................................
+    ........................................
+    ........................................
+    ........................................
+    ........................................
+    ........................................
+    ........................................
+    ........................................
+    ........................................
+    ........................................
+disabled object: buttongclass with a text
+  opened: 0x9104 544 16 0 0, get 0x8002001a, draw 0 at 20,30 dri
+    ........................................
+    ........................................
+    ..########..............................
+    ..########..............................
+    ........................................
+    ........................................
+    ........................................
+    ........................................
+    ........................................
+    ........................................
+    ........................................
+    ........................................
+    ........................................
+    ........................................
+disabled object: propgclass
+  opened: 0x8104 96 464 0 0
+    ########################################
+    #####################.###.###.###.###.##
+    ##################.#.#.#.#.#.#.#.#.#.#.#
+    #####################.###.###.###.###.##
+    ##################.#.#.#.#.#.#.#.#.#.#.#
+    #####################.###.###.###.###.##
+    ##################.#.#.#.#.#.#.#.#.#.#.#
+    #####################.###.###.###.###.##
+    ##################.#.#.#.#.#.#.#.#.#.#.#
+    #####################.###.###.###.###.##
+    ##################.#.#.#.#.#.#.#.#.#.#.#
+    #####################.###.###.###.###.##
+    ##################.#.#.#.#.#.#.#.#.#.#.#
+    ########################################
+text: no font
+  opened: 0x0000 374 58 0 0
+    ..##...##...............
+    ..##...##...............
+    ..##...##...#####.......
+    ..##.#.##..##..##.......
+    ..#######..##..##.......
+    ..###.###...#####.......
+    ..##...##......##.......
+    ............####........
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+text: topaz 9
+  opened: 0x0000 369 63 0 0
+    ...##....##.............
+    ...##....##.............
+    ...##....##...######....
+    ...##.##.##..##...##....
+    ...########..##...##....
+    ...###..###...######....
+    ...##....##.......##....
+    ..............#####.....
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+text: bold
+  opened: 0x0000 352 80 0 0
+    ..###..###..............
+    ..###..###..............
+    ..###..###..######......
+    ..########.###.###......
+    ..########.###.###......
+    ..########..######......
+    ..###..###.....###......
+    ............#####.......
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+text: no such font
+  opened: 0x0000 374 58 0 0
+    ..##...##...............
+    ..##...##...............
+    ..##...##...#####.......
+    ..##.#.##..##..##.......
+    ..#######..##..##.......
+    ..###.###...#####.......
+    ..##...##......##.......
+    ............####........
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+    ........................
+text: topaz 9, then bold
+  opened: 0x0000 289 143 0 0
+    ...##....##.............
+    ...##....##.............
+    ...##....##...######....
+    ...##.##.##..##...##....
+    ...########..##...##....
+    ...###..###...######....
+    ...##....##.......##....
+    ..............#####.....
+    ..###..###..............
+    ..###..###..............
+    ..###..###..######......
+    ..########.###.###......
+    ..########.###.###......
+    ..########..######......
+    ..###..###.....###......
+    ............#####.......
+    ........................
+    ........................

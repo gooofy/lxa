@@ -96,6 +96,12 @@ int main(void)
         print("print topaz 9", &rp, &topaz9, 0, 0);
         print("print helvetica 11", &rp, &helv11, 2, 5);
         print("print missing", &rp, &missing, 0, 0);
+        print("print topaz 8 bold", &rp, &topaz8b, 0, 0);
+        SetSoftStyle(&rp, FSF_UNDERLINED, FSF_UNDERLINED);
+        print("print underlined null", &rp, NULL, 0, 0);
+        print("print underlined topaz 8", &rp, &topaz8, 0, 0);
+        print("print underlined topaz 8 bold", &rp, &topaz8b, 0, 0);
+        P_LONG("style after", rp.AlgoStyle);
         WaitBlit();
         FreeBitMap(bm);
         CloseFont(t8);

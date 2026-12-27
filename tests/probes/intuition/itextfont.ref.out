@@ -11,3 +11,8 @@ print topaz 8 hash=0xe2538703 apen=3 bpen=0 drmd=0 font kept cpx=92 cpy=9
 print topaz 9 hash=0xd795cac1 apen=3 bpen=0 drmd=0 font kept cpx=114 cpy=9
 print helvetica 11 hash=0x6ae65742 apen=3 bpen=0 drmd=0 font kept cpx=64 cpy=16
 print missing hash=0xe2538703 apen=3 bpen=0 drmd=0 font kept cpx=92 cpy=9
+print topaz 8 bold hash=0xd51548f0 apen=3 bpen=0 drmd=0 font kept cpx=92 cpy=9
+print underlined null hash=0x344e3c83 apen=3 bpen=0 drmd=0 font kept cpx=92 cpy=9
+print underlined topaz 8 hash=0xe2538703 apen=3 bpen=0 drmd=0 font kept cpx=92 cpy=9
+print underlined topaz 8 bold hash=0xd51548f0 apen=3 bpen=0 drmd=0 font kept cpx=92 cpy=9
+style after = 1
