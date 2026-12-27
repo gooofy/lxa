@@ -1849,6 +1849,7 @@ static void console_process_input(struct LxaConUnit *unit)
     console_begin_draw(unit->cu.cu_Window->RPort, &save, (UBYTE)unit->cu.cu_Mask);
 
     /* Process all pending IDCMP messages */
+    port->mp_Node.ln_Pri = 0;
     while ((imsg = (struct IntuiMessage *)GetMsg(port)) != NULL) {
         console_hide_cursor(unit);
         if (imsg->Class == IDCMP_REFRESHWINDOW) {
@@ -2066,17 +2067,6 @@ VOID _console_WindowSizing(struct Window *window, BOOL begin)
  * of it is done in the VBlank interrupt: that looks whether there is work and
  * wakes input.device's task.
  */
-static BOOL console_has_message(struct LxaConUnit *unit, ULONG class)
-{
-    struct Node *n;
-
-    for (n = unit->input_port->mp_MsgList.lh_Head; n->ln_Succ; n = n->ln_Succ) {
-        if (!class || ((struct IntuiMessage *)n)->Class == class)
-            return TRUE;
-    }
-    return FALSE;
-}
-
 static BOOL console_needs_service(struct LxaConUnit *unit)
 {
     struct Window *window = unit->cu.cu_Window;
@@ -2084,7 +2074,11 @@ static BOOL console_needs_service(struct LxaConUnit *unit)
     if (!window || !unit->input_port ||
         !_intuition_has_console_port(window, unit->input_port))
         return FALSE;
-    if (console_has_message(unit, IsListEmpty(&unit->reads) ? IDCMP_REFRESHWINDOW : 0))
+    /* without a read keys stay where they are, any number of them: not to be
+     * walked through in every interrupt.  ln_Pri: a refresh message is there
+     * (_post_idcmp_message()) */
+    if (IsListEmpty(&unit->reads) ? unit->input_port->mp_Node.ln_Pri != 0
+                                  : !IsListEmpty(&unit->input_port->mp_MsgList))
         return TRUE;
     if (unit->damaged || window->Width != unit->known_width || window->Height != unit->known_height)
         return TRUE;

@@ -9772,6 +9772,9 @@ static BOOL _post_idcmp_message(struct Window *window, ULONG class, UWORD code,
     
     /* Post the message to the window's UserPort (or the console's port) */
     PutMsg(target, (struct Message *)imsg);
+    /* console.device's interrupt looks at this rather than at every message */
+    if (class == IDCMP_REFRESHWINDOW && target != window->UserPort)
+        target->mp_Node.ln_Pri = 1;
 
     if (class == IDCMP_MOUSEMOVE && state)
         state->pending_mousemoves++;
