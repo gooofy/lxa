@@ -8767,8 +8767,13 @@ static ULONG _string_edit_commit(struct Gadget *gad, struct Window *window, stru
                 si->Buffer[i] = sg->WorkBuffer[i];
             si->Buffer[i] = '\0';
         }
-        si->NumChars = sg->NumChars;
-        si->BufferPos = sg->BufferPos;
+        /* the program's hook may have set anything */
+        si->NumChars = sg->NumChars < si->MaxChars ? sg->NumChars : si->MaxChars - 1;
+        if (si->NumChars < 0)
+            si->NumChars = 0;
+        si->BufferPos = sg->BufferPos < si->NumChars ? sg->BufferPos : si->NumChars;
+        if (si->BufferPos < 0)
+            si->BufferPos = 0;
         si->LongInt = sg->LongInt;
     }
     if (sg->Actions & SGA_BEEP)
