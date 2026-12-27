@@ -1,0 +1,22 @@
+# The desktop with the disks, the button bank and a lister.  The first lister
+# shows RAM:, with its free space in the window's title, which no other machine
+# has the same; so it gets another path.
+name: app-dopus5
+app: {manifest: DirectoryOpus5, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "Ram Disk", timeout: 60000}
+  - frames: 800
+  - click: {xy: [400, 238]}
+  - frames: 25
+  - key: {rawkey: 0x32, qualifier: 0x80}    # Amiga-X empties the field
+  - frames: 10
+  - type: "DOpus5:Buttons\n"
+  - frames: 300
+  - snapshot:
+      name: startup
+      hide:
+        - {xy: [112, 0], size: [88, 10], why: "free memory in the screen title"}
+        - {xy: [0, 11], size: [198, 37], why: "lxa's default disk icon is a picture of its own size"}
+        - {xy: [466, 47], size: [64, 97], why: "times: the reference has the host's time zone"}
+      ignore_tick: "listers wait for ticks to show the tool tips"

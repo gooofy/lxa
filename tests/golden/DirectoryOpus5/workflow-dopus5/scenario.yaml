@@ -1,0 +1,116 @@
+# Files of a drawer copied, renamed and deleted, and a drawer made, with two
+# listers, their tool bar and the requesters (Task S12a).
+name: workflow-dopus5
+coverage: workflow
+app:
+  manifest: DirectoryOpus5
+  writable: true
+  seed:
+    "Work/From/Letter": tests/scenarios/workflows/data/dopus5/letter.txt
+    "Work/From/Shopping": tests/scenarios/workflows/data/dopus5/shopping.txt
+    "Work/To/ReadMe": tests/scenarios/workflows/data/dopus5/readme.txt
+steps:
+  - launch
+  - wait_window: {title: "Ram Disk", timeout: 60000}
+  - frames: 800
+  # the first lister shows the disks: another path in its path field
+  - click: {xy: [400, 238]}
+  - frames: 25
+  - key: {rawkey: 0x32, qualifier: 0x80}    # Amiga-X empties the field
+  - frames: 10
+  - type: "DOpus5:Work/From\n"
+  - frames: 300
+  - menu: "Listers/New"
+  - frames: 300
+  - menu: "Listers/Tile/Horizontally"
+  - frames: 300
+  - click: {xy: [300, 240]}
+  - frames: 25
+  - type: "DOpus5:Work/To\n"
+  - frames: 300
+  - menu: "Listers/Make Dest"
+  - frames: 60
+  - click: {xy: [30, 62]}                   # Letter
+  - frames: 60
+  - snapshot:
+      name: selected
+      hide:
+        - {xy: [112, 0], size: [444, 10], why: "free memory in the screen title"}
+        - {xy: [180, 57], size: [68, 18], why: "times of the files"}
+        - {xy: [164, 179], size: [68, 26], why: "times of the files"}
+      ignore_tick: "listers wait for ticks to show the tool tips"
+  - click: {xy: [136, 40]}                  # Copy
+  - frames: 300
+  - snapshot:
+      name: copied
+      files: [Work/To/Letter]
+      hide:
+        - {xy: [112, 0], size: [444, 10], why: "free memory in the screen title"}
+        - {xy: [180, 57], size: [68, 18], why: "times of the files"}
+        - {xy: [164, 179], size: [68, 26], why: "times of the files"}
+      ignore_tick: "listers wait for ticks to show the tool tips"
+  - click: {xy: [300, 218]}                 # the other lister becomes the source
+  - frames: 60
+  - click: {xy: [112, 163]}                 # Makedir
+  - frames: 150
+  - snapshot:
+      name: makedir
+      hide:
+        - {xy: [112, 0], size: [444, 10], why: "free memory in the screen title"}
+        - {xy: [180, 57], size: [68, 18], why: "times of the files"}
+        - {xy: [164, 179], size: [68, 26], why: "times of the files"}
+      ignore_tick: "listers wait for ticks to show the tool tips"
+  - type: "Drawer\n"
+  - frames: 200
+  - snapshot:
+      name: made
+      hide:
+        - {xy: [112, 0], size: [444, 10], why: "free memory in the screen title"}
+        - {xy: [180, 57], size: [68, 18], why: "times of the files"}
+        - {xy: [164, 179], size: [68, 26], why: "times of the files"}
+      ignore_tick: "listers wait for ticks to show the tool tips"
+  - click: {xy: [30, 194]}                  # Letter, below the new drawer
+  - frames: 60
+  - click: {xy: [208, 163]}                 # Rename
+  - frames: 200
+  - snapshot:
+      name: rename
+      hide:
+        - {xy: [112, 0], size: [444, 10], why: "free memory in the screen title"}
+        - {xy: [180, 57], size: [68, 18], why: "times of the files"}
+        - {xy: [164, 179], size: [68, 26], why: "times of the files"}
+      ignore_tick: "listers wait for ticks to show the tool tips"
+  - key: {rawkey: 0x32, qualifier: 0x80}
+  - frames: 10
+  - type: "Copy\n"
+  - frames: 300
+  - snapshot:
+      name: renamed
+      files: [Work/To/Copy]
+      hide:
+        - {xy: [112, 0], size: [444, 10], why: "free memory in the screen title"}
+        - {xy: [180, 57], size: [68, 18], why: "times of the files"}
+        - {xy: [164, 179], size: [68, 26], why: "times of the files"}
+      ignore_tick: "listers wait for ticks to show the tool tips"
+  - click: {xy: [30, 194]}                  # Copy
+  - frames: 60
+  - click: {xy: [232, 163]}                 # Delete
+  - frames: 200
+  - snapshot:
+      name: delete
+      hide:
+        - {xy: [112, 0], size: [444, 10], why: "free memory in the screen title"}
+        - {xy: [180, 57], size: [68, 18], why: "times of the files"}
+        - {xy: [164, 179], size: [68, 26], why: "times of the files"}
+      ignore_tick: "listers wait for ticks to show the tool tips"
+  - click: {xy: [214, 238]}                 # Proceed
+  - frames: 200
+  - click: {xy: [209, 219]}                 # Delete
+  - frames: 300
+  - snapshot:
+      name: deleted
+      hide:
+        - {xy: [112, 0], size: [444, 10], why: "free memory in the screen title"}
+        - {xy: [180, 57], size: [68, 18], why: "times of the files"}
+        - {xy: [164, 179], size: [68, 26], why: "times of the files"}
+      ignore_tick: "listers wait for ticks to show the tool tips"

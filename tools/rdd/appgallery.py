@@ -151,11 +151,19 @@ def _state(db):
 
 # -- the public page ------------------------------------------------------------
 
-def without_demos(text, manifests):
-    """The text without what names a public demo version: its name may contain
-    that of the full version, which is an app of its own and not public."""
+def _names_part(m, manifests):
+    """Whether the name of a public app contains that of one that is not public:
+    a free successor, or a demo of the full version."""
+    return any(isinstance(o, dict) and not corpus.is_public(o) and o.get("name") and o["name"] != m["name"] and
+               re.search(r"(?<!\w)%s(?!\w)" % re.escape(o["name"]), m["name"], re.I) for o in manifests.values())
+
+
+def without_longer_names(text, manifests):
+    """The text without what names a public app whose name may contain that of
+    another one: a demo, or a free successor.  The full or older version is an
+    app of its own and not public."""
     for name, m in corpus.apps(manifests).items():
-        if corpus.is_public(m) and m["licence"].get("demo"):
+        if corpus.is_public(m) and (m["licence"].get("demo") or _names_part(m, manifests)):
             own = {name, m["name"], m["gallery"]["get"], _program(m)}
             for word in sorted(own, key=len, reverse=True):
                 text = text.replace(word, "")
@@ -165,7 +173,7 @@ def without_demos(text, manifests):
 def _check_names(text, manifests):
     """No app that is not public may be named, nor the version of one that has
     the name of a public app."""
-    text = without_demos(text, manifests)
+    text = without_longer_names(text, manifests)
     public = {m["name"].casefold() for m in manifests.values() if corpus.is_public(m)}
     for name, m in manifests.items():
         if isinstance(m, dict) and not corpus.is_public(m):

@@ -1,0 +1,7080 @@
+{
+ "backend": "ref",
+ "schema": "lxa-tree/1",
+ "screens": [
+  {
+   "bar_hborder": 5,
+   "bar_height": 10,
+   "bar_vborder": 1,
+   "default_title": "Workbench Screen",
+   "depth": 2,
+   "display_id": 32768,
+   "flags": 1553,
+   "font": {
+    "baseline": 6,
+    "name": "topaz.font",
+    "xsize": 8,
+    "ysize": 8
+   },
+   "height": 256,
+   "left": 0,
+   "menu_hborder": 4,
+   "menu_vborder": 2,
+   "title": "Directory Opus  1,980,840 graphics  22,529,880 other",
+   "top": 0,
+   "wbor": [
+    4,
+    2,
+    4,
+    2
+   ],
+   "width": 640,
+   "windows": [
+    {
+     "app": true,
+     "block_pen": 1,
+     "border": [
+      4,
+      11,
+      4,
+      2
+     ],
+     "detail_pen": 0,
+     "flags": 69283846,
+     "font": {
+      "baseline": 6,
+      "name": "topaz.font",
+      "xsize": 8,
+      "ysize": 8
+     },
+     "gadgets": [
+      {
+       "activation": 32769,
+       "flags": 32788,
+       "height": 11,
+       "id": 0,
+       "left": -22,
+       "text": [],
+       "top": 0,
+       "type": 32837,
+       "width": 24
+      },
+      {
+       "activation": 32768,
+       "flags": 32804,
+       "height": 10,
+       "id": 0,
+       "left": 0,
+       "text": [],
+       "top": 0,
+       "type": 32805,
+       "width": 0
+      },
+      {
+       "activation": 24577,
+       "flags": 37504,
+       "height": 8,
+       "id": 65535,
+       "left": 11,
+       "text": [],
+       "top": 50,
+       "type": 5,
+       "width": 276
+      },
+      {
+       "activation": 1,
+       "flags": 36864,
+       "height": 14,
+       "id": 1,
+       "left": 7,
+       "text": [],
+       "top": 62,
+       "type": 5,
+       "width": 112
+      },
+      {
+       "activation": 1,
+       "flags": 36864,
+       "height": 14,
+       "id": 2,
+       "left": 127,
+       "text": [],
+       "top": 62,
+       "type": 5,
+       "width": 88
+      },
+      {
+       "activation": 1,
+       "flags": 36864,
+       "height": 14,
+       "id": 0,
+       "left": 227,
+       "text": [],
+       "top": 62,
+       "type": 5,
+       "width": 64
+      }
+     ],
+     "height": 81,
+     "idcmp": 15206271,
+     "left": 171,
+     "max_height": 65535,
+     "max_width": 65535,
+     "menus": [],
+     "min_height": 81,
+     "min_width": 298,
+     "screen_title": "Directory Opus  1,980,840 graphics  22,529,880 other",
+     "title": "Directory Opus Request",
+     "top": 153,
+     "width": 298
+    },
+    {
+     "app": true,
+     "block_pen": 1,
+     "border": [
+      4,
+      11,
+      18,
+      10
+     ],
+     "detail_pen": 0,
+     "flags": 606076991,
+     "font": {
+      "baseline": 6,
+      "name": "topaz.font",
+      "xsize": 8,
+      "ysize": 8
+     },
+     "gadgets": [
+      {
+       "activation": 33089,
+       "flags": 32788,
+       "height": 11,
+       "id": 11,
+       "left": -94,
+       "text": [],
+       "top": 0,
+       "type": 5,
+       "width": 24
+      },
+      {
+       "activation": 32833,
+       "flags": 32788,
+       "height": 11,
+       "id": 10,
+       "left": -70,
+       "text": [],
+       "top": 0,
+       "type": 5,
+       "width": 24
+      },
+      {
+       "activation": 32769,
+       "flags": 32788,
+       "height": 11,
+       "id": 0,
+       "left": -22,
+       "text": [],
+       "top": 0,
+       "type": 32837,
+       "width": 24
+      },
+      {
+       "activation": 32769,
+       "flags": 32788,
+       "height": 11,
+       "id": 13,
+       "left": -45,
+       "text": [],
+       "top": 0,
+       "type": 5,
+       "width": 24
+      },
+      {
+       "activation": 32769,
+       "flags": 32796,
+       "height": 10,
+       "id": 0,
+       "left": -17,
+       "text": [],
+       "top": -9,
+       "type": 32789,
+       "width": 18
+      },
+      {
+       "activation": 32769,
+       "flags": 32772,
+       "height": 11,
+       "id": 0,
+       "left": 0,
+       "text": [],
+       "top": 0,
+       "type": 32901,
+       "width": 20
+      },
+      {
+       "activation": 32768,
+       "flags": 32804,
+       "height": 10,
+       "id": 0,
+       "left": 0,
+       "text": [],
+       "top": 0,
+       "type": 32805,
+       "width": 0
+      },
+      {
+       "activation": 32795,
+       "flags": 32852,
+       "height": -47,
+       "id": 2,
+       "left": -13,
+       "text": [],
+       "top": 13,
+       "type": 5,
+       "width": 10
+      },
+      {
+       "activation": 32787,
+       "flags": 32796,
+       "height": 11,
+       "id": 3,
+       "left": -17,
+       "text": [],
+       "top": -31,
+       "type": 5,
+       "width": 18
+      },
+      {
+       "activation": 32787,
+       "flags": 32796,
+       "height": 11,
+       "id": 4,
+       "left": -17,
+       "text": [],
+       "top": -20,
+       "type": 5,
+       "width": 18
+      },
+      {
+       "activation": 32907,
+       "flags": 32812,
+       "height": 6,
+       "id": 5,
+       "left": 4,
+       "text": [],
+       "top": -7,
+       "type": 5,
+       "width": -56
+      },
+      {
+       "activation": 32899,
+       "flags": 32796,
+       "height": 10,
+       "id": 6,
+       "left": -49,
+       "text": [],
+       "top": -9,
+       "type": 5,
+       "width": 16
+      },
+      {
+       "activation": 32899,
+       "flags": 32796,
+       "height": 10,
+       "id": 7,
+       "left": -33,
+       "text": [],
+       "top": -9,
+       "type": 5,
+       "width": 16
+      },
+      {
+       "activation": 32801,
+       "flags": 64,
+       "height": -21,
+       "id": 1,
+       "left": 0,
+       "text": [],
+       "top": 11,
+       "type": 1,
+       "width": 4
+      },
+      {
+       "activation": 8195,
+       "flags": 33064,
+       "height": 8,
+       "id": 0,
+       "left": 8,
+       "text": [],
+       "top": -19,
+       "type": 5,
+       "width": -30
+      }
+     ],
+     "height": 122,
+     "idcmp": 55322494,
+     "left": 0,
+     "max_height": 65535,
+     "max_width": 65535,
+     "menus": [
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 66,
+         "flags": 351,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Backdrop",
+         "top": 0,
+         "width": 186
+        },
+        {
+         "command": 69,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Execute Command...",
+         "top": 9,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "NewShell...",
+         "top": 18,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 27,
+         "width": 186
+        },
+        {
+         "command": 63,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "About...",
+         "top": 33,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Help!",
+         "top": 42,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Key Finder...",
+         "top": 51,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 60,
+         "width": 186
+        },
+        {
+         "command": 72,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Hide",
+         "top": 66,
+         "width": 186
+        },
+        {
+         "command": 81,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Quit...",
+         "top": 75,
+         "width": 186
+        }
+       ],
+       "left": 2,
+       "title": "Opus",
+       "top": 0,
+       "width": 40
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 78,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "New",
+         "top": 0,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Open Parent",
+         "top": 9,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 18,
+         "width": 218
+        },
+        {
+         "command": 75,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Close",
+         "top": 24,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Close All",
+         "top": 33,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 42,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Make Source",
+         "top": 48,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Make Dest",
+         "top": 57,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Turn Off",
+         "top": 66,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 75,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Dual Lister",
+         "top": 75,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 84,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Lock As Source",
+         "top": 90,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Lock As Dest",
+         "top": 99,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Unlock",
+         "top": 108,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Unlock All",
+         "top": 117,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 126,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Edit...",
+         "top": 132,
+         "width": 218
+        },
+        {
+         "command": 49,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Edit Lister Toolbar...",
+         "top": 141,
+         "width": 218
+        },
+        {
+         "command": 50,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Edit Lister Menu...",
+         "top": 150,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 159,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 45,
+           "flags": 86,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Horizontally",
+           "top": -1,
+           "width": 138
+          },
+          {
+           "command": 61,
+           "flags": 86,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Vertically",
+           "top": 8,
+           "width": 138
+          }
+         ],
+         "text": "Tile",
+         "top": 165,
+         "width": 218
+        },
+        {
+         "command": 92,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Cascade",
+         "top": 174,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 183,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Snapshot Lister",
+         "top": 189,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Un-Snapshot",
+         "top": 198,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 207,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 91,
+           "flags": 343,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 6,
+           "sub": [],
+           "text": "Name",
+           "top": -12,
+           "width": 145
+          },
+          {
+           "command": 93,
+           "flags": 87,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 5,
+           "sub": [],
+           "text": "Icon",
+           "top": -3,
+           "width": 145
+          },
+          {
+           "command": 39,
+           "flags": 87,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 3,
+           "sub": [],
+           "text": "Icon Action",
+           "top": 6,
+           "width": 145
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 164,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 15,
+           "width": 145
+          },
+          {
+           "command": 59,
+           "flags": 95,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Show All",
+           "top": 21,
+           "width": 145
+          }
+         ],
+         "text": "View As",
+         "top": 213,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 222,
+         "width": 218
+        },
+        {
+         "command": 70,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Filter...",
+         "top": 228,
+         "width": 218
+        }
+       ],
+       "left": 50,
+       "title": "Listers",
+       "top": 0,
+       "width": 64
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 68,
+           "flags": 70,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Drawer...",
+           "top": -1,
+           "width": 122
+          },
+          {
+           "command": 70,
+           "flags": 70,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "File...",
+           "top": 8,
+           "width": 122
+          },
+          {
+           "command": 71,
+           "flags": 86,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Group...",
+           "top": 17,
+           "width": 122
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Command...",
+           "top": 26,
+           "width": 122
+          }
+         ],
+         "text": "New",
+         "top": 0,
+         "width": 194
+        },
+        {
+         "command": 79,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Open",
+         "top": 9,
+         "width": 194
+        },
+        {
+         "command": 73,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Information...",
+         "top": 18,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 27,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 83,
+           "flags": 70,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Snapshot Icons",
+           "top": -1,
+           "width": 162
+          },
+          {
+           "command": 87,
+           "flags": 70,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Snapshot Lister",
+           "top": 8,
+           "width": 162
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 17,
+           "width": 162
+          },
+          {
+           "command": 89,
+           "flags": 86,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Snapshot All",
+           "top": 23,
+           "width": 162
+          }
+         ],
+         "text": "Snapshot",
+         "top": 33,
+         "width": 194
+        },
+        {
+         "command": 85,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Un-Snapshot",
+         "top": 42,
+         "width": 194
+        },
+        {
+         "command": 76,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Leave Out",
+         "top": 51,
+         "width": 194
+        },
+        {
+         "command": 80,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Put Away",
+         "top": 60,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 69,
+         "width": 194
+        },
+        {
+         "command": 65,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Select All",
+         "top": 75,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 66,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "by Name",
+           "top": -1,
+           "width": 61
+          },
+          {
+           "command": 0,
+           "flags": 66,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "by Type",
+           "top": 8,
+           "width": 61
+          },
+          {
+           "command": 0,
+           "flags": 66,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "by Size",
+           "top": 17,
+           "width": 61
+          },
+          {
+           "command": 0,
+           "flags": 66,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "by Date",
+           "top": 26,
+           "width": 61
+          }
+         ],
+         "text": "Arrange Icons",
+         "top": 84,
+         "width": 194
+        },
+        {
+         "command": 46,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Clean Up",
+         "top": 93,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Resize to Fit",
+         "top": 102,
+         "width": 194
+        },
+        {
+         "command": 84,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Reset",
+         "top": 111,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 120,
+         "width": 194
+        },
+        {
+         "command": 82,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Rename...",
+         "top": 126,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Delete",
+         "top": 135,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Format Disk...",
+         "top": 144,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Disk Information...",
+         "top": 153,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Eject Disk",
+         "top": 162,
+         "width": 194
+        }
+       ],
+       "left": 122,
+       "title": "Icons",
+       "top": 0,
+       "width": 48
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 91,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Clock",
+         "top": 0,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 91,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Create Icons?",
+         "top": 9,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 91,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Default PubScreen",
+         "top": 18,
+         "width": 194
+        },
+        {
+         "command": 47,
+         "flags": 95,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Recursive Filter",
+         "top": 27,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 36,
+         "width": 194
+        },
+        {
+         "command": 52,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Environment...",
+         "top": 42,
+         "width": 194
+        },
+        {
+         "command": 53,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "File Types...",
+         "top": 51,
+         "width": 194
+        },
+        {
+         "command": 54,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "User Menus...",
+         "top": 60,
+         "width": 194
+        },
+        {
+         "command": 55,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Hotkeys...",
+         "top": 69,
+         "width": 194
+        },
+        {
+         "command": 56,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Scripts...",
+         "top": 78,
+         "width": 194
+        },
+        {
+         "command": 57,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Icon Positioning...",
+         "top": 87,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "New Graphic Buttons...",
+           "top": -1,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "New Text Buttons...",
+           "top": 8,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "New Start Menu...",
+           "top": 17,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 26,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Load...",
+           "top": 32,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Load Start Menu...",
+           "top": 41,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 50,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 66,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Save",
+           "top": 56,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 66,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Save As...",
+           "top": 65,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 74,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 66,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Close",
+           "top": 80,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 89,
+           "width": 218
+          },
+          {
+           "command": 51,
+           "flags": 86,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Edit...",
+           "top": 95,
+           "width": 218
+          }
+         ],
+         "text": "Buttons",
+         "top": 96,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Load Theme...",
+           "top": -1,
+           "width": 117
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Save Theme...",
+           "top": 8,
+           "width": 117
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 17,
+           "width": 117
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Build Theme...",
+           "top": 23,
+           "width": 117
+          }
+         ],
+         "text": "Themes",
+         "top": 105,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 114,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Load Environment...",
+         "top": 120,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Save Environment",
+         "top": 129,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Save Layout",
+         "top": 138,
+         "width": 194
+        }
+       ],
+       "left": 178,
+       "title": "Settings",
+       "top": 0,
+       "width": 72
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Format",
+         "top": 0,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Diskcopy",
+         "top": 9,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 18,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Device list",
+         "top": 24,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Device list FULL",
+         "top": 33,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Disk Info",
+         "top": 42,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Cache List",
+         "top": 51,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 60,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "LHA add",
+         "top": 66,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "LHA View",
+         "top": 75,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "LHA Extract",
+         "top": 84,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "LZX add",
+         "top": 93,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 102,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Print Directory",
+         "top": 108,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 117,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "FTP Addressbook",
+         "top": 123,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "FTP Connect",
+         "top": 132,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "FTP Options Default",
+         "top": 141,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "FTP Options",
+         "top": 150,
+         "width": 157
+        }
+       ],
+       "left": 258,
+       "title": "User Menu",
+       "top": 0,
+       "width": 80
+      }
+     ],
+     "min_height": 65,
+     "min_width": 131,
+     "screen_title": "Directory Opus  1,980,840 graphics  22,529,880 other",
+     "title": "LXAREF:..To",
+     "top": 133,
+     "width": 640
+    },
+    {
+     "app": true,
+     "block_pen": 1,
+     "border": [
+      4,
+      11,
+      18,
+      10
+     ],
+     "detail_pen": 0,
+     "flags": 538968127,
+     "font": {
+      "baseline": 6,
+      "name": "topaz.font",
+      "xsize": 8,
+      "ysize": 8
+     },
+     "gadgets": [
+      {
+       "activation": 33089,
+       "flags": 32788,
+       "height": 11,
+       "id": 11,
+       "left": -94,
+       "text": [],
+       "top": 0,
+       "type": 5,
+       "width": 24
+      },
+      {
+       "activation": 32833,
+       "flags": 32788,
+       "height": 11,
+       "id": 10,
+       "left": -70,
+       "text": [],
+       "top": 0,
+       "type": 5,
+       "width": 24
+      },
+      {
+       "activation": 32769,
+       "flags": 32788,
+       "height": 11,
+       "id": 0,
+       "left": -22,
+       "text": [],
+       "top": 0,
+       "type": 32837,
+       "width": 24
+      },
+      {
+       "activation": 32769,
+       "flags": 32788,
+       "height": 11,
+       "id": 13,
+       "left": -45,
+       "text": [],
+       "top": 0,
+       "type": 5,
+       "width": 24
+      },
+      {
+       "activation": 32769,
+       "flags": 32796,
+       "height": 10,
+       "id": 0,
+       "left": -17,
+       "text": [],
+       "top": -9,
+       "type": 32789,
+       "width": 18
+      },
+      {
+       "activation": 32769,
+       "flags": 32772,
+       "height": 11,
+       "id": 0,
+       "left": 0,
+       "text": [],
+       "top": 0,
+       "type": 32901,
+       "width": 20
+      },
+      {
+       "activation": 32768,
+       "flags": 32804,
+       "height": 10,
+       "id": 0,
+       "left": 0,
+       "text": [],
+       "top": 0,
+       "type": 32805,
+       "width": 0
+      },
+      {
+       "activation": 32795,
+       "flags": 32852,
+       "height": -47,
+       "id": 2,
+       "left": -13,
+       "text": [],
+       "top": 13,
+       "type": 5,
+       "width": 10
+      },
+      {
+       "activation": 32787,
+       "flags": 32796,
+       "height": 11,
+       "id": 3,
+       "left": -17,
+       "text": [],
+       "top": -31,
+       "type": 5,
+       "width": 18
+      },
+      {
+       "activation": 32787,
+       "flags": 32796,
+       "height": 11,
+       "id": 4,
+       "left": -17,
+       "text": [],
+       "top": -20,
+       "type": 5,
+       "width": 18
+      },
+      {
+       "activation": 32907,
+       "flags": 32812,
+       "height": 6,
+       "id": 5,
+       "left": 4,
+       "text": [],
+       "top": -7,
+       "type": 5,
+       "width": -56
+      },
+      {
+       "activation": 32899,
+       "flags": 32796,
+       "height": 10,
+       "id": 6,
+       "left": -49,
+       "text": [],
+       "top": -9,
+       "type": 5,
+       "width": 16
+      },
+      {
+       "activation": 32899,
+       "flags": 32796,
+       "height": 10,
+       "id": 7,
+       "left": -33,
+       "text": [],
+       "top": -9,
+       "type": 5,
+       "width": 16
+      },
+      {
+       "activation": 32801,
+       "flags": 64,
+       "height": -21,
+       "id": 1,
+       "left": 0,
+       "text": [],
+       "top": 11,
+       "type": 1,
+       "width": 4
+      },
+      {
+       "activation": 8195,
+       "flags": 32808,
+       "height": 8,
+       "id": 0,
+       "left": 8,
+       "text": [],
+       "top": -19,
+       "type": 5,
+       "width": -30
+      }
+     ],
+     "height": 122,
+     "idcmp": 55322494,
+     "left": 0,
+     "max_height": 65535,
+     "max_width": 65535,
+     "menus": [
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 66,
+         "flags": 351,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Backdrop",
+         "top": 0,
+         "width": 186
+        },
+        {
+         "command": 69,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Execute Command...",
+         "top": 9,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "NewShell...",
+         "top": 18,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 27,
+         "width": 186
+        },
+        {
+         "command": 63,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "About...",
+         "top": 33,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Help!",
+         "top": 42,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Key Finder...",
+         "top": 51,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 60,
+         "width": 186
+        },
+        {
+         "command": 72,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Hide",
+         "top": 66,
+         "width": 186
+        },
+        {
+         "command": 81,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Quit...",
+         "top": 75,
+         "width": 186
+        }
+       ],
+       "left": 2,
+       "title": "Opus",
+       "top": 0,
+       "width": 40
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 78,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "New",
+         "top": 0,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Open Parent",
+         "top": 9,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 18,
+         "width": 218
+        },
+        {
+         "command": 75,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Close",
+         "top": 24,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Close All",
+         "top": 33,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 42,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Make Source",
+         "top": 48,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Make Dest",
+         "top": 57,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Turn Off",
+         "top": 66,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 91,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Dual Lister",
+         "top": 75,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 84,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Lock As Source",
+         "top": 90,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Lock As Dest",
+         "top": 99,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Unlock",
+         "top": 108,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Unlock All",
+         "top": 117,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 126,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Edit...",
+         "top": 132,
+         "width": 218
+        },
+        {
+         "command": 49,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Edit Lister Toolbar...",
+         "top": 141,
+         "width": 218
+        },
+        {
+         "command": 50,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Edit Lister Menu...",
+         "top": 150,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 159,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 45,
+           "flags": 86,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Horizontally",
+           "top": -1,
+           "width": 138
+          },
+          {
+           "command": 61,
+           "flags": 86,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Vertically",
+           "top": 8,
+           "width": 138
+          }
+         ],
+         "text": "Tile",
+         "top": 165,
+         "width": 218
+        },
+        {
+         "command": 92,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Cascade",
+         "top": 174,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 183,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Snapshot Lister",
+         "top": 189,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Un-Snapshot",
+         "top": 198,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 207,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 91,
+           "flags": 343,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 6,
+           "sub": [],
+           "text": "Name",
+           "top": -12,
+           "width": 145
+          },
+          {
+           "command": 93,
+           "flags": 87,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 5,
+           "sub": [],
+           "text": "Icon",
+           "top": -3,
+           "width": 145
+          },
+          {
+           "command": 39,
+           "flags": 87,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 3,
+           "sub": [],
+           "text": "Icon Action",
+           "top": 6,
+           "width": 145
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 164,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 15,
+           "width": 145
+          },
+          {
+           "command": 59,
+           "flags": 95,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Show All",
+           "top": 21,
+           "width": 145
+          }
+         ],
+         "text": "View As",
+         "top": 213,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 222,
+         "width": 218
+        },
+        {
+         "command": 70,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Filter...",
+         "top": 228,
+         "width": 218
+        }
+       ],
+       "left": 50,
+       "title": "Listers",
+       "top": 0,
+       "width": 64
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 68,
+           "flags": 86,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Drawer...",
+           "top": -1,
+           "width": 122
+          },
+          {
+           "command": 70,
+           "flags": 86,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "File...",
+           "top": 8,
+           "width": 122
+          },
+          {
+           "command": 71,
+           "flags": 86,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Group...",
+           "top": 17,
+           "width": 122
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Command...",
+           "top": 26,
+           "width": 122
+          }
+         ],
+         "text": "New",
+         "top": 0,
+         "width": 194
+        },
+        {
+         "command": 79,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Open",
+         "top": 9,
+         "width": 194
+        },
+        {
+         "command": 73,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Information...",
+         "top": 18,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 27,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 83,
+           "flags": 70,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Snapshot Icons",
+           "top": -1,
+           "width": 162
+          },
+          {
+           "command": 87,
+           "flags": 70,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Snapshot Lister",
+           "top": 8,
+           "width": 162
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 17,
+           "width": 162
+          },
+          {
+           "command": 89,
+           "flags": 86,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Snapshot All",
+           "top": 23,
+           "width": 162
+          }
+         ],
+         "text": "Snapshot",
+         "top": 33,
+         "width": 194
+        },
+        {
+         "command": 85,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Un-Snapshot",
+         "top": 42,
+         "width": 194
+        },
+        {
+         "command": 76,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Leave Out",
+         "top": 51,
+         "width": 194
+        },
+        {
+         "command": 80,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Put Away",
+         "top": 60,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 69,
+         "width": 194
+        },
+        {
+         "command": 65,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Select All",
+         "top": 75,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 66,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "by Name",
+           "top": -1,
+           "width": 61
+          },
+          {
+           "command": 0,
+           "flags": 66,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "by Type",
+           "top": 8,
+           "width": 61
+          },
+          {
+           "command": 0,
+           "flags": 66,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "by Size",
+           "top": 17,
+           "width": 61
+          },
+          {
+           "command": 0,
+           "flags": 66,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "by Date",
+           "top": 26,
+           "width": 61
+          }
+         ],
+         "text": "Arrange Icons",
+         "top": 84,
+         "width": 194
+        },
+        {
+         "command": 46,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Clean Up",
+         "top": 93,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Resize to Fit",
+         "top": 102,
+         "width": 194
+        },
+        {
+         "command": 84,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Reset",
+         "top": 111,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 120,
+         "width": 194
+        },
+        {
+         "command": 82,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Rename...",
+         "top": 126,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Delete",
+         "top": 135,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Format Disk...",
+         "top": 144,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Disk Information...",
+         "top": 153,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Eject Disk",
+         "top": 162,
+         "width": 194
+        }
+       ],
+       "left": 122,
+       "title": "Icons",
+       "top": 0,
+       "width": 48
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 91,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Clock",
+         "top": 0,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 91,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Create Icons?",
+         "top": 9,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 91,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Default PubScreen",
+         "top": 18,
+         "width": 194
+        },
+        {
+         "command": 47,
+         "flags": 95,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Recursive Filter",
+         "top": 27,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 36,
+         "width": 194
+        },
+        {
+         "command": 52,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Environment...",
+         "top": 42,
+         "width": 194
+        },
+        {
+         "command": 53,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "File Types...",
+         "top": 51,
+         "width": 194
+        },
+        {
+         "command": 54,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "User Menus...",
+         "top": 60,
+         "width": 194
+        },
+        {
+         "command": 55,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Hotkeys...",
+         "top": 69,
+         "width": 194
+        },
+        {
+         "command": 56,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Scripts...",
+         "top": 78,
+         "width": 194
+        },
+        {
+         "command": 57,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Icon Positioning...",
+         "top": 87,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "New Graphic Buttons...",
+           "top": -1,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "New Text Buttons...",
+           "top": 8,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "New Start Menu...",
+           "top": 17,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 26,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Load...",
+           "top": 32,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Load Start Menu...",
+           "top": 41,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 50,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 66,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Save",
+           "top": 56,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 66,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Save As...",
+           "top": 65,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 74,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 66,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Close",
+           "top": 80,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 89,
+           "width": 218
+          },
+          {
+           "command": 51,
+           "flags": 86,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Edit...",
+           "top": 95,
+           "width": 218
+          }
+         ],
+         "text": "Buttons",
+         "top": 96,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Load Theme...",
+           "top": -1,
+           "width": 117
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Save Theme...",
+           "top": 8,
+           "width": 117
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 17,
+           "width": 117
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Build Theme...",
+           "top": 23,
+           "width": 117
+          }
+         ],
+         "text": "Themes",
+         "top": 105,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 114,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Load Environment...",
+         "top": 120,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Save Environment",
+         "top": 129,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Save Layout",
+         "top": 138,
+         "width": 194
+        }
+       ],
+       "left": 178,
+       "title": "Settings",
+       "top": 0,
+       "width": 72
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Format",
+         "top": 0,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Diskcopy",
+         "top": 9,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 18,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Device list",
+         "top": 24,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Device list FULL",
+         "top": 33,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Disk Info",
+         "top": 42,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Cache List",
+         "top": 51,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 60,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "LHA add",
+         "top": 66,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "LHA View",
+         "top": 75,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "LHA Extract",
+         "top": 84,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "LZX add",
+         "top": 93,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 102,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Print Directory",
+         "top": 108,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 117,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "FTP Addressbook",
+         "top": 123,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "FTP Connect",
+         "top": 132,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "FTP Options Default",
+         "top": 141,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "FTP Options",
+         "top": 150,
+         "width": 157
+        }
+       ],
+       "left": 258,
+       "title": "User Menu",
+       "top": 0,
+       "width": 80
+      }
+     ],
+     "min_height": 77,
+     "min_width": 131,
+     "screen_title": "Directory Opus  1,980,840 graphics  22,529,880 other",
+     "title": "LXAREF:..From",
+     "top": 11,
+     "width": 640
+    },
+    {
+     "app": true,
+     "block_pen": 1,
+     "border": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "detail_pen": 0,
+     "flags": 2099824,
+     "font": {
+      "baseline": 6,
+      "name": "topaz.font",
+      "xsize": 8,
+      "ysize": 8
+     },
+     "gadgets": [
+      {
+       "activation": 32771,
+       "flags": 39,
+       "height": 4,
+       "id": 1000,
+       "left": 0,
+       "text": [],
+       "top": 0,
+       "type": 32,
+       "width": 0
+      }
+     ],
+     "height": 256,
+     "idcmp": 63711100,
+     "left": 556,
+     "max_height": 256,
+     "max_width": 84,
+     "menus": [
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 66,
+         "flags": 351,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Backdrop",
+         "top": 0,
+         "width": 186
+        },
+        {
+         "command": 69,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Execute Command...",
+         "top": 9,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "NewShell...",
+         "top": 18,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 27,
+         "width": 186
+        },
+        {
+         "command": 63,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "About...",
+         "top": 33,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Help!",
+         "top": 42,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Key Finder...",
+         "top": 51,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 60,
+         "width": 186
+        },
+        {
+         "command": 72,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Hide",
+         "top": 66,
+         "width": 186
+        },
+        {
+         "command": 81,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Quit...",
+         "top": 75,
+         "width": 186
+        }
+       ],
+       "left": 2,
+       "title": "Opus",
+       "top": 0,
+       "width": 40
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 78,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "New",
+         "top": 0,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Open Parent",
+         "top": 9,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 18,
+         "width": 218
+        },
+        {
+         "command": 75,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Close",
+         "top": 24,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Close All",
+         "top": 33,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 42,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Make Source",
+         "top": 48,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Make Dest",
+         "top": 57,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Turn Off",
+         "top": 66,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 91,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Dual Lister",
+         "top": 75,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 84,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Lock As Source",
+         "top": 90,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Lock As Dest",
+         "top": 99,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Unlock",
+         "top": 108,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Unlock All",
+         "top": 117,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 126,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Edit...",
+         "top": 132,
+         "width": 218
+        },
+        {
+         "command": 49,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Edit Lister Toolbar...",
+         "top": 141,
+         "width": 218
+        },
+        {
+         "command": 50,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Edit Lister Menu...",
+         "top": 150,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 159,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 45,
+           "flags": 86,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Horizontally",
+           "top": -1,
+           "width": 138
+          },
+          {
+           "command": 61,
+           "flags": 86,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Vertically",
+           "top": 8,
+           "width": 138
+          }
+         ],
+         "text": "Tile",
+         "top": 165,
+         "width": 218
+        },
+        {
+         "command": 92,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Cascade",
+         "top": 174,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 183,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Snapshot Lister",
+         "top": 189,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Un-Snapshot",
+         "top": 198,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 207,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 91,
+           "flags": 87,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 6,
+           "sub": [],
+           "text": "Name",
+           "top": -12,
+           "width": 145
+          },
+          {
+           "command": 93,
+           "flags": 87,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 5,
+           "sub": [],
+           "text": "Icon",
+           "top": -3,
+           "width": 145
+          },
+          {
+           "command": 39,
+           "flags": 87,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 3,
+           "sub": [],
+           "text": "Icon Action",
+           "top": 6,
+           "width": 145
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 164,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 15,
+           "width": 145
+          },
+          {
+           "command": 59,
+           "flags": 95,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Show All",
+           "top": 21,
+           "width": 145
+          }
+         ],
+         "text": "View As",
+         "top": 213,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 222,
+         "width": 218
+        },
+        {
+         "command": 70,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Filter...",
+         "top": 228,
+         "width": 218
+        }
+       ],
+       "left": 50,
+       "title": "Listers",
+       "top": 0,
+       "width": 64
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 68,
+           "flags": 70,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Drawer...",
+           "top": -1,
+           "width": 122
+          },
+          {
+           "command": 70,
+           "flags": 70,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "File...",
+           "top": 8,
+           "width": 122
+          },
+          {
+           "command": 71,
+           "flags": 86,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Group...",
+           "top": 17,
+           "width": 122
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Command...",
+           "top": 26,
+           "width": 122
+          }
+         ],
+         "text": "New",
+         "top": 0,
+         "width": 194
+        },
+        {
+         "command": 79,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Open",
+         "top": 9,
+         "width": 194
+        },
+        {
+         "command": 73,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Information...",
+         "top": 18,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 27,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 83,
+           "flags": 86,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Snapshot Icons",
+           "top": -1,
+           "width": 162
+          },
+          {
+           "command": 87,
+           "flags": 70,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Snapshot Lister",
+           "top": 8,
+           "width": 162
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 17,
+           "width": 162
+          },
+          {
+           "command": 89,
+           "flags": 86,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Snapshot All",
+           "top": 23,
+           "width": 162
+          }
+         ],
+         "text": "Snapshot",
+         "top": 33,
+         "width": 194
+        },
+        {
+         "command": 85,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Un-Snapshot",
+         "top": 42,
+         "width": 194
+        },
+        {
+         "command": 76,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Leave Out",
+         "top": 51,
+         "width": 194
+        },
+        {
+         "command": 80,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Put Away",
+         "top": 60,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 69,
+         "width": 194
+        },
+        {
+         "command": 65,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Select All",
+         "top": 75,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 66,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "by Name",
+           "top": -1,
+           "width": 61
+          },
+          {
+           "command": 0,
+           "flags": 66,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "by Type",
+           "top": 8,
+           "width": 61
+          },
+          {
+           "command": 0,
+           "flags": 66,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "by Size",
+           "top": 17,
+           "width": 61
+          },
+          {
+           "command": 0,
+           "flags": 66,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "by Date",
+           "top": 26,
+           "width": 61
+          }
+         ],
+         "text": "Arrange Icons",
+         "top": 84,
+         "width": 194
+        },
+        {
+         "command": 46,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Clean Up",
+         "top": 93,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Resize to Fit",
+         "top": 102,
+         "width": 194
+        },
+        {
+         "command": 84,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Reset",
+         "top": 111,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 120,
+         "width": 194
+        },
+        {
+         "command": 82,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Rename...",
+         "top": 126,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Delete",
+         "top": 135,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Format Disk...",
+         "top": 144,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Disk Information...",
+         "top": 153,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Eject Disk",
+         "top": 162,
+         "width": 194
+        }
+       ],
+       "left": 122,
+       "title": "Icons",
+       "top": 0,
+       "width": 48
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 91,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Clock",
+         "top": 0,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 91,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Create Icons?",
+         "top": 9,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 91,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Default PubScreen",
+         "top": 18,
+         "width": 194
+        },
+        {
+         "command": 47,
+         "flags": 95,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Recursive Filter",
+         "top": 27,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 36,
+         "width": 194
+        },
+        {
+         "command": 52,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Environment...",
+         "top": 42,
+         "width": 194
+        },
+        {
+         "command": 53,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "File Types...",
+         "top": 51,
+         "width": 194
+        },
+        {
+         "command": 54,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "User Menus...",
+         "top": 60,
+         "width": 194
+        },
+        {
+         "command": 55,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Hotkeys...",
+         "top": 69,
+         "width": 194
+        },
+        {
+         "command": 56,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Scripts...",
+         "top": 78,
+         "width": 194
+        },
+        {
+         "command": 57,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Icon Positioning...",
+         "top": 87,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "New Graphic Buttons...",
+           "top": -1,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "New Text Buttons...",
+           "top": 8,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "New Start Menu...",
+           "top": 17,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 26,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Load...",
+           "top": 32,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Load Start Menu...",
+           "top": 41,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 50,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Save",
+           "top": 56,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Save As...",
+           "top": 65,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 74,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Close",
+           "top": 80,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 89,
+           "width": 218
+          },
+          {
+           "command": 51,
+           "flags": 86,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Edit...",
+           "top": 95,
+           "width": 218
+          }
+         ],
+         "text": "Buttons",
+         "top": 96,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Load Theme...",
+           "top": -1,
+           "width": 117
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Save Theme...",
+           "top": 8,
+           "width": 117
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 17,
+           "width": 117
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Build Theme...",
+           "top": 23,
+           "width": 117
+          }
+         ],
+         "text": "Themes",
+         "top": 105,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 114,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Load Environment...",
+         "top": 120,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Save Environment",
+         "top": 129,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Save Layout",
+         "top": 138,
+         "width": 194
+        }
+       ],
+       "left": 178,
+       "title": "Settings",
+       "top": 0,
+       "width": 72
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Format",
+         "top": 0,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Diskcopy",
+         "top": 9,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 18,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Device list",
+         "top": 24,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Device list FULL",
+         "top": 33,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Disk Info",
+         "top": 42,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Cache List",
+         "top": 51,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 60,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "LHA add",
+         "top": 66,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "LHA View",
+         "top": 75,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "LHA Extract",
+         "top": 84,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "LZX add",
+         "top": 93,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 102,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Print Directory",
+         "top": 108,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 117,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "FTP Addressbook",
+         "top": 123,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "FTP Connect",
+         "top": 132,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "FTP Options Default",
+         "top": 141,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "FTP Options",
+         "top": 150,
+         "width": 157
+        }
+       ],
+       "left": 258,
+       "title": "User Menu",
+       "top": 0,
+       "width": 80
+      }
+     ],
+     "min_height": 256,
+     "min_width": 84,
+     "screen_title": "Directory Opus  1,980,840 graphics  22,529,880 other",
+     "title": "",
+     "top": 0,
+     "width": 84
+    },
+    {
+     "app": true,
+     "block_pen": 1,
+     "border": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "detail_pen": 0,
+     "flags": 136321344,
+     "font": {
+      "baseline": 6,
+      "name": "topaz.font",
+      "xsize": 8,
+      "ysize": 8
+     },
+     "gadgets": [],
+     "height": 245,
+     "idcmp": 17672062,
+     "left": 0,
+     "max_height": 65535,
+     "max_width": 65535,
+     "menus": [
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 66,
+         "flags": 351,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Backdrop",
+         "top": 0,
+         "width": 186
+        },
+        {
+         "command": 69,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Execute Command...",
+         "top": 9,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "NewShell...",
+         "top": 18,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 27,
+         "width": 186
+        },
+        {
+         "command": 63,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "About...",
+         "top": 33,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Help!",
+         "top": 42,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Key Finder...",
+         "top": 51,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 60,
+         "width": 186
+        },
+        {
+         "command": 72,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Hide",
+         "top": 66,
+         "width": 186
+        },
+        {
+         "command": 81,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Quit...",
+         "top": 75,
+         "width": 186
+        }
+       ],
+       "left": 2,
+       "title": "Opus",
+       "top": 0,
+       "width": 40
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 78,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "New",
+         "top": 0,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Open Parent",
+         "top": 9,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 18,
+         "width": 218
+        },
+        {
+         "command": 75,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Close",
+         "top": 24,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Close All",
+         "top": 33,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 42,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Make Source",
+         "top": 48,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Make Dest",
+         "top": 57,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Turn Off",
+         "top": 66,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 91,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Dual Lister",
+         "top": 75,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 84,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Lock As Source",
+         "top": 90,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Lock As Dest",
+         "top": 99,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Unlock",
+         "top": 108,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Unlock All",
+         "top": 117,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 126,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Edit...",
+         "top": 132,
+         "width": 218
+        },
+        {
+         "command": 49,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Edit Lister Toolbar...",
+         "top": 141,
+         "width": 218
+        },
+        {
+         "command": 50,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Edit Lister Menu...",
+         "top": 150,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 159,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 45,
+           "flags": 86,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Horizontally",
+           "top": -1,
+           "width": 138
+          },
+          {
+           "command": 61,
+           "flags": 86,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Vertically",
+           "top": 8,
+           "width": 138
+          }
+         ],
+         "text": "Tile",
+         "top": 165,
+         "width": 218
+        },
+        {
+         "command": 92,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Cascade",
+         "top": 174,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 183,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Snapshot Lister",
+         "top": 189,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Un-Snapshot",
+         "top": 198,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 207,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 91,
+           "flags": 343,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 6,
+           "sub": [],
+           "text": "Name",
+           "top": -12,
+           "width": 145
+          },
+          {
+           "command": 93,
+           "flags": 87,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 5,
+           "sub": [],
+           "text": "Icon",
+           "top": -3,
+           "width": 145
+          },
+          {
+           "command": 39,
+           "flags": 87,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 3,
+           "sub": [],
+           "text": "Icon Action",
+           "top": 6,
+           "width": 145
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 164,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 15,
+           "width": 145
+          },
+          {
+           "command": 59,
+           "flags": 95,
+           "height": 9,
+           "left": 164,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Show All",
+           "top": 21,
+           "width": 145
+          }
+         ],
+         "text": "View As",
+         "top": 213,
+         "width": 218
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 222,
+         "width": 218
+        },
+        {
+         "command": 70,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Filter...",
+         "top": 228,
+         "width": 218
+        }
+       ],
+       "left": 50,
+       "title": "Listers",
+       "top": 0,
+       "width": 64
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 68,
+           "flags": 86,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Drawer...",
+           "top": -1,
+           "width": 122
+          },
+          {
+           "command": 70,
+           "flags": 86,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "File...",
+           "top": 8,
+           "width": 122
+          },
+          {
+           "command": 71,
+           "flags": 86,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Group...",
+           "top": 17,
+           "width": 122
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Command...",
+           "top": 26,
+           "width": 122
+          }
+         ],
+         "text": "New",
+         "top": 0,
+         "width": 194
+        },
+        {
+         "command": 79,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Open",
+         "top": 9,
+         "width": 194
+        },
+        {
+         "command": 73,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Information...",
+         "top": 18,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 27,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 83,
+           "flags": 86,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Snapshot Icons",
+           "top": -1,
+           "width": 162
+          },
+          {
+           "command": 87,
+           "flags": 70,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Snapshot Lister",
+           "top": 8,
+           "width": 162
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 17,
+           "width": 162
+          },
+          {
+           "command": 89,
+           "flags": 86,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Snapshot All",
+           "top": 23,
+           "width": 162
+          }
+         ],
+         "text": "Snapshot",
+         "top": 33,
+         "width": 194
+        },
+        {
+         "command": 85,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Un-Snapshot",
+         "top": 42,
+         "width": 194
+        },
+        {
+         "command": 76,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Leave Out",
+         "top": 51,
+         "width": 194
+        },
+        {
+         "command": 80,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Put Away",
+         "top": 60,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 69,
+         "width": 194
+        },
+        {
+         "command": 65,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Select All",
+         "top": 75,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "by Name",
+           "top": -1,
+           "width": 61
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "by Type",
+           "top": 8,
+           "width": 61
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "by Size",
+           "top": 17,
+           "width": 61
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "by Date",
+           "top": 26,
+           "width": 61
+          }
+         ],
+         "text": "Arrange Icons",
+         "top": 84,
+         "width": 194
+        },
+        {
+         "command": 46,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Clean Up",
+         "top": 93,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Resize to Fit",
+         "top": 102,
+         "width": 194
+        },
+        {
+         "command": 84,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Reset",
+         "top": 111,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 120,
+         "width": 194
+        },
+        {
+         "command": 82,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Rename...",
+         "top": 126,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Delete",
+         "top": 135,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Format Disk...",
+         "top": 144,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Disk Information...",
+         "top": 153,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Eject Disk",
+         "top": 162,
+         "width": 194
+        }
+       ],
+       "left": 122,
+       "title": "Icons",
+       "top": 0,
+       "width": 48
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 91,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Clock",
+         "top": 0,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 91,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Create Icons?",
+         "top": 9,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 91,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Default PubScreen",
+         "top": 18,
+         "width": 194
+        },
+        {
+         "command": 47,
+         "flags": 95,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Recursive Filter",
+         "top": 27,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 36,
+         "width": 194
+        },
+        {
+         "command": 52,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Environment...",
+         "top": 42,
+         "width": 194
+        },
+        {
+         "command": 53,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "File Types...",
+         "top": 51,
+         "width": 194
+        },
+        {
+         "command": 54,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "User Menus...",
+         "top": 60,
+         "width": 194
+        },
+        {
+         "command": 55,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Hotkeys...",
+         "top": 69,
+         "width": 194
+        },
+        {
+         "command": 56,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Scripts...",
+         "top": 78,
+         "width": 194
+        },
+        {
+         "command": 57,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Icon Positioning...",
+         "top": 87,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "New Graphic Buttons...",
+           "top": -1,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "New Text Buttons...",
+           "top": 8,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "New Start Menu...",
+           "top": 17,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 26,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Load...",
+           "top": 32,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Load Start Menu...",
+           "top": 41,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 50,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 66,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Save",
+           "top": 56,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 66,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Save As...",
+           "top": 65,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 74,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 66,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Close",
+           "top": 80,
+           "width": 218
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 89,
+           "width": 218
+          },
+          {
+           "command": 51,
+           "flags": 86,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Edit...",
+           "top": 95,
+           "width": 218
+          }
+         ],
+         "text": "Buttons",
+         "top": 96,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Load Theme...",
+           "top": -1,
+           "width": 117
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Save Theme...",
+           "top": 8,
+           "width": 117
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 17,
+           "width": 117
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 146,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Build Theme...",
+           "top": 23,
+           "width": 117
+          }
+         ],
+         "text": "Themes",
+         "top": 105,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 114,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Load Environment...",
+         "top": 120,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Save Environment",
+         "top": 129,
+         "width": 194
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Save Layout",
+         "top": 138,
+         "width": 194
+        }
+       ],
+       "left": 178,
+       "title": "Settings",
+       "top": 0,
+       "width": 72
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Format",
+         "top": 0,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Diskcopy",
+         "top": 9,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 18,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Device list",
+         "top": 24,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Device list FULL",
+         "top": 33,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Disk Info",
+         "top": 42,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Cache List",
+         "top": 51,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 60,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "LHA add",
+         "top": 66,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "LHA View",
+         "top": 75,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "LHA Extract",
+         "top": 84,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "LZX add",
+         "top": 93,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 102,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Print Directory",
+         "top": 108,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 117,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "FTP Addressbook",
+         "top": 123,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "FTP Connect",
+         "top": 132,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "FTP Options Default",
+         "top": 141,
+         "width": 157
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "FTP Options",
+         "top": 150,
+         "width": 157
+        }
+       ],
+       "left": 258,
+       "title": "User Menu",
+       "top": 0,
+       "width": 80
+      }
+     ],
+     "min_height": 40,
+     "min_width": 100,
+     "screen_title": "Directory Opus  1,980,840 graphics  22,529,880 other",
+     "title": "",
+     "top": 11,
+     "width": 640
+    },
+    {
+     "app": false,
+     "block_pen": 1,
+     "border": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "detail_pen": 0,
+     "flags": 35658560,
+     "font": {
+      "baseline": 6,
+      "name": "topaz.font",
+      "xsize": 8,
+      "ysize": 8
+     },
+     "gadgets": [],
+     "height": 245,
+     "idcmp": 885614,
+     "left": 0,
+     "max_height": 245,
+     "max_width": 640,
+     "menus": [
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 66,
+         "flags": 351,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Backdrop",
+         "top": 0,
+         "width": 186
+        },
+        {
+         "command": 69,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Execute Command...",
+         "top": 9,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Redraw All",
+         "top": 18,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Update All",
+         "top": 27,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Last Message",
+         "top": 36,
+         "width": 186
+        },
+        {
+         "command": 63,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "About...",
+         "top": 45,
+         "width": 186
+        },
+        {
+         "command": 81,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Quit...",
+         "top": 54,
+         "width": 186
+        }
+       ],
+       "left": 2,
+       "title": "Workbench",
+       "top": 0,
+       "width": 80
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 78,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "New Drawer",
+         "top": 0,
+         "width": 162
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Open Parent",
+         "top": 9,
+         "width": 162
+        },
+        {
+         "command": 75,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Close",
+         "top": 18,
+         "width": 162
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Update",
+         "top": 27,
+         "width": 162
+        },
+        {
+         "command": 65,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Select Contents",
+         "top": 36,
+         "width": 162
+        },
+        {
+         "command": 46,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Clean Up",
+         "top": 45,
+         "width": 162
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Window",
+           "top": -1,
+           "width": 53
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "All",
+           "top": 8,
+           "width": 53
+          }
+         ],
+         "text": "Snapshot",
+         "top": 54,
+         "width": 162
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 339,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -2,
+           "sub": [],
+           "text": "Only Icons",
+           "top": -1,
+           "width": 100
+          },
+          {
+           "command": 0,
+           "flags": 83,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -3,
+           "sub": [],
+           "text": "All Files",
+           "top": 8,
+           "width": 100
+          }
+         ],
+         "text": "Show",
+         "top": 63,
+         "width": 162
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 339,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -2,
+           "sub": [],
+           "text": "Icon",
+           "top": -1,
+           "width": 52
+          },
+          {
+           "command": 0,
+           "flags": 83,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -3,
+           "sub": [],
+           "text": "Name",
+           "top": 8,
+           "width": 52
+          },
+          {
+           "command": 0,
+           "flags": 83,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -5,
+           "sub": [],
+           "text": "Date",
+           "top": 17,
+           "width": 52
+          },
+          {
+           "command": 0,
+           "flags": 83,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -9,
+           "sub": [],
+           "text": "Size",
+           "top": 26,
+           "width": 52
+          }
+         ],
+         "text": "View By",
+         "top": 72,
+         "width": 162
+        }
+       ],
+       "left": 90,
+       "title": "Window",
+       "top": 0,
+       "width": 56
+      },
+      {
+       "flags": 0,
+       "height": 0,
+       "items": [
+        {
+         "command": 79,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Open",
+         "top": 0,
+         "width": 154
+        },
+        {
+         "command": 67,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Copy",
+         "top": 9,
+         "width": 154
+        },
+        {
+         "command": 82,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Rename...",
+         "top": 18,
+         "width": 154
+        },
+        {
+         "command": 73,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Information...",
+         "top": 27,
+         "width": 154
+        },
+        {
+         "command": 83,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Snapshot",
+         "top": 36,
+         "width": 154
+        },
+        {
+         "command": 85,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "UnSnapshot",
+         "top": 45,
+         "width": 154
+        },
+        {
+         "command": 76,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Leave Out",
+         "top": 54,
+         "width": 154
+        },
+        {
+         "command": 80,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Put Away",
+         "top": 63,
+         "width": 154
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 72,
+         "width": 154
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Delete...",
+         "top": 78,
+         "width": 154
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Format Disk...",
+         "top": 87,
+         "width": 154
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Empty Trash",
+         "top": 96,
+         "width": 154
+        }
+       ],
+       "left": 154,
+       "title": "Icons",
+       "top": 0,
+       "width": 48
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "ResetWB",
+         "top": 0,
+         "width": 61
+        }
+       ],
+       "left": 210,
+       "title": "Tools",
+       "top": 0,
+       "width": 48
+      }
+     ],
+     "min_height": 245,
+     "min_width": 640,
+     "screen_title": "Copyright \u00a9 1985-1993 Commodore-Amiga, Inc. All Rights Reserved.",
+     "title": "",
+     "top": 11,
+     "width": 640
+    }
+   ]
+  }
+ ]
+}

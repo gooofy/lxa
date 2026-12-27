@@ -1,0 +1,39 @@
+{
+    "dir": "DirectoryOpus5",
+    "name": "Directory Opus 5",
+    "version": "5.108",
+    "description": "File manager with its own desktop",
+    "executable": "DirectoryOpus",
+    "kind": "gui",
+    "libraries": [
+        "dopus5.library"
+    ],
+    "requirements": {
+        "graphics": true,
+        "intuition": true,
+        "kickstart_version": 37,
+        "profile": "aga",
+        "cpu": "68020"
+    },
+    "test": {
+        "timeout": 30,
+        "expected_returncode": 0
+    },
+    "source": "https://github.com/BlitterStudio/dopus5/releases (68k AmigaOS 3 archive of 5.108)",
+    "notes": [
+        "The drawer DOpus5 of the archive with IconSets/MagicWB/DOpus5 copied over it, which is what its installer does by default without a graphics card",
+        "dopus5.library is in Libs, where the program finds it by itself; it assigns DOpus5: and D5THEMES: itself, too",
+        "It writes its settings and caches into its own directory (scenarios use writable: true)"
+    ],
+    "licence": {
+        "name": "AROS Public License 1.1",
+        "stated_in": "COPYING and README.md of the source repository; parts of others: Help/THIRD_PARTY_NOTICES.md"
+    },
+    "public": true,
+    "gallery": {
+        "get": "https://github.com/BlitterStudio/dopus5/releases",
+        "tested": "Files were copied, renamed and deleted with two listers, a drawer was made, the settings and a file's pop-up menu were opened; all looks the same as on AmigaOS 3.1. It does not replace lxa's Workbench screen by itself.",
+        "picture": "The desktop of Directory Opus 5 with two listers, one of them with icons, and a button bank",
+        "install": "Unpack the archive, rename its drawer `DOpus5` to `DirectoryOpus5`, and copy the contents of `IconSets/MagicWB/DOpus5` over it. Only this drawer is needed."
+    }
+}

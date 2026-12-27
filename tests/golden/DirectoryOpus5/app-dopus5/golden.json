@@ -1,0 +1,19 @@
+{
+ "app": "DirectoryOpus5",
+ "disabled": null,
+ "lxa_version": "0.15.0",
+ "promoted": "2026-12-27",
+ "ref_sha256": "21c6c24ccab4100f6074ff92761087effb3bc01aac3bb7642c110ef0819b2cfe",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": true,
+ "scenario": "app-dopus5",
+ "snapshots": {
+  "startup": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  }
+ }
+}

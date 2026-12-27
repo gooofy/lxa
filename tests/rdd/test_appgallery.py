@@ -169,6 +169,16 @@ class PublicPage(Base):
         with self.assertRaises(appgallery.GalleryError):
             self.write(m)
 
+    def test_a_free_successor_of_a_private_program(self):
+        """Its name begins with that of the older version, which is not free."""
+        old = manifest("Lister", name="Lister", licence={"name": "commercial"})
+        new = dict(name="Lister 5", gallery=dict(GALLERY, picture="Lister 5 with two windows"))
+        self.picture("Lister5")
+        self.write({"Lister": old, "Lister5": free("Lister5", **new)})
+        for text in ("better than Lister", "Lister 4 has no icons"):
+            with self.assertRaises(appgallery.GalleryError, msg=text):
+                self.write({"Lister": old, "Lister5": free("Lister5", **dict(new, description=text))})
+
     def test_a_demo_says_so_in_its_name_and_names_the_source(self):
         self.assertEqual(corpus.validate(self.demo(), "PaintDemo"), [])
         self.assertNotEqual(corpus.validate(self.demo(name="Paint 2"), "PaintDemo"), [])
@@ -325,7 +335,7 @@ class Committed(unittest.TestCase):
     def test_no_private_app(self):
         apps = corpus.apps(self.manifests)
         public = {n for n, m in apps.items() if m.get("public") is True}
-        text = appgallery.without_demos(self.text, self.manifests)
+        text = appgallery.without_longer_names(self.text, self.manifests)
         self.assertTrue(public)
         self.assertLess(len(public), len(apps))
         self.assertEqual({f for f in os.listdir(appgallery.PUBLIC_PICTURES)}, {n + ".png" for n in public})

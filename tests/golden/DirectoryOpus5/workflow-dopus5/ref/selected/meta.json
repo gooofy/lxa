@@ -1,0 +1,57 @@
+{
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "hide": [
+  {
+   "size": [
+    444,
+    10
+   ],
+   "why": "free memory in the screen title",
+   "xy": [
+    112,
+    0
+   ]
+  },
+  {
+   "size": [
+    68,
+    18
+   ],
+   "why": "times of the files",
+   "xy": [
+    180,
+    57
+   ]
+  },
+  {
+   "size": [
+    68,
+    26
+   ],
+   "why": "times of the files",
+   "xy": [
+    164,
+    179
+   ]
+  }
+ ],
+ "ignore_tick": "listers wait for ticks to show the tool tips",
+ "profile": "aga",
+ "refsys_checksum": "198d57d24913029e-abd923455cc5",
+ "scenario": "workflow-dopus5",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 2,
+  "height": 256,
+  "width": 640
+ },
+ "snapshot": "selected",
+ "window": null
+}

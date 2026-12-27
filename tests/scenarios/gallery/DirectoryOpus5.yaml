@@ -1,0 +1,65 @@
+# Two listers, one of them with icons, the desktop and the button bank.  The files
+# get a date before that of the virtual clock, else Opus calls it "Future".
+name: picture-directoryopus5
+prefs: tests/prefs/laced
+app:
+  manifest: DirectoryOpus5
+  writable: true
+  seed:
+    "Work/Texts/Changes": CHANGELOG.md
+    "Work/Texts/Letter": tests/scenarios/workflows/data/dopus5/letter.txt
+    "Work/Texts/Licence": LICENSE
+    "Work/Texts/ReadMe": README.md
+    "Work/Texts/Shopping": tests/scenarios/workflows/data/dopus5/shopping.txt
+steps:
+  - launch
+  - wait_window: {title: "Ram Disk", timeout: 60000}
+  - frames: 800
+  - click: {xy: [400, 494]}
+  - frames: 25
+  - key: {rawkey: 0x32, qualifier: 0x80}
+  - frames: 10
+  - type: "DOpus5:Work/Texts\n"
+  - frames: 300
+  - press: {xy: [632, 507], button: L}
+  - move: {xy: [632, 400]}
+  - move: {xy: [632, 252]}
+  - release: {xy: [632, 252], button: L}
+  - frames: 100
+  - click: {xy: [64, 200]}
+  - click: {xy: [262, 29]}         # All
+  - frames: 60
+  - click: {xy: [574, 29]}         # Datestamp
+  - frames: 200
+  - key: {rawkey: 0x32, qualifier: 0x80}
+  - frames: 10
+  - type: "30-Dec-23 10:15:00"
+  - click: {xy: [370, 157]}        # All
+  - frames: 300
+  - click: {xy: [254, 53]}         # Changes
+  - frames: 30
+  - click: {xy: [100, 300]}
+  - frames: 30
+  - menu: "Listers/New"
+  - frames: 300
+  - click: {xy: [300, 494]}
+  - frames: 25
+  - type: "DOpus5:\n"
+  - frames: 300
+  - menu: "Listers/View As/Icon"
+  - frames: 300
+  - press: {xy: [569, 507], button: L}
+  - move: {xy: [569, 400]}
+  - move: {xy: [592, 226]}
+  - release: {xy: [592, 226], button: L}
+  - frames: 100
+  - press: {xy: [250, 5], button: L}
+  - move: {xy: [200, 100]}
+  - move: {xy: [131, 275]}
+  - release: {xy: [131, 275], button: L}
+  - frames: 100
+  - menu: "Listers/View As/Show All"
+  - frames: 600
+  - menu: "Icons/Arrange Icons/by Name"
+  - frames: 300
+  - snapshot: picture
