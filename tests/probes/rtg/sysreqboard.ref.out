@@ -1,0 +1,273 @@
+-- 320x200
+easy: window box=0,0,114x62 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=6,45,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="One" l=0 tp=0 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=60,45,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Two" l=0 tp=0 fp=0 bp=0 dm=0 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,106x49 depth=-1
+  frame box=6,12,102x47
+sys: window box=0,0,154x47 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=6,30,64x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Retry" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=76,30,72x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Cancel" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,146x34 depth=-1
+  frame box=6,12,142x32
+-- 320x240
+easy: window box=0,0,114x65 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=6,47,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="One" l=0 tp=0 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=60,47,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Two" l=0 tp=0 fp=0 bp=0 dm=0 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,106x52 depth=-1
+  frame box=6,13,102x33
+sys: window box=0,0,154x50 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=6,32,64x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Retry" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=76,32,72x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Cancel" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,146x37 depth=-1
+  frame box=6,13,142x18
+-- 320x256
+easy: window box=0,0,114x65 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=6,47,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="One" l=0 tp=0 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=60,47,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Two" l=0 tp=0 fp=0 bp=0 dm=0 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,106x52 depth=-1
+  frame box=6,13,102x33
+sys: window box=0,0,154x50 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=6,32,64x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Retry" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=76,32,72x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Cancel" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,146x37 depth=-1
+  frame box=6,13,142x18
+-- 640x360
+easy: window box=0,0,138x68 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=8,49,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="One" l=0 tp=0 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=82,49,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Two" l=0 tp=0 fp=0 bp=0 dm=0 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,130x55 depth=-1
+  frame box=8,14,122x33
+sys: window box=0,0,164x53 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=8,34,64x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Retry" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=84,34,72x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Cancel" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,156x40 depth=-1
+  frame box=8,14,148x18
+-- 640x400
+easy: window box=0,0,138x71 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=8,51,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="One" l=0 tp=0 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=82,51,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Two" l=0 tp=0 fp=0 bp=0 dm=0 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,130x58 depth=-1
+  frame box=8,15,122x33
+sys: window box=0,0,164x56 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=8,36,64x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Retry" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=84,36,72x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Cancel" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,156x43 depth=-1
+  frame box=8,15,148x18
+-- 640x480
+easy: window box=0,0,138x71 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=8,51,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="One" l=0 tp=0 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=82,51,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Two" l=0 tp=0 fp=0 bp=0 dm=0 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,130x58 depth=-1
+  frame box=8,15,122x33
+sys: window box=0,0,164x56 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=8,36,64x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Retry" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=84,36,72x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Cancel" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,156x43 depth=-1
+  frame box=8,15,148x18
+-- 640x512
+easy: window box=0,0,138x71 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=8,51,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="One" l=0 tp=0 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=82,51,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Two" l=0 tp=0 fp=0 bp=0 dm=0 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,130x58 depth=-1
+  frame box=8,15,122x33
+sys: window box=0,0,164x56 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=8,36,64x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Retry" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=84,36,72x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Cancel" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,156x43 depth=-1
+  frame box=8,15,148x18
+-- 672x540
+easy: window box=0,0,138x74 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=8,53,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="One" l=0 tp=0 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=82,53,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Two" l=0 tp=0 fp=0 bp=0 dm=0 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,130x61 depth=-1
+  frame box=8,16,122x33
+sys: window box=0,0,164x59 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=8,38,64x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Retry" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=84,38,72x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Cancel" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,156x46 depth=-1
+  frame box=8,16,148x18
+-- 800x450
+easy: window box=0,0,146x71 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=8,51,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="One" l=0 tp=0 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=90,51,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Two" l=0 tp=0 fp=0 bp=0 dm=0 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,138x58 depth=-1
+  frame box=8,15,130x33
+sys: window box=0,0,168x56 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=8,36,64x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Retry" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=88,36,72x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Cancel" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,160x43 depth=-1
+  frame box=8,15,152x18
+-- 800x600
+easy: window box=0,0,146x74 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=8,53,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="One" l=0 tp=0 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=90,53,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Two" l=0 tp=0 fp=0 bp=0 dm=0 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,138x61 depth=-1
+  frame box=8,16,130x33
+sys: window box=0,0,168x59 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=8,38,64x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Retry" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=88,38,72x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Cancel" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,160x46 depth=-1
+  frame box=8,16,152x18
+-- 960x540
+easy: window box=0,0,158x74 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=9,53,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="One" l=0 tp=0 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=101,53,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Two" l=0 tp=0 fp=0 bp=0 dm=0 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,150x61 depth=-1
+  frame box=9,16,140x33
+sys: window box=0,0,180x59 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=9,38,64x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Retry" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=99,38,72x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Cancel" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,172x46 depth=-1
+  frame box=9,16,162x18
+-- 1024x600
+easy: window box=0,0,164x74 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=10,53,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="One" l=0 tp=0 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=106,53,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Two" l=0 tp=0 fp=0 bp=0 dm=0 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,156x61 depth=-1
+  frame box=10,16,144x33
+sys: window box=0,0,186x59 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=10,38,64x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Retry" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=104,38,72x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Cancel" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,178x46 depth=-1
+  frame box=10,16,166x18
+-- 1024x768
+easy: window box=0,0,164x80 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=10,57,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="One" l=0 tp=0 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=106,57,48x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Two" l=0 tp=0 fp=0 bp=0 dm=0 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,156x67 depth=-1
+  frame box=10,18,144x33
+sys: window box=0,0,186x65 borders box=4,11,4x2
+  gad0 id=1 type=0x0005 flags=0x8004 act=0x0001 box=10,42,64x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Retry" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad1 id=0 type=0x0005 flags=0x8004 act=0x0001 box=104,42,72x14 render noselect text nospecial mx=set
+  ext more=0x00000000
+  itext0 t="Cancel" l=6 tp=3 fp=0 bp=1 dm=1 font=NULL
+  gad2 id=0 type=0x0000 flags=0x0007 act=0x0000 box=0,0,0x0 render noselect notext nospecial mx=0
+  image0 box=4,11,178x52 depth=-1
+  frame box=10,18,166x18

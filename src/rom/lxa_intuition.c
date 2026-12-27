@@ -15586,6 +15586,28 @@ static void _sysreq_itext_size(struct RastPort *srp, const struct IntuiText *it,
         CloseFont(tf);
 }
 
+/* A system requester's distances are about as large on every screen, so their
+ * number of pixels follows the resolution of its mode (AmigaOS 3.1, probes
+ * intuition/sysreqmodes and rtg/sysreqboard).
+ * mx, my: the dither at the sides, at the top and the bottom; side: between
+ * the frame and the text; gap: the least between two buttons */
+static void _sysreq_margins(struct Screen *scr, WORD *mx, WORD *my, WORD *side, WORD *gap)
+{
+    struct DisplayInfo di;
+    WORD x = 22, y = 44;        /* hires */
+
+    if (GetDisplayInfoData(NULL, (UBYTE *)&di, sizeof(di), DTAG_DISP, GetVPModeID(&scr->ViewPort)) &&
+        di.Resolution.x > 0 && di.Resolution.y > 0)
+    {
+        x = di.Resolution.x;
+        y = di.Resolution.y;
+    }
+    *mx = 88 / x;
+    *my = 104 / y;
+    *side = 440 / x;
+    *gap = 264 / x;
+}
+
 struct Window * _intuition_BuildEasyRequestArgs ( register struct IntuitionBase * IntuitionBase __asm("a6"),
                                                         register struct Window * window __asm("a0"),
                                                         register const struct EasyStruct * easyStruct __asm("a1"),
@@ -15664,7 +15686,8 @@ struct Window * _intuition_BuildEasyRequestArgs ( register struct IntuitionBase 
      *     frames, label width + 24 wide, fontY + 6 high, label centred; the
      *     first button is left aligned with the text frame, the last one
      *     right aligned, the others spread evenly in between
-     *   - 2 dither rows separate the buttons from the bottom border */
+     *   - 2 dither rows separate the buttons from the bottom border
+     * These are the distances of a hires screen; see _sysreq_margins(). */
     struct Screen *scr = NULL;
     if (window && window->WScreen)
         scr = window->WScreen;
@@ -15755,23 +15778,26 @@ struct Window * _intuition_BuildEasyRequestArgs ( register struct IntuitionBase 
     WORD border_top = scr->WBorTop + char_h + 1;
     WORD border_bottom = scr->WBorBottom;
 
-    WORD box_w = body_pixel_w + 50;
+    WORD mx, my, side, gap;
+    _sysreq_margins(scr, &mx, &my, &side, &gap);
+
+    WORD box_w = body_pixel_w + 2 * side + 10;
     WORD box_h = body_pixel_h + 2 * char_h;
     /* AutoRequest(): the body texts' own extent (BuildSysRequest) */
     if (g_sysreq_layout)
     {
-        box_w = g_sysreq_w + 44;
+        box_w = g_sysreq_w + 2 * side + 4;
         box_h = g_sysreq_h + 4;
     }
-    /* AmigaOS 3.1 reference: at least 12 pixels between buttons */
-    if (box_w < total_gad_width + (num_gadgets - 1) * 12)
-        box_w = total_gad_width + (num_gadgets - 1) * 12;
-    WORD box_x = border_left + 4;
-    WORD box_y = border_top + 2;
-    WORD gad_row_y = box_y + box_h + 1;
+    /* AmigaOS 3.1 reference: at least 12 pixels between buttons (hires) */
+    if (box_w < total_gad_width + (num_gadgets - 1) * gap)
+        box_w = total_gad_width + (num_gadgets - 1) * gap;
+    WORD box_x = border_left + mx;
+    WORD box_y = border_top + my;
+    WORD gad_row_y = box_y + box_h + my - 1;
 
-    WORD win_w = border_left + 4 + box_w + 4 + border_right;
-    WORD win_h = gad_row_y + gad_height + 2 + border_bottom;
+    WORD win_w = border_left + mx + box_w + mx + border_right;
+    WORD win_h = gad_row_y + gad_height + my + border_bottom;
 
     /* ---- Step 5: Position: AmigaOS 3.1 opens requesters at the top left
      * corner of the screen, wherever the pointer is
