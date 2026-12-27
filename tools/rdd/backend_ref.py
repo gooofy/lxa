@@ -5,7 +5,7 @@
 Takes a free reference instance from the pool (ids 20-39, flock), boots it
 (fresh system copy), drives the lxaprobe agent and turns the artefacts in
 the instance's LXAREF: exchange directory into bundles.  Results are cached
-by (scenario, app binaries, reference-system checksum, agent source) in
+by (scenario, files of the app, reference-system checksum, agent source) in
 ~/.cache/lxa/rdd/ref/<key>/ - the reference is deterministic enough for that
 and booting it is the expensive part.
 """

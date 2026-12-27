@@ -82,6 +82,19 @@ def locate(app_dir, rel):
     return path if os.path.isfile(path) else None
 
 
+def listing(app_dir):
+    """[(relative path, os.stat_result)] of the files in `app_dir`, sorted."""
+    out = []
+    for directory, _, files in os.walk(app_dir):
+        for name in files:
+            path = os.path.join(directory, name)
+            try:
+                out.append((os.path.relpath(path, app_dir), os.stat(path)))
+            except OSError:         # a link that leads nowhere
+                pass
+    return sorted(out, key=lambda f: f[0])
+
+
 def place(app_dir, rel, source):
     """Copy the host file `source` to `rel` in `app_dir`, replacing the file
     AmigaDOS would open and creating missing directories.  Symbolic links are

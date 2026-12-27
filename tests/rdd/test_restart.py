@@ -147,6 +147,38 @@ class Parse(Base):
                 keys.append(self.scn("[launch]", app_extra="seed: {a: f}").cache_key(BUILD))
         self.assertNotEqual(*keys)
 
+    def test_the_files_of_the_app_change_the_cache_key(self):
+        """Another font in the app's directory: 3.1 has to run again."""
+        def key():
+            return self.scn("[launch]").cache_key(BUILD)
+        first = key()
+        self.assertEqual(key(), first)
+        font = os.path.join(self.app, "bin", "font")
+        with open(font, "wb") as f:
+            f.write(b"one")
+        with_font = key()
+        self.assertNotEqual(with_font, first)
+        with open(font, "wb") as f:
+            f.write(b"three")
+        self.assertNotEqual(key(), with_font)
+
+    def test_needs_names_what_is_missing(self):
+        with open(os.path.join(self.app, "bin", "Font"), "wb") as f:
+            f.write(b"font")
+        self.assertEqual(self.scn("[launch]").missing_needs(), [])
+        scn = self.scn("[launch]", app_extra="needs: [BIN/font, bin/other]")
+        self.assertEqual(scn.missing_needs(), ["bin/other"])
+
+    def test_bad_needs_are_refused(self):
+        for needs in ("a", "[]", "[5]", "[../a]", "['RAM:a']"):
+            with self.assertRaisesRegex(ScenarioError, "r.yaml.*needs", msg=needs):
+                self.scn("[launch]", app_extra="needs: " + needs)
+        path = os.path.join(self.d, "n.yaml")
+        with open(path, "w") as f:
+            f.write("app: {sample: Tests/Dos/HelloWorld, needs: [a]}\nsteps: [launch]\n")
+        with self.assertRaisesRegex(ScenarioError, "needs"):
+            Scenario(path)
+
     def test_restart_step_changes_cache_key(self):
         self.assertNotEqual(self.scn("[launch]").cache_key(BUILD), self.scn("[launch, restart]").cache_key(BUILD))
 

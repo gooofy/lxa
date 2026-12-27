@@ -47,6 +47,10 @@ A scenario is one YAML file, executed unchanged on both backends:
       #                                 # app path: repository file, copied
       #                                 # into the private copy before launch
       #                                 # (needs writable: true)
+      # needs: [PSFonts/CSTimes/CSTimes]
+      #                                 # files of the app that not every
+      #                                 # installation has: without them the
+      #                                 # golden check skips
     steps:
       - launch
       - wait_window: "GadTools"         # or {title: ..., timeout: ms}
@@ -268,6 +272,7 @@ class Scenario:
             self.fonts = None
         if "seed" in app:
             self.seed = self._seed(path, app["seed"])
+        self.needs = self._needs(path, app["needs"]) if "needs" in app else []
         self.steps = [normalise_step(s) for s in doc.get("steps", [])]
         first = [k for k, _ in self.steps if k != "trace"]
         if not first or first[0] != "launch":
@@ -320,6 +325,21 @@ class Scenario:
                 raise ScenarioError("%s: seed source %s is not a file" % (path, source))
             out[target] = host
         return out
+
+    def _needs(self, path, needs):
+        """The checked list `app.needs`."""
+        if not self.manifest:
+            raise ScenarioError("%s: needs needs a manifest app" % path)
+        if not (isinstance(needs, list) and needs and all(isinstance(n, str) for n in needs)):
+            raise ScenarioError("%s: needs must be a list of files of the app" % path)
+        try:
+            return [appfiles.check_path(n) for n in needs]
+        except ValueError as e:
+            raise ScenarioError("%s: needs: %s" % (path, e)) from e
+
+    def missing_needs(self):
+        """The files of `needs` that this installation of the app lacks."""
+        return [n for n in self.needs if not appfiles.locate(self.app_host_dir(), n)]
 
     def seed_into(self, app_dir):
         """Put the seeded files into the private copy `app_dir`."""
@@ -411,6 +431,9 @@ class Scenario:
         if sp and os.path.exists(sp):
             with open(sp, "rb") as f:
                 h.update(f.read())
+        if self.manifest:
+            for rel, st in appfiles.listing(self.app_host_dir()):
+                h.update(("%s\0%d\0%d\0" % (rel, st.st_size, st.st_mtime_ns)).encode("utf-8", "surrogateescape"))
         for f in self.prefs_files():
             h.update(f.encode())
             with open(os.path.join(self.prefs_dir(), f), "rb") as pf:

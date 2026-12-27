@@ -33,7 +33,8 @@ A golden may be quarantined only by a phase whose objective is equivalence:
 `"disabled": {"phase": N, "reason": "..."}` (CTest marks it DISABLED; the
 lint checks that the phase exists in roadmap.md).
 
-Exit codes of `golden`: 0 pass, 1 regression, 77 skipped (app not installed).
+Exit codes of `golden`: 0 pass, 1 regression, 77 skipped (app, or a file
+of it that the scenario needs, not installed).
 """
 
 import datetime
@@ -223,6 +224,9 @@ def check(gdir, build=None, keep=None):
     scn = Scenario(os.path.join(gdir, "scenario.yaml"))
     if scn.manifest and not os.path.isdir(scn.app_host_dir()):
         print("SKIP %s: %s not installed (LXA_APPS=%s)" % (scn.name, scn.manifest["dir"], APPS_DIR))
+        return 77
+    if scn.missing_needs():
+        print("SKIP %s: %s is installed without %s" % (scn.name, scn.manifest["dir"], ", ".join(scn.missing_needs())))
         return 77
     if scn.lxa_fonts_dir() and not os.path.isdir(scn.lxa_fonts_dir()):
         print("SKIP %s: reference fonts %s not built" % (scn.name, scn.lxa_fonts_dir()))

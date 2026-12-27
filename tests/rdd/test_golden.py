@@ -1,16 +1,19 @@
 """Phase 215: golden promotion and the ratchet check."""
+import contextlib
+import io
 import json
 import os
 import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from rdd import appfiles, compare, golden  # noqa: E402
+from rdd import appfiles, compare, golden, scenario  # noqa: E402
 from test_compare import make_bundle  # noqa: E402
 
 PENS_REF = bytes([0] * 512)
@@ -53,6 +56,22 @@ class Golden(unittest.TestCase):
         self.assertEqual([(k["field"], k["lxa"], k["phase"]) for k in e["known_tree_diffs"]],
                          [("wbor", [4, 11, 4, 2], 223)])
         self.assertTrue(os.path.exists(os.path.join(self.gdir, "ref", "startup", "screen.png")))
+
+    def test_a_golden_whose_app_lacks_files_is_skipped(self):
+        apps, meta = os.path.join(self.d, "apps"), os.path.join(self.d, "meta")
+        for d in (os.path.join(apps, "a"), meta, os.path.join(self.d, "g")):
+            os.makedirs(d)
+        with open(os.path.join(meta, "a.json"), "w") as f:
+            json.dump({"dir": "a", "executable": "a"}, f)
+        gdir = os.path.join(self.d, "g")
+        shutil.copy(os.path.join(self.gdir, "golden.json"), gdir)
+        with open(os.path.join(gdir, "scenario.yaml"), "w") as f:
+            f.write("name: s\napp: {manifest: a, needs: [Fonts/x]}\nsteps: [launch]\n")
+        out = io.StringIO()
+        with mock.patch.object(scenario, "APPS_META", meta), mock.patch.object(scenario, "APPS_DIR", apps), \
+                contextlib.redirect_stdout(out):
+            self.assertEqual(golden.check(gdir), 77)
+        self.assertIn("Fonts/x", out.getvalue())
 
     def test_same_lxa_passes(self):
         self.assertEqual(self.eval_lxa(self.lxa), ([], []))
