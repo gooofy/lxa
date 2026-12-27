@@ -1,13 +1,14 @@
 {
  "app": "SysInfo",
  "disabled": null,
- "lxa_version": "0.13.0",
- "promoted": "2026-11-07",
+ "lxa_version": "0.15.0",
+ "promoted": "2026-12-27",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "sysinfo-gadgets",
  "snapshots": {
   "boards": {
+   "known_file_diffs": [],
    "known_tree_diffs": [
     {
      "field": "count",
@@ -210,11 +211,12 @@
      "where": "screen[0]/window[1]"
     }
    ],
-   "pixel_budget": 57070,
+   "pixel_budget": 57657,
    "pixel_phase": 284,
    "stdout_known_diff": null
   },
   "libraries": {
+   "known_file_diffs": [],
    "known_tree_diffs": [
     {
      "field": "flags",
@@ -225,11 +227,12 @@
      "where": "screen[0]/window[0]"
     }
    ],
-   "pixel_budget": 5810,
+   "pixel_budget": 4558,
    "pixel_phase": 284,
    "stdout_known_diff": null
   },
   "memory": {
+   "known_file_diffs": [],
    "known_tree_diffs": [
     {
      "field": "count",
@@ -448,13 +451,14 @@
      "where": "screen[0]/window[1]"
     }
    ],
-   "pixel_budget": 60542,
+   "pixel_budget": 61119,
    "pixel_phase": 284,
    "stdout_known_diff": null
   },
   "startup": {
+   "known_file_diffs": [],
    "known_tree_diffs": [],
-   "pixel_budget": 4581,
+   "pixel_budget": 3227,
    "pixel_phase": 284,
    "stdout_known_diff": null
   }

@@ -1,0 +1,9 @@
+as opened
+  window: the window's, layer same, pens -1 0 -1, mode 1, mask 0xff, line 0xffff, area 0 none, font 8, style 0, spacing 0, at 0,0
+  GM_RENDER: another, layer same, pens 1 0 -1, mode 0, mask 0xff, line 0xffff, area 0 none, font 8, style 0, spacing 0
+  ObtainGIRPort: another, layer same, pens 1 0 -1, mode 0, mask 0xff, line 0xffff, area 0 none, font 8, style 0, spacing 0
+changed
+  window: the window's, layer same, pens 2 3 1, mode 2, mask 0x01, line 0x3333, area 1 set, font 9, style 2, spacing 2, at 7,9
+  GM_RENDER: another, layer same, pens 1 0 -1, mode 0, mask 0xff, line 0xffff, area 0 none, font 8, style 0, spacing 0
+  ObtainGIRPort: another, layer same, pens 1 0 -1, mode 0, mask 0xff, line 0xffff, area 0 none, font 8, style 0, spacing 0
+  window: the window's, layer same, pens 2 3 1, mode 2, mask 0x01, line 0x3333, area 1 set, font 9, style 2, spacing 2, at 7,9

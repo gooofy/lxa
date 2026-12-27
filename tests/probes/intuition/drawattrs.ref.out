@@ -1,0 +1,95 @@
+parts: image, border and text, string, prop, old prop, border prop, border image, frame and the rest
+plain window
+COMPLEMENT
+  RefreshWindowFrame: = = = = = = = =
+  RefreshGList: = = = = = = = =
+  deactivated: = = = = = = = =
+  activated: = = = = = = = =
+INVERSVID
+  RefreshWindowFrame: = = = = = = = =
+  RefreshGList: = = = = = = = =
+  deactivated: = = = = = = = =
+  activated: = = = = = = = =
+area pattern
+  RefreshWindowFrame: = = = = = = = =
+  RefreshGList: = = = = = = = =
+  deactivated: = = = = = = = =
+  activated: = = = = = = = =
+line pattern
+  RefreshWindowFrame: = = = = = = = =
+  RefreshGList: = = = = = = = =
+  deactivated: = = = = = = = =
+  activated: = = = = = = = =
+mask 1
+  RefreshWindowFrame: = = = = = = = =
+  RefreshGList: = = = = = = = =
+  deactivated: = = = = = = = =
+  activated: = = = = = = = =
+pens and outline
+  RefreshWindowFrame: = = = = = = = =
+  RefreshGList: = = = = = = = =
+  deactivated: = = = = = = = =
+  activated: = = = = = = = =
+topaz 9
+  RefreshWindowFrame: = = = = = = = =
+  RefreshGList: = = = = = = = =
+  deactivated: = = = = = = = =
+  activated: = = = = = = = =
+bold and underlined
+  RefreshWindowFrame: = = = = = = = =
+  RefreshGList: = = = = = = = =
+  deactivated: = = = = = = = =
+  activated: = = = = = = = =
+spacing
+  RefreshWindowFrame: = = = = = = = =
+  RefreshGList: = = = = = = = =
+  deactivated: = = = = = = = =
+  activated: = = = = = = = =
+GimmeZeroZero window
+COMPLEMENT
+  RefreshWindowFrame: = = = = = = = =
+  RefreshGList: = = = = = = = =
+  deactivated: = = = = = = = =
+  activated: = = = = = = = =
+INVERSVID
+  RefreshWindowFrame: = = = = = = = =
+  RefreshGList: = = = = = = = =
+  deactivated: = = = = = = = =
+  activated: = = = = = = = =
+area pattern
+  RefreshWindowFrame: = = = = = = = =
+  RefreshGList: = = = = = = = =
+  deactivated: = = = = = = = =
+  activated: = = = = = = = =
+line pattern
+  RefreshWindowFrame: = = = = = = = =
+  RefreshGList: = = = = = = = =
+  deactivated: = = = = = = = =
+  activated: = = = = = = = =
+mask 1
+  RefreshWindowFrame: = = = = = = = =
+  RefreshGList: = = = = = = = =
+  deactivated: = = = = = = = =
+  activated: = = = = = = = =
+pens and outline
+  RefreshWindowFrame: = = = = = = = =
+  RefreshGList: = = = = = = = =
+  deactivated: = = = = = = = =
+  activated: = = = = = = = =
+topaz 9
+  RefreshWindowFrame: = = = = = = = =
+  RefreshGList: = = = = = = = =
+  deactivated: = = = = = = = =
+  activated: = = = = = = = =
+bold and underlined
+  RefreshWindowFrame: = = = = = = = =
+  RefreshGList: = = = = = = = =
+  deactivated: = = = = = = = =
+  activated: = = = = = = = =
+spacing
+  RefreshWindowFrame: = = = = = = = =
+  RefreshGList: = = = = = = = =
+  deactivated: = = = = = = = =
+  activated: = = = = = = = =
+a screen in topaz 9
+  RefreshGList: = 78 113 = = = = =

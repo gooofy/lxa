@@ -1,0 +1,66 @@
+gadgets: before, the one, two after it
+old look
+  ModifyProp, never drawn: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 2+6 flags 0x0005
+  ModifyProp: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 17+12 flags 0x0005
+  ModifyProp: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 25+12 flags 0x0005
+  ModifyProp: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 25+12 flags 0x0005
+  ModifyProp: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 16+24 flags 0x0005
+  ModifyProp: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 0+46 flags 0x0005
+  ModifyProp: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 10+4 flags 0x0005
+  NewModifyProp: -, 96 in 4,12-9,30, -, -; knob 17+12 flags 0x0005
+  NewModifyProp: -, 120 in 4,19-9,38, -, -; knob 25+12 flags 0x0005
+  NewModifyProp: -, -, -, -; knob 25+12 flags 0x0005
+  NewModifyProp: -, 144 in 4,18-9,41, -, -; knob 16+24 flags 0x0005
+  NewModifyProp: -, 276 in 4,2-9,47, -, -; knob 0+46 flags 0x0005
+  NewModifyProp: -, 276 in 4,2-9,47, -, -; knob 10+4 flags 0x0005
+  NewModifyProp of 2: -, 700 in 0,0-13,49, 700 in 0,0-13,49, -; knob 5+6 flags 0x0005
+  NewModifyProp of 0: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 8+12 flags 0x0005
+  NewModifyProp of all: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 12+12 flags 0x0005
+  ModifyProp, other flags: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 12+12 flags 0x0007
+  RefreshGList of 0: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 12+12 flags 0x0007
+new look
+  ModifyProp, never drawn: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 2+7 flags 0x0015
+  ModifyProp: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 17+13 flags 0x0015
+  ModifyProp: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 26+13 flags 0x0015
+  ModifyProp: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 26+13 flags 0x0015
+  ModifyProp: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 17+25 flags 0x0015
+  ModifyProp: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 0+48 flags 0x0015
+  ModifyProp: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 11+4 flags 0x0015
+  NewModifyProp: -, 204 in 1,12-12,30, -, -; knob 17+13 flags 0x0015
+  NewModifyProp: -, 264 in 1,18-12,39, -, -; knob 26+13 flags 0x0015
+  NewModifyProp: -, -, -, -; knob 26+13 flags 0x0015
+  NewModifyProp: -, 300 in 1,18-12,42, -, -; knob 17+25 flags 0x0015
+  NewModifyProp: -, 576 in 1,1-12,48, -, -; knob 0+48 flags 0x0015
+  NewModifyProp: -, 576 in 1,1-12,48, -, -; knob 11+4 flags 0x0015
+  NewModifyProp of 2: -, 700 in 0,0-13,49, 700 in 0,0-13,49, -; knob 5+7 flags 0x0015
+  NewModifyProp of 0: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 8+13 flags 0x0015
+  NewModifyProp of all: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 13+13 flags 0x0015
+  ModifyProp, other flags: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 13+13 flags 0x0017
+  RefreshGList of 0: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 13+13 flags 0x0017
+new look, borderless
+  ModifyProp, never drawn: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 2+7 flags 0x001d
+  ModifyProp: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 18+13 flags 0x001d
+  ModifyProp: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 27+13 flags 0x001d
+  ModifyProp: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 27+13 flags 0x001d
+  ModifyProp: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 18+26 flags 0x001d
+  ModifyProp: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 0+50 flags 0x001d
+  ModifyProp: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 11+4 flags 0x001d
+  NewModifyProp: -, 238 in 0,11-13,30, -, -; knob 18+13 flags 0x001d
+  NewModifyProp: -, 308 in 0,18-13,39, -, -; knob 27+13 flags 0x001d
+  NewModifyProp: -, -, -, -; knob 27+13 flags 0x001d
+  NewModifyProp: -, 364 in 0,18-13,43, -, -; knob 18+26 flags 0x001d
+  NewModifyProp: -, 700 in 0,0-13,49, -, -; knob 0+50 flags 0x001d
+  NewModifyProp: -, 700 in 0,0-13,49, -, -; knob 11+4 flags 0x001d
+  NewModifyProp of 2: -, 700 in 0,0-13,49, 700 in 0,0-13,49, -; knob 5+7 flags 0x001d
+  NewModifyProp of 0: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 9+13 flags 0x001d
+  NewModifyProp of all: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 13+13 flags 0x001d
+  ModifyProp, other flags: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 13+13 flags 0x001f
+  RefreshGList of 0: -, 700 in 0,0-13,49, 700 in 0,0-13,49, 700 in 0,0-13,49; knob 13+13 flags 0x001f
+ModifyProp, flags 0x0000: 0x0000->0x0000 0x0005->0x0005 0x0002->0x0002 0x0010->0x0000 0x0008->0x0008 0x00e0->0x00e0 0x0100->0x0100 0xfe00->0xfe00 0xffff->0xffef
+ModifyProp, flags 0x0015: 0x0000->0x0010 0x0005->0x0015 0x0002->0x0012 0x0010->0x0010 0x0008->0x0018 0x00e0->0x00f0 0x0100->0x0110 0xfe00->0xfe10 0xffff->0xffff
+ModifyProp, flags 0xfeff: 0x0000->0x0010 0x0005->0x0015 0x0002->0x0012 0x0010->0x0010 0x0008->0x0018 0x00e0->0x00f0 0x0100->0x0110 0xfe00->0xfe10 0xffff->0xffff
+ModifyProp, flags 0x0105: 0x0000->0x0000 0x0005->0x0005 0x0002->0x0002 0x0010->0x0000 0x0008->0x0008 0x00e0->0x00e0 0x0100->0x0100 0xfe00->0xfe00 0xffff->0xffef
+NewModifyProp, flags 0x0000: 0x0000->0x0000 0x0005->0x0005 0x0002->0x0002 0x0010->0x0000 0x0008->0x0008 0x00e0->0x00e0 0x0100->0x0100 0xfe00->0xfe00 0xffff->0xffef
+NewModifyProp, flags 0x0015: 0x0000->0x0010 0x0005->0x0015 0x0002->0x0012 0x0010->0x0010 0x0008->0x0018 0x00e0->0x00f0 0x0100->0x0110 0xfe00->0xfe10 0xffff->0xffff
+NewModifyProp, flags 0xfeff: 0x0000->0x0010 0x0005->0x0015 0x0002->0x0012 0x0010->0x0010 0x0008->0x0018 0x00e0->0x00f0 0x0100->0x0110 0xfe00->0xfe10 0xffff->0xffff
+NewModifyProp, flags 0x0105: 0x0000->0x0000 0x0005->0x0005 0x0002->0x0002 0x0010->0x0000 0x0008->0x0008 0x00e0->0x00e0 0x0100->0x0100 0xfe00->0xfe00 0xffff->0xffef

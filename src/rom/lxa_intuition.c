@@ -1717,7 +1717,11 @@ extern VOID _gadtools_SnapSlider(register struct Gadget *gad __asm("a0"));
 /* Forward declarations for gadget rendering helpers */
 static void _complement_gadget_area(struct Window *window, struct Requester *req, struct Gadget *gad);
 static void _render_gadget(struct Window *window, struct Requester *req, struct Gadget *gad);
-static void _render_gadget_ex(struct Window *window, struct Requester *req, struct Gadget *gad, BOOL image);
+/* what of a gadget is drawn: all of it, all but its GFLG_GADGIMAGE imagery, or
+ * only the knob, where it was and where it is */
+enum { GADGET_ALL, GADGET_NO_IMAGE, GADGET_KNOB };
+static void _render_gadget_ex(struct Window *window, struct Requester *req, struct Gadget *gad, UBYTE what);
+static void _own_rastport(struct RastPort *own, const struct RastPort *rp, struct TextFont *font);
 static void _render_window_user_gadgets(struct Window *window);
 static void _free_window_sys_gadgets(struct Window *window);
 static BOOL _is_sys_gadget(const struct Gadget *gad);
@@ -6784,10 +6788,10 @@ static void _damage_sized_window(struct Window *window, WORD dx, WORD dy)
         rp = (gad->GadgetType & (GTYP_GZZGADGET | GTYP_SYSGADGET)) ? frame : window->RPort;
         if (old_width > 0 && old_height > 0)
         {
-            struct RastPort own = *rp;
+            struct RastPort own;
 
+            _own_rastport(&own, rp, NULL);
             SetAPen(&own, 0);
-            SetDrMd(&own, JAM2);
             RectFill(&own, old_left, old_top, old_left + old_width - 1, old_top + old_height - 1);
         }
         _damage_box(rp, old_left, old_top, old_width, old_height);
@@ -6811,7 +6815,7 @@ static void _clear_resized_window_exposed_areas(struct Window *window,
                                                 WORD old_width,
                                                 WORD old_height)
 {
-    struct RastPort *rp;
+    struct RastPort *rp, own;
     WORD old_inner_right;
     WORD new_inner_right;
     WORD old_inner_bottom;
@@ -6825,7 +6829,8 @@ static void _clear_resized_window_exposed_areas(struct Window *window,
     if (window->Flags & WFLG_GIMMEZEROZERO)
         return;
 
-    rp = window->RPort;
+    _own_rastport(&own, window->RPort, NULL);
+    rp = &own;
     SetAPen(rp, 0);
 
     old_inner_right = old_width - window->BorderRight - 1;
@@ -8773,7 +8778,7 @@ static VOID _string_gadget_leave(struct Window *window, struct Gadget *gad)
     _string_update_longint(gad);
     /* the cursor goes; its image is not drawn again (AmigaOS 3.1, probe
      * intuition/imagestate) */
-    _render_gadget_ex(window, NULL, gad, FALSE);
+    _render_gadget_ex(window, NULL, gad, GADGET_NO_IMAGE);
 }
 
 static struct StringExtend *_string_extend(const struct Gadget *gad)
@@ -10046,15 +10051,26 @@ VOID _intuition_ReplyIntuiMsg(struct IntuiMessage *imsg)
     }
 }
 
-/*
- * ModifyProp - Modify proportional gadget properties
- *
- * This function updates the values of a proportional gadget and optionally
- * refreshes its visual appearance. Used for scrollbars and sliders.
- *
- * Current implementation is a stub that updates the PropInfo structure
- * but doesn't refresh the visual.
- */
+/* the look stays the gadget's own, whatever flags say (AmigaOS 3.1, probe
+ * intuition/modifyprop; SysInfo's scroll bar) */
+static BOOL _set_prop(struct Gadget *gadget, UWORD flags, UWORD horizPot, UWORD vertPot, UWORD horizBody,
+                      UWORD vertBody)
+{
+    struct PropInfo *pi;
+
+    if (!gadget || (gadget->GadgetType & GTYP_GTYPEMASK) != GTYP_PROPGADGET || !gadget->SpecialInfo)
+        return FALSE;
+    pi = (struct PropInfo *)gadget->SpecialInfo;
+    pi->Flags = (flags & ~PROPNEWLOOK) | (pi->Flags & PROPNEWLOOK);
+    pi->HorizPot = horizPot;
+    pi->VertPot = vertPot;
+    pi->HorizBody = horizBody;
+    pi->VertBody = vertBody;
+    return TRUE;
+}
+
+/* it redraws the gadget and all that follow it in the list (AmigaOS 3.1, probe
+ * intuition/modifyprop) */
 VOID _intuition_ModifyProp ( register struct IntuitionBase * IntuitionBase __asm("a6"),
                                                         register struct Gadget * gadget __asm("a0"),
                                                         register struct Window * window __asm("a1"),
@@ -10065,36 +10081,11 @@ VOID _intuition_ModifyProp ( register struct IntuitionBase * IntuitionBase __asm
                                                         register UWORD horizBody __asm("d3"),
                                                         register UWORD vertBody __asm("d4"))
 {
-    LXA_UNIMPLEMENTED("intuition", "ModifyProp", "partial: updates PropInfo but does not re-render the gadget (Phase 256)");
-
     DPRINTF (LOG_DEBUG, "_intuition: ModifyProp() called, gadget=0x%08lx window=0x%08lx\n",
              (ULONG)gadget, (ULONG)window);
 
-    if (!gadget)
-        return;
-
-    /* Check if this is a proportional gadget */
-    if ((gadget->GadgetType & GTYP_GTYPEMASK) != GTYP_PROPGADGET) {
-        DPRINTF (LOG_WARNING, "_intuition: ModifyProp() called on non-prop gadget\n");
-        return;
-    }
-
-    /* Get the PropInfo structure from the gadget */
-    struct PropInfo *pi = (struct PropInfo *)gadget->SpecialInfo;
-    if (!pi)
-        return;
-
-    /* Update the PropInfo fields */
-    pi->Flags = flags;
-    pi->HorizPot = horizPot;
-    pi->VertPot = vertPot;
-    pi->HorizBody = horizBody;
-    pi->VertBody = vertBody;
-
-    DPRINTF (LOG_DEBUG, "_intuition: ModifyProp() updated: HorizPot=%u VertPot=%u HorizBody=%u VertBody=%u\n",
-             horizPot, vertPot, horizBody, vertBody);
-
-    /* TODO: Refresh the gadget visual (requires gadget rendering) */
+    if (_set_prop(gadget, flags, horizPot, vertPot, horizBody, vertBody))
+        _intuition_RefreshGList(IntuitionBase, gadget, window, requester, -1);
 }
 
 VOID _intuition_MoveScreen ( register struct IntuitionBase * IntuitionBase __asm("a6"),
@@ -11240,9 +11231,26 @@ static ULONG _window_image_state(struct Window *window, struct Gadget *gad)
     return active ? IDS_NORMAL : IDS_INACTIVENORMAL;
 }
 
+/*
+ * Intuition draws frames and gadgets with a RastPort of its own, in the screen's
+ * font: whatever draw mode, pattern, mask, pens or font the program left in the
+ * window's RastPorts neither shows nor changes (AmigaOS 3.1, probes
+ * intuition/drawattrs and gadgetrport).
+ */
+static void _own_rastport(struct RastPort *own, const struct RastPort *rp, struct TextFont *font)
+{
+    InitRastPort(own);
+    own->Layer = rp->Layer;
+    own->BitMap = rp->BitMap;
+    if (font)
+        SetFont(own, font);
+    SetAPen(own, 1);
+    SetDrMd(own, JAM1);
+}
+
 static void _render_sys_gadget(struct Window *window, struct Gadget *gad)
 {
-    struct RastPort *rp;
+    struct RastPort *rp, own;
     LONG x, y, w, h;
     struct Image *im;
 
@@ -11251,6 +11259,8 @@ static void _render_sys_gadget(struct Window *window, struct Gadget *gad)
     rp = window->BorderRPort ? window->BorderRPort : window->RPort;
     if (!rp)
         return;
+    _own_rastport(&own, rp, window->IFont);
+    rp = &own;
     im = (struct Image *)gad->GadgetRender;
     _calculate_gadget_box(window, NULL, gad, &x, &y, &w, &h);
     {
@@ -11273,40 +11283,7 @@ static void _render_sys_gadget(struct Window *window, struct Gadget *gad)
     }
 }
 
-static void _render_window_frame_impl(struct Window *window, UBYTE what);
 static void _render_window_user_gadgets_ex(struct Window *window, UBYTE which);
-
-/*
- * Intuition renders the frame without leaving traces in the window's
- * RastPort: on AmigaOS 3.1 a window's RPort keeps its InitRastPort()
- * attributes (FgPen -1, BgPen 0, JAM2) - verified in Phase 220.
- */
-static void _render_window_frame_ex(struct Window *window, UBYTE what)
-{
-    struct RastPort *rp = window ? (window->BorderRPort ? window->BorderRPort : window->RPort) : NULL;
-    UBYTE fg, bg, ol, dm;
-    WORD cp_x, cp_y;
-
-    if (!rp)
-    {
-        _render_window_frame_impl(window, what);
-        return;
-    }
-
-    fg = rp->FgPen;
-    bg = rp->BgPen;
-    ol = rp->AOlPen;
-    dm = rp->DrawMode;
-    cp_x = rp->cp_x;
-    cp_y = rp->cp_y;
-    _render_window_frame_impl(window, what);
-    SetAPen(rp, fg);
-    SetBPen(rp, bg);
-    rp->AOlPen = ol;    /* not SetOPen(): that also sets AREAOUTLINE */
-    SetDrMd(rp, dm);
-    rp->cp_x = cp_x;    /* moved by the title's Text() (probe console/rpattrs) */
-    rp->cp_y = cp_y;
-}
 
 static void _render_window_frame(struct Window *window)
 {
@@ -11342,9 +11319,9 @@ static void _title_bar_space(struct Window *window, WORD *left, WORD *right)
 }
 
 /*
- * Draw the title.  again: a new one over the old one, whose place is cleared
- * as wide as it was drawn (AmigaOS 3.1, probe intuition/gadredraw; the old
- * string may be gone).
+ * Draw the title with rp, a RastPort of Intuition's.  again: a new one over the
+ * old one, whose place is cleared as wide as it was drawn (AmigaOS 3.1, probe
+ * intuition/gadredraw; the old string may be gone).
  */
 static void _draw_window_title(struct Window *window, struct RastPort *rp, WORD title_left, WORD title_right,
                                BOOL again)
@@ -11359,14 +11336,9 @@ static void _draw_window_title(struct Window *window, struct RastPort *rp, WORD 
     WORD tx = (title_left > 1) ? title_left + gap : 4;
     WORD avail = title_right - tx - 1;
     WORD fit = 0, pixels = 0;
-    /* the title is in the screen font (window->IFont), which may
-     * differ from the window's own font (Phase 236) */
-    struct TextFont *rpfont = rp->Font;
 
     if (window->BorderTop <= 0)
         return;
-    if (window->IFont && window->IFont != rpfont)
-        SetFont(rp, window->IFont);
     if (window->Title && avail > 0)
         fit = lxa_text_fit(rp, (STRPTR)window->Title, strlen((const char *)window->Title), avail);
     if (fit > 0)
@@ -11396,8 +11368,6 @@ static void _draw_window_title(struct Window *window, struct RastPort *rp, WORD 
         Move(rp, tx, 1 + rp->TxBaseline);
         Text(rp, (STRPTR)window->Title, fit);
     }
-    if (rpfont && rp->Font != rpfont)
-        SetFont(rp, rpfont);
 }
 
 /* the title only, and the gadgets in the title bar */
@@ -11409,28 +11379,29 @@ static void _render_window_title(struct Window *window)
     if (!rp)
         return;
     {
-        struct RastPort own = *rp;
+        struct RastPort own;
 
+        _own_rastport(&own, rp, window->IFont);
         _title_bar_space(window, &left, &right);
         _draw_window_title(window, &own, left, right, TRUE);
     }
     _render_window_user_gadgets_ex(window, LXA_GADGETS_TOP);
 }
 
-static void _render_window_frame_impl(struct Window *window, UBYTE what)
+static void _render_window_frame_ex(struct Window *window, UBYTE what)
 {
-    struct RastPort *rp;
+    struct RastPort *rp, own;
     const UWORD *pens;
     struct Gadget *gad;
     BOOL active;
     WORD W, H, bl, bt, br, bb;
     WORD title_left, title_right;
     UWORD fill;
-    UBYTE oldpen, olddm;
 
     if (!window || (!window->RPort && !window->BorderRPort))
         return;
-    rp = window->BorderRPort ? window->BorderRPort : window->RPort;
+    _own_rastport(&own, window->BorderRPort ? window->BorderRPort : window->RPort, window->IFont);
+    rp = &own;
     pens = _intuition_screen_pens(window->WScreen);
     active = (window->Flags & WFLG_WINDOWACTIVE) != 0;
     fill = active ? pens[FILLPEN] : pens[BACKGROUNDPEN];
@@ -11440,8 +11411,6 @@ static void _render_window_frame_impl(struct Window *window, UBYTE what)
     bt = window->BorderTop;
     br = window->BorderRight;
     bb = window->BorderBottom;
-    oldpen = rp->FgPen;
-    olddm = rp->DrawMode;
 
     _title_bar_space(window, &title_left, &title_right);
 
@@ -11494,16 +11463,13 @@ static void _render_window_frame_impl(struct Window *window, UBYTE what)
             _render_sys_gadget(window, gad);
     }
 
-    SetAPen(rp, oldpen);
-    SetDrMd(rp, olddm);
-
     /* Render user gadgets after the frame/system gadgets. */
     _render_window_user_gadgets_ex(window, what);
 }
 
 /*
- * Render n gadgets starting at first, last one first: AmigaOS 3.1 draws a
- * gadget list back to front, so the first gadget ends up on top
+ * Render n gadgets starting at first (0 or -1: all), last one first: AmigaOS
+ * 3.1 draws a gadget list back to front, so the first gadget ends up on top
  * (tests/probes/intuition/gadinfo).  which: LXA_GADGETS_...; sys_too:
  * system gadgets are drawn as well.
  */
@@ -11525,7 +11491,7 @@ static void _render_gadget_range_reverse(struct Window *window, struct Requester
     WORD count = 0, i, k;
     struct Gadget *gad;
 
-    for (gad = first; gad && (n == -1 || count < n); gad = gad->NextGadget)
+    for (gad = first; gad && (n <= 0 || count < n); gad = gad->NextGadget)
         count++;
     for (i = count - 1; i >= 0; i--)
     {
@@ -13676,15 +13642,16 @@ LONG _intuition_GetScreenData ( register struct IntuitionBase * IntuitionBase __
  * around it complemented.  Twice is none, on AmigaOS 3.1 too: a gadget whose
  * imagery does not cover its box loses it with every second refresh (probe
  * intuition/gadhigh).  GFLG_GADGHIMAGE is imagery, see _render_gadget(). */
-static void _draw_highlight(struct RastPort *window_rp, const struct Gadget *gad,
+static void _draw_highlight(const struct RastPort *window_rp, const struct Gadget *gad,
                             LONG left, LONG top, LONG width, LONG height)
 {
-    struct RastPort own = *window_rp, *rp = &own;       /* the program's pens stay */
+    struct RastPort own, *rp = &own;
     LONG right = left + width - 1, bottom = top + height - 1;
     UWORD how = gad->Flags & GFLG_GADGHIGHBITS;
 
     if (width <= 0 || height <= 0)
         return;
+    _own_rastport(rp, window_rp, NULL);
     SetDrMd(rp, COMPLEMENT);
     SetAPen(rp, 0xFF);  /* all planes */
     if (how == GFLG_GADGHCOMP)
@@ -13742,12 +13709,13 @@ static void _render_gadget(struct Window *window, struct Requester *req, struct 
 {
     /* a string gadget that is active keeps its image as it is (AmigaOS 3.1,
      * probe intuition/imagestate) */
-    _render_gadget_ex(window, req, gad, !gad || !(gad->Flags & GFLG_SELECTED) ||
-                                        (gad->GadgetType & GTYP_GTYPEMASK) != GTYP_STRGADGET);
+    _render_gadget_ex(window, req, gad, gad && (gad->Flags & GFLG_SELECTED) &&
+                                        (gad->GadgetType & GTYP_GTYPEMASK) == GTYP_STRGADGET ?
+                                        GADGET_NO_IMAGE : GADGET_ALL);
 }
 
-/* Helper to render a single gadget; image: its GFLG_GADGIMAGE imagery too */
-static void _render_gadget_ex(struct Window *window, struct Requester *req, struct Gadget *gad, BOOL image)
+/* Helper to render a single gadget; what: GADGET_... */
+static void _render_gadget_ex(struct Window *window, struct Requester *req, struct Gadget *gad, UBYTE what)
 {
     struct RastPort *rp, own;
     LONG left, top, width, height;
@@ -13798,6 +13766,11 @@ static void _render_gadget_ex(struct Window *window, struct Requester *req, stru
             struct gpRender gpr;
             gpr.MethodID = GM_RENDER;
             gpr.gpr_GInfo = &gi;
+            if (brp)
+            {
+                _own_rastport(&own, brp, window->IFont);
+                brp = &own;
+            }
             gpr.gpr_RPort = brp;
             gpr.gpr_Redraw = GREDRAW_REDRAW;
 
@@ -13833,9 +13806,7 @@ static void _render_gadget_ex(struct Window *window, struct Requester *req, stru
         top -= rt;
     }
 
-    /* with a RastPort of its own: input.device's task draws too, while the
-     * program may be between SetAPen() and Text() */
-    own = *rp;
+    _own_rastport(&own, rp, window->IFont);
     rp = &own;
 
     /* GadTools draws its own gadgets (frames, labels, images) */
@@ -13872,7 +13843,7 @@ static void _render_gadget_ex(struct Window *window, struct Requester *req, stru
     }
     else if (gad->Flags & GFLG_GADGIMAGE)
     {
-        if (render && image)
+        if (render && what == GADGET_ALL)
         {
             struct DrawInfo *dri = _intuition_GetScreenDrawInfo(IntuitionBase, window->WScreen);
 
@@ -14065,7 +14036,7 @@ static void _render_gadget_ex(struct Window *window, struct Requester *req, stru
     }
 
     /* in the texts' own fonts (probe intuition/imagestate) */
-    if (gad->GadgetText)
+    if (gad->GadgetText && what != GADGET_KNOB)
         _intuition_PrintIText(IntuitionBase, rp, gad->GadgetText, left, top);
 
     /* Proportional gadget: container and knob as AmigaOS 3.1 draws them
@@ -14122,7 +14093,17 @@ static void _render_gadget_ex(struct Window *window, struct Requester *req, stru
         pi->TopBorder = (UWORD)pl.tb;
 
         SetDrMd(rp, JAM2);
-        if (!borderless)
+        if (what == GADGET_KNOB)
+        {
+            /* the container where the knob was; its Image still says where */
+            const struct Image *old = (const struct Image *)gad->GadgetRender;
+
+            x0 += pl.lb + old->LeftEdge;
+            y0 += pl.tb + old->TopEdge;
+            x1 = x0 + old->Width - 1;
+            y1 = y0 + old->Height - 1;
+        }
+        else if (!borderless)
         {
             SetAPen(rp, newlook ? frame : block);
             RectFill(rp, x0, y0, x1, y1);
@@ -14645,6 +14626,8 @@ LONG _intuition_ActivateGadget ( register struct IntuitionBase * IntuitionBase _
     return TRUE;
 }
 
+/* a single gadget that is drawn already: only its knob, where it was and where it
+ * is, and nothing when it stays there (AmigaOS 3.1, probe intuition/modifyprop) */
 VOID _intuition_NewModifyProp ( register struct IntuitionBase * IntuitionBase __asm("a6"),
                                                         register struct Gadget * gadget __asm("a0"),
                                                         register struct Window * window __asm("a1"),
@@ -14656,14 +14639,32 @@ VOID _intuition_NewModifyProp ( register struct IntuitionBase * IntuitionBase __
                                                         register UWORD vertBody __asm("d4"),
                                                         register WORD numGad __asm("d5"))
 {
+    struct PropInfo *pi;
+    UWORD old_flags;
+
     DPRINTF (LOG_DEBUG, "_intuition: NewModifyProp() gadget=0x%08lx window=0x%08lx req=0x%08lx numGad=%d\n",
              (ULONG)gadget, (ULONG)window, (ULONG)requester, (int)numGad);
 
-    _intuition_ModifyProp(IntuitionBase, gadget, window, requester,
-                          flags, horizPot, vertPot, horizBody, vertBody);
+    pi = gadget ? (struct PropInfo *)gadget->SpecialInfo : NULL;
+    old_flags = pi ? pi->Flags : 0;
+    if (!_set_prop(gadget, flags, horizPot, vertPot, horizBody, vertBody))
+        return;
+    if (numGad == 1 && window && (pi->Flags & AUTOKNOB) && pi->Flags == old_flags && gadget->GadgetRender)
+    {
+        const struct Image *knob = (const struct Image *)gadget->GadgetRender;
+        struct PropLayout pl;
+        LONG left, top, width, height;
 
-    if (window && gadget)
-        _intuition_RefreshGList(IntuitionBase, gadget, window, requester, numGad);
+        _calculate_gadget_box(window, requester, gadget, &left, &top, &width, &height);
+        _prop_layout(pi, (WORD)width, (WORD)height, &pl);
+        if (knob->Width > 0 && pi->CWidth == width && pi->CHeight == height)
+        {
+            if (knob->LeftEdge != pl.kx || knob->TopEdge != pl.ky || knob->Width != pl.kw || knob->Height != pl.kh)
+                _render_gadget_ex(window, requester, gadget, GADGET_KNOB);
+            return;
+        }
+    }
+    _intuition_RefreshGList(IntuitionBase, gadget, window, requester, numGad);
 }
 
 LONG _intuition_QueryOverscan ( register struct IntuitionBase * IntuitionBase __asm("a6"),
@@ -15096,7 +15097,7 @@ UWORD _intuition_PubScreenStatus ( register struct IntuitionBase * IntuitionBase
     return PSNF_PRIVATE;
 }
 
-/* ObtainGIRPort() hands out a copy of the window's (screen's) RastPort:
+/* ObtainGIRPort() hands out a RastPort of Intuition's (see _own_rastport()):
  * whatever a gadget changes in it (font, pens, draw mode) stays out of
  * the window's own RastPort (AmigaOS 3.1: Typeface's BGUI gadgets SetFont
  * the RastPort they get, the window's RPort keeps its font). */
@@ -15131,7 +15132,7 @@ struct RastPort	* _intuition_ObtainGIRPort ( register struct IntuitionBase * Int
         return NULL;
     g->magic = LXA_GIRP_MAGIC;
     g->self = &g->rp;
-    g->rp = *src;
+    _own_rastport(&g->rp, src, gInfo->gi_Window && gInfo->gi_Window->IFont ? gInfo->gi_Window->IFont : src->Font);
     if (g->rp.Layer)
         LockLayerRom(g->rp.Layer);
     return &g->rp;
@@ -17400,13 +17401,15 @@ ULONG _intuition_SetGadgetAttrsA ( register struct IntuitionBase * IntuitionBase
      * here on their behalf (and then report no further refresh need). */
     if (result && window && _intuition_is_builtin_gadget_class(cl))
     {
-        struct RastPort *rp = window->RPort;
-        if (rp)
+        if (window->RPort)
         {
             struct gpRender gpr;
+            struct RastPort own;
+
+            _own_rastport(&own, window->RPort, window->IFont);
             gpr.MethodID = GM_RENDER;
             gpr.gpr_GInfo = &gi;
-            gpr.gpr_RPort = rp;
+            gpr.gpr_RPort = &own;
             gpr.gpr_Redraw = GREDRAW_UPDATE;
             _intuition_dispatch_method(cl, (Object *)gadget, (Msg)&gpr);
             result = 0;
