@@ -182,7 +182,7 @@ protected:
     }
 
     static void TearDownTestSuite() {
-        lxa_capture_screen("/home/guenter/projects/amiga/lxa/src/lxa/screenshots/lxa-tests/blitzbasic2.png");
+        lxa_capture_screen(LXA_SCREENSHOTS_DIR "/blitzbasic2.png");
         lxa_shutdown();
 
         auto rm = [](std::string& d) {

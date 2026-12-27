@@ -9,6 +9,9 @@ if(NOT TARGET liblxa)
     return()
 endif()
 
+# Every checkout has its own captures (not in git)
+add_compile_definitions(LXA_SCREENSHOTS_DIR="${CMAKE_SOURCE_DIR}/screenshots/lxa-tests")
+
 # Common settings for Google Test drivers
 function(add_gtest_driver_target NAME)
     add_executable(${NAME} ${NAME}.cpp)

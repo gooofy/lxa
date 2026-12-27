@@ -156,7 +156,7 @@ protected:
 
     static void TearDownTestSuite()
     {
-        lxa_capture_screen("/home/guenter/projects/amiga/lxa/src/lxa/screenshots/lxa-tests/sysinfo.png");
+        lxa_capture_screen(LXA_SCREENSHOTS_DIR "/sysinfo.png");
         lxa_shutdown();
 
         auto rm = [](std::string& d) {

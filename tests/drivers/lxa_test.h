@@ -30,9 +30,7 @@
 #define LXA_TEST_PREFIX "/home/guenter/projects/amiga/lxa/usr"
 #endif
 
-#ifndef LXA_SCREENSHOTS_DIR
-#define LXA_SCREENSHOTS_DIR "/home/guenter/projects/amiga/lxa/src/lxa/screenshots/lxa-tests"
-#endif
+/* LXA_SCREENSHOTS_DIR comes from CMakeLists.txt */
 
 namespace lxa {
 namespace testing {
