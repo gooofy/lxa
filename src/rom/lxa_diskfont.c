@@ -1372,7 +1372,8 @@ static LONG _df_source_rank(ULONG size, UWORD T)
  * one of the contents file, whose index is returned; -1: none on the disk is
  * better.  A font in memory counts when it came from the ROM or a disk, not
  * when it was scaled, and wins over the same size on the disk (AmigaOS 3.1,
- * probe diskfont/memsource).
+ * probe diskfont/memsource).  *memory is opened: until it is closed its owner
+ * sees that it is in use.
  */
 static WORD _df_pick_source(CONST_STRPTR name, struct df_contents *c, UWORD T, struct TextFont **memory)
 {
@@ -1381,22 +1382,6 @@ static WORD _df_pick_source(CONST_STRPTR name, struct df_contents *c, UWORD T, s
     LONG rank = 0, r;
 
     *memory = NULL;
-    Forbid();
-    for (node = GETHEAD(&GfxBase->TextFonts); node; node = GETSUCC(node))
-    {
-        struct TextFont *font = (struct TextFont *)node;
-
-        if (!node->ln_Name || strcmp(node->ln_Name, (const char *)name) != 0 ||
-            !(font->tf_Flags & (FPF_ROMFONT | FPF_DISKFONT)) || _df_font_dpi(font))
-            continue;
-        r = _df_source_rank(font->tf_YSize, T);
-        if (r > rank)
-        {
-            rank = r;
-            *memory = font;
-        }
-    }
-    Permit();
     for (i = 0; i < (WORD)c->num; i++)
     {
         r = _df_source_rank(c->ysize[i], T);
@@ -1406,6 +1391,25 @@ static WORD _df_pick_source(CONST_STRPTR name, struct df_contents *c, UWORD T, s
             best = i;
         }
     }
+    Forbid();
+    for (node = GETHEAD(&GfxBase->TextFonts); node; node = GETSUCC(node))
+    {
+        struct TextFont *font = (struct TextFont *)node;
+
+        if (!node->ln_Name || strcmp(node->ln_Name, (const char *)name) != 0 ||
+            !(font->tf_Flags & (FPF_ROMFONT | FPF_DISKFONT)) || _df_font_dpi(font))
+            continue;
+        r = _df_source_rank(font->tf_YSize, T);
+        if (r > rank || (r == rank && best >= 0))
+        {
+            rank = r;
+            best = -1;
+            *memory = font;
+        }
+    }
+    if (*memory)
+        (*memory)->tf_Accessors++;
+    Permit();
     return best;
 }
 
@@ -1598,14 +1602,16 @@ struct TextFont * _diskfont_OpenDiskFont ( register struct DiskfontBase *Diskfon
         if (idx < 0)
             idx = _df_pick_source(name, &c, T, &src);
         if (idx >= 0)
+        {
             src = _df_designed_font((CONST_STRPTR)dir, name, &c, idx);
+            if (src)
+                src->tf_Accessors++;
+        }
         if (src)
         {
+            /* open, by _df_pick_source() or above */
             if (designed_only)
-            {
                 font = src;
-                font->tf_Accessors++;
-            }
             else
             {
                 struct DiskFontHeader *dfh = _df_scale_font(src, T, dpi);
@@ -1628,6 +1634,7 @@ struct TextFont * _diskfont_OpenDiskFont ( register struct DiskfontBase *Diskfon
                     AddFont(font);
                     font->tf_Accessors = 1;
                 }
+                CloseFont(src);
             }
         }
     }

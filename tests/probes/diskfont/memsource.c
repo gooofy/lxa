@@ -93,6 +93,7 @@ int main(void)
         }
         else
             probe_ch('-');
+        probe_s(", memory font open: "); probe_dec(g_memory[i].tf_Accessors);
         probe_ch('\n');
     }
     /* the fonts stay open and the memory fonts in the list until they are taken out */
