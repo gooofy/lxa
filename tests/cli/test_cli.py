@@ -131,6 +131,22 @@ class CliTest(unittest.TestCase):
         self.tool()
         self.check((0, b"hi\n", b""), "clitool", "nowhere")
 
+    def test_file_dates_are_local_time(self):
+        """AmigaOS knows no other, the clock of the program is that, too.
+        With summer time, where the date of the file counts, not today's."""
+        path = os.path.join(self.dir, "hello.txt")
+        for month, utc, shown in ((1, 1705316400, b"15-Jan-24 12:00:00"), (7, 1721041200, b"15-Jul-24 13:00:00")):
+            os.utime(path, (utc, utc))
+            rc, out, err = self.run_lxa("C:List", "hello.txt", TZ="CET-1CEST,M3.5.0,M10.5.0/3")
+            self.assertEqual((rc, err), (0, b""))
+            self.assertIn(shown, out)
+            rc, out, err = self.run_lxa("--deterministic", "C:List", "hello.txt", TZ="CET-1CEST,M3.5.0,M10.5.0/3")
+            self.assertIn(b" 11:00:00\n", out)
+            os.utime(path, (0, 0))
+            self.check((0, b"", b""), "C:SetDate", "hello.txt", shown[:9].decode(), shown[10:].decode(),
+                       TZ="CET-1CEST,M3.5.0,M10.5.0/3")
+            self.assertEqual(int(os.stat(path).st_mtime), utc)
+
     # -- a full disk ---------------------------------------------------------
 
     def test_output_that_cannot_be_written(self):

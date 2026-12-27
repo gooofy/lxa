@@ -2285,10 +2285,31 @@ static uint32_t _amiga_protection_fd(int fd, mode_t mode)
     return _unix_mode_to_amiga(mode) & (FIBF_READ | FIBF_WRITE);
 }
 
+/* AmigaOS has local time only, for files as for the clock (EMU_CALL_GETSYSTIME).
+ * Deterministic runs do not depend on the host's time zone. */
+static time_t _host_to_local(time_t t)
+{
+    struct tm tm;
+
+    if (vclock_deterministic() || !localtime_r(&t, &tm))
+        return t;
+    return t + tm.tm_gmtoff;
+}
+
+static time_t _local_to_host(time_t t)
+{
+    struct tm tm;
+
+    if (vclock_deterministic() || !gmtime_r(&t, &tm))
+        return t;
+    tm.tm_isdst = -1;
+    return mktime(&tm);
+}
+
 /* Convert Unix time_t to Amiga DateStamp */
 static void _unix_timespec_to_datestamp(time_t unix_time, long unix_nsec, uint32_t ds68k)
 {
-    time_t amiga_time = unix_time - AMIGA_EPOCH_OFFSET;
+    time_t amiga_time = _host_to_local(unix_time) - AMIGA_EPOCH_OFFSET;
     if (amiga_time < 0) amiga_time = 0;
     
     /* DateStamp format: days, minutes, ticks (50ths of a second) */
@@ -2311,7 +2332,7 @@ static time_t _datestamp68k_to_unix_time(uint32_t ds68k)
                           (uint64_t)minutes * 60ULL +
                           (uint64_t)ticks / 50ULL;
 
-    return (time_t)(amiga_time + AMIGA_EPOCH_OFFSET);
+    return _local_to_host((time_t)(amiga_time + AMIGA_EPOCH_OFFSET));
 }
 
 /* Lock a file or directory */
