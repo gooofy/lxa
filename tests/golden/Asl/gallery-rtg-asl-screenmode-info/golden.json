@@ -1,26 +1,29 @@
 {
  "app": "Asl",
  "disabled": null,
- "lxa_version": "0.12.9",
+ "lxa_version": "0.15.0",
  "note": "rtg profile: system requesters on the 800x600 Workbench have wider margins on 3.1 (Phase 256); other residue as in the aga gallery",
- "promoted": "2026-10-18",
+ "promoted": "2026-12-27",
  "reference": "AmigaOS 3.1 (KS 40.70), profile rtg",
  "requires_apps": false,
  "scenario": "gallery-rtg-asl-screenmode-info",
  "snapshots": {
   "menu0": {
+   "known_file_diffs": [],
    "known_tree_diffs": [],
-   "pixel_budget": 1159,
+   "pixel_budget": 583,
    "pixel_phase": 287,
    "stdout_known_diff": null
   },
   "requester": {
+   "known_file_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 1234,
    "pixel_phase": 287,
    "stdout_known_diff": null
   },
   "result": {
+   "known_file_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,

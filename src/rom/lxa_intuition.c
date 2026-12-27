@@ -7641,30 +7641,6 @@ static UWORD _encode_menu_selection(WORD menuNum, WORD itemNum, WORD subNum)
     return code;
 }
 
-static BOOL _is_separator_menu_item(const struct MenuItem *item)
-{
-    struct IntuiText *it;
-
-    if (!item || !item->ItemFill)
-        return FALSE;
-
-    /* GadTools NM_BARLABEL: an image item without image data */
-    if (!(item->Flags & ITEMTEXT))
-    {
-        const struct Image *im = (const struct Image *)item->ItemFill;
-        return im->Depth == 0 && im->ImageData == NULL && im->PlanePick == 0 &&
-               (item->Flags & HIGHFLAGS) == HIGHNONE;
-    }
-
-    it = (struct IntuiText *)item->ItemFill;
-    if (!it || !it->IText)
-        return FALSE;
-
-    return it->IText[0] == '-' && it->IText[1] == '-';
-}
-
-
-
 /*
  * Find which menu title is at a given screen X position
  * Returns the menu or NULL if no menu at that position
@@ -7744,6 +7720,22 @@ static void _menu_pens(struct Window *window, UWORD *pens)
         pens[BARBLOCKPEN] = window->BlockPen;
         pens[BARTRIMPEN] = window->DetailPen;
     }
+}
+
+/* What the pointer is on is inverted.  In new-look menus that swaps the two
+ * pens of the bar, whatever they are and however many colours the screen has;
+ * in old-look menus every plane is inverted (3.1, probe intuition/menulook) */
+static void _menu_invert(struct RastPort *rp, struct Window *window, const UWORD *pens,
+                         WORD x0, WORD y0, WORD x1, WORD y1)
+{
+    UBYTE mask = rp->Mask;
+
+    if (window->Flags & WFLG_NEWLOOKMENUS)
+        rp->Mask = pens[BARDETAILPEN] ^ pens[BARBLOCKPEN];
+    SetDrMd(rp, COMPLEMENT);
+    RectFill(rp, x0, y0, x1, y1);
+    SetDrMd(rp, JAM1);
+    rp->Mask = mask;
 }
 
 static void _menu_item_origin(struct Screen *screen, struct Menu *menu, WORD *ox, WORD *oy)
@@ -8166,10 +8158,8 @@ static void _render_menu_bar(struct Window *window)
                                screen->BarVBorder);   /* pattern phase: 3.1 reference */
         if (active && (menu->Flags & MENUENABLED))
         {
-            /* the selected title is complemented */
-            SetDrMd(rp, COMPLEMENT);
-            RectFill(rp, menu->LeftEdge + 1, 0, menu->LeftEdge + menu->Width, screen->BarHeight - 1);
-            SetDrMd(rp, JAM1);
+            _menu_invert(rp, window, pens, menu->LeftEdge + 1, 0,
+                         menu->LeftEdge + menu->Width, screen->BarHeight - 1);
         }
     }
     SetAPen(rp, oldpen);
@@ -8218,9 +8208,9 @@ static void _render_menu_item_chain(struct Screen *screen, struct RastPort *rp,
                                     WORD ox, WORD oy, struct Window *window, BOOL all_ghosted,
                                     struct MenuItem *parent)
 {
-    struct MenuItem *item;
+    struct MenuItem *item, *boxed = NULL;
     UWORD pens[NUMDRIPENS + 1];
-    WORD bx, by, bw, bh, extra = 0;
+    WORD bx, by, bw, bh, key_width = 0;
     UBYTE oldpen, olddm;
 
     if (!rp || !firstItem || !window)
@@ -8229,7 +8219,7 @@ static void _render_menu_item_chain(struct Screen *screen, struct RastPort *rp,
     _menu_pens(window, pens);
     oldpen = rp->FgPen;
     olddm = rp->DrawMode;
-    _get_menu_item_chain_box(screen, firstItem, parent, ox, oy, extra, &bx, &by, &bw, &bh);
+    _get_menu_item_chain_box(screen, firstItem, parent, ox, oy, 0, &bx, &by, &bw, &bh);
 
     /* box: BARBLOCKPEN inside, BARDETAILPEN frame (2 pixels left/right) */
     SetAPen(rp, pens[BARBLOCKPEN]);
@@ -8240,21 +8230,22 @@ static void _render_menu_item_chain(struct Screen *screen, struct RastPort *rp,
     RectFill(rp, bx, by, bx + 1, by + bh - 1);
     RectFill(rp, bx + bw - 2, by, bx + bw - 1, by + bh - 1);
 
+    /* the letters stand below each other: the widest one counts (3.1, probe
+     * intuition/menulook) */
+    for (item = firstItem; item; item = item->NextItem)
+        if (item->Flags & COMMSEQ)
+        {
+            UBYTE c = (UBYTE)item->Command;
+            WORD w = TextLength(rp, (STRPTR)&c, 1);
+            if (w > key_width)
+                key_width = w;
+        }
+
     for (item = firstItem; item; item = item->NextItem)
     {
         WORD ix = ox + item->LeftEdge;
         WORD iy = oy + item->TopEdge;
         BOOL highlighted = (item == highlightedItem && (item->Flags & ITEMENABLED));
-
-        if (_is_separator_menu_item(item))
-        {
-            /* GadTools bar: two dotted BARDETAILPEN rows */
-            WORD r = ix + item->Width - 3 + extra;
-            SetAPen(rp, pens[BARDETAILPEN]);
-            RectFill(rp, ix + 2, iy + 2, r, iy + 3);
-            lxa_ghost_rect_pen(rp, ix + 2, iy + 2, r, iy + 3, pens[BARBLOCKPEN], screen->BarHeight);
-            continue;
-        }
 
         if (highlighted && (item->Flags & HIGHFLAGS) == HIGHIMAGE && item->SelectFill)
         {
@@ -8290,9 +8281,8 @@ static void _render_menu_item_chain(struct Screen *screen, struct RastPort *rp,
         if (item->Flags & COMMSEQ)
         {
             UBYTE c = (UBYTE)item->Command;
-            WORD cw = TextLength(rp, (STRPTR)&c, 1);
             UWORD aw = 23, ah = 8;
-            WORD cx = ix + item->Width - cw;
+            WORD cx = ix + item->Width - key_width;
 
             /* scaled for the screen font (probe intuition/sysiscaled) */
             lxa_sysi_menu_size(AMIGAKEY, screen->RastPort.Font, &aw, &ah);
@@ -8314,22 +8304,27 @@ static void _render_menu_item_chain(struct Screen *screen, struct RastPort *rp,
             switch (item->Flags & HIGHFLAGS)
             {
                 case HIGHCOMP:
-                    SetDrMd(rp, COMPLEMENT);
-                    RectFill(rp, ix, iy, ix + item->Width - 1, iy + item->Height - 1);
-                    SetDrMd(rp, JAM1);
+                    _menu_invert(rp, window, pens, ix, iy, ix + item->Width - 1, iy + item->Height - 1);
                     break;
                 case HIGHBOX:
-                    SetDrMd(rp, COMPLEMENT);
-                    RectFill(rp, ix - 2, iy - 1, ix + item->Width + 1, iy - 1);
-                    RectFill(rp, ix - 2, iy + item->Height, ix + item->Width + 1, iy + item->Height);
-                    RectFill(rp, ix - 2, iy, ix - 1, iy + item->Height - 1);
-                    RectFill(rp, ix + item->Width, iy, ix + item->Width + 1, iy + item->Height - 1);
-                    SetDrMd(rp, JAM1);
+                    boxed = item;
                     break;
                 default:
                     break;
             }
         }
+    }
+    if (boxed)
+    {
+        /* the box lies around the item, over its neighbours and the frame */
+        WORD h = screen->MenuHBorder, v = screen->MenuVBorder;
+        WORD x0 = ox + boxed->LeftEdge, x1 = x0 + boxed->Width - 1;
+        WORD y0 = oy + boxed->TopEdge, y1 = y0 + boxed->Height - 1;
+
+        _menu_invert(rp, window, pens, x0 - h, y0 - v, x1 + h, y0 - 1);
+        _menu_invert(rp, window, pens, x0 - h, y1 + 1, x1 + h, y1 + v);
+        _menu_invert(rp, window, pens, x0 - h, y0, x0 - 1, y1);
+        _menu_invert(rp, window, pens, x1 + 1, y0, x1 + h, y1);
     }
     SetAPen(rp, oldpen);
     SetDrMd(rp, olddm);
