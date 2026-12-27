@@ -214,6 +214,33 @@ class Rating(unittest.TestCase):
     def rate(self, lres, rres, compares, golden=None):
         return compat.rate_scenario(STEPS, lres, rres, compares, golden)[0]
 
+    def test_a_file_that_was_not_saved_is_a_failed_step(self):
+        c = dict(cmp("files"), files=[{"path": "Docs/hallo", "kind": "missing"}], files_equal=False)
+        rating, ev = compat.rate_scenario(STEPS, result(), result(), {"s": c})
+        self.assertEqual(rating, "bronze")
+        self.assertIn("Docs/hallo", ev["reason"])
+        c["files"][0]["kind"] = "content"
+        self.assertEqual(self.rate(result(), result(), {"s": c}), "silver")
+
+    def test_typed_text_that_did_not_arrive_is_a_failed_step(self):
+        """Sending keys always succeeds; what counts is that they are shown."""
+        rating, ev = compat.rate_scenario(STEPS, result(), result(), {"s": cmp()}, lost=["hello"])
+        self.assertEqual(rating, "bronze")
+        self.assertIn("'hello'", ev["reason"])
+
+    def test_lost_text(self):
+        steps = [normalise_step(s) for s in ("launch", {"type": "\b\bhello you\nx\nnowhere\n"}, {"snapshot": "s"})]
+        with tempfile.TemporaryDirectory() as d:
+            for side, texts in (("lxa", ["Title"]), ("ref", ["Title", "hel", "lo you"])):
+                os.makedirs(os.path.join(d, side, "s"))
+                with open(os.path.join(d, side, "s", "text.jsonl"), "w") as f:
+                    for i, t in enumerate(texts):
+                        f.write(json.dumps({"text": t, "x": 8 * i, "y": 9 if t == "Title" else 20}) + "\n")
+            # "x" is too short to tell, "nowhere" is not shown on the reference either
+            self.assertEqual(compat.lost_text(steps, d), ["hello you"])
+            shutil.copy(os.path.join(d, "ref", "s", "text.jsonl"), os.path.join(d, "lxa", "s", "text.jsonl"))
+            self.assertEqual(compat.lost_text(steps, d), [])
+
     def test_platinum(self):
         self.assertEqual(self.rate(result(), result(), {"s": cmp()}), "platinum")
 

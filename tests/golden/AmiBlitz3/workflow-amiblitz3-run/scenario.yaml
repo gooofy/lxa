@@ -1,0 +1,24 @@
+# AmiBlitz 3: type a program, compile and run it from the menu and look at
+# what it draws.
+name: workflow-amiblitz3-run
+app: {manifest: AmiBlitz3, writable: true}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "Info", timeout: 60000}
+  - wait_idle
+  - click: {label: "Ok", window: "Info"}
+  - wait_window: {title: "AmiBlitz3 - PED", timeout: 30000}
+  - frames: 200
+  - type: "; Lines\n\nFindScreen 0\nWindow 0,60,60,320,150,$140e,\"Curve\",1,2\n\nFor i=0 To 120 Step 10\n  WLine i,0,120,i,1+(i/10) MOD 3\nWLine 0,i,i,120,1+(i/10) MOD 3\n\b\bNext i\n\nRepeat\n  ev.l=WaitEvent\n\b\bUntil ev=$200\nEnd\n"
+  - frames: 200
+  - snapshot: {name: typed, hide: [{xy: [140, 236], size: [234, 10], why: "the free memory"},
+                      {xy: [4, 132], size: [8, 4], why: "the blinking cursor"}],
+               ignore_tick: "the IDE has answered the last IntuiTick or not, also on 3.1"}
+  - menu: "Compiler/Create Debug Code"      # off: without the debugger's windows
+  - frames: 50
+  - menu: "Compiler/Compile & Run"
+  - wait_window: {title: "Curve", timeout: 60000}
+  - frames: 300
+  - snapshot: {name: ran, hide: [{xy: [140, 236], size: [234, 10], why: "the free memory"}],
+               ignore_tick: "the IDE has answered the last IntuiTick or not, also on 3.1"}

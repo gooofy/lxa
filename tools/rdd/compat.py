@@ -18,7 +18,9 @@ Every rating is *derived*, never hand-written.  Per scenario:
             reference's pictures are all of one colour, so that equal
             pictures say nothing
   garbage   lxa crashed (no result) or never opened the window
-  bronze    lxa opened the window but failed a later step the reference passed
+  bronze    lxa opened the window but failed a later step the reference passed,
+            also when only its result shows that: a file is not saved, or typed
+            text that the reference shows never appears
   silver    every lxa step passed; tree/stdout/saved-file divergences remain (each one is
             listed under ``divergences`` with its owning phase)
   gold      tree-equal to the reference in every snapshot; pixel differences
@@ -52,6 +54,7 @@ import re
 
 import yaml
 
+from rdd import bundle
 from rdd.scenario import ROOT, Scenario, ScenarioError
 
 DB_PATH = os.path.join(ROOT, "apps", "compat.yaml")
@@ -166,7 +169,23 @@ def _gold_problem(compares, golden):
     return None
 
 
-def rate_scenario(steps, lxa_res, ref_res, compares, golden=None, coverage="startup"):
+LOST_TEXT_LEN = 3       # typed lines shorter than this occur by chance
+
+
+def lost_text(steps, sdir):
+    """The typed lines that the program shows on the reference and nowhere on
+    lxa, in the run directory of a scenario.  Sending keys always succeeds, so
+    this tells whether they arrived.  Lines that the reference does not show
+    as they were typed (editors that draw words, menus' keys) tell nothing."""
+    shown = {side: "\n".join(bundle.shown_text(os.path.dirname(p))
+                             for p in sorted(glob.glob(os.path.join(glob.escape(sdir), side, "*", "text.jsonl"))))
+             for side in ("lxa", "ref")}
+    lines = [ln.strip("\b ") for kind, args in steps if kind == "type" for ln in args["text"].split("\n")]
+    return [ln for ln in dict.fromkeys(lines)
+            if len(ln) >= LOST_TEXT_LEN and ln in shown["ref"] and ln not in shown["lxa"]]
+
+
+def rate_scenario(steps, lxa_res, ref_res, compares, golden=None, coverage="startup", lost=()):
     """-> (rating, evidence dict).
 
     steps:     normalised scenario steps [(kind, args)]
@@ -174,6 +193,7 @@ def rate_scenario(steps, lxa_res, ref_res, compares, golden=None, coverage="star
     compares:  {snapshot: compare.json dict} for snapshots present on both
     golden:    golden.json dict of this scenario, or None
     coverage:  the scenario's; a workflow needs the reference to finish it
+    lost:      typed text that lxa never showed (lost_text())
     """
     n = len(steps)
     w = window_step(steps)
@@ -200,6 +220,11 @@ def rate_scenario(steps, lxa_res, ref_res, compares, golden=None, coverage="star
     errors = [c.get("error") for c in compares.values() if c.get("verdict") == "error"]
     if errors:
         return "silver", dict(ev, reason="comparison failed: %s" % errors[0])
+    unsaved = [f["path"] for c in compares.values() for f in c.get("files") or () if f["kind"] == "missing"]
+    if unsaved:
+        return "bronze", dict(ev, reason="lxa did not save %s, the reference did" % ", ".join(unsaved))
+    if lost:
+        return "bronze", dict(ev, reason="typed text did not arrive on lxa: %s" % ", ".join(map(repr, lost)))
     if lr < n or not compares:
         return "silver", dict(ev, reason="no snapshot to compare" if not compares else "lxa stopped early")
     pictures = [c["pixels"] for c in compares.values() if c.get("pixels")]
@@ -271,7 +296,8 @@ def evaluate_run(run_dir, scenario_paths, clusters):
                     c = _load_json(os.path.join(cdir, snap, "compare.json"))
                     if c is not None:
                         compares[snap] = c
-            rating, ev = rate_scenario(scn.steps, lres, rres, compares, _golden_for(scn), scn.coverage)
+            rating, ev = rate_scenario(scn.steps, lres, rres, compares, _golden_for(scn), scn.coverage,
+                                       lost_text(scn.steps, sdir))
             divs = divergences_for(scn.name, clusters)
             if rating in ("garbage", "bronze"):
                 divs.insert(0, {"signature": "%s: %s" % (scn.name, ev["lxa"]), "phase": TRIAGE_PHASE,

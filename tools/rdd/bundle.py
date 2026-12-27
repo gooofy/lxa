@@ -159,6 +159,23 @@ def write_bundle(out_dir, backend, scenario, snapshot, snap_bytes, tree_path,
     return meta
 
 
+def shown_text(path):
+    """What the program drew with Text() before the snapshot, in that order:
+    pieces of one row follow each other, another row starts a new line."""
+    out, row = [], None
+    try:
+        with open(os.path.join(path, "text.jsonl"), encoding="utf-8", errors="replace") as f:
+            for line in f:
+                rec = json.loads(line)
+                if row is not None and rec["y"] != row:
+                    out.append("\n")
+                out.append(rec["text"])
+                row = rec["y"]
+    except FileNotFoundError:
+        pass
+    return "".join(out)
+
+
 def _schema(name):
     with open(os.path.join(SCHEMA_DIR, name)) as f:
         return json.load(f)

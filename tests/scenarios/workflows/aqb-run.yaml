@@ -1,0 +1,20 @@
+# AQB: type a program, compile and run it with F5 (which asks for a file name
+# first) and look at what it draws.
+name: workflow-aqb-run
+app: {manifest: AQB, writable: true}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "AQB", timeout: 30000}
+  - frames: 100
+  - type: "REM Lines\n\nWINDOW 1, \"Curve\", (64, 90)-(470, 230)\n\nFOR i% = 0 TO 110 STEP 10\nLINE (i%, 0)-(110, i%), 1 + i% \\ 10 MOD 3\nLINE (0, i%)-(i%, 110), 1 + i% \\ 10 MOD 3\nNEXT i%\n\nWHILE INKEY$ = \"\"\nSLEEP\nWEND\n"
+  - frames: 100
+  - snapshot: typed
+  - key: {rawkey: 0x54}                     # F5: Compile+Run
+  - wait_window: {title: "AQB", timeout: 30000}
+  - frames: 100
+  - type: "curve.bas\n"
+  - wait_window: {title: "Curve", timeout: 60000}
+  - frames: 200
+  - snapshot: {name: ran, files: [{path: curve.bas, hash_only: true}],
+               hide: [{xy: [4, 212], size: [64, 8], why: "the free memory"}]}

@@ -6,6 +6,7 @@ steps:
   - launch
   - frames: 250
   - type: "iThis line is typed.\nSo is this one, which is somewhat longer.\nAnd here is the third line of text.\n"
+  - wait_pixel: {xy: [6, 38], pen: 3}       # the cursor is in the fourth line
   - frames: 100
   - snapshot: typed
   - quit
