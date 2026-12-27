@@ -1543,8 +1543,8 @@ static BOOL _post_idcmp_message(struct Window *window, ULONG class, UWORD code,
  *  - the container is the whole gadget box (PropInfo CWidth/CHeight);
  *  - the knob moves inside it, inset by LeftBorder/TopBorder on each side:
  *    0/0 with PROPBORDERLESS, 1/1 with PROPNEWLOOK, 4/2 otherwise;
- *  - along a free axis the knob is range * Body / MAXBODY + 1 pixels
- *    (at least KNOBHMIN/KNOBVMIN, at most the range), otherwise the range;
+ *  - along a free axis the knob is range * Body / MAXBODY pixels, rounded up
+ *    (probe intuition/propknob; at least KNOBHMIN/KNOBVMIN, at most the range), otherwise the range;
  *  - its offset is (range - knob) * Pot / MAXPOT.
  */
 struct PropLayout
@@ -1563,7 +1563,7 @@ static WORD _prop_knob_size(WORD range, UWORD body, BOOL free_axis, WORD minimum
         return 0;
     if (!free_axis)
         return range;
-    k = (WORD)(((ULONG)range * (ULONG)body) / MAXBODY + 1);
+    k = (WORD)(((ULONG)range * (ULONG)body + MAXBODY - 1) / MAXBODY);
     if (k < minimum)
         k = minimum;
     if (k > range)
