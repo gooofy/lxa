@@ -1093,9 +1093,9 @@ static VOID _intuition_set_screen_color(struct Screen *screen, ULONG index, cons
 }
 
 /* The preferences colours of a screen (AmigaOS 3.1 reference): colours 0-3
- * and the pointer colours 17-19 on every screen, whatever its depth
- * (probe intuition/screenpalette), and on the Workbench (SA_FullPalette) colours 4-7 as the last four
- * colours of a palette of 8 or more. */
+ * and the pointer colours 17-19 on every screen, whatever its depth (probe
+ * intuition/screenpalette), and on the Workbench (SA_FullPalette) colours 4-7
+ * as the last four colours of a palette of 8 or more. */
 static VOID _intuition_apply_pref_colors(struct Screen *screen, BOOL full_palette)
 {
     struct LXAIntuitionBase *base = (struct LXAIntuitionBase *)IntuitionBase;
@@ -10300,9 +10300,10 @@ static BOOL g_opening_workbench_screen = FALSE;
  * Intuition attaches one to every screen, obtains the pens its DrawInfo
  * uses as shared pens (in pen order), and - unless the screen is PENSHARED
  * (SA_SharePens) - every other pen of the screen exclusively, so that
- * ObtainBestPenA() only shares the DrawInfo pens.  The Workbench has
- * the last four pens shared too, a screen like it that shares its pens the
- * last two (probes intuition/sharedpens, rtg/sharedpens).  Called once the screen's pens are final.
+ * ObtainBestPenA() only shares the DrawInfo pens.  The Workbench has the last
+ * four pens shared too, a screen like it that shares its pens the last two
+ * (probes intuition/sharedpens, rtg/sharedpens).  Called once the screen's
+ * pens are final.
  */
 static void _intuition_setup_palextra(struct Screen *screen, ULONG last)
 {
@@ -11569,6 +11570,29 @@ static BOOL _window_uses_native_host(struct Screen *screen, BOOL rootless_mode)
     if (!rootless_mode || !screen)
         return FALSE;
     return _intuition_screen_is_wb(screen);
+}
+
+/* WA_AutoAdjust: move the window into the screen and cut it to its size (probe
+ * intuition/winfit) */
+static void _fit_window(struct NewWindow *nw, const struct Screen *screen)
+{
+    /* a size of 0 or less crashes AmigaOS 3.1 */
+    if (nw->Width <= 0)
+        nw->Width = screen->Width - nw->LeftEdge;
+    if (nw->Height <= 0)
+        nw->Height = screen->Height - nw->TopEdge;
+    if (nw->Width <= 0 || nw->Width > screen->Width)
+        nw->Width = screen->Width;
+    if (nw->Height <= 0 || nw->Height > screen->Height)
+        nw->Height = screen->Height;
+    if (nw->LeftEdge > screen->Width - nw->Width)
+        nw->LeftEdge = screen->Width - nw->Width;
+    if (nw->TopEdge > screen->Height - nw->Height)
+        nw->TopEdge = screen->Height - nw->Height;
+    if (nw->LeftEdge < 0)
+        nw->LeftEdge = 0;
+    if (nw->TopEdge < 0)
+        nw->TopEdge = 0;
 }
 
 struct Window * _intuition_OpenWindow ( register struct IntuitionBase * IntuitionBase __asm("a6"),
@@ -15946,6 +15970,8 @@ struct Window * _intuition_BuildEasyRequestArgs ( register struct IntuitionBase 
     nw.Type = CUSTOMSCREEN;
     nw.Screen = scr;
 
+    /* (probe intuition/reqtoobig) */
+    _fit_window(&nw, scr);
     reqWindow = _intuition_OpenWindow(IntuitionBase, &nw);
     if (!reqWindow)
     {
@@ -16472,25 +16498,7 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
             if (!newWindow && nw.Height == (WORD)~0)
                 nw.Height = fit_screen->Height;
             if (auto_adjust)
-            {
-                /* (a size of 0 or less crashes AmigaOS 3.1) */
-                if (nw.Width <= 0)
-                    nw.Width = fit_screen->Width - nw.LeftEdge;
-                if (nw.Height <= 0)
-                    nw.Height = fit_screen->Height - nw.TopEdge;
-                if (nw.Width <= 0 || nw.Width > fit_screen->Width)
-                    nw.Width = fit_screen->Width;
-                if (nw.Height <= 0 || nw.Height > fit_screen->Height)
-                    nw.Height = fit_screen->Height;
-                if (nw.LeftEdge > fit_screen->Width - nw.Width)
-                    nw.LeftEdge = fit_screen->Width - nw.Width;
-                if (nw.TopEdge > fit_screen->Height - nw.Height)
-                    nw.TopEdge = fit_screen->Height - nw.Height;
-                if (nw.LeftEdge < 0)
-                    nw.LeftEdge = 0;
-                if (nw.TopEdge < 0)
-                    nw.TopEdge = 0;
-            }
+                _fit_window(&nw, fit_screen);
         }
     }
 

@@ -322,6 +322,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 
 ### Phase 283 — exec/dos slots and handlers
 **Class**: Compatibility (split from Phase 255). Objective: the exec and dos vectors, packet handling and console/handler behaviour behave as on 3.1.
+- [ ] (from Phase 282) `CON:10/20/-1/-1/x` opens a window of the whole screen (0,0 640x256) on 3.1, on lxa one of 640x50 at 0,20.
 - [ ] C:Mount and DOS handler loading (deferred from Phase 221).
 - [ ] exec: `RawIOInit`/`RawMayGetChar`/`RawPutChar` (routed to `lxa.log`), `Child*`, `ObtainQuickVector`, plus `Alert` (logged guru plus host dialog) and the `Cache*` functions (flush the CPU core).
 - [ ] (from Phase 281) exec: `OpenDevice()` loads a device that is not in memory from `DEVS:` on 3.1; lxa knows its built-in devices only.

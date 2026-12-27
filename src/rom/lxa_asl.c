@@ -533,7 +533,11 @@ static BOOL do_font_request(struct LXAFontRequester *fo)
     nw.MaxHeight = 480;
     nw.Type = scr ? CUSTOMSCREEN : WBENCHSCREEN;
     
-    win = OpenWindow(&nw);
+    {
+        struct TagItem fit[] = {{WA_AutoAdjust, TRUE}, {TAG_DONE, 0}};
+
+        win = OpenWindowTagList(&nw, fit);
+    }
     if (!win)
     {
         DPRINTF(LOG_ERROR, "_asl: Failed to open font requester window\n");
