@@ -8454,7 +8454,8 @@ static void _menu_sync_drawn_flags(void)
 
 /*
  * A selected CHECKIT item: MENUTOGGLE items toggle, others become checked;
- * MutualExclude unchecks the checked CHECKIT items of the same chain
+ * then MutualExclude unchecks the checked CHECKIT items of the same chain, the
+ * selected one too if its own bit is set (probe intuition/menuexclude)
  * (bit n = n-th item of the menu, or sub-item of the parent item).
  * mark_toggled: the mouse path flags the item MENUTOGGLED (AmigaOS 3.1).
  */
@@ -8477,7 +8478,7 @@ static void _menu_check_item(struct MenuItem *chain, struct MenuItem *item, BOOL
     {
         for (other = chain, i = 0; other && i < 32; other = other->NextItem, i++)
         {
-            if (other != item && (item->MutualExclude & (1UL << i)) &&
+            if ((item->MutualExclude & (1UL << i)) &&
                 (other->Flags & (CHECKIT | CHECKED)) == (CHECKIT | CHECKED))
                 other->Flags &= ~CHECKED;
         }

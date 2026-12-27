@@ -1,0 +1,32 @@
+mouse        exclude 0x0000 checked 0: 0>1 1>3 2>7 1>7
+mouse        exclude 0x0000 checked 1: 0>1 1>3 2>7 1>7
+mouse toggle exclude 0x0000 checked 0: 0>1 1>3 2>7 1>5
+mouse toggle exclude 0x0000 checked 2: 0>3 1>1 2>5 1>7
+mouse        exclude 0xfffe checked 0: 0>1 1>1 2>1 1>1
+mouse        exclude 0xfffe checked 1: 0>1 1>1 2>1 1>1
+mouse toggle exclude 0xfffe checked 0: 0>1 1>1 2>1 1>1
+mouse toggle exclude 0xfffe checked 2: 0>1 1>1 2>1 1>1
+mouse        exclude 0xfffb checked 0: 0>0 1>0 2>4 1>4
+mouse        exclude 0xfffb checked 1: 0>0 1>0 2>4 1>4
+mouse toggle exclude 0xfffb checked 0: 0>0 1>0 2>4 1>4
+mouse toggle exclude 0xfffb checked 2: 0>0 1>0 2>4 1>4
+mouse        exclude 0x0002 checked 0: 0>1 1>1 2>5 1>5
+mouse        exclude 0x0002 checked 1: 0>1 1>1 2>5 1>5
+mouse toggle exclude 0x0002 checked 0: 0>1 1>1 2>5 1>5
+mouse toggle exclude 0x0002 checked 2: 0>1 1>1 2>5 1>5
+mouse        exclude 0xffff checked 0: 0>0 1>0 2>0 1>0
+mouse        exclude 0xffff checked 1: 0>0 1>0 2>0 1>0
+mouse toggle exclude 0xffff checked 0: 0>0 1>0 2>0 1>0
+mouse toggle exclude 0xffff checked 2: 0>0 1>0 2>0 1>0
+key          exclude 0x0000 checked 0: 0>1 1>3 2>7 1>7
+key          exclude 0x0000 checked 1: 0>1 1>3 2>7 1>7
+key   toggle exclude 0x0000 checked 0: 0>1 1>3 2>7 1>5
+key   toggle exclude 0x0000 checked 2: 0>3 1>1 2>5 1>7
+key          exclude 0xfffe checked 0: 0>1 1>1 2>1 1>1
+key          exclude 0xfffe checked 1: 0>1 1>1 2>1 1>1
+key   toggle exclude 0xfffe checked 0: 0>1 1>1 2>1 1>1
+key   toggle exclude 0xfffe checked 2: 0>1 1>1 2>1 1>1
+key          exclude 0xfffb checked 0: 0>0 1>0 2>4 1>4
+key          exclude 0xfffb checked 1: 0>0 1>0 2>4 1>4
+key   toggle exclude 0xfffb checked 0: 0>0 1>0 2>4 1>4
+key   toggle exclude 0xfffb checked 2: 0>0 1>0 2>4 1>4
