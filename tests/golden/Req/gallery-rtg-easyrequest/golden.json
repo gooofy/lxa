@@ -1,109 +1,17 @@
 {
  "app": "Req",
  "disabled": null,
- "lxa_version": "0.13.1",
- "promoted": "2026-11-07",
+ "lxa_version": "0.15.0",
+ "promoted": "2026-12-27",
  "reference": "AmigaOS 3.1 (KS 40.70), profile rtg",
  "requires_apps": false,
  "scenario": "gallery-rtg-easyrequest",
  "snapshots": {
   "requester": {
-   "known_lxa_size": [
-    346,
-    65
-   ],
-   "known_tree_diffs": [
-    {
-     "field": "width",
-     "kind": "window",
-     "lxa": 346,
-     "phase": 287,
-     "ref": 354,
-     "where": "screen[Workbench Screen]/window[Gallery Request]"
-    },
-    {
-     "field": "height",
-     "kind": "window",
-     "lxa": 65,
-     "phase": 287,
-     "ref": 74,
-     "where": "screen[Workbench Screen]/window[Gallery Request]"
-    },
-    {
-     "field": "min_width",
-     "kind": "window",
-     "lxa": 346,
-     "phase": 287,
-     "ref": 354,
-     "where": "screen[Workbench Screen]/window[Gallery Request]"
-    },
-    {
-     "field": "min_height",
-     "kind": "window",
-     "lxa": 65,
-     "phase": 287,
-     "ref": 74,
-     "where": "screen[Workbench Screen]/window[Gallery Request]"
-    },
-    {
-     "field": "max_width",
-     "kind": "window",
-     "lxa": 346,
-     "phase": 287,
-     "ref": 354,
-     "where": "screen[Workbench Screen]/window[Gallery Request]"
-    },
-    {
-     "field": "max_height",
-     "kind": "window",
-     "lxa": 65,
-     "phase": 287,
-     "ref": 74,
-     "where": "screen[Workbench Screen]/window[Gallery Request]"
-    },
-    {
-     "field": "top",
-     "kind": "gadget",
-     "lxa": 47,
-     "phase": 287,
-     "ref": 53,
-     "where": "screen[Workbench Screen]/window[Gallery Request]/gadget[0 id=1]"
-    },
-    {
-     "field": "left",
-     "kind": "gadget",
-     "lxa": 125,
-     "phase": 287,
-     "ref": 129,
-     "where": "screen[Workbench Screen]/window[Gallery Request]/gadget[1 id=2]"
-    },
-    {
-     "field": "top",
-     "kind": "gadget",
-     "lxa": 47,
-     "phase": 287,
-     "ref": 53,
-     "where": "screen[Workbench Screen]/window[Gallery Request]/gadget[1 id=2]"
-    },
-    {
-     "field": "left",
-     "kind": "gadget",
-     "lxa": 266,
-     "phase": 287,
-     "ref": 274,
-     "where": "screen[Workbench Screen]/window[Gallery Request]/gadget[2 id=0]"
-    },
-    {
-     "field": "top",
-     "kind": "gadget",
-     "lxa": 47,
-     "phase": 287,
-     "ref": 53,
-     "where": "screen[Workbench Screen]/window[Gallery Request]/gadget[2 id=0]"
-    }
-   ],
-   "pixel_budget": 5781,
-   "pixel_phase": 287,
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
    "stdout_known_diff": null
   }
  }
