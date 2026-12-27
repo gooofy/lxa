@@ -290,9 +290,12 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 
 ### Phase 258 — asl.library file and font requesters as on 3.1
 **Class**: Compatibility. The screen mode requester (Phase 238) and the file requester equal 3.1; the font requester is still lxa's own simplified window (`LXA_UNIMPLEMENTED` partial in `AslRequest`).
-- [x] File requester: 3.1's GadTools layout, Control menu, volume list, pattern gadget, unlimited entries, all ASLFR_* tags and results (`src/rom/lxa_aslfr.c`; sample `AslFile`, 7 gallery and 10 interactive goldens `AslFile/*`, probe `asl/fralloc`).
+- [x] File requester: 3.1's GadTools layout, Control menu, volume list, pattern gadget, unlimited entries, all ASLFR_* tags and results (`src/rom/lxa_aslfr.c`; sample `AslFile`, 7 gallery and 11 interactive goldens `AslFile/*`, probe `asl/fralloc`).
 - [x] (from Phase 281) A golden that drags the scroll bar of the file requester (`interactive-aslfile-many`). With 3.1's own library the list stayed empty because that library reads drawers with packets of its own (`ACTION_EXAMINE_NEXT`), which lxa's file system answers since Phase 279 (`test_override.py` keeps it so).
 - [ ] File requester, what still differs: the string cursor in a proportional font (39 pixels, `gallery-aslfile-helvetica13`); the scroller of a GadTools list with the program's own pens (530 pixels, `gallery-aslfile-screen`; the pens come from GadTools, Phase 259).
+- [x] A click right after a change of the size: 3.1 takes any button for the clicked one or crashes (its messages name freed gadgets, it seems; 24 runs, two crashes), so there is nothing to follow; on lxa the click counts (`filereq_gtest`, `FramesLater/*`).
+- [ ] The screen mode requester still frees its gadgets on a change of the size while messages in its port may name them (`sm_relayout()` in `lxa_asl.c`); the file requester's `fr_relayout()` shows the cure.
+- [ ] What 3.1 does when a drawer cannot be read to its end is not known; lxa shows what it has and says that the list is not complete.
 - [ ] After a menu shortcut 3.1 leaves MIDRAWN and HIGHITEM set in the menu and shows it so when it opens next (2 tree differences, 859 pixels in `interactive-aslfile-keys`).
 - [ ] The texts of asl's requesters are English only: 3.1 takes them from asl's catalogue (Phase 257); `ASLFR_Locale` decides on dates and numbers.
 - [ ] 3.1 shows the first entries of a large drawer before it has read all of it; lxa shows the list when it is complete.
@@ -494,11 +497,11 @@ KickPascal's part is done early, in Phase 281.
 |---|---|---|---|
 | Apps catalogued / rated Gold+ | 19 / unrated | 19 / measured | 40 / 25 |
 | Now: apps catalogued / Gold+ on startup coverage / Gold+ on workflow coverage | 36 / 27 / 1 | — | 40 / 25 / 12 of M5W |
-| Now: reference goldens | 113 | — | 300+ |
+| Now: reference goldens | 114 | — | 300+ |
 | Scenarios with reference goldens | 0 | 4 | 300+ |
 | Test programs validated on real OS | 0 / 225 | — | 225 / 225 |
 | Stubbed system-library LVOs (Phase 203 inventory) | 85 stub + 39 partial + 117 without implementation (v0.11.1) | measured | 0 used by the corpus |
-| Line coverage (host + ROM) | ROM 82.9 % / host 40.8 % (v0.14.0, Phase 252; v0.11.0: 77.3 % / 32.6 %). Phase 281: ROM 83.9 % / host 40.8 %, the ROM without asl, commodities, iffparse and locale, which are in `LIBS:` now and count per LVO only. Over the same files the ROM went from 83.7 % to 83.9 %; the four had 86.1 % when they left. At the close of 281 (v0.15.0): ROM 85.6 % / host 42.7 %; `lxa_intuition.c` is in the ROM figure now (objdump gives its line numbers), without it the ROM has 84.6 % | measured | never decreasing |
+| Line coverage (host + ROM) | ROM 82.9 % / host 40.8 % (v0.14.0, Phase 252; v0.11.0: 77.3 % / 32.6 %). Phase 281: ROM 83.9 % / host 40.8 %, the ROM without asl, commodities, iffparse and locale, which are in `LIBS:` now and count per LVO only. Over the same files the ROM went from 83.7 % to 83.9 %; the four had 86.1 % when they left. At the close of 281 (v0.15.0): ROM 85.6 % / host 42.7 %; `lxa_intuition.c` is in the ROM figure now (objdump gives its line numbers), without it the ROM has 84.6 % Phase 258, after the file requester: ROM 85.9 % / host 47.0 % | measured | never decreasing |
 | Flaky-test rate (20× runs) | 0 / 20 under load (v0.11.0) | 0 | 0 |
 | Full-suite wall time `-j16` | 22 s (v0.11.0; was 110 s) | ≤145 s | ≤120 s |
 

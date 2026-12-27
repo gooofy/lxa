@@ -1,0 +1,9 @@
+allocated
+fr_File=[a_file_name_of_many_characters_a_file_name_of_many_characters_end] fr_Drawer=[RAM:AslTest/no_such_drawer_00_30_characters/no_such_drawer_01_30_characters/no_such_drawer_02_30_characters/no_such_drawer_03_30_characters] fr_Pattern=[#?]
+fr_Left/Top/Width/Height=30,20,318,178 fr_UserData=12345678
+fr_NumArgs=0 fr_ArgList=NULL
+request 1: result=1 IoErr=0
+fr_File=[a_file_name_of_many_characters_a_file_name_of_many_characters_end] fr_Drawer=[RAM:AslTest/no_such_drawer_00_30_characters/no_such_drawer_01_30_characters/no_such_drawer_02_30_characters/no_such_drawer_03_30_characters] fr_Pattern=[#?]
+fr_Left/Top/Width/Height=30,20,318,178 fr_UserData=12345678
+fr_NumArgs=0 fr_ArgList=NULL
+DONE

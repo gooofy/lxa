@@ -1,0 +1,19 @@
+# A drawer that is not there, outside save mode: the requester shows the
+# volumes (another list on each system: hidden) and asks nothing.  Its long
+# path and a long file name come back unchanged.
+name: interactive-aslfile-unreadable
+app:
+  sample: Tests/Gallery/AslFile
+  args: "dRAM:AslTest/no_such_drawer_00_30_characters/no_such_drawer_01_30_characters/no_such_drawer_02_30_characters/no_such_drawer_03_30_characters fa_file_name_of_many_characters_a_file_name_of_many_characters_end"
+steps:
+  - launch
+  - wait_window: "Select File"
+  - frames: 100
+  - snapshot:
+      name: volumes
+      window: "Select File"
+      hide: [{xy: [8, 13], size: [302, 104], why: "the volumes and assigns of the two systems and how full they are"}]
+  - click: {gadget_id: 1, window: "Select File"}
+  - wait_output: "DONE"
+  - snapshot: {name: result, screen: false}
+  - quit

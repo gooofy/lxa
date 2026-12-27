@@ -20,8 +20,9 @@
  *     Alt: the end).
  *   - A drawer that cannot be read shows the list of volumes and assigns.  In
  *     save mode the requester offers to create it if it does not exist.
- *   - Return in the File field ends the requester unless the text names a
- *     drawer or has a path; the OK button takes the texts as they are.
+ *   - Return in the File field ends the requester unless the text has a path
+ *     (a "/" or ":"), which is entered; the OK button takes the texts as they
+ *     are.
  *   - The window's box is stored on OK and on Cancel, the texts on OK only.
  */
 
@@ -123,6 +124,15 @@ struct FRCommand
 
 #define FR_COMMANDS     16
 
+/* a message that came while the gadgets were replaced */
+struct FRMessage
+{
+    struct FRMessage   *next;
+    struct IntuiMessage im;
+    BOOL                of_gadget;      /* im.IAddress was the gadget `id` */
+    UWORD               id;
+};
+
 struct FRFont
 {
     struct TextAttr  ta;
@@ -155,6 +165,7 @@ struct FRSession
     struct Gadget   *glist, *g_pattern, *g_drawer, *g_file, *g_scroller;
     struct Requester sleep_req;
     BOOL             sleeping, shared_port, done, result;
+    LONG             err;           /* for IoErr() */
 
     /* the list */
     APTR             pool;
@@ -249,16 +260,16 @@ void fr_cleanup(struct LXAFileRequester *fr)
     asl_strfree(fr->fr_Pattern);
 }
 
-/* keeps the old text when there is no memory for the new one */
-static void fr_set_text(STRPTR *field, CONST_STRPTR text)
+/* FALSE: no memory, the old text stays */
+static BOOL fr_set_text(STRPTR *field, CONST_STRPTR text)
 {
     STRPTR copy = asl_strdup(text);
 
-    if (copy)
-    {
-        asl_strfree(*field);
-        *field = copy;
-    }
+    if (!copy)
+        return FALSE;
+    asl_strfree(*field);
+    *field = copy;
+    return TRUE;
 }
 
 static void fr_flag(ULONG *flags, ULONG bit, ULONG on)
@@ -761,6 +772,9 @@ static void fr_scroll_to(struct FRSession *s, LONG top)
 
 /* ---- the gadgets --------------------------------------------------------- */
 
+static void fr_handle(struct FRSession *s, struct IntuiMessage *im);
+static void fr_foreign_message(struct FRSession *s, struct IntuiMessage *im);
+
 static void fr_edit_key(struct FRSession *s, UBYTE what, UBYTE code, UWORD qualifier)
 {
     UWORD next = (s->cmd_in + 1) % FR_COMMANDS;
@@ -797,6 +811,7 @@ static ULONG fr_edit_hook(register struct Hook *hook __asm("a0"), register struc
     return ~0UL;
 }
 
+/* Makes the gadgets for the window's present size; FALSE without memory. */
 static BOOL fr_create_gadgets(struct FRSession *s)
 {
     static const UBYTE id[4] = { FRG_OK, FRG_VOLUMES, FRG_PARENT, FRG_CANCEL };
@@ -877,42 +892,99 @@ static BOOL fr_create_gadgets(struct FRSession *s)
     gad->GadgetType |= GTYP_BOOLGADGET;
     gad->Flags = GFLG_GADGHNONE;
     gad->Activation = GACT_IMMEDIATE;
+    return TRUE;
+}
 
+static void fr_show_gadgets(struct FRSession *s)
+{
     fr_draw_background(s);
     AddGList(s->win, s->glist, (UWORD)~0, -1, NULL);
     RefreshGList(s->glist, s->win, NULL, -1);
     GT_RefreshWindow(s->win, NULL);
     fr_draw_list(s);
     fr_draw_led(s);
-    return TRUE;
 }
 
+static struct Gadget *fr_gadget(struct FRSession *s, UWORD id)
+{
+    struct Gadget *g;
+
+    if (id == FRG_SCROLLER)
+        return s->g_scroller;       /* its arrows have the same ID */
+    for (g = s->glist; g && g->GadgetID != id; g = g->NextGadget)
+        ;
+    return g;
+}
+
+/* Takes the messages out of the port that may name one of the gadgets, which
+ * are about to be freed.  A message there is no memory for is lost. */
+static struct FRMessage *fr_take_messages(struct FRSession *s)
+{
+    struct FRMessage *first = NULL, **link = &first, *m;
+    struct IntuiMessage *im;
+
+    while ((im = GT_GetIMsg(s->win->UserPort)) != NULL)
+    {
+        if (im->IDCMPWindow != s->win)
+            fr_foreign_message(s, im);
+        else if (im->Class != IDCMP_NEWSIZE &&      /* fr_relayout() looks itself */
+                 (m = AllocVec(sizeof(*m), MEMF_PUBLIC | MEMF_CLEAR)) != NULL)
+        {
+            m->im = *im;
+            if ((im->Class & (IDCMP_GADGETDOWN | IDCMP_GADGETUP | IDCMP_MOUSEMOVE)) &&
+                im->IAddress && im->IAddress != (APTR)s->win)
+            {
+                m->of_gadget = TRUE;
+                m->id = ((struct Gadget *)im->IAddress)->GadgetID;
+            }
+            *link = m;
+            link = &m->next;
+        }
+        GT_ReplyIMsg(im);
+    }
+    return first;
+}
+
+/* The window has a new size, so all gadgets are made anew.  Clicks that
+ * Intuition gave to the old ones count for the new ones: AmigaOS 3.1 mixes up
+ * the buttons then, or crashes. */
 static void fr_relayout(struct FRSession *s)
 {
     struct Window *w = s->win;
-    UBYTE *file = s->text, *drawer = s->text2, *swap;
+    struct Gadget *old = s->glist, *file = s->g_file, *drawer = s->g_drawer, *pattern = s->g_pattern;
+    struct FRMessage *m, *next;
+    WORD width = w->Width, height = w->Height;
 
-    /* the new gadgets take their texts from i_*, which "Restore" needs */
-    fr_copy(file, fr_field(s->g_file));
-    fr_copy(drawer, fr_field(s->g_drawer));
-    swap = AllocVec(FR_TEXT_MAX, MEMF_PUBLIC);
-    if (swap)
-        fr_copy(swap, fr_field(s->g_pattern));
-
-    RemoveGList(w, s->glist, -1);
-    FreeGadgets(s->glist);
-    s->glist = NULL;
-    if (fr_create_gadgets(s))
+    if (!fr_create_gadgets(s))
     {
-        fr_set_field(s, s->g_file, file);
-        fr_set_field(s, s->g_drawer, drawer);
-        if (swap)
-            fr_set_field(s, s->g_pattern, swap);
+        s->glist = old;             /* goes with the window; as Cancel */
+        s->err = ERROR_NO_FREE_STORE;
+        s->done = TRUE;
+        return;
     }
-    else
-        s->done = TRUE;             /* no memory for gadgets: as Cancel */
-    FreeVec(swap);
+
+    /* waits until the user lets go of a gadget: no message names an old one
+     * after those that are in the port now */
+    RemoveGList(w, old, -1);
+    m = fr_take_messages(s);
+    fr_show_gadgets(s);
+    fr_set_field(s, s->g_file, fr_field(file));
+    fr_set_field(s, s->g_drawer, fr_field(drawer));
+    fr_set_field(s, s->g_pattern, fr_field(pattern));
+    FreeGadgets(old);
     RefreshWindowFrame(w);
+
+    for (; m; m = next)
+    {
+        next = m->next;
+        if (m->of_gadget)
+            m->im.IAddress = (APTR)fr_gadget(s, m->id);
+        if (!s->done && (m->im.IAddress || !m->of_gadget))
+            fr_handle(s, &m->im);
+        FreeVec(m);
+    }
+    if (!s->done && (w->Width != width || w->Height != height))
+        fr_relayout(s);             /* it changed again meanwhile */
 }
 
 /* ---- the entries --------------------------------------------------------- */
@@ -1025,11 +1097,27 @@ static void fr_show_entries(struct FRSession *s)
     fr_update_scroller(s);
 }
 
+/* The list is not complete: say so. */
+static void fr_report(struct FRSession *s, LONG err)
+{
+    static struct EasyStruct es =
+    {
+        sizeof(struct EasyStruct), 0, (UBYTE *)"Select File",
+        (UBYTE *)"The list is not complete:\n%s", (UBYTE *)"Continue"
+    };
+    UBYTE *text = s->text;
+
+    text[0] = 0;
+    Fault(err, NULL, text, FR_TEXT_MAX);
+    DisplayBeep(s->scr);            /* there may be no memory for a requester */
+    EasyRequestArgs(s->win, &es, NULL, &text);
+}
+
 /* ---- volumes and assigns ------------------------------------------------- */
 
 /* "DH0" for the volume of this lock: the device of the same handler, and of
  * several (lxa's file systems share one) the one the volume is in */
-static void fr_volume_device(BPTR lock, STRPTR names, STRPTR device)
+static void fr_volume_device(BPTR lock, STRPTR names, STRPTR device, LONG size)
 {
     BPTR volume = ((struct FileLock *)BADDR(lock))->fl_Volume;
     STRPTR n;
@@ -1046,8 +1134,12 @@ static void fr_volume_device(BPTR lock, STRPTR names, STRPTR device)
             UnLock(l);
             if (v == volume)
             {
-                strcpy((char *)device, (char *)n);
-                device[strlen((char *)device) - 1] = 0;     /* the colon */
+                LONG len = strlen((char *)n) - 1;           /* the colon */
+
+                if (len > size - 1)
+                    len = size - 1;
+                CopyMem(n, device, len);
+                device[len] = 0;
                 return;
             }
         }
@@ -1068,7 +1160,7 @@ static void fr_volume_info(struct FRSession *s, struct FREntry *e, STRPTR device
     fr_line_begin(s);
     device[0] = 0;
     if (lock)
-        fr_volume_device(lock, devices, device);
+        fr_volume_device(lock, devices, device, sizeof(device));
     if (device[0])
     {
         strcpy((char *)s->text2, "(");
@@ -1123,6 +1215,7 @@ static void fr_show_volumes(struct FRSession *s)
     struct DosList *dl;
     STRPTR devices;
     LONG used = 0, i;
+    BOOL complete = TRUE;
 
     fr_clear(s);
     s->volumes = TRUE;
@@ -1133,16 +1226,18 @@ static void fr_show_volumes(struct FRSession *s)
         UBYTE *b = (UBYTE *)BADDR(dl->dol_Name);
         WORD n = b[0];
 
+        if (n > FR_TEXT_MAX - 2)            /* the colon and the NUL */
+            n = FR_TEXT_MAX - 2;
         CopyMem(b + 1, s->text, n);
         s->text[n] = 0;
         if (dl->dol_Type == DLT_VOLUME)
-            fr_add(s, FRE_VOLUME, s->text);
+            complete &= fr_add(s, FRE_VOLUME, s->text) != NULL;
         else
         {
             s->text[n++] = ':';
             s->text[n] = 0;
             if (dl->dol_Type != DLT_DEVICE)
-                fr_add(s, FRE_ASSIGN, s->text);
+                complete &= fr_add(s, FRE_ASSIGN, s->text) != NULL;
             else if (dl->dol_Task && devices && used + n + 2 < 1024)
             {
                 strcpy((char *)devices + used, (char *)s->text);
@@ -1163,6 +1258,8 @@ static void fr_show_volumes(struct FRSession *s)
     me->pr_WindowPtr = old_winptr;
     FreeVec(devices);
     fr_show_entries(s);
+    if (!complete)
+        fr_report(s, ERROR_NO_FREE_STORE);
 }
 
 /* ---- reading a drawer ---------------------------------------------------- */
@@ -1199,9 +1296,11 @@ static BOOL fr_offer_drawer(struct FRSession *s, CONST_STRPTR drawer)
 /* Begins to read what the Drawer field names. */
 static void fr_read(struct FRSession *s)
 {
-    CONST_STRPTR drawer = fr_field(s->g_drawer), pattern;
+    CONST_STRPTR drawer = s->text, pattern;
     LONG len;
 
+    /* the user can type on while a requester asks about it */
+    fr_copy(s->text, fr_field(s->g_drawer));
     fr_stop_reading(s);
     fr_clear(s);
     s->volumes = FALSE;
@@ -1271,18 +1370,26 @@ static void fr_read_some(struct FRSession *s)
 
         if (!ExNext(s->lock, fib))
         {
+            LONG err = IoErr();
+
             fr_stop_reading(s);
             fr_show_entries(s);
+            if (err != ERROR_NO_MORE_ENTRIES)
+                fr_report(s, err);
             return;
         }
         if (!fr_wanted(s))
             continue;
         e = fr_add(s, fib->fib_DirEntryType > 0 ? FRE_DRAWER : FRE_FILE, (CONST_STRPTR)fib->fib_FileName);
-        if (e)
+        if (!e)
         {
-            e->size = fib->fib_Size;
-            e->date = fib->fib_Date;
+            fr_stop_reading(s);
+            fr_show_entries(s);
+            fr_report(s, ERROR_NO_FREE_STORE);
+            return;
         }
+        e->size = fib->fib_Size;
+        e->date = fib->fib_Date;
     }
 }
 
@@ -1463,7 +1570,8 @@ static void fr_delete(struct FRSession *s)
     LONG i;
 
     fr_copy(t, s->volumes ? (CONST_STRPTR)"" : fr_field(s->g_drawer));
-    AddPart(t, (STRPTR)fr_field(s->g_file), FR_TEXT_MAX);
+    if (!AddPart(t, (STRPTR)fr_field(s->g_file), FR_TEXT_MAX))
+        return;
     n = strlen((char *)t);
     if (n > 1 && t[n - 1] == '/')
         t[n - 1] = 0;
@@ -1503,8 +1611,9 @@ static BOOL fr_add_arg(struct LXAFileRequester *fr, CONST_STRPTR name)
     return TRUE;
 }
 
-/* the selected entries, and the File field if it is none of them */
-static void fr_make_args(struct FRSession *s)
+/* the selected entries, and the File field if it is none of them; FALSE
+ * without memory */
+static BOOL fr_make_args(struct FRSession *s)
 {
     struct LXAFileRequester *fr = s->fr;
     BOOL listed = !fr->fr_File[0];
@@ -1514,17 +1623,16 @@ static void fr_make_args(struct FRSession *s)
         n += s->entries[i]->selected;
     fr->fr_ArgList = AllocVec(n * sizeof(struct WBArg), MEMF_PUBLIC | MEMF_CLEAR);
     if (!fr->fr_ArgList)
-        return;
+        return FALSE;
     for (i = 0; i < s->count; i++)
         if (s->entries[i]->selected)
         {
             if (!fr_add_arg(fr, s->entries[i]->name))
-                return;
+                return FALSE;
             if (fr_compare(s->entries[i]->name, fr->fr_File) == 0)
                 listed = TRUE;
         }
-    if (!listed)
-        fr_add_arg(fr, fr->fr_File);
+    return listed || fr_add_arg(fr, fr->fr_File);
 }
 
 static void fr_finish(struct FRSession *s, BOOL ok)
@@ -1532,16 +1640,18 @@ static void fr_finish(struct FRSession *s, BOOL ok)
     struct LXAFileRequester *fr = s->fr;
 
     s->done = TRUE;
-    s->result = ok;
     if (!ok)
         return;
-    if (s->g_file)
-        fr_set_text(&fr->fr_File, fr_field(s->g_file));
-    fr_set_text(&fr->fr_Drawer, fr_field(s->g_drawer));
-    if (s->g_pattern)
-        fr_set_text(&fr->fr_Pattern, fr_field(s->g_pattern));
-    if (fr_multi(s))
-        fr_make_args(s);
+    /* without memory for all of it the program must not go on with an old name */
+    s->result = (!s->g_file || fr_set_text(&fr->fr_File, fr_field(s->g_file))) &&
+                fr_set_text(&fr->fr_Drawer, fr_field(s->g_drawer)) &&
+                (!s->g_pattern || fr_set_text(&fr->fr_Pattern, fr_field(s->g_pattern))) &&
+                (!fr_multi(s) || fr_make_args(s));
+    if (!s->result)
+    {
+        fr_free_args(fr);
+        s->err = ERROR_NO_FREE_STORE;
+    }
 }
 
 /* Return in the File field: a path is entered, a name ends the requester. */
@@ -1938,10 +2048,11 @@ BOOL fr_request(struct LXAFileRequester *fr)
         s->click = -1;
         if (fr_create_gadgets(s))
         {
-            err = 0;
+            fr_show_gadgets(s);
             fr_activate(s);
             fr_read(s);
             fr_loop(s);
+            err = s->err;
             result = s->result;
             fr->fr_LeftEdge = s->win->LeftEdge;
             fr->fr_TopEdge = s->win->TopEdge;
