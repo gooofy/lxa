@@ -70,6 +70,7 @@ int main(void)
     if (!open_locale_lib())
         return 20;
     P_LONG("lib_Version >= 38", LocaleBase->lb_LibNode.lib_Version >= 38);
+    P_BOOL("lb_SysPatches", LocaleBase->lb_SysPatches);
 
     loc = OpenLocale(NULL);
     P_NULL("OpenLocale(NULL)", loc);

@@ -1,4 +1,5 @@
 lib_Version >= 38 = 1
+lb_SysPatches = TRUE
 OpenLocale(NULL) = non-NULL
 -- default locale
 loc_LocaleName = "united_states.country"

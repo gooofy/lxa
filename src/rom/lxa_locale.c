@@ -953,7 +953,7 @@ struct MyLocaleBase * __g_lxa_locale_InitLib ( register struct MyLocaleBase *loc
         return NULL;
     }
     locb->SegList = seglist;
-    locb->lb.lb_SysPatches = FALSE;
+    locb->lb.lb_SysPatches = TRUE;      /* RawDoFmt() is the localized one (probe locale/basics) */
     locb->cached_locale = &g_DefaultLocale;
     locb->cached_catalog = NULL;
     locb->cached_locale_name = NULL;
