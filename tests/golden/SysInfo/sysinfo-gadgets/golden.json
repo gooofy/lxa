@@ -451,7 +451,7 @@
      "where": "screen[0]/window[1]"
     }
    ],
-   "pixel_budget": 61119,
+   "pixel_budget": 58309,
    "pixel_phase": 284,
    "stdout_known_diff": null
   },

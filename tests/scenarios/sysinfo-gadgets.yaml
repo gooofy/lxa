@@ -17,7 +17,9 @@ steps:
   - frames: 50
   - click: {gadget_id: 7}
   - frames: 100
-  - snapshot: memory
+  - snapshot:
+      name: memory
+      hide: [{xy: [275, 95], size: [115, 40], why: "the free memory, which varies between runs of 3.1"}]
   - click: {xy: [51, 193]}
   - frames: 50
   - click: {gadget_id: 9}

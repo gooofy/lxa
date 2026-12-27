@@ -8,10 +8,14 @@ steps:
   - launch
   - wait_window: {title: "Untitled", timeout: 30000}
   - frames: 100
-  - snapshot: startup
+  # the text cursor blinks, 40 frames on and 40 off: hidden, as runs of 3.1
+  # differ in it
+  - snapshot:
+      name: startup
+      hide: [{xy: [76, 97], size: [2, 9], why: "the blinking text cursor"}]
   - type: "Hello RTG"
-  # the text cursor blinks, 40 frames on and 40 off: the middle of an "off"
-  # phase on lxa (it starts 25 to 30 frames after the text)
   - frames: 45
-  - snapshot: typed
+  - snapshot:
+      name: typed
+      hide: [{xy: [148, 97], size: [2, 9], why: "the blinking text cursor"}]
   - quit
