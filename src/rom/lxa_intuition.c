@@ -295,6 +295,8 @@ static UBYTE _intuition_map_key(struct InputEvent *event);
 static VOID _string_gadget_begin(struct Gadget *gad);
 static VOID _string_gadget_leave(struct Window *window, struct Gadget *gad);
 static struct Hook *_string_edit_hook(const struct Gadget *gad);
+static struct StringExtend *_string_extend(const struct Gadget *gad);
+static WORD _string_pos_at(const struct RastPort *from, struct Gadget *gad, WORD x);
 static VOID _string_edit_begin(struct Gadget *gad, struct SGWork *sg, struct InputEvent *event, struct Hook *hook);
 static ULONG _string_edit_commit(struct Gadget *gad, struct Window *window, struct SGWork *sg, ULONG cmd,
                                  struct Hook *hook);
@@ -3513,18 +3515,11 @@ static void _strg_render(struct GadgetInfo *gi, struct Gadget *gad)
     gad->GadgetType = type;
 }
 
-/* the buffer position under gadget-relative x */
-static WORD _strg_pos_at(struct GadgetInfo *gi, struct StringInfo *si, WORD x)
+static WORD _strg_pos_at(struct GadgetInfo *gi, struct Gadget *gad, WORD x)
 {
-    struct RastPort *rp = gi && gi->gi_Window ? gi->gi_Window->RPort : NULL;
-    WORD len = (WORD)strlen((char *)si->Buffer), i;
+    struct StringInfo *si = (struct StringInfo *)gad->SpecialInfo;
 
-    if (!rp)
-        return len;
-    for (i = si->DispPos; i < len; i++)
-        if (TextLength(rp, si->Buffer + si->DispPos, (WORD)(i - si->DispPos + 1)) > x)
-            return i;
-    return len;
+    return gi && gi->gi_Window ? _string_pos_at(gi->gi_Window->RPort, gad, x) : (WORD)strlen((char *)si->Buffer);
 }
 
 static void _strg_leave(struct IClass *cl, Object *obj, struct GadgetInfo *gi)
@@ -3560,7 +3555,6 @@ static ULONG strgclass_dispatch(
         {
             struct opSet *ops = (struct opSet *)msg;
             struct StringInfo *si;
-            struct DrawInfo *dri;
             LONG max;
 
             obj = (Object *)DSUPER(cl, obj, msg);
@@ -3588,9 +3582,8 @@ static ULONG strgclass_dispatch(
                 _intuition_dispatch_method(OCLASS(obj), obj, (Msg)&dm);
                 return 0;
             }
-            dri = (struct DrawInfo *)GetTagData(GA_DrawInfo, 0, ops->ops_AttrList);
-            data->ext.Pens[0] = data->ext.ActivePens[0] = dri ? (UBYTE)dri->dri_Pens[TEXTPEN] : 1;
-            data->ext.Pens[1] = data->ext.ActivePens[1] = dri ? (UBYTE)dri->dri_Pens[BACKGROUNDPEN] : 0;
+            /* whatever the DrawInfo says (probe intuition/gadgetpens) */
+            data->ext.Pens[0] = data->ext.ActivePens[0] = 1;
             data->ext.WorkBuffer = data->workbuffer;
             si->Extension = &data->ext;
             gadget->SpecialInfo = si;
@@ -3663,7 +3656,7 @@ static ULONG strgclass_dispatch(
                 si->UndoPos = si->BufferPos;
             }
             if (gpi->gpi_IEvent)
-                si->BufferPos = _strg_pos_at(gpi->gpi_GInfo, si, gpi->gpi_Mouse.X);
+                si->BufferPos = _strg_pos_at(gpi->gpi_GInfo, gadget, gpi->gpi_Mouse.X);
             else if (si->BufferPos > len)
                 si->BufferPos = len;
             gadget->Flags |= GFLG_SELECTED;
@@ -3687,7 +3680,7 @@ static ULONG strgclass_dispatch(
                     _strg_leave(cl, obj, gi);
                     return GMR_REUSE;
                 }
-                data->strinfo.BufferPos = _strg_pos_at(gi, &data->strinfo, gpi->gpi_Mouse.X);
+                data->strinfo.BufferPos = _strg_pos_at(gi, gadget, gpi->gpi_Mouse.X);
                 _strg_render(gi, gadget);
                 return GMR_MEACTIVE;
             }
@@ -4654,22 +4647,12 @@ static VOID _activate_put_off(struct IntuitionBase *IntuitionBase)
 static VOID _string_gadget_click(struct Window *window, struct Gadget *gad, struct InputEvent *event, WORD relX)
 {
     struct StringInfo *si = (struct StringInfo *)gad->SpecialInfo;
-    struct TextFont *tf = window->IFont ? window->IFont : (window->RPort ? window->RPort->Font : NULL);
     LONG l, t, w, h, pos;
-    WORD cw;
 
-    if (si && si->Buffer)
+    if (si && si->Buffer && window->RPort)
     {
-        if ((gad->Flags & GFLG_STRINGEXTEND || gad->Activation & GACT_STRINGEXTEND) &&
-            si->Extension && si->Extension->Font)
-            tf = si->Extension->Font;
-        cw = tf && tf->tf_XSize ? tf->tf_XSize : 8;
         _calculate_gadget_box(window, NULL, gad, &l, &t, &w, &h);
-        pos = si->DispPos + (relX - l - si->CLeft) / cw;
-        if (pos < 0)
-            pos = 0;
-        if (pos > si->NumChars)
-            pos = si->NumChars;
+        pos = _string_pos_at(window->RPort, gad, (WORD)(relX - l));
         {
             struct Hook *hook = _string_edit_hook(gad);
             struct SGWork sg;
@@ -8693,6 +8676,14 @@ WORD lxa_string_box(struct RastPort *rp, WORD width)
     return width;
 }
 
+/* The cursor behind the last character is as wide as an "n": that is tf_XSize
+ * in every Workbench font (probe intuition/gadgetpens), but not in Final
+ * Writer's (goldens FinalWriter_D) */
+static WORD _string_end_cell(struct RastPort *rp)
+{
+    return TextLength(rp, (STRPTR)"n", 1);
+}
+
 /*
  * What a string gadget shows (probes intuition/strwidth, strscroll, strgad):
  * the buffer as it is now.  The cursor needs a cell of its own behind the last
@@ -8718,7 +8709,7 @@ WORD lxa_string_layout(struct RastPort *rp, struct Gadget *gad, WORD box)
         disp = 0;
     if (disp > pos)
         disp = pos;
-    cell = TextLength(rp, (STRPTR)" ", 1);
+    cell = _string_end_cell(rp);
     cursor = pos == len ? cell : TextLength(rp, buf + pos, 1);
     while (disp < len && disp <= pos && TextLength(rp, buf + disp, (UWORD)(pos - disp)) + cursor > box)
         disp++;
@@ -8751,7 +8742,7 @@ WORD lxa_string_cursor(struct RastPort *rp, const struct StringInfo *si, WORD *w
     WORD pos = si->BufferPos - si->DispPos;
 
     *width = si->BufferPos < si->NumChars ? TextLength(rp, buf + si->BufferPos, 1)
-                                          : TextLength(rp, (STRPTR)" ", 1);
+                                          : _string_end_cell(rp);
     return pos >= 0 ? TextLength(rp, buf + si->DispPos, (UWORD)pos)
                     : -TextLength(rp, buf + si->BufferPos, (UWORD)-pos);
 }
@@ -8788,6 +8779,24 @@ static struct StringExtend *_string_extend(const struct Gadget *gad)
     if (!(gad->Activation & GACT_STRINGEXTEND || gad->Flags & GFLG_STRINGEXTEND))
         return NULL;
     return ((struct StringInfo *)gad->SpecialInfo)->Extension;
+}
+
+/* the buffer position under the gadget-relative x; from: the RastPort whose
+ * font the gadget has without one of its own */
+static WORD _string_pos_at(const struct RastPort *from, struct Gadget *gad, WORD x)
+{
+    struct StringInfo *si = (struct StringInfo *)gad->SpecialInfo;
+    struct StringExtend *ext = _string_extend(gad);
+    struct RastPort rp = *from;
+    WORD len = (WORD)strlen((char *)si->Buffer), i;
+
+    if (ext && ext->Font)
+        SetFont(&rp, ext->Font);
+    x -= si->CLeft;
+    for (i = si->DispPos; i < len; i++)
+        if (TextLength(&rp, si->Buffer + si->DispPos, (WORD)(i - si->DispPos + 1)) > x)
+            break;
+    return i;
 }
 
 /* the gadget's own edit hook (StringExtend.EditHook), which needs a WorkBuffer */
@@ -14314,25 +14323,45 @@ static void _render_gadget_ex(struct Window *window, struct Requester *req, stru
              * + font baseline), justified per GACT_STRINGCENTER/RIGHT, with
              * a full-height block cursor (COMPLEMENT) when the gadget is
              * selected. */
-            WORD fit, disp, textX, box = lxa_string_box(rp, (WORD)width);
+            struct StringExtend *ext = _string_extend(gad);
+            struct TextFont *old_font = rp->Font;
+            UBYTE text_pen = 1, back_pen = 0;
+            WORD fit, disp, textX, textY = top, box;
 
+            /* a StringExtend (strgclass too) brings a font and pens, clears
+             * the whole gadget and centres the text in its height (probe
+             * intuition/gadgetpens) */
+            if (ext)
+            {
+                const UBYTE *pens = gad->Flags & GFLG_SELECTED ? ext->ActivePens : ext->Pens;
+
+                text_pen = pens[0];
+                back_pen = pens[1];
+                if (ext->Font)
+                    SetFont(rp, ext->Font);
+                if (rp->TxHeight < height)
+                    textY += (height - rp->TxHeight) / 2;
+            }
+            box = lxa_string_box(rp, (WORD)width);
             fit = lxa_string_layout(rp, gad, box);
             disp = si->DispPos;
             textX = left + si->CLeft;
 
             /* 3.1 clears the cells only, not the rest of the gadget (probe
              * intuition/strwidth) */
-            if (box > 0)
+            SetDrMd(rp, JAM2);
+            SetAPen(rp, back_pen);
+            if (ext)
+                RectFill(rp, left, top, left + width - 1, top + height - 1);
+            else if (box > 0)
             {
-                SetAPen(rp, 0);
-                SetDrMd(rp, JAM2);
                 RectFill(rp, left, top, left + box - 1,
                          top + (rp->TxHeight && rp->TxHeight < height ? rp->TxHeight : height) - 1);
             }
 
-            SetAPen(rp, 1);  /* Text pen */
-            SetBPen(rp, 0);  /* Background pen */
-            Move(rp, textX, top + rp->TxBaseline);
+            SetAPen(rp, text_pen);
+            SetBPen(rp, back_pen);
+            Move(rp, textX, textY + rp->TxBaseline);
             if (fit > 0)
                 Text(rp, si->Buffer + disp, fit);
 
@@ -14346,15 +14375,18 @@ static void _render_gadget_ex(struct Window *window, struct Requester *req, stru
                     ch = height;
                 SetAPen(rp, 1);
                 SetDrMd(rp, COMPLEMENT);
-                RectFill(rp, cx, top, cx + cw - 1, top + ch - 1);
+                RectFill(rp, cx, textY, cx + cw - 1, textY + ch - 1);
                 SetDrMd(rp, JAM2);
             }
+            if (rp->Font != old_font)
+                SetFont(rp, old_font);
         }
     }
 
     if ((gad->Flags & (GFLG_DISABLED | GFLG_IMAGEDISABLE)) == GFLG_DISABLED)
     {
-        lxa_ghost_rect(rp, left, top, left + width - 1, top + height - 1, NULL);
+        /* in the window's BlockPen (probe intuition/gadgetpens) */
+        lxa_ghost_rect_pen(rp, left, top, left + width - 1, top + height - 1, window->BlockPen, 1);
     }
 
     /* over the ghosting too (same probe) */
