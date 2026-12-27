@@ -164,7 +164,6 @@ struct FRSession
     WORD             name_w, size_w;        /* its columns, in characters */
     LONG             click;         /* the entry of the last click, or -1 */
     ULONG            click_secs, click_mics;
-    BOOL             press_in_list;
     BOOL             paging;        /* the scroller was hit beside its knob */
 
     /* the drawer being read */
@@ -1576,7 +1575,6 @@ static void fr_list_click(struct FRSession *s, WORD y, UWORD qualifier, ULONG se
     struct FREntry *e;
     BOOL twice;
 
-    s->press_in_list = TRUE;
     if (s->lock || y <= s->l.list_y || n >= s->l.lines || i >= s->count)
         return;
     e = s->entries[i];
@@ -1703,12 +1701,9 @@ static void fr_handle(struct FRSession *s, struct IntuiMessage *im)
             break;
 
         case IDCMP_MOUSEBUTTONS:
-            /* the button that selected in the list is let go */
-            if (im->Code == SELECTUP && s->press_in_list)
-            {
-                s->press_in_list = FALSE;
+            /* after a press in the list or beside all gadgets */
+            if (im->Code == SELECTUP)
                 fr_activate(s);
-            }
             break;
 
         case IDCMP_RAWKEY:

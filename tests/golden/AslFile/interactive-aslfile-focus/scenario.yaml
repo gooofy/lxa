@@ -1,0 +1,24 @@
+# Which clicks leave the File field active (Phase 258): in the list, after a
+# press that moves on before the button is let go, and beside all gadgets.
+name: interactive-aslfile-focus
+app:
+  sample: Tests/Gallery/AslFile
+  args: "dRAM:AslTest"
+steps:
+  - launch
+  - wait_window: "Select File"
+  - frames: 100
+  - press: {window: "Select File", xy: [70, 40]}
+  - frames: 10
+  - release: {window: "Select File", xy: [70, 40]}
+  - frames: 20
+  - snapshot: {name: clicked, window: "Select File"}
+  - press: {window: "Select File", xy: [70, 60]}
+  - move: {window: "Select File", xy: [70, 90]}
+  - release: {window: "Select File", xy: [70, 90]}
+  - frames: 20
+  - snapshot: {name: dragged, window: "Select File"}
+  - click: {window: "Select File", xy: [70, 140]}
+  - frames: 20
+  - snapshot: {name: beside, window: "Select File"}
+  - quit
