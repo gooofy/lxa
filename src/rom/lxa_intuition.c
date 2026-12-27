@@ -177,6 +177,7 @@ struct LXAWindowState {
     WORD title_width;             /* pixels of the title bar the title was drawn on last */
     struct IntuiMessage *verify;  /* its IDCMP_MENUVERIFY that has no answer yet */
     BOOL menu_waits;              /* it was told MENUWAITING and will hear when the menus close */
+    BOOL closing;                 /* CloseWindow() has begun: not open any more (_window_is_open()) */
     BOOL sizing;                  /* the window itself is being sized, which draws all of it */
     struct List console_units;          /* input ports of the console.device units on the window */
     struct MsgPort *console_port;       /* the one that gets the input: the unit opened last */
@@ -247,7 +248,9 @@ static struct Gadget *_intuition_public_gadget_list(struct Gadget *gadgets);
 static ULONG _intuition_get_host_window_handle(struct LXAIntuitionBase *base,
                                                const struct Window *window);
 static VOID _intuition_reset_runtime_state(VOID);
-static VOID _intuition_discard_menu_runtime_state(VOID);
+static BOOL _menu_session_start(struct Window *window);
+static VOID _menu_session_end(BOOL select, WORD mouseX, WORD mouseY);
+static VOID _menu_change_begin(VOID);
 static VOID _intuition_clear_window_runtime_state(struct Window *window);
 static void _screen_title_changed(struct Screen *screen, UBYTE *title);
 static VOID _intuition_clear_screen_runtime_state(struct IntuitionBase *IntuitionBase,
@@ -1819,8 +1822,6 @@ LONG _intuition_WBenchToFront(register struct IntuitionBase *IntuitionBase __asm
 static const UWORD *_intuition_screen_pens(struct Screen *screen);
 static void _render_menu_items(struct Window *window);
 static void _render_menu_items_in_place(struct Window *window);
-static void _enter_menu_mode(struct Window *window, struct Screen *screen, WORD mouseX, WORD mouseY);
-static void _exit_menu_mode(struct Window *window, WORD mouseX, WORD mouseY);
 static UWORD _find_menu_commkey(struct Menu *strip, char key);
 static void _menu_check_item(struct MenuItem *chain, struct MenuItem *item, BOOL mark_toggled);
 static void _menu_sync_drawn_flags(void);
@@ -1959,6 +1960,8 @@ static LONG g_gt_down_code;     /* GADGETDOWN code of a GadTools MX click */
 static UWORD g_current_qualifier;   /* last known input qualifier (for INTUITICKS messages) */
 static BOOL g_menu_mode;
 static struct Window *g_menu_window;
+static struct Window *g_menu_wanted;    /* its menus will be shown as soon as the screen's layers are free */
+static struct Screen *volatile g_menu_locking;  /* input.device's task is about to get the layers of this one */
 static struct Window *g_menu_held;      /* menu button held for a window without menus */
 static BOOL g_move_kept;                /* the pointer moved while the menu button was held */
 static struct Window *g_activate_later; /* ActivateWindow() while the user holds something */
@@ -4607,7 +4610,7 @@ static BOOL _is_string_gadget(const struct Gadget *gad)
  * menu button alone, without menus: probe intuition/screendepth) */
 static BOOL _menu_button_held(void)
 {
-    return g_menu_mode || g_menu_held || g_verify_stage == VERIFY_HOT || g_verify_stage == VERIFY_WAITING;
+    return g_menu_mode || g_menu_wanted || g_menu_held || g_verify_stage == VERIFY_HOT || g_verify_stage == VERIFY_WAITING;
 }
 
 static BOOL _user_holds(void)
@@ -4656,18 +4659,30 @@ static VOID _gadgets_gone(struct Window *window, struct Gadget *first, struct Ga
     }
 }
 
+/* Not open any more from the moment that CloseWindow() begins, although it is
+ * in the screen's list until its layers are gone: from then on nobody may click
+ * on it, activate it, ask it or keep a pointer to it, for its memory is freed. */
 static BOOL _window_is_open(struct Window *window)
 {
-    return window && _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
+    struct LXAWindowState *state = window ?
+        _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window) : NULL;
+
+    return state && !state->closing;
 }
 
 /* The active window becomes another one, in one step: drawing the old one waits
- * for locks, and meanwhile another task may close it.  Returns the old one. */
+ * for locks, and meanwhile another task may close it, or the new one.  Returns
+ * the old one, or the new one if that is not open any more. */
 static struct Window *_active_window_change(struct IntuitionBase *IntuitionBase, struct Window *window)
 {
     struct Window *old;
 
     Forbid();
+    if (!_window_is_open(window))
+    {
+        Permit();
+        return window;
+    }
     old = IntuitionBase->ActiveWindow;
     if (old && old != window)
     {
@@ -4915,7 +4930,7 @@ static BOOL _menu_verify_ask(struct IntuitionBase *IntuitionBase, struct Window 
 {
     struct LXAWindowState *state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
 
-    if (!state)
+    if (!state || state->closing)
         return FALSE;
     state->verify = NULL;       /* one that was never answered counts no longer (probe intuition/verifylost) */
     if (!(window->IDCMPFlags & IDCMP_MENUVERIFY))
@@ -4933,7 +4948,7 @@ static BOOL _menu_verify_open(struct IntuitionBase *IntuitionBase, struct Window
 {
     struct LXAWindowState *state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
 
-    if (!state || !state->verify)
+    if (!state || state->closing || !state->verify)
         return FALSE;
     _reap_window_idcmp_replies(window);
     return state->verify != NULL;
@@ -4967,12 +4982,16 @@ static void _menu_verify_step(struct IntuitionBase *IntuitionBase)
             return;
     g_verify_stage = VERIFY_NONE;
     g_verify_window = NULL;
-    if (window->MenuStrip && g_verify_menus)
-        _enter_menu_mode(window, screen, screen->MouseX, screen->MouseY);
-    else
+    if (!g_verify_menus || !_menu_session_start(window))
     {
-        g_menu_held = window;
-        window->Flags |= WFLG_MENUSTATE;
+        /* no menus: only the button is held */
+        Forbid();
+        if (_window_is_open(window))
+        {
+            g_menu_held = window;
+            window->Flags |= WFLG_MENUSTATE;
+        }
+        Permit();
     }
 }
 
@@ -5034,6 +5053,9 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
 
     if (dispatch_input_device)
         _input_device_dispatch_event(&input_event);
+    /* a window that is being closed is hit, but nobody's any more */
+    if (!_window_is_open(window))
+        window = NULL;
 
     DPRINTF(LOG_DEBUG, "_intuition: MouseButton code=0x%02x qual=0x%04x at (%d,%d)\n",
             code, qualifier, mouseX, mouseY);
@@ -5070,6 +5092,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
         return;
     if (!window)
         window = g_dragging_window ? g_drag_window : g_menu_mode ? g_menu_window :
+                 code == MENUDOWN && g_menu_held ? g_menu_held :
                  code == SELECTUP && g_held_gadget ? g_held_window :
                  code == MENUUP && g_menu_held ? g_menu_held :
                  code == MENUUP && g_verify_window ? g_verify_window :
@@ -5098,6 +5121,8 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
             if (!(window->Flags & WFLG_WINDOWACTIVE))
             {
                 _intuition_ActivateWindow(IntuitionBase, window);
+                if (!_window_is_open(window))
+                    return;     /* closed while it was drawn */
                 move = TRUE;    /* the first it hears of the pointer (probe intuition/gadactive) */
             }
 
@@ -5106,7 +5131,11 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                     relX, relY, (ULONG)gad, (ULONG)window->FirstGadget,
                     gad ? gad->GadgetType : 0xFFFF);
             if (gad != g_active_gadget)
+            {
                 _active_gadget_end();
+                if (!_window_is_open(window))
+                    return;
+            }
             if (gad)
                 gadgetUsed = TRUE;
             if (gad && _cg_goactive(window, NULL, gad, &input_event, mouseX, mouseY))
@@ -5415,6 +5444,12 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                 g_size_window = NULL;
             }
         }
+        else if (code == MENUDOWN && _menu_button_held())
+        {
+            /* a second press without a release: nothing (AmigaOS 3.1, probe
+             * intuition/menusession) */
+            gadgetUsed = TRUE;
+        }
         else if (code == MENUDOWN)
         {
             /* the menus are the active window's, wherever the pointer is
@@ -5432,8 +5467,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                 gadgetUsed = TRUE;
             }
             g_move_kept = FALSE;
-            g_menu_held = NULL;
-            if (menuWin)
+            if (_window_is_open(menuWin))
                 _menu_verify_start(IntuitionBase, menuWin, menuWin->WScreen == screen);
         }
         else if (code == MENUUP)
@@ -5444,7 +5478,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
             if (g_menu_mode && g_menu_window)
             {
                 gadgetUsed = TRUE;
-                _exit_menu_mode(g_menu_window, mouseX, mouseY);
+                _menu_session_end(TRUE, mouseX, mouseY);
             }
             else if (g_verify_stage == VERIFY_HOT || g_verify_stage == VERIFY_WAITING)
             {
@@ -5508,8 +5542,7 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
     }
     else if (code == MENUUP)
     {
-        if (g_menu_mode)
-            _exit_menu_mode(g_menu_window, mouseX, mouseY);
+        _menu_session_end(TRUE, mouseX, mouseY);
         g_menu_held = NULL;
         _menu_verify_end(IntuitionBase, qualifier);
     }
@@ -6025,7 +6058,9 @@ VOID _intuition_ClearMenuStrip ( register struct IntuitionBase * IntuitionBase _
         return;
     }
 
+    _menu_change_begin();
     window->MenuStrip = NULL;
+    Permit();
 }
 
 VOID _intuition_ClearPointer ( register struct IntuitionBase * IntuitionBase __asm("a6"),
@@ -6090,6 +6125,11 @@ LONG _intuition_CloseScreen ( register struct IntuitionBase * IntuitionBase __as
                  pub->psn_VisitorCount);
         return FALSE;
     }
+
+    /* the last window closed while its menus were about to be shown: the task
+     * that waits for the screen's layers still has to find that out */
+    while (g_menu_locking == screen && !_input_device_is_task(FindTask(NULL)))
+        WaitTOF();
 
     was_processing_events = g_processing_events;
     g_processing_events = TRUE;
@@ -6216,9 +6256,53 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
     }
 
     /* the user is let finish with what he holds of the window: it stays until
-     * the button is released (AmigaOS 3.1, probes intuition/gadactive, gadheld) */
-    while (_user_holds_window(window) && !_input_device_is_task(FindTask(NULL)))
-        WaitTOF();
+     * the button is released (AmigaOS 3.1, probes intuition/gadactive, gadheld).
+     * Then, in the same step, nobody can get at it any more: everything below
+     * waits for locks, and meanwhile the user presses buttons and other tasks
+     * open windows, which must not become a child of this one (probes
+     * intuition/closechain, menuclose, menuclick).  A handler that closes it is
+     * in input.device's task, where the menus just end. */
+    Forbid();
+    if (_input_device_is_task(FindTask(NULL)))
+    {
+        if (g_menu_window == window)
+            _menu_session_end(FALSE, 0, 0);
+    }
+    else
+        while (_user_holds_window(window))
+        {
+            Permit();
+            WaitTOF();
+            Forbid();
+        }
+    state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
+    if (state)
+        state->closing = TRUE;
+    if (g_menu_wanted == window)
+        g_menu_wanted = NULL;
+    if (g_menu_held == window)
+        g_menu_held = NULL;
+    if (g_verify_window == window)
+    {
+        g_verify_stage = VERIFY_NONE;
+        g_verify_window = NULL;
+    }
+    if (g_activate_later == window)
+        g_activate_later = NULL;
+    /* closing the active window activates its parent (AmigaOS 3.1, probes
+     * intuition/activation, parentwin; the chain: OpenWindow()) */
+    if (IntuitionBase->ActiveWindow == window)
+    {
+        was_on = window->WScreen;
+        reactivate = window->Parent;
+        IntuitionBase->ActiveWindow = NULL;
+    }
+    if (window->Parent)
+        window->Parent->Descendant = window->Descendant;
+    if (window->Descendant)
+        window->Descendant->Parent = window->Parent;
+    window->Parent = window->Descendant = NULL;
+    Permit();
 
     was_processing_events = g_processing_events;
     g_processing_events = TRUE;
@@ -6236,7 +6320,6 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
 
     _intuition_clear_window_runtime_state(window);
 
-    state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
     if (state)
     {
         /* console units still open: they stop drawing, and what they have not
@@ -6257,25 +6340,6 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
         }
         Permit();
     }
-
-    /* closing the active window activates its parent (AmigaOS 3.1, probes
-     * intuition/activation, parentwin; the chain: OpenWindow()) */
-    /* In one step: what follows waits for locks, and a window that another
-     * task opens meanwhile must not become a child of this one (probe
-     * intuition/closechain) */
-    Forbid();
-    if (IntuitionBase->ActiveWindow == window)
-    {
-        was_on = window->WScreen;
-        reactivate = window->Parent;
-        IntuitionBase->ActiveWindow = NULL;
-    }
-    if (window->Parent)
-        window->Parent->Descendant = window->Descendant;
-    if (window->Descendant)
-        window->Descendant->Parent = window->Parent;
-    window->Parent = window->Descendant = NULL;
-    Permit();
 
     /* Close the tracked host window if one exists. */
     if (state && state->host_window_handle)
@@ -6351,8 +6415,7 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
     FreeMem(window, sizeof(struct Window));
 
     _activate_put_off(IntuitionBase);
-    if (reactivate && reactivate != window && !IntuitionBase->ActiveWindow &&
-        _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, reactivate))
+    if (reactivate && reactivate != window && !IntuitionBase->ActiveWindow && _window_is_open(reactivate))
         _intuition_ActivateWindow(IntuitionBase, reactivate);
     if (was_on && (!IntuitionBase->ActiveWindow || IntuitionBase->ActiveWindow->WScreen != was_on))
         _screen_title_changed(was_on, was_on->DefaultTitle);
@@ -7373,7 +7436,7 @@ static struct BitMap *g_menu_bar_bm;       /* what the menu bar covers: windows 
  *
  * The bitmap is allocated lazily on first menu activation and grown
  * (re-allocated) when a render request exceeds its current size. It
- * is freed when menu mode exits via _intuition_discard_menu_runtime_state()
+ * is freed when menu mode exits via _menu_session_end()
  * or _exit_menu_mode().
  *
  * .bss must be in RAM, not ROM .data section — no initializers. */
@@ -7382,9 +7445,35 @@ static WORD   g_menu_compose_w;
 static WORD   g_menu_compose_h;
 static WORD   g_menu_compose_depth;
 
-/* The screen's layers are held while its menus are shown: whoever draws, opens
- * or closes a window there waits until the menus are gone, and what they
- * covered can be put back (AmigaOS 3.1, probe intuition/menuhold) */
+/*
+ * A menu session: the menus of a window are shown, and all layers of its screen
+ * are held.  Whoever draws, opens or closes a window there waits until the menus
+ * are gone, and what they covered can be put back (AmigaOS 3.1, probe
+ * intuition/menuhold).  What must never happen is that the layers stay locked or
+ * that the session outlives its window or its strip.  Hence these rules:
+ *
+ * - Only input.device's task starts a session (_menu_session_start(), at the
+ *   press of the menu button once MENUVERIFY is answered) and only that task
+ *   ends it (_menu_session_end()): it owns the locks.
+ * - The release of the menu button ends it, and nothing else does (AmigaOS 3.1,
+ *   probe intuition/menusession): no second press, no other button, key or
+ *   pointer move, no ActivateWindow(), ModifyIDCMP(), WFLG_RMBTRAP or moved
+ *   screen.  When the release is lost, a handler took it, the user's next press
+ *   changes nothing and its release ends the session.
+ * - Who would take the window or its strip away waits for the end:
+ *   CloseWindow(), and with it CloseScreen(), ClearMenuStrip(), SetMenuStrip(),
+ *   ResetMenuStrip(), OnMenu(), OffMenu() (_menu_change_begin()).  They look
+ *   again and act in one Forbid().  A handler that calls them is in
+ *   input.device's task and cannot wait: the session ends first, without a
+ *   selection.  A program that goes away without closing its window leaves the
+ *   window, and the release ends the session as usual.
+ * - The locks are taken before the session exists, with nothing held while
+ *   input.device's task waits for one (lxa_lock_layers()): their holder may need
+ *   any of the others first.  The window may be closed or lose its strip
+ *   meanwhile; g_menu_wanted and the strip are looked at again afterwards, and
+ *   g_menu_mode is set in the same Forbid().  During the session the task waits
+ *   for nothing that a program may hold.
+ */
 static struct Layer_Info *g_menu_layers;
 
 /* console.device's service runs in the task that holds them */
@@ -7393,51 +7482,24 @@ BOOL _intuition_menus_shown(const struct Screen *screen)
     return g_menu_layers == &screen->LayerInfo;
 }
 
-static VOID _menu_release_layers(VOID)
+/* Before the menus of a window, or what is in them, change: returns with
+ * Forbid(), and no menus are shown */
+static VOID _menu_change_begin(VOID)
 {
-    struct Layer_Info *li = g_menu_layers;
+    BOOL handler = _input_device_is_task(FindTask(NULL));
 
-    g_menu_layers = NULL;
-    if (li && li->Lock.ss_Owner == FindTask(NULL))      /* otherwise the screen goes, and they with it */
-        UnlockLayers(li);
-}
-
-static VOID _intuition_discard_menu_runtime_state(VOID)
-{
-    _menu_release_layers();
-    if (g_menu_save_bm)
+    Forbid();
+    while (g_menu_mode)
     {
-        FreeBitMap(g_menu_save_bm);
-        g_menu_save_bm = NULL;
+        if (handler)
+            _menu_session_end(FALSE, 0, 0);
+        else
+        {
+            Permit();
+            WaitTOF();
+            Forbid();
+        }
     }
-    if (g_menu_bar_bm)
-    {
-        FreeBitMap(g_menu_bar_bm);
-        g_menu_bar_bm = NULL;
-    }
-
-    if (g_menu_compose_bm)
-    {
-        FreeBitMap(g_menu_compose_bm);
-        g_menu_compose_bm = NULL;
-    }
-    g_menu_compose_w = 0;
-    g_menu_compose_h = 0;
-    g_menu_compose_depth = 0;
-
-    g_menu_mode = FALSE;
-    g_menu_window = NULL;
-    g_active_menu = NULL;
-    g_active_item = NULL;
-    g_active_subitem = NULL;
-    g_flagged_menu = NULL;
-    g_flagged_item = NULL;
-    g_flagged_subitem = NULL;
-    g_menu_selection = MENUNULL;
-    g_menu_save_x = 0;
-    g_menu_save_y = 0;
-    g_menu_save_w = 0;
-    g_menu_save_h = 0;
 }
 
 static VOID _intuition_clear_window_runtime_state(struct Window *window)
@@ -7476,17 +7538,6 @@ static VOID _intuition_clear_window_runtime_state(struct Window *window)
         g_size_orig_h = 0;
     }
 
-    if (g_menu_window == window)
-        _intuition_discard_menu_runtime_state();
-    if (g_menu_held == window)
-        g_menu_held = NULL;
-    if (g_verify_window == window)
-    {
-        g_verify_stage = VERIFY_NONE;
-        g_verify_window = NULL;
-    }
-    if (g_activate_later == window)
-        g_activate_later = NULL;
 }
 
 static VOID _intuition_clear_screen_runtime_state(struct IntuitionBase *IntuitionBase,
@@ -7496,9 +7547,6 @@ static VOID _intuition_clear_screen_runtime_state(struct IntuitionBase *Intuitio
 
     if (!screen)
         return;
-
-    if (g_menu_window && g_menu_window->WScreen == screen)
-        _intuition_discard_menu_runtime_state();
 
     for (window = screen->FirstWindow; window; window = window->NextWindow)
         _intuition_clear_window_runtime_state(window);
@@ -7512,8 +7560,9 @@ static VOID _intuition_clear_screen_runtime_state(struct IntuitionBase *Intuitio
 
 static VOID _intuition_reset_runtime_state(VOID)
 {
-    _intuition_discard_menu_runtime_state();
-    g_menu_held = NULL;
+    g_menu_mode = FALSE;
+    g_menu_window = g_menu_wanted = g_menu_held = NULL;
+    g_menu_layers = NULL;
     g_verify_stage = VERIFY_NONE;
     g_verify_window = NULL;
     g_move_kept = FALSE;
@@ -8762,22 +8811,39 @@ static void _menu_check_item(struct MenuItem *chain, struct MenuItem *item, BOOL
     }
 }
 
-static void _enter_menu_mode(struct Window *window, struct Screen *screen, WORD mouseX, WORD mouseY)
+/* FALSE: it shows no menus */
+static BOOL _menu_session_start(struct Window *window)
 {
-    if (!window || !window->MenuStrip || !screen)
-        return;
-    
+    struct Screen *screen = window->WScreen;
+    WORD mouseX, mouseY;
+    BOOL ok;
+
+    if (!window->MenuStrip)
+        return FALSE;
+
     /* WFLG_RMBTRAP is looked at by the MENUDOWN handler */
-    
-    g_menu_mode = TRUE;
-    g_menu_window = window;
-    LockLayers(&screen->LayerInfo);
-    if (g_menu_window != window)        /* it was closed meanwhile */
+
+    g_menu_wanted = window;
+    g_menu_locking = screen;
+    lxa_lock_layers(&screen->LayerInfo);
+    Forbid();
+    g_menu_locking = NULL;
+    ok = g_menu_wanted == window && window->MenuStrip;
+    g_menu_wanted = NULL;
+    if (ok)
+    {
+        g_menu_mode = TRUE;
+        g_menu_window = window;
+        g_menu_layers = &screen->LayerInfo;
+    }
+    Permit();
+    if (!ok)
     {
         UnlockLayers(&screen->LayerInfo);
-        return;
+        return FALSE;
     }
-    g_menu_layers = &screen->LayerInfo;
+    mouseX = screen->MouseX;
+    mouseY = screen->MouseY;
     window->Flags |= WFLG_MENUSTATE;
     g_active_menu = NULL;
     g_active_item = NULL;
@@ -8803,14 +8869,14 @@ static void _enter_menu_mode(struct Window *window, struct Screen *screen, WORD 
         }
     }
     _menu_sync_drawn_flags();
-    DPRINTF(LOG_DEBUG, "_intuition: _enter_menu_mode completed, g_menu_mode=%d g_active_menu=0x%08lx\n",
-            g_menu_mode, (ULONG)g_active_menu);
+    return TRUE;
 }
 
 /*
- * Exit menu mode - called on MENUUP
+ * select: the button was released, there.  Otherwise the window or its menus
+ * go away, and the program hears nothing.
  */
-static void _exit_menu_mode(struct Window *window, WORD mouseX, WORD mouseY)
+static VOID _menu_session_end(BOOL select, WORD mouseX, WORD mouseY)
 {
     UWORD menuCode = MENUNULL;
     struct Screen *screen = NULL;
@@ -8826,7 +8892,7 @@ static void _exit_menu_mode(struct Window *window, WORD mouseX, WORD mouseY)
             (ULONG)g_active_menu, (ULONG)g_active_item, (int)mouseX, (int)mouseY);
     
     /* Calculate menu selection code if we have a valid selection */
-    if (g_active_menu && g_active_item)
+    if (select && g_active_menu && g_active_item)
     {
         WORD menuNum = _get_menu_index(g_menu_window, g_active_menu);
         WORD itemNum = _get_item_index(g_active_menu, g_active_item);
@@ -8857,7 +8923,7 @@ static void _exit_menu_mode(struct Window *window, WORD mouseX, WORD mouseY)
     
     /* IDCMP_MENUPICK, with MENUNULL when nothing was selected (AmigaOS 3.1,
      * probe intuition/gadactive) */
-    if (g_menu_window)
+    if (select)
     {
         WORD relX = mouseX - g_menu_window->LeftEdge;
         WORD relY = mouseY - g_menu_window->TopEdge;
@@ -8894,7 +8960,8 @@ static void _exit_menu_mode(struct Window *window, WORD mouseX, WORD mouseY)
     {
         LPRINTF(LOG_WARNING, "_intuition: NO screen to restore menu area!\n");
     }
-    _menu_release_layers();
+    g_menu_layers = NULL;
+    UnlockLayers(&screen->LayerInfo);
 
     /* Phase 133: free the off-screen compose BitMap; it will be lazily
      * re-allocated next time menu mode is entered. */
@@ -10208,7 +10275,7 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
                 input_event.ie_Code = IECODE_NEWACTIVE;
                 _input_device_dispatch_event(&input_event);
 
-                if (window)
+                if (_window_is_open(window))
                 {
                     WORD relX = mouseX - window->LeftEdge;
                     WORD relY = mouseY - window->TopEdge;
@@ -10472,6 +10539,8 @@ VOID _intuition_OffMenu ( register struct IntuitionBase * IntuitionBase __asm("a
     if (!window || !window->MenuStrip || MENUNUM(menuNumber) == NOMENU)
         return;
 
+    _menu_change_begin();
+    Permit();
     menu = window->MenuStrip;
     for (index = 0; menu && index < MENUNUM(menuNumber); index++)
         menu = menu->NextMenu;
@@ -10531,6 +10600,8 @@ VOID _intuition_OnMenu ( register struct IntuitionBase * IntuitionBase __asm("a6
     if (!window || !window->MenuStrip || MENUNUM(menuNumber) == NOMENU)
         return;
 
+    _menu_change_begin();
+    Permit();
     menu = window->MenuStrip;
     for (index = 0; menu && index < MENUNUM(menuNumber); index++)
         menu = menu->NextMenu;
@@ -12853,6 +12924,7 @@ LONG _intuition_SetMenuStrip ( register struct IntuitionBase * IntuitionBase __a
         return FALSE;
     }
 
+    _menu_change_begin();
     window->MenuStrip = menu;
 
     /* Intuition computes each menu's drop-down box (JazzX/JazzY - BeatX/
@@ -12883,6 +12955,7 @@ LONG _intuition_SetMenuStrip ( register struct IntuitionBase * IntuitionBase __a
         menu->BeatX = maxx + 3;
         menu->BeatY = maxy + 3;
     }
+    Permit();
 
     return TRUE;
 }
@@ -14795,7 +14868,7 @@ VOID _intuition_ActivateWindow ( register struct IntuitionBase * IntuitionBase _
 {
     DPRINTF (LOG_DEBUG, "_intuition: ActivateWindow() window=0x%08lx\n", (ULONG)window);
 
-    if (!window)
+    if (!_window_is_open(window))
         return;
 
     struct Window *prevActive = IntuitionBase->ActiveWindow;
@@ -14815,8 +14888,12 @@ VOID _intuition_ActivateWindow ( register struct IntuitionBase * IntuitionBase _
     /* Of the application's gadgets 3.1 redraws only border gadgets
      * (tests/probes/intuition/gadinfo) */
     prevActive = _active_window_change(IntuitionBase, window);
+    if (prevActive == window)
+        return;
     if (_window_is_open(prevActive))
         _render_window_frame_ex(prevActive, LXA_GADGETS_BORDER);
+    if (!_window_is_open(window))
+        return;
 
     /* the state the last menu session left in the strip goes (probe
      * intuition/menuflags) */
@@ -18007,7 +18084,9 @@ LONG _intuition_ResetMenuStrip ( register struct IntuitionBase * IntuitionBase _
      * previously attached via SetMenuStrip and only CHECKED/ITEMENABLED
      * flags have changed.
      */
+    _menu_change_begin();
     window->MenuStrip = menu;
+    Permit();
 
     return TRUE;
 }

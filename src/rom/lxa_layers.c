@@ -186,6 +186,34 @@ static void UnlockArrangement(struct Layer_Info *li)
 }
 
 /*
+ * LockLayers() for Intuition's menus: input.device's task must get out of every
+ * wait, so while it waits for a layer it has not even Layer_Info; the holder may
+ * open or close a window before it lets go.  The layer may be deleted meanwhile:
+ * DeleteLayer() lets everybody through who waits for it.
+ */
+void lxa_lock_layers(struct Layer_Info *li)
+{
+    struct Layer *l, *u;
+
+    for (;;)
+    {
+        ObtainSemaphore(&li->Lock);
+        for (l = li->top_layer; l && AttemptSemaphore(&l->Lock); l = l->back)
+            ;
+        if (!l)
+            break;
+        for (u = li->top_layer; u != l; u = u->back)
+            ReleaseSemaphore(&u->Lock);
+        Forbid();                       /* it stays until this task is in its queue */
+        ReleaseSemaphore(&li->Lock);
+        ObtainSemaphore(&l->Lock);
+        ReleaseSemaphore(&l->Lock);
+        Permit();
+    }
+    li->LockLayersCount++;
+}
+
+/*
  * The same for a few layers.  The caller has locked Layer_Info, so they stay;
  * while it waits for one it holds none of the others.
  */
@@ -1881,6 +1909,17 @@ static LONG _layers_DeleteLayer ( register struct LayersBase *LayersBase __asm("
     }
 
     FinishArrangement(li, layer);
+
+    /* Who waited for the layer meanwhile gets it before it is freed; he finds
+     * nothing left to draw in.  Otherwise he would wait for ever. */
+    Forbid();
+    ObtainSemaphore(&layer->Lock);
+    while (layer->Lock.ss_NestCount == 1 && layer->Lock.ss_WaitQueue.mlh_Head->mln_Succ)
+    {
+        ReleaseSemaphore(&layer->Lock);
+        ObtainSemaphore(&layer->Lock);
+    }
+    Permit();
 
     /* Free DamageList if any */
     if (layer->DamageList)

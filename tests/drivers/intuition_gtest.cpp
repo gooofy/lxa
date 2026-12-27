@@ -258,6 +258,30 @@ protected:
     }
 };
 
+/* What must not stop input.device for good while menus are shown (the rules of
+ * a menu session: lxa_intuition.c).  The seeds are of the random order. */
+class MenuSessionTest : public LxaUITest, public ::testing::WithParamInterface<int> {
+protected:
+    void Run(const char *program, const char *args, const char *last) {
+        int result = RunProgram((std::string("SYS:Tests/Intuition/") + program).c_str(), args, 60000);
+        std::string output = GetOutput();
+
+        EXPECT_EQ(result, 0) << output;
+        EXPECT_NE(output.find(last), std::string::npos) << output;
+        EXPECT_EQ(output.find("FAIL:"), std::string::npos) << output;
+    }
+};
+
+TEST_F(MenuSessionTest, Refresh) {
+    Run("MenuRefresh", "", "PASS: the end");
+}
+
+TEST_P(MenuSessionTest, Stress) {
+    Run("MenuStress", (std::to_string(GetParam()) + " 20").c_str(), "PASS: menus afterwards");
+}
+
+INSTANTIATE_TEST_SUITE_P(Seeds, MenuSessionTest, ::testing::Range(1, 9));
+
 TEST_F(IntuitionTest, BOOPSI) { RunIntuitionTest("BOOPSI"); }
 TEST_F(IntuitionTest, BOOPSI_IC) { RunIntuitionTest("BOOPSI_IC"); }
 TEST_F(IntuitionTest, DisplayAlert) { RunIntuitionTest("DisplayAlert"); }

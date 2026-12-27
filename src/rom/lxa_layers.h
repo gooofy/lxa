@@ -13,6 +13,7 @@ void lxa_repair_window(struct Layer *layer);
 void lxa_repair_screen_bar(struct Layer *layer);
 
 /* lxa_layers.c */
+void lxa_lock_layers(struct Layer_Info *li);
 void lxa_lock_layer_set(struct Layer **set, WORD n);
 
 #endif

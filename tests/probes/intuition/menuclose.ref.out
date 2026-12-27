@@ -1,0 +1,5 @@
+the window is being closed when the button is pressed: done, layers free, input.device goes on
+closed while its menus are shown = 0
+CloseWindow() while menus are shown: done, layers free, input.device goes on
+menus afterwards = 1
+layers free = 1

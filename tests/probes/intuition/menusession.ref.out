@@ -1,0 +1,117 @@
+-- pressed twice
+  pressed: menus, layers held
+  pressed again: menus, layers held
+  released: no menus, layers free
+  MENUPICK ffff
+  pressed: menus, layers held
+  released: no menus, layers free
+  MENUPICK ffff
+-- pressed twice, over the item
+  pressed again: menus, layers held
+  released: no menus, layers free
+  MENUPICK f800
+-- select button meanwhile
+  select: menus, layers held
+  select up: menus, layers held
+  released: no menus, layers free
+  MENUPICK ffff
+-- lost, then a move without the button's qualifier
+  pressed: menus, layers held
+  release lost: menus, layers held
+  moved: menus, layers held
+  released: no menus, layers free
+  MENUPICK ffff
+-- lost, then a key
+  pressed: menus, layers held
+  release lost: menus, layers held
+  key: menus, layers held
+  released: no menus, layers free
+  MENUPICK ffff
+-- lost, then select
+  pressed: menus, layers held
+  release lost: menus, layers held
+  select: menus, layers held
+  select up: menus, layers held
+  released: no menus, layers free
+  MENUPICK ffff
+-- lost, then pressed and released
+  pressed: menus, layers held
+  release lost: menus, layers held
+  pressed: menus, layers held
+  released: no menus, layers free
+  MENUPICK ffff
+-- ClearMenuStrip()
+  waits
+  meanwhile: menus, layers held
+  released: no menus, layers free
+  MENUPICK ffff
+  then done
+-- SetMenuStrip()
+  waits
+  meanwhile: menus, layers held
+  released: no menus, layers free
+  MENUPICK ffff
+  then done
+-- ResetMenuStrip()
+  waits
+  meanwhile: menus, layers held
+  released: no menus, layers free
+  MENUPICK ffff
+  then done
+-- ClearMenuStrip() of another window
+  waits
+  meanwhile: menus, layers held
+  released: no menus, layers free
+  MENUPICK ffff
+  then done
+-- SetMenuStrip() of another window
+  waits
+  meanwhile: menus, layers held
+  released: no menus, layers free
+  MENUPICK ffff
+  then done
+-- OffMenu()
+  waits
+  meanwhile: menus, layers held
+  released: no menus, layers free
+  MENUPICK ffff
+  then done
+-- OnMenu()
+  waits
+  meanwhile: menus, layers held
+  released: no menus, layers free
+  MENUPICK ffff
+  then done
+-- ActivateWindow()
+  at once
+  meanwhile: menus, layers held
+  released: no menus, layers free
+  MENUPICK ffff
+  the other window is active
+-- ScreenToBack()
+  at once
+  meanwhile: menus, layers held
+  released: no menus, layers free
+  MENUPICK ffff
+-- ScreenToFront()
+  at once
+  meanwhile: menus, layers held
+  released: no menus, layers free
+  MENUPICK ffff
+-- MoveScreen()
+  at once
+  meanwhile: menus, layers held
+  released: no menus, layers free
+  MENUPICK ffff
+-- WFLG_RMBTRAP
+  set: menus, layers held
+  released: no menus, layers free
+  MENUPICK ffff
+-- ModifyIDCMP(0)
+  at once
+  meanwhile: menus, layers held
+  released: no menus, layers free
+-- afterwards
+  pressed: menus, layers held
+  released: no menus, layers free
+  MENUPICK ffff

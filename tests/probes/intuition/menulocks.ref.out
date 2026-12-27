@@ -1,0 +1,11 @@
+menus while a layer is held = 0
+menus when it is free = 1
+menus after the release = 0
+released while it was held, menus = 0
+layers free = 1
+  MENUPICK ffff
+  MENUPICK ffff
+closed while its menus are shown = 0
+CloseWindow() while menus are shown: done, layers free, input.device goes on
+menus afterwards = 1
+layers free = 1
