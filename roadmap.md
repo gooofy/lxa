@@ -107,7 +107,7 @@ AROS code must **not** be copied or ported into lxa: its licence (AROS Public Li
 | **M5W** | App workflows: usable for an evening, not only startable | Compatibility | 279, 280–281 (complete), 282 |
 | **M5** | Close the facades: system-library completeness (own implementations; AROS as a reference only) | Compatibility | 250–259, 283–288 |
 | **M6** | WINE-like desktop integration | New features | 260–265 |
-| **M7** | Dev platform, toolkits, performance | New features / Performance | 270, 271, 273–276, 289 |
+| **M7** | Dev platform, toolkits, performance | New features / Performance | 270, 271, 273–276, 289, 299 |
 
 M0 and M1 are on the critical path: nothing in M2 and later is efficient without them. From M3 on, the milestones form a feedback loop. M3 sweeps show which gaps actually matter, M4 and M5 fix them, and the fixes are verified by re-running the M3 sweeps. M4 and M5 may run in parallel in separate worktrees.
 
@@ -122,7 +122,7 @@ M0 and M1 are on the critical path: nothing in M2 and later is efficient without
 > 4. **258**, **253**, **254**; the sweep may move these three forward.
 > 5. The rest of M5: 255, 256, 259, 257, 283–287, then 288.
 >
-> Later: FreeAction (**289**), AQB, JIT (**275**), bootable system.
+> Later: FreeAction (**289**), AQB, JIT (**275**), native applications (**299**), bootable system.
 >
 > M0–M4 and Phases 280 (workflow harness, v0.14.1) and 281 (KickPascal pilot, v0.15.0) are complete; in M5, Phases 250 (v0.13.0), 251 (v0.13.1) and 252 (v0.14.0) are closed.
 
@@ -448,12 +448,14 @@ Some `rtg` goldens also depend on other phases' causes: `Screen/gallery-rtg-scre
 - [ ] Drawer icons (`.info`) for lxa's system partition: the reference's SYS: root holds 8 (DOpus lists them; `dopus-startup`/`dopus-select` scroller-knob ignore regions).
 - [ ] (from Phase 240) DOpus' status line: the free CHIP/FAST/TOTAL amounts and the clock differ by what the reference's Workbench and lxaprobe hold and by its boot time (`dopus-startup`/`dopus-select` status-line ignore regions). Decide with the harness Workbench whether these become comparable or stay ignored with this phase as owner.
 - [ ] Decide the scope: a hosted `LoadWB` desktop versus relying on the host desktop. If a desktop is in scope, write lxa's own (AROS Wanderer as a reference only).
+- [ ] Directory Opus 5 as a candidate for that desktop: it can take the Workbench's place. The user supplies the program; first step is a startup scenario on both sides, then the replacement mode.
 
 ### Phase 265 — Audio validation (was legacy 169)
 - [ ] audio.device looks at the time once a frame, so a reply comes up to 20 ms late (`scale.p` takes 5 % longer than on 3.1; 3.1 replies when the last word begins, lxa when it has been played), and ADCMD_PERVOL changes nothing that is playing. CMD_STOP and CMD_START do nothing, and the channel interrupts (level 4) come from its VBlank hook only, not from DMA a program starts itself (seen in the source). The device should drive the four channels of `src/lxa/lxa_paula.c` through the registers instead of handing whole writes to the host.
 - [ ] CMD_FLUSH, CMD_RESET and AbortIO() of a write that plays: on 3.1 it comes back with io_Error 0 and the write queued behind it still plays; lxa gives IOERR_ABORTED and aborts both. A write without ADIOF_PERVOL lasts one or two cycles for ioa_Cycles 1 on 3.1, always one on lxa (probe `exec/audioloop` only checks the period).
 - [ ] The host's sound device stays open, and is fed silence, from the first sound until lxa ends: SDL's and PulseAudio's threads cost up to 4 % of a core, and the host's output cannot sleep. SDL's pause does not help, it plays silence itself. Closing it after some seconds of silence cuts the next first note where the host's output needs time to wake up (50 to 70 ms on PipeWire), so that has to be solved first, e.g. with silence ahead of the sound.
 - [ ] The attach modes (ADKCON: a channel modulates the volume or period of the next one) follow the Hardware Reference Manual; compare them with FS-UAE's output.
+- [ ] ProTracker as a test program: plays a module with 3.1's register writes, as Sonix does (279). Find out first how much of the custom chips it drives itself; a version that needs more than Paula and the CIA timers is out of scope.
 
 ---
 
@@ -466,6 +468,8 @@ KickPascal's part is done early, in Phase 281.
 
 ### Phase 271 — MUI hosting (was legacy 170)
 - [ ] The real `muimaster.library` (present on the reference machine; the user supplies the binary). Audit BOOPSI against MUI's needs. Gate: an MUI app's main window matches the reference tree.
+- [ ] MUI 5 beside the version on the reference machine (which 68020+ and API level it asks for, see 273).
+- [ ] Tachyon (https://github.com/FreeMEM/tachyon, MIT), a native Amiga web browser on MUI 5 in alpha: does it start on lxa? It needs `bsdsocket.library` and AmiSSL (68020+) for the network, which lxa does not have; local pages first. Then see whether lxa's short turnaround helps to develop it further.
 
 ### Phase 273 — OS 3.2 / 3.9 API levels
 - [ ] Decide one rule for post-3.1 (V44-V47) extensions lxa already has: Phase 220 removed input.device `IND_ADDEVENT` (V47) to match 3.1, but kept console scrollback, icon/workbench V44, layers V45 and diskfont V45 calls as `lxa_only` tests. Either all stay (gated by version) or all go.
@@ -483,12 +487,16 @@ KickPascal's part is done early, in Phase 281.
 
 ### Phase 275 — CPU core evaluation (was legacy 172)
 - [ ] Moira or JIT, considered only once host overhead is no longer dominant.
+- [ ] JIT candidates: Emu68 (ARM) and RelevoJIT (x86-64, https://github.com/FreeMEM/RelevoJIT, interpreter and JIT with a C interface). Both are MPL-2.0: usable as a separate part, never copied into lxa's files. Measure a CPU-bound program and KickPascal's compiler against Musashi, and check interrupts at instruction boundaries, the illegal-opcode host calls and the deterministic cycle count (`lxa_vclock.c`), which the tests rest on.
+- [ ] DashOS's "Amiga box" as a Linux program (https://github.com/FreeMEM/dashos, MPL-2.0) has lxa's aim, with a JIT and native libraries: run some M5W programs in it once and compare what works and how fast. Its documents only, its code is not copied.
 - [ ] (from Phase 240) The 68040 MMU: on the reference 68040.library/SetPatch enable it (TC = $8000, SysInfo "68040 (IN USE)", VBR at $07820CA4 allocated then); lxa reports TC 0 and keeps its VBR at the start of fast RAM. Musashi has no 68040 MMU; the probe `exec/machine` leaves TC out until a core has one.
 
 ### Phase 276 — Developer experience
 - [x] lxa as a command line tool: stdout is the program's alone, messages go to `~/.lxa/lxa.log`, exit codes, stdin from pipes and files, the current Linux directory as `CWD:`, Ctrl-C as a break, SIGTERM (`tests/cli/`, README "On the command line"). Tried with a Makefile and Aztec C 5.0a: compile, assemble, link and run, no display, also with `make -j8` in a fresh home. A crash that leaves nothing to wait for ends lxa with 139, lost output with 125.
 - [ ] `..` in a name: `Open()` goes up as Linux does, out of the volume too, `Lock()` finds nothing (`lxa Type ../f` works, `lxa Copy ../f g` does not). Probe what 3.1 does with a file of that name, then make both the same.
 - [ ] Host-side debugging of m68k apps: a gdb stub on Musashi, and symbol loading from hunk debug info.
+- [ ] Debugging in VS Code on top of that stub: breakpoints, stepping and variables in the program's source.
+- [ ] Friendly crashes: name the exception, the address and, with debug info, the source line, and what the program had open, instead of a bare Guru. Dash's runtime (https://github.com/FreeMEM/dash) shows how it can read; AQB could do the same for its own programs.
 - [ ] Together these make lxa the "viable development platform" from the original vision.
 
 ### Phase 289 — FreeAction (replaces 272, ReAction / ClassAct hosting)
@@ -497,6 +505,13 @@ KickPascal's part is done early, in Phase 281.
 - [ ] Keep FreeAction clean of the disassembly in `../../../revaction` and `../../../freeaction/others`.
 - [ ] Needs an OS 3.9 reference profile (the user has AmigaOS 3.9 media). Add a second refsys profile.
 - [ ] Gate: a ReAction app's main window on lxa with FreeAction matches the OS 3.9 reference tree.
+
+### Phase 299 — Native applications (study)
+**Class**: New feature, after 275. Objective: decide whether and how lxa runs applications compiled for the host's processor (x86-64, ARM) beside 68k ones. A faster 68k is not the end of the road: a living Amiga would have changed its processor.
+- [ ] How AROS does it (reference only): its ELF programs and loader, library calls and register arguments off the 68k, 64 bit pointers in AmigaOS structures, byte order, 68k programs on other processors.
+- [ ] How the Mac did it: 68k code beside PowerPC code (Mixed Mode, fat binaries), Universal binaries, Carbon and Classic.
+- [ ] Which binaries: AROS' own ELF programs, or a format of lxa's; and whether one file can carry 68k and native code.
+- [ ] Gate: a written decision, and one small native program with a window on lxa beside a 68k one.
 
 ---
 
