@@ -54,7 +54,7 @@
 #define EMU_CALL_DOS_ASSIGN_REMOVE 1031  /* AssignRemove(name) -> success */
 #define EMU_CALL_DOS_ASSIGN_LIST   1032  /* AssignList(buf, buflen) -> count */
 #define EMU_CALL_DOS_ASSIGN_REMOVE_PATH 1033  /* AssignRemovePath(name, path) -> success */
-#define EMU_CALL_DOS_GETDEVPROC    1034  /* GetDeviceProc(name, devproc, errptr) -> success */
+/* 1034 is free (was GetDeviceProc, which works on the DosList now) */
 #define EMU_CALL_DOS_NOTIFY_START  1035  /* StartNotify(notify, fullname, flags) -> success */
 #define EMU_CALL_DOS_NOTIFY_END    1036  /* EndNotify(notify) */
 #define EMU_CALL_DOS_NOTIFY_POLL   1037  /* Poll next changed notify -> notify ptr, 0, or: */

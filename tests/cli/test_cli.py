@@ -147,6 +147,25 @@ class CliTest(unittest.TestCase):
                        TZ="CET-1CEST,M3.5.0,M10.5.0/3")
             self.assertEqual(int(os.stat(path).st_mtime), utc)
 
+    # -- the list of devices, volumes and assigns ----------------------------
+
+    def test_the_dos_list_while_it_changes(self):
+        self.tool()
+        self.check((0, b"System:\n", b""), "clitool", "doslist", "nested")
+        self.check((0, b"removed\nSECOND\nFIRST\nmemory\n", b""), "clitool", "doslist", "removed")
+        self.check((0, b"no lock\nlock\n", b""), "clitool", "doslist", "full")
+
+    def test_more_drives_than_handlers(self):
+        self.tool()
+        home = os.path.join(self.dir, "home")
+        shutil.copytree(self.home, home)
+        with open(os.path.join(home, ".lxa", "config.ini"), "a") as f:
+            f.write("\n[drives]\n")
+            for i in range(20):
+                os.mkdir(os.path.join(self.dir, "drive%d" % i))
+                f.write("X%d = %s\n" % (i, os.path.join(self.dir, "drive%d" % i)))
+        self.check((0, b"right\n", b""), "clitool", "doslist", "ports", HOME=home)
+
     # -- a full disk ---------------------------------------------------------
 
     def test_output_that_cannot_be_written(self):

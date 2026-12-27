@@ -121,6 +121,7 @@ struct assign_entry_s {
     char *name;              /* Assign name (without colon) */
     assign_type_t type;      /* Type of assign */
     assign_path_t *paths;    /* List of paths (first is primary) */
+    char *text;              /* the Amiga name of a late or path assign, or NULL */
 };
 
 static assign_entry_t *g_assigns = NULL;
@@ -207,6 +208,7 @@ void vfs_reset(void)
             path = next_path;
         }
 
+        free(assign->text);
         free(assign->name);
         free(assign);
         assign = next_assign;
@@ -1877,6 +1879,8 @@ bool vfs_assign_add(const char *name, const char *linux_path, assign_type_t type
         
         existing->paths = new_path;
         existing->type = type;
+        free(existing->text);
+        existing->text = NULL;
         
         DPRINTF(LOG_DEBUG, "vfs: replaced assign %s: -> %s\n", name, normalized_path);
         return true;
@@ -1888,6 +1892,7 @@ bool vfs_assign_add(const char *name, const char *linux_path, assign_type_t type
     
     entry->name = strdup(name);
     entry->type = type;
+    entry->text = NULL;
     
     assign_path_t *path_entry = malloc(sizeof(assign_path_t));
     if (!path_entry) {
@@ -1904,6 +1909,23 @@ bool vfs_assign_add(const char *name, const char *linux_path, assign_type_t type
     
     DPRINTF(LOG_DEBUG, "vfs: created assign %s: -> %s\n", name, normalized_path);
     return true;
+}
+
+void vfs_assign_set_text(const char *name, const char *text)
+{
+    assign_entry_t *a = find_assign(name);
+
+    if (a) {
+        free(a->text);
+        a->text = text ? strdup(text) : NULL;
+    }
+}
+
+const char *vfs_assign_get_text(const char *name)
+{
+    assign_entry_t *a = find_assign(name);
+
+    return a ? a->text : NULL;
 }
 
 bool vfs_assign_remove(const char *name)
@@ -1929,6 +1951,7 @@ bool vfs_assign_remove(const char *name)
                 p = next;
             }
             
+            free(a->text);
             free(a->name);
             free(a);
             

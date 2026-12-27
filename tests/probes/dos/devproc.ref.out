@@ -1,0 +1,174 @@
+-- RAM:
+error = 218
+  port = TRUE
+  lock = "none"
+  lock is the current directory = FALSE
+  flags = 0x00000000
+  node's type = 0
+no more, error = 4711
+DeviceProc = TRUE
+  result 2 = 0
+-- RAM:T/x
+error = 218
+  port = TRUE
+  lock = "none"
+  lock is the current directory = FALSE
+  flags = 0x00000000
+  node's type = 0
+no more, error = 4711
+DeviceProc = TRUE
+  result 2 = 0
+-- Ram Disk:
+error = 218
+  port = TRUE
+  lock = "none"
+  lock is the current directory = FALSE
+  flags = 0x00000000
+  node's type = 2
+no more, error = 4711
+DeviceProc = TRUE
+  result 2 = 0
+-- ONEDIR:
+error = 218
+  port = TRUE
+  lock = "Ram Disk:DevProcA"
+  lock is the current directory = FALSE
+  flags = 0x00000000
+  node's type = 1
+no more, error = 4711
+DeviceProc = TRUE
+  result 2 = "Ram Disk:DevProcA"
+-- ONEDIR:deep/file
+error = 218
+  port = TRUE
+  lock = "Ram Disk:DevProcA"
+  lock is the current directory = FALSE
+  flags = 0x00000000
+  node's type = 1
+no more, error = 4711
+DeviceProc = TRUE
+  result 2 = "Ram Disk:DevProcA"
+-- TWODIRS:
+error = 218
+  port = TRUE
+  lock = "Ram Disk:DevProcA"
+  lock is the current directory = FALSE
+  flags = 0x00000002
+  node's type = 1
+error = 232
+  port = TRUE
+  lock = "Ram Disk:DevProcB"
+  lock is the current directory = FALSE
+  flags = 0x00000000
+  node's type = 1
+no more, error = 4711
+DeviceProc = TRUE
+  result 2 = "Ram Disk:DevProcA"
+-- C/List
+error = 218
+  port = TRUE
+  lock = "System:C"
+  lock is the current directory = TRUE
+  flags = 0x00000000
+  node's type = 2
+no more, error = 4711
+DeviceProc = TRUE
+  result 2 = "System:C"
+-- 
+error = 218
+  port = TRUE
+  lock = "System:C"
+  lock is the current directory = TRUE
+  flags = 0x00000000
+  node's type = 2
+no more, error = 4711
+DeviceProc = TRUE
+  result 2 = "System:C"
+-- :T
+error = 218
+  port = TRUE
+  lock = "none"
+  lock is the current directory = FALSE
+  flags = 0x00000000
+  node's type = 2
+no more, error = 4711
+DeviceProc = TRUE
+  result 2 = 0
+-- PROGDIR:x
+error = 218
+  port = TRUE
+  lock = "System:Tests/Probes/dos"
+  lock is the current directory = FALSE
+  flags = 0x00000000
+  node = "none"
+no more, error = 4711
+DeviceProc = TRUE
+  result 2 = "System:Tests/Probes/dos"
+-- NIL:
+no more, error = 218
+DeviceProc = FALSE
+  result 2 = 218
+-- late and path
+ONEDIR = 1
+  more drawers = FALSE
+TWODIRS = 1
+  more drawers = TRUE
+LATER = 3
+  name = "RAM:DevProcA"
+PATHA = 4
+  name = "RAM:DevProcA"
+-- LATER:
+error = 0
+  port = TRUE
+  lock = "Ram Disk:DevProcA"
+  lock is the current directory = FALSE
+  flags = 0x00000000
+  node's type = 1
+no more, error = 4711
+DeviceProc = TRUE
+  result 2 = "Ram Disk:DevProcA"
+-- PATHA:
+error = 0
+  port = TRUE
+  lock = "Ram Disk:DevProcA"
+  lock is the current directory = FALSE
+  flags = 0x00000001
+  node's type = 4
+no more, error = 4711
+DeviceProc = FALSE
+  result 2 = 218
+LATER = 1
+  more drawers = FALSE
+PATHA = 4
+  name = "RAM:DevProcA"
+-- no more entries
+structures lost = FALSE
+-- kept over a change of the list
+THIRD = 4
+  name = "RAM:DevProcB"
+lock = "Ram Disk:DevProcA"
+node's type = 1
+-- RAM:
+GetDeviceProc = 600
+DeviceProc = 600
+a lock after them = TRUE
+-- Ram Disk:
+GetDeviceProc = 600
+DeviceProc = 600
+a lock after them = TRUE
+-- SYS:
+GetDeviceProc = 600
+DeviceProc = 600
+a lock after them = TRUE
+-- TWODIRS:
+GetDeviceProc = 600
+DeviceProc = 600
+a lock after them = TRUE
+-- List
+GetDeviceProc = 600
+DeviceProc = 600
+a lock after them = TRUE
+-- PATHA:
+GetDeviceProc = 600
+DeviceProc = 0
+a lock after them = TRUE

@@ -1494,17 +1494,6 @@ int op_illg(int level)
             break;
         }
 
-        case EMU_CALL_DOS_GETDEVPROC:
-        {
-            uint32_t name = m68k_get_reg(NULL, M68K_REG_D1);
-            uint32_t dp = m68k_get_reg(NULL, M68K_REG_D2);
-            uint32_t errptr = m68k_get_reg(NULL, M68K_REG_D3);
-
-            uint32_t res = _dos_getdevproc(name, dp, errptr);
-            m68k_set_reg(M68K_REG_D0, res);
-            break;
-        }
-
         case EMU_CALL_DOS_NOTIFY_START:
         {
             uint32_t notify = m68k_get_reg(NULL, M68K_REG_D1);

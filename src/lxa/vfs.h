@@ -135,6 +135,10 @@ bool vfs_assign_exists(const char *name);
 /* Get the path(s) for an assign (returns first path, or NULL if not found) */
 const char *vfs_assign_get_path(const char *name);
 
+/* The name a late or path assign was made with (AssignLate(), AssignPath()) */
+void vfs_assign_set_text(const char *name, const char *text);
+const char *vfs_assign_get_text(const char *name);
+
 /* Get the assign type or ASSIGN_LOCK if not found */
 assign_type_t vfs_assign_get_type(const char *name);
 

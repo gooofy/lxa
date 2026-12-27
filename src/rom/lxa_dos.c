@@ -217,7 +217,13 @@ struct lxa_fs_handler
 static struct lxa_fs_handler *g_lxa_fs_handlers;    /* LXA_MAX_VOLNODES */
 static UBYTE *g_lxa_volnodes;       /* their volume nodes */
 static struct lxa_fs_handler *lxa_dos_fs_handler(struct MsgPort *port);
-static struct DosList **g_lxa_dosents;    /* LXA_MAX_DOSLIST entries, allocated (ROM bss is small) */
+/* one of lxa's own entries, and a number for what it stands for */
+struct lxa_dosent
+{
+    struct DosList *dl;
+    ULONG sign;
+};
+static struct lxa_dosent *g_lxa_dosents;    /* LXA_MAX_DOSLIST entries, allocated (ROM bss is small) */
 static int g_lxa_ndosents;
 static BOOL lxa_dos_is_volnode(struct DosList *dl);
 /* the handlers of the floppy drives DF0:/DF1: (no disks): their processes
@@ -4309,30 +4315,19 @@ void _dos_NoReqLoadSeg (register struct DosLibrary * __libBase __asm("a6"),
 struct MsgPort * _dos_DeviceProc ( register struct DosLibrary * __libBase __asm("a6"),
                                                         register CONST_STRPTR ___name  __asm("d1"))
 {
-    struct DevProc *dvp;
-    struct Process *me;
+    struct DevProc *dvp = _dos_GetDeviceProc(__libBase, ___name, NULL);
     struct MsgPort *result = NULL;
     LONG ioerr = ERROR_DEVICE_NOT_MOUNTED;
 
-    dvp = _dos_GetDeviceProc(__libBase, ___name, NULL);
     if (!dvp)
         return NULL;
-
-    me = (struct Process *)FindTask(NULL);
-
-    if (dvp->dvp_Port)
+    /* the lock is the assign's own; one that would have to be released is
+     * nothing for this function (probe dos/devproc: path assigns) */
+    if (!(dvp->dvp_Flags & DVPF_UNLOCK))
     {
         result = dvp->dvp_Port;
         ioerr = (LONG)dvp->dvp_Lock;
     }
-    else if (dvp->dvp_Lock && me && me->pr_Task.tc_Node.ln_Type == NT_PROCESS)
-    {
-        /* a host file system object: the file system port, which is also
-         * every lock's fl_Task (AmigaOS 3.1, probe dos/lockfields) */
-        result = lxa_dos_fs_port();
-        ioerr = (LONG)dvp->dvp_Lock;
-    }
-
     _dos_FreeDeviceProc(__libBase, dvp);
     SetIoErr(ioerr);
     return result;
@@ -8128,59 +8123,6 @@ LONG _dos_RemAssignList ( register struct DosLibrary * __dos_a6 __asm("a6"),
     return result ? DOSTRUE : DOSFALSE;
 }
 
-struct DevProc * _dos_GetDeviceProc ( register struct DosLibrary * __dos_a6 __asm("a6"),
-                                                        register CONST_STRPTR name __asm("d1"),
-                                                        register struct DevProc * dp __asm("d2"))
-{
-    LONG ioerr = ERROR_OBJECT_NOT_FOUND;
-    struct DevProc *result;
-
-    if (!name)
-    {
-        SetIoErr(ERROR_REQUIRED_ARG_MISSING);
-        return NULL;
-    }
-
-    if (!dp)
-    {
-        dp = (struct DevProc *)AllocMem(sizeof(struct DevProc), MEMF_PUBLIC | MEMF_CLEAR);
-        if (!dp)
-        {
-            SetIoErr(ERROR_NO_FREE_STORE);
-            return NULL;
-        }
-    }
-    else if (dp->dvp_Flags & DVPF_UNLOCK)
-    {
-        if (dp->dvp_Lock)
-            UnLock(dp->dvp_Lock);
-        dp->dvp_Lock = 0;
-        dp->dvp_Flags = 0;
-    }
-
-    result = (struct DevProc *)emucall3(EMU_CALL_DOS_GETDEVPROC, (ULONG)name, (ULONG)dp, (ULONG)&ioerr);
-    if (!result && lxa_dos_df_unit(name) >= 0 && lxa_dos_df_port(lxa_dos_df_unit(name)))
-    {
-        /* DF0:/DF1: without a disk: their handlers */
-        dp->dvp_Port = lxa_dos_df_port(lxa_dos_df_unit(name));
-        dp->dvp_Lock = 0;
-        dp->dvp_Flags = 0;
-        dp->dvp_DevNode = NULL;
-        SetIoErr(0);
-        return dp;
-    }
-    if (!result)
-    {
-        if (dp)
-            FreeMem(dp, sizeof(struct DevProc));
-        SetIoErr(ioerr);
-        return NULL;
-    }
-
-    SetIoErr(0);
-    return result;
-}
-
 VOID _dos_FreeDeviceProc ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                                         register struct DevProc * dp __asm("d1"))
 {
@@ -8281,11 +8223,55 @@ static void lxa_dos_free_entry(struct DosList *dl)
 {
     if (lxa_dos_is_volnode(dl))
         return;             /* the host's volume node, shared with the locks */
-    if (dl->dol_Type == DLT_DIRECTORY && dl->dol_Lock)
+    if (dl->dol_Type == DLT_DIRECTORY)
+    {
+        struct AssignList *al = dl->dol_misc.dol_assign.dol_List, *next;
+
         UnLock(dl->dol_Lock);
+        for (; al; al = next)
+        {
+            next = al->al_Next;
+            UnLock(al->al_Lock);
+            FreeVec(al);
+        }
+    }
+    else if (dl->dol_Type == DLT_LATE || dl->dol_Type == DLT_NONBINDING)
+        FreeVec(dl->dol_misc.dol_assign.dol_AssignName);
     if (dl->dol_Name)
         FreeVec(BADDR(dl->dol_Name));
     FreeVec(dl);
+}
+
+/* takes an entry out of the list; FALSE if it was not in it */
+static BOOL lxa_dos_unlink_entry(struct DosInfo *info, struct DosList *dl)
+{
+    BPTR *link = &info->di_DevInfo;
+
+    while (*link)
+    {
+        struct DosList *d = (struct DosList *)BADDR(*link);
+
+        if (d == dl)
+        {
+            *link = d->dol_Next;
+            return TRUE;
+        }
+        link = &d->dol_Next;
+    }
+    return FALSE;
+}
+
+/* an entry that a program removed is the program's */
+static void lxa_dos_disown_entry(struct DosList *dl)
+{
+    int i;
+
+    for (i = 0; i < g_lxa_ndosents; i++)
+        if (g_lxa_dosents[i].dl == dl)
+        {
+            g_lxa_dosents[i] = g_lxa_dosents[--g_lxa_ndosents];
+            return;
+        }
 }
 
 /*
@@ -8373,6 +8359,52 @@ static void lxa_dos_add_floppies(struct DosLibrary *DOSBase, struct DosInfo *inf
     }
 }
 
+struct DosList * _dos_FindDosEntry ( register struct DosLibrary * __dos_a6 __asm("a6"),
+                                                        register const struct DosList * dlist __asm("d1"),
+                                                        register CONST_STRPTR name __asm("d2"),
+                                                        register ULONG flags __asm("d3"));
+
+/* The drawers of an assign, "M<path>" strings from p on. */
+static BOOL lxa_dos_fill_assign(struct DosList *dl, UBYTE *p)
+{
+    struct AssignList **link = &dl->dol_misc.dol_assign.dol_List;
+
+    if (dl->dol_Type != DLT_DIRECTORY)
+    {
+        STRPTR name = AllocVec(strlen((char *)p) + 1, MEMF_PUBLIC);
+
+        if (name)
+            strcpy((char *)name, (char *)p + 1);
+        dl->dol_misc.dol_assign.dol_AssignName = name;
+        return name != NULL;
+    }
+    dl->dol_Lock = Lock((STRPTR)p + 1, SHARED_LOCK);
+    if (!dl->dol_Lock)
+        return FALSE;
+    dl->dol_Task = ((struct FileLock *)BADDR(dl->dol_Lock))->fl_Task;
+    for (p += strlen((char *)p) + 1; *p == 'M'; p += strlen((char *)p) + 1)
+    {
+        struct AssignList *al = AllocVec(sizeof(*al), MEMF_PUBLIC | MEMF_CLEAR);
+
+        if (!al)
+            return FALSE;
+        *link = al;
+        link = &al->al_Next;
+        al->al_Lock = Lock((STRPTR)p + 1, SHARED_LOCK);
+        if (!al->al_Lock)
+            return FALSE;
+    }
+    return TRUE;
+}
+
+/*
+ * Brings the list up to date.  Entries that stand for the same as before stay
+ * where they are in memory: a program may hold one from GetDeviceProc() while
+ * another makes an assign (probe dos/devproc).  The caller has di_DevLock, and
+ * had it not before: who walks through the list may lock it once more.
+ */
+#define LXA_DOSLIST_TEXT 16384
+
 static void lxa_dos_sync_doslist(struct DosLibrary *DOSBase)
 {
     struct RootNode *root = initRootNode();
@@ -8380,122 +8412,116 @@ static void lxa_dos_sync_doslist(struct DosLibrary *DOSBase)
     static ULONG state;         /* of the host's list the entries were made from */
     ULONG now;
     UBYTE *buf, *p;
-    int i;
+    struct lxa_dosent *old, *new;
+    struct DosList *devs[LXA_MAX_DOSLIST / 2];
+    int i, nnew = 0, nold, ndevs = 0;
+    BOOL complete = TRUE;
 
     if (!root || !(info = (struct DosInfo *)BADDR(root->rn_Info)))
         return;
-    if (!g_lxa_dosents &&
-        !(g_lxa_dosents = AllocMem(LXA_MAX_DOSLIST * sizeof(struct DosList *), MEMF_CLEAR | MEMF_PUBLIC)))
-        return;
-    buf = AllocVec(4096, MEMF_CLEAR | MEMF_PUBLIC);
+    buf = AllocVec(LXA_DOSLIST_TEXT, MEMF_CLEAR | MEMF_PUBLIC);
     if (!buf)
         return;
-    now = emucall2(EMU_CALL_DOS_DEVICE_LIST, (ULONG)buf, 4096);
-    if (now == state)           /* nothing new: the entries stay (probe dos/devlist) */
+    now = emucall2(EMU_CALL_DOS_DEVICE_LIST, (ULONG)buf, LXA_DOSLIST_TEXT);
+    if (now == state ||         /* nothing new: the entries stay (probe dos/devlist) */
+        !(new = AllocMem(LXA_MAX_DOSLIST * sizeof(*new), MEMF_CLEAR | MEMF_PUBLIC)))
     {
         FreeVec(buf);
         return;
     }
-    state = now;
+    old = g_lxa_dosents;
+    nold = g_lxa_ndosents;
 
-    Forbid();
-    /* take our previous entries out of the list */
-    for (i = 0; i < g_lxa_ndosents; i++)
+    for (p = buf; *p && nnew < LXA_MAX_DOSLIST; )
     {
-        BPTR *link = &info->di_DevInfo;
-        while (*link)
+        UBYTE kind = p[0], *name = p + 1, *paths, *q;
+        LONG type = kind == 'D' ? DLT_DEVICE : kind == 'V' ? DLT_VOLUME : kind == 'L' ? DLT_LATE :
+                    kind == 'P' ? DLT_NONBINDING : DLT_DIRECTORY;
+        struct DosList *dl = NULL, *other;
+        ULONG sign = kind;
+
+        paths = p + strlen((char *)p) + 1;
+        for (p = paths; *p == 'M'; p += strlen((char *)p) + 1)
+            ;
+        for (q = name; q < p; q++)
+            sign = (sign ^ *q) * 16777619UL;
+
+        if (type == DLT_VOLUME)     /* the node its locks' fl_Volume points to */
+            dl = (struct DosList *)emucall1(EMU_CALL_DOS_VOLNODE, (ULONG)name);
+        for (i = 0; !dl && i < nold; i++)
+            if (old[i].dl && old[i].sign == sign && old[i].dl->dol_Type == type)
+            {
+                dl = old[i].dl;
+                old[i].dl = NULL;
+            }
+        if (!dl)
         {
-            struct DosList *d = (struct DosList *)BADDR(*link);
-            if (d == g_lxa_dosents[i])
-            {
-                *link = d->dol_Next;
-                break;
-            }
-            link = &d->dol_Next;
-        }
-    }
-    Permit();
-    for (i = 0; i < g_lxa_ndosents; i++)
-        lxa_dos_free_entry(g_lxa_dosents[i]);
-    g_lxa_ndosents = 0;
-
-    /* the new entries, in host order, in front of the others */
-    {
-        struct DosList *first = NULL, *last = NULL;
-        int devices = -1;
-
-        for (p = buf; *p && g_lxa_ndosents < LXA_MAX_DOSLIST; p += strlen((char *)p) + 1)
-        {
-            UBYTE kind = p[0];
-            LONG type = kind == 'D' ? DLT_DEVICE : kind == 'V' ? DLT_VOLUME : DLT_DIRECTORY;
-            struct DosList *dl;
-
-            /* a volume is the node its locks' fl_Volume points to */
-            if (type == DLT_VOLUME && (dl = (struct DosList *)emucall1(EMU_CALL_DOS_VOLNODE, (ULONG)(p + 1))))
-            {
-                /* the devices come first, their volumes in the reverse order */
-                struct lxa_fs_handler *h = lxa_dos_fs_handler(dl->dol_Task);
-                struct DosList *dev;
-
-                if (devices < 0)
-                    devices = g_lxa_ndosents;
-                dev = devices > 0 ? g_lxa_dosents[--devices] : NULL;
-                if (h && dev && dev->dol_Type == DLT_DEVICE)
-                {
-                    dev->dol_Task = dl->dol_Task;
-                    lxa_dos_copy_bstr(dev->dol_Name, (STRPTR)h->name, sizeof(h->name));
-                }
-                dl->dol_Next = 0;
-                if (!dl->dol_misc.dol_volume.dol_VolumeDate.ds_Days)    /* a new one */
-                    DateStamp(&dl->dol_misc.dol_volume.dol_VolumeDate);
-                g_lxa_dosents[g_lxa_ndosents++] = dl;
-                if (last)
-                    last->dol_Next = MKBADDR(dl);
-                else
-                    first = dl;
-                last = dl;
-                continue;
-            }
-            dl = _dos_MakeDosEntry(DOSBase, (CONST_STRPTR)(p + 1), type);
-
-            if (!dl)
-                continue;
-            if (type == DLT_DIRECTORY)
-            {
-                char path[128];
-                int n = 0;
-                for (UBYTE *q = p + 1; *q && n < (int)sizeof(path) - 2; q++)
-                    path[n++] = *q;
-                path[n++] = ':';
-                path[n] = 0;
-                dl->dol_Lock = Lock((STRPTR)path, SHARED_LOCK);
-                dl->dol_Task = dl->dol_Lock ? ((struct FileLock *)BADDR(dl->dol_Lock))->fl_Task : lxa_dos_fs_port();
-            }
-            else
+            /* one that a program has put into the list itself comes first */
+            other = _dos_FindDosEntry(DOSBase, (struct DosList *)&info->di_DevInfo, name,
+                                      type == DLT_DEVICE ? LDF_DEVICES : type == DLT_VOLUME ? LDF_VOLUMES : LDF_ASSIGNS);
+            for (i = 0; other && i < nold; i++)
+                if (old[i].dl == other)
+                    other = NULL;
+            if (!other && (dl = _dos_MakeDosEntry(DOSBase, name, type)))
             {
                 dl->dol_Task = lxa_dos_fs_port();
                 if (type == DLT_VOLUME)
-                {
                     dl->dol_misc.dol_volume.dol_DiskType = ID_DOS_DISK;
-                    DateStamp(&dl->dol_misc.dol_volume.dol_VolumeDate);
+                else if (type != DLT_DEVICE && !lxa_dos_fill_assign(dl, paths))
+                {
+                    complete = FALSE;       /* no memory, no lock, no such drawer: try again */
+                    sign = 0;
                 }
             }
-            g_lxa_dosents[g_lxa_ndosents++] = dl;
-            if (last)
-                last->dol_Next = MKBADDR(dl);
-            else
-                first = dl;
-            last = dl;
+            else if (!other)
+                complete = FALSE;
         }
-        if (first)
+        if (type == DLT_DEVICE && ndevs < LXA_MAX_DOSLIST / 2)
+            devs[ndevs++] = dl;
+        if (type == DLT_VOLUME)
         {
-            Forbid();
-            last->dol_Next = info->di_DevInfo;
-            info->di_DevInfo = MKBADDR(first);
-            Permit();
+            /* the devices come first, their volumes in the reverse order */
+            struct DosList *dev = ndevs > 0 ? devs[--ndevs] : NULL;
+            struct lxa_fs_handler *h = dl ? lxa_dos_fs_handler(dl->dol_Task) : NULL;
+
+            if (h && dev && lxa_dos_is_volnode(dl))
+            {
+                dev->dol_Task = dl->dol_Task;
+                lxa_dos_copy_bstr(dev->dol_Name, (STRPTR)h->name, sizeof(h->name));
+            }
+            if (dl && !dl->dol_misc.dol_volume.dol_VolumeDate.ds_Days)      /* a new one */
+                DateStamp(&dl->dol_misc.dol_volume.dol_VolumeDate);
+        }
+        if (dl)
+        {
+            new[nnew].dl = dl;
+            new[nnew++].sign = sign;
         }
     }
+
+    /* the new entries, in the host's order, in front of the others; entries that
+     * are no longer needed are still in old[], those that stay are taken out too */
+    Forbid();
+    for (i = 0; i < nold; i++)
+        if (old[i].dl && !lxa_dos_unlink_entry(info, old[i].dl))
+            old[i].dl = NULL;       /* taken out by a program without RemDosEntry() */
+    for (i = 0; i < nnew; i++)
+        lxa_dos_unlink_entry(info, new[i].dl);
+    for (i = nnew - 1; i >= 0; i--)
+    {
+        new[i].dl->dol_Next = info->di_DevInfo;
+        info->di_DevInfo = MKBADDR(new[i].dl);
+    }
+    g_lxa_dosents = new;
+    g_lxa_ndosents = nnew;
+    Permit();
+    for (i = 0; i < nold; i++)
+        if (old[i].dl)
+            lxa_dos_free_entry(old[i].dl);
+    if (old)
+        FreeMem(old, LXA_MAX_DOSLIST * sizeof(*old));
     FreeVec(buf);
+    state = complete ? now : 0;
     lxa_dos_add_floppies(DOSBase, info);
 }
 
@@ -8534,7 +8560,8 @@ struct DosList * _dos_LockDosList ( register struct DosLibrary * __dos_a6 __asm(
     if (!info)
         return NULL;
     ObtainSemaphore(&info->di_DevLock);     /* first: others may be walking the list */
-    lxa_dos_sync_doslist(__dos_a6);
+    if (info->di_DevLock.ss_NestCount == 1)
+        lxa_dos_sync_doslist(__dos_a6);
     return lxa_dos_list_head();
 }
 
@@ -8559,7 +8586,8 @@ struct DosList * _dos_AttemptLockDosList ( register struct DosLibrary * __dos_a6
         return NULL;
     if (!AttemptSemaphore(&info->di_DevLock))
         return NULL;
-    lxa_dos_sync_doslist(__dos_a6);
+    if (info->di_DevLock.ss_NestCount == 1)
+        lxa_dos_sync_doslist(__dos_a6);
     return lxa_dos_list_head();
 }
 
@@ -8568,7 +8596,7 @@ LONG _dos_RemDosEntry ( register struct DosLibrary * __dos_a6 __asm("a6"),
 {
     struct RootNode *root;
     struct DosInfo *dos_info;
-    struct DosList *current;
+    BOOL found;
 
     (void)DOSBase;
 
@@ -8585,30 +8613,14 @@ LONG _dos_RemDosEntry ( register struct DosLibrary * __dos_a6 __asm("a6"),
 
     ObtainSemaphore(&dos_info->di_DevLock);
 
-    current = (struct DosList *)BADDR(dos_info->di_DevInfo);
-    if (current == dlist)
-    {
-        dos_info->di_DevInfo = dlist->dol_Next;
-        ReleaseSemaphore(&dos_info->di_DevLock);
-        return DOSTRUE;   /* -1, as AmigaOS 3.1 (reference-verified) */
-    }
-
-    while (current)
-    {
-        struct DosList *next = (struct DosList *)BADDR(current->dol_Next);
-
-        if (next == dlist)
-        {
-            current->dol_Next = dlist->dol_Next;
-            ReleaseSemaphore(&dos_info->di_DevLock);
-            return DOSTRUE;
-        }
-
-        current = next;
-    }
+    Forbid();
+    found = lxa_dos_unlink_entry(dos_info, dlist);
+    if (found)
+        lxa_dos_disown_entry(dlist);
+    Permit();
 
     ReleaseSemaphore(&dos_info->di_DevLock);
-    return FALSE;
+    return found ? DOSTRUE : DOSFALSE;      /* -1, as AmigaOS 3.1 (reference-verified) */
 }
 
 LONG _dos_AddDosEntry ( register struct DosLibrary * __dos_a6 __asm("a6"),
@@ -8698,6 +8710,161 @@ struct DosList * _dos_FindDosEntry ( register struct DosLibrary * __dos_a6 __asm
     return NULL;
 }
 
+/* the drawer that follows the one with this lock in an assign, NULL: the first */
+static struct AssignList *lxa_dos_next_drawer(struct DosList *dl, BPTR lock)
+{
+    struct AssignList *al = dl->dol_misc.dol_assign.dol_List;
+
+    if (lock == dl->dol_Lock)
+        return al;
+    while (al && al->al_Lock != lock)
+        al = al->al_Next;
+    return al ? al->al_Next : NULL;
+}
+
+/*
+ * 3.1 (probe dos/devproc): a device or a volume has its entry in the DosList
+ * and no lock.  An assign has the assign's own lock, not a copy; DVPF_ASSIGN
+ * says that another drawer follows, for which the program calls again with the
+ * structure.  Only the lock of a path assign (DLT_NONBINDING) is new and
+ * released by FreeDeviceProc() (DVPF_UNLOCK).  A late assign becomes a common
+ * one.  Names without a device belong to the current directory.  At the end the
+ * structure is freed and IoErr() stays.
+ */
+struct DevProc * _dos_GetDeviceProc ( register struct DosLibrary * __dos_a6 __asm("a6"),
+                                                        register CONST_STRPTR name __asm("d1"),
+                                                        register struct DevProc * dp __asm("d2"))
+{
+    struct Process *me = (struct Process *)FindTask(NULL);
+    BOOL process = lxa_dos_is_process(me);
+    struct DosList *list, *dl = NULL;
+    LONG error = ERROR_DEVICE_NOT_MOUNTED;      /* also when it is found */
+    BPTR lock = 0, dir;
+    ULONG len = 0, flags = 0;
+
+    if (!name)
+    {
+        SetIoErr(ERROR_REQUIRED_ARG_MISSING);
+        return NULL;
+    }
+
+    if (dp)
+    {
+        struct AssignList *al;
+
+        if (!(dp->dvp_Flags & DVPF_ASSIGN))
+        {
+            _dos_FreeDeviceProc(__dos_a6, dp);
+            return NULL;
+        }
+        _dos_LockDosList(__dos_a6, LDF_READ | LDF_ASSIGNS);
+        al = lxa_dos_next_drawer(dp->dvp_DevNode, dp->dvp_Lock);
+        if (al)
+        {
+            dp->dvp_Lock = al->al_Lock;
+            dp->dvp_Port = ((struct FileLock *)BADDR(al->al_Lock))->fl_Task;
+            dp->dvp_Flags = al->al_Next ? DVPF_ASSIGN : 0;
+        }
+        _dos_UnLockDosList(__dos_a6, LDF_READ | LDF_ASSIGNS);
+        if (!al)
+        {
+            _dos_FreeDeviceProc(__dos_a6, dp);
+            dp = NULL;
+        }
+        SetIoErr(ERROR_NO_MORE_ENTRIES);
+        return dp;
+    }
+
+    dp = (struct DevProc *)AllocMem(sizeof(struct DevProc), MEMF_PUBLIC | MEMF_CLEAR);
+    if (!dp)
+    {
+        SetIoErr(ERROR_NO_FREE_STORE);
+        return NULL;
+    }
+
+    while (name[len] && name[len] != ':')
+        len++;
+    if (!_strnicmp_prefix((const char *)name, "PROGDIR:", 8))
+    {
+        lock = process ? me->pr_HomeDir : 0;
+        if (lock)
+        {
+            dp->dvp_Port = ((struct FileLock *)BADDR(lock))->fl_Task;
+            dp->dvp_Lock = lock;
+            SetIoErr(error);
+            return dp;
+        }
+    }
+    list = _dos_LockDosList(__dos_a6, LDF_READ | LDF_ALL);
+    if (len == 0 || !name[len])
+    {
+        dir = process ? me->pr_CurrentDir : 0;
+        if (dir)
+        {
+            struct FileLock *fl = (struct FileLock *)BADDR(dir);
+
+            dl = (struct DosList *)BADDR(fl->fl_Volume);
+            dp->dvp_Port = fl->fl_Task;
+            lock = name[len] ? 0 : dir;
+        }
+        else if ((dl = _dos_FindDosEntry(__dos_a6, list, (CONST_STRPTR)"SYS", LDF_ALL)))
+            dp->dvp_Port = dl->dol_Task;
+    }
+    else
+    {
+        dl = _dos_FindDosEntry(__dos_a6, list, name, LDF_ASSIGNS);
+        if (!dl)
+            dl = _dos_FindDosEntry(__dos_a6, list, name, LDF_DEVICES);
+        if (!dl)
+            dl = _dos_FindDosEntry(__dos_a6, list, name, LDF_VOLUMES);
+        if (dl && (dl->dol_Type == DLT_LATE || dl->dol_Type == DLT_NONBINDING))
+        {
+            char path[256], assign[64];
+            BOOL late = dl->dol_Type == DLT_LATE;
+
+            path[0] = 0;
+            if (dl->dol_misc.dol_assign.dol_AssignName && strlen((char *)dl->dol_misc.dol_assign.dol_AssignName) < sizeof(path))
+                strcpy(path, (char *)dl->dol_misc.dol_assign.dol_AssignName);
+            lxa_dos_copy_bstr(dl->dol_Name, (STRPTR)assign, sizeof(assign));
+            _dos_UnLockDosList(__dos_a6, LDF_READ | LDF_ALL);
+            lock = Lock((STRPTR)path, SHARED_LOCK);
+            if (lock && late && _dos_AssignLock(__dos_a6, (STRPTR)assign, lock))
+                lock = 0;           /* the assign's now */
+            else if (lock)
+                flags = DVPF_UNLOCK;
+            else
+                assign[0] = 0;
+            list = _dos_LockDosList(__dos_a6, LDF_READ | LDF_ALL);
+            dl = assign[0] ? _dos_FindDosEntry(__dos_a6, list, (STRPTR)assign, LDF_ASSIGNS) : NULL;
+            if (dl)
+                error = 0;
+        }
+        if (dl)
+        {
+            dp->dvp_Port = dl->dol_Task;
+            if (dl->dol_Type == DLT_DIRECTORY && !lock)
+            {
+                lock = dl->dol_Lock;
+                if (dl->dol_misc.dol_assign.dol_List)
+                    flags = DVPF_ASSIGN;
+            }
+            if (lock)
+                dp->dvp_Port = ((struct FileLock *)BADDR(lock))->fl_Task;
+        }
+    }
+    _dos_UnLockDosList(__dos_a6, LDF_READ | LDF_ALL);
+    dp->dvp_Lock = lock;
+    dp->dvp_Flags = flags;
+    dp->dvp_DevNode = dl;
+    if (!dl)
+    {
+        _dos_FreeDeviceProc(__dos_a6, dp);
+        dp = NULL;
+    }
+    SetIoErr(error);
+    return dp;
+}
+
 struct DosList * _dos_NextDosEntry ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                                         register const struct DosList * dlist __asm("d1"),
                                                         register ULONG flags __asm("d2"))
@@ -8758,20 +8925,10 @@ struct DosList * _dos_MakeDosEntry ( register struct DosLibrary * __dos_a6 __asm
 VOID _dos_FreeDosEntry ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                                         register struct DosList * dlist __asm("d1"))
 {
-    int i;
-
     (void)DOSBase;
 
     if (!dlist || lxa_dos_is_volnode(dlist))
         return;
-
-    /* one of lxa's own that a program removed */
-    for (i = 0; i < g_lxa_ndosents; i++)
-        if (g_lxa_dosents[i] == dlist)
-        {
-            g_lxa_dosents[i] = g_lxa_dosents[--g_lxa_ndosents];
-            break;
-        }
 
     if (dlist->dol_Name)
         FreeVec((APTR)BADDR(dlist->dol_Name));
@@ -8891,7 +9048,7 @@ LONG _dos_Format ( register struct DosLibrary * __dos_a6 __asm("a6"),
     if (!dvp)
         return DOSFALSE;
 
-    if (dvp->dvp_Flags & DVPF_ASSIGN)
+    if (dvp->dvp_DevNode && dvp->dvp_DevNode->dol_Type != DLT_DEVICE && dvp->dvp_DevNode->dol_Type != DLT_VOLUME)
     {
         _dos_FreeDeviceProc(DOSBase, dvp);
         SetIoErr(ERROR_DEVICE_NOT_MOUNTED);
@@ -8971,7 +9128,7 @@ LONG _dos_Relabel ( register struct DosLibrary * __dos_a6 __asm("a6"),
     if (!dvp)
         return DOSFALSE;
 
-    if (dvp->dvp_Flags & DVPF_ASSIGN)
+    if (dvp->dvp_DevNode && dvp->dvp_DevNode->dol_Type != DLT_DEVICE && dvp->dvp_DevNode->dol_Type != DLT_VOLUME)
     {
         _dos_FreeDeviceProc(DOSBase, dvp);
         SetIoErr(ERROR_DEVICE_NOT_MOUNTED);
@@ -9052,7 +9209,7 @@ LONG _dos_Inhibit ( register struct DosLibrary * __dos_a6 __asm("a6"),
     if (!dvp)
         return DOSFALSE;
 
-    if (dvp->dvp_Flags & DVPF_ASSIGN)
+    if (dvp->dvp_DevNode && dvp->dvp_DevNode->dol_Type != DLT_DEVICE && dvp->dvp_DevNode->dol_Type != DLT_VOLUME)
     {
         _dos_FreeDeviceProc(DOSBase, dvp);
         SetIoErr(ERROR_DEVICE_NOT_MOUNTED);
@@ -9112,7 +9269,7 @@ LONG _dos_AddBuffers ( register struct DosLibrary * __dos_a6 __asm("a6"),
     if (!dvp)
         return DOSFALSE;
 
-    if (dvp->dvp_Flags & DVPF_ASSIGN)
+    if (dvp->dvp_DevNode && dvp->dvp_DevNode->dol_Type != DLT_DEVICE && dvp->dvp_DevNode->dol_Type != DLT_VOLUME)
     {
         _dos_FreeDeviceProc(DOSBase, dvp);
         SetIoErr(ERROR_DEVICE_NOT_MOUNTED);

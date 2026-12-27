@@ -251,13 +251,8 @@
 #define ERROR_LOCK_TIMEOUT       242
 #define ERROR_BUFFER_OVERFLOW    303
 
-#define DVP_DVP_PORT     0
-#define DVP_DVP_LOCK     4
-#define DVP_DVP_FLAGS    8
-#define DVP_DVP_DEVNODE  12
 
-#define DVPF_UNLOCK      (1UL << 0)
-#define DVPF_ASSIGN      (1UL << 1)
+
 
 #define NRF_SEND_MESSAGE 1
 #define NRF_SEND_SIGNAL  2
@@ -456,7 +451,6 @@ void _dos_set_lock_tables(uint32_t locks68k, uint32_t vols68k, uint32_t port68k)
 uint32_t _dos_volume_node(const char *name);
 int _dos_assign_info(uint32_t name68k, uint32_t buf68k, uint32_t buflen);
 int _dos_assign_remove_path(uint32_t name68k, uint32_t path68k);
-int _dos_getdevproc(uint32_t name68k, uint32_t dp68k, uint32_t err68k);
 int _dos_notify_start(uint32_t notify68k, uint32_t fullname68k, uint32_t flags);
 void _dos_notify_end(uint32_t notify68k);
 uint32_t _dos_notify_poll(void);

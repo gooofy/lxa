@@ -188,13 +188,8 @@ uint32_t _timer_get_expired(void)
 #define ERROR_LOCK_TIMEOUT       242
 #define ERROR_BUFFER_OVERFLOW    303
 
-#define DVP_DVP_PORT     0
-#define DVP_DVP_LOCK     4
-#define DVP_DVP_FLAGS    8
-#define DVP_DVP_DEVNODE  12
 
-#define DVPF_UNLOCK      (1UL << 0)
-#define DVPF_ASSIGN      (1UL << 1)
+
 
 #define NRF_SEND_MESSAGE 1
 #define NRF_SEND_SIGNAL  2
@@ -3644,6 +3639,8 @@ int _dos_assign_add(uint32_t name68k, uint32_t path68k, uint32_t type)
             name, linux_path, atype);
 
     if (vfs_assign_add(name, linux_path, atype)) {
+        if (atype != ASSIGN_LOCK)
+            vfs_assign_set_text(name, path);
         DPRINTF(LOG_DEBUG, "lxa: _dos_assign_add(): success\n");
         return 1;
     }
@@ -3705,14 +3702,16 @@ int _dos_assign_info(uint32_t name68k, uint32_t buf68k, uint32_t buflen)
 }
 
 /* List assigns - returns count and writes packed strings to buffer */
-/* Phase 237c: the entries of the dos DosList - devices (drives), their
- * volumes and the assigns - as "D<name>\0V<name>\0A<name>\0...\0".
- * Returns a number that changes with the entries and with what they stand for. */
+/* the entries of the dos DosList - devices (drives), their volumes and the
+ * assigns - as "D<name>\0V<name>\0A<name>\0M<drawer>\0M<drawer>\0...\0"; L
+ * instead of A is a late, P a path assign.  Returns a number that changes with
+ * the entries and with what they stand for. */
 int _dos_device_list(uint32_t buf68k, uint32_t buflen)
 {
     const char *drives[64], *names[64], *paths[64];
+    char amiga[PATH_MAX], self[80];
     int nd = vfs_drive_list(drives, 64);
-    int na = vfs_assign_list(names, paths, 64);
+    int na = vfs_assign_list(names, NULL, 64);
     uint32_t off = 0, state = 2166136261u;
 
     #define HASH(str) do { for (const char *h_ = (str); ; h_++) { \
@@ -3730,8 +3729,25 @@ int _dos_device_list(uint32_t buf68k, uint32_t buflen)
     for (int i = nd - 1; i >= 0; i--)       /* the one mounted last comes first */
         PUT('V', vfs_volume_of(drives[i]));
     for (int i = 0; i < na; i++) {
-        PUT('A', names[i]);
-        HASH(paths[i] ? paths[i] : "");
+        assign_type_t type = vfs_assign_get_type(names[i]);
+        const char *text = vfs_assign_get_text(names[i]);
+        int np = vfs_assign_get_paths(names[i], paths, 64);
+
+        PUT(type == ASSIGN_LATE ? 'L' : type == ASSIGN_PATH ? 'P' : 'A', names[i]);
+        state = (state ^ (uint32_t)type) * 16777619u;
+        if (type != ASSIGN_LOCK && text) {
+            PUT('M', text);
+            continue;
+        }
+        for (int j = 0; j < np; j++) {
+            HASH(paths[j]);
+            if (_linux_path_to_amiga(paths[j], amiga, sizeof(amiga)))
+                PUT('M', amiga);
+            else if (j == 0) {              /* on no volume: by its own name */
+                snprintf(self, sizeof(self), "%s:", names[i]);
+                PUT('M', self);
+            }
+        }
     }
 full:
     #undef PUT
@@ -3801,40 +3817,6 @@ int _dos_assign_list(uint32_t buf68k, uint32_t buflen)
     return written;
 }
 
-static uint32_t _dos_make_lock_for_path(const char *linux_path, const char *amiga_path)
-{
-    struct stat st;
-    int lock_id;
-    lock_entry_t *lock;
-
-    if (!linux_path || stat(linux_path, &st) != 0) {
-        return 0;
-    }
-
-    lock_id = _lock_alloc();
-    if (lock_id == 0) {
-        return 0;
-    }
-
-    lock = &g_locks[lock_id];
-    strncpy(lock->linux_path, linux_path, sizeof(lock->linux_path) - 1);
-    lock->linux_path[sizeof(lock->linux_path) - 1] = '\0';
-
-    if (amiga_path && amiga_path[0] != '\0') {
-        strncpy(lock->amiga_path, amiga_path, sizeof(lock->amiga_path) - 1);
-        lock->amiga_path[sizeof(lock->amiga_path) - 1] = '\0';
-    } else {
-        if (!_linux_path_to_amiga(linux_path, lock->amiga_path, sizeof(lock->amiga_path))) {
-            strncpy(lock->amiga_path, linux_path, sizeof(lock->amiga_path) - 1);
-            lock->amiga_path[sizeof(lock->amiga_path) - 1] = '\0';
-        }
-    }
-
-    lock->is_dir = S_ISDIR(st.st_mode);
-    lock->dir = NULL;
-    return _lock_export(lock_id);
-}
-
 int _dos_assign_remove_path(uint32_t name68k, uint32_t path68k)
 {
     char *name = _mgetstr(name68k);
@@ -3849,102 +3831,6 @@ int _dos_assign_remove_path(uint32_t name68k, uint32_t path68k)
         return 0;
 
     return vfs_assign_remove_path(name, linux_path) ? 1 : 0;
-}
-
-int _dos_getdevproc(uint32_t name68k, uint32_t dp68k, uint32_t err68k)
-{
-    char *name = _mgetstr(name68k);
-    char volume[64];
-    const char *colon;
-    uint32_t index = 0;
-    uint32_t lock_id = 0;
-    char amiga_root[PATH_MAX];
-    char linux_path[PATH_MAX];
-    uint32_t flags = 0;
-
-    if (err68k) {
-        m68k_write_memory_32(err68k, ERROR_OBJECT_NOT_FOUND);
-    }
-
-    if (!name || !dp68k) {
-        return 0;
-    }
-
-    colon = strchr(name, ':');
-    if (!colon) {
-        strncpy(volume, name, sizeof(volume) - 1);
-        volume[sizeof(volume) - 1] = '\0';
-    } else {
-        size_t len = (size_t)(colon - name);
-        if (len >= sizeof(volume)) {
-            len = sizeof(volume) - 1;
-        }
-        memcpy(volume, name, len);
-        volume[len] = '\0';
-    }
-
-    if (m68k_read_memory_32(dp68k + DVP_DVP_DEVNODE) != 0) {
-        index = m68k_read_memory_32(dp68k + DVP_DVP_DEVNODE);
-    }
-
-    if (vfs_assign_exists(volume)) {
-        const char *paths[64];
-        int count = vfs_assign_get_paths(volume, paths, 64);
-
-        if ((int)index >= count) {
-            if (err68k) {
-                m68k_write_memory_32(err68k, ERROR_NO_MORE_ENTRIES);
-            }
-            return 0;
-        }
-
-        if (_linux_path_to_amiga(paths[index], amiga_root, sizeof(amiga_root)) == 0) {
-            snprintf(amiga_root, sizeof(amiga_root), "%s:", volume);
-        }
-
-        lock_id = _dos_make_lock_for_path(paths[index], amiga_root);
-        flags |= DVPF_ASSIGN;
-        flags |= DVPF_UNLOCK;
-        m68k_write_memory_32(dp68k + DVP_DVP_DEVNODE, index + 1);
-    } else {
-        if (volume[0] == '\0') {
-            if (err68k) {
-                m68k_write_memory_32(err68k, ERROR_OBJECT_NOT_FOUND);
-            }
-            return 0;
-        }
-
-        /* NIL: has no handler process: AmigaOS 3.1 GetDeviceProc() fails */
-        if (colon && !strcasecmp(volume, "NIL")) {
-            if (err68k) {
-                m68k_write_memory_32(err68k, ERROR_DEVICE_NOT_MOUNTED);
-            }
-            return 0;
-        }
-
-        snprintf(amiga_root, sizeof(amiga_root), "%s:", volume);
-        _dos_path2linux(amiga_root, linux_path, sizeof(linux_path));
-        lock_id = _dos_make_lock_for_path(linux_path, amiga_root);
-        m68k_write_memory_32(dp68k + DVP_DVP_DEVNODE, 0);
-    }
-
-    if (!lock_id) {
-        /* an unknown device or volume name: ERROR_DEVICE_NOT_MOUNTED (3.1) */
-        if (err68k) {
-            m68k_write_memory_32(err68k, colon ? ERROR_DEVICE_NOT_MOUNTED : ERROR_OBJECT_NOT_FOUND);
-        }
-        return 0;
-    }
-
-    m68k_write_memory_32(dp68k + DVP_DVP_PORT, g_lock_table68k ? m68k_read_memory_32((lock_id << 2) + 12) : 0);   /* fl_Task */
-    m68k_write_memory_32(dp68k + DVP_DVP_LOCK, lock_id);
-    m68k_write_memory_32(dp68k + DVP_DVP_FLAGS, flags);
-
-    if (err68k) {
-        m68k_write_memory_32(err68k, 0);
-    }
-
-    return (int)dp68k;
 }
 
 /* the drawers of the path may be made later */

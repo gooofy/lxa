@@ -298,6 +298,86 @@ static void operations(int argc, char **argv)
     }
 }
 
+static struct DosList *assign_named(const char *name)
+{
+    struct DosList *dl = LockDosList(LDF_READ | LDF_ASSIGNS);
+
+    dl = FindDosEntry(dl, (STRPTR)name, LDF_ASSIGNS);
+    UnLockDosList(LDF_READ | LDF_ASSIGNS);
+    return dl;
+}
+
+static void say_name(struct DosList *dl)
+{
+    UBYTE *b = dl ? (UBYTE *)BADDR(dl->dol_Name) : NULL;
+
+    if (b)
+        Write(Output(), b + 1, b[0] < 40 ? b[0] : 40);
+    say(b ? "\n" : "none\n");
+}
+
+/* what the list of devices, volumes and assigns does while it changes */
+static void doslist(const char *how)
+{
+    struct DosList *dl, *list;
+    BPTR lock, taken[400];
+    char path[80];
+    int i, n, right = 0, wrong = 0;
+
+    AssignLock((STRPTR)"FIRST", Lock((STRPTR)"SYS:", SHARED_LOCK));
+    if (!strcmp(how, "ports")) {        /* each device has the handler of its files */
+        list = LockDosList(LDF_READ | LDF_DEVICES);
+        for (dl = list; (dl = NextDosEntry(dl, LDF_DEVICES)); ) {
+            char name[40];
+            UBYTE *b = (UBYTE *)BADDR(dl->dol_Name);
+
+            CopyMem(b + 1, name, b[0]);
+            strcpy(name + b[0], ":");
+            if (!strcmp(name, "DF0:") || !strcmp(name, "DF1:"))
+                continue;
+            lock = Lock((STRPTR)name, SHARED_LOCK);
+            if (lock && ((struct FileLock *)BADDR(lock))->fl_Task == dl->dol_Task)
+                right++;
+            else
+                wrong++;
+            UnLock(lock);
+        }
+        UnLockDosList(LDF_READ | LDF_DEVICES);
+        say(right > 16 && !wrong ? "right\n" : wrong ? "wrong\n" : "few\n");
+    }
+    else if (!strcmp(how, "nested")) {  /* an entry in use while the list is locked once more */
+        list = LockDosList(LDF_READ | LDF_ASSIGNS);
+        dl = FindDosEntry(list, (STRPTR)"FIRST", LDF_ASSIGNS);
+        AssignLock((STRPTR)"FIRST", Lock((STRPTR)"RAM:", SHARED_LOCK));
+        assign_named("FIRST");
+        name_of(dl->dol_Lock, path, sizeof(path));
+        UnLockDosList(LDF_READ | LDF_ASSIGNS);
+    }
+    else if (!strcmp(how, "removed")) { /* what a program has taken out is its own */
+        dl = assign_named("FIRST");
+        say(RemDosEntry(dl) ? "removed\n" : "still there\n");
+        AssignLock((STRPTR)"SECOND", Lock((STRPTR)"RAM:", SHARED_LOCK));
+        say_name(assign_named("SECOND"));
+        say_name(dl);
+        FreeDosEntry(dl);
+        say(AllocMem(100000, MEMF_ANY) ? "memory\n" : "no memory\n");
+    }
+    else if (!strcmp(how, "full")) {    /* no lock to be had while the list is made */
+        assign_named("FIRST");
+        lock = Lock((STRPTR)"RAM:", SHARED_LOCK);
+        for (n = 0; n < 400 && (taken[n] = Lock((STRPTR)"SYS:", SHARED_LOCK)); n++)
+            ;
+        AssignLock((STRPTR)"SECOND", lock);
+        taken[n++] = Lock((STRPTR)"SYS:", SHARED_LOCK);
+        dl = assign_named("SECOND");
+        say(dl && dl->dol_Lock ? "lock\n" : "no lock\n");
+        for (i = 0; i < n; i++)
+            UnLock(taken[i]);
+        dl = assign_named("SECOND");
+        say(dl && dl->dol_Lock ? "lock\n" : "no lock\n");
+    }
+}
+
 int main(int argc, char **argv)
 {
     const char *deed = argc > 1 ? argv[1] : "", *arg = argc > 2 ? argv[2] : "";
@@ -324,6 +404,10 @@ int main(int argc, char **argv)
     }
     if (!strcmp(deed, "ops")) {
         operations(argc - 2, argv + 2);
+        return 0;
+    }
+    if (!strcmp(deed, "doslist")) {
+        doslist(arg);
         return 0;
     }
     if (!strcmp(deed, "climb") && argc > 3) {
