@@ -1,0 +1,43 @@
+{
+ "app_files": [
+  {
+   "hash_only": true,
+   "ignore": [],
+   "path": "curve.bas",
+   "sha256": "7ae5c397655bc341e2e0fed1f0bfaa4b643756938147461d88e16a9ed5f3b4f6",
+   "size": 212
+  }
+ ],
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "hide": [
+  {
+   "size": [
+    64,
+    8
+   ],
+   "why": "the free memory",
+   "xy": [
+    4,
+    212
+   ]
+  }
+ ],
+ "profile": "aga",
+ "refsys_checksum": "198d57d24913029e-abd923455cc5",
+ "scenario": "workflow-aqb-0.8.2-run",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 2,
+  "height": 256,
+  "width": 640
+ },
+ "snapshot": "ran",
+ "window": null
+}

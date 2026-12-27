@@ -300,7 +300,8 @@ def evaluate_run(run_dir, scenario_paths, clusters):
                                        lost_text(scn.steps, sdir))
             divs = divergences_for(scn.name, clusters)
             if rating in ("garbage", "bronze"):
-                divs.insert(0, {"signature": "%s: %s" % (scn.name, ev["lxa"]), "phase": TRIAGE_PHASE,
+                what = ev["reason"] if ev["lxa"] == "ok" else ev["lxa"]
+                divs.insert(0, {"signature": "%s: %s" % (scn.name, what), "phase": TRIAGE_PHASE,
                                 "owned": False})
             per.append((rel, rating, dict(ev, coverage=scn.coverage), divs))
         if not per:

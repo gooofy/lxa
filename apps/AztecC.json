@@ -31,5 +31,8 @@
     "gallery": {
         "tested": "A C program was to be compiled, linked and run with make.",
         "faults": "make stops at the first command: the compiler is not run."
-    }
+    },
+    "also_called": [
+        "Aztec"
+    ]
 }

@@ -30,6 +30,12 @@
         "name": "commercial"
     },
     "gallery": {
-        "faults": "The information window closes at once and the editor opens; on AmigaOS 3.1 it stays while the program loads."
-    }
+        "faults": "The information window closes at once and the editor opens; on AmigaOS 3.1 it stays while the program loads.",
+        "tested": "The information window that opens first was also compared on its own."
+    },
+    "also_called": [
+        "Maxon C++",
+        "MaxonC++",
+        "MaxonDevelop"
+    ]
 }

@@ -29,5 +29,8 @@
     },
     "gallery": {
         "faults": "One internal gadget flag differs; nothing of it is visible."
-    }
+    },
+    "also_called": [
+        "PPaint"
+    ]
 }

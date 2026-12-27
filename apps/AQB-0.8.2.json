@@ -1,0 +1,40 @@
+{
+    "dir": "AQB-0.8.2",
+    "name": "AQB",
+    "version": "0.8.2",
+    "description": "BASIC compiler with integrated editor",
+    "executable": "aqb",
+    "kind": "gui",
+    "assigns": {
+        "AQB": ""
+    },
+    "libraries": [],
+    "requirements": {
+        "graphics": true,
+        "intuition": true,
+        "kickstart_version": 37,
+        "profile": "aga"
+    },
+    "start": {
+        "stack": 65536
+    },
+    "test": {
+        "timeout": 20,
+        "expected_returncode": 0
+    },
+    "source": "https://github.com/gooofy/aqb/releases (aqb-0.8.2.lha), the newest release",
+    "notes": [
+        "Refuses to start with less than 65536 bytes of stack"
+    ],
+    "licence": {
+        "name": "MIT",
+        "stated_in": "LICENSE in the project's repository"
+    },
+    "public": true,
+    "gallery": {
+        "get": "https://github.com/gooofy/aqb/releases",
+        "tested": "An example was opened with the file requester and saved under a new name; a typed program was compiled and run. Saved files and pictures are the same as on AmigaOS 3.1.",
+        "picture": "AQB with a short BASIC program in the editor and the window it draws into",
+        "install": "The archive is `aqb-0.8.2.lha`. Rename its directory `aqb` to `AQB-0.8.2`."
+    }
+}

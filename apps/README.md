@@ -52,6 +52,7 @@ Minimal manifest (`apps/Asm-One.json`):
 | `licence` | `{"name": ..., "stated_in": ...}`: the licence, and the document that states it. For a demo version also `"demo"`: what it cannot do, e.g. `"cannot save"`. |
 | `public` (optional) | `true`: the app may be shown publicly, in `doc/apps.md` and the README. **Without this field it may not.** See below. |
 | `gallery` (optional) | What the app gallery says about it, see below. |
+| `also_called` (optional) | Other names of the program, such as short ones. The public page may not name an app that is not public, by none of its names. |
 | `source` (optional) | Where the binary came from (Fish disk, Aminet path, vendor), for provenance. |
 
 **`start`: what a program needs to start.** `rdd play` and the scenarios both
@@ -69,25 +70,32 @@ What every Amiga has is no matter of the manifest: `RAM:`, `LOCALE:`,
 `KEYMAPS:`, `PRINTERS:` and `HELP:` exist in lxa too.
 
 **`public`: may the app be shown publicly?** Only `"public": true` says so,
-and only a program that everybody may copy, by its own documents, gets it: open
-source, public domain, freeware with terms that allow copying, or a demo
-version that its publisher released for free distribution. Shareware and
-commercial programs do not, whatever their age, nor does one whose terms are
-not stated. In doubt leave it out. A public app must have `licence.name`,
+and only a program that is free by the word of its own author gets it:
+
+- open source, public domain, or freeware whose documents allow copying;
+- a demo version that its publisher released for free distribution;
+- a program without written terms for copying, if its author declared it free
+  (freeware or open source) **and** put it on Aminet or a project page. This
+  is the case of ASM-One (its author's upload calls it freeware) and Asm-Pro
+  (its source was released by its author).
+
+Shareware and commercial programs do not get it, whatever their age, nor does
+a program that only somebody else uploaded. In doubt leave it out. A public app must have `licence.name`,
 `licence.stated_in`, `gallery.get` and `gallery.picture`.
 
 A demo version has a manifest of its own, with `licence.demo` and "demo" in
 its name. The full version stays private, and the entry of the demo may not
 name it either (its own name, address and path may contain the name).
 
-**`gallery`: texts for `rdd appgallery`.** `licence`, `public` and `gallery`
+**`gallery`: texts for `rdd appgallery`.** `licence`, `public`, `gallery` and `also_called`
 do not repeat reference runs when they change.
 
 | Field of `gallery` | Meaning |
 |---|---|
 | `get` | Where to get the program, an `https://` address: the project's page or Aminet. |
-| `needs` | What it needs that does not come with it. |
-| `tested` | What the workflow does. Required for a rating from a workflow, an error for one from the start only. |
+| `needs` | What it needs that does not come with it, and where to get that. |
+| `install` | What to do with the archives so that the program is where the manifest says: directories to make or to rename. Try it with the real download. |
+| `tested` | What was done beyond the start. Required when the app has a workflow or more than one scenario, an error when only its start is rated. |
 | `faults` | What is wrong, one sentence for users. Required for silver, bronze and garbage. |
 | `picture` | What the picture shows (its alternative text). |
 

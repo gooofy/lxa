@@ -96,7 +96,11 @@ def _tested(name, rated, words):
     if compat.coverage_of(rated) == "workflow":
         if not said:
             raise GalleryError("%s: rated by a workflow, gallery.tested must say which" % name)
-        return "Whole workflow. " + said
+        return "Workflow. " + said
+    if len(rated.get("scenarios", {})) > 1:
+        if not said:
+            raise GalleryError("%s: rated by more than its start, gallery.tested must say what" % name)
+        return "Starts, and more than what it shows first was compared with AmigaOS 3.1. " + said
     if said:
         raise GalleryError("%s: only its start was rated, so gallery.tested claims too much" % name)
     return "Starts. What it shows first was compared with AmigaOS 3.1; working with it was not."
@@ -132,8 +136,9 @@ def entries(manifests, db, private=False):
         out.append({"app": name, "name": m["name"], "version": m["version"],
                     "description": m["description"] + (" (demo version)" if licence.get("demo") else ""),
                     "licence": licence.get("name", "not known"), "stated_in": licence.get("stated_in"),
-                    "get": words.get("get"), "needs": words.get("needs"), "rating": rated["rating"],
-                    "coverage": "workflow" if compat.coverage_of(rated) == "workflow" else "start",
+                    "get": words.get("get"), "install": words.get("install"), "needs": words.get("needs"), "rating": rated["rating"],
+                    "coverage": "workflow" if compat.coverage_of(rated) == "workflow"
+                    else "start and more" if len(rated.get("scenarios", {})) > 1 else "start",
                     "tested": _tested(name, rated, words), "faults": _faults(name, rated, words),
                     "picture": words.get("picture", "%s on lxa" % m["name"]), "public": corpus.is_public(m),
                     "program": _program(m), "demo": licence.get("demo"), "last_tested": rated.get("last_tested")})
@@ -158,11 +163,15 @@ def without_demos(text, manifests):
 
 
 def _check_names(text, manifests):
-    """No app that is not public may be named."""
+    """No app that is not public may be named, nor the version of one that has
+    the name of a public app."""
     text = without_demos(text, manifests)
+    public = {m["name"].casefold() for m in manifests.values() if corpus.is_public(m)}
     for name, m in manifests.items():
         if isinstance(m, dict) and not corpus.is_public(m):
-            names = {name, m.get("dir", name), m.get("name", name)}
+            names = {name, m.get("dir", name), m.get("name", name)} | set(m.get("also_called", ()))
+            if m.get("name", "").casefold() in public:
+                names = {n for n in names if n.casefold() not in public} | {m["version"]}
             for word in names | {re.sub(r"\s*\(.*\)", "", n) for n in names}:
                 if word and re.search(r"(?<!\w)%s(?!\w)" % re.escape(word), text, re.I):
                     raise GalleryError("the public page would name %s, which is not public" % word)
@@ -173,18 +182,22 @@ def render_public(manifests, db):
     shown = entries(manifests, db)
     lines = [
         "# Applications on lxa", "",
-        "Amiga programs that run on lxa, with a rating of how well. Everybody may copy them, on the terms that "
-        "each entry names. State: %s." % _state(db), "",
-        "**The programs are not part of lxa.** Each entry says where to get the program; the "
-        "version there can be newer than the one tested. Unpack it into the "
-        "directory `lxa-apps` beside the lxa repository, under the name given in the entry, then start it "
-        "with `rdd play`, which works on a copy of its own:", "",
+        "Amiga programs that run on lxa, with a rating of how well. Their authors gave them away free of charge; "
+        "the terms are in each entry. State: %s." % _state(db), "",
+        "**The programs are not part of lxa.** To try one:", "",
+        "1. Build lxa, see [Building from Source](../README.md#building-from-source). The command below also needs "
+        "Python 3 with PyYAML.",
+        "2. Get the program from the address in its entry; the version there can differ from the one tested. "
+        "Most come as `.lha` archives, which `lha x` unpacks.",
+        "3. Put it into the directory `lxa-apps` beside the lxa repository (or the one that `LXA_APPS` names), so "
+        "that the program is where its entry says, with the same capital letters in the first directory name.",
+        "4. Start it from the repository with `rdd play`, which works on a copy of its own:", "",
         "```bash", "cd tools", "python3 -m rdd play %s" % (shown[0]["app"] if shown else "<App>"), "```", "",
         "Any other Amiga program starts with `lxa --screen path/to/program`.", "",
         "## Ratings", "",
         "A rating is the result of running the same steps on lxa and on AmigaOS 3.1 in an emulator, and "
         "comparing the two. It says nothing about what was not tried. \"Start\" means that only what the "
-        "program shows first was compared, \"workflow\" that the program was used: open, edit, save and the like.", "",
+        "program shows first was compared, \"workflow\" that it was also used, for what its entry names.", "",
         "| Rating | Meaning |", "|---|---|"]
     lines += ["| **%s** | %s |" % (r.capitalize(), text) for r, text in LEGEND]
     lines += ["", "## Overview", "", "| Program | What it is | Rating | Tested |", "|---|---|---|---|"]
@@ -201,8 +214,9 @@ def render_public(manifests, db):
                   "- **Get it**: <%s>" % e["get"]]
         if e["demo"]:
             lines.append("- **Demo version**: %s" % e["demo"])
-        if e["needs"]:
-            lines.append("- **Needs**: %s" % e["needs"])
+        for label, key in (("Needs", "needs"), ("Install", "install")):
+            if e[key]:
+                lines.append("- **%s**: %s" % (label, e[key]))
         lines.append("- **Start**: `python3 -m rdd play %s`, with the program at `lxa-apps/%s`" % (
             e["app"], e["program"]))
     lines += ["", "---", "", "This page is generated by `python3 -m rdd appgallery public`; the pictures were "
@@ -261,7 +275,8 @@ def render_private(shown, db, have):
                      else "<div class=none>No picture</div>")
         rows = [("Tested", e["tested"]), ("Known faults", e["faults"]),
                 ("Licence", e["licence"] + (" (%s)" % e["stated_in"] if e["stated_in"] else "")),
-                ("Demo version", e["demo"]), ("Get it", e["get"]), ("Needs", e["needs"]), ("Start", "python3 -m rdd play %s" % e["app"]),
+                ("Demo version", e["demo"]), ("Get it", e["get"]), ("Needs", e["needs"]),
+                ("Install", e["install"]), ("Start", "python3 -m rdd play %s" % e["app"]),
                 ("Shown publicly", "yes" if e["public"] else "no")]
         parts.append("<dl>%s</dl></article>" % "".join(
             "<dt>%s</dt><dd>%s</dd>" % (k, esc(v)) for k, v in rows if v))

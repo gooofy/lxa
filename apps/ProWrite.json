@@ -32,5 +32,8 @@
     "gallery": {
         "tested": "A text in several styles was typed, saved, and loaded after a restart.",
         "faults": "After saving, remains of the requester stay on the screen and the title still says Untitled."
-    }
+    },
+    "also_called": [
+        "Pro Write"
+    ]
 }

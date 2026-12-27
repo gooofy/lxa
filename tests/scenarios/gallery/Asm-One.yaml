@@ -1,3 +1,4 @@
+# An own program in the editor, which indents by itself.
 name: picture-asm-one
 prefs: tests/prefs/laced
 app: {manifest: Asm-One, writable: true}
@@ -5,6 +6,12 @@ steps:
   - launch
   - wait_window: {title: "Select a Screen Mode", timeout: 30000}
   - frames: 100
-  - click: {gadget_id: 7}                   # Ok
+  - click: {gadget_id: 7}                   # Ok, 640 x 512
   - frames: 300
+  - click: {xy: [315, 320]}                 # OK: the proposed workspace
+  - frames: 300
+  - key: {rawkey: 0x45}                     # Esc: into the editor
+  - frames: 100
+  - type: "; Sum of the numbers from 1 to 100\n\nstart:\tmoveq\t#100,d0\n\tmoveq\t#0,d1\n\bloop:\tadd.l\td0,d1\n\tsubq.l\t#1,d0\nbne.s\tloop\nrts\n"
+  - frames: 100
   - snapshot: picture

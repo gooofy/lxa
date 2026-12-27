@@ -7,9 +7,9 @@ The long-term goal is for lxa to become a **viable development platform for Amig
 
 ![AmiBlitz 3 on lxa: a BASIC program in the editor and the window it draws into](doc/apps/AmiBlitz3.png)
 
-| AQB | Vim 5.3 |
+| AQB 0.8.2 | Vim 5.3 |
 |---|---|
-| ![AQB with a BASIC program and the window it draws into](doc/apps/AQB.png) | ![Vim 5.3 with a short text](doc/apps/vim-5.3.png) |
+| ![AQB with a BASIC program and the window it draws into](doc/apps/AQB-0.8.2.png) | ![Vim 5.3 with a short text](doc/apps/vim-5.3.png) |
 
 *AmiBlitz 3, AQB and Vim 5.3 on lxa. Programs keep their original Amiga look; they are not translated to Linux widgets. The applications are not part of this repository.*
 

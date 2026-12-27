@@ -1,7 +1,7 @@
 # AQB: type a program, compile and run it with F5 (which asks for a file name
 # first) and look at what it draws.
-name: workflow-aqb-run
-app: {manifest: AQB, writable: true}
+name: workflow-aqb-0.8.2-run
+app: {manifest: AQB-0.8.2, writable: true}
 coverage: workflow
 steps:
   - launch

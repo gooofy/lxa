@@ -26,7 +26,7 @@
         "bgui.library is bundled in Libs/"
     ],
     "licence": {
-        "name": "freely distributable, copyright of the author",
+        "name": "freely distributable for no more than a nominal fee, not as part of a commercial package; copyright of the author",
         "stated_in": "Typeface.guide"
     },
     "public": true,

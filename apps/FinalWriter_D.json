@@ -42,5 +42,9 @@
     "gallery": {
         "tested": "A text in two fonts was typed, saved, and loaded after a restart.",
         "faults": "The saved file differs from the one AmigaOS 3.1 writes."
-    }
+    },
+    "also_called": [
+        "FinalWriter",
+        "Final Writer"
+    ]
 }

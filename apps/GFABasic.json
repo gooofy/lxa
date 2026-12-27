@@ -31,5 +31,9 @@
     "gallery": {
         "tested": "A program was typed, run and saved; after a restart it should be loaded, and an example run.",
         "faults": "After a program has run, GFA-BASIC does not end when told to quit; the Program End box is drawn a little higher."
-    }
+    },
+    "also_called": [
+        "GFA",
+        "GFA BASIC"
+    ]
 }

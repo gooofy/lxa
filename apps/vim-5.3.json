@@ -35,7 +35,8 @@
     "public": true,
     "gallery": {
         "get": "https://aminet.net/package/text/edit/vim53big",
-        "faults": "Vim takes no keys unless it is started with the option -f, as for the picture; AmigaOS 3.1 does not need that.",
-        "picture": "Vim with a short text in insert mode"
+        "picture": "Vim with a short text in insert mode",
+        "install": "Unpack also <https://aminet.net/package/text/edit/vim53rt>, with the help and a library that Vim needs; both archives fill the same directory `vim-5.3`.",
+        "tested": "Text was typed and looks the same."
     }
 }

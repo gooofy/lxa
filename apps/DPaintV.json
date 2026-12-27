@@ -21,5 +21,6 @@
     "gallery": {
         "tested": "A mode was chosen; a line and a rectangle were drawn, saved and loaded again.",
         "faults": "The mode window does not repeat the chosen mode below its list, and entries of the History menu are too narrow."
-    }
+    },
+    "also_called": ["DPaint", "DPaint V", "Deluxe Paint"]
 }

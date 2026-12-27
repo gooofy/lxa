@@ -31,5 +31,8 @@
     "gallery": {
         "tested": "A program was typed, run and saved; after a restart it should be loaded and run.",
         "faults": "What is typed and chosen from the menus does not arrive, so no program can be written."
-    }
+    },
+    "also_called": [
+        "Amiga Basic"
+    ]
 }

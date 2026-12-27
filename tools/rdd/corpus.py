@@ -25,6 +25,8 @@ import json
 import os
 import sys
 
+from rdd import appfiles
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 APPS_META = os.path.join(ROOT, "apps")
 
@@ -37,7 +39,8 @@ HUNK_HEADER = b"\x00\x00\x03\xf3"
 KINDS = ("gui", "cli")
 PROFILES = ("aga", "rtg")
 TOP_KEYS = {"dir", "name", "version", "description", "executable", "kind", "assigns", "libraries",
-            "env", "requirements", "start", "test", "source", "notes", "licence", "public", "gallery"}
+            "env", "requirements", "start", "test", "source", "notes", "licence", "public", "gallery",
+            "also_called"}
 REQUIRED = ("dir", "name", "version", "description", "executable")
 REQ_KEYS = {"graphics": bool, "intuition": bool, "kickstart_version": int, "profile": str, "cpu": str}
 TEST_KEYS = {"timeout": (int, float), "expected_returncode": int, "args": str, "description": str}
@@ -51,9 +54,9 @@ START_CHECKS = {
 ALIAS_KEYS = {"dir", "alias_of", "notes"}
 # what the app gallery says about the app (rdd appgallery)
 LICENCE_KEYS = {"name", "stated_in", "demo"}
-GALLERY_KEYS = {"get", "needs", "tested", "faults", "picture"}
+GALLERY_KEYS = {"get", "install", "needs", "tested", "faults", "picture"}
 # fields that change nothing about a run
-SHOWN_ONLY = {"licence", "public", "gallery"}
+SHOWN_ONLY = {"licence", "public", "gallery", "also_called"}
 
 
 def _is_str_list(v):
@@ -70,6 +73,8 @@ def _check_shown(m, name):
     errs = []
     if "public" in m and type(m["public"]) is not bool:
         errs.append("%s: public must be true or false" % name)
+    if "also_called" in m and not (_is_str_list(m["also_called"]) and m["also_called"] and all(m["also_called"])):
+        errs.append("%s: also_called must be a list of names" % name)
     for field, keys in (("licence", LICENCE_KEYS), ("gallery", GALLERY_KEYS)):
         v = m.get(field, {})
         if not isinstance(v, dict) or not all(isinstance(x, str) and x.strip() and x.isprintable()
@@ -250,7 +255,7 @@ def check_install(manifests, root):
         elif not is_hunk(exe):
             errs.append("%s: executable %s is not an AmigaOS hunk file" % (name, exe))
         for a, rel in sorted((m.get("assigns") or {}).items()):
-            if not os.path.isdir(os.path.join(d, rel)):
+            if not appfiles.locate_dir(d, rel):
                 errs.append("%s: assign %s: target %s missing" % (name, a, os.path.join(d, rel)))
         wd = (m.get("env") or {}).get("WORKDIR")
         if wd is not None and not os.path.isdir(os.path.join(d, wd)):

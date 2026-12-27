@@ -1,19 +1,24 @@
 # Applications on lxa
 
-Amiga programs that run on lxa, with a rating of how well. Everybody may copy them, on the terms that each entry names. State: lxa 0.15.0, ratings of 2026-12-27.
+Amiga programs that run on lxa, with a rating of how well. Their authors gave them away free of charge; the terms are in each entry. State: lxa 0.15.0, ratings of 2026-12-27.
 
-**The programs are not part of lxa.** Each entry says where to get the program; the version there can be newer than the one tested. Unpack it into the directory `lxa-apps` beside the lxa repository, under the name given in the entry, then start it with `rdd play`, which works on a copy of its own:
+**The programs are not part of lxa.** To try one:
+
+1. Build lxa, see [Building from Source](../README.md#building-from-source). The command below also needs Python 3 with PyYAML.
+2. Get the program from the address in its entry; the version there can differ from the one tested. Most come as `.lha` archives, which `lha x` unpacks.
+3. Put it into the directory `lxa-apps` beside the lxa repository (or the one that `LXA_APPS` names), so that the program is where its entry says, with the same capital letters in the first directory name.
+4. Start it from the repository with `rdd play`, which works on a copy of its own:
 
 ```bash
 cd tools
-python3 -m rdd play AQB
+python3 -m rdd play AQB-0.8.2
 ```
 
 Any other Amiga program starts with `lxa --screen path/to/program`.
 
 ## Ratings
 
-A rating is the result of running the same steps on lxa and on AmigaOS 3.1 in an emulator, and comparing the two. It says nothing about what was not tried. "Start" means that only what the program shows first was compared, "workflow" that the program was used: open, edit, save and the like.
+A rating is the result of running the same steps on lxa and on AmigaOS 3.1 in an emulator, and comparing the two. It says nothing about what was not tried. "Start" means that only what the program shows first was compared, "workflow" that it was also used, for what its entry names.
 
 | Rating | Meaning |
 |---|---|
@@ -28,29 +33,31 @@ A rating is the result of running the same steps on lxa and on AmigaOS 3.1 in an
 
 | Program | What it is | Rating | Tested |
 |---|---|---|---|
-| [AQB](#AQB) | BASIC compiler with integrated editor | Platinum | workflow |
+| [AQB](#AQB-0.8.2) | BASIC compiler with integrated editor | Platinum | workflow |
 | [Scout](#Scout) | System monitor (MUI) | Platinum | start |
 | [Typeface](#Typeface) | Bitmap font editor (BGUI) | Platinum | start |
+| [Vim](#vim-5.3) | Vi IMproved text editor | Platinum | start and more |
 | [AmiBlitz 3](#AmiBlitz3) | BASIC compiler with its own editor | Gold | workflow |
 | [ACE BASIC (AIDE)](#ACE) | ACE BASIC compiler with the AIDE integrated environment | Silver | start |
+| [ASM-One](#Asm-One) | 68000 assembler IDE for AmigaOS | Silver | start |
 | [Asm-Pro](#ASMPro) | 68000 assembler with its own editor | Silver | start |
 | [SnoopDos](#SnoopDos) | DOS/exec call monitor (patches library vectors) | Silver | start |
-| [Vim](#vim-5.3) | Vi IMproved text editor | Silver | start |
 
-<a id="AQB"></a>
+<a id="AQB-0.8.2"></a>
 ## AQB
 
 BASIC compiler with integrated editor.
 
-![AQB with a short BASIC program in the editor and the window it draws into](apps/AQB.png)
+![AQB with a short BASIC program in the editor and the window it draws into](apps/AQB-0.8.2.png)
 
 - **Rating**: Platinum
-- **What was tested**: Whole workflow. An example was opened with the file requester and saved under a new name; the saved file is the same as on AmigaOS 3.1.
+- **What was tested**: Workflow. An example was opened with the file requester and saved under a new name; a typed program was compiled and run. Saved files and pictures are the same as on AmigaOS 3.1.
 - **Known faults**: None seen in the test.
-- **Version**: 0.9.0a1
+- **Version**: 0.8.2
 - **Licence**: MIT (LICENSE in the project's repository)
-- **Get it**: <https://github.com/gooofy/aqb>
-- **Start**: `python3 -m rdd play AQB`, with the program at `lxa-apps/AQB/aqb`
+- **Get it**: <https://github.com/gooofy/aqb/releases>
+- **Install**: The archive is `aqb-0.8.2.lha`. Rename its directory `aqb` to `AQB-0.8.2`.
+- **Start**: `python3 -m rdd play AQB-0.8.2`, with the program at `lxa-apps/AQB-0.8.2/aqb`
 
 <a id="Scout"></a>
 ## Scout
@@ -65,7 +72,8 @@ System monitor (MUI).
 - **Version**: 37.290
 - **Licence**: freeware, may be copied unchanged (help/english/scout-39.guide, "Copyright")
 - **Get it**: <https://aminet.net/package/util/moni/Scout_os3>
-- **Needs**: MUI 3.8 (shareware, not included), the NList classes and identify.library
+- **Needs**: MUI 3.8 (shareware, not included): <https://aminet.net/package/util/libs/mui38usr>
+- **Install**: Two copies are needed: what is in `MUI/Libs` of the MUI archive goes into `Scout/libs`, then what is in `Scout/MUI` into `Scout/libs/mui`. MUI's installer is not used.
 - **Start**: `python3 -m rdd play Scout`, with the program at `lxa-apps/Scout/Scout.os3`
 
 <a id="Typeface"></a>
@@ -79,9 +87,25 @@ Bitmap font editor (BGUI).
 - **What was tested**: Starts. What it shows first was compared with AmigaOS 3.1; working with it was not.
 - **Known faults**: None seen in the test.
 - **Version**: 1.24
-- **Licence**: freely distributable, copyright of the author (Typeface.guide)
+- **Licence**: freely distributable for no more than a nominal fee, not as part of a commercial package; copyright of the author (Typeface.guide)
 - **Get it**: <https://aminet.net/package/text/font/Typeface124>
 - **Start**: `python3 -m rdd play Typeface`, with the program at `lxa-apps/Typeface/Typeface`
+
+<a id="vim-5.3"></a>
+## Vim
+
+Vi IMproved text editor.
+
+![Vim with a short text in insert mode](apps/vim-5.3.png)
+
+- **Rating**: Platinum
+- **What was tested**: Starts, and more than what it shows first was compared with AmigaOS 3.1. Text was typed and looks the same.
+- **Known faults**: None seen in the test.
+- **Version**: 5.3
+- **Licence**: charityware: free to use and copy (README.txt, "COPYING", and doc/uganda.txt)
+- **Get it**: <https://aminet.net/package/text/edit/vim53big>
+- **Install**: Unpack also <https://aminet.net/package/text/edit/vim53rt>, with the help and a library that Vim needs; both archives fill the same directory `vim-5.3`.
+- **Start**: `python3 -m rdd play vim-5.3`, with the program at `lxa-apps/vim-5.3/Vim`
 
 <a id="AmiBlitz3"></a>
 ## AmiBlitz 3
@@ -91,11 +115,12 @@ BASIC compiler with its own editor.
 ![AmiBlitz 3 with a short program in the editor and the window it draws into](apps/AmiBlitz3.png)
 
 - **Rating**: Gold
-- **What was tested**: Whole workflow. An example was opened with the file requester and saved under a new name; the saved file is the same as on AmigaOS 3.1.
+- **What was tested**: Workflow. An example was opened with the file requester and saved under a new name; a typed program was compiled and run, and draws the same as on AmigaOS 3.1. That was version 3.7.4; of the current release 3.15 only the start was tried, on lxa.
 - **Known faults**: Small differences in the picture; nothing else seen in the test.
 - **Version**: 3.7.4
 - **Licence**: GPL-2.0-or-later (Docs/Amiblitz3.guide, "Program Licenses"; some of the libraries that come with it have their own)
-- **Get it**: <https://github.com/AmiBlitz/AmiBlitz3>
+- **Get it**: <https://github.com/AmiBlitz/AmiBlitz3/releases>
+- **Install**: Rename the directory that the archive unpacks to, for example `AmiBlitz3.15`, to `AmiBlitz3`.
 - **Start**: `python3 -m rdd play AmiBlitz3`, with the program at `lxa-apps/AmiBlitz3/Amiblitz3`
 
 <a id="ACE"></a>
@@ -111,7 +136,25 @@ ACE BASIC compiler with the AIDE integrated environment.
 - **Version**: 2.4b / AIDE 2.04
 - **Licence**: GPL (ACE); AIDE is freely distributable (README_FIRST and Gnu_Public_Lisence.html; aide/AIDE.doc)
 - **Get it**: <https://aminet.net/package/dev/basic/ace_final>
+- **Install**: Rename the directory `ACE_GPL_Release` to `ACE`.
 - **Start**: `python3 -m rdd play ACE`, with the program at `lxa-apps/ACE/aide/AIDE v2.04`
+
+<a id="Asm-One"></a>
+## ASM-One
+
+68000 assembler IDE for AmigaOS.
+
+![ASM-One with a short program in the editor](apps/Asm-One.png)
+
+- **Rating**: Silver
+- **What was tested**: Starts. What it shows first was compared with AmigaOS 3.1; working with it was not.
+- **Known faults**: In the window that chooses the screen mode the buttons and some labels are not drawn.
+- **Version**: 1.48
+- **Licence**: freeware, released on Aminet by its author (readme of the package)
+- **Get it**: <https://aminet.net/package/dev/asm/ASM-One>
+- **Needs**: reqtools.library: from <https://aminet.net/package/util/libs/ReqToolsUsr>, in that archive's `ReqTools/libs`
+- **Install**: Unpack the archive in a new directory `lxa-apps/Asm-One/bin/ASM-One`: it has none of its own. reqtools.library goes into `Libs` there.
+- **Start**: `python3 -m rdd play Asm-One`, with the program at `lxa-apps/Asm-One/bin/ASM-One/ASM-One_V1.48`
 
 <a id="ASMPro"></a>
 ## Asm-Pro
@@ -125,8 +168,9 @@ ACE BASIC compiler with the AIDE integrated environment.
 - **Known faults**: In the window that chooses the screen mode the Ok and Cancel buttons and some labels are not drawn; the buttons work.
 - **Version**: 1.17
 - **Licence**: source released by its author, 2000 (AsmPro_OpenSource.readme)
-- **Get it**: <https://aminet.net/package/dev/asm/ASMPro1.23>
-- **Needs**: reqtools.library
+- **Get it**: <https://aminet.net/package/dev/asm/AsmPro1.18src>
+- **Needs**: reqtools.library: from <https://aminet.net/package/util/libs/ReqToolsUsr>, in that archive's `ReqTools/libs`
+- **Install**: The archive has the program, version 1.18, and its source. Its directory `AsmPro` becomes `lxa-apps/ASMPro`; reqtools.library goes into a new directory `Libs` there.
 - **Start**: `python3 -m rdd play ASMPro`, with the program at `lxa-apps/ASMPro/AsmPro`
 
 <a id="SnoopDos"></a>
@@ -142,22 +186,8 @@ DOS/exec call monitor (patches library vectors).
 - **Version**: 3.11
 - **Licence**: freely distributable, not for profit and unchanged (SnoopDos.guide, "Distribution")
 - **Get it**: <https://aminet.net/package/util/moni/SnoopDos>
+- **Install**: Unpack the archive in a new directory `lxa-apps/SnoopDos`: it has none of its own.
 - **Start**: `python3 -m rdd play SnoopDos`, with the program at `lxa-apps/SnoopDos/snoopdos`
-
-<a id="vim-5.3"></a>
-## Vim
-
-Vi IMproved text editor.
-
-![Vim with a short text in insert mode](apps/vim-5.3.png)
-
-- **Rating**: Silver
-- **What was tested**: Starts. What it shows first was compared with AmigaOS 3.1; working with it was not.
-- **Known faults**: Vim takes no keys unless it is started with the option -f, as for the picture; AmigaOS 3.1 does not need that.
-- **Version**: 5.3
-- **Licence**: charityware: free to use and copy (README.txt, "COPYING", and doc/uganda.txt)
-- **Get it**: <https://aminet.net/package/text/edit/vim53big>
-- **Start**: `python3 -m rdd play vim-5.3`, with the program at `lxa-apps/vim-5.3/Vim`
 
 ---
 

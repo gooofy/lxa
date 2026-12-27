@@ -35,5 +35,8 @@
     "gallery": {
         "tested": "A module was typed, saved, compiled, linked and run, and loaded after a restart.",
         "faults": "While a compiled program runs there is one window more than on AmigaOS 3.1; the picture is the same."
-    }
+    },
+    "also_called": [
+        "AmigaOberon"
+    ]
 }

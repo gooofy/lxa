@@ -34,7 +34,8 @@
     "public": true,
     "gallery": {
         "get": "https://aminet.net/package/util/moni/Scout_os3",
-        "needs": "MUI 3.8 (shareware, not included), the NList classes and identify.library",
-        "picture": "Scout with its list of the open libraries"
+        "needs": "MUI 3.8 (shareware, not included): <https://aminet.net/package/util/libs/mui38usr>",
+        "picture": "Scout with its list of the open libraries",
+        "install": "Two copies are needed: what is in `MUI/Libs` of the MUI archive goes into `Scout/libs`, then what is in `Scout/MUI` into `Scout/libs/mui`. MUI's installer is not used."
     }
 }

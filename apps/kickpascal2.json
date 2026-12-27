@@ -38,5 +38,10 @@
     },
     "gallery": {
         "tested": "Programs were typed, loaded, corrected, compiled, run and saved, also as programs of their own."
-    }
+    },
+    "also_called": [
+        "KickPascal",
+        "Kick Pascal",
+        "KP2"
+    ]
 }

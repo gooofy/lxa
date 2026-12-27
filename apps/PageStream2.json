@@ -38,5 +38,8 @@
     },
     "gallery": {
         "tested": "Fonts were registered, text and a box placed on a page, saved, and loaded after a restart."
-    }
+    },
+    "also_called": [
+        "Page Stream"
+    ]
 }

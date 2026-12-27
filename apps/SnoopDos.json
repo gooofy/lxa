@@ -28,6 +28,7 @@
     "gallery": {
         "get": "https://aminet.net/package/util/moni/SnoopDos",
         "faults": "In the Functions window two headings are cut off and letters are underlined that should not be; some menu entries differ slightly.",
-        "picture": "SnoopDos with the window that chooses which functions to watch"
+        "picture": "SnoopDos with the window that chooses which functions to watch",
+        "install": "Unpack the archive in a new directory `lxa-apps/SnoopDos`: it has none of its own."
     }
 }

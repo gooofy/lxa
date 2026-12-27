@@ -33,9 +33,15 @@
         "Migrated from ../lxa-apps/Asm-One/app.json"
     ],
     "licence": {
-        "name": "called freeware, no terms for copying"
+        "name": "freeware, released on Aminet by its author",
+        "stated_in": "readme of the package"
     },
     "gallery": {
-        "faults": "In the window that chooses the screen mode the buttons and some labels are not drawn."
-    }
+        "faults": "In the window that chooses the screen mode the buttons and some labels are not drawn.",
+        "get": "https://aminet.net/package/dev/asm/ASM-One",
+        "needs": "reqtools.library: from <https://aminet.net/package/util/libs/ReqToolsUsr>, in that archive's `ReqTools/libs`",
+        "install": "Unpack the archive in a new directory `lxa-apps/Asm-One/bin/ASM-One`: it has none of its own. reqtools.library goes into `Libs` there.",
+        "picture": "ASM-One with a short program in the editor"
+    },
+    "public": true
 }

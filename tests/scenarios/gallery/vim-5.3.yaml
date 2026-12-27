@@ -1,7 +1,7 @@
-# Own text.  -f: Vim stays in the process it was started in.
+# Own text.
 name: picture-vim
 prefs: tests/prefs/laced
-app: {manifest: vim-5.3, writable: true, args: "-f"}
+app: {manifest: vim-5.3, writable: true}
 steps:
   - launch
   - wait_window: {title: "VIM", timeout: 30000}

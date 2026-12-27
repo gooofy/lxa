@@ -26,5 +26,8 @@
     },
     "gallery": {
         "tested": "An instrument and a score were loaded, the tempo changed, and the score saved and loaded after a restart."
-    }
+    },
+    "also_called": [
+        "Aegis Sonix"
+    ]
 }

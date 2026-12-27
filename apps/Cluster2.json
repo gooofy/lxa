@@ -31,5 +31,8 @@
     },
     "gallery": {
         "tested": "A module was typed, saved, compiled, linked and run, and loaded after a restart."
-    }
+    },
+    "also_called": [
+        "Cluster"
+    ]
 }

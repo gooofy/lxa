@@ -40,7 +40,7 @@
       2
      ],
      "detail_pen": 0,
-     "flags": 673199119,
+     "flags": 671101967,
      "font": {
       "baseline": 6,
       "name": "topaz.font",
@@ -105,7 +105,7 @@
       }
      ],
      "height": 140,
-     "idcmp": 263684,
+     "idcmp": 263680,
      "left": 64,
      "max_height": 65535,
      "max_width": 65535,
@@ -387,7 +387,7 @@
        "items": [
         {
          "command": 88,
-         "flags": 86,
+         "flags": 70,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,
@@ -398,7 +398,7 @@
         },
         {
          "command": 67,
-         "flags": 86,
+         "flags": 70,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,
@@ -409,7 +409,7 @@
         },
         {
          "command": 86,
-         "flags": 86,
+         "flags": 70,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,
@@ -431,7 +431,7 @@
         },
         {
          "command": 66,
-         "flags": 86,
+         "flags": 70,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,
@@ -558,7 +558,7 @@
      "min_height": 100,
      "min_width": 240,
      "screen_title": "Workbench Screen",
-     "title": "AQB Amiga BASIC 0.9.0alpha1",
+     "title": "AQB Amiga BASIC 0.8.2",
      "top": 11,
      "width": 640
     },

@@ -1,11 +1,11 @@
 {
- "app": "AQB",
+ "app": "AQB-0.8.2",
  "disabled": null,
  "lxa_version": "0.15.0",
  "promoted": "2026-12-27",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
- "scenario": "workflow-aqb-run",
+ "scenario": "workflow-aqb-0.8.2-run",
  "snapshots": {
   "ran": {
    "known_file_diffs": [],

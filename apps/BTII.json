@@ -33,5 +33,9 @@
     "gallery": {
         "tested": "A text was typed, set in bold, saved, and loaded after a restart.",
         "faults": "The saved file differs from the one AmigaOS 3.1 writes."
-    }
+    },
+    "also_called": [
+        "BeckerText",
+        "BeckerText 2"
+    ]
 }

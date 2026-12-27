@@ -247,7 +247,7 @@
        "items": [
         {
          "command": 88,
-         "flags": 86,
+         "flags": 70,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,
@@ -258,7 +258,7 @@
         },
         {
          "command": 67,
-         "flags": 86,
+         "flags": 70,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,
@@ -269,7 +269,7 @@
         },
         {
          "command": 86,
-         "flags": 86,
+         "flags": 70,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,
@@ -291,7 +291,7 @@
         },
         {
          "command": 66,
-         "flags": 86,
+         "flags": 70,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,
@@ -418,7 +418,7 @@
      "min_height": 100,
      "min_width": 240,
      "screen_title": "Workbench Screen",
-     "title": "AQB Amiga BASIC 0.9.0alpha1",
+     "title": "AQB Amiga BASIC 0.8.2",
      "top": 11,
      "width": 640
     },

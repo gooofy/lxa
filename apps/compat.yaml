@@ -6,14 +6,14 @@
 generated: '2026-12-27'
 lxa_version: 0.15.0
 ratings:
-  platinum: 10
+  platinum: 12
   gold: 8
-  silver: 15
+  silver: 14
   bronze: 4
   garbage: 0
   untested: 1
 workflow_ratings:
-  platinum: 2
+  platinum: 3
   gold: 4
   silver: 6
   bronze: 3
@@ -73,6 +73,14 @@ apps:
           startup: pixels
         coverage: startup
         rating: gold
+      tests/scenarios/workflows/amiblitz3-run.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          ran: identical
+          typed: identical
+        coverage: workflow
+        rating: platinum
       tests/scenarios/workflows/amiblitz3.yaml:
         lxa: ok
         ref: ok
@@ -84,6 +92,9 @@ apps:
     divergences:
     - signature: 'app-amiblitz3: Text() strings missing in lxa'
       phase: 259
+      owned: true
+    - signature: 'workflow-amiblitz3-run: Text() strings missing in lxa'
+      phase: 286
       owned: true
     - signature: 'workflow-amiblitz3: Text() strings missing in lxa'
       phase: 286
@@ -108,8 +119,9 @@ apps:
         verdicts:
           loaded: tree
           running: tree
+        reason: 'typed text did not arrive on lxa: ''hallo'''
         coverage: workflow
-        rating: silver
+        rating: bronze
       tests/scenarios/workflows/amigabasic.yaml:
         lxa: 'restart: program did not exit'
         ref: ok
@@ -120,6 +132,9 @@ apps:
     - signature: 'app-amigabasic: Text() strings missing in lxa'
       phase: 286
       owned: true
+    - signature: 'workflow-amigabasic-refsource: typed text did not arrive on lxa: ''hallo'''
+      phase: 231
+      owned: false
     - signature: 'item.flags: lxa adds 0x10'
       phase: 286
       owned: true
@@ -204,6 +219,43 @@ apps:
         rating: platinum
     divergences:
     - signature: 'workflow-aqb: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+  AQB-0.8.2:
+    name: AQB
+    version: 0.8.2
+    rating: platinum
+    coverage: workflow
+    last_tested: 0.15.0
+    scenarios:
+      tests/scenarios/apps/aqb-0.8.2.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          startup: identical
+        coverage: startup
+        rating: platinum
+      tests/scenarios/workflows/aqb-0.8.2-run.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          ran: identical
+          typed: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/aqb-0.8.2.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          opened: identical
+          saved: identical
+        coverage: workflow
+        rating: platinum
+    divergences:
+    - signature: 'workflow-aqb-0.8.2-run: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-aqb-0.8.2: Text() strings missing in lxa'
       phase: 286
       owned: true
   Asm-One:
@@ -403,10 +455,7 @@ apps:
           startup: identical
         coverage: startup
         rating: platinum
-    divergences:
-    - signature: 'app-devpac: Text() strings missing in lxa'
-      phase: 286
-      owned: true
+    divergences: []
   DirectoryOpus:
     name: Directory Opus
     version: '4.16'
@@ -744,10 +793,7 @@ apps:
           startup: identical
         coverage: startup
         rating: platinum
-    divergences:
-    - signature: 'app-maxonbasic: Text() strings missing in lxa'
-      phase: 286
-      owned: true
+    divergences: []
   MaxonCPP:
     name: MaxonDevelop (Maxon C++ 4 Pro)
     version: '4.0'
@@ -787,9 +833,6 @@ apps:
     - signature: gadget geometry (width) differs
       phase: 282
       owned: true
-    - signature: 'app-maxoncpp: Text() strings missing in lxa'
-      phase: 259
-      owned: true
     - signature: 'app-maxoncpp: stdout differs'
       phase: 283
       owned: true
@@ -805,13 +848,13 @@ apps:
     - signature: 'gadget.type: lxa adds 0x10'
       phase: 259
       owned: true
-    - signature: 'menu.count: lxa 7, reference 0'
-      phase: 286
-      owned: true
-    - signature: 'window.flags: lxa lacks 0x4014000 lxa adds 0x20000000'
+    - signature: 'window.flags: lxa lacks 0x4004000 lxa adds 0x20000000'
       phase: 286
       owned: true
     - signature: 'window.height: lxa 245, reference 204'
+      phase: 286
+      owned: true
+    - signature: 'window.idcmp: lxa lacks 0x2cc077a'
       phase: 286
       owned: true
     - signature: 'window.left: lxa 0, reference 89'
@@ -1353,7 +1396,7 @@ apps:
   vim-5.3:
     name: Vim
     version: '5.3'
-    rating: silver
+    rating: platinum
     coverage: startup
     last_tested: 0.15.0
     scenarios:
@@ -1368,10 +1411,9 @@ apps:
         lxa: ok
         ref: ok
         verdicts:
-          typed: pixels
-        reason: more than 0.5 % of the pixels differ in typed
+          typed: identical
         coverage: startup
-        rating: silver
+        rating: platinum
     divergences:
     - signature: 'app-vim-53: Text() strings missing in lxa'
       phase: 283

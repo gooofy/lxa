@@ -33,9 +33,10 @@
     },
     "public": true,
     "gallery": {
-        "get": "https://aminet.net/package/dev/asm/ASMPro1.23",
-        "needs": "reqtools.library",
+        "get": "https://aminet.net/package/dev/asm/AsmPro1.18src",
+        "needs": "reqtools.library: from <https://aminet.net/package/util/libs/ReqToolsUsr>, in that archive's `ReqTools/libs`",
         "faults": "In the window that chooses the screen mode the Ok and Cancel buttons and some labels are not drawn; the buttons work.",
-        "picture": "Asm-Pro with a short program in the editor"
+        "picture": "Asm-Pro with a short program in the editor",
+        "install": "The archive has the program, version 1.18, and its source. Its directory `AsmPro` becomes `lxa-apps/ASMPro`; reqtools.library goes into a new directory `Libs` there."
     }
 }

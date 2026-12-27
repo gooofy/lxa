@@ -113,6 +113,30 @@ class PublicPage(Base):
                     self.write({"Free": m, "scrt": secret})
         self.assertFalse(os.path.exists(self.page))
 
+    def test_other_names_of_a_private_app(self):
+        """People shorten names, and so may a text: `also_called` lists them."""
+        secret = manifest("scrt", name="Secret Paint Professional", also_called=["SecPaint", "Secret Paint"])
+        self.assertEqual(corpus.validate(secret, "scrt"), [])
+        for text in ("like SecPaint", "as in Secret Paint"):
+            with self.assertRaises(appgallery.GalleryError, msg=text):
+                self.write({"Free": free("Free", description=text), "scrt": secret})
+        for bad in ("SecPaint", [], [""], [1]):
+            self.assertNotEqual(corpus.validate(dict(secret, also_called=bad), "scrt"), [], bad)
+
+    def test_another_version_of_a_public_app(self):
+        """A development version may be in the catalogue: the page has the
+        program's name, but nothing about that version."""
+        self.picture("Free")
+        dev = manifest("Free-dev", name="Free", version="9.1a2")
+        self.write({"Free": free("Free"), "Free-dev": dev})
+        for text in ("newer: 9.1a2", "see Free-dev"):
+            with self.assertRaises(appgallery.GalleryError, msg=text):
+                self.write({"Free": free("Free", description=text), "Free-dev": dev})
+
+    def test_how_to_install(self):
+        m = {"Free": free("Free", gallery=dict(GALLERY, install="Put foo into Libs."))}
+        self.assertIn("- **Install**: Put foo into Libs.\n", appgallery.render_public(m, database(m)))
+
     def demo(self, **kw):
         return free("PaintDemo", **dict({
             "name": "Paint 2 demo", "description": "drawing program", "executable": "Paint 2",
@@ -174,7 +198,7 @@ class PublicPage(Base):
         m = free("Free", gallery=dict(GALLERY, tested="Open a file and save it."))
         self.write({"Free": m}, database({"Free": m}, Free=rated("platinum", "workflow")))
         with open(self.page) as f:
-            self.assertIn("Whole workflow. Open a file and save it.", f.read())
+            self.assertIn("Workflow. Open a file and save it.", f.read())
 
     def test_the_words_follow_the_ratings(self):
         """A text cannot claim more, or hide more, than the runs show."""
@@ -187,6 +211,19 @@ class PublicPage(Base):
                 appgallery.entries({"Free": m}, database({"Free": m}, Free=e))
         m = free("Free", gallery=dict(GALLERY, faults="A line is missing."))
         self.assertIn("A line is missing.", str(appgallery.entries({"Free": m}, database({"Free": m}, Free=rated("silver")))))
+
+    def test_more_than_the_start_was_tested(self):
+        """An app may have a scenario beside the one for its start that is no
+        whole workflow: the page must not say that nothing else was tried."""
+        two = dict(rated(), scenarios={"a.yaml": {}, "b.yaml": {}})
+        m = free("Free", gallery=dict(GALLERY, tested="Text was typed."))
+        e = appgallery.entries({"Free": m}, database({"Free": m}, Free=two))[0]
+        self.assertIn("Text was typed.", e["tested"])
+        self.assertNotIn("was not", e["tested"])
+        self.assertEqual(e["coverage"], "start and more")
+        m = free("Free")
+        with self.assertRaises(appgallery.GalleryError):
+            appgallery.entries({"Free": m}, database({"Free": m}, Free=two))
 
     def test_untested_claims_no_comparison(self):
         m = free("Free")
@@ -292,9 +329,13 @@ class Committed(unittest.TestCase):
         self.assertTrue(public)
         self.assertLess(len(public), len(apps))
         self.assertEqual({f for f in os.listdir(appgallery.PUBLIC_PICTURES)}, {n + ".png" for n in public})
+        shown = {apps[n]["name"] for n in public}
         for n, m in self.manifests.items():
             if n not in public:
-                for word in {n, m.get("name", n), m["dir"]}:
+                words = {n, m.get("name", n), m["dir"], *m.get("also_called", ())}
+                if words & shown:       # another version of a public app
+                    words = words - shown | {m["version"]}
+                for word in words:
                     self.assertIsNone(re.search(r"(?<!\w)%s(?!\w)" % re.escape(word), text, re.I), word)
         self.assertNotIn(os.path.basename(appgallery.PRIVATE_DIR), self.text)
 
