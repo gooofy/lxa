@@ -203,8 +203,9 @@ class PlayTest(unittest.TestCase):
         self.assertEqual(cmd[1], "-r")
         self.assertEqual(cmd[-1], os.path.join(self.root, "kickpascal2", "bin", "KP2", "KP"))
         for text in (os.path.join(self.root, "kickpascal2"), "without asking", "save", "Right Ctrl",
-                     os.path.join(self.root, "kickpascal2.log"), os.path.join(self.root, "kickpascal2.previous.log")):
+                     os.path.join(self.root, "kickpascal2.log")):
             self.assertIn(text, out)
+        self.assertNotIn("previous.log", out)       # there was no run before
         self.assertEqual(self.exec_in, (os.path.dirname(cmd[-1]), os.path.join(self.root, "kickpascal2.log")))
 
     def needs(self, start, fonts=True):
@@ -352,6 +353,50 @@ class PlayTest(unittest.TestCase):
         end(four)
         self.assertEqual(self.logs(), {"lxa.log": "from before", "kickpascal2.log": "five\n",
                                        "kickpascal2.previous.log": "three\n", "kickpascal2.2.log": "four\n"})
+
+    def released(self):
+        """run_play() keeps the lock of the log, which a program that ended does not."""
+        return mock.patch.object(play.fcntl, "flock")
+
+    def test_the_log_of_the_run_before_is_named_when_there_is_one(self):
+        self.run_play(["kickpascal2"])
+        write(os.path.join(self.root, "kickpascal2.log"), b"first")
+        with self.released():
+            out = self.run_play(["kickpascal2"])[1]
+        self.assertIn(os.path.join(self.root, "kickpascal2.previous.log"), out)
+
+    def test_a_full_disk_does_not_keep_the_program_from_starting(self):
+        log, previous = (os.path.join(self.root, "kickpascal2" + n) for n in (".log", ".previous.log"))
+        full = OSError(errno.ENOSPC, "No space left on device")
+        self.run_play(["kickpascal2"])
+        write(log, b"second")
+        write(previous, b"first")
+
+        def half(source, target):
+            write(target, b"sec")
+            raise full
+
+        with self.released(), mock.patch.object(play.shutil, "copyfile", side_effect=half):
+            status, out, err, calls = self.run_play(["kickpascal2"])
+        self.assertEqual((status, len(calls)), (0, 1))
+        self.assertIn("is not kept: No space left on device", err)
+        self.assertIn(log, out)
+        self.assertNotIn(previous, out)
+        self.assertEqual(self.logs(), {"kickpascal2.log": "second", "kickpascal2.previous.log": "first"})
+        self.assertEqual([n for n in os.listdir(self.root) if n.endswith(".new")], [])
+
+        real = os.open
+
+        def no_log(path, *args, **kw):
+            if path == log:
+                raise full
+            return real(path, *args, **kw)
+
+        with self.released(), mock.patch.object(play.os, "open", side_effect=no_log):
+            status, out, err, calls = self.run_play(["kickpascal2"])
+        self.assertEqual((status, len(calls)), (0, 1))
+        self.assertIn("No space left on device", err)
+        self.assertNotIn("previous.log", out)
 
     def test_a_start_that_fails_leaves_the_logs(self):
         self.run_play(["kickpascal2"])

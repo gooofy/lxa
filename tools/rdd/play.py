@@ -210,16 +210,21 @@ def lock(root, manifest, reset):
 
 
 def take_log(root, manifest):
-    """The log file of this run -> (path, path of the log before it).  Each app
-    has its own, and a second one when it runs twice at the same time: the one
-    whose lock is free, which lxa inherits through exec.  What was in it is
-    kept as the previous log.  The file stays the same one, so that the lock
-    counts for everybody who opens it."""
+    """The log file of this run -> (path, path of the log of the run before or
+    None).  Each app has its own, and a second one when it runs twice at the same
+    time: the one whose lock is free, which lxa inherits through exec.  What was
+    in it is kept as the previous log.  The file stays the same one, so that the
+    lock counts for everybody who opens it.  A log that cannot be written or kept
+    is no reason not to start."""
     n = 1
     while True:
         name = os.path.join(root, manifest["dir"] if n == 1 else "%s.%d" % (manifest["dir"], n))
         log, previous = name + ".log", name + ".previous.log"
-        fd = os.open(log, os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
+        try:
+            fd = os.open(log, os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
+        except OSError as e:
+            print("rdd play: cannot open the log %s: %s" % (log, e.strerror), file=sys.stderr)
+            return log, None
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
@@ -229,10 +234,23 @@ def take_log(root, manifest):
         except OSError:         # no locks here: runs at the same time share the log
             pass
         os.set_inheritable(fd, True)
-        if os.fstat(fd).st_size:
-            shutil.copyfile(log, previous + ".new")
-            os.replace(previous + ".new", previous)
-        return log, previous
+        return log, previous if os.fstat(fd).st_size and _keep_log(log, previous) else None
+
+
+def _keep_log(log, previous):
+    """Copy the log of the run before -> whether that worked."""
+    new = previous + ".new"
+    try:
+        shutil.copyfile(log, new)
+        os.replace(new, previous)
+        return True
+    except OSError as e:
+        print("rdd play: the log of the run before is not kept: %s" % e.strerror, file=sys.stderr)
+    try:
+        os.unlink(new)
+    except OSError:
+        pass
+    return False
 
 
 def _make_writable_and_remove(path):
@@ -273,7 +291,7 @@ def start(name, reset=False, rtg=False, rootless=False):
     print("Closing the host window ends lxa without asking the program: save your work first.")
     print("Right Amiga (menu shortcuts) is Right Ctrl, the Menu key or the right Super key, or what [keyboard] in config.ini says.")
     log, previous = take_log(root, manifest)
-    print("Log: %s (of the run before: %s)" % (log, previous), flush=True)
+    print("Log: %s%s" % (log, " (of the run before: %s)" % previous if previous else ""), flush=True)
     if reset and held is not None:
         fcntl.flock(held, fcntl.LOCK_SH)
     os.chdir(drawer)      # the program starts in its own drawer, as from the Workbench
