@@ -1,0 +1,68 @@
+{
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "hide": [
+  {
+   "size": [
+    88,
+    10
+   ],
+   "why": "free memory in the screen title",
+   "xy": [
+    112,
+    0
+   ]
+  },
+  {
+   "size": [
+    198,
+    37
+   ],
+   "why": "lxa's default disk icon is a picture of its own size",
+   "xy": [
+    0,
+    11
+   ]
+  },
+  {
+   "size": [
+    64,
+    8
+   ],
+   "why": "times: the reference has the host's time zone",
+   "xy": [
+    466,
+    47
+   ]
+  },
+  {
+   "size": [
+    73,
+    69
+   ],
+   "why": "the picture moves",
+   "xy": [
+    80,
+    68
+   ]
+  }
+ ],
+ "ignore_tick": "listers wait for ticks to show the tool tips",
+ "profile": "aga",
+ "refsys_checksum": "198d57d24913029e-abd923455cc5",
+ "scenario": "workflow-dopus5-workbench",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 2,
+  "height": 256,
+  "width": 640
+ },
+ "snapshot": "desktop",
+ "window": null
+}

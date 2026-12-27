@@ -488,6 +488,24 @@ apps:
           startup: identical
         coverage: startup
         rating: platinum
+      tests/scenarios/workflows/dopus5-settings.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          closed: identical
+          environment: identical
+          lister: identical
+          palette: identical
+          popup: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/dopus5-workbench.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          desktop: identical
+        coverage: workflow
+        rating: platinum
       tests/scenarios/workflows/dopus5.yaml:
         lxa: ok
         ref: ok
@@ -502,25 +520,17 @@ apps:
           selected: identical
         coverage: workflow
         rating: platinum
-      tests/scenarios/workflows/dopus5-settings.yaml:
-        lxa: ok
-        ref: ok
-        verdicts:
-          closed: identical
-          environment: identical
-          lister: identical
-          palette: identical
-          popup: identical
-        coverage: workflow
-        rating: platinum
     divergences:
     - signature: 'app-dopus5: Text() strings missing in lxa'
       phase: 286
       owned: true
-    - signature: 'workflow-dopus5: Text() strings missing in lxa'
+    - signature: 'workflow-dopus5-settings: Text() strings missing in lxa'
       phase: 286
       owned: true
-    - signature: 'workflow-dopus5-settings: Text() strings missing in lxa'
+    - signature: 'workflow-dopus5-workbench: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-dopus5: Text() strings missing in lxa'
       phase: 286
       owned: true
   DPaintV:

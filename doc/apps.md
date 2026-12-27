@@ -68,8 +68,8 @@ File manager with its own desktop.
 ![The desktop of Directory Opus 5 with two listers, one of them with icons, and a button bank](apps/DirectoryOpus5.png)
 
 - **Rating**: Platinum
-- **What was tested**: Workflow. Files were copied, renamed and deleted with two listers, a drawer was made, the settings and a file's pop-up menu were opened; all looks the same as on AmigaOS 3.1. It does not replace lxa's Workbench screen by itself.
-- **Known faults**: None seen in the test.
+- **What was tested**: Workflow. Files were copied, renamed and deleted with two listers, a drawer was made, the settings and a file's pop-up menu were opened; all looks the same as on AmigaOS 3.1.
+- **Known faults**: Its on-line help does not open, because lxa cannot show AmigaGuide texts yet; the same goes for all that it leaves to the Workbench's MultiView, which is not part of lxa.
 - **Version**: 5.108
 - **Licence**: AROS Public License 1.1 (COPYING and README.md of the source repository; parts of others: Help/THIRD_PARTY_NOTICES.md)
 - **Get it**: <https://github.com/BlitterStudio/dopus5/releases>

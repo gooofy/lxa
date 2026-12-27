@@ -1,0 +1,26 @@
+# Directory Opus 5 as a replacement of the Workbench: its C/LoadDB, which an
+# installation runs instead of LoadWB, starts the program with these arguments
+# (and WBSTARTUP=YES, left out: it runs the programs in SYS:WBStartup).
+name: workflow-dopus5-workbench
+coverage: workflow
+app: {manifest: DirectoryOpus5, writable: true, args: "ENVIRONMENT=workbench"}
+steps:
+  - launch
+  - wait_window: {title: "Ram Disk", timeout: 60000}
+  - frames: 800
+  - click: {xy: [400, 238]}
+  - frames: 25
+  - key: {rawkey: 0x32, qualifier: 0x80}    # Amiga-X empties the field
+  - frames: 10
+  - type: "DOpus5:Buttons\n"
+  - frames: 300
+  - menu: "Opus/About..."
+  - frames: 400
+  - snapshot:
+      name: desktop
+      hide:
+        - {xy: [112, 0], size: [88, 10], why: "free memory in the screen title"}
+        - {xy: [0, 11], size: [198, 37], why: "lxa's default disk icon is a picture of its own size"}
+        - {xy: [466, 47], size: [64, 8], why: "times: the reference has the host's time zone"}
+        - {xy: [80, 68], size: [73, 69], why: "the picture moves"}
+      ignore_tick: "listers wait for ticks to show the tool tips"

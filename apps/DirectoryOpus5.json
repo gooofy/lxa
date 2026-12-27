@@ -23,7 +23,8 @@
     "notes": [
         "The drawer DOpus5 of the archive with IconSets/MagicWB/DOpus5 copied over it, which is what its installer does by default without a graphics card",
         "dopus5.library is in Libs, where the program finds it by itself; it assigns DOpus5: and D5THEMES: itself, too",
-        "It writes its settings and caches into its own directory (scenarios use writable: true)"
+        "It writes its settings and caches into its own directory (scenarios use writable: true)",
+        "As a replacement of the Workbench an installation runs its C/LoadDB instead of LoadWB (Resident LoadWB DOpus5:C/LoadDB PURE in S:User-Startup); that starts DirectoryOpus ENVIRONMENT=workbench WBSTARTUP=YES, and C:LoadWB if DOpus5: is missing or Shift is held down"
     ],
     "licence": {
         "name": "AROS Public License 1.1",
@@ -32,7 +33,8 @@
     "public": true,
     "gallery": {
         "get": "https://github.com/BlitterStudio/dopus5/releases",
-        "tested": "Files were copied, renamed and deleted with two listers, a drawer was made, the settings and a file's pop-up menu were opened; all looks the same as on AmigaOS 3.1. It does not replace lxa's Workbench screen by itself.",
+        "tested": "Files were copied, renamed and deleted with two listers, a drawer was made, the settings and a file's pop-up menu were opened; all looks the same as on AmigaOS 3.1.",
+        "faults": "Its on-line help does not open, because lxa cannot show AmigaGuide texts yet; the same goes for all that it leaves to the Workbench's MultiView, which is not part of lxa.",
         "picture": "The desktop of Directory Opus 5 with two listers, one of them with icons, and a button bank",
         "install": "Unpack the archive, rename its drawer `DOpus5` to `DirectoryOpus5`, and copy the contents of `IconSets/MagicWB/DOpus5` over it. Only this drawer is needed."
     }
