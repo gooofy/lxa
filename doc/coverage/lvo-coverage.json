@@ -130,21 +130,21 @@
   "lvo": -30,
   "function": "AllocFileRequest",
   "symbol": "asl_AllocFileRequest",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "asl",
   "lvo": -36,
   "function": "FreeFileRequest",
   "symbol": "asl_FreeFileRequest",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "asl",
   "lvo": -42,
   "function": "RequestFile",
   "symbol": "asl_RequestFile",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "asl",
@@ -1164,7 +1164,7 @@
  {
   "lib": "dos",
   "lvo": -228,
-  "function": "AllocDosObjectTagList/AllocDosObject",
+  "function": "AllocDosObject/AllocDosObjectTagList",
   "symbol": "dos_AllocDosObject",
   "status": "tested"
  },
@@ -1178,7 +1178,7 @@
  {
   "lib": "dos",
   "lvo": -240,
-  "function": "DoPkt/DoPkt2/DoPkt0/DoPkt4/DoPkt3/DoPkt1",
+  "function": "DoPkt4/DoPkt1/DoPkt/DoPkt3/DoPkt2/DoPkt0",
   "symbol": "dos_DoPkt",
   "status": "tested"
  },
@@ -1598,7 +1598,7 @@
  {
   "lib": "dos",
   "lvo": -606,
-  "function": "System/SystemTagList",
+  "function": "SystemTagList/System",
   "symbol": "dos_SystemTagList",
   "status": "tested"
  },
@@ -1691,7 +1691,7 @@
   "lvo": -684,
   "function": "FindDosEntry",
   "symbol": "dos_FindDosEntry",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "dos",
@@ -1787,7 +1787,7 @@
  {
   "lib": "dos",
   "lvo": -768,
-  "function": "NewLoadSeg/NewLoadSegTagList",
+  "function": "NewLoadSegTagList/NewLoadSeg",
   "symbol": "dos_NewLoadSeg",
   "status": "tested"
  },
@@ -2270,7 +2270,7 @@
  {
   "lib": "exec",
   "lvo": -234,
-  "function": "Insert/InsertMinNode",
+  "function": "InsertMinNode/Insert",
   "symbol": "exec_Insert",
   "status": "tested"
  },
@@ -2284,7 +2284,7 @@
  {
   "lib": "exec",
   "lvo": -246,
-  "function": "AddTailMinList/AddTail",
+  "function": "AddTail/AddTailMinList",
   "symbol": "exec_AddTail",
   "status": "tested"
  },
@@ -2298,14 +2298,14 @@
  {
   "lib": "exec",
   "lvo": -258,
-  "function": "RemHeadMinList/RemHead",
+  "function": "RemHead/RemHeadMinList",
   "symbol": "exec_RemHead",
   "status": "tested"
  },
  {
   "lib": "exec",
   "lvo": -264,
-  "function": "RemTail/RemTailMinList",
+  "function": "RemTailMinList/RemTail",
   "symbol": "exec_RemTail",
   "status": "tested"
  },
@@ -2832,7 +2832,7 @@
   "lvo": -732,
   "function": "StackSwap",
   "symbol": "exec_StackSwap",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "exec",
@@ -5177,7 +5177,7 @@
   "lvo": -378,
   "function": "MakeScreen",
   "symbol": "intuition_MakeScreen",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5191,7 +5191,7 @@
   "lvo": -390,
   "function": "RethinkDisplay",
   "symbol": "intuition_RethinkDisplay",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5632,7 +5632,7 @@
   "lvo": -828,
   "function": "HelpControl",
   "symbol": "intuition_HelpControl",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",

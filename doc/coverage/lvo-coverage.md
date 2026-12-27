@@ -11,7 +11,7 @@ jump tables; *not loaded* means no test ever opened the library.
 | Library | tested | untested | no ROM symbol | disk library (not loaded) |
 |---|---|---|---|---|
 | amigaguide | 1 | 17 | 0 | 0 |
-| asl | 3 | 3 | 2 | 0 |
+| asl | 6 | 0 | 2 | 0 |
 | battclock | 0 | 0 | 3 | 0 |
 | battmem | 0 | 0 | 4 | 0 |
 | bullet | 0 | 0 | 5 | 0 |
@@ -23,15 +23,15 @@ jump tables; *not loaded* means no test ever opened the library.
 | datatypes | 7 | 8 | 8 | 0 |
 | disk | 0 | 0 | 6 | 0 |
 | diskfont | 17 | 0 | 0 | 0 |
-| dos | 149 | 5 | 7 | 0 |
-| exec | 108 | 6 | 1 | 0 |
+| dos | 150 | 4 | 7 | 0 |
+| exec | 109 | 5 | 1 | 0 |
 | expansion | 20 | 1 | 0 | 0 |
 | gadtools | 19 | 0 | 2 | 0 |
 | graphics | 160 | 2 | 1 | 0 |
 | icon | 18 | 6 | 0 | 0 |
 | iffparse | 40 | 0 | 0 | 0 |
 | input | 1 | 0 | 0 | 0 |
-| intuition | 111 | 12 | 4 | 0 |
+| intuition | 114 | 9 | 4 | 0 |
 | keymap | 4 | 0 | 0 | 0 |
 | layers | 34 | 2 | 0 | 0 |
 | locale | 24 | 0 | 0 | 0 |
@@ -52,12 +52,12 @@ jump tables; *not loaded* means no test ever opened the library.
 | translator | 0 | 1 | 0 | 0 |
 | utility | 38 | 0 | 5 | 0 |
 | wb | 16 | 0 | 0 | 0 |
-| **total** | **881** | **67** | **132** | **0** |
+| **total** | **889** | **59** | **132** | **0** |
 
 ## Untested and unimplemented LVOs
 
 - **amigaguide**: LockAmigaGuideBase, UnlockAmigaGuideBase, OpenAmigaGuideA, CloseAmigaGuide, AmigaGuideSignal, GetAmigaGuideMsg, ReplyAmigaGuideMsg, SetAmigaGuideContextA, SendAmigaGuideContextA, SendAmigaGuideCmdA, SetAmigaGuideAttrsA, GetAmigaGuideAttr, LoadXRef, ExpungeXRef, AddAmigaGuideHostA, RemoveAmigaGuideHostA, GetAmigaGuideString
-- **asl**: AllocFileRequest, FreeFileRequest, RequestFile, AbortAslRequest*, ActivateAslRequest*
+- **asl**: AbortAslRequest*, ActivateAslRequest*
 - **battclock**: ResetBattClock*, ReadBattClock*, WriteBattClock*
 - **battmem**: ObtainBattSemaphore*, ReleaseBattSemaphore*, ReadBattMem*, WriteBattMem*
 - **bullet**: OpenEngine*, CloseEngine*, SetInfoA*, ObtainInfoA*, ReleaseInfoA*
@@ -67,13 +67,13 @@ jump tables; *not loaded* means no test ever opened the library.
 - **console**: CDInputHandler
 - **datatypes**: AddDTObject, RefreshDTObjectA, DoAsyncLayout, DoDTMethodA, RemoveDTObject, GetDTMethods, GetDTTriggerMethods, PrintDTObjectA, FindMethod*, FindTriggerMethod*, CopyDTMethods*, CopyDTTriggerMethods*, FreeDTMethods*, GetDTTriggerMethodDataFlags*, SaveDTObjectA*, StartDragSelect*
 - **disk**: AllocUnit*, FreeUnit*, GetUnit*, GiveUnit*, GetUnitID*, ReadUnitID*
-- **dos**: WaitPkt, AbortPkt, AttemptLockDosList, FindDosEntry, IsFileSystem, VolumeRequestHook*, GetCurrentDir*, PutErrStr*, ErrorOutput*, SelectError*, DoShellMethodTagList*, ScanStackToken*
-- **exec**: SetSR, AddMemList, CacheClearE, ColdReboot, StackSwap, ObtainQuickVector*, NewMinList
+- **dos**: WaitPkt, AbortPkt, AttemptLockDosList, IsFileSystem, VolumeRequestHook*, GetCurrentDir*, PutErrStr*, ErrorOutput*, SelectError*, DoShellMethodTagList*, ScanStackToken*
+- **exec**: SetSR, AddMemList, CacheClearE, ColdReboot, ObtainQuickVector*, NewMinList
 - **expansion**: AddBootNode
 - **gadtools**: SetDesignFontA*, ScaleGadgetRectA*
 - **graphics**: ScrollVPort, WeighTAMatch*, SetMaxPen
 - **icon**: FreeFree, DupDiskObjectA, NewDiskObject, GetIconTagList, PutIconTagList, BumpRevisionLength
-- **intuition**: MakeScreen, RethinkDisplay, AlohaWorkbench*, SetEditHook, NextPubScreen, SetDefaultPubScreen, SetPubScreenModes, GadgetMouse, PointInImage, AllocScreenBuffer, FreeScreenBuffer, ChangeScreenBuffer, HelpControl, ShowWindow*, HideWindow*, IntuitionControlA*
+- **intuition**: AlohaWorkbench*, SetEditHook, NextPubScreen, SetDefaultPubScreen, SetPubScreenModes, GadgetMouse, PointInImage, AllocScreenBuffer, FreeScreenBuffer, ChangeScreenBuffer, ShowWindow*, HideWindow*, IntuitionControlA*
 - **layers**: SwapBitsRastPortClipRect, SortLayerCR
 - **lowlevel**: ReadJoyPort*, GetLanguageSelection*, GetKey*, QueryKeys*, AddKBInt*, RemKBInt*, SystemControlA*, AddTimerInt*, RemTimerInt*, StopTimerInt*, StartTimerInt*, ElapsedTime*, AddVBlankInt*, RemVBlankInt*, SetJoyPortAttrsA*
 - **mathieeedoubbas**: IEEEDPFloor, IEEEDPCeil
