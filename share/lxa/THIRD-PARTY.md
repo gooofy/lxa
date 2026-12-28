@@ -291,7 +291,7 @@ uses those of the system. The licences are those Fedora's packages name.
 | libpng | pictures of windows and screens | libpng's own, "zlib" in the package |
 | zlib | linked along with libpng | Zlib |
 | the C library (glibc) | - | LGPL-2.1-or-later and others |
-| libxcb, libxcb-xfixes, libwayland-client, loaded at run time | the host's clipboard | X11; MIT |
+| libxcb, libxcb-xfixes, libX11-xcb, libwayland-client, loaded at run time | the host's clipboard; not waiting for the host when a picture is shown | X11; MIT |
 
 **Open point**: readline's licence matters to everybody who passes on a built
 `lxa`.
