@@ -242,7 +242,7 @@ def run(scn, out_dir, build=None):
                         raise RuntimeError("menu %r not found" % args["path"])
                     lxa.wait_idle()
                 elif kind == "type":
-                    lxa.type(args["text"])
+                    lxa.type(args["text"], burst="burst" in args)
                     lxa.wait_idle()
                 elif kind == "key":
                     if "hold" in args:

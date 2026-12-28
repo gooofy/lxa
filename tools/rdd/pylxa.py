@@ -260,6 +260,7 @@ class Lxa:
             "lxa_inject_key": (ctypes.c_bool, [ctypes.c_int, ctypes.c_int, ctypes.c_bool]),
             "lxa_inject_keypress": (ctypes.c_bool, [ctypes.c_int, ctypes.c_int]),
             "lxa_inject_string": (ctypes.c_bool, [ctypes.c_char_p]),
+            "lxa_type_string": (ctypes.c_bool, [ctypes.c_char_p]),
             "lxa_inject_drag_begin": (ctypes.c_bool, [ctypes.c_int] * 3),
             "lxa_inject_drag_step": (ctypes.c_bool, [ctypes.c_int] * 2),
             "lxa_inject_drag_end": (ctypes.c_bool, [ctypes.c_int] * 2),
@@ -474,8 +475,11 @@ class Lxa:
         self.frames(frames)
         self.lib.lxa_inject_key(rawkey, 0, False)
 
-    def type(self, text):
-        return self.lib.lxa_inject_string(text.encode("latin-1"))
+    def type(self, text, burst=False):
+        """A key every 5 frames, like lxaprobe's TYPE; `burst`: as fast as the
+        program takes them."""
+        send = self.lib.lxa_inject_string if burst else self.lib.lxa_type_string
+        return send(text.encode("latin-1"))
 
     def menu(self, path, window=None):
         """Select an entry of the window's menus; None: of the active window."""

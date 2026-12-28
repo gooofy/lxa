@@ -28,7 +28,8 @@
  *                                (with a qualifier: its keys, Shift for 1, are
  *                                held down during the click)
  *   KEY rawkey [qualifier]       raw key down+up
- *   TYPE <text>                  type text (keymap.library MapANSI)
+ *   TYPE <text>                  type text (keymap.library MapANSI; byte 1 is
+ *                                the Return key), a key every 5 frames
  *   MENU <Menu/Item[/Sub]>       select a menu entry of the active window
  *   TEXT_START | TEXT_STOP | TEXT_DUMP <file>   Text() hook log
  *   TRACE <lib> <lvo,lvo,...> | TRACE_DUMP <file> | TRACE_STOP
@@ -952,7 +953,15 @@ static void button(char b, BOOL down, UWORD qual)
  * points at them) - injected events must too */
 static UBYTE kb_p1c, kb_p1q, kb_p2c, kb_p2q;
 
-static void rawkey(UWORD code, UWORD qual)
+/* wait until n more frames have begun (Delay(1) takes up to two) */
+static void frames(WORD n)
+{
+    while (n-- > 0)
+        WaitTOF();
+}
+
+/* a key that is held for so many frames, then a pause */
+static void rawkey(UWORD code, UWORD qual, WORD held, WORD pause)
 {
     struct InputEvent ie;
     memset(&ie, 0, sizeof(ie));
@@ -968,14 +977,14 @@ static void rawkey(UWORD code, UWORD qual)
     kb_p2q = kb_p1q;
     kb_p1c = (UBYTE)code;
     kb_p1q = (UBYTE)qual;
-    delay_ticks(1);
+    frames(held);
     ie.ie_Code = code | IECODE_UP_PREFIX;
     ie.ie_Prev1DownCode = kb_p1c;
     ie.ie_Prev1DownQual = kb_p1q;
     ie.ie_Prev2DownCode = kb_p2c;
     ie.ie_Prev2DownQual = kb_p2q;
     send_event(&ie);
-    delay_ticks(1);
+    frames(pause);
 }
 
 /* press or release the qualifier keys of `qual`: rawkey 0x60 + n is bit n */
@@ -1048,24 +1057,41 @@ static void cmd_key(char *args)
         reply("ERR usage: KEY <rawkey-hex> [qualifier-hex]");
         return;
     }
-    rawkey(code, qual);
+    rawkey(code, qual, 2, 2);
     reply("OK");
 }
 
+/* The same speed as lxa_type_string() in src/lxa/lxa_api.c: 5 frames a key.  This
+ * task's priority is above the program's, so its work does not slow it down.  The
+ * keys are looked up first: MapANSI() takes most of a frame. */
 static void cmd_type(char *args)
 {
+    static struct { UBYTE code, qual; } keys[600];      /* as long as a command */
+    WORD i, n = 0;
+
     if (!KeymapBase)
     {
         reply("ERR no keymap.library");
         return;
     }
-    for (; *args; args++)
+    for (; *args && n < 600; args++)
     {
         UBYTE ev[8];
-        LONG n = MapANSI((STRPTR)args, 1, (STRPTR)ev, 4, NULL);
-        if (n >= 1)
-            rawkey(ev[0], ev[1]);
+
+        if (*args == 1)
+        {
+            keys[n].code = 0x44;
+            keys[n++].qual = 0;
+        }
+        else if (MapANSI((STRPTR)args, 1, (STRPTR)ev, 4, NULL) >= 1)
+        {
+            keys[n].code = ev[0];
+            keys[n++].qual = ev[1];
+        }
     }
+    frames(1);
+    for (i = 0; i < n; i++)
+        rawkey(keys[i].code, keys[i].qual, 2, 3);
     reply("OK");
 }
 

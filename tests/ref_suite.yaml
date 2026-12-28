@@ -10,6 +10,7 @@
 Tests/Console/con_handler:      {interactive: "reads keys injected by console_gtest", validated_by: tests/scenarios/interactive/con_handler.yaml}
 Tests/Console/input_console:    {interactive: "reads keys injected by console_gtest", validated_by: tests/scenarios/interactive/input_console.yaml}
 Tests/Console/input_inject:     {interactive: "waits for RAWKEY events injected by console_gtest", validated_by: tests/scenarios/interactive/input_inject.yaml}
+Tests/Console/typing:           {interactive: "times keys the harness types", validated_by: tests/scenarios/interactive/typing.yaml}
 Tests/Console/kp2_test:         {interactive: "reads keys injected by console_gtest", validated_by: tests/scenarios/interactive/kp2_test.yaml}
 Tests/Console/raw_events_unit:  {interactive: "waits for special-key reports injected by console_gtest", validated_by: tests/scenarios/interactive/raw_events_unit.yaml}
 Tests/Console/idcmp_console:    {interactive: "waits for keys injected by its scenario", validated_by: tests/scenarios/interactive/idcmp_console.yaml}

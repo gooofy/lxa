@@ -14,8 +14,8 @@ steps:
   # comes between the menu's message and the loss of the activation.  On 3.1 14
   # frames lie between them, more than the 6 from tick to tick, so it is always set
   # (50 to 61 frames here); lxa is through in less than 6, and with one of 6 waiting
-  # times (55, 61) no tick comes then
-  - frames: 50
+  # times (50, 56) no tick comes then
+  - frames: 53
   - snapshot: typed
   - menu: "Settings/Settings..."
   - wait_window: {title: "Settings", timeout: 10000}

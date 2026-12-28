@@ -231,6 +231,10 @@ with `--deterministic`.
   `EmuDeadline` fixture helper measure their timeout in emulated ms; a
   wall-clock guard (10x, ≥60 s) only catches real hangs. Never add
   `steady_clock`/`gettimeofday` waits to tests.
+- **Typing**: the scenario step `type` and `lxa_type_string()` type a key every
+  5 frames, held for 2, exactly like the reference's `TYPE`. `lxa_inject_string()`
+  and the step's option `burst` send keys as fast as the program takes them (4 to
+  20 ms), to test that none is lost; nobody types like that.
 - **Wait in frames, wait for state.** Prefer `RunFrames(n)`,
   `WaitForStableContent()`, `WaitForWindows()` and text-hook/output conditions
   over fixed `RunCyclesWithVBlank()` loops. A program doing `Delay(50)` needs

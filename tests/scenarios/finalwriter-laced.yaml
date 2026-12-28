@@ -12,7 +12,7 @@ steps:
   - click: {label: "OK"}
   - wait_window: {title: "Unbenannt", timeout: 30000}
   - frames: 500
-  - type: "hallo lxa\n"
+  - type: {text: "hallo lxa\n", burst: "the first keys of a document come while the program changes its menus: none is lost"}
   - frames: 100
   - snapshot: {name: editor, ignore_tick: "a tick may be on its way", hide: [{xy: [499, 492], size: [7, 9], why: "minute of the clock"}]}
   - menu: "Layout/Absatz..."

@@ -345,14 +345,10 @@ def run(scn, out_dir, build=None, use_cache=True):
                     agent.cmd("MENU %s" % args["path"])
                     settle()
                 elif kind == "type":
-                    # TYPE maps characters through the keymap; a newline is
-                    # the Return key (rawkey 0x44), which has no character
-                    parts = args["text"].split("\n")
-                    for i, part in enumerate(parts):
-                        if part:
-                            agent.cmd("TYPE %s" % part)
-                        if i < len(parts) - 1:
-                            agent.cmd("KEY 44")
+                    # (`burst` is for lxa only)  A newline ends the command,
+                    # so the Return key is byte 1
+                    if args["text"]:
+                        agent.cmd("TYPE %s" % args["text"].replace("\n", "\1"))
                     settle()
                 elif kind == "key":
                     if "hold" in args:

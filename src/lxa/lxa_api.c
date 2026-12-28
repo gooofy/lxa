@@ -1271,6 +1271,30 @@ bool lxa_inject_string(const char *str)
     return true;
 }
 
+/* the same numbers as in cmd_type(), tools/refsys/agent/lxaprobe.c */
+#define TYPE_HELD_FRAMES    2
+#define TYPE_PAUSE_FRAMES   3
+
+bool lxa_type_string(const char *str)
+{
+    if (!g_api_initialized || !str) return false;
+
+    for (const char *p = str; *p; p++)
+    {
+        bool need_shift = false;
+        int rawkey = ascii_to_rawkey(*p, &need_shift);
+        int qualifier = need_shift ? 0x0001 : 0;
+
+        if (rawkey == 0xFF) continue;
+        display_inject_key(rawkey, qualifier, true);
+        lxa_run_frames(TYPE_HELD_FRAMES);
+        display_inject_key(rawkey, qualifier, false);
+        lxa_run_frames(TYPE_PAUSE_FRAMES);
+    }
+
+    return true;
+}
+
 /* ========== State Query API ========== */
 
 int lxa_get_window_count(void)

@@ -81,6 +81,8 @@ python3 -m rdd report ../build/rdd                                # compare + co
   (reference: `xdotool` on FS-UAE's display). Needed for programs that read
   CIA-A; the agent's `KEY` and `TYPE` write events to input.device and never
   touch the hardware.
+- `type` types a key every 5 frames, held for 2, on both sides (a fast typist);
+  `type: {text: ..., burst: "why"}` is as fast as the program allows, on lxa only.
 
 ## 4. Goldens
 

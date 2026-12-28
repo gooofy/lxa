@@ -400,12 +400,23 @@ bool lxa_inject_key(int rawkey, int qualifier, bool down);
 bool lxa_inject_keypress(int rawkey, int qualifier);
 
 /*
- * Inject a string as a sequence of key events.
+ * Inject a string as a sequence of key events, as fast as the program takes
+ * them: 4 to 20 ms a key, which nobody types.
  *
  * @param str  String to type (ASCII)
  * @return true on success
  */
 bool lxa_inject_string(const char *str);
+
+/*
+ * Type a string like a fast typist: a key every 5 frames (100 ms), held for 2,
+ * whatever the program does meanwhile.  The reference's agent types the same
+ * (TYPE, tools/refsys/agent/lxaprobe.c).
+ *
+ * @param str  String to type (ASCII)
+ * @return true on success
+ */
+bool lxa_type_string(const char *str);
 
 /* ========== State Query API ========== */
 

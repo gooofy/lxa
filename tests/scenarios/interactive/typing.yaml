@@ -1,0 +1,11 @@
+# Task S15: the step `type` types at one speed on lxa and on 3.1, a key every 5
+# frames, held for 2, the Return key like any other (tests/console/typing).
+name: interactive-typing
+app:
+  sample: Tests/Console/typing
+steps:
+  - launch
+  - wait_output: "Waiting for keys"
+  - type: "Hallo lxa, 1 2!\nzwei\n"
+  - frames: 50
+  - snapshot: {name: end, screen: false}

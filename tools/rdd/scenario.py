@@ -62,7 +62,13 @@ A scenario is one YAML file, executed unchanged on both backends:
                                         # down; IEQUALIFIER_* bits 0-7), double: true
                                         # (two click steps are too slow for that)
       - menu: "Project/Quit..."
-      - type: "hello"
+      - type: "hello"                   # a fast typist: a key every 5 frames
+                                        # (100 ms), held for 2, on both sides;
+                                        # "\\n" is the Return key
+      - type: {text: "hello", burst: "why"}   # lxa sends the keys as fast as the
+                                        # program takes them (4 to 20 ms each),
+                                        # to test that none is lost; the
+                                        # reference types as without it
       - key: {rawkey: 0x44, qualifier: 0}   # an event for input.device
       - key: {rawkey: 0x45, hold: 10}   # pressed on the machine's own keyboard
                                         # for 10 frames: programs that read
@@ -288,6 +294,11 @@ class Scenario:
                 self._check_hide(path, args["hide"])
                 if not args.get("screen", True):
                     raise ScenarioError("%s: hide needs the picture that screen: false leaves out" % path)
+            if kind == "type":
+                if not isinstance(args.get("text"), str) or set(args) - {"text", "burst"}:
+                    raise ScenarioError("%s: type takes a text, or {text, burst}" % path)
+                if "burst" in args and not (isinstance(args["burst"], str) and args["burst"].strip()):
+                    raise ScenarioError("%s: burst needs a text that says why" % path)
             if kind == "snapshot" and "ignore_tick" in args:
                 if not (isinstance(args["ignore_tick"], str) and args["ignore_tick"].strip()):
                     raise ScenarioError("%s: ignore_tick needs a text that says why" % path)
