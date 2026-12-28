@@ -248,7 +248,7 @@ with `--deterministic`.
   wall-clock paint was still in progress — check such "passes" with captures.
 - **Tests of the real lxa on a private display run on wall time** (`tests/cli/`): never type before the window
   has the keyboard (on niri: `focused-window`), and do not add up times. Load only makes things slower, so prove
-  "does not wait" with one quick answer, not with a limit for several.
+  "does not wait" with a few quick answers in a row, however long that takes, not with a limit for their sum.
 - **Stress gate**: `tools/stress_suite.sh -n 20 -l 16` runs the suite 20x under
   load and backtraces any driver alive >60 s.
 

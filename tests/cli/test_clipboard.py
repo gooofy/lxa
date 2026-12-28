@@ -153,15 +153,18 @@ class Base(unittest.TestCase):
 
     def goes_on(self, clip):
         """The owner of the host's clip does not answer: lxa waits 0.5 s for it, but
-        not at every question.  A busy machine only adds to the time an answer takes,
-        so one quick answer is proof, and an lxa that always waits never gives one."""
+        only once.  A busy machine only adds to the time an answer takes, so four quick
+        answers in a row are proof: an lxa that waits again and again, if only at every
+        fourth question, never gives them."""
         self.assertEqual(self.ids(), clip)
-        for _ in range(20):
+        quick = 0
+        for _ in range(60):
             asked = time.monotonic()
             self.assertEqual(self.ids(), clip)
-            if time.monotonic() - asked < 0.45:
+            quick = quick + 1 if time.monotonic() - asked < 0.45 else 0
+            if quick == 4:
                 return
-        self.fail("lxa waits for the owner at every question")
+        self.fail("lxa waits for the owner again and again")
 
     def until(self, value, ask, seconds=5):
         end = time.monotonic() + seconds
