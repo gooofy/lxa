@@ -1003,7 +1003,10 @@ static void pen_setup(rtg_pen_t *p, uint32_t fg, uint32_t bg, uint32_t mode, uin
         fg &= px_allbits(&p->b);
         bg &= px_allbits(&p->b);
     }
-    cmap_open(cm ? cm : p->b.cmap, &p->cm);
+    if (!cm && !p->b.cmap && p->b.format != 1)
+        cmap_board(&p->cm);     /* belongs to no screen (probe rtg/ownbitmap) */
+    else
+        cmap_open(cm ? cm : p->b.cmap, &p->cm);
     p->fg_raw = pen_raw(&p->b, &p->cm, fg);
     p->bg_raw = pen_raw(&p->b, &p->cm, bg);
     p->mode = mode;

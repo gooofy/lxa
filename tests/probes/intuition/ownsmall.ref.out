@@ -1,0 +1,9 @@
+as large: 320x100 bitmap 40x100x2 ours viewport 320x100 layer 319,10
+  x 8: 1 1 0 1 1 0 0 1 1 1 .. 1
+lower: 320x100 bitmap 40x50x2 ours viewport 320x100 layer 319,10
+  x 8: 1 1 0 1 1 0 0 1 1 1 .. 1
+narrower: 320x100 bitmap 20x100x2 ours viewport 320x100 layer 319,10
+  x 8: 1 1 0 1 1 0 0 1 1 1 .. 1
+both: 320x100 bitmap 20x50x2 ours viewport 320x100 layer 319,10
+  x 8: 1 1 0 1 1 0 0 1 1 1 .. 1
+no planes: no screen, error 3

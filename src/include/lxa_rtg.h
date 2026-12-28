@@ -32,6 +32,7 @@
 #define LXA_RTG_EXT_LOCK    32   /* ULONG p96LockBitMap() nesting */
 #define LXA_RTG_EXT_FLAGS   36   /* ULONG LXA_RTGF_* */
 #define LXA_RTG_EXT_DEPTH   40   /* ULONG BMA_DEPTH / P96BMA_DEPTH */
+#define LXA_RTG_EXT_OWNCM   44   /* ULONG struct ColorMap *: the bitmap's own copy, freed with it (0: none) */
 #define LXA_RTG_EXT_SIZE    48
 
 #define LXA_RTGF_ONBOARD    0x0001  /* P96BMA_ISONBOARD */
@@ -184,9 +185,41 @@ static inline struct BitMap *lxa_rtg_alloc_bitmap(ULONG w, ULONG h, ULONG depth,
     return bm;
 }
 
+/* The bitmap gets a copy of the colours in cm, which is about to be freed: a
+ * program's own bitmap keeps those of the screen that showed it (Picasso96, probe
+ * rtg/ownbitmap).  cm NULL: it has none of its own any more. */
+#define LXA_RTG_OWNCM_SIZE(count) (16 + 4UL * (count))
+
+static inline void lxa_rtg_keep_colors(struct BitMap *bm, const struct ColorMap *cm)
+{
+    ULONG *ext = lxa_rtg_ext(bm);
+    UBYTE *keep = (UBYTE *)ext[LXA_RTG_EXT_OWNCM / 4];
+
+    if (keep)
+        FreeMem(keep, LXA_RTG_OWNCM_SIZE(((struct ColorMap *)keep)->Count));
+    keep = cm && cm->Type > 0 ? (UBYTE *)AllocMem(LXA_RTG_OWNCM_SIZE(cm->Count), MEMF_PUBLIC | MEMF_CLEAR) : NULL;
+    if (keep)
+    {
+        /* only the fields that the host reads (cmap_open()) */
+        struct ColorMap *to = (struct ColorMap *)keep;
+        ULONG bytes = 2UL * cm->Count;
+
+        to->Type = cm->Type;
+        to->Count = cm->Count;
+        to->ColorTable = keep + 16;
+        to->LowColorBits = keep + 16 + bytes;
+        CopyMem(cm->ColorTable, to->ColorTable, bytes);
+        CopyMem(cm->LowColorBits, to->LowColorBits, bytes);
+    }
+    ext[LXA_RTG_EXT_CMAP / 4] = ext[LXA_RTG_EXT_OWNCM / 4] = (ULONG)keep;
+}
+
 static inline void lxa_rtg_free_bitmap(struct BitMap *bm)
 {
     ULONG *ext = lxa_rtg_ext(bm);
+
+    if (ext[LXA_RTG_EXT_OWNCM / 4])
+        lxa_rtg_keep_colors(bm, NULL);
 
     ext[LXA_RTG_EXT_MAGIC / 4] = 0;
     FreeMem((APTR)ext[LXA_RTG_EXT_ALLOC / 4], ext[LXA_RTG_EXT_SIZE_A / 4]);

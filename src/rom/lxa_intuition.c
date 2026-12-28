@@ -6782,7 +6782,9 @@ LONG _intuition_CloseScreen ( register struct IntuitionBase * IntuitionBase __as
     /* Free bitplanes (RTG: the chunky bitmap) */
     if (lxa_rtg_is(&screen->BitMap))
     {
-        if (LXA_RTG_EXTL(&screen->BitMap, LXA_RTG_EXT_CMAP) == (ULONG)screen->ViewPort.ColorMap)
+        if (LXA_SCREEN_PRIV(screen)->own_bitmap)
+            lxa_rtg_keep_colors(&screen->BitMap, screen->ViewPort.ColorMap);
+        if (screen->ViewPort.ColorMap)
             graphics_rtg_call(RTG_OP_SET_SCREEN_CM, 0, 0, 0, 0);
         if (!LXA_SCREEN_PRIV(screen)->own_bitmap)
             lxa_rtg_free_bitmap(&screen->BitMap);
@@ -11556,12 +11558,15 @@ struct Screen * _intuition_OpenScreen ( register struct IntuitionBase * Intuitio
     }
 
     /* the program's own bitmap: the screen is as deep as that, and what is in
-     * it stays (AmigaOS 3.1, probe intuition/custbitmap) */
+     * it stays (AmigaOS 3.1, probe intuition/custbitmap), whatever its size and
+     * kind (probes intuition/ownsmall, rtg/ownother) */
     own = (newScreen->Type & CUSTOMBITMAP) ? newScreen->CustomBitMap : NULL;
-    if (own && (own->Depth == 0 || own->Depth > 8 || (rtg_fmt != 0) != (lxa_rtg_is(own) != 0)))
-        own = NULL;
     if (own)
+    {
         depth = own->Depth;
+        if (depth == 0 || depth > 8)
+            return NULL;
+    }
     
     /* Small heights are kept as requested (AmigaOS 3.1 reference: a 40 line
      * screen opens 40 lines high; no expansion to the display height). */
@@ -11737,8 +11742,10 @@ struct Screen * _intuition_OpenScreen ( register struct IntuitionBase * Intuitio
          * VideoControl() changes then happen immediately (reference) */
         screen->ViewPort.ColorMap->cm_vp = &screen->ViewPort;
         /* RTG: pens of the screen bitmap (and its friends) use these colours */
-        if (rtg_fmt)
+        if (lxa_rtg_is(&screen->BitMap))
         {
+            if (own && LXA_RTG_EXTL(&screen->BitMap, LXA_RTG_EXT_OWNCM))
+                lxa_rtg_keep_colors(&screen->BitMap, NULL);
             LXA_RTG_EXTL(&screen->BitMap, LXA_RTG_EXT_CMAP) = (ULONG)screen->ViewPort.ColorMap;
             graphics_rtg_call(RTG_OP_SET_SCREEN_CM, (ULONG)screen->ViewPort.ColorMap, 0, 0, 0);
         }

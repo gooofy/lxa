@@ -95,7 +95,8 @@ struct BitMap *rtgl_alloc_bitmap(ULONG w, ULONG h, ULONG depth, ULONG flags, str
     {
         if (fmt == 0)
             fmt = LXA_RTG_EXTL(friend_bm, LXA_RTG_EXT_FORMAT);
-        cmap = LXA_RTG_EXTL(friend_bm, LXA_RTG_EXT_CMAP);
+        if (!LXA_RTG_EXTL(friend_bm, LXA_RTG_EXT_OWNCM))
+            cmap = LXA_RTG_EXTL(friend_bm, LXA_RTG_EXT_CMAP);
         rflags = LXA_RTGF_ONBOARD;
     }
     if (fmt == 0)
@@ -129,6 +130,13 @@ void rtgl_free_bitmap(struct BitMap *bm)
         FreeBitMap(bm);
 }
 
+/* the bitmap that a copy of the RastPort's pixels is made for.  Not inline: GCC then
+ * takes the pointer from a register that it never loads. */
+static __attribute__((noinline)) struct BitMap *copy_friend(struct BitMap *bm)
+{
+    return lxa_rtg_is(bm) ? bm : NULL;
+}
+
 ULONG rtgl_render_rp(const rtgl_req_t *r, struct RastPort *rp, LONG x, LONG y, LONG w, LONG h,
                      BOOL read_first, BOOL write_back)
 {
@@ -142,7 +150,7 @@ ULONG rtgl_render_rp(const rtgl_req_t *r, struct RastPort *rp, LONG x, LONG y, L
         return rtgl_render_bm(r, bm, x, y, w, h);
 
     /* layered or planar: go through a temporary chunky bitmap */
-    tmp = rtgl_alloc_bitmap((ULONG)w, (ULONG)h, 8, 0, lxa_rtg_is(bm) ? bm : NULL, 0);
+    tmp = rtgl_alloc_bitmap((ULONG)w, (ULONG)h, 8, 0, copy_friend(bm), 0);
     if (!tmp)
         return 0;
     InitRastPort(&trp);

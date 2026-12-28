@@ -11319,7 +11319,7 @@ static struct BitMap * _graphics_AllocBitMap ( register struct GfxBase * GfxBase
         ULONG fmt = LXA_RTG_EXTL(friend_bitmap, LXA_RTG_EXT_FORMAT);
         bm = lxa_rtg_alloc_bitmap(sizex, sizey, depth, fmt, LXA_RTGF_ONBOARD);
         /* pens use the friend's colours (its screen's ColorMap) */
-        if (bm)
+        if (bm && !LXA_RTG_EXTL(friend_bitmap, LXA_RTG_EXT_OWNCM))
             LXA_RTG_EXTL(bm, LXA_RTG_EXT_CMAP) = LXA_RTG_EXTL(friend_bitmap, LXA_RTG_EXT_CMAP);
         return bm;
     }
