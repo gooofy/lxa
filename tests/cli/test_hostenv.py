@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -104,6 +105,23 @@ class HostEnvTest(unittest.TestCase):
                                      "s = socket.create_connection(('127.0.0.1', 6000 + n))", "s.recv(1)")
         self.assertEqual(code, 1)
         self.assertIn("the user's session, the X server: ", said)
+
+    def test_nothing_stays_when_it_is_killed(self):
+        """as ctest does with a test that takes too long"""
+        p = subprocess.Popen([sys.executable, os.path.join(HERE, "session.py"), sys.executable, "-c",
+                              "import os, time; print(os.getpid(), os.environ['XDG_RUNTIME_DIR'], flush=True); time.sleep(1000)"],
+                             env=hostenv.private(self.dir), stdout=subprocess.PIPE, text=True)
+        self.addCleanup(p.stdout.close)
+        self.addCleanup(p.wait, 20)
+        self.addCleanup(p.kill)
+        pid, runtime = p.stdout.readline().split()
+        guard.watch(int(pid))
+        self.assertTrue(os.path.exists(runtime))
+        p.kill()
+        end = time.monotonic() + 20
+        while (os.path.exists(runtime) or os.path.exists("/proc/" + pid)) and time.monotonic() < end:
+            time.sleep(0.1)
+        self.assertEqual((os.path.exists(runtime), os.path.exists("/proc/" + pid)), (False, False))
 
     @unittest.skipUnless(os.path.exists(os.path.join(test_cli.BUILD, "host", "lib", "liblxa.so")), "liblxa is not built")
     def test_a_headless_lxa_connects_to_nothing(self):

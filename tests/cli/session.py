@@ -12,6 +12,7 @@ import sys
 import tempfile
 import threading
 
+import guard
 import hostenv
 
 
@@ -56,8 +57,11 @@ class Session:
 def main():
     # a short path: the name of a socket has at most 107 bytes
     with tempfile.TemporaryDirectory(prefix="lxa-session-", dir="/tmp") as runtime:
+        guard.watch(runtime)            # ctest kills a test that takes too long
         session = Session(runtime)
-        code = subprocess.call(sys.argv[1:], env=session.env)
+        test = subprocess.Popen(sys.argv[1:], env=session.env)
+        guard.watch(test.pid)
+        code = test.wait()
         for guest in session.guests:
             print("session.py: connected to the user's session, " + guest, file=sys.stderr)
     sys.exit(1 if session.guests else code if code >= 0 else 128 - code)
