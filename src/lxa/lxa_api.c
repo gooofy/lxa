@@ -1074,10 +1074,13 @@ int lxa_run_until_exit(int timeout_ms)
     int cycle_count = 0;
 
     while (g_running) {
-        /* Periodically trigger VBlank to ensure input events and timer
-         * callbacks are processed even when SIGALRM doesn't fire fast
-         * enough (common in test/headless mode). */
-        if (++cycle_count % 50 == 0) {
+        /* On the wall clock: periodically trigger VBlank to ensure input
+         * events and timer callbacks are processed even when SIGALRM doesn't
+         * fire fast enough.  On the virtual clock every frame has its VBlank
+         * already, and a second one in it would let WaitTOF() return twice a
+         * frame: programs that count frames with it ran twice as fast, and two
+         * tasks that wait for the same thing could change places. */
+        if (!vclock_deterministic() && ++cycle_count % 50 == 0) {
             lxa_trigger_vblank();
         }
 

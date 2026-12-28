@@ -383,13 +383,19 @@ to be offset 6 pixels too low.
 
 ### 6.15 IDCMP_INTUITICKS and Qualifier Propagation
 
-INTUITICKS fires every ~200ms (every 10th VBlank at 50 Hz PAL) to all windows
-that have `IDCMP_INTUITICKS` in their IDCMPFlags. Some apps (Cluster2) toggle
-this flag dynamically via `ModifyIDCMP()`.
+input.device sends an IECLASS_TIMER event through its handlers every 6 frames
+(120 ms), counted from the end of the handlers' work on the one before
+(`input_timer_event()`); from each one that reaches Intuition the active window
+gets an IDCMP_INTUITICKS message, unless its last one is unanswered
+(`_timer_input()`), and an active custom gadget a GM_HANDLEINPUT. Keys, held
+buttons, open menus and requesters change nothing about it; a handler that takes
+the event takes the tick (AmigaOS 3.1, probes `intuition/tickrate`, `tickheld`,
+`ticks`). Some apps (Cluster2) toggle the flag dynamically via `ModifyIDCMP()`.
 
-- **Qualifier propagation**: INTUITICKS messages must carry the current input
-  qualifier (shift/ctrl/alt state). This is tracked via `g_current_qualifier`
-  which is updated from every mouse button, mouse move, and keyboard event.
+- **Never count VBlank interrupts for time**: the `lxa_wait_*()` functions and
+  `lxa_run_until_idle()` trigger more than one a frame. Use the clock.
+- **Qualifier propagation**: INTUITICKS messages carry the timer event's
+  qualifier, which is input.device's state (shift/ctrl/alt, mouse buttons).
 - **Without qualifiers**: Apps that check qualifier state in INTUITICKS handlers
   (e.g., for auto-repeat while a button is held) will malfunction.
 
@@ -596,7 +602,7 @@ The library in lxa's ROM (diskfont, math*) stays private to it, or lxa's own fil
 
 ### 6.32 input.device Task, Commodities and Exchange (Phase 251)
 
-- **Input handlers run in input.device's task** (priority 20, `_input_device_task()` in `lxa_dev_input.c`), as on 3.1: the level-3 interrupt only signals it when there is work (input pending, IntuiTick every 10th VBlank, IECLASS_TIMER due); IND_WRITEEVENT is processed there before DoIO() returns. Handlers may AllocMem; commodities' custom objects run with interrupts enabled (probe `input/handlertask`). A program that busy-waits inside `Forbid()` now starves Intuition's input, as on 3.1.
+- **Input handlers run in input.device's task** (priority 20, `_input_device_task()` in `lxa_dev_input.c`), as on 3.1: the level-3 interrupt only signals it when there is work (input pending, IECLASS_TIMER event due every 6 frames, §6.15); IND_WRITEEVENT is processed there before DoIO() returns. Handlers may AllocMem; commodities' custom objects run with interrupts enabled (probe `input/handlertask`). A program that busy-waits inside `Forbid()` now starves Intuition's input, as on 3.1.
 - **A handler that swallows or replaces an event wins**, for keys, mouse buttons and pointer moves (`_input_device_dispatch_event()` in PIE; golden `InputSwallow/interactive-input_swallow`).
 - **Exchange is the commodities controller**: `BrokerCommand(NULL, id)` goes to the broker named "Exchange"; CXCMD_LIST_CHG goes to it on CxBroker, every ActivateCxObj of a broker and broker deletion (probe `commodities/listchg`). Reserved vectors are one `moveq #0,d0; rts` routine (`commodities/reserved`).
 - **Pointers apps scan must not be NULL**: Fish KCommodity walks `GfxBase->copinit` with the 1.x layout inside `Forbid()` looking for the sprite moves; with NULL it scanned low memory forever. copinit is 3.1's 192-byte table (`graphics/copinit`); lxa's ROM copy of the table is aligned so such a scan ends in read-only ROM.

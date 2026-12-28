@@ -91,7 +91,11 @@ steps:
   - frames: 300
   - snapshot: larger
   - menu: "File/Open"
-  - frames: 200
+  # not 200: WFLG_WINDOWTICKED of "Untitled" in the snapshot "template".  On 3.1 it
+  # is set with 200 to 211 frames; lxa is faster from the menu to the requester
+  # than the 6 frames from tick to tick, and with 200, 201, 206 and 207 none comes
+  # then (as in devpac-edit)
+  - frames: 203
   - click: {xy: [180, 198]}                 # Templates
   - frames: 100
   - click: {xy: [180, 198]}                 # FontSpec.Template

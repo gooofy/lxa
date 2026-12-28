@@ -138,7 +138,7 @@ int main(void)
     P_BOOL("handler ran before DoIO returned", called_before_return);
     show("handler, written event", &g_null);
 
-    /* IECLASS_TIMER: input.device's own events (ten a second) */
+    /* IECLASS_TIMER: input.device's own events (every 6 frames) */
     for (i = 0; i < 25 && !g_timer.calls; i++)
         Delay(2);
     show("handler, timer event", &g_timer);

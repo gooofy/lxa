@@ -10,11 +10,12 @@ steps:
   - snapshot: startup
   - click: {anchor: inside, xy: [20, 10], window: "Untitled"}
   - type: "\tmove.l\t#1,d0\n"
-  # Not 50: WFLG_WINDOWTICKED of "Untitled" in the snapshot "settings" depends on this
-  # number on lxa (set with 51 to 57 of 50 to 59), on 3.1 it is set with all ten: an
-  # IntuiTick comes every 6 frames there, on lxa every 10, too late with the other
-  # numbers (roadmap, Phase 286).  The capture is the same with 50 and 54 on 3.1
-  - frames: 54
+  # WFLG_WINDOWTICKED of "Untitled" in the snapshot "settings": set when an IntuiTick
+  # comes between the menu's message and the loss of the activation.  On 3.1 14
+  # frames lie between them, more than the 6 from tick to tick, so it is always set
+  # (50 to 61 frames here); lxa is through in less than 6, and with one of 6 waiting
+  # times (55, 61) no tick comes then
+  - frames: 50
   - snapshot: typed
   - menu: "Settings/Settings..."
   - wait_window: {title: "Settings", timeout: 10000}

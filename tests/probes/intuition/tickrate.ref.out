@@ -1,0 +1,18 @@
+answered at once: 6a 6a 6a 6a 6a 6a 6a
+the events' times are 120 ms apart = TRUE
+they have no code and no position = TRUE
+their qualifier = 0
+answered after  2: 6a 6a 6a 6a 6a 6a
+answered after  4: 6a 6a 6a 6a 6a 6a
+answered after  8: 6a 6 6a 6 6a 6
+answered after 14: 6a 6 6 6a 6 6
+answered after the fifth: 6a 6 6 6 6 6a 6a 6a
+the other window active, back after three: 6b 6b 6b 6a 6a 6a
+the same, it wants no ticks: 6 6 6 6a 6a 6a
+a handler takes three events: 6 6 6 6a 6a 6a
+two events written: 2a 4a 6a 2a 4a 6a
+a handler takes 2 frames for each: 6a 8a 8a
+a handler takes 5 frames for each: 6a 11a 11a
+a handler takes 8 frames for each: 6a 14a 14a
+9 frames without multitasking: 9a 6a 6a
+each tick has its event's qualifier = TRUE

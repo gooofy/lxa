@@ -1862,7 +1862,7 @@ static BOOL _cg_hit(struct Window *window, struct Gadget *gad, WORD relX, WORD r
 static BOOL _cg_goactive(struct Window *window, struct Requester *req, struct Gadget *gad,
                          struct InputEvent *ie, WORD mouseX, WORD mouseY);
 static BOOL _cg_handleinput(struct InputEvent *ie, WORD mouseX, WORD mouseY);
-static void _cg_timer(void);
+static void _cg_timer(struct InputEvent *ie);
 static VOID _cg_end(BOOL abort);
 static void _cg_ginfo(struct Window *window, struct Requester *req, struct GadgetInfo *gi);
 static void _cg_ginfo_free(struct GadgetInfo *gi);
@@ -1978,7 +1978,7 @@ static void _post_pointer_move(struct IntuitionBase *IntuitionBase, WORD mouseX,
 }
 
 static LONG g_gt_down_code;     /* GADGETDOWN code of a GadTools MX click */
-static UWORD g_current_qualifier;   /* last known input qualifier (for INTUITICKS messages) */
+static UWORD g_current_qualifier;   /* last known input qualifier (for MENUVERIFY messages) */
 static BOOL g_menu_mode;
 static struct Window *g_menu_window;
 static struct Window *g_menu_wanted;    /* its menus will be shown as soon as the screen's layers are free */
@@ -6360,6 +6360,8 @@ static VOID _intuition_handle_event_class_event(struct IntuitionBase *IntuitionB
     }
 }
 
+static VOID _timer_input(struct InputEvent *event);
+
 static VOID _intuition_process_input_events(struct IntuitionBase *IntuitionBase,
                                             struct InputEvent *iEvent,
                                             BOOL dispatch_input_device)
@@ -6374,6 +6376,13 @@ static VOID _intuition_process_input_events(struct IntuitionBase *IntuitionBase,
         WORD mouseY = IntuitionBase->MouseY;
 
         current_event.ie_NextEvent = NULL;
+
+        if (current_event.ie_Class == IECLASS_TIMER)
+        {
+            _timer_input(&current_event);
+            iEvent = next_event;
+            continue;
+        }
 
         if (current_event.ie_Class == IECLASS_RAWMOUSE &&
             (current_event.ie_Qualifier & IEQUALIFIER_RELATIVEMOUSE))
@@ -10299,6 +10308,11 @@ static BOOL _post_idcmp_message(struct Window *window, ULONG class, UWORD code,
     /* Get current time via emucall */
     struct timeval tv;
     emucall1(EMU_CALL_GETSYSTIME, (ULONG)&tv);
+    if (class == IDCMP_INTUITICKS)              /* the timer event's (probe intuition/tickrate) */
+    {
+        tv = *(struct timeval *)iaddress;
+        imsg->IAddress = NULL;
+    }
     imsg->Seconds = tv.tv_secs;
     imsg->Micros = tv.tv_micro;
     
@@ -10602,10 +10616,9 @@ static BOOL _cg_handleinput(struct InputEvent *ie, WORD mouseX, WORD mouseY)
     return used;
 }
 
-/* the 10 Hz timer event for the active custom gadget */
-static void _cg_timer(void)
+/* a timer event for the active custom gadget */
+static void _cg_timer(struct InputEvent *ie)
 {
-    struct InputEvent ie;
     WORD x = 0, y = 0;
 
     Forbid();
@@ -10617,10 +10630,37 @@ static void _cg_timer(void)
     Permit();
     if (!g_cg_gad || !IntuitionBase || g_menu_mode)
         return;
-    memset(&ie, 0, sizeof(ie));
-    ie.ie_Class = IECLASS_TIMER;
-    ie.ie_Qualifier = g_current_qualifier;
-    _cg_handleinput(&ie, x, y);
+    _cg_handleinput(ie, x, y);
+}
+
+/*
+ * An IECLASS_TIMER event that the other input handlers let through: input.device
+ * sends one every 6 frames (lxa_dev_input.c), programs may write some.  The
+ * active custom gadget gets it, and the active window an IDCMP_INTUITICKS
+ * message with its time and qualifier, also while a button is held or a menu is
+ * open (AmigaOS 3.1, probe intuition/tickrate).  Only the active window gets
+ * ticks, and never a second one while WFLG_WINDOWTICKED is set; the flag is
+ * cleared when Intuition reaps the tick's reply, which it does for the active
+ * window on every timer event and for any window when it posts another message
+ * to it (probe intuition/ticks).
+ */
+static VOID _timer_input(struct InputEvent *event)
+{
+    struct Window *win;
+
+    _cg_timer(event);
+
+    Forbid();
+    win = IntuitionBase->ActiveWindow;
+    if (win && _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, win))
+    {
+        _reap_window_idcmp_replies(win);
+        if ((win->IDCMPFlags & IDCMP_INTUITICKS) && !(win->Flags & WFLG_WINDOWTICKED) &&
+            _post_idcmp_message(win, IDCMP_INTUITICKS, 0, event->ie_Qualifier, &event->ie_TimeStamp,
+                                win->MouseX, win->MouseY))
+            win->Flags |= WFLG_WINDOWTICKED;
+    }
+    Permit();
 }
 
 VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
@@ -10894,13 +10934,13 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
 
 /*
  * Intuition's input processing: runs in the input.device task, which the
- * VBlank interrupt wakes when input is waiting or a tick is due
+ * VBlank interrupt wakes when input is waiting or the timer event is due
  * (lxa_dev_input.c, Phase 251) - on AmigaOS Intuition is an input handler
  * at priority 50.  Events still pass the handler chain first
  * (_input_device_dispatch_event()), at the point each one is processed.
  */
 
-VOID _intuition_InputTaskWork(BOOL tick)
+VOID _intuition_InputTaskWork(void)
 {
     /* Use global IntuitionBase - no OpenLibrary calls here */
     if (!IntuitionBase)
@@ -10937,38 +10977,6 @@ VOID _intuition_InputTaskWork(BOOL tick)
     if (emucall0(EMU_CALL_INT_FORCE_FULL_REDRAW))
     {
         lxa_force_full_redraw_all();
-    }
-
-    /*
-     * IDCMP_INTUITICKS: every 10th VBlank (~5 Hz on PAL; input.device
-     * counts the VBlanks and passes tick).  AmigaOS 3.1
-     * (tests/probes/intuition/ticks): only the active window gets ticks,
-     * and never a second one while WFLG_WINDOWTICKED is set; the flag is
-     * cleared when Intuition reaps the tick's reply, which it does for the
-     * active window on every tick and for any window when it posts another
-     * message to it.
-     */
-    if (tick)
-        _cg_timer();
-    if (tick)
-    {
-        struct Window *win;
-
-        Forbid();
-        win = IntuitionBase->ActiveWindow;
-
-        if (win && _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, win))
-        {
-            _reap_window_idcmp_replies(win);
-            if ((win->IDCMPFlags & IDCMP_INTUITICKS) && !(win->Flags & WFLG_WINDOWTICKED))
-            {
-                if (_post_idcmp_message(win, IDCMP_INTUITICKS, 0,
-                                        g_current_qualifier,
-                                        NULL, win->MouseX, win->MouseY))
-                    win->Flags |= WFLG_WINDOWTICKED;
-            }
-        }
-        Permit();
     }
 }
 

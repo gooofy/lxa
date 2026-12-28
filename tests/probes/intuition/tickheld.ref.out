@@ -1,0 +1,11 @@
+a key every 4 frames: 6a 6a 6a 6a 6a
+the pointer moves: 6a 6a 6a 6a 6a
+select button held: 6a 6a 6a 6a 6a
+boolean gadget held: 6a 6a 6a 6a 6a
+knob held: 6a 6a 6a 6a 6a
+menu button held: 6a 6a 6a 6a 6a
+menu button held, WFLG_RMBTRAP: 6a 6a 6a 6a 6a
+string gadget active: 6a 6a 6a 6a 6a
+custom gadget active: 6ag 6ag 6ag 6ag 6ag
+requester in the window: 6a 6a 6a 6a 6a
+each tick has its event's qualifier = TRUE

@@ -52,7 +52,7 @@ struct InputBase
     UWORD          ib_ActQualifier;
     UWORD          ib_MousePort;
     UBYTE          ib_MouseType;
-    struct timeval ib_NextTimer;    /* when the next IECLASS_TIMER event is due */
+    struct timeval ib_NextTimer;    /* the next IECLASS_TIMER event is due, see input_timer_event() */
     struct List    ib_WriteList;    /* IND_WRITEEVENT requests for the input task */
 };
 
@@ -257,53 +257,40 @@ struct InputEvent *_input_device_dispatch_event(struct InputEvent *event)
     return input_dispatch_single_event(g_input_base, event);
 }
 
-/*
- * Called every VBlank: input.device sends an IECLASS_TIMER event through
- * the handler chain ten times a second (AmigaOS 3.1, probe
- * commodities/stream; screen blankers count them).
- */
-void _input_device_VBlankHook(void)
+/* is the next IECLASS_TIMER event due? */
+static BOOL input_timer_due(void)
 {
     struct InputBase *inputbase = g_input_base;
-    struct InputEvent timer, *rest, *ie, *head = NULL, *tail = NULL;
     struct timeval now;
 
     if (!inputbase)
-    {
-        return;
-    }
-    /* the VBlank interrupt is not a time base (test harnesses trigger
-     * extra ones): ten events per second of system time */
+        return FALSE;
     U_getSysTime(&now);
-    if (now.tv_secs < inputbase->ib_NextTimer.tv_secs ||
-        (now.tv_secs == inputbase->ib_NextTimer.tv_secs &&
-         now.tv_micro < inputbase->ib_NextTimer.tv_micro))
-    {
+    return now.tv_secs > inputbase->ib_NextTimer.tv_secs ||
+           (now.tv_secs == inputbase->ib_NextTimer.tv_secs &&
+            now.tv_micro >= inputbase->ib_NextTimer.tv_micro);
+}
+
+/*
+ * input.device's timer event: through the handlers and then to Intuition, which
+ * makes the IntuiTicks from it (AmigaOS 3.1, probe intuition/tickrate).  3.1
+ * waits 0.1 s in timer.device's UNIT_VBLANK from the moment the handlers are
+ * done with the event before.  That is just after a frame began, so the sixth
+ * frame from there is the first that is late enough: 120 ms, more only if the
+ * handlers took more than the rest of the frame.  The frame is taken from the
+ * time, not from a count of VBlank interrupts, because test harnesses trigger
+ * extra ones.
+ */
+#define FRAME_MICROS 20000
+
+static void input_timer_event(void)
+{
+    struct InputBase *inputbase = g_input_base;
+    struct InputEvent timer, *rest;
+    struct timeval next;
+
+    if (!input_timer_due())
         return;
-    }
-    inputbase->ib_NextTimer.tv_micro += 100000;
-    if (inputbase->ib_NextTimer.tv_micro >= 1000000)
-    {
-        inputbase->ib_NextTimer.tv_micro -= 1000000;
-        inputbase->ib_NextTimer.tv_secs++;
-    }
-    if (inputbase->ib_NextTimer.tv_secs < now.tv_secs ||
-        (inputbase->ib_NextTimer.tv_secs == now.tv_secs &&
-         inputbase->ib_NextTimer.tv_micro <= now.tv_micro))
-    {
-        /* far behind (start-up, a long interrupt): resynchronise */
-        inputbase->ib_NextTimer = now;
-        inputbase->ib_NextTimer.tv_micro += 100000;
-        if (inputbase->ib_NextTimer.tv_micro >= 1000000)
-        {
-            inputbase->ib_NextTimer.tv_micro -= 1000000;
-            inputbase->ib_NextTimer.tv_secs++;
-        }
-    }
-    if (!GETHEAD(&inputbase->ib_HandlerList))
-    {
-        return;
-    }
 
     timer.ie_NextEvent = NULL;
     timer.ie_Class = IECLASS_TIMER;
@@ -312,32 +299,22 @@ void _input_device_VBlankHook(void)
     timer.ie_Qualifier = inputbase->ib_ActQualifier;
     timer.ie_X = 0;
     timer.ie_Y = 0;
-    timer.ie_TimeStamp = now;
+    U_getSysTime(&timer.ie_TimeStamp);
 
+    /* a handler may have put events of its own into the stream, or taken this
+     * one: then there is no tick */
     rest = input_forward_handlers(inputbase, &timer);
+    if (rest)
+        _intuition_input_device_events(rest);
 
-    /* events a handler put into the stream go on to Intuition */
-    for (ie = rest; ie; ie = ie->ie_NextEvent)
+    U_getSysTime(&next);
+    next.tv_micro = next.tv_micro / FRAME_MICROS * FRAME_MICROS + 6 * FRAME_MICROS;
+    if (next.tv_micro >= 1000000)
     {
-        if (ie == &timer || ie->ie_Class == IECLASS_TIMER)
-        {
-            continue;
-        }
-        if (tail)
-        {
-            tail->ie_NextEvent = ie;
-        }
-        else
-        {
-            head = ie;
-        }
-        tail = ie;
+        next.tv_micro -= 1000000;
+        next.tv_secs++;
     }
-    if (head)
-    {
-        tail->ie_NextEvent = NULL;
-        _intuition_input_device_events(head);
-    }
+    inputbase->ib_NextTimer = next;
 }
 
 /*
@@ -351,13 +328,13 @@ void _input_device_VBlankHook(void)
  * handler or hold events that handlers returned: commodities.library is
  * not expunged then.
  */
-#define INPUT_SIGB_VBLANK  16   /* a VBlank: process input, IntuiTicks, timer events */
+#define INPUT_SIGB_VBLANK  16   /* a VBlank: process input, the timer event */
 #define INPUT_SIGB_WRITE   18   /* IND_WRITEEVENT requests are queued */
 #define INPUT_SIGB_CONSOLE 19   /* a console unit has input or damage (VBlank) */
 
 extern VOID _console_Service(void);     /* lxa_dev_console.c */
 
-extern VOID _intuition_InputTaskWork(BOOL tick);
+extern VOID _intuition_InputTaskWork(void);
 extern BOOL _intuition_menu_verify_pending(void);
 extern VOID _intuition_ProcessInputEvents(struct Screen *screen);
 extern struct IntuitionBase *IntuitionBase;
@@ -368,22 +345,6 @@ static struct Task *g_input_task = NULL;
 BOOL _input_device_is_task(struct Task *task)
 {
     return task == g_input_task;
-}
-static UWORD g_input_vblanks;              /* VBlanks since the last IntuiTick */
-static volatile BOOL g_input_tick;         /* an IntuiTick is due */
-
-/* an IECLASS_TIMER event is due (and someone listens) */
-static BOOL input_timer_due(void)
-{
-    struct InputBase *inputbase = g_input_base;
-    struct timeval now;
-
-    if (!inputbase || !GETHEAD(&inputbase->ib_HandlerList))
-        return FALSE;
-    U_getSysTime(&now);
-    return now.tv_secs > inputbase->ib_NextTimer.tv_secs ||
-           (now.tv_secs == inputbase->ib_NextTimer.tv_secs &&
-            now.tv_micro >= inputbase->ib_NextTimer.tv_micro);
 }
 
 void _input_device_task(void)
@@ -400,7 +361,6 @@ void _input_device_task(void)
         me->tc_UserData = NULL;
         ULONG sigs = Wait((1UL << INPUT_SIGB_VBLANK) | (1UL << INPUT_SIGB_WRITE) |
                           (1UL << INPUT_SIGB_CONSOLE));
-        BOOL tick;
 
         me->tc_UserData = (APTR)g_input_base;
         if (sigs & (1UL << INPUT_SIGB_WRITE))
@@ -425,12 +385,8 @@ void _input_device_task(void)
         if (!(sigs & (1UL << INPUT_SIGB_VBLANK)))
             continue;
 
-        Disable();
-        tick = g_input_tick;
-        g_input_tick = FALSE;
-        Enable();
-        _intuition_InputTaskWork(tick);
-        _input_device_VBlankHook();
+        _intuition_InputTaskWork();
+        input_timer_event();
     }
 }
 
@@ -443,35 +399,21 @@ void _input_device_ConsoleSignal(void)
 
 /*
  * The level-3 interrupt.  Like the 3.1 input.device task, which sleeps
- * until the keyboard, gameport or its 10 Hz timer request has something,
- * ours is woken only when there is work: input waiting, an IntuiTick (every
- * 10th VBlank) or an IECLASS_TIMER event due.  Before the task exists
- * (early start-up) the work is done here.
+ * until the keyboard, gameport or its timer request has something, ours is
+ * woken only when there is work: input waiting, or the timer event due.
+ * Before the task exists (early start-up) the work is done here.
  */
 void _input_device_VBlankSignal(void)
 {
-    BOOL work;
-
-    if (++g_input_vblanks >= 10)
-    {
-        g_input_vblanks = 0;
-        g_input_tick = TRUE;
-    }
-    work = g_input_tick || _intuition_menu_verify_pending() || emucall0(EMU_CALL_INT_INPUT_PENDING) || input_timer_due();
-    if (!work)
+    if (!_intuition_menu_verify_pending() && !emucall0(EMU_CALL_INT_INPUT_PENDING) && !input_timer_due())
         return;
     if (g_input_task)
     {
         Signal(g_input_task, 1UL << INPUT_SIGB_VBLANK);
         return;
     }
-    {
-        BOOL tick = g_input_tick;
-
-        g_input_tick = FALSE;
-        _intuition_InputTaskWork(tick);
-        _input_device_VBlankHook();
-    }
+    _intuition_InputTaskWork();
+    input_timer_event();
 }
 
 /* The input task walks the handler list, so it changes under Disable(). */
