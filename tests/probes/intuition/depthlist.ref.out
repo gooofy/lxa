@@ -1,0 +1,46 @@
+## opened
+A: list A  depth A  active (null)  title Depth
+B: list B A  depth B A  active (null)  title Depth
+D: list D B A  depth B A D  active (null)  title Depth
+C: list C D B A  depth C B A D  active (null)  title Depth
+E: list E C D B A  depth E C B A D  active E  title E
+all: list E C D B A  depth E C B A D  active E  title E
+screen bar: list E C D B A  depth E C B A D  active E  title E
+screen bar: heard E active
+E active: list E C D B A  depth E C B A D  active E  title E
+## depth by program
+C back: list E C D B A  depth E B A C D  active E  title E
+A back: list E C D B A  depth E B C A D  active E  title E
+A front: list E C D B A  depth A E B C D  active E  title E
+C before B: list E C D B A  depth A E C B D  active E  title E
+E before A: list E C D B A  depth E A C B D  active E  title E
+D back: list E C D B A  depth E A C B D  active E  title E
+D front: list E C D B A  depth E A C B D  active E  title E
+D before A: list E C D B A  depth E D A C B  active E  title E
+A before D: list E C D B A  depth E A D C B  active E  title E
+A front: list E C D B A  depth A E D C B  active E  title E
+## who gets the click
+on D: list E C D B A  depth A E D C B  active D  title D
+on C: list E C D B A  depth A E D C B  active D  title D
+on A: list E C D B A  depth A E D C B  active A  title A
+A back last: list E C D B A  depth E A D C B  active A  title A
+on A and B: list E C D B A  depth E A D C B  active A  title A
+on C: list E C D B A  depth E A D C B  active D  title D
+on B: list E C D B A  depth E A D C B  active D  title D
+on D: list E C D B A  depth E A D C B  active D  title D
+## depth gadget
+start: list E C D B A  depth E C B A D  active D  title D
+C uncovered, not in front: list E C D B A  depth E B A C D  active C  title C
+C again: list E C D B A  depth E B A C D  active C  title C
+A covered elsewhere: list E C D B A  depth A E B C D  active A  title A
+A again: list E C D B A  depth E B C A D  active A  title A
+E: list E C D B A  depth B C A E D  active E  title E
+D closed: list E C B A  depth B C A E  active E  title E
+before: heard E active E inactive E active C active C inactive A active A code=104 x=10 y=30 A code=232 x=10 y=30 A code=104 x=130 y=60 A code=232 x=130 y=60 A inactive A active A inactive
+empty screen: list E C B A  depth B C A E  active -  title Depth
+empty screen: heard E inactive
+released elsewhere: list E C B A  depth B C A E  active A  title A
+released elsewhere: heard A active A code=104 x=10 y=30 A code=232 x=-15 y=200
+B closed: list E C A  depth C A E  active A  title A
+E closed: list C A  depth C A  active A  title A
+B: list B C A  depth B C A  active A  title A

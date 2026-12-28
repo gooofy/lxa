@@ -5126,7 +5126,7 @@ static VOID _draw_deactivated(struct Window *window, struct Screen *now)
     _hold_end(&use);
 }
 
-/* The active window becomes another one, in one step: drawing the old one waits
+/* The active window becomes another one (NULL: none), in one step: drawing the old one waits
  * for locks, and meanwhile another task may close it, or the new one.  Returns
  * the old one, or the new one if that is not open any more. */
 static struct Window *_active_window_change(struct IntuitionBase *IntuitionBase, struct Window *window)
@@ -5134,7 +5134,7 @@ static struct Window *_active_window_change(struct IntuitionBase *IntuitionBase,
     struct Window *old;
 
     Forbid();
-    if (!_window_is_open(window))
+    if (window && !_window_is_open(window))
     {
         Permit();
         return window;
@@ -5147,9 +5147,11 @@ static struct Window *_active_window_change(struct IntuitionBase *IntuitionBase,
     }
     /* ActiveScreen is the screen of the active window (intuition/intuitionbase.h) */
     IntuitionBase->ActiveWindow = window;
-    if (window->WScreen)
+    if (window)
+    {
         IntuitionBase->ActiveScreen = window->WScreen;
-    window->Flags |= WFLG_WINDOWACTIVE;
+        window->Flags |= WFLG_WINDOWACTIVE;
+    }
     Permit();
     return old == window ? NULL : old;
 }
@@ -5582,7 +5584,16 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
      * is nobody's, and then its release is not either (probe
      * intuition/screendepth) */
     if (!window && code == SELECTDOWN)
+    {
         g_select_unheard = TRUE;
+        /* behind all windows and the title bar: none is active any more (probe
+         * intuition/depthlist) */
+        if (screen && !_user_holds() && !WhichLayer(&screen->LayerInfo, mouseX, mouseY))
+        {
+            _active_gadget_end();
+            _draw_deactivated(_active_window_change(IntuitionBase, NULL), NULL);
+        }
+    }
     if (code == SELECTUP && g_select_unheard && !_user_holds())
         return;
     if (!window)
@@ -6505,6 +6516,7 @@ static VOID _intuition_process_input_events(struct IntuitionBase *IntuitionBase,
                 }
                 else
                 {
+                    window = _find_window_at_pos(screen, mouseX, mouseY);
                     _intuition_handle_mouse_button_event(IntuitionBase, screen, window,
                                                          mouseX, mouseY,
                                                          current_event.ie_Code,
@@ -7456,28 +7468,24 @@ LONG _intuition_ModifyIDCMP ( register struct IntuitionBase * IntuitionBase __as
  */
 static struct Window * _find_window_at_pos(struct Screen *screen, WORD x, WORD y)
 {
-    struct Window *window;
-    struct Window *found = NULL;
-    
+    struct Window *window = NULL;
+    struct Layer *layer;
+
     if (!screen)
         return NULL;
-    
-    /* Walk through windows - first window is frontmost due to our list order */
-    for (window = screen->FirstWindow; window; window = window->NextWindow)
-    {
-        /* Check if point is inside window bounds */
-        if (x >= window->LeftEdge && 
-            x < window->LeftEdge + window->Width &&
-            y >= window->TopEdge &&
-            y < window->TopEdge + window->Height)
+
+    /* the frontmost layer there, NULL if it is the title bar's.  Screen.FirstWindow says
+     * nothing about depth (AmigaOS 3.1, probe intuition/depthlist) */
+    Forbid();
+    for (layer = screen->LayerInfo.top_layer; layer; layer = layer->back)
+        if (x >= layer->bounds.MinX && x <= layer->bounds.MaxX &&
+            y >= layer->bounds.MinY && y <= layer->bounds.MaxY)
         {
-            /* Found a window - since we iterate front-to-back, take the first match */
-            if (!found)
-                found = window;
+            window = (struct Window *)layer->Window;
+            break;
         }
-    }
-    
-    return found;
+    Permit();
+    return window;
 }
 
 /*
@@ -7874,6 +7882,21 @@ VOID _intuition_WindowToBack(register struct IntuitionBase *IntuitionBase __asm(
 VOID _intuition_WindowToFront(register struct IntuitionBase *IntuitionBase __asm("a6"),
                               register struct Window *window __asm("a0"));
 
+static BOOL _window_is_covered(struct Window *window)
+{
+    struct Layer *l = NULL;
+    BOOL covered = FALSE;
+
+    Forbid();
+    if (window->WLayer)
+        for (l = window->WScreen->LayerInfo.top_layer; l && l->Window != window; l = l->back)
+            if (l->bounds.MinX < window->LeftEdge + window->Width && l->bounds.MaxX >= window->LeftEdge &&
+                l->bounds.MinY < window->TopEdge + window->Height && l->bounds.MaxY >= window->TopEdge)
+                covered = TRUE;
+    Permit();
+    return covered;
+}
+
 /*
  * Handle system gadget action when mouse is released inside the gadget
  * This is called after RELVERIFY confirms the click
@@ -7904,26 +7927,14 @@ static void _handle_sys_gadget_verify(struct Window *window, struct Gadget *gadg
         
         case GTYP_WDEPTH:
         {
-            /* Toggle window depth: if frontmost, send to back; else bring to front.
-             * Per RKRM, clicking the depth gadget cycles the window z-order.
-             * WindowToBack/WindowToFront handle layers, rootless, and IDCMP. */
-            struct Screen *scr = window->WScreen;
-            if (scr && scr->FirstWindow == window && window->NextWindow)
-            {
-                /* Window is frontmost and there are others — send to back */
-                _intuition_WindowToBack(IntuitionBase, window);
-                _post_idcmp_message(window, IDCMP_CHANGEWINDOW, CWCODE_DEPTH, 0,
-                                    window, window->MouseX, window->MouseY);
-                DPRINTF(LOG_DEBUG, "_intuition: Depth gadget - WindowToBack()\n");
-            }
-            else if (scr)
-            {
-                /* Window is not frontmost — bring to front */
+            /* to the front when another layer covers a part of it, else to
+             * the back (AmigaOS 3.1, probe intuition/depthlist) */
+            if (_window_is_covered(window))
                 _intuition_WindowToFront(IntuitionBase, window);
-                _post_idcmp_message(window, IDCMP_CHANGEWINDOW, CWCODE_DEPTH, 0,
-                                    window, window->MouseX, window->MouseY);
-                DPRINTF(LOG_DEBUG, "_intuition: Depth gadget - WindowToFront()\n");
-            }
+            else
+                _intuition_WindowToBack(IntuitionBase, window);
+            _post_idcmp_message(window, IDCMP_CHANGEWINDOW, CWCODE_DEPTH, 0,
+                                window, window->MouseX, window->MouseY);
             break;
         }
         
@@ -10888,6 +10899,7 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
         {
             case 1:  /* Mouse button */
             {
+                window = _find_window_at_pos(screen, mouseX, mouseY);
                 button_code = emucall0(EMU_CALL_INT_GET_MOUSE_BTN);
                 UWORD code = (UWORD)(button_code & 0xFF);
                 UWORD qualifier = (UWORD)((button_code >> 8) & 0xFFFF);
@@ -13903,21 +13915,10 @@ VOID _intuition_WindowToBack ( register struct IntuitionBase * IntuitionBase __a
                                                         register struct Window * window __asm("a0"))
 {
     BOOL rootless_mode;
-    struct Window **link;
 
     DPRINTF (LOG_DEBUG, "_intuition: WindowToBack() window=0x%08lx\n", (ULONG)window);
     
     if (!window) return;
-
-    Forbid();
-    if (_window_unlink(window))
-    {
-        for (link = &window->WScreen->FirstWindow; *link; link = &(*link)->NextWindow)
-            ;
-        *link = window;
-        window->NextWindow = NULL;
-    }
-    Permit();
 
     /* Update internal structures */
     if (window->WLayer && LayersBase)
@@ -13952,14 +13953,6 @@ VOID _intuition_WindowToFront ( register struct IntuitionBase * IntuitionBase __
     DPRINTF (LOG_DEBUG, "_intuition: WindowToFront() window=0x%08lx\n", (ULONG)window);
     
     if (!window) return;
-
-    Forbid();
-    if (_window_unlink(window))
-    {
-        window->NextWindow = window->WScreen->FirstWindow;
-        window->WScreen->FirstWindow = window;
-    }
-    Permit();
 
     /* Update internal structures */
     if (window->WLayer && LayersBase)
@@ -15788,8 +15781,6 @@ VOID _intuition_MoveWindowInFrontOf ( register struct IntuitionBase * IntuitionB
                                                         register struct Window * window __asm("a0"),
                                                         register struct Window * behindWindow __asm("a1"))
 {
-    struct Window **link;
-
     DPRINTF (LOG_DEBUG, "_intuition: MoveWindowInFrontOf() window=0x%08lx behind=0x%08lx\n",
              (ULONG)window, (ULONG)behindWindow);
 
@@ -15804,21 +15795,6 @@ VOID _intuition_MoveWindowInFrontOf ( register struct IntuitionBase * IntuitionB
 
     if (window == behindWindow || behindWindow->WScreen != window->WScreen)
         return;
-
-    Forbid();
-    if (!_window_unlink(window))
-    {
-        Permit();
-        return;
-    }
-
-    link = &window->WScreen->FirstWindow;
-    while (*link && *link != behindWindow)
-        link = &(*link)->NextWindow;
-
-    window->NextWindow = *link;
-    *link = window;
-    Permit();
 
     if (window->WLayer && behindWindow->WLayer && LayersBase)
     {

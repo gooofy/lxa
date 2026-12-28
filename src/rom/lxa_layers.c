@@ -1994,7 +1994,12 @@ static LONG _layers_BehindLayer ( register struct LayersBase *LayersBase __asm("
 
     LockArrangement(li);
 
-    target = IsBackdropLayer(layer) ? NULL : FindFrontmostBackdrop(li);
+    /* in front of the next backdrop layer behind it: MoveLayerInFrontOf() may
+     * have put one in front of others (AmigaOS 3.1, probe layers/backdroporder) */
+    target = NULL;
+    if (!IsBackdropLayer(layer))
+        for (target = layer->back; target && !IsBackdropLayer(target); target = target->back)
+            ;
 
     if ((target && layer->back == target) ||
         (!target && FindBackmostLayer(li) == layer))
@@ -2588,9 +2593,6 @@ static LONG _layers_MoveLayerInFrontOf ( register struct LayersBase *LayersBase 
     if (!li || li != other_layer->LayerInfo)
         return FALSE;
 
-    if (IsBackdropLayer(layer_to_move) && !IsBackdropLayer(other_layer))
-        return FALSE;
-
     LockArrangement(li);
 
     /* another task's window may have been closed while this waited */
@@ -2601,8 +2603,6 @@ static LONG _layers_MoveLayerInFrontOf ( register struct LayersBase *LayersBase 
         UnlockArrangement(li);
         return FALSE;
     }
-    if (!IsBackdropLayer(layer_to_move) && IsBackdropLayer(other_layer))
-        target = FindFrontmostBackdrop(li);
 
     /* Already in the right position? */
     if (layer_to_move->back == target)

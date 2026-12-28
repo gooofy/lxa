@@ -9,7 +9,8 @@
  *   d  drag it 20 lines down (the Workbench screen when it is not there)
  *   c  close it
  *   q  quit
- * The lores screen is filled with pen 1, 0xff0000.
+ * Its windows cover the screens' title bars; with the argument "bar" they are
+ * behind them.  The lores screen is filled with pen 1, 0xff0000.
  */
 #include <exec/types.h>
 #include <graphics/view.h>
@@ -20,19 +21,25 @@
 #include <clib/intuition_protos.h>
 #include <stdio.h>
 
+/* a backdrop window is behind the screen's title bar, which takes the clicks
+ * there (AmigaOS 3.1, probe intuition/depthlist) */
+static BOOL backdrop;
+
 static struct Window *open_window(struct Screen *s)
 {
     return OpenWindowTags(NULL, WA_CustomScreen, (ULONG)s, WA_Left, 0, WA_Top, 0, WA_Width, s->Width,
-                          WA_Height, s->Height, WA_Borderless, TRUE, WA_Backdrop, TRUE, WA_Activate, TRUE,
+                          WA_Height, s->Height, WA_Borderless, TRUE, WA_Backdrop, backdrop, WA_Activate, TRUE,
                           WA_RMBTrap, TRUE, WA_IDCMP, IDCMP_VANILLAKEY | IDCMP_MOUSEBUTTONS, TAG_DONE);
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
     struct Screen *wb = LockPubScreen(NULL), *lo = NULL;
-    struct Window *w = wb ? open_window(wb) : NULL, *lw = NULL;
+    struct Window *w, *lw = NULL;
     BOOL done = FALSE;
 
+    backdrop = argc > 1;
+    w = wb ? open_window(wb) : NULL;
     if (!w)
         return 20;
     printf("READY\n");

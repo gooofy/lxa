@@ -29,7 +29,9 @@ protected:
             return false;
         }
 
-        return lxa_add_assign_path("LIBS", (asm_one_base_path / "Libs").c_str());
+        /* without SOURCES: AmigaOS asks for that volume (apps/Asm-One.json) */
+        return lxa_add_assign_path("LIBS", (asm_one_base_path / "Libs").c_str())
+            && lxa_add_assign("SOURCES", asm_one_base_path.c_str());
     }
 
     bool HasReqToolsLibrary() const {

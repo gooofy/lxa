@@ -164,7 +164,7 @@ TEST_F(MouseTestTest, WindowOpens) {
 
 TEST_F(MouseTestTest, MouseMovement) {
     int move_x = window_info.x + 100;
-    int move_y = window_info.y + TITLE_BAR_HEIGHT + 50;
+    int move_y = window_info.y + TITLE_BAR_HEIGHT + 8;
     
     ClearOutput();
     lxa_inject_mouse(move_x, move_y, 0, LXA_EVENT_MOUSEMOVE);
@@ -181,7 +181,7 @@ TEST_F(MouseTestTest, LeftButtonClick) {
     ClearOutput();
     
     int click_x = window_info.x + 100;
-    int click_y = window_info.y + TITLE_BAR_HEIGHT + 50;
+    int click_y = window_info.y + TITLE_BAR_HEIGHT + 8;
     
     Click(click_x, click_y);
     RunCyclesWithVBlank(20, 50000);
@@ -198,7 +198,7 @@ TEST_F(MouseTestTest, RightButtonClick) {
     ClearOutput();
     
     int click_x = window_info.x + 100;
-    int click_y = window_info.y + TITLE_BAR_HEIGHT + 50;
+    int click_y = window_info.y + TITLE_BAR_HEIGHT + 8;
     
     lxa_inject_mouse_click(click_x, click_y, LXA_MOUSE_RIGHT);
     RunCyclesWithVBlank(20, 50000);

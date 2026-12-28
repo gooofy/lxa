@@ -62,9 +62,9 @@ protected:
         SDL_SetModState(KMOD_NONE);
     }
 
-    void Start()
+    void Start(const char *args = "")
     {
-        ASSERT_EQ(lxa_load_program("SYS:Tests/Intuition/ScreenFront", ""), 0);
+        ASSERT_EQ(lxa_load_program("SYS:Tests/Intuition/ScreenFront", args), 0);
         ASSERT_TRUE(WaitFor("READY")) << GetOutput();
         RunFrames(20);
         ASSERT_EQ(HostWindows().size(), 1u);
@@ -295,7 +295,7 @@ TEST_F(ScreenViewTest, BordersAreBlackAndPixelsSharp)
  * multiples have the screen's colours only */
 TEST_F(ScreenViewTest, EvenStrokesAtOddSizes)
 {
-    Start();
+    Start("bar");
     Resize(640, 512);
     std::set<Uint32> colours = Colours();
     double ink = Ink(1.0);
