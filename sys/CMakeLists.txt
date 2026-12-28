@@ -46,8 +46,10 @@ set(LIBS_OUTPUTS)
 
 # KEEPS_A4: the library calls hooks of the program that find the caller's A4, as
 # on 3.1 (small data model; probe iffparse/hooka4): its code never uses A4.
+# CPU020: compiled for the 68020 as the ROM is, for a library that calculates much
+# (32-bit multiplications and divisions without a subroutine).
 function(add_disk_library target output_name)
-    set(options KEEPS_A4)
+    set(options KEEPS_A4 CPU020)
     set(oneValueArgs)
     set(multiValueArgs SOURCES HEADERS)
     cmake_parse_arguments(DISKLIB "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
@@ -59,6 +61,9 @@ function(add_disk_library target output_name)
     set(DISKLIB_CFLAGS)
     if(DISKLIB_KEEPS_A4)
         set(DISKLIB_CFLAGS -ffixed-a4)
+    endif()
+    if(DISKLIB_CPU020)
+        list(APPEND DISKLIB_CFLAGS -march=68020 -mcpu=68020)
     endif()
 
     set(output "${CMAKE_CURRENT_BINARY_DIR}/Libs/${output_name}")
@@ -150,6 +155,11 @@ add_disk_library(iffparse_disklib iffparse.library KEEPS_A4
 add_disk_library(locale_disklib locale.library
     SOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/lxa_locale.c
+)
+
+add_disk_library(diskfont_disklib diskfont.library CPU020
+    SOURCES
+        ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/lxa_diskfont.c
 )
 
 add_disk_library(mathieeesingtrans_disklib mathieeesingtrans.library

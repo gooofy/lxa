@@ -3346,6 +3346,8 @@ static struct TextFont * _graphics_OpenFont ( register struct GfxBase * GfxBase 
 
     best_font = NULL;
 
+    /* until it is open: diskfont.library's Expunge frees closed fonts */
+    Forbid();
     for (node = GETHEAD(&GfxBase->TextFonts); node; node = GETSUCC(node))
     {
         font = (struct TextFont *)node;
@@ -3375,13 +3377,16 @@ static struct TextFont * _graphics_OpenFont ( register struct GfxBase * GfxBase 
         }
     }
 
+    if (best_font)
+        best_font->tf_Accessors++;
+    Permit();
+
     if (!best_font)
     {
         DPRINTF (LOG_DEBUG, "_graphics: OpenFont() font not found\n");
         return NULL;
     }
 
-    best_font->tf_Accessors++;
     return best_font;
 }
 
@@ -3397,11 +3402,13 @@ static VOID _graphics_CloseFont ( register struct GfxBase * GfxBase __asm("a6"),
 
     /* AmigaOS 3.1 (verified on the reference machine) only drops the
      * accessor count: a font stays in the public list until RemFont()
-     * (diskfont.library removes unused disk fonts itself). */
+     * (diskfont.library frees its closed fonts when it is expunged). */
+    Forbid();
     if (textFont->tf_Accessors > 0)
     {
         textFont->tf_Accessors--;
     }
+    Permit();
 }
 
 static ULONG _graphics_AskSoftStyle ( register struct GfxBase * GfxBase __asm("a6"),

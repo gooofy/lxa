@@ -10,6 +10,7 @@
 #include <exec/execbase.h>
 #include <exec/resident.h>
 #include <exec/initializers.h>
+#include <exec/semaphores.h>
 #include <clib/exec_protos.h>
 #include <inline/exec.h>
 
@@ -46,10 +47,10 @@ char __aligned _g_diskfont_Copyright [] = "(C)opyright 2025 by G. Bartsch. Licen
 
 char __aligned _g_diskfont_VERSTRING [] = "\0$VER: " EXLIBNAME EXLIBVER;
 
-extern struct ExecBase      *SysBase;
-extern struct DosLibrary    *DOSBase;
-extern struct GfxBase       *GfxBase;
-extern struct UtilityBase   *UtilityBase;
+struct ExecBase      *SysBase = NULL;
+struct DosLibrary    *DOSBase = NULL;
+struct GfxBase       *GfxBase = NULL;
+struct UtilityBase   *UtilityBase = NULL;
 
 /* DiskfontBase structure */
 struct DiskfontBase {
@@ -66,6 +67,12 @@ struct DiskfontBase {
     struct TextAttr cached_attr;
     struct TextFont *cached_font;
     struct TextFont *cached_scaled_font;
+    /* as on AmigaOS 3.1, whose lib_OpenCnt and LIBF_DELEXP stay 0: a failing
+     * allocation calls Expunge while programs have the library open, too, and
+     * that frees the closed fonts (probe diskfont/expunge) */
+    UWORD            opened;
+    BOOL             expunge_later;
+    struct SignalSemaphore load_lock;   /* one OpenDiskFont() loads at a time */
 };
 
 struct CachedFontEntry
@@ -557,12 +564,79 @@ static LONG _df_write_diskfont_hunk(CONST_STRPTR fileName,
 /* Library management functions                                              */
 /****************************************************************************/
 
+static void _df_close_libs(void)
+{
+    CloseLibrary((struct Library *)GfxBase);
+    CloseLibrary((struct Library *)UtilityBase);
+    CloseLibrary((struct Library *)DOSBase);
+}
+
+/*
+ * The fonts OpenDiskFont() loaded or scaled and put into the public list are
+ * the library's: Expunge frees those nobody has open.  dfh_DF, which is there
+ * "to link disk fonts", marks them; it holds the header's own address, so a
+ * program's copy of a font is not taken for one, nor is any other font.
+ */
+#define DF_OWN_MARK ((struct Node *)0x6c786466)     /* "lxdf" */
+
+static VOID _df_add_own_font(struct DiskFontHeader *dfh)
+{
+    dfh->dfh_DF.ln_Succ = DF_OWN_MARK;
+    dfh->dfh_DF.ln_Pred = &dfh->dfh_DF;
+    Forbid();
+    AddFont(&dfh->dfh_TF);
+    dfh->dfh_TF.tf_Accessors = 1;       /* open, before anybody can expunge it */
+    Permit();
+}
+
+/* Frees the library's closed fonts; TRUE when none is left.  Called under
+ * Forbid(). */
+static BOOL _df_free_closed_fonts(void)
+{
+    struct Node *node, *next;
+    BOOL none = TRUE;
+
+    for (node = GfxBase->TextFonts.lh_Head; (next = node->ln_Succ) != NULL; node = next)
+    {
+        struct TextFont *font = (struct TextFont *)node;
+        struct DiskFontHeader *dfh = (struct DiskFontHeader *)
+            ((UBYTE *)font - (ULONG)OFFSET(DiskFontHeader, dfh_TF));
+
+        if (dfh->dfh_DF.ln_Pred != &dfh->dfh_DF || dfh->dfh_DF.ln_Succ != DF_OWN_MARK)
+            continue;
+        if (font->tf_Accessors)
+        {
+            none = FALSE;
+            continue;
+        }
+        /* not RemFont(): the fonts are TE0F_NOREMFONT */
+        Remove(node);
+        font->tf_Flags |= FPF_REMOVED;
+        StripFont(font);
+        UnLoadSeg(dfh->dfh_Segment);
+    }
+    return none;
+}
+
 struct DiskfontBase * __g_lxa_diskfont_InitLib ( register struct DiskfontBase *dfb    __asm("d0"),
                                                   register BPTR                seglist __asm("a0"),
                                                   register struct ExecBase    *sysb    __asm("a6"))
 {
     DPRINTF (LOG_DEBUG, "_diskfont: InitLib() called\n");
+    SysBase = sysb;
+    DOSBase = (struct DosLibrary *)OpenLibrary((CONST_STRPTR)"dos.library", 37);
+    UtilityBase = (struct UtilityBase *)OpenLibrary((CONST_STRPTR)"utility.library", 37);
+    GfxBase = (struct GfxBase *)OpenLibrary((CONST_STRPTR)"graphics.library", 37);
+    if (!DOSBase || !UtilityBase || !GfxBase)
+    {
+        _df_close_libs();
+        disklib_free_base(&dfb->lib);
+        return NULL;
+    }
     dfb->SegList = seglist;
+    dfb->opened = 0;
+    dfb->expunge_later = FALSE;
+    InitSemaphore(&dfb->load_lock);
     dfb->xdpi = 72;
     dfb->ydpi = 72;
     dfb->xdotp = 100;
@@ -580,20 +654,33 @@ struct DiskfontBase * __g_lxa_diskfont_InitLib ( register struct DiskfontBase *d
 struct DiskfontBase * __g_lxa_diskfont_OpenLib ( register struct DiskfontBase *DiskfontBase __asm("a6"))
 {
     DPRINTF (LOG_DEBUG, "_diskfont: OpenLib() called\n");
-    DiskfontBase->lib.lib_OpenCnt++;
-    DiskfontBase->lib.lib_Flags &= ~LIBF_DELEXP;
+    DiskfontBase->opened++;
+    DiskfontBase->expunge_later = FALSE;
     return DiskfontBase;
+}
+
+/* The library stays while one of its fonts is open: nobody else frees it. */
+BPTR __g_lxa_diskfont_ExpungeLib ( register struct DiskfontBase *dfb __asm("a6"))
+{
+    BPTR seglist = dfb->SegList;
+
+    if (!_df_free_closed_fonts() || dfb->opened)
+    {
+        dfb->expunge_later = TRUE;
+        return (BPTR)0;
+    }
+    if (!disklib_begin_expunge(&dfb->lib))
+        return (BPTR)0;
+    _df_close_libs();
+    disklib_free_base(&dfb->lib);
+    return seglist;
 }
 
 BPTR __g_lxa_diskfont_CloseLib ( register struct DiskfontBase *dfb __asm("a6"))
 {
     DPRINTF (LOG_DEBUG, "_diskfont: CloseLib() called\n");
-    dfb->lib.lib_OpenCnt--;
-    return (BPTR)0;
-}
-
-BPTR __g_lxa_diskfont_ExpungeLib ( register struct DiskfontBase *dfb __asm("a6"))
-{
+    if (--dfb->opened == 0 && dfb->expunge_later)
+        return __g_lxa_diskfont_ExpungeLib(dfb);
     return (BPTR)0;
 }
 
@@ -1326,8 +1413,10 @@ static CONST_STRPTR _df_basename(CONST_STRPTR name)
     return base;
 }
 
-/* a memory font of that name and size (designed ones first) */
-static struct TextFont *_df_find_memory_font(CONST_STRPTR name, UWORD ysize, ULONG dpi, BOOL designed_only)
+/* opens a memory font of that name and size (designed ones first).  Whoever
+ * finds a font opens it in the same Forbid(): a closed one may be expunged at
+ * any time. */
+static struct TextFont *_df_open_memory_font(CONST_STRPTR name, UWORD ysize, ULONG dpi, BOOL designed_only)
 {
     struct Node *node;
     struct TextFont *found = NULL;
@@ -1347,6 +1436,8 @@ static struct TextFont *_df_find_memory_font(CONST_STRPTR name, UWORD ysize, ULO
         if (!found || ((font->tf_Flags & FPF_DESIGNED) && !(found->tf_Flags & FPF_DESIGNED)))
             found = font;
     }
+    if (found)
+        found->tf_Accessors++;
     Permit();
     return found;
 }
@@ -1421,11 +1512,11 @@ static WORD _df_font_rank(struct TextFont *font)
 }
 
 /*
- * Without a contents file (AmigaOS 3.1): the memory font of that name
+ * Without a contents file (AmigaOS 3.1): opens the memory font of that name
  * with the largest size not above the request, else the smallest larger
  * one.
  */
-static struct TextFont *_df_closest_memory_font(CONST_STRPTR name, UWORD ysize)
+static struct TextFont *_df_open_closest_font(CONST_STRPTR name, UWORD ysize)
 {
     struct Node *node;
     struct TextFont *below = NULL, *above = NULL;
@@ -1451,12 +1542,16 @@ static struct TextFont *_df_closest_memory_font(CONST_STRPTR name, UWORD ysize)
             above = font;
         }
     }
+    if (!below)
+        below = above;
+    if (below)
+        below->tf_Accessors++;
     Permit();
-    return below ? below : above;
+    return below;
 }
 
 /*
- * Loads one font file and adds it to the public font list (accessors 0).
+ * Loads one font file and adds it to the public font list, opened once.
  * The font is registered under the requested name; FSF_TAGGED and the
  * file's tags are dropped and it gets a TextFontExtension marked
  * TE0F_NOREMFONT (AmigaOS 3.1).
@@ -1497,21 +1592,20 @@ static struct TextFont *_df_load_font_file(CONST_STRPTR dir, CONST_STRPTR file, 
     dfh->dfh_Segment = segList;
     tf->tf_Flags = (tf->tf_Flags & ~FPF_ROMFONT) | FPF_DISKFONT;
     tf->tf_Style &= ~FSF_TAGGED;
-    tf->tf_Accessors = 0;
 
     ExtendFont(tf, NULL);
     tfe = _df_font_ext(tf);
     if (tfe)
         tfe->tfe_Flags0 |= TE0F_NOREMFONT;
 
-    AddFont(tf);
+    _df_add_own_font(dfh);
     return tf;
 }
 
-/* the designed font of a contents entry: from memory, else from disk */
-static struct TextFont *_df_designed_font(CONST_STRPTR dir, CONST_STRPTR name, struct df_contents *c, WORD idx)
+/* opens the designed font of a contents entry: from memory, else from disk */
+static struct TextFont *_df_open_designed_font(CONST_STRPTR dir, CONST_STRPTR name, struct df_contents *c, WORD idx)
 {
-    struct TextFont *tf = _df_find_memory_font(name, c->ysize[idx], 0, TRUE);
+    struct TextFont *tf = _df_open_memory_font(name, c->ysize[idx], 0, TRUE);
 
     if (tf)
         return tf;
@@ -1546,12 +1640,9 @@ struct TextFont * _diskfont_OpenDiskFont ( register struct DiskfontBase *Diskfon
         dpi = _df_dpi_of(tta->tta_Tags);
 
     /* 1. a font in memory */
-    font = _df_find_memory_font(name, T, dpi, designed_only);
+    font = _df_open_memory_font(name, T, dpi, designed_only);
     if (font)
-    {
-        font->tf_Accessors++;
         return font;
-    }
 
     /* 2. the contents file */
     if (_df_has_path((const char *)textAttr->ta_Name))
@@ -1570,13 +1661,19 @@ struct TextFont * _diskfont_OpenDiskFont ( register struct DiskfontBase *Diskfon
         strcpy(dir, "FONTS:");
     }
 
+    /* One task loads at a time, and looks again whether another one has loaded
+     * the font meanwhile: there is one copy of it (AmigaOS 3.1, probe
+     * diskfont/opentasks) */
+    ObtainSemaphore(&DiskfontBase->load_lock);
+    font = _df_open_memory_font(name, T, dpi, designed_only);
+    if (font)
+        goto done;
+
     if (!_df_read_contents((CONST_STRPTR)path, &c))
     {
         /* no contents file: the closest font in memory (OpenFont()) */
-        font = _df_closest_memory_font(name, T);
-        if (font)
-            font->tf_Accessors++;
-        return font;
+        font = _df_open_closest_font(name, T);
+        goto done;
     }
 
     font = NULL;
@@ -1591,9 +1688,7 @@ struct TextFont * _diskfont_OpenDiskFont ( register struct DiskfontBase *Diskfon
     if (idx >= 0 && (!dpi || designed_only))
     {
         /* a designed size */
-        font = _df_designed_font((CONST_STRPTR)dir, name, &c, idx);
-        if (font)
-            font->tf_Accessors++;
+        font = _df_open_designed_font((CONST_STRPTR)dir, name, &c, idx);
     }
     else
     {
@@ -1602,11 +1697,7 @@ struct TextFont * _diskfont_OpenDiskFont ( register struct DiskfontBase *Diskfon
         if (idx < 0)
             idx = _df_pick_source(name, &c, T, &src);
         if (idx >= 0)
-        {
-            src = _df_designed_font((CONST_STRPTR)dir, name, &c, idx);
-            if (src)
-                src->tf_Accessors++;
-        }
+            src = _df_open_designed_font((CONST_STRPTR)dir, name, &c, idx);
         if (src)
         {
             /* open, by _df_pick_source() or above */
@@ -1631,8 +1722,7 @@ struct TextFont * _diskfont_OpenDiskFont ( register struct DiskfontBase *Diskfon
                             tfe->tfe_Tags = CloneTagItems(tta->tta_Tags);
                         }
                     }
-                    AddFont(font);
-                    font->tf_Accessors = 1;
+                    _df_add_own_font(dfh);
                 }
                 CloseFont(src);
             }
@@ -1640,6 +1730,8 @@ struct TextFont * _diskfont_OpenDiskFont ( register struct DiskfontBase *Diskfon
     }
 
     _df_free_contents(&c);
+done:
+    ReleaseSemaphore(&DiskfontBase->load_lock);
     return font;
 }
 

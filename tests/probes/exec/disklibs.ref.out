@@ -100,6 +100,29 @@ in memory after CloseLibrary = TRUE
 all its memory is free = TRUE
 OpenLibrary from a task = non-NULL
 the memory behind its Task is untouched = TRUE
+-- diskfont.library
+in memory after a failed allocation = FALSE
+OpenLibrary(99) = NULL
+IoErr = 1234
+in memory = FALSE
+IoErr after OpenLibrary(37) = 1234
+the base is the one in LibList = TRUE
+second OpenLibrary: same base = TRUE
+in memory when closed = TRUE
+OpenLibrary(RAM:none/<name>) when in memory = non-NULL
+in memory after a failed MEMF_NO_EXPUNGE allocation = TRUE
+in memory after a failed allocation = FALSE
+OpenLibrary(RAM:none/<name>) after that = NULL
+RemLibrary when closed returns non-zero = TRUE
+in memory = FALSE
+all its memory is free = TRUE
+RemLibrary when open returns non-zero = FALSE
+in memory = TRUE
+LIBF_DELEXP = FALSE
+in memory after CloseLibrary = FALSE
+all its memory is free = TRUE
+OpenLibrary from a task = non-NULL
+the memory behind its Task is untouched = TRUE
 -- ASL.library
 OpenLibrary, not in memory = NULL
 in LibList = 0
@@ -132,6 +155,14 @@ in LibList = 1
 OpenLibrary, in memory = NULL
 in LibList = 1
 in LibList after a failed allocation = 1
+-- Diskfont.library
+OpenLibrary, not in memory = NULL
+in LibList = 0
+OpenLibrary, not in memory = NULL
+in LibList = 0
+OpenLibrary, in memory = NULL
+in LibList = 1
+in LibList after a failed allocation = 0
 -- asl
 OpenLibrary, not in memory = NULL
 in LibList = 0

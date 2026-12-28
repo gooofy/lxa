@@ -46,16 +46,15 @@ class Override(unittest.TestCase):
 
     def test_libident_switches_to_the_users_binary(self):
         # a library of lxa's ROM: the user's binary runs in RAM
-        own, _ = self.ident("diskfont")
-        wb, err = self.ident("diskfont", "diskfont")
-        self.assertIn("LXA_OVERRIDE: diskfont.library from", err)
+        own, _ = self.ident("mathtrans")
+        wb, err = self.ident("mathtrans", "mathtrans")
+        self.assertIn("LXA_OVERRIDE: mathtrans.library from", err)
         self.assertEqual("rom", own[2])
         self.assertEqual("ram", wb[2])
 
     def test_override_replaces_lxas_disk_libraries(self):
-        # both are loaded from LIBS: and have the 3.1 version; their bases
-        # differ in size
-        for name in ("asl", "commodities", "iffparse", "locale"):
+        # both are loaded from LIBS:; their bases differ in size
+        for name in ("asl", "commodities", "diskfont", "iffparse", "locale"):
             with self.subTest(name):
                 own, _ = self.ident(name)
                 wb, err = self.ident(name, name)

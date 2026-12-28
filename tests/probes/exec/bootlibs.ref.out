@@ -10,3 +10,6 @@ in LibList = FALSE
 -- locale.library
 FindResident = NULL
 in LibList = TRUE
+-- diskfont.library
+FindResident = NULL
+in LibList = FALSE

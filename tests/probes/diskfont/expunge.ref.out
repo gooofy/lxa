@@ -1,0 +1,55 @@
+setup = TRUE
+-- no fonts of its own
+in memory when closed = TRUE
+after a failed allocation: no library, no fonts
+version 36 = TRUE
+version 37 = TRUE
+version 38 = TRUE
+version 39 = TRUE
+RemLibrary when closed returns non-zero = TRUE
+then: no library, no fonts
+all its memory is free = TRUE
+-- fonts, library open
+opened: library, lxprop.font 8 open 1; lxprop.font 11 open 0; lxprop.font 16 open 1; lxprop.font 22 open 0;
+after a failed allocation: library, lxprop.font 8 open 1; lxprop.font 16 open 1;
+opened again: library, lxprop.font 8 open 1; lxprop.font 11 open 0; lxprop.font 16 open 1; lxprop.font 22 open 0;
+-- open fonts, library closed
+closed: library, lxprop.font 8 open 1; lxprop.font 16 open 1;
+after a failed allocation: library, lxprop.font 8 open 1; lxprop.font 16 open 1;
+8 is whole = TRUE
+16 is whole = TRUE
+RemLibrary returns non-zero = FALSE
+after RemLibrary: library, lxprop.font 8 open 1; lxprop.font 16 open 1;
+opened again: the same font = TRUE
+-- one closed
+after a failed allocation: library, lxprop.font 8 open 1;
+-- all closed
+closed: library, lxprop.font 8 open 0;
+after a failed allocation: no library, no fonts
+after another: no library, no fonts
+all memory is free = TRUE
+-- RemLibrary while it is open
+RemLibrary returns non-zero = FALSE
+then: library, lxprop.font 8 open 1;
+LIBF_DELEXP = FALSE
+lib_OpenCnt = 0
+library closed: library, lxprop.font 8 open 1;
+font closed: library, lxprop.font 8 open 0;
+library opened and closed: library, lxprop.font 8 open 0;
+after a failed allocation: no library, no fonts
+all memory is free = TRUE
+allocation failed while it was open, then closed: no library, no fonts
+RemLibrary, opened a second time, closed once: library, no fonts
+closed twice: library, no fonts
+closed font, library closed: library, lxprop.font 11 open 0;
+RemLibrary: no library, no fonts
+-- memory
+a large font = 120
+allocation of its size while it is open = NULL
+closed = non-NULL
+closed: no library, no fonts
+-- fonts of a program
+added: library, lxown1.font 8 open 0; lxown2.font 8 open 0; lxown3.font 8 open 0; lxprop.font 8 open 0;
+after a failed allocation: no library, lxown1.font 8 open 0; lxown2.font 8 open 0; lxown3.font 8 open 0;
+removed: no library, no fonts
+all memory is free = TRUE

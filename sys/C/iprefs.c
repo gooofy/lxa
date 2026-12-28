@@ -77,7 +77,7 @@ extern struct DosLibrary *DOSBase;
 extern struct ExecBase *SysBase;
 struct IntuitionBase *IntuitionBase;
 struct GfxBase *GfxBase;
-struct Library *DiskfontBase;
+struct Library *DiskfontBase = NULL;     /* opened only for a font in the preferences */
 struct Library *KeymapBase;
 struct Library *LocaleBase;
 
@@ -446,6 +446,8 @@ static void font_prefs(void)
         fp.fp_TextAttr.ta_Style = b[26];
         fp.fp_TextAttr.ta_Flags = b[27];
         fp.fp_ScrFont = (type == FP_SCREENFONT);
+        if (!DiskfontBase)
+            DiskfontBase = OpenLibrary((STRPTR)"diskfont.library", 37);
         /* load a disk font into memory first; Intuition opens it itself */
         tf = DiskfontBase ? OpenDiskFont(&fp.fp_TextAttr) : OpenFont(&fp.fp_TextAttr);
         if (!tf)
@@ -588,7 +590,6 @@ int main(void)
             CloseLibrary((struct Library *)IntuitionBase);
         return RETURN_FAIL;
     }
-    DiskfontBase = OpenLibrary((STRPTR)"diskfont.library", 37);
     KeymapBase = OpenLibrary((STRPTR)"keymap.library", 37);
     LocaleBase = OpenLibrary((STRPTR)"locale.library", 38);
 

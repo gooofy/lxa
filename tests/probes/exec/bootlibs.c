@@ -21,6 +21,7 @@ int main(void)
 {
     static const char *const libs[] = {
         "asl.library", "commodities.library", "iffparse.library", "locale.library",
+        "diskfont.library",
     };
     int i;
 

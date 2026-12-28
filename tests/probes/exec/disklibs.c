@@ -157,6 +157,7 @@ int main(void)
 {
     static const char *const libs[] = {
         "asl.library", "commodities.library", "iffparse.library", "locale.library",
+        "diskfont.library",
     };
     static char path[48];
     int i, k;
@@ -210,7 +211,8 @@ int main(void)
         if (!l)
             continue;
         P_BOOL("the base is the one in LibList", l == find(name));
-        P_LONG("lib_Version", l->lib_Version);
+        if (i < 4)                  /* lxa's diskfont.library is newer */
+            P_LONG("lib_Version", l->lib_Version);
         l2 = OpenLibrary((STRPTR)name, 0);
         P_BOOL("second OpenLibrary: same base", l == l2);
         CloseLibrary(l2);
@@ -271,6 +273,7 @@ int main(void)
     spelling("Iffparse.Library", "iffparse.library");
     spelling("Commodities.library", "commodities.library");
     spelling("Locale.library", "locale.library");
+    spelling("Diskfont.library", "diskfont.library");
     spelling("asl", "asl.library");
     spelling("LIBS:asl.library", "asl.library");
     spelling("LIBS:ASL.library", "asl.library");

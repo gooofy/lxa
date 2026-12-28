@@ -123,7 +123,6 @@ extern struct Resident *__lxa_intuition_ROMTag;
 extern struct Resident *__lxa_layers_ROMTag;
 extern struct Resident *__lxa_expansion_ROMTag;
 extern struct Resident *__lxa_icon_ROMTag;
-extern struct Resident *__lxa_diskfont_ROMTag;
 extern struct Resident *__lxa_keymap_ROMTag;
 extern struct Resident *__lxa_translator_ROMTag;
 extern struct Resident *__lxa_gadtools_ROMTag;
@@ -857,7 +856,7 @@ static void exec_finish_interrupt_dispatch(struct Interrupt *interrupt)
         interrupt->is_Node.ln_Type = NT_INTERRUPT;
 }
 
-static struct Resident *g_ResidentModules[33];
+static struct Resident *g_ResidentModules[32];
 
 /* exec's own RomTag: FindResident("exec.library") finds it on AmigaOS
  * (reference-verified, Tests/Probes/exec/libraries).  rt_Flags 0: lxa
@@ -1001,7 +1000,6 @@ struct IntuitionBase   *IntuitionBase;
 struct Library         *LayersBase;
 struct ExpansionBase   *ExpansionBase;
 struct Library         *IconBase;
-struct Library         *DiskfontBase;
 struct Library         *KeymapBase;
 struct Library         *TranslatorBase;
 struct Library         *GadToolsBase;
@@ -2225,7 +2223,9 @@ static APTR exec_expunge_for_memory (struct ExecBase *SysBase, ULONG byteSize, U
         }
         n = next;
     }
-    return NULL;
+    /* a library that stays has perhaps freed something: diskfont.library its
+     * closed fonts (probe diskfont/expunge) */
+    return exec_alloc_from_memlist (SysBase, byteSize, requirements);
 }
 
 APTR _exec_AllocMem ( register struct ExecBase *SysBase __asm("a6"),
@@ -7032,26 +7032,25 @@ void coldstart (void)
     g_ResidentModules[10] = __lxa_layers_ROMTag;
     g_ResidentModules[11] = __lxa_expansion_ROMTag;
     g_ResidentModules[12] = __lxa_icon_ROMTag;
-    g_ResidentModules[13] = __lxa_diskfont_ROMTag;
-    g_ResidentModules[14] = __lxa_keymap_ROMTag;
-    g_ResidentModules[15] = __lxa_translator_ROMTag;
-    g_ResidentModules[16] = __lxa_gadtools_ROMTag;
-    g_ResidentModules[17] = __lxa_workbench_ROMTag;
-    g_ResidentModules[18] = __lxa_input_ROMTag;
-    g_ResidentModules[19] = __lxa_console_ROMTag;
-    g_ResidentModules[20] = __lxa_timer_ROMTag;
-    g_ResidentModules[21] = __lxa_clipboard_ROMTag;
-    g_ResidentModules[22] = __lxa_audio_ROMTag;
-    g_ResidentModules[23] = __lxa_gameport_ROMTag;
-    g_ResidentModules[24] = __lxa_keyboard_ROMTag;
-    g_ResidentModules[25] = __lxa_narrator_ROMTag;
-    g_ResidentModules[26] = __lxa_parallel_ROMTag;
-    g_ResidentModules[27] = __lxa_printer_ROMTag;
-    g_ResidentModules[28] = __lxa_ramdrive_ROMTag;
-    g_ResidentModules[29] = __lxa_scsi_ROMTag;
-    g_ResidentModules[30] = __lxa_serial_ROMTag;
-    g_ResidentModules[31] = __lxa_trackdisk_ROMTag;
-    g_ResidentModules[32] = NULL;
+    g_ResidentModules[13] = __lxa_keymap_ROMTag;
+    g_ResidentModules[14] = __lxa_translator_ROMTag;
+    g_ResidentModules[15] = __lxa_gadtools_ROMTag;
+    g_ResidentModules[16] = __lxa_workbench_ROMTag;
+    g_ResidentModules[17] = __lxa_input_ROMTag;
+    g_ResidentModules[18] = __lxa_console_ROMTag;
+    g_ResidentModules[19] = __lxa_timer_ROMTag;
+    g_ResidentModules[20] = __lxa_clipboard_ROMTag;
+    g_ResidentModules[21] = __lxa_audio_ROMTag;
+    g_ResidentModules[22] = __lxa_gameport_ROMTag;
+    g_ResidentModules[23] = __lxa_keyboard_ROMTag;
+    g_ResidentModules[24] = __lxa_narrator_ROMTag;
+    g_ResidentModules[25] = __lxa_parallel_ROMTag;
+    g_ResidentModules[26] = __lxa_printer_ROMTag;
+    g_ResidentModules[27] = __lxa_ramdrive_ROMTag;
+    g_ResidentModules[28] = __lxa_scsi_ROMTag;
+    g_ResidentModules[29] = __lxa_serial_ROMTag;
+    g_ResidentModules[30] = __lxa_trackdisk_ROMTag;
+    g_ResidentModules[31] = NULL;
 
     SysBase->ResModules = g_ResidentModules;
     NEWLIST (&g_loads);
@@ -7264,7 +7263,6 @@ void coldstart (void)
     LayersBase    = (struct Library       *) registerBuiltInLib (sizeof(*LayersBase)    , __lxa_layers_ROMTag    );
     ExpansionBase = (struct ExpansionBase *) registerBuiltInLib (sizeof(*ExpansionBase) , __lxa_expansion_ROMTag );
     IconBase      = (struct Library       *) registerBuiltInLib (sizeof(*IconBase)      , __lxa_icon_ROMTag      );
-    DiskfontBase  = (struct Library       *) registerBuiltInLib (sizeof(*DiskfontBase)  , __lxa_diskfont_ROMTag  );
     KeymapBase    = (struct Library       *) registerBuiltInLib (sizeof(*KeymapBase)    , __lxa_keymap_ROMTag    );
     TranslatorBase= (struct Library       *) registerBuiltInLib (sizeof(*TranslatorBase), __lxa_translator_ROMTag);
     GadToolsBase  = (struct Library       *) registerBuiltInLib (sizeof(*GadToolsBase)  , __lxa_gadtools_ROMTag  );

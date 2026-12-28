@@ -1,0 +1,6 @@
+setup = TRUE
+size 8: copies 1, users 4, whole 4
+size 16: copies 1, users 4, whole 4
+size 11: copies 1, users 4, whole 4
+size 22: copies 1, users 4, whole 4
+size 13: copies 1, users 4, whole 4
