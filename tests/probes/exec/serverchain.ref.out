@@ -1,0 +1,4 @@
+D0 0, Z set: the next one runs
+D0 1, Z set: the next one runs
+D0 0, Z clear: the chain ends
+D0 1, Z clear: the chain ends

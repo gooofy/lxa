@@ -783,8 +783,8 @@ static void exec_add_interrupt_server(struct ExecBase *SysBase,
 /*
  * Run the server chain of an interrupt.  Servers are called the AmigaOS way
  * (A0 = custom chip base, A1 = is_Data, A5 = is_Code, A6 = SysBase, D1 =
- * interrupt bits) in priority order; a server returning non-zero (Z flag
- * clear) ends the chain.
+ * interrupt bits) in priority order; a server that returns with the Z flag
+ * clear ends the chain, whatever is in D0 (probe exec/serverchain).
  */
 static void exec_run_servers(LONG int_number)
 {
@@ -797,7 +797,7 @@ static void exec_run_servers(LONG int_number)
     for (node = chain->lh_Head; node && (next = node->ln_Succ); node = next)
     {
         struct Interrupt *irq = (struct Interrupt *)node;
-        register ULONG result __asm("d0");
+        register UBYTE ends __asm("d0");
 
         if (!irq->is_Code)
             continue;
@@ -810,13 +810,14 @@ static void exec_run_servers(LONG int_number)
             "move.l  #0xdff000,a0\n\t"
             "move.l  %4,d1\n\t"
             "jsr     (a5)\n\t"
-            "movem.l (sp)+,a5/a6"
-            : "=r" (result)
+            "movem.l (sp)+,a5/a6\n\t"
+            "sne     %0"
+            : "=d" (ends)
             : "r" (irq->is_Code), "r" (irq->is_Data), "r" (sysbase), "r" (bits)
             : "a0", "a1", "d1", "memory", "cc"
         );
 
-        if (result)
+        if (ends)
             break;
     }
 }
