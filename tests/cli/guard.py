@@ -68,7 +68,7 @@ def describe(pid):
     return text
 
 
-_watcher = None
+_watcher = None                         # the pipe to it
 
 
 def watch(what):
@@ -76,14 +76,18 @@ def watch(what):
     global _watcher
     if not _watcher:
         # a session of its own: Ctrl-C in the terminal is not for it
-        _watcher = subprocess.Popen([sys.executable, os.path.abspath(__file__)], stdin=subprocess.PIPE,
-                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        watcher = subprocess.Popen([sys.executable, os.path.abspath(__file__)], stdin=subprocess.PIPE,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        watcher.wait()
+        _watcher = watcher.stdin
     line = "dir %s\n" % what if isinstance(what, str) else "pid %d %d\n" % (what, stat(what)[2])
-    _watcher.stdin.write(line.encode())
-    _watcher.stdin.flush()
+    _watcher.write(line.encode())
+    _watcher.flush()
 
 
 def main():
+    if os.fork():                       # ctest kills all descendants of a test that takes too long
+        return
     pids, dirs = [], []
     for line in sys.stdin:
         kind, _, what = line.rstrip("\n").partition(" ")
