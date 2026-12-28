@@ -123,9 +123,15 @@ class Base(unittest.TestCase):
         while not answer.endswith(b"\n"):
             self.assertTrue(select.select([self.lxa.stdout], [], [], 20)[0], "no answer to " + line[:80])
             data = os.read(self.lxa.stdout.fileno(), 65536)
-            self.assertTrue(data, "lxa has ended")
+            if not data:
+                self.fail("lxa has ended: %s" % self.last_words())
             answer += data
         return answer.decode().rstrip("\n").lower()
+
+    def last_words(self):
+        """exit code (-n: signal n) and messages of an lxa that should not have ended"""
+        err = self.lxa.communicate(timeout=10)[1]
+        return "exit code %d, %s" % (self.lxa.returncode, err.decode(errors="replace"))
 
     def end(self):
         out, err = self.lxa.communicate(timeout=10)
@@ -561,6 +567,10 @@ class NiriBase(Base):
         self.assertNotEqual(run, os.environ.get("XDG_RUNTIME_DIR"))
         self.host = {"XDG_RUNTIME_DIR": run, "WAYLAND_DISPLAY": wayland[1], "NIRI_SOCKET": ipc[1]}
         self.shown = {**self.host, "SDL_VIDEODRIVER": self.driver, "DISPLAY": x11[1] if x11 else ""}
+
+    def last_words(self):
+        with open(os.path.join(self.dir, "niri.log")) as f:
+            return "%s\nniri's log:\n%s" % (super().last_words(), f.read()[-4000:])
 
 
 @unittest.skipUnless(os.path.exists(LXA) and os.path.exists(TOOL), "lxa is not built")
