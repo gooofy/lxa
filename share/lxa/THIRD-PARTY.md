@@ -108,7 +108,7 @@ been looked at.
 
 Copyright, from the headers of the files that are compiled:
 
-- all but the last three named here: (C) Copyright 1998 Manuel Lemos, 1996-1997
+- all but those in the last item, which have none: (C) Copyright 1998 Manuel Lemos, 1996-1997
   Ian J. Einman, 1993-1996 Jan van den Baard, 1993-1996 Jaba Development, "All
   Rights Reserved"
 - `stkext.c`, besides these: Copyright (c) 2011, The AROS Development Team;
