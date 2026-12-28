@@ -171,6 +171,7 @@ set(TESTS_LIST
     "../tests/dos/changemode|main|Tests/Dos/ChangeMode"
     "../tests/dos/samedevice|main|Tests/Dos/SameDevice"
     "../tests/dos/errorreport|main|Tests/Dos/ErrorReport"
+    "../tests/dos/errorreport_long|main|Tests/Dos/ErrorReportLong"
     "../tests/dos/getconsoletask|main|Tests/Dos/GetConsoleTask"
     "../tests/dos/setconsoletask|main|Tests/Dos/SetConsoleTask"
     "../tests/dos/getfilesystask|main|Tests/Dos/GetFileSysTask"

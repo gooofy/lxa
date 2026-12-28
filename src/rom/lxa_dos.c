@@ -159,6 +159,7 @@ static BOOL lxa_dos_copy_bstr(BSTR bstr, STRPTR buffer, ULONG size);
 static BOOL lxa_dos_bstr_case_equal(BSTR left, BSTR right);
 static BOOL lxa_dos_bstr_cstr_case_equal(const UBYTE *bstr, CONST_STRPTR cstr);
 static BOOL lxa_dos_copy_until(CONST_STRPTR src, STRPTR dst, ULONG size, char stop);
+static BOOL lxa_dos_lock_volume(BPTR lock, STRPTR name, ULONG size);
 
 static BPTR lxa_dos_loadseg_handle(struct DosLibrary *DOSBase,
                                    BPTR fh,
@@ -596,14 +597,10 @@ static const char *resolve_path_from(BPTR curdir, const char *name, char *resolv
      * (AmigaOS 3.1, probe dos/lockcolon; Fred Fish Seeker locks ":") */
     if (name[0] == ':')
     {
-        char cur[256];
         int i = 0, j;
 
-        if (curdir && NameFromLock(curdir, (STRPTR)cur, sizeof(cur)))
-        {
-            for (j = 0; cur[j] && cur[j] != ':' && i < 250; j++)
-                resolved[i++] = cur[j];
-        }
+        if (lxa_dos_lock_volume(curdir, (STRPTR)resolved, 251))
+            i = strlen(resolved);
         else
         {
             resolved[i++] = 'S';
@@ -6444,6 +6441,31 @@ LONG _dos_PrintFault ( register struct DosLibrary * __dos_a6 __asm("a6"),
     return DOSTRUE;
 }
 
+/* the name of the volume a lock is on, however long its path is; FALSE: none */
+static BOOL lxa_dos_lock_volume(BPTR lock, STRPTR name, ULONG size)
+{
+    char path[256];
+    LONG error = IoErr();
+    BPTR up, at = 0;
+    BOOL found = lock && NameFromLock(lock, (STRPTR)path, sizeof(path));
+
+    if (lock && !found)
+    {
+        /* from the volume's root */
+        for (up = ParentDir(lock); up; up = ParentDir(at))
+        {
+            if (at)
+                UnLock(at);
+            at = up;
+        }
+        found = at && NameFromLock(at, (STRPTR)path, sizeof(path));
+        if (at)
+            UnLock(at);
+    }
+    SetIoErr(error);
+    return found && lxa_dos_copy_until((CONST_STRPTR)path, name, size, ':');
+}
+
 LONG _dos_ErrorReport ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                                         register LONG code __asm("d1"),
                                                         register LONG type __asm("d2"),
@@ -6457,9 +6479,10 @@ LONG _dos_ErrorReport ( register struct DosLibrary * __dos_a6 __asm("a6"),
     struct MsgPort *port = device;
     CONST_STRPTR what = (CONST_STRPTR)"Volume", where = NULL;
     BOOL have_volume = FALSE;
-    char volume[108], place[108], path[256];
+    char volume[108], place[128], device_name[108];
     APTR args[4];
     LONG result;
+    BPTR up;
 
     code = (LONG)(WORD)code; /* sign-extend: GCC m68k move.w workaround */
     type = (LONG)(WORD)type;
@@ -6510,14 +6533,16 @@ LONG _dos_ErrorReport ( register struct DosLibrary * __dos_a6 __asm("a6"),
         return DOSTRUE;
     }
 
-    path[0] = '\0';
     switch (type)
     {
         case REPORT_STREAM:
             if (arg1)
             {
                 port = ((struct FileHandle *)BADDR((BPTR)arg1))->fh_Type;
-                _dos_NameFromFH(DOSBase, (BPTR)arg1, (STRPTR)path, sizeof(path));
+                up = ParentOfFH((BPTR)arg1);
+                have_volume = lxa_dos_lock_volume(up, (STRPTR)volume, sizeof(volume));
+                if (up)
+                    UnLock(up);
             }
             break;
         case REPORT_LOCK:
@@ -6525,7 +6550,7 @@ LONG _dos_ErrorReport ( register struct DosLibrary * __dos_a6 __asm("a6"),
             if (!arg1 && port)
                 have_volume = lxa_dos_lookup_task_name(port, LDF_VOLUMES, (STRPTR)volume, sizeof(volume));
             else
-                _dos_NameFromLock(DOSBase, (BPTR)arg1, (STRPTR)path, sizeof(path));
+                have_volume = lxa_dos_lock_volume((BPTR)arg1, (STRPTR)volume, sizeof(volume));
             break;
         case REPORT_VOLUME:
         {
@@ -6549,14 +6574,12 @@ LONG _dos_ErrorReport ( register struct DosLibrary * __dos_a6 __asm("a6"),
                 port = device;
             break;
     }
-    if (path[0])
-        have_volume = lxa_dos_copy_until((CONST_STRPTR)path, (STRPTR)volume, sizeof(volume), ':');
 
     if (!where)
     {
-        if (type != REPORT_TASK && port && lxa_dos_lookup_task_name(port, LDF_DEVICES, (STRPTR)path, sizeof(path)))
+        if (type != REPORT_TASK && port && lxa_dos_lookup_task_name(port, LDF_DEVICES, (STRPTR)device_name, sizeof(device_name)))
         {
-            args[0] = path;
+            args[0] = device_name;
             lxa_dos_format(place, code == ABORT_BUSY ? "in device %s!!!" : "in device %s", args);
         }
         else

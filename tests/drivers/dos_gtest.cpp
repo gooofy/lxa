@@ -176,6 +176,10 @@ TEST_F(DosTest, SameDevice) {
     RunDosTest("SameDevice");
 }
 
+TEST_F(DosTest, ErrorReportLong) {
+    RunDosTest("ErrorReportLong");
+}
+
 TEST_F(DosTest, ErrorReport) {
     RunDosTest("ErrorReport", 15000);
 }

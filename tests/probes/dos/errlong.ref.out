@@ -1,0 +1,14 @@
+## names of 8
+  "Volume\n0bcdefgh\nis full"
+  "Not a DOS disk\n0bcdefgh\nin device Dbcdefgh"
+  "You MUST replace volume\n0bcdefgh\nin device Dbcdefgh!!!"
+## names of 16
+  "Volume\n0bcdefghij1bcdef\nis full"
+  "Not a DOS disk\n0bcdefghij1bcdef\nin device Dbcdefghij1bcdef"
+  "You MUST replace volume\n0bcdefghij1bcdef\nin device Dbcdefghij1bcdef!!!"
+-- a long path
+length = 253
+open
+  "Volume\nRam Disk\nis full"
+locked
+  "Volume\nRam Disk\nis full"
