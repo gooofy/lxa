@@ -53,6 +53,7 @@ set(ROM_C_SOURCES
     lxa_intuition.c
     lxa_images.c
     lxa_layers.c
+    lxa_locks.c
     lxa_expansion.c
     lxa_icon.c
     lxa_diskfont.c
@@ -83,6 +84,8 @@ set(ROM_C_SOURCES
 
 set(ROM_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/bcpl/lxa_bcpl.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/lxa_layers.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/lxa_locks.h
 )
 
 set(ROM_ASM_SOURCES

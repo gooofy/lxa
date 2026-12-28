@@ -5,10 +5,12 @@
  * change.  So each of them deactivates and draws windows, and ends gadgets, that
  * another task is just closing.  One more refreshes a window on one screen and
  * draws on another one meanwhile, one activates the windows and gadgets of the
- * others.  The user types and clicks and, unless the second argument is
- * "nomenu", presses the menu button.  The first argument is the seed.
+ * others.  The user types and clicks and, unless there is a second argument,
+ * presses the menu button; with "draw" two tasks draw all the time in two more
+ * windows.  The first argument is the seed.
  *
- * It fails when a task or input.device waits for ever, when locks are left over,
+ * It fails when a task or input.device waits for ever, when a round takes longer
+ * than the third argument says (ticks), when locks are left over,
  * and when a gadget class is called for an object that is gone.
  */
 #include "../../probes/intuition/menusess.h"
@@ -30,6 +32,7 @@ struct Library *UtilityBase, *GadToolsBase;
 static volatile BOOL g_stop;
 static volatile int g_running, g_next;
 static volatile ULONG g_rounds[TASKS];
+static ULONG g_longest[TASKS];
 static const char *volatile g_at[TASKS];
 static struct Task *g_task[TASKS];
 static ULONG g_seed, g_shown;
@@ -306,16 +309,41 @@ static BOOL meddle(int me, ULONG *seed)
     return TRUE;
 }
 
+static ULONG ticks(void)
+{
+    struct DateStamp ds;
+
+    DateStamp(&ds);
+    return (ULONG)ds.ds_Minute * 3000 + ds.ds_Tick;
+}
+
+/* draws in one of the windows that stay, without a pause */
+static void drawer(void)
+{
+    struct RastPort *rp = g_next ? g_b->RPort : g_a->RPort;
+
+    g_next = -1;
+    while (!g_stop)
+        RectFill(rp, 5, 15, 180, 70);
+    Forbid();
+    g_running--;
+}
+
 static void worker(void)
 {
     int me = g_next;
-    ULONG seed = g_seed * 77 + me * 999;
+    ULONG seed = g_seed * 77 + me * 999, began;
 
     g_task[me] = FindTask(NULL);
     SetTaskPri(FindTask(NULL), me % 3 - 1);
     g_next = -1;
-    while (!g_stop)
+    while (!g_stop) {
+        began = ticks();
         g_rounds[me] += me == OPENERS ? across(me, &seed) : me > OPENERS ? meddle(me, &seed) : a_round(me, &seed);
+        began = ticks() - began;
+        if (began > g_longest[me])
+            g_longest[me] = began;
+    }
     Forbid();
     g_running--;
 }
@@ -330,13 +358,15 @@ static void where(void)
     int i;
 
     for (i = 0; i < TASKS; i++)
-        printf("  task %d: %lu rounds, %s\n", i, (unsigned long)g_rounds[i], g_at[i]);
+        printf("  task %d: %lu rounds, the longest %lu ticks, %s\n", i, (unsigned long)g_rounds[i],
+               (unsigned long)g_longest[i], g_at[i]);
 }
 
 int main(int argc, char **argv)
 {
     BOOL nomenu = argc > 2;
-    ULONG seed;
+    BOOL draw = nomenu && !strcmp(argv[2], "draw");
+    ULONG seed, limit = argc > 3 ? atoi(argv[3]) : 0;
     int i, n;
 
     seed = g_seed = argc > 1 ? atoi(argv[1]) : 1;
@@ -355,6 +385,13 @@ int main(int argc, char **argv)
         g_at[i] = "";
         g_next = i;
         CreateNewProcTags(NP_Entry, (ULONG)worker, NP_StackSize, 16384, NP_Name, (ULONG)"stress", TAG_END);
+        while (g_next != -1)
+            Delay(1);
+    }
+    for (i = 0; draw && i < 2; i++) {
+        g_running++;
+        g_next = i;
+        CreateNewProcTags(NP_Entry, (ULONG)drawer, NP_StackSize, 8192, NP_Priority, -1, TAG_END);
         while (g_next != -1)
             Delay(1);
     }
@@ -407,6 +444,8 @@ int main(int argc, char **argv)
     }
     for (i = 0; i < TASKS; i++)
         check("the task did something", g_rounds[i] >= 10);
+    for (i = 0; limit && i < TASKS; i++)
+        check("no round took longer than it may", g_longest[i] <= limit);
     check("gadgets were called", g_calls >= 100);
     check("no class was called for a gadget that is gone", !g_dead);
     check("menus were shown", nomenu || g_shown > 0);

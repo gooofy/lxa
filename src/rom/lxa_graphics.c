@@ -8096,18 +8096,20 @@ static VOID _graphics_ClipBlit ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register LONG ySize __asm("d5"),
                                                         register ULONG minterm __asm("d6"))
 {
-    struct SignalSemaphore *set[2];
-    WORD n = 0;
+    struct LxaAsk ask;
 
     gfx_app_charge(690, xSize, ySize, destRP, __builtin_return_address(0));
+    memset(&ask, 0, sizeof(ask));
     if (srcRP && srcRP->Layer)
-        set[n++] = &srcRP->Layer->Lock;
-    if (destRP && destRP->Layer && (!n || &destRP->Layer->Lock != set[0]))
-        set[n++] = &destRP->Layer->Lock;
-    lxa_lock_set(set, n, NULL);
+        ask.set[0] = &srcRP->Layer->Lock;
+    if (destRP && destRP->Layer && &destRP->Layer->Lock != ask.set[0])
+        ask.set[ask.set[0] ? 1 : 0] = &destRP->Layer->Lock;
+    if (ask.set[1])
+        lxa_lock_all(&ask, TRUE);
+    else if (ask.set[0])
+        ObtainSemaphore(ask.set[0]);
     gfx_clipblit(GfxBase, srcRP, xSrc, ySrc, destRP, xDest, yDest, xSize, ySize, minterm);
-    while (n)
-        ReleaseSemaphore(set[--n]);
+    lxa_unlock_all(&ask);
 }
 
 /*

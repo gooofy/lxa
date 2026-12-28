@@ -288,7 +288,25 @@ TEST_P(MenuSessionTest, ScreensWithoutMenus) {
     Run("ScreenStress", (std::to_string(GetParam()) + " nomenu").c_str(), "PASS: menus afterwards");
 }
 
+/* two more tasks draw all the time; no round takes longer than 5 seconds */
+TEST_P(MenuSessionTest, ScreensAndDrawing) {
+    Run("ScreenStress", (std::to_string(GetParam()) + " draw 250").c_str(), "PASS: menus afterwards");
+}
+
 INSTANTIATE_TEST_SUITE_P(Seeds, MenuSessionTest, ::testing::Range(1, 9));
+
+/* Two tasks draw without a pause.  The limits, in ticks: OpenWindow(), MoveWindow(),
+ * CloseWindow() (at most twice the longest on AmigaOS 3.1, there up to 17, 17 and 13
+ * with the same priority, 3, 11 and 6 with a higher one), the menu button (3), a drag
+ * (5), and how long one of the drawing tasks has to wait (19). */
+class StarveTest : public MenuSessionTest {};
+
+TEST_F(StarveTest, TextSamePriority) { Run("Starve", "text 0 34 34 26 10 10 24", "PASS: end"); }
+TEST_F(StarveTest, FillSamePriority) { Run("Starve", "fill 0 34 34 26 10 10 24", "PASS: end"); }
+TEST_F(StarveTest, BothSamePriority) { Run("Starve", "both 0 34 34 26 10 10 24", "PASS: end"); }
+TEST_F(StarveTest, TextHigherPriority) { Run("Starve", "text 1 6 22 6 10 10 24", "PASS: end"); }
+TEST_F(StarveTest, FillHigherPriority) { Run("Starve", "fill 1 6 22 6 10 10 24", "PASS: end"); }
+TEST_F(StarveTest, BothHigherPriority) { Run("Starve", "both 1 6 22 6 10 10 24", "PASS: end"); }
 
 /* A window or gadget goes away while another task is at work with it: one case
  * after the other, where ScreenStress has them in random order. */

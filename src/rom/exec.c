@@ -44,6 +44,7 @@
 #include <resources/misc.h>
 #include <resources/disk.h>
 #include "util.h"
+#include "lxa_locks.h"
 #include "exceptions.h"
 
 extern BOOL lxa_dos_try_handle_special_port(struct MsgPort *port,
@@ -2873,6 +2874,7 @@ void _exec_RemTask ( register struct ExecBase * SysBase __asm("a6"),
 
     task->tc_State = TS_REMOVED;
     exec_forget_loads (SysBase, task);
+    lxa_lock_task_gone (task);
     if (task != me)
         Permit();
 
@@ -4791,7 +4793,7 @@ ULONG _exec_Procure ( register struct ExecBase * SysBase __asm("a6"),
         ReplyMsg(&___bidMsg->ssm_Message);
     }
     /* Check if we already own it */
-    else if (___sigSem->ss_Owner == (struct Task *)___bidMsg->ssm_Semaphore)
+    else if (___sigSem->ss_Owner == (struct Task *)___bidMsg->ssm_Semaphore && !LXA_LOCK_KEPT(___sigSem))
     {
         /* We own it - increment nest count */
         ___sigSem->ss_NestCount++;
@@ -5189,6 +5191,33 @@ void _exec_InitSemaphore ( register struct ExecBase * SysBase __asm("a6"),
     ___sigSem->ss_QueueCount = -1;
 }
 
+/* In Forbid(): counts the task, and TRUE when it has the semaphore now.  That may
+ * be one that is kept (lxa_locks.c); a shared one has no owner. */
+static __attribute__((noinline)) BOOL exec_semaphore_get(struct SignalSemaphore *sem, struct Task *me, ULONG shared)
+{
+    if (++sem->ss_QueueCount == 0)
+        sem->ss_NestCount = 0;
+    else if (sem->ss_Owner != me && (!shared || sem->ss_Owner || LXA_LOCK_KEPT(sem)) && !lxa_lock_passes(sem, me))
+        return FALSE;
+    if (sem->ss_NestCount++ == 0)
+        sem->ss_Owner = shared ? NULL : me;
+    return TRUE;
+}
+
+/* another task has it, or it is kept for one; in Forbid() */
+static __attribute__((noinline)) void exec_semaphore_wait(struct SignalSemaphore *sem, struct Task *me, ULONG shared)
+{
+    struct LxaWait wait;
+
+    wait.request.sr_Waiter = (struct Task *)((ULONG)me | shared);
+    me->tc_SigRecvd &= ~SIGF_SINGLE;
+    AddTail((struct List *)&sem->ss_WaitQueue, (struct Node *)&wait.request);
+    lxa_lock_wait(&wait, sem);
+    while (wait.request.sr_Link.mln_Succ)       /* it is on this stack */
+        Wait(SIGF_SINGLE);
+    lxa_lock_waited(&wait);
+}
+
 void _exec_ObtainSemaphore ( register struct ExecBase * SysBase __asm("a6"),
                                                          register struct SignalSemaphore * ___sigSem  __asm("a0"))
 {
@@ -5208,96 +5237,9 @@ void _exec_ObtainSemaphore ( register struct ExecBase * SysBase __asm("a6"),
         return;
 
     Forbid();
-
-    /* Increment queue count */
-    ___sigSem->ss_QueueCount++;
-
-    if (___sigSem->ss_QueueCount == 0)
-    {
-        /* We now own the semaphore */
-        ___sigSem->ss_Owner = ThisTask;
-        ___sigSem->ss_NestCount = 1;
-    }
-    else if (___sigSem->ss_Owner == ThisTask)
-    {
-        /* We already own it, increment nest count */
-        ___sigSem->ss_NestCount++;
-    }
-    else
-    {
-        /* Semaphore is owned by another task, we need to wait */
-        struct SemaphoreRequest sr;
-        sr.sr_Waiter = ThisTask;
-
-        /* Clear SIGF_SINGLE to ensure we wait */
-        ThisTask->tc_SigRecvd &= ~SIGF_SINGLE;
-
-        /* Add to wait queue */
-        AddTail((struct List *)&___sigSem->ss_WaitQueue, (struct Node *)&sr);
-
-        /* Wait for the semaphore */
-        Wait(SIGF_SINGLE);
-    }
-
+    if (!exec_semaphore_get(___sigSem, ThisTask, 0))
+        exec_semaphore_wait(___sigSem, ThisTask, 0);
     Permit();
-}
-
-/*
- * Semaphore hand-over (exec.doc ObtainSemaphore()/ObtainSemaphoreShared()/
- * Procure(), RKRM "Exec: Semaphores").  Each queued SemaphoreRequest names
- * its waiting task in sr_Waiter, with bit 0 (SM_SHARED) set for a shared
- * request.  A request without a task is a Procure() SemaphoreMessage, whose
- * ssm_Semaphore field holds the bidding task until it is granted.
- */
-static void exec_semaphore_grant(struct ExecBase *SysBase, struct SignalSemaphore *sem,
-                                 struct SemaphoreRequest *req, BOOL exclusive)
-{
-    struct Task *task = (struct Task *)((ULONG)req->sr_Waiter & ~SM_SHARED);
-
-    Remove((struct Node *)req);
-    req->sr_Waiter = task;
-    sem->ss_NestCount++;
-
-    if (task)
-    {
-        if (exclusive)
-            sem->ss_Owner = task;
-        Signal(task, SIGF_SINGLE);
-    }
-    else
-    {
-        struct SemaphoreMessage *bid = (struct SemaphoreMessage *)req;
-
-        if (exclusive)
-            sem->ss_Owner = (struct Task *)bid->ssm_Semaphore;
-        bid->ssm_Semaphore = sem;
-        ReplyMsg(&bid->ssm_Message);
-    }
-}
-
-/* The released semaphore goes to the first waiter.  If that one wants it
- * shared, every shared request in the queue gets it at once (no single
- * owner); exclusive requests keep their place. */
-static void exec_semaphore_wake(struct ExecBase *SysBase, struct SignalSemaphore *sem)
-{
-    struct MinNode *node = sem->ss_WaitQueue.mlh_Head;
-
-    if (!((ULONG)((struct SemaphoreRequest *)node)->sr_Waiter & SM_SHARED))
-    {
-        exec_semaphore_grant(SysBase, sem, (struct SemaphoreRequest *)node, TRUE);
-        return;
-    }
-
-    sem->ss_Owner = NULL;
-    while (node->mln_Succ)
-    {
-        struct MinNode *following = node->mln_Succ;
-        struct SemaphoreRequest *req = (struct SemaphoreRequest *)node;
-
-        if ((ULONG)req->sr_Waiter & SM_SHARED)
-            exec_semaphore_grant(SysBase, sem, req, FALSE);
-        node = following;
-    }
 }
 
 void _exec_ReleaseSemaphore ( register struct ExecBase * SysBase __asm("a6"),
@@ -5321,19 +5263,7 @@ void _exec_ReleaseSemaphore ( register struct ExecBase * SysBase __asm("a6"),
 
     ___sigSem->ss_QueueCount--;
     if (--___sigSem->ss_NestCount == 0)
-    {
-        if (___sigSem->ss_QueueCount < 0 ||
-            ___sigSem->ss_WaitQueue.mlh_Head->mln_Succ == NULL)
-        {
-            /* nobody waits: the semaphore is free */
-            ___sigSem->ss_Owner = NULL;
-            ___sigSem->ss_QueueCount = -1;
-        }
-        else
-        {
-            exec_semaphore_wake(SysBase, ___sigSem);
-        }
-    }
+        lxa_lock_free(___sigSem);
 
     Permit();
 }
@@ -5347,35 +5277,16 @@ ULONG _exec_AttemptSemaphore ( register struct ExecBase * SysBase __asm("a6"),
         return FALSE;
 
     struct Task *ThisTask = SysBase->ThisTask;
-    ULONG retval = TRUE;
+    ULONG retval;
 
     /* If no task context, succeed */
     if (!ThisTask)
         return TRUE;
 
     Forbid();
-
-    /* Increment queue count */
-    ___sigSem->ss_QueueCount++;
-
-    if (___sigSem->ss_QueueCount == 0)
-    {
-        /* Semaphore is free, take it */
-        ___sigSem->ss_Owner = ThisTask;
-        ___sigSem->ss_NestCount = 1;
-    }
-    else if (___sigSem->ss_Owner == ThisTask)
-    {
-        /* We already own it */
-        ___sigSem->ss_NestCount++;
-    }
-    else
-    {
-        /* Can't get it, decrement queue count and return FALSE */
+    retval = exec_semaphore_get(___sigSem, ThisTask, 0);
+    if (!retval)
         ___sigSem->ss_QueueCount--;
-        retval = FALSE;
-    }
-
     Permit();
 
     return retval;
@@ -5427,24 +5338,18 @@ void _exec_ObtainSemaphoreList ( register struct ExecBase * SysBase __asm("a6"),
 
     /* Second pass - wait for any semaphores we didn't get */
     if (failedObtain > 0)
-    {
-        ss = (struct SignalSemaphore *)___sigSem->lh_Head;
-
-        while (ss->ss_Link.ln_Succ != NULL)
+        for (struct Node *node = ___sigSem->lh_Head; node->ln_Succ; node = node->ln_Succ)
         {
-            if (ss->ss_Owner != ThisTask)
-            {
-                /* Wait for signal */
+            struct LxaWait wait;
+
+            ss = (struct SignalSemaphore *)node;
+            if (ss->ss_Owner == ThisTask)
+                continue;
+            lxa_lock_wait(&wait, ss);
+            while (ss->ss_Owner != ThisTask)
                 Wait(SIGF_SINGLE);
-            }
-            else
-            {
-                /* Got it - move to next */
-                ss = (struct SignalSemaphore *)ss->ss_Link.ln_Succ;
-                failedObtain--;
-            }
+            lxa_lock_waited(&wait);
         }
-    }
 
     Permit();
     DPRINTF (LOG_DEBUG, "_exec: ObtainSemaphoreList complete\n");
@@ -5945,28 +5850,8 @@ void _exec_ObtainSemaphoreShared ( register struct ExecBase * SysBase __asm("a6"
         return;
 
     Forbid();
-
-    ___sigSem->ss_QueueCount++;
-
-    if (___sigSem->ss_QueueCount == 0)
-    {
-        ___sigSem->ss_Owner = NULL;
-        ___sigSem->ss_NestCount++;
-    }
-    else if (___sigSem->ss_Owner == NULL || ___sigSem->ss_Owner == ThisTask)
-    {
-        ___sigSem->ss_NestCount++;
-    }
-    else
-    {
-        struct SemaphoreRequest sr;
-        sr.sr_Waiter = (struct Task *)((ULONG)ThisTask | SM_SHARED);
-
-        ThisTask->tc_SigRecvd &= ~SIGF_SINGLE;
-        AddTail((struct List *)&___sigSem->ss_WaitQueue, (struct Node *)&sr);
-        Wait(SIGF_SINGLE);
-    }
-
+    if (!exec_semaphore_get(___sigSem, ThisTask, SM_SHARED))
+        exec_semaphore_wait(___sigSem, ThisTask, SM_SHARED);
     Permit();
 }
 
@@ -6305,30 +6190,15 @@ ULONG _exec_AttemptSemaphoreShared ( register struct ExecBase * SysBase __asm("a
         return FALSE;
 
     struct Task *ThisTask = SysBase->ThisTask;
-    ULONG retval = TRUE;
+    ULONG retval;
 
     if (!ThisTask)
         return TRUE;
 
     Forbid();
-
-    ___sigSem->ss_QueueCount++;
-
-    if (___sigSem->ss_QueueCount == 0)
-    {
-        ___sigSem->ss_Owner = NULL;
-        ___sigSem->ss_NestCount++;
-    }
-    else if (___sigSem->ss_Owner == NULL || ___sigSem->ss_Owner == ThisTask)
-    {
-        ___sigSem->ss_NestCount++;
-    }
-    else
-    {
+    retval = exec_semaphore_get(___sigSem, ThisTask, SM_SHARED);
+    if (!retval)
         ___sigSem->ss_QueueCount--;
-        retval = FALSE;
-    }
-
     Permit();
 
     return retval;

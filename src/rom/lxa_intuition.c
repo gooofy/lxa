@@ -260,11 +260,12 @@ struct LxaUse
     struct LxaUse *next;
     const void *what;
     struct Task *task;
+    struct LxaAsk locks;        /* _hold_begin(): what it has locked */
 };
 static BOOL _use_begin(struct LxaUse *use, struct Screen *screen, struct Window *window);
 static VOID _use_end(struct LxaUse *use);
 static BOOL _hold_begin(struct LxaUse *use, struct Screen *screen, struct Window *window);
-static VOID _hold_end(struct LxaUse *use, struct Screen *screen, struct Window *window);
+static VOID _hold_end(struct LxaUse *use);
 static void _render_window_frame_ex(struct Window *window, UBYTE what);
 static void _screen_title_changed(struct Screen *screen, UBYTE *title);
 static VOID _intuition_clear_screen_runtime_state(struct IntuitionBase *IntuitionBase,
@@ -4666,7 +4667,7 @@ static VOID _active_gadget_end(void)
         _set_active_gadget(NULL, NULL);
         _string_gadget_leave(window, req, gad);
     }
-    _hold_end(&use, NULL, window);
+    _hold_end(&use);
 }
 
 /* Not open any more from the moment that CloseWindow() begins, although it is
@@ -4711,9 +4712,9 @@ static NOINLINE BOOL _screen_is_open(struct Screen *screen)
  *   until no other task has.  From the first step of CloseWindow() on nobody else
  *   can begin to.
  * - To draw takes _hold_begin(): in use, and with the locks, so that nothing
- *   changes between two drawing calls.  While it waits for a lock it has none of
- *   the others and nothing in use, and who frees a lock lets it through first,
- *   until it has given the lock back (lxa_retire_lock()).
+ *   changes between two drawing calls.  It gets all of them in one step
+ *   (lxa_locks.c); while it waits it has none and nothing in use, and who frees a
+ *   lock tells it (lxa_lock_gone(), lxa_retire_lock()).
  * - To call a program's code (methods of a gadget class but GM_RENDER) or to work
  *   on an input event takes _use_begin(), and no locks: the methods draw for
  *   themselves, and a key reaches the gadget also while a program holds the layer
@@ -4823,34 +4824,40 @@ static BOOL _lock_exists(const struct SignalSemaphore *lock)
  * a window.  That one may be waiting for a layer that this task has locked: it gets
  * it meanwhile.
  */
-#define LEND_LOCKS 8
-
-static VOID _wait_lending(VOID)
+static NOINLINE VOID _wait_lending(VOID)
 {
-    struct SignalSemaphore *had[LEND_LOCKS], *lock;
-    WORD nest[LEND_LOCKS], n = 0, i;
+    struct SignalSemaphore *lock;
+    struct LxaAsk had;
+    WORD nest[LXA_LOCKS], n = 0, i;
     BOOL wanted = FALSE;
     struct Screen *s = NULL;
     struct Layer *l = NULL;
 
-    while (n < LEND_LOCKS && (lock = _next_lock(&s, &l)))
-        if (_is_own_lock(lock) && !s->LayerInfo.LockLayersCount)    /* (UnlockLayers() frees them all) */
+    memset(&had, 0, sizeof(had));
+    had.some = TRUE;                    /* but for a layer that is deleted meanwhile */
+    while (n < LXA_LOCKS && (lock = _next_lock(&s, &l)))
+        if (_is_own_lock(lock) && !s->LayerInfo.LockLayersCount)
         {
-            had[n++] = lock;
-            if (lock->ss_WaitQueue.mlh_Head->mln_Succ)
+            had.set[n++] = lock;
+            if (LXA_LOCK_WANTED(lock))
                 wanted = TRUE;
         }
     if (!wanted)
         n = 0;
     for (i = 0; i < n; i++)
-        nest[i] = _give_back(had[i]);
+        nest[i] = _give_back(had.set[i]);
     Permit();
     WaitTOF();
     Forbid();
-    lxa_lock_set(had, n, _lock_exists);     /* but for a layer that was deleted */
+    if (!n)
+        return;
     for (i = 0; i < n; i++)
-        while (--nest[i] > 0 && _lock_exists(had[i]))
-            ObtainSemaphore(had[i]);
+        if (!_lock_exists(had.set[i]))
+            had.set[i] = NULL;
+    lxa_lock_all(&had, TRUE);
+    for (i = 0; i < n; i++)
+        while (--nest[i] > 0 && had.set[i])
+            ObtainSemaphore(had.set[i]);
 }
 
 /* Called in Forbid(), and returns in it when no other task has it in use */
@@ -4909,54 +4916,52 @@ static BOOL _gadgets_busy(struct Window *window, struct Gadget *first, struct Ga
     return FALSE;
 }
 
+static NOINLINE VOID _ask_layer(struct LxaAsk *ask, struct Layer *layer)
+{
+    WORD i = 0;
+
+    while (ask->set[i])
+        i++;
+    ask->set[i] = layer ? &layer->Lock : NULL;
+}
+
 /* The locks of the window, or of the screen's title bar.  FALSE: it is gone, or
  * being closed.  input.device's task does not wait while it shows menus: FALSE,
  * too, and nothing is drawn. */
 static BOOL _hold_begin(struct LxaUse *use, struct Screen *screen, struct Window *window)
 {
-    struct SignalSemaphore *busy, *waited = NULL;
-    struct Layer *set[3];
-    BOOL ok = FALSE;
+    BOOL ok;
 
     Forbid();
-    while (window ? _window_is_open(window) : _screen_is_open(screen))
+    ok = window ? _window_is_open(window) : _screen_is_open(screen);
+    if (ok)
     {
         if (window)
             screen = window->WScreen;
-        set[0] = screen->BarLayer;
-        set[1] = window ? window->WLayer : NULL;
-        set[2] = window && window->BorderRPort ? window->BorderRPort->Layer : NULL;
-        busy = lxa_try_layer_set(&screen->LayerInfo, set, 3);
-        if (!busy)
+        memset(&use->locks, 0, sizeof(use->locks));
+        use->locks.set[0] = &screen->LayerInfo.Lock;
+        _ask_layer(&use->locks, screen->BarLayer);
+        if (window)
         {
-            _use_add(use, window ? (void *)window : (void *)screen);
-            ok = TRUE;
-            break;
+            _ask_layer(&use->locks, window->WLayer);
+            _ask_layer(&use->locks, window->BorderRPort ? window->BorderRPort->Layer : NULL);
         }
-        if (g_menu_mode && _input_device_is_task(FindTask(NULL)))
-            break;
-        lxa_wait_for_lock(busy, &waited);
+        ok = lxa_lock_all(&use->locks, !(g_menu_mode && _input_device_is_task(FindTask(NULL))));
+        /* (closed meanwhile: the locks were free before its layers went) */
+        if (ok && !_use_begin(use, screen, window))
+        {
+            lxa_unlock_all(&use->locks);
+            ok = FALSE;
+        }
     }
-    if (waited)
-        ReleaseSemaphore(waited);
     Permit();
     return ok;
 }
 
-static VOID _hold_end(struct LxaUse *use, struct Screen *screen, struct Window *window)
+static VOID _hold_end(struct LxaUse *use)
 {
     _use_end(use);
-    if (window)
-    {
-        screen = window->WScreen;
-        if (window->BorderRPort && window->BorderRPort->Layer)
-            ReleaseSemaphore(&window->BorderRPort->Layer->Lock);
-        if (window->WLayer)
-            ReleaseSemaphore(&window->WLayer->Lock);
-    }
-    if (screen->BarLayer)
-        ReleaseSemaphore(&screen->BarLayer->Lock);
-    ReleaseSemaphore(&screen->LayerInfo.Lock);
+    lxa_unlock_all(&use->locks);
 }
 
 /* The window is no longer the active one: its frame, and the title of its screen
@@ -4970,7 +4975,7 @@ static VOID _draw_deactivated(struct Window *window, struct Screen *now)
     _render_window_frame_ex(window, LXA_GADGETS_BORDER);
     if (window->WScreen != now)
         _screen_title_changed(window->WScreen, window->WScreen->DefaultTitle);
-    _hold_end(&use, NULL, window);
+    _hold_end(&use);
 }
 
 /* The active window becomes another one, in one step: drawing the old one waits
@@ -6822,7 +6827,7 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
     {
         if (!IntuitionBase->ActiveWindow || IntuitionBase->ActiveScreen != was_on)
             _screen_title_changed(was_on, was_on->DefaultTitle);
-        _hold_end(&use, was_on, NULL);
+        _hold_end(&use);
     }
 
     g_processing_events = was_processing_events;
@@ -8803,7 +8808,7 @@ static void _render_screen_depth(struct Screen *screen)
         return;
     if (!(screen->Flags & SCREENQUIET))
         _render_screen_title_bar(screen);
-    _hold_end(&use, screen, NULL);
+    _hold_end(&use);
 }
 
 /*
@@ -9882,63 +9887,60 @@ static void _render_window_damage(struct Window *window)
  * program's business (AmigaOS 3.1, probe intuition/uncover).
  * RepairDamage() has locked Layer_Info.
  */
-#define REPAIR_LAYERS 8
-
-struct SignalSemaphore *lxa_repair_window(struct Layer *layer)
+BOOL lxa_repair_window(struct Layer *layer, struct LxaAsk *ask)
 {
     struct Window *window = (struct Window *)layer->Window;
-    struct Layer *set[REPAIR_LAYERS], *inner = window->WLayer;
+    struct Layer *inner = window->WLayer;
     struct Layer *border = window->BorderRPort ? window->BorderRPort->Layer : NULL;
     struct Requester *req;
-    struct SignalSemaphore *busy;
     struct LXAWindowState *state;
     struct LxaUse use;
-    BOOL notify = layer == inner, updating = FALSE;
-    WORD i, n = 0, own;
+    BOOL notify = layer == inner, updating, ok;
 
     /* OpenWindow() is not that far yet: it draws all of it */
     state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
     if (!inner || !state)
-        return NULL;
+        return TRUE;
     if (state->sizing)
-        return NULL;    /* _post_window_sized() tells the program */
+        return TRUE;    /* _post_window_sized() tells the program */
 
-    set[n++] = inner;
-    if (border && border != inner)
-        set[n++] = border;
-    own = n;
-    for (req = window->FirstRequest; req && n < REPAIR_LAYERS; req = req->OlderRequest)
-        if (req->ReqLayer && req->ReqLayer != inner)
-            set[n++] = req->ReqLayer;
+    memset(ask, 0, sizeof(*ask));
+    ask->set[0] = &window->WScreen->LayerInfo.Lock;
+    _ask_layer(ask, inner);
+    if (border == inner)
+        border = NULL;
+    _ask_layer(ask, border);
+    for (req = window->FirstRequest; req && !ask->set[LXA_LOCKS - 2]; req = req->OlderRequest)
+        if (req->ReqLayer != inner)
+            _ask_layer(ask, req->ReqLayer);
 
     /* gadgets in all of them are drawn, some lock the layer they are in */
     Forbid();
-    busy = lxa_try_layer_set(&window->WScreen->LayerInfo, set, n);
-    if (!busy)
+    ok = lxa_lock_all(ask, FALSE);
+    if (ok)
         _use_begin(&use, NULL, window);
     Permit();
-    if (busy)
-        return busy;
-    for (i = 0; i < own; i++)
-        if (set[i]->Flags & LAYERUPDATING)
-            updating = TRUE;            /* our own task, in the middle of a refresh */
+    if (!ok)
+        return FALSE;
+    /* our own task, in the middle of a refresh? */
+    updating = ((inner->Flags | (border ? border->Flags : 0)) & LAYERUPDATING) != 0;
     if (!updating)
     {
-        for (i = 0; i < own; i++)
-        {
-            if (LXA_LAYER_GREW(set[i]) && set[i] == inner)
-                notify = TRUE;
-            LXA_LAYER_GREW(set[i]) = FALSE;
-        }
+        if (LXA_LAYER_GREW(inner))
+            notify = TRUE;
+        LXA_LAYER_GREW(inner) = FALSE;
+        if (border)
+            LXA_LAYER_GREW(border) = FALSE;
         _render_window_damage(window);
     }
-    for (i = 0; i < n; i++)
-        ReleaseSemaphore(&set[i]->Lock);
+    /* the program hears of it with its layers free, but Layer_Info locked */
+    ObtainSemaphore(ask->set[0]);
+    lxa_unlock_all(ask);
     if (notify)
         _notify_window_refresh(window);
     _use_end(&use);
-    ReleaseSemaphore(&window->WScreen->LayerInfo.Lock);
-    return NULL;
+    ReleaseSemaphore(ask->set[0]);
+    return TRUE;
 }
 
 /*
@@ -9946,21 +9948,24 @@ struct SignalSemaphore *lxa_repair_window(struct Layer *layer)
  * (probe intuition/barrepair); called from lxa_layers.c for a damaged layer
  * without a window.  While menus are shown the bar is redrawn at their end.
  */
-struct SignalSemaphore *lxa_repair_screen_bar(struct Layer *layer)
+BOOL lxa_repair_screen_bar(struct Layer *layer, struct LxaAsk *ask)
 {
     struct Screen *screen;
 
     if (!IntuitionBase || g_menu_mode)
-        return NULL;
+        return TRUE;
     Forbid();
     for (screen = IntuitionBase->FirstScreen; screen; screen = screen->NextScreen)
         if (screen->BarLayer == layer)
             break;
     Permit();
     if (!screen)
-        return NULL;
-    if (!AttemptSemaphore(&layer->Lock))
-        return &layer->Lock;
+        return TRUE;
+    memset(ask, 0, sizeof(*ask));
+    ask->set[0] = &screen->LayerInfo.Lock;
+    ask->set[1] = &layer->Lock;
+    if (!lxa_lock_all(ask, FALSE))
+        return FALSE;
     if (BeginUpdate(layer))
     {
         _render_screen_title_bar(screen);
@@ -9969,8 +9974,8 @@ struct SignalSemaphore *lxa_repair_screen_bar(struct Layer *layer)
     }
     else
         EndUpdate(layer, FALSE);
-    UnlockLayer(layer);
-    return NULL;
+    lxa_unlock_all(ask);
+    return TRUE;
 }
 
 /*
@@ -10828,23 +10833,6 @@ VOID _intuition_InputTaskWork(BOOL tick)
             }
         }
         Permit();
-    }
-}
-
-/*
- * ReplyIntuiMsg - Reply to an IntuiMessage and free it
- * This is a convenience function for applications
- */
-VOID _intuition_ReplyIntuiMsg(struct IntuiMessage *imsg)
-{
-    if (imsg)
-    {
-        ULONG msg_size = sizeof(struct IntuiMessage);
-
-        if (imsg->ExecMessage.mn_Length >= sizeof(struct IntuiMessage))
-            msg_size = imsg->ExecMessage.mn_Length;
-
-        FreeMem(imsg, msg_size);
     }
 }
 
@@ -15356,7 +15344,7 @@ VOID _intuition_ActivateWindow ( register struct IntuitionBase * IntuitionBase _
         /* Re-render frame to show active title bar colors */
         _render_window_frame_ex(window, LXA_GADGETS_BORDER);
         _screen_title_changed(window->WScreen, window->ScreenTitle);
-        _hold_end(&use, NULL, window);
+        _hold_end(&use);
     }
 }
 

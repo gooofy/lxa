@@ -127,6 +127,7 @@ set(TESTS_LIST
     "../tests/intuition/menustress|main|Tests/Intuition/MenuStress"
     "../tests/intuition/screenstress|main|Tests/Intuition/ScreenStress"
     "../tests/intuition/closebusy|main|Tests/Intuition/CloseBusy"
+    "../tests/intuition/starve|main|Tests/Intuition/Starve"
     "../tests/exec/exec_verify|main|Tests/Exec/ExecVerify"
     "../tests/exec/interrupts|main|Tests/Exec/Interrupts"
     "../tests/exec/stub_probe|main|Tests/Exec/StubProbe"

@@ -1,0 +1,29 @@
+back held, MoveWindow, RectFill in the other window waits
+back held, MoveWindow, WritePixel in the other window waits
+back held, MoveWindow, LockLayer in the other window waits
+back held, MoveWindow, LockLayerInfo in the other window waits
+back held, OpenWindow, RectFill in the other window waits
+back held, OpenWindow, WritePixel in the other window waits
+back held, OpenWindow, LockLayer in the other window waits
+back held, OpenWindow, LockLayerInfo in the other window waits
+back held, the menu button, RectFill in the other window waits
+back held, the menu button, WritePixel in the other window waits
+back held, the menu button, LockLayer in the other window waits
+back held, the menu button, LockLayerInfo in the other window waits
+front held, MoveWindow, RectFill in the other window waits
+front held, MoveWindow, WritePixel in the other window waits
+front held, MoveWindow, LockLayer in the other window waits
+front held, MoveWindow, LockLayerInfo in the other window waits
+front held, OpenWindow, RectFill in the other window waits
+front held, OpenWindow, WritePixel in the other window waits
+front held, OpenWindow, LockLayer in the other window waits
+front held, OpenWindow, LockLayerInfo in the other window waits
+front held, the menu button, RectFill in the other window waits
+front held, the menu button, WritePixel in the other window waits
+front held, the menu button, LockLayer in the other window waits
+front held, the menu button, LockLayerInfo in the other window waits
+two tasks draw all the time, MoveWindow: done
+two tasks draw all the time, OpenWindow: done
+two tasks draw all the time, the menu button: done
+  menus shown
+input.device goes on, layers free
