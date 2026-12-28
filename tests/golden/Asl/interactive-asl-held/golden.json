@@ -1,0 +1,40 @@
+{
+ "app": "Asl",
+ "disabled": null,
+ "lxa_version": "0.15.0",
+ "promoted": "2026-12-28",
+ "ref_sha256": "6bd3b4b4d43224fe3db6dc3c9b34422eebd40fd64850f2da7e96f74a5272675e",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": false,
+ "scenario": "interactive-asl-held",
+ "snapshots": {
+  "arrow": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "line": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "released": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "result": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  }
+ }
+}

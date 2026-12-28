@@ -54,6 +54,7 @@ extern void _keyboard_device_record_event(UWORD rawkey, UWORD qualifier);
 extern VOID _gadtools_UpdateSliderLevelDisplay(register struct Gadget *gad __asm("a0"),
                                                register LONG level __asm("d0"));
 extern BOOL _gadtools_IsCheckbox(register struct Gadget *gad __asm("a0"));
+extern BOOL _gadtools_IsGeneric(register struct Gadget *gad __asm("a0"));
 extern BOOL _gadtools_GetCheckboxState(register struct Gadget *gad __asm("a0"));
 extern VOID _gadtools_SetCheckboxState(register struct Gadget *gad __asm("a0"),
                                        register BOOL checked __asm("d0"));
@@ -1957,7 +1958,7 @@ static struct Window *_pointer_window(struct IntuitionBase *IntuitionBase)
 }
 
 /* IDCMP_MOUSEMOVE needs WFLG_REPORTMOUSE or an active gadget with
- * GACT_FOLLOWMOUSE; IAddress is the window (same probe).  A GadTools gadget
+ * GACT_FOLLOWMOUSE; IAddress is the window (same probe).  A GadTools knob
  * reports its level itself, and a console.device unit decides for itself what
  * it wants. */
 static void _post_pointer_move(struct IntuitionBase *IntuitionBase, WORD mouseX, WORD mouseY, UWORD qualifier)
@@ -1965,7 +1966,8 @@ static void _post_pointer_move(struct IntuitionBase *IntuitionBase, WORD mouseX,
     struct Window *window = _pointer_window(IntuitionBase);
     WORD msgX, msgY;
     BOOL follow = g_active_gadget && (g_active_gadget->Activation & GACT_FOLLOWMOUSE) &&
-                  !_gadtools_IsGadTools(g_active_gadget);
+                  !(_gadtools_IsGadTools(g_active_gadget) &&
+                    (g_active_gadget->GadgetType & GTYP_GTYPEMASK) != GTYP_BOOLGADGET);
 
     if (!window)
         return;
@@ -5186,8 +5188,9 @@ static BOOL _is_tracked_boolean(const struct Gadget *gad)
         return (gad->Activation & GACT_RELVERIFY) != 0;
     if ((gad->GadgetType & GTYP_GTYPEMASK) != GTYP_BOOLGADGET || (gad->GadgetType & GTYP_SYSGADGET))
         return FALSE;
-    return !_gadtools_IsGadTools((struct Gadget *)gad) ||
-           (gad->Activation & (GACT_RELVERIFY | GACT_IMMEDIATE)) == GACT_RELVERIFY;
+    /* what is left is a member of an MX group, which GadTools selects */
+    return !_gadtools_IsGadTools((struct Gadget *)gad) || _gadtools_IsGeneric((struct Gadget *)gad) ||
+           (gad->Activation & GACT_RELVERIFY);
 }
 
 static VOID _boolean_select(struct Window *window, struct Gadget *gad, BOOL on)
@@ -5605,8 +5608,12 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
 
                 BOOL tracked = _is_tracked_boolean(gad);
 
+                g_gt_down_code = 0;
                 if (tracked)
+                {
                     _boolean_press(window, gad);
+                    held = (gad->Activation & GACT_RELVERIFY) != 0;
+                }
                 else if ((gad->GadgetType & GTYP_GTYPEMASK) != GTYP_CUSTOMGADGET)
                     gad->Flags |= GFLG_SELECTED;
 
@@ -5684,7 +5691,8 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
 
                 if (!held)
                 {
-                    /* beside the knob: done, the button's release is no gadget's */
+                    /* beside the knob, or without GACT_RELVERIFY: done, the
+                     * button's release is no gadget's */
                     _set_active_gadget(NULL, NULL);
                     if (gad->Activation & GACT_RELVERIFY)
                         _post_idcmp_message(window, IDCMP_GADGETUP, (UWORD)g_gt_down_code,
@@ -5833,6 +5841,8 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                         LONG up_code = 0;
                         if (_gadtools_IsPalette(gad))
                             up_code = g_gt_down_code;
+                        else if (_gadtools_IsCheckbox(gad))
+                            up_code = _gadtools_GetCheckboxState(gad);
                         else if (_gadtools_IsGadTools(gad) && !(gad->Activation & GACT_IMMEDIATE))
                         {
                             LONG gbl, gbt, gbw, gbh;
@@ -5957,7 +5967,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
 
             _compute_idcmp_mouse_coords(window, IDCMP_MOUSEBUTTONS, mouseX, mouseY, &btnMsgX, &btnMsgY);
             _post_idcmp_message(window, IDCMP_MOUSEBUTTONS, code,
-                               qualifier, NULL, btnMsgX, btnMsgY);
+                               qualifier, window, btnMsgX, btnMsgY);
         }
         if (move)
             _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
@@ -10311,7 +10321,7 @@ static BOOL _post_idcmp_message(struct Window *window, ULONG class, UWORD code,
     if (class == IDCMP_INTUITICKS)              /* the timer event's (probe intuition/tickrate) */
     {
         tv = *(struct timeval *)iaddress;
-        imsg->IAddress = NULL;
+        imsg->IAddress = window;
     }
     imsg->Seconds = tv.tv_secs;
     imsg->Micros = tv.tv_micro;

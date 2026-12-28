@@ -1,0 +1,11 @@
+-- immediate, relverify
+out and back: down=6 . . out . . . . . back . move=7* . move=8* out . back . move=9* released up=9 . tick(w)* ; at=9
+to the end: down=35 . . . . . move=36* . . released up=36 . tick(w)* ; at=36
+again: down=36 . . . . . released up=36 . tick(w)* ; at=36
+to the start: down=0 . . . . . . released up=0 . tick(w)* ; at=0
+set by the program: down=1 . . . . . move=2* . move=21* . move=22* released up=22 . tick(w)* ; at=22
+menu button: down=23 . . . . . move=24* . move=25* . move=26* released up=26 . tick(w)* ; at=26
+each answered 2 ticks later: down=27 . . . . . . move=28* . . . move=29* . . . move=30* . . released up=30 . tick(w)* ; at=30
+no answer for 7: . . . . . . . down=31 . . . . move=32* . move=33* released up=33 . tick(w)* ; at=33
+no answer until after the release: . . . . . . . down=34 up=34 . tick(w)* ; at=34
+each tick has its event's qualifier = TRUE

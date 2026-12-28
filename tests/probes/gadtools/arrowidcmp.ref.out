@@ -1,0 +1,20 @@
+-- no IDCMP_INTUITICKS
+more: down=6 . . . . . . released up=6 . ; at=6
+released beside it: out down=7 . released button=released(w) . ; at=7
+-- no IDCMP_MOUSEMOVE
+more: move=6 . . . . . move=7* . move=8* released up=8 . tick(w)* ; at=8
+released beside it: out move=9 . released button=released(w) . tick(w)* ; at=9
+-- no IDCMP_GADGETDOWN
+more: . tick(w)* . tick(w)* . tick(w)* . tick(w)* . tick(w)* . tick(w)* released up=5 . tick(w)* ; at=5
+released beside it: out . tick(w)* released button=released(w) . tick(w)* ; at=5
+-- no IDCMP_MOUSEBUTTONS
+more: down=6 . . . . . move=7* . move=8* released up=8 . tick(w)* ; at=8
+released beside it: out down=9 . released . ; at=9
+then beside all gadgets: released . ; at=9
+then again: down=10 . . . . . move=11* released up=11 . tick(w)* ; at=11
+-- GetMsg()
+more: down=..(?) . tick(w)* . tick(w)* . tick(w)* . tick(w)* . tick(w)* . tick(w)* released up=..(?) . tick(w)* ; at=5
+released beside it: out down=..(?) . tick(w)* released button=released(w) . tick(w)* ; at=5
+-- GT_FilterIMsg() itself
+more: down=..(?)+= tick(w)*-- tick(w)*-- tick(w)*-- tick(w)*-- tick(w)*+= tick(w)*+= tick(w)*-- up=..(?)+= tick(w)*+= tick(w)*+=
+each tick has its event's qualifier = TRUE

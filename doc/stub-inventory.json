@@ -465,14 +465,6 @@
  },
  {
   "lib": "gadtools",
-  "function": "GT_FilterIMsg",
-  "kind": "partial",
-  "detail": "partial: hands out a private copy but never consumes GadTools-internal gadget events (Phase 256)",
-  "file": "src/rom/lxa_gadtools.c",
-  "symbol": "_gadtools_GT_FilterIMsg"
- },
- {
-  "lib": "gadtools",
   "function": "Private1",
   "kind": "private",
   "detail": "private/reserved slot",

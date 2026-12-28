@@ -1,0 +1,29 @@
+# A GadTools listview while the button is held: the mode list of the screen-mode
+# requester goes on scrolling under its arrow, and with a line that is dragged above
+# the list.  Each snapshot is taken at the end of the list, with the button down.
+name: interactive-asl-held
+app:
+  sample: Tests/Gallery/Asl
+  args: "sm f0 m0 x30 y20 w318 h150 tModes"
+steps:
+  - launch
+  - wait_window: "Modes"
+  - frames: 50
+  - move: {window: "Modes", xy: [301, 111]}
+  - press: {window: "Modes", xy: [301, 111]}
+  - frames: 300
+  - snapshot: {name: arrow, window: "Modes"}
+  - release: {window: "Modes", xy: [301, 111]}
+  - frames: 10
+  - snapshot: {name: released, window: "Modes"}
+  - move: {window: "Modes", xy: [100, 40]}
+  - press: {window: "Modes", xy: [100, 40]}
+  - move: {window: "Modes", xy: [100, 6]}
+  - frames: 300
+  - snapshot: {name: line, window: "Modes"}
+  - release: {window: "Modes", xy: [100, 6]}
+  - frames: 10
+  - click: {window: "Modes", xy: [280, 131]}
+  - wait_output: "DONE"
+  - snapshot: {name: result, screen: false}
+  - quit

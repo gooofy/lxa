@@ -28,6 +28,26 @@ static void lv(const char *name, WORD height, Tag tag1, ULONG data1)
     ng_reset();
 }
 
+/* with the string gadget of GTLV_ShowSelected below the list */
+static void lv_string(const char *name, WORD height, WORD string_height)
+{
+    struct Gadget *glist = NULL, *ctx, *s, *g;
+
+    P_SECTION(name);
+    ctx = CreateContext(&glist);
+    g_ng.ng_Height = string_height;
+    s = ctx ? CreateGadget(STRING_KIND, ctx, &g_ng, TAG_END) : NULL;
+    g_ng.ng_Height = height;
+    g = s ? CreateGadget(LISTVIEW_KIND, s, &g_ng, GTLV_Labels, (ULONG)&lv_list,
+                         GTLV_ShowSelected, (ULONG)s, TAG_END) : NULL;
+    if (!g)
+        probe_s("result = NULL\n");
+    else
+        dump_glist("", glist);
+    FreeGadgets(glist);
+    ng_reset();
+}
+
 int main(void)
 {
     static struct TextAttr ta = { (STRPTR)"topaz.font", 8, 0, 0 };
@@ -57,6 +77,13 @@ int main(void)
     lv("spacing 2", 60, LAYOUTA_Spacing, 2);
     lv("itemheight 12", 60, GTLV_ItemHeight, 12);
     lv("itemheight 6", 60, GTLV_ItemHeight, 6);
+    lv_string("string 14 h=88", 88, 14);
+    lv_string("string 14 h=89", 89, 14);
+    lv_string("string 14 h=90", 90, 14);
+    lv_string("string 14 h=91", 91, 14);
+    lv_string("string 14 h=92", 92, 14);
+    lv_string("string 12 h=90", 90, 12);
+    lv_string("string 12 h=88", 88, 12);
     g_ng.ng_Flags = PLACETEXT_ABOVE;
     lv("spacing 1 above", 75, LAYOUTA_Spacing, 1);
 

@@ -1,0 +1,37 @@
+-- slider: 
+knob: moved move=12 . tick(w)* released . tick(w)* ; at=12
+beside: moved move=11 . tick(w)* released button=released(w) . tick(w)* ; at=11
+-- slider, immediate: 
+knob: moved down=12 . tick(w)* released . tick(w)* ; at=12
+beside: moved down=11 . tick(w)* released button=released(w) . tick(w)* ; at=11
+-- slider, relverify: 
+knob: moved move=12 . tick(w)* released up=12 . tick(w)* ; at=12
+beside: moved move=11 up=11 . tick(w)* released button=released(w) . tick(w)* ; at=11
+-- slider, immediate, relverify: 
+knob: moved down=12 . tick(w)* released up=12 . tick(w)* ; at=12
+beside: moved down=11 up=11 . tick(w)* released button=released(w) . tick(w)* ; at=11
+-- scroller: 
+knob: moved move=1 . tick(w)* released . tick(w)* ; at=1
+beside: moved move=20 . tick(w)* released button=released(w) . tick(w)* ; at=20
+-- scroller, immediate: 
+knob: moved down=1 . tick(w)* released . tick(w)* ; at=1
+beside: moved down=20 . tick(w)* released button=released(w) . tick(w)* ; at=20
+-- scroller, relverify: 
+knob: moved move=1 . tick(w)* released up=1 . tick(w)* ; at=1
+beside: moved move=20 up=20 . tick(w)* released button=released(w) . tick(w)* ; at=20
+-- scroller, immediate, relverify: 
+knob: moved down=1 . tick(w)* released up=1 . tick(w)* ; at=1
+beside: moved down=20 up=20 . tick(w)* released button=released(w) . tick(w)* ; at=20
+-- others
+palette: moved . tick(w)* released up=3 . tick(w)* ; at=3
+mx: down=1 . tick(w)* . tick(w)* moved . tick(w)* released button=released(w) . tick(w)* ; at=1
+integer: moved . tick(w)* released . tick(w)* ; at=42
+cycle: moved . tick(w)* released up=1 . tick(w)* ; at=1
+checkbox: moved . tick(w)* released up=1 . tick(w)* ; at=1
+button: moved . tick(w)* released up=.. . tick(w)* ; at=0
+released beside it: moved . tick(w)* released button=released(w) . tick(w)* ; at=0
+button, immediate: moved down=.. . tick(w)* released up=.. . tick(w)* ; at=0
+released beside it: moved down=.. . tick(w)* released button=released(w) . tick(w)* ; at=0
+no gadget: moved button=pressed(w) . tick(w)* released button=released(w) . tick(w)* ; at=-1
+menu button: . tick(w)* . tick(w)*
+each tick has its event's qualifier = TRUE

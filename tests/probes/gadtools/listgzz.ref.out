@@ -1,0 +1,4 @@
+-- WFLG_GIMMEZEROZERO
+a click: [5:2] . line 4 [5:4] . released up=9 . tick(w)* ; at=9
+above: [5:2] . out . [4:0] . [3:0] released up=2 [2:0] . tick(w)* ; at=2
+each tick has its event's qualifier = TRUE

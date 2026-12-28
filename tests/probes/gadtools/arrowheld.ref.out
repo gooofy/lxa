@@ -1,0 +1,17 @@
+-- vertical, immediate, relverify
+more: down=6 . . . . . move=7* . move=8* . move=9* released up=9 . tick(w)* ; at=9
+less: down=8 . . . . . move=7* . move=6* released up=6 . tick(w)* ; at=6
+released beside it: out down=7 . released button=released(w) . tick(w)* ; at=7
+-- horizontal, immediate
+more: down=6 . . . . . move=7* . move=8* . move=9* released . tick(w)* ; at=9
+less: down=8 . . . . . move=7* . move=6* released . tick(w)* ; at=6
+released beside it: out down=7 . released button=released(w) . tick(w)* ; at=7
+-- horizontal, relverify
+more: move=6 . . . . . move=7* . move=8* . move=9* released up=9 . tick(w)* ; at=9
+less: move=8 . . . . . move=7* . move=6* released up=6 . tick(w)* ; at=6
+released beside it: out move=7 . released button=released(w) . tick(w)* ; at=7
+-- vertical
+more: move=6 . . . . . move=7* . move=8* . move=9* released . tick(w)* ; at=9
+less: move=8 . . . . . move=7* . move=6* released . tick(w)* ; at=6
+released beside it: out move=7 . released button=released(w) . tick(w)* ; at=7
+each tick has its event's qualifier = TRUE

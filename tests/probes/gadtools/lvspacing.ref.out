@@ -136,6 +136,202 @@ gad6 id=7 type=0x0100 flags=0x8007 act=0x0000 box=100,40,120x58 render noselect 
 ext more=0x00000003 box=100,28,120x70
 itext0 t="Label" l=40 tp=-12 fp=1 bp=0 dm=0 font=topaz.font/8
 image0 box=0,0,104x58 depth=-1
+-- string 14 h=88
+gad0 id=0 type=0x0100 flags=0x0003 act=0x0000 box=0,0,0x0 norender noselect notext nospecial mx=0
+gad1 id=7 type=0x0104 flags=0x8204 act=0x2001 box=106,111,108x8 render noselect text special mx=0
+ext more=0x00000001 box=52,40,168x14
+itext0 t="Label" l=-54 tp=0 fp=1 bp=0 dm=0 font=topaz.font/8
+image0 box=-6,-3,120x14 depth=-1
+str buf="" max=65 num=0 pos=0 disp=0 undo ext font pen0=1 pen1=0 apen0=1 apen1=0 modes=0x00000000 nohook nowork
+gad2 id=7 type=0x0101 flags=0x0007 act=0x000b box=102,42,100x64 norender noselect notext nospecial mx=0
+gad3 id=7 type=0x0103 flags=0x0007 act=0x000b box=208,42,8x48 render noselect notext special mx=0
+image0 box=0,0,0x0 depth=0 nodata pick=0x00 onoff=0x00
+prop flags=0x000d hpot=0x0000 vpot=0x0000 hbody=0x0000 vbody=0xffff
+gad4 id=7 type=0x0101 flags=0x8006 act=0x0003 box=204,92,16x8 render select notext nospecial mx=0
+ext more=0x00000001 box=204,92,16x8
+image0 box=0,0,16x8 depth=-1
+select:
+image0 box=0,0,16x8 depth=-1
+gad5 id=7 type=0x0101 flags=0x8006 act=0x0003 box=204,100,16x8 render select notext nospecial mx=0
+ext more=0x00000001 box=204,100,16x8
+image0 box=0,0,16x8 depth=-1
+select:
+image0 box=0,0,16x8 depth=-1
+gad6 id=7 type=0x0100 flags=0x8007 act=0x0000 box=204,40,16x68 render noselect notext nospecial mx=0
+ext more=0x00000001 box=204,40,16x68
+image0 box=0,0,16x52 depth=-1
+gad7 id=7 type=0x0100 flags=0x8007 act=0x0000 box=100,40,120x68 render noselect text nospecial mx=0
+ext more=0x00000003 box=100,28,120x94
+itext0 t="Label" l=40 tp=-12 fp=1 bp=0 dm=0 font=topaz.font/8
+image0 box=0,0,104x68 depth=-1
+-- string 14 h=89
+gad0 id=0 type=0x0100 flags=0x0003 act=0x0000 box=0,0,0x0 norender noselect notext nospecial mx=0
+gad1 id=7 type=0x0104 flags=0x8204 act=0x2001 box=106,111,108x8 render noselect text special mx=0
+ext more=0x00000001 box=52,40,168x14
+itext0 t="Label" l=-54 tp=0 fp=1 bp=0 dm=0 font=topaz.font/8
+image0 box=-6,-3,120x14 depth=-1
+str buf="" max=65 num=0 pos=0 disp=0 undo ext font pen0=1 pen1=0 apen0=1 apen1=0 modes=0x00000000 nohook nowork
+gad2 id=7 type=0x0101 flags=0x0007 act=0x000b box=102,42,100x64 norender noselect notext nospecial mx=0
+gad3 id=7 type=0x0103 flags=0x0007 act=0x000b box=208,42,8x48 render noselect notext special mx=0
+image0 box=0,0,0x0 depth=0 nodata pick=0x00 onoff=0x00
+prop flags=0x000d hpot=0x0000 vpot=0x0000 hbody=0x0000 vbody=0xffff
+gad4 id=7 type=0x0101 flags=0x8006 act=0x0003 box=204,92,16x8 render select notext nospecial mx=0
+ext more=0x00000001 box=204,92,16x8
+image0 box=0,0,16x8 depth=-1
+select:
+image0 box=0,0,16x8 depth=-1
+gad5 id=7 type=0x0101 flags=0x8006 act=0x0003 box=204,100,16x8 render select notext nospecial mx=0
+ext more=0x00000001 box=204,100,16x8
+image0 box=0,0,16x8 depth=-1
+select:
+image0 box=0,0,16x8 depth=-1
+gad6 id=7 type=0x0100 flags=0x8007 act=0x0000 box=204,40,16x68 render noselect notext nospecial mx=0
+ext more=0x00000001 box=204,40,16x68
+image0 box=0,0,16x52 depth=-1
+gad7 id=7 type=0x0100 flags=0x8007 act=0x0000 box=100,40,120x68 render noselect text nospecial mx=0
+ext more=0x00000003 box=100,28,120x94
+itext0 t="Label" l=40 tp=-12 fp=1 bp=0 dm=0 font=topaz.font/8
+image0 box=0,0,104x68 depth=-1
+-- string 14 h=90
+gad0 id=0 type=0x0100 flags=0x0003 act=0x0000 box=0,0,0x0 norender noselect notext nospecial mx=0
+gad1 id=7 type=0x0104 flags=0x8204 act=0x2001 box=106,119,108x8 render noselect text special mx=0
+ext more=0x00000001 box=52,40,168x14
+itext0 t="Label" l=-54 tp=0 fp=1 bp=0 dm=0 font=topaz.font/8
+image0 box=-6,-3,120x14 depth=-1
+str buf="" max=65 num=0 pos=0 disp=0 undo ext font pen0=1 pen1=0 apen0=1 apen1=0 modes=0x00000000 nohook nowork
+gad2 id=7 type=0x0101 flags=0x0007 act=0x000b box=102,42,100x72 norender noselect notext nospecial mx=0
+gad3 id=7 type=0x0103 flags=0x0007 act=0x000b box=208,42,8x56 render noselect notext special mx=0
+image0 box=0,0,0x0 depth=0 nodata pick=0x00 onoff=0x00
+prop flags=0x000d hpot=0x0000 vpot=0x0000 hbody=0x0000 vbody=0xffff
+gad4 id=7 type=0x0101 flags=0x8006 act=0x0003 box=204,100,16x8 render select notext nospecial mx=0
+ext more=0x00000001 box=204,100,16x8
+image0 box=0,0,16x8 depth=-1
+select:
+image0 box=0,0,16x8 depth=-1
+gad5 id=7 type=0x0101 flags=0x8006 act=0x0003 box=204,108,16x8 render select notext nospecial mx=0
+ext more=0x00000001 box=204,108,16x8
+image0 box=0,0,16x8 depth=-1
+select:
+image0 box=0,0,16x8 depth=-1
+gad6 id=7 type=0x0100 flags=0x8007 act=0x0000 box=204,40,16x76 render noselect notext nospecial mx=0
+ext more=0x00000001 box=204,40,16x76
+image0 box=0,0,16x60 depth=-1
+gad7 id=7 type=0x0100 flags=0x8007 act=0x0000 box=100,40,120x76 render noselect text nospecial mx=0
+ext more=0x00000003 box=100,28,120x102
+itext0 t="Label" l=40 tp=-12 fp=1 bp=0 dm=0 font=topaz.font/8
+image0 box=0,0,104x76 depth=-1
+-- string 14 h=91
+gad0 id=0 type=0x0100 flags=0x0003 act=0x0000 box=0,0,0x0 norender noselect notext nospecial mx=0
+gad1 id=7 type=0x0104 flags=0x8204 act=0x2001 box=106,119,108x8 render noselect text special mx=0
+ext more=0x00000001 box=52,40,168x14
+itext0 t="Label" l=-54 tp=0 fp=1 bp=0 dm=0 font=topaz.font/8
+image0 box=-6,-3,120x14 depth=-1
+str buf="" max=65 num=0 pos=0 disp=0 undo ext font pen0=1 pen1=0 apen0=1 apen1=0 modes=0x00000000 nohook nowork
+gad2 id=7 type=0x0101 flags=0x0007 act=0x000b box=102,42,100x72 norender noselect notext nospecial mx=0
+gad3 id=7 type=0x0103 flags=0x0007 act=0x000b box=208,42,8x56 render noselect notext special mx=0
+image0 box=0,0,0x0 depth=0 nodata pick=0x00 onoff=0x00
+prop flags=0x000d hpot=0x0000 vpot=0x0000 hbody=0x0000 vbody=0xffff
+gad4 id=7 type=0x0101 flags=0x8006 act=0x0003 box=204,100,16x8 render select notext nospecial mx=0
+ext more=0x00000001 box=204,100,16x8
+image0 box=0,0,16x8 depth=-1
+select:
+image0 box=0,0,16x8 depth=-1
+gad5 id=7 type=0x0101 flags=0x8006 act=0x0003 box=204,108,16x8 render select notext nospecial mx=0
+ext more=0x00000001 box=204,108,16x8
+image0 box=0,0,16x8 depth=-1
+select:
+image0 box=0,0,16x8 depth=-1
+gad6 id=7 type=0x0100 flags=0x8007 act=0x0000 box=204,40,16x76 render noselect notext nospecial mx=0
+ext more=0x00000001 box=204,40,16x76
+image0 box=0,0,16x60 depth=-1
+gad7 id=7 type=0x0100 flags=0x8007 act=0x0000 box=100,40,120x76 render noselect text nospecial mx=0
+ext more=0x00000003 box=100,28,120x102
+itext0 t="Label" l=40 tp=-12 fp=1 bp=0 dm=0 font=topaz.font/8
+image0 box=0,0,104x76 depth=-1
+-- string 14 h=92
+gad0 id=0 type=0x0100 flags=0x0003 act=0x0000 box=0,0,0x0 norender noselect notext nospecial mx=0
+gad1 id=7 type=0x0104 flags=0x8204 act=0x2001 box=106,119,108x8 render noselect text special mx=0
+ext more=0x00000001 box=52,40,168x14
+itext0 t="Label" l=-54 tp=0 fp=1 bp=0 dm=0 font=topaz.font/8
+image0 box=-6,-3,120x14 depth=-1
+str buf="" max=65 num=0 pos=0 disp=0 undo ext font pen0=1 pen1=0 apen0=1 apen1=0 modes=0x00000000 nohook nowork
+gad2 id=7 type=0x0101 flags=0x0007 act=0x000b box=102,42,100x72 norender noselect notext nospecial mx=0
+gad3 id=7 type=0x0103 flags=0x0007 act=0x000b box=208,42,8x56 render noselect notext special mx=0
+image0 box=0,0,0x0 depth=0 nodata pick=0x00 onoff=0x00
+prop flags=0x000d hpot=0x0000 vpot=0x0000 hbody=0x0000 vbody=0xffff
+gad4 id=7 type=0x0101 flags=0x8006 act=0x0003 box=204,100,16x8 render select notext nospecial mx=0
+ext more=0x00000001 box=204,100,16x8
+image0 box=0,0,16x8 depth=-1
+select:
+image0 box=0,0,16x8 depth=-1
+gad5 id=7 type=0x0101 flags=0x8006 act=0x0003 box=204,108,16x8 render select notext nospecial mx=0
+ext more=0x00000001 box=204,108,16x8
+image0 box=0,0,16x8 depth=-1
+select:
+image0 box=0,0,16x8 depth=-1
+gad6 id=7 type=0x0100 flags=0x8007 act=0x0000 box=204,40,16x76 render noselect notext nospecial mx=0
+ext more=0x00000001 box=204,40,16x76
+image0 box=0,0,16x60 depth=-1
+gad7 id=7 type=0x0100 flags=0x8007 act=0x0000 box=100,40,120x76 render noselect text nospecial mx=0
+ext more=0x00000003 box=100,28,120x102
+itext0 t="Label" l=40 tp=-12 fp=1 bp=0 dm=0 font=topaz.font/8
+image0 box=0,0,104x76 depth=-1
+-- string 12 h=90
+gad0 id=0 type=0x0100 flags=0x0003 act=0x0000 box=0,0,0x0 norender noselect notext nospecial mx=0
+gad1 id=7 type=0x0104 flags=0x8204 act=0x2001 box=106,119,108x8 render noselect text special mx=0
+ext more=0x00000001 box=52,40,168x12
+itext0 t="Label" l=-54 tp=0 fp=1 bp=0 dm=0 font=topaz.font/8
+image0 box=-6,-2,120x12 depth=-1
+str buf="" max=65 num=0 pos=0 disp=0 undo ext font pen0=1 pen1=0 apen0=1 apen1=0 modes=0x00000000 nohook nowork
+gad2 id=7 type=0x0101 flags=0x0007 act=0x000b box=102,42,100x72 norender noselect notext nospecial mx=0
+gad3 id=7 type=0x0103 flags=0x0007 act=0x000b box=208,42,8x56 render noselect notext special mx=0
+image0 box=0,0,0x0 depth=0 nodata pick=0x00 onoff=0x00
+prop flags=0x000d hpot=0x0000 vpot=0x0000 hbody=0x0000 vbody=0xffff
+gad4 id=7 type=0x0101 flags=0x8006 act=0x0003 box=204,100,16x8 render select notext nospecial mx=0
+ext more=0x00000001 box=204,100,16x8
+image0 box=0,0,16x8 depth=-1
+select:
+image0 box=0,0,16x8 depth=-1
+gad5 id=7 type=0x0101 flags=0x8006 act=0x0003 box=204,108,16x8 render select notext nospecial mx=0
+ext more=0x00000001 box=204,108,16x8
+image0 box=0,0,16x8 depth=-1
+select:
+image0 box=0,0,16x8 depth=-1
+gad6 id=7 type=0x0100 flags=0x8007 act=0x0000 box=204,40,16x76 render noselect notext nospecial mx=0
+ext more=0x00000001 box=204,40,16x76
+image0 box=0,0,16x60 depth=-1
+gad7 id=7 type=0x0100 flags=0x8007 act=0x0000 box=100,40,120x76 render noselect text nospecial mx=0
+ext more=0x00000003 box=100,28,120x100
+itext0 t="Label" l=40 tp=-12 fp=1 bp=0 dm=0 font=topaz.font/8
+image0 box=0,0,104x76 depth=-1
+-- string 12 h=88
+gad0 id=0 type=0x0100 flags=0x0003 act=0x0000 box=0,0,0x0 norender noselect notext nospecial mx=0
+gad1 id=7 type=0x0104 flags=0x8204 act=0x2001 box=106,119,108x8 render noselect text special mx=0
+ext more=0x00000001 box=52,40,168x12
+itext0 t="Label" l=-54 tp=0 fp=1 bp=0 dm=0 font=topaz.font/8
+image0 box=-6,-2,120x12 depth=-1
+str buf="" max=65 num=0 pos=0 disp=0 undo ext font pen0=1 pen1=0 apen0=1 apen1=0 modes=0x00000000 nohook nowork
+gad2 id=7 type=0x0101 flags=0x0007 act=0x000b box=102,42,100x72 norender noselect notext nospecial mx=0
+gad3 id=7 type=0x0103 flags=0x0007 act=0x000b box=208,42,8x56 render noselect notext special mx=0
+image0 box=0,0,0x0 depth=0 nodata pick=0x00 onoff=0x00
+prop flags=0x000d hpot=0x0000 vpot=0x0000 hbody=0x0000 vbody=0xffff
+gad4 id=7 type=0x0101 flags=0x8006 act=0x0003 box=204,100,16x8 render select notext nospecial mx=0
+ext more=0x00000001 box=204,100,16x8
+image0 box=0,0,16x8 depth=-1
+select:
+image0 box=0,0,16x8 depth=-1
+gad5 id=7 type=0x0101 flags=0x8006 act=0x0003 box=204,108,16x8 render select notext nospecial mx=0
+ext more=0x00000001 box=204,108,16x8
+image0 box=0,0,16x8 depth=-1
+select:
+image0 box=0,0,16x8 depth=-1
+gad6 id=7 type=0x0100 flags=0x8007 act=0x0000 box=204,40,16x76 render noselect notext nospecial mx=0
+ext more=0x00000001 box=204,40,16x76
+image0 box=0,0,16x60 depth=-1
+gad7 id=7 type=0x0100 flags=0x8007 act=0x0000 box=100,40,120x76 render noselect text nospecial mx=0
+ext more=0x00000003 box=100,28,120x100
+itext0 t="Label" l=40 tp=-12 fp=1 bp=0 dm=0 font=topaz.font/8
+image0 box=0,0,104x76 depth=-1
 -- spacing 1 above
 gad0 id=0 type=0x0100 flags=0x0003 act=0x0000 box=0,0,0x0 norender noselect notext nospecial mx=0
 gad1 id=7 type=0x0101 flags=0x0007 act=0x000b box=102,42,100x63 norender noselect notext nospecial mx=0

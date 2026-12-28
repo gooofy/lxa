@@ -1,0 +1,35 @@
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Modes","x":30,"y":7}
+{"text":"Cancel","x":256,"y":133}
+{"text":"OK","x":30,"y":133}
+{"text":"PAL:1280 x 256 EHB ","x":12,"y":22}
+{"text":"PAL:1280 x 256 HAM ","x":12,"y":31}
+{"text":"PAL:1280 x 512 DPF Interlaced","x":12,"y":40}
+{"text":"PAL:1280 x 512 DPF2 Interlaced","x":12,"y":49}
+{"text":"PAL:1280 x 512 EHB Interlaced","x":12,"y":58}
+{"text":"PAL:1280 x 512 HAM Interlaced","x":12,"y":67}
+{"text":"PAL:1280 x 512 Interlaced","x":12,"y":76}
+{"text":"PAL:320 x 128 ","x":12,"y":85}
+{"text":"PAL:320 x 128 EHB ","x":12,"y":94}
+{"text":"PAL:320 x 128 HAM ","x":12,"y":103}
+{"text":"PAL:320 x 256 ","x":12,"y":112}
+{"text":"PAL:320 x 256 DPF ","x":12,"y":112}
+{"text":"PAL:320 x 256 DPF2 ","x":12,"y":112}
+{"text":"PAL:320 x 256 EHB ","x":12,"y":112}
+{"text":"PAL:320 x 256 HAM ","x":12,"y":112}
+{"text":"PAL:320 x 512 DPF Interlaced","x":12,"y":112}
+{"text":"PAL:320 x 512 DPF2 Interlaced","x":12,"y":112}
+{"text":"PAL:320 x 512 EHB Interlaced","x":12,"y":112}
+{"text":"PAL:320 x 512 HAM Interlaced","x":12,"y":112}
+{"text":"PAL:320 x 512 Interlaced","x":12,"y":112}
+{"text":"PAL:640 x 128 HAM ","x":12,"y":112}
+{"text":"PAL:640 x 256 ","x":12,"y":112}
+{"text":"PAL:640 x 256 DPF ","x":12,"y":112}
+{"text":"PAL:640 x 256 DPF2 ","x":12,"y":112}
+{"text":"PAL:640 x 256 EHB ","x":12,"y":112}
+{"text":"PAL:640 x 256 HAM ","x":12,"y":112}
+{"text":"PAL:640 x 512 DPF Interlaced","x":12,"y":112}
+{"text":"PAL:640 x 512 DPF2 Interlaced","x":12,"y":112}
+{"text":"PAL:640 x 512 EHB Interlaced","x":12,"y":112}
+{"text":"PAL:640 x 512 HAM Interlaced","x":12,"y":112}
+{"text":"PAL:640 x 512 Interlaced","x":12,"y":112}

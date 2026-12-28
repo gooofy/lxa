@@ -138,6 +138,21 @@ static ULONG dispatch(register struct IClass *cl __asm("a0"), register Object *o
     return ((Entry)cl->cl_Super->cl_Dispatcher.h_Entry)(cl->cl_Super, o, msg);
 }
 
+/* an event, and no pause after it */
+static void write_event(UBYTE class, UWORD code, UWORD qual)
+{
+    static struct InputEvent ie;
+
+    memset(&ie, 0, sizeof(ie));
+    ie.ie_Class = class;
+    ie.ie_Code = code;
+    ie.ie_Qualifier = qual;
+    inp->io_Command = IND_WRITEEVENT;
+    inp->io_Data = (APTR)&ie;
+    inp->io_Length = sizeof(ie);
+    DoIO((struct IORequest *)inp);
+}
+
 /* let n frames pass, answering each tick `late` frames after it came; -1: never */
 static void pass(WORD n, WORD late)
 {

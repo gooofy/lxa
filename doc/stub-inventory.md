@@ -20,7 +20,7 @@ implementing the function, never by deleting the macro.
 | datatypes | 5 | 0 | 0 |
 | dos | 14 | 1 | 10 |
 | exec | 3 | 2 | 0 |
-| gadtools | 0 | 1 | 6 |
+| gadtools | 0 | 0 | 6 |
 | graphics | 0 | 3 | 7 |
 | icon | 0 | 2 | 0 |
 | intuition | 3 | 14 | 10 |
@@ -29,7 +29,7 @@ implementing the function, never by deleting the macro.
 | translator | 1 | 0 | 0 |
 | utility | 0 | 0 | 7 |
 | workbench | 0 | 0 | 3 |
-| **total** | **45** | **24** | **48** |
+| **total** | **45** | **23** | **48** |
 
 ## 68040
 
@@ -115,7 +115,6 @@ implementing the function, never by deleting the macro.
 
 ## gadtools
 
-- `GT_FilterIMsg` — partial: hands out a private copy but never consumes GadTools-internal gadget events (Phase 256) (`src/rom/lxa_gadtools.c`)
 - `Private1` — private/reserved slot (`src/rom/lxa_gadtools.c`)
 - `Private2` — private/reserved slot (`src/rom/lxa_gadtools.c`)
 - `Private3` — private/reserved slot (`src/rom/lxa_gadtools.c`)

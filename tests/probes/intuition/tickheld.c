@@ -7,20 +7,6 @@
  */
 #include "tickprobe.h"
 
-static void write_event(UBYTE class, UWORD code, UWORD qual)
-{
-    static struct InputEvent ie;
-
-    memset(&ie, 0, sizeof(ie));
-    ie.ie_Class = class;
-    ie.ie_Code = code;
-    ie.ie_Qualifier = qual;
-    inp->io_Command = IND_WRITEEVENT;
-    inp->io_Data = (APTR)&ie;
-    inp->io_Length = sizeof(ie);
-    DoIO((struct IORequest *)inp);
-}
-
 static void held(const char *label, WORD x, WORD y, UWORD button)
 {
     go(x, y);

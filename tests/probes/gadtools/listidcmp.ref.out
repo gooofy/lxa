@@ -1,0 +1,20 @@
+-- no IDCMP_MOUSEMOVE
+over lines: [5:1] . line 4 . [5:4] . line 2 . [5:2] released up=7 . tick(w)* ; at=7
+below: [5:7] . out . [6:8] . [7:8] . [8:8] released up=17 [9:8] . tick(w)* ; at=17
+-- no IDCMP_INTUITICKS
+over lines: [5:1] . line 4 [5:4] . . line 2 [5:2] . released up=7 . ; at=7
+below: [5:7] . out . . . released up=14 [6:8] . ; at=14
+-- no IDCMP_GADGETDOWN
+over lines: move=..(w) [5:-] . tick(w)* line 4 move=..(w) . tick(w)* . tick(w)* line 2 move=..(w) . tick(w)* released up=7 [5:2] . tick(w)* ; at=7
+below: move=..(w) . tick(w)* out move=..(w) . tick(w)* . tick(w)* . tick(w)* released button=released(w) . tick(w)* ; at=7
+-- IDCMP_DELTAMOVE
+over lines: [5:1] . line 4 [5:4] . . line 2 [5:2] . released up=7 . tick(w)* ; at=7
+below: [5:7] . out . [6:8] . [7:8] . [8:8] released up=17 [9:8] . tick(w)* ; at=17
+-- WFLG_REPORTMOUSE
+over lines: [5:1] . line 4 [5:4] . . line 2 [5:2] . released up=7 . tick(w)* ; at=7
+below: [5:7] . out . [6:8] . [7:8] . [8:8] released up=17 [9:8] . tick(w)* ; at=17
+-- GetMsg()
+over lines: down=..(?) [5:-] move=..(w) . tick(w)* line 4 move=..(w) . tick(w)* . tick(w)* line 2 move=..(w) . tick(w)* released up=..(?) . tick(w)* ; at=-1
+below: down=..(?) move=..(w) . tick(w)* out move=..(w) . tick(w)* . tick(w)* . tick(w)* released button=released(w) . tick(w)* ; at=-1
+above: down=..(?) move=..(w) . tick(w)* out move=..(w) . tick(w)* . tick(w)* released button=released(w) . tick(w)* ; at=-1
+each tick has its event's qualifier = TRUE

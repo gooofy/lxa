@@ -1,0 +1,15 @@
+{
+ "backend": "ref",
+ "files": [
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "profile": "aga",
+ "refsys_checksum": "12158997f3366f30-1a7fb4e2b0ed",
+ "scenario": "interactive-aslfile-held",
+ "schema": "lxa-bundle/1",
+ "screen": null,
+ "snapshot": "result",
+ "window": null
+}

@@ -1,0 +1,21 @@
+-- no GTLV_ShowSelected
+ [5:-]
+over lines: [5:1] . line 4 [5:4] . . line 2 [5:2] . released up=7 [5:-] . tick(w)* ; at=-1
+below: [5:7] . out . [6:8] . [7:8] . [8:8] released up=17 [9:-] . tick(w)* ; at=-1
+-- GTLV_ShowSelected, a string gadget
+over lines: [5:1] ="06" . line 4 [5:4] ="09" . . line 2 [5:2] ="07" . released up=7 . tick(w)* ; at=7
+below: [5:7] ="12" . out . [6:8] ="14" . [7:8] ="15" . [8:8] ="16" released up=17 [9:8] ="17" . tick(w)* ; at=17
+above: [9:2] ="11" . out . [8:0] ="08" . [7:0] ="07" released up=6 [6:0] ="06" . tick(w)* ; at=6
+ [6:3] ="09"
+-- GTLV_ReadOnly
+over lines: [5:-] . line 4 . . line 2 . released . tick(w)* ; at=-1
+below: . out . [6:-] . [7:-] . [8:-] released [9:-] . tick(w)* ; at=-1
+-- four lines
+over lines: [0:1] . line 4 [0:3] . . line 2 [0:2] . released up=2 . tick(w)* ; at=2
+below: [0:3] . out . . . released up=3 . tick(w)* ; at=3
+above: [0:2] . out . [0:0] . released up=0 . tick(w)* ; at=0
+-- an empty list
+below: [0:-] . out . . . released . tick(w)* ; at=-1
+-- no list
+below: [0:-] . out . . . released . tick(w)* ; at=-1
+each tick has its event's qualifier = TRUE

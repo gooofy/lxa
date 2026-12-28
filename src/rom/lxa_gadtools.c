@@ -129,7 +129,7 @@ struct GTGadgetData
     WORD lv_top;
     BOOL lv_showsel;
     BOOL lv_readonly;
-    BOOL lv_scrolled;           /* only the lines need drawing */
+    UBYTE part;                 /* GT_DRAW_...: what of the group needs drawing */
     WORD lv_scroll_w;
     WORD lv_ih;          /* LISTVIEW line height: font + LAYOUTA_Spacing, or GTLV_ItemHeight */
     WORD level_x0;          /* slider level field, relative to the box */
@@ -148,7 +148,16 @@ struct GTGadgetData
     WORD nitems;
     WORD refs;
     ULONG drawn_pass;
+    /* what the user does, by the messages (gt_translate_imsg()) */
+    struct Gadget *held;        /* the button is down on this arrow or list area */
+    WORD held_ticks;            /* since then */
+    BOOL tell_down, tell_up;    /* SLIDER, SCROLLER: GA_Immediate, GA_RelVerify */
+    LONG told;                  /* the level that the program knows */
 };
+
+#define GT_DRAW_ALL     0
+#define GT_DRAW_LINES   1       /* LISTVIEW: the lines */
+#define GT_DRAW_SCROLL  2       /* the lines, if there are any, and the knob */
 
 #define GT_DATA_MAGIC 0x47544433UL   /* "GTD3" */
 
@@ -477,9 +486,9 @@ BOOL _gadtools_IsPalette(register struct Gadget *gad __asm("a0"))
 }
 
 /*
- * Click on an MX, listview, palette gadget or an arrow button (relative to
- * the gadget).  Updates the GadTools state; returns the IntuiMessage code,
- * or -1 when the click selects nothing.
+ * Click on an MX or palette gadget (relative to the gadget).  Updates the
+ * GadTools state; returns the IntuiMessage code, or -1 when the click selects
+ * nothing.  Arrows and listviews: gt_translate_imsg().
  */
 LONG _gadtools_HandleClick(register struct Gadget *gad __asm("a0"),
                            register LONG relx __asm("d0"),
@@ -493,29 +502,6 @@ LONG _gadtools_HandleClick(register struct Gadget *gad __asm("a0"),
     relx = (LONG)(WORD)relx;
     rely = (LONG)(WORD)rely;
 
-    if (g && (g->role == GT_ROLE_ARROW_DEC || g->role == GT_ROLE_ARROW_INC))
-    {
-        WORD d = (g->role == GT_ROLE_ARROW_DEC) ? -1 : 1;
-        if (data->kind == GT_KIND_LISTVIEW)
-        {
-            data->lv_top += d;
-            gt_lv_clamp_top(data);
-            gt_lv_update_prop(data);
-            return data->lv_top;
-        }
-        if (data->kind == GT_KIND_SCROLLER)
-        {
-            LONG top = data->value + d;
-            if (top > data->max - data->min)
-                top = data->max - data->min;
-            if (top < 0)
-                top = 0;
-            data->value = top;
-            gt_scroller_update_prop(data);
-            return top;
-        }
-        return -1;
-    }
     if (g && g->role == GT_ROLE_MXITEM)
     {
         data->value = g->index;
@@ -527,22 +513,6 @@ LONG _gadtools_HandleClick(register struct Gadget *gad __asm("a0"),
 
     switch (data->kind)
     {
-        case GT_KIND_LISTVIEW:
-        {
-            struct List *list = (struct List *)data->aux;
-            struct Node *n;
-            WORD i = (WORD)(rely / gt_lv_item_height(data)) + data->lv_top, k = 0;
-
-            if (data->lv_readonly || !list || list == (struct List *)~0)
-                return -1;
-            for (n = list->lh_Head; n->ln_Succ; n = n->ln_Succ, k++)
-                if (k == i)
-                {
-                    data->value = i;
-                    return i;
-                }
-            return -1;
-        }
         case GT_KIND_PALETTE:
         {
             WORD cols = data->pal_cols ? data->pal_cols : 1;
@@ -605,6 +575,13 @@ VOID _gadtools_SnapSlider(register struct Gadget *gad __asm("a0"))
         return;
     data->value = _gadtools_PropLevel(gad);
     gt_slider_update_prop(data, (struct PropInfo *)gad->SpecialInfo);
+}
+
+BOOL _gadtools_IsGeneric(register struct Gadget *gad __asm("a0"))
+{
+    struct GTGadgetData *data = gt_get_data(gad);
+
+    return data && data->kind == GT_KIND_GENERIC;
 }
 
 BOOL _gadtools_IsCheckbox(register struct Gadget *gad __asm("a0"))
@@ -1855,6 +1832,8 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
             if (!pi)
                 break;
 
+            data->tell_down = GetTagData(GA_Immediate, FALSE, taglist) != 0;
+            data->tell_up = GetTagData(GA_RelVerify, FALSE, taglist) != 0;
             if (kind == SLIDER_KIND)
             {
                 LONG sl_min = (LONG)GetTagData(GTSL_Min, 0, taglist);
@@ -1950,6 +1929,7 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
                                       data->arrow_inc->Height, 0, 0, fh, FALSE);
                 }
             }
+            data->told = data->value;
             /* the frame gadget with the label */
             pub = gt_member(&b, GT_ROLE_FRAME, 0, GFLG_EXTENDED | GFLG_GADGHNONE | GFLG_GADGIMAGE, 0,
                             L, T, W, H);
@@ -1971,6 +1951,7 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
             struct Gadget *sframe;
 
             data->kind = GT_KIND_LISTVIEW;
+            data->vertical = TRUE;
             data->aux = (APTR)GetTagData(GTLV_Labels, 0, taglist);
             data->lv_top = (WORD)GetTagData(GTLV_Top, 0, taglist);
             data->value = (LONG)GetTagData(GTLV_Selected, (ULONG)~0, taglist);
@@ -1981,7 +1962,7 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
             if (sg == (struct Gadget *)~0)
                 sg = NULL;
             if (sg && (sdata = gt_get_data(sg)) && sdata->kind == GT_KIND_STRING)
-                avail = H - sdata->box_h - 2;
+                avail = H - sdata->box_h;
             else
                 sg = NULL;
             /* line height: the font plus LAYOUTA_Spacing, or GTLV_ItemHeight
@@ -2516,6 +2497,24 @@ static void gt_draw_label_chain(struct RastPort *rp, struct Gadget *gad, WORD gl
     }
 }
 
+/* an arrow of a scroller or listview at x, y of the RastPort */
+static void gt_draw_arrow(struct RastPort *rp, struct GTGadgetData *data, struct Gadget *gad, WORD x, WORD y,
+                          const UWORD *pens)
+{
+    BOOL inc = gad == data->arrow_inc;
+
+    gt_draw_arrow_button(rp, x, y, gad->Width, gad->Height,
+                         data->vertical ? (inc ? DOWNIMAGE : UPIMAGE) : (inc ? RIGHTIMAGE : LEFTIMAGE),
+                         (gad->Flags & GFLG_SELECTED) != 0, pens);
+}
+
+/* without GTLV_ShowSelected the line under the pointer is shown while the
+ * button is down, and none otherwise */
+static BOOL gt_lv_shows_selected(struct GTGadgetData *data)
+{
+    return data->lv_showsel || (data->held == data->main && !data->lv_readonly);
+}
+
 /*
  * Draw a whole GadTools group.  `gad` is any member, (gl, gt) its position
  * in the RastPort; every other member is placed relative to it.
@@ -2536,6 +2535,9 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
 
     if (!data || !rp || !data->main)
         return FALSE;
+    /* what else of a listview changes is drawn by its program (gt_translate_imsg()) */
+    if (!pass && data->kind == GT_KIND_LISTVIEW && gad == data->main)
+        return TRUE;
     if (pass)
     {
         if (data->drawn_pass == g_gt_pass)
@@ -2569,6 +2571,12 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
         gt_draw_prop(rp, gad, (WORD)gl, (WORD)gt, pens);
         if (data->kind == GT_KIND_SLIDER)
             gt_draw_level(rp, data, L, T, pens);
+        goto done;
+    }
+    if (!pass && (gad == data->arrow_dec || gad == data->arrow_inc))
+    {
+        /* pressed or let go */
+        gt_draw_arrow(rp, data, gad, (WORD)gl, (WORD)gt, pens);
         goto done;
     }
 
@@ -2750,15 +2758,18 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
         {
             WORD fw = W, fhh = H;
 
+            if (data->part == GT_DRAW_SCROLL)
+            {
+                gt_draw_prop(rp, mg, mgl, mgt, pens);
+                break;
+            }
             if (data->arrow_dec && data->arrow_inc)
             {
                 struct Gadget *d = data->arrow_dec, *u = data->arrow_inc;
-                BOOL vert = data->vertical;
-                gt_draw_arrow_button(rp, ox + d->LeftEdge, oy + d->TopEdge, d->Width, d->Height,
-                                     vert ? UPIMAGE : LEFTIMAGE, (d->Flags & GFLG_SELECTED) != 0, pens);
-                gt_draw_arrow_button(rp, ox + u->LeftEdge, oy + u->TopEdge, u->Width, u->Height,
-                                     vert ? DOWNIMAGE : RIGHTIMAGE, (u->Flags & GFLG_SELECTED) != 0, pens);
-                if (vert)
+
+                gt_draw_arrow(rp, data, d, ox + d->LeftEdge, oy + d->TopEdge, pens);
+                gt_draw_arrow(rp, data, u, ox + u->LeftEdge, oy + u->TopEdge, pens);
+                if (data->vertical)
                     fhh = H - 2 * data->arrows;
                 else
                     fw = W - 2 * data->arrows;
@@ -2782,9 +2793,8 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
 
             /* read-only lists sit in a recessed frame (AmigaOS 3.1) */
             WORD ih = gt_lv_item_height(data);
-            BOOL scrolled = data->lv_scrolled;
 
-            if (!scrolled)
+            if (data->part == GT_DRAW_ALL)
                 lxa_draw_frame(rp, FRAME_BUTTON, data->lv_readonly, L, T, lw, H, IDS_NORMAL, TRUE, pens);
             lines = mg->Height / ih;
             SetAPen(rp, pens[BACKGROUNDPEN]);
@@ -2794,7 +2804,7 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
                 n = n->ln_Succ;
             for (i = 0, y = mgt; n && n->ln_Succ && i < lines; i++, y += ih, n = n->ln_Succ)
             {
-                BOOL sel = data->lv_showsel && (data->lv_top + i == data->value);
+                BOOL sel = gt_lv_shows_selected(data) && (data->lv_top + i == data->value);
                 if (sel)
                 {
                     SetAPen(rp, pens[FILLPEN]);
@@ -2810,7 +2820,9 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
                                  sel ? pens[FILLTEXTPEN] : pens[TEXTPEN], -1);
                 }
             }
-            if (scrolled)
+            if (data->part == GT_DRAW_SCROLL && data->lv_prop)
+                gt_draw_prop(rp, data->lv_prop, ox + data->lv_prop->LeftEdge, oy + data->lv_prop->TopEdge, pens);
+            if (data->part != GT_DRAW_ALL)
                 break;
             /* scroller with arrows */
             if (data->lv_prop && data->arrow_dec && data->arrow_inc)
@@ -2819,10 +2831,8 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
                 lxa_draw_frame(rp, FRAME_BUTTON, FALSE, L + lw, T, sw, H - 2 * data->arrows,
                                IDS_NORMAL, TRUE, pens);
                 gt_draw_prop(rp, p, ox + p->LeftEdge, oy + p->TopEdge, pens);
-                gt_draw_arrow_button(rp, ox + d->LeftEdge, oy + d->TopEdge, d->Width, d->Height, UPIMAGE,
-                                     (d->Flags & GFLG_SELECTED) != 0, pens);
-                gt_draw_arrow_button(rp, ox + u->LeftEdge, oy + u->TopEdge, u->Width, u->Height, DOWNIMAGE,
-                                     (u->Flags & GFLG_SELECTED) != 0, pens);
+                gt_draw_arrow(rp, data, d, ox + d->LeftEdge, oy + d->TopEdge, pens);
+                gt_draw_arrow(rp, data, u, ox + u->LeftEdge, oy + u->TopEdge, pens);
             }
             if (data->label_gad)
                 gt_draw_label_chain(rp, data->label_gad, ox + data->label_gad->LeftEdge,
@@ -3015,6 +3025,30 @@ void _gadtools_FreeGadgets ( register struct GadToolsBase *GadToolsBase __asm("a
     }
 }
 
+void _gadtools_GT_SetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase __asm("a6"),
+                                    register struct Gadget *gad __asm("a0"),
+                                    register struct Window *win __asm("a1"),
+                                    register struct Requester *req __asm("a2"),
+                                    register struct TagItem *taglist __asm("a3") );
+
+/* the selected line's text goes to the string gadget of GTLV_ShowSelected */
+static void gt_lv_show_string(struct GTGadgetData *data, struct Window *win, struct Requester *req)
+{
+    struct List *list = (struct List *)data->aux;
+    struct Node *n = list && list != (struct List *)~0 && data->value >= 0 ? list->lh_Head : NULL;
+    struct TagItem tags[2];
+    LONG i;
+
+    if (!data->lv_string)
+        return;
+    for (i = 0; n && n->ln_Succ && i < data->value; i++)
+        n = n->ln_Succ;
+    tags[0].ti_Tag = GTST_String;
+    tags[0].ti_Data = n && n->ln_Succ ? (ULONG)n->ln_Name : 0;
+    tags[1].ti_Tag = TAG_END;
+    _gadtools_GT_SetGadgetAttrsA(NULL, data->lv_string, win, req, tags);
+}
+
 /* GT_SetGadgetAttrsA - Set gadget attributes */
 void _gadtools_GT_SetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase __asm("a6"),
                                     register struct Gadget *gad __asm("a0"),
@@ -3117,7 +3151,7 @@ void _gadtools_GT_SetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase _
                     level = data->max;
                 if (level < data->min)
                     level = data->min;
-                data->value = level;
+                data->value = data->told = level;
                 gt_slider_update_prop(data, pi);
                 _gadtools_UpdateSliderLevelDisplay(gad, level);
                 needs_refresh = TRUE;
@@ -3149,7 +3183,7 @@ void _gadtools_GT_SetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase _
             {
                 UWORD pot, body;
 
-                data->value = sc_top;
+                data->value = data->told = sc_top;
                 gt_scroller_values(sc_top, sc_total, sc_visible, &pot, &body);
 
                 if (pi->Flags & FREEVERT)
@@ -3224,6 +3258,7 @@ void _gadtools_GT_SetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase _
                     data->value = (LONG)tag->ti_Data;
                     if (data->value > last && last >= 0)
                         data->value = last;
+                    gt_lv_show_string(data, win, req);
                     needs_refresh = TRUE;
                 }
                 tag = gt_find_tagitem(GTLV_MakeVisible, taglist);
@@ -3232,6 +3267,9 @@ void _gadtools_GT_SetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase _
                     gt_lv_make_visible(data, (LONG)tag->ti_Data);
                     needs_refresh = TRUE;
                 }
+                /* nothing changes while the program has the list for itself */
+                if (data->aux == (APTR)~0)
+                    needs_refresh = FALSE;
                 if (needs_refresh)
                 {
                     gt_lv_clamp_top(data);
@@ -4148,55 +4186,245 @@ static struct GTIMsgCopy *gt_imsg_copy(struct IntuiMessage *imsg)
 }
 
 /*
- * Messages of the auxiliary gadgets of a GadTools group are translated to
- * the gadget CreateGadget() returned (AmigaOS 3.1 hands the application
- * only that one): listview scrolling is consumed, scroller arrows report
- * the new Top, palettes and listviews their selection.
- * Returns FALSE when GadTools consumed the message.
+ * What a GadTools gadget does while the select button is down on it is done by
+ * its program, in GT_GetIMsg() or GT_FilterIMsg(), and by the messages alone
+ * (AmigaOS 3.1, probes gadtools/arrow*, list*; a program that uses GetMsg() sees
+ * none of it):
+ *
+ * - An arrow moves by one when it is pressed, and by one with every IntuiTick
+ *   from the fifth on while the pointer is on it.  The program gets none of these
+ *   ticks; one that moved a scroller becomes an IDCMP_MOUSEMOVE with the new Top.
+ * - The line under the pointer is the selected one of a listview; above and below
+ *   the list each tick, and the release, scrolls by one.  The program gets
+ *   nothing before IDCMP_GADGETUP, also when the button is released elsewhere.
+ * - Messages of the gadgets of a group come from the one that CreateGadget()
+ *   returned.  GA_Immediate and GA_RelVerify of a slider or scroller say whether
+ *   the program gets IDCMP_GADGETDOWN and GADGETUP; if not, a press that changes
+ *   the level is an IDCMP_MOUSEMOVE.  Listviews and palettes send GADGETUP only.
  */
+#define GT_HELD_TICKS   4       /* these pass before an arrow repeats */
+
+/* the group whose gadget is held in the window; not in a requester, as on 3.1 */
+static struct GTGadgetData *gt_held(struct Window *win)
+{
+    struct GTGadgetData *data = NULL;
+    struct Gadget *g;
+
+    Forbid();
+    for (g = win ? win->FirstGadget : NULL; g; g = g->NextGadget)
+        if ((data = gt_get_data(g)) != NULL && data->held)
+            break;
+    Permit();
+    return g ? data : NULL;
+}
+
+static void gt_redraw(struct GTGadgetData *data, struct Window *win, UBYTE part)
+{
+    if (!win)
+        return;
+    data->part = part;
+    RefreshGList(data->pub, win, NULL, 1);
+    data->part = GT_DRAW_ALL;
+}
+
+/* the held arrow moves by one, if there is room */
+static BOOL gt_arrow_step(struct GTGadgetData *data, struct Window *win)
+{
+    WORD d = data->held == data->arrow_dec ? -1 : 1, lv_top = data->lv_top;
+    LONG top = data->value + d;
+
+    if (data->kind == GT_KIND_LISTVIEW)
+    {
+        if (data->aux == (APTR)~0)
+            return FALSE;
+        data->lv_top += d;
+        gt_lv_clamp_top(data);
+        if (data->lv_top == lv_top)
+            return FALSE;
+        gt_lv_update_prop(data);
+    }
+    else
+    {
+        if (top > data->max - data->min)
+            top = data->max - data->min;
+        if (top < 0)
+            top = 0;
+        if (top == data->value)
+            return FALSE;
+        data->value = top;
+        gt_scroller_update_prop(data);
+    }
+    gt_redraw(data, win, GT_DRAW_SCROLL);
+    return TRUE;
+}
+
+/* the held list area follows the pointer, which counts where it is now (not where
+ * it was at the time of the message); scroll: also when it is above or below */
+static void gt_lv_follow(struct GTGadgetData *data, struct Window *win, BOOL scroll)
+{
+    LONG count = gt_list_count((struct List *)data->aux), old = data->value, item;
+    WORD top = data->lv_top, vis = gt_lv_visible(data), y;
+
+    if (!count || !vis || !win)
+        return;
+    y = win->MouseY - data->main->TopEdge - (win->Flags & WFLG_GIMMEZEROZERO ? win->BorderTop : 0);
+    if (y >= 0 && y < data->main->Height)
+        item = top + y / gt_lv_item_height(data);
+    else if (!scroll)
+        return;
+    else
+    {
+        data->lv_top += y < 0 ? -1 : 1;
+        gt_lv_clamp_top(data);
+        item = data->lv_top + (y < 0 ? 0 : vis - 1);
+    }
+    if (item >= count)
+        item = count - 1;
+    if (!data->lv_readonly)
+        data->value = item;
+    if (data->lv_top != top)
+        gt_lv_update_prop(data);
+    else if (data->value == old)
+        return;
+    gt_redraw(data, win, data->lv_top != top ? GT_DRAW_SCROLL : GT_DRAW_LINES);
+    if (data->value != old)
+        gt_lv_show_string(data, win, NULL);
+}
+
+/* the button is released: TRUE if a line was selected */
+static BOOL gt_lv_release(struct GTGadgetData *data, struct Window *win, struct IntuiMessage *m)
+{
+    gt_lv_follow(data, win, TRUE);
+    data->held = NULL;
+    if (data->lv_readonly || !gt_list_count((struct List *)data->aux))
+        return FALSE;
+    m->Class = IDCMP_GADGETUP;
+    m->Code = (UWORD)data->value;
+    m->IAddress = (APTR)data->pub;
+    if (!data->lv_showsel)
+    {
+        data->value = ~0;
+        gt_redraw(data, win, GT_DRAW_LINES);
+    }
+    return TRUE;
+}
+
+/* a message of one of the gadgets of the group; FALSE: the program does not get it */
+static BOOL gt_gadget_imsg(struct GTGadgetData *data, struct Gadget *g, struct IntuiMessage *m)
+{
+    BOOL arrow = g == data->arrow_dec || g == data->arrow_inc;
+    BOOL down = m->Class == IDCMP_GADGETDOWN, up = m->Class == IDCMP_GADGETUP, news;
+    struct Window *win = m->IDCMPWindow;
+
+    if (arrow || (data->kind == GT_KIND_LISTVIEW && g == data->main))
+    {
+        if (down)
+        {
+            data->held = g;
+            data->held_ticks = 0;
+        }
+        if (down && arrow)
+            gt_arrow_step(data, win);
+        else if (down)
+        {
+            if (!data->lv_showsel)
+                data->value = ~0;
+            gt_lv_follow(data, win, TRUE);
+        }
+        else if (up && !arrow)
+            return gt_lv_release(data, win, m);
+        else if (up)
+            data->held = NULL;
+    }
+    else if (data->kind == GT_KIND_LISTVIEW && data->lv_prop && data->lv_prop->SpecialInfo)
+    {
+        WORD top = data->lv_top;
+
+        data->lv_top = (WORD)_gadtools_PropLevel(data->lv_prop);
+        gt_lv_clamp_top(data);
+        if (data->lv_top != top)
+            gt_redraw(data, win, GT_DRAW_LINES);
+    }
+
+    switch (data->kind)
+    {
+        case GT_KIND_LISTVIEW:
+            return FALSE;       /* scrolling it is GadTools' business */
+        case GT_KIND_PALETTE:
+            m->Code = (UWORD)data->value;
+            if (down)
+                return FALSE;
+            break;
+        case GT_KIND_SCROLLER:
+            if (!arrow && data->main->SpecialInfo)
+                data->value = _gadtools_PropLevel(data->main);
+            m->Code = (UWORD)data->value;
+            /* fall through */
+        case GT_KIND_SLIDER:
+            if (data->kind == GT_KIND_SLIDER && data->main->SpecialInfo)
+                m->Code = (UWORD)_gadtools_PropLevel(data->main);
+            news = (WORD)m->Code != (WORD)data->told;
+            data->told = (WORD)m->Code;
+            if (up ? !data->tell_up : !news && !(down && data->tell_down))
+                return FALSE;
+            if (down && !data->tell_down)
+                m->Class = IDCMP_MOUSEMOVE;
+            break;
+    }
+    m->IAddress = (APTR)data->pub;
+    return TRUE;
+}
+
+/* FALSE: GadTools consumed the message */
 static BOOL gt_translate_imsg(struct IntuiMessage *m)
 {
-    struct Gadget *g;
-    struct GTGadgetData *data;
-    UWORD role;
+    struct Window *win = m->IDCMPWindow;
+    struct GTGadgetData *held, *data = NULL;
+    BOOL area;
 
-    if (!(m->Class & (IDCMP_GADGETUP | IDCMP_GADGETDOWN | IDCMP_MOUSEMOVE)) || !m->IAddress)
+    if (!(m->Class & (IDCMP_GADGETUP | IDCMP_GADGETDOWN | IDCMP_MOUSEMOVE | IDCMP_MOUSEBUTTONS |
+                      IDCMP_INTUITICKS)))
         return TRUE;
-    g = (struct Gadget *)m->IAddress;
-    if (m->Class == IDCMP_MOUSEMOVE && m->IDCMPWindow && (APTR)g == (APTR)m->IDCMPWindow)
+    held = gt_held(win);
+    if ((m->Class & (IDCMP_GADGETUP | IDCMP_GADGETDOWN | IDCMP_MOUSEMOVE)) && m->IAddress != (APTR)win)
+        data = gt_get_data((struct Gadget *)m->IAddress);
+    if (m->Class == IDCMP_GADGETDOWN && held)
+        held->held = NULL;      /* nothing has told of its release */
+    if (data && data->pub)
+        return gt_gadget_imsg(data, (struct Gadget *)m->IAddress, m);
+    if (!held)
         return TRUE;
-    data = gt_get_data(g);
-    if (!data || !data->pub)
-        return TRUE;
-    role = gt_gad(g) ? gt_gad(g)->role : GT_ROLE_MAIN;
 
-    if (data->kind == GT_KIND_LISTVIEW && role != GT_ROLE_MAIN)
+    area = held->held == held->main;
+    switch (m->Class)
     {
-        if (role == GT_ROLE_LVPROP && data->lv_prop && data->lv_prop->SpecialInfo)
-        {
-            WORD top = data->lv_top;
-
-            data->lv_top = (WORD)_gadtools_PropLevel(data->lv_prop);
-            gt_lv_clamp_top(data);
-            if (m->IDCMPWindow && data->lv_top != top)
+        case IDCMP_MOUSEMOVE:
+            if (area)
+                gt_lv_follow(held, win, FALSE);
+            return !area;
+        case IDCMP_MOUSEBUTTONS:
+            if (m->Code != SELECTUP)
+                return TRUE;
+            if (area)
+                return gt_lv_release(held, win, m);
+            held->held = NULL;
+            return TRUE;
+        case IDCMP_INTUITICKS:
+            if (area)
+                gt_lv_follow(held, win, TRUE);
+            else if (held->held_ticks < GT_HELD_TICKS)
+                held->held_ticks++;
+            else if ((held->held->Flags & GFLG_SELECTED) && gt_arrow_step(held, win) &&
+                     held->kind == GT_KIND_SCROLLER)
             {
-                data->lv_scrolled = TRUE;
-                RefreshGList(data->pub, m->IDCMPWindow, NULL, 1);
-                data->lv_scrolled = FALSE;
+                held->told = held->value;
+                m->Class = IDCMP_MOUSEMOVE;
+                m->Code = (UWORD)held->value;
+                m->IAddress = (APTR)held->pub;
+                return TRUE;
             }
-        }
-        return FALSE;   /* scrolling a listview is GadTools' business */
+            return FALSE;
     }
-    if (data->kind == GT_KIND_SCROLLER)
-    {
-        if (role == GT_ROLE_MAIN && data->main->SpecialInfo)
-            data->value = _gadtools_PropLevel(data->main);
-        m->Code = (UWORD)data->value;
-    }
-    else if (data->kind == GT_KIND_PALETTE ||
-             (data->kind == GT_KIND_LISTVIEW && m->Class == IDCMP_GADGETUP))
-        m->Code = (UWORD)data->value;
-    m->IAddress = (APTR)data->pub;
     return TRUE;
 }
 
@@ -4319,8 +4547,6 @@ void _gadtools_GT_EndRefresh ( register struct GadToolsBase *GadToolsBase __asm(
 struct IntuiMessage * _gadtools_GT_FilterIMsg ( register struct GadToolsBase *GadToolsBase __asm("a6"),
                                                 register struct IntuiMessage *imsg __asm("a1") )
 {
-    LXA_UNIMPLEMENTED("gadtools", "GT_FilterIMsg", "partial: hands out a private copy but never consumes GadTools-internal gadget events (Phase 256)");
-
     DPRINTF (LOG_DEBUG, "_gadtools: GT_FilterIMsg() imsg=0x%08lx\n", (ULONG)imsg);
     return gt_filter_imsg(imsg);
 }
@@ -4525,7 +4751,7 @@ static BOOL gt_get_attr(struct Gadget *gad, struct GTGadgetData *data, Tag tag, 
     GT_ATTR(GT_KIND_CYCLE, GTCY_Labels, data->aux)
     GT_ATTR(GT_KIND_LISTVIEW, GTLV_Top, data->lv_top)
     GT_ATTR(GT_KIND_LISTVIEW, GTLV_Labels, data->aux)
-    GT_ATTR(GT_KIND_LISTVIEW, GTLV_Selected, data->lv_showsel ? data->value : ~0L)
+    GT_ATTR(GT_KIND_LISTVIEW, GTLV_Selected, gt_lv_shows_selected(data) ? data->value : ~0L)
     GT_ATTR(GT_KIND_MX, GTMX_Active, data->value)
     GT_ATTR(GT_KIND_NUMBER, GTNM_Number, data->value)
     GT_ATTR(GT_KIND_PALETTE, GTPA_Color, data->value)

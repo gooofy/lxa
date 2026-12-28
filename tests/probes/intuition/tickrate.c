@@ -8,20 +8,6 @@
  */
 #include "tickprobe.h"
 
-static void write_event(UBYTE class, UWORD code, UWORD qual)
-{
-    static struct InputEvent ie;
-
-    memset(&ie, 0, sizeof(ie));
-    ie.ie_Class = class;
-    ie.ie_Code = code;
-    ie.ie_Qualifier = qual;
-    inp->io_Command = IND_WRITEEVENT;
-    inp->io_Data = (APTR)&ie;
-    inp->io_Length = sizeof(ie);
-    DoIO((struct IORequest *)inp);
-}
-
 int main(void)
 {
     static const WORD lates[] = { 2, 4, 8, 14 };
@@ -78,7 +64,9 @@ int main(void)
     show("a handler takes three events", 6);
     begin();
     write_event(IECLASS_TIMER, 0, 0);
-    pass(12, 0);
+    while (nev < 4)
+        pass(1, 0);
+    pass(2, 0);
     write_event(IECLASS_TIMER, 0, 0);
     pass(14, 0);
     show("two events written", 6);
@@ -95,7 +83,8 @@ int main(void)
     }
     begin();
     Forbid();
-    burn(7);
+    while (now() - (LONG)((ev[0].time.tv_secs % 10000) * 1000 + ev[0].time.tv_micro / 1000) < 9 * 20 + 4)
+        ;
     Permit();
     pass(20, 0);
     show("9 frames without multitasking", 3);
