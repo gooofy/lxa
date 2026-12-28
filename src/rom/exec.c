@@ -1874,31 +1874,6 @@ void _exec_Cause ( register struct ExecBase * SysBase __asm("a6"),
     exec_finish_interrupt_dispatch(saved_interrupt);
 }
 
-#ifdef ENABLE_DEBUG
-
-static void _exec_dump_memh (struct MemHeader * freeList)
-{
-    struct MemChunk *p1 = (struct MemChunk *)&freeList->mh_First;
-    struct MemChunk *p2 = p1->mc_Next;
-
-    while (p2)
-    {
-        DPRINTF (LOG_DEBUG, "       MEMH chunk at 0x%08lx-0x%08lx is %8d bytes, next=0x%08lx\n",
-                (ULONG)p2, (ULONG)p2+p2->mc_Bytes, p2->mc_Bytes, (ULONG)p2->mc_Next);
-        p1 = p2;
-        assert (p1 != p1->mc_Next);
-        p2 = p1->mc_Next;
-    }
-}
-
-#else
-
-static inline void _exec_dump_memh (struct MemHeader * freeList)
-{
-}
-
-#endif
-
 APTR _exec_Allocate ( register struct ExecBase * SysBase __asm("a6"),
                       register struct MemHeader * freeList  __asm("a0"),
                       register ULONG ___byteSize  __asm("d0"))
@@ -1921,8 +1896,6 @@ APTR _exec_Allocate ( register struct ExecBase * SysBase __asm("a6"),
     DPRINTF (LOG_DEBUG, "       freeList->mh_Free=%ld\n", freeList->mh_Free);
     if (freeList->mh_Free < byteSize)
         return NULL;
-
-    _exec_dump_memh (freeList);
 
     struct MemChunk *mc_prev = (struct MemChunk *)&freeList->mh_First;
     struct MemChunk *mc_cur  = mc_prev->mc_Next;
@@ -1967,8 +1940,6 @@ APTR _exec_Allocate ( register struct ExecBase * SysBase __asm("a6"),
         DPRINTF (LOG_DEBUG, "       no chunk found.\n");
     }
 
-    _exec_dump_memh (freeList);
-
     return mc_cur;
 }
 
@@ -1981,8 +1952,6 @@ void _exec_Deallocate ( register struct ExecBase  *SysBase     __asm("a6"),
 
     if(!byteSize || !memoryBlock)
         return;
-
-    _exec_dump_memh (freeList);
 
     // alignment - must match Allocate (8 bytes for AmigaOS compatibility)
 
@@ -2084,8 +2053,6 @@ void _exec_Deallocate ( register struct ExecBase  *SysBase     __asm("a6"),
     pCurStart->mc_Next   = pNext;
     pCurStart->mc_Bytes  = (UBYTE *)pCurEnd - (UBYTE *)pCurStart;
     freeList->mh_Free  += byteSize;
-
-    _exec_dump_memh (freeList);
 }
 
 static APTR exec_alloc_from_memlist (struct ExecBase *SysBase, ULONG byteSize, ULONG requirements)
