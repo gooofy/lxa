@@ -1,17 +1,22 @@
 """Amiga programs go on while the host does not take lxa's pictures, because the
-compositor or the X server is busy: here it is stopped (SIGSTOP), so nothing
-depends on how fast the machine is.  The real lxa on private displays, as in
-test_clipboard."""
+compositor or the X server is busy: here it is stopped (SIGSTOP) or a long way
+off, so nothing depends on how fast the machine is.  The real lxa on private
+displays, as in test_clipboard."""
 
 import os
 import pty
+import queue
 import select
 import shutil
 import signal
+import socket
 import subprocess
+import sys
+import threading
 import time
 import unittest
 
+import guard
 import test_clipboard as clip
 
 TOOL = os.path.join(clip.BUILD, "target", "samples", "Samples", "Tests", "Cli", "clitool")
@@ -20,34 +25,22 @@ BLUE = bytes((102, 136, 187))           # pen 3 of the Workbench
 FRAMES = [str(n) for n in range(10, 101, 10)]
 
 
-def processes_below(pid):
-    """the processes that this one has started, and theirs: name -> pid"""
-    found = {}
-    for child in subprocess.run(["pgrep", "-P", str(pid)], capture_output=True, text=True).stdout.split():
-        with open("/proc/%s/comm" % child) as f:
-            found[f.read().strip()] = int(child)
-        found.update(processes_below(child))
-    return found
-
-
 class Stopped:
     """the tests; the classes below say on which display"""
 
     stopped = None                      # the name of the process
 
-    def start(self, *options):
+    def start(self, *options, deed="moving"):
         shutil.copy(TOOL, self.dir)
         self.terminal, inside = pty.openpty()       # so each line comes at once
         self.addCleanup(os.close, self.terminal)
-        self.lxa = subprocess.Popen([clip.LXA, *options, "clitool", "moving"], cwd=self.dir, stdin=subprocess.DEVNULL,
+        self.lxa = subprocess.Popen([clip.LXA, *options, "clitool", deed], cwd=self.dir, stdin=subprocess.DEVNULL,
                                     env={**self.env, **self.shown, "LXA_CLIPBOARD": "0"}, stdout=inside)
         os.close(inside)
-        self.addCleanup(self.lxa.wait)
-        self.addCleanup(self.lxa.kill)
+        self.ends(self.lxa)
         self.unread = ""
         self.assertEqual(self.lines_to("ready"), [])
         time.sleep(1)                   # for what comes with a new window
-        self.host_pid = processes_below(os.getpid())[self.stopped]
 
     def lines_to(self, last):
         """what the program prints before this line"""
@@ -58,13 +51,23 @@ class Stopped:
         lines, self.unread = self.unread.split(last + "\n", 1)
         return lines.split()
 
+    def lxa_ends(self):
+        self.lxa.send_signal(signal.SIGINT)
+        self.assertIsNone(self.wait_for(self.lxa))
+        self.assertEqual(self.lxa.returncode, 0)
+
     def stop(self):
+        self.host_pid = next(p for p in guard.family(os.getpid()) if guard.name(p) == self.stopped)
+        guard.watch(self.host_pid)
         self.addCleanup(os.kill, self.host_pid, signal.SIGCONT)
         os.kill(self.host_pid, signal.SIGSTOP)
 
+    def screen(self):
+        return subprocess.run(["import", "-silent", "-window", "root", "-depth", "8", "rgb:-"],
+                              env={**self.env, "DISPLAY": self.display}, capture_output=True, check=True, timeout=20).stdout
+
     def shows_the_last_picture(self):
-        screen = subprocess.run(["import", "-silent", "-window", "root", "-depth", "8", "rgb:-"],
-                                env={**self.env, "DISPLAY": self.display}, capture_output=True, check=True, timeout=20).stdout
+        screen = self.screen()
         return sum(screen[i:i + 3] == BLUE for i in range(0, len(screen), 3)) > 10000
 
     def goes_on(self, *options, moves_before=False):
@@ -80,15 +83,14 @@ class Stopped:
             self.assertEqual(self.lines_to("last"), FRAMES)
         os.kill(self.host_pid, signal.SIGCONT)
         self.until(True, self.shows_the_last_picture, 20)
-        self.lxa.send_signal(signal.SIGINT)
-        self.assertEqual(self.lxa.wait(20), 0)
+        self.lxa_ends()
 
     def test_screen(self):
         self.goes_on("--screen")
 
 
 @unittest.skipUnless(READY, "lxa is not built")
-@unittest.skipUnless(all(map(shutil.which, ("Xvfb", "import", "pgrep"))), "needs Xvfb, ImageMagick's import and pgrep")
+@unittest.skipUnless(all(map(shutil.which, ("Xvfb", "import"))), "needs Xvfb and ImageMagick's import")
 class X11Test(Stopped, clip.Base):
     """Only between two pictures: a server that stops while one is on its way
     still holds lxa up.  So not with --rootless, which shows its windows with
@@ -98,8 +100,7 @@ class X11Test(Stopped, clip.Base):
 
 
 @unittest.skipUnless(READY, "lxa is not built")
-@unittest.skipUnless(all(map(shutil.which, ("Xvfb", "niri", "import", "pgrep"))),
-                     "needs Xvfb, niri, ImageMagick's import and pgrep")
+@unittest.skipUnless(all(map(shutil.which, ("Xvfb", "niri", "import"))), "needs Xvfb, niri and ImageMagick's import")
 class WaylandTest(Stopped, clip.NiriBase):
     stopped = "niri"
 
@@ -118,6 +119,112 @@ class XwaylandTest(X11Test, clip.NiriBase):
 
     driver = "x11"
     stopped = "Xwayland"
+
+
+
+class Detour(threading.Thread):
+    """a way to the X server `display` that takes some time in both directions"""
+
+    def __init__(self, display, delay):
+        super().__init__(daemon=True)
+        self.server = "/tmp/.X11-unix/X" + display[1:]
+        self.delay = delay
+        self.listener = socket.socket()
+        for n in range(200, 1000):
+            try:
+                self.listener.bind(("127.0.0.1", 6000 + n))
+                break
+            except OSError:
+                pass
+        self.listener.listen()
+        self.display = "127.0.0.1:%d" % n
+        self.start()
+
+    def run(self):
+        while True:
+            try:
+                client = self.listener.accept()[0]
+            except OSError:             # closed
+                return
+            client.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            server = socket.socket(socket.AF_UNIX)
+            server.connect(self.server)
+            for ends in ((client, server), (server, client)):
+                on_the_way = queue.SimpleQueue()
+                threading.Thread(target=self.take, args=(ends[0], on_the_way), daemon=True).start()
+                threading.Thread(target=self.bring, args=(on_the_way, ends[1]), daemon=True).start()
+
+    def take(self, source, on_the_way):
+        data = True
+        while data:
+            try:
+                data = source.recv(1 << 20)
+            except OSError:
+                data = b""
+            on_the_way.put((time.monotonic() + self.delay, data))
+
+    def bring(self, on_the_way, target):
+        data = True
+        while data:
+            due, data = on_the_way.get()
+            time.sleep(max(0, due - time.monotonic()))
+            try:
+                target.sendall(data) if data else target.shutdown(socket.SHUT_WR)
+            except OSError:
+                return
+
+
+class SlowServerTest(X11Test):
+    """An answer takes 18 ms: longer than lxa waits, shorter than a frame.  With
+    test_screen() the last one is old when the server stops."""
+
+    def start_display(self):
+        super().start_display()
+        way = Detour(self.display, 0.009)
+        self.addCleanup(way.listener.close)
+        self.shown = {"DISPLAY": way.display}
+
+    def look(self):
+        """What the two windows show.  The host's window of an Amiga window
+        begins at the top of the screen, so the lower one is behind the upper."""
+        screen = self.screen()
+        width = len(screen) // 3 // 600
+        return [screen[(y * width + 100) * 3:][:3] for y in (45, 165)]
+
+    def test_every_window_gets_its_pictures(self):
+        self.start("--rootless", deed="moving2")
+        seen = self.look()
+        changes = [0, 0]
+        end = time.monotonic() + 60
+        while max(changes) < 40 and time.monotonic() < end:
+            now = self.look()
+            changes = [n + (a != b) for n, a, b in zip(changes, seen, now)]
+            seen = now
+        self.assertGreaterEqual(min(changes), 15, changes)
+        self.lxa_ends()
+
+
+@unittest.skipUnless(READY, "lxa is not built")
+@unittest.skipUnless(shutil.which("Xvfb"), "needs Xvfb")
+class AbandonedTest(clip.Base):
+    def test_nothing_stays(self):
+        """when the test's Python is killed while the server is stopped"""
+        run = ("import os, time, unittest, guard, test_present\n"
+               "class Test(test_present.X11Test):\n"
+               "    def test_screen(self):\n"
+               "        self.start('--screen')\n"
+               "        self.stop()\n"
+               "        print(self.home, self.dir, self.host_pid, self.lxa.pid, flush=True)\n"
+               "        time.sleep(1000)\n"
+               "unittest.main(argv=['', 'Test.test_screen'])\n")
+        python = subprocess.Popen([sys.executable, "-c", run], cwd=os.path.dirname(os.path.abspath(__file__)),
+                                  env={**self.env, "LXA_BUILD": clip.BUILD}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
+        self.ends(python)
+        self.assertTrue(select.select([python.stdout], [], [], 60)[0])
+        home, folder, server, lxa = python.stdout.readline().decode().split()
+        self.assertEqual(guard.stat(int(server))[0], "T")
+        python.kill()
+        self.until([], lambda: [p for p in (home, folder, "/proc/" + server, "/proc/" + lxa) if os.path.exists(p)], 20)
 
 
 if __name__ == "__main__":

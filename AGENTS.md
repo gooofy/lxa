@@ -335,6 +335,8 @@ does so without vsync, too. Ask `hostpace_ready()` before the first drawing call
 of a picture, call `hostpace_shown()` after `SDL_RenderPresent()`, and keep what
 is needed to show a left-out picture later. Reproduce such waits by stopping a
 private compositor (SIGSTOP), not by load (`tests/cli/test_present.py`).
+Tests in `tests/cli` register what they start with `Base.ends()` (`guard.py`):
+nothing outlives the test's Python, and no cleanup waits without a limit.
 
 ### 6.11 GfxBase Initialization Requirements
 

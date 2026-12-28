@@ -15,6 +15,8 @@ import tempfile
 import time
 import unittest
 
+import guard
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BUILD = os.path.abspath(os.environ.get("LXA_BUILD", os.path.join(ROOT, "build")))
 LXA = os.path.join(BUILD, "host", "bin", "lxa")
@@ -41,6 +43,7 @@ class Base(unittest.TestCase):
     def setUpClass(cls):
         cls.home = tempfile.mkdtemp(prefix="test-clip-home-")
         cls.addClassCleanup(shutil.rmtree, cls.home)
+        guard.watch(cls.home)
         cls.env = {k: v for k, v in os.environ.items()
                    if not k.startswith(("LXA_", "SDL_")) and k not in ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY")}
         cls.env.update(HOME=cls.home, LXA_AUDIO="0", LXA_WORKBENCH="640x256x4", SDL_VIDEODRIVER="x11")
@@ -50,9 +53,36 @@ class Base(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp(prefix="test-clip-")
         self.addCleanup(shutil.rmtree, self.dir)
+        guard.watch(self.dir)
         shutil.copy(TOOL, self.dir)
         self.start_display()
         self.jobs = []
+
+    def ends(self, process, end=None):
+        """At the end of the test the process gets a signal and has 20 s to end.
+        One that does not is described on stderr and killed; the test does not
+        fail for that."""
+        guard.watch(process.pid)
+
+        def cleanup():
+            if process.poll() is None:
+                (end or process.kill)()
+            self.wait_for(process)
+            for f in (process.stdin, process.stdout, process.stderr):
+                if f:
+                    f.close()
+        self.addCleanup(cleanup)
+
+    def wait_for(self, process, seconds=20):
+        """None, or what the process was doing instead of ending; then it is killed"""
+        try:
+            process.wait(seconds)
+        except subprocess.TimeoutExpired:
+            text = "%s: %s did not end within %d s:\n%s" % (self.id(), process.args[0], seconds, guard.describe(process.pid))
+            print(text, file=sys.stderr, flush=True)
+            guard.kill(process.pid)
+            process.wait(20)
+            return text
 
     def start_display(self):
         """an X server nobody else uses"""
@@ -60,8 +90,7 @@ class Base(unittest.TestCase):
         server = subprocess.Popen(["Xvfb", "-displayfd", str(inp), "-noreset", "-nolisten", "tcp", "-screen", "0", "800x600x24"],
                                   env=self.env, pass_fds=[inp], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                   stderr=subprocess.DEVNULL)
-        self.addCleanup(server.wait)
-        self.addCleanup(server.terminate)
+        self.ends(server, server.terminate)
         os.close(inp)
         with os.fdopen(out) as f:
             display = ":" + f.readline().strip()
@@ -79,12 +108,11 @@ class Base(unittest.TestCase):
     def copy(self, text, *options):
         """on the host; waits until lxa may know"""
         p = self.xclip("-quiet", "-i", *options, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        self.addCleanup(p.wait)
-        self.addCleanup(p.kill)
+        self.ends(p)
         p.stdin.write(text.encode() if isinstance(text, str) else text)
         p.stdin.close()
         end = time.monotonic() + 10
-        while self.xclip("-o", "-target", "TARGETS", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).wait():
+        while self.xclip("-o", "-target", "TARGETS", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).wait(20):
             self.assertLess(time.monotonic(), end)
         time.sleep(0.3)
         return p
@@ -98,8 +126,7 @@ class Base(unittest.TestCase):
         script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gtk_owner.py")
         p = subprocess.Popen([sys.executable, script], env={**self.env, "DISPLAY": self.display, "GDK_BACKEND": "x11"},
                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0)
-        self.addCleanup(p.communicate)
-        self.addCleanup(p.kill)
+        self.ends(p)
 
         def command(line):
             p.stdin.write(line.encode() + b"\n")
@@ -113,8 +140,7 @@ class Base(unittest.TestCase):
         self.lxa = subprocess.Popen([LXA, *options, "cliptool"], cwd=self.dir, bufsize=0,
                                     env={**self.env, **self.shown, **env}, stdin=subprocess.PIPE,
                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        self.addCleanup(self.lxa.communicate)
-        self.addCleanup(self.lxa.kill)
+        self.ends(self.lxa)
 
     def ask(self, *command):
         line = " ".join(c.hex() if isinstance(c, bytes) else str(c) for c in command)
@@ -128,13 +154,20 @@ class Base(unittest.TestCase):
             answer += data
         return answer.decode().rstrip("\n").lower()
 
+    def output(self):
+        """the rest of it, when lxa has ended"""
+        try:
+            return self.lxa.communicate(timeout=10)
+        except subprocess.TimeoutExpired:
+            self.fail("lxa does not end:\n" + guard.describe(self.lxa.pid))
+
     def last_words(self):
         """exit code (-n: signal n) and messages of an lxa that should not have ended"""
-        err = self.lxa.communicate(timeout=10)[1]
+        err = self.output()[1]
         return "exit code %d, %s" % (self.lxa.returncode, err.decode(errors="replace"))
 
     def end(self):
-        out, err = self.lxa.communicate(timeout=10)
+        out, err = self.output()
         self.assertEqual((self.lxa.returncode, out), (0, b""), err)
         return err
 
@@ -446,7 +479,7 @@ class ClipboardTest(Base):
         host.send_signal(signal.SIGSTOP)
         self.assertEqual(self.ids(), 2)
         host.kill()
-        host.wait()
+        self.assertIsNone(self.wait_for(host))
         self.assertEqual(self.get(), (2, ftxt(b"amiga")))
         self.copy("next")
         self.assertEqual(self.get(), (3, ftxt(b"next")))
@@ -458,8 +491,7 @@ class ClipboardTest(Base):
         lxa = subprocess.Popen([LXA, "clitool", "crashed-helper-hook"], cwd=self.dir, stdin=subprocess.DEVNULL,
                                env={**self.env, "DISPLAY": self.display}, stdout=subprocess.PIPE,
                                stderr=subprocess.PIPE)
-        self.addCleanup(lxa.communicate)
-        self.addCleanup(lxa.kill)
+        self.ends(lxa)
         self.assertRegex(lxa.stderr.readline(), rb"helper crashed")
         time.sleep(3)
         self.assertIsNone(lxa.poll())
@@ -550,8 +582,7 @@ class NiriBase(Base):
         env = {"PATH": os.environ["PATH"], "HOME": self.home, "XDG_RUNTIME_DIR": run, "DISPLAY": self.display,
                "LIBGL_ALWAYS_SOFTWARE": "1", "DBUS_SESSION_BUS_ADDRESS": "disabled:"}
         niri = subprocess.Popen(["niri", "-c", config], env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log)
-        self.addCleanup(niri.wait)
-        self.addCleanup(niri.terminate)
+        self.ends(niri, niri.terminate)
         end = time.monotonic() + 15
         while time.monotonic() < end:
             time.sleep(0.2)
@@ -582,8 +613,7 @@ class WaylandTest(NiriBase):
     def copy(self, text, *options):
         p = subprocess.Popen(["wl-copy", "--foreground", *options], env={**self.env, **self.host},
                              stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        self.addCleanup(p.wait)
-        self.addCleanup(p.kill)
+        self.ends(p)
         p.stdin.write(text if isinstance(text, bytes) else text.encode())
         p.stdin.close()
         time.sleep(0.5)
@@ -671,13 +701,13 @@ class WaylandTest(NiriBase):
         self.copy("meanwhile")
         self.assertEqual(self.ids(), self.unfocused)
         other.kill()
-        other.wait()
+        self.assertIsNone(self.wait_for(other))
         self.until((3, ftxt(b"meanwhile")), self.get)
         self.put(ftxt(b"last", b" of all"))
         self.arrives("last of all")
         other = self.gtk_window()
         other.kill()
-        other.wait()
+        self.assertIsNone(self.wait_for(other))
         time.sleep(0.5)                         # the same clip is offered again
         self.assertEqual(self.get(), (4, ftxt(b"last", b" of all")))
 
@@ -689,7 +719,7 @@ class WaylandTest(NiriBase):
         self.assertEqual(self.put(PICTURE), 3)
         other = self.gtk_window()
         other.kill()
-        other.wait()
+        self.assertIsNone(self.wait_for(other))
         time.sleep(0.5)
         self.assertEqual(self.get(), (3, PICTURE))
         self.assertEqual(self.paste(), "host text")
@@ -703,8 +733,7 @@ class WaylandTest(NiriBase):
         p = subprocess.Popen([sys.executable, script, "window"], env={**self.env, **self.host,
                              "GDK_BACKEND": "wayland"}, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                              stderr=subprocess.DEVNULL)
-        self.addCleanup(p.communicate)
-        self.addCleanup(p.kill)
+        self.ends(p)
         if p.stdout.readline() != b"ok\n":
             self.skipTest("needs GTK 3 for Python")
         time.sleep(1)

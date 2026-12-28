@@ -53,8 +53,7 @@ class Keys:
         lxa = subprocess.Popen([clip.LXA, os.path.basename(program), *args], cwd=self.dir, stdin=subprocess.DEVNULL,
                                env={**self.env, **self.shown, "LXA_CLIPBOARD": "0"}, stdout=inside)
         os.close(inside)
-        self.addCleanup(lxa.wait)
-        self.addCleanup(lxa.kill)
+        self.ends(lxa)
         started = time.monotonic()
         starting = self.focus(title) - started
         out = self.read(terminal, 15, ready)

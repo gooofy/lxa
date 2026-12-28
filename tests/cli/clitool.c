@@ -684,6 +684,35 @@ int main(int argc, char **argv)
         CloseLibrary((struct Library *)IntuitionBase);
         return 0;
     }
+    if (!strcmp(deed, "moving2"))               /* "ready"; in each frame another picture in two
+                                                 * windows, up to Ctrl-C */
+    {
+        struct Window *w[2];
+        ULONG chance = 1;
+        WORD i;
+
+        IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 37);
+        GfxBase = (struct GfxBase *)OpenLibrary((STRPTR)"graphics.library", 37);
+        for (i = 0; i < 2; i++)
+            if (!(w[i] = OpenWindowTags(NULL, WA_Width, 200, WA_Height, 60, WA_Top, i ? 20 : 130, TAG_DONE)))
+                return 20;
+        PutStr((STRPTR)"ready\n");
+        while (!(SetSignal(0, SIGBREAKF_CTRL_C) & SIGBREAKF_CTRL_C))
+        {
+            WaitTOF();
+            chance = chance * 1103515245 + 12345;       /* no rhythm that every second picture hides */
+            for (i = 0; i < 2; i++)
+            {
+                SetAPen(w[i]->RPort, 1 + (chance >> 16) % 3);
+                RectFill(w[i]->RPort, 20, 20, 179, 49);
+            }
+        }
+        CloseWindow(w[1]);
+        CloseWindow(w[0]);
+        CloseLibrary((struct Library *)GfxBase);
+        CloseLibrary((struct Library *)IntuitionBase);
+        return 0;
+    }
     if (!strcmp(deed, "ticks"))                 /* 30 IntuiTicks, or as many as come in some
                                                  * 10 s, and how far the clock went meanwhile */
     {
