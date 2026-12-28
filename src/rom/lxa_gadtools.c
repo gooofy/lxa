@@ -17,6 +17,7 @@
 #include <dos/dosextens.h>
 
 #include <graphics/gfx.h>
+#include <graphics/gfxmacros.h>
 #include <graphics/rastport.h>
 #include <clib/graphics_protos.h>
 #include <inline/graphics.h>
@@ -1211,7 +1212,7 @@ static struct IntuiText * gt_create_label(CONST_STRPTR text, ULONG flags,
     struct IntuiText *it;
     WORD textWidth, fh;
     STRPTR displayText;
-    WORD ul_pos;
+    WORD ul_pos, marked;
 
     if (ul)
         *ul = -1;
@@ -1245,6 +1246,7 @@ static struct IntuiText * gt_create_label(CONST_STRPTR text, ULONG flags,
      * underlined character in an underlined copy of the font - an empty
      * one at the label's start when the label has no underscore (probe
      * gadtools/underscore; ADPro's and SnoopDos' TEXT_KIND labels) */
+    marked = (ul_pos >= 0 && displayText[ul_pos]) ? ul_pos : -1;
     if (us)
     {
         BOOL none = ul_pos < 0;
@@ -1277,7 +1279,7 @@ static struct IntuiText * gt_create_label(CONST_STRPTR text, ULONG flags,
     }
 
     if (ul)
-        *ul = (ul_pos >= 0 && displayText[ul_pos]) ? ul_pos : -1;
+        *ul = marked;
     return it;
 }
 
@@ -1792,7 +1794,11 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
                 if (place & PLACETEXT_LEFT)
                     cl -= maxw + 8;
             }
-            chh = (n > 0 ? (n - 1) * (fh + data->mx_spacing) : 0) + ((ih > fh + 2) ? ih : fh + 2);
+            /* down to the last button or label (probe gadtools/gtlook) */
+            chh = fh + 2;
+            if (scaled && n && data->items[0] && data->items[0]->GadgetText)
+                chh = data->items[0]->GadgetText->TopEdge + fh + 1;
+            chh = (n > 0 ? (n - 1) * (fh + data->mx_spacing) : 0) + (ih > chh ? ih : chh);
             pub = gt_member(&b, GT_ROLE_CONTAINER, 0, GFLG_EXTENDED | GFLG_GADGHNONE, 0, cl, T, cw, chh);
             if (pub && tplace && ng->ng_GadgetText)
             {
@@ -1900,22 +1906,22 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
                     if (vert)
                     {
                         data->arrow_dec = gt_member(&b, GT_ROLE_ARROW_DEC, GTYP_BOOLGADGET,
-                                                    GFLG_EXTENDED | GFLG_GADGIMAGE | GFLG_GADGHIMAGE,
+                                                    GFLG_EXTENDED | GFLG_GADGIMAGE | GFLG_GADGHIMAGE | dis,
                                                     GACT_RELVERIFY | GACT_IMMEDIATE, L, T + H - 2 * a, W, a);
                         gt_images(&b, data->arrow_dec, 0, 0, W, a, FRAME_BUTTON, FALSE, TRUE);
                         data->arrow_inc = gt_member(&b, GT_ROLE_ARROW_INC, GTYP_BOOLGADGET,
-                                                    GFLG_EXTENDED | GFLG_GADGIMAGE | GFLG_GADGHIMAGE,
+                                                    GFLG_EXTENDED | GFLG_GADGIMAGE | GFLG_GADGHIMAGE | dis,
                                                     GACT_RELVERIFY | GACT_IMMEDIATE, L, T + H - a, W, a);
                         gt_images(&b, data->arrow_inc, 0, 0, W, a, FRAME_BUTTON, FALSE, TRUE);
                     }
                     else
                     {
                         data->arrow_dec = gt_member(&b, GT_ROLE_ARROW_DEC, GTYP_BOOLGADGET,
-                                                    GFLG_EXTENDED | GFLG_GADGIMAGE | GFLG_GADGHIMAGE,
+                                                    GFLG_EXTENDED | GFLG_GADGIMAGE | GFLG_GADGHIMAGE | dis,
                                                     GACT_RELVERIFY | GACT_IMMEDIATE, L + W - 2 * a, T, a, H);
                         gt_images(&b, data->arrow_dec, 0, 0, a, H, FRAME_BUTTON, FALSE, TRUE);
                         data->arrow_inc = gt_member(&b, GT_ROLE_ARROW_INC, GTYP_BOOLGADGET,
-                                                    GFLG_EXTENDED | GFLG_GADGIMAGE | GFLG_GADGHIMAGE,
+                                                    GFLG_EXTENDED | GFLG_GADGIMAGE | GFLG_GADGHIMAGE | dis,
                                                     GACT_RELVERIFY | GACT_IMMEDIATE, L + W - a, T, a, H);
                         gt_images(&b, data->arrow_inc, 0, 0, a, H, FRAME_BUTTON, FALSE, TRUE);
                     }
@@ -1983,7 +1989,7 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
                              GACT_RELVERIFY | GACT_IMMEDIATE | GACT_FOLLOWMOUSE,
                              L + 2, T + 2, W - sw - 4, frameH - 4);
             data->main = mg;
-            data->lv_prop = gt_member(&b, GT_ROLE_LVPROP, GTYP_PROPGADGET, GFLG_GADGHNONE | GFLG_GADGIMAGE | dis,
+            data->lv_prop = gt_member(&b, GT_ROLE_LVPROP, GTYP_PROPGADGET, GFLG_GADGHNONE | GFLG_GADGIMAGE,
                                       GACT_RELVERIFY | GACT_IMMEDIATE | GACT_FOLLOWMOUSE,
                                       L + W - sw + 4, T + 2, sw - 8, frameH - 2 * ah - 4);
             gt_knob_image(&b, data->lv_prop);
@@ -1996,11 +2002,11 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
                 gt_lv_update_prop(data);
             }
             data->arrow_dec = gt_member(&b, GT_ROLE_ARROW_DEC, GTYP_BOOLGADGET,
-                                        GFLG_EXTENDED | GFLG_GADGIMAGE | GFLG_GADGHIMAGE | dis,
+                                        GFLG_EXTENDED | GFLG_GADGIMAGE | GFLG_GADGHIMAGE,
                                         GACT_RELVERIFY | GACT_IMMEDIATE, L + W - sw, T + frameH - 2 * ah, sw, ah);
             gt_images(&b, data->arrow_dec, 0, 0, sw, ah, FRAME_BUTTON, FALSE, TRUE);
             data->arrow_inc = gt_member(&b, GT_ROLE_ARROW_INC, GTYP_BOOLGADGET,
-                                        GFLG_EXTENDED | GFLG_GADGIMAGE | GFLG_GADGHIMAGE | dis,
+                                        GFLG_EXTENDED | GFLG_GADGIMAGE | GFLG_GADGHIMAGE,
                                         GACT_RELVERIFY | GACT_IMMEDIATE, L + W - sw, T + frameH - ah, sw, ah);
             gt_images(&b, data->arrow_inc, 0, 0, sw, ah, FRAME_BUTTON, FALSE, TRUE);
             sframe = gt_member(&b, GT_ROLE_LVFRAME, 0, GFLG_EXTENDED | GFLG_GADGHNONE | GFLG_GADGIMAGE, 0,
@@ -2320,85 +2326,32 @@ static void gt_draw_text(struct RastPort *rp, WORD x, WORD y, CONST_STRPTR s, WO
     }
 }
 
-/* arrow glyphs of the GadTools scroller/listview arrow buttons, observed on
- * AmigaOS 3.1 for the default sizes: rows of (first, last) pixel pairs
- * relative to the button, terminated by -1 */
-static const BYTE g_gt_arrow_left_16x11[] = {
-    2, 10, 11, -2, 3, 8, 10, -2, 4, 6, 8, -2, 5, 4, 6, -2, 6, 5, 7, -2,
-    7, 7, 9, -2, 8, 9, 11, -2, -1 };
-
-/* draw a glyph table; dir 0 = as stored, 1 = mirrored horizontally,
- * 2 = mirrored vertically (row r -> h-1-r) */
-static void gt_draw_glyph(struct RastPort *rp, const BYTE *g, WORD x, WORD y, WORD w, WORD h,
-                          UWORD dir)
-{
-    while (*g >= 0)
-    {
-        WORD row = *g++;
-        if (dir == 2)
-            row = h - 1 - row;
-        while (*g != -2)
-        {
-            WORD a = *g++, b = *g++;
-            if (dir == 1)
-            {
-                WORD t = w - 1 - b;
-                b = w - 1 - a;
-                a = t;
-            }
-            RectFill(rp, x + a, y + row, x + b, y + row);
-        }
-        g++;
-    }
-}
-
-/* generic scaled chevron for sizes without an observed table */
+/* the arrow in the button of a scroller or listview: a line from one end to the
+ * point and one from there to the other end, drawn twice, one pixel apart
+ * (AmigaOS 3.1, probe gadtools/arrowlook) */
 static void gt_draw_chevron(struct RastPort *rp, WORD x, WORD y, WORD w, WORD h, UWORD which)
 {
-    WORD cx = x + w / 2, cy = y + h / 2, i, n;
+    WORD l = x + 4, r = x + w - 6, t = y + 2, b = y + h - 3, i;
 
-    if (which == LEFTIMAGE || which == RIGHTIMAGE)
-    {
-        n = (h - 4) / 2;
-        for (i = -n; i <= n; i++)
+    for (i = 0; i < 2; i++, l++, r++)
+        if (which == LEFTIMAGE || which == RIGHTIMAGE)
         {
-            WORD dx = (i < 0 ? -i : i) * 2;
-            WORD px = (which == LEFTIMAGE) ? cx - 3 + dx : cx + 3 - dx - 2;
-            RectFill(rp, px, cy + i, px + 2, cy + i);
+            WORD point = which == LEFTIMAGE ? l : r, end = which == LEFTIMAGE ? r : l;
+
+            Move(rp, end, t);
+            Draw(rp, point, y + (h - 1) / 2);
+            Move(rp, point, y + h / 2);
+            Draw(rp, end, b);
         }
-    }
-    else
-    {
-        n = (w - 6) / 4;
-        for (i = 0; i <= n && i < h - 4; i++)
+        else
         {
-            WORD py = (which == UPIMAGE) ? y + 2 + i : y + h - 3 - i;
-            RectFill(rp, cx - 1 - i, py, cx - i, py);
-            RectFill(rp, cx + i, py, cx + 1 + i, py);
+            WORD point = which == UPIMAGE ? t : b, end = which == UPIMAGE ? b : t;
+
+            Move(rp, l, end);
+            Draw(rp, x + w / 2 - 1 + i, point);
+            Move(rp, x + (w - 1) / 2 + i, point);
+            Draw(rp, r, end);
         }
-    }
-}
-
-/* up/down chevron as AmigaOS 3.1 draws it for any button size: two lines
- * from the apex (w/2-1 | w/2, row 2) to (4 | w-5, row h-3), two pixels wide,
- * x rounded half down (left line) / half up (right line) */
-static void gt_draw_vchevron(struct RastPort *rp, WORD x, WORD y, WORD w, WORD h, BOOL down)
-{
-    WORD x0 = w / 2 - 1, x1 = 4, dy = h - 5, dx, i;
-
-    if (dy < 1 || x0 <= x1)
-        return;
-    dx = x0 - x1;
-    for (i = 0; i <= dy; i++)
-    {
-        WORD off = (WORD)((2 * i * dx + dy - 1) / (2 * dy));
-        WORD row = down ? (h - 3 - i) : (2 + i);
-        WORD lx = x0 - off;
-        /* the right line rounds half up */
-        WORD rx = w / 2 + (WORD)((2 * i * dx + dy) / (2 * dy));
-        RectFill(rp, x + lx, y + row, x + lx + 1, y + row);
-        RectFill(rp, x + rx - 1, y + row, x + rx, y + row);
-    }
 }
 
 static void gt_draw_arrow_button(struct RastPort *rp, WORD x, WORD y, WORD w, WORD h,
@@ -2407,16 +2360,21 @@ static void gt_draw_arrow_button(struct RastPort *rp, WORD x, WORD y, WORD w, WO
     lxa_draw_frame(rp, FRAME_BUTTON, FALSE, x, y, w, h,
                    selected ? IDS_SELECTED : IDS_NORMAL, FALSE, pens);
     SetAPen(rp, pens[TEXTPEN]);
-    if ((which == LEFTIMAGE || which == RIGHTIMAGE) && w == 16 && h == 11)
-        gt_draw_glyph(rp, g_gt_arrow_left_16x11, x, y, w, h, which == RIGHTIMAGE ? 1 : 0);
-    else if (which == UPIMAGE || which == DOWNIMAGE)
-        gt_draw_vchevron(rp, x, y, w, h, which == DOWNIMAGE);
-    else
-        gt_draw_chevron(rp, x, y, w, h, which);
+    gt_draw_chevron(rp, x, y, w, h, which);
 }
 
-/* knob of a GadTools slider/scroller at x, y: solid, no border, the size rounded
- * up, inverted while it is held (probe gadtools/propdrag) */
+/* a disabled gadget is ghosted within its own box, which is only a part of the
+ * box of a scroller or listview (AmigaOS 3.1, probe gadtools/gtlook) */
+static void gt_ghost(struct RastPort *rp, const struct Gadget *gad, WORD x, WORD y, const UWORD *pens)
+{
+    if (gad->Flags & GFLG_DISABLED)
+        lxa_ghost_rect(rp, x, y, x + gad->Width - 1, y + gad->Height - 1, pens);
+}
+
+/* the prop gadget of a slider, scroller or listview at x, y: a solid knob without
+ * a border, the size rounded up, inverted while it is held (probe
+ * gadtools/propdrag).  A program can set PROPNEWLOOK in its PropInfo, the tag
+ * PGA_NewLook does nothing (probe gadtools/gtlook) */
 static void gt_draw_prop(struct RastPort *rp, struct Gadget *gad, WORD x, WORD y, const UWORD *pens)
 {
     struct PropInfo *pi = (struct PropInfo *)gad->SpecialInfo;
@@ -2424,7 +2382,20 @@ static void gt_draw_prop(struct RastPort *rp, struct Gadget *gad, WORD x, WORD y
     WORD kw = w, kh = h, kx = x, ky = y;
 
     SetAPen(rp, pens[BACKGROUNDPEN]);
-    RectFill(rp, x, y, x + w - 1, y + h - 1);
+    if (pi && (pi->Flags & PROPNEWLOOK))
+    {
+        static const UWORD dither[2] = { 0x5555, 0xaaaa };
+
+        SetAPen(rp, pens[SHADOWPEN]);
+        SetBPen(rp, pens[BACKGROUNDPEN]);
+        SetDrMd(rp, JAM2);
+        SetAfPt(rp, (UWORD *)dither, 1);
+        RectFill(rp, x, y, x + w - 1, y + h - 1);
+        SetAfPt(rp, NULL, 0);
+        SetDrMd(rp, JAM1);
+    }
+    else
+        RectFill(rp, x, y, x + w - 1, y + h - 1);
     if (!pi)
         return;
     if (pi->Flags & FREEHORIZ)
@@ -2443,12 +2414,18 @@ static void gt_draw_prop(struct RastPort *rp, struct Gadget *gad, WORD x, WORD y
     }
     SetAPen(rp, pens[SHADOWPEN]);
     RectFill(rp, kx, ky, kx + kw - 1, ky + kh - 1);
-    if ((gad->Flags & GFLG_SELECTED) && (pi->Flags & KNOBHIT))
+    if (pi->Flags & PROPNEWLOOK)
+    {
+        SetAPen(rp, pens[SHINEPEN]);
+        RectFill(rp, kx, ky, kx + kw - 2, ky + kh - 2);
+    }
+    else if ((gad->Flags & GFLG_SELECTED) && (pi->Flags & KNOBHIT))
     {
         SetDrMd(rp, COMPLEMENT);
         RectFill(rp, kx, ky, kx + kw - 1, ky + kh - 1);
         SetDrMd(rp, JAM1);
     }
+    gt_ghost(rp, gad, x, y, pens);
 }
 
 /* the level beside a slider; L, T: its box */
@@ -2506,6 +2483,7 @@ static void gt_draw_arrow(struct RastPort *rp, struct GTGadgetData *data, struct
     gt_draw_arrow_button(rp, x, y, gad->Width, gad->Height,
                          data->vertical ? (inc ? DOWNIMAGE : UPIMAGE) : (inc ? RIGHTIMAGE : LEFTIMAGE),
                          (gad->Flags & GFLG_SELECTED) != 0, pens);
+    gt_ghost(rp, gad, x, y, pens);
 }
 
 /* without GTLV_ShowSelected the line under the pointer is shown while the
@@ -2749,8 +2727,6 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
             if (data->label_gad)
                 gt_draw_label_chain(rp, data->label_gad, ox + data->label_gad->LeftEdge,
                                     oy + data->label_gad->TopEdge, data, pens);
-            if (disabled)
-                lxa_ghost_rect(rp, mgl, mgt, mgl + mg->Width - 1, mgt + mg->Height - 1, pens);
             break;
         }
 
@@ -2779,8 +2755,6 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
             if (data->label_gad)
                 gt_draw_label_chain(rp, data->label_gad, ox + data->label_gad->LeftEdge,
                                     oy + data->label_gad->TopEdge, data, pens);
-            if (disabled)
-                lxa_ghost_rect(rp, L, T, L + W - 1, T + H - 1, pens);
             break;
         }
 
@@ -2820,6 +2794,7 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
                                  sel ? pens[FILLTEXTPEN] : pens[TEXTPEN], -1);
                 }
             }
+            gt_ghost(rp, mg, mgl, mgt, pens);
             if (data->part == GT_DRAW_SCROLL && data->lv_prop)
                 gt_draw_prop(rp, data->lv_prop, ox + data->lv_prop->LeftEdge, oy + data->lv_prop->TopEdge, pens);
             if (data->part != GT_DRAW_ALL)
@@ -2837,8 +2812,6 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
             if (data->label_gad)
                 gt_draw_label_chain(rp, data->label_gad, ox + data->label_gad->LeftEdge,
                                     oy + data->label_gad->TopEdge, data, pens);
-            if (disabled)
-                lxa_ghost_rect(rp, L, T, L + W - 1, T + H - 1, pens);
             break;
         }
 
@@ -3214,7 +3187,8 @@ void _gadtools_GT_SetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase _
             m = (k == -4) ? gad : (k == -3) ? (data ? data->arrow_dec : NULL)
               : (k == -2) ? (data ? data->arrow_inc : NULL) : (k == -1) ? (data ? data->lv_prop : NULL)
               : data->items[k];
-            if (!m)
+            /* the scroller of a disabled listview still works (probe gadtools/gtlook) */
+            if (!m || (k > -4 && k < 0 && data && data->kind == GT_KIND_LISTVIEW))
                 continue;
             if (tag->ti_Data)
                 m->Flags |= GFLG_DISABLED;
