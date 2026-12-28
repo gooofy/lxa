@@ -28,6 +28,7 @@
 #include "config.h"
 #include "lxa_clip.h"
 #include "lxa_hostclip.h"
+#include "lxa_hostpace.h"
 #include "rootless_layout.h"
 #include "screen_view.h"
 #include "lxa_ndk_offsets.h"
@@ -66,7 +67,10 @@ struct display_t
     SDL_Window   *window;
     SDL_Renderer *renderer;
     SDL_Texture  *texture;
+    uint32_t      last_shown;   /* see lxa_hostpace.h */
+    bool          left_out;     /* the host could not take the picture then */
 #endif
+    display_t    *next;         /* of all that are open */
     char          title[128];
     int           width;
     int           height;
@@ -101,6 +105,7 @@ struct display_window_t
     SDL_Renderer *renderer;
     SDL_Texture  *texture;
     uint32_t      sdl_window_id;  /* For event routing */
+    uint32_t      last_shown;     /* see lxa_hostpace.h */
 #endif
     display_t    *screen;         /* Parent screen (for palette) */
     int           x, y;           /* Position on host desktop */
@@ -135,6 +140,7 @@ static bool g_display_initialized = false;
 static bool g_sdl_available = false;
 static bool g_headless_mode = false;  /* Skip SDL window creation for automated testing */
 static display_t *g_active_display = NULL;  /* Forward declaration for event routing */
+static display_t *g_displays;               /* all that are open */
 #define EVENT_QUEUE_SIZE 256
 static display_event_t g_event_queue[EVENT_QUEUE_SIZE];
 static int g_event_queue_head = 0;
@@ -820,6 +826,7 @@ static struct
     int                 picture_w, picture_h;   /* see screen_view.h */
     int                 set_w, set_h;   /* the size lxa gave the window */
     screen_view_rect_t  place;
+    uint32_t            last_shown;     /* see lxa_hostpace.h */
     uint32_t           *frame;          /* what the texture holds, then room for the next one */
     bool                redraw;
     bool                failed;
@@ -1002,6 +1009,19 @@ static bool view_enlarge(int scale)
     return SDL_SetRenderTarget(g_view.renderer, NULL) == 0 && drawn;
 }
 
+/* can the window take a picture now?  Without a window there is nothing to
+ * wait for yet */
+static bool view_ready(void)
+{
+    return !g_view.window || hostpace_ready(g_view.window, g_view.last_shown);
+}
+
+static void view_present(void)
+{
+    SDL_RenderPresent(g_view.renderer);
+    g_view.last_shown = hostpace_shown(g_view.window);
+}
+
 static void view_show(display_t *display, uint32_t screen)
 {
     size_t pixels = (size_t)display->width * (size_t)display->height;
@@ -1014,6 +1034,11 @@ static void view_show(display_t *display, uint32_t screen)
 
     screen_view_pixel_size(m68k_read_memory_16(screen + OFF_SCR_VP + OFF_VP_MODES),
                            display_rtg_bitmap(display, &bitmap), &pw, &ph);
+    /* these changes of the window and the texture may wait for the host, too */
+    if ((display->width * pw != g_view.picture_w || display->height * ph != g_view.picture_h ||
+         display->width != g_view.texture_w || display->height != g_view.texture_h ||
+         g_view.empty_frames > VIEW_EMPTY_FRAMES) && !view_ready())
+        return;
     view_set_picture(display->width * pw, display->height * ph);
     if (!g_view.window && !view_open(display->title))
         return;
@@ -1033,6 +1058,8 @@ static void view_show(display_t *display, uint32_t screen)
     if (!g_view.redraw && !memcmp(&place, &g_view.place, sizeof(place)) &&
         !memcmp(next, g_view.frame, pixels * sizeof(*next)))
         return;
+    if (!view_ready())
+        return;
     memcpy(g_view.frame, next, pixels * sizeof(*next));
     g_view.place = place;
     g_view.redraw = false;
@@ -1045,13 +1072,13 @@ static void view_show(display_t *display, uint32_t screen)
     SDL_SetRenderDrawColor(g_view.renderer, 0, 0, 0, 255);
     SDL_RenderClear(g_view.renderer);
     SDL_RenderCopy(g_view.renderer, smooth ? g_view.enlarged : g_view.texture, NULL, &to);
-    SDL_RenderPresent(g_view.renderer);
+    view_present();
 }
 
 /* a frame without any screen: black, and no window if it stays like that */
 static void view_show_nothing(void)
 {
-    if (!g_view.window || g_view.empty_frames > VIEW_EMPTY_FRAMES)
+    if (!g_view.window || g_view.empty_frames > VIEW_EMPTY_FRAMES || !view_ready())
         return;
     g_view.empty_frames++;
     g_view.redraw = true;
@@ -1062,7 +1089,7 @@ static void view_show_nothing(void)
     }
     SDL_SetRenderDrawColor(g_view.renderer, 0, 0, 0, 255);
     SDL_RenderClear(g_view.renderer);
-    SDL_RenderPresent(g_view.renderer);
+    view_present();
 }
 #endif
 
@@ -1130,6 +1157,7 @@ void display_shutdown(void)
     if (g_sdl_available)
     {
         view_close();
+        hostpace_end();
         SDL_Quit();
     }
 #endif
@@ -1137,6 +1165,7 @@ void display_shutdown(void)
     g_display_initialized = false;
     g_sdl_available = false;
     g_active_display = NULL;
+    g_displays = NULL;
     reset_input_state();
 }
 
@@ -1330,6 +1359,9 @@ display_t *display_open_ex(int width, int height, int depth,
     display->dirty_row_min = 0;
     display->dirty_row_max = height - 1;
     
+    display->next = g_displays;
+    g_displays = display;
+
     /* Set this as the active display for event routing */
     g_active_display = display;
     
@@ -1346,6 +1378,14 @@ void display_close(display_t *display)
         return;
     }
     display_handle_release(display);
+    for (display_t **d = &g_displays; *d; d = &(*d)->next)
+    {
+        if (*d == display)
+        {
+            *d = display->next;
+            break;
+        }
+    }
 
     /* Clear active display if this is the one being closed */
     if (g_active_display == display)
@@ -1709,6 +1749,12 @@ void display_refresh(display_t *display)
     }
     else if (g_sdl_available && display->texture)
     {
+        if (!hostpace_ready(display->window, display->last_shown))
+        {
+            display->left_out = true;       /* display_refresh_all() tries again */
+            return;
+        }
+
         /* Phase 128: clamp dirty rows to valid range */
         int row_min = display->dirty_row_min;
         int row_max = display->dirty_row_max;
@@ -1773,6 +1819,8 @@ void display_refresh(display_t *display)
         SDL_RenderClear(display->renderer);
         SDL_RenderCopy(display->renderer, display->texture, NULL, NULL);
         SDL_RenderPresent(display->renderer);
+        display->last_shown = hostpace_shown(display->window);
+        display->left_out = false;
     }
 #endif
 
@@ -2916,6 +2964,10 @@ void display_window_refresh(display_window_t *window)
 #if HAS_SDL2
     if (g_sdl_available && window->texture)
     {
+        /* left out: display_refresh_all() comes with every frame */
+        if (!hostpace_ready(window->window, window->last_shown))
+            return;
+
         uint32_t *tex_pixels;
         int tex_pitch;
         const uint32_t *palette;
@@ -2951,6 +3003,7 @@ void display_window_refresh(display_window_t *window)
         SDL_RenderClear(window->renderer);
         SDL_RenderCopy(window->renderer, window->texture, NULL, NULL);
         SDL_RenderPresent(window->renderer);
+        window->last_shown = hostpace_shown(window->window);
     }
 #endif
 
@@ -3084,6 +3137,14 @@ void display_refresh_all(void)
      * syncs it itself.  Tests (liblxa) read them. */
     if (view_in_use() && !g_library_mode)
         return;
+
+#if HAS_SDL2
+    for (display_t *d = g_displays; d; d = d->next)
+    {
+        if (d->left_out && d != g_active_display)
+            display_refresh(d);
+    }
+#endif
 
     /* Sync all rootless windows from their screen bitmaps.
      * This must happen regardless of SDL2 so that headless capture

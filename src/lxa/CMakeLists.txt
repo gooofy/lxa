@@ -39,6 +39,7 @@ set(LXA_CORE_SOURCES
     lxa_hostclip.c
     lxa_hostclip_wayland.c
     lxa_hostclip_x11.c
+    lxa_hostpace.c
     lxa_custom.c
     lxa_cia.c
     lxa_paula.c
@@ -112,7 +113,8 @@ endif()
 
 # The host's clipboard is read on X11 and Wayland with their own libraries,
 # loaded at run time (dlopen): only the headers are needed here, and without
-# them Amiga programs do not see the host's clips.
+# them Amiga programs do not see the host's clips, and stand still while the
+# host is too busy to take a picture (lxa_hostpace.c).
 include(CheckIncludeFile)
 check_include_file(xcb/xfixes.h HAVE_XCB)
 check_include_file(X11/Xlib.h HAVE_XLIB)     # SDL_syswm.h needs it

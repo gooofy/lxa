@@ -329,6 +329,13 @@ second, which overwhelmed the original 32-slot queue.
 - **Coalescing exception**: Do NOT coalesce mouse moves when buttons are held,
   because that would break drag operations (menu drag, gadget drag, etc.).
 
+**Never wait for the host** (`lxa_hostpace.c`): no Amiga program runs while a
+call into SDL waits for the compositor or the X server. `SDL_RenderPresent()`
+does so without vsync, too. Ask `hostpace_ready()` before the first drawing call
+of a picture, call `hostpace_shown()` after `SDL_RenderPresent()`, and keep what
+is needed to show a left-out picture later. Reproduce such waits by stopping a
+private compositor (SIGSTOP), not by load (`tests/cli/test_present.py`).
+
 ### 6.11 GfxBase Initialization Requirements
 
 Many Amiga apps check `GfxBase` fields at startup and fail silently (immediate

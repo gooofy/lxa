@@ -19,12 +19,16 @@
 #include <intuition/intuition.h>
 #include <clib/intuition_protos.h>
 #include <inline/intuition.h>
+#include <graphics/gfxbase.h>
+#include <clib/graphics_protos.h>
+#include <inline/graphics.h>
 #include <stdlib.h>
 #include <string.h>
 
 extern struct ExecBase *SysBase;
 extern struct DosLibrary *DOSBase;
 struct IntuitionBase *IntuitionBase = NULL;
+struct GfxBase *GfxBase = NULL;
 
 static void say(const char *s)
 {
@@ -645,6 +649,38 @@ int main(int argc, char **argv)
             }
         }
         CloseWindow(w);
+        CloseLibrary((struct Library *)IntuitionBase);
+        return 0;
+    }
+    if (!strcmp(deed, "moving"))                /* "ready"; after Ctrl-C another picture in each
+                                                 * frame, and a number every tenth; then "last",
+                                                 * all of it in pen 3, up to the next Ctrl-C */
+    {
+        struct Window *w;
+        LONG n = 0;
+
+        IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 37);
+        GfxBase = (struct GfxBase *)OpenLibrary((STRPTR)"graphics.library", 37);
+        w = OpenWindowTags(NULL, WA_Width, 300, WA_Height, 100, WA_Title, (ULONG)"moving", WA_Activate, TRUE,
+                           TAG_DONE);
+        if (!w)
+            return 20;
+        PutStr((STRPTR)"ready\n");
+        Wait(SIGBREAKF_CTRL_C);
+        while (n < 100)
+        {
+            WaitTOF();
+            SetAPen(w->RPort, 1 + (n & 1));
+            RectFill(w->RPort, 20, 20, 279, 89);
+            if (++n % 10 == 0)
+                VFPrintf(Output(), (STRPTR)"%ld\n", &n);
+        }
+        SetAPen(w->RPort, 3);
+        RectFill(w->RPort, 20, 20, 279, 89);
+        PutStr((STRPTR)"last\n");
+        Wait(SIGBREAKF_CTRL_C);
+        CloseWindow(w);
+        CloseLibrary((struct Library *)GfxBase);
         CloseLibrary((struct Library *)IntuitionBase);
         return 0;
     }
