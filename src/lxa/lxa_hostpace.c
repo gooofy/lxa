@@ -217,7 +217,8 @@ static uint32_t wayland_shown(struct wl_display *display)
 #define X11_GAP_US      1500    /* it needs more than this between two frames */
 #define X11_GAPS        60      /* s_gaps: too many shorter ones, 30 in a row (a window that opens has some) */
 #define X11_SHARE_US    10000   /* what pictures get at most at once when they have to share the time */
-#define X11_COST_US     200000  /* a picture that took longer counts as this */
+#define X11_COST_US     200000  /* a picture that took longer counts as this then */
+#define X11_LONG_US     40000   /* and in the average as this, so a single one changes little */
 #define X11_SOON_US     1000    /* an answer within this time comes at once */
 #define X11_WAIT_US     10000   /* for the first one that does not */
 #define X11_TRY_US      1000000 /* so often lxa looks whether they come at once again */
@@ -244,7 +245,8 @@ static uint64_t s_frame_us;             /* when the last frame ended */
 
 /* in this frame: */
 static bool s_alive;                    /* the server has answered */
-static int s_pictures, s_left_out;
+static int s_pictures;
+static uint64_t s_windows;              /* bits of those that wanted one, some of them more than once */
 
 static bool x11_load(void)
 {
@@ -307,17 +309,18 @@ static bool x11_ask(unsigned wait_us)
     return answer;
 }
 
-static bool x11_ready(Display *display)
+static bool x11_ready(Display *display, uint32_t window)
 {
     if (!x11_load())
         return true;
     s_x = pace_XGetXCBConnection(display);
-    if (!s_pictures && !s_left_out)
+    if (!s_windows)
     {
         uint64_t gap = now_us() - s_frame_us;
 
         s_gap_us = gap < X11_FULL_US ? (int)gap : X11_FULL_US;
     }
+    s_windows |= 1ull << (window % 64);
     if (s_fits || s_credit_us > 0)
     {
         if (!s_alive && !s_slow)
@@ -333,7 +336,6 @@ static bool x11_ready(Display *display)
         if (s_alive)
             return true;
     }
-    s_left_out++;
     return false;
 }
 
@@ -342,7 +344,7 @@ static void x11_shown(void)
     uint64_t took = now_us() - s_start_us;
     int cost = took < X11_COST_US ? (int)took : X11_COST_US;
 
-    s_cost_us += (cost - s_cost_us) / 16;
+    s_cost_us += ((cost < X11_LONG_US ? cost : X11_LONG_US) - s_cost_us) / 16;
     s_credit_us -= cost;
     s_pictures++;
 }
@@ -350,7 +352,8 @@ static void x11_shown(void)
 static void x11_frame(void)
 {
     uint64_t now = now_us();
-    int wanted = s_pictures + s_left_out;
+    int windows = __builtin_popcountll(s_windows);
+    int wanted = windows > s_pictures ? windows : s_pictures;
     int need_us = wanted * s_cost_us;
 
     /* an answer that nobody needs now says nothing about the server later */
@@ -381,7 +384,8 @@ static void x11_frame(void)
     if (s_credit_us > X11_SHARE_US || s_fits)
         s_credit_us = X11_SHARE_US;
     s_frame_us = now;
-    s_pictures = s_left_out = 0;
+    s_pictures = 0;
+    s_windows = 0;
 }
 
 static void x11_end(void)
@@ -412,7 +416,7 @@ bool hostpace_ready(struct SDL_Window *window, uint32_t last)
 #endif
 #ifdef PACE_X11
     if (info.subsystem == SDL_SYSWM_X11)
-        return x11_ready(info.info.x11.display);
+        return x11_ready(info.info.x11.display, SDL_GetWindowID(window));
 #endif
 #endif
     return true;
