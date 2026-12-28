@@ -3087,6 +3087,20 @@ static void gt_lv_show_string(struct GTGadgetData *data, struct Window *win, str
     _gadtools_GT_SetGadgetAttrsA(NULL, data->lv_string, win, req, tags);
 }
 
+/* Free a text that the gadget does not have any more.  Intuition may still be
+ * drawing it, in its own task; it has the window's layer then. */
+static void gt_free_drawn(struct Window *win, STRPTR old, ULONG size)
+{
+    struct Layer *layer = win ? win->RPort->Layer : NULL;
+
+    if (layer)
+    {
+        LockLayerRom(layer);
+        UnlockLayerRom(layer);
+    }
+    FreeMem(old, size);
+}
+
 /* GT_SetGadgetAttrsA - Set gadget attributes */
 void _gadtools_GT_SetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase __asm("a6"),
                                     register struct Gadget *gad __asm("a0"),
@@ -3132,9 +3146,13 @@ void _gadtools_GT_SetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase _
 
                 if (buf)
                 {
-                    FreeMem(data->level_buffer, data->max_level_len + 1);
+                    STRPTR old = data->level_buffer;
+                    UWORD old_len = data->max_level_len;
+
+                    CopyMem(old, buf, old_len + 1);
                     data->level_buffer = data->level_text->IText = buf;
                     data->max_level_len = len;
+                    gt_free_drawn(win, old, old_len + 1);
                 }
             }
             _gadtools_SetCycleState(gad, (UWORD)data->value);
@@ -3367,9 +3385,11 @@ void _gadtools_GT_SetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase _
                     STRPTR copy = gt_strdup(tag->ti_Data ? (STRPTR)tag->ti_Data : (STRPTR)"");
                     if (copy)
                     {
-                        if (data->level_buffer)
-                            FreeMem(data->level_buffer, gt_strlen(data->level_buffer) + 1);
+                        STRPTR old = data->level_buffer;
+
                         data->level_buffer = copy;
+                        if (old)
+                            gt_free_drawn(win, old, gt_strlen(old) + 1);
                         needs_refresh = TRUE;
                     }
                 }
