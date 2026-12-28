@@ -343,7 +343,9 @@ of a picture, call `hostpace_shown()` after `SDL_RenderPresent()`, and keep what
 is needed to show a left-out picture later. `display_refresh_all()`
 ends each frame with `hostpace_frame()`; on X11 the time that pictures take is
 measured there and shared by `picture_budget.c`, which changes its mind only for
-a reason that lasts, and never just to try (`unit_picture_budget`). Measure
+a reason that lasts, and never just to try (`unit_picture_budget`). Test a new
+rule there with needs just below the edge, after several overloads, and with
+work of lxa's own in the gap between two frames' pictures. Measure
 changes with several windows and a delayed server (`Detour`), not only a stopped
 one, over a minute (a control loop may swing), and with a program that never
 waits: lxa cannot tell one that polls for the next frame from one that computes.
