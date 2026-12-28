@@ -175,7 +175,9 @@ def cmd_boot(a):
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                             start_new_session=True)
     time.sleep(0.3)
-    env = dict(os.environ, DISPLAY=display(n), SDL_AUDIODRIVER="dummy")
+    env = dict(os.environ, DISPLAY=display(n), SDL_AUDIODRIVER="dummy",
+               # nothing of the user's session, see tests/cli/hostenv.py
+               DBUS_SESSION_BUS_ADDRESS="disabled:", GIO_USE_VFS="local")
     log = open(os.path.join(d, "logs", "fs-uae.stdout"), "w")
     uae = subprocess.Popen([FSUAE, cfg], env=env, stdout=log, stderr=subprocess.STDOUT,
                            start_new_session=True)

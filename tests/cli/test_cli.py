@@ -15,6 +15,8 @@ import tempfile
 import time
 import unittest
 
+import hostenv
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BUILD = os.path.abspath(os.environ.get("LXA_BUILD", os.path.join(ROOT, "build")))
 LXA = os.path.join(BUILD, "host", "bin", "lxa")
@@ -32,9 +34,7 @@ class CliTest(unittest.TestCase):
         cls.home = os.path.realpath(tempfile.mkdtemp(prefix="test-cli-home-"))
         cls.addClassCleanup(shutil.rmtree, cls.home)
         # the user's own settings do not count, and there is no display
-        cls.env = {k: v for k, v in os.environ.items()
-                   if not k.startswith(("LXA_", "SDL_")) and k not in ("DISPLAY", "WAYLAND_DISPLAY")}
-        cls.env.update(HOME=cls.home, LXA_AUDIO="0", LXA_CLIPBOARD="0", LXA_WORKBENCH="640x256x4")
+        cls.env = hostenv.private(cls.home, LXA_AUDIO="0", LXA_CLIPBOARD="0", LXA_WORKBENCH="640x256x4")
         cls.first = subprocess.run([LXA, "C:Version"], env=cls.env, cwd=cls.home, stdin=subprocess.DEVNULL,
                                    capture_output=True, timeout=60)
 

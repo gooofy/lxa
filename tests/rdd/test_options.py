@@ -2,10 +2,14 @@
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, "tests", "cli"))
+import hostenv  # noqa: E402
+
 BUILD = os.environ.get("LXA_BUILD", os.path.join(ROOT, "build"))
 LXA = os.path.join(BUILD, "host", "bin", "lxa")
 ROM = os.path.join(BUILD, "target", "rom", "lxa.rom")
@@ -26,7 +30,7 @@ class OptionsTest(unittest.TestCase):
         config = os.path.join(self.tmp, "config.ini")
         with open(config, "w") as f:
             f.write("[drives]\nSYS = %s\n[display]\nrootless_mode = %s\n" % (SAMPLES, rootless_mode))
-        env = dict(os.environ, HOME=self.tmp, LXA_PREFIX=self.tmp, LXA_AUDIO="0", LXA_CLIPBOARD="0",
+        env = hostenv.private(self.tmp, LXA_PREFIX=self.tmp, LXA_AUDIO="0", LXA_CLIPBOARD="0",
                    LXA_WORKBENCH="640x256x4", SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
         r = subprocess.run([LXA, "-c", config, "-r", ROM, "--deterministic", *options, "SYS:CloneScreen"],
                            cwd=self.tmp, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True,

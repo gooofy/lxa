@@ -249,6 +249,9 @@ with `--deterministic`.
 - **Tests of the real lxa on a private display run on wall time** (`tests/cli/`): never type before the window
   has the keyboard (on niri: `focused-window`), and do not add up times. Load only makes things slower, so prove
   "does not wait" with a few quick answers in a row, however long that takes, not with a limit for their sum.
+- **Host programs in tests get their environment from `tests/cli/hostenv.py`**, never `os.environ` with another
+  HOME: a GTK program on the user's session bus makes the user's gvfsd-metadata open files in every test home, until
+  it hangs and the file managers with it (test `cli_hostenv`). The same holds for scripts of your own.
 - **Stress gate**: `tools/stress_suite.sh -n 20 -l 16` runs the suite 20x under
   load and backtraces any driver alive >60 s.
 

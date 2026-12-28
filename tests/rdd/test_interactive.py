@@ -6,11 +6,15 @@ import ctypes
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, "tests", "cli"))
+import hostenv  # noqa: E402
+
 BUILD = os.environ.get("LXA_BUILD", os.path.join(ROOT, "build"))
 LXA = os.path.join(BUILD, "host", "bin", "lxa")
 ROM = os.path.join(BUILD, "target", "rom", "lxa.rom")
@@ -109,9 +113,8 @@ class InteractiveTest(unittest.TestCase):
         config = os.path.join(self.tmp, "config.ini")
         with open(config, "w") as f:
             f.write("[drives]\nSYS = %s\n" % SAMPLES)
-        env = dict(os.environ, HOME=self.tmp, LXA_PREFIX=self.tmp, LXA_AUDIO="0", LXA_CLIPBOARD="0",
+        env = hostenv.private(self.tmp, LXA_PREFIX=self.tmp, LXA_AUDIO="0", LXA_CLIPBOARD="0",
                    LXA_WORKBENCH=workbench, SDL_AUDIODRIVER="dummy", SDL_VIDEODRIVER="x11", DISPLAY=self.host.name)
-        env.pop("WAYLAND_DISPLAY", None)
         lxa = subprocess.Popen([LXA, "-c", config, "-r", ROM, "--screen", program], cwd=self.tmp, env=env,
                                stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                **{"stdout": subprocess.DEVNULL, **popen})

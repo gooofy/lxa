@@ -4,10 +4,14 @@ import os
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, "tests", "cli"))
+import hostenv  # noqa: E402
+
 BUILD = os.environ.get("LXA_BUILD", os.path.join(ROOT, "build"))
 LXA = os.path.join(BUILD, "host", "bin", "lxa")
 ROM = os.path.join(BUILD, "target", "rom", "lxa.rom")
@@ -42,10 +46,8 @@ class WorkbenchModeTest(unittest.TestCase):
             f.write("[drives]\nSYS = %s\n[assigns]\nENV = %s\n" % (SYS, self.env_drawer))
             if display:
                 f.write("[display]\n%s\n" % display)
-        environment = dict(os.environ, HOME=self.tmp, LXA_PREFIX=self.tmp, LXA_AUDIO="0", LXA_CLIPBOARD="0",
+        environment = hostenv.private(self.tmp, LXA_PREFIX=self.tmp, LXA_AUDIO="0", LXA_CLIPBOARD="0",
                            SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
-        environment.pop("LXA_WORKBENCH", None)
-        environment.pop("LXA_RTG", None)
         environment.update(env or {})
         r = subprocess.run([LXA, "-c", config, "-r", ROM, "--deterministic", *options, program], cwd=self.tmp,
                            env=environment, stdin=subprocess.DEVNULL, capture_output=True, text=True,

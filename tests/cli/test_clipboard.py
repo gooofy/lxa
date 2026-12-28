@@ -16,6 +16,7 @@ import time
 import unittest
 
 import guard
+import hostenv
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BUILD = os.path.abspath(os.environ.get("LXA_BUILD", os.path.join(ROOT, "build")))
@@ -44,9 +45,7 @@ class Base(unittest.TestCase):
         cls.home = tempfile.mkdtemp(prefix="test-clip-home-")
         cls.addClassCleanup(shutil.rmtree, cls.home)
         guard.watch(cls.home)
-        cls.env = {k: v for k, v in os.environ.items()
-                   if not k.startswith(("LXA_", "SDL_")) and k not in ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY")}
-        cls.env.update(HOME=cls.home, LXA_AUDIO="0", LXA_WORKBENCH="640x256x4", SDL_VIDEODRIVER="x11")
+        cls.env = hostenv.private(cls.home, LXA_AUDIO="0", LXA_WORKBENCH="640x256x4", SDL_VIDEODRIVER="x11")
         subprocess.run([LXA, "C:Version"], env=cls.env, cwd=cls.home, stdin=subprocess.DEVNULL, capture_output=True,
                        timeout=60)
 
@@ -578,9 +577,8 @@ class NiriBase(Base):
             f.write(self.config)
         log = open(os.path.join(self.dir, "niri.log"), "w+")
         self.addCleanup(log.close)
-        # nothing of the user's session: neither its runtime directory nor its bus
-        env = {"PATH": os.environ["PATH"], "HOME": self.home, "XDG_RUNTIME_DIR": run, "DISPLAY": self.display,
-               "LIBGL_ALWAYS_SOFTWARE": "1", "DBUS_SESSION_BUS_ADDRESS": "disabled:"}
+        env = {"PATH": os.environ["PATH"], "HOME": self.home, "DISPLAY": self.display, "LIBGL_ALWAYS_SOFTWARE": "1",
+               **hostenv.cut(run)}
         niri = subprocess.Popen(["niri", "-c", config], env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log)
         self.ends(niri, niri.terminate)
         end = time.monotonic() + 15
