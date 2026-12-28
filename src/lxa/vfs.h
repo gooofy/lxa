@@ -79,6 +79,10 @@ const char *vfs_device_of_volume(const char *volume);   /* NULL: not a volume na
  */
 bool vfs_setup_environment(void);
 
+/* The drawer with lxa's own disk libraries if it has this one, whatever LIBS:
+ * is; false: it is none of them. */
+bool vfs_own_library(const char *name, char *drawer, size_t maxlen);
+
 /* Get the lxa home directory path (~/.lxa) */
 const char *vfs_get_home_dir(void);
 

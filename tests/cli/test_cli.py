@@ -6,6 +6,7 @@ import contextlib
 import fcntl
 import os
 import pty
+import re
 import resource
 import select
 import shutil
@@ -866,6 +867,22 @@ class CliTest(unittest.TestCase):
         self.check((0, b"mine\n", b""), *config, "C:Type", "LIBS:own.library")
         self.check((0, b"", b""), *config, "C:Copy", "hello.txt", "T:new", "QUIET")
         self.assertEqual(os.listdir(top + "/t"), ["new"])
+
+    def test_a_libs_drawer_without_lxas_libraries(self):
+        """Without diskfont.library no font comes from the disk: that is told,
+        and where the library is, whatever the program makes of it."""
+        self.tool()
+        top = self.outside_of("libs/")
+        config = self.own_config(LIBS=top + "/libs")
+        for name in (b"diskfont.library", b"asl.library"):
+            rc, out, err = self.run_lxa(*config, "clitool", "library", name.decode(), "0")
+            self.assertEqual((rc, out), (0, b""))
+            told = re.fullmatch(rb"lxa: LIBS: has no %s; lxa's own is in ([^\n]*)\n" % name, err)
+            self.assertTrue(told, err)
+            self.assertTrue(os.path.isfile(os.path.join(told[1].decode(), name.decode())))
+        self.check((0, b"", b""), *config, "clitool", "library", "nosuch.library", "0")
+        shutil.copy(os.path.join(told[1].decode(), "diskfont.library"), top + "/libs")
+        self.check((0, b"", b""), *config, "clitool", "library", "diskfont.library", "0")
 
     def test_a_directory_added_to_a_drive(self):
         """comes after the drive, as after an assign"""

@@ -1566,6 +1566,24 @@ static int update_directory_files(const char *src_dir, const char *dst_dir)
     return updated_count;
 }
 
+bool vfs_own_library(const char *name, char *drawer, size_t maxlen)
+{
+    /* the installed and the build structure, as in update_system_binaries() */
+    static const char *const drawers[] = {"System/Libs", "Libs"};
+    const char *data_dir = get_data_dir();
+    char path[PATH_MAX];
+
+    for (int i = 0; data_dir && !strpbrk(name, ":/") && i < 2; i++) {
+        int n = snprintf(drawer, maxlen, "%s/%s", data_dir, drawers[i]);
+        if (n < 0 || (size_t)n >= maxlen)
+            continue;
+        n = snprintf(path, sizeof(path), "%s/%s", drawer, name);
+        if (n > 0 && (size_t)n < sizeof(path) && access(path, R_OK) == 0)
+            return true;
+    }
+    return false;
+}
+
 /* Update system binaries from installation directory if newer versions exist */
 static void update_system_binaries(void)
 {

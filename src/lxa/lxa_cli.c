@@ -376,7 +376,23 @@ void lxa_cli_alert(uint32_t number)
 
 void lxa_cli_no_library(const char *name)
 {
+    static char told[256];
+    char amiga[80], path[PATH_MAX], found[PATH_MAX];
     size_t len = strlen(s_missing);
+
+    /* A system directory of the user's own, or one lxa does not update, may lack
+     * a library that lxa once had in its ROM.  Few programs say what that means:
+     * without diskfont.library all fonts look like topaz.  IPrefs asks for that
+     * one before the program starts, if the preferences name a font. */
+    if (!g_library_mode && (g_program_loaded || !strcmp(name, "diskfont.library")) && strlen(name) < 64 &&
+        !strstr(told, name) && strlen(told) + strlen(name) + 2 < sizeof(told) &&
+        vfs_own_library(name, path, sizeof(path)))
+    {
+        snprintf(amiga, sizeof(amiga), "LIBS:%s", name);
+        strcat(strcat(told, name), " ");
+        if (!vfs_resolve_path(amiga, found, sizeof(found)) || !is_file(found))
+            lxa_error("LIBS: has no %s; lxa's own is in %s", name, path);
+    }
 
     if (g_library_mode || !g_program_loaded || strstr(s_missing, name) || len + strlen(name) + 3 > sizeof(s_missing))
         return;
