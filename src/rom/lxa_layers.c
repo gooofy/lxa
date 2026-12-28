@@ -381,11 +381,14 @@ static struct Layer *FindFrontmostBackdrop(struct Layer_Info *li)
     return NULL;
 }
 
+/* The list of layers changes under Forbid(): Intuition walks it so, without a lock,
+ * to find the window that was clicked on. */
 static void UnlinkLayerFromInfo(struct Layer_Info *li, struct Layer *layer)
 {
     if (!li || !layer)
         return;
 
+    Forbid();
     if (layer->front)
         layer->front->back = layer->back;
     else
@@ -396,6 +399,7 @@ static void UnlinkLayerFromInfo(struct Layer_Info *li, struct Layer *layer)
 
     layer->front = NULL;
     layer->back = NULL;
+    Permit();
 }
 
 static void InsertLayerAtFront(struct Layer_Info *li, struct Layer *layer)
@@ -403,44 +407,39 @@ static void InsertLayerAtFront(struct Layer_Info *li, struct Layer *layer)
     if (!li || !layer)
         return;
 
+    Forbid();
     layer->front = NULL;
     layer->back = li->top_layer;
     if (li->top_layer)
         li->top_layer->front = layer;
     li->top_layer = layer;
+    Permit();
 }
 
 static void InsertLayerInFrontOf(struct Layer_Info *li, struct Layer *layer, struct Layer *other)
 {
-    struct Layer *backmost;
-
     if (!li || !layer)
         return;
 
-    if (!other)
-    {
-        backmost = FindBackmostLayer(li);
-        if (!backmost)
-        {
-            li->top_layer = layer;
-            layer->front = NULL;
-            layer->back = NULL;
-            return;
-        }
-
-        layer->front = backmost;
-        layer->back = NULL;
-        backmost->back = layer;
-        return;
-    }
-
+    Forbid();
+    layer->front = other ? other->front : FindBackmostLayer(li);
     layer->back = other;
-    layer->front = other->front;
-    if (other->front)
-        other->front->back = layer;
+    if (layer->front)
+        layer->front->back = layer;
     else
         li->top_layer = layer;
-    other->front = layer;
+    if (other)
+        other->front = layer;
+    Permit();
+}
+
+/* it goes in front of `other` (NULL: behind all), and is never missing in between */
+static void MoveLayerInList(struct Layer_Info *li, struct Layer *layer, struct Layer *other)
+{
+    Forbid();
+    UnlinkLayerFromInfo(li, layer);
+    InsertLayerInFrontOf(li, layer, other);
+    Permit();
 }
 
 /*
@@ -1953,8 +1952,7 @@ static LONG _layers_UpfrontLayer ( register struct LayersBase *LayersBase __asm(
             return TRUE;
         }
 
-        UnlinkLayerFromInfo(li, layer);
-        InsertLayerAtFront(li, layer);
+        MoveLayerInList(li, layer, li->top_layer);
     }
     else
     {
@@ -1964,8 +1962,7 @@ static LONG _layers_UpfrontLayer ( register struct LayersBase *LayersBase __asm(
             return TRUE;
         }
 
-        UnlinkLayerFromInfo(li, layer);
-        InsertLayerInFrontOf(li, layer, target);
+        MoveLayerInList(li, layer, target);
     }
 
     /* Rebuild ClipRects for all layers (z-order changed) */
@@ -2008,8 +2005,7 @@ static LONG _layers_BehindLayer ( register struct LayersBase *LayersBase __asm("
         return TRUE;
     }
 
-    UnlinkLayerFromInfo(li, layer);
-    InsertLayerInFrontOf(li, layer, target);
+    MoveLayerInList(li, layer, target);
 
     /* Rebuild ClipRects for all layers (z-order changed) */
     RebuildAllWithDamage(li);
@@ -2611,8 +2607,7 @@ static LONG _layers_MoveLayerInFrontOf ( register struct LayersBase *LayersBase 
         return TRUE;
     }
 
-    UnlinkLayerFromInfo(li, layer_to_move);
-    InsertLayerInFrontOf(li, layer_to_move, target);
+    MoveLayerInList(li, layer_to_move, target);
 
     /* Rebuild ClipRects for all layers (z-order changed) */
     RebuildAllWithDamage(li);
