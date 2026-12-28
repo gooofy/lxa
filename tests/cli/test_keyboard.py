@@ -3,7 +3,10 @@ real lxa on private displays (as test_clipboard) whose keyboard has the xkb
 options compose:ralt and ctrl:nocaps.  Keys are sent by keycode: given the name
 of a right modifier key, xdotool presses the left one with it."""
 
+import json
 import os
+import pty
+import select
 import shutil
 import subprocess
 import time
@@ -14,6 +17,7 @@ import test_clipboard as clip
 SAMPLES = os.path.join(clip.BUILD, "target", "samples", "Samples")
 CAPS, LCTRL, RCTRL, RALT = 66, 37, 105, 108         # X keycodes
 ESC, QUOTE, C, E, O, Q, S = "Escape", 48, 54, 26, 32, 24, 39
+READY_MENU = "Select Quit from the Project menu to exit."
 TOOL = os.path.join(SAMPLES, "Tests", "Cli", "clitool")
 READY = all(map(os.path.exists, (clip.LXA, clip.TOOL, TOOL)))
 
@@ -40,38 +44,62 @@ class Keys:
             self.xdotool("keyup", key)
             time.sleep(0.05)
 
-    def play(self, program, *args, title, keys):
-        """what the program prints; the last of the keys ends it"""
+    def play(self, program, *args, title, ready, keys):
+        """what the program prints after the line that says it is ready; the last
+        of the keys ends it.  Its output is a terminal: so each line comes at once."""
         shutil.copy(program, self.dir)
+        terminal, inside = pty.openpty()
+        self.addCleanup(os.close, terminal)
         lxa = subprocess.Popen([clip.LXA, os.path.basename(program), *args], cwd=self.dir, stdin=subprocess.DEVNULL,
-                               env={**self.env, **self.shown, "LXA_CLIPBOARD": "0"}, stdout=subprocess.PIPE, text=True)
-        self.addCleanup(lxa.communicate)
+                               env={**self.env, **self.shown, "LXA_CLIPBOARD": "0"}, stdout=inside)
+        os.close(inside)
+        self.addCleanup(lxa.wait)
         self.addCleanup(lxa.kill)
-        self.focus(title)
+        started = time.monotonic()
+        starting = self.focus(title) - started
+        out = self.read(terminal, 15, ready)
         for k in keys:
             k() if callable(k) else self.press(*k)
-        return lxa.communicate(timeout=10)[0].splitlines()
+        # how long lxa needed for its window tells how busy the machine is
+        out += self.read(terminal, max(10, 10 * starting))
+        return out.partition(ready + "\n")[2].splitlines()
+
+    def read(self, terminal, seconds, last=None):
+        """what comes up to the line `last`, or up to the end"""
+        end = time.monotonic() + seconds
+        out = ""
+        while last is None or last + "\n" not in out:
+            if not select.select([terminal], [], [], max(0, end - time.monotonic()))[0]:
+                self.fail("%s did not come within %.0f s, only %r" % (last or "the end", seconds, out))
+            try:
+                out += os.read(terminal, 65536).decode().replace("\r", "")
+            except OSError:             # lxa has ended
+                self.assertIsNone(last, out)
+                break
+        return out
 
     def focus(self, title):
+        """gives the window with this title the keyboard; when it was there"""
         end = time.monotonic() + 15
         while time.monotonic() < end:
             windows = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", title], capture_output=True, text=True,
                                      env={**self.env, "DISPLAY": self.display}).stdout.split()
             if windows:
+                seen = time.monotonic()
                 time.sleep(1)
                 self.xdotool("windowfocus", windows[-1])
                 time.sleep(0.5)
-                return
+                return seen
             time.sleep(0.2)
         self.fail("no window")
 
     def test_menu_shortcut(self):
-        out = self.play(os.path.join(SAMPLES, "MenuLayout"), title="Menu", keys=[(RCTRL, O), (RALT, S), (RALT, Q)])
+        out = self.play(os.path.join(SAMPLES, "MenuLayout"), title="Menu", ready=READY_MENU, keys=[(RCTRL, O), (RALT, S), (RALT, Q)])
         self.assertEqual([line.split("Selected ")[1] for line in out if "MENUPICK" in line], ["Save", "Quit"])
 
     def test_keys_the_host_has_other_plans_for(self):
         """A compose sequence is keys like any others, and Caps Lock is Ctrl."""
-        out = self.play(TOOL, "keys", title="keys", keys=[(RALT,), (QUOTE,), (E,), (CAPS, C), (LCTRL, C), (ESC,)])
+        out = self.play(TOOL, "keys", title="keys", ready="ready", keys=[(RALT,), (QUOTE,), (E,), (CAPS, C), (LCTRL, C), (ESC,)])
         self.assertEqual(out, ["67 80", "E7 00", "2A 00", "AA 00", "12 00", "92 00", "63 08", "33 08", "B3 08", "E3 00",
                                "63 08", "33 08", "B3 08", "E3 00", "45 00", "C5 00"])
 
@@ -97,7 +125,7 @@ class X11Test(Keys, clip.Base):
             self.xdotool("keyup", RALT)
             self.xdotool("windowfocus", window)
             time.sleep(0.2)
-        out = self.play(TOOL, "keys", title="keys", keys=[elsewhere, (C,), (ESC,)])
+        out = self.play(TOOL, "keys", title="keys", ready="ready", keys=[elsewhere, (C,), (ESC,)])
         self.assertEqual(out, ["67 80", "E7 00", "33 00", "B3 00", "45 00", "C5 00"])
 
 
@@ -107,8 +135,19 @@ class WaylandTest(Keys, clip.NiriBase):
     config = 'input {\n keyboard {\n xkb {\n layout "us"\n options "compose:ralt,ctrl:nocaps"\n }\n }\n}\n'
 
     def focus(self, title):
-        time.sleep(3)
+        """niri's window gets the keyboard from the X server, and lxa's from niri:
+        keys that are typed before that are lost"""
         super().focus("niri")
+        end = time.monotonic() + 15
+        while time.monotonic() < end:
+            window = json.loads(subprocess.run(["niri", "msg", "--json", "focused-window"], env={**self.env, **self.host},
+                                               check=True, capture_output=True, timeout=10).stdout)
+            if window and title in (window["title"] or ""):
+                seen = time.monotonic()
+                time.sleep(0.5)
+                return seen
+            time.sleep(0.2)
+        self.fail("lxa's window does not get the keyboard")
 
 
 class XwaylandTest(WaylandTest):

@@ -151,6 +151,18 @@ class Base(unittest.TestCase):
         self.assertEqual(read, write)
         return int(read)
 
+    def goes_on(self, clip):
+        """The owner of the host's clip does not answer: lxa waits 0.5 s for it, but
+        not at every question.  A busy machine only adds to the time an answer takes,
+        so one quick answer is proof, and an lxa that always waits never gives one."""
+        self.assertEqual(self.ids(), clip)
+        for _ in range(20):
+            asked = time.monotonic()
+            self.assertEqual(self.ids(), clip)
+            if time.monotonic() - asked < 0.45:
+                return
+        self.fail("lxa waits for the owner at every question")
+
     def until(self, value, ask, seconds=5):
         end = time.monotonic() + seconds
         while (got := ask()) != value and time.monotonic() < end:
@@ -362,10 +374,7 @@ class ClipboardTest(Base):
         self.put(ftxt(b"amiga"))
         host = self.copy("host")
         host.send_signal(signal.SIGSTOP)
-        started = time.monotonic()
-        for _ in range(5):
-            self.assertEqual(self.ids(), 2)
-        self.assertLess(time.monotonic() - started, 1.5)
+        self.goes_on(2)
         self.assertEqual(self.get(), (2, ftxt(b"amiga")))
         host.send_signal(signal.SIGCONT)
         self.assertEqual(self.paste(), "host")
@@ -541,12 +550,13 @@ class NiriBase(Base):
             text = log.read()
             wayland = re.search(r"listening on Wayland socket: (\S+)", text)
             x11 = re.search(r"listening on X11 socket: (:\d+)", text)
-            if wayland and (x11 or self.driver == "wayland"):
+            ipc = re.search(r"IPC listening on: (\S+)", text)
+            if wayland and ipc and (x11 or self.driver == "wayland"):
                 break
         else:
             self.skipTest("niri does not start here")
         self.assertNotEqual(run, os.environ.get("XDG_RUNTIME_DIR"))
-        self.host = {"XDG_RUNTIME_DIR": run, "WAYLAND_DISPLAY": wayland[1]}
+        self.host = {"XDG_RUNTIME_DIR": run, "WAYLAND_DISPLAY": wayland[1], "NIRI_SOCKET": ipc[1]}
         self.shown = {**self.host, "SDL_VIDEODRIVER": self.driver, "DISPLAY": x11[1] if x11 else ""}
 
 
@@ -621,10 +631,7 @@ class WaylandTest(NiriBase):
         self.ask("hook", 0, 0)
         host = self.copy("three")
         host.send_signal(signal.SIGSTOP)
-        started = time.monotonic()
-        for _ in range(5):
-            self.assertEqual(self.ids(), 5)
-        self.assertLess(time.monotonic() - started, 1.5)
+        self.goes_on(5)
         host.send_signal(signal.SIGCONT)
         self.assertEqual(self.paste(), "three")
         self.until((6, ftxt(b"three")), self.get)

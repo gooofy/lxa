@@ -620,7 +620,8 @@ int main(int argc, char **argv)
         for (;;)
             Delay(5);
     }
-    if (!strcmp(deed, "keys"))                  /* "code qualifier" of the keys, up to the Esc key */
+    if (!strcmp(deed, "keys"))                  /* "ready", then "code qualifier" of the keys, up to
+                                                 * the Esc key */
     {
         struct Window *w;
         struct IntuiMessage *msg;
@@ -631,6 +632,7 @@ int main(int argc, char **argv)
                            WA_IDCMP, IDCMP_RAWKEY, TAG_DONE);
         if (!w)
             return 20;
+        PutStr((STRPTR)"ready\n");
         while (key[0] != (0x45 | IECODE_UP_PREFIX))
         {
             WaitPort(w->UserPort);

@@ -246,6 +246,9 @@ with `--deterministic`.
 - **A/B debugging**: `LXA_REALTIME_CLOCK=1` forces the old wall-clock mode for
   one run. Phase 201 found several tests that only passed because a slow
   wall-clock paint was still in progress — check such "passes" with captures.
+- **Tests of the real lxa on a private display run on wall time** (`tests/cli/`): never type before the window
+  has the keyboard (on niri: `focused-window`), and do not add up times. Load only makes things slower, so prove
+  "does not wait" with one quick answer, not with a limit for several.
 - **Stress gate**: `tools/stress_suite.sh -n 20 -l 16` runs the suite 20x under
   load and backtraces any driver alive >60 s.
 
