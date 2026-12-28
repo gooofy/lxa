@@ -4514,15 +4514,17 @@ LONG _dos_Execute ( register struct DosLibrary * __dos_a6 __asm("a6"),
      * returned (an unknown command is reported by the shell).
      */
     BPTR out = ___file2 ? ___file2 : Output();
-    struct TagItem tags[3];
+    struct TagItem tags[4];
 
     DPRINTF (LOG_DEBUG, "_dos: Execute('%s', input=0x%08lx, output=0x%08lx) called.\n",
              ___string ? ___string : (CONST_STRPTR)"NULL", ___file, ___file2);
 
     tags[0].ti_Tag = SYS_Output;
     tags[0].ti_Data = (ULONG)out;
-    tags[1].ti_Tag = TAG_DONE;
+    tags[1].ti_Tag = NP_Priority;       /* whatever the caller's is (probe dos/newprocpri) */
     tags[1].ti_Data = 0;
+    tags[2].ti_Tag = TAG_DONE;
+    tags[2].ti_Data = 0;
 
     if (___string && *___string && !___file)
     {
@@ -4541,10 +4543,10 @@ LONG _dos_Execute ( register struct DosLibrary * __dos_a6 __asm("a6"),
         }
 
         /* the shell reads its commands from the (non-interactive) input */
-        tags[1].ti_Tag = SYS_Input;
-        tags[1].ti_Data = (ULONG)___file;
-        tags[2].ti_Tag = TAG_DONE;
-        tags[2].ti_Data = 0;
+        tags[2].ti_Tag = SYS_Input;
+        tags[2].ti_Data = (ULONG)___file;
+        tags[3].ti_Tag = TAG_DONE;
+        tags[3].ti_Data = 0;
 
         /* one shell, as on 3.1: the command line comes first in its input
          * (Phase 237d, probe dos/runload: no second shell delays the
@@ -6645,7 +6647,8 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
     // examine tags
 
            stackSize =          GetTagData(NP_StackSize, stackSize            , tags);
-    LONG   pri       =          GetTagData(NP_Priority , 0                    , tags);
+    /* its creator's, unless the tag says otherwise (probe dos/newprocpri) */
+    LONG   pri       =          GetTagData(NP_Priority , SysBase->ThisTask->tc_Node.ln_Pri, tags);
     STRPTR name      = (STRPTR) GetTagData(NP_Name     , (ULONG) "new process", tags);
     APTR   initpc    = (APTR)   GetTagData(NP_Entry    , 0                    , tags);
     BPTR   seglist   =          GetTagData(NP_Seglist  , 0                    , tags);
@@ -7529,6 +7532,7 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
         { NP_Seglist, (ULONG)seglist },
         { NP_Name, (ULONG)bin_name },
         { NP_StackSize, stackSize },
+        { NP_Priority, GetTagData(NP_Priority, (ULONG)(LONG)me->pr_Task.tc_Node.ln_Pri, tags) },
         { NP_Cli, TRUE },
         { NP_Input, input },
         { NP_Output, output },

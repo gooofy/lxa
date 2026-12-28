@@ -1,0 +1,32 @@
+creator 0
+  CreateNewProc: 0
+  CreateNewProc, NP_Priority 2: 2
+  CreateNewProc, NP_Priority 0: 0
+  System: 0
+  System, NP_Priority 2: 2
+  System, asynchronous: 0
+  Execute: 0
+creator 5
+  CreateNewProc: 5
+  CreateNewProc, NP_Priority 2: 2
+  CreateNewProc, NP_Priority 0: 0
+  System: 5
+  System, NP_Priority 2: 2
+  System, asynchronous: 5
+  Execute: 0
+creator 1
+  CreateNewProc: 1
+  CreateNewProc, NP_Priority 2: 2
+  CreateNewProc, NP_Priority 0: 0
+  System: 1
+  System, NP_Priority 2: 2
+  System, asynchronous: 1
+  Execute: 0
+creator -3
+  CreateNewProc: -3
+  CreateNewProc, NP_Priority 2: 2
+  CreateNewProc, NP_Priority 0: 0
+  System: -3
+  System, NP_Priority 2: 2
+  System, asynchronous: -3
+  Execute: 0
