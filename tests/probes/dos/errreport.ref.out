@@ -1,0 +1,181 @@
+-- ERROR_DISK_NOT_VALIDATED
+volume
+  "Volume\nRam Disk\nis not validated" (no title) [Retry|Cancel] idcmp 0x00000000
+  -> -1 IoErr 213
+lock
+  "Volume\nRam Disk\nis not validated" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 213
+stream
+  "Volume\nRam Disk\nis not validated" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 213
+task
+  "Volume\nis not validated" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 213
+insert
+  "Volume\nS12b\nis not validated" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 213
+-- ERROR_DISK_WRITE_PROTECTED
+volume
+  "Volume\nRam Disk\nis write protected" (no title) [Retry|Cancel] idcmp 0x00000000
+  -> -1 IoErr 214
+lock
+  "Volume\nRam Disk\nis write protected" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 214
+stream
+  "Volume\nRam Disk\nis write protected" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 214
+task
+  "Volume\nis write protected" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 214
+insert
+  "Volume\nS12b\nis write protected" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 214
+-- ERROR_DEVICE_NOT_MOUNTED
+volume
+  "Please replace volume\nRam Disk\nin any drive" (no title) [Retry|Cancel] idcmp 0x00000000
+  -> -1 IoErr 218
+lock
+  "Please replace volume\nRam Disk\nin any drive" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 218
+stream
+  "Please replace volume\nRam Disk\nin device RAM" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 218
+task
+  "Please replace volume\nin any drive" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 218
+insert
+  "Please insert volume\nS12b\nin any drive" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 218
+-- ERROR_DISK_FULL
+volume
+  "Volume\nRam Disk\nis full" (no title) [Retry|Cancel] idcmp 0x00000000
+  -> -1 IoErr 221
+lock
+  "Volume\nRam Disk\nis full" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 221
+stream
+  "Volume\nRam Disk\nis full" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 221
+task
+  "Volume\nis full" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 221
+insert
+  "Volume\nS12b\nis full" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 221
+-- ERROR_NOT_A_DOS_DISK
+volume
+  "Not a DOS disk\nRam Disk\nin device RAM" (no title) [Retry|Cancel] idcmp 0x00000000
+  -> -1 IoErr 225
+lock
+  "Not a DOS disk\nin unit 0" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 225
+stream
+  "Not a DOS disk\nRam Disk\nin device RAM" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 225
+task
+  "Not a DOS disk\nin unit 0" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 225
+insert
+  "Not a DOS disk\nin unit 0\nin unit 0" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 225
+-- ERROR_NO_DISK
+volume
+  "No disk present\nRam Disk\nin device RAM" (no title) [Retry|Cancel] idcmp 0x00000000
+  -> -1 IoErr 226
+lock
+  "No disk present\nin unit 0" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 226
+stream
+  "No disk present\nRam Disk\nin device RAM" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 226
+task
+  "No disk present\nin unit 0" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 226
+insert
+  "No disk present\nin unit 0\nin unit 0" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 226
+-- ABORT_BUSY
+volume
+  "You MUST replace volume\nRam Disk\nin device RAM!!!" (no title) [Retry|Cancel] idcmp 0x00000000
+  -> -1 IoErr 288
+lock
+  "You MUST replace volume\nin unit 0!!!" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 288
+stream
+  "You MUST replace volume\nRam Disk\nin device RAM!!!" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 288
+task
+  "You MUST replace volume\nin unit 0!!!" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 288
+insert
+  "You MUST replace volume\nin unit 0!!!\nin unit 0!!!" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 288
+-- ABORT_DISK_ERROR
+volume
+  "Volume\nRam Disk\nhas a read/write error" (no title) [Retry|Cancel] idcmp 0x00000000
+  -> -1 IoErr 296
+lock
+  "Volume\nRam Disk\nhas a read/write error" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 296
+stream
+  "Volume\nRam Disk\nhas a read/write error" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 296
+task
+  "Volume\nhas a read/write error" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 296
+insert
+  "Volume\nS12b\nhas a read/write error" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 296
+-- answers
+yes
+  "Volume\nRam Disk\nis full" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> 0 IoErr 221
+no
+  "Volume\nRam Disk\nis full" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 221
+inserted
+  "Volume\nRam Disk\nis full" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> 0 IoErr 221
+-- the device's port, too
+volume
+  "You MUST replace volume\nRam Disk\nin device RAM!!!" (no title) [Retry|Cancel] idcmp 0x00000000
+  -> 0 IoErr 288
+lock
+  "You MUST replace volume\nRam Disk\nin device RAM!!!" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> 0 IoErr 288
+insert
+  "You MUST replace volume\nin unit 0!!!\nin unit 0!!!" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> 0 IoErr 288
+no lock
+  "Volume\nRam Disk\nis full" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> 0 IoErr 221
+lock
+  "Please replace volume\nRam Disk\nin any drive" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> 0 IoErr 218
+volume
+  "Please replace volume\nRam Disk\nin any drive" (no title) [Retry|Cancel] idcmp 0x00000000
+  -> 0 IoErr 218
+insert
+  "Please insert volume\nS12b\nin any drive" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> 0 IoErr 218
+task
+  "Volume\nis full" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> 0 IoErr 221
+task, no port
+  "No disk present\nin unit 0" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> 0 IoErr 226
+task, DF0
+  "No disk present\nin unit 0" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> 0 IoErr 226
+-- pr_WindowPtr -1, other errors
+lock
+  -> -1 IoErr 221 not asked
+lock
+  -> -1 IoErr 7 not asked
+-- names
+no path
+  "Please insert volume\nS12b\nin any drive" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 218
+no colon
+  "Please insert volume\nS12b\nin any drive" (no title) [Retry|Cancel] idcmp 0x00008000
+  -> -1 IoErr 218

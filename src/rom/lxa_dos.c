@@ -159,18 +159,6 @@ static BOOL lxa_dos_copy_bstr(BSTR bstr, STRPTR buffer, ULONG size);
 static BOOL lxa_dos_bstr_case_equal(BSTR left, BSTR right);
 static BOOL lxa_dos_bstr_cstr_case_equal(const UBYTE *bstr, CONST_STRPTR cstr);
 static BOOL lxa_dos_copy_until(CONST_STRPTR src, STRPTR dst, ULONG size, char stop);
-static BOOL lxa_dos_extract_volume_name(CONST_STRPTR name, STRPTR buffer, ULONG size);
-static BOOL lxa_dos_lookup_device_name(struct MsgPort *task, STRPTR buffer, ULONG size);
-static BOOL lxa_dos_errorreport_context(struct DosLibrary *DOSBase,
-                                        LONG type,
-                                        ULONG arg1,
-                                        struct MsgPort *device,
-                                        STRPTR volume,
-                                        ULONG volume_size,
-                                        STRPTR devname,
-                                        ULONG devname_size,
-                                        BOOL *have_volume,
-                                        BOOL *have_device);
 
 static BPTR lxa_dos_loadseg_handle(struct DosLibrary *DOSBase,
                                    BPTR fh,
@@ -2517,21 +2505,12 @@ void lxa_dos_inject_restore(BPTR fh)
     FreeVec(save);
 }
 
-static STRPTR lxa_dos_format_to_string(CONST_STRPTR format, const APTR argarray)
+/* like sprintf() */
+static void lxa_dos_format(char *to, const char *format, APTR args)
 {
-    STRPTR buffer;
-    STRPTR cursor;
+    STRPTR cursor = (STRPTR)to;
 
-    if (!format)
-        return NULL;
-
-    buffer = AllocVec(1024, MEMF_PUBLIC | MEMF_CLEAR);
-    if (!buffer)
-        return NULL;
-
-    cursor = buffer;
-    RawDoFmt(format, argarray, (VOID (*)())lxa_dos_sprintf_hook, &cursor);
-    return buffer;
+    RawDoFmt((CONST_STRPTR)format, args, (VOID (*)())lxa_dos_sprintf_hook, &cursor);
 }
 
 static void lxa_dos_count_hook(register UBYTE ch __asm("d0"),
@@ -2701,131 +2680,21 @@ static BOOL lxa_dos_copy_until(CONST_STRPTR src, STRPTR dst, ULONG size, char st
     return i > 0;
 }
 
-static BOOL lxa_dos_extract_volume_name(CONST_STRPTR name, STRPTR buffer, ULONG size)
-{
-    if (!buffer || size == 0)
-        return FALSE;
-
-    buffer[0] = '\0';
-
-    if (!name)
-        return FALSE;
-
-    return lxa_dos_copy_until(name, buffer, size, ':');
-}
-
-static BOOL lxa_dos_lookup_device_name(struct MsgPort *task, STRPTR buffer, ULONG size)
+/* the name of the device or volume (LDF_DEVICES, LDF_VOLUMES) of a handler */
+static BOOL lxa_dos_lookup_task_name(struct MsgPort *task, ULONG kind, STRPTR buffer, ULONG size)
 {
     struct DosList *dol;
-    ULONG flags = LDF_READ | LDF_ALL;
     BOOL found = FALSE;
-
-    if (!buffer || size == 0)
-        return FALSE;
-
-    buffer[0] = '\0';
 
     if (!task)
         return FALSE;
 
-    dol = LockDosList(flags);
-    while (dol && (dol = NextDosEntry(dol, LDF_DEVICES)))
-    {
+    dol = LockDosList(kind | LDF_READ);
+    while (!found && (dol = NextDosEntry(dol, kind)))
         if (dol->dol_Task == task)
-        {
             found = lxa_dos_copy_bstr(dol->dol_Name, buffer, size);
-            break;
-        }
-    }
-
-    UnLockDosList(flags);
+    UnLockDosList(kind | LDF_READ);
     return found;
-}
-
-static BOOL lxa_dos_errorreport_context(struct DosLibrary *DOSBase,
-                                        LONG type,
-                                        ULONG arg1,
-                                        struct MsgPort *device,
-                                        STRPTR volume,
-                                        ULONG volume_size,
-                                        STRPTR devname,
-                                        ULONG devname_size,
-                                        BOOL *have_volume,
-                                        BOOL *have_device)
-{
-    char path[256];
-    struct MsgPort *task = device;
-
-    if (have_volume)
-        *have_volume = FALSE;
-    if (have_device)
-        *have_device = FALSE;
-
-    if (volume && volume_size > 0)
-        volume[0] = '\0';
-    if (devname && devname_size > 0)
-        devname[0] = '\0';
-
-    switch (type)
-    {
-        case REPORT_STREAM:
-        {
-            struct FileHandle *fh = (struct FileHandle *)BADDR((BPTR)arg1);
-
-            if (!fh)
-                break;
-
-            task = fh->fh_Type;
-            if (_dos_NameFromFH(DOSBase, (BPTR)arg1, (STRPTR)path, sizeof(path)))
-            {
-                if (have_volume)
-                    *have_volume = lxa_dos_extract_volume_name((CONST_STRPTR)path, volume, volume_size);
-            }
-            break;
-        }
-
-        case REPORT_LOCK:
-        {
-            struct FileLock *lock = (struct FileLock *)BADDR((BPTR)arg1);
-
-            if (lock)
-                task = lock->fl_Task;
-
-            if (arg1 && _dos_NameFromLock(DOSBase, (BPTR)arg1, (STRPTR)path, sizeof(path)))
-            {
-                if (have_volume)
-                    *have_volume = lxa_dos_extract_volume_name((CONST_STRPTR)path, volume, volume_size);
-            }
-            break;
-        }
-
-        case REPORT_VOLUME:
-        {
-            struct DeviceList *dl = (struct DeviceList *)arg1;
-
-            if (!dl)
-                break;
-
-            task = dl->dl_Task;
-            if (have_volume)
-                *have_volume = lxa_dos_copy_bstr(dl->dl_Name, volume, volume_size);
-            break;
-        }
-
-        case REPORT_INSERT:
-            if (have_volume)
-                *have_volume = lxa_dos_extract_volume_name((CONST_STRPTR)arg1, volume, volume_size);
-            break;
-
-        case REPORT_TASK:
-        default:
-            break;
-    }
-
-    if (have_device)
-        *have_device = lxa_dos_lookup_device_name(task, devname, devname_size);
-
-    return TRUE;
 }
 
 BPTR _dos_Open ( register struct DosLibrary * __dos_a6        __asm("a6"),
@@ -6580,19 +6449,15 @@ LONG _dos_ErrorReport ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                                         register struct MsgPort * device __asm("d4"))
 {
     struct Process *me;
-    struct Window *ref_window = NULL;
     struct IntuitionBase *IntuitionBase;
-    struct IntuiText body_text;
-    struct IntuiText retry_text;
-    struct IntuiText cancel_text;
-    STRPTR body_buf;
-    CONST_STRPTR body_format = NULL;
-    APTR fmt_args[2];
-    LONG result = DOSTRUE;
+    struct EasyStruct es;
+    ULONG idcmp = type == REPORT_VOLUME ? 0 : IDCMP_DISKINSERTED;
+    struct MsgPort *port = device;
+    CONST_STRPTR what = (CONST_STRPTR)"Volume", where = NULL;
     BOOL have_volume = FALSE;
-    BOOL have_device = FALSE;
-    UBYTE volume[128];
-    UBYTE devname[128];
+    char volume[108], place[108], path[256];
+    APTR args[4];
+    LONG result;
 
     code = (LONG)(WORD)code; /* sign-extend: GCC m68k move.w workaround */
     type = (LONG)(WORD)type;
@@ -6601,225 +6466,128 @@ LONG _dos_ErrorReport ( register struct DosLibrary * __dos_a6 __asm("a6"),
             "_dos: ErrorReport(code=%ld, type=%ld, arg1=0x%08lx, device=%p) called.\n",
             code, type, arg1, (void *)device);
 
-    /* Codes ErrorReport() does not handle return DOSTRUE at once and leave
-     * IoErr() untouched (verified on AmigaOS 3.1). */
+    /* The texts are three lines: what is asked, the volume and where, all as on
+     * AmigaOS 3.1 (probe dos/errreport).  Codes ErrorReport() does not handle
+     * return DOSTRUE at once and leave IoErr() untouched. */
     switch (code)
     {
         case ERROR_DISK_NOT_VALIDATED:
+            where = (CONST_STRPTR)"is not validated";
+            break;
         case ERROR_DISK_WRITE_PROTECTED:
-        case ERROR_DEVICE_NOT_MOUNTED:
+            where = (CONST_STRPTR)"is write protected";
+            break;
         case ERROR_DISK_FULL:
-        case ERROR_NOT_A_DOS_DISK:
-        case ERROR_NO_DISK:
-        case ABORT_BUSY:
+            where = (CONST_STRPTR)"is full";
+            break;
         case ABORT_DISK_ERROR:
+            where = (CONST_STRPTR)"has a read/write error";
+            break;
+        case ERROR_DEVICE_NOT_MOUNTED:
+            what = type == REPORT_INSERT ? (CONST_STRPTR)"Please insert volume" : (CONST_STRPTR)"Please replace volume";
+            if (type != REPORT_STREAM)
+                where = (CONST_STRPTR)"in any drive";
+            break;
+        case ERROR_NOT_A_DOS_DISK:
+            what = (CONST_STRPTR)"Not a DOS disk";
+            break;
+        case ERROR_NO_DISK:
+            what = (CONST_STRPTR)"No disk present";
+            break;
+        case ABORT_BUSY:
+            what = (CONST_STRPTR)"You MUST replace volume";
             break;
         default:
             return DOSTRUE;
     }
 
     me = (struct Process *)FindTask(NULL);
-    if (!IS_PROCESS(me))
+    if (!IS_PROCESS(me) || me->pr_WindowPtr == (APTR)-1)
     {
         SetIoErr(code);
         return DOSTRUE;
     }
 
-    if (me->pr_WindowPtr == (APTR)-1)
+    path[0] = '\0';
+    switch (type)
     {
-        SetIoErr(code);
-        return DOSTRUE;
-    }
-
-    if (me->pr_WindowPtr != NULL)
-        ref_window = (struct Window *)me->pr_WindowPtr;
-
-    fmt_args[0] = NULL;
-    fmt_args[1] = NULL;
-    volume[0] = '\0';
-    devname[0] = '\0';
-
-    switch (code)
-    {
-        case ERROR_DISK_NOT_VALIDATED:
-            body_format = (CONST_STRPTR)"Volume %s is not validated.";
+        case REPORT_STREAM:
+            if (arg1)
+            {
+                port = ((struct FileHandle *)BADDR((BPTR)arg1))->fh_Type;
+                _dos_NameFromFH(DOSBase, (BPTR)arg1, (STRPTR)path, sizeof(path));
+            }
             break;
-
-        case ERROR_DISK_WRITE_PROTECTED:
-            body_format = (CONST_STRPTR)"Volume %s is write protected.";
+        case REPORT_LOCK:
+            /* without a lock it is about the handler's volume */
+            if (!arg1 && port)
+                have_volume = lxa_dos_lookup_task_name(port, LDF_VOLUMES, (STRPTR)volume, sizeof(volume));
+            else
+                _dos_NameFromLock(DOSBase, (BPTR)arg1, (STRPTR)path, sizeof(path));
             break;
+        case REPORT_VOLUME:
+        {
+            struct DeviceList *dl = (struct DeviceList *)BADDR((BPTR)arg1);
 
-        case ERROR_DEVICE_NOT_MOUNTED:
+            if (dl)
+            {
+                port = dl->dl_Task;
+                have_volume = lxa_dos_copy_bstr(dl->dl_Name, (STRPTR)volume, sizeof(volume));
+            }
             break;
-
-        case ERROR_DISK_FULL:
-            body_format = (CONST_STRPTR)"Volume %s is full.";
+        }
+        case REPORT_INSERT:
+            if (arg1 && where)
+                have_volume = lxa_dos_copy_until((CONST_STRPTR)arg1, (STRPTR)volume, sizeof(volume), ':');
+            port = NULL;
             break;
-
-        case ERROR_NOT_A_DOS_DISK:
-            body_format = (CONST_STRPTR)"Not a DOS disk in device %s.";
-            break;
-
-        case ERROR_NO_DISK:
-            body_format = (CONST_STRPTR)"No disk present in device %s.";
-            break;
-
-        case ABORT_BUSY:
-            body_format = (CONST_STRPTR)"You MUST replace volume %s in device %s.";
-            break;
-
-        case ABORT_DISK_ERROR:
-            body_format = (CONST_STRPTR)"Volume %s has a read/write error.";
-            break;
-
         default:
-            return DOSTRUE;
+            port = NULL;            /* also the volume of a handler stays unnamed */
+            if (device && device == lxa_dos_df_port(1))
+                port = device;
+            break;
     }
+    if (path[0])
+        have_volume = lxa_dos_copy_until((CONST_STRPTR)path, (STRPTR)volume, sizeof(volume), ':');
 
-    lxa_dos_errorreport_context(DOSBase,
-                                type,
-                                arg1,
-                                device,
-                                volume,
-                                sizeof(volume),
-                                devname,
-                                sizeof(devname),
-                                &have_volume,
-                                &have_device);
-
-    switch (code)
+    if (!where)
     {
-        case ERROR_DISK_NOT_VALIDATED:
-        case ERROR_DISK_WRITE_PROTECTED:
-        case ERROR_DISK_FULL:
-        case ABORT_DISK_ERROR:
+        if (type != REPORT_TASK && port && lxa_dos_lookup_task_name(port, LDF_DEVICES, (STRPTR)path, sizeof(path)))
+        {
+            args[0] = path;
+            lxa_dos_format(place, code == ABORT_BUSY ? "in device %s!!!" : "in device %s", args);
+        }
+        else
+        {
+            args[0] = (APTR)(type == REPORT_TASK && port ? 1L : 0L);
+            lxa_dos_format(place, code == ABORT_BUSY ? "in unit %ld!!!" : "in unit %ld", args);
+            /* 3.1 has no volume for these, and names the unit twice instead of
+             * the volume to insert */
+            have_volume = type == REPORT_INSERT;
             if (have_volume)
-                fmt_args[0] = volume;
-            else
-                body_format = (code == ERROR_DISK_NOT_VALIDATED) ? (CONST_STRPTR)"Disk is not validated." :
-                              (code == ERROR_DISK_WRITE_PROTECTED) ? (CONST_STRPTR)"Disk is write protected." :
-                              (code == ERROR_DISK_FULL) ? (CONST_STRPTR)"Disk is full." :
-                              (CONST_STRPTR)"Disk has a read/write error.";
-            break;
-
-        case ERROR_DEVICE_NOT_MOUNTED:
-            if (type == REPORT_INSERT)
-            {
-                if (have_volume)
-                {
-                    body_format = (CONST_STRPTR)"Please insert volume %s.";
-                    fmt_args[0] = volume;
-                }
-                else
-                {
-                    body_format = (CONST_STRPTR)"Please insert the requested volume.";
-                }
-            }
-            else if (have_volume && have_device)
-            {
-                body_format = (CONST_STRPTR)"Please replace volume %s in device %s.";
-                fmt_args[0] = volume;
-                fmt_args[1] = devname;
-            }
-            else if (have_volume)
-            {
-                body_format = (CONST_STRPTR)"Please replace volume %s.";
-                fmt_args[0] = volume;
-            }
-            else
-            {
-                body_format = (CONST_STRPTR)"Device not mounted.";
-            }
-            break;
-
-        case ERROR_NOT_A_DOS_DISK:
-        case ERROR_NO_DISK:
-            if (have_device)
-                fmt_args[0] = devname;
-            else
-                body_format = (code == ERROR_NOT_A_DOS_DISK) ? (CONST_STRPTR)"Not a DOS disk." : (CONST_STRPTR)"No disk present.";
-            break;
-
-        case ABORT_BUSY:
-            if (have_volume && have_device)
-            {
-                fmt_args[0] = volume;
-                fmt_args[1] = devname;
-            }
-            else if (have_volume)
-            {
-                body_format = (CONST_STRPTR)"You MUST replace volume %s.";
-                fmt_args[0] = volume;
-            }
-            else
-            {
-                body_format = (CONST_STRPTR)"Requested volume must be replaced.";
-            }
-            break;
-    }
-
-    body_buf = lxa_dos_format_to_string(body_format, fmt_args);
-    if (!body_buf)
-    {
-        SetIoErr(code);
-        return DOSTRUE;
+                strcpy(volume, place);
+        }
+        where = (CONST_STRPTR)place;
     }
 
     IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 0);
     if (!IntuitionBase)
     {
-        FreeVec(body_buf);
         SetIoErr(code);
         return DOSTRUE;
     }
 
-    if (!ref_window && !IntuitionBase->FirstScreen)
-    {
-        CloseLibrary((struct Library *)IntuitionBase);
-        FreeVec(body_buf);
-        SetIoErr(code);
-        return DOSTRUE;
-    }
-
-    body_text.FrontPen = 1;
-    body_text.BackPen = 0;
-    body_text.DrawMode = JAM1;
-    body_text.LeftEdge = 8;
-    body_text.TopEdge = 4;
-    body_text.ITextFont = NULL;
-    body_text.IText = (UBYTE *)body_buf;
-    body_text.NextText = NULL;
-
-    retry_text.FrontPen = 1;
-    retry_text.BackPen = 0;
-    retry_text.DrawMode = JAM1;
-    retry_text.LeftEdge = 0;
-    retry_text.TopEdge = 0;
-    retry_text.ITextFont = NULL;
-    retry_text.IText = (UBYTE *)"Retry";
-    retry_text.NextText = NULL;
-
-    cancel_text.FrontPen = 1;
-    cancel_text.BackPen = 0;
-    cancel_text.DrawMode = JAM1;
-    cancel_text.LeftEdge = 0;
-    cancel_text.TopEdge = 0;
-    cancel_text.ITextFont = NULL;
-    cancel_text.IText = (UBYTE *)"Cancel";
-    cancel_text.NextText = NULL;
-
-    result = AutoRequest(ref_window,
-                         &body_text,
-                         &retry_text,
-                         &cancel_text,
-                         0,
-                         0,
-                         440,
-                         80) ? DOSFALSE : DOSTRUE;
+    args[0] = (APTR)what;
+    args[1] = have_volume ? (APTR)volume : (APTR)where;
+    args[2] = (APTR)where;
+    es.es_StructSize = sizeof(es);
+    es.es_Flags = 0;
+    es.es_Title = NULL;
+    es.es_TextFormat = have_volume ? (UBYTE *)"%s\n%s\n%s" : (UBYTE *)"%s\n%s";
+    es.es_GadgetFormat = (UBYTE *)"Retry|Cancel";
+    result = EasyRequestArgs((struct Window *)me->pr_WindowPtr, &es, &idcmp, args) ? DOSFALSE : DOSTRUE;
 
     CloseLibrary((struct Library *)IntuitionBase);
-    FreeVec(body_buf);
-
     SetIoErr(code);
     return result;
 }

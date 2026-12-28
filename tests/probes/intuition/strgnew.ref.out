@@ -1,0 +1,41 @@
+-- no STRINGA_MaxChars
+nothing: max 1 "" long 0 num 0 pos 0/0 undo yes act 0x2000 get 0
+  set: max 1 "hello" long 0 num 0 pos 0/0 undo yes act 0x2000 get 0
+nothing: max 1 "" long 0 num 0 pos 0/0 undo yes act 0x2000 get 0
+  set: max 1 "1234" long 1234 num 0 pos 0/0 undo yes act 0x2800 get 1234
+long 0: max 1 "0" long 0 num 0 pos 0/0 undo yes act 0x2800 get 0
+  set: max 1 "-98" long -98 num 0 pos 0/0 undo yes act 0x2800 get -98
+long 1234: max 1 "1234" long 1234 num 0 pos 0/0 undo yes act 0x2800 get 1234
+  set: max 1 "hello" long 0 num 0 pos 0/0 undo yes act 0x2000 get 0
+text: max 1 "Hello" long 0 num 0 pos 0/0 undo yes act 0x2000 get 0
+  set: max 1 "7" long 7 num 0 pos 0/0 undo yes act 0x2800 get 7
+empty text: max 1 "" long 0 num 0 pos 0/0 undo yes act 0x2000 get 0
+  set: max 1 "hello" long 0 num 0 pos 0/0 undo yes act 0x2000 get 0
+buffer: max 1 "mine" long 0 num 0 pos 0/0 undo yes act 0x2000 get 0
+buffer, long 5: max 1 "5" long 5 num 0 pos 0/0 undo yes act 0x2800 get 5
+-- STRINGA_MaxChars
+4, long 0: max 4 "0" long 0 num 0 pos 0/0 undo yes act 0x2800 get 0
+  set: max 4 "12345" long 12345 num 0 pos 0/0 undo yes act 0x2800 get 12345
+4, long 12345: max 4 "12345" long 12345 num 0 pos 0/0 undo yes act 0x2800 get 12345
+4, long -123: max 4 "-123" long -123 num 0 pos 0/0 undo yes act 0x2800 get -123
+4, text: max 4 "He" long 0 num 0 pos 0/0 undo yes act 0x2000 get 0
+2, text: max 2 "" long 0 num 0 pos 0/0 undo yes act 0x2000 get 0
+  set: max 2 "" long 0 num 0 pos 0/0 undo yes act 0x2000 get 0
+3, text: max 3 "H" long 0 num 0 pos 0/0 undo yes act 0x2000 get 0
+  set: max 3 "a" long 0 num 0 pos 0/0 undo yes act 0x2000 get 0
+5, text: max 5 "Hel" long 0 num 0 pos 0/0 undo yes act 0x2000 get 0
+  set: max 5 "Wor" long 0 num 0 pos 0/0 undo yes act 0x2000 get 0
+6, text: max 6 "Hell" long 0 num 0 pos 0/0 undo yes act 0x2000 get 0
+  set: max 6 "Worl" long 0 num 0 pos 0/0 undo yes act 0x2000 get 0
+7, text: max 7 "Hello" long 0 num 0 pos 0/0 undo yes act 0x2000 get 0
+  set: max 7 "World" long 0 num 0 pos 0/0 undo yes act 0x2000 get 0
+40, pos 3: max 40 "" long 0 num 0 pos 3/0 undo yes act 0x2000 get 0
+  set: max 40 "World" long 0 num 0 pos 3/0 undo yes act 0x2000 get 0
+40, pos 3: max 40 "" long 0 num 0 pos 3/0 undo yes act 0x2000 get 0
+  set: max 40 "12345" long 12345 num 0 pos 3/0 undo yes act 0x2800 get 12345
+40, disp 2: max 40 "" long 0 num 0 pos 0/2 undo yes act 0x2000 get 0
+  set: max 40 "World" long 0 num 0 pos 0/2 undo yes act 0x2000 get 0
+128, text: max 128 "Hello" long 0 num 0 pos 0/0 undo yes act 0x2000 get 0
+129, text: max 129 "Hello" long 0 num 0 pos 0/0 undo no act 0x2000 get 0
+1, long 5: max 1 "5" long 5 num 0 pos 0/0 undo yes act 0x2800 get 5
+300, text: max 300 "Hello" long 0 num 0 pos 0/0 undo no act 0x2000 get 0

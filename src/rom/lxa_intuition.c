@@ -2145,6 +2145,7 @@ struct StrGData {
     struct StringInfo   strinfo;     /* Embedded StringInfo structure */
     struct StringExtend ext;         /* its Extension (GACT_STRINGEXTEND) */
     UBYTE              *ownbuf;      /* buffers the class allocated */
+    LONG                room;        /* bytes in each of them */
     UBYTE              *ownundo;
     UBYTE              *ownwork;
     UBYTE              *workbuffer;
@@ -3516,45 +3517,43 @@ static ULONG propgclass_dispatch(
 /*
  * strgclass: a GTYP_CUSTOMGADGET (GACT_STRINGEXTEND) around an embedded
  * StringInfo whose buffers it allocates unless STRINGA_Buffer and
- * STRINGA_UndoBuffer give them (MaxChars defaults to 1).  Rendering and
- * editing use Intuition's built-in string gadget code; Return ends the
- * session with GADGETUP code 0.
+ * STRINGA_UndoBuffer give them (MaxChars defaults to 1; above 128 there is no
+ * undo buffer of the class).  Rendering and editing use Intuition's built-in
+ * string gadget code; Return ends the session with GADGETUP code 0.
+ *
+ * AmigaOS 3.1 writes a value whole whatever MaxChars is, but of a text only
+ * MaxChars - 2 characters if that is 2 or more, and leaves NumChars and the
+ * positions alone (probe intuition/strgnew).  3.1 also writes past the end of
+ * the class's own buffer; lxa stops there.
  */
-static void _strg_setlong(struct StringInfo *si, LONG v)
+static void _strg_settext(struct StrGData *d, CONST_STRPTR s, LONG max)
 {
-    char tmp[12];
-    LONG n = 0, i = 0;
+    UBYTE *to = d->strinfo.Buffer;
+
+    if (to == d->ownbuf && max > d->room - 1)
+        max = d->room - 1;
+    while (s && *s && max-- > 0)
+        *to++ = *s++;
+    *to = '\0';
+}
+
+static void _strg_setlong(struct StrGData *d, LONG v)
+{
+    char tmp[12], *p = tmp + sizeof(tmp) - 1;
     ULONG u = v < 0 ? (ULONG)-v : (ULONG)v;
 
+    *p = '\0';
     do
     {
-        tmp[n++] = (char)('0' + u % 10);
+        *--p = (char)('0' + u % 10);
         u /= 10;
-    } while (u && n < 11);
-    if (v < 0 && si->MaxChars > 1)
-        si->Buffer[i++] = '-';
-    while (n > 0 && i < si->MaxChars - 1)
-        si->Buffer[i++] = tmp[--n];
-    si->Buffer[i] = '\0';
-    si->LongInt = v;
+    } while (u);
+    if (v < 0)
+        *--p = '-';
+    _strg_settext(d, (CONST_STRPTR)p, sizeof(tmp));
 }
 
-static void _strg_settext(struct StringInfo *si, CONST_STRPTR s)
-{
-    LONG i = 0;
-
-    if (si->MaxChars < 1)
-        return;
-    if (s)
-        while (s[i] && i < si->MaxChars - 1)
-        {
-            si->Buffer[i] = s[i];
-            i++;
-        }
-    si->Buffer[i] = '\0';
-}
-
-static ULONG _strg_set(struct Gadget *gad, struct StrGData *d, struct TagItem *taglist, BOOL init)
+static ULONG _strg_set(struct Gadget *gad, struct StrGData *d, struct TagItem *taglist)
 {
     struct StringInfo *si = &d->strinfo;
     struct TagItem *tags = taglist, *tag;
@@ -3565,23 +3564,14 @@ static ULONG _strg_set(struct Gadget *gad, struct StrGData *d, struct TagItem *t
         switch (tag->ti_Tag)
         {
             case STRINGA_TextVal:
-                _strg_settext(si, (CONST_STRPTR)tag->ti_Data);
-                if (!init)
-                {
-                    si->NumChars = (WORD)strlen((char *)si->Buffer);
-                    si->BufferPos = si->NumChars;
-                    si->DispPos = 0;
-                }
+                _strg_settext(d, (CONST_STRPTR)tag->ti_Data, si->MaxChars < 2 ? 0x7fffffff : si->MaxChars - 2);
+                gad->Activation &= ~GACT_LONGINT;
+                si->LongInt = 0;
                 break;
             case STRINGA_LongVal:
                 gad->Activation |= GACT_LONGINT;
-                _strg_setlong(si, (LONG)tag->ti_Data);
-                if (!init)
-                {
-                    si->NumChars = (WORD)strlen((char *)si->Buffer);
-                    si->BufferPos = si->NumChars;
-                    si->DispPos = 0;
-                }
+                _strg_setlong(d, (LONG)tag->ti_Data);
+                si->LongInt = (LONG)tag->ti_Data;
                 break;
             case STRINGA_BufferPos:
                 si->BufferPos = (WORD)tag->ti_Data;
@@ -3633,6 +3623,15 @@ static ULONG _strg_set(struct Gadget *gad, struct StrGData *d, struct TagItem *t
                 continue;
         }
         changed = 1;
+    }
+    /* the user is typing into it: the cursor stays inside of the new text */
+    if (changed && (gad->Flags & GFLG_SELECTED))
+    {
+        si->NumChars = (WORD)strlen((char *)si->Buffer);
+        if (si->BufferPos > si->NumChars)
+            si->BufferPos = si->NumChars;
+        if (si->DispPos > si->BufferPos)
+            si->DispPos = si->BufferPos;
     }
     return changed;
 }
@@ -3696,13 +3695,14 @@ static ULONG strgclass_dispatch(
             si->Buffer = (UBYTE *)GetTagData(STRINGA_Buffer, 0, ops->ops_AttrList);
             si->UndoBuffer = (UBYTE *)GetTagData(STRINGA_UndoBuffer, 0, ops->ops_AttrList);
             data->workbuffer = (UBYTE *)GetTagData(STRINGA_WorkBuffer, 0, ops->ops_AttrList);
+            data->room = max < 128 ? 128 : max + 1;
             if (!si->Buffer)
-                si->Buffer = data->ownbuf = AllocVec(max + 1, MEMF_PUBLIC | MEMF_CLEAR);
-            if (!si->UndoBuffer)
-                si->UndoBuffer = data->ownundo = AllocVec(max + 1, MEMF_PUBLIC | MEMF_CLEAR);
+                si->Buffer = data->ownbuf = AllocVec(data->room, MEMF_PUBLIC | MEMF_CLEAR);
+            if (!si->UndoBuffer && max <= 128)
+                si->UndoBuffer = data->ownundo = AllocVec(data->room, MEMF_PUBLIC | MEMF_CLEAR);
             if (!data->workbuffer)
-                data->workbuffer = data->ownwork = AllocVec(max + 1, MEMF_PUBLIC | MEMF_CLEAR);
-            if (!si->Buffer || !si->UndoBuffer || !data->workbuffer)
+                data->workbuffer = data->ownwork = AllocVec(data->room, MEMF_PUBLIC | MEMF_CLEAR);
+            if (!si->Buffer || (!si->UndoBuffer && max <= 128) || !data->workbuffer)
             {
                 struct Msg_dummy { ULONG MethodID; } dm = { OM_DISPOSE };
                 _intuition_dispatch_method(OCLASS(obj), obj, (Msg)&dm);
@@ -3714,7 +3714,7 @@ static ULONG strgclass_dispatch(
             si->Extension = &data->ext;
             gadget->SpecialInfo = si;
             gadget->Activation |= GACT_STRINGEXTEND;
-            _strg_set(gadget, data, ops->ops_AttrList, TRUE);
+            _strg_set(gadget, data, ops->ops_AttrList);
             return (ULONG)obj;
         }
 
@@ -3735,7 +3735,7 @@ static ULONG strgclass_dispatch(
             struct opSet *ops = (struct opSet *)msg;
             ULONG r = DSUPER(cl, obj, msg);
             data = (struct StrGData *)INST_DATA(cl, obj);
-            if (_strg_set(gadget, data, ops->ops_AttrList, FALSE))
+            if (_strg_set(gadget, data, ops->ops_AttrList))
             {
                 r = 1;
                 if (msg->MethodID == OM_UPDATE && ops->ops_GInfo)
@@ -3777,8 +3777,9 @@ static ULONG strgclass_dispatch(
             if (si->UndoBuffer)
             {
                 WORD i;
-                for (i = 0; i <= len; i++)
+                for (i = 0; i < len && i < (si->UndoBuffer == data->ownundo ? data->room - 1 : si->MaxChars - 1); i++)
                     si->UndoBuffer[i] = si->Buffer[i];
+                si->UndoBuffer[i] = '\0';
                 si->UndoPos = si->BufferPos;
             }
             if (gpi->gpi_IEvent)
@@ -16887,9 +16888,12 @@ struct Window * _intuition_BuildEasyRequestArgs ( register struct IntuitionBase 
         else
             title = "System Request";
     }
-    /* the title (plus the bar's gadgets) fits into the window */
+    /* the title (plus the bar's gadgets) fits into the window, but does not make
+     * it wider than the screen (probe intuition/reqtitle) */
     {
         WORD tw = (WORD)TextLength(srp, (STRPTR)title, (UWORD)strlen(title)) + 40;
+        if (tw > scr->Width)
+            tw = scr->Width;
         if (win_w < tw)
         {
             box_w += tw - win_w;
