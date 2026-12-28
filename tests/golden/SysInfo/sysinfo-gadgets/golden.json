@@ -2,7 +2,7 @@
  "app": "SysInfo",
  "disabled": null,
  "lxa_version": "0.15.0",
- "promoted": "2026-12-27",
+ "promoted": "2026-12-28",
  "ref_sha256": "268ff1d45af159f40f1f01d7cc730d6eb228daa6432ff488066951eec2262abf",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
@@ -212,7 +212,7 @@
      "where": "screen[0]/window[1]"
     }
    ],
-   "pixel_budget": 57657,
+   "pixel_budget": 57661,
    "pixel_phase": 284,
    "stdout_known_diff": null
   },
@@ -228,7 +228,7 @@
      "where": "screen[0]/window[0]"
     }
    ],
-   "pixel_budget": 4558,
+   "pixel_budget": 4546,
    "pixel_phase": 284,
    "stdout_known_diff": null
   },
@@ -452,14 +452,14 @@
      "where": "screen[0]/window[1]"
     }
    ],
-   "pixel_budget": 58309,
+   "pixel_budget": 58312,
    "pixel_phase": 284,
    "stdout_known_diff": null
   },
   "startup": {
    "known_file_diffs": [],
    "known_tree_diffs": [],
-   "pixel_budget": 3227,
+   "pixel_budget": 3215,
    "pixel_phase": 284,
    "stdout_known_diff": null
   }
