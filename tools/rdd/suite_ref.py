@@ -43,7 +43,7 @@ import time
 
 from rdd.backend_ref import (CACHE as REF_CACHE, EPOCH, REFCTL, REFSYS, Agent, AgentError,
                              refsys_fingerprint, take_instance)
-from rdd.scenario import ROOT
+from rdd.scenario import APPS_DIR, ROOT
 
 CACHE = os.path.join(os.path.dirname(REF_CACHE), "suite-ref")
 CONFIG = os.path.join(ROOT, "tests", "ref_suite.yaml")
@@ -76,6 +76,32 @@ def probe_fonts(src):
         return wb31_fonts_dir() if FONTS_MARKER in f.read() else None
 
 
+SHIPPED_MARKER = re.compile(r"rdd: shipped library (\S+)")
+APP_LIBRARY_MARKER = re.compile(r"rdd: app library (\S+)")
+
+
+def probe_libs(src):
+    """The third-party libraries of a probe, which a Workbench 3.1 does not
+    have -> (shipped, of apps), host paths.  "rdd: shipped library <name>": from
+    share/lxa/System/Libs, which lxa has in LIBS: anyway.  "rdd: app library
+    <dir>/<path>": from an installed app; without the file the probe is skipped.
+    The reference gets them at the end of LIBS:, in a run of its own."""
+    with open(src, encoding="latin-1") as f:
+        text = f.read()
+    return ([os.path.join(ROOT, "share", "lxa", "System", "Libs", n) for n in SHIPPED_MARKER.findall(text)],
+            [os.path.join(APPS_DIR, n) for n in APP_LIBRARY_MARKER.findall(text)])
+
+
+def missing(p):
+    """Why the program cannot run here, or None."""
+    if p.get("fonts") and not os.path.isdir(p["fonts"]):
+        return "Workbench 3.1 fonts missing (%s; build the reference system)" % p["fonts"]
+    for f in p.get("app_libs", ()):
+        if not os.path.isfile(f):
+            return "%s missing (a third-party library that lxa does not ship)" % f
+    return None
+
+
 def programs(build):
     out = []
     with open(os.path.join(ROOT, "samples", "CMakeLists.txt")) as f:
@@ -96,9 +122,11 @@ def programs(build):
                 rel = "Tests/Probes/%s/%s" % (lib, name)
                 host = os.path.join(build, "target", "samples", "Samples", rel)
                 if os.path.exists(host):
+                    shipped, app_libs = probe_libs(os.path.join(pdir, lib, fn))
                     out.append({"name": rel, "src": "tests/probes/%s" % lib, "host": host, "probe": True,
                                 "expected": os.path.join(pdir, lib, name + ".ref.out"),
                                 "fonts": probe_fonts(os.path.join(pdir, lib, fn)),
+                                "libs": shipped + app_libs, "app_libs": app_libs,
                                 "profile": probe_profile(os.path.join(pdir, lib, fn))})
     # Shell parity scripts (Phase 221): tests/shell_parity/<name>.script runs
     # as "SYS:Tests/ShellParity/Run <name>" on both backends (the reference
@@ -162,11 +190,11 @@ def normalise(text, probe=False, shell=False):
 # -- reference --------------------------------------------------------------------
 
 def _key(p):
-    """Cache key: the binary, plus the script and fixtures it reads."""
+    """Cache key: the binary, plus the script, fixtures and libraries it reads."""
     h = _hash(p["host"])
-    if p.get("deps"):
+    if p.get("deps") or p.get("libs"):
         d = hashlib.sha256(h.encode())
-        for f in p["deps"]:
+        for f in (p.get("deps") or []) + (p.get("libs") or []):
             d.update(open(f, "rb").read())
         h = d.hexdigest()[:16]
     return h
@@ -198,6 +226,11 @@ def run_ref_chunk(chunk, timeout_ms, profile="aga"):
             agent = Agent(inst)
             agent.cmd("PING")
             agent.cmd("SETCLOCK %d" % EPOCH)
+            if todo[0].get("libs"):         # alone in its chunk
+                os.makedirs(os.path.join(exch, "libs"))
+                for f in todo[0]["libs"]:
+                    shutil.copy(f, os.path.join(exch, "libs"))
+                agent.cmd("ASSIGN LIBS LXAREF:libs ADD")
             while todo:
                 p = todo[0]
                 prog = "SYS:" + p.get("prog", p["name"])
@@ -274,6 +307,9 @@ def run_ref(progs, jobs, timeout_ms, use_cache=True, chunk=12):
                     out[p["name"]] = json.load(f)
             else:
                 todo.append(p)
+        alone = [p for p in todo if p.get("libs")]     # they change the system
+        todo = [p for p in todo if p not in alone]
+        chunks += [([p], profile) for p in alone]
         chunks += [(todo[i:i + chunk], profile) for i in range(0, len(todo), chunk)]
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as ex:
         for res in ex.map(lambda c: run_ref_chunk(c[0], timeout_ms, c[1]), chunks):
@@ -288,7 +324,7 @@ def run_ref(progs, jobs, timeout_ms, use_cache=True, chunk=12):
 
 # -- lxa --------------------------------------------------------------------------
 
-def run_lxa_one(name, build, timeout_ms, prog=None, args="", fonts=None, profile="aga"):
+def run_lxa_one(name, build, timeout_ms, prog=None, args="", fonts=None, profile="aga", libs=()):
     from rdd.pylxa import Lxa, RTG_WB_MODE
     if profile == "rtg":
         os.environ["LXA_RTG"] = "1"     # the uaegfx-like RTG board (roadmap M4)
@@ -301,6 +337,8 @@ def run_lxa_one(name, build, timeout_ms, prog=None, args="", fonts=None, profile
     try:
         if fonts:
             lxa.assign("FONTS", fonts)
+        for d in libs:
+            lxa.assign_add("LIBS", d)
         if profile == "rtg":
             # the rtg profile's Workbench: uaegfx 800x600, 8 bit
             lxa.screenmode_prefs(*RTG_WB_MODE)
@@ -341,6 +379,8 @@ def run_lxa(progs, build, jobs, timeout_ms):
             extra = ["--prog", p["prog"], "--args", p["args"]] if p.get("prog") else []
             if p.get("fonts"):
                 extra += ["--fonts", p["fonts"]]
+            for d in sorted({os.path.dirname(f) for f in p.get("app_libs", ())}):
+                extra += ["--libs", d]
             if p.get("profile", "aga") != "aga":
                 extra += ["--profile", p["profile"]]
             # faulthandler: a fatal signal leaves the Python stack on stderr
@@ -420,6 +460,14 @@ def expected_path(p):
     return p["expected"]
 
 
+def _runnable(progs):
+    """`progs` without those that cannot run here, which are named."""
+    for p in progs:
+        if missing(p):
+            print("SKIP %s: %s" % (p["name"], missing(p)))
+    return [p for p in progs if not missing(p)]
+
+
 def lxa_check(a):
     """Every program with an expected.ref.out must exit 0 on lxa with the
     same normalised stdout (Phase 220)."""
@@ -429,9 +477,7 @@ def lxa_check(a):
     if a.shard:
         i, n = (int(v) for v in a.shard.split("/"))
         progs = progs[i::n]
-    for p in [p for p in progs if p.get("fonts") and not os.path.isdir(p["fonts"])]:
-        print("SKIP %s: Workbench 3.1 fonts missing (%s; build the reference system)" % (p["name"], p["fonts"]))
-        progs.remove(p)
+    progs = _runnable(progs)
     res = run_lxa(progs, a.build, a.jobs, a.timeout)
     bad = 0
     for p in progs:
@@ -469,6 +515,7 @@ def main(argv=None):
     ap.add_argument("--prog", help="--lxa-one: program to run (default: the name)")
     ap.add_argument("--args", default="", help="--lxa-one: its arguments")
     ap.add_argument("--fonts", help="--lxa-one: host directory to assign as FONTS:")
+    ap.add_argument("--libs", action="append", default=[], help="--lxa-one: host directory to add to LIBS:")
     ap.add_argument("--profile", default="aga", help="--lxa-one: reference profile (rtg: LXA_RTG=1)")
     ap.add_argument("--lint", action="store_true", help="check tests/ref_suite.yaml")
     ap.add_argument("--ref-only", action="store_true", help="skip the lxa runs")
@@ -486,7 +533,7 @@ def main(argv=None):
     if a.lxa_check:
         return lxa_check(a)
     if a.lxa_one:
-        res = run_lxa_one(a.lxa_one, a.build, a.timeout, a.prog, a.args, a.fonts, a.profile)
+        res = run_lxa_one(a.lxa_one, a.build, a.timeout, a.prog, a.args, a.fonts, a.profile, a.libs)
         if a.result:                 # not stdout: the program writes there too
             with open(a.result, "w") as f:
                 json.dump(res, f)
@@ -496,6 +543,7 @@ def main(argv=None):
     progs = programs(a.build)
     if a.filter:
         progs = [p for p in progs if re.search(a.filter, p["name"])]
+    progs = [p for p in progs if not p.get("app_libs")] + _runnable([p for p in progs if p.get("app_libs")])
     os.makedirs(a.out, exist_ok=True)
     t0 = time.time()
     ref = run_ref(progs, a.jobs, a.timeout, not a.no_cache)

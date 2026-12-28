@@ -64,5 +64,64 @@ class DeadChildTest(unittest.TestCase):
         self.assertIn("why it died", out.getvalue())
 
 
+class ThirdPartyLibraryTest(unittest.TestCase):
+    """Probes of third-party libraries (Task S14): lxa ships some of them, an
+    installed application has others."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="rdd-suite-ref-")
+        self.addCleanup(tmp.cleanup)
+        self.tmp = tmp.name
+        p = mock.patch.object(suite_ref, "APPS_DIR", self.tmp)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def file(self, name, text=""):
+        path = os.path.join(self.tmp, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as f:
+            f.write(text)
+        return path
+
+    def program(self, name, **kw):
+        return dict({"name": name, "host": self.file(name), "expected": "", "src": ""}, **kw)
+
+    def test_the_markers_of_a_probe(self):
+        src = self.file("p.c", "/* rdd: shipped library a.library */\n/* rdd: app library App/libs/b.library */\n")
+        self.assertEqual(suite_ref.probe_libs(src),
+                         ([os.path.join(suite_ref.ROOT, "share/lxa/System/Libs/a.library")],
+                          [os.path.join(self.tmp, "App/libs/b.library")]))
+        self.assertEqual(suite_ref.probe_libs(self.file("q.c", "/* nothing */")), ([], []))
+
+    def test_without_the_apps_library_the_probe_is_skipped_and_named(self):
+        lib = os.path.join(self.tmp, "App/libs/b.library")
+        progs = [self.program("one", app_libs=[lib]), self.program("two")]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual([p["name"] for p in suite_ref._runnable(progs)], ["two"])
+        self.assertRegex(out.getvalue(), r"^SKIP one: \S+App/libs/b\.library missing")
+        self.file("App/libs/b.library")
+        self.assertEqual(suite_ref._runnable(progs), progs)
+
+    def test_another_library_is_another_capture(self):
+        lib = self.file("App/libs/b.library", "old")
+        p = self.program("one", libs=[lib])
+        before = suite_ref._key(p)
+        self.file("App/libs/b.library", "new")
+        self.assertNotEqual(suite_ref._key(p), before)
+
+    def test_the_reference_runs_such_a_probe_alone(self):
+        lib = self.file("App/libs/b.library")
+        progs = [self.program("one"), self.program("two", libs=[lib]), self.program("three")]
+        chunks = []
+
+        def chunk(part, _timeout, _profile="aga"):
+            chunks.append([p["name"] for p in part])
+            return {p["name"]: {"name": p["name"], "status": "exit", "rc": 0, "stdout": ""} for p in part}
+        with mock.patch.object(suite_ref, "run_ref_chunk", chunk):
+            suite_ref.run_ref(progs, 1, 1000, use_cache=False)
+        self.assertEqual(sorted(chunks), [["one", "three"], ["two"]])
+
+
 if __name__ == "__main__":
     unittest.main()
