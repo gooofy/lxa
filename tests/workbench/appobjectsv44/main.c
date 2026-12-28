@@ -9,6 +9,8 @@
 
 #include <exec/types.h>
 #include <exec/memory.h>
+#include <exec/execbase.h>
+#include <dos/dosextens.h>
 #include <graphics/gfx.h>
 #include <intuition/intuition.h>
 #include <intuition/imageclass.h>
@@ -36,6 +38,20 @@ struct Library *IconBase;
 struct Library *WorkbenchBase;
 
 #define STR(s) ((CONST_STRPTR)(s))
+
+/* The priority of the newest CLI process while it is ready, or 99 */
+static LONG newest_cli_pri(void)
+{
+    struct Node *n;
+    LONG newest = MaxCli(), pri = 99;
+
+    Disable();
+    for (n = SysBase->TaskReady.lh_Head; n->ln_Succ; n = n->ln_Succ)
+        if (n->ln_Type == NT_PROCESS && ((struct Process *)n)->pr_TaskNum == newest)
+            pri = n->ln_Pri;
+    Enable();
+    return pri;
+}
 
 static void print(const char *s)
 {
@@ -293,6 +309,23 @@ int main(void)
     else
     {
         print("OK: OpenWorkbenchObjectA launches files via Workbench semantics\n");
+    }
+
+    /* Workbench 3.1 has priority 1 and starts tools without TOOLPRI with 0 */
+    {
+        BYTE old = SetTaskPri(FindTask(NULL), 3);
+        LONG pri = OpenWorkbenchObjectA(STR("SYS:Tests/Exec/Lists"), NULL) ? newest_cli_pri() : 99;
+
+        SetTaskPri(FindTask(NULL), old);
+        if (pri != 0)
+        {
+            print("FAIL: OpenWorkbenchObjectA should launch with priority 0\n");
+            errors++;
+        }
+        else
+        {
+            print("OK: OpenWorkbenchObjectA launches with priority 0\n");
+        }
     }
 
     wbctrl_tags[0].ti_Tag = WBCTRLA_GetProgramList;

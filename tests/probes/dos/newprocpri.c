@@ -1,6 +1,7 @@
 /*
  * Probe: the priority of a new process: its creator's, unless NP_Priority says
- * otherwise, for CreateNewProc() and for the shell of System().
+ * otherwise, for CreateNewProc(), for the shell of System(), and for the ones
+ * that the commands Run and NewShell start.
  */
 #include <string.h>
 #include <exec/execbase.h>
@@ -57,9 +58,10 @@ int main(int argc, char **argv)
 {
     static const BYTE pris[] = { 0, 5, 1, -3 };
     static struct Told told;
-    static char self[256], command[300];
+    static char self[256], command[300], run[320], script[] = "T:newprocpri";
     struct Task *me = FindTask(NULL);
     BYTE old = me->tc_Node.ln_Pri;
+    BPTR fh;
     WORD i;
 
     if (argc > 1)
@@ -71,6 +73,14 @@ int main(int argc, char **argv)
     strcpy(command, "\"");
     strcat(command, self);
     strcat(command, "\" child");
+    strcpy(run, "Run >NIL: ");
+    strcat(run, command);
+    fh = Open((STRPTR)script, MODE_NEWFILE);
+    if (!fh)
+        return 20;
+    FPuts(fh, (STRPTR)command);
+    FPuts(fh, (STRPTR)"\nEndCLI\n");
+    Close(fh);
     told.port.mp_Node.ln_Name = port_name;
     told.port.mp_Flags = PA_IGNORE;
     told.main = me;
@@ -93,8 +103,12 @@ int main(int argc, char **argv)
              SystemTags((STRPTR)command, SYS_Asynch, TRUE, SYS_Input, (ULONG)Open((STRPTR)"NIL:", MODE_OLDFILE),
                         SYS_Output, (ULONG)Open((STRPTR)"NIL:", MODE_OLDFILE), TAG_DONE) == 0);
         show("Execute", &told, Execute((STRPTR)command, 0, 0) != 0);
+        show("System(\"Run ...\")", &told, SystemTagList((STRPTR)run, NULL) == 0);
+        show("System(\"NewShell ...\")", &told,
+             SystemTagList((STRPTR)"NewShell CON:0/20/200/60/newprocpri FROM T:newprocpri", NULL) == 0);
     }
     SetTaskPri(me, old);
     RemPort(&told.port);
+    DeleteFile((STRPTR)script);
     return 0;
 }

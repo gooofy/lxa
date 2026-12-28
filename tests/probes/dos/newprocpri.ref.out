@@ -6,6 +6,8 @@ creator 0
   System, NP_Priority 2: 2
   System, asynchronous: 0
   Execute: 0
+  System("Run ..."): 0
+  System("NewShell ..."): 0
 creator 5
   CreateNewProc: 5
   CreateNewProc, NP_Priority 2: 2
@@ -14,6 +16,8 @@ creator 5
   System, NP_Priority 2: 2
   System, asynchronous: 5
   Execute: 0
+  System("Run ..."): 5
+  System("NewShell ..."): 5
 creator 1
   CreateNewProc: 1
   CreateNewProc, NP_Priority 2: 2
@@ -22,6 +26,8 @@ creator 1
   System, NP_Priority 2: 2
   System, asynchronous: 1
   Execute: 0
+  System("Run ..."): 1
+  System("NewShell ..."): 1
 creator -3
   CreateNewProc: -3
   CreateNewProc, NP_Priority 2: 2
@@ -30,3 +36,5 @@ creator -3
   System, NP_Priority 2: 2
   System, asynchronous: -3
   Execute: 0
+  System("Run ..."): -3
+  System("NewShell ..."): -3
