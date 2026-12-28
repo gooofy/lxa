@@ -5,6 +5,8 @@
 #include <inline/exec.h>
 #include <dos/dos.h>
 
+#include "../../src/rom/util.h"
+
 void lputc(int level, char c)
 {
     (void)level;
@@ -76,4 +78,11 @@ BOOL disklib_begin_expunge(struct Library *lib)
     }
     Remove(&lib->lib_Node);
     return TRUE;
+}
+
+/* PRIVATE_FUNCTION_ERROR(), as in the ROM's util.c */
+void lxa_private_function(const char *lib, const char *func)
+{
+    LPRINTF(LOG_ERROR, "%s: %s() error: private function called.\n", lib, func);
+    LXA_UNIMPLEMENTED(lib, func, "stub: private/reserved library slot called");
 }

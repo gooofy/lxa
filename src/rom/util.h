@@ -54,11 +54,9 @@ void  lprintf  (int level, const char *format, ...);
 #define LXA_UNIMPLEMENTED(lib, fn, detail) \
     emucall3(EMU_CALL_UNIMPLEMENTED, (ULONG)(lib), (ULONG)(fn), (ULONG)(detail))
 
-#define PRIVATE_FUNCTION_ERROR(lib, func) \
-    do { \
-        LPRINTF(LOG_ERROR, lib ": " func "() error: private function called.\n"); \
-        LXA_UNIMPLEMENTED(lib, func, "stub: private/reserved library slot called"); \
-    } while (0)
+/* (one function: the texts of all the slots took 2.5 KB of the ROM) */
+void lxa_private_function (const char *lib, const char *func);
+#define PRIVATE_FUNCTION_ERROR(lib, func) lxa_private_function(lib, func)
 
 #define ENABLE_DEBUG
 

@@ -112,6 +112,12 @@ ULONG emucall3 (ULONG func, ULONG param1, ULONG param2, ULONG param3)
     return res;
 }
 
+void lxa_private_function (const char *lib, const char *func)
+{
+    LPRINTF(LOG_ERROR, "%s: %s() error: private function called.\n", lib, func);
+    LXA_UNIMPLEMENTED(lib, func, "stub: private/reserved library slot called");
+}
+
 ULONG emucall4 (ULONG func, ULONG param1, ULONG param2, ULONG param3, ULONG param4)
 {
     ULONG res;
