@@ -384,7 +384,7 @@ TEST_F(KickPascalTest, ZSplashContentRendersStably) {
 }
 
 TEST_F(KickPascalTest, ZNoMissingLibraryOrPanicDuringStartup) {
-    /* KickPascal does not need any of the third-party stub libraries
+    /* KickPascal does not need any of the third-party libraries
      * (req, reqtools, arp, powerpacker) to start up — its own bundled
      * libs/ resolves via lxa's PROGDIR auto-prepend.  This test guards
      * against any regression that would surface a missing-library log. */

@@ -1,0 +1,47 @@
+-- open
+version 40 = NULL
+version 39 = non-NULL
+version = 39
+revision = 1
+-- texts and numbers
+BaseName = "Blanker"
+TackOn = "RAM:drawer/file"
+Atol = -1234
+LMult = 2100000
+ToUpper = 81
+Strcmp, other case = FALSE
+Strcmp, other text = TRUE
+pattern = "#?.c"
+  has wildcards = TRUE
+  main.c = TRUE
+  x.h = FALSE
+  x.info = FALSE
+  abc = FALSE
+pattern = "*.[ch]"
+  has wildcards = TRUE
+  main.c = TRUE
+  x.h = TRUE
+  x.info = FALSE
+  abc = FALSE
+pattern = "~*.info"
+  has wildcards = TRUE
+  main.c = TRUE
+  x.h = TRUE
+  x.info = FALSE
+  abc = TRUE
+pattern = "a?c"
+  has wildcards = TRUE
+  main.c = FALSE
+  x.h = FALSE
+  x.info = FALSE
+  abc = TRUE
+-- output
+text, 42, $1234
+a line
+-- environment
+Setenv = TRUE
+Getenv = non-NULL
+  value = "a value"
+-- memory
+DosAllocMem = non-NULL
+ArpAllocMem = non-NULL

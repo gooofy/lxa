@@ -218,8 +218,8 @@ def run_lxa(progs, out, root, jobs, frames, build):
         sysdir = os.path.join(work, "system")
         shutil.copytree(systemplate, sysdir)
         # LIBS: as on the reference's fresh SYS:: none of the third-party
-        # libraries lxa's system directory carries for the app corpus (arp,
-        # req, reqtools, powerpacker ...) - an installer in the batch adds
+        # libraries lxa's system directory carries for the app corpus (req,
+        # reqtools, powerpacker ...) - an installer in the batch adds
         # them for the programs after it, as there
         ref_libs = os.path.join(os.environ.get("LXA_REFSYS_DIR", os.path.expanduser("~/.cache/lxa/refsys")),
                                 "SYS-aga", "Libs")

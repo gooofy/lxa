@@ -108,9 +108,9 @@ add_disk_library(cgx_disklib cybergraphics.library
         ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/lxa_rtgreq.c
 )
 
-# req.library, reqtools.library, powerpacker.library, arp.library are
-# third-party libraries (not shipped with AmigaOS by Commodore).
-# Real binaries are installed to share/lxa/System/Libs/ from others/.
+# req.library, reqtools.library and powerpacker.library are third-party
+# libraries (not shipped with AmigaOS by Commodore).  Their authors' own files
+# are in share/lxa/System/Libs/; terms and origin: share/lxa/THIRD-PARTY.md.
 # DO NOT add stub implementations here — see AGENTS.md §1 and roadmap Phase 142.
 
 add_disk_library(m68040_disklib 68040.library

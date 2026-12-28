@@ -8,8 +8,9 @@
  * Libraries tested:
  *   - req.library        v2  (Colin Fox / Bruce Dawson)
  *   - reqtools.library   v38 (Nico Francois)
- *   - powerpacker.library v37 (Nico Francois)
- *   - arp.library        v40 (AmigaDOS Replacement Project)
+ *   - powerpacker.library v36 (Nico Francois); what it does: the probe
+ *     thirdparty/powerpacker
+ * arp.library is not one of them any more (share/lxa/THIRD-PARTY.md).
  */
 
 #include <exec/types.h>
@@ -95,15 +96,14 @@ static int test_not_in_rom(void)
     static const char *lib_names[] = {
         "req.library",
         "reqtools.library",
-        "powerpacker.library",
-        "arp.library"
+        "powerpacker.library"
     };
     int errors = 0;
     ULONG i;
 
     print("--- Test: Libraries not resident in ROM ---\n");
 
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < sizeof(lib_names) / sizeof(lib_names[0]); i++)
     {
         struct Resident *resident = FindResident((CONST_STRPTR)lib_names[i]);
 
@@ -143,8 +143,7 @@ static int test_open_and_version(void)
     static const LibSpec libs[] = {
         { "req.library",          2  },
         { "reqtools.library",     38 },
-        { "powerpacker.library",  37 },
-        { "arp.library",          40 },
+        { "powerpacker.library",  36 },
     };
     const ULONG count = sizeof(libs) / sizeof(libs[0]);
 
@@ -183,6 +182,15 @@ static int test_open_and_version(void)
 
         CloseLibrary(base);
     }
+
+    print("arp.library: ");
+    if (OpenLibrary((CONST_STRPTR)"arp.library", 0) != NULL)
+    {
+        print("FAIL: lxa must not ship it\n");
+        errors++;
+    }
+    else
+        print("not there OK\n");
 
     print("\n");
     return errors;

@@ -126,7 +126,7 @@ class PrivateSys(unittest.TestCase):
                     return lxa.output()
 
             before = files()
-            self.assertIn("Libs/arp.library", before)
+            self.assertIn("Libs/powerpacker.library", before)
             libs = os.path.join(home, "SYS", "Libs")
             with mock.patch.dict(os.environ), mock.patch.object(pylxa, "SYSTEM", system):
                 os.environ.pop("LXA_SYSTEM_DIR", None)
@@ -134,7 +134,7 @@ class PrivateSys(unittest.TestCase):
                 # the name must not lead to a file behind the private one
                 run("C:Copy", "S:Startup-Sequence LIBS:new.library")
                 self.assertIn("new.library", os.listdir(libs))
-                run("C:Copy", "S:Startup-Sequence LIBS:arp.library")
+                run("C:Copy", "S:Startup-Sequence LIBS:powerpacker.library")
                 run("C:Delete", "LIBS:req.library")
                 self.assertIn("No file", run("C:Delete", "LIBS:req.library SYS:Libs/req.library"))
                 self.assertNotIn("req.library", os.listdir(libs))
