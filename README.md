@@ -438,11 +438,13 @@ lxa's own code is under the MIT License - see [LICENSE](LICENSE) for details.
 
 Some parts are third-party code under other licences and are **not** MIT licensed: the Regina REXX interpreter that lxa uses for ARexx (`src/regina/`) is under the LGPL, BGUI (`src/bgui/`) under a licence of its own. [share/lxa/THIRD-PARTY.md](share/lxa/THIRD-PARTY.md) lists all of them with their terms and origin.
 
-The installation includes three libraries for the programs that use them, unchanged:
+The installation includes three libraries for the programs that use them, as they are in their packages:
 
 - powerpacker.library is Copyright (c) Nico François.
 - ReqTools is Copyright (c) Nico François and Magnus Holmgren.
-- Req.library is Copyright (c) 1989, 1990 by C.W. Fox and Bruce Dawson.
+- Req.library is Copyright (c) 1989, 1990 by C.W. Fox and Bruce Dawson; it is 'FreeWare'. The file is version 2.8, the authors' 2.7 with a correction by somebody who is not named.
+
+`lxa` is linked with GNU readline (GPL-3.0-or-later), which matters if you pass on a built `lxa`.
 
 Amiga and AmigaOS are trademarks of their respective owners. lxa is an independent project, not affiliated with or endorsed by them. Other names belong to their owners.
 

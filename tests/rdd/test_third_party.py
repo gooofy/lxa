@@ -28,8 +28,20 @@ class ThirdParty(unittest.TestCase):
                     shipped[os.path.relpath(path, LIBS)] = hashlib.sha256(f.read()).hexdigest()
         self.assertEqual({n: s for n, s in shipped.items() if n not in BUILT}, listed)
 
+    def test_the_licence_texts_are_installed(self):
+        """The notices send the reader of an installation to no source file."""
+        installed = read(ROOT, "CMakeLists.txt")
+        for name in re.findall(r"`([A-Z-]+)`\s+beside\s+this\s+file", read(SHARE, "THIRD-PARTY.md")):
+            self.assertRegex(installed, r"install\(FILES[^)]*/%s\b[^)]*DESTINATION share/lxa\)" % name)
+        notices = read(SHARE, "THIRD-PARTY.md")
+        for path, start in (("src/lxa/m68k.h", "Permission is hereby granted, free"),
+                            ("src/lxa/softfloat.c", "Derivative works are acceptable"),
+                            ("src/bgui/LICENSE", "Permission to use and copy")):
+            self.assertIn(start, read(ROOT, path))
+            self.assertIn(start, notices)
+
     def test_arp_library_is_not_shipped(self):
-        """Its authors allow only the complete archives to be passed on."""
+        """lxa had a version made without the authors' permission."""
         self.assertFalse([n for n in os.listdir(LIBS) if n.lower() == "arp.library"])
 
     def test_the_readme_names_the_notices_and_copyrights(self):

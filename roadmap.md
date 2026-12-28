@@ -105,7 +105,7 @@ AROS code must **not** be copied or ported into lxa: its licence (AROS Public Li
 | **M3** | Breadth: app corpus, compat DB, sweeps, trace diff | Compatibility | 230–239, 244 |
 | **M4** | RTG / Picasso96 (complete) | Compatibility (reclassified, see M4) | 240–243, 246 |
 | **M5W** | App workflows: usable for an evening, not only startable | Compatibility | 279, 280–281 (complete), 282 |
-| **M5** | Close the facades: system-library completeness (own implementations; AROS as a reference only) | Compatibility | 250–259, 283–288 |
+| **M5** | Close the facades: system-library completeness (own implementations; AROS as a reference only) | Compatibility | 250–259, 283–288, 290 |
 | **M6** | WINE-like desktop integration | New features | 260–265 |
 | **M7** | Dev platform, toolkits, performance | New features / Performance | 270, 271, 273–276, 289, 298, 299 |
 
@@ -117,10 +117,10 @@ M0 and M1 are on the critical path: nothing in M2 and later is efficient without
 
 > **M5W — App Workflows**, in this order:
 > 1. **279** (Sonix), **282** (sweep).
-> 2. The phases the sweep finds (290 on).
+> 2. The phases the sweep finds (291 on).
 > 3. **276** with the cheap speed wins of **274** (start with `cpu_instr_callback`).
 > 4. **258**, **253**, **254**; the sweep may move these three forward.
-> 5. The rest of M5: 255, 256, 259, 257, 283–287, then 288.
+> 5. The rest of M5: 255, 256, 259, 257, 283–287, 290, then 288.
 >
 > Later: FreeAction (**289**), AQB, JIT (**275**), beyond 3.1 (**298**), native applications (**299**), bootable system.
 >
@@ -430,6 +430,20 @@ Some `rtg` goldens also depend on other phases' causes: `DPaintV/dpaintv-rtg` on
 - [ ] (from Phase 237e) Fish vt100 2.6: on the reference it stays with its windows after OpenDiskFont("j132.font") fails, apparently blocked in CloseWindow() after RemTask() of its iconify task; on lxa it closes and exits. Find out what 3.1 does there (probe RemTask() of a task waiting on a window's port, then CloseWindow()).
 - [ ] (from Phase 279) Fish Rocket chases the pointer with a sprite and ends when the two sprites touch: it reads CLXDAT ($dff00e), which lxa does not have, so it runs for ever. It only ended before because audio.device reported its five-minute sound as finished at once.
 - [ ] Gate: each program named above behaves as on the reference in a mass run or scenario.
+
+### Phase 290 — Third-party parts with open terms
+**Class**: Quality (from Task S14). Objective: `share/lxa/THIRD-PARTY.md` has no open point left. Each item changes code or what is shipped; until then the list names the point.
+- [ ] `src/lxa/m68kmmu.h` and `m68kfpu.c` are older MAME revisions whose files name no usable licence. Take over MAME's present `m68kmmu.h` and `m68kfpu.cpp` (BSD-3-Clause, `src/devices/cpu/m68000`) with lxa's changes (Phase 232 and later); its FPU uses SoftFloat 3e. Gate: the FPU probes and tests pass.
+- [ ] GNU readline (GPL-3.0-or-later) is needed to build lxa, for the input line of the debugger only (`src/lxa/lxa.c`): use a library with a permissive licence, or make it optional with plain `fgets()`.
+- [ ] `src/bgui/stkext.c` (stack extension; copyright line of the AROS Development Team): replace it by lxa's own code, written without looking at it. Look through the changes for AROS that other BGUI files mention.
+- [ ] `src/regina/mygetopt.c` (GPL-2.0-or-later) is linked into `SYS:System/ARexx`, but nothing calls it: take it out of `REGINA_SOURCES` and check with the rexx probes.
+- [ ] SDL2_mixer is linked, but nothing of it is called: do not link it.
+- [ ] libnix and libgcc, linked into the Amiga programs: find and list their terms.
+- [ ] BGUI: its licence does not mention modification, and lxa's is modified. Waits for the user's decision.
+- [ ] The RKM examples in `SYS:Samples`: their text asks for unmodified copies with source. Waits for the user's decision.
+- [ ] req.library 2.8 (corrected by somebody unnamed), and powerpacker and reqtools.library, which only programs on lxa use. Waits for the user's decision.
+- [ ] topaz 8 and 9, the gadget images and the smaller tables read off 3.1. Waits for the user's decision.
+- [ ] Gate: no open point in `share/lxa/THIRD-PARTY.md`.
 
 ---
 

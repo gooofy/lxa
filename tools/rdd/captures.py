@@ -8,9 +8,10 @@ of programs that are not freely licensed are kept outside of the repository:
     ../lxa-private-goldens/<app>/<scenario>/ref/      (or $LXA_PRIVATE_GOLDENS)
 
 `keeps_outside` is the only rule that says which is which, from the app's
-manifest (`corpus.is_free`) and the scenario's `wb31`, and `ref_dir` the only lookup.  The golden's
-scenario.yaml and golden.json are always in the repository; `ref_sha256` in
-golden.json says which captures they were made with.
+manifest (`corpus.is_free`) and the scenario's `wb31`, and `ref_dir` the only
+lookup.  The golden's scenario.yaml and golden.json are always in the
+repository; `ref_sha256` in golden.json says which captures they were made
+with.
 
 The private directory is a git repository of its own, because it has the only
 copy of these captures: promote replaces nothing there that is not committed.
