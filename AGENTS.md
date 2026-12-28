@@ -258,7 +258,8 @@ with `--deterministic`.
   SDL checks `g_sdl_available`.
 - **Whose turn it is** (probes `exec/turns`, `dos/newprocpri`): a turn is 4 frames from each dispatch, counted by
   exec's vertical blank server (`exec_quantum_tick()`); a task that is interrupted by a higher priority goes to the
-  end of its queue. A new process has its creator's priority; the harness starts programs at 5, as the reference does.
+  end of its queue. An exception (`SetExcept()`, `Signal()` to oneself) is such a switch (`exec/setexcept`). A new
+  process has its creator's priority, also with Run and NewShell; the harness starts programs at 5, as the reference does.
   A golden that turns with a change that has nothing to do with it hangs on a race: put busy loops of different
   lengths into a ROM function, run the scenario on the reference several times, and find what differs before you
   touch the scenario. Often it is no race but a NULL pointer: addresses 0 to 7 and 12 to 15 read as on 3.1 (`exec/vectors`,
