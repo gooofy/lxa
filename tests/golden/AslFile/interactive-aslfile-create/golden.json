@@ -2,15 +2,24 @@
  "app": "AslFile",
  "disabled": null,
  "lxa_version": "0.15.0",
- "promoted": "2026-12-27",
- "ref_sha256": "31f40adcf1a7a03b98d2bcba9088f9f4af9c421462c26ccd976b3af3d957b252",
+ "promoted": "2026-12-28",
+ "ref_sha256": "40efcc6b344609028972e88abe1b82b1bea138df754810e2aa703345cb068cc6",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "interactive-aslfile-create",
  "snapshots": {
   "asked": {
    "known_file_diffs": [],
-   "known_tree_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "flags",
+     "kind": "window",
+     "lxa": 538972271,
+     "phase": 286,
+     "ref": 606081135,
+     "where": "screen[Workbench Screen]/window[Select File]"
+    }
+   ],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null

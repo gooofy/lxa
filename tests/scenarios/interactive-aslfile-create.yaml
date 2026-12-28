@@ -21,6 +21,9 @@ steps:
   - key: {rawkey: 0x44}
   - wait_window: "Create Drawer"
   - frames: 30
+  # WFLG_WINDOWTICKED of "Select File" is set here on 3.1, whatever the waiting time
+  # before (60 to 71 frames), on lxa with one of six: a known difference (roadmap,
+  # Phase 286)
   - snapshot: {name: asked, window: "Create Drawer"}
   - click: {gadget_id: 1, window: "Create Drawer"}
   - frames: 60
