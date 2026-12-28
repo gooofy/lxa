@@ -54,12 +54,12 @@ extern void _keyboard_device_record_event(UWORD rawkey, UWORD qualifier);
 extern VOID _gadtools_UpdateSliderLevelDisplay(register struct Gadget *gad __asm("a0"),
                                                register LONG level __asm("d0"));
 extern BOOL _gadtools_IsCheckbox(register struct Gadget *gad __asm("a0"));
-extern BOOL _gadtools_IsGeneric(register struct Gadget *gad __asm("a0"));
 extern BOOL _gadtools_GetCheckboxState(register struct Gadget *gad __asm("a0"));
 extern VOID _gadtools_SetCheckboxState(register struct Gadget *gad __asm("a0"),
                                        register BOOL checked __asm("d0"));
 extern BOOL _gadtools_IsCycle(register struct Gadget *gad __asm("a0"));
 extern BOOL _gadtools_IsPalette(register struct Gadget *gad __asm("a0"));
+extern VOID _gadtools_MarkPalette(register struct Gadget *gad __asm("a0"), register LONG on __asm("d0"));
 extern UWORD _gadtools_GetCycleState(register struct Gadget *gad __asm("a0"));
 extern UWORD _gadtools_AdvanceCycleState(register struct Gadget *gad __asm("a0"));
 extern STRPTR _gadtools_GetCycleLabel(register struct Gadget *gad __asm("a0"));
@@ -5245,8 +5245,7 @@ static BOOL _is_tracked_boolean(const struct Gadget *gad)
     if ((gad->GadgetType & GTYP_GTYPEMASK) != GTYP_BOOLGADGET || (gad->GadgetType & GTYP_SYSGADGET))
         return FALSE;
     /* what is left is a member of an MX group, which GadTools selects */
-    return !_gadtools_IsGadTools((struct Gadget *)gad) || _gadtools_IsGeneric((struct Gadget *)gad) ||
-           (gad->Activation & GACT_RELVERIFY);
+    return !_gadtools_IsGadTools((struct Gadget *)gad) || (gad->Activation & GACT_RELVERIFY);
 }
 
 static VOID _boolean_select(struct Window *window, struct Gadget *gad, BOOL on)
@@ -5695,6 +5694,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                         g_gt_down_code = _gadtools_HandleClick(gad, relX - gbl, relY - gbt);
                         if (g_gt_down_code < 0)
                             g_gt_down_code = 0;
+                        _gadtools_MarkPalette(gad, TRUE);
                     }
                     _render_gadget(window, NULL, gad);
                 }
@@ -5924,6 +5924,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
 
                     if (_gadtools_IsGadTools(gad))
                     {
+                        _gadtools_MarkPalette(gad, FALSE);
                         _render_gadget(activeWin, NULL, gad);
                     }
                     else if (!tracked && (gad->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHCOMP &&

@@ -134,9 +134,13 @@ struct GTGadgetData
     WORD lv_scroll_w;
     WORD lv_ih;          /* LISTVIEW line height: font + LAYOUTA_Spacing, or GTLV_ItemHeight */
     WORD level_x0;          /* slider level field, relative to the box */
-    UWORD pal_depth;
     UWORD pal_offset;
+    const UBYTE *pal_table;     /* GTPA_ColorTable: the pens, instead of the offset */
     WORD pal_cols, pal_rows;
+    WORD pal_pw, pal_ph;        /* from one colour box to the next */
+    WORD pal_index;             /* the chosen box, -1: not one of these colours */
+    BOOL pal_indicator;         /* GTPA_IndicatorWidth/Height: always marked */
+    BOOL pal_mark;              /* marked for now */
     BOOL border;            /* GTTX_Border / GTNM_Border */
     /* the group */
     struct Gadget *main;
@@ -360,14 +364,16 @@ static struct Gadget *gt_main(struct Gadget *gad)
 
 static WORD gt_font_ysize(struct TextFont *font);
 
-/* TRUE for the gadgets GadTools draws itself (Intuition asks before rendering) */
+/* TRUE for the gadgets GadTools draws and handles itself (Intuition asks).  What
+ * a program made of a GENERIC_KIND one is a gadget like any other (AmigaOS 3.1,
+ * probe gadtools/generic) */
 BOOL _gadtools_IsGadTools(register struct Gadget *gad __asm("a0"))
 {
     struct GTGad *g = gt_gad(gad);
 
     if (!g)     /* the palette (a BOOPSI gadget) */
         return gt_get_data(gad) != NULL;
-    return (g->role != GT_ROLE_CONTEXT && g->data) ? TRUE : FALSE;
+    return g->role != GT_ROLE_CONTEXT && g->data && g->data->kind != GT_KIND_GENERIC;
 }
 
 /* RefreshGList() brackets a whole list with this, so that a GadTools group
@@ -479,6 +485,94 @@ static void gt_scroller_update_prop(struct GTGadgetData *data)
     }
 }
 
+/*
+ * PALETTE_KIND (AmigaOS 3.1, probes gadtools/palgrid, pallook)
+ */
+static LONG gt_palette_pen(struct GTGadgetData *data, WORD i)
+{
+    return data->pal_table ? data->pal_table[i] : data->pal_offset + i;
+}
+
+/* the box of the chosen pen */
+static void gt_palette_find(struct GTGadgetData *data)
+{
+    WORD i, n = data->pal_cols * data->pal_rows;
+
+    data->pal_index = -1;
+    for (i = 0; i < n; i++)
+        if (gt_palette_pen(data, i) == data->value)
+        {
+            data->pal_index = i;
+            break;
+        }
+}
+
+/* GTPA_Color: one behind the last colour is the last one, one that is not in
+ * the table the first one */
+static void gt_palette_choose(struct GTGadgetData *data, LONG pen)
+{
+    WORD last = data->pal_cols * data->pal_rows - 1;
+
+    data->value = pen;
+    if (!data->pal_table && pen > data->pal_offset + last)
+        data->value = data->pal_offset + last;
+    gt_palette_find(data);
+    if (data->pal_table && data->pal_index < 0)
+    {
+        data->pal_index = 0;
+        data->value = data->pal_table[0];
+    }
+}
+
+/* the grid that has all n colours, no empty place, and boxes the most like a
+ * square on the screen.  A box takes at least 7 x 4 pixels with its gap: when
+ * no grid has room for all, there are fewer colours. */
+static void gt_palette_grid(struct GTGadgetData *data, LONG n)
+{
+    struct DrawInfo *dri = data->vi ? data->vi->vi_DrawInfo : NULL;
+    LONG square = dri && dri->dri_Resolution.X ? ((LONG)dri->dri_Resolution.Y << 8) / dri->dri_Resolution.X : 256;
+    LONG best = -1;
+    WORD cols, pw, ph;
+
+    data->pal_cols = data->pal_rows = data->pal_pw = data->pal_ph = 1;
+    if (n > 256)
+        n = 256;
+    for (; n > 0 && best < 0; n--)
+        for (cols = n; cols > 0; cols--)
+        {
+            LONG d;
+
+            if (n % cols)
+                continue;
+            pw = (data->box_w - 5) / cols;
+            ph = (data->box_h - 3) / (n / cols);
+            if (pw < 7 || ph < 4)
+                continue;
+            d = ((LONG)(pw - 3) << 8) / (ph - 1) - square;
+            if (d < 0)
+                d = -d;
+            if (best < 0 || d < best)
+            {
+                best = d;
+                data->pal_cols = cols;
+                data->pal_rows = n / cols;
+                data->pal_pw = pw;
+                data->pal_ph = ph;
+            }
+        }
+    data->box_w = data->pal_cols * data->pal_pw + 5;
+    data->box_h = data->pal_rows * data->pal_ph + 3;
+}
+
+/* while the button is held the chosen colour is marked, indicator or not */
+VOID _gadtools_MarkPalette(register struct Gadget *gad __asm("a0"), register LONG on __asm("d0"))
+{
+    struct GTGadgetData *data = gt_get_data(gad);
+
+    if (data)
+        data->pal_mark = on != 0;
+}
+
 BOOL _gadtools_IsPalette(register struct Gadget *gad __asm("a0"))
 {
     struct GTGadgetData *data = gt_get_data(gad);
@@ -516,21 +610,14 @@ LONG _gadtools_HandleClick(register struct Gadget *gad __asm("a0"),
     {
         case GT_KIND_PALETTE:
         {
-            WORD cols = data->pal_cols ? data->pal_cols : 1;
-            WORD rows = data->pal_rows ? data->pal_rows : 1;
-            WORD bw = (data->box_w - 5) / cols;
-            WORD bh = (data->box_h - 5) / rows;
-            WORD c = (bw > 0) ? (WORD)((relx - 3) / bw) : 0;
-            WORD r = (bh > 0) ? (WORD)((rely - 3) / bh) : 0;
-            WORD i;
+            WORD c = (WORD)((relx - 3) / data->pal_pw), r = (WORD)((rely - 3) / data->pal_ph);
+
             if (c < 0) c = 0;
-            if (c >= cols) c = cols - 1;
+            if (c >= data->pal_cols) c = data->pal_cols - 1;
             if (r < 0) r = 0;
-            if (r >= rows) r = rows - 1;
-            i = r * cols + c;
-            if (i < 0 || i >= (1 << data->pal_depth))
-                return -1;
-            data->value = data->pal_offset + i;
+            if (r >= data->pal_rows) r = data->pal_rows - 1;
+            data->pal_index = r * data->pal_cols + c;
+            data->value = gt_palette_pen(data, data->pal_index);
             return data->value;
         }
         default:
@@ -576,13 +663,6 @@ VOID _gadtools_SnapSlider(register struct Gadget *gad __asm("a0"))
         return;
     data->value = _gadtools_PropLevel(gad);
     gt_slider_update_prop(data, (struct PropInfo *)gad->SpecialInfo);
-}
-
-BOOL _gadtools_IsGeneric(register struct Gadget *gad __asm("a0"))
-{
-    struct GTGadgetData *data = gt_get_data(gad);
-
-    return data && data->kind == GT_KIND_GENERIC;
 }
 
 BOOL _gadtools_IsCheckbox(register struct Gadget *gad __asm("a0"))
@@ -1586,7 +1666,8 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
             struct StringExtend *se;
             ULONG maxchars;
             WORD dy = (H - fh + 1) >> 1;
-            UWORD act = GACT_RELVERIFY | GACT_STRINGEXTEND;
+            UWORD act = GACT_RELVERIFY | GACT_STRINGEXTEND |
+                        (GetTagData(GA_Immediate, FALSE, taglist) ? GACT_IMMEDIATE : 0);
             ULONG just = GetTagData(STRINGA_Justification, GACT_STRINGLEFT, taglist);
 
             data->kind = (kind == INTEGER_KIND) ? GT_KIND_INTEGER : GT_KIND_STRING;
@@ -2041,31 +2122,16 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
 
         case PALETTE_KIND:
         {
-            WORD n, cols, rows, bestc = 1, bestm = -1;
             ULONG defplace = GetTagData(GTPA_IndicatorWidth, 0, taglist) ? PLACETEXT_LEFT : PLACETEXT_ABOVE;
 
             data->kind = GT_KIND_PALETTE;
-            data->pal_depth = (UWORD)GetTagData(GTPA_Depth, 1, taglist);
             data->pal_offset = (UWORD)GetTagData(GTPA_ColorOffset, 0, taglist);
-            data->value = (LONG)GetTagData(GTPA_Color, 1, taglist);
-            n = 1 << data->pal_depth;
-            /* colour boxes in the grid whose boxes are the most square */
-            for (cols = 1; cols <= n; cols <<= 1)
-            {
-                WORD bw = (W - 5) / cols, bh = (H - 5) / (n / cols);
-                WORD m = bw < bh ? bw : bh;
-                if (m > bestm)
-                {
-                    bestm = m;
-                    bestc = cols;
-                }
-            }
-            cols = bestc;
-            rows = n / cols;
-            data->pal_cols = cols;
-            data->pal_rows = rows;
-            data->box_w = ((W - 5) / cols) * cols + 5;
-            data->box_h = ((H - 5) / rows) * rows + 5;
+            data->pal_table = (const UBYTE *)GetTagData(GTPA_ColorTable, 0, taglist);
+            data->pal_indicator = GetTagData(GTPA_IndicatorWidth, 0, taglist) ||
+                                  GetTagData(GTPA_IndicatorHeight, 0, taglist);
+            gt_palette_grid(data, (LONG)GetTagData(GTPA_NumColors, 1UL << (GetTagData(GTPA_Depth, 1, taglist) & 15),
+                                                   taglist));
+            gt_palette_choose(data, (LONG)GetTagData(GTPA_Color, 1, taglist));
             mg = gt_palette_new(&b, L, T, data->box_w, data->box_h);
             if (mg)
             {
@@ -2110,23 +2176,20 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
         default:    /* GENERIC_KIND: a plain gadget the application fills in */
             data->kind = GT_KIND_GENERIC;
             mg = gt_member(&b, GT_ROLE_MAIN, 0, GFLG_EXTENDED, 0, L, T, W, H);
-            if (mg)
+            gt_label(&b, mg, PLACETEXT_LEFT, L, T, W, H, us, GMORE_BOUNDS | GMORE_GADGETHELP);
+            /* its label begins at its corner, whatever the place, and is not in
+             * its bounds (AmigaOS 3.1, probes gadtools/generic, gadgets_topaz8) */
+            if (mg && mg->GadgetText)
             {
-                if (ng->ng_GadgetText)
-                {
-                    struct IntuiText *it = (struct IntuiText *)AllocMem(sizeof(struct IntuiText),
-                                                                        MEMF_CLEAR | MEMF_PUBLIC);
-                    if (it)
-                    {
-                        it->FrontPen = 1;
-                        it->DrawMode = JAM1;
-                        it->ITextFont = (struct TextAttr *)ng->ng_TextAttr;
-                        it->IText = gt_strdup(ng->ng_GadgetText);
-                        mg->GadgetText = it;
-                        data->label_gad = mg;
-                    }
-                }
                 gt_set_bounds(mg, GMORE_BOUNDS | GMORE_GADGETHELP, L, T, W, H, 0, 0, fh, FALSE);
+                struct IntuiText *it = mg->GadgetText;
+                WORD x = it->LeftEdge, y = it->TopEdge;
+
+                for (; it; it = it->NextText)
+                {
+                    it->LeftEdge -= x;
+                    it->TopEdge -= y;
+                }
             }
             break;
     }
@@ -2817,19 +2880,21 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
 
         case GT_KIND_PALETTE:
         {
-            WORD ncol = 1 << data->pal_depth;
-            WORD cols = data->pal_cols ? data->pal_cols : ncol, rows = data->pal_rows ? data->pal_rows : 1;
-            WORD i, bw, bh;
+            WORD i, n = data->pal_cols * data->pal_rows, pw = data->pal_pw, ph = data->pal_ph;
 
-            /* AmigaOS 3.1: colour boxes on a (W - 5) / n pitch, 3 pixels apart */
-            bw = (W - 5) / cols;
-            bh = (H - 5) / rows;
             lxa_draw_frame(rp, FRAME_BUTTON, FALSE, L, T, W, H, IDS_NORMAL, FALSE, pens);
-            for (i = 0; i < ncol; i++)
+            for (i = 0; i < n; i++)
             {
-                WORD x = L + 4 + (i % cols) * bw, y = T + 2 + (i / cols) * bh;
-                SetAPen(rp, data->pal_offset + i);
-                RectFill(rp, x, y, x + bw - 4, y + bh - ((i / cols) < rows - 1 ? 2 : 0));
+                WORD x = L + 2 + (i % data->pal_cols) * pw, y = T + 1 + (i / data->pal_cols) * ph;
+                WORD in = i == data->pal_index && (data->pal_indicator || data->pal_mark);
+
+                if (in)
+                    lxa_draw_frame(rp, FRAME_BUTTON, TRUE, x, y, pw + 1, ph + 1, IDS_NORMAL, FALSE, pens);
+                x += 2 + in;
+                y += 1 + in;
+                SetAPen(rp, gt_palette_pen(data, i));
+                if (pw > 3 + 2 * in && ph > 1 + 2 * in)
+                    RectFill(rp, x, y, x + pw - 4 - 2 * in, y + ph - 2 - 2 * in);
             }
             gt_draw_label_chain(rp, mg, mgl, mgt, data, pens);
             if (disabled)
@@ -3030,7 +3095,7 @@ void _gadtools_GT_SetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase _
                                     register struct TagItem *taglist __asm("a3") )
 {
     struct GTGadgetData *data;
-    struct TagItem *tag;
+    struct TagItem *tag, *tag2;
     BOOL needs_refresh = FALSE;
 
     DPRINTF (LOG_DEBUG, "_gadtools: GT_SetGadgetAttrsA() gad=0x%08lx\n", (ULONG)gad);
@@ -3053,6 +3118,29 @@ void _gadtools_GT_SetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase _
 
     if (data && data->kind == GT_KIND_CYCLE)
     {
+        tag = gt_find_tagitem(GTCY_Labels, taglist);
+        if (tag)
+        {
+            UWORD len;
+
+            /* the active one stays, or is the last one (probe gadtools/pallook) */
+            data->aux = (APTR)tag->ti_Data;
+            len = gt_cycle_max_label_len(data);
+            if (len > data->max_level_len)
+            {
+                STRPTR buf = (STRPTR)AllocMem(len + 1, MEMF_CLEAR | MEMF_PUBLIC);
+
+                if (buf)
+                {
+                    FreeMem(data->level_buffer, data->max_level_len + 1);
+                    data->level_buffer = data->level_text->IText = buf;
+                    data->max_level_len = len;
+                }
+            }
+            _gadtools_SetCycleState(gad, (UWORD)data->value);
+            gt_update_cycle_label_display(data);
+            needs_refresh = TRUE;
+        }
         tag = gt_find_tagitem(GTCY_Active, taglist);
         if (tag)
         {
@@ -3178,7 +3266,7 @@ void _gadtools_GT_SetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase _
     }
 
     tag = gt_find_tagitem(GA_Disabled, taglist);
-    if (tag)
+    if (tag && !(data && data->kind == GT_KIND_GENERIC))
     {
         struct Gadget *m;
         WORD k;
@@ -3251,11 +3339,25 @@ void _gadtools_GT_SetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase _
                 }
                 break;
             case GT_KIND_PALETTE:
+                tag = gt_find_tagitem(GTPA_ColorOffset, taglist);
+                if (tag)
+                    data->pal_offset = (UWORD)tag->ti_Data;
+                tag2 = gt_find_tagitem(GTPA_ColorTable, taglist);
+                if (tag2)
+                    data->pal_table = (const UBYTE *)tag2->ti_Data;
+                if (tag || tag2)
+                {
+                    gt_palette_find(data);
+                    needs_refresh = TRUE;
+                }
                 tag = gt_find_tagitem(GTPA_Color, taglist);
                 if (tag)
                 {
-                    data->value = (LONG)tag->ti_Data;
-                    needs_refresh = TRUE;
+                    LONG old = data->value;
+
+                    gt_palette_choose(data, (LONG)tag->ti_Data);
+                    data->pal_mark = data->value != old;
+                    needs_refresh |= data->pal_mark;
                 }
                 break;
             case GT_KIND_TEXT:
@@ -3295,6 +3397,8 @@ void _gadtools_GT_SetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase _
 
     if (needs_refresh && win)
         RefreshGList(data && data->pub ? data->pub : gad, win, req, 1);
+    if (data && data->kind == GT_KIND_PALETTE)
+        data->pal_mark = FALSE;
 }
 
 /*
@@ -4764,6 +4868,7 @@ static BOOL gt_get_attr(struct Gadget *gad, struct GTGadgetData *data, Tag tag, 
     GT_ATTR(GT_KIND_NUMBER, GTNM_Number, data->value)
     GT_ATTR(GT_KIND_PALETTE, GTPA_Color, data->value)
     GT_ATTR(GT_KIND_PALETTE, GTPA_ColorOffset, data->pal_offset)
+    GT_ATTR(GT_KIND_PALETTE, GTPA_ColorTable, data->pal_table)
     GT_ATTR(GT_KIND_SCROLLER, GTSC_Top, data->value)
     GT_ATTR(GT_KIND_SCROLLER, GTSC_Total, data->max)
     GT_ATTR(GT_KIND_SCROLLER, GTSC_Visible, data->min)
