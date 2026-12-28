@@ -262,6 +262,18 @@ def evaluate(golden, snap, res):
     return fails, tighten
 
 
+def not_installed(scn):
+    """What this machine lacks to run the scenario on lxa, or None."""
+    if scn.manifest and not os.path.isdir(scn.app_host_dir()):
+        return "%s not installed (LXA_APPS=%s)" % (scn.manifest["dir"], APPS_DIR)
+    if scn.missing_needs():
+        return "%s is installed without %s" % (scn.manifest["dir"], ", ".join(scn.missing_needs()))
+    for what, path in (("fonts", scn.lxa_fonts_dir()), ("keymaps", scn.keymaps_dir()), ("system", scn.wb31_dir())):
+        if path and not os.path.isdir(path):
+            return "reference %s %s not built" % (what, path)
+    return None
+
+
 def check(gdir, build=None, keep=None):
     with open(os.path.join(gdir, "golden.json")) as f:
         golden = json.load(f)
@@ -270,23 +282,9 @@ def check(gdir, build=None, keep=None):
     if problem:
         print("FAIL %s/%s: %s" % (golden["app"], golden["scenario"], problem))
         return 1
-    if scn.manifest and not os.path.isdir(scn.app_host_dir()):
-        print("SKIP %s: %s not installed (LXA_APPS=%s)" % (scn.name, scn.manifest["dir"], APPS_DIR))
-        return 77
-    if scn.missing_needs():
-        print("SKIP %s: %s is installed without %s" % (scn.name, scn.manifest["dir"], ", ".join(scn.missing_needs())))
-        return 77
-    if scn.lxa_fonts_dir() and not os.path.isdir(scn.lxa_fonts_dir()):
-        print("SKIP %s: reference fonts %s not built" % (scn.name, scn.lxa_fonts_dir()))
-        return 77
-    if scn.keymaps_dir() and not os.path.isdir(scn.keymaps_dir()):
-        print("SKIP %s: reference keymaps %s not built" % (scn.name, scn.keymaps_dir()))
-        return 77
-    if scn.wb31_dir() and not os.path.isdir(scn.wb31_dir()):
-        print("SKIP %s: reference system %s not built" % (scn.name, scn.wb31_dir()))
-        return 77
-    if captures.missing(gdir):
-        print("SKIP %s: %s" % (scn.name, captures.missing(gdir)))
+    lacks = not_installed(scn) or captures.missing(gdir)
+    if lacks:
+        print("SKIP %s: %s" % (scn.name, lacks))
         return 77
     out = os.path.abspath(keep) if keep else tempfile.mkdtemp(prefix="rdd-golden-")
     if keep:        # results of an earlier run in there must not count

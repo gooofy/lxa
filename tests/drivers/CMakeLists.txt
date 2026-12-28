@@ -560,8 +560,22 @@ if(BUILD_GTESTS AND GTEST_FOUND)
         set_tests_properties(rdd_python PROPERTIES
             TIMEOUT 300
             LABELS "rdd"
-            ENVIRONMENT "LXA_BUILD=${CMAKE_BINARY_DIR}"
+            ENVIRONMENT "LXA_BUILD=${CMAKE_BINARY_DIR};RDD_STARTER_APART=1"
         )
+        # the longest tests of that directory, apart
+        foreach(backend lxa ref)
+            add_test(
+                NAME rdd_starter_${backend}
+                COMMAND ${Python3_EXECUTABLE} -m unittest
+                        test_starter_scenarios.StarterScenarios.test_${backend}_backend
+                WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/tests/rdd
+            )
+            set_tests_properties(rdd_starter_${backend} PROPERTIES
+                TIMEOUT 300
+                LABELS "rdd"
+                ENVIRONMENT "LXA_BUILD=${CMAKE_BINARY_DIR}"
+            )
+        endforeach()
 
         # Phase 276: lxa on the command line (stdout, stderr, exit code)
         set(cli_python test_cli)
