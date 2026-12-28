@@ -1,0 +1,61 @@
+Quantum = 4
+-- busy tasks
+two: 0:4321 1:4321 0:4321 1:4321 0:43
+three: 0:4321 1:4321 2:4321 0:4321 1:4321 2:4321 0:43
+the other one is lower: 0:4321|4321|43
+two, again: 0:4321 1:4321 0:4321 1:4321 0:4321 1:4321 0:4321 1:4321 0:4321 1:4
+milliseconds of 8 turns = 640
+-- a third task, of a higher priority, is there for a moment
+every 1 ticks: 0:4 2:4 1:4 2:4 0:4 2:4 1:4 2:4 0:4 2:4 1:4 2:4 0:4 2:4 1:4 2:4 0:4 2:4 1:4 2:4 0:4 2:4 1:4 2:4 0:4 2:4 1:4 2:4 0:4 2:4 1:4 2:4 0:4
+every 2 ticks: 0:43 2:4 1:43 2:4 0:43 2:4 1:43 2:4 0:43 2:4 1:43 2:4 0:43 2:4 1:43 2:4 0:4
+every 3 ticks: 0:432 2:4 1:432 2:4 0:432 2:4 1:432 2:4 0:432 2:4 1:43
+every 4 ticks: 0:4321 2:4 1:4321 2:4 0:4321 2:4 1:4321 2:4 0:4
+every 5 ticks: 0:4321 1:4 2:4 0:4321 1:4 2:4 0:4321 1:4 2:4 0:43
+-- in the turn of task 0
+nothing: 0:4a3b21 1:4321 2:4321 0:43
+Signal() a waiting one, same priority: 0:4a3b21 1:4321 2:43
+Signal() a waiting one, higher: 0:4a3 2:4321|43
+SetTaskPri() self, same: 0:4a3b21 1:4321 2:43
+SetTaskPri() self, higher: 0:4a3b21|4321|43
+SetTaskPri() self, lower: 0:4a3 1:4321 2:4321 1:4321 2:4
+SetTaskPri() a ready one, same: 0:4a3b21 2:4321 1:4321 0:43
+SetTaskPri() a ready one, higher: 0:4a3 1:4321|43
+SetTaskPri() a ready one, lower: 0:4a3b21 2:4321 0:4321 2:43
+SetTaskPri() a waiting one, higher: 0:4a3b21 1:43
+AddTask(), same: 0:4a3b21 1:4321 2:4321 0:43
+AddTask(), higher: 0:4a3 2:4321|43
+AddTask(), lower: 0:4a3b21 1:4321 0:43
+Wait() for a signal that is there: 0:4a3b21 1:4321 2:43
+Elapsed = 1: 0:4a3b1 1:4321 0:43
+Elapsed = 6: 0:4a3b654321 1:4321 0:4
+-- Forbid() and Disable()
+Forbid() until tick 2, Permit(): 0:4a32fb1 1:4321
+Forbid() until tick 3, Permit(): 0:4a321fb 1:4321 0:4
+Forbid() until tick 4, Permit(): 0:4a3214qsf 1:4321 0:b43
+Forbid() until tick 5, Permit(): 0:4a3214qs3qsf 1:4321 0:b43
+Forbid() until tick 6, Permit(): 0:4a3214qs3qs2qsf 1:4321 0:b43
+Forbid() until tick 7, Permit(): 0:4a3214qs3qs2qs1qsf 1:4321 0:b43
+Forbid() until tick 8, Permit(): 0:4a3214qs3qs2qs1qs4qsf 1:4321 0:b43
+Forbid() until tick 9, Permit(): 0:4a3214qs3qs2qs1qs4qs3qsf 1:4321 0:b43
+nested Forbid() to tick 5: 0:4a3f3qsg 1:4321 0:b43
+Forbid() to tick 5, Wait(): 0:4a3f3qs 1:4s
+Forbid(), Signal() same: 0:4a3fb21 1:4321 2:43
+Forbid(), Signal() higher: 0:4a3f3s 2:4321|43
+Forbid(), an interrupt signals same: 0:4a3f2b1 1:4321 2:43
+Forbid(), an interrupt signals higher: 0:4a3f2s 2:4321|4
+Forbid(), SetTaskPri() self lower: 0:4a3f3s 1:4321|43
+Disable() for 50 ms: 0:4a3b21 1:4321
+Disable(), Signal() same: 0:4a3fb21 1:4321 2:43
+Disable(), Signal() higher: 0:4a3f3s 2:4321|43
+Disable() Forbid() Signal() higher Enable() Permit(): 0:4a3f3s 2:4321|43
+Forbid() Disable() Signal() higher Permit() Enable(): 0:4a3b3s
+Forbid() to tick 5, Disable() Permit() Enable(): 0:4a3b3qs
+-- SysFlags and Quantum are what counts
+bit 14, Permit(): 0:4a3b3q2q1q 1:43
+bit 15, Permit(): 0:4a3b21 1:43
+bits 14 and 15, Permit(): 0:4a3 1:4321 0:b4
+bit 14: 0:4a3b3q2q1q 1:43
+Quantum = 2: 0:2a1b 1:21 2:21 0:21 1:2
+Quantum = 7: 0:7a6b54321 1:7654321 0:7654
+-- no other task is ready
+the turn is over:4q

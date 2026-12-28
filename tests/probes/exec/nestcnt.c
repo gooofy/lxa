@@ -9,8 +9,6 @@
 #include <exec/memory.h>
 #include <exec/semaphores.h>
 #include <exec/tasks.h>
-#include <exec/interrupts.h>
-#include <hardware/intbits.h>
 #include <clib/alib_protos.h>
 #include <clib/dos_protos.h>
 #include <clib/exec_protos.h>
@@ -34,9 +32,8 @@ static struct Message msg;
 static struct Task *me;
 static volatile int op, held, go, finished;
 static volatile BYTE other_td, other_id;
-static volatile ULONG count, ticks;
+static volatile ULONG count;
 static volatile BOOL stop;
-static struct Interrupt server;
 
 static struct Task *task(const char *name, void (*code)(void), BYTE pri)
 {
@@ -83,18 +80,22 @@ static void counter(void)
     finished = 1;
 }
 
-static LONG vblank(void)
+static LONG now(void)
 {
-    ticks++;
-    return 0;
+    struct DateStamp ds;
+
+    DateStamp(&ds);
+    return ds.ds_Minute * 3000 + ds.ds_Tick;
 }
 
-/* does the counter get on in this time (longer than a quantum)? */
+/* does the counter get on in this time (longer than two turns)?  By the clock:
+ * lxa's test harness makes more vertical blanks than there are frames */
 static BOOL counts(void)
 {
-    ULONG vb = ticks, before = count;
+    LONG start = now();
+    ULONG before = count;
 
-    while (ticks - vb < 12)
+    while (now() - start < 12)
         ;
     return count != before;
 }
@@ -188,10 +189,6 @@ int main(void)
         return 20;
     msg.mn_Length = sizeof(msg);
     InitSemaphore(&sem);
-    server.is_Node.ln_Type = NT_INTERRUPT;
-    server.is_Node.ln_Name = "nestcnt";
-    server.is_Code = (void (*)())vblank;
-    AddIntServer(INTB_VERTB, &server);
     nest("IDNestCnt/TDNestCnt at start ");
     probe_ch('\n');
     for (i = 0; i < OPS; i++)
@@ -199,7 +196,6 @@ int main(void)
             run(i, f, 0);
     run(WAIT, 0, 1);
     run(WAIT, 2, 1);
-    RemIntServer(INTB_VERTB, &server);
     DeleteMsgPort(port);
     return 0;
 }

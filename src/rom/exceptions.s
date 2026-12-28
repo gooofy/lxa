@@ -1,6 +1,7 @@
 
-    /* SysFlags */
+    /* SysFlags (bits of its high byte) */
     .set SFF_QuantumOver, 6
+    .set SFF_SAR        , 7
 
     .set _LVOEnqueue    , -270
     .set _LVOSwitch     , -54
@@ -63,6 +64,24 @@
     .endm
 
     /*
+     * Whose turn it is, as on AmigaOS 3.1 (probe exec/turns):
+     *
+     * - A task's turn begins when _exec_Dispatch starts it, whatever stopped
+     *   it before: Elapsed = Quantum (4), SFF_QuantumOver clear.
+     * - exec's vertical blank server (exec_quantum_server(), exec.c) counts
+     *   Elapsed down.  At 0 it begins again at Quantum and sets
+     *   SFF_QuantumOver and SFF_SAR.
+     * - SFF_SAR asks for a look at the ready list; Signal(), AddTask() and
+     *   SetTaskPri() set it when a task of a higher priority is ready.  The
+     *   next interrupt, Permit(), or the function itself takes that look and
+     *   clears the flag (_exec_Schedule, exec_schedule()).  Without it
+     *   nobody switches, also when SFF_QuantumOver is set.
+     * - The running task then gives way to a task of a higher priority; when
+     *   its turn is over it does so whatever is ready.  In both cases it goes
+     *   to the end of its priority's queue, and the rest of its turn is lost.
+     */
+
+    /*
      * task scheduler - supervisor mode only!
      */
 
@@ -76,6 +95,7 @@ _exec_Schedule:
     move.l      4, a6                               | SysBase -> a6
 
     move.w      #0x2700, sr                         | disable interrupts
+    bclr.b      #SFF_SAR, SysFlags(a6)              | this is the look that was asked for
     move.l      ThisTask(a6), a1                    | SysBase->ThisTask -> a1
     
     /* If ThisTask is NULL (e.g., last task was removed), just exit */
@@ -147,7 +167,7 @@ __exec_Schedule_exit:
      * until _exec_Dispatch starts it again they are tc_IDNestCnt and
      * tc_TDNestCnt, and SysBase's are both -1 until then.  The two bytes are
      * moved here, as one word, and nowhere else: whoever gives up the CPU
-     * (Wait(), exec_preempt(), _exec_Schedule, dos.library) enters
+     * (Wait(), exec_schedule(), _exec_Schedule, dos.library) enters
      * _exec_Switch with the counts as they are, and has them back when it
      * returns.  A caller that saved or cleared one of them itself had it
      * overwritten (probe exec/nestcnt).  A new task starts with -1 for both,
@@ -243,7 +263,7 @@ __dispatch:
 
     addq.l   #1, DispCount(a6)                      | increment SysBase->DispCount
     move.l   a3, ThisTask(a6)                       | a3 -> SysBase->ThisTask
-    move.l   Quantum(a6), Elapsed(a6)               | SysBase->Quantum -> SysBase->Elapsed
+    move.w   Quantum(a6), Elapsed(a6)               | SysBase->Quantum -> SysBase->Elapsed
     bclr.b   #SFF_QuantumOver, SysFlags(a6)         | clear QuantumOver bit in SysBase->SysFlags
     move.b   #2, 15(a3)                             | 'Run' -> ThisTask->tc_State
     move.w   16(a3), IDNestCnt(a6)                  | tc_IDNestCnt/tc_TDNestCnt -> SysBase->IDNestCnt/TDNestCnt
@@ -255,19 +275,26 @@ __dispatch:
     move.w   #0x4000, INTENA                        | disable INTENA interrupts
 
 3:
-    move     #0x2000, sr                            | enable cpu interrupts
+    /*
+     * CPU interrupts stay off until the RTE.  One that came before it would
+     * find supervisor mode and could not switch to a task it wakes; that
+     * task would wait for the next interrupt.
+     */
 
     /* Call ThisTask->tc_Launch() if TF_LAUNCH is set */
     btst.b   #TB_LAUNCH, tc_Flags(a3)               | ThisTask->tc_Flags & TF_LAUNCH?
     beq.s    4f                                     | no -> skip
+    move     #0x2000, sr                            | enable cpu interrupts
     move.l   tc_Launch(a3), a5                      | ThisTask->tc_Launch -> a5
     jsr      (a5)                                   | call tc_Launch callback (a6=SysBase)
 4:
     /* Handle TF_EXCEPT: if exception flag is set, call Exception() */
     btst.b   #TB_EXCEPT, tc_Flags(a3)               | ThisTask->tc_Flags & TF_EXCEPT?
     beq.s    5f                                     | no -> skip
+    move     #0x2000, sr                            | enable cpu interrupts
     jsr      _LVOException(a6)                      | call Exception() (LVO -66)
 5:
+    move     #0x2700, sr
 
     move.l   54(a3), a5                             | ThisTask->tc_SPReg -> a5
 
@@ -359,17 +386,6 @@ _handleIRQ3:
 
     move.l      4, a6                               | restore a6 (C call may have changed it)
 
-    /* count down current task's time slice */
-    move.w      Elapsed(a6), d0                     | SysBase->Elapsed -> d0
-    beq.s       1f                                  | Elapsed==0 ? -> goto 1:
-    subq.w      #1, d0                              | Elapsed--
-    move.w      d0, Elapsed(a6)
-    bra.s       2f                                  | continue
-
-1:
-    bset        #SFF_QuantumOver, SysFlags(a6)      | set QuantumOver bit SysFlags(a6) for scheduler
-
-2:
 _irq_exit:
     /*
      * Reschedule only on the way back to user mode, as exec does: an
@@ -384,15 +400,16 @@ _irq_exit:
     tst.b       TDNestCnt(a6)                       | multitasking disabled?
     bge.s       3f                                  | yes -> skip Schedule()
 
+    btst.b      #SFF_SAR, SysFlags(a6)              | did anything ask for it?
+    beq.s       3f
+
     | DPUTS       __exec_handleIRQ3_s2                | "_handleIRQ3() -> Schedule()"
     movem.l     (sp)+, d0-d2/a0-a2/a6               | restore registers
     bra         _exec_Schedule                      | jump into our scheduler
 
 3:
-    /* no switch now: remember it (SFF_SAR, bit 15 of SysFlags), so that
-     * Permit()/Enable() hand the CPU to a task this interrupt woke, as
-     * exec does - not only the next VBlank (probe exec/systasks) */
-    bset.b      #7, SysFlags(a6)
+    /* no switch now: SFF_SAR stays as it is, so that Permit() hands the CPU
+     * to a task this interrupt woke (probe exec/systasks) */
     movem.l     (sp)+, d0-d2/a0-a2/a6               | restore registers
     rte
 

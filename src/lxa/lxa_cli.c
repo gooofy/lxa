@@ -17,6 +17,7 @@
 #define CLI_COMMANDNAME 16          /* cli_CommandName */
 #define EXECBASE_DISPCOUNT 284
 #define EXECBASE_INTVECTS 84        /* IntVects[16]: iv_Data, iv_Code, iv_Node */
+#define INTERRUPT_CODE  18          /* is_Code */
 #define RETURN_FAIL     20
 #define BREAK_C         0x1000      /* SIGBREAKF_CTRL_C */
 #define IMPATIENT_MS    1000        /* two Ctrl-C within this time end lxa */
@@ -254,6 +255,11 @@ void lxa_cli_server(uint32_t server)
     s_servers[i] = (struct server){server, task};
 }
 
+static bool in_rom(uint32_t address)
+{
+    return address >= ROM_START && address <= ROM_END;
+}
+
 static bool is_of_held_task(uint32_t server)
 {
     for (size_t i = 0; i < s_num_servers; i++)
@@ -263,7 +269,7 @@ static bool is_of_held_task(uint32_t server)
 }
 
 /* An interrupt server may signal a task, its own above all: that of a crashed
- * task does not count.  lxa has none. */
+ * task does not count, nor does exec's own, which counts the turns. */
 static bool has_interrupt_servers(uint32_t sysbase)
 {
     static const int chains[] = {3, 5, 13};     /* INTB_PORTS, INTB_VERTB, INTB_EXTER */
@@ -275,7 +281,7 @@ static bool has_interrupt_servers(uint32_t sysbase)
         uint32_t next;
 
         for (; (next = m68k_read_memory_32(node)) && guard < 1024; node = next, guard++)
-            if (!is_of_held_task(node))
+            if (!is_of_held_task(node) && !in_rom(m68k_read_memory_32(node + INTERRUPT_CODE)))
                 return true;
     }
     return false;

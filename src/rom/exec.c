@@ -1529,8 +1529,12 @@ void _exec_Debug ( register struct ExecBase * SysBase __asm("a6"),
     DPRINTF (LOG_DEBUG, "_exec: Debug called, flags=0x%08lx\n", ___flags);
 }
 
-#define LXA_SFF_SAR (1 << 15)
-static void exec_preempt(struct ExecBase *SysBase);
+/* SysFlags, see _exec_Schedule in exceptions.s */
+#define LXA_SFF_SAR         (1 << 15)
+#define LXA_SFF_QUANTUMOVER (1 << 14)
+static void exec_schedule(struct ExecBase *SysBase);
+void exec_reschedule(struct ExecBase *SysBase);
+static BOOL g_switch_at_enable;     /* a switch was due while interrupts were off */
 
 void _exec_Disable ( register struct ExecBase * SysBase __asm("a6"))
 {
@@ -1548,8 +1552,12 @@ void _exec_Enable ( register struct ExecBase * SysBase __asm("a6"))
     if (SysBase->IDNestCnt<0)
     {
         custom->intena = 0xc000; // 1100 0000 0000 0000
-        if (SysBase->TDNestCnt < 0 && (SysBase->SysFlags & LXA_SFF_SAR))
-            exec_preempt(SysBase);
+        if (g_switch_at_enable)
+        {
+            g_switch_at_enable = FALSE;
+            if (SysBase->TDNestCnt < 0 && (SysBase->SysFlags & LXA_SFF_SAR))
+                exec_schedule(SysBase);
+        }
     }
 }
 
@@ -1566,7 +1574,7 @@ void _exec_Permit ( register struct ExecBase * SysBase __asm("a6"))
     SysBase->TDNestCnt--;
     DPRINTF (LOG_DEBUG, "_exec: Permit() --> SysBase->TDNestCnt=%d\n", SysBase->TDNestCnt);
     if (SysBase->TDNestCnt < 0 && SysBase->IDNestCnt < 0 && (SysBase->SysFlags & LXA_SFF_SAR))
-        exec_preempt(SysBase);
+        exec_schedule(SysBase);
 }
 
 /*
@@ -2738,7 +2746,7 @@ APTR _exec_AddTask ( register struct ExecBase *SysBase __asm("a6"),
 
     Enable();
 
-    exec_preempt(SysBase);
+    exec_reschedule(SysBase);
 
     return task;
 }
@@ -3019,20 +3027,9 @@ LONG _exec_SetTaskPri ( register struct ExecBase * SysBase __asm("a6"),
         Enqueue(&SysBase->TaskReady, &___task->tc_Node);
     }
 
-    /* If the task is running (i.e., the current task), check if
-     * we need to reschedule due to a higher priority task being ready */
-    if (___task->tc_State == TS_RUN && ___priority < oldPri) {
-        /* Priority lowered - check if reschedule needed */
-        struct Node *highestReady = SysBase->TaskReady.lh_Head;
-        if (highestReady->ln_Succ && highestReady->ln_Pri > ___priority) {
-            /* A higher priority task is ready - set quantum expired flag */
-            SysBase->SysFlags |= (1 << 14); /* SFF_QuantumOver */
-        }
-    }
-
     Enable();
 
-    exec_preempt(SysBase);
+    exec_reschedule(SysBase);
 
     DPRINTF (LOG_DEBUG, "_exec: SetTaskPri() returning old priority %d\n", oldPri);
     /* AmigaOS 3.1 reference (probe exec/byteret): the old priority comes
@@ -3245,17 +3242,48 @@ ULONG _exec_Wait ( register struct ExecBase * SysBase __asm("a6"),
 }
 
 /*
- * exec_preempt() - give the CPU to a higher-priority ready task now.
- *
- * AmigaOS switches tasks as soon as a task of higher priority than the
- * running one becomes ready (Signal, AddTask, SetTaskPri, Permit, Enable),
- * not only at the next quantum (reference-verified, Phase 222a probes
- * Tests/Probes/exec/tasks + semaphores).  While multitasking or interrupts
- * are disabled the switch is deferred (SFF_SAR) until Permit()/Enable().
- * In interrupt code (supervisor mode) nothing happens here: the interrupt
- * exit runs Schedule(), which sees the higher-priority task.
+ * exec_schedule() - what _exec_Schedule (exceptions.s) does at the end of an
+ * interrupt, for a task: the look at the ready list that LXA_SFF_SAR asks for.
  */
-static void exec_preempt(struct ExecBase *SysBase)
+static void exec_schedule(struct ExecBase *SysBase)
+{
+    struct Task *me = SysBase->ThisTask;
+    struct Node *head;
+
+    if (!me || me->tc_State != TS_RUN || emucall0(EMU_CALL_SUPERVISOR))
+        return;
+
+    Disable();
+    SysBase->SysFlags &= ~LXA_SFF_SAR;
+    head = SysBase->TaskReady.lh_Head;
+    if ((me->tc_Flags & TF_EXCEPT) ||
+        (head->ln_Succ && (head->ln_Pri > me->tc_Node.ln_Pri ||
+                           (SysBase->SysFlags & LXA_SFF_QUANTUMOVER))))
+    {
+        me->tc_State = TS_READY;
+        Enqueue(&SysBase->TaskReady, &me->tc_Node);
+        asm volatile (
+            "   move.l  a5, -(a7)               \n"
+            "   move.l  4, a6                   \n"
+            "   move.l  #_exec_Switch, a5       \n"
+            "   jsr     -30(a6)                 \n"     // Supervisor(Switch)
+            "   move.l  (a7)+, a5               \n"
+            : : : "cc", "d0", "d1", "a0", "a1", "a6", "memory"
+        );
+    }
+    Enable();
+}
+
+/*
+ * exec_reschedule() - a task became ready or a priority changed.
+ *
+ * AmigaOS gives the CPU to a task of a higher priority at once (Signal,
+ * AddTask, SetTaskPri; probes exec/tasks, exec/semaphores, exec/turns).
+ * Inside Forbid() the switch waits for Permit(), inside Disable() alone for
+ * Enable(); after both, with Permit() first, for the next interrupt.  In
+ * interrupt code (supervisor mode) the end of the interrupt does it.
+ */
+void exec_reschedule(struct ExecBase *SysBase)
 {
     struct Task *me = SysBase->ThisTask;
     struct Node *head;
@@ -3265,28 +3293,45 @@ static void exec_preempt(struct ExecBase *SysBase)
     head = SysBase->TaskReady.lh_Head;
     if (!head->ln_Succ || head->ln_Pri <= me->tc_Node.ln_Pri)
         return;
-    if (SysBase->TDNestCnt >= 0 || SysBase->IDNestCnt >= 0)
-    {
-        SysBase->SysFlags |= LXA_SFF_SAR;
+    SysBase->SysFlags |= LXA_SFF_SAR;
+    if (SysBase->TDNestCnt >= 0 || emucall0(EMU_CALL_SUPERVISOR))
         return;
-    }
-    if (emucall0(EMU_CALL_SUPERVISOR))
-        return;
-
-    SysBase->SysFlags &= ~LXA_SFF_SAR;
-    Disable();
-    me->tc_State = TS_READY;
-    Enqueue(&SysBase->TaskReady, &me->tc_Node);
-    asm volatile (
-        "   move.l  a5, -(a7)               \n"
-        "   move.l  4, a6                   \n"
-        "   move.l  #_exec_Switch, a5       \n"
-        "   jsr     -30(a6)                 \n"     // Supervisor(Switch)
-        "   move.l  (a7)+, a5               \n"
-        : : : "cc", "d0", "d1", "a0", "a1", "a6", "memory"
-    );
-    Enable();
+    if (SysBase->IDNestCnt >= 0)
+        g_switch_at_enable = TRUE;
+    else
+        exec_schedule(SysBase);
 }
+
+/*
+ * exec's vertical blank server (priority 0, as on AmigaOS 3.1) counts down
+ * the turn of the running task, see _exec_Schedule in exceptions.s.  It
+ * counts frames, not interrupts: liblxa's wait functions make more of those.
+ */
+__attribute__((used)) static void exec_quantum_tick(void)
+{
+    static ULONG last;
+    struct ExecBase *SysBase = *(struct ExecBase **)4;
+    ULONG frames = emucall0(EMU_CALL_TIMER_FRAMES);
+
+    if (frames != last)
+    {
+        last = frames;
+        if (--SysBase->Elapsed == 0)
+        {
+            SysBase->Elapsed = SysBase->Quantum;
+            SysBase->SysFlags |= LXA_SFF_QUANTUMOVER | LXA_SFF_SAR;
+        }
+    }
+}
+
+extern void exec_quantum_server(void);
+asm(".text\n\t.even\n"
+    "_exec_quantum_server:\n\t"
+    "jsr _exec_quantum_tick\n\t"
+    "moveq #0,d0\n\t"              /* Z set: the chain goes on */
+    "rts\n");
+
+static struct Interrupt g_quantum_server;
 
 /*
  * lxa_io_wake() - ready the tasks asleep in a file operation (dos.library
@@ -3313,6 +3358,8 @@ ULONG lxa_io_wake(ULONG idle)
         idle = 0;
         n++;
     }
+    if (n)
+        exec_reschedule(SysBase);
     return n;
 }
 
@@ -3357,8 +3404,6 @@ void _exec_Signal ( register struct ExecBase * SysBase __asm("a6"),
         return;
     }
 
-    struct Task *thisTask = SysBase->ThisTask;
-
     Disable();
 
     /* Set the signals in the task structure. */
@@ -3380,9 +3425,8 @@ void _exec_Signal ( register struct ExecBase * SysBase __asm("a6"),
          */
         if (___task->tc_State == TS_RUN)
         {
-            /* Order a reschedule - set SysFlags to trigger scheduler */
-            /* SFF_QuantumOver is bit 6 of high byte = bit 14 of word */
-            SysBase->SysFlags |= (1 << 14); /* SFF_QuantumOver */
+            /* the next look at the ready list goes through Exception() */
+            SysBase->SysFlags |= LXA_SFF_SAR;
             Enable();
             return;
         }
@@ -3403,41 +3447,11 @@ void _exec_Signal ( register struct ExecBase * SysBase __asm("a6"),
             ___task->tc_State = TS_READY;
             Enqueue(&SysBase->TaskReady, &___task->tc_Node);
         }
-
-        if (___task->tc_State == TS_READY)
-        {
-            /*
-             * Trigger reschedule if:
-             * 1. No current task (ThisTask is NULL, e.g., after RemTask), OR
-             * 2. Signaled task has higher priority than current task, OR
-             * 3. Current task is not actually running (e.g., we're in dispatch idle loop
-             *    where ThisTask still points to a WAIT/READY task). This happens when
-             *    there's only one task and it called Wait().
-             *
-             * IMPORTANT: Must check thisTask for NULL before dereferencing.
-             * ThisTask can be NULL when Signal() is called from an interrupt handler
-             * (e.g., _timer_VBlankHook via _handleIRQ3) after the last running task
-             * has called RemTask() which sets ThisTask = NULL.
-             */
-            if (!thisTask ||
-                ___task->tc_Node.ln_Pri > thisTask->tc_Node.ln_Pri ||
-                thisTask->tc_State != TS_RUN)
-            {
-                DPRINTF (LOG_DEBUG, "_exec: Signal() triggering reschedule\n");
-
-                /*
-                 * A taskswitch is necessary. Set SysFlags to trigger scheduler.
-                 * If we're in interrupt context (VBlank), the Schedule() call at the
-                 * end of the interrupt will pick up the newly ready task.
-                 */
-                SysBase->SysFlags |= (1 << 14); /* SFF_QuantumOver */
-            }
-        }
     }
 
     Enable();
 
-    exec_preempt(SysBase);
+    exec_reschedule(SysBase);
 
     DPRINTF (LOG_DEBUG, "_exec: Signal() done\n");
 }
@@ -7362,6 +7376,11 @@ void coldstart (void)
     {
         exec_init_int_vector_state(SysBase, i);
     }
+    g_quantum_server.is_Node.ln_Type = NT_INTERRUPT;
+    g_quantum_server.is_Node.ln_Pri  = 0;
+    g_quantum_server.is_Node.ln_Name = (char *)"exec.library";
+    g_quantum_server.is_Code         = exec_quantum_server;
+    exec_add_interrupt_server(SysBase, INTB_VERTB, &g_quantum_server);
 
     // init semaphore list for AddSemaphore/RemSemaphore/FindSemaphore
     NEWLIST (&SysBase->SemaphoreList);

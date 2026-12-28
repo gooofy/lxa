@@ -6613,6 +6613,8 @@ struct CommandLineInterface * _dos_Cli ( register struct DosLibrary * __dos_a6 _
 // Minimum stack for RunCommand() and for the shell System() starts
 #define LXA_MIN_COMMAND_STACK 16384
 
+void exec_reschedule(struct ExecBase *SysBase);    /* exec.c */
+
 struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                                       register const struct TagItem * tags __asm("d1"))
 {
@@ -6840,37 +6842,12 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
      * detach with CreateProc() on their own seglist share one data hunk
      * with the child, and the child running first overwrote the parent's
      * saved stack pointer (Fish JbSpool, ColorSaver).
+     * Inside Forbid()/Disable() the switch waits: the caller relies on
+     * finishing the child's setup first (the AmigaOberon runtime creates its
+     * processes at priority 127 inside Forbid() and only then fills in the
+     * child's tc_TrapData).
      */
-    {
-        struct Task *me = FindTask(NULL);
-
-        /* Never switch while the caller holds Forbid()/Disable(): the
-         * caller relies on finishing the child's setup first (the
-         * AmigaOberon runtime creates its processes at priority 127 inside
-         * Forbid() and only then fills in the child's tc_TrapData).  A
-         * higher-priority child runs at the caller's Permit(). */
-        if (me && (SysBase->TDNestCnt >= 0 || SysBase->IDNestCnt >= 0))
-        {
-            if (process->pr_Task.tc_Node.ln_Pri > me->tc_Node.ln_Pri)
-                SysBase->SysFlags |= (1 << 15);     /* LXA_SFF_SAR: reschedule at Permit() */
-            me = NULL;
-        }
-        if (me && process->pr_Task.tc_Node.ln_Pri > me->tc_Node.ln_Pri)
-        {
-            Disable();
-            me->tc_State = TS_READY;
-            Enqueue(&SysBase->TaskReady, &me->tc_Node);
-            asm volatile (
-                "   move.l  a5, -(a7)               \n"
-                "   move.l  4, a6                   \n"
-                "   move.l  #_exec_Switch, a5       \n"
-                "   jsr     -30(a6)                 \n"   /* Supervisor() */
-                "   move.l  (a7)+, a5               \n"
-                : : : "a6", "memory"
-            );
-            Enable();
-        }
-    }
+    exec_reschedule(SysBase);
 
     DPRINTF (LOG_DEBUG, "_dos: CreateNewProc() done, process=0x%08lx\n", process);
 
