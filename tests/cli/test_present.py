@@ -187,6 +187,15 @@ class SlowServerTest(X11Test):
         self.addCleanup(self.way.listener.close)
         self.shown = {"DISPLAY": self.way.display}
 
+    def stop(self):
+        """not while lxa still opens its window, which takes many answers"""
+        end = time.monotonic() + 30
+        before = None
+        while before != self.way.passed and time.monotonic() < end:
+            before = self.way.passed
+            time.sleep(1)
+        super().stop()
+
     def look(self):
         """What the two windows show.  The host's window of an Amiga window
         begins at the top of the screen, so the lower one is behind the upper."""
