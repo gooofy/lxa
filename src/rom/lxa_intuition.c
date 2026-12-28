@@ -4723,7 +4723,11 @@ static NOINLINE BOOL _screen_is_open(struct Screen *screen)
  *   that, IntuitionBase's).
  * - Who waits for the others to finish lends them the layers that he has locked
  *   himself (_wait_unused()), or gives them back (CloseWindow() between
- *   BeginRefresh() and EndRefresh()): 3.1 hangs for good there.
+ *   BeginRefresh() and EndRefresh()): 3.1 hangs for good there.  One exception: he
+ *   keeps the layers of a screen that somebody has locked with LockLayers(), for
+ *   what he does to them needs them all.  Whoever closes or removes something
+ *   between LockLayers() and UnlockLayers() while a method that he has to wait for
+ *   draws on that screen hangs for good here, too.
  *
  * - The methods for input (GM_GOACTIVE, GM_HANDLEINPUT, GM_GOINACTIVE) and the edit
  *   hooks of string gadgets may close and remove, too, and wait for the uses of
