@@ -236,7 +236,7 @@ From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-wor
   - [ ] A window resized with `press`, `move`, `release` ends at the last `move` on lxa, at the `release` on 3.1 (seen with Vim). Find out whether lxa or the test harness is at fault.
 - [ ] `C:Stack` started by `lxa` itself (`lxa C:Stack`) shows a used stack larger than the stack and a free one of 4 GB, and 65536 bytes where the program is told 32768.
 - [ ] A command file (`Execute`) runs its commands with the default stack, also after `lxa --stack`. Find out what 3.1 does after `Stack 200000`, then follow it.
-- [ ] Triage and cluster the failures; create phases from 290 on, ordered by the number of workflows blocked (or move 253, 254, 258 or 270 up where they own the cause).
+- [ ] Triage and cluster the failures; create phases from 291 on, ordered by the number of workflows blocked (or move 253, 254, 258 or 270 up where they own the cause).
 - [ ] Gate: every app has a workflow golden (disabled ones name their phase) and `apps/compat.yaml` shows workflow coverage for all twelve.
 
 ---
@@ -436,7 +436,7 @@ Some `rtg` goldens also depend on other phases' causes: `DPaintV/dpaintv-rtg` on
 - [ ] `src/lxa/m68kmmu.h` and `m68kfpu.c` are older MAME revisions whose files name no usable licence. Take over MAME's present `m68kmmu.h` and `m68kfpu.cpp` (BSD-3-Clause, `src/devices/cpu/m68000`) with lxa's changes (Phase 232 and later); its FPU uses SoftFloat 3e. Gate: the FPU probes and tests pass.
 - [ ] GNU readline (GPL-3.0-or-later) is needed to build lxa, for the input line of the debugger only (`src/lxa/lxa.c`): use a library with a permissive licence, or make it optional with plain `fgets()`.
 - [ ] `src/bgui/stkext.c` (stack extension; copyright line of the AROS Development Team): replace it by lxa's own code, written without looking at it. Look through the changes for AROS that other BGUI files mention.
-- [ ] `src/regina/mygetopt.c` (GPL-2.0-or-later) is linked into `SYS:System/ARexx`, but nothing calls it: take it out of `REGINA_SOURCES` and check with the rexx probes.
+- [ ] `SYS:System/ARexx` contains three files of Regina under GPL-2.0-or-later, not the Library GPL. `src/regina/mygetopt.c` and `mygetopt.h`: only Regina's own `main()` in `rexx.c` (`__regina_faked_main()`) uses them, and lxa does not call that: leave out that function and its options, then the two files. `utsname.h` (a structure of five strings, included by `os_other.c` and `unxfuncs.c`): replace it by lxa's own. Check with the rexx probes.
 - [ ] SDL2_mixer is linked, but nothing of it is called: do not link it.
 - [ ] libnix and libgcc, linked into the Amiga programs: find and list their terms.
 - [ ] BGUI: its licence does not mention modification, and lxa's is modified. Waits for the user's decision.
@@ -542,6 +542,9 @@ KickPascal's part is done early, in Phase 281.
 - [ ] (from Task S12a) The harness types at two speeds: lxa's `type` step gives a key about every 20 ms, the reference's `TYPE` about every 100 ms (measured; its source reads like 40 ms). A program that depends on it differs for that reason alone (Final Writer, Phase 256). One speed on both sides; every golden that types moves, so it is a step of its own.
 - [ ] (from Task S12a) `tools/rom_symbolize.py` names some addresses wrongly (`FillRectDirect()` came out as `_dos_LockRecords`): it adds all symbols of an object to each of the object's `.text` lines in the map; symbols beyond the size of that part have to be left out.
 - [ ] (from Task S12a) Tests leave directories in `/tmp`: about 40 places in `tools/` and `tests/` call `mkdtemp()` without a name of their own, and what an interrupted run leaves cannot be told from other programs' files. Give them one prefix, and let the harness remove its own stale ones.
+- [ ] (from Task S14) `test_runner.StarterScenarios.test_lxa_backend` fails without the 3.1 disks (HOME without `~/.cache/lxa/refsys`): scenarios that need Workbench 3.1 fonts or keymaps give "no result". It has to skip these and name them.
+- [ ] (from Task S14) `cmake --install build --prefix <dir>` writes the commands, `System` and the ROM map to the prefix given at configuration time: `install(CODE ...)` in `CMakeLists.txt` contains `${CMAKE_INSTALL_PREFIX}` already expanded. Escape it.
+- [ ] (from Task S14) ctest `rdd_python` took 284 of its 300 s with a load average of 35, and timed out once at 67. `test_runner.py` is about half of it: split it into parts, as the drivers are.
 
 ### Phase 289 — FreeAction (replaces 272, ReAction / ClassAct hosting)
 **Class**: New feature. Objective: ReAction applications run on lxa with FreeAction, the open-source ReAction clone.

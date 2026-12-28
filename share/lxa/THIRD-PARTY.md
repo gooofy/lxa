@@ -108,13 +108,15 @@ been looked at.
 
 Copyright, from the headers of the files that are compiled:
 
-- all but the last three named here: (C) Copyright 1998 Manuel Lemos, 1996-1997 Ian J. Einman,
-  1993-1996 Jan van den Baard, 1993-1996 Jaba Development, "All Rights Reserved"
+- all but the last three named here: (C) Copyright 1998 Manuel Lemos, 1996-1997
+  Ian J. Einman, 1993-1996 Jan van den Baard, 1993-1996 Jaba Development, "All
+  Rights Reserved"
 - `stkext.c`, besides these: Copyright (c) 2011, The AROS Development Team;
   (C) Janne Jalkanen 1998
-- headers that are included, besides: (C) Copyright 1999, 2000 BGUI development
-  team; Copyright (C) 1997 Bernardo Innocenti (`bgui_compilerspecific.h`)
-- `endtag.c` and `miscc.c` have no notice; `lxa_shims.c` is lxa's own
+- headers that are included, besides: (C) Copyright 1999 BGUI development team
+  (`libraries_bgui.h`, `libraries_bgui_macros.h`); Copyright (C) 1997 Bernardo Innocenti (`bgui_compilerspecific.h`)
+- `endtag.c`, `miscc.c` and the headers `bgui.library_rev.h`, `bgui_locale.h`
+  and `aros/class-protos.h` have no notice; `lxa_shims.c` is lxa's own
 
 The licence (`src/bgui/LICENSE`):
 
@@ -144,16 +146,25 @@ this file in an installation, `src/regina/COPYING-LIB` in the repository. The
 source, with every change of lxa's marked and listed in `README.lxa`, is in
 `src/regina/`.
 
-Two of its files have other terms:
+Five of the files that go into `System/System/ARexx` name other terms:
 
-- `yaccsrc.c`, a parser made by GNU Bison: Copyright (C) 1984, 1989-1990,
-  2000-2015, 2018-2021 Free Software Foundation, Inc.; GNU General Public
-  License 3 or later, with Bison's exception: "you may create a larger work that
-  contains part or all of the Bison parser skeleton and distribute that work
-  under terms of your choice".
-- `mygetopt.c`: Copyright (C) 1987-1993 Free Software Foundation, Inc., altered
-  by Mark Hessling; GNU General Public License 2 or later. It is linked into
-  `System/System/ARexx`, where nothing calls it. **Open point**: leave it out.
+- `yaccsrc.c` and `yaccsrc.h`, a parser made by GNU Bison: Copyright (C) 1984,
+  1989-1990, 2000-2015, 2018-2021 Free Software Foundation, Inc.; GNU General
+  Public License 3 or later, with Bison's exception: "you may create a larger
+  work that contains part or all of the Bison parser skeleton and distribute
+  that work under terms of your choice". (`yaccsrc.c` also has Regina's own
+  notice, with the Library General Public License.)
+- `utsname.h`: Copyright (C) 1992 Anders Christensen; GNU General Public License
+  2 or later. `os_other.c` and `unxfuncs.c` include it.
+- `mygetopt.c` and `mygetopt.h`: Copyright (C) 1987-1993 Free Software
+  Foundation, Inc., altered by Mark Hessling; GNU General Public License 2 or
+  later. `rexx.c` uses them in Regina's own `main()`, which lxa does not call.
+
+Seven of Regina's files have no notice: `instore.c`, `mt.h`, `mt_notmt.c`,
+`mt_notmt.h`, `regina64.h`, `rexxbif.c`, `wrappers.h`.
+
+**Open point**: `utsname.h`, `mygetopt.c` and `mygetopt.h` are under the GNU
+General Public License, not the Library one.
 
 ### Musashi
 
@@ -190,7 +201,8 @@ are older revisions. **Open point**: change to the present ones.
 
 ### SoftFloat
 
-As repackaged by MAME (`src/lxa/softfloat/README.txt`).
+As repackaged by MAME (`src/lxa/softfloat/README.txt`). `mamesf.h`, which belongs
+to it, has no notice; the others have this one:
 
 > Written by John R. Hauser.  This work was made possible in part by the
 > International Computer Science Institute, located at Suite 600, 1947 Center
