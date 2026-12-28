@@ -7,7 +7,7 @@
  *    Cycles);
  *  - programs that dereference a NULL library base read the vector
  *    table, which AmigaOS fills completely.
- * Only classes are printed (0 / ROM / RAM), never addresses, but for one byte.
+ * Only classes are printed (0 / ROM / RAM), never addresses, but for that of vector 3.
  */
 #include <exec/types.h>
 #include <exec/execbase.h>
@@ -39,6 +39,9 @@ int main(void)
 
     /* AmiBlitz 3.15's editor takes the signal of a port that is NULL */
     P_HEX("mp_SigBit of a NULL port", ((volatile UBYTE *)lm)[15]);
+    /* Professional Page 4 centres a requester in a screen that is NULL */
+    P_HEX("Width of a NULL screen", ((volatile UWORD *)lm)[6]);
+    P_HEX("Height of a NULL screen", ((volatile UWORD *)lm)[7]);
 
     /* vectors 2 (bus error) .. 63; the trap #15 vector is not printed:
      * lxa uses it for its emulator calls */

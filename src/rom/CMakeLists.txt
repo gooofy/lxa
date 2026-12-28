@@ -90,6 +90,7 @@ set(ROM_HEADERS
 set(ROM_ASM_SOURCES
     romhdr.s
     exceptions.s
+    vec03.s
 )
 
 # Object files - ASM first (romhdr.o and exceptions.o must come first!)
