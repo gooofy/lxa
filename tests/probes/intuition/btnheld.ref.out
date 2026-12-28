@@ -1,0 +1,34 @@
+-- buttongclass, ICTARGET_IDCMP
+out and back: down=.. update=7 qualifier=0x0200 . tick(w)* update=7 qualifier=0x0200* . tick(w)* update=7 qualifier=0x0200* on it . tick(w)* update=7 qualifier=0x0200* out . tick(w)* update=-7 qualifier=0x0200* . tick(w)* update=-7 qualifier=0x0200* back . tick(w)* update=7 qualifier=0x0200* released update=7 up=.. . tick(w)*
+    notify(7,1) active=0 . notify(7,1) timer=0 . notify(7,1) timer=0 . notify(7,1) timer=0 . notify(-7,1) timer=0 . notify(-7,1) timer=0 . notify(7,1) timer=0 notify(7,0) button=10 inactive(0)
+released beside it: down=.. update=7 qualifier=0x0200 . tick(w)* update=7 qualifier=0x0200* out . tick(w)* update=-7 qualifier=0x0200* released update=-7 . tick(w)*
+    notify(7,1) active=0 . notify(7,1) timer=0 . notify(-7,1) timer=0 notify(-7,0) button=2 inactive(0)
+menu button: down=.. update=7 qualifier=0x0200 . tick(w)* update=7 qualifier=0x0200* . tick(w)* update=7 qualifier=0x0200* . tick(w)* update=7 qualifier=0x0200* released update=7 up=.. . tick(w)*
+    notify(7,1) active=0 . notify(7,1) timer=0 button=0 . notify(7,1) timer=0 . notify(7,1) timer=0 button=0 notify(7,0) button=10 inactive(0)
+another window active: down=.. update=7 qualifier=0x0200 . tick(w)* update=7 qualifier=0x0200* . tick(w)* update=7 qualifier=0x0200* . tick(w)* update=7 qualifier=0x0200* released update=7 up=.. .
+    notify(7,1) active=0 . notify(7,1) timer=0 . notify(7,1) timer=0 . notify(7,1) timer=0 notify(7,0) button=10 inactive(0)
+no answer for 4: . . . . down=.. update=7 qualifier=0x0200 tick(w)* update=7 qualifier=0x0200* update=7 qualifier=0x0200* . tick(w)* update=7 qualifier=0x0200* released update=7 up=.. . tick(w)*
+    notify(7,1) active=0 . notify(7,1) timer=0 . notify(7,1) timer=0 . notify(7,1) timer=0 . notify(7,1) timer=0 . notify(7,1) timer=0 notify(7,0) button=10 inactive(0)
+-- WA_RptQueue 1
+no answer for 4: . . . . update=7 qualifier=0x0200 tick(w)* . tick(w)* update=7 qualifier=0x0200* released update=7 up=.. . tick(w)*
+    notify(7,1) active=0 . notify(7,1) timer=0 . notify(7,1) timer=0 . notify(7,1) timer=0 . notify(7,1) timer=0 . notify(7,1) timer=0 notify(7,0) button=10 inactive(0)
+-- the same, neither GA_Immediate nor GA_RelVerify
+released beside it: update=7 qualifier=0x0200 . tick(w)* update=7 qualifier=0x0200* out . tick(w)* update=-7 qualifier=0x0200* released update=-7 . tick(w)*
+    notify(7,1) active=0 . notify(7,1) timer=0 . notify(-7,1) timer=0 notify(-7,0) button=2 inactive(0)
+-- GA_ToggleSelect
+out and back: update=7 qualifier=0x0200 . tick(w)* update=7 qualifier=0x0200* . tick(w)* update=7 qualifier=0x0200* on it . tick(w)* update=7 qualifier=0x0200* out . tick(w)* update=-7 qualifier=0x0200* . tick(w)* update=-7 qualifier=0x0200* back . tick(w)* update=7 qualifier=0x0200* released update=7 up=.. . tick(w)*
+    notify(7,1) active=0 . notify(7,1) timer=0 . notify(7,1) timer=0 . notify(7,1) timer=0 . notify(-7,1) timer=0 . notify(-7,1) timer=0 . notify(7,1) timer=0 notify(7,0) button=10 inactive(0)
+-- no target
+released beside it: . tick(w)* out . tick(w)* released . tick(w)*
+    notify(7,1) active=0 . notify(7,1) timer=0 . notify(-7,1) timer=0 notify(-7,0) button=2 inactive(0)
+-- an object
+out and back: . tick(w)* . tick(w)* on it . tick(w)* out . tick(w)* . tick(w)* back . tick(w)* released up=.. . tick(w)*
+    notify(7,1) update(7,1) active=0 . notify(7,1) update(7,1) timer=0 . notify(7,1) update(7,1) timer=0 . notify(7,1) update(7,1) timer=0 . notify(-7,1) update(-7,1) timer=0 . notify(-7,1) update(-7,1) timer=0 . notify(7,1) update(7,1) timer=0 notify(7,0) update(7,0) button=10 inactive(0)
+released beside it: . tick(w)* out . tick(w)* released . tick(w)*
+    notify(7,1) update(7,1) active=0 . notify(7,1) update(7,1) timer=0 . notify(-7,1) update(-7,1) timer=0 notify(-7,0) update(-7,0) button=2 inactive(0)
+-- frbuttonclass, an object
+out and back: . tick(w)* . tick(w)* on it . tick(w)* out . tick(w)* . tick(w)* back . tick(w)* released up=.. . tick(w)*
+    notify(7,1) update(7,1) active=0 . notify(7,1) update(7,1) timer=0 . notify(7,1) update(7,1) timer=0 . notify(7,1) update(7,1) timer=0 . notify(-7,1) update(-7,1) timer=0 . notify(-7,1) update(-7,1) timer=0 . notify(7,1) update(7,1) timer=0 notify(7,0) update(7,0) button=10 inactive(0)
+released beside it: . tick(w)* out . tick(w)* released . tick(w)*
+    notify(7,1) update(7,1) active=0 . notify(7,1) update(7,1) timer=0 . notify(-7,1) update(-7,1) timer=0 notify(-7,0) update(-7,0) button=2 inactive(0)
+each tick has its event's qualifier = TRUE

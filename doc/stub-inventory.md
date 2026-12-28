@@ -150,7 +150,7 @@ implementing the function, never by deleting the macro.
 - `OpenScreen` — partial: fixed bar/border sizes, screen font height ignored (Phase 256) (`src/rom/lxa_intuition.c`)
 - `OpenScreenTagList` — partial: ignores SA_DClip, SA_Overscan; SA_ErrorCode only for mode errors (Phase 256) (`src/rom/lxa_intuition.c`)
 - `OpenWindow` — partial: title bar height ignores screen font height (Phase 256) (`src/rom/lxa_intuition.c`)
-- `OpenWindowTagList` — partial: ignores WA_BackFill, WA_RptQueue, WA_Pointer, WA_BusyPointer, WA_Checkmark, WA_HelpGroup (Phase 256) (`src/rom/lxa_intuition.c`)
+- `OpenWindowTagList` — partial: ignores WA_BackFill, WA_RptQueue for keys, WA_Pointer, WA_BusyPointer, WA_Checkmark, WA_HelpGroup (Phase 256) (`src/rom/lxa_intuition.c`)
 - `ScreenPosition` — partial: SPOS_MAKEVISIBLE ignored, display not updated (Phase 256) (`src/rom/lxa_intuition.c`)
 - `ScreenToBack` — partial: reorders screen list, display not updated (Phase 256) (`src/rom/lxa_intuition.c`)
 - `ScreenToFront` — partial: reorders screen list, display not updated (Phase 256) (`src/rom/lxa_intuition.c`)

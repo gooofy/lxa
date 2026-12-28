@@ -9,6 +9,9 @@
  * of a timer event.  (w): its IAddress is the window, (?): neither that nor the
  * gadget that CreateGadget() returned.  [top:line] is a listview's GTLV_Top and
  * the line that is highlighted (-: none), when they change.
+ *
+ * intuition/btnheld uses the same lines for the button classes; "update" with the
+ * GA_ID is an IDCMP_IDCMPUPDATE.
  */
 #ifndef LXA_GTHELD_H
 #define LXA_GTHELD_H
@@ -60,10 +63,13 @@ static struct Gadget *box(WORD width, WORD height)
     return CreateContext(&list);
 }
 
+static WORD rptqueue = 3;       /* WA_RptQueue; 3 is the default */
+
 static void open_win(ULONG idcmp)
 {
     win = OpenWindowTags(NULL, WA_Left, 300, WA_Top, 20, WA_Width, 200, WA_Height, 130, WA_Activate, TRUE,
-                         WA_Title, (ULONG)"GadTools", WA_Gadgets, (ULONG)list, WA_IDCMP, idcmp, TAG_END);
+                         WA_Title, (ULONG)"GadTools", WA_Gadgets, (ULONG)list, WA_IDCMP, idcmp,
+                         WA_RptQueue, rptqueue, TAG_END);
     GT_RefreshWindow(win, NULL);
     last_top = last_line = -2;
     last_text[0] = 0;
@@ -111,23 +117,40 @@ static void close_win(void)
     raw = FALSE;
 }
 
+static void update(const struct IntuiMessage *m)
+{
+    struct TagItem *t = (struct TagItem *)m->IAddress;
+
+    for (; t && t->ti_Tag != TAG_END; t++) {
+        if (t->ti_Tag == GA_ID)
+            probe_dec(t->ti_Data);
+        else
+            ps_kx("and tag", t->ti_Tag, 8);
+    }
+    if (m->Code || m->Qualifier)
+        ps_kx("qualifier", m->Qualifier, 4);
+}
+
 static void message(const struct IntuiMessage *m)
 {
     const char *what = m->Class == IDCMP_GADGETDOWN ? " down=" : m->Class == IDCMP_GADGETUP ? " up=" :
                        m->Class == IDCMP_MOUSEMOVE ? " move=" : m->Class == IDCMP_MOUSEBUTTONS ? " button=" :
-                       m->Class == IDCMP_INTUITICKS ? " tick" : " other";
+                       m->Class == IDCMP_INTUITICKS ? " tick" : m->Class == IDCMP_IDCMPUPDATE ? " update=" :
+                       " other";
 
     if (quiet && m->Class == IDCMP_INTUITICKS)
         return;
     probe_s(what);
-    if (what[1] != 't' && what[1] != 'o') {
+    if (m->Class == IDCMP_IDCMPUPDATE)
+        update(m);
+    else if (what[1] != 't' && what[1] != 'o') {
         /* what is no level is left out: anything may be there on 3.1 */
         if (raw || no_level || m->IAddress == (APTR)win)
             probe_s(m->Class == IDCMP_MOUSEBUTTONS ? (m->Code & IECODE_UP_PREFIX ? "released" : "pressed") : "..");
         else
             probe_dec((WORD)m->Code);
     }
-    if (m->IAddress != (APTR)pub)
+    if (m->IAddress != (APTR)pub && m->Class != IDCMP_IDCMPUPDATE)
         probe_s(m->IAddress == (APTR)win ? "(w)" : "(?)");
     if (find(m->Seconds, m->Micros))
         probe_ch('*');
@@ -280,8 +303,10 @@ static void ended(void)
     wait(1);
     quiet = FALSE;
     wait(1);
-    GT_GetGadgetAttrs(pub, win, NULL, attr, (ULONG)&v, TAG_END);
-    ps_kv("; at", v);
+    if (attr) {
+        GT_GetGadgetAttrs(pub, win, NULL, attr, (ULONG)&v, TAG_END);
+        ps_kv("; at", v);
+    }
     probe_ch('\n');
 }
 

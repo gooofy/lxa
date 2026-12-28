@@ -86,6 +86,7 @@ extern VOID graphics_screen_sync_viewport_bitmap(struct Screen *screen);
 #define LACE_FLAG 0x0004
 
 #define DEFAULT_MOUSEQUEUE 5
+#define DEFAULT_RPTQUEUE 3
 #define IDCMPUPDATE_TAG_LIMIT 256
 #define LXA_WMF_IDCMP_USERPORT_OWNED  0x80000000UL
 #define LXA_WMF_IDCMP_WINDOWPORT_OWNED 0x40000000UL
@@ -171,6 +172,8 @@ struct LXAWindowState {
     ULONG host_window_handle;
     UWORD mouse_queue;
     UWORD pending_mousemoves;
+    UWORD rpt_queue;            /* WA_RptQueue: so many updates of a held gadget wait at most */
+    UWORD pending_updates;
     struct Window *lend_menus_to; /* LendMenus(): menus of this window are used */
     WORD open_left, open_top;     /* position at OpenWindow() time */
     WORD zip_box[4];              /* ZipWindow() alternate box (no WA_Zoom) */
@@ -391,6 +394,12 @@ static VOID _dispose_idcmp_message(struct IntuiMessage *msg)
         if (state && state->pending_mousemoves > 0)
             state->pending_mousemoves--;
     }
+    if (msg->Class == IDCMP_IDCMPUPDATE && (msg->Qualifier & IEQUALIFIER_REPEAT) && msg->IDCMPWindow)
+    {
+        state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, msg->IDCMPWindow);
+        if (state && state->pending_updates > 0)
+            state->pending_updates--;
+    }
 
     /* AmigaOS 3.1: WFLG_WINDOWTICKED stays set from the moment a tick is
      * sent until Intuition reaps its reply (tests/probes/intuition/ticks). */
@@ -464,6 +473,7 @@ static VOID _dispose_window_idcmp_ports(struct Window *window)
     if (state)
     {
         state->pending_mousemoves = 0;
+        state->pending_updates = 0;
         state->verify = NULL;       /* its answer has nowhere to go (probe intuition/verifylost) */
     }
 
@@ -712,6 +722,7 @@ static struct LXAWindowState *_intuition_ensure_window_state(struct LXAIntuition
 
     state->window = window;
     state->mouse_queue = DEFAULT_MOUSEQUEUE;
+    state->rpt_queue = DEFAULT_RPTQUEUE;
     NEWLIST(&state->console_units);
     Forbid();
     AddTail(&base->WindowStateList, &state->node);
@@ -1869,6 +1880,7 @@ static void _cg_ginfo(struct Window *window, struct Requester *req, struct Gadge
 static void _cg_ginfo_free(struct GadgetInfo *gi);
 static void _cg_tab_cycle(struct Window *window, struct Requester *req, struct Gadget *from, BOOL prev);
 static struct Gadget *g_cg_gad;
+static const struct timeval *g_cg_time;     /* of the timer event that it is handling, or NULL */
 static struct Window *g_cg_win;
 static WORD g_prop_off_x, g_prop_off_y; /* pointer to the held knob's corner, in screen pixels */
 
@@ -2231,11 +2243,13 @@ static void _boopsi_do_notify(struct IClass *cl, Object *obj, struct ICData *ic,
         /* Send as IDCMP_IDCMPUPDATE to the window from GadgetInfo */
         struct GadgetInfo *gi = msg->opu_GInfo;
         if (gi && gi->gi_Window) {
-            _post_idcmp_message(gi->gi_Window, IDCMP_IDCMPUPDATE, 0, 0, 
-                               (APTR)clone, 0, 0);
-            /* Note: clone is freed by the IDCMP message handler */
-            ic->ic_LoopCounter--;
-            return;
+            /* the reply of the message frees the clone */
+            if (_post_idcmp_message(gi->gi_Window, IDCMP_IDCMPUPDATE, 0,
+                                    msg->opu_Flags & OPUF_INTERIM ? IEQUALIFIER_REPEAT : 0, (APTR)clone, 0, 0))
+            {
+                ic->ic_LoopCounter--;
+                return;
+            }
         }
     } else {
         /* Send OM_UPDATE to target object */
@@ -2922,10 +2936,32 @@ static ULONG _class_image_state(struct GadgetInfo *gi, struct Gadget *gad)
     return _gadget_image_state(gi ? gi->gi_Window : NULL, gi ? gi->gi_Requester : NULL, gad);
 }
 
+/* OM_NOTIFY of a button, sent to the object's own class: GA_ID, negative while the
+ * pointer is beside the button (probe intuition/btnheld) */
+static void _button_notify(Object *obj, struct gpInput *gpi, ULONG flags)
+{
+    struct TagItem attrs[2];
+    struct opUpdate opu;
+    LONG id = ((struct Gadget *)obj)->GadgetID;
+
+    attrs[0].ti_Tag = GA_ID;
+    attrs[0].ti_Data = _gc_inside(gpi, (struct Gadget *)obj) ? id : -id;
+    attrs[1].ti_Tag = TAG_END;
+    attrs[1].ti_Data = 0;
+    opu.MethodID = OM_NOTIFY;
+    opu.opu_AttrList = attrs;
+    opu.opu_GInfo = gpi->gpi_GInfo;
+    opu.opu_Flags = flags;
+    _intuition_dispatch_method(OCLASS(obj), obj, (Msg)&opu);
+}
+
 /*
  * buttongclass: a push (or toggle) button drawn from its image or border
- * and its label.  OM_NEW adds no flags of its own; the box takes the size
- * of GA_Image, whatever GA_Width and GA_Height say (probe intuition/arrowgad).
+ * and its label.  While it is held it tells its target at the press, with every
+ * timer event and at the release, also when that is beside it; the menu button
+ * does not end it (probe intuition/btnheld).  OM_NEW adds no flags of its own; the
+ * box takes the size of GA_Image, whatever GA_Width and GA_Height say (probe
+ * intuition/arrowgad).
  */
 static ULONG buttongclass_dispatch(
     register struct IClass *cl __asm("a0"),
@@ -3015,6 +3051,7 @@ static ULONG buttongclass_dispatch(
             else
                 gadget->Flags |= GFLG_SELECTED;
             _gc_redraw(gpi->gpi_GInfo, gadget);
+            _button_notify(obj, gpi, OPUF_INTERIM);
             return GMR_MEACTIVE;
         }
 
@@ -3025,6 +3062,8 @@ static ULONG buttongclass_dispatch(
             BOOL inside = _gc_inside(gpi, gadget);
             BOOL toggle = (gadget->Activation & GACT_TOGGLESELECT) != 0;
 
+            if (ie && ie->ie_Class == IECLASS_TIMER)
+                _button_notify(obj, gpi, OPUF_INTERIM);
             if (!ie || ie->ie_Class != IECLASS_RAWMOUSE)
                 return GMR_MEACTIVE;
             if (ie->ie_Code == SELECTUP)
@@ -3034,19 +3073,8 @@ static ULONG buttongclass_dispatch(
                     gadget->Flags &= ~GFLG_SELECTED;
                     _gc_redraw(gpi->gpi_GInfo, gadget);
                 }
-                if (!inside)
-                    return GMR_NOREUSE;
-                _gc_notify(cl, obj, gpi->gpi_GInfo, 0, GA_ID, gadget->GadgetID);
-                return GMR_NOREUSE | GMR_VERIFY;
-            }
-            if (ie->ie_Code == MENUDOWN)
-            {
-                if (!toggle && (gadget->Flags & GFLG_SELECTED))
-                {
-                    gadget->Flags &= ~GFLG_SELECTED;
-                    _gc_redraw(gpi->gpi_GInfo, gadget);
-                }
-                return GMR_NOREUSE;
+                _button_notify(obj, gpi, 0);
+                return inside ? GMR_NOREUSE | GMR_VERIFY : GMR_NOREUSE;
             }
             if (!toggle && ie->ie_Code == IECODE_NOBUTTON &&
                 inside != ((gadget->Flags & GFLG_SELECTED) != 0))
@@ -10271,6 +10299,9 @@ static BOOL _post_idcmp_message(struct Window *window, ULONG class, UWORD code,
         if (state->pending_mousemoves >= state->mouse_queue)
             return FALSE;
     }
+    if (class == IDCMP_IDCMPUPDATE && (qualifier & IEQUALIFIER_REPEAT) &&
+        state->pending_updates >= state->rpt_queue)
+        return FALSE;
 
     msg_size = sizeof(struct IntuiMessage);
     if (class == IDCMP_RAWKEY)
@@ -10323,6 +10354,8 @@ static BOOL _post_idcmp_message(struct Window *window, ULONG class, UWORD code,
         tv = *(struct timeval *)iaddress;
         imsg->IAddress = window;
     }
+    else if (class == IDCMP_IDCMPUPDATE && g_cg_time)   /* the same (probe intuition/btnheld) */
+        tv = *g_cg_time;
     imsg->Seconds = tv.tv_secs;
     imsg->Micros = tv.tv_micro;
     
@@ -10334,6 +10367,8 @@ static BOOL _post_idcmp_message(struct Window *window, ULONG class, UWORD code,
 
     if (class == IDCMP_MOUSEMOVE && state)
         state->pending_mousemoves++;
+    if (class == IDCMP_IDCMPUPDATE && (qualifier & IEQUALIFIER_REPEAT))
+        state->pending_updates++;
     
     DPRINTF(LOG_DEBUG, "_intuition: Posted IDCMP 0x%08lx to window 0x%08lx\n",
             class, (ULONG)window);
@@ -10640,15 +10675,17 @@ static void _cg_timer(struct InputEvent *ie)
     Permit();
     if (!g_cg_gad || !IntuitionBase || g_menu_mode)
         return;
+    g_cg_time = &ie->ie_TimeStamp;
     _cg_handleinput(ie, x, y);
+    g_cg_time = NULL;
 }
 
 /*
  * An IECLASS_TIMER event that the other input handlers let through: input.device
  * sends one every 6 frames (lxa_dev_input.c), programs may write some.  The
- * active custom gadget gets it, and the active window an IDCMP_INTUITICKS
- * message with its time and qualifier, also while a button is held or a menu is
- * open (AmigaOS 3.1, probe intuition/tickrate).  Only the active window gets
+ * active window gets an IDCMP_INTUITICKS message with its time and qualifier, also
+ * while a button is held or a menu is open, and then the active custom gadget the
+ * event (AmigaOS 3.1, probes intuition/tickrate, btnheld).  Only the active window gets
  * ticks, and never a second one while WFLG_WINDOWTICKED is set; the flag is
  * cleared when Intuition reaps the tick's reply, which it does for the active
  * window on every timer event and for any window when it posts another message
@@ -10657,8 +10694,6 @@ static void _cg_timer(struct InputEvent *ie)
 static VOID _timer_input(struct InputEvent *event)
 {
     struct Window *win;
-
-    _cg_timer(event);
 
     Forbid();
     win = IntuitionBase->ActiveWindow;
@@ -10671,6 +10706,7 @@ static VOID _timer_input(struct InputEvent *event)
             win->Flags |= WFLG_WINDOWTICKED;
     }
     Permit();
+    _cg_timer(event);
 }
 
 VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
@@ -17109,13 +17145,14 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
                                                         register const struct NewWindow * newWindow __asm("a0"),
                                                         register const struct TagItem * tagList __asm("a1"))
 {
-    LXA_UNIMPLEMENTED("intuition", "OpenWindowTagList", "partial: ignores WA_BackFill, WA_RptQueue, WA_Pointer, WA_BusyPointer, WA_Checkmark, WA_HelpGroup (Phase 256)");
+    LXA_UNIMPLEMENTED("intuition", "OpenWindowTagList", "partial: ignores WA_BackFill, WA_RptQueue for keys, WA_Pointer, WA_BusyPointer, WA_Checkmark, WA_HelpGroup (Phase 256)");
 
     BOOL auto_adjust = newWindow == NULL;   /* (probe intuition/winfit) */
     BOOL pubname_missing = FALSE;   /* WA_PubScreenName not found / private */
     BOOL pubname_fallback = FALSE;  /* WA_PubScreenFallBack */
     BOOL top_specified = FALSE;
     UWORD mouse_queue = DEFAULT_MOUSEQUEUE;
+    UWORD rpt_queue = DEFAULT_RPTQUEUE;
     struct NewWindow nw;
     struct TagItem *tstate;
     struct TagItem *tag;
@@ -17391,9 +17428,11 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
                             (LONG)tag->ti_Data);
                     pubname_fallback = (tag->ti_Data != 0);
                     break;
+                case WA_RptQueue:
+                    rpt_queue = (UWORD)tag->ti_Data;
+                    break;
                 /* Tags we recognize but don't fully implement yet */
                 case WA_BackFill:
-                case WA_RptQueue:
                     DPRINTF(LOG_DEBUG, "_intuition: OpenWindowTagList() ignoring tag 0x%08lx (not yet implemented)\n",
                             tag->ti_Tag);
                     break;
@@ -17546,7 +17585,13 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
         win->Flags |= WFLG_NW_EXTENDED;
 
     if (win)
+    {
+        struct LXAWindowState *state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, win);
+
         _intuition_set_mouse_queue_value((struct LXAIntuitionBase *)IntuitionBase, win, mouse_queue);
+        if (state)
+            state->rpt_queue = rpt_queue;
+    }
 
     /* If WA_Zoom was specified, allocate and attach ZoomData */
     if (win && zoom_coords)
