@@ -164,6 +164,7 @@ void *g_text_hook_userdata = NULL;
 char     g_args[MAX_ARGS_LEN]            = {0};
 int      g_args_len                      = 0;
 uint32_t g_program_stack                 = 0;   /* lxa_set_program_stack() */
+int      g_program_priority              = 0;   /* lxa_set_program_priority() */
 
 static uint32_t g_breakpoints[MAX_BREAKPOINTS];
 static int      g_num_breakpoints               = 0;
@@ -403,6 +404,7 @@ void lxa_reset_host_state(void)
     memset(g_args, 0, sizeof(g_args));
     g_args_len = 0;
     g_program_stack = 0;
+    g_program_priority = 0;
     memset(g_breakpoints, 0, sizeof(g_breakpoints));
     g_num_breakpoints = 0;
     g_rv = 0;

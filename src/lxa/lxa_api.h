@@ -119,6 +119,13 @@ int lxa_load_program(const char *program, const char *args);
  */
 void lxa_set_program_stack(uint32_t bytes);
 
+/**
+ * Priority of the next program started by lxa_load_program().  0 as from a
+ * shell, unless set: the programs of the reference machine have 5
+ * (tools/rdd/pylxa.py).
+ */
+void lxa_set_program_priority(int priority);
+
 /*
  * Execute a number of CPU cycles.
  * This is the main emulation driver function.

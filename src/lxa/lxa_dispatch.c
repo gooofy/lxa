@@ -817,6 +817,13 @@ int op_illg(int level)
             break;
         }
 
+        case EMU_CALL_GETPRI:
+        {
+            extern int g_program_priority;
+            m68k_set_reg(M68K_REG_D0, (uint32_t)g_program_priority);
+            break;
+        }
+
         case EMU_CALL_GETARGS:
         {
             uint32_t d1 = m68k_get_reg(NULL, M68K_REG_D1);

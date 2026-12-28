@@ -96,6 +96,12 @@ class LxaException(ctypes.Structure):
                 ("count", ctypes.c_int)]
 
 
+# The reference's agent has priority 5 (tools/refsys/agent/lxaprobe.c), and so
+# have the programs it starts: a process gets its creator's.  A program that gives
+# its own processes a priority sees the same here, then.
+PROGRAM_PRIORITY = 5
+
+
 class Lxa:
     """One emulator session.
 
@@ -233,6 +239,7 @@ class Lxa:
             "lxa_shutdown": (None, []),
             "lxa_load_program": (ctypes.c_int, [ctypes.c_char_p, ctypes.c_char_p]),
             "lxa_set_program_stack": (None, [ctypes.c_uint32]),
+            "lxa_set_program_priority": (None, [ctypes.c_int]),
             "lxa_add_assign": (ctypes.c_bool, [ctypes.c_char_p, ctypes.c_char_p]),
             "lxa_add_assign_path": (ctypes.c_bool, [ctypes.c_char_p, ctypes.c_char_p]),
             "lxa_add_drive": (ctypes.c_bool, [ctypes.c_char_p, ctypes.c_char_p]),
@@ -342,6 +349,7 @@ class Lxa:
     # -- execution -------------------------------------------------------------
     def run(self, program, args="", stack=0):
         self.lib.lxa_set_program_stack(stack)
+        self.lib.lxa_set_program_priority(PROGRAM_PRIORITY)
         if self.lib.lxa_load_program(program.encode(), args.encode()) != 0:
             raise RuntimeError("cannot load %s" % program)
 

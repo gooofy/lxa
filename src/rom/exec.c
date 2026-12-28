@@ -6651,6 +6651,7 @@ void _bootstrap(void)
         }
         /* RunCommand() also puts the arguments into Input()'s buffer and
          * sets pr_ReturnAddr */
+        SetTaskPri(me, (LONG)emucall0(EMU_CALL_GETPRI));
         rv = RunCommand(segs, stacksize, (STRPTR)args_buf, args_len);
     }
 

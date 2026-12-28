@@ -608,6 +608,13 @@ void lxa_set_program_stack(uint32_t bytes)
     g_program_stack = bytes;
 }
 
+extern int g_program_priority;
+
+void lxa_set_program_priority(int priority)
+{
+    g_program_priority = priority;
+}
+
 int lxa_load_program(const char *program, const char *args)
 {
     if (!g_api_initialized) return -1;

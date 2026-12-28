@@ -56,11 +56,13 @@ static void measure(const char *label, WORD w, WORD h, WORD depth, UBYTE minterm
         return;
     }
     WaitTOF();
+    Disable();          /* blits only: neither interrupts nor what they wake */
     freq = ReadEClock(&t0);
     for (i = 0; i < n; i++)
         BltBitMap(&a.bm, 0, 0, &b.bm, (WORD)(i & 1), 0, w, h, minterm, 0xff, NULL);
     WaitBlit();
     ReadEClock(&t1);
+    Enable();
     us = eclock_us(&t0, &t1, freq) / n;
     bucket(label, us);
     if (raw) {
