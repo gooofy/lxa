@@ -4984,6 +4984,28 @@ static NOINLINE BOOL _click_goes_on(struct Window *window, struct Gadget *gad)
     return there;
 }
 
+/* The gadget is in the window's list or in that of one of its requesters, and req
+ * (NULL: none) is shown.  Neither is looked into before it is found: they may be
+ * gone.  Who waits for his turn asks before and after: one that was in no list at
+ * all is activated all the same (AmigaOS 3.1), one that is no longer is not. */
+static NOINLINE BOOL _gadget_there(struct Window *window, const struct Requester *req, const struct Gadget *gad)
+{
+    struct Requester *r;
+    BOOL there, shown = !req;
+
+    Forbid();
+    there = _gadget_in_list(gad, window->FirstGadget, NULL);
+    for (r = window->FirstRequest; r; r = r->OlderRequest)
+    {
+        if (r == req)
+            shown = TRUE;
+        if (_gadget_in_list(gad, r->ReqGadget, NULL))
+            there = TRUE;
+    }
+    Permit();
+    return there && shown;
+}
+
 static NOINLINE VOID _ask_layer(struct LxaAsk *ask, struct Layer *layer)
 {
     WORD i = 0;
@@ -10502,13 +10524,16 @@ static BOOL _cg_goactive(struct Window *window, struct Requester *req, struct Ga
     struct GadgetInfo gi;
     struct gpInput gpi;
     ULONG r = GMR_NOREUSE;
+    BOOL there;
 
     if (!window || !_cg_wants_input(gad))
         return FALSE;
+    there = !ie && _gadget_there(window, req, gad);
     _turn_begin();
     _cg_end(TRUE);
     Forbid();
-    if (!_window_is_open(window) || (ie && !_click_goes_on(window, gad)))
+    if (!_window_is_open(window) || (ie && !_click_goes_on(window, gad)) ||
+        (there && !_gadget_there(window, req, gad)))
     {
         Permit();
         _turn_end();
@@ -15474,7 +15499,7 @@ VOID _intuition_RefreshWindowFrame ( register struct IntuitionBase * IntuitionBa
 static LONG _activate_gadget(struct Gadget *gadget, struct Window *window, struct Requester *requester)
 {
     UWORD gadget_type;
-    BOOL already;
+    BOOL already, there, custom;
 
     DPRINTF (LOG_DEBUG, "_intuition: ActivateGadget() gad=0x%08lx win=0x%08lx type=0x%04x\n",
              (ULONG)gadget, (ULONG)window, gadget ? gadget->GadgetType : 0);
@@ -15502,32 +15527,36 @@ static LONG _activate_gadget(struct Gadget *gadget, struct Window *window, struc
 
     /* only one is active: the other one ends */
     already = g_active_gadget == gadget;
+    there = window && _gadget_there(window, requester, gadget);
     if (!already)
         _active_gadget_end();
 
-    /* a BOOPSI gadget becomes the active gadget with GM_GOACTIVE (no
-     * input event) */
-    if (window && _cg_wants_input(gadget))
-    {
-        /* ... unless the window or the user went on meanwhile */
-        if (window != IntuitionBase->ActiveWindow || _user_holds())
-            return FALSE;
-        _cg_goactive(window, requester, gadget, NULL, window->WScreen->MouseX, window->WScreen->MouseY);
-        return g_cg_gad == gadget;
-    }
-
-    /* Per RKRM, ActivateGadget() is primarily used for string gadgets.
-     * It makes the gadget the active input gadget so it receives keyboard input.
-     */
+    /* ... unless the window or the user went on meanwhile, or the gadget is gone */
     Forbid();
-    if ((window && window != IntuitionBase->ActiveWindow) || _user_holds())
+    if ((window && window != IntuitionBase->ActiveWindow) || _user_holds() ||
+        (there && !_gadget_there(window, requester, gadget)))
     {
         Permit();
         return FALSE;
     }
-    _set_active_gadget(gadget, window);
-    g_active_req = requester;
+    custom = window && _cg_wants_input(gadget);
+    if (!custom)
+    {
+        /* Per RKRM, ActivateGadget() is primarily used for string gadgets.
+         * It makes the gadget the active input gadget so it receives keyboard input.
+         */
+        _set_active_gadget(gadget, window);
+        g_active_req = requester;
+    }
     Permit();
+
+    /* a BOOPSI gadget becomes the active gadget with GM_GOACTIVE (no
+     * input event) */
+    if (custom)
+    {
+        _cg_goactive(window, requester, gadget, NULL, window->WScreen->MouseX, window->WScreen->MouseY);
+        return g_cg_gad == gadget;
+    }
 
     if (!already && window && (gadget->Activation & GACT_IMMEDIATE))
         _post_idcmp_message(window, IDCMP_GADGETDOWN, 0, 0, gadget, window->MouseX, window->MouseY);

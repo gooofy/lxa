@@ -21,6 +21,7 @@ struct Library *UtilityBase;
 
 static struct IClass *g_class;
 static struct Gadget *g_gad;
+static struct Gadget *volatile g_removed;       /* no method may be called for it */
 static struct Window *g_w;
 static struct Screen *g_t;
 static volatile BOOL g_dead, g_go, g_fine = TRUE;
@@ -68,6 +69,10 @@ static void work(Object *o, struct IClass *cl, struct GadgetInfo *gi, void (*job
 
 static ULONG dispatch(struct IClass *cl __asm("a0"), Object *o __asm("a2"), Msg msg __asm("a1"))
 {
+    if (o == (Object *)g_removed && msg->MethodID != OM_NEW && msg->MethodID != OM_DISPOSE) {
+        g_dead = TRUE;
+        return 0;
+    }
     switch (msg->MethodID) {
     case OM_NEW: {
         Object *made = (Object *)CallHookA((struct Hook *)cl->cl_Super, (APTR)o, msg);
@@ -361,6 +366,83 @@ static void c_activate(void)
     }
 }
 
+/* ... for a gadget that is removed, and its memory used again, while the call waits
+ * for the method of the active one: it returns FALSE (AmigaOS 3.1) */
+static volatile LONG g_activated;
+static void activate_removed(void) { g_activated = ActivateGadget(g_second, g_w, NULL); }
+
+static void remove_second(void)
+{
+    g_gad = own();
+    g_gad->NextGadget = g_second;
+    g_w = with(g_gad);
+    ActivateGadget(g_gad, g_w, NULL);
+    Delay(3);
+    event(IECLASS_RAWKEY, 0x20, 0, 0, 0);
+    while (!g_in)
+        Delay(1);
+    g_activated = -1;
+    other(activate_removed);
+    Delay(3);
+    RemoveGList(g_w, g_second, 1);
+}
+
+static void removed_ends(void)
+{
+    int i;
+
+    check("the other task goes on", other_ends());
+    check("ActivateGadget() failed", !g_activated);
+    for (i = 0; i < 4; i++)
+        event(IECLASS_RAWKEY, 0x20 + i, 0, 0, 0);
+    finish_events();
+    CloseWindow(g_w);
+}
+
+static void c_dead(void)
+{
+    struct Gadget *gad = g_second = own();
+
+    gad->LeftEdge = 100;
+    remove_second();
+    g_removed = gad;
+    removed_ends();
+    check("it is not active", !(gad->Activation & GACT_ACTIVEGADGET));
+    g_removed = NULL;
+    DisposeObject((Object *)gad);
+}
+
+static void c_dead_reused(void)
+{
+    static APTR junk[40];
+    int i;
+
+    g_second = own();
+    g_second->LeftEdge = 100;
+    remove_second();
+    DisposeObject((Object *)g_second);
+    for (i = 0; i < 40; i++)
+        if ((junk[i] = AllocMem(60 + i * 2, MEMF_PUBLIC)))
+            memset(junk[i], 0x55, 60 + i * 2);
+    removed_ends();
+    for (i = 0; i < 40; i++)
+        if (junk[i])
+            FreeMem(junk[i], 60 + i * 2);
+}
+
+static void c_dead_string(void)
+{
+    static UBYTE buf[20], undo[20];
+    static struct StringInfo si = { buf, undo, 0, 20 };
+    static struct Gadget gad = { NULL, 100, 20, 80, 10, 0, 0, GTYP_STRGADGET, NULL, NULL, NULL, 0, (APTR)&si, 1, NULL };
+
+    g_second = &gad;
+    remove_second();
+    removed_ends();
+    check("nothing is typed into it", !buf[0]);
+    check("it is not active", !(gad.Activation & GACT_ACTIVEGADGET) && !(gad.Flags & GFLG_SELECTED));
+}
+
 /* another task moves a window of the screen: that waits for every layer */
 static void move_b(void) { MoveWindow(g_b, 5, 5); }
 
@@ -526,6 +608,7 @@ static struct { const char *name; void (*run)(void); } g_cases[] = {
     { "input", c_input }, { "lend", c_lend }, { "held", c_held }, { "activate", c_activate },
     { "arrange", c_arrange }, { "title", c_title }, { "depth", c_depth }, { "requester", c_requester },
     { "console", c_console }, { "methods", c_methods }, { "methods_close", c_methods_close },
+    { "dead", c_dead }, { "dead_reused", c_dead_reused }, { "dead_string", c_dead_string },
 };
 
 int main(int argc, char **argv)
