@@ -566,7 +566,7 @@ if(BUILD_GTESTS AND GTEST_FOUND)
         foreach(backend lxa ref)
             add_test(
                 NAME rdd_starter_${backend}
-                COMMAND ${Python3_EXECUTABLE} -m unittest
+                COMMAND ${Python3_EXECUTABLE} -m unittest -v     # names what is skipped
                         test_starter_scenarios.StarterScenarios.test_${backend}_backend
                 WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/tests/rdd
             )
