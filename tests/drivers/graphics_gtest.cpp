@@ -66,7 +66,7 @@ TEST_F(GraphicsTest, RectFill) { RunGraphicsTest("RectFill"); }
 /* against a loop over pixels; the argument is the limit for a 550x50 fill in E clock
  * ticks (byte by byte: 5400, inverting 8700) */
 TEST_F(GraphicsTest, FillEdges) {
-    int result = RunProgram("SYS:Tests/Graphics/FillEdges", "3200", 120000);
+    int result = RunProgram("SYS:Tests/Graphics/FillEdges", "3200 5200", 120000);
     std::string output = GetOutput();
 
     EXPECT_EQ(result, 0) << output;

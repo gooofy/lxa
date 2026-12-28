@@ -2004,7 +2004,8 @@ static void _post_pointer_move(struct IntuitionBase *IntuitionBase, WORD mouseX,
 {
     struct Window *window = _pointer_window(IntuitionBase);
     WORD msgX, msgY;
-    BOOL follow = g_active_gadget && (g_active_gadget->Activation & GACT_FOLLOWMOUSE);
+    struct Gadget *gad = g_cg_gad ? g_cg_gad : g_active_gadget;
+    BOOL follow = gad && (gad->Activation & GACT_FOLLOWMOUSE);
 
     if (!window)
         return;
@@ -2139,6 +2140,7 @@ struct PropGData {
     UWORD            visible;        /* Logical visible (scrollbar) */
     UWORD            total;          /* Logical total (scrollbar) */
     WORD             offx, offy;     /* where the knob was grabbed */
+    WORD             mx, my;         /* where the pointer was then or later */
 };
 
 /* Instance data for strgclass (allocated as part of the BOOPSI object) */
@@ -3278,7 +3280,8 @@ static ULONG frbuttonclass_dispatch(
 /*
  * propgclass: a GTYP_CUSTOMGADGET around an embedded PropInfo (AUTOKNOB,
  * FREEVERT unless PGA_Freedom says otherwise) and an empty knob Image.
- * PGA_Top/Visible/Total set the pot and body of the free axis; dragging
+ * PGA_Top/Visible/Total set the pot and body of the free axis, PGA_HorizPot
+ * and its kin do nothing (AmigaOS 3.1, probe intuition/propgheld); dragging
  * the knob reports PGA_Top through OM_NOTIFY (interim while moving).
  */
 static void _propg_pots(struct PropGData *d)
@@ -3286,12 +3289,13 @@ static void _propg_pots(struct PropGData *d)
     struct PropInfo *pi = &d->propinfo;
     UWORD pot = 0, body = MAXBODY;
 
-    if (d->total > d->visible)
+    if (d->total <= d->visible)
+        d->top = 0;
+    else
     {
-        ULONG top = d->top;
-        if (top > (ULONG)(d->total - d->visible))
-            top = d->total - d->visible;
-        pot = (UWORD)((top * MAXPOT) / (ULONG)(d->total - d->visible));
+        if (d->top > d->total - d->visible)
+            d->top = d->total - d->visible;
+        pot = (UWORD)(((ULONG)d->top * MAXPOT) / (ULONG)(d->total - d->visible));
         body = d->visible ? (UWORD)(((ULONG)(d->visible - 1) * MAXBODY) / (ULONG)(d->total - 1)) : 0;
     }
     if (pi->Flags & FREEVERT)
@@ -3317,11 +3321,11 @@ static UWORD _propg_top(struct PropGData *d)
     return (UWORD)((pot * (ULONG)(d->total - d->visible) + MAXPOT / 2) / MAXPOT);
 }
 
-static ULONG _propg_set(struct PropGData *d, struct TagItem *taglist, BOOL init)
+static BOOL _propg_set(struct PropGData *d, struct TagItem *taglist, BOOL init)
 {
     struct TagItem *tags = taglist, *tag;
+    UWORD top = d->top, visible = d->visible, total = d->total;
     BOOL pots = FALSE;
-    ULONG changed = 0;
 
     while ((tag = NextTagItem(&tags)))
     {
@@ -3339,21 +3343,17 @@ static ULONG _propg_set(struct PropGData *d, struct TagItem *taglist, BOOL init)
                 if (tag->ti_Data) d->propinfo.Flags |= PROPNEWLOOK;
                 else d->propinfo.Flags &= ~PROPNEWLOOK;
                 break;
-            case PGA_Top:     d->top = (UWORD)tag->ti_Data; pots = TRUE; break;
-            case PGA_Visible: d->visible = (UWORD)tag->ti_Data; pots = TRUE; break;
-            case PGA_Total:   d->total = (UWORD)tag->ti_Data; pots = TRUE; break;
-            case PGA_HorizPot:  if (init) continue; d->propinfo.HorizPot = (UWORD)tag->ti_Data; break;
-            case PGA_VertPot:   if (init) continue; d->propinfo.VertPot = (UWORD)tag->ti_Data; break;
-            case PGA_HorizBody: if (init) continue; d->propinfo.HorizBody = (UWORD)tag->ti_Data; break;
-            case PGA_VertBody:  if (init) continue; d->propinfo.VertBody = (UWORD)tag->ti_Data; break;
-            default:
-                continue;
+            case PGA_Top:     d->top = (UWORD)tag->ti_Data; pots = init; break;
+            case PGA_Visible: d->visible = (UWORD)tag->ti_Data; pots = init; break;
+            case PGA_Total:   d->total = (UWORD)tag->ti_Data; pots = init; break;
         }
-        changed = 1;
     }
-    if (pots)
-        _propg_pots(d);
-    return changed;
+    /* what the program knows already leaves a held knob where the user has it
+     * (AmigaOS 3.1, probe intuition/propgheld) */
+    if (!pots && top == d->top && visible == d->visible && total == d->total)
+        return FALSE;
+    _propg_pots(d);
+    return TRUE;
 }
 
 /* render a propgclass gadget with the built-in prop gadget code; its type must
@@ -3362,6 +3362,24 @@ static void _propg_render(struct GadgetInfo *gi, struct Gadget *gad)
 {
     if (gi && gi->gi_Window)
         _render_gadget_as(gi->gi_Window, gi->gi_Requester, gad, GTYP_PROPGADGET);
+}
+
+/* a proportional gadget that is drawn already: the knob is drawn where it is now,
+ * if that is another place.  FALSE: more than the knob is to be drawn */
+static BOOL _prop_knob_moved(struct Window *window, struct Requester *req, struct Gadget *gad)
+{
+    const struct PropInfo *pi = (const struct PropInfo *)gad->SpecialInfo;
+    const struct Image *knob = (const struct Image *)gad->GadgetRender;
+    struct PropLayout pl;
+    LONG left, top, width, height;
+
+    _calculate_gadget_box(window, req, gad, &left, &top, &width, &height);
+    if (!(pi->Flags & AUTOKNOB) || !knob || knob->Width <= 0 || pi->CWidth != width || pi->CHeight != height)
+        return FALSE;
+    _prop_layout(pi, (WORD)width, (WORD)height, &pl);
+    if (knob->LeftEdge != pl.kx || knob->TopEdge != pl.ky || knob->Width != pl.kw || knob->Height != pl.kh)
+        _render_gadget_ex(window, req, gad, GTYP_PROPGADGET, GADGET_KNOB);
+    return TRUE;
 }
 
 static ULONG propgclass_dispatch(
@@ -3398,18 +3416,17 @@ static ULONG propgclass_dispatch(
         case OM_UPDATE:
         {
             struct opSet *ops = (struct opSet *)msg;
-            ULONG r = DSUPER(cl, obj, msg);
+
+            DSUPER(cl, obj, msg);
             data = (struct PropGData *)INST_DATA(cl, obj);
             /* the gadget's own imagery stays: GA_Image does not apply */
             gadget->GadgetRender = &data->knob;
             gadget->Flags |= GFLG_GADGIMAGE;
-            if (_propg_set(data, ops->ops_AttrList, FALSE))
-            {
-                r = 1;
-                if (msg->MethodID == OM_UPDATE && ops->ops_GInfo)
-                    _propg_render(ops->ops_GInfo, gadget);
-            }
-            return r;
+            /* no more than the knob is drawn, and only if it is elsewhere now
+             * (AmigaOS 3.1, probe intuition/propgheld) */
+            if (_propg_set(data, ops->ops_AttrList, FALSE) && ops->ops_GInfo && ops->ops_GInfo->gi_Window)
+                _prop_knob_moved(ops->ops_GInfo->gi_Window, ops->ops_GInfo->gi_Requester, gadget);
+            return 0;
         }
 
         case OM_GET:
@@ -3450,6 +3467,8 @@ static ULONG propgclass_dispatch(
             y = gpi->gpi_Mouse.Y - pl.tb;
             data->offx = x - pl.kx;
             data->offy = y - pl.ky;
+            data->mx = gpi->gpi_Mouse.X;
+            data->my = gpi->gpi_Mouse.Y;
             if (_prop_click(&data->propinfo, &pl, x, y))
             {
                 gadget->Flags |= GFLG_SELECTED;
@@ -3477,7 +3496,9 @@ static ULONG propgclass_dispatch(
                 return GMR_MEACTIVE;
             _gc_box(gpi->gpi_GInfo, gadget, &l, &t, &w, &h);
             _prop_layout(&data->propinfo, (WORD)w, (WORD)h, &pl);
-            if (_prop_move(&data->propinfo, &pl, gpi->gpi_Mouse.X - pl.lb - data->offx,
+            /* the button alone moves nothing (probe intuition/propgheld) */
+            if ((data->mx != gpi->gpi_Mouse.X || data->my != gpi->gpi_Mouse.Y) &&
+                _prop_move(&data->propinfo, &pl, gpi->gpi_Mouse.X - pl.lb - data->offx,
                            gpi->gpi_Mouse.Y - pl.tb - data->offy))
             {
                 UWORD top = _propg_top(data);
@@ -3488,6 +3509,8 @@ static ULONG propgclass_dispatch(
                     _gc_notify(cl, obj, gpi->gpi_GInfo, OPUF_INTERIM, PGA_Top, top);
                 }
             }
+            data->mx = gpi->gpi_Mouse.X;
+            data->my = gpi->gpi_Mouse.Y;
             if (ie->ie_Code == SELECTUP || ie->ie_Code == MENUDOWN)
             {
                 data->propinfo.Flags &= ~KNOBHIT;
@@ -5651,6 +5674,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                 {
                     g_held_gadget = gad;
                     g_held_window = window;
+                    move = move || (gad->Activation & GACT_FOLLOWMOUSE);
                 }
             }
             else if (gad && gad == g_active_gadget && _is_string_gadget(gad))
@@ -6205,6 +6229,7 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
 {
     struct InputEvent input_event;
     struct LxaUse use[2];
+    BOOL told = FALSE;
 
     input_event.ie_NextEvent = NULL;
     input_event.ie_Class = IECLASS_POINTERPOS;
@@ -6225,6 +6250,11 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
         struct InputEvent move = input_event;
         move.ie_Class = IECLASS_RAWMOUSE;
         move.ie_Code = IECODE_NOBUTTON;
+        /* the window hears of it before what the gadget says (AmigaOS 3.1,
+         * probe intuition/propgheld) */
+        told = !_menu_button_held();
+        if (told && (mouseX != g_told_x || mouseY != g_told_y))
+            _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
         _cg_handleinput(&move, mouseX, mouseY);
         if (!_screen_is_open(screen))
             screen = NULL;
@@ -6270,7 +6300,7 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
     /* nothing while the menus or a window are held (probe intuition/gadactive) */
     if (_menu_button_held())
         g_move_kept = TRUE;
-    else if (!g_dragging_window)
+    else if (!g_dragging_window && !told)
         _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
 
     /* Update previous absolute position for DELTAMOVE calculations */
@@ -15151,9 +15181,11 @@ static void _render_gadget_locked(struct Window *window, struct Requester *req, 
         {
             BOOL active = (window->Flags & WFLG_WINDOWACTIVE) != 0;
 
-            knob_pen = pens[active ? FILLPEN : BACKGROUNDPEN];
+            /* held: in the shine's pen (probe intuition/propgheld) */
+            if (!(pi->Flags & KNOBHIT))
+                knob_pen = pens[active ? FILLPEN : BACKGROUNDPEN];
             if (!(_screen_sysi_size(window->WScreen) & LXA_SYSI_LOOK))
-                ground = knob_pen;
+                ground = pens[active ? FILLPEN : BACKGROUNDPEN];
             else if (active)
                 frame = ground;
         }
@@ -15735,21 +15767,8 @@ VOID _intuition_NewModifyProp ( register struct IntuitionBase * IntuitionBase __
     old_flags = pi ? pi->Flags : 0;
     if (!_set_prop(gadget, flags, horizPot, vertPot, horizBody, vertBody))
         return;
-    if (numGad == 1 && window && (pi->Flags & AUTOKNOB) && pi->Flags == old_flags && gadget->GadgetRender)
-    {
-        const struct Image *knob = (const struct Image *)gadget->GadgetRender;
-        struct PropLayout pl;
-        LONG left, top, width, height;
-
-        _calculate_gadget_box(window, requester, gadget, &left, &top, &width, &height);
-        _prop_layout(pi, (WORD)width, (WORD)height, &pl);
-        if (knob->Width > 0 && pi->CWidth == width && pi->CHeight == height)
-        {
-            if (knob->LeftEdge != pl.kx || knob->TopEdge != pl.ky || knob->Width != pl.kw || knob->Height != pl.kh)
-                _render_gadget_ex(window, requester, gadget, GTYP_PROPGADGET, GADGET_KNOB);
-            return;
-        }
-    }
+    if (numGad == 1 && window && pi->Flags == old_flags && _prop_knob_moved(window, requester, gadget))
+        return;
     _intuition_RefreshGList(IntuitionBase, gadget, window, requester, numGad);
 }
 
@@ -18376,8 +18395,7 @@ static BOOL _class_draws_on_set(struct IClass *cl, const struct TagItem *tags)
         /* a button, only for a new image (probe intuition/btnstate) */
         if (entry == (ULONG (*)())buttongclass_dispatch)
             return FindTagItem(GA_Image, tags) != NULL;
-        if (entry == (ULONG (*)())propgclass_dispatch ||
-            entry == (ULONG (*)())strgclass_dispatch ||
+        if (entry == (ULONG (*)())strgclass_dispatch ||
             entry == (ULONG (*)())groupgclass_dispatch)
             return TRUE;
     }

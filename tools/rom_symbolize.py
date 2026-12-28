@@ -39,6 +39,7 @@ class RomSymbolizer:
                 if not m:
                     continue
                 base = int(m.group(1), 16)
+                size = int(m.group(2), 16)
                 obj = m.group(3)
                 if not os.path.exists(obj):
                     continue
@@ -46,6 +47,8 @@ class RomSymbolizer:
                 for nl in out.splitlines():
                     parts = nl.split()
                     if len(parts) != 3 or parts[1] not in ("t", "T"):
+                        continue
+                    if int(parts[0], 16) >= size:   # an object with several .text sections
                         continue
                     name = parts[2]
                     if name.startswith("_"):

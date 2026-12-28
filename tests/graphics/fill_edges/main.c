@@ -6,8 +6,9 @@
  * compared, so nothing outside of the rectangle may change either.  It passes on
  * AmigaOS 3.1.
  *
- * With an argument it also fails when filling 550x50 pixels in three planes takes
- * more E clock ticks than that.
+ * With two arguments it also fails when filling 550x50 pixels in three planes takes
+ * more E clock ticks than the first, or 12x400 pixels with a pattern (what the knob
+ * of a scroll bar runs in) more than the second.
  */
 #include <exec/types.h>
 #include <exec/memory.h>
@@ -104,39 +105,45 @@ static BOOL compare(struct RastPort *rp, struct BitMap *bm, int shift)
     return TRUE;
 }
 
-static BOOL fast(LONG limit)
+static BOOL fast(LONG plain, LONG patterned)
 {
     static struct timerequest tr;
     struct BitMap bm;
     struct RastPort rp;
     struct EClockVal a, b;
     LONG best = 0x7fffffff;
-    int i, mode;
+    int i, mode, bar;
 
     if (OpenDevice((STRPTR)"timer.device", UNIT_ECLOCK, (struct IORequest *)&tr, 0))
         return FALSE;
     TimerBase = tr.tr_node.io_Device;
-    InitBitMap(&bm, 3, 640, 60);
+    InitBitMap(&bm, 3, 640, 410);
     for (i = 0; i < 3; i++)
-        if (!(bm.Planes[i] = AllocRaster(640, 60)))
+        if (!(bm.Planes[i] = AllocRaster(640, 410)))
             return FALSE;
     InitRastPort(&rp);
     rp.BitMap = &bm;
     SetAPen(&rp, 5);
-    for (mode = JAM1; mode <= COMPLEMENT; mode += COMPLEMENT) {
+    for (mode = JAM1; mode <= COMPLEMENT; mode++) {
+        bar = mode == JAM2;
         SetDrMd(&rp, mode);
+        SetAfPt(&rp, bar ? g_pattern : NULL, bar ? 1 : 0);
         for (best = 0x7fffffff, i = 0; i < 10; i++) {
             ReadEClock(&a);
-            RectFill(&rp, 3, 5, 552, 54);
+            if (bar)
+                RectFill(&rp, 363, 5, 374, 404);
+            else
+                RectFill(&rp, 3, 5, 552, 54);
             WaitBlit();
             ReadEClock(&b);
             if ((LONG)(b.ev_lo - a.ev_lo) < best)
                 best = b.ev_lo - a.ev_lo;
         }
-        printf("%s: 550x50 pixels in 3 planes, mode %d: %ld ticks\n", best <= limit ? "PASS" : "FAIL", mode, best);
+        printf("%s: %s pixels in 3 planes, mode %d: %ld ticks\n", best <= (bar ? patterned : plain) ? "PASS" : "FAIL",
+               bar ? "12x400 patterned" : "550x50", mode, best);
     }
     for (i = 0; i < 3; i++)
-        FreeRaster(bm.Planes[i], 640, 60);
+        FreeRaster(bm.Planes[i], 640, 410);
     CloseDevice((struct IORequest *)&tr);
     return TRUE;
 }
@@ -173,7 +180,7 @@ int main(int argc, char **argv)
             }
     for (i = 0; i < DEPTH; i++)
         FreeMem(g_mem[i], SIZE + 2 * GUARD + 4);
-    if (argc > 1 && !fast(atoi(argv[1])))
+    if (argc > 2 && !fast(atoi(argv[1]), atoi(argv[2])))
         return 20;
     puts("PASS: the end");
     return 0;

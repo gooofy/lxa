@@ -2091,70 +2091,84 @@ static void FillRectPattern(struct RastPort *rp, struct BitMap *bm,
     if (xMin > xMax || yMin > yMax)
         return;
 
+    /*
+     * Every pixel becomes (pixel & keep) ^ flip.  The pattern is the same every 16
+     * pixels, so one pair does for a row of a plane; the ends and what is between
+     * them as in FillRectDirect().
+     */
+    WORD  first   = xMin >> 3;
+    WORD  between = (xMax >> 3) - first - 1;
+    UBYTE left    = 0xFF >> (xMin & 7);
+    UBYTE right   = (UBYTE)(0xFF << (7 - (xMax & 7)));
+    /* the pattern's bit of the first byte's first pixel */
+    WORD  turn    = ((first << 3) + offX) & 15;
+    ULONG step    = (ULONG)rows * bpr;
+
+    if (between < 0)
+        left &= right;
+    for (plane = 0; plane < bm->Depth; plane++)
     {
-        WORD  firstByte = xMin >> 3;
-        WORD  lastByte  = xMax >> 3;
-        UBYTE leftMask  = 0xFF >> (xMin & 7);
-        UBYTE rightMask = (UBYTE)(0xFF << (7 - (xMax & 7)));
+        UBYTE *line = bm->Planes[plane];
+        const UWORD *rowpat = multi ? pat + plane * rows : pat;
+        BOOL fg = (fgPen >> plane) & 1, bg = (bgPen >> plane) & 1;
 
-        for (y = yMin; y <= yMax; y++)
+        if (!(rp->Mask & (1 << plane)) || !line || line == (PLANEPTR)-1)
+            continue;
+        line += (ULONG)yMin * bpr + first;
+        /* one row of the pattern after the other, each wherever it is drawn */
+        for (y = yMin; y <= yMax && y - yMin < rows; y++, line += bpr)
         {
-            WORD row = (WORD)((y + offY) & (rows - 1));
-            ULONG rowOffset = (ULONG)y * bpr;
+            UBYTE *row = line;
+            ULONG w = rowpat[(y + offY) & (rows - 1)], keep, flip;
+            UBYTE keep0, flip0, keep1, flip1;
+            LONG k;
 
-            for (plane = 0; plane < bm->Depth; plane++)
+            if (DM_INVERT_ALL(dm))
+                w = 0xffff;
+            else if (dm & INVERSVID)
+                w ^= 0xffff;
+            w |= w << 16;
+            w = (w << turn) | (w >> 1 >> (31 - turn));      /* its first byte is the row's first */
+            keep = ~0;
+            flip = w;
+            if (!(dm & COMPLEMENT))
             {
-                UBYTE *planeData;
-                UWORD  w;
-                ULONG  w32;
-                UBYTE  fgBit, bgBit;
-                WORD   bx;
+                keep = (dm & JAM2) ? 0 : ~w;
+                if (!fg)
+                    flip = 0;
+                if ((dm & JAM2) && bg)
+                    flip |= ~w;
+            }
+            keep0 = (UBYTE)(keep >> 8) | (UBYTE)~left;      /* the third byte is as the first */
+            flip0 = (UBYTE)(flip >> 8) & left;
+            keep1 = (UBYTE)((between & 1) ? keep >> 8 : keep) | (UBYTE)~right;
+            flip1 = (UBYTE)((between & 1) ? flip >> 8 : flip) & right;
+            keep = (keep << 8) | (UBYTE)(keep >> 8);        /* now from the second byte on */
+            flip = (flip << 8) | (UBYTE)(flip >> 8);
 
-                if (!(rp->Mask & (1 << plane)))
+            for (k = y; k <= yMax; k += rows, row += step)
+            {
+                UBYTE *p = row;
+                WORD n;
+
+                *p &= keep0;
+                *p++ ^= flip0;
+                if (between < 0)
                     continue;
-                planeData = bm->Planes[plane];
-                if (!planeData || planeData == (PLANEPTR)-1)
-                    continue;
-
-                w = multi ? pat[plane * rows + row] : pat[row];
-                if (DM_INVERT_ALL(dm))
-                    w = 0xffff;
-                else if (dm & INVERSVID)
-                    w = (UWORD)~w;
-                w32 = ((ULONG)w << 16) | w;
-                fgBit = (fgPen >> plane) & 1;
-                bgBit = (bgPen >> plane) & 1;
-
-                for (bx = firstByte; bx <= lastByte; bx++)
+                for (n = between; n >= 4; n -= 4, p += 4)
+                    *(ULONG *)p = (*(ULONG *)p & keep) ^ flip;
+                if (n & 2)
                 {
-                    WORD   shift   = (WORD)((bx * 8 + offX) & 15);
-                    UBYTE  bytePat = (UBYTE)(w32 >> (24 - shift));
-                    UBYTE  edge    = 0xFF;
-                    UBYTE *dest    = planeData + rowOffset + bx;
-                    UBYTE  setMask, clrMask;
-
-                    if (bx == firstByte) edge &= leftMask;
-                    if (bx == lastByte)  edge &= rightMask;
-                    setMask = bytePat & edge;
-                    clrMask = (UBYTE)~bytePat & edge;
-
-                    if (dm & COMPLEMENT)
-                        *dest ^= setMask;
-                    else
-                    {
-                        if (fgBit)
-                            *dest |= setMask;
-                        else
-                            *dest &= ~setMask;
-                        if (dm & JAM2)
-                        {
-                            if (bgBit)
-                                *dest |= clrMask;
-                            else
-                                *dest &= ~clrMask;
-                        }
-                    }
+                    *(UWORD *)p = (*(UWORD *)p & (UWORD)keep) ^ (UWORD)flip;
+                    p += 2;
                 }
+                if (n & 1)
+                {
+                    *p = (*p & (UBYTE)(keep >> 8)) ^ (UBYTE)(flip >> 8);
+                    p++;
+                }
+                *p &= keep1;
+                *p ^= flip1;
             }
         }
     }
@@ -5613,35 +5627,25 @@ static void gfx_fill_rect(struct RastPort *rp, WORD xMin, WORD yMin, WORD xMax, 
                                    cr->bounds.MaxX, cr->bounds.MaxY,
                                    &clipXMin, &clipYMin, &clipXMax, &clipYMax))
             {
-                if (cr->obscured && cr->BitMap)
+                struct BitMap *to = bm;
+                WORD left = 0, top = 0;     /* where its pixel (0,0) is on the screen */
+
+                if (cr->obscured)
                 {
-                    /* SMART_REFRESH: fill into backing store bitmap
-                     * Translate from screen-absolute to CR-relative coords */
-                    if (usePattern)
-                        FillRectPattern(rp, cr->BitMap,
-                                        (WORD)(clipXMin - cr->bounds.MinX),
-                                        (WORD)(clipYMin - cr->bounds.MinY),
-                                        (WORD)(clipXMax - cr->bounds.MinX),
-                                        (WORD)(clipYMax - cr->bounds.MinY),
-                                        (WORD)(cr->bounds.MinX - LAYER_ORIGIN_X(layer)),
-                                        (WORD)(cr->bounds.MinY - LAYER_ORIGIN_Y(layer)));
-                    else
-                        FillRectDirect(cr->BitMap,
-                                       (WORD)(clipXMin - cr->bounds.MinX),
-                                       (WORD)(clipYMin - cr->bounds.MinY),
-                                       (WORD)(clipXMax - cr->bounds.MinX),
-                                       (WORD)(clipYMax - cr->bounds.MinY),
-                                       pen, drawmode, mask);
+                    /* SMART_REFRESH: into the backing store */
+                    to = cr->BitMap;
+                    left = cr->bounds.MinX;
+                    top = cr->bounds.MinY;
+                    clipXMin -= left;
+                    clipXMax -= left;
+                    clipYMin -= top;
+                    clipYMax -= top;
                 }
+                if (usePattern)
+                    FillRectPattern(rp, to, clipXMin, clipYMin, clipXMax, clipYMax,
+                                    (WORD)(left - LAYER_ORIGIN_X(layer)), (WORD)(top - LAYER_ORIGIN_Y(layer)));
                 else
-                {
-                    /* Visible: fill directly on screen */
-                    if (usePattern)
-                        FillRectPattern(rp, bm, clipXMin, clipYMin, clipXMax, clipYMax,
-                                        (WORD)-LAYER_ORIGIN_X(layer), (WORD)-LAYER_ORIGIN_Y(layer));
-                    else
-                        FillRectDirect(bm, clipXMin, clipYMin, clipXMax, clipYMax, pen, drawmode, mask);
-                }
+                    FillRectDirect(to, clipXMin, clipYMin, clipXMax, clipYMax, pen, drawmode, mask);
             }
         }
         return;
