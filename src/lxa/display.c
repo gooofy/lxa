@@ -345,13 +345,6 @@ bool display_sync_from_amiga(display_t *display)
     return true;
 }
 
-#define DISPLAY_NODE_SUCC_OFFSET 0
-#define DISPLAY_SCREEN_FIRSTWINDOW_OFFSET 4
-#define DISPLAY_WINDOW_LEFTEDGE_OFFSET 4
-#define DISPLAY_WINDOW_TOPEDGE_OFFSET 6
-#define DISPLAY_WINDOW_WIDTH_OFFSET 8
-#define DISPLAY_WINDOW_HEIGHT_OFFSET 10
-#define DISPLAY_WINDOW_WSCREEN_OFFSET 46
 
 static bool display_rect_intersection(const display_rect_t *a,
                                       const display_rect_t *b,
@@ -519,55 +512,38 @@ static void display_window_copy_screen_rect(display_window_t *window,
     }
 }
 
+/* What the layers of other windows in front of this one cover goes from the
+ * rectangles.  Only the layers know the depth: Screen.FirstWindow is the order
+ * in which the windows were opened (AmigaOS 3.1, probe intuition/depthlist). */
 static void display_window_remove_front_window_overlaps(display_window_t *window,
                                                         display_rect_t *rects,
                                                         int *rect_count,
                                                         int max_rects)
 {
-    uint32_t target_window_ptr;
-    uint32_t screen_ptr;
-    uint32_t front_window_ptr;
+    uint32_t target = window->amiga_window_ptr;
+    uint32_t screen = target ? m68k_read_memory_32(target + OFF_W_WSCREEN) : 0;
+    uint32_t own = target ? m68k_read_memory_32(target + OFF_W_WLAYER) : 0;
+    uint32_t layer;
 
-    if (!window || !rects || !rect_count)
-    {
+    if (!screen || !own)
         return;
-    }
 
-    target_window_ptr = window->amiga_window_ptr;
-    if (!target_window_ptr)
+    layer = m68k_read_memory_32(screen + OFF_SCR_LAYERS + OFF_LI_TOP);
+    for (int guard = 0; layer && layer != own && *rect_count && guard < 1024; guard++)
     {
-        return;
-    }
+        uint32_t of = m68k_read_memory_32(layer + OFF_L_WINDOW);
 
-    screen_ptr = m68k_read_memory_32(target_window_ptr + DISPLAY_WINDOW_WSCREEN_OFFSET);
-    if (!screen_ptr)
-    {
-        return;
-    }
-
-    front_window_ptr = m68k_read_memory_32(screen_ptr + DISPLAY_SCREEN_FIRSTWINDOW_OFFSET);
-    while (front_window_ptr && front_window_ptr != target_window_ptr)
-    {
-        int obscurer_left = (int16_t)m68k_read_memory_16(front_window_ptr + DISPLAY_WINDOW_LEFTEDGE_OFFSET);
-        int obscurer_top = (int16_t)m68k_read_memory_16(front_window_ptr + DISPLAY_WINDOW_TOPEDGE_OFFSET);
-        int obscurer_width = (int16_t)m68k_read_memory_16(front_window_ptr + DISPLAY_WINDOW_WIDTH_OFFSET);
-        int obscurer_height = (int16_t)m68k_read_memory_16(front_window_ptr + DISPLAY_WINDOW_HEIGHT_OFFSET);
-        display_rect_t obscurer;
-
-        if (obscurer_width > 0 && obscurer_height > 0)
+        if (of && of != target)     /* not the title bar's or its own frame or requester */
         {
-            obscurer.x0 = obscurer_left;
-            obscurer.y0 = obscurer_top;
-            obscurer.x1 = obscurer_left + obscurer_width - 1;
-            obscurer.y1 = obscurer_top + obscurer_height - 1;
-            display_rect_subtract(rects, rect_count, max_rects, &obscurer);
-            if (*rect_count == 0)
-            {
-                return;
-            }
-        }
+            display_rect_t obscurer;
 
-        front_window_ptr = m68k_read_memory_32(front_window_ptr + DISPLAY_NODE_SUCC_OFFSET);
+            obscurer.x0 = (int16_t)m68k_read_memory_16(layer + OFF_L_BOUNDS);
+            obscurer.y0 = (int16_t)m68k_read_memory_16(layer + OFF_L_BOUNDS + 2);
+            obscurer.x1 = (int16_t)m68k_read_memory_16(layer + OFF_L_BOUNDS + 4);
+            obscurer.y1 = (int16_t)m68k_read_memory_16(layer + OFF_L_BOUNDS + 6);
+            display_rect_subtract(rects, rect_count, max_rects, &obscurer);
+        }
+        layer = m68k_read_memory_32(layer + OFF_L_BACK);
     }
 }
 
@@ -642,6 +618,17 @@ static void display_window_sync_from_screen(display_window_t *window)
 
     display_get_size(window->screen, &screen_width, &screen_height, &screen_depth);
 
+    visible_rects[0].x0 = window->host_x;
+    visible_rects[0].y0 = window->host_y;
+    visible_rects[0].x1 = window->host_x + window->width - 1;
+    visible_rects[0].y1 = window->host_y + window->height - 1;
+    visible_rect_count = 1;
+
+    display_window_remove_front_window_overlaps(window,
+                                                visible_rects,
+                                                &visible_rect_count,
+                                                DISPLAY_MAX_VISIBLE_RECTS);
+
     {
         rtg_bitmap_t rb;
         if (display_rtg_bitmap(window->screen, &rb))
@@ -657,20 +644,21 @@ static void display_window_sync_from_screen(display_window_t *window)
                 window->rgb_h = window->height;
             }
             window->rgb_valid = window->screen->rgb_valid && window->rgb;
-            for (int wy = 0; wy < window->height; wy++)
+            for (int i = 0; i < visible_rect_count; i++)
             {
-                int sy = window->host_y + wy;
-                for (int wx = 0; wx < window->width; wx++)
+                display_rect_t r, all = {0, 0, screen_width - 1, screen_height - 1};
+
+                if (!display_rect_intersection(&visible_rects[i], &all, &r))
+                    continue;
+                for (int sy = r.y0; sy <= r.y1; sy++)
                 {
-                    int sx = window->host_x + wx;
-                    size_t di = (size_t)wy * (size_t)window->width + (size_t)wx;
-                    size_t si;
-                    if (sx < 0 || sy < 0 || sx >= screen_width || sy >= screen_height)
-                        continue;
-                    si = (size_t)sy * (size_t)screen_width + (size_t)sx;
-                    window->pixels[di] = window->screen->pixels[si];
+                    size_t n = (size_t)(r.x1 - r.x0 + 1);
+                    size_t di = (size_t)(sy - window->host_y) * (size_t)window->width + (size_t)(r.x0 - window->host_x);
+                    size_t si = (size_t)sy * (size_t)screen_width + (size_t)r.x0;
+
+                    memcpy(window->pixels + di, window->screen->pixels + si, n);
                     if (window->rgb_valid)
-                        window->rgb[di] = window->screen->rgb[si];
+                        memcpy(window->rgb + di, window->screen->rgb + si, n * sizeof(uint32_t));
                 }
             }
             window->dirty = true;
@@ -692,17 +680,6 @@ static void display_window_sync_from_screen(display_window_t *window)
             planes[plane] = lxa_ram_ptr(plane_addr, 1);
         }
     }
-
-    visible_rects[0].x0 = window->host_x;
-    visible_rects[0].y0 = window->host_y;
-    visible_rects[0].x1 = window->host_x + window->width - 1;
-    visible_rects[0].y1 = window->host_y + window->height - 1;
-    visible_rect_count = 1;
-
-    display_window_remove_front_window_overlaps(window,
-                                                visible_rects,
-                                                &visible_rect_count,
-                                                DISPLAY_MAX_VISIBLE_RECTS);
 
     for (int i = 0; i < visible_rect_count; i++)
     {

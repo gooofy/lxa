@@ -170,12 +170,14 @@ protected:
         return sum / factor / factor;
     }
 
-    Colour At(int x, int y)
+    Colour At(int x, int y) { return AtIn(Window(), x, y); }
+
+    Colour AtIn(SDL_Window *w, int x, int y)
     {
         Uint32 p = 0;
         SDL_Rect r = {x, y, 1, 1};
 
-        EXPECT_EQ(SDL_RenderReadPixels(SDL_GetRenderer(Window()), &r, SDL_PIXELFORMAT_ARGB8888, &p, 4), 0) << SDL_GetError();
+        EXPECT_EQ(SDL_RenderReadPixels(SDL_GetRenderer(w), &r, SDL_PIXELFORMAT_ARGB8888, &p, 4), 0) << SDL_GetError();
         return {static_cast<int>(p >> 16 & 255), static_cast<int>(p >> 8 & 255), static_cast<int>(p & 255)};
     }
 };
@@ -421,6 +423,44 @@ TEST_F(RootlessScreenTest, PointerInAWindowOnADraggedWorkbench)
     Key(SDL_SCANCODE_D, "wb key d");
     ClickIn(Window(), 100, 101, "wb button 68 100,101");
     ClickIn(Window(), 100, 5, "wb button 68 100,5");
+}
+
+/* every host window shows its own window's contents, whatever is in front of it */
+TEST_F(RootlessScreenTest, OwnContentsInEveryDepth)
+{
+    /* pen of window One after each step; Two and Three keep theirs */
+    static const struct { const char *what; int pen; } steps[] = {
+        {"WindowToFront", 1}, {"drawn in front", 0}, {"WindowToBack", 0}, {"MoveWindowInFrontOf", 0}};
+    /* One's parts below Two and Three; Two's below One and Three; Three's below both */
+    static const int in[3][4][2] = {{{30, 40}, {100, 60}, {160, 80}, {180, 85}},
+                                    {{20, 30}, {100, 60}, {150, 80}, {180, 40}},
+                                    {{20, 25}, {60, 30}, {100, 60}, {180, 80}}};
+    static const char *titles[] = {"One", "Two", "Three"};
+    Colour pens[4];
+
+    ASSERT_EQ(lxa_load_program("SYS:Tests/Intuition/DepthOrder", ""), 0);
+    ASSERT_TRUE(WaitFor("READY")) << GetOutput();
+    RunFrames(20);
+    ASSERT_EQ(HostWindows().size(), 3u);
+
+    /* a host window begins at the screen's first line (rootless_layout.h) */
+    auto at = [&](int w, int i) { return AtIn(Titled(titles[w]), in[w][i][0], 20 + 30 * w + in[w][i][1]); };
+    for (int w = 0; w < 3; w++)
+        pens[w + 1] = at(w, w == 2 ? 3 : 0);
+    pens[0] = AtIn(Titled("One"), 7, 80);       /* outside of what it fills */
+    EXPECT_FALSE(pens[1] == pens[2] || pens[1] == pens[3] || pens[2] == pens[3] || pens[0] == pens[1]);
+
+    for (int step = 0; step <= 4; step++)
+    {
+        const char *what = step ? steps[step - 1].what : "opened";
+
+        if (step)
+            Key(SDL_SCANCODE_X, "key " + std::to_string(step));
+        for (int w = 0; w < 3; w++)
+            for (int i = 0; i < 4; i++)
+                EXPECT_EQ(at(w, i), pens[w || !step ? w + 1 : steps[step - 1].pen])
+                    << what << ": " << titles[w] << " at " << in[w][i][0] << "," << in[w][i][1];
+    }
 }
 
 int main(int argc, char **argv)

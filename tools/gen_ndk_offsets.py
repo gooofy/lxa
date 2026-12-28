@@ -22,7 +22,7 @@ SCR_W Screen Width; SCR_H Screen Height; SCR_TITLE Screen Title; SCR_DEFTITLE Sc
 SCR_BARH Screen BarHeight; SCR_BARVB Screen BarVBorder; SCR_BARHB Screen BarHBorder; SCR_MENUVB Screen MenuVBorder
 SCR_MENUHB Screen MenuHBorder; SCR_WBL Screen WBorLeft; SCR_WBT Screen WBorTop; SCR_WBR Screen WBorRight
 SCR_WBB Screen WBorBottom; SCR_FLAGS Screen Flags; SCR_VP Screen ViewPort; SCR_RP Screen RastPort; SCR_BM Screen BitMap
-SCR_EXTDATA Screen ExtData; VP_MODES ViewPort Modes; EB_LIBLIST ExecBase LibList; LN_NAME Node ln_Name
+SCR_LAYERS Screen LayerInfo; SCR_EXTDATA Screen ExtData; VP_MODES ViewPort Modes; EB_LIBLIST ExecBase LibList; LN_NAME Node ln_Name
 VP_CM ViewPort ColorMap; CM_MODEID ColorMap VPModeID; CM_COUNT ColorMap Count
 CM_TABLE ColorMap ColorTable; CM_LOWBITS ColorMap LowColorBits; CM_TYPE ColorMap Type
 RP_FONT RastPort Font; RP_BITMAP RastPort BitMap
@@ -33,7 +33,8 @@ W_MINW Window MinWidth; W_MINH Window MinHeight; W_MAXW Window MaxWidth; W_MAXH 
 W_FLAGS Window Flags; W_MENU Window MenuStrip; W_TITLE Window Title; W_RPORT Window RPort
 W_BL Window BorderLeft; W_BT Window BorderTop; W_BR Window BorderRight; W_BB Window BorderBottom
 W_FIRSTGAD Window FirstGadget; W_DETAIL Window DetailPen; W_BLOCK Window BlockPen; W_IDCMP Window IDCMPFlags
-W_SCRTITLE Window ScreenTitle; W_WSCREEN Window WScreen
+W_SCRTITLE Window ScreenTitle; W_WSCREEN Window WScreen; W_WLAYER Window WLayer
+LI_TOP Layer_Info top_layer; L_BACK Layer back; L_BOUNDS Layer bounds; L_WINDOW Layer Window
 G_NEXT Gadget NextGadget; G_LEFT Gadget LeftEdge; G_TOP Gadget TopEdge; G_W Gadget Width; G_H Gadget Height
 G_FLAGS Gadget Flags; G_ACT Gadget Activation; G_TYPE Gadget GadgetType; G_TEXT Gadget GadgetText; G_ID Gadget GadgetID
 IT_FPEN IntuiText FrontPen; IT_BPEN IntuiText BackPen; IT_DMODE IntuiText DrawMode; IT_LEFT IntuiText LeftEdge

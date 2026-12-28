@@ -248,6 +248,7 @@ set(TESTS_LIST
     "../tests/graphics/pen_state|main|Tests/Graphics/PenState"
     "../tests/graphics/pixel_array8|main|Tests/Graphics/PixelArray8"
     "../tests/intuition/screen_front|main|Tests/Intuition/ScreenFront"
+    "../tests/intuition/depth_order|main|Tests/Intuition/DepthOrder"
     "../tests/graphics/rtg_screen|main|Tests/Graphics/RtgScreen"
     "../tests/graphics/pixel_ops|main|Tests/Graphics/PixelOps"
     "../tests/graphics/polydraw|main|Tests/Graphics/PolyDraw"

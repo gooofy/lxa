@@ -27,6 +27,7 @@
 #define OFF_SCR_VP         44  /* struct Screen.ViewPort */
 #define OFF_SCR_RP         84  /* struct Screen.RastPort */
 #define OFF_SCR_BM        184  /* struct Screen.BitMap */
+#define OFF_SCR_LAYERS    224  /* struct Screen.LayerInfo */
 #define OFF_SCR_EXTDATA   338  /* struct Screen.ExtData */
 #define OFF_VP_MODES       32  /* struct ViewPort.Modes */
 #define OFF_EB_LIBLIST    378  /* struct ExecBase.LibList */
@@ -70,6 +71,11 @@
 #define OFF_W_IDCMP        82  /* struct Window.IDCMPFlags */
 #define OFF_W_SCRTITLE    104  /* struct Window.ScreenTitle */
 #define OFF_W_WSCREEN      46  /* struct Window.WScreen */
+#define OFF_W_WLAYER      124  /* struct Window.WLayer */
+#define OFF_LI_TOP          0  /* struct Layer_Info.top_layer */
+#define OFF_L_BACK          4  /* struct Layer.back */
+#define OFF_L_BOUNDS       16  /* struct Layer.bounds */
+#define OFF_L_WINDOW       40  /* struct Layer.Window */
 #define OFF_G_NEXT          0  /* struct Gadget.NextGadget */
 #define OFF_G_LEFT          4  /* struct Gadget.LeftEdge */
 #define OFF_G_TOP           6  /* struct Gadget.TopEdge */
