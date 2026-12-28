@@ -147,6 +147,33 @@ class CliTest(unittest.TestCase):
                        TZ="CET-1CEST,M3.5.0,M10.5.0/3")
             self.assertEqual(int(os.stat(path).st_mtime), utc)
 
+    def ticks(self, summer, winter):
+        """IntuiTicks while summer time (UTC+1) begins and ends at these moments:
+        (seconds the Amiga's clock went on, seconds it took)"""
+        def rule(moment, offset):
+            # Jn does not count 29 February
+            t = time.gmtime(moment + offset)
+            leap = t.tm_yday > 60 and t.tm_year % 4 == 0
+            return "J%d/%s" % (t.tm_yday - leap, time.strftime("%H:%M:%S", t))
+        started = time.monotonic()
+        rc, out, _ = self.run_lxa("clitool", "ticks", TZ="WIN0SUM-1,%s,%s" % (rule(summer, 0), rule(winter, 3600)))
+        took = time.monotonic() - started
+        self.assertEqual(rc, 0)
+        self.assertRegex(out, rb"\A30 ticks, -?\d+ s\n\Z")
+        return int(out.split()[2]), took
+
+    def test_ticks_go_on_when_the_clock_jumps(self):
+        """One every 6 frames, when summer time ends (the clock goes back an
+        hour) and when it begins: no pause, and none to make up for."""
+        self.tool()
+        months = 90 * 86400
+        for summer, winter, hour in ((-months, 2, -3600), (2, months, 3600)):
+            with self.subTest(hour):
+                now = time.time()
+                clock, took = self.ticks(now + summer, now + winter)
+                self.assertGreater(took, 3)
+                self.assertLess(abs(clock - hour), 60)
+
     # -- the list of devices, volumes and assigns ----------------------------
 
     def test_the_dos_list_while_it_changes(self):

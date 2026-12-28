@@ -19,6 +19,7 @@ static uint64_t s_total_cycles = 0;     /* cycles accounted so far */
 static uint64_t s_next_frame = 0;       /* cycle count of next VBlank */
 static uint64_t s_frames = 0;
 static uint64_t s_idle_cycles = 0;     /* cycles skipped while idle */
+static volatile uint32_t s_host_frames = 0;    /* wall clock: 50 Hz alarms of the host */
 
 static bool     s_in_execute = false;
 static int      s_slice_budget = 0;     /* cycles requested for current slice */
@@ -39,6 +40,7 @@ void vclock_init(const vclock_config_t *cfg)
     s_next_frame = s_cycles_per_frame;
     s_frames = 0;
     s_idle_cycles = 0;
+    s_host_frames = 0;
     s_in_execute = false;
     s_slice_budget = 0;
     s_slice_ended = false;
@@ -98,6 +100,18 @@ uint64_t vclock_now_us(void)
     uint64_t secs = c / s_cpu_hz;
     uint64_t rem = c % s_cpu_hz;
     return s_epoch_us + secs * 1000000ull + (rem * 1000000ull) / s_cpu_hz;
+}
+
+void vclock_host_frame(void)
+{
+    s_host_frames++;
+}
+
+uint32_t vclock_frames_gone(void)
+{
+    if (!s_deterministic)
+        return s_host_frames;
+    return (uint32_t)((vclock_now_us() - s_epoch_us) * VCLOCK_DEFAULT_FRAME_HZ / 1000000ull);
 }
 
 uint32_t vclock_cycles_to_next_frame(void)

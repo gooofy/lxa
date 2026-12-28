@@ -3135,6 +3135,10 @@ int op_illg(int level)
             break;
         }
 
+        case EMU_CALL_TIMER_FRAMES:
+            m68k_set_reg(M68K_REG_D0, vclock_frames_gone());
+            break;
+
         case EMU_CALL_AUDIO_PLAY:
         {
             uint32_t packed = m68k_get_reg(NULL, M68K_REG_D1);

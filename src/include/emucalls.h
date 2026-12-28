@@ -205,6 +205,7 @@
 #define EMU_CALL_TIMER_REMOVE      3501  /* Remove timer request: d1=ioreq_ptr -> success */
 #define EMU_CALL_TIMER_CHECK       3502  /* Check expired timers: () -> count */
 #define EMU_CALL_TIMER_GET_EXPIRED 3503  /* Get next expired timer: () -> ioreq_ptr or 0 */
+#define EMU_CALL_TIMER_FRAMES      3504  /* Frames gone by since the start, never set nor stepped: () -> count */
 
 /*
  * Audio Device emucalls (3600-3699)

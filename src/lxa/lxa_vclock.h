@@ -48,6 +48,14 @@ bool     vclock_deterministic(void);
 /* Current emulated time in microseconds since the Unix epoch. */
 uint64_t vclock_now_us(void);
 
+/* Frames (1/50 s) gone by since the start.  Unlike the time it never jumps: not
+ * with summer time, nor when somebody sets the host's clock.  With the wall clock
+ * these are the host's alarms that cause the VBlanks (vclock_host_frame(), called
+ * by their signal handler): a grid of its own could lie so that a VBlank falls now
+ * before, now after its lines. */
+uint32_t vclock_frames_gone(void);
+void     vclock_host_frame(void);
+
 /* Total emulated cycles (including the currently executing slice). */
 uint64_t vclock_cycles(void);
 uint64_t vclock_frames(void);

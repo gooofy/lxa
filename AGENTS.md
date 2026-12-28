@@ -397,7 +397,8 @@ the event takes the tick (AmigaOS 3.1, probes `intuition/tickrate`, `tickheld`,
 `ticks`). Some apps (Cluster2) toggle the flag dynamically via `ModifyIDCMP()`.
 
 - **Never count VBlank interrupts for time**: the `lxa_wait_*()` functions and
-  `lxa_run_until_idle()` trigger more than one a frame. Use the clock.
+  `lxa_run_until_idle()` trigger more than one a frame. Nor compare
+  times of day: they jump with summer time. `EMU_CALL_TIMER_FRAMES` counts frames.
 - **Qualifier propagation**: INTUITICKS messages carry the timer event's
   qualifier, which is input.device's state (shift/ctrl/alt, mouse buttons).
 - **Without qualifiers**: Apps that check qualifier state in INTUITICKS handlers

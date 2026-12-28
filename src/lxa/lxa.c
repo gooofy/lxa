@@ -252,6 +252,7 @@ void sigalrm_handler(int sig)
     (void)sig;
     g_pending_irq |= (1 << 3);  /* Level 3 = VBlank */
     g_host_frame_due = 1;
+    vclock_host_frame();
 }
 
 /*

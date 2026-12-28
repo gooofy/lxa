@@ -646,6 +646,37 @@ int main(int argc, char **argv)
         CloseLibrary((struct Library *)IntuitionBase);
         return 0;
     }
+    if (!strcmp(deed, "ticks"))                 /* 30 IntuiTicks, or as many as come in some
+                                                 * 10 s, and how far the clock went meanwhile */
+    {
+        struct Window *w;
+        struct IntuiMessage *msg;
+        ULONG from, to, micros;
+        LONG a[2] = {0, 0};
+        WORD i;
+
+        IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 37);
+        w = OpenWindowTags(NULL, WA_Width, 300, WA_Height, 100, WA_Title, (ULONG)"ticks", WA_Activate, TRUE,
+                           WA_IDCMP, IDCMP_INTUITICKS, TAG_DONE);
+        if (!w)
+            return 20;
+        CurrentTime(&from, &micros);
+        for (i = 0; i < 250 && a[0] < 30; i++)
+        {
+            Delay(1);
+            while ((msg = (struct IntuiMessage *)GetMsg(w->UserPort)))
+            {
+                a[0]++;
+                ReplyMsg((struct Message *)msg);
+            }
+        }
+        CurrentTime(&to, &micros);
+        a[1] = to - from;
+        VFPrintf(Output(), (STRPTR)"%ld ticks, %ld s\n", a);
+        CloseWindow(w);
+        CloseLibrary((struct Library *)IntuitionBase);
+        return 0;
+    }
     if (!strcmp(deed, "busy"))                  /* ... and lets nobody else run */
     {
         say("ready\n");

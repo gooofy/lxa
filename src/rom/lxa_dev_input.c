@@ -52,7 +52,7 @@ struct InputBase
     UWORD          ib_ActQualifier;
     UWORD          ib_MousePort;
     UBYTE          ib_MouseType;
-    struct timeval ib_NextTimer;    /* the next IECLASS_TIMER event is due, see input_timer_event() */
+    ULONG ib_NextTimer;             /* frame of the next IECLASS_TIMER event, see input_timer_event() */
     struct List    ib_WriteList;    /* IND_WRITEEVENT requests for the input task */
 };
 
@@ -74,8 +74,7 @@ static void input_init_defaults(struct InputBase *inputbase)
     inputbase->ib_ActQualifier = 0;
     inputbase->ib_MousePort = 0;
     inputbase->ib_MouseType = 0;
-    inputbase->ib_NextTimer.tv_secs = 0;
-    inputbase->ib_NextTimer.tv_micro = 0;
+    inputbase->ib_NextTimer = 0;
 }
 
 static void input_update_qualifier(struct InputBase *inputbase,
@@ -261,14 +260,8 @@ struct InputEvent *_input_device_dispatch_event(struct InputEvent *event)
 static BOOL input_timer_due(void)
 {
     struct InputBase *inputbase = g_input_base;
-    struct timeval now;
 
-    if (!inputbase)
-        return FALSE;
-    U_getSysTime(&now);
-    return now.tv_secs > inputbase->ib_NextTimer.tv_secs ||
-           (now.tv_secs == inputbase->ib_NextTimer.tv_secs &&
-            now.tv_micro >= inputbase->ib_NextTimer.tv_micro);
+    return inputbase && (LONG)(emucall0(EMU_CALL_TIMER_FRAMES) - inputbase->ib_NextTimer) >= 0;
 }
 
 /*
@@ -277,17 +270,16 @@ static BOOL input_timer_due(void)
  * waits 0.1 s in timer.device's UNIT_VBLANK from the moment the handlers are
  * done with the event before.  That is just after a frame began, so the sixth
  * frame from there is the first that is late enough: 120 ms, more only if the
- * handlers took more than the rest of the frame.  The frame is taken from the
- * time, not from a count of VBlank interrupts, because test harnesses trigger
- * extra ones.
+ * handlers took more than the rest of the frame.  The host counts the frames:
+ * the system time jumps (summer time), and test harnesses trigger extra VBlank
+ * interrupts.
  */
-#define FRAME_MICROS 20000
+#define TIMER_FRAMES 6
 
 static void input_timer_event(void)
 {
     struct InputBase *inputbase = g_input_base;
     struct InputEvent timer, *rest;
-    struct timeval next;
 
     if (!input_timer_due())
         return;
@@ -307,14 +299,7 @@ static void input_timer_event(void)
     if (rest)
         _intuition_input_device_events(rest);
 
-    U_getSysTime(&next);
-    next.tv_micro = next.tv_micro / FRAME_MICROS * FRAME_MICROS + 6 * FRAME_MICROS;
-    if (next.tv_micro >= 1000000)
-    {
-        next.tv_micro -= 1000000;
-        next.tv_secs++;
-    }
-    inputbase->ib_NextTimer = next;
+    inputbase->ib_NextTimer = emucall0(EMU_CALL_TIMER_FRAMES) + TIMER_FRAMES;
 }
 
 /*
