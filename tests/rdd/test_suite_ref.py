@@ -118,7 +118,10 @@ class ThirdPartyLibraryTest(unittest.TestCase):
         def chunk(part, _timeout, _profile="aga"):
             chunks.append([p["name"] for p in part])
             return {p["name"]: {"name": p["name"], "status": "exit", "rc": 0, "stdout": ""} for p in part}
-        with mock.patch.object(suite_ref, "run_ref_chunk", chunk):
+        with mock.patch.object(suite_ref, "run_ref_chunk", chunk), \
+                mock.patch.object(suite_ref, "CACHE", os.path.join(self.tmp, "cache")), \
+                mock.patch.object(suite_ref, "refsys_fingerprint", lambda _profile: "fp"), \
+                mock.patch.object(suite_ref.subprocess, "run"):     # builds the reference system
             suite_ref.run_ref(progs, 1, 1000, use_cache=False)
         self.assertEqual(sorted(chunks), [["one", "three"], ["two"]])
 
