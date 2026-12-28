@@ -29,7 +29,9 @@
  * task has asked, only those it waits for anyway can still get one of its locks,
  * but for one turn each, so it waits until these have given back what they have,
  * and until the older asks are through.  Who draws waits for one ask for each task
- * before it in the queue.
+ * before it in the queue.  (Tests intuition/starve, lockstress; one exception: a
+ * semaphore that several have shared goes on to more of them, as an ordinary one
+ * does.  Nobody shares a layer's.)
  *
  * What still hangs, does so on 3.1: two tasks that have a layer each and want the
  * other's, and an owner who waits for a task that draws by something that is no

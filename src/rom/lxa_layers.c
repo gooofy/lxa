@@ -171,8 +171,8 @@ static void UnlockArrangement(struct Layer_Info *li)
     ReleaseSemaphore(&li->Lock);
 }
 
-/* LockLayers() for Intuition's menus: input.device's task must get out of every
- * wait, so it has no lock while it waits */
+/* LockLayers(), also for Intuition's menus: input.device's task must get out of
+ * every wait, so it has no lock while it waits */
 void lxa_lock_layers(struct Layer_Info *li)
 {
     LockArrangement(li);
@@ -2362,17 +2362,7 @@ static VOID _layers_LockLayers ( register struct LayersBase *LayersBase __asm("a
     if (!li)
         return;
 
-    ObtainSemaphore(&li->Lock);
-
-    /* Lock all layers from front to back */
-    struct Layer *layer = li->top_layer;
-    while (layer)
-    {
-        ObtainSemaphore(&layer->Lock);
-        layer = layer->back;
-    }
-
-    li->LockLayersCount++;
+    lxa_lock_layers(li);
 }
 
 /*

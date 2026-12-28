@@ -318,6 +318,9 @@ if(BUILD_GTESTS AND GTEST_FOUND)
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/intuition_gtest.cpp)
         add_gtest_driver(intuition_gtest)
     endif()
+    if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/locks_gtest.cpp)
+        add_gtest_driver(locks_gtest)
+    endif()
 
     # Devices tests
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/devices_gtest.cpp)
