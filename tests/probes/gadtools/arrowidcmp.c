@@ -14,7 +14,8 @@ static void more(void)
     release_beside();
 }
 
-/* what the two functions return: - NULL, = the message, + a copy */
+/* what the two functions return: - NULL, = the message, + a copy; then the code of
+ * Intuition's message, if the program got one */
 static void filter(void)
 {
     struct IntuiMessage *m, *f, *p;
@@ -32,6 +33,8 @@ static void filter(void)
             message(m);
             probe_ch(!f ? '-' : f == m ? '=' : '+');
             probe_ch(!p ? '-' : p == m ? '=' : '+');
+            if (f)
+                probe_dec((WORD)m->Code);
             ReplyMsg((struct Message *)m);
         }
     }

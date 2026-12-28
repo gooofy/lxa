@@ -4201,10 +4201,18 @@ static struct GTIMsgCopy *gt_imsg_copy(struct IntuiMessage *imsg)
  *   returned.  GA_Immediate and GA_RelVerify of a slider or scroller say whether
  *   the program gets IDCMP_GADGETDOWN and GADGETUP; if not, a press that changes
  *   the level is an IDCMP_MOUSEMOVE.  Listviews and palettes send GADGETUP only.
+ * - From its IDCMP_GADGETDOWN to its GADGETUP the window's moves are the knob's:
+ *   the program gets those that change the level (probe gadtools/filtercode).
+ *
+ * Code is written into Intuition's message, too (same probe): that of the
+ * program's message, whatever it is then, when that is given back, and at once the
+ * level of a slider or scroller, or the top line of a listview, when the program
+ * does not get a message of its knob or arrows.  No other field is.
  */
 #define GT_HELD_TICKS   4       /* these pass before an arrow repeats */
 
-/* the group whose gadget is held in the window; not in a requester, as on 3.1 */
+/* the group whose gadget is held in the window; not in a requester (what 3.1 does
+ * there is not measured, see the roadmap: gadgets of a plain Request()) */
 static struct GTGadgetData *gt_held(struct Window *win)
 {
     struct GTGadgetData *data = NULL;
@@ -4309,12 +4317,22 @@ static BOOL gt_lv_release(struct GTGadgetData *data, struct Window *win, struct 
     return TRUE;
 }
 
+/* a slider, or what is dragged in a scroller or listview */
+static BOOL gt_is_knob(const struct GTGadgetData *data, const struct Gadget *g)
+{
+    return g == data->lv_prop ||
+           (g == data->main && (data->kind == GT_KIND_SLIDER || data->kind == GT_KIND_SCROLLER));
+}
+
 /* a message of one of the gadgets of the group; FALSE: the program does not get it */
 static BOOL gt_gadget_imsg(struct GTGadgetData *data, struct Gadget *g, struct IntuiMessage *m)
 {
     BOOL arrow = g == data->arrow_dec || g == data->arrow_inc;
     BOOL down = m->Class == IDCMP_GADGETDOWN, up = m->Class == IDCMP_GADGETUP, news;
     struct Window *win = m->IDCMPWindow;
+
+    if (gt_is_knob(data, g) && (down || up))
+        data->held = down ? g : NULL;
 
     if (arrow || (data->kind == GT_KIND_LISTVIEW && g == data->main))
     {
@@ -4349,11 +4367,13 @@ static BOOL gt_gadget_imsg(struct GTGadgetData *data, struct Gadget *g, struct I
     switch (data->kind)
     {
         case GT_KIND_LISTVIEW:
+            if (g != data->main)
+                m->Code = (UWORD)data->lv_top;
             return FALSE;       /* scrolling it is GadTools' business */
         case GT_KIND_PALETTE:
-            m->Code = (UWORD)data->value;
             if (down)
                 return FALSE;
+            m->Code = (UWORD)data->value;
             break;
         case GT_KIND_SCROLLER:
             if (!arrow && data->main->SpecialInfo)
@@ -4386,7 +4406,7 @@ static BOOL gt_translate_imsg(struct IntuiMessage *m)
                       IDCMP_INTUITICKS)))
         return TRUE;
     held = gt_held(win);
-    if ((m->Class & (IDCMP_GADGETUP | IDCMP_GADGETDOWN | IDCMP_MOUSEMOVE)) && m->IAddress != (APTR)win)
+    if (m->Class & (IDCMP_GADGETUP | IDCMP_GADGETDOWN))
         data = gt_get_data((struct Gadget *)m->IAddress);
     if (m->Class == IDCMP_GADGETDOWN && held)
         held->held = NULL;      /* nothing has told of its release */
@@ -4394,6 +4414,14 @@ static BOOL gt_translate_imsg(struct IntuiMessage *m)
         return gt_gadget_imsg(data, (struct Gadget *)m->IAddress, m);
     if (!held)
         return TRUE;
+    if (gt_is_knob(held, held->held))
+    {
+        if (m->Class == IDCMP_MOUSEMOVE)
+            return gt_gadget_imsg(held, held->held, m);
+        if (m->Class == IDCMP_MOUSEBUTTONS && m->Code == SELECTUP)
+            held->held = NULL;
+        return TRUE;
+    }
 
     area = held->held == held->main;
     switch (m->Class)
@@ -4414,14 +4442,18 @@ static BOOL gt_translate_imsg(struct IntuiMessage *m)
                 gt_lv_follow(held, win, TRUE);
             else if (held->held_ticks < GT_HELD_TICKS)
                 held->held_ticks++;
-            else if ((held->held->Flags & GFLG_SELECTED) && gt_arrow_step(held, win) &&
-                     held->kind == GT_KIND_SCROLLER)
+            else if (held->held->Flags & GFLG_SELECTED)
             {
-                held->told = held->value;
-                m->Class = IDCMP_MOUSEMOVE;
-                m->Code = (UWORD)held->value;
-                m->IAddress = (APTR)held->pub;
-                return TRUE;
+                BOOL moved = gt_arrow_step(held, win), scroller = held->kind == GT_KIND_SCROLLER;
+
+                m->Code = (UWORD)(scroller ? held->value : held->lv_top);
+                if (moved && scroller)
+                {
+                    held->told = held->value;
+                    m->Class = IDCMP_MOUSEMOVE;
+                    m->IAddress = (APTR)held->pub;
+                    return TRUE;
+                }
             }
             return FALSE;
     }
@@ -4444,6 +4476,7 @@ static struct IntuiMessage *gt_filter_imsg(struct IntuiMessage *imsg)
     c->magic = GT_IMSG_MAGIC;
     if (!gt_translate_imsg(&c->copy.eim_IntuiMessage))
     {
+        imsg->Code = c->copy.eim_IntuiMessage.Code;
         c->magic = 0;
         FreeMem(c, sizeof(struct GTIMsgCopy));
         return NULL;
@@ -4460,6 +4493,7 @@ static struct IntuiMessage *gt_postfilter_imsg(struct IntuiMessage *imsg)
         return imsg;
 
     orig = c->original;
+    orig->Code = c->copy.eim_IntuiMessage.Code;
     c->magic = 0;
     FreeMem(c, sizeof(struct GTIMsgCopy));
     return orig;

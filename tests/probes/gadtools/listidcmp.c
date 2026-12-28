@@ -20,6 +20,7 @@ int main(void)
     drags("no IDCMP_MOUSEMOVE", ALL_IDCMP & ~IDCMP_MOUSEMOVE);
     drags("no IDCMP_INTUITICKS", ALL_IDCMP & ~IDCMP_INTUITICKS);
     drags("no IDCMP_GADGETDOWN", ALL_IDCMP & ~IDCMP_GADGETDOWN);
+    drags("no IDCMP_MOUSEBUTTONS", ALL_IDCMP & ~IDCMP_MOUSEBUTTONS);     /* scrolls on for ever */
     drags("IDCMP_DELTAMOVE", ALL_IDCMP | IDCMP_DELTAMOVE);
     listview("WFLG_REPORTMOUSE", &items, GTLV_ShowSelected, 0, ALL_IDCMP);
     ReportMouse(TRUE, win);

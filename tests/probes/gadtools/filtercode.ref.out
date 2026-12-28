@@ -1,0 +1,32 @@
+-- scroller
+arrow: down>down6 f: p: 6, tick(w)>move7 f: p: 7, released up>up7 f: p: 7,
+arrow, beside: down>down8 f: p: 8, tick(w)>move9 f: p: 9, moved released button(w)>button f: p:,
+knob: down>down6 f: p: 6, up>up6 f: p: 6, moved released button(w)>button f: p:,
+slider: down>down10 f: p: 10, move(w)>- f: 10 p:, moved move(w)>move12 f: p: 12, released up>up12 f: p: 12,
+by nothing: down>down12 f: p: 12, moved move(w)>- f: 12 p:, released up>up12 f: p: 12,
+-- slider, no IDCMP_GADGETDOWN
+knob: move(w)>move f: p:, moved move(w)>move f: p:, released up>up12 f: p: 12,
+later: moved
+beside: button(w)>button f: p:, moved released button(w)>button f: p:,
+later: moved
+-- slider, no IDCMP_GADGETUP
+knob: down>down10 f: p: 10, move(w)>- f: 10 p:, moved move(w)>move12 f: p: 12, released
+later: moved
+beside: button(w)>button f: p:, moved released button(w)>button f: p:,
+later: moved
+-- slider, WFLG_REPORTMOUSE
+knob: down>down10 f: p: 10, moved move(w)>move12 f: p: 12, released up>up12 f: p: 12,
+later: moved move(w)>move f: p:,
+beside: button(w)>button f: p:, moved move(w)>move f: p:, released button(w)>button f: p:,
+later: moved move(w)>move f: p:,
+-- the same, no IDCMP_GADGETDOWN
+knob: moved move(w)>move f: p:, released up>up12 f: p: 12,
+later: moved move(w)>move f: p:,
+beside: button(w)>button f: p:, moved move(w)>move f: p:, released button(w)>button f: p:,
+later: moved move(w)>move f: p:,
+-- the same, no IDCMP_GADGETUP
+knob: down>down10 f: p: 10, moved move(w)>move12 f: p: 12, released
+later: moved move(w)>- f: 12 p:,
+beside: button(w)>button f: p:, moved move(w)>- f: 12 p:, released button(w)>button f: p:,
+later: moved move(w)>move f: p:,
+each tick has its event's qualifier = TRUE

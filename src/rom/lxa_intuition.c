@@ -1917,25 +1917,20 @@ static BOOL _prop_select_down(struct Window *window, struct Gadget *gad, WORD mo
 }
 
 /* pointer moved while the knob of a prop gadget is held: redraw it.
- * TRUE when a GadTools gadget got another level: only that is reported
- * (AmigaOS 3.1, probe intuition/reportmouse) */
-static BOOL _prop_drag(struct Window *window, struct Gadget *gad, WORD mouseX, WORD mouseY, LONG *level)
+ * its program hears of the moves (_post_pointer_move()) */
+static void _prop_drag(struct Window *window, struct Gadget *gad, WORD mouseX, WORD mouseY)
 {
     struct PropInfo *pi = (struct PropInfo *)gad->SpecialInfo;
     struct PropLayout pl;
     WORD x, y;
-    LONG old_level;
 
     if (!pi || (!(pi->Flags & AUTOKNOB) && !gad->GadgetRender))
-        return FALSE;
-    old_level = _gadtools_PropLevel(gad);
+        return;
     _prop_pointer(window, gad, mouseX, mouseY, &pl, &x, &y);
     if (!_prop_move(pi, &pl, x - g_prop_off_x, y - g_prop_off_y))
-        return FALSE;
-    *level = _gadtools_PropLevel(gad);
-    _gadtools_UpdateSliderLevelDisplay(gad, *level);
+        return;
+    _gadtools_UpdateSliderLevelDisplay(gad, _gadtools_PropLevel(gad));
     _render_gadget(window, NULL, gad);
-    return _gadtools_IsGadTools(gad) && *level != old_level;
 }
 
 /* where a window of that size stands on a screen of that size when it is to go to
@@ -1969,17 +1964,17 @@ static struct Window *_pointer_window(struct IntuitionBase *IntuitionBase)
     return g_active_gadget && g_active_window ? g_active_window : IntuitionBase->ActiveWindow;
 }
 
+static WORD g_told_x, g_told_y;    /* where the pointer was at the last of these messages */
+
 /* IDCMP_MOUSEMOVE needs WFLG_REPORTMOUSE or an active gadget with
- * GACT_FOLLOWMOUSE; IAddress is the window (same probe).  A GadTools knob
- * reports its level itself, and a console.device unit decides for itself what
- * it wants. */
+ * GACT_FOLLOWMOUSE; IAddress is the window (same probe), also for a GadTools
+ * knob: GT_FilterIMsg() makes its level of them (probe gadtools/filtercode).  A
+ * console.device unit decides for itself what it wants. */
 static void _post_pointer_move(struct IntuitionBase *IntuitionBase, WORD mouseX, WORD mouseY, UWORD qualifier)
 {
     struct Window *window = _pointer_window(IntuitionBase);
     WORD msgX, msgY;
-    BOOL follow = g_active_gadget && (g_active_gadget->Activation & GACT_FOLLOWMOUSE) &&
-                  !(_gadtools_IsGadTools(g_active_gadget) &&
-                    (g_active_gadget->GadgetType & GTYP_GTYPEMASK) != GTYP_BOOLGADGET);
+    BOOL follow = g_active_gadget && (g_active_gadget->Activation & GACT_FOLLOWMOUSE);
 
     if (!window)
         return;
@@ -1987,6 +1982,8 @@ static void _post_pointer_move(struct IntuitionBase *IntuitionBase, WORD mouseX,
     window->MouseY = mouseY - window->TopEdge;
     if ((window->IDCMPFlags & IDCMP_MOUSEMOVE) && !(window->Flags & WFLG_REPORTMOUSE) && !follow)
         return;
+    g_told_x = mouseX;
+    g_told_y = mouseY;
     _compute_idcmp_mouse_coords(window, IDCMP_MOUSEMOVE, mouseX, mouseY, &msgX, &msgY);
     _post_idcmp_message(window, IDCMP_MOUSEMOVE, 0, qualifier, window, msgX, msgY);
 }
@@ -5705,7 +5702,11 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                 {
                     _post_idcmp_message(window, IDCMP_GADGETDOWN, (UWORD)g_gt_down_code,
                                        qualifier, gad, relX, relY);
-                    if ((gad->Activation & GACT_FOLLOWMOUSE) && !(window->Flags & WFLG_REPORTMOUSE))
+                    /* where the pointer went before the press, unless that ended at
+                     * once, beside a knob (probe gadtools/filtercode) */
+                    if ((gad->Activation & GACT_FOLLOWMOUSE) && !(window->Flags & WFLG_REPORTMOUSE) &&
+                        (mouseX != g_told_x || mouseY != g_told_y) &&
+                        (held || (gad->GadgetType & GTYP_GTYPEMASK) != GTYP_PROPGADGET))
                         _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
                 }
 
@@ -6210,15 +6211,7 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
 
     if (g_active_gadget && g_active_window &&
         (g_active_gadget->GadgetType & GTYP_GTYPEMASK) == GTYP_PROPGADGET)
-    {
-        struct Gadget *gad = g_active_gadget;
-        struct Window *activeWin = g_active_window;
-        LONG level;
-
-        if (_prop_drag(activeWin, gad, mouseX, mouseY, &level))
-            _post_idcmp_message(activeWin, IDCMP_MOUSEMOVE, (UWORD)level, qualifier, gad,
-                                mouseX - activeWin->LeftEdge, mouseY - activeWin->TopEdge);
-    }
+        _prop_drag(g_active_window, g_active_gadget, mouseX, mouseY);
 
     if (g_held_gadget && g_held_gadget == g_active_gadget && _gadtools_IsPalette(g_held_gadget))
         _palette_track(g_active_window, g_held_gadget, mouseX - g_active_window->LeftEdge,

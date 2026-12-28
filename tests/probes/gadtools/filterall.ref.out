@@ -1,0 +1,19 @@
+-- scroller
+arrow: down>down6 f: p: 77, tick(w)>move7 f: p: 77, released up>up7 f: p: 77, tick(w)>tick f: p: 77,
+arrow, beside: down>down8 f: p: 77, tick(w)>move9 f: p: 77, moved released button(w)>button f: p: 77, tick(w)>tick f: p: 77,
+knob: down>down6 f: p: 77, up>up6 f: p: 77, tick(w)>tick f: p: 77, moved tick(w)>tick f: p: 77, released button(w)>button f: p: 77, tick(w)>tick f: p: 77,
+slider: down>down10 f: p: 77, move(w)>- f: 10 p:, tick(w)>tick f: p: 77, moved move(w)>move12 f: p: 77, tick(w)>tick f: p: 77, released up>up12 f: p: 77, tick(w)>tick f: p: 77,
+by nothing: down>down12 f: p: 77, tick(w)>tick f: p: 77, moved move(w)>- f: 12 p:, tick(w)>tick f: p: 77, released up>up12 f: p: 77, tick(w)>tick f: p: 77,
+-- listview
+line: down>- f: p:, move(w)>- f: p:, moved move(w)>- f: p:, released up>up9 f: p: 77, tick(w)>tick f: p: 77,
+arrow: down>- f: 4 p:, tick(w)>- f: 3 p:, released up>- f: 3 p:, tick(w)>tick f: p: 77,
+-- others
+palette: down>- f: p:, tick(w)>tick f: p: 77, moved tick(w)>tick f: p: 77, released up>up3 f: p: 77, tick(w)>tick f: p: 77,
+mx: down>down1 f: p: 77, tick(w)>tick f: p: 77, released button(w)>button f: p: 77, tick(w)>tick f: p: 77,
+cycle: tick(w)>tick f: p: 77, released up>up1 f: p: 77, tick(w)>tick f: p: 77,
+again: tick(w)>tick f: p: 77, released up>up2 f: p: 77, tick(w)>tick f: p: 77,
+checkbox: tick(w)>tick f: p: 77, released up>up1 f: p: 77, tick(w)>tick f: p: 77,
+again: tick(w)>tick f: p: 77, released up>up0 f: p: 77, tick(w)>tick f: p: 77,
+button: tick(w)>tick f: p: 77, released up>up f: p: 77, tick(w)>tick f: p: 77,
+no gadget: button(w)>button f: p: 77, tick(w)>tick f: p: 77, released button(w)>button f: p: 77, tick(w)>tick f: p: 77,
+each tick has its event's qualifier = TRUE

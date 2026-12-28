@@ -16,5 +16,5 @@ then again: down=10 . . . . . move=11* released up=11 . tick(w)* ; at=11
 more: down=..(?) . tick(w)* . tick(w)* . tick(w)* . tick(w)* . tick(w)* . tick(w)* released up=..(?) . tick(w)* ; at=5
 released beside it: out down=..(?) . tick(w)* released button=released(w) . tick(w)* ; at=5
 -- GT_FilterIMsg() itself
-more: down=..(?)+= tick(w)*-- tick(w)*-- tick(w)*-- tick(w)*-- tick(w)*+= tick(w)*+= tick(w)*-- up=..(?)+= tick(w)*+= tick(w)*+=
+more: down=..(?)+=6 tick(w)*-- tick(w)*-- tick(w)*-- tick(w)*-- tick(w)*+=7 tick(w)*+=8 tick(w)*-- up=..(?)+=8 tick(w)*+=0 tick(w)*+=0
 each tick has its event's qualifier = TRUE
