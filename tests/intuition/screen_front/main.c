@@ -10,9 +10,11 @@
  *   c  close it
  *   q  quit
  * Its windows cover the screens' title bars; with the argument "bar" they are
- * behind them.  The lores screen is filled with pen 1, 0xff0000.
+ * behind them.  The lores screen is filled with pen 1, 0xff0000; with the argument
+ * "small" its bitmap is the program's own and 64 lines high, in memory full of ones.
  */
 #include <exec/types.h>
+#include <exec/memory.h>
 #include <graphics/view.h>
 #include <intuition/intuition.h>
 #include <intuition/screens.h>
@@ -20,10 +22,27 @@
 #include <clib/graphics_protos.h>
 #include <clib/intuition_protos.h>
 #include <stdio.h>
+#include <string.h>
 
 /* a backdrop window is behind the screen's title bar, which takes the clicks
  * there (AmigaOS 3.1, probe intuition/depthlist) */
 static BOOL backdrop;
+
+static struct BitMap small_map;
+
+static struct BitMap *small_bitmap(void)
+{
+    ULONG size = RASSIZE(320, 256);
+    UBYTE *mem = AllocMem(2 * size, MEMF_CHIP);
+
+    if (!mem)
+        return NULL;
+    memset(mem, 0xff, 2 * size);
+    InitBitMap(&small_map, 2, 320, 64);
+    small_map.Planes[0] = mem;
+    small_map.Planes[1] = mem + size;
+    return &small_map;
+}
 
 static struct Window *open_window(struct Screen *s)
 {
@@ -37,8 +56,9 @@ int main(int argc, char **argv)
     struct Screen *wb = LockPubScreen(NULL), *lo = NULL;
     struct Window *w, *lw = NULL;
     BOOL done = FALSE;
+    struct BitMap *own = argc > 1 && argv[1][0] == 's' ? small_bitmap() : NULL;
 
-    backdrop = argc > 1;
+    backdrop = argc > 1 && !own;
     w = wb ? open_window(wb) : NULL;
     if (!w)
         return 20;
@@ -76,7 +96,8 @@ int main(int argc, char **argv)
                 case 'b':
                     if (!lo)
                         lo = OpenScreenTags(NULL, SA_DisplayID, LORES_KEY, SA_Width, 320, SA_Height, 256,
-                                            SA_Depth, 2, SA_Title, "Lores", SA_Behind, code == 'b', TAG_DONE);
+                                            SA_Depth, 2, SA_Title, "Lores", SA_Behind, code == 'b',
+                                            own ? SA_BitMap : TAG_IGNORE, (ULONG)own, TAG_DONE);
                     if (lo && !lw)
                         lw = open_window(lo);
                     if (lw)

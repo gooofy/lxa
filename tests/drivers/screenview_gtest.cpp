@@ -41,7 +41,7 @@ struct Colour { int r, g, b; };
 bool operator==(const Colour &a, const Colour &b) { return a.r == b.r && a.g == b.g && a.b == b.b; }
 std::ostream &operator<<(std::ostream &o, const Colour &c) { return o << c.r << "," << c.g << "," << c.b; }
 
-constexpr Colour kBlack{0, 0, 0}, kRed{255, 0, 0}, kRed565{248, 0, 0};
+constexpr Colour kBlack{0, 0, 0}, kRed{255, 0, 0}, kRed565{248, 0, 0}, kGrey{170, 170, 170};
 
 } // namespace
 
@@ -251,6 +251,19 @@ TEST_F(ScreenViewTest, ScreensChangePlaces)
     Key(SDL_SCANCODE_C, "lores key c");
     EXPECT_EQ(At(320, 250), wb);
     EXPECT_EQ(HostWindows().size(), 1u);
+}
+
+/* a program's own bitmap that is lower than the screen: nothing of the memory behind it */
+TEST_F(ScreenViewTest, SmallBitmapEndsWhereItEnds)
+{
+    Start("small");
+    Resize(640, 512);
+    Key(SDL_SCANCODE_O, "wb key o");
+    EXPECT_EQ(At(320, 20), kRed);
+    EXPECT_EQ(At(320, 126), kRed);
+    for (int y = 130; y < 512; y += 38)
+        EXPECT_EQ(At(320, y), kGrey) << y;      /* pen 0; the ones there would be pen 3 */
+    Key(SDL_SCANCODE_C, "lores key c");
 }
 
 TEST_F(ScreenViewTest, ScreenOpenedBehindStaysThere)

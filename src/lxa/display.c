@@ -315,6 +315,27 @@ void display_update_rtg(display_t *display, int x, int y, int width, int height)
     display->dirty = true;
 }
 
+/* The planes of the screen's bitmap that can show `*w` x `*h` pixels, which get
+ * smaller if the bitmap is: a program's own may be of any size (AmigaOS 3.1, probe
+ * intuition/ownsmall). */
+void display_screen_planes(uint32_t planes_ptr, uint32_t bpr, uint32_t depth, int *w, int *h,
+                           const uint8_t *planes[8])
+{
+    int rows = m68k_read_memory_16(planes_ptr - OFF_BM_PLANES + OFF_BM_ROWS);
+
+    if (*h > rows)
+        *h = rows;
+    if (*w > (int)bpr * 8)
+        *w = (int)bpr * 8;
+    for (uint32_t p = 0; p < depth && p < 8; p++)
+    {
+        uint32_t addr = m68k_read_memory_32(planes_ptr + p * 4);
+
+        planes[p] = addr && *w > 0 && *h > 0 ?
+            lxa_ram_ptr(addr, (uint32_t)(*h - 1) * bpr + (uint32_t)(*w + 7) / 8) : NULL;
+    }
+}
+
 /*
  * display_sync_from_amiga - bring display->pixels up to date with the
  * screen bitmap in emulated memory (planar or RTG).
@@ -323,6 +344,7 @@ bool display_sync_from_amiga(display_t *display)
 {
     const uint8_t *planes[8] = {0};
     rtg_bitmap_t b;
+    int w, h;
 
     if (!display || !display->amiga_planes_ptr)
         return false;
@@ -334,13 +356,10 @@ bool display_sync_from_amiga(display_t *display)
     }
 
     display->rgb_valid = false;
-    for (uint32_t p = 0; p < display->amiga_depth && p < 8; p++)
-    {
-        uint32_t addr = m68k_read_memory_32(display->amiga_planes_ptr + p * 4);
-        if (addr)
-            planes[p] = lxa_ram_ptr(addr, 1);
-    }
-    display_update_planar(display, 0, 0, display->width, display->height,
+    w = display->width;
+    h = display->height;
+    display_screen_planes(display->amiga_planes_ptr, display->amiga_bpr, display->amiga_depth, &w, &h, planes);
+    display_update_planar(display, 0, 0, w, h,
                           planes, (int)display->amiga_bpr, (int)display->amiga_depth);
     return true;
 }
@@ -672,14 +691,7 @@ static void display_window_sync_from_screen(display_window_t *window)
         return;
     }
 
-    for (uint32_t plane = 0; plane < depth && plane < 8; plane++)
-    {
-        uint32_t plane_addr = m68k_read_memory_32(planes_ptr + plane * 4);
-        if (plane_addr)
-        {
-            planes[plane] = lxa_ram_ptr(plane_addr, 1);
-        }
-    }
+    display_screen_planes(planes_ptr, bpr, depth, &screen_width, &screen_height, planes);
 
     for (int i = 0; i < visible_rect_count; i++)
     {

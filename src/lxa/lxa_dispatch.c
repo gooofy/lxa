@@ -2688,19 +2688,11 @@ int op_illg(int level)
             }
             else if (disp && planes_ptr)
             {
-                int w, h, d;
-                display_get_size(disp, &w, &h, &d);
-
-                /* Read plane pointers from m68k memory */
                 const uint8_t *planes[8] = {0};
-                for (uint32_t i = 0; i < depth && i < 8; i++)
-                {
-                    uint32_t plane_addr = m68k_read_memory_32(planes_ptr + i * 4);
-                    if (plane_addr)
-                    {
-                        planes[i] = (const uint8_t *)lxa_ram_ptr(plane_addr, 1);
-                    }
-                }
+                int w, h, d;
+
+                display_get_size(disp, &w, &h, &d);
+                display_screen_planes(planes_ptr, bpr, depth, &w, &h, planes);
 
                 /* Update display from planar data */
                 display_update_planar(disp, 0, 0, w, h, planes, bpr, depth);

@@ -168,6 +168,11 @@ display_t *display_get_active(void);
  */
 bool display_get_amiga_bitmap(display_t *display, uint32_t *planes_ptr, uint32_t *bpr, uint32_t *depth);
 
+/* The planes of a screen's bitmap (planes_ptr: its Planes[]) and how much of
+ * *w x *h pixels they hold */
+void display_screen_planes(uint32_t planes_ptr, uint32_t bpr, uint32_t depth, int *w, int *h,
+                           const uint8_t *planes[8]);
+
 /* Bring the display's pixels up to date with its Amiga screen bitmap
  * (planar or RTG chunky); false if no bitmap is set */
 bool display_sync_from_amiga(display_t *display);
