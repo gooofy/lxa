@@ -88,7 +88,7 @@ class LongRun(unittest.TestCase):
             said.append((what,) + s.use())
             return said[-1]
         lxa.run(s.scn.lxa_program(), s.scn.args, stack=s.scn.stack)
-        self.assertTrue(lxa.wait_window_title("Ram Disk", 60000))
+        self.assertGreaterEqual(lxa.wait_window_title("Ram Disk", 60000), 0)
         lxa.frames(800)
         start = note("one lister")
 
@@ -133,7 +133,7 @@ class LongRun(unittest.TestCase):
             if i == 1:
                 early = note("after the settings")
             lxa.key(0x04, RAMIGA)
-            self.assertTrue(lxa.wait_window_title("Environment", 90000))
+            self.assertGreaterEqual(lxa.wait_window_title("Environment", 90000), 0)
             lxa.frames(100)
             s.path(300, 240, "Work/From" if i % 2 else "Work/To")
             lxa.click(540, 210)
