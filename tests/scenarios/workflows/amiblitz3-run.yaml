@@ -20,12 +20,5 @@ steps:
   - menu: "Compiler/Compile & Run"
   - wait_window: {title: "Curve", timeout: 60000}
   - frames: 300
-  # The picked entry stays marked in the menus until one of the IDE's windows becomes active.
-  # Which is so by itself depends on what is first, the IDE closing its message or the program
-  # opening its console: one click there and one back, and it is so for certain.
-  - click: {xy: [480, 16]}
-  - frames: 30
-  - click: {xy: [200, 65]}
-  - frames: 30
   - snapshot: {name: ran, hide: [{xy: [140, 236], size: [234, 10], why: "the free memory"}],
                ignore_tick: "the IDE has answered the last IntuiTick or not, also on 3.1"}
