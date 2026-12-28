@@ -251,6 +251,7 @@ set(TESTS_LIST
     "../tests/graphics/pixel_ops|main|Tests/Graphics/PixelOps"
     "../tests/graphics/polydraw|main|Tests/Graphics/PolyDraw"
     "../tests/graphics/rect_fill|main|Tests/Graphics/RectFill"
+    "../tests/graphics/fill_edges|main|Tests/Graphics/FillEdges"
     "../tests/graphics/regions|main|Tests/Graphics/Regions"
     "../tests/graphics/regions_ext|main|Tests/Graphics/RegionsExt"
     "../tests/graphics/sprites_gels|main|Tests/Graphics/SpritesGels"

@@ -62,6 +62,17 @@ TEST_F(GraphicsTest, PixelArray8) { RunGraphicsTest("PixelArray8"); }
 TEST_F(GraphicsTest, PixelOps) { RunGraphicsTest("PixelOps"); }
 TEST_F(GraphicsTest, PolyDraw) { RunGraphicsTest("PolyDraw"); }
 TEST_F(GraphicsTest, RectFill) { RunGraphicsTest("RectFill"); }
+
+/* against a loop over pixels; the argument is the limit for a 550x50 fill in E clock
+ * ticks (byte by byte: 5400, inverting 8700) */
+TEST_F(GraphicsTest, FillEdges) {
+    int result = RunProgram("SYS:Tests/Graphics/FillEdges", "3200", 120000);
+    std::string output = GetOutput();
+
+    EXPECT_EQ(result, 0) << output;
+    EXPECT_NE(output.find("PASS: the end"), std::string::npos) << output;
+    EXPECT_EQ(output.find("FAIL:"), std::string::npos) << output;
+}
 TEST_F(GraphicsTest, Regions) { RunGraphicsTest("Regions"); }
 TEST_F(GraphicsTest, RegionsExt) { RunGraphicsTest("RegionsExt"); }
 TEST_F(GraphicsTest, SpritesGels) { RunGraphicsTest("SpritesGels"); }

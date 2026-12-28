@@ -1971,114 +1971,66 @@ static void FillRectDirect(struct BitMap *bm, WORD xMin, WORD yMin, WORD xMax, W
         return;
 
     /*
-     * Byte-optimized fill: process full bytes at a time for the middle
-     * portion of each scanline, with partial byte handling at the edges.
-     *
-     * For a row from xMin to xMax:
-     *   - Left partial byte: bits from (xMin & 7) to bit 0 (or to xMax if same byte)
-     *   - Full middle bytes: all 8 bits set/cleared/XORed at once
-     *   - Right partial byte: bits from bit 7 to (xMax & 7)
+     * The bytes at both ends of a row by themselves, for other pixels are in them:
+     * nothing outside of the rectangle is written, not even with what it had (another
+     * task may be drawing there), and each end is changed by one instruction.  What is between them in long words.
      */
+    WORD first = xMin >> 3;
+    WORD between = (xMax >> 3) - first - 1;     /* -1: both ends are in one byte */
+    UBYTE left = 0xFF >> (xMin & 7);
+    UBYTE right = 0xFF << (7 - (xMax & 7));
+
+    if (between < 0)
+        left &= right;
+    for (plane = 0; plane < bm->Depth; plane++)
     {
-        WORD firstByte = xMin >> 3;
-        WORD lastByte  = xMax >> 3;
-        UBYTE leftMask, rightMask;
+        UBYTE *row = bm->Planes[plane], *p;
+        LONG value = (pen & (1 << plane)) ? -1 : 0;
+        ULONG *l;
+        WORD n, k;
 
-        /* Left edge mask: bits from xMin's bit position to LSB */
-        leftMask = 0xFF >> (xMin & 7);
-
-        /* Right edge mask: bits from MSB to xMax's bit position */
-        rightMask = 0xFF << (7 - (xMax & 7));
-
-        for (plane = 0; plane < bm->Depth; plane++)
+        if (!row || !(mask & (1 << plane)) || (basemode == COMPLEMENT && !value))
+            continue;
+        row += (ULONG)yMin * bpr + first;
+        for (y = yMin; y <= yMax; y++, row += bpr)
         {
-            UBYTE *planeData;
-            BOOL planeBit;
-
-            if (!bm->Planes[plane] || !(mask & (1 << plane)))
-                continue;
-
-            planeData = bm->Planes[plane];
-            planeBit = (pen & (1 << plane)) ? 1 : 0;
-
-            for (y = yMin; y <= yMax; y++)
+            p = row;
+            n = between;
+            if (basemode == COMPLEMENT)
             {
-                ULONG rowOffset = (ULONG)y * bpr;
-
-                if (firstByte == lastByte)
-                {
-                    /* Single byte spans the entire fill width */
-                    UBYTE mask = leftMask & rightMask;
-                    ULONG off = rowOffset + firstByte;
-
-                    if (basemode == COMPLEMENT)
-                    {
-                        if (planeBit)
-                            planeData[off] ^= mask;
-                    }
-                    else
-                    {
-                        if (planeBit)
-                            planeData[off] |= mask;
-                        else
-                            planeData[off] &= ~mask;
-                    }
-                }
-                else
-                {
-                    WORD b;
-
-                    /* Left partial byte */
-                    {
-                        ULONG off = rowOffset + firstByte;
-                        if (basemode == COMPLEMENT)
-                        {
-                            if (planeBit)
-                                planeData[off] ^= leftMask;
-                        }
-                        else
-                        {
-                            if (planeBit)
-                                planeData[off] |= leftMask;
-                            else
-                                planeData[off] &= ~leftMask;
-                        }
-                    }
-
-                    /* Full middle bytes */
-                    if (basemode == COMPLEMENT)
-                    {
-                        if (planeBit)
-                        {
-                            for (b = firstByte + 1; b < lastByte; b++)
-                                planeData[rowOffset + b] ^= 0xFF;
-                        }
-                    }
-                    else
-                    {
-                        UBYTE fillVal = planeBit ? 0xFF : 0x00;
-                        for (b = firstByte + 1; b < lastByte; b++)
-                            planeData[rowOffset + b] = fillVal;
-                    }
-
-                    /* Right partial byte */
-                    {
-                        ULONG off = rowOffset + lastByte;
-                        if (basemode == COMPLEMENT)
-                        {
-                            if (planeBit)
-                                planeData[off] ^= rightMask;
-                        }
-                        else
-                        {
-                            if (planeBit)
-                                planeData[off] |= rightMask;
-                            else
-                                planeData[off] &= ~rightMask;
-                        }
-                    }
-                }
+                *p++ ^= left;
+                if (n < 0)
+                    continue;
+                for (; n > 0 && ((ULONG)p & 3); n--, p++)
+                    *p = ~*p;
+                for (l = (ULONG *)p, k = n >> 2; --k >= 0; l++)
+                    *l = ~*l;
+                for (p = (UBYTE *)l, n &= 3; --n >= 0; p++)
+                    *p = ~*p;
+                *p ^= right;
+                continue;
             }
+            if (value)
+                *p |= left;
+            else
+                *p &= ~left;
+            if (n < 0)
+                continue;
+            for (p++; n > 0 && ((ULONG)p & 3); n--)
+                *p++ = value;
+            for (l = (ULONG *)p, k = n >> 5; --k >= 0; )
+            {
+                *l++ = value; *l++ = value; *l++ = value; *l++ = value;
+                *l++ = value; *l++ = value; *l++ = value; *l++ = value;
+            }
+            for (k = (n >> 2) & 7; --k >= 0; )
+                *l++ = value;
+            for (p = (UBYTE *)l, n &= 3; --n >= 0; )
+                *p++ = value;
+            if (value)
+                *p |= right;
+            else
+                *p &= ~right;
         }
     }
 }
