@@ -685,10 +685,11 @@ int main(int argc, char **argv)
         return 0;
     }
     if (!strcmp(deed, "moving2"))               /* "ready"; in each frame another picture in two
-                                                 * windows, up to Ctrl-C */
+                                                 * windows, up to Ctrl-C; a line for each 50 */
     {
         struct Window *w[2];
         ULONG chance = 1;
+        LONG n = 0;
         WORD i;
 
         IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 37);
@@ -706,6 +707,8 @@ int main(int argc, char **argv)
                 SetAPen(w[i]->RPort, 1 + (chance >> 16) % 3);
                 RectFill(w[i]->RPort, 20, 20, 179, 49);
             }
+            if (++n % 50 == 0)
+                Printf((STRPTR)"%ld\n", n);
         }
         CloseWindow(w[1]);
         CloseWindow(w[0]);

@@ -10,6 +10,7 @@
 #include "lxa_internal.h"
 #include "lxa_cli.h"
 #include "lxa_clip.h"
+#include "lxa_hostpace.h"
 #include "lxa_hostpath.h"
 #include "lxa_memory.h"
 #include "config.h"
@@ -757,6 +758,10 @@ int op_illg(int level)
                 vclock_idle(system_idle, sleeps ? cia_sleep_us(1000) : 0);
                 if (sleeps)
                     cia_slept();    /* a slice lasts long while idle */
+#ifdef SDL2_FOUND
+                if (system_idle)
+                    hostpace_idle();
+#endif
                 sound_poll();
             }
 

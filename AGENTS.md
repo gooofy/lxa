@@ -333,7 +333,10 @@ second, which overwhelmed the original 32-slot queue.
 call into SDL waits for the compositor or the X server. `SDL_RenderPresent()`
 does so without vsync, too. Ask `hostpace_ready()` before the first drawing call
 of a picture, call `hostpace_shown()` after `SDL_RenderPresent()`, and keep what
-is needed to show a left-out picture later. Reproduce such waits by stopping a
+is needed to show a left-out picture later. `display_refresh_all()`
+ends each frame with `hostpace_frame()`; on X11 the time that pictures take is
+measured there, so measure changes with several windows and a delayed server
+(`Detour`), not only a stopped one. Reproduce such waits by stopping a
 private compositor (SIGSTOP), not by load (`tests/cli/test_present.py`).
 Tests in `tests/cli` register what they start with `Base.ends()` (`guard.py`):
 nothing outlives the test's Python, and no cleanup waits without a limit.

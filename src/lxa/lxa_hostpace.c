@@ -12,9 +12,12 @@
  *  - X11: Mesa's software renderer and SDL's ask the server several times for
  *    each picture (XGetGeometry(), XSync()).  So lxa first asks a question that
  *    it need not wait for.  A server that stops while a picture is on its way
- *    still holds lxa up.  With a slow server each answer is good for one
- *    picture only, of the window that has waited longest: every picture costs
- *    several times the way to the server and back.
+ *    still holds lxa up.  One answer is good for all windows of a frame.  With
+ *    a slow server lxa asks a frame ahead.  All windows get their pictures in
+ *    every frame as long as these take less than half of it, or less than the
+ *    frame while the Amiga still gets its work done.  Otherwise they get half
+ *    of the time, and display_refresh_all() begins with the window that was
+ *    left out.
  *
  * A picture that would have to wait is left out; the next frame shows what is
  * there then.  The libraries are loaded at run time (SDL has them anyway);
@@ -209,9 +212,14 @@ static uint32_t wayland_shown(struct wl_display *display)
 #include <xcb/xcb.h>
 #include <xcb/xcbext.h>
 
+#define X11_SHARE_US    10000   /* half a frame, which pictures may always take */
+#define X11_FULL_US     18500   /* and what they may take if the Amiga has nothing to do then */
+#define X11_BUSY        24      /* s_busy: more is too often */
+#define X11_BUSY_MAX    64      /* so lxa tries again after 40 frames */
+#define X11_COST_US     200000  /* a picture that took longer counts as this */
 #define X11_SOON_US     1000    /* an answer within this time comes at once */
 #define X11_WAIT_US     10000   /* for the first one that does not */
-#define X11_OLD_US      100000  /* after this time an answer says nothing about the server any more */
+#define X11_TRY_US      1000000 /* so often lxa looks whether they come at once again */
 
 static xcb_connection_t *(*pace_XGetXCBConnection)(Display *);
 static __typeof__(xcb_get_input_focus) *pace_xcb_get_input_focus;
@@ -221,12 +229,20 @@ static __typeof__(xcb_get_file_descriptor) *pace_xcb_get_file_descriptor;
 
 static xcb_connection_t *s_x;
 static unsigned s_question;             /* its number, 0: none is open */
-static bool s_slow;                     /* the last answer did not come at once */
-static uint64_t s_seen_us;              /* when lxa first saw it */
-static uint64_t s_called_us;            /* when lxa last looked for one */
-static uint32_t s_pictures;             /* number of the last one */
-static bool s_waiting;                  /* some window; of these the oldest picture is: */
-static uint32_t s_oldest;
+static bool s_slow;                     /* answers do not come at once */
+static uint64_t s_tried_us;             /* when lxa last looked whether they do again */
+
+static uint64_t s_start_us;             /* of the last picture */
+static int s_cost_us;                   /* of a picture, on average */
+static bool s_fits = true;              /* there is time for all of them */
+static int64_t s_credit_us = X11_SHARE_US;      /* else: for pictures; below 0 they took too much */
+static uint64_t s_frame_us;             /* when the last frame ended */
+static bool s_idle;                     /* since then the Amiga had nothing to do */
+static int s_busy;                      /* + 8 for a frame in which it always had, else - 1 */
+
+/* in this frame: */
+static bool s_alive;                    /* the server has answered */
+static int s_pictures, s_left_out;
 
 static bool x11_load(void)
 {
@@ -266,88 +282,101 @@ static bool x11_answered(void)
     free(reply);
     free(error);
     s_question = 0;
-    s_seen_us = now_us();
     return true;
 }
 
 /* false: no answer within wait_us */
 static bool x11_ask(unsigned wait_us)
 {
-    uint64_t start = now_us(), now;
+    uint64_t start = now_us(), took = 0;
+    bool answer;
 
     s_question = pace_xcb_get_input_focus(s_x).sequence;
     pace_xcb_flush(s_x);
-    for (now = start; !x11_answered(); now = now_us())
+    while (!(answer = x11_answered()) && took < wait_us)
     {
         struct pollfd p = {.fd = pace_xcb_get_file_descriptor(s_x), .events = POLLIN};
 
-        if (now - start >= wait_us)
-        {
-            s_slow = true;
-            return false;
-        }
-        poll(&p, 1, (int)((start + wait_us - now + 999) / 1000));
+        poll(&p, 1, (int)((wait_us - took + 999) / 1000));
+        took = now_us() - start;
     }
-    s_slow = now_us() - start > X11_SOON_US;
-    return true;
+    s_credit_us -= took;
+    s_slow = !answer || took > X11_SOON_US;
+    return answer;
 }
 
-/* is picture a older than b?  0: a window without one */
-static bool older(uint32_t a, uint32_t b)
-{
-    return b && (!a || (int32_t)(a - b) < 0);
-}
-
-static bool x11_ready(Display *display, uint32_t last)
+static bool x11_ready(Display *display)
 {
     if (!x11_load())
         return true;
     s_x = pace_XGetXCBConnection(display);
-
-    uint64_t now = now_us();
-    bool looked = now - s_called_us <= X11_OLD_US;
-
-    s_called_us = now;
-    if (!s_slow)
+    if (s_fits || s_credit_us > 0)
     {
-        if (x11_ask(X11_WAIT_US))
+        if (!s_alive && !s_slow)
+        {
+            s_alive = x11_ask(X11_WAIT_US);
+            s_tried_us = s_alive ? now_us() : 0;    /* after an outage lxa looks at once */
+        }
+        else if (!s_alive)
+            s_alive = s_question ? x11_answered() : x11_ask(X11_SOON_US);
+        if (s_alive && s_slow && !s_question)
+            x11_ask(0);                 /* for the next frame, so nobody waits for the answer */
+        s_start_us = now_us();
+        if (s_alive)
             return true;
     }
-    else if (x11_answered())            /* x11_shown() has asked, and nobody waits for the answer */
-    {
-        if (!looked || now > s_seen_us + X11_OLD_US)
-        {
-            s_waiting = false;          /* the window it was for may be gone */
-            if (x11_ask(X11_SOON_US))
-                return true;
-        }
-        else if (!s_waiting || !older(s_oldest, last))
-        {
-            s_waiting = false;
-            return true;
-        }
-    }
-    if (!s_waiting || older(last, s_oldest))
-        s_oldest = last;
-    s_waiting = true;
+    s_left_out++;
     return false;
 }
 
-static uint32_t x11_shown(void)
+static void x11_shown(void)
 {
-    if (s_slow && s_x)
-        x11_ask(X11_SOON_US);
-    s_called_us = now_us();
-    if (++s_pictures == 0)
-        s_pictures = 1;
-    return s_pictures;
+    uint64_t took = now_us() - s_start_us;
+    int cost = took < X11_COST_US ? (int)took : X11_COST_US;
+
+    s_cost_us += (cost - s_cost_us) / 16;
+    s_credit_us -= cost;
+    s_pictures++;
+}
+
+static void x11_frame(void)
+{
+    uint64_t now = now_us();
+    int wanted = s_pictures + s_left_out;
+
+    /* an answer that nobody needs now says nothing about the server later */
+    s_alive = s_question && x11_answered() && wanted;
+    if (s_slow && !s_question && wanted)
+    {
+        bool try = now - s_tried_us > X11_TRY_US;
+
+        if (try)
+            s_tried_us = now;
+        if (x11_ask(try ? X11_SOON_US : 0))
+            s_alive = true;
+    }
+    if (!s_idle)
+        s_busy = s_busy < X11_BUSY_MAX ? s_busy + 8 : X11_BUSY_MAX;
+    else if (s_busy > 0)
+        s_busy--;
+    s_idle = false;
+    if (wanted)
+        s_fits = wanted * s_cost_us <= (s_busy <= X11_BUSY ? X11_FULL_US : X11_SHARE_US);
+    s_credit_us += (int64_t)(now - s_frame_us) / 2;
+    if (s_credit_us > X11_SHARE_US || s_fits)
+        s_credit_us = X11_SHARE_US;
+    s_frame_us = now;
+    s_pictures = s_left_out = 0;
 }
 
 static void x11_end(void)
 {
     s_x = NULL;
     s_question = 0;
-    s_slow = s_waiting = false;
+    s_slow = s_alive = false;
+    s_cost_us = s_busy = 0;
+    s_fits = true;
+    s_credit_us = X11_SHARE_US;
 }
 #endif
 
@@ -367,7 +396,7 @@ bool hostpace_ready(struct SDL_Window *window, uint32_t last)
 #endif
 #ifdef PACE_X11
     if (info.subsystem == SDL_SYSWM_X11)
-        return x11_ready(info.info.x11.display, last);
+        return x11_ready(info.info.x11.display);
 #endif
 #endif
     return true;
@@ -387,10 +416,25 @@ uint32_t hostpace_shown(struct SDL_Window *window)
 #endif
 #ifdef PACE_X11
     if (info.subsystem == SDL_SYSWM_X11)
-        return x11_shown();
+        x11_shown();
 #endif
 #endif
     return 0;
+}
+
+void hostpace_frame(void)
+{
+#ifdef PACE_X11
+    if (s_x)
+        x11_frame();
+#endif
+}
+
+void hostpace_idle(void)
+{
+#ifdef PACE_X11
+    s_idle = true;
+#endif
 }
 
 void hostpace_end(void)

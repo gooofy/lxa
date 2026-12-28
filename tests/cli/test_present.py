@@ -129,6 +129,7 @@ class Detour(threading.Thread):
         super().__init__(daemon=True)
         self.server = "/tmp/.X11-unix/X" + display[1:]
         self.delay = delay
+        self.passed = 0                 # bytes
         self.listener = socket.socket()
         for n in range(200, 1000):
             try:
@@ -161,6 +162,7 @@ class Detour(threading.Thread):
                 data = source.recv(1 << 20)
             except OSError:
                 data = b""
+            self.passed += len(data)
             on_the_way.put((time.monotonic() + self.delay, data))
 
     def bring(self, on_the_way, target):
@@ -175,14 +177,15 @@ class Detour(threading.Thread):
 
 
 class SlowServerTest(X11Test):
-    """An answer takes 18 ms: longer than lxa waits, shorter than a frame.  With
-    test_screen() the last one is old when the server stops."""
+    """An answer takes 18 ms unless the test says otherwise: longer than lxa
+    waits, shorter than a frame.  With test_screen() the last one is old when
+    the server stops."""
 
     def start_display(self):
         super().start_display()
-        way = Detour(self.display, 0.009)
-        self.addCleanup(way.listener.close)
-        self.shown = {"DISPLAY": way.display}
+        self.way = Detour(self.display, 0.009)
+        self.addCleanup(self.way.listener.close)
+        self.shown = {"DISPLAY": self.way.display}
 
     def look(self):
         """What the two windows show.  The host's window of an Amiga window
@@ -201,6 +204,32 @@ class SlowServerTest(X11Test):
             changes = [n + (a != b) for n, a, b in zip(changes, seen, now)]
             seen = now
         self.assertGreaterEqual(min(changes), 15, changes)
+        self.lxa_ends()
+
+    def test_a_short_way_costs_no_picture(self):
+        """An answer takes 1.3 ms, the pictures of both windows about half a
+        frame.  How many there are is seen from what lxa sends for 50 frames
+        (the pixels go through shared memory).  A busy machine may make lxa
+        leave some out, so the best second of 60 counts."""
+        self.way.delay = 0
+        self.start("--rootless", deed="moving2")
+        frames = 0
+
+        def sent():
+            nonlocal frames
+            before = self.way.passed
+            frames += 50
+            self.lines_to(str(frames))
+            return self.way.passed - before
+        sent()
+        everything = max(sent() for _ in range(3))
+        self.way.delay = 0.00065
+        sent()
+        end = time.monotonic() + 60
+        best = 0
+        while best < 0.9 * everything and time.monotonic() < end:
+            best = max(best, sent())
+        self.assertGreaterEqual(best, 0.9 * everything)
         self.lxa_ends()
 
 

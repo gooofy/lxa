@@ -380,7 +380,7 @@ bool display_window_attach_amiga_window(display_window_t *window, uint32_t amiga
  * Refresh a rootless window - update from its pixel buffer.
  * @param window  Window handle
  */
-void display_window_refresh(display_window_t *window);
+bool display_window_refresh(display_window_t *window);
 
 /*
  * Update rootless window from planar bitmap data.

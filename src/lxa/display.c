@@ -2952,21 +2952,21 @@ bool display_window_attach_amiga_window(display_window_t *window, uint32_t amiga
 }
 
 /*
- * Refresh a rootless window.
+ * Refresh a rootless window.  False: the host cannot take the picture now,
+ * display_refresh_all() comes with every frame.
  */
-void display_window_refresh(display_window_t *window)
+bool display_window_refresh(display_window_t *window)
 {
     if (!window || !window->in_use)
     {
-        return;
+        return true;
     }
 
 #if HAS_SDL2
     if (g_sdl_available && window->texture)
     {
-        /* left out: display_refresh_all() comes with every frame */
         if (!hostpace_ready(window->window, window->last_shown))
-            return;
+            return false;
 
         uint32_t *tex_pixels;
         int tex_pitch;
@@ -3008,6 +3008,7 @@ void display_window_refresh(display_window_t *window)
 #endif
 
     window->dirty = false;
+    return true;
 }
 
 /*
@@ -3115,12 +3116,17 @@ uint32_t display_window_get_sdl_id(display_window_t *window)
 #endif
 }
 
-/*
- * Refresh all open displays and rootless windows.
- * Called from main loop at VBlank time to ensure screen updates.
- */
-void display_refresh_all(void)
+static void refresh_all(void)
 {
+#if HAS_SDL2
+    /* before the active one, which may take all the time there is */
+    for (display_t *d = g_displays; d; d = d->next)
+    {
+        if (d->left_out && d != g_active_display)
+            display_refresh(d);
+    }
+#endif
+
     /* Refresh the active screen display */
     if (g_active_display)
     {
@@ -3138,27 +3144,37 @@ void display_refresh_all(void)
     if (view_in_use() && !g_library_mode)
         return;
 
-#if HAS_SDL2
-    for (display_t *d = g_displays; d; d = d->next)
-    {
-        if (d->left_out && d != g_active_display)
-            display_refresh(d);
-    }
-#endif
-
     /* Sync all rootless windows from their screen bitmaps.
      * This must happen regardless of SDL2 so that headless capture
      * (display_capture_window) sees current pixel data. */
-    for (int i = 0; i < MAX_ROOTLESS_WINDOWS; i++)
+    static int first;                   /* the one that was left out comes first */
+    int next = -1;
+
+    for (int n = 0; n < MAX_ROOTLESS_WINDOWS; n++)
     {
+        int i = (first + n) % MAX_ROOTLESS_WINDOWS;
+
         if (g_windows[i].in_use)
         {
             display_window_sync_from_screen(&g_windows[i]);
-#if HAS_SDL2
-            display_window_refresh(&g_windows[i]);
-#endif
+            if (!display_window_refresh(&g_windows[i]) && next < 0)
+                next = i;
         }
     }
+    if (next >= 0)
+        first = next;
+}
+
+/*
+ * Refresh all open displays and rootless windows.
+ * Called from main loop at VBlank time to ensure screen updates.
+ */
+void display_refresh_all(void)
+{
+    refresh_all();
+#if HAS_SDL2
+    hostpace_frame();
+#endif
 }
 
 /*
