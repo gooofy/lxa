@@ -6,6 +6,7 @@
 #include "lxa_cli.h"
 #include "lxa_clip.h"
 #include "lxa_vclock.h"
+#include "lxa_rtg_host.h"
 
 #define TASK_STATE      15          /* tc_State */
 #define TASK_NAME       10
@@ -397,7 +398,12 @@ void lxa_cli_no_library(const char *name)
         snprintf(amiga, sizeof(amiga), "LIBS:%s", name);
         strcat(strcat(told, name), " ");
         if (!vfs_resolve_path(amiga, found, sizeof(found)) || !is_file(found))
-            lxa_error("LIBS: has no %s; lxa's own is in %s", name, path);
+        {
+            if (!rtg_enabled() && (!strcmp(name, "Picasso96API.library") || !strcmp(name, "cybergraphics.library")))
+                lxa_error("%s needs a graphics board: use --rtg", name);
+            else
+                lxa_error("LIBS: has no %s; the one that comes with lxa is in %s", name, path);
+        }
     }
 
     if (g_library_mode || !g_program_loaded || strstr(s_missing, name) || len + strlen(name) + 3 > sizeof(s_missing))

@@ -877,10 +877,16 @@ class CliTest(unittest.TestCase):
         for name in (b"diskfont.library", b"asl.library"):
             rc, out, err = self.run_lxa(*config, "clitool", "library", name.decode(), "0")
             self.assertEqual((rc, out), (0, b""))
-            told = re.fullmatch(rb"lxa: LIBS: has no %s; lxa's own is in ([^\n]*)\n" % name, err)
+            told = re.fullmatch(rb"lxa: LIBS: has no %s; the one that comes with lxa is in ([^\n]*)\n" % name, err)
             self.assertTrue(told, err)
             self.assertTrue(os.path.isfile(os.path.join(told[1].decode(), name.decode())))
         self.check((0, b"", b""), *config, "clitool", "library", "nosuch.library", "0")
+        # the graphics board's: only with --rtg is there something to copy
+        for name in (b"Picasso96API.library", b"cybergraphics.library"):
+            self.check((0, b"", b"lxa: %s needs a graphics board: use --rtg\n" % name),
+                       *config, "clitool", "library", name.decode(), "0")
+            rc, out, err = self.run_lxa(*config, "--rtg", "clitool", "library", name.decode(), "0")
+            self.assertRegex(err, rb"^lxa: LIBS: has no %s; the one that comes with lxa is in [^\n]*\n$" % name)
         shutil.copy(os.path.join(told[1].decode(), "diskfont.library"), top + "/libs")
         self.check((0, b"", b""), *config, "clitool", "library", "diskfont.library", "0")
 

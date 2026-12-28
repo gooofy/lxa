@@ -268,7 +268,8 @@ class AbandonedTest(clip.Base):
         self.ends(python)
         self.assertTrue(select.select([python.stdout], [], [], 60)[0])
         home, folder, server, lxa = python.stdout.readline().decode().split()
-        self.assertEqual(guard.stat(int(server))[0], "T")
+        # SIGSTOP is sent, but the process may be about to stop still
+        self.until("T", lambda: guard.stat(int(server))[0], 20)
         python.kill()
         self.until([], lambda: [p for p in (home, folder, "/proc/" + server, "/proc/" + lxa) if os.path.exists(p)], 20)
 
