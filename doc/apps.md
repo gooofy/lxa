@@ -1,6 +1,6 @@
 # Applications on lxa
 
-Amiga programs that run on lxa, with a rating of how well. Their authors gave them away free of charge; the terms are in each entry. State: lxa 0.15.0, ratings of 2026-12-27.
+Amiga programs that run on lxa, with a rating of how well. Their authors gave them away free of charge; the terms are in each entry. State: lxa 0.15.0, ratings of 2026-12-28.
 
 **The programs are not part of lxa.** To try one:
 
@@ -11,7 +11,7 @@ Amiga programs that run on lxa, with a rating of how well. Their authors gave th
 
 ```bash
 cd tools
-python3 -m rdd play AQB-0.8.2
+python3 -m rdd play AmiBlitz3.15
 ```
 
 Any other Amiga program starts with `lxa --screen path/to/program`.
@@ -33,16 +33,32 @@ A rating is the result of running the same steps on lxa and on AmigaOS 3.1 in an
 
 | Program | What it is | Rating | Tested |
 |---|---|---|---|
+| [AmiBlitz3](#AmiBlitz3.15) | BASIC compiler with its own editor | Platinum | workflow |
 | [AQB](#AQB-0.8.2) | BASIC compiler with integrated editor | Platinum | workflow |
 | [Directory Opus 5](#DirectoryOpus5) | File manager with its own desktop | Platinum | workflow |
 | [Scout](#Scout) | System monitor (MUI) | Platinum | start |
 | [Typeface](#Typeface) | Bitmap font editor (BGUI) | Platinum | start |
 | [Vim](#vim-5.3) | Vi IMproved text editor | Platinum | start and more |
-| [AmiBlitz 3](#AmiBlitz3) | BASIC compiler with its own editor | Gold | workflow |
 | [ACE BASIC (AIDE)](#ACE) | ACE BASIC compiler with the AIDE integrated environment | Silver | start |
 | [ASM-One](#Asm-One) | 68000 assembler IDE for AmigaOS | Silver | start |
 | [Asm-Pro](#ASMPro) | 68000 assembler with its own editor | Silver | start |
 | [SnoopDos](#SnoopDos) | DOS/exec call monitor (patches library vectors) | Silver | start |
+
+<a id="AmiBlitz3.15"></a>
+## AmiBlitz3
+
+BASIC compiler with its own editor.
+
+![AmiBlitz3 with a short program in the editor and the window it draws into](apps/AmiBlitz3.15.png)
+
+- **Rating**: Platinum
+- **What was tested**: Workflow. Examples were opened with the file requester, saved under a new name, compiled and run: one draws with the mouse and takes it back, one turns 3D objects on a screen of its own. A typed program was compiled and run twice, one with a mistake shows the error and its line. All looks the same as on AmigaOS 3.1.
+- **Known faults**: The guides in its Help menu do not open, because lxa cannot show AmigaGuide texts yet. Programs that write to the Amiga's display hardware themselves, such as those in `Blitzmode examples`, show nothing. The arrows of the editor's scroll bar do nothing, on AmigaOS 3.1 neither.
+- **Version**: 3.15
+- **Licence**: GPL-2.0-or-later (Docs/AmiBlitz3.guide, "Program Licenses"; some of the libraries that come with it have their own)
+- **Get it**: <https://github.com/AmiBlitz/AmiBlitz3/releases>
+- **Install**: Unpack the archive; its drawer `AmiBlitz3.15` is used as it is, no library has to be copied.
+- **Start**: `python3 -m rdd play AmiBlitz3.15`, with the program at `lxa-apps/AmiBlitz3.15/AmiBlitz3`
 
 <a id="AQB-0.8.2"></a>
 ## AQB
@@ -123,22 +139,6 @@ Vi IMproved text editor.
 - **Get it**: <https://aminet.net/package/text/edit/vim53big>
 - **Install**: Unpack also <https://aminet.net/package/text/edit/vim53rt>, with the help and a library that Vim needs; both archives fill the same directory `vim-5.3`.
 - **Start**: `python3 -m rdd play vim-5.3`, with the program at `lxa-apps/vim-5.3/Vim`
-
-<a id="AmiBlitz3"></a>
-## AmiBlitz 3
-
-BASIC compiler with its own editor.
-
-![AmiBlitz 3 with a short program in the editor and the window it draws into](apps/AmiBlitz3.png)
-
-- **Rating**: Gold
-- **What was tested**: Workflow. An example was opened with the file requester and saved under a new name; a typed program was compiled and run, and draws the same as on AmigaOS 3.1. That was version 3.7.4; of the current release 3.15 only the start was tried, on lxa.
-- **Known faults**: Small differences in the picture; nothing else seen in the test.
-- **Version**: 3.7.4
-- **Licence**: GPL-2.0-or-later (Docs/Amiblitz3.guide, "Program Licenses"; some of the libraries that come with it have their own)
-- **Get it**: <https://github.com/AmiBlitz/AmiBlitz3/releases>
-- **Install**: Rename the directory that the archive unpacks to, for example `AmiBlitz3.15`, to `AmiBlitz3`.
-- **Start**: `python3 -m rdd play AmiBlitz3`, with the program at `lxa-apps/AmiBlitz3/Amiblitz3`
 
 <a id="ACE"></a>
 ## ACE BASIC (AIDE)

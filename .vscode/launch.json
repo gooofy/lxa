@@ -404,6 +404,36 @@
                 "-m",
                 "rdd",
                 "play",
+                "AmiBlitz3.15"
+            ],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}/tools",
+            "environment": [],
+            "externalConsole": false,
+            "preLaunchTask": "Build latest lxa runtime",
+            "MIMode": "gdb",
+            "setupCommands": [
+                {
+                    "description": "Enable pretty-printing for gdb",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                }
+            ],
+            "miDebuggerPath": "/usr/bin/gdb"
+        },
+        {
+            "name": "App: AmiBlitz 3.7",
+            "type": "cppdbg",
+            "request": "launch",
+            "presentation": {
+                "group": "2-other-apps",
+                "order": 2
+            },
+            "program": "/usr/bin/python3",
+            "args": [
+                "-m",
+                "rdd",
+                "play",
                 "AmiBlitz3"
             ],
             "stopAtEntry": false,

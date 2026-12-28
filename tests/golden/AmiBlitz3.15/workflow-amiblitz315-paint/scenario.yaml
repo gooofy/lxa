@@ -1,0 +1,40 @@
+# AmiBlitz 3.15: a larger example of its own, "undo_paint_02": two include files,
+# a window to draw in with the mouse, four colours and an undo button.  3.1
+# takes a few minutes to compile it.
+name: workflow-amiblitz315-paint
+app: {manifest: AmiBlitz3.15, writable: true}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "<unnamed>", timeout: 60000}
+  - frames: 300
+  - key: {rawkey: 0x18, qualifier: 128}         # Amiga-O: Open
+  - wait_window: {title: "Load source file", timeout: 30000}
+  - frames: 200
+  - key: {rawkey: 0x32, qualifier: 128}         # Amiga-X empties the field
+  - type: "Sourcecodes/Examples/Other examples/undo_paint_02.ab3\n"
+  - frames: 100
+  - type: "\n"
+  - frames: 600
+  - menu: "Compiler/Compile & Run"
+  - wait_window: {title: "Undo Example", timeout: 400000}
+  - frames: 100
+  - snapshot: started
+  - press: {window: "Undo Example", xy: [40, 70]}
+  - move: {window: "Undo Example", xy: [100, 160]}
+  - move: {window: "Undo Example", xy: [180, 60]}
+  - release: {window: "Undo Example", xy: [180, 60]}
+  - frames: 20
+  - click: {window: "Undo Example", xy: [220, 25]}      # another colour
+  - frames: 20
+  - press: {window: "Undo Example", xy: [60, 180]}
+  - move: {window: "Undo Example", xy: [280, 80]}
+  - release: {window: "Undo Example", xy: [280, 80]}
+  - frames: 50
+  - snapshot: drawn
+  - click: {window: "Undo Example", xy: [40, 25]}       # undo: the second line goes
+  - frames: 50
+  - snapshot: undone
+  - click: {window: "Undo Example", xy: [9, 5]}  # the close gadget
+  - frames: 200
+  - snapshot: {name: ended, hide: [{xy: [112, 224], size: [260, 16], why: "the free memory"}], ignore_tick: "the IDE has answered the last IntuiTick or not, also on 3.1"}

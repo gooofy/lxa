@@ -142,6 +142,7 @@ class ScenarioStart(unittest.TestCase):
     def test_known_needs(self):
         m = corpus.load()
         self.assertEqual(m["AmiBlitz3"]["start"]["args"], "-PED")
+        self.assertEqual(m["AmiBlitz3.15"]["start"], {"args": "-PED", "fonts": "wb31"})
         self.assertEqual(m["AQB"]["start"]["stack"], 65536)
         self.assertIs(m["AmigaBasic"]["start"]["fast"], False)
         for name in ("BTII", "MaxonBASIC", "ProWrite", "GFABasic", "FinalWriter_D"):

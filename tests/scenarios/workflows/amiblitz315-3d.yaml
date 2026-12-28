@@ -1,0 +1,29 @@
+# AmiBlitz 3.15: another larger example, "gorny/3d_demo1": filled 3D objects that
+# it loads from files, on a screen of its own, drawn as fast as it goes.
+# Its help window stops it; how far the objects have turned by then is not the
+# same on two machines.
+name: workflow-amiblitz315-3d
+app: {manifest: AmiBlitz3.15, writable: true}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "<unnamed>", timeout: 60000}
+  - frames: 300
+  - key: {rawkey: 0x18, qualifier: 128}         # Amiga-O: Open
+  - wait_window: {title: "Load source file", timeout: 30000}
+  - frames: 200
+  - key: {rawkey: 0x32, qualifier: 128}         # Amiga-X empties the field
+  - type: "Sourcecodes/Examples/Includes examples/gorny/3d_demo1.ab3\n"
+  - frames: 100
+  - type: "\n"
+  - frames: 600
+  - menu: "Compiler/Runtime Debugger"           # off, as the example is meant
+  - frames: 60
+  - menu: "Compiler/Compile & Run"
+  - frames: 6000
+  - snapshot: {name: running, hide: [{xy: [60, 30], size: [190, 125], why: "the objects turn"}]}
+  - menu: "About/Control"
+  - wait_window: {title: "2B3D HELP", timeout: 60000}
+  - frames: 100
+  - snapshot: {name: help, hide: [{xy: [200, 28], size: [50, 100], why: "an object, turned more or less"},
+                      {xy: [60, 140], size: [90, 16], why: "another one"}]}

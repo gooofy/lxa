@@ -1,0 +1,40 @@
+{
+ "app": "AmiBlitz3.15",
+ "disabled": null,
+ "lxa_version": "0.15.0",
+ "promoted": "2026-12-28",
+ "ref_sha256": "9a3710a3429ad43fc79ae91737528b49673494dbb6fcac4437d7d74578777fcd",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": true,
+ "scenario": "workflow-amiblitz315-paint",
+ "snapshots": {
+  "drawn": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "ended": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "started": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "undone": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  }
+ }
+}

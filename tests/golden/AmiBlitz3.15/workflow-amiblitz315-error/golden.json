@@ -1,0 +1,26 @@
+{
+ "app": "AmiBlitz3.15",
+ "disabled": null,
+ "lxa_version": "0.15.0",
+ "promoted": "2026-12-28",
+ "ref_sha256": "47cbc06658346c59352351ac2ef5cf0c59c4519fefc9cc8759324df81e2363e4",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": true,
+ "scenario": "workflow-amiblitz315-error",
+ "snapshots": {
+  "error": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "line": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  }
+ }
+}

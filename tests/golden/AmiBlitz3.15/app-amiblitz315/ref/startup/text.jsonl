@@ -1,0 +1,97 @@
+{"text":"Copyright © 1985-1993 Commodore-Amiga, Inc. All Rights Reser","x":5,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Amiblitz3","x":4,"y":7}
+{"text":"Initiating AmiBlitz3 Environment...","x":89,"y":53}
+{"text":"Amiblitz3 V3.15.0 (27.11.2026) Build 3666","x":4,"y":7}
+{"text":"Preparing preprocessor ...","x":89,"y":53}
+{"text":"Building libmapping...","x":89,"y":53}
+{"text":"Starting IDE ...","x":89,"y":53}
+{"text":"Copyright © 1985-1993 Commodore-Amiga, Inc. All Rights Reser","x":5,"y":7}
+{"text":"Ram Disk","x":5,"y":34}
+{"text":"LXAREF","x":13,"y":69}
+{"text":"APPS","x":21,"y":104}
+{"text":"System","x":13,"y":139}
+{"text":"Copyright © 1985-1993 Commodore-Amiga, Inc. All Rights Reser","x":5,"y":7}
+{"text":"Source Browser","x":30,"y":7}
+{"text":"All","x":188,"y":63}
+{"text":";","x":120,"y":63}
+{"text":"Case","x":33,"y":63}
+{"text":"Reset","x":190,"y":46}
+{"text":" ","x":16,"y":46}
+{"text":"Source","x":14,"y":25}
+{"text":"Libs","x":78,"y":26}
+{"text":";","x":120,"y":63}
+{"text":"All","x":188,"y":63}
+{"text":" ","x":16,"y":46}
+{"text":" ","x":16,"y":76}
+{"text":"Copyright © 1985-1993 Commodore-Amiga, Inc. All Rights Reser","x":5,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Definition Browser","x":30,"y":7}
+{"text":"Parent","x":101,"y":55}
+{"text":"STRUCT","x":179,"y":41}
+{"text":"VAR","x":112,"y":41}
+{"text":"CONST","x":26,"y":41}
+{"text":"Reset","x":194,"y":24}
+{"text":" ","x":12,"y":24}
+{"text":"Compile the source to","x":30,"y":7}
+{"text":"CONST","x":26,"y":41}
+{"text":"VAR","x":112,"y":41}
+{"text":"STRUCT","x":179,"y":41}
+{"text":"Identifier","x":13,"y":67}
+{"text":"Value","x":155,"y":67}
+{"text":" ","x":12,"y":24}
+{"text":" ","x":12,"y":24}
+{"text":"Compile the source to","x":30,"y":7}
+{"text":"AmiBlitz3","x":30,"y":7}
+{"text":"AmiBlitz3 - PED V3.15.0","x":30,"y":7}
+{"text":"Line:        ","x":147,"y":198}
+{"text":"Column:    ","x":264,"y":198}
+{"text":"000001","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"CHIP 1,954kb | FAST 19,512kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":" ","x":16,"y":46}
+{"text":"Case","x":33,"y":63}
+{"text":";","x":120,"y":63}
+{"text":"All","x":188,"y":63}
+{"text":"<unnamed>","x":7,"y":198}
+{"text":"Line:        ","x":147,"y":198}
+{"text":"Column:    ","x":264,"y":198}
+{"text":"000001","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"CHIP 1,954kb | FAST 19,512kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"000001","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"<unnamed>","x":7,"y":198}
+{"text":"Line:        ","x":147,"y":198}
+{"text":"Column:    ","x":264,"y":198}
+{"text":"000001","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"CHIP 1,954kb | FAST 19,473kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"Updating Source Browser ...","x":0,"y":11}
+{"text":"<unnamed>","x":30,"y":7}
+{"text":"1","x":12,"y":28}
+{"text":"<unnamed>","x":7,"y":198}
+{"text":"Line:        ","x":147,"y":198}
+{"text":"Column:    ","x":264,"y":198}
+{"text":"000001","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"CHIP 1,954kb | FAST 19,475kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"1","x":12,"y":28}
+{"text":"<unnamed>","x":7,"y":198}
+{"text":"Line:        ","x":147,"y":198}
+{"text":"Column:    ","x":264,"y":198}
+{"text":"000001","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"CHIP 1,954kb | FAST 19,475kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}

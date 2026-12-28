@@ -123,7 +123,7 @@ DF2 = /mnt/nfs/amiga/floppies
 
 - `640x256x4` is the Workbench of a plain Amiga 3.1, and of lxa up to 0.15.
 - Why 8 colours: programs such as Final Writer colour their tool icons from 8 on, and more cost speed and chip memory.
-- 16 colours and more slow old programs down, and AmiBlitz 3 does not start on a Workbench of 640x512 in 16 colours, on a real Amiga neither.
+- 16 colours and more slow old programs down, and AmiBlitz 3.7.4 does not start on a Workbench of 640x512 in 16 colours, on a real Amiga neither (3.15 does).
 - With `--rtg`, `640x512x256` is the graphics board's mode.
 - Programs that open a screen like the Workbench follow it. Compilers and other programs without a window never open the Workbench, so the size costs them nothing.
 - Which one wins: `--workbench`, then this setting, then `LXA_WORKBENCH`, then the Amiga's own preferences (`ENV:Sys/screenmode.prefs`), then the default.

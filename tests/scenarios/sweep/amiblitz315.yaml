@@ -1,0 +1,13 @@
+# Phase 231 sweep scenario, generated from tests/scenarios/apps/amiblitz315.yaml
+# by `python3 -m rdd sweep gen` - edit the app scenario, not this file.
+name: sweep-amiblitz315
+app: {manifest: AmiBlitz3.15, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "<unnamed>", timeout: 60000}
+  - frames: 300
+  - snapshot: {name: startup, hide: [{xy: [112, 224], size: [260, 16], why: "the free memory"},
+                      {xy: [27, 39], size: [2, 15], why: "the blinking cursor"}],
+               ignore_tick: "the IDE has answered the last IntuiTick or not, also on 3.1"}
+  - menus
+  - quit

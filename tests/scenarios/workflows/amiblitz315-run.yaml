@@ -1,0 +1,29 @@
+# AmiBlitz 3.15: type a program, compile and run it from the menu and look at
+# what it draws; close its window, answer the console, run it again.
+name: workflow-amiblitz315-run
+app: {manifest: AmiBlitz3.15, writable: true}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "<unnamed>", timeout: 60000}
+  - frames: 300
+  - type: "; Lines\n\nFindScreen 0\nWindow 0,60,60,320,150,$140e,\"Curve\",1,2\n\nFor i=0 To 120 Step 10\n  WLine i,0,120,i,1+(i/10) MOD 3\nWLine 0,i,i,120,1+(i/10) MOD 3\n\b\bNext i\n\nRepeat\n  ev.l=WaitEvent\n\b\bUntil ev=$200\nEnd\n"
+  - frames: 200
+  - snapshot: {name: typed, hide: [{xy: [112, 224], size: [260, 16], why: "the free memory"},
+                      {xy: [27, 144], size: [2, 15], why: "the blinking cursor"}],
+               ignore_tick: "the IDE has answered the last IntuiTick or not, also on 3.1"}
+  - menu: "Compiler/Runtime Debugger"           # off: without the debugger's windows
+  - frames: 50
+  - menu: "Compiler/Compile & Run"
+  - wait_window: {title: "Curve", timeout: 120000}
+  - frames: 300
+  - snapshot: {name: ran, hide: [{xy: [112, 224], size: [260, 16], why: "the free memory"}], ignore_tick: "the IDE has answered the last IntuiTick or not, also on 3.1"}
+  - click: {window: "Curve", xy: [9, 5]}         # its close gadget
+  - frames: 200
+  - snapshot: {name: ended, hide: [{xy: [112, 224], size: [260, 16], why: "the free memory"}], ignore_tick: "the IDE has answered the last IntuiTick or not, also on 3.1"}
+  - type: "\n"
+  - frames: 200
+  - menu: "Compiler/Compile & Run"
+  - wait_window: {title: "Curve", timeout: 120000}
+  - frames: 300
+  - snapshot: {name: again, hide: [{xy: [112, 224], size: [260, 16], why: "the free memory"}], ignore_tick: "the IDE has answered the last IntuiTick or not, also on 3.1"}

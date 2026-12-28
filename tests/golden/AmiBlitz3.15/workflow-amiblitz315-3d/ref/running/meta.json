@@ -1,0 +1,34 @@
+{
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "hide": [
+  {
+   "size": [
+    190,
+    125
+   ],
+   "why": "the objects turn",
+   "xy": [
+    60,
+    30
+   ]
+  }
+ ],
+ "profile": "aga",
+ "refsys_checksum": "12158997f3366f30-1a7fb4e2b0ed",
+ "scenario": "workflow-amiblitz315-3d",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 5,
+  "height": 200,
+  "width": 320
+ },
+ "snapshot": "running",
+ "window": null
+}

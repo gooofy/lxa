@@ -1,0 +1,37 @@
+# AmiBlitz 3.15: open an example with the mouse (asl's file requester: three
+# drawers, a file, Load) and save it under a typed name.  The requester shows
+# dates of the app directory, so it is in no snapshot; the IDE shows the free
+# memory and its cursor blinks.
+name: workflow-amiblitz315
+app: {manifest: AmiBlitz3.15, writable: true}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "<unnamed>", timeout: 60000}
+  - frames: 300
+  - key: {rawkey: 0x18, qualifier: 128}         # Amiga-O: Open
+  - wait_window: {title: "Load source file", timeout: 30000}
+  - frames: 200
+  - click: {window: "Load source", xy: [60, 162]}       # Sourcecodes
+  - frames: 100
+  - click: {window: "Load source", xy: [60, 36]}        # Examples
+  - frames: 100
+  - click: {window: "Load source", xy: [60, 108]}       # Other examples
+  - frames: 100
+  - click: {window: "Load source", xy: [60, 63]}        # undo_paint_02.ab3
+  - frames: 50
+  - click: {gadget_id: 1, window: "Load source"}        # Load
+  - frames: 600
+  - snapshot: {name: opened, hide: [{xy: [112, 224], size: [260, 16], why: "the free memory"},
+                      {xy: [36, 39], size: [2, 15], why: "the blinking cursor"}],
+               ignore_tick: "the IDE has answered the last IntuiTick or not, also on 3.1"}
+  - key: {rawkey: 0x20, qualifier: 128}         # Amiga-A: Save As
+  - frames: 400
+  - key: {rawkey: 0x32, qualifier: 128}         # Amiga-X empties the field
+  - type: "lxatest.ab3\n"
+  - frames: 300
+  - snapshot: {name: saved, files: [{path: "Sourcecodes/Examples/Other examples/lxatest.ab3", hash_only: true}],
+               hide: [{xy: [112, 224], size: [260, 16], why: "the free memory"},
+                      {xy: [36, 39], size: [2, 15], why: "the blinking cursor"}],
+               ignore_tick: "the IDE has answered the last IntuiTick or not, also on 3.1"}
+  - quit

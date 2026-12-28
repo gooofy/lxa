@@ -3,17 +3,17 @@
 # coverage: what a rating was measured on (startup only, or a workflow).
 # Ratings: platinum > gold > silver > bronze > garbage; untested = no oracle/run.
 # Each divergence names the roadmap phase that owns it (231 = triage).
-generated: '2026-12-27'
+generated: '2026-12-28'
 lxa_version: 0.15.0
 ratings:
-  platinum: 13
+  platinum: 14
   gold: 8
   silver: 14
   bronze: 4
   garbage: 0
   untested: 1
 workflow_ratings:
-  platinum: 4
+  platinum: 5
   gold: 4
   silver: 6
   bronze: 3
@@ -60,7 +60,7 @@ apps:
       phase: 286
       owned: true
   AmiBlitz3:
-    name: AmiBlitz 3
+    name: AmiBlitz3
     version: 3.7.4
     rating: gold
     coverage: workflow
@@ -97,6 +97,83 @@ apps:
       phase: 286
       owned: true
     - signature: 'workflow-amiblitz3: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+  AmiBlitz3.15:
+    name: AmiBlitz3
+    version: '3.15'
+    rating: platinum
+    coverage: workflow
+    last_tested: 0.15.0
+    scenarios:
+      tests/scenarios/apps/amiblitz315.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          startup: identical
+        coverage: startup
+        rating: platinum
+      tests/scenarios/workflows/amiblitz315-3d.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          help: identical
+          running: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/amiblitz315-error.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          error: identical
+          line: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/amiblitz315-paint.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          drawn: identical
+          ended: identical
+          started: identical
+          undone: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/amiblitz315-run.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          again: identical
+          ended: identical
+          ran: identical
+          typed: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/amiblitz315.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          opened: identical
+          saved: identical
+        coverage: workflow
+        rating: platinum
+    divergences:
+    - signature: 'app-amiblitz315: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-amiblitz315-3d: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-amiblitz315-error: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-amiblitz315-paint: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-amiblitz315-run: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-amiblitz315: Text() strings missing in lxa'
       phase: 286
       owned: true
   AmigaBasic:

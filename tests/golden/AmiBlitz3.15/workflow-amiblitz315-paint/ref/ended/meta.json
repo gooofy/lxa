@@ -1,0 +1,35 @@
+{
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "hide": [
+  {
+   "size": [
+    260,
+    16
+   ],
+   "why": "the free memory",
+   "xy": [
+    112,
+    224
+   ]
+  }
+ ],
+ "ignore_tick": "the IDE has answered the last IntuiTick or not, also on 3.1",
+ "profile": "aga",
+ "refsys_checksum": "12158997f3366f30-1a7fb4e2b0ed",
+ "scenario": "workflow-amiblitz315-paint",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 2,
+  "height": 256,
+  "width": 640
+ },
+ "snapshot": "ended",
+ "window": null
+}

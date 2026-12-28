@@ -1,0 +1,445 @@
+{"text":"Copyright © 1985-1993 Commodore-Amiga, Inc. All Rights Reser","x":5,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Amiblitz3","x":4,"y":7}
+{"text":"Initiating AmiBlitz3 Environment...","x":89,"y":53}
+{"text":"Amiblitz3 V3.15.0 (27.11.2026) Build 3666","x":4,"y":7}
+{"text":"Preparing preprocessor ...","x":89,"y":53}
+{"text":"Building libmapping...","x":89,"y":53}
+{"text":"Starting IDE ...","x":89,"y":53}
+{"text":"Copyright © 1985-1993 Commodore-Amiga, Inc. All Rights Reser","x":5,"y":7}
+{"text":"Ram Disk","x":5,"y":34}
+{"text":"LXAREF","x":13,"y":69}
+{"text":"APPS","x":21,"y":104}
+{"text":"System","x":13,"y":139}
+{"text":"Copyright © 1985-1993 Commodore-Amiga, Inc. All Rights Reser","x":5,"y":7}
+{"text":"Source Browser","x":30,"y":7}
+{"text":"All","x":188,"y":63}
+{"text":";","x":120,"y":63}
+{"text":"Case","x":33,"y":63}
+{"text":"Reset","x":190,"y":46}
+{"text":" ","x":16,"y":46}
+{"text":"Source","x":14,"y":25}
+{"text":"Libs","x":78,"y":26}
+{"text":";","x":120,"y":63}
+{"text":"All","x":188,"y":63}
+{"text":" ","x":16,"y":46}
+{"text":" ","x":16,"y":76}
+{"text":"Copyright © 1985-1993 Commodore-Amiga, Inc. All Rights Reser","x":5,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Definition Browser","x":30,"y":7}
+{"text":"Parent","x":101,"y":55}
+{"text":"STRUCT","x":179,"y":41}
+{"text":"VAR","x":112,"y":41}
+{"text":"CONST","x":26,"y":41}
+{"text":"Reset","x":194,"y":24}
+{"text":" ","x":12,"y":24}
+{"text":"Compile the source to","x":30,"y":7}
+{"text":"CONST","x":26,"y":41}
+{"text":"VAR","x":112,"y":41}
+{"text":"STRUCT","x":179,"y":41}
+{"text":"Identifier","x":13,"y":67}
+{"text":"Value","x":155,"y":67}
+{"text":" ","x":12,"y":24}
+{"text":" ","x":12,"y":24}
+{"text":"Compile the source to","x":30,"y":7}
+{"text":"AmiBlitz3","x":30,"y":7}
+{"text":"AmiBlitz3 - PED V3.15.0","x":30,"y":7}
+{"text":"Line:        ","x":147,"y":198}
+{"text":"Column:    ","x":264,"y":198}
+{"text":"000001","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"CHIP 1,954kb | FAST 19,512kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":" ","x":16,"y":46}
+{"text":"Case","x":33,"y":63}
+{"text":";","x":120,"y":63}
+{"text":"All","x":188,"y":63}
+{"text":"<unnamed>","x":7,"y":198}
+{"text":"Line:        ","x":147,"y":198}
+{"text":"Column:    ","x":264,"y":198}
+{"text":"000001","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"CHIP 1,954kb | FAST 19,512kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"000001","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"<unnamed>","x":7,"y":198}
+{"text":"Line:        ","x":147,"y":198}
+{"text":"Column:    ","x":264,"y":198}
+{"text":"000001","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"CHIP 1,954kb | FAST 19,473kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"Updating Source Browser ...","x":0,"y":11}
+{"text":"<unnamed>","x":30,"y":7}
+{"text":"1","x":12,"y":28}
+{"text":"<unnamed>","x":7,"y":198}
+{"text":"Line:        ","x":147,"y":198}
+{"text":"Column:    ","x":264,"y":198}
+{"text":"000001","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"CHIP 1,954kb | FAST 19,475kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"1","x":12,"y":28}
+{"text":"<unnamed>","x":7,"y":198}
+{"text":"Line:        ","x":147,"y":198}
+{"text":"Column:    ","x":264,"y":198}
+{"text":"000001","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"CHIP 1,954kb | FAST 19,475kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"<unnamed>","x":30,"y":7}
+{"text":"Load source file","x":30,"y":7}
+{"text":"File","x":48,"y":221}
+{"text":"LXAREF:rddapp/AmiBlitz3.15","x":94,"y":205}
+{"text":"Drawer","x":32,"y":205}
+{"text":"Cancel","x":294,"y":239}
+{"text":"Parent","x":202,"y":239}
+{"text":"Volumes","x":106,"y":239}
+{"text":"Load","x":26,"y":239}
+{"text":"AmiBlitz3","x":12,"y":21}
+{"text":"383,360  11/27/26 5","x":172,"y":21}
+{"text":"AmiBlitz3.info","x":12,"y":30}
+{"text":"9,127  11/28/26 2","x":188,"y":30}
+{"text":"Contributions.info","x":12,"y":39}
+{"text":"2,984  10/19/26 9","x":188,"y":39}
+{"text":"Docs.info","x":12,"y":48}
+{"text":"2,592  04/01/25 9","x":188,"y":48}
+{"text":"README.md","x":12,"y":57}
+{"text":"1,975  11/05/25 1","x":188,"y":57}
+{"text":"README.md.info","x":12,"y":66}
+{"text":"2,568  04/01/25 9","x":188,"y":66}
+{"text":"Sourcecodes.info","x":12,"y":75}
+{"text":"2,635  04/01/25 9","x":188,"y":75}
+{"text":"System.info","x":12,"y":84}
+{"text":"3,172  06/01/26 1","x":188,"y":84}
+{"text":"Tools.info","x":12,"y":93}
+{"text":"3,064  10/07/25 1","x":188,"y":93}
+{"text":"BlitzLibs","x":12,"y":102}
+{"text":"Drawer  12/28/26 6","x":180,"y":102}
+{"text":"Catalogs","x":12,"y":111}
+{"text":"Drawer  12/28/26 6","x":180,"y":111}
+{"text":"Contributions","x":12,"y":120}
+{"text":"Drawer  12/28/26 6","x":180,"y":120}
+{"text":"Debug","x":12,"y":129}
+{"text":"Drawer  12/28/26 6","x":180,"y":129}
+{"text":"Docs","x":12,"y":138}
+{"text":"Drawer  12/28/26 6","x":180,"y":138}
+{"text":"Libs","x":12,"y":147}
+{"text":"Drawer  12/28/26 6","x":180,"y":147}
+{"text":"Locale","x":12,"y":156}
+{"text":"Drawer  12/28/26 6","x":180,"y":156}
+{"text":"Sourcecodes","x":12,"y":165}
+{"text":"Drawer  12/28/26 6","x":180,"y":165}
+{"text":"System","x":12,"y":174}
+{"text":"Drawer  12/28/26 7","x":180,"y":174}
+{"text":"Tools","x":12,"y":183}
+{"text":"Drawer  12/28/26 6","x":180,"y":183}
+{"text":"LXAREF:rddapp/AmiBlitz3.15/Sour","x":94,"y":205}
+{"text":"Drawer","x":32,"y":205}
+{"text":"AmiBlitz3","x":12,"y":21}
+{"text":"383,360  11/27/26 5","x":172,"y":21}
+{"text":"AmiBlitz3.info","x":12,"y":30}
+{"text":"9,127  11/28/26 2","x":188,"y":30}
+{"text":"Contributions.info","x":12,"y":39}
+{"text":"2,984  10/19/26 9","x":188,"y":39}
+{"text":"Docs.info","x":12,"y":48}
+{"text":"2,592  04/01/25 9","x":188,"y":48}
+{"text":"README.md","x":12,"y":57}
+{"text":"1,975  11/05/25 1","x":188,"y":57}
+{"text":"README.md.info","x":12,"y":66}
+{"text":"2,568  04/01/25 9","x":188,"y":66}
+{"text":"Sourcecodes.info","x":12,"y":75}
+{"text":"2,635  04/01/25 9","x":188,"y":75}
+{"text":"System.info","x":12,"y":84}
+{"text":"3,172  06/01/26 1","x":188,"y":84}
+{"text":"Tools.info","x":12,"y":93}
+{"text":"3,064  10/07/25 1","x":188,"y":93}
+{"text":"BlitzLibs","x":12,"y":102}
+{"text":"Drawer  12/28/26 6","x":180,"y":102}
+{"text":"Catalogs","x":12,"y":111}
+{"text":"Drawer  12/28/26 6","x":180,"y":111}
+{"text":"Contributions","x":12,"y":120}
+{"text":"Drawer  12/28/26 6","x":180,"y":120}
+{"text":"Debug","x":12,"y":129}
+{"text":"Drawer  12/28/26 6","x":180,"y":129}
+{"text":"Docs","x":12,"y":138}
+{"text":"Drawer  12/28/26 6","x":180,"y":138}
+{"text":"Libs","x":12,"y":147}
+{"text":"Drawer  12/28/26 6","x":180,"y":147}
+{"text":"Locale","x":12,"y":156}
+{"text":"Drawer  12/28/26 6","x":180,"y":156}
+{"text":"Sourcecodes","x":12,"y":165}
+{"text":"Drawer  12/28/26 6","x":180,"y":165}
+{"text":"System","x":12,"y":174}
+{"text":"Drawer  12/28/26 7","x":180,"y":174}
+{"text":"Tools","x":12,"y":183}
+{"text":"Drawer  12/28/26 6","x":180,"y":183}
+{"text":"Bin","x":12,"y":21}
+{"text":"Drawer  12/28/26 6:24 PM","x":108,"y":21}
+{"text":"Data","x":12,"y":30}
+{"text":"Drawer  12/28/26 6:24 PM","x":108,"y":30}
+{"text":"Examples","x":12,"y":39}
+{"text":"Drawer  12/28/26 6:24 PM","x":108,"y":39}
+{"text":"Includes","x":12,"y":48}
+{"text":"Drawer  12/28/26 6:24 PM","x":108,"y":48}
+{"text":"Templates","x":12,"y":57}
+{"text":"Drawer  12/28/26 6:24 PM","x":108,"y":57}
+{"text":"LXAREF:rddapp/AmiBlitz3.15/Sour","x":94,"y":205}
+{"text":"Drawer","x":32,"y":205}
+{"text":"Bin","x":12,"y":21}
+{"text":"Drawer  12/28/26 6:24 PM","x":108,"y":21}
+{"text":"Data","x":12,"y":30}
+{"text":"Drawer  12/28/26 6:24 PM","x":108,"y":30}
+{"text":"Examples","x":12,"y":39}
+{"text":"Drawer  12/28/26 6:24 PM","x":108,"y":39}
+{"text":"Includes","x":12,"y":48}
+{"text":"Drawer  12/28/26 6:24 PM","x":108,"y":48}
+{"text":"Templates","x":12,"y":57}
+{"text":"Drawer  12/28/26 6:24 PM","x":108,"y":57}
+{"text":"3d.ab3","x":12,"y":21}
+{"text":"17,661","x":276,"y":21}
+{"text":"fractals.ab3","x":12,"y":30}
+{"text":"14,322","x":276,"y":30}
+{"text":"fractals_flight.ab3","x":12,"y":39}
+{"text":"20,311","x":276,"y":39}
+{"text":"Voxelspace_Comanche_AGA.ab3","x":12,"y":48}
+{"text":"11,022","x":276,"y":48}
+{"text":"Voxelspace_Comanche_Chunky.ab3","x":12,"y":57}
+{"text":"11,879","x":276,"y":57}
+{"text":"Blitzlib examples","x":12,"y":66}
+{"text":"Drawer","x":276,"y":66}
+{"text":"Blitzmode examples","x":12,"y":75}
+{"text":"Drawer","x":276,"y":75}
+{"text":"Classic examples","x":12,"y":84}
+{"text":"Drawer","x":276,"y":84}
+{"text":"Includes examples","x":12,"y":93}
+{"text":"Drawer","x":276,"y":93}
+{"text":"OS library examples","x":12,"y":102}
+{"text":"Drawer","x":276,"y":102}
+{"text":"Other examples","x":12,"y":111}
+{"text":"Drawer","x":276,"y":111}
+{"text":"LXAREF:rddapp/AmiBlitz3.15/Sour","x":94,"y":205}
+{"text":"Drawer","x":32,"y":205}
+{"text":"3d.ab3","x":12,"y":21}
+{"text":"17,661","x":276,"y":21}
+{"text":"fractals.ab3","x":12,"y":30}
+{"text":"14,322","x":276,"y":30}
+{"text":"fractals_flight.ab3","x":12,"y":39}
+{"text":"20,311","x":276,"y":39}
+{"text":"Voxelspace_Comanche_AGA.ab3","x":12,"y":48}
+{"text":"11,022","x":276,"y":48}
+{"text":"Voxelspace_Comanche_Chunky.ab3","x":12,"y":57}
+{"text":"11,879","x":276,"y":57}
+{"text":"Blitzlib examples","x":12,"y":66}
+{"text":"Drawer","x":276,"y":66}
+{"text":"Blitzmode examples","x":12,"y":75}
+{"text":"Drawer","x":276,"y":75}
+{"text":"Classic examples","x":12,"y":84}
+{"text":"Drawer","x":276,"y":84}
+{"text":"Includes examples","x":12,"y":93}
+{"text":"Drawer","x":276,"y":93}
+{"text":"OS library examples","x":12,"y":102}
+{"text":"Drawer","x":276,"y":102}
+{"text":"Other examples","x":12,"y":111}
+{"text":"Drawer","x":276,"y":111}
+{"text":"Escape_Sequences.ab3","x":12,"y":21}
+{"text":"1,984  03/21/25","x":204,"y":21}
+{"text":"GL.ab3","x":12,"y":30}
+{"text":"61,835  02/28/24","x":196,"y":30}
+{"text":"IFF_Parser.ab3","x":12,"y":39}
+{"text":"4,323  09/13/22","x":204,"y":39}
+{"text":"LibraryTest.ab3","x":12,"y":48}
+{"text":"3,921  09/13/22","x":204,"y":48}
+{"text":"undo_paint_01.ab3","x":12,"y":57}
+{"text":"4,062  09/13/22","x":204,"y":57}
+{"text":"undo_paint_02.ab3","x":12,"y":66}
+{"text":"6,187  09/13/22","x":204,"y":66}
+{"text":"bench_gfxbus_speed","x":12,"y":75}
+{"text":"Drawer  12/28/26","x":196,"y":75}
+{"text":"compiler functions","x":12,"y":84}
+{"text":"Drawer  12/28/26","x":196,"y":84}
+{"text":"simple_3D_Tutorial","x":12,"y":93}
+{"text":"Drawer  12/28/26","x":196,"y":93}
+{"text":"undo_paint_02.ab3","x":94,"y":221}
+{"text":"File","x":48,"y":221}
+{"text":"Escape_Sequences.ab3","x":12,"y":21}
+{"text":"1,984  03/21/25","x":204,"y":21}
+{"text":"GL.ab3","x":12,"y":30}
+{"text":"61,835  02/28/24","x":196,"y":30}
+{"text":"IFF_Parser.ab3","x":12,"y":39}
+{"text":"4,323  09/13/22","x":204,"y":39}
+{"text":"LibraryTest.ab3","x":12,"y":48}
+{"text":"3,921  09/13/22","x":204,"y":48}
+{"text":"undo_paint_01.ab3","x":12,"y":57}
+{"text":"4,062  09/13/22","x":204,"y":57}
+{"text":"undo_paint_02.ab3","x":12,"y":66}
+{"text":"6,187  09/13/22","x":204,"y":66}
+{"text":"bench_gfxbus_speed","x":12,"y":75}
+{"text":"Drawer  12/28/26","x":196,"y":75}
+{"text":"compiler functions","x":12,"y":84}
+{"text":"Drawer  12/28/26","x":196,"y":84}
+{"text":"simple_3D_Tutorial","x":12,"y":93}
+{"text":"Drawer  12/28/26","x":196,"y":93}
+{"text":"undo_paint_02.ab3","x":94,"y":221}
+{"text":"undo_paint_02.ab3","x":94,"y":221}
+{"text":"Load","x":26,"y":239}
+{"text":"Load","x":26,"y":239}
+{"text":"<unnamed>","x":30,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"<unnamed>","x":30,"y":7}
+{"text":"<unnamed>","x":7,"y":198}
+{"text":"Line:        ","x":147,"y":198}
+{"text":"Column:    ","x":264,"y":198}
+{"text":"000001","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"CHIP 1,954kb | FAST 19,514kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"000001","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"Loading file LXAREF:rddapp/AmiBlitz3.15/Sourcecodes/Examples","x":0,"y":11}
+{"text":"u","x":16,"y":46}
+{"text":"n","x":24,"y":46}
+{"text":"d","x":32,"y":46}
+{"text":" ","x":40,"y":46}
+{"text":"Case","x":33,"y":63}
+{"text":";","x":120,"y":63}
+{"text":"All","x":188,"y":63}
+{"text":"undo_paint_02.ab3 (LXAREF:rddapp/AmiBl","x":30,"y":7}
+{"text":"115","x":3,"y":28}
+{"text":"          undo_Start {*undo,","x":32,"y":28}
+{"text":"#SID_DRAW","x":284,"y":28}
+{"text":"116","x":3,"y":43}
+{"text":"          draw_line {","x":32,"y":43}
+{"text":"!event_mx","x":221,"y":43}
+{"text":",","x":302,"y":43}
+{"text":"!event","x":311,"y":43}
+{"text":"117","x":3,"y":58}
+{"text":"          mx.l = ","x":32,"y":58}
+{"text":"!event_mx","x":185,"y":58}
+{"text":"118","x":3,"y":73}
+{"text":"          my.l = ","x":32,"y":73}
+{"text":"!event_my","x":185,"y":73}
+{"text":"119","x":3,"y":88}
+{"text":"          mousedraw = ","x":32,"y":88}
+{"text":"True","x":230,"y":88}
+{"text":"120","x":3,"y":103}
+{"text":"        ","x":32,"y":103}
+{"text":"End","x":104,"y":103}
+{"text":" ","x":131,"y":103}
+{"text":"If","x":140,"y":103}
+{"text":"121","x":3,"y":118}
+{"text":"122","x":3,"y":133}
+{"text":"        ","x":32,"y":133}
+{"text":"If","x":104,"y":133}
+{"text":" (","x":122,"y":133}
+{"text":"!event_my","x":140,"y":133}
+{"text":">","x":221,"y":133}
+{"text":"WTopOff","x":230,"y":133}
+{"text":") ","x":293,"y":133}
+{"text":"AND","x":311,"y":133}
+{"text":" (","x":338,"y":133}
+{"text":"!","x":356,"y":133}
+{"text":"123","x":3,"y":148}
+{"text":"          acpen.l = (","x":32,"y":148}
+{"text":"!event_mx","x":221,"y":148}
+{"text":"-100-","x":302,"y":148}
+{"text":"WL","x":347,"y":148}
+{"text":"124","x":3,"y":163}
+{"text":"          ","x":32,"y":163}
+{"text":"If","x":122,"y":163}
+{"text":" acpen<0 ","x":140,"y":163}
+{"text":"Then","x":221,"y":163}
+{"text":" acpen=0","x":257,"y":163}
+{"text":"125","x":3,"y":178}
+{"text":"          ","x":32,"y":178}
+{"text":"If","x":122,"y":178}
+{"text":" acpen>=","x":140,"y":178}
+{"text":"#MAXPENS","x":212,"y":178}
+{"text":" ","x":284,"y":178}
+{"text":"Then","x":293,"y":178}
+{"text":" acp","x":329,"y":178}
+{"text":"000115","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"undo_paint","x":7,"y":198}
+{"text":"Line:        ","x":147,"y":198}
+{"text":"Column:    ","x":264,"y":198}
+{"text":"000115","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"CHIP 1,954kb | FAST 19,062kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"Updating Source Browser ...","x":0,"y":11}
+{"text":"115","x":3,"y":28}
+{"text":"          undo_Start {*undo,","x":32,"y":28}
+{"text":"#SID_DRAW","x":284,"y":28}
+{"text":"116","x":3,"y":43}
+{"text":"          draw_line {","x":32,"y":43}
+{"text":"!event_mx","x":221,"y":43}
+{"text":",","x":302,"y":43}
+{"text":"!event","x":311,"y":43}
+{"text":"117","x":3,"y":58}
+{"text":"          mx.l = ","x":32,"y":58}
+{"text":"!event_mx","x":185,"y":58}
+{"text":"118","x":3,"y":73}
+{"text":"          my.l = ","x":32,"y":73}
+{"text":"!event_my","x":185,"y":73}
+{"text":"119","x":3,"y":88}
+{"text":"          mousedraw = ","x":32,"y":88}
+{"text":"True","x":230,"y":88}
+{"text":"120","x":3,"y":103}
+{"text":"        ","x":32,"y":103}
+{"text":"End","x":104,"y":103}
+{"text":" ","x":131,"y":103}
+{"text":"If","x":140,"y":103}
+{"text":"121","x":3,"y":118}
+{"text":"122","x":3,"y":133}
+{"text":"        ","x":32,"y":133}
+{"text":"If","x":104,"y":133}
+{"text":" (","x":122,"y":133}
+{"text":"!event_my","x":140,"y":133}
+{"text":">","x":221,"y":133}
+{"text":"WTopOff","x":230,"y":133}
+{"text":") ","x":293,"y":133}
+{"text":"AND","x":311,"y":133}
+{"text":" (","x":338,"y":133}
+{"text":"!","x":356,"y":133}
+{"text":"123","x":3,"y":148}
+{"text":"          acpen.l = (","x":32,"y":148}
+{"text":"!event_mx","x":221,"y":148}
+{"text":"-100-","x":302,"y":148}
+{"text":"WL","x":347,"y":148}
+{"text":"124","x":3,"y":163}
+{"text":"          ","x":32,"y":163}
+{"text":"If","x":122,"y":163}
+{"text":" acpen<0 ","x":140,"y":163}
+{"text":"Then","x":221,"y":163}
+{"text":" acpen=0","x":257,"y":163}
+{"text":"125","x":3,"y":178}
+{"text":"          ","x":32,"y":178}
+{"text":"If","x":122,"y":178}
+{"text":" acpen>=","x":140,"y":178}
+{"text":"#MAXPENS","x":212,"y":178}
+{"text":" ","x":284,"y":178}
+{"text":"Then","x":293,"y":178}
+{"text":" acp","x":329,"y":178}
+{"text":"000115","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"000115","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}

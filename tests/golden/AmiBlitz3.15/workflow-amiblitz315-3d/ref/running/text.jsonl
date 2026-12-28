@@ -1,0 +1,2668 @@
+{"text":"Copyright © 1985-1993 Commodore-Amiga, Inc. All Rights Reser","x":5,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Amiblitz3","x":4,"y":7}
+{"text":"Initiating AmiBlitz3 Environment...","x":89,"y":53}
+{"text":"Amiblitz3 V3.15.0 (27.11.2026) Build 3666","x":4,"y":7}
+{"text":"Preparing preprocessor ...","x":89,"y":53}
+{"text":"Building libmapping...","x":89,"y":53}
+{"text":"Starting IDE ...","x":89,"y":53}
+{"text":"Copyright © 1985-1993 Commodore-Amiga, Inc. All Rights Reser","x":5,"y":7}
+{"text":"Ram Disk","x":5,"y":34}
+{"text":"LXAREF","x":13,"y":69}
+{"text":"APPS","x":21,"y":104}
+{"text":"System","x":13,"y":139}
+{"text":"Copyright © 1985-1993 Commodore-Amiga, Inc. All Rights Reser","x":5,"y":7}
+{"text":"Source Browser","x":30,"y":7}
+{"text":"All","x":188,"y":63}
+{"text":";","x":120,"y":63}
+{"text":"Case","x":33,"y":63}
+{"text":"Reset","x":190,"y":46}
+{"text":" ","x":16,"y":46}
+{"text":"Source","x":14,"y":25}
+{"text":"Libs","x":78,"y":26}
+{"text":";","x":120,"y":63}
+{"text":"All","x":188,"y":63}
+{"text":" ","x":16,"y":46}
+{"text":" ","x":16,"y":76}
+{"text":"Copyright © 1985-1993 Commodore-Amiga, Inc. All Rights Reser","x":5,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Definition Browser","x":30,"y":7}
+{"text":"Parent","x":101,"y":55}
+{"text":"STRUCT","x":179,"y":41}
+{"text":"VAR","x":112,"y":41}
+{"text":"CONST","x":26,"y":41}
+{"text":"Reset","x":194,"y":24}
+{"text":" ","x":12,"y":24}
+{"text":"Compile the source to","x":30,"y":7}
+{"text":"CONST","x":26,"y":41}
+{"text":"VAR","x":112,"y":41}
+{"text":"STRUCT","x":179,"y":41}
+{"text":"Identifier","x":13,"y":67}
+{"text":"Value","x":155,"y":67}
+{"text":" ","x":12,"y":24}
+{"text":" ","x":12,"y":24}
+{"text":"Compile the source to","x":30,"y":7}
+{"text":"AmiBlitz3","x":30,"y":7}
+{"text":"AmiBlitz3 - PED V3.15.0","x":30,"y":7}
+{"text":"Line:        ","x":147,"y":198}
+{"text":"Column:    ","x":264,"y":198}
+{"text":"000001","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"CHIP 1,954kb | FAST 19,512kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":" ","x":16,"y":46}
+{"text":"Case","x":33,"y":63}
+{"text":";","x":120,"y":63}
+{"text":"All","x":188,"y":63}
+{"text":"<unnamed>","x":7,"y":198}
+{"text":"Line:        ","x":147,"y":198}
+{"text":"Column:    ","x":264,"y":198}
+{"text":"000001","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"CHIP 1,954kb | FAST 19,512kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"000001","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"<unnamed>","x":7,"y":198}
+{"text":"Line:        ","x":147,"y":198}
+{"text":"Column:    ","x":264,"y":198}
+{"text":"000001","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"CHIP 1,954kb | FAST 19,473kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"Updating Source Browser ...","x":0,"y":11}
+{"text":"<unnamed>","x":30,"y":7}
+{"text":"1","x":12,"y":28}
+{"text":"<unnamed>","x":7,"y":198}
+{"text":"Line:        ","x":147,"y":198}
+{"text":"Column:    ","x":264,"y":198}
+{"text":"000001","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"CHIP 1,954kb | FAST 19,475kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"1","x":12,"y":28}
+{"text":"<unnamed>","x":7,"y":198}
+{"text":"Line:        ","x":147,"y":198}
+{"text":"Column:    ","x":264,"y":198}
+{"text":"000001","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"CHIP 1,954kb | FAST 19,475kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"<unnamed>","x":30,"y":7}
+{"text":"Load source file","x":30,"y":7}
+{"text":"File","x":48,"y":221}
+{"text":"LXAREF:rddapp/AmiBlitz3.15","x":94,"y":205}
+{"text":"Drawer","x":32,"y":205}
+{"text":"Cancel","x":294,"y":239}
+{"text":"Parent","x":202,"y":239}
+{"text":"Volumes","x":106,"y":239}
+{"text":"Load","x":26,"y":239}
+{"text":"AmiBlitz3","x":12,"y":21}
+{"text":"383,360  11/27/26 5","x":172,"y":21}
+{"text":"AmiBlitz3.info","x":12,"y":30}
+{"text":"9,127  11/28/26 2","x":188,"y":30}
+{"text":"Contributions.info","x":12,"y":39}
+{"text":"2,984  10/19/26 9","x":188,"y":39}
+{"text":"Docs.info","x":12,"y":48}
+{"text":"2,592  04/01/25 9","x":188,"y":48}
+{"text":"README.md","x":12,"y":57}
+{"text":"1,975  11/05/25 1","x":188,"y":57}
+{"text":"README.md.info","x":12,"y":66}
+{"text":"2,568  04/01/25 9","x":188,"y":66}
+{"text":"Sourcecodes.info","x":12,"y":75}
+{"text":"2,635  04/01/25 9","x":188,"y":75}
+{"text":"System.info","x":12,"y":84}
+{"text":"3,172  06/01/26 1","x":188,"y":84}
+{"text":"Tools.info","x":12,"y":93}
+{"text":"3,064  10/07/25 1","x":188,"y":93}
+{"text":"BlitzLibs","x":12,"y":102}
+{"text":"Drawer  12/28/26 6","x":180,"y":102}
+{"text":"Catalogs","x":12,"y":111}
+{"text":"Drawer  12/28/26 6","x":180,"y":111}
+{"text":"Contributions","x":12,"y":120}
+{"text":"Drawer  12/28/26 6","x":180,"y":120}
+{"text":"Debug","x":12,"y":129}
+{"text":"Drawer  12/28/26 6","x":180,"y":129}
+{"text":"Docs","x":12,"y":138}
+{"text":"Drawer  12/28/26 6","x":180,"y":138}
+{"text":"Libs","x":12,"y":147}
+{"text":"Drawer  12/28/26 6","x":180,"y":147}
+{"text":"Locale","x":12,"y":156}
+{"text":"Drawer  12/28/26 6","x":180,"y":156}
+{"text":"Sourcecodes","x":12,"y":165}
+{"text":"Drawer  12/28/26 6","x":180,"y":165}
+{"text":"System","x":12,"y":174}
+{"text":"Drawer  12/28/26 7","x":180,"y":174}
+{"text":"Tools","x":12,"y":183}
+{"text":"Drawer  12/28/26 6","x":180,"y":183}
+{"text":"S","x":94,"y":221}
+{"text":"So","x":94,"y":221}
+{"text":"Sou","x":94,"y":221}
+{"text":"Sour","x":94,"y":221}
+{"text":"Sourc","x":94,"y":221}
+{"text":"Source","x":94,"y":221}
+{"text":"Sourcec","x":94,"y":221}
+{"text":"Sourceco","x":94,"y":221}
+{"text":"Sourcecod","x":94,"y":221}
+{"text":"Sourcecode","x":94,"y":221}
+{"text":"Sourcecodes","x":94,"y":221}
+{"text":"Sourcecodes/","x":94,"y":221}
+{"text":"Sourcecodes/E","x":94,"y":221}
+{"text":"Sourcecodes/Ex","x":94,"y":221}
+{"text":"Sourcecodes/Exa","x":94,"y":221}
+{"text":"Sourcecodes/Exam","x":94,"y":221}
+{"text":"Sourcecodes/Examp","x":94,"y":221}
+{"text":"Sourcecodes/Exampl","x":94,"y":221}
+{"text":"Sourcecodes/Example","x":94,"y":221}
+{"text":"Sourcecodes/Examples","x":94,"y":221}
+{"text":"Sourcecodes/Examples/","x":94,"y":221}
+{"text":"Sourcecodes/Examples/I","x":94,"y":221}
+{"text":"Sourcecodes/Examples/In","x":94,"y":221}
+{"text":"Sourcecodes/Examples/Inc","x":94,"y":221}
+{"text":"Sourcecodes/Examples/Incl","x":94,"y":221}
+{"text":"Sourcecodes/Examples/Inclu","x":94,"y":221}
+{"text":"Sourcecodes/Examples/Includ","x":94,"y":221}
+{"text":"Sourcecodes/Examples/Include","x":94,"y":221}
+{"text":"Sourcecodes/Examples/Includes","x":94,"y":221}
+{"text":"Sourcecodes/Examples/Includes ","x":94,"y":221}
+{"text":"ourcecodes/Examples/Includes e","x":94,"y":221}
+{"text":"urcecodes/Examples/Includes ex","x":94,"y":221}
+{"text":"rcecodes/Examples/Includes exa","x":94,"y":221}
+{"text":"cecodes/Examples/Includes exam","x":94,"y":221}
+{"text":"ecodes/Examples/Includes examp","x":94,"y":221}
+{"text":"codes/Examples/Includes exampl","x":94,"y":221}
+{"text":"odes/Examples/Includes example","x":94,"y":221}
+{"text":"des/Examples/Includes examples","x":94,"y":221}
+{"text":"es/Examples/Includes examples/","x":94,"y":221}
+{"text":"s/Examples/Includes examples/g","x":94,"y":221}
+{"text":"/Examples/Includes examples/go","x":94,"y":221}
+{"text":"Examples/Includes examples/gor","x":94,"y":221}
+{"text":"xamples/Includes examples/gorn","x":94,"y":221}
+{"text":"amples/Includes examples/gorny","x":94,"y":221}
+{"text":"mples/Includes examples/gorny/","x":94,"y":221}
+{"text":"ples/Includes examples/gorny/3","x":94,"y":221}
+{"text":"les/Includes examples/gorny/3d","x":94,"y":221}
+{"text":"es/Includes examples/gorny/3d_","x":94,"y":221}
+{"text":"s/Includes examples/gorny/3d_d","x":94,"y":221}
+{"text":"/Includes examples/gorny/3d_de","x":94,"y":221}
+{"text":"Includes examples/gorny/3d_dem","x":94,"y":221}
+{"text":"ncludes examples/gorny/3d_demo","x":94,"y":221}
+{"text":"cludes examples/gorny/3d_demo1","x":94,"y":221}
+{"text":"ludes examples/gorny/3d_demo1.","x":94,"y":221}
+{"text":"udes examples/gorny/3d_demo1.a","x":94,"y":221}
+{"text":"des examples/gorny/3d_demo1.ab","x":94,"y":221}
+{"text":"es examples/gorny/3d_demo1.ab3","x":94,"y":221}
+{"text":"es examples/gorny/3d_demo1.ab3","x":94,"y":221}
+{"text":"es examples/gorny/3d_demo1.ab3","x":94,"y":221}
+{"text":"LXAREF:rddapp/AmiBlitz3.15/Sour","x":94,"y":205}
+{"text":"Drawer","x":32,"y":205}
+{"text":"3d_demo1.ab3","x":94,"y":221}
+{"text":"File","x":48,"y":221}
+{"text":"3d_demo1.ab3","x":94,"y":221}
+{"text":"3d_demo.ab3","x":12,"y":21}
+{"text":"3,586  02/26/24 11:","x":172,"y":21}
+{"text":"3d_demo1.ab3","x":12,"y":30}
+{"text":"6,938  02/26/24 11:","x":172,"y":30}
+{"text":"3d_demo2.ab3","x":12,"y":39}
+{"text":"7,116  02/26/24 9:5","x":172,"y":39}
+{"text":"background.iff","x":12,"y":48}
+{"text":"18,474  11/15/19 6:5","x":164,"y":48}
+{"text":"cube.plg","x":12,"y":57}
+{"text":"590  11/15/19 6:5","x":188,"y":57}
+{"text":"ground.plg","x":12,"y":66}
+{"text":"130  11/15/19 6:5","x":188,"y":66}
+{"text":"lettera.plg","x":12,"y":75}
+{"text":"186  11/15/19 6:5","x":188,"y":75}
+{"text":"lettert.plg","x":12,"y":84}
+{"text":"773  11/15/19 6:5","x":188,"y":84}
+{"text":"pyramid.plg","x":12,"y":93}
+{"text":"944  11/15/19 6:5","x":188,"y":93}
+{"text":"tall_pyramid.plg","x":12,"y":102}
+{"text":"375  11/15/19 6:5","x":188,"y":102}
+{"text":"3d_demo1.ab3","x":94,"y":221}
+{"text":"3d_demo1.ab3","x":94,"y":221}
+{"text":"<unnamed>","x":30,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"<unnamed>","x":30,"y":7}
+{"text":"<unnamed>","x":7,"y":198}
+{"text":"Line:        ","x":147,"y":198}
+{"text":"Column:    ","x":264,"y":198}
+{"text":"000001","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"CHIP 1,954kb | FAST 19,514kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"000001","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"Loading file LXAREF:rddapp/AmiBlitz3.15/Sourcecodes/Examples","x":0,"y":11}
+{"text":" ","x":16,"y":46}
+{"text":"Case","x":33,"y":63}
+{"text":";","x":120,"y":63}
+{"text":"All","x":188,"y":63}
+{"text":"3d_demo1.ab3 (LXAREF:rddapp/AmiBlitz3.","x":30,"y":7}
+{"text":"16","x":12,"y":28}
+{"text":"INCLUDE","x":32,"y":28}
+{"text":" ","x":95,"y":28}
+{"text":"\"gorny.include.ab3\"","x":104,"y":28}
+{"text":"17","x":12,"y":43}
+{"text":"18","x":12,"y":58}
+{"text":"LoadFont","x":32,"y":58}
+{"text":" 0,","x":104,"y":58}
+{"text":"\"topaz.font\"","x":131,"y":58}
+{"text":",8       ","x":239,"y":58}
+{"text":";IT A","x":320,"y":58}
+{"text":"19","x":12,"y":73}
+{"text":"20","x":12,"y":88}
+{"text":"PLGLoadObject","x":32,"y":88}
+{"text":"{","x":149,"y":88}
+{"text":"\"pyramid.plg\"","x":158,"y":88}
+{"text":",1}    ","x":275,"y":88}
+{"text":";LO","x":338,"y":88}
+{"text":"21","x":12,"y":103}
+{"text":"PositionObject","x":32,"y":103}
+{"text":"{110,70,750}        ","x":158,"y":103}
+{"text":";..","x":338,"y":103}
+{"text":"22","x":12,"y":118}
+{"text":"23","x":12,"y":133}
+{"text":"PLGLoadObject","x":32,"y":133}
+{"text":"{","x":149,"y":133}
+{"text":"\"cube.plg\"","x":158,"y":133}
+{"text":",1}       ","x":248,"y":133}
+{"text":"; .","x":338,"y":133}
+{"text":"24","x":12,"y":148}
+{"text":"PositionObject","x":32,"y":148}
+{"text":"{-150,-100,750}     ","x":158,"y":148}
+{"text":";","x":338,"y":148}
+{"text":"25","x":12,"y":163}
+{"text":"26","x":12,"y":178}
+{"text":"PLGLoadObject","x":32,"y":178}
+{"text":"{","x":149,"y":178}
+{"text":"\"LetterA.plg\"","x":158,"y":178}
+{"text":",1}    ","x":275,"y":178}
+{"text":";  ","x":338,"y":178}
+{"text":"000016","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"3d_demo1.a","x":7,"y":198}
+{"text":"Line:        ","x":147,"y":198}
+{"text":"Column:    ","x":264,"y":198}
+{"text":"000016","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"CHIP 1,954kb | FAST 19,473kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"Updating Source Browser ...","x":0,"y":11}
+{"text":"16","x":12,"y":28}
+{"text":"INCLUDE","x":32,"y":28}
+{"text":" ","x":95,"y":28}
+{"text":"\"gorny.include.ab3\"","x":104,"y":28}
+{"text":"17","x":12,"y":43}
+{"text":"18","x":12,"y":58}
+{"text":"LoadFont","x":32,"y":58}
+{"text":" 0,","x":104,"y":58}
+{"text":"\"topaz.font\"","x":131,"y":58}
+{"text":",8       ","x":239,"y":58}
+{"text":";IT A","x":320,"y":58}
+{"text":"19","x":12,"y":73}
+{"text":"20","x":12,"y":88}
+{"text":"PLGLoadObject","x":32,"y":88}
+{"text":"{","x":149,"y":88}
+{"text":"\"pyramid.plg\"","x":158,"y":88}
+{"text":",1}    ","x":275,"y":88}
+{"text":";LO","x":338,"y":88}
+{"text":"21","x":12,"y":103}
+{"text":"PositionObject","x":32,"y":103}
+{"text":"{110,70,750}        ","x":158,"y":103}
+{"text":";..","x":338,"y":103}
+{"text":"22","x":12,"y":118}
+{"text":"23","x":12,"y":133}
+{"text":"PLGLoadObject","x":32,"y":133}
+{"text":"{","x":149,"y":133}
+{"text":"\"cube.plg\"","x":158,"y":133}
+{"text":",1}       ","x":248,"y":133}
+{"text":"; .","x":338,"y":133}
+{"text":"24","x":12,"y":148}
+{"text":"PositionObject","x":32,"y":148}
+{"text":"{-150,-100,750}     ","x":158,"y":148}
+{"text":";","x":338,"y":148}
+{"text":"25","x":12,"y":163}
+{"text":"26","x":12,"y":178}
+{"text":"PLGLoadObject","x":32,"y":178}
+{"text":"{","x":149,"y":178}
+{"text":"\"LetterA.plg\"","x":158,"y":178}
+{"text":",1}    ","x":275,"y":178}
+{"text":";  ","x":338,"y":178}
+{"text":"000016","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"000016","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"Project","x":7,"y":7}
+{"text":"Source File","x":79,"y":7}
+{"text":"Edit","x":183,"y":7}
+{"text":"Navigation","x":231,"y":7}
+{"text":"Compiler","x":327,"y":7}
+{"text":"Help","x":407,"y":7}
+{"text":"Compile & Run","x":9,"y":9}
+{"text":"#","x":239,"y":9}
+{"text":"Save & Compile & Run","x":9,"y":18}
+{"text":"B","x":239,"y":18}
+{"text":"Run","x":9,"y":27}
+{"text":"Create Executable...","x":9,"y":36}
+{"text":"E","x":239,"y":36}
+{"text":"Save & Create Executable","x":9,"y":45}
+{"text":"T","x":239,"y":45}
+{"text":"Create Release Executable","x":9,"y":54}
+{"text":"Create Resident...","x":9,"y":63}
+{"text":"Set CLI Arguments","x":9,"y":78}
+{"text":"Reload Userlibs","x":9,"y":87}
+{"text":"\\","x":239,"y":87}
+{"text":"Compiler Settings","x":9,"y":102}
+{"text":"Runtime Debugger","x":24,"y":111}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"000016","x":201,"y":198}
+{"text":"001","x":336,"y":198}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"Project","x":7,"y":7}
+{"text":"Source File","x":79,"y":7}
+{"text":"Edit","x":183,"y":7}
+{"text":"Navigation","x":231,"y":7}
+{"text":"Compiler","x":327,"y":7}
+{"text":"Help","x":407,"y":7}
+{"text":"Compile & Run","x":9,"y":9}
+{"text":"#","x":239,"y":9}
+{"text":"Save & Compile & Run","x":9,"y":18}
+{"text":"B","x":239,"y":18}
+{"text":"Run","x":9,"y":27}
+{"text":"Create Executable...","x":9,"y":36}
+{"text":"E","x":239,"y":36}
+{"text":"Save & Create Executable","x":9,"y":45}
+{"text":"T","x":239,"y":45}
+{"text":"Create Release Executable","x":9,"y":54}
+{"text":"Create Resident...","x":9,"y":63}
+{"text":"Set CLI Arguments","x":9,"y":78}
+{"text":"Reload Userlibs","x":9,"y":87}
+{"text":"\\","x":239,"y":87}
+{"text":"Compiler Settings","x":9,"y":102}
+{"text":"Runtime Debugger","x":24,"y":111}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Compiling...","x":0,"y":11}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"3d_demo1.ab3 (LXAREF:rddapp/AmiBlitz3.","x":30,"y":7}
+{"text":"Compiling...","x":4,"y":7}
+{"text":"Abort","x":235,"y":115}
+{"text":"Initializing Compiler...","x":20,"y":37}
+{"text":"Pass 1: Building Executable ...","x":20,"y":37}
+{"text":"CHIP 1,937kb | FAST 19,372kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,372kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"4%","x":247,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,372kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,372kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,372kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,372kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"8%","x":247,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,372kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,372kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"Pass 1: Compiling Sources ... (gorny.include.ab3)","x":20,"y":37}
+{"text":"0%","x":247,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"4%","x":247,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"8%","x":247,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"12%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"16%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"20%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"24%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"28%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"32%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"36%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"40%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"44%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"48%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"52%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"56%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"60%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"64%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"68%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"72%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"76%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"80%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"84%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"88%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"92%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"96%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"100%","x":239,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,315kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"Pass 1: Building Executable ...","x":20,"y":37}
+{"text":"0%","x":247,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"12%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"16%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"20%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"24%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"28%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"32%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"36%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"40%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"44%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"48%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"52%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"56%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"60%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"64%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"68%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"72%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"76%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"80%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"84%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"88%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"92%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"96%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"100%","x":239,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,294kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"Pass 2: Building Executable ...","x":20,"y":37}
+{"text":"0%","x":247,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"4%","x":247,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"8%","x":247,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"Pass 2: Compiling Sources ... (gorny.include.ab3)","x":20,"y":37}
+{"text":"0%","x":247,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"4%","x":247,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"8%","x":247,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"12%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"16%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"20%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"24%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"28%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"32%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"36%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"40%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"44%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"48%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"52%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"56%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"60%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"64%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"68%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"72%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"76%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"80%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"84%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"88%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"92%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"96%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"100%","x":239,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"Pass 2: Building Executable ...","x":20,"y":37}
+{"text":"0%","x":247,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"12%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"16%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"20%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"24%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"28%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"32%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"36%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"40%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"44%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"48%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"52%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"56%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"60%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"64%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"68%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"72%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"76%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"80%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"84%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"88%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"92%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"96%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"100%","x":239,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"Pass 3: Building Executable ...","x":20,"y":37}
+{"text":"0%","x":247,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"4%","x":247,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"8%","x":247,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"Pass 3: Compiling Sources ... (gorny.include.ab3)","x":20,"y":37}
+{"text":"0%","x":247,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"4%","x":247,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"8%","x":247,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"12%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"16%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"20%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"24%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"28%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"32%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"36%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"40%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"44%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"48%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"52%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"56%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"60%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"64%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"68%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"72%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"76%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"80%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"84%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"88%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"92%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"96%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"100%","x":239,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,097kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"Pass 3: Building Executable ...","x":20,"y":37}
+{"text":"0%","x":247,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"12%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"16%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"20%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"24%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"28%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"32%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"36%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"40%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"44%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"48%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"52%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"56%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"60%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"64%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"68%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"72%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"76%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"80%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"84%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"88%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"92%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"96%","x":243,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"100%","x":239,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"Running the program ...","x":20,"y":37}
+{"text":"100%","x":239,"y":74}
+{"text":"CHIP 1,937kb | FAST 19,154kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"Compiling...","x":4,"y":7}
+{"text":"AmiBlitz3 Console Output","x":4,"y":7}
+{"text":"CHIP 1,911kb | FAST 19,034kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,879kb | FAST 18,771kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,879kb | FAST 18,771kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,879kb | FAST 18,771kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,879kb | FAST 18,771kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,879kb | FAST 18,771kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,879kb | FAST 18,771kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,879kb | FAST 18,771kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,879kb | FAST 18,771kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,879kb | FAST 18,771kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,879kb | FAST 18,771kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,839kb | FAST 18,770kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"AmiBlitz3 Console Output","x":4,"y":7}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,705kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,705kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,705kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,705kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}
+{"text":"CHIP 1,682kb | FAST 18,767kb","x":111,"y":213}
+{"text":"D","x":345,"y":11}
+{"text":"T","x":355,"y":11}

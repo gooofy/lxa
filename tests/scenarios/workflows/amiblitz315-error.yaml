@@ -1,0 +1,20 @@
+# AmiBlitz 3.15: a program with a mistake.  The compiler says what is wrong in a
+# requester, and then the editor shows the line.
+name: workflow-amiblitz315-error
+app: {manifest: AmiBlitz3.15, writable: true}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "<unnamed>", timeout: 60000}
+  - frames: 300
+  - type: "NPrint \"Hello\"\nx.l=5\nNPrnt x\nMouseWait\nEnd\n"
+  - frames: 100
+  - menu: "Compiler/Compile & Run"
+  - wait_window: {title: "Compile Error", timeout: 60000}
+  - frames: 100
+  - snapshot: {name: error, hide: [{xy: [112, 224], size: [260, 16], why: "the free memory"}], ignore_tick: "the IDE has answered the last IntuiTick or not, also on 3.1"}
+  - click: {label: "OK", window: "Compile Error"}
+  - frames: 200
+  - snapshot: {name: line, hide: [{xy: [112, 224], size: [260, 16], why: "the free memory"},
+                      {xy: [90, 69], size: [2, 15], why: "the blinking cursor"}],
+               ignore_tick: "the IDE has answered the last IntuiTick or not, also on 3.1"}

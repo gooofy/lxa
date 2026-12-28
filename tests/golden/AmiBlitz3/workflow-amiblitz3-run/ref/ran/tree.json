@@ -20,7 +20,7 @@
    "left": 0,
    "menu_hborder": 4,
    "menu_vborder": 2,
-   "title": "Workbench Screen",
+   "title": "!!!PROGRAM IS RUNNING: ONLY SAVE/NAVIGATION/HELP WILL WORK...",
    "top": 0,
    "wbor": [
     4,
@@ -90,7 +90,7 @@
      "menus": [],
      "min_height": 64,
      "min_width": 128,
-     "screen_title": "Workbench Screen",
+     "screen_title": "!!!PROGRAM IS RUNNING: ONLY SAVE/NAVIGATION/HELP WILL WORK...",
      "title": "Curve",
      "top": 60,
      "width": 320
@@ -166,7 +166,7 @@
      "menus": [],
      "min_height": 50,
      "min_width": 80,
-     "screen_title": "Workbench Screen",
+     "screen_title": "!!!PROGRAM IS RUNNING: ONLY SAVE/NAVIGATION/HELP WILL WORK...",
      "title": "AmiBlitz3 Console Output",
      "top": 11,
      "width": 389
@@ -3258,7 +3258,7 @@
      ],
      "min_height": 147,
      "min_width": 192,
-     "screen_title": "Workbench Screen",
+     "screen_title": "!!!PROGRAM IS RUNNING: ONLY SAVE/NAVIGATION/HELP WILL WORK...",
      "title": "Source Browser",
      "top": 11,
      "width": 251
