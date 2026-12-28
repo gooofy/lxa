@@ -469,7 +469,8 @@ bool display_inject_mouse(int x, int y, int buttons, display_event_type_t event_
 /*
  * Set headless mode (no actual window rendering).
  * In headless mode, display operations succeed but no SDL window is shown.
- * Useful for automated testing without a display.
+ * Useful for automated testing without a display.  Before display_init() it
+ * also keeps lxa from connecting to the host's display and session bus.
  *
  * @param enable  true to enable headless mode, false to disable
  * @return Previous headless state

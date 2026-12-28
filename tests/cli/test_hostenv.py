@@ -1,9 +1,7 @@
 """Programs that tests start do not reach the session of the user who runs them.
 A private bus stands in for the user's."""
 
-import glob
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -87,13 +85,32 @@ class HostEnvTest(unittest.TestCase):
             self.assertTrue(case.env["XDG_RUNTIME_DIR"].startswith(case.home + "/"))
             self.assertEqual(os.stat(case.env["XDG_RUNTIME_DIR"]).st_mode & 0o777, 0o700)
 
-    def test_nobody_builds_one_of_his_own(self):
-        """a home of the test's own comes with hostenv's environment"""
-        for path in glob.glob(os.path.join(TESTS, "cli", "*.py")) + glob.glob(os.path.join(TESTS, "rdd", "*.py")):
-            with open(path) as f:
-                text = f.read()
-            if os.path.basename(path) != "hostenv.py":
-                self.assertIsNone(re.search(r"(?<!patch\.)dict\(os\.environ, HOME=|os\.environ\.items\(\)", text), path)
+    def in_session(self, *code):
+        """how Python code ends that session.py runs, and what it says"""
+        r = subprocess.run([sys.executable, os.path.join(HERE, "session.py"), sys.executable, "-c", "\n".join(code)],
+                           env=hostenv.private(self.dir, LXA_BUILD=test_cli.BUILD), capture_output=True, text=True, timeout=60)
+        return r.returncode, r.stdout + r.stderr
+
+    def test_the_stand_in_notices_everybody(self):
+        """who takes the address from the environment, however it was made"""
+        self.assertEqual(self.in_session("raise SystemExit(3)"), (3, ""))
+        for name, where in (("bus", "os.environ['DBUS_SESSION_BUS_ADDRESS'].split('=')[1]"),
+                            ("wayland-0", "os.path.join(os.environ['XDG_RUNTIME_DIR'], os.environ['WAYLAND_DISPLAY'])")):
+            code, said = self.in_session("import os, socket", "s = socket.socket(socket.AF_UNIX)",
+                                         "s.connect(%s)" % where, "s.recv(1)")
+            self.assertEqual(code, 1)
+            self.assertIn("the user's session, %s: " % name, said)
+        code, said = self.in_session("import os, socket", "n = int(os.environ['DISPLAY'].split(':')[1])",
+                                     "s = socket.create_connection(('127.0.0.1', 6000 + n))", "s.recv(1)")
+        self.assertEqual(code, 1)
+        self.assertIn("the user's session, the X server: ", said)
+
+    @unittest.skipUnless(os.path.exists(os.path.join(test_cli.BUILD, "host", "lib", "liblxa.so")), "liblxa is not built")
+    def test_a_headless_lxa_connects_to_nothing(self):
+        code, said = self.in_session("import sys", "sys.path.insert(0, %r)" % os.path.join(TESTS, os.pardir, "tools"),
+                                     "from rdd.pylxa import Lxa", "with Lxa() as lxa:",
+                                     "    lxa.run('SYS:SimpleGad')", "    assert lxa.wait_windows()")
+        self.assertEqual(code, 0, said)
 
 
 if __name__ == "__main__":

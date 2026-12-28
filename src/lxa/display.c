@@ -1119,7 +1119,13 @@ bool display_init(void)
     reset_input_state();
 
 #if HAS_SDL2
-    if (SDL_Init(SDL_INIT_VIDEO) < 0)
+    /* Nothing needs SDL without a window, and SDL_Init() connects to the
+     * display and the session bus of the user. */
+    if (g_headless_mode)
+    {
+        g_sdl_available = false;
+    }
+    else if (SDL_Init(SDL_INIT_VIDEO) < 0)
     {
         LPRINTF(LOG_WARNING, "display: SDL_Init failed: %s\n", SDL_GetError());
         LPRINTF(LOG_WARNING, "display: Graphics support disabled\n");

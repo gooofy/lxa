@@ -130,6 +130,7 @@ protected:
     {
         setenv("SDL_VIDEODRIVER", "dummy", 1);
         setenv("SDL_AUDIODRIVER", "dummy", 1);
+        setenv("DBUS_SESSION_BUS_ADDRESS", "disabled:", 1);     /* SDL asks for it with every driver */
         config.headless = false;
         LxaTest::SetUp();
         ASSERT_TRUE(display_available());

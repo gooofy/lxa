@@ -29,6 +29,9 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(ROOT, "tests", "cli"))
+import hostenv
+
 REFSYS = os.environ.get("LXA_REFSYS_DIR", os.path.expanduser("~/.cache/lxa/refsys"))
 OS_DIR = os.environ.get("LXA_REF_OS_DIR", os.path.expanduser("~/media/sys/amiga/os/3.1"))
 KICKSTART = os.environ.get("LXA_REF_KICKSTART",
@@ -175,9 +178,9 @@ def cmd_boot(a):
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                             start_new_session=True)
     time.sleep(0.3)
-    env = dict(os.environ, DISPLAY=display(n), SDL_AUDIODRIVER="dummy",
-               # nothing of the user's session, see tests/cli/hostenv.py
-               DBUS_SESSION_BUS_ADDRESS="disabled:", GIO_USE_VFS="local")
+    # nothing of the user's session; HOME stays
+    env = {k: v for k, v in os.environ.items() if k not in hostenv.SESSION}
+    env.update(hostenv.cut(os.path.join(d, "run")), DISPLAY=display(n), SDL_AUDIODRIVER="dummy")
     log = open(os.path.join(d, "logs", "fs-uae.stdout"), "w")
     uae = subprocess.Popen([FSUAE, cfg], env=env, stdout=log, stderr=subprocess.STDOUT,
                            start_new_session=True)

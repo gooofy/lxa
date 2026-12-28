@@ -34,12 +34,20 @@ function(add_gtest_driver_target NAME)
     )
 endfunction()
 
+# Tests that start lxa or programs of the host run in front of a stand-in for the
+# user's session and fail when one of them connects to it.
+find_package(Python3 QUIET COMPONENTS Interpreter)
+set(session)
+if(Python3_FOUND)
+    set(session ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/cli/session.py)
+endif()
+
 function(add_gtest_driver_shard TEST_NAME TARGET_NAME)
     set(options)
     set(oneValueArgs FILTER TIMEOUT)
     cmake_parse_arguments(SHARD "${options}" "${oneValueArgs}" "" ${ARGN})
 
-    set(test_command ${TARGET_NAME})
+    set(test_command ${session} $<TARGET_FILE:${TARGET_NAME}>)
     if(SHARD_FILTER)
         list(APPEND test_command --gtest_filter=${SHARD_FILTER})
     endif()
@@ -488,7 +496,6 @@ if(BUILD_GTESTS AND GTEST_FOUND)
 
     # Shard coverage check — fails immediately if a TEST_F in a sharded driver
     # is not listed in any FILTER string.  Run with: ctest -R shard_coverage_check
-    find_package(Python3 QUIET COMPONENTS Interpreter)
     if(Python3_FOUND)
         add_test(
             NAME shard_coverage_check
@@ -555,7 +562,7 @@ if(BUILD_GTESTS AND GTEST_FOUND)
         # Phase 212: Python RDD tooling (pylxa bindings, snapshot bundles)
         add_test(
             NAME rdd_python
-            COMMAND ${Python3_EXECUTABLE} -m unittest discover -s ${CMAKE_SOURCE_DIR}/tests/rdd
+            COMMAND ${session} ${Python3_EXECUTABLE} -m unittest discover -s ${CMAKE_SOURCE_DIR}/tests/rdd
         )
         set_tests_properties(rdd_python PROPERTIES
             TIMEOUT 300
@@ -566,7 +573,7 @@ if(BUILD_GTESTS AND GTEST_FOUND)
         foreach(backend lxa ref)
             add_test(
                 NAME rdd_starter_${backend}
-                COMMAND ${Python3_EXECUTABLE} -m unittest -v     # names what is skipped
+                COMMAND ${session} ${Python3_EXECUTABLE} -m unittest -v     # names what is skipped
                         test_starter_scenarios.StarterScenarios.test_${backend}_backend
                 WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/tests/rdd
             )
@@ -587,7 +594,7 @@ if(BUILD_GTESTS AND GTEST_FOUND)
         foreach(name cli_hostenv cli_python cli_clipboard_x11 cli_clipboard_wayland cli_keyboard cli_present)
             add_test(
                 NAME ${name}
-                COMMAND ${Python3_EXECUTABLE} -m unittest ${${name}}
+                COMMAND ${session} ${Python3_EXECUTABLE} -m unittest ${${name}}
                 WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/tests/cli
             )
         endforeach()
@@ -625,7 +632,7 @@ if(BUILD_GTESTS AND GTEST_FOUND)
             string(JSON _gdisabled ERROR_VARIABLE _gerr GET ${_gjson} disabled)
             add_test(
                 NAME golden_${_gapp}_${_gscn}
-                COMMAND ${Python3_EXECUTABLE} -m rdd golden ${_gdir}
+                COMMAND ${session} ${Python3_EXECUTABLE} -m rdd golden ${_gdir}
                     --build ${CMAKE_BINARY_DIR}
                 WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/tools
             )
@@ -650,7 +657,7 @@ if(BUILD_GTESTS AND GTEST_FOUND)
         foreach(_shard 0 1 2 3)
             add_test(
                 NAME ref_expected_outputs_${_shard}
-                COMMAND ${Python3_EXECUTABLE} -m rdd suite-ref --lxa-check --timeout 60000
+                COMMAND ${session} ${Python3_EXECUTABLE} -m rdd suite-ref --lxa-check --timeout 60000
                     --shard ${_shard}/4 -j 4 --build ${CMAKE_BINARY_DIR}
                 WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/tools
             )
@@ -669,7 +676,7 @@ if(BUILD_GTESTS AND GTEST_FOUND)
         # user's AmigaOS media or FS-UAE are not installed.
         add_test(
             NAME refsys_selftest
-            COMMAND ${Python3_EXECUTABLE}
+            COMMAND ${session} ${Python3_EXECUTABLE}
                 ${CMAKE_SOURCE_DIR}/tools/refsys/selftest.py --id 9
         )
         set_tests_properties(refsys_selftest PROPERTIES

@@ -252,6 +252,10 @@ with `--deterministic`.
 - **Host programs in tests get their environment from `tests/cli/hostenv.py`**, never `os.environ` with another
   HOME: a GTK program on the user's session bus makes the user's gvfsd-metadata open files in every test home, until
   it hangs and the file managers with it (test `cli_hostenv`). The same holds for scripts of your own.
+  ctest runs the tests that start lxa or host programs through `tests/cli/session.py`, a stand-in for the user's bus,
+  X server, compositor and sound server: a test fails when anybody connects to it. Give new ones `${session}`, too.
+- **A headless liblxa never calls `SDL_Init()`**, which connects to the display and the session bus. Code that needs
+  SDL checks `g_sdl_available`.
 - **Stress gate**: `tools/stress_suite.sh -n 20 -l 16` runs the suite 20x under
   load and backtraces any driver alive >60 s.
 
