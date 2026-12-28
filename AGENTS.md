@@ -292,6 +292,8 @@ windows expect backing-store behavior.
 **Third-party libraries** (not shipped with AmigaOS): req.library, reqtools.library, powerpacker.library, bgui.library, MUI, ReAction, magic user interface, etc.
 - These must **never** be implemented or stubbed in lxa.
 - If an app requires one and the binary is not already in `share/lxa/System/Libs/` or the app's own `Libs/`, **STOP immediately and notify the user**.
+- lxa ships only req, reqtools and powerpacker.library, unmodified from the packages that `share/lxa/THIRD-PARTY.md` names; that file lists them with checksum, copyright and origin, and everything else that is not lxa's own (test `test_third_party.py`). Never add a file there without its terms, and none that somebody else than its author changed (req.library 2.8 is a known exception). arp.library is not shipped: its authors allow only their complete archives to be passed on.
+- A probe may use one: `rdd: shipped library <name>` or `rdd: app library <dir>/<path>` in its source (skipped where the app is missing; `tests/probes/thirdparty/`). The reference gets it in `LIBS:`, in a run of its own.
 - The user must supply the real binary. Do not proceed without it.
 
 **Which system libraries are on disk** (as on 3.1, `LIBS:`): asl, commodities, iffparse, locale (Phase 281), amigaguide, datatypes, mathieeesingtrans, rexxsyslib, version, 68040, Picasso96API, cybergraphics. Everything else is in the ROM. The 512 KB ROM is nearly full: every build prints the free bytes (`tools/rom_room.py`) and ctest `rom_room_check` fails below 16 KB. Then move a library 3.1 loads from disk (diskfont, 15.6 KB, is the next candidate) rather than change compiler flags.

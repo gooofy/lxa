@@ -1,0 +1,44 @@
+"""The third-party files lxa ships are those its notices name
+(share/lxa/THIRD-PARTY.md): their terms ask for unmodified files."""
+
+import hashlib
+import os
+import re
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SHARE = os.path.join(ROOT, "share", "lxa")
+LIBS = os.path.join(SHARE, "System", "Libs")
+BUILT = {"bgui.library"}        # by the build, from src/bgui; not in the repository
+
+
+def read(*path):
+    with open(os.path.join(*path), encoding="utf-8") as f:
+        return f.read()
+
+
+class ThirdParty(unittest.TestCase):
+    def test_every_shipped_library_is_listed_and_unmodified(self):
+        listed = dict(re.findall(r"^\| `([^`]+)` \|[^|]*\| `([0-9a-f]{64})` \|$", read(SHARE, "THIRD-PARTY.md"), re.M))
+        shipped = {}
+        for top, _dirs, files in os.walk(LIBS):
+            for name in files:
+                path = os.path.join(top, name)
+                with open(path, "rb") as f:
+                    shipped[os.path.relpath(path, LIBS)] = hashlib.sha256(f.read()).hexdigest()
+        self.assertEqual({n: s for n, s in shipped.items() if n not in BUILT}, listed)
+
+    def test_arp_library_is_not_shipped(self):
+        """Its authors allow only the complete archives to be passed on."""
+        self.assertFalse([n for n in os.listdir(LIBS) if n.lower() == "arp.library"])
+
+    def test_the_readme_names_the_notices_and_copyrights(self):
+        text = read(ROOT, "README.md")
+        for part in ("share/lxa/THIRD-PARTY.md", "powerpacker.library is Copyright (c) Nico François",
+                     "ReqTools is Copyright (c) Nico François and Magnus Holmgren",
+                     "Req.library is Copyright (c) 1989, 1990 by C.W. Fox and Bruce Dawson"):
+            self.assertIn(part, text)
+
+
+if __name__ == "__main__":
+    unittest.main()
