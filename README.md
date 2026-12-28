@@ -157,7 +157,7 @@ enabled = true
 KP2 = /path/to/kickpascal2/bin/KP2
 ```
 
-Do not set `LIBS` there: it would replace lxa's own `LIBS:`, which holds system libraries (asl, iffparse, locale, ...). Add a program's libraries with `lxa --assign-add LIBS=/path/to/libs` instead.
+Do not set `LIBS` there: it would replace lxa's own `LIBS:`, which holds system libraries (asl, diskfont, iffparse, locale, ...). Add a program's libraries with `lxa --assign-add LIBS=/path/to/libs` instead.
 
 See [doc/configuration.md](doc/configuration.md) for details.
 
