@@ -154,6 +154,19 @@ target_compile_definitions(test_screen_view PRIVATE
 
 add_test(NAME unit_screen_view COMMAND test_screen_view)
 
+# === Picture Budget Unit Tests ===
+add_executable(test_picture_budget
+    test_picture_budget.c
+    ${LXA_SRC_DIR}/picture_budget.c
+)
+target_include_directories(test_picture_budget PRIVATE
+    ${UNITY_DIR}
+    ${LXA_SRC_DIR}
+)
+target_link_libraries(test_picture_budget unity)
+
+add_test(NAME unit_picture_budget COMMAND test_picture_budget)
+
 # === Logging Utility Unit Tests ===
 add_executable(test_util
     test_util.c
@@ -213,7 +226,7 @@ add_test(NAME unit_ftxt COMMAND test_ftxt)
 # === Custom target to run all unit tests ===
 add_custom_target(test-unit
     COMMAND ${CMAKE_CTEST_COMMAND} --output-on-failure
-    DEPENDS test_vfs test_config test_workbench_mode test_memory test_rootless_layout test_screen_view test_util test_paula test_ftxt
+    DEPENDS test_vfs test_config test_workbench_mode test_memory test_rootless_layout test_screen_view test_picture_budget test_util test_paula test_ftxt
     COMMENT "Running unit tests..."
 )
 

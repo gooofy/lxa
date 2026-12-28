@@ -13,11 +13,9 @@
  *    each picture (XGetGeometry(), XSync()).  So lxa first asks a question that
  *    it need not wait for.  A server that stops while a picture is on its way
  *    still holds lxa up.  One answer is good for all windows of a frame.  With
- *    a slow server lxa asks a frame ahead.  All windows get their pictures in
- *    every frame as long as these fit into it and leave the Amiga the time to
- *    keep the frame rate, whether it has much to do or not: a program that
- *    polls for the next frame looks like one that computes.  Otherwise they
- *    get half of the time, and display_refresh_all() begins with the window
+ *    a slow server lxa does not wait for it: a picture of the frame before says
+ *    as much, or else lxa asks a frame ahead.  picture_budget.c says how many
+ *    pictures there is time for; display_refresh_all() begins with the window
  *    that was left out.
  *
  * A picture that would have to wait is left out; the next frame shows what is
@@ -28,6 +26,7 @@
 #include "lxa_internal.h"
 
 #include "lxa_hostpace.h"
+#include "picture_budget.h"
 
 #ifdef SDL2_FOUND
 
@@ -213,15 +212,10 @@ static uint32_t wayland_shown(struct wl_display *display)
 #include <xcb/xcb.h>
 #include <xcb/xcbext.h>
 
-#define X11_FULL_US     19000   /* all pictures of a frame (20 ms) may take this, if the Amiga can stand it */
-#define X11_GAP_US      1500    /* it needs more than this between two frames */
-#define X11_GAPS        60      /* s_gaps: too many shorter ones, 30 in a row (a window that opens has some) */
-#define X11_SHARE_US    10000   /* what pictures get at most at once when they have to share the time */
-#define X11_COST_US     200000  /* a picture that took longer counts as this then */
-#define X11_LONG_US     40000   /* and in the average as this, so a single one changes little */
 #define X11_SOON_US     1000    /* an answer within this time comes at once */
 #define X11_WAIT_US     10000   /* for the first one that does not */
-#define X11_TRY_US      1000000 /* so often lxa looks whether they come at once again */
+#define X11_TRY_US      1000000 /* then lxa looks whether they come at once again, */
+#define X11_TRIES_US    16000000        /* and less and less often, down to this: a look costs X11_SOON_US */
 
 static xcb_connection_t *(*pace_XGetXCBConnection)(Display *);
 static __typeof__(xcb_get_input_focus) *pace_xcb_get_input_focus;
@@ -233,19 +227,16 @@ static xcb_connection_t *s_x;
 static unsigned s_question;             /* its number, 0: none is open */
 static bool s_slow;                     /* answers do not come at once */
 static uint64_t s_tried_us;             /* when lxa last looked whether they do again */
+static uint64_t s_wait_us = X11_TRY_US; /* from then to the next look */
 
 static uint64_t s_start_us;             /* of the last picture */
-static int s_cost_us;                   /* of a picture, on average */
-static bool s_fits = true;              /* there is time for all of them */
-static int s_limit_us = X11_FULL_US;    /* up to this there is */
-static int s_gap_us;                    /* what the Amiga had before this frame */
-static int s_gaps;                      /* + 2 for a short one, - 1 for another */
-static int64_t s_credit_us = X11_SHARE_US;      /* else: for pictures; below 0 they took too much */
-static uint64_t s_frame_us;             /* when the last frame ended */
+static struct picture_budget s_budget = {.credit_us = BUDGET_SHARE_US};
 
 /* in this frame: */
 static bool s_alive;                    /* the server has answered */
+static bool s_answers;                  /* its last picture took as long as with answers of a slow server */
 static int s_pictures;
+static uint64_t s_gap_us;               /* what the Amiga had before it */
 static uint64_t s_windows;              /* bits of those that wanted one, some of them more than once */
 
 static bool x11_load(void)
@@ -304,8 +295,10 @@ static bool x11_ask(unsigned wait_us)
         poll(&p, 1, (int)((wait_us - took + 999) / 1000));
         took = now_us() - start;
     }
-    s_credit_us -= took;
+    s_budget.credit_us -= (int64_t)took;
     s_slow = !answer || took > X11_SOON_US;
+    if (!s_slow)
+        s_wait_us = X11_TRY_US;
     return answer;
 }
 
@@ -315,13 +308,9 @@ static bool x11_ready(Display *display, uint32_t window)
         return true;
     s_x = pace_XGetXCBConnection(display);
     if (!s_windows)
-    {
-        uint64_t gap = now_us() - s_frame_us;
-
-        s_gap_us = gap < X11_FULL_US ? (int)gap : X11_FULL_US;
-    }
+        s_gap_us = now_us() - s_budget.frame_us;
     s_windows |= 1ull << (window % 64);
-    if (s_fits || s_credit_us > 0)
+    if (picture_budget_allows(&s_budget))
     {
         if (!s_alive && !s_slow)
         {
@@ -330,8 +319,6 @@ static bool x11_ready(Display *display, uint32_t window)
         }
         else if (!s_alive)
             s_alive = s_question ? x11_answered() : x11_ask(X11_SOON_US);
-        if (s_alive && s_slow && !s_question)
-            x11_ask(0);                 /* for the next frame, so nobody waits for the answer */
         s_start_us = now_us();
         if (s_alive)
             return true;
@@ -342,10 +329,9 @@ static bool x11_ready(Display *display, uint32_t window)
 static void x11_shown(void)
 {
     uint64_t took = now_us() - s_start_us;
-    int cost = took < X11_COST_US ? (int)took : X11_COST_US;
 
-    s_cost_us += ((cost < X11_LONG_US ? cost : X11_LONG_US) - s_cost_us) / 16;
-    s_credit_us -= cost;
+    picture_budget_picture(&s_budget, took);
+    s_answers = took > X11_SOON_US;
     s_pictures++;
 }
 
@@ -354,36 +340,25 @@ static void x11_frame(void)
     uint64_t now = now_us();
     int windows = __builtin_popcountll(s_windows);
     int wanted = windows > s_pictures ? windows : s_pictures;
-    int need_us = wanted * s_cost_us;
 
     /* an answer that nobody needs now says nothing about the server later */
     s_alive = s_question && x11_answered() && wanted;
     if (s_slow && !s_question && wanted)
     {
-        bool try = now - s_tried_us > X11_TRY_US;
+        bool try = now - s_tried_us > s_wait_us;
 
         if (try)
+        {
             s_tried_us = now;
-        if (x11_ask(try ? X11_SOON_US : 0))
+            if (s_wait_us < X11_TRIES_US)
+                s_wait_us *= 2;
+        }
+        if ((try || !s_answers) && x11_ask(try ? X11_SOON_US : 0))
             s_alive = true;
     }
-    if (s_fits && s_pictures)
-    {
-        s_gaps += s_gap_us < X11_GAP_US ? 2 : s_gaps > 0 ? -1 : 0;
-        if (s_gaps >= X11_GAPS)
-        {
-            s_limit_us = need_us - need_us / 16;
-            s_gaps = 0;
-        }
-    }
-    if (s_limit_us < X11_FULL_US)
-        s_limit_us += 5;                /* lxa tries again after some seconds */
-    if (wanted)
-        s_fits = need_us <= s_limit_us;
-    s_credit_us += (int64_t)(now - s_frame_us) / 2;
-    if (s_credit_us > X11_SHARE_US || s_fits)
-        s_credit_us = X11_SHARE_US;
-    s_frame_us = now;
+    s_alive |= s_slow && s_answers;     /* without a question that nobody needs */
+    picture_budget_frame(&s_budget, now, wanted, s_gap_us);
+    s_answers = false;
     s_pictures = 0;
     s_windows = 0;
 }
@@ -392,11 +367,9 @@ static void x11_end(void)
 {
     s_x = NULL;
     s_question = 0;
-    s_slow = s_alive = false;
-    s_cost_us = s_gaps = 0;
-    s_limit_us = X11_FULL_US;
-    s_fits = true;
-    s_credit_us = X11_SHARE_US;
+    s_slow = s_alive = s_answers = false;
+    s_wait_us = X11_TRY_US;
+    picture_budget_start(&s_budget);
 }
 #endif
 

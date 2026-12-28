@@ -40,6 +40,7 @@ set(LXA_CORE_SOURCES
     lxa_hostclip_wayland.c
     lxa_hostclip_x11.c
     lxa_hostpace.c
+    picture_budget.c
     lxa_custom.c
     lxa_cia.c
     lxa_paula.c
