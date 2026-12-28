@@ -1,6 +1,7 @@
 -- address 0 and 4
 (0) = 0x00000000
 (4) == SysBase = TRUE
+mp_SigBit of a NULL port = 0x00000016
 -- vector table
 vector 2 = rom
 vector 3 = rom

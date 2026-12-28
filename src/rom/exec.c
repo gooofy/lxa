@@ -6813,7 +6813,7 @@ void coldstart (void)
     uint32_t *p;
 
     p = (uint32_t*) 0x00000008; *p = (uint32_t) handleVec02; // bus error
-    p = (uint32_t*) 0x0000000c; *p = (uint32_t) handleVec03; // address error
+    p = (uint32_t*) 0x0000000c; *p = (uint32_t) entryVec03;  // address error
     p = (uint32_t*) 0x00000010; *p = (uint32_t) handleVec04; // illegal instruction
     p = (uint32_t*) 0x00000014; *p = (uint32_t) handleVec05; // divide by 0
     p = (uint32_t*) 0x00000018; *p = (uint32_t) handleVec06; // chk

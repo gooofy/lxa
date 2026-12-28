@@ -10,6 +10,7 @@ ULONG exec_SetSR      ( register struct ExecBase * SysBase __asm("a6"), register
 void  handleVec02     ( void );
 void  _exec_DefaultTrapCode ( void );
 void  handleVec03     ( void );
+void  entryVec03      ( void );     /* romhdr.s */
 void  handleVec04     ( void );
 void  handleVec05     ( void );
 void  handleVec06     ( void );
