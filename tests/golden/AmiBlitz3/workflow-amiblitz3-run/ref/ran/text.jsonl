@@ -31,12 +31,12 @@
 {"text":"Column:    ","x":277,"y":210}
 {"text":"000001","x":221,"y":210}
 {"text":"001","x":341,"y":210}
-{"text":"CHIP 1,958kb | FAST 16,797kb","x":141,"y":221}
+{"text":"CHIP 1,958kb | FAST 16,796kb","x":141,"y":221}
 {"text":"Line:       ","x":173,"y":210}
 {"text":"Column:    ","x":277,"y":210}
 {"text":"000001","x":221,"y":210}
 {"text":"001","x":341,"y":210}
-{"text":"CHIP 1,958kb | FAST 16,797kb","x":141,"y":221}
+{"text":"CHIP 1,958kb | FAST 16,796kb","x":141,"y":221}
 {"text":"001","x":341,"y":210}
 {"text":"000001","x":221,"y":210}
 {"text":"Workbench Screen","x":5,"y":7}
@@ -74,16 +74,16 @@
 {"text":"Line:       ","x":173,"y":210}
 {"text":"Column:    ","x":277,"y":210}
 {"text":"000001","x":221,"y":210}
+{"text":"001","x":341,"y":210}
+{"text":"CHIP 1,958kb | FAST 16,729kb","x":141,"y":221}
 {"text":"Definition Browser","x":30,"y":7}
 {"text":"AmiBlitz3 - PED V3.8.0","x":30,"y":7}
-{"text":"001","x":341,"y":210}
-{"text":"CHIP 1,958kb | FAST 16,731kb","x":141,"y":221}
 {"text":"unnamed   ","x":8,"y":210}
 {"text":"Line:       ","x":173,"y":210}
 {"text":"Column:    ","x":277,"y":210}
 {"text":"000001","x":221,"y":210}
 {"text":"001","x":341,"y":210}
-{"text":"CHIP 1,958kb | FAST 16,731kb","x":141,"y":221}
+{"text":"CHIP 1,958kb | FAST 16,729kb","x":141,"y":221}
 {"text":"001","x":341,"y":210}
 {"text":"000001","x":221,"y":210}
 {"text":";","x":0,"y":6}
@@ -93,7 +93,7 @@
 {"text":"Column:    ","x":277,"y":210}
 {"text":"000001","x":221,"y":210}
 {"text":"002","x":341,"y":210}
-{"text":"CHIP 1,958kb | FAST 16,731kb","x":141,"y":221}
+{"text":"CHIP 1,958kb | FAST 16,729kb","x":141,"y":221}
 {"text":"002","x":341,"y":210}
 {"text":"000001","x":221,"y":210}
 {"text":" ","x":8,"y":6}
@@ -1122,13 +1122,13 @@
 {"text":"Abort","x":235,"y":114}
 {"text":"Initializing Compiler...","x":22,"y":38}
 {"text":"Pass 1: Building Executable...","x":22,"y":38}
-{"text":"CHIP 1,941kb | FAST 16,625kb","x":141,"y":221}
-{"text":"CHIP 1,941kb | FAST 16,546kb","x":141,"y":221}
-{"text":"CHIP 1,941kb | FAST 16,546kb","x":141,"y":221}
+{"text":"CHIP 1,941kb | FAST 16,628kb","x":141,"y":221}
+{"text":"CHIP 1,941kb | FAST 16,550kb","x":141,"y":221}
+{"text":"CHIP 1,941kb | FAST 16,550kb","x":141,"y":221}
 {"text":"4%","x":247,"y":74}
-{"text":"CHIP 1,941kb | FAST 16,546kb","x":141,"y":221}
-{"text":"CHIP 1,941kb | FAST 16,546kb","x":141,"y":221}
-{"text":"CHIP 1,941kb | FAST 16,546kb","x":141,"y":221}
+{"text":"CHIP 1,941kb | FAST 16,550kb","x":141,"y":221}
+{"text":"CHIP 1,941kb | FAST 16,550kb","x":141,"y":221}
+{"text":"CHIP 1,941kb | FAST 16,550kb","x":141,"y":221}
 {"text":"Until <Expression> | BlitzLib: dhandlerlib","x":5,"y":7}
 {"text":"001","x":341,"y":210}
 {"text":"000015","x":221,"y":210}
@@ -1136,7 +1136,5 @@
 {"text":"!!!PROGRAM IS RUNNING: ONLY SAVE/NAVIGATION/HELP WILL WORK..","x":5,"y":7}
 {"text":"Workbench Screen","x":5,"y":7}
 {"text":"AmiBlitz3 Console Output","x":4,"y":7}
-{"text":"!!!PROGRAM IS RUNNING: ONLY SAVE/NAVIGATION/HELP WILL WORK..","x":5,"y":7}
 {"text":"AmiBlitz3 Console Output","x":4,"y":7}
-{"text":"Workbench Screen","x":5,"y":7}
 {"text":"Curve","x":30,"y":7}

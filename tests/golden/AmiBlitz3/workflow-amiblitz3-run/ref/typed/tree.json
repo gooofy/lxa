@@ -4521,7 +4521,7 @@
        "items": [
         {
          "command": 78,
-         "flags": 86,
+         "flags": 70,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,
@@ -4532,7 +4532,7 @@
         },
         {
          "command": 0,
-         "flags": 82,
+         "flags": 66,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,
@@ -4543,7 +4543,7 @@
         },
         {
          "command": 75,
-         "flags": 86,
+         "flags": 70,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,
@@ -4554,7 +4554,7 @@
         },
         {
          "command": 0,
-         "flags": 82,
+         "flags": 66,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,
@@ -4621,7 +4621,7 @@
         },
         {
          "command": 0,
-         "flags": 82,
+         "flags": 66,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,
@@ -4655,7 +4655,7 @@
         },
         {
          "command": 0,
-         "flags": 82,
+         "flags": 66,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,

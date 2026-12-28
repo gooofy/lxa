@@ -166,7 +166,7 @@
      "menus": [],
      "min_height": 50,
      "min_width": 80,
-     "screen_title": "!!!PROGRAM IS RUNNING: ONLY SAVE/NAVIGATION/HELP WILL WORK...",
+     "screen_title": "Workbench Screen",
      "title": "AmiBlitz3 Console Output",
      "top": 11,
      "width": 389
@@ -4662,7 +4662,7 @@
        "items": [
         {
          "command": 78,
-         "flags": 86,
+         "flags": 70,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,
@@ -4673,7 +4673,7 @@
         },
         {
          "command": 0,
-         "flags": 82,
+         "flags": 66,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,
@@ -4684,7 +4684,7 @@
         },
         {
          "command": 75,
-         "flags": 86,
+         "flags": 70,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,
@@ -4695,7 +4695,7 @@
         },
         {
          "command": 0,
-         "flags": 82,
+         "flags": 66,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,
@@ -4762,7 +4762,7 @@
         },
         {
          "command": 0,
-         "flags": 82,
+         "flags": 66,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,
@@ -4796,7 +4796,7 @@
         },
         {
          "command": 0,
-         "flags": 82,
+         "flags": 66,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,

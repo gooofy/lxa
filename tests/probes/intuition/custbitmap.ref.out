@@ -1,0 +1,75 @@
+no bitmap
+  screen 320x100 flags 0x0010 bitmap 40x100x2 flags 0 pad 0x0000
+  colours 32 viewport 320x100
+  screen x 200: 1 1 1 1 1 1 1 1 1 1 1 0 0 0 .. 0
+no bitmap, SCREENQUIET
+  screen 320x100 flags 0x0110 bitmap 40x100x2 flags 0 pad 0x0000
+  colours 32 viewport 320x100
+  screen x 200: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .. 0
+own bitmap
+  screen 320x100 flags 0x0050 bitmap 40x100x2 flags 0 pad 0x0000
+  colours 32 viewport 320x100 planes ours last ours rastport not ours rasinfo not ours
+  screen x 200: 1 1 1 1 1 1 1 1 1 1 1 0 0 0 .. 1
+  ours x 200: 1 1 1 1 1 1 1 1 1 1 1 0 0 0 .. 1
+  drawn: screen 2, ours 1
+  closed, ours x 200: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .. 1
+own bitmap, SCREENQUIET
+  screen 320x100 flags 0x0150 bitmap 40x100x2 flags 0 pad 0x0000
+  colours 32 viewport 320x100 planes ours last ours rastport not ours rasinfo not ours
+  screen x 200: 0 0 0 0 0 1 0 0 0 0 0 0 0 0 .. 1
+  ours x 200: 0 0 0 0 0 1 0 0 0 0 0 0 0 0 .. 1
+  drawn: screen 2, ours 1
+  closed, ours x 200: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .. 1
+bitmap without CUSTOMBITMAP
+  screen 320x100 flags 0x0010 bitmap 40x100x2 flags 0 pad 0x0000
+  colours 32 viewport 320x100 planes others last others rastport not ours rasinfo not ours
+  screen x 200: 1 1 1 1 1 1 1 1 1 1 1 0 0 0 .. 0
+  ours x 200: 0 0 0 0 0 1 0 0 0 0 0 0 0 0 .. 1
+  drawn: screen 0, ours 0
+  closed, ours x 200: 0 0 0 0 0 1 0 0 0 0 0 0 0 0 .. 1
+CUSTOMBITMAP without bitmap
+  screen 320x100 flags 0x0050 bitmap 40x100x2 flags 0 pad 0x0000
+  colours 32 viewport 320x100
+  screen x 200: 1 1 1 1 1 1 1 1 1 1 1 0 0 0 .. 0
+larger bitmap
+  screen 320x100 flags 0x0050 bitmap 80x200x2 flags 0 pad 0x0000
+  colours 32 viewport 320x100 planes ours last ours rastport not ours rasinfo not ours
+  screen x 200: 1 1 1 1 1 1 1 1 1 1 1 0 0 0 .. 1
+  ours x 200: 1 1 1 1 1 1 1 1 1 1 1 0 0 0 .. 1
+  ours x 340: 0 0 0 0 0 1 0 0 0 0 0 0 0 0 .. 1
+  drawn: screen 2, ours 1
+  closed, ours x 200: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .. 1
+deeper bitmap
+  screen 320x100 flags 0x0050 bitmap 40x100x4 flags 0 pad 0x0000
+  colours 32 viewport 320x100 planes ours last ours rastport not ours rasinfo not ours
+  screen x 200: 1 1 1 1 1 1 1 1 1 1 1 0 0 0 .. 1
+  ours x 200: 1 1 1 1 1 1 1 1 1 1 1 0 0 0 .. 1
+  drawn: screen 2, ours 1
+  closed, ours x 200: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .. 1
+flatter bitmap
+  screen 320x100 flags 0x0050 bitmap 40x100x2 flags 0 pad 0x0000
+  colours 32 viewport 320x100 planes ours last ours rastport not ours rasinfo not ours
+  screen x 200: 1 1 1 1 1 1 1 1 1 1 1 0 0 0 .. 1
+  ours x 200: 1 1 1 1 1 1 1 1 1 1 1 0 0 0 .. 1
+  drawn: screen 2, ours 1
+  closed, ours x 200: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .. 1
+interleaved bitmap
+  screen 320x100 flags 0x0050 bitmap 80x100x2 flags 0 pad 0x805c
+  colours 32 viewport 320x100 planes ours last ours rastport not ours rasinfo not ours
+  screen x 200: 1 1 1 1 1 1 1 1 1 1 1 0 0 0 .. 1
+  ours x 200: 1 1 1 1 1 1 1 1 1 1 1 0 0 0 .. 1
+  drawn: screen 2, ours 1
+  closed, ours x 200: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .. 1
+SA_BitMap
+  screen 320x100 flags 0x0050 bitmap 40x100x2 flags 0 pad 0x0000
+  colours 32 viewport 320x100 planes ours last ours rastport not ours rasinfo not ours
+  screen x 200: 1 1 1 1 1 1 1 1 1 1 1 0 0 0 .. 1
+  ours x 200: 1 1 1 1 1 1 1 1 1 1 1 0 0 0 .. 1
+SA_BitMap NULL
+  screen 320x100 flags 0x0010 bitmap 40x100x2 flags 0 pad 0x0000
+  colours 32 viewport 320x100
+  screen x 200: 1 1 1 1 1 1 1 1 1 1 1 0 0 0 .. 0
+SA_Quiet, SA_Pens
+  screen 320x100 flags 0x0110 bitmap 40x100x2 flags 0 pad 0x0000
+  colours 32 viewport 320x100
+  screen x 200: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .. 0

@@ -294,6 +294,7 @@ struct LXAScreenPriv
     PLANEPTR planes;
     ULONG    planes_size;
     BOOL     closing;       /* CloseScreen() has begun (_screen_is_open()) */
+    BOOL     own_bitmap;    /* its pixels belong to the program (CUSTOMBITMAP) */
 };
 #define LXA_SCREEN_ALLOC_SIZE (sizeof(struct Screen) + sizeof(struct LXAScreenPriv))
 #define LXA_SCREEN_PRIV(s)    ((struct LXAScreenPriv *)((struct Screen *)(s) + 1))
@@ -6714,6 +6715,17 @@ LONG _intuition_CloseScreen ( register struct IntuitionBase * IntuitionBase __as
     {
         DeleteLayer(0, screen->BarLayer);
         screen->BarLayer = NULL;
+        /* the program's own bitmap loses the title bar, also one that was
+         * never drawn (probe intuition/custbitmap) */
+        if (LXA_SCREEN_PRIV(screen)->own_bitmap)
+        {
+            struct RastPort rp;
+
+            InitRastPort(&rp);
+            rp.BitMap = &screen->BitMap;
+            SetAPen(&rp, 0);
+            RectFill(&rp, 0, 0, screen->Width - 1, screen->BarHeight);
+        }
     }
 
     /* Get the display handle */
@@ -6730,7 +6742,8 @@ LONG _intuition_CloseScreen ( register struct IntuitionBase * IntuitionBase __as
     {
         if (LXA_RTG_EXTL(&screen->BitMap, LXA_RTG_EXT_CMAP) == (ULONG)screen->ViewPort.ColorMap)
             graphics_rtg_call(RTG_OP_SET_SCREEN_CM, 0, 0, 0, 0);
-        lxa_rtg_free_bitmap(&screen->BitMap);
+        if (!LXA_SCREEN_PRIV(screen)->own_bitmap)
+            lxa_rtg_free_bitmap(&screen->BitMap);
     }
     else if (LXA_SCREEN_PRIV(screen)->planes)
         FreeMem(LXA_SCREEN_PRIV(screen)->planes, LXA_SCREEN_PRIV(screen)->planes_size);
@@ -11389,6 +11402,7 @@ struct Screen * _intuition_OpenScreen ( register struct IntuitionBase * Intuitio
     UBYTE depth;
     UBYTE i;
     ULONG rtg_fmt;
+    const struct BitMap *own;           /* the program's own bitmap */
 
     DPRINTF (LOG_DEBUG, "_intuition: OpenScreen() newScreen=0x%08lx\n", (ULONG)newScreen);
 
@@ -11502,6 +11516,14 @@ struct Screen * _intuition_OpenScreen ( register struct IntuitionBase * Intuitio
         if (rtg_fmt && (rtg_fmt != 1 || depth > 8))
             depth = 8;
     }
+
+    /* the program's own bitmap: the screen is as deep as that, and what is in
+     * it stays (AmigaOS 3.1, probe intuition/custbitmap) */
+    own = (newScreen->Type & CUSTOMBITMAP) ? newScreen->CustomBitMap : NULL;
+    if (own && (own->Depth == 0 || own->Depth > 8 || (rtg_fmt != 0) != (lxa_rtg_is(own) != 0)))
+        own = NULL;
+    if (own)
+        depth = own->Depth;
     
     /* Small heights are kept as requested (AmigaOS 3.1 reference: a 40 line
      * screen opens 40 lines high; no expansion to the display height). */
@@ -11559,7 +11581,12 @@ struct Screen * _intuition_OpenScreen ( register struct IntuitionBase * Intuitio
     /* Initialize the embedded BitMap */
     InitBitMap(&screen->BitMap, depth, width, height);
 
-    if (rtg_fmt)
+    if (own)
+    {
+        screen->BitMap = *own;
+        LXA_SCREEN_PRIV(screen)->own_bitmap = TRUE;
+    }
+    else if (rtg_fmt)
     {
         struct BitMap *rbm = lxa_rtg_alloc_bitmap(width, height, depth, rtg_fmt,
                                                   LXA_RTGF_ONBOARD | LXA_RTGF_SCREEN);
@@ -11782,7 +11809,8 @@ struct Screen * _intuition_OpenScreen ( register struct IntuitionBase * Intuitio
 
 
     /* Clear the screen to color 0 */
-    SetRast(&screen->RastPort, 0);
+    if (!own)
+        SetRast(&screen->RastPort, 0);
 
     /* Open the screen font and set it on the screen's RastPort.
      * On real Amiga, OpenScreen always sets screen->RastPort.Font to an
@@ -11888,7 +11916,7 @@ struct Screen * _intuition_OpenScreen ( register struct IntuitionBase * Intuitio
     if (!g_screen_from_tags && !g_opening_workbench_screen)
         _intuition_screen_ready(screen, 0);
 
-    if (screen->Flags & SHOWTITLE)
+    if ((screen->Flags & SHOWTITLE) && !(screen->Flags & SCREENQUIET))
         _render_screen_title_bar(screen);
 
     DPRINTF(LOG_DEBUG, "[ROM] OpenScreen: IntuitionBase=0x%08lx, FirstScreen set to 0x%08lx\n",
@@ -18075,7 +18103,7 @@ struct Screen * _intuition_OpenScreenTagList ( register struct IntuitionBase * I
                 lxa_pub->pens[BARTRIMPEN] = screen->BlockPen;
             }
             DPRINTF(LOG_DEBUG, "_intuition: OpenScreenTagList() applied %d custom pens\n", (int)i);
-            if (screen->Flags & SHOWTITLE)
+            if ((screen->Flags & SHOWTITLE) && !(screen->Flags & SCREENQUIET))
                 _render_screen_title_bar(screen);
         }
 
