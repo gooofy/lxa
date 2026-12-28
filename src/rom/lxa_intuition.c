@@ -3365,8 +3365,9 @@ static void _propg_render(struct GadgetInfo *gi, struct Gadget *gad)
 }
 
 /* a proportional gadget that is drawn already: the knob is drawn where it is now,
- * if that is another place.  FALSE: more than the knob is to be drawn */
-static BOOL _prop_knob_moved(struct Window *window, struct Requester *req, struct Gadget *gad)
+ * if that is another place or it looks different.  FALSE: more than the knob is to
+ * be drawn */
+static BOOL _prop_knob_moved(struct Window *window, struct Requester *req, struct Gadget *gad, BOOL look)
 {
     const struct PropInfo *pi = (const struct PropInfo *)gad->SpecialInfo;
     const struct Image *knob = (const struct Image *)gad->GadgetRender;
@@ -3377,9 +3378,16 @@ static BOOL _prop_knob_moved(struct Window *window, struct Requester *req, struc
     if (!(pi->Flags & AUTOKNOB) || !knob || knob->Width <= 0 || pi->CWidth != width || pi->CHeight != height)
         return FALSE;
     _prop_layout(pi, (WORD)width, (WORD)height, &pl);
-    if (knob->LeftEdge != pl.kx || knob->TopEdge != pl.ky || knob->Width != pl.kw || knob->Height != pl.kh)
+    if (look || knob->LeftEdge != pl.kx || knob->TopEdge != pl.ky || knob->Width != pl.kw || knob->Height != pl.kh)
         _render_gadget_ex(window, req, gad, GTYP_PROPGADGET, GADGET_KNOB);
     return TRUE;
+}
+
+/* ... while it is held: only the knob (AmigaOS 3.1, probe intuition/propgborder) */
+static void _propg_render_knob(struct GadgetInfo *gi, struct Gadget *gad, BOOL look)
+{
+    if (gi && gi->gi_Window && !_prop_knob_moved(gi->gi_Window, gi->gi_Requester, gad, look))
+        _propg_render(gi, gad);
 }
 
 static ULONG propgclass_dispatch(
@@ -3425,7 +3433,7 @@ static ULONG propgclass_dispatch(
             /* no more than the knob is drawn, and only if it is elsewhere now
              * (AmigaOS 3.1, probe intuition/propgheld) */
             if (_propg_set(data, ops->ops_AttrList, FALSE) && ops->ops_GInfo && ops->ops_GInfo->gi_Window)
-                _prop_knob_moved(ops->ops_GInfo->gi_Window, ops->ops_GInfo->gi_Requester, gadget);
+                _prop_knob_moved(ops->ops_GInfo->gi_Window, ops->ops_GInfo->gi_Requester, gadget, FALSE);
             return 0;
         }
 
@@ -3502,7 +3510,8 @@ static ULONG propgclass_dispatch(
                            gpi->gpi_Mouse.Y - pl.tb - data->offy))
             {
                 UWORD top = _propg_top(data);
-                _propg_render(gpi->gpi_GInfo, gadget);
+
+                _propg_render_knob(gpi->gpi_GInfo, gadget, FALSE);
                 if (top != data->top)
                 {
                     data->top = top;
@@ -3515,7 +3524,7 @@ static ULONG propgclass_dispatch(
             {
                 data->propinfo.Flags &= ~KNOBHIT;
                 gadget->Flags &= ~GFLG_SELECTED;
-                _propg_render(gpi->gpi_GInfo, gadget);
+                _propg_render_knob(gpi->gpi_GInfo, gadget, TRUE);
                 _gc_notify(cl, obj, gpi->gpi_GInfo, 0, PGA_Top, data->top);
                 if (gpi->gpi_Termination)
                     *gpi->gpi_Termination = data->top;
@@ -4636,9 +4645,6 @@ static struct Window *_intuition_resolve_input_window(struct IntuitionBase *Intu
     {
         window = IntuitionBase->ActiveWindow;
     }
-
-    if (!window && screen)
-        window = screen->FirstWindow;
 
     return window;
 }
@@ -6007,8 +6013,6 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
              * intuition/menukeys) */
             _active_gadget_end();
             owner = IntuitionBase->ActiveWindow;
-            if (!owner)
-                owner = window;
             if (!_window_is_open(owner))
                 return;
 
@@ -6051,7 +6055,8 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                 g_menu_held = NULL;
             }
             _menu_verify_end(IntuitionBase, qualifier);
-            move = gadgetUsed && g_move_kept;
+            /* also a move before that which nobody heard of (probe intuition/nowindow) */
+            move = gadgetUsed && (g_move_kept || mouseX != g_told_x || mouseY != g_told_y);
         }
 
         /* buttons are the active window's, wherever the pointer is; without one
@@ -6300,7 +6305,7 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
     /* nothing while the menus or a window are held (probe intuition/gadactive) */
     if (_menu_button_held())
         g_move_kept = TRUE;
-    else if (!g_dragging_window && !told)
+    else if (!g_dragging_window && !told && (mouseX != g_prev_abs_mouse_x || mouseY != g_prev_abs_mouse_y))
         _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
 
     /* Update previous absolute position for DELTAMOVE calculations */
@@ -6321,14 +6326,13 @@ static UBYTE _intuition_map_key(struct InputEvent *event)
 
 /* event: its class, code, qualifier and the keys pressed before (dead keys) */
 static VOID _intuition_handle_rawkey_event(struct IntuitionBase *IntuitionBase,
-                                           struct Screen *screen,
-                                           struct Window *window,
                                            WORD mouseX,
                                            WORD mouseY,
                                            const struct InputEvent *event,
                                            BOOL dispatch_input_device)
 {
     struct InputEvent input_event = *event;
+    struct Window *window;
     UWORD rawkey = event->ie_Code;
     UWORD qualifier = event->ie_Qualifier;
 
@@ -6399,17 +6403,12 @@ static VOID _intuition_handle_rawkey_event(struct IntuitionBase *IntuitionBase,
     if (g_active_gadget || _user_holds())
         return;
 
-    /* keys go to the active window, not to the one under the pointer; the
-     * others only where a screen has no active window */
-    if (IntuitionBase->ActiveWindow && IntuitionBase->ActiveWindow->WScreen == screen)
-        window = IntuitionBase->ActiveWindow;
-    else if (g_active_window && g_active_window->WScreen == screen)
-        window = g_active_window;
-
+    /* keys go to the active window, wherever the pointer is; without one nobody
+     * hears of them (AmigaOS 3.1, probe intuition/nowindow) */
+    window = IntuitionBase->ActiveWindow;
     if (_window_is_open(window))        /* the handlers and the gadget took their time */
     {
-        WORD relX = mouseX - window->LeftEdge;
-        WORD relY = mouseY - window->TopEdge;
+        WORD relX = window->MouseX, relY = window->MouseY;     /* (it may be on another screen) */
         UBYTE ch = _intuition_map_key(&input_event);
         BOOL posted = FALSE;
 
@@ -6564,7 +6563,7 @@ static VOID _intuition_process_input_events(struct IntuitionBase *IntuitionBase,
 
             case IECLASS_RAWKEY:
                 _keyboard_device_record_event(current_event.ie_Code, current_event.ie_Qualifier);
-                _intuition_handle_rawkey_event(IntuitionBase, screen, window, mouseX, mouseY,
+                _intuition_handle_rawkey_event(IntuitionBase, mouseX, mouseY,
                                                &current_event, dispatch_input_device);
                 break;
 
@@ -10911,20 +10910,6 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
         mouseX -= screen->LeftEdge;
         mouseY -= screen->TopEdge;
 
-        /* Find the window at the mouse position */
-        window = _find_window_at_pos(screen, mouseX, mouseY);
-        
-        DPRINTF(LOG_DEBUG, "_intuition: ProcessInputEvents: mouse=(%d,%d) window=0x%08lx firstWin=0x%08lx\n",
-                mouseX, mouseY, (ULONG)window, (ULONG)screen->FirstWindow);
-        
-        /* If no window under mouse but we have an active gadget, use that window */
-        if (!window && g_active_window)
-            window = g_active_window;
-        
-        /* Fallback to first window if still none found */
-        if (!window)
-            window = screen->FirstWindow;
-        
         switch (event_type)
         {
             case 1:  /* Mouse button */
@@ -11014,7 +10999,7 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
                     }
                 }
 
-                _intuition_handle_rawkey_event(IntuitionBase, screen, window, mouseX, mouseY, &input_event, FALSE);
+                _intuition_handle_rawkey_event(IntuitionBase, mouseX, mouseY, &input_event, FALSE);
                 break;
             }
 
@@ -11114,12 +11099,22 @@ VOID _intuition_InputTaskWork(void)
 
 /* the look stays the gadget's own, whatever flags say (AmigaOS 3.1, probe
  * intuition/modifyprop; SysInfo's scroll bar) */
+static BOOL _is_propgclass(struct Gadget *gadget)
+{
+    struct IClass *cl = (gadget->GadgetType & GTYP_GTYPEMASK) == GTYP_CUSTOMGADGET ? OCLASS(gadget) : NULL;
+
+    while (cl && cl != ((struct LXAIntuitionBase *)IntuitionBase)->PropGClass)
+        cl = cl->cl_Super;
+    return cl != NULL;
+}
+
 static BOOL _set_prop(struct Gadget *gadget, UWORD flags, UWORD horizPot, UWORD vertPot, UWORD horizBody,
                       UWORD vertBody)
 {
     struct PropInfo *pi;
 
-    if (!gadget || (gadget->GadgetType & GTYP_GTYPEMASK) != GTYP_PROPGADGET || !gadget->SpecialInfo)
+    if (!gadget || !gadget->SpecialInfo ||
+        ((gadget->GadgetType & GTYP_GTYPEMASK) != GTYP_PROPGADGET && !_is_propgclass(gadget)))
         return FALSE;
     pi = (struct PropInfo *)gadget->SpecialInfo;
     pi->Flags = (flags & ~PROPNEWLOOK) | (pi->Flags & PROPNEWLOOK);
@@ -15416,7 +15411,8 @@ static void _render_gadget_locked(struct Window *window, struct Requester *req, 
         }
     }
 
-    if ((gad->Flags & (GFLG_DISABLED | GFLG_IMAGEDISABLE)) == GFLG_DISABLED)
+    /* (a knob alone is drawn as if it were enabled: probe intuition/propgborder) */
+    if ((gad->Flags & (GFLG_DISABLED | GFLG_IMAGEDISABLE)) == GFLG_DISABLED && what != GADGET_KNOB)
     {
         /* in the window's BlockPen (probe intuition/gadgetpens) */
         lxa_ghost_rect_pen(rp, left, top, left + width - 1, top + height - 1, window->BlockPen, 1);
@@ -15767,7 +15763,8 @@ VOID _intuition_NewModifyProp ( register struct IntuitionBase * IntuitionBase __
     old_flags = pi ? pi->Flags : 0;
     if (!_set_prop(gadget, flags, horizPot, vertPot, horizBody, vertBody))
         return;
-    if (numGad == 1 && window && pi->Flags == old_flags && _prop_knob_moved(window, requester, gadget))
+    if (numGad == 1 && window && pi->Flags == old_flags && !(gadget->Flags & GFLG_DISABLED) &&
+        _prop_knob_moved(window, requester, gadget, FALSE))
         return;
     _intuition_RefreshGList(IntuitionBase, gadget, window, requester, numGad);
 }

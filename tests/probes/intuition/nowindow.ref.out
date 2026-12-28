@@ -1,0 +1,30 @@
+A active: list B A  depth B A  active A  title Keys
+  before: heard A active A move
+  key: heard A key A key
+  shortcut: heard A menu A key
+  menu button: heard A menu
+clicked on nothing: list B A  depth B A  active -  title Keys
+  before: heard A inactive
+  key: heard
+  shortcut: heard
+  menu button: heard
+pointer over A: list B A  depth B A  active -  title Keys
+  before: heard
+  key: heard
+  shortcut: heard
+  menu button: heard
+pointer over B: list B A  depth B A  active -  title Keys
+  before: heard
+  key: heard
+  shortcut: heard
+  menu button: heard
+B active: list B A  depth B A  active B  title Keys
+  before: heard B active
+  key: heard B key B key
+  shortcut: heard B menu B key
+  menu button: heard B menu B move
+B closed: list A  depth A  active (null)  title Keys
+  before: heard
+  key: heard
+  shortcut: heard
+  menu button: heard
