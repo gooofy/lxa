@@ -8,7 +8,7 @@ of programs that are not freely licensed are kept outside of the repository:
     ../lxa-private-goldens/<app>/<scenario>/ref/      (or $LXA_PRIVATE_GOLDENS)
 
 `keeps_outside` is the only rule that says which is which, from the app's
-manifest (`corpus.is_free`), and `ref_dir` the only lookup.  The golden's
+manifest (`corpus.is_free`) and the scenario's `wb31`, and `ref_dir` the only lookup.  The golden's
 scenario.yaml and golden.json are always in the repository; `ref_sha256` in
 golden.json says which captures they were made with.
 
@@ -70,10 +70,14 @@ def _own_programs():
 
 def keeps_outside(gdir):
     """Whether the captures of the golden `gdir` stay out of the repository:
-    unless its scenario runs a program of ours or a freely licensed app."""
+    unless its scenario runs a program of ours or a freely licensed app, and no
+    Workbench 3.1 program (`wb31: true`) beside it."""
     try:
         with open(os.path.join(gdir, "scenario.yaml")) as f:
-            app = yaml.safe_load(f)["app"]
+            doc = yaml.safe_load(f)
+        app = doc["app"]
+        if doc.get("wb31"):             # it runs programs of the Workbench 3.1
+            return True
         if "manifest" not in app:
             return app["sample"] not in _own_programs()
         with open(os.path.join(scenario.APPS_META, app["manifest"] + ".json")) as f:

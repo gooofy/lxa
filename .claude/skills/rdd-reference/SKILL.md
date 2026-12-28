@@ -94,8 +94,8 @@ records the reference bundle plus a ratchet of the current lxa divergence;
 after a fix, `golden` prints `tighten` — re-promote so the gain is locked in.
 Never edit a golden's reference bundle (rule 4).
 
-Captures of programs that are not freely licensed are kept outside of the
-repository, in `../lxa-private-goldens` (`LXA_PRIVATE_GOLDENS`), a local git
+Captures of programs that are not freely licensed (also of Workbench 3.1
+programs: every scenario with `wb31: true`) are kept outside of the repository, in `../lxa-private-goldens` (`LXA_PRIVATE_GOLDENS`), a local git
 repository without a remote. `promote` puts them there and says so: commit
 them there (`git add -f`) together with the change of `golden.json` here, and
 before you promote the same golden again: `promote` refuses to replace

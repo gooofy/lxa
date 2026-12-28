@@ -234,6 +234,15 @@ class Private(unittest.TestCase):
             put(os.path.join(gdir, "scenario.yaml"), "app: %s\n" % app)
             self.assertTrue(captures.keeps_outside(gdir), app)
 
+    def test_a_program_of_ours_that_runs_a_workbench_program_is_not_free(self):
+        """`wb31: true` gives the scenario AmigaOS 3.1's own programs."""
+        gdir = os.path.join(self.root, "A", "s")
+        for line, outside in (("wb31: true", True), ("wb31: false", False), ("fonts: wb31", False)):
+            put(os.path.join(gdir, "scenario.yaml"), "app: {sample: Tests/Dos/HelloWorld}\n%s\n" % line)
+            self.assertIs(captures.keeps_outside(gdir), outside, line)
+        put(os.path.join(gdir, "scenario.yaml"), "app: {manifest: Open}\nwb31: true\n")
+        self.assertTrue(captures.keeps_outside(gdir))
+
     def test_a_run_deletes_nothing_in_the_private_place(self):
         self.promote("Paid")
         rundir.create(os.path.join(self.priv, "Paid", "s", "marked"))

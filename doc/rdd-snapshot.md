@@ -97,7 +97,8 @@ freely licensed are kept outside of the repository**, in
 checkout (a git worktree finds the same one) or of `LXA_PRIVATE_GOLDENS` (a
 relative path counts from the main checkout, not from the current directory).
 `tools/rdd/captures.py` has the rule (`keeps_outside`, from the app's manifest,
-see `apps/README.md`) and the lookup (`ref_dir`).
+see `apps/README.md`; a scenario with `wb31: true` runs a Workbench 3.1 program
+and counts as not free, whatever starts it) and the lookup (`ref_dir`).
 
 `golden.json` has `ref_sha256`, a SHA-256 over the names and contents of all
 files in `ref/` (`sha256sum` lines in the order of the names). Other captures
