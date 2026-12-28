@@ -46,7 +46,8 @@ class Licence(unittest.TestCase):
     def test_the_catalogue(self):
         apps = corpus.load()
         free = {n for n, m in apps.items() if corpus.is_free(m)}
-        self.assertEqual(free, {n for n, m in apps.items() if corpus.is_public(m)} | {"AQB"})
+        # free, but another version of a public app is shown instead
+        self.assertEqual(free, {n for n, m in apps.items() if corpus.is_public(m)} | {"AQB", "AmiBlitz3"})
 
 
 class Place(unittest.TestCase):
