@@ -21,10 +21,9 @@ SECTIONS
     .text   :
         {
             *romhdr.o(.text)
-            /* in front of $F80B16, whatever fits; too much here is an error */
-            *exceptions.o(.text)
-            *bcpl_cli.o(.text)
-            *amath.o(.text)
+            /* in front of $F80B16: assembler only, so that no compiler makes it
+             * too large; 1 KB is left, and too much is an error of the linker */
+            *bcpl_entry.o(.text)
             . = 0xB14;          /* sections begin at multiples of 4; vec03.s says why */
             *vec03.o(.text)
             *(.text*)
