@@ -19,7 +19,7 @@ implementing the function, never by deleting the macro.
 | console | 1 | 0 | 0 |
 | datatypes | 5 | 0 | 0 |
 | dos | 14 | 1 | 10 |
-| exec | 3 | 2 | 0 |
+| exec | 3 | 1 | 0 |
 | gadtools | 0 | 0 | 6 |
 | graphics | 0 | 3 | 7 |
 | icon | 0 | 2 | 0 |
@@ -29,7 +29,7 @@ implementing the function, never by deleting the macro.
 | translator | 1 | 0 | 0 |
 | utility | 0 | 0 | 7 |
 | workbench | 0 | 0 | 3 |
-| **total** | **44** | **23** | **48** |
+| **total** | **44** | **22** | **48** |
 
 ## 68040
 
@@ -108,7 +108,6 @@ implementing the function, never by deleting the macro.
 ## exec
 
 - `Cause` — partial: runs the handler immediately in caller context, no softint queue/priority (Phase 283) (`src/rom/exec.c`)
-- `SetExcept` — partial: pending exception deferred to next task switch instead of immediate (Phase 283) (`src/rom/exec.c`)
 - `<lvo_name>` — stub: empty exec.library vector (Phase 283) (`src/rom/exec.c`)
 - `Alert` — stub: no alert display or recovery (Phase 283) (`src/rom/exec.c`)
 - `Debug` — stub: no ROM debugger (Phase 283) (`src/rom/exec.c`)

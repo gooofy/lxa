@@ -1533,8 +1533,10 @@ void _exec_Debug ( register struct ExecBase * SysBase __asm("a6"),
 #define LXA_SFF_SAR         (1 << 15)
 #define LXA_SFF_QUANTUMOVER (1 << 14)
 static void exec_schedule(struct ExecBase *SysBase);
+static void exec_ask(struct ExecBase *SysBase);
 void exec_reschedule(struct ExecBase *SysBase);
-static BOOL g_switch_at_enable;     /* a switch was due while interrupts were off */
+/* a switch was due while interrupts were off; _exec_Dispatch, which turns them on, clears it */
+BOOL g_switch_at_enable;
 
 void _exec_Disable ( register struct ExecBase * SysBase __asm("a6"))
 {
@@ -3032,11 +3034,10 @@ ULONG _exec_SetExcept ( register struct ExecBase * SysBase    __asm("a6"),
                                         register ULONG             newSignals __asm("d0"),
                                         register ULONG             signalSet  __asm("d1"))
 {
-    LXA_UNIMPLEMENTED("exec", "SetExcept", "partial: pending exception deferred to next task switch instead of immediate (Phase 283)");
-
     DPRINTF (LOG_DEBUG, "_exec: SetExcept called, newSignals=0x%08lx, signalSet=0x%08lx\n", newSignals, signalSet);
 
     struct Task *me = SysBase->ThisTask;
+    BOOL pending;
 
     Disable();
 
@@ -3048,16 +3049,14 @@ ULONG _exec_SetExcept ( register struct ExecBase * SysBase    __asm("a6"),
     DPRINTF (LOG_DEBUG, "_exec: SetExcept: old=0x%08lx, new=0x%08lx\n", oldsigs, me->tc_SigExcept);
 
     /* Check if any of the newly enabled exception signals are already received */
-    if (me->tc_SigExcept & me->tc_SigRecvd)
-    {
-        DPRINTF (LOG_DEBUG, "_exec: SetExcept: exception signals pending, setting TF_EXCEPT\n");
+    pending = (me->tc_SigExcept & me->tc_SigRecvd) != 0;
+    if (pending)
         me->tc_Flags |= TF_EXCEPT;
-        /* Note: Exception processing will occur when the scheduler runs.
-         * We don't call Reschedule() here as it's not implemented and
-         * the exception will be processed on the next context switch. */
-    }
 
     Enable();
+
+    if (pending)
+        exec_ask(SysBase);              /* at once, if it may (probe exec/setexcept) */
 
     return oldsigs;
 }
@@ -3242,13 +3241,31 @@ static void exec_schedule(struct ExecBase *SysBase)
 }
 
 /*
+ * exec_ask() - asks for a look at the ready list, and has it at once if it may.
+ *
+ * Inside Forbid() it waits for Permit(), inside Disable() alone for Enable();
+ * after both, with Permit() first, for the next interrupt, and so it does inside
+ * Disable() when it is asked for already (probes exec/setexcept, exec/turns).
+ * In interrupt code (supervisor mode) the end of the interrupt does it.
+ */
+static void exec_ask(struct ExecBase *SysBase)
+{
+    BOOL asked = (SysBase->SysFlags & LXA_SFF_SAR) != 0;
+
+    SysBase->SysFlags |= LXA_SFF_SAR;
+    if (SysBase->TDNestCnt >= 0 || emucall0(EMU_CALL_SUPERVISOR))
+        return;
+    if (SysBase->IDNestCnt < 0)
+        exec_schedule(SysBase);
+    else if (!asked)
+        g_switch_at_enable = TRUE;
+}
+
+/*
  * exec_reschedule() - a task became ready or a priority changed.
  *
  * AmigaOS gives the CPU to a task of a higher priority at once (Signal,
  * AddTask, SetTaskPri; probes exec/tasks, exec/semaphores, exec/turns).
- * Inside Forbid() the switch waits for Permit(), inside Disable() alone for
- * Enable(); after both, with Permit() first, for the next interrupt.  In
- * interrupt code (supervisor mode) the end of the interrupt does it.
  */
 void exec_reschedule(struct ExecBase *SysBase)
 {
@@ -3260,13 +3277,7 @@ void exec_reschedule(struct ExecBase *SysBase)
     head = SysBase->TaskReady.lh_Head;
     if (!head->ln_Succ || head->ln_Pri <= me->tc_Node.ln_Pri)
         return;
-    SysBase->SysFlags |= LXA_SFF_SAR;
-    if (SysBase->TDNestCnt >= 0 || emucall0(EMU_CALL_SUPERVISOR))
-        return;
-    if (SysBase->IDNestCnt >= 0)
-        g_switch_at_enable = TRUE;
-    else
-        exec_schedule(SysBase);
+    exec_ask(SysBase);
 }
 
 /*
@@ -3276,6 +3287,7 @@ void exec_reschedule(struct ExecBase *SysBase)
  */
 __attribute__((used)) static void exec_quantum_tick(void)
 {
+    /* Elapsed 0 is 65535 more, as on 3.1 (probe exec/turns) */
     static ULONG last;
     struct ExecBase *SysBase = *(struct ExecBase **)4;
     ULONG frames = emucall0(EMU_CALL_TIMER_FRAMES);
@@ -3387,14 +3399,12 @@ void _exec_Signal ( register struct ExecBase * SysBase __asm("a6"),
         DPRINTF (LOG_DEBUG, "_exec: Signal() TF_EXCEPT set\n");
 
         /*
-         * If the target task is running (called from within interrupt handler),
-         * we need to schedule a reschedule.
+         * The target task is running: it signals itself, or an interrupt does.
          */
         if (___task->tc_State == TS_RUN)
         {
-            /* the next look at the ready list goes through Exception() */
-            SysBase->SysFlags |= LXA_SFF_SAR;
             Enable();
+            exec_ask(SysBase);          /* probe exec/setexcept */
             return;
         }
     }

@@ -136,14 +136,6 @@
   "symbol": "_exec_Cause"
  },
  {
-  "lib": "exec",
-  "function": "SetExcept",
-  "kind": "partial",
-  "detail": "partial: pending exception deferred to next task switch instead of immediate (Phase 283)",
-  "file": "src/rom/exec.c",
-  "symbol": "_exec_SetExcept"
- },
- {
   "lib": "68040",
   "function": "Private1",
   "kind": "private",

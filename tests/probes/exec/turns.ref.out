@@ -50,12 +50,16 @@ Disable(), Signal() higher: 0:4a3f3s 2:4321|43
 Disable() Forbid() Signal() higher Enable() Permit(): 0:4a3f3s 2:4321|43
 Forbid() Disable() Signal() higher Permit() Enable(): 0:4a3b3s
 Forbid() to tick 5, Disable() Permit() Enable(): 0:4a3b3qs
+Disable() AddTask() higher Wait(), that one: Forbid() Disable() Signal() higher Permit() Enable(): 0:4a3 2:b4s 1:4
 -- SysFlags and Quantum are what counts
 bit 14, Permit(): 0:4a3b3q2q1q 1:43
 bit 15, Permit(): 0:4a3b21 1:43
 bits 14 and 15, Permit(): 0:4a3 1:4321 0:b4
+bit 15, Signal() higher: 0:4a3 2:4
 bit 14: 0:4a3b3q2q1q 1:43
 Quantum = 2: 0:2a1b 1:21 2:21 0:21 1:2
 Quantum = 7: 0:7a6b54321 1:7654321 0:7654
+Quantum = 0: 0:0a+b++++++++++
+Elapsed = 0: 0:4a3b0++++++++++
 -- no other task is ready
 the turn is over:4q

@@ -265,6 +265,7 @@ __dispatch:
     move.l   a3, ThisTask(a6)                       | a3 -> SysBase->ThisTask
     move.w   Quantum(a6), Elapsed(a6)               | SysBase->Quantum -> SysBase->Elapsed
     bclr.b   #SFF_QuantumOver, SysFlags(a6)         | clear QuantumOver bit in SysBase->SysFlags
+    clr.w    _g_switch_at_enable                    | this was the switch (exec_ask(), exec.c)
     move.b   #2, 15(a3)                             | 'Run' -> ThisTask->tc_State
     move.w   16(a3), IDNestCnt(a6)                  | tc_IDNestCnt/tc_TDNestCnt -> SysBase->IDNestCnt/TDNestCnt
 

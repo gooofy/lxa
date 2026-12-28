@@ -8,7 +8,7 @@
  * exec does it in a server of priority 0 is part of the probe.
  *
  * A line is the CPU's history: " 1:" task 1 has it, then each value of Elapsed
- * it sees; "q" and "s" behind it when SysFlags has bit 14 (the turn is over) or
+ * it sees ("+" above 9); "q" and "s" behind it when SysFlags has bit 14 (the turn is over) or
  * bit 15 (look at the ready list) set; "|" exec started the same task again.
  * Task 0 marks what it does with letters: a before, b after, f, g in between.
  */
@@ -128,7 +128,7 @@ static void state(WORD me, UWORD el, UWORD fl, ULONG disp, char mark)
     if (mark)
         put(mark);
     if (other || again || el != seen_el || fl != seen_fl) {
-        put((char)('0' + el % 10));
+        put(el > 9 ? '+' : (char)('0' + el));
         if (fl & FL_OVER)
             put('q');
         if (fl & FL_LOOK)
@@ -178,6 +178,24 @@ static void late2(void)
     busy(2);
 }
 
+static void late1(void)
+{
+    Wait(SIG);
+    busy(1);
+}
+
+/* the first thing it does, before any Enable() of its own */
+static void first2(void)
+{
+    Forbid();
+    Disable();
+    Signal(&task[1], SIG);
+    Permit();
+    Enable();
+    look(2, 'b');
+    busy(2);
+}
+
 /* is there for a moment at each signal */
 static void nap2(void)
 {
@@ -201,13 +219,13 @@ static void start(WORD i, void (*code)(void), BYTE pri)
     AddTask(t, (APTR)code, NULL);
 }
 
-/* task 2 has already run up to its Wait(), and has this priority then */
-static void start_waiting(void (*code)(void), BYTE pri)
+/* the task has already run up to its Wait(), and has this priority then */
+static void start_waiting(WORD i, void (*code)(void), BYTE pri)
 {
-    start(2, code, PRI + 5);
+    start(i, code, PRI + 5);
     SetTaskPri(m, PRI + 2);             /* let it */
     SetTaskPri(m, PRI + 10);
-    SetTaskPri(&task[2], pri);
+    SetTaskPri(&task[i], pri);
 }
 
 static void begin(void)
@@ -246,7 +264,7 @@ static void finish(const char *name, WORD n, WORD tasks)
 
 enum { NOTHING, SIGNAL2, PRI2, PRI1, PRI0, WAIT_THERE, FORBID, FORBID_NEST, FORBID_WAIT, FORBID_SIGNAL, FORBID_IRQ,
        FORBID_PRI0, DISABLE, DISABLE_SIGNAL, DISABLE_FORBID, FORBID_DISABLE, FORBID_OVER_DISABLE, ADD2, ELAPSED,
-       FLAGS, FORBID_FLAGS };
+       FLAGS, FORBID_FLAGS, DISABLE_WAIT, FLAGS_SIGNAL };
 
 static volatile WORD act, arg;
 
@@ -289,6 +307,9 @@ static void actor(void)
     case ADD2:          start(2, busy2, arg); break;
     case ELAPSED:       SysBase->Elapsed = arg; break;
     case FLAGS:         SysBase->SysFlags |= (UWORD)arg << 8; break;
+    /* a switch is due at Enable(), but Wait() gives up the CPU first */
+    case DISABLE_WAIT:  Disable(); start(2, first2, arg); Wait(SIG_SELF); break;
+    case FLAGS_SIGNAL:  Disable(); SysBase->SysFlags |= FL_LOOK; Enable(); Signal(&task[2], SIG); break;
     case FORBID_FLAGS:  Forbid(); SysBase->SysFlags |= (UWORD)arg << 8; Permit(); break;
     }
     look(0, 'b');
@@ -304,10 +325,10 @@ static void does(const char *name, WORD what, WORD with, WORD pri2, WORD n)
     /* what follows comes with the next interrupt, and any one will do */
     if (what == FORBID_WAIT)
         most = 4;
-    if (what == FORBID_DISABLE || what == FORBID_OVER_DISABLE)
+    if (what == FORBID_DISABLE || what == FORBID_OVER_DISABLE || what == FLAGS_SIGNAL)
         most = 3;
     if (pri2 > 0)
-        start_waiting(late2, pri2);
+        start_waiting(2, late2, pri2);
     start(0, actor, PRI);
     start(1, busy1, PRI);
     if (!pri2)
@@ -401,7 +422,7 @@ int main(void)
         static char name[] = "every 0 ticks";
 
         begin();
-        start_waiting(nap2, PRI + 1);
+        start_waiting(2, nap2, PRI + 1);
         start(0, busy0, PRI);
         start(1, busy1, PRI);
         every = i;
@@ -447,16 +468,28 @@ int main(void)
     does("Forbid() Disable() Signal() higher Permit() Enable()", FORBID_DISABLE, 0, PRI + 1, 7);
     does("Forbid() to tick 5, Disable() Permit() Enable()", FORBID_OVER_DISABLE, 5, -1, 9);
 
+    begin();
+    act = DISABLE_WAIT;
+    arg = PRI + 1;
+    most = 4;
+    start_waiting(1, late1, PRI + 3);
+    start(0, actor, PRI);
+    finish("Disable() AddTask() higher Wait(), that one: Forbid() Disable() Signal() higher Permit() Enable()", 7, 7);
+
     P_SECTION("SysFlags and Quantum are what counts");
     does("bit 14, Permit()", FORBID_FLAGS, FL_OVER >> 8, -1, 6);
     does("bit 15, Permit()", FORBID_FLAGS, FL_LOOK >> 8, -1, 6);
     does("bits 14 and 15, Permit()", FORBID_FLAGS, (FL_OVER | FL_LOOK) >> 8, -1, 6);
+    does("bit 15, Signal() higher", FLAGS_SIGNAL, 0, PRI + 1, 6);
     does("bit 14", FLAGS, FL_OVER >> 8, -1, 6);
     SysBase->Quantum = 2;
     does("Quantum = 2", NOTHING, 0, 0, 9);
     SysBase->Quantum = 7;
     does("Quantum = 7", NOTHING, 0, -1, 18);
+    SysBase->Quantum = 0;
+    does("Quantum = 0", NOTHING, 0, 0, 12);
     SysBase->Quantum = 4;
+    does("Elapsed = 0", ELAPSED, 0, -1, 12);
 
     P_SECTION("no other task is ready");
     for (i = 0; i < 100 && !lonely; i++) {

@@ -1,0 +1,44 @@
+SetExcept()
+  plain: xS, IDNestCnt -1, TDNestCnt -1, dispatched 1, result 0x00000000
+  in Forbid(): Sxp, IDNestCnt -1, TDNestCnt -1, dispatched 1, result 0x00000000
+  in Disable(): Sxe, IDNestCnt -1, TDNestCnt -1, dispatched 1, result 0x00000000
+  in Forbid() Disable(): Spe.x, IDNestCnt -1, TDNestCnt -1, dispatched 1, result 0x00000000
+  in Disable() Forbid(): Sexp, IDNestCnt -1, TDNestCnt -1, dispatched 1, result 0x00000000
+  in Forbid(), 65 ms: Swxp, IDNestCnt -1, TDNestCnt -1, dispatched 1, result 0x00000000
+  with bit 15 of SysFlags set: xS, IDNestCnt -1, TDNestCnt -1, dispatched 1
+  with bit 15 set, in Disable(): Se.x, IDNestCnt -1, TDNestCnt -1, dispatched 1
+Signal()
+  plain: xS, IDNestCnt -1, TDNestCnt -1, dispatched 1
+  in Forbid(): Sxp, IDNestCnt -1, TDNestCnt -1, dispatched 1
+  in Disable(): Sxe, IDNestCnt -1, TDNestCnt -1, dispatched 1
+  in Forbid() Disable(): Spe.x, IDNestCnt -1, TDNestCnt -1, dispatched 1
+  in Disable() Forbid(): Sexp, IDNestCnt -1, TDNestCnt -1, dispatched 1
+  in Forbid(), 65 ms: Swxp, IDNestCnt -1, TDNestCnt -1, dispatched 1
+  with bit 15 of SysFlags set: xS, IDNestCnt -1, TDNestCnt -1, dispatched 1
+  with bit 15 set, in Disable(): Se.x, IDNestCnt -1, TDNestCnt -1, dispatched 1
+SetExcept(), another busy task
+  plain: xS, IDNestCnt -1, TDNestCnt -1, dispatched 2, other ran, result 0x00000000
+  in Forbid(): Sxp, IDNestCnt -1, TDNestCnt -1, dispatched 2, other ran, result 0x00000000
+  in Disable(): Sxe, IDNestCnt -1, TDNestCnt -1, dispatched 2, other ran, result 0x00000000
+  in Forbid() Disable(): Spe?x, IDNestCnt -1, TDNestCnt -1, dispatched 2, other ran, result 0x00000000
+  in Disable() Forbid(): Sexp, IDNestCnt -1, TDNestCnt -1, dispatched 2, other ran, result 0x00000000
+  in Forbid(), 65 ms: Swxp, IDNestCnt -1, TDNestCnt -1, dispatched 2, other ran, result 0x00000000
+  with bit 15 of SysFlags set: xS, IDNestCnt -1, TDNestCnt -1, dispatched 2, other ran
+  with bit 15 set, in Disable(): Se?x, IDNestCnt -1, TDNestCnt -1, dispatched 2, other ran
+Signal(), another busy task
+  plain: xS, IDNestCnt -1, TDNestCnt -1, dispatched 2, other ran
+  in Forbid(): Sxp, IDNestCnt -1, TDNestCnt -1, dispatched 2, other ran
+  in Disable(): Sxe, IDNestCnt -1, TDNestCnt -1, dispatched 2, other ran
+  in Forbid() Disable(): Spe?x, IDNestCnt -1, TDNestCnt -1, dispatched 2, other ran
+  in Disable() Forbid(): Sexp, IDNestCnt -1, TDNestCnt -1, dispatched 2, other ran
+  in Forbid(), 65 ms: Swxp, IDNestCnt -1, TDNestCnt -1, dispatched 2, other ran
+  with bit 15 of SysFlags set: xS, IDNestCnt -1, TDNestCnt -1, dispatched 2, other ran
+  with bit 15 set, in Disable(): Se?x, IDNestCnt -1, TDNestCnt -1, dispatched 2, other ran
+-- the handler
+D0 is the signal = TRUE
+A1 = 0x12345678
+A6 is SysBase = TRUE
+the signal is gone = TRUE
+the exception is off = TRUE
+returned: the exception is on = TRUE
+calls = 2
