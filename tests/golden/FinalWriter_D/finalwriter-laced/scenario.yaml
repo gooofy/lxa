@@ -12,11 +12,7 @@ steps:
   - click: {label: "OK"}
   - wait_window: {title: "Unbenannt", timeout: 30000}
   - frames: 500
-  # a pause: the program throws away keys that wait at one moment after the first
-  # word (roadmap, Phase 256); 3.1's pictures are the same with and without it
-  - type: "hallo "
-  - frames: 5
-  - type: "lxa\n"
+  - type: "hallo lxa\n"
   - frames: 100
   - snapshot: {name: editor, ignore_tick: "a tick may be on its way", hide: [{xy: [499, 492], size: [7, 9], why: "minute of the clock"}]}
   - menu: "Layout/Absatz..."
