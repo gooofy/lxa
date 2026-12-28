@@ -261,7 +261,7 @@ with `--deterministic`.
   end of its queue. A new process has its creator's priority; the harness starts programs at 5, as the reference does.
   A golden that turns with a change that has nothing to do with it hangs on a race: put busy loops of different
   lengths into a ROM function, run the scenario on the reference several times, and find what differs before you
-  touch the scenario. Often it is no race but a NULL pointer: addresses 0 to 15 read as on 3.1 (`exec/vectors`,
+  touch the scenario. Often it is no race but a NULL pointer: addresses 0 to 7 and 12 to 15 read as on 3.1 (`exec/vectors`,
   `src/rom/vec03.s`).
 - **Stress gate**: `tools/stress_suite.sh -n 20 -l 16` runs the suite 20x under
   load and backtraces any driver alive >60 s.
