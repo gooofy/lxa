@@ -242,6 +242,11 @@ TEST_F(AsmOneTest, MenuBarInteractionDoesNotLogInvalidRastPortBitmap) {
     /* Phase 204: ASM-One has no COMMSEQ items (AGENTS.md 6.4), so menus are
      * driven by RMB drag; positions come from the live MenuStrip. */
     int tx, ty, tw, th, ix, iy, iw, ih;
+
+    /* While it starts, ASM-One takes its strip away and sets it again several
+     * times; for about 10 frames there is none. */
+    for (int n = 0; n < 50 && !lxa_get_menu_rect(0, 0, -1, -1, &tx, &ty, &tw, &th); n++)
+        RunFrames(1);
     ASSERT_TRUE(lxa_get_menu_rect(0, 0, -1, -1, &tx, &ty, &tw, &th));
     ASSERT_TRUE(lxa_get_menu_rect(0, 0, 0, -1, &ix, &iy, &iw, &ih));
 
