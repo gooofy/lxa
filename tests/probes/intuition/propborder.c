@@ -90,13 +90,17 @@ static void prop(WORD i, WORD x, WORD y, WORD w, WORD h, UWORD flags, UWORD acti
         g_g[i].NextGadget = &g_g[i + 1];
 }
 
+#ifndef SAID
+#define SAID TRUE       /* the gadgets say which border they are in */
+#endif
+
 static void run(const char *name, UWORD pflags)
 {
     struct Window *o;
 
     probe_s(name); probe_ch('\n');
-    prop(0, -13, 13, 10, -30, GFLG_RELRIGHT | GFLG_RELHEIGHT, GACT_RIGHTBORDER, FREEVERT | pflags);
-    prop(1, 40, -7, -140, 6, GFLG_RELBOTTOM | GFLG_RELWIDTH, GACT_BOTTOMBORDER, FREEHORIZ | pflags);
+    prop(0, -13, 13, 10, -30, GFLG_RELRIGHT | GFLG_RELHEIGHT, SAID ? GACT_RIGHTBORDER : 0, FREEVERT | pflags);
+    prop(1, 40, -7, -140, 6, GFLG_RELBOTTOM | GFLG_RELWIDTH, SAID ? GACT_BOTTOMBORDER : 0, FREEHORIZ | pflags);
     prop(2, 60, 20, 10, 60, 0, 0, FREEVERT | pflags);
     g_w = OpenWindowTags(NULL, WA_CustomScreen, g_s, WA_Left, 0, WA_Top, 12, WA_Width, 240, WA_Height, 110,
                          WA_SizeGadget, TRUE, WA_SizeBRight, TRUE, WA_SizeBBottom, TRUE, WA_DepthGadget, TRUE,
@@ -183,6 +187,11 @@ int main(void)
     for (i = 0; i < 8; i++)
         g_bits[i] = 0xffff;
     g_own.ImageData = g_bits;
+#ifdef SAID_BY_PLACE
+    g_s = LockPubScreen("Workbench");
+    looks("Workbench");
+    UnlockPubScreen(NULL, g_s);
+#else
     g_s = OpenScreenTags(NULL, SA_LikeWorkbench, TRUE, SA_Depth, 2, SA_Pens, pens, SA_Title, "S", TAG_END);
     looks("SA_Pens");
     P_SECTION("SA_Pens, places of an own knob");
@@ -215,6 +224,7 @@ int main(void)
     g_s = LockPubScreen("Workbench");
     looks("Workbench");
     UnlockPubScreen(NULL, g_s);
+#endif
     FreeMem(g_bits, 16);
     CloseLibrary((struct Library *)GfxBase);
     CloseLibrary((struct Library *)IntuitionBase);

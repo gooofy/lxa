@@ -1,0 +1,55 @@
+-- one tag
+none: W visitor counts +0 +0 +1 closed +0 +0 +0
+Custom W: W counts +0 +0 +0 closed +0 +0 +0
+Pub W: W visitor counts +0 +0 +1 closed +0 +0 +0
+Custom A: A counts +0 +0 +0 closed +0 +0 +0
+Pub A: A visitor counts +1 +0 +0 signal closed +0 +0 +0
+Custom NULL: no window
+Pub NULL: B visitor counts +0 +1 +0 closed +0 +0 +0
+PubName A: A visitor counts +1 +0 +0 signal closed +0 +0 +0
+-- two tags, the same screen
+Custom W, Pub W: W counts +0 +0 +0 closed +0 +0 +0
+Pub W, Custom W: W counts +0 +0 +0 closed +0 +0 +0
+Custom A, PubName A: A counts +0 +0 +0 closed +0 +0 +0
+PubName A, Custom A: A counts +0 +0 +0 closed +0 +0 +0
+-- two tags, two screens
+Custom A, Pub W: A counts +0 +0 +0 closed +0 +0 +0
+Pub W, Custom A: A counts +0 +0 +0 closed +0 +0 +0
+Custom W, Pub A: W counts +0 +0 +0 closed +0 +0 +0
+Custom A, PubName B: A counts +0 +0 +0 closed +0 +0 +0
+PubName B, Custom A: A counts +0 +0 +0 closed +0 +0 +0
+Pub A, PubName W: W visitor counts +0 +0 +1 closed +0 +0 +0
+PubName W, Pub A: W visitor counts +0 +0 +1 closed +0 +0 +0
+-- with a name that no screen has
+PubName X: no window
+PubName X, FallBack: B visitor counts +0 +1 +0 closed +0 +0 +0
+Custom A, PubName X: A counts +0 +0 +0 closed +0 +0 +0
+PubName X, Custom A: A counts +0 +0 +0 closed +0 +0 +0
+PubName X, Pub A: no window
+-- one of them NULL
+Custom NULL, Pub A: no window
+Pub A, Custom NULL: no window
+Custom A, Pub NULL: A counts +0 +0 +0 closed +0 +0 +0
+Pub NULL, Custom A: A counts +0 +0 +0 closed +0 +0 +0
+-- NewWindow of type WBENCHSCREEN
+none: W visitor counts +0 +0 +1 closed +0 +0 +0
+Custom A: A counts +0 +0 +0 closed +0 +0 +0
+Pub A: A visitor counts +1 +0 +0 signal closed +0 +0 +0
+-- NewWindow of type CUSTOMSCREEN on A
+none: A counts +0 +0 +0 closed +0 +0 +0
+Custom B: B counts +0 +0 +0 closed +0 +0 +0
+Pub B: A counts +0 +0 +0 closed +0 +0 +0
+Pub NULL: A counts +0 +0 +0 closed +0 +0 +0
+-- NewWindow of type PUBLICSCREEN on A
+none: A visitor counts +1 +0 +0 signal closed +0 +0 +0
+Custom B: B counts +0 +0 +0 closed +0 +0 +0
+-- the default public screen
+now: PROBE_B B
+after a name that no screen has: PROBE_B B
+after probe_a: PROBE_A A
+PROBE_A private: Workbench W
+PROBE_A public again: Workbench W
+CloseScreen(B): 1
+PROBE_B closed: Workbench W
+after PROBE_A: PROBE_A A
+after NULL: Workbench W

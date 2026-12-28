@@ -1,0 +1,26 @@
+-- topaz 8
+"H" h=56 rows 13-13 21-27 button=38 width=40 height=14 label 41-47
+"H/H" h=65 rows 13-13 21-27 30-36 button=47 width=40 height=14 label 50-56
+"H//H" h=72 rows 13-13 21-27 37-43 button=54 width=40 height=14 label 57-63
+"H///H" h=79 rows 13-13 21-27 44-50 button=61 width=40 height=14 label 64-70
+"H//H//H" h=88 rows 13-13 21-27 37-43 53-59 button=70 width=40 height=14 label 73-79
+"H/H//H/H" h=90 rows 13-13 21-27 30-36 46-52 55-61 button=72 width=40 height=14 label 75-81
+"/H" h=69 rows 13-13 28-34 button=51 width=40 height=14 label 54-60
+"//H" h=76 rows 13-13 35-41 button=58 width=40 height=14 label 61-67
+"H/" h=63 rows 13-13 21-27 button=45 width=40 height=14 label 48-54
+"H//" h=70 rows 13-13 21-27 button=52 width=40 height=14 label 55-61
+" /H" h=65 rows 13-13 30-36 button=47 width=40 height=14 label 50-56
+"H/ /H" h=74 rows 13-13 21-27 39-45 button=56 width=40 height=14 label 59-65
+-- topaz 9
+"H" h=60 rows 14-14 22-28 button=40 width=44 height=16 label 43-49
+"H/H" h=71 rows 14-14 22-28 33-39 button=51 width=44 height=16 label 54-60
+"H//H" h=79 rows 14-14 22-28 41-47 button=59 width=44 height=16 label 62-68
+"H///H" h=87 rows 14-14 22-28 49-55 button=67 width=44 height=16 label 70-76
+"H//H//H" h=98 rows 14-14 22-28 41-47 60-66 button=78 width=44 height=16 label 81-87
+"H/H//H/H" h=101 rows 14-14 22-28 33-39 52-58 63-69 button=81 width=44 height=16 label 84-90
+"/H" h=74 rows 14-14 30-36 button=54 width=44 height=16 label 57-63
+"//H" h=82 rows 14-14 38-44 button=62 width=44 height=16 label 65-71
+"H/" h=68 rows 14-14 22-28 button=48 width=44 height=16 label 51-57
+"H//" h=76 rows 14-14 22-28 button=56 width=44 height=16 label 59-65
+" /H" h=71 rows 14-14 33-39 button=51 width=44 height=16 label 54-60
+"H/ /H" h=82 rows 14-14 22-28 44-50 button=62 width=44 height=16 label 65-71

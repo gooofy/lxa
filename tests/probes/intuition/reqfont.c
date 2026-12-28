@@ -1,7 +1,7 @@
 /*
  * Probe (Phase 244): which font sizes the system requesters.  A program
  * may leave another font in the Workbench screen's RastPort (ACE's AIDE
- * does); AmigaOS 3.1 measures the text with that font.  A requester
+ * does); AmigaOS 3.1 measures the text with that font, not the labels.  A requester
  * without a reference window is a visitor window on the Workbench.
  */
 #include <exec/memory.h>
@@ -16,10 +16,10 @@ struct Library *GfxBase;
 
 static struct TextAttr topaz9 = { (STRPTR)"topaz.font", 9, 0, 0 };
 
-static BOOL g_heights = TRUE;   /* heights with another RastPort font: Phase 286 */
-
 static void size(const char *name, struct Window *w)
 {
+    struct Gadget *g;
+
     probe_s(name);
     if (!w || w == (struct Window *)1)
     {
@@ -27,10 +27,41 @@ static void size(const char *name, struct Window *w)
         return;
     }
     ps_kv("w", w->Width);
-    if (g_heights)
-        ps_kv("h", w->Height);
+    ps_kv("h", w->Height);
+    ps_kv("top", w->BorderTop);
+    for (g = w->FirstGadget; g; g = g->NextGadget)
+        if (!(g->GadgetType & GTYP_SYSGADGET) && (g->Activation & GACT_RELVERIFY))
+            ps_box(g->LeftEdge, g->TopEdge, g->Width, g->Height);
     ps_kx("visitor", w->Flags & WFLG_VISITOR, 8);
     probe_ch('\n');
+}
+
+static void font(const char *name, const struct TextFont *f)
+{
+    probe_ch(' '); probe_s(name); probe_ch('=');
+    probe_s(f ? f->tf_Message.mn_Node.ln_Name : "NULL");
+    probe_ch('/'); probe_dec(f ? f->tf_YSize : 0);
+}
+
+/* the fonts of the screen's DrawInfo and of a new window */
+static void fonts(void)
+{
+    struct Screen *s = LockPubScreen(NULL);
+    struct DrawInfo *di = GetScreenDrawInfo(s);
+    struct Window *w = OpenWindowTags(NULL, WA_PubScreen, (ULONG)s, WA_Width, 200, WA_Height, 60,
+                                      WA_Title, (ULONG)"T", TAG_END);
+
+    probe_s("fonts:");
+    font("DrawInfo", di->dri_Font);
+    font("screen", s->RastPort.Font);
+    font("RPort", w->RPort->Font);
+    font("IFont", w->IFont);
+    font("border", w->BorderRPort ? w->BorderRPort->Font : NULL);
+    ps_kv("top", w->BorderTop);
+    probe_ch('\n');
+    CloseWindow(w);
+    FreeScreenDrawInfo(s, di);
+    UnlockPubScreen(NULL, s);
 }
 
 static void both(const char *name)
@@ -42,6 +73,7 @@ static void both(const char *name)
     struct Window *w;
 
     probe_s("-- "); probe_s(name); probe_ch('\n');
+    fonts();
     w = BuildSysRequest(NULL, &b, NULL, &n, IDCMP_GADGETUP, 0, 0);
     size("sys", w);
     if (w && w != (struct Window *)1)
@@ -80,7 +112,6 @@ int main(void)
     {
         old = s->RastPort.Font;
         SetFont(&s->RastPort, f);
-        g_heights = FALSE;
         both("topaz 9 in the screen's RastPort");
         SetFont(&s->RastPort, old);
         CloseFont(f);

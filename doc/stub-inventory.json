@@ -689,14 +689,6 @@
  },
  {
   "lib": "intuition",
-  "function": "SetDefaultPubScreen",
-  "kind": "stub",
-  "detail": "stub: default public screen not changed (Phase 256)",
-  "file": "src/rom/lxa_intuition.c",
-  "symbol": "_intuition_SetDefaultPubScreen"
- },
- {
-  "lib": "intuition",
   "function": "SetPubScreenModes",
   "kind": "partial",
   "detail": "partial: modes stored but SHANGHAI/POPPUBSCREEN ignored (Phase 256)",

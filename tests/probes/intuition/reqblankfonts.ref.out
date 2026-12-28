@@ -1,0 +1,42 @@
+topaz.font height=11 baseline=8-- 
+"H" h=66 rows 16-16 24-32 button=44 width=40 height=18 label 47-55
+"H/H" h=79 rows 16-16 24-32 37-45 button=57 width=40 height=18 label 60-68
+"H//H" h=89 rows 16-16 24-32 47-55 button=67 width=40 height=18 label 70-78
+"/H" h=84 rows 16-16 34-42 button=62 width=40 height=18 label 65-73
+"H/" h=76 rows 16-16 24-32 button=54 width=40 height=18 label 57-65
+courier.font height=13 baseline=9-- 
+"H" h=73 rows 18-18 28-35 button=48 width=38 height=21 label 54-61
+"H/H" h=89 rows 18-18 28-35 44-51 button=64 width=38 height=21 label 70-77
+"H//H" h=101 rows 18-18 28-35 56-63 button=76 width=38 height=21 label 82-89
+"/H" h=94 rows 18-18 40-47 button=69 width=38 height=21 label 75-82
+"H/" h=85 rows 18-18 28-35 button=60 width=38 height=21 label 66-73
+-- in the RastPort of a screen with topaz 8
+"H" h=63 rows 13-13 21-27 button=43 width=40 height=16 label 47-53
+"H/H" h=79 rows 13-13 21-27 37-43 button=59 width=40 height=16 label 63-69
+"H//H" h=91 rows 13-13 21-27 49-55 button=71 width=40 height=16 label 75-81
+"/H" h=84 rows 13-13 33-39 button=64 width=40 height=16 label 68-74
+"H/" h=75 rows 13-13 21-27 button=55 width=40 height=16 label 59-65
+times.font height=11 baseline=7-- 
+"H" h=67 rows 16-16 25-31 button=44 width=38 height=19 label 49-55
+"H/H" h=81 rows 16-16 25-31 39-45 button=58 width=38 height=19 label 63-69
+"H//H" h=91 rows 16-16 25-31 49-55 button=68 width=38 height=19 label 73-79
+"/H" h=84 rows 16-16 35-41 button=61 width=38 height=19 label 66-72
+"H/" h=77 rows 16-16 25-31 button=54 width=38 height=19 label 59-65
+-- in the RastPort of a screen with topaz 8
+"H" h=61 rows 13-13 21-27 button=41 width=40 height=16 label 45-51
+"H/H" h=75 rows 13-13 21-27 35-41 button=55 width=40 height=16 label 59-65
+"H//H" h=85 rows 13-13 21-27 45-51 button=65 width=40 height=16 label 69-75
+"/H" h=78 rows 13-13 31-37 button=58 width=40 height=16 label 62-68
+"H/" h=71 rows 13-13 21-27 button=51 width=40 height=16 label 55-61
+helvetica.font height=24 baseline=18-- 
+"H" h=108 rows 29-29 37-55 button=70 width=60 height=34 label 75-93
+"H/H" h=137 rows 29-29 37-55 66-84 button=99 width=60 height=34 label 104-122
+"H//H" h=160 rows 29-29 37-55 89-107 button=122 width=60 height=34 label 127-145
+"/H" h=149 rows 29-29 60-78 button=111 width=60 height=34 label 116-134
+"H/" h=131 rows 29-29 37-55 button=93 width=60 height=34 label 98-116
+diamond.font height=20 baseline=13-- 
+"H" h=97 rows 25-25 33-46 button=62 width=55 height=31 label 67-80
+"H/H" h=123 rows 25-25 33-46 59-72 button=88 width=55 height=31 label 93-106
+"H//H" h=142 rows 25-25 33-46 78-91 button=107 width=55 height=31 label 112-125
+"/H" h=129 rows 25-25 52-65 button=94 width=55 height=31 label 99-112
+"H/" h=116 rows 25-25 33-46 button=81 width=55 height=31 label 86-99

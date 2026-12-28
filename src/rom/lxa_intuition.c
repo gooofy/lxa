@@ -1365,6 +1365,17 @@ ULONG _intuition_SetIPrefs ( register struct IntuitionBase * IntuitionBase __asm
     }
 }
 
+/* the font a screen was opened with: also Intuition's own when the program sets
+ * another in the screen's RastPort (AmigaOS 3.1, probe intuition/reqfont) */
+static struct TextFont *_screen_font(struct Screen *screen)
+{
+    const struct PubScreenNode *pub = _intuition_find_pubscreen_by_screen(
+        (struct LXAIntuitionBase *)IntuitionBase, screen);
+
+    return pub && ((const struct LXAPubScreenNode *)pub)->drawInfo.dri_Font
+        ? ((const struct LXAPubScreenNode *)pub)->drawInfo.dri_Font : screen->RastPort.Font;
+}
+
 static VOID _intuition_register_pubscreen(struct IntuitionBase *IntuitionBase, struct Screen *screen)
 {
     struct LXAIntuitionBase *base = (struct LXAIntuitionBase *)IntuitionBase;
@@ -1485,6 +1496,24 @@ static VOID _intuition_unregister_pubscreen(struct IntuitionBase *IntuitionBase,
         if (default_pub)
             base->DefaultPubScreen = default_pub->psn_Screen;
     }
+}
+
+/* A window or a lock that visits a public screen: CloseScreen() refuses until
+ * the last one is gone, which the screen's task is told (AmigaOS 3.1, probe
+ * intuition/winscreen) */
+static void _pubscreen_visit(struct PubScreenNode *pub)
+{
+    Forbid();
+    pub->psn_VisitorCount++;
+    Permit();
+}
+
+static void _pubscreen_leave(struct PubScreenNode *pub)
+{
+    Forbid();
+    if (pub->psn_VisitorCount > 0 && --pub->psn_VisitorCount == 0 && pub->psn_SigTask)
+        Signal(pub->psn_SigTask, 1UL << pub->psn_SigBit);
+    Permit();
 }
 
 /* Rootclass dispatcher */
@@ -2077,7 +2106,7 @@ struct EasyReqData {
     WORD   ix0, iy0, ix1, iy1;      /* the window's inner box */
     WORD   box_x, box_y, box_w, box_h;  /* the recessed text frame */
     WORD   text_x, text_y;          /* text origin */
-    WORD   char_h;
+    WORD   line_h, blank_h;         /* rows of a line of text, of an empty one */
     struct IntuiText *sys_body;     /* BuildSysRequest(): the caller's body */
     APTR   text_mem;
     LONG   text_mem_size;
@@ -6962,6 +6991,13 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
 
     Forbid();
     _window_unlink(window);
+    if (window->Flags & WFLG_VISITOR)
+    {
+        struct PubScreenNode *pub = _intuition_find_pubscreen_by_screen((struct LXAIntuitionBase *)IntuitionBase,
+                                                                        window->WScreen);
+        if (pub)
+            _pubscreen_leave(pub);
+    }
     Permit();
 
     /* Free ZoomData if we allocated it (via WA_Zoom / ExtData) */
@@ -9075,7 +9111,7 @@ static void _render_menu_key(struct Screen *screen, struct RastPort *rp, const s
     UWORD aw = 23, ah = 8;
     WORD lower = 0;
 
-    lxa_sysi_menu_size(AMIGAKEY, screen->RastPort.Font, &aw, &ah);
+    lxa_sysi_menu_size(AMIGAKEY, _screen_font(screen), &aw, &ah);
     if (item->ItemFill && (item->Flags & ITEMTEXT))
     {
         const struct IntuiText *text = (const struct IntuiText *)item->ItemFill;
@@ -9166,7 +9202,7 @@ static void _render_menu_item_chain(struct Screen *screen, struct RastPort *rp,
             {
                 /* scaled for the screen font (probe intuition/sysiscaled) */
                 UWORD mw = 15, mh = 8;
-                lxa_sysi_menu_size(MENUCHECK, screen->RastPort.Font, &mw, &mh);
+                lxa_sysi_menu_size(MENUCHECK, _screen_font(screen), &mw, &mh);
                 /* one row below the item top, like the text (3.1
                  * reference: topaz 8 and topaz 11 menus) */
                 lxa_sysi_menu_draw(rp, MENUCHECK, mw, mh, ix, iy + 1, pens);
@@ -12252,7 +12288,7 @@ static void _render_sys_gadget(struct Window *window, struct Gadget *gad)
         dri.dri_Version = 2;
         dri.dri_NumPens = NUMDRIPENS;
         dri.dri_Pens = (UWORD *)_intuition_screen_pens(window->WScreen);
-        dri.dri_Font = window->WScreen ? window->WScreen->RastPort.Font : NULL;
+        dri.dri_Font = window->WScreen ? _screen_font(window->WScreen) : NULL;
         dri.dri_Depth = window->WScreen ? window->WScreen->BitMap.Depth : 2;
         {
             /* old-look screens: the old-look images (LXA_SYSI_OLDLOOK, see
@@ -12814,18 +12850,18 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
              * the Workbench and SA_SysFont 1 screens, whose font is the
              * screen font of the preferences (AmigaOS 3.1 reference:
              * gallery-menus-topaz11, gallery-prefs-fontpal) */
-            if (screen->RastPort.Font)
+            if (_screen_font(screen))
             {
                 struct PubScreenNode *pub = _intuition_find_pubscreen_by_screen(
                     (struct LXAIntuitionBase *)IntuitionBase, screen);
-                struct TextFont *wfont = screen->RastPort.Font;
+                struct TextFont *wfont = _screen_font(screen);
 
                 if (pub && ((struct LXAPubScreenNode *)pub)->default_font && GfxBase->DefaultFont)
                     wfont = GfxBase->DefaultFont;
                 SetFont(window->RPort, wfont);
                 if (border_layer)
-                    SetFont(border_layer->rp, screen->RastPort.Font);
-                window->IFont = screen->RastPort.Font;
+                    SetFont(border_layer->rp, _screen_font(screen));
+                window->IFont = _screen_font(screen);
             }
             /* only GZZ windows have a separate border RastPort (3.1) */
             window->BorderRPort = border_layer ? border_layer->rp : NULL;
@@ -13011,6 +13047,9 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
     /* No initial IDCMP_REFRESHWINDOW and no LAYERREFRESH: a new window has
      * no damage on AmigaOS 3.1, smart or simple refresh
      * (tests/probes/intuition/openrefresh) */
+
+    if (window->Flags & WFLG_VISITOR)
+        _pubscreen_visit(_intuition_find_pubscreen_by_screen((struct LXAIntuitionBase *)IntuitionBase, screen));
 
     DPRINTF (LOG_DEBUG, "_intuition: OpenWindow() -> 0x%08lx\n", (ULONG)window);
 
@@ -15079,8 +15118,7 @@ static void _render_gadget_locked(struct Window *window, struct Requester *req, 
         WORD x1 = (WORD)(left + width - 1), y1 = (WORD)(top + height - 1);
         BOOL newlook = (pi->Flags & PROPNEWLOOK) != 0;
         BOOL borderless = (pi->Flags & PROPBORDERLESS) != 0;
-        BOOL in_border = !req && window && (gad->Activation & (GACT_RIGHTBORDER | GACT_LEFTBORDER |
-                                                              GACT_TOPBORDER | GACT_BOTTOMBORDER));
+        BOOL in_border = !req && window && _gadget_in_border(gad);
         const UWORD *pens = window ? _intuition_screen_pens(window->WScreen) : lxa_default_pens();
         UWORD shadow = pens[SHADOWPEN], ground = pens[BACKGROUNDPEN], knob_pen = pens[SHINEPEN];
         UWORD frame = shadow, block = window ? window->BlockPen : 1, detail = window ? window->DetailPen : 0;
@@ -15936,7 +15974,7 @@ struct Screen * _intuition_LockPubScreen ( register struct IntuitionBase * Intui
         pub = _intuition_default_pubscreen_node(base);
         if (pub)
         {
-            pub->psn_VisitorCount++;
+            _pubscreen_visit(pub);
             DPRINTF (LOG_DEBUG, "_intuition: LockPubScreen() returning default screen=0x%08lx visitors=%d\n",
                      (ULONG)pub->psn_Screen, pub->psn_VisitorCount);
             return pub->psn_Screen;
@@ -15949,7 +15987,7 @@ struct Screen * _intuition_LockPubScreen ( register struct IntuitionBase * Intui
             pub = _intuition_default_pubscreen_node(base);
             if (pub)
             {
-                pub->psn_VisitorCount++;
+                _pubscreen_visit(pub);
                 DPRINTF (LOG_DEBUG, "_intuition: LockPubScreen() returning new default screen=0x%08lx visitors=%d\n",
                          (ULONG)pub->psn_Screen, pub->psn_VisitorCount);
                 return pub->psn_Screen;
@@ -15967,7 +16005,7 @@ struct Screen * _intuition_LockPubScreen ( register struct IntuitionBase * Intui
 
         if (pub && !(pub->psn_Flags & PSNF_PRIVATE))
         {
-            pub->psn_VisitorCount++;
+            _pubscreen_visit(pub);
             return pub->psn_Screen;
         }
 
@@ -15977,7 +16015,7 @@ struct Screen * _intuition_LockPubScreen ( register struct IntuitionBase * Intui
     pub = _intuition_find_pubscreen_by_name(base, name);
     if (pub && !(pub->psn_Flags & PSNF_PRIVATE))
     {
-        pub->psn_VisitorCount++;
+        _pubscreen_visit(pub);
         screen = pub->psn_Screen;
         DPRINTF (LOG_DEBUG, "_intuition: LockPubScreen() returning named screen '%s' 0x%08lx visitors=%d\n",
                  (const char *)name, (ULONG)screen, pub->psn_VisitorCount);
@@ -16003,8 +16041,8 @@ VOID _intuition_UnlockPubScreen ( register struct IntuitionBase * IntuitionBase 
     if (!pub && screen)
         pub = _intuition_find_pubscreen_by_screen(base, screen);
 
-    if (pub && pub->psn_VisitorCount > 0)
-        pub->psn_VisitorCount--;
+    if (pub)
+        _pubscreen_leave(pub);
 }
 
 struct List * _intuition_LockPubScreenList ( register struct IntuitionBase * IntuitionBase __asm("a6"))
@@ -16060,16 +16098,21 @@ STRPTR _intuition_NextPubScreen ( register struct IntuitionBase * IntuitionBase 
 VOID _intuition_SetDefaultPubScreen ( register struct IntuitionBase * IntuitionBase __asm("a6"),
                                                         register CONST_STRPTR name __asm("a0"))
 {
-    LXA_UNIMPLEMENTED("intuition", "SetDefaultPubScreen", "stub: default public screen not changed (Phase 256)");
+    struct LXAIntuitionBase *base = (struct LXAIntuitionBase *)IntuitionBase;
+    struct PubScreenNode *pub;
 
-    /* Set the default public screen.
-     * If name is NULL, Workbench becomes the default.
-     * In our simplified implementation, this is a no-op since Workbench is always default.
-     */
     DPRINTF (LOG_DEBUG, "_intuition: SetDefaultPubScreen(name='%s')\n",
              name ? (const char *)name : "(null=Workbench)");
-    
-    /* No-op: Workbench is always the default in our implementation */
+
+    /* NULL: the Workbench; a name that no screen has changes nothing (probe
+     * intuition/winscreen) */
+    Forbid();
+    pub = _intuition_find_pubscreen_by_name(base, name ? name : (CONST_STRPTR)"Workbench");
+    if (pub)
+        base->DefaultPubScreen = pub->psn_Screen;
+    else if (!name)
+        base->DefaultPubScreen = NULL;
+    Permit();
 }
 
 UWORD _intuition_SetPubScreenModes ( register struct IntuitionBase * IntuitionBase __asm("a6"),
@@ -16549,7 +16592,7 @@ static void _sysreq_draw_body(struct RastPort *rp, struct EasyReqData *erd, WORD
     SetDrMd(rp, JAM1);
     {
         char *p = (char *)erd->text_mem;
-        WORD line = 0;
+        WORD y = erd->text_y + dy;
         while (p && *p)
         {
             char *line_start = p;
@@ -16561,11 +16604,11 @@ static void _sysreq_draw_body(struct RastPort *rp, struct EasyReqData *erd, WORD
             }
             if (line_len > 0)
             {
-                Move(rp, erd->text_x + dx, erd->text_y + dy + line * (erd->char_h + 1) + rp->TxBaseline);
+                Move(rp, erd->text_x + dx, y + rp->TxBaseline);
                 Text(rp, (STRPTR)line_start, line_len);
             }
             if (*p == '\n') p++;
-            line++;
+            y += line_len > 0 ? erd->line_h : erd->blank_h;
         }
     }
 }
@@ -16728,15 +16771,16 @@ struct Window * _intuition_BuildEasyRequestArgs ( register struct IntuitionBase 
 
     struct RastPort *srp = &scr->RastPort;
     WORD char_h = srp->TxHeight ? (WORD)srp->TxHeight : 8;
-    WORD line_h = char_h + 1;
+    WORD baseline = srp->Font ? (WORD)srp->TxBaseline : 6;
+    WORD line_h = 2 * char_h - baseline - 1;
+    WORD blank_h = char_h - 1;
 
     /* Measure body text: split on \n, find max width and line count.
-     * AmigaOS 3.1 reference (tests/probes/intuition/reqlayout): lines are
-     * fontY high, empty ones fontY-2, one pixel apart; an empty first line
-     * adds another fontY-2. */
-    WORD body_lines = 1;
+     * AmigaOS 3.1 (probes intuition/reqlayout, reqblank, reqblankfonts): the
+     * lines take line_h rows and the empty ones blank_h, the last of them
+     * line_h - char_h less; an empty first line adds the font's baseline. */
     WORD body_pixel_w = 0;
-    WORD body_pixel_h = 0;
+    WORD body_pixel_h = char_h - line_h;
     {
         char *p = body_buf;
         char *ls = p;
@@ -16746,21 +16790,26 @@ struct Window * _intuition_BuildEasyRequestArgs ( register struct IntuitionBase 
             {
                 WORD w = (WORD)TextLength(srp, (STRPTR)ls, (UWORD)(p - ls));
                 if (w > body_pixel_w) body_pixel_w = w;
-                body_pixel_h += (p == ls) ? char_h - 2 : char_h;
+                body_pixel_h += (p == ls) ? blank_h : line_h;
                 if (p == ls && ls == body_buf)
-                    body_pixel_h += char_h - 2;
+                    body_pixel_h += baseline;
                 if (*p == '\0')
                     break;
-                body_lines++;
-                body_pixel_h++;
                 ls = p + 1;
             }
             p++;
         }
     }
-    (void)line_h;
 
-    WORD gad_height = char_h + 6;
+    /* the labels are in the screen's font, their distance to the button's edge
+     * follows the RastPort's, too, as the lines do (probes intuition/reqfont,
+     * reqblankfonts) */
+    struct RastPort lrp;
+    InitRastPort(&lrp);
+    if (_screen_font(scr))
+        SetFont(&lrp, _screen_font(scr));
+    WORD button_h = (WORD)lrp.TxHeight + char_h - baseline + 4;
+    WORD gad_height = button_h;
     WORD total_gad_width = 0;
     WORD gad_widths[10];
     WORD gad_heights[10];
@@ -16782,15 +16831,15 @@ struct Window * _intuition_BuildEasyRequestArgs ( register struct IntuitionBase 
         if (gad_itext[i] && gad_itext[i]->IText)
         {
             WORD tw, th;
-            _sysreq_itext_size(srp, gad_itext[i], &tw, &th);
+            _sysreq_itext_size(&lrp, gad_itext[i], &tw, &th);
             gad_widths[i] = tw + 24;
-            gad_heights[i] = th + 6;
+            gad_heights[i] = th + char_h - baseline + 4;
         }
         else
         {
             gad_itext[i] = NULL;
-            gad_widths[i] = (WORD)TextLength(srp, (STRPTR)gad_labels[i], (UWORD)strlen(gad_labels[i])) + 24;
-            gad_heights[i] = char_h + 6;
+            gad_widths[i] = (WORD)TextLength(&lrp, (STRPTR)gad_labels[i], (UWORD)strlen(gad_labels[i])) + 24;
+            gad_heights[i] = button_h;
         }
         if (gad_heights[i] > gad_height)
             gad_height = gad_heights[i];
@@ -16799,14 +16848,14 @@ struct Window * _intuition_BuildEasyRequestArgs ( register struct IntuitionBase 
 
     WORD border_left = scr->WBorLeft;
     WORD border_right = scr->WBorRight;
-    WORD border_top = scr->WBorTop + char_h + 1;
+    WORD border_top = scr->WBorTop + _screen_font_height(scr) + 1;
     WORD border_bottom = scr->WBorBottom;
 
     WORD mx, my, side, gap;
     _sysreq_margins(scr, &mx, &my, &side, &gap);
 
     WORD box_w = body_pixel_w + 2 * side + 10;
-    WORD box_h = body_pixel_h + 2 * char_h;
+    WORD box_h = body_pixel_h + 2 * 8;
     /* AutoRequest(): the body texts' own extent (BuildSysRequest) */
     if (g_sysreq_layout)
     {
@@ -16851,7 +16900,7 @@ struct Window * _intuition_BuildEasyRequestArgs ( register struct IntuitionBase 
     /* the body text's origin: the block centred in the frame (for
      * BuildSysRequest the texts' extent includes their offsets) */
     WORD text_x = box_x + (box_w - body_pixel_w) / 2;
-    WORD text_y = box_y + char_h;
+    WORD text_y = box_y + 8;
     if (g_sysreq_layout)
     {
         text_x = box_x + (box_w - g_sysreq_w) / 2;
@@ -16911,7 +16960,8 @@ struct Window * _intuition_BuildEasyRequestArgs ( register struct IntuitionBase 
     erd->box_h = box_h;
     erd->text_x = text_x;
     erd->text_y = text_y;
-    erd->char_h = char_h;
+    erd->line_h = line_h;
+    erd->blank_h = blank_h;
     erd->sys_body = g_sysreq_layout ? g_sysreq_body : NULL;
     if (((struct LXAIntuitionBase *)IntuitionBase)->SysReqBodyClass)
     {
@@ -17049,7 +17099,10 @@ struct Window * _intuition_BuildEasyRequestArgs ( register struct IntuitionBase 
     /* without a reference window the requester visits the Workbench
      * (AmigaOS 3.1, probe intuition/reqfont; ACE's AIDE alert) */
     if (!window && (scr->Flags & SCREENTYPE) == WBENCHSCREEN)
+    {
         reqWindow->Flags |= WFLG_VISITOR;
+        _pubscreen_visit(_intuition_find_pubscreen_by_screen((struct LXAIntuitionBase *)IntuitionBase, scr));
+    }
 
     /* Store cleanup data in UserData */
     reqWindow->UserData = (BYTE *)erd;
@@ -17143,6 +17196,11 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
     BOOL auto_adjust = newWindow == NULL;   /* (probe intuition/winfit) */
     BOOL pubname_missing = FALSE;   /* WA_PubScreenName not found / private */
     BOOL pubname_fallback = FALSE;  /* WA_PubScreenFallBack */
+    /* a custom screen counts before a public one's name and that before its
+     * pointer, whatever their order, also a custom screen of the NewWindow
+     * (AmigaOS 3.1, probe intuition/winscreen) */
+    enum { FROM_NOTHING, FROM_PUBSCREEN, FROM_PUBNAME, FROM_CUSTOM } screen_from =
+        newWindow && (newWindow->Type & SCREENTYPE) == CUSTOMSCREEN ? FROM_CUSTOM : FROM_NOTHING;
     BOOL top_specified = FALSE;
     UWORD mouse_queue = DEFAULT_MOUSEQUEUE;
     UWORD rpt_queue = DEFAULT_RPTQUEUE;
@@ -17223,6 +17281,7 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
                 case WA_CustomScreen:
                     nw.Screen = (struct Screen *)tag->ti_Data;
                     nw.Type = CUSTOMSCREEN;
+                    screen_from = FROM_CUSTOM;
                     break;
                 case WA_SuperBitMap:
                     nw.BitMap = (struct BitMap *)tag->ti_Data;
@@ -17360,6 +17419,10 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
                     const char *pub_name = (const char *)tag->ti_Data;
                     struct Screen *pub_screen = NULL;
 
+                    if (screen_from > FROM_PUBNAME)
+                        break;
+                    screen_from = FROM_PUBNAME;
+
                     DPRINTF(LOG_DEBUG, "_intuition: OpenWindowTagList() WA_PubScreenName='%s'\n",
                             pub_name ? pub_name : "(null)");
 
@@ -17397,6 +17460,9 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
                      */
                     DPRINTF(LOG_DEBUG, "_intuition: OpenWindowTagList() WA_PubScreen=0x%08lx\n",
                             (ULONG)tag->ti_Data);
+                    if (screen_from > FROM_PUBSCREEN)
+                        break;
+                    screen_from = FROM_PUBSCREEN;
                     if (tag->ti_Data)
                     {
                         nw.Screen = (struct Screen *)tag->ti_Data;
@@ -17519,7 +17585,9 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
         }
     }
 
-    if (pubname_missing && !pubname_fallback)
+    if (screen_from == FROM_CUSTOM && !nw.Screen)
+        return NULL;
+    if (screen_from == FROM_PUBNAME && pubname_missing && !pubname_fallback)
     {
         /* AmigaOS 3.1 reference: a missing or private WA_PubScreenName
          * screen makes OpenWindowTagList() fail */
@@ -18683,7 +18751,7 @@ struct DrawInfo * _intuition_GetScreenDrawInfo ( register struct IntuitionBase *
     drawInfo->dri_Version    = 2;
     drawInfo->dri_NumPens    = 12;     /* AmigaOS 3.1 (V40) */
     drawInfo->dri_Pens       = pens;
-    drawInfo->dri_Font       = screen->RastPort.Font;
+    drawInfo->dri_Font       = _screen_font(screen);
     drawInfo->dri_Depth      = screen->RastPort.BitMap ? screen->RastPort.BitMap->Depth : 2;
     drawInfo->dri_Resolution.X = (screen->Flags & SCREENHIRES) ? 22 : 44;
     drawInfo->dri_Resolution.Y = (screen->ViewPort.Modes & LACE) ? 22 : 44;

@@ -23,13 +23,13 @@ implementing the function, never by deleting the macro.
 | gadtools | 0 | 0 | 6 |
 | graphics | 0 | 3 | 7 |
 | icon | 0 | 2 | 0 |
-| intuition | 3 | 14 | 10 |
+| intuition | 2 | 14 | 10 |
 | p96 | 0 | 0 | 1 |
 | rexxsyslib | 0 | 0 | 1 |
 | translator | 1 | 0 | 0 |
 | utility | 0 | 0 | 7 |
 | workbench | 0 | 0 | 3 |
-| **total** | **45** | **23** | **48** |
+| **total** | **44** | **23** | **48** |
 
 ## 68040
 
@@ -168,7 +168,6 @@ implementing the function, never by deleting the macro.
 - `private9` — private/reserved slot (`src/rom/lxa_intuition.c`)
 - `DisplayBeep` — stub: no screen flash or bell (Phase 256) (`src/rom/lxa_intuition.c`)
 - `PointInImage` — stub: always TRUE (Phase 256) (`src/rom/lxa_intuition.c`)
-- `SetDefaultPubScreen` — stub: default public screen not changed (Phase 256) (`src/rom/lxa_intuition.c`)
 
 ## p96
 

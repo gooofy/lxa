@@ -1,10 +1,12 @@
 -- screen font
-sys w=276 h=54 visitor=0x08000000
-easy w=282 h=56 visitor=0x08000000
-easy 3 lines w=130 h=74 visitor=0x08000000
-easy 3 lines 2 buttons w=130 h=74 visitor=0x08000000
+fonts: DrawInfo=topaz.font/8 screen=topaz.font/8 RPort=topaz.font/8 IFont=topaz.font/8 border=NULL/0 top=11
+sys w=276 h=54 top=11 box=106,36,64x14 visitor=0x08000000
+easy w=282 h=56 top=11 box=109,38,64x14 visitor=0x08000000
+easy 3 lines w=130 h=74 top=11 box=33,56,64x14 visitor=0x08000000
+easy 3 lines 2 buttons w=130 h=74 top=11 box=8,56,32x14 box=90,56,32x14 visitor=0x08000000
 -- topaz 9 in the screen's RastPort
-sys w=330 visitor=0x08000000
-easy w=336 visitor=0x08000000
-easy 3 lines w=146 visitor=0x08000000
-easy 3 lines 2 buttons w=146 visitor=0x08000000
+fonts: DrawInfo=topaz.font/8 screen=topaz.font/9 RPort=topaz.font/8 IFont=topaz.font/8 border=NULL/0 top=11
+sys w=330 h=56 top=11 box=133,37,64x15 visitor=0x08000000
+easy w=336 h=58 top=11 box=136,39,64x15 visitor=0x08000000
+easy 3 lines w=146 h=80 top=11 box=41,61,64x15 visitor=0x08000000
+easy 3 lines 2 buttons w=146 h=80 top=11 box=8,61,32x15 box=106,61,32x15 visitor=0x08000000
