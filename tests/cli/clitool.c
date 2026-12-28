@@ -684,9 +684,13 @@ int main(int argc, char **argv)
         CloseLibrary((struct Library *)IntuitionBase);
         return 0;
     }
-    if (!strcmp(deed, "moving2"))               /* "ready"; in each frame another picture in two
-                                                 * windows, up to Ctrl-C; a line for each 50 */
+    if (!strcmp(deed, "moving2") || !strcmp(deed, "polling2"))
+                                                /* "ready"; in each frame another picture in two
+                                                 * windows, up to Ctrl-C; a line for each 50.
+                                                 * "polling2" never waits: it asks for the time */
     {
+        struct DateStamp now;
+        LONG tick = -1;
         struct Window *w[2];
         ULONG chance = 1;
         LONG n = 0;
@@ -700,7 +704,15 @@ int main(int argc, char **argv)
         PutStr((STRPTR)"ready\n");
         while (!(SetSignal(0, SIGBREAKF_CTRL_C) & SIGBREAKF_CTRL_C))
         {
-            WaitTOF();
+            if (deed[0] == 'm')
+                WaitTOF();
+            else
+            {
+                do
+                    DateStamp(&now);
+                while (now.ds_Tick == tick);
+                tick = now.ds_Tick;
+            }
             chance = chance * 1103515245 + 12345;       /* no rhythm that every second picture hides */
             for (i = 0; i < 2; i++)
             {

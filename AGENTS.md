@@ -336,7 +336,8 @@ of a picture, call `hostpace_shown()` after `SDL_RenderPresent()`, and keep what
 is needed to show a left-out picture later. `display_refresh_all()`
 ends each frame with `hostpace_frame()`; on X11 the time that pictures take is
 measured there, so measure changes with several windows and a delayed server
-(`Detour`), not only a stopped one. Reproduce such waits by stopping a
+(`Detour`), not only a stopped one, and with a program that never waits: lxa
+cannot tell one that polls for the next frame from one that computes. Reproduce such waits by stopping a
 private compositor (SIGSTOP), not by load (`tests/cli/test_present.py`).
 Tests in `tests/cli` register what they start with `Base.ends()` (`guard.py`):
 nothing outlives the test's Python, and no cleanup waits without a limit.

@@ -23,9 +23,6 @@ uint32_t hostpace_shown(struct SDL_Window *window);
 /* once in each frame, after its pictures */
 void hostpace_frame(void);
 
-/* no Amiga task is ready to run */
-void hostpace_idle(void);
-
 /* before SDL_Quit() closes the connection */
 void hostpace_end(void);
 

@@ -215,13 +215,13 @@ class SlowServerTest(X11Test):
         self.assertGreaterEqual(min(changes), 15, changes)
         self.lxa_ends()
 
-    def test_a_short_way_costs_no_picture(self):
-        """An answer takes 1.3 ms, the pictures of both windows about half a
-        frame.  How many there are is seen from what lxa sends for 50 frames
-        (the pixels go through shared memory).  A busy machine may make lxa
-        leave some out, so the best second of 60 counts."""
+    def shows_everything(self, deed, delay):
+        """Both windows get a picture in every frame.  How many there are is
+        seen from what lxa sends for 50 frames of the program (the pixels go
+        through shared memory), first without a delay, then with it.  A busy
+        machine may make lxa leave some out, so the best second of 60 counts."""
         self.way.delay = 0
-        self.start("--rootless", deed="moving2")
+        self.start("--rootless", deed=deed)
         frames = 0
 
         def sent():
@@ -232,7 +232,7 @@ class SlowServerTest(X11Test):
             return self.way.passed - before
         sent()
         everything = max(sent() for _ in range(3))
-        self.way.delay = 0.00065
+        self.way.delay = delay
         sent()
         end = time.monotonic() + 60
         best = 0
@@ -240,6 +240,14 @@ class SlowServerTest(X11Test):
             best = max(best, sent())
         self.assertGreaterEqual(best, 0.9 * everything)
         self.lxa_ends()
+
+    def test_a_short_way_costs_no_picture(self):
+        """An answer takes 1.3 ms, the pictures of both windows about half a frame."""
+        self.shows_everything("moving2", 0.00065)
+
+    def test_a_program_that_never_waits_loses_no_picture(self):
+        """An answer takes 1.5 ms, the pictures of both windows more than half a frame."""
+        self.shows_everything("polling2", 0.00075)
 
 
 @unittest.skipUnless(READY, "lxa is not built")
