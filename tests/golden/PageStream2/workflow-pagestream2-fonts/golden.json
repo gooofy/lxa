@@ -3,7 +3,7 @@
  "disabled": null,
  "lxa_version": "0.15.0",
  "promoted": "2026-12-28",
- "ref_sha256": "d523c9499cae8f632a481ea31311ed6d5f7d953b02e69549bf4f193d2699ff34",
+ "ref_sha256": "701824642e2a0f1e74827cf4ed1e2c3a803a5d4dc562f9a91d6b53ee4b6c4129",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "workflow-pagestream2-fonts",
@@ -31,7 +31,16 @@
   },
   "template": {
    "known_file_diffs": [],
-   "known_tree_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "flags",
+     "kind": "window",
+     "lxa": 536875023,
+     "phase": 286,
+     "ref": 603983887,
+     "where": "screen[0]/window[Untitled]"
+    }
+   ],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null

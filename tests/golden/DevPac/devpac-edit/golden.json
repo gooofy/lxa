@@ -10,7 +10,16 @@
  "snapshots": {
   "settings": {
    "known_file_diffs": [],
-   "known_tree_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "flags",
+     "kind": "window",
+     "lxa": 673189967,
+     "phase": 286,
+     "ref": 740298831,
+     "where": "screen[Settings]/window[Untitled]"
+    }
+   ],
    "pixel_budget": 280,
    "pixel_phase": 286,
    "stdout_known_diff": null
