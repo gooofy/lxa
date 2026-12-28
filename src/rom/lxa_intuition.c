@@ -260,6 +260,7 @@ struct LxaUse
     struct LxaUse *next;
     const void *what;
     struct Task *task;
+    BOOL idle;                  /* the task waits in _turn_begin() */
     struct LxaAsk locks;        /* _hold_begin(): what it has locked */
 };
 static BOOL _use_begin(struct LxaUse *use, struct Screen *screen, struct Window *window);
@@ -4724,6 +4725,14 @@ static NOINLINE BOOL _screen_is_open(struct Screen *screen)
  *   himself (_wait_unused()), or gives them back (CloseWindow() between
  *   BeginRefresh() and EndRefresh()): 3.1 hangs for good there.
  *
+ * - The methods for input (GM_GOACTIVE, GM_HANDLEINPUT, GM_GOINACTIVE) and the edit
+ *   hooks of string gadgets may close and remove, too, and wait for the uses of
+ *   others then.  So they run in one task at a time (_turn_begin()), as on 3.1; a
+ *   method may call the next one itself.  Who waits for his turn is no user
+ *   meanwhile, or the two would wait for each other: whoever has called something
+ *   that takes a turn looks whether his window is still open (_window_is_open())
+ *   and his gadget still there, also because the method itself may have closed it.
+ *
  * What a method waits for is its program's business, as on 3.1: until it returns
  * its window stays, and when it runs in input.device's task so does all input.
  *
@@ -4737,6 +4746,7 @@ static NOINLINE VOID _use_add(struct LxaUse *use, const void *what)
     Forbid();
     use->what = what;
     use->task = FindTask(NULL);
+    use->idle = FALSE;
     use->next = g_uses;
     g_uses = use;
     Permit();
@@ -4772,7 +4782,7 @@ static NOINLINE BOOL _used_by_others(const void *what)
 {
     struct LxaUse *use = g_uses;
 
-    while (use && (use->what != what || use->task == FindTask(NULL)))
+    while (use && (use->what != what || use->idle || use->task == FindTask(NULL)))
         use = use->next;
     return use != NULL;
 }
@@ -4821,7 +4831,7 @@ static BOOL _lock_exists(const struct SignalSemaphore *lock)
 
 /*
  * A frame passes.  Called in Forbid() by who waits for another task to finish with
- * a window.  That one may be waiting for a layer that this task has locked: it gets
+ * a window or a method.  That one may be waiting for a layer that this task has locked: it gets
  * it meanwhile.
  */
 static NOINLINE VOID _wait_lending(VOID)
@@ -4833,6 +4843,9 @@ static NOINLINE VOID _wait_lending(VOID)
     struct Screen *s = NULL;
     struct Layer *l = NULL;
 
+    /* a handler or class waits here: who works on a window may want to draw */
+    if (g_menu_mode && _input_device_is_task(FindTask(NULL)))
+        _menu_session_end(FALSE, 0, 0);
     memset(&had, 0, sizeof(had));
     had.some = TRUE;                    /* but for a layer that is deleted meanwhile */
     while (n < LXA_LOCKS && (lock = _next_lock(&s, &l)))
@@ -4864,12 +4877,51 @@ static NOINLINE VOID _wait_lending(VOID)
 static VOID _wait_unused(const void *what)
 {
     while (_used_by_others(what))
-    {
-        /* a handler or class closes it: who has it in use may want to draw */
-        if (g_menu_mode && _input_device_is_task(FindTask(NULL)))
-            _menu_session_end(FALSE, 0, 0);
         _wait_lending();
+}
+
+/* The methods and hooks that may close and remove: one task at a time, in the order
+ * they came */
+static struct Task *g_turn_task;
+static UWORD g_turn_next, g_turn_now;
+static WORD g_turn_nest;
+
+static NOINLINE VOID _uses_idle(BOOL idle)
+{
+    struct LxaUse *use;
+
+    for (use = g_uses; use; use = use->next)
+        if (use->task == FindTask(NULL))
+            use->idle = idle;
+}
+
+static NOINLINE VOID _turn_begin(VOID)
+{
+    UWORD mine;
+
+    Forbid();
+    if (g_turn_task != FindTask(NULL))
+    {
+        mine = g_turn_next++;
+        _uses_idle(TRUE);
+        while (mine != g_turn_now)
+            _wait_lending();
+        _uses_idle(FALSE);
+        g_turn_task = FindTask(NULL);
     }
+    g_turn_nest++;
+    Permit();
+}
+
+static NOINLINE VOID _turn_end(VOID)
+{
+    Forbid();
+    if (!--g_turn_nest)
+    {
+        g_turn_task = NULL;
+        g_turn_now++;
+    }
+    Permit();
 }
 
 /* The active BOOPSI gadget ends for a caller in Forbid(), who then looks again.
@@ -4914,6 +4966,18 @@ static BOOL _gadgets_busy(struct Window *window, struct Gadget *first, struct Ga
         _set_active_gadget(NULL, NULL);
     }
     return FALSE;
+}
+
+/* the window that was clicked on is still open, and its gadget (NULL: none) there */
+static NOINLINE BOOL _click_goes_on(struct Window *window, struct Gadget *gad)
+{
+    BOOL there;
+
+    Forbid();
+    there = _window_is_open(window) && (!gad || _gadget_in_list(gad, window->FirstGadget, NULL) ||
+                                        _gadget_in_list(gad, window->WScreen->FirstGadget, NULL));
+    Permit();
+    return there;
 }
 
 static NOINLINE VOID _ask_layer(struct LxaAsk *ask, struct Layer *layer)
@@ -5055,9 +5119,16 @@ static VOID _activate_put_off(struct IntuitionBase *IntuitionBase)
  * gallery-asl-screenmode) */
 static VOID _string_gadget_click(struct Window *window, struct Gadget *gad, struct InputEvent *event, WORD relX)
 {
-    struct StringInfo *si = (struct StringInfo *)gad->SpecialInfo;
+    struct StringInfo *si;
     LONG l, t, w, h, pos;
 
+    _turn_begin();
+    if (!_click_goes_on(window, gad))
+    {
+        _turn_end();
+        return;
+    }
+    si = (struct StringInfo *)gad->SpecialInfo;
     if (si && si->Buffer && window->RPort)
     {
         _calculate_gadget_box(window, NULL, gad, &l, &t, &w, &h);
@@ -5071,7 +5142,9 @@ static VOID _string_gadget_click(struct Window *window, struct Gadget *gad, stru
             _string_edit_commit(gad, window, NULL, &sg, SGH_CLICK, hook);
         }
     }
-    _render_gadget(window, NULL, gad);
+    if (_click_goes_on(window, gad))
+        _render_gadget(window, NULL, gad);
+    _turn_end();
 }
 
 /* Boolean gadgets under a held button (AmigaOS 3.1, probe intuition/relverify):
@@ -5177,6 +5250,8 @@ static BOOL _screen_depth_button(struct IntuitionBase *IntuitionBase, struct Scr
         if (_user_holds() || !_screen_depth_hit(screen, x, y))
             return FALSE;
         _active_gadget_end();
+        if (!_screen_is_open(screen))
+            return TRUE;
         g_held_screen = screen;
         _screen_depth_track(screen, x, y);
         return TRUE;
@@ -5393,8 +5468,15 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
         g_select_unheard = FALSE;
 
     /* an active BOOPSI gadget gets every button (GM_HANDLEINPUT) */
-    if (g_cg_gad && !g_menu_mode && _cg_handleinput(&input_event, mouseX, mouseY))
-        return;
+    if (g_cg_gad && !g_menu_mode)
+    {
+        if (_cg_handleinput(&input_event, mouseX, mouseY))
+            return;
+        if (!_window_is_open(window))
+            window = NULL;
+        if (!_screen_is_open(screen))
+            screen = NULL;
+    }
 
     if (_screen_depth_button(IntuitionBase, screen, mouseX, mouseY, code))
         return;
@@ -5462,7 +5544,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
             if (gad != g_active_gadget)
             {
                 _active_gadget_end();
-                if (!_window_is_open(window))
+                if (!_click_goes_on(window, gad))
                     return;
             }
             if (gad)
@@ -5554,6 +5636,8 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                 {
                     _string_gadget_begin(gad);
                     _string_gadget_click(window, gad, &input_event, relX);
+                    if (g_active_gadget != gad)
+                        return;     /* its edit hook, or another task meanwhile */
                 }
 
                 if ((gad->Activation & GACT_IMMEDIATE) && !already)
@@ -6034,6 +6118,8 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
         move.ie_Class = IECLASS_RAWMOUSE;
         move.ie_Code = IECODE_NOBUTTON;
         _cg_handleinput(&move, mouseX, mouseY);
+        if (!_screen_is_open(screen))
+            screen = NULL;
     }
 
     if (g_menu_mode && g_menu_window && screen)
@@ -6161,6 +6247,7 @@ static VOID _intuition_handle_rawkey_event(struct IntuitionBase *IntuitionBase,
         struct LxaUse use;
         WORD result = STRING_ENDS_REUSE;
 
+        _turn_begin();
         Forbid();
         active = g_active_window;
         gad = g_active_gadget;
@@ -6173,6 +6260,7 @@ static VOID _intuition_handle_rawkey_event(struct IntuitionBase *IntuitionBase,
         }
         else
             Permit();
+        _turn_end();
         if (result != STRING_ENDS_REUSE)
             return;
     }
@@ -10313,11 +10401,15 @@ static VOID _cg_end(BOOL abort)
     struct LxaUse use;
     BOOL open;
 
+    if (!g_cg_gad)
+        return;
+    _turn_begin();
     Forbid();
     gad = g_cg_gad;
     if (!gad)
     {
         Permit();
+        _turn_end();
         return;
     }
     window = g_cg_win;
@@ -10328,17 +10420,19 @@ static VOID _cg_end(BOOL abort)
     gad->Activation &= ~GACT_ACTIVEGADGET;
     open = _use_begin(&use, NULL, window);
     Permit();
-    if (!open)
-        return;
-    _cg_ginfo(window, req, &gi);
-    gpgi.MethodID = GM_GOINACTIVE;
-    gpgi.gpgi_GInfo = &gi;
-    gpgi.gpgi_Abort = abort ? 1 : 0;
-    _custom_gadget_call(gad, (Msg)&gpgi, NULL);
-    _cg_ginfo_free(&gi);
-    if (g_held_gadget == gad)
-        g_held_gadget = NULL;
-    _use_end(&use);
+    if (open)
+    {
+        _cg_ginfo(window, req, &gi);
+        gpgi.MethodID = GM_GOINACTIVE;
+        gpgi.gpgi_GInfo = &gi;
+        gpgi.gpgi_Abort = abort ? 1 : 0;
+        _custom_gadget_call(gad, (Msg)&gpgi, NULL);
+        _cg_ginfo_free(&gi);
+        if (g_held_gadget == gad)
+            g_held_gadget = NULL;
+        _use_end(&use);
+    }
+    _turn_end();
 }
 
 LONG _intuition_ActivateGadget(register struct IntuitionBase *IntuitionBase __asm("a6"),
@@ -10389,7 +10483,7 @@ static BOOL _cg_result(struct Window *window, struct Requester *req, struct Gadg
         _post_idcmp_message(window, IDCMP_GADGETUP, (UWORD)g_cg_term, qualifier, gad,
                             window->MouseX, window->MouseY);
     _cg_end(FALSE);
-    if (r & (GMR_NEXTACTIVE | GMR_PREVACTIVE))
+    if ((r & (GMR_NEXTACTIVE | GMR_PREVACTIVE)) && _window_is_open(window))
         _cg_tab_cycle(window, req, gad, (r & GMR_PREVACTIVE) != 0);
     return (r & GMR_REUSE) ? FALSE : TRUE;
 }
@@ -10407,8 +10501,15 @@ static BOOL _cg_goactive(struct Window *window, struct Requester *req, struct Ga
 
     if (!window || !_cg_wants_input(gad))
         return FALSE;
+    _turn_begin();
     _cg_end(TRUE);
     Forbid();
+    if (!_window_is_open(window) || (ie && !_click_goes_on(window, gad)))
+    {
+        Permit();
+        _turn_end();
+        return TRUE;
+    }
     g_cg_gad = gad;
     gad->Activation |= GACT_ACTIVEGADGET;
     g_cg_win = window;
@@ -10428,6 +10529,7 @@ static BOOL _cg_goactive(struct Window *window, struct Requester *req, struct Ga
     _custom_gadget_call(gad, (Msg)&gpi, &r);
     _cg_ginfo_free(&gi);
     _cg_result(window, req, gad, r, ie ? ie->ie_Qualifier : 0);
+    _turn_end();
     return TRUE;
 }
 
@@ -10444,6 +10546,7 @@ static BOOL _cg_handleinput(struct InputEvent *ie, WORD mouseX, WORD mouseY)
     ULONG r = GMR_NOREUSE;
     BOOL used;
 
+    _turn_begin();
     Forbid();
     gad = g_cg_gad;
     window = g_cg_win;
@@ -10451,7 +10554,10 @@ static BOOL _cg_handleinput(struct InputEvent *ie, WORD mouseX, WORD mouseY)
     used = gad && _use_begin(&use, NULL, window);
     Permit();
     if (!used)
+    {
+        _turn_end();
         return FALSE;
+    }
     _cg_ginfo(window, req, &gi);
     gpi.MethodID = GM_HANDLEINPUT;
     gpi.gpi_GInfo = &gi;
@@ -10463,6 +10569,7 @@ static BOOL _cg_handleinput(struct InputEvent *ie, WORD mouseX, WORD mouseY)
     _cg_ginfo_free(&gi);
     used = _cg_result(window, req, gad, r, ie->ie_Qualifier);
     _use_end(&use);
+    _turn_end();
     return used;
 }
 

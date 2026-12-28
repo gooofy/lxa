@@ -26,6 +26,8 @@ static struct Screen *g_t;
 static volatile BOOL g_dead, g_go, g_fine = TRUE;
 static volatile int g_in;               /* a method is at work */
 static struct RastPort *g_into;         /* it draws in here as well */
+static volatile int g_methods, g_together;      /* at work now; the most of them */
+static void (*volatile g_key_job)(void), (*volatile g_end_job)(void);   /* what they do then */
 
 static void check(const char *what, BOOL ok)
 {
@@ -35,10 +37,12 @@ static void check(const char *what, BOOL ok)
 }
 
 /* a gadget class that takes its time and draws */
-static void work(Object *o, struct IClass *cl, struct GadgetInfo *gi)
+static void work(Object *o, struct IClass *cl, struct GadgetInfo *gi, void (*job)(void))
 {
     int i;
 
+    if (++g_methods > g_together)
+        g_together = g_methods;
     g_in = 1;
     for (i = 0; i < 40; i++)
         WaitTOF();
@@ -56,7 +60,10 @@ static void work(Object *o, struct IClass *cl, struct GadgetInfo *gi)
     }
     if (*(ULONG *)INST_DATA(cl, o) != ALIVE)
         g_dead = TRUE;
+    if (job)
+        job();
     g_in = 2;
+    g_methods--;
 }
 
 static ULONG dispatch(struct IClass *cl __asm("a0"), Object *o __asm("a2"), Msg msg __asm("a1"))
@@ -80,10 +87,10 @@ static ULONG dispatch(struct IClass *cl __asm("a0"), Object *o __asm("a2"), Msg 
         return GMR_MEACTIVE;
     case GM_HANDLEINPUT:
         if (((struct gpInput *)msg)->gpi_IEvent->ie_Class == IECLASS_RAWKEY)
-            work(o, cl, ((struct gpInput *)msg)->gpi_GInfo);
+            work(o, cl, ((struct gpInput *)msg)->gpi_GInfo, g_key_job);
         return GMR_MEACTIVE;
     case GM_GOINACTIVE:
-        work(o, cl, ((struct gpGoInactive *)msg)->gpgi_GInfo);
+        work(o, cl, ((struct gpGoInactive *)msg)->gpgi_GInfo, g_end_job);
         return 0;
     }
     return CallHookA((struct Hook *)cl->cl_Super, (APTR)o, msg);
@@ -270,6 +277,53 @@ static void c_lend(void)
     if (g_done)
         DisposeObject((Object *)g_gad);
 }
+
+/* Two methods of the active gadget, one in input.device's task and one in a
+ * program's, and each of them takes another gadget away, or closes the window: the
+ * second one begins when the first one has returned (AmigaOS 3.1) */
+static struct Gadget *g_extra[2];
+
+static void again(struct Gadget *gad)
+{
+    RemoveGList(g_w, gad, 1);
+    AddGList(g_w, gad, -1, 1, NULL);
+}
+static void again_0(void) { again(g_extra[0]); }
+static void again_1(void) { again(g_extra[1]); }
+static void close_w(void) { CloseWindow(g_w); }
+
+static void two_methods(void (*job)(void))
+{
+    int i;
+
+    g_gad = own();
+    for (i = 0; i < 2; i++) {
+        g_extra[i] = own();
+        g_extra[i]->LeftEdge = 90 + i * 50;
+    }
+    g_gad->NextGadget = g_extra[0];
+    g_extra[0]->NextGadget = g_extra[1];
+    g_w = with(g_gad);
+    ActivateGadget(g_gad, g_w, NULL);
+    g_key_job = again_0;
+    g_end_job = job;
+    event(IECLASS_RAWKEY, 0x20, 0, 0, 0);
+    while (!g_in)
+        Delay(1);
+    other(activate_a);
+    check("the other task goes on", other_ends());
+    check("both methods returned", !g_methods);
+    check("one after the other", g_together == 1);
+}
+
+static void c_methods(void)
+{
+    two_methods(again_1);
+    if (!g_methods)
+        CloseWindow(g_w);
+}
+
+static void c_methods_close(void) { two_methods(close_w); }
 
 /* the user holds a gadget and lets go while its window is refreshed and closed */
 static void c_held(void)
@@ -471,7 +525,7 @@ static struct { const char *name; void (*run)(void); } g_cases[] = {
     { "string", c_string }, { "inactive", c_inactive }, { "working", c_working }, { "remove", c_remove },
     { "input", c_input }, { "lend", c_lend }, { "held", c_held }, { "activate", c_activate },
     { "arrange", c_arrange }, { "title", c_title }, { "depth", c_depth }, { "requester", c_requester },
-    { "console", c_console },
+    { "console", c_console }, { "methods", c_methods }, { "methods_close", c_methods_close },
 };
 
 int main(int argc, char **argv)
