@@ -439,7 +439,7 @@ Amiga uses case-insensitive filenames, Linux is case-sensitive. lxa resolves thi
 
 - `CWD:` the Linux directory lxa was started in, and the current directory of the program
 - `HOME:` your home directory
-- `RAM:` (volume `Ram Disk`) an empty directory of this run in `$TMPDIR` or `/tmp`, unless `[drives]` has a `RAM`. It is removed at the end only if it is empty: what a program saved there stays in `lxa-sys-*/RAM`
+- `RAM:` (volume `Ram Disk`) an empty directory of this run in `$TMPDIR` or `/tmp`, unless `[drives]` has a `RAM`. It is removed when lxa ends, with all that programs left there, as `RAM:` is empty after switching off; what a link leads to stays
 
 The assigns `C:`, `S:`, `REXX:`, `L:`, `LIBS:`, `DEVS:`, `T:`, `ENV:`, `ENVARC:`, `FONTS:`, `LOCALE:`, `HELP:`, `KEYMAPS:` and `PRINTERS:` lead to the drawers of `SYS:` that 3.1 gives them. For a drawer that `SYS:` does not have, an empty one of this run takes its place. An assign of that name in the configuration file comes first, and so does a drive if its directory exists; if it does not, lxa says so on stderr and uses its own. `--assign-add` puts a directory after what the name means already, be it an assign or a drive.
 

@@ -177,11 +177,14 @@ static bool normalize_host_path(const char *input_path, char *normalized_path, s
 /* Static buffer for data directory path */
 static char g_data_dir[PATH_MAX] = "";
 
+static void std_root_remove(void);
+
 void vfs_reset(void)
 {
     drive_map_t *drive = g_drive_maps;
     assign_entry_t *assign = g_assigns;
 
+    std_root_remove();
     while (drive)
     {
         drive_map_t *next = drive->next;
@@ -1390,21 +1393,60 @@ void vfs_setup_dynamic_drives(void)
  */
 static char g_std_root[PATH_MAX];
 
+/* Removes a directory with all that is in it.  Links are removed, never
+ * followed; what is mounted there stays. */
+static void remove_tree(int parent, const char *name, dev_t dev)
+{
+    struct stat st;
+    int fd;
+    DIR *d;
+    struct dirent *e;
+
+    if (fstatat(parent, name, &st, AT_SYMLINK_NOFOLLOW) != 0 || st.st_dev != dev)
+        return;
+    if (!S_ISDIR(st.st_mode)) {
+        unlinkat(parent, name, 0);
+        return;
+    }
+    if ((st.st_mode & S_IRWXU) != S_IRWXU)      /* C:Protect */
+        fchmodat(parent, name, 0700, 0);
+    fd = openat(parent, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    d = fd >= 0 ? fdopendir(fd) : NULL;
+    if (d) {
+        while ((e = readdir(d)) != NULL)
+            if (strcmp(e->d_name, ".") != 0 && strcmp(e->d_name, "..") != 0)
+                remove_tree(fd, e->d_name, dev);
+        closedir(d);
+    }
+    else if (fd >= 0)
+        close(fd);
+    unlinkat(parent, name, AT_REMOVEDIR);
+}
+
+/* RAM: and T: are empty after switching off.  Of the other drawers only empty
+ * ones go: a font or a setting that a program saved there stays. */
 static void std_root_remove(void)
 {
-    char cmd[PATH_MAX + 16];
+    int fd;
+    struct stat st;
+
     if (!g_std_root[0])
         return;
-    DIR *d = opendir(g_std_root);
-    if (d) {
-        struct dirent *e;
-        while ((e = readdir(d)) != NULL) {
-            if (e->d_name[0] == '.')
-                continue;
-            snprintf(cmd, sizeof(cmd), "%s/%s", g_std_root, e->d_name);
-            rmdir(cmd);     /* only empty drawers: what a program wrote stays */
+    fd = open(g_std_root, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (fd >= 0) {
+        DIR *d = opendir(g_std_root);
+        if (d) {
+            struct dirent *e;
+            while ((e = readdir(d)) != NULL)
+                if (e->d_name[0] != '.')
+                    unlinkat(fd, e->d_name, AT_REMOVEDIR);
+            closedir(d);
         }
-        closedir(d);
+        if (fstat(fd, &st) == 0) {
+            remove_tree(fd, "RAM", st.st_dev);
+            remove_tree(fd, "T", st.st_dev);
+        }
+        close(fd);
     }
     rmdir(g_std_root);
     g_std_root[0] = 0;
@@ -1412,6 +1454,8 @@ static void std_root_remove(void)
 
 static bool std_empty_dir(const char *subdir, char *out, size_t outlen)
 {
+    static bool registered;
+
     if (!g_std_root[0]) {
         const char *tmp = getenv("TMPDIR");
         snprintf(g_std_root, sizeof(g_std_root), "%s/lxa-sys-XXXXXX", tmp && *tmp ? tmp : "/tmp");
@@ -1419,7 +1463,9 @@ static bool std_empty_dir(const char *subdir, char *out, size_t outlen)
             g_std_root[0] = 0;
             return false;
         }
-        atexit(std_root_remove);
+        if (!registered)
+            atexit(std_root_remove);
+        registered = true;
     }
     int n = snprintf(out, outlen, "%s/%s", g_std_root, subdir);
     if (n < 0 || (size_t)n >= outlen)

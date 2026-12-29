@@ -959,15 +959,32 @@ class CliTest(unittest.TestCase):
         for name in ("RAM:", "Ram Disk:"):
             self.assertIn(b"object not found", self.run_lxa("C:Type", name + "nosuch", TMPDIR=temp)[1], name)
         self.assertEqual(os.listdir(temp), [])
-        self.assertEqual(self.run_lxa("C:Copy", "hello.txt", "RAM:", TMPDIR=temp)[0], 0)
-        found = [os.path.join(d, n) for d, _, names in os.walk(temp) for n in names if n == "hello.txt"]
-        self.assertEqual(len(found), 1)     # a file saved there is not lost
+        # what a program left there goes, too, but nothing that a link leads to
+        outside = self.file("precious/file", b"mine\n")
+        os.chmod(self.file("clean.script", b"""FailAt 21
+MakeDir RAM:Drawer
+MakeDir RAM:Drawer/Locked
+Copy hello.txt RAM:Drawer/Locked/hello
+MakeLink RAM:Drawer/Link CWD:precious SOFT
+MakeLink RAM:FileLink CWD:precious/file SOFT
+List RAM: ALL
+Protect RAM:Drawer/Locked
+"""), 0o644)
+        rc, out, err = self.run_lxa("C:Execute", "clean.script", TMPDIR=temp)
+        self.assertEqual((rc, err), (0, b""), out)
+        for name in (b"Locked", b"hello", b"Link", b"FileLink"):
+            self.assertIn(name, out)
+        self.assertEqual(os.listdir(temp), [])
+        with open(outside, "rb") as f:
+            self.assertEqual(f.read(), b"mine\n")
         mine = os.path.join(self.dir, "mine")
         self.file("hello.txt", b"mine\n", mine)
         with open(self.home + "/.lxa/config.ini", "rb") as f:
             config = f.read()
         self.file("ram.ini", config.replace(b"[drives]", b"[drives]\nRAM = " + mine.encode()))
         self.check((0, b"mine\n", b""), "-c", "ram.ini", "C:Type", "RAM:hello.txt")
+        self.assertEqual(self.run_lxa("-c", "ram.ini", "C:Copy", "hello.txt", "RAM:new")[0], 0)
+        self.assertEqual(sorted(os.listdir(mine)), ["hello.txt", "new"])        # the user's own stays
 
     # -- which program -----------------------------------------------------------
 

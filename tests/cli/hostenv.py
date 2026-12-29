@@ -23,7 +23,10 @@ def cut(runtime):
 
 
 def private(home, **more):
-    """the environment, without the user's settings of lxa and SDL"""
+    """the environment, without the user's settings of lxa and SDL.  Temporary
+    files are in the home, too: an lxa that is killed cannot remove its RAM:."""
     env = {k: v for k, v in os.environ.items()
            if k == "LXA_ROM_COVERAGE" or not k.startswith(("LXA_", "SDL_")) and k not in SESSION}
-    return {**env, **cut(os.path.join(home, "run")), "HOME": home, **more}
+    temp = os.path.join(home, "tmp")
+    os.makedirs(temp, exist_ok=True)
+    return {**env, **cut(os.path.join(home, "run")), "HOME": home, "TMPDIR": temp, **more}
