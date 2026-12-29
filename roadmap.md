@@ -400,6 +400,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] intuition: while a program is between BeginRefresh() and EndRefresh(), lxa does not repair the border and gadgets for new damage, it only sends IDCMP_REFRESHWINDOW; probe what 3.1 does.
 - [ ] exec: `Debug` does nothing (there is no ROM debugger). Once no public exec vector reaches the empty-vector fallback, drop the phase number from its `LXA_UNIMPLEMENTED` text.
 - [ ] Gate: probes for every item match the reference; no stub-inventory entry naming Phase 283 is left; the `DirectoryOpus` goldens drop the lister-header ignore region.
+- [ ] (from Task S12e) `System()` with several lines in its command: 3.1's shell runs them one after the other (`System("T:program\nWhy")` ran both), lxa takes all of it for one command and says "Unknown command". Probe also return codes, `FailAt` and input that is left over, then follow it.
 
 ### Phase 291 — Whose turn it is: exec's time slices
 Objective: tasks of the same priority take turns as on 3.1. Programs that start processes depend on it: which window is in front, which one is active, what a program sees first. (from Task S12b)
@@ -411,6 +412,7 @@ Done in Task S18: the turns are 3.1's (probe `exec/turns`: 4 frames from each di
 - [ ] `PageStream2/workflow-pagestream2`: bytes 798 and 799 of the saved file are memory that the program never set: 0 on 3.1 and usually on lxa. Find out whose memory it is.
 - [ ] Goldens that came nearer to 3.1 (`tighten` in ctest's log) can be promoted anew: `ProfessionalPage4/app-professionalpage4`, `Sonix2/sonix-workflow` (654 pixels to 18), `DPaintV/*`, `ppaint/ppaint-rtg`, `DevPac/devpac-edit`, `AslFile/interactive-aslfile-create` and `-keys`, `PageStream2/workflow-pagestream2-fonts`.
 - [ ] Gate: the four goldens of Directory Opus pass with every length.
+- [ ] (from Task S12e) The test harness makes vertical blanks of its own: `lxa_wait_program_exit()` and its relatives call `lxa_trigger_vblank()` every 50000 cycles besides the real ones, so a program sees up to 55 in 50 frames, and whether one falls beside a real one depends on the length of the ROM. Without them in `lxa_wait_program_exit()` the probes `dos/delayticks`, `intuition/propgheld`, `intuition/screendepth` and `exec/disabled` differ from 3.1 or do not end: find what is wrong in lxa there, then remove them.
 
 ### Phase 284 — SysInfo and machine identity
 **Class**: Compatibility (split from Phase 255). Objective: the CIA and gate-array hardware a program uses to identify the machine reads as on the A4000 reference.
