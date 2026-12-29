@@ -1,0 +1,9 @@
+# The option `priority`: both backends start the program with it.
+name: interactive-priority
+app:
+  sample: Tests/Exec/TaskPri
+  priority: -3
+steps:
+  - launch
+  - wait_output: "priority"
+  - snapshot: {name: end, screen: false}

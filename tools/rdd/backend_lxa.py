@@ -132,7 +132,7 @@ def run(scn, out_dir, build=None):
             prog, prog_args = scn.lxa_program(), scn.args
             if not scn.fast:
                 prog, prog_args = NO_FAST_MEM, ('"%s" %s' % (prog, prog_args)).rstrip()
-            lxa.run(prog, prog_args, stack=scn.stack)
+            lxa.run(prog, prog_args, stack=scn.stack, priority=scn.priority)
             lxa.frames(1)
 
         def close_window():
@@ -208,7 +208,9 @@ def run(scn, out_dir, build=None):
                     lxa.frames(args["count"])
                 elif kind == "click":
                     x, y = geometry.click_point(tree(), args)
-                    for _ in range(2 if args.get("double") else 1):
+                    if "hold" in args:
+                        lxa.hold_button(x, y, MOUSE_RIGHT if args.get("button") == "R" else MOUSE_LEFT, args["hold"])
+                    for _ in range(0 if "hold" in args else 2 if args.get("double") else 1):
                         lxa.click(x, y, MOUSE_LEFT, args.get("qualifier", 0))
                     lxa.wait_idle()
                 elif kind in ("move", "press", "release"):

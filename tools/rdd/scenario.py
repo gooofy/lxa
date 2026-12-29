@@ -24,6 +24,10 @@ A scenario is one YAML file, executed unchanged on both backends:
                                         # system (reference: SYS:, lxa: the
                                         # reference's files, never committed)
                                         # - programs such as Exchange (Phase 251)
+    reference: {mmu: false, why: "..."}  # optional: the reference's 68040
+                                        # without FS-UAE's MMU emulation, for a
+                                        # program that hangs with it.  `why` is
+                                        # required; lxa ignores it
     # args, stack, fast and fonts of an app come from `start` in its manifest
     # (apps/README.md); here they stand only to say something else
     app:
@@ -34,6 +38,10 @@ A scenario is one YAML file, executed unchanged on both backends:
       args: ""
       # stack: 65536                    # stack size of the program (as the
       #                                 # STACK command sets it; Phase 238)
+      # priority: 0                     # that of a program the user starts, for
+      #                                 # programs that poll without waiting and
+      #                                 # starve their own processes, or the
+      #                                 # agent, at its 5
       # fast: false                     # without fast memory: Workbench 3.1's
       #                                 # System/NoFastMem runs first on the
       #                                 # reference, lxa's test program of that
@@ -61,6 +69,11 @@ A scenario is one YAML file, executed unchanged on both backends:
                                         # + optional qualifier: 1 (Shift is held
                                         # down; IEQUALIFIER_* bits 0-7), double: true
                                         # (two click steps are too slow for that)
+      - click: {xy: [x, y], hold: 10, button: R}   # pressed on the machine's
+                                        # own mouse for 10 frames: programs that
+                                        # read $BFE001/$DFF016 see it too (button
+                                        # L, the default, or R; the reference gets
+                                        # a mouse in port 0 for such a scenario)
       - menu: "Project/Quit..."
       - type: "hello"                   # a fast typist: a key every 5 frames
                                         # (100 ms), held for 2, on both sides;
@@ -242,6 +255,7 @@ class Scenario:
         self.prefs = doc.get("prefs")
         if self.prefs and not os.path.isdir(self.prefs_dir()):
             raise ScenarioError("%s: prefs directory %s missing" % (path, self.prefs))
+        self.mmu = self._reference(path, doc["reference"]) if "reference" in doc else True
         app = doc.get("app") or {}
         self.writable = bool(app.get("writable", False))
         self.sample = app.get("sample")
@@ -270,6 +284,9 @@ class Scenario:
             needs["args"] = ""          # those are for the `executable`
         self.args = app.get("args", needs["args"])
         self.stack = int(app.get("stack", needs["stack"]))
+        self.priority = app.get("priority")
+        if self.priority is not None and not (type(self.priority) is int and -128 <= self.priority <= 4):
+            raise ScenarioError("%s: priority must be a number from -128 to 4, below the agent's 5" % path)
         self.fast = bool(app.get("fast", needs["fast"]))
         self.fonts = doc.get("fonts", needs["fonts"])
         if self.fonts not in (None, "none", "wb31"):
@@ -287,6 +304,11 @@ class Scenario:
             if kind == "key" and "hold" in args and (args["rawkey"] not in HOST_KEYS or "qualifier" in args):
                 raise ScenarioError("%s: key with hold takes one of the rawkeys %s and no qualifier"
                                     % (path, ", ".join("0x%02x" % k for k in HOST_KEYS)))
+            if kind == "click" and ("hold" in args or "button" in args):
+                if (type(args.get("hold")) is not int or args["hold"] < 1 or args.get("button", "L") not in ("L", "R")
+                        or "double" in args or "qualifier" in args):
+                    raise ScenarioError("%s: click with hold takes a number of frames, button L or R, and "
+                                        "neither double nor qualifier; button needs hold" % path)
             if kind == "snapshot" and not plain_name(args.get("name")):
                 raise ScenarioError("%s: snapshot name %r must be a single plain path component"
                                     % (path, args.get("name")))
@@ -304,6 +326,18 @@ class Scenario:
                     raise ScenarioError("%s: ignore_tick needs a text that says why" % path)
             if kind == "snapshot" and "files" in args:
                 args["files"] = self._files(path, args["files"])
+
+    @staticmethod
+    def _reference(path, ref):
+        """The checked `reference`: does its CPU have an MMU?"""
+        if not (isinstance(ref, dict) and set(ref) == {"mmu", "why"} and type(ref["mmu"]) is bool
+                and isinstance(ref["why"], str) and ref["why"].strip()):
+            raise ScenarioError("%s: reference must be {mmu: true or false, why: text}" % path)
+        return ref["mmu"]
+
+    def holds_mouse(self):
+        """Does a step press the buttons of the machine's own mouse?"""
+        return any(kind == "click" and "hold" in args for kind, args in self.steps)
 
     @staticmethod
     def _check_hide(path, areas):

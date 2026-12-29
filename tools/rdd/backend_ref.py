@@ -106,22 +106,31 @@ def refsys_fingerprint(profile):
     return "-".join(parts)
 
 
-def hold_key(inst, agent, rawkey, frames):
-    """Press a key on the emulated machine's keyboard: the agent's KEY hands
-    input.device an event and does not touch the hardware."""
+def xdotool(inst, *args):
+    """Work the instance's keyboard or mouse on its private X display: the
+    agent hands input.device events and does not touch the hardware."""
     env = dict(os.environ, DISPLAY=":%d" % (100 + inst))
+    try:
+        subprocess.run(["xdotool"] + list(args), env=env, check=True, capture_output=True)
+    except (OSError, subprocess.CalledProcessError) as e:
+        raise AgentError("xdotool %s: %s" % (" ".join(args), e)) from e
+    time.sleep(0.1)     # FS-UAE takes it with its next frames
 
-    def xdotool(*args):
-        try:
-            subprocess.run(["xdotool"] + list(args), env=env, check=True, capture_output=True)
-        except (OSError, subprocess.CalledProcessError) as e:
-            raise AgentError("xdotool %s: %s" % (" ".join(args), e)) from e
-        time.sleep(0.1)     # FS-UAE takes it with its next frames
 
-    xdotool("search", "--name", "FS-UAE", "windowfocus")
-    xdotool("keydown", HOST_KEYS[rawkey])
+def hold_key(inst, agent, rawkey, frames):
+    xdotool(inst, "search", "--name", "FS-UAE", "windowfocus")
+    xdotool(inst, "keydown", HOST_KEYS[rawkey])
     agent.cmd("DELAY %d" % frames)
-    xdotool("keyup", HOST_KEYS[rawkey])
+    xdotool(inst, "keyup", HOST_KEYS[rawkey])
+
+
+def hold_button(inst, agent, x, y, button, frames):
+    """The agent places the pointer, exactly; the X pointer stays where it is."""
+    agent.cmd("MOVE %d %d" % (x, y))
+    agent.cmd("DELAY 2")
+    xdotool(inst, "mousedown", {"L": "1", "R": "3"}[button])
+    agent.cmd("DELAY %d" % frames)
+    xdotool(inst, "mouseup", {"L": "1", "R": "3"}[button])
 
 
 def store_cache(out_dir, cdir):
@@ -167,6 +176,10 @@ def run(scn, out_dir, build=None, use_cache=True):
                             symlinks=True)
             scn.seed_into(os.path.join(exch, "rddapp", scn.manifest["dir"]))
         boot = [REFCTL, "boot", "--id", str(inst), "--profile", scn.profile]
+        if not scn.mmu:
+            boot.append("--no-mmu")
+        if scn.holds_mouse():
+            boot.append("--mouse")
         if scn.prefs:
             # the reference's Startup-Sequence copies ENVARC: to ENV: and runs
             # its own C:IPrefs before LoadWB
@@ -216,8 +229,9 @@ def run(scn, out_dir, build=None, use_cache=True):
             prog = scn.ref_program()
             if " " in prog:
                 prog = '"%s"' % prog
-            stack = (" STACK %d" % scn.stack) if scn.stack else ""
-            agent.cmd(("RUN >rdd-stdout.txt%s %s %s" % (stack, prog, scn.args)).rstrip())
+            how = "" if scn.priority is None else " PRI %d" % scn.priority
+            how += (" STACK %d" % scn.stack) if scn.stack else ""
+            agent.cmd(("RUN >rdd-stdout.txt%s %s %s" % (how, prog, scn.args)).rstrip())
             agent.cmd("DELAY 1")
 
         def trace_dump():
@@ -314,7 +328,11 @@ def run(scn, out_dir, build=None, use_cache=True):
                     agent.cmd("DELAY %d" % args["count"])
                 elif kind == "click":
                     x, y = geometry.click_point(tree(), args)
-                    agent.cmd("CLICK %d %d L %x %d" % (x, y, args.get("qualifier", 0), 2 if args.get("double") else 1))
+                    if "hold" in args:
+                        hold_button(inst, agent, x, y, args.get("button", "L"), args["hold"])
+                    else:
+                        agent.cmd("CLICK %d %d L %x %d" % (x, y, args.get("qualifier", 0),
+                                                           2 if args.get("double") else 1))
                     settle()
                 elif kind in ("move", "press", "release"):
                     # a gesture stays anchored where it started: while a

@@ -81,6 +81,16 @@ python3 -m rdd report ../build/rdd                                # compare + co
   (reference: `xdotool` on FS-UAE's display). Needed for programs that read
   CIA-A; the agent's `KEY` and `TYPE` write events to input.device and never
   touch the hardware.
+- `click: {xy: [x, y], hold: 10, button: R}` presses the button of the machine's
+  own mouse in the same way, for programs that read `$BFE001` or `$DFF016`; the
+  agent places the pointer. Only a scenario that uses it gets a mouse in port 0.
+- `app: {priority: 0}`: priority of the program, on both sides. The default is 5,
+  the agent's, as programs always ran here; one that polls without waiting then
+  starves its own processes, and on the reference the agent. 0 is what a program
+  has that the user starts.
+- `reference: {mmu: false, why: "..."}` boots the 68040 without FS-UAE's MMU
+  emulation (`refctl boot --no-mmu`). ProTracker 4.1 needs it: with the MMU the
+  whole guest stands still at its start, without it runs; the cause is not known.
 - `type` types a key every 5 frames, held for 2, on both sides (a fast typist);
   `type: {text: ..., burst: "why"}` is as fast as the program allows, on lxa only.
 

@@ -8,7 +8,7 @@
  * Bulk data (trees, snapshots, logs) is written to files in LXAREF:.
  *
  *   PING                         -> PONG
- *   RUN [>file] [STACK n] <cmdline>  start a program asynchronously (CLI
+ *   RUN [>file] [PRI n] [STACK n] <cmdline>  start a program asynchronously (CLI
  *                                process, current dir = the program's
  *                                directory, stack n bytes, default 32768);
  *                                >file sends its output to LXAREF:file
@@ -375,6 +375,7 @@ static void cmd_run(char *args)
     BPTR seg, lock, dir, outfh;
     char *slash;
     LONG stack = 32768;
+    LONG pri = FindTask(NULL)->tc_Node.ln_Pri;
 
     while (*p == ' ')
         p++;
@@ -386,6 +387,12 @@ static void cmd_run(char *args)
         while (*p && *p != ' ' && k < (int)sizeof(outname) - 1)
             outname[k++] = *p++;
         outname[k] = 0;
+        while (*p == ' ')
+            p++;
+    }
+    if (!strncmp(p, "PRI ", 4))
+    {
+        pri = strtol(p + 4, &p, 10);
         while (*p == ' ')
             p++;
     }
@@ -473,6 +480,7 @@ static void cmd_run(char *args)
                                      NP_CommandName, (ULONG)prog,
                                      NP_Arguments, (ULONG)argline,
                                      NP_StackSize, stack,
+                                     NP_Priority, pri,
                                      NP_ExitCode, (ULONG)exit_hook,
                                      TAG_DONE);
         if (app_proc && app_proc->pr_CLI)

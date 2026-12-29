@@ -97,7 +97,7 @@ CPU_CONFIGS = {
 }
 
 
-def render_config(n, profile, cpu="68040"):
+def render_config(n, profile, cpu="68040", mmu=True, mouse=False):
     d = inst_dir(n)
     sysdir = os.path.join(d, "SYS")
     rtg = ("graphics_card = uaegfx\ngraphics_memory = 4096" if profile == "rtg"
@@ -110,6 +110,10 @@ def render_config(n, profile, cpu="68040"):
         cfg = cfg.replace(k, v)
     c, f = CPU_CONFIGS[cpu]
     cfg = cfg.replace("cpu = 68040", "cpu = %s" % c).replace("fpu = 68040", "fpu = %s" % f)
+    if not mmu:
+        cfg += "uae_mmu_model = 0\n"
+    if mouse:
+        cfg = cfg.replace("joystick_port_0 = none", "joystick_port_0 = mouse")
     path = os.path.join(d, "ref.fs-uae")
     with open(path, "w") as f:
         f.write(cfg)
@@ -171,7 +175,7 @@ def cmd_boot(a):
     for ov in a.overlay or []:
         src, dst = ov.split("=", 1)
         shutil.copytree(src, os.path.join(inst_sys, dst), dirs_exist_ok=True)
-    cfg = render_config(n, a.profile, a.cpu)
+    cfg = render_config(n, a.profile, a.cpu, not a.no_mmu, a.mouse)
 
     t0 = time.time()
     xvfb = subprocess.Popen(["Xvfb", display(n), "-screen", "0", "1024x768x24", "-nolisten", "tcp"],
@@ -341,6 +345,10 @@ def main():
     p.add_argument("--timeout", type=int, default=90)
     p.add_argument("--cpu", default="68040", choices=sorted(CPU_CONFIGS),
                    help="CPU/FPU of the instance (default: the canonical 68040)")
+    p.add_argument("--no-mmu", action="store_true",
+                   help="without FS-UAE's emulation of the 68040's MMU, for programs that hang with it")
+    p.add_argument("--mouse", action="store_true",
+                   help="a mouse in port 0, for buttons that programs read from the hardware")
     p.add_argument("--overlay", action="append", help="HOSTDIR=SYSPATH, copied into SYS: for this boot")
     p.set_defaults(fn=cmd_boot)
     p = sub.add_parser("ping")

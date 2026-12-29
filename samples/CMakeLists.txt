@@ -109,6 +109,7 @@ set(SAMPLES_LIST
 # === Tests ===
 # format: directory|filename|output_name
 set(TESTS_LIST
+    "../tests/exec/taskpri|main|Tests/Exec/TaskPri"
     "../tests/exec/lists|main|Tests/Exec/Lists"
     "../tests/exec/memory|main|Tests/Exec/Memory"
     "../tests/exec/msgport|main|Tests/Exec/MsgPort"

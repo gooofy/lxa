@@ -347,9 +347,9 @@ class Lxa:
             and self.lib.lxa_set_volume_name(name.encode(), volume.encode() if volume else None)
 
     # -- execution -------------------------------------------------------------
-    def run(self, program, args="", stack=0):
+    def run(self, program, args="", stack=0, priority=None):
         self.lib.lxa_set_program_stack(stack)
-        self.lib.lxa_set_program_priority(PROGRAM_PRIORITY)
+        self.lib.lxa_set_program_priority(PROGRAM_PRIORITY if priority is None else priority)
         if self.lib.lxa_load_program(program.encode(), args.encode()) != 0:
             raise RuntimeError("cannot load %s" % program)
 
@@ -482,6 +482,13 @@ class Lxa:
         self.lib.lxa_inject_key(rawkey, 0, True)
         self.frames(frames)
         self.lib.lxa_inject_key(rawkey, 0, False)
+
+    def hold_button(self, x, y, button, frames):
+        self.lib.lxa_inject_mouse(x, y, 0, 2)
+        self.frames(2)
+        self.lib.lxa_inject_mouse(x, y, button, 1)
+        self.frames(frames)
+        self.lib.lxa_inject_mouse(x, y, 0, 1)
 
     def type(self, text, burst=False):
         """A key every 5 frames, like lxaprobe's TYPE; `burst`: as fast as the

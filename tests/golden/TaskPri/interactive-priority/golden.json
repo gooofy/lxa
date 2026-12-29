@@ -1,0 +1,19 @@
+{
+ "app": "TaskPri",
+ "disabled": null,
+ "lxa_version": "0.15.0",
+ "promoted": "2026-12-29",
+ "ref_sha256": "5a58a0918e84f759edf4a82fcac0db1c97ffbb3296b0b91e3a87d2bb35ad47e4",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": false,
+ "scenario": "interactive-priority",
+ "snapshots": {
+  "end": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  }
+ }
+}

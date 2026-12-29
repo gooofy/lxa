@@ -2,6 +2,8 @@
 import argparse
 import contextlib
 import hashlib
+import importlib.machinery
+import importlib.util
 import io
 import json
 import os
@@ -521,6 +523,54 @@ class ScenarioKeys(unittest.TestCase):
                 else:
                     with self.assertRaisesRegex(ScenarioError, "keys.yaml.*hold", msg=key):
                         Scenario(p)
+
+
+class MachineOptions(unittest.TestCase):
+    """what a scenario changes about the reference machine or the start"""
+
+    def load(self, app="sample: X", top="", step="click: {xy: [1, 2]}"):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "machine.yaml")
+            with open(p, "w") as f:
+                f.write("%s\napp: {%s}\nsteps:\n  - launch\n  - %s\n" % (top, app, step))
+            return Scenario(p)
+
+    def test_defaults(self):
+        s = self.load()
+        self.assertEqual((s.priority, s.mmu, s.holds_mouse()), (None, True, False))
+
+    def test_priority(self):
+        self.assertEqual(self.load("sample: X, priority: 0").priority, 0)
+        for bad in ("5", "-129", "true", "high", "1.5"):
+            with self.assertRaisesRegex(ScenarioError, "machine.yaml.*priority", msg=bad):
+                self.load("sample: X, priority: %s" % bad)
+
+    def test_mmu_needs_a_reason(self):
+        self.assertFalse(self.load(top='reference: {mmu: false, why: "it hangs"}').mmu)
+        for bad in ("{mmu: false}", '{mmu: false, why: " "}', '{mmu: 0, why: "x"}', '{mmu: false, why: "x", cpu: 1}', "no"):
+            with self.assertRaisesRegex(ScenarioError, "machine.yaml.*reference", msg=bad):
+                self.load(top="reference: %s" % bad)
+
+    def test_held_button(self):
+        self.assertTrue(self.load(step="click: {xy: [1, 2], hold: 5, button: R}").holds_mouse())
+        for bad in ("hold: 0", "hold: true", "button: R", "hold: 5, button: M", "hold: 5, double: true", "hold: 5, qualifier: 1"):
+            with self.assertRaisesRegex(ScenarioError, "machine.yaml.*hold", msg=bad):
+                self.load(step="click: {xy: [1, 2], %s}" % bad)
+
+    def test_the_canonical_machine_stays(self):
+        """without the options FS-UAE gets the configuration it always got"""
+        loader = importlib.machinery.SourceFileLoader("refctl", os.path.join(ROOT, "tools", "refsys", "refctl"))
+        refctl = importlib.util.module_from_spec(importlib.util.spec_from_loader("refctl", loader))
+        loader.exec_module(refctl)
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(refctl, "inst_dir", lambda n: d):
+            def config(**options):
+                with open(refctl.render_config(1, "aga", **options)) as f:
+                    return f.read()
+            plain = config()
+            self.assertNotIn("uae_mmu_model", plain)
+            self.assertIn("\njoystick_port_0 = none\n", plain)
+            self.assertEqual(config(mmu=False), plain + "uae_mmu_model = 0\n")
+            self.assertEqual(config(mouse=True), plain.replace("joystick_port_0 = none", "joystick_port_0 = mouse"))
 
 
 if __name__ == "__main__":
