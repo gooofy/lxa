@@ -1,0 +1,3 @@
+static void draw(struct Window *w, int a)
+{
+    static char title[40];

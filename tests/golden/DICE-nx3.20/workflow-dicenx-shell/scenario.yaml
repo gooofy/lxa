@@ -1,0 +1,25 @@
+# DICE-nx 3.20 at a shell window: a program with mistakes.  The compiler writes
+# its messages to the window ("*"), not to the output, so they are compared as
+# pictures; then the return code, and that no object file is left.
+name: workflow-dicenx-shell
+app:
+  manifest: DICE-nx3.20
+  writable: true
+  program: bin/touch                        # the shell stays when it has ended
+  args: work/started
+  before:
+    - NewShell "CON:0/20/640/220/DICE/CLOSE" FROM DCC:work/shell
+  seed:
+    work/shell: tests/scenarios/workflows/data/dice/shell
+    work/faulty.c: tests/scenarios/workflows/data/dice/faulty.c
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "DICE", timeout: 30000}
+  - frames: 150
+  - type: "dcc -c faulty.c -o faulty.o\n"
+  - frames: 700
+  - snapshot: {name: messages, window: "DICE", files: [{path: work/faulty.o, is: gone}]}
+  - type: "Echo $RC\n"
+  - frames: 100
+  - snapshot: {name: code, window: "DICE"}

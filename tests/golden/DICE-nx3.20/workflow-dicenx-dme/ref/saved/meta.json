@@ -1,0 +1,44 @@
+{
+ "app_files": [
+  {
+   "hash_only": false,
+   "ignore": [],
+   "path": "work/curves.c",
+   "sha256": "fcf00fae077f4d54f08fd18fd626ccf9eccf393c9de7e9bee1b5aa2997633dae",
+   "size": 2224
+  },
+  {
+   "hash_only": false,
+   "ignore": [],
+   "path": "work/block",
+   "sha256": "fdf82a1554c22287d8f1aa2f233c845760c0d79e313c613e77f5c50abdb9ecea",
+   "size": 71
+  },
+  {
+   "hash_only": false,
+   "ignore": [],
+   "path": "work/words.c",
+   "sha256": "d0cbc666accf020cd7f4617b8fa55ebeff85b3d41c9b5a623d2af08830401b97",
+   "size": 2354
+  }
+ ],
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "profile": "aga",
+ "refsys_checksum": "141dd684bb1bc130-43ade596b290",
+ "scenario": "workflow-dicenx-dme",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 2,
+  "height": 256,
+  "width": 640
+ },
+ "snapshot": "saved",
+ "window": null
+}

@@ -35,6 +35,7 @@ A rating is the result of running the same steps on lxa and on AmigaOS 3.1 in an
 |---|---|---|---|
 | [AmiBlitz3](#AmiBlitz3.15) | BASIC compiler with its own editor | Platinum | workflow |
 | [AQB](#AQB-0.8.2) | BASIC compiler with integrated editor | Platinum | workflow |
+| [DICE-nx](#DICE-nx3.20) | C compiler with assembler, linker, make and the editor dme | Platinum | workflow |
 | [Directory Opus 5](#DirectoryOpus5) | File manager with its own desktop | Platinum | workflow |
 | [M2Amiga](#M2Amiga4.4) | Modula-2 compiler with its own editor | Platinum | workflow |
 | [ProTracker](#ProTracker4.1) | Music tracker for Amiga modules | Platinum | workflow |
@@ -77,6 +78,22 @@ BASIC compiler with integrated editor.
 - **Get it**: <https://github.com/gooofy/aqb/releases>
 - **Install**: The archive is `aqb-0.8.2.lha`. Rename its directory `aqb` to `AQB-0.8.2`.
 - **Start**: `python3 -m rdd play AQB-0.8.2`, with the program at `lxa-apps/AQB-0.8.2/aqb`
+
+<a id="DICE-nx3.20"></a>
+## DICE-nx
+
+C compiler with assembler, linker, make and the editor dme.
+
+![DICE-nx: its editor dme with an example in C, the shell in which it was compiled, and the curve that it draws](apps/DICE-nx3.20.png)
+
+- **Rating**: Platinum
+- **What was tested**: Workflow. Programs of one and of several files were compiled, assembled, linked and run, with floating point and with a window of their own, built with dmake, and refused with the right messages where they had mistakes. DICE-nx built its own assembler and its own dmake from their sources: the files are the same as those of the archive. In dme a text was typed, searched, changed with commands and saved, with two windows and its menus. Compiled files, texts and pictures are the same as on AmigaOS 3.1.
+- **Known faults**: dme draws a changed page more slowly than on AmigaOS 3.1. Its command `execute` starts nothing, on AmigaOS 3.1 neither: it needs a device `NULL:` that is not there. The archive has no libraries for register arguments and for profiling. Not tried: dme's ARexx port, programs for AmigaOS 1.3 or for a ROM, the profiler, and the tools that make libraries and headers for other compilers.
+- **Version**: 3.20
+- **Licence**: BSD-3-Clause (LICENSE in the program's directory)
+- **Get it**: <https://github.com/dice-nx/dice-nx>
+- **Install**: The archive is `DICE-nx-3.20.0.lha`. Its directory `DICE-nx-3.20.0` becomes `DICE-nx3.20`. Nothing needs to be installed. The compiler runs in the shell window below the editor: save the text with F9, then type `dcc curves.c -lm` and `curves` there. `doc/dme.doc` and `doc/dcc.doc` describe the commands.
+- **Start**: `python3 -m rdd play DICE-nx3.20`, with the program at `lxa-apps/DICE-nx3.20/bin/dme`
 
 <a id="DirectoryOpus5"></a>
 ## Directory Opus 5

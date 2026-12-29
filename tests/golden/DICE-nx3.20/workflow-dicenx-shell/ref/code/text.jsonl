@@ -1,0 +1,50 @@
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"DICE","x":30,"y":7}
+{"text":"New Shell process 5","x":4,"y":17}
+{"text":"DICE> ","x":4,"y":17}
+{"text":"d","x":52,"y":17}
+{"text":"c","x":60,"y":17}
+{"text":"c","x":68,"y":17}
+{"text":" ","x":76,"y":17}
+{"text":"-","x":84,"y":17}
+{"text":"c","x":92,"y":17}
+{"text":" ","x":100,"y":17}
+{"text":"f","x":108,"y":17}
+{"text":"a","x":116,"y":17}
+{"text":"u","x":124,"y":17}
+{"text":"l","x":132,"y":17}
+{"text":"t","x":140,"y":17}
+{"text":"y","x":148,"y":17}
+{"text":".","x":156,"y":17}
+{"text":"c","x":164,"y":17}
+{"text":" ","x":172,"y":17}
+{"text":"-","x":180,"y":17}
+{"text":"o","x":188,"y":17}
+{"text":" ","x":196,"y":17}
+{"text":"f","x":204,"y":17}
+{"text":"a","x":212,"y":17}
+{"text":"u","x":220,"y":17}
+{"text":"l","x":228,"y":17}
+{"text":"t","x":236,"y":17}
+{"text":"y","x":244,"y":17}
+{"text":".","x":252,"y":17}
+{"text":"o","x":260,"y":17}
+{"text":"DC1: \"faulty.c\" L:9 Error:64 undefined struct/union field: z","x":4,"y":25}
+{"text":"DC1: \"faulty.c\" L:20 Error:30 undefined symbol: unknown","x":4,"y":33}
+{"text":"DC1: \"faulty.c\" L:23 Error:13 Unexpected Token '}' expected ","x":4,"y":41}
+{"text":"DC1: \"faulty.c\" L:15 Warning:56 int-ptr conversion","x":4,"y":49}
+{"text":"DC1: \"faulty.c\" L:18 Error:59 illegal assignment","x":4,"y":57}
+{"text":"DC1: \"faulty.c\" L:18 Error:53 illegal cast","x":4,"y":65}
+{"text":"DC1: \"faulty.c\" L:21 Error:52 illegal structure conversion","x":4,"y":73}
+{"text":"Exit code 20","x":4,"y":81}
+{"text":"DICE> ","x":4,"y":89}
+{"text":"E","x":52,"y":89}
+{"text":"c","x":60,"y":89}
+{"text":"h","x":68,"y":89}
+{"text":"o","x":76,"y":89}
+{"text":" ","x":84,"y":89}
+{"text":"$","x":92,"y":89}
+{"text":"R","x":100,"y":89}
+{"text":"C","x":108,"y":89}
+{"text":"20","x":4,"y":97}
+{"text":"DICE> ","x":4,"y":105}

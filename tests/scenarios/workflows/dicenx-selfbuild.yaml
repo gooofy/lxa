@@ -1,0 +1,34 @@
+# DICE-nx 3.20 builds its own assembler and its own dmake with its own makefiles,
+# and then a program with both.  (The results are the files of the archive.)
+name: workflow-dicenx-selfbuild
+app:
+  manifest: DICE-nx3.20
+  writable: true
+  program: work/words
+  args: words.c
+  before:
+    - 'Execute DCC:Dice-Startup "-3.2 -//"'
+    - CD DCC:src/das
+    - 'dmake -DOD=T:'
+    - CD DCC:src/dmake                      # there is a program for Linux called dmake
+    - 'DCC:bin/dmake -DOD=T:'
+    - Copy T:das DCC:work QUIET
+    - Copy T:dmake DCC:work QUIET
+    - CD DCC:work
+    - dcc -a words.c -o words.a
+    - 'DCC:work/das words.a -o words.o'
+    - dcc words.o -o words
+  seed:
+    work/words.c: tests/scenarios/workflows/data/dice/words.c
+coverage: workflow
+steps:
+  - launch
+  - wait_output: {text: "different,", timeout: 400000}
+  - frames: 100
+  - snapshot:
+      name: built
+      screen: false
+      files:
+        - {path: work/das, hash_only: true}
+        - {path: work/dmake, hash_only: true}
+        - {path: work/words, hash_only: true}

@@ -1,0 +1,19 @@
+{
+ "app": "DICE-nx3.20",
+ "disabled": null,
+ "lxa_version": "0.15.0",
+ "promoted": "2026-12-29",
+ "ref_sha256": "0c33c5f705e820aec33afc7959e82109a04cc9c54e2cb959958a575ed1f95305",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": true,
+ "scenario": "workflow-dicenx-selfbuild",
+ "snapshots": {
+  "built": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  }
+ }
+}

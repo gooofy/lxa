@@ -6,14 +6,14 @@
 generated: '2026-12-29'
 lxa_version: 0.15.0
 ratings:
-  platinum: 16
+  platinum: 17
   gold: 8
   silver: 14
   bronze: 4
   garbage: 0
   untested: 1
 workflow_ratings:
-  platinum: 7
+  platinum: 8
   gold: 4
   silver: 6
   bronze: 3
@@ -533,6 +533,86 @@ apps:
         coverage: startup
         rating: platinum
     divergences: []
+  DICE-nx3.20:
+    name: DICE-nx
+    version: '3.20'
+    rating: platinum
+    coverage: workflow
+    last_tested: 0.15.0
+    scenarios:
+      tests/scenarios/apps/dicenx320.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          startup: identical
+        coverage: startup
+        rating: platinum
+      tests/scenarios/workflows/dicenx-compile.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          ran: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/dicenx-dme.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          block: identical
+          copied: identical
+          ended: identical
+          found: identical
+          loaded: identical
+          replaced: identical
+          saved: identical
+          two: identical
+          typed: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/dicenx-make.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          made: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/dicenx-selfbuild.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          built: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/dicenx-shell.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          code: identical
+          messages: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/dicenx-window.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          ended: identical
+          first: identical
+          second: identical
+        coverage: workflow
+        rating: platinum
+    divergences:
+    - signature: 'startup-dicenx320: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-dicenx-dme: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-dicenx-shell: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-dicenx-window: Text() strings missing in lxa'
+      phase: 286
+      owned: true
   DirectoryOpus:
     name: Directory Opus
     version: '4.16'

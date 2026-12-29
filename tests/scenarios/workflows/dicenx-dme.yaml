@@ -1,0 +1,64 @@
+# DICE-nx 3.20's editor dme: typing, the cursor, search, a block that is copied
+# and saved, commands, a second window, the menus of a file .edrc, save and quit.
+# The window is small (.edrc) for a reason: with a large one lxa's dme draws so
+# long after F3 (Text(), Phase 274) that the covered window's title shows
+# another column than on 3.1.
+name: workflow-dicenx-dme
+app:
+  manifest: DICE-nx3.20
+  writable: true
+  args: DCC:work/curves.c
+  seed:
+    bin/.edrc: apps/examples/DICE-nx/edrc
+    work/curves.c: apps/examples/DICE-nx/curves.c
+    work/words.c: tests/scenarios/workflows/data/dice/words.c
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "DME", timeout: 30000}
+  - frames: 300                             # .edrc: dme waits 2 seconds after a resize
+  - snapshot: loaded
+  - key: {rawkey: 0x4d}                     # down, twice
+  - key: {rawkey: 0x4d}
+  - type: " * Typed in dme.\n"
+  - frames: 50
+  - snapshot: typed
+  - key: {rawkey: 0x3a, qualifier: 8}       # Ctrl-/: find
+  - type: "static\n"
+  - key: {rawkey: 0x36, qualifier: 8}       # Ctrl-n: the next one
+  - frames: 50
+  - snapshot: found
+  - key: {rawkey: 0x35, qualifier: 8}       # Ctrl-b: here the block begins
+  - key: {rawkey: 0x4d}
+  - key: {rawkey: 0x4d}
+  - key: {rawkey: 0x35, qualifier: 8}       # and here it ends
+  - frames: 50
+  - snapshot: block
+  - key: {rawkey: 0x56}                     # F7: save the block
+  - type: "DCC:work/block\n"
+  - frames: 50
+  - key: {rawkey: 0x4d, qualifier: 1}       # Shift-down: the last line
+  - key: {rawkey: 0x33, qualifier: 0x10}    # Alt-c: copy the block here
+  - frames: 50
+  - snapshot: copied
+  - key: {rawkey: 0x45}                     # Esc: a command
+  - type: "top findr Lissajous Typed\n"
+  - frames: 50
+  - snapshot: replaced
+  - key: {rawkey: 0x52}                     # F3: a file in a second window
+  - type: "DCC:work/words.c\n"
+  - frames: 150
+  - type: "/* changed */\n"
+  - frames: 50
+  - snapshot: two
+  - key: {rawkey: 0x59}                     # F10: save and quit that one
+  - frames: 50
+  - menu: {path: "Block/Unmark"}
+  - key: {rawkey: 0x58}                     # F9: save
+  - frames: 50
+  - snapshot:
+      name: saved
+      files: [work/curves.c, work/block, work/words.c]
+  - menu: {path: "Project/Quit"}
+  - frames: 100
+  - snapshot: {name: ended, screen: false}

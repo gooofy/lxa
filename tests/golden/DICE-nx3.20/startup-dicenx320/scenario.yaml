@@ -1,0 +1,8 @@
+# DICE-nx 3.20: its editor dme with an empty text on the Workbench screen.
+name: startup-dicenx320
+app: {manifest: DICE-nx3.20, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "*", timeout: 30000}
+  - frames: 200
+  - snapshot: startup

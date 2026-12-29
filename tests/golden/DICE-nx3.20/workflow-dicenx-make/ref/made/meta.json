@@ -1,0 +1,52 @@
+{
+ "app_files": [
+  {
+   "hash_only": false,
+   "ignore": [],
+   "path": "work/codes",
+   "sha256": "1b33d836e12e58ab314668fcb17314091a8cdb442755b68268a4565d9153605a",
+   "size": 83
+  },
+  {
+   "hash_only": true,
+   "ignore": [],
+   "path": "work/main.o",
+   "sha256": "b67347f9b55e943bd50f473c30857c7435c4fb76984db2c779c54a30e7762b20",
+   "size": 444
+  },
+  {
+   "hash_only": true,
+   "ignore": [],
+   "path": "work/list.o",
+   "sha256": "c0cfb643c05dee5c697fe02ed2aa377f366e9be1226544d8165a5ab9900e0f86",
+   "size": 312
+  },
+  {
+   "hash_only": true,
+   "ignore": [],
+   "path": "work/draw.o",
+   "sha256": "58ff0a5ee8240042ce76dc636cc55a4b4e183fb1b0c8ed98de27a1e2223b3928",
+   "size": 264
+  },
+  {
+   "hash_only": true,
+   "ignore": [],
+   "path": "work/shapes",
+   "sha256": "5e958199c0b82c0462e840d997094f31af7c297ab64ef5744d1cd6f7cf8e967c",
+   "size": 6780
+  }
+ ],
+ "backend": "ref",
+ "files": [
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "profile": "aga",
+ "refsys_checksum": "141dd684bb1bc130-43ade596b290",
+ "scenario": "workflow-dicenx-make",
+ "schema": "lxa-bundle/1",
+ "screen": null,
+ "snapshot": "made",
+ "window": null
+}

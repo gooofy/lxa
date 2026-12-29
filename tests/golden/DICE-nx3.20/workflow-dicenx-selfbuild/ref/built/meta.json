@@ -1,0 +1,38 @@
+{
+ "app_files": [
+  {
+   "hash_only": true,
+   "ignore": [],
+   "path": "work/das",
+   "sha256": "2ce722474e3e39abe319057370c3cdd4b81137331f0de91ba8b615568cdd5976",
+   "size": 40244
+  },
+  {
+   "hash_only": true,
+   "ignore": [],
+   "path": "work/dmake",
+   "sha256": "e429175063933dc49fce25a686d50c2a2fbb1c7654e8b6a230280e35ee4901b8",
+   "size": 29284
+  },
+  {
+   "hash_only": true,
+   "ignore": [],
+   "path": "work/words",
+   "sha256": "4a9b94897e76f4d9ecfb72ed79bc9046c07bdf4487fd09276d2b7e9324d22319",
+   "size": 9972
+  }
+ ],
+ "backend": "ref",
+ "files": [
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "profile": "aga",
+ "refsys_checksum": "141dd684bb1bc130-43ade596b290",
+ "scenario": "workflow-dicenx-selfbuild",
+ "schema": "lxa-bundle/1",
+ "screen": null,
+ "snapshot": "built",
+ "window": null
+}

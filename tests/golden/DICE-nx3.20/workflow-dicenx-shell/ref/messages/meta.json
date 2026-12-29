@@ -1,0 +1,28 @@
+{
+ "app_files": [
+  {
+   "found": "gone",
+   "is": "gone",
+   "path": "work/faulty.o"
+  }
+ ],
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "profile": "aga",
+ "refsys_checksum": "141dd684bb1bc130-43ade596b290",
+ "scenario": "workflow-dicenx-shell",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 2,
+  "height": 220,
+  "width": 640
+ },
+ "snapshot": "messages",
+ "window": 0
+}

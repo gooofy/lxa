@@ -1,0 +1,340 @@
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"DICE","x":30,"y":7}
+{"text":"New Shell process 5","x":4,"y":17}
+{"text":"DICE> ","x":4,"y":17}
+{"text":"DICE","x":30,"y":7}
+{"text":"    OK    ","x":30,"y":7}
+{"text":"Loading...","x":30,"y":7}
+{"text":"OK","x":30,"y":7}
+{"text":"/*","x":4,"y":17}
+{"text":" * Lissajous curves in a window.  A click shows the next one","x":4,"y":25}
+{"text":" *","x":4,"y":33}
+{"text":" *     dcc curves.c -lm","x":4,"y":41}
+{"text":" *     curves","x":4,"y":49}
+{"text":" */","x":4,"y":57}
+{"text":"#include <math.h>","x":4,"y":73}
+{"text":"#include <stdio.h>","x":4,"y":81}
+{"text":"#include <intuition/intuition.h>","x":4,"y":89}
+{"text":"#include <clib/exec_protos.h>","x":4,"y":97}
+{"text":"#include <clib/graphics_protos.h>","x":4,"y":105}
+{"text":"#include <clib/intuition_protos.h>","x":4,"y":113}
+{"text":"#define STEPS 240       /* lines of a curve */","x":4,"y":129}
+{"text":"#define LAST  6         /* the last curve is 6 : 7 */","x":4,"y":137}
+{"text":"static struct NewWindow new_window = {","x":4,"y":153}
+{"text":"    40, 20, 420, 200, 0, 1,","x":4,"y":161}
+{"text":"    IDCMP_CLOSEWINDOW | IDCMP_MOUSEBUTTONS,","x":4,"y":169}
+{"text":"    WFLG_CLOSEGADGET | WFLG_DRAGBAR | WFLG_DEPTHGADGET | WFL","x":4,"y":177}
+{"text":"    NULL, NULL, NULL, NULL, NULL, 0, 0, 0, 0, WBENCHSCREEN","x":4,"y":185}
+{"text":"};","x":4,"y":193}
+{"text":"  1/74    1 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":"  1/74    1 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":"DICE","x":30,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"DICE> ","x":4,"y":17}
+{"text":"Ram Disk","x":5,"y":34}
+{"text":"LXAREF","x":13,"y":69}
+{"text":"APPS","x":21,"y":104}
+{"text":"System","x":13,"y":139}
+{"text":"DME V1.50 ©Copyright 1988-1994 by Matthew Dillon,  All Right","x":30,"y":7}
+{"text":"/","x":4,"y":17}
+{"text":"/*","x":4,"y":17}
+{"text":" * Lissajous curves in a window.  A click shows the next one","x":4,"y":25}
+{"text":" *","x":4,"y":33}
+{"text":" *     dcc curves.c -lm","x":4,"y":41}
+{"text":" *     curves","x":4,"y":49}
+{"text":" */","x":4,"y":57}
+{"text":"#include <math.h>","x":4,"y":73}
+{"text":"#include <stdio.h>","x":4,"y":81}
+{"text":"#include <intuition/intuition.h>","x":4,"y":89}
+{"text":"#include <clib/exec_protos.h>","x":4,"y":97}
+{"text":"#include <clib/graphics_protos.h>","x":4,"y":105}
+{"text":"#include <clib/intuition_protos.h>","x":4,"y":113}
+{"text":"#define STEPS 240       /* lines of a curve */","x":4,"y":129}
+{"text":"#define LAST  6         /* the last curve is 6 : 7 */","x":4,"y":137}
+{"text":"/","x":4,"y":17}
+{"text":"/","x":4,"y":17}
+{"text":" ","x":4,"y":25}
+{"text":"  2/74    1 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":" ","x":4,"y":25}
+{"text":" ","x":4,"y":33}
+{"text":"  3/74    1 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":"  3/74    1 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":" ","x":4,"y":33}
+{"text":" ","x":4,"y":33}
+{"text":" ","x":12,"y":33}
+{"text":"  3/74    2 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":"  3/74    2 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":" ","x":12,"y":33}
+{"text":"*","x":12,"y":33}
+{"text":" ","x":20,"y":33}
+{"text":"  3/74    3 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":"  3/74    3 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":" ","x":20,"y":33}
+{"text":" ","x":20,"y":33}
+{"text":" ","x":28,"y":33}
+{"text":"  3/74    4 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":"  3/74    4 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":" ","x":28,"y":33}
+{"text":"T","x":28,"y":33}
+{"text":" ","x":36,"y":33}
+{"text":"  3/74    5 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":"  3/74    5 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":" ","x":36,"y":33}
+{"text":"y","x":36,"y":33}
+{"text":" ","x":44,"y":33}
+{"text":"  3/74    6 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":"  3/74    6 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":" ","x":44,"y":33}
+{"text":"p","x":44,"y":33}
+{"text":" ","x":52,"y":33}
+{"text":"  3/74    7 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":"  3/74    7 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":" ","x":52,"y":33}
+{"text":"e","x":52,"y":33}
+{"text":" ","x":60,"y":33}
+{"text":"  3/74    8 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":"  3/74    8 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":" ","x":60,"y":33}
+{"text":"d","x":60,"y":33}
+{"text":" ","x":68,"y":33}
+{"text":"  3/74    9 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":"  3/74    9 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":" ","x":68,"y":33}
+{"text":" ","x":68,"y":33}
+{"text":" ","x":76,"y":33}
+{"text":"  3/74   10 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":"  3/74   10 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":" ","x":76,"y":33}
+{"text":"i","x":76,"y":33}
+{"text":" ","x":84,"y":33}
+{"text":"  3/74   11 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":"  3/74   11 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":" ","x":84,"y":33}
+{"text":"n","x":84,"y":33}
+{"text":" ","x":92,"y":33}
+{"text":"  3/74   12 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":"  3/74   12 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":" ","x":92,"y":33}
+{"text":" ","x":92,"y":33}
+{"text":" ","x":100,"y":33}
+{"text":"  3/74   13 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":"  3/74   13 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":" ","x":100,"y":33}
+{"text":"d","x":100,"y":33}
+{"text":" ","x":108,"y":33}
+{"text":"  3/74   14 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":"  3/74   14 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":" ","x":108,"y":33}
+{"text":"m","x":108,"y":33}
+{"text":" ","x":116,"y":33}
+{"text":"  3/74   15 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":"  3/74   15 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":" ","x":116,"y":33}
+{"text":"e","x":116,"y":33}
+{"text":" ","x":124,"y":33}
+{"text":"  3/74   16 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":"  3/74   16 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":" ","x":124,"y":33}
+{"text":".","x":124,"y":33}
+{"text":" ","x":132,"y":33}
+{"text":"  3/74   17 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":"  3/74   17 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":" ","x":132,"y":33}
+{"text":" ","x":12,"y":41}
+{"text":"  4/75    2 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":"  4/75    2 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":12,"y":41}
+{"text":"find ","x":4,"y":145}
+{"text":" ","x":44,"y":145}
+{"text":"  4/75    6 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":"  4/75    6 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":44,"y":145}
+{"text":"s","x":44,"y":145}
+{"text":" ","x":52,"y":145}
+{"text":"  4/75    7 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":"  4/75    7 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":52,"y":145}
+{"text":"t","x":52,"y":145}
+{"text":" ","x":60,"y":145}
+{"text":"  4/75    8 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":"  4/75    8 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":60,"y":145}
+{"text":"a","x":60,"y":145}
+{"text":" ","x":68,"y":145}
+{"text":"  4/75    9 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":"  4/75    9 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":68,"y":145}
+{"text":"t","x":68,"y":145}
+{"text":" ","x":76,"y":145}
+{"text":"  4/75   10 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":"  4/75   10 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":76,"y":145}
+{"text":"i","x":76,"y":145}
+{"text":" ","x":84,"y":145}
+{"text":"  4/75   11 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":"  4/75   11 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":84,"y":145}
+{"text":"c","x":84,"y":145}
+{"text":" ","x":92,"y":145}
+{"text":"  4/75   12 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":"  4/75   12 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":92,"y":145}
+{"text":"#define STEPS 240       /* lines of a curve */","x":4,"y":137}
+{"text":"#define LAST  6         /* the last curve is 6 : 7 */","x":4,"y":145}
+{"text":"#include <intuition/intuition.h>","x":4,"y":17}
+{"text":"#include <clib/exec_protos.h>","x":4,"y":25}
+{"text":"#include <clib/graphics_protos.h>","x":4,"y":33}
+{"text":"#include <clib/intuition_protos.h>","x":4,"y":41}
+{"text":"#define STEPS 240       /* lines of a curve */","x":4,"y":57}
+{"text":"#define LAST  6         /* the last curve is 6 : 7 */","x":4,"y":65}
+{"text":"static struct NewWindow new_window = {","x":4,"y":81}
+{"text":"    40, 20, 420, 200, 0, 1,","x":4,"y":89}
+{"text":"    IDCMP_CLOSEWINDOW | IDCMP_MOUSEBUTTONS,","x":4,"y":97}
+{"text":"    WFLG_CLOSEGADGET | WFLG_DRAGBAR | WFLG_DEPTHGADGET | WFL","x":4,"y":105}
+{"text":"    NULL, NULL, NULL, NULL, NULL, 0, 0, 0, 0, WBENCHSCREEN","x":4,"y":113}
+{"text":"};","x":4,"y":121}
+{"text":"static void draw(struct Window *w, int a)","x":4,"y":137}
+{"text":"{","x":4,"y":145}
+{"text":"s","x":4,"y":81}
+{"text":" 19/75    1 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" 19/75    1 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":"s","x":4,"y":81}
+{"text":"s","x":4,"y":137}
+{"text":" 26/75    1 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" 26/75    1 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":"s","x":4,"y":137}
+{"text":"Block Begin","x":30,"y":7}
+{"text":"s","x":4,"y":137}
+{"text":"s","x":4,"y":137}
+{"text":"{","x":4,"y":145}
+{"text":" 27/75    1 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":"{","x":4,"y":145}
+{"text":"    static char title[40];","x":4,"y":145}
+{"text":" ","x":4,"y":145}
+{"text":" 28/75    1 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" 28/75    1 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":4,"y":145}
+{"text":"Block End","x":30,"y":7}
+{"text":"#include <clib/exec_protos.h>","x":4,"y":17}
+{"text":"#include <clib/graphics_protos.h>","x":4,"y":25}
+{"text":"#include <clib/intuition_protos.h>","x":4,"y":33}
+{"text":"#define STEPS 240       /* lines of a curve */","x":4,"y":49}
+{"text":"#define LAST  6         /* the last curve is 6 : 7 */","x":4,"y":57}
+{"text":"static struct NewWindow new_window = {","x":4,"y":73}
+{"text":"    40, 20, 420, 200, 0, 1,","x":4,"y":81}
+{"text":"    IDCMP_CLOSEWINDOW | IDCMP_MOUSEBUTTONS,","x":4,"y":89}
+{"text":"    WFLG_CLOSEGADGET | WFLG_DRAGBAR | WFLG_DEPTHGADGET | WFL","x":4,"y":97}
+{"text":"    NULL, NULL, NULL, NULL, NULL, 0, 0, 0, 0, WBENCHSCREEN","x":4,"y":105}
+{"text":"};","x":4,"y":113}
+{"text":"static void draw(struct Window *w, int a)","x":4,"y":129}
+{"text":"{","x":4,"y":137}
+{"text":"    static char title[40];","x":4,"y":145}
+{"text":" ","x":4,"y":145}
+{"text":" ","x":4,"y":145}
+{"text":"bsave ","x":4,"y":145}
+{"text":" ","x":52,"y":145}
+{"text":" 28/75    7 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":52,"y":145}
+{"text":"D","x":52,"y":145}
+{"text":" ","x":60,"y":145}
+{"text":" 28/75    8 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" 28/75    8 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":60,"y":145}
+{"text":"C","x":60,"y":145}
+{"text":" ","x":68,"y":145}
+{"text":" 28/75    9 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" 28/75    9 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":68,"y":145}
+{"text":"C","x":68,"y":145}
+{"text":" ","x":76,"y":145}
+{"text":" 28/75   10 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" 28/75   10 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":76,"y":145}
+{"text":":","x":76,"y":145}
+{"text":" ","x":84,"y":145}
+{"text":" 28/75   11 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" 28/75   11 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":84,"y":145}
+{"text":"w","x":84,"y":145}
+{"text":" ","x":92,"y":145}
+{"text":" 28/75   12 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" 28/75   12 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":92,"y":145}
+{"text":"o","x":92,"y":145}
+{"text":" ","x":100,"y":145}
+{"text":" 28/75   13 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" 28/75   13 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":100,"y":145}
+{"text":"r","x":100,"y":145}
+{"text":" ","x":108,"y":145}
+{"text":" 28/75   14 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" 28/75   14 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":108,"y":145}
+{"text":"k","x":108,"y":145}
+{"text":" ","x":116,"y":145}
+{"text":" 28/75   15 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" 28/75   15 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":116,"y":145}
+{"text":"/","x":116,"y":145}
+{"text":" ","x":124,"y":145}
+{"text":" 28/75   16 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" 28/75   16 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":124,"y":145}
+{"text":"b","x":124,"y":145}
+{"text":" ","x":132,"y":145}
+{"text":" 28/75   17 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" 28/75   17 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":132,"y":145}
+{"text":"l","x":132,"y":145}
+{"text":" ","x":140,"y":145}
+{"text":" 28/75   18 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" 28/75   18 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":140,"y":145}
+{"text":"o","x":140,"y":145}
+{"text":" ","x":148,"y":145}
+{"text":" 28/75   19 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" 28/75   19 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":148,"y":145}
+{"text":"c","x":148,"y":145}
+{"text":" ","x":156,"y":145}
+{"text":" 28/75   20 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" 28/75   20 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":156,"y":145}
+{"text":"k","x":156,"y":145}
+{"text":" ","x":164,"y":145}
+{"text":" 28/75   21 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" 28/75   21 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" ","x":164,"y":145}
+{"text":"{","x":4,"y":137}
+{"text":"    static char title[40];","x":4,"y":145}
+{"text":"Saving...","x":30,"y":7}
+{"text":"OK","x":30,"y":7}
+{"text":" ","x":4,"y":145}
+{"text":" ","x":4,"y":145}
+{"text":"                curve = curve % LAST + 1;","x":4,"y":17}
+{"text":"                draw(window, curve);","x":4,"y":25}
+{"text":"            }","x":4,"y":33}
+{"text":"            ReplyMsg((struct Message *)message);","x":4,"y":41}
+{"text":"        }","x":4,"y":49}
+{"text":"    }","x":4,"y":57}
+{"text":"    CloseWindow(window);","x":4,"y":65}
+{"text":"    return 0;","x":4,"y":73}
+{"text":"}","x":4,"y":81}
+{"text":"}","x":4,"y":81}
+{"text":" 75/75    1 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":"}","x":4,"y":81}
+{"text":"                curve = curve % LAST + 1;","x":4,"y":17}
+{"text":"                draw(window, curve);","x":4,"y":25}
+{"text":"            }","x":4,"y":33}
+{"text":"            ReplyMsg((struct Message *)message);","x":4,"y":41}
+{"text":"        }","x":4,"y":49}
+{"text":"    }","x":4,"y":57}
+{"text":"    CloseWindow(window);","x":4,"y":65}
+{"text":"    return 0;","x":4,"y":73}
+{"text":"static void draw(struct Window *w, int a)","x":4,"y":81}
+{"text":"{","x":4,"y":89}
+{"text":"    static char title[40];","x":4,"y":97}
+{"text":"}","x":4,"y":105}
+{"text":"s","x":4,"y":81}
+{"text":" 75/78    1 DCC:work/curves.c (modified)                    ","x":30,"y":7}
+{"text":" 75/78    1 DCC:work/curves.c (modified)                    ","x":30,"y":7}

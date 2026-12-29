@@ -1,0 +1,9 @@
+# What dme does at its start: room for the shell below it, and menus, of which
+# it has none by itself.  (Its commands are described in doc/dme.doc.)
+resize 77 17
+menuadd Project Save (saveold)
+menuadd Project Quit (quit)
+menuadd Block Mark (block)
+menuadd Block Copy (bcopy)
+menuadd Block Move (bmove)
+menuadd Block Unmark (unblock)

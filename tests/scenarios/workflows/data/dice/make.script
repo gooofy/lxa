@@ -1,0 +1,29 @@
+; Workflow dicenx-make, in RAM:, because the reference's host file system keeps
+; the date of a file that is written again.  dmake compares whole seconds, so
+; SetDate says what is older, however quick the machine is.  Return codes go to
+; a file: on 3.1 what Echo prints into a redirected output comes later than what
+; dmake prints.
+FailAt 21
+MakeDir RAM:shapes
+Copy DMakefile RAM:shapes QUIET
+Copy #?.c RAM:shapes QUIET
+Copy #?.h RAM:shapes QUIET
+CD RAM:shapes
+SetDate #? 01-jan-22
+dmake
+Echo >codes "built: $RC"
+dmake
+Echo >>codes "nothing to do: $RC"
+SetDate list.o 01-jan-23
+SetDate list.c 02-jan-23
+dmake
+Echo >>codes "list.c is newer: $RC"
+SetDate #?.o 01-jan-23
+SetDate shapes.h 02-jan-23
+dmake
+Echo >>codes "shapes.h is newer: $RC"
+dmake broken
+Echo >>codes "a rule fails: $RC"
+Copy #?.o DCC:work QUIET
+Copy shapes DCC:work QUIET
+Copy codes DCC:work QUIET

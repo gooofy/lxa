@@ -1,0 +1,5 @@
+Execute DCC:Dice-Startup "-3.2 -//"
+FailAt 21
+CD DCC:work
+Prompt "DICE> "
+Echo "*Ec" NOLINE

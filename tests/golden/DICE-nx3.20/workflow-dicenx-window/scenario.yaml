@@ -1,0 +1,26 @@
+# DICE-nx 3.20: the example of the launcher (apps/examples/DICE-nx/curves.c) is
+# compiled, draws a curve in a window of its own, the next one after a click,
+# and ends with the close gadget.
+name: workflow-dicenx-window
+app:
+  manifest: DICE-nx3.20
+  writable: true
+  program: work/curves
+  before:
+    - 'Execute DCC:Dice-Startup "-3.2 -//"'
+    - CD DCC:work
+    - dcc curves.c -lm
+  seed:
+    work/curves.c: apps/examples/DICE-nx/curves.c
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "Curve", timeout: 60000}
+  - frames: 100
+  - snapshot: {name: first, window: "Curve", files: [{path: work/curves, hash_only: true}]}
+  - click: {xy: [200, 100]}
+  - frames: 100
+  - snapshot: {name: second, window: "Curve"}
+  - click: {xy: [48, 25]}
+  - frames: 50
+  - snapshot: {name: ended, screen: false}

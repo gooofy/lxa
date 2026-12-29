@@ -1,0 +1,27 @@
+# What `rdd play` opens, the editor with the example and a shell beside it, after
+# the example has been compiled there and started, its window moved below them
+# and clicked twice.
+name: picture-dice-nx3.20
+prefs: tests/prefs/laced
+app: {manifest: DICE-nx3.20, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "DME", timeout: 30000}
+  - frames: 400
+  - click: {xy: [300, 220]}                 # the shell
+  - frames: 50
+  - type: "dcc curves.c -lm\n"
+  - frames: 700
+  - type: "curves\n"
+  - wait_window: {title: "Curve", timeout: 60000}
+  - frames: 100
+  - press: {xy: [200, 25]}
+  - move: {xy: [220, 150]}
+  - move: {xy: [240, 285]}
+  - release: {xy: [240, 285]}
+  - frames: 50
+  - click: {xy: [300, 400]}
+  - frames: 100
+  - click: {xy: [300, 400]}
+  - frames: 100
+  - snapshot: picture

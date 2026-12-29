@@ -1,0 +1,37 @@
+    dcc -c main.c -o main.o
+    dcc -c list.c -o list.o
+    dcc -c draw.c -o draw.o
+    dcc main.o list.o draw.o -o shapes
+DMAKE Done.
+All Targets up to date.
+    dcc -c list.c -o list.o
+    dcc main.o list.o draw.o -o shapes
+DMAKE Done.
+    dcc -c main.c -o main.o
+    dcc -c list.c -o list.o
+    dcc -c draw.c -o draw.o
+    dcc main.o list.o draw.o -o shapes
+DMAKE Done.
+    shapes fail
+square, 6 x 3, area 18
+******
+******
+******
+triangle, 8 x 4, area 16
+*       
+***     
+*****   
+******* 
+shapes failed returncode 10
+Exit code 10 
+DMAKE Done.
+square, 6 x 3, area 18
+******
+******
+******
+triangle, 8 x 4, area 16
+*       
+***     
+*****   
+******* 
+2 shapes

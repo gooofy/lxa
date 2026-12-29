@@ -1,0 +1,54 @@
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"DICE","x":30,"y":7}
+{"text":"New Shell process 5","x":4,"y":17}
+{"text":"DICE> ","x":4,"y":17}
+{"text":"DICE","x":30,"y":7}
+{"text":"    OK    ","x":30,"y":7}
+{"text":"Loading...","x":30,"y":7}
+{"text":"OK","x":30,"y":7}
+{"text":"/*","x":4,"y":17}
+{"text":" * Lissajous curves in a window.  A click shows the next one","x":4,"y":25}
+{"text":" *","x":4,"y":33}
+{"text":" *     dcc curves.c -lm","x":4,"y":41}
+{"text":" *     curves","x":4,"y":49}
+{"text":" */","x":4,"y":57}
+{"text":"#include <math.h>","x":4,"y":73}
+{"text":"#include <stdio.h>","x":4,"y":81}
+{"text":"#include <intuition/intuition.h>","x":4,"y":89}
+{"text":"#include <clib/exec_protos.h>","x":4,"y":97}
+{"text":"#include <clib/graphics_protos.h>","x":4,"y":105}
+{"text":"#include <clib/intuition_protos.h>","x":4,"y":113}
+{"text":"#define STEPS 240       /* lines of a curve */","x":4,"y":129}
+{"text":"#define LAST  6         /* the last curve is 6 : 7 */","x":4,"y":137}
+{"text":"static struct NewWindow new_window = {","x":4,"y":153}
+{"text":"    40, 20, 420, 200, 0, 1,","x":4,"y":161}
+{"text":"    IDCMP_CLOSEWINDOW | IDCMP_MOUSEBUTTONS,","x":4,"y":169}
+{"text":"    WFLG_CLOSEGADGET | WFLG_DRAGBAR | WFLG_DEPTHGADGET | WFL","x":4,"y":177}
+{"text":"    NULL, NULL, NULL, NULL, NULL, 0, 0, 0, 0, WBENCHSCREEN","x":4,"y":185}
+{"text":"};","x":4,"y":193}
+{"text":"  1/74    1 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":"  1/74    1 DCC:work/curves.c                               ","x":30,"y":7}
+{"text":"DICE","x":30,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"DICE> ","x":4,"y":17}
+{"text":"Ram Disk","x":5,"y":34}
+{"text":"LXAREF","x":13,"y":69}
+{"text":"APPS","x":21,"y":104}
+{"text":"System","x":13,"y":139}
+{"text":"DME V1.50 ©Copyright 1988-1994 by Matthew Dillon,  All Right","x":30,"y":7}
+{"text":"/","x":4,"y":17}
+{"text":"/*","x":4,"y":17}
+{"text":" * Lissajous curves in a window.  A click shows the next one","x":4,"y":25}
+{"text":" *","x":4,"y":33}
+{"text":" *     dcc curves.c -lm","x":4,"y":41}
+{"text":" *     curves","x":4,"y":49}
+{"text":" */","x":4,"y":57}
+{"text":"#include <math.h>","x":4,"y":73}
+{"text":"#include <stdio.h>","x":4,"y":81}
+{"text":"#include <intuition/intuition.h>","x":4,"y":89}
+{"text":"#include <clib/exec_protos.h>","x":4,"y":97}
+{"text":"#include <clib/graphics_protos.h>","x":4,"y":105}
+{"text":"#include <clib/intuition_protos.h>","x":4,"y":113}
+{"text":"#define STEPS 240       /* lines of a curve */","x":4,"y":129}
+{"text":"#define LAST  6         /* the last curve is 6 : 7 */","x":4,"y":137}
+{"text":"/","x":4,"y":17}

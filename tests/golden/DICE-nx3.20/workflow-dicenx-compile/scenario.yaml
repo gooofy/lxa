@@ -1,0 +1,37 @@
+# DICE-nx 3.20 from the shell: a C program is compiled to assembler and to an
+# object file, assembled, linked and run; the second one calculates with
+# floating point.  The last one has mistakes: its messages go to the window of
+# the shell, see dicenx-shell.yaml.
+name: workflow-dicenx-compile
+reference: {cpu: "68030", why: "the compiler reads 1.0f with mathieeesingbas.library"}
+app:
+  manifest: DICE-nx3.20
+  writable: true
+  program: work/words                       # made by the commands before
+  args: words.c
+  before:
+    - 'Execute DCC:Dice-Startup "-3.2 -//"'
+    - CD DCC:work
+    - dcc -a words.c -o words.a
+    - das words.a -o words.o
+    - dcc -c numbers.c -o numbers.o
+    - dcc numbers.o -o numbers -lm
+    - numbers
+    - dcc words.o -o words
+  seed:
+    work/words.c: tests/scenarios/workflows/data/dice/words.c
+    work/numbers.c: tests/scenarios/workflows/data/dice/numbers.c
+coverage: workflow
+steps:
+  - launch
+  - wait_output: {text: "different,", timeout: 120000}
+  - frames: 100
+  - snapshot:
+      name: ran
+      screen: false
+      files:
+        - {path: work/words.a, hash_only: true}
+        - {path: work/words.o, hash_only: true}
+        - {path: work/words, hash_only: true}
+        - {path: work/numbers.o, hash_only: true}
+        - {path: work/numbers, hash_only: true}

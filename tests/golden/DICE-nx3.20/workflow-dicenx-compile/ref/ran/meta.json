@@ -1,0 +1,52 @@
+{
+ "app_files": [
+  {
+   "hash_only": true,
+   "ignore": [],
+   "path": "work/words.a",
+   "sha256": "c730fc17e8322064446d7d6e44d71edced29de723b9491c31e788c83fe13015c",
+   "size": 8844
+  },
+  {
+   "hash_only": true,
+   "ignore": [],
+   "path": "work/words.o",
+   "sha256": "369a00b7a7bf8ddea0b2b15983e1c891ee87dbd4cd192bf9fbfa85d5556db17d",
+   "size": 1976
+  },
+  {
+   "hash_only": true,
+   "ignore": [],
+   "path": "work/words",
+   "sha256": "4a9b94897e76f4d9ecfb72ed79bc9046c07bdf4487fd09276d2b7e9324d22319",
+   "size": 9972
+  },
+  {
+   "hash_only": true,
+   "ignore": [],
+   "path": "work/numbers.o",
+   "sha256": "2ee1e9a5e5a4ed2229bae292b3ef2d2999a2e941807f174713f3913cda3964db",
+   "size": 2164
+  },
+  {
+   "hash_only": true,
+   "ignore": [],
+   "path": "work/numbers",
+   "sha256": "5649d737e719a07268cc7eeea88633b4d2d5989ec8d4b4598414ac48d1d1aa4e",
+   "size": 9784
+  }
+ ],
+ "backend": "ref",
+ "files": [
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "profile": "aga",
+ "refsys_checksum": "141dd684bb1bc130-43ade596b290",
+ "scenario": "workflow-dicenx-compile",
+ "schema": "lxa-bundle/1",
+ "screen": null,
+ "snapshot": "ran",
+ "window": null
+}

@@ -1,0 +1,19 @@
+# Three modules and a header.  Object files stay in this drawer.
+
+SRCS= main.c list.c draw.c
+OBJS= $(SRCS:*.c:"%1.o")
+EXE= shapes
+
+all: $(EXE)
+
+$(EXE): $(OBJS)
+    dcc %(right) -o %(left)
+
+$(OBJS): $(SRCS)
+    dcc -c %(right) -o %(left)
+
+$(OBJS): shapes.h
+
+broken: $(EXE)
+    $(EXE) fail
+    echo "never reached"

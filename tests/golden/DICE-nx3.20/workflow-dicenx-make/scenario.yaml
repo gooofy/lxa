@@ -1,0 +1,33 @@
+# DICE-nx 3.20, dmake: three modules and a header are built; then there is
+# nothing to do; one module and then the header are newer than what was made of
+# them; a rule fails.  The commands are in data/dice/make.script.
+name: workflow-dicenx-make
+app:
+  manifest: DICE-nx3.20
+  writable: true
+  program: work/shapes                      # made by dmake
+  before:
+    - 'Execute DCC:Dice-Startup "-3.2 -//"'
+    - CD DCC:work
+    - Execute make.script
+  seed:
+    work/make.script: tests/scenarios/workflows/data/dice/make.script
+    work/DMakefile: tests/scenarios/workflows/data/dice/shapes/DMakefile
+    work/main.c: tests/scenarios/workflows/data/dice/shapes/main.c
+    work/list.c: tests/scenarios/workflows/data/dice/shapes/list.c
+    work/draw.c: tests/scenarios/workflows/data/dice/shapes/draw.c
+    work/shapes.h: tests/scenarios/workflows/data/dice/shapes/shapes.h
+coverage: workflow
+steps:
+  - launch
+  - wait_output: {text: "2 shapes", timeout: 120000}
+  - frames: 100
+  - snapshot:
+      name: made
+      screen: false
+      files:
+        - work/codes
+        - {path: work/main.o, hash_only: true}
+        - {path: work/list.o, hash_only: true}
+        - {path: work/draw.o, hash_only: true}
+        - {path: work/shapes, hash_only: true}

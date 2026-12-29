@@ -1,0 +1,36 @@
+    dcc -// -I// direct.c -o T:das_direct.o -c
+    dcc -// -I// exp.c -o T:das_exp.o -c
+    dcc -// -I// lab.c -o T:das_lab.o -c
+    dcc -// -I// main.c -o T:das_main.o -c
+    dcc -// -I// ops.c -o T:das_ops.o -c
+    dcc -// -I// passa.c -o T:das_passa.o -c
+    dcc -// -I// passb.c -o T:das_passb.o -c
+    dcc -// -I// passc.c -o T:das_passc.o -c
+    dcc -// -I// passg.c -o T:das_passg.o -c
+    dcc -// -I// sect.c -o T:das_sect.o -c
+    dcc -// -I// subs.c -o T:das_subs.o -c
+    dcc -// -I// file.c -o T:das_file.o -c
+    dcc -// -I// T:das_direct.o T:das_exp.o T:das_lab.o T:das_main.o T:das_ops.o T:das_passa.o T:das_passb.o T:das_passc.o T:das_passg.o T:das_sect.o T:das_subs.o T:das_file.o  -o T:das
+DMAKE Done.
+    dcc -// -I// buffer.c -o T:dxmake_buffer.o -c
+    dcc -// -I// cmdlist.c -o T:dxmake_cmdlist.o -c
+    dcc -// -I// cond.c -o T:dxmake_cond.o -c
+    dcc -// -I// convert.c -o T:dxmake_convert.o -c
+    dcc -// -I// depend.c -o T:dxmake_depend.o -c
+    dcc -// -I// lists.c -o T:dxmake_lists.o -c
+    dcc -// -I// main.c -o T:dxmake_main.o -c
+    dcc -// -I// parse.c -o T:dxmake_parse.o -c
+    dcc -// -I// run.c -o T:dxmake_run.o -c
+    dcc -// -I// subs.c -o T:dxmake_subs.o -c
+    dcc -// -I// var.c -o T:dxmake_var.o -c
+    dcc -// -I// T:dxmake_buffer.o T:dxmake_cmdlist.o T:dxmake_cond.o T:dxmake_convert.o T:dxmake_depend.o T:dxmake_lists.o T:dxmake_main.o T:dxmake_parse.o T:dxmake_run.o T:dxmake_subs.o T:dxmake_var.o -o T:dmake
+DMAKE Done.
+91 lines, 298 words, 81 different, 2340 bytes (0x0924)
+   20  w         |         w|+6%
+   15  p         |         p|+5%
+   13  i         |         i|+4%
+   13  word      |       wor|+4%
+   12  text      |       tex|+4%
+   11  end       |       end|+3%
+   10  n         |         n|+3%
+    9  count     |       cou|+3%
