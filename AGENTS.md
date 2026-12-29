@@ -90,7 +90,8 @@ Load the specific skill relevant to your task:
 # Build (from project root):
 ./build.sh
 
-# Run full test suite (ALWAYS use -j16 for parallel execution, always use timeout so we detect hanging tests):
+# Run full test suite (ALWAYS use -j16 for parallel execution, always use timeout so we detect hanging tests;
+# TMPDIR must be on a tmpfs, §6.6):
 ctest --test-dir build --output-on-failure -j16 --timeout 180
 
 # Run a specific test:

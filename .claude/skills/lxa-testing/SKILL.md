@@ -112,6 +112,9 @@ cd build && ctest --output-on-failure --timeout 180 -j16
 ctest --test-dir build --output-on-failure --timeout 180 -j16
 ```
 
+`TMPDIR` (default `/tmp`) must be on a tmpfs: some tests depend on the order in which a file system lists a
+directory, and fail on btrfs (AGENTS.md §6.6).
+
 ### 5.3 Parallelism Guidelines
 
 | Flag   | Wall Time | When to Use                                    |

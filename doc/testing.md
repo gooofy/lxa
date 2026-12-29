@@ -27,6 +27,8 @@ ctest --test-dir build --output-on-failure --timeout 60 -j16
 
 `-j16` is the project default. The suite is fully isolated, and higher parallelism is safe, but it does not materially improve wall time on the current sharded test layout.
 
+`TMPDIR` (default `/tmp`) must be on a tmpfs, as `/tmp` is on most systems (`stat -f -c %T "${TMPDIR:-/tmp}"`). Some tests depend on the order in which a file system lists a directory: on btrfs `dos/dirsize`, `dos/exall` and `PageStreamDemo2.22/workflow-pagestreamdemo-page` fail.
+
 ### Run One CTest Entry
 
 ```bash
