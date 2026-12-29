@@ -78,8 +78,7 @@ int main(int argc, char **argv)
     }
     
     if (args[ARG_SIZE]) {
-        /* Set new stack size - lxa ReadArgs stores /N values directly */
-        LONG newSize = args[ARG_SIZE];
+        LONG newSize = *(LONG *)args[ARG_SIZE];
         
         if (newSize < 1000) {
             out_str("STACK: Minimum stack size is 1000 bytes\n");

@@ -44,12 +44,6 @@ static void out_str(const char *str)
     FWrite(Output(), (STRPTR)str, 1, strlen(str));
 }
 
-/* Helper: output newline */
-static void out_nl(void)
-{
-    FWrite(Output(), (STRPTR)"\n", 1, 1);
-}
-
 /* Helper: output a number */
 static void out_num(LONG num)
 {
@@ -95,27 +89,6 @@ static struct Task *find_cli_task(LONG cliNum)
     return (struct Task *)port->mp_SigTask;
 }
 
-/* Get CLI number for a task */
-static LONG get_cli_number(struct Task *task)
-{
-    struct RootNode *root = DOSBase->dl_Root;
-    if (!root) return 0;
-    
-    ULONG *taskArray = (ULONG *)BADDR(root->rn_TaskArray);
-    if (!taskArray) return 0;
-    
-    ULONG maxCli = taskArray[0];
-    
-    for (ULONG i = 1; i <= maxCli; i++) {
-        struct MsgPort *port = (struct MsgPort *)taskArray[i];
-        if (port && port->mp_SigTask == task) {
-            return (LONG)i;
-        }
-    }
-    
-    return 0;
-}
-
 int main(int argc, char **argv)
 {
     struct RDArgs *rdargs;
@@ -125,73 +98,47 @@ int main(int argc, char **argv)
     /* Parse arguments using AmigaDOS template */
     rdargs = ReadArgs((STRPTR)TEMPLATE, args, NULL);
     if (!rdargs) {
-        PrintFault(IoErr(), (STRPTR)"CHANGETASKPRI");
-        return RETURN_ERROR;
+        PrintFault(IoErr(), NULL);
+        return RETURN_FAIL;
     }
     
-    /* 
-     * Note: The lxa ReadArgs implementation stores numeric values directly
-     * in the array, not as pointers like real AmigaDOS does.
-     */
-    if (!args[ARG_PRI]) {
-        out_str("CHANGETASKPRI: Priority required\n");
-        FreeArgs(rdargs);
-        return RETURN_ERROR;
-    }
-    
-    LONG newPri = args[ARG_PRI];  /* Value is stored directly, not as pointer */
+    LONG newPri = *(LONG *)args[ARG_PRI];
     
     /* Validate priority range */
     if (newPri < -128 || newPri > 127) {
-        out_str("CHANGETASKPRI: Priority must be between -128 and 127\n");
+        out_str("Priority out of range (-128 to +127)\n");
         FreeArgs(rdargs);
-        return RETURN_ERROR;
+        SetIoErr(0);
+        return RETURN_FAIL;
     }
     
     struct Task *task;
-    LONG cliNum;
     
     if (args[ARG_PROCESS]) {
-        /* Find specified CLI process - value stored directly, not as pointer */
-        cliNum = args[ARG_PROCESS];
+        LONG cliNum = *(LONG *)args[ARG_PROCESS];
         
         Forbid();
         task = find_cli_task(cliNum);
         
         if (!task) {
             Permit();
-            out_str("CHANGETASKPRI: Process ");
+            out_str("Process ");
             out_num(cliNum);
-            out_str(" not found\n");
+            out_str(" does not exist\n");
             FreeArgs(rdargs);
-            return RETURN_WARN;
+            SetIoErr(0);
+            return RETURN_FAIL;
         }
     } else {
         /* Use current task */
         task = FindTask(NULL);
-        cliNum = get_cli_number(task);
         Forbid();
     }
     
     /* Change the priority */
-    BYTE oldPri = SetTaskPri(task, newPri);
+    SetTaskPri(task, newPri);
     
     Permit();
-    
-    /* Report the change */
-    out_str("Process ");
-    if (cliNum > 0) {
-        out_num(cliNum);
-    } else {
-        out_str("(");
-        out_str(task->tc_Node.ln_Name ? task->tc_Node.ln_Name : "unnamed");
-        out_str(")");
-    }
-    out_str(" changed from priority ");
-    out_num(oldPri);
-    out_str(" to ");
-    out_num(newPri);
-    out_nl();
     
     FreeArgs(rdargs);
     return rc;

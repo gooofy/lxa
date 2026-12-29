@@ -53,12 +53,6 @@ static void out_str(const char *str)
     FWrite(Output(), (STRPTR)str, 1, strlen(str));
 }
 
-/* Helper: output newline */
-static void out_nl(void)
-{
-    FWrite(Output(), (STRPTR)"\n", 1, 1);
-}
-
 /* Helper: output a number */
 static void out_num(LONG num)
 {
@@ -113,12 +107,11 @@ int main(int argc, char **argv)
     /* Parse arguments using AmigaDOS template */
     rdargs = ReadArgs((STRPTR)TEMPLATE, args, NULL);
     if (!rdargs) {
-        PrintFault(IoErr(), (STRPTR)"BREAK");
-        return RETURN_ERROR;
+        PrintFault(IoErr(), NULL);
+        return RETURN_FAIL;
     }
     
-    /* lxa ReadArgs stores /N values directly, not as pointers */
-    LONG cliNum = args[ARG_PROCESS];
+    LONG cliNum = *(LONG *)args[ARG_PROCESS];
     BOOL breakAll = (BOOL)args[ARG_ALL];
     BOOL breakC = (BOOL)args[ARG_C];
     BOOL breakD = (BOOL)args[ARG_D];
@@ -149,30 +142,18 @@ int main(int argc, char **argv)
     
     if (!task) {
         Permit();
-        out_str("BREAK: Process ");
+        out_str("Process ");
         out_num(cliNum);
-        out_str(" not found\n");
+        out_str(" does not exist\n");
         FreeArgs(rdargs);
-        return RETURN_WARN;
+        SetIoErr(0);
+        return RETURN_FAIL;
     }
     
     /* Send the signal */
     Signal(task, signals);
     
     Permit();
-    
-    /* Report what we did */
-    out_str("BREAK: Signal sent to CLI ");
-    out_num(cliNum);
-    if (breakAll) {
-        out_str(" (ALL)");
-    } else {
-        if (breakC) out_str(" C");
-        if (breakD) out_str(" D");
-        if (breakE) out_str(" E");
-        if (breakF) out_str(" F");
-    }
-    out_nl();
     
     FreeArgs(rdargs);
     return rc;

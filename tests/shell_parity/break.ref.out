@@ -1,0 +1,16 @@
+rc=0 r2=0
+rc=0 r2=0
+still there: 5
+Process 19 does not exist
+rc=20 r2=0
+Process 0 does not exist
+rc=20 r2=0
+required argument missing
+rc=20 r2=116
+Process 19 does not exist
+rc=20 r2=0
+Priority out of range (-128 to +127)
+rc=20 r2=0
+required argument missing
+rc=20 r2=116
+rc=0 r2=0

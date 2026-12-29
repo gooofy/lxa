@@ -1,0 +1,25 @@
+; Break and ChangeTaskPri find a process by its number (Task S19)
+FailAt 21
+Run >NIL: Wait 200
+Wait 1
+ChangeTaskPri 2 PROCESS `Status COMMAND Wait`
+Echo "rc=$RC r2=$Result2"
+Break `Status COMMAND Wait`
+Echo "rc=$RC r2=$Result2"
+Wait 1
+Status COMMAND Wait
+Echo "still there: $RC"
+Break 19
+Echo "rc=$RC r2=$Result2"
+Break 0
+Echo "rc=$RC r2=$Result2"
+Break
+Echo "rc=$RC r2=$Result2"
+ChangeTaskPri 0 PROCESS 19
+Echo "rc=$RC r2=$Result2"
+ChangeTaskPri 200
+Echo "rc=$RC r2=$Result2"
+ChangeTaskPri
+Echo "rc=$RC r2=$Result2"
+ChangeTaskPri 0
+Echo "rc=$RC r2=$Result2"
