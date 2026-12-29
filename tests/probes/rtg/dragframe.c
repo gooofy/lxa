@@ -9,22 +9,31 @@
 #define W 220
 #define H 90
 
-static UBYTE g_before[W * H], g_now[W * H];
+static UWORD g_before[W * H], g_now[W * H];
+static BOOL g_words;            /* two bytes a pixel */
 
-static void grab(UBYTE *to)
+/* the mouse pointer is in the picture with 16 bits; no frame is there */
+static BOOL pointer(WORD x, WORD y)
 {
+    return (x >= 60 && x < 76 && y >= 23 && y < 39) || (x >= 110 && x < 126 && y >= 43 && y < 59);
+}
+
+static void grab(UWORD *to)
+{
+    struct BitMap *bm = g_s->RastPort.BitMap;
     WORD x, y;
 
     for (y = 0; y < H; y++)
         for (x = 0; x < W; x++)
-            *to++ = (UBYTE)ReadPixel(&g_s->RastPort, x, y);
+            *to++ = pointer(x, y) ? 0 : g_words ? *(UWORD *)(bm->Planes[0] + (LONG)y * bm->BytesPerRow + x * 2)
+                                    : (UWORD)ReadPixel(&g_s->RastPort, x, y);
 }
 
 static void changes(const char *what)
 {
     WORD x, y, x0 = 0, runs;
     LONG n = 0;
-    UBYTE d, last = 0;
+    UWORD d, last = 0;
 
     grab(g_now);
     printf("%s\n", what);
@@ -49,19 +58,16 @@ static void changes(const char *what)
     printf("  %ld pixels\n", n);
 }
 
-int main(void)
+static void one(WORD depth, ULONG id)
 {
     WORD x;
 
-    if (!setup())
-        return 20;
-    CloseWindow(g_a);
-    CloseWindow(g_b);
-    CloseScreen(g_s);
-    g_s = OpenScreenTags(NULL, SA_Width, 640, SA_Height, 480, SA_Depth, 8, SA_DisplayID, 0x50031000, TAG_END);
+    printf("%d bits\n", depth);
+    g_words = depth == 16;
+    g_s = OpenScreenTags(NULL, SA_Width, 640, SA_Height, 480, SA_Depth, depth, SA_DisplayID, id, TAG_END);
     if (!g_s) {
         printf("no screen\n");
-        return 5;
+        return;
     }
     for (x = 0; x < W; x += 4) {
         SetAPen(&g_s->RastPort, x);
@@ -83,6 +89,17 @@ int main(void)
     printf("input goes on %d\n", finish_events());
     CloseWindow(g_a);
     CloseScreen(g_s);
+}
+
+int main(void)
+{
+    if (!setup())
+        return 20;
+    CloseWindow(g_a);
+    CloseWindow(g_b);
+    CloseScreen(g_s);
+    one(8, 0x50031000);
+    one(16, 0x50031100);
     CloseDevice((struct IORequest *)g_req[0]);
     return 0;
 }

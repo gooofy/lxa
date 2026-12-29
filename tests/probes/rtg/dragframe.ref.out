@@ -1,8 +1,19 @@
+8 bits
 moved by 50,20
   row 40: 70-169:ff
   row 50: 70-71:ff 168-169:ff
   row 60: 70-71:ff 168-169:ff
   row 70: 70-71:ff 168-169:ff
+  352 pixels
+the menu button
+  0 pixels
+input goes on 1
+16 bits
+moved by 50,20
+  row 40: 70-169:ffff
+  row 50: 70-71:ffff 168-169:ffff
+  row 60: 70-71:ffff 168-169:ffff
+  row 70: 70-71:ffff 168-169:ffff
   352 pixels
 the menu button
   0 pixels
