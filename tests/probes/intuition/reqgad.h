@@ -29,7 +29,8 @@ static void told_by(const char *who, struct Window *w)
                         m->Class == IDCMP_REQSET ? "REQSET" : m->Class == IDCMP_REQCLEAR ? "REQCLEAR" :
                         m->Class == IDCMP_RAWKEY ? "RAWKEY" : m->Class == IDCMP_MENUPICK ? "MENUPICK" :
                         m->Class == IDCMP_ACTIVEWINDOW ? "ACTIVE" : m->Class == IDCMP_INACTIVEWINDOW ? "INACTIVE" :
-                        m->Class == IDCMP_IDCMPUPDATE ? "UPDATE" : "other";
+                        m->Class == IDCMP_IDCMPUPDATE ? "UPDATE" : m->Class == IDCMP_CLOSEWINDOW ? "CLOSEWINDOW" :
+                        m->Class == IDCMP_NEWSIZE ? "NEWSIZE" : "other";
 
         printf(" %s%s", who, n);
         if (m->Class & (IDCMP_GADGETDOWN | IDCMP_GADGETUP)) {

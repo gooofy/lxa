@@ -1,0 +1,127 @@
+close, EndRequest() of the only one
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 1
+  held: selected 0 borders as before, 40,40 300x130 in front
+  released: returned 1
+  heard: REQCLEAR(0 window) MOUSEBUTTONS(e8 window at 8,5)
+  after: selected 0 borders as before, 40,40 300x130 in front
+  again: CLOSEWINDOW
+  then: selected 0 borders as before, 40,40 300x130 in front
+close, EndRequest() of the newer
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 1
+  held: selected 0 borders as before, 40,40 300x130 in front
+  released: returned 1
+  heard: REQCLEAR(0 window)
+  after: selected 0 borders as before, 40,40 300x130 in front
+  again:
+  then: selected 0 borders as before, 40,40 300x130 in front
+close, EndRequest() of the older
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 1
+  held: selected 0 borders as before, 40,40 300x130 in front
+  released: returned 1
+  heard: REQCLEAR(0 window)
+  after: selected 0 borders as before, 40,40 300x130 in front
+  again:
+  then: selected 0 borders as before, 40,40 300x130 in front
+depth, EndRequest() of the only one
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 1
+  returns 0
+  released: returned 1
+  heard: REQCLEAR(0 window)
+  after: selected 0 borders as before, 40,40 300x130 behind
+  again:
+  then: selected 0 borders as before, 40,40 300x130 behind
+depth, EndRequest() of the newer
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 1
+  returns 0
+  released: returned 1
+  heard: REQCLEAR(0 window)
+  after: selected 0 borders as before, 40,40 300x130 behind
+  again:
+  then: selected 0 borders as before, 40,40 300x130 behind
+depth, EndRequest() of the older
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 1
+  returns 0
+  released: returned 1
+  heard: REQCLEAR(0 window)
+  after: selected 0 borders as before, 40,40 300x130 behind
+  again:
+  then: selected 0 borders as before, 40,40 300x130 behind
+zoom, EndRequest() of the only one
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 1
+  returns 0
+  released: returned 1
+  heard: NEWSIZE REQCLEAR(0 window)
+  after: selected 0 borders differ, 60,30 200x130 in front
+  again: NEWSIZE
+  then: selected 0 borders differ, 40,40 300x130 in front
+zoom, EndRequest() of the newer
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 1
+  returns 0
+  released: returned 1
+  heard: NEWSIZE REQCLEAR(0 window)
+  after: selected 0 borders differ, 60,30 200x130 in front
+  again: NEWSIZE
+  then: selected 0 borders differ, 40,40 300x130 in front
+zoom, EndRequest() of the older
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 1
+  returns 0
+  released: returned 1
+  heard: NEWSIZE REQCLEAR(0 window)
+  after: selected 0 borders differ, 60,30 200x130 in front
+  again: NEWSIZE
+  then: selected 0 borders differ, 40,40 300x130 in front
+size, EndRequest() of the only one
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 0
+  released: returned 1
+  heard: NEWSIZE REQCLEAR(0 window)
+  after: selected 0 borders differ, 40,40 320x140 in front
+size, EndRequest() of the newer
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 0
+  released: returned 1
+  heard: NEWSIZE REQCLEAR(0 window)
+  after: selected 0 borders differ, 40,40 320x140 in front
+size, EndRequest() of the older
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 0
+  released: returned 1
+  heard: NEWSIZE REQCLEAR(0 window)
+  after: selected 0 borders differ, 40,40 320x140 in front
+drag bar, EndRequest() of the only one
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 0
+  released: returned 1
+  heard: REQCLEAR(0 window)
+  after: selected 0 borders as before, 60,50 300x130 in front
+drag bar, EndRequest() of the newer
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 0
+  released: returned 1
+  heard: REQCLEAR(0 window)
+  after: selected 0 borders as before, 60,50 300x130 in front
+drag bar, EndRequest() of the older
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 0
+  released: returned 1
+  heard: REQCLEAR(0 window)
+  after: selected 0 borders as before, 60,50 300x130 in front
+end

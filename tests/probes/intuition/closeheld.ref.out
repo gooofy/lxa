@@ -1,0 +1,10 @@
+boolean: returns 0 released: returned 1 input 1 layers free 1
+boolean without RELVERIFY: returns 1 released: returned 1 input 1 layers free 1
+prop: returns 0 released: returned 1 input 1 layers free 1
+string: returns 0 released: returned 1 input 1 layers free 1
+close: returns 0 released: returned 1 input 1 layers free 1
+depth: returns 0 released: returned 1 input 1 layers free 1
+zoom: returns 0 released: returned 1 input 1 layers free 1
+size: returns 0 released: returned 1 input 1 layers free 1
+drag bar: returns 0 released: returned 1 input 1 layers free 1
+end

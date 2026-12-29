@@ -1,0 +1,49 @@
+plain, WA_Gadgets: number 3 in the list
+  pressed:
+  released:
+  window at 65,50
+plain, AddGList() at the end: number 3 in the list
+  pressed:
+  released:
+  window at 65,50
+plain, AddGList() at the beginning: number 0 in the list
+  pressed:
+  released: MOUSEBUTTONS(e8 window at 140,15)
+  window at 40,40
+plain, GACT_TOPBORDER, WA_Gadgets: number 3 in the list
+  pressed:
+  released:
+  window at 65,50
+plain, GACT_TOPBORDER, AddGList() at the end: number 3 in the list
+  pressed:
+  released:
+  window at 65,50
+plain, GACT_TOPBORDER, AddGList() at the beginning: number 0 in the list
+  pressed:
+  released: MOUSEBUTTONS(e8 window at 140,15)
+  window at 40,40
+GimmeZeroZero, WA_Gadgets: number 3 in the list
+  pressed:
+  released:
+  window at 65,50
+GimmeZeroZero, AddGList() at the end: number 3 in the list
+  pressed:
+  released:
+  window at 65,50
+GimmeZeroZero, AddGList() at the beginning: number 0 in the list
+  pressed:
+  released: MOUSEBUTTONS(e8 window at 140,15)
+  window at 40,40
+GimmeZeroZero, GACT_TOPBORDER, WA_Gadgets: number 3 in the list
+  pressed:
+  released:
+  window at 65,50
+GimmeZeroZero, GACT_TOPBORDER, AddGList() at the end: number 3 in the list
+  pressed:
+  released:
+  window at 65,50
+GimmeZeroZero, GACT_TOPBORDER, AddGList() at the beginning: number 0 in the list
+  pressed:
+  released: MOUSEBUTTONS(e8 window at 140,15)
+  window at 40,40
+end

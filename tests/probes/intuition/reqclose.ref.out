@@ -1,0 +1,45 @@
+no requester
+ close gadget
+  clicked: CLOSEWINDOW
+  pressed:
+  moved:
+  released:
+  window at 40,40, in a requester 0
+ own gadget in the title bar
+  pressed:
+  moved:
+  released:
+  window at 65,50, in a requester 0
+a requester
+ close gadget
+  clicked:
+  pressed:
+  moved:
+  released:
+  window at 65,50, in a requester 1
+ own gadget in the title bar
+  pressed:
+  moved:
+  released:
+  window at 90,60, in a requester 1
+NOISYREQ
+ close gadget
+  clicked: MOUSEBUTTONS(68 window at 8,5) MOUSEBUTTONS(e8 window at 8,5)
+  pressed: MOUSEBUTTONS(68 window at 8,5)
+  moved:
+  released: MOUSEBUTTONS(e8 window at 33,15)
+  window at 90,60, in a requester 1
+ own gadget in the title bar
+  pressed:
+  moved:
+  released:
+  window at 115,70, in a requester 1
+held, then Request()
+  returns 0
+  released: returned 1
+  heard: CLOSEWINDOW REQSET(1 window)
+another requester comes while it is held
+  returns 1
+  released: returned 1
+  heard: REQCLEAR(0 window) REQSET(1 window)
+end

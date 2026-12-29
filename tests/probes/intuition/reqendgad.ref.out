@@ -1,0 +1,151 @@
+boolean, EndRequest() of the only one
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 1
+  held: selected 0 borders as before, 40,40 300x130 in front
+  released: returned 1
+  heard: REQCLEAR(0 window) MOUSEBUTTONS(e8 window at 20,106)
+  after: selected 0 borders as before, 40,40 300x130 in front
+  again: GADGETUP(1 at 20,106)
+  then: selected 0 borders as before, 40,40 300x130 in front
+boolean, EndRequest() of the newer
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 1
+  held: selected 0 borders as before, 40,40 300x130 in front
+  released: returned 1
+  heard: REQCLEAR(0 window)
+  after: selected 0 borders as before, 40,40 300x130 in front
+  again:
+  then: selected 0 borders as before, 40,40 300x130 in front
+boolean, EndRequest() of the older
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 1
+  held: selected 0 borders as before, 40,40 300x130 in front
+  released: returned 1
+  heard: REQCLEAR(0 window)
+  after: selected 0 borders as before, 40,40 300x130 in front
+  again:
+  then: selected 0 borders as before, 40,40 300x130 in front
+boolean without RELVERIFY, EndRequest() of the only one
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 1
+  held: selected 0 borders as before, 40,40 300x130 in front
+  released: returned 1
+  heard: REQCLEAR(0 window) MOUSEBUTTONS(e8 window at 70,106)
+  after: selected 0 borders as before, 40,40 300x130 in front
+  again: GADGETDOWN(2 at 70,106) MOUSEBUTTONS(e8 window at 70,106)
+  then: selected 0 borders as before, 40,40 300x130 in front
+boolean without RELVERIFY, EndRequest() of the newer
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 1
+  held: selected 0 borders as before, 40,40 300x130 in front
+  released: returned 1
+  heard: REQCLEAR(0 window)
+  after: selected 0 borders as before, 40,40 300x130 in front
+  again:
+  then: selected 0 borders as before, 40,40 300x130 in front
+boolean without RELVERIFY, EndRequest() of the older
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 1
+  held: selected 0 borders as before, 40,40 300x130 in front
+  released: returned 1
+  heard: REQCLEAR(0 window)
+  after: selected 0 borders as before, 40,40 300x130 in front
+  again:
+  then: selected 0 borders as before, 40,40 300x130 in front
+prop, EndRequest() of the only one
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 1
+  held: selected 0 borders as before, 40,40 300x130 in front
+  released: returned 1
+  heard: REQCLEAR(0 window) MOUSEBUTTONS(e8 window at 115,106)
+  after: selected 0 borders as before, 40,40 300x130 in front
+  again: GADGETUP(3 at 115,106)
+  then: selected 0 borders as before, 40,40 300x130 in front
+prop, EndRequest() of the newer
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 1
+  held: selected 0 borders as before, 40,40 300x130 in front
+  released: returned 1
+  heard: REQCLEAR(0 window)
+  after: selected 0 borders as before, 40,40 300x130 in front
+  again:
+  then: selected 0 borders as before, 40,40 300x130 in front
+prop, EndRequest() of the older
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 1
+  held: selected 0 borders as before, 40,40 300x130 in front
+  released: returned 1
+  heard: REQCLEAR(0 window)
+  after: selected 0 borders as before, 40,40 300x130 in front
+  again:
+  then: selected 0 borders as before, 40,40 300x130 in front
+string, EndRequest() of the only one
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 1
+  held: selected 0 borders as before, 40,40 300x130 in front
+  released: returned 1
+  heard: REQCLEAR(0 window) MOUSEBUTTONS(e8 window at 170,106)
+  after: selected 0 borders as before, 40,40 300x130 in front
+  again:
+  then: selected 1 borders as before, 40,40 300x130 in front
+string, EndRequest() of the newer
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 1
+  held: selected 0 borders as before, 40,40 300x130 in front
+  released: returned 1
+  heard: REQCLEAR(0 window)
+  after: selected 0 borders as before, 40,40 300x130 in front
+  again:
+  then: selected 0 borders as before, 40,40 300x130 in front
+string, EndRequest() of the older
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 1
+  held: selected 0 borders as before, 40,40 300x130 in front
+  released: returned 1
+  heard: REQCLEAR(0 window)
+  after: selected 0 borders as before, 40,40 300x130 in front
+  again:
+  then: selected 0 borders as before, 40,40 300x130 in front
+custom, EndRequest() of the only one
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 1
+  held: selected 0 borders as before, 40,40 300x130 in front
+  released: returned 1
+  heard: REQCLEAR(0 window) MOUSEBUTTONS(e8 window at 220,106)
+  after: selected 0 borders as before, 40,40 300x130 in front
+  again: GADGETUP(5 at 220,106)
+  then: selected 0 borders as before, 40,40 300x130 in front
+custom, EndRequest() of the newer
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 1
+  held: selected 0 borders as before, 40,40 300x130 in front
+  released: returned 1
+  heard: REQCLEAR(0 window)
+  after: selected 0 borders as before, 40,40 300x130 in front
+  again:
+  then: selected 0 borders as before, 40,40 300x130 in front
+custom, EndRequest() of the older
+  before: selected 0 borders drawn, 40,40 300x130 in front
+  pressed: selected 0
+  returns 1
+  held: selected 0 borders as before, 40,40 300x130 in front
+  released: returned 1
+  heard: REQCLEAR(0 window)
+  after: selected 0 borders as before, 40,40 300x130 in front
+  again:
+  then: selected 0 borders as before, 40,40 300x130 in front
+end

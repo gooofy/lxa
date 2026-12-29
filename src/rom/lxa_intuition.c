@@ -1870,6 +1870,7 @@ static void _gather_window_layers(struct Window *window);
 #define LXA_GADGETS_TOP     2       /* in the title bar: a new title */
 static struct Window * _find_window_at_pos(struct Screen *screen, WORD x, WORD y);
 static struct Gadget * _find_gadget_at_pos(struct Window *window, WORD relX, WORD relY, struct Requester **req);
+static BOOL _on_blocked_close(struct Window *window, WORD relX, WORD relY);
 static BOOL _point_in_gadget(struct Window *window, struct Requester *req, struct Gadget *gad, WORD relX, WORD relY);
 static struct Menu * _find_menu_at_x(struct Window *window, WORD screenX);
 static struct MenuItem * _find_item_at_pos(struct Menu *menu, WORD x, WORD y);
@@ -6212,7 +6213,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
             {
                 if ((window->Flags & WFLG_DRAGBAR) &&
                     relY >= 0 && relY < window->BorderTop &&
-                    relX >= 0 && relX < window->Width)
+                    relX >= 0 && relX < window->Width && !_on_blocked_close(window, relX, relY))
                 {
                     DPRINTF(LOG_DEBUG, "_intuition: Starting window drag: window=0x%08lx at (%d,%d)\n",
                             (ULONG)window, window->LeftEdge, window->TopEdge);
@@ -8262,18 +8263,24 @@ static struct Gadget *_find_gadget_at_pos_in_list(struct Window *window,
 
     for (gad = first_gadget; gad; gad = gad->NextGadget)
     {
-        if ((gad->Flags & GFLG_DISABLED) || (sys_only && !_is_sys_gadget(gad)))
+        if ((gad->Flags & GFLG_DISABLED) ||
+            (sys_only && (!_is_sys_gadget(gad) || (gad->GadgetType & GTYP_SYSTYPEMASK) == GTYP_CLOSE)))
             continue;
 
         /* screen title bar gadgets are handled by the screen code */
         if ((gad->GadgetType & (GTYP_SYSGADGET | GTYP_SCRGADGET)) == (GTYP_SYSGADGET | GTYP_SCRGADGET))
             continue;
 
-        /* the drag bar gadget is handled by the window drag code */
-        if (_is_sys_gadget(gad) && (gad->GadgetType & GTYP_SYSTYPEMASK) == GTYP_WDRAGGING)
-            continue;
-
         _gadget_hit_box(window, req, gad, &gx0, &gy0, &width, &height);
+
+        /* the drag bar is handled by the window drag code; what comes after it in the
+         * list is not reached (AmigaOS 3.1, probes intuition/bargadget, reqclose) */
+        if (_is_sys_gadget(gad) && (gad->GadgetType & GTYP_SYSTYPEMASK) == GTYP_WDRAGGING)
+        {
+            if (relX >= gx0 && relX < gx0 + width && relY >= gy0 && relY < gy0 + height)
+                return NULL;
+            continue;
+        }
         
         DPRINTF(LOG_DEBUG, "_intuition: _find_gadget_at_pos() checking gad=0x%08lx type=0x%04x bounds=(%d,%d)-(%d,%d) point=(%d,%d)\n",
                 (ULONG)gad, gad->GadgetType,
@@ -8302,9 +8309,21 @@ static NOINLINE BOOL _in_requester(struct Window *window, struct Requester *req,
     return l && x >= l->bounds.MinX && x <= l->bounds.MaxX && y >= l->bounds.MinY && y <= l->bounds.MaxY;
 }
 
+/* under a requester the close gadget does nothing, and it is not the drag bar either
+ * (AmigaOS 3.1, probe intuition/reqclose) */
+static NOINLINE BOOL _on_blocked_close(struct Window *window, WORD relX, WORD relY)
+{
+    struct Gadget *gad = NULL;
+
+    if (window->FirstRequest)
+        gad = _find_gadget_at_pos_in_list(window, NULL, window->FirstGadget, FALSE, relX, relY);
+    return _is_sys_gadget(gad) && (gad->GadgetType & GTYP_SYSTYPEMASK) == GTYP_CLOSE;
+}
+
 /* under a requester only its own gadgets are hit, of several only those of the one in
- * front, and beside it the window's system gadgets (AmigaOS 3.1, probe
- * intuition/reqplace); in: the requester that the gadget is in, or NULL */
+ * front, and beside it the window's system gadgets, but for the close gadget (AmigaOS
+ * 3.1, probes intuition/reqplace, reqclose, reqendsys); in: the requester that the
+ * gadget is in, or NULL */
 static struct Gadget * _find_gadget_at_pos(struct Window *window, WORD relX, WORD relY, struct Requester **in)
 {
     struct Requester *req;
