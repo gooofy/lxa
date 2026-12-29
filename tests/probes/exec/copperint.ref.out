@@ -4,7 +4,7 @@ enabled with a server = 1
 a frame = 0
 -- a list of the program
 a frame = 1
-one after each VBlank = 1
+never two without a VBlank = 1
 a frame, asked for on two lines = 2
 a frame, the list clears the request = 0
 a frame, copper DMA off = 0
