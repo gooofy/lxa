@@ -10,7 +10,7 @@
  "hide": [
   {
    "size": [
-    88,
+    20,
     10
    ],
    "why": "free memory in the screen title",
@@ -21,7 +21,7 @@
   },
   {
    "size": [
-    198,
+    132,
     22
    ],
    "why": "lxa's default disk icon is a picture of its own size",
@@ -44,7 +44,7 @@
  ],
  "ignore_tick": "listers wait for ticks to show the tool tips",
  "profile": "aga",
- "refsys_checksum": "198d57d24913029e-abd923455cc5",
+ "refsys_checksum": "141dd684bb1bc130-43ade596b290",
  "scenario": "workflow-dopus5-settings",
  "schema": "lxa-bundle/1",
  "screen": {

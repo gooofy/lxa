@@ -12,9 +12,20 @@ app:
 steps:
   - launch
   - wait_window: {title: "Ram Disk", timeout: 60000}
+  - wait_pixel: {xy: [207, 238], pen: 1, timeout: 60000}   # its path is drawn
   - frames: 800
-  # the first lister shows the disks: another path in its path field
-  - click: {xy: [400, 238]}
+  # Whether the lister or the button bank opens first is a race (Phase 291):
+  # a new lister, opened when the bank is there, is in front and active
+  - menu: "Listers/Close All"
+  - wait_pixel: {xy: [207, 238], pen: 0, timeout: 60000}   # the lister is gone,
+  - wait_pixel: {xy: [564, 246], pen: 1, timeout: 60000}   # the bank is drawn
+  - click: {xy: [100, 150]}                 # the desktop
+  - frames: 25
+  - menu: "Listers/New"
+  - wait_window: {title: "Device List", timeout: 60000}
+  - frames: 300
+  # the lister shows the disks: another path in its path field
+  - click: {xy: [335, 238]}
   - frames: 25
   - key: {rawkey: 0x32, qualifier: 0x80}    # Amiga-X empties the field
   - frames: 10

@@ -9,8 +9,7 @@
 {"text":"System","x":74,"y":33}
 {"text":"Ram Disk","x":3,"y":34}
 {"text":"Ram Disk","x":2,"y":33}
-{"text":"Directory Opus  1,989,048 graphics  22,630,072 other","x":5,"y":7}
-{"text":"Directory Opus  1,989,048 graphics  22,629,952 other","x":5,"y":7}
+{"text":"Directory Opus  1,989,512 graphics  22,630,344 other","x":5,"y":7}
 {"text":"LXAREF","x":171,"y":34}
 {"text":"LXAREF","x":170,"y":33}
 {"text":"APPS","x":131,"y":34}
@@ -19,8 +18,9 @@
 {"text":"System","x":74,"y":33}
 {"text":"Ram Disk","x":3,"y":34}
 {"text":"Ram Disk","x":2,"y":33}
-{"text":"Directory Opus  1,989,048 graphics  22,632,984 other","x":5,"y":7}
-{"text":"Directory Opus  1,989,048 graphics  22,624,376 other","x":5,"y":7}
+{"text":"Directory Opus  1,989,048 graphics  22,632,200 other","x":5,"y":7}
+{"text":"Directory Opus  1,989,048 graphics  22,622,872 other","x":5,"y":7}
+{"text":"Directory Opus  1,989,048 graphics  22,622,920 other","x":5,"y":7}
 {"text":"All","x":30,"y":12}
 {"text":"None","x":26,"y":24}
 {"text":"Copy","x":26,"y":36}
@@ -39,7 +39,6 @@
 {"text":"Check Fit","x":6,"y":192}
 {"text":"Read","x":26,"y":204}
 {"text":"Show","x":26,"y":216}
-{"text":"Directory Opus  1,988,880 graphics  22,624,376 other","x":5,"y":7}
 {"text":"Root","x":26,"y":228}
 {"text":"GetSizes","x":10,"y":240}
 {"text":"Icon Info","x":6,"y":252}
@@ -68,7 +67,7 @@
 {"text":"                                                    ","x":5,"y":222}
 {"text":"                                                    ","x":5,"y":230}
 {"text":"SRCE","x":385,"y":18}
-{"text":"Directory Opus  1,988,184 graphics  22,613,760 other","x":5,"y":7}
+{"text":"Directory Opus  1,988,184 graphics  22,612,336 other","x":5,"y":7}
 {"text":"SRCE","x":385,"y":18}
 {"text":"Ram Disk:","x":8,"y":242}
 {"text":"Reading directory...","x":30,"y":7}
@@ -103,9 +102,9 @@
 {"text":"Name","x":8,"y":44}
 {"text":"Date","x":96,"y":44}
 {"text":"Access","x":248,"y":44}
-{"text":"Clipboards Future    20:46:22 ----rwed              ","x":5,"y":54}
-{"text":"ENV        Future    20:46:24 ----rwed              ","x":5,"y":62}
-{"text":"T          Future    20:46:27 ----rwed              ","x":5,"y":70}
+{"text":"Clipboards Future    20:56:51 ----rwed              ","x":5,"y":54}
+{"text":"ENV        Future    20:56:53 ----rwed              ","x":5,"y":62}
+{"text":"T          Future    20:56:57 ----rwed              ","x":5,"y":70}
 {"text":"                                                    ","x":5,"y":78}
 {"text":"                                                    ","x":5,"y":86}
 {"text":"                                                    ","x":5,"y":94}
@@ -123,21 +122,21 @@
 {"text":"                                                    ","x":5,"y":190}
 {"text":"                                                    ","x":5,"y":198}
 {"text":"                                                    ","x":5,"y":206}
+{"text":"Directory Opus  1,988,104 graphics  22,599,128 other","x":5,"y":7}
 {"text":"                                                    ","x":5,"y":214}
 {"text":"                                                    ","x":5,"y":222}
 {"text":"                                                    ","x":5,"y":230}
 {"text":"SRCE","x":385,"y":18}
 {"text":"D:[0/3] F:[0/0] B:[0/0] ","x":7,"y":18}
-{"text":"Directory Opus  1,988,184 graphics  22,618,672 other","x":5,"y":7}
 {"text":"Ram Disk,  23.5M free, 13K in use, 0% f","x":30,"y":7}
 {"text":"SRCE","x":385,"y":18}
 {"text":"D:[0/3] F:[0/0] B:[0/0] ","x":7,"y":18}
 {"text":"Name","x":8,"y":44}
 {"text":"Date","x":96,"y":44}
 {"text":"Access","x":248,"y":44}
-{"text":"Clipboards Future    20:46:22 ----rwed              ","x":5,"y":54}
-{"text":"ENV        Future    20:46:24 ----rwed              ","x":5,"y":62}
-{"text":"T          Future    20:46:27 ----rwed              ","x":5,"y":70}
+{"text":"Clipboards Future    20:56:51 ----rwed              ","x":5,"y":54}
+{"text":"ENV        Future    20:56:53 ----rwed              ","x":5,"y":62}
+{"text":"T          Future    20:56:57 ----rwed              ","x":5,"y":70}
 {"text":"                                                    ","x":5,"y":78}
 {"text":"                                                    ","x":5,"y":86}
 {"text":"                                                    ","x":5,"y":94}
@@ -159,122 +158,7 @@
 {"text":"                                                    ","x":5,"y":222}
 {"text":"                                                    ","x":5,"y":230}
 {"text":"D:[0/3] F:[0/0] B:[0/0] ","x":7,"y":18}
-{"text":"Ram Disk:","x":8,"y":242}
-{"text":"Directory Opus  1,988,184 graphics  22,618,632 other","x":5,"y":7}
-{"text":"D","x":8,"y":242}
-{"text":"DO","x":8,"y":242}
-{"text":"DOp","x":8,"y":242}
-{"text":"DOpu","x":8,"y":242}
-{"text":"DOpus","x":8,"y":242}
-{"text":"DOpus5","x":8,"y":242}
-{"text":"DOpus5:","x":8,"y":242}
-{"text":"DOpus5:W","x":8,"y":242}
-{"text":"DOpus5:Wo","x":8,"y":242}
-{"text":"DOpus5:Wor","x":8,"y":242}
-{"text":"DOpus5:Work","x":8,"y":242}
-{"text":"DOpus5:Work/","x":8,"y":242}
-{"text":"DOpus5:Work/F","x":8,"y":242}
-{"text":"DOpus5:Work/Fr","x":8,"y":242}
-{"text":"DOpus5:Work/Fro","x":8,"y":242}
-{"text":"DOpus5:Work/From","x":8,"y":242}
-{"text":"DOpus5:Work/From","x":8,"y":242}
-{"text":"DOpus5:Work/From","x":8,"y":242}
-{"text":"SRCE","x":385,"y":18}
-{"text":"D:[0/3] F:[0/0] B:[0/0] ","x":7,"y":18}
-{"text":"Directory Opus  1,988,184 graphics  22,600,488 other","x":5,"y":7}
-{"text":"LXAREF:rddapp/DirectoryOpus5/Work/From/","x":8,"y":242}
-{"text":"Reading directory...","x":30,"y":7}
-{"text":"Reading directory...","x":30,"y":7}
-{"text":"BUSY","x":385,"y":18}
-{"text":"                                                    ","x":5,"y":54}
-{"text":"                                                    ","x":5,"y":62}
-{"text":"                                                    ","x":5,"y":70}
-{"text":"                                                    ","x":5,"y":78}
-{"text":"                                                    ","x":5,"y":86}
-{"text":"                                                    ","x":5,"y":94}
-{"text":"                                                    ","x":5,"y":102}
-{"text":"                                                    ","x":5,"y":110}
-{"text":"                                                    ","x":5,"y":118}
-{"text":"                                                    ","x":5,"y":126}
-{"text":"                                                    ","x":5,"y":134}
-{"text":"                                                    ","x":5,"y":142}
-{"text":"                                                    ","x":5,"y":150}
-{"text":"                                                    ","x":5,"y":158}
-{"text":"                                                    ","x":5,"y":166}
-{"text":"                                                    ","x":5,"y":174}
-{"text":"                                                    ","x":5,"y":182}
-{"text":"                                                    ","x":5,"y":190}
-{"text":"                                                    ","x":5,"y":198}
-{"text":"                                                    ","x":5,"y":206}
-{"text":"                                                    ","x":5,"y":214}
-{"text":"                                                    ","x":5,"y":222}
-{"text":"                                                    ","x":5,"y":230}
-{"text":"LXAREF:..From","x":30,"y":7}
-{"text":"BUSY","x":385,"y":18}
-{"text":"D:[0/0] F:[0/2] B:[0/78] ","x":7,"y":18}
-{"text":"Name","x":8,"y":44}
-{"text":"Si","x":80,"y":44}
-{"text":"Date","x":104,"y":44}
-{"text":"Access","x":256,"y":44}
-{"text":"Letter   58 Future    20:46:18 ----rwed             ","x":5,"y":54}
-{"text":"Shopping 20 Future    20:46:18 ----rwed             ","x":5,"y":62}
-{"text":"                                                    ","x":5,"y":70}
-{"text":"                                                    ","x":5,"y":78}
-{"text":"                                                    ","x":5,"y":86}
-{"text":"                                                    ","x":5,"y":94}
-{"text":"                                                    ","x":5,"y":102}
-{"text":"                                                    ","x":5,"y":110}
-{"text":"                                                    ","x":5,"y":118}
-{"text":"                                                    ","x":5,"y":126}
-{"text":"                                                    ","x":5,"y":134}
-{"text":"                                                    ","x":5,"y":142}
-{"text":"                                                    ","x":5,"y":150}
-{"text":"                                                    ","x":5,"y":158}
-{"text":"                                                    ","x":5,"y":166}
-{"text":"                                                    ","x":5,"y":174}
-{"text":"                                                    ","x":5,"y":182}
-{"text":"                                                    ","x":5,"y":190}
-{"text":"                                                    ","x":5,"y":198}
-{"text":"                                                    ","x":5,"y":206}
-{"text":"                                                    ","x":5,"y":214}
-{"text":"                                                    ","x":5,"y":222}
-{"text":"                                                    ","x":5,"y":230}
-{"text":"Directory Opus  1,988,104 graphics  22,593,496 other","x":5,"y":7}
-{"text":"SRCE","x":385,"y":18}
-{"text":"D:[0/0] F:[0/2] B:[0/78] ","x":7,"y":18}
-{"text":"LXAREF:..From","x":30,"y":7}
-{"text":"SRCE","x":385,"y":18}
-{"text":"D:[0/0] F:[0/2] B:[0/78] ","x":7,"y":18}
-{"text":"Name","x":8,"y":44}
-{"text":"Si","x":80,"y":44}
-{"text":"Date","x":104,"y":44}
-{"text":"Access","x":256,"y":44}
-{"text":"Letter   58 Future    20:46:18 ----rwed             ","x":5,"y":54}
-{"text":"Shopping 20 Future    20:46:18 ----rwed             ","x":5,"y":62}
-{"text":"                                                    ","x":5,"y":70}
-{"text":"                                                    ","x":5,"y":78}
-{"text":"                                                    ","x":5,"y":86}
-{"text":"                                                    ","x":5,"y":94}
-{"text":"                                                    ","x":5,"y":102}
-{"text":"                                                    ","x":5,"y":110}
-{"text":"                                                    ","x":5,"y":118}
-{"text":"                                                    ","x":5,"y":126}
-{"text":"                                                    ","x":5,"y":134}
-{"text":"                                                    ","x":5,"y":142}
-{"text":"                                                    ","x":5,"y":150}
-{"text":"                                                    ","x":5,"y":158}
-{"text":"                                                    ","x":5,"y":166}
-{"text":"                                                    ","x":5,"y":174}
-{"text":"                                                    ","x":5,"y":182}
-{"text":"                                                    ","x":5,"y":190}
-{"text":"                                                    ","x":5,"y":198}
-{"text":"                                                    ","x":5,"y":206}
-{"text":"                                                    ","x":5,"y":214}
-{"text":"                                                    ","x":5,"y":222}
-{"text":"                                                    ","x":5,"y":230}
-{"text":"D:[0/0] F:[0/2] B:[0/78] ","x":7,"y":18}
-{"text":"Directory Opus  1,988,184 graphics  22,611,728 other","x":5,"y":7}
-{"text":"Directory Opus  1,988,184 graphics  22,611,784 other","x":5,"y":7}
+{"text":"Directory Opus  1,988,184 graphics  22,617,168 other","x":5,"y":7}
 {"text":"Opus","x":7,"y":7}
 {"text":"Listers","x":55,"y":7}
 {"text":"Icons","x":127,"y":7}
@@ -309,11 +193,103 @@
 {"text":"»","x":215,"y":222}
 {"text":"Filter...","x":9,"y":237}
 {"text":"F","x":215,"y":237}
-{"text":"Directory Opus  1,972,440 graphics  22,611,592 other","x":5,"y":7}
-{"text":"Directory Opus  1,972,440 graphics  22,611,592 other","x":5,"y":7}
-{"text":"Directory Opus  1,972,440 graphics  22,611,592 other","x":5,"y":7}
-{"text":"Directory Opus  1,962,576 graphics  22,579,608 other","x":5,"y":7}
-{"text":"Directory Opus  1,962,576 graphics  22,574,944 other","x":5,"y":7}
+{"text":"Directory Opus  1,972,440 graphics  22,616,936 other","x":5,"y":7}
+{"text":"Directory Opus  1,972,440 graphics  22,616,936 other","x":5,"y":7}
+{"text":"Directory Opus  1,972,440 graphics  22,616,936 other","x":5,"y":7}
+{"text":"Directory Opus  1,972,440 graphics  22,616,936 other","x":5,"y":7}
+{"text":"All","x":30,"y":12}
+{"text":"None","x":26,"y":24}
+{"text":"Copy","x":26,"y":36}
+{"text":"Move","x":26,"y":48}
+{"text":"Parent","x":18,"y":60}
+{"text":"DELETE","x":18,"y":72}
+{"text":"Protect","x":14,"y":84}
+{"text":"Run","x":30,"y":96}
+{"text":"Assign","x":18,"y":108}
+{"text":"FindFile","x":10,"y":120}
+{"text":"Search","x":18,"y":132}
+{"text":"Datestamp","x":6,"y":144}
+{"text":"Print","x":22,"y":156}
+{"text":"Makedir","x":14,"y":168}
+{"text":"Rename","x":18,"y":180}
+{"text":"Check Fit","x":6,"y":192}
+{"text":"Read","x":26,"y":204}
+{"text":"Show","x":26,"y":216}
+{"text":"Root","x":26,"y":228}
+{"text":"GetSizes","x":10,"y":240}
+{"text":"Icon Info","x":6,"y":252}
+{"text":"LXAREF","x":171,"y":34}
+{"text":"LXAREF","x":170,"y":33}
+{"text":"APPS","x":131,"y":34}
+{"text":"APPS","x":130,"y":33}
+{"text":"System","x":75,"y":34}
+{"text":"System","x":74,"y":33}
+{"text":"Ram Disk","x":3,"y":34}
+{"text":"Ram Disk","x":2,"y":33}
+{"text":"Directory Opus  1,989,048 graphics  22,650,192 other","x":5,"y":7}
+{"text":"Directory Opus  1,989,048 graphics  22,650,264 other","x":5,"y":7}
+{"text":"Directory Opus  1,989,048 graphics  22,650,288 other","x":5,"y":7}
+{"text":"Directory Opus  1,989,048 graphics  22,650,352 other","x":5,"y":7}
+{"text":"Opus","x":7,"y":7}
+{"text":"Listers","x":55,"y":7}
+{"text":"Icons","x":127,"y":7}
+{"text":"Settings","x":183,"y":7}
+{"text":"User Menu","x":263,"y":7}
+{"text":"New","x":9,"y":9}
+{"text":"N","x":215,"y":9}
+{"text":"Open Parent","x":9,"y":18}
+{"text":"Close","x":9,"y":33}
+{"text":"K","x":215,"y":33}
+{"text":"Close All","x":9,"y":42}
+{"text":"Make Source","x":9,"y":57}
+{"text":"Make Dest","x":9,"y":66}
+{"text":"Turn Off","x":9,"y":75}
+{"text":"Dual Lister","x":24,"y":84}
+{"text":"Lock As Source","x":9,"y":99}
+{"text":"Lock As Dest","x":9,"y":108}
+{"text":"Unlock","x":9,"y":117}
+{"text":"Unlock All","x":9,"y":126}
+{"text":"Edit...","x":9,"y":141}
+{"text":"Edit Lister Toolbar...","x":9,"y":150}
+{"text":"1","x":215,"y":150}
+{"text":"Edit Lister Menu...","x":9,"y":159}
+{"text":"2","x":215,"y":159}
+{"text":"Tile","x":9,"y":174}
+{"text":"»","x":215,"y":174}
+{"text":"Cascade","x":9,"y":183}
+{"text":"\\","x":215,"y":183}
+{"text":"Snapshot Lister","x":9,"y":198}
+{"text":"Un-Snapshot","x":9,"y":207}
+{"text":"View As","x":9,"y":222}
+{"text":"»","x":215,"y":222}
+{"text":"Filter...","x":9,"y":237}
+{"text":"F","x":215,"y":237}
+{"text":"Directory Opus  1,989,048 graphics  22,650,352 other","x":5,"y":7}
+{"text":"Directory Opus  1,989,048 graphics  22,650,352 other","x":5,"y":7}
+{"text":"All","x":30,"y":12}
+{"text":"None","x":26,"y":24}
+{"text":"Copy","x":26,"y":36}
+{"text":"Move","x":26,"y":48}
+{"text":"Parent","x":18,"y":60}
+{"text":"DELETE","x":18,"y":72}
+{"text":"Protect","x":14,"y":84}
+{"text":"Run","x":30,"y":96}
+{"text":"Assign","x":18,"y":108}
+{"text":"FindFile","x":10,"y":120}
+{"text":"Search","x":18,"y":132}
+{"text":"Datestamp","x":6,"y":144}
+{"text":"Print","x":22,"y":156}
+{"text":"Makedir","x":14,"y":168}
+{"text":"Rename","x":18,"y":180}
+{"text":"Check Fit","x":6,"y":192}
+{"text":"Read","x":26,"y":204}
+{"text":"Show","x":26,"y":216}
+{"text":"Root","x":26,"y":228}
+{"text":"GetSizes","x":10,"y":240}
+{"text":"Icon Info","x":6,"y":252}
+{"text":"Directory Opus  1,988,712 graphics  22,623,184 other","x":5,"y":7}
+{"text":"Directory Opus  1,989,048 graphics  22,618,048 other","x":5,"y":7}
+{"text":"Directory Opus  1,988,184 graphics  22,613,080 other","x":5,"y":7}
 {"text":"OFF","x":390,"y":18}
 {"text":"                                                    ","x":5,"y":54}
 {"text":"                                                    ","x":5,"y":62}
@@ -338,14 +314,12 @@
 {"text":"                                                    ","x":5,"y":214}
 {"text":"                                                    ","x":5,"y":222}
 {"text":"                                                    ","x":5,"y":230}
-{"text":"LXAREF:..From","x":30,"y":7}
-{"text":"Directory Opus  1,961,712 graphics  22,555,424 other","x":5,"y":7}
+{"text":"Directory Opus  1,988,184 graphics  22,587,632 other","x":5,"y":7}
 {"text":"OFF","x":390,"y":18}
 {"text":"Device List","x":7,"y":18}
 {"text":"Device List","x":30,"y":7}
 {"text":"OFF","x":390,"y":18}
 {"text":"Device List","x":7,"y":18}
-{"text":"Directory Opus  1,961,712 graphics  22,565,096 other","x":5,"y":7}
 {"text":"APPS        (DH1)    50% full,  2G free, 2G in use  ","x":5,"y":44}
 {"text":"LXAREF      (DH2)    50% full,  2G free, 2G in use  ","x":5,"y":52}
 {"text":"Ram Disk    (RAM)    100% full, 0K free, 13K in use ","x":5,"y":60}
@@ -371,6 +345,241 @@
 {"text":"                                                    ","x":5,"y":220}
 {"text":"                                                    ","x":5,"y":228}
 {"text":"Device List","x":7,"y":18}
+{"text":"Directory Opus  1,988,184 graphics  22,603,848 other","x":5,"y":7}
+{"text":"Directory Opus  1,988,184 graphics  22,603,824 other","x":5,"y":7}
+{"text":"Directory Opus  1,988,184 graphics  22,603,848 other","x":5,"y":7}
+{"text":"Directory Opus  1,988,184 graphics  22,603,904 other","x":5,"y":7}
+{"text":"Directory Opus  1,988,184 graphics  22,603,880 other","x":5,"y":7}
+{"text":"D","x":8,"y":242}
+{"text":"DO","x":8,"y":242}
+{"text":"DOp","x":8,"y":242}
+{"text":"DOpu","x":8,"y":242}
+{"text":"Directory Opus  1,988,184 graphics  22,603,904 other","x":5,"y":7}
+{"text":"DOpus","x":8,"y":242}
+{"text":"DOpus5","x":8,"y":242}
+{"text":"DOpus5:","x":8,"y":242}
+{"text":"DOpus5:W","x":8,"y":242}
+{"text":"DOpus5:Wo","x":8,"y":242}
+{"text":"DOpus5:Wor","x":8,"y":242}
+{"text":"DOpus5:Work","x":8,"y":242}
+{"text":"DOpus5:Work/","x":8,"y":242}
+{"text":"DOpus5:Work/F","x":8,"y":242}
+{"text":"DOpus5:Work/Fr","x":8,"y":242}
+{"text":"DOpus5:Work/Fro","x":8,"y":242}
+{"text":"DOpus5:Work/From","x":8,"y":242}
+{"text":"DOpus5:Work/From","x":8,"y":242}
+{"text":"DOpus5:Work/From","x":8,"y":242}
+{"text":"Directory Opus  1,988,184 graphics  22,585,808 other","x":5,"y":7}
+{"text":"LXAREF:rddapp/DirectoryOpus5/Work/From/","x":8,"y":242}
+{"text":"Reading directory...","x":30,"y":7}
+{"text":"Reading directory...","x":30,"y":7}
+{"text":"BUSY","x":386,"y":18}
+{"text":"                                                    ","x":5,"y":54}
+{"text":"                                                    ","x":5,"y":62}
+{"text":"                                                    ","x":5,"y":70}
+{"text":"                                                    ","x":5,"y":78}
+{"text":"                                                    ","x":5,"y":86}
+{"text":"                                                    ","x":5,"y":94}
+{"text":"                                                    ","x":5,"y":102}
+{"text":"                                                    ","x":5,"y":110}
+{"text":"                                                    ","x":5,"y":118}
+{"text":"                                                    ","x":5,"y":126}
+{"text":"                                                    ","x":5,"y":134}
+{"text":"                                                    ","x":5,"y":142}
+{"text":"                                                    ","x":5,"y":150}
+{"text":"                                                    ","x":5,"y":158}
+{"text":"                                                    ","x":5,"y":166}
+{"text":"                                                    ","x":5,"y":174}
+{"text":"                                                    ","x":5,"y":182}
+{"text":"                                                    ","x":5,"y":190}
+{"text":"                                                    ","x":5,"y":198}
+{"text":"                                                    ","x":5,"y":206}
+{"text":"                                                    ","x":5,"y":214}
+{"text":"                                                    ","x":5,"y":222}
+{"text":"                                                    ","x":5,"y":230}
+{"text":"LXAREF:..From","x":30,"y":7}
+{"text":"BUSY","x":386,"y":18}
+{"text":"D:[0/0] F:[0/2] B:[0/78] ","x":7,"y":18}
+{"text":"Name","x":8,"y":44}
+{"text":"Si","x":80,"y":44}
+{"text":"Date","x":104,"y":44}
+{"text":"Access","x":256,"y":44}
+{"text":"Letter   58 Future    20:56:47 ----rwed             ","x":5,"y":54}
+{"text":"Shopping 20 Future    20:56:47 ----rwed             ","x":5,"y":62}
+{"text":"                                                    ","x":5,"y":70}
+{"text":"                                                    ","x":5,"y":78}
+{"text":"                                                    ","x":5,"y":86}
+{"text":"                                                    ","x":5,"y":94}
+{"text":"                                                    ","x":5,"y":102}
+{"text":"                                                    ","x":5,"y":110}
+{"text":"                                                    ","x":5,"y":118}
+{"text":"                                                    ","x":5,"y":126}
+{"text":"                                                    ","x":5,"y":134}
+{"text":"                                                    ","x":5,"y":142}
+{"text":"                                                    ","x":5,"y":150}
+{"text":"                                                    ","x":5,"y":158}
+{"text":"                                                    ","x":5,"y":166}
+{"text":"                                                    ","x":5,"y":174}
+{"text":"                                                    ","x":5,"y":182}
+{"text":"                                                    ","x":5,"y":190}
+{"text":"Directory Opus  1,988,104 graphics  22,581,456 other","x":5,"y":7}
+{"text":"                                                    ","x":5,"y":198}
+{"text":"                                                    ","x":5,"y":206}
+{"text":"                                                    ","x":5,"y":214}
+{"text":"                                                    ","x":5,"y":222}
+{"text":"                                                    ","x":5,"y":230}
+{"text":"SRCE","x":386,"y":18}
+{"text":"D:[0/0] F:[0/2] B:[0/78] ","x":7,"y":18}
+{"text":"LXAREF:..From","x":30,"y":7}
+{"text":"SRCE","x":386,"y":18}
+{"text":"D:[0/0] F:[0/2] B:[0/78] ","x":7,"y":18}
+{"text":"Name","x":8,"y":44}
+{"text":"Si","x":80,"y":44}
+{"text":"Date","x":104,"y":44}
+{"text":"Access","x":256,"y":44}
+{"text":"Letter   58 Future    20:56:47 ----rwed             ","x":5,"y":54}
+{"text":"Shopping 20 Future    20:56:47 ----rwed             ","x":5,"y":62}
+{"text":"                                                    ","x":5,"y":70}
+{"text":"                                                    ","x":5,"y":78}
+{"text":"                                                    ","x":5,"y":86}
+{"text":"                                                    ","x":5,"y":94}
+{"text":"                                                    ","x":5,"y":102}
+{"text":"                                                    ","x":5,"y":110}
+{"text":"                                                    ","x":5,"y":118}
+{"text":"                                                    ","x":5,"y":126}
+{"text":"                                                    ","x":5,"y":134}
+{"text":"                                                    ","x":5,"y":142}
+{"text":"                                                    ","x":5,"y":150}
+{"text":"                                                    ","x":5,"y":158}
+{"text":"                                                    ","x":5,"y":166}
+{"text":"                                                    ","x":5,"y":174}
+{"text":"                                                    ","x":5,"y":182}
+{"text":"                                                    ","x":5,"y":190}
+{"text":"                                                    ","x":5,"y":198}
+{"text":"                                                    ","x":5,"y":206}
+{"text":"                                                    ","x":5,"y":214}
+{"text":"                                                    ","x":5,"y":222}
+{"text":"                                                    ","x":5,"y":230}
+{"text":"D:[0/0] F:[0/2] B:[0/78] ","x":7,"y":18}
+{"text":"Directory Opus  1,988,184 graphics  22,599,664 other","x":5,"y":7}
+{"text":"Directory Opus  1,988,184 graphics  22,599,640 other","x":5,"y":7}
+{"text":"Opus","x":7,"y":7}
+{"text":"Listers","x":55,"y":7}
+{"text":"Icons","x":127,"y":7}
+{"text":"Settings","x":183,"y":7}
+{"text":"User Menu","x":263,"y":7}
+{"text":"New","x":9,"y":9}
+{"text":"N","x":215,"y":9}
+{"text":"Open Parent","x":9,"y":18}
+{"text":"Close","x":9,"y":33}
+{"text":"K","x":215,"y":33}
+{"text":"Close All","x":9,"y":42}
+{"text":"Make Source","x":9,"y":57}
+{"text":"Make Dest","x":9,"y":66}
+{"text":"Turn Off","x":9,"y":75}
+{"text":"Dual Lister","x":24,"y":84}
+{"text":"Lock As Source","x":9,"y":99}
+{"text":"Lock As Dest","x":9,"y":108}
+{"text":"Unlock","x":9,"y":117}
+{"text":"Unlock All","x":9,"y":126}
+{"text":"Edit...","x":9,"y":141}
+{"text":"Edit Lister Toolbar...","x":9,"y":150}
+{"text":"1","x":215,"y":150}
+{"text":"Edit Lister Menu...","x":9,"y":159}
+{"text":"2","x":215,"y":159}
+{"text":"Tile","x":9,"y":174}
+{"text":"»","x":215,"y":174}
+{"text":"Cascade","x":9,"y":183}
+{"text":"\\","x":215,"y":183}
+{"text":"Snapshot Lister","x":9,"y":198}
+{"text":"Un-Snapshot","x":9,"y":207}
+{"text":"View As","x":9,"y":222}
+{"text":"»","x":215,"y":222}
+{"text":"Filter...","x":9,"y":237}
+{"text":"F","x":215,"y":237}
+{"text":"Directory Opus  1,988,184 graphics  22,599,640 other","x":5,"y":7}
+{"text":"Directory Opus  1,988,184 graphics  22,599,640 other","x":5,"y":7}
+{"text":"All","x":30,"y":12}
+{"text":"None","x":26,"y":24}
+{"text":"Copy","x":26,"y":36}
+{"text":"Move","x":26,"y":48}
+{"text":"Parent","x":18,"y":60}
+{"text":"DELETE","x":18,"y":72}
+{"text":"Protect","x":14,"y":84}
+{"text":"Run","x":30,"y":96}
+{"text":"Assign","x":18,"y":108}
+{"text":"FindFile","x":10,"y":120}
+{"text":"Search","x":18,"y":132}
+{"text":"Datestamp","x":6,"y":144}
+{"text":"Print","x":22,"y":156}
+{"text":"Makedir","x":14,"y":168}
+{"text":"Rename","x":18,"y":180}
+{"text":"Check Fit","x":6,"y":192}
+{"text":"Read","x":26,"y":204}
+{"text":"Show","x":26,"y":216}
+{"text":"Root","x":26,"y":228}
+{"text":"GetSizes","x":10,"y":240}
+{"text":"Icon Info","x":6,"y":252}
+{"text":"Directory Opus  1,988,184 graphics  22,572,864 other","x":5,"y":7}
+{"text":"Directory Opus  1,958,480 graphics  22,567,552 other","x":5,"y":7}
+{"text":"Directory Opus  1,957,616 graphics  22,562,952 other","x":5,"y":7}
+{"text":"OFF","x":390,"y":18}
+{"text":"                                                    ","x":5,"y":54}
+{"text":"                                                    ","x":5,"y":62}
+{"text":"                                                    ","x":5,"y":70}
+{"text":"                                                    ","x":5,"y":78}
+{"text":"                                                    ","x":5,"y":86}
+{"text":"                                                    ","x":5,"y":94}
+{"text":"                                                    ","x":5,"y":102}
+{"text":"                                                    ","x":5,"y":110}
+{"text":"                                                    ","x":5,"y":118}
+{"text":"                                                    ","x":5,"y":126}
+{"text":"                                                    ","x":5,"y":134}
+{"text":"                                                    ","x":5,"y":142}
+{"text":"                                                    ","x":5,"y":150}
+{"text":"                                                    ","x":5,"y":158}
+{"text":"                                                    ","x":5,"y":166}
+{"text":"                                                    ","x":5,"y":174}
+{"text":"                                                    ","x":5,"y":182}
+{"text":"                                                    ","x":5,"y":190}
+{"text":"                                                    ","x":5,"y":198}
+{"text":"                                                    ","x":5,"y":206}
+{"text":"                                                    ","x":5,"y":214}
+{"text":"                                                    ","x":5,"y":222}
+{"text":"                                                    ","x":5,"y":230}
+{"text":"LXAREF:..From","x":30,"y":7}
+{"text":"Directory Opus  1,957,616 graphics  22,539,336 other","x":5,"y":7}
+{"text":"OFF","x":390,"y":18}
+{"text":"Device List","x":7,"y":18}
+{"text":"Device List","x":30,"y":7}
+{"text":"OFF","x":390,"y":18}
+{"text":"Device List","x":7,"y":18}
+{"text":"APPS        (DH1)    50% full,  2G free, 2G in use  ","x":5,"y":44}
+{"text":"LXAREF      (DH2)    50% full,  2G free, 2G in use  ","x":5,"y":52}
+{"text":"Ram Disk    (RAM)    100% full, 0K free, 13K in use ","x":5,"y":60}
+{"text":"System      (DH0)    50% full,  2G free, 2G in use  ","x":5,"y":68}
+{"text":"C:          Assign                                  ","x":5,"y":76}
+{"text":"CLIPS:      Assign                                  ","x":5,"y":84}
+{"text":"D5THEMES:   Assign                                  ","x":5,"y":92}
+{"text":"DEVS:       Assign                                  ","x":5,"y":100}
+{"text":"DOPUS5:     Assign                                  ","x":5,"y":108}
+{"text":"ENV:        Assign                                  ","x":5,"y":116}
+{"text":"ENVARC:     Assign                                  ","x":5,"y":124}
+{"text":"FONTS:      Assign                                  ","x":5,"y":132}
+{"text":"KEYMAPS:    Assign                                  ","x":5,"y":140}
+{"text":"L:          Assign                                  ","x":5,"y":148}
+{"text":"LIBS:       Assign                                  ","x":5,"y":156}
+{"text":"LOCALE:     Assign                                  ","x":5,"y":164}
+{"text":"PRINTERS:   Assign                                  ","x":5,"y":172}
+{"text":"RDDAPP:     Assign                                  ","x":5,"y":180}
+{"text":"REXX:       Assign                                  ","x":5,"y":188}
+{"text":"S:          Assign                                  ","x":5,"y":196}
+{"text":"SYS:        Assign                                  ","x":5,"y":204}
+{"text":"T:          Assign                                  ","x":5,"y":212}
+{"text":"                                                    ","x":5,"y":220}
+{"text":"                                                    ","x":5,"y":228}
+{"text":"Device List","x":7,"y":18}
+{"text":"Directory Opus  1,957,616 graphics  22,553,352 other","x":5,"y":7}
 {"text":"Opus","x":7,"y":7}
 {"text":"Listers","x":55,"y":7}
 {"text":"Icons","x":127,"y":7}
@@ -409,14 +618,8 @@
 {"text":"-","x":139,"y":9}
 {"text":"Vertically","x":13,"y":18}
 {"text":"=","x":139,"y":18}
-{"text":"Directory Opus  1,945,744 graphics  22,564,888 other","x":5,"y":7}
-{"text":"Directory Opus  1,945,744 graphics  22,564,888 other","x":5,"y":7}
-{"text":"Directory Opus  1,945,744 graphics  22,564,888 other","x":5,"y":7}
-{"text":"LXAREF:..From","x":30,"y":7}
-{"text":"LXAREF:rddapp/DirectoryOpus5/Work/From/","x":8,"y":108}
-{"text":"Device List","x":30,"y":7}
-{"text":"Directory Opus  1,945,744 graphics  22,564,888 other","x":5,"y":7}
-{"text":"LXAREF:rddapp/DirectoryOpus5/Work/From/","x":8,"y":108}
+{"text":"Directory Opus  1,957,616 graphics  22,553,352 other","x":5,"y":7}
+{"text":"Directory Opus  1,957,616 graphics  22,553,352 other","x":5,"y":7}
 {"text":"All","x":30,"y":12}
 {"text":"None","x":26,"y":24}
 {"text":"Copy","x":26,"y":36}
@@ -438,6 +641,34 @@
 {"text":"Root","x":26,"y":228}
 {"text":"GetSizes","x":10,"y":240}
 {"text":"Icon Info","x":6,"y":252}
+{"text":"Directory Opus  1,957,616 graphics  22,553,296 other","x":5,"y":7}
+{"text":"LXAREF:..From","x":30,"y":7}
+{"text":"LXAREF:rddapp/DirectoryOpus5/Work/From/","x":8,"y":108}
+{"text":"Device List","x":30,"y":7}
+{"text":"Directory Opus  1,957,616 graphics  22,553,296 other","x":5,"y":7}
+{"text":"Directory Opus  1,987,320 graphics  22,552,552 other","x":5,"y":7}
+{"text":"All","x":30,"y":12}
+{"text":"None","x":26,"y":24}
+{"text":"Copy","x":26,"y":36}
+{"text":"Move","x":26,"y":48}
+{"text":"Parent","x":18,"y":60}
+{"text":"DELETE","x":18,"y":72}
+{"text":"Protect","x":14,"y":84}
+{"text":"Run","x":30,"y":96}
+{"text":"Assign","x":18,"y":108}
+{"text":"FindFile","x":10,"y":120}
+{"text":"Search","x":18,"y":132}
+{"text":"Datestamp","x":6,"y":144}
+{"text":"Print","x":22,"y":156}
+{"text":"Makedir","x":14,"y":168}
+{"text":"Rename","x":18,"y":180}
+{"text":"Check Fit","x":6,"y":192}
+{"text":"Read","x":26,"y":204}
+{"text":"Show","x":26,"y":216}
+{"text":"Root","x":26,"y":228}
+{"text":"GetSizes","x":10,"y":240}
+{"text":"Icon Info","x":6,"y":252}
+{"text":"LXAREF:rddapp/DirectoryOpus5/Work/From/","x":8,"y":108}
 {"text":"LXAREF","x":171,"y":34}
 {"text":"LXAREF","x":170,"y":33}
 {"text":"APPS","x":131,"y":34}
@@ -446,58 +677,23 @@
 {"text":"System","x":74,"y":33}
 {"text":"Ram Disk","x":3,"y":34}
 {"text":"Ram Disk","x":2,"y":33}
-{"text":"Directory Opus  1,987,320 graphics  22,564,320 other","x":5,"y":7}
-{"text":"All","x":30,"y":12}
-{"text":"None","x":26,"y":24}
-{"text":"Copy","x":26,"y":36}
-{"text":"Move","x":26,"y":48}
-{"text":"Parent","x":18,"y":60}
-{"text":"DELETE","x":18,"y":72}
-{"text":"Protect","x":14,"y":84}
-{"text":"Run","x":30,"y":96}
-{"text":"Assign","x":18,"y":108}
-{"text":"FindFile","x":10,"y":120}
-{"text":"Search","x":18,"y":132}
-{"text":"Datestamp","x":6,"y":144}
-{"text":"Print","x":22,"y":156}
-{"text":"Makedir","x":14,"y":168}
-{"text":"Rename","x":18,"y":180}
-{"text":"Check Fit","x":6,"y":192}
-{"text":"Read","x":26,"y":204}
-{"text":"Show","x":26,"y":216}
-{"text":"Root","x":26,"y":228}
-{"text":"GetSizes","x":10,"y":240}
-{"text":"Icon Info","x":6,"y":252}
-{"text":"Name","x":8,"y":44}
-{"text":"Si","x":80,"y":44}
-{"text":"Date","x":104,"y":44}
-{"text":"Access","x":256,"y":44}
-{"text":"Letter   58 Future    20:46:18 ----rwed                     ","x":5,"y":54}
-{"text":"Shopping 20 Future    20:46:18 ----rwed                     ","x":5,"y":62}
-{"text":"                                                            ","x":5,"y":70}
-{"text":"                                                            ","x":5,"y":78}
-{"text":"                                                            ","x":5,"y":86}
-{"text":"                                                            ","x":5,"y":94}
-{"text":"SRCE","x":582,"y":18}
-{"text":"D:[0/0] F:[0/2] B:[0/78] ","x":7,"y":18}
-{"text":"Name","x":8,"y":44}
-{"text":"Si","x":80,"y":44}
-{"text":"Date","x":104,"y":44}
-{"text":"Access","x":256,"y":44}
-{"text":"Letter   58 Future    20:46:18 ----rwed                     ","x":5,"y":54}
-{"text":"Shopping 20 Future    20:46:18 ----rwed                     ","x":5,"y":62}
-{"text":"                                                            ","x":5,"y":70}
-{"text":"                                                            ","x":5,"y":78}
-{"text":"                                                            ","x":5,"y":86}
-{"text":"                                                            ","x":5,"y":94}
-{"text":"Directory Opus  1,987,320 graphics  22,564,864 other","x":5,"y":7}
 {"text":"APPS        (DH1)    50% full,  2G free, 2G in use   [DOS1] ","x":5,"y":44}
 {"text":"LXAREF      (DH2)    50% full,  2G free, 2G in use   [DOS1] ","x":5,"y":52}
 {"text":"Ram Disk    (RAM)    100% full, 0K free, 13K in use  [DOS0] ","x":5,"y":60}
 {"text":"System      (DH0)    50% full,  2G free, 2G in use   [DOS1] ","x":5,"y":68}
+{"text":"Name","x":8,"y":44}
+{"text":"Si","x":80,"y":44}
 {"text":"C:          Assign                                          ","x":5,"y":76}
 {"text":"CLIPS:      Assign                                          ","x":5,"y":84}
 {"text":"D5THEMES:   Assign                                          ","x":5,"y":92}
+{"text":"Date","x":104,"y":44}
+{"text":"Access","x":256,"y":44}
+{"text":"Letter   58 Future    20:56:47 ----rwed                     ","x":5,"y":54}
+{"text":"Shopping 20 Future    20:56:47 ----rwed                     ","x":5,"y":62}
+{"text":"                                                            ","x":5,"y":70}
+{"text":"                                                            ","x":5,"y":78}
+{"text":"                                                            ","x":5,"y":86}
+{"text":"                                                            ","x":5,"y":94}
 {"text":"OFF","x":586,"y":18}
 {"text":"Device List","x":7,"y":18}
 {"text":"APPS        (DH1)    50% full,  2G free, 2G in use   [DOS1] ","x":5,"y":44}
@@ -507,9 +703,20 @@
 {"text":"C:          Assign                                          ","x":5,"y":76}
 {"text":"CLIPS:      Assign                                          ","x":5,"y":84}
 {"text":"D5THEMES:   Assign                                          ","x":5,"y":92}
-{"text":"Directory Opus  1,987,320 graphics  22,565,200 other","x":5,"y":7}
-{"text":"Directory Opus  1,987,320 graphics  22,565,176 other","x":5,"y":7}
-{"text":"Directory Opus  1,987,320 graphics  22,565,200 other","x":5,"y":7}
+{"text":"Directory Opus  1,987,320 graphics  22,552,792 other","x":5,"y":7}
+{"text":"SRCE","x":582,"y":18}
+{"text":"D:[0/0] F:[0/2] B:[0/78] ","x":7,"y":18}
+{"text":"Name","x":8,"y":44}
+{"text":"Si","x":80,"y":44}
+{"text":"Date","x":104,"y":44}
+{"text":"Access","x":256,"y":44}
+{"text":"Letter   58 Future    20:56:47 ----rwed                     ","x":5,"y":54}
+{"text":"Shopping 20 Future    20:56:47 ----rwed                     ","x":5,"y":62}
+{"text":"                                                            ","x":5,"y":70}
+{"text":"                                                            ","x":5,"y":78}
+{"text":"                                                            ","x":5,"y":86}
+{"text":"                                                            ","x":5,"y":94}
+{"text":"Directory Opus  1,987,320 graphics  22,553,256 other","x":5,"y":7}
 {"text":"D","x":8,"y":108}
 {"text":"DO","x":8,"y":108}
 {"text":"DOp","x":8,"y":108}
@@ -536,7 +743,7 @@
 {"text":"                                                            ","x":5,"y":78}
 {"text":"                                                            ","x":5,"y":86}
 {"text":"                                                            ","x":5,"y":94}
-{"text":"Directory Opus  1,987,320 graphics  22,547,032 other","x":5,"y":7}
+{"text":"Directory Opus  1,987,240 graphics  22,535,072 other","x":5,"y":7}
 {"text":"LXAREF:..To","x":30,"y":7}
 {"text":"BUSY","x":582,"y":18}
 {"text":"D:[0/0] F:[0/1] B:[0/54] ","x":7,"y":18}
@@ -544,7 +751,7 @@
 {"text":"Si","x":64,"y":44}
 {"text":"Date","x":88,"y":44}
 {"text":"Access","x":240,"y":44}
-{"text":"ReadMe 54 Future    20:46:18 ----rwed                       ","x":5,"y":54}
+{"text":"ReadMe 54 Future    20:56:47 ----rwed                       ","x":5,"y":54}
 {"text":"                                                            ","x":5,"y":62}
 {"text":"                                                            ","x":5,"y":70}
 {"text":"                                                            ","x":5,"y":78}
@@ -559,14 +766,14 @@
 {"text":"Si","x":64,"y":44}
 {"text":"Date","x":88,"y":44}
 {"text":"Access","x":240,"y":44}
-{"text":"ReadMe 54 Future    20:46:18 ----rwed                       ","x":5,"y":54}
+{"text":"ReadMe 54 Future    20:56:47 ----rwed                       ","x":5,"y":54}
 {"text":"                                                            ","x":5,"y":62}
 {"text":"                                                            ","x":5,"y":70}
 {"text":"                                                            ","x":5,"y":78}
 {"text":"                                                            ","x":5,"y":86}
 {"text":"                                                            ","x":5,"y":94}
 {"text":"D:[0/0] F:[0/1] B:[0/54] ","x":7,"y":18}
-{"text":"Directory Opus  1,987,320 graphics  22,560,960 other","x":5,"y":7}
+{"text":"Directory Opus  1,987,320 graphics  22,549,016 other","x":5,"y":7}
 {"text":"Opus","x":7,"y":7}
 {"text":"Listers","x":55,"y":7}
 {"text":"Icons","x":127,"y":7}
@@ -601,10 +808,11 @@
 {"text":"»","x":215,"y":222}
 {"text":"Filter...","x":9,"y":237}
 {"text":"F","x":215,"y":237}
-{"text":"Directory Opus  1,972,856 graphics  22,560,936 other","x":5,"y":7}
-{"text":"Directory Opus  1,972,856 graphics  22,560,936 other","x":5,"y":7}
+{"text":"Directory Opus  1,972,856 graphics  22,548,992 other","x":5,"y":7}
+{"text":"Directory Opus  1,972,856 graphics  22,548,992 other","x":5,"y":7}
 {"text":"DEST","x":582,"y":18}
-{"text":"Directory Opus  1,972,856 graphics  22,560,936 other","x":5,"y":7}
+{"text":"D:[0/0] F:[0/1] B:[0/54] ","x":7,"y":18}
+{"text":"Directory Opus  1,972,856 graphics  22,548,992 other","x":5,"y":7}
 {"text":"All","x":30,"y":12}
 {"text":"None","x":26,"y":24}
 {"text":"Copy","x":26,"y":36}
@@ -626,22 +834,17 @@
 {"text":"Root","x":26,"y":228}
 {"text":"GetSizes","x":10,"y":240}
 {"text":"Icon Info","x":6,"y":252}
-{"text":"D:[0/0] F:[0/1] B:[0/54] ","x":7,"y":18}
-{"text":"Directory Opus  1,987,320 graphics  22,560,960 other","x":5,"y":7}
-{"text":"Directory Opus  1,987,320 graphics  22,560,936 other","x":5,"y":7}
-{"text":"Directory Opus  1,987,320 graphics  22,560,960 other","x":5,"y":7}
+{"text":"Directory Opus  1,987,320 graphics  22,549,016 other","x":5,"y":7}
+{"text":"Directory Opus  1,987,320 graphics  22,548,960 other","x":5,"y":7}
+{"text":"Directory Opus  1,987,320 graphics  22,549,016 other","x":5,"y":7}
 {"text":"LXAREF:..To","x":30,"y":7}
 {"text":"LXAREF:..From","x":30,"y":7}
 {"text":"D:[0/0] F:[0/2] B:[0/78] ","x":7,"y":18}
-{"text":"Letter   58 Future    20:46:18 ----rwed                     ","x":5,"y":54}
+{"text":"Letter   58 Future    20:56:47 ----rwed                     ","x":5,"y":54}
 {"text":"D:[0/0] F:[1/2] B:[58/78] ","x":7,"y":18}
-{"text":"Directory Opus  1,987,320 graphics  22,560,960 other","x":5,"y":7}
-{"text":"Directory Opus  1,987,160 graphics  22,397,008 other","x":5,"y":7}
-{"text":"Directory Opus  1,987,320 graphics  22,560,960 other","x":5,"y":7}
-{"text":"Directory Opus  1,987,320 graphics  22,560,936 other","x":5,"y":7}
-{"text":"Directory Opus  1,987,320 graphics  22,560,960 other","x":5,"y":7}
-{"text":"Directory Opus  1,987,320 graphics  22,560,936 other","x":5,"y":7}
-{"text":"Directory Opus  1,987,320 graphics  22,560,960 other","x":5,"y":7}
+{"text":"Directory Opus  1,987,320 graphics  22,549,016 other","x":5,"y":7}
+{"text":"Directory Opus  1,987,320 graphics  22,548,992 other","x":5,"y":7}
+{"text":"Directory Opus  1,987,320 graphics  22,531,056 other","x":5,"y":7}
 {"text":"Copying...","x":30,"y":7}
 {"text":"LXAREF:..From","x":30,"y":7}
 {"text":"Workbench Screen","x":5,"y":7}
@@ -651,61 +854,61 @@
 {"text":"From 'From' to 'To'","x":10,"y":33}
 {"text":"Letter","x":10,"y":23}
 {"text":"1 of 1","x":281,"y":23}
-{"text":"Directory Opus  1,982,128 graphics  22,523,848 other","x":5,"y":7}
+{"text":"Directory Opus  1,987,320 graphics  22,531,056 other","x":5,"y":7}
 {"text":"LXAREF:..From","x":30,"y":7}
+{"text":"Directory Opus  1,987,240 graphics  22,513,800 other","x":5,"y":7}
 {"text":"SRCE","x":582,"y":18}
+{"text":"D:[0/0] F:[0/2] B:[0/78] ","x":7,"y":18}
 {"text":"BUSY","x":582,"y":18}
 {"text":"D:[0/0] F:[0/2] B:[0/112] ","x":7,"y":18}
-{"text":"D:[0/0] F:[0/2] B:[0/78] ","x":7,"y":18}
 {"text":"Name","x":8,"y":44}
 {"text":"Si","x":64,"y":44}
 {"text":"Date","x":88,"y":44}
 {"text":"Access","x":240,"y":44}
-{"text":"Letter 58 Future    20:46:18 ----rwed                       ","x":5,"y":54}
-{"text":"ReadMe 54 Future    20:46:18 ----rwed                       ","x":5,"y":62}
+{"text":"Letter 58 Future    20:56:47 ----rwed                       ","x":5,"y":54}
+{"text":"ReadMe 54 Future    20:56:47 ----rwed                       ","x":5,"y":62}
 {"text":"                                                            ","x":5,"y":70}
 {"text":"                                                            ","x":5,"y":78}
 {"text":"                                                            ","x":5,"y":86}
 {"text":"                                                            ","x":5,"y":94}
 {"text":"DEST","x":582,"y":18}
+{"text":"D:[0/0] F:[0/2] B:[0/112] ","x":7,"y":18}
 {"text":"LXAREF:..From","x":30,"y":7}
 {"text":"SRCE","x":582,"y":18}
-{"text":"D:[0/0] F:[0/2] B:[0/112] ","x":7,"y":18}
 {"text":"D:[0/0] F:[0/2] B:[0/78] ","x":7,"y":18}
 {"text":"Name","x":8,"y":44}
 {"text":"Si","x":80,"y":44}
-{"text":"LXAREF:..To","x":30,"y":7}
 {"text":"Date","x":104,"y":44}
 {"text":"Access","x":256,"y":44}
-{"text":"Letter   58 Future    20:46:18 ----rwed                     ","x":5,"y":54}
+{"text":"Letter   58 Future    20:56:47 ----rwed                     ","x":5,"y":54}
+{"text":"Shopping 20 Future    20:56:47 ----rwed                     ","x":5,"y":62}
+{"text":"                                                            ","x":5,"y":70}
+{"text":"                                                            ","x":5,"y":78}
+{"text":"                                                            ","x":5,"y":86}
+{"text":"                                                            ","x":5,"y":94}
+{"text":"D:[0/0] F:[0/2] B:[0/78] ","x":7,"y":18}
+{"text":"LXAREF:..To","x":30,"y":7}
 {"text":"DEST","x":582,"y":18}
 {"text":"D:[0/0] F:[0/2] B:[0/112] ","x":7,"y":18}
-{"text":"Shopping 20 Future    20:46:18 ----rwed                     ","x":5,"y":62}
-{"text":"                                                            ","x":5,"y":70}
-{"text":"                                                            ","x":5,"y":78}
-{"text":"                                                            ","x":5,"y":86}
-{"text":"                                                            ","x":5,"y":94}
-{"text":"Directory Opus  1,987,320 graphics  22,558,416 other","x":5,"y":7}
 {"text":"Name","x":8,"y":44}
 {"text":"Si","x":64,"y":44}
-{"text":"D:[0/0] F:[0/2] B:[0/78] ","x":7,"y":18}
 {"text":"Date","x":88,"y":44}
 {"text":"Access","x":240,"y":44}
-{"text":"Letter 58 Future    20:46:18 ----rwed                       ","x":5,"y":54}
-{"text":"ReadMe 54 Future    20:46:18 ----rwed                       ","x":5,"y":62}
+{"text":"Letter 58 Future    20:56:47 ----rwed                       ","x":5,"y":54}
+{"text":"ReadMe 54 Future    20:56:47 ----rwed                       ","x":5,"y":62}
 {"text":"                                                            ","x":5,"y":70}
 {"text":"                                                            ","x":5,"y":78}
 {"text":"                                                            ","x":5,"y":86}
 {"text":"                                                            ","x":5,"y":94}
 {"text":"D:[0/0] F:[0/2] B:[0/112] ","x":7,"y":18}
+{"text":"Directory Opus  1,987,320 graphics  22,546,448 other","x":5,"y":7}
 {"text":"LMB: ","x":4,"y":8}
 {"text":"Copy","x":44,"y":8}
 {"text":"RMB: ","x":4,"y":16}
 {"text":"CopyAs","x":44,"y":16}
-{"text":"Directory Opus  1,986,760 graphics  22,557,352 other","x":5,"y":7}
-{"text":"Directory Opus  1,986,760 graphics  22,557,312 other","x":5,"y":7}
-{"text":"Directory Opus  1,986,600 graphics  22,393,360 other","x":5,"y":7}
-{"text":"Directory Opus  1,986,760 graphics  22,557,312 other","x":5,"y":7}
+{"text":"Directory Opus  1,986,760 graphics  22,545,344 other","x":5,"y":7}
+{"text":"Directory Opus  1,986,760 graphics  22,545,320 other","x":5,"y":7}
+{"text":"Directory Opus  1,986,760 graphics  22,545,344 other","x":5,"y":7}
 {"text":"LXAREF:..From","x":30,"y":7}
 {"text":"LXAREF:..To","x":30,"y":7}
 {"text":"SRCE","x":582,"y":18}
@@ -713,7 +916,9 @@
 {"text":"DEST","x":582,"y":18}
 {"text":"D:[0/0] F:[0/2] B:[0/78] ","x":7,"y":18}
 {"text":"D:[0/0] F:[0/2] B:[0/112] ","x":7,"y":18}
-{"text":"Directory Opus  1,987,320 graphics  22,558,416 other","x":5,"y":7}
+{"text":"Directory Opus  1,987,320 graphics  22,546,448 other","x":5,"y":7}
+{"text":"Directory Opus  1,987,320 graphics  22,546,392 other","x":5,"y":7}
+{"text":"Directory Opus  1,987,320 graphics  22,546,448 other","x":5,"y":7}
 {"text":"LXAREF:..To","x":30,"y":7}
 {"text":"Workbench Screen","x":5,"y":7}
 {"text":"Directory Opus Request","x":4,"y":7}
@@ -721,13 +926,13 @@
 {"text":"Cancel","x":235,"y":71}
 {"text":"With icon","x":135,"y":71}
 {"text":"Without icon","x":15,"y":71}
-{"text":"Directory Opus  1,980,840 graphics  22,529,840 other","x":5,"y":7}
+{"text":"Directory Opus  1,980,840 graphics  22,517,872 other","x":5,"y":7}
 {"text":"BUSY","x":582,"y":18}
 {"text":"D:[0/0] F:[0/2] B:[0/112] ","x":7,"y":18}
-{"text":"Directory Opus  1,980,680 graphics  22,365,792 other","x":5,"y":7}
-{"text":"Directory Opus  1,980,840 graphics  22,529,816 other","x":5,"y":7}
-{"text":"Directory Opus  1,980,840 graphics  22,529,760 other","x":5,"y":7}
-{"text":"Directory Opus  1,980,840 graphics  22,529,816 other","x":5,"y":7}
+{"text":"Directory Opus  1,980,680 graphics  22,353,848 other","x":5,"y":7}
+{"text":"Directory Opus  1,980,840 graphics  22,517,872 other","x":5,"y":7}
+{"text":"Directory Opus  1,980,840 graphics  22,517,848 other","x":5,"y":7}
+{"text":"Directory Opus  1,980,840 graphics  22,517,872 other","x":5,"y":7}
 {"text":"D","x":11,"y":56}
 {"text":"Dr","x":11,"y":56}
 {"text":"Dra","x":11,"y":56}
@@ -736,8 +941,8 @@
 {"text":"Drawer","x":11,"y":56}
 {"text":"Drawer","x":11,"y":56}
 {"text":"Drawer","x":11,"y":56}
+{"text":"Directory Opus  1,980,840 graphics  22,517,712 other","x":5,"y":7}
 {"text":"LXAREF:..To","x":30,"y":7}
-{"text":"Directory Opus  1,987,240 graphics  22,532,368 other","x":5,"y":7}
 {"text":"Directory created.","x":30,"y":7}
 {"text":"SRCE","x":582,"y":18}
 {"text":"D:[0/1] F:[0/2] B:[0/112] ","x":7,"y":18}
@@ -745,34 +950,31 @@
 {"text":"Si","x":64,"y":44}
 {"text":"Date","x":88,"y":44}
 {"text":"Access","x":240,"y":44}
-{"text":"Drawer    Future    20:46:36 ----rwed                       ","x":5,"y":54}
-{"text":"Letter 58 Future    20:46:18 ----rwed                       ","x":5,"y":62}
-{"text":"ReadMe 54 Future    20:46:18 ----rwed                       ","x":5,"y":70}
+{"text":"Drawer    Future    20:57:21 ----rwed                       ","x":5,"y":54}
+{"text":"Letter 58 Future    20:56:47 ----rwed                       ","x":5,"y":62}
+{"text":"ReadMe 54 Future    20:56:47 ----rwed                       ","x":5,"y":70}
 {"text":"                                                            ","x":5,"y":78}
 {"text":"                                                            ","x":5,"y":86}
 {"text":"                                                            ","x":5,"y":94}
 {"text":"D:[0/1] F:[0/2] B:[0/112] ","x":7,"y":18}
-{"text":"Directory Opus  1,987,320 graphics  22,558,104 other","x":5,"y":7}
+{"text":"Directory Opus  1,987,320 graphics  22,546,160 other","x":5,"y":7}
 {"text":"LMB: ","x":4,"y":8}
 {"text":"Makedir","x":44,"y":8}
 {"text":"RMB: ","x":4,"y":16}
 {"text":"CreateFile","x":44,"y":16}
 {"text":"MMB: ","x":4,"y":24}
 {"text":"Assign","x":44,"y":24}
-{"text":"Directory Opus  1,986,312 graphics  22,557,000 other","x":5,"y":7}
-{"text":"Directory Opus  1,986,152 graphics  22,393,048 other","x":5,"y":7}
-{"text":"Directory Opus  1,986,312 graphics  22,557,000 other","x":5,"y":7}
-{"text":"Directory Opus  1,986,312 graphics  22,556,976 other","x":5,"y":7}
-{"text":"Directory Opus  1,986,312 graphics  22,557,000 other","x":5,"y":7}
-{"text":"Directory Opus  1,986,312 graphics  22,556,976 other","x":5,"y":7}
+{"text":"Directory Opus  1,986,312 graphics  22,545,056 other","x":5,"y":7}
+{"text":"Directory Opus  1,986,312 graphics  22,545,032 other","x":5,"y":7}
+{"text":"Directory Opus  1,986,312 graphics  22,545,056 other","x":5,"y":7}
+{"text":"Directory Opus  1,987,320 graphics  22,545,896 other","x":5,"y":7}
 {"text":"D:[0/1] F:[0/2] B:[0/112] ","x":7,"y":18}
 {"text":"LXAREF:..To","x":30,"y":7}
-{"text":"Letter 58 Future    20:46:18 ----rwed                       ","x":5,"y":62}
+{"text":"Letter 58 Future    20:56:47 ----rwed                       ","x":5,"y":62}
 {"text":"D:[0/1] F:[1/2] B:[58/112] ","x":7,"y":18}
-{"text":"Directory Opus  1,987,320 graphics  22,558,056 other","x":5,"y":7}
-{"text":"Directory Opus  1,987,320 graphics  22,558,104 other","x":5,"y":7}
-{"text":"Directory Opus  1,987,320 graphics  22,557,912 other","x":5,"y":7}
-{"text":"Directory Opus  1,987,320 graphics  22,558,104 other","x":5,"y":7}
+{"text":"Directory Opus  1,987,320 graphics  22,546,160 other","x":5,"y":7}
+{"text":"Directory Opus  1,987,320 graphics  22,546,136 other","x":5,"y":7}
+{"text":"Directory Opus  1,987,320 graphics  22,528,112 other","x":5,"y":7}
 {"text":"LXAREF:..To","x":30,"y":7}
 {"text":"Workbench Screen","x":5,"y":7}
 {"text":"Directory Opus Request","x":4,"y":7}
@@ -784,20 +986,20 @@
 {"text":"Letter","x":11,"y":56}
 {"text":"Letter","x":11,"y":69}
 {"text":"Letter","x":11,"y":69}
-{"text":"Directory Opus  1,979,048 graphics  22,524,016 other","x":5,"y":7}
+{"text":"Directory Opus  1,979,048 graphics  22,512,072 other","x":5,"y":7}
 {"text":"BUSY","x":582,"y":18}
 {"text":"D:[0/1] F:[1/2] B:[58/112] ","x":7,"y":18}
-{"text":"Directory Opus  1,978,888 graphics  22,360,064 other","x":5,"y":7}
-{"text":"Directory Opus  1,979,048 graphics  22,524,016 other","x":5,"y":7}
-{"text":"Directory Opus  1,979,048 graphics  22,523,992 other","x":5,"y":7}
-{"text":"Directory Opus  1,979,048 graphics  22,523,904 other","x":5,"y":7}
-{"text":"Directory Opus  1,979,048 graphics  22,524,016 other","x":5,"y":7}
+{"text":"Directory Opus  1,979,048 graphics  22,512,016 other","x":5,"y":7}
+{"text":"Directory Opus  1,979,048 graphics  22,512,072 other","x":5,"y":7}
+{"text":"Directory Opus  1,979,048 graphics  22,512,000 other","x":5,"y":7}
+{"text":"Directory Opus  1,979,048 graphics  22,512,072 other","x":5,"y":7}
 {"text":"C","x":11,"y":69}
 {"text":"Co","x":11,"y":69}
 {"text":"Cop","x":11,"y":69}
 {"text":"Copy","x":11,"y":69}
 {"text":"Copy","x":11,"y":69}
 {"text":"Copy","x":11,"y":69}
+{"text":"Directory Opus  1,979,048 graphics  22,513,504 other","x":5,"y":7}
 {"text":"LXAREF:..To","x":30,"y":7}
 {"text":"SRCE","x":582,"y":18}
 {"text":"D:[0/1] F:[0/2] B:[0/112] ","x":7,"y":18}
@@ -806,18 +1008,16 @@
 {"text":"D:[0/1] F:[0/2] B:[0/112] ","x":7,"y":18}
 {"text":"Name","x":8,"y":44}
 {"text":"Si","x":64,"y":44}
-{"text":"Directory Opus  1,987,320 graphics  22,555,296 other","x":5,"y":7}
 {"text":"Date","x":88,"y":44}
 {"text":"Access","x":240,"y":44}
-{"text":"Drawer    Future    20:46:36 ----rwed                       ","x":5,"y":54}
-{"text":"Copy   58 Future    20:46:18 ----rwed                       ","x":5,"y":62}
-{"text":"ReadMe 54 Future    20:46:18 ----rwed                       ","x":5,"y":70}
+{"text":"Drawer    Future    20:57:21 ----rwed                       ","x":5,"y":54}
+{"text":"Copy   58 Future    20:56:47 ----rwed                       ","x":5,"y":62}
+{"text":"ReadMe 54 Future    20:56:47 ----rwed                       ","x":5,"y":70}
 {"text":"                                                            ","x":5,"y":78}
 {"text":"                                                            ","x":5,"y":86}
 {"text":"                                                            ","x":5,"y":94}
 {"text":"D:[0/1] F:[0/2] B:[0/112] ","x":7,"y":18}
+{"text":"Directory Opus  1,987,320 graphics  22,543,352 other","x":5,"y":7}
 {"text":"LMB: ","x":4,"y":8}
 {"text":"Rename","x":44,"y":8}
-{"text":"Directory Opus  1,986,984 graphics  22,554,192 other","x":5,"y":7}
-{"text":"Directory Opus  1,986,984 graphics  22,554,168 other","x":5,"y":7}
-{"text":"Directory Opus  1,986,984 graphics  22,554,192 other","x":5,"y":7}
+{"text":"Directory Opus  1,986,984 graphics  22,542,248 other","x":5,"y":7}

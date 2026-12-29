@@ -20,7 +20,7 @@
    "left": 0,
    "menu_hborder": 4,
    "menu_vborder": 2,
-   "title": "Directory Opus  1,986,760 graphics  22,557,312 other",
+   "title": "Directory Opus  1,986,760 graphics  22,545,344 other",
    "top": 0,
    "wbor": [
     4,
@@ -1752,7 +1752,7 @@
      ],
      "min_height": 65,
      "min_width": 131,
-     "screen_title": "Directory Opus  1,986,760 graphics  22,557,312 other",
+     "screen_title": "Directory Opus  1,986,760 graphics  22,545,344 other",
      "title": "LXAREF:..To",
      "top": 133,
      "width": 640
@@ -3448,7 +3448,7 @@
      ],
      "min_height": 77,
      "min_width": 131,
-     "screen_title": "Directory Opus  1,986,760 graphics  22,557,312 other",
+     "screen_title": "Directory Opus  1,986,760 graphics  22,545,344 other",
      "title": "LXAREF:..From",
      "top": 11,
      "width": 640
@@ -4990,7 +4990,7 @@
      ],
      "min_height": 256,
      "min_width": 84,
-     "screen_title": "Directory Opus  1,986,760 graphics  22,557,312 other",
+     "screen_title": "Directory Opus  1,986,760 graphics  22,545,344 other",
      "title": "",
      "top": 0,
      "width": 84
@@ -5014,7 +5014,7 @@
      },
      "gadgets": [],
      "height": 245,
-     "idcmp": 17672062,
+     "idcmp": 21866366,
      "left": 0,
      "max_height": 65535,
      "max_width": 65535,
@@ -5140,12 +5140,12 @@
        "width": 40
       },
       {
-       "flags": 1,
+       "flags": 257,
        "height": 0,
        "items": [
         {
          "command": 78,
-         "flags": 86,
+         "flags": 8278,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,
@@ -6520,7 +6520,7 @@
      ],
      "min_height": 40,
      "min_width": 100,
-     "screen_title": "Directory Opus  1,986,760 graphics  22,557,312 other",
+     "screen_title": "Directory Opus  1,986,760 graphics  22,545,344 other",
      "title": "",
      "top": 11,
      "width": 640

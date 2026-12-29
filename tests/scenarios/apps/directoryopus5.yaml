@@ -1,13 +1,23 @@
-# The desktop with the disks, the button bank and a lister.  The first lister
-# shows RAM:, with its free space in the window's title, which no other machine
-# has the same; so it gets another path.
+# The desktop with the disks, the button bank and a lister, which gets a path of
+# the program's own: free space and devices are not the same on two machines.
 name: app-dopus5
 app: {manifest: DirectoryOpus5, writable: true}
 steps:
   - launch
   - wait_window: {title: "Ram Disk", timeout: 60000}
+  - wait_pixel: {xy: [207, 238], pen: 1, timeout: 60000}   # its path is drawn
   - frames: 800
-  - click: {xy: [400, 238]}
+  # Whether the lister or the button bank opens first is a race (Phase 291):
+  # a new lister, opened when the bank is there, is in front and active
+  - menu: "Listers/Close All"
+  - wait_pixel: {xy: [207, 238], pen: 0, timeout: 60000}   # the lister is gone,
+  - wait_pixel: {xy: [564, 246], pen: 1, timeout: 60000}   # the bank is drawn
+  - click: {xy: [100, 150]}                 # the desktop
+  - frames: 25
+  - menu: "Listers/New"
+  - wait_window: {title: "Device List", timeout: 60000}
+  - frames: 300
+  - click: {xy: [335, 238]}
   - frames: 25
   - key: {rawkey: 0x32, qualifier: 0x80}    # Amiga-X empties the field
   - frames: 10
@@ -16,7 +26,7 @@ steps:
   - snapshot:
       name: startup
       hide:
-        - {xy: [112, 0], size: [88, 10], why: "free memory in the screen title"}
-        - {xy: [0, 11], size: [198, 37], why: "lxa's default disk icon is a picture of its own size"}
-        - {xy: [466, 47], size: [64, 97], why: "times: the reference has the host's time zone"}
+        - {xy: [112, 0], size: [20, 10], why: "free memory in the screen title"}
+        - {xy: [0, 11], size: [132, 37], why: "lxa's default disk icon is a picture of its own size"}
+        - {xy: [401, 47], size: [64, 97], why: "times: the reference has the host's time zone"}
       ignore_tick: "listers wait for ticks to show the tool tips"
