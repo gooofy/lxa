@@ -1,0 +1,13 @@
+propgclass
+  pressed: notified 0, final 0, PGA_Top 0, STRINGA_TextVal 0, GA_ID 0
+  moved: notified 1, final 0, PGA_Top 1, STRINGA_TextVal 0, GA_ID 7
+  released: notified 1, final 1, PGA_Top 1, STRINGA_TextVal 0, GA_ID 7
+  Return: notified 0, final 0, PGA_Top 0, STRINGA_TextVal 0, GA_ID 0
+  class freed 1
+strgclass
+  pressed: notified 0, final 0, PGA_Top 0, STRINGA_TextVal 0, GA_ID 0
+  moved: notified 0, final 0, PGA_Top 0, STRINGA_TextVal 0, GA_ID 0
+  released: notified 0, final 0, PGA_Top 0, STRINGA_TextVal 0, GA_ID 0
+  Return: notified 1, final 1, PGA_Top 0, STRINGA_TextVal 1, GA_ID 8
+  class freed 1
+end
