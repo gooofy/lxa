@@ -227,6 +227,8 @@ int main(void)
     static struct TagItem cy[] = { { GTCY_Labels, (ULONG)labels }, { TAG_END } };
     static struct TagItem ncy[] = { { GTCY_Active, 1 }, { TAG_END } };
     static struct TagItem mx[] = { { GTMX_Labels, (ULONG)labels }, { TAG_END } };
+    static STRPTR ulabels[] = { (STRPTR)"_aa", (STRPTR)"b_b", NULL };
+    static struct TagItem umx[] = { { GTMX_Labels, (ULONG)ulabels }, { GT_Underscore, '_' }, { TAG_END } };
     static struct TagItem nmx[] = { { GTMX_Active, 1 }, { TAG_END } };
     static struct TagItem sl[] = { { GTSL_Level, 5 }, { GTSL_LevelFormat, (ULONG)"%ld" }, { GTSL_MaxLevelLen, 2 },
                                    { TAG_END } };
@@ -268,6 +270,7 @@ int main(void)
         kind("CHECKBOX_KIND", CHECKBOX_KIND, on, off);
         kind("CYCLE_KIND", CYCLE_KIND, cy, ncy);
         kind("MX_KIND", MX_KIND, mx, nmx);
+        kind("MX_KIND, underscore", MX_KIND, umx, NULL);
         kind("SLIDER_KIND", SLIDER_KIND, sl, NULL);
         kind("SCROLLER_KIND", SCROLLER_KIND, sc, NULL);
         kind("STRING_KIND", STRING_KIND, st, NULL);

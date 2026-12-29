@@ -33,3 +33,27 @@ kind 12 label="Plain" us=95 place=0x00
 kind 2 label="Plain" us=95 place=0x00
   itext text="Plain" left=-48 top=2 fpen=1 font style=0x00
   itext text="" left=-48 top=2 fpen=1 font style=0x01
+MX_KIND us=95
+ gadget
+ gadget
+  itext text="Chip" left=24 top=1 fpen=1 style=0x00
+  itext text="C" left=24 top=1 fpen=1 style=0x01
+ gadget
+  itext text="Fast" left=24 top=1 fpen=1 style=0x00
+  itext text="s" left=40 top=1 fpen=1 style=0x01
+ gadget
+  itext text="None" left=24 top=1 fpen=1 style=0x00
+  itext text="" left=24 top=1 fpen=1 style=0x01
+ gadget
+  itext text="T" left=25 top=-12 fpen=1 style=0x00
+  itext text="T" left=25 top=-12 fpen=1 style=0x01
+MX_KIND us=0
+ gadget
+ gadget
+  itext text="_Chip" left=24 top=1 fpen=1 style=0x00
+ gadget
+  itext text="Fa_st" left=24 top=1 fpen=1 style=0x00
+ gadget
+  itext text="None" left=24 top=1 fpen=1 style=0x00
+ gadget
+  itext text="_T" left=25 top=-12 fpen=1 style=0x00

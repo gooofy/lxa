@@ -130,6 +130,11 @@ GT_RefreshWindow() over another colour
   RefreshGList() over pen 2 157 146 8257 41
   GT_RefreshWindow() over pen 2 0 0 8601 0
   GT_SetGadgetAttrs() over pen 2 157 146 8257 41
+--- MX_KIND, underscore
+  RefreshGList() 8344 162 54 41
+  GT_RefreshWindow() 8344 162 54 41
+  RefreshGList() over pen 2 157 162 8241 41
+  GT_RefreshWindow() over pen 2 0 0 8601 0
 --- SLIDER_KIND
   RefreshGList() 8195 290 116 0
   GT_RefreshWindow() 8188 297 116 0

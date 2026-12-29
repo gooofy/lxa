@@ -133,7 +133,7 @@ struct GTGadgetData
     UBYTE part;                 /* GT_DRAW_...: what of the group needs drawing */
     WORD lv_scroll_w;
     WORD lv_ih;          /* LISTVIEW line height: font + LAYOUTA_Spacing, or GTLV_ItemHeight */
-    WORD level_x0;          /* slider level field, relative to the box */
+    WORD level_w;           /* the slider's level is placed as if it were that wide */
     UWORD pal_offset;
     const UBYTE *pal_table;     /* GTPA_ColorTable: the pens, instead of the offset */
     WORD pal_cols, pal_rows;
@@ -142,7 +142,7 @@ struct GTGadgetData
     BOOL pal_indicator;         /* GTPA_IndicatorWidth/Height: always marked */
     BOOL pal_mark;              /* marked for now */
     BOOL border;            /* GTTX_Border / GTNM_Border */
-    WORD text_x, text_w;    /* where the text was drawn, for the next one */
+    WORD text_x, text_w;    /* where the text or level was drawn, for the next one */
     /* the group */
     struct Gadget *main;
     struct Gadget *pub;         /* returned by CreateGadget() */
@@ -1036,10 +1036,12 @@ static void gt_position_slider_level_text(struct GTGadgetData *data,
 
     if (text_left < 0)
         text_left = 0;
+    if (!data->level_w)     /* GTSL_MaxPixelLen, or the first level (AmigaOS 3.1, probe gadtools/levelarea) */
+        data->level_w = text_width;
 
     if (place & PLACETEXT_LEFT)
     {
-        level_text->LeftEdge = -((WORD)data->max_pixel_len) - 8 + text_left;
+        level_text->LeftEdge = -data->level_w - 8 + text_left;
         level_text->TopEdge  = (H - fh + 1) >> 1;
     }
     else if (place & PLACETEXT_RIGHT)
@@ -1049,15 +1051,14 @@ static void gt_position_slider_level_text(struct GTGadgetData *data,
     }
     else if (place & PLACETEXT_ABOVE)
     {
-        level_text->LeftEdge = (W - (WORD)data->max_pixel_len) / 2 + text_left;
+        level_text->LeftEdge = (W - data->level_w) / 2 + text_left;
         level_text->TopEdge  = -fh - 4;
     }
     else
     {
-        level_text->LeftEdge = (W - (WORD)data->max_pixel_len) / 2 + text_left;
+        level_text->LeftEdge = (W - data->level_w) / 2 + text_left;
         level_text->TopEdge  = H + 3;
     }
-    data->level_x0 = level_text->LeftEdge - text_left;
 }
 
 VOID _gadtools_UpdateSliderLevelDisplay(register struct Gadget *gad __asm("a0"),
@@ -1662,19 +1663,25 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
             struct StringInfo *si = NULL;
             struct StringExtend *se;
             ULONG maxchars;
-            WORD dy = (H - fh + 1) >> 1;
+            /* the frame's 3 rows at most, the rest is the field (AmigaOS 3.1, probe gadtools/strbox) */
+            WORD dy = H - fh > 5 ? 3 : (H - fh + 1) >> 1;
             UWORD act = GACT_RELVERIFY | GACT_STRINGEXTEND |
                         (GetTagData(GA_Immediate, FALSE, taglist) ? GACT_IMMEDIATE : 0);
             ULONG just = GetTagData(STRINGA_Justification, GACT_STRINGLEFT, taglist);
 
             data->kind = (kind == INTEGER_KIND) ? GT_KIND_INTEGER : GT_KIND_STRING;
+            if (H <= fh)
+            {
+                b.failed = TRUE;
+                break;
+            }
             if (kind == INTEGER_KIND)
                 act |= GACT_LONGINT;
             act |= just & (GACT_STRINGCENTER | GACT_STRINGRIGHT);
             mg = gt_member(&b, GT_ROLE_MAIN, GTYP_STRGADGET,
                              GFLG_EXTENDED | GFLG_GADGIMAGE | dis |
                              (GetTagData(GA_TabCycle, TRUE, taglist) ? GFLG_TABCYCLE : 0),
-                             act, L + 6, T + dy, W - 12, fh);
+                             act, L + 6, T + dy, W - 12, H - fh > 6 ? H - 6 : fh);
             /* the ridge frame around the string area */
             gt_images(&b, mg, -6, -dy, W, H, FRAME_RIDGE, FALSE, FALSE);
             gt_label(&b, mg, PLACETEXT_LEFT, L, T, W, H, us, GMORE_BOUNDS | GMORE_GADGETHELP);
@@ -1943,6 +1950,7 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
                 data->max_pixel_len = GetTagData(GTSL_MaxPixelLen,
                                                  (ULONG)(max_level_len * gt_text_width(font, (CONST_STRPTR)"0", 1)),
                                                  taglist);
+                data->level_w = (WORD)GetTagData(GTSL_MaxPixelLen, 0, taglist);
                 data->disp_func = (LONG (*)(struct Gadget *, LONG))GetTagData(GTSL_DispFunc, 0, taglist);
                 data->level_buffer = (STRPTR)AllocMem(max_level_len + 1, MEMF_CLEAR | MEMF_PUBLIC);
                 if (!data->format || !data->level_buffer)
@@ -2492,14 +2500,24 @@ static void gt_draw_prop(struct RastPort *rp, struct Gadget *gad, WORD x, WORD y
 static void gt_draw_level(struct RastPort *rp, struct GTGadgetData *data, WORD L, WORD T, const UWORD *pens)
 {
     struct IntuiText *lt = data->level_text;
+    WORD x, w, len;
 
     if (!lt)
         return;
-    /* clear the level text field before redrawing it */
+    /* nothing but the old level and the new one is covered (AmigaOS 3.1, probe
+     * gadtools/levelarea) */
+    len = gt_strlen(lt->IText);
+    x = lt->LeftEdge;
+    w = TextLength(rp, lt->IText, len);
     SetAPen(rp, pens[BACKGROUNDPEN]);
-    RectFill(rp, L + data->level_x0, T + lt->TopEdge,
-             L + data->level_x0 + (WORD)data->max_pixel_len - 1, T + lt->TopEdge + gt_font_height(rp) - 1);
-    gt_draw_text(rp, L + lt->LeftEdge, T + lt->TopEdge, lt->IText, gt_strlen(lt->IText), pens[TEXTPEN], -1);
+    if (data->text_w > 0)
+        RectFill(rp, L + data->text_x, T + lt->TopEdge,
+                 L + data->text_x + data->text_w - 1, T + lt->TopEdge + gt_font_height(rp) - 1);
+    if (w > 0)
+        RectFill(rp, L + x, T + lt->TopEdge, L + x + w - 1, T + lt->TopEdge + gt_font_height(rp) - 1);
+    data->text_x = x;
+    data->text_w = w;
+    gt_draw_text(rp, L + x, T + lt->TopEdge, lt->IText, len, pens[TEXTPEN], -1);
 }
 
 static void gt_draw_cycle_glyph(struct RastPort *rp, WORD x, WORD y, WORD gh)
@@ -2520,18 +2538,12 @@ static void gt_draw_label_chain(struct RastPort *rp, struct Gadget *gad, WORD gl
 {
     struct IntuiText *it;
 
-    if (!gad)
-        return;
-    /* only the label itself: the underlined-character text that follows it
-     * is drawn as the underline */
-    for (it = gad->GadgetText; it; it = (gad->GadgetText == it && gad == data->label_gad) ? NULL : it->NextText)
-    {
-        if (!it->IText)
-            continue;
-        gt_draw_text(rp, gl + it->LeftEdge, gt + it->TopEdge, it->IText, gt_strlen(it->IText),
-                     pens[it->FrontPen == 2 ? HIGHLIGHTTEXTPEN : TEXTPEN],
-                     (gad == data->label_gad && it == gad->GadgetText) ? data->underline_pos : -1);
-    }
+    /* the underlined character is a text of its own behind the label */
+    for (it = gad ? gad->GadgetText : NULL; it; it = it->NextText)
+        if (it->IText)
+            gt_draw_text(rp, gl + it->LeftEdge, gt + it->TopEdge, it->IText, gt_strlen(it->IText),
+                         pens[it->FrontPen == 2 ? HIGHLIGHTTEXTPEN : TEXTPEN],
+                         it->ITextFont && (it->ITextFont->ta_Style & FSF_UNDERLINED) ? 0 : -1);
 }
 
 /* an arrow of a scroller or listview at x, y of the RastPort */
@@ -2756,12 +2768,12 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
             {
                 WORD box = lxa_string_box(rp, gw);
                 WORD fit = lxa_string_layout(rp, mg, box);
-                WORD disp = si->DispPos, tx = mgl + si->CLeft;
+                WORD disp = si->DispPos, tx = mgl + si->CLeft, ty = mgt + (gh2 - fh) / 2;
 
                 SetAPen(rp, pens[TEXTPEN]);
                 SetBPen(rp, pens[BACKGROUNDPEN]);
                 SetDrMd(rp, JAM2);
-                Move(rp, tx, mgt + rp->TxBaseline);
+                Move(rp, tx, ty + rp->TxBaseline);
                 if (fit > 0)
                     Text(rp, si->Buffer + disp, fit);
                 if ((mg->Flags & GFLG_SELECTED) && box > 0)
@@ -2769,7 +2781,7 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
                     WORD cw, cx = tx + lxa_string_cursor(rp, si, &cw);
 
                     SetDrMd(rp, COMPLEMENT);
-                    RectFill(rp, cx, mgt, cx + cw - 1, mgt + gh2 - 1);
+                    RectFill(rp, cx, ty, cx + cw - 1, ty + fh - 1);
                     SetDrMd(rp, JAM1);
                 }
             }

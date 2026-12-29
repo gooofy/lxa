@@ -60,6 +60,39 @@ static void one(APTR vi, ULONG kind, const char *label, ULONG us, ULONG place)
     FreeGadgets(glist);
 }
 
+/* the buttons of MX_KIND have labels of their own: with an underlined character, too? */
+static void mx(APTR vi, ULONG us)
+{
+    static STRPTR labels[] = { (STRPTR)"_Chip", (STRPTR)"Fa_st", (STRPTR)"None", NULL };
+    struct NewGadget ng = { 60, 30, 17, 9, (UBYTE *)"_T", NULL, 1, PLACETEXT_RIGHT, NULL, NULL };
+    struct Gadget *glist = NULL, *g;
+    struct IntuiText *it;
+
+    probe_s("MX_KIND");
+    ps_kv("us", us);
+    probe_ch('\n');
+    ng.ng_VisualInfo = vi;
+    ng.ng_TextAttr = &topaz8;
+    CreateGadget(MX_KIND, CreateContext(&glist), &ng, GTMX_Labels, (ULONG)labels,
+                 us ? GT_Underscore : TAG_IGNORE, us, GTMX_TitlePlace, PLACETEXT_ABOVE, TAG_END);
+    for (g = glist; g; g = g->NextGadget)
+    {
+        probe_s(" gadget\n");
+        for (it = g->GadgetText; it; it = it->NextText)
+        {
+            probe_s("  itext");
+            ps_str("text", (const char *)it->IText);
+            ps_kv("left", it->LeftEdge);
+            ps_kv("top", it->TopEdge);
+            ps_kv("fpen", it->FrontPen);
+            if (it->ITextFont)
+                ps_kx("style", it->ITextFont->ta_Style, 2);
+            probe_ch('\n');
+        }
+    }
+    FreeGadgets(glist);
+}
+
 int main(void)
 {
     struct Screen *scr;
@@ -85,6 +118,8 @@ int main(void)
     one(vi, TEXT_KIND, "Plain", '~', PLACETEXT_ABOVE);
     one(vi, STRING_KIND, "Plain", '_', 0);
     one(vi, CHECKBOX_KIND, "Plain", '_', 0);
+    mx(vi, '_');
+    mx(vi, 0);
     FreeVisualInfo(vi);
     UnlockPubScreen(NULL, scr);
     CloseLibrary(GadToolsBase);
