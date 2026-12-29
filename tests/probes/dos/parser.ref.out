@@ -10,7 +10,13 @@ Open par: MODE_READWRITE = non-NULL
   Close = -1
 Lock PAR: = NULL IoErr 209
 -- SER:
-Open SER: MODE_OLDFILE = NULL IoErr 205
-Open SER: MODE_NEWFILE = NULL IoErr 205
-Open ser: MODE_READWRITE = NULL IoErr 205
+Open SER: MODE_OLDFILE = non-NULL
+  IsInteractive = TRUE
+  Close = -1
+Open SER: MODE_NEWFILE = non-NULL
+  IsInteractive = TRUE
+  Close = -1
+Open ser: MODE_READWRITE = non-NULL
+  IsInteractive = TRUE
+  Close = -1
 Lock SER: = NULL IoErr 209

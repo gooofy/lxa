@@ -2,6 +2,7 @@
  * Probe (Task S12g): the handlers PAR: and SER: as programs see them before
  * they print (PageStream opens PAR: with MODE_OLDFILE).  Nothing is written:
  * the reference has no printer, a Write() would wait for one.
+ * rdd: before the agent, which holds the serial port: Open("SER:") fails then.
  */
 #include <exec/types.h>
 #include <dos/dos.h>

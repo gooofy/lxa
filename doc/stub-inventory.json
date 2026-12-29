@@ -385,6 +385,14 @@
  },
  {
   "lib": "dos",
+  "function": "PRT: PAR: SER:",
+  "kind": "partial",
+  "detail": "partial: what is written is discarded (Phase 283)",
+  "file": "src/rom/lxa_dos.c",
+  "symbol": "_dos_Open"
+ },
+ {
+  "lib": "dos",
   "function": "AbortPkt",
   "kind": "stub",
   "detail": "stub: packet not aborted (Phase 283)",

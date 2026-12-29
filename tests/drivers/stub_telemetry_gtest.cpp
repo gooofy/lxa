@@ -68,6 +68,17 @@ TEST_F(StubTelemetryTest, ClearResetsLog)
     EXPECT_EQ(lxa_get_unimplemented_log(nullptr, 0), 0);
 }
 
+/* what is printed is lost: the user must be able to find that out */
+TEST_F(StubTelemetryTest, DiscardedOutputIsRecorded)
+{
+    ASSERT_EQ(RunProgram("SYS:Tests/Probes/dos/parser", "", 5000), 0) << GetOutput();
+    auto log = GetLog();
+    const lxa_unimplemented_t *e = FindEntry(log, "dos", "PRT: PAR: SER:");
+    ASSERT_NE(e, nullptr);
+    EXPECT_EQ(e->count, 6);
+    EXPECT_STREQ(e->detail, "partial: what is written is discarded (Phase 283)");
+}
+
 class StrictUnimplementedTest : public LxaTest {
 protected:
     StrictUnimplementedTest() { config.strict_unimplemented = true; }

@@ -2824,6 +2824,10 @@ BPTR _dos_Open ( register struct DosLibrary * __dos_a6        __asm("a6"),
 
         if (!err)
         {
+            if (!_strnicmp_prefix(path_to_use, "PRT:", 4) || !_strnicmp_prefix(path_to_use, "PAR:", 4) ||
+                !_strnicmp_prefix(path_to_use, "SER:", 4))
+                LXA_UNIMPLEMENTED("dos", "PRT: PAR: SER:", "partial: what is written is discarded (Phase 283)");
+
             /* Check if this is a CON:/RAW: window that needs m68k-side setup */
             if (fh->fh_Func3 == FILE_KIND_CON)
             {
