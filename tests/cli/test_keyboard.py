@@ -32,8 +32,12 @@ class Keys:
             f.write("\n[keyboard]\nright_amiga = ralt\n")
 
     def xdotool(self, *args):
-        return subprocess.run(["xdotool", *map(str, args)], env={**self.env, "DISPLAY": self.display}, check=True,
-                              capture_output=True, text=True).stdout
+        p = subprocess.run(["xdotool", *map(str, args)], env={**self.env, "DISPLAY": self.display}, capture_output=True, text=True)
+        if p.returncode:
+            code = self.lxa.poll()
+            self.fail("xdotool %s: %s\nlxa %s" % (" ".join(map(str, args)), p.stderr.strip(),
+                                                 "is running" if code is None else "has ended with %d" % code))
+        return p.stdout
 
     def press(self, *keys):
         """the first ones held while the last is pressed"""
@@ -50,10 +54,10 @@ class Keys:
         shutil.copy(program, self.dir)
         terminal, inside = pty.openpty()
         self.addCleanup(os.close, terminal)
-        lxa = subprocess.Popen([clip.LXA, os.path.basename(program), *args], cwd=self.dir, stdin=subprocess.DEVNULL,
-                               env={**self.env, **self.shown, "LXA_CLIPBOARD": "0"}, stdout=inside)
+        self.lxa = subprocess.Popen([clip.LXA, os.path.basename(program), *args], cwd=self.dir, stdin=subprocess.DEVNULL,
+                                    env={**self.env, **self.shown, "LXA_CLIPBOARD": "0"}, stdout=inside)
         os.close(inside)
-        self.ends(lxa)
+        self.ends(self.lxa)
         started = time.monotonic()
         starting = self.focus(title) - started
         out = self.read(terminal, 15, ready)
