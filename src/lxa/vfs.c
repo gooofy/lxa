@@ -113,6 +113,7 @@ typedef struct assign_path_s assign_path_t;
 struct assign_path_s {
     assign_path_t *next;
     char *linux_path;
+    bool of_program;         /* its own drawer, vfs_assign_prepend_path() */
 };
 
 typedef struct assign_entry_s assign_entry_t;
@@ -125,6 +126,14 @@ struct assign_entry_s {
 };
 
 static assign_entry_t *g_assigns = NULL;
+
+/* The libraries of the graphics board: lxa's draw on the host, those that a
+ * program may bring drive a real board. */
+static bool is_board_library(const char *assign, const char *name)
+{
+    return !strcasecmp(assign, "LIBS") &&
+           (!strcasecmp(name, "Picasso96API.library") || !strcasecmp(name, "cybergraphics.library"));
+}
 
 /* Forward declaration for find_assign (used by vfs_resolve_path) */
 static assign_entry_t *find_assign(const char *name);
@@ -918,6 +927,8 @@ static bool resolve(const char *amiga_path, char *linux_path, size_t maxlen, boo
             
             /* For multi-assigns, try each path */
             for (assign_path_t *ap = assign->paths; ap; ap = ap->next) {
+                if (ap->of_program && is_board_library(drive_name, p))
+                    continue;
                 char candidate[PATH_MAX];
                 if (resolve_path_from_root(ap->linux_path, volume_of_assign(assign, ap->linux_path), p,
                                            candidate, sizeof(candidate), follow, depth)) {
@@ -1983,7 +1994,7 @@ bool vfs_assign_add(const char *name, const char *linux_path, assign_type_t type
         }
         
         /* Create new path entry */
-        assign_path_t *new_path = malloc(sizeof(assign_path_t));
+        assign_path_t *new_path = calloc(1, sizeof(assign_path_t));
         if (!new_path) return false;
         new_path->linux_path = strdup(normalized_path);
         new_path->next = NULL;
@@ -2005,7 +2016,7 @@ bool vfs_assign_add(const char *name, const char *linux_path, assign_type_t type
     entry->type = type;
     entry->text = NULL;
     
-    assign_path_t *path_entry = malloc(sizeof(assign_path_t));
+    assign_path_t *path_entry = calloc(1, sizeof(assign_path_t));
     if (!path_entry) {
         free(entry->name);
         free(entry);
@@ -2097,7 +2108,7 @@ bool vfs_assign_add_path(const char *name, const char *linux_path)
     assign_entry_t *entry = find_assign(name);
     
     /* Add path to existing assign (at the end) */
-    assign_path_t *new_path = malloc(sizeof(assign_path_t));
+    assign_path_t *new_path = calloc(1, sizeof(assign_path_t));
     if (!new_path) return false;
     new_path->linux_path = strdup(normalized_path);
     new_path->next = NULL;
@@ -2115,7 +2126,8 @@ bool vfs_assign_add_path(const char *name, const char *linux_path)
     return true;
 }
 
-/* Prepend a path to an existing assign (so it's searched first) */
+/* Prepend a drawer of the program to an existing assign (so it's searched
+ * first, but for the libraries of the graphics board) */
 bool vfs_assign_prepend_path(const char *name, const char *linux_path)
 {
     DPRINTF(LOG_DEBUG, "vfs: vfs_assign_prepend_path(%s, %s)\n", name, linux_path);
@@ -2132,10 +2144,11 @@ bool vfs_assign_prepend_path(const char *name, const char *linux_path)
     }
     
     /* Prepend path to existing assign (at the beginning) */
-    assign_path_t *new_path = malloc(sizeof(assign_path_t));
+    assign_path_t *new_path = calloc(1, sizeof(assign_path_t));
     if (!new_path) return false;
     new_path->linux_path = strdup(normalized_path);
     new_path->next = entry->paths;  /* Link to existing paths */
+    new_path->of_program = true;
     entry->paths = new_path;        /* Make this the first path */
     
     DPRINTF(LOG_DEBUG, "vfs: prepended path to assign %s: -> %s\n", name, normalized_path);

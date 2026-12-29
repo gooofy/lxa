@@ -108,6 +108,11 @@ static int full(const char *file)
     return 0;
 }
 
+static void wait_for_ever(void)
+{
+    Wait(0);
+}
+
 static void crash(void)
 {
     __asm volatile ("moveq #1,d0; divu.w #0,d0" : : : "d0", "cc");
@@ -463,6 +468,12 @@ int main(int argc, char **argv)
         if (!CreateNewProc(tags))
             return 20;
         crash();
+    }
+    if (!strcmp(deed, "waiting-task"))          /* this one ends, its task waits for ever */
+    {
+        static struct TagItem tags[] = {{NP_Entry, (ULONG)wait_for_ever}, {NP_Name, (ULONG)"helper"}, {TAG_DONE, 0}};
+
+        return CreateNewProcTagList(tags) ? 7 : 20;
     }
     if (!strcmp(deed, "crashed-helper"))        /* one task crashes, this one goes on */
     {

@@ -22,7 +22,7 @@
 #define RETURN_FAIL     20
 #define BREAK_C         0x1000      /* SIGBREAKF_CTRL_C */
 #define IMPATIENT_MS    1000        /* two Ctrl-C within this time end lxa */
-#define DEAD_US         1000000     /* nothing happens for so long after a crash */
+#define DEAD_US         1000000     /* nothing happens for so long after a crash, or the program's end */
 
 extern bool g_program_exited, g_program_loaded;     /* lxa_dispatch.c */
 
@@ -317,12 +317,17 @@ void lxa_cli_idle(void)
 {
     static uint64_t since;
 
-    if (!s_task_crashed || g_library_mode)
+    /* The program has ended, but not all it has started: a device or library may
+     * have left a task that waits for its next request, and none will come. */
+    if (g_library_mode || (!s_task_crashed && !g_program_exited))
         return;
     if (!since || can_wake_up())
         since = vclock_now_us() + 1;
     else if (vclock_now_us() + 1 - since >= DEAD_US)
-        s_crashed = s_dead = true;
+    {
+        s_dead = true;
+        s_crashed = s_crashed || s_task_crashed;
+    }
 }
 
 /* -- what the Amiga program does not tell ------------------------------------ */
@@ -411,6 +416,47 @@ void lxa_cli_no_library(const char *name)
     if (g_library_mode || !g_program_loaded || strstr(s_missing, name) || len + strlen(name) + 3 > sizeof(s_missing))
         return;
     sprintf(s_missing + len, "%s%s", len ? ", " : "", name);
+}
+
+/* every source of lxa's devices has it (_g_*_Copyright) */
+static const char s_lxas[] = "by G. Bartsch. Licensed under the MIT License";
+
+static bool is_lxas(uint32_t seglist)
+{
+    int guard = 0;
+
+    for (uint32_t seg = seglist << 2; seg && guard < 64; seg = m68k_read_memory_32(seg) << 2, guard++)
+    {
+        uint32_t size = m68k_read_memory_32(seg - 4);
+        const void *data = size > 8 ? lxa_ram_ptr(seg + 4, size - 8) : NULL;
+
+        if (data && memmem(data, size - 8, s_lxas, sizeof(s_lxas) - 1))
+            return true;
+    }
+    return false;
+}
+
+/* What DEVS: has is loaded, as on 3.1, and that may be a Workbench's: then the
+ * user should know why nothing is printed or pasted. */
+void lxa_cli_device_file(const char *path, uint32_t seglist)
+{
+    static char told[256];
+    const char *name = path, *p;
+    char own[PATH_MAX], file[PATH_MAX];
+
+    if ((p = strrchr(name, ':')))
+        name = p + 1;
+    if ((p = strrchr(name, '/')))
+        name = p + 1;
+    if (g_library_mode || strlen(name) >= 64 || strstr(told, name) || strlen(told) + strlen(name) + 2 > sizeof(told) ||
+        !vfs_own_library(name, own, sizeof(own)) || is_lxas(seglist))
+        return;
+    strcat(strcat(told, name), " ");
+    if (!strchr(path, ':') || !vfs_resolve_path(path, file, sizeof(file)))
+        snprintf(file, sizeof(file), "%s", path);
+    lxa_error("%s is not lxa's own but %s: %s", name, file,
+              !strcmp(name, "clipboard.device") ? "the clipboard is not shared with Linux"
+                                                : "it is made for an Amiga's hardware, which lxa does not have");
 }
 
 /* -- the exit code ------------------------------------------------------------ */

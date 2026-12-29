@@ -504,6 +504,10 @@ int op_illg(int level)
             lxa_cli_no_library(_mgetstr(m68k_get_reg(NULL, M68K_REG_D1)));
             break;
 
+        case EMU_CALL_DEVICE_FILE:
+            lxa_cli_device_file(_mgetstr(m68k_get_reg(NULL, M68K_REG_D1)), m68k_get_reg(NULL, M68K_REG_D2));
+            break;
+
         case EMU_CALL_ADDRESS_OFFSET:
             m68k_set_reg(M68K_REG_D0, lxa_cli_address_offset());
             break;
@@ -958,8 +962,14 @@ int op_illg(int level)
                     for (int i = 0; progdir_assigns && subdirs[i].dir; i++) {
                         snprintf(subdir, sizeof(subdir), "%s/%s", linux_progdir, subdirs[i].dir);
                         if (stat(subdir, &st) == 0 && S_ISDIR(st.st_mode)) {
-                            /* Prepend this path to the assign (so it's searched first) */
-                            vfs_assign_prepend_path(subdirs[i].assign, subdir);
+                            /* The program's files come first, but not its
+                             * devices: many disks could be booted and have
+                             * Commodore's printer.device and others, which
+                             * drive an Amiga's hardware */
+                            if (!strcmp(subdirs[i].assign, "DEVS"))
+                                vfs_assign_add_path("DEVS", subdir);
+                            else
+                                vfs_assign_prepend_path(subdirs[i].assign, subdir);
                             DPRINTF(LOG_DEBUG, "lxa: Added %s to %s: assign\n", subdir, subdirs[i].assign);
                         }
                     }

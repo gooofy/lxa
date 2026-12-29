@@ -49,7 +49,7 @@ Features:
 - Multi-directory assigns with priority ordering (first path searched first)
 - `vfs_assign_prepend_path()` adds paths to beginning of assign for priority override
 - Automatic tilde expansion (~/.lxa)
-- Program-local assigns: On program load, automatically prepend program's subdirectories (s/, libs/, c/, devs/, l/) to standard assigns
+- Program-local assigns: On program load, automatically prepend program's subdirectories (s/, libs/, gadgets/, c/, l/) to standard assigns; devs/ goes behind `DEVS:`, so that lxa's own devices win, and `Picasso96API.library` and `cybergraphics.library` always come from lxa
 - Caching for performance
 
 #### Configuration System (config.c/config.h)

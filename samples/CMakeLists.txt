@@ -519,6 +519,16 @@ foreach(name clitool cliptool)
     )
     list(APPEND ALL_SAMPLES ${output})
 endforeach()
+set(output "${CMAKE_CURRENT_BINARY_DIR}/Samples/Tests/Cli/foreigndev")
+set(src "${CMAKE_CURRENT_SOURCE_DIR}/../tests/cli/foreigndev.c")
+add_custom_command(
+    OUTPUT ${output}
+    COMMAND ${M68K_GCC_BIN} -m68000 -O2 -fno-builtin -fno-toplevel-reorder -nostdlib -nostartfiles -s -Wall -Werror
+            -o ${output} ${src}
+    DEPENDS ${src}
+    COMMENT "Building Test: Tests/Cli/foreigndev"
+)
+list(APPEND ALL_SAMPLES ${output})
 
 # === Shell parity scripts (Phase 221) ===
 # tests/shell_parity/<name>.script runs as "SYS:Tests/ShellParity/Run <name>"

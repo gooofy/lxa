@@ -57,6 +57,7 @@ void lxa_cli_no_directory(const char *why);
 void lxa_cli_write_failed(int fd);
 void lxa_cli_alert(uint32_t number);
 void lxa_cli_no_library(const char *name);
+void lxa_cli_device_file(const char *name, uint32_t seglist);
 
 int lxa_cli_exit_code(int program_rc);
 

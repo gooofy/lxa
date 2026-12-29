@@ -395,5 +395,8 @@
  * 1: this mode, unless the preferences have one; 2: this mode, whatever they say */
 #define EMU_CALL_WORKBENCH_MODE      5213
 #define EMU_CALL_WORKBENCH_OPENS     5214  /* with that mode, or another */
+/* d1=name of the file a device was loaded from, d2=its segment list: lxa tells
+ * the user when it is not lxa's own */
+#define EMU_CALL_DEVICE_FILE         5215
 
 #endif

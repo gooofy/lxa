@@ -4128,7 +4128,7 @@ LONG _exec_OpenDevice ( register struct ExecBase  *SysBase    __asm("a6"),
 
     if (!dev)
     {
-        LPRINTF (LOG_ERROR, "_exec: OpenDevice() couldn't find device '%s'\n", STRORNULL(devName));
+        LPRINTF (LOG_ERROR, "_exec: OpenDevice: requested device %s was not found.\n", STRORNULL(devName));
         if (devName)
             emucall1 (EMU_CALL_NO_LIBRARY, (ULONG)devName);
     }
@@ -5047,6 +5047,8 @@ static void exec_load_library (struct ExecBase *SysBase, struct LibLoad *load)
     else if (!res->rt_Name || strcmp (res->rt_Name, part) ||
              (WORD)res->rt_Version < (WORD)load->version)
         res = NULL;
+    else if (load->list == &SysBase->DeviceList)
+        emucall2 (EMU_CALL_DEVICE_FILE, (ULONG)load->path, segList);
 
     if (!res)
         UnLoadSeg (segList);

@@ -23,6 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 BUILD = os.path.abspath(os.environ.get("LXA_BUILD", os.path.join(ROOT, "build")))
 LXA = os.path.join(BUILD, "host", "bin", "lxa")
 TOOL = os.path.join(BUILD, "target", "samples", "Samples", "Tests", "Cli", "clitool")
+FOREIGN = os.path.join(os.path.dirname(TOOL), "foreigndev")
 SCREEN = os.path.join(BUILD, "target", "samples", "Samples", "CloneScreen")
 
 
@@ -955,6 +956,61 @@ class CliTest(unittest.TestCase):
         self.check((20, b"", b"lxa: CWD:clitool could not open nosuch.device\n"),
                    *config, "clitool", "device", "nosuch.device", "20")
         self.check((0, b"", b""), *config, "clitool", "device", "timer.device", "5")
+
+    def foreign(self, name, drawer):
+        """a device that is not lxa's"""
+        with open(FOREIGN, "rb") as f:
+            data = f.read()
+        blank = b"NAME-OF-THE-DEVICE-------------"
+        self.assertEqual(data.count(blank), 1)
+        return self.file(name, data.replace(blank, name.encode().ljust(len(blank), b"\0")), drawer)
+
+    def test_the_devices_a_program_brings(self):
+        """The drawer devs of a program comes behind DEVS:, which has lxa's; many
+        disks carry Commodore's, which want an Amiga's hardware."""
+        self.tool("app/clitool")
+        for name in self.DEVICES:
+            self.foreign(name, self.dir + "/app/devs")
+            with self.subTest(device=name):
+                self.check((0, b"", b""), "app/clitool", "device", name, "5")
+                self.check((0, b"", b""), "app/clitool", "device", "DEVS:" + name, "5")
+        # one that lxa does not have; its task waits for ever, and lxa ends
+        self.foreign("own.device", self.dir + "/app/devs")
+        self.check((5, b"", b""), "app/clitool", "device", "own.device", "5")
+
+    def test_devices_of_others_in_devs(self):
+        """What DEVS: has is loaded, and lxa says so, once."""
+        self.tool()
+        devs = self.outside_of("devs/") + "/devs"
+        config = self.own_config(DEVS=devs)
+        for name in (*self.DEVICES, "other.device"):
+            path = self.foreign(name, devs)
+            means = {"clipboard.device": "the clipboard is not shared with Linux", "other.device": None}.get(
+                name, "it is made for an Amiga's hardware, which lxa does not have")
+            with self.subTest(device=name):
+                told = "lxa: %s is not lxa's own but %s: %s\n" % (name, path, means) if means else ""
+                self.check((5, b"", told.encode()), *config, "clitool", "device", name, "5")
+                self.file("script", b"clitool device %s 5\nclitool device DEVS:%s 5\n" % ((name.encode(),) * 2))
+                self.check((5, b"", told.encode()), *config, "C:Execute", "script")
+        # lxa's own, whoever has put it there
+        for name in self.DEVICES:
+            shutil.copy(os.path.join(BUILD, "target", "sys", "Devs", name), devs)
+            self.check((0, b"", b""), *config, "clitool", "device", name, "5")
+
+    def test_the_graphics_board_libraries_a_program_brings(self):
+        """Picasso96's own drives a board; lxa's draws on the host."""
+        self.tool("app/clitool")
+        for name in ("Picasso96API.library", "cybergraphics.library"):
+            self.file(name, b"no library", self.dir + "/app/libs")
+            self.check((0, b"", b""), "--rtg", "app/clitool", "library", name, "5")
+        # any other one is the program's to choose
+        self.file("asl.library", b"no library", self.dir + "/app/libs")
+        self.check((5, b"", b""), "app/clitool", "library", "asl.library", "5")
+
+    def test_a_task_that_waits_for_ever(self):
+        """It does not keep lxa running once the program has ended."""
+        self.tool()
+        self.check((7, b"", b""), "clitool", "waiting-task")
 
     def test_a_libs_drawer_without_lxas_libraries(self):
         """Without diskfont.library no font comes from the disk: that is told,
