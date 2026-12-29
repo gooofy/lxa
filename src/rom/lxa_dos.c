@@ -722,9 +722,26 @@ static const char *resolve_path_from(BPTR curdir, const char *name, char *resolv
     return resolved;
 }
 
+static int _strnicmp_prefix(const char *s1, const char *s2, int n);
+
 static const char *resolve_amiga_path(const char *name, char *resolved)
 {
     struct Process *me = U_getCurrentProcess();
+
+    /* PROGDIR: is the home directory of the process that uses the name (probe
+     * dos/progdir).  Without one nothing has this name, for the host neither.
+     * Only the first colon ends a device name: the file system finds nothing
+     * with another one. */
+    if (name && resolved && !_strnicmp_prefix(name, "PROGDIR:", 8) && lxa_dos_is_process(me) && me->pr_HomeDir)
+    {
+        const char *p;
+
+        name += 8;
+        for (p = name; *p; p++)
+            if (*p == ':')
+                return strcpy(resolved, "SYS::/?");
+        return resolve_path_from(me->pr_HomeDir, name, resolved);
+    }
 
     /* a plain task (it may open a disk library) has no current directory */
     return resolve_path_from(lxa_dos_is_process(me) ? me->pr_CurrentDir : 0, name, resolved);
@@ -6810,7 +6827,7 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
     BOOL copyCurrent = IS_PROCESS(me) && me->pr_CurrentDir && !tag_exists(NP_CurrentDir, tags);
     BOOL copyHome    = IS_PROCESS(me) && me->pr_HomeDir && !tag_exists(NP_HomeDir, tags);
 
-    if (freeSeglist || args || closeInput || closeOutput || userExitCode || copyCurrent || copyHome)
+    if (freeSeglist || args || closeInput || closeOutput || userExitCode || copyCurrent || copyHome || curdir || homedir)
     {
         cleanup = (struct lxa_dos_exit_cleanup *)AllocVec(sizeof(*cleanup), MEMF_CLEAR | MEMF_PUBLIC);
         if (!cleanup)
@@ -6827,8 +6844,9 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
         cleanup->close_output = closeOutput ? outp : 0;
         cleanup->user_exit_code = userExitCode;
         cleanup->user_exit_data = userExitData;
-        cleanup->unlock_current = copyCurrent;
-        cleanup->unlock_home = copyHome;
+        /* those of the tags go with the process, too (probe dos/progdir) */
+        cleanup->unlock_current = copyCurrent || curdir;
+        cleanup->unlock_home = copyHome || homedir;
     }
 
     // create process

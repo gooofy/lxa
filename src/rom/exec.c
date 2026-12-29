@@ -4982,30 +4982,9 @@ static BPTR exec_load_file (struct LibLoad *load, const char *prefix, const char
 
 static BPTR exec_load_library_file (struct LibLoad *load)
 {
-    struct Process *me = (struct Process *)SysBase->ThisTask;
     const char *name = load->name;
     BPTR segList;
     int i;
-
-    /* PROGDIR: is the opener's home directory (probe exec/libtask).  Without
-     * one the host knows the directory of the program lxa was started with. */
-    i = exec_prefix_len (name, "progdir:");
-    if (i && me->pr_HomeDir)
-    {
-        const char *c;
-        BPTR old;
-
-        /* Only the first colon ends a device name: the rest is for the file
-         * system, not another volume (probe exec/libcolon) */
-        for (c = name + i; *c; c++)
-            if (*c == ':')
-                return 0;
-
-        old = CurrentDir (me->pr_HomeDir);
-        segList = exec_load_file (load, "", name + i);
-        CurrentDir (old);
-        return segList;
-    }
 
     for (i = 0; name[i] && name[i] != ':'; i++)
         ;
@@ -5013,6 +4992,8 @@ static BPTR exec_load_library_file (struct LibLoad *load)
     {
         LONG err;
 
+        /* also PROGDIR:, ramlib has the opener's home directory (probes
+         * exec/libtask, libcolon) */
         segList = exec_load_file (load, "", name);
         /* a volume that is not there: ask for it, unless the opener's
          * pr_WindowPtr forbids it (probe exec/libvolreq) */

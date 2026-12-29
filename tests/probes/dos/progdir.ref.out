@@ -1,0 +1,59 @@
+home 1
+  PROGDIR: is Ram Disk:progdir1
+  PROGDIR:which: reads 1
+    Lock error = 0
+  progdir:WHICH: reads 1
+    Lock error = 0
+  PROGDIR:sub/which: reads s
+    Lock error = 0
+  PROGDIR:sub//which: reads 1
+    Lock error = 0
+  PROGDIR:/progdir2/which: reads 2
+    Lock error = 0
+  PROGDIR:/which: reads r
+    Lock error = 0
+  PROGDIR:none: Open error = 205
+    Lock error = 205
+  PROGDIR::which: Open error = 205
+    Lock error = 205
+  PROGDIR:RAM:which: Open error = 205
+    Lock error = 205
+home 2
+  PROGDIR: is Ram Disk:progdir2
+  PROGDIR:which: reads 2
+    Lock error = 0
+  Rename = 1
+  SetComment = 1
+  SetProtection = 1
+  RAM:progdir2/newer: Open error = 212
+    Lock error = 0
+  DeleteFile = 1
+  MatchFirst PROGDIR:which
+  LoadSeg = 0
+child, no tag
+  PROGDIR: is Ram Disk:progdir2
+  PROGDIR:which: reads 2
+    Lock error = 0
+child, NP_HomeDir 1
+  PROGDIR: is Ram Disk:progdir1
+  PROGDIR:which: reads 1
+    Lock error = 0
+child, NP_HomeDir 0
+  PROGDIR: is nowhere
+  PROGDIR:which: Open error = 218
+    Lock error = 218
+child, NP_CurrentDir 1/sub
+  PROGDIR: is Ram Disk:progdir2
+  PROGDIR:which: reads 2
+    Lock error = 0
+CreateProc()
+  PROGDIR: is nowhere
+  PROGDIR:which: Open error = 218
+    Lock error = 218
+no home
+  PROGDIR: is nowhere
+  PROGDIR:which: Open error = 218
+    Lock error = 218
+sub deleted = 1
+deleted = 1
+deleted = 1

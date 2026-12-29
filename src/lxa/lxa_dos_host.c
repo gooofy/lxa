@@ -912,8 +912,7 @@ static bool _path_has_known_device (const char *amiga_path)
     if (!colon || colon == amiga_path)
         return true;
     snprintf (dev, sizeof(dev), "%.*s", (int)(colon - amiga_path), amiga_path);
-    return vfs_assign_exists (dev) || vfs_device_of_volume (dev) || vfs_get_drive_path (dev) ||
-           (!strcasecmp (dev, "PROGDIR") && vfs_get_progdir ());
+    return vfs_assign_exists (dev) || vfs_device_of_volume (dev) || vfs_get_drive_path (dev);
 }
 
 /* The host path of an Amiga path, for a host operation.  A path that does

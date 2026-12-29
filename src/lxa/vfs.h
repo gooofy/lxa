@@ -149,10 +149,9 @@ assign_type_t vfs_assign_get_type(const char *name);
 /* Copy assign paths into caller buffers; returns number of paths copied */
 int vfs_assign_get_paths(const char *name, const char **paths, int max_count);
 
-/* Set the program directory for PROGDIR: resolution */
+/* The directory of the program lxa was started with: one of the roots that
+ * vfs_holds_root() knows (PROGDIR: itself is each process's home directory and
+ * resolved in the ROM) */
 void vfs_set_progdir(const char *path);
-
-/* Get the current program directory (for PROGDIR:) */
-const char *vfs_get_progdir(void);
 
 #endif
