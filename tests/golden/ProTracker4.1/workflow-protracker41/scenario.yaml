@@ -3,6 +3,10 @@
 # The module is our own (data/make_module.py).  The program reads the mouse
 # buttons from the hardware, so every click is held.  The sampler page
 # comes last because on 3.1 leaving it can leave some rows of the tracks undrawn.
+#
+# setup and sampler are compared by colour.  The other snapshots show pens that
+# are given out in the same race; so far they were the same in every run, but a
+# new capture on the reference may differ in them, too: then compare the colours.
 name: workflow-protracker41
 reference: {warp: false, why: "it polls the hardware all the time; at full speed that leaves its process for the graphics card no CPU time"}
 app: {manifest: ProTracker4.1, writable: true, priority: 0, seed: {"mods/scale.mod": "tests/scenarios/workflows/data/scale.mod"}}
