@@ -249,6 +249,7 @@ set(C_COMMANDS
 
 # The commands carry their AmigaOS names (List, MakeDir, ...); the sources
 # are sys/C/<lower case name>.c.
+set(NewCLI_INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/C/newshell.c")
 foreach(cmd ${C_COMMANDS})
     string(TOLOWER ${cmd} cmd_lower)
     set(src "${CMAKE_CURRENT_SOURCE_DIR}/C/${cmd_lower}.c")
@@ -261,7 +262,7 @@ foreach(cmd ${C_COMMANDS})
     add_custom_command(
         OUTPUT ${output}
         COMMAND ${M68K_GCC_BIN} ${COMMAND_CFLAGS} ${COMMAND_LDFLAGS} -o ${output} ${src}
-        DEPENDS ${src}
+        DEPENDS ${src} ${${cmd}_INCLUDES}
         COMMENT "Building C:${cmd}"
     )
     

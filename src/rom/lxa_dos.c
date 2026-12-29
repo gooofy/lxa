@@ -6420,7 +6420,8 @@ LONG _dos_PrintFault ( register struct DosLibrary * __dos_a6 __asm("a6"),
 {
     /*
      * "header: text\n" through buffered output on Output() (autodoc); code
-     * 0 prints nothing.  IoErr() is set to the code.
+     * 0 prints nothing.  IoErr() is set to the code.  A header may be as long
+     * as it likes (probe dos/faultlong).
      */
     UBYTE buffer[128];
     BPTR out;
@@ -6431,7 +6432,9 @@ LONG _dos_PrintFault ( register struct DosLibrary * __dos_a6 __asm("a6"),
     out = Output();
     if (code && out)
     {
-        if (_dos_Fault(DOSBase, code, (STRPTR)header, buffer, sizeof(buffer)) > 0)
+        if (header)
+            _dos_FPuts(DOSBase, out, header);
+        if (_dos_Fault(DOSBase, code, header ? (STRPTR)"" : NULL, buffer, sizeof(buffer)) > 0)
         {
             _dos_FPuts(DOSBase, out, (CONST_STRPTR)buffer);
             _dos_FPutC(DOSBase, out, '\n');

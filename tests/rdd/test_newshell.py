@@ -41,6 +41,18 @@ class NewShell(unittest.TestCase):
         self.assertRegex(shown("C:NewShell", "CON:0/20/600/100/Here FROM T:none"),
                          r"Cannot open FROM file T:noneNew Shell process (\d+)\1> ")
 
+    def test_the_longest_name(self):
+        """3.1 takes 255 characters; with more there is no window and no shell."""
+        name = "T:" + "n" * 254
+        self.assertRegex(shown("C:NewShell", "CON:0/20/600/100/Here FROM " + name[:-1]),
+                         r"Cannot open FROM file T:n+New Shell process (\d+)\1> ")
+        for command in ("C:NewShell", "C:NewCLI"):
+            with self.subTest(command), Lxa() as lxa:
+                lxa.run(command, "CON:0/20/600/100/Here FROM " + name)
+                lxa.frames(100)
+                self.assertEqual((lxa.running(), lxa.exit_code()), (0, 10))
+                self.assertEqual(lxa.output(), name + ": argument line invalid or too long\nNewShell failed\n")
+
 
 if __name__ == "__main__":
     unittest.main()

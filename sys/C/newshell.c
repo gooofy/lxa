@@ -29,6 +29,7 @@ extern struct ExecBase *SysBase;
 #define TEMPLATE "WINDOW,FROM"
 #define DEFAULT_WINDOW "CON:0/50//130/AmigaShell/CLOSE"
 #define DEFAULT_FROM "S:Shell-Startup"
+#define FROM_MAX 255            /* 3.1 takes no longer name */
 
 static const char *shell_path(void)
 {
@@ -49,7 +50,7 @@ int main(void)
     LONG args[2] = { 0, 0 };
     struct RDArgs *rda;
     const char *window, *from, *path;
-    char shell_args[300];
+    char shell_args[FROM_MAX + 9];
     struct CommandLineInterface *cli = Cli();
     BPTR con, seg, dir = 0, lock;
     struct Process *proc;
@@ -63,13 +64,17 @@ int main(void)
     window = args[0] ? (const char *)args[0] : DEFAULT_WINDOW;
     from = args[1] ? (const char *)args[1] : DEFAULT_FROM;
 
-    shell_args[0] = '\0';
-    if (strlen(from) < sizeof(shell_args) - 8) {
-        /* also when there is no such file: the shell then says so and prompts */
-        strcpy(shell_args, "FROM \"");
-        strcat(shell_args, from);
-        strcat(shell_args, "\"\n");
+    if (strlen(from) > FROM_MAX) {
+        PrintFault(ERROR_LINE_TOO_LONG, (STRPTR)from);
+        PutStr((STRPTR)"NewShell failed\n");
+        SetIoErr(0);
+        FreeArgs(rda);
+        return RETURN_ERROR;
     }
+    /* also when there is no such file: the shell then says so and prompts */
+    strcpy(shell_args, "FROM \"");
+    strcat(shell_args, from);
+    strcat(shell_args, "\"\n");
 
     path = shell_path();
     seg = path ? LoadSeg((STRPTR)path) : 0;
