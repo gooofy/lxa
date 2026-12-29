@@ -1,0 +1,135 @@
+both late
+  before: button( x=60 y=60)
+  at once:
+  later:
+  and later:
+  released: button( x=140 y=64) move( x=140 y=64)
+  moved: move( x=150 y=66)
+both late, ticks
+  before: button( x=60 y=60)
+  at once:
+  later: tick( x=140 y=64)
+  and later: tick( x=140 y=64)
+  released: button( x=140 y=64) move( x=140 y=64)
+  moved: move( x=150 y=66)
+ReportMouse() late
+  before: button( x=60 y=60)
+  at once:
+  later:
+  and later:
+  released: button( x=140 y=64) move( x=140 y=64)
+  moved: move( x=150 y=66)
+ModifyIDCMP() late
+  before: button( x=60 y=60)
+  at once:
+  later:
+  and later:
+  released: button( x=140 y=64)
+  moved: move( x=150 y=66)
+both late, no move
+  before: button( x=60 y=60)
+  at once:
+  later:
+  and later:
+  released: button( x=60 y=60) move( x=60 y=60)
+  moved: move( x=150 y=66)
+both late, and back
+  before: button( x=60 y=60)
+  at once:
+  later:
+  and later:
+  released: button( x=60 y=60) move( x=60 y=60)
+  moved: move( x=150 y=66)
+both late, no button
+  before:
+  at once:
+  later:
+  and later:
+  released:
+  moved: move( x=150 y=66)
+both late, no button, ticks
+  before:
+  at once:
+  later: tick( x=140 y=64)
+  and later: tick( x=140 y=64)
+  released:
+  moved: move( x=150 y=66)
+off, rpu
+  start:
+  r:
+  p: button( x=60 y=60) move( x=60 y=60)
+  u: button( x=60 y=60)
+off, rkpu
+  start:
+  r:
+  k: key( x=60 y=60) key( x=60 y=60)
+  p: button( x=60 y=60) move( x=60 y=60)
+  u: button( x=60 y=60)
+off, rRpu
+  start:
+  r:
+  R: button( x=60 y=60) move( x=60 y=60) button( x=60 y=60)
+  p: button( x=60 y=60)
+  u: button( x=60 y=60)
+off, prkuu
+  start:
+  p: button( x=60 y=60)
+  r:
+  k: key( x=60 y=60) key( x=60 y=60)
+  u: button( x=60 y=60) move( x=60 y=60)
+  u: button( x=60 y=60)
+off, prmu
+  start:
+  p: button( x=60 y=60)
+  r:
+  m: move( x=70 y=60)
+  u: button( x=70 y=60)
+off, prouru
+  start:
+  p: button( x=60 y=60)
+  r:
+  o:
+  u: button( x=60 y=60)
+  r:
+  u: button( x=60 y=60) move( x=60 y=60)
+on, pru
+  start: move( x=60 y=60)
+  p: button( x=60 y=60)
+  r:
+  u: button( x=60 y=60)
+on, poru
+  start: move( x=60 y=60)
+  p: button( x=60 y=60)
+  o:
+  r:
+  u: button( x=60 y=60)
+off, mrpmu
+  start:
+  m:
+  r:
+  p: button( x=70 y=60) move( x=70 y=60)
+  m: move( x=80 y=60)
+  u: button( x=80 y=60)
+off, pmrupu
+  start:
+  p: button( x=60 y=60)
+  m:
+  r:
+  u: button( x=70 y=60) move( x=70 y=60)
+  p: button( x=70 y=60)
+  u: button( x=70 y=60)
+on, ombrpu
+  start: move( x=60 y=60)
+  o:
+  m:
+  b:
+  r:
+  p: button( x=60 y=60)
+  u: button( x=60 y=60)
+on, omrpu
+  start: move( x=60 y=60)
+  o:
+  m:
+  r:
+  p: button( x=70 y=60) move( x=70 y=60)
+  u: button( x=70 y=60)

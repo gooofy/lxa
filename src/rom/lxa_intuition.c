@@ -1995,7 +1995,15 @@ static struct Window *_pointer_window(struct IntuitionBase *IntuitionBase)
     return g_active_gadget && g_active_window ? g_active_window : IntuitionBase->ActiveWindow;
 }
 
-static WORD g_told_x, g_told_y;    /* where the pointer was at the last of these messages */
+/* where the pointer was when the active window last heard of it, or could have
+ * (without IDCMP_MOUSEMOVE); not g_told: not since it is active */
+static WORD g_told_x, g_told_y;
+static BOOL g_told;
+
+static BOOL _pointer_untold(WORD mouseX, WORD mouseY)
+{
+    return !g_told || mouseX != g_told_x || mouseY != g_told_y;
+}
 
 /* IDCMP_MOUSEMOVE needs WFLG_REPORTMOUSE or an active gadget with
  * GACT_FOLLOWMOUSE; IAddress is the window (same probe), also for a GadTools
@@ -2012,10 +2020,14 @@ static void _post_pointer_move(struct IntuitionBase *IntuitionBase, WORD mouseX,
         return;
     window->MouseX = mouseX - window->LeftEdge;
     window->MouseY = mouseY - window->TopEdge;
-    if ((window->IDCMPFlags & IDCMP_MOUSEMOVE) && !(window->Flags & WFLG_REPORTMOUSE) && !follow)
+    if ((window->Flags & WFLG_REPORTMOUSE) || follow)
+    {
+        g_told = TRUE;
+        g_told_x = mouseX;
+        g_told_y = mouseY;
+    }
+    else if (window->IDCMPFlags & IDCMP_MOUSEMOVE)
         return;
-    g_told_x = mouseX;
-    g_told_y = mouseY;
     _compute_idcmp_mouse_coords(window, IDCMP_MOUSEMOVE, mouseX, mouseY, &msgX, &msgY);
     _post_idcmp_message(window, IDCMP_MOUSEMOVE, 0, qualifier, window, msgX, msgY);
 }
@@ -5174,6 +5186,8 @@ static struct Window *_active_window_change(struct IntuitionBase *IntuitionBase,
         _post_idcmp_message(old, IDCMP_INACTIVEWINDOW, 0, 0, old, 0, 0);
     }
     /* ActiveScreen is the screen of the active window (intuition/intuitionbase.h) */
+    if (IntuitionBase->ActiveWindow != window)
+        g_told = FALSE;
     IntuitionBase->ActiveWindow = window;
     if (window)
     {
@@ -5776,7 +5790,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                     /* where the pointer went before the press, unless that ended at
                      * once, beside a knob (probe gadtools/filtercode) */
                     if ((gad->Activation & GACT_FOLLOWMOUSE) && !(window->Flags & WFLG_REPORTMOUSE) &&
-                        (mouseX != g_told_x || mouseY != g_told_y) &&
+                        _pointer_untold(mouseX, mouseY) &&
                         (held || (gad->GadgetType & GTYP_GTYPEMASK) != GTYP_PROPGADGET))
                         _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
                 }
@@ -6055,7 +6069,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
             }
             _menu_verify_end(IntuitionBase, qualifier);
             /* also a move before that which nobody heard of (probe intuition/nowindow) */
-            move = gadgetUsed && (g_move_kept || mouseX != g_told_x || mouseY != g_told_y);
+            move = gadgetUsed && (g_move_kept || _pointer_untold(mouseX, mouseY));
         }
 
         /* buttons are the active window's, wherever the pointer is; without one
@@ -6068,6 +6082,10 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
             _compute_idcmp_mouse_coords(window, IDCMP_MOUSEBUTTONS, mouseX, mouseY, &btnMsgX, &btnMsgY);
             _post_idcmp_message(window, IDCMP_MOUSEBUTTONS, code,
                                qualifier, window, btnMsgX, btnMsgY);
+            /* a program that calls ReportMouse() when the pointer has moved
+             * already hears of it with the next button (probe
+             * intuition/latemove): AmigaWriter marks text so */
+            move = _pointer_untold(mouseX, mouseY);
         }
         if (move)
             _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
@@ -6257,7 +6275,7 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
         /* the window hears of it before what the gadget says (AmigaOS 3.1,
          * probe intuition/propgheld) */
         told = !_menu_button_held();
-        if (told && (mouseX != g_told_x || mouseY != g_told_y))
+        if (told && _pointer_untold(mouseX, mouseY))
             _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
         _cg_handleinput(&move, mouseX, mouseY);
         if (!_screen_is_open(screen))
@@ -6304,7 +6322,9 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
     /* nothing while the menus or a window are held (probe intuition/gadactive) */
     if (_menu_button_held())
         g_move_kept = TRUE;
-    else if (!g_dragging_window && !told && (mouseX != g_prev_abs_mouse_x || mouseY != g_prev_abs_mouse_y))
+    else if (!g_dragging_window && !told && (mouseX != g_prev_abs_mouse_x || mouseY != g_prev_abs_mouse_y ||
+                                             (!g_told && IntuitionBase->ActiveWindow &&
+                                              (IntuitionBase->ActiveWindow->Flags & WFLG_REPORTMOUSE))))
         _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
 
     /* Update previous absolute position for DELTAMOVE calculations */
