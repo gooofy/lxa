@@ -1,0 +1,40 @@
+the Workbench: w shown
+-- one screen
+1 opened behind: w shown, 1 VP_HIDE DHeight 0
+Workbench to back: 1 shown, w VP_HIDE
+1 to back: w shown, 1 VP_HIDE
+1 to front: 1 shown, w VP_HIDE
+1 closed: w shown
+-- two screens
+1 opened: 1 shown, w VP_HIDE
+2 opened behind: 1 shown, w VP_HIDE, 2 VP_HIDE DHeight 0
+1 to back: w shown, 2 VP_HIDE DHeight 0, 1 VP_HIDE
+Workbench to back: 2 shown, 1 VP_HIDE, w VP_HIDE
+1 to front: 1 shown, 2 VP_HIDE, w VP_HIDE
+2 closed, opened behind: 1 shown, w VP_HIDE, 2 VP_HIDE DHeight 0
+1 closed: w shown, 2 VP_HIDE DHeight 0
+2 to front with ScreenDepth(): 2 shown, w VP_HIDE
+2 closed: w shown
+-- partly covered
+1 with 100 lines at the top: 1 shown, w VP_HIDE
+1 to back: w shown, 1 VP_HIDE
+2 from line 100 on: 2 shown, 1 shown DHeight 97, w VP_HIDE
+1 to front: 1 shown, 2 VP_HIDE, w VP_HIDE
+1 moved down by 50: 1 shown, 2 VP_HIDE, w shown DHeight 47
+1 moved up again: 1 shown, 2 VP_HIDE, w VP_HIDE DHeight 47
+2 closed: 1 shown, w VP_HIDE DHeight 47
+1 with 256 lines, moved down by 1: 1 shown, w VP_HIDE
+1 at 200, 2 opened behind: 1 shown, w shown DHeight 197, 2 VP_HIDE DHeight 0
+1 at 0: 1 shown, w VP_HIDE DHeight 197, 2 VP_HIDE DHeight 0
+1 and Workbench to back: 2 shown, 1 VP_HIDE, w VP_HIDE
+2 with 255 lines: 2 shown, 1 VP_HIDE, w VP_HIDE
+both closed: w shown
+-- how many lines it takes
+hires before the Workbench = 4
+lores before the Workbench = 4
+hires interlaced before the Workbench = 7
+then: 1 shown, w shown DHeight 0
+hires before interlaced = 7
+hires at 100: 2 shown, 1 shown DHeight 187, w shown DHeight 0
+line 20 before line 20 = 24
+all closed: w shown

@@ -16,3 +16,20 @@ native to front: n shown, w hidden VP_HIDE
 card opened behind: n shown, w hidden VP_HIDE, c hidden VP_HIDE DHeight 0
 native closed: w shown, c hidden VP_HIDE DHeight 0
 card closed: w shown
+-- two native screens
+native opened: n shown, w hidden VP_HIDE
+second opened behind: n shown, w hidden VP_HIDE, s shown VP_HIDE DHeight 0
+native to back: w shown, s hidden VP_HIDE DHeight 0, n hidden VP_HIDE
+second to front: s shown, w hidden VP_HIDE, n shown VP_HIDE
+native to front: n shown, s shown VP_HIDE, w hidden VP_HIDE
+second closed, opened again: s shown, n shown VP_HIDE, w hidden VP_HIDE
+second to back: n shown, w hidden VP_HIDE, s shown VP_HIDE
+-- two native screens and the card's
+card opened: c shown, n hidden VP_HIDE, w hidden VP_HIDE, s hidden VP_HIDE
+card closed: n shown, w hidden VP_HIDE, s shown VP_HIDE
+card opened, second opened behind again: c shown, n hidden VP_HIDE, w hidden VP_HIDE, s hidden VP_HIDE DHeight 0
+native to front: n shown, c hidden VP_HIDE, w hidden VP_HIDE, s shown VP_HIDE DHeight 0
+second to front: s shown, n shown VP_HIDE, c hidden VP_HIDE, w hidden VP_HIDE
+card to front and closed: s shown, n shown VP_HIDE, w hidden VP_HIDE
+second closed: n shown, w hidden VP_HIDE
+native closed: w shown

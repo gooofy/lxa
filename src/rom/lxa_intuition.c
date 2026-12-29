@@ -93,7 +93,7 @@ extern VOID graphics_screen_sync_viewport_bitmap(struct Screen *screen);
 #define LXA_WMF_GADGETHELP            0x20000000UL
 /* Screen.Flags: Picasso96's private bit of a hidden RTG screen */
 #define LXA_SCREEN_RTG_HIDDEN         0x2000
-static void _intuition_rtg_show_front(struct IntuitionBase *IntuitionBase, struct Screen *front);
+static void _intuition_update_hidden(struct IntuitionBase *IntuitionBase);
 
 #define LXA_GADTOOLS_CONTEXT_MAGIC    0x47544358UL
 
@@ -6822,9 +6822,7 @@ LONG _intuition_CloseScreen ( register struct IntuitionBase * IntuitionBase __as
     }
     Permit();
     
-    /* the RTG screen behind a closed front screen comes to the front */
-    if (!(screen->ViewPort.Modes & VP_HIDE) && IntuitionBase->FirstScreen)
-        _intuition_rtg_show_front(IntuitionBase, IntuitionBase->FirstScreen);
+    _intuition_update_hidden(IntuitionBase);
 
     /* Update active screen if necessary */
     if (IntuitionBase->ActiveScreen == screen)
@@ -11185,6 +11183,7 @@ VOID _intuition_MoveScreen ( register struct IntuitionBase * IntuitionBase __asm
      * leaves LeftEdge unchanged (no autoscroll/overscan model yet). */
     (void)dx;
     screen->TopEdge += dy;
+    _intuition_update_hidden(IntuitionBase);
     
     /* TODO: Update display hardware/host window if applicable */
 }
@@ -11730,9 +11729,6 @@ struct Screen * _intuition_OpenScreen ( register struct IntuitionBase * Intuitio
             adjModes &= ~SUPERHIRES;
         /* AmigaOS 3.1 screens always have SPRITES set */
         screen->ViewPort.Modes = adjModes | SPRITES;
-        /* a screen opened behind the others is hidden */
-        if (newScreen->Type & SCREENBEHIND)
-            screen->ViewPort.Modes |= VP_HIDE;
     }
     
     /* Allocate and initialize RasInfo for the ViewPort.
@@ -11859,19 +11855,9 @@ struct Screen * _intuition_OpenScreen ( register struct IntuitionBase * Intuitio
     if (screen->BarHBorder == 5)
         screen->Flags |= SCREENHIRES;
     /* a Picasso96 screen: ViewPort.Modes is the low word of the mode ID
-     * with SPRITES; one opened behind is hidden (VP_HIDE, the private
-     * Flags bit 0x2000) and has DHeight 0 until it first comes to the
-     * front (reference: probes rtg/p96screen, rtg/screenorder) */
+     * with SPRITES (reference: probe rtg/p96screen) */
     if (rtg_fmt)
-    {
-        screen->ViewPort.Modes = (UWORD)((g_screen_display_id - 1) & 0xffff) | SPRITES |
-                                 (screen->ViewPort.Modes & VP_HIDE);
-        if (screen->ViewPort.Modes & VP_HIDE)
-        {
-            screen->ViewPort.DHeight = 0;
-            screen->Flags |= LXA_SCREEN_RTG_HIDDEN;
-        }
-    }
+        screen->ViewPort.Modes = (UWORD)((g_screen_display_id - 1) & 0xffff) | SPRITES;
     screen->WBorLeft = 4;
     screen->WBorRight = 4;
     screen->WBorBottom = 2;
@@ -11961,13 +11947,9 @@ struct Screen * _intuition_OpenScreen ( register struct IntuitionBase * Intuitio
         *link = screen;
         Permit();
     }
-    if (!(screen->ViewPort.Modes & VP_HIDE))
-        _intuition_rtg_show_front(IntuitionBase, screen);
-    else if (lxa_rtg_is(&IntuitionBase->FirstScreen->BitMap))
-    {
-        screen->ViewPort.DHeight = 0;       /* a native one, too (probe rtg/nativescreen) */
-        screen->Flags |= LXA_SCREEN_RTG_HIDDEN;
-    }
+    if (newScreen->Type & SCREENBEHIND)
+        screen->ViewPort.DHeight = 0;       /* until it is first shown */
+    _intuition_update_hidden(IntuitionBase);
     /* ... and its ViewPort into Intuition's View (ViewAddress()): newest
      * screen first, the order does not follow depth arrangement (AmigaOS
      * 3.1, probe intuition/viewaddress; Fish EOMS reads ViewPort->ColorMap) */
@@ -13534,33 +13516,44 @@ LONG _intuition_Request ( register struct IntuitionBase * IntuitionBase __asm("a
     return TRUE;
 }
 
-/* An RTG board shows only its front screen: Picasso96 hides every other
- * RTG screen (ViewPort VP_HIDE and the private Screen.Flags bit 0x2000),
- * and native screens too while an RTG screen is in front; a screen opened
- * behind gets its DHeight when it first comes to the front (AmigaOS 3.1
- * `rtg` reference, probes rtg/screenorder, rtg/nativescreen) */
-static void _intuition_rtg_show_front(struct IntuitionBase *IntuitionBase, struct Screen *front)
+/* Which screens are hidden (ViewPort VP_HIDE), after every change of their order
+ * or position (AmigaOS 3.1, probes intuition/screenhide, rtg/screenorder,
+ * rtg/nativescreen):
+ *
+ * - A screen in front takes the display from its top line to the bottom, however
+ *   low it is.  One behind it is shown when more than three lines are left above;
+ *   its ViewPort's DHeight says how many, without these three.
+ * - An RTG board shows only its front screen.  Picasso96 hides all others, and
+ *   native screens too while an RTG screen is in front, and marks what it hides
+ *   with the private Screen.Flags bit 0x2000.
+ *
+ * A hidden screen keeps its DHeight, 0 if it was opened behind the others. */
+static void _intuition_update_hidden(struct IntuitionBase *IntuitionBase)
 {
-    struct Screen *s;
-    BOOL board = front && lxa_rtg_is(&front->BitMap);
+    struct Screen *front, *s;
+    LONG covered = 0x7fffffff;          /* from here on; in half lines, for interlaced screens */
 
-    for (s = IntuitionBase->FirstScreen; s; s = s->NextScreen)
+    Forbid();
+    front = IntuitionBase->FirstScreen;
+    for (s = front; s; s = s->NextScreen)
     {
-        if (!board && !lxa_rtg_is(&s->BitMap) && !(s->Flags & LXA_SCREEN_RTG_HIDDEN))
-            continue;
-        if (s == front)
-        {
-            s->ViewPort.Modes &= ~VP_HIDE;
-            s->Flags &= ~LXA_SCREEN_RTG_HIDDEN;
-            if (!s->ViewPort.DHeight)
-                s->ViewPort.DHeight = s->Height;
-        }
-        else
-        {
-            s->ViewPort.Modes |= VP_HIDE;
+        BOOL rtg = lxa_rtg_is(&s->BitMap);
+        BOOL board = s != front && (rtg || lxa_rtg_is(&front->BitMap));
+        LONG unit = (s->ViewPort.Modes & LACE) ? 1 : 2;
+        LONG left = covered - 6 - s->TopEdge * unit;
+
+        s->Flags &= ~LXA_SCREEN_RTG_HIDDEN;
+        s->ViewPort.Modes &= ~VP_HIDE;
+        if (board)
             s->Flags |= LXA_SCREEN_RTG_HIDDEN;
-        }
+        if (board || left <= 0)
+            s->ViewPort.Modes |= VP_HIDE;
+        else
+            s->ViewPort.DHeight = left / unit < s->Height ? left / unit : s->Height;
+        if (!rtg && s->TopEdge * unit < covered)
+            covered = s->TopEdge * unit;
     }
+    Permit();
 }
 
 VOID _intuition_ScreenToBack ( register struct IntuitionBase * IntuitionBase __asm("a6"),
@@ -13613,7 +13606,7 @@ VOID _intuition_ScreenToBack ( register struct IntuitionBase * IntuitionBase __a
     curr->NextScreen = screen;
     screen->NextScreen = NULL;
     Permit();
-    _intuition_rtg_show_front(IntuitionBase, IntuitionBase->FirstScreen);
+    _intuition_update_hidden(IntuitionBase);
 }
 
 VOID _intuition_ScreenToFront ( register struct IntuitionBase * IntuitionBase __asm("a6"),
@@ -13629,13 +13622,8 @@ VOID _intuition_ScreenToFront ( register struct IntuitionBase * IntuitionBase __
     /* not while the user holds the menu button (probe intuition/screendepth) */
     if (_menu_button_held()) return;
 
-    screen->ViewPort.Modes &= ~VP_HIDE;
-    
     if (screen == IntuitionBase->FirstScreen)  /* Already at front */
-    {
-        _intuition_rtg_show_front(IntuitionBase, screen);
         return;
-    }
 
     /* Find screen in list */
     Forbid();
@@ -13662,7 +13650,7 @@ VOID _intuition_ScreenToFront ( register struct IntuitionBase * IntuitionBase __
     screen->NextScreen = IntuitionBase->FirstScreen;
     IntuitionBase->FirstScreen = screen;
     Permit();
-    _intuition_rtg_show_front(IntuitionBase, screen);
+    _intuition_update_hidden(IntuitionBase);
 }
 
 LONG _intuition_SetDMRequest ( register struct IntuitionBase * IntuitionBase __asm("a6"),
@@ -19094,7 +19082,7 @@ VOID _intuition_ScreenPosition ( register struct IntuitionBase * IntuitionBase _
         /* x1, y1 are deltas */
         screen->TopEdge += y1;
     }
-
+    _intuition_update_hidden(IntuitionBase);
     
     /* TODO: SPOS_MAKEVISIBLE logic */
     /* TODO: Update display */
