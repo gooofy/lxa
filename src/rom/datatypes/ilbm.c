@@ -3,10 +3,10 @@
  *
  * (C) 2026 by G. Bartsch. Licensed under the MIT License.
  *
- * The header, the colours and the texts are read when the object is made,
- * the picture itself (BODY) during the first layout that can show it: with
- * PDTA_Remap (the default) that is one with a screen.  Behaviour from
- * AmigaOS 3.1: probe datatypes/picture.
+ * The file is read when the object is made; one that ends in the picture
+ * itself (BODY) gives none.  The bitmap is made during the first layout that can
+ * show it: with PDTA_Remap (the default) that is one with a screen.  Behaviour
+ * from AmigaOS 3.1: probes datatypes/picture and datatypes/odd.
  */
 #include "picture.h"
 
@@ -18,7 +18,8 @@ const char  classlib_SuperClass[] = "picture.datatype";
 
 struct Ilbm
 {
-    struct IFFHandle *i_Iff;        /* at its BODY; NULL when that is read */
+    UBYTE            *i_Body;       /* as in the file, until the bitmap is made */
+    LONG              i_Size;
     struct Screen    *i_Screen;     /* PDTA_Screen */
     BOOL              i_Remap;      /* PDTA_Remap */
 };
@@ -84,6 +85,7 @@ static BOOL read_header(Object *o, struct Ilbm *d, BOOL named)
     struct StoredProperty *sp;
     struct TagItem tags[6];
     char name[128];
+    struct ContextNode *cn;
     ULONG colours, mode = 0;
     LONG i, n;
 
@@ -92,6 +94,7 @@ static BOOL read_header(Object *o, struct Ilbm *d, BOOL named)
     if (!(sp = prop(iff, ID_BMHD, sizeof(*bmh))))
         return FALSE;
     CopyMem(sp->sp_Data, bmh, sizeof(*bmh));
+    /* 3.1's class takes no more than 8 planes either (probe datatypes/odd) */
     if (bmh->bmh_Compression > cmpByteRun1 || !bmh->bmh_Depth || bmh->bmh_Depth > 8)
         return FALSE;
 
@@ -148,8 +151,10 @@ static BOOL read_header(Object *o, struct Ilbm *d, BOOL named)
             *cregs++ = 0x01010101UL * rgb[2];
         }
     }
-    d->i_Iff = iff;
-    return TRUE;
+    if (!(cn = CurrentChunk(iff)) || cn->cn_Size < 0 || !(d->i_Body = AllocVec(cn->cn_Size + 1, MEMF_PUBLIC)))
+        return FALSE;
+    d->i_Size = cn->cn_Size;
+    return ReadChunkBytes(iff, d->i_Body, d->i_Size) == d->i_Size;
 }
 
 /* one row of a plane from the packed data; FALSE when that has ended */
@@ -191,28 +196,21 @@ static BOOL unpack_row(const UBYTE **from, const UBYTE *end, UBYTE *to, LONG n)
     return TRUE;
 }
 
-/* BODY; what is missing at its end stays in colour 0 */
-static void read_body(Object *o, struct Ilbm *d)
+/* the bitmap; what is missing at the end of BODY stays in colour 0 */
+static void make_bitmap(Object *o, struct Ilbm *d)
 {
     struct BitMapHeader *bmh = (struct BitMapHeader *)picture_attr(o, PDTA_BitMapHeader);
-    struct ContextNode *cn = CurrentChunk(d->i_Iff);
     struct TagItem tags[2];
     struct BitMap *bm = NULL;
-    LONG bytes = ILBM_ROW(bmh->bmh_Width), size = cn ? cn->cn_Size : 0, y;
-    UBYTE *body = NULL, *row = NULL;
-    const UBYTE *p, *end;
+    LONG bytes = ILBM_ROW(bmh->bmh_Width), y;
+    UBYTE *row = AllocVec(bytes, MEMF_PUBLIC);
+    const UBYTE *p = d->i_Body, *end = p + d->i_Size;
     int plane, planes = bmh->bmh_Depth + (bmh->bmh_Masking == mskHasMask ? 1 : 0);
 
-    if (size > 0)
-        body = AllocVec(size, MEMF_PUBLIC);
-    row = AllocVec(bytes, MEMF_PUBLIC);
-    if (body && row)
+    if (row)
         bm = AllocBitMap(bmh->bmh_Width, bmh->bmh_Height, bmh->bmh_Depth, BMF_CLEAR, NULL);
     if (bm)
     {
-        size = ReadChunkBytes(d->i_Iff, body, size);
-        p = body;
-        end = body + (size > 0 ? size : 0);
         for (y = 0; y < bmh->bmh_Height; y++)
             for (plane = 0; plane < planes; plane++)
             {
@@ -232,7 +230,8 @@ static void read_body(Object *o, struct Ilbm *d)
                     CopyMem(row, bm->Planes[plane] + y * bm->BytesPerRow, bytes);
             }
 done:
-        d->i_Iff = NULL;
+        FreeVec(d->i_Body);
+        d->i_Body = NULL;
         tags[0].ti_Tag = PDTA_BitMap;
         tags[0].ti_Data = (ULONG)bm;
         tags[1].ti_Tag = TAG_DONE;
@@ -240,8 +239,6 @@ done:
     }
     if (row)
         FreeVec(row);
-    if (body)
-        FreeVec(body);
 }
 
 ULONG classlib_Dispatcher(register Class *cl __asm("a0"), register Object *o __asm("a2"),
@@ -258,7 +255,7 @@ ULONG classlib_Dispatcher(register Class *cl __asm("a0"), register Object *o __a
             if (!(o = (Object *)CL_DoSuperMethodA(cl, o, msg)))
                 return 0;
             d = INST_DATA(cl, o);
-            d->i_Iff = NULL;
+            d->i_Body = NULL;
             d->i_Screen = NULL;
             d->i_Remap = TRUE;
             note_attrs(d, tags);
@@ -285,10 +282,16 @@ ULONG classlib_Dispatcher(register Class *cl __asm("a0"), register Object *o __a
             struct GadgetInfo *gi = ((struct gpLayout *)msg)->gpl_GInfo;
 
             d = INST_DATA(cl, o);
-            if (d->i_Iff && (!d->i_Remap || d->i_Screen || (gi && gi->gi_Screen)))
-                read_body(o, d);
+            if (d->i_Body && (!d->i_Remap || d->i_Screen || (gi && gi->gi_Screen)))
+                make_bitmap(o, d);
             break;
         }
+
+        case OM_DISPOSE:
+            d = INST_DATA(cl, o);
+            if (d->i_Body)
+                FreeVec(d->i_Body);
+            break;
     }
     return CL_DoSuperMethodA(cl, o, msg);
 }

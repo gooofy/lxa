@@ -113,9 +113,25 @@
  },
  {
   "lib": "picture.datatype",
+  "function": "PDTA_ColorTable2",
+  "kind": "partial",
+  "detail": "partial: always the first pen, 3.1 mixes two for some colours (Phase 253)",
+  "file": "src/rom/datatypes/picture.c",
+  "symbol": "remap"
+ },
+ {
+  "lib": "picture.datatype",
   "function": "DTM_SELECT",
   "kind": "stub",
   "detail": "stub: no part of a picture can be selected (Phase 253)",
+  "file": "src/rom/datatypes/picture.c",
+  "symbol": "classlib_Dispatcher"
+ },
+ {
+  "lib": "picture.datatype",
+  "function": "DTM_PRINT",
+  "kind": "stub",
+  "detail": "stub: no printing (Phase 253)",
   "file": "src/rom/datatypes/picture.c",
   "symbol": "classlib_Dispatcher"
  },

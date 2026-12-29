@@ -124,10 +124,16 @@ static void remap(struct Picture *p, struct Screen *scr)
     ULONG width = p->p_Header.bmh_Width, height = p->p_Header.bmh_Height, i, x, y;
     ULONG depth = GetBitMapAttr(src, BMA_DEPTH), sdepth = GetBitMapAttr(scr->RastPort.BitMap, BMA_DEPTH);
     BOOL planar = (GetBitMapAttr(scr->RastPort.BitMap, BMA_FLAGS) & BMF_STANDARD) != 0;
+    static const ULONG none[3] = { 0, 0, 0 };
+    UBYTE used[TABLE];
     UBYTE *row;
 
+    /* without colours there is nothing to show (probe datatypes/odd) */
+    if (!p->p_NumColors)
+        return;
     if (p->p_ModeID != (ULONG)INVALID_ID && (p->p_ModeID & HAM_KEY))
         LXA_UNIMPLEMENTED("picture.datatype", "DTM_PROCLAYOUT", "partial: HAM pictures are not remapped (Phase 253)");
+    LXA_UNIMPLEMENTED("picture.datatype", "PDTA_ColorTable2", "partial: always the first pen, 3.1 mixes two for some colours (Phase 253)");
 
     if (sdepth > depth || !planar)
         depth = sdepth;
@@ -144,30 +150,47 @@ static void remap(struct Picture *p, struct Screen *scr)
         goto out;
     }
 
-    p->p_ColorMap = cm;
-    for (i = 0; i < p->p_NumColors; i++)
-    {
-        ULONG *c = p->p_CRegs + 3 * i;
-        LONG pen = ObtainBestPenA(cm, c[0], c[1], c[2], NULL);
-
-        if (pen < 0)
-            break;
-        p->p_Allocated[i] = pen;
-        p->p_NumAlloc = i + 1;
-        p->p_Table[i] = pen;
-        /* 3.1 sometimes has a second pen here, which together with the
-         * first one comes closer to the colour; its rule is not known
-         * (roadmap Phase 253) */
-        p->p_Table2[i] = pen;
-        GetRGB32(cm, pen, 1, p->p_GRegs + 3 * i);
-    }
-
     InitRastPort(&from);
     from.BitMap = src;
     InitRastPort(&to);
     to.BitMap = p->p_Dest;
     InitRastPort(&trp);
     trp.BitMap = temp;
+
+    /* only the colours that are in the picture get pens; those are numbered in
+     * p_Allocated and p_GRegs (probe datatypes/odd) */
+    memset(used, 0, sizeof(used));
+    for (y = 0; y < height; y++)
+    {
+        ReadPixelLine8(&from, 0, y, width, row, &trp);
+        for (x = 0; x < width; x++)
+            used[row[x]] = 1;
+    }
+
+    p->p_ColorMap = cm;
+    memset(p->p_Table, 0, TABLE);
+    memset(p->p_Table2, 0, TABLE);
+    for (i = 0; i < p->p_NumColors; i++)
+        CopyMem((APTR)none, p->p_GRegs + 3 * i, sizeof(none));
+    for (i = 0; i < p->p_NumColors; i++)
+    {
+        ULONG *c = p->p_CRegs + 3 * i;
+        LONG pen;
+
+        if (!used[i])
+            continue;
+        pen = ObtainBestPenA(cm, c[0], c[1], c[2], NULL);
+        if (pen < 0)
+            break;
+        p->p_Table[i] = pen;
+        /* 3.1 sometimes has a second pen here, which together with the
+         * first one comes closer to the colour; its rule is not known
+         * (roadmap Phase 253) */
+        p->p_Table2[i] = pen;
+        GetRGB32(cm, pen, 1, p->p_GRegs + 3 * p->p_NumAlloc);
+        p->p_Allocated[p->p_NumAlloc++] = pen;
+    }
+
     for (y = 0; y < height; y++)
     {
         ReadPixelLine8(&from, 0, y, width, row, &trp);
@@ -205,10 +228,11 @@ static void notify(Class *cl, Object *o, struct GadgetInfo *gi, struct TagItem *
     CL_DoSuperMethodA(cl, o, (Msg)&msg);
 }
 
-/* the bitmap that is shown */
+/* the bitmap that is shown, and PDTA_BitMap: none until it is remapped, if it is
+ * to be (probe datatypes/odd) */
 static struct BitMap *shown(struct Picture *p)
 {
-    return p->p_Dest ? p->p_Dest : p->p_Source;
+    return p->p_Remap ? p->p_Dest : p->p_Source;
 }
 
 /* DTM_PROCLAYOUT and DTM_ASYNCLAYOUT; the latter tells the application */
@@ -590,6 +614,10 @@ ULONG classlib_Dispatcher(register Class *cl __asm("a0"), register Object *o __a
         case DTM_SELECT:
         case DTM_CLEARSELECTED:
             LXA_UNIMPLEMENTED("picture.datatype", "DTM_SELECT", "stub: no part of a picture can be selected (Phase 253)");
+            return 0;
+
+        case DTM_PRINT:
+            LXA_UNIMPLEMENTED("picture.datatype", "DTM_PRINT", "stub: no printing (Phase 253)");
             return 0;
     }
     return CL_DoSuperMethodA(cl, o, msg);
