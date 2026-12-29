@@ -1,0 +1,32 @@
+-- close gadget
+  a read that waits: 0, nothing
+  the next read: waits; with Return 1, 0x0a
+  before a read: something to read
+  a read afterwards: 0, nothing
+  then: nothing to read
+  aa and then the end, a read waits: 2, a*2
+  the next read: 0, nothing
+  a, end, b, Return: first read: 3, a b 0x0a
+  second: 0, nothing
+  a, Return, end, end: first read: 2, a 0x0a
+  second: 0, nothing
+  raw mode, before a read: 0x9b 1*2 ; 0 ; 0 ; 3 2 7 6 8 ; 0 ; 0 ;
+  in cooked mode again: nothing to read
+-- Ctrl-\
+  a read that waits: 0, nothing
+  the next read: waits; with Return 1, 0x0a
+  before a read: something to read
+  a read afterwards: 0, nothing
+  then: nothing to read
+  aa and then the end, a read waits: 2, a*2
+  the next read: 0, nothing
+  a, end, b, Return: first read: 3, a b 0x0a
+  second: 0, nothing
+  a, Return, end, end: first read: 2, a 0x0a
+  second: 0, nothing
+  raw mode, before a read: 0x1c
+  in cooked mode again: nothing to read
+-- the message of a window of one's own
+  Class = 0x00000200
+  Code = 0x00000000
+  Qualifier = 0x00008000

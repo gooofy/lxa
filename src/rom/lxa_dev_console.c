@@ -99,6 +99,8 @@ struct LxaConUnit {
     UWORD  input_tail;           /* Read position */
     UWORD  input_released;       /* up to here the CON: handler gives it out: in cooked
                                   * mode the line being edited is not (probe dos/conrepeat) */
+    BOOL   input_ended;          /* close gadget or Ctrl-\ in cooked mode: one read of the CON:
+                                  * handler gets 0 bytes after all that was typed (probe dos/conend) */
     BOOL   handler;              /* a CON: window: 3.1's handler always has a read waiting */
     UBYTE  mapped[255];          /* what the keymap gives for a key: a string's length is a byte
                                   * (probe intuition/keystrings) */
@@ -758,6 +760,13 @@ static char input_buf_get(struct LxaConUnit *unit)
     return c;
 }
 
+/* the end of the input: the line being edited goes out, then nothing, once */
+static void input_buf_end(struct LxaConUnit *unit)
+{
+    unit->input_released = unit->input_head;
+    unit->input_ended = TRUE;
+}
+
 static void input_buf_clear(struct LxaConUnit *unit)
 {
     if (!unit) {
@@ -802,11 +811,18 @@ LONG _console_SetMode(struct IOStdReq *iostd, LONG mode)
 
 /* The CON: handler's reads get what is released; a program's own read on the
  * unit of a cooked window gets whatever is there. */
-static BOOL console_input_ready(struct LxaConUnit *unit, struct IOStdReq *iostd)
+static BOOL console_input_there(struct LxaConUnit *unit, struct IOStdReq *iostd)
 {
     if (iostd->io_Offset == LXA_CON_HANDLER_READ)
         return unit->input_released != unit->input_tail;
     return !input_buf_empty(unit);
+}
+
+/* is there an answer for this read?  The end of the input is one, too */
+static BOOL console_input_ready(struct LxaConUnit *unit, struct IOStdReq *iostd)
+{
+    return console_input_there(unit, iostd) ||
+           (unit->input_ended && iostd->io_Offset == LXA_CON_HANDLER_READ);
 }
 
 static LONG console_consume_input(struct LxaConUnit *unit, struct IOStdReq *iostd)
@@ -817,7 +833,11 @@ static LONG console_consume_input(struct LxaConUnit *unit, struct IOStdReq *iost
 
     if (!data)
         return 0;
-    while (count < len && console_input_ready(unit, iostd)) {
+    if (!console_input_there(unit, iostd)) {
+        unit->input_ended = FALSE;
+        return 0;
+    }
+    while (count < len && console_input_there(unit, iostd)) {
         char c = input_buf_get(unit);
         data[count++] = c;
 
@@ -1678,14 +1698,19 @@ static BOOL console_handle_raw_event_message(struct LxaConUnit *unit,
             return TRUE;
 
         case IDCMP_CLOSEWINDOW:
-            if (!console_raw_event_enabled(unit, IECLASS_CLOSEWINDOW)) {
+            if (unit->handler && unit->line_mode) {
+                input_buf_end(unit);
+                return TRUE;
+            }
+            /* a CON: or RAW: window in raw mode has asked for it */
+            if (!unit->handler && !console_raw_event_enabled(unit, IECLASS_CLOSEWINDOW)) {
                 return FALSE;
             }
             event_class = IECLASS_CLOSEWINDOW;
             seconds = imsg->Seconds;
             micros = imsg->Micros;
             console_emit_raw_event_report(unit, event_class, event_subclass,
-                                          0, 0, 0, 0, seconds, micros);
+                                          0, imsg->Qualifier, 0, 0, seconds, micros);
             return TRUE;
 
         case IDCMP_NEWSIZE:
@@ -1931,6 +1956,8 @@ static void console_process_input(struct LxaConUnit *unit)
                                     console_process_char(unit, ' ');
                                     console_process_char(unit, '\b');
                                 }
+                            } else if (c == 0x1c && unit->line_mode) {
+                                input_buf_end(unit);        /* Ctrl-\ */
                             } else {
                                 /* Add character to buffer */
                                 input_buf_put(unit, c);
@@ -3773,7 +3800,7 @@ BOOL _console_InputWaiting(struct IOStdReq *iostd)
     console_attempt_layer(unit);
     if (unit->cu.cu_Window) {
         console_process_input(unit);
-        waiting = unit->input_released != unit->input_tail;
+        waiting = unit->input_released != unit->input_tail || unit->input_ended;
     }
     console_end_command(unit);
     return waiting;

@@ -1889,7 +1889,7 @@ static UWORD _find_menu_commkey(struct Menu *strip, char key);
 static void _menu_check_item(struct MenuItem *chain, struct MenuItem *item, BOOL mark_toggled);
 static void _menu_sync_drawn_flags(void);
 static void _menu_clear_session_flags(struct Menu *strip);
-static void _handle_sys_gadget_verify(struct Window *window, struct Gadget *gadget);
+static void _handle_sys_gadget_verify(struct Window *window, struct Gadget *gadget, UWORD qualifier);
 static void _compute_idcmp_mouse_coords(struct Window *window, ULONG class,
                                          WORD absX, WORD absY,
                                          WORD *outX, WORD *outY);
@@ -5954,7 +5954,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                         }
                         if (gad->GadgetType & GTYP_SYSGADGET)
                         {
-                            _handle_sys_gadget_verify(activeWin, gad);
+                            _handle_sys_gadget_verify(activeWin, gad, qualifier);
                         }
                         else if (gad->Activation & GACT_RELVERIFY)
                         {
@@ -7934,7 +7934,7 @@ static BOOL _window_is_covered(struct Window *window)
  * Handle system gadget action when mouse is released inside the gadget
  * This is called after RELVERIFY confirms the click
  */
-static void _handle_sys_gadget_verify(struct Window *window, struct Gadget *gadget)
+static void _handle_sys_gadget_verify(struct Window *window, struct Gadget *gadget, UWORD qualifier)
 {
     UWORD sysType;
     
@@ -7954,7 +7954,7 @@ static void _handle_sys_gadget_verify(struct Window *window, struct Gadget *gadg
         case GTYP_CLOSE:
             /* Fire IDCMP_CLOSEWINDOW message */
             DPRINTF(LOG_DEBUG, "_intuition: Close gadget clicked - posting IDCMP_CLOSEWINDOW\n");
-            _post_idcmp_message(window, IDCMP_CLOSEWINDOW, 0, 0, window, 
+            _post_idcmp_message(window, IDCMP_CLOSEWINDOW, 0, qualifier, window, 
                                window->MouseX, window->MouseY);
             break;
         
