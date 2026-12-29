@@ -474,7 +474,9 @@ struct KeyMap * _keymap_AskKeyMapDefault ( register struct KeymapBase *KeymapBas
     return KeymapBase->DefaultKeymap;
 }
 
-WORD _keymap_MapRawKey ( register struct KeymapBase  *KeymapBase __asm("a6"),
+/* LONG: console.device's RawKeyConvert() hands on all of d0 (probe
+ * keymap/highcodes) */
+LONG _keymap_MapRawKey ( register struct KeymapBase  *KeymapBase __asm("a6"),
                          register struct InputEvent  *event      __asm("a0"),
                          register STRPTR              buffer     __asm("a1"),
                          register LONG                length     __asm("d1"),
