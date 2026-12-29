@@ -91,6 +91,14 @@ class Compare(unittest.TestCase):
             self.assertIn("ignore_tick", result(compared("a", None))["error"])
             self.assertIn("ignore_tick", result(compared(None, "a"))["error"])
 
+    def test_a_command_key_is_a_byte_with_or_without_a_sign(self):
+        def menus(key):
+            t = tree("lxa")
+            t["screens"][0]["windows"][0]["menus"] = [{"title": "M", "items": [{"text": "I", "command": key}]}]
+            return t
+        self.assertEqual(compare.diff_trees(menus(163), menus(-93)), [])
+        self.assertEqual(len(compare.diff_trees(menus(163), menus(-92))), 1)
+
     def test_a_snapshot_may_compare_colours_instead_of_pens(self):
         """The same picture made of other pens is equal; one other colour is not."""
         black, white, red, blue = (0, 0, 0), (255, 255, 255), (255, 0, 0), (0, 0, 255)

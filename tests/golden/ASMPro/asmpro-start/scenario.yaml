@@ -1,0 +1,16 @@
+# Asm-Pro: the choice of a screen mode (reqtools.library), then its own window for
+# the workspace: a slider whose longest level would reach into the next gadget, MX
+# gadgets with underlined letters, a disabled string gadget 13 high (Task S12i).
+name: asmpro-start
+app: {manifest: ASMPro, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "Please select prefered screenmode", timeout: 30000}
+  - frames: 100
+  - click: {xy: [120, 83]}                  # PAL:640 x 256
+  - frames: 50
+  - snapshot: {name: chosen, window: "Please select prefered screenmode"}
+  - click: {gadget_id: 7}                   # Ok
+  - frames: 300
+  - snapshot: {name: workspace, hide: [{xy: [716, 108], size: [64, 15], why: "free chip memory"}]}
+  - quit

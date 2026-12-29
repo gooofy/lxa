@@ -1,0 +1,29 @@
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Select a Screen Mode....","x":30,"y":7}
+{"text":"Width:","x":19,"y":112}
+{"text":"Height:","x":11,"y":127}
+{"text":"Cancel","x":211,"y":143}
+{"text":" ","x":29,"y":143}
+{"text":"Ok","x":37,"y":143}
+{"text":"256","x":81,"y":127}
+{"text":"Default","x":176,"y":127}
+{"text":"Default","x":176,"y":112}
+{"text":"640","x":81,"y":112}
+{"text":"PAL:640 x 256","x":13,"y":97}
+{"text":"640","x":81,"y":112}
+{"text":"256","x":81,"y":127}
+{"text":"PAL:1280 x 256","x":13,"y":97}
+{"text":"1280","x":81,"y":112}
+{"text":"256","x":81,"y":127}
+{"text":"PAL:1280 x 256","x":13,"y":22}
+{"text":"PAL:1280 x 512-Interlaced","x":13,"y":31}
+{"text":"PAL:320 x 128","x":13,"y":40}
+{"text":"PAL:320 x 256","x":13,"y":49}
+{"text":"PAL:320 x 512-Interlaced","x":13,"y":58}
+{"text":"PAL:640 x 256","x":13,"y":67}
+{"text":"PAL:640 x 512-Interlaced","x":13,"y":76}
+{"text":"PAL:320 x 512-Interlaced","x":13,"y":58}
+{"text":"PAL:320 x 512-Interlaced","x":13,"y":58}
+{"text":"PAL:320 x 512-Interlaced","x":13,"y":97}
+{"text":"640","x":81,"y":112}
+{"text":"512","x":81,"y":127}

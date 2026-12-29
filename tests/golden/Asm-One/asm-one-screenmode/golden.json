@@ -1,0 +1,34 @@
+{
+ "app": "Asm-One",
+ "disabled": null,
+ "lxa_version": "0.15.0",
+ "note": "Task S12i",
+ "promoted": "2026-12-29",
+ "ref_sha256": "d47d4921daae24967dc7621ce9da9d74980cfb688096dcc6422acfcdec99a5c1",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": true,
+ "scenario": "asm-one-screenmode",
+ "snapshots": {
+  "chosen": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "opened": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "width": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  }
+ }
+}

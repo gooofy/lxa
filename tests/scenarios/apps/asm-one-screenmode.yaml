@@ -1,0 +1,16 @@
+# ASM-One's choice of a screen mode is a window of reqtools.library, whose
+# buttons and frames are images of a class of its own (Task S12i).
+name: asm-one-screenmode
+app: {manifest: Asm-One, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "Select a Screen Mode", timeout: 30000}
+  - frames: 100
+  - snapshot: {name: opened, window: "Select a Screen Mode"}
+  - click: {xy: [120, 74]}                  # PAL:320 x 512-Interlaced
+  - frames: 50
+  - snapshot: {name: chosen, window: "Select a Screen Mode"}
+  - click: {xy: [181, 128]}                 # Width, Default: off
+  - frames: 50
+  - snapshot: {name: width, window: "Select a Screen Mode"}
+  - quit

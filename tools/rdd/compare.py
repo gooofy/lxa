@@ -79,7 +79,9 @@ def diff_items(d, where, a_items, b_items, depth=0):
         d.add("item", where, "count", len(a_items), len(b_items))
     for i, (ia, ib) in enumerate(zip(a_items, b_items)):
         w = "%s/%s" % (where, ib.get("text") or "#%d" % i)
-        d.fields("item", w, ia, ib, ITEM_FIELDS)
+        # a BYTE: lxa prints a key above 127 without a sign, the reference with one
+        d.fields("item", w, *(dict(x, command=x["command"] & 0xff) if isinstance(x.get("command"), int) else x
+                              for x in (ia, ib)), ITEM_FIELDS)
         if depth == 0:
             diff_items(d, w, ia.get("sub", []), ib.get("sub", []), 1)
 

@@ -1,0 +1,48 @@
+{
+ "app": "GFABasic",
+ "disabled": null,
+ "lxa_version": "0.15.0",
+ "note": "Task S12i: the console's cursor appears when the window becomes inactive",
+ "promoted": "2026-12-29",
+ "ref_sha256": "596e10b2a086b431cac41ef31e71dd946bf5c8e79812190c5724b5d41a61690a",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": true,
+ "scenario": "gfabasic-load",
+ "snapshots": {
+  "arrow": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 24,
+   "pixel_phase": 283,
+   "stdout_known_diff": null
+  },
+  "cancelled": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 24,
+   "pixel_phase": 283,
+   "stdout_known_diff": null
+  },
+  "chosen": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 24,
+   "pixel_phase": 283,
+   "stdout_known_diff": null
+  },
+  "loaded": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "parent": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 24,
+   "pixel_phase": 283,
+   "stdout_known_diff": null
+  }
+ }
+}

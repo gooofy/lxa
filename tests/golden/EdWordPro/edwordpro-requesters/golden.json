@@ -1,0 +1,41 @@
+{
+ "app": "EdWordPro",
+ "disabled": null,
+ "lxa_version": "0.15.0",
+ "note": "Task S12i",
+ "promoted": "2026-12-29",
+ "ref_sha256": "736643697704352a48f89743e6bb2c22cc24b6770d2a5f0b186201c6f48a8dfc",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": true,
+ "scenario": "edwordpro-requesters",
+ "snapshots": {
+  "find": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "found": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "line": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "message": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  }
+ }
+}

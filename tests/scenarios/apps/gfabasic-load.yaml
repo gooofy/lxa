@@ -1,0 +1,34 @@
+# GFA-BASIC's file requester is a plain Request() in a window: its list, its arrows,
+# Parent and the buttons are gadgets of the requester (Task S12i).
+name: gfabasic-load
+app: {manifest: GFABasic, writable: true}
+steps:
+  - launch
+  - frames: 300
+  - menu: "GFA-BASIC 3.041/  Load"
+  - frames: 200
+  - click: {xy: [240, 120]}                 # BASICPAINT.GFA
+  - frames: 50
+  - snapshot: &load
+      name: chosen
+      hide: &hide
+        - {xy: [576, 11], size: [64, 16], why: "clock and line number"}
+        - {xy: [436, 66], size: [42, 100], why: "the machine's drives"}
+        - {xy: [164, 84], size: [18, 82], why: "knob: FS-UAE hides its .uaem files, lxa lists those that have lost their file"}
+  - click: {xy: [173, 173]}                 # arrow down
+  - frames: 50
+  - snapshot: {name: arrow, hide: *hide}
+  - click: {xy: [218, 59]}                  # Parent
+  - frames: 150
+  - snapshot: {name: parent, hide: *hide}
+  - click: {xy: [360, 189]}                 # Cancel
+  - frames: 100
+  - snapshot: {name: cancelled, hide: *hide}
+  - menu: "GFA-BASIC 3.041/  Load"
+  - frames: 200
+  - click: {xy: [240, 131]}                 # CHROME.GFA
+  - frames: 50
+  - click: {xy: [247, 189]}                 # Load
+  - frames: 200
+  - snapshot: {name: loaded, hide: *hide}
+  - quit

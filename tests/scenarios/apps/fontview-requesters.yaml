@@ -1,0 +1,17 @@
+# FontView: a message and the choice of a font by reqtools.library; the message is a
+# text of a GENERIC_KIND gadget over the frame of a TEXT_KIND gadget (Task S12i).
+name: fontview-requesters
+app: {manifest: FontView, writable: true}
+fonts: wb31
+steps:
+  - launch
+  - wait_window: {title: "FontView", timeout: 30000}
+  - frames: 150
+  - snapshot: {name: message, window: "Unregistered"}
+  - click: {xy: [320, 159]}                 # Continue
+  - frames: 150
+  - snapshot: {name: main, window: "FontView"}
+  - click: {xy: [59, 45]}                   # choose a font
+  - frames: 250
+  - snapshot: {name: font, window: "Select A Font"}
+  - quit

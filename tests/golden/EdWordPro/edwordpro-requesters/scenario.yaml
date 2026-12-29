@@ -1,0 +1,26 @@
+# EdWord Pro: its message (reqtools.library; it is always the 1st of January here),
+# its windows for a line number and a text to find, used with the keyboard
+# (Task S12i).
+name: edwordpro-requesters
+app: {manifest: EdWordPro, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "EdWord Pro V6.0", timeout: 30000}
+  - frames: 100
+  - snapshot: {name: message, hide: [{xy: [432, 245], size: [32, 11], why: "clock"}]}
+  - click: {xy: [317, 156]}                 # OKAY
+  - frames: 100
+  - type: "one two three\nfour two six\n"
+  - frames: 50
+  - menu: " Search/Jump To Line..."
+  - frames: 100
+  - snapshot: {name: line, ignore_tick: "a tick may be on its way", hide: [{xy: [396, 245], size: [68, 11], why: "clock"}]}
+  - type: "1\n"
+  - frames: 100
+  - menu: " Search/Find..."
+  - frames: 100
+  - snapshot: {name: find, ignore_tick: "a tick may be on its way", hide: [{xy: [396, 245], size: [68, 11], why: "clock"}]}
+  - type: "two\n"
+  - frames: 100
+  - snapshot: {name: found, ignore_tick: "a tick may be on its way", hide: [{xy: [396, 245], size: [68, 11], why: "clock"}]}
+  - quit

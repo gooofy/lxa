@@ -1,0 +1,34 @@
+{
+ "app": "FontView",
+ "disabled": null,
+ "lxa_version": "0.15.0",
+ "note": "Task S12i: the outline fonts are missing in the list, so the knob is longer",
+ "promoted": "2026-12-29",
+ "ref_sha256": "12d55175d83f1fa9e2cddeeb3833a73541564c9dbbbfd2058bf2c644c07e083e",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": true,
+ "scenario": "fontview-requesters",
+ "snapshots": {
+  "font": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 100,
+   "pixel_phase": 285,
+   "stdout_known_diff": null
+  },
+  "main": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "message": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  }
+ }
+}
