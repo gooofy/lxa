@@ -124,11 +124,13 @@ class XwaylandTest(X11Test, clip.NiriBase):
 
 
 class XEvent(ctypes.Union):
-    """of CreateNotify, DestroyNotify and MapNotify what all three have"""
+    """of CreateNotify, DestroyNotify and MapNotify what all three have, and the
+    size, which only the first has"""
 
     class Window(ctypes.Structure):
         _fields_ = [("type", ctypes.c_int), ("serial", ctypes.c_ulong), ("sent", ctypes.c_int),
-                    ("display", ctypes.c_void_p), ("parent", ctypes.c_ulong), ("window", ctypes.c_ulong)]
+                    ("display", ctypes.c_void_p), ("parent", ctypes.c_ulong), ("window", ctypes.c_ulong),
+                    ("x", ctypes.c_int), ("y", ctypes.c_int), ("width", ctypes.c_int), ("height", ctypes.c_int)]
     _fields_ = [("window", Window), ("room", ctypes.c_long * 24)]
 
 
@@ -137,7 +139,8 @@ class XEvent(ctypes.Union):
 class NewWindowTest(clip.Base):
     """SDL makes a window a second time for a renderer that uses OpenGL.  The
     first one must never be seen: it flickers, and who has found it by its title
-    has a window that is gone."""
+    has a window that is gone.  Where SDL makes only one (no OpenGL,
+    SDL_FRAMEBUFFER_ACCELERATION=0), there is nothing to test."""
 
     start, lines_to = Stopped.start, Stopped.lines_to
 
@@ -151,15 +154,26 @@ class NewWindowTest(clip.Base):
         x.XSelectInput(display, ctypes.c_ulong(x.XDefaultRootWindow(display)), ctypes.c_long(1 << 19))    # SubstructureNotify
         x.XSync(display, 0)
         self.start(*options, deed=deed)
-        x.XSync(display, 0)
-        shown, event = [], XEvent()
-        while x.XPending(display):
+        made, shown, gone, event = [], [], [], XEvent()
+        end = time.monotonic() + 20
+        while time.monotonic() < end:
+            if not x.XPending(display):
+                time.sleep(0.01)
+                continue
             x.XNextEvent(display, ctypes.byref(event))
-            if event.window.type == 19:             # MapNotify
-                shown.append(event.window.window)
-            elif event.window.type == 17:           # DestroyNotify
-                self.assertNotIn(event.window.window, shown, "a window was shown and went away")
+            window = event.window
+            if window.type == 16 and window.width > 100:    # CreateNotify; SDL tries OpenGL with a small one
+                made.append(window.window)
+            elif window.type == 17:                         # DestroyNotify
+                self.assertNotIn(window.window, shown, "a window was shown and went away")
+                gone.append(window.window)
+            elif window.type == 19:                         # MapNotify
+                if not shown:
+                    end = time.monotonic() + 1              # for another one
+                shown.append(window.window)
         self.assertEqual(len(shown), 1)
+        if not set(made) & set(gone):
+            self.skipTest("SDL makes a window only once here: no OpenGL renderer")
 
     def test_window(self):
         self.shown_once("--rootless", deed="moving")
