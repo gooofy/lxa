@@ -8,7 +8,8 @@ Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 - **The end of lxa**: a plain task that a device or library has left behind, and that nothing can wake any more, no longer keeps lxa running after the program has ended. Programs started with `Run` and other processes do, as before.
 - **Crashes**: after a crash lxa no longer ends while a program waits for a CIA timer's interrupt or for its input handler.
 - **Break** and **ChangeTaskPri** find the process with the number given, and say what 3.1's say (`tests/shell_parity/break`).
-- **Picasso96API.library** and **cybergraphics.library** beside a program no longer replace lxa's own, which hung with `--rtg`.
+- **System libraries beside a program** (`libs` drawer) no longer replace lxa's own: Blitz Basic 2 and KickPascal 2 bring 1.3's diskfont.library, and Picasso96's own hung with `--rtg`. Libraries by others, such as reqtools.library, still come from the program first.
+- **C:Stack** says and does what the shell's `Stack` does; without an argument it printed nonsense.
 - **Requesters**: the gadgets of a plain `Request()` work: buttons, strings, sliders and gadget classes, with their help (probes `intuition/req*`). In GFA-BASIC a file can be chosen with the mouse now (golden `GFABasic/gfabasic-load`). A requester that does not fit is clipped to its window, as on 3.1.
 - **GadTools**: Intuition draws the gadgets and GadTools their texts, levels and lines, as on 3.1, so a program's own text over them stays: the messages of reqtools.library have their text (probe `gadtools/generictext`). Underlined letters of MX gadgets, string gadgets higher than their font and the places of slider levels are 3.1's (probes `gadtools/underscore`, `strbox`, `levelarea`). ASM-One, Asm-Pro and FontView show 3.1's requesters.
 - **Sliders**: a click beside the knob moves it exactly as far as on 3.1 (probe `intuition/proppage`).

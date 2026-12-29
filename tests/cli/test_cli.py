@@ -898,6 +898,25 @@ class CliTest(unittest.TestCase):
             self.fails(125, b"--stack", "--stack", bad, "clitool", "stack", "1")
         self.fails(125, b"--stack", "--stack")
 
+    def test_the_command_stack(self):
+        """The file does what the shell's own Stack does, which is compared with
+        3.1's in tests/shell_parity (paths, badargs)."""
+        self.check((0, b"Current stack size is 32768 bytes\n", b""), "C:Stack")
+        for command in (b"Stack", b"C:Stack"):
+            with self.subTest(command=command):
+                self.file("script", b"""FailAt 21
+Stack 8000
+CMD
+CMD 100
+Echo "$RC"
+CMD x
+Echo "$RC $Result2"
+CMD 40000
+Stack
+""".replace(b"CMD", command))
+                self.check((0, b"Current stack size is 8000 bytes\nRequested size too small\n10\nbad number\n10 115\n"
+                            b"Current stack size is 40000 bytes\n", b""), "C:Execute", "script")
+
     def test_the_assigns_of_the_startup_sequence(self):
         """3.1 makes these at boot, so no program is asked to insert them."""
         for name in ("LOCALE:", "KEYMAPS:", "PRINTERS:", "HELP:"):
@@ -1006,15 +1025,27 @@ class CliTest(unittest.TestCase):
             shutil.copy(os.path.join(BUILD, "target", "sys", "Devs", name), devs)
             self.check((0, b"", b""), *config, "clitool", "device", name, "5")
 
-    def test_the_graphics_board_libraries_a_program_brings(self):
-        """Picasso96's own drives a board; lxa's draws on the host."""
+    def test_the_libraries_a_program_brings(self):
+        """lxa's own come before those in a program's drawer libs, which many a
+        bootable disk had; any other library is the program's to choose."""
         self.tool("app/clitool")
-        for name in ("Picasso96API.library", "cybergraphics.library"):
-            self.file(name, b"no library", self.dir + "/app/libs")
-            self.check((0, b"", b""), "--rtg", "app/clitool", "library", name, "5")
-        # any other one is the program's to choose
-        self.file("asl.library", b"no library", self.dir + "/app/libs")
-        self.check((5, b"", b""), "app/clitool", "library", "asl.library", "5")
+        libs = self.dir + "/app/libs"
+        own = os.path.join(BUILD, "target", "sys", "Libs")
+        names = [os.path.relpath(os.path.join(d, name), own) for d, _, files in os.walk(own) for name in files]
+        self.assertIn("gadgets/colorwheel.gadget", names)
+        for name in names:
+            self.file(name, b"no library", libs)
+            with self.subTest(library=name):
+                self.check((0, b"", b""), "--rtg", "app/clitool", "library", name, "5")
+                self.check((0, b"", b""), "--rtg", "app/clitool", "library", "LIBS:" + name, "5")
+        # in the drawer it may be spelled in another way
+        os.rename(libs + "/asl.library", libs + "/Asl.Library")
+        self.check((0, b"", b""), "app/clitool", "library", "asl.library", "5")
+        # LIBS: has this one, too, but it is not lxa's own
+        name = "powerpacker.library"
+        top = self.outside_of("libs/" + name)
+        shutil.copy(os.path.join(ROOT, "share", "lxa", "System", "Libs", name), libs)
+        self.check((0, b"", b""), *self.own_config(LIBS=top + "/libs"), "app/clitool", "library", name, "5")
 
     def test_a_task_that_waits_for_ever(self):
         """It does not keep lxa running once the program has ended."""

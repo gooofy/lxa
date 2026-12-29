@@ -450,9 +450,6 @@ void lxa_cli_no_library(const char *name)
     sprintf(s_missing + len, "%s%s", len ? ", " : "", name);
 }
 
-/* every source of lxa's devices has it (_g_*_Copyright) */
-static const char s_lxas[] = "by G. Bartsch. Licensed under the MIT License";
-
 static bool is_lxas(uint32_t seglist)
 {
     int guard = 0;
@@ -462,7 +459,7 @@ static bool is_lxas(uint32_t seglist)
         uint32_t size = m68k_read_memory_32(seg - 4);
         const void *data = size > 8 ? lxa_ram_ptr(seg + 4, size - 8) : NULL;
 
-        if (data && memmem(data, size - 8, s_lxas, sizeof(s_lxas) - 1))
+        if (data && vfs_is_lxas(data, size - 8))
             return true;
     }
     return false;

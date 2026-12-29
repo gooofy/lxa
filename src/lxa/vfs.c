@@ -127,14 +127,6 @@ struct assign_entry_s {
 
 static assign_entry_t *g_assigns = NULL;
 
-/* The libraries of the graphics board: lxa's draw on the host, those that a
- * program may bring drive a real board. */
-static bool is_board_library(const char *assign, const char *name)
-{
-    return !strcasecmp(assign, "LIBS") &&
-           (!strcasecmp(name, "Picasso96API.library") || !strcasecmp(name, "cybergraphics.library"));
-}
-
 /* Forward declaration for find_assign (used by vfs_resolve_path) */
 static assign_entry_t *find_assign(const char *name);
 
@@ -884,6 +876,38 @@ static const char *volume_of_assign(const assign_entry_t *assign, const char *di
     return strcasecmp(assign->name, "SYS") ? root_of_volume(dir) : dir;
 }
 
+/* every source of lxa's libraries and devices has it */
+bool vfs_is_lxas(const void *code, size_t size)
+{
+    static const char line[] = "by G. Bartsch. Licensed under the MIT License";
+
+    return memmem(code, size, line, sizeof(line) - 1) != NULL;
+}
+
+/* Do the drawers of LIBS: behind the program's have a library of lxa's own of
+ * this name?  Then a program that brings another one gets lxa's: 3.1 knows no
+ * drawers of programs, and many disks could be booted and have 1.3's. */
+static bool is_own_library(const assign_path_t *behind, const char *name)
+{
+    char path[PATH_MAX];
+    struct stat st;
+    char *code;
+    FILE *f;
+    bool own = false;
+
+    while (behind && (behind->of_program || !resolve_path_from_root(behind->linux_path, behind->linux_path, name, path,
+                                                                    sizeof(path), true, 0) ||
+                      stat(path, &st) != 0))
+        behind = behind->next;
+    if (!behind || !S_ISREG(st.st_mode) || !(f = fopen(path, "rb")))
+        return false;
+    if ((code = malloc(st.st_size + 1)))
+        own = vfs_is_lxas(code, fread(code, 1, st.st_size, f));
+    free(code);
+    fclose(f);
+    return own;
+}
+
 static bool resolve(const char *amiga_path, char *linux_path, size_t maxlen, bool follow, int depth)
 {
     /* Phase 235: LXA_OVERRIDE - LIBS:<name>.library from the user's WB 3.1 */
@@ -927,13 +951,14 @@ static bool resolve(const char *amiga_path, char *linux_path, size_t maxlen, boo
             
             /* For multi-assigns, try each path */
             for (assign_path_t *ap = assign->paths; ap; ap = ap->next) {
-                if (ap->of_program && is_board_library(drive_name, p))
-                    continue;
                 char candidate[PATH_MAX];
                 if (resolve_path_from_root(ap->linux_path, volume_of_assign(assign, ap->linux_path), p,
                                            candidate, sizeof(candidate), follow, depth)) {
                     struct stat st;
                     if (stat(candidate, &st) == 0) {
+                        if (ap->of_program && S_ISREG(st.st_mode) && !strcasecmp(drive_name, "LIBS") &&
+                            is_own_library(ap->next, p))
+                            continue;
                         /* File exists in this assign path */
                         strncpy(linux_path, candidate, maxlen);
                         linux_path[maxlen - 1] = '\0';
@@ -2127,7 +2152,7 @@ bool vfs_assign_add_path(const char *name, const char *linux_path)
 }
 
 /* Prepend a drawer of the program to an existing assign (so it's searched
- * first, but for the libraries of the graphics board) */
+ * first, but for lxa's own libraries) */
 bool vfs_assign_prepend_path(const char *name, const char *linux_path)
 {
     DPRINTF(LOG_DEBUG, "vfs: vfs_assign_prepend_path(%s, %s)\n", name, linux_path);

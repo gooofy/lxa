@@ -219,6 +219,9 @@ static struct InitTable classlib_InitTab =
 
 extern APTR classlib_EndResident;
 
+/* by this lxa knows its own (vfs_is_lxas()) */
+const char __aligned classlib_Copyright[] = "(C)opyright 2026 by G. Bartsch. Licensed under the MIT License.";
+
 struct Resident __aligned classlib_RomTag =
 {
     RTC_MATCHWORD,

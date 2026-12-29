@@ -86,6 +86,9 @@ bool vfs_is_device_name(const char *name);
  * whatever LIBS: (or DEVS:) is; false: it is none of them. */
 bool vfs_own_library(const char *name, char *drawer, size_t maxlen);
 
+/* Is this the code of a library or device that lxa has made? */
+bool vfs_is_lxas(const void *code, size_t size);
+
 /* Get the lxa home directory path (~/.lxa) */
 const char *vfs_get_home_dir(void);
 
@@ -128,7 +131,7 @@ bool vfs_assign_remove(const char *name);
 bool vfs_assign_add_path(const char *name, const char *linux_path);
 
 /* Prepend a drawer of the program to a multi-assign (so it's searched first,
- * except for the libraries of the graphics board, which are lxa's own) */
+ * but a library of lxa's own in LIBS: wins over one of its name) */
 bool vfs_assign_prepend_path(const char *name, const char *linux_path);
 
 /* Remove a specific path from a multi-assign */

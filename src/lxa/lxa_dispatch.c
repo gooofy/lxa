@@ -966,7 +966,8 @@ int op_illg(int level)
                     for (int i = 0; progdir_assigns && subdirs[i].dir; i++) {
                         snprintf(subdir, sizeof(subdir), "%s/%s", linux_progdir, subdirs[i].dir);
                         if (stat(subdir, &st) == 0 && S_ISDIR(st.st_mode)) {
-                            /* The program's files come first, but not its
+                            /* The program's files come first, but not
+                             * libraries that lxa has made (vfs.c) and no
                              * devices: many disks could be booted and have
                              * Commodore's printer.device and others, which
                              * drive an Amiga's hardware */
