@@ -2059,12 +2059,8 @@ static BOOL g_dragging_window;
 static struct Window *g_drag_window;
 static WORD g_drag_start_x;
 static WORD g_drag_start_y;
-static WORD g_drag_window_x;
-static WORD g_drag_window_y;
 static BOOL g_sizing_window;
 static struct Window *g_size_window;
-static WORD g_size_orig_w;
-static WORD g_size_orig_h;
 /* the frame that shows where the window goes, see g_menu_layers */
 static BOOL g_frame;
 static BOOL g_frame_asked;              /* first the program answers IDCMP_SIZEVERIFY */
@@ -2078,6 +2074,10 @@ static struct Screen *_window_drag_pointer(WORD *x, WORD *y)
 {
     struct Window *w = g_dragging_window ? g_drag_window : g_sizing_window ? g_size_window : NULL;
     struct Screen *s = w ? w->WScreen : NULL;
+    /* with the pointer there the window is as it is now; without a frame it has
+     * followed already */
+    BOOL shown = g_frame || g_frame_asked;
+    WORD from_x = shown ? g_drag_start_x : g_frame_x, from_y = shown ? g_drag_start_y : g_frame_y;
     LONG dx, dy;
 
     if (!s)
@@ -2086,17 +2086,15 @@ static struct Screen *_window_drag_pointer(WORD *x, WORD *y)
     dy = *y - s->TopEdge;
     if (g_dragging_window)
     {
-        dx = g_drag_start_x + _window_edge_pos(g_drag_window_x + dx - g_drag_start_x, w->Width, s->Width) -
-             g_drag_window_x;
-        dy = g_drag_start_y + _window_edge_pos(g_drag_window_y + dy - g_drag_start_y, w->Height, s->Height) -
-             g_drag_window_y;
+        dx = from_x + _window_edge_pos(w->LeftEdge + dx - from_x, w->Width, s->Width) - w->LeftEdge;
+        dy = from_y + _window_edge_pos(w->TopEdge + dy - from_y, w->Height, s->Height) - w->TopEdge;
     }
     else
     {
-        dx = g_drag_start_x + _window_edge_size(g_size_orig_w + dx - g_drag_start_x, w->MinWidth, w->MaxWidth,
-                                                w->LeftEdge, s->Width) - g_size_orig_w;
-        dy = g_drag_start_y + _window_edge_size(g_size_orig_h + dy - g_drag_start_y, w->MinHeight, w->MaxHeight,
-                                                w->TopEdge, s->Height) - g_size_orig_h;
+        dx = from_x + _window_edge_size(w->Width + dx - from_x, w->MinWidth, w->MaxWidth, w->LeftEdge, s->Width) -
+             w->Width;
+        dy = from_y + _window_edge_size(w->Height + dy - from_y, w->MinHeight, w->MaxHeight, w->TopEdge, s->Height) -
+             w->Height;
     }
     *x = (WORD)(dx + s->LeftEdge);
     *y = (WORD)(dy + s->TopEdge);
@@ -5442,22 +5440,19 @@ static VOID _frame_invert(struct Screen *screen)
     RectFill(&rp, b->MaxX - 1, b->MinY + 1, b->MaxX, b->MaxY - 1);
 }
 
-/* where it is with the pointer at g_frame_x/y, which goes no further than the
- * window can (_window_drag_pointer()) */
-static VOID _frame_place(const struct Window *window)
+/* The select button is pressed.  The frame starts as the window is now, whatever
+ * the program makes of it before it answers IDCMP_SIZEVERIFY and wherever the
+ * pointer goes meanwhile (AmigaOS 3.1, probe intuition/dragsized). */
+static VOID _frame_init(const struct Window *window, WORD x, WORD y)
 {
     struct Rectangle *b = &g_frame_box;
-    WORD dx = g_frame_x - g_drag_start_x, dy = g_frame_y - g_drag_start_y;
 
+    g_drag_start_x = g_frame_x = x;
+    g_drag_start_y = g_frame_y = y;
     b->MinX = window->LeftEdge;
     b->MinY = window->TopEdge;
-    b->MaxX = b->MinX + window->Width - 1 + dx;
-    b->MaxY = b->MinY + window->Height - 1 + dy;
-    if (g_dragging_window)
-    {
-        b->MinX += dx;
-        b->MinY += dy;
-    }
+    b->MaxX = b->MinX + window->Width - 1;
+    b->MaxY = b->MinY + window->Height - 1;
 }
 
 /* The user drags or sizes a window: as soon as its screen's layers are free they
@@ -5492,7 +5487,6 @@ static VOID _frame_begin(VOID)
         UnlockLayers(li);
         return;
     }
-    _frame_place(window);
     _frame_invert(window->WScreen);
 }
 
@@ -5537,7 +5531,7 @@ static VOID _frame_end(struct IntuitionBase *IntuitionBase, BOOL done)
     _use_end(&use);
 }
 
-/* the pointer has moved */
+/* the pointer has moved, no further than the window can (_window_drag_pointer()) */
 static VOID _frame_move(struct IntuitionBase *IntuitionBase, WORD x, WORD y)
 {
     struct Window *window = g_dragging_window ? g_drag_window : g_size_window;
@@ -5551,7 +5545,13 @@ static VOID _frame_move(struct IntuitionBase *IntuitionBase, WORD x, WORD y)
     g_frame_y = y;
     if (g_frame)
     {
-        _frame_place(window);
+        g_frame_box.MaxX += dx;
+        g_frame_box.MaxY += dy;
+        if (g_dragging_window)
+        {
+            g_frame_box.MinX += dx;
+            g_frame_box.MinY += dy;
+        }
         _frame_invert(window->WScreen);
     }
     else if (!g_frame_asked)        /* rootless: the window itself follows */
@@ -5916,10 +5916,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
 
                     g_sizing_window = TRUE;
                     g_size_window = window;
-                    g_drag_start_x = g_frame_x = mouseX;
-                    g_drag_start_y = g_frame_y = mouseY;
-                    g_size_orig_w = window->Width;
-                    g_size_orig_h = window->Height;
+                    _frame_init(window, mouseX, mouseY);
                 }
 
                 if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_STRGADGET)
@@ -5972,10 +5969,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                     gadgetUsed = TRUE;
                     g_dragging_window = TRUE;
                     g_drag_window = window;
-                    g_drag_start_x = g_frame_x = mouseX;
-                    g_drag_start_y = g_frame_y = mouseY;
-                    g_drag_window_x = window->LeftEdge;
-                    g_drag_window_y = window->TopEdge;
+                    _frame_init(window, mouseX, mouseY);
                 }
             }
         }

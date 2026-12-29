@@ -1,0 +1,108 @@
+nothing, pointer moved after it
+  asked 1
+  answered: frame 40,60 200x80, window 40,60 200x80, pointer 236,137
+  moved by 30,20: frame 40,60 230x100, window 40,60 200x80, pointer 266,157
+  moved to 630,250: frame 40,60 594x180, window 40,60 200x80, pointer 630,237
+  moved by -30,-20: frame 40,60 170x60, window 40,60 200x80, pointer 206,117
+  moved to 1,1: frame 40,60 60x30, window 40,60 200x80, pointer 96,87
+  input goes on 1
+  released at 20,10: 40,60 220x90
+nothing, pointer moved before
+  asked 1
+  answered: frame 40,60 200x80, window 40,60 200x80, pointer 246,142
+  moved by 30,20: frame 40,60 220x95, window 40,60 200x80, pointer 266,157
+  moved to 630,250: frame 40,60 584x175, window 40,60 200x80, pointer 630,237
+  moved by -30,-20: frame 40,60 160x55, window 40,60 200x80, pointer 206,117
+  moved to 1,1: frame 40,60 50x25, window 40,60 200x80, pointer 96,87
+  input goes on 1
+  released at 20,10: 40,60 220x90
+wider, pointer moved after it
+  asked 1
+  answered: frame 40,60 200x80, window 40,60 400x80, pointer 236,137
+  moved by 30,20: frame 40,60 230x100, window 40,60 400x80, pointer 266,157
+  moved to 630,250: frame 40,60 400x180, window 40,60 400x80, pointer 436,237
+  moved by -30,-20: frame 40,60 170x60, window 40,60 400x80, pointer 206,117
+  moved to 1,1: frame 3,61 39x28, window 40,60 400x80, pointer 1,87
+  input goes on 1
+  released at 20,10: 40,60 420x90
+wider, pointer moved before
+  asked 1
+  answered: frame 40,60 200x80, window 40,60 400x80, pointer 246,142
+  moved by 30,20: frame 40,60 220x95, window 40,60 400x80, pointer 266,157
+  moved to 630,250: frame 40,60 390x175, window 40,60 400x80, pointer 436,237
+  moved by -30,-20: frame 40,60 160x55, window 40,60 400x80, pointer 206,117
+  moved to 1,1: frame 40,61 2x23, window 40,60 400x80, pointer 1,87
+  input goes on 1
+  released at 20,10: 40,60 420x90
+smaller, pointer moved after it
+  asked 1
+  answered: frame 40,60 200x80, window 40,60 150x60, pointer 236,137
+  moved by 30,20: frame 40,60 230x100, window 40,60 150x60, pointer 266,157
+  moved to 630,250: frame 40,60 594x193, window 40,60 150x60, pointer 630,250
+  moved by -30,-20: frame 40,60 170x60, window 40,60 150x60, pointer 206,117
+  moved to 1,1: frame 40,60 110x50, window 40,60 150x60, pointer 146,107
+  input goes on 1
+  released at 20,10: 40,60 170x70
+smaller, pointer moved before
+  asked 1
+  answered: frame 40,60 200x80, window 40,60 150x60, pointer 246,142
+  moved by 30,20: frame 40,60 220x95, window 40,60 150x60, pointer 266,157
+  moved to 630,250: frame 40,60 584x188, window 40,60 150x60, pointer 630,250
+  moved by -30,-20: frame 40,60 160x55, window 40,60 150x60, pointer 206,117
+  moved to 1,1: frame 40,60 100x45, window 40,60 150x60, pointer 146,107
+  input goes on 1
+  released at 20,10: 40,60 170x70
+moved, pointer moved after it
+  asked 1
+  answered: frame 40,60 200x80, window 90,90 200x80, pointer 236,137
+  moved by 30,20: frame 40,60 230x100, window 90,90 200x80, pointer 266,157
+  moved to 630,250: frame 40,60 550x166, window 90,90 200x80, pointer 586,223
+  moved by -30,-20: frame 40,60 170x60, window 90,90 200x80, pointer 206,117
+  moved to 1,1: frame 40,60 60x30, window 90,90 200x80, pointer 96,87
+  input goes on 1
+  released at 20,10: 90,90 220x90
+moved, pointer moved before
+  asked 1
+  answered: frame 40,60 200x80, window 90,90 200x80, pointer 246,142
+  moved by 30,20: frame 40,60 220x95, window 90,90 200x80, pointer 266,157
+  moved to 630,250: frame 40,60 540x161, window 90,90 200x80, pointer 586,223
+  moved by -30,-20: frame 40,60 160x55, window 90,90 200x80, pointer 206,117
+  moved to 1,1: frame 40,60 50x25, window 90,90 200x80, pointer 96,87
+  input goes on 1
+  released at 20,10: 90,90 220x90
+boxed, pointer moved after it
+  asked 1
+  answered: frame 40,60 200x80, window 10,20 300x120, pointer 236,137
+  moved by 30,20: frame 40,60 230x100, window 10,20 300x120, pointer 266,157
+  moved to 630,250: frame 40,60 500x140, window 10,20 300x120, pointer 536,197
+  moved by -30,-20: frame 40,60 170x60, window 10,20 300x120, pointer 206,117
+  moved to 1,1: no frame, window 10,20 300x120, pointer 1,47
+  input goes on 1
+  released at 20,10: 10,20 320x130
+boxed, pointer moved before
+  asked 1
+  answered: frame 40,60 200x80, window 10,20 300x120, pointer 246,142
+  moved by 30,20: frame 40,60 220x95, window 10,20 300x120, pointer 266,157
+  moved to 630,250: frame 40,60 490x135, window 10,20 300x120, pointer 536,197
+  moved by -30,-20: frame 40,60 160x55, window 10,20 300x120, pointer 206,117
+  moved to 1,1: no frame, window 10,20 300x120, pointer 1,47
+  input goes on 1
+  released at 20,10: 10,20 320x130
+limited, pointer moved after it
+  asked 1
+  answered: frame 40,60 200x80, window 40,60 200x80, pointer 236,137
+  moved by 30,20: frame 40,60 220x90, window 40,60 200x80, pointer 256,147
+  moved to 630,250: frame 40,60 220x90, window 40,60 200x80, pointer 256,147
+  moved by -30,-20: frame 40,60 170x60, window 40,60 200x80, pointer 206,117
+  moved to 1,1: frame 40,60 60x30, window 40,60 200x80, pointer 96,87
+  input goes on 1
+  released at 20,10: 40,60 220x90
+limited, pointer moved before
+  asked 1
+  answered: frame 40,60 200x80, window 40,60 200x80, pointer 246,142
+  moved by 30,20: frame 40,60 210x85, window 40,60 200x80, pointer 256,147
+  moved to 630,250: frame 40,60 210x85, window 40,60 200x80, pointer 256,147
+  moved by -30,-20: frame 40,60 160x55, window 40,60 200x80, pointer 206,117
+  moved to 1,1: frame 40,60 50x25, window 40,60 200x80, pointer 96,87
+  input goes on 1
+  released at 20,10: 40,60 220x90
