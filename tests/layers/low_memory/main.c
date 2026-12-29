@@ -27,6 +27,11 @@ extern struct Library *LayersBase;
 #define LAYERS 4
 #define HOGS   4000
 
+/* lxa's supervisor stack is in memory that is free for everybody (Phase 292):
+ * taken here before the rest, so that nobody else gets it */
+#define STACK_TOP  0x08000000
+#define STACK_SIZE 8192
+
 static ULONG seed;
 static APTR hogs[HOGS];
 static LONG sizes[HOGS], used;
@@ -127,7 +132,9 @@ int main(void)
     ULONG before = 0, after;
     LONG i, lost = 0;
 
-    if (!bm)
+    APTR stack = AllocAbs(STACK_SIZE, (APTR)(STACK_TOP - STACK_SIZE));
+
+    if (!bm || !stack)
         return 20;
     /* the first runs also expunge what nobody uses, and fill caches */
     for (i = -4; i < RUNS; i++) {
@@ -142,6 +149,7 @@ int main(void)
     }
     WaitBlit();
     FreeBitMap(bm);
+    FreeMem(stack, STACK_SIZE);
     Printf((STRPTR)"%s: a layer could not be made in some runs\n", (ULONG)(failed ? "OK" : "FAIL"));
     Printf((STRPTR)"%s: no memory lost\n", (ULONG)(lost ? "FAIL" : "OK"));
     if (lost || !failed)
