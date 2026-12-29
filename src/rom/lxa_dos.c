@@ -187,6 +187,7 @@ struct lxa_dos_exit_cleanup
 struct lxa_dos_runcommand_block
 {
     LONG *result_ptr;
+    LONG *result2_ptr;      /* System(): IoErr() of the process at its end */
     struct Task *waiter;    /* System(): signalled (SIGF_SINGLE) at the end */
     BOOL *done;
 };
@@ -238,6 +239,8 @@ static void lxa_dos_runcommand_exit_cleanup(LONG return_code, LONG exit_data)
     {
         if (blk->result_ptr)
             *blk->result_ptr = return_code;
+        if (blk->result2_ptr)
+            *blk->result2_ptr = IoErr();
         if (blk->waiter)
         {
             /* no switch before RemTask(): the caller frees what we use */
@@ -3515,9 +3518,6 @@ void _dos_Exit ( register struct DosLibrary * __libBase __asm("a6"),
                         : : "r" (rc_d0), "r" (frame_a0) : "memory");
     }
 
-    /* Store the return code */
-    me->pr_Result2 = ___returnCode;
-
     /*
      * On classic m68k Amiga, Exit() works by setting SP to
      * (FindTask(NULL)->pr_ReturnAddr - 4) and performing an rts.
@@ -3778,7 +3778,7 @@ static BPTR lxa_dos_loadseg_handle_ovl_inner(struct DosLibrary *DOSBase,
         DPRINTF(LOG_DEBUG, "_dos: LoadSeg() header hunk type: 0x%08lx\n", ht);
         if (ht != HUNK_TYPE_HEADER)
         {
-            SetIoErr(ERROR_FILE_NOT_OBJECT);
+            SetIoErr(ERROR_OBJECT_WRONG_TYPE);      /* AmigaOS 3.1, probe dos/loadfail */
             goto finish;
         }
     }
@@ -3878,8 +3878,10 @@ static BPTR lxa_dos_loadseg_handle_ovl_inner(struct DosLibrary *DOSBase,
         ULONG hunk_type;
         ULONG hunk_cur = hunk_first_slot;
         ULONG hunk_last = 0;
+        BOOL in_hunk = FALSE;       /* since code, data or bss, until HUNK_END */
+        LONG got;
 
-        while (lxa_ld_read(DOSBase, funcs, fh, &hunk_type, 4) == 4)
+        while ((got = lxa_ld_read(DOSBase, funcs, fh, &hunk_type, 4)) == 4)
         {
             hunk_type &= 0x3FFFFFFF;
 
@@ -3903,6 +3905,7 @@ static BPTR lxa_dos_loadseg_handle_ovl_inner(struct DosLibrary *DOSBase,
 
                     hunk_last = hunk_cur;
                     hunk_cur++;
+                    in_hunk = TRUE;
                     break;
                 }
 
@@ -3965,6 +3968,7 @@ static BPTR lxa_dos_loadseg_handle_ovl_inner(struct DosLibrary *DOSBase,
                 }
 
                 case HUNK_TYPE_END:
+                    in_hunk = FALSE;
                     break;
 
                 case HUNK_TYPE_NAME:
@@ -4068,6 +4072,9 @@ static BPTR lxa_dos_loadseg_handle_ovl_inner(struct DosLibrary *DOSBase,
                     goto finish;
             }
         }
+        /* a read error, or the file ends within a hunk (probe dos/loadfail) */
+        if (got < 0 || in_hunk)
+            goto finish;
     }
 
 loaded:
@@ -7627,13 +7634,14 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
 
     /* Synchronous runs collect the command's return code through the same
      * exit hook RunCommand() uses. */
-    LONG result = 0;
+    LONG result = 0, result2 = 0;
     BOOL done = FALSE;
     struct lxa_dos_runcommand_block *blk = NULL;
     if (!asynch) {
         blk = (struct lxa_dos_runcommand_block *)AllocVec(sizeof(*blk), MEMF_CLEAR | MEMF_PUBLIC);
         if (blk) {
             blk->result_ptr = &result;
+            blk->result2_ptr = &result2;
             blk->waiter = FindTask(NULL);
             blk->done = &done;
         }
@@ -7792,6 +7800,7 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
         Flush(output);
     }
 
+    SetIoErr(result2);      /* why it failed (probe dos/loadfail) */
     return result;
 }
 

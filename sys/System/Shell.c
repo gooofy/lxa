@@ -372,9 +372,10 @@ struct PathEntry {
     BPTR lock;
 };
 
-/* The program 'name' in 'dir'.  0 with IoErr() ERROR_FILE_NOT_OBJECT: a file
- * for execution is there, but no program: the search ends, as on 3.1 (parity
- * notexec); directories and files without the protection bit e are passed over. */
+/* The program 'name' in 'dir'.  0 with another IoErr() than
+ * ERROR_OBJECT_NOT_FOUND: a file for execution is there, but LoadSeg() refuses
+ * it, and the search ends, as on 3.1 (parity notexec, probe dos/loadfail);
+ * directories and files without the protection bit e are passed over. */
 static BPTR load_from(BPTR dir, const char *name, BPTR *home)
 {
     BPTR old = CurrentDir(dir);
@@ -386,7 +387,9 @@ static BPTR load_from(BPTR dir, const char *name, BPTR *home)
         struct FileInfoBlock *fib = AllocDosObject(DOS_FIB, NULL);
         if (fib && Examine(lock, fib) && fib->fib_DirEntryType < 0 && !(fib->fib_Protection & FIBF_EXECUTE)) {
             seg = LoadSeg((STRPTR)name);
-            err = ERROR_FILE_NOT_OBJECT;
+            err = IoErr();
+            if (err == 0 || err == ERROR_OBJECT_WRONG_TYPE)
+                err = ERROR_FILE_NOT_OBJECT;
         }
         if (fib)
             FreeDosObject(DOS_FIB, fib);
@@ -429,7 +432,7 @@ static BOOL look_in(BPTR dir, const char *name, BPTR *seg, BPTR *home, char *scr
     if (*seg || is_script(dir, name, script, slen))
         return TRUE;
     SetIoErr(err);
-    return err == ERROR_FILE_NOT_OBJECT;
+    return err != ERROR_OBJECT_NOT_FOUND;
 }
 
 /* Find a command: resident list, current dir, path, C:.  Returns the
@@ -593,8 +596,10 @@ static LONG cmd_failat(char *args, const char *name)
     LONG a[1];
     struct RDArgs *rda = parse_args("RCLIM/N", args, a, 1);
 
-    if (!rda)
-        return bad_args();
+    if (!rda) {
+        bad_args();
+        return RETURN_FAIL;     /* here and for CD (parity script badargs) */
+    }
     if (a[0])
         cli->cli_FailLevel = *(LONG *)a[0];
     else
@@ -611,8 +616,11 @@ static LONG cmd_fault(char *args, const char *name)
     char buf[100];
     LONG rc = 0;
 
-    if (!rda)
-        return bad_args();
+    if (!rda) {
+        rc = bad_args();
+        SetIoErr(0);
+        return rc;
+    }
     for (n = (LONG **)a[0]; n && *n; n++) {
         /* AmigaOS 3.1: "Fault %3ld: text"; code 0 has no text (header
          * only, no newline); a code without a message gives RC 5 */
@@ -632,15 +640,14 @@ static LONG cmd_fault(char *args, const char *name)
 
 static LONG cmd_why(char *args, const char *name)
 {
-    char buf[100];
+    LONG reason = cli->cli_ReturnCode ? cli->cli_Result2 : 0;
 
-    if (cli->cli_ReturnCode == 0 || cli->cli_Result2 == 0) {
+    if (reason)
+        fault(reason, "Last command failed because ");
+    else
         out_str("The last command did not set a return code\n");
-        return 0;
-    }
-    Fault(cli->cli_Result2, NULL, (STRPTR)buf, sizeof(buf));
-    out_fmt("Last command failed because %s\n", buf);
-    return 0;
+    SetIoErr(reason);
+    return RETURN_WARN;     /* parity script badargs */
 }
 
 static LONG cmd_cd(char *args, const char *name)
@@ -650,8 +657,10 @@ static LONG cmd_cd(char *args, const char *name)
     char buf[NAME_LEN];
     LONG rc = 0;
 
-    if (!rda)
-        return bad_args();
+    if (!rda) {
+        bad_args();
+        return RETURN_FAIL;
+    }
     if (!a[0]) {
         if (NameFromLock(me->pr_CurrentDir, (STRPTR)buf, sizeof(buf)))
             out_fmt("%s\n", buf);
@@ -1408,8 +1417,11 @@ static LONG run_external(const char *cmdname, char *args)
         return run_line(line);
     }
     if (!seg) {
-        last_result2 = IoErr() == ERROR_FILE_NOT_OBJECT ? ERROR_FILE_NOT_OBJECT : ERROR_OBJECT_NOT_FOUND;
-        out_fmt(last_result2 == ERROR_FILE_NOT_OBJECT ? "%s: file is not executable\n" : "%s: Unknown command\n", cmdname);
+        last_result2 = IoErr();
+        if (last_result2 == ERROR_OBJECT_NOT_FOUND)
+            out_fmt("%s: Unknown command\n", cmdname);
+        else
+            fault(last_result2, cmdname);
         SetIoErr(last_result2);
         return RETURN_ERROR;
     }
@@ -1955,5 +1967,6 @@ int main(void)
     while (ninputs)
         pop_input();
     me->pr_ShellPrivate = 0;
+    SetIoErr(last_result2);     /* System() returns it */
     return last_rc;
 }

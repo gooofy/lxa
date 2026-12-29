@@ -1,0 +1,32 @@
+bad number
+FailAt rc=20 r2=115
+wrong number of arguments
+FailAt, one too many rc=20 r2=118
+bad number
+Echo rc=10 r2=115
+bad number
+Fault rc=10 r2=0
+required argument missing
+Get rc=10 r2=116
+required argument missing
+GetEnv rc=10 r2=116
+bad number
+Stack rc=10 r2=115
+wrong number of arguments
+CD rc=20 r2=118
+wrong number of arguments
+Prompt rc=10 r2=118
+required argument missing
+Ask rc=10 r2=116
+wrong number of arguments
+Unset rc=10 r2=118
+wrong number of arguments
+UnSetEnv rc=10 r2=118
+The last command did not set a return code
+Why rc=5 r2=0
+wrong number of arguments
+Unalias rc=10 r2=118
+TYPE can't open T:nosuchfile
+object not found
+Last command failed because : object not found
+Why with a reason rc=5 r2=205

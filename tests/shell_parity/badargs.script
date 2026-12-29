@@ -1,0 +1,33 @@
+; The shell's own commands with arguments that their templates refuse (Task S12e)
+FailAt 21
+FailAt nonsense
+Echo "FailAt rc=$RC r2=$Result2"
+FailAt 21 22
+Echo "FailAt, one too many rc=$RC r2=$Result2"
+Echo a FIRST x
+Echo "Echo rc=$RC r2=$Result2"
+Fault x
+Echo "Fault rc=$RC r2=$Result2"
+Get
+Echo "Get rc=$RC r2=$Result2"
+GetEnv
+Echo "GetEnv rc=$RC r2=$Result2"
+Stack x
+Echo "Stack rc=$RC r2=$Result2"
+CD a b c
+Echo "CD rc=$RC r2=$Result2"
+Prompt a b c
+Echo "Prompt rc=$RC r2=$Result2"
+Ask
+Echo "Ask rc=$RC r2=$Result2"
+Unset a b c
+Echo "Unset rc=$RC r2=$Result2"
+UnSetEnv a b c
+Echo "UnSetEnv rc=$RC r2=$Result2"
+Why x
+Echo "Why rc=$RC r2=$Result2"
+Unalias a b c
+Echo "Unalias rc=$RC r2=$Result2"
+Type T:nosuchfile
+Why
+Echo "Why with a reason rc=$RC r2=$Result2"

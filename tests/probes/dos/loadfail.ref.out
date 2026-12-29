@@ -1,0 +1,29 @@
+a program: loaded
+empty: IoErr 0, the shell 10/121: T:loadfail.program: file is not executable
+T:loadfail.program failed returncode 10
+two bytes: IoErr 0, the shell 10/121: T:loadfail.program: file is not executable
+T:loadfail.program failed returncode 10
+no program: IoErr 212, the shell 10/121: T:loadfail.program: file is not executable
+T:loadfail.program failed returncode 10
+ends after the first word: IoErr 0, the shell 10/121: T:loadfail.program: file is not executable
+T:loadfail.program failed returncode 10
+ends in the table of hunks: IoErr 0, the shell 10/121: T:loadfail.program: file is not executable
+T:loadfail.program failed returncode 10
+ends before the first hunk: loaded
+ends in a hunk: IoErr 0, the shell 10/121: T:loadfail.program: file is not executable
+T:loadfail.program failed returncode 10
+ends before the hunk's end: IoErr 0, the shell 10/121: T:loadfail.program: file is not executable
+T:loadfail.program failed returncode 10
+an unknown hunk: IoErr 235, the shell 10/235: T:loadfail.program: bad loadfile hunk
+T:loadfail.program failed returncode 10
+needs 2 GB: IoErr 103, the shell 10/103: T:loadfail.program: not enough memory available
+T:loadfail.program failed returncode 10
+-- IoErr() after other commands
+the shell 0/0: well
+the shell 10/205: NoSuchCommand: Unknown command
+NoSuchCommand failed returncode 10
+the shell 10/205: TYPE can't open T:nosuchfile
+object not found
+Type failed returncode 10
+the shell 20/115: bad number
+FailAt failed returncode 20
