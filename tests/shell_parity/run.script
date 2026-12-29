@@ -1,0 +1,29 @@
+; Run and redirections: whose they are, its own or the program's (Task S12e)
+FailAt 21
+MakeDir T:run
+CD T:run
+Run >own Echo >NIL: "one"
+Wait 1
+Echo "Run >own:"
+Search own "CLI" QUIET
+Echo "  Run's number in it: $RC"
+Run >NIL: Echo >theirs "two"
+Wait 1
+Echo "Run Echo >theirs:"
+Type theirs
+Run >NIL: Echo "three" >last
+Wait 1
+Echo "Run Echo text >last:"
+Type last
+Run >own2 Echo "four" >last2
+Wait 1
+Echo "both:"
+Search own2 "CLI" QUIET
+Echo "  Run's number in the first: $RC"
+Type last2
+Run >NIL: Type theirs >typed
+Wait 1
+Echo "Run Type:"
+Type typed
+CD SYS:
+Delete T:run ALL QUIET FORCE

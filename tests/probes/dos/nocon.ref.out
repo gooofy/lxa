@@ -1,0 +1,93 @@
+pr_ConsoleTask 0
+  * old: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+  * new: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+  * readwrite: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+  CONSOLE: old: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+  CONSOLE: new: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+  NIL: new: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+Run, in a shell with a window
+  Input() NIL:, Output() interactive, console: that of Output()
+  * old: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  * new: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  * readwrite: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  CONSOLE: old: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  CONSOLE: new: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  NIL: new: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+Run >NIL:, in a shell with a window
+  Input() NIL:, Output() NIL:, no console
+  * old: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+  * new: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+  * readwrite: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+  CONSOLE: old: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+  CONSOLE: new: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+  NIL: new: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+Run >file, in a shell with a window
+  Input() NIL:, Output() interactive, console: that of Output()
+  * old: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  * new: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  * readwrite: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  CONSOLE: old: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  CONSOLE: new: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  NIL: new: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+Run, the program's input NIL:
+  Input() NIL:, Output() interactive, console: that of Output()
+  * old: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  * new: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  * readwrite: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  CONSOLE: old: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  CONSOLE: new: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  NIL: new: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+Run, the program's output NIL:
+  Input() NIL:, Output() NIL:, another console
+  * old: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  * new: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  * readwrite: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  CONSOLE: old: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  CONSOLE: new: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  NIL: new: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+System(), asynchronous, input a window, output 0
+  Input() interactive, Output() interactive, console: that of Output()
+  * old: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  * new: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  * readwrite: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  CONSOLE: old: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  CONSOLE: new: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  NIL: new: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+  the window nocon 2 goes
+System(), asynchronous, input NIL:, output a window
+  Input() NIL:, Output() interactive, no console
+  * old: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+  * new: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+  * readwrite: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+  CONSOLE: old: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+  CONSOLE: new: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+  NIL: new: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+  the window nocon 3 goes
+System(), input a window, output 0
+  Input() interactive, Output() interactive, console: that of Output()
+  * old: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  * new: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  * readwrite: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  CONSOLE: old: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  CONSOLE: new: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  NIL: new: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+a command file started with Run >NIL:
+  Input() NIL:, Output() NIL:, no console
+  * old: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+  * new: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+  * readwrite: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+  CONSOLE: old: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+  CONSOLE: new: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+  NIL: new: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+a command file started with Run
+  Input() NIL:, Output() interactive, console: that of Output()
+  * old: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  * new: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  * readwrite: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  CONSOLE: old: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  CONSOLE: new: opened, IoErr 0, interactive, a handler, Write 6/0, Close -1
+  NIL: new: opened, IoErr -7, not interactive, no handler, Write 6/-7, Read 0/-7, Close -1
+closed while Wait, started with Run, holds it
+  the window nocon stays
+after its end
+  the window nocon goes

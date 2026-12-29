@@ -250,6 +250,9 @@ set(C_COMMANDS
 # The commands carry their AmigaOS names (List, MakeDir, ...); the sources
 # are sys/C/<lower case name>.c.
 set(NewCLI_INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/C/newshell.c")
+set(Execute_INCLUDES "${CMAKE_SOURCE_DIR}/src/include/lxa_dostags.h")
+set(Run_INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/C/run_background.h" "${CMAKE_SOURCE_DIR}/src/include/lxa_dostags.h")
+set(Shell_INCLUDES ${Run_INCLUDES})
 foreach(cmd ${C_COMMANDS})
     string(TOLOWER ${cmd} cmd_lower)
     set(src "${CMAKE_CURRENT_SOURCE_DIR}/C/${cmd_lower}.c")
@@ -288,7 +291,7 @@ foreach(cmd ${SYSTEM_COMMANDS})
     add_custom_command(
         OUTPUT ${output}
         COMMAND ${M68K_GCC_BIN} ${COMMAND_CFLAGS} ${COMMAND_LDFLAGS} -o ${output} ${src}
-        DEPENDS ${src}
+        DEPENDS ${src} ${${cmd}_INCLUDES}
         COMMENT "Building System:${cmd}"
     )
     

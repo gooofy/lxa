@@ -34,6 +34,8 @@
 
 #include <string.h>
 
+#include "lxa_dostags.h"
+
 extern struct DosLibrary *DOSBase;
 extern struct ExecBase *SysBase;
 
@@ -470,14 +472,17 @@ int main(void)
         return 0;
     }
 
-    /* not started by a shell: run one that reads the command file */
+    /* not started by a shell: run one that reads the command file, and has
+     * the console of this process ("*" is the terminal lxa runs in) */
     {
-        struct TagItem tags[3];
+        struct TagItem tags[4];
         tags[0].ti_Tag = SYS_Input;
         tags[0].ti_Data = (ULONG)fh;
         tags[1].ti_Tag = SYS_Output;
         tags[1].ti_Data = (ULONG)Output();
-        tags[2].ti_Tag = TAG_DONE;
+        tags[2].ti_Tag = LXA_SYS_ConsoleTask;
+        tags[2].ti_Data = (ULONG)GetConsoleTask();
+        tags[3].ti_Tag = TAG_DONE;
         rc = SystemTagList((STRPTR)"", tags);
         Close(fh);
         return rc < 0 ? RETURN_FAIL : rc;

@@ -5,8 +5,8 @@
  * Template: COMMAND/F
  * 
  * Usage:
- *   RUN command args   - Run command in background
- *   RUN >NIL: command  - Run silently (redirect output)
+ *   RUN command args   - Run command in background, its output in the console
+ *   RUN >NIL: command  - Run silently, without a console
  *
  * The RUN command starts a new CLI process to execute the specified
  * command. Unlike direct execution, the parent does not wait for the
@@ -31,6 +31,8 @@
 /* External reference to library bases */
 extern struct DosLibrary *DOSBase;
 extern struct ExecBase *SysBase;
+
+#include "run_background.h"
 
 /* Command template - AmigaOS compatible */
 #define TEMPLATE "COMMAND/F"
@@ -63,34 +65,12 @@ static void out_num(LONG num)
     out_str(p);
 }
 
-/*
- * Run a command line without waiting: as on AmigaOS 3.1 a new background
- * CLI process is started for it (an asynchronous System()), and that CLI
- * loads and runs the command - so the command is loaded in the new
- * process, not in the shell that ran RUN (Phase 237d: Fish Wicon deletes
- * its port while its copy is still being loaded).
- */
-static LONG run_background(const char *command)
+static LONG run(const char *command)
 {
-    BPTR nilIn = Open((STRPTR)"NIL:", MODE_OLDFILE);
-    BPTR nilOut = Open((STRPTR)"NIL:", MODE_NEWFILE);
-    struct TagItem tags[5];
-    LONG rc;
-
     while (*command == ' ')
         command++;
-    tags[0].ti_Tag = SYS_Input;    tags[0].ti_Data = (ULONG)nilIn;
-    tags[1].ti_Tag = SYS_Output;   tags[1].ti_Data = (ULONG)nilOut;
-    tags[2].ti_Tag = SYS_Asynch;   tags[2].ti_Data = TRUE;
-    tags[3].ti_Tag = NP_StackSize; tags[3].ti_Data = 8192;
-    tags[4].ti_Tag = TAG_DONE;     tags[4].ti_Data = 0;
-    rc = SystemTagList((STRPTR)command, tags);
-    if (rc == -1) {
+    if (run_background(command) == -1) {
         out_str("RUN: Failed to create process\n");
-        if (nilIn)
-            Close(nilIn);
-        if (nilOut)
-            Close(nilOut);
         return RETURN_ERROR;
     }
     /* Report the CLI number of the new process */
@@ -118,7 +98,7 @@ int main(int argc, char **argv)
         out_str("Usage: RUN <command> [arguments]\n");
         rc = RETURN_ERROR;
     } else {
-        rc = run_background((const char *)args[ARG_COMMAND]);
+        rc = run((const char *)args[ARG_COMMAND]);
     }
     
     FreeArgs(rdargs);

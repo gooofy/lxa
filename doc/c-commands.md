@@ -39,6 +39,7 @@ The comparison normalises only what is machine-dependent:
 | `copy` | Copy (to dirs, ALL, QUIET, CLONE/DATES/COM/NOPRO, errors), Join, Sort (CASE/NUMERIC/COLSTART), Search options |
 | `paths` | Path, Which, Assign (EXISTS/ADD/REMOVE/DEFER/PATH), CD, Stack, Resident |
 | `misc` | Eval, Wait, Date (show/set), Version, Status, ReadArgs errors of many commands |
+| `run` | Run: which redirections are its own and which the program's |
 | `avail` | Avail layout |
 | `newcmds` | AddBuffers, Lock, Relabel, LoadResource, SetFont, SetKeyboard, SetPatch, IconX |
 

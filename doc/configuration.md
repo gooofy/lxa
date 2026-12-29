@@ -243,7 +243,7 @@ Several lxa can work in the same directory at the same time (`make -j`). Amiga p
 
 ### Output and Exit Codes
 
-stdout carries only what the program writes to its output. What it writes to its console (`*`, `CONSOLE:`) goes to stderr, as do lxa's own errors (`lxa: ...`). All other messages go to the log, see `LXA_LOG`.
+stdout carries only what the program writes to its output. What it writes to its console (`*`, `CONSOLE:`) goes to stderr, and so does what the shell's `Run` starts in the background (`Run prog >file` redirects it, `Run >NIL: prog` silences it), as do lxa's own errors (`lxa: ...`). All other messages go to the log, see `LXA_LOG`.
 
 | Exit code | Meaning |
 |---|---|
@@ -477,8 +477,9 @@ Certain Amiga device names have special handling:
 - Not yet implemented
 
 **CONSOLE:**
-- Console I/O (terminal)
-- Reads from stdin, writes to stderr (stdout is for the program's output)
+- The console of the process, also called `*`: the window of the shell for what a shell in a window runs
+- For the program that lxa starts it is the terminal: reads from stdin, writes to stderr (stdout is for the program's output)
+- A process without a console gets a handle like one on `NIL:`
 - Used by Shell and interactive programs
 
 ## First-Run Setup

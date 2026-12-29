@@ -128,6 +128,27 @@ class CliTest(unittest.TestCase):
         self.tool()
         self.check((0, b"output\n", b"console\n"), "clitool", "console")
 
+    def test_who_has_the_terminal_as_console(self):
+        """"*" is the terminal for the program that lxa starts and for what a
+        shell runs, in front or with Run, whatever stdin and stdout are, and
+        for none that has no console (what 3.1 does then: probe dos/nocon)."""
+        type_it = "C:Type hello.txt TO *"
+        self.check((0, b"", b"one line\n"), *type_it.split())
+        self.check((0, b"", b"one line\n"), *type_it.split(), stdin=b"not read\n")
+        self.file("script", f"{type_it}\n".encode())
+        self.check((0, b"", b"one line\n"), "C:Execute", "script")
+        for line, err in ((f"Run >own {type_it}", b"one line\n"),
+                          ("Run >own C:Type hello.txt", b"one line\n"),
+                          ("Run >own C:Type >theirs hello.txt", b""),
+                          (f"Run >NIL: {type_it}", b""),
+                          ("Run >NIL: C:Type hello.txt", b"")):
+            self.file("script", f"{line}\nWait 1\n".encode())
+            with self.subTest(line):
+                self.check((0, b"", err), "C:Execute", "script")
+        self.assertEqual(self.read("theirs"), b"one line\n")
+        code, out, err = self.run_lxa("C:Run", *type_it.split())
+        self.assertEqual((code, re.sub(rb"\d", b"n", out), err), (0, b"[CLI n]\n", b"one line\n"))
+
     def test_lxas_own_remarks_are_no_output(self):
         self.tool()
         self.check((0, b"hi\n", b""), "clitool", "nowhere")

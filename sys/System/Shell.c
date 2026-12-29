@@ -49,6 +49,8 @@
 extern struct DosLibrary *DOSBase;
 extern struct ExecBase *SysBase;
 
+#include "../C/run_background.h"
+
 #define LINE_MAX_LEN    1024
 #define MAX_INPUTS      16
 #define MAX_NEST        32
@@ -1048,9 +1050,6 @@ static LONG cmd_delegate(char *args, const char *name)
  * while the new CLI still loads (Phase 237d, probe dos/runload: Fish Wicon) */
 static LONG cmd_run(char *args, const char *name)
 {
-    BPTR in = Open((STRPTR)"NIL:", MODE_OLDFILE);
-    BPTR out = Open((STRPTR)"NIL:", MODE_NEWFILE);
-    struct TagItem tags[5];
     char *p = args;
 
     (void)name;
@@ -1060,17 +1059,8 @@ static LONG cmd_run(char *args, const char *name)
         out_str("RUN: No command specified\n");
         return RETURN_ERROR;
     }
-    tags[0].ti_Tag = SYS_Input;    tags[0].ti_Data = (ULONG)in;
-    tags[1].ti_Tag = SYS_Output;   tags[1].ti_Data = (ULONG)out;
-    tags[2].ti_Tag = SYS_Asynch;   tags[2].ti_Data = TRUE;
-    tags[3].ti_Tag = NP_StackSize; tags[3].ti_Data = 8192;
-    tags[4].ti_Tag = TAG_DONE;     tags[4].ti_Data = 0;
-    if (SystemTagList((STRPTR)p, tags) == -1) {
+    if (run_background(p) == -1) {
         out_str("RUN: Failed to create process\n");
-        if (in)
-            Close(in);
-        if (out)
-            Close(out);
         return RETURN_ERROR;
     }
     out_fmt("[CLI %ld]\n", (LONG)MaxCli());
@@ -1547,8 +1537,10 @@ static void strip_comment(char *line)
     }
 }
 
-/* Remove unquoted >file, >>file and <file from args. */
-static void take_redirections(char *args, char *out, BOOL *append, char *in)
+/* Remove unquoted >file, >>file and <file from args; with first_only just those
+ * before anything else: later ones are for the program that Run starts (parity
+ * script run). */
+static void take_redirections(char *args, char *out, BOOL *append, char *in, BOOL first_only)
 {
     char *p = args, *d = args;
     BOOL q = FALSE;
@@ -1583,6 +1575,10 @@ static void take_redirections(char *args, char *out, BOOL *append, char *in)
                 *d++ = ' ';
             p = skip_ws(p);
             continue;
+        }
+        if (first_only) {
+            memmove(d, p, strlen(p) + 1);
+            return;
         }
         if (q && *p == '*' && p[1]) {
             *d++ = *p++;
@@ -1717,7 +1713,8 @@ static LONG run_line_work(char *line, struct LineWork *w)
         args = skip_ws(p);
     }
 
-    take_redirections(args, outname, &append, inname);
+    b = find_builtin(name);
+    take_redirections(args, outname, &append, inname, b && b->fn == cmd_run);
     if (outname[0]) {
         if (append) {
             outfh = Open((STRPTR)outname, MODE_READWRITE);
@@ -1752,7 +1749,6 @@ static LONG run_line_work(char *line, struct LineWork *w)
     }
 
     last_result2 = 0;
-    b = find_builtin(name);
     if (b && b->fn != cmd_delegate) {
         SetIoErr(0);
         rc = b->fn(args, b->name);

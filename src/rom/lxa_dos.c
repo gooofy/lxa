@@ -40,6 +40,7 @@
 
 //#define ENABLE_DEBUG
 #include "util.h"
+#include "lxa_dostags.h"
 #include "bcpl/lxa_bcpl.h"
 
 #define FILE_KIND_REGULAR    42
@@ -1861,18 +1862,16 @@ static struct ConHandle *open_con_window(const char *path)
     return ch;
 }
 
-/*
- * "*" and "CONSOLE:" are the console of the process: a further handle on its
- * CON:/RAW: window (probe dos/constar).  NULL: another name, or a console that
- * is no window of ours, or one that is closed.
- */
-static struct ConHandle *share_con_window(const char *name)
+static BOOL is_console_name(const char *name)
 {
-    struct MsgPort *port = GetConsoleTask();
+    return (name[0] == '*' && !name[1]) || !_strnicmp_prefix(name, "CONSOLE:", 8);
+}
+
+/* a further handle on the CON:/RAW: window that has this port, NULL if none has */
+static struct ConHandle *share_con_window(struct MsgPort *port)
+{
     struct ConHandle *ch;
 
-    if (!(name[0] == '*' && !name[1]) && _strnicmp_prefix(name, "CONSOLE:", 8))
-        return NULL;
     Forbid();
     for (ch = g_con_windows; ch && &ch->ch_Port != port; ch = ch->ch_Next)
         ;
@@ -2771,17 +2770,26 @@ BPTR _dos_Open ( register struct DosLibrary * __dos_a6        __asm("a6"),
         }
     }
 
-    /* Resolve relative paths - "*" is the current console, not a file name
-     * (AmigaOS 3.1 opens it in every mode; it was resolved to a host file
-     * named "*", so MODE_OLDFILE failed and MODE_NEWFILE created one -
-     * old C startup code then crashed: Fred Fish mass run, Phase 232) */
+    /* "*" and "CONSOLE:" are the console of the process, in every mode: another
+     * handle on its CON:/RAW: window (probe dos/constar) or the terminal that
+     * lxa runs in.  Without a console, or with one that is closed, the handle
+     * is like one on NIL: (probes dos/nocon, dos/gonecon). */
     char resolved_path[256];
-    struct ConHandle *shared = share_con_window((const char *)___name);
-    const char *path_to_use = shared ? "CON:"
-                              : (___name[0] == '*' && ___name[1] == '\0')
-                              ? (const char *)___name
-                              : resolve_amiga_path((const char *)___name, resolved_path);
-    
+    struct ConHandle *shared = NULL;
+    const char *path_to_use;
+
+    if (is_console_name((const char *)___name))
+    {
+        struct MsgPort *console = GetConsoleTask();
+
+        shared = share_con_window(console);
+        if (!shared && console != lxa_dos_host_console_port())
+            ___name = (CONST_STRPTR)"NIL:";
+        path_to_use = shared ? "CON:" : (const char *)___name;
+    }
+    else
+        path_to_use = resolve_amiga_path((const char *)___name, resolved_path);
+
     struct FileHandle *fh = (struct FileHandle *) AllocDosObject (DOS_FILEHANDLE, NULL);
 
     DPRINTF (LOG_DEBUG, "_dos: Open() fh=0x%08lx\n", fh);
@@ -2837,8 +2845,9 @@ BPTR _dos_Open ( register struct DosLibrary * __dos_a6        __asm("a6"),
             }
             
             BPTR f = MKBADDR (fh);
-            /* a successful packet leaves IoErr() == 0 (AmigaOS 3.1) */
-            SetIoErr(0);
+            /* a successful packet leaves IoErr() == 0 (AmigaOS 3.1); NIL: gets none */
+            if (fh->fh_Type)
+                SetIoErr(0);
             DPRINTF (LOG_DEBUG, "_dos: Open() ___name=%s, ___accessMode=%ld -> BPTR 0x%08lx (APTR 0x%08lx)\n",
                      ___name ? (char *)___name : "NULL", ___accessMode, f, fh);
             return f;
@@ -2951,9 +2960,9 @@ LONG _dos_Read ( register struct DosLibrary * __dos_a6 __asm("a6"),
         {
             SetIoErr(fh->fh_Arg2);
         }
-        else
+        else if (fh->fh_Type)
         {
-            SetIoErr(0);    /* successful packet (AmigaOS 3.1) */
+            SetIoErr(0);    /* successful packet (AmigaOS 3.1); NIL: gets none */
         }
     }
 
@@ -2988,6 +2997,8 @@ LONG _dos_Write ( register struct DosLibrary * __dos_a6 __asm("a6"),
         {
             l = con_write(ch, buffer, length);
             DPRINTF (LOG_DEBUG, "_dos: Write() con_write result: l=%ld\n", l);
+            if (l >= 0)
+                SetIoErr(0);    /* as for a file (probe dos/nocon) */
         }
         else
         {
@@ -3005,9 +3016,9 @@ LONG _dos_Write ( register struct DosLibrary * __dos_a6 __asm("a6"),
         {
             SetIoErr(fh->fh_Arg2);
         }
-        else
+        else if (fh->fh_Type)
         {
-            SetIoErr(0);    /* successful packet (AmigaOS 3.1) */
+            SetIoErr(0);    /* successful packet (AmigaOS 3.1); NIL: gets none */
         }
     }
 
@@ -7446,8 +7457,8 @@ BPTR _dos_GetProgramDir ( register struct DosLibrary * __dos_a6 __asm("a6"))
  * SystemTagList() does: report an unknown command ("Unknown command",
  * RETURN_ERROR) and return codes >= the fail level.  Without it an unknown
  * command returns -1 silently (Execute() then tries the line as a script).
- * The new process's console is its input, or `console` if that is not
- * interactive (probe dos/contask). */
+ * The new process's console is its input, or `console` if that is none
+ * (probe dos/contask). */
 static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
                            const struct TagItem *tags, BOOL shell, struct MsgPort *console)
 {
@@ -7590,8 +7601,29 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
         childWindowPtr = asynch ? NULL : me->pr_WindowPtr;
     }
 
-    if (lxa_dos_fh_interactive((struct FileHandle *)BADDR(input)))
-        console = ((struct FileHandle *)BADDR(input))->fh_Type;
+    /* lxa's own stdin is the host's console even when it is a pipe or a file:
+     * what programs write to "*" reaches whoever started lxa */
+    struct FileHandle *in = (struct FileHandle *)BADDR(input);
+    if (in && (lxa_dos_fh_interactive(in) ||
+               (in->fh_Type == lxa_dos_host_console_port() && GetConsoleTask() == in->fh_Type)))
+        console = in->fh_Type;
+    else if (!console)
+        console = (struct MsgPort *)GetTagData(LXA_SYS_ConsoleTask, 0, tags);
+
+    /* output 0 and a window as input: the window (probe dos/nocon).  The
+     * host's console is no window: there the output stays the caller's, which
+     * may be redirected. */
+    BOOL ownOutput = FALSE;
+    if (in && in->fh_Func3 == FILE_KIND_CON && tag_exists(SYS_Output, tags) && !GetTagData(SYS_Output, 0, tags)) {
+        struct MsgPort *old = SetConsoleTask(in->fh_Type);
+        BPTR window = Open((CONST_STRPTR)"*", MODE_NEWFILE);
+
+        SetConsoleTask(old);
+        if (window) {
+            output = window;
+            ownOutput = TRUE;
+        }
+    }
 
     /* Synchronous runs collect the command's return code through the same
      * exit hook RunCommand() uses. */
@@ -7615,8 +7647,9 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
         { NP_Cli, TRUE },
         { NP_Input, input },
         { NP_Output, output },
-        { NP_CloseInput, FALSE },
-        { NP_CloseOutput, FALSE },
+        /* an asynchronous System() closes the handles it was given */
+        { NP_CloseInput, asynch && GetTagData(SYS_Input, 0, tags) },
+        { NP_CloseOutput, ownOutput || (asynch && GetTagData(SYS_Output, 0, tags)) },
         { NP_Arguments, (ULONG)args },
         { NP_WindowPtr, (ULONG)childWindowPtr },
         { NP_ConsoleTask, (ULONG)console },
@@ -7634,6 +7667,8 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
         LPRINTF(LOG_ERROR, "_dos: SystemTagList() failed to create process\n");
         if (blk)
             FreeVec(blk);
+        if (ownOutput)
+            Close(output);
         _dos_UnLoadSeg(DOSBase, seglist);
         return -1;
     }
