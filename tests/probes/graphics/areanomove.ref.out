@@ -1,0 +1,63 @@
+-- triangle, AreaEllipse, AreaDraw
+AreaEnd = 0
+picture = p0 0xa6c3f9a2 p1 0x0060ac05
+bytes written outside the TmpRas = 0
+-- triangle, AreaEllipse, AreaDraw twice
+AreaEnd = 0
+picture = p0 0x188d5118 p1 0x0060ac05
+bytes written outside the TmpRas = 0
+-- triangle, AreaEllipse, AreaDraw three times
+AreaEnd = 0
+picture = p0 0xaadd6f4e p1 0x0060ac05
+bytes written outside the TmpRas = 0
+-- the same with an outline
+AreaEnd = 0
+picture = p0 0x8928796c p1 0x5e960837
+bytes written outside the TmpRas = 0
+-- two ellipses after the triangle, AreaDraw twice
+AreaEnd = 0
+picture = p0 0xd4c7f7c8 p1 0x0060ac05
+bytes written outside the TmpRas = 0
+-- a triangle after it
+AreaEnd = 0
+picture = p0 0x8760e4f7 p1 0x0060ac05
+bytes written outside the TmpRas = 0
+-- AreaMove alone
+AreaEnd = 0
+picture = p0 0x0060ac05 p1 0x0060ac05
+bytes written outside the TmpRas = 0
+-- AreaMove alone, outline
+AreaEnd = 0
+picture = p0 0x0060ac05 p1 0x0060ac05
+bytes written outside the TmpRas = 0
+-- AreaMove, AreaDraw to the same point
+AreaEnd = 0
+picture = p0 0x7bcdff85 p1 0x0060ac05
+bytes written outside the TmpRas = 0
+-- triangle, AreaMove
+AreaEnd = 0
+picture = p0 0x2d179f09 p1 0x0060ac05
+bytes written outside the TmpRas = 0
+-- triangle, AreaMove, outline
+AreaEnd = 0
+picture = p0 0x8554777c p1 0xf895c5f4
+bytes written outside the TmpRas = 0
+-- AreaMove, AreaEllipse
+AreaEnd = 0
+picture = p0 0xe436e02a p1 0x0060ac05
+bytes written outside the TmpRas = 0
+-- AreaEllipse alone
+AreaEnd = 0
+picture = p0 0xe436e02a p1 0x0060ac05
+bytes written outside the TmpRas = 0
+-- more vectors than room
+AreaMove = 0
+AreaDraw 1 = 0
+AreaDraw 2 = 0
+AreaDraw 3 = 0
+AreaDraw 4 = -1
+AreaEllipse = -1
+Count = 4
+AreaEnd = 0
+picture = p0 0x03ae96b2 p1 0x0060ac05
+bytes written outside the TmpRas = 0

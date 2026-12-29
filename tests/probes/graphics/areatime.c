@@ -45,6 +45,7 @@ int main(int argc, char **argv)
         struct EClockVal t0, t1;
         ULONG freq, ms;
 
+        gp_clear(&g);
         Forbid();
         freq = ReadEClock(&t0);
         for (i = 0; i < 4; i++) {

@@ -228,6 +228,7 @@ set(TESTS_LIST
     "../tests/graphics/alloc_bitmap|main|Tests/Graphics/AllocBitMap"
     "../tests/graphics/area_ellipse|main|Tests/Graphics/AreaEllipse"
     "../tests/graphics/area_fill|main|Tests/Graphics/AreaFill"
+    "../tests/graphics/area_guard|main|Tests/Graphics/AreaGuard"
     "../tests/graphics/blt_bitmap|main|Tests/Graphics/BltBitMap"
     "../tests/graphics/blitter_queue|main|Tests/Graphics/BlitterQueue"
     "../tests/graphics/blt_bitmap_rastport|main|Tests/Graphics/BltBitMapRastPort"

@@ -37,6 +37,7 @@ TEST_F(GraphicsTest, AllocRaster) { RunGraphicsTest("AllocRaster"); }
 TEST_F(GraphicsTest, AllocBitMap) { RunGraphicsTest("AllocBitMap"); }
 TEST_F(GraphicsTest, AreaEllipse) { RunGraphicsTest("AreaEllipse"); }
 TEST_F(GraphicsTest, AreaFill) { RunGraphicsTest("AreaFill"); }
+TEST_F(GraphicsTest, AreaGuard) { RunGraphicsTest("AreaGuard", 120000); }
 TEST_F(GraphicsTest, BltBitMap) { RunGraphicsTest("BltBitMap"); }
 TEST_F(GraphicsTest, BlitterQueue) { RunGraphicsTest("BlitterQueue"); }
 TEST_F(GraphicsTest, BltBitMapRastPort) { RunGraphicsTest("BltBitMapRastPort"); }

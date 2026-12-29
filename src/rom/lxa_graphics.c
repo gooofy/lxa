@@ -5068,7 +5068,10 @@ static void gfx_am_line(struct gfx_area_mask *m, WORD x0, WORD y0, WORD x1, WORD
     if (dots_only && sx < 0 && dx > -dy)
         y_to--;         /* flat, to the left: y goes on later */
 
-    /* the vertices are in the mask, so the line is, too */
+    /* a line between two pixels of the mask does not leave it; one that would
+     * is left out: nothing is ever written outside the TmpRas */
+    if (!gfx_am_byte(m, x1, y1, &bit))
+        return;
     p = gfx_am_byte(m, x0, y0, &bit);
     if (!p)
         return;
@@ -5125,13 +5128,17 @@ static void gfx_am_line(struct gfx_area_mask *m, WORD x0, WORD y0, WORD x1, WORD
     }
 }
 
-/* walk the vector table: op 0 = edge dots, 1 = full edges, 2 = ellipses */
+/* walk the vector table: op 0 = edge dots, 1 = full edges, 2 = ellipses.
+ * A shape without an AreaMove() of its own, after an ellipse, begins and ends
+ * at the last one's point (probe graphics/areanomove).  Without any AreaMove()
+ * AmigaOS 3.1 damages memory; here the shape begins with its first vertex, so
+ * that all points of all lines are in the table and thereby in the mask. */
 static void gfx_am_walk(struct gfx_area_mask *m, struct AreaInfo *ai, UWORD count, WORD op)
 {
     WORD *v = ai->VctrTbl;
     BYTE *f = ai->FlagTbl;
     WORD firstx = 0, firsty = 0, lastx = 0, lasty = 0;
-    BOOL open = FALSE;
+    BOOL open = FALSE, moved = FALSE;
 
     while (count > 0)
     {
@@ -5166,10 +5173,22 @@ static void gfx_am_walk(struct gfx_area_mask *m, struct AreaInfo *ai, UWORD coun
                 gfx_am_line(m, lastx, lasty, firstx, firsty, op == 0);
             firstx = lastx = v[0];
             firsty = lasty = v[1];
-            open = TRUE;
+            open = moved = TRUE;
         }
         else
         {
+            if (!open)
+            {
+                if (!moved)
+                {
+                    firstx = v[0];
+                    firsty = v[1];
+                    moved = TRUE;
+                }
+                lastx = firstx;
+                lasty = firsty;
+                open = TRUE;
+            }
             if (op != 2)
                 gfx_am_line(m, lastx, lasty, v[0], v[1], op == 0);
             lastx = v[0];
@@ -5215,20 +5234,28 @@ static GFX_ENTRY LONG _graphics_AreaEnd ( register struct GfxBase * GfxBase __as
         goto done;
     }
 
-    /* bounding box */
+    /* an AreaMove() at the end draws nothing (probe graphics/areanomove) */
+    if ((UBYTE)ai->FlagTbl[count - 1] == GFX_AREA_MOVE && --count == 0)
+        goto done;
+
+    /* bounding box; the edges of an ellipse may lie beyond a WORD */
     m.minx = m.miny = 0x7fff;
-    m.maxx = m.maxy = -0x7fff;
+    m.maxx = m.maxy = -0x8000;
     v = ai->VctrTbl;
     f = ai->FlagTbl;
     for (i = 0; i < count; )
     {
-        WORD x0, y0, x1, y1;
+        LONG x0, y0, x1, y1;
         if ((UBYTE)f[i] == GFX_AREA_ELLIPSE && i + 1 < count)
         {
-            WORD a = v[2] < 0 ? -v[2] : v[2];
-            WORD b = v[3] < 0 ? -v[3] : v[3];
+            LONG a = v[2] < 0 ? -(LONG)v[2] : v[2];
+            LONG b = v[3] < 0 ? -(LONG)v[3] : v[3];
             x0 = v[0] - a; x1 = v[0] + a;
             y0 = v[1] - b; y1 = v[1] + b;
+            if (x0 < -0x8000) x0 = -0x8000;
+            if (y0 < -0x8000) y0 = -0x8000;
+            if (x1 > 0x7fff) x1 = 0x7fff;
+            if (y1 > 0x7fff) y1 = 0x7fff;
             v += 4;
             i += 2;
         }
@@ -5247,7 +5274,7 @@ static GFX_ENTRY LONG _graphics_AreaEnd ( register struct GfxBase * GfxBase __as
 
     m.wx0 = (WORD)(m.minx >> 4);
     m.bpr = (WORD)((((m.maxx >> 4) - m.wx0) + 1) << 1);
-    need = (LONG)m.bpr * (m.maxy - m.miny + 1);
+    need = (LONG)m.bpr * ((LONG)m.maxy - m.miny + 1);
     if (need > (LONG)rp->TmpRas->Size)
     {
         rc = -1;
@@ -5267,7 +5294,7 @@ static GFX_ENTRY LONG _graphics_AreaEnd ( register struct GfxBase * GfxBase __as
     /* edges -> fill -> ellipses and full edges */
     gfx_am_walk(&m, ai, count, 0);
     {
-        WORD y;
+        LONG y;
         for (y = m.miny; y <= m.maxy; y++)
         {
             UBYTE *row = m.buf + (LONG)(y - m.miny) * m.bpr;
@@ -5325,7 +5352,7 @@ static GFX_ENTRY LONG _graphics_AreaEnd ( register struct GfxBase * GfxBase __as
         LONG  end = (LONG)m.maxx - left;
         LONG  rxs = 0, rxe = -1;                /* rows drawn as one rectangle */
         WORD  ry = 0;
-        WORD  y;
+        LONG  y;
 
         if (!pattern)
             draw = gfx_solid_pen(rp, &pen, &dm);
@@ -5345,16 +5372,16 @@ static GFX_ENTRY LONG _graphics_AreaEnd ( register struct GfxBase * GfxBase __as
                 gfx_fill_rect(rp, (WORD)(rxs + left), ry, (WORD)(rxe + left), (WORD)(y - 1), pen, dm, pattern);
             rxs = xs;
             rxe = xe - 1;
-            ry = y;
+            ry = (WORD)y;
             while (next <= end)                 /* more runs: each by itself */
             {
-                gfx_fill_rect(rp, (WORD)(rxs + left), y, (WORD)(rxe + left), y, pen, dm, pattern);
+                gfx_fill_rect(rp, (WORD)(rxs + left), (WORD)y, (WORD)(rxe + left), (WORD)y, pen, dm, pattern);
                 rxs = next;
                 rxe = gfx_am_run(row, next, end, 0xff) - 1;
                 next = gfx_am_run(row, rxe + 1, end, 0x00);
                 if (next > end)
                 {
-                    gfx_fill_rect(rp, (WORD)(rxs + left), y, (WORD)(rxe + left), y, pen, dm, pattern);
+                    gfx_fill_rect(rp, (WORD)(rxs + left), (WORD)y, (WORD)(rxe + left), (WORD)y, pen, dm, pattern);
                     rxs = 0;
                     rxe = -1;
                 }
@@ -5370,7 +5397,7 @@ static GFX_ENTRY LONG _graphics_AreaEnd ( register struct GfxBase * GfxBase __as
         BYTE  oldFg = rp->FgPen;
         UBYTE oldDm = rp->DrawMode;
         WORD  firstx = 0, firsty = 0;
-        BOOL  open = FALSE;
+        BOOL  open = FALSE, moved = FALSE;
 
         rp->FgPen = rp->AOlPen;
         rp->DrawMode = (UBYTE)(oldDm & JAM2);
@@ -5395,11 +5422,24 @@ static GFX_ENTRY LONG _graphics_AreaEnd ( register struct GfxBase * GfxBase __as
                     _graphics_Draw(GfxBase, rp, firstx, firsty);
                 firstx = v[0];
                 firsty = v[1];
-                open = TRUE;
+                open = moved = TRUE;
                 _graphics_Move(GfxBase, rp, v[0], v[1]);
             }
             else
+            {
+                if (!open)      /* begins as in gfx_am_walk() */
+                {
+                    if (!moved)
+                    {
+                        firstx = v[0];
+                        firsty = v[1];
+                        moved = TRUE;
+                    }
+                    open = TRUE;
+                    _graphics_Move(GfxBase, rp, firstx, firsty);
+                }
                 _graphics_Draw(GfxBase, rp, v[0], v[1]);
+            }
             v += 2;
             i++;
         }
