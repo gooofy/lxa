@@ -4,6 +4,12 @@ Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 
 ## Unreleased
 
+- **Moving and sizing windows**: with `lxa --screen` only a frame follows the pointer, as on AmigaOS 3.1, and the window moves or gets its size once, when the button is released; the menu button cancels. Before, a program had to redraw for every move of the pointer, which was slow and could freeze AmigaWriter and with it the whole screen. (AmigaWriter can block itself this way on 3.1, too, when it is sized while it lays out text.) Rootless windows still follow the pointer.
+- **Requesters**: the menus and menu keys of a window that shows a requester stay shut, as on 3.1 (probe `intuition/menureq`).
+- **Input handlers** behind Intuition (priority 50 and below) get no keys and no mouse, as on 3.1 (probe `intuition/draghandlers`); IDCMP_MOUSEMOVE carries the code 0xff.
+- **MakeLibrary()** returns NULL when there is no memory, instead of stopping lxa, and otherwise what the library's init function returned (probe `exec/makelib`).
+- **DrawEllipse()** ends with every radius (probe `graphics/hugeellipse`); on 3.1 it does not with 32767.
+- The shell prints one prompt after S:Startup-Sequence, not two.
 - **PageStream 2.22** (demo version from its publisher, cannot save), a desktop publishing program with columns, drawing tools and outline fonts, runs like on AmigaOS 3.1: laying out a leaflet, all its typefaces, hyphenation, drawing and a newspaper page with a picture give the same picture in every compared step (goldens `PageStreamDemo2.22/*`). `rdd play PageStreamDemo2.22` starts it.
 - **AreaEnd()** is up to 40 times faster (a page of 280x480 pixels: 60 ms, before 2400), so programs that fill large areas redraw much sooner (probe `graphics/areatime`), and its edges are 3.1's to the pixel (probe `graphics/polygons`). `InitArea()` puts the flags where 3.1 puts them, with 8192 vectors or more before the vectors, where PageStream has room for them (probe `graphics/areainfo`); a program with a table of the documented size and that many vectors writes into foreign memory, as on 3.1. A shape that goes on after an ellipse without `AreaMove()` looks as on 3.1 (probe `graphics/areanomove`), and nothing is written outside the TmpRas, whatever is in the table (`Tests/Graphics/AreaGuard`).
 - **PAR:** and **SER:** can be opened, as on 3.1, so programs that print there finish (probe `dos/parser`). As for `PRT:`, what they print is lost, because lxa has neither a printer nor a serial port; `lxa.log` says so.
