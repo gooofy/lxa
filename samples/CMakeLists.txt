@@ -342,6 +342,7 @@ set(TESTS_LIST
     "../tests/layers/visibility|main|Tests/Layers/Visibility"
     "../tests/layers/visibility_v45|main|Tests/Layers/VisibilityV45"
     "../tests/layers/update_rearrange|main|Tests/Layers/UpdateRearrange"
+    "../tests/layers/low_memory|main|Tests/Layers/LowMemory"
     "../tests/layers/smart_refresh|main|Tests/Layers/SmartRefresh"
     "../tests/shell/alias|main|Tests/Shell/Alias/Test"
     "../tests/shell/controlflow|main|Tests/Shell/ControlFlow/Test"

@@ -36,6 +36,7 @@ Tests/Console/scrollback_unit: {lxa_only: "tests lxa's CD_SETUPSCROLLBACK/CD_SET
 Tests/Console/close_order: {lxa_only: "closes the window before the console unit; AmigaOS 3.1 hangs then, lxa has to survive it"}
 Tests/Console/drag_write: {lxa_only: "console_gtest drags its window frame by frame while it writes; what is tested is that lxa's input.device task and the program never wait for each other"}
 Tests/Layers/UpdateRearrange: {lxa_only: "changes the arrangement between BeginUpdate() and EndUpdate(); AmigaOS 3.1 hangs when the layers are deleted afterwards, lxa has to survive it"}
+Tests/Layers/LowMemory: {lxa_only: "takes all memory and changes layers then; AmigaOS 3.1 hangs, lxa has to survive it without losing any"}
 Tests/Layers/VisibilityV45: {lxa_only: "HideLayer/ShowLayer/LayerOccluded/SetLayerInfoBounds are V45 layers.library functions that the AmigaOS 3.1 (V40) layers.library does not have"}
 Tests/Layers/TagLayers: {lxa_only: "AddLayerInfoTag/CreateLayerTagList are layers.library tag-based extensions beyond the AmigaOS 3.1 (V40) function table"}
 Tests/Graphics/Copper:          {lxa_only: "reads back the write-only COLORxx custom registers to observe lxa's copper interpreter and replaces COP1LC (the system copper list) - on real hardware the registers read as 0xFFFF"}

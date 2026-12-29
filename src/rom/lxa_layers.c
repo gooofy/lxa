@@ -1844,8 +1844,12 @@ static struct Layer * CreateLayerInternal ( struct LayersBase  *LayersBase,
 
     /* Set up RastPort for this layer */
     layer->rp = AllocMem(sizeof(struct RastPort), MEMF_PUBLIC | MEMF_CLEAR);
-    if (!layer->rp)
+    if (!layer->rp || !layer->DamageList)
     {
+        if (layer->rp)
+            FreeMem(layer->rp, sizeof(struct RastPort));
+        if (layer->DamageList)
+            DisposeRegion(layer->DamageList);
         FreeMem(layer, sizeof(struct Layer));
         return NULL;
     }

@@ -18,9 +18,7 @@ protected:
         
         std::string output = GetOutput();
         
-        if (result != 0 || output.find("FAIL:") != std::string::npos) {
-            SCOPED_TRACE("Test Output:\n" + output);
-        }
+        SCOPED_TRACE("Test Output:\n" + output);
 
         EXPECT_EQ(result, 0) << "Test " << name << " exited with non-zero code";
         
@@ -41,6 +39,7 @@ TEST_F(LayerTest, ScrollLayer) { RunLayerTest("ScrollLayer"); }
 TEST_F(LayerTest, TagLayers) { RunLayerTest("TagLayers"); }
 TEST_F(LayerTest, Visibility) { RunLayerTest("Visibility"); }
 TEST_F(LayerTest, UpdateRearrange) { RunLayerTest("UpdateRearrange"); }
+TEST_F(LayerTest, LowMemory) { RunLayerTest("LowMemory", 60000); }
 TEST_F(LayerTest, VisibilityV45) { RunLayerTest("VisibilityV45"); }
 TEST_F(LayerTest, SmartRefresh) { RunLayerTest("SmartRefresh", 10000); }
 
