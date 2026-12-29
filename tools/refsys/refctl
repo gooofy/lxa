@@ -151,17 +151,35 @@ def read_until(sock, markers, timeout):
     return buf, None
 
 
+FIRST_TRY = 30      # seconds; a machine is ready after 2, under load a few more
+
+
 def cmd_boot(a):
+    """About one boot of 100 hangs (3 of 348 measured), whatever it starts with: the
+    machine runs, but never reports ready.  So a silent one is started again,
+    once, within the same time limit."""
     n = a.id
     st = load_state(n)
     if alive(st.get("fsuae_pid")):
         print("refctl: instance %d already running (pid %d)" % (n, st["fsuae_pid"]))
         return 0
+    if a.timeout <= FIRST_TRY:
+        return 0 if start_machine(a, a.timeout) else 1
+    if start_machine(a, FIRST_TRY):
+        return 0
+    print("refctl: instance %d is started again" % n, file=sys.stderr)
+    stop_machine(n)
+    return 0 if start_machine(a, a.timeout - FIRST_TRY) else 1
+
+
+def start_machine(a, timeout):
+    """Start the instance -> True when it has reported ready within `timeout` seconds."""
+    n = a.id
     sysdir = os.path.join(REFSYS, "SYS-%s" % a.profile)
     if not os.path.isdir(sysdir):
         r = subprocess.run([os.path.join(HERE, "build_refsys.sh"), "--profile", a.profile])
         if r.returncode:
-            return r.returncode
+            sys.exit(r.returncode)
     d = inst_dir(n)
     for sub in ("base", "logs", "shots", "exchange"):
         os.makedirs(os.path.join(d, sub), exist_ok=True)
@@ -194,23 +212,23 @@ def cmd_boot(a):
     save_state(n, st)
 
     try:
-        sock = connect(n, timeout=a.timeout)
+        sock = connect(n, timeout=timeout)
     except OSError:
         print("refctl: serial port of instance %d never opened" % n, file=sys.stderr)
-        return 1
-    buf, marker = read_until(sock, READY_MARKERS, max(1.0, a.timeout - (time.time() - t0)))
+        return False
+    buf, marker = read_until(sock, READY_MARKERS, max(1.0, timeout - (time.time() - t0)))
     sock.close()
     if not marker:
         print("refctl: instance %d did not report ready within %ds (serial: %r)" % (
-            n, a.timeout, buf[-200:]), file=sys.stderr)
-        return 1
+            n, timeout, buf[-200:]), file=sys.stderr)
+        return False
     st["ready"] = True
     st["agent"] = marker == b"LXAPROBE READY"
     st["boot_seconds"] = round(time.time() - t0, 2)
     save_state(n, st)
     print("refctl: instance %d ready in %.1f s (%s)" % (n, st["boot_seconds"],
                                                         "agent" if st["agent"] else "handshake"))
-    return 0
+    return True
 
 
 def cmd_ping(a):
@@ -251,6 +269,16 @@ def kill_tree(pid):
         pass
 
 
+def stop_machine(n):
+    st = load_state(n)
+    kill_tree(st.get("fsuae_pid"))
+    kill_tree(st.get("xvfb_pid"))
+    if st:
+        st["ready"] = False
+        st["fsuae_pid"] = st["xvfb_pid"] = None
+        save_state(n, st)
+
+
 def cmd_stop(a):
     ids = []
     if a.all:
@@ -259,13 +287,7 @@ def cmd_stop(a):
     else:
         ids = [a.id]
     for n in ids:
-        st = load_state(n)
-        kill_tree(st.get("fsuae_pid"))
-        kill_tree(st.get("xvfb_pid"))
-        if st:
-            st["ready"] = False
-            st["fsuae_pid"] = st["xvfb_pid"] = None
-            save_state(n, st)
+        stop_machine(n)
         print("refctl: instance %d stopped" % n)
     return 0
 
