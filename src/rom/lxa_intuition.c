@@ -8438,8 +8438,9 @@ static VOID _sniff_border_gadget(struct Window *window, struct Requester *req, s
      * pixels inside the left/top border's inner edge or starts at most 4
      * pixels before the right/bottom border's (probe intuition/bordersniff;
      * DirectoryOpus' lister scroll strips), and then it leaves the window by at
-     * most 4 pixels (probe intuition/borderimage) */
-    if (w >= 0 && h >= 0 && (w || h) &&
+     * most 4 pixels (probe intuition/borderimage).  One side has to have 2
+     * pixels, the other may be negative (probe intuition/sniffneg) */
+    if ((w >= 2 || h >= 2) &&
         (l + w <= window->BorderLeft + 3 ||
          t + h <= window->BorderTop + 3 ||
          (l >= window->Width - window->BorderRight - 4 && l + w <= window->Width + 4) ||
