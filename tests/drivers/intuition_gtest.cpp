@@ -344,6 +344,11 @@ TEST_F(DragTapTest, HandlerMovesAWindow) {
     EXPECT_NE(GetOutput().find("other window moved by 7"), std::string::npos) << GetOutput();
 }
 
+/* a task with a layer locked ends the requester that input.device is about to open */
+TEST_F(DragTapTest, LockHolderEndsRequester) {
+    Run("DmLayer", "", "PASS: the end");
+}
+
 INSTANTIATE_TEST_SUITE_P(Seeds, DragTest, ::testing::Range(1, 9));
 
 /* A window or gadget goes away while another task is at work with it: one case

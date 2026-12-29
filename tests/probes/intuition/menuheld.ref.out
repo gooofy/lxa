@@ -1,0 +1,24 @@
+one press, dm OpenScreen: at once, up 1
+  MENUPICK ffff
+one press, dm CloseScreen: after the double click, up 1
+  MENUPICK ffff
+one press, dm OpenWindow: at once, up 1
+  MENUPICK ffff
+one press, dm CloseWindow: after the double click, up 1
+  MENUPICK ffff
+one press, dm Request: after the double click, up 1
+  MENUPICK ffff
+one press, dm EndRequest: after the double click, up 1
+  MENUPICK ffff
+held, no menus OpenScreen: waits, up 1
+  MENUPICK ffff
+held, no menus CloseScreen: waits, up 1
+  MENUPICK ffff
+held, no menus OpenWindow: waits, up 1
+  MENUPICK ffff
+held, no menus CloseWindow: waits, up 1
+  MENUPICK ffff
+held, no menus Request: waits, up 1
+  MENUPICK ffff
+held, no menus EndRequest: waits, up 1
+  MENUPICK ffff

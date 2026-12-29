@@ -1,0 +1,19 @@
+REQVERIFY, OpenWindow: asked 1 when the time is over, up 1, answered 1, dm 0, input 1
+  RAWKEY 0020
+  RAWKEY 00a0
+REQVERIFY, CloseWindow: asked 1 when the time is over, up 1, answered 1, dm 0, input 1
+  RAWKEY 0020
+  RAWKEY 00a0
+REQVERIFY, Request: asked 1 when the time is over, up 1, answered 1, dm 0, input 1
+  RAWKEY 0020
+  RAWKEY 00a0
+REQVERIFY, EndRequest: asked 1 when the time is over, up 1, answered 1, dm 0, input 1
+  RAWKEY 0020
+  RAWKEY 00a0
+REQVERIFY, Request, same window: asked 1 when the time is over, up 1, answered 1, dm 0, input 1
+REQVERIFY, MoveWindow: asked 1 at once, up 1, answered 1, dm 1, input 1
+REQVERIFY, ChangeWindowBox: asked 1 at once, up 1, answered 1, dm 1, input 1
+REQVERIFY, MoveWindowInFrontOf: asked 1 at once, up 1, answered 1, dm 1, input 1
+REQVERIFY, SetWindowTitles: asked 1 at once, up 1, answered 1, dm 1, input 1
+REQVERIFY, OpenScreen: asked 1 at once, up 1, answered 1, dm 1, input 1
+REQVERIFY, CloseScreen: asked 1 at once, up 1, answered 1, dm 1, input 1

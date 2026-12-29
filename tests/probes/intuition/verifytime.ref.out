@@ -1,0 +1,37 @@
+REQVERIFY, up: asked 1 ends after 32 ticks
+ up
+  MOUSEBUTTONS 00e9
+ size 200 dm 0
+REQVERIFY, held: asked 1 ends after 32 ticks
+ up
+  MOUSEBUTTONS 00e9
+ size 200 dm 0
+MENUHOT, held: asked 1 ends after 32 ticks
+  MENUPICK ffff
+ up
+  MOUSEBUTTONS 00e9
+ size 200 dm 0
+SIZEVERIFY, held: asked 1 ends after 32 ticks
+ up
+  MOUSEBUTTONS 00e8
+ size 200 dm 0
+MENUHOT, let go: asked 1 heard
+  MOUSEBUTTONS 00e9
+  MENUPICK ffff
+ ends at once
+ size 200 dm 0
+MENUWAITING, let go: asked 1 heard
+  MOUSEBUTTONS 00e9
+  MENUPICK ffff
+ ends at once
+ size 200 dm 0
+SIZEVERIFY, let go: asked 1 heard
+ ends at once
+ size 200 dm 0
+REQVERIFY, buttons meanwhile: asked 1 input 1, ends after 32 ticks
+ other window at 300,60, active 0
+a window without its task
+  input 1
+  RAWKEY 0020
+  RAWKEY 00a0
+  dm 0

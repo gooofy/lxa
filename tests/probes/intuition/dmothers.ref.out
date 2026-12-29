@@ -1,0 +1,9 @@
+MENUWAITING, one short press
+  MENUPICK ffff
+MENUWAITING, held
+  b hears 2000 3
+  b hears 8 e9
+  MENUPICK ffff
+MENUWAITING, two presses
+MENUWAITING, closed after one
+MENUWAITING, closed when asked

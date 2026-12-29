@@ -1,0 +1,38 @@
+REQVERIFY, held, OpenWindow: asked 1 when the time is over, up 1, answered 1, dm 0, input 1
+  RAWKEY 0020
+  RAWKEY 00a0
+  MOUSEBUTTONS 00e9
+REQVERIFY, held, Request, same window: asked 1 when the time is over, up 1, answered 1, dm 0, input 1
+MENUHOT, held, OpenWindow: asked 1 when the time is over, up 1, answered 1, dm 0, input 1
+  MENUPICK ffff
+  RAWKEY 0020
+  RAWKEY 00a0
+  MOUSEBUTTONS 00e9
+MENUHOT, held, CloseWindow: asked 1 when the time is over, up 1, answered 1, dm 0, input 1
+  MENUPICK ffff
+  RAWKEY 0020
+  RAWKEY 00a0
+  MOUSEBUTTONS 00e9
+MENUHOT, held, Request: asked 1 when the time is over, up 1, answered 1, dm 0, input 1
+  MENUPICK ffff
+  RAWKEY 0020
+  RAWKEY 00a0
+  MOUSEBUTTONS 00e9
+MENUWAITING, held, OpenWindow: asked 1 waits, up 1, answered 1, dm 0, input 1
+  MOUSEBUTTONS 00e9
+  MENUPICK ffff
+MENUWAITING, held, EndRequest: asked 1 waits, up 1, answered 1, dm 0, input 1
+  MOUSEBUTTONS 00e9
+  MENUPICK ffff
+SIZEVERIFY, held, OpenWindow: asked 1 when the time is over, up 1, answered 1, dm 0, input 1
+  RAWKEY 0020
+  RAWKEY 00a0
+  MOUSEBUTTONS 00e8
+SIZEVERIFY, held, CloseWindow: asked 1 when the time is over, up 1, answered 1, dm 0, input 1
+  RAWKEY 0020
+  RAWKEY 00a0
+  MOUSEBUTTONS 00e8
+SIZEVERIFY, held, Request: asked 1 when the time is over, up 1, answered 1, dm 0, input 1
+  RAWKEY 0020
+  RAWKEY 00a0
+  MOUSEBUTTONS 00e8

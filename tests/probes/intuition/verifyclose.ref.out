@@ -1,0 +1,10 @@
+REQVERIFY closes, let go: asked 1 back 1, up 1, input 1
+MENUHOT closes, held: asked 1 back 0, up 1, input 1
+SIZEVERIFY closes, held: asked 1 back 0, up 1, input 1
+MENUHOT closes, let go: asked 1 back 1, up 1, input 1
+MENUWAITING closes, let go: asked 1 back 1, up 1, input 1
+own window, held, no menus: waits up 1
+own window, held, dm: waits up 1
+own window, one press, dm: after the double click up 1
+own window, dm asked, held: at once up 1
+own window, dm asked, up: at once up 1

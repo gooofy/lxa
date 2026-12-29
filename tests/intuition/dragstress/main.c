@@ -5,7 +5,8 @@
  * hang nobody else: the menu button does nothing there.
  *
  * Then the user drags and sizes windows all the time, sometimes changes his mind
- * with the menu button, and shows menus, while the windows are drawn in,
+ * with the menu button, and shows menus, some programs answer IDCMP_REQVERIFY and
+ * IDCMP_MENUVERIFY late or not at all, while the windows are drawn in,
  * refreshed, moved, sized, arranged, closed and opened, and screens change their
  * places.  The argument is the seed.
  *
@@ -15,6 +16,7 @@
 #include "../../probes/intuition/menusess.h"
 #include <stdlib.h>
 
+#define ROUNDS 250
 #define OWNERS 3
 #define TASKS  (OWNERS + 1)
 
@@ -26,6 +28,7 @@ static struct Window *volatile g_open[OWNERS];
 static ULONG g_seed, g_drags;
 static volatile LONG g_dragged;         /* windows that a drag moved or sized */
 static volatile LONG g_requests;        /* requesters that two presses opened */
+static volatile LONG g_unanswered;
 static struct Screen *g_t;              /* another screen */
 static struct Window *g_w;
 static struct Requester g_block;
@@ -52,23 +55,33 @@ static void refresh(struct Window *w)
 }
 
 /* returns how often the window was moved or sized, by the user or its program */
-static WORD answer(struct Window *w, ULONG *seed)
+static WORD answer(struct Window *w, struct Requester *mine, struct IntuiMessage **late, ULONG *seed)
 {
     WORD n = 0;
     struct IntuiMessage *m;
     ULONG class;
 
+    /* what was not answered before */
+    if (*late && rnd(seed, 8) == 0) {
+        ReplyMsg((struct Message *)*late);
+        *late = NULL;
+    }
     while ((m = (struct IntuiMessage *)GetMsg(w->UserPort))) {
         class = m->Class;
         if (class == IDCMP_CHANGEWINDOW && m->Code == CWCODE_MOVESIZE)
             n++;
         if (class == IDCMP_SIZEVERIFY)
             Delay(rnd(seed, 6));
+        if ((class == IDCMP_REQVERIFY || class == IDCMP_MENUVERIFY) && !*late && rnd(seed, 2)) {
+            *late = m;
+            g_unanswered++;
+            continue;
+        }
         ReplyMsg((struct Message *)m);
         if (class == IDCMP_REFRESHWINDOW)
             refresh(w);
     }
-    if (w->FirstRequest) {
+    if (w->FirstRequest && w->FirstRequest != mine) {
         g_requests++;
         if (rnd(seed, 2))
             EndRequest(w->FirstRequest, w);
@@ -80,7 +93,8 @@ static WORD answer(struct Window *w, ULONG *seed)
 static BOOL own(int me, ULONG *seed)
 {
     struct Window *w;
-    struct Requester req;
+    struct Requester req, mine;
+    struct IntuiMessage *late = NULL;
     WORD told = 0;
     int i, n = 5 + rnd(seed, 20);
 
@@ -90,10 +104,16 @@ static BOOL own(int me, ULONG *seed)
                        WA_MaxHeight, 200, WA_Activate, TRUE, WA_DragBar, TRUE, WA_SizeGadget, TRUE,
                        WA_DepthGadget, TRUE, WA_Title, (ULONG)"drag me", rnd(seed, 2) ? WA_SimpleRefresh : WA_SmartRefresh,
                        TRUE, WA_IDCMP, IDCMP_MENUPICK | IDCMP_NEWSIZE | IDCMP_CHANGEWINDOW | IDCMP_REFRESHWINDOW |
-                       (rnd(seed, 2) ? IDCMP_SIZEVERIFY : 0), TAG_END);
+                       (rnd(seed, 2) ? IDCMP_SIZEVERIFY : 0) | (rnd(seed, 2) ? IDCMP_REQVERIFY : 0) |
+                       (rnd(seed, 4) ? 0 : IDCMP_MENUVERIFY), TAG_END);
     if (!w)
         return FALSE;
     SetMenuStrip(w, &g_menu);
+    InitRequester(&mine);
+    mine.LeftEdge = 70;
+    mine.TopEdge = 15;
+    mine.Width = 40;
+    mine.Height = 15;
     if (rnd(seed, 3) == 0) {    /* for two presses of the menu button */
         InitRequester(&req);
         req.LeftEdge = req.TopEdge = 15;
@@ -105,7 +125,7 @@ static BOOL own(int me, ULONG *seed)
     g_open[me] = w;
     Permit();
     for (i = 0; i < n; i++) {
-        switch (rnd(seed, 12)) {
+        switch (rnd(seed, 13)) {
         case 0: told--; g_at[me] = "MoveWindow"; MoveWindow(w, (WORD)rnd(seed, 21) - 10, (WORD)rnd(seed, 11) - 5); break;
         case 1: told--; g_at[me] = "SizeWindow"; SizeWindow(w, (WORD)rnd(seed, 21) - 10, (WORD)rnd(seed, 11) - 5); break;
         case 2: told--; g_at[me] = "ChangeWindowBox"; ChangeWindowBox(w, rnd(seed, 200), rnd(seed, 90), 220, 80); break;
@@ -113,6 +133,13 @@ static BOOL own(int me, ULONG *seed)
         case 4: g_at[me] = "WindowToBack"; WindowToBack(w); break;
         case 5: g_at[me] = "SetWindowTitles"; SetWindowTitles(w, (STRPTR)"drag me", (STRPTR)"screen"); break;
         case 6: g_at[me] = "ActivateWindow"; ActivateWindow(w); break;
+        case 8:
+            g_at[me] = "a requester";
+            if (mine.Flags & REQACTIVE)
+                EndRequest(&mine, w);
+            else
+                Request(&mine, w);
+            break;
         case 7: g_at[me] = "a refresh"; refresh(w); break;
         default:
             g_at[me] = "RectFill";
@@ -121,7 +148,7 @@ static BOOL own(int me, ULONG *seed)
         }
         g_at[me] = "Delay";
         Delay(rnd(seed, 6));
-        told += answer(w, seed);
+        told += answer(w, &mine, &late, seed);
     }
     if (told > 0) {
         Forbid();
@@ -129,6 +156,8 @@ static BOOL own(int me, ULONG *seed)
         Permit();
     }
     g_at[me] = "EndRequest";
+    if (mine.Flags & REQACTIVE)
+        EndRequest(&mine, w);
     while (!ClearDMRequest(w))
         EndRequest(&req, w);
     g_at[me] = "CloseWindow";
@@ -313,7 +342,7 @@ int main(int argc, char **argv)
         while (g_next != -1)
             Delay(1);
     }
-    for (n = 0; n < 150; n++) {
+    for (n = 0; n < ROUNDS; n++) {
         if (rnd(&seed, 5))
             drag(&seed);
         else
@@ -321,13 +350,13 @@ int main(int argc, char **argv)
         if (!finish_events())
             break;
     }
-    check("input.device goes on", n == 150);
-    if (n < 150) {
+    check("input.device goes on", n == ROUNDS);
+    if (n < ROUNDS) {
         where();
         return 20;
     }
     g_stop = TRUE;
-    for (i = 0; i < 500 && g_running; i++)
+    for (i = 0; i < 1500 && g_running; i++)
         Delay(1);
     check("all tasks are done", !g_running);
     if (g_running) {
@@ -340,8 +369,8 @@ int main(int argc, char **argv)
     check("the layers are free", layers_free());
     check("nothing is left on the screen", clean());
     where();
-    printf("drags %lu, with a result %ld, requesters seen %ld\n", (unsigned long)g_drags, (long)g_dragged,
-           (long)g_requests);
+    printf("drags %lu, with a result %ld, requesters seen %ld, not answered %ld\n", (unsigned long)g_drags, (long)g_dragged,
+           (long)g_requests, (long)g_unanswered);
 
     check("the other screen is closed", CloseScreen(g_t));
     check("the screen is closed", CloseScreen(g_s));

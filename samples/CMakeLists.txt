@@ -128,6 +128,7 @@ set(TESTS_LIST
     "../tests/intuition/menustress|main|Tests/Intuition/MenuStress"
     "../tests/intuition/screenstress|main|Tests/Intuition/ScreenStress"
     "../tests/intuition/closebusy|main|Tests/Intuition/CloseBusy"
+    "../tests/intuition/dmlayer|main|Tests/Intuition/DmLayer"
     "../tests/intuition/starve|main|Tests/Intuition/Starve"
     "../tests/intuition/lockstress|main|Tests/Intuition/LockStress"
     "../tests/exec/exec_verify|main|Tests/Exec/ExecVerify"

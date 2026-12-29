@@ -387,6 +387,7 @@ static WORD g_verify_x, g_verify_y;
 static struct Requester *volatile g_dm_opening;     /* by input.device's task: shown, for all others */
 static BOOL g_verify_tells;             /* _menu_verify_end() */
 static struct Window *g_verify_window;
+static struct Window *g_late_window;    /* did not answer in time, and the button is still down */
 static BOOL g_verify_menus;             /* the button was pressed on the window's own screen */
 
 static VOID _dispose_idcmp_message(struct IntuiMessage *msg)
@@ -4757,7 +4758,8 @@ static BOOL _user_holds(void)
 static BOOL _user_holds_window(const struct Window *window)
 {
     return (g_held_gadget && g_held_window == window) || (g_menu_mode && g_menu_window == window) ||
-           (g_dragging_window && g_drag_window == window) || (g_sizing_window && g_size_window == window);
+           (g_dragging_window && g_drag_window == window) || (g_sizing_window && g_size_window == window) ||
+           g_late_window == window;
 }
 
 /* an active gadget that is not held ends: a click elsewhere, or its window is no
@@ -5224,7 +5226,9 @@ static NOINLINE BOOL _activation_waits(struct Window *window)
     if (!_user_holds())
         return FALSE;
     Forbid();
-    if (_window_is_open(window))
+    /* (not at all while a double click of the menu button is possible or its
+     * requester is about to come, probe intuition/dmactivate) */
+    if (_window_is_open(window) && g_verify_stage < VERIFY_DM)
         g_activate_later = window;
     Permit();
     return TRUE;
@@ -5602,7 +5606,10 @@ static VOID _window_drag_cancel(struct IntuitionBase *IntuitionBase)
 }
 
 static VOID _request_wait(VOID);
+static VOID _screen_wait(UBYTE stage);
+static BOOL _button_wanted(const struct Window *closes);
 static void _menu_verify_end(struct IntuitionBase *IntuitionBase, UWORD qualifier);
+static void _menu_verify_step(struct IntuitionBase *IntuitionBase);
 LONG _intuition_Request ( register struct IntuitionBase * IntuitionBase __asm("a6"),
                                                         register struct Requester * requester __asm("a0"),
                                                         register struct Window * window __asm("a1"));
@@ -5637,6 +5644,14 @@ static BOOL _menu_verify_open(struct IntuitionBase *IntuitionBase, struct Window
     return state->verify != NULL;
 }
 
+/* A question that nobody answers counts no longer after 32 ticks of input.device
+ * (6 frames each), but for MENUWAITING: that waits for the button (AmigaOS 3.1,
+ * probes intuition/verifytime, verifywaits) */
+static BOOL _menu_verify_late(void)
+{
+    return emucall0(EMU_CALL_TIMER_FRAMES) - g_verify_frame >= 32 * 6;
+}
+
 /* the windows have answered: its menus */
 static void _menu_verify_menus(struct Window *window)
 {
@@ -5661,6 +5676,38 @@ static NOINLINE WORD _between(LONG n, LONG low, LONG high)
     return n > high && high > low ? high : n < low || high <= low ? low : n;
 }
 
+/* nothing was selected, and the button holds nothing any more */
+static NOINLINE void _menu_verify_nothing(struct IntuitionBase *IntuitionBase)
+{
+    struct Window *window;
+
+    Forbid();
+    window = g_verify_window;       /* (NULL: closed) */
+    if (window)
+        _post_idcmp_message(window, IDCMP_MENUPICK, MENUNULL, g_current_qualifier, NULL, window->MouseX,
+                            window->MouseY);
+    Permit();
+    _menu_verify_end(IntuitionBase, g_current_qualifier);
+}
+
+/* the menus are to come: the other windows are asked */
+static NOINLINE void _menu_verify_others(struct IntuitionBase *IntuitionBase)
+{
+    struct Window *w;
+
+    Forbid();
+    if (g_verify_window)
+        g_verify_stage = VERIFY_WAITING;
+    for (w = g_verify_window ? g_verify_window->WScreen->FirstWindow : NULL; w; w = w->NextWindow)
+    {
+        struct LXAWindowState *state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, w);
+
+        if (w != g_verify_window && _menu_verify_ask(IntuitionBase, w, IDCMP_MENUVERIFY, MENUWAITING))
+            state->menu_waits = TRUE;
+    }
+    Permit();
+}
+
 /*
  * The menu button in a window with a requester of SetDMRequest() (AmigaOS 3.1,
  * probes intuition/dmrequest, dmtiming): a second press within the time of a double
@@ -5678,7 +5725,11 @@ static void _dm_step(struct IntuitionBase *IntuitionBase, BOOL moved)
     if (g_verify_stage == VERIFY_DM_ASKED)
     {
         if (_menu_verify_open(IntuitionBase, window))
+        {
+            if (_menu_verify_late())
+                _menu_verify_end(IntuitionBase, g_current_qualifier);
             return;
+        }
         g_dm_opening = req = window->DMRequest;
         _menu_verify_end(IntuitionBase, g_current_qualifier);
         if (!req)
@@ -5706,13 +5757,12 @@ static void _dm_step(struct IntuitionBase *IntuitionBase, BOOL moved)
                       (LONG)(limit->tv_secs * 50 + limit->tv_micro / 20000))
     {
         if (g_verify_stage == VERIFY_DM)
-            _menu_verify_menus(window);
-        else
         {
-            _post_idcmp_message(window, IDCMP_MENUPICK, MENUNULL, g_current_qualifier, NULL, window->MouseX,
-                                window->MouseY);
-            _menu_verify_end(IntuitionBase, g_current_qualifier);
+            _menu_verify_others(IntuitionBase);
+            _menu_verify_step(IntuitionBase);
         }
+        else
+            _menu_verify_nothing(IntuitionBase);
     }
 }
 
@@ -5721,25 +5771,40 @@ static void _dm_step(struct IntuitionBase *IntuitionBase, BOOL moved)
 static void _menu_verify_step(struct IntuitionBase *IntuitionBase)
 {
     struct Window *window = g_verify_window, *w;
+    struct LxaUse use;
 
-    if (g_frame_asked && !_menu_verify_open(IntuitionBase, g_size_window))
+    if (g_frame_asked)
     {
-        g_frame_asked = FALSE;
-        _frame_begin();
+        if (!_menu_verify_open(IntuitionBase, g_size_window))
+        {
+            g_frame_asked = FALSE;
+            _frame_begin();
+        }
+        else if (_menu_verify_late() && _use_begin(&use, NULL, g_size_window))
+        {
+            g_late_window = g_size_window;
+            _window_drag_cancel(IntuitionBase);
+            _use_end(&use);
+        }
     }
     if (g_verify_stage == VERIFY_HOT)
     {
-        if (_menu_verify_open(IntuitionBase, window) || g_verify_stage != VERIFY_HOT)
-            return;
-        g_verify_stage = VERIFY_WAITING;
-        Forbid();
-        for (w = window->WScreen->FirstWindow; w; w = w->NextWindow)
+        if (_menu_verify_open(IntuitionBase, window))
         {
-            struct LXAWindowState *state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, w);
-
-            if (w != window && _menu_verify_ask(IntuitionBase, w, IDCMP_MENUVERIFY, MENUWAITING))
-                state->menu_waits = TRUE;
+            if (_menu_verify_late())
+            {
+                g_late_window = window;
+                _menu_verify_nothing(IntuitionBase);
+            }
+            return;
         }
+        Forbid();
+        /* (a double click is waited for before the others are asked, probe
+         * intuition/dmothers) */
+        if (g_verify_stage == VERIFY_HOT && g_verify_menus && window->DMRequest)
+            g_verify_stage = VERIFY_DM;
+        else if (g_verify_stage == VERIFY_HOT)
+            _menu_verify_others(IntuitionBase);
         Permit();
     }
     Forbid();
@@ -5751,21 +5816,12 @@ static void _menu_verify_step(struct IntuitionBase *IntuitionBase)
     Permit();
     if (g_verify_stage == VERIFY_WAITING)
     {
-        if (w)
-            return;
-        if (g_verify_menus && window->DMRequest)
-            g_verify_stage = VERIFY_DM;
+        if (!w)
+            _menu_verify_menus(window);
     }
-    if (g_verify_stage >= VERIFY_DM)
-    {
+    else if (g_verify_stage >= VERIFY_DM)
         _dm_step(IntuitionBase, FALSE);
-        return;
-    }
-    if (g_verify_stage != VERIFY_WAITING)      /* asked for this press */
-        return;
-    _menu_verify_menus(window);
 }
-
 
 static void _menu_verify_start(struct IntuitionBase *IntuitionBase, struct Window *window, BOOL menus)
 {
@@ -5854,6 +5910,8 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
 
     if (code == SELECTDOWN)
         g_select_unheard = FALSE;
+    if (code & IECODE_UP_PREFIX)
+        g_late_window = NULL;
 
     /* an active BOOPSI gadget gets every button (GM_HANDLEINPUT) */
     if (g_cg_gad && !g_menu_mode)
@@ -6258,6 +6316,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
         {
             gadgetUsed = TRUE;
             g_verify_stage = VERIFY_DM_ASKED;
+            g_verify_frame = emucall0(EMU_CALL_TIMER_FRAMES);
             _menu_verify_ask(IntuitionBase, g_verify_window, IDCMP_REQVERIFY, 0);
             _dm_step(IntuitionBase, FALSE);
         }
@@ -6359,7 +6418,10 @@ static VOID _frame_press(struct IntuitionBase *IntuitionBase)
     Forbid();
     window = g_size_window;
     if (window && _menu_verify_ask(IntuitionBase, window, IDCMP_SIZEVERIFY, 0))
+    {
         g_frame_asked = TRUE;
+        g_verify_frame = emucall0(EMU_CALL_TIMER_FRAMES);
+    }
     Permit();
     /* rootless: a frame would end where the window's host window does, so the
      * window itself follows the pointer */
@@ -7016,7 +7078,7 @@ LONG _intuition_CloseScreen ( register struct IntuitionBase * IntuitionBase __as
         LPRINTF (LOG_ERROR, "_intuition: CloseScreen() called with NULL screen\n");
         return FALSE;
     }
-    _frame_over();
+    _screen_wait(VERIFY_DM_UP);
 
     if (screen->FirstWindow)
     {
@@ -7230,7 +7292,7 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
             if (g_menu_window == window)
                 _menu_session_end(FALSE, 0, 0, 0);
         }
-        else if (_user_holds_window(window))
+        else if (_user_holds_window(window) || _button_wanted(window))
         {
             _wait_lending();
             continue;
@@ -7252,6 +7314,8 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
         g_verify_stage = VERIFY_NONE;
         g_verify_window = NULL;
     }
+    if (g_late_window == window)
+        g_late_window = NULL;
     if (g_activate_later == window)
         g_activate_later = NULL;
     /* closing the active window activates its parent (AmigaOS 3.1, probes
@@ -7591,11 +7655,12 @@ VOID _intuition_EndRequest ( register struct IntuitionBase * IntuitionBase __asm
     
     if (!requester || !window) return;
     _request_wait();
-    while (requester == g_dm_opening && !_input_device_is_task(FindTask(NULL)))
-        WaitTOF();
     
     /* Find and unlink */
     Forbid();
+    /* (3.1 hangs when the caller has locked a layer, test intuition/dmlayer) */
+    while (requester == g_dm_opening && !_input_device_is_task(FindTask(NULL)))
+        _wait_lending();
     do
     {
         prev = NULL;
@@ -8490,15 +8555,32 @@ static NOINLINE VOID _frame_over(VOID)
     }
 }
 
-/* Request() and EndRequest() wait also while the user holds the menu button, but
- * with WFLG_RMBTRAP (AmigaOS 3.1, probe intuition/reqinput).  Not while
- * input.device's task waits for the layers: their holder may be the one who calls. */
-static VOID _request_wait(VOID)
+/* Request(), EndRequest(), OpenWindow() and CloseWindow() wait also while the user
+ * holds the menu button, but with WFLG_RMBTRAP, and while a question about it or
+ * about a new size is open (AmigaOS 3.1, probes intuition/reqinput, verifytime,
+ * verifywaits, menuheld, verifyclose); what closes is not the window that is asked whether its requester
+ * may come.  Not while input.device's task waits for the layers: their holder may
+ * be the one who calls. */
+static NOINLINE BOOL _button_wanted(const struct Window *closes)
+{
+    return (_menu_button_held() || g_frame_asked) && !g_menu_wanted && !_input_device_is_task(FindTask(NULL)) &&
+           !(closes && g_verify_stage == VERIFY_DM_ASKED && g_verify_window == closes);
+}
+
+static NOINLINE VOID _request_wait(VOID)
 {
     _frame_over();
-    if (!_input_device_is_task(FindTask(NULL)))
-        while (_menu_button_held() && !g_menu_wanted)
-            WaitTOF();
+    while (_button_wanted(NULL))
+        WaitTOF();
+}
+
+/* screens wait only while the button is held in a window without menus, or in this
+ * stage (probe intuition/menuheld) */
+static NOINLINE VOID _screen_wait(UBYTE stage)
+{
+    _frame_over();
+    while ((g_menu_held || (stage && g_verify_stage == stage)) && !_input_device_is_task(FindTask(NULL)))
+        WaitTOF();
 }
 
 /* the same for the calls that 3.1 leaves to input.device */
@@ -8560,7 +8642,7 @@ static VOID _intuition_reset_runtime_state(VOID)
     g_menu_window = g_menu_wanted = g_menu_held = NULL;
     g_menu_layers = NULL;
     g_verify_stage = VERIFY_NONE;
-    g_verify_window = NULL;
+    g_verify_window = g_late_window = NULL;
     g_move_kept = FALSE;
     g_activate_later = NULL;
     g_held_screen = NULL;
@@ -11991,7 +12073,7 @@ struct Screen * _intuition_OpenScreen ( register struct IntuitionBase * Intuitio
         LPRINTF (LOG_ERROR, "_intuition: OpenScreen() called with NULL newScreen\n");
         return NULL;
     }
-    _frame_over();
+    _screen_wait(VERIFY_NONE);
 
     struct Screen * _intuition_OpenScreenTagList ( register struct IntuitionBase * IntuitionBase __asm("a6"),
                                                    register const struct NewScreen * newScreen __asm("a0"),
@@ -13204,7 +13286,10 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
         LPRINTF (LOG_ERROR, "_intuition: OpenWindow() called with NULL newWindow\n");
         return NULL;
     }
-    _frame_over();
+    if (g_verify_stage == VERIFY_DM_UP)     /* (probe intuition/menuheld) */
+        _frame_over();
+    else
+        _request_wait();
 
     if ((newWindow->Flags & WFLG_NW_EXTENDED) != 0)
     {

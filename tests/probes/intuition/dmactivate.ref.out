@@ -1,0 +1,10 @@
+ActivateWindow, control: 1 1 1 1 1 up 1 move 1 end 1
+ActivateWindow, one press dm: 0 0 0 0 0 up 0 move 0 end 0
+  MENUPICK ffff
+ActivateWindow, held: 0 0 0 0 0 up 1 move 1 end 1
+  MENUPICK ffff
+ActivateWindow, held dm: 0 0 0 0 0 up 0 move 0 end 0
+  MENUPICK ffff
+ActivateWindow, pressed twice: 0 0 0 0 0 up 0 move 0 end 0
+ActivateWindow, waiting for the answer: asked 1 0 0 0 0 0 up 1 move 1 end 1
+  MENUPICK ffff
