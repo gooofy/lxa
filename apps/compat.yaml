@@ -6,14 +6,14 @@
 generated: '2026-12-29'
 lxa_version: 0.15.0
 ratings:
-  platinum: 18
+  platinum: 19
   gold: 8
   silver: 14
   bronze: 4
   garbage: 0
   untested: 1
 workflow_ratings:
-  platinum: 9
+  platinum: 10
   gold: 4
   silver: 6
   bronze: 3
@@ -1441,6 +1441,74 @@ apps:
       phase: 286
       owned: true
     - signature: 'workflow-pagestream2: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+  PageStreamDemo2.22:
+    name: PageStream (demo version)
+    version: '2.22'
+    rating: platinum
+    coverage: workflow
+    last_tested: 0.15.0
+    scenarios:
+      tests/scenarios/workflows/pagestreamdemo-columns.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          facing: identical
+          hyphenated: identical
+          insert: identical
+          narrow: identical
+          typefaces: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/pagestreamdemo-drawing.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          drawn: identical
+          fill: identical
+          front: identical
+          grouped: identical
+          moved: identical
+          sized: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/pagestreamdemo-page.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          master: identical
+          page: identical
+          print: identical
+          printer: identical
+          quit: identical
+          runaround: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/pagestreamdemo-text.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          center: identical
+          double: identical
+          flow: identical
+          fonts: identical
+          full: identical
+          new: identical
+          styled: identical
+        coverage: workflow
+        rating: platinum
+    divergences:
+    - signature: 'workflow-pagestreamdemo-columns: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-pagestreamdemo-drawing: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-pagestreamdemo-page: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-pagestreamdemo-text: Text() strings missing in lxa'
       phase: 286
       owned: true
   ppaint:

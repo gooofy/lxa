@@ -1,0 +1,48 @@
+{"text":"PageStreamDemo v2.22","x":5,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"File","x":5,"y":7}
+{"text":"Edit","x":53,"y":7}
+{"text":"Layout","x":101,"y":7}
+{"text":"View","x":165,"y":7}
+{"text":"Style","x":213,"y":7}
+{"text":"Format","x":269,"y":7}
+{"text":"Text","x":333,"y":7}
+{"text":"Object","x":381,"y":7}
+{"text":"Global","x":445,"y":7}
+{"text":"About","x":24,"y":8}
+{"text":"New","x":24,"y":17}
+{"text":"N","x":206,"y":17}
+{"text":"Open","x":24,"y":26}
+{"text":"O","x":206,"y":26}
+{"text":"Append","x":24,"y":35}
+{"text":"Close","x":24,"y":44}
+{"text":"W","x":206,"y":44}
+{"text":"Save","x":24,"y":53}
+{"text":"S","x":206,"y":53}
+{"text":"Save As...","x":24,"y":62}
+{"text":"Save As Template...","x":24,"y":71}
+{"text":"Import","x":24,"y":86}
+{"text":"Export","x":24,"y":95}
+{"text":"Save Doc Defaults","x":24,"y":104}
+{"text":"Print","x":24,"y":119}
+{"text":"P","x":206,"y":119}
+{"text":"Quit","x":24,"y":134}
+{"text":"Q","x":206,"y":134}
+{"text":"PageStreamDemo v2.22","x":5,"y":7}
+{"text":"Page Size","x":202,"y":23}
+{"text":"Letter - 8.5\" x 11\"","x":42,"y":35}
+{"text":"Legal - 8.5\" x 14\"","x":42,"y":45}
+{"text":"Manual - 5.5\" x 8.5\"","x":42,"y":55}
+{"text":"Tabloid - 11\" x 17\"","x":42,"y":65}
+{"text":"A4 Size - 210mm x 297mm","x":266,"y":45}
+{"text":"A3 Size - 297mm x 420mm","x":266,"y":35}
+{"text":"A5 Size - 148mm x 210mm","x":266,"y":55}
+{"text":"User","x":266,"y":70}
+{"text":"Double Sided Document","x":42,"y":105}
+{"text":"Portrait (vertical)","x":266,"y":95}
+{"text":"Landscape (horizontal)","x":266,"y":105}
+{"text":"OK","x":42,"y":126}
+{"text":"Cancel","x":402,"y":126}
+{"text":"Single Sided Document","x":42,"y":95}
+{"text":"Options","x":206,"y":83}
+{"text":"New Document","x":4,"y":7}

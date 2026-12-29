@@ -1,0 +1,125 @@
+name: picture-pagestreamdemo222
+app:
+  manifest: PageStreamDemo2.22
+  writable: true
+  args: "-16"
+  seed:
+    "Graphics/garden.iff": tests/scenarios/workflows/data/garden.iff
+    "text/news.txt": tests/scenarios/workflows/data/news.txt
+steps:
+  - launch
+  - wait_window: {title: "*", timeout: 60000}
+  - frames: 200
+  - menu: "File/New"
+  - frames: 60
+  - click: {xy: [336, 239]}
+  - frames: 25
+  - click: {xy: [132, 310]}
+  - frames: 25
+  - frames: 50
+  - menu: "Layout/Create Columns"
+  - frames: 60
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "0.5 in\n"
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "1.5 in\n"
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "0.5 in\n"
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "0.5 in\n"
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "2\n"
+  - click: {xy: [170, 287]}
+  - frames: 25
+  - click: {xy: [184, 308]}
+  - frames: 25
+  - frames: 50
+  - click: {xy: [593, 36]}
+  - frames: 25
+  - click: {xy: [60, 200]}
+  - frames: 25
+  - menu: "File/Import/Text"
+  - frames: 60
+  - frames: 50
+  - type: "news.txt\n"
+  - frames: 100
+  - click: {xy: [180, 243]}
+  - frames: 25
+  - click: {xy: [148, 309]}
+  - frames: 25
+  - frames: 600
+  - click: {xy: [593, 94]}
+  - frames: 25
+  - press: {xy: [40, 50]}
+  - frames: 10
+  - move: {xy: [210, 70]}
+  - frames: 10
+  - move: {xy: [380, 90]}
+  - frames: 20
+  - release: {xy: [380, 90]}
+  - frames: 25
+  - frames: 50
+  - click: {xy: [593, 36]}
+  - frames: 25
+  - frames: 50
+  - click: {xy: [60, 60]}
+  - frames: 25
+  - frames: 50
+  - press: {xy: [230, 4], button: R}
+  - move: {xy: [240, 15]}
+  - release: {xy: [240, 15], button: R}
+  - frames: 60
+  - click: {xy: [100, 240]}
+  - frames: 25
+  - click: {xy: [520, 288]}
+  - frames: 25
+  - click: {xy: [90, 328]}
+  - frames: 25
+  - frames: 100
+  - type: "Garden News"
+  - frames: 100
+  - menu: "File/Import/Graphics"
+  - frames: 60
+  - frames: 100
+  - type: "garden.iff\n"
+  - frames: 100
+  - click: {xy: [148, 309]}
+  - frames: 25
+  - frames: 100
+  - click: {xy: [226, 142]}
+  - frames: 25
+  - frames: 50
+  - click: {xy: [593, 122]}
+  - frames: 25
+  - click: {xy: [230, 312]}
+  - frames: 25
+  - move: {xy: [300, 330]}
+  - frames: 10
+  - move: {xy: [384, 336]}
+  - frames: 10
+  - frames: 20
+  - click: {xy: [384, 336]}
+  - frames: 25
+  - frames: 50
+  - click: {xy: [621, 36]}
+  - frames: 25
+  - click: {xy: [300, 312]}
+  - frames: 25
+  - frames: 20
+  - menu: "Object/Fill Style"
+  - frames: 60
+  - click: {xy: [175, 248]}
+  - frames: 25
+  - click: {xy: [100, 328]}
+  - frames: 25
+  - frames: 50
+  - click: {xy: [20, 440]}
+  - frames: 25
+  - frames: 30
+  - menu: "View/Show Rulers"
+  - frames: 60
+  - frames: 150
+  - move: {xy: [420, 480]}
+  - frames: 10
+  - frames: 50
+  - snapshot: picture

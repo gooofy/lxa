@@ -1,0 +1,171 @@
+# PageStream 2.22 (demo version): the drawing tools. Boxes, circles, lines, polygon and
+# freehand line, fill patterns, order, moving, resizing and grouping.
+# A click on a tool's last point comes after the pointer has arrived: 3.1 sometimes takes
+# the place where it was before. Rulers on and off draw all anew: on 3.1 the polygon tool
+# sometimes leaves a dot at its first point.
+name: workflow-pagestreamdemo-drawing
+app:
+  manifest: PageStreamDemo2.22
+  writable: true
+  seed:
+    "Graphics/garden.iff": tests/scenarios/workflows/data/garden.iff
+    "text/news.txt": tests/scenarios/workflows/data/news.txt
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "*", timeout: 60000}
+  - frames: 200
+  - menu: "File/New"
+  - frames: 60
+  - click: {xy: [336, 239]}
+  - frames: 25
+  - click: {xy: [132, 310]}
+  - frames: 25
+  - frames: 50
+  - click: {xy: [593, 122]}
+  - frames: 25
+  - click: {xy: [60, 150]}
+  - frames: 25
+  - move: {xy: [100, 200]}
+  - frames: 10
+  - move: {xy: [200, 230]}
+  - frames: 10
+  - frames: 20
+  - click: {xy: [200, 230]}
+  - frames: 25
+  - frames: 50
+  - click: {xy: [593, 150]}
+  - frames: 25
+  - click: {xy: [220, 150]}
+  - frames: 25
+  - move: {xy: [250, 200]}
+  - frames: 10
+  - move: {xy: [300, 230]}
+  - frames: 10
+  - frames: 20
+  - click: {xy: [300, 230]}
+  - frames: 25
+  - frames: 50
+  - click: {xy: [621, 122]}
+  - frames: 25
+  - click: {xy: [40, 260]}
+  - frames: 25
+  - move: {xy: [100, 290]}
+  - frames: 10
+  - move: {xy: [180, 320]}
+  - frames: 10
+  - frames: 20
+  - click: {xy: [180, 320]}
+  - frames: 25
+  - frames: 50
+  - click: {xy: [621, 94]}
+  - frames: 25
+  - click: {xy: [40, 350]}
+  - frames: 25
+  - move: {xy: [100, 370]}
+  - frames: 10
+  - move: {xy: [180, 390]}
+  - frames: 10
+  - frames: 20
+  - click: {xy: [180, 390]}
+  - frames: 25
+  - frames: 50
+  - click: {xy: [593, 178]}
+  - frames: 25
+  - move: {xy: [260, 280]}
+  - frames: 10
+  - click: {xy: [260, 280]}
+  - frames: 25
+  - move: {xy: [300, 300]}
+  - frames: 10
+  - move: {xy: [340, 340]}
+  - frames: 10
+  - frames: 10
+  - click: {xy: [340, 340]}
+  - frames: 25
+  - move: {xy: [300, 370]}
+  - frames: 10
+  - frames: 10
+  - click: {xy: [300, 370]}
+  - frames: 25
+  - move: {xy: [260, 340]}
+  - frames: 10
+  - move: {xy: [240, 320]}
+  - frames: 10
+  - frames: 10
+  - click: {xy: [240, 320]}
+  - frames: 25
+  - move: {xy: [250, 300]}
+  - frames: 10
+  - move: {xy: [260, 280]}
+  - frames: 10
+  - frames: 10
+  - click: {xy: [260, 280]}
+  - frames: 25
+  - frames: 60
+  - snapshot: drawn
+  - click: {xy: [621, 36]}
+  - frames: 25
+  - menu: "View/Show Rulers"
+  - frames: 60
+  - frames: 50
+  - menu: "View/Show Rulers"
+  - frames: 60
+  - frames: 50
+  - click: {xy: [220, 70]}
+  - frames: 25
+  - frames: 20
+  - menu: "Object/Fill Style"
+  - frames: 60
+  - snapshot: {name: fill, ignore_tick: "whether the program has answered the last IntuiTick"}
+  - click: {xy: [250, 268]}
+  - frames: 25
+  - click: {xy: [100, 328]}
+  - frames: 25
+  - click: {xy: [60, 190]}
+  - frames: 25
+  - frames: 20
+  - menu: "Object/Fill Style"
+  - frames: 60
+  - click: {xy: [175, 248]}
+  - frames: 25
+  - click: {xy: [100, 328]}
+  - frames: 25
+  - frames: 50
+  - menu: "Object/Bring to Front"
+  - frames: 60
+  - frames: 50
+  - snapshot: front
+  - press: {xy: [60, 190]}
+  - frames: 10
+  - move: {xy: [75, 260]}
+  - frames: 10
+  - move: {xy: [90, 330]}
+  - frames: 20
+  - release: {xy: [90, 330]}
+  - frames: 25
+  - frames: 50
+  - snapshot: sized
+  - click: {xy: [20, 440]}
+  - frames: 25
+  - frames: 30
+  - click: {xy: [270, 100]}
+  - frames: 25
+  - frames: 30
+  - press: {xy: [270, 100]}
+  - frames: 10
+  - move: {xy: [295, 115]}
+  - frames: 10
+  - move: {xy: [320, 130]}
+  - frames: 20
+  - release: {xy: [320, 130]}
+  - frames: 25
+  - frames: 60
+  - snapshot: moved
+  - menu: "Edit/Select All"
+  - frames: 60
+  - frames: 30
+  - menu: "Object/Group"
+  - frames: 60
+  - frames: 50
+  - snapshot: grouped

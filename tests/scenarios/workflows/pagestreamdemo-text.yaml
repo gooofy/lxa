@@ -1,0 +1,146 @@
+# PageStream 2.22 (demo version): text for a leaflet. An ASCII text is imported into
+# two linked columns and flows from one to the other; styles, sizes, alignment,
+# correcting while typing, replacing, hyphenation in narrow columns and zooms.
+# Not here: the requester for files (it lists the machine's disks).
+name: workflow-pagestreamdemo-text
+app:
+  manifest: PageStreamDemo2.22
+  writable: true
+  seed:
+    "Graphics/garden.iff": tests/scenarios/workflows/data/garden.iff
+    "text/news.txt": tests/scenarios/workflows/data/news.txt
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "*", timeout: 60000}
+  - frames: 200
+  - menu: "File/New"
+  - frames: 60
+  - click: {xy: [336, 239]}
+  - frames: 25
+  - snapshot: {name: new, ignore_tick: "whether the program has answered the last IntuiTick"}
+  - click: {xy: [132, 310]}
+  - frames: 25
+  - frames: 50
+  - menu: "Layout/Create Columns"
+  - frames: 60
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "0.5 in\n"
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "1.5 in\n"
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "0.5 in\n"
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "5 in\n"
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "2\n"
+  - click: {xy: [170, 287]}
+  - frames: 25
+  - click: {xy: [184, 308]}
+  - frames: 25
+  - frames: 50
+  - click: {xy: [593, 36]}
+  - frames: 25
+  - click: {xy: [60, 200]}
+  - frames: 25
+  - menu: "File/Import/Text"
+  - frames: 60
+  - frames: 50
+  - type: "news.txt\n"
+  - frames: 100
+  - click: {xy: [180, 243]}
+  - frames: 25
+  - click: {xy: [148, 309]}
+  - frames: 25
+  - frames: 600
+  - snapshot: flow
+  - press: {xy: [60, 142]}
+  - frames: 10
+  - move: {xy: [82, 142]}
+  - frames: 10
+  - move: {xy: [104, 142]}
+  - frames: 20
+  - release: {xy: [104, 142]}
+  - frames: 25
+  - frames: 30
+  - menu: "Style/Bold"
+  - frames: 60
+  - frames: 60
+  - press: {xy: [160, 154]}
+  - frames: 10
+  - move: {xy: [183, 154]}
+  - frames: 10
+  - move: {xy: [206, 154]}
+  - frames: 20
+  - release: {xy: [206, 154]}
+  - frames: 25
+  - frames: 30
+  - menu: "Style/Italicize"
+  - frames: 60
+  - frames: 60
+  - press: {xy: [60, 230]}
+  - frames: 10
+  - move: {xy: [95, 230]}
+  - frames: 10
+  - move: {xy: [130, 230]}
+  - frames: 20
+  - release: {xy: [130, 230]}
+  - frames: 25
+  - frames: 30
+  - menu: "Style/Outline"
+  - frames: 60
+  - frames: 60
+  - press: {xy: [224, 142]}
+  - frames: 10
+  - move: {xy: [262, 142]}
+  - frames: 10
+  - move: {xy: [300, 142]}
+  - frames: 20
+  - release: {xy: [300, 142]}
+  - frames: 25
+  - frames: 30
+  - menu: "Style/Underline"
+  - frames: 60
+  - frames: 60
+  - press: {xy: [224, 180]}
+  - frames: 10
+  - move: {xy: [262, 180]}
+  - frames: 10
+  - move: {xy: [300, 180]}
+  - frames: 20
+  - release: {xy: [300, 180]}
+  - frames: 25
+  - frames: 30
+  - press: {xy: [230, 4], button: R}
+  - move: {xy: [240, 15]}
+  - release: {xy: [240, 15], button: R}
+  - frames: 60
+  - snapshot: {name: fonts, ignore_tick: "whether the program has answered the last IntuiTick"}
+  - click: {xy: [100, 270]}
+  - frames: 25
+  - click: {xy: [520, 260]}
+  - frames: 25
+  - click: {xy: [90, 328]}
+  - frames: 25
+  - frames: 100
+  - snapshot: styled
+  - menu: "Edit/Select All"
+  - frames: 60
+  - menu: "Format/Center"
+  - frames: 60
+  - frames: 100
+  - snapshot: center
+  - menu: "Format/Block Left"
+  - frames: 60
+  - frames: 100
+  - click: {xy: [60, 230]}
+  - frames: 25
+  - frames: 60
+  - menu: "View/Show Full Page"
+  - frames: 60
+  - frames: 100
+  - snapshot: full
+  - menu: "View/Show 200%"
+  - frames: 60
+  - frames: 100
+  - snapshot: double

@@ -1,0 +1,142 @@
+# PageStream 2.22 (demo version): a page of a small newspaper on the program's own screen
+# with 16 colours: a headline, a text, a picture that the text flows around, the windows for
+# the printer, the master page, and leaving with a document that is not saved.
+name: workflow-pagestreamdemo-page
+app:
+  manifest: PageStreamDemo2.22
+  writable: true
+  args: "-16"
+  seed:
+    "Graphics/garden.iff": tests/scenarios/workflows/data/garden.iff
+    "text/news.txt": tests/scenarios/workflows/data/news.txt
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "*", timeout: 60000}
+  - frames: 200
+  - menu: "File/New"
+  - frames: 60
+  - click: {xy: [336, 239]}
+  - frames: 25
+  - click: {xy: [132, 310]}
+  - frames: 25
+  - frames: 50
+  - menu: "Layout/Create Columns"
+  - frames: 60
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "0.5 in\n"
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "1.5 in\n"
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "0.5 in\n"
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "0.5 in\n"
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "2\n"
+  - click: {xy: [170, 287]}
+  - frames: 25
+  - click: {xy: [184, 308]}
+  - frames: 25
+  - frames: 50
+  - click: {xy: [593, 36]}
+  - frames: 25
+  - click: {xy: [60, 200]}
+  - frames: 25
+  - menu: "File/Import/Text"
+  - frames: 60
+  - frames: 50
+  - type: "news.txt\n"
+  - frames: 100
+  - click: {xy: [180, 243]}
+  - frames: 25
+  - click: {xy: [148, 309]}
+  - frames: 25
+  - frames: 600
+  - click: {xy: [593, 94]}
+  - frames: 25
+  - press: {xy: [40, 50]}
+  - frames: 10
+  - move: {xy: [210, 70]}
+  - frames: 10
+  - move: {xy: [380, 90]}
+  - frames: 20
+  - release: {xy: [380, 90]}
+  - frames: 25
+  - frames: 50
+  - click: {xy: [593, 36]}
+  - frames: 25
+  - frames: 50
+  - click: {xy: [60, 60]}
+  - frames: 25
+  - frames: 50
+  - press: {xy: [230, 4], button: R}
+  - move: {xy: [240, 15]}
+  - release: {xy: [240, 15], button: R}
+  - frames: 60
+  - click: {xy: [100, 240]}
+  - frames: 25
+  - click: {xy: [520, 288]}
+  - frames: 25
+  - click: {xy: [90, 328]}
+  - frames: 25
+  - frames: 100
+  - type: "Garden News"
+  - frames: 100
+  - menu: "File/Import/Graphics"
+  - frames: 60
+  - frames: 100
+  - type: "garden.iff\n"
+  - frames: 100
+  - click: {xy: [148, 309]}
+  - frames: 25
+  - frames: 100
+  - click: {xy: [140, 180]}
+  - frames: 25
+  - frames: 50
+  - click: {xy: [621, 36]}
+  - frames: 25
+  - click: {xy: [220, 230]}
+  - frames: 25
+  - frames: 30
+  - menu: "Object/Text Runaround"
+  - frames: 60
+  - frames: 50
+  - snapshot: {name: runaround, window: "Text Runaround", ignore_tick: "whether the program has answered the last IntuiTick"}
+  - click: {xy: [320, 269]}
+  - frames: 25
+  - frames: 20
+  - click: {xy: [200, 310]}
+  - frames: 25
+  - frames: 150
+  - menu: "View/Show Full Page"
+  - frames: 60
+  - frames: 300
+  - snapshot: page
+  - menu: "Layout/Show Master Page"
+  - frames: 60
+  - frames: 60
+  - snapshot: master
+  - menu: "Layout/Show Master Page"
+  - frames: 60
+  - frames: 60
+  - menu: "Global/Configure Printer"
+  - frames: 60
+  - frames: 60
+  - snapshot: {name: printer, ignore_tick: "whether the program has answered the last IntuiTick"}
+  - click: {xy: [496, 330]}
+  - frames: 25
+  - frames: 30
+  - menu: "File/Print"
+  - frames: 60
+  - frames: 60
+  - snapshot: {name: print, ignore_tick: "whether the program has answered the last IntuiTick"}
+  - click: {xy: [504, 334]}
+  - frames: 25
+  - frames: 30
+  - menu: "File/Quit"
+  - frames: 60
+  - frames: 60
+  - snapshot: {name: quit, ignore_tick: "whether the program has answered the last IntuiTick"}
+  - click: {xy: [216, 280]}
+  - frames: 25
+  - frames: 100

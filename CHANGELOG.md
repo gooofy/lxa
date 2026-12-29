@@ -4,6 +4,10 @@ Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 
 ## Unreleased
 
+- **PageStream 2.22** (demo version from its publisher, cannot save), a desktop publishing program with columns, drawing tools and outline fonts, runs like on AmigaOS 3.1: laying out a leaflet, all its typefaces, hyphenation, drawing and a newspaper page with a picture give the same picture in every compared step (goldens `PageStreamDemo2.22/*`). `rdd play PageStreamDemo2.22` starts it.
+- **AreaEnd()** is up to 40 times faster (a page of 280x480 pixels: 60 ms, before 2400), so programs that fill large areas redraw much sooner (probe `graphics/areatime`), and its edges are 3.1's to the pixel (probe `graphics/polygons`). `InitArea()` with 8192 vectors or more no longer makes `AreaDraw()` write into foreign memory (probe `graphics/areainfo`).
+- **PAR:** can be opened, so programs that print there finish; like for `PRT:`, what they print is lost, because lxa has no printer. `SER:` fails at once instead of asking for a volume (probe `dos/parser`).
+- **Windows**: the outer edge of the frame lies above what gadgets draw in the border (probe `intuition/edgegad`).
 - **AmigaWriter 2.20** (demo version from its publisher, cannot save), a word processor with frames, footnotes and TrueType fonts, runs like on AmigaOS 3.1: writing a letter and laying out a leaflet give the same picture in every compared step (goldens `AmigaWriterDemo2.20/*`). `rdd play AmigaWriterDemo2.20` starts it. Documents set in CG Times or CG Triumvirate ask for another font, because lxa has no bullet.library yet.
 - **Datatypes**: pictures are real objects of `picture.datatype` and `ilbm.datatype`, both in `LIBS:datatypes`, so programs can add them to a window, scale and remap them, copy and save them; before, lxa guessed. MaxonC++'s About window shows its picture (probes `datatypes/picture`, `datatypes/window`). Text and sound are still missing.
 - **Gadget help**: `HelpControl()`, `WA_HelpGroup` and `IDCMP_GADGETHELP` work, so programs show their bubble help (probes `intuition/gadgethelp`, `intuition/helpgroup`, `intuition/helpjoin`).

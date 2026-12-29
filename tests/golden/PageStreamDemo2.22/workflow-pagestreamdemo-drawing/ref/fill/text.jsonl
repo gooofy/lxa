@@ -1,0 +1,232 @@
+{"text":"PageStreamDemo v2.22","x":5,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"File","x":5,"y":7}
+{"text":"Edit","x":53,"y":7}
+{"text":"Layout","x":101,"y":7}
+{"text":"View","x":165,"y":7}
+{"text":"Style","x":213,"y":7}
+{"text":"Format","x":269,"y":7}
+{"text":"Text","x":333,"y":7}
+{"text":"Object","x":381,"y":7}
+{"text":"Global","x":445,"y":7}
+{"text":"About","x":24,"y":8}
+{"text":"New","x":24,"y":17}
+{"text":"N","x":206,"y":17}
+{"text":"Open","x":24,"y":26}
+{"text":"O","x":206,"y":26}
+{"text":"Append","x":24,"y":35}
+{"text":"Close","x":24,"y":44}
+{"text":"W","x":206,"y":44}
+{"text":"Save","x":24,"y":53}
+{"text":"S","x":206,"y":53}
+{"text":"Save As...","x":24,"y":62}
+{"text":"Save As Template...","x":24,"y":71}
+{"text":"Import","x":24,"y":86}
+{"text":"Export","x":24,"y":95}
+{"text":"Save Doc Defaults","x":24,"y":104}
+{"text":"Print","x":24,"y":119}
+{"text":"P","x":206,"y":119}
+{"text":"Quit","x":24,"y":134}
+{"text":"Q","x":206,"y":134}
+{"text":"PageStreamDemo v2.22","x":5,"y":7}
+{"text":"Page Size","x":202,"y":23}
+{"text":"Letter - 8.5\" x 11\"","x":42,"y":35}
+{"text":"Legal - 8.5\" x 14\"","x":42,"y":45}
+{"text":"Manual - 5.5\" x 8.5\"","x":42,"y":55}
+{"text":"Tabloid - 11\" x 17\"","x":42,"y":65}
+{"text":"A4 Size - 210mm x 297mm","x":266,"y":45}
+{"text":"A3 Size - 297mm x 420mm","x":266,"y":35}
+{"text":"A5 Size - 148mm x 210mm","x":266,"y":55}
+{"text":"User","x":266,"y":70}
+{"text":"Double Sided Document","x":42,"y":105}
+{"text":"Portrait (vertical)","x":266,"y":95}
+{"text":"Landscape (horizontal)","x":266,"y":105}
+{"text":"OK","x":42,"y":126}
+{"text":"Cancel","x":402,"y":126}
+{"text":"Single Sided Document","x":42,"y":95}
+{"text":"Options","x":206,"y":83}
+{"text":"New Document","x":4,"y":7}
+{"text":"untitled","x":30,"y":7}
+{"text":"- untitled","x":30,"y":7}
+{"text":"PageStreamDemo v2.22","x":5,"y":7}
+{"text":"117%","x":21,"y":193}
+{"text":"1","x":28,"y":223}
+{"text":"117%","x":21,"y":193}
+{"text":"1","x":28,"y":223}
+{"text":"117%","x":21,"y":193}
+{"text":"1","x":28,"y":223}
+{"text":"- untitled","x":30,"y":7}
+{"text":"117%","x":21,"y":193}
+{"text":"1","x":28,"y":223}
+{"text":"117%","x":21,"y":193}
+{"text":"1","x":28,"y":223}
+{"text":"- untitled","x":30,"y":7}
+{"text":"117%","x":21,"y":193}
+{"text":"1","x":28,"y":223}
+{"text":"* untitled","x":30,"y":7}
+{"text":"PageStreamDemo v2.22","x":5,"y":7}
+{"text":"* untitled","x":30,"y":7}
+{"text":"117%","x":21,"y":193}
+{"text":"1","x":28,"y":223}
+{"text":"117%","x":21,"y":193}
+{"text":"1","x":28,"y":223}
+{"text":"* untitled","x":30,"y":7}
+{"text":"117%","x":21,"y":193}
+{"text":"1","x":28,"y":223}
+{"text":"* untitled","x":30,"y":7}
+{"text":"117%","x":21,"y":193}
+{"text":"1","x":28,"y":223}
+{"text":"117%","x":21,"y":193}
+{"text":"1","x":28,"y":223}
+{"text":"* untitled","x":30,"y":7}
+{"text":"117%","x":21,"y":193}
+{"text":"1","x":28,"y":223}
+{"text":"* untitled","x":30,"y":7}
+{"text":"117%","x":21,"y":193}
+{"text":"1","x":28,"y":223}
+{"text":"117%","x":21,"y":193}
+{"text":"1","x":28,"y":223}
+{"text":"* untitled","x":30,"y":7}
+{"text":"117%","x":21,"y":193}
+{"text":"1","x":28,"y":223}
+{"text":"* untitled","x":30,"y":7}
+{"text":"117%","x":21,"y":193}
+{"text":"1","x":28,"y":223}
+{"text":"117%","x":21,"y":193}
+{"text":"1","x":28,"y":223}
+{"text":"* untitled","x":30,"y":7}
+{"text":"117%","x":21,"y":193}
+{"text":"1","x":28,"y":223}
+{"text":"* untitled","x":30,"y":7}
+{"text":"117%","x":21,"y":193}
+{"text":"1","x":28,"y":223}
+{"text":"117%","x":21,"y":193}
+{"text":"1","x":28,"y":223}
+{"text":"* untitled","x":30,"y":7}
+{"text":"117%","x":21,"y":193}
+{"text":"1","x":28,"y":223}
+{"text":"File","x":5,"y":7}
+{"text":"Edit","x":53,"y":7}
+{"text":"Layout","x":101,"y":7}
+{"text":"View","x":165,"y":7}
+{"text":"Style","x":213,"y":7}
+{"text":"Format","x":269,"y":7}
+{"text":"Text","x":333,"y":7}
+{"text":"Object","x":381,"y":7}
+{"text":"Global","x":445,"y":7}
+{"text":"Show Facing Pages","x":24,"y":8}
+{"text":"1","x":206,"y":8}
+{"text":"Show Full Page","x":24,"y":17}
+{"text":"2","x":206,"y":17}
+{"text":"Show 50%","x":24,"y":26}
+{"text":"3","x":206,"y":26}
+{"text":"Show Actual Size","x":24,"y":35}
+{"text":"4","x":206,"y":35}
+{"text":"Show 200%","x":24,"y":44}
+{"text":"5","x":206,"y":44}
+{"text":"Show Full Width","x":24,"y":53}
+{"text":"6","x":206,"y":53}
+{"text":"Show/Set User Scale","x":24,"y":62}
+{"text":"7","x":206,"y":62}
+{"text":"Variable Zoom","x":24,"y":71}
+{"text":"8","x":206,"y":71}
+{"text":"Show Rulers","x":24,"y":86}
+{"text":"9","x":206,"y":86}
+{"text":"Show Grid","x":24,"y":95}
+{"text":"-","x":206,"y":95}
+{"text":"Show Guides","x":24,"y":104}
+{"text":"0","x":206,"y":104}
+{"text":"Show Tabs","x":24,"y":113}
+{"text":"Show Text Routing","x":24,"y":122}
+{"text":"Show Column Outline","x":24,"y":131}
+{"text":"Show Pictures","x":24,"y":140}
+{"text":"Set Greeking","x":24,"y":155}
+{"text":"PageStreamDemo v2.22","x":5,"y":7}
+{"text":"117%","x":21,"y":193}
+{"text":"1","x":28,"y":223}
+{"text":"File","x":5,"y":7}
+{"text":"Edit","x":53,"y":7}
+{"text":"Layout","x":101,"y":7}
+{"text":"View","x":165,"y":7}
+{"text":"Style","x":213,"y":7}
+{"text":"Format","x":269,"y":7}
+{"text":"Text","x":333,"y":7}
+{"text":"Object","x":381,"y":7}
+{"text":"Global","x":445,"y":7}
+{"text":"Show Facing Pages","x":24,"y":8}
+{"text":"1","x":206,"y":8}
+{"text":"Show Full Page","x":24,"y":17}
+{"text":"2","x":206,"y":17}
+{"text":"Show 50%","x":24,"y":26}
+{"text":"3","x":206,"y":26}
+{"text":"Show Actual Size","x":24,"y":35}
+{"text":"4","x":206,"y":35}
+{"text":"Show 200%","x":24,"y":44}
+{"text":"5","x":206,"y":44}
+{"text":"Show Full Width","x":24,"y":53}
+{"text":"6","x":206,"y":53}
+{"text":"Show/Set User Scale","x":24,"y":62}
+{"text":"7","x":206,"y":62}
+{"text":"Variable Zoom","x":24,"y":71}
+{"text":"8","x":206,"y":71}
+{"text":"Show Rulers","x":24,"y":86}
+{"text":"9","x":206,"y":86}
+{"text":"Show Grid","x":24,"y":95}
+{"text":"-","x":206,"y":95}
+{"text":"Show Guides","x":24,"y":104}
+{"text":"0","x":206,"y":104}
+{"text":"Show Tabs","x":24,"y":113}
+{"text":"Show Text Routing","x":24,"y":122}
+{"text":"Show Column Outline","x":24,"y":131}
+{"text":"Show Pictures","x":24,"y":140}
+{"text":"Set Greeking","x":24,"y":155}
+{"text":"PageStreamDemo v2.22","x":5,"y":7}
+{"text":"117%","x":21,"y":193}
+{"text":"1","x":28,"y":223}
+{"text":"File","x":5,"y":7}
+{"text":"Edit","x":53,"y":7}
+{"text":"Layout","x":101,"y":7}
+{"text":"View","x":165,"y":7}
+{"text":"Style","x":213,"y":7}
+{"text":"Format","x":269,"y":7}
+{"text":"Text","x":333,"y":7}
+{"text":"Object","x":381,"y":7}
+{"text":"Global","x":445,"y":7}
+{"text":"Bring to Front","x":32,"y":8}
+{"text":"F","x":190,"y":8}
+{"text":"Send to Back","x":32,"y":17}
+{"text":"R","x":190,"y":17}
+{"text":"Group","x":32,"y":32}
+{"text":"G","x":190,"y":32}
+{"text":"Ungroup","x":32,"y":41}
+{"text":"U","x":190,"y":41}
+{"text":"Fill Style","x":32,"y":56}
+{"text":"H","x":190,"y":56}
+{"text":"Line Style","x":32,"y":65}
+{"text":"J","x":190,"y":65}
+{"text":"Edit Coordinates","x":32,"y":74}
+{"text":"E","x":190,"y":74}
+{"text":"Align","x":32,"y":83}
+{"text":"I","x":190,"y":83}
+{"text":"Rotate","x":32,"y":92}
+{"text":"Lock","x":32,"y":101}
+{"text":"L","x":190,"y":101}
+{"text":"Unlock","x":32,"y":110}
+{"text":"Y","x":190,"y":110}
+{"text":"Text Runaround","x":32,"y":119}
+{"text":"T","x":190,"y":119}
+{"text":"Duplicate","x":32,"y":128}
+{"text":"D","x":190,"y":128}
+{"text":"PageStreamDemo v2.22","x":5,"y":7}
+{"text":"* untitled","x":30,"y":7}
+{"text":"Fill Style","x":4,"y":7}
+{"text":"Edit Pattern...","x":22,"y":139}
+{"text":" OK ","x":26,"y":161}
+{"text":"Cancel","x":450,"y":161}
+{"text":"Style","x":202,"y":139}
+{"text":"Color","x":394,"y":23}
+{"text":"None","x":24,"y":38}
+{"text":"White","x":346,"y":33}
+{"text":"Black","x":346,"y":43}
+{"text":"0","x":251,"y":139}
+{"text":"Black","x":347,"y":139}

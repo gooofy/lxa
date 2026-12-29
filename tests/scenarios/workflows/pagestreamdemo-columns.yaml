@@ -1,0 +1,162 @@
+# PageStream 2.22 (demo version): typing with a mistake put right, all typefaces that
+# come with it, and an imported text in narrow columns, hyphenated by the program.
+name: workflow-pagestreamdemo-columns
+app:
+  manifest: PageStreamDemo2.22
+  writable: true
+  seed:
+    "Graphics/garden.iff": tests/scenarios/workflows/data/garden.iff
+    "text/news.txt": tests/scenarios/workflows/data/news.txt
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "*", timeout: 60000}
+  - frames: 200
+  - menu: "File/New"
+  - frames: 60
+  - click: {xy: [336, 239]}
+  - frames: 25
+  - click: {xy: [132, 310]}
+  - frames: 25
+  - frames: 50
+  - menu: "Layout/Create Columns"
+  - frames: 60
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "0.5 in\n"
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "1.5 in\n"
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "0.5 in\n"
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "0.5 in\n"
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "6\n"
+  - click: {xy: [170, 287]}
+  - frames: 25
+  - click: {xy: [184, 308]}
+  - frames: 25
+  - frames: 50
+  - click: {xy: [593, 36]}
+  - frames: 25
+  - click: {xy: [60, 200]}
+  - frames: 25
+  - menu: "File/Import/Text"
+  - frames: 60
+  - frames: 50
+  - type: "news.txt\n"
+  - frames: 100
+  - click: {xy: [180, 243]}
+  - frames: 25
+  - click: {xy: [148, 309]}
+  - frames: 25
+  - frames: 600
+  - snapshot: narrow
+  - menu: "Edit/Select All"
+  - frames: 60
+  - menu: "Text/Batch Hyphenate"
+  - frames: 60
+  - frames: 150
+  - snapshot: hyphenated
+  - click: {xy: [621, 36]}
+  - frames: 25
+  - click: {xy: [220, 40]}
+  - frames: 25
+  - menu: "Layout/Insert Page"
+  - frames: 60
+  - snapshot: {name: insert, ignore_tick: "whether the program has answered the last IntuiTick"}
+  - type: "\x7f2\n"
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "2\n"
+  - click: {xy: [215, 280]}
+  - frames: 25
+  - frames: 100
+  - click: {xy: [621, 246]}
+  - frames: 25
+  - frames: 60
+  - menu: "Layout/Create Columns"
+  - frames: 60
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "0.5 in\n"
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "1.5 in\n"
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "0.5 in\n"
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "3 in\n"
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "1\n"
+  - click: {xy: [184, 308]}
+  - frames: 25
+  - frames: 50
+  - click: {xy: [593, 36]}
+  - frames: 25
+  - click: {xy: [60, 200]}
+  - frames: 25
+  - type: "Garden nex\x08ws\nToday we plant roses\n"
+  - frames: 60
+  - press: {xy: [230, 4], button: R}
+  - move: {xy: [240, 15]}
+  - release: {xy: [240, 15], button: R}
+  - frames: 60
+  - click: {xy: [100, 230]}
+  - frames: 25
+  - click: {xy: [520, 288]}
+  - frames: 25
+  - click: {xy: [90, 328]}
+  - frames: 25
+  - frames: 60
+  - type: "Saturn"
+  - press: {xy: [230, 4], button: R}
+  - move: {xy: [240, 15]}
+  - release: {xy: [240, 15], button: R}
+  - frames: 60
+  - click: {xy: [100, 220]}
+  - frames: 25
+  - click: {xy: [520, 288]}
+  - frames: 25
+  - click: {xy: [90, 328]}
+  - frames: 25
+  - frames: 60
+  - type: " Oriental"
+  - press: {xy: [230, 4], button: R}
+  - move: {xy: [240, 15]}
+  - release: {xy: [240, 15], button: R}
+  - frames: 60
+  - click: {xy: [100, 200]}
+  - frames: 25
+  - click: {xy: [520, 288]}
+  - frames: 25
+  - click: {xy: [90, 328]}
+  - frames: 25
+  - frames: 60
+  - type: " Generic"
+  - press: {xy: [230, 4], button: R}
+  - move: {xy: [240, 15]}
+  - release: {xy: [240, 15], button: R}
+  - frames: 60
+  - click: {xy: [100, 250]}
+  - frames: 25
+  - click: {xy: [520, 288]}
+  - frames: 25
+  - click: {xy: [90, 328]}
+  - frames: 25
+  - frames: 60
+  - type: " Tom"
+  - press: {xy: [230, 4], button: R}
+  - move: {xy: [240, 15]}
+  - release: {xy: [240, 15], button: R}
+  - frames: 60
+  - click: {xy: [100, 240]}
+  - frames: 25
+  - click: {xy: [520, 288]}
+  - frames: 25
+  - click: {xy: [90, 328]}
+  - frames: 25
+  - frames: 60
+  - type: " Times"
+  - frames: 200
+  - snapshot: typefaces
+  - menu: "View/Show Facing Pages"
+  - frames: 60
+  - frames: 100
+  - snapshot: facing

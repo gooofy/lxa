@@ -1,0 +1,2465 @@
+{
+ "backend": "ref",
+ "schema": "lxa-tree/1",
+ "screens": [
+  {
+   "bar_hborder": 5,
+   "bar_height": 10,
+   "bar_vborder": 1,
+   "default_title": "PageStreamDemo v2.22",
+   "depth": 2,
+   "display_id": 32772,
+   "flags": 16927,
+   "font": {
+    "baseline": 6,
+    "name": "topaz.font",
+    "xsize": 8,
+    "ysize": 8
+   },
+   "height": 512,
+   "left": 0,
+   "menu_hborder": 4,
+   "menu_vborder": 2,
+   "title": "PageStreamDemo v2.22",
+   "top": 0,
+   "wbor": [
+    4,
+    2,
+    4,
+    2
+   ],
+   "width": 640,
+   "windows": [
+    {
+     "app": true,
+     "block_pen": 1,
+     "border": [
+      4,
+      11,
+      18,
+      10
+     ],
+     "detail_pen": 0,
+     "flags": 606351375,
+     "font": {
+      "baseline": 6,
+      "name": "topaz.font",
+      "xsize": 8,
+      "ysize": 8
+     },
+     "gadgets": [
+      {
+       "activation": 32769,
+       "flags": 32788,
+       "height": 11,
+       "id": 0,
+       "left": -22,
+       "text": [],
+       "top": 0,
+       "type": 32837,
+       "width": 24
+      },
+      {
+       "activation": 32769,
+       "flags": 32788,
+       "height": 11,
+       "id": 0,
+       "left": -45,
+       "text": [],
+       "top": 0,
+       "type": 32869,
+       "width": 24
+      },
+      {
+       "activation": 32769,
+       "flags": 32796,
+       "height": 10,
+       "id": 0,
+       "left": -17,
+       "text": [],
+       "top": -9,
+       "type": 32789,
+       "width": 18
+      },
+      {
+       "activation": 32769,
+       "flags": 32772,
+       "height": 11,
+       "id": 0,
+       "left": 0,
+       "text": [],
+       "top": 0,
+       "type": 32901,
+       "width": 20
+      },
+      {
+       "activation": 32768,
+       "flags": 32804,
+       "height": 10,
+       "id": 0,
+       "left": 0,
+       "text": [],
+       "top": 0,
+       "type": 32805,
+       "width": 0
+      },
+      {
+       "activation": 32785,
+       "flags": 83,
+       "height": -46,
+       "id": 0,
+       "left": -13,
+       "text": [],
+       "top": 13,
+       "type": 3,
+       "width": 10
+      },
+      {
+       "activation": 32897,
+       "flags": 43,
+       "height": 6,
+       "id": 1,
+       "left": 3,
+       "text": [],
+       "top": -7,
+       "type": 3,
+       "width": -55
+      },
+      {
+       "activation": 32787,
+       "flags": 26,
+       "height": 11,
+       "id": 2,
+       "left": -17,
+       "text": [],
+       "top": -20,
+       "type": 1,
+       "width": 18
+      },
+      {
+       "activation": 32787,
+       "flags": 26,
+       "height": 11,
+       "id": 3,
+       "left": -17,
+       "text": [],
+       "top": -31,
+       "type": 1,
+       "width": 18
+      },
+      {
+       "activation": 32899,
+       "flags": 26,
+       "height": 9,
+       "id": 4,
+       "left": -33,
+       "text": [],
+       "top": -9,
+       "type": 1,
+       "width": 16
+      },
+      {
+       "activation": 32899,
+       "flags": 26,
+       "height": 9,
+       "id": 5,
+       "left": -49,
+       "text": [],
+       "top": -9,
+       "type": 1,
+       "width": 16
+      }
+     ],
+     "height": 501,
+     "idcmp": 4982606,
+     "left": 0,
+     "max_height": 65535,
+     "max_width": 65535,
+     "menus": [
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "About",
+         "top": 0,
+         "width": 211
+        },
+        {
+         "command": 78,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "New",
+         "top": 9,
+         "width": 211
+        },
+        {
+         "command": 79,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Open",
+         "top": 18,
+         "width": 211
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Append",
+         "top": 27,
+         "width": 211
+        },
+        {
+         "command": 87,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Close",
+         "top": 36,
+         "width": 211
+        },
+        {
+         "command": 83,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Save",
+         "top": 45,
+         "width": 211
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Save As...",
+         "top": 54,
+         "width": 211
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Save As Template...",
+         "top": 63,
+         "width": 211
+        },
+        {
+         "command": 0,
+         "flags": 0,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 72,
+         "width": 211
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 103,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Text",
+           "top": -2,
+           "width": 112
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 103,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Graphics",
+           "top": 7,
+           "width": 112
+          }
+         ],
+         "text": "Import",
+         "top": 78,
+         "width": 211
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 103,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Text",
+           "top": -2,
+           "width": 112
+          },
+          {
+           "command": 0,
+           "flags": 66,
+           "height": 9,
+           "left": 103,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Graphics",
+           "top": 7,
+           "width": 112
+          }
+         ],
+         "text": "Export",
+         "top": 87,
+         "width": 211
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Save Doc Defaults",
+         "top": 96,
+         "width": 211
+        },
+        {
+         "command": 0,
+         "flags": 0,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 105,
+         "width": 211
+        },
+        {
+         "command": 80,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Print",
+         "top": 111,
+         "width": 211
+        },
+        {
+         "command": 0,
+         "flags": 0,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 120,
+         "width": 211
+        },
+        {
+         "command": 81,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Quit",
+         "top": 126,
+         "width": 211
+        }
+       ],
+       "left": 0,
+       "title": "File",
+       "top": 0,
+       "width": 48
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 90,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Undo",
+         "top": 0,
+         "width": 203
+        },
+        {
+         "command": 0,
+         "flags": 0,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 9,
+         "width": 203
+        },
+        {
+         "command": 88,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Cut",
+         "top": 15,
+         "width": 203
+        },
+        {
+         "command": 67,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Copy",
+         "top": 24,
+         "width": 203
+        },
+        {
+         "command": 86,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Paste",
+         "top": 33,
+         "width": 203
+        },
+        {
+         "command": 66,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Delete",
+         "top": 42,
+         "width": 203
+        },
+        {
+         "command": 0,
+         "flags": 0,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 51,
+         "width": 203
+        },
+        {
+         "command": 0,
+         "flags": 339,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Insert Mode",
+         "top": 57,
+         "width": 203
+        },
+        {
+         "command": 0,
+         "flags": 0,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 66,
+         "width": 203
+        },
+        {
+         "command": 65,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Select All",
+         "top": 72,
+         "width": 203
+        },
+        {
+         "command": 0,
+         "flags": 0,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 81,
+         "width": 203
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Search Text",
+         "top": 87,
+         "width": 203
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Replace Text",
+         "top": 96,
+         "width": 203
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Replace Attributes",
+         "top": 105,
+         "width": 203
+        },
+        {
+         "command": 0,
+         "flags": 0,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 114,
+         "width": 203
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Publish...",
+         "top": 120,
+         "width": 203
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Subscribe...",
+         "top": 129,
+         "width": 203
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Update",
+         "top": 138,
+         "width": 203
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Information...",
+         "top": 147,
+         "width": 203
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Break Link",
+         "top": 156,
+         "width": 203
+        }
+       ],
+       "left": 48,
+       "title": "Edit",
+       "top": 0,
+       "width": 48
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Create Columns",
+         "top": 0,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 0,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 9,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Snap to Guides",
+         "top": 15,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Snap to Grid",
+         "top": 24,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Set Grid",
+         "top": 33,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 0,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 42,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Insert Page",
+         "top": 48,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Delete Page",
+         "top": 57,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Move Page",
+         "top": 66,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 0,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 75,
+         "width": 251
+        },
+        {
+         "command": 77,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Move to Page",
+         "top": 81,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 339,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Show Master Page",
+         "top": 90,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Set Text Routing",
+         "top": 99,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Kill Text Routing",
+         "top": 108,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Insert Page Number",
+         "top": 117,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Set Starting Page Number",
+         "top": 126,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Set Page Dimensions",
+         "top": 135,
+         "width": 251
+        }
+       ],
+       "left": 96,
+       "title": "Layout",
+       "top": 0,
+       "width": 64
+      },
+      {
+       "flags": 257,
+       "height": 0,
+       "items": [
+        {
+         "command": 49,
+         "flags": 87,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Show Facing Pages",
+         "top": 0,
+         "width": 211
+        },
+        {
+         "command": 50,
+         "flags": 24919,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Show Full Page",
+         "top": 9,
+         "width": 211
+        },
+        {
+         "command": 51,
+         "flags": 87,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Show 50%",
+         "top": 18,
+         "width": 211
+        },
+        {
+         "command": 52,
+         "flags": 87,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Show Actual Size",
+         "top": 27,
+         "width": 211
+        },
+        {
+         "command": 53,
+         "flags": 87,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Show 200%",
+         "top": 36,
+         "width": 211
+        },
+        {
+         "command": 54,
+         "flags": 87,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Show Full Width",
+         "top": 45,
+         "width": 211
+        },
+        {
+         "command": 55,
+         "flags": 87,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Show/Set User Scale",
+         "top": 54,
+         "width": 211
+        },
+        {
+         "command": 56,
+         "flags": 87,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Variable Zoom",
+         "top": 63,
+         "width": 211
+        },
+        {
+         "command": 0,
+         "flags": 0,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 72,
+         "width": 211
+        },
+        {
+         "command": 57,
+         "flags": 87,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Show Rulers",
+         "top": 78,
+         "width": 211
+        },
+        {
+         "command": 45,
+         "flags": 343,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Show Grid",
+         "top": 87,
+         "width": 211
+        },
+        {
+         "command": 48,
+         "flags": 343,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Show Guides",
+         "top": 96,
+         "width": 211
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Show Tabs",
+         "top": 105,
+         "width": 211
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Show Text Routing",
+         "top": 114,
+         "width": 211
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Show Column Outline",
+         "top": 123,
+         "width": 211
+        },
+        {
+         "command": 0,
+         "flags": 339,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Show Pictures",
+         "top": 132,
+         "width": 211
+        },
+        {
+         "command": 0,
+         "flags": 0,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 141,
+         "width": 211
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Set Greeking",
+         "top": 147,
+         "width": 211
+        }
+       ],
+       "left": 160,
+       "title": "View",
+       "top": 0,
+       "width": 48
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Fonts/Points",
+         "top": 0,
+         "width": 187
+        },
+        {
+         "command": 0,
+         "flags": 0,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 9,
+         "width": 187
+        },
+        {
+         "command": 0,
+         "flags": 339,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Normal",
+         "top": 15,
+         "width": 187
+        },
+        {
+         "command": 0,
+         "flags": 0,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 24,
+         "width": 187
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Backslant",
+         "top": 30,
+         "width": 187
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Bold",
+         "top": 39,
+         "width": 187
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Double Underline",
+         "top": 48,
+         "width": 187
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Italicize",
+         "top": 57,
+         "width": 187
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Light",
+         "top": 66,
+         "width": 187
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Mirror",
+         "top": 75,
+         "width": 187
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Outline",
+         "top": 84,
+         "width": 187
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Reverse",
+         "top": 93,
+         "width": 187
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Shadow",
+         "top": 102,
+         "width": 187
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Strike Through",
+         "top": 111,
+         "width": 187
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Underline",
+         "top": 120,
+         "width": 187
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Upside Down",
+         "top": 129,
+         "width": 187
+        }
+       ],
+       "left": 208,
+       "title": "Style",
+       "top": 0,
+       "width": 56
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Super Script",
+         "top": 0,
+         "width": 195
+        },
+        {
+         "command": 0,
+         "flags": 339,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Baseline Script",
+         "top": 9,
+         "width": 195
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Sub Script",
+         "top": 18,
+         "width": 195
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Change Super/Sub",
+         "top": 27,
+         "width": 195
+        },
+        {
+         "command": 0,
+         "flags": 0,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 36,
+         "width": 195
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Left/Right Indent",
+         "top": 42,
+         "width": 195
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Line/Char Spacing",
+         "top": 51,
+         "width": 195
+        },
+        {
+         "command": 0,
+         "flags": 0,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 60,
+         "width": 195
+        },
+        {
+         "command": 0,
+         "flags": 339,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Block Left",
+         "top": 66,
+         "width": 195
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Center",
+         "top": 75,
+         "width": 195
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Block Right",
+         "top": 84,
+         "width": 195
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Char Justify",
+         "top": 93,
+         "width": 195
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Word Justify",
+         "top": 102,
+         "width": 195
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Auto Justify",
+         "top": 111,
+         "width": 195
+        },
+        {
+         "command": 0,
+         "flags": 0,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 120,
+         "width": 195
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Make Uppercase",
+         "top": 126,
+         "width": 195
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Make Lowercase",
+         "top": 135,
+         "width": 195
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Make Capitalized",
+         "top": 144,
+         "width": 195
+        }
+       ],
+       "left": 264,
+       "title": "Format",
+       "top": 0,
+       "width": 64
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Tag",
+         "top": 0,
+         "width": 243
+        },
+        {
+         "command": 0,
+         "flags": 0,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 9,
+         "width": 243
+        },
+        {
+         "command": 0,
+         "flags": 339,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "No Paragraph Formatting",
+         "top": 15,
+         "width": 243
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Indented Paragraph",
+         "top": 24,
+         "width": 243
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Outdented Paragraph",
+         "top": 33,
+         "width": 243
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Set Indent/Outdent",
+         "top": 42,
+         "width": 243
+        },
+        {
+         "command": 0,
+         "flags": 0,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 51,
+         "width": 243
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Manual Kern",
+         "top": 57,
+         "width": 243
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Batch Kern",
+         "top": 66,
+         "width": 243
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Manual Hyphenate",
+         "top": 75,
+         "width": 243
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Batch Hyphenate",
+         "top": 84,
+         "width": 243
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Batch Spell Checking",
+         "top": 93,
+         "width": 243
+        }
+       ],
+       "left": 328,
+       "title": "Text",
+       "top": 0,
+       "width": 48
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 70,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Bring to Front",
+         "top": 0,
+         "width": 187
+        },
+        {
+         "command": 82,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Send to Back",
+         "top": 9,
+         "width": 187
+        },
+        {
+         "command": 0,
+         "flags": 0,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 18,
+         "width": 187
+        },
+        {
+         "command": 71,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Group",
+         "top": 24,
+         "width": 187
+        },
+        {
+         "command": 85,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Ungroup",
+         "top": 33,
+         "width": 187
+        },
+        {
+         "command": 0,
+         "flags": 0,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 42,
+         "width": 187
+        },
+        {
+         "command": 72,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Fill Style",
+         "top": 48,
+         "width": 187
+        },
+        {
+         "command": 74,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Line Style",
+         "top": 57,
+         "width": 187
+        },
+        {
+         "command": 69,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Edit Coordinates",
+         "top": 66,
+         "width": 187
+        },
+        {
+         "command": 73,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Align",
+         "top": 75,
+         "width": 187
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Rotate",
+         "top": 84,
+         "width": 187
+        },
+        {
+         "command": 76,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Lock",
+         "top": 93,
+         "width": 187
+        },
+        {
+         "command": 89,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Unlock",
+         "top": 102,
+         "width": 187
+        },
+        {
+         "command": 84,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Text Runaround",
+         "top": 111,
+         "width": 187
+        },
+        {
+         "command": 68,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Duplicate",
+         "top": 120,
+         "width": 187
+        }
+       ],
+       "left": 376,
+       "title": "Object",
+       "top": 0,
+       "width": 64
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": -61,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Configure Printer",
+         "top": 0,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": -61,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Set/Save Paths",
+         "top": 9,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": -61,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Set/Save Macros",
+         "top": 18,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": -61,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Measuring System",
+         "top": 27,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": -61,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Change Screen Colors",
+         "top": 36,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 0,
+         "height": 6,
+         "left": -61,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 45,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": -61,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Edit Color Palette",
+         "top": 51,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": -61,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Edit Hyphen Exceptions",
+         "top": 60,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": -61,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Set Hyphenation Rules",
+         "top": 69,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": -61,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Edit Spelling Dictionary",
+         "top": 78,
+         "width": 251
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": -61,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Set Kerning Pair",
+         "top": 87,
+         "width": 251
+        }
+       ],
+       "left": 440,
+       "title": "Global",
+       "top": 0,
+       "width": 64
+      }
+     ],
+     "min_height": 75,
+     "min_width": 100,
+     "screen_title": "PageStreamDemo v2.22",
+     "title": "* untitled",
+     "top": 11,
+     "width": 576
+    },
+    {
+     "app": true,
+     "block_pen": 1,
+     "border": [
+      4,
+      11,
+      4,
+      2
+     ],
+     "detail_pen": 0,
+     "flags": 69603334,
+     "font": {
+      "baseline": 6,
+      "name": "topaz.font",
+      "xsize": 8,
+      "ysize": 8
+     },
+     "gadgets": [
+      {
+       "activation": 32769,
+       "flags": 32788,
+       "height": 11,
+       "id": 0,
+       "left": -22,
+       "text": [],
+       "top": 0,
+       "type": 32837,
+       "width": 24
+      },
+      {
+       "activation": 32768,
+       "flags": 32804,
+       "height": 10,
+       "id": 0,
+       "left": 0,
+       "text": [],
+       "top": 0,
+       "type": 32805,
+       "width": 0
+      }
+     ],
+     "height": 244,
+     "idcmp": 4982024,
+     "left": 576,
+     "max_height": 244,
+     "max_width": 64,
+     "menus": [],
+     "min_height": 244,
+     "min_width": 64,
+     "screen_title": "PageStreamDemo v2.22",
+     "title": "",
+     "top": 11,
+     "width": 64
+    }
+   ]
+  },
+  {
+   "bar_hborder": 5,
+   "bar_height": 10,
+   "bar_vborder": 1,
+   "default_title": "Workbench Screen",
+   "depth": 2,
+   "display_id": 32768,
+   "flags": 1553,
+   "font": {
+    "baseline": 6,
+    "name": "topaz.font",
+    "xsize": 8,
+    "ysize": 8
+   },
+   "height": 256,
+   "left": 0,
+   "menu_hborder": 4,
+   "menu_vborder": 2,
+   "title": "Workbench Screen",
+   "top": 0,
+   "wbor": [
+    4,
+    2,
+    4,
+    2
+   ],
+   "width": 640,
+   "windows": [
+    {
+     "app": false,
+     "block_pen": 1,
+     "border": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "detail_pen": 0,
+     "flags": 35658560,
+     "font": {
+      "baseline": 6,
+      "name": "topaz.font",
+      "xsize": 8,
+      "ysize": 8
+     },
+     "gadgets": [],
+     "height": 245,
+     "idcmp": 885614,
+     "left": 0,
+     "max_height": 245,
+     "max_width": 640,
+     "menus": [
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 66,
+         "flags": 351,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Backdrop",
+         "top": 0,
+         "width": 186
+        },
+        {
+         "command": 69,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Execute Command...",
+         "top": 9,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Redraw All",
+         "top": 18,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Update All",
+         "top": 27,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Last Message",
+         "top": 36,
+         "width": 186
+        },
+        {
+         "command": 63,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "About...",
+         "top": 45,
+         "width": 186
+        },
+        {
+         "command": 81,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Quit...",
+         "top": 54,
+         "width": 186
+        }
+       ],
+       "left": 2,
+       "title": "Workbench",
+       "top": 0,
+       "width": 80
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 78,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "New Drawer",
+         "top": 0,
+         "width": 162
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Open Parent",
+         "top": 9,
+         "width": 162
+        },
+        {
+         "command": 75,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Close",
+         "top": 18,
+         "width": 162
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Update",
+         "top": 27,
+         "width": 162
+        },
+        {
+         "command": 65,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Select Contents",
+         "top": 36,
+         "width": 162
+        },
+        {
+         "command": 46,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Clean Up",
+         "top": 45,
+         "width": 162
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Window",
+           "top": -1,
+           "width": 53
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "All",
+           "top": 8,
+           "width": 53
+          }
+         ],
+         "text": "Snapshot",
+         "top": 54,
+         "width": 162
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 339,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -2,
+           "sub": [],
+           "text": "Only Icons",
+           "top": -1,
+           "width": 100
+          },
+          {
+           "command": 0,
+           "flags": 83,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -3,
+           "sub": [],
+           "text": "All Files",
+           "top": 8,
+           "width": 100
+          }
+         ],
+         "text": "Show",
+         "top": 63,
+         "width": 162
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 339,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -2,
+           "sub": [],
+           "text": "Icon",
+           "top": -1,
+           "width": 52
+          },
+          {
+           "command": 0,
+           "flags": 83,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -3,
+           "sub": [],
+           "text": "Name",
+           "top": 8,
+           "width": 52
+          },
+          {
+           "command": 0,
+           "flags": 83,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -5,
+           "sub": [],
+           "text": "Date",
+           "top": 17,
+           "width": 52
+          },
+          {
+           "command": 0,
+           "flags": 83,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -9,
+           "sub": [],
+           "text": "Size",
+           "top": 26,
+           "width": 52
+          }
+         ],
+         "text": "View By",
+         "top": 72,
+         "width": 162
+        }
+       ],
+       "left": 90,
+       "title": "Window",
+       "top": 0,
+       "width": 56
+      },
+      {
+       "flags": 0,
+       "height": 0,
+       "items": [
+        {
+         "command": 79,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Open",
+         "top": 0,
+         "width": 154
+        },
+        {
+         "command": 67,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Copy",
+         "top": 9,
+         "width": 154
+        },
+        {
+         "command": 82,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Rename...",
+         "top": 18,
+         "width": 154
+        },
+        {
+         "command": 73,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Information...",
+         "top": 27,
+         "width": 154
+        },
+        {
+         "command": 83,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Snapshot",
+         "top": 36,
+         "width": 154
+        },
+        {
+         "command": 85,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "UnSnapshot",
+         "top": 45,
+         "width": 154
+        },
+        {
+         "command": 76,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Leave Out",
+         "top": 54,
+         "width": 154
+        },
+        {
+         "command": 80,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Put Away",
+         "top": 63,
+         "width": 154
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 72,
+         "width": 154
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Delete...",
+         "top": 78,
+         "width": 154
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Format Disk...",
+         "top": 87,
+         "width": 154
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Empty Trash",
+         "top": 96,
+         "width": 154
+        }
+       ],
+       "left": 154,
+       "title": "Icons",
+       "top": 0,
+       "width": 48
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "ResetWB",
+         "top": 0,
+         "width": 61
+        }
+       ],
+       "left": 210,
+       "title": "Tools",
+       "top": 0,
+       "width": 48
+      }
+     ],
+     "min_height": 245,
+     "min_width": 640,
+     "screen_title": "Copyright \u00a9 1985-1993 Commodore-Amiga, Inc. All Rights Reserved.",
+     "title": "",
+     "top": 11,
+     "width": 640
+    }
+   ]
+  }
+ ]
+}

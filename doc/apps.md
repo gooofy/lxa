@@ -39,6 +39,7 @@ A rating is the result of running the same steps on lxa and on AmigaOS 3.1 in an
 | [DICE-nx](#DICE-nx3.20) | C compiler with assembler, linker, make and the editor dme | Platinum | workflow |
 | [Directory Opus 5](#DirectoryOpus5) | File manager with its own desktop | Platinum | workflow |
 | [M2Amiga](#M2Amiga4.4) | Modula-2 compiler with its own editor | Platinum | workflow |
+| [PageStream (demo version)](#PageStreamDemo2.22) | Desktop publishing program with columns, drawing tools and outline fonts (demo version) | Platinum | workflow |
 | [ProTracker](#ProTracker4.1) | Music tracker for Amiga modules | Platinum | workflow |
 | [Scout](#Scout) | System monitor (MUI) | Platinum | start |
 | [Typeface](#Typeface) | Bitmap font editor (BGUI) | Platinum | start |
@@ -145,6 +146,23 @@ Modula-2 compiler with its own editor.
 - **Get it**: <https://m2amiga.claudio.ch/>
 - **Install**: The archive is `binaries-4.4.zip`. Its directory `M2Amiga-4.4` becomes `M2Amiga4.4`. The editor and its messages are in German. Ctrl-\ compiles the text; Ctrl-X and then ! run a command, such as `m2l Rosette`, which links it.
 - **Start**: `python3 -m rdd play M2Amiga4.4`, with the program at `lxa-apps/M2Amiga4.4/m2emacs`
+
+<a id="PageStreamDemo2.22"></a>
+## PageStream (demo version)
+
+Desktop publishing program with columns, drawing tools and outline fonts (demo version).
+
+![PageStream (demo version): the first page of a small garden newspaper with a headline, a text in the left column, a picture and a filled box in the right one, on its screen with 16 colours](apps/PageStreamDemo2.22.png)
+
+- **Rating**: Platinum
+- **What was tested**: Workflow. A leaflet was laid out: columns, an ASCII text that flows from one to the next, words made bold, italic, outlined, underlined and larger, the text centred and set left, all six typefaces, a typing mistake put right, hyphenation in narrow columns, a second page, the master page and views from the full page to 200 %. Boxes, a circle, a line and a polygon were drawn, filled, put in order, moved, made smaller and grouped, and a picture was placed that the text flows around. The windows for fonts, fill patterns, the printer and printing were opened, and it was left with a document not saved. The pictures are the same as on AmigaOS 3.1. It was used by hand on its screens with 4 and 16 colours.
+- **Known faults**: None known in lxa. lxa has no printer: what is printed to PAR: is lost, and printing to SER: or to a file does nothing (to a file neither on AmigaOS 3.1). Of the program itself, on AmigaOS 3.1 as well: pictures are drawn in black and white, a second text cursor or the frame of a new column can stay behind until the page is drawn again, the arrows of the scroll bars move once a click, and the spelling checker found nothing to say about a correct text. Not tried: documents and templates (none come with the demo), kerning, tags, colour separation, the drivers for other printers, and pictures other than IFF.
+- **Version**: 2.22
+- **Licence**: Demo version of a commercial program, given out by its publisher, Soft-Logik Publishing, on Aminet (ReadMe in the program's directory)
+- **Get it**: <https://aminet.net/package/text/dtp/pgs22demo>
+- **Demo version**: It cannot save: Save, Save As, Save As Template and Export/Graphics are disabled. By its readme it prints a banner across each page.
+- **Install**: The archive is `pgs22demo.lha`. Its drawer becomes `PageStreamDemo2.22`; nothing else has to be copied.
+- **Start**: `python3 -m rdd play PageStreamDemo2.22`, with the program at `lxa-apps/PageStreamDemo2.22/PageStream2Demo`
 
 <a id="ProTracker4.1"></a>
 ## ProTracker
