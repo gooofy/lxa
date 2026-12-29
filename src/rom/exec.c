@@ -238,6 +238,8 @@ static BOOL cia_icr_bit_valid(LONG iCRBit)
 
 #define INTENA_REG ((volatile UWORD *)0xdff09a)
 #define INTREQ_REG ((volatile UWORD *)0xdff09c)
+#define INTENAR_REG ((volatile UWORD *)0xdff01c)
+#define INTREQR_REG ((volatile UWORD *)0xdff01e)
 
 /* a request that is enabled interrupts: also one the chip has given up
  * already (kept in active_mask) or that SetICR() causes */
@@ -822,10 +824,24 @@ static void exec_run_servers(LONG int_number)
     }
 }
 
-/* INTB_VERTB, from the level-3 interrupt handler once per frame */
+/* INTB_VERTB, from the level-3 interrupt handler once per frame, then
+ * INTB_COPER as often as the copper's pass for this frame asked for it (probe
+ * exec/copperint) */
 VOID _exec_VBlankServers(void)
 {
     exec_run_servers(INTB_VERTB);
+    while (*INTREQR_REG & *INTENAR_REG & INTF_COPER) {
+        *INTREQ_REG = INTF_COPER;
+        exec_run_servers(INTB_COPER);
+    }
+}
+
+/* The copper's interrupt is enabled while its chain has a server.  (The other
+ * chains' interrupts are lxa's own, which always run.) */
+static void exec_enable_server_interrupt(LONG int_number)
+{
+    if (int_number == INTB_COPER)
+        *INTENA_REG = (IsListEmpty(&g_IntVectorState[INTB_COPER].server_list) ? 0 : INTF_SETCLR) | INTF_COPER;
 }
 
 static void exec_remove_interrupt_server(struct ExecBase *SysBase,
@@ -1802,6 +1818,7 @@ void _exec_AddIntServer ( register struct ExecBase * SysBase __asm("a6"),
 
     Disable();
     exec_add_interrupt_server(SysBase, ___intNumber, ___interrupt);
+    exec_enable_server_interrupt(___intNumber);
     emucall1(EMU_CALL_INT_SERVER, (ULONG)___interrupt);
     Enable();
 }
@@ -1823,6 +1840,7 @@ void _exec_RemIntServer ( register struct ExecBase * SysBase __asm("a6"),
 
     Disable();
     exec_remove_interrupt_server(SysBase, ___intNumber, ___interrupt);
+    exec_enable_server_interrupt(___intNumber);
     Enable();
 }
 

@@ -37,6 +37,9 @@ void copper_run_frame(void);
  */
 void copper_jump(int which);
 
+/* INTREQ was written, by the CPU or by the copper (lxa_custom.c). */
+void copper_intreq_written(uint16_t value);
+
 /* Statistics — useful for tests and diagnostics. */
 uint32_t copper_get_run_count(void);
 uint32_t copper_get_move_count(void);

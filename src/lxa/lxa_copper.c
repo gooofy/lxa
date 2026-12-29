@@ -67,6 +67,8 @@ static uint32_t g_cop1lc = 0;       /* Copper 1 location register (long pointer)
 static uint32_t g_cop2lc = 0;       /* Copper 2 location register (long pointer) */
 static uint16_t g_copcon = 0;       /* Copper control: bit 1 (0x02) = CDANG */
 
+static uint32_t s_requests = 0;     /* interrupts the last pass asked for */
+
 /* Statistics — useful for tests and debugging. */
 static uint32_t g_copper_runs       = 0;
 static uint32_t g_copper_moves      = 0;
@@ -85,6 +87,7 @@ void copper_reset(void)
     g_cop1lc = 0;
     g_cop2lc = 0;
     g_copcon = 0;
+    s_requests = 0;
     g_copper_runs   = 0;
     g_copper_moves  = 0;
     g_copper_waits  = 0;
@@ -115,6 +118,28 @@ uint32_t copper_get_skip_count(void)  { return g_copper_skips; }
 static bool     s_copper_active;
 static uint32_t s_copper_jump;
 
+/*
+ * The copper's interrupt: a list may ask for it on several lines.  A pass takes
+ * no time, so its requests are counted, and INTREQ shows one until the CPU has
+ * cleared the last (probe exec/copperint).  They reach the CPU with the
+ * VBlank interrupt, not at their lines.
+ */
+#define INTREQ_SET    0x8000
+#define INTREQ_COPER  0x0010
+extern uint16_t g_intreq;
+
+void copper_intreq_written(uint16_t value)
+{
+    if (!(value & INTREQ_COPER))
+        return;
+    if (value & INTREQ_SET)
+        s_requests += s_copper_active;
+    else if (s_copper_active)
+        s_requests = 0;
+    else if (s_requests && --s_requests)
+        g_intreq |= INTREQ_COPER;
+}
+
 static uint32_t copper_run_at(uint32_t start_addr)
 {
     if (start_addr == 0) {
@@ -133,6 +158,7 @@ static uint32_t copper_run_at(uint32_t start_addr)
 
     s_copper_active = true;
     s_copper_jump = 0;
+    s_requests = 0;             /* nobody took them: there is one bit for all */
 
     /*
      * Track whether the previous instruction was a SKIP whose condition

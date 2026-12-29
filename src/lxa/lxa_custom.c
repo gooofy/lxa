@@ -739,6 +739,7 @@ void _handle_custom_write (uint16_t reg, uint16_t value)
             {
                 g_intreq &= ~(value & 0x7fff);
             }
+            copper_intreq_written(value);
             irq_update();
             DPRINTF (LOG_DEBUG, "lxa: _handle_custom_write -> INTREQ=0x%04x\n", g_intreq);
             break;
