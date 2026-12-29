@@ -2,14 +2,20 @@
 enabled before = 0
 enabled with a server = 1
 a frame = 0
+  within 2 = 1
 -- a list of the program
 a frame = 1
+  within 2 = 1
 never two without a VBlank = 1
 a frame, asked for on two lines = 2
+  within 2 = 1
 a frame, the list clears the request = 0
+  within 2 = 1
 a frame, copper DMA off = 0
+  within 2 = 1
 -- a software interrupt from the server
 a frame = 1
 -- no server left
 enabled = 0
 a frame = 0
+  within 2 = 1

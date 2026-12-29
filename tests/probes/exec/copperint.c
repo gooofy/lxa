@@ -67,16 +67,21 @@ static void frames(LONG n)
         WaitTOF();
 }
 
-/* the hits of 50 frames, one more or less, as hits per frame */
+/* the hits of 50 frames as hits per frame, and whether none is missing: a copper
+ * that interrupts in every second frame only would still round to 1 */
 static void per_frame(const char *label)
 {
-    LONG n;
+    LONG n, per;
 
     frames(2);
     g_seen[0].hits = 0;
     frames(FRAMES);
     n = g_seen[0].hits;
-    P_LONG(label, (n + FRAMES / 2) / FRAMES);
+    per = (n + FRAMES / 2) / FRAMES;
+    P_LONG(label, per);
+    P_LONG("  within 2", n >= per * FRAMES - 2 && n <= per * FRAMES + 2);
+    if (n < per * FRAMES - 2 || n > per * FRAMES + 2)
+        P_LONG("  counted", n);
 }
 
 int main(void)
