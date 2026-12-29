@@ -1,0 +1,52 @@
+boolean, select first, select up first, menus, Request: back back back, input 1
+  MOUSEBUTTONS 00e9
+boolean, select first, menu up first, menus, EndRequest: back back back, input 1
+RMBTRAP, boolean, select first, select up first, menus, Request: back back back, input 1
+  MOUSEBUTTONS 00e9
+RMBTRAP, boolean, select first, menu up first, menus, EndRequest: back back back, input 1
+string, select first, select up first, menus, Request: waits waits back, input 1
+  MENUPICK ffff
+string, select first, menu up first, menus, EndRequest: waits back back, input 1
+  MENUPICK ffff
+  MOUSEBUTTONS 00e8
+RMBTRAP, string, select first, select up first, menus, Request: back back back, input 1
+  MOUSEBUTTONS 0069
+  MOUSEBUTTONS 00e8
+  MOUSEBUTTONS 00e9
+RMBTRAP, string, select first, menu up first, menus, EndRequest: back back back, input 1
+  MOUSEBUTTONS 0069
+  MOUSEBUTTONS 00e9
+  MOUSEBUTTONS 00e8
+custom, select first, select up first, menus, Request: back back back, input 1
+  MOUSEBUTTONS 00e9
+custom, select first, menu up first, menus, EndRequest: back back back, input 1
+RMBTRAP, custom, select first, select up first, menus, Request: back back back, input 1
+  MOUSEBUTTONS 00e9
+RMBTRAP, custom, select first, menu up first, menus, EndRequest: back back back, input 1
+active string, select first, select up first, menus, Request: waits waits back, input 1
+  MENUPICK ffff
+active string, select first, menu up first, menus, EndRequest: waits back back, input 1
+  MENUPICK ffff
+RMBTRAP, active string, select first, select up first, menus, Request: back back back, input 1
+  MOUSEBUTTONS 0069
+  MOUSEBUTTONS 00e9
+RMBTRAP, active string, select first, menu up first, menus, EndRequest: back back back, input 1
+  MOUSEBUTTONS 0069
+  MOUSEBUTTONS 00e9
+prop, select first, select up first, menus, Request: back back back, input 1
+  MOUSEBUTTONS 00e9
+prop, select first, menu up first, menus, EndRequest: back back back, input 1
+RMBTRAP, prop, select first, select up first, menus, Request: back back back, input 1
+  MOUSEBUTTONS 00e9
+RMBTRAP, prop, select first, menu up first, menus, EndRequest: back back back, input 1
+close, select first, select up first, menus, Request: back back back, input 1
+  other 0000
+  MOUSEBUTTONS 00e9
+close, select first, menu up first, menus, EndRequest: back back back, input 1
+  other 0000
+RMBTRAP, close, select first, select up first, menus, Request: back back back, input 1
+  other 0000
+  MOUSEBUTTONS 00e9
+RMBTRAP, close, select first, menu up first, menus, EndRequest: back back back, input 1
+  other 0000
+end

@@ -1,0 +1,38 @@
+boolean, select first, select up first, locked, OpenWindow: back back back, input 1
+  MOUSEBUTTONS 00e9
+boolean, select first, select up first, locked, CloseWindow: back back back, input 1
+  MOUSEBUTTONS 00e9
+boolean, select first, select up first, locked, Request: back back back, input 1
+  MOUSEBUTTONS 00e9
+boolean, select first, select up first, locked, EndRequest: back back back, input 1
+  MOUSEBUTTONS 00e9
+boolean, select first, select up first, locked, OpenScreen: back back back, input 1
+  MOUSEBUTTONS 00e9
+boolean, select first, select up first, locked, CloseScreen: back back back, input 1
+  MOUSEBUTTONS 00e9
+custom, select first, menu up first, locked, OpenWindow: back back back, input 1
+close, select first, menu up first, locked, CloseWindow: back back back, input 1
+  other 0000
+custom, select first, menu up first, locked, Request: back back back, input 1
+close, select first, menu up first, locked, EndRequest: back back back, input 1
+  other 0000
+custom, select first, menu up first, locked, OpenScreen: back back back, input 1
+close, select first, menu up first, locked, CloseScreen: back back back, input 1
+  other 0000
+boolean, menu first, select up first, OpenWindow: waits waits back, input 1
+  MENUPICK ffff
+boolean, menu first, select up first, CloseWindow: waits waits back, input 1
+  MENUPICK ffff
+boolean, menu first, select up first, Request: waits waits back, input 1
+  MENUPICK ffff
+boolean, menu first, select up first, EndRequest: waits waits back, input 1
+  MENUPICK ffff
+boolean, menu first, select up first, OpenScreen: waits waits back, input 1
+  MENUPICK ffff
+boolean, menu first, select up first, CloseScreen: waits waits back, input 1
+  MENUPICK ffff
+active string, select first, select up first, menus, OpenScreen: waits waits back, input 1
+  MENUPICK ffff
+active string, select first, select up first, menus, CloseScreen: waits waits back, input 1
+  MENUPICK ffff
+end

@@ -6,7 +6,8 @@
  *
  * Then the user drags and sizes windows all the time, sometimes changes his mind
  * with the menu button, and shows menus, some programs answer IDCMP_REQVERIFY and
- * IDCMP_MENUVERIFY late or not at all, while the windows are drawn in,
+ * IDCMP_MENUVERIFY late or not at all, and he holds a gadget and the menu button at
+ * the same time, while the windows are drawn in,
  * refreshed, moved, sized, arranged, closed and opened, and screens change their
  * places.  The argument is the seed.
  *
@@ -18,6 +19,8 @@
 
 #define ROUNDS 250
 #define OWNERS 3
+#define GADX   10       /* a gadget in each window */
+#define GADY   35
 #define TASKS  (OWNERS + 1)
 
 static volatile BOOL g_stop;
@@ -29,6 +32,8 @@ static ULONG g_seed, g_drags;
 static volatile LONG g_dragged;         /* windows that a drag moved or sized */
 static volatile LONG g_requests;        /* requesters that two presses opened */
 static volatile LONG g_unanswered;
+static struct SignalSemaphore g_one;
+static volatile LONG g_locked;          /* calls with a layer locked */
 static struct Screen *g_t;              /* another screen */
 static struct Window *g_w;
 static struct Requester g_block;
@@ -94,6 +99,8 @@ static BOOL own(int me, ULONG *seed)
 {
     struct Window *w;
     struct Requester req, mine;
+    struct Gadget gad;
+    struct Window *second;
     struct IntuiMessage *late = NULL;
     WORD told = 0;
     int i, n = 5 + rnd(seed, 20);
@@ -109,6 +116,15 @@ static BOOL own(int me, ULONG *seed)
     if (!w)
         return FALSE;
     SetMenuStrip(w, &g_menu);
+    memset(&gad, 0, sizeof(gad));
+    gad.LeftEdge = GADX;
+    gad.TopEdge = GADY;
+    gad.Width = 40;
+    gad.Height = 15;
+    gad.Flags = GFLG_GADGHCOMP;
+    gad.Activation = GACT_RELVERIFY;
+    gad.GadgetType = GTYP_BOOLGADGET;
+    AddGList(w, &gad, -1, 1, NULL);
     InitRequester(&mine);
     mine.LeftEdge = 70;
     mine.TopEdge = 15;
@@ -125,7 +141,7 @@ static BOOL own(int me, ULONG *seed)
     g_open[me] = w;
     Permit();
     for (i = 0; i < n; i++) {
-        switch (rnd(seed, 13)) {
+        switch (rnd(seed, 15)) {
         case 0: told--; g_at[me] = "MoveWindow"; MoveWindow(w, (WORD)rnd(seed, 21) - 10, (WORD)rnd(seed, 11) - 5); break;
         case 1: told--; g_at[me] = "SizeWindow"; SizeWindow(w, (WORD)rnd(seed, 21) - 10, (WORD)rnd(seed, 11) - 5); break;
         case 2: told--; g_at[me] = "ChangeWindowBox"; ChangeWindowBox(w, rnd(seed, 200), rnd(seed, 90), 220, 80); break;
@@ -139,6 +155,28 @@ static BOOL own(int me, ULONG *seed)
                 EndRequest(&mine, w);
             else
                 Request(&mine, w);
+            break;
+        case 9:
+        case 10:
+            g_at[me] = "a call with the layer locked";
+            /* one at a time: two that have a layer each and want the other's hang */
+            ObtainSemaphore(&g_one);
+            g_locked++;
+            LockLayerRom(w->WLayer);
+            if (rnd(seed, 2)) {
+                second = OpenWindowTags(NULL, WA_CustomScreen, (ULONG)g_s, WA_Left, 400, WA_Top, 150, WA_Width, 80,
+                                        WA_Height, 40, TAG_END);
+                UnlockLayerRom(w->WLayer);
+                if (second)
+                    CloseWindow(second);
+            } else {
+                if (mine.Flags & REQACTIVE)
+                    EndRequest(&mine, w);
+                else
+                    Request(&mine, w);
+                UnlockLayerRom(w->WLayer);
+            }
+            ReleaseSemaphore(&g_one);
             break;
         case 7: g_at[me] = "a refresh"; refresh(w); break;
         default:
@@ -297,6 +335,32 @@ static void some_menus(ULONG *seed)
     }
 }
 
+/* both buttons, the select button on a gadget */
+static void both(ULONG *seed)
+{
+    static const UWORD seq[4][4] = {
+        { IECODE_LBUTTON, IECODE_RBUTTON, IECODE_LBUTTON | IECODE_UP_PREFIX, IECODE_RBUTTON | IECODE_UP_PREFIX },
+        { IECODE_LBUTTON, IECODE_RBUTTON, IECODE_RBUTTON | IECODE_UP_PREFIX, IECODE_LBUTTON | IECODE_UP_PREFIX },
+        { IECODE_RBUTTON, IECODE_LBUTTON, IECODE_LBUTTON | IECODE_UP_PREFIX, IECODE_RBUTTON | IECODE_UP_PREFIX },
+        { IECODE_RBUTTON, IECODE_LBUTTON, IECODE_RBUTTON | IECODE_UP_PREFIX, IECODE_LBUTTON | IECODE_UP_PREFIX } };
+    int i = rnd(seed, OWNERS), k = rnd(seed, 4);
+    WORD x = -1, y = 0;
+
+    Forbid();
+    if (g_open[i]) {
+        x = g_open[i]->LeftEdge + GADX + 10;
+        y = g_open[i]->TopEdge + GADY + 5;
+    }
+    Permit();
+    if (x < 0)
+        return;
+    event(IECLASS_NEWPOINTERPOS, IECODE_NOBUTTON, 0, x, y);
+    for (i = 0; i < 4; i++) {
+        event(IECLASS_RAWMOUSE, seq[k][i], IEQUALIFIER_RELATIVEMOUSE, 0, 0);
+        Delay(rnd(seed, 4));
+    }
+}
+
 /* the screen without windows is as it was, below its title bar */
 static BOOL clean(void)
 {
@@ -334,6 +398,7 @@ int main(int argc, char **argv)
     g_a = g_b = NULL;
     if (!hang())
         return 20;
+    InitSemaphore(&g_one);
     for (i = 0; i < TASKS; i++) {
         g_running++;
         g_at[i] = "";
@@ -345,6 +410,8 @@ int main(int argc, char **argv)
     for (n = 0; n < ROUNDS; n++) {
         if (rnd(&seed, 5))
             drag(&seed);
+        else if (rnd(&seed, 2))
+            both(&seed);
         else
             some_menus(&seed);
         if (!finish_events())
@@ -369,8 +436,8 @@ int main(int argc, char **argv)
     check("the layers are free", layers_free());
     check("nothing is left on the screen", clean());
     where();
-    printf("drags %lu, with a result %ld, requesters seen %ld, not answered %ld\n", (unsigned long)g_drags, (long)g_dragged,
-           (long)g_requests, (long)g_unanswered);
+    printf("drags %lu, with a result %ld, requesters seen %ld, not answered %ld, locked %ld\n", (unsigned long)g_drags, (long)g_dragged,
+           (long)g_requests, (long)g_unanswered, (long)g_locked);
 
     check("the other screen is closed", CloseScreen(g_t));
     check("the screen is closed", CloseScreen(g_s));

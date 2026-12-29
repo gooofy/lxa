@@ -383,6 +383,7 @@ enum { VERIFY_NONE, VERIFY_CANCELLED, VERIFY_HOT, VERIFY_WAITING,
        VERIFY_DM, VERIFY_DM_UP, VERIFY_DM_ASKED };
 static UBYTE g_verify_stage;
 static LONG g_verify_frame;             /* when and where the button was pressed */
+static UWORD g_verify_ticks;            /* timer events since the question */
 static WORD g_verify_x, g_verify_y;
 static struct Requester *volatile g_dm_opening;     /* by input.device's task: shown, for all others */
 static BOOL g_verify_tells;             /* _menu_verify_end() */
@@ -5644,12 +5645,13 @@ static BOOL _menu_verify_open(struct IntuitionBase *IntuitionBase, struct Window
     return state->verify != NULL;
 }
 
-/* A question that nobody answers counts no longer after 32 ticks of input.device
- * (6 frames each), but for MENUWAITING: that waits for the button (AmigaOS 3.1,
- * probes intuition/verifytime, verifywaits) */
+/* A question that nobody answers ends with the 31st timer event of input.device
+ * (every 6 frames), but for MENUWAITING: that waits for the button (AmigaOS 3.1,
+ * probes intuition/verifylimit, verifytime, verifywaits).  An answer after that
+ * event counts no longer, so this is asked first. */
 static BOOL _menu_verify_late(void)
 {
-    return emucall0(EMU_CALL_TIMER_FRAMES) - g_verify_frame >= 32 * 6;
+    return g_verify_ticks > 30;
 }
 
 /* the windows have answered: its menus */
@@ -5724,12 +5726,13 @@ static void _dm_step(struct IntuitionBase *IntuitionBase, BOOL moved)
 
     if (g_verify_stage == VERIFY_DM_ASKED)
     {
-        if (_menu_verify_open(IntuitionBase, window))
+        if (_menu_verify_late())
         {
-            if (_menu_verify_late())
-                _menu_verify_end(IntuitionBase, g_current_qualifier);
+            _menu_verify_end(IntuitionBase, g_current_qualifier);
             return;
         }
+        if (_menu_verify_open(IntuitionBase, window))
+            return;
         g_dm_opening = req = window->DMRequest;
         _menu_verify_end(IntuitionBase, g_current_qualifier);
         if (!req)
@@ -5775,29 +5778,31 @@ static void _menu_verify_step(struct IntuitionBase *IntuitionBase)
 
     if (g_frame_asked)
     {
-        if (!_menu_verify_open(IntuitionBase, g_size_window))
+        if (_menu_verify_late())
+        {
+            if (_use_begin(&use, NULL, g_size_window))
+            {
+                g_late_window = g_size_window;
+                _window_drag_cancel(IntuitionBase);
+                _use_end(&use);
+            }
+        }
+        else if (!_menu_verify_open(IntuitionBase, g_size_window))
         {
             g_frame_asked = FALSE;
             _frame_begin();
         }
-        else if (_menu_verify_late() && _use_begin(&use, NULL, g_size_window))
-        {
-            g_late_window = g_size_window;
-            _window_drag_cancel(IntuitionBase);
-            _use_end(&use);
-        }
     }
     if (g_verify_stage == VERIFY_HOT)
     {
-        if (_menu_verify_open(IntuitionBase, window))
+        if (_menu_verify_late())
         {
-            if (_menu_verify_late())
-            {
-                g_late_window = window;
-                _menu_verify_nothing(IntuitionBase);
-            }
+            g_late_window = window;
+            _menu_verify_nothing(IntuitionBase);
             return;
         }
+        if (_menu_verify_open(IntuitionBase, window))
+            return;
         Forbid();
         /* (a double click is waited for before the others are asked, probe
          * intuition/dmothers) */
@@ -5835,6 +5840,7 @@ static void _menu_verify_start(struct IntuitionBase *IntuitionBase, struct Windo
     g_verify_stage = VERIFY_HOT;
     g_verify_window = window;
     g_verify_frame = emucall0(EMU_CALL_TIMER_FRAMES);
+    g_verify_ticks = 0;
     g_verify_x = window->WScreen->MouseX;
     g_verify_y = window->WScreen->MouseY;
     _menu_verify_ask(IntuitionBase, window, IDCMP_MENUVERIFY, MENUHOT);
@@ -6316,9 +6322,16 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
         {
             gadgetUsed = TRUE;
             g_verify_stage = VERIFY_DM_ASKED;
-            g_verify_frame = emucall0(EMU_CALL_TIMER_FRAMES);
+            g_verify_ticks = 0;
             _menu_verify_ask(IntuitionBase, g_verify_window, IDCMP_REQVERIFY, 0);
             _dm_step(IntuitionBase, FALSE);
+        }
+        else if ((code == MENUDOWN || code == MENUUP) && g_held_gadget && !_is_string_gadget(g_held_gadget) &&
+                 !_menu_button_held())
+        {
+            /* while the user holds a gadget there are no menus, and nobody hears of
+             * the button (probe intuition/gadmenu) */
+            gadgetUsed = TRUE;
         }
         else if (code == MENUDOWN && _menu_button_held())
         {
@@ -6335,7 +6348,8 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
             struct Window *owner;
 
             /* before that an active gadget ends, also with WFLG_RMBTRAP (probe
-             * intuition/menukeys) */
+             * intuition/menukeys), a string gadget that is held as well (gadmenu) */
+            g_held_gadget = NULL;
             _active_gadget_end();
             owner = IntuitionBase->ActiveWindow;
             if (!_window_is_open(owner))
@@ -6420,7 +6434,7 @@ static VOID _frame_press(struct IntuitionBase *IntuitionBase)
     if (window && _menu_verify_ask(IntuitionBase, window, IDCMP_SIZEVERIFY, 0))
     {
         g_frame_asked = TRUE;
-        g_verify_frame = emucall0(EMU_CALL_TIMER_FRAMES);
+        g_verify_ticks = 0;
     }
     Permit();
     /* rootless: a frame would end where the window's host window does, so the
@@ -8558,9 +8572,10 @@ static NOINLINE VOID _frame_over(VOID)
 /* Request(), EndRequest(), OpenWindow() and CloseWindow() wait also while the user
  * holds the menu button, but with WFLG_RMBTRAP, and while a question about it or
  * about a new size is open (AmigaOS 3.1, probes intuition/reqinput, verifytime,
- * verifywaits, menuheld, verifyclose); what closes is not the window that is asked whether its requester
- * may come.  Not while input.device's task waits for the layers: their holder may
- * be the one who calls. */
+ * verifywaits, menuheld, verifyclose); what closes is not the window that is asked
+ * whether its requester may come.  Not while input.device's task waits for the
+ * layers: their holder may be the one who calls.  Who waits lends his locks: that
+ * task needs them to draw a gadget before it gets to the release of the button. */
 static NOINLINE BOOL _button_wanted(const struct Window *closes)
 {
     return (_menu_button_held() || g_frame_asked) && !g_menu_wanted && !_input_device_is_task(FindTask(NULL)) &&
@@ -8570,17 +8585,21 @@ static NOINLINE BOOL _button_wanted(const struct Window *closes)
 static NOINLINE VOID _request_wait(VOID)
 {
     _frame_over();
+    Forbid();
     while (_button_wanted(NULL))
-        WaitTOF();
+        _wait_lending();
+    Permit();
 }
 
-/* screens wait only while the button is held in a window without menus, or in this
- * stage (probe intuition/menuheld) */
+/* screens wait only while the menus are shown or the button is held in a window
+ * without menus, or in this stage (probes intuition/menuheld, gadmenu) */
 static NOINLINE VOID _screen_wait(UBYTE stage)
 {
     _frame_over();
-    while ((g_menu_held || (stage && g_verify_stage == stage)) && !_input_device_is_task(FindTask(NULL)))
-        WaitTOF();
+    Forbid();
+    while ((g_menu_mode || g_menu_held || (stage && g_verify_stage == stage)) && !_input_device_is_task(FindTask(NULL)))
+        _wait_lending();
+    Permit();
 }
 
 /* the same for the calls that 3.1 leaves to input.device */
@@ -11386,6 +11405,7 @@ static VOID _timer_input(struct InputEvent *event)
 {
     struct Window *win;
 
+    g_verify_ticks++;
     Forbid();
     win = IntuitionBase->ActiveWindow;
     if (win && _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, win))

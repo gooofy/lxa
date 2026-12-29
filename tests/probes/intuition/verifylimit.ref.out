@@ -1,0 +1,17 @@
+REQVERIFY, phase 1
+ after 30 events 1, after 31 0
+REQVERIFY, phase 5
+ after 30 events 1, after 31 0
+MENUHOT, phase 1
+  MENUPICK ffff
+  MENUPICK ffff
+  MOUSEBUTTONS 00e9
+ after 30 events 1, after 31 0
+MENUHOT, phase 5
+  MENUPICK ffff
+  MENUPICK ffff
+  MOUSEBUTTONS 00e9
+ after 30 events 1, after 31 0
+SIZEVERIFY, phase 3
+  MOUSEBUTTONS 00e8
+ after 30 events 1, after 31 0

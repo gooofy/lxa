@@ -49,7 +49,7 @@ static void when(int q, BOOL release)
         printf(" never\n");
     else {
         t = frames() - t;
-        printf(" ends %s\n", t < 30 ? "at once" : t < 170 ? "early" : t <= 200 ? "after 32 ticks" : "late");
+        printf(" ends %s\n", t < 30 ? "at once" : t < 170 ? "early" : t <= 200 ? "after its time" : "late");
     }
     Delay(4);
     heard();
@@ -92,7 +92,7 @@ static void pressed(void)
     start(c_ask_b);
     job_ends(300);
     t = frames() - t;
-    printf(", ends %s\n", t < 170 ? "early" : t <= 200 ? "after 32 ticks" : "late");
+    printf(", ends %s\n", t < 170 ? "early" : t <= 200 ? "after its time" : "late");
     heard();
     printf(" other window at %d,%d, active %d\n", g_b->LeftEdge, g_b->TopEdge, IntuitionBase->ActiveWindow == g_b);
     EndRequest(&g_r, g_b);
