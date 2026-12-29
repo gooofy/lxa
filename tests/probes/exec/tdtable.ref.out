@@ -1,0 +1,14 @@
+OpenDevice unit 0 = 0
+entry 0 is io_Unit = TRUE
+unit = 0
+  entry = non-NULL
+  unit_flags = 0
+  unit_MsgPort.mp_Node.ln_Type = 4
+unit = 1
+  entry = non-NULL
+  unit_flags = 0
+  unit_MsgPort.mp_Node.ln_Type = 4
+unit = 2
+  entry = NULL
+unit = 3
+  entry = NULL

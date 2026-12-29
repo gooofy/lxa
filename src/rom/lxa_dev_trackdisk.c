@@ -60,8 +60,9 @@ struct TrackdiskPrivate
 struct TrackdiskBase
 {
     struct Device  td_Device;
+    UWORD          td_Pad;
+    struct TrackdiskPrivate td_Private;     /* programs look at offset 36 (probe exec/tdtable) */
     BPTR           td_SegList;
-    struct TrackdiskPrivate td_Private;
 };
 
 /* Per-unit data */
@@ -324,6 +325,21 @@ static LONG trackdisk_handle_raw(UWORD emucall, struct TDUnit *tdu, struct IOReq
     return error;
 }
 
+static struct TDUnit *trackdisk_new_unit(ULONG number)
+{
+    struct TDUnit *tdu = (struct TDUnit *)AllocMem(sizeof(struct TDUnit), MEMF_PUBLIC | MEMF_CLEAR);
+
+    if (tdu)
+    {
+        tdu->tdu_Unit.unit_MsgPort.mp_Node.ln_Type = NT_MSGPORT;
+        NEWLIST(&tdu->tdu_Unit.unit_MsgPort.mp_MsgList);
+        tdu->tdu_ChangeCount = 1;   /* disk has been inserted once */
+        tdu->tdu_DiskIn      = 1;   /* disk present */
+        tdu->tdu_UnitNum     = (UBYTE)number;
+    }
+    return tdu;
+}
+
 /*
  * Device Init
  */
@@ -340,7 +356,7 @@ static struct Library * __g_lxa_trackdisk_InitDev ( register struct Library    *
     tdbase->td_SegList = seglist;
 
     for (i = 0; i < NUMUNITS; i++)
-        units[i] = NULL;
+        units[i] = i < TD_DRIVES ? trackdisk_new_unit(i) : NULL;
 
     return dev;
 }
@@ -348,7 +364,7 @@ static struct Library * __g_lxa_trackdisk_InitDev ( register struct Library    *
 /*
  * Device Open
  *
- * Unit 0-3 are valid floppy units. We lazily allocate per-unit data
+ * Unit 0-3 are valid floppy units. The units exist from Init on
  * and always report success (with a disk present).
  */
 static void __g_lxa_trackdisk_Open ( register struct Library   *dev   __asm("a6"),
@@ -389,26 +405,10 @@ static void __g_lxa_trackdisk_Open ( register struct Library   *dev   __asm("a6"
         return;
     }
 
-    /* Allocate unit if not already done */
-    if (!units[unit])
+    if (!units[unit] && !(units[unit] = trackdisk_new_unit(unit)))
     {
-        struct TDUnit *tdu = (struct TDUnit *)AllocMem(sizeof(struct TDUnit), MEMF_PUBLIC | MEMF_CLEAR);
-        if (!tdu)
-        {
-            ioreq->io_Error = TDERR_NoMem;
-            ioreq->io_Unit = NULL;
-            ioreq->io_Device = NULL;
-            return;
-        }
-        tdu->tdu_ChangeCount = 1;   /* disk has been inserted once */
-        tdu->tdu_DiskIn      = 1;   /* disk present */
-        tdu->tdu_MotorOn     = 0;
-        tdu->tdu_ProtStatus  = 0;   /* not write-protected */
-        tdu->tdu_UnitNum     = (UBYTE)unit;
-        tdu->tdu_CurrentTrack = 0;
-        tdu->tdu_ChangeIntReq = NULL;
-        tdu->tdu_ChangeInt = NULL;
-        units[unit] = tdu;
+        ioreq->io_Error = TDERR_NoMem;
+        return;
     }
 
     dev->lib_OpenCnt++;
