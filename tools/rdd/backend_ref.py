@@ -81,6 +81,18 @@ class Agent:
         self.sock.close()
 
 
+def say_restarts(inst, what):
+    """Print it when the instance hung while it booted and was started again."""
+    try:
+        with open(os.path.join(REFSYS, "inst", str(inst), "state.json")) as f:
+            n = json.load(f).get("restarts", 0)
+    except (OSError, ValueError):
+        return
+    if n:
+        print("reference machine %d hung while it booted for %s and was started again "
+              "(its log: logs/fs-uae.*.hung)" % (inst, what))
+
+
 def take_instance():
     os.makedirs(os.path.join(REFSYS, "locks"), exist_ok=True)
     while True:
@@ -199,6 +211,7 @@ def run(scn, out_dir, build=None, use_cache=True):
         r = subprocess.run(boot, capture_output=True, text=True)
         if r.returncode:
             raise AgentError("boot failed: %s%s" % (r.stdout, r.stderr))
+        say_restarts(inst, scn.name)
         agent = Agent(inst)
         agent.cmd("SETCLOCK %d" % EPOCH)
 

@@ -135,7 +135,7 @@ class WaitExitTest(unittest.TestCase):
             log = []
 
             def cmd(self, line, timeout=0):
-                self.log.append(line.split()[0])
+                self.log.append(line)
                 if line.startswith("WAIT_EXIT"):
                     a = answers.pop(0)
                     if isinstance(a, str):
@@ -146,13 +146,14 @@ class WaitExitTest(unittest.TestCase):
 
     def test_the_usual_end(self):
         agent = self.agent([5])
-        self.assertEqual(suite_ref.wait_exit(agent, 1000), 5)
-        self.assertEqual(agent.log, ["WAIT_EXIT"])
+        self.assertEqual(suite_ref.wait_exit(agent, 20000), (5, False))
+        self.assertEqual(agent.log, ["WAIT_EXIT 20000"])
 
     def test_a_lost_answer(self):
         agent = self.agent(["timeout", 0])
-        self.assertEqual(suite_ref.wait_exit(agent, 1000), 0)
-        self.assertEqual(agent.log, ["WAIT_EXIT", "TEXT_DUMP", "WAIT_EXIT"])
+        # told, and with little time for the rest: a slow program does not pass
+        self.assertEqual(suite_ref.wait_exit(agent, 20000), (0, True))
+        self.assertEqual(agent.log, ["WAIT_EXIT 20000", "TEXT_DUMP out/wake.txt", "WAIT_EXIT 3000"])
 
     def test_a_hang(self):
         with self.assertRaisesRegex(suite_ref.AgentError, "timeout"):
@@ -162,7 +163,43 @@ class WaitExitTest(unittest.TestCase):
         agent = self.agent(["held"])
         with self.assertRaisesRegex(suite_ref.AgentError, "held"):
             suite_ref.wait_exit(agent, 1000)
-        self.assertEqual(agent.log, ["WAIT_EXIT"])
+        self.assertEqual(agent.log, ["WAIT_EXIT 1000"])
+
+
+class BeforeAgentTest(unittest.TestCase):
+    """A probe of what the agent holds, the serial port, runs in the
+    Startup-Sequence before the agent starts."""
+
+    def test_the_marker(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for text, want in (("/* rdd: before the agent */", True), ("/* the agent */", False)):
+                src = os.path.join(tmp, "p.c")
+                with open(src, "w") as f:
+                    f.write(text)
+                self.assertIs(suite_ref.probe_before(src), want)
+
+    def test_the_startup_sequence(self):
+        with open(os.path.join(suite_ref.ROOT, "tools", "refsys", "Startup-Sequence")) as f:
+            before = f.read()
+        text = suite_ref.with_program(before, "SYS:Tests/P >LXAREF:out/P.txt", "LXAREF:out/P.rc")
+        lines = [ln.strip() for ln in text.splitlines()]
+        i = lines.index("SYS:Tests/P >LXAREF:out/P.txt")
+        self.assertEqual(lines[i + 1:i + 3], ["Echo >LXAREF:out/P.rc $RC", "Run >NIL: C:lxaprobe"])
+        self.assertEqual([ln for ln in lines if ln not in lines[i:i + 2]], [ln.strip() for ln in before.splitlines()])
+
+    def test_a_startup_sequence_without_the_agent(self):
+        with self.assertRaises(ValueError):
+            suite_ref.with_program("C:LoadWB\n", "x", "y")
+
+    def test_it_runs_alone_and_is_another_capture(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            host = os.path.join(tmp, "p")
+            open(host, "w").close()
+            progs = [{"name": n, "host": host} for n in ("one", "two", "three")]
+            plain = suite_ref._key(progs[1])
+            progs[1]["before"] = True
+            self.assertNotEqual(suite_ref._key(progs[1]), plain)
+            self.assertEqual(sorted(len(c) for c in suite_ref.chunks_of(progs, 12)), [1, 2])
 
 
 if __name__ == "__main__":

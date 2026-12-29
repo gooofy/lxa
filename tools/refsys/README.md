@@ -67,6 +67,14 @@ Commands: `PING`, `RUN`, `WAIT_WINDOW` (`*`: any window of the program),
 (reports surviving tasks and the flushed `AvailMem` delta), `SETCLOCK`,
 `BYE`. See the header of `lxaprobe.c` for the syntax.
 
+The agent keeps `serial.device` unit 0 open, so `Open("SER:")` fails while it
+runs. A probe with `rdd: before the agent` in its source runs in the
+Startup-Sequence before the agent starts (`suite-ref`, alone in its machine).
+
+A machine that hangs while it boots is started again once: `logs/fs-uae.*.hung`
+are the logs of the first, `restarts` in `state.json` says so, and the runners
+print it.
+
 Timing: the reference runs much faster than real time, and a `Delay(1)`
 takes up to two ticks on AmigaOS 3.1 (probe `dos/delayticks`), so
 `WAIT_EXIT 6000` lets a program run about 12 emulated seconds and every

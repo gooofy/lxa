@@ -169,11 +169,21 @@ def cmd_boot(a):
         return 0
     print("refctl: instance %d is started again" % n, file=sys.stderr)
     stop_machine(n)
-    return 0 if start_machine(a, a.timeout - FIRST_TRY) else 1
+    keep_logs(n)
+    return 0 if start_machine(a, a.timeout - FIRST_TRY, restarts=1) else 1
 
 
-def start_machine(a, timeout):
-    """Start the instance -> True when it has reported ready within `timeout` seconds."""
+def keep_logs(n):
+    """The logs of a hung machine become *.hung; the next one writes anew."""
+    d = os.path.join(inst_dir(n), "logs")
+    for f in ("fs-uae.stdout", "fs-uae.log.txt"):
+        if os.path.exists(os.path.join(d, f)):
+            os.replace(os.path.join(d, f), os.path.join(d, f + ".hung"))
+
+
+def start_machine(a, timeout, restarts=0):
+    """Start the instance -> True when it has reported ready within `timeout`
+    seconds.  `restarts` goes into its state, for the callers of refctl."""
     n = a.id
     sysdir = os.path.join(REFSYS, "SYS-%s" % a.profile)
     if not os.path.isdir(sysdir):
@@ -208,7 +218,7 @@ def start_machine(a, timeout):
                            start_new_session=True)
     st = {"id": n, "profile": a.profile, "xvfb_pid": xvfb.pid, "fsuae_pid": uae.pid,
           "display": display(n), "serial_port": serial_port(n), "ready": False,
-          "started": t0}
+          "started": t0, "restarts": restarts}
     save_state(n, st)
 
     try:

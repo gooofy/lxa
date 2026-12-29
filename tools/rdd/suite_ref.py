@@ -42,7 +42,7 @@ import tempfile
 import time
 
 from rdd.backend_ref import (CACHE as REF_CACHE, EPOCH, REFCTL, REFSYS, Agent, AgentError,
-                             refsys_fingerprint, take_instance)
+                             refsys_fingerprint, say_restarts, take_instance)
 from rdd.scenario import APPS_DIR, ROOT
 
 CACHE = os.path.join(os.path.dirname(REF_CACHE), "suite-ref")
@@ -74,6 +74,28 @@ def probe_fonts(src):
     them in SYS:Fonts)."""
     with open(src, encoding="latin-1") as f:
         return wb31_fonts_dir() if FONTS_MARKER in f.read() else None
+
+
+BEFORE_MARKER = "rdd: before the agent"
+AGENT_LINE = "Run >NIL: C:lxaprobe"
+
+
+def probe_before(src):
+    """A probe whose source contains "rdd: before the agent" runs in the
+    reference's Startup-Sequence, before the agent takes the serial port."""
+    with open(src, encoding="latin-1") as f:
+        return BEFORE_MARKER in f.read()
+
+
+def with_program(startup, command, rc_file):
+    """The Startup-Sequence that runs `command` before the agent starts and
+    writes its return code to `rc_file`."""
+    lines = startup.splitlines(keepends=True)
+    at = [i for i, ln in enumerate(lines) if ln.strip() == AGENT_LINE]
+    if len(at) != 1:
+        raise ValueError("the Startup-Sequence does not start the agent once")
+    lines[at[0]:at[0]] = ["    %s\n" % command, "    Echo >%s $RC\n" % rc_file]
+    return "".join(lines)
 
 
 SHIPPED_MARKER = re.compile(r"rdd: shipped library (\S+)")
@@ -127,6 +149,7 @@ def programs(build):
                                 "expected": os.path.join(pdir, lib, name + ".ref.out"),
                                 "fonts": probe_fonts(os.path.join(pdir, lib, fn)),
                                 "libs": shipped + app_libs, "app_libs": app_libs,
+                                "before": probe_before(os.path.join(pdir, lib, fn)),
                                 "profile": probe_profile(os.path.join(pdir, lib, fn))})
     # Shell parity scripts (Phase 221): tests/shell_parity/<name>.script runs
     # as "SYS:Tests/ShellParity/Run <name>" on both backends (the reference
@@ -197,31 +220,64 @@ def _key(p):
         for f in (p.get("deps") or []) + (p.get("libs") or []):
             d.update(open(f, "rb").read())
         h = d.hexdigest()[:16]
-    return h
+    return h + "-before" if p.get("before") else h
 
 
 def ref_cache_path(p, fp):
     return os.path.join(CACHE, "%s-%s-%s-v2.json" % (_flat(p["name"]), _key(p), fp))
 
 
+WOKEN_MS = 3000
+
+
 def wait_exit(agent, timeout_ms):
-    """Wait until the program has ended -> its return code; AgentError if it has
-    not in `timeout_ms`, or crashed.
+    """Wait until the program has ended -> (its return code, whether it had to be
+    woken); AgentError if it has not in `timeout_ms`, or crashed.
 
     FS-UAE loses the answer of a host directory at times (once in 100 programs
     with ten machines at work): the program then waits for its own output for
     ever.  The next access to a host directory, by whomever, brings the answer,
-    so a timeout counts only if the program does not go on after one."""
-    def once():
-        lines = agent.cmd("WAIT_EXIT %d" % timeout_ms, timeout=timeout_ms / 1000 + 30)
+    so a timeout counts only if the program does not go on after one.  It has
+    WOKEN_MS for the rest then: a program that is only slow stays a hang."""
+    def once(ms):
+        lines = agent.cmd("WAIT_EXIT %d" % ms, timeout=ms / 1000 + 30)
         return int([ln for ln in lines if ln.startswith("RC ")][0].split()[1])
     try:
-        return once()
+        return once(timeout_ms), False
     except AgentError as e:
         if "ERR timeout" not in str(e):     # crashed, or the agent itself is silent
             raise
     agent.cmd("TEXT_DUMP out/wake.txt")
-    return once()
+    return once(WOKEN_MS), True
+
+
+def before_overlay(p, exch, profile):
+    """The S: directory whose Startup-Sequence runs the probe before the agent."""
+    out = "LXAREF:out/%s" % _flat(p["name"])
+    d = os.path.join(exch, "startup")
+    os.makedirs(d)
+    with open(os.path.join(REFSYS, "SYS-%s" % profile, "S", "Startup-Sequence"), encoding="latin-1") as f:
+        text = with_program(f.read(), "SYS:%s >%s.txt" % (p["name"], out), out + ".rc")
+    with open(os.path.join(d, "Startup-Sequence"), "w", encoding="latin-1") as f:
+        f.write(text)
+    return d
+
+
+def before_result(p, exch):
+    """What such a probe left; it has ended, or the agent would not run."""
+    out = os.path.join(exch, "out", _flat(p["name"]))
+    with open(out + ".rc") as f:
+        rc = int(f.read())
+    with open(out + ".txt", encoding="latin-1") as f:
+        return {"name": p["name"], "rc": rc, "status": "exit", "stdout": f.read()}
+
+
+def chunks_of(todo, size):
+    """Lists of programs that share a machine.  Some change the system, or are
+    part of its start: they are alone."""
+    alone = [p for p in todo if p.get("libs") or p.get("before")]
+    todo = [p for p in todo if p not in alone]
+    return [[p] for p in alone] + [todo[i:i + size] for i in range(0, len(todo), size)]
 
 
 def run_ref_chunk(chunk, timeout_ms, profile="aga"):
@@ -239,13 +295,20 @@ def run_ref_chunk(chunk, timeout_ms, profile="aga"):
             # the whole Tests tree at SYS:Tests, as on lxa (tests load siblings)
             host = todo[0]["host"]
             tests_dir = host[:host.rindex("/Tests/")] + "/Tests"
-            r = subprocess.run([REFCTL, "boot", "--id", str(inst), "--profile", profile,
-                                "--overlay", "%s=Tests" % tests_dir], capture_output=True, text=True)
+            boot = [REFCTL, "boot", "--id", str(inst), "--profile", profile, "--overlay", "%s=Tests" % tests_dir]
+            if todo[0].get("before"):       # alone in its chunk
+                boot += ["--overlay", "%s=S" % before_overlay(todo[0], exch, profile)]
+            r = subprocess.run(boot, capture_output=True, text=True)
             if r.returncode:
-                raise AgentError("boot failed: %s" % r.stdout[-300:])
+                raise AgentError("boot failed: %s%s" % (r.stdout[-300:], r.stderr[-300:]))
+            say_restarts(inst, todo[0]["name"])
             agent = Agent(inst)
             agent.cmd("PING")
             agent.cmd("SETCLOCK %d" % EPOCH)
+            if todo[0].get("before"):
+                p = todo.pop(0)
+                results[p["name"]] = before_result(p, exch)
+                continue
             if todo[0].get("libs"):         # alone in its chunk
                 os.makedirs(os.path.join(exch, "libs"))
                 for f in todo[0]["libs"]:
@@ -266,7 +329,9 @@ def run_ref_chunk(chunk, timeout_ms, profile="aga"):
                         if "unknown command" not in str(e1):
                             raise
                         agent.cmd("RUN >%s %s" % (outf, prog))
-                    res["rc"] = wait_exit(agent, timeout_ms)
+                    res["rc"], woken = wait_exit(agent, timeout_ms)
+                    if woken:
+                        res["woken"] = True
                     res["status"] = "exit"
                 except AgentError as e:
                     if "held" in str(e):
@@ -326,10 +391,7 @@ def run_ref(progs, jobs, timeout_ms, use_cache=True, chunk=12):
                     out[p["name"]] = json.load(f)
             else:
                 todo.append(p)
-        alone = [p for p in todo if p.get("libs")]     # they change the system
-        todo = [p for p in todo if p not in alone]
-        chunks += [([p], profile) for p in alone]
-        chunks += [(todo[i:i + chunk], profile) for i in range(0, len(todo), chunk)]
+        chunks += [(c, profile) for c in chunks_of(todo, chunk)]
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as ex:
         for res in ex.map(lambda c: run_ref_chunk(c[0], timeout_ms, c[1]), chunks):
             for name, r in res.items():
@@ -594,6 +656,9 @@ def main(argv=None):
     counts = {}
     for row in rows:
         counts[row["class"]] = counts.get(row["class"], 0) + 1
+    for row in rows:
+        if ref[row["name"]].get("woken"):
+            print("woken      %-40s waited for the host directory of FS-UAE until the next access" % row["name"])
     for row in rows:
         if row["class"] not in ("pass", "interactive", "lxa-only"):
             print("%-10s %-40s ref=%s/%s lxa=%s/%s  %s" % (row["class"], row["name"], row["ref_status"],
