@@ -64,14 +64,11 @@ int main(void)
     from = args[1] ? (const char *)args[1] : DEFAULT_FROM;
 
     shell_args[0] = '\0';
-    lock = Lock((STRPTR)from, SHARED_LOCK);
-    if (lock) {
-        UnLock(lock);
-        if (strlen(from) < sizeof(shell_args) - 8) {
-            strcpy(shell_args, "FROM \"");
-            strcat(shell_args, from);
-            strcat(shell_args, "\"\n");
-        }
+    if (strlen(from) < sizeof(shell_args) - 8) {
+        /* also when there is no such file: the shell then says so and prompts */
+        strcpy(shell_args, "FROM \"");
+        strcat(shell_args, from);
+        strcat(shell_args, "\"\n");
     }
 
     path = shell_path();
@@ -87,6 +84,13 @@ int main(void)
         UnLoadSeg(seg);
         FreeArgs(rda);
         return RETURN_FAIL;
+    }
+    if (args[1]) {
+        lock = Lock((STRPTR)from, SHARED_LOCK);
+        if (lock)
+            UnLock(lock);
+        else
+            FPrintf(con, (STRPTR)"Cannot open FROM file %s\n", (LONG)from);
     }
     if (((struct Process *)FindTask(NULL))->pr_CurrentDir)
         dir = DupLock(((struct Process *)FindTask(NULL))->pr_CurrentDir);

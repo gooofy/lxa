@@ -24,7 +24,8 @@
  * command line - and any command files it starts - and exits with the
  * command's return code.  Without arguments it reads commands from its
  * input; an interactive shell shows a banner, runs S:Startup-Sequence and
- * prompts.
+ * prompts.  One that NewShell or NewCLI started ("FROM <script>") says its
+ * process number, as on AmigaOS, and runs that script instead.
  */
 
 #include <exec/types.h>
@@ -1887,7 +1888,10 @@ int main(void)
         push_input(Input(), FALSE, FALSE);
         if (interactive) {
             BPTR startup;
-            out_fmt("lxa Shell v%s (%s)\n", (LONG)LXA_VERSION_STRING, (LONG)LXA_BUILD_DATE);
+            if (from_script[0])
+                out_fmt("New Shell process %ld\n", me->pr_TaskNum);
+            else
+                out_fmt("lxa Shell v%s (%s)\n", (LONG)LXA_VERSION_STRING, (LONG)LXA_BUILD_DATE);
             Flush(Output());
             {
                 char prompt[64];

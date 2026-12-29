@@ -1,0 +1,3 @@
+; Commands that every new shell window runs (NewShell, NewCLI)
+
+Prompt "%N.%S> "
