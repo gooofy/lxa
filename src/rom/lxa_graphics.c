@@ -4994,10 +4994,12 @@ static void gfx_am_ellipse_dots(void *ctx, WORD dx, WORD dy)
 }
 
 /* Bresenham pixels of a line in Draw() order; dots_only toggles the first
- * pixel of each row (lower end row excluded), otherwise all pixels are set */
+ * pixel of each row (lower end row excluded), otherwise all pixels are set.
+ * Where the line passes exactly between two pixels a dot is the left one,
+ * whatever the line's direction (probe graphics/polygons) */
 static void gfx_am_line(struct gfx_area_mask *m, WORD x0, WORD y0, WORD x1, WORD y1, BOOL dots_only)
 {
-    WORD dx, dy, sx, sy, err, row;
+    WORD dx, dy, sx, sy, err, row, x_from, y_to;
 
     if (dots_only)
     {
@@ -5017,6 +5019,12 @@ static void gfx_am_line(struct gfx_area_mask *m, WORD x0, WORD y0, WORD x1, WORD
     sy = y0 < y1 ? 1 : -1;
     err = dx + dy;
     row = (WORD)(y0 - 1);
+    x_from = dy;
+    y_to = dx;
+    if (dots_only && sx > 0 && dx < -dy)
+        x_from++;       /* steep, to the right: x goes on later */
+    if (dots_only && sx < 0 && dx > -dy)
+        y_to--;         /* flat, to the left: y goes on later */
 
     for (;;)
     {
@@ -5036,12 +5044,12 @@ static void gfx_am_line(struct gfx_area_mask *m, WORD x0, WORD y0, WORD x1, WORD
             break;
         {
             WORD e2 = 2 * err;
-            if (e2 >= dy)
+            if (e2 >= x_from)
             {
                 err += dy;
                 x0 += sx;
             }
-            if (e2 <= dx)
+            if (e2 <= y_to)
             {
                 err += dx;
                 y0 += sy;
