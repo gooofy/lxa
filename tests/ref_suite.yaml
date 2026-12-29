@@ -35,6 +35,7 @@ Tests/Console/keymap_unit:      {interactive: "reads a key remapped by CD_SETKEY
 Tests/Console/scrollback_unit: {lxa_only: "tests lxa's CD_SETUPSCROLLBACK/CD_SETSCROLLBACKPOSITION, V47 (AmigaOS 3.2) console commands; the 3.1 console.device answers IOERR_NOCMD"}
 Tests/Console/close_order: {lxa_only: "closes the window before the console unit; AmigaOS 3.1 hangs then, lxa has to survive it"}
 Tests/Console/drag_write: {lxa_only: "console_gtest drags its window frame by frame while it writes; what is tested is that lxa's input.device task and the program never wait for each other"}
+Tests/Dos/DiscardCost: {lxa_only: "writes to PRT:, PAR: and SER:, which lxa discards; AmigaOS 3.1 waits for a printer and the reference agent owns the serial port"}
 Tests/Layers/UpdateRearrange: {lxa_only: "changes the arrangement between BeginUpdate() and EndUpdate(); AmigaOS 3.1 hangs when the layers are deleted afterwards, lxa has to survive it"}
 Tests/Layers/LowMemory: {lxa_only: "takes all memory and changes layers then; AmigaOS 3.1 hangs, lxa has to survive it without losing any"}
 Tests/Layers/VisibilityV45: {lxa_only: "HideLayer/ShowLayer/LayerOccluded/SetLayerInfoBounds are V45 layers.library functions that the AmigaOS 3.1 (V40) layers.library does not have"}

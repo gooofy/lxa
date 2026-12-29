@@ -136,6 +136,7 @@ set(TESTS_LIST
     "../tests/exec/traps|main|Tests/Exec/Traps"
     "../tests/exec/libident|main|Tests/Exec/LibIdent"
     "../tests/dos/laterace|main|Tests/Dos/LateRace"
+    "../tests/dos/discardcost|main|Tests/Dos/DiscardCost"
     "../tests/dos/chario|main|Tests/Dos/CharIO"
     "../tests/console/conbuf|main|Tests/Console/ConBuf"
     "../tests/console/conrepair|main|Tests/Console/ConRepair"

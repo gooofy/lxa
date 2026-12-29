@@ -62,6 +62,10 @@ TEST_F(DosTest, LateRace) {
     RunDosTest("LateRace", 20000);
 }
 
+TEST_F(DosTest, DiscardCost) {
+    RunDosTest("DiscardCost", 20000);
+}
+
 TEST_F(DosTest, CharIO) {
     RunDosTest("CharIO");
 }

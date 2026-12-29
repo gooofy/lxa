@@ -1038,7 +1038,9 @@ int op_illg(int level)
 
             uint32_t res = _dos_open (d1, d2, d3);
 
-            if (res == 0 && dos_fh_is_file(d3))
+            if (res == 0 && m68k_read_memory_32(d3 + 32) == FILE_KIND_DISCARD)
+                dos_fd_note(d3);        /* dos makes it a file (on /dev/null) */
+            else if (res == 0 && dos_fh_is_file(d3))
             {
                 const struct dos_cost *c;
                 dos_fd_note(d3);
