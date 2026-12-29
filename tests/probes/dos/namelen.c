@@ -11,6 +11,8 @@
 #include "../probe.h"
 
 static char buf[80];
+static char huge[70000];         /* 3.1's shell functions use all of the length */
+static const LONG large[] = { 256, 1024, 32767, 32768, 40000, 65535, 65536, 65541, 100000, -1 };
 
 static void show(LONG len, LONG ok)
 {
@@ -80,6 +82,26 @@ int main(void)
         fill();
         SetIoErr(0);
         show(i, NameFromFH(fh, (STRPTR)buf, i) != 0);
+    }
+    P_SECTION("large lengths, of the shell's names");
+    for (i = 0; i < 4; i++) {
+        static const LONG l[] = { 80, 32768, 65535, 65536 };
+
+        P_LONG("length", l[i]);
+        P_LONG("  GetCurrentDirName", GetCurrentDirName((STRPTR)huge, l[i]) != 0);
+        P_LONG("  GetProgramName", GetProgramName((STRPTR)huge, l[i]) != 0);
+        P_LONG("  GetPrompt", GetPrompt((STRPTR)huge, l[i]) != 0);
+    }
+    P_SECTION("large lengths");
+    for (i = 0; i < (LONG)(sizeof(large) / sizeof(large[0])); i++) {
+        fill();
+        P_HEX("NameFromLock", large[i]);
+        SetIoErr(205);
+        show(large[i], NameFromLock(lock, (STRPTR)buf, large[i]) != 0);
+        fill();
+        P_HEX("NameFromFH", large[i]);
+        SetIoErr(205);
+        show(large[i], NameFromFH(fh, (STRPTR)buf, large[i]) != 0);
     }
     Close(fh);
     UnLock(lock);

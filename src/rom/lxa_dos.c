@@ -5848,8 +5848,6 @@ LONG _dos_NameFromLock ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                                         register STRPTR buffer __asm("d2"),
                                                         register LONG len __asm("d3"))
 {
-    len = (LONG)(WORD)len; /* sign-extend: GCC m68k move.w workaround */
-
     DPRINTF (LOG_DEBUG, "_dos: NameFromLock() called, lock=0x%08lx, buffer=0x%08lx, len=%ld\n", lock, buffer, len);
 
     /* no room, not even for the end: programs begin so and let their buffer
@@ -5885,8 +5883,6 @@ LONG _dos_NameFromFH ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                                         register STRPTR buffer __asm("d2"),
                                                         register LONG len __asm("d3"))
 {
-    len = (LONG)(WORD)len; /* sign-extend: GCC m68k move.w workaround */
-
     DPRINTF (LOG_DEBUG, "_dos: NameFromFH() called, fh=0x%08lx, buffer=0x%08lx, len=%ld\n", fh, buffer, len);
 
     if (!fh) {
@@ -7325,8 +7321,6 @@ LONG _dos_GetCurrentDirName ( register struct DosLibrary * __dos_a6 __asm("a6"),
     struct Process *pr;
     struct CommandLineInterface *cli;
 
-    len = (LONG)(WORD)len; /* sign-extend: GCC m68k move.w workaround */
-
     DPRINTF (LOG_DEBUG, "_dos: GetCurrentDirName() called.\n");
 
     if (!buf)
@@ -7379,8 +7373,6 @@ LONG _dos_GetProgramName ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                                         register STRPTR buf __asm("d1"),
                                                         register LONG len __asm("d2"))
 {
-    len = (LONG)(WORD)len; /* sign-extend: GCC m68k move.w workaround */
-
     DPRINTF (LOG_DEBUG, "_dos: GetProgramName() called.\n");
 
     struct Process *pr;
@@ -7441,8 +7433,6 @@ LONG _dos_GetPrompt ( register struct DosLibrary * __dos_a6 __asm("a6"),
 {
     struct Process *pr;
     struct CommandLineInterface *cli;
-
-    len = (LONG)(WORD)len; /* sign-extend: GCC m68k move.w workaround */
 
     DPRINTF (LOG_DEBUG, "_dos: GetPrompt() called.\n");
 
