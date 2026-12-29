@@ -1,0 +1,40 @@
+{
+ "app": "AmigaWriterDemo2.20",
+ "disabled": null,
+ "lxa_version": "0.15.0",
+ "promoted": "2026-12-29",
+ "ref_sha256": "63a6e5b97b58855b414ba8f86cfbfec9ef709d9bf23a8a360c4c452e456f5820",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": true,
+ "scenario": "workflow-amigawriter-formats",
+ "snapshots": {
+  "char": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "document": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "paragraph": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "quit": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  }
+ }
+}

@@ -1,0 +1,128 @@
+name: picture-amigawriterdemo220
+prefs: tests/prefs/laced
+app:
+  manifest: AmigaWriterDemo2.20
+  writable: true
+  seed: {"Documents/garden.iff": "tests/scenarios/workflows/data/garden.iff"}
+steps:
+  - launch
+  - wait_window: {title: "About...", timeout: 60000}
+  - wait_pixel: {xy: [0, 60], pen: 2, timeout: 300000}
+  - frames: 150
+  - menu: "Project/New..."
+  - wait_window: {title: "Document", timeout: 60000}
+  - frames: 200
+  - click: {xy: [122, 382]}                 # Use
+  - wait_window: {title: "Unnamed", timeout: 60000}
+  - wait_pixel: {xy: [300, 300], pen: 2, timeout: 60000}
+  - frames: 400
+  - type: "Garden Party\nDear friends,\n"
+  - frames: 250
+  - type: "the garden is ready at last: the roses are out, and a new bench "
+  - frames: 250
+  - type: "stands under the apple tree. Come and see it on Saturday "
+  - frames: 250
+  - type: "at three. There will be tea, cake and music, and "
+  - frames: 250
+  - type: "when it gets dark we light the lanterns.\n"
+  - frames: 250
+  - type: "Bring a chair, a good hat and your friends."
+  - frames: 250
+  - menu: "Layout/Insert/Picturebox..."
+  - wait_window: {title: "Load picture", timeout: 60000}
+  - frames: 300
+  - type: "garden.iff\n"
+  - frames: 1000
+  - click: {xy: [306, 493]}
+  - frames: 500
+  - click: {xy: [46, 69]}
+  - frames: 300
+  - click: {xy: [167, 200]}
+  - frames: 400
+  - press: {xy: [167, 200]}
+  - frames: 30
+  - move: {xy: [175, 231]}
+  - frames: 30
+  - move: {xy: [184, 262]}
+  - frames: 60
+  - release: {xy: [184, 262]}
+  - frames: 200
+  - frames: 500
+  - menu: "Layout/Insert/Textbox"
+  - frames: 500
+  - click: {xy: [150, 220]}
+  - frames: 300
+  - press: {xy: [150, 220]}
+  - frames: 30
+  - move: {xy: [250, 316]}
+  - frames: 30
+  - move: {xy: [350, 412]}
+  - frames: 60
+  - release: {xy: [350, 412]}
+  - frames: 200
+  - frames: 300
+  - press: {xy: [365, 443]}
+  - frames: 30
+  - move: {xy: [365, 406]}
+  - frames: 30
+  - move: {xy: [365, 370]}
+  - frames: 60
+  - release: {xy: [365, 370]}
+  - frames: 200
+  - frames: 300
+  - click: {xy: [19, 69]}
+  - frames: 300
+  - click: {xy: [350, 340]}
+  - frames: 300
+  - type: "How to get here\n"
+  - frames: 250
+  - type: "Bus 7 to the old mill, then five minutes along the river."
+  - frames: 250
+  - menu: "Format/Box..."
+  - wait_window: {title: "Box", timeout: 60000}
+  - frames: 400
+  - click: {xy: [300, 137]}
+  - frames: 300
+  - click: {xy: [225, 167]}
+  - frames: 100
+  - key: {rawkey: 0x41}                     # the 0 of "0 pt"
+  - frames: 50
+  - type: "2\n"
+  - frames: 100
+  - click: {xy: [139, 374]}                 # Use
+  - frames: 600
+  - press: {xy: [111, 132]}
+  - frames: 30
+  - move: {xy: [153, 132]}
+  - frames: 30
+  - move: {xy: [196, 132]}
+  - frames: 60
+  - release: {xy: [196, 132]}
+  - frames: 200
+  - press: {xy: [270, 69]}
+  - frames: 30
+  - move: {xy: [280, 98]}
+  - frames: 30
+  - move: {xy: [290, 128]}
+  - frames: 60
+  - release: {xy: [290, 128]}
+  - frames: 400
+  - click: {xy: [296, 69]}
+  - frames: 400
+  - click: {xy: [459, 69]}
+  - frames: 400
+  - click: {xy: [542, 69]}
+  - frames: 400
+  - press: {xy: [570, 487]}
+  - frames: 30
+  - move: {xy: [600, 493]}
+  - frames: 30
+  - move: {xy: [630, 500]}
+  - frames: 60
+  - release: {xy: [630, 500]}
+  - frames: 200
+  - click: {xy: [300, 430]}
+  - frames: 300
+  - move: {xy: [610, 470]}
+  - frames: 200
+  - snapshot: picture

@@ -1,0 +1,35 @@
+{
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "hide": [
+  {
+   "size": [
+    43,
+    2
+   ],
+   "why": "the icon of a disk on 3.1's Workbench, behind the tool window",
+   "xy": [
+    15,
+    15
+   ]
+  }
+ ],
+ "ignore_tick": "whether the program has answered the last IntuiTick",
+ "profile": "aga",
+ "refsys_checksum": "141dd684bb1bc130-43ade596b290",
+ "scenario": "workflow-amigawriter-leaflet",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 3,
+  "height": 512,
+  "width": 640
+ },
+ "snapshot": "boxed",
+ "window": null
+}

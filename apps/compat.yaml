@@ -6,14 +6,14 @@
 generated: '2026-12-29'
 lxa_version: 0.15.0
 ratings:
-  platinum: 17
+  platinum: 18
   gold: 8
   silver: 14
   bronze: 4
   garbage: 0
   untested: 1
 workflow_ratings:
-  platinum: 8
+  platinum: 9
   gold: 4
   silver: 6
   bronze: 3
@@ -272,6 +272,64 @@ apps:
     - signature: 'workflow-amigabasic: saved file hallo missing'
       phase: 231
       owned: false
+  AmigaWriterDemo2.20:
+    name: AmigaWriter (demo version)
+    version: '2.20'
+    rating: platinum
+    coverage: workflow
+    last_tested: 0.15.0
+    scenarios:
+      tests/scenarios/workflows/amigawriter-letter.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          cut: identical
+          heading: identical
+          marked: identical
+          page: identical
+          pasted: identical
+          replaced: identical
+          sizes: identical
+          typed: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/amigawriter-leaflet.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          box: identical
+          boxed: identical
+          look: identical
+          moved: identical
+          note: identical
+          page: identical
+          picture: identical
+          selected: identical
+          sized: identical
+          styled: identical
+          textbox: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/amigawriter-formats.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          char: identical
+          document: identical
+          paragraph: identical
+          quit: identical
+        coverage: workflow
+        rating: platinum
+    divergences:
+    - signature: 'workflow-amigawriter-letter: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-amigawriter-leaflet: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-amigawriter-formats: Text() strings missing in lxa'
+      phase: 286
+      owned: true
   AQB:
     name: AQB
     version: 0.9.0a1

@@ -1,0 +1,163 @@
+# AmigaWriter 2.20 (demo version): a leaflet.  A picture of our own in a frame that
+# the text flows around, moved and made smaller; a text box with text in it, italic
+# and underlined; the box's window; a footnote; the full page.
+name: workflow-amigawriter-leaflet
+prefs: tests/prefs/laced                    # 8 colours at 640x512, as play opens it
+app:
+  manifest: AmigaWriterDemo2.20
+  writable: true
+  seed: {"Documents/garden.iff": "tests/scenarios/workflows/data/garden.iff"}
+reference: {warp: false, cpu: "68030", why: "with the emulated CPU as slow as in warp mode the program loses typed keys on 3.1; its TrueType engine calculates with mathieeesingbas.library"}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "About...", timeout: 60000}
+  - wait_pixel: {xy: [0, 60], pen: 2, timeout: 300000}      # the tool window is drawn
+  - frames: 150
+  - menu: "Project/New..."
+  - wait_window: {title: "Document", timeout: 60000}
+  - frames: 200
+  - click: {xy: [122, 382]}                 # Use
+  - wait_window: {title: "Unnamed", timeout: 60000}
+  - wait_pixel: {xy: [300, 300], pen: 2, timeout: 60000}
+  - frames: 400
+  - type: "Garden Party\n"
+  - frames: 250
+  - type: "Come and see the garden. "
+  - frames: 250
+  - type: "There will be cake and music.\n"
+  - frames: 250
+  - type: "Saturday at three."
+  - frames: 250
+  - menu: "Layout/Insert/Picturebox..."
+  - wait_window: {title: "Load picture", timeout: 60000}
+  - frames: 300
+  - type: "garden.iff\n"
+  - frames: 1000
+  - snapshot:
+      name: picture
+      when_pixel: {xy: [72, 167], pen: 1}    # the cursor
+      ignore_tick: "whether the program has answered the last IntuiTick"
+      hide: [{xy: [15, 15], size: [43, 2], why: "the icon of a disk on 3.1's Workbench, behind the tool window"}]
+  - click: {xy: [306, 493]}
+  - frames: 500
+  - click: {xy: [46, 69]}
+  - frames: 200
+  - click: {xy: [167, 200]}
+  - frames: 400
+  - move: {xy: [610, 490]}
+  - frames: 100
+  - snapshot:
+      name: selected
+      ignore_tick: "whether the program has answered the last IntuiTick"
+      hide: [{xy: [15, 15], size: [43, 2], why: "the icon of a disk on 3.1's Workbench, behind the tool window"}]
+  - press: {xy: [167, 200]}
+  - frames: 30
+  - move: {xy: [293, 225]}
+  - frames: 30
+  - move: {xy: [420, 250]}
+  - frames: 60
+  - release: {xy: [420, 250]}
+  - frames: 200
+  - frames: 500
+  - snapshot:
+      name: moved
+      ignore_tick: "whether the program has answered the last IntuiTick"
+      hide: [{xy: [15, 15], size: [43, 2], why: "the icon of a disk on 3.1's Workbench, behind the tool window"}]
+  - press: {xy: [489, 302]}
+  - frames: 30
+  - move: {xy: [469, 282]}
+  - frames: 30
+  - move: {xy: [450, 263]}
+  - frames: 60
+  - release: {xy: [450, 263]}
+  - frames: 200
+  - frames: 500
+  - snapshot:
+      name: sized
+      ignore_tick: "whether the program has answered the last IntuiTick"
+      hide: [{xy: [15, 15], size: [43, 2], why: "the icon of a disk on 3.1's Workbench, behind the tool window"}]
+  - menu: "Layout/Insert/Textbox"
+  - frames: 500
+  - snapshot:
+      name: textbox
+      ignore_tick: "whether the program has answered the last IntuiTick"
+      hide: [{xy: [15, 15], size: [43, 2], why: "the icon of a disk on 3.1's Workbench, behind the tool window"}]
+  - click: {xy: [150, 220]}
+  - frames: 300
+  - press: {xy: [150, 220]}
+  - frames: 30
+  - move: {xy: [170, 285]}
+  - frames: 30
+  - move: {xy: [190, 350]}
+  - frames: 60
+  - release: {xy: [190, 350]}
+  - frames: 200
+  - frames: 300
+  - snapshot:
+      name: boxed
+      ignore_tick: "whether the program has answered the last IntuiTick"
+      hide: [{xy: [15, 15], size: [43, 2], why: "the icon of a disk on 3.1's Workbench, behind the tool window"}]
+  - click: {xy: [19, 69]}
+  - frames: 200
+  - click: {xy: [180, 300]}
+  - frames: 300
+  - type: "What to bring\n"
+  - frames: 250
+  - type: "A hat, a chair and good shoes."
+  - frames: 250
+  - press: {xy: [137, 248]}
+  - frames: 30
+  - move: {xy: [176, 248]}
+  - frames: 30
+  - move: {xy: [215, 248]}
+  - frames: 60
+  - release: {xy: [215, 248]}
+  - frames: 200
+  - click: {xy: [322, 69]}
+  - frames: 300
+  - click: {xy: [349, 69]}
+  - frames: 300
+  - move: {xy: [610, 490]}
+  - frames: 200
+  - snapshot:
+      name: styled
+      when_pixel: {xy: [76, 252], pen: 1}    # the cursor and its mark on the ruler
+      ignore_tick: "whether the program has answered the last IntuiTick"
+      hide: [{xy: [15, 15], size: [43, 2], why: "the icon of a disk on 3.1's Workbench, behind the tool window"}]
+  - menu: "Format/Box..."
+  - frames: 600
+  - snapshot: {name: box, window: 'Box for "Unnamed"', ignore_tick: "whether the program has answered the last IntuiTick"}
+  - click: {xy: [300, 137]}
+  - frames: 300
+  - snapshot: {name: look, window: 'Box for "Unnamed"', ignore_tick: "whether the program has answered the last IntuiTick"}
+  - click: {xy: [500, 374]}
+  - frames: 500
+  - click: {xy: [215, 163]}
+  - frames: 300
+  - menu: "Edit/Insert footnote..."
+  - frames: 800
+  - type: "Bring a friend."
+  - frames: 250
+  - frames: 300
+  - snapshot:
+      name: note
+      when_pixel: {xy: [76, 460], pen: 1}    # the cursor and its mark on the ruler
+      ignore_tick: "whether the program has answered the last IntuiTick"
+      hide: [{xy: [15, 15], size: [43, 2], why: "the icon of a disk on 3.1's Workbench, behind the tool window"}]
+  - wait_pixel: {xy: [76, 460], pen: 1}       # zoom while the cursor can be seen
+  - press: {xy: [281, 44]}
+  - frames: 30
+  - move: {xy: [310, 88]}
+  - frames: 30
+  - move: {xy: [340, 132]}
+  - frames: 60
+  - release: {xy: [340, 132]}
+  - frames: 1500
+  - move: {xy: [610, 490]}
+  - frames: 100
+  - snapshot:
+      name: page
+      when_pixel: {xy: [180, 449], pen: 0}    # the cursor
+      ignore_tick: "whether the program has answered the last IntuiTick"
+      hide: [{xy: [15, 15], size: [43, 2], why: "the icon of a disk on 3.1's Workbench, behind the tool window"}]

@@ -1,0 +1,146 @@
+# AmigaWriter 2.20 (demo version): a short letter.  Typed and corrected, its first
+# line made larger, bold and centred, a word replaced, words cut and pasted, and
+# the full page.  Nobody types all of it in one go: there
+# are pauses, in which the program sets the line anew.
+name: workflow-amigawriter-letter
+prefs: tests/prefs/laced                    # 8 colours at 640x512, as play opens it
+app:
+  manifest: AmigaWriterDemo2.20
+  writable: true
+reference: {warp: false, cpu: "68030", why: "with the emulated CPU as slow as in warp mode the program loses typed keys on 3.1; its TrueType engine calculates with mathieeesingbas.library"}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "About...", timeout: 60000}
+  - wait_pixel: {xy: [0, 60], pen: 2, timeout: 300000}      # the tool window is drawn
+  - frames: 150
+  - menu: "Project/New..."
+  - wait_window: {title: "Document", timeout: 60000}
+  - frames: 200
+  - click: {xy: [122, 382]}                 # Use
+  - wait_window: {title: "Unnamed", timeout: 60000}
+  - wait_pixel: {xy: [300, 300], pen: 2, timeout: 60000}
+  - frames: 400
+  - type: "Garden Party\nDear Anna,\n"
+  - frames: 250
+  - type: "the garden is ready at last. "
+  - frames: 250
+  - type: "Come and see it soon: "
+  - frames: 250
+  - type: "the rozes are out.\n"
+  - frames: 250
+  - type: "There will be cake, too.\n"
+  - frames: 250
+  - type: "Yours, Tim"
+  - frames: 250
+  - key: {rawkey: 0x41}
+  - frames: 100
+  - key: {rawkey: 0x41}
+  - frames: 100
+  - type: "om"
+  - frames: 300
+  - snapshot:
+      name: typed
+      when_pixel: {xy: [76, 198], pen: 1}    # the cursor and its mark on the ruler
+      ignore_tick: "whether the program has answered the last IntuiTick"
+      hide: [{xy: [15, 15], size: [43, 2], why: "the icon of a disk on 3.1's Workbench, behind the tool window"}]
+  - press: {xy: [111, 132]}
+  - frames: 30
+  - move: {xy: [148, 132]}
+  - frames: 30
+  - move: {xy: [186, 132]}
+  - frames: 60
+  - release: {xy: [186, 132]}
+  - frames: 200
+  - press: {xy: [270, 69]}
+  - frames: 30
+  - move: {xy: [280, 94]}
+  - frames: 30
+  - move: {xy: [290, 120]}
+  - frames: 60
+  - snapshot:
+      name: sizes
+      ignore_tick: "whether the program has answered the last IntuiTick"
+      hide: [{xy: [15, 15], size: [43, 2], why: "the icon of a disk on 3.1's Workbench, behind the tool window"}]
+  - release: {xy: [290, 120]}
+  - frames: 400
+  - click: {xy: [296, 69]}
+  - frames: 400
+  - click: {xy: [459, 69]}
+  - frames: 400
+  - move: {xy: [610, 490]}
+  - frames: 100
+  - snapshot:
+      name: heading
+      when_pixel: {xy: [76, 148], pen: 1}    # the cursor and its mark on the ruler
+      ignore_tick: "whether the program has answered the last IntuiTick"
+      hide: [{xy: [15, 15], size: [43, 2], why: "the icon of a disk on 3.1's Workbench, behind the tool window"}]
+  - menu: "Search/Search & Replace"
+  - wait_window: {title: "Search", timeout: 60000}
+  - frames: 200
+  - click: {xy: [350, 233]}
+  - frames: 50
+  - type: "rozes\n"
+  - frames: 50
+  - click: {xy: [350, 247]}
+  - frames: 50
+  - type: "roses\n"
+  - frames: 50
+  - click: {xy: [460, 281]}
+  - frames: 600
+  - snapshot:
+      name: replaced
+      when_pixel: {xy: [76, 148], pen: 1}    # the cursor and its mark on the ruler
+      ignore_tick: "whether the program has answered the last IntuiTick"
+      hide: [{xy: [15, 15], size: [43, 2], why: "the icon of a disk on 3.1's Workbench, behind the tool window"}]
+  - click: {xy: [128, 214]}
+  - frames: 300
+  - press: {xy: [268, 178]}
+  - frames: 30
+  - move: {xy: [314, 178]}
+  - frames: 30
+  - move: {xy: [360, 178]}
+  - frames: 60
+  - release: {xy: [360, 178]}
+  - frames: 200
+  - snapshot:
+      name: marked
+      when_pixel: {xy: [76, 182], pen: 1}    # the cursor and its mark on the ruler
+      ignore_tick: "whether the program has answered the last IntuiTick"
+      hide: [{xy: [15, 15], size: [43, 2], why: "the icon of a disk on 3.1's Workbench, behind the tool window"}]
+  - click: {xy: [140, 44]}
+  - frames: 100
+  - move: {xy: [610, 490]}
+  - frames: 600
+  - snapshot:
+      name: cut
+      when_pixel: {xy: [76, 182], pen: 1}    # the cursor and its mark on the ruler
+      ignore_tick: "whether the program has answered the last IntuiTick"
+      hide: [{xy: [15, 15], size: [43, 2], why: "the icon of a disk on 3.1's Workbench, behind the tool window"}]
+  - click: {xy: [300, 194]}
+  - frames: 200
+  - click: {xy: [194, 44]}
+  - frames: 500
+  - move: {xy: [610, 490]}
+  - frames: 100
+  - snapshot:
+      name: pasted
+      when_pixel: {xy: [76, 197], pen: 1}    # the cursor and its mark on the ruler
+      ignore_tick: "whether the program has answered the last IntuiTick"
+      hide: [{xy: [15, 15], size: [43, 2], why: "the icon of a disk on 3.1's Workbench, behind the tool window"}]
+  - wait_pixel: {xy: [76, 197], pen: 1}       # zoom while the cursor can be seen
+  - press: {xy: [281, 44]}
+  - frames: 30
+  - move: {xy: [310, 88]}
+  - frames: 30
+  - move: {xy: [340, 132]}
+  - frames: 60
+  - release: {xy: [340, 132]}
+  - frames: 1500
+  - move: {xy: [610, 490]}
+  - frames: 100
+  - snapshot:
+      name: page
+      when_pixel: {xy: [76, 169], pen: 1}    # the cursor and its mark on the ruler
+      ignore_tick: "whether the program has answered the last IntuiTick"
+      hide: [{xy: [15, 15], size: [43, 2], why: "the icon of a disk on 3.1's Workbench, behind the tool window"}]

@@ -1,0 +1,285 @@
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Version 2.20, 30.06.2000 15:08","x":55,"y":57}
+{"text":"Copyright © 1998-2000 HAAGE & PARTNER GmbH","x":8,"y":45}
+{"text":"amigawriter","x":129,"y":26}
+{"text":"About...","x":30,"y":7}
+{"text":"Demo Version","x":32,"y":85}
+{"text":"Initialising plugins...","x":83,"y":237}
+{"text":"Searching for fonts...","x":87,"y":237}
+{"text":"Initialising gui...","x":99,"y":237}
+{"text":"About...","x":30,"y":7}
+{"text":"Ram Disk","x":5,"y":34}
+{"text":"LXAREF","x":13,"y":69}
+{"text":"APPS","x":21,"y":104}
+{"text":"System","x":13,"y":139}
+{"text":"Project","x":7,"y":7}
+{"text":"Edit","x":79,"y":7}
+{"text":"Search","x":127,"y":7}
+{"text":"Layout","x":191,"y":7}
+{"text":"Format","x":255,"y":7}
+{"text":"Window","x":319,"y":7}
+{"text":"Settings","x":383,"y":7}
+{"text":"New...","x":9,"y":9}
+{"text":"N","x":119,"y":9}
+{"text":"Open...","x":9,"y":18}
+{"text":"O","x":119,"y":18}
+{"text":"Insert...","x":9,"y":27}
+{"text":"Save","x":9,"y":42}
+{"text":"S","x":119,"y":42}
+{"text":"Save as...","x":9,"y":51}
+{"text":"Export","x":9,"y":60}
+{"text":"»","x":119,"y":60}
+{"text":"Print...","x":9,"y":75}
+{"text":"P","x":119,"y":75}
+{"text":"About...","x":9,"y":90}
+{"text":"Close","x":9,"y":105}
+{"text":"K","x":119,"y":105}
+{"text":"Quit","x":9,"y":120}
+{"text":"Q","x":119,"y":120}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Cancel","x":437,"y":276}
+{"text":"Reset","x":309,"y":276}
+{"text":"Apply","x":178,"y":276}
+{"text":"Use","x":55,"y":276}
+{"text":"1. Jan 2024, 0:00","x":359,"y":250}
+{"text":"Last changed","x":253,"y":250}
+{"text":"1. Jan 2024, 0:00","x":86,"y":250}
+{"text":" ","x":84,"y":66}
+{"text":" ","x":84,"y":50}
+{"text":"Created","x":20,"y":250}
+{"text":"Notes","x":20,"y":68}
+{"text":"Author","x":20,"y":50}
+{"text":"Description","x":14,"y":27}
+{"text":"Templates","x":118,"y":28}
+{"text":"Pages","x":206,"y":28}
+{"text":"Footnotes & Tab stops","x":262,"y":28}
+{"text":"Document","x":30,"y":7}
+{"text":"Use","x":55,"y":276}
+{"text":"Use","x":55,"y":276}
+{"text":" ","x":168,"y":51}
+{"text":"1","x":416,"y":26}
+{"text":" ","x":424,"y":26}
+{"text":"Page","x":375,"y":26}
+{"text":" ","x":149,"y":26}
+{"text":"AmigaWriter","x":5,"y":7}
+{"text":"Ram Disk","x":5,"y":34}
+{"text":"LXAREF","x":13,"y":69}
+{"text":"APPS","x":21,"y":104}
+{"text":"System","x":13,"y":139}
+{"text":"1","x":1,"y":8}
+{"text":"2","x":0,"y":8}
+{"text":"3","x":0,"y":8}
+{"text":"4","x":0,"y":8}
+{"text":"5","x":0,"y":8}
+{"text":"6","x":0,"y":8}
+{"text":"7","x":0,"y":8}
+{"text":"8","x":0,"y":8}
+{"text":"9","x":0,"y":8}
+{"text":"0","x":0,"y":8}
+{"text":"1","x":416,"y":26}
+{"text":" ","x":424,"y":26}
+{"text":"1","x":149,"y":26}
+{"text":"0","x":157,"y":26}
+{"text":"0","x":165,"y":26}
+{"text":" ","x":173,"y":26}
+{"text":"%","x":181,"y":26}
+{"text":" ","x":189,"y":26}
+{"text":"Normal","x":12,"y":51}
+{"text":"Deck","x":99,"y":51}
+{"text":"1","x":168,"y":51}
+{"text":"2","x":176,"y":51}
+{"text":" ","x":184,"y":51}
+{"text":"Unnamed ","x":30,"y":7}
+{"text":"1","x":416,"y":26}
+{"text":" ","x":424,"y":26}
+{"text":"1","x":149,"y":26}
+{"text":"0","x":157,"y":26}
+{"text":"0","x":165,"y":26}
+{"text":" ","x":173,"y":26}
+{"text":"%","x":181,"y":26}
+{"text":" ","x":189,"y":26}
+{"text":"Normal","x":12,"y":51}
+{"text":"Deck","x":99,"y":51}
+{"text":"1","x":168,"y":51}
+{"text":"2","x":176,"y":51}
+{"text":" ","x":184,"y":51}
+{"text":"Unnamed ","x":30,"y":7}
+{"text":"1","x":416,"y":26}
+{"text":" ","x":424,"y":26}
+{"text":"1","x":149,"y":26}
+{"text":"0","x":157,"y":26}
+{"text":"0","x":165,"y":26}
+{"text":" ","x":173,"y":26}
+{"text":"%","x":181,"y":26}
+{"text":" ","x":189,"y":26}
+{"text":"Normal","x":12,"y":51}
+{"text":"Deck","x":99,"y":51}
+{"text":"1","x":168,"y":51}
+{"text":"2","x":176,"y":51}
+{"text":" ","x":184,"y":51}
+{"text":"Unnamed ","x":30,"y":7}
+{"text":"1","x":416,"y":26}
+{"text":" ","x":424,"y":26}
+{"text":"1","x":149,"y":26}
+{"text":"0","x":157,"y":26}
+{"text":"0","x":165,"y":26}
+{"text":" ","x":173,"y":26}
+{"text":"%","x":181,"y":26}
+{"text":" ","x":189,"y":26}
+{"text":"Normal","x":12,"y":51}
+{"text":"Deck","x":99,"y":51}
+{"text":"1","x":168,"y":51}
+{"text":"2","x":176,"y":51}
+{"text":" ","x":184,"y":51}
+{"text":"Unnamed ","x":30,"y":7}
+{"text":"1","x":416,"y":26}
+{"text":" ","x":424,"y":26}
+{"text":"1","x":149,"y":26}
+{"text":"0","x":157,"y":26}
+{"text":"0","x":165,"y":26}
+{"text":" ","x":173,"y":26}
+{"text":"%","x":181,"y":26}
+{"text":" ","x":189,"y":26}
+{"text":"Normal","x":12,"y":51}
+{"text":"Deck","x":99,"y":51}
+{"text":"1","x":168,"y":51}
+{"text":"2","x":176,"y":51}
+{"text":" ","x":184,"y":51}
+{"text":"Unnamed ","x":30,"y":7}
+{"text":"Project","x":7,"y":7}
+{"text":"Edit","x":79,"y":7}
+{"text":"Search","x":127,"y":7}
+{"text":"Layout","x":191,"y":7}
+{"text":"Format","x":255,"y":7}
+{"text":"Window","x":319,"y":7}
+{"text":"Settings","x":383,"y":7}
+{"text":"Insert","x":17,"y":9}
+{"text":"»","x":120,"y":9}
+{"text":"Box to front","x":17,"y":18}
+{"text":"Box to back","x":17,"y":27}
+{"text":"Textbox","x":8,"y":9}
+{"text":"Picturebox...","x":8,"y":18}
+{"text":"AmigaWriter","x":5,"y":7}
+{"text":"1","x":416,"y":26}
+{"text":" ","x":424,"y":26}
+{"text":"1","x":149,"y":26}
+{"text":"0","x":157,"y":26}
+{"text":"0","x":165,"y":26}
+{"text":" ","x":173,"y":26}
+{"text":"%","x":181,"y":26}
+{"text":" ","x":189,"y":26}
+{"text":"Normal","x":12,"y":51}
+{"text":"Deck","x":99,"y":51}
+{"text":"1","x":168,"y":51}
+{"text":"2","x":176,"y":51}
+{"text":" ","x":184,"y":51}
+{"text":"Unnamed ","x":30,"y":7}
+{"text":"Unnamed ","x":30,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Load picture","x":30,"y":7}
+{"text":"File","x":48,"y":143}
+{"text":"Drawer","x":32,"y":127}
+{"text":"#?","x":94,"y":111}
+{"text":"Pattern","x":24,"y":111}
+{"text":"Cancel","x":252,"y":161}
+{"text":"Parent","x":174,"y":161}
+{"text":"Volumes","x":92,"y":161}
+{"text":"Load","x":26,"y":161}
+{"text":"Features_V1.1","x":12,"y":21}
+{"text":"18,495  12","x":204,"y":21}
+{"text":"Features_V1.1_english","x":12,"y":30}
+{"text":"17,972  12","x":204,"y":30}
+{"text":"Features_V1.2","x":12,"y":39}
+{"text":"12,936  12","x":204,"y":39}
+{"text":"Features_V2.0","x":12,"y":48}
+{"text":"17,827  12","x":204,"y":48}
+{"text":"Features_v2.20","x":12,"y":57}
+{"text":"19,180  12","x":204,"y":57}
+{"text":"garden.iff","x":12,"y":66}
+{"text":"7,856  12","x":212,"y":66}
+{"text":"Handbuch.Amigawriter","x":12,"y":75}
+{"text":"34,287  12","x":204,"y":75}
+{"text":"Manual.Amigawriter","x":12,"y":84}
+{"text":"36,216  12","x":204,"y":84}
+{"text":"Werbung","x":12,"y":93}
+{"text":"Drawer  12","x":204,"y":93}
+{"text":"g","x":94,"y":143}
+{"text":"ga","x":94,"y":143}
+{"text":"gar","x":94,"y":143}
+{"text":"gard","x":94,"y":143}
+{"text":"garde","x":94,"y":143}
+{"text":"garden","x":94,"y":143}
+{"text":"garden.","x":94,"y":143}
+{"text":"garden.i","x":94,"y":143}
+{"text":"garden.if","x":94,"y":143}
+{"text":"garden.iff","x":94,"y":143}
+{"text":"garden.iff","x":94,"y":143}
+{"text":"garden.iff","x":94,"y":143}
+{"text":"AmigaWriter","x":5,"y":7}
+{"text":"Unnamed ","x":30,"y":7}
+{"text":"Picture","x":30,"y":7}
+{"text":"Cancel","x":307,"y":183}
+{"text":"Reset","x":221,"y":183}
+{"text":"Apply","x":132,"y":183}
+{"text":"Use","x":51,"y":183}
+{"text":"7","x":92,"y":93}
+{"text":"2","x":100,"y":93}
+{"text":".","x":108,"y":93}
+{"text":"0","x":116,"y":93}
+{"text":"0","x":124,"y":93}
+{"text":" ","x":132,"y":93}
+{"text":"Y-DPI","x":12,"y":93}
+{"text":"7","x":92,"y":80}
+{"text":"2","x":100,"y":80}
+{"text":".","x":108,"y":80}
+{"text":"0","x":116,"y":80}
+{"text":"0","x":124,"y":80}
+{"text":" ","x":132,"y":80}
+{"text":"X-DPI","x":12,"y":80}
+{"text":"5","x":92,"y":67}
+{"text":".","x":100,"y":67}
+{"text":"0","x":108,"y":67}
+{"text":"8","x":116,"y":67}
+{"text":" ","x":124,"y":67}
+{"text":"c","x":132,"y":67}
+{"text":"m","x":140,"y":67}
+{"text":" ","x":148,"y":67}
+{"text":"5","x":92,"y":54}
+{"text":".","x":100,"y":54}
+{"text":"0","x":108,"y":54}
+{"text":"8","x":116,"y":54}
+{"text":" ","x":124,"y":54}
+{"text":"c","x":132,"y":54}
+{"text":"m","x":140,"y":54}
+{"text":" ","x":148,"y":54}
+{"text":"Height","x":12,"y":67}
+{"text":"Width","x":12,"y":54}
+{"text":"Top","x":135,"y":41}
+{"text":"Alignment","x":12,"y":41}
+{"text":"g","x":52,"y":23}
+{"text":"a","x":60,"y":23}
+{"text":"r","x":68,"y":23}
+{"text":"d","x":76,"y":23}
+{"text":"e","x":84,"y":23}
+{"text":"n","x":92,"y":23}
+{"text":".","x":100,"y":23}
+{"text":"i","x":108,"y":23}
+{"text":"f","x":116,"y":23}
+{"text":"f","x":124,"y":23}
+{"text":" ","x":132,"y":23}
+{"text":"File","x":12,"y":23}
+{"text":"Picture","x":30,"y":7}
+{"text":"1","x":416,"y":26}
+{"text":" ","x":424,"y":26}
+{"text":"1","x":149,"y":26}
+{"text":"0","x":157,"y":26}
+{"text":"0","x":165,"y":26}
+{"text":" ","x":173,"y":26}
+{"text":"%","x":181,"y":26}
+{"text":" ","x":189,"y":26}
+{"text":"Normal","x":12,"y":51}
+{"text":"Deck","x":99,"y":51}
+{"text":"1","x":168,"y":51}
+{"text":"2","x":176,"y":51}
+{"text":" ","x":184,"y":51}
+{"text":"Unnamed ","x":30,"y":7}

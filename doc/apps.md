@@ -34,6 +34,7 @@ A rating is the result of running the same steps on lxa and on AmigaOS 3.1 in an
 | Program | What it is | Rating | Tested |
 |---|---|---|---|
 | [AmiBlitz3](#AmiBlitz3.15) | BASIC compiler with its own editor | Platinum | workflow |
+| [AmigaWriter (demo version)](#AmigaWriterDemo2.20) | Word processor with frames, footnotes and TrueType fonts (demo version) | Platinum | workflow |
 | [AQB](#AQB-0.8.2) | BASIC compiler with integrated editor | Platinum | workflow |
 | [DICE-nx](#DICE-nx3.20) | C compiler with assembler, linker, make and the editor dme | Platinum | workflow |
 | [Directory Opus 5](#DirectoryOpus5) | File manager with its own desktop | Platinum | workflow |
@@ -62,6 +63,24 @@ BASIC compiler with its own editor.
 - **Get it**: <https://github.com/AmiBlitz/AmiBlitz3/releases>
 - **Install**: Unpack the archive; its drawer `AmiBlitz3.15` is used as it is, no library has to be copied.
 - **Start**: `python3 -m rdd play AmiBlitz3.15`, with the program at `lxa-apps/AmiBlitz3.15/AmiBlitz3`
+
+<a id="AmigaWriterDemo2.20"></a>
+## AmigaWriter (demo version)
+
+Word processor with frames, footnotes and TrueType fonts (demo version).
+
+![AmigaWriter (demo version): an invitation in the program's own TrueType font, with a picture that the text flows around and a text box with a border](apps/AmigaWriterDemo2.20.png)
+
+- **Rating**: Platinum
+- **What was tested**: Workflow. A letter was typed, corrected, searched and replaced, marked, cut and pasted, with other sizes, bold, italic, underlined and centred text. A leaflet got a picture that the text flows around, moved and made smaller, a text box and a footnote, and was shown as a whole page. The windows for paragraphs, characters, boxes, the document and the settings were opened, one of its own documents and a Word document of its own were read, with fonts replaced, and it was left with a text not saved. The pictures are the same as on AmigaOS 3.1. It was used on a screen with 8 colours and, with a graphics card, with 256, where its fonts are smoothed.
+- **Known faults**: The Compugraphic fonts CG Times and CG Triumvirate of Workbench 3.1 are in its lists but cannot be used, because lxa has no bullet.library yet: its manual and its advertisement, which are set in them, ask for another font. The picture in its window About is dithered in another way than on AmigaOS 3.1. As there, JPEG pictures stay empty frames without a datatype for them, and the spelling checker found nothing in words that are wrong. Not tried: printing, exporting as RTF or ASCII, chapters, the table of contents and linked text boxes.
+- **Version**: 2.20
+- **Licence**: Demo version of a commercial program, given out by its publisher, HAAGE & PARTNER, on Aminet (ReadMe in the program's directory, and the readme on Aminet)
+- **Get it**: <https://aminet.net/package/text/dtp/AW2.20-Demo>
+- **Demo version**: It cannot save: Save only shows the window About. By its readme it prints the word DEMO over each page.
+- **Needs**: The font helvetica.font of Workbench 3.1.
+- **Install**: The archive is `AW2.20-Demo.lha`. Its drawer `AmigaWriter2Demo/68K-Version` becomes `AmigaWriterDemo2.20`; copy `AmigaWriter2Demo/sys-libs/wizard.library` into its `libs`. The installer, NewWPA8 and SetPatch are not needed.
+- **Start**: `python3 -m rdd play AmigaWriterDemo2.20`, with the program at `lxa-apps/AmigaWriterDemo2.20/AmigaWriterDemo`
 
 <a id="AQB-0.8.2"></a>
 ## AQB

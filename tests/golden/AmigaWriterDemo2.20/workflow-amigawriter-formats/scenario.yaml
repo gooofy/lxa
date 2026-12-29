@@ -1,0 +1,51 @@
+# AmigaWriter 2.20 (demo version): the windows for the format of a paragraph, of
+# characters and of the document, and the question when one quits with a text that
+# is not saved.
+name: workflow-amigawriter-formats
+prefs: tests/prefs/laced                    # 8 colours at 640x512, as play opens it
+app:
+  manifest: AmigaWriterDemo2.20
+  writable: true
+reference: {warp: false, cpu: "68030", why: "with the emulated CPU as slow as in warp mode the program loses typed keys on 3.1; its TrueType engine calculates with mathieeesingbas.library"}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "About...", timeout: 60000}
+  - wait_pixel: {xy: [0, 60], pen: 2, timeout: 300000}      # the tool window is drawn
+  - frames: 150
+  - menu: "Project/New..."
+  - wait_window: {title: "Document", timeout: 60000}
+  - frames: 200
+  - click: {xy: [122, 382]}                 # Use
+  - wait_window: {title: "Unnamed", timeout: 60000}
+  - wait_pixel: {xy: [300, 300], pen: 2, timeout: 60000}
+  - frames: 400
+  - type: "Garden Party\nCome and see the garden.\n"
+  - frames: 250
+  - type: "Bring a chair.\nBring a hat."
+  - frames: 250
+  - click: {xy: [200, 163]}
+  - frames: 200
+  - click: {xy: [486, 69]}
+  - frames: 400
+  - menu: "Format/Paragraph..."
+  - frames: 600
+  - snapshot: {name: paragraph, window: 'Paragraph format for "Unnamed"', ignore_tick: "whether the program has answered the last IntuiTick"}
+  - click: {xy: [530, 417]}
+  - frames: 400
+  - menu: "Format/Char..."
+  - frames: 600
+  - snapshot: {name: char, window: 'Char format for "Unnamed"', ignore_tick: "whether the program has answered the last IntuiTick"}
+  - click: {xy: [530, 417]}
+  - frames: 400
+  - menu: "Format/Document..."
+  - frames: 600
+  - snapshot: {name: document, window: 'Document "Unnamed"', ignore_tick: "whether the program has answered the last IntuiTick"}
+  - click: {xy: [515, 392]}
+  - frames: 400
+  - menu: "Project/Quit"
+  - frames: 600
+  - snapshot:
+      name: quit
+      ignore_tick: "whether the program has answered the last IntuiTick"
+      hide: [{xy: [15, 15], size: [43, 2], why: "the icon of a disk on 3.1's Workbench, behind the tool window"}]
