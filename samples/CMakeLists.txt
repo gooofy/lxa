@@ -263,6 +263,7 @@ set(TESTS_LIST
     "../tests/graphics/regions_ext|main|Tests/Graphics/RegionsExt"
     "../tests/graphics/sprites_gels|main|Tests/Graphics/SpritesGels"
     "../tests/graphics/rpattrs|main|Tests/Graphics/RPAttrs"
+    "../tests/graphics/ellipse_ends|main|Tests/Graphics/EllipseEnds"
     "../tests/graphics/set_rast|main|Tests/Graphics/SetRast"
     "../tests/graphics/text_extent|main|Tests/Graphics/TextExtent"
     "../tests/graphics/text_render|main|Tests/Graphics/TextRender"

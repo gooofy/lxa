@@ -4097,24 +4097,25 @@ static VOID _graphics_InitGMasks ( register struct GfxBase * GfxBase __asm("a6")
  */
 typedef void (*gfx_ellipse_plot)(void *ctx, WORD dx, WORD dy);
 
-static void gfx_ellipse_trace(WORD a, WORD b, gfx_ellipse_plot plot, void *ctx)
+static void gfx_ellipse_trace(WORD radius_x, WORD radius_y, gfx_ellipse_plot plot, void *ctx)
 {
+    LONG a = radius_x < 0 ? -(LONG)radius_x : radius_x;
+    LONG b = radius_y < 0 ? -(LONG)radius_y : radius_y;
     LONG x, y, a2, b2, f;
 
-    if (a < 0) a = -a;
-    if (b < 0) b = -b;
-
-    if (a == 0 || b == 0)
+    /* a line, or a dot if the other radius is negative (probe graphics/hugeellipse) */
+    if (radius_x == 0 || radius_y == 0)
     {
-        WORD xx, yy;
-        for (yy = -b; yy <= b; yy++)
-            for (xx = -a; xx <= a; xx++)
-                plot(ctx, xx, yy);
+        x = radius_x < 0 ? 0 : radius_x;
+        y = radius_y < 0 ? 0 : radius_y;
+        for (b = -y; b <= y; b++)
+            for (a = -x; a <= x; a++)
+                plot(ctx, (WORD)a, (WORD)b);
         return;
     }
 
-    a2 = (LONG)a * a;
-    b2 = (LONG)b * b;
+    a2 = a * a;
+    b2 = b * b;
     x = a;
     y = 0;
     f = 0;                      /* F(x,y) = b2*x^2 + a2*y^2 - a2*b2 */

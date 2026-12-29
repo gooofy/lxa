@@ -41,6 +41,7 @@ Tests/Layers/LowMemory: {lxa_only: "takes all memory and changes layers then; Am
 Tests/Layers/VisibilityV45: {lxa_only: "HideLayer/ShowLayer/LayerOccluded/SetLayerInfoBounds are V45 layers.library functions that the AmigaOS 3.1 (V40) layers.library does not have"}
 Tests/Layers/TagLayers: {lxa_only: "AddLayerInfoTag/CreateLayerTagList are layers.library tag-based extensions beyond the AmigaOS 3.1 (V40) function table"}
 Tests/Graphics/Copper:          {lxa_only: "reads back the write-only COLORxx custom registers to observe lxa's copper interpreter and replaces COP1LC (the system copper list) - on real hardware the registers read as 0xFFFF"}
+Tests/Graphics/EllipseEnds:     {lxa_only: "ellipses with the largest radii, which AmigaOS 3.1 draws for ever"}
 Tests/Graphics/AreaGuard:       {lxa_only: "shapes without AreaMove() and beyond the range of coordinates; AmigaOS 3.1 writes outside the TmpRas with some of them, lxa must not"}
 Tests/Graphics/RegionsExt:      {lxa_only: "RectInRegion()/PointInRegion() are extensions lxa provides in graphics.library's private LVO slots -642/-648, which do not exist in AmigaOS 3.1; also lxa's NULL tolerance of DisposeRegion()/ClearRegion()"}
 Tests/Graphics/DiskfontExt:     {lxa_only: "diskfont.library V45+ API (GetDiskFontCtrl, SetDiskFontCtrlA, outline fonts, WriteFontContents, WriteDiskFontHeaderA, ObtainCharsetInfo) is not in the AmigaOS 3.1 diskfont.library V40 of the reference"}

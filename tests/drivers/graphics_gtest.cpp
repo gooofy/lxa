@@ -78,6 +78,7 @@ TEST_F(GraphicsTest, Regions) { RunGraphicsTest("Regions"); }
 TEST_F(GraphicsTest, RegionsExt) { RunGraphicsTest("RegionsExt"); }
 TEST_F(GraphicsTest, SpritesGels) { RunGraphicsTest("SpritesGels"); }
 TEST_F(GraphicsTest, RPAttrs) { RunGraphicsTest("RPAttrs"); }
+TEST_F(GraphicsTest, EllipseEnds) { RunGraphicsTest("EllipseEnds", 60000); }
 TEST_F(GraphicsTest, SetRast) { RunGraphicsTest("SetRast"); }
 TEST_F(GraphicsTest, TextExtent) { RunGraphicsTest("TextExtent"); }
 TEST_F(GraphicsTest, TextRender) { RunGraphicsTest("TextRender"); }
