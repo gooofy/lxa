@@ -300,6 +300,37 @@ class ClipboardTest(Base):
         self.assertEqual(self.get(1), (2, ftxt(b"unit 1")))
         self.assertEqual(self.get(0), (2, ftxt(b"host")))
 
+    def test_a_clip_when_memory_runs_out(self):
+        """Nobody has clipboard.device open, and an allocation fails: it goes, but
+        not with a clip in it, nor while its own process looks at the host."""
+        self.start()
+        self.assertEqual(self.ask("flush"), "1")
+        self.put(ftxt(b"amiga"))
+        self.put(ftxt(b"unit 1"), 1)
+        for _ in range(2):
+            self.assertEqual(self.ask("flush"), "0")
+            self.assertEqual(self.get(), (1, ftxt(b"amiga")))
+            self.assertEqual(self.get(1), (1, ftxt(b"unit 1")))
+        self.assertEqual(self.paste(), "amiga")
+        self.copy("host")
+        self.assertEqual(self.ask("flush"), "0")
+        self.assertEqual(self.get(), (2, ftxt(b"host")))
+        self.assertEqual(self.ask("flush"), "0")
+        self.assertEqual(self.get(), (1, ftxt(b"host")))
+        self.assertEqual(self.end(), b"")
+
+    def test_a_hook_when_memory_runs_out(self):
+        self.start()
+        self.ask("hook", 0, 1)
+        self.assertEqual(self.ask("flush"), "0")        # the process that looks for clips runs in it
+        self.copy("one")
+        self.assertEqual(self.ask("called"), "")        # as on 3.1 (probe clipboard/expunge)
+        self.ask("hook", 0, 1)
+        self.copy("two")
+        self.assertEqual(self.ask("called"), "4:2 4:3")
+        self.ask("hook", 0, 0)
+        self.assertEqual(self.end(), b"")
+
     # -- the rules of the device ---------------------------------------------------------
 
     def test_change_hooks(self):

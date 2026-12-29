@@ -3831,6 +3831,8 @@ static BPTR __g_lxa_console_Close( register struct Library   *dev   __asm("a6"),
         console_destroy_unit(unit);
     }
     
+    ioreq->io_Unit = NULL;
+    ioreq->io_Device = NULL;
     dev->lib_OpenCnt--;
     return 0;
 }

@@ -507,7 +507,8 @@ static void __g_lxa_input_Open(register struct Library *dev __asm("a6"),
 static BPTR __g_lxa_input_Close(register struct Library *dev __asm("a6"),
                                 register struct IORequest *ioreq __asm("a1"))
 {
-    (void)ioreq;
+    ioreq->io_Unit = NULL;
+    ioreq->io_Device = NULL;
 
     if (dev->lib_OpenCnt > 0)
     {

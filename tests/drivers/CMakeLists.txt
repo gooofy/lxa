@@ -540,6 +540,7 @@ if(BUILD_GTESTS AND GTEST_FOUND)
             COMMAND ${Python3_EXECUTABLE}
                 ${CMAKE_SOURCE_DIR}/tools/sp_check.py
                 ${CMAKE_BINARY_DIR}/target/sys/Libs
+                ${CMAKE_BINARY_DIR}/target/sys/Devs
                 ${CMAKE_BINARY_DIR}/target/rom/lxa.rom.hunk
         )
         set_tests_properties(sp_check PROPERTIES

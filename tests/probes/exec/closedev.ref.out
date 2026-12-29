@@ -1,0 +1,33 @@
+-- audio.device
+io_Device = "-1"
+io_Unit = "NULL"
+-- console.device
+io_Device = "NULL"
+io_Unit = "NULL"
+-- gameport.device
+io_Device = "NULL"
+io_Unit = "NULL"
+-- input.device
+io_Device = "NULL"
+io_Unit = "NULL"
+-- keyboard.device
+io_Device = "NULL"
+io_Unit = "NULL"
+-- timer.device
+io_Device = "-1"
+io_Unit = "-1"
+-- timer.device
+io_Device = "-1"
+io_Unit = "-1"
+-- trackdisk.device
+io_Device = "-1"
+io_Unit = "-1"
+-- clipboard.device
+io_Device = "NULL"
+io_Unit = "NULL"
+-- parallel.device
+io_Device = "NULL"
+io_Unit = "NULL"
+-- printer.device
+io_Device = "NULL"
+io_Unit = "NULL"

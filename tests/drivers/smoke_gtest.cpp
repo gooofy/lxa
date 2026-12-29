@@ -144,6 +144,7 @@ protected:
 
         const char* libs = FindSystemLibsPath();
         if (libs) lxa_add_assign_path("LIBS", libs);
+        if (const char* devs = FindSystemDevsPath()) lxa_add_assign_path("DEVS", devs);
 
         const char* cmds = FindCommandsPath();
         if (cmds) lxa_add_assign("C", cmds);

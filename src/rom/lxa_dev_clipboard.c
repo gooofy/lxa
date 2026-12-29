@@ -77,9 +77,9 @@ char __aligned _g_clipboard_Copyright [] = "(C)opyright 2025 by G. Bartsch. Lice
 
 char __aligned _g_clipboard_VERSTRING [] = "\0$VER: " EXDEVNAME EXDEVVER;
 
-extern struct ExecBase *SysBase;
-extern struct UtilityBase *UtilityBase;
-extern struct DosLibrary *DOSBase;
+struct ExecBase *SysBase = NULL;
+struct UtilityBase *UtilityBase = NULL;
+struct DosLibrary *DOSBase = NULL;
 
 /* Maximum stored clip size */
 #define MAX_CLIP_SIZE (1024UL * 1024UL)
@@ -636,38 +636,66 @@ static void clipboard_run_held(struct ClipboardUnit *clip_unit)
 }
 
 /*
+ * The device is to go, and nobody has it open.  AmigaOS 3.1 has each clip in the
+ * file CLIPS:<unit>, also one that was begun and not ended, and finds it there
+ * when it is loaded again; all else starts anew (probe clipboard/expunge).
+ * Here a clip is in the device's memory, so the device forgets all but the
+ * clips.  TRUE: nothing is left that needs it.
+ */
+static BOOL clipboard_forget(struct ClipboardBase *clipbase)
+{
+    BOOL gone = !clipbase->cb_Watcher;      /* that process runs in the device's code */
+    struct ClipboardUnit *clip_unit;
+
+    for (clip_unit = (struct ClipboardUnit *)clipbase->cb_Units.lh_Head;
+         clip_unit->cu_Partial.cu_Node.ln_Succ;
+         clip_unit = (struct ClipboardUnit *)clip_unit->cu_Partial.cu_Node.ln_Succ)
+    {
+        if (!IsListEmpty(&clip_unit->cu_Held))
+        {
+            gone = FALSE;
+            continue;
+        }
+        clipboard_free_hooks(clip_unit);
+        if (clip_unit->cu_Writing && !clip_unit->cu_Awaited)
+            clipboard_commit(clip_unit);
+        clip_unit->cu_Writing = FALSE;
+        clip_unit->cu_Awaited = FALSE;
+        clip_unit->cu_PostActive = FALSE;
+        clip_unit->cu_SatisfyPort = NULL;
+        clip_unit->cu_SatisfySent = FALSE;
+        clip_unit->cu_Readers = 0;
+        clip_unit->cu_ReadID = 1;
+        clip_unit->cu_WriteID = 1;
+        if (clip_unit->cu_DataSize)
+            gone = FALSE;
+    }
+    return gone;
+}
+
+/*
  * AmigaOS 3.1 behaviour (verified on the reference, Phase 220): an
  * Expunge() while the device is open only sets LIBF_DELEXP and leaves the
  * device in the DeviceList (a later OpenDevice() clears the flag again);
  * closing the last opener does not expunge.  Only an Expunge() with no
- * opener removes the device.
+ * opener removes the device, unless it has a clip.
  */
-static BPTR clipboard_expunge_if_possible(struct ClipboardBase *clipbase)
+static BPTR clipboard_expunge(struct ClipboardBase *clipbase)
 {
+    BPTR seglist = clipbase->cb_SegList;
     struct ClipboardUnit *clip_unit;
 
-    if (clipbase->cb_Device.dd_Library.lib_OpenCnt != 0)
-    {
-        clipbase->cb_Device.dd_Library.lib_Flags |= LIBF_DELEXP;
-        DPRINTF(LOG_DEBUG, "_clipboard: Expunge() deferred, open count=%u\n",
-                (unsigned int)clipbase->cb_Device.dd_Library.lib_OpenCnt);
+    if (!clipbase->cb_Device.dd_Library.lib_OpenCnt && !clipboard_forget(clipbase))
         return 0;
-    }
+    if (!disklib_begin_expunge(&clipbase->cb_Device.dd_Library))
+        return 0;
 
-    if (FindName(&SysBase->DeviceList,
-                 (CONST_STRPTR)clipbase->cb_Device.dd_Library.lib_Node.ln_Name) ==
-        &clipbase->cb_Device.dd_Library.lib_Node)
-    {
-        Remove(&clipbase->cb_Device.dd_Library.lib_Node);
-        DPRINTF(LOG_DEBUG, "_clipboard: Expunge() removed device from DeviceList\n");
-    }
-
-    clipbase->cb_Device.dd_Library.lib_Flags &= ~LIBF_DELEXP;
     while ((clip_unit = (struct ClipboardUnit *)RemHead(&clipbase->cb_Units)) != NULL)
         clipboard_free_unit(clip_unit);
-
-    DPRINTF(LOG_DEBUG, "_clipboard: Expunge() finalizing removal\n");
-    return clipbase->cb_SegList;
+    CloseLibrary((struct Library *)UtilityBase);
+    CloseLibrary((struct Library *)DOSBase);
+    disklib_free_base(&clipbase->cb_Device.dd_Library);
+    return seglist;
 }
 
 /*
@@ -681,8 +709,11 @@ static struct Library * __g_lxa_clipboard_InitDev  ( register struct Library    
 
     DPRINTF (LOG_DEBUG, "_clipboard: InitDev() called\n");
 
+    SysBase = sysb;
     clipbase->cb_SegList = seglist;
     NEWLIST(&clipbase->cb_Units);
+    DOSBase = (struct DosLibrary *)OpenLibrary((CONST_STRPTR)"dos.library", 37);
+    UtilityBase = (struct UtilityBase *)OpenLibrary((CONST_STRPTR)"utility.library", 37);
 
     return dev;
 }
@@ -702,8 +733,10 @@ static void __g_lxa_clipboard_Open ( register struct Library   *dev   __asm("a6"
 
     ioreq->io_Error = 0;
 
+    dev->lib_OpenCnt++;             /* first: a failing allocation expunges closed devices */
     clip_unit = clipboard_get_unit(clipbase, unit);
     if (!clip_unit) {
+        dev->lib_OpenCnt--;
         DPRINTF (LOG_ERROR, "_clipboard: Open() out of memory for unit\n");
         ioreq->io_Error = IOERR_OPENFAIL;
         return;
@@ -712,7 +745,6 @@ static void __g_lxa_clipboard_Open ( register struct Library   *dev   __asm("a6"
     ioreq->io_Unit = (struct Unit *)&clip_unit->cu_Partial;
     ioreq->io_Device = (struct Device *)clipbase;
 
-    clipbase->cb_Device.dd_Library.lib_OpenCnt++;
     clipbase->cb_Device.dd_Library.lib_Flags &= ~LIBF_DELEXP;
 }
 
@@ -727,6 +759,7 @@ static BPTR __g_lxa_clipboard_Close( register struct Library   *dev   __asm("a6"
     DPRINTF (LOG_DEBUG, "_clipboard: Close() called\n");
 
     ioreq->io_Unit = NULL;
+    ioreq->io_Device = NULL;
 
     if (clipbase->cb_Device.dd_Library.lib_OpenCnt > 0)
         clipbase->cb_Device.dd_Library.lib_OpenCnt--;
@@ -741,7 +774,7 @@ static BPTR __g_lxa_clipboard_Close( register struct Library   *dev   __asm("a6"
 static BPTR __g_lxa_clipboard_Expunge ( register struct Library   *dev   __asm("a6"))
 {
     DPRINTF(LOG_DEBUG, "_clipboard: Expunge() called\n");
-    return clipboard_expunge_if_possible((struct ClipboardBase *)dev);
+    return clipboard_expunge((struct ClipboardBase *)dev);
 }
 
 /*

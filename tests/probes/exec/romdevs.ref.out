@@ -1,0 +1,56 @@
+-- at first
+console.device: in memory
+gameport.device: in memory
+input.device: in memory
+keyboard.device: in memory
+ramdrive.device: in memory
+timer.device: in memory
+trackdisk.device: in memory
+-- after a failed allocation
+console.device: in memory
+gameport.device: in memory
+input.device: in memory
+keyboard.device: in memory
+ramdrive.device: in memory
+timer.device: in memory
+trackdisk.device: in memory
+-- OpenDevice
+console.device = 0
+gameport.device = 0
+input.device = 0
+keyboard.device = 0
+ramdrive.device = -1
+timer.device = 0
+trackdisk.device = 0
+-- opened, closed, and a failed allocation
+console.device: in memory
+gameport.device: in memory
+input.device: in memory
+keyboard.device: in memory
+ramdrive.device: in memory
+timer.device: in memory
+trackdisk.device: in memory
+-- after RemDevice()
+console.device: in memory
+gameport.device: in memory
+input.device: in memory
+keyboard.device: in memory
+ramdrive.device: in memory
+timer.device: in memory
+trackdisk.device: in memory
+-- OpenDevice
+console.device = 0
+gameport.device = 0
+input.device = 0
+keyboard.device = 0
+ramdrive.device = -1
+timer.device = 0
+trackdisk.device = 0
+-- at last
+console.device: in memory
+gameport.device: in memory
+input.device: in memory
+keyboard.device: in memory
+ramdrive.device: in memory
+timer.device: in memory
+trackdisk.device: in memory

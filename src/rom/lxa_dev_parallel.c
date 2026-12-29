@@ -36,7 +36,7 @@ char __aligned _g_parallel_Copyright [] = "(C)opyright 2026 by G. Bartsch. Licen
 
 char __aligned _g_parallel_VERSTRING [] = "\0$VER: " EXDEVNAME EXDEVVER;
 
-extern struct ExecBase *SysBase;
+struct ExecBase *SysBase = NULL;
 
 struct ParallelConfig
 {
@@ -326,33 +326,18 @@ static void parallel_abort_all_pending_reads(struct ParallelBase *parallelbase,
     }
 }
 
-static BPTR parallel_expunge_if_possible(struct ParallelBase *parallelbase)
+/* Nobody has the device open: it goes.  RemDevice() of an open one is forgotten,
+ * as on AmigaOS 3.1 (probe exec/diskdevs). */
+static BPTR parallel_expunge(struct ParallelBase *parallelbase)
 {
-    if (FindName(&SysBase->DeviceList,
-                 (CONST_STRPTR)parallelbase->pb_Device.dd_Library.lib_Node.ln_Name) ==
-        &parallelbase->pb_Device.dd_Library.lib_Node)
-    {
-        Remove(&parallelbase->pb_Device.dd_Library.lib_Node);
-        DPRINTF(LOG_DEBUG, "_parallel: Expunge() removed device from DeviceList\n");
-    }
+    BPTR seglist = parallelbase->pb_SegList;
 
-    if (parallelbase->pb_Device.dd_Library.lib_OpenCnt != 0)
-    {
-        parallelbase->pb_Device.dd_Library.lib_Flags |= LIBF_DELEXP;
-        DPRINTF(LOG_DEBUG, "_parallel: Expunge() deferred, open count=%u\n",
-                (unsigned int)parallelbase->pb_Device.dd_Library.lib_OpenCnt);
+    if (parallelbase->pb_Device.dd_Library.lib_OpenCnt)
         return 0;
-    }
-
-    parallelbase->pb_Device.dd_Library.lib_Flags &= ~LIBF_DELEXP;
-
-    if (parallelbase->pb_Buffer)
-    {
-        FreeMem(parallelbase->pb_Buffer, PARALLEL_BUFFER_SIZE);
-        parallelbase->pb_Buffer = NULL;
-    }
-
-    return parallelbase->pb_SegList;
+    disklib_begin_expunge(&parallelbase->pb_Device.dd_Library);
+    FreeMem(parallelbase->pb_Buffer, PARALLEL_BUFFER_SIZE);
+    disklib_free_base(&parallelbase->pb_Device.dd_Library);
+    return seglist;
 }
 
 static struct Library * __g_lxa_parallel_InitDev(register struct Library *dev __asm("d0"),
@@ -361,7 +346,7 @@ static struct Library * __g_lxa_parallel_InitDev(register struct Library *dev __
 {
     struct ParallelBase *parallelbase = (struct ParallelBase *)dev;
 
-    (void)sysb;
+    SysBase = sysb;
 
     parallelbase->pb_SegList = seglist;
     parallelbase->pb_Units = NULL;
@@ -373,6 +358,7 @@ static struct Library * __g_lxa_parallel_InitDev(register struct Library *dev __
     parallelbase->pb_Buffer = (UBYTE *)AllocMem(PARALLEL_BUFFER_SIZE, MEMF_PUBLIC | MEMF_CLEAR);
     if (!parallelbase->pb_Buffer)
     {
+        disklib_free_base(dev);
         return NULL;
     }
 
@@ -407,9 +393,11 @@ static void __g_lxa_parallel_Open(register struct Library *dev __asm("a6"),
         return;
     }
 
+    dev->lib_OpenCnt++;             /* first: a failing allocation expunges closed devices */
     parallelunit = (struct ParallelUnit *)AllocMem(sizeof(*parallelunit), MEMF_PUBLIC | MEMF_CLEAR);
     if (!parallelunit)
     {
+        dev->lib_OpenCnt--;
         ioreq->io_Error = IOERR_OPENFAIL;
         return;
     }
@@ -423,8 +411,6 @@ static void __g_lxa_parallel_Open(register struct Library *dev __asm("a6"),
     ioreq->io_Device = (struct Device *)parallelbase;
     ioreq->io_Unit = (struct Unit *)parallelunit;
     parallel_fill_request_config(parallelbase, io, shared);
-    parallelbase->pb_Device.dd_Library.lib_OpenCnt++;
-    parallelbase->pb_Device.dd_Library.lib_Flags &= ~LIBF_DELEXP;
     parallel_recompute_exclusive(parallelbase);
 }
 
@@ -467,18 +453,12 @@ static BPTR __g_lxa_parallel_Close(register struct Library *dev __asm("a6"),
 
     parallel_recompute_exclusive(parallelbase);
 
-    if (parallelbase->pb_Device.dd_Library.lib_OpenCnt == 0 &&
-        (parallelbase->pb_Device.dd_Library.lib_Flags & LIBF_DELEXP))
-    {
-        return parallel_expunge_if_possible(parallelbase);
-    }
-
     return 0;
 }
 
 static BPTR __g_lxa_parallel_Expunge(register struct Library *dev __asm("a6"))
 {
-    return parallel_expunge_if_possible((struct ParallelBase *)dev);
+    return parallel_expunge((struct ParallelBase *)dev);
 }
 
 static LONG parallel_apply_setparams(struct ParallelBase *parallelbase,

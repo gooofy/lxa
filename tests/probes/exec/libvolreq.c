@@ -4,8 +4,10 @@
  * the opener's pr_WindowPtr is -1; for a plain task it asks too.  The
  * requester belongs to ramlib, the process that loads libraries.  The probe
  * answers with Cancel; it is asked once, and the opener's IoErr() stays.
+ * OpenDevice() does the same (Task S19).
  */
 #include <exec/types.h>
+#include <exec/io.h>
 #include <exec/memory.h>
 #include <dos/dos.h>
 #include <dos/dosextens.h>
@@ -26,20 +28,30 @@ struct IntuitionBase *IntuitionBase;
 
 static volatile LONG done;
 static LONG opened, err;
+static BOOL g_device;
 
 static void opener(void)
 {
     struct Process *me = (struct Process *)FindTask(NULL);
     BOOL isProcess = me->pr_Task.tc_Node.ln_Type == NT_PROCESS;
-    struct Library *l;
 
     if (isProcess)
         SetIoErr(1234);
-    l = OpenLibrary((STRPTR)"lxanovol:lxaprobe.library", 0);
-    err = isProcess ? IoErr() : 0;
-    opened = l != NULL;
-    if (l)
-        CloseLibrary(l);
+    if (g_device) {
+        static struct IOStdReq io;
+
+        opened = OpenDevice((STRPTR)"lxanovol:lxaprobe.device", 0, (struct IORequest *)&io, 0) == 0;
+        err = isProcess ? IoErr() : 0;
+        if (opened)
+            CloseDevice((struct IORequest *)&io);
+    } else {
+        struct Library *l = OpenLibrary((STRPTR)"lxanovol:lxaprobe.library", 0);
+
+        err = isProcess ? IoErr() : 0;
+        opened = l != NULL;
+        if (l)
+            CloseLibrary(l);
+    }
     Forbid();                       /* until the task is gone */
     done = 1;
 }
@@ -130,16 +142,23 @@ int main(void)
         Permit();
         UnlockPubScreen(NULL, s);
     }
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < 4; i++) {
         done = 0;
-        CreateNewProcTags(NP_Entry, (ULONG)opener, NP_Name, (ULONG)"opener", NP_WindowPtr, i ? -1 : 0, TAG_DONE);
-        run(i ? "pr_WindowPtr -1" : "pr_WindowPtr 0", before, n);
+        if (i == 2) {
+            P_SECTION("devices");
+            g_device = TRUE;
+        }
+        CreateNewProcTags(NP_Entry, (ULONG)opener, NP_Name, (ULONG)"opener", NP_WindowPtr, i & 1 ? -1 : 0, TAG_DONE);
+        run(i & 1 ? "pr_WindowPtr -1" : "pr_WindowPtr 0", before, n);
     }
-    done = 0;
-    t = start_task("opener", opener, 0);
-    run("a task", before, n);
-    if (done)
-        free_task(t);
+    for (i = 0; i < 2; i++) {
+        g_device = i;
+        done = 0;
+        t = start_task("opener", opener, 0);
+        run(i ? "a task, a device" : "a task", before, n);
+        if (done)
+            free_task(t);
+    }
     CloseLibrary((struct Library *)IntuitionBase);
     return 0;
 }

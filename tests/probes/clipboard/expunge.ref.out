@@ -1,0 +1,56 @@
+-- unit 0
+write = 0
+update = 0
+read = 0
+io_Actual = 28
+text = "Clip one"
+then io_Actual = 0
+-- unit 77
+write = 0
+update = 0
+read = 0
+io_Actual = 28
+text = "Clip two"
+then io_Actual = 0
+-- after it: unit 0
+read ID = 1
+write ID = 1
+read = 0
+io_Actual = 28
+text = "Clip one"
+then io_Actual = 0
+-- after it: unit 77
+read ID = 1
+write ID = 1
+read = 0
+io_Actual = 28
+text = "Clip two"
+then io_Actual = 0
+-- written anew
+write = 0
+update = 0
+-- after it: unit 77
+read ID = 1
+write ID = 1
+read = 0
+io_Actual = 28
+text = "Clip new"
+then io_Actual = 0
+-- a clip begun, not ended
+write = 0
+-- after it: unit 77
+read ID = 1
+write ID = 1
+read = 0
+io_Actual = 28
+text = "Clip bad"
+then io_Actual = 0
+-- a change hook
+hook on = 0
+write = 0
+update = 0
+calls = 1
+write = 0
+update = 0
+calls after it = 0
+hook off = 0

@@ -308,46 +308,6 @@ static struct ScsiUnit *scsi_get_or_create_unit(struct ScsiBase *scsibase, ULONG
     return scsi_create_unit(scsibase, unit_number);
 }
 
-static void scsi_free_units(struct ScsiBase *scsibase)
-{
-    struct ScsiUnit *unit = scsibase->sb_Units;
-
-    while (unit)
-    {
-        struct ScsiUnit *next = unit->su_Next;
-
-        if (unit->su_Storage)
-        {
-            FreeMem(unit->su_Storage, unit->su_BlockCount * unit->su_BlockSize);
-        }
-
-        FreeMem(unit, sizeof(*unit));
-        unit = next;
-    }
-
-    scsibase->sb_Units = NULL;
-}
-
-static BPTR scsi_expunge_if_possible(struct ScsiBase *scsibase)
-{
-    if (FindName(&SysBase->DeviceList,
-                 (CONST_STRPTR)scsibase->sb_Device.dd_Library.lib_Node.ln_Name) ==
-        &scsibase->sb_Device.dd_Library.lib_Node)
-    {
-        Remove(&scsibase->sb_Device.dd_Library.lib_Node);
-    }
-
-    if (scsibase->sb_Device.dd_Library.lib_OpenCnt != 0)
-    {
-        scsibase->sb_Device.dd_Library.lib_Flags |= LIBF_DELEXP;
-        return 0;
-    }
-
-    scsibase->sb_Device.dd_Library.lib_Flags &= ~LIBF_DELEXP;
-    scsi_free_units(scsibase);
-    return scsibase->sb_SegList;
-}
-
 static LONG scsi_copy_out(struct SCSICmd *cmd,
                           const UBYTE *data,
                           ULONG available,
@@ -740,12 +700,6 @@ static void __g_lxa_scsi_Open(register struct Library *dev __asm("a6"),
     ioreq->io_Unit = NULL;
     ioreq->io_Device = NULL;
 
-    if (dev->lib_Flags & LIBF_DELEXP)
-    {
-        ioreq->io_Error = IOERR_OPENFAIL;
-        return;
-    }
-
     if (ioreq->io_Message.mn_Length < sizeof(struct IOStdReq))
     {
         ioreq->io_Error = IOERR_OPENFAIL;
@@ -774,7 +728,6 @@ static void __g_lxa_scsi_Open(register struct Library *dev __asm("a6"),
 static BPTR __g_lxa_scsi_Close(register struct Library *dev __asm("a6"),
                                register struct IORequest *ioreq __asm("a1"))
 {
-    struct ScsiBase *scsibase = (struct ScsiBase *)dev;
     struct ScsiUnit *scsiunit = scsi_get_unit(ioreq);
 
     if (scsiunit && scsiunit->su_Unit.unit_OpenCnt != 0)
@@ -790,18 +743,13 @@ static BPTR __g_lxa_scsi_Close(register struct Library *dev __asm("a6"),
     ioreq->io_Unit = NULL;
     ioreq->io_Device = NULL;
 
-    if (scsibase->sb_Device.dd_Library.lib_OpenCnt == 0 &&
-        (scsibase->sb_Device.dd_Library.lib_Flags & LIBF_DELEXP))
-    {
-        return scsi_expunge_if_possible(scsibase);
-    }
-
     return 0;
 }
 
 static BPTR __g_lxa_scsi_Expunge(register struct Library *dev __asm("a6"))
 {
-    return scsi_expunge_if_possible((struct ScsiBase *)dev);
+    (void)dev;
+    return 0;           /* it is in the ROM and stays (probe exec/romdevs) */
 }
 
 static BPTR __g_lxa_scsi_BeginIO(register struct Library *dev __asm("a6"),

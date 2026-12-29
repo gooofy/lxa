@@ -40,7 +40,7 @@ char __aligned _g_narrator_Copyright [] = "(C)opyright 2026 by G. Bartsch. Licen
 
 char __aligned _g_narrator_VERSTRING [] = "\0$VER: " EXDEVNAME EXDEVVER;
 
-extern struct ExecBase *SysBase;
+struct ExecBase *SysBase = NULL;
 
 struct NarratorEvent
 {
@@ -348,35 +348,14 @@ static LONG narrator_validate_write_request(const struct narrator_rb *io)
     return 0;
 }
 
-static BPTR narrator_expunge_if_possible(struct NarratorBase *narratorbase)
+static BPTR narrator_expunge(struct NarratorBase *narratorbase)
 {
-    struct NarratorUnit *unit;
-    struct NarratorUnit *next;
+    BPTR seglist = narratorbase->nb_SegList;
 
-    if (FindName(&SysBase->DeviceList,
-                 (CONST_STRPTR)narratorbase->nb_Device.dd_Library.lib_Node.ln_Name) ==
-        &narratorbase->nb_Device.dd_Library.lib_Node)
-    {
-        Remove(&narratorbase->nb_Device.dd_Library.lib_Node);
-    }
-
-    if (narratorbase->nb_Device.dd_Library.lib_OpenCnt != 0)
-    {
-        narratorbase->nb_Device.dd_Library.lib_Flags |= LIBF_DELEXP;
+    if (!disklib_begin_expunge(&narratorbase->nb_Device.dd_Library))
         return 0;
-    }
-
-    narratorbase->nb_Device.dd_Library.lib_Flags &= ~LIBF_DELEXP;
-
-    for (unit = narratorbase->nb_Units; unit; unit = next)
-    {
-        next = unit->nu_Next;
-        narrator_clear_events(unit);
-        FreeMem(unit, sizeof(*unit));
-    }
-
-    narratorbase->nb_Units = NULL;
-    return narratorbase->nb_SegList;
+    disklib_free_base(&narratorbase->nb_Device.dd_Library);
+    return seglist;
 }
 
 static struct Library * __g_lxa_narrator_InitDev(register struct Library *dev __asm("d0"),
@@ -385,7 +364,7 @@ static struct Library * __g_lxa_narrator_InitDev(register struct Library *dev __
 {
     struct NarratorBase *narratorbase = (struct NarratorBase *)dev;
 
-    (void)sysb;
+    SysBase = sysb;
 
     narratorbase->nb_SegList = seglist;
     narratorbase->nb_Units = NULL;
@@ -407,15 +386,17 @@ static void __g_lxa_narrator_Open(register struct Library *dev __asm("a6"),
     ioreq->io_Device = NULL;
     ioreq->io_Unit = NULL;
 
-    if ((dev->lib_Flags & LIBF_DELEXP) != 0 || unit >= NARRATOR_UNIT_COUNT || !narrator_request_is_valid(ioreq))
+    if (unit >= NARRATOR_UNIT_COUNT || !narrator_request_is_valid(ioreq))
     {
         ioreq->io_Error = IOERR_OPENFAIL;
         return;
     }
 
+    dev->lib_OpenCnt++;             /* first: a failing allocation expunges closed devices */
     narratorunit = (struct NarratorUnit *)AllocMem(sizeof(*narratorunit), MEMF_PUBLIC | MEMF_CLEAR);
     if (!narratorunit)
     {
+        dev->lib_OpenCnt--;
         ioreq->io_Error = ND_NoMem;
         return;
     }
@@ -424,11 +405,10 @@ static void __g_lxa_narrator_Open(register struct Library *dev __asm("a6"),
     narratorunit->nu_Next = narratorbase->nb_Units;
     narratorbase->nb_Units = narratorunit;
 
+    dev->lib_Flags &= ~LIBF_DELEXP;
     ioreq->io_Device = (struct Device *)narratorbase;
     ioreq->io_Unit = (struct Unit *)narratorunit;
     narrator_set_default_request(io);
-    dev->lib_OpenCnt++;
-    dev->lib_Flags &= ~LIBF_DELEXP;
 }
 
 static BPTR __g_lxa_narrator_Close(register struct Library *dev __asm("a6"),
@@ -461,18 +441,15 @@ static BPTR __g_lxa_narrator_Close(register struct Library *dev __asm("a6"),
         narratorbase->nb_Device.dd_Library.lib_OpenCnt--;
     }
 
-    if (narratorbase->nb_Device.dd_Library.lib_OpenCnt == 0 &&
-        (narratorbase->nb_Device.dd_Library.lib_Flags & LIBF_DELEXP))
-    {
-        return narrator_expunge_if_possible(narratorbase);
-    }
+    if (narratorbase->nb_Device.dd_Library.lib_OpenCnt == 0 && (narratorbase->nb_Device.dd_Library.lib_Flags & LIBF_DELEXP))
+        return narrator_expunge(narratorbase);
 
     return 0;
 }
 
 static BPTR __g_lxa_narrator_Expunge(register struct Library *dev __asm("a6"))
 {
-    return narrator_expunge_if_possible((struct NarratorBase *)dev);
+    return narrator_expunge((struct NarratorBase *)dev);
 }
 
 static BPTR __g_lxa_narrator_BeginIO(register struct Library *dev __asm("a6"),

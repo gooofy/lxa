@@ -306,6 +306,20 @@ inline const char* FindSystemLibsPath() {
 }
 
 /**
+ * Helper function to find lxa's own devices (Devs/).
+ */
+inline const char* FindSystemDevsPath() {
+    static std::string system_devs_path;
+    const char* base = FindSystemBasePath();
+    if (base == nullptr) {
+        return nullptr;
+    }
+
+    system_devs_path = std::string(base) + "/Devs";
+    return access(system_devs_path.c_str(), F_OK) == 0 ? system_devs_path.c_str() : nullptr;
+}
+
+/**
  * Helper function to find the gadgets path (Libs/gadgets/).
  *
  * This is used to set up the GADGETS: assign so apps that load
@@ -550,6 +564,12 @@ protected:
         const char* gadgets_path = FindGadgetsPath();
         if (gadgets_path) {
             lxa_add_assign("GADGETS", gadgets_path);
+        }
+
+        // Map DEVS: to lxa's own devices if found
+        const char* devs_path = FindSystemDevsPath();
+        if (devs_path) {
+            lxa_add_assign_path("DEVS", devs_path);
         }
 
         // Map C: to system commands if found

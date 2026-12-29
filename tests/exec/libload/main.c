@@ -1,5 +1,5 @@
 /*
- * Loading disk libraries: what lxa does better than AmigaOS 3.1 (Phase
+ * Loading disk libraries and devices: what lxa does better than AmigaOS 3.1 (Phase
  * 281), so there is nothing to compare with.  The rest is in the probes
  * exec/libtask, libwait, libprio, libremove, libvolreq and liblife.
  * - Between the init routine (in ramlib) and the Open vector (in the
@@ -7,10 +7,16 @@
  *   fails then, and OpenLibrary() returns NULL.
  * - It is no longer protected when the opener was removed meanwhile.
  * - An init routine that opens its own library gets NULL; 3.1 hangs.
+ * - A library that is asked for as a device keeps its code; 3.1 unloads that,
+ *   and expunging the library crashes (probe exec/devlife).
+ * - lxa's own devices survive a failing allocation in their Open vector, which
+ *   expunges what nobody has open.
  */
 #include <exec/types.h>
 #include <exec/execbase.h>
 #include <exec/libraries.h>
+#include <exec/errors.h>
+#include <exec/io.h>
 #include <exec/memory.h>
 #include <dos/dos.h>
 #include <dos/dosextens.h>
@@ -80,6 +86,68 @@ static void hog(void)
         n++;
 }
 
+static void failing_alloc(void)
+{
+    APTR p = AllocMem(0x7ffffff0, MEMF_ANY);
+
+    if (p)
+        FreeMem(p, 0x7ffffff0);
+}
+
+/* all memory taken: nothing is expunged for it, and Open fails.  unit: one that
+ * was not open before (clipboard.device keeps a unit in memory).  lxa's
+ * supervisor stack is at the top of the fast memory and not allocated (roadmap,
+ * Phase 283): nobody may write there. */
+#define SUPER_STACK ((APTR)0x07ffc000)
+#define SUPER_STACK_SIZE 0x4000
+
+static void open_without_memory(const char *name, ULONG unit)
+{
+    static struct MinNode *blocks;
+    struct MsgPort *port = CreateMsgPort();
+    struct IORequest *io = CreateIORequest(port, 256);
+    struct MinNode *b;
+    APTR stack;
+    ULONG size;
+    LONG err, again;
+    BOOL kept;
+
+    PutStr((STRPTR)name);
+    PutStr((STRPTR)"\n");
+    failing_alloc();                    /* the others would make room */
+    err = OpenDevice((STRPTR)name, 0, io, 0);
+    if (!err)
+        CloseDevice(io);
+    check(!err, "it opens");
+
+    Forbid();
+    stack = AllocAbs(SUPER_STACK_SIZE, SUPER_STACK);
+    for (size = 0x1000000; size >= 8; size >>= 1)
+        while ((b = AllocMem(size, MEMF_ANY | MEMF_NO_EXPUNGE)) != NULL) {
+            b->mln_Succ = blocks;
+            b->mln_Pred = (struct MinNode *)size;
+            blocks = b;
+        }
+    kept = FindName(&SysBase->DeviceList, (STRPTR)name) != NULL;
+    err = OpenDevice((STRPTR)name, unit, io, 0);
+    if (!err)
+        CloseDevice(io);
+    while ((b = blocks) != NULL) {
+        blocks = b->mln_Succ;
+        FreeMem(b, (ULONG)b->mln_Pred);
+    }
+    if (stack)
+        FreeMem(stack, SUPER_STACK_SIZE);
+    again = OpenDevice((STRPTR)name, unit, io, 0);
+    if (!again)
+        CloseDevice(io);
+    Permit();
+    check(kept && err, "without memory it does not");
+    check(!again, "then it does again");
+    DeleteIORequest(io);
+    DeleteMsgPort(port);
+}
+
 static struct Library *in_memory(void)
 {
     struct Library *l;
@@ -88,14 +156,6 @@ static struct Library *in_memory(void)
     l = (struct Library *)FindName(&SysBase->LibList, (STRPTR)"lxaprobe.library");
     Permit();
     return l;
-}
-
-static void failing_alloc(void)
-{
-    APTR p = AllocMem(0x7ffffff0, MEMF_ANY);
-
-    if (p)
-        FreeMem(p, 0x7ffffff0);
 }
 
 /* the library is loaded, its opener (priority -5) has not run since */
@@ -160,6 +220,23 @@ int main(void)
         CloseLibrary(g_lib);
     failing_alloc();
     check(!in_memory(), "expunged");
+
+    {
+        struct MsgPort *port = CreateMsgPort();
+        struct IORequest *io = CreateIORequest(port, 256);
+
+        g_self = FALSE;
+        check(OpenDevice((STRPTR)OWN, 0, io, 0) == IOERR_OPENFAIL && in_memory(), "a library is no device");
+        failing_alloc();
+        check(!in_memory(), "expunged");
+        DeleteIORequest(io);
+        DeleteMsgPort(port);
+    }
+    open_without_memory("serial.device", 0);
+    open_without_memory("parallel.device", 0);
+    open_without_memory("printer.device", 0);
+    open_without_memory("clipboard.device", 1);
+    open_without_memory("narrator.device", 0);
 
     RemPort(&g_log.port);
     DeleteFile((STRPTR)OWN);

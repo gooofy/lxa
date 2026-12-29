@@ -38,7 +38,7 @@ char __aligned _g_serial_Copyright [] = "(C)opyright 2026 by G. Bartsch. License
 
 char __aligned _g_serial_VERSTRING [] = "\0$VER: " EXDEVNAME EXDEVVER;
 
-extern struct ExecBase *SysBase;
+struct ExecBase *SysBase = NULL;
 
 struct SerialConfig
 {
@@ -355,33 +355,19 @@ static void serial_abort_all_pending_reads(struct SerialBase *serialbase, BYTE e
     }
 }
 
-static BPTR serial_expunge_if_possible(struct SerialBase *serialbase)
+/* Nobody has the device open: it goes.  RemDevice() of an open one is forgotten,
+ * as on AmigaOS 3.1 (probe exec/diskdevs). */
+static BPTR serial_expunge(struct SerialBase *serialbase)
 {
-    if (FindName(&SysBase->DeviceList,
-                 (CONST_STRPTR)serialbase->sb_Device.dd_Library.lib_Node.ln_Name) ==
-        &serialbase->sb_Device.dd_Library.lib_Node)
-    {
-        Remove(&serialbase->sb_Device.dd_Library.lib_Node);
-        DPRINTF(LOG_DEBUG, "_serial: Expunge() removed device from DeviceList\n");
-    }
+    BPTR seglist = serialbase->sb_SegList;
 
-    if (serialbase->sb_Device.dd_Library.lib_OpenCnt != 0)
-    {
-        serialbase->sb_Device.dd_Library.lib_Flags |= LIBF_DELEXP;
-        DPRINTF(LOG_DEBUG, "_serial: Expunge() deferred, open count=%u\n",
-                (unsigned int)serialbase->sb_Device.dd_Library.lib_OpenCnt);
+    if (serialbase->sb_Device.dd_Library.lib_OpenCnt)
         return 0;
-    }
-
-    serialbase->sb_Device.dd_Library.lib_Flags &= ~LIBF_DELEXP;
-
+    disklib_begin_expunge(&serialbase->sb_Device.dd_Library);
     if (serialbase->sb_ReadBuffer)
-    {
         FreeMem(serialbase->sb_ReadBuffer, serialbase->sb_Config.io_RBufLen);
-        serialbase->sb_ReadBuffer = NULL;
-    }
-
-    return serialbase->sb_SegList;
+    disklib_free_base(&serialbase->sb_Device.dd_Library);
+    return seglist;
 }
 
 static struct Library * __g_lxa_serial_InitDev(register struct Library *dev __asm("d0"),
@@ -391,7 +377,7 @@ static struct Library * __g_lxa_serial_InitDev(register struct Library *dev __as
     struct SerialBase *serialbase = (struct SerialBase *)dev;
     LONG error;
 
-    (void)sysb;
+    SysBase = sysb;
 
     serialbase->sb_SegList = seglist;
     serialbase->sb_Units = NULL;
@@ -403,6 +389,7 @@ static struct Library * __g_lxa_serial_InitDev(register struct Library *dev __as
     error = serial_resize_buffer(serialbase, serialbase->sb_Config.io_RBufLen, FALSE);
     if (error != 0)
     {
+        disklib_free_base(dev);
         return NULL;
     }
 
@@ -439,9 +426,11 @@ static void __g_lxa_serial_Open(register struct Library *dev __asm("a6"),
         return;
     }
 
+    dev->lib_OpenCnt++;             /* first: a failing allocation expunges closed devices */
     serialunit = (struct SerialUnit *)AllocMem(sizeof(*serialunit), MEMF_PUBLIC | MEMF_CLEAR);
     if (!serialunit)
     {
+        dev->lib_OpenCnt--;
         ioreq->io_Error = IOERR_OPENFAIL;
         return;
     }
@@ -460,8 +449,6 @@ static void __g_lxa_serial_Open(register struct Library *dev __asm("a6"),
     ioreq->io_Device = (struct Device *)serialbase;
     ioreq->io_Unit = (struct Unit *)serialunit;
     serial_fill_request_config(serialbase, io, shared);
-    serialbase->sb_Device.dd_Library.lib_OpenCnt++;
-    serialbase->sb_Device.dd_Library.lib_Flags &= ~LIBF_DELEXP;
 }
 
 static BPTR __g_lxa_serial_Close(register struct Library *dev __asm("a6"),
@@ -513,18 +500,12 @@ static BPTR __g_lxa_serial_Close(register struct Library *dev __asm("a6"),
         serialbase->sb_Device.dd_Library.lib_OpenCnt--;
     }
 
-    if (serialbase->sb_Device.dd_Library.lib_OpenCnt == 0 &&
-        (serialbase->sb_Device.dd_Library.lib_Flags & LIBF_DELEXP))
-    {
-        return serial_expunge_if_possible(serialbase);
-    }
-
     return 0;
 }
 
 static BPTR __g_lxa_serial_Expunge(register struct Library *dev __asm("a6"))
 {
-    return serial_expunge_if_possible((struct SerialBase *)dev);
+    return serial_expunge((struct SerialBase *)dev);
 }
 
 static LONG serial_apply_setparams(struct SerialBase *serialbase,

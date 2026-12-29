@@ -113,48 +113,6 @@ static void trackdisk_abort_changeint(struct TDUnit *tdu, LONG error)
     trackdisk_reply_request(pending);
 }
 
-static void trackdisk_free_units(struct TrackdiskBase *tdbase)
-{
-    struct TDUnit **units = trackdisk_units(tdbase);
-    ULONG i;
-
-    for (i = 0; i < NUMUNITS; i++)
-    {
-        if (units[i])
-        {
-            trackdisk_abort_changeint(units[i], IOERR_ABORTED);
-            FreeMem(units[i], sizeof(struct TDUnit));
-            units[i] = NULL;
-        }
-    }
-}
-
-static BPTR trackdisk_expunge_if_possible(struct TrackdiskBase *tdbase)
-{
-    if (FindName(&SysBase->DeviceList,
-                 (CONST_STRPTR)tdbase->td_Device.dd_Library.lib_Node.ln_Name) ==
-        &tdbase->td_Device.dd_Library.lib_Node)
-    {
-        Remove(&tdbase->td_Device.dd_Library.lib_Node);
-        DPRINTF(LOG_DEBUG, "_trackdisk: Expunge() removed device from DeviceList\n");
-    }
-
-    if (tdbase->td_Device.dd_Library.lib_OpenCnt != 0)
-    {
-        tdbase->td_Device.dd_Library.lib_Flags |= LIBF_DELEXP;
-        DPRINTF(LOG_DEBUG, "_trackdisk: Expunge() deferred, open count=%u\n",
-                (unsigned int)tdbase->td_Device.dd_Library.lib_OpenCnt);
-        return 0;
-    }
-
-    tdbase->td_Device.dd_Library.lib_Flags &= ~LIBF_DELEXP;
-    trackdisk_free_units(tdbase);
-
-    DPRINTF(LOG_DEBUG, "_trackdisk: Expunge() finalizing removal\n");
-
-    return tdbase->td_SegList;
-}
-
 static LONG trackdisk_validate_extended_count(struct TDUnit *tdu, struct IORequest *ioreq)
 {
     struct IOExtTD *iotd = (struct IOExtTD *)ioreq;
@@ -381,12 +339,6 @@ static void __g_lxa_trackdisk_Open ( register struct Library   *dev   __asm("a6"
     ioreq->io_Unit = NULL;
     ioreq->io_Device = NULL;
 
-    if (dev->lib_Flags & LIBF_DELEXP)
-    {
-        ioreq->io_Error = IOERR_OPENFAIL;
-        return;
-    }
-
     if (unit >= NUMUNITS)
     {
         DPRINTF (LOG_DEBUG, "_trackdisk: Open() bad unit %lu\n", unit);
@@ -425,7 +377,6 @@ static void __g_lxa_trackdisk_Open ( register struct Library   *dev   __asm("a6"
 static BPTR __g_lxa_trackdisk_Close ( register struct Library   *dev   __asm("a6"),
                                        register struct IORequest *ioreq __asm("a1"))
 {
-    struct TrackdiskBase *tdbase = (struct TrackdiskBase *)dev;
     struct TDUnit *tdu = (struct TDUnit *)ioreq->io_Unit;
 
     DPRINTF (LOG_DEBUG, "_trackdisk: Close() called\n");
@@ -439,12 +390,6 @@ static BPTR __g_lxa_trackdisk_Close ( register struct Library   *dev   __asm("a6
     ioreq->io_Unit   = (struct Unit *)-1;
     ioreq->io_Device = (struct Device *)-1;
 
-    if (tdbase->td_Device.dd_Library.lib_OpenCnt == 0 &&
-        (tdbase->td_Device.dd_Library.lib_Flags & LIBF_DELEXP))
-    {
-        return trackdisk_expunge_if_possible(tdbase);
-    }
-
     return 0;
 }
 
@@ -453,8 +398,8 @@ static BPTR __g_lxa_trackdisk_Close ( register struct Library   *dev   __asm("a6
  */
 static BPTR __g_lxa_trackdisk_Expunge ( register struct Library *dev __asm("a6"))
 {
-    DPRINTF(LOG_DEBUG, "_trackdisk: Expunge() called\n");
-    return trackdisk_expunge_if_possible((struct TrackdiskBase *)dev);
+    (void)dev;
+    return 0;           /* it is in the ROM and stays (probe exec/romdevs) */
 }
 
 /*

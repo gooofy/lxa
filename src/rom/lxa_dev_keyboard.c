@@ -427,6 +427,7 @@ static BPTR __g_lxa_keyboard_Close(register struct Library *dev __asm("a6"),
         FreeVec(unit);
         ioreq->io_Unit = NULL;
     }
+    ioreq->io_Device = NULL;
 
     if (dev->lib_OpenCnt > 0)
     {

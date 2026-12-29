@@ -62,16 +62,11 @@ set(ROM_C_SOURCES
     lxa_workbench.c
     lxa_dev_console.c
     lxa_dev_timer.c
-    lxa_dev_clipboard.c
     lxa_dev_audio.c
     lxa_dev_gameport.c
     lxa_dev_keyboard.c
-    lxa_dev_narrator.c
-    lxa_dev_parallel.c
-    lxa_dev_printer.c
     lxa_dev_ramdrive.c
     lxa_dev_scsi.c
-    lxa_dev_serial.c
     lxa_dev_trackdisk.c
     util.c
     amath.c

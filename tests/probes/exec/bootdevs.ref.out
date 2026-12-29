@@ -1,0 +1,13 @@
+-- clipboard.device
+FindResident = NULL
+-- serial.device
+FindResident = NULL
+-- parallel.device
+FindResident = NULL
+in DeviceList = FALSE
+-- printer.device
+FindResident = NULL
+in DeviceList = FALSE
+-- narrator.device
+FindResident = NULL
+in DeviceList = FALSE

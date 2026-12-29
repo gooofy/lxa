@@ -4947,53 +4947,41 @@ static int test_trackdisk_phase93_stub_closed(void)
         goto cleanup;
     }
 
+    /* it is in the ROM (probe exec/romdevs) */
     RemDevice(device);
-    if ((device->dd_Library.lib_Flags & LIBF_DELEXP) != 0 &&
-        FindName(&SysBase->DeviceList, (CONST_STRPTR)"trackdisk.device") == NULL)
+    if ((device->dd_Library.lib_Flags & LIBF_DELEXP) == 0 &&
+        FindName(&SysBase->DeviceList, (CONST_STRPTR)"trackdisk.device") == &device->dd_Library.lib_Node)
     {
-        print("OK: trackdisk.device Expunge() no longer behaves like a stub\n");
+        print("OK: trackdisk.device stays when RemDevice() is called while it is open\n");
     }
     else
     {
-        print("FAIL: trackdisk.device Expunge() did not defer and unlink as expected\n");
+        print("FAIL: trackdisk.device went or is marked after RemDevice()\n");
         errors++;
     }
 
     open_error = OpenDevice((CONST_STRPTR)"trackdisk.device", 0, (struct IORequest *)reopen, 0);
-    if (open_error == IOERR_OPENFAIL)
+    if (open_error == 0)
     {
-        print("OK: deferred trackdisk.device Expunge() blocks new opens\n");
+        print("OK: trackdisk.device opens after RemDevice()\n");
+        CloseDevice((struct IORequest *)reopen);
     }
     else
     {
-        print("FAIL: deferred trackdisk.device Expunge() still allowed opens\n");
+        print("FAIL: trackdisk.device does not open after RemDevice()\n");
         errors++;
-        if (open_error == 0)
-            CloseDevice((struct IORequest *)reopen);
     }
 
     CloseDevice((struct IORequest *)req2);
-    if (device->dd_Library.lib_OpenCnt == 1 &&
-        (device->dd_Library.lib_Flags & LIBF_DELEXP) != 0)
-    {
-        print("OK: trackdisk.device Close() keeps deferred Expunge pending\n");
-    }
-    else
-    {
-        print("FAIL: trackdisk.device Close() completed deferred Expunge too early\n");
-        errors++;
-    }
-
     CloseDevice((struct IORequest *)req1);
-    if (FindName(&SysBase->DeviceList, (CONST_STRPTR)"trackdisk.device") == NULL &&
-        device->dd_Library.lib_OpenCnt == 0 &&
-        (device->dd_Library.lib_Flags & LIBF_DELEXP) == 0)
+    if (FindName(&SysBase->DeviceList, (CONST_STRPTR)"trackdisk.device") == &device->dd_Library.lib_Node &&
+        device->dd_Library.lib_OpenCnt == 0)
     {
-        print("OK: trackdisk.device final Close() completes deferred Expunge\n");
+        print("OK: trackdisk.device stays after the last Close()\n");
     }
     else
     {
-        print("FAIL: trackdisk.device final Close() did not finish deferred Expunge\n");
+        print("FAIL: trackdisk.device is not there, or still open, after the last Close()\n");
         errors++;
     }
 
@@ -5137,53 +5125,41 @@ static int test_parallel_phase97_stub_closed(void)
         goto cleanup;
     }
 
+    /* RemDevice() of the open device is forgotten (3.1, probe exec/diskdevs) */
     RemDevice(device);
-    if ((device->dd_Library.lib_Flags & LIBF_DELEXP) != 0 &&
-        FindName(&SysBase->DeviceList, (CONST_STRPTR)PARALLELNAME) == NULL)
+    if ((device->dd_Library.lib_Flags & LIBF_DELEXP) == 0 &&
+        FindName(&SysBase->DeviceList, (CONST_STRPTR)PARALLELNAME) == &device->dd_Library.lib_Node)
     {
-        print("OK: parallel.device Expunge() no longer behaves like a stub\n");
+        print("OK: parallel.device stays when RemDevice() is called while it is open\n");
     }
     else
     {
-        print("FAIL: parallel.device Expunge() did not defer and unlink as expected\n");
+        print("FAIL: parallel.device went or is marked after RemDevice()\n");
         errors++;
     }
 
     open_error = OpenDevice((CONST_STRPTR)PARALLELNAME, 0, (struct IORequest *)reopen, 0);
-    if (open_error == IOERR_OPENFAIL)
+    if (open_error == 0)
     {
-        print("OK: deferred parallel.device Expunge() blocks new opens\n");
+        print("OK: parallel.device opens after RemDevice()\n");
+        CloseDevice((struct IORequest *)reopen);
     }
     else
     {
-        print("FAIL: deferred parallel.device Expunge() still allowed opens\n");
+        print("FAIL: parallel.device does not open after RemDevice()\n");
         errors++;
-        if (open_error == 0)
-            CloseDevice((struct IORequest *)reopen);
     }
 
     CloseDevice((struct IORequest *)req2);
-    if (device->dd_Library.lib_OpenCnt == 1 &&
-        (device->dd_Library.lib_Flags & LIBF_DELEXP) != 0)
-    {
-        print("OK: parallel.device Close() keeps deferred Expunge pending\n");
-    }
-    else
-    {
-        print("FAIL: parallel.device Close() completed deferred Expunge too early\n");
-        errors++;
-    }
-
     CloseDevice((struct IORequest *)req1);
-    if (FindName(&SysBase->DeviceList, (CONST_STRPTR)PARALLELNAME) == NULL &&
-        device->dd_Library.lib_OpenCnt == 0 &&
-        (device->dd_Library.lib_Flags & LIBF_DELEXP) == 0)
+    if (FindName(&SysBase->DeviceList, (CONST_STRPTR)PARALLELNAME) == &device->dd_Library.lib_Node &&
+        device->dd_Library.lib_OpenCnt == 0)
     {
-        print("OK: parallel.device final Close() completes deferred Expunge\n");
+        print("OK: parallel.device stays after the last Close()\n");
     }
     else
     {
-        print("FAIL: parallel.device final Close() did not finish deferred Expunge\n");
+        print("FAIL: parallel.device is not there, or still open, after the last Close()\n");
         errors++;
     }
 
@@ -5296,53 +5272,41 @@ static int test_scsi_phase97_stub_closed(void)
         goto cleanup;
     }
 
+    /* lxa has it in the ROM, and the disks with it */
     RemDevice(device);
-    if ((device->dd_Library.lib_Flags & LIBF_DELEXP) != 0 &&
-        FindName(&SysBase->DeviceList, (CONST_STRPTR)"scsi.device") == NULL)
+    if ((device->dd_Library.lib_Flags & LIBF_DELEXP) == 0 &&
+        FindName(&SysBase->DeviceList, (CONST_STRPTR)"scsi.device") == &device->dd_Library.lib_Node)
     {
-        print("OK: scsi.device Expunge() no longer behaves like a stub\n");
+        print("OK: scsi.device stays when RemDevice() is called while it is open\n");
     }
     else
     {
-        print("FAIL: scsi.device Expunge() did not defer and unlink as expected\n");
+        print("FAIL: scsi.device went or is marked after RemDevice()\n");
         errors++;
     }
 
     open_error = OpenDevice((CONST_STRPTR)"scsi.device", 0, (struct IORequest *)reopen, 0);
-    if (open_error == IOERR_OPENFAIL)
+    if (open_error == 0)
     {
-        print("OK: deferred scsi.device Expunge() blocks new opens\n");
+        print("OK: scsi.device opens after RemDevice()\n");
+        CloseDevice((struct IORequest *)reopen);
     }
     else
     {
-        print("FAIL: deferred scsi.device Expunge() still allowed opens\n");
+        print("FAIL: scsi.device does not open after RemDevice()\n");
         errors++;
-        if (open_error == 0)
-            CloseDevice((struct IORequest *)reopen);
     }
 
     CloseDevice((struct IORequest *)req2);
-    if (device->dd_Library.lib_OpenCnt == 1 &&
-        (device->dd_Library.lib_Flags & LIBF_DELEXP) != 0)
-    {
-        print("OK: scsi.device Close() keeps deferred Expunge pending\n");
-    }
-    else
-    {
-        print("FAIL: scsi.device Close() completed deferred Expunge too early\n");
-        errors++;
-    }
-
     CloseDevice((struct IORequest *)req1);
-    if (FindName(&SysBase->DeviceList, (CONST_STRPTR)"scsi.device") == NULL &&
-        device->dd_Library.lib_OpenCnt == 0 &&
-        (device->dd_Library.lib_Flags & LIBF_DELEXP) == 0)
+    if (FindName(&SysBase->DeviceList, (CONST_STRPTR)"scsi.device") == &device->dd_Library.lib_Node &&
+        device->dd_Library.lib_OpenCnt == 0)
     {
-        print("OK: scsi.device final Close() completes deferred Expunge\n");
+        print("OK: scsi.device stays after the last Close()\n");
     }
     else
     {
-        print("FAIL: scsi.device final Close() did not finish deferred Expunge\n");
+        print("FAIL: scsi.device is not there, or still open, after the last Close()\n");
         errors++;
     }
 

@@ -36,7 +36,7 @@ char __aligned _g_printer_Copyright [] = "(C)opyright 2026 by G. Bartsch. Licens
 
 char __aligned _g_printer_VERSTRING [] = "\0$VER: " EXDEVNAME EXDEVVER;
 
-extern struct ExecBase *SysBase;
+struct ExecBase *SysBase = NULL;
 
 struct PrinterUnit
 {
@@ -53,6 +53,7 @@ struct PrinterBase
     UBYTE *pb_Buffer;
     ULONG pb_BufferCount;
     BOOL pb_Stopped;
+    BOOL pb_Expunge;                /* RemDevice() came while it was open */
     UBYTE pb_Status[2];
 };
 
@@ -262,33 +263,21 @@ static void printer_complete_pending(struct PrinterBase *printerbase)
     }
 }
 
-static BPTR printer_expunge_if_possible(struct PrinterBase *printerbase)
+/* RemDevice() of the open device: the last Close expunges it.  LIBF_DELEXP does
+ * not show that on AmigaOS 3.1 (probe exec/diskdevs). */
+static BPTR printer_expunge(struct PrinterBase *printerbase)
 {
-    if (FindName(&SysBase->DeviceList,
-                 (CONST_STRPTR)printerbase->pb_Device.dd_Library.lib_Node.ln_Name) ==
-        &printerbase->pb_Device.dd_Library.lib_Node)
-    {
-        Remove(&printerbase->pb_Device.dd_Library.lib_Node);
-        DPRINTF(LOG_DEBUG, "_printer: Expunge() removed device from DeviceList\n");
-    }
+    BPTR seglist = printerbase->pb_SegList;
 
-    if (printerbase->pb_Device.dd_Library.lib_OpenCnt != 0)
+    if (printerbase->pb_Device.dd_Library.lib_OpenCnt)
     {
-        printerbase->pb_Device.dd_Library.lib_Flags |= LIBF_DELEXP;
-        DPRINTF(LOG_DEBUG, "_printer: Expunge() deferred, open count=%u\n",
-                (unsigned int)printerbase->pb_Device.dd_Library.lib_OpenCnt);
+        printerbase->pb_Expunge = TRUE;
         return 0;
     }
-
-    printerbase->pb_Device.dd_Library.lib_Flags &= ~LIBF_DELEXP;
-
-    if (printerbase->pb_Buffer)
-    {
-        FreeMem(printerbase->pb_Buffer, PRINTER_BUFFER_SIZE);
-        printerbase->pb_Buffer = NULL;
-    }
-
-    return printerbase->pb_SegList;
+    disklib_begin_expunge(&printerbase->pb_Device.dd_Library);
+    FreeMem(printerbase->pb_Buffer, PRINTER_BUFFER_SIZE);
+    disklib_free_base(&printerbase->pb_Device.dd_Library);
+    return seglist;
 }
 
 static struct Library * __g_lxa_printer_InitDev(register struct Library *dev __asm("d0"),
@@ -297,7 +286,7 @@ static struct Library * __g_lxa_printer_InitDev(register struct Library *dev __a
 {
     struct PrinterBase *printerbase = (struct PrinterBase *)dev;
 
-    (void)sysb;
+    SysBase = sysb;
 
     printerbase->pb_SegList = seglist;
     printerbase->pb_Units = NULL;
@@ -308,6 +297,7 @@ static struct Library * __g_lxa_printer_InitDev(register struct Library *dev __a
     printerbase->pb_Buffer = (UBYTE *)AllocMem(PRINTER_BUFFER_SIZE, MEMF_PUBLIC | MEMF_CLEAR);
     if (!printerbase->pb_Buffer)
     {
+        disklib_free_base(dev);
         return NULL;
     }
 
@@ -337,9 +327,11 @@ static void __g_lxa_printer_Open(register struct Library *dev __asm("a6"),
         return;
     }
 
+    dev->lib_OpenCnt++;             /* first: a failing allocation expunges closed devices */
     printerunit = (struct PrinterUnit *)AllocMem(sizeof(*printerunit), MEMF_PUBLIC | MEMF_CLEAR);
     if (!printerunit)
     {
+        dev->lib_OpenCnt--;
         ioreq->io_Error = IOERR_OPENFAIL;
         return;
     }
@@ -349,10 +341,9 @@ static void __g_lxa_printer_Open(register struct Library *dev __asm("a6"),
     printerunit->pu_Next = printerbase->pb_Units;
     printerbase->pb_Units = printerunit;
 
+    printerbase->pb_Expunge = FALSE;
     ioreq->io_Device = (struct Device *)printerbase;
     ioreq->io_Unit = (struct Unit *)printerunit;
-    printerbase->pb_Device.dd_Library.lib_OpenCnt++;
-    printerbase->pb_Device.dd_Library.lib_Flags &= ~LIBF_DELEXP;
 }
 
 static BPTR __g_lxa_printer_Close(register struct Library *dev __asm("a6"),
@@ -392,18 +383,15 @@ static BPTR __g_lxa_printer_Close(register struct Library *dev __asm("a6"),
         printerbase->pb_Device.dd_Library.lib_OpenCnt--;
     }
 
-    if (printerbase->pb_Device.dd_Library.lib_OpenCnt == 0 &&
-        (printerbase->pb_Device.dd_Library.lib_Flags & LIBF_DELEXP))
-    {
-        return printer_expunge_if_possible(printerbase);
-    }
+    if (printerbase->pb_Device.dd_Library.lib_OpenCnt == 0 && printerbase->pb_Expunge)
+        return printer_expunge(printerbase);
 
     return 0;
 }
 
 static BPTR __g_lxa_printer_Expunge(register struct Library *dev __asm("a6"))
 {
-    return printer_expunge_if_possible((struct PrinterBase *)dev);
+    return printer_expunge((struct PrinterBase *)dev);
 }
 
 static LONG printer_execute_request(struct PrinterBase *printerbase,

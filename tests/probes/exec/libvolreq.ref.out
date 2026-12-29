@@ -10,7 +10,27 @@ requesters = 0
 the opener is back = TRUE
 opened = FALSE
 IoErr = 1234
+-- devices
+-- pr_WindowPtr 0
+requester = "System Request"
+its task = "ramlib"
+requesters = 1
+the opener is back = TRUE
+opened = FALSE
+IoErr = 1234
+-- pr_WindowPtr -1
+requesters = 0
+the opener is back = TRUE
+opened = FALSE
+IoErr = 1234
 -- a task
+requester = "System Request"
+its task = "ramlib"
+requesters = 1
+the opener is back = TRUE
+opened = FALSE
+IoErr = 0
+-- a task, a device
 requester = "System Request"
 its task = "ramlib"
 requesters = 1

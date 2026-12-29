@@ -16,11 +16,14 @@
  *   called         the hook's calls since the last time  command:ID ...
  *   window         opens a window                        ok
  *   memory         AvailMem(MEMF_LARGEST)
+ *   flush          closes the device, lets an allocation fail, and opens it
+ *                  again                                 1: it was expunged
  *
  * A request that is held off answers "held", and "done U" asks for it again.
  */
 #include <exec/types.h>
 #include <exec/memory.h>
+#include <exec/execbase.h>
 #include <dos/dos.h>
 #include <utility/hooks.h>
 #include <devices/clipboard.h>
@@ -137,6 +140,30 @@ static void size(int u)
     say("%ld %ld\n", all, sum);
 }
 
+static BOOL open_units(void)
+{
+    int u;
+
+    for (u = 0; u < UNITS; u++)
+        if (OpenDevice((STRPTR)"clipboard.device", u, (struct IORequest *)req[u], 0) != 0)
+            return FALSE;
+    return TRUE;
+}
+
+static void flush(void)
+{
+    LONG gone;
+    int u;
+
+    for (u = 0; u < UNITS; u++)
+        CloseDevice((struct IORequest *)req[u]);
+    AllocMem(0x7ffffff0, MEMF_ANY);
+    Forbid();
+    gone = FindName(&SysBase->DeviceList, (STRPTR)"clipboard.device") == NULL;
+    Permit();
+    say(open_units() ? "%ld\n" : "no\n", gone, 0);
+}
+
 static void obey(char *command)
 {
     char *unit = strchr(command, ' '), *rest = NULL;
@@ -231,6 +258,8 @@ static void obey(char *command)
     }
     else if (!strcmp(command, "memory"))
         say("%ld\n", AvailMem(MEMF_LARGEST), 0);
+    else if (!strcmp(command, "flush"))
+        flush();
     else
         say("?\n", 0, 0);
 }
@@ -244,9 +273,11 @@ int main(void)
     {
         port[u] = CreateMsgPort();
         req[u] = (struct IOClipReq *)CreateIORequest(port[u], sizeof(struct IOClipReq));
-        if (!req[u] || OpenDevice((STRPTR)"clipboard.device", u, (struct IORequest *)req[u], 0) != 0)
+        if (!req[u])
             return 20;
     }
+    if (!open_units())
+        return 20;
     for (;;)
     {
         /* other tasks run while this one waits */

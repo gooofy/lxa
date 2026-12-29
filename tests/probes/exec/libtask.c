@@ -8,6 +8,8 @@
  * does not change.  OpenLibrary() under Forbid() works and leaves the
  * nesting as it was.
  *
+ * The same for a device and OpenDevice() (Task S19).
+ *
  * Not printed: ramlib's stack size (2048 bytes on 3.1; lxa's has more, its
  * ROM functions need it).
  */
@@ -26,8 +28,10 @@
 #include "subtask.h"
 #include "liblife/log.h"
 #include "liblife/lxaprobe_library.h"
+#include "liblife/lxaprobe_device.h"
 
 #define LIBNAME "lxaprobe.library"
+#define DEVNAME "lxaprobe.device"
 #define SUBDIR  "T:lxaprobe_dir"
 
 struct Seen {
@@ -43,10 +47,28 @@ static struct Log g_log;
 static struct Seen g_seen[8];
 static int g_n;
 static struct Task *g_main, *g_opener;
-static struct Library *volatile g_lib;
+static APTR volatile g_lib;
 static const char *g_name, *g_home;
 static BPTR g_dir;
 static LONG g_err;
+static BOOL g_device;               /* g_name is a device's */
+static struct IOStdReq g_io;
+
+/* the library, or for a device the request */
+static APTR open_it(void)
+{
+    if (!g_device)
+        return OpenLibrary((STRPTR)g_name, 0);
+    return OpenDevice((STRPTR)g_name, 0, (struct IORequest *)&g_io, 0) ? NULL : &g_io;
+}
+
+static void close_it(APTR p)
+{
+    if (!g_device)
+        CloseLibrary((struct Library *)p);
+    else if (p)
+        CloseDevice((struct IORequest *)p);
+}
 
 static void hook(struct Log *log, char what)
 {
@@ -127,11 +149,11 @@ static void opener(void)
     }
     if (isProcess)
         SetIoErr(1234);
-    g_lib = OpenLibrary((STRPTR)g_name, 0);
+    g_lib = open_it();
     if (isProcess)
         g_err = IoErr();
     if (g_lib)
-        CloseLibrary(g_lib);
+        close_it(g_lib);
     if (g_home) {
         SetProgramDir(old);
         UnLock(home);
@@ -142,7 +164,7 @@ static void opener(void)
 
 static void result(void)
 {
-    P_NULL("OpenLibrary", g_lib);
+    P_NULL(g_device ? "OpenDevice" : "OpenLibrary", g_lib);
     show();
     failing_alloc();
     show();
@@ -176,13 +198,35 @@ static void run_task(const char *title, const char *name)
     result();
 }
 
-static BOOL write_lib(const char *path)
+static void run_forbidden(const char *name)
+{
+    APTR p;
+    BYTE nest;
+
+    P_SECTION("under Forbid()");
+    g_name = name;
+    g_opener = g_main;
+    g_dir = ((struct Process *)g_main)->pr_CurrentDir;
+    Forbid();
+    p = open_it();
+    nest = SysBase->TDNestCnt;
+    Permit();
+    P_NULL(g_device ? "OpenDevice" : "OpenLibrary", p);
+    P_LONG("TDNestCnt after it", nest);
+    show();
+    if (p)
+        close_it(p);
+    failing_alloc();
+    show();
+}
+
+static BOOL write_file(const char *path, const void *data, LONG len)
 {
     BPTR fh = Open((STRPTR)path, MODE_NEWFILE);
 
     if (!fh)
         return FALSE;
-    Write(fh, (APTR)lxaprobe_library, sizeof(lxaprobe_library));
+    Write(fh, (APTR)data, len);
     Close(fh);
     return TRUE;
 }
@@ -190,12 +234,13 @@ static BOOL write_lib(const char *path)
 int main(void)
 {
     BPTR dir = CreateDir((STRPTR)SUBDIR);
-    struct Library *l;
-    BYTE nest;
 
     if (dir)
         UnLock(dir);
-    if (!write_lib("T:" LIBNAME) || !write_lib(SUBDIR "/" LIBNAME))
+    if (!write_file("T:" LIBNAME, lxaprobe_library, sizeof(lxaprobe_library)) ||
+        !write_file(SUBDIR "/" LIBNAME, lxaprobe_library, sizeof(lxaprobe_library)) ||
+        !write_file("T:" DEVNAME, lxaprobe_device, sizeof(lxaprobe_device)) ||
+        !write_file(SUBDIR "/" DEVNAME, lxaprobe_device, sizeof(lxaprobe_device)))
         return 20;
     g_main = FindTask(NULL);
     g_log.port.mp_Node.ln_Name = (char *)LOG_NAME;
@@ -215,24 +260,24 @@ int main(void)
     run_task("a task", "T:" LIBNAME);
     run_task("a task, relative name", LIBNAME);
 
-    P_SECTION("under Forbid()");
-    g_opener = g_main;
-    g_dir = ((struct Process *)g_main)->pr_CurrentDir;
-    Forbid();
-    l = OpenLibrary((STRPTR)"T:" LIBNAME, 0);
-    nest = SysBase->TDNestCnt;
-    Permit();
-    P_NULL("OpenLibrary", l);
-    P_LONG("TDNestCnt after it", nest);
-    show();
-    if (l)
-        CloseLibrary(l);
-    failing_alloc();
-    show();
+    run_forbidden("T:" LIBNAME);
+
+    g_device = TRUE;
+    run("device: a process", "T:" DEVNAME, 0, 0, "T:", NULL);
+    run("priority 5, pr_WindowPtr -1", "T:" DEVNAME, 5, -1, "T:", NULL);
+    run("relative name", DEVNAME, 0, 0, SUBDIR, NULL);
+    run("relative name, wrong directory", DEVNAME, 0, 0, "SYS:", NULL);
+    run("PROGDIR:", "PROGDIR:" DEVNAME, 0, 0, "SYS:", SUBDIR);
+    run("no such volume, pr_WindowPtr -1", "lxanovol:" DEVNAME, 0, -1, "T:", NULL);
+    run_task("a task", "T:" DEVNAME);
+    run_task("a task, relative name", DEVNAME);
+    run_forbidden("T:" DEVNAME);
 
     RemPort(&g_log.port);
     DeleteFile((STRPTR)"T:" LIBNAME);
     DeleteFile((STRPTR)SUBDIR "/" LIBNAME);
+    DeleteFile((STRPTR)"T:" DEVNAME);
+    DeleteFile((STRPTR)SUBDIR "/" DEVNAME);
     DeleteFile((STRPTR)SUBDIR);
     return 0;
 }

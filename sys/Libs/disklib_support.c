@@ -54,6 +54,21 @@ ULONG emucall3(ULONG func, ULONG param1, ULONG param2, ULONG param3)
     return res;
 }
 
+ULONG emucall0(ULONG func)
+{
+    return emucall3(func, 0, 0, 0);
+}
+
+ULONG emucall1(ULONG func, ULONG param1)
+{
+    return emucall3(func, param1, 0, 0);
+}
+
+ULONG emucall2(ULONG func, ULONG param1, ULONG param2)
+{
+    return emucall3(func, param1, param2, 0);
+}
+
 /* Free a library base, as an init routine that fails has to */
 void disklib_free_base(struct Library *lib)
 {
@@ -62,7 +77,7 @@ void disklib_free_base(struct Library *lib)
     FreeMem((UBYTE *)lib - lib->lib_NegSize, lib->lib_NegSize + lib->lib_PosSize);
 }
 
-/* The Expunge vector's work: while the library is open, note that the last
+/* The Expunge vector's work (devices, too): while the library is open, note that the last
  * Close has to expunge it (LIBF_DELEXP) and return FALSE.  Otherwise take
  * it off the library list and return TRUE: the caller frees what it holds,
  * then the base with disklib_free_base(), and returns its segment list,

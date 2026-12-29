@@ -76,6 +76,7 @@ protected:
         if (tplibs) lxa_add_assign("LIBS", tplibs);
         const char* libs = FindSystemLibsPath();
         if (libs) lxa_add_assign_path("LIBS", libs);
+        if (const char* devs = FindSystemDevsPath()) lxa_add_assign_path("DEVS", devs);
         const char* apps = FindAppsPath();
         if (apps) lxa_add_assign("APPS", apps);
         const char* cmds = FindCommandsPath();
@@ -265,6 +266,7 @@ protected:
         if (tplibs) lxa_add_assign("LIBS", tplibs);
         const char* libs = FindSystemLibsPath();
         if (libs) lxa_add_assign_path("LIBS", libs);
+        if (const char* devs = FindSystemDevsPath()) lxa_add_assign_path("DEVS", devs);
         const char* apps = FindAppsPath();
         if (apps) lxa_add_assign("APPS", apps);
         const char* cmds = FindCommandsPath();

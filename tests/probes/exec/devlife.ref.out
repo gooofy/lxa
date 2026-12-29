@@ -1,0 +1,137 @@
+-- names
+T:lxaprobe.device = 0, io_Error 0, io_Device the device, io_Unit the device, ln_Type 5
+  calls: I Of, in DeviceList, open 1
+  closed, io_Device the device, io_Unit the device
+  calls: Cf, in DeviceList, open 0
+  failed allocation: Ef, not in DeviceList
+io_Device was set when Open was called = TRUE
+io_Unit was NULL
+io_Error was = 0
+ln_Type was = 5
+T:LXAprobe.device = -1, io_Error -1, io_Device NULL, io_Unit as before, ln_Type 5
+  calls:, not in DeviceList
+  failed allocation:, not in DeviceList
+T:lxaprobe = -1, io_Error -1, io_Device NULL, io_Unit as before, ln_Type 5
+  calls:, not in DeviceList
+  failed allocation:, not in DeviceList
+T:none/lxaprobe.device = -1, io_Error -1, io_Device NULL, io_Unit as before, ln_Type 5
+  calls:, not in DeviceList
+  failed allocation:, not in DeviceList
+lxaprobe.device = -1, io_Error -1, io_Device NULL, io_Unit as before, ln_Type 5
+  calls:, not in DeviceList
+  failed allocation:, not in DeviceList
+lxaprobe.device = 0, io_Error 0, io_Device the device, io_Unit the device, ln_Type 5
+  calls: I Of, in DeviceList, open 1
+  closed, io_Device the device, io_Unit the device
+  calls: Cf, in DeviceList, open 0
+  failed allocation: Ef, not in DeviceList
+Lxaprobe.device = -1, io_Error -1, io_Device NULL, io_Unit as before, ln_Type 5
+  calls:, not in DeviceList
+  failed allocation:, not in DeviceList
+-- in DEVS:
+lxaprobe.device = 0, io_Error 0, io_Device the device, io_Unit the device, ln_Type 5
+  calls: I Of, in DeviceList, open 1
+  closed, io_Device the device, io_Unit the device
+  calls: Cf, in DeviceList, open 0
+  failed allocation: Ef, not in DeviceList
+DEVS:lxaprobe.device = 0, io_Error 0, io_Device the device, io_Unit the device, ln_Type 5
+  calls: I Of, in DeviceList, open 1
+  closed, io_Device the device, io_Unit the device
+  calls: Cf, in DeviceList, open 0
+  failed allocation: Ef, not in DeviceList
+LXAprobe.device = -1, io_Error -1, io_Device NULL, io_Unit as before, ln_Type 5
+  calls:, not in DeviceList
+  failed allocation:, not in DeviceList
+-- in memory
+T:lxaprobe.device = 0, io_Error 0, io_Device the device, io_Unit the device, ln_Type 5
+  calls: I Of, in DeviceList, open 1
+lxaprobe.device = 0, io_Error 0, io_Device the device, io_Unit the device, ln_Type 5
+  calls: Of, in DeviceList, open 2
+RAM:none/lxaprobe.device = 0, io_Error 0, io_Device the device, io_Unit the device, ln_Type 5
+  calls: Of, in DeviceList, open 3
+T:LXAprobe.device = -1, io_Error -1, io_Device NULL, io_Unit as before, ln_Type 5
+  calls:, in DeviceList, open 3
+  closed, io_Device the device, io_Unit the device
+  calls: Cf, in DeviceList, open 2
+  closed, io_Device the device, io_Unit the device
+  calls: Cf, in DeviceList, open 1
+  failed MEMF_NO_EXPUNGE allocation:, in DeviceList, open 1
+  closed, io_Device the device, io_Unit the device
+  calls: Cf, in DeviceList, open 0
+  failed allocation: Ef, not in DeviceList
+-- no program
+T:lxatext.device = -1, io_Error -1, io_Device NULL, io_Unit as before, ln_Type 5
+  calls:, not in DeviceList
+  failed allocation:, not in DeviceList
+-- versions
+T:lxaprobe.device = 0, io_Error 0, io_Device the device, io_Unit the device, ln_Type 5
+  calls: I Of, in DeviceList, open 1
+  closed, io_Device the device, io_Unit the device
+  calls: Cf, in DeviceList, open 0
+  failed allocation: Ef, not in DeviceList
+T:lxaprobe.device = 0, io_Error 0, io_Device the device, io_Unit the device, ln_Type 5
+  calls: I Of, in DeviceList, open 1
+  closed, io_Device the device, io_Unit the device
+  calls: Cf, in DeviceList, open 0
+  failed allocation: Ef, not in DeviceList
+-- Open fails
+T:lxaprobe.device = 17, io_Error 17, io_Device NULL, io_Unit NULL, ln_Type 5
+  calls: I Of, in DeviceList, open 0
+  failed allocation: Ef, not in DeviceList
+-- Init fails
+T:lxaprobe.device = -1, io_Error -1, io_Device NULL, io_Unit as before, ln_Type 5
+  calls: I, not in DeviceList
+  failed allocation:, not in DeviceList
+bytes lost in 20 opens = 0
+-- memory
+bytes lost in 20 opens = 0
+-- memory, wrong name
+bytes lost in 20 opens = 0
+-- RemDevice()
+T:lxaprobe.device = 0, io_Error 0, io_Device the device, io_Unit the device, ln_Type 5
+  calls: I Of, in DeviceList, open 1
+  closed, io_Device the device, io_Unit the device
+  calls: Cf, in DeviceList, open 0
+closed, RemDevice: Ef, not in DeviceList
+bytes lost = 0
+T:lxaprobe.device = 0, io_Error 0, io_Device the device, io_Unit the device, ln_Type 5
+  calls: I Of, in DeviceList, open 1
+open, RemDevice: Ef, in DeviceList, open 1, LIBF_DELEXP
+  closed, io_Device other, io_Unit other
+  calls: Cf Ef, not in DeviceList
+bytes lost = 0
+T:lxaprobe.device = 0, io_Error 0, io_Device the device, io_Unit the device, ln_Type 5
+  calls: I Of, in DeviceList, open 1
+open, RemDevice: Ef, in DeviceList, open 1, LIBF_DELEXP
+T:lxaprobe.device = 0, io_Error 0, io_Device the device, io_Unit the device, ln_Type 5
+  calls: Of, in DeviceList, open 2
+  closed, io_Device the device, io_Unit the device
+  calls: Cf, in DeviceList, open 1
+  closed, io_Device the device, io_Unit the device
+  calls: Cf, in DeviceList, open 0
+failed allocation: Ef, not in DeviceList
+-- a library and a device, memory runs out
+OpenDevice = 0
+the library goes first = FALSE
+library in memory = FALSE
+both: Ef Ef, not in DeviceList
+-- two openers, Init waits
+T:lxaprobe.device = 0, io_Error 0, io_Device the device, io_Unit the device, ln_Type 5
+  calls: I Of, in DeviceList, open 1
+the other = 0
+same base = TRUE
+calls: Of, in DeviceList, open 2
+  closed, io_Device the device, io_Unit the device
+  calls: Cf, in DeviceList, open 1
+failed allocation: Cf Ef, not in DeviceList
+-- a library is no device
+OpenDevice = -1
+io_Error = -1
+vectors called = 1
+in the other list = FALSE
+in its own list = TRUE
+-- a device is no library
+OpenLibrary = NULL
+vectors called = 1
+in the other list = FALSE
+in its own list = TRUE

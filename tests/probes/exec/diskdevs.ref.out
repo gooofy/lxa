@@ -1,0 +1,55 @@
+-- clipboard.device
+OpenDevice = 0
+io_Device is the one in DeviceList = TRUE
+open: in memory, open 1
+closed: in memory, open 0
+failed MEMF_NO_EXPUNGE allocation: in memory, open 0
+failed allocation: gone
+OpenDevice = 0
+RemDevice when open: in memory, open 1, LIBF_DELEXP
+closed: in memory, open 0, LIBF_DELEXP
+RemDevice when closed: gone
+OpenDevice = 0
+closed: in memory, open 0
+RemDevice when closed: gone
+-- serial.device
+OpenDevice = 0
+io_Device is the one in DeviceList = TRUE
+open: in memory, open 1
+closed: in memory, open 0
+failed MEMF_NO_EXPUNGE allocation: in memory, open 0
+failed allocation: gone
+OpenDevice = 0
+RemDevice when open: in memory, open 1
+closed: in memory, open 0
+RemDevice when closed: gone
+OpenDevice = 0
+closed: in memory, open 0
+RemDevice when closed: gone
+-- parallel.device
+OpenDevice = 0
+io_Device is the one in DeviceList = TRUE
+open: in memory, open 1
+closed: in memory, open 0
+failed MEMF_NO_EXPUNGE allocation: in memory, open 0
+failed allocation: gone
+OpenDevice = 0
+RemDevice when open: in memory, open 1
+closed: in memory, open 0
+RemDevice when closed: gone
+OpenDevice = 0
+closed: in memory, open 0
+RemDevice when closed: gone
+-- printer.device
+OpenDevice = 0
+io_Device is the one in DeviceList = TRUE
+open: in memory, open 1
+closed: in memory, open 0
+failed MEMF_NO_EXPUNGE allocation: in memory, open 0
+failed allocation: gone
+OpenDevice = 0
+RemDevice when open: in memory, open 1
+closed: gone
+OpenDevice = 0
+closed: in memory, open 0
+RemDevice when closed: gone

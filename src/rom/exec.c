@@ -130,16 +130,11 @@ extern struct Resident *__lxa_workbench_ROMTag;
 extern struct Resident *__lxa_input_ROMTag;
 extern struct Resident *__lxa_console_ROMTag;
 extern struct Resident *__lxa_timer_ROMTag;
-extern struct Resident *__lxa_clipboard_ROMTag;
 extern struct Resident *__lxa_audio_ROMTag;
 extern struct Resident *__lxa_gameport_ROMTag;
 extern struct Resident *__lxa_keyboard_ROMTag;
-extern struct Resident *__lxa_narrator_ROMTag;
-extern struct Resident *__lxa_parallel_ROMTag;
-extern struct Resident *__lxa_printer_ROMTag;
 extern struct Resident *__lxa_ramdrive_ROMTag;
 extern struct Resident *__lxa_scsi_ROMTag;
-extern struct Resident *__lxa_serial_ROMTag;
 extern struct Resident *__lxa_trackdisk_ROMTag;
 
 static struct JumpVec   g_ExecJumpTable[NUM_EXEC_FUNCS];
@@ -912,7 +907,7 @@ static void exec_finish_interrupt_dispatch(struct Interrupt *interrupt)
         interrupt->is_Node.ln_Type = NT_INTERRUPT;
 }
 
-static struct Resident *g_ResidentModules[32];
+static struct Resident *g_ResidentModules[27];
 
 /* exec's own RomTag: FindResident("exec.library") finds it on AmigaOS
  * (reference-verified, Tests/Probes/exec/libraries).  rt_Flags 0: lxa
@@ -1063,16 +1058,11 @@ struct Library         *WorkbenchBase;
 struct Library         *DeviceInputBase;
 struct Library         *DeviceConsoleBase;
 struct Library         *DeviceTimerBase;
-struct Library         *DeviceClipboardBase;
 struct Library         *DeviceAudioBase;
 struct Library         *DeviceGameportBase;
 struct Library         *DeviceKeyboardBase;
-struct Library         *DeviceNarratorBase;
-struct Library         *DeviceParallelBase;
-struct Library         *DevicePrinterBase;
 struct Library         *DeviceRamdriveBase;
 struct Library         *DeviceScsiBase;
-struct Library         *DeviceSerialBase;
 struct Library         *DeviceTrackdiskBase;
 
 static struct Custom   *custom            = (struct Custom*)        0xdff000;
@@ -2161,10 +2151,11 @@ ULONG _exec_RemLibrary ( register struct ExecBase *SysBase __asm("a6"),
                          register struct Library  *library __asm("a1"));
 
 /*
- * Disk libraries are loaded by the process "ramlib", as on AmigaOS 3.1
- * (probes exec/libtask, libwait, libprio): it reads the file and runs the init
- * routine, one request after the other; the opener waits, finds the library
- * in LibList and calls its Open vector itself.  A request belongs to the
+ * Libraries and devices on disk are loaded by the process "ramlib", as on
+ * AmigaOS 3.1 (probes exec/libtask, libwait, libprio, devlife): it reads the
+ * file and runs the init routine, one request after the other; the opener
+ * waits, finds the library in LibList, or the device in DeviceList, and calls
+ * its Open vector itself.  Below, "library" means both.  A request belongs to the
  * opener; once that was removed, to whoever looks at it next.  The list and
  * the requests are only touched under Forbid().
  */
@@ -2173,15 +2164,16 @@ enum { LOAD_QUEUED, LOAD_RUNNING, LOAD_DONE };
 struct LibLoad
 {
     struct Node    node;            /* in g_loads */
+    struct List   *list;            /* LibList or DeviceList */
     struct Task   *opener;          /* NULL: removed while it waited */
     ULONG          size;            /* of this structure and its strings */
-    ULONG          version;
+    ULONG          version;         /* of a library; any device will do */
     BPTR           currentDir;      /* the opener's, 0 for a plain task */
     BPTR           homeDir;
     APTR           windowPtr;
     UBYTE          state;
     char          *path;            /* room for a prefix and the name */
-    char           name[1];         /* as given to OpenLibrary() */
+    char           name[1];         /* as given to OpenLibrary() or OpenDevice() */
 };
 #define LOAD_PREFIX_MAX 8           /* "GADGETS:" */
 
@@ -2236,12 +2228,9 @@ static void exec_forget_loads (struct ExecBase *SysBase, struct Task *task)
     }
 }
 
-/* The last resort of a failing allocation: expunge the libraries nobody has
- * open, one after the other, until the memory is there (probe
- * exec/disklibs; C:Avail FLUSH relies on it).  Called under Forbid(). */
-static APTR exec_expunge_for_memory (struct ExecBase *SysBase, ULONG byteSize, ULONG requirements)
+static APTR exec_expunge_list (struct ExecBase *SysBase, struct List *list, ULONG byteSize, ULONG requirements)
 {
-    struct Node *n = SysBase->LibList.lh_Head;
+    struct Node *n = list->lh_Head;
 
     while (n->ln_Succ)
     {
@@ -2255,10 +2244,25 @@ static APTR exec_expunge_for_memory (struct ExecBase *SysBase, ULONG byteSize, U
             if (mem)
                 return mem;
             /* its Expunge may have closed, and so removed, others */
-            next = SysBase->LibList.lh_Head;
+            next = list->lh_Head;
         }
         n = next;
     }
+    return NULL;
+}
+
+/* The last resort of a failing allocation: expunge the devices nobody has
+ * open, then the libraries, one after the other, until the memory is there
+ * (probes exec/disklibs, devlife; C:Avail FLUSH relies on it).  Called under
+ * Forbid(). */
+static APTR exec_expunge_for_memory (struct ExecBase *SysBase, ULONG byteSize, ULONG requirements)
+{
+    APTR mem = exec_expunge_list (SysBase, &SysBase->DeviceList, byteSize, requirements);
+
+    if (!mem)
+        mem = exec_expunge_list (SysBase, &SysBase->LibList, byteSize, requirements);
+    if (mem)
+        return mem;
     /* a library that stays has perhaps freed something: diskfont.library its
      * closed fonts (probe diskfont/expunge) */
     return exec_alloc_from_memlist (SysBase, byteSize, requirements);
@@ -3891,26 +3895,27 @@ struct Library * _exec_OldOpenLibrary ( register struct ExecBase *SysBase __asm(
     return OpenLibrary (libName, 0);
 }
 
+/* Call the Close vector.  The last Close of a library or device with a pending
+ * Expunge (LIBF_DELEXP) returns its segment list (probes exec/disklibs,
+ * devlife). */
+static void exec_close (struct ExecBase *SysBase, struct Library *library, struct IORequest *ioRequest)
+{
+    BPTR seglist;
+
+    Forbid();
+    seglist = (BPTR)exec_call_vector((APTR)((struct JumpVec *)library)[-2].vec, library, 0, 0, ioRequest);
+    if (seglist)
+        UnLoadSeg(seglist);
+    Permit();
+}
+
 void _exec_CloseLibrary ( register struct ExecBase *SysBase  __asm("a6"),
                                           register struct Library  *library  __asm("a1"))
 {
     DPRINTF (LOG_DEBUG, "_exec: CloseLibrary() called, library = 0x%08lx\n", library);
 
     if (library)
-    {
-        Forbid();
-
-        struct JumpVec *jv = &(((struct JumpVec *)(library))[-2]);
-        libCloseFn_t closefn = jv->vec;
-
-        /* the last Close of a library with a pending Expunge (LIBF_DELEXP)
-         * returns its segment list (probe exec/disklibs) */
-        BPTR seglist = (BPTR)exec_call_vector((APTR)closefn, library, 0, 0, NULL);
-        if (seglist)
-            UnLoadSeg(seglist);
-
-        Permit();
-    }
+        exec_close (SysBase, library, NULL);
 }
 
 APTR _exec_SetFunction ( register struct ExecBase * SysBase __asm("a6"),
@@ -4062,24 +4067,8 @@ void _exec_RemDevice ( register struct ExecBase * SysBase __asm("a6"),
     if (!___device)
         return;
 
-    /* Call the device's expunge vector (similar to RemLibrary) */
-    Forbid();
-
-    struct JumpVec *jv = &(((struct JumpVec *)(___device))[-3]);
-    libExpungeFn_t expunge_fn = (libExpungeFn_t)jv->vec;
-
-    if (expunge_fn)
-    {
-        DPRINTF (LOG_DEBUG, "_exec: Calling device expunge vector at 0x%08lx\n", (ULONG)expunge_fn);
-        BPTR seglist = (BPTR)exec_call_vector((APTR)expunge_fn, &___device->dd_Library, 0, 0, NULL);
-        DPRINTF (LOG_DEBUG, "_exec: Expunge returned seglist=0x%08lx\n", (ULONG)seglist);
-    }
-    else
-    {
-        LPRINTF (LOG_ERROR, "_exec: RemDevice - device has NULL expunge vector\n");
-    }
-    
-    Permit();
+    /* the same vector, and the same work, as with a library */
+    _exec_RemLibrary (SysBase, &___device->dd_Library);
 
     DPRINTF (LOG_DEBUG, "_exec: RemDevice complete\n");
 }
@@ -4095,77 +4084,70 @@ static const char *exec_file_part (const char *path)
     return part;
 }
 
+static struct Library *exec_find_loaded (struct List *list, const char *name);
+static void exec_load (struct ExecBase *SysBase, struct List *list, const char *name, ULONG version);
+
+/* What AmigaOS 3.1 leaves in the request in each case: probe exec/devlife */
 LONG _exec_OpenDevice ( register struct ExecBase  *SysBase    __asm("a6"),
                                         register CONST_STRPTR      devName    __asm("a0"),
                                         register ULONG             unit       __asm("d0"),
                                         register struct IORequest *ioRequest  __asm("a1"),
                                         register ULONG             flags      __asm("d1"))
 {
+    struct Library *dev = NULL;
+
     DPRINTF (LOG_DEBUG, "_exec: OpenDevice() called, devName=%s, unit=%d\n", devName, unit);
 
     Forbid();
 
-    ioRequest->io_Unit   = NULL;
-    ioRequest->io_Device = (struct Device *)FindName (&SysBase->DeviceList, devName);
-    if (!ioRequest->io_Device && devName)
+    if (devName && *devName)
     {
-        /* "DEVS:timer.device": by its file part, like libraries (probe
-         * exec/devnames) */
-        const char *part = exec_file_part ((const char *)devName);
-
-        if (part != (const char *)devName && *part)
-            ioRequest->io_Device = (struct Device *)FindName (&SysBase->DeviceList, (STRPTR)part);
+        dev = exec_find_loaded (&SysBase->DeviceList, (const char *)devName);
+        if (!dev)
+        {
+            exec_load (SysBase, &SysBase->DeviceList, (const char *)devName, 0);
+            dev = exec_find_loaded (&SysBase->DeviceList, (const char *)devName);
+        }
     }
 
-    if (ioRequest->io_Device)
+    ioRequest->io_Device = (struct Device *)dev;
+    if (dev)
     {
+        ioRequest->io_Unit = NULL;
         ioRequest->io_Error = 0;
 
-        struct JumpVec *jv = &(((struct JumpVec *)(ioRequest->io_Device))[-1]);
-        devOpenFn_t openfn = jv->vec;
-
-        exec_call_vector((APTR)openfn, &ioRequest->io_Device->dd_Library, unit, flags, ioRequest);
+        exec_call_vector((APTR)((struct JumpVec *)dev)[-1].vec, dev, unit, flags, ioRequest);
 
         if (ioRequest->io_Error)
             ioRequest->io_Device = NULL;
     }
     else
-    {
         ioRequest->io_Error = IOERR_OPENFAIL;
-        LPRINTF (LOG_ERROR, "_exec: OpenDevice() couldn't find device '%s'\n", devName);
-    }
 
     Permit();
+
+    if (!dev)
+    {
+        LPRINTF (LOG_ERROR, "_exec: OpenDevice() couldn't find device '%s'\n", STRORNULL(devName));
+        if (devName)
+            emucall1 (EMU_CALL_NO_LIBRARY, (ULONG)devName);
+    }
 
     return (LONG)(BYTE)(ioRequest->io_Error);
 }
 
+/* io_Device and io_Unit are left as the device's Close leaves them: NULL
+ * mostly, -1 with timer, trackdisk and audio.device (probe exec/closedev) */
 void _exec_CloseDevice ( register struct ExecBase  *SysBase   __asm("a6"),
                                          register struct IORequest *ioRequest __asm("a1"))
 {
+    struct Library *dev = (struct Library *)ioRequest->io_Device;
+
     DPRINTF (LOG_DEBUG, "_exec: CloseDevice() called.\n");
 
-    Forbid();
-
     /* tolerate a second CloseDevice() of a request a device set to -1 */
-    if (ioRequest->io_Device && ioRequest->io_Device != (struct Device *)-1)
-    {
-        struct Device *device = ioRequest->io_Device;
-        struct JumpVec *jv = &(((struct JumpVec *)(device))[-2]);
-        devCloseFn_t closefn = jv->vec;
-
-        exec_call_vector((APTR)closefn, &device->dd_Library, 0, 0, ioRequest);
-
-        // FIXME: expunge
-
-        /* Most devices clear io_Device on Close(); some (timer.device,
-         * trackdisk.device, audio.device on AmigaOS 3.1) set it to -1
-         * themselves - keep whatever the device stored. */
-        if (ioRequest->io_Device == device)
-            ioRequest->io_Device = NULL;
-    }
-
-    Permit();
+    if (dev && dev != (struct Library *)-1)
+        exec_close (SysBase, dev, ioRequest);
 }
 
 LONG _exec_DoIO ( register struct ExecBase  *SysBase    __asm("a6"),
@@ -4905,25 +4887,32 @@ void _exec_Vacate ( register struct ExecBase * SysBase __asm("a6"),
     DPRINTF (LOG_DEBUG, "_exec: Vacate complete (released semaphore)\n");
 }
 
+/* A library or device in memory, by its name or the file part of it */
+static struct Library *exec_find_loaded (struct List *list, const char *name)
+{
+    struct Library *lib = (struct Library *) FindName (list, (STRPTR)name);
+
+    if (!lib)
+    {
+        /* a library loaded as "gadgets/colorwheel.gadget" is called
+         * "colorwheel.gadget": AmigaOS 3.1 finds it again by the name's
+         * file part (probes colorwheel/class, exec/devnames) */
+        const char *part = exec_file_part (name);
+
+        if (part != name && *part)
+            lib = (struct Library *) FindName (list, (STRPTR)part);
+    }
+    return lib;
+}
+
 /* Open a library that is in memory; *found: it is there (the version may be
  * too old, or its Open vector may fail).  Called under Forbid(): lookup and
  * Open are one step, as on AmigaOS 3.1 (probe exec/liblife), nobody can
  * expunge the library in between. */
 static struct Library *exec_open_loaded (struct ExecBase *SysBase, const char *name, ULONG version, BOOL *found)
 {
-    struct Library *lib;
+    struct Library *lib = exec_find_loaded (&SysBase->LibList, name);
 
-    lib = (struct Library *) FindName (&SysBase->LibList, (STRPTR)name);
-    if (!lib)
-    {
-        /* a library loaded as "gadgets/colorwheel.gadget" is called
-         * "colorwheel.gadget": AmigaOS 3.1 finds it again by the name's
-         * file part (tests/probes/colorwheel/class.c) */
-        const char *part = exec_file_part (name);
-
-        if (part != name && *part)
-            lib = (struct Library *) FindName (&SysBase->LibList, (STRPTR)part);
-    }
     *found = lib != NULL;
     if (lib)
     {
@@ -4977,7 +4966,7 @@ static BPTR exec_load_file (struct LibLoad *load, const char *prefix, const char
 {
     strcpy (load->path, prefix);
     strcat (load->path, name);
-    DPRINTF (LOG_DEBUG, "_exec: OpenLibrary: trying to load %s\n", load->path);
+    DPRINTF (LOG_DEBUG, "_exec: trying to load %s\n", load->path);
     return LoadSeg ((STRPTR)load->path);
 }
 
@@ -5011,8 +5000,8 @@ static BPTR exec_load_library_file (struct LibLoad *load)
         return segList;
     }
 
-    segList = exec_load_file (load, "LIBS:", name);
-    /* After LIBS: AmigaOS 3.1 tries the plain name, relative to the
+    segList = exec_load_file (load, load->list == &SysBase->DeviceList ? "DEVS:" : "LIBS:", name);
+    /* After LIBS: or DEVS: AmigaOS 3.1 tries the plain name, relative to the
      * opener's current directory (probe exec/libpath; Fish ParM SetMouse,
      * WhatIs For keep their library next to the program) */
     if (!segList)
@@ -5037,7 +5026,7 @@ static void exec_load_library (struct ExecBase *SysBase, struct LibLoad *load)
     BPTR segList;
 
     Forbid();
-    loaded = FindName (&SysBase->LibList, (STRPTR)part) != NULL;
+    loaded = FindName (load->list, (STRPTR)part) != NULL;
     Permit();
     if (loaded)
         return;
@@ -5048,10 +5037,13 @@ static void exec_load_library (struct ExecBase *SysBase, struct LibLoad *load)
 
     /* AmigaOS 3.1 looks at the RomTag before it calls the init routine: a
      * library whose name is not spelled like the one asked for, or that is
-     * too old, is unloaded (probes exec/disklibs, liblife) */
+     * too old, is unloaded (probes exec/disklibs, liblife).  It does not look
+     * at rt_Type: a library asked for as a device goes into LibList, and the
+     * opener gets nothing.  3.1 frees its code even so and crashes when it is
+     * expunged; here it stays (test exec/libload). */
     res = exec_find_romtag (segList);
     if (!res)
-        LPRINTF (LOG_ERROR, "_exec: OpenLibrary: no RomTag found in %s\n", load->path);
+        LPRINTF (LOG_ERROR, "_exec: no RomTag found in %s\n", load->path);
     else if (!res->rt_Name || strcmp (res->rt_Name, part) ||
              (WORD)res->rt_Version < (WORD)load->version)
         res = NULL;
@@ -5068,7 +5060,7 @@ static void exec_load_library (struct ExecBase *SysBase, struct LibLoad *load)
              * something else than the base (probe exec/libinit; Fish
              * mmv8.library returns 1). */
             Forbid();
-            loaded = FindName (&SysBase->LibList, (STRPTR)part) != NULL;
+            loaded = FindName (load->list, (STRPTR)part) != NULL;
             Permit();
             if (!loaded)
                 UnLoadSeg (segList);    /* it could not initialise */
@@ -5114,6 +5106,60 @@ static void exec_ramlib (void)
     }
 }
 
+/* Have a library or device loaded.  Called under Forbid(), which is broken
+ * meanwhile; the caller then looks for it in the list. */
+static void exec_load (struct ExecBase *SysBase, struct List *list, const char *name, ULONG version)
+{
+    struct Task *me = SysBase->ThisTask;
+    struct Process *proc = me->tc_Node.ln_Type == NT_PROCESS ? (struct Process *)me : NULL;
+    BOOL direct = !g_ramlib || proc == g_ramlib;
+    ULONG len = strlen (name) + 1;
+    ULONG size = sizeof (struct LibLoad) + LOAD_PREFIX_MAX + 2 * len;
+    struct LibLoad *load;
+
+    /* an init routine that opens its own library: it is not there yet */
+    if (direct && exec_is_loading (exec_file_part (name), LOAD_RUNNING))
+        return;
+    load = AllocMem (size, MEMF_PUBLIC | MEMF_CLEAR);
+    if (!load)
+        return;
+
+    load->list = list;
+    load->opener = me;
+    load->size = size;
+    load->version = version;
+    load->path = load->name + len;
+    strcpy (load->name, name);
+
+    AddTail (&g_loads, &load->node);
+    if (direct)
+    {
+        /* an init routine opens another library, or there is no ramlib yet */
+        LONG ioErr = proc ? proc->pr_Result2 : 0;
+
+        load->state = LOAD_RUNNING;
+        Permit();
+        exec_load_library (SysBase, load);
+        if (proc)
+            proc->pr_Result2 = ioErr;
+        Forbid();
+    }
+    else
+    {
+        if (proc)
+        {
+            load->currentDir = proc->pr_CurrentDir;
+            load->homeDir = proc->pr_HomeDir;
+            load->windowPtr = proc->pr_WindowPtr;
+        }
+        Signal (&g_ramlib->pr_Task, SIGF_SINGLE);
+        while (load->state != LOAD_DONE)
+            Wait (SIGF_SINGLE);
+        SetSignal (0, SIGF_SINGLE);
+    }
+    exec_free_load (SysBase, load);
+}
+
 struct Library * _exec_OpenLibrary ( register struct ExecBase *SysBase __asm("a6"),
                                                      register CONST_STRPTR     libName  __asm("a1"),
                                                      register ULONG            version  __asm("d0"))
@@ -5135,59 +5181,10 @@ struct Library * _exec_OpenLibrary ( register struct ExecBase *SysBase __asm("a6
 
     if (!found)
     {
-        struct Task *me = SysBase->ThisTask;
-        struct Process *proc = me->tc_Node.ln_Type == NT_PROCESS ? (struct Process *)me : NULL;
-        BOOL direct = !g_ramlib || proc == g_ramlib;
-        ULONG len = strlen ((const char *)libName) + 1;
-        ULONG size = sizeof (struct LibLoad) + LOAD_PREFIX_MAX + 2 * len;
-        struct LibLoad *load = NULL;
-
-        /* an init routine that opens its own library: it is not there yet */
-        if (!direct || !exec_is_loading (exec_file_part ((const char *)libName), LOAD_RUNNING))
-            load = AllocMem (size, MEMF_PUBLIC | MEMF_CLEAR);
-        if (load)
-        {
-            load->opener = me;
-            load->size = size;
-            load->version = version;
-            load->path = load->name + len;
-            strcpy (load->name, (const char *)libName);
-
-            AddTail (&g_loads, &load->node);
-            if (direct)
-            {
-                /* an init routine opens another library, or there is no
-                 * ramlib yet */
-                LONG ioErr = proc ? proc->pr_Result2 : 0;
-
-                load->state = LOAD_RUNNING;
-                Permit();
-                exec_load_library (SysBase, load);
-                if (proc)
-                    proc->pr_Result2 = ioErr;
-                Forbid();
-            }
-            else
-            {
-                if (proc)
-                {
-                    load->currentDir = proc->pr_CurrentDir;
-                    load->homeDir = proc->pr_HomeDir;
-                    load->windowPtr = proc->pr_WindowPtr;
-                }
-                Signal (&g_ramlib->pr_Task, SIGF_SINGLE);
-                while (load->state != LOAD_DONE)
-                    Wait (SIGF_SINGLE);
-                SetSignal (0, SIGF_SINGLE);
-            }
-            exec_free_load (SysBase, load);
-            lib = exec_open_loaded (SysBase, (const char *)libName, version, &found);
-        }
-
+        exec_load (SysBase, &SysBase->LibList, (const char *)libName, version);
+        lib = exec_open_loaded (SysBase, (const char *)libName, version, &found);
         if (!lib)
-        {
             LPRINTF (LOG_ERROR, "_exec: OpenLibrary: *** ERROR: requested library %s was not found.\n", libName);
-        }
     }
     Permit();
 
@@ -7072,18 +7069,13 @@ void coldstart (void)
     g_ResidentModules[17] = __lxa_input_ROMTag;
     g_ResidentModules[18] = __lxa_console_ROMTag;
     g_ResidentModules[19] = __lxa_timer_ROMTag;
-    g_ResidentModules[20] = __lxa_clipboard_ROMTag;
-    g_ResidentModules[21] = __lxa_audio_ROMTag;
-    g_ResidentModules[22] = __lxa_gameport_ROMTag;
-    g_ResidentModules[23] = __lxa_keyboard_ROMTag;
-    g_ResidentModules[24] = __lxa_narrator_ROMTag;
-    g_ResidentModules[25] = __lxa_parallel_ROMTag;
-    g_ResidentModules[26] = __lxa_printer_ROMTag;
-    g_ResidentModules[27] = __lxa_ramdrive_ROMTag;
-    g_ResidentModules[28] = __lxa_scsi_ROMTag;
-    g_ResidentModules[29] = __lxa_serial_ROMTag;
-    g_ResidentModules[30] = __lxa_trackdisk_ROMTag;
-    g_ResidentModules[31] = NULL;
+    g_ResidentModules[20] = __lxa_audio_ROMTag;
+    g_ResidentModules[21] = __lxa_gameport_ROMTag;
+    g_ResidentModules[22] = __lxa_keyboard_ROMTag;
+    g_ResidentModules[23] = __lxa_ramdrive_ROMTag;
+    g_ResidentModules[24] = __lxa_scsi_ROMTag;
+    g_ResidentModules[25] = __lxa_trackdisk_ROMTag;
+    g_ResidentModules[26] = NULL;
 
     SysBase->ResModules = g_ResidentModules;
     NEWLIST (&g_loads);
@@ -7313,16 +7305,11 @@ void coldstart (void)
     DeviceInputBase     = (struct Library *) registerBuiltInDev (sizeof (*DeviceInputBase)    , __lxa_input_ROMTag    );
     DeviceConsoleBase   = (struct Library *) registerBuiltInDev (sizeof (*DeviceConsoleBase)  , __lxa_console_ROMTag  );
     DeviceTimerBase     = (struct Library *) registerBuiltInDev (sizeof (*DeviceTimerBase)    , __lxa_timer_ROMTag    );
-    DeviceClipboardBase = (struct Library *) registerBuiltInDev (sizeof (*DeviceClipboardBase), __lxa_clipboard_ROMTag);
     DeviceAudioBase     = (struct Library *) registerBuiltInDev (sizeof (*DeviceAudioBase)    , __lxa_audio_ROMTag    );
     DeviceGameportBase  = (struct Library *) registerBuiltInDev (sizeof (*DeviceGameportBase) , __lxa_gameport_ROMTag );
     DeviceKeyboardBase  = (struct Library *) registerBuiltInDev (sizeof (*DeviceKeyboardBase) , __lxa_keyboard_ROMTag );
-    DeviceNarratorBase  = (struct Library *) registerBuiltInDev (sizeof (*DeviceNarratorBase) , __lxa_narrator_ROMTag );
-    DeviceParallelBase  = (struct Library *) registerBuiltInDev (sizeof (*DeviceParallelBase) , __lxa_parallel_ROMTag );
-    DevicePrinterBase   = (struct Library *) registerBuiltInDev (sizeof (*DevicePrinterBase)  , __lxa_printer_ROMTag  );
     DeviceRamdriveBase  = (struct Library *) registerBuiltInDev (sizeof (*DeviceRamdriveBase) , __lxa_ramdrive_ROMTag );
     DeviceScsiBase      = (struct Library *) registerBuiltInDev (sizeof (*DeviceScsiBase)     , __lxa_scsi_ROMTag     );
-    DeviceSerialBase    = (struct Library *) registerBuiltInDev (sizeof (*DeviceSerialBase)   , __lxa_serial_ROMTag   );
     DeviceTrackdiskBase = (struct Library *) registerBuiltInDev (sizeof (*DeviceTrackdiskBase), __lxa_trackdisk_ROMTag);
 
     DPRINTF (LOG_DEBUG, "coldstart: done registering built-in devices\n");

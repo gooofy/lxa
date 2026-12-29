@@ -430,7 +430,8 @@ static BPTR __g_lxa_gameport_Expunge ( register struct Library   *dev   __asm("a
      * stays in the DeviceList (input.device always has the mouse port
      * open, so the ROM device is never unloaded) - verified, Phase 220. */
     DPRINTF(LOG_DEBUG, "_gameport: Expunge() called\n");
-    dev->lib_Flags |= LIBF_DELEXP;
+    if (dev->lib_OpenCnt)
+        dev->lib_Flags |= LIBF_DELEXP;
     return 0;
 }
 

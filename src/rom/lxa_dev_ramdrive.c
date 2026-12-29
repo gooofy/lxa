@@ -214,21 +214,6 @@ static struct RamdriveUnit *ramdrive_create_unit(ULONG unit_number)
     return unit;
 }
 
-static void ramdrive_free_unit(struct RamdriveUnit *unit)
-{
-    if (!unit)
-    {
-        return;
-    }
-
-    if (unit->ru_Data)
-    {
-        FreeMem(unit->ru_Data, unit->ru_Size);
-    }
-
-    FreeMem(unit, sizeof(*unit));
-}
-
 static LONG ramdrive_transfer(struct IORequest *ioreq,
                               struct RamdriveUnit *unit,
                               BOOL write)
@@ -276,37 +261,6 @@ static LONG ramdrive_transfer(struct IORequest *ioreq,
 
     io->io_Actual = length;
     return 0;
-}
-
-static BPTR ramdrive_expunge_if_possible(struct RamdriveBase *ramdrivebase)
-{
-    ULONG unit;
-
-    if (FindName(&SysBase->DeviceList,
-                 (CONST_STRPTR)ramdrivebase->rb_Device.dd_Library.lib_Node.ln_Name) ==
-        &ramdrivebase->rb_Device.dd_Library.lib_Node)
-    {
-        Remove(&ramdrivebase->rb_Device.dd_Library.lib_Node);
-        DPRINTF(LOG_DEBUG, "_ramdrive: Expunge() removed device from DeviceList\n");
-    }
-
-    if (ramdrivebase->rb_Device.dd_Library.lib_OpenCnt != 0)
-    {
-        ramdrivebase->rb_Device.dd_Library.lib_Flags |= LIBF_DELEXP;
-        DPRINTF(LOG_DEBUG, "_ramdrive: Expunge() deferred, open count=%u\n",
-                (unsigned int)ramdrivebase->rb_Device.dd_Library.lib_OpenCnt);
-        return 0;
-    }
-
-    ramdrivebase->rb_Device.dd_Library.lib_Flags &= (UBYTE)~LIBF_DELEXP;
-
-    for (unit = 0; unit < RAMDRIVE_UNIT_COUNT; unit++)
-    {
-        ramdrive_free_unit(ramdrivebase->rb_Units[unit]);
-        ramdrivebase->rb_Units[unit] = NULL;
-    }
-
-    return ramdrivebase->rb_SegList;
 }
 
 static STRPTR ramdrive_kill_unit(struct RamdriveBase *ramdrivebase, ULONG unit_number)
@@ -359,7 +313,7 @@ static void __g_lxa_ramdrive_Open(register struct Library *dev __asm("a6"),
     ioreq->io_Device = NULL;
     ioreq->io_Unit = NULL;
 
-    if ((dev->lib_Flags & LIBF_DELEXP) != 0 || unit >= RAMDRIVE_UNIT_COUNT)
+    if (unit >= RAMDRIVE_UNIT_COUNT)
     {
         ioreq->io_Error = IOERR_OPENFAIL;
         return;
@@ -382,7 +336,6 @@ static void __g_lxa_ramdrive_Open(register struct Library *dev __asm("a6"),
 
     ramunit->ru_Unit.unit_OpenCnt++;
     dev->lib_OpenCnt++;
-    dev->lib_Flags &= (UBYTE)~LIBF_DELEXP;
 
     ioreq->io_Device = (struct Device *)ramdrivebase;
     ioreq->io_Unit = (struct Unit *)ramunit;
@@ -407,18 +360,13 @@ static BPTR __g_lxa_ramdrive_Close(register struct Library *dev __asm("a6"),
     ioreq->io_Device = NULL;
     ioreq->io_Unit = NULL;
 
-    if (ramdrivebase->rb_Device.dd_Library.lib_OpenCnt == 0 &&
-        (ramdrivebase->rb_Device.dd_Library.lib_Flags & LIBF_DELEXP) != 0)
-    {
-        return ramdrive_expunge_if_possible(ramdrivebase);
-    }
-
     return 0;
 }
 
 static BPTR __g_lxa_ramdrive_Expunge(register struct Library *dev __asm("a6"))
 {
-    return ramdrive_expunge_if_possible((struct RamdriveBase *)dev);
+    (void)dev;
+    return 0;           /* it is in the ROM and stays (probe exec/romdevs) */
 }
 
 static BPTR __g_lxa_ramdrive_BeginIO(register struct Library *dev __asm("a6"),

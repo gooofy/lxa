@@ -192,6 +192,7 @@ class Lxa:
         target = os.path.join(self.build, "target")
         sysbuild = os.path.join(target, "sys")
         disklibs = os.path.join(sysbuild, "Libs")   # lxa's disk libraries
+        diskdevs = os.path.join(sysbuild, "Devs")   # and devices
         samples = os.path.join(built, "Samples")
         os.makedirs(root)
         os.makedirs(samples)
@@ -203,7 +204,8 @@ class Lxa:
         source = os.path.join(target, "samples", "Samples")
         if os.path.isdir(source):
             copy_samples(source, samples)
-        copies = {"S": [os.path.join(system, "S")], "Fonts": [os.path.join(system, "Fonts")]}
+        copies = {"S": [os.path.join(system, "S")], "Fonts": [os.path.join(system, "Fonts")],
+                  "Devs": [diskdevs]}
         for name in ("C", "System", "Rexxc"):
             copies[name] = [os.path.join(sysbuild, name)]
         links = {"Tests": os.path.join(samples, "Tests")}

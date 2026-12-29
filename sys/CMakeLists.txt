@@ -48,8 +48,9 @@ set(LIBS_OUTPUTS)
 # on 3.1 (small data model; probe iffparse/hooka4): its code never uses A4.
 # CPU020: compiled for the 68020 as the ROM is, for a library that calculates much
 # (32-bit multiplications and divisions without a subroutine).
+# DEVICE: a device, for DEVS: (Task S19).
 function(add_disk_library target output_name)
-    set(options KEEPS_A4 CPU020)
+    set(options KEEPS_A4 CPU020 DEVICE)
     set(oneValueArgs)
     set(multiValueArgs SOURCES HEADERS)
     cmake_parse_arguments(DISKLIB "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
@@ -66,23 +67,27 @@ function(add_disk_library target output_name)
         list(APPEND DISKLIB_CFLAGS -march=68020 -mcpu=68020)
     endif()
 
-    set(output "${CMAKE_CURRENT_BINARY_DIR}/Libs/${output_name}")
+    set(drawer Libs)
+    if(DISKLIB_DEVICE)
+        set(drawer Devs)
+    endif()
+    set(output "${CMAKE_CURRENT_BINARY_DIR}/${drawer}/${output_name}")
     # output_name may contain a subdirectory (gadgets/colorwheel.gadget)
     get_filename_component(output_subdir ${output_name} DIRECTORY)
-    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/Libs/${output_subdir}")
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/${drawer}/${output_subdir}")
     list(APPEND DISKLIB_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/Libs/disklib_support.c)
 
     add_custom_command(
         OUTPUT ${output}
         COMMAND ${M68K_GCC_BIN} ${LIBS_CFLAGS} ${DISKLIB_CFLAGS} ${LIBS_LDFLAGS} -o ${output} ${DISKLIB_SOURCES}
         DEPENDS ${DISKLIB_SOURCES} ${DISKLIB_HEADERS} ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/util.h
-        COMMENT "Building LIBS:${output_name}"
+        COMMENT "Building ${drawer}/${output_name}"
     )
 
     set(LIBS_OUTPUTS ${LIBS_OUTPUTS} ${output} PARENT_SCOPE)
 
     install(FILES ${output}
-        DESTINATION share/lxa/System/Libs/${output_subdir}
+        DESTINATION share/lxa/System/${drawer}/${output_subdir}
         PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
     )
 endfunction()
@@ -206,6 +211,15 @@ add_disk_library(tapedeck_disklib gadgets/tapedeck.gadget
     HEADERS
         ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/gadgets/classlib.h
 )
+
+# Devices that AmigaOS 3.1 has in DEVS:, not in its ROM; narrator.device was
+# there until 2.0
+foreach(device clipboard narrator parallel printer serial)
+    add_disk_library(${device}_diskdev ${device}.device DEVICE
+        SOURCES
+            ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/lxa_dev_${device}.c
+    )
+endforeach()
 
 # === SYS:C Commands ===
 set(C_COMMANDS

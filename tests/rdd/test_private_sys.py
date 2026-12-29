@@ -75,7 +75,7 @@ class PrivateSys(unittest.TestCase):
     def test_no_session_without_a_part_of_the_system(self):
         """Libraries and commands do not change under a test: one that cannot
         be copied must stop the session, not make lxa look incomplete."""
-        for shut in ("target/sys/Libs/asl.library", "target/sys/Rexxc", "target/sys/C/List", "System/S", "System/Fonts"):
+        for shut in ("target/sys/Libs/asl.library", "target/sys/Devs/serial.device", "target/sys/Rexxc", "target/sys/C/List", "System/S", "System/Fonts"):
             with self.subTest(shut), tempfile.TemporaryDirectory() as d:
                 target = os.path.join(d, "target")
                 shutil.copytree(os.path.join(BUILD, "target", "sys"), os.path.join(target, "sys"),

@@ -1,5 +1,5 @@
 /*
- * Test for scsi.device opens, SCSI-direct commands, and expunge behavior.
+ * Test for scsi.device opens, SCSI-direct commands, and RemDevice().
  */
 
 #include <string.h>
@@ -323,36 +323,30 @@ int main(void)
     else
         test_fail_msg("scsi.device is present in DeviceList before expunge");
 
+    /* it is in lxa's ROM, and the disks with it */
     RemDevice(device);
-    if ((device->dd_Library.lib_Flags & LIBF_DELEXP) != 0 &&
-        FindName(&SysBase->DeviceList, (CONST_STRPTR)"scsi.device") == NULL)
-        test_ok("Expunge unlinks device and defers while opens remain");
+    if ((device->dd_Library.lib_Flags & LIBF_DELEXP) == 0 &&
+        FindName(&SysBase->DeviceList, (CONST_STRPTR)"scsi.device") == &device->dd_Library.lib_Node)
+        test_ok("RemDevice leaves the device");
     else
-        test_fail_msg("Expunge unlinks device and defers while opens remain");
+        test_fail_msg("RemDevice leaves the device");
 
     error = OpenDevice((STRPTR)"scsi.device", 0, (struct IORequest *)reopen, 0);
-    if (error == IOERR_OPENFAIL)
-        test_ok("Deferred expunge blocks new opens");
-    else
+    if (error == 0)
     {
-        test_fail_msg("Deferred expunge blocks new opens");
-        if (error == 0)
-            CloseDevice((struct IORequest *)reopen);
+        test_ok("It opens after RemDevice");
+        CloseDevice((struct IORequest *)reopen);
     }
+    else
+        test_fail_msg("It opens after RemDevice");
 
     CloseDevice((struct IORequest *)req2);
-    if (device->dd_Library.lib_OpenCnt == 1 && (device->dd_Library.lib_Flags & LIBF_DELEXP) != 0)
-        test_ok("CloseDevice keeps deferred expunge pending");
-    else
-        test_fail_msg("CloseDevice keeps deferred expunge pending");
-
     CloseDevice((struct IORequest *)req);
-    if (FindName(&SysBase->DeviceList, (CONST_STRPTR)"scsi.device") == NULL &&
-        device->dd_Library.lib_OpenCnt == 0 &&
-        (device->dd_Library.lib_Flags & LIBF_DELEXP) == 0)
-        test_ok("Final close completes deferred expunge");
+    if (FindName(&SysBase->DeviceList, (CONST_STRPTR)"scsi.device") == &device->dd_Library.lib_Node &&
+        device->dd_Library.lib_OpenCnt == 0)
+        test_ok("It stays after the last close");
     else
-        test_fail_msg("Final close completes deferred expunge");
+        test_fail_msg("It stays after the last close");
 
     DeleteIORequest((struct IORequest *)reopen);
     DeleteIORequest((struct IORequest *)req2);
