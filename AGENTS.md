@@ -143,6 +143,12 @@ makes it likely; the compiler may print an `(insn ...)` dump then.
 - **Detection**: ctest `sp_check` (`tools/sp_check.py`) looks at every disk
   library and the ROM.
 
+**An address register that is never loaded**: in `rtgl_render_rp()` (`lxa_rtglib.c`)
+GCC used `a1` for the friend bitmap without loading it, after a field was added to
+the copied structure. Probes `rtg/p96screen` and `rtg/rtglayers` failed.
+
+- **Fix**: move the copy into a `noinline` function (`copy_friend()`).
+
 **`a2` register clobber in complex functions**: GCC's m68k register allocator
 sometimes clobbers `a2` across function calls in layer-creation code. The
 symptom is a corrupted pointer after a `JSR` to another ROM function.
