@@ -1,7 +1,8 @@
 /*
  * Probe (Task S19): the devices in 3.1's ROM when an allocation fails, and
- * RemDevice() of them: they stay and can be opened.  (Whether the system
- * has them open differs, so that is not shown.)
+ * RemDevice() of them, closed or open: they stay and can be opened.  (Whether the
+ * system has them open differs, so that is not shown.)  Not here: scsi.device,
+ * which the reference has only with a drive.
  */
 #include <exec/types.h>
 #include <exec/execbase.h>
@@ -61,6 +62,41 @@ static void open_all(void)
     DeleteMsgPort(port);
 }
 
+static const char *delexp(struct Library *l)
+{
+    return l && (l->lib_Flags & LIBF_DELEXP) ? "yes\n" : "no\n";
+}
+
+/* what RemDevice() does to a device that this program has open */
+static void remove_open(void)
+{
+    struct MsgPort *port = CreateMsgPort();
+    int i;
+
+    P_SECTION("RemDevice() when open, LIBF_DELEXP");
+    for (i = 0; i < N; i++) {
+        struct IORequest *io = CreateIORequest(port, 256);
+        struct Library *l;
+
+        if (OpenDevice((STRPTR)devs[i].name, devs[i].unit, io, 0) == 0) {
+            l = (struct Library *)io->io_Device;
+            probe_s(devs[i].name);
+            probe_s(": before ");
+            probe_s(delexp(l));
+            RemDevice(io->io_Device);
+            probe_s(devs[i].name);
+            probe_s(": after it ");
+            probe_s(delexp(l));
+            CloseDevice(io);
+            probe_s(devs[i].name);
+            probe_s(find(devs[i].name) == l ? ": closed, in memory, " : ": closed, gone, ");
+            probe_s(delexp(find(devs[i].name)));
+        }
+        DeleteIORequest(io);
+    }
+    DeleteMsgPort(port);
+}
+
 int main(void)
 {
     APTR p;
@@ -85,5 +121,7 @@ int main(void)
     show("after RemDevice()");
     open_all();
     show("at last");
+    remove_open();
+    open_all();
     return 0;
 }

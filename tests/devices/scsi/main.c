@@ -323,7 +323,8 @@ int main(void)
     else
         test_fail_msg("scsi.device is present in DeviceList before expunge");
 
-    /* it is in lxa's ROM, and the disks with it */
+    /* it is in lxa's ROM, and the disks with it; the reference has none, so it
+     * does what trackdisk.device does (probe exec/romdevs) */
     RemDevice(device);
     if ((device->dd_Library.lib_Flags & LIBF_DELEXP) == 0 &&
         FindName(&SysBase->DeviceList, (CONST_STRPTR)"scsi.device") == &device->dd_Library.lib_Node)

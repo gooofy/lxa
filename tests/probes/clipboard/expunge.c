@@ -5,9 +5,8 @@
  * The clip IDs start at 1 again, a clip that was not ended can be read, and
  * change hooks are forgotten.
  *
- * On AmigaOS 3.1 they are the files CLIPS:0 .. of the size of the clip, and the
- * device is expunged.  lxa's device keeps the clips, and so itself, in memory:
- * that is not shown here (measured with an earlier version of this probe).
+ * lxa's device keeps the clips, and so itself, in memory.  Where 3.1 keeps them,
+ * and whether its device goes, is not shown here.
  */
 #include <exec/types.h>
 #include <exec/execbase.h>

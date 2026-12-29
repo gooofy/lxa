@@ -5272,7 +5272,8 @@ static int test_scsi_phase97_stub_closed(void)
         goto cleanup;
     }
 
-    /* lxa has it in the ROM, and the disks with it */
+    /* lxa has it in the ROM, and the disks with it; the reference has none, so it
+     * does what trackdisk.device does (probe exec/romdevs) */
     RemDevice(device);
     if ((device->dd_Library.lib_Flags & LIBF_DELEXP) == 0 &&
         FindName(&SysBase->DeviceList, (CONST_STRPTR)"scsi.device") == &device->dd_Library.lib_Node)

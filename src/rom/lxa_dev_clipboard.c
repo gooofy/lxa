@@ -636,9 +636,9 @@ static void clipboard_run_held(struct ClipboardUnit *clip_unit)
 }
 
 /*
- * The device is to go, and nobody has it open.  AmigaOS 3.1 has each clip in the
- * file CLIPS:<unit>, also one that was begun and not ended, and finds it there
- * when it is loaded again; all else starts anew (probe clipboard/expunge).
+ * The device is to go, and nobody has it open.  On AmigaOS 3.1 each clip is
+ * there when it is loaded again, also one that was begun and not ended; all
+ * else starts anew (probe clipboard/expunge).
  * Here a clip is in the device's memory, so the device forgets all but the
  * clips.  TRUE: nothing is left that needs it.
  */

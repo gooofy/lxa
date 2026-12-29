@@ -54,3 +54,30 @@ keyboard.device: in memory
 ramdrive.device: in memory
 timer.device: in memory
 trackdisk.device: in memory
+-- RemDevice() when open, LIBF_DELEXP
+console.device: before no
+console.device: after it no
+console.device: closed, in memory, no
+gameport.device: before no
+gameport.device: after it yes
+gameport.device: closed, in memory, yes
+input.device: before no
+input.device: after it yes
+input.device: closed, in memory, yes
+keyboard.device: before no
+keyboard.device: after it yes
+keyboard.device: closed, in memory, yes
+timer.device: before no
+timer.device: after it no
+timer.device: closed, in memory, no
+trackdisk.device: before no
+trackdisk.device: after it no
+trackdisk.device: closed, in memory, no
+-- OpenDevice
+console.device = 0
+gameport.device = 0
+input.device = 0
+keyboard.device = 0
+ramdrive.device = -1
+timer.device = 0
+trackdisk.device = 0

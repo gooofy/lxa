@@ -749,7 +749,8 @@ static BPTR __g_lxa_scsi_Close(register struct Library *dev __asm("a6"),
 static BPTR __g_lxa_scsi_Expunge(register struct Library *dev __asm("a6"))
 {
     (void)dev;
-    return 0;           /* it is in the ROM and stays (probe exec/romdevs) */
+    return 0;           /* it is in the ROM and stays, as trackdisk.device does (probe
+                         * exec/romdevs; the reference has no scsi.device to ask) */
 }
 
 static BPTR __g_lxa_scsi_BeginIO(register struct Library *dev __asm("a6"),

@@ -520,7 +520,9 @@ static BPTR __g_lxa_input_Close(register struct Library *dev __asm("a6"),
 
 static BPTR __g_lxa_input_Expunge(register struct Library *dev __asm("a6"))
 {
-    (void)dev;
+    /* it is in the ROM and stays, marked when it was open (probe exec/romdevs) */
+    if (dev->lib_OpenCnt)
+        dev->lib_Flags |= LIBF_DELEXP;
     return 0;
 }
 
