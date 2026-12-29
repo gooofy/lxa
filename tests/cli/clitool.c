@@ -684,6 +684,20 @@ int main(int argc, char **argv)
         CloseLibrary((struct Library *)IntuitionBase);
         return 0;
     }
+    if (!strcmp(deed, "screen"))                /* one of its own, up to Ctrl-C */
+    {
+        struct Screen *s;
+
+        IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 37);
+        s = OpenScreenTags(NULL, SA_Depth, 2, SA_Title, (ULONG)"screen", TAG_DONE);
+        if (!s)
+            return 20;
+        PutStr((STRPTR)"ready\n");
+        Wait(SIGBREAKF_CTRL_C);
+        CloseScreen(s);
+        CloseLibrary((struct Library *)IntuitionBase);
+        return 0;
+    }
     if (!strcmp(deed, "moving2") || !strcmp(deed, "polling2"))
                                                 /* "ready"; in each frame another picture in two
                                                  * windows, up to Ctrl-C; a line for each 50.

@@ -3,6 +3,8 @@ compositor or the X server is busy: here it is stopped (SIGSTOP) or a long way
 off, so nothing depends on how fast the machine is.  The real lxa on private
 displays, as in test_clipboard."""
 
+import ctypes
+import ctypes.util
 import os
 import pty
 import queue
@@ -120,6 +122,53 @@ class XwaylandTest(X11Test, clip.NiriBase):
     driver = "x11"
     stopped = "Xwayland"
 
+
+class XEvent(ctypes.Union):
+    """of CreateNotify, DestroyNotify and MapNotify what all three have"""
+
+    class Window(ctypes.Structure):
+        _fields_ = [("type", ctypes.c_int), ("serial", ctypes.c_ulong), ("sent", ctypes.c_int),
+                    ("display", ctypes.c_void_p), ("parent", ctypes.c_ulong), ("window", ctypes.c_ulong)]
+    _fields_ = [("window", Window), ("room", ctypes.c_long * 24)]
+
+
+@unittest.skipUnless(READY, "lxa is not built")
+@unittest.skipUnless(shutil.which("Xvfb") and ctypes.util.find_library("X11"), "needs Xvfb and libX11")
+class NewWindowTest(clip.Base):
+    """SDL makes a window a second time for a renderer that uses OpenGL.  The
+    first one must never be seen: it flickers, and who has found it by its title
+    has a window that is gone."""
+
+    start, lines_to = Stopped.start, Stopped.lines_to
+
+    def shown_once(self, *options, deed):
+        x = ctypes.CDLL(ctypes.util.find_library("X11"))
+        x.XOpenDisplay.restype = ctypes.c_void_p
+        x.XDefaultRootWindow.restype = ctypes.c_ulong
+        display = ctypes.c_void_p(x.XOpenDisplay(self.display.encode()))
+        self.assertTrue(display)
+        self.addCleanup(x.XCloseDisplay, display)
+        x.XSelectInput(display, ctypes.c_ulong(x.XDefaultRootWindow(display)), ctypes.c_long(1 << 19))    # SubstructureNotify
+        x.XSync(display, 0)
+        self.start(*options, deed=deed)
+        x.XSync(display, 0)
+        shown, event = [], XEvent()
+        while x.XPending(display):
+            x.XNextEvent(display, ctypes.byref(event))
+            if event.window.type == 19:             # MapNotify
+                shown.append(event.window.window)
+            elif event.window.type == 17:           # DestroyNotify
+                self.assertNotIn(event.window.window, shown, "a window was shown and went away")
+        self.assertEqual(len(shown), 1)
+
+    def test_window(self):
+        self.shown_once("--rootless", deed="moving")
+
+    def test_own_screen(self):
+        self.shown_once("--rootless", deed="screen")
+
+    def test_one_window_for_all(self):
+        self.shown_once("--screen", deed="moving")
 
 
 class Detour(threading.Thread):

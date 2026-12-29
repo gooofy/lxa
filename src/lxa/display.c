@@ -615,6 +615,20 @@ static uint32_t display_renderer_flags(void)
      * especially in rootless mode where both screen and window presents can stack. */
     return SDL_RENDERER_ACCELERATED;
 }
+
+/* The renderer for a new window, which is hidden up to now: SDL destroys the
+ * window and makes another one when the renderer draws with OpenGL, and the
+ * user must not see (nor a program on the host find) the one that goes. */
+static SDL_Renderer *renderer_for_new_window(SDL_Window *window)
+{
+    SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, display_renderer_flags());
+
+    if (!renderer)
+        renderer = SDL_CreateRenderer(window, -1, 0);       /* the software renderer */
+    if (renderer)
+        SDL_ShowWindow(window);
+    return renderer;
+}
 #endif
 
 static void display_window_sync_from_screen(display_window_t *window)
@@ -869,11 +883,9 @@ static bool view_open(const char *title)
         return false;
     view_start_size(&w, &h);
     g_view.window = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h,
-                                     SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+                                     SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
     if (g_view.window)
-        g_view.renderer = SDL_CreateRenderer(g_view.window, -1, display_renderer_flags());
-    if (g_view.window && !g_view.renderer)
-        g_view.renderer = SDL_CreateRenderer(g_view.window, -1, 0);
+        g_view.renderer = renderer_for_new_window(g_view.window);
     if (!g_view.renderer)
     {
         LPRINTF(LOG_ERROR, "display: no host window for the screen: %s\n", SDL_GetError());
@@ -1284,7 +1296,7 @@ display_t *display_open_ex(int width, int height, int depth,
             SDL_WINDOWPOS_CENTERED,
             SDL_WINDOWPOS_CENTERED,
             width, height,
-            SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE
+            SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE
         );
 
         if (!display->window)
@@ -1296,17 +1308,7 @@ display_t *display_open_ex(int width, int height, int depth,
             return NULL;
         }
 
-        display->renderer = SDL_CreateRenderer(
-            display->window, -1,
-            display_renderer_flags()
-        );
-
-        if (!display->renderer)
-        {
-            /* Fall back to software renderer */
-            display->renderer = SDL_CreateRenderer(display->window, -1, 0);
-        }
-
+        display->renderer = renderer_for_new_window(display->window);
         if (!display->renderer)
         {
             LPRINTF(LOG_ERROR, "display: SDL_CreateRenderer failed: %s\n",
@@ -2748,7 +2750,7 @@ display_window_t *display_window_open_ex(display_t *screen, int x, int y,
             (win->host_x >= 0) ? win->host_x : SDL_WINDOWPOS_CENTERED,
             (win->host_y >= 0) ? win->host_y : SDL_WINDOWPOS_CENTERED,
             win->width, win->height,
-            SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE
+            SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE
         );
 
         if (!win->window)
@@ -2762,17 +2764,7 @@ display_window_t *display_window_open_ex(display_t *screen, int x, int y,
 
         win->sdl_window_id = SDL_GetWindowID(win->window);
 
-        win->renderer = SDL_CreateRenderer(
-            win->window, -1,
-            display_renderer_flags()
-        );
-
-        if (!win->renderer)
-        {
-            /* Fall back to software renderer */
-            win->renderer = SDL_CreateRenderer(win->window, -1, 0);
-        }
-
+        win->renderer = renderer_for_new_window(win->window);
         if (!win->renderer)
         {
             LPRINTF(LOG_ERROR, "display: SDL_CreateRenderer failed: %s\n",
