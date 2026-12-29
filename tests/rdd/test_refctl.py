@@ -6,6 +6,7 @@ import importlib.util
 import io
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -53,6 +54,19 @@ class Boot(unittest.TestCase):
 
     def test_short_timeout_is_one_try(self):
         self.assertEqual(self.boot([False], timeout=25), (1, [25], []))
+
+    def test_no_kickstart_no_machine(self):
+        # FS-UAE would start with a ROM of its own, and all that is captured is wrong
+        with tempfile.TemporaryDirectory() as d:
+            env = dict(os.environ, HOME=d, LXA_REFSYS_DIR=d)
+            for name in ("LXA_REF_OS_DIR", "LXA_REF_KICKSTART"):
+                env.pop(name, None)
+            os.mkdir(os.path.join(d, "SYS-aga"))
+            r = subprocess.run([os.path.join(ROOT, "tools", "refsys", "refctl"), "boot", "--id", "7", "--timeout", "2"],
+                               env=env, capture_output=True, text=True, timeout=60)
+            self.assertEqual(r.returncode, 1)
+            self.assertRegex(r.stderr, "^refctl: no Kickstart at .*LXA_REF_OS_DIR")
+            self.assertEqual(os.listdir(d), ["SYS-aga"])        # nothing was started
 
     def test_the_log_of_the_hung_machine_is_kept(self):
         refctl = load_refctl()

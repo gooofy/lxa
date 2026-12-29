@@ -184,6 +184,9 @@ def keep_logs(n):
 def start_machine(a, timeout, restarts=0):
     """Start the instance -> True when it has reported ready within `timeout`
     seconds.  `restarts` goes into its state, for the callers of refctl."""
+    if not os.path.isfile(KICKSTART):
+        # FS-UAE would silently start with its built-in replacement
+        sys.exit("refctl: no Kickstart at %s: set LXA_REF_OS_DIR (its directory) or LXA_REF_KICKSTART" % KICKSTART)
     n = a.id
     sysdir = os.path.join(REFSYS, "SYS-%s" % a.profile)
     if not os.path.isdir(sysdir):

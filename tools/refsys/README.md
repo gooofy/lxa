@@ -88,7 +88,8 @@ the Clock scenario end to end; it is skipped without the user's media.
 ## Media (user-supplied, never committed)
 
 - Kickstart 3.1 r40.70 (A4000) and the six Workbench 3.1 (40.42) ADFs in
-  `~/media/sys/amiga/os/3.1/` (`LXA_REF_OS_DIR`, `LXA_REF_KICKSTART`).
+  `~/media/sys/amiga/os/3.1/` (`LXA_REF_OS_DIR`, `LXA_REF_KICKSTART`; set one
+  with another HOME: `refctl boot` refuses to start without the Kickstart).
 - Picasso96 2.x for the `rtg` profile.
 
 These are used only to *run* the reference. Clean-room rule: never consult
