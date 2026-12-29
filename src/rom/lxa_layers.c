@@ -94,6 +94,8 @@ struct LayerVisSnap
     struct Layer    *layer;
     struct Region   *vis;       /* visible area before, screen coordinates */
     struct Rectangle bounds;    /* bounds before */
+    BOOL             joined;    /* the layer's clipped away part is in its ClipRects, */
+    struct ClipRect *inside;    /* behind this one: see JoinClipped() */
 };
 static struct LayerVisSnap *LayerVisSnapTake(struct Layer_Info *li, struct Layer *only, WORD *count);
 static void LayerVisSnapDamage(struct Layer_Info *li, struct LayerVisSnap *s, WORD n);
@@ -268,6 +270,43 @@ static void FinishArrangement(struct Layer_Info *li, struct Layer *gone)
 static struct ClipRect *LayerAllClipRects(const struct Layer *l)
 {
     return (l->Flags & LAYERUPDATING) && l->Undamaged ? l->Undamaged : l->ClipRect;
+}
+
+/*
+ * With a clip region the ClipRects are what lies inside of it, covered or not,
+ * and l->clipped is the rest, each with a backing store of its own (AmigaOS 3.1,
+ * probe layers/clipcovered).  Contents and damage are those of the whole layer:
+ * whoever changes the arrangement joins the two lists first, and separates them
+ * at the ClipRect returned, NULL when nothing is inside.
+ */
+static struct ClipRect *JoinClipped(struct Layer *l)
+{
+    struct ClipRect **head = (l->Flags & LAYERUPDATING) && l->Undamaged ? &l->Undamaged : &l->ClipRect;
+    struct ClipRect *last = *head;
+
+    while (last && last->Next)
+        last = last->Next;
+    if (last)
+        last->Next = l->clipped;
+    else
+        *head = l->clipped;
+    l->clipped = NULL;
+    return last;
+}
+
+/* after RebuildClipRects() only: not during an update */
+static void SeparateClipped(struct Layer *l, struct ClipRect *last)
+{
+    if (last)
+    {
+        l->clipped = last->Next;
+        last->Next = NULL;
+    }
+    else
+    {
+        l->clipped = l->ClipRect;
+        l->ClipRect = NULL;
+    }
 }
 
 /*
@@ -748,27 +787,80 @@ static struct ClipRect *ClipClipRectListToRegion(struct Layer_Info *li,
     return head;
 }
 
-static struct ClipRect *ApplyLayerClipRegion(struct Layer *layer,
-                                             struct ClipRect *visible)
+/* sets the layer's ClipRects: those of `all` inside its clip region, and the
+ * rest as l->clipped.  Without memory for that nothing is inside: then nothing
+ * is drawn, and nothing lost. */
+static void SetClipRects(struct Layer *layer, struct ClipRect *all)
 {
     /* a SuperBitMap layer's drawing coordinates do not follow its scroll offset
      * (probe graphics/setrast) */
     BOOL super = (layer->Flags & LAYERSUPER) != 0;
-    struct ClipRect *clipped;
+    /* the clip region is in layer coordinates (AmigaOS 3.1, Phase 220) */
+    WORD dx = layer->bounds.MinX - (super ? 0 : layer->Scroll_X);
+    WORD dy = layer->bounds.MinY - (super ? 0 : layer->Scroll_Y);
+    struct ClipRect *inside, *outside = NULL;
+    struct RegionRectangle *rr;
+    struct Region *rest;
     BOOL failed;
 
-    if (!layer || !visible)
-        return visible;
+    layer->ClipRect = all;
+    layer->clipped = NULL;
+    if (!layer->ClipRegion || !all)
+        return;
 
-    if (!layer->ClipRegion)
-        return visible;
+    inside = ClipClipRectListToRegion(layer->LayerInfo, all, layer->ClipRegion, dx, dy, &failed);
+    rest = failed ? NULL : NewRegion();
+    failed = !rest || !OrRectRegion(rest, &layer->bounds);
+    for (rr = layer->ClipRegion->RegionRectangle; rr && !failed; rr = rr->Next)
+    {
+        struct Rectangle r;
 
-    /* the clip region is in layer coordinates (AmigaOS 3.1, Phase 220) */
-    clipped = ClipClipRectListToRegion(layer->LayerInfo, visible, layer->ClipRegion,
-                                       layer->bounds.MinX - (super ? 0 : layer->Scroll_X),
-                                       layer->bounds.MinY - (super ? 0 : layer->Scroll_Y), &failed);
-    FreeClipRectList(layer->LayerInfo, visible);
-    return clipped;
+        r.MinX = rr->bounds.MinX + layer->ClipRegion->bounds.MinX + dx;
+        r.MinY = rr->bounds.MinY + layer->ClipRegion->bounds.MinY + dy;
+        r.MaxX = rr->bounds.MaxX + layer->ClipRegion->bounds.MinX + dx;
+        r.MaxY = rr->bounds.MaxY + layer->ClipRegion->bounds.MinY + dy;
+        failed = !ClearRectRegion(rest, &r);
+    }
+    if (!failed)
+        outside = ClipClipRectListToRegion(layer->LayerInfo, all, rest, 0, 0, &failed);
+    if (rest)
+        DisposeRegion(rest);
+    if (failed)
+    {
+        FreeClipRectList(layer->LayerInfo, inside);
+        inside = NULL;
+        outside = all;
+    }
+    else
+        FreeClipRectList(layer->LayerInfo, all);
+    layer->ClipRect = inside;
+    layer->clipped = outside;
+}
+
+/* gives every covered ClipRect its backing store; one that gets none for lack
+ * of memory is taken out of the list, and the result is FALSE */
+static BOOL AllocStores(struct Layer_Info *li, struct ClipRect **list, struct BitMap *screen_bm)
+{
+    struct ClipRect *cr;
+    BOOL ok = TRUE;
+
+    while ((cr = *list))
+    {
+        if (cr->obscured)
+        {
+            cr->BitMap = AllocBitMap(cr->bounds.MaxX - cr->bounds.MinX + 1, cr->bounds.MaxY - cr->bounds.MinY + 1,
+                                     screen_bm->Depth, BMF_CLEAR, LAYER_FRIEND(screen_bm));
+            if (!cr->BitMap)
+            {
+                *list = cr->Next;
+                FreeClipRect(li, cr);
+                ok = FALSE;
+                continue;
+            }
+        }
+        list = &cr->Next;
+    }
+    return ok;
 }
 
 static void RebuildClipRectsFrom(struct Layer *layer)
@@ -802,45 +894,22 @@ static void RefreshLayerGeometry(struct Layer *layer,
 }
 
 /*
- * Create an obscured ClipRect with an allocated backing store bitmap.
- * The bitmap has the same depth as the screen bitmap and is sized to
- * cover the given bounds rectangle.
+ * Create an obscured ClipRect.  As on AmigaOS 3.1 those stay in the list, also
+ * for SIMPLE_REFRESH layers, and point to the layer that obscures them.  Its
+ * backing store comes with AllocStores().
  */
 static struct ClipRect *CreateObscuredClipRect(struct Layer_Info *li,
-                                                struct BitMap *screen_bm,
                                                 const struct Rectangle *bounds,
                                                 struct Layer *obscurer)
 {
-    struct ClipRect *cr;
-    WORD w, h;
+    struct ClipRect *cr = AllocClipRect(li);
 
-    cr = AllocClipRect(li);
     if (!cr)
         return NULL;
-
-    w = bounds->MaxX - bounds->MinX + 1;
-    h = bounds->MaxY - bounds->MinY + 1;
-
-    /* as on AmigaOS 3.1, obscured ClipRects stay in the list (also for
-     * SIMPLE_REFRESH layers, without backing store) and point to the
-     * layer that obscures them */
     cr->bounds = *bounds;
     cr->obscured = (LONG)obscurer;
     cr->BitMap = NULL;
     cr->Next = NULL;
-
-    if (screen_bm)
-    {
-        cr->BitMap = AllocBitMap(w, h, screen_bm->Depth, BMF_CLEAR, LAYER_FRIEND(screen_bm));
-        if (!cr->BitMap)
-        {
-            /* Allocation failed — fall back to no backing store */
-            cr->obscured = 0;
-            FreeClipRect(li, cr);
-            return NULL;
-        }
-    }
-
     return cr;
 }
 
@@ -880,6 +949,8 @@ static void RebuildClipRects(struct Layer *layer)
         layer->Undamaged = NULL;
     }
 
+    if (layer->clipped)
+        JoinClipped(layer);
     old_list = layer->ClipRect;
     layer->ClipRect = NULL;
 
@@ -938,7 +1009,7 @@ static void RebuildClipRects(struct Layer *layer)
                     /* SMART_REFRESH: with backing store; SIMPLE: without */
                     {
                         /* Create an obscured CR with backing store */
-                        struct ClipRect *obs = CreateObscuredClipRect(li, store_bm, &cr->bounds, front_layer);
+                        struct ClipRect *obs = CreateObscuredClipRect(li, &cr->bounds, front_layer);
                         if (obs)
                         {
                             if (obscured_tail)
@@ -962,7 +1033,7 @@ static void RebuildClipRects(struct Layer *layer)
                         struct Rectangle isect;
                         if (IntersectRectangles(&cr->bounds, &front_layer->bounds, &isect))
                         {
-                            struct ClipRect *obs = CreateObscuredClipRect(li, store_bm, &isect, front_layer);
+                            struct ClipRect *obs = CreateObscuredClipRect(li, &isect, front_layer);
                             if (obs)
                             {
                                 if (obscured_tail)
@@ -1018,8 +1089,12 @@ static void RebuildClipRects(struct Layer *layer)
         front_layer = front_layer->front;
     }
 
-    /* Apply clip region to visible ClipRects */
-    visible = ApplyLayerClipRegion(layer, visible);
+    /* with a clip region 3.1 lists nothing covered that has no backing store */
+    if (layer->ClipRegion && !store_bm)
+    {
+        FreeClipRectList(li, obscured_head);
+        obscured_head = NULL;
+    }
 
     /* Build final ClipRect list: visible first, then obscured */
     if (visible)
@@ -1028,11 +1103,14 @@ static void RebuildClipRects(struct Layer *layer)
         while (last->Next)
             last = last->Next;
         last->Next = obscured_head;
-        layer->ClipRect = visible;
     }
     else
+        visible = obscured_head;
+    SetClipRects(layer, visible);
+    if (store_bm)
     {
-        layer->ClipRect = obscured_head;
+        AllocStores(li, &layer->ClipRect, store_bm);
+        AllocStores(li, &layer->clipped, store_bm);
     }
 
     DPRINTF(LOG_DEBUG, "_layers: RebuildClipRects() done, ClipRect=0x%08lx\n", (ULONG)layer->ClipRect);
@@ -1145,6 +1223,22 @@ static struct LayerVisSnap *LayerVisSnapTake(struct Layer_Info *li, struct Layer
     return s;
 }
 
+static void LayerVisSnapFree(struct LayerVisSnap *s, WORD n)
+{
+    WORD i;
+
+    if (!s)
+        return;
+    for (i = 0; i < n; i++)
+    {
+        if (s[i].joined)
+            SeparateClipped(s[i].layer, s[i].inside);
+        if (s[i].vis)
+            DisposeRegion(s[i].vis);
+    }
+    FreeVec(s);
+}
+
 static void LayerVisSnapDamage(struct Layer_Info *li, struct LayerVisSnap *s, WORD n)
 {
     struct Layer *l;
@@ -1229,10 +1323,7 @@ static void LayerVisSnapDamage(struct Layer_Info *li, struct LayerVisSnap *s, WO
         DisposeRegion(dmg);
     }
 
-    for (i = 0; i < n; i++)
-        if (s[i].vis)
-            DisposeRegion(s[i].vis);
-    FreeVec(s);
+    LayerVisSnapFree(s, n);
 }
 
 /*
@@ -1378,22 +1469,26 @@ static struct ArrangeCtx *ArrangeBegin(struct Layer_Info *li, struct Layer *chan
                                        const struct Rectangle *old_bounds, struct Layer *only)
 {
     struct ArrangeCtx *c;
+    struct Layer *l;
     WORD i;
 
     c = (struct ArrangeCtx *)AllocVec(sizeof(struct ArrangeCtx), MEMF_CLEAR);
     if (!c)
         return NULL;
     c->only = only;
+    for (l = only ? only : li->top_layer; l; l = only ? NULL : l->back)
+        if (l->clipped)
+            JoinClipped(l);
     c->snap = LayerVisSnapTake(li, only, &c->n);
     if (c->n)
         c->img = (struct BitMap **)AllocVec(sizeof(struct BitMap *) * c->n, MEMF_CLEAR);
 
     for (i = 0; c->snap && i < c->n; i++)
     {
-        struct Layer *l = c->snap[i].layer;
         struct ClipRect *cr;
         WORD w, h;
 
+        l = c->snap[i].layer;
         KeepUpdateStore(l);
         if (l == changed && old_bounds)
             c->snap[i].bounds = *old_bounds;
@@ -1408,6 +1503,14 @@ static struct ArrangeCtx *ArrangeBegin(struct Layer_Info *li, struct Layer *chan
         }
         if (!c->img)
             continue;
+        if (only)
+        {
+            /* the screen stays as it is: only a backing store is needed */
+            for (cr = LayerAllClipRects(l); cr && !cr->BitMap; cr = cr->Next)
+                ;
+            if (!cr)
+                continue;
+        }
         w = c->snap[i].bounds.MaxX - c->snap[i].bounds.MinX + 1;
         h = c->snap[i].bounds.MaxY - c->snap[i].bounds.MinY + 1;
         c->img[i] = AllocBitMap(w, h, l->rp->BitMap->Depth, 0, LAYER_FRIEND(l->rp->BitMap));
@@ -1419,6 +1522,8 @@ static struct ArrangeCtx *ArrangeBegin(struct Layer_Info *li, struct Layer *chan
             WORD y = cr->bounds.MinY - c->snap[i].bounds.MinY;
             WORD cw = cr->bounds.MaxX - cr->bounds.MinX + 1;
             WORD ch = cr->bounds.MaxY - cr->bounds.MinY + 1;
+            if (!cr->obscured && only)
+                continue;
             if (!cr->obscured)
                 BltBitMap(l->rp->BitMap, cr->bounds.MinX, cr->bounds.MinY, c->img[i], x, y, cw, ch, 0xC0, 0xFF, NULL);
             else if (cr->BitMap)
@@ -1439,6 +1544,12 @@ static void ArrangeEnd(struct Layer_Info *li, struct ArrangeCtx *c, struct Layer
         RebuildAllClipRects(li);
     if (!c)
         return;
+    for (i = 0; c->snap && i < c->n; i++)
+        if (c->snap[i].layer != gone && c->snap[i].layer->clipped)
+        {
+            c->snap[i].inside = JoinClipped(c->snap[i].layer);
+            c->snap[i].joined = TRUE;
+        }
 
     for (l = c->only ? c->only : li->top_layer; l; l = c->only ? NULL : l->back)
     {
@@ -1555,11 +1666,7 @@ static void ArrangeEnd(struct Layer_Info *li, struct ArrangeCtx *c, struct Layer
         FreeVec(c->img);
     if (c->nodamage)
     {
-        for (i = 0; c->snap && i < c->n; i++)
-            if (c->snap[i].vis)
-                DisposeRegion(c->snap[i].vis);
-        if (c->snap)
-            FreeVec(c->snap);
+        LayerVisSnapFree(c->snap, c->n);
     }
     else
         LayerVisSnapDamage(li, c->snap, c->n);
@@ -1907,6 +2014,7 @@ static LONG _layers_DeleteLayer ( register struct LayersBase *LayersBase __asm("
 
     /* Free ClipRects */
     FreeClipRectList(li, layer->ClipRect);
+    FreeClipRectList(li, layer->clipped);
 
     /* Free the layer's RastPort if we allocated it */
     if (layer->rp)
@@ -2167,38 +2275,11 @@ static VOID _layers_ScrollLayer ( register struct LayersBase *LayersBase __asm("
 static struct ClipRect *DamagedClipRects(struct Layer *layer, BOOL *failed)
 {
     struct Layer_Info *li = layer->LayerInfo;
-    struct Region *area = layer->DamageList;
     struct ClipRect *head, *cr, **link;
 
-    if (layer->ClipRegion)
-    {
-        /* the visible ClipRects are clipped already, the covered ones not */
-        BOOL super = (layer->Flags & LAYERSUPER) != 0;
-        BOOL ok;
-
-        *failed = TRUE;
-        area = NewRegion();
-        if (!area)
-            return NULL;
-        ok = OrRegionRegion(layer->ClipRegion, area);
-        if (!super)
-        {
-            area->bounds.MinX -= layer->Scroll_X;
-            area->bounds.MaxX -= layer->Scroll_X;
-            area->bounds.MinY -= layer->Scroll_Y;
-            area->bounds.MaxY -= layer->Scroll_Y;
-        }
-        ok = ok && AndRegionRegion(layer->DamageList, area);
-        if (!ok)
-        {
-            DisposeRegion(area);
-            return NULL;
-        }
-    }
-
-    head = ClipClipRectListToRegion(li, layer->ClipRect, area, layer->bounds.MinX, layer->bounds.MinY, failed);
-    if (area != layer->DamageList)
-        DisposeRegion(area);
+    /* these are inside the clip region already */
+    head = ClipClipRectListToRegion(li, layer->ClipRect, layer->DamageList,
+                                    layer->bounds.MinX, layer->bounds.MinY, failed);
 
     for (link = &head; (cr = *link); )
     {
@@ -2213,15 +2294,13 @@ static struct ClipRect *DamagedClipRects(struct Layer *layer, BOOL *failed)
             FreeClipRect(li, cr);
             continue;
         }
-        cr->BitMap = AllocBitMap(cr->bounds.MaxX - cr->bounds.MinX + 1, cr->bounds.MaxY - cr->bounds.MinY + 1,
-                                 layer->rp->BitMap->Depth, BMF_CLEAR, LAYER_FRIEND(layer->rp->BitMap));
-        if (!cr->BitMap)
-        {
-            FreeClipRectList(li, head);
-            *failed = TRUE;
-            return NULL;
-        }
         link = &cr->Next;
+    }
+    if (layer->rp && layer->rp->BitMap && !AllocStores(li, &head, layer->rp->BitMap))
+    {
+        FreeClipRectList(li, head);
+        *failed = TRUE;
+        return NULL;
     }
     CopyUpdateStore(head, layer->ClipRect, FALSE);
     return head;
