@@ -192,7 +192,7 @@ struct LXAWindowState {
 #define LXA_CONSOLE_INPUT_CLASSES (IDCMP_RAWKEY | IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | \
                                    IDCMP_GADGETDOWN | IDCMP_GADGETUP | IDCMP_CLOSEWINDOW | \
                                    IDCMP_NEWSIZE | IDCMP_REFRESHWINDOW | IDCMP_ACTIVEWINDOW | \
-                                   IDCMP_INACTIVEWINDOW | IDCMP_CHANGEWINDOW)
+                                   IDCMP_INACTIVEWINDOW | IDCMP_CHANGEWINDOW | IDCMP_MENUPICK)
 
 extern VOID _console_WindowSizing(struct Window *window, BOOL begin);  /* lxa_dev_console.c */
 
@@ -253,7 +253,7 @@ static ULONG _intuition_get_host_window_handle(struct LXAIntuitionBase *base,
                                                const struct Window *window);
 static VOID _intuition_reset_runtime_state(VOID);
 static BOOL _menu_session_start(struct Window *window);
-static VOID _menu_session_end(BOOL select, WORD mouseX, WORD mouseY);
+static VOID _menu_session_end(BOOL select, WORD mouseX, WORD mouseY, UWORD qualifier);
 static VOID _menu_change_begin(VOID);
 static VOID _intuition_clear_window_runtime_state(struct Window *window);
 #define NOINLINE __attribute__((noinline))      /* the ROM is nearly full */
@@ -4936,7 +4936,7 @@ static NOINLINE VOID _wait_lending(VOID)
 
     /* a handler or class waits here: who works on a window may want to draw */
     if (g_menu_mode && _input_device_is_task(FindTask(NULL)))
-        _menu_session_end(FALSE, 0, 0);
+        _menu_session_end(FALSE, 0, 0, 0);
     memset(&had, 0, sizeof(had));
     had.some = TRUE;                    /* but for a layer that is deleted meanwhile */
     while (n < LXA_LOCKS && (lock = _next_lock(&s, &l)))
@@ -6033,7 +6033,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
             if (g_menu_mode && g_menu_window)
             {
                 gadgetUsed = TRUE;
-                _menu_session_end(TRUE, mouseX, mouseY);
+                _menu_session_end(TRUE, mouseX, mouseY, qualifier);
             }
             else if (g_verify_stage == VERIFY_HOT || g_verify_stage == VERIFY_WAITING)
             {
@@ -6104,7 +6104,7 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
     }
     else if (code == MENUUP)
     {
-        _menu_session_end(TRUE, mouseX, mouseY);
+        _menu_session_end(TRUE, mouseX, mouseY, qualifier);
         g_menu_held = NULL;
         _menu_verify_end(IntuitionBase, qualifier);
     }
@@ -6418,8 +6418,12 @@ static VOID _intuition_handle_rawkey_event(struct IntuitionBase *IntuitionBase,
         {
             UWORD menuCode = _find_menu_commkey(window->MenuStrip, (char)ch);
 
+            /* whether or not anybody listens (AmigaOS 3.1, probe console/rawmenu) */
             if (menuCode != MENUNULL)
-                posted = _post_idcmp_message(window, IDCMP_MENUPICK, menuCode, qualifier, NULL, relX, relY);
+            {
+                _post_idcmp_message(window, IDCMP_MENUPICK, menuCode, qualifier, NULL, relX, relY);
+                posted = TRUE;
+            }
         }
 
         if (!posted && ch && (window->IDCMPFlags & IDCMP_VANILLAKEY))
@@ -6918,7 +6922,7 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
         if (_input_device_is_task(FindTask(NULL)))
         {
             if (g_menu_window == window)
-                _menu_session_end(FALSE, 0, 0);
+                _menu_session_end(FALSE, 0, 0, 0);
         }
         else if (_user_holds_window(window))
         {
@@ -8138,7 +8142,7 @@ static VOID _menu_change_begin(VOID)
     while (g_menu_mode)
     {
         if (handler)
-            _menu_session_end(FALSE, 0, 0);
+            _menu_session_end(FALSE, 0, 0, 0);
         else
         {
             Permit();
@@ -9519,10 +9523,11 @@ static BOOL _menu_session_start(struct Window *window)
 }
 
 /*
- * select: the button was released, there.  Otherwise the window or its menus
+ * select: the button was released, there and with that qualifier (AmigaOS 3.1,
+ * probe console/rawmenu).  Otherwise the window or its menus
  * go away, and the program hears nothing.
  */
-static VOID _menu_session_end(BOOL select, WORD mouseX, WORD mouseY)
+static VOID _menu_session_end(BOOL select, WORD mouseX, WORD mouseY, UWORD qualifier)
 {
     UWORD menuCode = MENUNULL;
     struct Screen *screen = NULL;
@@ -9578,7 +9583,7 @@ static VOID _menu_session_end(BOOL select, WORD mouseX, WORD mouseY)
                 (ULONG)g_menu_window->UserPort,
                 g_menu_window->UserPort ? (int)g_menu_window->UserPort->mp_SigBit : -1);
         _post_idcmp_message(g_menu_window, IDCMP_MENUPICK, menuCode,
-                           IEQUALIFIER_RBUTTON, NULL, relX, relY);
+                           qualifier, NULL, relX, relY);
     }
     
     /* Clear menu mode state (the drawn-state flags of the final state

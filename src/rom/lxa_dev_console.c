@@ -1667,6 +1667,16 @@ static BOOL console_handle_raw_event_message(struct LxaConUnit *unit,
                                           seconds, micros);
             return TRUE;
 
+        case IDCMP_MENUPICK:
+            if (!console_raw_event_enabled(unit, IECLASS_MENULIST)) {
+                return FALSE;
+            }
+            /* no place (AmigaOS 3.1, probe console/rawmenu) */
+            console_emit_raw_event_report(unit, IECLASS_MENULIST, 0,
+                                          imsg->Code, imsg->Qualifier, 0, 0,
+                                          imsg->Seconds, imsg->Micros);
+            return TRUE;
+
         case IDCMP_CLOSEWINDOW:
             if (!console_raw_event_enabled(unit, IECLASS_CLOSEWINDOW)) {
                 return FALSE;

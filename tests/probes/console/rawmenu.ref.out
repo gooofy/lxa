@@ -1,0 +1,36 @@
+-- no raw events
+the first item: nothing
+a sub-item: nothing
+a disabled one: nothing
+nothing: nothing
+right Amiga K: nothing
+-- raw event 10
+the first item: CSI class 10 sub 0 code 0xf800 qual 0x8000 at 0,0 timed
+a sub-item: CSI class 10 sub 0 code 0x0020 qual 0x8000 at 0,0 timed
+a disabled one: CSI class 10 sub 0 code 0xffff qual 0x8000 at 0,0 timed
+nothing: CSI class 10 sub 0 code 0xffff qual 0x8000 at 0,0 timed
+right Amiga K: CSI class 10 sub 0 code 0xf800 qual 0x0080 at 0,0 timed
+-- raw events 2 and 10
+the first item: CSI class 10 sub 0 code 0xf800 qual 0x8000 at 0,0 timed
+a sub-item: CSI class 10 sub 0 code 0x0020 qual 0x8000 at 0,0 timed
+a disabled one: CSI class 10 sub 0 code 0xffff qual 0x8000 at 0,0 timed
+nothing: CSI class 10 sub 0 code 0xffff qual 0x8000 at 0,0 timed
+right Amiga K: CSI class 10 sub 0 code 0xf800 qual 0x0080 at 0,0 timed
+-- raw event 10, IDCMP_MENUPICK
+the first item: nothing IDCMP 0x00000100 code 0xf800 qual 0x8000
+a sub-item: nothing IDCMP 0x00000100 code 0x0020 qual 0x8000
+a disabled one: nothing IDCMP 0x00000100 code 0xffff qual 0x8000
+nothing: nothing IDCMP 0x00000100 code 0xffff qual 0x8000
+right Amiga K: nothing IDCMP 0x00000100 code 0xf800 qual 0x0080
+-- raw event 10, IDCMP_RAWKEY
+the first item: CSI class 10 sub 0 code 0xf800 qual 0x8000 at 0,0 timed
+a sub-item: CSI class 10 sub 0 code 0x0020 qual 0x8000 at 0,0 timed
+a disabled one: CSI class 10 sub 0 code 0xffff qual 0x8000 at 0,0 timed
+nothing: CSI class 10 sub 0 code 0xffff qual 0x8000 at 0,0 timed
+right Amiga K: CSI class 10 sub 0 code 0xf800 qual 0x0080 at 0,0 timed IDCMP 0x00000400 code 0x00a7 qual 0x0080
+-- raw events 2 and 10, IDCMP_MOUSEBUTTONS
+the first item: CSI class 10 sub 0 code 0xf800 qual 0x8000 at 0,0 timed
+a sub-item: CSI class 10 sub 0 code 0x0020 qual 0x8000 at 0,0 timed
+a disabled one: CSI class 10 sub 0 code 0xffff qual 0x8000 at 0,0 timed
+nothing: CSI class 10 sub 0 code 0xffff qual 0x8000 at 0,0 timed
+right Amiga K: CSI class 10 sub 0 code 0xf800 qual 0x0080 at 0,0 timed
