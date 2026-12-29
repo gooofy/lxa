@@ -1917,6 +1917,9 @@ int main(void)
         push_input(Input(), FALSE, FALSE);
         if (interactive) {
             BPTR startup;
+            /* the argument line is in the buffer of Input(), too, and would
+             * be the first command */
+            Flush(Input());
             if (from_script[0])
                 out_fmt("New Shell process %ld\n", me->pr_TaskNum);
             else

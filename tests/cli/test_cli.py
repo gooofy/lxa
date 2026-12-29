@@ -1212,6 +1212,10 @@ assert not os.path.exists(ram[0])
         self.addCleanup(os.close, self.fd)
         self.pid, self.seen = pid, b""
         self.expect(b"1> ")
+        os.write(self.fd, b"echo again\n")
+        self.expect(b"\r\nagain\r\n1> ")
+        self.assertEqual(self.seen.count(b"1> "), 2, self.seen)     # one prompt for each command
+        self.seen = b""
         os.write(self.fd, b"clitool wait\n")
         self.expect(b"ready\r\n")
         self.seen = b""
