@@ -1790,10 +1790,10 @@ static struct Image *_prop_own_knob(const struct Gadget *gad, struct PropLayout 
 }
 
 /* a click at pos beside the knob moves it by what is visible: one page of the
- * part that is not (same probe) */
+ * part that is not (probe intuition/proppage) */
 static void _prop_page(UWORD *pot, UWORD body, WORD pos, WORD knob, WORD size)
 {
-    ULONG page = body < MAXBODY ? (ULONG)body * MAXPOT / (MAXBODY - body) : MAXPOT;
+    ULONG page = body < MAXBODY ? ((ULONG)body << 16) / (MAXBODY - body) : MAXPOT;
 
     if (pos < knob)
         *pot = page < *pot ? *pot - page : 0;
