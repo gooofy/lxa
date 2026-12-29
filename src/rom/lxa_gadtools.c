@@ -130,7 +130,6 @@ struct GTGadgetData
     WORD lv_top;
     BOOL lv_showsel;
     BOOL lv_readonly;
-    UBYTE part;                 /* GT_DRAW_...: what of the group needs drawing */
     WORD lv_scroll_w;
     WORD lv_ih;          /* LISTVIEW line height: font + LAYOUTA_Spacing, or GTLV_ItemHeight */
     WORD level_w;           /* the slider's level is placed as if it were that wide */
@@ -373,20 +372,63 @@ BOOL _gadtools_IsGadTools(register struct Gadget *gad __asm("a0"))
     return g->role != GT_ROLE_CONTEXT && g->data && g->data->kind != GT_KIND_GENERIC;
 }
 
-/* RefreshGList() brackets a whole list with this, so that a GadTools group
- * (several Intuition gadgets) is drawn once per pass. */
+/*
+ * How a task draws, in a record on its stack: RefreshGList() brackets a whole list with
+ * one (data NULL), so that a GadTools group (several Intuition gadgets) is drawn once
+ * per pass, and gt_redraw_in() says with one what of a group needs drawing.  They count
+ * for that task only: while it waits for the layer another one draws the same gadgets,
+ * above all input.device's task that repairs the window, and nobody else knows what is
+ * missing there (probes gadtools/dragupdate, twotasks).
+ */
+static struct LxaGtDraw *g_gt_draws;
 static ULONG g_gt_pass;
-static struct Task *g_gt_pass_task;     /* whose pass it is: input.device's task draws knobs meanwhile */
 
-VOID _gadtools_RefreshPass(register LONG begin __asm("d0"))
+static __attribute__((noinline)) void gt_draw_begin(struct LxaGtDraw *d, const void *data, ULONG what)
 {
-    if (begin)
-    {
-        g_gt_pass++;
-        g_gt_pass_task = FindTask(NULL);
-    }
-    else
-        g_gt_pass_task = NULL;
+    d->task = FindTask(NULL);
+    d->data = data;
+    d->what = what;
+    Forbid();
+    d->next = g_gt_draws;
+    g_gt_draws = d;
+    Permit();
+}
+
+VOID _gadtools_DrawEnd(register struct LxaGtDraw *d __asm("a0"))
+{
+    struct LxaGtDraw **p;
+
+    Forbid();
+    for (p = &g_gt_draws; *p && *p != d; p = &(*p)->next)
+        ;
+    if (*p)
+        *p = d->next;
+    Permit();
+}
+
+VOID _gadtools_PassBegin(register struct LxaGtDraw *d __asm("a0"))
+{
+    ULONG pass;
+
+    Forbid();
+    pass = ++g_gt_pass;
+    Permit();
+    gt_draw_begin(d, NULL, pass);
+}
+
+/* this task's pass (data NULL) or part of the group, or 0 */
+static __attribute__((noinline)) ULONG gt_drawing(const void *data)
+{
+    struct Task *me = FindTask(NULL);
+    struct LxaGtDraw *d;
+    ULONG what;
+
+    Forbid();
+    for (d = g_gt_draws; d && (d->task != me || d->data != data); d = d->next)
+        ;
+    what = d ? d->what : 0;
+    Permit();
+    return what;
 }
 
 static void gt_update_mx_flags(struct GTGadgetData *data)
@@ -2581,7 +2623,9 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
     struct TextFont *oldfont;
     UBYTE oldpen, olddm;
     WORD ox, oy, mgl, mgt, L, T, W, H, fh;
-    BOOL disabled, pass = g_gt_pass_task == FindTask(NULL);
+    BOOL disabled;
+    ULONG pass = gt_drawing(NULL);
+    UBYTE part;
 
     if (!data || !rp || !data->main)
         return FALSE;
@@ -2590,11 +2634,12 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
         return TRUE;
     if (pass)
     {
-        if (data->drawn_pass == g_gt_pass)
+        if (data->drawn_pass == pass)
             return TRUE;
-        data->drawn_pass = g_gt_pass;
+        data->drawn_pass = pass;
     }
 
+    part = gt_drawing(data);
     mg = data->main;
     pens = gt_pens(data);
     oldfont = rp->Font;
@@ -2793,9 +2838,9 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
 
         case GT_KIND_SLIDER:
         {
-            if (data->part != GT_DRAW_ALL)
+            if (part != GT_DRAW_ALL)
             {
-                if (data->part == GT_DRAW_SCROLL)
+                if (part == GT_DRAW_SCROLL)
                     gt_draw_prop(rp, mg, mgl, mgt, pens);
                 gt_draw_level(rp, data, L, T, pens);
                 break;
@@ -2812,7 +2857,7 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
         {
             WORD fw = W, fhh = H;
 
-            if (data->part == GT_DRAW_SCROLL)
+            if (part == GT_DRAW_SCROLL)
             {
                 gt_draw_prop(rp, mg, mgl, mgt, pens);
                 break;
@@ -2846,7 +2891,7 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
             WORD ih = gt_lv_item_height(data);
 
             /* read-only lists sit in a recessed frame (AmigaOS 3.1) */
-            if (data->part == GT_DRAW_ALL)
+            if (part == GT_DRAW_ALL)
             {
                 lxa_draw_frame(rp, FRAME_BUTTON, data->lv_readonly, L, T, lw, H, IDS_NORMAL, TRUE, pens);
                 goto drawn;
@@ -2878,9 +2923,9 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
             }
 drawn:
             gt_ghost(rp, mg, mgl, mgt, pens);
-            if (data->part == GT_DRAW_SCROLL && data->lv_prop)
+            if (part == GT_DRAW_SCROLL && data->lv_prop)
                 gt_draw_prop(rp, data->lv_prop, ox + data->lv_prop->LeftEdge, oy + data->lv_prop->TopEdge, pens);
-            if (data->part != GT_DRAW_ALL)
+            if (part != GT_DRAW_ALL)
                 break;
             /* scroller with arrows */
             if (data->lv_prop && data->arrow_dec && data->arrow_inc)
@@ -2927,7 +2972,7 @@ drawn:
         {
             STRPTR s = data->level_buffer;
 
-            if (data->part == GT_DRAW_ALL)
+            if (part == GT_DRAW_ALL)
             {
                 if (data->border)
                     lxa_draw_frame(rp, FRAME_BUTTON, TRUE, L, T, W, H, IDS_NORMAL, TRUE, pens);
@@ -2935,7 +2980,7 @@ drawn:
                 break;
             }
             /* a new GTTX_Text/GTNM_Number replaces the old one */
-            if (data->part == GT_DRAW_SCROLL && data->text_w > 0)
+            if (part == GT_DRAW_SCROLL && data->text_w > 0)
             {
                 WORD y = T + (H - fh + 1) / 2;
 
@@ -3100,9 +3145,11 @@ static BOOL gt_draws_itself(const struct GTGadgetData *data)
 
 static void gt_redraw_in(struct GTGadgetData *data, struct Window *win, struct Requester *req, UBYTE part)
 {
-    data->part = part;
+    struct LxaGtDraw draw;
+
+    gt_draw_begin(&draw, data, part);
     RefreshGList(data->pub, win, req, 1);
-    data->part = GT_DRAW_ALL;
+    _gadtools_DrawEnd(&draw);
 }
 
 /* what GadTools draws of all these gadgets */

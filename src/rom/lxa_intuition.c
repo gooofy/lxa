@@ -64,7 +64,8 @@ extern UWORD _gadtools_GetCycleState(register struct Gadget *gad __asm("a0"));
 extern UWORD _gadtools_AdvanceCycleState(register struct Gadget *gad __asm("a0"));
 extern STRPTR _gadtools_GetCycleLabel(register struct Gadget *gad __asm("a0"));
 extern BOOL _gadtools_IsGadTools(register struct Gadget *gad __asm("a0"));
-extern VOID _gadtools_RefreshPass(register LONG begin __asm("d0"));
+extern VOID _gadtools_PassBegin(register struct LxaGtDraw *d __asm("a0"));     /* and DrawEnd() */
+extern VOID _gadtools_DrawEnd(register struct LxaGtDraw *d __asm("a0"));
 extern LONG _gadtools_HandleClick(register struct Gadget *gad __asm("a0"),
                                   register LONG relx __asm("d0"),
                                   register LONG rely __asm("d1"));
@@ -13207,6 +13208,7 @@ static void _render_window_frame_ex(struct Window *window, UBYTE what)
     WORD W, H, bl, bt, br, bb;
     WORD title_left, title_right;
     UWORD fill;
+    struct LxaGtDraw pass;
 
     if (!window || (!window->RPort && !window->BorderRPort))
         return;
@@ -13257,9 +13259,9 @@ static void _render_window_frame_ex(struct Window *window, UBYTE what)
 
     /* the first gadget ends up on top, so the program's lie below the system
      * gadgets they overlap (AmigaOS 3.1, probe intuition/gadgetorder) */
-    _gadtools_RefreshPass(TRUE);
+    _gadtools_PassBegin(&pass);
     _render_gadget_range_reverse(window, NULL, window->FirstGadget, -1, what, TRUE);
-    _gadtools_RefreshPass(FALSE);
+    _gadtools_DrawEnd(&pass);
 
     /* the outer edge lies above the gadgets, too (AmigaOS 3.1, probe
      * intuition/edgegad): shine top/left, shadow right/bottom */
@@ -13320,12 +13322,14 @@ static void _render_gadget_range_reverse(struct Window *window, struct Requester
 
 static void _render_window_user_gadgets_ex(struct Window *window, UBYTE which)
 {
+    struct LxaGtDraw pass;
+
     if (!window)
         return;
 
-    _gadtools_RefreshPass(TRUE);
+    _gadtools_PassBegin(&pass);
     _render_gadget_range_reverse(window, NULL, window->FirstGadget, -1, which, FALSE);
-    _gadtools_RefreshPass(FALSE);
+    _gadtools_DrawEnd(&pass);
 }
 
 static void _render_window_user_gadgets(struct Window *window)
@@ -16182,6 +16186,7 @@ VOID _intuition_RefreshGList ( register struct IntuitionBase * IntuitionBase __a
 {
     struct Gadget *gad = gadgets;
     struct Requester *req;
+    struct LxaGtDraw pass;
 
     DPRINTF (LOG_DEBUG, "_intuition: RefreshGList() gadgets=0x%08lx win=0x%08lx req=0x%08lx num=%d\n",
              (ULONG)gadgets, (ULONG)window, (ULONG)requester, numGad);
@@ -16192,9 +16197,9 @@ VOID _intuition_RefreshGList ( register struct IntuitionBase * IntuitionBase __a
     if (!_draws_in_requester(window, &req, gad))
         return;
 
-    _gadtools_RefreshPass(TRUE);
+    _gadtools_PassBegin(&pass);
     _render_gadget_range_reverse(window, req, gad, numGad, LXA_GADGETS_ALL, TRUE);
-    _gadtools_RefreshPass(FALSE);
+    _gadtools_DrawEnd(&pass);
 }
 
 UWORD _intuition_AddGList ( register struct IntuitionBase * IntuitionBase __asm("a6"),

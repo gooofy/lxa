@@ -64,4 +64,13 @@ ULONG lxa_pointerclass_dispatch(register struct IClass *cl __asm("a0"),
                                 register Msg msg __asm("a1"));
 extern const ULONG lxa_pointerclass_instsize;
 
+/* how a task draws GadTools gadgets (g_gt_draws in lxa_gadtools.c) */
+struct LxaGtDraw
+{
+    struct LxaGtDraw *next;
+    struct Task *task;
+    const void *data;           /* a group of gadgets, or NULL: a whole list */
+    ULONG what;                 /* GT_DRAW_..., or the number of the pass */
+};
+
 #endif
