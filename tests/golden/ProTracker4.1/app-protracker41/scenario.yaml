@@ -1,0 +1,12 @@
+# ProTracker 4.1 started for the first time from its archive's drawer.  It finds
+# the graphics card and shows its display on a screen there.  Its process for
+# the card has priority 1, so it is started at 0, as from a Shell.
+name: app-protracker41
+reference: {warp: false, why: "it polls the hardware all the time; at full speed that leaves its process for the graphics card no CPU time"}
+app: {manifest: ProTracker4.1, writable: true, priority: 0}
+steps:
+  - launch
+  - wait_pixel: {xy: [10, 300], pen: 8, timeout: 60000}     # the tracks
+  - wait_pixel: {xy: [435, 44], pen: 1, timeout: 60000}     # the authors, which come last
+  - frames: 50
+  - snapshot: {name: startup, hide: [{xy: [560, 48], size: [70, 14], why: "the time of day"}]}

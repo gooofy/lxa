@@ -1266,6 +1266,36 @@
             "miDebuggerPath": "/usr/bin/gdb"
         },
         {
+            "name": "App: ProTracker 4.1",
+            "type": "cppdbg",
+            "request": "launch",
+            "presentation": {
+                "group": "2-other-apps",
+                "order": 29
+            },
+            "program": "/usr/bin/python3",
+            "args": [
+                "-m",
+                "rdd",
+                "play",
+                "ProTracker4.1"
+            ],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}/tools",
+            "environment": [],
+            "externalConsole": false,
+            "preLaunchTask": "Build latest lxa runtime",
+            "MIMode": "gdb",
+            "setupCommands": [
+                {
+                    "description": "Enable pretty-printing for gdb",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                }
+            ],
+            "miDebuggerPath": "/usr/bin/gdb"
+        },
+        {
             "name": "Sample: A2D",
             "type": "cppdbg",
             "request": "launch",

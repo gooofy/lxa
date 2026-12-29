@@ -3,17 +3,17 @@
 # coverage: what a rating was measured on (startup only, or a workflow).
 # Ratings: platinum > gold > silver > bronze > garbage; untested = no oracle/run.
 # Each divergence names the roadmap phase that owns it (231 = triage).
-generated: '2026-12-28'
+generated: '2026-12-29'
 lxa_version: 0.15.0
 ratings:
-  platinum: 14
+  platinum: 15
   gold: 8
   silver: 14
   bronze: 4
   garbage: 0
   untested: 1
 workflow_ratings:
-  platinum: 5
+  platinum: 6
   gold: 4
   silver: 6
   bronze: 3
@@ -1305,6 +1305,164 @@ apps:
       phase: 231
       owned: false
     - signature: 'workflow-professionalpage4: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+  ProTracker4.1:
+    name: ProTracker
+    version: 4.1.2.1
+    rating: platinum
+    coverage: workflow
+    last_tested: 0.15.0
+    scenarios:
+      tests/scenarios/apps/protracker41.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          startup: identical
+        coverage: startup
+        rating: platinum
+      tests/scenarios/workflows/protracker41.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          ask: identical
+          edited: identical
+          help: identical
+          loaded: identical
+          reloaded: identical
+          sampler: identical
+          saved: identical
+          setup: identical
+        coverage: workflow
+        rating: platinum
+    divergences:
+    - signature: 'palette pen 203: lxa [0, 85, 187], reference [204, 153, 102]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 204: lxa [0, 0, 102], reference [68, 51, 34]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 205: lxa [0, 68, 153], reference [0, 85, 187]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 206: lxa [17, 85, 0], reference [0, 0, 102]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 207: lxa [17, 102, 0], reference [0, 68, 153]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 208: lxa [34, 102, 0], reference [17, 85, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 209: lxa [34, 119, 0], reference [17, 102, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 210: lxa [51, 136, 0], reference [34, 102, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 211: lxa [51, 153, 0], reference [34, 119, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 212: lxa [68, 153, 0], reference [51, 136, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 213: lxa [85, 170, 0], reference [51, 153, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 214: lxa [102, 170, 0], reference [68, 153, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 215: lxa [102, 187, 0], reference [85, 170, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 216: lxa [119, 204, 0], reference [102, 170, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 217: lxa [136, 204, 0], reference [102, 187, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 218: lxa [153, 221, 0], reference [119, 204, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 219: lxa [153, 238, 0], reference [136, 204, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 220: lxa [170, 238, 0], reference [153, 221, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 221: lxa [187, 255, 0], reference [153, 238, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 222: lxa [204, 255, 0], reference [170, 238, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 223: lxa [221, 255, 0], reference [187, 255, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 224: lxa [238, 255, 0], reference [204, 255, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 225: lxa [238, 238, 0], reference [221, 255, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 226: lxa [255, 238, 0], reference [238, 255, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 227: lxa [255, 221, 0], reference [238, 238, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 228: lxa [255, 204, 0], reference [255, 238, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 229: lxa [255, 187, 0], reference [255, 221, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 230: lxa [255, 170, 0], reference [255, 204, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 231: lxa [255, 153, 0], reference [255, 187, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 232: lxa [255, 136, 0], reference [255, 170, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 233: lxa [255, 119, 0], reference [255, 153, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 234: lxa [238, 102, 0], reference [255, 136, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 235: lxa [221, 85, 0], reference [255, 119, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 236: lxa [221, 68, 0], reference [238, 102, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 237: lxa [204, 51, 0], reference [221, 85, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 238: lxa [187, 51, 0], reference [221, 68, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 239: lxa [170, 34, 0], reference [204, 51, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 240: lxa [153, 34, 0], reference [187, 51, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 241: lxa [136, 17, 0], reference [170, 34, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 242: lxa [0, 170, 0], reference [153, 34, 0]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 242: lxa [0, 170, 0], reference [204, 68, 136]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 243: lxa [0, 119, 0], reference [102, 34, 68]'
+      phase: 286
+      owned: true
+    - signature: 'palette pen 243: lxa [0, 119, 0], reference [136, 17, 0]'
       phase: 286
       owned: true
   ProWrite:

@@ -1,6 +1,6 @@
 # Applications on lxa
 
-Amiga programs that run on lxa, with a rating of how well. Their authors gave them away free of charge; the terms are in each entry. State: lxa 0.15.0, ratings of 2026-12-28.
+Amiga programs that run on lxa, with a rating of how well. Their authors gave them away free of charge; the terms are in each entry. State: lxa 0.15.0, ratings of 2026-12-29.
 
 **The programs are not part of lxa.** To try one:
 
@@ -36,6 +36,7 @@ A rating is the result of running the same steps on lxa and on AmigaOS 3.1 in an
 | [AmiBlitz3](#AmiBlitz3.15) | BASIC compiler with its own editor | Platinum | workflow |
 | [AQB](#AQB-0.8.2) | BASIC compiler with integrated editor | Platinum | workflow |
 | [Directory Opus 5](#DirectoryOpus5) | File manager with its own desktop | Platinum | workflow |
+| [ProTracker](#ProTracker4.1) | Music tracker for modules of up to 32 tracks | Platinum | workflow |
 | [Scout](#Scout) | System monitor (MUI) | Platinum | start |
 | [Typeface](#Typeface) | Bitmap font editor (BGUI) | Platinum | start |
 | [Vim](#vim-5.3) | Vi IMproved text editor | Platinum | start and more |
@@ -91,6 +92,22 @@ File manager with its own desktop.
 - **Get it**: <https://github.com/BlitterStudio/dopus5/releases>
 - **Install**: Unpack the archive, rename its drawer `DOpus5` to `DirectoryOpus5`, and copy the contents of `IconSets/MagicWB/DOpus5` over it. Only this drawer is needed.
 - **Start**: `python3 -m rdd play DirectoryOpus5`, with the program at `lxa-apps/DirectoryOpus5/DirectoryOpus`
+
+<a id="ProTracker4.1"></a>
+## ProTracker
+
+Music tracker for modules of up to 32 tracks.
+
+![ProTracker with a short tune of our own](apps/ProTracker4.1.png)
+
+- **Rating**: Platinum
+- **What was tested**: Workflow. A module was loaded with the disk page, notes were typed, and it was saved and loaded again; the file, the settings, the help and a sample's page are the same as on AmigaOS 3.1. What it gives the sound chip was compared for 34 seconds of a tune with samples, slides, vibrato and other effects: every value is the same. Recording notes while it plays was tried on lxa only: they are on the screen within 65 ms, and the tune scrolls evenly.
+- **Known faults**: It needs the graphics card (`lxa --rtg`), because its other display is made by the Amiga's display hardware, which lxa does not show. It never waits, so it keeps one core of the computer busy for as long as it runs, also when it does nothing. The window on the Workbench that it offers instead of its own screen needs a Workbench with more colours than lxa's.
+- **Version**: 4.1.2.1
+- **Licence**: freely distributable (ProTracker4.1.guide, "Copyright and licence")
+- **Get it**: <https://github.com/akustikrausch/protracker4/releases>
+- **Install**: Unpack the archive; its drawer `ProTracker41` is used as it is, no library has to be copied. Start it with `lxa --screen --rtg ProTracker41`.
+- **Start**: `python3 -m rdd play ProTracker4.1`, with the program at `lxa-apps/ProTracker4.1/ProTracker41`
 
 <a id="Scout"></a>
 ## Scout

@@ -1,0 +1,22 @@
+{
+ "backend": "ref",
+ "by_colour": "the program numbers its colours in the order in which its process for the card sees them, on 3.1 differently in each run",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "profile": "rtg",
+ "refsys_checksum": "ebcc0b32caddcef6-43ade596b290",
+ "scenario": "workflow-protracker41",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 8,
+  "height": 512,
+  "width": 640
+ },
+ "snapshot": "setup",
+ "window": null
+}

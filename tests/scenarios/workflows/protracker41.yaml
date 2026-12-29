@@ -1,0 +1,121 @@
+# ProTracker 4.1: load a module with the disk page, change three notes, save it,
+# read a help page, look at a sample, quit, start again and load what was saved.
+# The module is our own (data/make_module.py).  The program reads the mouse
+# buttons from the hardware, so every click is held.  The sampler page
+# comes last because on 3.1 leaving it can leave some rows of the tracks undrawn.
+name: workflow-protracker41
+reference: {warp: false, why: "it polls the hardware all the time; at full speed that leaves its process for the graphics card no CPU time"}
+app: {manifest: ProTracker4.1, writable: true, priority: 0, seed: {"mods/scale.mod": "tests/scenarios/workflows/data/scale.mod"}}
+coverage: workflow
+steps:
+  - launch
+  - wait_pixel: {xy: [10, 300], pen: 8, timeout: 60000}     # the tracks
+  - wait_pixel: {xy: [435, 44], pen: 1, timeout: 60000}     # the authors, which come last
+  - frames: 50
+  - click: {xy: [270, 142], hold: 10}           # DISK OP.
+  - wait_pixel: {xy: [470, 187], pen: 0}        # the empty list
+  - frames: 25
+  - click: {xy: [45, 209], hold: 10}            # the path, its first letter
+  - frames: 25
+  - type: "\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7Fmods\n"    # Del clears it
+  - wait_pixel: {xy: [370, 12], pen: 4}         # the first name in the list
+  - frames: 50
+  - click: {xy: [400, 12], hold: 10}            # marks it,
+  - wait_pixel: {xy: [330, 6], pen: 1}
+  - frames: 25
+  - click: {xy: [400, 12], hold: 10}            # loads it
+  - wait_pixel: {xy: [80, 435], pen: 12}        # the note in row 4
+  - frames: 50
+  - snapshot:
+      name: loaded
+      hide: [{xy: [200, 22], size: [120, 176], why: "the volumes and assigns of the machine"},
+        {xy: [256, 200], size: [64, 18], why: "the free space of the disk"},
+        {xy: [326, 6], size: [50, 20], why: "the date of the file, which is the copy's"}]
+  - click: {xy: [50, 12], hold: 10}             # MAIN MENU
+  - wait_pixel: {xy: [435, 44], pen: 1}
+  - frames: 50
+  - click: {xy: [270, 121], hold: 10}           # SETUP
+  - wait_pixel: {xy: [140, 167], pen: 1}
+  - frames: 25
+  - click: {xy: [370, 143], hold: 10}           # VUMETER: NONE
+  - frames: 50
+  - snapshot:
+      name: setup
+      by_colour: "the program numbers its colours in the order in which its process for the card sees them, on 3.1 differently in each run"
+  - click: {xy: [50, 12], hold: 10}             # MAIN MENU
+  - wait_pixel: {xy: [435, 44], pen: 1}
+  - frames: 50
+  - click: {xy: [212, 143], hold: 10}           # EDIT
+  - frames: 25
+  - type: "qwe"                                 # C-3, D-3, E-3
+  - frames: 50
+  - click: {xy: [150, 121], hold: 10}           # STOP: ends the last note, and EDIT
+  - frames: 50
+  - snapshot: {name: edited, hide: [{xy: [560, 48], size: [70, 14], why: "the time of day"}]}
+  - click: {xy: [270, 142], hold: 10}           # DISK OP.
+  - wait_pixel: {xy: [470, 187], pen: 0}
+  - frames: 25
+  - click: {xy: [155, 99], hold: 10}            # SAVE MODULE
+  - wait_pixel: {xy: [345, 127], pen: 2}        # "Do you want to save the module?"
+  - frames: 25
+  - snapshot:
+      name: ask
+      hide: [{xy: [200, 22], size: [120, 176], why: "the volumes and assigns of the machine"},
+        {xy: [256, 200], size: [64, 18], why: "the free space of the disk"},
+        {xy: [326, 6], size: [50, 20], why: "the date of the file, which is the copy's"}]
+  - type: "y"
+  - wait_pixel: {xy: [332, 145], pen: 0}        # the question is gone,
+  - wait_pixel: {xy: [110, 256], pen: 2}        # "ALL RIGHT" in the status line
+  - frames: 50
+  - snapshot:
+      name: saved
+      files: [{path: "mods/mod.scale of lxa", hash_only: true}]
+      hide: [{xy: [200, 22], size: [120, 176], why: "the volumes and assigns of the machine"},
+        {xy: [256, 200], size: [64, 18], why: "the free space of the disk"},
+        {xy: [326, 6], size: [50, 20], why: "the date of the file, which is the copy's"}]
+  - click: {xy: [50, 12], hold: 10}             # MAIN MENU
+  - wait_pixel: {xy: [435, 44], pen: 1}
+  - frames: 50
+  - click: {xy: [546, 12], hold: 10}            # HELP
+  - wait_pixel: {xy: [240, 98], pen: 0}
+  - frames: 100
+  - snapshot: help
+  - click: {xy: [7, 10], hold: 10}              # its close gadget
+  - wait_pixel: {xy: [240, 98], pen: 2}
+  - wait_pixel: {xy: [435, 44], pen: 1}
+  - frames: 50
+  - click: {xy: [270, 231], hold: 10}           # SAMPLER
+  - wait_pixel: {xy: [104, 389], pen: 0}
+  - frames: 100
+  - snapshot:
+      name: sampler
+      hide: [{xy: [560, 48], size: [70, 14], why: "the time of day"}]
+      by_colour: "the program numbers its colours in the order in which its process for the card sees them, on 3.1 differently in each run"
+  - click: {xy: [597, 12], hold: 10}            # EXIT
+  - wait_pixel: {xy: [211, 124], pen: 2}        # "Are you sure you want to quit?"
+  - frames: 25
+  - type: "y"
+  - frames: 100
+  - restart
+  - wait_pixel: {xy: [10, 300], pen: 8, timeout: 60000}     # the tracks
+  - wait_pixel: {xy: [435, 44], pen: 1, timeout: 60000}     # the authors, which come last
+  - frames: 50
+  - click: {xy: [270, 142], hold: 10}           # DISK OP.
+  - wait_pixel: {xy: [470, 187], pen: 0}        # the empty list
+  - frames: 25
+  - click: {xy: [45, 209], hold: 10}            # the path, its first letter
+  - frames: 25
+  - type: "\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7Fmods\n"    # Del clears it
+  - wait_pixel: {xy: [370, 12], pen: 4}         # the first name in the list
+  - frames: 50
+  - click: {xy: [400, 12], hold: 10}            # marks it,
+  - wait_pixel: {xy: [330, 6], pen: 1}
+  - frames: 25
+  - click: {xy: [400, 12], hold: 10}            # loads it
+  - wait_pixel: {xy: [80, 435], pen: 12}        # the note in row 4
+  - frames: 50
+  - snapshot:
+      name: reloaded
+      hide: [{xy: [200, 22], size: [120, 176], why: "the volumes and assigns of the machine"},
+        {xy: [256, 200], size: [64, 18], why: "the free space of the disk"},
+        {xy: [326, 6], size: [50, 20], why: "the date of the file, which is the copy's"}]

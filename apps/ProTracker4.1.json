@@ -1,0 +1,43 @@
+{
+    "dir": "ProTracker4.1",
+    "name": "ProTracker",
+    "version": "4.1.2.1",
+    "description": "Music tracker for modules of up to 32 tracks",
+    "executable": "ProTracker41",
+    "kind": "gui",
+    "assigns": {},
+    "libraries": [],
+    "requirements": {
+        "graphics": true,
+        "intuition": true,
+        "kickstart_version": 37,
+        "profile": "rtg",
+        "cpu": "68020"
+    },
+    "start": {
+        "rtg": true
+    },
+    "test": {
+        "timeout": 30,
+        "expected_returncode": 0
+    },
+    "source": "https://github.com/akustikrausch/protracker4 (ProTracker-4.1.lha, release 4.1.2.1)",
+    "notes": [
+        "The drawer ProTracker41 of the archive as it is; the first start picks its settings by itself and writes nothing",
+        "With a graphics card it mirrors its display to an RTG screen of its own (AUTO SETUP: RTG SCREEN); its other display is a copper list, which lxa does not show",
+        "It polls without waiting at the priority of whoever starts it, and its process for the card runs at 1: scenarios use priority: 0, as for a program started by the user",
+        "The reference has to run in real time: at full speed the program's polling leaves its card process no CPU time (reference: in the scenarios)"
+    ],
+    "licence": {
+        "name": "freely distributable",
+        "stated_in": "ProTracker4.1.guide, \"Copyright and licence\""
+    },
+    "public": true,
+    "gallery": {
+        "get": "https://github.com/akustikrausch/protracker4/releases",
+        "tested": "A module was loaded with the disk page, notes were typed, and it was saved and loaded again; the file, the settings, the help and a sample's page are the same as on AmigaOS 3.1. What it gives the sound chip was compared for 34 seconds of a tune with samples, slides, vibrato and other effects: every value is the same. Recording notes while it plays was tried on lxa only: they are on the screen within 65 ms, and the tune scrolls evenly.",
+        "faults": "It needs the graphics card (`lxa --rtg`), because its other display is made by the Amiga's display hardware, which lxa does not show. It never waits, so it keeps one core of the computer busy for as long as it runs, also when it does nothing. The window on the Workbench that it offers instead of its own screen needs a Workbench with more colours than lxa's.",
+        "picture": "ProTracker with a short tune of our own",
+        "install": "Unpack the archive; its drawer `ProTracker41` is used as it is, no library has to be copied. Start it with `lxa --screen --rtg ProTracker41`."
+    }
+}

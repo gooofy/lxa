@@ -1,0 +1,29 @@
+# The main page with a module of our own (workflows/data/make_module.py).
+name: picture-protracker41
+reference: {warp: false, why: "it polls the hardware all the time; at full speed that leaves its process for the graphics card no CPU time"}
+app: {manifest: ProTracker4.1, writable: true, priority: 0, seed: {"mods/scale.mod": "tests/scenarios/workflows/data/scale.mod"}}
+steps:
+  - launch
+  - wait_pixel: {xy: [10, 300], pen: 8, timeout: 60000}     # the tracks
+  - wait_pixel: {xy: [435, 44], pen: 1, timeout: 60000}     # the authors, which come last
+  - frames: 50
+  - click: {xy: [270, 142], hold: 10}           # DISK OP.
+  - wait_pixel: {xy: [470, 187], pen: 0}        # the empty list
+  - frames: 25
+  - click: {xy: [45, 209], hold: 10}            # the path, its first letter
+  - frames: 25
+  - type: "\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7Fmods\n"    # Del clears it
+  - wait_pixel: {xy: [370, 12], pen: 4}         # the first name in the list
+  - frames: 50
+  - click: {xy: [400, 12], hold: 10}            # marks it,
+  - wait_pixel: {xy: [330, 6], pen: 1}
+  - frames: 25
+  - click: {xy: [400, 12], hold: 10}            # loads it
+  - wait_pixel: {xy: [80, 435], pen: 12}        # the note in row 4
+  - frames: 50
+  - click: {xy: [50, 12], hold: 10}             # MAIN MENU
+  - wait_pixel: {xy: [435, 44], pen: 1}
+  - frames: 50
+  - key: {rawkey: 0x4D, hold: 60}               # down, into the tune
+  - frames: 50
+  - snapshot: picture

@@ -1,0 +1,56 @@
+{
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "hide": [
+  {
+   "size": [
+    120,
+    176
+   ],
+   "why": "the volumes and assigns of the machine",
+   "xy": [
+    200,
+    22
+   ]
+  },
+  {
+   "size": [
+    64,
+    18
+   ],
+   "why": "the free space of the disk",
+   "xy": [
+    256,
+    200
+   ]
+  },
+  {
+   "size": [
+    50,
+    20
+   ],
+   "why": "the date of the file, which is the copy's",
+   "xy": [
+    326,
+    6
+   ]
+  }
+ ],
+ "profile": "rtg",
+ "refsys_checksum": "ebcc0b32caddcef6-43ade596b290",
+ "scenario": "workflow-protracker41",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 8,
+  "height": 512,
+  "width": 640
+ },
+ "snapshot": "ask",
+ "window": null
+}

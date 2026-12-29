@@ -1,0 +1,19 @@
+{
+ "app": "ProTracker4.1",
+ "disabled": null,
+ "lxa_version": "0.15.0",
+ "promoted": "2026-12-29",
+ "ref_sha256": "c34c81efa011b6585740297b1aadf4bb6e9cab925869a334ac539f596f2115b2",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile rtg",
+ "requires_apps": true,
+ "scenario": "app-protracker41",
+ "snapshots": {
+  "startup": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  }
+ }
+}
