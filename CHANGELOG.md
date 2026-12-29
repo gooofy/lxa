@@ -4,6 +4,7 @@ Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 
 ## Unreleased
 
+- **Devices in DEVS:**: `OpenDevice()` loads a device that is not in memory from `DEVS:` or the current directory, as on 3.1, so a program can bring its own (probe `exec/devlife`). clipboard, parallel, printer, serial and narrator.device are files there now; a `~/.lxa` made by an earlier version gets them at the next start. When `DEVS:` lacks one of them, lxa says where to copy it from. `CloseDevice()`, `RemDevice()` and running out of memory unload devices as on 3.1 (probes `exec/closedev`, `diskdevs`, `romdevs`); what was copied stays in the clipboard (probe `clipboard/expunge`).
 - **Requesters**: the gadgets of a plain `Request()` work: buttons, strings, sliders and gadget classes, with their help (probes `intuition/req*`). In GFA-BASIC a file can be chosen with the mouse now (golden `GFABasic/gfabasic-load`). A requester that does not fit is clipped to its window, as on 3.1.
 - **GadTools**: Intuition draws the gadgets and GadTools their texts, levels and lines, as on 3.1, so a program's own text over them stays: the messages of reqtools.library have their text (probe `gadtools/generictext`). Underlined letters of MX gadgets, string gadgets higher than their font and the places of slider levels are 3.1's (probes `gadtools/underscore`, `strbox`, `levelarea`). ASM-One, Asm-Pro and FontView show 3.1's requesters.
 - **Sliders**: a click beside the knob moves it exactly as far as on 3.1 (probe `intuition/proppage`).

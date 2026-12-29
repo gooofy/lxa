@@ -28,7 +28,7 @@ Most well-behaved Amiga apps use system-standard GUI toolkits.
 ### 4. System Devices
 - **timer.device**: Essential for animation, timeouts, and event polling.
 - **input.device**: Centralized input handling beyond simple IDCMP.
-- **clipboard.device**: Inter-process copy/paste support.
+- **clipboard.device**: Inter-process copy/paste support (loaded from `DEVS:`).
 
 ## Phase-Based Integration Approach
 
