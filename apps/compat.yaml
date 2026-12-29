@@ -6,9 +6,9 @@
 generated: '2026-12-29'
 lxa_version: 0.15.0
 ratings:
-  platinum: 19
-  gold: 8
-  silver: 14
+  platinum: 21
+  gold: 9
+  silver: 11
   bronze: 4
   garbage: 0
   untested: 1
@@ -396,7 +396,7 @@ apps:
   Asm-One:
     name: ASM-One
     version: '1.48'
-    rating: silver
+    rating: platinum
     coverage: startup
     last_tested: 0.15.0
     scenarios:
@@ -405,17 +405,22 @@ apps:
         ref: ok
         verdicts:
           startup: pixels
-        reason: more than 0.5 % of the pixels differ in startup
         coverage: startup
-        rating: silver
-    divergences:
-    - signature: 'app-asm-one: Text() strings missing in lxa'
-      phase: 286
-      owned: true
+        rating: platinum
+      tests/scenarios/apps/asm-one-screenmode.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          chosen: identical
+          opened: identical
+          width: identical
+        coverage: startup
+        rating: platinum
+    divergences: []
   ASMPro:
     name: Asm-Pro
     version: '1.17'
-    rating: silver
+    rating: platinum
     coverage: startup
     last_tested: 0.15.0
     scenarios:
@@ -424,11 +429,18 @@ apps:
         ref: ok
         verdicts:
           startup: pixels
-        reason: more than 0.5 % of the pixels differ in startup
         coverage: startup
-        rating: silver
+        rating: platinum
+      tests/scenarios/apps/asmpro-start.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          chosen: identical
+          workspace: identical
+        coverage: startup
+        rating: platinum
     divergences:
-    - signature: 'app-asmpro: Text() strings missing in lxa'
+    - signature: 'asmpro-start: Text() strings missing in lxa'
       phase: 286
       owned: true
   AztecC:
@@ -817,8 +829,21 @@ apps:
           startup: pixels
         coverage: startup
         rating: gold
+      tests/scenarios/apps/edwordpro-requesters.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          find: identical
+          found: identical
+          line: identical
+          message: identical
+        coverage: startup
+        rating: platinum
     divergences:
     - signature: 'app-edwordpro: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'edwordpro-requesters: Text() strings missing in lxa'
       phase: 286
       owned: true
   FinalWriter_D:
@@ -864,7 +889,7 @@ apps:
   FontView:
     name: FontView
     version: '3.1'
-    rating: silver
+    rating: gold
     coverage: startup
     last_tested: 0.15.0
     scenarios:
@@ -873,13 +898,18 @@ apps:
         ref: ok
         verdicts:
           startup: pixels
-        reason: more than 0.5 % of the pixels differ in startup
         coverage: startup
-        rating: silver
-    divergences:
-    - signature: 'app-fontview: Text() strings missing in lxa'
-      phase: 286
-      owned: true
+        rating: platinum
+      tests/scenarios/apps/fontview-requesters.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          font: pixels
+          main: identical
+          message: identical
+        coverage: startup
+        rating: gold
+    divergences: []
   GadToolsBox3:
     name: GadToolsBox
     version: '3.0'
@@ -909,15 +939,25 @@ apps:
           startup: pixels
         coverage: startup
         rating: gold
+      tests/scenarios/apps/gfabasic-load.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          arrow: pixels
+          cancelled: pixels
+          chosen: pixels
+          loaded: identical
+          parent: pixels
+        coverage: startup
+        rating: gold
       tests/scenarios/workflows/gfabasic-refsource.yaml:
         lxa: ok
         ref: ok
         verdicts:
           loaded: identical
-          running: pixels
-        reason: more than 0.5 % of the pixels differ in running
+          running: identical
         coverage: workflow
-        rating: silver
+        rating: platinum
       tests/scenarios/workflows/gfabasic.yaml:
         lxa: 'restart: program did not exit'
         ref: ok
@@ -925,6 +965,12 @@ apps:
         coverage: workflow
         rating: bronze
     divergences:
+    - signature: 'app-gfabasic: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'gfabasic-load: Text() strings missing in lxa'
+      phase: 286
+      owned: true
     - signature: 'workflow-gfabasic-refsource: Text() strings missing in lxa'
       phase: 286
       owned: true

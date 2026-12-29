@@ -1,3 +1,11 @@
+-- a screen with a public name that is still private
+Custom A: A counts +0 +0 +0 closed +0 +0 +0
+Pub A: A visitor counts +1 +0 +0 signal closed +0 +0 +0
+PubName A: no window
+-- ? is a screen without a public name
+Custom ?: ? counts +0 +0 +0 closed +0 +0 +0
+Pub ?: ? visitor counts +0 +0 +0 closed +0 +0 +0
+PUBLICSCREEN on ?: ? visitor counts +0 +0 +0 closed +0 +0 +0
 -- one tag
 none: W visitor counts +0 +0 +1 closed +0 +0 +0
 Custom W: W counts +0 +0 +0 closed +0 +0 +0

@@ -1516,6 +1516,8 @@ static VOID _intuition_unregister_pubscreen(struct IntuitionBase *IntuitionBase,
  * intuition/winscreen) */
 static void _pubscreen_visit(struct PubScreenNode *pub)
 {
+    if (!pub)       /* a visitor on a screen without a public name */
+        return;
     Forbid();
     pub->psn_VisitorCount++;
     Permit();
@@ -13542,18 +13544,11 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
 
     /* Set up border dimensions based on flags (AmigaOS 3.1 rules) */
     window->Flags = _window_effective_flags(window->Flags);
-    {
-        struct PubScreenNode *pub = _intuition_find_pubscreen_by_screen(
-            (struct LXAIntuitionBase *)IntuitionBase, screen);
-        /* AmigaOS 3.1 reference (dopus-startup, gadtoolsgadgets): a window
-         * opened on a public screen through the public screen mechanism
-         * (WBENCHSCREEN/PUBLICSCREEN type, WA_PubScreen[Name]) is a
-         * visitor; a CUSTOMSCREEN window on the opener's own screen is not */
-        if (pub && ((struct LXAPubScreenNode *)pub)->is_public &&
-            (!newWindow->Screen ||
-             (newWindow->Type & SCREENTYPE) != CUSTOMSCREEN))
-            window->Flags |= WFLG_VISITOR;
-    }
+    /* a window that is put on its screen as on a public one (WBENCHSCREEN or
+     * PUBLICSCREEN type, WA_PubScreen[Name]) is a visitor, also when that has no public
+     * name; a CUSTOMSCREEN window is not (AmigaOS 3.1, probe intuition/winscreen) */
+    if (!newWindow->Screen || (newWindow->Type & SCREENTYPE) != CUSTOMSCREEN)
+        window->Flags |= WFLG_VISITOR;
     {
         WORD bl, bt, br, bb;
 

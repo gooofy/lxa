@@ -87,6 +87,7 @@ int main(void)
     static struct NewWindow nw = { 0, 20, 100, 40, 0xff, 0xff, 0, 0, NULL, NULL, NULL, NULL, NULL,
                                    0, 0, 0, 0, WBENCHSCREEN };
     ULONG a, b, w;
+    struct Screen *s;
 
     IntuitionBase = OpenLibrary((STRPTR)"intuition.library", 39);
     if (!IntuitionBase)
@@ -98,6 +99,20 @@ int main(void)
     g_b = OpenScreenTags(NULL, SA_DisplayID, HIRES_KEY, SA_Depth, 1, SA_PubName, (ULONG)"PROBE_B", TAG_END);
     if (!g_w || !g_a || !g_b)
         return 20;
+    P_SECTION("a screen with a public name that is still private");
+    one("Custom A", NULL, WA_CustomScreen, (ULONG)g_a, TAG_IGNORE, 0);
+    one("Pub A", NULL, WA_PubScreen, (ULONG)g_a, TAG_IGNORE, 0);
+    one("PubName A", NULL, WA_PubScreenName, (ULONG)"PROBE_A", TAG_IGNORE, 0);
+    P_SECTION("? is a screen without a public name");
+    s = OpenScreenTags(NULL, SA_DisplayID, HIRES_KEY, SA_Depth, 1, TAG_END);
+    one("Custom ?", NULL, WA_CustomScreen, (ULONG)s, TAG_IGNORE, 0);
+    one("Pub ?", NULL, WA_PubScreen, (ULONG)s, TAG_IGNORE, 0);
+    nw.Type = PUBLICSCREEN;
+    nw.Screen = s;
+    one("PUBLICSCREEN on ?", &nw, TAG_IGNORE, 0, TAG_IGNORE, 0);
+    nw.Type = WBENCHSCREEN;
+    nw.Screen = NULL;
+    CloseScreen(s);
     PubScreenStatus(g_a, 0);
     PubScreenStatus(g_b, 0);
     SetDefaultPubScreen((STRPTR)"PROBE_B");

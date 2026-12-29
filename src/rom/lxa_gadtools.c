@@ -4373,7 +4373,7 @@ static struct GTIMsgCopy *gt_imsg_copy(struct IntuiMessage *imsg)
 #define GT_HELD_TICKS   4       /* these pass before an arrow repeats */
 
 /* the group whose gadget is held in the window; not in a requester (what 3.1 does
- * there is not measured, see the roadmap: gadgets of a plain Request()) */
+ * there is not measured, see the roadmap: GadTools gadgets in a plain Request()) */
 static struct GTGadgetData *gt_held(struct Window *win)
 {
     struct GTGadgetData *data = NULL;

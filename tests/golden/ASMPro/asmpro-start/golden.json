@@ -18,24 +18,7 @@
   },
   "workspace": {
    "known_file_diffs": [],
-   "known_tree_diffs": [
-    {
-     "field": "flags",
-     "kind": "window",
-     "lxa": 145408,
-     "phase": 286,
-     "ref": 134363136,
-     "where": "screen[Asm-Pro OS V1.17 By Genetic Source 0 \u00bb]/window[0]"
-    },
-    {
-     "field": "flags",
-     "kind": "window",
-     "lxa": 2103552,
-     "phase": 286,
-     "ref": 136321280,
-     "where": "screen[Asm-Pro OS V1.17 By Genetic Source 0 \u00bb]/window[Asm-Pro OS V1.17 By Genetic Source 0 \u00bb]"
-    }
-   ],
+   "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null

@@ -36,6 +36,8 @@ A rating is the result of running the same steps on lxa and on AmigaOS 3.1 in an
 | [AmiBlitz3](#AmiBlitz3.15) | BASIC compiler with its own editor | Platinum | workflow |
 | [AmigaWriter (demo version)](#AmigaWriterDemo2.20) | Word processor with frames, footnotes and TrueType fonts (demo version) | Platinum | workflow |
 | [AQB](#AQB-0.8.2) | BASIC compiler with integrated editor | Platinum | workflow |
+| [ASM-One](#Asm-One) | 68000 assembler IDE for AmigaOS | Platinum | start and more |
+| [Asm-Pro](#ASMPro) | 68000 assembler with its own editor | Platinum | start and more |
 | [DICE-nx](#DICE-nx3.20) | C compiler with assembler, linker, make and the editor dme | Platinum | workflow |
 | [Directory Opus 5](#DirectoryOpus5) | File manager with its own desktop | Platinum | workflow |
 | [M2Amiga](#M2Amiga4.4) | Modula-2 compiler with its own editor | Platinum | workflow |
@@ -45,8 +47,6 @@ A rating is the result of running the same steps on lxa and on AmigaOS 3.1 in an
 | [Typeface](#Typeface) | Bitmap font editor (BGUI) | Platinum | start |
 | [Vim](#vim-5.3) | Vi IMproved text editor | Platinum | start and more |
 | [ACE BASIC (AIDE)](#ACE) | ACE BASIC compiler with the AIDE integrated environment | Silver | start |
-| [ASM-One](#Asm-One) | 68000 assembler IDE for AmigaOS | Silver | start |
-| [Asm-Pro](#ASMPro) | 68000 assembler with its own editor | Silver | start |
 | [SnoopDos](#SnoopDos) | DOS/exec call monitor (patches library vectors) | Silver | start |
 
 <a id="AmiBlitz3.15"></a>
@@ -98,6 +98,40 @@ BASIC compiler with integrated editor.
 - **Get it**: <https://github.com/gooofy/aqb/releases>
 - **Install**: The archive is `aqb-0.8.2.lha`. Rename its directory `aqb` to `AQB-0.8.2`.
 - **Start**: `python3 -m rdd play AQB-0.8.2`, with the program at `lxa-apps/AQB-0.8.2/aqb`
+
+<a id="Asm-One"></a>
+## ASM-One
+
+68000 assembler IDE for AmigaOS.
+
+![ASM-One with a short program in the editor](apps/Asm-One.png)
+
+- **Rating**: Platinum
+- **What was tested**: Starts, and more than what it shows first was compared with AmigaOS 3.1. Its choice of a screen mode was used with the mouse; the editor was not compared with AmigaOS 3.1.
+- **Known faults**: None seen in the test.
+- **Version**: 1.48
+- **Licence**: freeware, released on Aminet by its author (readme of the package)
+- **Get it**: <https://aminet.net/package/dev/asm/ASM-One>
+- **Needs**: reqtools.library: from <https://aminet.net/package/util/libs/ReqToolsUsr>, in that archive's `ReqTools/libs`
+- **Install**: Unpack the archive in a new directory `lxa-apps/Asm-One/bin/ASM-One`: it has none of its own. reqtools.library goes into `Libs` there.
+- **Start**: `python3 -m rdd play Asm-One`, with the program at `lxa-apps/Asm-One/bin/ASM-One/ASM-One_V1.48`
+
+<a id="ASMPro"></a>
+## Asm-Pro
+
+68000 assembler with its own editor.
+
+![Asm-Pro with a short program in the editor](apps/ASMPro.png)
+
+- **Rating**: Platinum
+- **What was tested**: Starts, and more than what it shows first was compared with AmigaOS 3.1. Its choice of a screen mode was used with the mouse, up to the window for the workspace; the editor was not compared with AmigaOS 3.1.
+- **Known faults**: None seen in the test.
+- **Version**: 1.17
+- **Licence**: source released by its author, 2000 (AsmPro_OpenSource.readme)
+- **Get it**: <https://aminet.net/package/dev/asm/AsmPro1.18src>
+- **Needs**: reqtools.library: from <https://aminet.net/package/util/libs/ReqToolsUsr>, in that archive's `ReqTools/libs`
+- **Install**: The archive has the program, version 1.18, and its source. Its directory `AsmPro` becomes `lxa-apps/ASMPro`; reqtools.library goes into a new directory `Libs` there.
+- **Start**: `python3 -m rdd play ASMPro`, with the program at `lxa-apps/ASMPro/AsmPro`
 
 <a id="DICE-nx3.20"></a>
 ## DICE-nx
@@ -243,40 +277,6 @@ ACE BASIC compiler with the AIDE integrated environment.
 - **Get it**: <https://aminet.net/package/dev/basic/ace_final>
 - **Install**: Rename the directory `ACE_GPL_Release` to `ACE`.
 - **Start**: `python3 -m rdd play ACE`, with the program at `lxa-apps/ACE/aide/AIDE v2.04`
-
-<a id="Asm-One"></a>
-## ASM-One
-
-68000 assembler IDE for AmigaOS.
-
-![ASM-One with a short program in the editor](apps/Asm-One.png)
-
-- **Rating**: Silver
-- **What was tested**: Starts. What it shows first was compared with AmigaOS 3.1; working with it was not.
-- **Known faults**: In the window that chooses the screen mode the buttons and some labels are not drawn.
-- **Version**: 1.48
-- **Licence**: freeware, released on Aminet by its author (readme of the package)
-- **Get it**: <https://aminet.net/package/dev/asm/ASM-One>
-- **Needs**: reqtools.library: from <https://aminet.net/package/util/libs/ReqToolsUsr>, in that archive's `ReqTools/libs`
-- **Install**: Unpack the archive in a new directory `lxa-apps/Asm-One/bin/ASM-One`: it has none of its own. reqtools.library goes into `Libs` there.
-- **Start**: `python3 -m rdd play Asm-One`, with the program at `lxa-apps/Asm-One/bin/ASM-One/ASM-One_V1.48`
-
-<a id="ASMPro"></a>
-## Asm-Pro
-
-68000 assembler with its own editor.
-
-![Asm-Pro with a short program in the editor](apps/ASMPro.png)
-
-- **Rating**: Silver
-- **What was tested**: Starts. What it shows first was compared with AmigaOS 3.1; working with it was not.
-- **Known faults**: In the window that chooses the screen mode the Ok and Cancel buttons and some labels are not drawn; the buttons work.
-- **Version**: 1.17
-- **Licence**: source released by its author, 2000 (AsmPro_OpenSource.readme)
-- **Get it**: <https://aminet.net/package/dev/asm/AsmPro1.18src>
-- **Needs**: reqtools.library: from <https://aminet.net/package/util/libs/ReqToolsUsr>, in that archive's `ReqTools/libs`
-- **Install**: The archive has the program, version 1.18, and its source. Its directory `AsmPro` becomes `lxa-apps/ASMPro`; reqtools.library goes into a new directory `Libs` there.
-- **Start**: `python3 -m rdd play ASMPro`, with the program at `lxa-apps/ASMPro/AsmPro`
 
 <a id="SnoopDos"></a>
 ## SnoopDos
