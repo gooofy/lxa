@@ -93,6 +93,8 @@ static void ask_init(struct Requester *r, struct Asks *a)
         a->gad[i].Height = 10;
         a->gad[i].Flags = GFLG_GADGHCOMP;
         a->gad[i].Activation = GACT_RELVERIFY | (i < 2 ? GACT_ENDGADGET : GACT_FOLLOWMOUSE);
+        if (i == 1)     /* it tells of its use without Return, too */
+            a->gad[i].Activation |= GACT_IMMEDIATE;
         a->gad[i].GadgetType = types[i] | GTYP_REQGADGET;
         a->gad[i].GadgetID = 100 + i;
     }
@@ -124,6 +126,8 @@ static WORD answer(struct Window *w, struct Requester *mine, struct IntuiMessage
         class = m->Class;
         if (class == IDCMP_CHANGEWINDOW && m->Code == CWCODE_MOVESIZE)
             n++;
+        if (class == IDCMP_GADGETDOWN)
+            g_pressed++;
         if (class == IDCMP_GADGETUP && ((struct Gadget *)m->IAddress)->GadgetID >= 100) {
             g_pressed++;
             if (((struct Gadget *)m->IAddress)->GadgetID < 102 && !(mine->Flags & REQACTIVE))
@@ -165,7 +169,7 @@ static BOOL own(int me, ULONG *seed)
                        WA_Width, 200, WA_Height, 70, WA_MinWidth, 80, WA_MinHeight, 40, WA_MaxWidth, 500,
                        WA_MaxHeight, 200, WA_Activate, TRUE, WA_DragBar, TRUE, WA_SizeGadget, TRUE,
                        WA_DepthGadget, TRUE, WA_Title, (ULONG)"drag me", rnd(seed, 2) ? WA_SimpleRefresh : WA_SmartRefresh,
-                       TRUE, WA_IDCMP, IDCMP_GADGETUP | IDCMP_MOUSEMOVE | IDCMP_MENUPICK | IDCMP_NEWSIZE | IDCMP_CHANGEWINDOW | IDCMP_REFRESHWINDOW |
+                       TRUE, WA_IDCMP, IDCMP_GADGETDOWN | IDCMP_GADGETUP | IDCMP_MOUSEMOVE | IDCMP_MENUPICK | IDCMP_NEWSIZE | IDCMP_CHANGEWINDOW | IDCMP_REFRESHWINDOW |
                        (rnd(seed, 2) ? IDCMP_SIZEVERIFY : 0) | (rnd(seed, 2) ? IDCMP_REQVERIFY : 0) |
                        (rnd(seed, 4) ? 0 : IDCMP_MENUVERIFY), TAG_END);
     if (!w)
