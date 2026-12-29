@@ -108,6 +108,7 @@ int main(void)
                              NP_Output, con,
                              NP_CloseInput, TRUE,
                              NP_CloseOutput, FALSE,
+                             NP_ConsoleTask, (ULONG)((struct FileHandle *)BADDR(con))->fh_Type,
                              NP_CurrentDir, dir,
                              NP_StackSize, stack < 16384 ? 16384 : stack,
                              NP_Arguments, (ULONG)shell_args,

@@ -1,0 +1,55 @@
+*, MODE_OLDFILE
+  opened: yes
+  interactive: yes
+  the same handler: yes
+  the same window: yes
+  column 5
+  open after the second handle was closed: yes
+  open after the first handle was closed: yes
+  written 1
+  column 6
+  open after the last handle was closed: no
+*, MODE_NEWFILE
+  opened: yes
+  interactive: yes
+  the same handler: yes
+  the same window: yes
+  column 5
+  open after the second handle was closed: yes
+  open after the first handle was closed: yes
+  written 1
+  column 6
+  open after the last handle was closed: no
+*, MODE_READWRITE
+  opened: yes
+  interactive: yes
+  the same handler: yes
+  the same window: yes
+  column 5
+  open after the second handle was closed: yes
+  open after the first handle was closed: yes
+  written 1
+  column 6
+  open after the last handle was closed: no
+CONSOLE:, MODE_OLDFILE
+  opened: yes
+  interactive: yes
+  the same handler: yes
+  the same window: yes
+  column 5
+  open after the second handle was closed: yes
+  open after the first handle was closed: yes
+  written 1
+  column 6
+  open after the last handle was closed: no
+console:x, MODE_NEWFILE
+  opened: yes
+  interactive: yes
+  the same handler: yes
+  the same window: yes
+  column 5
+  open after the second handle was closed: yes
+  open after the first handle was closed: yes
+  written 1
+  column 6
+  open after the last handle was closed: no

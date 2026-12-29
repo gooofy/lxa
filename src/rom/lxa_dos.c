@@ -254,7 +254,7 @@ LONG _dos_SystemTagList ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                     register CONST_STRPTR command  __asm("d1"),
                                     register const struct TagItem * tags __asm("d2"));
 static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
-                           const struct TagItem *tags, BOOL shell);
+                           const struct TagItem *tags, BOOL shell, struct MsgPort *console);
 static CONST_STRPTR lxa_dos_shell_path(struct DosLibrary *DOSBase);
 
 struct DevProc * _dos_GetDeviceProc ( register struct DosLibrary * __dos_a6 __asm("a6"),
@@ -1438,6 +1438,8 @@ static int _strnicmp_prefix(const char *s1, const char *s2, int n)
 
 /* Structure to hold CON: window state - stored in fh_Arg1 */
 struct ConHandle {
+    struct ConHandle *ch_Next;        /* in g_con_windows */
+    LONG              ch_Handles;     /* open file handles: the last one closes the window */
     struct Window    *ch_Window;      /* Intuition window */
     struct IOStdReq  *ch_IORequest;   /* Console device IORequest */
     struct MsgPort   *ch_MsgPort;     /* its reply port; I/O uses con_io() */
@@ -1450,6 +1452,8 @@ struct ConHandle {
                                          packets are answered in
                                          lxa_dos_try_handle_special_port() */
 };
+
+static struct ConHandle *g_con_windows = NULL;  /* every open one; under Forbid() */
 
 /* ln_Name of every console handler port: identifies them in PutMsg() */
 static const char lxa_con_port_name[] = "CON";
@@ -1840,18 +1844,64 @@ static struct ConHandle *open_con_window(const char *path)
 
     DPRINTF(LOG_DEBUG, "_dos: open_con_window: console.device opened, ch=0x%08lx\n", ch);
 
+    /* the window's handler port, as on AmigaOS 3.1 (probe dos/conpkt; Fish Mon
+     * finds its window with ACTION_DISK_INFO) */
+    ch->ch_Port.mp_Node.ln_Type = NT_MSGPORT;
+    ch->ch_Port.mp_Node.ln_Name = (char *)lxa_con_port_name;
+    ch->ch_Port.mp_Flags = PA_IGNORE;
+    NEWLIST(&ch->ch_Port.mp_MsgList);
+
+    ch->ch_Handles = 1;
+    Forbid();
+    ch->ch_Next = g_con_windows;
+    g_con_windows = ch;
+    Permit();
+
     CloseLibrary((struct Library *)IntuitionBase);
     return ch;
 }
 
 /*
- * Close a CON:/RAW: window
+ * "*" and "CONSOLE:" are the console of the process: a further handle on its
+ * CON:/RAW: window (probe dos/constar).  NULL: another name, or a console that
+ * is no window of ours, or one that is closed.
  */
+static struct ConHandle *share_con_window(const char *name)
+{
+    struct MsgPort *port = GetConsoleTask();
+    struct ConHandle *ch;
+
+    if (!(name[0] == '*' && !name[1]) && _strnicmp_prefix(name, "CONSOLE:", 8))
+        return NULL;
+    Forbid();
+    for (ch = g_con_windows; ch && &ch->ch_Port != port; ch = ch->ch_Next)
+        ;
+    if (ch)
+        ch->ch_Handles++;
+    Permit();
+    return ch;
+}
+
+/* a handle on a CON:/RAW: window is closed: the window goes with the last one */
 static void close_con_window(struct ConHandle *ch)
 {
     struct IntuitionBase *IntuitionBase;
+    struct ConHandle **link;
+    BOOL last;
     
     if (!ch) return;
+
+    Forbid();
+    last = --ch->ch_Handles == 0;
+    if (last)
+        for (link = &g_con_windows; *link; link = &(*link)->ch_Next)
+            if (*link == ch) {
+                *link = ch->ch_Next;
+                break;
+            }
+    Permit();
+    if (!last)
+        return;
     
     DPRINTF(LOG_DEBUG, "_dos: close_con_window: ch=0x%08lx\n", ch);
     
@@ -2726,7 +2776,9 @@ BPTR _dos_Open ( register struct DosLibrary * __dos_a6        __asm("a6"),
      * named "*", so MODE_OLDFILE failed and MODE_NEWFILE created one -
      * old C startup code then crashed: Fred Fish mass run, Phase 232) */
     char resolved_path[256];
-    const char *path_to_use = (___name[0] == '*' && ___name[1] == '\0')
+    struct ConHandle *shared = share_con_window((const char *)___name);
+    const char *path_to_use = shared ? "CON:"
+                              : (___name[0] == '*' && ___name[1] == '\0')
                               ? (const char *)___name
                               : resolve_amiga_path((const char *)___name, resolved_path);
     
@@ -2748,7 +2800,7 @@ BPTR _dos_Open ( register struct DosLibrary * __dos_a6        __asm("a6"),
             if (fh->fh_Func3 == FILE_KIND_CON)
             {
                 DPRINTF (LOG_DEBUG, "_dos: Open() FILE_KIND_CON detected, opening window for '%s'\n", ___name);
-                struct ConHandle *ch = open_con_window((const char *)___name);
+                struct ConHandle *ch = shared ? shared : open_con_window((const char *)___name);
                 if (!ch)
                 {
                     DPRINTF (LOG_DEBUG, "_dos: Open() open_con_window failed\n");
@@ -2758,13 +2810,6 @@ BPTR _dos_Open ( register struct DosLibrary * __dos_a6        __asm("a6"),
                 }
                 /* Store ConHandle pointer in fh_Arg1 for Read/Write/Close */
                 fh->fh_Arg1 = (LONG)ch;
-                /* the window's handler port, as on AmigaOS 3.1 (probe
-                 * dos/conpkt; Fish Mon finds its window with
-                 * ACTION_DISK_INFO) */
-                ch->ch_Port.mp_Node.ln_Type = NT_MSGPORT;
-                ch->ch_Port.mp_Node.ln_Name = (char *)lxa_con_port_name;
-                ch->ch_Port.mp_Flags = PA_IGNORE;
-                NEWLIST(&ch->ch_Port.mp_MsgList);
                 fh->fh_Type = &ch->ch_Port;
                 DPRINTF (LOG_DEBUG, "_dos: Open() CON: window opened, ch=0x%08lx\n", ch);
             }
@@ -2804,6 +2849,7 @@ BPTR _dos_Open ( register struct DosLibrary * __dos_a6        __asm("a6"),
             FreeDosObject (DOS_FILEHANDLE, fh);
         }
     }
+    close_con_window(shared);
 
     SetIoErr (error);
 
@@ -4525,7 +4571,7 @@ LONG _dos_Execute ( register struct DosLibrary * __dos_a6 __asm("a6"),
 
     if (___string && *___string && !___file)
     {
-        lxa_dos_system(DOSBase, ___string, tags, TRUE);
+        lxa_dos_system(DOSBase, ___string, tags, TRUE, GetConsoleTask());
     }
 
     if (___file)
@@ -4560,10 +4606,10 @@ LONG _dos_Execute ( register struct DosLibrary * __dos_a6 __asm("a6"),
                 FreeVec(line);
             }
             if (!injected)
-                lxa_dos_system(DOSBase, ___string, tags, TRUE);
+                lxa_dos_system(DOSBase, ___string, tags, TRUE, GetConsoleTask());
         }
         lxa_dos_preinjected = injected;
-        LONG rc = lxa_dos_system(DOSBase, shell, tags, FALSE);
+        LONG rc = lxa_dos_system(DOSBase, shell, tags, FALSE, GetConsoleTask());
         lxa_dos_preinjected = FALSE;
         if (rc == -1)
         {
@@ -6842,6 +6888,8 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
         process->pr_WindowPtr = (APTR)-1;
     else
         process->pr_WindowPtr = NULL;
+    /* the parent's, unless told otherwise (probe dos/contask) */
+    process->pr_ConsoleTask = (APTR)GetTagData(NP_ConsoleTask, (ULONG)process->pr_ConsoleTask, tags);
 
     if (process->pr_CLI && curdir)
     {
@@ -7397,9 +7445,11 @@ BPTR _dos_GetProgramDir ( register struct DosLibrary * __dos_a6 __asm("a6"))
 /* System() core.  'shell' selects what the AmigaOS shell started by
  * SystemTagList() does: report an unknown command ("Unknown command",
  * RETURN_ERROR) and return codes >= the fail level.  Without it an unknown
- * command returns -1 silently (Execute() then tries the line as a script). */
+ * command returns -1 silently (Execute() then tries the line as a script).
+ * The new process's console is its input, or `console` if that is not
+ * interactive (probe dos/contask). */
 static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
-                           const struct TagItem *tags, BOOL shell)
+                           const struct TagItem *tags, BOOL shell, struct MsgPort *console)
 {
     DPRINTF (LOG_DEBUG, "_dos: SystemTagList() called command='%s'\n", command);
 
@@ -7540,6 +7590,9 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
         childWindowPtr = asynch ? NULL : me->pr_WindowPtr;
     }
 
+    if (lxa_dos_fh_interactive((struct FileHandle *)BADDR(input)))
+        console = ((struct FileHandle *)BADDR(input))->fh_Type;
+
     /* Synchronous runs collect the command's return code through the same
      * exit hook RunCommand() uses. */
     LONG result = 0;
@@ -7566,6 +7619,7 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
         { NP_CloseOutput, FALSE },
         { NP_Arguments, (ULONG)args },
         { NP_WindowPtr, (ULONG)childWindowPtr },
+        { NP_ConsoleTask, (ULONG)console },
         { blk ? NP_ExitCode : TAG_IGNORE, (ULONG)lxa_dos_runcommand_exit_cleanup },
         { blk ? NP_ExitData : TAG_IGNORE, (ULONG)blk },
         { TAG_DONE, 0 }
@@ -7710,7 +7764,7 @@ LONG _dos_SystemTagList ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                                         register CONST_STRPTR command __asm("d1"),
                                                         register const struct TagItem * tags __asm("d2"))
 {
-    return lxa_dos_system(DOSBase, command, tags, TRUE);
+    return lxa_dos_system(DOSBase, command, tags, TRUE, NULL);
 }
 
 /*

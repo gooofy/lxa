@@ -1,0 +1,16 @@
+System(): none
+System(), input B: B
+System(), output B: none
+System(), input B, output 0: B
+Execute(), output B: A
+System(), asynchronous, input a window: B
+System(), NP_ConsoleTask B: none
+System(), input B, NP_ConsoleTask A: B
+Run, in a shell with input B: none
+Run, with Execute(): none
+NewShell: B
+NewCLI: B
+process: A
+process, NP_Input B: A
+process, NP_ConsoleTask B: B
+process, NP_ConsoleTask 0: none
