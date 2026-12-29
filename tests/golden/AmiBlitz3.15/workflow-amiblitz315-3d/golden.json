@@ -2,8 +2,8 @@
  "app": "AmiBlitz3.15",
  "disabled": null,
  "lxa_version": "0.15.0",
- "promoted": "2026-12-28",
- "ref_sha256": "7c9402e971bd49a7fb49d60bf1dd8b0a663a3d1f2b29f4b40c7d0d96a803d809",
+ "promoted": "2026-12-29",
+ "ref_sha256": "ce8c6e29570bd7e341757605e283c7795bfef3aa5564a4f7a1ac8e950aabae5e",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "workflow-amiblitz315-3d",
@@ -15,7 +15,7 @@
    "pixel_phase": null,
    "stdout_known_diff": null
   },
-  "running": {
+  "turned": {
    "known_file_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,

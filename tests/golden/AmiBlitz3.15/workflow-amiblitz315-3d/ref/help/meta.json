@@ -7,30 +7,6 @@
   "text.jsonl",
   "stdout.txt"
  ],
- "hide": [
-  {
-   "size": [
-    50,
-    100
-   ],
-   "why": "an object, turned more or less",
-   "xy": [
-    200,
-    28
-   ]
-  },
-  {
-   "size": [
-    90,
-    16
-   ],
-   "why": "another one",
-   "xy": [
-    60,
-    140
-   ]
-  }
- ],
  "profile": "aga",
  "refsys_checksum": "12158997f3366f30-1a7fb4e2b0ed",
  "scenario": "workflow-amiblitz315-3d",

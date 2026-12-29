@@ -1,7 +1,7 @@
 # AmiBlitz 3.15: another larger example, "gorny/3d_demo1": filled 3D objects that
-# it loads from files, on a screen of its own, drawn as fast as it goes.
-# Its help window stops it; how far the objects have turned by then is not the
-# same on two machines.
+# it loads from files, on a screen of its own, drawn as fast as it goes.  A line
+# typed into its loop stops it after 50 turns, until something is chosen from its
+# menu, so every pixel is the same on two machines.
 name: workflow-amiblitz315-3d
 app: {manifest: AmiBlitz3.15, writable: true}
 coverage: workflow
@@ -17,13 +17,19 @@ steps:
   - frames: 100
   - type: "\n"
   - frames: 600
+  - menu: "Navigation/Goto Line..."
+  - frames: 100
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "88\n"
+  - frames: 100
+  - type: "turn.w+1:If turn=50 Then Repeat:ev=WaitEvent:Until ev=$100\n"
+  - frames: 100
   - menu: "Compiler/Runtime Debugger"           # off, as the example is meant
   - frames: 60
   - menu: "Compiler/Compile & Run"
-  - frames: 6000
-  - snapshot: {name: running, hide: [{xy: [60, 30], size: [190, 125], why: "the objects turn"}]}
+  - frames: 12000                               # 3.1 needs more than 6000
+  - snapshot: {name: turned}
   - menu: "About/Control"
   - wait_window: {title: "2B3D HELP", timeout: 60000}
   - frames: 100
-  - snapshot: {name: help, hide: [{xy: [200, 28], size: [50, 100], why: "an object, turned more or less"},
-                      {xy: [60, 140], size: [90, 16], why: "another one"}]}
+  - snapshot: {name: help}

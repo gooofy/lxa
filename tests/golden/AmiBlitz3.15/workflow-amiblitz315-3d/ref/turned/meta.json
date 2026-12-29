@@ -7,19 +7,6 @@
   "text.jsonl",
   "stdout.txt"
  ],
- "hide": [
-  {
-   "size": [
-    190,
-    125
-   ],
-   "why": "the objects turn",
-   "xy": [
-    60,
-    30
-   ]
-  }
- ],
  "profile": "aga",
  "refsys_checksum": "12158997f3366f30-1a7fb4e2b0ed",
  "scenario": "workflow-amiblitz315-3d",
@@ -29,6 +16,6 @@
   "height": 200,
   "width": 320
  },
- "snapshot": "running",
+ "snapshot": "turned",
  "window": null
 }
