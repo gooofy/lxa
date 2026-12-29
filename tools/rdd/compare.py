@@ -297,10 +297,13 @@ def compare_bundles(lpath, rpath):
         res["palette"] = [] if colours else diff_palette(lpal, rpal)
         px = res["pixels"]
         px["desktop_pixels"] = 0
+        lpens = bundle.read_palette_png(os.path.join(lpath, "screen.png"))[2]
         if px["diff_pixels"] and metas[1].get("window") is None and not px.get("size_mismatch"):
-            lpens = bundle.read_palette_png(os.path.join(lpath, "screen.png"))[2]
             px["desktop_pixels"] = desktop_pixels(rt or {}, px["width"], px["height"], lpens, pixel_diff)
         rpens = bundle.read_palette_png(os.path.join(rpath, "screen.png"))[2]
+        shown = set(lpens) | set(rpens)
+        for p in res["palette"]:
+            p["shown"] = p["pen"] in shown          # does a pixel have it, on either side?
         px["blank"] = len({tuple(rpal[p]) for p in set(rpens)}) < 2     # the reference shows one colour
     res["text"] = diff_text(_load(lpath, "text.jsonl"), _load(rpath, "text.jsonl"))
     lo, ro = _load(lpath, "stdout.txt"), _load(rpath, "stdout.txt")

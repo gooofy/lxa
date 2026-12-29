@@ -106,6 +106,8 @@ class Compare(unittest.TestCase):
             self.assertEqual(compared("order", "order", 2)["pixels"]["diff_pixels"], 1)
             res = compared(None, None, 3)
             self.assertEqual((res["verdict"], res["pixels"]["diff_pixels"], len(res["palette"])), ("pixels", 1, 2))
+            self.assertEqual([p["shown"] for p in res["palette"]], [True, True])
+            self.assertEqual([p["shown"] for p in compared(None, None, 2)["palette"]], [True, False])
             for one in (("order", None), (None, "order")):
                 with self.assertRaisesRegex(appfiles.CompareError, "by_colour"):
                     compared(*one, 3)

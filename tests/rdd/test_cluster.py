@@ -63,6 +63,26 @@ class Cluster(unittest.TestCase):
         self.assertNotIn("lacks 0x8000000\n", md)        # single-app cluster
         self.assertIn("lxa lacks 0x8000010", md)
 
+    def test_unseen_pens_of_a_program_that_numbers_them_by_chance(self):
+        """Only a scenario with a snapshot compared by colour leaves them out,
+        and never a pen that is in the picture."""
+        def pens(by_colour):
+            for scn, colour in (("a", by_colour), ("b", None), ("c", None)):
+                path = os.path.join(self.d, scn, "compare.json")
+                with open(path) as f:
+                    res = json.load(f)
+                res["by_colour"] = colour
+                res["palette"] = [{"pen": 7, "lxa": [1, 1, 1], "ref": [2, 2, 2], "shown": False},
+                                  {"pen": 8, "lxa": [1, 1, 1], "ref": [2, 2, 2], "shown": True}] if scn != "c" else []
+                with open(path, "w") as f:
+                    json.dump(res, f)
+            return {c["signature"].split(":")[0]: c["apps"]
+                    for c in cluster.cluster_run(self.d, roadmap=self.rm, owners=[])
+                    if c["signature"].startswith("palette")}
+
+        self.assertEqual(pens(None), {"palette pen 7": ["a", "b"], "palette pen 8": ["a", "b"]})
+        self.assertEqual(pens("the order"), {"palette pen 7": ["b"], "palette pen 8": ["a", "b"]})
+
     def test_owners_map(self):
         owners = [{"match": r"^window\.flags", "phase": 222}]
         cl = {c["signature"]: c for c in cluster.cluster_run(self.d, roadmap=self.rm, owners=owners)}

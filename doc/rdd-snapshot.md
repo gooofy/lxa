@@ -150,7 +150,9 @@ compared.
 
 `snapshot: {name: x, by_colour: "why"}` compares the colours of the pixels and
 not their pens, for a program that gives out pens in an order that differs from
-run to run on the reference itself. It is recorded like `ignore_tick`.
+run to run on the reference itself. It is recorded like `ignore_tick`, and
+`apps/compat.yaml` names these snapshots; of the scenario's other snapshots it then
+leaves out palette differences of pens that no pixel has.
 
 `when_pixel: {xy: [2, 18], pen: 1}` takes the picture while the front screen
 has that pen at that position, e.g. while a cursor is on. It counts from the

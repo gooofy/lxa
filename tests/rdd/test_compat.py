@@ -179,6 +179,16 @@ class Coverage(Base):
                 foo = self.db()["apps"]["foo"]
                 self.assertEqual((foo["rating"], foo["coverage"]), (rating, "workflow"), (lxa, verdict))
 
+    def test_the_database_names_snapshots_compared_by_colour(self):
+        self.both()
+        self.ran("foo")
+        self.assertNotIn("by_colour", str(self.db()))
+        path = os.path.join(self.run_dir, "foo", "compare", "s", "compare.json")
+        with open(path, "w") as f:
+            json.dump({"verdict": "identical", "tree": [], "by_colour": "the order"}, f)
+        self.assertEqual([e["by_colour"] for e in self.db()["apps"]["foo"]["scenarios"].values() if "by_colour" in e],
+                         [["s"]])
+
     def test_rating_is_the_worst_of_both(self):
         for startup, workflow, worst in ((4, 2, "bronze"), (2, 4, "bronze")):
             self.both()

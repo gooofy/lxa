@@ -52,7 +52,7 @@ def _fmt(v):
     return json.dumps(v, sort_keys=True) if not isinstance(v, str) else v
 
 
-def signatures(scenario, res):
+def signatures(scenario, res, racing_pens=False):
     """compare.json -> [(signature, suspect, evidence, golden key or None)]"""
     if res.get("verdict") == "error":
         return [("%s: comparison failed" % scenario, SUSPECT["error"], "%s: %s" % (scenario, res["error"]), None)]
@@ -84,6 +84,8 @@ def signatures(scenario, res):
         out.append(("%s geometry (%s) differs" % (kind, field), SUSPECT.get(kind),
                     "%s: %d %s.%s diffs" % (scenario, n, kind, field), folded_keys[(kind, field)]))
     for p in res.get("palette", []):
+        if racing_pens and not p.get("shown", True):     # (runs compared before it was recorded)
+            continue
         out.append(("palette pen %d: lxa %s, reference %s" % (p["pen"], p["lxa"], p["ref"]),
                     SUSPECT["palette"], "%s pen %d" % (scenario, p["pen"]), None))
     missing = res.get("text", {}).get("missing_in_lxa") or []
@@ -129,11 +131,16 @@ def cluster_run(run_dir, finding_files=(), roadmap=os.path.join(ROOT, "roadmap.m
         if phase and phase not in c["phases"]:
             c["phases"].append(phase)
 
+    results = []
     for r in rows:
         with open(os.path.join(run_dir, r["compare"])) as f:
-            res = json.load(f)
-        for sig, suspect, ev, key in signatures(r["scenario"], res):
-            add(sig, list(suspect) if suspect else None, r["scenario"], ev, gowners.get(key))
+            results.append((r["scenario"], json.load(f)))
+    # a program with a snapshot compared by colour numbers its pens differently
+    # in each run on the reference: a pen that no pixel has says nothing there
+    racing = {scn for scn, res in results if res.get("by_colour")}
+    for scn, res in results:
+        for sig, suspect, ev, key in signatures(scn, res, scn in racing):
+            add(sig, list(suspect) if suspect else None, scn, ev, gowners.get(key))
     for path in finding_files:
         with open(path) as f:
             doc = yaml.safe_load(f)
