@@ -21,6 +21,7 @@ from rdd.pylxa import Lxa, MOUSE_LEFT, MOUSE_RIGHT, RTG_WB_MODE
 from rdd.scenario import Scenario
 
 RAWKEY_MAP = {}
+RUN_SCRIPT = "SYS:Tests/Dos/RunScript"       # runs commands and then the program from a shell
 NO_FAST_MEM = "SYS:Tests/Dos/NoFastMem"      # runs its argument with chip memory only
 
 
@@ -132,6 +133,8 @@ def run(scn, out_dir, build=None):
             prog, prog_args = scn.lxa_program(), scn.args
             if not scn.fast:
                 prog, prog_args = NO_FAST_MEM, ('"%s" %s' % (prog, prog_args)).rstrip()
+            if scn.before:
+                prog, prog_args = RUN_SCRIPT, scn.shell_commands(prog)
             lxa.run(prog, prog_args, stack=scn.stack, priority=scn.priority)
             lxa.frames(1)
 

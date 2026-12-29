@@ -51,6 +51,10 @@ START_CHECKS = {
     "fonts": (lambda v: v == "wb31", "wb31"),
     "fast": (lambda v: type(v) is bool, "true or false"),
     "rtg": (lambda v: type(v) is bool, "true or false"),
+    "before": (lambda v: _is_str_list(v) and all(c.isprintable() and c.strip() and ";;" not in c for c in v),
+               "a list of AmigaDOS commands without ;;"),
+    "files": (lambda v: isinstance(v, dict) and all(isinstance(f, str) for f in v.values()),
+              "a table: path in the app's directory, file of this repository"),
 }
 ALIAS_KEYS = {"dir", "alias_of", "notes"}
 # what the app gallery says about the app (rdd appgallery)
@@ -65,6 +69,19 @@ SHOWN_ONLY = {"licence", "public", "gallery", "also_called"}
 
 def _is_str_list(v):
     return isinstance(v, list) and all(isinstance(x, str) for x in v)
+
+
+def _check_files(files, name):
+    errs = []
+    for target, source in files.items():
+        try:
+            appfiles.check_path(target)
+        except ValueError as e:
+            errs.append("%s: start.files: %s" % (name, e))
+        host = os.path.realpath(os.path.join(ROOT, source))
+        if not host.startswith(os.path.join(os.path.realpath(ROOT), "")) or not os.path.isfile(host):
+            errs.append("%s: start.files: %s is no file of this repository" % (name, source))
+    return errs
 
 
 def is_public(m):
@@ -167,6 +184,10 @@ def validate(m, name="?"):
                 errs.append("%s: unknown start key %r" % (name, k))
             elif not START_CHECKS[k][0](v):
                 errs.append("%s: start.%s must be %s" % (name, k, START_CHECKS[k][1]))
+            elif k == "files":
+                errs += _check_files(v, name)
+        if start.get("before") and start.get("fast") is False:
+            errs.append("%s: start.before does not go with start.fast: false" % name)
     test = m.get("test", {})
     if not isinstance(test, dict):
         errs.append("%s: test must be an object" % name)

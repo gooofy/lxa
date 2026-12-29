@@ -29,7 +29,7 @@ A scenario is one YAML file, executed unchanged on both backends:
                                         # time, not as fast as the host can, for a
                                         # program that polls without waiting.
                                         # `why` is required; lxa ignores it
-    # args, stack, fast, fonts and rtg of an app come from `start` in its manifest
+    # args, stack, before, fast, fonts and rtg of an app come from `start` in its manifest
     # (apps/README.md); here they stand only to say something else
     app:
       sample: SimpleGTGadget            # lxa sample/test binary (SYS:<path>)
@@ -43,6 +43,9 @@ A scenario is one YAML file, executed unchanged on both backends:
       #                                 # programs that poll without waiting and
       #                                 # starve their own processes, or the
       #                                 # agent, at its 5
+      # before: ["Path M2: ADD"]        # AmigaDOS commands: the program is started
+      #                                 # from a shell that has run them; its
+      #                                 # output holds theirs, too
       # fast: false                     # without fast memory: Workbench 3.1's
       #                                 # System/NoFastMem runs first on the
       #                                 # reference, lxa's test program of that
@@ -221,12 +224,22 @@ def manifest_assigns(manifest):
     return [(n, p, n.upper() in SYSTEM_ASSIGNS) for n, p in (manifest.get("assigns") or {}).items()]
 
 
-START = {"args": "", "stack": 0, "fonts": None, "fast": True, "rtg": False}
+START = {"args": "", "stack": 0, "fonts": None, "fast": True, "rtg": False, "before": [], "files": {}}
 
 
 def start_needs(manifest):
     """What the app needs to start (`start` of its manifest), all fields."""
     return {**START, **((manifest or {}).get("start") or {})}
+
+
+def shell_commands(needs, program, args, drawer=None):
+    """The argument of the test program RunScript that starts `program` (an
+    Amiga path) from a shell, behind the commands of `start.before`."""
+    lines = ['CD "%s"' % drawer] if drawer else []
+    lines += needs["before"]
+    if needs["stack"]:
+        lines.append("Stack %d" % needs["stack"])
+    return ";;".join(lines + [('"%s" %s' % (program, args)).rstrip()])
 
 
 def refsys_dir():
@@ -285,20 +298,29 @@ class Scenario:
         needs = start_needs(self.manifest)
         self.profile = doc.get("profile", "rtg" if needs["rtg"] else "aga")
         if self.program is not None:
-            needs["args"] = ""          # those are for the `executable`
+            needs.update(args="", before=[])    # those are for the `executable`
         self.args = app.get("args", needs["args"])
         self.stack = int(app.get("stack", needs["stack"]))
         self.priority = app.get("priority")
         if self.priority is not None and not (type(self.priority) is int and -128 <= self.priority <= 4):
             raise ScenarioError("%s: priority must be a number from -128 to 4, below the agent's 5" % path)
         self.fast = bool(app.get("fast", needs["fast"]))
+        self.before = app.get("before", needs["before"])
+        check, what = corpus.START_CHECKS["before"]
+        if not check(self.before):
+            raise ScenarioError("%s: before must be %s" % (path, what))
+        if self.before and not (self.manifest and self.fast):
+            raise ScenarioError("%s: before needs a manifest app with fast memory" % path)
         self.fonts = doc.get("fonts", needs["fonts"])
         if self.fonts not in (None, "none", "wb31"):
             raise ScenarioError("%s: fonts must be wb31 or none" % path)
         if self.fonts == "none":
             self.fonts = None
-        if "seed" in app:
-            self.seed = self._seed(path, app["seed"])
+        if needs["files"] or "seed" in app:
+            own = app.get("seed", {})
+            if not isinstance(own, dict):
+                raise ScenarioError("%s: seed must map app paths to repository files" % path)
+            self.seed = self._seed(path, {**needs["files"], **own})
         self.needs = self._needs(path, app["needs"]) if "needs" in app else []
         self.steps = [normalise_step(s) for s in doc.get("steps", [])]
         first = [k for k, _ in self.steps if k != "trace"]
@@ -356,7 +378,7 @@ class Scenario:
     def _seed(self, path, seed):
         """`app.seed` as {app path: host file of the repository}."""
         if not (self.manifest and self.writable):
-            raise ScenarioError("%s: seed needs a manifest app with writable: true" % path)
+            raise ScenarioError("%s: seed, and an app with start.files, needs writable: true" % path)
         if not (isinstance(seed, dict) and seed
                 and all(isinstance(k, str) and isinstance(v, str) for k, v in seed.items())):
             raise ScenarioError("%s: seed must map app paths to repository files" % path)
@@ -433,6 +455,13 @@ class Scenario:
         if self.sample:
             return "LXAREF:bin/" + os.path.basename(self.sample)
         return "%s/%s" % (self.app_amiga_dir(), self.program or self.manifest["executable"])
+
+    def shell_commands(self, program):
+        """What RunScript runs instead of `program` (`before`), or None."""
+        if not self.before:
+            return None
+        drawer = (program[:program.index(":") + 1] + os.path.dirname(program[program.index(":") + 1:]))
+        return shell_commands({"before": self.before, "stack": self.stack}, program, self.args, drawer)
 
     def sample_host_path(self, build):
         return os.path.join(build, "target", "samples", "Samples", self.sample) if self.sample else None

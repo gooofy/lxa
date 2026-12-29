@@ -63,6 +63,8 @@ level) only to say something else, never to repeat it (a test checks that).
 |---|---|
 | `args` | Arguments of `executable`, e.g. `"-PED"`. Not used when a scenario runs another `program`. |
 | `stack` | Stack in bytes (4096 to 4194304), as the shell's `STACK` command sets it. |
+| `before` | AmigaDOS commands, e.g. `["Path M2: ADD"]`: the program is started from a shell that has run them, in the program's drawer. For programs that need a path, or another program beside them (`NewShell` or `Run`). One that fails with 10 or more ends the start. |
+| `files` | `{"Rosette.mod": "apps/examples/M2Amiga/Rosette.mod"}`: files of this repository (ours, no part of the program) that go into the app's directory, such as an example to begin with. `rdd play` puts them into a new copy only and never over the user's files; a scenario needs `writable: true`. |
 | `fonts` | `"wb31"`: the Workbench 3.1 fonts, from your own reference system (`tools/refsys/build_refsys.sh`, `LXA_REFSYS_DIR`). In a scenario they are `FONTS:`, and `fonts: none` leaves them out. `rdd play` adds a copy of them behind lxa's and the program's own; without them it says so and starts the program all the same. |
 | `fast` | `false`: without fast memory, for programs that keep addresses in 24 bits. |
 | `rtg` | `true`: with a graphics card (`lxa --rtg`, the reference's profile `rtg`), for programs that lxa can show only there, such as one whose other screen is a copper display of its own. |

@@ -26,13 +26,18 @@ import tempfile
 import time
 
 from rdd import appfiles
-from rdd.scenario import APPS_DIR, APPS_META, ROOT, manifest_assigns, start_needs, workbench_fonts_dir
+from rdd.scenario import APPS_DIR, APPS_META, ROOT, manifest_assigns, shell_commands, start_needs, workbench_fonts_dir
 
 LXA = os.path.join("build", "host", "bin", "lxa")
 ROM = os.path.join("build", "target", "rom", "lxa.rom")
 # runs its argument with chip memory only
 NO_FAST_MEM = os.path.join("build", "target", "samples", "Samples", "Tests", "Dos", "NoFastMem")
+# runs commands and then the program from a shell
+RUN_SCRIPT = os.path.join("build", "target", "samples", "Samples", "Tests", "Dos", "RunScript")
 BUILT = (LXA, ROM, os.path.join("build", "target", "sys", "System", "Shell"))
+
+
+EXAMPLES = ROOT     # `start.files` of a manifest are files of this repository
 
 
 class PlayError(Exception):
@@ -87,6 +92,9 @@ def command(manifest, app_dir, lxa, rtg=False, rootless=False, fonts=None, workb
     if needs["stack"]:
         cmd += ["--stack", str(needs["stack"])]
     exe = program(manifest, app_dir)
+    if needs["before"]:
+        return cmd + [os.path.join(ROOT, RUN_SCRIPT),
+                      shell_commands(needs, "CWD:%s" % os.path.basename(exe), needs["args"])]
     cmd += [exe] if needs["fast"] else [os.path.join(ROOT, NO_FAST_MEM), '"CWD:%s"' % os.path.basename(exe)]
     return cmd + ([needs["args"]] if needs["args"] else [])
 
@@ -143,6 +151,8 @@ def prepare(manifest, source, root, reset=False, stamp=None):
     try:
         shutil.copytree(source, partial, symlinks=True, dirs_exist_ok=True)
         _make_private(source, partial)
+        for target, own in start_needs(manifest)["files"].items():
+            appfiles.place(partial, target, os.path.join(EXAMPLES, own))
         if have:
             backup = _backup_name(copy, stamp or time.strftime("%Y%m%d-%H%M%S"))
             os.rename(copy, backup)
@@ -269,7 +279,7 @@ def start(name, reset=False, rtg=False, rootless=False, workbench=None):
     if not manifest.get("executable"):
         raise PlayError("the manifest of %s names no program" % name)
     needs = start_needs(manifest)
-    built = BUILT if needs["fast"] else BUILT + (NO_FAST_MEM,)
+    built = BUILT + (() if needs["fast"] else (NO_FAST_MEM,)) + ((RUN_SCRIPT,) if needs["before"] else ())
     missing = [p for p in built if not os.path.isfile(os.path.join(ROOT, p))]
     if missing:
         raise PlayError("lxa is not built (%s is missing): run ./build.sh in %s" % (missing[0], ROOT))

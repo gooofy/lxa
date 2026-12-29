@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 from rdd import compat, corpus, scenario  # noqa: E402
 from rdd.scenario import normalise_step  # noqa: E402
 
+OWN = "apps/examples/M2Amiga/Rosette.mod"      # a file of this repository
 HUNK = b"\x00\x00\x03\xf3" + b"\x00" * 28
 
 
@@ -49,10 +50,15 @@ class ManifestSchema(unittest.TestCase):
             self.assertNotEqual(corpus.validate(manifest(**bad), "Foo"), [], bad)
 
     def test_start(self):
-        for good in ({}, {"args": "-PED"}, {"stack": 65536}, {"fonts": "wb31", "fast": False}):
+        for good in ({}, {"args": "-PED"}, {"stack": 65536}, {"fonts": "wb31", "fast": False},
+                     {"before": ["Path M2: ADD"], "files": {"bin/a.mod": OWN}}):
             self.assertEqual(corpus.validate(manifest(start=good), "Foo"), [], good)
         for bad in ([], {"stack": "65536"}, {"stack": True}, {"stack": 0}, {"args": 1}, {"args": "a\nb"},
-                    {"fonts": "none"}, {"fast": 0}, {"rtg": 1}, {"assigns": {}}):
+                    {"fonts": "none"}, {"fast": 0}, {"rtg": 1}, {"assigns": {}},
+                    {"before": "Path"}, {"before": ["a\nb"]}, {"before": ["a;;b"]}, {"before": [""]},
+                    {"before": ["Path"], "fast": False}, {"files": [OWN]}, {"files": {"a": 1}},
+                    {"files": {"../a": OWN}}, {"files": {"a": "../a"}}, {"files": {"a": "apps/none"}},
+                    {"files": {"a": "apps"}}):
             self.assertNotEqual(corpus.validate(manifest(start=bad), "Foo"), [], bad)
 
     def test_arguments_stand_in_one_place(self):
@@ -129,6 +135,19 @@ class ScenarioStart(unittest.TestCase):
 
     def test_another_program_has_its_own_arguments(self):
         self.assertEqual(self.scenario(self.NEEDS, app=", program: bin/Bar")[1], {**self.NEEDS, "args": ""})
+
+    def test_commands_before_and_own_files(self):
+        start = {"before": ["Path M2: ADD"], "stack": 9000, "args": "a", "files": {"bin/a.mod": OWN}}
+        scn, _ = self.scenario(start, app=", writable: true")
+        self.assertEqual(scn.shell_commands("X:Foo/bin/Foo"), 'CD "X:Foo/bin";;Path M2: ADD;;Stack 9000;;"X:Foo/bin/Foo" a')
+        self.assertEqual(scn.seed, {"bin/a.mod": os.path.join(ROOT, OWN)})
+        scn, _ = self.scenario(start, app=", writable: true, before: [], seed: {b: %s}" % OWN)
+        self.assertIsNone(scn.shell_commands("X:Foo/bin/Foo"))
+        self.assertEqual(sorted(scn.seed), ["b", "bin/a.mod"])
+        self.assertEqual(self.scenario(start, app=", writable: true, program: bin/Bar")[0].before, [])
+        for start, app in ((start, ""), ({}, ", before: [a], fast: false"), ({}, ", before: a"), ({}, ", before: ['a;;b']")):
+            with self.assertRaises(scenario.ScenarioError, msg=app):
+                self.scenario(start, app=app)
 
     def test_the_manifests_are_the_place(self):
         """No scenario repeats what the manifest of its app says."""

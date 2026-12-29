@@ -48,6 +48,9 @@
 
 # Kernel Module Compile Results
 *.mod*
+# Modula-2
+!apps/examples/**/*.mod
+!tests/scenarios/**/*.mod
 *.cmd
 .tmp_versions/
 modules.order

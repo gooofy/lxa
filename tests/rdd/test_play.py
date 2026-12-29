@@ -193,7 +193,7 @@ class PlayTest(unittest.TestCase):
     def built(self):
         """A repository root with a built lxa."""
         root = os.path.join(self.tmp, "repo")
-        for rel in play.BUILT + (play.NO_FAST_MEM,):
+        for rel in play.BUILT + (play.NO_FAST_MEM, play.RUN_SCRIPT):
             write(os.path.join(root, rel))
         return root
 
@@ -296,6 +296,25 @@ class PlayTest(unittest.TestCase):
         self.assertTrue(cmd[-3].endswith("/Tests/Dos/NoFastMem"), cmd)
         self.assertEqual(cmd[-2:], ['"CWD:KP"', "a b"])
         self.assertEqual(self.exec_in[0], os.path.join(self.root, "kickpascal2", "bin", "KP2"))
+
+    def test_commands_before(self):
+        """The program starts from a shell that has run them, with its stack."""
+        _, cmd, _ = self.needs({"before": ["Path M2: ADD", 'Echo "a b"'], "args": "x y", "stack": 65536})
+        self.assertTrue(cmd[-2].endswith("/Tests/Dos/RunScript"), cmd)
+        self.assertEqual(cmd[-1], 'Path M2: ADD;;Echo "a b";;Stack 65536;;"CWD:KP" x y')
+        self.assertEqual(self.exec_in[0], os.path.join(self.root, "kickpascal2", "bin", "KP2"))
+
+    def test_own_examples_are_put_into_a_new_copy(self):
+        write(os.path.join(self.tmp, "own", "Ex.p"), b"example")
+        start = {"files": {"bin/KP2/Ex.p": "own/Ex.p"}}
+        there = os.path.join(self.root, "kickpascal2", "bin", "KP2", "Ex.p")
+        with mock.patch.object(play, "EXAMPLES", self.tmp):
+            self.needs(start)
+            self.assertEqual(read(there), b"example")
+            write(there, b"the user's work")
+            self.needs(start)
+        self.assertEqual(read(there), b"the user's work")
+        self.assertFalse(os.path.exists(os.path.join(self.source, "bin", "KP2", "Ex.p")))
 
     def test_ctrl_c_is_one_line(self):
         with mock.patch.object(play.shutil, "copytree", side_effect=KeyboardInterrupt):

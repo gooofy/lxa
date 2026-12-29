@@ -170,6 +170,9 @@ def run(scn, out_dir, build=None, use_cache=True):
         os.makedirs(os.path.join(exch, "bin"), exist_ok=True)
         if scn.sample:
             shutil.copy2(scn.sample_host_path(build), os.path.join(exch, "bin"))
+        if scn.before:
+            shutil.copy2(os.path.join(build, "target", "samples", "Samples", "Tests", "Dos", "RunScript"),
+                         os.path.join(exch, "bin"))
         if scn.writable:
             # APPS: is read-only: the program runs from a copy in LXAREF:
             shutil.copytree(scn.app_host_dir(), os.path.join(exch, "rddapp", scn.manifest["dir"]),
@@ -226,12 +229,14 @@ def run(scn, out_dir, build=None, use_cache=True):
 
         def start():
             agent.cmd("TEXT_START")
-            prog = scn.ref_program()
+            prog, prog_args = scn.ref_program(), scn.args
+            if scn.before:
+                prog, prog_args = "LXAREF:bin/RunScript", scn.shell_commands(prog)
             if " " in prog:
                 prog = '"%s"' % prog
             how = "" if scn.priority is None else " PRI %d" % scn.priority
             how += (" STACK %d" % scn.stack) if scn.stack else ""
-            agent.cmd(("RUN >rdd-stdout.txt%s %s %s" % (how, prog, scn.args)).rstrip())
+            agent.cmd(("RUN >rdd-stdout.txt%s %s %s" % (how, prog, prog_args)).rstrip())
             agent.cmd("DELAY 1")
 
         def trace_dump():

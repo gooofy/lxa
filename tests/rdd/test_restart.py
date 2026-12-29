@@ -313,6 +313,18 @@ class Restart(Base):
                 free = int(f.read())
             self.assertEqual(free > 1 << 20, some, free)
 
+    def test_commands_before_the_program(self):
+        """They run in the shell the program starts from, in its drawer; the
+        exit code is the program's."""
+        scn = self.scn("[launch, {wait_output: Deleted}, {frames: 50}, {snapshot: {name: s, screen: false}}]",
+                       app_extra="before: ['Echo >made one', 'Type made', 'Alias', 'Stack'], stack: 20000",
+                       program=os.path.join(C_DIR, "Delete"), args="made")
+        result, out = self.run_lxa(scn)
+        self.assert_ok(result)
+        text = self.read(out, "s/stdout.txt")
+        self.assertRegex(text, r"(?s)one\n.*made +Deleted")
+        self.assertEqual(result["exit_code"], 0)
+
     def test_menu_of_the_active_window(self):
         scn = self.scn("[launch, {wait_window: Second}, {frames: 10}, {menu: Second/Pick}, {wait_output: picked in the second}]",
                        program=os.path.join(BUILD, "target", "samples", "Samples", "Tests", "Intuition", "MenuActive"))
@@ -576,6 +588,13 @@ class Reference(Base):
         self.assertTrue(result["ok"], result)
         runs = [c for c in self.agent.cmds if c.startswith("RUN")]
         self.assertEqual([c.startswith("RUN SYS:System/NoFastMem") for c in runs], [True, False, False])
+
+    def test_commands_before_the_program(self):
+        result, _ = self.run_ref("[launch]", app_extra="before: ['Path M2: ADD']")
+        self.assertTrue(result["ok"], result)
+        self.assertIn('LXAREF:bin/RunScript CD "RDDAPP:restartapp/bin";;Path M2: ADD;;'
+                      '"RDDAPP:restartapp/bin/nothing"', "\n".join(self.agent.cmds))
+        self.assertTrue(os.path.isfile(os.path.join(self.agent.exch, "bin", "RunScript")))
 
     def test_nothing_running_means_it_exited(self):
         result, _ = self.run_ref("[launch, quit, restart]", quits=[["SURVIVOR no"], "nothing running"])

@@ -142,6 +142,7 @@ set(TESTS_LIST
     "../tests/dos/stdin_eof|main|Tests/Dos/StdinEOF"
     "../tests/dos/stubborn|main|Tests/Dos/Stubborn"
     "../tests/dos/nofastmem|main|Tests/Dos/NoFastMem"
+    "../tests/dos/runscript|main|Tests/Dos/RunScript"
     "../tests/intuition/menu_active|main|Tests/Intuition/MenuActive"
     "../tests/intuition/wb_mode|main|Tests/Intuition/WBMode"
     "../tests/dos/createdir|main|Tests/Dos/CreateDir"
