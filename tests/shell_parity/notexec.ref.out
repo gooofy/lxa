@@ -1,0 +1,18 @@
+Eval: file is not executable
+current directory rc=10 r2=121
+T:notexec/Eval: file is not executable
+full name rc=10 r2=121
+empty: file is not executable
+empty rc=10 r2=121
+3
+not for execution rc=0 r2=0
+3
+value after keyword missing
+3
+a directory of that name rc=0 r2=0
+empty: file is not executable
+in the path rc=10 r2=121
+3
+in the path, before C: rc=0 r2=0
+nosuchcommand: Unknown command
+unknown rc=10 r2=205

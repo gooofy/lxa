@@ -370,16 +370,22 @@ struct PathEntry {
     BPTR lock;
 };
 
+/* The program 'name' in 'dir'.  0 with IoErr() ERROR_FILE_NOT_OBJECT: a file
+ * for execution is there, but no program: the search ends, as on 3.1 (parity
+ * notexec); directories and files without the protection bit e are passed over. */
 static BPTR load_from(BPTR dir, const char *name, BPTR *home)
 {
     BPTR old = CurrentDir(dir);
     BPTR lock = Lock((STRPTR)name, SHARED_LOCK);
     BPTR seg = 0;
+    LONG err = ERROR_OBJECT_NOT_FOUND;
 
     if (lock) {
         struct FileInfoBlock *fib = AllocDosObject(DOS_FIB, NULL);
-        if (fib && Examine(lock, fib) && fib->fib_DirEntryType < 0)
+        if (fib && Examine(lock, fib) && fib->fib_DirEntryType < 0 && !(fib->fib_Protection & FIBF_EXECUTE)) {
             seg = LoadSeg((STRPTR)name);
+            err = ERROR_FILE_NOT_OBJECT;
+        }
         if (fib)
             FreeDosObject(DOS_FIB, fib);
         if (seg && home)
@@ -387,6 +393,7 @@ static BPTR load_from(BPTR dir, const char *name, BPTR *home)
         UnLock(lock);
     }
     CurrentDir(old);
+    SetIoErr(err);
     return seg;
 }
 
@@ -410,8 +417,22 @@ static BOOL is_script(BPTR dir, const char *name, char *full, int len)
     return script;
 }
 
+/* the program or script 'name' in 'dir', or what ends the search for it */
+static BOOL look_in(BPTR dir, const char *name, BPTR *seg, BPTR *home, char *script, int slen)
+{
+    LONG err;
+
+    *seg = load_from(dir, name, home);
+    err = IoErr();
+    if (*seg || is_script(dir, name, script, slen))
+        return TRUE;
+    SetIoErr(err);
+    return err == ERROR_FILE_NOT_OBJECT;
+}
+
 /* Find a command: resident list, current dir, path, C:.  Returns the
- * segment (resident: *res set), or 0; *script set for script files. */
+ * segment (resident: *res set), or 0: *script set for script files, else
+ * IoErr() says why. */
 static BPTR find_command(const char *name, struct Segment **res, BPTR *home,
                          char *script, int slen)
 {
@@ -444,32 +465,26 @@ static BPTR find_command(const char *name, struct Segment **res, BPTR *home,
     }
 
     cdir = me->pr_CurrentDir;
-    if ((seg = load_from(cdir, name, home)))
+    if (look_in(cdir, name, &seg, home, script, slen))
         return seg;
-    if (is_script(cdir, name, script, slen))
-        return 0;
     if (strchr(name, ':'))
         return 0;
 
-    for (pe = BADDR(cli->cli_CommandDir); pe; pe = BADDR(pe->next)) {
-        if ((seg = load_from(pe->lock, name, home)))
+    for (pe = BADDR(cli->cli_CommandDir); pe; pe = BADDR(pe->next))
+        if (look_in(pe->lock, name, &seg, home, script, slen))
             return seg;
-        if (is_script(pe->lock, name, script, slen))
-            return 0;
-    }
 
     {
         BPTR c = Lock((STRPTR)"C:", SHARED_LOCK);
         if (c) {
-            seg = load_from(c, name, home);
-            if (!seg)
-                is_script(c, name, script, slen);
+            LONG err;
+            look_in(c, name, &seg, home, script, slen);
+            err = IoErr();
             UnLock(c);
-            if (seg)
-                return seg;
+            SetIoErr(err);
         }
     }
-    return 0;
+    return seg;
 }
 
 /* -- built-in commands ------------------------------------------------- */
@@ -1403,9 +1418,9 @@ static LONG run_external(const char *cmdname, char *args)
         return run_line(line);
     }
     if (!seg) {
-        out_fmt("%s: Unknown command\n", cmdname);
-        last_result2 = ERROR_OBJECT_NOT_FOUND;
-        SetIoErr(ERROR_OBJECT_NOT_FOUND);
+        last_result2 = IoErr() == ERROR_FILE_NOT_OBJECT ? ERROR_FILE_NOT_OBJECT : ERROR_OBJECT_NOT_FOUND;
+        out_fmt(last_result2 == ERROR_FILE_NOT_OBJECT ? "%s: file is not executable\n" : "%s: Unknown command\n", cmdname);
+        SetIoErr(last_result2);
         return RETURN_ERROR;
     }
 

@@ -1,0 +1,31 @@
+; A file that is no program and has the name of a command (Task S12e)
+FailAt 21
+MakeDir T:notexec
+MakeDir T:notexec/dir
+MakeDir T:notexec/dir/Eval
+CD T:notexec
+Echo >Eval "this is text"
+Echo >empty NOLINE ""
+Eval 1 + 2
+Echo "current directory rc=$RC r2=$Result2"
+T:notexec/Eval 1 + 2
+Echo "full name rc=$RC r2=$Result2"
+empty
+Echo "empty rc=$RC r2=$Result2"
+Protect Eval -e
+Eval 1 + 2
+Echo "not for execution rc=$RC r2=$Result2"
+C:Eval 1 + 2
+CD dir
+Eval 1 + 2
+Echo "a directory of that name rc=$RC r2=$Result2"
+Path T:notexec ADD
+empty
+Echo "in the path rc=$RC r2=$Result2"
+Eval 1 + 2
+Echo "in the path, before C: rc=$RC r2=$Result2"
+nosuchcommand
+Echo "unknown rc=$RC r2=$Result2"
+Path RESET
+CD SYS:
+Delete T:notexec ALL QUIET FORCE
