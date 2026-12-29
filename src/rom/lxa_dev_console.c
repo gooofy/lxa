@@ -776,6 +776,7 @@ static void input_buf_clear(struct LxaConUnit *unit)
     unit->input_head = 0;
     unit->input_tail = 0;
     unit->input_released = 0;
+    unit->input_ended = FALSE;
 }
 
 LONG _console_SetMode(struct IOStdReq *iostd, LONG mode)
