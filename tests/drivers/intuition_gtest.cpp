@@ -309,22 +309,39 @@ TEST_P(DragTest, Stress) {
     Run("DragStress", std::to_string(GetParam()).c_str(), "PASS: the end");
 }
 
+/* drags the window of Tests/Intuition/DragTap to the upper left with the mouse */
+static const char *kDragTap = "SYS:Tests/Intuition/DragTap";
+
+class DragTapTest : public DragTest {
+protected:
+    void Drag(const char *args) {
+        ASSERT_EQ(lxa_load_program(kDragTap, args), 0);
+        for (int i = 0; i < 200 && GetOutput().find("READY 20,60") == std::string::npos; i++)
+            RunFrames(1);
+        ASSERT_NE(GetOutput().find("READY 20,60"), std::string::npos) << GetOutput();
+        lxa_inject_mouse(60, 63, 0, LXA_EVENT_MOUSEMOVE);
+        RunFrames(2);
+        lxa_inject_mouse(60, 63, LXA_MOUSE_LEFT, LXA_EVENT_MOUSEBUTTON);
+        RunFrames(2);
+        lxa_inject_mouse(5, 1, LXA_MOUSE_LEFT, LXA_EVENT_MOUSEMOVE);
+        RunFrames(2);
+        lxa_inject_mouse(5, 1, 0, LXA_EVENT_MOUSEBUTTON);
+        ASSERT_EQ(lxa_run_until_exit(5000), 0) << GetOutput();
+    }
+};
+
 /* the window stops at the screen's edge and the pointer with it, but handlers
  * ahead of Intuition see where the mouse wants to go */
-TEST_F(DragTest, HandlersSeeTheMouse) {
-    ASSERT_EQ(lxa_load_program("SYS:Tests/Intuition/DragTap", ""), 0);
-    for (int i = 0; i < 200 && GetOutput().find("READY 20,60") == std::string::npos; i++)
-        RunFrames(1);
-    ASSERT_NE(GetOutput().find("READY 20,60"), std::string::npos) << GetOutput();
-    lxa_inject_mouse(60, 63, 0, LXA_EVENT_MOUSEMOVE);
-    RunFrames(2);
-    lxa_inject_mouse(60, 63, LXA_MOUSE_LEFT, LXA_EVENT_MOUSEBUTTON);
-    RunFrames(2);
-    lxa_inject_mouse(5, 1, LXA_MOUSE_LEFT, LXA_EVENT_MOUSEMOVE);
-    RunFrames(2);
-    lxa_inject_mouse(5, 1, 0, LXA_EVENT_MOUSEBUTTON);
-    ASSERT_EQ(lxa_run_until_exit(5000), 0);
+TEST_F(DragTapTest, HandlersSeeTheMouse) {
+    Drag("");
     EXPECT_NE(GetOutput().find("mouse 5,1 window 20,60 then 0,0 pointer"), std::string::npos) << GetOutput();
+}
+
+/* a handler that moves a window during the drag ends it and does not hang */
+TEST_F(DragTapTest, HandlerMovesAWindow) {
+    Drag("moves");
+    EXPECT_NE(GetOutput().find("window 20,60 then 20,60 pointer"), std::string::npos) << GetOutput();
+    EXPECT_NE(GetOutput().find("other window moved by 7"), std::string::npos) << GetOutput();
 }
 
 INSTANTIATE_TEST_SUITE_P(Seeds, DragTest, ::testing::Range(1, 9));

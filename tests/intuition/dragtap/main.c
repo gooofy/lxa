@@ -2,12 +2,15 @@
  * A window that the user drags with the host's mouse further than it can go
  * (test DragTest.HandlersSeeTheMouse): prints where an input handler ahead of
  * Intuition saw the mouse last while the button was held, and where the window
- * was then and is afterwards.
+ * was then and is afterwards.  With the argument "moves" the handler moves the
+ * other window meanwhile (test DragTest.HandlerMovesAWindow): it is in
+ * input.device's task, which holds the screen's layers for the frame, so the drag
+ * ends without a result instead of waiting for itself.
  */
 #include "../../probes/intuition/menusess.h"
 
 static volatile WORD g_x, g_y, g_left, g_top;
-static volatile BOOL g_up;
+static volatile BOOL g_up, g_down, g_moves;
 
 /* a0 = event list */
 __attribute__((used)) struct InputEvent *tap_c(struct InputEvent *events)
@@ -18,7 +21,13 @@ __attribute__((used)) struct InputEvent *tap_c(struct InputEvent *events)
         if (ie->ie_Class == IECLASS_POINTERPOS) {
             g_x = ie->ie_X;
             g_y = ie->ie_Y;
-        } else if (ie->ie_Class == IECLASS_RAWMOUSE && ie->ie_Code == (IECODE_LBUTTON | IECODE_UP_PREFIX)) {
+            if (g_down && g_moves) {
+                g_moves = FALSE;
+                MoveWindow(g_b, 0, 7);
+            }
+        } else if (ie->ie_Class == IECLASS_RAWMOUSE && ie->ie_Code == IECODE_LBUTTON)
+            g_down = TRUE;
+        else if (ie->ie_Class == IECLASS_RAWMOUSE && ie->ie_Code == (IECODE_LBUTTON | IECODE_UP_PREFIX)) {
             g_left = g_a->LeftEdge;
             g_top = g_a->TopEdge;
             g_up = TRUE;
@@ -32,6 +41,7 @@ __asm__("    .text\n    .even\n    .globl _tap\n_tap:\n    move.l %a0,-(%sp)\n  
 int main(void)
 {
     static struct Interrupt is;
+    WORD top;
 
     if (!setup())
         return 20;
@@ -41,6 +51,8 @@ int main(void)
     g_req[0]->io_Command = IND_ADDHANDLER;
     g_req[0]->io_Data = &is;
     DoIO((struct IORequest *)g_req[0]);
+    g_moves = GetArgStr()[0] == 'm';
+    top = g_b->TopEdge;
     printf("READY %d,%d\n", g_a->LeftEdge, g_a->TopEdge);
     while (!g_up)
         Delay(1);
@@ -50,6 +62,7 @@ int main(void)
     DoIO((struct IORequest *)g_req[0]);
     printf("mouse %d,%d window %d,%d then %d,%d pointer %d,%d\n", g_x, g_y, g_left, g_top, g_a->LeftEdge,
            g_a->TopEdge, g_s->MouseX, g_s->MouseY);
+    printf("other window moved by %d\n", g_b->TopEdge - top);
     cleanup();
     return 0;
 }
