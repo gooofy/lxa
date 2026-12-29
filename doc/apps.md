@@ -36,7 +36,7 @@ A rating is the result of running the same steps on lxa and on AmigaOS 3.1 in an
 | [AmiBlitz3](#AmiBlitz3.15) | BASIC compiler with its own editor | Platinum | workflow |
 | [AQB](#AQB-0.8.2) | BASIC compiler with integrated editor | Platinum | workflow |
 | [Directory Opus 5](#DirectoryOpus5) | File manager with its own desktop | Platinum | workflow |
-| [ProTracker](#ProTracker4.1) | Music tracker for modules of up to 32 tracks | Platinum | workflow |
+| [ProTracker](#ProTracker4.1) | Music tracker for Amiga modules | Platinum | workflow |
 | [Scout](#Scout) | System monitor (MUI) | Platinum | start |
 | [Typeface](#Typeface) | Bitmap font editor (BGUI) | Platinum | start |
 | [Vim](#vim-5.3) | Vi IMproved text editor | Platinum | start and more |
@@ -96,13 +96,13 @@ File manager with its own desktop.
 <a id="ProTracker4.1"></a>
 ## ProTracker
 
-Music tracker for modules of up to 32 tracks.
+Music tracker for Amiga modules.
 
 ![ProTracker with a short tune of our own](apps/ProTracker4.1.png)
 
 - **Rating**: Platinum
 - **What was tested**: Workflow. A module was loaded with the disk page, notes were typed, and it was saved and loaded again; the file, the settings, the help and a sample's page are the same as on AmigaOS 3.1. What it gives the sound chip was compared for 34 seconds of a tune with samples, slides, vibrato and other effects: every value is the same. Recording notes while it plays was tried on lxa only: they are on the screen within 65 ms, and the tune scrolls evenly.
-- **Known faults**: It needs the graphics card (`lxa --rtg`), because its other display is made by the Amiga's display hardware, which lxa does not show. It never waits, so it keeps one core of the computer busy for as long as it runs, also when it does nothing. The window on the Workbench that it offers instead of its own screen needs a Workbench with more colours than lxa's.
+- **Known faults**: It needs the graphics card (`lxa --rtg`), because its other display is made by the Amiga's display hardware, which lxa does not show. It never waits, so it keeps one core of the computer busy for as long as it runs, also when it does nothing. The window on the Workbench that it offers instead of its own screen needs a Workbench with more colours than lxa's. Only modules with four tracks were tried; modules with more, AHI, MIDI and sampling were not.
 - **Version**: 4.1.2.1
 - **Licence**: freely distributable (ProTracker4.1.guide, "Copyright and licence")
 - **Get it**: <https://github.com/akustikrausch/protracker4/releases>
