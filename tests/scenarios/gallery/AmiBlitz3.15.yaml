@@ -1,4 +1,4 @@
-# An own program in the editor, and what it draws: compiled and run from the menu.
+# An own program in the editor, made into a file, and what it draws, started from a Shell.
 name: picture-amiblitz315
 prefs: tests/prefs/laced
 app: {manifest: AmiBlitz3.15, writable: true}
@@ -6,18 +6,25 @@ steps:
   - launch
   - wait_window: {title: "<unnamed>", timeout: 60000}
   - frames: 300
-  - type: "; Straight lines that form a curve\n\nFindScreen 0\nWindow 0,366,230,270,268,$140e,\"Curve\",1,2\n\nFor i=0 To 240 Step 10\n  WLine i,0,240,i,1+(i/10) MOD 7\nWLine 0,i,i,240,1+(i/10) MOD 7\n\b\bNext i\n\nRepeat\n  ev.l=WaitEvent\n\b\bUntil ev=$200\nEnd\n"
+  - menu: "Project/Theme/Classic"
+  - frames: 100
+  - type: "; A flower of circles\n\nFindScreen 0\nWindow 0,354,252,286,260,$140e,\"Flower\",1,2\n\nn=0\nFor a.f=0 To 6.28 Step 0.2618\n  x=135+60*Sin(a)\ny=120+60*Cos(a)\nWCircle x,y,50,4+n MOD 4\nn+1\n\b\bNext a\n\nRepeat\n  ev.l=WaitEvent\n\b\bUntil ev=$200\nEnd\n"
   - frames: 200
-  - menu: "Compiler/Runtime Debugger"       # off: without the debugger's windows
-  - frames: 50
-  - menu: "Compiler/Compile & Run"
+  - menu: "Compiler/Create Executable..."
+  - frames: 300
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "RAM:Flower\n"
+  - frames: 100
+  - type: "\n"
   - frames: 1500
-  - click: {xy: [377, 15]}                  # the empty console comes to the front,
-  - frames: 100
-  - click: {xy: [377, 15]}                  # then goes behind the editor,
-  - frames: 100
-  - click: {xy: [564, 191]}                 # and so does the compiler's window
-  - frames: 100
-  - click: {xy: [564, 191]}
-  - frames: 100
+  - menu: "Project/Open Shell"
+  - frames: 300
+  - type: "Run >NIL: RAM:Flower\n"
+  - frames: 300
+  - click: {xy: [300, 120]}                 # the Shell
+  - frames: 30
+  - type: "EndCLI\n"
+  - frames: 200
+  - click: {xy: [200, 420]}                 # the editor, below its text
+  - frames: 200
   - snapshot: picture

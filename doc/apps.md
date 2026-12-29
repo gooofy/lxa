@@ -49,11 +49,11 @@ A rating is the result of running the same steps on lxa and on AmigaOS 3.1 in an
 
 BASIC compiler with its own editor.
 
-![AmiBlitz3 with a short program in the editor and the window it draws into](apps/AmiBlitz3.15.png)
+![AmiBlitz3 with a short program in the editor and the flower that it draws](apps/AmiBlitz3.15.png)
 
 - **Rating**: Platinum
 - **What was tested**: Workflow. Examples were opened with the file requester, saved under a new name, compiled and run: one draws with the mouse and takes it back, one turns 3D objects on a screen of its own. A typed program was compiled and run twice, one with a mistake shows the error and its line. All looks the same as on AmigaOS 3.1.
-- **Known faults**: The guides in its Help menu do not open, because lxa cannot show AmigaGuide texts yet. Programs that write to the Amiga's display hardware themselves, such as those in `Blitzmode examples`, show nothing. The arrows of the editor's scroll bar do nothing, on AmigaOS 3.1 neither.
+- **Known faults**: The guides in its Help menu do not open, because lxa cannot show AmigaGuide texts yet. Programs that write to the Amiga's display hardware themselves, such as those in `Blitzmode examples`, show nothing. When the editor's scroll bar is dragged fast, the text can stop at a place other than the one where the bar was let go; dragging it again, slower, helps. The arrows of the scroll bar do nothing, on AmigaOS 3.1 neither.
 - **Version**: 3.15
 - **Licence**: GPL-2.0-or-later (Docs/AmiBlitz3.guide, "Program Licenses"; some of the libraries that come with it have their own)
 - **Get it**: <https://github.com/AmiBlitz/AmiBlitz3/releases>
