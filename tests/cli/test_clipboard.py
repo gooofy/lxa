@@ -42,6 +42,8 @@ PICTURE = chunk(b"FORM", b"ILBM" + chunk(b"BMHD", b"no text") + chunk(b"CHRS", b
 class Base(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # a shell starts its background jobs with SIGINT ignored; lxa keeps to that
+        cls.addClassCleanup(signal.signal, signal.SIGINT, signal.signal(signal.SIGINT, signal.default_int_handler))
         cls.home = tempfile.mkdtemp(prefix="test-clip-home-")
         cls.addClassCleanup(shutil.rmtree, cls.home)
         guard.watch(cls.home)
