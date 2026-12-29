@@ -172,10 +172,15 @@ def diff_trees(lt, rt, ignore_tick=False):
     return d.items
 
 
-def diff_pixels(lpath, rpath):
-    """Pen-index diff of two bundles' screen.png (same geometry required)."""
+def diff_pixels(lpath, rpath, palettes=None):
+    """Pen-index diff of two bundles' screen.png (same geometry required); with
+    their two palettes the colours of the pens are compared instead."""
     lw, lh, lp = bundle.read_palette_png(os.path.join(lpath, "screen.png"))
     rw, rh, rp = bundle.read_palette_png(os.path.join(rpath, "screen.png"))
+    if palettes:
+        numbers = {}                            # the same number for the same colour
+        lp, rp = ([numbers.setdefault(tuple(pal[pen]), len(numbers)) for pen in pens]
+                  for pal, pens in zip(palettes, (lp, rp)))
     res = {"lxa_size": [lw, lh], "ref_size": [rw, rh]}
     if (lw, lh) != (rw, rh):
         res["size_mismatch"] = True
@@ -278,14 +283,18 @@ def compare_bundles(lpath, rpath):
     if bool(tick) != bool(metas[0].get("ignore_tick")):
         raise appfiles.CompareError("only one of %s and %s was taken with `ignore_tick`; "
                                     "re-promote the golden (or repeat the reference run)" % (lpath, rpath))
-    res = {"lxa": lpath, "ref": rpath, "hide": hidden[1], "ignore_tick": tick}
+    colours = metas[1].get("by_colour")
+    if bool(colours) != bool(metas[0].get("by_colour")):
+        raise appfiles.CompareError("only one of %s and %s was taken with `by_colour`; "
+                                    "re-promote the golden (or repeat the reference run)" % (lpath, rpath))
+    res = {"lxa": lpath, "ref": rpath, "hide": hidden[1], "ignore_tick": tick, "by_colour": colours}
     lt, rt = _load(lpath, "tree.json"), _load(rpath, "tree.json")
     res["tree"] = diff_trees(lt or {}, rt or {}, bool(tick))
     pixel_diff = None
     if os.path.exists(os.path.join(lpath, "screen.png")) and os.path.exists(os.path.join(rpath, "screen.png")):
-        res["pixels"], pixel_diff = diff_pixels(lpath, rpath)
         lpal, rpal = _load(lpath, "palette.json"), _load(rpath, "palette.json")
-        res["palette"] = diff_palette(lpal, rpal)
+        res["pixels"], pixel_diff = diff_pixels(lpath, rpath, (lpal, rpal) if colours else None)
+        res["palette"] = [] if colours else diff_palette(lpal, rpal)
         px = res["pixels"]
         px["desktop_pixels"] = 0
         if px["diff_pixels"] and metas[1].get("window") is None and not px.get("size_mismatch"):

@@ -559,6 +559,16 @@ class Reference(Base):
             with self.assertRaisesRegex(ScenarioError, "ignore_tick"):
                 self.scn(step % bad)
 
+    def test_by_colour(self):
+        step = "[launch, {snapshot: {name: s, when_pixel: {xy: [1, 0], pen: 1}, by_colour: %s}}]"
+        result, out = self.run_ref(step % "the order differs", pens=[1])
+        self.assertTrue(result["ok"], result)
+        with open(os.path.join(out, "s", "meta.json")) as f:
+            self.assertEqual(json.load(f)["by_colour"], "the order differs")
+        for bad in ("true", '""'):
+            with self.assertRaisesRegex(ScenarioError, "by_colour"):
+                self.scn(step % bad)
+
     def test_no_fast_memory(self):
         """`fast: false`: the helper runs once, before the first launch, and
         keeps the memory over a restart."""

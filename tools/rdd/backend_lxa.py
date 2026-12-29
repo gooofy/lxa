@@ -181,7 +181,8 @@ def run(scn, out_dir, build=None):
                                 snap, tp, text_path=xp, stdout=output(),
                                 unimplemented=unimplemented(), window=window,
                                 extra_meta={"profile": scn.profile}, app_files=saved,
-                                hidden=args.get("hide"), ignore_tick=args.get("ignore_tick"))
+                                hidden=args.get("hide"), ignore_tick=args.get("ignore_tick"),
+                                by_colour=args.get("by_colour"))
             result["snapshots"].append(snap_name)
 
         held = [0]   # mouse buttons held by press/release steps

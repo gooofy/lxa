@@ -193,6 +193,8 @@ def _write_html(out_dir, rows, path):
         for a in res.get("hide", []):
             parts.append("<p>not compared: %dx%d pixels at %d,%d (%s)</p>" % (
                 *a["size"], *a["xy"], html.escape(a["why"])))
+        if res.get("by_colour"):
+            parts.append("<p>compared by colour, not by pen (%s)</p>" % html.escape(res["by_colour"]))
         if res.get("ignore_tick"):
             parts.append("<p>not compared: the window flag WINDOWTICKED (%s)</p>" % html.escape(res["ignore_tick"]))
         if res["tree"]:

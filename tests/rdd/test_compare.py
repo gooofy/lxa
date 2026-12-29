@@ -27,15 +27,16 @@ def tree(backend, wbor_top=2, gadget_top=20, title="Win"):
                                             "drawmode": 1}]}]}]}]}
 
 
-def make_bundle(d, backend, pens, hidden=None, ignore_tick=None, flags=0, **kw):
+def make_bundle(d, backend, pens, hidden=None, ignore_tick=None, by_colour=None,
+                palette=((0, 0, 0), (255, 255, 255), (0, 0, 0), (102, 136, 187)), flags=0, **kw):
     tp = os.path.join(d, "t-%s.json" % backend)
     t = tree(backend, **kw)
     t["screens"][0]["windows"][0]["flags"] = flags
     json.dump(t, open(tp, "w"))
-    snap = b"LXASNAP1 32 16 2 4\n" + bytes([0, 0, 0, 255, 255, 255, 0, 0, 0, 102, 136, 187]) + pens
+    snap = b"LXASNAP1 32 16 2 4\n" + bytes(sum(palette, ())) + pens
     out = os.path.join(d, "run", "s", backend, "startup")
     bundle.write_bundle(out, backend, "s", "startup", snap, tp, stdout="x", hidden=hidden,
-                        ignore_tick=ignore_tick)
+                        ignore_tick=ignore_tick, by_colour=by_colour)
     return out
 
 
@@ -89,6 +90,29 @@ class Compare(unittest.TestCase):
                              [("flags", 0x1000, 0x1002)])
             self.assertIn("ignore_tick", result(compared("a", None))["error"])
             self.assertIn("ignore_tick", result(compared(None, "a"))["error"])
+
+    def test_a_snapshot_may_compare_colours_instead_of_pens(self):
+        """The same picture made of other pens is equal; one other colour is not."""
+        black, white, red, blue = (0, 0, 0), (255, 255, 255), (255, 0, 0), (0, 0, 255)
+        with tempfile.TemporaryDirectory() as d:
+            def compared(why, ref_why, ref_pen):
+                a = make_bundle(d, "lxa", bytes([1, 2] + [0] * 510), by_colour=why, palette=(black, white, red, blue))
+                b = make_bundle(d, "ref", bytes([1, ref_pen] + [0] * 510), by_colour=ref_why,
+                                palette=(black, white, blue, red))
+                return compare.compare_bundles(a, b)[0]
+
+            res = compared("order", "order", 3)
+            self.assertEqual((res["verdict"], res["pixels"]["diff_pixels"], res["palette"]), ("identical", 0, []))
+            self.assertEqual(compared("order", "order", 2)["pixels"]["diff_pixels"], 1)
+            res = compared(None, None, 3)
+            self.assertEqual((res["verdict"], res["pixels"]["diff_pixels"], len(res["palette"])), ("pixels", 1, 2))
+            for one in (("order", None), (None, "order")):
+                with self.assertRaisesRegex(appfiles.CompareError, "by_colour"):
+                    compared(*one, 3)
+            compared("<order>", "<order>", 3)
+            report.build(os.path.join(d, "run"))
+            with open(os.path.join(d, "run", "report.html")) as f:
+                self.assertIn("compared by colour, not by pen (&lt;order&gt;)", f.read())
 
     def test_hidden_areas_are_reported_and_must_be_the_same(self):
         clock = {"xy": [2, 0], "size": [8, 4], "why": "the <clock>"}
