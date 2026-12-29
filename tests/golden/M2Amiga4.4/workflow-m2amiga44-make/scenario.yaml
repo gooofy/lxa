@@ -1,0 +1,30 @@
+# M2Amiga 4.4: m2make finds the order of three modules, compiles and links them.
+# The names of imported modules carry the time at which those were compiled.
+name: workflow-m2amiga44-make
+app:
+  manifest: M2Amiga4.4
+  writable: true
+  program: Reihe                            # made by m2make
+  before: ["Path M2: ADD", "m2make Reihe"]
+  seed:
+    Reihe.mod: tests/scenarios/workflows/data/Reihe.mod
+    Bruch.def: tests/scenarios/workflows/data/Bruch.def
+    Bruch.mod: tests/scenarios/workflows/data/Bruch.mod
+    Teiler.def: tests/scenarios/workflows/data/Teiler.def
+    Teiler.mod: tests/scenarios/workflows/data/Teiler.mod
+coverage: workflow
+steps:
+  - launch
+  - wait_output: {text: "   9 /  10", timeout: 60000}
+  - frames: 50
+  - snapshot:
+      name: made
+      screen: false
+      files:
+        - {path: Reihe, hash_only: true}
+        - {path: obj/Reihe.obj, hash_only: true, ignore: [{offset: 582, length: 8, why: "time of the compilation"}]}
+        - {path: obj/Teiler.obj, hash_only: true, ignore: [{offset: 359, length: 8, why: "time of the compilation"}]}
+        - path: obj/Bruch.obj
+          hash_only: true
+          ignore: [{offset: 694, length: 8, why: "time of the compilation"}, {offset: 891, length: 8, why: "time of the compilation"}]
+        - {path: sym/Bruch.sym, hash_only: true, ignore: [{offset: 7, length: 4, why: "time of the compilation"}]}

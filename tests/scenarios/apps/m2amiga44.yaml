@@ -1,0 +1,8 @@
+# M2Amiga 4.4: its editor m2emacs with an example, on a screen of its own.
+name: startup-m2amiga44
+app: {manifest: M2Amiga4.4, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "*", timeout: 30000}     # its window has no title
+  - frames: 200
+  - snapshot: startup

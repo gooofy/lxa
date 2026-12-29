@@ -1,0 +1,81 @@
+{
+ "app_files": [
+  {
+   "hash_only": true,
+   "ignore": [],
+   "path": "Reihe",
+   "sha256": "a67a658df14b7ea0ec85609a13f82bbc80e8a3b661e95ef26f07c51d97aff6b8",
+   "size": 9808
+  },
+  {
+   "hash_only": true,
+   "ignore": [
+    {
+     "length": 8,
+     "offset": 582,
+     "why": "time of the compilation"
+    }
+   ],
+   "path": "obj/Reihe.obj",
+   "sha256": "28eee610d93bf4c4f7687e0eabcc928dcbc49197c534af078586a9d3695f8e47",
+   "size": 680
+  },
+  {
+   "hash_only": true,
+   "ignore": [
+    {
+     "length": 8,
+     "offset": 359,
+     "why": "time of the compilation"
+    }
+   ],
+   "path": "obj/Teiler.obj",
+   "sha256": "aa65c788c0e004d2cd4c6ea9b6c6646c25887cb75ff9c272f578ff7bb140368d",
+   "size": 508
+  },
+  {
+   "hash_only": true,
+   "ignore": [
+    {
+     "length": 8,
+     "offset": 694,
+     "why": "time of the compilation"
+    },
+    {
+     "length": 8,
+     "offset": 891,
+     "why": "time of the compilation"
+    }
+   ],
+   "path": "obj/Bruch.obj",
+   "sha256": "5be144d61ea46a660b360d30c64e9978367869f1a2885dcced76b1ae46d8964e",
+   "size": 1008
+  },
+  {
+   "hash_only": true,
+   "ignore": [
+    {
+     "length": 4,
+     "offset": 7,
+     "why": "time of the compilation"
+    }
+   ],
+   "path": "sym/Bruch.sym",
+   "sha256": "6c7382a64661c76daca2602ca798426c037250190fc17bfed72411d823c011da",
+   "size": 110
+  }
+ ],
+ "backend": "ref",
+ "files": [
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "profile": "aga",
+ "refsys_checksum": "141dd684bb1bc130-43ade596b290",
+ "scenario": "workflow-m2amiga44-make",
+ "schema": "lxa-bundle/1",
+ "screen": null,
+ "snapshot": "made",
+ "window": null
+}

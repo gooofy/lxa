@@ -1,0 +1,30 @@
+{
+ "app_files": [
+  {
+   "hash_only": true,
+   "ignore": [],
+   "path": "Rosette",
+   "sha256": "a70e85f60df3e78f377bce9e059a17b446df55ae9c89a48dd2e35ad901d08d4d",
+   "size": 8392
+  }
+ ],
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "profile": "aga",
+ "refsys_checksum": "141dd684bb1bc130-43ade596b290",
+ "scenario": "workflow-m2amiga44-build",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 2,
+  "height": 100,
+  "width": 640
+ },
+ "snapshot": "linked",
+ "window": 0
+}

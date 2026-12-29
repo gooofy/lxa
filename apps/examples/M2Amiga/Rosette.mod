@@ -7,15 +7,19 @@ FROM Arts       IMPORT Assert;
 FROM ExecL      IMPORT GetMsg, ReplyMsg, WaitPort;
 FROM GraphicsL  IMPORT Draw, Move, SetAPen;
 FROM IntuitionD IMPORT IDCMPFlags, IDCMPFlagSet, NewWindow, ScreenFlags,
-                       ScreenFlagSet, WindowFlags, WindowFlagSet, WindowPtr;
-FROM IntuitionL IMPORT CloseWindow, OpenWindow;
+                       ScreenFlagSet, ScreenPtr, WindowFlags, WindowFlagSet,
+                       WindowPtr;
+FROM IntuitionL IMPORT CloseWindow, LockPubScreen, OpenWindow,
+                       UnlockPubScreen;
 FROM MathLib0   IMPORT cos, pi, sin;
 
 CONST
   corners = 17;
 
 VAR
+  screen: ScreenPtr;
   window: WindowPtr;
+  height: INTEGER;  (* of the drawing: a tall screen has flat pixels *)
   x, y: ARRAY [0..corners-1] OF INTEGER;
 
 PROCEDURE Open(x, y, w, h: INTEGER);
@@ -62,8 +66,12 @@ BEGIN
 END Lines;
 
 BEGIN
-  Open(300, 60, 300, 160);
-  Corners(150, 84, 136, 68);
+  screen := LockPubScreen(NIL);
+  Assert(screen # NIL, ADR("no screen"));
+  IF screen^.height >= 400 THEN height := 272 ELSE height := 136 END;
+  UnlockPubScreen(NIL, screen);
+  Open(300, 60, 300, height + 24);
+  Corners(150, height DIV 2 + 16, 136, height DIV 2);
   Lines;
   WaitPort(window^.userPort);
   ReplyMsg(GetMsg(window^.userPort));

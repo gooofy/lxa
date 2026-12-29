@@ -6,14 +6,14 @@
 generated: '2026-12-29'
 lxa_version: 0.15.0
 ratings:
-  platinum: 15
+  platinum: 16
   gold: 8
   silver: 14
   bronze: 4
   garbage: 0
   untested: 1
 workflow_ratings:
-  platinum: 6
+  platinum: 7
   gold: 4
   silver: 6
   bronze: 3
@@ -913,6 +913,104 @@ apps:
       phase: 286
       owned: true
     - signature: 'kickpascal-submenus: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+  M2Amiga4.4:
+    name: M2Amiga
+    version: '4.4'
+    rating: platinum
+    coverage: workflow
+    last_tested: 0.15.0
+    scenarios:
+      tests/scenarios/apps/m2amiga44.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          startup: identical
+        coverage: startup
+        rating: platinum
+      tests/scenarios/workflows/m2amiga44-edit.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          again: identical
+          asked: identical
+          buffers: identical
+          copied: identical
+          found: identical
+          left: identical
+          macro: identical
+          menu0: identical
+          menu1: identical
+          menu2: identical
+          menu3: identical
+          menu4: identical
+          menu5: identical
+          one: identical
+          saved: identical
+          two: identical
+          typed: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/m2amiga44-build.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          cli: identical
+          compiled: identical
+          linked: identical
+          ran: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/m2amiga44-error.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          first: identical
+          none: identical
+          right: identical
+          second: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/m2amiga44-shell.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          ran: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/m2amiga44-make.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          made: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/m2amiga44-debug.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          array: identical
+          caller: identical
+          crashed: identical
+          debugger: identical
+          left: identical
+        coverage: workflow
+        rating: platinum
+    divergences:
+    - signature: 'startup-m2amiga44: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-m2amiga44-edit: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-m2amiga44-build: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-m2amiga44-error: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-m2amiga44-debug: Text() strings missing in lxa'
       phase: 286
       owned: true
   MaxonBASIC:

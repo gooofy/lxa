@@ -1,0 +1,54 @@
+{
+  "dir": "M2Amiga4.4",
+  "name": "M2Amiga",
+  "version": "4.4",
+  "description": "Modula-2 compiler with its own editor",
+  "executable": "m2emacs",
+  "kind": "gui",
+  "assigns": {
+    "M2": "",
+    "LIBS": ""
+  },
+  "libraries": [
+    "m2amiga.library"
+  ],
+  "requirements": {
+    "graphics": true,
+    "intuition": true,
+    "kickstart_version": 37,
+    "profile": "aga"
+  },
+  "start": {
+    "before": [
+      "Path M2: ADD",
+      "Echo >T:M2Compiler \"m2c*NEndCLI\"",
+      "NewShell \"CON:0/140/640/100/M2Amiga-Compiler/CLOSE\" FROM T:M2Compiler"
+    ],
+    "args": "Rosette.mod",
+    "files": {
+      "Rosette.mod": "apps/examples/M2Amiga/Rosette.mod"
+    }
+  },
+  "test": {
+    "timeout": 20,
+    "expected_returncode": 0
+  },
+  "source": "https://m2amiga.claudio.ch/ (binaries-4.4.zip)",
+  "notes": [
+    "m2amiga.library is its own and comes with it",
+    "The editor hands a text to a compiler that waits for it: the shell window M2Amiga-Compiler on the Workbench screen",
+    "M2Debug looks at a program that has crashed; it has no single steps"
+  ],
+  "licence": {
+    "name": "MIT",
+    "stated_in": "README in the program's directory"
+  },
+  "public": true,
+  "gallery": {
+    "get": "https://m2amiga.claudio.ch/",
+    "tested": "An example was edited, compiled, linked and run from the editor. A compiler error was found with the editor's keys, three modules were built with m2make, and M2Debug showed where a program had crashed. Pictures, texts and compiled programs are the same as on AmigaOS 3.1, also when M2Amiga's own m2make was built from its sources.",
+    "picture": "An example of a window with lines, compiled from M2Amiga's editor, then linked and run",
+    "install": "The archive is `binaries-4.4.zip`. Its directory `M2Amiga-4.4` becomes `M2Amiga4.4`. The editor and its messages are in German. Ctrl-\\ compiles the text; Ctrl-X and then ! run a command, such as `m2l Rosette`, which links it.",
+    "faults": "None were found. Not tried: `m2project`, `M2LibLink`, and the tools that show object and symbol files. The debugger looks at a program after it has crashed; it has no single steps, on AmigaOS 3.1 neither."
+  }
+}

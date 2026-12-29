@@ -1,0 +1,39 @@
+# M2Amiga 4.4: compile, link and run from the editor.  Ctrl-\ hands the text to
+# the compiler that waits in its own shell window; the linker and the program
+# are started with Ctrl-X !, which runs a command.
+name: workflow-m2amiga44-build
+app: {manifest: M2Amiga4.4, writable: true}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "*", timeout: 30000}
+  - frames: 200
+  - key: {rawkey: 0x0d, qualifier: 8}
+  - frames: 1000
+  - snapshot:
+      name: compiled
+      files:
+        - {path: obj/Rosette.obj, hash_only: true}
+        - {path: ref/Rosette.ref, hash_only: true, ignore: [{offset: 8, length: 4, why: "time of the compilation"}]}
+  - key: {rawkey: 0x32, qualifier: 8}
+  - type: "!"
+  - frames: 100
+  - type: "m2l Rosette\n"
+  - frames: 600
+  - key: {rawkey: 0x36, qualifier: 64}      # left Amiga N: the Workbench screen
+  - frames: 50
+  - snapshot: {name: linked, window: M2Amiga-Compiler, files: [{path: Rosette, hash_only: true}]}
+  - type: "\n"                              # ends the command's window
+  - frames: 100
+  - key: {rawkey: 0x37, qualifier: 64}      # left Amiga M: the editor's
+  - click: {xy: [300, 100]}
+  - key: {rawkey: 0x32, qualifier: 8}
+  - type: "!"
+  - frames: 100
+  - type: "Rosette\n"
+  - wait_window: {title: Rosette, timeout: 30000}
+  - frames: 100
+  - key: {rawkey: 0x36, qualifier: 64}
+  - frames: 50
+  - snapshot: {name: ran, window: Rosette}
+  - snapshot: {name: cli, window: M2Emacs CLI}

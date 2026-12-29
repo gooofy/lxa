@@ -1,0 +1,15 @@
+{
+ "backend": "ref",
+ "files": [
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "profile": "aga",
+ "refsys_checksum": "141dd684bb1bc130-43ade596b290",
+ "scenario": "workflow-m2amiga44-debug",
+ "schema": "lxa-bundle/1",
+ "screen": null,
+ "snapshot": "left",
+ "window": null
+}

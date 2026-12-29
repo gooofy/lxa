@@ -1,0 +1,60 @@
+Amiga Modula-2 Compiler 68000, 4.4d, 2000-11-12
+() m2c> Fehler.mod
+ - Fehler.mod
+ - SYM/Arts.sym
+ - SYM/InOut.sym
+ + OBJ/Fehler.obj
+ + REF/Fehler.ref
+2 Fehler gefunden.
+Amiga Modula-2 Fehlerlister, 4.4d, 2000-11-12
+m2error> Fehler.mod
+
+ ... 
+
+    4	   variable that nobody declared. *)
+    5	
+    6	FROM InOut IMPORT WriteInt WriteLn;
+	|--------------------------^
+	|   57: Komma zwischen zwei Bezeichnern in Importliste erwartet
+
+    7	
+    8	VAR
+    9	  i: INTEGER;
+   10	
+   11	BEGIN
+   12	  FOR i := 1 TO 5 DO
+   13	    WriteInt(i * faktor, 6)
+	|----------------------^
+	| 3003: Bezeichner nicht vereinbart oder nicht sichtbar
+Amiga Modula-2 Compiler 68000, 4.4d, 2000-11-12
+() m2c> Hallo.mod
+ - Hallo.mod
+ - SYM/Arts.sym
+ - SYM/InOut.sym
+ + OBJ/Hallo.obj
+ + REF/Hallo.ref
+
+ fertig. CODE: 176, CONST: 8, BSS: 12, DATA: 0
+Amiga Modula-2 Linker, 4.4d, 2000-11-12
+() m2l> Hallo
+ - OBJ/DArts.obj
+ - OBJ/Hallo.obj
+ - OBJ/InOut.obj
+ - OBJ/Scan.obj
+ - OBJ/Terminal.obj
+ - OBJ/Conversions.obj
+ + Hallo 9052 Bytes.  4 Hunks.  0 ALVs erzeugt.
+ Debug-Info verfügbar.
+CODE:7944 BSS:12 MERGBSS:404 
+Programm ist NICHT reentrant. Pure bit gelöscht.
+   1     1
+   2     3
+   3     6
+   4    10
+   5    15
+   6    21
+   7    28
+   8    36
+   9    45
+  10    55
+Fertig.

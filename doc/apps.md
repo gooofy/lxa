@@ -36,6 +36,7 @@ A rating is the result of running the same steps on lxa and on AmigaOS 3.1 in an
 | [AmiBlitz3](#AmiBlitz3.15) | BASIC compiler with its own editor | Platinum | workflow |
 | [AQB](#AQB-0.8.2) | BASIC compiler with integrated editor | Platinum | workflow |
 | [Directory Opus 5](#DirectoryOpus5) | File manager with its own desktop | Platinum | workflow |
+| [M2Amiga](#M2Amiga4.4) | Modula-2 compiler with its own editor | Platinum | workflow |
 | [ProTracker](#ProTracker4.1) | Music tracker for Amiga modules | Platinum | workflow |
 | [Scout](#Scout) | System monitor (MUI) | Platinum | start |
 | [Typeface](#Typeface) | Bitmap font editor (BGUI) | Platinum | start |
@@ -92,6 +93,22 @@ File manager with its own desktop.
 - **Get it**: <https://github.com/BlitterStudio/dopus5/releases>
 - **Install**: Unpack the archive, rename its drawer `DOpus5` to `DirectoryOpus5`, and copy the contents of `IconSets/MagicWB/DOpus5` over it. Only this drawer is needed.
 - **Start**: `python3 -m rdd play DirectoryOpus5`, with the program at `lxa-apps/DirectoryOpus5/DirectoryOpus`
+
+<a id="M2Amiga4.4"></a>
+## M2Amiga
+
+Modula-2 compiler with its own editor.
+
+![An example of a window with lines, compiled from M2Amiga's editor, then linked and run](apps/M2Amiga4.4.png)
+
+- **Rating**: Platinum
+- **What was tested**: Workflow. An example was edited, compiled, linked and run from the editor. A compiler error was found with the editor's keys, three modules were built with m2make, and M2Debug showed where a program had crashed. Pictures, texts and compiled programs are the same as on AmigaOS 3.1, also when M2Amiga's own m2make was built from its sources.
+- **Known faults**: None were found. Not tried: `m2project`, `M2LibLink`, and the tools that show object and symbol files. The debugger looks at a program after it has crashed; it has no single steps, on AmigaOS 3.1 neither.
+- **Version**: 4.4
+- **Licence**: MIT (README in the program's directory)
+- **Get it**: <https://m2amiga.claudio.ch/>
+- **Install**: The archive is `binaries-4.4.zip`. Its directory `M2Amiga-4.4` becomes `M2Amiga4.4`. The editor and its messages are in German. Ctrl-\ compiles the text; Ctrl-X and then ! run a command, such as `m2l Rosette`, which links it.
+- **Start**: `python3 -m rdd play M2Amiga4.4`, with the program at `lxa-apps/M2Amiga4.4/m2emacs`
 
 <a id="ProTracker4.1"></a>
 ## ProTracker

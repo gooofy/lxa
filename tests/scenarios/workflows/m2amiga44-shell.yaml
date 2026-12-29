@@ -1,0 +1,23 @@
+# M2Amiga 4.4 from the shell: the list of mistakes of m2error, then compiling,
+# linking and running a program without any.
+name: workflow-m2amiga44-shell
+app:
+  manifest: M2Amiga4.4
+  writable: true
+  program: Hallo                            # made by the commands before
+  before: ["Path M2: ADD", "FailAt 21", "m2c Fehler.mod", "m2error Fehler.mod", "m2c Hallo.mod", "m2l Hallo"]
+  seed:
+    Hallo.mod: tests/scenarios/workflows/data/Hallo.mod
+    Fehler.mod: tests/scenarios/workflows/data/Fehler.mod
+coverage: workflow
+steps:
+  - launch
+  - wait_output: {text: "Fertig.", timeout: 60000}
+  - frames: 50
+  - snapshot:
+      name: ran
+      screen: false
+      files:
+        - {path: obj/Hallo.obj, hash_only: true}
+        - {path: ref/Hallo.ref, hash_only: true, ignore: [{offset: 8, length: 4, why: "time of the compilation"}]}
+        - {path: Hallo, hash_only: true}

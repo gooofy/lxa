@@ -234,6 +234,7 @@ From "opens correctly" to "usable for an evening" (`doc/specs/2026-12-24-app-wor
   - [ ] GadToolsBox 3, tool bar after the choice of the screen mode: the buttons have no pictures.
   - [ ] CON: window in cooked mode: a key that no longer fits into the full input buffer (511 characters) is dropped, but lxa still echoes it. Find out what 3.1 shows, and whether it echoes keys typed ahead at once; lxa does so only when the program reads or waits.
   - [ ] A window resized with `press`, `move`, `release` ends at the last `move` on lxa, at the `release` on 3.1 (seen with Vim). Find out whether lxa or the test harness is at fault.
+- [x] M2Amiga 4.4 with its editor m2emacs (Task S12d, https://m2amiga.claudio.ch/): typing, menus, search, two windows and buffers, saving, compiling with the compiler that waits in a shell of its own, the way from mistake to mistake, linking, `m2make` and the post-mortem debugger M2Debug are identical to 3.1 (goldens `M2Amiga4.4/*`, Modula-2 programs of our own). Object files and programs are the same but for the time of the compilation; `m2make`, built from its own sources once by hand, has the same 31024 bytes on both. Found by it and repaired: a console gives menu choices as raw events and no keys of menus (`console/rawmenu`), the close gadget and Ctrl-\ end the input of a CON: window (`dos/conend`), and a window of NewShell starts as on 3.1 (`tests/rdd/test_newshell.py`). Not tried: `m2project`, `M2LibLink`, the tools that show object and symbol files.
 - [ ] `C:Stack` started by `lxa` itself (`lxa C:Stack`) shows a used stack larger than the stack and a free one of 4 GB, and 65536 bytes where the program is told 32768.
 - [ ] A command file (`Execute`) runs its commands with the default stack, also after `lxa --stack`. Find out what 3.1 does after `Stack 200000`, then follow it.
 - [ ] Triage and cluster the failures; create phases from 291 on, ordered by the number of workflows blocked (or move 253, 254, 258 or 270 up where they own the cause).
@@ -290,7 +291,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] (from Phase 281) A gadget that starts in the bottom border and ends below the window does not get GACT_BORDERSNIFF on 3.1, on lxa it does (`_sniff_border_gadget()`).
 - [ ] (from Phase 281) Disabled string gadgets differ from 3.1 by 4 to 5 pixels, an enabled one with a border by 1.
 - [ ] (from Phase 281) Disabled BOOPSI gadgets still get the old half-density ghosting (`_render_gadget_disabled_overlay()`); 3.1's is lighter, as plain gadgets have it now (probe `intuition/gadhigh`).
-- [ ] (from Phase 281) Menu multi-select: lxa reports one item per menu action (`NextSelect` is always MENUNULL, seen in the source); on 3.1 the items selected while the menu button is held are chained.
+- [ ] (from Phase 281) Menu multi-select: lxa reports one item per menu action (`NextSelect` is always MENUNULL, seen in the source); on 3.1 the items selected while the menu button is held are chained. Seen on 3.1 (Task S12d): the message carries the code of the item selected first, and that item's `NextSelect` is the code of the next one (0x0020).
 - [ ] (from Phase 281) Screens: on 3.1 the user can drag a screen by its title bar, lxa cannot. While a window is dragged or sized, a program's screen calls (ScreenToFront()/Back(), WBenchToFront(), ScreenDepth()) block until the release on 3.1; lxa does not block.
 - [ ] (from Phase 281) 3.1 deactivates the active window on a click on a screen's empty body; lxa does not. (Done with Directory Opus 5: WFLG_MENUSTATE also for a window without menus, and closing the active window activates the one it was opened from, probes `intuition/menuverify`, `parentwin`, `closechain`.)
 - [ ] (from Phase 281) KickPascal's demos: GadgetDemo lacks an ellipse (111 px), Textspielereien differs in its bold, italic and underlined line (156 px), Console and ConsoleDemo get a first character 0 on 3.1 without any typing, ArpFrq ends without 3.1's "Program terminated" message.
@@ -368,6 +369,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] (from Phase 237) Input() handles with a real `fh_Buf` buffer that Read/FGetC/FGets consume first: Manx `fexecv` copies the command line into `BADDR(fh_Buf)` (Fish Pdc make wrote it over address 0). Probe `dos/inputbuf` first. ARP needs it as well: `SyncRun("C:MakeDir", "T:x\n")` of arp.library 39.1 makes the drawer on 3.1 (result 0); on lxa the command gets no arguments ("No name given", 20). Then add it to the probe `thirdparty/arp`.
 - [ ] (from Phase 237e) Open("*") goes to the console task (`pr_ConsoleTask`, a FINDINPUT/FINDOUTPUT packet with the name "*"): with `RUN >file` the console task is the file system, and Open("*") fails (Fish Sushi's SAS/C startup exits with rc 20). Under `LXA_STDIO_FILE` the output handle's fh_Type must then be the file system port. Probe `dos/openstar` first.
 - [ ] (from Phase 222) CON:/RAW: options AUTO, WAIT and SCREEN are ignored (`LXA_UNIMPLEMENTED`).
+- [ ] (from Task S12d) The order of outputs in a file that a shell's output goes to: what `List` prints there comes where it ran on lxa, on 3.1 behind the output of the programs that ran after it, because the text waits in the buffer of the shell's `Output()`. Seen with a script whose programs write with `Write()`.
 - [x] (from Phase 244) vim-5.3 finds its window (`SetWindowTitles("VIM -")`; golden `vim-5.3/app-vim-typing`).
 - [ ] `options failat` without a number is error 45 on AmigaOS 3.1, but lxa accepts it as 0 (found while fixing rexx/rexxmast, commit 04cda3d; probe `rexx/failat`).
 - [ ] DOS volumes in DirectoryOpus' lister header: `Info()` returns `id_VolumeNode` since Phase 237c and `dopus-startup`'s header is pixel-identical now, but in `dopus-select` (listed, selected) the left header reads "HOME 3.1G" where 3.1 shows "APPS": on lxa the harness's `APPS:` is an assign into the host's `HOME:` volume, on the reference a volume of its own. Make it a volume on lxa, check why 3.1 shows no free space there, then remove the ignore regions of both goldens.
@@ -554,6 +556,7 @@ KickPascal's part is done early, in Phase 281.
 - [ ] (from Phase 281) KickPascal's file requester fills its list slowly: 3.1 is done less than 0.7 s after a click on `*.p`, lxa after more than 3 s of emulated time, the CPU never idle, with as many `ExNext()` calls. The finished list is the same. Also `ReadPixelArray8()`: about 2000 cycles per pixel.
 - [ ] (from Phase 281) Window operations on overlapping simple refresh windows can take very long (161 s of emulated time in one test, cause unknown): find where the time goes.
 - [ ] (from Task S12c) A program that polls and never waits keeps a core of the host busy all the time: ProTracker 4.1 100 % doing nothing, 120 % playing, of which most repeats the same loop. A second program beside it still gets a quarter of the CPU. Find a way to let the host rest that costs a computing program nothing, e.g. a speed limit that the user sets.
+- [ ] (from Task S12d) A window's frame is drawn in about 36 ms of emulated time, on 3.1 in about 24. When a click activates a window, two frames are drawn before the program hears of the button (73 ms after the press, 51 on 3.1), so a click of a script that is shorter than that arrives as one bundle of messages. M2Debug looks at the last one only and misses it (`workflow-m2amiga44-debug` holds the button for 10 frames).
 - [ ] Cheap speed wins, run early with Phase 276: start with the per-instruction debug callback `cpu_instr_callback` (about 36 % of a CPU-bound run).
 
 ### Phase 275 — CPU core evaluation (was legacy 172)
@@ -613,7 +616,7 @@ KickPascal's part is done early, in Phase 281.
 | Metric | Baseline (v0.10.13) | M1 target | 1.0 target |
 |---|---|---|---|
 | Apps catalogued / rated Gold+ | 19 / unrated | 19 / measured | 40 / 25 |
-| Now: apps catalogued / Gold+ on startup coverage / Gold+ on workflow coverage | 39 / 13 / 7 (2026-12-27, stricter rules) | — | 40 / 25 / 12 of M5W |
+| Now: apps catalogued / Gold+ on startup coverage / Gold+ on workflow coverage | 43 / 13 / 11 (2026-12-29) | — | 40 / 25 / 12 of M5W |
 | Now: reference goldens | 114 | — | 300+ |
 | Scenarios with reference goldens | 0 | 4 | 300+ |
 | Test programs validated on real OS | 0 / 225 | — | 225 / 225 |

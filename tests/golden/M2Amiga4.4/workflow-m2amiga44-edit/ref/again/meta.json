@@ -1,0 +1,30 @@
+{
+ "app_files": [
+  {
+   "hash_only": false,
+   "ignore": [],
+   "path": "Zahlen.mod",
+   "sha256": "bba6f9323bddc6b160ceaa77c1cf8ee4789b97832f8991076a226fd6af1379f9",
+   "size": 364
+  }
+ ],
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "profile": "aga",
+ "refsys_checksum": "141dd684bb1bc130-43ade596b290",
+ "scenario": "workflow-m2amiga44-edit",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 2,
+  "height": 256,
+  "width": 640
+ },
+ "snapshot": "again",
+ "window": null
+}

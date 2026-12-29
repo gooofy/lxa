@@ -1,0 +1,37 @@
+# M2Amiga 4.4: a program that leaves its array.  M2Debug, which waits in the
+# background, shows the line, who called whom and the variables; then an array
+# is opened and the caller's line looked at.  It has no single steps: it looks
+# at programs that have ended this way.
+name: workflow-m2amiga44-debug
+app:
+  manifest: M2Amiga4.4
+  writable: true
+  program: Absturz                          # made by the commands before
+  before: ["Path M2: ADD", "m2c Absturz.mod", "m2l Absturz", "Run >NIL: <NIL: m2debug", "Wait 2"]
+  seed: {Absturz.mod: tests/scenarios/workflows/data/Absturz.mod}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: System Request, timeout: 60000}
+  - frames: 50
+  - snapshot: {name: crashed, window: System Request}
+  - click: {label: "debug"}
+  - frames: 1000
+  - snapshot: &shown
+      name: debugger
+      hide: [{xy: [216, 190], size: [72, 60], why: "addresses of the modules"}]
+  # zahlen: its elements.  The debugger takes the last of the messages that wait
+  # for it, so the button must be held until the window is active and drawn
+  - press: {xy: [350, 212]}
+  - frames: 10
+  - release: {xy: [350, 212]}
+  - frames: 100
+  - snapshot: {<<: *shown, name: array}
+  - press: {xy: [30, 136], button: R}       # Absturz: where it called Fuelle
+  - frames: 10
+  - release: {xy: [30, 136], button: R}
+  - frames: 100
+  - snapshot: {<<: *shown, name: caller}
+  - key: {rawkey: 0x10, qualifier: 128}     # right Amiga Q
+  - frames: 200
+  - snapshot: {name: left, screen: false}

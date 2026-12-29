@@ -1,0 +1,44 @@
+{
+ "app_files": [
+  {
+   "hash_only": true,
+   "ignore": [],
+   "path": "obj/Hallo.obj",
+   "sha256": "61620c9d94b2ee55e5c93475652ce9730d2fb7f2011f2822f2f9e4a9f1b110a5",
+   "size": 660
+  },
+  {
+   "hash_only": true,
+   "ignore": [
+    {
+     "length": 4,
+     "offset": 8,
+     "why": "time of the compilation"
+    }
+   ],
+   "path": "ref/Hallo.ref",
+   "sha256": "000a0d4e2ed858183b2599b424a4888b37aee43c58e3b3b386d97f2772c8a018",
+   "size": 124
+  },
+  {
+   "hash_only": true,
+   "ignore": [],
+   "path": "Hallo",
+   "sha256": "c21a6603a861df5a5df5426e900099a244a340f50b5503d0978955db5e216427",
+   "size": 9052
+  }
+ ],
+ "backend": "ref",
+ "files": [
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "profile": "aga",
+ "refsys_checksum": "141dd684bb1bc130-43ade596b290",
+ "scenario": "workflow-m2amiga44-shell",
+ "schema": "lxa-bundle/1",
+ "screen": null,
+ "snapshot": "ran",
+ "window": null
+}

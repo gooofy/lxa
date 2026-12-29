@@ -1,0 +1,22 @@
+Amiga Modula-2 Compiler 68000, 4.4d, 2000-11-12
+() m2c> Absturz.mod
+ - Absturz.mod
+ - SYM/Arts.sym
+ - SYM/InOut.sym
+ + OBJ/Absturz.obj
+ + REF/Absturz.ref
+
+ fertig. CODE: 208, CONST: 16, BSS: 32, DATA: 0
+Amiga Modula-2 Linker, 4.4d, 2000-11-12
+() m2l> Absturz
+ - OBJ/DArts.obj
+ - OBJ/Absturz.obj
+ - OBJ/InOut.obj
+ - OBJ/Scan.obj
+ - OBJ/Terminal.obj
+ - OBJ/Conversions.obj
+ + Absturz 9064 Bytes.  4 Hunks.  0 ALVs erzeugt.
+ Debug-Info verfügbar.
+CODE:7984 BSS:32 MERGBSS:404 
+Programm ist NICHT reentrant. Pure bit gelöscht.
+   5

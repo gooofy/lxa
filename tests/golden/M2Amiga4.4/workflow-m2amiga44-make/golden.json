@@ -1,0 +1,19 @@
+{
+ "app": "M2Amiga4.4",
+ "disabled": null,
+ "lxa_version": "0.15.0",
+ "promoted": "2026-12-29",
+ "ref_sha256": "8f157e215edf8b6df9abe7db38b8b36cbdbbb5f83dfaf86ce47c12ea4aa34176",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": true,
+ "scenario": "workflow-m2amiga44-make",
+ "snapshots": {
+  "made": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  }
+ }
+}

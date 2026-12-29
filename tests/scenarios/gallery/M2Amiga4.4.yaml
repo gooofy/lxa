@@ -1,0 +1,20 @@
+# The example, compiled from the editor, then linked and run with a command file
+# (Ctrl-X !).  The editor has a screen of its own; this is the Workbench.
+name: picture-m2amiga4.4
+prefs: tests/prefs/laced
+app: {manifest: M2Amiga4.4, writable: true, seed: {Bauen: tests/scenarios/workflows/data/Bauen}}
+steps:
+  - launch
+  - wait_window: {title: "*", timeout: 30000}
+  - frames: 200
+  - key: {rawkey: 0x0d, qualifier: 8}       # Ctrl-\: compile
+  - frames: 1000
+  - key: {rawkey: 0x32, qualifier: 8}
+  - type: "!"
+  - frames: 100
+  - type: "Execute Bauen\n"
+  - wait_window: {title: Rosette, timeout: 30000}
+  - frames: 100
+  - key: {rawkey: 0x36, qualifier: 64}      # left Amiga N: the Workbench screen
+  - frames: 50
+  - snapshot: picture

@@ -1,0 +1,85 @@
+# m2emacs, the editor of M2Amiga 4.4: a program is typed, every menu opened,
+# text searched, copied and pasted, a second file read into a second window, a
+# macro recorded and played, the list of the texts looked at, and the program
+# saved, changed and saved again, which keeps the first version (ZahlenO.mod).
+name: workflow-m2amiga44-edit
+app: {manifest: M2Amiga4.4, writable: true, args: ""}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "*", timeout: 30000}
+  - frames: 200
+  - type: "MODULE Zahlen;\n\nFROM InOut IMPORT WriteInt, WriteString, WriteLn;\n\nVAR\n  i, summe: INTEGER;\n\n\b\bBEGIN\n  summe := 0;\nFOR i := 1 TO 12 DO\n  summe := summe + i * i;\nWriteInt(i, 4); WriteInt(summe, 6); WriteLn\n\b\bEND;\nWriteString(\"Fertig.\"); WriteLn\n\b\bEND Zahlen.\n"
+  - frames: 50
+  - snapshot: typed
+  - menus
+  # search from the start: Shift-up, Ctrl-S
+  - key: {rawkey: 0x4c, qualifier: 1}
+  - key: {rawkey: 0x21, qualifier: 8}
+  - type: "summe +\n"
+  - frames: 50
+  - snapshot: found
+  # copy the line before the last: mark with Esc ., down, Esc w, end, Ctrl-Y
+  - key: {rawkey: 0x4f, qualifier: 1}       # Shift-left: start of the line
+  - key: {rawkey: 0x45}
+  - type: "."
+  - key: {rawkey: 0x4d}
+  - key: {rawkey: 0x4d}
+  - key: {rawkey: 0x45}
+  - type: "w"
+  - key: {rawkey: 0x4d, qualifier: 1}       # Shift-down: end of the text
+  - key: {rawkey: 0x15, qualifier: 8}       # Ctrl-Y
+  - frames: 50
+  - snapshot: copied
+  # two windows: split, read a second file on the bottom line (requester off)
+  - menu: " Befehle/Teile Fenster     ^x2"
+  - menu: " Optionen/  FileRequester  ^xr"
+  - key: {rawkey: 0x32, qualifier: 8}       # Ctrl-X Ctrl-V
+  - key: {rawkey: 0x34, qualifier: 8}
+  - frames: 50
+  - type: "Rosette.mod\n"
+  - frames: 200
+  - snapshot: two
+  # a macro in the second one: search IMPORT, start of the line, insert
+  - key: {rawkey: 0x53}                     # F4
+  - key: {rawkey: 0x21, qualifier: 8}
+  - type: "FROM\n"
+  - key: {rawkey: 0x4f, qualifier: 1}
+  - type: "(*-*) "
+  - key: {rawkey: 0x4e, qualifier: 1}
+  - key: {rawkey: 0x53, qualifier: 1}       # Shift-F4
+  - key: {rawkey: 0x54}                     # F5, twice
+  - key: {rawkey: 0x54}
+  - frames: 50
+  - snapshot: macro
+  # list of the buffers, back to one window with the first text
+  - key: {rawkey: 0x32, qualifier: 8}
+  - key: {rawkey: 0x35, qualifier: 8}       # Ctrl-X Ctrl-B
+  - frames: 50
+  - snapshot: buffers
+  - click: {xy: [100, 30]}
+  - menu: " Befehle/Nur ein Fenster   ^x1"
+  - frames: 50
+  - snapshot: one
+  # save it under a name typed on the bottom line, change it, save it again
+  - menu: "Projekt/Benutze Textsp. ^xb/main"
+  - frames: 50
+  - menu: "Projekt/Sichern als     ^x^w"
+  - frames: 50
+  - type: "Zahlen.mod\n"
+  - frames: 100
+  - snapshot: {name: saved, files: [Zahlen.mod]}
+  - key: {rawkey: 0x4c, qualifier: 1}
+  - type: "(* 1 + 4 + 9 + ... *)\n"
+  - key: {rawkey: 0x50, qualifier: 1}       # Shift-F1
+  - frames: 100
+  - snapshot: {name: again, files: [Zahlen.mod]}
+  - key: {rawkey: 0x32, qualifier: 8}       # Ctrl-X Ctrl-C: Rosette.mod was changed
+  - key: {rawkey: 0x33, qualifier: 8}
+  - frames: 100
+  - snapshot: asked
+  - type: "j\n"
+  - frames: 100
+  - click: {xy: [10, 145]}                  # the close gadget of the compiler's window
+  - frames: 100
+  - snapshot: {name: left, screen: false}

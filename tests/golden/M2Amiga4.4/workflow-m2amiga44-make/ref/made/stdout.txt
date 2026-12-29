@@ -1,0 +1,79 @@
+Amiga Modula-2 Make, 4.4d, 2000-11-12
+m2make> Reihe
+ - Reihe.mod
+ - Bruch.def
+ - Bruch.mod
+ - Teiler.def
+ - Teiler.mod
+ + Reihe.dpd
+Teiler.mod: OBJ fehlt
+Bruch.mod: OBJ fehlt
+Reihe.mod: OBJ fehlt
+
+m2:m2c  +0  Teiler.def Bruch.def Teiler.mod Bruch.mod Reihe.mod
+
+Amiga Modula-2 Compiler 68000, 4.4d, 2000-11-12
+() m2c> +0
+() m2c> Teiler.def
+ - Teiler.def
+ + SYM/Teiler.sym
+() m2c> Bruch.def
+ - Bruch.def
+ + SYM/Bruch.sym
+() m2c> Teiler.mod
+ - Teiler.mod
+ - SYM/Teiler.sym
+ - SYM/Arts.sym
+ + OBJ/Teiler.obj
+ + REF/Teiler.ref
+
+ fertig. CODE: 180, CONST: 0, BSS: 4, DATA: 0
+() m2c> Bruch.mod
+ - Bruch.mod
+ - SYM/Bruch.sym
+ - SYM/Arts.sym
+ - SYM/InOut.sym
+ - SYM/Teiler.sym
+ + OBJ/Bruch.obj
+ + REF/Bruch.ref
+
+ fertig. CODE: 356, CONST: 4, BSS: 4, DATA: 0
+() m2c> Reihe.mod
+ - Reihe.mod
+ - SYM/Arts.sym
+ - SYM/Bruch.sym
+ - SYM/InOut.sym
+ + OBJ/Reihe.obj
+ + REF/Reihe.ref
+
+ fertig. CODE: 216, CONST: 0, BSS: 16, DATA: 0
+
+m2:m2l  +0  Reihe
+
+Amiga Modula-2 Linker, 4.4d, 2000-11-12
+() m2l> +0
+() m2l> Reihe
+ - OBJ/DArts.obj
+ - OBJ/Reihe.obj
+ - OBJ/InOut.obj
+ - OBJ/Scan.obj
+ - OBJ/Terminal.obj
+ - OBJ/Conversions.obj
+ - OBJ/Bruch.obj
+ - OBJ/Teiler.obj
+ + Reihe 9808 Bytes.  4 Hunks.  0 ALVs erzeugt.
+ Debug-Info verfügbar.
+CODE:8516 BSS:24 MERGBSS:404 
+Programm ist NICHT reentrant. Pure bit gelöscht.
+
+Make erfolgreich durchgeführt.
+
+   1 /   2
+   2 /   3
+   3 /   4
+   4 /   5
+   5 /   6
+   6 /   7
+   7 /   8
+   8 /   9
+   9 /  10

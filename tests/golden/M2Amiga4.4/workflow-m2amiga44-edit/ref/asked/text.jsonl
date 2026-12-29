@@ -1,0 +1,1254 @@
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"M2Amiga-Compiler","x":30,"y":7}
+{"text":"New Shell process 5","x":4,"y":17}
+{"text":"Amiga Modula-2 Editor, 4.4d, 2000-10-21","x":5,"y":7}
+{"text":"M2Amiga-Compiler","x":30,"y":7}
+{"text":"Amiga Modula-2 Editor, 4.4d, 2000-10-21","x":5,"y":7}
+{"text":"                                                            ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":14}
+{"text":"                                                            ","x":0,"y":22}
+{"text":"                                                            ","x":0,"y":30}
+{"text":"                                                            ","x":0,"y":38}
+{"text":"                                                            ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"                                                            ","x":0,"y":62}
+{"text":"                                                            ","x":0,"y":70}
+{"text":"                                                            ","x":0,"y":78}
+{"text":"                                                            ","x":0,"y":86}
+{"text":"                                                            ","x":0,"y":94}
+{"text":"                                                            ","x":0,"y":102}
+{"text":"                                                            ","x":0,"y":110}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"-- m2emacs -- main -----------------------------------------","x":0,"y":230}
+{"text":"Amiga Modula-2 Compiler 68000, 4.4d, 2000-11-12","x":4,"y":25}
+{"text":"() m2c> ","x":4,"y":33}
+{"text":"M                                                           ","x":0,"y":6}
+{"text":"-* m2emacs -- main -----------------------------------------","x":0,"y":230}
+{"text":"MO                                                          ","x":0,"y":6}
+{"text":"MOD                                                         ","x":0,"y":6}
+{"text":"MODU                                                        ","x":0,"y":6}
+{"text":"MODUL                                                       ","x":0,"y":6}
+{"text":"MODULE                                                      ","x":0,"y":6}
+{"text":"MODULE                                                      ","x":0,"y":6}
+{"text":"MODULE Z                                                    ","x":0,"y":6}
+{"text":"MODULE Za                                                   ","x":0,"y":6}
+{"text":"MODULE Zah                                                  ","x":0,"y":6}
+{"text":"MODULE Zahl                                                 ","x":0,"y":6}
+{"text":"MODULE Zahle                                                ","x":0,"y":6}
+{"text":"MODULE Zahlen                                               ","x":0,"y":6}
+{"text":"MODULE Zahlen;                                              ","x":0,"y":6}
+{"text":"MODULE Zahlen;                                              ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":14}
+{"text":"                                                            ","x":0,"y":22}
+{"text":"                                                            ","x":0,"y":30}
+{"text":"                                                            ","x":0,"y":38}
+{"text":"                                                            ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"                                                            ","x":0,"y":62}
+{"text":"                                                            ","x":0,"y":70}
+{"text":"                                                            ","x":0,"y":78}
+{"text":"                                                            ","x":0,"y":86}
+{"text":"                                                            ","x":0,"y":94}
+{"text":"                                                            ","x":0,"y":102}
+{"text":"                                                            ","x":0,"y":110}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"MODULE Zahlen;                                              ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":14}
+{"text":"                                                            ","x":0,"y":22}
+{"text":"                                                            ","x":0,"y":30}
+{"text":"                                                            ","x":0,"y":38}
+{"text":"                                                            ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"                                                            ","x":0,"y":62}
+{"text":"                                                            ","x":0,"y":70}
+{"text":"                                                            ","x":0,"y":78}
+{"text":"                                                            ","x":0,"y":86}
+{"text":"                                                            ","x":0,"y":94}
+{"text":"                                                            ","x":0,"y":102}
+{"text":"                                                            ","x":0,"y":110}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"F                                                           ","x":0,"y":22}
+{"text":"FR                                                          ","x":0,"y":22}
+{"text":"FRO                                                         ","x":0,"y":22}
+{"text":"FROM                                                        ","x":0,"y":22}
+{"text":"FROM                                                        ","x":0,"y":22}
+{"text":"FROM I                                                      ","x":0,"y":22}
+{"text":"FROM In                                                     ","x":0,"y":22}
+{"text":"FROM InO                                                    ","x":0,"y":22}
+{"text":"FROM InOu                                                   ","x":0,"y":22}
+{"text":"FROM InOut                                                  ","x":0,"y":22}
+{"text":"FROM InOut                                                  ","x":0,"y":22}
+{"text":"FROM InOut I                                                ","x":0,"y":22}
+{"text":"FROM InOut IM                                               ","x":0,"y":22}
+{"text":"FROM InOut IMP                                              ","x":0,"y":22}
+{"text":"FROM InOut IMPO                                             ","x":0,"y":22}
+{"text":"FROM InOut IMPOR                                            ","x":0,"y":22}
+{"text":"FROM InOut IMPORT                                           ","x":0,"y":22}
+{"text":"FROM InOut IMPORT                                           ","x":0,"y":22}
+{"text":"FROM InOut IMPORT W                                         ","x":0,"y":22}
+{"text":"FROM InOut IMPORT Wr                                        ","x":0,"y":22}
+{"text":"FROM InOut IMPORT Wri                                       ","x":0,"y":22}
+{"text":"FROM InOut IMPORT Writ                                      ","x":0,"y":22}
+{"text":"FROM InOut IMPORT Write                                     ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteI                                    ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteIn                                   ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt                                  ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt,                                 ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt,                                 ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt, W                               ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt, Wr                              ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt, Wri                             ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt, Writ                            ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt, Write                           ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt, WriteS                          ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt, WriteSt                         ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt, WriteStr                        ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt, WriteStri                       ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt, WriteStrin                      ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt, WriteString                     ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt, WriteString,                    ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt, WriteString,                    ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, W                  ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, Wr                 ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, Wri                ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, Writ               ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, Write              ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, WriteL             ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, WriteLn            ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, WriteLn;           ","x":0,"y":22}
+{"text":"MODULE Zahlen;                                              ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":14}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, WriteLn;           ","x":0,"y":22}
+{"text":"                                                            ","x":0,"y":30}
+{"text":"                                                            ","x":0,"y":38}
+{"text":"                                                            ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"                                                            ","x":0,"y":62}
+{"text":"                                                            ","x":0,"y":70}
+{"text":"                                                            ","x":0,"y":78}
+{"text":"                                                            ","x":0,"y":86}
+{"text":"                                                            ","x":0,"y":94}
+{"text":"                                                            ","x":0,"y":102}
+{"text":"                                                            ","x":0,"y":110}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"MODULE Zahlen;                                              ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":14}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, WriteLn;           ","x":0,"y":22}
+{"text":"                                                            ","x":0,"y":30}
+{"text":"                                                            ","x":0,"y":38}
+{"text":"                                                            ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"                                                            ","x":0,"y":62}
+{"text":"                                                            ","x":0,"y":70}
+{"text":"                                                            ","x":0,"y":78}
+{"text":"                                                            ","x":0,"y":86}
+{"text":"                                                            ","x":0,"y":94}
+{"text":"                                                            ","x":0,"y":102}
+{"text":"                                                            ","x":0,"y":110}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"V                                                           ","x":0,"y":38}
+{"text":"VA                                                          ","x":0,"y":38}
+{"text":"VAR                                                         ","x":0,"y":38}
+{"text":"MODULE Zahlen;                                              ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":14}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, WriteLn;           ","x":0,"y":22}
+{"text":"                                                            ","x":0,"y":30}
+{"text":"VAR                                                         ","x":0,"y":38}
+{"text":"                                                            ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"                                                            ","x":0,"y":62}
+{"text":"                                                            ","x":0,"y":70}
+{"text":"                                                            ","x":0,"y":78}
+{"text":"                                                            ","x":0,"y":86}
+{"text":"                                                            ","x":0,"y":94}
+{"text":"                                                            ","x":0,"y":102}
+{"text":"                                                            ","x":0,"y":110}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"                                                            ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":46}
+{"text":"  i                                                         ","x":0,"y":46}
+{"text":"  i,                                                        ","x":0,"y":46}
+{"text":"  i,                                                        ","x":0,"y":46}
+{"text":"  i, s                                                      ","x":0,"y":46}
+{"text":"  i, su                                                     ","x":0,"y":46}
+{"text":"  i, sum                                                    ","x":0,"y":46}
+{"text":"  i, summ                                                   ","x":0,"y":46}
+{"text":"  i, summe                                                  ","x":0,"y":46}
+{"text":"  i, summe:                                                 ","x":0,"y":46}
+{"text":"  i, summe:                                                 ","x":0,"y":46}
+{"text":"  i, summe: I                                               ","x":0,"y":46}
+{"text":"  i, summe: IN                                              ","x":0,"y":46}
+{"text":"  i, summe: INT                                             ","x":0,"y":46}
+{"text":"  i, summe: INTE                                            ","x":0,"y":46}
+{"text":"  i, summe: INTEG                                           ","x":0,"y":46}
+{"text":"  i, summe: INTEGE                                          ","x":0,"y":46}
+{"text":"  i, summe: INTEGER                                         ","x":0,"y":46}
+{"text":"  i, summe: INTEGER;                                        ","x":0,"y":46}
+{"text":"MODULE Zahlen;                                              ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":14}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, WriteLn;           ","x":0,"y":22}
+{"text":"                                                            ","x":0,"y":30}
+{"text":"VAR                                                         ","x":0,"y":38}
+{"text":"  i, summe: INTEGER;                                        ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"                                                            ","x":0,"y":62}
+{"text":"                                                            ","x":0,"y":70}
+{"text":"                                                            ","x":0,"y":78}
+{"text":"                                                            ","x":0,"y":86}
+{"text":"                                                            ","x":0,"y":94}
+{"text":"                                                            ","x":0,"y":102}
+{"text":"                                                            ","x":0,"y":110}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"MODULE Zahlen;                                              ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":14}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, WriteLn;           ","x":0,"y":22}
+{"text":"                                                            ","x":0,"y":30}
+{"text":"VAR                                                         ","x":0,"y":38}
+{"text":"  i, summe: INTEGER;                                        ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"                                                            ","x":0,"y":62}
+{"text":"                                                            ","x":0,"y":70}
+{"text":"                                                            ","x":0,"y":78}
+{"text":"                                                            ","x":0,"y":86}
+{"text":"                                                            ","x":0,"y":94}
+{"text":"                                                            ","x":0,"y":102}
+{"text":"                                                            ","x":0,"y":110}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"                                                            ","x":0,"y":62}
+{"text":"                                                            ","x":0,"y":62}
+{"text":"B                                                           ","x":0,"y":62}
+{"text":"BE                                                          ","x":0,"y":62}
+{"text":"BEG                                                         ","x":0,"y":62}
+{"text":"BEGI                                                        ","x":0,"y":62}
+{"text":"BEGIN                                                       ","x":0,"y":62}
+{"text":"MODULE Zahlen;                                              ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":14}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, WriteLn;           ","x":0,"y":22}
+{"text":"                                                            ","x":0,"y":30}
+{"text":"VAR                                                         ","x":0,"y":38}
+{"text":"  i, summe: INTEGER;                                        ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"BEGIN                                                       ","x":0,"y":62}
+{"text":"                                                            ","x":0,"y":70}
+{"text":"                                                            ","x":0,"y":78}
+{"text":"                                                            ","x":0,"y":86}
+{"text":"                                                            ","x":0,"y":94}
+{"text":"                                                            ","x":0,"y":102}
+{"text":"                                                            ","x":0,"y":110}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"                                                            ","x":0,"y":70}
+{"text":"                                                            ","x":0,"y":70}
+{"text":"  s                                                         ","x":0,"y":70}
+{"text":"  su                                                        ","x":0,"y":70}
+{"text":"  sum                                                       ","x":0,"y":70}
+{"text":"  summ                                                      ","x":0,"y":70}
+{"text":"  summe                                                     ","x":0,"y":70}
+{"text":"  summe                                                     ","x":0,"y":70}
+{"text":"  summe :                                                   ","x":0,"y":70}
+{"text":"  summe :=                                                  ","x":0,"y":70}
+{"text":"  summe :=                                                  ","x":0,"y":70}
+{"text":"  summe := 0                                                ","x":0,"y":70}
+{"text":"  summe := 0;                                               ","x":0,"y":70}
+{"text":"MODULE Zahlen;                                              ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":14}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, WriteLn;           ","x":0,"y":22}
+{"text":"                                                            ","x":0,"y":30}
+{"text":"VAR                                                         ","x":0,"y":38}
+{"text":"  i, summe: INTEGER;                                        ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"BEGIN                                                       ","x":0,"y":62}
+{"text":"  summe := 0;                                               ","x":0,"y":70}
+{"text":"                                                            ","x":0,"y":78}
+{"text":"                                                            ","x":0,"y":86}
+{"text":"                                                            ","x":0,"y":94}
+{"text":"                                                            ","x":0,"y":102}
+{"text":"                                                            ","x":0,"y":110}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"  F                                                         ","x":0,"y":78}
+{"text":"  FO                                                        ","x":0,"y":78}
+{"text":"  FOR                                                       ","x":0,"y":78}
+{"text":"  FOR                                                       ","x":0,"y":78}
+{"text":"  FOR i                                                     ","x":0,"y":78}
+{"text":"  FOR i                                                     ","x":0,"y":78}
+{"text":"  FOR i :                                                   ","x":0,"y":78}
+{"text":"  FOR i :=                                                  ","x":0,"y":78}
+{"text":"  FOR i :=                                                  ","x":0,"y":78}
+{"text":"  FOR i := 1                                                ","x":0,"y":78}
+{"text":"  FOR i := 1                                                ","x":0,"y":78}
+{"text":"  FOR i := 1 T                                              ","x":0,"y":78}
+{"text":"  FOR i := 1 TO                                             ","x":0,"y":78}
+{"text":"  FOR i := 1 TO                                             ","x":0,"y":78}
+{"text":"  FOR i := 1 TO 1                                           ","x":0,"y":78}
+{"text":"  FOR i := 1 TO 12                                          ","x":0,"y":78}
+{"text":"  FOR i := 1 TO 12                                          ","x":0,"y":78}
+{"text":"  FOR i := 1 TO 12 D                                        ","x":0,"y":78}
+{"text":"  FOR i := 1 TO 12 DO                                       ","x":0,"y":78}
+{"text":"MODULE Zahlen;                                              ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":14}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, WriteLn;           ","x":0,"y":22}
+{"text":"                                                            ","x":0,"y":30}
+{"text":"VAR                                                         ","x":0,"y":38}
+{"text":"  i, summe: INTEGER;                                        ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"BEGIN                                                       ","x":0,"y":62}
+{"text":"  summe := 0;                                               ","x":0,"y":70}
+{"text":"  FOR i := 1 TO 12 DO                                       ","x":0,"y":78}
+{"text":"                                                            ","x":0,"y":86}
+{"text":"                                                            ","x":0,"y":94}
+{"text":"                                                            ","x":0,"y":102}
+{"text":"                                                            ","x":0,"y":110}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"                                                            ","x":0,"y":86}
+{"text":"                                                            ","x":0,"y":86}
+{"text":"    s                                                       ","x":0,"y":86}
+{"text":"    su                                                      ","x":0,"y":86}
+{"text":"    sum                                                     ","x":0,"y":86}
+{"text":"    summ                                                    ","x":0,"y":86}
+{"text":"    summe                                                   ","x":0,"y":86}
+{"text":"    summe                                                   ","x":0,"y":86}
+{"text":"    summe :                                                 ","x":0,"y":86}
+{"text":"    summe :=                                                ","x":0,"y":86}
+{"text":"    summe :=                                                ","x":0,"y":86}
+{"text":"    summe := s                                              ","x":0,"y":86}
+{"text":"    summe := su                                             ","x":0,"y":86}
+{"text":"    summe := sum                                            ","x":0,"y":86}
+{"text":"    summe := summ                                           ","x":0,"y":86}
+{"text":"    summe := summe                                          ","x":0,"y":86}
+{"text":"    summe := summe                                          ","x":0,"y":86}
+{"text":"    summe := summe +                                        ","x":0,"y":86}
+{"text":"    summe := summe +                                        ","x":0,"y":86}
+{"text":"    summe := summe + i                                      ","x":0,"y":86}
+{"text":"    summe := summe + i                                      ","x":0,"y":86}
+{"text":"    summe := summe + i *                                    ","x":0,"y":86}
+{"text":"    summe := summe + i *                                    ","x":0,"y":86}
+{"text":"    summe := summe + i * i                                  ","x":0,"y":86}
+{"text":"    summe := summe + i * i;                                 ","x":0,"y":86}
+{"text":"MODULE Zahlen;                                              ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":14}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, WriteLn;           ","x":0,"y":22}
+{"text":"                                                            ","x":0,"y":30}
+{"text":"VAR                                                         ","x":0,"y":38}
+{"text":"  i, summe: INTEGER;                                        ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"BEGIN                                                       ","x":0,"y":62}
+{"text":"  summe := 0;                                               ","x":0,"y":70}
+{"text":"  FOR i := 1 TO 12 DO                                       ","x":0,"y":78}
+{"text":"    summe := summe + i * i;                                 ","x":0,"y":86}
+{"text":"                                                            ","x":0,"y":94}
+{"text":"                                                            ","x":0,"y":102}
+{"text":"                                                            ","x":0,"y":110}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"    W                                                       ","x":0,"y":94}
+{"text":"    Wr                                                      ","x":0,"y":94}
+{"text":"    Wri                                                     ","x":0,"y":94}
+{"text":"    Writ                                                    ","x":0,"y":94}
+{"text":"    Write                                                   ","x":0,"y":94}
+{"text":"    WriteI                                                  ","x":0,"y":94}
+{"text":"    WriteIn                                                 ","x":0,"y":94}
+{"text":"    WriteInt                                                ","x":0,"y":94}
+{"text":"    WriteInt(                                               ","x":0,"y":94}
+{"text":"    WriteInt(i                                              ","x":0,"y":94}
+{"text":"    WriteInt(i,                                             ","x":0,"y":94}
+{"text":"    WriteInt(i,                                             ","x":0,"y":94}
+{"text":"    WriteInt(i, 4                                           ","x":0,"y":94}
+{"text":"    WriteInt(i, 4)                                          ","x":0,"y":94}
+{"text":"    WriteInt(i, 4);                                         ","x":0,"y":94}
+{"text":"    WriteInt(i, 4);                                         ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); W                                       ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); Wr                                      ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); Wri                                     ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); Writ                                    ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); Write                                   ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); WriteI                                  ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); WriteIn                                 ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); WriteInt                                ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); WriteInt(                               ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); WriteInt(s                              ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); WriteInt(su                             ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); WriteInt(sum                            ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); WriteInt(summ                           ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); WriteInt(summe                          ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); WriteInt(summe,                         ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); WriteInt(summe,                         ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6                       ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6)                      ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6);                     ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6);                     ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6); W                   ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6); Wr                  ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6); Wri                 ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6); Writ                ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6); Write               ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6); WriteL              ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6); WriteLn             ","x":0,"y":94}
+{"text":"MODULE Zahlen;                                              ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":14}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, WriteLn;           ","x":0,"y":22}
+{"text":"                                                            ","x":0,"y":30}
+{"text":"VAR                                                         ","x":0,"y":38}
+{"text":"  i, summe: INTEGER;                                        ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"BEGIN                                                       ","x":0,"y":62}
+{"text":"  summe := 0;                                               ","x":0,"y":70}
+{"text":"  FOR i := 1 TO 12 DO                                       ","x":0,"y":78}
+{"text":"    summe := summe + i * i;                                 ","x":0,"y":86}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6); WriteLn             ","x":0,"y":94}
+{"text":"                                                            ","x":0,"y":102}
+{"text":"                                                            ","x":0,"y":110}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"                                                            ","x":0,"y":102}
+{"text":"                                                            ","x":0,"y":102}
+{"text":"  E                                                         ","x":0,"y":102}
+{"text":"  EN                                                        ","x":0,"y":102}
+{"text":"  END                                                       ","x":0,"y":102}
+{"text":"  END;                                                      ","x":0,"y":102}
+{"text":"MODULE Zahlen;                                              ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":14}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, WriteLn;           ","x":0,"y":22}
+{"text":"                                                            ","x":0,"y":30}
+{"text":"VAR                                                         ","x":0,"y":38}
+{"text":"  i, summe: INTEGER;                                        ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"BEGIN                                                       ","x":0,"y":62}
+{"text":"  summe := 0;                                               ","x":0,"y":70}
+{"text":"  FOR i := 1 TO 12 DO                                       ","x":0,"y":78}
+{"text":"    summe := summe + i * i;                                 ","x":0,"y":86}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6); WriteLn             ","x":0,"y":94}
+{"text":"  END;                                                      ","x":0,"y":102}
+{"text":"                                                            ","x":0,"y":110}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"  W                                                         ","x":0,"y":110}
+{"text":"  Wr                                                        ","x":0,"y":110}
+{"text":"  Wri                                                       ","x":0,"y":110}
+{"text":"  Writ                                                      ","x":0,"y":110}
+{"text":"  Write                                                     ","x":0,"y":110}
+{"text":"  WriteS                                                    ","x":0,"y":110}
+{"text":"  WriteSt                                                   ","x":0,"y":110}
+{"text":"  WriteStr                                                  ","x":0,"y":110}
+{"text":"  WriteStri                                                 ","x":0,"y":110}
+{"text":"  WriteStrin                                                ","x":0,"y":110}
+{"text":"  WriteString                                               ","x":0,"y":110}
+{"text":"  WriteString(                                              ","x":0,"y":110}
+{"text":"  WriteString(\"                                             ","x":0,"y":110}
+{"text":"  WriteString(\"F                                            ","x":0,"y":110}
+{"text":"  WriteString(\"Fe                                           ","x":0,"y":110}
+{"text":"  WriteString(\"Fer                                          ","x":0,"y":110}
+{"text":"  WriteString(\"Fert                                         ","x":0,"y":110}
+{"text":"  WriteString(\"Ferti                                        ","x":0,"y":110}
+{"text":"  WriteString(\"Fertig                                       ","x":0,"y":110}
+{"text":"  WriteString(\"Fertig.                                      ","x":0,"y":110}
+{"text":"  WriteString(\"Fertig.\"                                     ","x":0,"y":110}
+{"text":"  WriteString(\"Fertig.\")                                    ","x":0,"y":110}
+{"text":"  WriteString(\"Fertig.\");                                   ","x":0,"y":110}
+{"text":"  WriteString(\"Fertig.\");                                   ","x":0,"y":110}
+{"text":"  WriteString(\"Fertig.\"); W                                 ","x":0,"y":110}
+{"text":"  WriteString(\"Fertig.\"); Wr                                ","x":0,"y":110}
+{"text":"  WriteString(\"Fertig.\"); Wri                               ","x":0,"y":110}
+{"text":"  WriteString(\"Fertig.\"); Writ                              ","x":0,"y":110}
+{"text":"  WriteString(\"Fertig.\"); Write                             ","x":0,"y":110}
+{"text":"  WriteString(\"Fertig.\"); WriteL                            ","x":0,"y":110}
+{"text":"  WriteString(\"Fertig.\"); WriteLn                           ","x":0,"y":110}
+{"text":"MODULE Zahlen;                                              ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":14}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, WriteLn;           ","x":0,"y":22}
+{"text":"                                                            ","x":0,"y":30}
+{"text":"VAR                                                         ","x":0,"y":38}
+{"text":"  i, summe: INTEGER;                                        ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"BEGIN                                                       ","x":0,"y":62}
+{"text":"  summe := 0;                                               ","x":0,"y":70}
+{"text":"  FOR i := 1 TO 12 DO                                       ","x":0,"y":78}
+{"text":"    summe := summe + i * i;                                 ","x":0,"y":86}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6); WriteLn             ","x":0,"y":94}
+{"text":"  END;                                                      ","x":0,"y":102}
+{"text":"  WriteString(\"Fertig.\"); WriteLn                           ","x":0,"y":110}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"E                                                           ","x":0,"y":118}
+{"text":"EN                                                          ","x":0,"y":118}
+{"text":"END                                                         ","x":0,"y":118}
+{"text":"END                                                         ","x":0,"y":118}
+{"text":"END Z                                                       ","x":0,"y":118}
+{"text":"END Za                                                      ","x":0,"y":118}
+{"text":"END Zah                                                     ","x":0,"y":118}
+{"text":"END Zahl                                                    ","x":0,"y":118}
+{"text":"END Zahle                                                   ","x":0,"y":118}
+{"text":"END Zahlen                                                  ","x":0,"y":118}
+{"text":"END Zahlen.                                                 ","x":0,"y":118}
+{"text":"MODULE Zahlen;                                              ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":14}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, WriteLn;           ","x":0,"y":22}
+{"text":"                                                            ","x":0,"y":30}
+{"text":"VAR                                                         ","x":0,"y":38}
+{"text":"  i, summe: INTEGER;                                        ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"BEGIN                                                       ","x":0,"y":62}
+{"text":"  summe := 0;                                               ","x":0,"y":70}
+{"text":"  FOR i := 1 TO 12 DO                                       ","x":0,"y":78}
+{"text":"    summe := summe + i * i;                                 ","x":0,"y":86}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6); WriteLn             ","x":0,"y":94}
+{"text":"  END;                                                      ","x":0,"y":102}
+{"text":"  WriteString(\"Fertig.\"); WriteLn                           ","x":0,"y":110}
+{"text":"END Zahlen.                                                 ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"Projekt","x":5,"y":7}
+{"text":" Edit ","x":90,"y":7}
+{"text":" Befehle","x":175,"y":7}
+{"text":" Optionen","x":260,"y":7}
+{"text":" Modula-2","x":345,"y":7}
+{"text":" Ohm ","x":430,"y":7}
+{"text":"Öffne Datei     ^x^r","x":10,"y":9}
+{"text":"Lies Datei      ^x^v","x":10,"y":19}
+{"text":"Füge Datei ein  ^x^i","x":10,"y":29}
+{"text":"Neuer Dateiname ^x^f","x":10,"y":39}
+{"text":"Benutze Textsp. ^xb","x":10,"y":49}
+{"text":"Lösche Textsp.  ^xk","x":10,"y":59}
+{"text":"Sichern         ^x^s","x":10,"y":69}
+{"text":"Sichern als     ^x^w","x":10,"y":79}
+{"text":"Sichern & Ende  ^z","x":10,"y":89}
+{"text":"Ende            ^x^c","x":10,"y":99}
+{"text":"Amiga Modula-2 Editor, 4.4d, 2000-10-21","x":5,"y":7}
+{"text":"Projekt","x":5,"y":7}
+{"text":" Edit ","x":90,"y":7}
+{"text":" Befehle","x":175,"y":7}
+{"text":" Optionen","x":260,"y":7}
+{"text":" Modula-2","x":345,"y":7}
+{"text":" Ohm ","x":430,"y":7}
+{"text":"Ausschneiden","x":15,"y":9}
+{"text":"X","x":170,"y":9}
+{"text":"Kopieren","x":15,"y":19}
+{"text":"C","x":170,"y":19}
+{"text":"Einsetzen","x":15,"y":29}
+{"text":"V","x":170,"y":29}
+{"text":"Löschen","x":15,"y":39}
+{"text":"E","x":170,"y":39}
+{"text":"Auf Datei       ^[y","x":15,"y":49}
+{"text":"Amiga Modula-2 Editor, 4.4d, 2000-10-21","x":5,"y":7}
+{"text":"Projekt","x":5,"y":7}
+{"text":" Edit ","x":90,"y":7}
+{"text":" Befehle","x":175,"y":7}
+{"text":" Optionen","x":260,"y":7}
+{"text":" Modula-2","x":345,"y":7}
+{"text":" Ohm ","x":430,"y":7}
+{"text":"Teile Fenster     ^x2","x":20,"y":9}
+{"text":"Schliesse Fenster ^x0","x":20,"y":19}
+{"text":"Nur ein Fenster   ^x1","x":20,"y":29}
+{"text":"Suche             ^s","x":20,"y":39}
+{"text":"Ersetze           ^[%","x":20,"y":49}
+{"text":"Beginne Makro     ^x(","x":20,"y":59}
+{"text":"Beende Makro      ^x)","x":20,"y":69}
+{"text":"Makro ausführen   ^xe","x":20,"y":79}
+{"text":"Neues CLI         ^c","x":20,"y":89}
+{"text":"Neues Verzeichnis ^xd","x":20,"y":99}
+{"text":"Amiga Modula-2 Editor, 4.4d, 2000-10-21","x":5,"y":7}
+{"text":"Projekt","x":5,"y":7}
+{"text":" Edit ","x":90,"y":7}
+{"text":" Befehle","x":175,"y":7}
+{"text":" Optionen","x":260,"y":7}
+{"text":" Modula-2","x":345,"y":7}
+{"text":" Ohm ","x":430,"y":7}
+{"text":"  Aut. Einrücken ^xi","x":9,"y":9}
+{"text":"  Gross/Klein    ^xc","x":9,"y":19}
+{"text":"  Erzeuge Ikone  ^xw","x":9,"y":29}
+{"text":"  Behalte Backup ^xs","x":9,"y":39}
+{"text":"  Säubere Zeilen ^xt","x":9,"y":49}
+{"text":"  FileRequester  ^xr","x":9,"y":59}
+{"text":"  Zeige Tabs '»' ^x^t","x":9,"y":69}
+{"text":"  Interlace         ","x":9,"y":79}
+{"text":"Amiga Modula-2 Editor, 4.4d, 2000-10-21","x":5,"y":7}
+{"text":"Projekt","x":5,"y":7}
+{"text":" Edit ","x":90,"y":7}
+{"text":" Befehle","x":175,"y":7}
+{"text":" Optionen","x":260,"y":7}
+{"text":" Modula-2","x":345,"y":7}
+{"text":" Ohm ","x":430,"y":7}
+{"text":"Nächster Fehler  ^x^m","x":14,"y":9}
+{"text":"Lies Fehlerliste ^xm","x":14,"y":19}
+{"text":"Compile Text     ^\\","x":14,"y":29}
+{"text":"Amiga Modula-2 Editor, 4.4d, 2000-10-21","x":5,"y":7}
+{"text":"Projekt","x":5,"y":7}
+{"text":" Edit ","x":90,"y":7}
+{"text":" Befehle","x":175,"y":7}
+{"text":" Optionen","x":260,"y":7}
+{"text":" Modula-2","x":345,"y":7}
+{"text":" Ohm ","x":430,"y":7}
+{"text":"Ohm Projekt   ^xo","x":19,"y":9}
+{"text":"Ohm Aufruf   HELP","x":19,"y":19}
+{"text":"Amiga Modula-2 Editor, 4.4d, 2000-10-21","x":5,"y":7}
+{"text":"MODULE Zahlen;                                              ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":14}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, WriteLn;           ","x":0,"y":22}
+{"text":"                                                            ","x":0,"y":30}
+{"text":"VAR                                                         ","x":0,"y":38}
+{"text":"  i, summe: INTEGER;                                        ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"BEGIN                                                       ","x":0,"y":62}
+{"text":"  summe := 0;                                               ","x":0,"y":70}
+{"text":"  FOR i := 1 TO 12 DO                                       ","x":0,"y":78}
+{"text":"    summe := summe + i * i;                                 ","x":0,"y":86}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6); WriteLn             ","x":0,"y":94}
+{"text":"  END;                                                      ","x":0,"y":102}
+{"text":"  WriteString(\"Fertig.\"); WriteLn                           ","x":0,"y":110}
+{"text":"END Zahlen.                                                 ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"Suche:                                                      ","x":0,"y":238}
+{"text":"Suche:                                                      ","x":0,"y":238}
+{"text":"Suche: s                                                    ","x":0,"y":238}
+{"text":"Suche: su                                                   ","x":0,"y":238}
+{"text":"Suche: sum                                                  ","x":0,"y":238}
+{"text":"Suche: summ                                                 ","x":0,"y":238}
+{"text":"Suche: summe                                                ","x":0,"y":238}
+{"text":"Suche: summe                                                ","x":0,"y":238}
+{"text":"Suche: summe +                                              ","x":0,"y":238}
+{"text":"ok                                                          ","x":0,"y":238}
+{"text":"                                                            ","x":0,"y":238}
+{"text":"[Marke gesetzt]                                             ","x":0,"y":238}
+{"text":"                                                            ","x":0,"y":238}
+{"text":"[Bereich kopiert]                                           ","x":0,"y":238}
+{"text":"                                                            ","x":0,"y":238}
+{"text":"MODULE Zahlen;                                              ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":14}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, WriteLn;           ","x":0,"y":22}
+{"text":"                                                            ","x":0,"y":30}
+{"text":"VAR                                                         ","x":0,"y":38}
+{"text":"  i, summe: INTEGER;                                        ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"BEGIN                                                       ","x":0,"y":62}
+{"text":"  summe := 0;                                               ","x":0,"y":70}
+{"text":"  FOR i := 1 TO 12 DO                                       ","x":0,"y":78}
+{"text":"    summe := summe + i * i;                                 ","x":0,"y":86}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6); WriteLn             ","x":0,"y":94}
+{"text":"  END;                                                      ","x":0,"y":102}
+{"text":"  WriteString(\"Fertig.\"); WriteLn                           ","x":0,"y":110}
+{"text":"END Zahlen.                                                 ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"MODULE Zahlen;                                              ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":14}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, WriteLn;           ","x":0,"y":22}
+{"text":"                                                            ","x":0,"y":30}
+{"text":"VAR                                                         ","x":0,"y":38}
+{"text":"  i, summe: INTEGER;                                        ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"BEGIN                                                       ","x":0,"y":62}
+{"text":"  summe := 0;                                               ","x":0,"y":70}
+{"text":"  FOR i := 1 TO 12 DO                                       ","x":0,"y":78}
+{"text":"    summe := summe + i * i;                                 ","x":0,"y":86}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6); WriteLn             ","x":0,"y":94}
+{"text":"  END;                                                      ","x":0,"y":102}
+{"text":"  WriteString(\"Fertig.\"); WriteLn                           ","x":0,"y":110}
+{"text":"END Zahlen.                                                 ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"    summe := summe + i * i;                                 ","x":0,"y":134}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6); WriteLn             ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"Projekt","x":5,"y":7}
+{"text":" Edit ","x":90,"y":7}
+{"text":" Befehle","x":175,"y":7}
+{"text":" Optionen","x":260,"y":7}
+{"text":" Modula-2","x":345,"y":7}
+{"text":" Ohm ","x":430,"y":7}
+{"text":"Teile Fenster     ^x2","x":20,"y":9}
+{"text":"Schliesse Fenster ^x0","x":20,"y":19}
+{"text":"Nur ein Fenster   ^x1","x":20,"y":29}
+{"text":"Suche             ^s","x":20,"y":39}
+{"text":"Ersetze           ^[%","x":20,"y":49}
+{"text":"Beginne Makro     ^x(","x":20,"y":59}
+{"text":"Beende Makro      ^x)","x":20,"y":69}
+{"text":"Makro ausführen   ^xe","x":20,"y":79}
+{"text":"Neues CLI         ^c","x":20,"y":89}
+{"text":"Neues Verzeichnis ^xd","x":20,"y":99}
+{"text":"Amiga Modula-2 Editor, 4.4d, 2000-10-21","x":5,"y":7}
+{"text":"END Zahlen.                                                 ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":14}
+{"text":"    summe := summe + i * i;                                 ","x":0,"y":22}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6); WriteLn             ","x":0,"y":30}
+{"text":"                                                            ","x":0,"y":38}
+{"text":"                                                            ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"                                                            ","x":0,"y":62}
+{"text":"                                                            ","x":0,"y":70}
+{"text":"                                                            ","x":0,"y":78}
+{"text":"                                                            ","x":0,"y":86}
+{"text":"                                                            ","x":0,"y":94}
+{"text":"                                                            ","x":0,"y":102}
+{"text":"-* m2emacs -- main -----------------------------------------","x":0,"y":110}
+{"text":"END Zahlen.                                                 ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"    summe := summe + i * i;                                 ","x":0,"y":134}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6); WriteLn             ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"-* m2emacs -- main -----------------------------------------","x":0,"y":230}
+{"text":"Projekt","x":5,"y":7}
+{"text":" Edit ","x":90,"y":7}
+{"text":" Befehle","x":175,"y":7}
+{"text":" Optionen","x":260,"y":7}
+{"text":" Modula-2","x":345,"y":7}
+{"text":" Ohm ","x":430,"y":7}
+{"text":"  Aut. Einrücken ^xi","x":9,"y":9}
+{"text":"  Gross/Klein    ^xc","x":9,"y":19}
+{"text":"  Erzeuge Ikone  ^xw","x":9,"y":29}
+{"text":"  Behalte Backup ^xs","x":9,"y":39}
+{"text":"  Säubere Zeilen ^xt","x":9,"y":49}
+{"text":"  FileRequester  ^xr","x":9,"y":59}
+{"text":"  Zeige Tabs '»' ^x^t","x":9,"y":69}
+{"text":"  Interlace         ","x":9,"y":79}
+{"text":"Amiga Modula-2 Editor, 4.4d, 2000-10-21","x":5,"y":7}
+{"text":"Lies Datei:                                                 ","x":0,"y":238}
+{"text":"Lies Datei:                                                 ","x":0,"y":238}
+{"text":"Lies Datei: R                                               ","x":0,"y":238}
+{"text":"Lies Datei: Ro                                              ","x":0,"y":238}
+{"text":"Lies Datei: Ros                                             ","x":0,"y":238}
+{"text":"Lies Datei: Rose                                            ","x":0,"y":238}
+{"text":"Lies Datei: Roset                                           ","x":0,"y":238}
+{"text":"Lies Datei: Rosett                                          ","x":0,"y":238}
+{"text":"Lies Datei: Rosette                                         ","x":0,"y":238}
+{"text":"Lies Datei: Rosette.                                        ","x":0,"y":238}
+{"text":"Lies Datei: Rosette.m                                       ","x":0,"y":238}
+{"text":"Lies Datei: Rosette.mo                                      ","x":0,"y":238}
+{"text":"Lies Datei: Rosette.mod                                     ","x":0,"y":238}
+{"text":"[Einlesen der Datei]                                        ","x":0,"y":238}
+{"text":"[50 Zeilen gelesen]                                         ","x":0,"y":238}
+{"text":"[79 Zeilen gelesen]                                         ","x":0,"y":238}
+{"text":"Keine Fehlerliste gefunden                                  ","x":0,"y":238}
+{"text":"MODULE Rosette;                                             ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"(* Joins every corner of a polygon to every other one. *)   ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"FROM SYSTEM     IMPORT ADR;                                 ","x":0,"y":150}
+{"text":"FROM Arts       IMPORT Assert;                              ","x":0,"y":158}
+{"text":"FROM ExecL      IMPORT GetMsg, ReplyMsg, WaitPort;          ","x":0,"y":166}
+{"text":"FROM GraphicsL  IMPORT Draw, Move, SetAPen;                 ","x":0,"y":174}
+{"text":"FROM IntuitionD IMPORT IDCMPFlags, IDCMPFlagSet, NewWindow, ","x":0,"y":182}
+{"text":"                       ScreenFlagSet, ScreenPtr, WindowFlags","x":0,"y":190}
+{"text":"                       WindowPtr;                           ","x":0,"y":198}
+{"text":"FROM IntuitionL IMPORT CloseWindow, LockPubScreen, OpenWindo","x":0,"y":206}
+{"text":"                       UnlockPubScreen;                     ","x":0,"y":214}
+{"text":"FROM MathLib0   IMPORT cos, pi, sin;                        ","x":0,"y":222}
+{"text":"-- m2emacs -- Rosette.mod -- Datei: Rosette.mod ------------","x":0,"y":230}
+{"text":"                                                            ","x":0,"y":238}
+{"text":"[Beginne Makro Definition]                                  ","x":0,"y":238}
+{"text":"m2emacs makro definition","x":5,"y":7}
+{"text":"                                                            ","x":0,"y":238}
+{"text":"Suche:                                                      ","x":0,"y":238}
+{"text":"Suche: summe +                                              ","x":0,"y":238}
+{"text":"Suche: F                                                    ","x":0,"y":238}
+{"text":"Suche: FR                                                   ","x":0,"y":238}
+{"text":"Suche: FRO                                                  ","x":0,"y":238}
+{"text":"Suche: FROM                                                 ","x":0,"y":238}
+{"text":"ok                                                          ","x":0,"y":238}
+{"text":"                                                            ","x":0,"y":238}
+{"text":"(FROM SYSTEM     IMPORT ADR;                                ","x":0,"y":150}
+{"text":"-* m2emacs -- Rosette.mod -- Datei: Rosette.mod ------------","x":0,"y":230}
+{"text":"(*FROM SYSTEM     IMPORT ADR;                               ","x":0,"y":150}
+{"text":"(*-FROM SYSTEM     IMPORT ADR;                              ","x":0,"y":150}
+{"text":"(*-*FROM SYSTEM     IMPORT ADR;                             ","x":0,"y":150}
+{"text":"(*-*)FROM SYSTEM     IMPORT ADR;                            ","x":0,"y":150}
+{"text":"(*-*) FROM SYSTEM     IMPORT ADR;                           ","x":0,"y":150}
+{"text":"[Ende des Makros]                                           ","x":0,"y":238}
+{"text":"Amiga Modula-2 Editor, 4.4d, 2000-10-21","x":5,"y":7}
+{"text":"                                                            ","x":0,"y":238}
+{"text":"ok                                                          ","x":0,"y":238}
+{"text":"MODULE Rosette;                                             ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"(* Joins every corner of a polygon to every other one. *)   ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"(*-*) FROM SYSTEM     IMPORT ADR;                           ","x":0,"y":150}
+{"text":"(*-*) FROM Arts       IMPORT Assert;                        ","x":0,"y":158}
+{"text":"FROM ExecL      IMPORT GetMsg, ReplyMsg, WaitPort;          ","x":0,"y":166}
+{"text":"FROM GraphicsL  IMPORT Draw, Move, SetAPen;                 ","x":0,"y":174}
+{"text":"FROM IntuitionD IMPORT IDCMPFlags, IDCMPFlagSet, NewWindow, ","x":0,"y":182}
+{"text":"                       ScreenFlagSet, ScreenPtr, WindowFlags","x":0,"y":190}
+{"text":"                       WindowPtr;                           ","x":0,"y":198}
+{"text":"FROM IntuitionL IMPORT CloseWindow, LockPubScreen, OpenWindo","x":0,"y":206}
+{"text":"                       UnlockPubScreen;                     ","x":0,"y":214}
+{"text":"FROM MathLib0   IMPORT cos, pi, sin;                        ","x":0,"y":222}
+{"text":"                                                            ","x":0,"y":238}
+{"text":"ok                                                          ","x":0,"y":238}
+{"text":"MODULE Rosette;                                             ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"(* Joins every corner of a polygon to every other one. *)   ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"(*-*) FROM SYSTEM     IMPORT ADR;                           ","x":0,"y":150}
+{"text":"(*-*) FROM Arts       IMPORT Assert;                        ","x":0,"y":158}
+{"text":"(*-*) FROM ExecL      IMPORT GetMsg, ReplyMsg, WaitPort;    ","x":0,"y":166}
+{"text":"FROM GraphicsL  IMPORT Draw, Move, SetAPen;                 ","x":0,"y":174}
+{"text":"FROM IntuitionD IMPORT IDCMPFlags, IDCMPFlagSet, NewWindow, ","x":0,"y":182}
+{"text":"                       ScreenFlagSet, ScreenPtr, WindowFlags","x":0,"y":190}
+{"text":"                       WindowPtr;                           ","x":0,"y":198}
+{"text":"FROM IntuitionL IMPORT CloseWindow, LockPubScreen, OpenWindo","x":0,"y":206}
+{"text":"                       UnlockPubScreen;                     ","x":0,"y":214}
+{"text":"FROM MathLib0   IMPORT cos, pi, sin;                        ","x":0,"y":222}
+{"text":"                                                            ","x":0,"y":238}
+{"text":"C Grösse Textspeicher             Datei                     ","x":0,"y":6}
+{"text":"- ------ ------------             -----                     ","x":0,"y":14}
+{"text":"*   2274 Rosette.mod              Rosette.mod               ","x":0,"y":22}
+{"text":"*    342 main                                               ","x":0,"y":30}
+{"text":"                                                            ","x":0,"y":38}
+{"text":"                                                            ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"                                                            ","x":0,"y":62}
+{"text":"                                                            ","x":0,"y":70}
+{"text":"                                                            ","x":0,"y":78}
+{"text":"                                                            ","x":0,"y":86}
+{"text":"                                                            ","x":0,"y":94}
+{"text":"                                                            ","x":0,"y":102}
+{"text":"-- m2emacs -- [List] ---------------------------------------","x":0,"y":110}
+{"text":"Projekt","x":5,"y":7}
+{"text":" Edit ","x":90,"y":7}
+{"text":" Befehle","x":175,"y":7}
+{"text":" Optionen","x":260,"y":7}
+{"text":" Modula-2","x":345,"y":7}
+{"text":" Ohm ","x":430,"y":7}
+{"text":"Teile Fenster     ^x2","x":20,"y":9}
+{"text":"Schliesse Fenster ^x0","x":20,"y":19}
+{"text":"Nur ein Fenster   ^x1","x":20,"y":29}
+{"text":"Suche             ^s","x":20,"y":39}
+{"text":"Ersetze           ^[%","x":20,"y":49}
+{"text":"Beginne Makro     ^x(","x":20,"y":59}
+{"text":"Beende Makro      ^x)","x":20,"y":69}
+{"text":"Makro ausführen   ^xe","x":20,"y":79}
+{"text":"Neues CLI         ^c","x":20,"y":89}
+{"text":"Neues Verzeichnis ^xd","x":20,"y":99}
+{"text":"Amiga Modula-2 Editor, 4.4d, 2000-10-21","x":5,"y":7}
+{"text":"C Grösse Textspeicher             Datei                     ","x":0,"y":6}
+{"text":"- ------ ------------             -----                     ","x":0,"y":14}
+{"text":"*   2274 Rosette.mod              Rosette.mod               ","x":0,"y":22}
+{"text":"*    342 main                                               ","x":0,"y":30}
+{"text":"                                                            ","x":0,"y":38}
+{"text":"                                                            ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"                                                            ","x":0,"y":62}
+{"text":"                                                            ","x":0,"y":70}
+{"text":"                                                            ","x":0,"y":78}
+{"text":"                                                            ","x":0,"y":86}
+{"text":"                                                            ","x":0,"y":94}
+{"text":"                                                            ","x":0,"y":102}
+{"text":"                                                            ","x":0,"y":110}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"-- m2emacs -- [List] ---------------------------------------","x":0,"y":230}
+{"text":"Projekt","x":5,"y":7}
+{"text":" Edit ","x":90,"y":7}
+{"text":" Befehle","x":175,"y":7}
+{"text":" Optionen","x":260,"y":7}
+{"text":" Modula-2","x":345,"y":7}
+{"text":" Ohm ","x":430,"y":7}
+{"text":"Öffne Datei     ^x^r","x":10,"y":9}
+{"text":"Lies Datei      ^x^v","x":10,"y":19}
+{"text":"Füge Datei ein  ^x^i","x":10,"y":29}
+{"text":"Neuer Dateiname ^x^f","x":10,"y":39}
+{"text":"Benutze Textsp. ^xb","x":10,"y":49}
+{"text":"Lösche Textsp.  ^xk","x":10,"y":59}
+{"text":"Sichern         ^x^s","x":10,"y":69}
+{"text":"Sichern als     ^x^w","x":10,"y":79}
+{"text":"Sichern & Ende  ^z","x":10,"y":89}
+{"text":"Ende            ^x^c","x":10,"y":99}
+{"text":"Rosette.mod","x":11,"y":9}
+{"text":"main","x":11,"y":19}
+{"text":"Amiga Modula-2 Editor, 4.4d, 2000-10-21","x":5,"y":7}
+{"text":"VAR                                                         ","x":0,"y":6}
+{"text":"  i, summe: INTEGER;                                        ","x":0,"y":14}
+{"text":"                                                            ","x":0,"y":22}
+{"text":"BEGIN                                                       ","x":0,"y":30}
+{"text":"  summe := 0;                                               ","x":0,"y":38}
+{"text":"  FOR i := 1 TO 12 DO                                       ","x":0,"y":46}
+{"text":"    summe := summe + i * i;                                 ","x":0,"y":54}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6); WriteLn             ","x":0,"y":62}
+{"text":"  END;                                                      ","x":0,"y":70}
+{"text":"  WriteString(\"Fertig.\"); WriteLn                           ","x":0,"y":78}
+{"text":"END Zahlen.                                                 ","x":0,"y":86}
+{"text":"                                                            ","x":0,"y":94}
+{"text":"    summe := summe + i * i;                                 ","x":0,"y":102}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6); WriteLn             ","x":0,"y":110}
+{"text":"                                                            ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"                                                            ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"-* m2emacs -- main -----------------------------------------","x":0,"y":230}
+{"text":"Projekt","x":5,"y":7}
+{"text":" Edit ","x":90,"y":7}
+{"text":" Befehle","x":175,"y":7}
+{"text":" Optionen","x":260,"y":7}
+{"text":" Modula-2","x":345,"y":7}
+{"text":" Ohm ","x":430,"y":7}
+{"text":"Öffne Datei     ^x^r","x":10,"y":9}
+{"text":"Lies Datei      ^x^v","x":10,"y":19}
+{"text":"Füge Datei ein  ^x^i","x":10,"y":29}
+{"text":"Neuer Dateiname ^x^f","x":10,"y":39}
+{"text":"Benutze Textsp. ^xb","x":10,"y":49}
+{"text":"Lösche Textsp.  ^xk","x":10,"y":59}
+{"text":"Sichern         ^x^s","x":10,"y":69}
+{"text":"Sichern als     ^x^w","x":10,"y":79}
+{"text":"Sichern & Ende  ^z","x":10,"y":89}
+{"text":"Ende            ^x^c","x":10,"y":99}
+{"text":"Amiga Modula-2 Editor, 4.4d, 2000-10-21","x":5,"y":7}
+{"text":"Sichern als:                                                ","x":0,"y":238}
+{"text":"Sichern als: Rosette.mod                                    ","x":0,"y":238}
+{"text":"Sichern als: Z                                              ","x":0,"y":238}
+{"text":"Sichern als: Za                                             ","x":0,"y":238}
+{"text":"Sichern als: Zah                                            ","x":0,"y":238}
+{"text":"Sichern als: Zahl                                           ","x":0,"y":238}
+{"text":"Sichern als: Zahle                                          ","x":0,"y":238}
+{"text":"Sichern als: Zahlen                                         ","x":0,"y":238}
+{"text":"Sichern als: Zahlen.                                        ","x":0,"y":238}
+{"text":"Sichern als: Zahlen.m                                       ","x":0,"y":238}
+{"text":"Sichern als: Zahlen.mo                                      ","x":0,"y":238}
+{"text":"Sichern als: Zahlen.mod                                     ","x":0,"y":238}
+{"text":"[19 Zeilen geschrieben]                                     ","x":0,"y":238}
+{"text":"-- m2emacs -- main -- Datei: Zahlen.mod --------------------","x":0,"y":230}
+{"text":"                                                            ","x":0,"y":238}
+{"text":"MODULE Zahlen;                                              ","x":0,"y":6}
+{"text":"                                                            ","x":0,"y":14}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, WriteLn;           ","x":0,"y":22}
+{"text":"                                                            ","x":0,"y":30}
+{"text":"VAR                                                         ","x":0,"y":38}
+{"text":"  i, summe: INTEGER;                                        ","x":0,"y":46}
+{"text":"                                                            ","x":0,"y":54}
+{"text":"BEGIN                                                       ","x":0,"y":62}
+{"text":"  summe := 0;                                               ","x":0,"y":70}
+{"text":"  FOR i := 1 TO 12 DO                                       ","x":0,"y":78}
+{"text":"    summe := summe + i * i;                                 ","x":0,"y":86}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6); WriteLn             ","x":0,"y":94}
+{"text":"  END;                                                      ","x":0,"y":102}
+{"text":"  WriteString(\"Fertig.\"); WriteLn                           ","x":0,"y":110}
+{"text":"END Zahlen.                                                 ","x":0,"y":118}
+{"text":"                                                            ","x":0,"y":126}
+{"text":"    summe := summe + i * i;                                 ","x":0,"y":134}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6); WriteLn             ","x":0,"y":142}
+{"text":"                                                            ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"(MODULE Zahlen;                                             ","x":0,"y":6}
+{"text":"-* m2emacs -- main -- Datei: Zahlen.mod --------------------","x":0,"y":230}
+{"text":"(*MODULE Zahlen;                                            ","x":0,"y":6}
+{"text":"(* MODULE Zahlen;                                           ","x":0,"y":6}
+{"text":"(* 1MODULE Zahlen;                                          ","x":0,"y":6}
+{"text":"(* 1 MODULE Zahlen;                                         ","x":0,"y":6}
+{"text":"(* 1 +MODULE Zahlen;                                        ","x":0,"y":6}
+{"text":"(* 1 + MODULE Zahlen;                                       ","x":0,"y":6}
+{"text":"(* 1 + 4MODULE Zahlen;                                      ","x":0,"y":6}
+{"text":"(* 1 + 4 MODULE Zahlen;                                     ","x":0,"y":6}
+{"text":"(* 1 + 4 +MODULE Zahlen;                                    ","x":0,"y":6}
+{"text":"(* 1 + 4 + MODULE Zahlen;                                   ","x":0,"y":6}
+{"text":"(* 1 + 4 + 9MODULE Zahlen;                                  ","x":0,"y":6}
+{"text":"(* 1 + 4 + 9 MODULE Zahlen;                                 ","x":0,"y":6}
+{"text":"(* 1 + 4 + 9 +MODULE Zahlen;                                ","x":0,"y":6}
+{"text":"(* 1 + 4 + 9 + MODULE Zahlen;                               ","x":0,"y":6}
+{"text":"(* 1 + 4 + 9 + .MODULE Zahlen;                              ","x":0,"y":6}
+{"text":"(* 1 + 4 + 9 + ..MODULE Zahlen;                             ","x":0,"y":6}
+{"text":"(* 1 + 4 + 9 + ...MODULE Zahlen;                            ","x":0,"y":6}
+{"text":"(* 1 + 4 + 9 + ... MODULE Zahlen;                           ","x":0,"y":6}
+{"text":"(* 1 + 4 + 9 + ... *MODULE Zahlen;                          ","x":0,"y":6}
+{"text":"(* 1 + 4 + 9 + ... *)MODULE Zahlen;                         ","x":0,"y":6}
+{"text":"(* 1 + 4 + 9 + ... *)                                       ","x":0,"y":6}
+{"text":"MODULE Zahlen;                                              ","x":0,"y":14}
+{"text":"                                                            ","x":0,"y":22}
+{"text":"FROM InOut IMPORT WriteInt, WriteString, WriteLn;           ","x":0,"y":30}
+{"text":"                                                            ","x":0,"y":38}
+{"text":"VAR                                                         ","x":0,"y":46}
+{"text":"  i, summe: INTEGER;                                        ","x":0,"y":54}
+{"text":"                                                            ","x":0,"y":62}
+{"text":"BEGIN                                                       ","x":0,"y":70}
+{"text":"  summe := 0;                                               ","x":0,"y":78}
+{"text":"  FOR i := 1 TO 12 DO                                       ","x":0,"y":86}
+{"text":"    summe := summe + i * i;                                 ","x":0,"y":94}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6); WriteLn             ","x":0,"y":102}
+{"text":"  END;                                                      ","x":0,"y":110}
+{"text":"  WriteString(\"Fertig.\"); WriteLn                           ","x":0,"y":118}
+{"text":"END Zahlen.                                                 ","x":0,"y":126}
+{"text":"                                                            ","x":0,"y":134}
+{"text":"    summe := summe + i * i;                                 ","x":0,"y":142}
+{"text":"    WriteInt(i, 4); WriteInt(summe, 6); WriteLn             ","x":0,"y":150}
+{"text":"                                                            ","x":0,"y":158}
+{"text":"                                                            ","x":0,"y":166}
+{"text":"                                                            ","x":0,"y":174}
+{"text":"                                                            ","x":0,"y":182}
+{"text":"                                                            ","x":0,"y":190}
+{"text":"                                                            ","x":0,"y":198}
+{"text":"                                                            ","x":0,"y":206}
+{"text":"                                                            ","x":0,"y":214}
+{"text":"                                                            ","x":0,"y":222}
+{"text":"[20 Zeilen geschrieben]                                     ","x":0,"y":238}
+{"text":"-- m2emacs -- main -- Datei: Zahlen.mod --------------------","x":0,"y":230}
+{"text":"                                                            ","x":0,"y":238}
+{"text":"Es hat veränderte Buffer.  Trotzdem aufhören [j/n]?         ","x":0,"y":238}
+{"text":"Es hat veränderte Buffer.  Trotzdem aufhören [j/n]?         ","x":0,"y":238}

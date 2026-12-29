@@ -1,0 +1,25 @@
+# M2Amiga 4.4: a program with two mistakes, compiled from the editor.  It jumps
+# to the first, F2 goes to the next; they are put right and it is compiled again.
+name: workflow-m2amiga44-error
+app: {manifest: M2Amiga4.4, writable: true, args: "Fehler.mod", seed: {Fehler.mod: tests/scenarios/workflows/data/Fehler.mod}}
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "*", timeout: 30000}
+  - frames: 200
+  - key: {rawkey: 0x0d, qualifier: 8}
+  - frames: 1000
+  - snapshot: first
+  - key: {rawkey: 0x51}                     # F2
+  - frames: 100
+  - snapshot: second
+  - type: "\b\b\b\b\b\b3"
+  - key: {rawkey: 0x51}
+  - frames: 100
+  - snapshot: none
+  - key: {rawkey: 0x4c, qualifier: 1}       # Shift-up: start of the text
+  - key: {rawkey: 0x21, qualifier: 8}       # Ctrl-S
+  - type: "IMPORT WriteInt\n,"
+  - key: {rawkey: 0x0d, qualifier: 8}
+  - frames: 1000
+  - snapshot: {name: right, files: [{path: obj/Fehler.obj, hash_only: true}]}

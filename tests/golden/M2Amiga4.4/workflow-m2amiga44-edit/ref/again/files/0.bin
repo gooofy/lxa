@@ -1,0 +1,20 @@
+(* 1 + 4 + 9 + ... *)
+MODULE Zahlen;
+
+FROM InOut IMPORT WriteInt, WriteString, WriteLn;
+
+VAR
+  i, summe: INTEGER;
+
+BEGIN
+  summe := 0;
+  FOR i := 1 TO 12 DO
+    summe := summe + i * i;
+    WriteInt(i, 4); WriteInt(summe, 6); WriteLn
+  END;
+  WriteString("Fertig."); WriteLn
+END Zahlen.
+
+    summe := summe + i * i;
+    WriteInt(i, 4); WriteInt(summe, 6); WriteLn
+

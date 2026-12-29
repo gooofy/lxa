@@ -1,0 +1,5 @@
+DEFINITION MODULE Teiler;
+
+PROCEDURE Ggt(a, b: CARDINAL): CARDINAL;
+
+END Teiler.

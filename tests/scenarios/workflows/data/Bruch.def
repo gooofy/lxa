@@ -1,0 +1,12 @@
+DEFINITION MODULE Bruch;
+
+TYPE
+  Bruch = RECORD
+    zaehler, nenner: CARDINAL
+  END;
+
+PROCEDURE Summe(a, b: Bruch; VAR c: Bruch);
+
+PROCEDURE Schreibe(a: Bruch);
+
+END Bruch.
