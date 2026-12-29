@@ -5511,7 +5511,7 @@ static void _menu_verify_step(struct IntuitionBase *IntuitionBase)
     {
         /* no menus: only the button is held */
         Forbid();
-        if (_window_is_open(window))
+        if (_window_is_open(window) && !window->FirstRequest)
         {
             g_menu_held = window;
             window->Flags |= WFLG_MENUSTATE;
@@ -6036,7 +6036,9 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
             if (!_window_is_open(owner))
                 return;
 
-            if (!(owner->Flags & WFLG_RMBTRAP))
+            /* none under a requester: nobody is asked, and nothing waits for the
+             * layers (probe intuition/menureq) */
+            if (!(owner->Flags & (WFLG_RMBTRAP | WFLG_INREQUEST)))
             {
                 menuWin = _intuition_menu_window((struct LXAIntuitionBase *)IntuitionBase, owner);
                 gadgetUsed = TRUE;
@@ -6440,7 +6442,8 @@ static VOID _intuition_handle_rawkey_event(struct IntuitionBase *IntuitionBase,
 
         /* Menu keyboard shortcuts (Right-Amiga + key): they fire even for
          * disabled items, and WFLG_RMBTRAP suppresses them. */
-        if (ch && (qualifier & IEQUALIFIER_RCOMMAND) && window->MenuStrip && !(window->Flags & WFLG_RMBTRAP))
+        if (ch && (qualifier & IEQUALIFIER_RCOMMAND) && window->MenuStrip &&
+            !(window->Flags & (WFLG_RMBTRAP | WFLG_INREQUEST)))
         {
             UWORD menuCode = _find_menu_commkey(window->MenuStrip, (char)ch);
 
@@ -7356,7 +7359,7 @@ VOID _intuition_EndRequest ( register struct IntuitionBase * IntuitionBase __asm
         DeleteLayer(0, requester->ReqLayer);
         requester->ReqLayer = NULL;
     }
-    else if (window->RPort)
+    else if (requester->ReqLayer && window->RPort)
     {
         _calculate_requester_box(window, requester, &left, &top, &width, &height);
         UBYTE save_fg = window->RPort->FgPen;
@@ -9507,7 +9510,7 @@ static BOOL _menu_session_start(struct Window *window)
     lxa_lock_layers(&screen->LayerInfo);
     Forbid();
     g_menu_locking = NULL;
-    ok = g_menu_wanted == window && window->MenuStrip;
+    ok = g_menu_wanted == window && window->MenuStrip && !window->FirstRequest;
     g_menu_wanted = NULL;
     if (ok)
     {
@@ -10376,6 +10379,18 @@ VOID _intuition_set_console_port(struct Window *window, struct MsgPort *port, BO
  * Internal function to post an IDCMP message to a window
  * Returns TRUE if message was posted, FALSE if window not interested
  */
+/* keys and buttons are none of the window's while it has a requester, but with
+ * NOISYREQ (AmigaOS 3.1, probe intuition/menureq) */
+static NOINLINE BOOL _input_goes_to_requester(struct Window *window)
+{
+    BOOL to_req;
+
+    Forbid();
+    to_req = window->FirstRequest && !(window->FirstRequest->Flags & NOISYREQ);
+    Permit();
+    return to_req;
+}
+
 static BOOL _post_idcmp_message(struct Window *window, ULONG class, UWORD code,
                                  UWORD qualifier, APTR iaddress, WORD mouseX, WORD mouseY)
 {
@@ -10397,6 +10412,9 @@ static BOOL _post_idcmp_message(struct Window *window, ULONG class, UWORD code,
                 class, (ULONG)window);
         return FALSE;
     }
+
+    if ((class & (IDCMP_MOUSEBUTTONS | IDCMP_RAWKEY | IDCMP_VANILLAKEY)) && _input_goes_to_requester(window))
+        return FALSE;
 
     if (window->IDCMPFlags & class)
     {
@@ -13648,6 +13666,8 @@ LONG _intuition_Request ( register struct IntuitionBase * IntuitionBase __asm("a
                                                         register struct Requester * requester __asm("a0"),
                                                         register struct Window * window __asm("a1"))
 {
+    LONG w = 1, h = 1;
+
     DPRINTF (LOG_DEBUG, "_intuition: Request() req=0x%08lx win=0x%08lx\n", (ULONG)requester, (ULONG)window);
     
     if (!requester || !window) return FALSE;
@@ -13663,7 +13683,7 @@ LONG _intuition_Request ( register struct IntuitionBase * IntuitionBase __asm("a
     requester->ReqLayer = NULL;
     if (window->WScreen && LayersBase)
     {
-        LONG l, t, w, h;
+        LONG l, t;
         BOOL gzz = (window->Flags & WFLG_GIMMEZEROZERO) != 0;
         _calculate_requester_box(window, requester, &l, &t, &w, &h);
         if (w > (gzz ? window->GZZWidth : window->Width) - l)
@@ -13683,13 +13703,17 @@ LONG _intuition_Request ( register struct IntuitionBase * IntuitionBase __asm("a
                                                      window->TopEdge + t + h - 1,
                                                      LAYERSMART, NULL);
     }
-    if (!requester->ReqLayer)
-        requester->ReqLayer = window->WLayer;
     window->ReqCount++;
     window->Flags |= WFLG_INREQUEST;
-    
-    /* Render */
-    _render_requester(window, requester);
+
+    /* an empty one, with which programs block their window, has no layer and waits
+     * for none (probe intuition/menureq) */
+    if (w > 0 && h > 0)
+    {
+        if (!requester->ReqLayer)
+            requester->ReqLayer = window->WLayer;
+        _render_requester(window, requester);
+    }
 
     /* Post IDCMP_REQSET to notify the window that a requester was opened.
      * Per RKRM: one REQSET is sent for each requester opened in the window. */

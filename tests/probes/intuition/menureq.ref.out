@@ -1,0 +1,88 @@
+no requester
+  menus 1, layers free 0
+  over the item: menus 1, layers free 0
+  input goes on 1, menus 0
+  MENUPICK f800
+  other input goes on 1
+  MOUSEBUTTONS 0068
+  MOUSEBUTTONS 00e8
+  RAWKEY 0020
+  RAWKEY 00a0
+  MENUPICK f800
+  RAWKEY 0097
+Request 1
+with one
+  menus 0, layers free 1
+  over the item: menus 0, layers free 1
+  input goes on 1, menus 0
+  other input goes on 1
+it is gone
+  menus 1, layers free 0
+  over the item: menus 1, layers free 0
+  input goes on 1, menus 0
+  MENUPICK f800
+one that is not filled
+  menus 0, layers free 1
+  over the item: menus 0, layers free 1
+  input goes on 1, menus 0
+IDCMP_MENUVERIFY
+  menus 0, layers free 1
+  over the item: menus 0, layers free 1
+  input goes on 1, menus 0
+NOISYREQ
+  menus 0, layers free 1
+  over the item: menus 0, layers free 1
+  input goes on 1, menus 0
+  MOUSEBUTTONS 0069
+  MOUSEBUTTONS 00e9
+  other input goes on 1
+  RAWKEY 0020
+  RAWKEY 00a0
+  RAWKEY 0017
+  RAWKEY 0097
+another window has one
+  menus 1, layers free 0
+  over the item: menus 1, layers free 0
+  input goes on 1, menus 0
+  MENUPICK f800
+WFLG_RMBTRAP
+  menus 0, layers free 1
+  over the item: menus 0, layers free 1
+  input goes on 1, menus 0
+  MOUSEBUTTONS 0069
+  MOUSEBUTTONS 00e9
+WFLG_RMBTRAP and a requester
+  menus 0, layers free 1
+  over the item: menus 0, layers free 1
+  input goes on 1, menus 0
+Request 1 of an empty one, its layer none
+with that
+  menus 0, layers free 1
+  over the item: menus 0, layers free 1
+  input goes on 1, menus 0
+  other input goes on 1
+no requester: moves 1, ticks 1
+with one: moves 1, ticks 1
+NOISYREQ: moves 1, ticks 1
+one without it in front: moves 1, ticks 1
+with one, and the window's layer is held
+  menus 0, layers free 0
+  over the item: menus 0, layers free 0
+  input goes on 1, menus 0
+Request() with the layer held returns 0, WFLG_INREQUEST 0
+while it waits
+  menus 0, layers free 0
+  over the item: menus 0, layers free 0
+  input goes on 0, menus 0
+now it returns 1
+Request() of an empty one with the layer held returns 1, WFLG_INREQUEST 1
+with that
+  menus 0, layers free 0
+  over the item: menus 0, layers free 0
+  input goes on 1, menus 0
+now it returns 1
+at the end
+  menus 1, layers free 0
+  over the item: menus 1, layers free 0
+  input goes on 1, menus 0
+  MENUPICK f800
