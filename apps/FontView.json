@@ -30,6 +30,7 @@
         "name": "shareware"
     },
     "gallery": {
+        "tested": "Its message and its choice of a font were used with the mouse.",
         "faults": "The list of fonts lacks the outline fonts (CGTimes and others)."
     }
 }

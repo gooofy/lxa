@@ -2451,8 +2451,8 @@ static void console_carriage_return(struct LxaConUnit *unit)
  * column).
  *
  * In a simple refresh window ScrollRaster() moves the damage along and damages
- * what comes out from under another window; the service repairs that.  It waits
- * for the layer.
+ * what comes out from under another window; the service repairs that if the unit
+ * keeps its text.  It waits for the layer.
  */
 static void console_scroll_raster(struct LxaConUnit *unit, struct RastPort *rp,
                                   WORD dx, WORD dy, WORD x1, WORD y1, WORD x2, WORD y2)
@@ -2473,7 +2473,8 @@ static void console_scroll_raster(struct LxaConUnit *unit, struct RastPort *rp,
         RectFill(rp, x1, y1, x2, y2);
     } else {
         ScrollRaster(rp, dx, dy, x1, y1, x2, y2);
-        if (layer && (layer->Flags & LAYERREFRESH) && !(layer->Flags & (LAYERSMART | LAYERSUPER)))
+        if (layer && (layer->Flags & LAYERREFRESH) && !(layer->Flags & (LAYERSMART | LAYERSUPER)) &&
+            console_keeps_text(unit))
             unit->damaged = TRUE;
     }
 }

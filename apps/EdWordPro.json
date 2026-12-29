@@ -33,5 +33,8 @@
     "also_called": [
         "EdWord",
         "EdWord Pro"
-    ]
+    ],
+    "gallery": {
+        "tested": "Text was typed; its message and its windows for a line number and for a text to find were used."
+    }
 }
