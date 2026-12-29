@@ -12,6 +12,7 @@ import select
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -1006,6 +1007,49 @@ Protect RAM:Drawer/Locked
         self.check((0, b"mine\n", b""), "-c", "ram.ini", "C:Type", "RAM:hello.txt")
         self.assertEqual(self.run_lxa("-c", "ram.ini", "C:Copy", "hello.txt", "RAM:new")[0], 0)
         self.assertEqual(sorted(os.listdir(mine)), ["hello.txt", "new"])        # the user's own stays
+
+    def test_lxas_own_t(self):
+        """T: of a system directory without that drawer goes with all that is
+        in it; FONTS: with a font that somebody saved there does not."""
+        temp = os.path.join(self.dir, "temp")
+        os.mkdir(temp)
+        system = os.path.join(self.dir, "System")
+        shutil.copytree(self.home + "/.lxa/System", system, ignore=shutil.ignore_patterns("T", "Fonts"))
+        self.file("own.ini", re.sub(rb"(?m)^SYS *=.*$", b"SYS = " + system.encode(), self.config()))
+        self.file("script", b"MakeDir T:Drawer\nCopy hello.txt T:Drawer/left\nCopy hello.txt FONTS:saved\n"
+                            b"Type T:Drawer/left\n")
+        rc, out, err = self.run_lxa("-c", "own.ini", "C:Execute", "script", TMPDIR=temp)
+        self.assertEqual((rc, err), (0, b""), out)
+        self.assertIn(b"one line\n", out)
+        self.assertFalse(os.path.exists(system + "/T"))
+        self.assertEqual([names for _, *names in os.walk(temp)][1:], [[["Fonts"], []], [[], ["saved"]]])
+
+    @unittest.skipUnless(shutil.which("unshare") and subprocess.run(
+        ["unshare", "-Urm", "true"], capture_output=True).returncode == 0, "no user namespaces here")
+    def test_what_is_mounted_in_ram_stays(self):
+        """A bind mount from the same file system has the same device number."""
+        temp = os.path.join(self.dir, "temp")
+        os.mkdir(temp)
+        self.file("precious/file", b"mine\n")
+        self.file("precious/drawer/file", b"mine\n")
+        r = subprocess.run(["unshare", "-Urm", sys.executable, "-c", """
+import glob, os, subprocess, sys, time
+lxa = subprocess.Popen(sys.argv[1:], stdin=subprocess.PIPE)
+lxa.stdin.write(b"MakeDir RAM:mounted\\nMakeDir RAM:beside\\n")
+lxa.stdin.flush()
+for i in range(600):
+    ram = glob.glob("temp/lxa-sys-*/RAM/beside")
+    if ram:
+        break
+    time.sleep(0.05)
+target = os.path.dirname(ram[0]) + "/mounted"
+subprocess.run(["mount", "--bind", "precious", target], check=True)
+assert os.stat(target).st_dev == os.stat("temp").st_dev
+lxa.communicate(timeout=30)
+assert not os.path.exists(ram[0])
+"""] + [LXA], cwd=self.dir, env={**self.env, "TMPDIR": temp}, capture_output=True, timeout=90)
+        self.assertEqual((r.returncode, r.stderr), (0, b""))
+        self.assertEqual(self.read("precious/file") + self.read("precious/drawer/file"), b"mine\nmine\n")
 
     # -- which program -----------------------------------------------------------
 

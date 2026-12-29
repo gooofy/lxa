@@ -1393,6 +1393,22 @@ void vfs_setup_dynamic_drives(void)
  */
 static char g_std_root[PATH_MAX];
 
+/* Is something mounted there?  A bind mount from the same file system has the
+ * same device number: only the kernel knows it (5.8 and later). */
+static bool is_mount(int parent, const char *name)
+{
+#ifdef STATX_ATTR_MOUNT_ROOT
+    struct statx sx;
+
+    return statx(parent, name, AT_SYMLINK_NOFOLLOW | AT_NO_AUTOMOUNT, 0, &sx) == 0 &&
+           (sx.stx_attributes & STATX_ATTR_MOUNT_ROOT);
+#else
+    (void)parent;
+    (void)name;
+    return false;
+#endif
+}
+
 /* Removes a directory with all that is in it.  Links are removed, never
  * followed; what is mounted there stays. */
 static void remove_tree(int parent, const char *name, dev_t dev)
@@ -1402,7 +1418,7 @@ static void remove_tree(int parent, const char *name, dev_t dev)
     DIR *d;
     struct dirent *e;
 
-    if (fstatat(parent, name, &st, AT_SYMLINK_NOFOLLOW) != 0 || st.st_dev != dev)
+    if (fstatat(parent, name, &st, AT_SYMLINK_NOFOLLOW) != 0 || st.st_dev != dev || is_mount(parent, name))
         return;
     if (!S_ISDIR(st.st_mode)) {
         unlinkat(parent, name, 0);
