@@ -40,10 +40,12 @@ static const struct number num[] = {
     { 0x3fefffffUL, 0xfff00000UL },             /* a little less */
     { 0x3ff00000UL, 0 }, { 0xbff00000UL, 0 },   /* 1, -1 */
     { 0x00100000UL, 0 }, { 0x7fefffffUL, 0xffffffffUL },    /* the ends of the range */
-    { 0x7ff00000UL, 0 }, { 0xfff00000UL, 0 }    /* infinity */
+    { 0x7ff00000UL, 0 }, { 0xfff00000UL, 0 },   /* infinity */
+    { 0xbff00000UL, 0x00100000UL },             /* a little less than -1 */
+    { 0xbfefffffUL, 0xfff00000UL }              /* a little more */
 };
 
-/* From 2000 on the result is the exact power.  3.1 does not return for some
+/* From 2000 on the result is the exact power, for a positive number.  3.1 does not return for some
  * numbers with an exponent of 2^31 and more. */
 static const struct number big[] = {
     { 0x408f4000UL, 0x00000000UL }, /* 1000 */

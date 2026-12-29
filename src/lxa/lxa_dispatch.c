@@ -22,11 +22,27 @@
 bool g_program_exited = false;   /* Phase 220: lxa_program_exited() */
 bool g_program_loaded = false;   /* Phase 237b: lxa_program_loaded() */
 
+/* Does AmigaOS 3.1 multiply for this power, or take the exact one?  A positive
+ * number is multiplied for whole exponents below 2000, a negative one for all,
+ * in single precision up to 2^24.
+ *   IEEEDPPow(): probe math/wholepow, up to 2^31 - 1.
+ *   IEEESPPow(): measured on a 68030 with an FPU, because 3.1 hangs there on a
+ *   68040, from -20000002 to 33554432; the golden DICE-nx3.20/
+ *   workflow-dicenx-compile guards the powers of 10 of a compiler.
+ * Beyond these numbers 3.1 does not always return: the exact power, then. */
+static bool power_is_multiplied(double x, double exponent, bool single)
+{
+    if (floor(exponent) != exponent)
+        return false;
+    if (x > 0.0)
+        return fabs(exponent) < 2000.0;
+    return fabs(exponent) < 2147483648.0 && !(single && exponent >= 16777216.0);
+}
+
 /* x to a whole power as AmigaOS 3.1 calculates it, in the precision of the
  * library: multiplied from the exponent's top bit down, from 1/x for a negative
  * one.  Every product is rounded, so the last bits are not those of the exact
- * power, which it has from WHOLE_POWER_END on (probe math/wholepow). */
-#define WHOLE_POWER_END 2000.0
+ * power. */
 static double whole_power(double x, double exponent, bool single)
 {
     uint32_t n = (uint32_t)fabs(exponent);
@@ -4192,7 +4208,7 @@ int op_illg(int level)
                 result = (exponent < 0.0 && exp_is_int) ? 1.0 : 0.0;
             else if (base < 0.0 && isfinite(base) && !exp_is_int)
                 result = 0.0;
-            else if (exp_is_int && fabs(exponent) < WHOLE_POWER_END)
+            else if (power_is_multiplied(base, exponent, false))
                 result = whole_power(base, exponent, false);
             else
                 result = pow(base, exponent);
@@ -4400,7 +4416,7 @@ static uint32_t ieeesp_trans(uint32_t fn, uint32_t arg, uint32_t expo, uint32_t 
                 return invalid;
             else if (x < 0.0 && isfinite(y) && floor(y) != y)
                 r = 0.0;
-            else if (floor(y) == y && fabs(y) < WHOLE_POWER_END)
+            else if (power_is_multiplied(x, y, true))
                 r = whole_power(x, y, true);
             else
                 r = pow(x, y);
