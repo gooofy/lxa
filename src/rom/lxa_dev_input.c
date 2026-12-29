@@ -146,18 +146,21 @@ static struct InputEvent *input_call_handler(struct Interrupt *handler,
     return input_call_handler_regs((APTR)handler->is_Code, events, handler->is_Data);
 }
 
-/* Keys and the mouse end in Intuition, which has priority 50 on 3.1: a handler
- * added behind it never sees them (probe intuition/draghandlers) */
+/* Intuition, which has priority 50 on 3.1, takes keys, the mouse and timer events
+ * out of the chain: a handler behind it gets what is left, and is not called for
+ * nothing (probes intuition/draghandlers, input/chain) */
 static BOOL input_ends_in_intuition(const struct InputEvent *event)
 {
     return event->ie_Class == IECLASS_RAWKEY || event->ie_Class == IECLASS_RAWMOUSE ||
-           event->ie_Class == IECLASS_POINTERPOS || event->ie_Class == IECLASS_NEWPOINTERPOS;
+           event->ie_Class == IECLASS_POINTERPOS || event->ie_Class == IECLASS_NEWPOINTERPOS ||
+           event->ie_Class == IECLASS_TIMER;
 }
 
 static struct InputEvent *input_forward_handlers(struct InputBase *inputbase,
                                                  struct InputEvent *events)
 {
     struct Interrupt *handler;
+    struct InputEvent *taken = NULL, **end = NULL;      /* Intuition's */
 
     if (!inputbase)
     {
@@ -165,21 +168,36 @@ static struct InputEvent *input_forward_handlers(struct InputBase *inputbase,
     }
 
     for (handler = (struct Interrupt *)GETHEAD(&inputbase->ib_HandlerList);
-         handler;
+         handler && events;
          handler = (struct Interrupt *)GETSUCC(handler))
     {
-        if (handler->is_Node.ln_Pri <= 50 && input_ends_in_intuition(events))
+        if (handler->is_Node.ln_Pri <= 50 && !end)
         {
-            break;
+            struct InputEvent **link = &events;
+
+            end = &taken;
+            while (*link)
+            {
+                if (input_ends_in_intuition(*link))
+                {
+                    *end = *link;
+                    *link = (*link)->ie_NextEvent;
+                    end = &(*end)->ie_NextEvent;
+                    *end = NULL;
+                }
+                else
+                    link = &(*link)->ie_NextEvent;
+            }
+            if (!events)
+                break;
         }
         events = input_call_handler(handler, events);
-        if (!events)
-        {
-            break;
-        }
     }
 
-    return events;
+    if (!taken)
+        return events;
+    *end = events;
+    return taken;
 }
 
 static BOOL input_handler_is_linked(struct InputBase *inputbase,

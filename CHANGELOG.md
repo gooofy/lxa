@@ -6,7 +6,7 @@ Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 
 - **Moving and sizing windows**: with `lxa --screen` only a frame follows the pointer, as on AmigaOS 3.1, and the window moves or gets its size once, when the button is released; the menu button cancels. Before, a program had to redraw for every move of the pointer, which was slow. Rootless windows still follow the pointer.
 - **Requesters**: the menus and menu keys of a window that shows a requester stay shut, as on 3.1 (probe `intuition/menureq`). AmigaWriter blocks itself now and then when it is sized while it lays out text, on 3.1 as well; the menu button then no longer stops the whole Amiga. A second press of the menu button opens the requester of `SetDMRequest()` (probe `intuition/dmrequest`), and `Request()` and `EndRequest()` wait while the menu button is held (probe `intuition/reqinput`).
-- **Input handlers** behind Intuition (priority 50 and below) get no keys and no mouse, as on 3.1 (probe `intuition/draghandlers`); IDCMP_MOUSEMOVE carries the code 0xff.
+- **Input handlers** behind Intuition (priority 50 and below) get no keys, mouse or timer events, as on 3.1 (probes `intuition/draghandlers`, `input/chain`); IDCMP_MOUSEMOVE carries the code 0xff.
 - **MakeLibrary()** returns NULL when there is no memory, instead of stopping lxa, and otherwise what the library's init function returned (probe `exec/makelib`).
 - **DrawEllipse()** ends with every radius (probe `graphics/hugeellipse`); on 3.1 it does not with 32767.
 - The shell prints one prompt after S:Startup-Sequence, not two.

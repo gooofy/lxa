@@ -1,0 +1,22 @@
+made 6, behind: 0 calls
+made 1, behind: 0 calls
+  RAWKEY 0020
+made 6 1, behind: 0 calls
+  RAWKEY 0021
+made 1 6, behind: 0 calls
+  RAWKEY 0020
+made 1 1, behind: 0 calls
+  RAWKEY 0020
+  RAWKEY 0021
+made 6 1 6 2 6, behind: 0 calls
+  RAWKEY 0021
+made 2 2, behind: 0 calls
+made 3 1, behind: 1 calls 3/20
+  RAWKEY 0021
+made 7 1 16, behind: 1 calls 7/20 16/22
+  RAWKEY 0021
+made 1 14 1, behind: 1 calls 14/21
+  RAWKEY 0020
+  RAWKEY 0022
+made 19 1, behind: 0 calls
+  RAWKEY 0021
