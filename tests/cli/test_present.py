@@ -12,6 +12,7 @@ import select
 import shutil
 import signal
 import socket
+import struct
 import subprocess
 import sys
 import threading
@@ -191,6 +192,17 @@ class NewWindowTest(clip.Base):
         self.shown_once("--screen", deed="moving")
 
 
+def extension(server, name):
+    """The number of an extension's requests on the X server at the socket `server`"""
+    with socket.socket(socket.AF_UNIX) as x, x.makefile("rb") as answers:
+        x.connect(server)
+        x.sendall(struct.pack("<BxHHHHxx", ord("l"), 11, 0, 0, 0))
+        head = answers.read(8)
+        answers.read(4 * int.from_bytes(head[6:8], "little"))
+        x.sendall(struct.pack("<BxHHxx", 98, 2 + (len(name) + 3) // 4, len(name)) + name.ljust(len(name) + 3 & ~3, b"\0"))
+        return answers.read(32)[9]
+
+
 class Detour(threading.Thread):
     """a way to the X server `display` that takes some time in both directions"""
 
@@ -199,6 +211,8 @@ class Detour(threading.Thread):
         self.server = "/tmp/.X11-unix/X" + display[1:]
         self.delay = delay
         self.passed = 0                 # bytes
+        self.pictures = 0               # that the clients have sent
+        self.shm = extension(self.server, b"MIT-SHM")
         self.listener = socket.socket()
         for n in range(200, 1000):
             try:
@@ -221,17 +235,35 @@ class Detour(threading.Thread):
             server.connect(self.server)
             for ends in ((client, server), (server, client)):
                 on_the_way = queue.SimpleQueue()
-                threading.Thread(target=self.take, args=(ends[0], on_the_way), daemon=True).start()
+                threading.Thread(target=self.take, args=(ends[0], on_the_way, ends[0] is client), daemon=True).start()
                 threading.Thread(target=self.bring, args=(on_the_way, ends[1]), daemon=True).start()
 
-    def take(self, source, on_the_way):
-        data = True
+    def count(self, data, begun):
+        """Counts the requests with a picture in what a client sends -> (the
+        rest, a request that is not complete, and whether the connection's
+        greeting is over)"""
+        while len(data) >= 12 or begun and len(data) >= 8:
+            if begun:
+                size = 4 * (int.from_bytes(data[2:4], "little") or int.from_bytes(data[4:8], "little"))
+            else:
+                size = 12 + sum(int.from_bytes(data[n:n + 2], "little") + 3 & ~3 for n in (6, 8))
+            if len(data) < size:
+                break
+            # PutImage, or ShmPutImage of the extension MIT-SHM
+            self.pictures += begun and (data[0] == 72 or data[0] == self.shm and data[1] == 3)
+            data, begun = data[size:], True
+        return data, begun
+
+    def take(self, source, on_the_way, client):
+        rest, begun, data = b"", False, True
         while data:
             try:
                 data = source.recv(1 << 20)
             except OSError:
                 data = b""
             self.passed += len(data)
+            if client:
+                rest, begun = self.count(rest + data, begun)
             on_the_way.put((time.monotonic() + self.delay, data))
 
     def bring(self, on_the_way, target):
@@ -286,21 +318,22 @@ class SlowServerTest(X11Test):
 
     def shows_everything(self, deed, delay):
         """Both windows get a picture in every frame.  How many there are is
-        seen from what lxa sends for 50 frames of the program (the pixels go
-        through shared memory), first without a delay, then with it.  A busy
-        machine may make lxa leave some out, so the best second of 60 counts."""
+        counted on the way for 50 frames of the program, first without a delay,
+        then with it.  A busy machine may make lxa leave some out, so the best
+        second of 60 counts."""
         self.way.delay = 0
         self.start("--rootless", deed=deed)
         frames = 0
 
         def sent():
             nonlocal frames
-            before = self.way.passed
+            before = self.way.pictures
             frames += 50
             self.lines_to(str(frames))
-            return self.way.passed - before
+            return self.way.pictures - before
         sent()
         everything = max(sent() for _ in range(3))
+        self.assertGreater(everything, 50, "one window's pictures are missing")
         self.way.delay = delay
         sent()
         end = time.monotonic() + 60
