@@ -121,6 +121,14 @@
  },
  {
   "lib": "picture.datatype",
+  "function": "DTM_WRITE",
+  "kind": "partial",
+  "detail": "partial: no bitmaps of the graphics board (Phase 253)",
+  "file": "src/rom/datatypes/picture.c",
+  "symbol": "put_ilbm"
+ },
+ {
+  "lib": "picture.datatype",
   "function": "DTM_SELECT",
   "kind": "stub",
   "detail": "stub: no part of a picture can be selected (Phase 253)",

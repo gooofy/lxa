@@ -10409,8 +10409,14 @@ static void gfx_plain_row_read(struct BitMap *bm, WORD x, WORD y, UBYTE *dst, UW
             n = count;
         v[0] = v[1] = 0;
         for (plane = 0; plane < bm->Depth && plane < 8; plane++)
-            if (bm->Planes[plane])
-                b[7 - plane] = bm->Planes[plane][offset];
+        {
+            const UBYTE *p = bm->Planes[plane];
+
+            if (p == (UBYTE *)-1)       /* a plane of ones (probe graphics/chunkyrows) */
+                b[7 - plane] = 0xff;
+            else if (p)
+                b[7 - plane] = p[offset];
+        }
         gfx_transpose8(v);
         for (i = 0; i < n; i++)
             *dst++ = b[skip + i];

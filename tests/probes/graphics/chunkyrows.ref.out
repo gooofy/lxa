@@ -29,6 +29,9 @@ chunky = 0x1572b888
 array = 0x95031062
 read = 0x3046a1a6
 uncovered = 0xf27c3cee
+-- planes NULL and -1
+ReadPixelLine8 = 05 0c 05 0c 05 0d 04 05 0c 05 0c 05 0c 04 0d 04 05 0c 05 0c
+ReadPixelArray8 = 05 0c 05 0c 05 0d 04 05 0c 05 0c 05 0c 04 0d 04 0d 04 0d 04 0d 05 0c 0d 04 0d 04 0d 04 0c 05 0c 77 77 77 77 77 77 77 77
 -- time of 32 rows
 chunky 16 = "in time"
 chunky 320 = "in time"

@@ -422,7 +422,14 @@ static BOOL put_ilbm(Object *o, struct Picture *p, struct IFFHandle *iff)
     ULONG mode = p->p_ModeID == (ULONG)INVALID_ID ? 0 : p->p_ModeID;
     BOOL ok;
 
-    if (!p->p_Source || !(GetBitMapAttr(p->p_Source, BMA_FLAGS) & BMF_STANDARD) || OpenIFF(iff, IFFF_WRITE))
+    if (!p->p_Source)
+        return FALSE;
+    if (!(GetBitMapAttr(p->p_Source, BMA_FLAGS) & BMF_STANDARD))
+    {
+        LXA_UNIMPLEMENTED("picture.datatype", "DTM_WRITE", "partial: no bitmaps of the graphics board (Phase 253)");
+        return FALSE;
+    }
+    if (OpenIFF(iff, IFFF_WRITE))
         return FALSE;
     bmh.bmh_Left = bmh.bmh_Top = 0;
     bmh.bmh_Depth = p->p_Source->Depth;

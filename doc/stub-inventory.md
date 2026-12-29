@@ -25,12 +25,12 @@ implementing the function, never by deleting the macro.
 | icon | 0 | 2 | 0 |
 | intuition | 2 | 14 | 10 |
 | p96 | 0 | 0 | 1 |
-| picture.datatype | 2 | 2 | 0 |
+| picture.datatype | 2 | 3 | 0 |
 | rexxsyslib | 0 | 0 | 1 |
 | translator | 1 | 0 | 0 |
 | utility | 0 | 0 | 7 |
 | workbench | 0 | 0 | 3 |
-| **total** | **42** | **25** | **48** |
+| **total** | **42** | **26** | **48** |
 
 ## 68040
 
@@ -173,6 +173,7 @@ implementing the function, never by deleting the macro.
 ## picture.datatype
 
 - `DTM_PROCLAYOUT` — partial: HAM pictures are not remapped (Phase 253) (`src/rom/datatypes/picture.c`)
+- `DTM_WRITE` — partial: no bitmaps of the graphics board (Phase 253) (`src/rom/datatypes/picture.c`)
 - `PDTA_ColorTable2` — partial: always the first pen, 3.1 mixes two for some colours (Phase 253) (`src/rom/datatypes/picture.c`)
 - `DTM_PRINT` — stub: no printing (Phase 253) (`src/rom/datatypes/picture.c`)
 - `DTM_SELECT` — stub: no part of a picture can be selected (Phase 253) (`src/rom/datatypes/picture.c`)

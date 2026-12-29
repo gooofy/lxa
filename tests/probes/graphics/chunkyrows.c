@@ -138,6 +138,39 @@ static void layered(const char *label, LONG flags, BOOL region)
     gp_free(&t);
 }
 
+/* planes that are not there: NULL is all 0, -1 all 1 */
+static void ones(void)
+{
+    struct gp_bm a, t;
+    struct RastPort rp, rt;
+    PLANEPTR second, third;
+
+    P_SECTION("planes NULL and -1");
+    if (!gp_alloc(&a, 64, 8, 4) || !gp_alloc(&t, 64, 1, 4))
+        return;
+    gp_rp(&rp, &a);
+    gp_rp(&rt, &t);
+    fill();
+    WriteChunkyPixels(&rp, 0, 0, 63, 7, block, 64);
+    WaitBlit();
+    second = a.bm.Planes[1];
+    third = a.bm.Planes[2];
+    a.bm.Planes[1] = NULL;
+    a.bm.Planes[2] = (PLANEPTR)-1;
+    memset(block, 0x77, 64);
+    ReadPixelLine8(&rp, 3, 2, 20, block, &rt);
+    WaitBlit();
+    P_BYTES("ReadPixelLine8", block, 20);
+    memset(block, 0x77, 64);
+    ReadPixelArray8(&rp, 3, 2, 18, 3, block, &rt);
+    WaitBlit();
+    P_BYTES("ReadPixelArray8", block, 40);
+    a.bm.Planes[1] = second;
+    a.bm.Planes[2] = third;
+    gp_free(&a);
+    gp_free(&t);
+}
+
 static void limit(const char *label, WORD w, WORD what, ULONG most)
 {
     struct gp_bm a, t;
@@ -188,6 +221,7 @@ int main(int argc, char **argv)
     layered("simple refresh", LAYERSIMPLE, FALSE);
     layered("clip region", LAYERSMART, TRUE);
 
+    ones();
     P_SECTION("time of 32 rows");
     /* twice of what the reference needs (57, 378, 45, 217, 47 and 96 ms) */
     limit("chunky 16", 16, 0, 115000);
