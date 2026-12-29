@@ -52,6 +52,7 @@ static void c_zip(void) { ZipWindow(g_a); }
 static void c_activate(void) { ActivateWindow(g_b); }
 static void c_titles(void) { SetWindowTitles(g_a, (STRPTR)"new", (STRPTR)-1); }
 static void c_titlesthere(void) { SetWindowTitles(g_there, (STRPTR)"new", (STRPTR)-1); }
+static void c_showtitle(void) { ShowTitle(g_s, TRUE); }
 static void c_text(void) { Move(g_b->RPort, 20, 40); Text(g_b->RPort, (STRPTR)"text", 4); }
 static void c_textthere(void) { Move(g_there->RPort, 20, 40); Text(g_there->RPort, (STRPTR)"text", 4); }
 static void c_screentext(void) { Move(&g_s->RastPort, 20, 240); Text(&g_s->RastPort, (STRPTR)"text", 4); }

@@ -8,6 +8,7 @@ c_zip: later, in front 1, layers free 0; button up: ends 1, input goes on 1, by 
 c_activate: at once, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active other
 c_titles: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
 c_titlesthere: at once, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_showtitle: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
 c_text: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
 c_textthere: at once, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
 c_screentext: at once, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it

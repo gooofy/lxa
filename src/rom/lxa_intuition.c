@@ -2066,6 +2066,7 @@ static BOOL g_frame;
 static BOOL g_frame_asked;              /* first the program answers IDCMP_SIZEVERIFY */
 static WORD g_frame_x, g_frame_y;       /* the pointer, as g_drag_start_x */
 static struct Rectangle g_frame_box;
+static BOOL g_bar_later;                /* an input handler called ShowTitle() meanwhile */
 
 /* The pointer goes no further than the window the user drags or sizes with it
  * (AmigaOS 3.1, probe intuition/dragedges): x and y are where the mouse wants it,
@@ -5490,6 +5491,10 @@ static VOID _frame_begin(VOID)
     _frame_invert(window->WScreen);
 }
 
+VOID _intuition_ShowTitle ( register struct IntuitionBase * IntuitionBase __asm("a6"),
+                                                        register struct Screen * screen __asm("a0"),
+                                                        register BOOL showIt __asm("d0"));
+
 /* The button is up, or (done: FALSE) the drag is over without a result: only now
  * the window moves or gets its size, once */
 static VOID _frame_end(struct IntuitionBase *IntuitionBase, BOOL done)
@@ -5514,6 +5519,11 @@ static VOID _frame_end(struct IntuitionBase *IntuitionBase, BOOL done)
         g_frame = FALSE;
         g_menu_layers = NULL;
         UnlockLayers(li);
+        if (g_bar_later)
+        {
+            g_bar_later = FALSE;
+            _intuition_ShowTitle(IntuitionBase, screen, (screen->Flags & SHOWTITLE) != 0);
+        }
     }
     else if (!asked)
         done = FALSE;       /* (rootless) */
@@ -8424,7 +8434,7 @@ static VOID _intuition_reset_runtime_state(VOID)
     g_drag_window = NULL;
     g_sizing_window = FALSE;
     g_size_window = NULL;
-    g_frame = g_frame_asked = FALSE;
+    g_frame = g_frame_asked = g_bar_later = FALSE;
     g_processing_events = FALSE;
 }
 
@@ -14169,6 +14179,14 @@ VOID _intuition_ShowTitle ( register struct IntuitionBase * IntuitionBase __asm(
         screen->Flags |= SHOWTITLE;
     else
         screen->Flags &= ~SHOWTITLE;
+
+    /* others wait for the layers; what a handler draws otherwise stays
+     * inverted where the frame was, as on 3.1 (probe intuition/dragdraws) */
+    if (g_frame && _intuition_menus_shown(screen) && _input_device_is_task(FindTask(NULL)))
+    {
+        g_bar_later = TRUE;
+        return;
+    }
 
     /* AmigaOS 3.1 (probe intuition/showtitle): the bar is a layer that
      * ShowTitle() moves in front of the backdrop windows (and repaints, also

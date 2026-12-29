@@ -16,6 +16,7 @@ static void all(void)
     ONE(c_activate);
     ONE(c_titles);
     ONE(c_titlesthere);
+    ONE(c_showtitle);
     ONE(c_text);
     ONE(c_textthere);
     ONE(c_screentext);
