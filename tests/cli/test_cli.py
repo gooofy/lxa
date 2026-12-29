@@ -777,6 +777,39 @@ class CliTest(unittest.TestCase):
                 self.assertEqual(f.read(), text)
             self.assertEqual(self.together(home, 1), b"")
 
+    def installed(self):
+        """a data directory as `make install` lays it out"""
+        data, system = os.path.join(self.dir, "data"), os.path.join(BUILD, "target", "sys")
+        shutil.copytree(os.path.join(ROOT, "share", "lxa", "System", "S"), data + "/System/S")
+        for name in ("C", "System", "Libs"):
+            os.symlink(os.path.join(system, name), os.path.join(data, "System", name))
+        return data
+
+    def test_the_commands_of_a_new_shell(self):
+        """S:Shell-Startup is there in every home, and the user's own stays,
+        whatever its age, its size and the case of its name."""
+        with open(os.path.join(ROOT, "share", "lxa", "System", "S", "Shell-Startup"), "rb") as f:
+            ours = f.read()
+        for data in (os.path.join(BUILD, "target", "sys"), self.installed()):
+            home = self.fresh_home()
+            scripts = home + "/.lxa/System/S/"
+
+            def look(expected):
+                self.assertEqual(self.run_lxa("C:Type", "S:Shell-Startup", HOME=home, LXA_DATA_DIR=data)[:2],
+                                 (0, expected))
+            with self.subTest(data=data):
+                look(ours)                                      # a fresh home
+                os.unlink(scripts + "Shell-Startup")
+                look(ours)                                      # one that an older lxa made
+                for name in ("Shell-Startup", "shell-startup"):
+                    os.unlink(scripts + "Shell-Startup")
+                    self.file(name, b"; my own\n", scripts)
+                    os.utime(scripts + name, (0, 0))
+                    look(b"; my own\n")
+                    self.assertEqual(sorted(os.listdir(scripts)), sorted([name, "Startup-Sequence"]))
+                    self.assertFalse(os.path.exists(home + "/.lxa/replaced"))
+                    os.rename(scripts + name, scripts + "Shell-Startup")
+
     def test_an_update_on_a_full_disk(self):
         """Nothing is replaced, so nothing is kept; the next start does it."""
         home = self.fresh_home()

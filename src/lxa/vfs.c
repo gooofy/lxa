@@ -1099,6 +1099,20 @@ static bool write_file_if_missing(const char *path, const char *content)
     return true;
 }
 
+/* AmigaDOS finds a file whatever the case of its name */
+static bool has_name(const char *dir_path, const char *name)
+{
+    DIR *dir = opendir(dir_path);
+    struct dirent *entry = NULL;
+
+    if (!dir)
+        return false;
+    while ((entry = readdir(dir)) != NULL && strcasecmp(entry->d_name, name) != 0)
+        ;
+    closedir(dir);
+    return entry != NULL;
+}
+
 /* The fraction of a second in the time stamp of the system files lxa has
  * installed: a file with another one was changed, or put there, by the user
  * (or by an lxa before Phase 276). */
@@ -1501,10 +1515,13 @@ void vfs_setup_default_assigns(void)
     }
 }
 
-/* Update files in a directory from source to destination */
+/* Update files in a directory from source to destination.  The scripts in S:
+ * are the user's to change: one that is there stays. */
 static int update_directory_files(const char *src_dir, const char *dst_dir)
 {
     int updated_count = 0;
+    const char *drawer = strrchr(dst_dir, '/');
+    bool scripts = drawer && strcmp(drawer, "/S") == 0;
     
     DIR *dir = opendir(src_dir);
     if (!dir) return 0;
@@ -1514,7 +1531,7 @@ static int update_directory_files(const char *src_dir, const char *dst_dir)
     
     struct dirent *entry;
     while ((entry = readdir(dir)) != NULL) {
-        if (entry->d_name[0] == '.') continue;
+        if (entry->d_name[0] == '.' || (scripts && has_name(dst_dir, entry->d_name))) continue;
         
         char src_file[PATH_MAX];
         char dst_file[PATH_MAX];
@@ -1651,6 +1668,23 @@ static void update_system_binaries(void)
     }
 }
 
+/* S:Shell-Startup, the same as share/lxa/System/S has: the build directory has
+ * no S, and homes that an older lxa made lack the file. */
+static bool ensure_shell_startup(void)
+{
+    char path[PATH_MAX];
+
+    if (!make_path(path, sizeof(path), "/System/S"))
+        return false;
+    if (has_name(path, "Shell-Startup"))
+        return true;
+    ensure_dir(path);
+    return make_path(path, sizeof(path), "/System/S/Shell-Startup") &&
+           write_file_if_missing(path, "; Commands that every new shell window runs (NewShell, NewCLI)\n"
+                                       "\n"
+                                       "Prompt \"%N.%S> \"\n");
+}
+
 /* Bring the system files of an existing home up to date, one lxa at a time
  * (make -j starts many). */
 static void update_home(void)
@@ -1675,6 +1709,7 @@ static void update_home(void)
 
     /* Check for and apply any updates to system binaries */
     update_system_binaries();
+    ensure_shell_startup();
     if (fd >= 0)
         close(fd);
     if (g_kept == 1)
@@ -1798,6 +1833,7 @@ static bool create_home(const char *home)
         "; CD\n";
     
     if (!write_file_if_missing(path, startup_content)) return false;
+    if (!ensure_shell_startup()) return false;
     
     return g_setup_error == 0;
 }

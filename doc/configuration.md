@@ -496,7 +496,7 @@ The line goes to stderr. Several first runs at the same time (`make -j`) are fin
 
 ### Updates
 
-After an update of lxa the next run replaces the system files in `~/.lxa/System` that are older than, or differ in size from, the installed ones. Files you have added stay. A system file that you may have changed is kept in `~/.lxa/replaced/` before it is replaced, and lxa says so; so for your own version of a command use another name or another directory. (Homes made by older versions of lxa do not tell what was changed: there every replaced file is kept once.)
+After an update of lxa the next run replaces the system files in `~/.lxa/System` that are older than, or differ in size from, the installed ones. Files you have added stay, and so do the scripts in `S`: `S:Shell-Startup`, the commands of every new shell window, is written when it is missing and never replaced. A system file that you may have changed is kept in `~/.lxa/replaced/` before it is replaced, and lxa says so; so for your own version of a command use another name or another directory. (Homes made by older versions of lxa do not tell what was changed: there every replaced file is kept once.)
 
 ### Created Structure
 
