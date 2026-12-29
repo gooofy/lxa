@@ -57,22 +57,9 @@ protected:
             return;
         }
 
-        /* Set up assigns (mirrors LxaTest::SetUp) */
-        const char* samples = FindSamplesPath();
-        if (samples) lxa_add_assign("SYS", samples);
-        const char* sysbase = FindSystemBasePath();
-        if (sysbase) lxa_add_assign_path("SYS", sysbase);
-        const char* tplibs = FindThirdPartyLibsPath();
-        if (tplibs) lxa_add_assign("LIBS", tplibs);
-        const char* libs = FindSystemLibsPath();
-        if (libs) lxa_add_assign_path("LIBS", libs);
-        if (const char* devs = FindSystemDevsPath()) lxa_add_assign_path("DEVS", devs);
+        AddSystemAssigns();
         const char* apps = FindAppsPath();
-        if (apps) lxa_add_assign("APPS", apps);
-        const char* cmds = FindCommandsPath();
-        if (cmds) lxa_add_assign("C", cmds);
-        const char* sys = FindSystemPath();
-        if (sys) lxa_add_assign("System", sys);
+        if (const char* sys = FindSystemPath()) lxa_add_assign("System", sys);
 
         char ram[] = "/tmp/lxa_test_RAM_XXXXXX";
         if (mkdtemp(ram)) { s_ram_dir = ram; lxa_add_drive("RAM", ram); }

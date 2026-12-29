@@ -440,6 +440,20 @@ inline const char* FindAppsPath() {
 }
 
 /**
+ * The assigns every test needs: SYS:, LIBS:, DEVS:, APPS: and C:.  Call it after
+ * lxa_init(); a directory that is not there is left out.
+ */
+inline void AddSystemAssigns() {
+    if (const char* samples = FindSamplesPath()) lxa_add_assign("SYS", samples);
+    if (const char* base = FindSystemBasePath()) lxa_add_assign_path("SYS", base);
+    if (const char* libs = FindThirdPartyLibsPath()) lxa_add_assign("LIBS", libs);
+    if (const char* libs = FindSystemLibsPath()) lxa_add_assign_path("LIBS", libs);
+    if (const char* devs = FindSystemDevsPath()) lxa_add_assign_path("DEVS", devs);
+    if (const char* apps = FindAppsPath()) lxa_add_assign("APPS", apps);
+    if (const char* commands = FindCommandsPath()) lxa_add_assign("C", commands);
+}
+
+/**
  * Phase 201: deadline for test wait loops.
  *
  * Measured in *emulated* time on the deterministic clock, so a wait that
@@ -523,29 +537,8 @@ protected:
         int result = lxa_init(&config);
         ASSERT_EQ(result, 0) << "Failed to initialize lxa emulator";
         
-        // Map SYS: as a multi-assign
-        const char* samples_path = FindSamplesPath();
-        if (samples_path) {
-            lxa_add_assign("SYS", samples_path);
-        } else {
-            FAIL() << "Could not find samples directory in standard locations";
-        }
-
-        // Add system base to SYS: multi-assign if found
-        const char* system_base = FindSystemBasePath();
-        if (system_base) {
-            lxa_add_assign_path("SYS", system_base);
-        }
-
-        const char* third_party_libs_path = FindThirdPartyLibsPath();
-        if (third_party_libs_path) {
-            lxa_add_assign("LIBS", third_party_libs_path);
-        }
-
-        const char* libs_path = FindSystemLibsPath();
-        if (libs_path) {
-            lxa_add_assign_path("LIBS", libs_path);
-        }
+        ASSERT_NE(FindSamplesPath(), nullptr) << "Could not find samples directory in standard locations";
+        AddSystemAssigns();
 
         // Map RAM: to a temporary directory
         char ram_dir[] = "/tmp/lxa_test_RAM_XXXXXX";
@@ -554,28 +547,10 @@ protected:
             lxa_add_drive("RAM", ram_dir);
         }
 
-        // Map APPS: to lxa-apps directory if found
-        const char* apps_path = FindAppsPath();
-        if (apps_path) {
-            lxa_add_assign("APPS", apps_path);
-        }
-
         // Map GADGETS: to the gadget classes directory if found
         const char* gadgets_path = FindGadgetsPath();
         if (gadgets_path) {
             lxa_add_assign("GADGETS", gadgets_path);
-        }
-
-        // Map DEVS: to lxa's own devices if found
-        const char* devs_path = FindSystemDevsPath();
-        if (devs_path) {
-            lxa_add_assign_path("DEVS", devs_path);
-        }
-
-        // Map C: to system commands if found
-        const char* commands_path = FindCommandsPath();
-        if (commands_path) {
-            lxa_add_assign("C", commands_path);
         }
 
         // T: and ENV: are directories of the "Ram Disk" volume, as on

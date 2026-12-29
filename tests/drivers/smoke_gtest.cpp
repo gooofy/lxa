@@ -133,30 +133,11 @@ protected:
             return false;
         }
 
-        const char* samples = FindSamplesPath();
-        if (samples) lxa_add_assign("SYS", samples);
-
-        const char* sys_base = FindSystemBasePath();
-        if (sys_base) lxa_add_assign_path("SYS", sys_base);
-
-        const char* tp_libs = FindThirdPartyLibsPath();
-        if (tp_libs) lxa_add_assign("LIBS", tp_libs);
-
-        const char* libs = FindSystemLibsPath();
-        if (libs) lxa_add_assign_path("LIBS", libs);
-        if (const char* devs = FindSystemDevsPath()) lxa_add_assign_path("DEVS", devs);
-
-        const char* cmds = FindCommandsPath();
-        if (cmds) lxa_add_assign("C", cmds);
-
-        const char* syspath = FindSystemPath();
-        if (syspath) lxa_add_assign("System", syspath);
+        AddSystemAssigns();
+        if (const char* sys = FindSystemPath()) lxa_add_assign("System", sys);
 
         const char* gadgets = FindGadgetsPath();
         if (gadgets) lxa_add_assign("GADGETS", gadgets);
-
-        const char* apps = FindAppsPath();
-        if (apps) lxa_add_assign("APPS", apps);
 
         /* RAM: */
         char ram_buf[] = "/tmp/lxa_smoke_RAM_XXXXXX";
