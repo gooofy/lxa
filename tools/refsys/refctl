@@ -97,7 +97,7 @@ CPU_CONFIGS = {
 }
 
 
-def render_config(n, profile, cpu="68040", mmu=True, mouse=False):
+def render_config(n, profile, cpu="68040", mouse=False, warp=True):
     d = inst_dir(n)
     sysdir = os.path.join(d, "SYS")
     rtg = ("graphics_card = uaegfx\ngraphics_memory = 4096" if profile == "rtg"
@@ -110,8 +110,8 @@ def render_config(n, profile, cpu="68040", mmu=True, mouse=False):
         cfg = cfg.replace(k, v)
     c, f = CPU_CONFIGS[cpu]
     cfg = cfg.replace("cpu = 68040", "cpu = %s" % c).replace("fpu = 68040", "fpu = %s" % f)
-    if not mmu:
-        cfg += "uae_mmu_model = 0\n"
+    if not warp:
+        cfg = cfg.replace("warp_mode = 1", "warp_mode = 0")
     if mouse:
         cfg = cfg.replace("joystick_port_0 = none", "joystick_port_0 = mouse")
     path = os.path.join(d, "ref.fs-uae")
@@ -175,7 +175,7 @@ def cmd_boot(a):
     for ov in a.overlay or []:
         src, dst = ov.split("=", 1)
         shutil.copytree(src, os.path.join(inst_sys, dst), dirs_exist_ok=True)
-    cfg = render_config(n, a.profile, a.cpu, not a.no_mmu, a.mouse)
+    cfg = render_config(n, a.profile, a.cpu, a.mouse, not a.no_warp)
 
     t0 = time.time()
     xvfb = subprocess.Popen(["Xvfb", display(n), "-screen", "0", "1024x768x24", "-nolisten", "tcp"],
@@ -345,8 +345,8 @@ def main():
     p.add_argument("--timeout", type=int, default=90)
     p.add_argument("--cpu", default="68040", choices=sorted(CPU_CONFIGS),
                    help="CPU/FPU of the instance (default: the canonical 68040)")
-    p.add_argument("--no-mmu", action="store_true",
-                   help="without FS-UAE's emulation of the 68040's MMU, for programs that hang with it")
+    p.add_argument("--no-warp", action="store_true",
+                   help="in real time, for programs that poll without waiting: at full speed they leave no CPU time")
     p.add_argument("--mouse", action="store_true",
                    help="a mouse in port 0, for buttons that programs read from the hardware")
     p.add_argument("--overlay", action="append", help="HOSTDIR=SYSPATH, copied into SYS: for this boot")

@@ -248,6 +248,11 @@ class PlayTest(unittest.TestCase):
         self.assertIn(("--stack", "65536"), list(zip(cmd, cmd[1:])))
         self.assertNotIn("--stack", self.needs({})[1])
 
+    def test_graphics_card(self):
+        m = {"dir": "Foo", "executable": "foo"}
+        self.assertIn("--rtg", play.command({**m, "start": {"rtg": True}}, "/c/Foo", "lxa"))
+        self.assertNotIn("--rtg", play.command({**m, "start": {"rtg": False}}, "/c/Foo", "lxa"))
+
     def test_workbench_fonts(self):
         m_out, cmd, fonts = self.needs({"fonts": "wb31"})
         self.assertIn(("--assign-add", "FONTS=" + fonts), list(zip(cmd, cmd[1:])))

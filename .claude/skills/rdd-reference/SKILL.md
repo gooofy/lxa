@@ -88,9 +88,12 @@ python3 -m rdd report ../build/rdd                                # compare + co
   the agent's, as programs always ran here; one that polls without waiting then
   starves its own processes, and on the reference the agent. 0 is what a program
   has that the user starts.
-- `reference: {mmu: false, why: "..."}` boots the 68040 without FS-UAE's MMU
-  emulation (`refctl boot --no-mmu`). ProTracker 4.1 needs it: with the MMU the
-  whole guest stands still at its start, without it runs; the cause is not known.
+- `reference: {warp: false, why: "..."}` runs the reference in real time
+  (`refctl boot --no-warp`). As fast as the host can, a frame is over long before
+  the emulated CPU has done a frame's work; that does not matter to a program that
+  waits, but one that polls the hardware leaves nothing for its other processes
+  and the agent, and the guest looks hung (ProTracker 4.1: no picture in 1500
+  frames, in real time after 100).
 - `type` types a key every 5 frames, held for 2, on both sides (a fast typist);
   `type: {text: ..., burst: "why"}` is as fast as the program allows, on lxa only.
 

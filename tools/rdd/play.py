@@ -76,7 +76,7 @@ def command(manifest, app_dir, lxa, rtg=False, rootless=False, fonts=None, workb
     from the program's own drawer.  `fonts`: the Workbench's fonts, which come
     behind those of the program and of lxa."""
     needs = start_needs(manifest)
-    cmd = [lxa, "--rootless" if rootless else "--screen"] + (["--rtg"] if rtg else [])
+    cmd = [lxa, "--rootless" if rootless else "--screen"] + (["--rtg"] if rtg or needs["rtg"] else [])
     if workbench:
         cmd += ["--workbench", workbench]
     for name, rel, add in manifest_assigns(manifest):
@@ -280,7 +280,7 @@ def start(name, reset=False, rtg=False, rootless=False, workbench=None):
         raise PlayError("%s is gone from %s; `--reset` takes a fresh copy and keeps this one as a backup"
                         % (manifest["executable"], copy))
     lxa = os.path.join(ROOT, LXA)
-    fonts, no_fonts = workbench_fonts(root, "rtg" if rtg else "aga") if needs["fonts"] else (None, None)
+    fonts, no_fonts = workbench_fonts(root, "rtg" if rtg or needs["rtg"] else "aga") if needs["fonts"] else (None, None)
     cmd = command(manifest, copy, lxa, rtg=rtg, rootless=rootless, fonts=fonts, workbench=workbench)
     drawer = os.path.dirname(program(manifest, copy))
     cmd[1:1] = ["-r", os.path.join(ROOT, ROM)]     # the ROM of this build, whatever config.ini says
@@ -307,7 +307,7 @@ def main(argv):
     ap = argparse.ArgumentParser(prog="rdd play", description="use a catalogued app interactively")
     ap.add_argument("app", help="name of a manifest in apps/")
     ap.add_argument("--reset", action="store_true", help="rename the private copy and take a fresh one")
-    ap.add_argument("--rtg", action="store_true", help="with an RTG graphics board (lxa --rtg)")
+    ap.add_argument("--rtg", action="store_true", help="with an RTG graphics board (lxa --rtg); some manifests ask for it")
     ap.add_argument("--workbench", metavar="SIZE",
                     help="the Workbench screen, for example 640x256x4 or, with --rtg, 800x600 (lxa --workbench)")
     ap.add_argument("--rootless", action="store_true",

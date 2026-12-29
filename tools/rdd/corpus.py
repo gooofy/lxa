@@ -50,6 +50,7 @@ START_CHECKS = {
     "stack": (lambda v: type(v) is int and 4096 <= v <= 4 << 20, "a number of bytes from 4096 to 4194304"),
     "fonts": (lambda v: v == "wb31", "wb31"),
     "fast": (lambda v: type(v) is bool, "true or false"),
+    "rtg": (lambda v: type(v) is bool, "true or false"),
 }
 ALIAS_KEYS = {"dir", "alias_of", "notes"}
 # what the app gallery says about the app (rdd appgallery)

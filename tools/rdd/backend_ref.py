@@ -176,8 +176,8 @@ def run(scn, out_dir, build=None, use_cache=True):
                             symlinks=True)
             scn.seed_into(os.path.join(exch, "rddapp", scn.manifest["dir"]))
         boot = [REFCTL, "boot", "--id", str(inst), "--profile", scn.profile]
-        if not scn.mmu:
-            boot.append("--no-mmu")
+        if not scn.warp:
+            boot.append("--no-warp")
         if scn.holds_mouse():
             boot.append("--mouse")
         if scn.prefs:

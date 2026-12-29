@@ -8,6 +8,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -537,7 +538,7 @@ class MachineOptions(unittest.TestCase):
 
     def test_defaults(self):
         s = self.load()
-        self.assertEqual((s.priority, s.mmu, s.holds_mouse()), (None, True, False))
+        self.assertEqual((s.priority, s.warp, s.holds_mouse()), (None, True, False))
 
     def test_priority(self):
         self.assertEqual(self.load("sample: X, priority: 0").priority, 0)
@@ -545,9 +546,9 @@ class MachineOptions(unittest.TestCase):
             with self.assertRaisesRegex(ScenarioError, "machine.yaml.*priority", msg=bad):
                 self.load("sample: X, priority: %s" % bad)
 
-    def test_mmu_needs_a_reason(self):
-        self.assertFalse(self.load(top='reference: {mmu: false, why: "it hangs"}').mmu)
-        for bad in ("{mmu: false}", '{mmu: false, why: " "}', '{mmu: 0, why: "x"}', '{mmu: false, why: "x", cpu: 1}', "no"):
+    def test_real_time_needs_a_reason(self):
+        self.assertFalse(self.load(top='reference: {warp: false, why: "it polls"}').warp)
+        for bad in ("{warp: false}", '{warp: false, why: " "}', '{warp: 0, why: "x"}', '{warp: false, why: "x", cpu: 1}', "no"):
             with self.assertRaisesRegex(ScenarioError, "machine.yaml.*reference", msg=bad):
                 self.load(top="reference: %s" % bad)
 
@@ -567,10 +568,20 @@ class MachineOptions(unittest.TestCase):
                 with open(refctl.render_config(1, "aga", **options)) as f:
                     return f.read()
             plain = config()
-            self.assertNotIn("uae_mmu_model", plain)
+            self.assertIn("\nwarp_mode = 1\n", plain)
             self.assertIn("\njoystick_port_0 = none\n", plain)
-            self.assertEqual(config(mmu=False), plain + "uae_mmu_model = 0\n")
+            self.assertEqual(config(warp=False), plain.replace("warp_mode = 1", "warp_mode = 0"))
             self.assertEqual(config(mouse=True), plain.replace("joystick_port_0 = none", "joystick_port_0 = mouse"))
+
+
+class ScenarioData(unittest.TestCase):
+    def test_the_module_is_what_its_generator_writes(self):
+        data = os.path.join(ROOT, "tests", "scenarios", "workflows", "data")
+        with tempfile.TemporaryDirectory() as tmp:
+            made = os.path.join(tmp, "scale.mod")
+            subprocess.run([sys.executable, os.path.join(data, "make_module.py"), made], check=True)
+            with open(made, "rb") as new, open(os.path.join(data, "scale.mod"), "rb") as old:
+                self.assertEqual(new.read(), old.read())
 
 
 if __name__ == "__main__":

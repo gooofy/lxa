@@ -3,7 +3,8 @@
 A scenario is one YAML file, executed unchanged on both backends:
 
     name: simplegtgadget-startup        # default: file name
-    profile: aga                        # aga | rtg
+    profile: aga                        # aga | rtg; default: rtg for an app
+                                        # whose manifest says so in `start`
     coverage: workflow                  # startup (default) | workflow: what a
                                         # rating from this scenario was measured
                                         # on (rdd compat, Phase 280).  A file in
@@ -24,11 +25,11 @@ A scenario is one YAML file, executed unchanged on both backends:
                                         # system (reference: SYS:, lxa: the
                                         # reference's files, never committed)
                                         # - programs such as Exchange (Phase 251)
-    reference: {mmu: false, why: "..."}  # optional: the reference's 68040
-                                        # without FS-UAE's MMU emulation, for a
-                                        # program that hangs with it.  `why` is
-                                        # required; lxa ignores it
-    # args, stack, fast and fonts of an app come from `start` in its manifest
+    reference: {warp: false, why: "..."}  # optional: the reference runs in real
+                                        # time, not as fast as the host can, for a
+                                        # program that polls without waiting.
+                                        # `why` is required; lxa ignores it
+    # args, stack, fast, fonts and rtg of an app come from `start` in its manifest
     # (apps/README.md); here they stand only to say something else
     app:
       sample: SimpleGTGadget            # lxa sample/test binary (SYS:<path>)
@@ -217,7 +218,7 @@ def manifest_assigns(manifest):
     return [(n, p, n.upper() in SYSTEM_ASSIGNS) for n, p in (manifest.get("assigns") or {}).items()]
 
 
-START = {"args": "", "stack": 0, "fonts": None, "fast": True}
+START = {"args": "", "stack": 0, "fonts": None, "fast": True, "rtg": False}
 
 
 def start_needs(manifest):
@@ -244,7 +245,6 @@ class Scenario:
         self.name = doc.get("name") or os.path.splitext(os.path.basename(path))[0]
         if not plain_name(self.name):       # it names directories under --out
             raise ScenarioError("%s: name %r must be a single plain path component" % (path, self.name))
-        self.profile = doc.get("profile", "aga")
         self.coverage = doc.get("coverage", "startup")
         if self.coverage not in ("startup", "workflow"):
             raise ScenarioError("%s: coverage must be startup or workflow" % path)
@@ -255,7 +255,7 @@ class Scenario:
         self.prefs = doc.get("prefs")
         if self.prefs and not os.path.isdir(self.prefs_dir()):
             raise ScenarioError("%s: prefs directory %s missing" % (path, self.prefs))
-        self.mmu = self._reference(path, doc["reference"]) if "reference" in doc else True
+        self.warp = self._reference(path, doc["reference"]) if "reference" in doc else True
         app = doc.get("app") or {}
         self.writable = bool(app.get("writable", False))
         self.sample = app.get("sample")
@@ -280,6 +280,7 @@ class Scenario:
                 raise ScenarioError("%s: program: %s" % (path, e)) from e
         # the app's needs, unless the scenario says something else
         needs = start_needs(self.manifest)
+        self.profile = doc.get("profile", "rtg" if needs["rtg"] else "aga")
         if self.program is not None:
             needs["args"] = ""          # those are for the `executable`
         self.args = app.get("args", needs["args"])
@@ -329,11 +330,11 @@ class Scenario:
 
     @staticmethod
     def _reference(path, ref):
-        """The checked `reference`: does its CPU have an MMU?"""
-        if not (isinstance(ref, dict) and set(ref) == {"mmu", "why"} and type(ref["mmu"]) is bool
+        """The checked `reference`: does it run faster than real time?"""
+        if not (isinstance(ref, dict) and set(ref) == {"warp", "why"} and type(ref["warp"]) is bool
                 and isinstance(ref["why"], str) and ref["why"].strip()):
-            raise ScenarioError("%s: reference must be {mmu: true or false, why: text}" % path)
-        return ref["mmu"]
+            raise ScenarioError("%s: reference must be {warp: true or false, why: text}" % path)
+        return ref["warp"]
 
     def holds_mouse(self):
         """Does a step press the buttons of the machine's own mouse?"""

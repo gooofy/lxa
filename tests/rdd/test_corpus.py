@@ -52,7 +52,7 @@ class ManifestSchema(unittest.TestCase):
         for good in ({}, {"args": "-PED"}, {"stack": 65536}, {"fonts": "wb31", "fast": False}):
             self.assertEqual(corpus.validate(manifest(start=good), "Foo"), [], good)
         for bad in ([], {"stack": "65536"}, {"stack": True}, {"stack": 0}, {"args": 1}, {"args": "a\nb"},
-                    {"fonts": "none"}, {"fast": 0}, {"assigns": {}}):
+                    {"fonts": "none"}, {"fast": 0}, {"rtg": 1}, {"assigns": {}}):
             self.assertNotEqual(corpus.validate(manifest(start=bad), "Foo"), [], bad)
 
     def test_arguments_stand_in_one_place(self):
@@ -115,6 +115,10 @@ class ScenarioStart(unittest.TestCase):
         scn, got = self.scenario(self.NEEDS)
         self.assertEqual(got, self.NEEDS)
         self.assertTrue(scn.lxa_fonts_dir().endswith("/SYS-aga/Fonts"))
+
+    def test_the_graphics_card(self):
+        for start, top, profile in ({}, "", "aga"), ({"rtg": True}, "", "rtg"), ({"rtg": True}, "profile: aga\n", "aga"):
+            self.assertEqual(self.scenario(start, top)[0].profile, profile)
 
     def test_the_scenario_overrides(self):
         scn, got = self.scenario(self.NEEDS, "fonts: none\n", ', args: "", stack: 0, fast: true')
