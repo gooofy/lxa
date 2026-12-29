@@ -69,6 +69,7 @@ steps:
             - {offset: 704, length: 12, why: "pointer, count, pointer"}
             - {offset: 722, length: 12, why: "three pointers"}
             - {offset: 754, length: 8, why: "memory that the program never set"}
+            - {offset: 798, length: 84, why: "memory that the program never set, either: with memory filled at AllocMem() the pattern is here"}
   - menu: "File/Quit"
   - frames: 100
   - restart
