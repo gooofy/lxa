@@ -79,8 +79,11 @@ const char *vfs_device_of_volume(const char *volume);   /* NULL: not a volume na
  */
 bool vfs_setup_environment(void);
 
-/* The drawer with lxa's own disk libraries if it has this one, whatever LIBS:
- * is; false: it is none of them. */
+/* Is it a device by its name, "serial.device"?  It belongs in DEVS:, then. */
+bool vfs_is_device_name(const char *name);
+
+/* The drawer with lxa's own disk libraries (or devices) if it has this one,
+ * whatever LIBS: (or DEVS:) is; false: it is none of them. */
 bool vfs_own_library(const char *name, char *drawer, size_t maxlen);
 
 /* Get the lxa home directory path (~/.lxa) */

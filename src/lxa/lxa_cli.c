@@ -34,7 +34,7 @@ static bool     s_task_crashed;             /* any; the others may go on */
 static bool     s_dead;                     /* nothing can happen any more */
 static bool     s_no_directory;
 static bool     s_output_lost;
-static char     s_missing[256];             /* libraries */
+static char     s_missing[256];             /* libraries and devices */
 
 /* -- which program ------------------------------------------------------- */
 
@@ -395,14 +395,16 @@ void lxa_cli_no_library(const char *name)
         !strstr(told, name) && strlen(told) + strlen(name) + 2 < sizeof(told) &&
         vfs_own_library(name, path, sizeof(path)))
     {
-        snprintf(amiga, sizeof(amiga), "LIBS:%s", name);
+        const char *drawer = vfs_is_device_name(name) ? "DEVS" : "LIBS";
+
+        snprintf(amiga, sizeof(amiga), "%s:%s", drawer, name);
         strcat(strcat(told, name), " ");
         if (!vfs_resolve_path(amiga, found, sizeof(found)) || !is_file(found))
         {
             if (!rtg_enabled() && (!strcmp(name, "Picasso96API.library") || !strcmp(name, "cybergraphics.library")))
                 lxa_error("%s needs a graphics board: use --rtg", name);
             else
-                lxa_error("LIBS: has no %s; the one that comes with lxa is in %s", name, path);
+                lxa_error("%s: has no %s; the one that comes with lxa is in %s", drawer, name, path);
         }
     }
 

@@ -1631,15 +1631,24 @@ static int update_directory_files(const char *src_dir, const char *dst_dir)
     return updated_count;
 }
 
+/* "serial.device": it belongs in DEVS:, not in LIBS: */
+bool vfs_is_device_name(const char *name)
+{
+    size_t len = strlen(name);
+
+    return len > 7 && !strcmp(name + len - 7, ".device");
+}
+
 bool vfs_own_library(const char *name, char *drawer, size_t maxlen)
 {
     /* the installed and the build structure, as in update_system_binaries() */
-    static const char *const drawers[] = {"System/Libs", "Libs"};
+    static const char *const drawers[2][2] = {{"System/Libs", "Libs"}, {"System/Devs", "Devs"}};
+    const char *const *own = drawers[vfs_is_device_name(name)];
     const char *data_dir = get_data_dir();
     char path[PATH_MAX];
 
     for (int i = 0; data_dir && !strpbrk(name, ":/") && i < 2; i++) {
-        int n = snprintf(drawer, maxlen, "%s/%s", data_dir, drawers[i]);
+        int n = snprintf(drawer, maxlen, "%s/%s", data_dir, own[i]);
         if (n < 0 || (size_t)n >= maxlen)
             continue;
         n = snprintf(path, sizeof(path), "%s/%s", drawer, name);

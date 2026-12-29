@@ -585,6 +585,18 @@ int main(int argc, char **argv)
             CloseLibrary(lib);
         return lib ? 0 : atoi(argv[3]);
     }
+    if (!strcmp(deed, "device"))                /* open one, return the code given */
+    {
+        struct MsgPort *port = CreateMsgPort();
+        struct IORequest *io = CreateIORequest(port, 256);
+        LONG failed = OpenDevice((STRPTR)arg, 0, io, 0);
+
+        if (!failed)
+            CloseDevice(io);
+        DeleteIORequest(io);
+        DeleteMsgPort(port);
+        return failed ? atoi(argv[3]) : 0;
+    }
     if (!strcmp(deed, "id"))                    /* what serves as a process ID */
     {
         VPrintf((STRPTR)"%ld", &((LONG[]){(LONG)&n}));

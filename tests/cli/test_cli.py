@@ -803,7 +803,7 @@ class CliTest(unittest.TestCase):
         """a data directory as `make install` lays it out"""
         data, system = os.path.join(self.dir, "data"), os.path.join(BUILD, "target", "sys")
         shutil.copytree(os.path.join(ROOT, "share", "lxa", "System", "S"), data + "/System/S")
-        for name in ("C", "System", "Libs"):
+        for name in ("C", "System", "Libs", "Devs"):
             os.symlink(os.path.join(system, name), os.path.join(data, "System", name))
         return data
 
@@ -922,6 +922,39 @@ class CliTest(unittest.TestCase):
         self.check((0, b"mine\n", b""), *config, "C:Type", "LIBS:own.library")
         self.check((0, b"", b""), *config, "C:Copy", "hello.txt", "T:new", "QUIET")
         self.assertEqual(os.listdir(top + "/t"), ["new"])
+
+    DEVICES = ("clipboard.device", "narrator.device", "parallel.device", "printer.device", "serial.device")
+
+    def test_the_devices_get_into_an_older_home(self):
+        """lxa had them in its ROM, so DEVS: was without them."""
+        self.tool()
+        for data in (os.path.join(BUILD, "target", "sys"), self.installed()):
+            home = self.fresh_home()
+            env = {"HOME": home, "LXA_DATA_DIR": data}
+            self.run_lxa("Type", "hello.txt", **env)
+            devs = home + "/.lxa/System/Devs/"
+            for name in self.DEVICES:
+                os.unlink(devs + name)
+            self.file("mine.device", b"the user's own", devs)
+            for name in self.DEVICES:
+                with self.subTest(data=data, device=name):
+                    self.assertEqual(self.run_lxa("clitool", "device", name, "20", **env), (0, b"", b""))
+            self.assertLessEqual({*self.DEVICES, "mine.device"}, set(os.listdir(devs)))
+
+    def test_a_devs_drawer_without_lxas_devices(self):
+        """One line says so, and nobody is asked for a disk."""
+        self.tool()
+        config = self.own_config(DEVS=self.outside_of("devs/") + "/devs")
+        for name in self.DEVICES:
+            rc, out, err = self.run_lxa(*config, "clitool", "device", name, "5")
+            self.assertEqual((rc, out), (5, b""))
+            told = re.fullmatch(rb"lxa: DEVS: has no %s; the one that comes with lxa is in ([^\n]*)\n" % name.encode(), err)
+            self.assertTrue(told, err)
+            self.assertTrue(os.path.isfile(os.path.join(told[1].decode(), name)))
+        self.check((5, b"", b""), *config, "clitool", "device", "nosuch.device", "5")
+        self.check((20, b"", b"lxa: CWD:clitool could not open nosuch.device\n"),
+                   *config, "clitool", "device", "nosuch.device", "20")
+        self.check((0, b"", b""), *config, "clitool", "device", "timer.device", "5")
 
     def test_a_libs_drawer_without_lxas_libraries(self):
         """Without diskfont.library no font comes from the disk: that is told,
