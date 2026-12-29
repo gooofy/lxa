@@ -1,0 +1,43 @@
+opened:
+-- B
+moved:
+pressed:  A inactive  B active  B down
+a frame later:
+five more:
+released:  B up
+five frames later:
+-- B again
+moved:
+pressed:  B down
+a frame later:
+five more:
+released:  B up
+five frames later:
+-- A, brought to the front
+moved:
+pressed:  B inactive  A active  A down
+a frame later:
+five more:
+released:  A up
+five frames later:
+-- A again, brought to the front
+moved:
+pressed:  A down
+a frame later:
+five more:
+released:  A up
+five frames later:
+-- B, brought to the front
+moved:
+pressed:  A inactive  B active  B down
+a frame later:
+five more:
+released:  B up
+five frames later:
+-- B again, brought to the front
+moved:
+pressed:  B down
+a frame later:
+five more:
+released:  B up
+five frames later:
