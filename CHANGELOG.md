@@ -4,7 +4,7 @@ Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 
 ## Unreleased
 
-- **ProTracker 4.1** (free to copy) runs on lxa's graphics card like on AmigaOS 3.1: loading, editing, saving, the help and the sampler page look the same in every compared picture, the saved file is equal, and a tune gives the sound chip the same values at the same times (goldens `ProTracker4.1/*`). `rdd play` and the launcher switch the graphics card on by themselves (`start.rtg` in the manifest).
+- **ProTracker 4.1** (free to copy) runs on lxa's graphics card like on AmigaOS 3.1: loading, editing, saving, the help and the sampler page look the same in every compared picture, the saved file is equal, and a tune gives the sound chip the same values, at most 4 ms apart (goldens `ProTracker4.1/*`). `rdd play` and the launcher switch the graphics card on by themselves (`start.rtg` in the manifest).
 - **Programs that use the hardware themselves** find the mouse in the CIA's and the custom chips' registers (sample `MouseHardware`), get interrupts from their copper list (probe `exec/copperint`) and from Paula's channels (`exec/audiohandler`), and find trackdisk.device's drives where they look for them (`exec/tdtable`). Audio DMA starts with the next raster line, so a period set after `DMACON` counts for the first note.
 - **Native screens** behind a screen of the graphics card are marked as hidden (`rtg/nativescreen`).
 - **Test harness**: scenarios can start a program at a priority (`priority`), hold a mouse button of the machine itself (`click` with `hold`), and run the reference in real time (`reference: {warp: false}`) for programs that poll. `by_colour:` compares the colours of one snapshot instead of its pens.

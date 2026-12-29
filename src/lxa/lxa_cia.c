@@ -14,8 +14,8 @@
  *
  * Of the ports only the two outputs of CIA-A's port A are here: the power
  * LED, which switches the audio filter, and the ROM overlay, and one input,
- * the mouse's left button; the disk drive's read as inactive.  The keyboard's serial data register
- * is in lxa_custom.c, everything else reads as $FF.
+ * the mouse's left button; the disk drive's read as inactive.  The keyboard's
+ * serial data register is in lxa_custom.c, everything else reads as $FF.
  */
 
 #include "lxa_internal.h"
