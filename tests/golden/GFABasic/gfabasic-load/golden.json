@@ -4,7 +4,7 @@
  "lxa_version": "0.15.0",
  "note": "Task S12i: the console's cursor appears when the window becomes inactive",
  "promoted": "2026-12-29",
- "ref_sha256": "596e10b2a086b431cac41ef31e71dd946bf5c8e79812190c5724b5d41a61690a",
+ "ref_sha256": "f63f275fca15cff6647cc975ece7b25ce8b004e86077d484aa7d86210e71ec5f",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "gfabasic-load",

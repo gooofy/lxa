@@ -2,8 +2,9 @@
  "app": "ProfessionalPage4",
  "disabled": null,
  "lxa_version": "0.15.0",
- "promoted": "2026-12-26",
- "ref_sha256": "a8b115b06eea009f15fa9e290045df662b6cde8778c6ea37a3b951d8b845974e",
+ "note": "Task S12i: less differs",
+ "promoted": "2026-12-29",
+ "ref_sha256": "b705e615b5644ac231373757a8d5e86e8cb0c9b648cd56c0eceb2f4a397b5d0a",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "app-professionalpage4",
@@ -58,24 +59,7 @@
   },
   "startup": {
    "known_file_diffs": [],
-   "known_tree_diffs": [
-    {
-     "field": "flags",
-     "kind": "window",
-     "lxa": 134232832,
-     "phase": 282,
-     "ref": 15104,
-     "where": "screen[ Professional Page V4.0 \u00a91993 Gold Disk Inc. : Untitled                        ]/window[0]"
-    },
-    {
-     "field": "flags",
-     "kind": "window",
-     "lxa": 134220032,
-     "phase": 282,
-     "ref": 2304,
-     "where": "screen[ Professional Page V4.0 \u00a91993 Gold Disk Inc. : Untitled                        ]/window[1]"
-    }
-   ],
+   "known_tree_diffs": [],
    "pixel_budget": 134,
    "pixel_phase": 282,
    "stdout_known_diff": null

@@ -1323,6 +1323,14 @@ static BOOL console_has_layer(struct LxaConUnit *unit)
     return !layer || (unit->layer == layer && layer->Lock.ss_Owner == FindTask(NULL));
 }
 
+/* A CONU_STANDARD unit has no copy of its text on AmigaOS 3.1: what was covered
+ * is the program's to draw, and the damage stays for it.  Only when the size
+ * changes the unit ends the damage, without drawing (probe console/stdrepair). */
+static BOOL console_keeps_text(struct LxaConUnit *unit)
+{
+    return unit->unit_mode != CONU_STANDARD;
+}
+
 static BOOL console_may_draw(struct LxaConUnit *unit)
 {
     if (console_has_layer(unit))
@@ -1366,6 +1374,7 @@ static void console_follow_window_size(struct LxaConUnit *unit)
 
     console_hide_cursor(unit);
     console_update_window_geometry(unit);
+    unit->damaged = TRUE;
 
     if (x > unit->cu.cu_XMax)
         y++;
@@ -1902,7 +1911,7 @@ static void console_repair_damage(struct LxaConUnit *unit)
     if (all)
         console_draw_text(unit);
     BeginRefresh(window);
-    if (!all && (window->Flags & WFLG_SIMPLE_REFRESH))
+    if (!all && (window->Flags & WFLG_SIMPLE_REFRESH) && console_keeps_text(unit))
         console_draw_text(unit);
     EndRefresh(window, TRUE);
 }
@@ -1938,7 +1947,7 @@ static void console_process_input(struct LxaConUnit *unit)
     while ((imsg = (struct IntuiMessage *)GetMsg(port)) != NULL) {
         console_hide_cursor(unit);
         if (imsg->Class == IDCMP_REFRESHWINDOW) {
-            unit->damaged = TRUE;
+            unit->damaged |= console_keeps_text(unit);
             console_handle_raw_event_message(unit, imsg);
             redraw_cursor = TRUE;
             ReplyMsg((struct Message *)imsg);
@@ -2264,7 +2273,7 @@ static void console_service_unit(struct LxaConUnit *unit)
             Enable();
             if (!imsg)
                 break;
-            unit->damaged = TRUE;
+            unit->damaged |= console_keeps_text(unit);
             console_handle_raw_event_message(unit, imsg);
             ReplyMsg((struct Message *)imsg);
         }

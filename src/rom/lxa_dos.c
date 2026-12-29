@@ -27,6 +27,7 @@
 #include <clib/intuition_protos.h>
 #include <inline/intuition.h>
 
+#include <devices/conunit.h>
 #include <devices/console.h>
 #include <devices/timer.h>
 #include <clib/alib_protos.h>
@@ -1851,7 +1852,7 @@ static struct ConHandle *open_con_window(const char *path)
     ch->ch_IORequest->io_Data = (APTR)ch->ch_Window;
     ch->ch_IORequest->io_Length = sizeof(struct Window);
     
-    if (OpenDevice((STRPTR)"console.device", 0, (struct IORequest *)ch->ch_IORequest, 0) != 0) {
+    if (OpenDevice((STRPTR)"console.device", CONU_CHARMAP, (struct IORequest *)ch->ch_IORequest, 0) != 0) {
         DPRINTF(LOG_DEBUG, "_dos: open_con_window: OpenDevice console.device failed\n");
         DeleteIORequest((struct IORequest *)ch->ch_IORequest);
         CloseWindow(ch->ch_Window);

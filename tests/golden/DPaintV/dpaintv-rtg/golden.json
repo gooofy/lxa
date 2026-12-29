@@ -1,15 +1,16 @@
 {
  "app": "DPaintV",
  "disabled": null,
- "lxa_version": "0.13.0",
+ "lxa_version": "0.15.0",
  "note": "Phase 243 rtg profile; residue owned by 256 (WB screen flags 0x2000 by 246)",
- "promoted": "2026-11-07",
- "ref_sha256": "764158a05f0424b37b2202c7b904d4eb292d33b678067b7b35a37fe1f88a3266",
+ "promoted": "2026-12-29",
+ "ref_sha256": "67d7ca9408dd7381c3894fc1f2d600b469582bc3d7b9510d38db85289eaa3722",
  "reference": "AmigaOS 3.1 (KS 40.70), profile rtg",
  "requires_apps": true,
  "scenario": "dpaintv-rtg",
  "snapshots": {
   "startup": {
+   "known_file_diffs": [],
    "known_tree_diffs": [
     {
      "field": "width",
@@ -92,7 +93,7 @@
      "where": "screen[Workbench Screen]/window[DeluxePaint 5.2 - Screen Format]/menu[Settings]/History/#?"
     }
    ],
-   "pixel_budget": 2911,
+   "pixel_budget": 2339,
    "pixel_phase": 287,
    "stdout_known_diff": null
   }

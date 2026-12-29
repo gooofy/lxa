@@ -2,24 +2,16 @@
  "app": "DevPac",
  "disabled": null,
  "lxa_version": "0.15.0",
- "promoted": "2026-12-28",
- "ref_sha256": "3bbb50c4b43f39ba2923ac63e030867694d4183b30f074493537a176c79be418",
+ "note": "Task S12i: less differs",
+ "promoted": "2026-12-29",
+ "ref_sha256": "90bb294e7c4da55e83b10427e979009b2c1366b948b1bf196512c847626f1b6f",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "devpac-edit",
  "snapshots": {
   "settings": {
    "known_file_diffs": [],
-   "known_tree_diffs": [
-    {
-     "field": "flags",
-     "kind": "window",
-     "lxa": 673189967,
-     "phase": 286,
-     "ref": 740298831,
-     "where": "screen[Settings]/window[Untitled]"
-    }
-   ],
+   "known_tree_diffs": [],
    "pixel_budget": 280,
    "pixel_phase": 286,
    "stdout_known_diff": null

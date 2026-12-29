@@ -2,9 +2,9 @@
  "app": "DPaintV",
  "disabled": null,
  "lxa_version": "0.15.0",
- "note": "Screen Format: the listview's GTLV_ShowSelected string stays empty and the History menu widths differ: Phase 286 (listview text centred in spaced lines since Phase 238)",
- "promoted": "2026-12-27",
- "ref_sha256": "c062260723e07a34a190640474df0d189d29b978a123f6320a11d90c48859036",
+ "note": "Screen Format: the widths of the History menu's items differ: Phase 286 (tree only; the pixels are 3.1's since Task S12i)",
+ "promoted": "2026-12-29",
+ "ref_sha256": "8f58431ba01c555e80bbebc74f41154c02c4a48347df829c0a6758e0ad711bb9",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "dpaintv-startup",
@@ -93,8 +93,8 @@
      "where": "screen[Workbench Screen]/window[DeluxePaint 5.2 - Screen Format]/menu[Settings]/History/#?"
     }
    ],
-   "pixel_budget": 438,
-   "pixel_phase": 286,
+   "pixel_budget": 0,
+   "pixel_phase": null,
    "stdout_known_diff": null
   }
  }

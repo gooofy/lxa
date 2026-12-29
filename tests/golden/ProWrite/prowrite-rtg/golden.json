@@ -2,8 +2,9 @@
  "app": "ProWrite",
  "disabled": null,
  "lxa_version": "0.15.0",
- "promoted": "2026-12-27",
- "ref_sha256": "6dfbfc95ab36690a5c6e1c27466aadb2757e866fb99aefe79337cfb757a95e8c",
+ "note": "Task S12i: less differs",
+ "promoted": "2026-12-29",
+ "ref_sha256": "8e6275645245e06e2b0176cffc03f51db2b3d45e7fa1be4b91a7bf8e066ea38d",
  "reference": "AmigaOS 3.1 (KS 40.70), profile rtg",
  "requires_apps": true,
  "scenario": "prowrite-rtg",
@@ -11,14 +12,14 @@
   "startup": {
    "known_file_diffs": [],
    "known_tree_diffs": [],
-   "pixel_budget": 749,
+   "pixel_budget": 743,
    "pixel_phase": 287,
    "stdout_known_diff": null
   },
   "typed": {
    "known_file_diffs": [],
    "known_tree_diffs": [],
-   "pixel_budget": 749,
+   "pixel_budget": 743,
    "pixel_phase": 287,
    "stdout_known_diff": null
   }

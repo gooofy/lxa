@@ -181,18 +181,18 @@
 {"text":"Ram Disk","x":12,"y":39}
 {"text":"(RAM)  100% full,    0K","x":100,"y":39}
 {"text":"R","x":94,"y":75}
+{"text":"RA","x":94,"y":75}
 {"text":"Ram Disk","x":12,"y":21}
 {"text":"(RAM)  100% full,    0K","x":100,"y":21}
 {"text":"System","x":12,"y":30}
 {"text":"(DH0)   50% full, 2047M","x":100,"y":30}
 {"text":"C:","x":12,"y":39}
 {"text":"Assign","x":92,"y":39}
-{"text":"RA","x":94,"y":75}
 {"text":"RAM","x":94,"y":75}
 {"text":"RAM:","x":94,"y":75}
+{"text":"RAM:A","x":94,"y":75}
 {"text":"CLIPS:","x":12,"y":39}
 {"text":"Assign","x":92,"y":39}
-{"text":"RAM:A","x":94,"y":75}
 {"text":"RAM:As","x":94,"y":75}
 {"text":"RAM:Asl","x":94,"y":75}
 {"text":"RAM:AslT","x":94,"y":75}

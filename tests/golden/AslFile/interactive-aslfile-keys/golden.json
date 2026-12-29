@@ -2,8 +2,9 @@
  "app": "AslFile",
  "disabled": null,
  "lxa_version": "0.15.0",
- "promoted": "2026-12-27",
- "ref_sha256": "e3b2081e9d5be8d3d222026dcf21707d18a0d92d916f1962df1a75ef4a626c2c",
+ "note": "Task S12i: less differs",
+ "promoted": "2026-12-29",
+ "ref_sha256": "70d36580dcc2cbe891c14f49d6e0b94addd4b44a753c1c84d18f3433bb7d5f4e",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "interactive-aslfile-keys",
@@ -66,7 +67,7 @@
   "menu0": {
    "known_file_diffs": [],
    "known_tree_diffs": [],
-   "pixel_budget": 859,
+   "pixel_budget": 803,
    "pixel_phase": 258,
    "stdout_known_diff": null
   },

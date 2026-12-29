@@ -2,8 +2,9 @@
  "app": "DPaintV",
  "disabled": null,
  "lxa_version": "0.15.0",
- "promoted": "2026-12-27",
- "ref_sha256": "0c5ef13b32e4ec895dd74ceb9b24df2f270553d3b274bc9a742ad1b3b767b12f",
+ "note": "Task S12i: less differs",
+ "promoted": "2026-12-29",
+ "ref_sha256": "41ac03d828c5070ec45b9fc316250062babd92b5efe9d9b0e1d868ab307931d2",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "workflow-dpaint5",
@@ -5452,8 +5453,8 @@
      "where": "screen[Workbench Screen]/window[DeluxePaint 5.2 - Screen Format]/menu[Settings]/History/#?"
     }
    ],
-   "pixel_budget": 433,
-   "pixel_phase": 286,
+   "pixel_budget": 0,
+   "pixel_phase": null,
    "stdout_known_diff": null
   },
   "mouse-loaded": {

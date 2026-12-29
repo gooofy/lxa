@@ -1,40 +1,24 @@
 {
  "app": "ppaint",
  "disabled": null,
- "lxa_version": "0.12.51",
+ "lxa_version": "0.15.0",
  "note": "Phase 243 rtg profile; residue owned by 256",
- "promoted": "2026-10-18",
- "ref_sha256": "b7fe2580ac5dd854a9a80e6aec8a9c0df0730c233ef7e514cf65129d0d0e6570",
+ "promoted": "2026-12-29",
+ "ref_sha256": "9f5527c7e084f0bd9459b6675a4d17c6f9d6046d35a5e5b1191473fedd16173f",
  "reference": "AmigaOS 3.1 (KS 40.70), profile rtg",
  "requires_apps": true,
  "scenario": "ppaint-rtg",
  "snapshots": {
   "paint": {
-   "known_tree_diffs": [
-    {
-     "field": "flags",
-     "kind": "window",
-     "lxa": 142080,
-     "phase": 287,
-     "ref": 207616,
-     "where": "screen[0]/window[1]"
-    }
-   ],
-   "pixel_budget": 1,
-   "pixel_phase": 287,
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
    "stdout_known_diff": null
   },
   "startup": {
-   "known_tree_diffs": [
-    {
-     "field": "activation",
-     "kind": "gadget",
-     "lxa": 0,
-     "phase": 287,
-     "ref": 32768,
-     "where": "screen[0]/window[0]/gadget[0 id=0]"
-    }
-   ],
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
    "pixel_budget": 1,
    "pixel_phase": 287,
    "stdout_known_diff": null
