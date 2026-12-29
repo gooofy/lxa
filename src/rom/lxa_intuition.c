@@ -7757,6 +7757,7 @@ VOID _intuition_EndRequest ( register struct IntuitionBase * IntuitionBase __asm
 static VOID _end_request(struct Requester *requester, struct Window *window)
 {
     struct Requester *curr, *prev;
+    struct Layer *layer;
     struct Gadget *string;
     WORD ended = 0;
 
@@ -7790,23 +7791,25 @@ static VOID _end_request(struct Requester *requester, struct Window *window)
     {
         window->FirstRequest = requester->OlderRequest;
     }
-    Permit();
-    if (string)
-        _string_gadget_leave(NULL, NULL, string);
-
-    requester->Flags &= ~REQACTIVE;
+    /* all of it before anything waits: its program may use it again as soon as
+     * REQACTIVE is gone, when a gadget ends it (test intuition/dragstress).  AmigaOS
+     * 3.1 clears ReqLayer but keeps RWindow */
+    layer = requester->ReqLayer;
+    requester->ReqLayer = NULL;
     requester->OlderRequest = NULL;
+    requester->Flags &= ~REQACTIVE;
     if (window->ReqCount > 0)
         window->ReqCount--;
     if (!window->ReqCount)
         window->Flags &= ~WFLG_INREQUEST;
+    Permit();
+    if (string)
+        _string_gadget_leave(NULL, NULL, string);
 
     /* deleting the layer uncovers the window: its backing store (smart refresh) or
      * a refresh message (simple refresh) restores it */
-    if (requester->ReqLayer)
-        DeleteLayer(0, requester->ReqLayer);
-    /* AmigaOS 3.1 clears ReqLayer but keeps RWindow */
-    requester->ReqLayer = NULL;
+    if (layer)
+        DeleteLayer(0, layer);
 
     /* Post IDCMP_REQCLEAR to notify the window that a requester was removed.
      * Per RKRM: one REQCLEAR is sent for each requester closed in the window. */
@@ -14167,54 +14170,90 @@ static void _render_requester(struct Window *window, struct Requester *req)
  * the other two edges it hangs out.  When the window is sized its layer
  * changes with it, and when nothing is left it has none (AmigaOS 3.1, probes
  * intuition/reqplace, reqsize).  FALSE: no memory.
+ *
+ * asked: for Request(), which puts it into the window's list and has the window in
+ * use from then on.  All in one step, with the layers locked: nobody finds the layer
+ * without the requester, or the window elsewhere than its layers, and who asks for
+ * the locks has none (lxa_locks.c); so nothing is drawn in that step.
  */
-static BOOL _fit_requester(struct Window *window, struct Requester *req, BOOL asked)
+static BOOL _fit_requester(struct Window *window, struct Requester *req, struct LxaUse *asked)
 {
     struct Layer_Info *li = &window->WScreen->LayerInfo;
-    struct Layer *layer = req->ReqLayer;
-    LONG l, t, w, h, more;
+    struct Layer *layer = NULL, *gone = NULL;
+    LONG l, t, w, h, more, dw, dh;
+    BOOL empty = req->Width <= 0 || req->Height <= 0, fresh = FALSE, draw = FALSE;
 
-    _calculate_requester_box(window, req, &l, &t, &w, &h);
-    more = window->Width - window->BorderRight - l;
-    if (w > more)
-        w = more;
-    more = window->Height - window->BorderBottom - t;
-    if (h > more)
-        h = more;
-    if (w <= 0 || h <= 0)
+    /* an empty one, with which programs block their window, has no layer and waits
+     * for none (probe intuition/menureq) */
+    if (!empty)
     {
-        req->ReqLayer = NULL;
-        if (layer)
-            DeleteLayer(0, layer);
-        return TRUE;
+        lxa_lock_layers(li);
+        _calculate_requester_box(window, req, &l, &t, &w, &h);
+        more = window->Width - window->BorderRight - l;
+        if (w > more)
+            w = more;
+        more = window->Height - window->BorderBottom - t;
+        if (h > more)
+            h = more;
+        layer = req->ReqLayer;
+        if (w <= 0 || h <= 0)
+        {
+            gone = layer;
+            layer = NULL;
+        }
+        else if (layer)
+        {
+            dw = w - 1 - (layer->bounds.MaxX - layer->bounds.MinX);
+            dh = h - 1 - (layer->bounds.MaxY - layer->bounds.MinY);
+            if (dw || dh)
+                SizeLayer(0, layer, dw, dh);
+            draw = dw > 0 || dh > 0;
+        }
+        else
+        {
+            l += window->LeftEdge;
+            t += window->TopEdge;
+            layer = CreateBehindLayer(li, &window->WScreen->BitMap, l, t, l + w - 1, t + h - 1, LAYERSMART, NULL);
+            if (!layer)
+            {
+                UnlockLayers(li);
+                return FALSE;
+            }
+            layer->Window = window;
+            req->ReqLayer = layer;
+            _call_MoveLayerInFrontOf(LayersBase, layer, _window_layer_behind(window, asked ? NULL : layer));
+            fresh = draw = TRUE;
+            LockLayerRom(layer);        /* UnlockLayers() gives that back */
+        }
+        req->ReqLayer = layer;
+        if (draw)
+            LockLayerRom(layer);
     }
-    if (layer)
+    if (asked)
     {
-        LONG dw = w - 1 - (layer->bounds.MaxX - layer->bounds.MinX);
-        LONG dh = h - 1 - (layer->bounds.MaxY - layer->bounds.MinY);
-
-        if (!dw && !dh)
-            return TRUE;
-        SizeLayer(0, layer, dw, dh);
-        if (dw <= 0 && dh <= 0)
-            return TRUE;
-        if (BeginUpdate(layer))
-            _render_requester(window, req);
+        /* (LIFO) */
+        Forbid();
+        req->OlderRequest = window->FirstRequest;
+        window->FirstRequest = req;
+        window->ReqCount++;
+        window->Flags |= WFLG_INREQUEST;
+        Permit();
+        _use_begin(asked, NULL, window);
+    }
+    if (!empty)
+        UnlockLayers(li);
+    if (gone)
+        DeleteLayer(0, gone);
+    if (!draw)
+        return TRUE;
+    if (fresh || BeginUpdate(layer))
+        _render_requester(window, req);
+    if (!fresh)
+    {
         EndUpdate(layer, TRUE);
         layer->Flags &= ~LAYERREFRESH;
-        return TRUE;
     }
-    l += window->LeftEdge;
-    t += window->TopEdge;
-    layer = CreateBehindLayer(li, &window->WScreen->BitMap, l, t, l + w - 1, t + h - 1, LAYERSMART, NULL);
-    if (!layer)
-        return FALSE;
-    layer->Window = window;
-    req->ReqLayer = layer;
-    if (asked)
-        return TRUE;
-    _call_MoveLayerInFrontOf(LayersBase, layer, _window_layer_behind(window, layer));
-    _render_requester(window, req);
+    UnlockLayerRom(layer);
     return TRUE;
 }
 
@@ -14222,57 +14261,40 @@ LONG _intuition_Request ( register struct IntuitionBase * IntuitionBase __asm("a
                                                         register struct Requester * requester __asm("a0"),
                                                         register struct Window * window __asm("a1"))
 {
+    struct LxaUse use;
+    LONG l, t;
+
     DPRINTF (LOG_DEBUG, "_intuition: Request() req=0x%08lx win=0x%08lx\n", (ULONG)requester, (ULONG)window);
 
     if (!requester || !window) return FALSE;
     _request_wait(window);
 
-    if (requester->Flags & POINTREL)        /* (probe intuition/dmrequest) */
-    {
-        LONG l, t;
-
-        _calculate_requester_box(window, requester, &l, &t, NULL, NULL);
-        if (!(requester->Flags & REQACTIVE) && (window->Flags & WFLG_GIMMEZEROZERO))
-        {
-            l -= window->BorderLeft;
-            t -= window->BorderTop;
-        }
-        requester->LeftEdge = l;
-        requester->TopEdge = t;
-    }
+    _calculate_requester_box(window, requester, &l, &t, NULL, NULL);
     requester->RWindow = window;
     requester->ReqLayer = NULL;
     requester->Flags |= REQACTIVE;
-
-    /* The layer comes first: while somebody else holds the window's, the window has
-     * no requester yet.  An empty one, with which programs block their window, has
-     * no layer and waits for none (AmigaOS 3.1, probe intuition/menureq).  Nobody
-     * whose turn at the locks comes next finds the layer without the requester */
-    Forbid();
-    if (!_fit_requester(window, requester, TRUE))
+    if (requester->Flags & POINTREL)        /* (probe intuition/dmrequest) */
     {
-        Permit();
+        BOOL gzz = (window->Flags & WFLG_GIMMEZEROZERO) != 0;
+
+        requester->LeftEdge = l - (gzz ? window->BorderLeft : 0);
+        requester->TopEdge = t - (gzz ? window->BorderTop : 0);
+    }
+
+    /* While somebody else holds the window's layer the window has no requester yet
+     * (probe intuition/menureq).  From when it has, the user can end it with a
+     * gadget: not before it is drawn, and REQSET comes before REQCLEAR */
+    if (!_fit_requester(window, requester, &use))
+    {
         requester->Flags &= ~REQACTIVE;
         return FALSE;
     }
-
-    /* Link into window's requester list (LIFO) */
-    requester->OlderRequest = window->FirstRequest;
-    window->FirstRequest = requester;
-    window->ReqCount++;
-    window->Flags |= WFLG_INREQUEST;
-    Permit();
-
-    if (requester->ReqLayer)
-        _call_MoveLayerInFrontOf(LayersBase, requester->ReqLayer, _window_layer_behind(window, requester->ReqLayer));
-    _fit_requester(window, requester, FALSE);   /* the window may have been sized meanwhile */
-    if (requester->ReqLayer)
-        _render_requester(window, requester);
 
     /* Post IDCMP_REQSET to notify the window that a requester was opened.
      * Per RKRM: one REQSET is sent for each requester opened in the window. */
     _post_idcmp_message(window, IDCMP_REQSET, 1, 0, window,
                         window->MouseX, window->MouseY);
+    _use_end(&use);
 
     return TRUE;
 }
@@ -14629,6 +14651,7 @@ static VOID _size_window_impl(struct IntuitionBase *IntuitionBase, struct Window
 {
     WORD old_width = window->Width, old_height = window->Height;
     struct LXAWindowState *state;
+    struct LxaUse use;
 
     _console_WindowSizing(window, TRUE);
 
@@ -14665,11 +14688,13 @@ static VOID _size_window_impl(struct IntuitionBase *IntuitionBase, struct Window
             window->BorderRPort->Layer != window->WLayer)
             MoveSizeLayer(window->BorderRPort->Layer, mx, my, dx, dy);
         MoveSizeLayer(window->WLayer, mx, my, dx, dy);
+        if (window->FirstRequest && _use_begin(&use, NULL, window))
         {
             struct Requester *req;
 
             for (req = window->FirstRequest; req; req = req->OlderRequest)
-                _fit_requester(window, req, FALSE);
+                _fit_requester(window, req, NULL);
+            _use_end(&use);
         }
     }
     if (state)

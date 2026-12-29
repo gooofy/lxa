@@ -7,7 +7,7 @@
  * Then the user drags and sizes windows all the time, sometimes changes his mind
  * with the menu button, and shows menus, some programs answer IDCMP_REQVERIFY and
  * IDCMP_MENUVERIFY late or not at all, and he holds a gadget and the menu button at
- * the same time, while the windows are drawn in,
+ * the same time, and clicks and types in the requesters, while the windows are drawn in,
  * refreshed, moved, sized, arranged, closed and opened, and screens change their
  * places.  The argument is the seed.
  *
@@ -17,11 +17,13 @@
 #include "../../probes/intuition/menusess.h"
 #include <stdlib.h>
 
-#define ROUNDS 250
+#define ROUNDS 300
 #define OWNERS 3
 #define GADX   10       /* a gadget in each window */
 #define GADY   35
 #define TASKS  (OWNERS + 1)
+#define REQX   70       /* the program's own requester */
+#define REQY   15
 
 static volatile BOOL g_stop;
 static volatile int g_running, g_next;
@@ -31,6 +33,8 @@ static struct Window *volatile g_open[OWNERS];
 static ULONG g_seed, g_drags;
 static volatile LONG g_dragged;         /* windows that a drag moved or sized */
 static volatile LONG g_requests;        /* requesters that two presses opened */
+static volatile LONG g_pressed;         /* gadgets of requesters that were used */
+static volatile LONG g_ended;           /* requesters that a gadget ended */
 static volatile LONG g_unanswered;
 static struct SignalSemaphore g_one;
 static volatile LONG g_locked;          /* calls with a layer locked */
@@ -59,6 +63,51 @@ static void refresh(struct Window *w)
     EndRefresh(w, TRUE);
 }
 
+/* what is in a program's requester, one below the other: a button that ends it, a string
+ * and a knob */
+struct Asks
+{
+    struct Gadget gad[3];
+    struct StringInfo si;
+    struct PropInfo pi;
+    struct Image knob;
+    UBYTE text[20], undo[20];
+};
+
+static void ask_init(struct Requester *r, struct Asks *a)
+{
+    static const UWORD types[] = { GTYP_BOOLGADGET, GTYP_STRGADGET, GTYP_PROPGADGET };
+    WORD i;
+
+    memset(a, 0, sizeof(*a));
+    a->si.Buffer = a->text;
+    a->si.UndoBuffer = a->undo;
+    a->si.MaxChars = sizeof(a->text);
+    a->pi.Flags = AUTOKNOB | FREEHORIZ;
+    a->pi.HorizBody = 0x4000;
+    for (i = 0; i < 3; i++) {
+        a->gad[i].NextGadget = i < 2 ? &a->gad[i + 1] : NULL;
+        a->gad[i].LeftEdge = 4;
+        a->gad[i].TopEdge = 2 + 12 * i;
+        a->gad[i].Width = 80;
+        a->gad[i].Height = 10;
+        a->gad[i].Flags = GFLG_GADGHCOMP;
+        a->gad[i].Activation = GACT_RELVERIFY | (i < 2 ? GACT_ENDGADGET : GACT_FOLLOWMOUSE);
+        a->gad[i].GadgetType = types[i] | GTYP_REQGADGET;
+        a->gad[i].GadgetID = 100 + i;
+    }
+    a->gad[1].SpecialInfo = &a->si;
+    a->gad[2].SpecialInfo = &a->pi;
+    a->gad[2].GadgetRender = &a->knob;
+    InitRequester(r);
+    r->LeftEdge = REQX;
+    r->TopEdge = REQY;
+    r->Width = 90;
+    r->Height = 40;
+    r->BackFill = 3;
+    r->ReqGadget = a->gad;
+}
+
 /* returns how often the window was moved or sized, by the user or its program */
 static WORD answer(struct Window *w, struct Requester *mine, struct IntuiMessage **late, ULONG *seed)
 {
@@ -75,6 +124,11 @@ static WORD answer(struct Window *w, struct Requester *mine, struct IntuiMessage
         class = m->Class;
         if (class == IDCMP_CHANGEWINDOW && m->Code == CWCODE_MOVESIZE)
             n++;
+        if (class == IDCMP_GADGETUP && ((struct Gadget *)m->IAddress)->GadgetID >= 100) {
+            g_pressed++;
+            if (((struct Gadget *)m->IAddress)->GadgetID < 102 && !(mine->Flags & REQACTIVE))
+                g_ended++;
+        }
         if (class == IDCMP_SIZEVERIFY)
             Delay(rnd(seed, 6));
         if ((class == IDCMP_REQVERIFY || class == IDCMP_MENUVERIFY) && !*late && rnd(seed, 2)) {
@@ -99,6 +153,7 @@ static BOOL own(int me, ULONG *seed)
 {
     struct Window *w;
     struct Requester req, mine;
+    struct Asks asks;
     struct Gadget gad;
     struct Window *second;
     struct IntuiMessage *late = NULL;
@@ -110,7 +165,7 @@ static BOOL own(int me, ULONG *seed)
                        WA_Width, 200, WA_Height, 70, WA_MinWidth, 80, WA_MinHeight, 40, WA_MaxWidth, 500,
                        WA_MaxHeight, 200, WA_Activate, TRUE, WA_DragBar, TRUE, WA_SizeGadget, TRUE,
                        WA_DepthGadget, TRUE, WA_Title, (ULONG)"drag me", rnd(seed, 2) ? WA_SimpleRefresh : WA_SmartRefresh,
-                       TRUE, WA_IDCMP, IDCMP_MENUPICK | IDCMP_NEWSIZE | IDCMP_CHANGEWINDOW | IDCMP_REFRESHWINDOW |
+                       TRUE, WA_IDCMP, IDCMP_GADGETUP | IDCMP_MOUSEMOVE | IDCMP_MENUPICK | IDCMP_NEWSIZE | IDCMP_CHANGEWINDOW | IDCMP_REFRESHWINDOW |
                        (rnd(seed, 2) ? IDCMP_SIZEVERIFY : 0) | (rnd(seed, 2) ? IDCMP_REQVERIFY : 0) |
                        (rnd(seed, 4) ? 0 : IDCMP_MENUVERIFY), TAG_END);
     if (!w)
@@ -125,11 +180,7 @@ static BOOL own(int me, ULONG *seed)
     gad.Activation = GACT_RELVERIFY;
     gad.GadgetType = GTYP_BOOLGADGET;
     AddGList(w, &gad, -1, 1, NULL);
-    InitRequester(&mine);
-    mine.LeftEdge = 70;
-    mine.TopEdge = 15;
-    mine.Width = 40;
-    mine.Height = 15;
+    ask_init(&mine, &asks);
     if (rnd(seed, 3) == 0) {    /* for two presses of the menu button */
         InitRequester(&req);
         req.LeftEdge = req.TopEdge = 15;
@@ -141,7 +192,7 @@ static BOOL own(int me, ULONG *seed)
     g_open[me] = w;
     Permit();
     for (i = 0; i < n; i++) {
-        switch (rnd(seed, 15)) {
+        switch (rnd(seed, 17)) {
         case 0: told--; g_at[me] = "MoveWindow"; MoveWindow(w, (WORD)rnd(seed, 21) - 10, (WORD)rnd(seed, 11) - 5); break;
         case 1: told--; g_at[me] = "SizeWindow"; SizeWindow(w, (WORD)rnd(seed, 21) - 10, (WORD)rnd(seed, 11) - 5); break;
         case 2: told--; g_at[me] = "ChangeWindowBox"; ChangeWindowBox(w, rnd(seed, 200), rnd(seed, 90), 220, 80); break;
@@ -179,6 +230,8 @@ static BOOL own(int me, ULONG *seed)
             ReleaseSemaphore(&g_one);
             break;
         case 7: g_at[me] = "a refresh"; refresh(w); break;
+        case 11: g_at[me] = "ActivateGadget"; ActivateGadget(&asks.gad[1], w, &mine); break;
+        case 12: g_at[me] = "RefreshGList"; RefreshGList(asks.gad, w, &mine, 3); break;
         default:
             g_at[me] = "RectFill";
             SetAPen(w->RPort, 1 + rnd(seed, 3));
@@ -361,6 +414,33 @@ static void both(ULONG *seed)
     }
 }
 
+/* he uses the requester that a program may have open there */
+static void in_requester(ULONG *seed)
+{
+    int i = rnd(seed, OWNERS), k = rnd(seed, 3), n;
+    WORD x = -1, y = 0;
+
+    Forbid();
+    if (g_open[i] && g_open[i]->FirstRequest) {
+        x = g_open[i]->LeftEdge + REQX + 10 + rnd(seed, 60);
+        y = g_open[i]->TopEdge + REQY + 6 + 12 * k;
+    }
+    Permit();
+    if (x < 0)
+        return;
+    event(IECLASS_NEWPOINTERPOS, IECODE_NOBUTTON, 0, x, y);
+    event(IECLASS_RAWMOUSE, IECODE_LBUTTON, IEQUALIFIER_RELATIVEMOUSE | IEQUALIFIER_LEFTBUTTON, 0, 0);
+    for (n = rnd(seed, 4); n; n--) {
+        Delay(rnd(seed, 4));
+        event(IECLASS_NEWPOINTERPOS, IECODE_NOBUTTON, IEQUALIFIER_LEFTBUTTON, x + (WORD)rnd(seed, 21) - 10, y);
+    }
+    event(IECLASS_RAWMOUSE, IECODE_LBUTTON | IECODE_UP_PREFIX, IEQUALIFIER_RELATIVEMOUSE, 0, 0);
+    if (k == 1 && rnd(seed, 2)) {
+        event(IECLASS_RAWKEY, 0x20, 0, 0, 0);
+        event(IECLASS_RAWKEY, 0x44, 0, 0, 0);
+    }
+}
+
 /* the screen without windows is as it was, below its title bar */
 static BOOL clean(void)
 {
@@ -408,7 +488,9 @@ int main(int argc, char **argv)
             Delay(1);
     }
     for (n = 0; n < ROUNDS; n++) {
-        if (rnd(&seed, 5))
+        if (rnd(&seed, 3) == 0)
+            in_requester(&seed);
+        else if (rnd(&seed, 5))
             drag(&seed);
         else if (rnd(&seed, 2))
             both(&seed);
@@ -433,11 +515,12 @@ int main(int argc, char **argv)
     for (i = 0; i < TASKS; i++)
         check("the task did something", g_rounds[i] > 0);
     check("drags moved or sized windows", g_dragged >= 10);
+    check("gadgets of requesters were used", g_pressed > 0);
     check("the layers are free", layers_free());
     check("nothing is left on the screen", clean());
     where();
-    printf("drags %lu, with a result %ld, requesters seen %ld, not answered %ld, locked %ld\n", (unsigned long)g_drags, (long)g_dragged,
-           (long)g_requests, (long)g_unanswered, (long)g_locked);
+    printf("drags %lu, with a result %ld, requesters seen %ld, used %ld, ended %ld, not answered %ld, locked %ld\n", (unsigned long)g_drags, (long)g_dragged,
+           (long)g_requests, (long)g_pressed, (long)g_ended, (long)g_unanswered, (long)g_locked);
 
     check("the other screen is closed", CloseScreen(g_t));
     check("the screen is closed", CloseScreen(g_s));
