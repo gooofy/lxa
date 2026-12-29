@@ -10358,19 +10358,9 @@ static void gfx_transpose8(ULONG *v)
     v[1] = ((a << 4) & 0xf0f0f0f0UL) | (b & 0x0f0f0f0fUL);
 }
 
-/* Whether a row lies in the planes themselves: no layer, no RTG bitmap,
- * nothing outside of the bitmap. */
-static BOOL gfx_plain_row(struct RastPort *rp, WORD x, WORD y, UWORD count)
+static void gfx_plain_row_write(struct BitMap *bm, UBYTE mask, WORD x, WORD y,
+                                const UBYTE *src, UWORD count)
 {
-    struct BitMap *bm = rp->BitMap;
-
-    return !rp->Layer && !lxa_rtg_is(bm) && x >= 0 && y >= 0 && y < bm->Rows &&
-           (LONG)x + (LONG)count <= gfx_bm_width(bm);
-}
-
-static void gfx_plain_row_write(struct RastPort *rp, WORD x, WORD y, const UBYTE *src, UWORD count)
-{
-    struct BitMap *bm = rp->BitMap;
     ULONG offset = (ULONG)y * bm->BytesPerRow + (x >> 3);
     UWORD skip = x & 7;
 
@@ -10394,7 +10384,7 @@ static void gfx_plain_row_write(struct RastPort *rp, WORD x, WORD y, const UBYTE
         {
             UBYTE *p = bm->Planes[plane];
 
-            if (p && (rp->Mask & (1 << plane)))
+            if (p && p != (UBYTE *)-1 && (mask & (1 << plane)))
                 p[offset] = (UBYTE)((p[offset] & ~bits) | b[7 - plane]);
         }
         offset++;
@@ -10403,9 +10393,8 @@ static void gfx_plain_row_write(struct RastPort *rp, WORD x, WORD y, const UBYTE
     }
 }
 
-static void gfx_plain_row_read(struct RastPort *rp, WORD x, WORD y, UBYTE *dst, UWORD count)
+static void gfx_plain_row_read(struct BitMap *bm, WORD x, WORD y, UBYTE *dst, UWORD count)
 {
-    struct BitMap *bm = rp->BitMap;
     ULONG offset = (ULONG)y * bm->BytesPerRow + (x >> 3);
     UWORD skip = x & 7;
 
@@ -10431,6 +10420,63 @@ static void gfx_plain_row_read(struct RastPort *rp, WORD x, WORD y, UBYTE *dst, 
     }
 }
 
+/* The part of a row from x0 to x1 that the bitmap has; the row's first pixel
+ * is at x. */
+static void gfx_row_piece(struct BitMap *bm, UBYTE mask, WORD x, WORD y, WORD x0, WORD x1,
+                          UBYTE *row, BOOL write)
+{
+    if (x0 < 0)
+        x0 = 0;
+    if (x1 >= gfx_bm_width(bm))
+        x1 = (WORD)(gfx_bm_width(bm) - 1);
+    if (y < 0 || y >= (WORD)bm->Rows || x0 > x1)
+        return;
+    row += x0 - x;
+    if (lxa_rtg_is(bm))
+        graphics_rtg_render(write ? RTG_R_WRITE8 : RTG_R_READ8, bm, x0, y, (UWORD)(x1 - x0 + 1), 1, 0, 0,
+                            RTGM_ARRAYMASK, row, (UWORD)(x1 - x0 + 1), 0, 0);
+    else if (write)
+        gfx_plain_row_write(bm, mask, x0, y, row, (UWORD)(x1 - x0 + 1));
+    else
+        gfx_plain_row_read(bm, x0, y, row, (UWORD)(x1 - x0 + 1));
+}
+
+/* A row of pens to or from the RastPort: through the layer's ClipRects, where it
+ * is covered to or from the backing store. */
+static void gfx_row_copy(struct RastPort *rp, WORD x, WORD y, UBYTE *row, UWORD count, BOOL write)
+{
+    struct ClipRect *cr;
+    LONG end = (LONG)x + count - 1;
+    WORD last = (WORD)(end > 32767 ? 32767 : end);
+
+    if (!count)
+        return;
+    if (!rp->Layer)
+    {
+        gfx_row_piece(rp->BitMap, rp->Mask, x, y, x, last, row, write);
+        return;
+    }
+    x += LAYER_ORIGIN_X(rp->Layer);
+    y += LAYER_ORIGIN_Y(rp->Layer);
+    end = (LONG)x + count - 1;
+    last = (WORD)(end > 32767 ? 32767 : end);
+    for (cr = rp->Layer->ClipRect; cr; cr = cr->Next)
+    {
+        WORD x0 = x > cr->bounds.MinX ? x : cr->bounds.MinX;
+        WORD x1 = last < cr->bounds.MaxX ? last : cr->bounds.MaxX;
+
+        if (x0 > x1 || y < cr->bounds.MinY || y > cr->bounds.MaxY)
+            continue;
+        if (!cr->obscured)
+            gfx_row_piece(rp->BitMap, rp->Mask, x, y, x0, x1, row, write);
+        else if (cr->BitMap)
+            gfx_row_piece(cr->BitMap, rp->Mask, (WORD)(x - cr->bounds.MinX), (WORD)(y - cr->bounds.MinY),
+                          (WORD)(x0 - cr->bounds.MinX), (WORD)(x1 - cr->bounds.MinX), row, write);
+    }
+}
+
+/* The pens are copied whatever the draw mode is (AmigaOS 3.1, probe
+ * graphics/chunkyrows). */
 static void gfx_chunky_write(struct GfxBase *GfxBase, struct RastPort *rp, WORD x, WORD y,
                              const UBYTE *src, UWORD width)
 {
@@ -10438,9 +10484,9 @@ static void gfx_chunky_write(struct GfxBase *GfxBase, struct RastPort *rp, WORD 
     UBYTE savedMode = rp->DrawMode;
     UWORD i;
 
-    if (gfx_plain_row(rp, x, y, width))
+    if (!lxa_rtg_is(rp->BitMap) || rp->Mask == 0xff)
     {
-        gfx_plain_row_write(rp, x, y, src, width);
+        gfx_row_copy(rp, x, y, (UBYTE *)src, width, TRUE);
         return;
     }
     rp->DrawMode = JAM2;
@@ -10456,18 +10502,8 @@ static void gfx_chunky_write(struct GfxBase *GfxBase, struct RastPort *rp, WORD 
 static void gfx_chunky_read(struct GfxBase *GfxBase, struct RastPort *rp, WORD x, WORD y,
                             UBYTE *dst, UWORD count)
 {
-    UWORD i;
-
-    if (gfx_plain_row(rp, x, y, count))
-    {
-        gfx_plain_row_read(rp, x, y, dst, count);
-        return;
-    }
-    for (i = 0; i < count; i++)
-    {
-        ULONG pen = _graphics_ReadPixel(GfxBase, rp, (WORD)(x + i), y);
-        dst[i] = (UBYTE)((pen == (ULONG)-1) ? 0 : pen);
-    }
+    lxa_memset(dst, 0, count);      /* what cannot be read */
+    gfx_row_copy(rp, x, y, dst, count, FALSE);
 }
 
 /*
@@ -12580,9 +12616,7 @@ static GFX_ENTRY VOID _graphics_WriteChunkyPixels ( register struct GfxBase * Gf
                                                         register CONST UBYTE * array __asm("a2"),
                                                         register LONG bytesperrow __asm("d4"))
 {
-    ULONG x, y;
-    CONST UBYTE *src;
-    BYTE oldPen;
+    ULONG y;
 
     /* GCC m68k inline stubs may use move.w for d-register args, leaving
      * upper 16 bits with garbage.  Mask coordinates to 16 bits and
@@ -12596,34 +12630,20 @@ static GFX_ENTRY VOID _graphics_WriteChunkyPixels ( register struct GfxBase * Gf
     DPRINTF (LOG_DEBUG, "_graphics: WriteChunkyPixels() rp=0x%08lx, (%ld,%ld)-(%ld,%ld), bpr=%ld\n",
              (ULONG)rp, xstart, ystart, xstop, ystop, bytesperrow);
 
-    if (!rp || !array)
+    if (!rp || !rp->BitMap || !array)
         return;
 
     /* Validate coordinates */
     if (xstart > xstop || ystart > ystop)
         return;
 
-    if (rp->BitMap && gfx_rtg_pixarray(rp, RTG_R_WRITE8, (WORD)xstart, (WORD)ystart,
+    if (gfx_rtg_pixarray(rp, RTG_R_WRITE8, (WORD)xstart, (WORD)ystart,
                                        (UWORD)(xstop - xstart + 1), (UWORD)(ystop - ystart + 1),
                                        (UBYTE *)array, (UWORD)bytesperrow))
         return;
 
-    /* Save current pen */
-    oldPen = rp->FgPen;
-
-    /* Write pixels row by row */
-    for (y = ystart; y <= ystop; y++)
-    {
-        src = array + (y - ystart) * bytesperrow;
-        for (x = xstart; x <= xstop; x++)
-        {
-            rp->FgPen = (BYTE)src[x - xstart];
-            _graphics_WritePixel(GfxBase, rp, (WORD)x, (WORD)y);
-        }
-    }
-
-    /* Restore pen */
-    rp->FgPen = oldPen;
+    for (y = ystart; y <= ystop; y++, array += bytesperrow)
+        gfx_chunky_write(GfxBase, rp, (WORD)xstart, (WORD)y, array, (UWORD)(xstop - xstart + 1));
 }
 
 struct MyDataInit
