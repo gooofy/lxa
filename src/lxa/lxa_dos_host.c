@@ -1014,10 +1014,19 @@ static uint32_t _amiga_protection_path(const char *linux_path, mode_t mode);
  * PRT: (Phase 237, probe dos/prt): AmigaOS 3.1 opens the printer handler
  * in every mode, the handle is interactive, and Lock("PRT:") fails with
  * ERROR_ACTION_NOT_KNOWN.  lxa has no printer: the data is discarded.
+ * PAR: is the same (probe dos/parser); there 3.1 would wait in Write() until
+ * somebody switches a printer on.
  */
 static bool _is_printer_path(const char *amiga_path)
 {
-    return !strncasecmp(amiga_path, "PRT:", 4);
+    return !strncasecmp(amiga_path, "PRT:", 4) || !strncasecmp(amiga_path, "PAR:", 4);
+}
+
+/* SER: is known, so nobody is asked for a volume, but there is no serial port
+ * behind it: Open() fails with ERROR_OBJECT_NOT_FOUND (probe dos/parser) */
+static bool _is_serial_path(const char *amiga_path)
+{
+    return !strncasecmp(amiga_path, "SER:", 4);
 }
 
 #define MAX_DEVICE_FDS 1024
@@ -1090,6 +1099,11 @@ int _dos_open (uint32_t path68k, uint32_t accessMode, uint32_t fh68k)
          * buffering and must stay 0 here - a byte written into it made
          * every RAW: Open() corrupt memory) */
         DPRINTF (LOG_DEBUG, "lxa: _dos_open(): CON:/RAW: window, path=%s\n", amiga_path);
+    }
+    else if (_is_serial_path (amiga_path))
+    {
+        m68k_write_memory_32 (fh68k+40, ERROR_OBJECT_NOT_FOUND);
+        return ERROR_OBJECT_NOT_FOUND;
     }
     else if (_is_printer_path (amiga_path))
     {
@@ -2338,7 +2352,7 @@ uint32_t _dos_lock(uint32_t name68k, int32_t mode)
     
     DPRINTF(LOG_DEBUG, "lxa: _dos_lock: amiga_path='%s'\n", amiga_path);
 
-    if (_is_printer_path(amiga_path)) {
+    if (_is_printer_path(amiga_path) || _is_serial_path(amiga_path)) {
         g_dos_last_error = ERROR_ACTION_NOT_KNOWN;
         return 0;
     }
