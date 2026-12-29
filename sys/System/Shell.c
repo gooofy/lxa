@@ -1459,9 +1459,15 @@ static LONG run_external(const char *cmdname, char *args)
         UnLoadSeg(seg);
     }
     SetIoErr(last_result2);
+    /* RunCommand() could not start it, or the program returned -1: the same
+     * for 3.1 (probe dos/minusone) */
     if (rc == -1) {
-        fault(last_result2, cmdname);
-        return RETURN_FAIL;
+        if (last_result2 == 0 || last_result2 == ERROR_OBJECT_NOT_FOUND)
+            out_fmt("%s: Unknown command\n", cmdname);
+        else
+            fault(last_result2, cmdname);
+        SetIoErr(last_result2);
+        return RETURN_ERROR;
     }
     return rc;
 }
@@ -1629,7 +1635,7 @@ static void command_done(const char *name, LONG rc)
     set_local_num("RC", rc);
     set_local_num("Result2", last_result2);
 
-    if (rc >= cli->cli_FailLevel) {
+    if ((ULONG)rc >= (ULONG)cli->cli_FailLevel) {       /* a negative code fails, whatever the limit */
         BOOL startup = ninputs && inputs[ninputs - 1].startup;
         if (in_script() && !startup) {
             shell_fmt("%s failed returncode %ld\n", name, rc);

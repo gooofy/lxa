@@ -1,0 +1,36 @@
+-- script m0: 0
+<self>: Unknown command
+RC 10 Result2 0
+-- script m205: 0
+<self>: Unknown command
+RC 10 Result2 205
+-- script m103: 0
+<self>: not enough memory available
+RC 10 Result2 103
+-- script m121: 0
+<self>: file is not executable
+RC 10 Result2 121
+-- script 2m0: -2
+<self> failed returncode -2
+-- script 5m205: -5
+<self> failed returncode -5
+-- script 10m205: -10
+<self> failed returncode -10
+-- System() m0: 10
+<self>: Unknown command
+<self> failed returncode 10
+-- System() m205: 10
+<self>: Unknown command
+<self> failed returncode 10
+-- System() m103: 10
+<self>: not enough memory available
+<self> failed returncode 10
+-- System() m121: 10
+<self>: file is not executable
+<self> failed returncode 10
+-- System() 2m0: -2
+<self> failed returncode -2
+-- System() 5m205: -5
+<self> failed returncode -5
+-- System() 10m205: -10
+<self> failed returncode -10
