@@ -126,5 +126,44 @@ class ThirdPartyLibraryTest(unittest.TestCase):
         self.assertEqual(sorted(chunks), [["one", "three"], ["two"]])
 
 
+class WaitExitTest(unittest.TestCase):
+    """A program that waits for the host directory's answer goes on with the next
+    access to that directory; only one that does not is hung."""
+
+    def agent(self, answers):
+        class Agent:
+            log = []
+
+            def cmd(self, line, timeout=0):
+                self.log.append(line.split()[0])
+                if line.startswith("WAIT_EXIT"):
+                    a = answers.pop(0)
+                    if isinstance(a, str):
+                        raise suite_ref.AgentError("%s -> ERR %s" % (line, a))
+                    return ["RC %d" % a, "OK"]
+                return ["OK"]
+        return Agent()
+
+    def test_the_usual_end(self):
+        agent = self.agent([5])
+        self.assertEqual(suite_ref.wait_exit(agent, 1000), 5)
+        self.assertEqual(agent.log, ["WAIT_EXIT"])
+
+    def test_a_lost_answer(self):
+        agent = self.agent(["timeout", 0])
+        self.assertEqual(suite_ref.wait_exit(agent, 1000), 0)
+        self.assertEqual(agent.log, ["WAIT_EXIT", "TEXT_DUMP", "WAIT_EXIT"])
+
+    def test_a_hang(self):
+        with self.assertRaisesRegex(suite_ref.AgentError, "timeout"):
+            suite_ref.wait_exit(self.agent(["timeout", "timeout"]), 1000)
+
+    def test_a_crash_is_told_at_once(self):
+        agent = self.agent(["held"])
+        with self.assertRaisesRegex(suite_ref.AgentError, "held"):
+            suite_ref.wait_exit(agent, 1000)
+        self.assertEqual(agent.log, ["WAIT_EXIT"])
+
+
 if __name__ == "__main__":
     unittest.main()

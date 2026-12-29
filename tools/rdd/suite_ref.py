@@ -204,6 +204,26 @@ def ref_cache_path(p, fp):
     return os.path.join(CACHE, "%s-%s-%s-v2.json" % (_flat(p["name"]), _key(p), fp))
 
 
+def wait_exit(agent, timeout_ms):
+    """Wait until the program has ended -> its return code; AgentError if it has
+    not in `timeout_ms`, or crashed.
+
+    FS-UAE loses the answer of a host directory at times (once in 100 programs
+    with ten machines at work): the program then waits for its own output for
+    ever.  The next access to a host directory, by whomever, brings the answer,
+    so a timeout counts only if the program does not go on after one."""
+    def once():
+        lines = agent.cmd("WAIT_EXIT %d" % timeout_ms, timeout=timeout_ms / 1000 + 30)
+        return int([ln for ln in lines if ln.startswith("RC ")][0].split()[1])
+    try:
+        return once()
+    except AgentError as e:
+        if "ERR timeout" not in str(e):     # crashed, or the agent itself is silent
+            raise
+    agent.cmd("TEXT_DUMP out/wake.txt")
+    return once()
+
+
 def run_ref_chunk(chunk, timeout_ms, profile="aga"):
     """Run a list of programs on one reference instance -> {name: result}."""
     results = {}
@@ -246,8 +266,7 @@ def run_ref_chunk(chunk, timeout_ms, profile="aga"):
                         if "unknown command" not in str(e1):
                             raise
                         agent.cmd("RUN >%s %s" % (outf, prog))
-                    lines = agent.cmd("WAIT_EXIT %d" % timeout_ms, timeout=timeout_ms / 1000 + 30)
-                    res["rc"] = int([ln for ln in lines if ln.startswith("RC ")][0].split()[1])
+                    res["rc"] = wait_exit(agent, timeout_ms)
                     res["status"] = "exit"
                 except AgentError as e:
                     if "held" in str(e):
