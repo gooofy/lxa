@@ -181,6 +181,8 @@ def run(scn, out_dir, build=None, use_cache=True):
         boot = [REFCTL, "boot", "--id", str(inst), "--profile", scn.profile]
         if not scn.warp:
             boot.append("--no-warp")
+        if scn.cpu:
+            boot += ["--cpu", scn.cpu]
         if scn.holds_mouse():
             boot.append("--mouse")
         if scn.prefs:

@@ -94,6 +94,10 @@ python3 -m rdd report ../build/rdd                                # compare + co
   waits, but one that polls the hardware leaves nothing for its other processes
   and the agent, and the guest looks hung (ProTracker 4.1: no picture in 1500
   frames, in real time after 100).
+- `reference: {cpu: "68030", why: "..."}` gives the reference a 68030 with a 68882
+  (`refctl boot --cpu`): 3.1's mathieeesingbas.library multiplies and divides with
+  instructions that its 68040.library does not know, so a program that uses it,
+  such as a C compiler that reads `1.0f`, fails on the canonical machine.
 - `type` types a key every 5 frames, held for 2, on both sides (a fast typist);
   `type: {text: ..., burst: "why"}` is as fast as the program allows, on lxa only.
 

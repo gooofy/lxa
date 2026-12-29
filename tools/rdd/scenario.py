@@ -29,6 +29,11 @@ A scenario is one YAML file, executed unchanged on both backends:
                                         # time, not as fast as the host can, for a
                                         # program that polls without waiting.
                                         # `why` is required; lxa ignores it
+    reference: {cpu: "68030", why: "..."}  # optional: the reference has a 68030
+                                        # with a 68882, for programs that calculate
+                                        # with mathieeesingbas.library: 3.1's uses
+                                        # instructions that its 68040.library does
+                                        # not know (Software Failure 8000000B)
     # args, stack, before, fast, fonts and rtg of an app come from `start` in its manifest
     # (apps/README.md); here they stand only to say something else
     app:
@@ -271,7 +276,8 @@ class Scenario:
         self.prefs = doc.get("prefs")
         if self.prefs and not os.path.isdir(self.prefs_dir()):
             raise ScenarioError("%s: prefs directory %s missing" % (path, self.prefs))
-        self.warp = self._reference(path, doc["reference"]) if "reference" in doc else True
+        ref = self._reference(path, doc["reference"]) if "reference" in doc else {}
+        self.warp, self.cpu = ref.get("warp", True), ref.get("cpu")
         app = doc.get("app") or {}
         self.writable = bool(app.get("writable", False))
         self.sample = app.get("sample")
@@ -356,11 +362,12 @@ class Scenario:
 
     @staticmethod
     def _reference(path, ref):
-        """The checked `reference`: does it run faster than real time?"""
-        if not (isinstance(ref, dict) and set(ref) == {"warp", "why"} and type(ref["warp"]) is bool
+        """The checked `reference`: does it run faster than real time, and on which CPU?"""
+        if not (isinstance(ref, dict) and {"why"} < set(ref) <= {"warp", "cpu", "why"}
+                and type(ref.get("warp", True)) is bool and ref.get("cpu", "68030") == "68030"
                 and isinstance(ref["why"], str) and ref["why"].strip()):
-            raise ScenarioError("%s: reference must be {warp: true or false, why: text}" % path)
-        return ref["warp"]
+            raise ScenarioError('%s: reference must be {warp: true or false, cpu: "68030", why: text}' % path)
+        return ref
 
     def holds_mouse(self):
         """Does a step press the buttons of the machine's own mouse?"""

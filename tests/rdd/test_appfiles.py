@@ -538,7 +538,7 @@ class MachineOptions(unittest.TestCase):
 
     def test_defaults(self):
         s = self.load()
-        self.assertEqual((s.priority, s.warp, s.holds_mouse()), (None, True, False))
+        self.assertEqual((s.priority, s.warp, s.cpu, s.holds_mouse()), (None, True, None, False))
 
     def test_priority(self):
         self.assertEqual(self.load("sample: X, priority: 0").priority, 0)
@@ -549,6 +549,13 @@ class MachineOptions(unittest.TestCase):
     def test_real_time_needs_a_reason(self):
         self.assertFalse(self.load(top='reference: {warp: false, why: "it polls"}').warp)
         for bad in ("{warp: false}", '{warp: false, why: " "}', '{warp: 0, why: "x"}', '{warp: false, why: "x", cpu: 1}', "no"):
+            with self.assertRaisesRegex(ScenarioError, "machine.yaml.*reference", msg=bad):
+                self.load(top="reference: %s" % bad)
+
+    def test_another_cpu_needs_a_reason(self):
+        s = self.load(top='reference: {cpu: "68030", why: "it calculates"}')
+        self.assertEqual((s.cpu, s.warp), ("68030", True))
+        for bad in ('{cpu: "68030"}', '{cpu: "68060", why: "x"}', '{cpu: 68030, why: "x"}', '{why: "x"}'):
             with self.assertRaisesRegex(ScenarioError, "machine.yaml.*reference", msg=bad):
                 self.load(top="reference: %s" % bad)
 
@@ -571,6 +578,7 @@ class MachineOptions(unittest.TestCase):
             self.assertIn("\nwarp_mode = 1\n", plain)
             self.assertIn("\njoystick_port_0 = none\n", plain)
             self.assertEqual(config(warp=False), plain.replace("warp_mode = 1", "warp_mode = 0"))
+            self.assertEqual(config(cpu="68030"), plain.replace("cpu = 68040", "cpu = 68030").replace("fpu = 68040", "fpu = 68882"))
             self.assertEqual(config(mouse=True), plain.replace("joystick_port_0 = none", "joystick_port_0 = mouse"))
 
 
