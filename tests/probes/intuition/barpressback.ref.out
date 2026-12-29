@@ -1,0 +1,97 @@
+backdrop, gadget first
+  in the bar 110,5  : GADGETDOWN(6 at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : GADGETDOWN(6 at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+backdrop, gadget first, disabled
+  in the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+backdrop, gadget last
+  in the bar 110,5  : GADGETDOWN(6 at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : GADGETDOWN(6 at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+backdrop, gadget last, disabled
+  in the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+backdrop, gadget first, a requester
+  in the bar 110,5  :
+  below 110,15  :
+  beside 200,5  :
+backdrop, gadget first, disabled, a requester
+  in the bar 110,5  :
+  below 110,15  :
+  beside 200,5  :
+backdrop, gadget last, a requester
+  in the bar 110,5  :
+  below 110,15  :
+  beside 200,5  :
+backdrop, gadget last, disabled, a requester
+  in the bar 110,5  :
+  below 110,15  :
+  beside 200,5  :
+backdrop, gadget first, NOISYREQ
+  in the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+backdrop, gadget first, disabled, NOISYREQ
+  in the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+backdrop, gadget last, NOISYREQ
+  in the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+backdrop, gadget last, disabled, NOISYREQ
+  in the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+backdrop borderless, gadget first
+  in the bar 110,5  : GADGETDOWN(6 at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : GADGETDOWN(6 at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+backdrop borderless, gadget first, disabled
+  in the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+backdrop borderless, gadget last
+  in the bar 110,5  : GADGETDOWN(6 at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : GADGETDOWN(6 at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+backdrop borderless, gadget last, disabled
+  in the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+backdrop borderless, gadget first, a requester
+  in the bar 110,5  :
+  below 110,15  :
+  beside 200,5  :
+backdrop borderless, gadget first, disabled, a requester
+  in the bar 110,5  :
+  below 110,15  :
+  beside 200,5  :
+backdrop borderless, gadget last, a requester
+  in the bar 110,5  :
+  below 110,15  :
+  beside 200,5  :
+backdrop borderless, gadget last, disabled, a requester
+  in the bar 110,5  :
+  below 110,15  :
+  beside 200,5  :
+backdrop borderless, gadget first, NOISYREQ
+  in the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+backdrop borderless, gadget first, disabled, NOISYREQ
+  in the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+backdrop borderless, gadget last, NOISYREQ
+  in the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+backdrop borderless, gadget last, disabled, NOISYREQ
+  in the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+end

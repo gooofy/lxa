@@ -1,0 +1,121 @@
+backdrop nothing: flags 3100 zoom 0 borders 4,2,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop drag bar: flags 3100 zoom 0 borders 4,2,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop close: flags 3108 zoom 0 borders 4,11,4,2 close(0,0 20x11)
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop depth: flags 3100 zoom 0 borders 4,2,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop zoom: flags 3100 zoom 0 borders 4,2,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop size: flags 3100 zoom 0 borders 4,2,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop size, drag bar: flags 3100 zoom 0 borders 4,2,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop all: flags 3108 zoom 0 borders 4,11,4,2 close(0,0 20x11)
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+ close  :
+ depth  : MOUSEBUTTONS(68 window at 290,5) MOUSEBUTTONS(e8 window at 310,15)
+ zoom  : MOUSEBUTTONS(68 window at 266,5) MOUSEBUTTONS(e8 window at 286,15)
+ size  : MOUSEBUTTONS(68 window at 294,116) MOUSEBUTTONS(e8 window at 314,126)
+backdrop nothing, title: flags 3100 zoom 0 borders 4,11,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop drag bar, title: flags 3100 zoom 0 borders 4,11,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop close, title: flags 3108 zoom 0 borders 4,11,4,2 close(0,0 20x11)
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop depth, title: flags 3100 zoom 0 borders 4,11,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop zoom, title: flags 3100 zoom 0 borders 4,11,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop size, title: flags 3100 zoom 0 borders 4,11,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop size, drag bar, title: flags 3100 zoom 0 borders 4,11,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop all, title: flags 3108 zoom 0 borders 4,11,4,2 close(0,0 20x11)
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+ close  :
+ depth  : MOUSEBUTTONS(68 window at 290,5) MOUSEBUTTONS(e8 window at 310,15)
+ zoom  : MOUSEBUTTONS(68 window at 266,5) MOUSEBUTTONS(e8 window at 286,15)
+ size  : MOUSEBUTTONS(68 window at 294,116) MOUSEBUTTONS(e8 window at 314,126)
+backdrop borderless nothing: flags 3900 zoom 0 borders 0,0,0,0
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop borderless drag bar: flags 3900 zoom 0 borders 0,0,0,0
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop borderless close: flags 3908 zoom 0 borders 0,9,0,0 close(0,0 20x11)
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop borderless depth: flags 3900 zoom 0 borders 0,0,0,0
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop borderless zoom: flags 3900 zoom 0 borders 0,0,0,0
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop borderless size: flags 3900 zoom 0 borders 0,0,0,0
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop borderless size, drag bar: flags 3900 zoom 0 borders 0,0,0,0
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop borderless all: flags 3908 zoom 0 borders 0,9,0,0 close(0,0 20x11)
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+ close  :
+ depth  : MOUSEBUTTONS(68 window at 290,5) MOUSEBUTTONS(e8 window at 310,15)
+ zoom  : MOUSEBUTTONS(68 window at 266,5) MOUSEBUTTONS(e8 window at 286,15)
+ size  : MOUSEBUTTONS(68 window at 294,116) MOUSEBUTTONS(e8 window at 314,126)
+backdrop borderless nothing, title: flags 3900 zoom 0 borders 0,9,0,0
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop borderless drag bar, title: flags 3900 zoom 0 borders 0,9,0,0
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop borderless close, title: flags 3908 zoom 0 borders 0,9,0,0 close(0,0 20x11)
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop borderless depth, title: flags 3900 zoom 0 borders 0,9,0,0
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop borderless zoom, title: flags 3900 zoom 0 borders 0,9,0,0
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop borderless size, title: flags 3900 zoom 0 borders 0,9,0,0
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop borderless size, drag bar, title: flags 3900 zoom 0 borders 0,9,0,0
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop borderless all, title: flags 3908 zoom 0 borders 0,9,0,0 close(0,0 20x11)
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+ close  :
+ depth  : MOUSEBUTTONS(68 window at 290,5) MOUSEBUTTONS(e8 window at 310,15)
+ zoom  : MOUSEBUTTONS(68 window at 266,5) MOUSEBUTTONS(e8 window at 286,15)
+ size  : MOUSEBUTTONS(68 window at 294,116) MOUSEBUTTONS(e8 window at 314,126)
+backdrop GimmeZeroZero nothing: flags 3500 zoom 0 borders 4,2,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop GimmeZeroZero drag bar: flags 3500 zoom 0 borders 4,2,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop GimmeZeroZero close: flags 3508 zoom 0 borders 4,11,4,2 close(0,0 20x11)
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop GimmeZeroZero depth: flags 3500 zoom 0 borders 4,2,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop GimmeZeroZero zoom: flags 3500 zoom 0 borders 4,2,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop GimmeZeroZero size: flags 3500 zoom 0 borders 4,2,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop GimmeZeroZero size, drag bar: flags 3500 zoom 0 borders 4,2,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop GimmeZeroZero all: flags 3508 zoom 0 borders 4,11,4,2 close(0,0 20x11)
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+ close  :
+ depth  : MOUSEBUTTONS(68 window at 290,5) MOUSEBUTTONS(e8 window at 310,15)
+ zoom  : MOUSEBUTTONS(68 window at 266,5) MOUSEBUTTONS(e8 window at 286,15)
+ size  : MOUSEBUTTONS(68 window at 294,116) MOUSEBUTTONS(e8 window at 314,126)
+backdrop GimmeZeroZero nothing, title: flags 3500 zoom 0 borders 4,11,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop GimmeZeroZero drag bar, title: flags 3500 zoom 0 borders 4,11,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop GimmeZeroZero close, title: flags 3508 zoom 0 borders 4,11,4,2 close(0,0 20x11)
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop GimmeZeroZero depth, title: flags 3500 zoom 0 borders 4,11,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop GimmeZeroZero zoom, title: flags 3500 zoom 0 borders 4,11,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop GimmeZeroZero size, title: flags 3500 zoom 0 borders 4,11,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop GimmeZeroZero size, drag bar, title: flags 3500 zoom 0 borders 4,11,4,2
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+backdrop GimmeZeroZero all, title: flags 3508 zoom 0 borders 4,11,4,2 close(0,0 20x11)
+ title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
+ close  :
+ depth  : MOUSEBUTTONS(68 window at 290,5) MOUSEBUTTONS(e8 window at 310,15)
+ zoom  : MOUSEBUTTONS(68 window at 266,5) MOUSEBUTTONS(e8 window at 286,15)
+ size  : MOUSEBUTTONS(68 window at 294,116) MOUSEBUTTONS(e8 window at 314,126)
+end

@@ -1,0 +1,97 @@
+drag bar, gadget first
+  in the bar 110,5  : GADGETDOWN(6 at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : GADGETDOWN(6 at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5 drags  :
+drag bar, gadget first, disabled
+  in the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5 drags  :
+drag bar, gadget last
+  in the bar 110,5 drags  :
+  below 110,15  : GADGETDOWN(6 at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5 drags  :
+drag bar, gadget last, disabled
+  in the bar 110,5 drags  :
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5 drags  :
+drag bar, gadget first, a requester
+  in the bar 110,5  :
+  below 110,15  :
+  beside 200,5 drags  :
+drag bar, gadget first, disabled, a requester
+  in the bar 110,5  :
+  below 110,15  :
+  beside 200,5 drags  :
+drag bar, gadget last, a requester
+  in the bar 110,5 drags  :
+  below 110,15  :
+  beside 200,5 drags  :
+drag bar, gadget last, disabled, a requester
+  in the bar 110,5 drags  :
+  below 110,15  :
+  beside 200,5 drags  :
+drag bar, gadget first, NOISYREQ
+  in the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5 drags  :
+drag bar, gadget first, disabled, NOISYREQ
+  in the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5 drags  :
+drag bar, gadget last, NOISYREQ
+  in the bar 110,5 drags  :
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5 drags  :
+drag bar, gadget last, disabled, NOISYREQ
+  in the bar 110,5 drags  :
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5 drags  :
+no drag bar, gadget first
+  in the bar 110,5  : GADGETDOWN(6 at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : GADGETDOWN(6 at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+no drag bar, gadget first, disabled
+  in the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+no drag bar, gadget last
+  in the bar 110,5  : GADGETDOWN(6 at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : GADGETDOWN(6 at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+no drag bar, gadget last, disabled
+  in the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+no drag bar, gadget first, a requester
+  in the bar 110,5  :
+  below 110,15  :
+  beside 200,5  :
+no drag bar, gadget first, disabled, a requester
+  in the bar 110,5  :
+  below 110,15  :
+  beside 200,5  :
+no drag bar, gadget last, a requester
+  in the bar 110,5  :
+  below 110,15  :
+  beside 200,5  :
+no drag bar, gadget last, disabled, a requester
+  in the bar 110,5  :
+  below 110,15  :
+  beside 200,5  :
+no drag bar, gadget first, NOISYREQ
+  in the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+no drag bar, gadget first, disabled, NOISYREQ
+  in the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+no drag bar, gadget last, NOISYREQ
+  in the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+no drag bar, gadget last, disabled, NOISYREQ
+  in the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  below 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  beside 200,5  : MOUSEBUTTONS(68 window at 200,5) MOUSEBUTTONS(e8 window at 220,15)
+end

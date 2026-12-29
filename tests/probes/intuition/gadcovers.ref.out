@@ -1,0 +1,133 @@
+enabled
+  over another 110,15  : GADGETDOWN(6 at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  over the bar 110,5  : GADGETDOWN(6 at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  over the depth gadget 290,5  : GADGETDOWN(6 at 290,5) MOUSEBUTTONS(e8 window at 310,15)
+  over the close gadget 8,5  : GADGETDOWN(6 at 8,5) GADGETUP(6 at 28,15)
+  asked 0
+disabled
+  over another 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  over the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  over the depth gadget 290,5  : MOUSEBUTTONS(68 window at 290,5) MOUSEBUTTONS(e8 window at 310,15)
+  over the close gadget 8,5  : MOUSEBUTTONS(68 window at 8,5) MOUSEBUTTONS(e8 window at 28,15)
+  asked 0
+object
+  over another 110,15  : GADGETDOWN(9 at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  over the bar 110,5  : GADGETDOWN(9 at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  over the depth gadget 290,5  : GADGETDOWN(9 at 290,5) MOUSEBUTTONS(e8 window at 310,15)
+  over the close gadget 8,5  : GADGETDOWN(9 at 8,5) MOUSEBUTTONS(e8 window at 28,15)
+  asked 4
+object that says no
+  over another 110,15  : GADGETDOWN(7 at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  over the bar 110,5 drags  :
+  over the depth gadget 290,5  :
+  over the close gadget 8,5  :
+  asked 4
+disabled object
+  over another 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  over the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  over the depth gadget 290,5  : MOUSEBUTTONS(68 window at 290,5) MOUSEBUTTONS(e8 window at 310,15)
+  over the close gadget 8,5  : MOUSEBUTTONS(68 window at 8,5) MOUSEBUTTONS(e8 window at 28,15)
+  asked 4
+disabled object that says no
+  over another 110,15  : GADGETDOWN(7 at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  over the bar 110,5 drags  :
+  over the depth gadget 290,5  :
+  over the close gadget 8,5  :
+  asked 4
+enabled, a requester
+  over another 110,15  :
+  over the bar 110,5  :
+  over the depth gadget 290,5  :
+  over the close gadget 8,5  :
+  asked 0
+disabled, a requester
+  over another 110,15  :
+  over the bar 110,5  :
+  over the depth gadget 290,5  :
+  over the close gadget 8,5  :
+  asked 0
+object, a requester
+  over another 110,15  :
+  over the bar 110,5  :
+  over the depth gadget 290,5  :
+  over the close gadget 8,5  :
+  asked 4
+object that says no, a requester
+  over another 110,15  :
+  over the bar 110,5 drags  :
+  over the depth gadget 290,5  :
+  over the close gadget 8,5  :
+  asked 4
+disabled object, a requester
+  over another 110,15  :
+  over the bar 110,5  :
+  over the depth gadget 290,5  :
+  over the close gadget 8,5  :
+  asked 4
+disabled object that says no, a requester
+  over another 110,15  :
+  over the bar 110,5 drags  :
+  over the depth gadget 290,5  :
+  over the close gadget 8,5  :
+  asked 4
+enabled, NOISYREQ
+  over another 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  over the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  over the depth gadget 290,5  : MOUSEBUTTONS(68 window at 290,5) MOUSEBUTTONS(e8 window at 310,15)
+  over the close gadget 8,5  : MOUSEBUTTONS(68 window at 8,5) MOUSEBUTTONS(e8 window at 28,15)
+  asked 0
+disabled, NOISYREQ
+  over another 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  over the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  over the depth gadget 290,5  : MOUSEBUTTONS(68 window at 290,5) MOUSEBUTTONS(e8 window at 310,15)
+  over the close gadget 8,5  : MOUSEBUTTONS(68 window at 8,5) MOUSEBUTTONS(e8 window at 28,15)
+  asked 0
+object, NOISYREQ
+  over another 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  over the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  over the depth gadget 290,5  : MOUSEBUTTONS(68 window at 290,5) MOUSEBUTTONS(e8 window at 310,15)
+  over the close gadget 8,5  : MOUSEBUTTONS(68 window at 8,5) MOUSEBUTTONS(e8 window at 28,15)
+  asked 4
+object that says no, NOISYREQ
+  over another 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  over the bar 110,5 drags  :
+  over the depth gadget 290,5  :
+  over the close gadget 8,5  : MOUSEBUTTONS(68 window at 8,5) MOUSEBUTTONS(e8 window at 28,15)
+  asked 4
+disabled object, NOISYREQ
+  over another 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  over the bar 110,5  : MOUSEBUTTONS(68 window at 110,5) MOUSEBUTTONS(e8 window at 130,15)
+  over the depth gadget 290,5  : MOUSEBUTTONS(68 window at 290,5) MOUSEBUTTONS(e8 window at 310,15)
+  over the close gadget 8,5  : MOUSEBUTTONS(68 window at 8,5) MOUSEBUTTONS(e8 window at 28,15)
+  asked 4
+disabled object that says no, NOISYREQ
+  over another 110,15  : MOUSEBUTTONS(68 window at 110,15) MOUSEBUTTONS(e8 window at 130,25)
+  over the bar 110,5 drags  :
+  over the depth gadget 290,5  :
+  over the close gadget 8,5  : MOUSEBUTTONS(68 window at 8,5) MOUSEBUTTONS(e8 window at 28,15)
+  asked 4
+rows
+  row 200,0 drags  :
+  row 200,1 drags  :
+  row 200,7 drags  :
+  row 200,8 drags  :
+  row 200,9 drags  :
+  row 200,10  : MOUSEBUTTONS(68 window at 200,10) MOUSEBUTTONS(e8 window at 220,20)
+  row 200,11  : MOUSEBUTTONS(68 window at 200,11) MOUSEBUTTONS(e8 window at 220,21)
+  row 200,12  : MOUSEBUTTONS(68 window at 200,12) MOUSEBUTTONS(e8 window at 220,22)
+  close, its last row 8,10  :
+rows, borderless
+  row 200,0 drags  :
+  row 200,1 drags  :
+  row 200,7 drags  :
+  row 200,8  : MOUSEBUTTONS(68 window at 200,8) MOUSEBUTTONS(e8 window at 220,18)
+  row 200,9  : MOUSEBUTTONS(68 window at 200,9) MOUSEBUTTONS(e8 window at 220,19)
+  row 200,10  : MOUSEBUTTONS(68 window at 200,10) MOUSEBUTTONS(e8 window at 220,20)
+  row 200,11  : MOUSEBUTTONS(68 window at 200,11) MOUSEBUTTONS(e8 window at 220,21)
+  row 200,12  : MOUSEBUTTONS(68 window at 200,12) MOUSEBUTTONS(e8 window at 220,22)
+  close, its last row 8,10  :
+in a requester, enabled
+  over another 45,55  : GADGETDOWN(6 at 45,55)
+in a requester, disabled
+  over another 45,55  :
+end

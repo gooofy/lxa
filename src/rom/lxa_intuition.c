@@ -1870,7 +1870,6 @@ static void _gather_window_layers(struct Window *window);
 #define LXA_GADGETS_TOP     2       /* in the title bar: a new title */
 static struct Window * _find_window_at_pos(struct Screen *screen, WORD x, WORD y);
 static struct Gadget * _find_gadget_at_pos(struct Window *window, WORD relX, WORD relY, struct Requester **req);
-static BOOL _on_blocked_close(struct Window *window, WORD relX, WORD relY);
 static BOOL _point_in_gadget(struct Window *window, struct Requester *req, struct Gadget *gad, WORD relX, WORD relY);
 static struct Menu * _find_menu_at_x(struct Window *window, WORD screenX);
 static struct MenuItem * _find_item_at_pos(struct Menu *menu, WORD x, WORD y);
@@ -6077,6 +6076,14 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                 if (!_click_goes_on(window, req, gad))
                     return;
             }
+            if (_is_sys_gadget(gad) && (gad->GadgetType & GTYP_SYSTYPEMASK) == GTYP_WDRAGGING)
+            {
+                gad = NULL;
+                gadgetUsed = TRUE;
+                g_dragging_window = TRUE;
+                g_drag_window = window;
+                _frame_init(window, mouseX, mouseY);
+            }
             if (gad)
                 gadgetUsed = TRUE;
             if (gad && _cg_goactive(window, req, gad, &input_event, mouseX, mouseY))
@@ -6207,20 +6214,6 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                     g_held_gadget = NULL;
                     if (ends)
                         _end_request(req, window);
-                }
-            }
-            else
-            {
-                if ((window->Flags & WFLG_DRAGBAR) &&
-                    relY >= 0 && relY < window->BorderTop &&
-                    relX >= 0 && relX < window->Width && !_on_blocked_close(window, relX, relY))
-                {
-                    DPRINTF(LOG_DEBUG, "_intuition: Starting window drag: window=0x%08lx at (%d,%d)\n",
-                            (ULONG)window, window->LeftEdge, window->TopEdge);
-                    gadgetUsed = TRUE;
-                    g_dragging_window = TRUE;
-                    g_drag_window = window;
-                    _frame_init(window, mouseX, mouseY);
                 }
             }
         }
@@ -8254,7 +8247,6 @@ static void _clear_resized_window_exposed_areas(struct Window *window,
 static struct Gadget *_find_gadget_at_pos_in_list(struct Window *window,
                                                   struct Requester *req,
                                                   struct Gadget *first_gadget,
-                                                  BOOL sys_only,
                                                   WORD relX,
                                                   WORD relY)
 {
@@ -8263,25 +8255,12 @@ static struct Gadget *_find_gadget_at_pos_in_list(struct Window *window,
 
     for (gad = first_gadget; gad; gad = gad->NextGadget)
     {
-        if ((gad->Flags & GFLG_DISABLED) ||
-            (sys_only && (!_is_sys_gadget(gad) || (gad->GadgetType & GTYP_SYSTYPEMASK) == GTYP_CLOSE)))
-            continue;
-
         /* screen title bar gadgets are handled by the screen code */
         if ((gad->GadgetType & (GTYP_SYSGADGET | GTYP_SCRGADGET)) == (GTYP_SYSGADGET | GTYP_SCRGADGET))
             continue;
 
         _gadget_hit_box(window, req, gad, &gx0, &gy0, &width, &height);
 
-        /* the drag bar is handled by the window drag code; what comes after it in the
-         * list is not reached (AmigaOS 3.1, probes intuition/bargadget, reqclose) */
-        if (_is_sys_gadget(gad) && (gad->GadgetType & GTYP_SYSTYPEMASK) == GTYP_WDRAGGING)
-        {
-            if (relX >= gx0 && relX < gx0 + width && relY >= gy0 && relY < gy0 + height)
-                return NULL;
-            continue;
-        }
-        
         DPRINTF(LOG_DEBUG, "_intuition: _find_gadget_at_pos() checking gad=0x%08lx type=0x%04x bounds=(%d,%d)-(%d,%d) point=(%d,%d)\n",
                 (ULONG)gad, gad->GadgetType,
                 (int)gx0, (int)gy0, (int)(gx0 + width), (int)(gy0 + height),
@@ -8309,21 +8288,27 @@ static NOINLINE BOOL _in_requester(struct Window *window, struct Requester *req,
     return l && x >= l->bounds.MinX && x <= l->bounds.MaxX && y >= l->bounds.MinY && y <= l->bounds.MaxY;
 }
 
-/* under a requester the close gadget does nothing, and it is not the drag bar either
- * (AmigaOS 3.1, probe intuition/reqclose) */
-static NOINLINE BOOL _on_blocked_close(struct Window *window, WORD relX, WORD relY)
-{
-    struct Gadget *gad = NULL;
-
-    if (window->FirstRequest)
-        gad = _find_gadget_at_pos_in_list(window, NULL, window->FirstGadget, FALSE, relX, relY);
-    return _is_sys_gadget(gad) && (gad->GadgetType & GTYP_SYSTYPEMASK) == GTYP_CLOSE;
-}
-
-/* under a requester only its own gadgets are hit, of several only those of the one in
- * front, and beside it the window's system gadgets, but for the close gadget (AmigaOS
- * 3.1, probes intuition/reqplace, reqclose, reqendsys); in: the requester that the
- * gadget is in, or NULL */
+/*
+ * Whose is a press of the select button?  (AmigaOS 3.1, probes intuition/gadcovers,
+ * barpress, barpressback, bargadget, reqplace, reqclose)
+ *
+ * One gadget decides: the first of the list whose box the pointer is in and that does not
+ * deny it (GM_HITTEST).  What comes behind it in the list is not reached, whatever that
+ * first one does with the press:
+ *  - a disabled one: nothing, the press is the window's (IDCMP_MOUSEBUTTONS);
+ *  - the drag bar, which is the last of the system gadgets: the window is dragged.  So a
+ *    program's gadget in the title bar works before the bar (AddGList() at 0) and not
+ *    behind it (WA_Gadgets, AddGList() at the end); below the bar both do;
+ *  - any other one is pressed.
+ * On a requester the list is that of the newest one, and older ones have nothing to press.
+ * Beside it the window's list decides in the same way, but only depth, zoom, sizing gadget
+ * and drag bar do something: the close gadget and the program's gadgets are like disabled
+ * ones, and MOUSEBUTTONS come with NOISYREQ only (_post_idcmp_message()).
+ * A backdrop window has no drag bar (_window_effective_flags()), so nothing hides its
+ * program's gadgets.
+ *
+ * Returns that gadget, also the drag bar, or NULL; in: the requester it is in, or NULL.
+ */
 static struct Gadget * _find_gadget_at_pos(struct Window *window, WORD relX, WORD relY, struct Requester **in)
 {
     struct Requester *req;
@@ -8342,12 +8327,17 @@ static struct Gadget * _find_gadget_at_pos(struct Window *window, WORD relX, WOR
     Permit();
     req = *in;
     if (covered)
-        return req ? _find_gadget_at_pos_in_list(window, req, req->ReqGadget, FALSE, relX, relY) : NULL;
-
-    gad = _find_gadget_at_pos_in_list(window, NULL, window->FirstGadget, window->FirstRequest != NULL, relX, relY);
-    if (!gad && window->WScreen->FirstGadget != window->FirstGadget)
-        gad = _find_gadget_at_pos_in_list(window, NULL, window->WScreen->FirstGadget, FALSE, relX, relY);
-    return gad;
+        gad = req ? _find_gadget_at_pos_in_list(window, req, req->ReqGadget, relX, relY) : NULL;
+    else
+    {
+        gad = _find_gadget_at_pos_in_list(window, NULL, window->FirstGadget, relX, relY);
+        if (gad && window->FirstRequest &&
+            (!_is_sys_gadget(gad) || (gad->GadgetType & GTYP_SYSTYPEMASK) == GTYP_CLOSE))
+            return NULL;
+        if (!gad && window->WScreen->FirstGadget != window->FirstGadget)
+            gad = _find_gadget_at_pos_in_list(window, NULL, window->WScreen->FirstGadget, relX, relY);
+    }
+    return gad && !(gad->Flags & GFLG_DISABLED) ? gad : NULL;
 }
 
 /*
@@ -12779,9 +12769,13 @@ static BOOL _window_has_title_bar(ULONG flags, const UBYTE *title)
            (flags & (WFLG_DRAGBAR | WFLG_CLOSEGADGET | WFLG_DEPTHGADGET | WFLG_HASZOOM)) != 0;
 }
 
-/* AmigaOS 3.1: a sizeable window with a depth gadget always gets a zoom gadget */
+/* AmigaOS 3.1: a sizeable window with a depth gadget always gets a zoom gadget; a
+ * backdrop window has no system gadgets but the close gadget, whatever was asked for,
+ * and no title bar for them (probes intuition/barwindow, barbackdrop) */
 static ULONG _window_effective_flags(ULONG flags)
 {
+    if (flags & WFLG_BACKDROP)
+        flags &= ~(WFLG_DRAGBAR | WFLG_DEPTHGADGET | WFLG_SIZEGADGET | WFLG_HASZOOM);
     if ((flags & WFLG_SIZEGADGET) && (flags & WFLG_DEPTHGADGET))
         flags |= WFLG_HASZOOM;
     return flags;
@@ -12904,7 +12898,7 @@ static void _create_window_sys_gadgets(struct Window *window)
     WORD n = 0, i;
     UWORD size = _screen_sysi_size(window->WScreen);
     UWORD dw = 24, zw = 24, sw = 18, sh = 10, cw = 20, h, gh;
-    WORD right_left = 0;
+    WORD right_left;
     BOOL borderless = (window->Flags & WFLG_BORDERLESS) != 0;
 
     lxa_sysi_dims(DEPTHIMAGE, size, &dw, NULL);
@@ -12929,15 +12923,16 @@ static void _create_window_sys_gadgets(struct Window *window)
 
     if (window->Flags & WFLG_DEPTHGADGET)
     {
-        right_left = -(WORD)(dw - 2);
-        list[n] = _create_sys_gadget(window, GTYP_WDEPTH, right_left, 0, dw, gh,
+        list[n] = _create_sys_gadget(window, GTYP_WDEPTH, -(WORD)(dw - 2), 0, dw, gh,
                                      GFLG_EXTENDED | GFLG_RELRIGHT | GFLG_GADGIMAGE,
                                      GACT_BORDERSNIFF | GACT_RELVERIFY, DEPTHIMAGE);
         if (list[n]) n++;
     }
     if (window->Flags & WFLG_HASZOOM)
     {
-        right_left = right_left ? right_left - (WORD)(zw - 1) : -(WORD)(zw - 2);
+        /* beside the depth gadget's place, also without one (AmigaOS 3.1, probe
+         * intuition/barwindow) */
+        right_left = -(WORD)(dw - 2) - (WORD)(zw - 1);
         list[n] = _create_sys_gadget(window, GTYP_WZOOM, right_left, 0, zw, gh,
                                      GFLG_EXTENDED | GFLG_RELRIGHT | GFLG_GADGIMAGE,
                                      GACT_BORDERSNIFF | GACT_RELVERIFY, ZOOMIMAGE);
@@ -13250,7 +13245,7 @@ static void _render_window_frame_ex(struct Window *window, UBYTE what)
         /* border fill */
         SetAPen(rp, fill);
         if (bt > 2)
-            RectFill(rp, title_left, 1, title_right, bt - 2);
+            RectFill(rp, title_left, 1, W - 2, bt - 2);     /* (a place without a gadget, too) */
         if (bl > 2)
             RectFill(rp, 1, 1, bl - 2, H - 2);
         if (br > 2)
