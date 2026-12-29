@@ -185,9 +185,13 @@ static inline uint8_t mread8(uint32_t address)
                 result = (reg & 1) ? (v & 0xFF) : ((v >> 8) & 0xFF);
                 break;
             }
-            case CUSTOM_REG_JOY0DAT:  /* Joystick 0 - no movement */
-                result = 0;
+            case CUSTOM_REG_JOY0DAT:  /* the mouse (lxa_custom.c) */
+            case CUSTOM_REG_POTINP:
+            {
+                uint16_t v = mouse_read((uint16_t)(reg & ~1));
+                result = (reg & 1) ? (v & 0xFF) : ((v >> 8) & 0xFF);
                 break;
+            }
             case CUSTOM_REG_JOY1DAT:  /* Joystick 1 - no movement */
                 result = 0;
                 break;
@@ -197,9 +201,6 @@ static inline uint8_t mread8(uint32_t address)
                 break;
             case CUSTOM_REG_DENISEID: /* Denise ID - return 0xFC for ECS Denise */
                 result = (reg & 1) ? 0xFC : 0x00;
-                break;
-            case CUSTOM_REG_POTINP:   /* Pot port read - return 0xFF (no pots) */
-                result = 0xFF;
                 break;
             case CUSTOM_REG_SERDATR:  /* Serial port data and status read */
                 /* Bit 13 (TBE) = Transmit Buffer Empty - always set (ready to transmit)

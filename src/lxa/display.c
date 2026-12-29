@@ -38,6 +38,8 @@
 #include "lxa_memmap.h"
 
 extern void ciaa_key(int rawkey);       /* lxa_custom.c */
+extern void mouse_button(int button, bool down);
+extern void mouse_moved(int dx, int dy);
 
 #include <stdlib.h>
 #include <string.h>
@@ -181,6 +183,7 @@ static int button_qualifier(int buttons)
            (buttons & 4 ? IEQUALIFIER_MIDBUTTON : 0);
 }
 static int g_delivered_qualifier;
+static int g_delivered_x, g_delivered_y;
 
 static void reset_input_state(void)
 {
@@ -194,6 +197,7 @@ static void reset_input_state(void)
     g_mouse_used = false;
     g_quit_requested = false;
     g_delivered_qualifier = 0;
+    g_delivered_x = g_delivered_y = 0;
 #if HAS_SDL2
     memset(g_key_down, 0, sizeof(g_key_down));
     g_caps_on = false;
@@ -1981,6 +1985,18 @@ int display_get_delivered_qualifier(void)
     return g_delivered_qualifier;
 }
 
+/* programs may read the mouse from the hardware, too */
+static void deliver_to_hardware(const display_event_t *event)
+{
+    if (event->type != DISPLAY_EVENT_MOUSEBUTTON && event->type != DISPLAY_EVENT_MOUSEMOVE)
+        return;
+    mouse_moved(event->mouse_x - g_delivered_x, event->mouse_y - g_delivered_y);
+    g_delivered_x = event->mouse_x;
+    g_delivered_y = event->mouse_y;
+    if (event->type == DISPLAY_EVENT_MOUSEBUTTON && event->button_code)
+        mouse_button((event->button_code & ~IECODE_UP_PREFIX) - IECODE_LBUTTON, event->button_down);
+}
+
 /* Phase 251: is an event waiting?  (the VBlank interrupt wakes the
  * input.device task only then) */
 bool display_event_pending(void)
@@ -2006,6 +2022,7 @@ bool display_get_event(display_event_t *event)
             g_event_queue[g_event_queue_tail].button_code,
             g_event_queue_head, g_event_queue_tail);
     g_delivered_qualifier = g_event_queue[g_event_queue_tail].qualifier;
+    deliver_to_hardware(&g_event_queue[g_event_queue_tail]);
     g_event_queue_tail = (g_event_queue_tail + 1) % EVENT_QUEUE_SIZE;
     return true;
 }
@@ -2257,6 +2274,32 @@ static void sdl_key_event(const SDL_KeyboardEvent *key)
 }
 #endif
 
+#if HAS_SDL2
+/* A mouse button went up while another program had the mouse, and SDL did not
+ * hear of it: Intuition gets the release now.  Called when the pointer or the
+ * keyboard comes back, which is rare: SDL asks the X server for this. */
+static void release_lost_buttons(void)
+{
+    Uint32 held = g_last_buttons ? SDL_GetGlobalMouseState(NULL, NULL) : 0;
+    static const Uint32 masks[] = { SDL_BUTTON_LMASK, SDL_BUTTON_RMASK, SDL_BUTTON_MMASK };
+
+    for (int bit = 0; bit < 3; bit++) {
+        display_event_t ev = {0};
+
+        if (!(g_last_buttons & 1 << bit) || (held & masks[bit]))
+            continue;
+        g_last_buttons &= ~(1 << bit);
+        ev.type = DISPLAY_EVENT_MOUSEBUTTON;
+        ev.window = g_active_display;
+        ev.button_code = (IECODE_LBUTTON + bit) | IECODE_UP_PREFIX;
+        ev.qualifier = input_qualifier();
+        ev.mouse_x = g_mouse_x;
+        ev.mouse_y = g_mouse_y;
+        queue_event(&ev);
+    }
+}
+#endif
+
 /*
  * Process SDL events.
  * Returns true if quit was requested, by an event of this call or an earlier
@@ -2301,6 +2344,8 @@ bool display_poll_events(void)
                 if (clip_enabled())
                     hostclip_window(event.window.windowID);
                 g_view.redraw = true;       /* uncovered, for one */
+                if (event.window.event == SDL_WINDOWEVENT_ENTER || event.window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
+                    release_lost_buttons();
                 if (event.window.event == SDL_WINDOWEVENT_CLOSE)
                 {
                     /* the close button: IDCMP_CLOSEWINDOW for the Amiga window
@@ -2357,6 +2402,8 @@ bool display_poll_events(void)
                     case SDL_BUTTON_MIDDLE: bit = 2; break;
                     default:                continue;   /* no such button on the Amiga */
                 }
+                if (event.type == SDL_MOUSEBUTTONUP && !(g_last_buttons & 1 << bit))
+                    continue;           /* release_lost_buttons() was faster */
                 g_mouse_used = true;
                 disp_event.type = DISPLAY_EVENT_MOUSEBUTTON;
                 disp_event.button_down = (event.type == SDL_MOUSEBUTTONDOWN);

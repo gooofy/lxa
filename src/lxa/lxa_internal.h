@@ -382,6 +382,10 @@ uint16_t custom_read_beam(uint16_t reg);
 void    ciaa_reset(void);
 void    ciaa_key(int rawkey);
 uint8_t ciaa_read_sdr(void);
+void     mouse_button(int button, bool down);   /* 0 left, 1 right, 2 middle */
+void     mouse_moved(int dx, int dy);
+bool     mouse_held(int button);
+uint16_t mouse_read(uint16_t reg);              /* JOY0DAT, POTINP */
 void    ciaa_write_sdr(uint8_t value);
 
 /* From lxa.c (debugger) */

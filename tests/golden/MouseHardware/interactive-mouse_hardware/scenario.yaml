@@ -1,0 +1,16 @@
+# The mouse buttons as programs read them from the hardware, beside the
+# messages that Intuition sends for them.  stdout must match on both systems.
+name: interactive-mouse_hardware
+app:
+  sample: Tests/Devices/MouseHardware
+steps:
+  - launch
+  - wait_output: "Ready"
+  - click: {anchor: inside, xy: [60, 30], hold: 10}
+  - frames: 5
+  - click: {anchor: inside, xy: [80, 40], hold: 10, button: R}
+  - frames: 5
+  - type: "q"
+  - wait_output: "message"
+  - frames: 10
+  - snapshot: {name: end, screen: false}

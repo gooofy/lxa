@@ -71,6 +71,17 @@ void PushMotion(int x, int y)
     ASSERT_EQ(SDL_PushEvent(&e), 1);
 }
 
+/* the pointer or the keyboard comes back to a host window */
+void PushWindowEvent(Uint8 what)
+{
+    SDL_Event e;
+
+    SDL_zero(e);
+    e.type = SDL_WINDOWEVENT;
+    e.window.event = what;
+    ASSERT_EQ(SDL_PushEvent(&e), 1);
+}
+
 /* the close button of a host window that is not the last one */
 void PushClose(Uint32 window)
 {
@@ -749,6 +760,78 @@ TEST_F(HostInputTest, KeysInTheHardwareRegister)
     PushKey(SDL_SCANCODE_ESCAPE, false);
     ASSERT_TRUE(WaitForOutput("DONE")) << GetOutput();
     EXPECT_NE(GetOutput().find("READY 2\nseen: 75 74\nlater: 74\n"), std::string::npos) << GetOutput();
+}
+
+/* the mouse's bits in $BFE001 and $DFF016, as one number: 1 left, 2 right, 4 middle */
+int HeldInHardware()
+{
+    int pot = lxa_peek16(0xdff016);
+
+    return (lxa_peek8(0xbfe001) & 0x40 ? 0 : 1) | (pot & 0x400 ? 0 : 2) | (pot & 0x100 ? 0 : 4);
+}
+
+/* the registers follow the events as they are delivered; 3.1's values for a
+ * program are in the golden MouseHardware/interactive-mouse_hardware */
+TEST_F(HostInputTest, MouseInTheHardwareRegisters)
+{
+    static const struct { int button, held; } buttons[] = {{SDL_BUTTON_LEFT, 1}, {SDL_BUTTON_RIGHT, 2}, {SDL_BUTTON_MIDDLE, 4}};
+
+    ASSERT_EQ(lxa_load_program("SYS:Tests/Devices/MouseHardware", ""), 0);
+    ASSERT_TRUE(WaitForOutput("Ready")) << GetOutput();
+    EXPECT_EQ(HeldInHardware(), 0);
+    for (auto b : buttons) {
+        PushButton(b.button, true, 100, 80);
+        display_poll_events();
+        EXPECT_EQ(HeldInHardware(), 0) << "input.device does not have the event yet";
+        RunFrames(5);
+        EXPECT_EQ(HeldInHardware(), b.held);
+        PushButton(b.button, false, 5000, 5000);        /* outside of the window */
+        RunFrames(2);
+        EXPECT_EQ(HeldInHardware(), 0);
+    }
+    /* a tap: down and up at once; the program polls once a frame */
+    PushButton(SDL_BUTTON_LEFT, true, 100, 80);
+    PushButton(SDL_BUTTON_LEFT, false, 100, 80);
+    RunFrames(4);
+    EXPECT_EQ(HeldInHardware(), 0);
+    PushClose(HostWindow("Mouse Hardware"));
+    ASSERT_TRUE(WaitForOutput("message")) << GetOutput();
+    RunFrames(10);
+    EXPECT_NE(GetOutput().find("hardware: left 1 right 0 middle 0\nhardware: left 0 right 0 middle 0\n"
+                               "hardware: left 0 right 1 middle 0\nhardware: left 0 right 0 middle 0\n"
+                               "hardware: left 0 right 0 middle 1\nhardware: left 0 right 0 middle 0\n"
+                               "hardware: left 1 right 0 middle 0\nhardware: left 0 right 0 middle 0\nmessage"),
+              std::string::npos) << GetOutput();
+}
+
+TEST_F(HostInputTest, MouseCountersInTheHardware)
+{
+    int before, after;
+
+    PushMotion(20, 20);
+    Queued();
+    before = lxa_peek16(0xdff00a);
+    PushMotion(27, 17);
+    Queued();
+    after = lxa_peek16(0xdff00a);
+    EXPECT_EQ((after - before) & 0xff, 7);
+    EXPECT_EQ(((after >> 8) - (before >> 8)) & 0xff, 0xfd);
+}
+
+/* another program got the release while it had the focus */
+TEST_F(HostInputTest, ButtonReleasedElsewhere)
+{
+    PushMotion(20, 20);
+    PushButton(SDL_BUTTON_LEFT, true, 20, 20);
+    Queued();
+    PushWindowEvent(SDL_WINDOWEVENT_FOCUS_LOST);
+    EXPECT_EQ(Queued(), "") << "it is still held";
+    EXPECT_EQ(HeldInHardware(), 1);
+    PushWindowEvent(SDL_WINDOWEVENT_FOCUS_GAINED);
+    EXPECT_EQ(Queued(), Line("button", 0xE8, kRelative));
+    PushWindowEvent(SDL_WINDOWEVENT_ENTER);
+    PushButton(SDL_BUTTON_LEFT, false, 20, 20);
+    EXPECT_EQ(Queued(), "") << "one release only";
 }
 
 TEST_F(HostInputTest, TypedLineReachesTheProgram)

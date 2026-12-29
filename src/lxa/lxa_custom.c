@@ -58,6 +58,50 @@ uint16_t custom_read_beam(uint16_t reg)
 }
 
 /*
+ * The mouse in port 0 as programs read it from the hardware: a bit is 0 while
+ * the button is held, bit 6 of CIA-A's port A for the left one, bits 10 and 8
+ * of POTINP for the right and the middle one; JOY0DAT counts its moves, y in
+ * the high byte (scenario interactive/mouse_hardware).  display.c calls these
+ * when it hands the event to input.device, so both say the same.  Only a click
+ * that is shorter than a frame, as a touchpad's, is held here for a frame, or a
+ * program that polls would never see it.
+ */
+#define BUTTON_STAYS_US  20000u
+
+static struct {
+    bool     down[3];           /* left, right, middle */
+    uint64_t pressed_at[3];
+    uint8_t  x, y;
+} g_mouse;
+
+void mouse_button(int button, bool down)
+{
+    if (down)
+        g_mouse.pressed_at[button] = vclock_now_us();
+    g_mouse.down[button] = down;
+}
+
+void mouse_moved(int dx, int dy)
+{
+    g_mouse.x += (uint8_t)dx;
+    g_mouse.y += (uint8_t)dy;
+}
+
+bool mouse_held(int button)
+{
+    /* (unsigned: a host clock that was set back does not hold it for long) */
+    return g_mouse.down[button] ||
+           (g_mouse.pressed_at[button] && vclock_now_us() - g_mouse.pressed_at[button] < BUTTON_STAYS_US);
+}
+
+uint16_t mouse_read(uint16_t reg)
+{
+    if (reg == CUSTOM_REG_JOY0DAT)
+        return (uint16_t)((g_mouse.y << 8) | g_mouse.x);
+    return (uint16_t)(0xffffu & ~(mouse_held(1) ? 0x0400u : 0u) & ~(mouse_held(2) ? 0x0100u : 0u));
+}
+
+/*
  * CIA-A's serial data register, 0xBFEC01 (Phase 281).  The keyboard sends
  * each key going down or up as one byte, inverted and rotated left by one;
  * the register keeps it until the next one, whatever keyboard.device or a
@@ -83,6 +127,7 @@ void ciaa_reset(void)
 {
     memset(&g_keyboard, 0, sizeof(g_keyboard));
     g_keyboard.sdr = 0x02;
+    memset(&g_mouse, 0, sizeof(g_mouse));
 }
 
 static void keyboard_next(void)

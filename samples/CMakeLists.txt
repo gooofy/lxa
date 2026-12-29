@@ -319,6 +319,7 @@ set(TESTS_LIST
     "../tests/devices/playsound|main|Tests/Devices/PlaySound"
     "../tests/devices/input|main|Tests/Devices/Input"
     "../tests/devices/input_swallow|main|Tests/Devices/InputSwallow"
+    "../tests/devices/mouse_hardware|main|Tests/Devices/MouseHardware"
     "../tests/devices/keyreg|main|Tests/Devices/KeyReg"
     "../tests/commodities/exchange_gate|main|Tests/Commodities/ExchangeGate"
     "../tests/devices/keyboard|main|Tests/Devices/Keyboard"

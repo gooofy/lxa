@@ -1,0 +1,10 @@
+held at the start: 0
+Ready
+hardware: left 1 right 0 middle 0
+hardware: left 0 right 0 middle 0
+hardware: left 0 right 1 middle 0
+hardware: left 0 right 0 middle 0
+message: code 0x68 at 64,41
+message: code 0xE8 at 64,41
+message: code 0x69 at 84,51
+message: code 0xE9 at 84,51

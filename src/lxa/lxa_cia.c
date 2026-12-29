@@ -300,6 +300,7 @@ int cpu_irq_ack(int level)
 
 #define PRA_OUTPUTS     0x03u
 #define PRA_LED         0x02u           /* 0: bright, the filter is on */
+#define PRA_FIR0        0x40u           /* 0: the mouse's left button is held */
 #define IS_PRA(address) (((address) & 0x1f01) == 0x0001)
 
 /* the CIA and register at an address: CIA-A on odd addresses with A12 low,
@@ -322,7 +323,7 @@ bool cia_read(uint32_t address, uint8_t *value)
     cia_t *c = decode(address, &reg);
 
     if (IS_PRA(address)) {
-        *value = (uint8_t)~PRA_OUTPUTS | s_pra;
+        *value = ((uint8_t)~PRA_OUTPUTS & ~(mouse_held(0) ? PRA_FIR0 : 0u)) | s_pra;
         return true;
     }
     if (!c)
