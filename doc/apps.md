@@ -99,11 +99,11 @@ File manager with its own desktop.
 
 Modula-2 compiler with its own editor.
 
-![An example of a window with lines, compiled from M2Amiga's editor, then linked and run](apps/M2Amiga4.4.png)
+![M2Amiga's editor on its own screen with an example in Modula-2 that it has just compiled: no mistake was found](apps/M2Amiga4.4.png)
 
 - **Rating**: Platinum
 - **What was tested**: Workflow. An example was edited, compiled, linked and run from the editor. A compiler error was found with the editor's keys, three modules were built with m2make, and M2Debug showed where a program had crashed. Pictures, texts and compiled programs are the same as on AmigaOS 3.1, also when M2Amiga's own m2make was built from its sources.
-- **Known faults**: None were found. Not tried: `m2project`, `M2LibLink`, and the tools that show object and symbol files. The debugger looks at a program after it has crashed; it has no single steps, on AmigaOS 3.1 neither.
+- **Known faults**: M2Debug misses a very short click (under about 0.07 seconds) into one of its windows that is not active: the window becomes active, and the click has to be made again. Not tried: the compiler's options, large programs in M2Debug, a screen of the graphics card, `m2cache`, `LoadRes`, `m2project`, `M2LibLink`, and the tools that show object and symbol files. The debugger looks at a program after it has crashed; it has no single steps, on AmigaOS 3.1 neither.
 - **Version**: 4.4
 - **Licence**: MIT (README in the program's directory)
 - **Get it**: <https://m2amiga.claudio.ch/>

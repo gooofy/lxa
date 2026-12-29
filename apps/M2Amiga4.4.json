@@ -47,8 +47,8 @@
   "gallery": {
     "get": "https://m2amiga.claudio.ch/",
     "tested": "An example was edited, compiled, linked and run from the editor. A compiler error was found with the editor's keys, three modules were built with m2make, and M2Debug showed where a program had crashed. Pictures, texts and compiled programs are the same as on AmigaOS 3.1, also when M2Amiga's own m2make was built from its sources.",
-    "picture": "An example of a window with lines, compiled from M2Amiga's editor, then linked and run",
+    "picture": "M2Amiga's editor on its own screen with an example in Modula-2 that it has just compiled: no mistake was found",
     "install": "The archive is `binaries-4.4.zip`. Its directory `M2Amiga-4.4` becomes `M2Amiga4.4`. The editor and its messages are in German. Ctrl-\\ compiles the text; Ctrl-X and then ! run a command, such as `m2l Rosette`, which links it.",
-    "faults": "None were found. Not tried: `m2project`, `M2LibLink`, and the tools that show object and symbol files. The debugger looks at a program after it has crashed; it has no single steps, on AmigaOS 3.1 neither."
+    "faults": "M2Debug misses a very short click (under about 0.07 seconds) into one of its windows that is not active: the window becomes active, and the click has to be made again. Not tried: the compiler's options, large programs in M2Debug, a screen of the graphics card, `m2cache`, `LoadRes`, `m2project`, `M2LibLink`, and the tools that show object and symbol files. The debugger looks at a program after it has crashed; it has no single steps, on AmigaOS 3.1 neither."
   }
 }
