@@ -1,0 +1,164 @@
+-- from "12"  pos=2  is=12
+  a: "12"  pos=2  is=12
+  3: "123"  pos=3  is=123
+   : "123"  pos=3  is=123
+  .: "123"  pos=3  is=123
+  ,: "123"  pos=3  is=123
+  $: "123"  pos=3  is=123
+  x: "123"  pos=3  is=123
+  y: "123"  pos=3  is=123
+  z: "123"  pos=3  is=123
+  }: "123"  pos=3  is=123
+-- from ""  pos=0  is=0
+  -: "-"  pos=1  is=0
+  5: "-5"  pos=2  is=-5
+  -: "-5"  pos=2  is=-5
+  <: "-"  pos=1  is=0
+  <: ""  pos=0  is=0
+  <: ""  pos=0  is=0
+-- from ""  pos=0  is=0
+  +: "+"  pos=1  is=0
+  7: "+7"  pos=2  is=7
+-- from ""  pos=0  is=0
+   : ""  pos=0  is=0
+  8: "8"  pos=1  is=8
+   : "8"  pos=1  is=8
+  9: "89"  pos=2  is=89
+-- from "12"  pos=2  is=12
+  {: "12"  pos=0  is=12
+  -: "-12"  pos=1  is=-12
+  {: "-12"  pos=0  is=-12
+  -: "-12"  pos=0  is=-12
+  {: "-12"  pos=0  is=-12
+  +: "-12"  pos=0  is=-12
+  {: "-12"  pos=0  is=-12
+  a: "-12"  pos=0  is=-12
+  {: "-12"  pos=0  is=-12
+   : "-12"  pos=0  is=-12
+-- from "21474836"  pos=8  is=21474836
+  4: "214748364"  pos=9  is=214748364
+  7: "2147483647"  pos=10  is=2147483647
+  4: "2147483647"  pos=10  is=2147483647
+  8: "2147483647"  pos=10  is=2147483647
+  9: "2147483647"  pos=10  is=2147483647
+  9: "2147483647"  pos=10  is=2147483647
+  9: "2147483647"  pos=10  is=2147483647
+-- from "abc"  pos=3  is=5
+  1: "abc"  pos=3  is=5
+  <: "abc"  pos=3  is=5
+  <: "abc"  pos=3  is=5
+  <: "abc"  pos=3  is=5
+  <: "abc"  pos=3  is=5
+  2: "abc"  pos=3  is=5
+-- from "007"  pos=3  is=7
+  <: "00"  pos=2  is=0
+  <: "0"  pos=1  is=0
+  <: ""  pos=0  is=0
+-- from "-214748364"  pos=10  is=-214748364
+  9: "-214748364"  pos=10  is=-214748364
+  8: "-2147483648"  pos=11  is=-2147483648
+  <: "-214748364"  pos=10  is=-214748364
+  5: "-2147483645"  pos=11  is=-2147483645
+-- from "+214748364"  pos=10  is=214748364
+  8: "+2147483648"  pos=11  is=-2147483648
+  7: "+2147483648"  pos=11  is=-2147483648
+-- from "12"  pos=1  is=12
+  !: ""  pos=0  is=0
+  4: "4"  pos=1  is=4
+  !: ""  pos=0  is=0
+  ?: "12"  pos=1  is=12
+-- from "214748364"  pos=9  is=214748364
+  8: "2147483648"  pos=10  is=-2147483648
+  7: "2147483648"  pos=10  is=-2147483648
+-- from "abc"  pos=3  is=5
+  !: ""  pos=0  is=0
+  7: "7"  pos=1  is=7
+-- from "abc"  pos=3  is=5
+  }: "abc"  pos=3  is=5
+-- from " 12"  pos=3  is=5
+  3: " 12"  pos=3  is=5
+  }: " 12"  pos=3  is=5
+-- from "12"  pos=2  is=5
+  }: "12"  pos=2  is=12
+-- hook, from "12"  pos=2  is=12
+  a: "12"  pos=2  is=12  | op=9 actions 0x15  is=12
+  3: "123"  pos=3  is=123  | op=8 actions 0x11  is=123
+   : "123"  pos=3  is=123  | op=9 actions 0x15  is=123
+  .: "123"  pos=3  is=123  | op=9 actions 0x15  is=123
+  ,: "123"  pos=3  is=123  | op=9 actions 0x15  is=123
+  $: "123"  pos=3  is=123  | op=9 actions 0x15  is=123
+  x: "123"  pos=3  is=123  | op=9 actions 0x15  is=123
+  y: "123"  pos=3  is=123  | op=9 actions 0x15  is=123
+  z: "123"  pos=3  is=123  | op=9 actions 0x15  is=123
+  }: "123"  pos=3  is=123  | op=5 actions 0x13  is=123
+-- hook, from ""  pos=0  is=0
+  -: "-"  pos=1  is=0  | op=8 actions 0x11  is=0
+  5: "-5"  pos=2  is=-5  | op=8 actions 0x11  is=-5
+  -: "-5"  pos=2  is=-5  | op=9 actions 0x15  is=-5
+  <: "-"  pos=1  is=0  | op=2 actions 0x11  is=0
+  <: ""  pos=0  is=0  | op=2 actions 0x11  is=0
+  <: ""  pos=0  is=0  | op=2 actions 0x01  is=0
+-- hook, from ""  pos=0  is=0
+  +: "+"  pos=1  is=0  | op=8 actions 0x11  is=0
+  7: "+7"  pos=2  is=7  | op=8 actions 0x11  is=7
+-- hook, from ""  pos=0  is=0
+   : ""  pos=0  is=0  | op=9 actions 0x15  is=0
+  8: "8"  pos=1  is=8  | op=8 actions 0x11  is=8
+   : "8"  pos=1  is=8  | op=9 actions 0x15  is=8
+  9: "89"  pos=2  is=89  | op=8 actions 0x11  is=89
+-- hook, from "12"  pos=2  is=12
+  {: "12"  pos=0  is=12  | op=4 actions 0x11  is=12
+  -: "-12"  pos=1  is=-12  | op=8 actions 0x11  is=-12
+  {: "-12"  pos=0  is=-12  | op=4 actions 0x11  is=-12
+  -: "-12"  pos=0  is=-12  | op=9 actions 0x15  is=-12
+  {: "-12"  pos=0  is=-12  | op=4 actions 0x11  is=-12
+  +: "-12"  pos=0  is=-12  | op=9 actions 0x15  is=-12
+  {: "-12"  pos=0  is=-12  | op=4 actions 0x11  is=-12
+  a: "-12"  pos=0  is=-12  | op=9 actions 0x15  is=-12
+  {: "-12"  pos=0  is=-12  | op=4 actions 0x11  is=-12
+   : "-12"  pos=0  is=-12  | op=9 actions 0x15  is=-12
+-- hook, from "21474836"  pos=8  is=21474836
+  4: "214748364"  pos=9  is=214748364  | op=8 actions 0x11  is=214748364
+  7: "2147483647"  pos=10  is=2147483647  | op=8 actions 0x11  is=2147483647
+  4: "2147483647"  pos=10  is=2147483647  | op=9 actions 0x15  is=2147483647
+  8: "2147483647"  pos=10  is=2147483647  | op=9 actions 0x15  is=2147483647
+  9: "2147483647"  pos=10  is=2147483647  | op=9 actions 0x15  is=2147483647
+  9: "2147483647"  pos=10  is=2147483647  | op=9 actions 0x15  is=2147483647
+  9: "2147483647"  pos=10  is=2147483647  | op=9 actions 0x15  is=2147483647
+-- hook, from "abc"  pos=3  is=5
+  1: "abc"  pos=3  is=5  | op=9 actions 0x15  is=5
+  <: "abc"  pos=3  is=5  | op=9 actions 0x15  is=5
+  <: "abc"  pos=3  is=5  | op=9 actions 0x15  is=5
+  <: "abc"  pos=3  is=5  | op=9 actions 0x15  is=5
+  <: "abc"  pos=3  is=5  | op=9 actions 0x15  is=5
+  2: "abc"  pos=3  is=5  | op=9 actions 0x15  is=5
+-- hook, from "007"  pos=3  is=7
+  <: "00"  pos=2  is=0  | op=2 actions 0x11  is=0
+  <: "0"  pos=1  is=0  | op=2 actions 0x11  is=0
+  <: ""  pos=0  is=0  | op=2 actions 0x11  is=0
+-- hook, from "-214748364"  pos=10  is=-214748364
+  9: "-214748364"  pos=10  is=-214748364  | op=9 actions 0x15  is=-214748364
+  8: "-2147483648"  pos=11  is=-2147483648  | op=8 actions 0x11  is=-2147483648
+  <: "-214748364"  pos=10  is=-214748364  | op=2 actions 0x11  is=-214748364
+  5: "-2147483645"  pos=11  is=-2147483645  | op=8 actions 0x11  is=-2147483645
+-- hook, from "+214748364"  pos=10  is=214748364
+  8: "+2147483648"  pos=11  is=-2147483648  | op=8 actions 0x11  is=-2147483648
+  7: "+2147483648"  pos=11  is=-2147483648  | op=9 actions 0x15  is=-2147483648
+-- hook, from "12"  pos=1  is=12
+  !: ""  pos=0  is=0  | op=12 actions 0x11  is=0
+  4: "4"  pos=1  is=4  | op=8 actions 0x11  is=4
+  !: ""  pos=0  is=0  | op=12 actions 0x11  is=0
+  ?: "12"  pos=1  is=12  | op=6 actions 0x11  is=12
+-- hook, from "214748364"  pos=9  is=214748364
+  8: "2147483648"  pos=10  is=-2147483648  | op=8 actions 0x11  is=-2147483648
+  7: "2147483648"  pos=10  is=-2147483648  | op=9 actions 0x15  is=-2147483648
+-- hook, from "abc"  pos=3  is=5
+  !: ""  pos=0  is=0  | op=12 actions 0x11  is=0
+  7: "7"  pos=1  is=7  | op=8 actions 0x11  is=7
+-- hook, from "abc"  pos=3  is=5
+  }: "abc"  pos=3  is=5  | op=9 actions 0x17  is=5
+-- hook, from " 12"  pos=3  is=5
+  3: " 12"  pos=3  is=5  | op=9 actions 0x15  is=5
+  }: " 12"  pos=3  is=5  | op=9 actions 0x17  is=5
+-- hook, from "12"  pos=2  is=5
+  }: "12"  pos=2  is=12  | op=5 actions 0x13  is=12

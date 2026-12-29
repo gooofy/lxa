@@ -56,3 +56,5 @@ Tests/Exec/LibraryLxa:          {lxa_only: "sections of Tests/Exec/Library that 
 Tests/Exec/LibLoad:             {lxa_only: "a library between its Init and Open is protected from expunging, and an init routine that opens its own library gets NULL; AmigaOS 3.1 expunges the library in the first case and hangs in the second"}
 Tests/Exec/LibIdent:            {lxa_only: "diagnostic for LXA_OVERRIDE (Phase 235): prints the identity of the library implementation that answered, which differs by design between lxa and AmigaOS 3.1"}
 Tests/Dos/ErrorReportLong:      {lxa_only: "names of more than 96 characters; AmigaOS 3.1 has room for 30 and writes over its own stack (what fits is probed by dos/errlong)"}
+Tests/Intuition/ScreenFront:    {lxa_only: "waits for a break while screenview_gtest looks at lxa's host windows"}
+Tests/Intuition/DepthOrder:     {lxa_only: "waits for a break while the driver looks at lxa's host windows"}

@@ -9631,6 +9631,28 @@ static VOID _menu_session_end(BOOL select, WORD mouseX, WORD mouseY)
  * NOTE: This function may be called from interrupt context (via VBlank hook)
  * so it uses the global IntuitionBase instead of calling OpenLibrary().
  */
+/* Is it a number of 32 bits, with a sign or not?  Nothing, or a sign alone, is 0;
+ * what is no number changes nothing. */
+static BOOL _string_number(CONST_STRPTR s, LONG *number)
+{
+    BOOL minus = *s == '-';
+    const ULONG limit = 0x80000000UL;   /* without '-', too: it becomes negative */
+    ULONG v = 0;
+
+    if (minus || *s == '+')
+        s++;
+    for (; *s; s++)
+    {
+        UWORD digit = (UWORD)(*s - '0');
+
+        if (digit > 9 || v > limit / 10 || v * 10 > limit - digit)
+            return FALSE;
+        v = v * 10 + digit;
+    }
+    *number = minus ? -(LONG)v : (LONG)v;
+    return TRUE;
+}
+
 /* A GACT_LONGINT gadget's StringInfo->LongInt follows its text when the
  * gadget is left (Return, Tab, a click elsewhere): asl.library reads the
  * value from LongInt (AmigaOS 3.1, scenario gallery-asl-screenmode). */
@@ -9642,28 +9664,10 @@ static VOID _string_update_longint(struct Gadget *gad)
 
 static VOID _string_parse_longint(struct Gadget *gad)
 {
-    struct StringInfo *si;
-    LONG v = 0;
-    WORD i = 0;
-    BOOL neg = FALSE;
+    struct StringInfo *si = (struct StringInfo *)gad->SpecialInfo;
 
-    if (!(gad->Activation & GACT_LONGINT))
-        return;
-    si = (struct StringInfo *)gad->SpecialInfo;
-    if (!si || !si->Buffer)
-        return;
-    while (si->Buffer[i] == ' ')
-        i++;
-    if (si->Buffer[i] == '-')
-    {
-        neg = TRUE;
-        i++;
-    }
-    else if (si->Buffer[i] == '+')
-        i++;
-    while (si->Buffer[i] >= '0' && si->Buffer[i] <= '9')
-        v = v * 10 + (si->Buffer[i++] - '0');
-    si->LongInt = neg ? -v : v;
+    if ((gad->Activation & GACT_LONGINT) && si && si->Buffer)
+        _string_number(si->Buffer, &si->LongInt);
 }
 
 /* width of the part of a string gadget that shows text: whole character cells
@@ -9894,12 +9898,17 @@ static ULONG _string_gadget_edit(struct Gadget *gad, struct Window *window, stru
     UWORD qualifier = event->ie_Qualifier;
     BOOL shift = (qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT)) != 0;
     UBYTE ch = _intuition_map_key(event);
-    STRPTR buf;
-    WORD i;
+    STRPTR buf, before = NULL;
+    WORD i, chars, pos;
 
     _string_edit_begin(gad, &sg, event, hook);
     buf = sg.WorkBuffer;
     sg.Code = ch;
+    /* what it is now: an integer gadget goes back to it (none, if there is no memory) */
+    if ((gad->Activation & GACT_LONGINT) && (before = AllocVec(sg.NumChars + 1, MEMF_PUBLIC)))
+        CopyMem(buf, before, sg.NumChars + 1);
+    chars = sg.NumChars;
+    pos = sg.BufferPos;
 
     /* Right-Amiga editing commands: Amiga-X clears the buffer, Amiga-Q restores
      * the undo buffer; other characters are typed as without Amiga.  The keymap
@@ -10015,6 +10024,21 @@ static ULONG _string_gadget_edit(struct Gadget *gad, struct Window *window, stru
             buf[++sg.NumChars] = '\0';
             sg.EditOp = EO_INSERTCHAR;
             break;
+    }
+
+    if (before)
+    {
+        /* what is no number does not come into being (AmigaOS 3.1, probe intuition/longint) */
+        if (sg.EditOp != EO_MOVECURSOR && sg.EditOp != EO_NOOP &&
+            (sg.Actions & (SGA_REDISPLAY | SGA_BEEP)) == SGA_REDISPLAY && !_string_number(buf, &sg.LongInt))
+        {
+            CopyMem(before, buf, chars + 1);
+            sg.NumChars = chars;
+            sg.BufferPos = pos;
+            sg.EditOp = EO_BADFORMAT;
+            sg.Actions |= SGA_BEEP;
+        }
+        FreeVec(before);
     }
 
     _string_edit_commit(gad, window, req, &sg, SGH_KEY, hook);
