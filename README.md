@@ -346,7 +346,8 @@ Built-in C: commands with full AmigaDOS template support:
 - `amigaguide.library` is lxa's own and shows no texts yet: it opens, but its functions fail, so the on-line help of many programs does not come up (Phase 254).
 - RTG: enabled per run (`--rtg`, `LXA_RTG=1`, `config.rtg`). `Picasso96API.library` and `cybergraphics.library` are lxa's own.
 - Networking: Not implemented.
-- Audio: Paula's channels are modelled sample by sample, but audio.device answers a finished write up to 20 ms late, and DMA a program starts itself raises no level 4 interrupt (Phase 265).
+- Display hardware: a program's own copper list is not shown (Phase 256), so programs that make their picture that way show nothing on a native screen.
+- Audio: Paula's channels are modelled sample by sample, but audio.device answers a finished write up to 20 ms late (Phase 265).
 
 ## Troubleshooting
 

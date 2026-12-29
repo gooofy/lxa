@@ -198,7 +198,9 @@ Level 7: NMI
 ```
 
 Currently implemented:
-- **Level 3**: 50Hz vertical blank for multitasking scheduler
+- **Level 2, 6**: the timers of the CIAs
+- **Level 3**: 50Hz vertical blank for multitasking scheduler, and the interrupts that a copper list asks for
+- **Level 4**: Paula's audio channels, for handlers installed with `SetIntVector()`
 
 ### Interrupt Handling Flow
 
