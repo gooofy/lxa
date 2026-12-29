@@ -266,10 +266,13 @@ def before_overlay(p, exch, profile):
 def before_result(p, exch):
     """What such a probe left; it has ended, or the agent would not run."""
     out = os.path.join(exch, "out", _flat(p["name"]))
-    with open(out + ".rc") as f:
-        rc = int(f.read())
-    with open(out + ".txt", encoding="latin-1") as f:
-        return {"name": p["name"], "rc": rc, "status": "exit", "stdout": f.read()}
+    try:
+        with open(out + ".rc") as f:
+            rc = int(f.read())
+        with open(out + ".txt", encoding="latin-1") as f:
+            return {"name": p["name"], "rc": rc, "status": "exit", "stdout": f.read()}
+    except (OSError, ValueError) as e:
+        return {"name": p["name"], "status": "crash", "error": "no result before the agent: %s" % e, "stdout": ""}
 
 
 def chunks_of(todo, size):

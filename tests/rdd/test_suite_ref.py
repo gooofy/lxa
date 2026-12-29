@@ -201,6 +201,23 @@ class BeforeAgentTest(unittest.TestCase):
             self.assertNotEqual(suite_ref._key(progs[1]), plain)
             self.assertEqual(sorted(len(c) for c in suite_ref.chunks_of(progs, 12)), [1, 2])
 
+    def test_one_that_left_nothing_has_failed_and_the_others_go_on(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.makedirs(os.path.join(tmp, "out"))
+            out = os.path.join(tmp, "out", suite_ref._flat("Tests/P"))
+            p = {"name": "Tests/P"}
+            for rc, text, status in ((None, "x", "crash"), ("", "x", "crash"), ("5\n", None, "crash"),
+                                     ("5\n", "x", "exit")):
+                for ext, content in ((".rc", rc), (".txt", text)):
+                    if os.path.exists(out + ext):
+                        os.unlink(out + ext)
+                    if content is not None:
+                        with open(out + ext, "w") as f:
+                            f.write(content)
+                got = suite_ref.before_result(p, tmp)
+                self.assertEqual((got["name"], got["status"]), ("Tests/P", status), (rc, text))
+                self.assertIn("stdout", got)
+
 
 if __name__ == "__main__":
     unittest.main()
