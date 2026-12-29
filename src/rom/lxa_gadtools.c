@@ -142,6 +142,7 @@ struct GTGadgetData
     BOOL pal_indicator;         /* GTPA_IndicatorWidth/Height: always marked */
     BOOL pal_mark;              /* marked for now */
     BOOL border;            /* GTTX_Border / GTNM_Border */
+    WORD text_x, text_w;    /* where the text was drawn, for the next one */
     /* the group */
     struct Gadget *main;
     struct Gadget *pub;         /* returned by CreateGadget() */
@@ -160,9 +161,13 @@ struct GTGadgetData
     LONG told;                  /* the level that the program knows */
 };
 
-#define GT_DRAW_ALL     0
-#define GT_DRAW_LINES   1       /* LISTVIEW: the lines */
-#define GT_DRAW_SCROLL  2       /* the lines, if there are any, and the knob */
+/* What of a group is drawn.  Intuition draws the gadgets themselves, wherever it draws
+ * gadgets; the lines of a listview, a slider's level and the text of TEXT_KIND and
+ * NUMBER_KIND are drawn by GadTools alone, from GT_RefreshWindow(), GT_BeginRefresh()
+ * and when they change (AmigaOS 3.1, probe gadtools/generictext) */
+#define GT_DRAW_ALL     0       /* the gadgets */
+#define GT_DRAW_LINES   1       /* what GadTools draws */
+#define GT_DRAW_SCROLL  2       /* that, if there is any, changed, and the knob */
 
 #define GT_DATA_MAGIC 0x47544433UL   /* "GTD3" */
 
@@ -239,14 +244,6 @@ static BOOL gt_is_context_gadget(struct Gadget *gad)
     struct GTGad *g = gt_gad(gad);
 
     return g && g->role == GT_ROLE_CONTEXT;
-}
-
-static struct Gadget *gt_public_glist(struct Gadget *gad)
-{
-    if (!gt_is_context_gadget(gad))
-        return gad;
-
-    return gad->NextGadget;
 }
 
 /*
@@ -2784,9 +2781,15 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
 
         case GT_KIND_SLIDER:
         {
+            if (data->part != GT_DRAW_ALL)
+            {
+                if (data->part == GT_DRAW_SCROLL)
+                    gt_draw_prop(rp, mg, mgl, mgt, pens);
+                gt_draw_level(rp, data, L, T, pens);
+                break;
+            }
             lxa_draw_frame(rp, FRAME_BUTTON, FALSE, L, T, W, H, IDS_NORMAL, TRUE, pens);
             gt_draw_prop(rp, mg, mgl, mgt, pens);
-            gt_draw_level(rp, data, L, T, pens);
             if (data->label_gad)
                 gt_draw_label_chain(rp, data->label_gad, ox + data->label_gad->LeftEdge,
                                     oy + data->label_gad->TopEdge, data, pens);
@@ -2828,14 +2831,18 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
             WORD lines, i, y;
             struct Node *n;
 
-            /* read-only lists sit in a recessed frame (AmigaOS 3.1) */
             WORD ih = gt_lv_item_height(data);
 
+            /* read-only lists sit in a recessed frame (AmigaOS 3.1) */
             if (data->part == GT_DRAW_ALL)
+            {
                 lxa_draw_frame(rp, FRAME_BUTTON, data->lv_readonly, L, T, lw, H, IDS_NORMAL, TRUE, pens);
+                goto drawn;
+            }
             lines = mg->Height / ih;
             SetAPen(rp, pens[BACKGROUNDPEN]);
-            RectFill(rp, L + 2, T + 2, L + lw - 3, T + H - 3);
+            if (lines > 0)
+                RectFill(rp, L + 2, mgt, L + lw - 3, mgt + lines * ih - 1);
             n = (list && list != (struct List *)~0) ? list->lh_Head : NULL;
             for (i = 0; n && n->ln_Succ && i < data->lv_top; i++)
                 n = n->ln_Succ;
@@ -2857,6 +2864,7 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
                                  sel ? pens[FILLTEXTPEN] : pens[TEXTPEN], -1);
                 }
             }
+drawn:
             gt_ghost(rp, mg, mgl, mgt, pens);
             if (data->part == GT_DRAW_SCROLL && data->lv_prop)
                 gt_draw_prop(rp, data->lv_prop, ox + data->lv_prop->LeftEdge, oy + data->lv_prop->TopEdge, pens);
@@ -2907,14 +2915,22 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
         {
             STRPTR s = data->level_buffer;
 
-            if (data->border)
-                lxa_draw_frame(rp, FRAME_BUTTON, TRUE, L, T, W, H, IDS_NORMAL, FALSE, pens);
-            /* a new GTTX_Text/GTNM_Number replaces the old text */
-            SetAPen(rp, pens[BACKGROUNDPEN]);
-            if (data->border && W > 4 && H > 2)
-                RectFill(rp, L + 2, T + 1, L + W - 3, T + H - 2);
-            else if (!data->border && W > 0 && H > 0)
-                RectFill(rp, L, T, L + W - 1, T + H - 1);
+            if (data->part == GT_DRAW_ALL)
+            {
+                if (data->border)
+                    lxa_draw_frame(rp, FRAME_BUTTON, TRUE, L, T, W, H, IDS_NORMAL, TRUE, pens);
+                gt_draw_label_chain(rp, mg, mgl, mgt, data, pens);
+                break;
+            }
+            /* a new GTTX_Text/GTNM_Number replaces the old one */
+            if (data->part == GT_DRAW_SCROLL && data->text_w > 0)
+            {
+                WORD y = T + (H - fh + 1) / 2;
+
+                SetAPen(rp, pens[BACKGROUNDPEN]);
+                RectFill(rp, L + data->text_x, y, L + data->text_x + data->text_w - 1, y + fh - 1);
+            }
+            data->text_w = 0;
             if (s)
             {
                 WORD len = gt_strlen(s);
@@ -2928,8 +2944,9 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
                 else if (data->justification == GTJ_CENTER)
                     x += (inner - tw) / 2;
                 gt_draw_text(rp, x, T + (H - fh + 1) / 2, s, fit, pens[TEXTPEN], -1);
+                data->text_x = x - L;
+                data->text_w = tw;
             }
-            gt_draw_label_chain(rp, mg, mgl, mgt, data, pens);
             break;
         }
 
@@ -3061,6 +3078,29 @@ void _gadtools_FreeGadgets ( register struct GadToolsBase *GadToolsBase __asm("a
             gt_free_member(gad);
         gad = next;
     }
+}
+
+static BOOL gt_draws_itself(const struct GTGadgetData *data)
+{
+    return data->kind == GT_KIND_TEXT || data->kind == GT_KIND_NUMBER || data->kind == GT_KIND_SLIDER ||
+           data->kind == GT_KIND_LISTVIEW;
+}
+
+static void gt_redraw_in(struct GTGadgetData *data, struct Window *win, struct Requester *req, UBYTE part)
+{
+    data->part = part;
+    RefreshGList(data->pub, win, req, 1);
+    data->part = GT_DRAW_ALL;
+}
+
+/* what GadTools draws of all these gadgets */
+static void gt_draw_own(struct Gadget *gad, struct Window *win, struct Requester *req)
+{
+    struct GTGadgetData *data;
+
+    for (; gad; gad = gad->NextGadget)
+        if ((data = gt_get_data(gad)) != NULL && data->pub == gad && gt_draws_itself(data))
+            gt_redraw_in(data, win, req, GT_DRAW_LINES);
 }
 
 void _gadtools_GT_SetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase __asm("a6"),
@@ -3416,7 +3456,18 @@ void _gadtools_GT_SetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase _
     }
 
     if (needs_refresh && win)
-        RefreshGList(data && data->pub ? data->pub : gad, win, req, 1);
+    {
+        BOOL own = data && data->pub && gt_draws_itself(data);
+
+        if ((own || (data && data->pub && data->kind == GT_KIND_SCROLLER)) && !gt_find_tagitem(GA_Disabled, taglist))
+            gt_redraw_in(data, win, req, GT_DRAW_SCROLL);
+        else
+        {
+            RefreshGList(data && data->pub ? data->pub : gad, win, req, 1);
+            if (own)
+                gt_redraw_in(data, win, req, GT_DRAW_LINES);
+        }
+    }
     if (data && data->kind == GT_KIND_PALETTE)
         data->pal_mark = FALSE;
 }
@@ -4326,11 +4377,8 @@ static struct GTGadgetData *gt_held(struct Window *win)
 
 static void gt_redraw(struct GTGadgetData *data, struct Window *win, UBYTE part)
 {
-    if (!win)
-        return;
-    data->part = part;
-    RefreshGList(data->pub, win, NULL, 1);
-    data->part = GT_DRAW_ALL;
+    if (win)
+        gt_redraw_in(data, win, NULL, part);
 }
 
 /* the held arrow moves by one, if there is room */
@@ -4635,19 +4683,12 @@ void _gadtools_GT_RefreshWindow ( register struct GadToolsBase *GadToolsBase __a
                                   register struct Window *win __asm("a0"),
                                   register struct Requester *req __asm("a1") )
 {
-    struct Gadget *gadgets;
-
     DPRINTF (LOG_DEBUG, "_gadtools: GT_RefreshWindow() win=0x%08lx\n", (ULONG)win);
 
     if (!win)
         return;
 
-    gadgets = req ? req->ReqGadget : win->FirstGadget;
-    gadgets = gt_public_glist(gadgets);
-    if (!gadgets)
-        return;
-
-    RefreshGList(gadgets, win, req, -1);
+    gt_draw_own(req ? req->ReqGadget : win->FirstGadget, win, req);
 }
 
 /* GT_BeginRefresh - Begin a refresh operation */
@@ -4660,6 +4701,7 @@ void _gadtools_GT_BeginRefresh ( register struct GadToolsBase *GadToolsBase __as
         return;
 
     BeginRefresh(win);
+    gt_draw_own(win->FirstGadget, win, NULL);
 }
 
 /* GT_EndRefresh - End a refresh operation */

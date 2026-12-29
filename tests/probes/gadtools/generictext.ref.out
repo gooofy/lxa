@@ -1,0 +1,165 @@
+--- frame, own text without a size
+added
+  line 1 64 0 0 0
+  line 2 64 0 0 0
+  all 2244 0 0 0
+RefreshGadgets()
+  line 1 40 24 0 0
+  line 2 46 18 0 0
+  all 1970 158 116 0
+GT_RefreshWindow()
+  line 1 40 24 0 0
+  line 2 46 18 0 0
+  all 1970 158 116 0
+GT_RefreshWindow() over another colour
+  line 1 0 0 64 0
+  line 2 0 0 64 0
+  all 444 116 1684 0
+--- frame, own text 10x10
+added
+  line 1 64 0 0 0
+  line 2 64 0 0 0
+  all 2244 0 0 0
+RefreshGadgets()
+  line 1 40 24 0 0
+  line 2 46 18 0 0
+  all 1970 158 116 0
+GT_RefreshWindow()
+  line 1 40 24 0 0
+  line 2 46 18 0 0
+  all 1970 158 116 0
+GT_RefreshWindow() over another colour
+  line 1 0 0 64 0
+  line 2 0 0 64 0
+  all 444 116 1684 0
+--- frame with a text, own text
+added
+  line 1 64 0 0 0
+  line 2 64 0 0 0
+  all 2244 0 0 0
+RefreshGadgets()
+  line 1 40 24 0 0
+  line 2 46 18 0 0
+  all 1970 158 116 0
+GT_RefreshWindow()
+  line 1 40 24 0 0
+  line 2 30 34 0 0
+  all 1904 224 116 0
+GT_RefreshWindow() over another colour
+  line 1 0 0 64 0
+  line 2 0 25 39 0
+  all 444 191 1609 0
+--- own text, frame
+added
+  line 1 64 0 0 0
+  line 2 64 0 0 0
+  all 2244 0 0 0
+RefreshGadgets()
+  line 1 40 24 0 0
+  line 2 46 18 0 0
+  all 1970 158 116 0
+GT_RefreshWindow()
+  line 1 40 24 0 0
+  line 2 46 18 0 0
+  all 1970 158 116 0
+GT_RefreshWindow() over another colour
+  line 1 0 0 64 0
+  line 2 0 0 64 0
+  all 444 116 1684 0
+--- no frame, own text
+added
+  line 1 64 0 0 0
+  line 2 64 0 0 0
+  all 2244 0 0 0
+RefreshGadgets()
+  line 1 40 24 0 0
+  line 2 46 18 0 0
+  all 2202 42 0 0
+GT_RefreshWindow()
+  line 1 40 24 0 0
+  line 2 46 18 0 0
+  all 2202 42 0 0
+GT_RefreshWindow() over another colour
+  line 1 0 0 64 0
+  line 2 0 0 64 0
+  all 676 0 1568 0
+--- TEXT_KIND
+  RefreshGList() 8583 18 0 0
+  GT_RefreshWindow() 8508 93 0 0
+  RefreshGList() over pen 2 0 18 8583 0
+  GT_RefreshWindow() over pen 2 0 75 8526 0
+  GT_SetGadgetAttrs() over pen 2 156 36 8409 0
+--- TEXT_KIND, border
+  RefreshGList() 8351 134 116 0
+  GT_RefreshWindow() 8276 209 116 0
+  RefreshGList() over pen 2 0 134 8467 0
+  GT_RefreshWindow() over pen 2 0 75 8526 0
+  GT_SetGadgetAttrs() over pen 2 156 36 8409 0
+--- NUMBER_KIND
+  RefreshGList() 8583 18 0 0
+  GT_RefreshWindow() 8521 80 0 0
+  RefreshGList() over pen 2 0 18 8583 0
+  GT_RefreshWindow() over pen 2 0 62 8539 0
+  GT_SetGadgetAttrs() over pen 2 174 18 8409 0
+--- NUMBER_KIND, border
+  RefreshGList() 8351 134 116 0
+  GT_RefreshWindow() 8289 196 116 0
+  RefreshGList() over pen 2 0 134 8467 0
+  GT_RefreshWindow() over pen 2 0 62 8539 0
+  GT_SetGadgetAttrs() over pen 2 174 18 8409 0
+--- BUTTON_KIND
+  RefreshGList() 8351 134 116 0
+  GT_RefreshWindow() 8351 134 116 0
+  RefreshGList() over pen 2 1568 134 6899 0
+  GT_RefreshWindow() over pen 2 0 0 8601 0
+--- CHECKBOX_KIND
+  RefreshGList() 8470 87 44 0
+  GT_RefreshWindow() 8470 87 44 0
+  RefreshGList() over pen 2 173 87 8341 0
+  GT_RefreshWindow() over pen 2 0 0 8601 0
+  GT_SetGadgetAttrs() over pen 2 198 62 8341 0
+--- CYCLE_KIND
+  RefreshGList() 8181 278 142 0
+  GT_RefreshWindow() 8181 278 142 0
+  RefreshGList() over pen 2 1398 278 6925 0
+  GT_RefreshWindow() over pen 2 0 0 8601 0
+  GT_SetGadgetAttrs() over pen 2 1386 290 6925 0
+--- MX_KIND
+  RefreshGList() 8360 146 54 41
+  GT_RefreshWindow() 8360 146 54 41
+  RefreshGList() over pen 2 157 146 8257 41
+  GT_RefreshWindow() over pen 2 0 0 8601 0
+  GT_SetGadgetAttrs() over pen 2 157 146 8257 41
+--- SLIDER_KIND
+  RefreshGList() 8195 290 116 0
+  GT_RefreshWindow() 8188 297 116 0
+--- SCROLLER_KIND
+  RefreshGList() 7815 558 228 0
+  GT_RefreshWindow() 7815 558 228 0
+  RefreshGList() over pen 2 856 558 7187 0
+  GT_RefreshWindow() over pen 2 0 0 8601 0
+--- STRING_KIND
+  RefreshGList() 8060 317 224 0
+  GT_RefreshWindow() 8060 317 224 0
+--- PALETTE_KIND
+  RefreshGList() 7493 419 401 288
+  GT_RefreshWindow() 7493 419 401 288
+  RefreshGList() over pen 2 621 419 7273 288
+  GT_RefreshWindow() over pen 2 0 0 8601 0
+--- LISTVIEW_KIND
+  RefreshGList() 8103 310 188 0
+  GT_RefreshWindow() 7905 508 188 0
+  RefreshGList() over pen 2 96 310 8195 0
+  GT_RefreshWindow() over pen 2 762 198 7641 0
+--- damage, GT_BeginRefresh()
+  before 8021 388 192 0
+  uncovered 8121 288 192 0
+  begun 8021 388 192 0
+  ended 8021 388 192 0
+  GT_RefreshWindow() 8021 388 192 0
+--- damage, BeginRefresh()
+  before 8021 388 192 0
+  uncovered 8121 288 192 0
+  begun 8121 288 192 0
+  ended 8121 288 192 0
+  GT_RefreshWindow() 8021 388 192 0
