@@ -1,0 +1,66 @@
+inside A: B+ B- C+ C- asked once at 2/5
+-- on in B only
+HelpControl(A, 0):
+gadget that answers:
+HelpControl(B): A:11/0xffff asked once at 4/5
+inside A: A:A/0xffff
+gadget that answers: A:11/0xffff asked once at 4/5
+HelpControl(B, 0):
+inside A:
+C, on and active: A- C+
+inside C: C:C/0xffff
+inside A: C:0/0xffff
+no window:
+-- nothing moves but the window
+gadget that answers: A+ A:11/0xffff C- asked once at 2/5
+window moved:
+one pixel on: A:0/0xffff
+moved back:
+one pixel on: A:11/0xffff asked once at 2/5
+gadget removed:
+one pixel on: A:A/0xffff
+added:
+one pixel on: A:11/0xffff asked once at 2/5
+-- one over the other
+both, the first says no: asked more than once at 4/5
+only that one: A:A/0xffff asked once at 1/5
+both, the first does not know help: A:12/0x1234 asked more than once at 5/5
+-- without IDCMP_GADGETHELP
+inside B:
+no window: A:0/0xffff
+inside B:
+asked for, one pixel on:
+inside A: A:A/0xffff
+-- a window that opens in the group
+inside A:
+inside the new one:
+inside A:
+closed:
+-- by its window
+inside A:
+inside the new one:
+inside A:
+closed:
+-- in no group
+inside A:
+inside the new one: A:0/0xffff
+inside A: A:A/0xffff
+closed:
+-- in group 0
+inside A:
+inside the new one: A:0/0xffff
+inside A: A:A/0xffff
+closed:
+C is in none: A- C+ C:C/0xffff
+-- by a window without a group
+inside A: C:0/0xffff
+inside the new one:
+inside A:
+closed:
+-- GM_HELPTEST of the classes, GA_GadgetHelp FALSE and TRUE
+gadgetclass: 0xffffffff/0xffffffff 0xffffffff/0xffffffff
+buttongclass: 0xffffffff/0xffffffff 0xffffffff/0xffffffff
+frbuttonclass: 0xffffffff/0xffffffff 0xffffffff/0xffffffff
+strgclass: 0xffffffff/0xffffffff 0xffffffff/0xffffffff
+propgclass: 0xffffffff/0xffffffff 0xffffffff/0xffffffff
+groupgclass: 0xffffffff/0xffffffff 0xffffffff/0xffffffff

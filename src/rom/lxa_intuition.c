@@ -178,6 +178,7 @@ struct LXAWindowState {
     WORD open_left, open_top;     /* position at OpenWindow() time */
     WORD zip_box[4];              /* ZipWindow() alternate box (no WA_Zoom) */
     BOOL zip_valid;
+    ULONG help_group;             /* WA_HelpGroup, WA_HelpGroupWindow; 0: none */
     WORD title_width;             /* pixels of the title bar the title was drawn on last */
     struct IntuiMessage *verify;  /* its IDCMP_MENUVERIFY that has no answer yet */
     BOOL menu_waits;              /* it was told MENUWAITING and will hear when the menus close */
@@ -2942,6 +2943,9 @@ static ULONG gadgetclass_dispatch(
 
         case GM_HITTEST:
             return GMR_GADGETHIT;
+
+        case GM_HELPTEST:
+            return GMR_HELPHIT;
 
         case GM_GOACTIVE:
         case GM_HANDLEINPUT:
@@ -10800,6 +10804,120 @@ static void _cg_timer(struct InputEvent *ie)
  * window on every timer event and for any window when it posts another message
  * to it (probe intuition/ticks).
  */
+/*
+ * Gadget help (AmigaOS 3.1, probe intuition/gadgethelp): while the active window
+ * has it on (HelpControl()), IDCMP_GADGETHELP tells what the pointer is on, once
+ * for each change: a gadget with GMORE_GADGETHELP, else the window, and NULL to the
+ * active window when it is on none of its help group.  Intuition looks with the
+ * timer events, and only after a movement or HelpControl() (probe
+ * intuition/helpgroup).
+ */
+static WORD g_help_x, g_help_y; /* where the pointer was when it looked last */
+static BOOL g_help_look;        /* HelpControl(): look anyway */
+static APTR g_help_object;      /* what was told last; only compared */
+
+static ULONG _help_group(const struct Window *window)
+{
+    struct LXAWindowState *state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
+
+    return state ? state->help_group : 0;
+}
+
+static struct Gadget *_help_gadget(struct Window *window, WORD relX, WORD relY, UWORD *code)
+{
+    struct Gadget *gad;
+
+    for (gad = window->FirstGadget; gad; gad = gad->NextGadget)
+    {
+        struct ExtGadget *eg = (struct ExtGadget *)gad, box;
+        struct GadgetInfo gi;
+        struct gpHitTest ht;
+        LONG l, t, w, h;
+        ULONG r = GMR_HELPHIT;
+
+        if (!(gad->Flags & GFLG_EXTENDED) || !(eg->MoreFlags & GMORE_GADGETHELP))
+            continue;
+        box = *eg;
+        if (eg->MoreFlags & GMORE_BOUNDS)
+        {
+            box.LeftEdge = eg->BoundsLeftEdge;
+            box.TopEdge = eg->BoundsTopEdge;
+            box.Width = eg->BoundsWidth;
+            box.Height = eg->BoundsHeight;
+        }
+        _calculate_gadget_box(window, NULL, (struct Gadget *)&box, &l, &t, &w, &h);
+        if (relX < l || relX >= l + w || relY < t || relY >= t + h)
+            continue;
+        if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_CUSTOMGADGET)
+        {
+            _cg_ginfo(window, NULL, &gi);
+            ht.MethodID = GM_HELPTEST;
+            ht.gpht_GInfo = &gi;
+            ht.gpht_Mouse.X = (WORD)(relX - l);
+            ht.gpht_Mouse.Y = (WORD)(relY - t);
+            _custom_gadget_call(gad, (Msg)&ht, &r);
+            _cg_ginfo_free(&gi);
+            if (r == GMR_NOHELPHIT)
+                continue;
+        }
+        *code = (UWORD)r;       /* (GMR_HELPHIT is ~0) */
+        return gad;
+    }
+    return NULL;
+}
+
+static VOID _help_tick(struct InputEvent *event)
+{
+    struct Window *active = IntuitionBase->ActiveWindow, *window, *to;
+    WORD x = IntuitionBase->MouseX, y = IntuitionBase->MouseY;
+    struct Screen *screen;
+    struct LxaUse use;
+    APTR object = NULL;
+    UWORD code = (UWORD)~0;
+    ULONG group;
+
+    if (!g_help_look && x == g_help_x && y == g_help_y)
+        return;
+    /* later, if a BOOPSI gadget, a window or the menu button is held */
+    if (g_cg_gad || g_dragging_window || g_sizing_window || _menu_button_held())
+        return;
+    g_help_look = FALSE;
+    g_help_x = x;
+    g_help_y = y;
+    if (!active || !_use_begin(&use, NULL, active))
+        return;
+    group = _help_group(active);
+    screen = _intuition_resolve_input_screen(IntuitionBase, event, x, y);
+    window = screen ? _find_window_at_pos(screen, x - screen->LeftEdge, y - screen->TopEdge) : NULL;
+    if (window && window != active && (!group || _help_group(window) != group))
+        window = NULL;
+    to = window ? window : active;
+    /* (a window that joined the group after HelpControl() has it off) */
+    if ((active->MoreFlags & LXA_WMF_GADGETHELP) && (to->MoreFlags & LXA_WMF_GADGETHELP))
+    {
+        if (to != active)
+        {
+            _use_end(&use);
+            if (!_use_begin(&use, NULL, to))
+                return;
+        }
+        x -= to->WScreen->LeftEdge + to->LeftEdge;
+        y -= to->WScreen->TopEdge + to->TopEdge;
+        if (window)
+        {
+            object = _help_gadget(window, x, y, &code);
+            if (!object)
+                object = window;
+        }
+        if (object != g_help_object)
+        {
+            g_help_object = object;
+            _post_idcmp_message(to, IDCMP_GADGETHELP, code, event->ie_Qualifier, object, x, y);
+        }
+    }
+    _use_end(&use);
+}
+
 static VOID _timer_input(struct InputEvent *event)
 {
     struct Window *win;
@@ -10815,6 +10933,7 @@ static VOID _timer_input(struct InputEvent *event)
             win->Flags |= WFLG_WINDOWTICKED;
     }
     Permit();
+    _help_tick(event);
     _cg_timer(event);
 }
 
@@ -17253,7 +17372,7 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
                                                         register const struct NewWindow * newWindow __asm("a0"),
                                                         register const struct TagItem * tagList __asm("a1"))
 {
-    LXA_UNIMPLEMENTED("intuition", "OpenWindowTagList", "partial: ignores WA_BackFill, WA_RptQueue for keys, WA_Pointer, WA_BusyPointer, WA_Checkmark, WA_HelpGroup (Phase 256)");
+    LXA_UNIMPLEMENTED("intuition", "OpenWindowTagList", "partial: ignores WA_BackFill, WA_RptQueue for keys, WA_Pointer, WA_BusyPointer, WA_Checkmark (Phase 256)");
 
     BOOL auto_adjust = newWindow == NULL;   /* (probe intuition/winfit) */
     BOOL pubname_missing = FALSE;   /* WA_PubScreenName not found / private */
@@ -17266,6 +17385,7 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
     BOOL top_specified = FALSE;
     UWORD mouse_queue = DEFAULT_MOUSEQUEUE;
     UWORD rpt_queue = DEFAULT_RPTQUEUE;
+    ULONG help_group = 0;
     struct NewWindow nw;
     struct TagItem *tstate;
     struct TagItem *tag;
@@ -17552,6 +17672,13 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
                 case WA_RptQueue:
                     rpt_queue = (UWORD)tag->ti_Data;
                     break;
+                case WA_HelpGroup:
+                    help_group = tag->ti_Data;
+                    break;
+                case WA_HelpGroupWindow:
+                    if (tag->ti_Data)
+                        help_group = _help_group((struct Window *)tag->ti_Data);
+                    break;
                 /* Tags we recognize but don't fully implement yet */
                 case WA_BackFill:
                     DPRINTF(LOG_DEBUG, "_intuition: OpenWindowTagList() ignoring tag 0x%08lx (not yet implemented)\n",
@@ -17576,8 +17703,6 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
                 case WA_BusyPointer:
                 case WA_PointerDelay:
                 case WA_TabletMessages:
-                case WA_HelpGroup:
-                case WA_HelpGroupWindow:
                     DPRINTF(LOG_DEBUG, "_intuition: OpenWindowTagList() ignoring tag 0x%08lx (not yet implemented)\n",
                             tag->ti_Tag);
                     break;
@@ -17713,7 +17838,10 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
 
         _intuition_set_mouse_queue_value((struct LXAIntuitionBase *)IntuitionBase, win, mouse_queue);
         if (state)
+        {
             state->rpt_queue = rpt_queue;
+            state->help_group = help_group;
+        }
     }
 
     /* If WA_Zoom was specified, allocate and attach ZoomData */
@@ -19275,16 +19403,33 @@ VOID _intuition_HelpControl ( register struct IntuitionBase * IntuitionBase __as
                                                         register struct Window * win __asm("a0"),
                                                         register ULONG flags __asm("d0"))
 {
+    struct Node *node;
+    ULONG group;
+
     DPRINTF (LOG_DEBUG, "_intuition: HelpControl() win=0x%08lx flags=0x%08lx\n",
              (ULONG)win, flags);
 
     if (!win)
         return;
 
-    if (flags & HC_GADGETHELP)
-        win->MoreFlags |= LXA_WMF_GADGETHELP;
-    else
-        win->MoreFlags &= ~LXA_WMF_GADGETHELP;
+    /* for the windows that are in its group now */
+    group = _help_group(win);
+    Forbid();
+    for (node = ((struct LXAIntuitionBase *)IntuitionBase)->WindowStateList.lh_Head; node->ln_Succ;
+         node = node->ln_Succ)
+    {
+        struct LXAWindowState *state = (struct LXAWindowState *)node;
+
+        if (state->window != win && (!group || state->help_group != group))
+            continue;
+        if (state->window == IntuitionBase->ActiveWindow)
+            g_help_look = TRUE;
+        if (flags & HC_GADGETHELP)
+            state->window->MoreFlags |= LXA_WMF_GADGETHELP;
+        else
+            state->window->MoreFlags &= ~LXA_WMF_GADGETHELP;
+    }
+    Permit();
 }
 
 

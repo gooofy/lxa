@@ -1,0 +1,60 @@
+-- help off
+inside A: A+ A- B+ B- C+
+A active: A+ C-
+gadget that answers:
+-- help on
+HelpControl(A): A:11/0xffff asked once at 2/5
+inside A: A:A/0xffff
+inside A again:
+gadget that answers: A:11/0xffff asked once at 2/5
+further in it: asked once at 10/6
+gadget with a code: A:12/0x1234 asked once at 2/5
+further in it: asked once at 10/5
+gadget that says no: A:A/0xffff asked once at 2/5
+gadget without GA_GadgetHelp:
+disabled gadget: A:15/0xffff asked once at 2/5
+plain gadget with help: A:21/0xffff
+plain gadget without: A:A/0xffff
+title bar: A:sys0x20/0xffff
+depth gadget: A:sys0x40/0xffff
+close gadget: A:sys0x80/0xffff
+size gadget: A:sys0x10/0xffff
+border: A:A/0xffff
+inside B: B:B/0xffff
+inside C: A:0/0xffff
+no window:
+inside A: A:A/0xffff
+-- another window active
+B active: A- B+
+gadget that answers: A:11/0xffff asked once at 2/5
+inside B: B:B/0xffff
+C active: B- C+
+gadget that answers:
+inside B:
+inside C:
+A active: A+ C-
+-- button held
+gadget that answers: A:11/0xffff asked once at 2/5
+down:
+in the next gadget:
+up: A:12/0x1234 asked once at 2/5
+further in it: asked once at 4/5
+inside A: A:A/0xffff
+down: A button
+gadget that answers: A:11/0xffff asked once at 2/5
+up: A button
+a string gadget is active, in it: A:23/0xffff
+gadget that answers: A:11/0xffff asked once at 2/5
+inside A: A:A/0xffff
+plain gadget with help: A:21/0xffff
+down:
+gadget with a code: A:12/0x1234 asked once at 2/5
+up: A button
+title bar: A:sys0x20/0xffff
+down:
+up:
+inside A: A:A/0xffff
+menu button down:
+gadget that answers:
+menu button up: A:11/0xffff asked once at 2/5
+inside A: A:A/0xffff

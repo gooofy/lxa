@@ -683,7 +683,7 @@
   "lib": "intuition",
   "function": "OpenWindowTagList",
   "kind": "partial",
-  "detail": "partial: ignores WA_BackFill, WA_RptQueue for keys, WA_Pointer, WA_BusyPointer, WA_Checkmark, WA_HelpGroup (Phase 256)",
+  "detail": "partial: ignores WA_BackFill, WA_RptQueue for keys, WA_Pointer, WA_BusyPointer, WA_Checkmark (Phase 256)",
   "file": "src/rom/lxa_intuition.c",
   "symbol": "_intuition_OpenWindowTagList"
  },
