@@ -779,6 +779,8 @@ static void input_buf_clear(struct LxaConUnit *unit)
     unit->input_ended = FALSE;
 }
 
+BOOL _console_InputWaiting(struct IOStdReq *iostd);
+
 LONG _console_SetMode(struct IOStdReq *iostd, LONG mode)
 {
     struct LxaConUnit *unit;
@@ -792,6 +794,10 @@ LONG _console_SetMode(struct IOStdReq *iostd, LONG mode)
         return FALSE;
     }
 
+    /* what came so far is the old mode's: 3.1's handler took it at once
+     * (probe dos/conend) */
+    if (unit->handler)
+        _console_InputWaiting(iostd);
     unit->handler = TRUE;       /* only the CON: handler sets a mode */
     switch (mode) {             /* what was typed stays (probe dos/conrepeat) */
         case 0:
@@ -1960,8 +1966,9 @@ static void console_process_input(struct LxaConUnit *unit)
                             } else if (c == 0x1c && unit->line_mode) {
                                 input_buf_end(unit);        /* Ctrl-\ */
                             } else {
-                                /* Add character to buffer */
-                                input_buf_put(unit, c);
+                                /* Add character to buffer; the Return that ends a
+                                 * line stays a newline in raw mode (probe dos/conend) */
+                                input_buf_put(unit, c == '\r' && unit->line_mode ? '\n' : c);
 
                                 /* Echo (cooked mode only) */
                                 if (unit->line_mode) {
@@ -3999,12 +4006,11 @@ static BPTR __g_lxa_console_BeginIO ( register struct Library   *dev   __asm("a6
             break;
             
         case CMD_CLEAR:
-            /* Clear the input buffer (NOT the display!) */
+            /* Clear the input buffer (NOT the display!).  What a CON: window
+             * got is with its handler, not here (probe dos/conend). */
             DPRINTF(LOG_DEBUG, "_console: CMD_CLEAR (clearing input buffer)\n");
-            if (unit) {
-                /* Reset the input ring buffer */
+            if (unit && !unit->handler)
                 input_buf_clear(unit);
-            }
             break;
             
         case CD_ASKKEYMAP:

@@ -1,7 +1,9 @@
 /*
  * Probe (Task S12d): the end of the input of a CON: window.  Its close gadget
  * and Ctrl-\ end a Read(): what does a program get that waits, that reads
- * later, that typed a part of a line before, and in raw mode?
+ * later, that typed a part of a line before, and in raw mode?  What becomes of
+ * an end that nobody has read when the window goes to raw mode, or when its
+ * console gets a CMD_CLEAR?
  */
 #include <intuition/intuition.h>
 #include "conkeys.h"
@@ -109,6 +111,63 @@ static void ready(const char *what)
     probe_s(WaitForChar(con, 20000) ? ": something to read\n" : ": nothing to read\n");
 }
 
+/* CMD_CLEAR for the console.device unit of the window */
+static void clear(struct IOStdReq *unit)
+{
+    struct MsgPort *port = CreatePort(NULL, 0);
+    struct IOStdReq io = *unit;
+
+    io.io_Message.mn_ReplyPort = port;
+    io.io_Command = CMD_CLEAR;
+    io.io_Flags = 0;
+    DoIO((struct IORequest *)&io);
+    P_LONG("  CMD_CLEAR", io.io_Error);
+    DeletePort(port);
+}
+
+/* an end is pending: with nothing typed, or behind a line, or behind half a one */
+static void pending(void (*end)(void), struct IOStdReq *unit)
+{
+    static const char *const typed[] = {"nothing", "a, Return", "a"};
+    int i, how;
+
+    for (how = 0; how < 3; how++)
+        for (i = 0; i < 3; i++) {
+            probe_s(how == 0 ? "  CMD_CLEAR after " : how == 1 ? "  raw mode after " : "  raw and cooked mode after ");
+            probe_s(typed[i]);
+            probe_s(" and the end\n");
+            if (i)
+                type_key(KEY_A, 1, 0, 0);
+            if (i == 1)
+                type_key(KEY_RETURN, 1, 0, 0);
+            end();
+            if (how == 0) {
+                ready("before");
+                clear(unit);
+            }
+            else {
+                SetMode(con, 1);
+                if (how == 1) {
+                    while (WaitForChar(con, 20000)) {
+                        r.result = Read(con, r.buf, sizeof(r.buf));
+                        probe_s("  raw read ");
+                        probe_dec(r.result);
+                        probe_ch(',');
+                        show_bytes(r.buf, r.result);
+                        if (r.result <= 0)
+                            break;
+                    }
+                    ready("raw, then");
+                }
+                SetMode(con, 0);
+            }
+            ready("cooked");
+            now("first read");
+            while (WaitForChar(con, 20000))
+                now("another");
+        }
+}
+
 static void all(const char *title, void (*end)(void))
 {
     P_SECTION(title);
@@ -168,6 +227,7 @@ static void all(const char *title, void (*end)(void))
 int main(void)
 {
     struct InfoData *id = AllocVec(sizeof(*id), MEMF_PUBLIC | MEMF_CLEAR);
+    struct IOStdReq *unit;
 
     IntuitionBase = OpenLibrary((STRPTR)"intuition.library", 37);
     con = Open((STRPTR)"CON:20/20/500/120/conend/CLOSE", MODE_NEWFILE);
@@ -175,8 +235,23 @@ int main(void)
         return 20;
     DoPkt(((struct FileHandle *)BADDR(con))->fh_Type, ACTION_DISK_INFO, MKBADDR(id), 0, 0, 0, 0);
     win = (struct Window *)id->id_VolumeNode;
+    unit = (struct IOStdReq *)id->id_InUse;
     all("close gadget", click_close);
     all("Ctrl-\\", ctrl_backslash);
+    P_SECTION("an end that nobody has read, close gadget");
+    pending(click_close, unit);
+    P_SECTION("half a line, then raw mode");
+    type_key(KEY_A, 1, 0, 0);
+    SetMode(con, 1);
+    ready("raw");
+    type_key(KEY_B, 1, 0, 0);
+    Delay(5);
+    r.result = Read(con, r.buf, sizeof(r.buf));
+    probe_s("  then b:");
+    show_bytes(r.buf, r.result);
+    SetMode(con, 0);
+    P_SECTION("an end that nobody has read, Ctrl-\\");
+    pending(ctrl_backslash, unit);
     Close(con);
     FreeVec(id);
 

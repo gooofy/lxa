@@ -26,6 +26,101 @@
   second: 0, nothing
   raw mode, before a read: 0x1c
   in cooked mode again: nothing to read
+-- an end that nobody has read, close gadget
+  CMD_CLEAR after nothing and the end
+  before: something to read
+  CMD_CLEAR = 0
+  cooked: something to read
+  first read: 0, nothing
+  CMD_CLEAR after a, Return and the end
+  before: something to read
+  CMD_CLEAR = 0
+  cooked: something to read
+  first read: 2, a 0x0a
+  another: 0, nothing
+  CMD_CLEAR after a and the end
+  before: something to read
+  CMD_CLEAR = 0
+  cooked: something to read
+  first read: 1, a
+  another: 0, nothing
+  raw mode after nothing and the end
+  raw read 0, nothing
+  raw, then: nothing to read
+  cooked: nothing to read
+  first read: waits; with Return 1, 0x0a
+  raw mode after a, Return and the end
+  raw read 2, a 0x0a
+  raw read 0, nothing
+  raw, then: nothing to read
+  cooked: nothing to read
+  first read: waits; with Return 1, 0x0a
+  raw mode after a and the end
+  raw read 1, a
+  raw read 0, nothing
+  raw, then: nothing to read
+  cooked: nothing to read
+  first read: waits; with Return 1, 0x0a
+  raw and cooked mode after nothing and the end
+  cooked: something to read
+  first read: 0, nothing
+  raw and cooked mode after a, Return and the end
+  cooked: something to read
+  first read: 2, a 0x0a
+  another: 0, nothing
+  raw and cooked mode after a and the end
+  cooked: something to read
+  first read: 1, a
+  another: 0, nothing
+-- half a line, then raw mode
+  raw: nothing to read
+  then b: a b
+-- an end that nobody has read, Ctrl-\
+  CMD_CLEAR after nothing and the end
+  before: something to read
+  CMD_CLEAR = 0
+  cooked: something to read
+  first read: 0, nothing
+  CMD_CLEAR after a, Return and the end
+  before: something to read
+  CMD_CLEAR = 0
+  cooked: something to read
+  first read: 2, a 0x0a
+  another: 0, nothing
+  CMD_CLEAR after a and the end
+  before: something to read
+  CMD_CLEAR = 0
+  cooked: something to read
+  first read: 1, a
+  another: 0, nothing
+  raw mode after nothing and the end
+  raw read 0, nothing
+  raw, then: nothing to read
+  cooked: nothing to read
+  first read: waits; with Return 1, 0x0a
+  raw mode after a, Return and the end
+  raw read 2, a 0x0a
+  raw read 0, nothing
+  raw, then: nothing to read
+  cooked: nothing to read
+  first read: waits; with Return 1, 0x0a
+  raw mode after a and the end
+  raw read 1, a
+  raw read 0, nothing
+  raw, then: nothing to read
+  cooked: nothing to read
+  first read: waits; with Return 1, 0x0a
+  raw and cooked mode after nothing and the end
+  cooked: something to read
+  first read: 0, nothing
+  raw and cooked mode after a, Return and the end
+  cooked: something to read
+  first read: 2, a 0x0a
+  another: 0, nothing
+  raw and cooked mode after a and the end
+  cooked: something to read
+  first read: 1, a
+  another: 0, nothing
 -- the message of a window of one's own
   Class = 0x00000200
   Code = 0x00000000
