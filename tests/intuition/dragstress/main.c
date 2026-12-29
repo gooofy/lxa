@@ -23,7 +23,9 @@ static volatile int g_running, g_next;
 static volatile ULONG g_rounds[TASKS];
 static const char *volatile g_at[TASKS];
 static struct Window *volatile g_open[OWNERS];
-static ULONG g_seed, g_drags, g_moved;
+static ULONG g_seed, g_drags;
+static volatile LONG g_dragged;         /* windows that a drag moved or sized */
+static volatile LONG g_requests;        /* requesters that two presses opened */
 static struct Screen *g_t;              /* another screen */
 static struct Window *g_w;
 static struct Requester g_block;
@@ -49,27 +51,37 @@ static void refresh(struct Window *w)
     EndRefresh(w, TRUE);
 }
 
-static void answer(struct Window *w, ULONG *seed)
+/* returns how often the window was moved or sized, by the user or its program */
+static WORD answer(struct Window *w, ULONG *seed)
 {
+    WORD n = 0;
     struct IntuiMessage *m;
     ULONG class;
 
     while ((m = (struct IntuiMessage *)GetMsg(w->UserPort))) {
         class = m->Class;
+        if (class == IDCMP_CHANGEWINDOW && m->Code == CWCODE_MOVESIZE)
+            n++;
         if (class == IDCMP_SIZEVERIFY)
             Delay(rnd(seed, 6));
         ReplyMsg((struct Message *)m);
         if (class == IDCMP_REFRESHWINDOW)
             refresh(w);
-        if (class == IDCMP_CHANGEWINDOW)
-            g_moved++;
     }
+    if (w->FirstRequest) {
+        g_requests++;
+        if (rnd(seed, 2))
+            EndRequest(w->FirstRequest, w);
+    }
+    return n;
 }
 
 /* a program with a window */
 static BOOL own(int me, ULONG *seed)
 {
     struct Window *w;
+    struct Requester req;
+    WORD told = 0;
     int i, n = 5 + rnd(seed, 20);
 
     g_at[me] = "OpenWindow";
@@ -82,14 +94,21 @@ static BOOL own(int me, ULONG *seed)
     if (!w)
         return FALSE;
     SetMenuStrip(w, &g_menu);
+    if (rnd(seed, 3) == 0) {    /* for two presses of the menu button */
+        InitRequester(&req);
+        req.LeftEdge = req.TopEdge = 15;
+        req.Width = 50;
+        req.Height = 20;
+        SetDMRequest(w, &req);
+    }
     Forbid();
     g_open[me] = w;
     Permit();
     for (i = 0; i < n; i++) {
         switch (rnd(seed, 12)) {
-        case 0: g_at[me] = "MoveWindow"; MoveWindow(w, (WORD)rnd(seed, 21) - 10, (WORD)rnd(seed, 11) - 5); break;
-        case 1: g_at[me] = "SizeWindow"; SizeWindow(w, (WORD)rnd(seed, 21) - 10, (WORD)rnd(seed, 11) - 5); break;
-        case 2: g_at[me] = "ChangeWindowBox"; ChangeWindowBox(w, rnd(seed, 200), rnd(seed, 90), 220, 80); break;
+        case 0: told--; g_at[me] = "MoveWindow"; MoveWindow(w, (WORD)rnd(seed, 21) - 10, (WORD)rnd(seed, 11) - 5); break;
+        case 1: told--; g_at[me] = "SizeWindow"; SizeWindow(w, (WORD)rnd(seed, 21) - 10, (WORD)rnd(seed, 11) - 5); break;
+        case 2: told--; g_at[me] = "ChangeWindowBox"; ChangeWindowBox(w, rnd(seed, 200), rnd(seed, 90), 220, 80); break;
         case 3: g_at[me] = "WindowToFront"; WindowToFront(w); break;
         case 4: g_at[me] = "WindowToBack"; WindowToBack(w); break;
         case 5: g_at[me] = "SetWindowTitles"; SetWindowTitles(w, (STRPTR)"drag me", (STRPTR)"screen"); break;
@@ -102,8 +121,16 @@ static BOOL own(int me, ULONG *seed)
         }
         g_at[me] = "Delay";
         Delay(rnd(seed, 6));
-        answer(w, seed);
+        told += answer(w, seed);
     }
+    if (told > 0) {
+        Forbid();
+        g_dragged += told;
+        Permit();
+    }
+    g_at[me] = "EndRequest";
+    while (!ClearDMRequest(w))
+        EndRequest(&req, w);
     g_at[me] = "CloseWindow";
     Forbid();
     g_open[me] = NULL;
@@ -232,9 +259,13 @@ static void drag(ULONG *seed)
 
 static void some_menus(ULONG *seed)
 {
-    event(IECLASS_RAWMOUSE, IECODE_RBUTTON, IEQUALIFIER_RELATIVEMOUSE | IEQUALIFIER_RBUTTON, 0, 0);
-    Delay(1 + rnd(seed, 3));
-    event(IECLASS_RAWMOUSE, IECODE_RBUTTON | IECODE_UP_PREFIX, IEQUALIFIER_RELATIVEMOUSE, 0, 0);
+    int n;
+
+    for (n = 1 + rnd(seed, 3); n; n--) {        /* no more events than fit (menusess.h) */
+        event(IECLASS_RAWMOUSE, IECODE_RBUTTON, IEQUALIFIER_RELATIVEMOUSE | IEQUALIFIER_RBUTTON, 0, 0);
+        Delay(1 + rnd(seed, 3));
+        event(IECLASS_RAWMOUSE, IECODE_RBUTTON | IECODE_UP_PREFIX, IEQUALIFIER_RELATIVEMOUSE, 0, 0);
+    }
 }
 
 /* the screen without windows is as it was, below its title bar */
@@ -305,11 +336,12 @@ int main(int argc, char **argv)
     }
     for (i = 0; i < TASKS; i++)
         check("the task did something", g_rounds[i] > 0);
-    check("windows were moved or sized", g_moved >= 20);
+    check("drags moved or sized windows", g_dragged >= 10);
     check("the layers are free", layers_free());
     check("nothing is left on the screen", clean());
     where();
-    printf("drags %lu, told %lu\n", (unsigned long)g_drags, (unsigned long)g_moved);
+    printf("drags %lu, with a result %ld, requesters seen %ld\n", (unsigned long)g_drags, (long)g_dragged,
+           (long)g_requests);
 
     check("the other screen is closed", CloseScreen(g_t));
     check("the screen is closed", CloseScreen(g_s));

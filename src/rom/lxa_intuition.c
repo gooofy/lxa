@@ -377,8 +377,15 @@ static ULONG _idcmp_update_payload_size(APTR payload)
  * the menus open: the active one (MENUHOT), which can refuse, then all others
  * (MENUWAITING).  Input goes on meanwhile (probe intuition/menuverify).
  */
-enum { VERIFY_NONE, VERIFY_HOT, VERIFY_WAITING, VERIFY_CANCELLED };
+enum { VERIFY_NONE, VERIFY_CANCELLED, VERIFY_HOT, VERIFY_WAITING,
+       /* the window has a requester for a double click (SetDMRequest()): the button
+        * was pressed; it was let go; it was pressed again, IDCMP_REQVERIFY asked */
+       VERIFY_DM, VERIFY_DM_UP, VERIFY_DM_ASKED };
 static UBYTE g_verify_stage;
+static LONG g_verify_frame;             /* when and where the button was pressed */
+static WORD g_verify_x, g_verify_y;
+static struct Requester *volatile g_dm_opening;     /* by input.device's task: shown, for all others */
+static BOOL g_verify_tells;             /* _menu_verify_end() */
 static struct Window *g_verify_window;
 static BOOL g_verify_menus;             /* the button was pressed on the window's own screen */
 
@@ -410,7 +417,7 @@ static VOID _dispose_idcmp_message(struct IntuiMessage *msg)
     if (msg->Class == IDCMP_INTUITICKS && msg->IDCMPWindow)
         msg->IDCMPWindow->Flags &= ~WFLG_WINDOWTICKED;
 
-    if ((msg->Class & (IDCMP_MENUVERIFY | IDCMP_SIZEVERIFY)) && msg->IDCMPWindow)
+    if ((msg->Class & (IDCMP_MENUVERIFY | IDCMP_SIZEVERIFY | IDCMP_REQVERIFY)) && msg->IDCMPWindow)
     {
         state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, msg->IDCMPWindow);
         if (state && state->verify == msg)
@@ -4738,7 +4745,7 @@ static BOOL _is_string_gadget(const struct Gadget *gad)
  * menu button alone, without menus: probe intuition/screendepth) */
 static NOINLINE BOOL _menu_button_held(void)
 {
-    return g_menu_mode || g_menu_wanted || g_menu_held || g_verify_stage == VERIFY_HOT || g_verify_stage == VERIFY_WAITING;
+    return g_menu_mode || g_menu_wanted || g_menu_held || g_verify_stage >= VERIFY_HOT;
 }
 
 static BOOL _user_holds(void)
@@ -5594,6 +5601,12 @@ static VOID _window_drag_cancel(struct IntuitionBase *IntuitionBase)
     g_held_gadget = NULL;
 }
 
+static VOID _request_wait(VOID);
+static void _menu_verify_end(struct IntuitionBase *IntuitionBase, UWORD qualifier);
+LONG _intuition_Request ( register struct IntuitionBase * IntuitionBase __asm("a6"),
+                                                        register struct Requester * requester __asm("a0"),
+                                                        register struct Window * window __asm("a1"));
+
 /* ask the window (IDCMP_MENUVERIFY, IDCMP_SIZEVERIFY), if it wants that; its
  * message is kept in mind */
 static BOOL _menu_verify_ask(struct IntuitionBase *IntuitionBase, struct Window *window, ULONG class, UWORD code)
@@ -5622,6 +5635,85 @@ static BOOL _menu_verify_open(struct IntuitionBase *IntuitionBase, struct Window
         return FALSE;
     _reap_window_idcmp_replies(window);
     return state->verify != NULL;
+}
+
+/* the windows have answered: its menus */
+static void _menu_verify_menus(struct Window *window)
+{
+    g_verify_stage = VERIFY_NONE;
+    g_verify_window = NULL;
+    if (!g_verify_menus || !_menu_session_start(window))
+    {
+        /* no menus: only the button is held */
+        Forbid();
+        if (_window_is_open(window) && !window->FirstRequest)
+        {
+            g_menu_held = window;
+            window->Flags |= WFLG_MENUSTATE;
+        }
+        Permit();
+    }
+}
+
+/* the lower limit counts more */
+static NOINLINE WORD _between(LONG n, LONG low, LONG high)
+{
+    return n > high && high > low ? high : n < low || high <= low ? low : n;
+}
+
+/*
+ * The menu button in a window with a requester of SetDMRequest() (AmigaOS 3.1,
+ * probes intuition/dmrequest, dmtiming): a second press within the time of a double
+ * click opens it, once IDCMP_REQVERIFY is answered.  Until then nobody hears of
+ * keys and buttons.  When the time is over, or the pointer goes too far, the menus
+ * come, or if the button is up the window hears that nothing was selected.
+ */
+static void _dm_step(struct IntuitionBase *IntuitionBase, BOOL moved)
+{
+    const struct timeval *limit = &((struct LXAIntuitionBase *)IntuitionBase)->ActivePrefs.DoubleClick;
+    struct Window *window = g_verify_window;
+    struct Requester *req;
+    struct LxaUse use;
+
+    if (g_verify_stage == VERIFY_DM_ASKED)
+    {
+        if (_menu_verify_open(IntuitionBase, window))
+            return;
+        g_dm_opening = req = window->DMRequest;
+        _menu_verify_end(IntuitionBase, g_current_qualifier);
+        if (!req)
+            return;
+        if (req->Flags & POINTREL)      /* at the pointer, inside the borders */
+        {
+            WORD ox = window->Flags & WFLG_GIMMEZEROZERO ? window->BorderLeft : 0;
+            WORD oy = window->Flags & WFLG_GIMMEZEROZERO ? window->BorderTop : 0;
+
+            req->LeftEdge = _between(window->MouseX + req->RelLeft, window->BorderLeft,
+                                     window->Width - window->BorderRight - req->Width) - ox;
+            req->TopEdge = _between(window->MouseY + req->RelTop, window->BorderTop,
+                                    window->Height - window->BorderBottom - req->Height) - oy;
+            req->Flags |= REQACTIVE;    /* (it stays there) */
+        }
+        /* (it may wait for the layers, and the program close the window) */
+        if (_use_begin(&use, NULL, window))
+        {
+            _intuition_Request(IntuitionBase, req, window);
+            _use_end(&use);
+        }
+        g_dm_opening = NULL;
+    }
+    else if (moved || (LONG)(emucall0(EMU_CALL_TIMER_FRAMES) - g_verify_frame) >
+                      (LONG)(limit->tv_secs * 50 + limit->tv_micro / 20000))
+    {
+        if (g_verify_stage == VERIFY_DM)
+            _menu_verify_menus(window);
+        else
+        {
+            _post_idcmp_message(window, IDCMP_MENUPICK, MENUNULL, g_current_qualifier, NULL, window->MouseX,
+                                window->MouseY);
+            _menu_verify_end(IntuitionBase, g_current_qualifier);
+        }
+    }
 }
 
 /* what the answers that have come allow; input.device's task comes here with
@@ -5657,22 +5749,23 @@ static void _menu_verify_step(struct IntuitionBase *IntuitionBase)
         for (w = window->WScreen->FirstWindow; w && !_menu_verify_open(IntuitionBase, w); w = w->NextWindow)
             ;
     Permit();
-    if (g_verify_stage != VERIFY_WAITING || w)      /* asked for this press */
-        return;
-    g_verify_stage = VERIFY_NONE;
-    g_verify_window = NULL;
-    if (!g_verify_menus || !_menu_session_start(window))
+    if (g_verify_stage == VERIFY_WAITING)
     {
-        /* no menus: only the button is held */
-        Forbid();
-        if (_window_is_open(window) && !window->FirstRequest)
-        {
-            g_menu_held = window;
-            window->Flags |= WFLG_MENUSTATE;
-        }
-        Permit();
+        if (w)
+            return;
+        if (g_verify_menus && window->DMRequest)
+            g_verify_stage = VERIFY_DM;
     }
+    if (g_verify_stage >= VERIFY_DM)
+    {
+        _dm_step(IntuitionBase, FALSE);
+        return;
+    }
+    if (g_verify_stage != VERIFY_WAITING)      /* asked for this press */
+        return;
+    _menu_verify_menus(window);
 }
+
 
 static void _menu_verify_start(struct IntuitionBase *IntuitionBase, struct Window *window, BOOL menus)
 {
@@ -5685,6 +5778,9 @@ static void _menu_verify_start(struct IntuitionBase *IntuitionBase, struct Windo
     g_verify_menus = menus;
     g_verify_stage = VERIFY_HOT;
     g_verify_window = window;
+    g_verify_frame = emucall0(EMU_CALL_TIMER_FRAMES);
+    g_verify_x = window->WScreen->MouseX;
+    g_verify_y = window->WScreen->MouseY;
     _menu_verify_ask(IntuitionBase, window, IDCMP_MENUVERIFY, MENUHOT);
     Permit();
     _menu_verify_step(IntuitionBase);
@@ -5707,7 +5803,10 @@ static void _menu_verify_end(struct IntuitionBase *IntuitionBase, UWORD qualifie
             if (state && state->menu_waits)
             {
                 state->menu_waits = FALSE;
+                /* also over a requester (probe intuition/reqinput) */
+                g_verify_tells = TRUE;
                 _post_idcmp_message(w, IDCMP_MOUSEBUTTONS, MENUUP, qualifier, NULL, w->MouseX, w->MouseY);
+                g_verify_tells = FALSE;
             }
         }
     Permit();
@@ -5716,7 +5815,7 @@ static void _menu_verify_end(struct IntuitionBase *IntuitionBase, UWORD qualifie
 /* VBlank interrupt */
 BOOL _intuition_menu_verify_pending(void)
 {
-    return g_frame_asked || g_verify_stage == VERIFY_HOT || g_verify_stage == VERIFY_WAITING;
+    return g_frame_asked || g_verify_stage >= VERIFY_HOT;
 }
 
 static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
@@ -6155,6 +6254,13 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                 move = _pointer_untold(mouseX, mouseY);
             }
         }
+        else if (code == MENUDOWN && g_verify_stage == VERIFY_DM_UP)
+        {
+            gadgetUsed = TRUE;
+            g_verify_stage = VERIFY_DM_ASKED;
+            _menu_verify_ask(IntuitionBase, g_verify_window, IDCMP_REQVERIFY, 0);
+            _dm_step(IntuitionBase, FALSE);
+        }
         else if (code == MENUDOWN && _menu_button_held())
         {
             /* a second press without a release: nothing (AmigaOS 3.1, probe
@@ -6192,6 +6298,8 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
              DPRINTF(LOG_DEBUG, "_intuition: MENUUP at (%d,%d), g_menu_mode=%d, g_active_menu=0x%08lx, g_active_item=0x%08lx\n",
                      mouseX, mouseY, g_menu_mode, (ULONG)g_active_menu, (ULONG)g_active_item);
 
+            if (g_verify_stage >= VERIFY_DM)
+                return;
             if (g_menu_mode && g_menu_window)
             {
                 gadgetUsed = TRUE;
@@ -6295,7 +6403,10 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
     {
         _menu_session_end(TRUE, mouseX, mouseY, qualifier);
         g_menu_held = NULL;
-        _menu_verify_end(IntuitionBase, qualifier);
+        if (g_verify_stage == VERIFY_DM)
+            g_verify_stage = VERIFY_DM_UP;
+        else if (g_verify_stage < VERIFY_DM)
+            _menu_verify_end(IntuitionBase, qualifier);
     }
     _activate_put_off(IntuitionBase);
 }
@@ -6454,6 +6565,14 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
             screen = NULL;
     }
 
+    if (g_verify_stage == VERIFY_DM || g_verify_stage == VERIFY_DM_UP)
+    {
+        WORD dx = g_verify_window->WScreen->MouseX - g_verify_x, dy = g_verify_window->WScreen->MouseY - g_verify_y;
+
+        if (dx < -10 || dx > 10 || dy < -5 || dy > 5)
+            _dm_step(IntuitionBase, TRUE);
+    }
+
     if (g_menu_mode && g_menu_window && screen)
         _menu_track_pointer(screen, mouseX, mouseY);
 
@@ -6541,7 +6660,7 @@ static VOID _intuition_handle_rawkey_event(struct IntuitionBase *IntuitionBase,
 
     /* nobody hears of keys while menus are shown (AmigaOS 3.1, probe
      * intuition/menukeys) */
-    if (g_menu_mode)
+    if (g_menu_mode || g_verify_stage >= VERIFY_DM)
         return;
 
     /* an active BOOPSI gadget gets every key (GM_HANDLEINPUT) */
@@ -6809,6 +6928,19 @@ UWORD _intuition_AddGadget ( register struct IntuitionBase * IntuitionBase __asm
     return _intuition_AddGList(IntuitionBase, window, gadget, position, 1, NULL);
 }
 
+/* FALSE: the one it has is shown */
+static NOINLINE LONG _dm_set(struct Window *window, struct Requester *req)
+{
+    BOOL ok;
+
+    Forbid();
+    ok = !window->DMRequest || (window->DMRequest != g_dm_opening && !(window->DMRequest->Flags & REQACTIVE));
+    if (ok)
+        window->DMRequest = req;
+    Permit();
+    return ok;
+}
+
 LONG _intuition_ClearDMRequest ( register struct IntuitionBase * IntuitionBase __asm("a6"),
                                                         register struct Window * window __asm("a0"))
 {
@@ -6817,11 +6949,7 @@ LONG _intuition_ClearDMRequest ( register struct IntuitionBase * IntuitionBase _
     if (!window)
         return FALSE;
 
-    if (window->DMRequest && (window->DMRequest->Flags & REQACTIVE))
-        return FALSE;
-
-    window->DMRequest = NULL;
-    return TRUE;
+    return _dm_set(window, NULL);
 }
 
 VOID _intuition_ClearMenuStrip ( register struct IntuitionBase * IntuitionBase __asm("a6"),
@@ -7462,7 +7590,9 @@ VOID _intuition_EndRequest ( register struct IntuitionBase * IntuitionBase __asm
     DPRINTF (LOG_DEBUG, "_intuition: EndRequest() req=0x%08lx win=0x%08lx\n", (ULONG)requester, (ULONG)window);
     
     if (!requester || !window) return;
-    _frame_over();
+    _request_wait();
+    while (requester == g_dm_opening && !_input_device_is_task(FindTask(NULL)))
+        WaitTOF();
     
     /* Find and unlink */
     Forbid();
@@ -8198,7 +8328,8 @@ static void _calculate_requester_box(struct Window *window, struct Requester *re
     if (calc_height < 0)
         calc_height = 0;
 
-    if (req->Flags & POINTREL)
+    /* (once it is shown LeftEdge and TopEdge say where: _intuition_Request()) */
+    if ((req->Flags & (POINTREL | REQACTIVE)) == POINTREL)
     {
         calc_left = ((LONG)window->Width - calc_width) / 2 + req->RelLeft;
         calc_top = ((LONG)window->Height - calc_height) / 2 + req->RelTop;
@@ -8357,6 +8488,17 @@ static NOINLINE VOID _frame_over(VOID)
         _menu_change_begin();
         Permit();
     }
+}
+
+/* Request() and EndRequest() wait also while the user holds the menu button, but
+ * with WFLG_RMBTRAP (AmigaOS 3.1, probe intuition/reqinput).  Not while
+ * input.device's task waits for the layers: their holder may be the one who calls. */
+static VOID _request_wait(VOID)
+{
+    _frame_over();
+    if (!_input_device_is_task(FindTask(NULL)))
+        while (_menu_button_held() && !g_menu_wanted)
+            WaitTOF();
 }
 
 /* the same for the calls that 3.1 leaves to input.device */
@@ -10584,7 +10726,8 @@ static BOOL _post_idcmp_message(struct Window *window, ULONG class, UWORD code,
         return FALSE;
     }
 
-    if ((class & (IDCMP_MOUSEBUTTONS | IDCMP_RAWKEY | IDCMP_VANILLAKEY)) && _input_goes_to_requester(window))
+    if ((class & (IDCMP_MOUSEBUTTONS | IDCMP_RAWKEY | IDCMP_VANILLAKEY)) && !g_verify_tells &&
+        _input_goes_to_requester(window))
         return FALSE;
 
     if (window->IDCMPFlags & class)
@@ -13850,13 +13993,12 @@ LONG _intuition_Request ( register struct IntuitionBase * IntuitionBase __asm("a
     DPRINTF (LOG_DEBUG, "_intuition: Request() req=0x%08lx win=0x%08lx\n", (ULONG)requester, (ULONG)window);
     
     if (!requester || !window) return FALSE;
-    _frame_over();
+    _request_wait();
     
     /* Link into window's requester list (LIFO) */
     requester->OlderRequest = window->FirstRequest;
     window->FirstRequest = requester;
     
-    requester->Flags |= REQACTIVE;
     requester->RWindow = window;
     /* AmigaOS 3.1: a requester is a layer of its own in front of the
      * window, inside the window's bounds */
@@ -13866,6 +14008,11 @@ LONG _intuition_Request ( register struct IntuitionBase * IntuitionBase __asm("a
         LONG l, t;
         BOOL gzz = (window->Flags & WFLG_GIMMEZEROZERO) != 0;
         _calculate_requester_box(window, requester, &l, &t, &w, &h);
+        if (requester->Flags & POINTREL)        /* (probe intuition/dmrequest) */
+        {
+            requester->LeftEdge = l;
+            requester->TopEdge = t;
+        }
         if (w > (gzz ? window->GZZWidth : window->Width) - l)
             w = (gzz ? window->GZZWidth : window->Width) - l;
         if (h > (gzz ? window->GZZHeight : window->Height) - t)
@@ -13883,6 +14030,7 @@ LONG _intuition_Request ( register struct IntuitionBase * IntuitionBase __asm("a
                                                      window->TopEdge + t + h - 1,
                                                      LAYERSMART, NULL);
     }
+    requester->Flags |= REQACTIVE;
     window->ReqCount++;
     window->Flags |= WFLG_INREQUEST;
 
@@ -13897,7 +14045,7 @@ LONG _intuition_Request ( register struct IntuitionBase * IntuitionBase __asm("a
 
     /* Post IDCMP_REQSET to notify the window that a requester was opened.
      * Per RKRM: one REQSET is sent for each requester opened in the window. */
-    _post_idcmp_message(window, IDCMP_REQSET, 0, 0, NULL,
+    _post_idcmp_message(window, IDCMP_REQSET, 1, 0, NULL,
                         window->MouseX, window->MouseY);
 
     return TRUE;
@@ -14053,11 +14201,7 @@ LONG _intuition_SetDMRequest ( register struct IntuitionBase * IntuitionBase __a
     if (!window)
         return FALSE;
 
-    if (window->DMRequest && (window->DMRequest->Flags & REQACTIVE))
-        return FALSE;
-
-    window->DMRequest = requester;
-    return TRUE;
+    return _dm_set(window, requester);
 }
 
 LONG _intuition_SetMenuStrip ( register struct IntuitionBase * IntuitionBase __asm("a6"),

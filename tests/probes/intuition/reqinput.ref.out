@@ -1,0 +1,144 @@
+no requester
+  menus 1, layers free 0
+  input goes on 1
+  it: MOUSEBUTTONS 0068
+  it: MOUSEBUTTONS 00e8
+  it: RAWKEY 0020
+  it: RAWKEY 00a0
+  it: MENUPICK ffff
+an ordinary one before NOISYREQ
+  menus 0, layers free 1
+  input goes on 1
+  it: REQSET 0001
+  it: REQSET 0001
+NOISYREQ, ordinary, NOISYREQ
+  menus 0, layers free 1
+  input goes on 1
+  it: REQSET 0001
+  it: RAWKEY 0020
+  it: RAWKEY 00a0
+  it: MOUSEBUTTONS 0069
+  it: MOUSEBUTTONS 00e9
+NOISYREQ twice
+  menus 0, layers free 1
+  input goes on 1
+  it: REQCLEAR 0000
+  it: RAWKEY 0020
+  it: RAWKEY 00a0
+  it: MOUSEBUTTONS 0069
+  it: MOUSEBUTTONS 00e9
+NOISYREQ before an ordinary one
+  menus 0, layers free 1
+  input goes on 1
+  it: REQCLEAR 0000
+  it: REQCLEAR 0000
+  it: REQSET 0001
+  it: REQSET 0001
+  it: RAWKEY 0020
+  it: RAWKEY 00a0
+  it: MOUSEBUTTONS 0069
+  it: MOUSEBUTTONS 00e9
+the ordinary one is gone
+  menus 0, layers free 1
+  input goes on 1
+  it: REQCLEAR 0000
+  it: RAWKEY 0020
+  it: RAWKEY 00a0
+  it: MOUSEBUTTONS 0069
+  it: MOUSEBUTTONS 00e9
+the other waits, no requester, menus
+  it: REQCLEAR 0000
+  asked 1 0003
+  menus 1, requester 0
+  input goes on 1
+  it: MENUPICK ffff
+  other: MOUSEBUTTONS 00e9
+the other waits, no requester, no menus
+  asked 1 0003
+  menus 1, requester 0
+  input goes on 1
+  it: MENUPICK ffff
+  other: MOUSEBUTTONS 00e9
+the other waits, has one, menus
+  asked 1 0003
+  menus 1, requester 1
+  input goes on 1
+  it: MENUPICK ffff
+  other: MOUSEBUTTONS 00e9
+the other waits, has NOISYREQ, menus
+  asked 1 0003
+  menus 1, requester 1
+  input goes on 1
+  it: MENUPICK ffff
+  other: MOUSEBUTTONS 00e9
+the other waits, opens one before it answers, menus
+  asked 1 0003
+  menus 1, requester 0
+  input goes on 1
+  it: MENUPICK ffff
+  other: MOUSEBUTTONS 00e9
+the other waits, opens one before it answers, no menus
+  asked 1 0003
+  menus 1, requester 0
+  input goes on 1
+  it: MENUPICK ffff
+  other: MOUSEBUTTONS 00e9
+the other waits, opens NOISYREQ before it answers, menus
+  asked 1 0003
+  menus 1, requester 0
+  input goes on 1
+  it: MENUPICK ffff
+  other: MOUSEBUTTONS 00e9
+the other waits, opens one after it answered, no menus
+  asked 1 0003
+  menus 1, requester 0
+  input goes on 1
+  it: MENUPICK ffff
+  other: MOUSEBUTTONS 00e9
+its own, asked MENUHOT, flags 0000
+  asked 1 0001
+  Request() returns 0
+  menus 1
+  it has returned 1
+  input goes on 1
+  it: MENUPICK ffff
+  it: REQSET 0001
+  it: REQCLEAR 0000
+its own, asked MENUHOT, flags 0004
+  asked 1 0001
+  Request() returns 0
+  menus 1
+  it has returned 1
+  input goes on 1
+  it: MENUPICK ffff
+  it: REQSET 0001
+  it: REQCLEAR 0000
+menu button held: Request() there returns 0, then 1, input goes on 1
+  it: MENUPICK ffff
+menu button held: EndRequest() there returns 0, then 1, input goes on 1
+  it: MENUPICK ffff
+menu button held, WFLG_RMBTRAP: Request() there returns 1, then 1, input goes on 1
+  it: MOUSEBUTTONS 0069
+  it: MOUSEBUTTONS 00e9
+menu button held, WFLG_RMBTRAP: EndRequest() there returns 1, then 1, input goes on 1
+  it: MOUSEBUTTONS 0069
+  it: MOUSEBUTTONS 00e9
+menu button held: Request() of the other returns 0, then 1, input goes on 1
+  it: MENUPICK ffff
+menu button held: EndRequest() of the other returns 0, then 1, input goes on 1
+  it: MENUPICK ffff
+menu button held, WFLG_RMBTRAP: Request() of the other returns 1, then 1, input goes on 1
+  it: MOUSEBUTTONS 0069
+  it: MOUSEBUTTONS 00e9
+menu button held, WFLG_RMBTRAP: EndRequest() of the other returns 1, then 1, input goes on 1
+  it: MOUSEBUTTONS 0069
+  it: MOUSEBUTTONS 00e9
+menu button held: no menus, Request() of the other returns 0, then 1, input goes on 1
+  it: MENUPICK ffff
+menu button held: no menus, EndRequest() of the other returns 0, then 1, input goes on 1
+  it: MENUPICK ffff
+console, no requester: reads 2, first 61
+console, one: nothing
+console, NOISYREQ: reads 2, first 61
+console, one behind NOISYREQ: reads 2, first 61
+console, none again: reads 2, first 61

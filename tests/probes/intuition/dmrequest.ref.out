@@ -1,0 +1,178 @@
+set 1
+  set: active 0, first none, count 0, INREQUEST 0, menus 0
+one press
+  pressed: active 0, first none, count 0, INREQUEST 0, menus 0
+  released: active 0, first none, count 0, INREQUEST 0, menus 0
+  MENUPICK ffff
+IDCMP_REQVERIFY
+  pressed twice: active 0, first none, count 0, INREQUEST 0, menus 0
+  asked 1 0000
+  released: active 0, first none, count 0, INREQUEST 0, menus 0
+  answered: active 1, first it, count 1, INREQUEST 1, menus 0, at 30,30 layer 30,30
+  input goes on 1
+  REQSET 0001
+  Clear while it is shown 0
+  Set while it is shown 0
+  menu button with it: active 1, first it, count 1, INREQUEST 1, menus 0, at 30,30 layer 30,30
+  select button beside it: active 1, first it, count 1, INREQUEST 1, menus 0, at 30,30 layer 30,30
+  ended: active 0, first none, count 0, INREQUEST 0, menus 0
+  REQCLEAR 0000
+  asked 1
+  answered while the button is held: active 1, first it, count 1, INREQUEST 1, menus 0, at 30,30 layer 30,30
+  REQSET 0001
+  Clear while it is shown 0
+  Set while it is shown 0
+  menu button with it: active 1, first it, count 1, INREQUEST 1, menus 0, at 30,30 layer 30,30
+  select button beside it: active 1, first it, count 1, INREQUEST 1, menus 0, at 30,30 layer 30,30
+  ended: active 0, first none, count 0, INREQUEST 0, menus 0
+  REQCLEAR 0000
+no answer
+  asked 1
+  input goes on 1
+  the menu button: active 0, first none, count 0, INREQUEST 0, menus 0
+  and later: active 0, first none, count 0, INREQUEST 0, menus 0
+  moved: active 0, first none, count 0, INREQUEST 0, menus 0
+  input goes on 1
+  a click into the other window: that is active 0, input goes on 1
+  answered at last: active 1, first it, count 1, INREQUEST 1, menus 0, at 30,30 layer 30,30
+  REQSET 0001
+  Clear while it is shown 0
+  Set while it is shown 0
+  menu button with it: active 1, first it, count 1, INREQUEST 1, menus 0, at 30,30 layer 30,30
+  select button beside it: active 1, first it, count 1, INREQUEST 1, menus 0, at 30,30 layer 30,30
+  ended: active 0, first none, count 0, INREQUEST 0, menus 0
+  REQCLEAR 0000
+  Request() with it: 1
+  REQSET 0001
+  REQCLEAR 0000
+two
+  pressed: active 0, first none, count 0, INREQUEST 0, menus 0
+  released: active 0, first none, count 0, INREQUEST 0, menus 0
+  pressed again: active 1, first it, count 1, INREQUEST 1, menus 0, at 30,30 layer 30,30
+  input goes on 1
+  released again: active 1, first it, count 1, INREQUEST 1, menus 0, at 30,30 layer 30,30
+  REQSET 0001
+  Clear while it is shown 0
+  Set while it is shown 0
+  menu button with it: active 1, first it, count 1, INREQUEST 1, menus 0, at 30,30 layer 30,30
+  select button beside it: active 1, first it, count 1, INREQUEST 1, menus 0, at 30,30 layer 30,30
+  ended: active 0, first none, count 0, INREQUEST 0, menus 0
+  REQCLEAR 0000
+two, slowly
+  pressed: active 0, first none, count 0, INREQUEST 0, menus 0
+  released: active 0, first none, count 0, INREQUEST 0, menus 0
+  pressed again: active 0, first none, count 0, INREQUEST 0, menus 0
+  input goes on 1
+  released again: active 0, first none, count 0, INREQUEST 0, menus 0
+  MENUPICK ffff
+without menus
+  pressed: active 0, first none, count 0, INREQUEST 0, menus 0
+  released: active 0, first none, count 0, INREQUEST 0, menus 0
+  pressed again: active 1, first it, count 1, INREQUEST 1, menus 0, at 30,30 layer 30,30
+  input goes on 1
+  released again: active 1, first it, count 1, INREQUEST 1, menus 0, at 30,30 layer 30,30
+  MENUPICK ffff
+  REQSET 0001
+  Clear while it is shown 0
+  Set while it is shown 0
+  menu button with it: active 1, first it, count 1, INREQUEST 1, menus 0, at 30,30 layer 30,30
+  select button beside it: active 1, first it, count 1, INREQUEST 1, menus 0, at 30,30 layer 30,30
+  ended: active 0, first none, count 0, INREQUEST 0, menus 0
+  REQCLEAR 0000
+WFLG_RMBTRAP
+  pressed: active 0, first none, count 0, INREQUEST 0, menus 0
+  released: active 0, first none, count 0, INREQUEST 0, menus 0
+  pressed again: active 0, first none, count 0, INREQUEST 0, menus 0
+  input goes on 1
+  released again: active 0, first none, count 0, INREQUEST 0, menus 0
+  MOUSEBUTTONS 0069
+  MOUSEBUTTONS 00e9
+  MOUSEBUTTONS 0069
+  MOUSEBUTTONS 00e9
+POINTREL, 5,-3
+  pressed: active 0, first none, count 0, INREQUEST 0, menus 0
+  released: active 0, first none, count 0, INREQUEST 0, menus 0
+  pressed again: active 1, first it, count 1, INREQUEST 1, menus 0, at 45,37 layer 45,37
+  input goes on 1
+  released again: active 1, first it, count 1, INREQUEST 1, menus 0, at 45,37 layer 45,37
+  REQSET 0001
+  flags 2001
+  Clear while it is shown 0
+  Set while it is shown 0
+  menu button with it: active 1, first it, count 1, INREQUEST 1, menus 0, at 45,37 layer 45,37
+  select button beside it: active 1, first it, count 1, INREQUEST 1, menus 0, at 45,37 layer 45,37
+  ended: active 0, first none, count 0, INREQUEST 0, menus 0
+  REQCLEAR 0000
+POINTREL, 130,30
+  pressed: active 0, first none, count 0, INREQUEST 0, menus 0
+  released: active 0, first none, count 0, INREQUEST 0, menus 0
+  pressed again: active 1, first it, count 1, INREQUEST 1, menus 0, at 136,53 layer 136,53
+  input goes on 1
+  released again: active 1, first it, count 1, INREQUEST 1, menus 0, at 136,53 layer 136,53
+  REQSET 0001
+  flags 2001
+  Clear while it is shown 0
+  Set while it is shown 0
+  menu button with it: active 1, first it, count 1, INREQUEST 1, menus 0, at 136,53 layer 136,53
+  select button beside it: active 1, first it, count 1, INREQUEST 1, menus 0, at 136,53 layer 136,53
+  ended: active 0, first none, count 0, INREQUEST 0, menus 0
+  REQCLEAR 0000
+POINTREL, -45,-45
+  pressed: active 0, first none, count 0, INREQUEST 0, menus 0
+  released: active 0, first none, count 0, INREQUEST 0, menus 0
+  pressed again: active 1, first it, count 1, INREQUEST 1, menus 0, at 4,11 layer 4,11
+  input goes on 1
+  released again: active 1, first it, count 1, INREQUEST 1, menus 0, at 4,11 layer 4,11
+  REQSET 0001
+  flags 2001
+  Clear while it is shown 0
+  Set while it is shown 0
+  menu button with it: active 1, first it, count 1, INREQUEST 1, menus 0, at 4,11 layer 4,11
+  select button beside it: active 1, first it, count 1, INREQUEST 1, menus 0, at 4,11 layer 4,11
+  ended: active 0, first none, count 0, INREQUEST 0, menus 0
+  REQCLEAR 0000
+POINTREL, -38,0
+  pressed: active 0, first none, count 0, INREQUEST 0, menus 0
+  released: active 0, first none, count 0, INREQUEST 0, menus 0
+  pressed again: active 1, first it, count 1, INREQUEST 1, menus 0, at 4,40 layer 4,40
+  input goes on 1
+  released again: active 1, first it, count 1, INREQUEST 1, menus 0, at 4,40 layer 4,40
+  REQSET 0001
+  flags 2001
+  Clear while it is shown 0
+  Set while it is shown 0
+  menu button with it: active 1, first it, count 1, INREQUEST 1, menus 0, at 4,40 layer 4,40
+  select button beside it: active 1, first it, count 1, INREQUEST 1, menus 0, at 4,40 layer 4,40
+  ended: active 0, first none, count 0, INREQUEST 0, menus 0
+  REQCLEAR 0000
+Request() with that, flags 0001:   it: active 1, first it, count 1, INREQUEST 1, menus 0, at 32,27 layer 32,27
+  REQSET 0001
+  REQCLEAR 0000
+another requester is there
+  REQSET 0001
+  pressed: active 0, first the other, count 1, INREQUEST 1, menus 0
+  released: active 0, first the other, count 1, INREQUEST 1, menus 0
+  pressed again: active 0, first the other, count 1, INREQUEST 1, menus 0
+  input goes on 1
+  released again: active 0, first the other, count 1, INREQUEST 1, menus 0
+  REQCLEAR 0000
+another with NOISYREQ
+  REQSET 0001
+  pressed: active 0, first the other, count 1, INREQUEST 1, menus 0
+  released: active 0, first the other, count 1, INREQUEST 1, menus 0
+  pressed again: active 0, first the other, count 1, INREQUEST 1, menus 0
+  input goes on 1
+  released again: active 0, first the other, count 1, INREQUEST 1, menus 0
+  MOUSEBUTTONS 0069
+  MOUSEBUTTONS 00e9
+  MOUSEBUTTONS 0069
+  MOUSEBUTTONS 00e9
+  REQCLEAR 0000
+cleared 1
+  pressed: active 0, first none, count 0, INREQUEST 0, menus 1
+  released: active 0, first none, count 0, INREQUEST 0, menus 0
+  pressed again: active 0, first none, count 0, INREQUEST 0, menus 1
+  input goes on 1
+  released again: active 0, first none, count 0, INREQUEST 0, menus 0
+  MENUPICK ffff
+  MENUPICK ffff

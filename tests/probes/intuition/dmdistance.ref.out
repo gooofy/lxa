@@ -1,0 +1,74 @@
+moved by 1,0
+  menus 0, pressed again: active 1, menus 0, input goes on 1
+moved by 8,0
+  menus 0, pressed again: active 1, menus 0, input goes on 1
+moved by 9,0
+  menus 0, pressed again: active 1, menus 0, input goes on 1
+moved by 10,0
+  menus 0, pressed again: active 1, menus 0, input goes on 1
+moved by 11,0
+  menus 1, pressed again: active 0, menus 0, input goes on 1
+  MENUPICK ffff
+  MENUPICK ffff
+moved by 12,0
+  menus 1, pressed again: active 0, menus 0, input goes on 1
+  MENUPICK ffff
+  MENUPICK ffff
+moved by 14,0
+  menus 1, pressed again: active 0, menus 0, input goes on 1
+  MENUPICK ffff
+  MENUPICK ffff
+moved by 16,0
+  menus 1, pressed again: active 0, menus 0, input goes on 1
+  MENUPICK ffff
+  MENUPICK ffff
+moved by -10,0
+  menus 0, pressed again: active 1, menus 0, input goes on 1
+moved by -11,0
+  menus 1, pressed again: active 0, menus 0, input goes on 1
+  MENUPICK ffff
+  MENUPICK ffff
+moved by -12,0
+  menus 1, pressed again: active 0, menus 0, input goes on 1
+  MENUPICK ffff
+  MENUPICK ffff
+moved by 0,5
+  menus 0, pressed again: active 1, menus 0, input goes on 1
+moved by 0,6
+  menus 1, pressed again: active 0, menus 0, input goes on 1
+  MENUPICK ffff
+  MENUPICK ffff
+moved by 0,-5
+  menus 0, pressed again: active 1, menus 0, input goes on 1
+moved by 0,-6
+  menus 1, pressed again: active 0, menus 0, input goes on 1
+  MENUPICK ffff
+  MENUPICK ffff
+moved by 9,5
+  menus 0, pressed again: active 1, menus 0, input goes on 1
+mode 0004
+moved by 10,0
+  menus 0, pressed again: active 1, menus 0, input goes on 1
+moved by 11,0
+  menus 1, pressed again: active 0, menus 0, input goes on 1
+  MENUPICK ffff
+  MENUPICK ffff
+moved by 0,5
+  menus 0, pressed again: active 1, menus 0, input goes on 1
+moved by 0,6
+  menus 1, pressed again: active 0, menus 0, input goes on 1
+  MENUPICK ffff
+  MENUPICK ffff
+mode 8020
+moved by 10,0
+  menus 0, pressed again: active 1, menus 0, input goes on 1
+moved by 11,0
+  menus 1, pressed again: active 0, menus 0, input goes on 1
+  MENUPICK ffff
+  MENUPICK ffff
+moved by 0,5
+  menus 0, pressed again: active 1, menus 0, input goes on 1
+moved by 0,6
+  menus 1, pressed again: active 0, menus 0, input goes on 1
+  MENUPICK ffff
+  MENUPICK ffff

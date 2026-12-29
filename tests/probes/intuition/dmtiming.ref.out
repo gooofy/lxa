@@ -1,0 +1,59 @@
+double click 1.020000
+held
+  menus 0, at once
+  menus 1, later
+  input goes on 1
+  MENUPICK ffff
+released
+  menus 0, at once
+  heard MENUPICK ffff, later
+  input goes on 1
+held, a key
+  menus 0, at once
+  menus 1, later
+  input goes on 1
+  MENUPICK ffff
+released, then a key
+  menus 0, at once
+  heard MENUPICK ffff, later
+  input goes on 1
+held and moved
+  menus 0, at once
+  menus 1, soon
+  input goes on 1
+  MENUPICK ffff
+released, then moved
+  menus 0, at once
+  heard MENUPICK ffff, soon
+  input goes on 1
+held, the select button
+  menus 0, at once
+  menus 1, later
+  input goes on 1
+  MENUPICK ffff
+released, then the select button
+  menus 0, at once
+  heard MENUPICK ffff, later
+  input goes on 1
+held, then cleared
+  menus 0, at once
+  ClearDMRequest() 1
+  menus 1, later
+  input goes on 1
+  MENUPICK ffff
+released, then cleared
+  menus 0, at once
+  ClearDMRequest() 1
+  heard MENUPICK ffff, later
+  input goes on 1
+IDCMP_MENUVERIFY, held
+  menus 0, at once
+  heard MENUVERIFY 0001, at once
+  menus 1, later
+  input goes on 1
+  MENUPICK ffff
+IDCMP_MENUVERIFY, released
+  menus 0, at once
+  heard MENUVERIFY 0001, at once
+  heard MENUPICK ffff, later
+  input goes on 1
