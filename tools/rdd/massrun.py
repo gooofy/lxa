@@ -246,7 +246,7 @@ def run_lxa(progs, out, root, jobs, frames, build):
 # -- reference ---------------------------------------------------------------------
 
 def run_ref_chunk(chunk, root, rdir, seconds):
-    from rdd.backend_ref import EPOCH, REFCTL, REFSYS, Agent, AgentError, take_instance
+    from rdd.backend_ref import EPOCH, REFCTL, REFSYS, Agent, AgentError, say_restarts, take_instance
     todo = list(chunk)
     while todo:
         inst, lock = take_instance()
@@ -263,6 +263,7 @@ def run_ref_chunk(chunk, root, rdir, seconds):
             r = subprocess.run([REFCTL, "boot", "--id", str(inst)], capture_output=True, text=True)
             if r.returncode:
                 raise AgentError("boot failed")
+            say_restarts(inst, todo[0]["rel"])
             agent = Agent(inst)
             agent.cmd("PING")
             agent.cmd("SETCLOCK %d" % EPOCH)
