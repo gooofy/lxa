@@ -1,12 +1,12 @@
 Run >own:
-Ram Disk:T/run/own
+Ram Disk:T/background/own
   Run's number in it: 0
 Run Echo >theirs:
 two
 Run Echo text >last:
 three
 both:
-Ram Disk:T/run/own2
+Ram Disk:T/background/own2
   Run's number in the first: 0
 four
 Run Type:

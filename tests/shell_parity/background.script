@@ -1,7 +1,7 @@
 ; Run and redirections: whose they are, its own or the program's (Task S12e)
 FailAt 21
-MakeDir T:run
-CD T:run
+MakeDir T:background
+CD T:background
 Run >own Echo >NIL: "one"
 Wait 1
 Echo "Run >own:"
@@ -26,4 +26,4 @@ Wait 1
 Echo "Run Type:"
 Type typed
 CD SYS:
-Delete T:run ALL QUIET FORCE
+Delete T:background ALL QUIET FORCE

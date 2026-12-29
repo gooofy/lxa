@@ -1551,7 +1551,7 @@ static void strip_comment(char *line)
 
 /* Remove unquoted >file, >>file and <file from args; with first_only just those
  * before anything else: later ones are for the program that Run starts (parity
- * script run). */
+ * script background). */
 static void take_redirections(char *args, char *out, BOOL *append, char *in, BOOL first_only)
 {
     char *p = args, *d = args;
