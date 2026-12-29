@@ -17890,10 +17890,13 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
         if (state)
         {
             state->rpt_queue = rpt_queue;
-            /* help is on in it if it is in its group (probe intuition/helpjoin) */
+            /* help is on in it if it is in its group (probe intuition/helpjoin);
+             * HelpControl() of another task must see the window in the group or not at all */
+            Forbid();
             if (help_group && _help_group_on(help_group))
                 win->MoreFlags |= LXA_WMF_GADGETHELP;
             state->help_group = help_group;
+            Permit();
         }
     }
 
