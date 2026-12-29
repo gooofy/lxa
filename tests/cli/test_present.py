@@ -135,14 +135,15 @@ class XEvent(ctypes.Union):
 
 
 @unittest.skipUnless(READY, "lxa is not built")
-@unittest.skipUnless(shutil.which("Xvfb") and ctypes.util.find_library("X11"), "needs Xvfb and libX11")
+@unittest.skipUnless(all(map(shutil.which, ("Xvfb", "import"))) and ctypes.util.find_library("X11"),
+                     "needs Xvfb, libX11 and ImageMagick's import")
 class NewWindowTest(clip.Base):
     """SDL makes a window a second time for a renderer that uses OpenGL.  The
     first one must never be seen: it flickers, and who has found it by its title
     has a window that is gone.  Where SDL makes only one (no OpenGL,
     SDL_FRAMEBUFFER_ACCELERATION=0), there is nothing to test."""
 
-    start, lines_to = Stopped.start, Stopped.lines_to
+    start, lines_to, screen = Stopped.start, Stopped.lines_to, Stopped.screen
 
     def shown_once(self, *options, deed):
         x = ctypes.CDLL(ctypes.util.find_library("X11"))
@@ -155,22 +156,27 @@ class NewWindowTest(clip.Base):
         x.XSync(display, 0)
         self.start(*options, deed=deed)
         made, shown, gone, event = [], [], [], XEvent()
-        end = time.monotonic() + 20
-        while time.monotonic() < end:
-            if not x.XPending(display):
-                time.sleep(0.01)
-                continue
-            x.XNextEvent(display, ctypes.byref(event))
-            window = event.window
-            if window.type == 16 and window.width > 100:    # CreateNotify; SDL tries OpenGL with a small one
-                made.append(window.window)
-            elif window.type == 17:                         # DestroyNotify
-                self.assertNotIn(window.window, shown, "a window was shown and went away")
-                gone.append(window.window)
-            elif window.type == 19:                         # MapNotify
-                if not shown:
-                    end = time.monotonic() + 1              # for another one
-                shown.append(window.window)
+
+        def look():
+            x.XSync(display, 0)
+            while x.XPending(display):
+                x.XNextEvent(display, ctypes.byref(event))
+                window = event.window
+                if window.type == 16 and window.width > 100:    # CreateNotify; SDL tries OpenGL with a small one
+                    made.append(window.window)
+                elif window.type == 17:                         # DestroyNotify
+                    self.assertNotIn(window.window, shown, "a window was shown and went away")
+                    gone.append(window.window)
+                elif window.type == 19:                         # MapNotify
+                    shown.append(window.window)
+        # Only the renderer that stays draws a picture, on a screen that is
+        # black before: then SDL makes no other window, however long it took.
+        end = time.monotonic() + 60
+        while not any(self.screen()) and time.monotonic() < end:
+            look()
+            time.sleep(0.05)
+        self.assertTrue(any(self.screen()), "no picture")
+        look()
         self.assertEqual(len(shown), 1)
         if not set(made) & set(gone):
             self.skipTest("SDL makes a window only once here: no OpenGL renderer")
