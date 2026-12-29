@@ -1196,7 +1196,7 @@ static uint32_t render(uint32_t op, uint32_t argp)
                     int bit = 15 - ((a.x + x + a.srcx) & 15);
                     uint32_t addr = row + (uint32_t)x * p.b.bpp;
 
-                    if (multi && !(p.mode & DM_COMPLEMENT))
+                    if (multi)          /* whatever the pens and the draw mode (probe rtg/multipat) */
                     {
                         uint32_t pen = 0;
                         for (int pl = 0; pl < planes; pl++)

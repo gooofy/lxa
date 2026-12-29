@@ -1,0 +1,31 @@
+PASS: JAM1, planes at a multiple of 4
+PASS: JAM1, planes at a multiple of 2
+PASS: JAM1 with a pattern, planes at a multiple of 4
+PASS: JAM1 with a pattern, planes at a multiple of 2
+PASS: JAM1 with a multicolour pattern, planes at a multiple of 4
+PASS: JAM1 with a multicolour pattern, planes at a multiple of 2
+PASS: JAM2, planes at a multiple of 4
+PASS: JAM2, planes at a multiple of 2
+PASS: JAM2 with a pattern, planes at a multiple of 4
+PASS: JAM2 with a pattern, planes at a multiple of 2
+PASS: JAM2 with a multicolour pattern, planes at a multiple of 4
+PASS: JAM2 with a multicolour pattern, planes at a multiple of 2
+PASS: COMPLEMENT, planes at a multiple of 4
+PASS: COMPLEMENT, planes at a multiple of 2
+PASS: COMPLEMENT with a pattern, planes at a multiple of 4
+PASS: COMPLEMENT with a pattern, planes at a multiple of 2
+PASS: COMPLEMENT with a multicolour pattern, planes at a multiple of 4
+PASS: COMPLEMENT with a multicolour pattern, planes at a multiple of 2
+PASS: JAM1 INVERSVID, planes at a multiple of 4
+PASS: JAM1 INVERSVID, planes at a multiple of 2
+PASS: JAM1 INVERSVID with a pattern, planes at a multiple of 4
+PASS: JAM1 INVERSVID with a pattern, planes at a multiple of 2
+PASS: JAM1 INVERSVID with a multicolour pattern, planes at a multiple of 4
+PASS: JAM1 INVERSVID with a multicolour pattern, planes at a multiple of 2
+PASS: JAM2 INVERSVID, planes at a multiple of 4
+PASS: JAM2 INVERSVID, planes at a multiple of 2
+PASS: JAM2 INVERSVID with a pattern, planes at a multiple of 4
+PASS: JAM2 INVERSVID with a pattern, planes at a multiple of 2
+PASS: JAM2 INVERSVID with a multicolour pattern, planes at a multiple of 4
+PASS: JAM2 INVERSVID with a multicolour pattern, planes at a multiple of 2
+PASS: the end

@@ -2045,7 +2045,8 @@ static void FillRectDirect(struct BitMap *bm, WORD xMin, WORD yMin, WORD xMax, W
  *    position of bm's pixel (0,0) in that coordinate space;
  *  - AreaPtSz >= 0: one pattern of 2^AreaPtSz rows for all planes;
  *    AreaPtSz < 0: a multicolour pattern of 2^-AreaPtSz rows per plane,
- *    the planes stored one after the other;
+ *    one after the other for the planes enabled in rp->Mask (3.1, test
+ *    graphics/fill_edges);
  *  - JAM1 draws FgPen where the pattern is set, JAM2 BgPen elsewhere,
  *    COMPLEMENT inverts where it is set, INVERSVID inverts the pattern;
  *    only the planes enabled in rp->Mask are written.
@@ -2109,10 +2110,14 @@ static void FillRectPattern(struct RastPort *rp, struct BitMap *bm,
     for (plane = 0; plane < bm->Depth; plane++)
     {
         UBYTE *line = bm->Planes[plane];
-        const UWORD *rowpat = multi ? pat + plane * rows : pat;
+        const UWORD *rowpat = pat;
         BOOL fg = (fgPen >> plane) & 1, bg = (bgPen >> plane) & 1;
 
-        if (!(rp->Mask & (1 << plane)) || !line || line == (PLANEPTR)-1)
+        if (!(rp->Mask & (1 << plane)))
+            continue;
+        if (multi)
+            pat += rows;
+        if (!line || line == (PLANEPTR)-1)
             continue;
         line += (ULONG)yMin * bpr + first;
         /* one row of the pattern after the other, each wherever it is drawn */
