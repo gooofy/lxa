@@ -1,0 +1,64 @@
+console 2;4{ pupupumpubpu
+  start:
+  p: ( class=2 code=104 qualifier=49152 x=0 y=0)
+  u: ( class=2 code=232 qualifier=32768 x=0 y=0)
+  p: ( class=2 code=104 qualifier=49152 x=0 y=0)
+  u: ( class=2 code=232 qualifier=32768 x=0 y=0)
+  p: ( class=2 code=104 qualifier=49152 x=0 y=0)
+  u: ( class=2 code=232 qualifier=32768 x=0 y=0)
+  m:
+  p: ( class=2 code=104 qualifier=49152 x=0 y=0)
+  u: ( class=2 code=232 qualifier=32768 x=0 y=0)
+  b:
+  p: ( class=2 code=104 qualifier=49152 x=0 y=0)
+  u: ( class=2 code=232 qualifier=32768 x=0 y=0)
+console 2;4{ MpuMpurMmpumpupuoMpu
+  start:
+  M:
+  p: ( class=2 code=104 qualifier=49152 x=0 y=0)
+  u: ( class=2 code=232 qualifier=32768 x=0 y=0)
+  M:
+  p: ( class=2 code=104 qualifier=49152 x=0 y=0)
+  u: ( class=2 code=232 qualifier=32768 x=0 y=0)
+  r:
+  M: ( class=2 code=255 qualifier=32768 x=75 y=60)
+  m: ( class=2 code=255 qualifier=0 x=70 y=60)
+  p: ( class=2 code=104 qualifier=49152 x=0 y=0)
+  u: ( class=2 code=232 qualifier=32768 x=0 y=0)
+  m: ( class=2 code=255 qualifier=0 x=80 y=60)
+  p: ( class=2 code=104 qualifier=49152 x=0 y=0)
+  u: ( class=2 code=232 qualifier=32768 x=0 y=0)
+  p: ( class=2 code=104 qualifier=49152 x=0 y=0)
+  u: ( class=2 code=232 qualifier=32768 x=0 y=0)
+  o:
+  M:
+  p: ( class=2 code=104 qualifier=49152 x=0 y=0)
+  u: ( class=2 code=232 qualifier=32768 x=0 y=0)
+console 4{ pupumpu
+  start:
+  p:
+  u:
+  p:
+  u:
+  m:
+  p:
+  u:
+console 4{ rmMpumpu
+  start:
+  r:
+  m:
+  M:
+  p:
+  u:
+  m:
+  p:
+  u:
+console 2{ pupumpu
+  start:
+  p: ( class=2 code=104 qualifier=49152 x=0 y=0)
+  u: ( class=2 code=232 qualifier=32768 x=0 y=0)
+  p: ( class=2 code=104 qualifier=49152 x=0 y=0)
+  u: ( class=2 code=232 qualifier=32768 x=0 y=0)
+  m:
+  p: ( class=2 code=104 qualifier=49152 x=0 y=0)
+  u: ( class=2 code=232 qualifier=32768 x=0 y=0)

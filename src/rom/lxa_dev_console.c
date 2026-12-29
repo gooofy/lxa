@@ -1685,33 +1685,23 @@ static BOOL console_handle_raw_event_message(struct LxaConUnit *unit,
             return TRUE;
 
         case IDCMP_MOUSEBUTTONS:
+        case IDCMP_MOUSEMOVE:       /* this class, too (AmigaOS 3.1, probe console/pointer) */
             if (!console_raw_event_enabled(unit, IECLASS_RAWMOUSE)) {
                 return FALSE;
             }
             event_class = IECLASS_RAWMOUSE;
-            code = imsg->Code;
+            code = imsg->Class == IDCMP_MOUSEMOVE ? IECODE_NOBUTTON : imsg->Code;
             qualifier = imsg->Qualifier;
-            x = (UWORD)imsg->MouseX;
-            y = (UWORD)imsg->MouseY;
+            /* a move says where the pointer is; a button only by how much the
+             * mouse moved in the same event, which is nothing */
+            if (imsg->Class == IDCMP_MOUSEMOVE) {
+                x = (UWORD)imsg->MouseX;
+                y = (UWORD)imsg->MouseY;
+            }
             seconds = imsg->Seconds;
             micros = imsg->Micros;
             console_emit_raw_event_report(unit, event_class, event_subclass,
                                           code, qualifier, x, y,
-                                          seconds, micros);
-            return TRUE;
-
-        case IDCMP_MOUSEMOVE:
-            if (!console_raw_event_enabled(unit, IECLASS_POINTERPOS)) {
-                return FALSE;
-            }
-            event_class = IECLASS_POINTERPOS;
-            qualifier = imsg->Qualifier;
-            x = (UWORD)imsg->MouseX;
-            y = (UWORD)imsg->MouseY;
-            seconds = imsg->Seconds;
-            micros = imsg->Micros;
-            console_emit_raw_event_report(unit, event_class, event_subclass,
-                                          0, qualifier, x, y,
                                           seconds, micros);
             return TRUE;
 

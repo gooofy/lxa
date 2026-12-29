@@ -1995,8 +1995,9 @@ static struct Window *_pointer_window(struct IntuitionBase *IntuitionBase)
     return g_active_gadget && g_active_window ? g_active_window : IntuitionBase->ActiveWindow;
 }
 
-/* where the pointer was when the active window last heard of it, or could have
- * (without IDCMP_MOUSEMOVE); not g_told: not since it is active */
+/* where the pointer was when the active window last heard of it, or would have
+ * with IDCMP_MOUSEMOVE (but not without WFLG_REPORTMOUSE, probe
+ * intuition/latemove); not g_told: not since it is active */
 static WORD g_told_x, g_told_y;
 static BOOL g_told;
 
@@ -2007,8 +2008,8 @@ static BOOL _pointer_untold(WORD mouseX, WORD mouseY)
 
 /* IDCMP_MOUSEMOVE needs WFLG_REPORTMOUSE or an active gadget with
  * GACT_FOLLOWMOUSE; IAddress is the window (same probe), also for a GadTools
- * knob: GT_FilterIMsg() makes its level of them (probe gadtools/filtercode).  A
- * console.device unit decides for itself what it wants. */
+ * knob: GT_FilterIMsg() makes its level of them (probe gadtools/filtercode).  The
+ * same goes for a console.device unit (probe console/pointer). */
 static void _post_pointer_move(struct IntuitionBase *IntuitionBase, WORD mouseX, WORD mouseY, UWORD qualifier)
 {
     struct Window *window = _pointer_window(IntuitionBase);
@@ -2020,14 +2021,11 @@ static void _post_pointer_move(struct IntuitionBase *IntuitionBase, WORD mouseX,
         return;
     window->MouseX = mouseX - window->LeftEdge;
     window->MouseY = mouseY - window->TopEdge;
-    if ((window->Flags & WFLG_REPORTMOUSE) || follow)
-    {
-        g_told = TRUE;
-        g_told_x = mouseX;
-        g_told_y = mouseY;
-    }
-    else if (window->IDCMPFlags & IDCMP_MOUSEMOVE)
+    if (!(window->Flags & WFLG_REPORTMOUSE) && !follow)
         return;
+    g_told = TRUE;
+    g_told_x = mouseX;
+    g_told_y = mouseY;
     _compute_idcmp_mouse_coords(window, IDCMP_MOUSEMOVE, mouseX, mouseY, &msgX, &msgY);
     _post_idcmp_message(window, IDCMP_MOUSEMOVE, 0, qualifier, window, msgX, msgY);
 }

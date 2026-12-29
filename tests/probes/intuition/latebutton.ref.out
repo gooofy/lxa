@@ -1,0 +1,94 @@
+no IDCMP_MOUSEMOVE, off, pupumpupu
+  start:
+  p: button( x=60 y=60)
+  u: button( x=60 y=60)
+  p: button( x=60 y=60)
+  u: button( x=60 y=60)
+  m:
+  p: button( x=70 y=60)
+  u: button( x=70 y=60)
+  p: button( x=70 y=60)
+  u: button( x=70 y=60)
+no IDCMP_MOUSEMOVE, on, pupumpupu
+  start:
+  p: button( x=60 y=60)
+  u: button( x=60 y=60)
+  p: button( x=60 y=60)
+  u: button( x=60 y=60)
+  m:
+  p: button( x=70 y=60)
+  u: button( x=70 y=60)
+  p: button( x=70 y=60)
+  u: button( x=70 y=60)
+no IDCMP_MOUSEMOVE, off, puIpurpu
+  start:
+  p: button( x=60 y=60)
+  u: button( x=60 y=60)
+  I:
+  p: button( x=60 y=60)
+  u: button( x=60 y=60)
+  r:
+  p: button( x=60 y=60) move( x=60 y=60)
+  u: button( x=60 y=60)
+no IDCMP_MOUSEMOVE, on, puIpu
+  start:
+  p: button( x=60 y=60)
+  u: button( x=60 y=60)
+  I:
+  p: button( x=60 y=60)
+  u: button( x=60 y=60)
+no IDCMP_MOUSEMOVE, off, mpurIpu
+  start:
+  m:
+  p: button( x=70 y=60)
+  u: button( x=70 y=60)
+  r:
+  I:
+  p: button( x=70 y=60) move( x=70 y=60)
+  u: button( x=70 y=60)
+no IDCMP_MOUSEMOVE, off, mrIpu
+  start:
+  m:
+  r:
+  I:
+  p: button( x=70 y=60) move( x=70 y=60)
+  u: button( x=70 y=60)
+no IDCMP_MOUSEMOVE, off, mrpuIpu
+  start:
+  m:
+  r:
+  p: button( x=70 y=60)
+  u: button( x=70 y=60)
+  I:
+  p: button( x=70 y=60)
+  u: button( x=70 y=60)
+off, ipumpuIpu
+  start:
+  i:
+  p: button( x=60 y=60)
+  u: button( x=60 y=60)
+  m:
+  p: button( x=70 y=60)
+  u: button( x=70 y=60)
+  I:
+  p: button( x=70 y=60)
+  u: button( x=70 y=60)
+off, ipumrIpu
+  start:
+  i:
+  p: button( x=60 y=60)
+  u: button( x=60 y=60)
+  m:
+  r:
+  I:
+  p: button( x=70 y=60) move( x=70 y=60)
+  u: button( x=70 y=60)
+on, impuIpu
+  start: move( x=60 y=60)
+  i:
+  m:
+  p: button( x=70 y=60)
+  u: button( x=70 y=60)
+  I:
+  p: button( x=70 y=60)
+  u: button( x=70 y=60)
