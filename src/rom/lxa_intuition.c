@@ -17947,6 +17947,9 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
     /* Process tags to override NewWindow fields */
     if (tagList)
     {
+        /* the first one adds to the flags, and the tags for single flags change
+         * the sum, wherever they are (AmigaOS 3.1, probe intuition/waflags) */
+        nw.Flags |= GetTagData(WA_Flags, 0, tagList);
         tstate = (struct TagItem *)tagList;
         while ((tag = NextTagItem(&tstate)))
         {
@@ -17973,9 +17976,6 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
                     break;
                 case WA_IDCMP:
                     nw.IDCMPFlags = (ULONG)tag->ti_Data;
-                    break;
-                case WA_Flags:
-                    nw.Flags = (ULONG)tag->ti_Data;
                     break;
                 case WA_Gadgets:
                     nw.FirstGadget = (struct Gadget *)tag->ti_Data;

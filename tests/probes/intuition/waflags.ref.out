@@ -1,0 +1,14 @@
+WA_DragBar, WA_Flags 0: 2 top 11
+WA_Flags 0, WA_DragBar: 2 top 11
+WA_DragBar, WA_Flags depth: 6 top 11
+WA_DragBar FALSE, WA_Flags drag: 0 top 2
+WA_Flags drag, WA_DragBar FALSE: 0 top 2
+WA_Flags drag, WA_Flags depth: 2 top 11
+WA_Flags drag, WA_Flags 0: 2 top 11
+WA_RMBTrap, WA_Flags drag, WA_DepthGadget: 10006 top 11
+WA_SimpleRefresh, WA_Flags drag, WA_Borderless: 842 top 9
+WA_ReportMouse, WA_NoCareRefresh, WA_Flags drag: 20202 top 11
+NewWindow alone: 20008 top 11
+NewWindow, WA_Flags drag: 2000a top 11
+NewWindow, WA_Flags 0: 20008 top 11
+NewWindow, WA_CloseGadget FALSE, WA_Flags drag: 20002 top 11
