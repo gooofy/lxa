@@ -1336,7 +1336,7 @@ void _exec_InitStruct ( register struct ExecBase * SysBase __asm("a6"),
     DPRINTF (LOG_DEBUG, "_exec: InitStruct done.\n");
 }
 
-void _makeLibrary ( struct Library *library,
+static struct Library *_makeLibrary ( struct Library *library,
                     const APTR ___funcInit,
                     const APTR ___structInit,
                     libInitFn_t ___libInitFn,
@@ -1371,6 +1371,7 @@ void _makeLibrary ( struct Library *library,
         DPRINTF (LOG_DEBUG, "_exec: ___libInitFn returned library=0x%08lx\n", library);
     }
     DPRINTF (LOG_DEBUG, "_exec: _makeLibrary done.\n");
+    return library;
 }
 
 struct Library * _exec_MakeLibrary ( register struct ExecBase * SysBase __asm("a6"),
@@ -1412,12 +1413,12 @@ struct Library * _exec_MakeLibrary ( register struct ExecBase * SysBase __asm("a
 
         DPRINTF (LOG_DEBUG, "_exec: MakeLibrary mem=0x%08lx, library=0x%08lx\n", mem, library);
 
-        _makeLibrary (library, ___funcInit, ___structInit, ___libInitFn, negsize, ___dataSize, ___segList);
+        /* the result is the init function's (probe exec/makelib) */
+        library = _makeLibrary (library, ___funcInit, ___structInit, ___libInitFn, negsize, ___dataSize, ___segList);
     }
     else
     {
         DPRINTF (LOG_DEBUG, "exec: MakeLibrary out of memory!\n");
-        assert(FALSE);
     }
 
     return library;

@@ -1,0 +1,12 @@
+no init: a library, init not called
+init returns the library: the library, init called
+init returns NULL: NULL, init called
+init returns 77: 77, init called
+too large: NULL, init not called
+InitResident, too large = FALSE
+init calls = 0
+in the list = FALSE
+OpenLibrary, too large = FALSE
+in the list = FALSE
+the next one opens = TRUE
+file deleted = TRUE
