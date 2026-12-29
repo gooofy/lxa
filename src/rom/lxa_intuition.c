@@ -12709,14 +12709,6 @@ static void _render_window_frame_ex(struct Window *window, UBYTE what)
         if (bb > 2)
             RectFill(rp, 1, H - bb + 1, W - 2, H - 2);
 
-        /* outer edge: shine top/left, shadow right/bottom */
-        SetAPen(rp, pens[SHINEPEN]);
-        RectFill(rp, 0, 0, W - 1, 0);
-        RectFill(rp, 0, 0, 0, H - 1);
-        SetAPen(rp, pens[SHADOWPEN]);
-        RectFill(rp, W - 1, 1, W - 1, H - 1);
-        RectFill(rp, 1, H - 1, W - 1, H - 1);
-
         /* inner edge around the contents: shadow top/left, shine right/bottom */
         if (bt > 0 && bl > 0)
         {
@@ -12740,6 +12732,18 @@ static void _render_window_frame_ex(struct Window *window, UBYTE what)
     _gadtools_RefreshPass(TRUE);
     _render_gadget_range_reverse(window, NULL, window->FirstGadget, -1, what, TRUE);
     _gadtools_RefreshPass(FALSE);
+
+    /* the outer edge lies above the gadgets, too (AmigaOS 3.1, probe
+     * intuition/edgegad): shine top/left, shadow right/bottom */
+    if (!(window->Flags & WFLG_BORDERLESS))
+    {
+        SetAPen(rp, pens[SHINEPEN]);
+        RectFill(rp, 0, 0, W - 1, 0);
+        RectFill(rp, 0, 0, 0, H - 1);
+        SetAPen(rp, pens[SHADOWPEN]);
+        RectFill(rp, W - 1, 1, W - 1, H - 1);
+        RectFill(rp, 1, H - 1, W - 1, H - 1);
+    }
 
     /* the shine at the right and below the contents lies above the gadgets: it
      * covers the edges of the size gadget (AmigaOS 3.1, probe intuition/sizecorner) */

@@ -1,0 +1,44 @@
+-- smart refresh
+  opened, active: left 233 top 233 right 100 bottom 120
+  ActivateWindow() of another one, inactive: left 233 top 233 right 100 bottom 120
+  ActivateWindow(), active: left 233 top 233 right 100 bottom 120
+  click on another one, inactive: left 233 top 233 right 100 bottom 120
+  click, active: left 233 top 233 right 100 bottom 120
+  active window opened beside it, inactive: left 233 top 233 right 100 bottom 120
+  ActivateWindow(), active: left 233 top 233 right 100 bottom 120
+  ActivateWindow() of that one, inactive: left 233 top 233 right 100 bottom 120
+  that one closed, active: left 233 top 233 right 100 bottom 120
+  ActivateWindow(), active: left 233 top 233 right 100 bottom 120
+  active window opened over it, inactive: left 233 top 233 right 100 bottom 120
+  click, active: left 233 top 233 right 100 bottom 120
+  that one closed, active: left 233 top 233 right 100 bottom 120
+  ActivateWindow(), active: left 233 top 233 right 100 bottom 120
+  active window opened over the edge and closed, active: left 233 top 233 right 100 bottom 120
+  click, active: left 233 top 233 right 100 bottom 120
+  RefreshGList(), active: left 333 top 333 right 000 bottom 000
+  SetWindowTitles(), active: left 333 top 333 right 000 bottom 000
+  SetWindowTitles(), inactive: left 233 top 333 right 100 bottom 120
+  RefreshWindowFrame(), inactive: left 233 top 233 right 100 bottom 120
+  RefreshWindowFrame(), active: left 233 top 233 right 100 bottom 120
+-- smart refresh, GimmeZeroZero
+  opened, active: left 233 top 233 right 100 bottom 120
+  ActivateWindow() of another one, inactive: left 233 top 233 right 100 bottom 120
+  ActivateWindow(), active: left 233 top 233 right 100 bottom 120
+  click on another one, inactive: left 233 top 233 right 100 bottom 120
+  click, active: left 233 top 233 right 100 bottom 120
+  active window opened beside it, inactive: left 233 top 233 right 100 bottom 120
+  ActivateWindow(), active: left 233 top 233 right 100 bottom 120
+  ActivateWindow() of that one, inactive: left 233 top 233 right 100 bottom 120
+  that one closed, active: left 233 top 233 right 100 bottom 120
+  ActivateWindow(), active: left 233 top 233 right 100 bottom 120
+  active window opened over it, inactive: left 233 top 233 right 100 bottom 120
+  click, active: left 233 top 233 right 100 bottom 120
+  that one closed, active: left 233 top 233 right 100 bottom 120
+  ActivateWindow(), active: left 233 top 233 right 100 bottom 120
+  active window opened over the edge and closed, active: left 233 top 233 right 100 bottom 120
+  click, active: left 233 top 233 right 100 bottom 120
+  RefreshGList(), active: left 333 top 333 right 000 bottom 000
+  SetWindowTitles(), active: left 333 top 333 right 000 bottom 000
+  SetWindowTitles(), inactive: left 233 top 333 right 100 bottom 120
+  RefreshWindowFrame(), inactive: left 233 top 233 right 100 bottom 120
+  RefreshWindowFrame(), active: left 233 top 233 right 100 bottom 120
