@@ -1,0 +1,192 @@
+-- drag
+before: 40,60 200x80, layers free 1
+  it: ACTIVEWINDOW 0000 at 20,40
+  it: MOUSEMOVE 00ff at 40,3
+  it: ticks
+pressed: 40,60 200x80, layers free 0
+  it: ticks
+released where it was: 40,60 200x80, layers free 1
+  it: ticks
+moved: 40,60 200x80, layers free 0
+  it: ticks
+further: 40,60 200x80, layers free 0
+  it: ticks
+a key: 40,60 200x80, layers free 0
+  it: ticks
+released: 60,70 200x80, layers free 1
+  it: CHANGEWINDOW 0000 at 40,3
+  it: ticks
+there and back: 60,70 200x80, layers free 1
+  it: ticks
+again: 60,70 200x80, layers free 0
+  it: ticks
+the menu button: 60,70 200x80, layers free 1
+  it: MOUSEMOVE 00ff at 30,-2
+  it: ticks
+moved after it: 60,70 200x80, layers free 1
+  it: MOUSEMOVE 00ff at 20,-2
+  it: ticks
+menu button up: 60,70 200x80, layers free 1
+  it: MOUSEBUTTONS 00e9 at 20,-2
+  it: ticks
+select button up: 60,70 200x80, layers free 1
+  it: MOUSEBUTTONS 00e8 at 20,-2
+  it: ticks
+input goes on 1
+-- size
+before: 60,70 200x80, layers free 1
+  it: MOUSEMOVE 00ff at 196,77
+  it: ticks
+pressed: 60,70 200x80, layers free 0
+  it: ticks
+released where it was: 60,70 200x80, layers free 1
+  it: ticks
+moved: 60,70 200x80, layers free 0
+  it: ticks
+further: 60,70 200x80, layers free 0
+  it: ticks
+a key: 60,70 200x80, layers free 0
+  it: ticks
+released: 60,70 220x90, layers free 1
+  it: NEWSIZE 0000 at 216,87
+  it: CHANGEWINDOW 0000 at 216,87
+  it: REFRESHWINDOW 0000 at 216,87
+  it: MOUSEMOVE 00ff at 216,87
+  it: ticks
+there and back: 60,70 220x90, layers free 1
+  it: ticks
+again: 60,70 220x90, layers free 0
+  it: ticks
+the menu button: 60,70 220x90, layers free 1
+  it: MOUSEMOVE 00ff at 206,82
+  it: ticks
+moved after it: 60,70 220x90, layers free 1
+  it: MOUSEMOVE 00ff at 196,82
+  it: ticks
+menu button up: 60,70 220x90, layers free 1
+  it: MOUSEBUTTONS 00e9 at 196,82
+  it: ticks
+select button up: 60,70 220x90, layers free 1
+  it: MOUSEBUTTONS 00e8 at 196,82
+  it: ticks
+input goes on 1
+-- SIZEVERIFY
+before: 60,70 220x90, layers free 1
+  it: MOUSEMOVE 00ff at 216,87
+  it: ticks
+pressed: 60,70 220x90, layers free 1
+  it: SIZEVERIFY 0000 at 216,87
+  it: ticks
+moved: 60,70 220x90, layers free 1
+  it: ticks
+answered: 60,70 220x90, layers free 0
+  it: ticks
+moved: 60,70 220x90, layers free 0
+  it: ticks
+released: 60,70 232x96, layers free 1
+  it: NEWSIZE 0000 at 228,93
+  it: CHANGEWINDOW 0000 at 228,93
+  it: REFRESHWINDOW 0000 at 228,93
+  it: MOUSEMOVE 00ff at 228,93
+  it: ticks
+pressed and moved: 60,70 232x96, layers free 1
+  it: SIZEVERIFY 0000 at 228,93
+  it: ticks
+released before the answer: 60,70 232x96, layers free 1
+  it: NEWSIZE 0000 at 218,88
+  it: MOUSEMOVE 00ff at 218,88
+  it: ticks
+input goes on 1
+answered: 60,70 232x96, layers free 1
+  it: ticks
+pressed and moved, never answered: 60,70 232x96, layers free 1
+  it: MOUSEMOVE 00ff at 228,93
+  it: SIZEVERIFY 0000 at 228,93
+  it: ticks
+two seconds later: 60,70 232x96, layers free 1
+  it: ticks
+released: 60,70 232x96, layers free 1
+  it: NEWSIZE 0000 at 218,88
+  it: MOUSEMOVE 00ff at 218,88
+  it: ticks
+answered: 60,70 232x96, layers free 1
+  it: ticks
+input goes on 1
+-- pressed twice
+before: 60,70 232x96, layers free 1
+  it: MOUSEMOVE 00ff at 40,3
+  it: ticks
+again: 60,70 232x96, layers free 0
+  it: ticks
+released: 80,80 232x96, layers free 1
+  it: CHANGEWINDOW 0000 at 40,3
+  it: ticks
+input goes on 1
+and back: 60,70 232x96, layers free 1
+  it: CHANGEWINDOW 0000 at 40,3
+  it: ticks
+  other: REFRESHWINDOW 0000 at 0,-27
+-- drag, its layer is held
+before: 60,70 232x96, layers free 1
+  it: ticks
+pressed: 60,70 232x96, layers free 0
+  input waits
+moved: 60,70 232x96, layers free 0
+  input waits
+released: 60,70 232x96, layers free 0
+  input waits
+free again: 50,65 232x96, layers free 1
+  it: CHANGEWINDOW 0000 at 40,3
+  it: ticks
+  other: REFRESHWINDOW 0000 at -10,-32
+input goes on 1
+-- size, its layer is held
+before: 50,65 232x96, layers free 1
+  it: MOUSEMOVE 00ff at 228,93
+  it: ticks
+pressed: 50,65 232x96, layers free 0
+  input waits
+  it: ticks
+moved: 50,65 232x96, layers free 0
+  input waits
+released: 50,65 232x96, layers free 0
+  input waits
+free again: 50,65 222x91, layers free 1
+  it: NEWSIZE 0000 at 218,88
+  it: CHANGEWINDOW 0000 at 218,88
+  it: REFRESHWINDOW 0000 at 218,88
+  it: MOUSEMOVE 00ff at 218,88
+  it: ticks
+  other: REFRESHWINDOW 0000 at 168,53
+input goes on 1
+-- drag, the other's layer is held
+before: 50,65 222x91, layers free 1
+  it: MOUSEMOVE 00ff at 40,3
+  it: ticks
+pressed: 50,65 222x91, layers free 0
+  input waits
+  it: ticks
+moved: 50,65 222x91, layers free 0
+  input waits
+released: 50,65 222x91, layers free 0
+  input waits
+free again: 40,60 222x91, layers free 1
+  it: CHANGEWINDOW 0000 at 40,3
+  it: ticks
+  other: REFRESHWINDOW 0000 at -20,-37
+input goes on 1
+-- drag, LayerInfo is held
+before: 40,60 222x91, layers free 1
+  it: ticks
+pressed: 40,60 222x91, layers free 0
+  input waits
+  it: ticks
+moved: 40,60 222x91, layers free 0
+  input waits
+released: 40,60 222x91, layers free 0
+  input waits
+free again: 30,55 222x91, layers free 1
+  it: CHANGEWINDOW 0000 at 40,3
+  it: ticks
+  other: REFRESHWINDOW 0000 at -30,-42
+input goes on 1

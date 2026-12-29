@@ -1,0 +1,13 @@
+c_idcmp: at once, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_limits: at once, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_limitsback: at once, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_refresh: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_frame: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_pointer: at once, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_menus: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_nomenus: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_request: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_endrequest: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_ibase: at once, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_pub: at once, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_closea: waits, in front 1, layers free 0; button up: ends 1, input goes on 1

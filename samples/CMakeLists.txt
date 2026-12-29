@@ -288,6 +288,8 @@ set(TESTS_LIST
     "../tests/intuition/idcmp_menuverify|main|Tests/Intuition/IDCMPMenuVerify"
     "../tests/intuition/idcmp_reqset|main|Tests/Intuition/IDCMPReqSet"
     "../tests/intuition/idcmp_sizeverify|main|Tests/Intuition/IDCMPSizeVerify"
+    "../tests/intuition/dragstress|main|Tests/Intuition/DragStress"
+    "../tests/intuition/dragtap|main|Tests/Intuition/DragTap"
     "../tests/intuition/invalid_args|main|Tests/Intuition/InvalidArgs"
     "../tests/intuition/menu_select|main|Tests/Intuition/MenuSelect"
     "../tests/intuition/menu_strip|main|Tests/Intuition/MenuStrip"

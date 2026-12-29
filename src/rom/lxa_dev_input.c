@@ -146,6 +146,14 @@ static struct InputEvent *input_call_handler(struct Interrupt *handler,
     return input_call_handler_regs((APTR)handler->is_Code, events, handler->is_Data);
 }
 
+/* Keys and the mouse end in Intuition, which has priority 50 on 3.1: a handler
+ * added behind it never sees them (probe intuition/draghandlers) */
+static BOOL input_ends_in_intuition(const struct InputEvent *event)
+{
+    return event->ie_Class == IECLASS_RAWKEY || event->ie_Class == IECLASS_RAWMOUSE ||
+           event->ie_Class == IECLASS_POINTERPOS || event->ie_Class == IECLASS_NEWPOINTERPOS;
+}
+
 static struct InputEvent *input_forward_handlers(struct InputBase *inputbase,
                                                  struct InputEvent *events)
 {
@@ -160,6 +168,10 @@ static struct InputEvent *input_forward_handlers(struct InputBase *inputbase,
          handler;
          handler = (struct Interrupt *)GETSUCC(handler))
     {
+        if (handler->is_Node.ln_Pri <= 50 && input_ends_in_intuition(events))
+        {
+            break;
+        }
         events = input_call_handler(handler, events);
         if (!events)
         {

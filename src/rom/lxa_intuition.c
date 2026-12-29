@@ -180,7 +180,7 @@ struct LXAWindowState {
     BOOL zip_valid;
     ULONG help_group;             /* WA_HelpGroup, WA_HelpGroupWindow; 0: none */
     WORD title_width;             /* pixels of the title bar the title was drawn on last */
-    struct IntuiMessage *verify;  /* its IDCMP_MENUVERIFY that has no answer yet */
+    struct IntuiMessage *verify;  /* its IDCMP_MENUVERIFY or SIZEVERIFY that has no answer yet */
     BOOL menu_waits;              /* it was told MENUWAITING and will hear when the menus close */
     BOOL closing;                 /* CloseWindow() has begun: not open any more (_window_is_open()) */
     BOOL sizing;                  /* the window itself is being sized, which draws all of it */
@@ -256,6 +256,8 @@ static VOID _intuition_reset_runtime_state(VOID);
 static BOOL _menu_session_start(struct Window *window);
 static VOID _menu_session_end(BOOL select, WORD mouseX, WORD mouseY, UWORD qualifier);
 static VOID _menu_change_begin(VOID);
+static VOID _session_break(VOID);
+static VOID _frame_over(VOID);
 static VOID _intuition_clear_window_runtime_state(struct Window *window);
 #define NOINLINE __attribute__((noinline))      /* the ROM is nearly full */
 
@@ -408,7 +410,7 @@ static VOID _dispose_idcmp_message(struct IntuiMessage *msg)
     if (msg->Class == IDCMP_INTUITICKS && msg->IDCMPWindow)
         msg->IDCMPWindow->Flags &= ~WFLG_WINDOWTICKED;
 
-    if (msg->Class == IDCMP_MENUVERIFY && msg->IDCMPWindow)
+    if ((msg->Class & (IDCMP_MENUVERIFY | IDCMP_SIZEVERIFY)) && msg->IDCMPWindow)
     {
         state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, msg->IDCMPWindow);
         if (state && state->verify == msg)
@@ -2032,7 +2034,7 @@ static void _post_pointer_move(struct IntuitionBase *IntuitionBase, WORD mouseX,
     g_told_x = mouseX;
     g_told_y = mouseY;
     _compute_idcmp_mouse_coords(window, IDCMP_MOUSEMOVE, mouseX, mouseY, &msgX, &msgY);
-    _post_idcmp_message(window, IDCMP_MOUSEMOVE, 0, qualifier, window, msgX, msgY);
+    _post_idcmp_message(window, IDCMP_MOUSEMOVE, IECODE_NOBUTTON, qualifier, window, msgX, msgY);
 }
 
 static LONG g_gt_down_code;     /* GADGETDOWN code of a GadTools MX click */
@@ -2041,6 +2043,7 @@ static BOOL g_menu_mode;
 static struct Window *g_menu_window;
 static struct Window *g_menu_wanted;    /* its menus will be shown as soon as the screen's layers are free */
 static struct Screen *volatile g_menu_locking;  /* input.device's task is about to get the layers of this one */
+static struct Layer_Info *g_menu_layers; /* held by input.device's task: menus or a frame are shown */
 static struct Window *g_menu_held;      /* menu button held for a window without menus */
 static BOOL g_move_kept;                /* the pointer moved while the menu button was held */
 static struct Window *g_activate_later; /* ActivateWindow() while the user holds something */
@@ -2060,10 +2063,13 @@ static WORD g_drag_window_x;
 static WORD g_drag_window_y;
 static BOOL g_sizing_window;
 static struct Window *g_size_window;
-static WORD g_size_start_x;
-static WORD g_size_start_y;
 static WORD g_size_orig_w;
 static WORD g_size_orig_h;
+/* the frame that shows where the window goes, see g_menu_layers */
+static BOOL g_frame;
+static BOOL g_frame_asked;              /* first the program answers IDCMP_SIZEVERIFY */
+static WORD g_frame_x, g_frame_y;       /* the pointer, as g_drag_start_x */
+static struct Rectangle g_frame_box;
 
 /* The pointer goes no further than the window the user drags or sizes with it
  * (AmigaOS 3.1, probe intuition/dragedges): x and y are where the mouse wants it,
@@ -2087,9 +2093,9 @@ static struct Screen *_window_drag_pointer(WORD *x, WORD *y)
     }
     else
     {
-        dx = g_size_start_x + _window_edge_size(g_size_orig_w + dx - g_size_start_x, w->MinWidth, w->MaxWidth,
+        dx = g_drag_start_x + _window_edge_size(g_size_orig_w + dx - g_drag_start_x, w->MinWidth, w->MaxWidth,
                                                 w->LeftEdge, s->Width) - g_size_orig_w;
-        dy = g_size_start_y + _window_edge_size(g_size_orig_h + dy - g_size_start_y, w->MinHeight, w->MaxHeight,
+        dy = g_drag_start_y + _window_edge_size(g_size_orig_h + dy - g_drag_start_y, w->MinHeight, w->MaxHeight,
                                                 w->TopEdge, s->Height) - g_size_orig_h;
     }
     *x = (WORD)(dx + s->LeftEdge);
@@ -4950,8 +4956,8 @@ static NOINLINE VOID _wait_lending(VOID)
     struct Layer *l = NULL;
 
     /* a handler or class waits here: who works on a window may want to draw */
-    if (g_menu_mode && _input_device_is_task(FindTask(NULL)))
-        _menu_session_end(FALSE, 0, 0, 0);
+    if (g_menu_layers && _input_device_is_task(FindTask(NULL)))
+        _session_break();
     memset(&had, 0, sizeof(had));
     had.some = TRUE;                    /* but for a layer that is deleted meanwhile */
     while (n < LXA_LOCKS && (lock = _next_lock(&s, &l)))
@@ -5138,7 +5144,7 @@ static BOOL _hold_begin(struct LxaUse *use, struct Screen *screen, struct Window
             _ask_layer(&use->locks, window->WLayer);
             _ask_layer(&use->locks, window->BorderRPort ? window->BorderRPort->Layer : NULL);
         }
-        ok = lxa_lock_all(&use->locks, !(g_menu_mode && _input_device_is_task(FindTask(NULL))));
+        ok = lxa_lock_all(&use->locks, !(g_menu_layers && _input_device_is_task(FindTask(NULL))));
         /* (closed meanwhile: the locks were free before its layers went) */
         if (ok && !_use_begin(use, screen, window))
         {
@@ -5291,8 +5297,8 @@ static BOOL g_bool_before;      /* GFLG_SELECTED at the press */
 
 static BOOL _is_tracked_boolean(const struct Gadget *gad)
 {
-    if (_is_sys_gadget(gad))
-        return (gad->Activation & GACT_RELVERIFY) != 0;
+    if (_is_sys_gadget(gad))        /* (but for the sizing gadget: probe intuition/dragframe) */
+        return (gad->Activation & GACT_RELVERIFY) && (gad->GadgetType & GTYP_SYSTYPEMASK) != GTYP_SIZING;
     if ((gad->GadgetType & GTYP_GTYPEMASK) != GTYP_BOOLGADGET || (gad->GadgetType & GTYP_SYSGADGET))
         return FALSE;
     /* what is left is a member of an MX group, which GadTools selects */
@@ -5420,44 +5426,177 @@ static VOID _palette_track(struct Window *window, struct Gadget *gad, WORD relX,
     _render_gadget(window, NULL, gad);
 }
 
-/* the menu button while a window is dragged or sized: it goes back to where and
- * how it was, and the select button holds nothing any more (AmigaOS 3.1, probe
+/* The frame of a window that is dragged or sized: two columns and one row wide,
+ * all planes inverted (AmigaOS 3.1, probe intuition/dragframe) */
+static VOID _frame_invert(struct Screen *screen)
+{
+    const struct Rectangle *b = &g_frame_box;
+    struct RastPort rp;
+
+    InitRastPort(&rp);
+    rp.BitMap = screen->RastPort.BitMap;
+    SetDrMd(&rp, COMPLEMENT);
+    RectFill(&rp, b->MinX, b->MinY, b->MaxX, b->MinY);
+    RectFill(&rp, b->MinX, b->MaxY, b->MaxX, b->MaxY);
+    RectFill(&rp, b->MinX, b->MinY + 1, b->MinX + 1, b->MaxY - 1);
+    RectFill(&rp, b->MaxX - 1, b->MinY + 1, b->MaxX, b->MaxY - 1);
+}
+
+/* where it is with the pointer at g_frame_x/y, which goes no further than the
+ * window can (_window_drag_pointer()) */
+static VOID _frame_place(const struct Window *window)
+{
+    struct Rectangle *b = &g_frame_box;
+    WORD dx = g_frame_x - g_drag_start_x, dy = g_frame_y - g_drag_start_y;
+
+    b->MinX = window->LeftEdge;
+    b->MinY = window->TopEdge;
+    b->MaxX = b->MinX + window->Width - 1 + dx;
+    b->MaxY = b->MinY + window->Height - 1 + dy;
+    if (g_dragging_window)
+    {
+        b->MinX += dx;
+        b->MinY += dy;
+    }
+}
+
+/* The user drags or sizes a window: as soon as its screen's layers are free they
+ * are held and the frame is shown.  Nothing else is held meanwhile; the window
+ * may be closed. */
+static VOID _frame_begin(VOID)
+{
+    struct Window *window;
+    struct Layer_Info *li;
+
+    Forbid();
+    window = g_dragging_window ? g_drag_window : g_size_window;
+    if (!window)
+    {
+        Permit();
+        return;
+    }
+    li = &window->WScreen->LayerInfo;
+    g_menu_locking = window->WScreen;
+    Permit();
+    lxa_lock_layers(li);
+    Forbid();
+    g_menu_locking = NULL;
+    if (window == (g_dragging_window ? g_drag_window : g_size_window))
+    {
+        g_frame = TRUE;
+        g_menu_layers = li;
+    }
+    Permit();
+    if (!g_frame)
+    {
+        UnlockLayers(li);
+        return;
+    }
+    _frame_place(window);
+    _frame_invert(window->WScreen);
+}
+
+/* The button is up, or (done: FALSE) the drag is over without a result: only now
+ * the window moves or gets its size, once */
+static VOID _frame_end(struct IntuitionBase *IntuitionBase, BOOL done)
+{
+    struct Window *window = g_dragging_window ? g_drag_window : g_size_window;
+    struct Screen *screen = window ? window->WScreen : NULL;
+    BOOL size = g_sizing_window;
+    BOOL asked = g_frame_asked;
+    WORD dx = g_frame_x - g_drag_start_x, dy = g_frame_y - g_drag_start_y;
+    struct LxaUse use;
+
+    use.what = NULL;
+    if (window && !_use_begin(&use, NULL, window))
+        window = NULL;
+    g_dragging_window = g_sizing_window = g_frame_asked = FALSE;
+    g_drag_window = g_size_window = NULL;
+    if (g_frame)
+    {
+        struct Layer_Info *li = g_menu_layers;
+
+        _frame_invert(screen);
+        g_frame = FALSE;
+        g_menu_layers = NULL;
+        UnlockLayers(li);
+    }
+    else if (!asked)
+        done = FALSE;       /* (rootless) */
+    if (window && done)
+    {
+        if (asked)          /* no answer: the size stays (probe intuition/dragmsgs) */
+            _post_idcmp_message(window, IDCMP_NEWSIZE, 0, 0, window, window->MouseX, window->MouseY);
+        else if (!dx && !dy)
+            ;
+        else if (size)
+            _intuition_SizeWindow(IntuitionBase, window, dx, dy);
+        else
+            _intuition_MoveWindow(IntuitionBase, window, dx, dy);
+    }
+    _use_end(&use);
+}
+
+/* the pointer has moved */
+static VOID _frame_move(struct IntuitionBase *IntuitionBase, WORD x, WORD y)
+{
+    struct Window *window = g_dragging_window ? g_drag_window : g_size_window;
+    WORD dx = x - g_frame_x, dy = y - g_frame_y;
+
+    if (!window || (!dx && !dy))
+        return;
+    if (g_frame)
+        _frame_invert(window->WScreen);
+    g_frame_x = x;
+    g_frame_y = y;
+    if (g_frame)
+    {
+        _frame_place(window);
+        _frame_invert(window->WScreen);
+    }
+    else if (!g_frame_asked)        /* rootless: the window itself follows */
+    {
+        if (g_dragging_window)
+            _intuition_MoveWindow(IntuitionBase, window, dx, dy);
+        else
+            _intuition_SizeWindow(IntuitionBase, window, dx, dy);
+    }
+}
+
+/* the menu button while a window is dragged or sized: it stays where and how it
+ * was, and the select button holds nothing any more (AmigaOS 3.1, probe
  * intuition/screendepth) */
 static VOID _window_drag_cancel(struct IntuitionBase *IntuitionBase)
 {
     struct Window *window = g_dragging_window ? g_drag_window : g_size_window;
     struct Gadget *gad = g_held_gadget;
 
-    if (g_dragging_window)
-        _intuition_MoveWindow(IntuitionBase, window, g_drag_window_x - window->LeftEdge,
-                              g_drag_window_y - window->TopEdge);
-    else if (window->Width != g_size_orig_w || window->Height != g_size_orig_h)
-        _intuition_SizeWindow(IntuitionBase, window, g_size_orig_w - window->Width,
-                              g_size_orig_h - window->Height);
-    g_dragging_window = g_sizing_window = FALSE;
-    g_drag_window = g_size_window = NULL;
+    if (!g_frame && !g_frame_asked)
+        _frame_move(IntuitionBase, g_drag_start_x, g_drag_start_y);
+    _frame_end(IntuitionBase, FALSE);
     if (gad && gad == g_active_gadget)      /* the sizing gadget */
     {
         gad->Flags &= ~GFLG_SELECTED;
-        if ((gad->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHCOMP)
+        if (!_is_sys_gadget(gad) && (gad->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHCOMP)
             _complement_gadget_area(window, NULL, gad);
         _set_active_gadget(NULL, NULL);
     }
     g_held_gadget = NULL;
 }
 
-/* ask the window, if it wants that; its message is kept in mind */
-static BOOL _menu_verify_ask(struct IntuitionBase *IntuitionBase, struct Window *window, UWORD code)
+/* ask the window (IDCMP_MENUVERIFY, IDCMP_SIZEVERIFY), if it wants that; its
+ * message is kept in mind */
+static BOOL _menu_verify_ask(struct IntuitionBase *IntuitionBase, struct Window *window, ULONG class, UWORD code)
 {
     struct LXAWindowState *state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
 
     if (!state || state->closing)
         return FALSE;
     state->verify = NULL;       /* one that was never answered counts no longer (probe intuition/verifylost) */
-    if (!(window->IDCMPFlags & IDCMP_MENUVERIFY))
+    if (!(window->IDCMPFlags & class))
         return FALSE;
     Forbid();
-    if (_post_idcmp_message(window, IDCMP_MENUVERIFY, code, g_current_qualifier, NULL,
+    if (_post_idcmp_message(window, class, code, g_current_qualifier, NULL,
                             window->MouseX, window->MouseY))
         state->verify = (struct IntuiMessage *)window->UserPort->mp_MsgList.lh_TailPred;
     Permit();
@@ -5481,6 +5620,11 @@ static void _menu_verify_step(struct IntuitionBase *IntuitionBase)
 {
     struct Window *window = g_verify_window, *w;
 
+    if (g_frame_asked && !_menu_verify_open(IntuitionBase, g_size_window))
+    {
+        g_frame_asked = FALSE;
+        _frame_begin();
+    }
     if (g_verify_stage == VERIFY_HOT)
     {
         if (_menu_verify_open(IntuitionBase, window) || g_verify_stage != VERIFY_HOT)
@@ -5491,7 +5635,7 @@ static void _menu_verify_step(struct IntuitionBase *IntuitionBase)
         {
             struct LXAWindowState *state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, w);
 
-            if (w != window && _menu_verify_ask(IntuitionBase, w, MENUWAITING))
+            if (w != window && _menu_verify_ask(IntuitionBase, w, IDCMP_MENUVERIFY, MENUWAITING))
                 state->menu_waits = TRUE;
         }
         Permit();
@@ -5531,7 +5675,7 @@ static void _menu_verify_start(struct IntuitionBase *IntuitionBase, struct Windo
     g_verify_menus = menus;
     g_verify_stage = VERIFY_HOT;
     g_verify_window = window;
-    _menu_verify_ask(IntuitionBase, window, MENUHOT);
+    _menu_verify_ask(IntuitionBase, window, IDCMP_MENUVERIFY, MENUHOT);
     Permit();
     _menu_verify_step(IntuitionBase);
 }
@@ -5562,7 +5706,7 @@ static void _menu_verify_end(struct IntuitionBase *IntuitionBase, UWORD qualifie
 /* VBlank interrupt */
 BOOL _intuition_menu_verify_pending(void)
 {
-    return g_verify_stage == VERIFY_HOT || g_verify_stage == VERIFY_WAITING;
+    return g_frame_asked || g_verify_stage == VERIFY_HOT || g_verify_stage == VERIFY_WAITING;
 }
 
 static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
@@ -5618,6 +5762,8 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
 
     /* the select button does nothing while the menu button is held, but what it
      * held before ends (probe intuition/screendepth) */
+    if (code == SELECTDOWN && (g_dragging_window || g_sizing_window))
+        return;         /* a handler took the release: the next one ends it */
     if (_menu_button_held() &&
         (code == SELECTDOWN || (code == SELECTUP && !g_held_gadget && !g_dragging_window && !g_sizing_window)))
         return;
@@ -5625,6 +5771,8 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
     if (code == MENUDOWN && (g_dragging_window || g_sizing_window))
     {
         _window_drag_cancel(IntuitionBase);
+        if (_pointer_untold(mouseX, mouseY))
+            _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
         return;
     }
 
@@ -5766,18 +5914,10 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                     DPRINTF(LOG_DEBUG, "_intuition: Starting window resize: window=0x%08lx size=(%d,%d)\n",
                             (ULONG)window, window->Width, window->Height);
 
-                    /* Per RKRM: Post IDCMP_SIZEVERIFY before allowing the resize
-                     * to proceed.  In the real Amiga, Intuition would block until
-                     * the app replies.  In lxa's cooperative emulator the app gets
-                     * the notification and can process it on the next event-loop
-                     * iteration (before the first SizeWindow() call during drag). */
-                    _post_idcmp_message(window, IDCMP_SIZEVERIFY, 0, qualifier,
-                                        NULL, relX, relY);
-
                     g_sizing_window = TRUE;
                     g_size_window = window;
-                    g_size_start_x = mouseX;
-                    g_size_start_y = mouseY;
+                    g_drag_start_x = g_frame_x = mouseX;
+                    g_drag_start_y = g_frame_y = mouseY;
                     g_size_orig_w = window->Width;
                     g_size_orig_h = window->Height;
                 }
@@ -5832,8 +5972,8 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                     gadgetUsed = TRUE;
                     g_dragging_window = TRUE;
                     g_drag_window = window;
-                    g_drag_start_x = mouseX;
-                    g_drag_start_y = mouseY;
+                    g_drag_start_x = g_frame_x = mouseX;
+                    g_drag_start_y = g_frame_y = mouseY;
                     g_drag_window_x = window->LeftEdge;
                     g_drag_window_y = window->TopEdge;
                 }
@@ -5998,21 +6138,17 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                 }
             }
 
-            if (g_dragging_window)
+            if (g_dragging_window || g_sizing_window)
             {
-                DPRINTF(LOG_DEBUG, "_intuition: Stopping window drag\n");
                 gadgetUsed = TRUE;
-                g_dragging_window = FALSE;
-                g_drag_window = NULL;
-            }
-
-            if (g_sizing_window)
-            {
-                DPRINTF(LOG_DEBUG, "_intuition: Stopping window resize: final size=(%d,%d)\n",
-                        g_size_window ? g_size_window->Width : 0,
-                        g_size_window ? g_size_window->Height : 0);
-                g_sizing_window = FALSE;
-                g_size_window = NULL;
+                /* a dragged window has the pointer where it had it before */
+                if (g_dragging_window)
+                {
+                    g_told_x += g_frame_x - g_drag_start_x;
+                    g_told_y += g_frame_y - g_drag_start_y;
+                }
+                _frame_end(IntuitionBase, TRUE);
+                move = _pointer_untold(mouseX, mouseY);
             }
         }
         else if (code == MENUDOWN && _menu_button_held())
@@ -6101,6 +6237,28 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
     }
 }
 
+/* a window was taken to be dragged or sized (input.device's task holds nothing) */
+static VOID _frame_press(struct IntuitionBase *IntuitionBase)
+{
+    struct Window *window;
+
+    if (g_frame || g_frame_asked || (!g_dragging_window && !g_sizing_window))
+        return;
+    Forbid();
+    window = g_size_window;
+    if (window && _menu_verify_ask(IntuitionBase, window, IDCMP_SIZEVERIFY, 0))
+        g_frame_asked = TRUE;
+    Permit();
+    /* rootless: a frame would end where the window's host window does, so the
+     * window itself follows the pointer */
+    if (emucall0(EMU_CALL_INT_GET_ROOTLESS))
+        g_frame_asked = FALSE;
+    else if (g_frame_asked)
+        _menu_verify_step(IntuitionBase);
+    else
+        _frame_begin();
+}
+
 static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *IntuitionBase,
                                                  struct Screen *screen,
                                                  struct Window *window,
@@ -6121,11 +6279,12 @@ static VOID _intuition_handle_mouse_button_event(struct IntuitionBase *Intuition
     /* Whoever used the button up in there (a BOOPSI gadget may) and wherever it
      * returned: nothing stays held longer than its button.  Only now:
      * RemoveGList() and CloseWindow() may be waiting for it. */
-    if (code == SELECTUP)
+    if (code == SELECTDOWN)
+        _frame_press(IntuitionBase);
+    else if (code == SELECTUP)
     {
         g_held_gadget = NULL;
-        g_dragging_window = g_sizing_window = FALSE;
-        g_drag_window = g_size_window = NULL;
+        _frame_end(IntuitionBase, TRUE);
         _screen_depth_drop();
     }
     else if (code == MENUUP)
@@ -6295,23 +6454,7 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
         _menu_track_pointer(screen, mouseX, mouseY);
 
     /* (the pointer stays where the window can follow: _window_drag_pointer()) */
-    if (g_dragging_window && g_drag_window)
-    {
-        WORD move_dx = g_drag_window_x + mouseX - g_drag_start_x - g_drag_window->LeftEdge;
-        WORD move_dy = g_drag_window_y + mouseY - g_drag_start_y - g_drag_window->TopEdge;
-
-        if (move_dx || move_dy)
-            _intuition_MoveWindow(IntuitionBase, g_drag_window, move_dx, move_dy);
-    }
-
-    if (g_sizing_window && g_size_window)
-    {
-        WORD size_dx = g_size_orig_w + mouseX - g_size_start_x - g_size_window->Width;
-        WORD size_dy = g_size_orig_h + mouseY - g_size_start_y - g_size_window->Height;
-
-        if (size_dx || size_dy)
-            _intuition_SizeWindow(IntuitionBase, g_size_window, size_dx, size_dy);
-    }
+    _frame_move(IntuitionBase, mouseX, mouseY);
 
     if (g_active_gadget && g_active_window &&
         (g_active_gadget->GadgetType & GTYP_GTYPEMASK) == GTYP_PROPGADGET)
@@ -6331,7 +6474,7 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
     /* nothing while the menus or a window are held (probe intuition/gadactive) */
     if (_menu_button_held())
         g_move_kept = TRUE;
-    else if (!g_dragging_window && !told && (mouseX != g_prev_abs_mouse_x || mouseY != g_prev_abs_mouse_y ||
+    else if (!g_dragging_window && !g_sizing_window && !told && (mouseX != g_prev_abs_mouse_x || mouseY != g_prev_abs_mouse_y ||
                                              (!g_told && IntuitionBase->ActiveWindow &&
                                               (IntuitionBase->ActiveWindow->Flags & WFLG_REPORTMOUSE))))
         _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
@@ -6741,6 +6884,7 @@ LONG _intuition_CloseScreen ( register struct IntuitionBase * IntuitionBase __as
         LPRINTF (LOG_ERROR, "_intuition: CloseScreen() called with NULL screen\n");
         return FALSE;
     }
+    _frame_over();
 
     if (screen->FirstWindow)
     {
@@ -6935,6 +7079,7 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
         LPRINTF (LOG_ERROR, "_intuition: CloseWindow() called with NULL window\n");
         return;
     }
+    _frame_over();
 
     /* the user is let finish with what he holds of the window: it stays until
      * the button is released (AmigaOS 3.1, probes intuition/gadactive, gadheld).
@@ -7313,6 +7458,7 @@ VOID _intuition_EndRequest ( register struct IntuitionBase * IntuitionBase __asm
     DPRINTF (LOG_DEBUG, "_intuition: EndRequest() req=0x%08lx win=0x%08lx\n", (ULONG)requester, (ULONG)window);
     
     if (!requester || !window) return;
+    _frame_over();
     
     /* Find and unlink */
     Forbid();
@@ -8152,32 +8298,59 @@ static WORD   g_menu_compose_depth;
  *   IntuiTicks and what the host asks for are messages only, console.device
  *   takes only what is free, and _hold_begin() refuses rather than wait.  Not
  *   in our hands is an input handler or commodity that itself waits for something.
+ *
+ * The frame of a window that the user drags or sizes (g_frame) follows the same
+ * rules: _frame_begin() after the press of the select button, once
+ * IDCMP_SIZEVERIFY is answered, _frame_end() at its release or when the menu button
+ * is pressed.  Until then the window itself stays as it is and its program is
+ * told nothing.  Who moves, sizes, arranges, opens or closes a window or screen
+ * waits before he changes anything (_frame_over()), for the frame is made of
+ * what the window was.  g_menu_layers is set for both.
  */
-static struct Layer_Info *g_menu_layers;
-
 /* console.device's service runs in the task that holds them */
 BOOL _intuition_menus_shown(const struct Screen *screen)
 {
     return g_menu_layers == &screen->LayerInfo;
 }
 
+/* a handler or class does in input.device's task what cannot be done meanwhile */
+static NOINLINE VOID _session_break(VOID)
+{
+    if (g_frame)
+        _window_drag_cancel(IntuitionBase);
+    else
+        _menu_session_end(FALSE, 0, 0, 0);
+}
+
 /* Before the menus of a window, or what is in them, change: returns with
- * Forbid(), and no menus are shown */
+ * Forbid(), and neither menus nor a frame are shown */
 static VOID _menu_change_begin(VOID)
 {
     BOOL handler = _input_device_is_task(FindTask(NULL));
 
     Forbid();
-    while (g_menu_mode)
+    while (g_menu_layers)
     {
         if (handler)
-            _menu_session_end(FALSE, 0, 0, 0);
+            _session_break();
         else
         {
             Permit();
             WaitTOF();
             Forbid();
         }
+    }
+}
+
+/* Before windows or screens change their places: while the user drags or sizes a
+ * window that waits until he lets go (AmigaOS 3.1 leaves some of it to
+ * input.device then and returns, probe intuition/dragcalls) */
+static NOINLINE VOID _frame_over(VOID)
+{
+    if (g_frame)
+    {
+        _menu_change_begin();
+        Permit();
     }
 }
 
@@ -8200,22 +8373,13 @@ static VOID _intuition_clear_window_runtime_state(struct Window *window)
     {
         g_dragging_window = FALSE;
         g_drag_window = NULL;
-        g_drag_start_x = 0;
-        g_drag_start_y = 0;
-        g_drag_window_x = 0;
-        g_drag_window_y = 0;
     }
 
     if (g_size_window == window)
     {
-        g_sizing_window = FALSE;
+        g_sizing_window = g_frame_asked = FALSE;
         g_size_window = NULL;
-        g_size_start_x = 0;
-        g_size_start_y = 0;
-        g_size_orig_w = 0;
-        g_size_orig_h = 0;
     }
-
 }
 
 static VOID _intuition_clear_screen_runtime_state(struct IntuitionBase *IntuitionBase,
@@ -8254,16 +8418,9 @@ static VOID _intuition_reset_runtime_state(VOID)
     g_held_window = NULL;
     g_dragging_window = FALSE;
     g_drag_window = NULL;
-    g_drag_start_x = 0;
-    g_drag_start_y = 0;
-    g_drag_window_x = 0;
-    g_drag_window_y = 0;
     g_sizing_window = FALSE;
     g_size_window = NULL;
-    g_size_start_x = 0;
-    g_size_start_y = 0;
-    g_size_orig_w = 0;
-    g_size_orig_h = 0;
+    g_frame = g_frame_asked = FALSE;
     g_processing_events = FALSE;
 }
 
@@ -11071,6 +11228,9 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
          * the host window says which screen it is.
          */
         g_event_screen = IntuitionBase ? _intuition_event_screen(IntuitionBase) : NULL;
+        /* (the handlers ahead of Intuition see where the mouse wants it) */
+        input_event.ie_X = mouseX;
+        input_event.ie_Y = mouseY;
         screen = _window_drag_pointer(&mouseX, &mouseY);
         if (!screen)
             screen = g_event_screen;
@@ -11114,8 +11274,6 @@ VOID _intuition_ProcessInputEvents(struct Screen *hint_screen)
         input_event.ie_SubClass = 0;
         input_event.ie_Code = 0;
         input_event.ie_Qualifier = 0;
-        input_event.ie_X = mouseX;
-        input_event.ie_Y = mouseY;      /* (one field with ie_EventAddress) */
 
         /* from here on: the position on the screen (3.1, probe
          * intuition/screendrag) */
@@ -11362,6 +11520,8 @@ static void _move_screen_to(struct IntuitionBase *IntuitionBase, struct Screen *
 {
     WORD highest = screen->TopEdge < 0 ? screen->TopEdge : 0;
 
+    _frame_over();
+
     screen->TopEdge = top < highest ? highest : top > 7000 ? 7000 : top;
     _intuition_update_hidden(IntuitionBase);
 }
@@ -11431,6 +11591,7 @@ VOID _intuition_MoveWindow ( register struct IntuitionBase * IntuitionBase __asm
     DPRINTF(LOG_DEBUG, "_intuition: MoveWindow() window=0x%08lx dx=%d dy=%d\n", (ULONG)window, dx, dy);
 
     if (!window) return;
+    _frame_over();
 
     _move_window_impl(IntuitionBase, window, dx, dy);
     _post_idcmp_message(window, IDCMP_CHANGEWINDOW, CWCODE_MOVESIZE, 0,
@@ -11671,6 +11832,7 @@ struct Screen * _intuition_OpenScreen ( register struct IntuitionBase * Intuitio
         LPRINTF (LOG_ERROR, "_intuition: OpenScreen() called with NULL newScreen\n");
         return NULL;
     }
+    _frame_over();
 
     struct Screen * _intuition_OpenScreenTagList ( register struct IntuitionBase * IntuitionBase __asm("a6"),
                                                    register const struct NewScreen * newScreen __asm("a0"),
@@ -12883,6 +13045,7 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
         LPRINTF (LOG_ERROR, "_intuition: OpenWindow() called with NULL newWindow\n");
         return NULL;
     }
+    _frame_over();
 
     if ((newWindow->Flags & WFLG_NW_EXTENDED) != 0)
     {
@@ -13671,6 +13834,7 @@ LONG _intuition_Request ( register struct IntuitionBase * IntuitionBase __asm("a
     DPRINTF (LOG_DEBUG, "_intuition: Request() req=0x%08lx win=0x%08lx\n", (ULONG)requester, (ULONG)window);
     
     if (!requester || !window) return FALSE;
+    _frame_over();
     
     /* Link into window's requester list (LIFO) */
     requester->OlderRequest = window->FirstRequest;
@@ -13776,6 +13940,7 @@ VOID _intuition_ScreenToBack ( register struct IntuitionBase * IntuitionBase __a
     if (!screen || !IntuitionBase->FirstScreen) return;
     /* not while the user holds the menu button (probe intuition/screendepth) */
     if (_menu_button_held()) return;
+    _frame_over();
     
     /* Find screen in list */
     Forbid();
@@ -13829,6 +13994,7 @@ VOID _intuition_ScreenToFront ( register struct IntuitionBase * IntuitionBase __
     if (!screen || !IntuitionBase->FirstScreen) return;
     /* not while the user holds the menu button (probe intuition/screendepth) */
     if (_menu_button_held()) return;
+    _frame_over();
 
     if (screen == IntuitionBase->FirstScreen)  /* Already at front */
         return;
@@ -14045,6 +14211,7 @@ VOID _intuition_SizeWindow ( register struct IntuitionBase * IntuitionBase __asm
     DPRINTF(LOG_DEBUG, "_intuition: SizeWindow() window=0x%08lx dx=%d dy=%d\n", (ULONG)window, dx, dy);
 
     if (!window) return;
+    _frame_over();
 
     /* Enforce limits (AmigaOS 3.1 reference: tests/intuition/window_manipulation) */
     new_w = _window_edge_size((LONG)window->Width + dx, window->MinWidth, window->MaxWidth,
@@ -14178,6 +14345,7 @@ VOID _intuition_WindowToBack ( register struct IntuitionBase * IntuitionBase __a
     DPRINTF (LOG_DEBUG, "_intuition: WindowToBack() window=0x%08lx\n", (ULONG)window);
     
     if (!window) return;
+    _frame_over();
 
     /* Update internal structures */
     if (window->WLayer && LayersBase)
@@ -14212,6 +14380,7 @@ VOID _intuition_WindowToFront ( register struct IntuitionBase * IntuitionBase __
     DPRINTF (LOG_DEBUG, "_intuition: WindowToFront() window=0x%08lx\n", (ULONG)window);
     
     if (!window) return;
+    _frame_over();
 
     /* Update internal structures */
     if (window->WLayer && LayersBase)
@@ -16045,6 +16214,7 @@ VOID _intuition_MoveWindowInFrontOf ( register struct IntuitionBase * IntuitionB
 
     if (window == behindWindow || behindWindow->WScreen != window->WScreen)
         return;
+    _frame_over();
 
     if (window->WLayer && behindWindow->WLayer && LayersBase)
     {
@@ -16076,6 +16246,7 @@ VOID _intuition_ChangeWindowBox ( register struct IntuitionBase * IntuitionBase 
     BOOL sized;
 
     if (!window) return;
+    _frame_over();
 
     /* AmigaOS 3.1 reference: ChangeWindowBox() ignores the window limits, but
      * the window becomes no larger than its screen and is moved onto it */

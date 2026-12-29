@@ -295,6 +295,40 @@ TEST_P(MenuSessionTest, ScreensAndDrawing) {
 
 INSTANTIATE_TEST_SUITE_P(Seeds, MenuSessionTest, ::testing::Range(1, 9));
 
+/* The user drags and sizes windows with a frame, which needs a screen shown as a
+ * whole. */
+class DragTest : public MenuSessionTest {
+protected:
+    void SetUp() override {
+        config.rootless = false;
+        MenuSessionTest::SetUp();
+    }
+};
+
+TEST_P(DragTest, Stress) {
+    Run("DragStress", std::to_string(GetParam()).c_str(), "PASS: the end");
+}
+
+/* the window stops at the screen's edge and the pointer with it, but handlers
+ * ahead of Intuition see where the mouse wants to go */
+TEST_F(DragTest, HandlersSeeTheMouse) {
+    ASSERT_EQ(lxa_load_program("SYS:Tests/Intuition/DragTap", ""), 0);
+    for (int i = 0; i < 200 && GetOutput().find("READY 20,60") == std::string::npos; i++)
+        RunFrames(1);
+    ASSERT_NE(GetOutput().find("READY 20,60"), std::string::npos) << GetOutput();
+    lxa_inject_mouse(60, 63, 0, LXA_EVENT_MOUSEMOVE);
+    RunFrames(2);
+    lxa_inject_mouse(60, 63, LXA_MOUSE_LEFT, LXA_EVENT_MOUSEBUTTON);
+    RunFrames(2);
+    lxa_inject_mouse(5, 1, LXA_MOUSE_LEFT, LXA_EVENT_MOUSEMOVE);
+    RunFrames(2);
+    lxa_inject_mouse(5, 1, 0, LXA_EVENT_MOUSEBUTTON);
+    ASSERT_EQ(lxa_run_until_exit(5000), 0);
+    EXPECT_NE(GetOutput().find("mouse 5,1 window 20,60 then 0,0 pointer"), std::string::npos) << GetOutput();
+}
+
+INSTANTIATE_TEST_SUITE_P(Seeds, DragTest, ::testing::Range(1, 9));
+
 /* A window or gadget goes away while another task is at work with it: one case
  * after the other, where ScreenStress has them in random order. */
 class CloseBusyTest : public LxaUITest, public ::testing::WithParamInterface<const char *> {};

@@ -1,0 +1,14 @@
+input goes on 1
+ahead of Intuition
+  1 20 0000: 0,0, pointer 60,100
+  1 a0 0000: 0,0, pointer 60,100
+  19 ff 0000: 0,0, pointer 60,100
+  2 68 c000: 0,0, pointer 40,62
+  2 ff c000: 20,0, pointer 40,62
+  2 ff c000: -300,-200, pointer 60,62
+  2 ff c000: 10,0, pointer 20,2
+  2 ff c000: 300,0, pointer 30,2
+  19 ff 4000: 0,0, pointer 330,2
+  2 e8 8000: 0,0, pointer 20,2
+behind it
+window at 0,0, pointer 20,2

@@ -65,6 +65,9 @@ static void event(UBYTE class, UWORD code, UWORD qual, WORD x, WORD y)
         pp[g_n].iepp_Position.Y = y;
         ie->ie_SubClass = IESUBCLASS_PIXEL;
         ie->ie_EventAddress = (APTR)&pp[g_n];
+    } else {
+        ie->ie_X = x;
+        ie->ie_Y = y;
     }
     g_req[g_n]->io_Command = IND_WRITEEVENT;
     g_req[g_n]->io_Data = ie;

@@ -1,0 +1,19 @@
+# Only a frame moves while a window is dragged or sized with the mouse; the
+# window itself follows when the button is released (Phase 281; what programs
+# are told: probe intuition/dragmsgs).
+name: interactive-window_frame
+app:
+  sample: GadToolsGadgets
+steps:
+  - launch
+  - wait_window: "GadTools Gadget Demo"
+  - wait_idle
+  - move: {anchor: title, window: "GadTools Gadget Demo", xy: [0, 0]}
+  - press: {anchor: title, window: "GadTools Gadget Demo", xy: [0, 0]}
+  - move: {xy: [300, 60]}
+  - frames: 10
+  - snapshot: {name: dragged, window: "GadTools Gadget Demo"}
+  - release: {xy: [300, 60]}
+  - frames: 10
+  - snapshot: {name: moved, window: "GadTools Gadget Demo"}
+  - quit

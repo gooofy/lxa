@@ -1,0 +1,76 @@
+-- hires, 2 planes
+drag bar pressed
+  rows 50-50: 40-159:03
+  rows 51-108: 40-41:03 158-159:03
+  rows 109-109: 40-159:03
+moved by 10,7
+  rows 57-57: 50-169:03
+  rows 58-115: 50-51:03 168-169:03
+  rows 116-116: 50-169:03
+and back
+  rows 50-50: 40-159:03
+  rows 51-108: 40-41:03 158-159:03
+  rows 109-109: 40-159:03
+far to the upper left
+  rows 0-0: 0-119:03
+  rows 1-58: 0-1:03 118-119:03
+  rows 59-59: 0-119:03
+far to the lower right
+  rows 140-140: 200-319:03
+  rows 141-198: 200-201:03 318-319:03
+  rows 199-199: 200-319:03
+still: 40,50 120x60, pointer 240,143
+the menu button
+then: 40,50 120x60, pointer 240,143
+released
+sizing gadget pressed
+  rows 50-50: 40-159:03
+  rows 51-108: 40-41:03 158-159:03
+  rows 109-109: 40-159:03
+10,7 larger
+  rows 50-50: 40-169:03
+  rows 51-115: 40-41:03 168-169:03
+  rows 116-116: 40-169:03
+and back
+  rows 50-50: 40-159:03
+  rows 51-108: 40-41:03 158-159:03
+  rows 109-109: 40-159:03
+smaller than it can be
+  rows 50-50: 40-99:03
+  rows 51-78: 40-41:03 98-99:03
+  rows 79-79: 40-99:03
+larger than it can be
+  rows 50-50: 40-219:03
+  rows 51-138: 40-41:03 218-219:03
+  rows 139-139: 40-219:03
+still: 40,50 120x60, pointer 216,137
+the menu button
+then: 40,50 120x60, pointer 216,137
+released
+-- hires, 1 planes
+drag bar pressed
+  rows 50-50: 40-159:01
+  rows 51-108: 40-41:01 158-159:01
+  rows 109-109: 40-159:01
+moved by 10,7
+  rows 57-57: 50-169:01
+  rows 58-115: 50-51:01 168-169:01
+  rows 116-116: 50-169:01
+-- lores, 5 planes
+drag bar pressed
+  rows 50-50: 40-159:1f
+  rows 51-108: 40-41:1f 158-159:1f
+  rows 109-109: 40-159:1f
+moved by 10,7
+  rows 57-57: 50-169:1f
+  rows 58-115: 50-51:1f 168-169:1f
+  rows 116-116: 50-169:1f
+-- hires laced, 3 planes
+drag bar pressed
+  rows 50-50: 40-159:07
+  rows 51-108: 40-41:07 158-159:07
+  rows 109-109: 40-159:07
+moved by 10,7
+  rows 57-57: 50-169:07
+  rows 58-115: 50-51:07 168-169:07
+  rows 116-116: 50-169:07

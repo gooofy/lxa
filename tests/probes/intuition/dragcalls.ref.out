@@ -1,0 +1,16 @@
+c_nothing: at once, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_front: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 0, active it
+c_back: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 0, active it
+c_wbfront: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 0, active it
+c_depth: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 0, active it
+c_movescreen: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_movethis: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_beep: at once, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_openscreen: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_closescreen: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_open: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_close: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_openthere: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_close: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_openactive: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active none of them
+c_close: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it

@@ -1,0 +1,14 @@
+c_nothing: at once, in front 1, layers free 0; button up: ends 1, input goes on 1, by 0,0 12,6, in front 1, active it
+c_front: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 0,0 12,6, in front 0, active it
+c_movethis: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 0,0 12,6, in front 1, active it
+c_openactive: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 0,0 12,6, in front 1, active none of them
+c_close: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 0,0 12,6, in front 1, active it
+c_move: later, in front 1, layers free 0; button up: ends 1, input goes on 1, by 5,3 12,6, in front 1, active it
+c_size: later, in front 1, layers free 0; button up: ends 1, input goes on 1, by 0,0 18,10, in front 1, active it
+c_box: later, in front 1, layers free 0; button up: ends 1, input goes on 1, by -10,-10 -20,-10, in front 1, active it
+c_zip: later, in front 1, layers free 0; button up: ends 1, input goes on 1, by 0,0 -140,-50, in front 1, active it
+c_activate: at once, in front 1, layers free 0; button up: ends 1, input goes on 1, by 0,0 12,6, in front 1, active other
+c_text: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 0,0 12,6, in front 1, active it
+c_limits: at once, in front 1, layers free 0; button up: ends 1, input goes on 1, by 0,0 12,6, in front 1, active it
+c_limitsback: at once, in front 1, layers free 0; button up: ends 1, input goes on 1, by 0,0 12,6, in front 1, active it
+c_closea: waits, in front 1, layers free 0; button up: ends 1, input goes on 1

@@ -1,0 +1,13 @@
+c_move: later, in front 1, layers free 0; button up: ends 1, input goes on 1, by 17,9 0,0, in front 1, active it
+c_size: later, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 6,4, in front 1, active it
+c_moveb: later, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_box: later, in front 1, layers free 0; button up: ends 1, input goes on 1, by -10,-10 -20,-10, in front 1, active it
+c_tofront: later, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_aback: later, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_zip: later, in front 1, layers free 0; button up: ends 1, input goes on 1, by 0,0 -140,-50, in front 1, active it
+c_activate: at once, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active other
+c_titles: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_titlesthere: at once, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_text: waits, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_textthere: at once, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
+c_screentext: at once, in front 1, layers free 0; button up: ends 1, input goes on 1, by 12,6 0,0, in front 1, active it
