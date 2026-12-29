@@ -16,7 +16,7 @@ import test_clipboard as clip
 
 SAMPLES = os.path.join(clip.BUILD, "target", "samples", "Samples")
 CAPS, LCTRL, RCTRL, RALT = 66, 37, 105, 108         # X keycodes
-ESC, QUOTE, C, E, O, Q, S = "Escape", 48, 54, 26, 32, 24, 39
+ESC, QUOTE, C, E, O, Q, S, F5 = "Escape", 48, 54, 26, 32, 24, 39, 71
 READY_MENU = "Select Quit from the Project menu to exit."
 TOOL = os.path.join(SAMPLES, "Tests", "Cli", "clitool")
 READY = all(map(os.path.exists, (clip.LXA, clip.TOOL, TOOL)))
@@ -105,6 +105,22 @@ class Keys:
         out = self.play(TOOL, "keys", title="keys", ready="ready", keys=[(RALT,), (QUOTE,), (E,), (CAPS, C), (LCTRL, C), (ESC,)])
         self.assertEqual(out, ["67 80", "E7 00", "2A 00", "AA 00", "12 00", "92 00", "63 08", "33 08", "B3 08", "E3 00",
                                "63 08", "33 08", "B3 08", "E3 00", "45 00", "C5 00"])
+
+    def test_hotkey_of_a_commodity_left_running(self):
+        """started with Run from a script that has ended since"""
+        shutil.copy(TOOL, self.dir)
+        with open(os.path.join(self.dir, "script"), "w") as f:
+            f.write("Run >NIL: clitool hotkey screen >CWD:out\n")
+        self.lxa = subprocess.Popen([clip.LXA, "--screen", "C:Execute", "script"], cwd=self.dir, stdin=subprocess.DEVNULL,
+                                    env={**self.env, **self.shown, "LXA_CLIPBOARD": "0"})
+        self.ends(self.lxa)
+        self.focus("Workbench")
+        time.sleep(1.5)
+        self.assertIsNone(self.lxa.poll())
+        self.press(F5)
+        self.assertEqual(self.lxa.wait(20), 0)
+        with open(os.path.join(self.dir, "out")) as f:
+            self.assertEqual(f.read(), "ready\nhotkey\n")
 
 
 @unittest.skipUnless(READY, "lxa is not built")

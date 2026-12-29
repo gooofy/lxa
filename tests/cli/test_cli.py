@@ -318,6 +318,15 @@ class CliTest(unittest.TestCase):
         self.tool()
         self.fails(7, b"", "clitool", "crashed-helper-timer")
 
+    def test_a_crash_beside_a_cia_timer_or_an_input_handler(self):
+        """Both may signal the program; once they are gone nobody does."""
+        self.tool()
+        for deed in ("cia", "handler"):
+            with self.subTest(deed=deed):
+                rc, out, err = self.run_lxa("clitool", deed, "crashed")
+                self.assertEqual((rc, out), (7, b"woken\n"), err)
+                self.fails(139, b"helper crashed: divide by zero", "clitool", deed, "gone")
+
     def test_the_interrupt_server_of_a_crashed_task(self):
         """It still runs, but nobody waits for it."""
         self.tool()
@@ -1011,6 +1020,27 @@ class CliTest(unittest.TestCase):
         """It does not keep lxa running once the program has ended."""
         self.tool()
         self.check((7, b"", b""), "clitool", "waiting-task")
+
+    def test_what_a_program_leaves_running(self):
+        """It goes on after the program, whatever it waits for."""
+        self.tool()
+        for deed in ("cia", "handler"):
+            with self.subTest(deed=deed):
+                self.file("script", b"Run >NIL: clitool %s >CWD:out\n" % deed.encode())
+                self.check((0, b"", b""), "C:Execute", "script")
+                self.assertEqual(self.read("out"), b"woken\n")
+        for deed in ("wait", "hotkey"):         # for Ctrl-C, for a key
+            with self.subTest(deed=deed):
+                self.file("script", b"Run >NIL: clitool %s >CWD:out\n" % deed.encode())
+                p = subprocess.Popen([LXA, "C:Execute", "script"], cwd=self.dir, env=self.env, stdin=subprocess.DEVNULL,
+                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                self.addCleanup(p.communicate)
+                self.addCleanup(p.kill)
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    p.wait(3)
+                self.assertEqual(self.read("out"), b"ready\n")
+                p.send_signal(signal.SIGINT)    # nobody is there to break any more
+                self.assertEqual(p.wait(5), 130)
 
     def test_a_libs_drawer_without_lxas_libraries(self):
         """Without diskfont.library no font comes from the disk: that is told,

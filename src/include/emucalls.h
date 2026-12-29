@@ -398,5 +398,8 @@
 /* d1=name of the file a device was loaded from, d2=its segment list: lxa tells
  * the user when it is not lxa's own */
 #define EMU_CALL_DEVICE_FILE         5215
+/* d1=interrupt of a CIA timer or input handler, d2=1: this task has added it,
+ * 0: it is gone; as for EMU_CALL_INT_SERVER */
+#define EMU_CALL_WAKER               5216
 
 #endif

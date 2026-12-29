@@ -516,6 +516,10 @@ int op_illg(int level)
             lxa_cli_server(m68k_get_reg(NULL, M68K_REG_D1));
             break;
 
+        case EMU_CALL_WAKER:
+            lxa_cli_waker(m68k_get_reg(NULL, M68K_REG_D1), m68k_get_reg(NULL, M68K_REG_D2) != 0);
+            break;
+
         case EMU_CALL_CLIP_ENABLED:
             m68k_set_reg(M68K_REG_D0, clip_enabled());
             break;

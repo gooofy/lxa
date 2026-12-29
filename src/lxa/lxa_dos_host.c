@@ -857,13 +857,13 @@ bool lxa_is_held_task(uint32_t task)
     return false;
 }
 
-/* true if the list holds a task that is not held */
-static bool list_has_live_task(uint32_t list)
+/* true if the list holds a task that is not held; only processes count, or all */
+static bool list_has_live_task(uint32_t list, bool processes)
 {
     int guard = 0;
     for (uint32_t n = m68k_read_memory_32(list); n && m68k_read_memory_32(n) && guard < 1024;
          n = m68k_read_memory_32(n), guard++)
-        if (!lxa_is_held_task(n))
+        if (!lxa_is_held_task(n) && (!processes || m68k_read_memory_8(n + 8) == 13))   /* ln_Type, NT_PROCESS */
             return true;
     return false;
 }
@@ -872,8 +872,8 @@ bool other_tasks_running(void)
 {
     uint32_t sysbase = m68k_read_memory_32(4);  // SysBase at address 4
     
-    bool ready_empty = !list_has_live_task(sysbase + EXECBASE_TASKREADY);
-    bool wait_empty = !list_has_live_task(sysbase + EXECBASE_TASKWAIT);
+    bool ready_empty = !list_has_live_task(sysbase + EXECBASE_TASKREADY, false);
+    bool wait_empty = !list_has_live_task(sysbase + EXECBASE_TASKWAIT, false);
     
     DPRINTF(LOG_DEBUG, "*** other_tasks_running: sysbase=0x%08x, TaskReady empty=%d, TaskWait empty=%d\n",
             sysbase, ready_empty, wait_empty);
@@ -884,6 +884,14 @@ bool other_tasks_running(void)
         return true;
     
     return false;
+}
+
+bool other_processes_running(void)
+{
+    uint32_t sysbase = m68k_read_memory_32(4);
+
+    return list_has_live_task(sysbase + EXECBASE_TASKREADY, true) ||
+           list_has_live_task(sysbase + EXECBASE_TASKWAIT, true);
 }
 
 

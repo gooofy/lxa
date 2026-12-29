@@ -4,6 +4,7 @@
  */
 #include <exec/types.h>
 #include <devices/clipboard.h>
+#include <devices/input.h>
 #include <devices/inputevent.h>
 #include <devices/timer.h>
 #include <utility/hooks.h>
@@ -11,7 +12,9 @@
 #include <dos/dosextens.h>
 #include <dos/dostags.h>
 #include <exec/interrupts.h>
+#include <hardware/cia.h>
 #include <hardware/intbits.h>
+#include <libraries/commodities.h>
 #include <clib/exec_protos.h>
 #include <clib/dos_protos.h>
 #include <inline/exec.h>
@@ -22,6 +25,8 @@
 #include <graphics/gfxbase.h>
 #include <clib/graphics_protos.h>
 #include <inline/graphics.h>
+#include <clib/commodities_protos.h>
+#include <inline/commodities.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -29,6 +34,7 @@ extern struct ExecBase *SysBase;
 extern struct DosLibrary *DOSBase;
 struct IntuitionBase *IntuitionBase = NULL;
 struct GfxBase *GfxBase = NULL;
+struct Library *CxBase = NULL;
 
 static void say(const char *s)
 {
@@ -127,6 +133,36 @@ static LONG frame(void)
     if (++s_frames == 100)
         Signal(s_task, SIGBREAKF_CTRL_F);
     return 0;
+}
+
+/* the interrupt of a CIA timer that does (1.6 seconds) */
+static void cia_vector(APTR resource, LONG bit, struct Interrupt *interrupt, BOOL add)
+{
+    register APTR a6 __asm("a6") = resource;
+    register LONG d0 __asm("d0") = bit;
+    register struct Interrupt *a1 __asm("a1") = interrupt;
+
+    if (add)
+        __asm volatile ("jsr -6(a6)" : "+r"(d0), "+r"(a1) : "r"(a6) : "d1", "a0", "cc", "memory");
+    else
+        __asm volatile ("jsr -12(a6)" : "+r"(d0), "+r"(a1) : "r"(a6) : "d1", "a0", "cc", "memory");
+}
+
+static void cia_timer(void)
+{
+    if (++s_frames == 25)
+        Signal(s_task, SIGBREAKF_CTRL_F);
+}
+
+/* an input handler that does (1.8 seconds) */
+static struct InputEvent *input_handler(register struct InputEvent *events __asm("a0"))
+{
+    struct InputEvent *e;
+
+    for (e = events; e; e = e->ie_NextEvent)
+        if (e->ie_Class == IECLASS_TIMER && ++s_frames == 15)
+            Signal(s_task, SIGBREAKF_CTRL_F);
+    return events;
 }
 
 /* a software interrupt that sends a timer request again, and signals its task
@@ -471,9 +507,94 @@ int main(int argc, char **argv)
     }
     if (!strcmp(deed, "waiting-task"))          /* this one ends, its task waits for ever */
     {
-        static struct TagItem tags[] = {{NP_Entry, (ULONG)wait_for_ever}, {NP_Name, (ULONG)"helper"}, {TAG_DONE, 0}};
+        struct Task *task = AllocMem(sizeof(*task) + 2048, MEMF_PUBLIC | MEMF_CLEAR);
 
-        return CreateNewProcTagList(tags) ? 7 : 20;
+        if (!task)
+            return 20;
+        task->tc_Node.ln_Type = NT_TASK;
+        task->tc_Node.ln_Name = (char *)"helper";
+        task->tc_SPLower = task + 1;
+        task->tc_SPUpper = task->tc_SPReg = (UBYTE *)(task + 1) + 2048;
+        AddTask(task, wait_for_ever, NULL);
+        return 7;
+    }
+    /* Waits for an interrupt of a CIA timer or for an input handler, then says
+     * so.  "crashed": beside a task that has crashed; "gone": and in vain. */
+    if (!strcmp(deed, "cia") || !strcmp(deed, "handler"))
+    {
+        static struct TagItem tags[] = {{NP_Entry, (ULONG)crash}, {NP_Name, (ULONG)"helper"}, {TAG_DONE, 0}};
+        static struct Interrupt interrupt;
+        volatile struct CIA *ciab = (volatile struct CIA *)0xbfd000;
+        APTR resource = OpenResource((STRPTR)"ciab.resource");
+        struct IOStdReq *io = (struct IOStdReq *)CreateIORequest(CreateMsgPort(), sizeof(*io));
+        BOOL cia = !strcmp(deed, "cia");
+
+        s_task = FindTask(NULL);
+        interrupt.is_Node.ln_Type = NT_INTERRUPT;
+        interrupt.is_Node.ln_Name = (char *)"clitool";
+        interrupt.is_Node.ln_Pri = 60;
+        interrupt.is_Code = cia ? (void (*)())cia_timer : (void (*)())input_handler;
+        if (!resource || !io || OpenDevice((STRPTR)"input.device", 0, (struct IORequest *)io, 0) != 0)
+            return 20;
+        io->io_Data = &interrupt;
+        if (cia)
+        {
+            cia_vector(resource, CIAICRB_TA, &interrupt, TRUE);
+            ciab->ciatalo = 0xff;
+            ciab->ciatahi = 0xb0;
+            ciab->ciacra = (ciab->ciacra & CIACRAF_SPMODE) | CIACRAF_LOAD | CIACRAF_START;
+        }
+        else
+        {
+            io->io_Command = IND_ADDHANDLER;
+            DoIO((struct IORequest *)io);
+        }
+        if (strcmp(arg, "gone") && *arg && !CreateNewProc(tags))
+            return 20;
+        if (strcmp(arg, "gone"))
+            Wait(SIGBREAKF_CTRL_F);
+        if (cia)
+            cia_vector(resource, CIAICRB_TA, &interrupt, FALSE);
+        else
+        {
+            io->io_Command = IND_REMHANDLER;
+            DoIO((struct IORequest *)io);
+        }
+        if (!strcmp(arg, "gone") && CreateNewProc(tags))
+            Wait(SIGBREAKF_CTRL_F);
+        CloseDevice((struct IORequest *)io);
+        say("woken\n");
+        return 7;
+    }
+    if (!strcmp(deed, "hotkey"))                /* a commodity, up to its hotkey; "screen": it has the
+                                                 * user look at the Workbench */
+    {
+        struct NewBroker nb = {NB_VERSION, "clitool", "clitool", "clitool", 0, 0, 0, NULL, 0};
+        struct Screen *s = NULL;
+        CxObj *broker, *key;
+
+        CxBase = OpenLibrary((STRPTR)"commodities.library", 37);
+        nb.nb_Port = CreateMsgPort();
+        broker = CxBase ? CxBroker(&nb, NULL) : NULL;
+        if (!broker)
+            return 20;
+        key = CxFilter((STRPTR)"rawkey f5");
+        AttachCxObj(key, CxSender(nb.nb_Port, 1));
+        AttachCxObj(broker, key);
+        ActivateCxObj(broker, TRUE);
+        if (*arg)
+        {
+            IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 37);
+            s = LockPubScreen(NULL);
+        }
+        say("ready\n");
+        WaitPort(nb.nb_Port);
+        say("hotkey\n");
+        if (s)
+            UnlockPubScreen(NULL, s);
+        DeleteCxObjAll(broker);
+        CloseLibrary(CxBase);
+        return 0;
     }
     if (!strcmp(deed, "crashed-helper"))        /* one task crashes, this one goes on */
     {

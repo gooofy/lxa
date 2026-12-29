@@ -275,6 +275,7 @@ static struct Interrupt *_cia_AddICRVector(register struct Library *resource __a
     if (!old)
     {
         cia->vectors[iCRBit] = interrupt;
+        emucall2(EMU_CALL_WAKER, (ULONG)interrupt, 1);
         cia_enable(cia, (UBYTE)(0x80 | (1U << iCRBit)));
     }
     Enable();
@@ -300,6 +301,7 @@ static VOID _cia_RemICRVector(register struct Library *resource __asm("a6"),
     if (cia->vectors[iCRBit] == interrupt)
     {
         cia->vectors[iCRBit] = NULL;
+        emucall2(EMU_CALL_WAKER, (ULONG)interrupt, 0);
         cia_enable(cia, (UBYTE)(1U << iCRBit));
     }
     Enable();

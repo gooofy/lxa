@@ -228,14 +228,17 @@ const char *lxa_cli_task_name(uint32_t task)
     return len ? name : own ? _mgetstr(own) : "?";
 }
 
-/* which task has added an interrupt server */
+/* Which task has added an interrupt server, the interrupt of a CIA timer or an
+ * input handler.  The servers are looked up in exec's lists; the others count
+ * as long as they are here. */
 static struct server
 {
     uint32_t server, task;
+    bool waker;
 } *s_servers;
 static size_t s_num_servers;
 
-void lxa_cli_server(uint32_t server)
+static void note_server(uint32_t server, bool waker)
 {
     uint32_t task = m68k_read_memory_32(m68k_read_memory_32(4) + EXECBASE_THISTASK);
     struct server *more;
@@ -253,7 +256,34 @@ void lxa_cli_server(uint32_t server)
         s_servers = more;
         s_num_servers++;
     }
-    s_servers[i] = (struct server){server, task};
+    s_servers[i] = (struct server){server, task, waker};
+}
+
+void lxa_cli_server(uint32_t server)
+{
+    note_server(server, false);
+}
+
+void lxa_cli_waker(uint32_t interrupt, bool added)
+{
+    if (added)
+        note_server(interrupt, true);
+    else
+        for (size_t i = 0; i < s_num_servers; i++)
+            if (s_servers[i].server == interrupt)
+                s_servers[i].waker = false;
+}
+
+/* The interrupt of a CIA timer comes when the timer says so, and an input
+ * handler sees input.device's timer events: either may signal a task.  A handler
+ * that ramlib has added is a library's (commodities'): it only passes on what
+ * the user does. */
+static bool has_wakers(void)
+{
+    for (size_t i = 0; i < s_num_servers; i++)
+        if (s_servers[i].waker && !lxa_is_held_task(s_servers[i].task))
+            return true;
+    return false;
 }
 
 static bool in_rom(uint32_t address)
@@ -273,7 +303,7 @@ static bool is_of_held_task(uint32_t server)
  * task does not count, nor does exec's own, which counts the turns. */
 static bool has_interrupt_servers(uint32_t sysbase)
 {
-    static const int chains[] = {3, 5, 13};     /* INTB_PORTS, INTB_VERTB, INTB_EXTER */
+    static const int chains[] = {3, 4, 5, 13};  /* INTB_PORTS, INTB_COPER, INTB_VERTB, INTB_EXTER */
 
     for (size_t i = 0; i < sizeof(chains) / sizeof(chains[0]); i++)
     {
@@ -300,7 +330,8 @@ static bool can_wake_up(void)
     /* a task that ran since the last look, or runs */
     if (ran || (task && m68k_read_memory_8(task + TASK_STATE) == TS_RUN))
         return true;
-    if (!is_list_empty(sysbase + EXECBASE_TASKREADY) || sound_busy() || has_interrupt_servers(sysbase))
+    if (!is_list_empty(sysbase + EXECBASE_TASKREADY) || sound_busy() || has_interrupt_servers(sysbase) ||
+        has_wakers())
         return true;
     if ((display_available() && display_in_use()) || clip_watched())
         return true;
@@ -317,11 +348,12 @@ void lxa_cli_idle(void)
 {
     static uint64_t since;
 
-    /* The program has ended, but not all it has started: a device or library may
-     * have left a task that waits for its next request, and none will come. */
+    /* The program has ended.  What it has left running goes on, also when it only
+     * waits for Ctrl-C.  But a device or library may have left a plain task that
+     * waits for its next request, and none will come. */
     if (g_library_mode || (!s_task_crashed && !g_program_exited))
         return;
-    if (!since || can_wake_up())
+    if (!since || can_wake_up() || (!s_task_crashed && other_processes_running()))
         since = vclock_now_us() + 1;
     else if (vclock_now_us() + 1 - since >= DEAD_US)
     {

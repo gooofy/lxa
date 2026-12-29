@@ -548,7 +548,11 @@ static BPTR __g_lxa_input_BeginIO(register struct Library *dev __asm("a6"),
                 break;
             }
 
+            Disable();
+            if (!input_handler_is_linked(inputbase, handler))
+                emucall2(EMU_CALL_WAKER, (ULONG)handler, 1);
             _input_device_add_handler(handler);
+            Enable();
             break;
         }
 
@@ -563,6 +567,7 @@ static BPTR __g_lxa_input_BeginIO(register struct Library *dev __asm("a6"),
             }
 
             input_remove_handler(handler);
+            emucall2(EMU_CALL_WAKER, (ULONG)handler, 0);
             break;
         }
 

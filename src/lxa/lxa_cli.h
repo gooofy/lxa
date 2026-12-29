@@ -40,8 +40,10 @@ uint32_t lxa_cli_address_offset(void);
 void lxa_cli_loaded(uint32_t task);
 void lxa_cli_crashed(uint32_t task, bool everything);
 
-/* the running task has added an interrupt server */
+/* the running task has added an interrupt server; has added the interrupt of a
+ * CIA timer or an input handler, or it is gone */
 void lxa_cli_server(uint32_t server);
+void lxa_cli_waker(uint32_t interrupt, bool added);
 const char *lxa_cli_task_name(uint32_t task);
 
 /* Called while no task is ready.  A crashed task never ends, and what waits
