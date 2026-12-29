@@ -22,6 +22,27 @@
 bool g_program_exited = false;   /* Phase 220: lxa_program_exited() */
 bool g_program_loaded = false;   /* Phase 237b: lxa_program_loaded() */
 
+/* x to a whole power as AmigaOS 3.1 calculates it, in the precision of the
+ * library: multiplied from the exponent's top bit down, from 1/x for a negative
+ * one.  Every product is rounded, so the last bits are not those of the exact
+ * power, which it has from WHOLE_POWER_END on (probe math/wholepow). */
+#define WHOLE_POWER_END 2000.0
+static double whole_power(double x, double exponent, bool single)
+{
+    uint32_t n = (uint32_t)fabs(exponent);
+    double r = 1.0;
+
+    if (exponent < 0.0)
+        x = single ? (float)(1.0 / x) : 1.0 / x;
+    for (int bit = 31; bit >= 0; bit--)
+    {
+        r = single ? (float)(r * r) : r * r;
+        if (n >> bit & 1)
+            r = single ? (float)(r * x) : r * x;
+    }
+    return r;
+}
+
 /* Forward declarations for float/double helpers defined later in this file */
 static float ffp_to_host_float(uint32_t raw);
 static uint32_t host_float_to_ffp(float value);
@@ -4171,6 +4192,8 @@ int op_illg(int level)
                 result = (exponent < 0.0 && exp_is_int) ? 1.0 : 0.0;
             else if (base < 0.0 && isfinite(base) && !exp_is_int)
                 result = 0.0;
+            else if (exp_is_int && fabs(exponent) < WHOLE_POWER_END)
+                result = whole_power(base, exponent, false);
             else
                 result = pow(base, exponent);
 
@@ -4363,9 +4386,10 @@ static uint32_t ieeesp_trans(uint32_t fn, uint32_t arg, uint32_t expo, uint32_t 
             r = fn == LXA_SPT_ASIN ? asin(x) : acos(x);
             break;
         case LXA_SPT_POW:
-            /* 3.1 hangs for whole exponents other than 0 and 1, and for a
-             * negative number with an infinite exponent or NaN: here they get
-             * the mathematical result */
+            /* 3.1 hangs for whole exponents other than 0 and 1 (on a 68040;
+             * a 68030 with an FPU multiplies), and for a negative number with
+             * an infinite exponent or NaN, which get the mathematical result
+             * here */
             if (y == 0.0)
                 r = 1.0;
             else if (x == 0.0)
@@ -4376,6 +4400,8 @@ static uint32_t ieeesp_trans(uint32_t fn, uint32_t arg, uint32_t expo, uint32_t 
                 return invalid;
             else if (x < 0.0 && isfinite(y) && floor(y) != y)
                 r = 0.0;
+            else if (floor(y) == y && fabs(y) < WHOLE_POWER_END)
+                r = whole_power(x, y, true);
             else
                 r = pow(x, y);
             break;
