@@ -177,6 +177,7 @@
 #define TDERR_SEEKERROR_HOST       30
 #define TDERR_NOMEM_HOST           31
 #define FILE_KIND_CON        99
+#define FILE_KIND_DISCARD  100   /* PRT:, PAR:, SER: as Open() of the host returns them */
 
 /* ExecBase offsets for task list checking */
 #define EXECBASE_THISTASK    276

@@ -46,6 +46,7 @@
 #define FILE_KIND_REGULAR    42
 #define FILE_KIND_CONSOLE    23
 #define FILE_KIND_CON        99   /* CON:/RAW: window (m68k-side handling) */
+#define FILE_KIND_DISCARD  100   /* PRT:, PAR:, SER: as Open() of the host returns them */
 
 /* AmigaOS 3.1 reads and writes 196-byte blocks; SetVBuf() never goes
  * below that (Tests/Probes/dos/bufblock) */
@@ -2824,9 +2825,11 @@ BPTR _dos_Open ( register struct DosLibrary * __dos_a6        __asm("a6"),
 
         if (!err)
         {
-            if (!_strnicmp_prefix(path_to_use, "PRT:", 4) || !_strnicmp_prefix(path_to_use, "PAR:", 4) ||
-                !_strnicmp_prefix(path_to_use, "SER:", 4))
+            if (fh->fh_Func3 == FILE_KIND_DISCARD)
+            {
                 LXA_UNIMPLEMENTED("dos", "PRT: PAR: SER:", "partial: what is written is discarded (Phase 283)");
+                fh->fh_Func3 = FILE_KIND_REGULAR;       /* on the host's /dev/null */
+            }
 
             /* Check if this is a CON:/RAW: window that needs m68k-side setup */
             if (fh->fh_Func3 == FILE_KIND_CON)

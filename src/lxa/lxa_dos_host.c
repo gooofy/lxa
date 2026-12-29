@@ -1106,7 +1106,7 @@ int _dos_open (uint32_t path68k, uint32_t accessMode, uint32_t fh68k)
         if (fd < MAX_DEVICE_FDS)
             g_fd_interactive[fd] = 1;
         m68k_write_memory_32 (fh68k+36, fd);                // fh_Args
-        m68k_write_memory_32 (fh68k+32, FILE_KIND_REGULAR); // fh_Func3
+        m68k_write_memory_32 (fh68k+32, FILE_KIND_DISCARD); // fh_Func3: dos reports it
         return 0;
     }
     else

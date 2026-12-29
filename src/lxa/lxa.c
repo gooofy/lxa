@@ -127,6 +127,7 @@
 #define TDERR_SEEKERROR_HOST       30
 #define TDERR_NOMEM_HOST           31
 #define FILE_KIND_CON        99   /* CON:/RAW: window (m68k-side handling) */
+#define FILE_KIND_DISCARD  100   /* PRT:, PAR:, SER: as Open() of the host returns them */
 
 #define TRACE_BUF_ENTRIES 1000000
 #define MAX_BREAKPOINTS       16
