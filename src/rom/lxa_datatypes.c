@@ -1,19 +1,12 @@
 /*
- * lxa datatypes.library full implementation
+ * lxa datatypes.library, a disk library
  *
- * datatypes.library is an AmigaOS 3.x system library.
- * Per AGENTS.md §1, system libraries must be fully implemented.
- *
- * This implementation provides:
- *   - ObtainDataTypeA / ReleaseDataType  — type detection & lifecycle
- *   - NewDTObjectA / DisposeDTObject     — object lifecycle
- *   - GetDTAttrsA / SetDTAttrsA          — attribute access
- *   - DoDTMethodA                        — method dispatch
- *   - DrawDTObject / RefreshDTObjectA    — rendering
- *   - AddDTObject / RemoveDTObject       — gadget management
- *   - GetDTMethods / GetDTTriggerMethods — method introspection
- *   - GetDTString                        — error strings
- *   - DoAsyncLayout / PrintDTObjectA     — async layout & printing
+ * datatypesclass, the class above all classes of types, and the functions
+ * programs use with its objects.  The classes of the types are libraries of
+ * their own (LIBS:datatypes/<name>.datatype, src/rom/datatypes/): so far
+ * picture and ilbm.  The types themselves are built in; descriptors in
+ * DEVS:DataTypes, the text and sound classes, and printing are in roadmap
+ * Phase 253.
  *
  * Function biases follow the official AmigaOS NDK datatypes_lib.fd.
  */
@@ -33,41 +26,21 @@
 #include <dos/dosextens.h>
 #include <clib/dos_protos.h>
 #include <inline/dos.h>
+#include <dos/dostags.h>
+#include <intuition/intuition.h>
+#include <intuition/classes.h>
+#include <intuition/classusr.h>
+#include <intuition/gadgetclass.h>
+#include <intuition/cghooks.h>
+#include <libraries/iffparse.h>
+#include <clib/intuition_protos.h>
+#include <inline/intuition.h>
+#include <clib/utility_protos.h>
+#include <inline/utility.h>
+#include <clib/iffparse_protos.h>
+#include <inline/iffparse.h>
 
 #include "util.h"
-
-/*---------------------------------------------------------------------------
- * Local tag iterator — avoids the utility.library dependency that would
- * require UtilityBase to be opened before we can call lxa_next_tag().
- * Handles TAG_DONE, TAG_IGNORE, TAG_SKIP, and TAG_MORE (chained lists).
- *---------------------------------------------------------------------------*/
-static struct TagItem *lxa_next_tag(struct TagItem **state)
-{
-    struct TagItem *tag = *state;
-    for (;;)
-    {
-        if (!tag)
-            return NULL;
-        switch (tag->ti_Tag)
-        {
-            case TAG_DONE:
-                *state = NULL;
-                return NULL;
-            case TAG_IGNORE:
-                tag++;
-                continue;
-            case TAG_SKIP:
-                tag += tag->ti_Data + 1;
-                continue;
-            case TAG_MORE:
-                tag = (struct TagItem *)tag->ti_Data;
-                continue;
-            default:
-                *state = tag + 1;
-                return tag;
-        }
-    }
-}
 
 #define VERSION    40
 #define REVISION   6
@@ -82,6 +55,14 @@ char __aligned _g_datatypes_VERSTRING [] = "\0$VER: " EXLIBNAME EXLIBVER;
 
 struct ExecBase *SysBase = NULL;
 struct DosLibrary *DOSBase = NULL;
+struct IntuitionBase *IntuitionBase = NULL;
+struct UtilityBase *UtilityBase = NULL;
+struct Library *IFFParseBase = NULL;
+static BPTR g_seglist = 0;
+
+/* sys/Libs/disklib_support.c */
+void disklib_free_base(struct Library *lib);
+BOOL disklib_begin_expunge(struct Library *lib);
 
 /*---------------------------------------------------------------------------
  * Error strings (DTERROR_* constants from datatypes.h)
@@ -164,42 +145,398 @@ struct LXADataType
 };
 
 /*---------------------------------------------------------------------------
- * Internal DTObject — a BOOPSI-style object carrying DTSpecialInfo
+ * datatypesclass: a gadgetclass gadget that holds data of some type.  The
+ * classes of the types ("picture.datatype", "ilbm.datatype") are class
+ * libraries in LIBS:datatypes/ (src/rom/datatypes/).  Behaviour from
+ * AmigaOS 3.1: probes datatypes/picture and datatypes/window.
  *---------------------------------------------------------------------------*/
 
-struct LXADTObject
+#define N_STRINGS 6     /* DTA_ObjName ... DTA_ObjVersion, and DTA_Name */
+
+struct DTObj
 {
-    struct Gadget            ldo_Gadget;    /* BOOPSI "Gadget" root */
-    struct DTSpecialInfo     ldo_SI;        /* Scrolling/layout state */
-    struct DataType         *ldo_DataType;  /* Back-pointer to DataType */
-    /* Extended per-object state */
-    STRPTR                   ldo_Name;      /* DTA_Name copy (or NULL) */
-    ULONG                    ldo_GroupID;   /* DTA_GroupID */
-    ULONG                    ldo_SourceType;/* DTA_SourceType */
+    struct DTSpecialInfo  o_SI;             /* the gadget's SpecialInfo */
+    struct IBox           o_Domain;
+    struct Rectangle      o_Select;
+    struct FrameInfo      o_FrameInfo;
+    STRPTR                o_String[N_STRINGS];
+    LONG                  o_ObjectID;
+    ULONG                 o_UserData;
+    ULONG                 o_SourceType;
+    struct DataType      *o_DataType;       /* released with the object */
+    APTR                  o_Handle;         /* IFFHandle, file handle or lock */
+    LONG                  o_TotalPVert, o_TotalPHoriz;
+    LONG                  o_NominalVert, o_NominalHoriz;
+    struct Library       *o_ClassLib;       /* open while the object exists */
+
+    /* DoAsyncLayout() */
+    struct Process       *o_LayoutProc;
+    struct Task          *o_Waiter;
+    BOOL                  o_Again;          /* another layout is asked for */
+    struct gpLayout       o_Layout;
+    struct GadgetInfo     o_GInfo;
 };
+
+static struct Library *g_DataTypesBase = NULL;
+static Class *g_class = NULL;
+
+typedef ULONG (*disp_fn)(register Class *cl __asm("a0"), register Object *o __asm("a2"),
+                         register Msg msg __asm("a1"));
+
+static ULONG coerce(Class *cl, Object *o, Msg msg)
+{
+    return ((disp_fn)cl->cl_Dispatcher.h_Entry)(cl, o, msg);
+}
+
+static ULONG do_method(Object *o, Msg msg)
+{
+    return coerce(OCLASS(o), o, msg);
+}
+
+/* the strings of the object: DTA_ObjName to DTA_ObjVersion, DTA_Name */
+static LONG string_index(ULONG tag)
+{
+    if (tag == DTA_Name)
+        return N_STRINGS - 1;
+    if (tag >= DTA_ObjName && tag <= DTA_ObjVersion)
+        return tag - DTA_ObjName;
+    return -1;
+}
+
+static void set_string(struct DTObj *d, LONG i, STRPTR s)
+{
+    STRPTR copy = NULL;
+
+    if (s && (copy = AllocVec(strlen((char *)s) + 1, MEMF_PUBLIC)))
+        strcpy((char *)copy, (char *)s);
+    if (d->o_String[i])
+        FreeVec(d->o_String[i]);
+    d->o_String[i] = copy;
+}
+
+static void clamp_top(LONG *top, LONG visible, LONG total)
+{
+    if (total > 0 && *top > total - visible)
+        *top = total - visible;
+    if (*top < 0)
+        *top = 0;
+}
+
+static void set_attrs(struct DTObj *d, struct TagItem *tags)
+{
+    struct DTSpecialInfo *si = &d->o_SI;
+    struct TagItem *ti;
+    LONG i;
+
+    while ((ti = NextTagItem(&tags)))
+    {
+        switch (ti->ti_Tag)
+        {
+            case DTA_TopVert:       si->si_OTopVert  = si->si_TopVert;
+                                    si->si_TopVert   = ti->ti_Data; break;
+            case DTA_VisibleVert:   si->si_VisVert   = ti->ti_Data; break;
+            case DTA_TotalVert:     si->si_TotVert   = ti->ti_Data; break;
+            case DTA_VertUnit:      si->si_VertUnit  = ti->ti_Data; break;
+            case DTA_TopHoriz:      si->si_OTopHoriz = si->si_TopHoriz;
+                                    si->si_TopHoriz  = ti->ti_Data; break;
+            case DTA_VisibleHoriz:  si->si_VisHoriz  = ti->ti_Data; break;
+            case DTA_TotalHoriz:    si->si_TotHoriz  = ti->ti_Data; break;
+            case DTA_HorizUnit:     si->si_HorizUnit = ti->ti_Data; break;
+            case DTA_ObjectID:      d->o_ObjectID    = ti->ti_Data; break;
+            case DTA_UserData:      d->o_UserData    = ti->ti_Data; break;
+            case DTA_TotalPVert:    d->o_TotalPVert  = ti->ti_Data; break;
+            case DTA_TotalPHoriz:   d->o_TotalPHoriz = ti->ti_Data; break;
+            case DTA_NominalVert:   d->o_NominalVert = ti->ti_Data; break;
+            case DTA_NominalHoriz:  d->o_NominalHoriz = ti->ti_Data; break;
+            case DTA_SelectDomain:
+                if (ti->ti_Data)
+                    d->o_Select = *(struct Rectangle *)ti->ti_Data;
+                break;
+            default:
+                /* the "name" of a clipboard is its unit */
+                if (ti->ti_Tag == DTA_Name && d->o_SourceType == DTST_CLIPBOARD)
+                    break;
+                if ((i = string_index(ti->ti_Tag)) >= 0)
+                    set_string(d, i, (STRPTR)ti->ti_Data);
+                break;
+        }
+    }
+    clamp_top(&si->si_TopVert, si->si_VisVert, si->si_TotVert);
+    clamp_top(&si->si_TopHoriz, si->si_VisHoriz, si->si_TotHoriz);
+}
+
+static BOOL get_attr(struct DTObj *d, struct opGet *msg)
+{
+    struct DTSpecialInfo *si = &d->o_SI;
+    ULONG v;
+    LONG i;
+
+    switch (msg->opg_AttrID)
+    {
+        case DTA_TopVert:       v = si->si_TopVert; break;
+        case DTA_VisibleVert:   v = si->si_VisVert; break;
+        case DTA_TotalVert:     v = si->si_TotVert; break;
+        case DTA_VertUnit:      v = si->si_VertUnit; break;
+        case DTA_TopHoriz:      v = si->si_TopHoriz; break;
+        case DTA_VisibleHoriz:  v = si->si_VisHoriz; break;
+        case DTA_TotalHoriz:    v = si->si_TotHoriz; break;
+        case DTA_HorizUnit:     v = si->si_HorizUnit; break;
+        case DTA_SourceType:    v = d->o_SourceType; break;
+        case DTA_Handle:        v = (ULONG)d->o_Handle; break;
+        case DTA_DataType:      v = (ULONG)d->o_DataType; break;
+        case DTA_Domain:        v = (ULONG)&d->o_Domain; break;
+        case DTA_SelectDomain:  v = (ULONG)&d->o_Select; break;
+        case DTA_FrameInfo:     v = (ULONG)&d->o_FrameInfo; break;
+        case DTA_ObjectID:      v = d->o_ObjectID; break;
+        case DTA_UserData:      v = d->o_UserData; break;
+        case DTA_TotalPVert:    v = d->o_TotalPVert; break;
+        case DTA_TotalPHoriz:   v = d->o_TotalPHoriz; break;
+        case DTA_NominalVert:   v = d->o_NominalVert; break;
+        case DTA_NominalHoriz:  v = d->o_NominalHoriz; break;
+        default:
+            if ((i = string_index(msg->opg_AttrID)) < 0)
+                return FALSE;
+            v = (ULONG)d->o_String[i];
+            break;
+    }
+    *msg->opg_Storage = v;
+    return TRUE;
+}
+
+/* Open the data for the class: an IFFHandle ready to be parsed for IFF
+ * types, else a file handle, or a lock for what is no file. */
+static BOOL open_source(struct DTObj *d, STRPTR name)
+{
+    ULONG kind = d->o_DataType->dtn_Header->dth_Flags & DTF_TYPE_MASK;
+    struct IFFHandle *iff;
+
+    if (d->o_SourceType != DTST_CLIPBOARD && kind != DTF_IFF)
+    {
+        d->o_Handle = (APTR)(kind == DTF_MISC ? Lock(name, ACCESS_READ) : Open(name, MODE_OLDFILE));
+        return d->o_Handle != NULL;
+    }
+    if (!(iff = AllocIFF()))
+        return FALSE;
+    if (d->o_SourceType == DTST_CLIPBOARD)
+    {
+        if ((iff->iff_Stream = (ULONG)OpenClipboard((LONG)name)))
+            InitIFFasClip(iff);
+    }
+    else if ((iff->iff_Stream = (ULONG)Open(name, MODE_OLDFILE)))
+        InitIFFasDOS(iff);
+    d->o_Handle = iff;
+    return iff->iff_Stream && !OpenIFF(iff, IFFF_READ);
+}
+
+static void close_source(struct DTObj *d)
+{
+    struct IFFHandle *iff = d->o_Handle;
+    ULONG kind;
+
+    if (!iff)
+        return;
+    kind = d->o_DataType->dtn_Header->dth_Flags & DTF_TYPE_MASK;
+    if (d->o_SourceType == DTST_CLIPBOARD || kind == DTF_IFF)
+    {
+        if (iff->iff_Stream)
+        {
+            CloseIFF(iff);
+            if (d->o_SourceType == DTST_CLIPBOARD)
+                CloseClipboard((struct ClipboardHandle *)iff->iff_Stream);
+            else
+                Close((BPTR)iff->iff_Stream);
+        }
+        FreeIFF(iff);
+    }
+    else if (kind == DTF_MISC)
+        UnLock((BPTR)iff);
+    else
+        Close((BPTR)iff);
+    d->o_Handle = NULL;
+}
+
+/* Wait until the layout process is done; no further layout begins */
+static void wait_layout(struct DTObj *d)
+{
+    Forbid();
+    while (d->o_LayoutProc)
+    {
+        d->o_Again = FALSE;
+        d->o_Waiter = FindTask(NULL);
+        SetSignal(0, SIGF_SINGLE);
+        Wait(SIGF_SINGLE);
+    }
+    Permit();
+}
+
+static Object *dt_new(Class *cl, Object *o, struct opSet *msg)
+{
+    static const struct TagItem special[] = { { GA_RelSpecial, TRUE }, { TAG_DONE, 0 } };
+    struct TagItem *tags = msg->ops_AttrList;
+    struct opSet set;
+    struct DTObj *d;
+    STRPTR name = (STRPTR)GetTagData(DTA_Name, 0, tags);
+
+    /* the data type belongs to the object, also when there will be none */
+    if (!(o = (Object *)coerce(cl->cl_Super, o, (Msg)msg)))
+    {
+        struct DataType *dt = (struct DataType *)GetTagData(DTA_DataType, 0, tags);
+
+        if (dt)
+            FreeMem(dt, dt->dtn_Length);
+        return NULL;
+    }
+    set.MethodID = OM_SET;
+    set.ops_AttrList = (struct TagItem *)special;
+    set.ops_GInfo = NULL;
+    coerce(cl->cl_Super, o, (Msg)&set);
+
+    d = INST_DATA(cl, o);
+    memset(d, 0, sizeof(*d));
+    InitSemaphore(&d->o_SI.si_Lock);
+    d->o_SI.si_VertUnit = d->o_SI.si_HorizUnit = 1;
+    ((struct Gadget *)o)->SpecialInfo = &d->o_SI;
+    d->o_SourceType = GetTagData(DTA_SourceType, DTST_FILE, tags);
+    d->o_DataType = (struct DataType *)GetTagData(DTA_DataType, 0, tags);
+
+    if (d->o_DataType && !open_source(d, name))
+    {
+        ULONG method = OM_DISPOSE;
+
+        coerce(cl, o, (Msg)&method);
+        SetIoErr(DTERROR_COULDNT_OPEN);
+        return NULL;
+    }
+    set_attrs(d, tags);
+    if (!d->o_String[N_STRINGS - 1])
+        set_string(d, N_STRINGS - 1, (STRPTR)"");
+    return o;
+}
+
+static void dt_dispose(Class *cl, Object *o)
+{
+    struct DTObj *d = INST_DATA(cl, o);
+    LONG i;
+
+    close_source(d);
+    if (d->o_DataType)
+        FreeMem(d->o_DataType, d->o_DataType->dtn_Length);
+    for (i = 0; i < N_STRINGS; i++)
+        set_string(d, i, NULL);
+}
+
+static ULONG dt_dispatch(register Class *cl __asm("a0"), register Object *o __asm("a2"),
+                         register Msg msg __asm("a1"))
+{
+    switch (msg->MethodID)
+    {
+        case OM_NEW:
+            return (ULONG)dt_new(cl, o, (struct opSet *)msg);
+        case OM_DISPOSE:
+            dt_dispose(cl, o);
+            break;
+        case OM_SET:
+        case OM_UPDATE:
+            set_attrs(INST_DATA(cl, o), ((struct opSet *)msg)->ops_AttrList);
+            break;
+        case OM_GET:
+            if (get_attr(INST_DATA(cl, o), (struct opGet *)msg))
+                return TRUE;
+            break;
+        case GM_GOACTIVE:
+        case GM_HANDLEINPUT:
+            return GMR_NOREUSE;
+        case DTM_FRAMEBOX:
+        case DTM_PROCLAYOUT:
+        case DTM_ASYNCLAYOUT:
+        case DTM_REMOVEDTOBJECT:
+            return 0;
+    }
+    return coerce(cl->cl_Super, o, msg);
+}
+
+/* the instance of an object of datatypesclass, NULL for anything else */
+static struct DTObj *object_data(Object *o)
+{
+    Class *cl;
+
+    if (!o)
+        return NULL;
+    for (cl = OCLASS(o); cl; cl = cl->cl_Super)
+        if (cl == g_class)
+            return INST_DATA(cl, o);
+    return NULL;
+}
 
 /*---------------------------------------------------------------------------
  * Library init / open / close / expunge
  *---------------------------------------------------------------------------*/
 
+static void close_libs(void)
+{
+    if (IFFParseBase)
+        CloseLibrary(IFFParseBase);
+    if (UtilityBase)
+        CloseLibrary((struct Library *)UtilityBase);
+    if (IntuitionBase)
+        CloseLibrary((struct Library *)IntuitionBase);
+    if (DOSBase)
+        CloseLibrary((struct Library *)DOSBase);
+    IFFParseBase = NULL;
+    UtilityBase = NULL;
+    IntuitionBase = NULL;
+    DOSBase = NULL;
+}
+
 struct Library * __g_lxa_datatypes_InitLib ( register struct Library   *libbase __asm("d0"),
                                              register BPTR              seglist __asm("a0"),
                                              register struct ExecBase  *sysb __asm("a6"))
 {
-    DPRINTF (LOG_DEBUG, "_datatypes: InitLib() called\n");
     SysBase = sysb;
-    DOSBase = (struct DosLibrary *)OpenLibrary((CONST_STRPTR)"dos.library", 36);
+    g_seglist = seglist;
+    DOSBase       = (struct DosLibrary *)OpenLibrary((CONST_STRPTR)"dos.library", 39);
+    IntuitionBase = (struct IntuitionBase *)OpenLibrary((CONST_STRPTR)"intuition.library", 39);
+    UtilityBase   = (struct UtilityBase *)OpenLibrary((CONST_STRPTR)"utility.library", 39);
+    IFFParseBase  = OpenLibrary((CONST_STRPTR)"iffparse.library", 39);
+    if (DOSBase && IntuitionBase && UtilityBase && IFFParseBase)
+        g_class = MakeClass((ClassID)DATATYPESCLASS, (ClassID)"gadgetclass", NULL, sizeof(struct DTObj), 0);
+    if (!g_class)
+    {
+        close_libs();
+        disklib_free_base(libbase);
+        return NULL;
+    }
+    g_class->cl_Dispatcher.h_Entry = (ULONG (*)())dt_dispatch;
+    AddClass(g_class);
+    g_DataTypesBase = libbase;
     return libbase;
 }
 
 BPTR __g_lxa_datatypes_ExpungeLib ( register struct Library *libbase __asm("a6") )
 {
-    return 0;
+    BPTR seglist = g_seglist;
+
+    if (libbase->lib_OpenCnt)
+    {
+        libbase->lib_Flags |= LIBF_DELEXP;
+        return 0;
+    }
+    /* objects that a program left behind keep the class, and so the library */
+    RemoveClass(g_class);
+    if (!FreeClass(g_class))
+    {
+        AddClass(g_class);
+        return 0;
+    }
+    g_class = NULL;
+    disklib_begin_expunge(libbase);
+    close_libs();
+    disklib_free_base(libbase);
+    return seglist;
 }
 
 struct Library * __g_lxa_datatypes_OpenLib ( register struct Library *libbase __asm("a6") )
 {
-    DPRINTF (LOG_DEBUG, "_datatypes: OpenLib() called, libbase=0x%08lx\n", (ULONG)libbase);
     libbase->lib_OpenCnt++;
     libbase->lib_Flags &= ~LIBF_DELEXP;
     return libbase;
@@ -207,8 +544,9 @@ struct Library * __g_lxa_datatypes_OpenLib ( register struct Library *libbase __
 
 BPTR __g_lxa_datatypes_CloseLib ( register struct Library *libbase __asm("a6") )
 {
-    DPRINTF (LOG_DEBUG, "_datatypes: CloseLib() called, libbase=0x%08lx\n", (ULONG)libbase);
     libbase->lib_OpenCnt--;
+    if (!libbase->lib_OpenCnt && (libbase->lib_Flags & LIBF_DELEXP))
+        return __g_lxa_datatypes_ExpungeLib(libbase);
     return 0;
 }
 
@@ -228,6 +566,51 @@ ULONG _datatypes_Reserved ( void )
 /*---------------------------------------------------------------------------
  * Helper: select built-in DataTypeHeader for a given source type
  *---------------------------------------------------------------------------*/
+
+static struct DataTypeHeader *
+_dt_header_for_form (ULONG type)
+{
+    switch (type)
+    {
+        case MAKE_ID('I','L','B','M'):  return &_dt_hdr_ilbm;
+        case MAKE_ID('8','S','V','X'):  return &_dt_hdr_8svx;
+        case MAKE_ID('F','T','X','T'):  return &_dt_hdr_ftxt;
+    }
+    return &_dt_hdr_binary;
+}
+
+/* what the clipboard holds, NULL when it is empty or cannot be opened */
+static struct DataTypeHeader *
+_dt_header_for_iff (struct IFFHandle *iff)
+{
+    struct ContextNode *cn;
+
+    if (ParseIFF(iff, IFFPARSE_RAWSTEP) || !(cn = CurrentChunk(iff)) || cn->cn_ID != ID_FORM)
+        return NULL;
+    return _dt_header_for_form(cn->cn_Type);
+}
+
+static struct DataTypeHeader *
+_dt_header_for_clip (LONG unit)
+{
+    struct IFFHandle *iff = AllocIFF();
+    struct DataTypeHeader *hdr = NULL;
+
+    if (!iff)
+        return NULL;
+    if ((iff->iff_Stream = (ULONG)OpenClipboard(unit)))
+    {
+        InitIFFasClip(iff);
+        if (!OpenIFF(iff, IFFF_READ))
+        {
+            hdr = _dt_header_for_iff(iff);
+            CloseIFF(iff);
+        }
+        CloseClipboard((struct ClipboardHandle *)iff->iff_Stream);
+    }
+    FreeIFF(iff);
+    return hdr;
+}
 
 static struct DataTypeHeader *
 _dt_header_for_lock (BPTR lock)
@@ -263,13 +646,7 @@ _dt_header_for_lock (BPTR lock)
 
     if (n == 12 && buf[0] == 'F' && buf[1] == 'O' && buf[2] == 'R' && buf[3] == 'M')
     {
-        ULONG type = ((ULONG)buf[8] << 24) | ((ULONG)buf[9] << 16) | ((ULONG)buf[10] << 8) | buf[11];
-        if (type == MAKE_ID('I','L','B','M'))
-            hdr = &_dt_hdr_ilbm;
-        else if (type == MAKE_ID('8','S','V','X'))
-            hdr = &_dt_hdr_8svx;
-        else if (type == MAKE_ID('F','T','X','T'))
-            hdr = &_dt_hdr_ftxt;
+        hdr = _dt_header_for_form(((ULONG)buf[8] << 24) | ((ULONG)buf[9] << 16) | ((ULONG)buf[10] << 8) | buf[11]);
     }
     return hdr;
 }
@@ -325,7 +702,11 @@ APTR _datatypes_ObtainDataTypeA ( register struct Library *DataTypesBase __asm("
             src_hdr = _dt_header_for_lock((BPTR)source);
             break;
         case DTST_CLIPBOARD:
-            src_hdr = &_dt_hdr_ftxt;
+            if (!source || !(src_hdr = _dt_header_for_iff((struct IFFHandle *)source)))
+            {
+                SetIoErr(DTERROR_NOT_ENOUGH_DATA);
+                return NULL;
+            }
             break;
         default:
             /* AmigaOS 3.1: DTST_RAM (and other non-file sources) cannot be
@@ -367,112 +748,109 @@ void _datatypes_ReleaseDataType ( register struct Library *DataTypesBase __asm("
 /*---------------------------------------------------------------------------
  * -48: NewDTObjectA
  *
- * Creates a DataType object for <name> (file path or NULL for RAM).
- * Returns an opaque Object pointer (actually &LXADTObject.ldo_Gadget).
+ * AmigaOS 3.1: a file that cannot be locked fails with DTERROR_COULDNT_OPEN,
+ * one of a type without a class (binary, directory) with
+ * DTERROR_UNKNOWN_DATATYPE, one of another group than DTA_GroupID without an
+ * error; an object of the program's own (DTST_RAM) is made by the class of
+ * its group and has no DTA_DataType.
  *---------------------------------------------------------------------------*/
+static const char *group_class(ULONG group)
+{
+    switch (group)
+    {
+        case GID_PICTURE:   return "picture";
+        case GID_SOUND:     return "sound";
+        case GID_TEXT:      return "text";
+        case GID_DOCUMENT:  return "amigaguide";
+        case GID_ANIMATION: return "animation";
+    }
+    return NULL;
+}
+
 APTR _datatypes_NewDTObjectA ( register struct Library *DataTypesBase __asm("a6"),
                                register APTR name __asm("d0"),
                                register struct TagItem *tags __asm("a0") )
 {
-    struct LXADTObject *obj;
-    ULONG source_type = DTST_FILE;
-    ULONG group_id    = 0;
-    struct TagItem *ti;
-    struct TagItem *tag_list;
-    struct DataTypeHeader *hdr;
-    struct LXADataType *ldt;
+    ULONG source = GetTagData(DTA_SourceType, DTST_FILE, tags);
+    ULONG group = GetTagData(DTA_GroupID, 0, tags);
+    struct TagItem own[4];
+    struct DataType *dt = NULL;
+    const char *base;
+    char file[64];
+    struct Library *lib;
+    Object *o;
 
-    DPRINTF (LOG_DEBUG, "_datatypes: NewDTObjectA() name=0x%08lx tags=0x%08lx\n",
-             (ULONG)name, (ULONG)tags);
-
-    /* Parse creation tags */
-    tag_list = tags;
-    while ((ti = lxa_next_tag(&tag_list)) != NULL)
-    {
-        switch (ti->ti_Tag)
-        {
-            case DTA_SourceType:
-                source_type = (ULONG)ti->ti_Data;
-                break;
-            case DTA_GroupID:
-                group_id = (ULONG)ti->ti_Data;
-                break;
-            default:
-                break;
-        }
-    }
-
-    if (!name)
-        source_type = DTST_RAM;
-
-    /*
-     * AmigaOS 3.1 (reference-verified, Phase 220):
-     *  - a file that cannot be locked fails with DTERROR_COULDNT_OPEN;
-     *  - a file whose type has no class (binary, directory) fails with
-     *    DTERROR_UNKNOWN_DATATYPE;
-     *  - a DTST_RAM object of a given group has no DTA_DataType.
-     */
-    hdr = NULL;
-    ldt = NULL;
-    if (source_type == DTST_FILE)
+    if (source == DTST_FILE)
     {
         BPTR lock = Lock((CONST_STRPTR)name, ACCESS_READ);
+
         if (!lock)
         {
             SetIoErr(DTERROR_COULDNT_OPEN);
             return NULL;
         }
-        hdr = _dt_header_for_lock(lock);
+        dt = _datatypes_ObtainDataTypeA(DataTypesBase, DTST_FILE, (APTR)lock, NULL);
         UnLock(lock);
-        if (hdr->dth_GroupID == GID_SYSTEM)
-        {
-            SetIoErr(DTERROR_UNKNOWN_DATATYPE);
+        if (!dt)
             return NULL;
-        }
-        ldt = _dt_alloc_datatype(hdr);
-        if (!ldt)
-        {
-            SetIoErr(ERROR_NO_FREE_STORE);
-            return NULL;
-        }
     }
-    else if (source_type == DTST_CLIPBOARD)
+    else if (source == DTST_CLIPBOARD)
     {
-        hdr = &_dt_hdr_ftxt;
-        ldt = _dt_alloc_datatype(hdr);
-        if (!ldt)
-        {
-            SetIoErr(ERROR_NO_FREE_STORE);
-            return NULL;
-        }
-    }
+        struct DataTypeHeader *hdr = _dt_header_for_clip((LONG)name);
 
-    /* Allocate internal object */
-    obj = (struct LXADTObject *)AllocMem(sizeof(struct LXADTObject),
-                                         MEMF_PUBLIC | MEMF_CLEAR);
-    if (!obj)
+        if (!hdr)
+        {
+            SetIoErr(DTERROR_COULDNT_OPEN_CLIPBOARD);
+            return NULL;
+        }
+        if (!(dt = (struct DataType *)_dt_alloc_datatype(hdr)))
+        {
+            SetIoErr(ERROR_NO_FREE_STORE);
+            return NULL;
+        }
+    }
+    if (dt && dt->dtn_Header->dth_GroupID == GID_SYSTEM)
     {
-        if (ldt)
-            FreeMem(ldt, sizeof(struct LXADataType));
-        SetIoErr(ERROR_NO_FREE_STORE);
+        _datatypes_ReleaseDataType(DataTypesBase, dt);
+        SetIoErr(DTERROR_UNKNOWN_DATATYPE);
         return NULL;
     }
+    if (dt && group && group != dt->dtn_Header->dth_GroupID)
+    {
+        _datatypes_ReleaseDataType(DataTypesBase, dt);
+        SetIoErr(0);
+        return NULL;
+    }
+    if (!dt && !(base = group_class(group)))
+    {
+        SetIoErr(DTERROR_UNKNOWN_DATATYPE);
+        return NULL;
+    }
+    if (dt)
+        base = (const char *)dt->dtn_Header->dth_BaseName;
 
-    /* Initialise DTSpecialInfo — MEMF_CLEAR already zeroed the semaphore fields */
-    /* InitSemaphore not called here: semaphore is unused in this implementation */
+    strcpy(file, "datatypes/");
+    strcpy(file + strlen(file), base);
+    strcpy(file + strlen(file), ".datatype");
 
-    /* Wire gadget SpecialInfo to the DTSpecialInfo */
-    obj->ldo_Gadget.SpecialInfo = (APTR)&obj->ldo_SI;
+    own[0].ti_Tag = DTA_Name;           own[0].ti_Data = (ULONG)name;
+    own[1].ti_Tag = DTA_SourceType;     own[1].ti_Data = source;
+    own[2].ti_Tag = DTA_DataType;       own[2].ti_Data = (ULONG)dt;
+    own[3].ti_Tag = tags ? TAG_MORE : TAG_DONE;
+    own[3].ti_Data = (ULONG)tags;
 
-    obj->ldo_DataType  = ldt ? &ldt->ldt_DT : NULL;
-    obj->ldo_GroupID   = group_id ? group_id : (hdr ? hdr->dth_GroupID : 0);
-    obj->ldo_SourceType = source_type;
-    obj->ldo_Name      = (STRPTR)name;   /* borrowed pointer */
-
-    DPRINTF (LOG_DEBUG, "_datatypes: NewDTObjectA: returns obj=0x%08lx (%s)\n",
-             (ULONG)obj, hdr ? (char *)hdr->dth_Name : "RAM");
-
-    return (APTR)obj;
+    if ((lib = OpenLibrary((CONST_STRPTR)file, 0)))
+        o = NewObjectA(((struct ClassLibrary *)lib)->cl_Class, NULL, own);
+    else
+    {
+        LXA_UNIMPLEMENTED("datatypes", "NewDTObjectA", "partial: only pictures have a class (Phase 253)");
+        o = NewObjectA(g_class, NULL, own);
+    }
+    if (o)
+        object_data(o)->o_ClassLib = lib;
+    else if (lib)
+        CloseLibrary(lib);
+    return o;
 }
 
 /*---------------------------------------------------------------------------
@@ -481,36 +859,17 @@ APTR _datatypes_NewDTObjectA ( register struct Library *DataTypesBase __asm("a6"
 void _datatypes_DisposeDTObject ( register struct Library *DataTypesBase __asm("a6"),
                                   register APTR object __asm("a0") )
 {
-    struct LXADTObject *obj;
-
-    DPRINTF (LOG_DEBUG, "_datatypes: DisposeDTObject() object=0x%08lx\n", (ULONG)object);
+    struct DTObj *d = object_data(object);
+    struct Library *lib;
 
     if (!object)
         return;
-
-    obj = (struct LXADTObject *)object;
-
-    /* Free internal DataType node if we allocated one */
-    if (obj->ldo_DataType)
-    {
-        struct LXADataType *ldt = (struct LXADataType *)obj->ldo_DataType;
-        FreeMem(ldt, sizeof(struct LXADataType));
-        obj->ldo_DataType = NULL;
-    }
-
-    FreeMem(obj, sizeof(struct LXADTObject));
-}
-
-/*---------------------------------------------------------------------------
- * Helper: get DTSpecialInfo from an object pointer
- *---------------------------------------------------------------------------*/
-static struct DTSpecialInfo *
-_dt_get_si (APTR object)
-{
-    struct LXADTObject *obj = (struct LXADTObject *)object;
-    if (!obj)
-        return NULL;
-    return &obj->ldo_SI;
+    lib = d ? d->o_ClassLib : NULL;
+    if (d)
+        wait_layout(d);
+    DisposeObject(object);
+    if (lib)
+        CloseLibrary(lib);
 }
 
 /*---------------------------------------------------------------------------
@@ -522,159 +881,38 @@ ULONG _datatypes_SetDTAttrsA ( register struct Library *DataTypesBase __asm("a6"
                                register APTR req __asm("a2"),
                                register struct TagItem *tags __asm("a3") )
 {
-    struct DTSpecialInfo *si;
-    struct TagItem *ti;
-    struct TagItem *tag_list;
-    ULONG count = 0;
-
-    DPRINTF (LOG_DEBUG, "_datatypes: SetDTAttrsA() object=0x%08lx\n", (ULONG)object);
-
     if (!object || !tags)
         return 0;
-
-    si = _dt_get_si(object);
-    if (!si)
-        return 0;
-
-    tag_list = tags;
-    while ((ti = lxa_next_tag(&tag_list)) != NULL)
-    {
-        switch (ti->ti_Tag)
-        {
-            case DTA_TopVert:
-                si->si_TopVert  = (LONG)ti->ti_Data;
-                count++;
-                break;
-            case DTA_VisibleVert:
-                si->si_VisVert  = (LONG)ti->ti_Data;
-                count++;
-                break;
-            case DTA_TotalVert:
-                si->si_TotVert  = (LONG)ti->ti_Data;
-                count++;
-                break;
-            case DTA_VertUnit:
-                si->si_VertUnit = (LONG)ti->ti_Data;
-                count++;
-                break;
-            case DTA_TopHoriz:
-                si->si_TopHoriz  = (LONG)ti->ti_Data;
-                count++;
-                break;
-            case DTA_VisibleHoriz:
-                si->si_VisHoriz  = (LONG)ti->ti_Data;
-                count++;
-                break;
-            case DTA_TotalHoriz:
-                si->si_TotHoriz  = (LONG)ti->ti_Data;
-                count++;
-                break;
-            case DTA_HorizUnit:
-                si->si_HorizUnit = (LONG)ti->ti_Data;
-                count++;
-                break;
-            default:
-                DPRINTF(LOG_DEBUG, "_datatypes: SetDTAttrsA: unknown tag 0x%08lx\n",
-                        (ULONG)ti->ti_Tag);
-                break;
-        }
-    }
-
-    /* The result is the class's OM_SET "needs refresh" value, not a tag
-     * count: AmigaOS 3.1 returns 0 for the scroll attributes (Phase 220). */
-    (void)count;
-    return 0;
+    return SetGadgetAttrsA((struct Gadget *)object, window, req, tags);
 }
 
 /*---------------------------------------------------------------------------
- * -66: GetDTAttrsA
- *
- * Returns number of attributes successfully retrieved.
- * Tag data is a pointer-to-LONG destination.
+ * -66: GetDTAttrsA: the number of attributes the object knows; the others
+ * become 0.
  *---------------------------------------------------------------------------*/
 ULONG _datatypes_GetDTAttrsA ( register struct Library *DataTypesBase __asm("a6"),
                                register APTR object __asm("a0"),
                                register struct TagItem *tags __asm("a2") )
 {
-    struct DTSpecialInfo *si;
-    struct LXADTObject *obj;
-    struct TagItem *ti;
-    struct TagItem *tag_list;
+    struct TagItem *ti, *state = tags;
     ULONG count = 0;
 
-    DPRINTF (LOG_DEBUG, "_datatypes: GetDTAttrsA() object=0x%08lx\n", (ULONG)object);
-
-    if (!object || !tags)
+    if (!object)
         return 0;
-
-    obj = (struct LXADTObject *)object;
-    si  = &obj->ldo_SI;
-
-    tag_list = tags;
-    while ((ti = lxa_next_tag(&tag_list)) != NULL)
+    while ((ti = NextTagItem(&state)))
     {
-        LONG *dest = (LONG *)ti->ti_Data;
-        if (!dest)
+        if (!ti->ti_Data)
             continue;
-
-        switch (ti->ti_Tag)
-        {
-            case DTA_TopVert:
-                *dest = si->si_TopVert;
-                count++;
-                break;
-            case DTA_VisibleVert:
-                *dest = si->si_VisVert;
-                count++;
-                break;
-            case DTA_TotalVert:
-                *dest = si->si_TotVert;
-                count++;
-                break;
-            case DTA_VertUnit:
-                *dest = si->si_VertUnit;
-                count++;
-                break;
-            case DTA_TopHoriz:
-                *dest = si->si_TopHoriz;
-                count++;
-                break;
-            case DTA_VisibleHoriz:
-                *dest = si->si_VisHoriz;
-                count++;
-                break;
-            case DTA_TotalHoriz:
-                *dest = si->si_TotHoriz;
-                count++;
-                break;
-            case DTA_HorizUnit:
-                *dest = si->si_HorizUnit;
-                count++;
-                break;
-            case DTA_GroupID:
-                *dest = (LONG)obj->ldo_GroupID;
-                count++;
-                break;
-            case DTA_SourceType:
-                *dest = (LONG)obj->ldo_SourceType;
-                count++;
-                break;
-            case DTA_DataType:
-                *(APTR *)dest = (APTR)obj->ldo_DataType;
-                count++;
-                break;
-            default:
-                DPRINTF(LOG_DEBUG, "_datatypes: GetDTAttrsA: unknown tag 0x%08lx\n",
-                        (ULONG)ti->ti_Tag);
-                break;
-        }
+        if (GetAttr(ti->ti_Tag, object, (ULONG *)ti->ti_Data))
+            count++;
+        else
+            *(ULONG *)ti->ti_Data = 0;
     }
-
     return count;
 }
 
 /*---------------------------------------------------------------------------
- * -72: AddDTObject
+ * -72: AddDTObject: AddGList() sends the GM_LAYOUT that begins the layout.
  *---------------------------------------------------------------------------*/
 ULONG _datatypes_AddDTObject ( register struct Library *DataTypesBase __asm("a6"),
                                register APTR window __asm("a0"),
@@ -682,12 +920,9 @@ ULONG _datatypes_AddDTObject ( register struct Library *DataTypesBase __asm("a6"
                                register APTR object __asm("a2"),
                                register LONG position __asm("d0") )
 {
-    LXA_UNIMPLEMENTED("datatypes", "AddDTObject", "stub: object not added to the window (Phase 253)");
-
-    DPRINTF (LOG_DEBUG, "_datatypes: AddDTObject() object=0x%08lx position=%ld\n",
-             (ULONG)object, position);
-    /* Without a real gadget list to insert into, return position unchanged */
-    return (ULONG)position;
+    if (!window || !object)
+        return (ULONG)-1;
+    return AddGList(window, object, position, 1, requester);
 }
 
 /*---------------------------------------------------------------------------
@@ -699,30 +934,98 @@ void _datatypes_RefreshDTObjectA ( register struct Library *DataTypesBase __asm(
                                    register APTR requester __asm("a2"),
                                    register struct TagItem *tags __asm("a3") )
 {
-    LXA_UNIMPLEMENTED("datatypes", "RefreshDTObjectA", "stub: no refresh (Phase 253)");
-
-    DPRINTF (LOG_DEBUG, "_datatypes: RefreshDTObjectA() object=0x%08lx\n", (ULONG)object);
-    /* No display to refresh in headless mode */
+    if (object && window)
+        RefreshGList(object, window, requester, 1);
 }
 
 /*---------------------------------------------------------------------------
- * -84: DoAsyncLayout
+ * -84: DoAsyncLayout: DTM_ASYNCLAYOUT on a process of its own, so that
+ * Intuition, which sends GM_LAYOUT, does not wait for it.  A layout that
+ * runs is told to end (SIGBREAKF_CTRL_C), and the new one follows.
  *---------------------------------------------------------------------------*/
+static void layout_process(void)
+{
+    struct Process *me = (struct Process *)FindTask(NULL);
+    struct DTObj *d;
+    struct Task *waiter;
+    Object *o;
+
+    /* DoAsyncLayout() has forbidden task switches until this is set */
+    o = me->pr_Task.tc_UserData;
+    d = object_data(o);
+    for (;;)
+    {
+        struct GadgetInfo gi;
+        struct gpLayout gpl;
+
+        Forbid();
+        if (!d->o_Again)
+            break;
+        d->o_Again = FALSE;
+        gi = d->o_GInfo;
+        gpl = d->o_Layout;
+        SetSignal(0, SIGBREAKF_CTRL_C);
+        Permit();
+
+        gi.gi_DrInfo = gi.gi_Screen ? GetScreenDrawInfo(gi.gi_Screen) : NULL;
+        gpl.MethodID = DTM_ASYNCLAYOUT;
+        if (gpl.gpl_GInfo)
+            gpl.gpl_GInfo = &gi;
+        ObtainSemaphore(&d->o_SI.si_Lock);
+        d->o_SI.si_Flags |= DTSIF_LAYOUT;
+        do_method(o, (Msg)&gpl);
+        d->o_SI.si_Flags &= ~DTSIF_LAYOUT;
+        ReleaseSemaphore(&d->o_SI.si_Lock);
+        if (gi.gi_DrInfo)
+            FreeScreenDrawInfo(gi.gi_Screen, gi.gi_DrInfo);
+    }
+    /* Still forbidden: whoever waits may free the object and unload this
+     * code, but runs only after this process is gone. */
+    waiter = d->o_Waiter;
+    d->o_LayoutProc = NULL;
+    d->o_Waiter = NULL;
+    d->o_SI.si_Flags &= ~DTSIF_LAYOUTPROC;
+    if (waiter)
+        Signal(waiter, SIGF_SINGLE);
+}
+
 ULONG _datatypes_DoAsyncLayout ( register struct Library *DataTypesBase __asm("a6"),
                                  register APTR object __asm("a0"),
                                  register APTR gpl __asm("a1") )
 {
-    LXA_UNIMPLEMENTED("datatypes", "DoAsyncLayout", "stub: no layout (Phase 253)");
+    struct gpLayout *msg = gpl;
+    struct DTObj *d = object_data(object);
+    struct TagItem tags[] = { { NP_Entry, (ULONG)layout_process }, { NP_Name, (ULONG)"AsyncLayoutDaemon" },
+        { NP_Input, 0 }, { NP_Output, 0 }, { NP_CloseInput, FALSE }, { NP_CloseOutput, FALSE },
+        { NP_CurrentDir, 0 }, { NP_HomeDir, 0 }, { NP_Priority, 0 }, { NP_StackSize, 8192 }, { TAG_DONE, 0 } };
+    struct Process *proc;
+    ULONG ok = TRUE;
 
-    DPRINTF (LOG_DEBUG, "_datatypes: DoAsyncLayout() object=0x%08lx\n", (ULONG)object);
-    return 0;
+    if (!d || !msg)
+        return 0;
+    Forbid();
+    d->o_Layout = *msg;
+    if (msg->gpl_GInfo)
+        d->o_GInfo = *msg->gpl_GInfo;
+    else
+        memset(&d->o_GInfo, 0, sizeof(d->o_GInfo));
+    d->o_Again = TRUE;
+    if (d->o_LayoutProc)
+        Signal(&d->o_LayoutProc->pr_Task, SIGBREAKF_CTRL_C);
+    else if ((proc = CreateNewProc(tags)))
+    {
+        proc->pr_Task.tc_UserData = object;
+        d->o_LayoutProc = proc;
+        d->o_SI.si_Flags |= DTSIF_LAYOUTPROC;
+    }
+    else
+        ok = d->o_Again = FALSE;
+    Permit();
+    return ok;
 }
 
 /*---------------------------------------------------------------------------
  * -90: DoDTMethodA
- *
- * Dispatches a method to a DataTypes object.
- * Returns 0 for unhandled methods (safe default).
  *---------------------------------------------------------------------------*/
 ULONG _datatypes_DoDTMethodA ( register struct Library *DataTypesBase __asm("a6"),
                                register APTR object __asm("a0"),
@@ -730,52 +1033,9 @@ ULONG _datatypes_DoDTMethodA ( register struct Library *DataTypesBase __asm("a6"
                                register APTR requester __asm("a2"),
                                register APTR msg __asm("a3") )
 {
-    ULONG method_id = 0;
-
-    if (msg)
-        method_id = *(ULONG *)msg;
-
-    DPRINTF (LOG_DEBUG, "_datatypes: DoDTMethodA() object=0x%08lx method=0x%08lx\n",
-             (ULONG)object, method_id);
-
-    switch (method_id)
-    {
-        case DTM_FRAMEBOX:
-            /* Fill in a minimal FrameInfo */
-            {
-                struct dtFrameBox *fb = (struct dtFrameBox *)msg;
-                if (fb && fb->dtf_FrameInfo && fb->dtf_SizeFrameInfo >= sizeof(struct FrameInfo))
-                {
-                    struct FrameInfo *fi = fb->dtf_FrameInfo;
-                    fi->fri_PropertyFlags = 0;
-                    fi->fri_Resolution.x  = 1;
-                    fi->fri_Resolution.y  = 1;
-                    fi->fri_RedBits   = 8;
-                    fi->fri_GreenBits = 8;
-                    fi->fri_BlueBits  = 8;
-                    fi->fri_Dimensions.Width  = 0;
-                    fi->fri_Dimensions.Height = 0;
-                    fi->fri_Dimensions.Depth  = 0;
-                    fi->fri_Screen    = NULL;
-                    fi->fri_ColorMap  = NULL;
-                    fi->fri_Flags     = 0;
-                }
-            }
-            return 1;
-
-        case DTM_PROCLAYOUT:
-        case DTM_ASYNCLAYOUT:
-        case DTM_REMOVEDTOBJECT:
-        case DTM_CLEARSELECTED:
-        case DTM_COPY:
-        case DTM_ABORTPRINT:
-            return 0;
-
-        default:
-            DPRINTF(LOG_DEBUG, "_datatypes: DoDTMethodA: unhandled method 0x%08lx\n",
-                    method_id);
-            return 0;
-    }
+    if (!object || !msg)
+        return 0;
+    return DoGadgetMethodA(object, window, requester, msg);
 }
 
 /*---------------------------------------------------------------------------
@@ -785,63 +1045,42 @@ ULONG _datatypes_RemoveDTObject ( register struct Library *DataTypesBase __asm("
                                   register APTR window __asm("a0"),
                                   register APTR object __asm("a1") )
 {
-    LXA_UNIMPLEMENTED("datatypes", "RemoveDTObject", "stub (Phase 253)");
+    struct DTObj *d = object_data(object);
+    struct dtGeneral msg;
+    ULONG pos;
 
-    DPRINTF (LOG_DEBUG, "_datatypes: RemoveDTObject() object=0x%08lx\n", (ULONG)object);
-    return 0;
+    if (!window || !object)
+        return (ULONG)-1;
+    pos = RemoveGList(window, object, 1);
+    if (d)
+        wait_layout(d);
+    msg.MethodID = DTM_REMOVEDTOBJECT;
+    msg.dtg_GInfo = NULL;
+    do_method(object, (Msg)&msg);
+    return pos;
 }
 
 /*---------------------------------------------------------------------------
- * -102: GetDTMethods
- *
- * Returns a NULL-terminated array of supported ULONG method IDs.
- * We return a static array of the methods we handle.
+ * -102: GetDTMethods, -108: GetDTTriggerMethods: what the class says
  *---------------------------------------------------------------------------*/
-static ULONG _dt_method_list[] =
-{
-    DTM_FRAMEBOX,
-    DTM_PROCLAYOUT,
-    DTM_ASYNCLAYOUT,
-    DTM_REMOVEDTOBJECT,
-    DTM_SELECT,
-    DTM_CLEARSELECTED,
-    DTM_COPY,
-    DTM_ABORTPRINT,
-    DTM_GOTO,
-    DTM_TRIGGER,
-    DTM_OBTAINDRAWINFO,
-    DTM_DRAW,
-    DTM_RELEASEDRAWINFO,
-    DTM_WRITE,
-    ~0UL    /* terminator */
-};
-
 APTR _datatypes_GetDTMethods ( register struct Library *DataTypesBase __asm("a6"),
                                register APTR object __asm("a0") )
 {
-    DPRINTF (LOG_DEBUG, "_datatypes: GetDTMethods() object=0x%08lx\n", (ULONG)object);
-    return (APTR)_dt_method_list;
-}
+    ULONG methods = 0;
 
-/*---------------------------------------------------------------------------
- * -108: GetDTTriggerMethods
- *
- * Returns a NULL-terminated array of struct DTMethod trigger descriptors.
- *---------------------------------------------------------------------------*/
-static struct DTMethod _dt_trigger_list[] =
-{
-    { (STRPTR)"Play",    (STRPTR)"PLAY",    STM_PLAY    },
-    { (STRPTR)"Pause",   (STRPTR)"PAUSE",   STM_PAUSE   },
-    { (STRPTR)"Stop",    (STRPTR)"STOP",    STM_STOP    },
-    { (STRPTR)"Rewind",  (STRPTR)"REWIND",  STM_REWIND  },
-    { NULL, NULL, 0 }   /* terminator */
-};
+    if (object)
+        GetAttr(DTA_Methods, object, &methods);
+    return (APTR)methods;
+}
 
 APTR _datatypes_GetDTTriggerMethods ( register struct Library *DataTypesBase __asm("a6"),
                                       register APTR object __asm("a0") )
 {
-    DPRINTF (LOG_DEBUG, "_datatypes: GetDTTriggerMethods() object=0x%08lx\n", (ULONG)object);
-    return (APTR)_dt_trigger_list;
+    ULONG methods = 0;
+
+    if (object)
+        GetAttr(DTA_TriggerMethods, object, &methods);
+    return (APTR)methods;
 }
 
 /*---------------------------------------------------------------------------

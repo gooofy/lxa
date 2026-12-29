@@ -17,7 +17,7 @@ implementing the function, never by deleting the macro.
 | asl | 0 | 1 | 0 |
 | cgx | 0 | 0 | 1 |
 | console | 1 | 0 | 0 |
-| datatypes | 5 | 0 | 0 |
+| datatypes | 1 | 1 | 0 |
 | dos | 14 | 1 | 10 |
 | exec | 3 | 1 | 0 |
 | gadtools | 0 | 0 | 6 |
@@ -25,11 +25,12 @@ implementing the function, never by deleting the macro.
 | icon | 0 | 2 | 0 |
 | intuition | 2 | 14 | 10 |
 | p96 | 0 | 0 | 1 |
+| picture.datatype | 1 | 1 | 0 |
 | rexxsyslib | 0 | 0 | 1 |
 | translator | 1 | 0 | 0 |
 | utility | 0 | 0 | 7 |
 | workbench | 0 | 0 | 3 |
-| **total** | **44** | **22** | **48** |
+| **total** | **41** | **24** | **48** |
 
 ## 68040
 
@@ -71,11 +72,8 @@ implementing the function, never by deleting the macro.
 
 ## datatypes
 
-- `AddDTObject` — stub: object not added to the window (Phase 253) (`src/rom/lxa_datatypes.c`)
-- `DoAsyncLayout` — stub: no layout (Phase 253) (`src/rom/lxa_datatypes.c`)
+- `NewDTObjectA` — partial: only pictures have a class (Phase 253) (`src/rom/lxa_datatypes.c`)
 - `PrintDTObjectA` — stub: no printing (Phase 253) (`src/rom/lxa_datatypes.c`)
-- `RefreshDTObjectA` — stub: no refresh (Phase 253) (`src/rom/lxa_datatypes.c`)
-- `RemoveDTObject` — stub (Phase 253) (`src/rom/lxa_datatypes.c`)
 
 ## dos
 
@@ -171,6 +169,11 @@ implementing the function, never by deleting the macro.
 ## p96
 
 - `Private` — private/reserved slot (`src/rom/lxa_p96.c`)
+
+## picture.datatype
+
+- `DTM_PROCLAYOUT` — partial: HAM pictures are not remapped (Phase 253) (`src/rom/datatypes/picture.c`)
+- `DTM_SELECT` — stub: no part of a picture can be selected (Phase 253) (`src/rom/datatypes/picture.c`)
 
 ## rexxsyslib
 

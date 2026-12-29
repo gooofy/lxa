@@ -93,6 +93,7 @@ const char  classlib_LibID[]      = "colorwheel 40.1 (12.10.2026)\r\n";
 const UWORD classlib_Version      = 40;
 const UWORD classlib_Revision     = 1;
 const char  classlib_SuperClass[] = "gadgetclass";
+CLASSLIB_NO_OWN_LIBS
 const UWORD classlib_InstSize     = sizeof(struct Wheel);
 
 /* --------------------------------------------------------------------------

@@ -104,6 +104,22 @@
   "symbol": "g_compareTime"
  },
  {
+  "lib": "picture.datatype",
+  "function": "DTM_PROCLAYOUT",
+  "kind": "partial",
+  "detail": "partial: HAM pictures are not remapped (Phase 253)",
+  "file": "src/rom/datatypes/picture.c",
+  "symbol": "remap"
+ },
+ {
+  "lib": "picture.datatype",
+  "function": "DTM_SELECT",
+  "kind": "stub",
+  "detail": "stub: no part of a picture can be selected (Phase 253)",
+  "file": "src/rom/datatypes/picture.c",
+  "symbol": "classlib_Dispatcher"
+ },
+ {
   "lib": "exec",
   "function": "<lvo_name>",
   "kind": "stub",
@@ -313,35 +329,11 @@
  },
  {
   "lib": "datatypes",
-  "function": "AddDTObject",
-  "kind": "stub",
-  "detail": "stub: object not added to the window (Phase 253)",
+  "function": "NewDTObjectA",
+  "kind": "partial",
+  "detail": "partial: only pictures have a class (Phase 253)",
   "file": "src/rom/lxa_datatypes.c",
-  "symbol": "_datatypes_AddDTObject"
- },
- {
-  "lib": "datatypes",
-  "function": "RefreshDTObjectA",
-  "kind": "stub",
-  "detail": "stub: no refresh (Phase 253)",
-  "file": "src/rom/lxa_datatypes.c",
-  "symbol": "_datatypes_RefreshDTObjectA"
- },
- {
-  "lib": "datatypes",
-  "function": "DoAsyncLayout",
-  "kind": "stub",
-  "detail": "stub: no layout (Phase 253)",
-  "file": "src/rom/lxa_datatypes.c",
-  "symbol": "_datatypes_DoAsyncLayout"
- },
- {
-  "lib": "datatypes",
-  "function": "RemoveDTObject",
-  "kind": "stub",
-  "detail": "stub (Phase 253)",
-  "file": "src/rom/lxa_datatypes.c",
-  "symbol": "_datatypes_RemoveDTObject"
+  "symbol": "_datatypes_NewDTObjectA"
  },
  {
   "lib": "datatypes",

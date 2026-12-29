@@ -2738,12 +2738,11 @@ static void _gc_draw_label(struct RastPort *rp, struct Gadget *gad, struct DrawI
  * gadgetclass attributes (OM_NEW / OM_SET): the GA_* tags of
  * intuition/gadgetclass.h map onto the Gadget fields and flags.
  */
-static ULONG _gadgetclass_set_attrs(Object *obj, struct Gadget *gadget, struct TagItem *taglist, BOOL init)
+static VOID _gadgetclass_set_attrs(Object *obj, struct Gadget *gadget, struct TagItem *taglist, BOOL init)
 {
     struct ExtGadget *eg = (struct ExtGadget *)gadget;
     struct TagItem *tags = taglist;
     struct TagItem *tag;
-    ULONG changed = 0;
 
 #define GC_FLAG(field, bit) do { if (tag->ti_Data) gadget->field |= (bit); else gadget->field &= ~(bit); } while (0)
     while ((tag = NextTagItem(&tags)))
@@ -2837,11 +2836,9 @@ static ULONG _gadgetclass_set_attrs(Object *obj, struct Gadget *gadget, struct T
             default:
                 continue;
         }
-        changed = 1;
     }
 #undef GC_FLAG
     (void)obj;
-    return changed;
 }
 
 static ULONG gadgetclass_dispatch(
@@ -2899,13 +2896,12 @@ static ULONG gadgetclass_dispatch(
         case OM_UPDATE:
         {
             struct opSet *ops = (struct opSet *)msg;
-            ULONG changed = 0;
 
-            if (_boopsi_set_icdata(GADGET_ICDATA(obj), ops->ops_AttrList))
-                changed = 1;
-            if (_gadgetclass_set_attrs(obj, gadget, ops->ops_AttrList, FALSE))
-                changed = 1;
-            return changed;
+            _boopsi_set_icdata(GADGET_ICDATA(obj), ops->ops_AttrList);
+            _gadgetclass_set_attrs(obj, gadget, ops->ops_AttrList, FALSE);
+            /* never "draw me again", whatever changed (AmigaOS 3.1, probe
+             * intuition/gadsetresult) */
+            return 0;
         }
 
         case OM_GET:
@@ -3024,15 +3020,14 @@ static ULONG buttongclass_dispatch(
         case OM_UPDATE:
         {
             struct Image *im = (struct Image *)GetTagData(GA_Image, 0, ((struct opSet *)msg)->ops_AttrList);
-            ULONG res = DSUPER(cl, obj, msg);
 
+            DSUPER(cl, obj, msg);
             if (im)
             {
                 gadget->Width = im->Width;
                 gadget->Height = im->Height;
             }
-            /* only a new image is drawn (probe intuition/btnstate) */
-            return im ? res : 0;
+            return 0;
         }
 
         case GM_RENDER:
@@ -18425,8 +18420,16 @@ static struct IClass *_intuition_find_class(struct LXAIntuitionBase *base, CONST
 /* TRUE if cl is, or is derived from, one of the ROM's gadget classes
  * that draw themselves on OM_SET on AmigaOS 3.1 (buttongclass, propgclass,
  * strgclass) */
-static BOOL _class_draws_on_set(struct IClass *cl, const struct TagItem *tags)
+static BOOL _class_draws_on_set(struct IClass *cl, const struct TagItem *tags, ULONG result)
 {
+    struct TagItem *state = (struct TagItem *)tags, *tag;
+
+    /* gadgetclass says nothing about its own attributes (probe
+     * intuition/gadsetresult), so look for them */
+    while (!result && (tag = NextTagItem(&state)))
+        result = tag->ti_Tag > GA_Dummy && tag->ti_Tag < GA_Dummy + 0x1000;
+    if (!result)
+        return FALSE;
     for (; cl; cl = cl->cl_Super)
     {
         ULONG (*entry)() = cl->cl_Dispatcher.h_Entry;
@@ -18602,7 +18605,7 @@ ULONG _intuition_SetGadgetAttrsA ( register struct IntuitionBase * IntuitionBase
      * (tests/probes/intuition/gadinfo: a gadgetclass subclass sees no
      * GM_RENDER).  lxa's built-in classes do not, so they are re-rendered
      * here on their behalf (and then report no further refresh need). */
-    if (result && window && _class_draws_on_set(cl, tagList))
+    if (window && _class_draws_on_set(cl, tagList, result))
     {
         if (window->RPort)
         {

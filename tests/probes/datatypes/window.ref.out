@@ -1,0 +1,191 @@
+object = non-NULL
+DTM_FRAMEBOX = 1
+-- frame box
+PropertyFlags = 0x001cebe0
+Resolution.x = 22
+Resolution.y = 44
+bits = 08 08 08
+Width = 64
+Height = 24
+Depth = 3
+Screen = NULL
+ColorMap = non-NULL
+Flags = 0x00000000
+-- methods
+method = 0x00000101
+method = 0x00000104
+method = 0x00000103
+method = 0x00000108
+method = 0x00000102
+method = 0x00000006
+method = 0x00000000
+method = 0x00000002
+method = 0x00000003
+method = 0x00000001
+method = 0x00000601
+method = 0x00000605
+method = 0x00000606
+method = 0x00000607
+method = 0x00000608
+method = 0x00000650
+GetDTTriggerMethods = NULL
+-- added
+SetDTAttrs = 0
+gadgetclass OM_SET = 0
+again = 0
+AddDTObject = 0
+message = 0x00800000
+  GA_ID = 7
+  Busy = 1
+message = 0x00800000
+  Data = NULL
+message = 0x00800000
+  GA_ID = 7
+  NominalVert = 24
+  NominalHoriz = 40
+  ErrorLevel = 0
+  ErrorNumber = 0
+  Title = "Bars"
+message = 0x00800000
+  GA_ID = 7
+  Data = non-NULL
+  TopVert = 0
+  VisibleVert = 16
+  TotalVert = 24
+  TopHoriz = 0
+  VisibleHoriz = 30
+  TotalHoriz = 40
+  Sync = 1
+  Busy = 0
+  pixels = 0xf30695ff
+  row: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+-- refreshed
+  pixels = 0x9894f1f7
+  row: 0 0 0 0 0 0 0 1 1 1 1 1 2 2 2 2 2 3 3 3 3 3 1 1 1 1 1 1 1 1 1 1 0 0 0 0 0
+TopHoriz = 0
+VisibleHoriz = 30
+TotalHoriz = 40
+VisibleVert = 16
+TotalVert = 24
+gadget = 00 0a 00 0e 00 1e 00 10
+Flags = 0x0000c000
+Activation = 0x00000000
+GadgetType = 0x00000005
+GadgetID = 7
+-- scrolled
+TopVert 5 = 0
+  pixels = 0xf28eb265
+  row: 0 0 0 0 0 0 0 1 1 1 1 1 2 2 2 2 2 3 3 3 3 3 1 1 1 1 1 1 1 1 1 1 0 0 0 0 0
+TopHoriz 3 = 0
+  pixels = 0x639a6956
+  row: 0 0 0 0 1 1 1 1 1 2 2 2 2 2 3 3 3 3 3 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 0 0
+TopVert 100 = 0
+TopVert = 8
+  pixels = 0x3c80d1bf
+  row: 0 0 1 1 2 2 2 2 2 3 3 3 3 3 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 0 0 0 0 0
+-- removed
+RemoveDTObject = 1
+again = 65535
+NumAlloc = 8
+a layout after it = 2
+NumAlloc = 0
+-- a box larger than the picture
+message = 0x00800000
+  GA_ID = 7
+  Busy = 1
+message = 0x00800000
+  Data = NULL
+message = 0x00800000
+  GA_ID = 7
+  NominalVert = 24
+  NominalHoriz = 40
+  ErrorLevel = 0
+  ErrorNumber = 0
+  Title = "Bars"
+message = 0x00800000
+  GA_ID = 7
+  Data = non-NULL
+  TopVert = 0
+  VisibleVert = 25
+  TotalVert = 24
+  TopHoriz = 0
+  VisibleHoriz = 46
+  TotalHoriz = 40
+  Sync = 1
+  Busy = 0
+  pixels = 0xf0c5a815
+  row: 2 2 0 0 0 0 0 1 1 1 1 1 2 2 2 2 2 3 3 3 3 3 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 0 0 2 2 2 2 2 2 2 2 2 2
+line = 34
+  at 10 = 2
+  at 48 = 2
+line = 35
+  at 10 = 2
+  at 48 = 2
+line = 36
+  at 10 = 2
+  at 48 = 2
+line = 37
+  at 10 = 2
+  at 48 = 2
+-- written
+object = non-NULL
+DTM_PROCLAYOUT = 2
+DTM_WRITE = 1
+  form = 46 4f 52 4d
+  type = 49 4c 42 4d
+  size fits = 1
+  chunk = "NAME"
+   size = 5
+   data = 42 61 72 73 00
+  chunk = "BMHD"
+   size = 20
+   data = 00 28 00 18 00 00 00 00 03 00 01 00 00 00 0a 0b 01 40 01 00
+  chunk = "CAMG"
+   size = 4
+   data = 00 00 80 00
+  chunk = "CMAP"
+   size = 24
+   data = aa aa aa 00 00 00 ff ff ff 66 88 bb ff 00 00 00 10 00 20 40 60 f0 e0 10
+  chunk = "BODY"
+DTM_WRITE = 1
+  form = 46 4f 52 4d
+  type = 49 4c 42 4d
+  size fits = 1
+  chunk = "NAME"
+   size = 5
+   data = 42 61 72 73 00
+  chunk = "BMHD"
+   size = 20
+   data = 00 28 00 18 00 00 00 00 03 00 01 00 00 00 0a 0b 01 40 01 00
+  chunk = "CAMG"
+   size = 4
+   data = 00 00 80 00
+  chunk = "CMAP"
+   size = 24
+   data = aa aa aa 00 00 00 ff ff ff 66 88 bb ff 00 00 00 10 00 20 40 60 f0 e0 10
+  chunk = "BODY"
+object = non-NULL
+ObjName = "Bars"
+BitMap: depth = 3
+  pixels = 0x8d7cb285
+  row 0: 0 0 0 0 0 1 1 1 1 1 2 2 2 2 2 3 3 3 3 3 4 4 4 4 4 5 5 5 5 5 6 6 6 6 6 7 7 7 7 7
+-- two layouts, the first one without a screen
+object = non-NULL
+DTM_PROCLAYOUT = 2
+NumAlloc = 0
+BitMap: none
+DestBitMap: none
+SetDTAttrs = 0
+DTM_PROCLAYOUT = 2
+NumAlloc = 8
+BitMap: depth = 3
+  pixels = 0xe04b4135
+  row 0: 0 0 0 0 0 1 1 1 1 1 2 2 2 2 2 3 3 3 3 3 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 0 0
+DestBitMap: depth = 3
+  pixels = 0xe04b4135
+  row 0: 0 0 0 0 0 1 1 1 1 1 2 2 2 2 2 3 3 3 3 3 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 0 0
+DTM_PROCLAYOUT = 2
+NumAlloc = 8
+DestBitMap: depth = 3
+  pixels = 0xe04b4135
+  row 0: 0 0 0 0 0 1 1 1 1 1 2 2 2 2 2 3 3 3 3 3 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 0 0

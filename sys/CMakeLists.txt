@@ -167,6 +167,19 @@ add_disk_library(mathieeesingtrans_disklib mathieeesingtrans.library
         ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/lxa_mathieeesingtrans.c
 )
 
+# Classes of datatypes.library (LIBS:datatypes/; 3.1 has them in
+# SYS:Classes/DataTypes, which is part of its LIBS:)
+foreach(datatype picture ilbm)
+    add_disk_library(${datatype}_datatype_disklib datatypes/${datatype}.datatype
+        SOURCES
+            ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/gadgets/classlib.c
+            ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/datatypes/${datatype}.c
+        HEADERS
+            ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/gadgets/classlib.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/datatypes/picture.h
+    )
+endforeach()
+
 # AmigaOS 3.1 BOOPSI gadget classes (LIBS:gadgets/, lxa own code,
 # see doc/gadget-classes.md)
 add_disk_library(colorwheel_disklib gadgets/colorwheel.gadget

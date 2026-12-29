@@ -1,6 +1,6 @@
 /*
- * lxa - shared code of the BOOPSI gadget class libraries
- * (colorwheel.gadget, gradientslider.gadget, tapedeck.gadget).
+ * lxa - shared code of the BOOPSI class libraries (colorwheel.gadget,
+ * gradientslider.gadget, tapedeck.gadget, picture.datatype, ilbm.datatype).
  *
  * (C) 2026 by G. Bartsch. Licensed under the MIT License.
  *
@@ -36,12 +36,14 @@
 
 #include "../util.h"
 
-/* the library base of a class library */
+/* the library base of a class library: it begins as struct ClassLibrary
+ * (intuition/classes.h), so that programs find the class in it */
 struct ClassLibBase
 {
     struct Library  cb_Lib;
-    BPTR            cb_SegList;
+    UWORD           cb_Pad;
     Class          *cb_Class;
+    BPTR            cb_SegList;
 };
 
 extern struct ExecBase *SysBase;
@@ -60,6 +62,14 @@ extern const char  classlib_SuperClass[];   /* "gadgetclass" */
 extern const UWORD classlib_InstSize;
 ULONG classlib_Dispatcher(register Class *cl __asm("a0"), register Object *o __asm("a2"),
                           register Msg msg __asm("a1"));
+
+/* further libraries of a class, before its class is made and after it is
+ * freed.  classlib_CloseOwn() also follows a classlib_OpenOwn() that failed. */
+BOOL classlib_OpenOwn(void);
+void classlib_CloseOwn(void);
+#define CLASSLIB_NO_OWN_LIBS \
+    BOOL classlib_OpenOwn(void) { return TRUE; } \
+    void classlib_CloseOwn(void) { }
 
 /* the four standard library vectors (classlib.c) */
 struct Library *classlib_Open(register struct ClassLibBase *base __asm("a6"));

@@ -1,6 +1,6 @@
 /*
- * lxa - library frame of the BOOPSI gadget class libraries
- * (colorwheel.gadget, gradientslider.gadget, tapedeck.gadget).
+ * lxa - library frame of the BOOPSI class libraries (colorwheel.gadget,
+ * gradientslider.gadget, tapedeck.gadget, picture.datatype, ilbm.datatype).
  *
  * (C) 2026 by G. Bartsch. Licensed under the MIT License.
  *
@@ -23,6 +23,7 @@ struct Library  *LayersBase;
 
 static void classlib_CloseLibs(void)
 {
+    classlib_CloseOwn();
     if (LayersBase)    CloseLibrary(LayersBase);
     if (UtilityBase)   CloseLibrary(UtilityBase);
     if (GfxBase)       CloseLibrary((struct Library *)GfxBase);
@@ -81,7 +82,8 @@ struct Library *classlib_Init(register struct ClassLibBase *base __asm("d0"),
     UtilityBase   = OpenLibrary((CONST_STRPTR)"utility.library", 39);
     LayersBase    = OpenLibrary((CONST_STRPTR)"layers.library", 39);
 
-    if (!IntuitionBase || !GfxBase || !UtilityBase || !LayersBase || !classlib_CreateClass(base))
+    if (!IntuitionBase || !GfxBase || !UtilityBase || !LayersBase ||
+        !classlib_OpenOwn() || !classlib_CreateClass(base))
     {
         classlib_CloseLibs();
         classlib_FreeBase(base);

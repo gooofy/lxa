@@ -250,9 +250,11 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 
 ### Phase 253 — datatypes: real class dispatch + WB 3.1 classes
 - [ ] C:AddDataTypes (needs the descriptor list; deferred from Phase 221).
-- [ ] Replace the private-struct guessing (`lxa_datatypes.c:385`) with real class dispatch and DataTypes descriptors (`DEVS:DataTypes`).
-- [ ] Implement picture, ilbm, text, ascii, sound and 8svx classes, and the `AddDTObject`/`RefreshDTObjectA`/`RemoveDTObject`/`DoAsyncLayout`/`PrintDTObjectA` stubs.
-- [ ] (from Phase 252) MaxonCPP's about window "Über MaxonDev4.0" opens since groupgclass exists, but at 298x163 instead of 3.1's 462x204 and it closes before the snapshot: its size comes from the picture datatype object it adds (`AddDTObject`). Promote `tests/scenarios/apps/maxoncpp-about.yaml` as a golden once it matches.
+- [x] (Task S12f) Objects are real BOOPSI objects: `datatypesclass` in datatypes.library, `LIBS:datatypes/picture.datatype` and `ilbm.datatype` (own code, `src/rom/datatypes/`), AddDTObject/RefreshDTObjectA/RemoveDTObject/DoAsyncLayout, DTM_WRITE and DTM_COPY of pictures (probes `datatypes/picture`, `datatypes/window`).
+- [ ] The types themselves are built in: read the descriptors in `DEVS:DataTypes`.
+- [ ] The text, ascii, sound and 8svx classes (their objects are plain `datatypesclass` ones so far), `PrintDTObjectA`, selecting a part of a picture (DTM_SELECT), remapping of HAM pictures.
+- [ ] (from Task S12f) `PDTA_ColorTable2`: 3.1 draws some colours of a remapped picture with two pens in a checkerboard ((x+y) odd takes the second table); lxa uses the first pen for both. The first table is `ObtainBestPenA()` colour by colour. The rule of the second is open: on a four-grey screen (00 55 aa ff) greys 20-39 mix the pens 00 and 55, c5-de mix aa and ff, 41-bd are plain; a red-only palette never mixes. No error compensation tried (factors 1/8 to 4, clamped or wrapped, three distance measures, only pens already in use) explains more than "same pen" does (302 of 352 samples).
+- [ ] (from Phase 252) MaxonCPP's about window "Über MaxonDev4.0" has 3.1's size and contents since Task S12f. `tests/scenarios/apps/maxoncpp-about.yaml` cannot be a golden yet: at the snapshot 3.1 still loads ("Lade Farbhervorhebungsdatei"), lxa is done ("Fertig", one gadget less). Let the scenario wait for a state both reach.
 - [ ] (from Task S12b) Pictures that AmiBlitz 3.15's `image.include` loads through datatypes come back with 0x0 pixels ("image_Create: Tried to create an image with invalid dimensions (0x0)!"): its examples `dbl_3Dcube`, `dbl_moving_waters` and `dbl_simple_05_scroll` show no picture on lxa, on the reference (profile `rtg`) they do; `dbl_simple_08_drawing`, which loads none, works on both.
 - [ ] Gate: MultiView-equivalent scenarios (ILBM, text) match the reference.
 
