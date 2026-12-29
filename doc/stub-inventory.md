@@ -24,14 +24,14 @@ implementing the function, never by deleting the macro.
 | gadtools | 0 | 0 | 6 |
 | graphics | 0 | 3 | 7 |
 | icon | 0 | 2 | 0 |
-| intuition | 2 | 14 | 10 |
+| intuition | 2 | 21 | 10 |
 | p96 | 0 | 0 | 1 |
 | picture.datatype | 2 | 3 | 0 |
 | rexxsyslib | 0 | 0 | 1 |
 | translator | 1 | 0 | 0 |
 | utility | 0 | 0 | 7 |
 | workbench | 0 | 0 | 3 |
-| **total** | **42** | **27** | **48** |
+| **total** | **42** | **34** | **48** |
 
 ## 68040
 
@@ -142,9 +142,12 @@ implementing the function, never by deleting the macro.
 ## intuition
 
 - `AllocScreenBuffer` — partial: sb_DBufInfo is NULL, no double-buffer sync messages (Phase 256) (`src/rom/lxa_intuition.c`)
+- `ChangeWindowBox` — partial: called while the user drags a window it returns only when he lets go (Phase 283) (`src/rom/lxa_intuition.c`)
 - `DisplayAlert` — partial: the alert box is not drawn (logged), waits for a mouse button (`src/rom/lxa_intuition.c`)
 - `LockPubScreenList` — partial: list is returned without locking (Phase 256) (`src/rom/lxa_intuition.c`)
 - `MoveScreen` — partial: screen position changes, display does not (Phase 256) (`src/rom/lxa_intuition.c`)
+- `MoveWindow` — partial: called while the user drags a window it returns only when he lets go (Phase 283) (`src/rom/lxa_intuition.c`)
+- `MoveWindowInFrontOf` — partial: called while the user drags a window it returns only when he lets go (Phase 283) (`src/rom/lxa_intuition.c`)
 - `NextPubScreen` — partial: only ever reports Workbench (Phase 256) (`src/rom/lxa_intuition.c`)
 - `OpenScreen` — partial: fixed bar/border sizes, screen font height ignored (Phase 256) (`src/rom/lxa_intuition.c`)
 - `OpenScreenTagList` — partial: ignores SA_DClip, SA_Overscan; SA_ErrorCode only for mode errors (Phase 256) (`src/rom/lxa_intuition.c`)
@@ -154,7 +157,11 @@ implementing the function, never by deleting the macro.
 - `ScreenToBack` — partial: reorders screen list, display not updated (Phase 256) (`src/rom/lxa_intuition.c`)
 - `ScreenToFront` — partial: reorders screen list, display not updated (Phase 256) (`src/rom/lxa_intuition.c`)
 - `SetPubScreenModes` — partial: modes stored but SHANGHAI/POPPUBSCREEN ignored (Phase 256) (`src/rom/lxa_intuition.c`)
+- `SizeWindow` — partial: called while the user drags a window it returns only when he lets go (Phase 283) (`src/rom/lxa_intuition.c`)
 - `UnlockPubScreenList` — partial: no-op, list is never locked (Phase 256) (`src/rom/lxa_intuition.c`)
+- `WindowToBack` — partial: called while the user drags a window it returns only when he lets go (Phase 283) (`src/rom/lxa_intuition.c`)
+- `WindowToFront` — partial: called while the user drags a window it returns only when he lets go (Phase 283) (`src/rom/lxa_intuition.c`)
+- `ZipWindow` — partial: called while the user drags a window it returns only when he lets go (Phase 283) (`src/rom/lxa_intuition.c`)
 - `private0` — private/reserved slot (`src/rom/lxa_intuition.c`)
 - `private10` — private/reserved slot (`src/rom/lxa_intuition.c`)
 - `private2` — private/reserved slot (`src/rom/lxa_intuition.c`)

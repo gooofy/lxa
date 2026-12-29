@@ -1,0 +1,52 @@
+dragged, no WA_Zoom
+  called with the button held: 40,60 200x80, zoomed 0
+  ends 1, input goes on 1
+  released: 40,60 60x30, zoomed 1
+  zipped: 70,80 200x80, zoomed 0
+  zipped: 40,60 60x30, zoomed 1
+sized, no WA_Zoom
+  called with the button held: 40,60 200x80, zoomed 0
+  ends 1, input goes on 1
+  released: 40,60 60x30, zoomed 1
+  zipped: 40,60 230x100, zoomed 0
+  zipped: 40,60 60x30, zoomed 1
+dragged, WA_Zoom
+  called with the button held: 40,60 200x80, zoomed 0
+  ends 1, input goes on 1
+  released: 10,20 120x50, zoomed 1
+  zipped: 70,80 200x80, zoomed 0
+  zipped: 10,20 120x50, zoomed 1
+sized, WA_Zoom
+  called with the button held: 40,60 200x80, zoomed 0
+  ends 1, input goes on 1
+  released: 10,20 120x50, zoomed 1
+  zipped: 40,60 230x100, zoomed 0
+  zipped: 10,20 120x50, zoomed 1
+dragged, no WA_Zoom, zoomed before
+  zipped: 40,60 60x30, zoomed 1
+  called with the button held: 40,60 60x30, zoomed 1
+  ends 1, input goes on 1
+  released: 40,60 200x80, zoomed 0
+  zipped: 70,80 60x30, zoomed 1
+  zipped: 40,60 200x80, zoomed 0
+sized, no WA_Zoom, zoomed before
+  zipped: 40,60 60x30, zoomed 1
+  called with the button held: 40,60 60x30, zoomed 1
+  ends 1, input goes on 1
+  released: 40,60 200x80, zoomed 0
+  zipped: 40,60 90x50, zoomed 1
+  zipped: 40,60 200x80, zoomed 0
+dragged, WA_Zoom, zoomed before
+  zipped: 10,20 120x50, zoomed 1
+  called with the button held: 10,20 120x50, zoomed 1
+  ends 1, input goes on 1
+  released: 40,60 200x80, zoomed 0
+  zipped: 40,40 120x50, zoomed 1
+  zipped: 40,60 200x80, zoomed 0
+sized, WA_Zoom, zoomed before
+  zipped: 10,20 120x50, zoomed 1
+  called with the button held: 10,20 120x50, zoomed 1
+  ends 1, input goes on 1
+  released: 40,60 200x80, zoomed 0
+  zipped: 10,20 150x70, zoomed 1
+  zipped: 40,60 200x80, zoomed 0

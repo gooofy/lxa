@@ -79,6 +79,27 @@ TEST_F(StubTelemetryTest, DiscardedOutputIsRecorded)
     EXPECT_STREQ(e->detail, "partial: what is written is discarded (Phase 283)");
 }
 
+class DragTelemetryTest : public LxaTest {
+protected:
+    DragTelemetryTest() { config.rootless = false; }    // no frame otherwise
+};
+
+/* 3.1 leaves these to input.device and returns: recorded once for the call in a
+ * drag, never for the probe's calls of the same functions outside of one */
+TEST_F(DragTelemetryTest, OnlyCallsThatWaitForADragAreRecorded)
+{
+    ASSERT_EQ(RunProgram("SYS:Tests/Probes/intuition/dragother", "", 60000), 0) << GetOutput();
+    auto log = GetLog();
+    for (const char *fn : {"MoveWindow", "SizeWindow", "ChangeWindowBox", "ZipWindow", "WindowToFront",
+                           "WindowToBack", "MoveWindowInFrontOf"}) {
+        const lxa_unimplemented_t *e = FindEntry(log, "intuition", fn);
+        ASSERT_NE(e, nullptr) << fn;
+        EXPECT_EQ(e->count, 1) << fn;
+        EXPECT_STREQ(e->first_task, "probe job") << fn;
+    }
+    EXPECT_EQ(FindEntry(log, "intuition", "Request"), nullptr);     // waits on 3.1, too
+}
+
 class StrictUnimplementedTest : public LxaTest {
 protected:
     StrictUnimplementedTest() { config.strict_unimplemented = true; }

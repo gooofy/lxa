@@ -2,7 +2,8 @@
  * dragcalls.h - for the probes about what programs call while the user drags or
  * sizes a window: which calls wait until the button is up, and what becomes of
  * the drag.  Those that move, size or arrange windows return on 3.1, which
- * leaves them to input.device; on lxa they wait: "later" for both.
+ * leaves them to input.device; on lxa they wait (LXA_UNIMPLEMENTED in
+ * _frame_over_late()): "later" for both.
  */
 #ifndef LXA_DRAGCALLS_H
 #define LXA_DRAGCALLS_H

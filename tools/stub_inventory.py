@@ -44,9 +44,12 @@ def scan():
             fn = m.group(3) if m.group(3) is not None else "<%s>" % m.group(2)
             detail = m.group(4)
             kind = detail.split(":", 1)[0] if ":" in detail else "stub"
-            sites.append({"lib": m.group(1), "function": fn, "kind": kind,
-                          "detail": detail, "file": rel, "line": line,
-                          "symbol": enclosing_function(src, m.start())})
+            symbol = enclosing_function(src, m.start())
+            # a helper that is given the name: one entry for each of its callers
+            callers = [] if m.group(3) is not None else re.findall(r'\b%s\(\s*"([^"]*)"\s*\)' % symbol, src)
+            for name in callers or [fn]:
+                sites.append({"lib": m.group(1), "function": name, "kind": kind,
+                              "detail": detail, "file": rel, "line": line, "symbol": symbol})
         for m in PRIVATE.finditer(src):
             line = src.count("\n", 0, m.start()) + 1
             fn = m.group(2)

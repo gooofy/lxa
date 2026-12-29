@@ -8343,8 +8343,9 @@ static VOID _menu_change_begin(VOID)
 }
 
 /* Before windows or screens change their places: while the user drags or sizes a
- * window that waits until he lets go (AmigaOS 3.1 leaves some of it to
- * input.device then and returns, probe intuition/dragcalls) */
+ * window, of whatever screen, that waits until he lets go (AmigaOS 3.1, probes
+ * intuition/dragcalls, dragother).  At the start of a call: what it reads or
+ * notes before may be different then (probe intuition/dragzip). */
 static NOINLINE VOID _frame_over(VOID)
 {
     if (g_frame)
@@ -8352,6 +8353,15 @@ static NOINLINE VOID _frame_over(VOID)
         _menu_change_begin();
         Permit();
     }
+}
+
+/* the same for the calls that 3.1 leaves to input.device */
+static NOINLINE VOID _frame_over_late(const char *call)
+{
+    if (g_frame && !_input_device_is_task(FindTask(NULL)))
+        LXA_UNIMPLEMENTED("intuition", call,
+                          "partial: called while the user drags a window it returns only when he lets go (Phase 283)");
+    _frame_over();
 }
 
 static VOID _intuition_clear_window_runtime_state(struct Window *window)
@@ -11516,11 +11526,13 @@ VOID _intuition_ModifyProp ( register struct IntuitionBase * IntuitionBase __asm
 
 /* A screen moves down to line 7000 and up to line 0, or to where it is when it
  * was opened above that (AmigaOS 3.1, probe intuition/screenhide). */
-static void _move_screen_to(struct IntuitionBase *IntuitionBase, struct Screen *screen, WORD top)
+static void _move_screen_to(struct IntuitionBase *IntuitionBase, struct Screen *screen, LONG y, BOOL relative)
 {
-    WORD highest = screen->TopEdge < 0 ? screen->TopEdge : 0;
+    WORD highest, top;
 
     _frame_over();
+    highest = screen->TopEdge < 0 ? screen->TopEdge : 0;
+    top = relative ? screen->TopEdge + y : y;
 
     screen->TopEdge = top < highest ? highest : top > 7000 ? 7000 : top;
     _intuition_update_hidden(IntuitionBase);
@@ -11540,7 +11552,7 @@ VOID _intuition_MoveScreen ( register struct IntuitionBase * IntuitionBase __asm
     /* AmigaOS 3.1 reference: screens move vertically; a horizontal delta
      * leaves LeftEdge unchanged (no autoscroll/overscan model yet). */
     (void)dx;
-    _move_screen_to(IntuitionBase, screen, (WORD)(screen->TopEdge + dy));
+    _move_screen_to(IntuitionBase, screen, dy, TRUE);
     
     /* TODO: Update display hardware/host window if applicable */
 }
@@ -11591,7 +11603,7 @@ VOID _intuition_MoveWindow ( register struct IntuitionBase * IntuitionBase __asm
     DPRINTF(LOG_DEBUG, "_intuition: MoveWindow() window=0x%08lx dx=%d dy=%d\n", (ULONG)window, dx, dy);
 
     if (!window) return;
-    _frame_over();
+    _frame_over_late("MoveWindow");
 
     _move_window_impl(IntuitionBase, window, dx, dy);
     _post_idcmp_message(window, IDCMP_CHANGEWINDOW, CWCODE_MOVESIZE, 0,
@@ -14211,7 +14223,7 @@ VOID _intuition_SizeWindow ( register struct IntuitionBase * IntuitionBase __asm
     DPRINTF(LOG_DEBUG, "_intuition: SizeWindow() window=0x%08lx dx=%d dy=%d\n", (ULONG)window, dx, dy);
 
     if (!window) return;
-    _frame_over();
+    _frame_over_late("SizeWindow");
 
     /* Enforce limits (AmigaOS 3.1 reference: tests/intuition/window_manipulation) */
     new_w = _window_edge_size((LONG)window->Width + dx, window->MinWidth, window->MaxWidth,
@@ -14345,7 +14357,7 @@ VOID _intuition_WindowToBack ( register struct IntuitionBase * IntuitionBase __a
     DPRINTF (LOG_DEBUG, "_intuition: WindowToBack() window=0x%08lx\n", (ULONG)window);
     
     if (!window) return;
-    _frame_over();
+    _frame_over_late("WindowToBack");
 
     /* Update internal structures */
     if (window->WLayer && LayersBase)
@@ -14380,7 +14392,7 @@ VOID _intuition_WindowToFront ( register struct IntuitionBase * IntuitionBase __
     DPRINTF (LOG_DEBUG, "_intuition: WindowToFront() window=0x%08lx\n", (ULONG)window);
     
     if (!window) return;
-    _frame_over();
+    _frame_over_late("WindowToFront");
 
     /* Update internal structures */
     if (window->WLayer && LayersBase)
@@ -16214,7 +16226,7 @@ VOID _intuition_MoveWindowInFrontOf ( register struct IntuitionBase * IntuitionB
 
     if (window == behindWindow || behindWindow->WScreen != window->WScreen)
         return;
-    _frame_over();
+    _frame_over_late("MoveWindowInFrontOf");
 
     if (window->WLayer && behindWindow->WLayer && LayersBase)
     {
@@ -16246,7 +16258,7 @@ VOID _intuition_ChangeWindowBox ( register struct IntuitionBase * IntuitionBase 
     BOOL sized;
 
     if (!window) return;
-    _frame_over();
+    _frame_over_late("ChangeWindowBox");
 
     /* AmigaOS 3.1 reference: ChangeWindowBox() ignores the window limits, but
      * the window becomes no larger than its screen and is moved onto it */
@@ -16307,6 +16319,7 @@ VOID _intuition_ZipWindow ( register struct IntuitionBase * IntuitionBase __asm(
     DPRINTF (LOG_DEBUG, "_intuition: ZipWindow() window=0x%08lx\n", (ULONG)window);
 
     if (!window) return;
+    _frame_over_late("ZipWindow");     /* (what comes back later is what the drag made of it) */
 
     struct ZoomData *zd = (struct ZoomData *)window->ExtData;
 
@@ -19477,12 +19490,12 @@ VOID _intuition_ScreenPosition ( register struct IntuitionBase * IntuitionBase _
     if (flags & SPOS_ABSOLUTE)
     {
         /* x1, y1 are new coordinates */
-        _move_screen_to(IntuitionBase, screen, (WORD)y1);
+        _move_screen_to(IntuitionBase, screen, y1, FALSE);
     }
     else /* SPOS_RELATIVE (default) */
     {
         /* x1, y1 are deltas */
-        _move_screen_to(IntuitionBase, screen, (WORD)(screen->TopEdge + y1));
+        _move_screen_to(IntuitionBase, screen, y1, TRUE);
     }
     
     /* TODO: SPOS_MAKEVISIBLE logic */

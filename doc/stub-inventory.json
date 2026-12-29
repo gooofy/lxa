@@ -641,6 +641,62 @@
  },
  {
   "lib": "intuition",
+  "function": "MoveWindow",
+  "kind": "partial",
+  "detail": "partial: called while the user drags a window it returns only when he lets go (Phase 283)",
+  "file": "src/rom/lxa_intuition.c",
+  "symbol": "_frame_over_late"
+ },
+ {
+  "lib": "intuition",
+  "function": "SizeWindow",
+  "kind": "partial",
+  "detail": "partial: called while the user drags a window it returns only when he lets go (Phase 283)",
+  "file": "src/rom/lxa_intuition.c",
+  "symbol": "_frame_over_late"
+ },
+ {
+  "lib": "intuition",
+  "function": "WindowToBack",
+  "kind": "partial",
+  "detail": "partial: called while the user drags a window it returns only when he lets go (Phase 283)",
+  "file": "src/rom/lxa_intuition.c",
+  "symbol": "_frame_over_late"
+ },
+ {
+  "lib": "intuition",
+  "function": "WindowToFront",
+  "kind": "partial",
+  "detail": "partial: called while the user drags a window it returns only when he lets go (Phase 283)",
+  "file": "src/rom/lxa_intuition.c",
+  "symbol": "_frame_over_late"
+ },
+ {
+  "lib": "intuition",
+  "function": "MoveWindowInFrontOf",
+  "kind": "partial",
+  "detail": "partial: called while the user drags a window it returns only when he lets go (Phase 283)",
+  "file": "src/rom/lxa_intuition.c",
+  "symbol": "_frame_over_late"
+ },
+ {
+  "lib": "intuition",
+  "function": "ChangeWindowBox",
+  "kind": "partial",
+  "detail": "partial: called while the user drags a window it returns only when he lets go (Phase 283)",
+  "file": "src/rom/lxa_intuition.c",
+  "symbol": "_frame_over_late"
+ },
+ {
+  "lib": "intuition",
+  "function": "ZipWindow",
+  "kind": "partial",
+  "detail": "partial: called while the user drags a window it returns only when he lets go (Phase 283)",
+  "file": "src/rom/lxa_intuition.c",
+  "symbol": "_frame_over_late"
+ },
+ {
+  "lib": "intuition",
   "function": "MoveScreen",
   "kind": "partial",
   "detail": "partial: screen position changes, display does not (Phase 256)",

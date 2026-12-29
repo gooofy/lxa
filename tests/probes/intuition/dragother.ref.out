@@ -1,0 +1,65 @@
+t_nothing
+  button held: 50,20 200x80, in front 0, requester 0
+  ends 1, input goes on 1
+  released: 50,20 200x80, in front 0, requester 0
+  the other at 50,65
+t_move
+  button held: 50,20 200x80, in front 0, requester 0
+  ends 1, input goes on 1
+  released: 55,23 200x80, in front 0, requester 0
+  the other at 50,65
+t_size
+  button held: 55,23 200x80, in front 0, requester 0
+  ends 1, input goes on 1
+  released: 55,23 206x84, in front 0, requester 0
+  the other at 50,65
+t_box
+  button held: 55,23 206x84, in front 0, requester 0
+  ends 1, input goes on 1
+  released: 30,50 180x70, in front 0, requester 0
+  the other at 50,65
+t_zip
+  button held: 30,50 180x70, in front 0, requester 0
+  ends 1, input goes on 1
+  released: 50,20 60x30, in front 0, requester 0
+  the other at 50,65
+t_front
+  button held: 50,20 60x30, in front 0, requester 0
+  ends 1, input goes on 1
+  released: 50,20 60x30, in front 1, requester 0
+  the other at 50,65
+t_back
+  button held: 50,20 60x30, in front 1, requester 0
+  ends 1, input goes on 1
+  released: 50,20 60x30, in front 0, requester 0
+  the other at 50,65
+t_infront
+  button held: 50,20 60x30, in front 0, requester 0
+  ends 1, input goes on 1
+  released: 50,20 60x30, in front 1, requester 0
+  the other at 50,65
+t_request
+  button held: 50,20 60x30, in front 1, requester 0
+  ends 1, input goes on 1
+  released: 50,20 60x30, in front 0, requester 1
+  the other at 50,65
+t_endrequest
+  button held: 50,20 60x30, in front 0, requester 1
+  ends 1, input goes on 1
+  released: 50,20 60x30, in front 1, requester 0
+  the other at 50,65
+ScreenToFront, then the menu button
+  button held: in front 1, at 0
+  menu button held: in front 0, at 0
+  ends 1, input goes on 1
+  released: in front 0, at 0
+ScreenToBack, then the menu button
+  button held: in front 1, at 0
+  menu button held: in front 0, at 0
+  ends 1, input goes on 1
+  released: in front 0, at 0
+two MoveScreen, then the menu button
+  button held: in front 1, at 0
+  menu button held: in front 1, at 35
+  ends 1, input goes on 1
+  released: in front 1, at 35
