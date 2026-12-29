@@ -33,7 +33,7 @@ static struct Window *volatile g_open[OWNERS];
 static ULONG g_seed, g_drags;
 static volatile LONG g_dragged;         /* windows that a drag moved or sized */
 static volatile LONG g_requests;        /* requesters that two presses opened */
-static volatile LONG g_pressed;         /* gadgets of requesters that were used */
+static volatile LONG g_downs, g_ups;    /* GADGETDOWN and GADGETUP of gadgets of requesters */
 static volatile LONG g_ended;           /* requesters that a gadget ended */
 static volatile LONG g_unanswered;
 static struct SignalSemaphore g_one;
@@ -127,9 +127,9 @@ static WORD answer(struct Window *w, struct Requester *mine, struct IntuiMessage
         if (class == IDCMP_CHANGEWINDOW && m->Code == CWCODE_MOVESIZE)
             n++;
         if (class == IDCMP_GADGETDOWN)
-            g_pressed++;
+            g_downs++;
         if (class == IDCMP_GADGETUP && ((struct Gadget *)m->IAddress)->GadgetID >= 100) {
-            g_pressed++;
+            g_ups++;
             if (((struct Gadget *)m->IAddress)->GadgetID < 102 && !(mine->Flags & REQACTIVE))
                 g_ended++;
         }
@@ -445,6 +445,47 @@ static void in_requester(ULONG *seed)
     }
 }
 
+/* what the user does above meets a requester or not; here every click does: each gadget
+ * tells of its release, and two of them end the requester */
+static void clicks(void)
+{
+    static const char *const names[] = { "the button tells and ends it", "the string tells and ends it", "the knob tells and leaves it" };
+    struct Window *w = OpenWindowTags(NULL, WA_CustomScreen, (ULONG)g_s, WA_Left, 50, WA_Top, 50, WA_Width, 200, WA_Height, 70,
+                                      WA_Activate, TRUE, WA_IDCMP, IDCMP_GADGETUP | IDCMP_REQCLEAR, TAG_END);
+    struct Requester r;
+    struct Asks asks;
+    struct IntuiMessage *m;
+    WORD i, up, clear;
+
+    if (!w) {
+        check("a window for clicks", FALSE);
+        return;
+    }
+    ScreenToFront(g_s);
+    ask_init(&r, &asks);
+    for (i = 0; i < 3; i++) {
+        up = clear = 0;
+        Request(&r, w);
+        move(w->LeftEdge + REQX + 20, w->TopEdge + REQY + 6 + 12 * i, 0);
+        button(IECODE_LBUTTON);
+        button(IECODE_LBUTTON | IECODE_UP_PREFIX);
+        if (i == 1)
+            event(IECLASS_RAWKEY, 0x44, 0, 0, 0);
+        finish_events();
+        while ((m = (struct IntuiMessage *)GetMsg(w->UserPort))) {
+            if (m->Class == IDCMP_GADGETUP)
+                up += ((struct Gadget *)m->IAddress)->GadgetID == 100 + i;
+            else
+                clear++;
+            ReplyMsg((struct Message *)m);
+        }
+        check(names[i], up == 1 && clear == (i < 2) && !w->FirstRequest == (i < 2));
+        while (w->FirstRequest)
+            EndRequest(w->FirstRequest, w);
+    }
+    CloseWindow(w);
+}
+
 /* the screen without windows is as it was, below its title bar */
 static BOOL clean(void)
 {
@@ -519,12 +560,13 @@ int main(int argc, char **argv)
     for (i = 0; i < TASKS; i++)
         check("the task did something", g_rounds[i] > 0);
     check("drags moved or sized windows", g_dragged >= 10);
-    check("gadgets of requesters were used", g_pressed > 0);
+    check("gadgets of requesters were used", g_downs + g_ups > 0);
+    clicks();
     check("the layers are free", layers_free());
     check("nothing is left on the screen", clean());
     where();
-    printf("drags %lu, with a result %ld, requesters seen %ld, used %ld, ended %ld, not answered %ld, locked %ld\n", (unsigned long)g_drags, (long)g_dragged,
-           (long)g_requests, (long)g_pressed, (long)g_ended, (long)g_unanswered, (long)g_locked);
+    printf("drags %lu, with a result %ld, requesters seen %ld, down %ld, up %ld, ended %ld, not answered %ld, locked %ld\n", (unsigned long)g_drags, (long)g_dragged,
+           (long)g_requests, (long)g_downs, (long)g_ups, (long)g_ended, (long)g_unanswered, (long)g_locked);
 
     check("the other screen is closed", CloseScreen(g_t));
     check("the screen is closed", CloseScreen(g_s));
