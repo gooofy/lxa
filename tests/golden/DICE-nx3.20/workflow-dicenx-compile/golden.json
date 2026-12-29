@@ -3,7 +3,7 @@
  "disabled": null,
  "lxa_version": "0.15.0",
  "promoted": "2026-12-29",
- "ref_sha256": "373f838423adf50f0335aa58288ddf176ddf18f0a8b9f3eeb4bc0051d00f9ae4",
+ "ref_sha256": "03ac34ee938ef58a7caa9d2aa4f6718a080b5f2d6cced873a25216d266c90ffa",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "workflow-dicenx-compile",

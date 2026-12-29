@@ -1,7 +1,7 @@
 # DICE-nx 3.20 from the shell: a C program is compiled to assembler and to an
 # object file, assembled, linked and run; the second one calculates with
-# floating point.  The last one has mistakes: its messages go to the window of
-# the shell, see dicenx-shell.yaml.
+# floating point, the third one with IEEESPPow().  A program with mistakes is in
+# dicenx-shell.yaml.
 name: workflow-dicenx-compile
 reference: {cpu: "68030", why: "the compiler reads 1.0f with mathieeesingbas.library"}
 app:
@@ -17,10 +17,13 @@ app:
     - dcc -c numbers.c -o numbers.o
     - dcc numbers.o -o numbers -lm
     - numbers
+    - dcc powers.c -o powers
+    - powers
     - dcc words.o -o words
   seed:
     work/words.c: tests/scenarios/workflows/data/dice/words.c
     work/numbers.c: tests/scenarios/workflows/data/dice/numbers.c
+    work/powers.c: tests/scenarios/workflows/data/dice/powers.c
 coverage: workflow
 steps:
   - launch
@@ -35,3 +38,4 @@ steps:
         - {path: work/words, hash_only: true}
         - {path: work/numbers.o, hash_only: true}
         - {path: work/numbers, hash_only: true}
+        - {path: work/powers, hash_only: true}

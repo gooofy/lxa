@@ -34,6 +34,13 @@
    "path": "work/numbers",
    "sha256": "5649d737e719a07268cc7eeea88633b4d2d5989ec8d4b4598414ac48d1d1aa4e",
    "size": 9784
+  },
+  {
+   "hash_only": true,
+   "ignore": [],
+   "path": "work/powers",
+   "sha256": "56e7f3dbfce87cb92f25d350918ca9d005a5a418435fdebc9400f8f4ac987fac",
+   "size": 6532
   }
  ],
  "backend": "ref",

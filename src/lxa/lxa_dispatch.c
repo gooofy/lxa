@@ -28,7 +28,7 @@ bool g_program_loaded = false;   /* Phase 237b: lxa_program_loaded() */
  *   IEEEDPPow(): probe math/wholepow, up to 2^31 - 1.
  *   IEEESPPow(): measured on a 68030 with an FPU, because 3.1 hangs there on a
  *   68040, from -20000002 to 33554432; the golden DICE-nx3.20/
- *   workflow-dicenx-compile guards the powers of 10 of a compiler.
+ *   workflow-dicenx-compile has values from both sides of the limits.
  * Beyond these numbers 3.1 does not always return: the exact power, then. */
 static bool power_is_multiplied(double x, double exponent, bool single)
 {
