@@ -333,14 +333,15 @@ class SlowServerTest(X11Test):
             return self.way.pictures - before
         sent()
         everything = max(sent() for _ in range(3))
-        self.assertGreater(everything, 50, "one window's pictures are missing")
+        enough = max(90, 0.9 * everything)      # 50 frames of two windows
+        self.assertGreaterEqual(everything, 90, "pictures are missing without a delay already")
         self.way.delay = delay
         sent()
         end = time.monotonic() + 60
         best = 0
-        while best < 0.9 * everything and time.monotonic() < end:
+        while best < enough and time.monotonic() < end:
             best = max(best, sent())
-        self.assertGreaterEqual(best, 0.9 * everything)
+        self.assertGreaterEqual(best, enough)
         self.lxa_ends()
 
     def test_a_short_way_costs_no_picture(self):
