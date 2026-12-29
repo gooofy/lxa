@@ -124,10 +124,7 @@ static void layered(const char *label, LONG flags, BOOL region)
         WaitBlit();
         s = sum(s, block, 100 - x);
     }
-    /* (with the region only what is drawn: lxa's covered parts ignore it,
-     * roadmap Phase 292) */
-    if (!region)
-        P_HEX("read", s);
+    P_HEX("read", s);
     DeleteLayer(0, over);
     P_HEX("uncovered", planes(&a));
     if (reg)

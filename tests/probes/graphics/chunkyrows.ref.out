@@ -27,6 +27,7 @@ uncovered = 0xdb63b10a
 -- clip region
 chunky = 0x1572b888
 array = 0x95031062
+read = 0x3046a1a6
 uncovered = 0xf27c3cee
 -- time of 32 rows
 chunky 16 = "in time"
