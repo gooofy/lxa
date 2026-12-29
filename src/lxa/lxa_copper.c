@@ -122,7 +122,8 @@ static uint32_t s_copper_jump;
  * The copper's interrupt: a list may ask for it on several lines.  A pass takes
  * no time, so its requests are counted, and INTREQ shows one until the CPU has
  * cleared the last (probe exec/copperint).  They reach the CPU with the
- * VBlank interrupt, not at their lines.
+ * VBlank interrupt, not at their lines, and not at all while a program has
+ * switched VERTB off in INTENA.
  */
 #define INTREQ_SET    0x8000
 #define INTREQ_COPER  0x0010
