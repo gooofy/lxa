@@ -102,6 +102,7 @@ struct LxaConUnit {
     BOOL   input_ended;          /* close gadget or Ctrl-\ in cooked mode: one read of the CON:
                                   * handler gets 0 bytes after all that was typed (probe dos/conend) */
     BOOL   handler;              /* a CON: window: 3.1's handler always has a read waiting */
+    UWORD  own_first;            /* so many reads of programs come before that one */
     UBYTE  mapped[255];          /* what the keymap gives for a key: a string's length is a byte
                                   * (probe intuition/keystrings) */
     BOOL   line_mode;            /* cooked: echo and line editing for the CON: handler,
@@ -816,13 +817,13 @@ LONG _console_SetMode(struct IOStdReq *iostd, LONG mode)
     return TRUE;
 }
 
-/* The CON: handler's reads get what is released; a program's own read on the
- * unit of a cooked window gets whatever is there. */
+/* The CON: handler's reads get what is released.  A program's own read on the
+ * unit of a CON: window gets nothing of that, see console_own_reads(). */
 static BOOL console_input_there(struct LxaConUnit *unit, struct IOStdReq *iostd)
 {
     if (iostd->io_Offset == LXA_CON_HANDLER_READ)
         return unit->input_released != unit->input_tail;
-    return !input_buf_empty(unit);
+    return !unit->handler && !input_buf_empty(unit);
 }
 
 /* is there an answer for this read?  The end of the input is one, too */
@@ -856,15 +857,67 @@ static LONG console_consume_input(struct LxaConUnit *unit, struct IOStdReq *iost
     return count;
 }
 
-/*
- * Put a string into the input buffer
- * Used for CSI sequences from special keys
- */
-static void input_buf_put_string(struct LxaConUnit *unit, const char *str)
+/* the read of a program that waits at the unit of a CON: window; n: that many
+ * come before it */
+static struct IOStdReq *console_own_read(struct LxaConUnit *unit, UWORD n)
 {
-    while (*str) {
-        input_buf_put(unit, *str++);
+    struct Node *node;
+
+    for (node = unit->reads.lh_Head; node->ln_Succ; node = node->ln_Succ)
+        if (((struct IOStdReq *)node)->io_Offset != LXA_CON_HANDLER_READ && n-- == 0)
+            return (struct IOStdReq *)node;
+    return NULL;
+}
+
+/*
+ * 3.1's CON: handler has a read for one byte at its unit all the time, and sends
+ * the next one as soon as it has an answer.  So a program that reads the same
+ * unit takes turns with it, and gets what the keymap says, neither edited nor
+ * echoed: 0x0d for Return (probe dos/conowncr).  Gives the programs what is
+ * theirs of a key or a report; what is the handler's stays in `data', and the
+ * result says how much that is.
+ */
+static WORD console_own_reads(struct LxaConUnit *unit, UBYTE *data, WORD len)
+{
+    struct IOStdReq *iostd;
+    WORD used = 0, kept = 0;
+    ULONG n;
+
+    if (!unit->handler)
+        return len;
+    while (used < len) {
+        Forbid();                   /* AbortIO() may want it too */
+        iostd = unit->own_first ? console_own_read(unit, 0) : NULL;
+        if (!iostd) {
+            for (unit->own_first = 0; console_own_read(unit, unit->own_first); unit->own_first++)
+                ;
+            Permit();
+            data[kept++] = data[used++];
+            continue;
+        }
+        unit->own_first--;
+        Remove(&iostd->io_Message.mn_Node);
+        Permit();
+        n = len - used;
+        if (n > iostd->io_Length)
+            n = iostd->io_Length;
+        CopyMem(data + used, iostd->io_Data, n);
+        used += n;
+        iostd->io_Actual = n;
+        iostd->io_Error = 0;
+        ReplyMsg(&iostd->io_Message);
     }
+    return kept;
+}
+
+/* a report, for the reads or into the input buffer; `text' does not survive it */
+static void console_report(struct LxaConUnit *unit, char *text, WORD len)
+{
+    WORD i;
+
+    len = console_own_reads(unit, (UBYTE *)text, len);
+    for (i = 0; i < len; i++)
+        input_buf_put(unit, text[i]);
 }
 
 static ULONG console_line_width(const struct LxaConUnit *unit)
@@ -1547,7 +1600,7 @@ static void console_emit_raw_event_report(struct LxaConUnit *unit,
     }
     *p = '\0';
 
-    input_buf_put_string(unit, report);
+    console_report(unit, report, p - report);
 }
 
 /* Amiga rawkey codes for special keys */
@@ -1935,6 +1988,7 @@ static void console_process_input(struct LxaConUnit *unit)
                     DPRINTF(LOG_DEBUG, "_console: key conversion -> len=%d first=0x%02x\n",
                             mapped_len,
                             mapped_len > 0 ? (unsigned char)mapped[0] : 0);
+                    mapped_len = console_own_reads(unit, mapped, mapped_len);
                     if (mapped_len > 0) {
                         redraw_cursor = TRUE;
 
@@ -2015,7 +2069,9 @@ static void console_complete_reads(struct LxaConUnit *unit)
     for (;;) {
         Forbid();                   /* AbortIO() may want it too */
         iostd = (struct IOStdReq *)unit->reads.lh_Head;
-        if (!iostd->io_Message.mn_Node.ln_Succ || !console_input_ready(unit, iostd)) {
+        while (iostd->io_Message.mn_Node.ln_Succ && !console_input_ready(unit, iostd))
+            iostd = (struct IOStdReq *)iostd->io_Message.mn_Node.ln_Succ;
+        if (!iostd->io_Message.mn_Node.ln_Succ) {
             Permit();
             return;
         }
@@ -3111,8 +3167,7 @@ static void console_process_csi(struct LxaConUnit *unit, char final)
                 /* Report cursor position - respond with CSI row;col R */
                 /* Put response in input buffer */
                 char response[16];
-                int len, j;
-                len = 0;
+                int len = 0;
                 response[len++] = 0x9B;  /* CSI */
                 /* Convert row+1 to string */
                 if (unit->cu.cu_YCP + 1 >= 10) {
@@ -3127,9 +3182,7 @@ static void console_process_csi(struct LxaConUnit *unit, char final)
                 response[len++] = '0' + ((unit->cu.cu_XCP + 1) % 10);
                 response[len++] = 'R';
                 /* Put in input buffer */
-                for (j = 0; j < len; j++) {
-                    input_buf_put(unit, response[j]);
-                }
+                console_report(unit, response, len);
             }
             break;
         }
@@ -3193,7 +3246,7 @@ static void console_process_csi(struct LxaConUnit *unit, char final)
             /* Various window status queries */
             int mode = (nparams >= 1) ? params[0] : 0;
             char response[32];
-            int len = 0, j;
+            int len = 0;
             
             response[len++] = 0x9B;  /* CSI */
             
@@ -3224,9 +3277,7 @@ static void console_process_csi(struct LxaConUnit *unit, char final)
             }
             
             /* Put in input buffer */
-            for (j = 0; j < len; j++) {
-                input_buf_put(unit, response[j]);
-            }
+            console_report(unit, response, len);
             break;
         }
         
@@ -4147,8 +4198,16 @@ static ULONG __g_lxa_console_AbortIO ( register struct Library   *dev   __asm("a
                ioreq->io_Message.mn_Node.ln_Type == NT_MESSAGE) {      /* its unit was closed */
         DPRINTF(LOG_DEBUG, "_console: AbortIO() aborting pending read\n");
         
-        if (unit)
+        if (unit) {
+            UWORD n;
+
+            for (n = 0; n < unit->own_first; n++)
+                if (console_own_read(unit, n) == iostd) {
+                    unit->own_first--;
+                    break;
+                }
             Remove(&iostd->io_Message.mn_Node);
+        }
         Permit();
         
         /* Mark as aborted */

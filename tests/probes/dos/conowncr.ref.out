@@ -1,0 +1,38 @@
+-- cooked mode
+ own read waits, then a, Return, b, Return
+  own read: 0x0d
+  Read(): a b 0x0a
+  then with Return: 0x0a
+ a, Return, b, Return, then the own read
+  own read: waits
+  Read(): a 0x0a
+  Read(): b 0x0a
+  then with Return: 0x0a
+ Read() waits, then the own read, then a, Return, b, Return
+  own read: 0x0d
+  the Read() that waited: a b 0x0a
+  then with Return: 0x0a
+-- raw mode
+ own read waits, then a, Return, b, Return
+  own read: 0x0d
+  Read(): a b 0x0d
+  then with Return: 0x0d
+ a, Return, b, Return, then the own read
+  own read: waits
+  Read(): a 0x0d b 0x0d
+  then with Return: 0x0d
+ Read() waits, then the own read, then a, Return, b, Return
+  own read: 0x0d
+  the Read() that waited: a
+  Read(): b 0x0d
+  then with Return: 0x0d
+-- reports, raw mode
+ own read waits, then two reports
+  own read: 8 ; 1 R
+  Read(): 0x9b*2 8 ; 1 R
+  then with Return: 0x0d
+ own reads of 2 bytes, then a report, a, b, another report
+  own read: 8 ;
+  own read: 0x9b 8
+  Read(): 0x9b 1 R a b a ; 1 R
+  then with Return: 0x0d
