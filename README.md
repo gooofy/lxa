@@ -5,6 +5,10 @@ lxa runs AmigaOS executables natively on Linux, similar to how WINE runs Windows
 
 The long-term goal is for lxa to become a **viable development platform for Amiga software on Linux** — enabling Amiga developers to write, test, and run productivity applications and IDEs directly on commodity hardware (Linux PC, Raspberry Pi) without needing real Amiga hardware. RTG (Retargetable Graphics) via Picasso96 is the primary display strategy, targeting full true-color screens at arbitrary resolutions.
 
+![A Linux desktop with three windows: an Amiga shell in a terminal, bash in the same directory, and AmigaWriter](doc/desktop.png)
+
+*One directory, seen from both sides. Top left: lxa's Amiga shell in a Linux terminal lists it with `dir` and compiles a C program with DICE, an Amiga compiler. Below: bash sees the same files and starts the Amiga program like any other command. Right: AmigaWriter (demo version) in a window of its own, with the picture from that directory. No disk image and no Kickstart ROM is involved: each of them is a Linux process.*
+
 ![AmiBlitz 3.15 on lxa: a BASIC program in the editor and the flower that it draws](doc/apps/AmiBlitz3.15.png)
 
 | AQB 0.8.2 | Vim 5.3 |
