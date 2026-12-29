@@ -4951,6 +4951,46 @@ static void gfx_am_set(struct gfx_area_mask *m, WORD x, WORD y)
     }
 }
 
+/* the first bit from x on, up to end, that differs from the run `same` (0x00 or
+ * 0xff); end + 1 when there is none */
+static LONG gfx_am_run(const UBYTE *row, LONG x, LONG end, UBYTE same)
+{
+    ULONG all = same ? ~0UL : 0UL;
+
+    while (x <= end)
+    {
+        UBYTE diff;
+
+        if (!(x & 7))
+            while (x + 31 <= end && *(const ULONG *)(row + (x >> 3)) == all)
+                x += 32;
+        diff = (UBYTE)((row[x >> 3] ^ same) & (0xff >> (x & 7)));
+        x &= ~7;
+        if (diff)
+        {
+            while (!(diff & 0x80))
+            {
+                diff <<= 1;
+                x++;
+            }
+            return x <= end ? x : end + 1;
+        }
+        x += 8;
+    }
+    return end + 1;
+}
+
+/* TRUE if a row of the mask is the same as the one above it */
+static BOOL gfx_am_same_row(const UBYTE *row, WORD bpr)
+{
+    const UBYTE *above = row - bpr;
+
+    for (; bpr >= 4; bpr -= 4, row += 4, above += 4)
+        if (*(const ULONG *)row != *(const ULONG *)above)
+            return FALSE;
+    return bpr == 0 || *(const UWORD *)row == *(const UWORD *)above;
+}
+
 struct gfx_am_ellipse_ctx
 {
     struct gfx_area_mask *m;
@@ -4999,7 +5039,9 @@ static void gfx_am_ellipse_dots(void *ctx, WORD dx, WORD dy)
  * whatever the line's direction (probe graphics/polygons) */
 static void gfx_am_line(struct gfx_area_mask *m, WORD x0, WORD y0, WORD x1, WORD y1, BOOL dots_only)
 {
-    WORD dx, dy, sx, sy, err, row, x_from, y_to;
+    LONG dx, dy, err, x_from, y_to;     /* WORD is too small for 2 * err */
+    WORD sx, sy, row, down;
+    UBYTE bit, *p;
 
     if (dots_only)
     {
@@ -5013,8 +5055,8 @@ static void gfx_am_line(struct gfx_area_mask *m, WORD x0, WORD y0, WORD x1, WORD
         }
     }
 
-    dx = x1 > x0 ? x1 - x0 : x0 - x1;
-    dy = y1 > y0 ? y0 - y1 : y1 - y0;
+    dx = x1 > x0 ? (LONG)x1 - x0 : (LONG)x0 - x1;
+    dy = y1 > y0 ? (LONG)y0 - y1 : (LONG)y1 - y0;
     sx = x0 < x1 ? 1 : -1;
     sy = y0 < y1 ? 1 : -1;
     err = dx + dy;
@@ -5026,34 +5068,59 @@ static void gfx_am_line(struct gfx_area_mask *m, WORD x0, WORD y0, WORD x1, WORD
     if (dots_only && sx < 0 && dx > -dy)
         y_to--;         /* flat, to the left: y goes on later */
 
+    /* the vertices are in the mask, so the line is, too */
+    p = gfx_am_byte(m, x0, y0, &bit);
+    if (!p)
+        return;
+    down = sy > 0 ? m->bpr : -m->bpr;
+
     for (;;)
     {
-        if (!dots_only)
-            gfx_am_set(m, x0, y0);
-        else if (y0 != row)
+        LONG e2;
+
+        if (dots_only)
         {
+            if (y0 == y1)
+                break;
+            if (y0 != row)
+                *p ^= bit;
             row = y0;
-            if (y0 != y1)
-            {
-                UBYTE bit, *p = gfx_am_byte(m, x0, y0, &bit);
-                if (p)
-                    *p ^= bit;
-            }
         }
+        else if (m->clear)
+            *p &= (UBYTE)~bit;
+        else
+            *p |= bit;
         if (x0 == x1 && y0 == y1)
             break;
+        e2 = 2 * err;
+        if (e2 >= x_from)
         {
-            WORD e2 = 2 * err;
-            if (e2 >= x_from)
+            err += dy;
+            x0 += sx;
+            if (sx > 0)
             {
-                err += dy;
-                x0 += sx;
+                bit >>= 1;
+                if (!bit)
+                {
+                    bit = 0x80;
+                    p++;
+                }
             }
-            if (e2 <= y_to)
+            else
             {
-                err += dx;
-                y0 += sy;
+                bit <<= 1;
+                if (!bit)
+                {
+                    bit = 0x01;
+                    p--;
+                }
             }
+        }
+        if (e2 <= y_to)
+        {
+            err += dx;
+            y0 += sy;
+            p += down;
         }
     }
 }
@@ -5188,7 +5255,14 @@ static GFX_ENTRY LONG _graphics_AreaEnd ( register struct GfxBase * GfxBase __as
     }
     m.buf = (UBYTE *)rp->TmpRas->RasPtr;
     m.clear = FALSE;
-    lxa_memset(m.buf, 0, (ULONG)need);
+    {
+        UWORD *p = (UWORD *)m.buf;
+        LONG   k;
+        for (k = need >> 2; k; k--, p += 2)
+            *(ULONG *)p = 0;
+        if (need & 2)
+            *p = 0;
+    }
 
     /* edges -> fill -> ellipses and full edges */
     gfx_am_walk(&m, ai, count, 0);
@@ -5203,6 +5277,18 @@ static GFX_ENTRY LONG _graphics_AreaEnd ( register struct GfxBase * GfxBase __as
             {
                 UBYTE in = row[b], out = 0;
                 WORD  k;
+                /* no dot in it: nearly all of a large area */
+                if (b >= 3 && !*(ULONG *)(row + b - 3))
+                {
+                    *(ULONG *)(row + b - 3) = st ? ~0UL : 0UL;
+                    b -= 3;
+                    continue;
+                }
+                if (!in)
+                {
+                    row[b] = st ? 0xff : 0;
+                    continue;
+                }
                 for (k = 0; k < 8; k++)
                 {
                     UBYTE bit = (UBYTE)(1 << k);
@@ -5235,33 +5321,47 @@ static GFX_ENTRY LONG _graphics_AreaEnd ( register struct GfxBase * GfxBase __as
         UBYTE dm = rp->DrawMode;
         BOOL  pattern = rp->AreaPtrn != NULL;
         BOOL  draw = TRUE;
+        WORD  left = (WORD)(m.wx0 << 4);        /* x of the mask's first bit */
+        LONG  end = (LONG)m.maxx - left;
+        LONG  rxs = 0, rxe = -1;                /* rows drawn as one rectangle */
+        WORD  ry = 0;
         WORD  y;
 
         if (!pattern)
             draw = gfx_solid_pen(rp, &pen, &dm);
         for (y = m.miny; draw && y <= m.maxy; y++)
         {
-            WORD x = m.minx;
-            while (x <= m.maxx)
+            const UBYTE *row = m.buf + (LONG)(y - m.miny) * m.bpr;
+            LONG xs, xe, next;
+
+            if (rxe >= rxs && gfx_am_same_row(row, m.bpr))
+                continue;
+            xs = gfx_am_run(row, (LONG)m.minx - left, end, 0x00);
+            xe = gfx_am_run(row, xs, end, 0xff);
+            next = gfx_am_run(row, xe, end, 0x00);
+            if (next > end && xs == rxs && xe - 1 == rxe)
+                continue;                       /* the same as the row above */
+            if (rxe >= rxs)
+                gfx_fill_rect(rp, (WORD)(rxs + left), ry, (WORD)(rxe + left), (WORD)(y - 1), pen, dm, pattern);
+            rxs = xs;
+            rxe = xe - 1;
+            ry = y;
+            while (next <= end)                 /* more runs: each by itself */
             {
-                UBYTE bit, *p = gfx_am_byte(&m, x, y, &bit);
-                WORD  xs;
-                if (!(*p & bit))
+                gfx_fill_rect(rp, (WORD)(rxs + left), y, (WORD)(rxe + left), y, pen, dm, pattern);
+                rxs = next;
+                rxe = gfx_am_run(row, next, end, 0xff) - 1;
+                next = gfx_am_run(row, rxe + 1, end, 0x00);
+                if (next > end)
                 {
-                    x++;
-                    continue;
+                    gfx_fill_rect(rp, (WORD)(rxs + left), y, (WORD)(rxe + left), y, pen, dm, pattern);
+                    rxs = 0;
+                    rxe = -1;
                 }
-                xs = x;
-                while (x <= m.maxx)
-                {
-                    p = gfx_am_byte(&m, x, y, &bit);
-                    if (!(*p & bit))
-                        break;
-                    x++;
-                }
-                gfx_fill_rect(rp, xs, y, (WORD)(x - 1), y, pen, dm, pattern);
             }
         }
+        if (draw && rxe >= rxs)
+            gfx_fill_rect(rp, (WORD)(rxs + left), ry, (WORD)(rxe + left), m.maxy, pen, dm, pattern);
     }
 
     /* outline */

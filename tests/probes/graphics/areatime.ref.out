@@ -1,0 +1,6 @@
+rectangle: in time
+rectangle = p0 0xc0becbc5 p1 0xc0becbc5
+triangle: in time
+triangle = p0 0xc0becbc5 p1 0xc0becbc5
+ellipse: in time
+ellipse = p0 0xe70c50b6 p1 0xe70c50b6
