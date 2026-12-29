@@ -11168,6 +11168,16 @@ VOID _intuition_ModifyProp ( register struct IntuitionBase * IntuitionBase __asm
         _intuition_RefreshGList(IntuitionBase, gadget, window, requester, -1);
 }
 
+/* A screen moves down to line 7000 and up to line 0, or to where it is when it
+ * was opened above that (AmigaOS 3.1, probe intuition/screenhide). */
+static void _move_screen_to(struct IntuitionBase *IntuitionBase, struct Screen *screen, WORD top)
+{
+    WORD highest = screen->TopEdge < 0 ? screen->TopEdge : 0;
+
+    screen->TopEdge = top < highest ? highest : top > 7000 ? 7000 : top;
+    _intuition_update_hidden(IntuitionBase);
+}
+
 VOID _intuition_MoveScreen ( register struct IntuitionBase * IntuitionBase __asm("a6"),
                                                         register struct Screen * screen __asm("a0"),
                                                         register WORD dx __asm("d0"),
@@ -11182,8 +11192,7 @@ VOID _intuition_MoveScreen ( register struct IntuitionBase * IntuitionBase __asm
     /* AmigaOS 3.1 reference: screens move vertically; a horizontal delta
      * leaves LeftEdge unchanged (no autoscroll/overscan model yet). */
     (void)dx;
-    screen->TopEdge += dy;
-    _intuition_update_hidden(IntuitionBase);
+    _move_screen_to(IntuitionBase, screen, (WORD)(screen->TopEdge + dy));
     
     /* TODO: Update display hardware/host window if applicable */
 }
@@ -13531,7 +13540,8 @@ LONG _intuition_Request ( register struct IntuitionBase * IntuitionBase __asm("a
 static void _intuition_update_hidden(struct IntuitionBase *IntuitionBase)
 {
     struct Screen *front, *s;
-    LONG covered = 0x7fffffff;          /* from here on; in half lines, for interlaced screens */
+    LONG covered = 0x40000;             /* from here on, at first below any screen; in half lines,
+                                         * for interlaced screens */
 
     Forbid();
     front = IntuitionBase->FirstScreen;
@@ -19075,14 +19085,13 @@ VOID _intuition_ScreenPosition ( register struct IntuitionBase * IntuitionBase _
     if (flags & SPOS_ABSOLUTE)
     {
         /* x1, y1 are new coordinates */
-        screen->TopEdge = y1;
+        _move_screen_to(IntuitionBase, screen, (WORD)y1);
     }
     else /* SPOS_RELATIVE (default) */
     {
         /* x1, y1 are deltas */
-        screen->TopEdge += y1;
+        _move_screen_to(IntuitionBase, screen, (WORD)(screen->TopEdge + y1));
     }
-    _intuition_update_hidden(IntuitionBase);
     
     /* TODO: SPOS_MAKEVISIBLE logic */
     /* TODO: Update display */

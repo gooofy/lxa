@@ -38,3 +38,45 @@ hires before interlaced = 7
 hires at 100: 2 shown, 1 shown DHeight 187, w shown DHeight 0
 line 20 before line 20 = 24
 all closed: w shown
+-- above the top
+1 from 100 by -101 = 0
+  so: 1 shown, w VP_HIDE DHeight 97
+by -3 = 0
+  so: 1 shown, w VP_HIDE DHeight 97
+by -100 = 0
+  so: 1 shown, w VP_HIDE DHeight 97
+from 100 by -256 = 0
+  so: 1 shown, w VP_HIDE DHeight 97
+ScreenPosition to -50 = 0
+  so: 1 shown, w VP_HIDE DHeight 97
+by -32000 = 0
+  so: 1 shown, w VP_HIDE DHeight 97
+2 behind to -60 = 0
+  so: 1 shown, w VP_HIDE DHeight 97, 2 VP_HIDE DHeight 0
+1 by 32000 = 7000
+  so: 1 shown, w shown, 2 VP_HIDE DHeight 0
+1 by 32000 again = 0
+  so: 1 shown, w VP_HIDE, 2 VP_HIDE DHeight 0
+opened at -20 = -20
+  so: 1 shown, w VP_HIDE
+by 5 = -15
+  so: 1 shown, w VP_HIDE
+opened at -20, by -5 = -20
+  so: 1 shown, w VP_HIDE
+100 lines, at 6999 by 1 = 7000
+  so: 1 shown, w shown
+by 1 = 7000
+  so: 1 shown, w shown
+ScreenPosition to 20000 = 7000
+  so: 1 shown, w shown
+400 lines by -100 = 0
+  so: 1 shown, w VP_HIDE
+by -300 = 0
+  so: 1 shown, w VP_HIDE
+interlaced by -8 = 0
+  so: 1 shown, w VP_HIDE
+by 20000 = 7000
+  so: 1 shown, w shown
+by -300 = 0
+  so: 1 shown, w VP_HIDE DHeight 97
+closed: w shown

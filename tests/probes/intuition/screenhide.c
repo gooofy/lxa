@@ -60,6 +60,13 @@ static struct Screen *open_part(LONG top, LONG height, BOOL behind)
                           SA_Height, height, SA_Behind, behind, TAG_END);
 }
 
+/* where a screen is after a move, and what is shown then */
+static void moved(struct Screen *s, const char *label)
+{
+    P_LONG(label, s->TopEdge);
+    show("  so");
+}
+
 static struct Screen *open_screen(BOOL behind)
 {
     return open_part(0, 256, behind);
@@ -172,6 +179,68 @@ int main(void)
     CloseScreen(g_first);
     g_first = g_second = NULL;
     show("all closed");
+
+    P_SECTION("above the top");
+    g_first = open_part(100, 256, FALSE);
+    MoveScreen(g_first, 0, -101);
+    moved(g_first, "1 from 100 by -101");
+    MoveScreen(g_first, 0, -3);
+    moved(g_first, "by -3");
+    MoveScreen(g_first, 0, -100);
+    moved(g_first, "by -100");
+    ScreenPosition(g_first, SPOS_ABSOLUTE, 0, 100, 0, 0);
+    MoveScreen(g_first, 0, -256);
+    moved(g_first, "from 100 by -256");
+    ScreenPosition(g_first, SPOS_ABSOLUTE, 0, -50, 0, 0);
+    moved(g_first, "ScreenPosition to -50");
+    MoveScreen(g_first, 0, -32000);
+    moved(g_first, "by -32000");
+    g_second = open_screen(TRUE);
+    ScreenPosition(g_second, SPOS_ABSOLUTE, 0, -60, 0, 0);
+    moved(g_second, "2 behind to -60");
+    MoveScreen(g_first, 0, 32000);
+    moved(g_first, "1 by 32000");
+    MoveScreen(g_first, 0, 32000);
+    moved(g_first, "1 by 32000 again");
+    CloseScreen(g_second);
+    CloseScreen(g_first);
+    g_second = NULL;
+    g_first = open_part(-20, 256, FALSE);
+    moved(g_first, "opened at -20");
+    MoveScreen(g_first, 0, 5);
+    moved(g_first, "by 5");
+    CloseScreen(g_first);
+    g_first = open_part(-20, 256, FALSE);
+    MoveScreen(g_first, 0, -5);
+    moved(g_first, "opened at -20, by -5");
+    CloseScreen(g_first);
+    g_first = open_part(0, 100, FALSE);
+    ScreenPosition(g_first, SPOS_ABSOLUTE, 0, 6999, 0, 0);
+    MoveScreen(g_first, 0, 1);
+    moved(g_first, "100 lines, at 6999 by 1");
+    MoveScreen(g_first, 0, 1);
+    moved(g_first, "by 1");
+    ScreenPosition(g_first, SPOS_ABSOLUTE, 0, 20000, 0, 0);
+    moved(g_first, "ScreenPosition to 20000");
+    CloseScreen(g_first);
+    g_first = open_part(0, 400, FALSE);
+    MoveScreen(g_first, 0, -100);
+    moved(g_first, "400 lines by -100");
+    MoveScreen(g_first, 0, -300);
+    moved(g_first, "by -300");
+    CloseScreen(g_first);
+    g_mode = 0x29004;
+    g_first = open_part(0, 512, FALSE);
+    MoveScreen(g_first, 0, -8);
+    moved(g_first, "interlaced by -8");
+    MoveScreen(g_first, 0, 20000);
+    moved(g_first, "by 20000");
+    ScreenPosition(g_first, SPOS_ABSOLUTE, 0, 200, 0, 0);
+    MoveScreen(g_first, 0, -300);
+    moved(g_first, "by -300");
+    CloseScreen(g_first);
+    g_first = NULL;
+    show("closed");
     CloseLibrary((struct Library *)IntuitionBase);
     return 0;
 }
