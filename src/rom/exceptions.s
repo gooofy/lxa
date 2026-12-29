@@ -341,6 +341,17 @@ _handleIRQ6:
     move.l      4, a6
     bra         _irq_exit
 
+    /*
+     * Paula's audio channels, level 4.
+     */
+    .global _handleIRQ4
+
+_handleIRQ4:
+    movem.l     d0-d2/a0-a2/a6, -(sp)           | the registers _irq_exit restores
+    jsr         __exec_AudioInterrupt
+    move.l      4, a6
+    bra         _irq_exit
+
     .global _handleIRQ3
 
 _handleIRQ3:

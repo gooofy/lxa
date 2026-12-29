@@ -780,8 +780,8 @@ static int api_run_cycles_deterministic(int cycles)
         } else if (!cia_slice_was_cut()) {
             irq_vblank(false);
         }
-        cia_poll();
         sound_poll();
+        cia_poll();
 
         int chunk = (int)vclock_cycles_to_next_frame();
         if (chunk > remaining)
@@ -834,8 +834,8 @@ int lxa_run_cycles(int cycles)
         if (!cia_slice_was_cut())
             irq_vblank(false);
     }
-    cia_poll();
     sound_poll();
+    cia_poll();
 
     /* Execute CPU cycles */
     vclock_execute(cycles);

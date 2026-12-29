@@ -24,6 +24,7 @@ void  handleIntIgnore ( void );
 void  handleVec08     ( void );
 void  handleIRQ2      ( void );
 void  handleIRQ3      ( void );
+void  handleIRQ4      ( void );
 void  handleIRQ6      ( void );
 
 /* Trap handlers (trap #0 - trap #14) */

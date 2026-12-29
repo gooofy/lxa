@@ -836,6 +836,45 @@ VOID _exec_VBlankServers(void)
     }
 }
 
+/* The level-4 interrupt: runs the handler of one audio channel, which takes
+ * the request back; another one that waits interrupts again.  The order is
+ * 3.1's (probe exec/audiohandler). */
+VOID _exec_AudioInterrupt(void)
+{
+    static const UBYTE order[4] = { INTB_AUD1, INTB_AUD3, INTB_AUD0, INTB_AUD2 };
+    struct ExecBase *SysBase = *(struct ExecBase **)4;
+    ULONG bits = *INTREQR_REG & *INTENAR_REG;
+    LONG i;
+
+    for (i = 0; i < 4; i++)
+    {
+        struct IntVector *iv = &SysBase->IntVects[order[i]];
+
+        if (!(bits & (1UL << order[i])))
+            continue;
+
+        if (!iv->iv_Node || !iv->iv_Code || iv->iv_Code == (APTR)~0)
+        {
+            *INTREQ_REG = (UWORD)(1U << order[i]);      /* nobody else would */
+            return;
+        }
+        __asm volatile (
+            "movem.l a5/a6,-(sp)\n\t"
+            "move.l  %0,a5\n\t"
+            "move.l  %1,a1\n\t"
+            "move.l  %2,a6\n\t"
+            "move.l  #0xdff000,a0\n\t"
+            "move.l  %3,d1\n\t"
+            "jsr     (a5)\n\t"
+            "movem.l (sp)+,a5/a6"
+            :
+            : "r" (iv->iv_Code), "r" (iv->iv_Data), "r" (SysBase), "r" (bits)
+            : "a0", "a1", "d0", "d1", "memory", "cc"
+        );
+        return;
+    }
+}
+
 /* The copper's interrupt is enabled while its chain has a server.  (The other
  * chains' interrupts are lxa's own, which always run.) */
 static void exec_enable_server_interrupt(LONG int_number)
@@ -6836,6 +6875,7 @@ void coldstart (void)
 
     p = (uint32_t*) 0x0000006c; *p = (uint32_t) handleIRQ3;
     p = (uint32_t*) 0x00000068; *p = (uint32_t) handleIRQ2; // CIA-A
+    p = (uint32_t*) 0x00000070; *p = (uint32_t) handleIRQ4; // audio channels
     p = (uint32_t*) 0x00000078; *p = (uint32_t) handleIRQ6; // CIA-B
 
     /* Setup trap vectors (trap #0 - trap #14)

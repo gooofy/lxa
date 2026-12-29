@@ -334,6 +334,37 @@ bool sound_busy(void)
     return s_ready && paula_busy(&s_paula);
 }
 
+static uint64_t next_request(uint16_t channels)
+{
+    uint64_t next = UINT64_MAX;
+
+    for (int i = 0; s_ready && i < PAULA_CHANNELS; i++)
+        if (channels & (0x0080u << i)) {
+            uint64_t t = paula_next_request(&s_paula, i);
+            if (t < next)
+                next = t;
+        }
+    return next;
+}
+
+uint64_t sound_request_cycle(uint16_t channels)
+{
+    uint64_t next = next_request(channels), hz = vclock_cpu_hz();
+
+    if (next == UINT64_MAX)
+        return next;
+    return next / PAULA_HZ * hz + (next % PAULA_HZ * hz + PAULA_HZ - 1) / PAULA_HZ;
+}
+
+uint64_t sound_request_us(uint16_t channels)
+{
+    uint64_t next = next_request(channels);
+
+    if (next == UINT64_MAX)
+        return next;
+    return next > s_paula.now ? (next - s_paula.now) * 1000000u / PAULA_HZ + 1 : 0;
+}
+
 void sound_audio_register(uint16_t reg, uint16_t value)
 {
     update();

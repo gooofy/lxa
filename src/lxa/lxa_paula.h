@@ -33,10 +33,14 @@ typedef struct {
     uint16_t len, per, dat;
     uint8_t  vol;
     /* what the channel does */
-    enum { AUD_IDLE, AUD_HIGH, AUD_LOW } state;     /* the byte being played */
+    enum {
+        AUD_IDLE,
+        AUD_START,              /* the DMA brings the first word at `next` */
+        AUD_HIGH, AUD_LOW       /* the byte being played */
+    } state;
     bool     dma;
     uint32_t ptr, words;        /* DMA: the next word, words left */
-    uint64_t next;              /* the byte being played ends here */
+    uint64_t next;              /* this state ends here */
     int      sample, level;     /* DAC input, sample * volume */
     /* audio.device's writes */
     bool     device;
@@ -101,6 +105,10 @@ bool paula_play(paula_t *p, int ch, uint32_t lc, uint32_t bytes, uint32_t cycles
 bool paula_stop(paula_t *p, int ch, bool queued_only);
 /* how many cycles have ended since the last call; *playing: more to come */
 uint32_t paula_progress(paula_t *p, int ch, bool *playing);
+
+/* when a channel asks for its next interrupt if no register changes; for one
+ * attached to another it may be told too early.  UINT64_MAX: not at all */
+uint64_t paula_next_request(const paula_t *p, int ch);
 
 /* does any channel play? */
 bool paula_busy(const paula_t *p);

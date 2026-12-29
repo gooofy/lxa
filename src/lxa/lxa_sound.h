@@ -17,6 +17,11 @@ void sound_poll(void);
 /* a channel plays, and its end may be waited for */
 bool sound_busy(void);
 
+/* when one of the channels (bits as in INTREQ) asks for an interrupt: the
+ * virtual clock's cycle, or how many microseconds from now on the host's */
+uint64_t sound_request_cycle(uint16_t channels);
+uint64_t sound_request_us(uint16_t channels);
+
 /* the program writes a register: AUDxLCH..AUDxDAT, ADKCON, DMACON */
 void sound_audio_register(uint16_t reg, uint16_t value);
 void sound_adkcon(uint16_t adkcon);

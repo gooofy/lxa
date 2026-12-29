@@ -1819,8 +1819,8 @@ int main(int argc, char **argv, char **envp)
             irq_vblank(true);
         }
 
-        cia_poll();
         sound_poll();
+        cia_poll();
 
         /*
          * Execute a batch of instructions. The batch size is chosen to be

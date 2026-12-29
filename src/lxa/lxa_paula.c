@@ -215,13 +215,10 @@ static void request(paula_t *p, int i)
         *p->intreq |= request_bit(i);
 }
 
-static void take_registers(paula_t *p, int i)
+static void take_registers(paula_channel_t *c)
 {
-    paula_channel_t *c = &p->ch[i];
-
     c->ptr = c->lc;
     c->words = c->len ? c->len : 65536u;
-    request(p, i);
 }
 
 static void set_registers(paula_channel_t *c, const paula_play_t *w)
@@ -256,7 +253,7 @@ static bool next_cycle(paula_t *p, int i)
         c->first = (c->first + 1) % PAULA_QUEUE;
         c->queued--;
     }
-    take_registers(p, i);
+    take_registers(c);
     return true;
 }
 
@@ -276,8 +273,10 @@ static bool next_word(paula_t *p, int i)
     c->dat = (uint16_t)(p->chip[c->ptr & p->chip_mask] << 8
                         | p->chip[(c->ptr + 1) & p->chip_mask]);
     c->ptr += 2;
-    if (--c->words == 0 && !c->device)
-        take_registers(p, i);
+    if (--c->words == 0 && !c->device) {
+        take_registers(c);
+        request(p, i);
+    }
     return true;
 }
 
@@ -293,6 +292,25 @@ static void play_byte(paula_t *p, int i, uint8_t byte)
     set_level(p, i);
 }
 
+uint64_t paula_next_request(const paula_t *p, int i)
+{
+    const paula_channel_t *c = &p->ch[i];
+    uint64_t word = 2 * (uint64_t)(c->per ? c->per : 65536u);
+
+    if (c->state == AUD_IDLE || c->device)
+        return UINT64_MAX;
+    if (c->state == AUD_START)
+        return c->next;
+    if (p->adkcon & (ADKCON_VOL(i) | ADKCON_PER(i)))
+        return c->next;
+    if (c->dma && word < LINE_CLOCKS)
+        word = LINE_CLOCKS;
+    /* the request comes with the buffer's last word, or at the next one's
+     * turn when the DMA is off */
+    return c->next + (c->state == AUD_HIGH ? (word + 1) / 2 : 0)
+           + (c->dma ? (c->words - 1) * word : 0);
+}
+
 /* The end of a byte.  A channel attached to the next one plays nothing: its
  * words are the other's volumes (at the first byte) or periods (at the
  * second), or both in turn. */
@@ -303,6 +321,13 @@ static void next_byte(paula_t *p, int i)
     bool vol = (p->adkcon & ADKCON_VOL(i)) != 0;
     bool per = (p->adkcon & ADKCON_PER(i)) != 0;
 
+    if (c->state == AUD_START) {
+        if (!c->dma) {
+            c->state = AUD_IDLE;
+            return;
+        }
+        request(p, i);
+    }
     if (c->state == AUD_HIGH) {
         if (per) {
             if (!next_word(p, i)) {
@@ -410,13 +435,6 @@ void paula_skip(paula_t *p, uint64_t now)
 /* what programs do                                                   */
 /* ------------------------------------------------------------------ */
 
-static void start_dma(paula_t *p, int i)
-{
-    p->ch[i].dma = true;
-    take_registers(p, i);
-    p->ch[i].state = AUD_LOW;
-    next_byte(p, i);
-}
 
 void paula_dma(paula_t *p, int i, bool on)
 {
@@ -424,10 +442,14 @@ void paula_dma(paula_t *p, int i, bool on)
 
     if (c->device)              /* the program takes the channel over */
         paula_stop(p, i, false);
-    if (on)
-        start_dma(p, i);
-    else
-        c->dma = false;
+    c->dma = on;
+    if (!on)
+        return;
+    /* the first word comes with the next raster line, and the request with
+     * it: a program may still set the period (probe exec/audiohandler) */
+    take_registers(c);
+    c->state = AUD_START;
+    c->next = (p->now / LINE_CLOCKS + 1) * LINE_CLOCKS;
 }
 
 void paula_write(paula_t *p, unsigned reg, uint16_t value)
@@ -490,8 +512,10 @@ bool paula_play(paula_t *p, int i, uint32_t lc, uint32_t bytes, uint32_t cycles,
         return true;
     }
     set_registers(c, &w);
-    c->device = true;
-    start_dma(p, i);
+    c->device = c->dma = true;
+    take_registers(c);
+    c->state = AUD_LOW;
+    next_byte(p, i);
     return true;
 }
 

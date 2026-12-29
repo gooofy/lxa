@@ -1,0 +1,19 @@
+enabled by SetIntVector = 0
+-- the program sets INTREQ
+not enabled = 0
+enabled, at once = 1
+d1 = 128
+a0 is the chips = TRUE
+a5 is the code = TRUE
+a6 is SysBase = TRUE
+four in Disable() = 0
+after Enable() = 4
+order = 1302
+-- a sample of 200 bytes that repeats, period 500
+a request for each round (34..38 a second) = TRUE
+-- stop, period 1, the interrupt starts the next sample
+comes without waiting for a frame = TRUE
+the DMA is on = TRUE
+-- the DMA starts with the next raster line
+the request (0..3 lines) = TRUE
+the next with the last of 100 words (432..442 lines) = TRUE

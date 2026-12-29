@@ -755,9 +755,9 @@ int op_illg(int level)
                 bool system_idle = ready_head == sb + EXECBASE_TASKREADY + 4;
                 bool sleeps = !vclock_deterministic();
                 vclock_idle(system_idle, sleeps ? cia_sleep_us(1000) : 0);
+                sound_poll();
                 if (sleeps)
                     cia_slept();    /* a slice lasts long while idle */
-                sound_poll();
             }
 
             /* An idle system runs few cycles: back to the main loop, or what

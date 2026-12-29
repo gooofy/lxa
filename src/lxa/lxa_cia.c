@@ -98,22 +98,25 @@ static void cut_slice(void)
     vclock_end_timeslice();
 }
 
-/* sets the CPU's interrupt line; is it a CIA's? */
+/* sets the CPU's interrupt line; is it a CIA's or an audio channel's? */
 static unsigned irq_line(void)
 {
     unsigned level = s_vblank ? 3 : 0;
-    uint16_t cia;
+    uint16_t wants;
 
     for (int i = 0; i < 2; i++)
         if (s_cia[i].request & s_cia[i].mask)
             g_intreq |= s_intreq_bit[i];
-    cia = (g_intena & INTENA_MASTER) ? g_intena & g_intreq & (INTREQ_PORTS | INTREQ_EXTER) : 0;
-    if (cia & INTREQ_EXTER)
+    wants = (g_intena & INTENA_MASTER)
+          ? g_intena & g_intreq & (INTREQ_PORTS | INTREQ_AUDIO | INTREQ_EXTER) : 0;
+    if (wants & INTREQ_EXTER)
         level = 6;
-    else if (cia && !level)
+    else if (wants & INTREQ_AUDIO)
+        level = 4;
+    else if (wants && !level)
         level = 2;
     m68k_set_irq(level);
-    return cia ? level : 0;
+    return wants ? level : 0;
 }
 
 void irq_update(void)
@@ -190,10 +193,19 @@ static uint64_t cia_next(const cia_t *c)
     return next;
 }
 
-/* the same as a cycle count of the virtual clock */
+/* the audio channels whose next request interrupts */
+static uint16_t audio_wanted(void)
+{
+    return g_intena & (uint16_t)~g_intreq & INTREQ_AUDIO;
+}
+
+/* the next interrupt as a cycle count of the virtual clock */
 static uint64_t next_cycle(void)
 {
-    uint64_t next = UINT64_MAX, hz = vclock_cpu_hz();
+    uint64_t next = UINT64_MAX, hz = vclock_cpu_hz(), sound = UINT64_MAX;
+
+    if (audio_wanted())
+        sound = sound_request_cycle(audio_wanted());
 
     for (int i = 0; i < 2; i++) {
         uint64_t t = cia_next(&s_cia[i]);
@@ -201,8 +213,9 @@ static uint64_t next_cycle(void)
             next = t;
     }
     if (next == UINT64_MAX)
-        return next;
-    return next / ECLOCK_HZ * hz + (next % ECLOCK_HZ * hz + ECLOCK_HZ - 1) / ECLOCK_HZ;
+        return sound;
+    next = next / ECLOCK_HZ * hz + (next % ECLOCK_HZ * hz + ECLOCK_HZ - 1) / ECLOCK_HZ;
+    return next < sound ? next : sound;
 }
 
 /* the running slice was planned without the interrupt that comes next now */
@@ -210,6 +223,12 @@ static void slice_end_early(void)
 {
     if (vclock_deterministic() && next_cycle() < vclock_slice_end())
         cut_slice();
+}
+
+void irq_audio_changed(void)
+{
+    irq_update();
+    slice_end_early();
 }
 
 void cia_reset(void)
@@ -223,8 +242,8 @@ void cia_reset(void)
     s_vblank = false;
     s_slice_cut = false;
     /* until the ROM has set up its handlers (liblxa may start again) */
-    g_intena &= (uint16_t)~(INTREQ_PORTS | INTREQ_EXTER);
-    g_intreq &= (uint16_t)~(INTREQ_PORTS | INTREQ_EXTER);
+    g_intena &= (uint16_t)~(INTREQ_PORTS | INTREQ_AUDIO | INTREQ_EXTER);
+    g_intreq &= (uint16_t)~(INTREQ_PORTS | INTREQ_AUDIO | INTREQ_EXTER);
 }
 
 void cia_poll(void)
@@ -246,6 +265,11 @@ uint32_t cia_sleep_us(uint32_t max)
         if (next == UINT64_MAX)
             continue;
         us = (next - s_cia[i].now) * 1000000u / ECLOCK_HZ + 1;
+        if (us < max)
+            max = (uint32_t)us;
+    }
+    if (audio_wanted()) {
+        us = sound_request_us(audio_wanted());
         if (us < max)
             max = (uint32_t)us;
     }

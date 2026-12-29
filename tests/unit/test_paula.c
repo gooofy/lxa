@@ -72,6 +72,12 @@ static void run(uint64_t clocks)
     paula_run(&p, now);
 }
 
+/* DMA that has been switched on starts there */
+static void run_to_next_line(void)
+{
+    run(227 - now % 227);
+}
+
 static void run_seconds(double s)
 {
     run((uint64_t)(s * PAULA_HZ));
@@ -191,6 +197,7 @@ static void test_registers_are_taken_when_the_last_word_begins(void)
         chip[0x3000 + i] = i < 32 ? 50 : 20;
     registers(0, 0x3000, 16, 200, 64);
     paula_dma(&p, 0, true);
+    run_to_next_line();
     TEST_ASSERT_EQUAL_HEX16(0x80, intreq);
     intreq = 0;
     run(30 * 200 - 1);
@@ -213,6 +220,7 @@ static void test_a_new_period_counts_from_the_next_sample(void)
     chip[0x3001] = 1;
     chip[0x3002] = 2;
     paula_dma(&p, 0, true);
+    run_to_next_line();
     run(100);
     paula_write(&p, 0x6, 200);
     run(299);
@@ -229,6 +237,7 @@ static void test_dma_off_holds_the_last_sample(void)
     chip[0x3001] = 30;
     registers(0, 0x3000, 1, 500, 64);
     paula_dma(&p, 0, true);
+    run_to_next_line();
     run(100);
     paula_dma(&p, 0, false);                /* the request still waits */
     run(900);
@@ -242,6 +251,7 @@ static void test_one_more_request_after_dma_off(void)
 {
     registers(0, 0x3000, 100, 500, 64);
     paula_dma(&p, 0, true);
+    run_to_next_line();
     run(100);
     paula_dma(&p, 0, false);
     intreq = 0;
@@ -254,6 +264,66 @@ static void test_one_more_request_after_dma_off(void)
     TEST_ASSERT_FALSE(paula_busy(&p));
 }
 
+static void test_dma_starts_with_the_next_line(void)
+{
+    registers(0, SQUARE, 16, 1, 64);
+    run(300);
+    paula_dma(&p, 0, true);
+    paula_write(&p, 0x6, 400);  /* in time for the first word */
+    run(153);
+    TEST_ASSERT_EQUAL_HEX16(0, intreq);
+    TEST_ASSERT_EQUAL_INT(0, p.ch[0].sample);
+    TEST_ASSERT_TRUE(paula_busy(&p));
+    run(1);
+    TEST_ASSERT_EQUAL_HEX16(0x80, intreq);
+    TEST_ASSERT_EQUAL_INT(100, p.ch[0].sample);
+    TEST_ASSERT_TRUE(p.ch[0].next == now + 400);
+
+    /* off again before it has started: nothing happens */
+    paula_dma(&p, 1, true);
+    paula_dma(&p, 1, false);
+    run_to_next_line();
+    TEST_ASSERT_EQUAL_HEX16(0x80, intreq);
+}
+
+/* the request comes exactly when it was foretold */
+static void check_next_request(void)
+{
+    uint64_t next;
+
+    intreq = 0;
+    next = paula_next_request(&p, 0);
+    TEST_ASSERT_TRUE(next > now && next != UINT64_MAX);
+    run(next - now - 1);
+    TEST_ASSERT_EQUAL_HEX16(0, intreq);
+    run(1);
+    TEST_ASSERT_EQUAL_HEX16(0x80, intreq);
+}
+
+static void test_next_request_is_foretold(void)
+{
+    TEST_ASSERT_TRUE(paula_next_request(&p, 0) == UINT64_MAX);
+    paula_write(&p, 0x2, SQUARE);
+    paula_write(&p, 0x4, 5);
+    paula_write(&p, 0x6, 300);
+    paula_dma(&p, 0, true);
+    check_next_request();
+    check_next_request();
+    run(100);                   /* in the first byte of a word */
+    check_next_request();
+    run(400);                   /* in the second */
+    check_next_request();
+    paula_write(&p, 0x6, 1);    /* the shortest period of DMA */
+    check_next_request();
+    check_next_request();
+    paula_write(&p, 0x6, 300);
+    paula_dma(&p, 0, false);
+    check_next_request();
+    check_next_request();
+    run(700);                   /* nobody answered: the channel ends */
+    TEST_ASSERT_TRUE(paula_next_request(&p, 0) == UINT64_MAX);
+}
+
 static void test_restart(void)
 {
     for (int i = 0; i < 32; i++)
@@ -261,6 +331,7 @@ static void test_restart(void)
 
     registers(0, 0x3000, 16, 400, 64);
     paula_dma(&p, 0, true);
+    run_to_next_line();
     run(6 * 400 + 100);
     TEST_ASSERT_EQUAL_INT(6, p.ch[0].sample);
 
@@ -275,6 +346,7 @@ static void test_restart(void)
     TEST_ASSERT_FALSE(paula_busy(&p));
     paula_write(&p, 0x6, 400);
     paula_dma(&p, 0, true);
+    run_to_next_line();
     TEST_ASSERT_EQUAL_INT(0, p.ch[0].sample);
 
     /* off and on within a word: from the beginning as well */
@@ -282,6 +354,7 @@ static void test_restart(void)
     TEST_ASSERT_EQUAL_INT(5, p.ch[0].sample);
     paula_dma(&p, 0, false);
     paula_dma(&p, 0, true);
+    run_to_next_line();
     TEST_ASSERT_EQUAL_INT(0, p.ch[0].sample);
     run(400);
     TEST_ASSERT_EQUAL_INT(1, p.ch[0].sample);
@@ -291,6 +364,7 @@ static void test_shortest_dma_period(void)
 {
     registers(0, 0x3000, 1000, 2, 0);
     paula_dma(&p, 0, true);
+    run_to_next_line();
     intreq = 0;
     run(227 * 999 - 1);
     TEST_ASSERT_EQUAL_HEX16(0, intreq);
@@ -324,6 +398,7 @@ static void test_attached(void)
     registers(0, 0x3000, 4, 1000, 64);
     paula_dma(&p, 1, true);
     paula_dma(&p, 0, true);
+    run_to_next_line();
     TEST_ASSERT_EQUAL_INT(32, p.ch[1].vol);
     TEST_ASSERT_EQUAL_INT(400, p.ch[1].per);
     run(1000);
@@ -343,6 +418,7 @@ static void test_addresses_stay_in_chip_memory(void)
     chip[0] = 7;
     registers(0, 0xfffffffe, 0, 200, 64);
     paula_dma(&p, 0, true);
+    run_to_next_line();
     TEST_ASSERT_EQUAL_INT(5, p.ch[0].sample);
     run(400);
     TEST_ASSERT_EQUAL_INT(7, p.ch[0].sample);
@@ -654,6 +730,8 @@ int main(void)
     RUN_TEST(test_a_new_period_counts_from_the_next_sample);
     RUN_TEST(test_dma_off_holds_the_last_sample);
     RUN_TEST(test_one_more_request_after_dma_off);
+    RUN_TEST(test_dma_starts_with_the_next_line);
+    RUN_TEST(test_next_request_is_foretold);
     RUN_TEST(test_restart);
     RUN_TEST(test_shortest_dma_period);
     RUN_TEST(test_manual_mode);

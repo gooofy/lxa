@@ -700,7 +700,10 @@ void _handle_custom_write (uint16_t reg, uint16_t value)
                     g_pending_irq |= 1 << 3;
                 }
             }
-            irq_update();
+            if (value & INTREQ_AUDIO)
+                irq_audio_changed();
+            else
+                irq_update();
 
             DPRINTF (LOG_DEBUG, "lxa: _handle_custom_write -> INTENA=0x%04x\n", g_intena);
 
@@ -723,6 +726,7 @@ void _handle_custom_write (uint16_t reg, uint16_t value)
             }
             DPRINTF (LOG_DEBUG, "lxa: _handle_custom_write -> DMACON=0x%04x\n", g_dmacon);
             sound_dmacon(old_dmacon, g_dmacon);
+            irq_audio_changed();
             break;
         }
         /* Phase 31: Additional custom chip registers (Denise, Agnus, Paula) - log and ignore */
@@ -740,7 +744,10 @@ void _handle_custom_write (uint16_t reg, uint16_t value)
                 g_intreq &= ~(value & 0x7fff);
             }
             copper_intreq_written(value);
-            irq_update();
+            if (value & INTREQ_AUDIO)
+                irq_audio_changed();
+            else
+                irq_update();
             DPRINTF (LOG_DEBUG, "lxa: _handle_custom_write -> INTREQ=0x%04x\n", g_intreq);
             break;
         }
@@ -773,6 +780,7 @@ void _handle_custom_write (uint16_t reg, uint16_t value)
         case 0x0c0: case 0x0c2: case 0x0c4: case 0x0c6: case 0x0c8: case 0x0ca:
         case 0x0d0: case 0x0d2: case 0x0d4: case 0x0d6: case 0x0d8: case 0x0da:
             sound_audio_register(reg, value);
+            irq_audio_changed();
             break;
         case CUSTOM_REG_ADKCON:
             if (value & 0x8000)
