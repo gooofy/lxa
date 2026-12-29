@@ -5835,9 +5835,19 @@ LONG _dos_NameFromLock ( register struct DosLibrary * __dos_a6 __asm("a6"),
 
     DPRINTF (LOG_DEBUG, "_dos: NameFromLock() called, lock=0x%08lx, buffer=0x%08lx, len=%ld\n", lock, buffer, len);
 
-    if (!lock || !buffer || len <= 0) {
-        SetIoErr(ERROR_OBJECT_NOT_FOUND);
+    /* no room, not even for the end: programs begin so and let their buffer
+     * grow as long as this is the error (AmigaOS 3.1, probe dos/namelen) */
+    if (!buffer || len <= 0) {
+        SetIoErr(ERROR_LINE_TOO_LONG);
         return DOSFALSE;
+    }
+    if (!lock) {
+        if (len < 5) {
+            SetIoErr(ERROR_LINE_TOO_LONG);
+            return DOSFALSE;
+        }
+        strcpy((char *)buffer, "SYS:");
+        return DOSTRUE;
     }
 
     LONG result = emucall3(EMU_CALL_DOS_NAMEFROMLOCK, (ULONG)lock, (ULONG)buffer, (ULONG)len);
@@ -5862,8 +5872,12 @@ LONG _dos_NameFromFH ( register struct DosLibrary * __dos_a6 __asm("a6"),
 
     DPRINTF (LOG_DEBUG, "_dos: NameFromFH() called, fh=0x%08lx, buffer=0x%08lx, len=%ld\n", fh, buffer, len);
 
-    if (!fh || !buffer || len <= 0) {
+    if (!fh) {
         SetIoErr(ERROR_REQUIRED_ARG_MISSING);
+        return DOSFALSE;
+    }
+    if (!buffer || len <= 0) {
+        SetIoErr(ERROR_LINE_TOO_LONG);
         return DOSFALSE;
     }
 
@@ -5873,7 +5887,7 @@ LONG _dos_NameFromFH ( register struct DosLibrary * __dos_a6 __asm("a6"),
     DPRINTF (LOG_DEBUG, "_dos: NameFromFH() result: %ld\n", result);
 
     if (!result) {
-        SetIoErr(ERROR_OBJECT_NOT_FOUND);
+        SetIoErr(emucall1(EMU_CALL_DOS_LASTERROR, 0));
         return DOSFALSE;
     }
 

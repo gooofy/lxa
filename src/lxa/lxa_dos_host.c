@@ -4131,6 +4131,7 @@ int _dos_namefromfh(uint32_t fh68k, uint32_t buf68k, uint32_t len)
         const char *console = "CONSOLE:";
         int clen = strlen(console);
         if ((uint32_t)clen >= len) {
+            g_dos_last_error = ERROR_LINE_TOO_LONG;
             return 0;
         }
         for (int i = 0; i <= clen; i++) {
@@ -4139,6 +4140,7 @@ int _dos_namefromfh(uint32_t fh68k, uint32_t buf68k, uint32_t len)
         return 1;
     }
     
+    g_dos_last_error = ERROR_OBJECT_NOT_FOUND;
     /* Get the Linux path from the fd */
     char linux_path[PATH_MAX];
     if (!_get_path_from_fd(fd, linux_path, sizeof(linux_path))) {
@@ -4154,7 +4156,8 @@ int _dos_namefromfh(uint32_t fh68k, uint32_t buf68k, uint32_t len)
     /* Write to m68k buffer */
     size_t path_len = strlen(amiga_path);
     if (path_len >= len) {
-        return 0;  /* Buffer too small */
+        g_dos_last_error = ERROR_LINE_TOO_LONG;
+        return 0;
     }
     
     for (size_t i = 0; i <= path_len; i++) {
