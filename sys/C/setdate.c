@@ -126,11 +126,7 @@ int main(void)
                 strncpy(tbuf, time, sizeof(tbuf) - 1);
                 tbuf[sizeof(tbuf) - 1] = '\0';
                 dt.dat_StrTime = (STRPTR)tbuf;
-            } else if (date) {
-                /* a date alone means midnight */
-                dt.dat_Stamp.ds_Minute = 0;
-                dt.dat_Stamp.ds_Tick = 0;
-            }
+            }       /* a date alone: the time is now (probe dos/setdatetime) */
             if ((!date && !time) || !StrToDate(&dt)) {
                 PutStr((STRPTR)"SetDate failed: Invalid DATE or TIME string!\n");
                 FreeArgs(rda);
