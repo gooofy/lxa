@@ -117,6 +117,22 @@ int main(void)
     said("added");
     to("one pixel on", 12, 75);
 
+    P_SECTION("gone and back before Intuition looks");
+    to("inside A", 260, 60);
+    to("gadget that answers", 12, 75);
+    RemoveGList(w, hit, 1);
+    AddGList(w, hit, -1, 1, NULL);
+    to("one pixel on", 13, 75);
+    RemoveGList(w, hit, 1);
+    AddGList(w, hit, -1, 1, NULL);
+    HelpControl(w, HC_GADGETHELP);
+    said("HelpControl()");
+    RemoveGList(w, hit, 1);
+    hit = make(31, 10, TRUE);
+    AddGList(w, hit, -1, 1, NULL);
+    to("another object", 12, 75);
+    to("gadget that answers", 12, 75);
+
     P_SECTION("one over the other");
     RemoveGList(w, none, 1);
     none->LeftEdge = 5;

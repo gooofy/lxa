@@ -21,6 +21,13 @@ gadget removed:
 one pixel on: A:A/0xffff
 added:
 one pixel on: A:11/0xffff asked once at 2/5
+-- gone and back before Intuition looks
+inside A: A:A/0xffff
+gadget that answers: A:11/0xffff asked once at 2/5
+one pixel on: asked once at 3/5
+HelpControl():
+another object: A:31/0xffff asked once at 2/5
+gadget that answers:
 -- one over the other
 both, the first says no: asked more than once at 4/5
 only that one: A:A/0xffff asked once at 1/5

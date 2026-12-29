@@ -2001,6 +2001,11 @@ static struct Window *_pointer_window(struct IntuitionBase *IntuitionBase)
 static WORD g_told_x, g_told_y;
 static BOOL g_told;
 
+/* what IDCMP_GADGETHELP told last, NULL since another window is active.  Only
+ * compared, on 3.1 also with what came to the same address (probe
+ * intuition/helpgroup) */
+static APTR g_help_object;
+
 static BOOL _pointer_untold(WORD mouseX, WORD mouseY)
 {
     return !g_told || mouseX != g_told_x || mouseY != g_told_y;
@@ -5186,7 +5191,10 @@ static struct Window *_active_window_change(struct IntuitionBase *IntuitionBase,
     }
     /* ActiveScreen is the screen of the active window (intuition/intuitionbase.h) */
     if (IntuitionBase->ActiveWindow != window)
+    {
         g_told = FALSE;
+        g_help_object = NULL;
+    }
     IntuitionBase->ActiveWindow = window;
     if (window)
     {
@@ -10835,13 +10843,34 @@ static void _cg_timer(struct InputEvent *ie)
  */
 static WORD g_help_x, g_help_y; /* where the pointer was when it looked last */
 static BOOL g_help_look;        /* HelpControl(): look anyway */
-static APTR g_help_object;      /* what was told last; only compared */
 
 static ULONG _help_group(const struct Window *window)
 {
-    struct LXAWindowState *state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
+    struct LXAWindowState *state;
+    ULONG group;
 
-    return state ? state->help_group : 0;
+    Forbid();       /* another task may close the window */
+    state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
+    group = state ? state->help_group : 0;
+    Permit();
+    return group;
+}
+
+static BOOL _help_group_on(ULONG group)
+{
+    struct Node *node;
+    BOOL on = FALSE;
+
+    Forbid();
+    for (node = ((struct LXAIntuitionBase *)IntuitionBase)->WindowStateList.lh_Head; node->ln_Succ && !on;
+         node = node->ln_Succ)
+    {
+        struct LXAWindowState *state = (struct LXAWindowState *)node;
+
+        on = state->help_group == group && (state->window->MoreFlags & LXA_WMF_GADGETHELP);
+    }
+    Permit();
+    return on;
 }
 
 static struct Gadget *_help_gadget(struct Window *window, WORD relX, WORD relY, UWORD *code)
@@ -10913,7 +10942,6 @@ static VOID _help_tick(struct InputEvent *event)
     if (window && window != active && (!group || _help_group(window) != group))
         window = NULL;
     to = window ? window : active;
-    /* (a window that joined the group after HelpControl() has it off) */
     if ((active->MoreFlags & LXA_WMF_GADGETHELP) && (to->MoreFlags & LXA_WMF_GADGETHELP))
     {
         if (to != active)
@@ -10930,7 +10958,8 @@ static VOID _help_tick(struct InputEvent *event)
             if (!object)
                 object = window;
         }
-        if (object != g_help_object)
+        /* a window without gadgets is told nothing (probe intuition/helpjoin) */
+        if (to->FirstGadget && object != g_help_object)
         {
             g_help_object = object;
             _post_idcmp_message(to, IDCMP_GADGETHELP, code, event->ie_Qualifier, object, x, y);
@@ -17861,6 +17890,9 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
         if (state)
         {
             state->rpt_queue = rpt_queue;
+            /* help is on in it if it is in its group (probe intuition/helpjoin) */
+            if (help_group && _help_group_on(help_group))
+                win->MoreFlags |= LXA_WMF_GADGETHELP;
             state->help_group = help_group;
         }
     }
@@ -19434,9 +19466,15 @@ VOID _intuition_HelpControl ( register struct IntuitionBase * IntuitionBase __as
     if (!win)
         return;
 
-    /* for the windows that are in its group now */
-    group = _help_group(win);
     Forbid();
+    /* it is so already: Intuition does not look again either (probe
+     * intuition/helpgroup) */
+    if (!(flags & HC_GADGETHELP) == !(win->MoreFlags & LXA_WMF_GADGETHELP))
+    {
+        Permit();
+        return;
+    }
+    group = _help_group(win);
     for (node = ((struct LXAIntuitionBase *)IntuitionBase)->WindowStateList.lh_Head; node->ln_Succ;
          node = node->ln_Succ)
     {

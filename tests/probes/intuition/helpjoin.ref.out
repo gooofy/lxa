@@ -1,0 +1,78 @@
+inside A: A+ A- A+ A:A/0xffff B+ B- C+ C-
+inside B: B:B/0xffff
+-- in no group
+with = "no gadgets"
+in it: A:0/0xffff
+in A: A:A/0xffff
+it is active: A- B+
+in it:
+in it, further:
+in A:
+A is active: A+
+in it:
+in A: A:A/0xffff
+-- joined
+with = "no gadgets"
+in it:
+in A:
+it is active: A- B+
+in it:
+in it, further:
+in A: A:A/0xffff
+A is active: A+
+in it:
+in A: A:A/0xffff
+-- in no group
+with = "a close gadget"
+in it: A:0/0xffff
+in A: A:A/0xffff
+it is active: A- B+
+in it: B:B/0xffff
+in it, further:
+in A: B:0/0xffff
+A is active: A+
+in it:
+in A: A:A/0xffff
+-- joined
+with = "a close gadget"
+in it: B:B/0xffff
+in A: A:A/0xffff
+it is active: A- B+
+in it: B:B/0xffff
+in it, further:
+in A: A:A/0xffff
+A is active: A+
+in it: B:B/0xffff
+in A: A:A/0xffff
+-- in no group
+with = "a drag bar"
+in it: A:0/0xffff
+in A: A:A/0xffff
+it is active: A- B+
+in it: B:B/0xffff
+in it, further:
+in A: B:0/0xffff
+A is active: A+
+in it:
+in A: A:A/0xffff
+-- joined
+with = "a drag bar"
+in it: B:B/0xffff
+in A: A:A/0xffff
+it is active: A- B+
+in it: B:B/0xffff
+in it, further:
+in A: A:A/0xffff
+A is active: A+
+in it: B:B/0xffff
+in A: A:A/0xffff
+-- joined, a close gadget, no HelpControl()
+in it: B:B/0xffff
+in A: A:A/0xffff
+it is active: A- B+
+in it: B:B/0xffff
+in it, further:
+in A: A:A/0xffff
+A is active: A+
+in it: B:B/0xffff
+in A: A:A/0xffff
