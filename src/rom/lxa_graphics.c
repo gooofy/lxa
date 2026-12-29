@@ -5458,8 +5458,10 @@ static VOID _graphics_InitArea ( register struct GfxBase * GfxBase __asm("a6"),
     areaInfo->VctrPtr = (WORD *)vectorBuffer;
 
     /* FlagTbl and FlagPtr point to the flags portion (after coordinate data) */
-    /* Each vertex uses 2 WORDs (4 bytes), flags follow the coord data */
-    areaInfo->FlagTbl = (BYTE *)vectorBuffer + (maxVectors * 4);
+    /* Each vertex uses 2 WORDs (4 bytes), flags follow the coord data.  The
+     * distance is a signed word: from 8192 vectors on the flags lie before the
+     * vectors, and programs have their memory there (probe graphics/areainfo) */
+    areaInfo->FlagTbl = (BYTE *)vectorBuffer + (LONG)(WORD)(maxVectors * 4);
     areaInfo->FlagPtr = areaInfo->FlagTbl;
 
     areaInfo->Count = 0;
