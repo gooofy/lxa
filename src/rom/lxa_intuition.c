@@ -11963,6 +11963,11 @@ struct Screen * _intuition_OpenScreen ( register struct IntuitionBase * Intuitio
     }
     if (!(screen->ViewPort.Modes & VP_HIDE))
         _intuition_rtg_show_front(IntuitionBase, screen);
+    else if (lxa_rtg_is(&IntuitionBase->FirstScreen->BitMap))
+    {
+        screen->ViewPort.DHeight = 0;       /* a native one, too (probe rtg/nativescreen) */
+        screen->Flags |= LXA_SCREEN_RTG_HIDDEN;
+    }
     /* ... and its ViewPort into Intuition's View (ViewAddress()): newest
      * screen first, the order does not follow depth arrangement (AmigaOS
      * 3.1, probe intuition/viewaddress; Fish EOMS reads ViewPort->ColorMap) */
@@ -13530,16 +13535,18 @@ LONG _intuition_Request ( register struct IntuitionBase * IntuitionBase __asm("a
 }
 
 /* An RTG board shows only its front screen: Picasso96 hides every other
- * RTG screen (ViewPort VP_HIDE and the private Screen.Flags bit 0x2000);
- * a screen opened behind gets its DHeight when it first comes to the
- * front (AmigaOS 3.1 `rtg` reference, probe rtg/screenorder) */
+ * RTG screen (ViewPort VP_HIDE and the private Screen.Flags bit 0x2000),
+ * and native screens too while an RTG screen is in front; a screen opened
+ * behind gets its DHeight when it first comes to the front (AmigaOS 3.1
+ * `rtg` reference, probes rtg/screenorder, rtg/nativescreen) */
 static void _intuition_rtg_show_front(struct IntuitionBase *IntuitionBase, struct Screen *front)
 {
     struct Screen *s;
+    BOOL board = front && lxa_rtg_is(&front->BitMap);
 
     for (s = IntuitionBase->FirstScreen; s; s = s->NextScreen)
     {
-        if (!lxa_rtg_is(&s->BitMap))
+        if (!board && !lxa_rtg_is(&s->BitMap) && !(s->Flags & LXA_SCREEN_RTG_HIDDEN))
             continue;
         if (s == front)
         {

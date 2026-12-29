@@ -1,0 +1,18 @@
+the Workbench: w shown
+-- the native screen first
+native opened: n shown, w hidden VP_HIDE
+card opened: c shown, n hidden VP_HIDE, w hidden VP_HIDE
+native to front: n shown, c hidden VP_HIDE, w hidden VP_HIDE
+native to back: c shown, w hidden VP_HIDE, n hidden VP_HIDE
+card to front: c shown, w hidden VP_HIDE, n hidden VP_HIDE
+card to back: w shown, n hidden VP_HIDE, c hidden VP_HIDE
+native to front: n shown, w hidden VP_HIDE, c hidden VP_HIDE
+native closed: w shown, c hidden VP_HIDE
+-- the native screen behind
+native opened behind: w shown, c hidden VP_HIDE, n hidden VP_HIDE DHeight 0
+card to front: c shown, w hidden VP_HIDE, n hidden VP_HIDE DHeight 0
+card closed: w shown, n hidden VP_HIDE DHeight 0
+native to front: n shown, w hidden VP_HIDE
+card opened behind: n shown, w hidden VP_HIDE, c hidden VP_HIDE DHeight 0
+native closed: w shown, c hidden VP_HIDE DHeight 0
+card closed: w shown
