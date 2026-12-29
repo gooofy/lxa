@@ -3779,10 +3779,11 @@ static ULONG strgclass_dispatch(
             struct opSet *ops = (struct opSet *)msg;
             ULONG r = DSUPER(cl, obj, msg);
             data = (struct StrGData *)INST_DATA(cl, obj);
-            if (_strg_set(gadget, data, ops->ops_AttrList))
+            /* nothing to refresh without a window (probe intuition/setnowindow) */
+            if (_strg_set(gadget, data, ops->ops_AttrList) && ops->ops_GInfo)
             {
                 r = 1;
-                if (msg->MethodID == OM_UPDATE && ops->ops_GInfo)
+                if (msg->MethodID == OM_UPDATE)
                     _strg_render(ops->ops_GInfo, gadget);
             }
             return r;
@@ -8447,6 +8448,8 @@ static VOID _sniff_border_gadget(struct Window *window, struct Requester *req, s
 
     if (!window || req || !gad || (gad->GadgetType & GTYP_SYSGADGET))
         return;
+    /* found out anew each time (probe intuition/sniffneg) */
+    gad->Activation &= ~GACT_BORDERSNIFF;
     /* so is a drag, size, depth, zoom or close gadget of the program's own,
      * wherever it is (probe intuition/arrowgad) */
     if ((gad->Activation & (GACT_RIGHTBORDER | GACT_LEFTBORDER | GACT_TOPBORDER | GACT_BOTTOMBORDER)) ||
@@ -18741,7 +18744,7 @@ ULONG _intuition_SetGadgetAttrsA ( register struct IntuitionBase * IntuitionBase
     struct opSet ops;
     ops.MethodID = OM_SET;
     ops.ops_AttrList = (struct TagItem *)tagList;
-    ops.ops_GInfo = &gi;
+    ops.ops_GInfo = window ? &gi : NULL;        /* probe intuition/setnowindow */
     
     struct IClass *cl = OCLASS((Object *)gadget);
     if (!cl)
@@ -19337,18 +19340,19 @@ ULONG _intuition_DoGadgetMethodA ( register struct IntuitionBase * IntuitionBase
 
         /* The GadgetInfo goes into the message: ops_GInfo for OM_NEW/OM_SET/
          * OM_NOTIFY/OM_UPDATE, the first parameter (gpX_GInfo) for every
-         * other method.  (So an OM_GET message loses its opg_AttrID, as on
-         * AmigaOS 3.1, where DoGadgetMethodA(OM_GET) fails.) */
+         * other method; without a window there is none (probe
+         * intuition/setnowindow).  (So an OM_GET message loses its opg_AttrID,
+         * as on AmigaOS 3.1, where DoGadgetMethodA(OM_GET) fails.) */
         switch (message->MethodID)
         {
             case OM_NEW:
             case OM_SET:
             case OM_NOTIFY:
             case OM_UPDATE:
-                ((struct opSet *)message)->ops_GInfo = &gi;
+                ((struct opSet *)message)->ops_GInfo = win ? &gi : NULL;
                 break;
             default:
-                ((struct gpRender *)message)->gpr_GInfo = &gi;
+                ((struct gpRender *)message)->gpr_GInfo = win ? &gi : NULL;
                 break;
         }
 

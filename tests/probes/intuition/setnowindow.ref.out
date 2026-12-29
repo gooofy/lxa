@@ -1,0 +1,92 @@
+-- own class
+  method 0x0103 without a GadgetInfo
+  nothing  returns=0
+  method 0x0103 without a GadgetInfo
+  GA_ID  returns=0
+  method 0x0103 without a GadgetInfo
+  GA_Width  returns=0
+  method 0x0103 without a GadgetInfo
+  GA_Selected  returns=0
+  method 0x0103 without a GadgetInfo
+  GA_Disabled  returns=0
+  method 0x0103 without a GadgetInfo
+  GA_Disabled again  returns=0
+  method 0x0103 without a GadgetInfo
+  GA_Disabled off  returns=0
+  method 0x0103 without a GadgetInfo
+  PGA_Top  returns=0
+  method 0x0103 without a GadgetInfo
+  STRINGA_LongVal  returns=0
+  method 0x0103 without a GadgetInfo
+  OM_SET  returns=0
+  method 0x0108 without a GadgetInfo
+  OM_UPDATE  returns=0
+   id=6  width=70  flags=0x8080
+-- own method
+  method 0x7777 without a GadgetInfo
+  DoGadgetMethod  returns=7
+-- gadgetclass
+  nothing  returns=0
+  GA_ID  returns=0
+  GA_Width  returns=0
+  GA_Selected  returns=0
+  GA_Disabled  returns=0
+  GA_Disabled again  returns=0
+  GA_Disabled off  returns=0
+  PGA_Top  returns=0
+  STRINGA_LongVal  returns=0
+  OM_SET  returns=0
+  OM_UPDATE  returns=0
+   id=6  width=70  flags=0x8080
+-- buttongclass
+  nothing  returns=0
+  GA_ID  returns=0
+  GA_Width  returns=0
+  GA_Selected  returns=0
+  GA_Disabled  returns=0
+  GA_Disabled again  returns=0
+  GA_Disabled off  returns=0
+  PGA_Top  returns=0
+  STRINGA_LongVal  returns=0
+  OM_SET  returns=0
+  OM_UPDATE  returns=0
+   id=6  width=70  flags=0x8080
+-- propgclass
+  nothing  returns=0
+  GA_ID  returns=0
+  GA_Width  returns=0
+  GA_Selected  returns=0
+  GA_Disabled  returns=0
+  GA_Disabled again  returns=0
+  GA_Disabled off  returns=0
+  PGA_Top  returns=0
+  STRINGA_LongVal  returns=0
+  OM_SET  returns=0
+  OM_UPDATE  returns=0
+   id=6  width=70  flags=0x8084
+-- strgclass
+  nothing  returns=0
+  GA_ID  returns=0
+  GA_Width  returns=0
+  GA_Selected  returns=0
+  GA_Disabled  returns=0
+  GA_Disabled again  returns=0
+  GA_Disabled off  returns=0
+  PGA_Top  returns=0
+  STRINGA_LongVal  returns=0
+  OM_SET  returns=0
+  OM_UPDATE  returns=0
+   id=6  width=70  flags=0x8080
+-- groupgclass
+  nothing  returns=0
+  GA_ID  returns=0
+  GA_Width  returns=0
+  GA_Selected  returns=0
+  GA_Disabled  returns=0
+  GA_Disabled again  returns=0
+  GA_Disabled off  returns=0
+  PGA_Top  returns=0
+  STRINGA_LongVal  returns=0
+  OM_SET  returns=0
+  OM_UPDATE  returns=0
+   id=6  width=70  flags=0x8080

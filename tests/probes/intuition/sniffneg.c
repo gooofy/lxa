@@ -55,6 +55,25 @@ int main(void)
             probe_ch('\n');
         }
     }
+    /* a gadget that was a border gadget and comes into a window again */
+    probe_s("-- again\n");
+    for (e = 0; e < 4; e++) {
+        g.LeftEdge = 100;
+        g.TopEdge = e == 2 ? 1 : 60;
+        g.Width = g.Height = 20;
+        g.Activation = e == 1 ? GACT_BORDERSNIFF | GACT_RIGHTBORDER : GACT_BORDERSNIFF;
+        g.GadgetType = GTYP_BOOLGADGET;
+        AddGList(w, &g, ~0, 1, NULL);
+        probe_ch(g.Activation & GACT_BORDERSNIFF ? 'B' : '.');
+        RemoveGList(w, &g, 1);
+        probe_ch(g.Activation & GACT_BORDERSNIFF ? 'B' : '.');
+        if (e == 3) {
+            CloseWindow(w);
+            w = OpenWindowTags(NULL, WA_Width, 300, WA_Height, 150, WA_Gadgets, (ULONG)&g, TAG_END);
+            probe_ch(g.Activation & GACT_BORDERSNIFF ? 'B' : '.');
+        }
+        probe_ch('\n');
+    }
     CloseWindow(w);
     CloseLibrary(IntuitionBase);
     return 0;
