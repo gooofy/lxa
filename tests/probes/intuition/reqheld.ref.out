@@ -1,0 +1,73 @@
+window's boolean, Request(): waits selected 1 back selected 0 input 1
+window's boolean, EndRequest() of an older one: -
+window's boolean, Request() of the other: back selected 1 back selected 0 input 1
+window's boolean, EndRequest() of the other: back selected 1 back selected 0 input 1
+window's boolean, OpenWindow(): back selected 1 back selected 0 input 1
+window's boolean, CloseWindow() of a third: back selected 1 back selected 0 input 1
+window's boolean, OpenScreen(): back selected 1 back selected 0 input 1
+window's boolean, CloseScreen(): back selected 1 back selected 0 input 1
+window's boolean, ActivateWindow() of the other: back selected 1 back selected 0 input 1
+window's prop, Request(): waits selected 1 back selected 0 input 1
+window's prop, EndRequest() of an older one: -
+window's prop, Request() of the other: back selected 1 back selected 0 input 1
+window's prop, EndRequest() of the other: back selected 1 back selected 0 input 1
+window's prop, OpenWindow(): back selected 1 back selected 0 input 1
+window's prop, CloseWindow() of a third: back selected 1 back selected 0 input 1
+window's prop, OpenScreen(): back selected 1 back selected 0 input 1
+window's prop, CloseScreen(): back selected 1 back selected 0 input 1
+window's prop, ActivateWindow() of the other: back selected 1 back selected 0 input 1
+window's string, Request(): waits selected 1 back selected 0 input 1
+window's string, EndRequest() of an older one: -
+window's string, Request() of the other: back selected 1 back selected 1 input 1
+window's string, EndRequest() of the other: back selected 1 back selected 1 input 1
+window's string, OpenWindow(): back selected 1 back selected 1 input 1
+window's string, CloseWindow() of a third: back selected 1 back selected 1 input 1
+window's string, OpenScreen(): back selected 1 back selected 1 input 1
+window's string, CloseScreen(): back selected 1 back selected 1 input 1
+window's string, ActivateWindow() of the other: back selected 1 back selected 0 input 1
+window's active string, Request(): back selected 0 back selected 0 input 1
+window's active string, EndRequest() of an older one: -
+window's active string, Request() of the other: back selected 1 back selected 1 input 1
+window's active string, EndRequest() of the other: back selected 1 back selected 1 input 1
+window's active string, OpenWindow(): back selected 1 back selected 1 input 1
+window's active string, CloseWindow() of a third: back selected 1 back selected 1 input 1
+window's active string, OpenScreen(): back selected 1 back selected 1 input 1
+window's active string, CloseScreen(): back selected 1 back selected 1 input 1
+window's active string, ActivateWindow() of the other: back selected 0 back selected 0 input 1
+requester's boolean, Request(): waits selected 1 back selected 0 input 1
+requester's boolean, EndRequest() of an older one: waits selected 1 back selected 0 input 1
+requester's boolean, Request() of the other: back selected 1 back selected 0 input 1
+requester's boolean, EndRequest() of the other: back selected 1 back selected 0 input 1
+requester's boolean, OpenWindow(): back selected 1 back selected 0 input 1
+requester's boolean, CloseWindow() of a third: back selected 1 back selected 0 input 1
+requester's boolean, OpenScreen(): back selected 1 back selected 0 input 1
+requester's boolean, CloseScreen(): back selected 1 back selected 0 input 1
+requester's boolean, ActivateWindow() of the other: back selected 1 back selected 0 input 1
+requester's prop, Request(): waits selected 1 back selected 0 input 1
+requester's prop, EndRequest() of an older one: waits selected 1 back selected 0 input 1
+requester's prop, Request() of the other: back selected 1 back selected 0 input 1
+requester's prop, EndRequest() of the other: back selected 1 back selected 0 input 1
+requester's prop, OpenWindow(): back selected 1 back selected 0 input 1
+requester's prop, CloseWindow() of a third: back selected 1 back selected 0 input 1
+requester's prop, OpenScreen(): back selected 1 back selected 0 input 1
+requester's prop, CloseScreen(): back selected 1 back selected 0 input 1
+requester's prop, ActivateWindow() of the other: back selected 1 back selected 0 input 1
+requester's string, Request(): waits selected 1 back selected 0 input 1
+requester's string, EndRequest() of an older one: waits selected 1 back selected 0 input 1
+requester's string, Request() of the other: back selected 1 back selected 1 input 1
+requester's string, EndRequest() of the other: back selected 1 back selected 1 input 1
+requester's string, OpenWindow(): back selected 1 back selected 1 input 1
+requester's string, CloseWindow() of a third: back selected 1 back selected 1 input 1
+requester's string, OpenScreen(): back selected 1 back selected 1 input 1
+requester's string, CloseScreen(): back selected 1 back selected 1 input 1
+requester's string, ActivateWindow() of the other: back selected 1 back selected 0 input 1
+requester's active string, Request(): back selected 0 back selected 0 input 1
+requester's active string, EndRequest() of an older one: back selected 0 back selected 0 input 1
+requester's active string, Request() of the other: back selected 1 back selected 1 input 1
+requester's active string, EndRequest() of the other: back selected 1 back selected 1 input 1
+requester's active string, OpenWindow(): back selected 1 back selected 1 input 1
+requester's active string, CloseWindow() of a third: back selected 1 back selected 1 input 1
+requester's active string, OpenScreen(): back selected 1 back selected 1 input 1
+requester's active string, CloseScreen(): back selected 1 back selected 1 input 1
+requester's active string, ActivateWindow() of the other: back selected 0 back selected 0 input 1
+end

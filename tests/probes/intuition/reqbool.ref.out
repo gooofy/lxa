@@ -1,0 +1,391 @@
+nothing
+  over it:
+  press:
+    selected 0 drawn as before requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  back:
+    selected 0 drawn as before requester 1 ReqCount 1
+  release:
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+nothing, released beside it
+  over it:
+  press:
+    selected 0 drawn as before requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  release:
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+RELVERIFY
+  over it:
+  press:
+    selected 1 drawn different requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  back:
+    selected 1 drawn different requester 1 ReqCount 1
+  release: GADGETUP(7 at 65,48)
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+RELVERIFY, released beside it
+  over it:
+  press:
+    selected 1 drawn different requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  release:
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+IMMEDIATE
+  over it:
+  press: GADGETDOWN(7 at 60,45)
+    selected 0 drawn as before requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  back:
+    selected 0 drawn as before requester 1 ReqCount 1
+  release:
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+IMMEDIATE, released beside it
+  over it:
+  press: GADGETDOWN(7 at 60,45)
+    selected 0 drawn as before requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  release:
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+RELVERIFY IMMEDIATE
+  over it:
+  press: GADGETDOWN(7 at 60,45)
+    selected 1 drawn different requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  back:
+    selected 1 drawn different requester 1 ReqCount 1
+  release: GADGETUP(7 at 65,48)
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+RELVERIFY IMMEDIATE, released beside it
+  over it:
+  press: GADGETDOWN(7 at 60,45)
+    selected 1 drawn different requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  release:
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+TOGGLESELECT
+  over it:
+  press:
+    selected 1 drawn different requester 1 ReqCount 1
+  beside:
+    selected 1 drawn different requester 1 ReqCount 1
+  back:
+    selected 1 drawn different requester 1 ReqCount 1
+  release:
+    selected 1 drawn different requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+TOGGLESELECT, released beside it
+  over it:
+  press:
+    selected 1 drawn different requester 1 ReqCount 1
+  beside:
+    selected 1 drawn different requester 1 ReqCount 1
+  release:
+    selected 1 drawn different requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+TOGGLESELECT RELVERIFY IMMEDIATE
+  over it:
+  press: GADGETDOWN(7 at 60,45)
+    selected 1 drawn different requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  back:
+    selected 1 drawn different requester 1 ReqCount 1
+  release: GADGETUP(7 at 65,48)
+    selected 1 drawn different requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+TOGGLESELECT RELVERIFY IMMEDIATE, released beside it
+  over it:
+  press: GADGETDOWN(7 at 60,45)
+    selected 1 drawn different requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  release:
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+RELVERIFY IMMEDIATE FOLLOWMOUSE
+  over it:
+  press: GADGETDOWN(7 at 60,45) MOUSEMOVE(ff window at 60,45)
+    selected 1 drawn different requester 1 ReqCount 1
+  beside: MOUSEMOVE(ff window at 130,45)
+    selected 0 drawn as before requester 1 ReqCount 1
+  back: MOUSEMOVE(ff window at 65,48)
+    selected 1 drawn different requester 1 ReqCount 1
+  release: GADGETUP(7 at 65,48)
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+RELVERIFY IMMEDIATE FOLLOWMOUSE, released beside it
+  over it:
+  press: GADGETDOWN(7 at 60,45) MOUSEMOVE(ff window at 60,45)
+    selected 1 drawn different requester 1 ReqCount 1
+  beside: MOUSEMOVE(ff window at 130,45)
+    selected 0 drawn as before requester 1 ReqCount 1
+  release:
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+RELVERIFY FOLLOWMOUSE
+  over it:
+  press: MOUSEMOVE(ff window at 60,45)
+    selected 1 drawn different requester 1 ReqCount 1
+  beside: MOUSEMOVE(ff window at 130,45)
+    selected 0 drawn as before requester 1 ReqCount 1
+  back: MOUSEMOVE(ff window at 65,48)
+    selected 1 drawn different requester 1 ReqCount 1
+  release: GADGETUP(7 at 65,48)
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+RELVERIFY FOLLOWMOUSE, released beside it
+  over it:
+  press: MOUSEMOVE(ff window at 60,45)
+    selected 1 drawn different requester 1 ReqCount 1
+  beside: MOUSEMOVE(ff window at 130,45)
+    selected 0 drawn as before requester 1 ReqCount 1
+  release:
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+ENDGADGET
+  over it:
+  press: REQCLEAR(0 window) MOUSEBUTTONS(68 window at 60,45)
+    selected 0 drawn different requester 0 ReqCount 0
+  beside:
+    selected 0 drawn different requester 0 ReqCount 0
+  back:
+    selected 0 drawn different requester 0 ReqCount 0
+  release: MOUSEBUTTONS(e8 window at 65,48)
+    selected 0 drawn different requester 0 ReqCount 0
+  end:
+ENDGADGET, released beside it
+  over it:
+  press: REQCLEAR(0 window) MOUSEBUTTONS(68 window at 60,45)
+    selected 0 drawn different requester 0 ReqCount 0
+  beside:
+    selected 0 drawn different requester 0 ReqCount 0
+  release: MOUSEBUTTONS(e8 window at 130,45)
+    selected 0 drawn different requester 0 ReqCount 0
+  end:
+ENDGADGET RELVERIFY
+  over it:
+  press:
+    selected 1 drawn different requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  back:
+    selected 1 drawn different requester 1 ReqCount 1
+  release: GADGETUP(7 at 65,48) REQCLEAR(0 window)
+    selected 0 drawn different requester 0 ReqCount 0
+  end:
+ENDGADGET RELVERIFY, released beside it
+  over it:
+  press:
+    selected 1 drawn different requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  release:
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+ENDGADGET IMMEDIATE
+  over it:
+  press: GADGETDOWN(7 at 60,45) REQCLEAR(0 window) MOUSEBUTTONS(68 window at 60,45)
+    selected 0 drawn different requester 0 ReqCount 0
+  beside:
+    selected 0 drawn different requester 0 ReqCount 0
+  back:
+    selected 0 drawn different requester 0 ReqCount 0
+  release: MOUSEBUTTONS(e8 window at 65,48)
+    selected 0 drawn different requester 0 ReqCount 0
+  end:
+ENDGADGET IMMEDIATE, released beside it
+  over it:
+  press: GADGETDOWN(7 at 60,45) REQCLEAR(0 window) MOUSEBUTTONS(68 window at 60,45)
+    selected 0 drawn different requester 0 ReqCount 0
+  beside:
+    selected 0 drawn different requester 0 ReqCount 0
+  release: MOUSEBUTTONS(e8 window at 130,45)
+    selected 0 drawn different requester 0 ReqCount 0
+  end:
+ENDGADGET RELVERIFY IMMEDIATE
+  over it:
+  press: GADGETDOWN(7 at 60,45)
+    selected 1 drawn different requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  back:
+    selected 1 drawn different requester 1 ReqCount 1
+  release: GADGETUP(7 at 65,48) REQCLEAR(0 window)
+    selected 0 drawn different requester 0 ReqCount 0
+  end:
+ENDGADGET RELVERIFY IMMEDIATE, released beside it
+  over it:
+  press: GADGETDOWN(7 at 60,45)
+    selected 1 drawn different requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  release:
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+ENDGADGET TOGGLESELECT RELVERIFY
+  over it:
+  press:
+    selected 1 drawn different requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  back:
+    selected 1 drawn different requester 1 ReqCount 1
+  release: GADGETUP(7 at 65,48) REQCLEAR(0 window)
+    selected 1 drawn different requester 0 ReqCount 0
+  end:
+ENDGADGET TOGGLESELECT RELVERIFY, released beside it
+  over it:
+  press:
+    selected 1 drawn different requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  release:
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+without GTYP_REQGADGET
+  over it:
+  press: GADGETDOWN(7 at 60,45)
+    selected 1 drawn different requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  back:
+    selected 1 drawn different requester 1 ReqCount 1
+  release: GADGETUP(7 at 65,48)
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+GADGHBOX
+  over it:
+  press:
+    selected 1 drawn different requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  back:
+    selected 1 drawn different requester 1 ReqCount 1
+  release: GADGETUP(7 at 65,48)
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+GADGHIMAGE
+  over it:
+  press:
+    selected 1 drawn different requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  back:
+    selected 1 drawn different requester 1 ReqCount 1
+  release: GADGETUP(7 at 65,48)
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+GADGHNONE
+  over it:
+  press:
+    selected 1 drawn as before requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  back:
+    selected 1 drawn as before requester 1 ReqCount 1
+  release: GADGETUP(7 at 65,48)
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+disabled
+  over it:
+  press:
+    selected 0 drawn as before requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  back:
+    selected 0 drawn as before requester 1 ReqCount 1
+  release:
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+NOISYREQ, RELVERIFY IMMEDIATE
+  over it:
+  press: GADGETDOWN(7 at 60,45)
+    selected 1 drawn different requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  back:
+    selected 1 drawn different requester 1 ReqCount 1
+  release: GADGETUP(7 at 65,48)
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+NOISYREQ, RELVERIFY, released beside it
+  over it:
+  press:
+    selected 1 drawn different requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  release: MOUSEBUTTONS(e8 window at 130,45)
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+NOISYREQ, nothing
+  over it:
+  press:
+    selected 0 drawn as before requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  back:
+    selected 0 drawn as before requester 1 ReqCount 1
+  release: MOUSEBUTTONS(e8 window at 65,48)
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+NOISYREQ, disabled
+  over it:
+  press: MOUSEBUTTONS(68 window at 60,45)
+    selected 0 drawn as before requester 1 ReqCount 1
+  beside:
+    selected 0 drawn as before requester 1 ReqCount 1
+  back:
+    selected 0 drawn as before requester 1 ReqCount 1
+  release: MOUSEBUTTONS(e8 window at 65,48)
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+RELVERIFY IMMEDIATE, WFLG_REPORTMOUSE
+  over it: MOUSEMOVE(ff window at 60,45)
+  press: GADGETDOWN(7 at 60,45)
+    selected 1 drawn different requester 1 ReqCount 1
+  beside: MOUSEMOVE(ff window at 130,45)
+    selected 0 drawn as before requester 1 ReqCount 1
+  back: MOUSEMOVE(ff window at 65,48)
+    selected 1 drawn different requester 1 ReqCount 1
+  release: GADGETUP(7 at 65,48)
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+disabled, WFLG_REPORTMOUSE
+  over it: MOUSEMOVE(ff window at 60,45)
+  press:
+    selected 0 drawn as before requester 1 ReqCount 1
+  beside: MOUSEMOVE(ff window at 130,45)
+    selected 0 drawn as before requester 1 ReqCount 1
+  back: MOUSEMOVE(ff window at 65,48)
+    selected 0 drawn as before requester 1 ReqCount 1
+  release:
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+NOISYREQ, RELVERIFY IMMEDIATE, WFLG_REPORTMOUSE
+  over it: MOUSEMOVE(ff window at 60,45)
+  press: GADGETDOWN(7 at 60,45)
+    selected 1 drawn different requester 1 ReqCount 1
+  beside: MOUSEMOVE(ff window at 130,45)
+    selected 0 drawn as before requester 1 ReqCount 1
+  back: MOUSEMOVE(ff window at 65,48)
+    selected 1 drawn different requester 1 ReqCount 1
+  release: GADGETUP(7 at 65,48)
+    selected 0 drawn as before requester 1 ReqCount 1
+  end: REQCLEAR(0 window)
+end

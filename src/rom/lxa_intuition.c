@@ -1727,7 +1727,7 @@ static BOOL g_select_unheard;
 
 /* GACT_ACTIVEGADGET tells programs which gadget is active, whether held by the
  * mouse or for the keyboard (AmigaOS 3.1, probe intuition/propdrag) */
-static NOINLINE void _set_active_gadget(struct Gadget *gad, struct Window *window)
+static NOINLINE void _set_active_gadget(struct Gadget *gad, struct Window *window, struct Requester *req)
 {
     if (g_active_gadget)
         g_active_gadget->Activation &= ~GACT_ACTIVEGADGET;
@@ -1735,7 +1735,7 @@ static NOINLINE void _set_active_gadget(struct Gadget *gad, struct Window *windo
         gad->Activation |= GACT_ACTIVEGADGET;
     g_active_gadget = gad;
     g_active_window = window;
-    g_active_req = NULL;
+    g_active_req = req;
 }
 
 /* the pot of a knob whose offset in its range is pos, of max_move at most; an
@@ -1847,7 +1847,9 @@ static void _calculate_gadget_box(struct Window *window, struct Requester *req,
                                   struct Gadget *gad,
                                   LONG *left, LONG *top,
                                   LONG *width, LONG *height);
-static void _restore_requester_box(struct Window *window, LONG left, LONG top, LONG width, LONG height);
+static void _gadget_hit_box(struct Window *window, struct Requester *req, struct Gadget *gad,
+                            LONG *left, LONG *top, LONG *width, LONG *height);
+static struct RastPort *_gadget_rport(struct Window *window, struct Requester *req, struct Gadget *gad);
 static struct Layer *_window_layer_behind(struct Window *window, struct Layer *prev);
 static void _render_window_damage(struct Window *window);
 static void _move_window_layers(struct Window *window, WORD dx, WORD dy);
@@ -1864,8 +1866,8 @@ static void _gather_window_layers(struct Window *window);
 #define LXA_GADGETS_BORDER  1       /* in the borders: activation */
 #define LXA_GADGETS_TOP     2       /* in the title bar: a new title */
 static struct Window * _find_window_at_pos(struct Screen *screen, WORD x, WORD y);
-static struct Gadget * _find_gadget_at_pos(struct Window *window, WORD relX, WORD relY);
-static BOOL _point_in_gadget(struct Window *window, struct Gadget *gad, WORD relX, WORD relY);
+static struct Gadget * _find_gadget_at_pos(struct Window *window, WORD relX, WORD relY, struct Requester **req);
+static BOOL _point_in_gadget(struct Window *window, struct Requester *req, struct Gadget *gad, WORD relX, WORD relY);
 static struct Menu * _find_menu_at_x(struct Window *window, WORD screenX);
 static struct MenuItem * _find_item_at_pos(struct Menu *menu, WORD x, WORD y);
 static struct MenuItem * _find_item_in_chain_at_pos(struct MenuItem *firstItem, WORD x, WORD y);
@@ -1912,13 +1914,13 @@ VOID _intuition_SizeWindow(register struct IntuitionBase *IntuitionBase __asm("a
                            register WORD dy __asm("d1"));
 
 /* BOOPSI custom gadget input (Phase 252, defined before _intuition_ProcessInputEvents) */
-static BOOL _cg_hit(struct Window *window, struct Gadget *gad, WORD relX, WORD relY);
+static BOOL _cg_hit(struct Window *window, struct Requester *req, struct Gadget *gad, WORD relX, WORD relY);
 static BOOL _cg_goactive(struct Window *window, struct Requester *req, struct Gadget *gad,
                          struct InputEvent *ie, WORD mouseX, WORD mouseY);
 static BOOL _cg_handleinput(struct InputEvent *ie, WORD mouseX, WORD mouseY);
 static void _cg_timer(struct InputEvent *ie);
 static VOID _cg_end(BOOL abort);
-static void _cg_ginfo(struct Window *window, struct Requester *req, struct GadgetInfo *gi);
+static void _cg_ginfo(struct Window *window, struct Requester *req, struct Gadget *gad, struct GadgetInfo *gi);
 static void _cg_ginfo_free(struct GadgetInfo *gi);
 static void _cg_tab_cycle(struct Window *window, struct Requester *req, struct Gadget *from, BOOL prev);
 static struct Gadget *g_cg_gad;
@@ -1927,12 +1929,12 @@ static struct Window *g_cg_win;
 static WORD g_prop_off_x, g_prop_off_y; /* pointer to the held knob's corner, in screen pixels */
 
 /* the pointer's place in the knob range of a prop gadget, and its layout */
-static void _prop_pointer(struct Window *window, struct Gadget *gad, WORD mouseX, WORD mouseY,
+static void _prop_pointer(struct Window *window, struct Requester *req, struct Gadget *gad, WORD mouseX, WORD mouseY,
                           struct PropLayout *pl, WORD *x, WORD *y)
 {
     LONG l, t, w, h;
 
-    _calculate_gadget_box(window, NULL, gad, &l, &t, &w, &h);
+    _gadget_hit_box(window, req, gad, &l, &t, &w, &h);
     _prop_layout((struct PropInfo *)gad->SpecialInfo, (WORD)w, (WORD)h, pl);
     _prop_own_knob(gad, pl);
     *x = mouseX - (WORD)(window->LeftEdge + l + pl->lb);
@@ -1941,7 +1943,7 @@ static void _prop_pointer(struct Window *window, struct Gadget *gad, WORD mouseX
 
 /* SELECTDOWN on a prop gadget: TRUE if the knob is held from here on; a click
  * beside it is done at once (AmigaOS 3.1, probe intuition/propdrag) */
-static BOOL _prop_select_down(struct Window *window, struct Gadget *gad, WORD mouseX, WORD mouseY)
+static BOOL _prop_select_down(struct Window *window, struct Requester *req, struct Gadget *gad, WORD mouseX, WORD mouseY)
 {
     struct PropInfo *pi = (struct PropInfo *)gad->SpecialInfo;
     struct PropLayout pl;
@@ -1949,7 +1951,7 @@ static BOOL _prop_select_down(struct Window *window, struct Gadget *gad, WORD mo
 
     if (!pi || (!(pi->Flags & AUTOKNOB) && !gad->GadgetRender))
         return TRUE;
-    _prop_pointer(window, gad, mouseX, mouseY, &pl, &x, &y);
+    _prop_pointer(window, req, gad, mouseX, mouseY, &pl, &x, &y);
     g_prop_off_x = x - pl.kx;
     g_prop_off_y = y - pl.ky;
     if (_prop_click(pi, &pl, x, y))
@@ -1960,7 +1962,7 @@ static BOOL _prop_select_down(struct Window *window, struct Gadget *gad, WORD mo
 
 /* pointer moved while the knob of a prop gadget is held: redraw it.
  * its program hears of the moves (_post_pointer_move()) */
-static void _prop_drag(struct Window *window, struct Gadget *gad, WORD mouseX, WORD mouseY)
+static void _prop_drag(struct Window *window, struct Requester *req, struct Gadget *gad, WORD mouseX, WORD mouseY)
 {
     struct PropInfo *pi = (struct PropInfo *)gad->SpecialInfo;
     struct PropLayout pl;
@@ -1968,11 +1970,11 @@ static void _prop_drag(struct Window *window, struct Gadget *gad, WORD mouseX, W
 
     if (!pi || (!(pi->Flags & AUTOKNOB) && !gad->GadgetRender))
         return;
-    _prop_pointer(window, gad, mouseX, mouseY, &pl, &x, &y);
+    _prop_pointer(window, req, gad, mouseX, mouseY, &pl, &x, &y);
     if (!_prop_move(pi, &pl, x - g_prop_off_x, y - g_prop_off_y))
         return;
     _gadtools_UpdateSliderLevelDisplay(gad, _gadtools_PropLevel(gad));
-    _render_gadget(window, NULL, gad);
+    _render_gadget(window, req, gad);
 }
 
 /* where a window of that size stands on a screen of that size when it is to go to
@@ -2684,24 +2686,25 @@ static BOOL _gc_inside(struct gpInput *gpi, struct Gadget *gad)
            gpi->gpi_Mouse.X < w && gpi->gpi_Mouse.Y < h;
 }
 
-/* OM_NOTIFY of a set of attributes through gadgetclass */
-static void _gc_notify(struct IClass *cl, Object *obj, struct GadgetInfo *gi, ULONG flags,
+/* OM_NOTIFY of an attribute, sent to the object's own class */
+static void _gc_notify(Object *obj, struct GadgetInfo *gi, ULONG flags,
                        ULONG tag, ULONG data)
 {
     struct TagItem attrs[3];
     struct opUpdate opu;
 
-    attrs[0].ti_Tag = tag;
-    attrs[0].ti_Data = data;
-    attrs[1].ti_Tag = GA_ID;
-    attrs[1].ti_Data = ((struct Gadget *)obj)->GadgetID;
+    /* (strgclass names itself first; probe intuition/menuclass) */
+    attrs[tag != PGA_Top].ti_Tag = tag;
+    attrs[tag != PGA_Top].ti_Data = data;
+    attrs[tag == PGA_Top].ti_Tag = GA_ID;
+    attrs[tag == PGA_Top].ti_Data = ((struct Gadget *)obj)->GadgetID;
     attrs[2].ti_Tag = TAG_END;
     attrs[2].ti_Data = 0;
     opu.MethodID = OM_NOTIFY;
     opu.opu_AttrList = attrs;
     opu.opu_GInfo = gi;
     opu.opu_Flags = flags;
-    _intuition_dispatch_method(cl, obj, (Msg)&opu);
+    _intuition_dispatch_method(OCLASS(obj), obj, (Msg)&opu);
 }
 
 /* the label of a button gadget: a string centred in the box, an IntuiText
@@ -3514,7 +3517,7 @@ static ULONG propgclass_dispatch(
             /* a click beside the knob has moved it by a page */
             data->top = _propg_top(data);
             _propg_render(gpi->gpi_GInfo, gadget);
-            _gc_notify(cl, obj, gpi->gpi_GInfo, 0, PGA_Top, data->top);
+            _gc_notify(obj, gpi->gpi_GInfo, 0, PGA_Top, data->top);
             if (gpi->gpi_Termination)
                 *gpi->gpi_Termination = data->top;
             return GMR_NOREUSE | GMR_VERIFY;
@@ -3543,20 +3546,20 @@ static ULONG propgclass_dispatch(
                 if (top != data->top)
                 {
                     data->top = top;
-                    _gc_notify(cl, obj, gpi->gpi_GInfo, OPUF_INTERIM, PGA_Top, top);
+                    _gc_notify(obj, gpi->gpi_GInfo, OPUF_INTERIM, PGA_Top, top);
                 }
             }
             data->mx = gpi->gpi_Mouse.X;
             data->my = gpi->gpi_Mouse.Y;
-            if (ie->ie_Code == SELECTUP || ie->ie_Code == MENUDOWN)
+            if (ie->ie_Code == SELECTUP)
             {
                 data->propinfo.Flags &= ~KNOBHIT;
                 gadget->Flags &= ~GFLG_SELECTED;
                 _propg_render_knob(gpi->gpi_GInfo, gadget, TRUE);
-                _gc_notify(cl, obj, gpi->gpi_GInfo, 0, PGA_Top, data->top);
+                _gc_notify(obj, gpi->gpi_GInfo, 0, PGA_Top, data->top);
                 if (gpi->gpi_Termination)
                     *gpi->gpi_Termination = data->top;
-                return ie->ie_Code == SELECTUP ? (GMR_NOREUSE | GMR_VERIFY) : GMR_NOREUSE;
+                return GMR_NOREUSE | GMR_VERIFY;
             }
             return GMR_MEACTIVE;
         }
@@ -3722,9 +3725,9 @@ static void _strg_leave(struct IClass *cl, Object *obj, struct GadgetInfo *gi)
     _string_parse_longint(gad);
     _strg_render(gi, gad);
     if (gad->Activation & GACT_LONGINT)
-        _gc_notify(cl, obj, gi, 0, STRINGA_LongVal, (ULONG)d->strinfo.LongInt);
+        _gc_notify(obj, gi, 0, STRINGA_LongVal, (ULONG)d->strinfo.LongInt);
     else
-        _gc_notify(cl, obj, gi, 0, STRINGA_TextVal, (ULONG)d->strinfo.Buffer);
+        _gc_notify(obj, gi, 0, STRINGA_TextVal, (ULONG)d->strinfo.Buffer);
 }
 
 static ULONG strgclass_dispatch(
@@ -3862,9 +3865,10 @@ static ULONG strgclass_dispatch(
             data = (struct StrGData *)INST_DATA(cl, obj);
             if (!ie)
                 return GMR_MEACTIVE;
-            if (ie->ie_Class == IECLASS_RAWMOUSE && ie->ie_Code == SELECTDOWN)
+            /* the menu button is for the menus (probe intuition/menuclass) */
+            if (ie->ie_Class == IECLASS_RAWMOUSE && (ie->ie_Code == SELECTDOWN || ie->ie_Code == MENUDOWN))
             {
-                if (!_gc_inside(gpi, gadget))
+                if (ie->ie_Code == MENUDOWN || !_gc_inside(gpi, gadget))
                 {
                     _strg_leave(cl, obj, gi);
                     return GMR_REUSE;
@@ -4782,7 +4786,7 @@ static VOID _active_gadget_end(void)
     req = g_active_req;
     if (gad && window == g_active_window)
     {
-        _set_active_gadget(NULL, NULL);
+        _set_active_gadget(NULL, NULL, NULL);
         _string_gadget_leave(window, req, gad);
     }
     _hold_end(&use);
@@ -4960,6 +4964,7 @@ static NOINLINE VOID _wait_lending(VOID)
     struct SignalSemaphore *lock;
     struct LxaAsk had;
     WORD nest[LXA_LOCKS], n = 0, i;
+    struct Layer *updated[LXA_LOCKS];   /* between BeginUpdate() and EndUpdate() */
     BOOL wanted = FALSE;
     struct Screen *s = NULL;
     struct Layer *l = NULL;
@@ -4972,6 +4977,7 @@ static NOINLINE VOID _wait_lending(VOID)
     while (n < LXA_LOCKS && (lock = _next_lock(&s, &l)))
         if (_is_own_lock(lock) && !s->LayerInfo.LockLayersCount)
         {
+            updated[n] = l && (l->Flags & LAYERUPDATING) ? l : NULL;
             had.set[n++] = lock;
             if (LXA_LOCK_WANTED(lock))
                 wanted = TRUE;
@@ -4979,7 +4985,12 @@ static NOINLINE VOID _wait_lending(VOID)
     if (!wanted)
         n = 0;
     for (i = 0; i < n; i++)
+    {
+        /* its ClipRects are the damage alone: others draw in all of it */
+        if (updated[i])
+            EndUpdate(updated[i], FALSE);
         nest[i] = _give_back(had.set[i]);
+    }
     Permit();
     WaitTOF();
     Forbid();
@@ -4990,8 +5001,16 @@ static NOINLINE VOID _wait_lending(VOID)
             had.set[i] = NULL;
     lxa_lock_all(&had, TRUE);
     for (i = 0; i < n; i++)
-        while (--nest[i] > 0 && had.set[i])
+    {
+        if (!had.set[i])
+            continue;
+        if (updated[i])
+            BeginUpdate(updated[i]);    /* locks it as well */
+        if (!nest[i]--)
+            ReleaseSemaphore(had.set[i]);
+        while (nest[i]-- > 0)
             ObtainSemaphore(had.set[i]);
+    }
 }
 
 /* Called in Forbid(), and returns in it when no other task has it in use */
@@ -5084,21 +5103,46 @@ static BOOL _gadgets_busy(struct Window *window, struct Gadget *first, struct Ga
     if (_gadget_in_list(g_active_gadget, first, last))
     {
         *string = g_active_gadget;
-        _set_active_gadget(NULL, NULL);
+        _set_active_gadget(NULL, NULL, NULL);
     }
     return FALSE;
 }
 
-/* the window that was clicked on is still open, and its gadget (NULL: none) there */
-static NOINLINE BOOL _click_goes_on(struct Window *window, struct Gadget *gad)
+/* the window that was clicked on is still open, and its gadget (NULL: none) there, in
+ * req if that is given */
+static NOINLINE BOOL _click_goes_on(struct Window *window, struct Requester *req, struct Gadget *gad)
 {
     BOOL there;
 
     Forbid();
-    there = _window_is_open(window) && (!gad || _gadget_in_list(gad, window->FirstGadget, NULL) ||
-                                        _gadget_in_list(gad, window->WScreen->FirstGadget, NULL));
+    there = _window_is_open(window) &&
+            (!gad || (req ? window->FirstRequest == req && _gadget_in_list(gad, req->ReqGadget, NULL) :
+                      _gadget_in_list(gad, window->FirstGadget, NULL) ||
+                      _gadget_in_list(gad, window->WScreen->FirstGadget, NULL)));
     Permit();
     return there;
+}
+
+/* the shown requester that the gadget is in, or NULL */
+static NOINLINE struct Requester *_gadget_requester(struct Window *window, const struct Gadget *gad)
+{
+    struct Requester *r;
+
+    Forbid();
+    for (r = window->FirstRequest; r && !_gadget_in_list(gad, r->ReqGadget, NULL); r = r->OlderRequest)
+        ;
+    Permit();
+    return r;
+}
+
+/* Where a gadget is drawn: a requester's gadget there, whatever the caller says, and
+ * nowhere (FALSE) when it is not shown (AmigaOS 3.1, probe intuition/reqnull) */
+static NOINLINE BOOL _draws_in_requester(struct Window *window, struct Requester **req, const struct Gadget *gad)
+{
+    BOOL given = *req || (gad->GadgetType & GTYP_REQGADGET);
+
+    *req = _gadget_requester(window, gad);
+    return *req || !given;
 }
 
 /* The gadget is in the window's list or in that of one of its requesters, and req
@@ -5137,12 +5181,19 @@ static NOINLINE VOID _ask_layer(struct LxaAsk *ask, struct Layer *layer)
  * too, and nothing is drawn. */
 static BOOL _hold_begin(struct LxaUse *use, struct Screen *screen, struct Window *window)
 {
-    BOOL ok;
+    BOOL wait = !(g_menu_layers && _input_device_is_task(FindTask(NULL))), ok;
 
     Forbid();
-    ok = window ? _window_is_open(window) : _screen_is_open(screen);
-    if (ok)
+    for (;;)
     {
+        /* _active_gadget_end() draws in the requester's layer, which may go or come
+         * while this waits; then once more */
+        struct Requester *req = window && window == g_active_window ? g_active_req : NULL;
+        struct Layer *layer = req ? req->ReqLayer : NULL;
+
+        ok = window ? _window_is_open(window) : _screen_is_open(screen);
+        if (!ok)
+            break;
         if (window)
             screen = window->WScreen;
         memset(&use->locks, 0, sizeof(use->locks));
@@ -5153,9 +5204,17 @@ static BOOL _hold_begin(struct LxaUse *use, struct Screen *screen, struct Window
             _ask_layer(&use->locks, window->WLayer);
             _ask_layer(&use->locks, window->BorderRPort ? window->BorderRPort->Layer : NULL);
         }
-        ok = lxa_lock_all(&use->locks, !(g_menu_layers && _input_device_is_task(FindTask(NULL))));
+        _ask_layer(&use->locks, layer);
+        ok = lxa_lock_all(&use->locks, wait);
+        if (window && window == g_active_window && g_active_req ? g_active_req->ReqLayer == layer : ok || !layer || !wait)
+            break;
+        if (ok)
+            lxa_unlock_all(&use->locks);
+    }
+    if (ok)
+    {
         /* (closed meanwhile: the locks were free before its layers went) */
-        if (ok && !_use_begin(use, screen, window))
+        if (!_use_begin(use, screen, window))
         {
             lxa_unlock_all(&use->locks);
             ok = FALSE;
@@ -5269,13 +5328,13 @@ static VOID _activate_put_off(struct IntuitionBase *IntuitionBase)
 /* SELECTDOWN on a string gadget: the cursor goes to the character under the
  * pointer, else to the end of the text (AmigaOS 3.1, same probe and scenario
  * gallery-asl-screenmode) */
-static VOID _string_gadget_click(struct Window *window, struct Gadget *gad, struct InputEvent *event, WORD relX)
+static VOID _string_gadget_click(struct Window *window, struct Requester *req, struct Gadget *gad, struct InputEvent *event, WORD relX)
 {
     struct StringInfo *si;
     LONG l, t, w, h, pos;
 
     _turn_begin();
-    if (!_click_goes_on(window, gad))
+    if (!_click_goes_on(window, req, gad))
     {
         _turn_end();
         return;
@@ -5283,7 +5342,7 @@ static VOID _string_gadget_click(struct Window *window, struct Gadget *gad, stru
     si = (struct StringInfo *)gad->SpecialInfo;
     if (si && si->Buffer && window->RPort)
     {
-        _calculate_gadget_box(window, NULL, gad, &l, &t, &w, &h);
+        _gadget_hit_box(window, req, gad, &l, &t, &w, &h);
         pos = _string_pos_at(window, gad, (WORD)(relX - l));
         {
             struct Hook *hook = _string_edit_hook(gad);
@@ -5291,11 +5350,11 @@ static VOID _string_gadget_click(struct Window *window, struct Gadget *gad, stru
 
             _string_edit_begin(gad, &sg, event, hook);
             sg.BufferPos = (WORD)pos;
-            _string_edit_commit(gad, window, NULL, &sg, SGH_CLICK, hook);
+            _string_edit_commit(gad, window, req, &sg, SGH_CLICK, hook);
         }
     }
-    if (_click_goes_on(window, gad))
-        _render_gadget(window, NULL, gad);
+    if (_click_goes_on(window, req, gad))
+        _render_gadget(window, req, gad);
     _turn_end();
 }
 
@@ -5316,30 +5375,30 @@ static BOOL _is_tracked_boolean(const struct Gadget *gad)
     return !_gadtools_IsGadTools((struct Gadget *)gad) || (gad->Activation & GACT_RELVERIFY);
 }
 
-static VOID _boolean_select(struct Window *window, struct Gadget *gad, BOOL on)
+static VOID _boolean_select(struct Window *window, struct Requester *req, struct Gadget *gad, BOOL on)
 {
     if (((gad->Flags & GFLG_SELECTED) != 0) == (on != 0))
         return;
     gad->Flags ^= GFLG_SELECTED;
     if (_gadtools_IsGadTools(gad) || (gad->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHIMAGE)
-        _render_gadget(window, NULL, gad);
+        _render_gadget(window, req, gad);
     else
-        _complement_gadget_area(window, NULL, gad);
+        _complement_gadget_area(window, req, gad);
 }
 
-static VOID _boolean_press(struct Window *window, struct Gadget *gad)
+static VOID _boolean_press(struct Window *window, struct Requester *req, struct Gadget *gad)
 {
     g_bool_before = (gad->Flags & GFLG_SELECTED) != 0;
     if (gad->Activation & GACT_TOGGLESELECT)
-        _boolean_select(window, gad, !g_bool_before);
+        _boolean_select(window, req, gad, !g_bool_before);
     else if (gad->Activation & GACT_RELVERIFY)
-        _boolean_select(window, gad, TRUE);
+        _boolean_select(window, req, gad, TRUE);
 }
 
-static VOID _boolean_track(struct Window *window, struct Gadget *gad, BOOL inside)
+static VOID _boolean_track(struct Window *window, struct Requester *req, struct Gadget *gad, BOOL inside)
 {
     if (gad->Activation & GACT_RELVERIFY)
-        _boolean_select(window, gad, !inside ? g_bool_before :
+        _boolean_select(window, req, gad, !inside ? g_bool_before :
                         gad->Activation & GACT_TOGGLESELECT ? !g_bool_before : TRUE);
 }
 
@@ -5425,16 +5484,16 @@ static BOOL _screen_depth_button(struct IntuitionBase *IntuitionBase, struct Scr
 }
 
 /* a held palette selects the colour nearest to the pointer (same probe) */
-static VOID _palette_track(struct Window *window, struct Gadget *gad, WORD relX, WORD relY)
+static VOID _palette_track(struct Window *window, struct Requester *req, struct Gadget *gad, WORD relX, WORD relY)
 {
     LONG x, y, w, h, code;
 
-    _calculate_gadget_box(window, NULL, gad, &x, &y, &w, &h);
+    _gadget_hit_box(window, req, gad, &x, &y, &w, &h);
     code = _gadtools_HandleClick(gad, relX - x, relY - y);
     if (code < 0 || code == g_gt_down_code)
         return;
     g_gt_down_code = code;
-    _render_gadget(window, NULL, gad);
+    _render_gadget(window, req, gad);
 }
 
 /* The frame of a window that is dragged or sized: two columns and one row wide,
@@ -5601,12 +5660,13 @@ static VOID _window_drag_cancel(struct IntuitionBase *IntuitionBase)
         gad->Flags &= ~GFLG_SELECTED;
         if (!_is_sys_gadget(gad) && (gad->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHCOMP)
             _complement_gadget_area(window, NULL, gad);
-        _set_active_gadget(NULL, NULL);
+        _set_active_gadget(NULL, NULL, NULL);
     }
     g_held_gadget = NULL;
 }
 
-static VOID _request_wait(VOID);
+static VOID _request_wait(struct Window *window);
+static VOID _end_request(struct Requester *requester, struct Window *window);
 static VOID _screen_wait(UBYTE stage);
 static BOOL _button_wanted(const struct Window *closes);
 static void _menu_verify_end(struct IntuitionBase *IntuitionBase, UWORD qualifier);
@@ -6002,26 +6062,34 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                 move = TRUE;    /* the first it hears of the pointer (probe intuition/gadactive) */
             }
 
-            struct Gadget *gad = _find_gadget_at_pos(window, relX, relY);
+            struct Requester *req;
+            struct Gadget *gad = _find_gadget_at_pos(window, relX, relY, &req);
             DPRINTF(LOG_DEBUG, "_intuition: SELECTDOWN relX=%d relY=%d gad=0x%08lx firstGad=0x%08lx type=0x%04x\n",
                     relX, relY, (ULONG)gad, (ULONG)window->FirstGadget,
                     gad ? gad->GadgetType : 0xFFFF);
             if (gad != g_active_gadget)
             {
                 _active_gadget_end();
-                if (!_click_goes_on(window, gad))
+                if (!_click_goes_on(window, req, gad))
                     return;
             }
             if (gad)
                 gadgetUsed = TRUE;
-            if (gad && _cg_goactive(window, NULL, gad, &input_event, mouseX, mouseY))
+            if (gad && _cg_goactive(window, req, gad, &input_event, mouseX, mouseY))
             {
                 /* a BOOPSI custom gadget handles the click itself */
                 if (g_cg_gad == gad)
                 {
                     g_held_gadget = gad;
                     g_held_window = window;
-                    move = move || (gad->Activation & GACT_FOLLOWMOUSE);
+                    /* where the pointer went before the press (probe intuition/reqcust) */
+                    if (_pointer_untold(mouseX, mouseY))
+                    {
+                        move = FALSE;
+                        _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
+                        input_event.ie_Code = IECODE_NOBUTTON;
+                        _cg_handleinput(&input_event, mouseX, mouseY);
+                    }
                 }
             }
             else if (gad && gad == g_active_gadget && _is_string_gadget(gad))
@@ -6029,7 +6097,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                 /* active already: no second GADGETDOWN */
                 g_held_gadget = gad;
                 g_held_window = window;
-                _string_gadget_click(window, gad, &input_event, relX);
+                _string_gadget_click(window, req, gad, &input_event, relX);
             }
             else if (gad)
             {
@@ -6039,7 +6107,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                 BOOL held = TRUE;
                 BOOL already = gad == g_active_gadget;      /* by ActivateGadget() */
 
-                _set_active_gadget(gad, window);
+                _set_active_gadget(gad, window, req);
                 g_held_gadget = gad;
                 g_held_window = window;
 
@@ -6048,7 +6116,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                 g_gt_down_code = 0;
                 if (tracked)
                 {
-                    _boolean_press(window, gad);
+                    _boolean_press(window, req, gad);
                     held = (gad->Activation & GACT_RELVERIFY) != 0;
                 }
                 else if ((gad->GadgetType & GTYP_GTYPEMASK) != GTYP_CUSTOMGADGET)
@@ -6058,13 +6126,13 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                     ;
                 else if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_PROPGADGET)
                 {
-                    held = _prop_select_down(window, gad, mouseX, mouseY);
+                    held = _prop_select_down(window, req, gad, mouseX, mouseY);
                     if (!held)
                     {
                         gad->Flags &= ~GFLG_SELECTED;
                         _gadtools_SnapSlider(gad);
                     }
-                    _render_gadget(window, NULL, gad);
+                    _render_gadget(window, req, gad);
                     g_gt_down_code = _gadtools_PropLevel(gad);
                 }
                 else if (_gadtools_IsGadTools(gad))
@@ -6072,13 +6140,13 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                     if (gad->Activation & GACT_IMMEDIATE)
                     {
                         LONG gbl, gbt, gbw, gbh;
-                        _calculate_gadget_box(window, NULL, gad, &gbl, &gbt, &gbw, &gbh);
+                        _gadget_hit_box(window, req, gad, &gbl, &gbt, &gbw, &gbh);
                         g_gt_down_code = _gadtools_HandleClick(gad, relX - gbl, relY - gbt);
                         if (g_gt_down_code < 0)
                             g_gt_down_code = 0;
                         _gadtools_MarkPalette(gad, TRUE);
                     }
-                    _render_gadget(window, NULL, gad);
+                    _render_gadget(window, req, gad);
                 }
 
                 if ((gad->GadgetType & GTYP_SYSGADGET) &&
@@ -6095,7 +6163,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                 if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_STRGADGET)
                 {
                     _string_gadget_begin(gad);
-                    _string_gadget_click(window, gad, &input_event, relX);
+                    _string_gadget_click(window, req, gad, &input_event, relX);
                     if (g_active_gadget != gad)
                         return;     /* its edit hook, or another task meanwhile */
                 }
@@ -6104,31 +6172,37 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                 {
                     _post_idcmp_message(window, IDCMP_GADGETDOWN, (UWORD)g_gt_down_code,
                                        qualifier, gad, relX, relY);
-                    /* where the pointer went before the press, unless that ended at
-                     * once, beside a knob (probe gadtools/filtercode) */
-                    if ((gad->Activation & GACT_FOLLOWMOUSE) && !(window->Flags & WFLG_REPORTMOUSE) &&
-                        _pointer_untold(mouseX, mouseY) &&
-                        (held || (gad->GadgetType & GTYP_GTYPEMASK) != GTYP_PROPGADGET))
-                        _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
                 }
+                /* where the pointer went before the press, unless that ended at
+                 * once (probes gadtools/filtercode, intuition/reqbool) */
+                if (held && !already && (gad->Activation & GACT_FOLLOWMOUSE) &&
+                    !(window->Flags & WFLG_REPORTMOUSE) && _pointer_untold(mouseX, mouseY))
+                    _post_pointer_move(IntuitionBase, mouseX, mouseY, qualifier);
 
                 if (!tracked && (gad->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHCOMP &&
                     (gad->GadgetType & GTYP_GTYPEMASK) != GTYP_CUSTOMGADGET &&
                     (gad->GadgetType & GTYP_GTYPEMASK) != GTYP_PROPGADGET &&
                     (gad->GadgetType & GTYP_GTYPEMASK) != GTYP_STRGADGET)
                 {
-                    _complement_gadget_area(window, NULL, gad);
+                    _complement_gadget_area(window, req, gad);
                 }
 
                 if (!held)
                 {
+                    BOOL ends = req && (gad->Activation & GACT_ENDGADGET);
+
                     /* beside the knob, or without GACT_RELVERIFY: done, the
-                     * button's release is no gadget's */
-                    _set_active_gadget(NULL, NULL);
+                     * button's release is no gadget's, and when it ends its requester
+                     * the press is the window's, too (probe intuition/reqbool) */
+                    _set_active_gadget(NULL, NULL, NULL);
                     if (gad->Activation & GACT_RELVERIFY)
                         _post_idcmp_message(window, IDCMP_GADGETUP, (UWORD)g_gt_down_code,
                                             qualifier, gad, relX, relY);
+                    else if (ends)
+                        gadgetUsed = FALSE;
                     g_held_gadget = NULL;
+                    if (ends)
+                        _end_request(req, window);
                 }
             }
             else
@@ -6158,9 +6232,13 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                 gadgetUsed = TRUE;
                 struct Gadget *gad = g_active_gadget;
                 struct Window *activeWin = g_active_window;
+                struct Requester *req = g_active_req;
                 WORD activeRelX = mouseX - activeWin->LeftEdge;
                 WORD activeRelY = mouseY - activeWin->TopEdge;
-                BOOL inside = _point_in_gadget(activeWin, gad, activeRelX, activeRelY);
+                BOOL inside = _point_in_gadget(activeWin, req, gad, activeRelX, activeRelY);
+                BOOL ends = req && (gad->Activation & GACT_ENDGADGET) && (gad->Activation & GACT_RELVERIFY) &&
+                            !_is_string_gadget(gad) &&
+                            (inside || (gad->GadgetType & GTYP_GTYPEMASK) == GTYP_PROPGADGET);
 
                 DPRINTF(LOG_DEBUG, "_intuition: SELECTUP gadtype=0x%04x inside=%d isSys=%d isStr=%d\n",
                         gad->GadgetType, inside,
@@ -6173,7 +6251,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                 if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_STRGADGET)
                 {
                     /* it stays active, for the keyboard */
-                    _render_gadget(activeWin, NULL, gad);
+                    _render_gadget(activeWin, req, gad);
                 }
                 else if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_PROPGADGET)
                 {
@@ -6191,7 +6269,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                         DPRINTF(LOG_DEBUG, "_intuition: Prop SELECTUP: pot=%u level=%ld\n", pi->HorizPot, level);
                     }
                     _gadtools_SnapSlider(gad);
-                    _render_gadget(activeWin, NULL, gad);
+                    _render_gadget(activeWin, req, gad);
 
                     if (gad->Activation & GACT_RELVERIFY)
                     {
@@ -6199,14 +6277,14 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                                            qualifier, gad, activeRelX, activeRelY);
                     }
 
-                    _set_active_gadget(NULL, NULL);
+                    _set_active_gadget(NULL, NULL, NULL);
                 }
                 else
                 {
                     BOOL tracked = _is_tracked_boolean(gad);
 
                     if (tracked)
-                        _boolean_track(activeWin, gad, inside);
+                        _boolean_track(activeWin, req, gad, inside);
                     if (_gadtools_IsCheckbox(gad))
                     {
                         if (inside)
@@ -6238,7 +6316,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                     else if (tracked)
                     {
                         if (inside && !(gad->Activation & GACT_TOGGLESELECT) && (gad->Activation & GACT_RELVERIFY))
-                            _boolean_select(activeWin, gad, FALSE);
+                            _boolean_select(activeWin, req, gad, FALSE);
                     }
                     else
                     {
@@ -6253,7 +6331,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                         gadgetUsed = FALSE;
 
                     if (_gadtools_IsPalette(gad))
-                        _palette_track(activeWin, gad, activeRelX, activeRelY);
+                        _palette_track(activeWin, req, gad, activeRelX, activeRelY);
 
                     /* a palette reports wherever it is released */
                     if (!inside && _gadtools_IsPalette(gad))
@@ -6274,7 +6352,7 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                         else if (_gadtools_IsGadTools(gad) && !(gad->Activation & GACT_IMMEDIATE))
                         {
                             LONG gbl, gbt, gbw, gbh;
-                            _calculate_gadget_box(activeWin, NULL, gad, &gbl, &gbt, &gbw, &gbh);
+                            _gadget_hit_box(activeWin, req, gad, &gbl, &gbt, &gbw, &gbh);
                             up_code = _gadtools_HandleClick(gad, activeRelX - gbl, activeRelY - gbt);
                             if (up_code < 0)
                                 up_code = 0;
@@ -6293,15 +6371,20 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                     if (_gadtools_IsGadTools(gad))
                     {
                         _gadtools_MarkPalette(gad, FALSE);
-                        _render_gadget(activeWin, NULL, gad);
+                        _render_gadget(activeWin, req, gad);
                     }
                     else if (!tracked && (gad->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHCOMP &&
                              (gad->GadgetType & GTYP_GTYPEMASK) != GTYP_CUSTOMGADGET)
                     {
-                        _complement_gadget_area(activeWin, NULL, gad);
+                        _complement_gadget_area(activeWin, req, gad);
                     }
 
-                    _set_active_gadget(NULL, NULL);
+                    _set_active_gadget(NULL, NULL, NULL);
+                }
+                if (ends)
+                {
+                    g_held_gadget = NULL;
+                    _end_request(req, activeWin);
                 }
             }
 
@@ -6657,14 +6740,14 @@ static VOID _intuition_handle_pointerpos_event(struct IntuitionBase *IntuitionBa
 
     if (g_active_gadget && g_active_window &&
         (g_active_gadget->GadgetType & GTYP_GTYPEMASK) == GTYP_PROPGADGET)
-        _prop_drag(g_active_window, g_active_gadget, mouseX, mouseY);
+        _prop_drag(g_active_window, g_active_req, g_active_gadget, mouseX, mouseY);
 
     if (g_held_gadget && g_held_gadget == g_active_gadget && _gadtools_IsPalette(g_held_gadget))
-        _palette_track(g_active_window, g_held_gadget, mouseX - g_active_window->LeftEdge,
+        _palette_track(g_active_window, g_active_req, g_held_gadget, mouseX - g_active_window->LeftEdge,
                        mouseY - g_active_window->TopEdge);
     if (g_held_gadget && g_held_gadget == g_active_gadget && !g_sizing_window && _is_tracked_boolean(g_held_gadget))
-        _boolean_track(g_active_window, g_held_gadget,
-                       _point_in_gadget(g_active_window, g_held_gadget, mouseX - g_active_window->LeftEdge,
+        _boolean_track(g_active_window, g_active_req, g_held_gadget,
+                       _point_in_gadget(g_active_window, g_active_req, g_held_gadget, mouseX - g_active_window->LeftEdge,
                                         mouseY - g_active_window->TopEdge));
 
     if (g_held_screen)
@@ -7277,6 +7360,7 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
     BOOL was_processing_events;
     struct Window *reactivate = NULL;
     struct Screen *was_on = NULL;       /* the screen that it was active on */
+    struct Requester *rq;
     struct LxaUse use;
     WORD ended = 0;
 
@@ -7362,6 +7446,9 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
         window->WLayer->Window = NULL;
         if (window->BorderRPort && window->BorderRPort->Layer)
             window->BorderRPort->Layer->Window = NULL;
+        for (rq = window->FirstRequest; rq; rq = rq->OlderRequest)
+            if (rq->ReqLayer)
+                rq->ReqLayer->Window = NULL;
         UnlockLayerInfo(&window->WScreen->LayerInfo);
     }
 
@@ -7401,15 +7488,12 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
     _dispose_window_idcmp_ports(window);
 
     /* requesters still up: their layers go with the window */
-    {
-        struct Requester *rq;
-        for (rq = window->FirstRequest; rq; rq = rq->OlderRequest)
-            if (rq->ReqLayer && rq->ReqLayer != window->WLayer)
-            {
-                DeleteLayer(0, rq->ReqLayer);
-                rq->ReqLayer = NULL;
-            }
-    }
+    for (rq = window->FirstRequest; rq; rq = rq->OlderRequest)
+        if (rq->ReqLayer)
+        {
+            DeleteLayer(0, rq->ReqLayer);
+            rq->ReqLayer = NULL;
+        }
 
     if (window->BorderRPort)
         border_layer = window->BorderRPort->Layer;
@@ -7660,16 +7744,22 @@ VOID _intuition_EndRequest ( register struct IntuitionBase * IntuitionBase __asm
                                                         register struct Requester * requester __asm("a0"),
                                                         register struct Window * window __asm("a1"))
 {
+    DPRINTF (LOG_DEBUG, "_intuition: EndRequest() req=0x%08lx win=0x%08lx\n", (ULONG)requester, (ULONG)window);
+
+    if (!requester || !window) return;
+    _request_wait(window);
+    _end_request(requester, window);
+}
+
+/* also for a gadget with GACT_ENDGADGET: then the requester, if there is one, ends as soon
+ * as the gadget has said what it has to say.  Its program may have ended it
+ * already, and freed it: it is looked for first. */
+static VOID _end_request(struct Requester *requester, struct Window *window)
+{
     struct Requester *curr, *prev;
     struct Gadget *string;
     WORD ended = 0;
-    LONG left, top, width, height;
 
-    DPRINTF (LOG_DEBUG, "_intuition: EndRequest() req=0x%08lx win=0x%08lx\n", (ULONG)requester, (ULONG)window);
-    
-    if (!requester || !window) return;
-    _request_wait();
-    
     /* Find and unlink */
     Forbid();
     /* (3.1 hangs when the caller has locked a layer, test intuition/dmlayer) */
@@ -7711,29 +7801,16 @@ VOID _intuition_EndRequest ( register struct IntuitionBase * IntuitionBase __asm
     if (!window->ReqCount)
         window->Flags &= ~WFLG_INREQUEST;
 
-    if (requester->ReqLayer && requester->ReqLayer != window->WLayer)
-    {
-        /* deleting the layer uncovers the window: its backing store (smart
-         * refresh) or a refresh message (simple refresh) restores it */
+    /* deleting the layer uncovers the window: its backing store (smart refresh) or
+     * a refresh message (simple refresh) restores it */
+    if (requester->ReqLayer)
         DeleteLayer(0, requester->ReqLayer);
-        requester->ReqLayer = NULL;
-    }
-    else if (requester->ReqLayer && window->RPort)
-    {
-        _calculate_requester_box(window, requester, &left, &top, &width, &height);
-        UBYTE save_fg = window->RPort->FgPen;
-
-        SetAPen(window->RPort, 0);
-        RectFill(window->RPort, left, top, left + width - 1, top + height - 1);
-        SetAPen(window->RPort, save_fg);
-        _restore_requester_box(window, left, top, width, height);
-    }
     /* AmigaOS 3.1 clears ReqLayer but keeps RWindow */
     requester->ReqLayer = NULL;
 
     /* Post IDCMP_REQCLEAR to notify the window that a requester was removed.
      * Per RKRM: one REQCLEAR is sent for each requester closed in the window. */
-    _post_idcmp_message(window, IDCMP_REQCLEAR, 0, 0, NULL,
+    _post_idcmp_message(window, IDCMP_REQCLEAR, 0, 0, window,
                         window->MouseX, window->MouseY);
 }
 
@@ -7942,18 +8019,6 @@ static void _calculate_gadget_box(struct Window *window, struct Requester *req,
     calc_width = gad->Width;
     calc_height = gad->Height;
 
-    if (req)
-    {
-        LONG req_left;
-        LONG req_top;
-        LONG req_width;
-        LONG req_height;
-
-        _calculate_requester_box(window, req, &req_left, &req_top, &req_width, &req_height);
-        calc_left += req_left;
-        calc_top += req_top;
-    }
-
     if (gad->Flags & GFLG_RELRIGHT)
     {
         LONG container_width;
@@ -8014,6 +8079,38 @@ static void _calculate_gadget_box(struct Window *window, struct Requester *req,
         *width = calc_width;
     if (height)
         *height = calc_height;
+}
+
+/* what a gadget is drawn with; its box has these coordinates.  NULL: a requester that
+ * is not shown, or nothing of it */
+static struct RastPort *_gadget_rport(struct Window *window, struct Requester *req, struct Gadget *gad)
+{
+    if (req)
+        return req->ReqLayer ? req->ReqLayer->rp : NULL;
+    if ((window->Flags & WFLG_GIMMEZEROZERO) && window->BorderRPort &&
+        (gad->GadgetType & (GTYP_GZZGADGET | GTYP_SYSGADGET)))
+        return window->BorderRPort;
+    return window->RPort;
+}
+
+/* its box where the pointer and the messages have it: in the whole window, with its borders */
+static void _gadget_hit_box(struct Window *window, struct Requester *req, struct Gadget *gad,
+                            LONG *left, LONG *top, LONG *width, LONG *height)
+{
+    LONG x, y;
+
+    _calculate_gadget_box(window, req, gad, left, top, width, height);
+    if (req)
+    {
+        _calculate_requester_box(window, req, &x, &y, NULL, NULL);
+        *left += x;
+        *top += y;
+    }
+    else if ((window->Flags & WFLG_GIMMEZEROZERO) && !(gad->GadgetType & (GTYP_GZZGADGET | GTYP_SYSGADGET)))
+    {
+        *left += window->BorderLeft;
+        *top += window->BorderTop;
+    }
 }
 
 /* a box in the coordinates of a RastPort's layer has to be drawn again; what of
@@ -8148,7 +8245,9 @@ static void _clear_resized_window_exposed_areas(struct Window *window,
 }
 
 static struct Gadget *_find_gadget_at_pos_in_list(struct Window *window,
+                                                  struct Requester *req,
                                                   struct Gadget *first_gadget,
+                                                  BOOL sys_only,
                                                   WORD relX,
                                                   WORD relY)
 {
@@ -8157,7 +8256,7 @@ static struct Gadget *_find_gadget_at_pos_in_list(struct Window *window,
 
     for (gad = first_gadget; gad; gad = gad->NextGadget)
     {
-        if (gad->Flags & GFLG_DISABLED)
+        if ((gad->Flags & GFLG_DISABLED) || (sys_only && !_is_sys_gadget(gad)))
             continue;
 
         /* screen title bar gadgets are handled by the screen code */
@@ -8168,7 +8267,7 @@ static struct Gadget *_find_gadget_at_pos_in_list(struct Window *window,
         if (_is_sys_gadget(gad) && (gad->GadgetType & GTYP_SYSTYPEMASK) == GTYP_WDRAGGING)
             continue;
 
-        _calculate_gadget_box(window, NULL, gad, &gx0, &gy0, &width, &height);
+        _gadget_hit_box(window, req, gad, &gx0, &gy0, &width, &height);
         
         DPRINTF(LOG_DEBUG, "_intuition: _find_gadget_at_pos() checking gad=0x%08lx type=0x%04x bounds=(%d,%d)-(%d,%d) point=(%d,%d)\n",
                 (ULONG)gad, gad->GadgetType,
@@ -8178,7 +8277,7 @@ static struct Gadget *_find_gadget_at_pos_in_list(struct Window *window,
         /* Check if point is inside gadget bounds; a custom gadget decides
          * itself with GM_HITTEST (AmigaOS 3.1) */
         if (relX >= gx0 && relX < gx0 + width && relY >= gy0 && relY < gy0 + height &&
-            _cg_hit(window, gad, relX, relY))
+            _cg_hit(window, req, gad, relX, relY))
         {
             DPRINTF(LOG_DEBUG, "_intuition: _find_gadget_at_pos() hit gadget type=0x%04x at (%d,%d)\n",
                     gad->GadgetType, (int)relX, (int)relY);
@@ -8189,63 +8288,57 @@ static struct Gadget *_find_gadget_at_pos_in_list(struct Window *window,
     return NULL;
 }
 
-static struct Gadget * _find_gadget_at_pos(struct Window *window, WORD relX, WORD relY)
+static NOINLINE BOOL _in_requester(struct Window *window, struct Requester *req, WORD relX, WORD relY)
 {
-    struct Gadget *gad;
+    struct Layer *l = req->ReqLayer;
+    WORD x = relX + window->LeftEdge, y = relY + window->TopEdge;
 
-    if (!window)
-        return NULL;
+    return l && x >= l->bounds.MinX && x <= l->bounds.MaxX && y >= l->bounds.MinY && y <= l->bounds.MaxY;
+}
 
-    gad = _find_gadget_at_pos_in_list(window, window->FirstGadget, relX, relY);
-    if (gad)
-        return gad;
+/* under a requester only its own gadgets are hit, of several only those of the one in
+ * front, and beside it the window's system gadgets (AmigaOS 3.1, probe
+ * intuition/reqplace); in: the requester that the gadget is in, or NULL */
+static struct Gadget * _find_gadget_at_pos(struct Window *window, WORD relX, WORD relY, struct Requester **in)
+{
+    struct Requester *req;
+    struct Gadget *gad = NULL;
+    BOOL covered = FALSE;
 
-    if (window->WScreen && window->WScreen->FirstGadget != window->FirstGadget)
-        return _find_gadget_at_pos_in_list(window, window->WScreen->FirstGadget, relX, relY);
+    *in = NULL;
+    Forbid();
+    for (req = window->FirstRequest; req && !covered; req = req->OlderRequest)
+        if (_in_requester(window, req, relX, relY))
+        {
+            covered = TRUE;
+            if (req == window->FirstRequest)
+                *in = req;
+        }
+    Permit();
+    req = *in;
+    if (covered)
+        return req ? _find_gadget_at_pos_in_list(window, req, req->ReqGadget, FALSE, relX, relY) : NULL;
 
-    return NULL;
+    gad = _find_gadget_at_pos_in_list(window, NULL, window->FirstGadget, window->FirstRequest != NULL, relX, relY);
+    if (!gad && window->WScreen->FirstGadget != window->FirstGadget)
+        gad = _find_gadget_at_pos_in_list(window, NULL, window->WScreen->FirstGadget, FALSE, relX, relY);
+    return gad;
 }
 
 /*
  * Check if a point is inside a gadget (for RELVERIFY validation)
  * Used when mouse button is released to verify we're still inside the gadget
  */
-static BOOL _point_in_gadget(struct Window *window, struct Gadget *gad, WORD relX, WORD relY)
+static BOOL _point_in_gadget(struct Window *window, struct Requester *req, struct Gadget *gad, WORD relX, WORD relY)
 {
     LONG gx0, gy0, width, height;
     
     if (!window || !gad)
         return FALSE;
     
-    _calculate_gadget_box(window, NULL, gad, &gx0, &gy0, &width, &height);
+    _gadget_hit_box(window, req, gad, &gx0, &gy0, &width, &height);
     
     return (relX >= gx0 && relX < gx0 + width && relY >= gy0 && relY < gy0 + height);
-}
-
-/* a requester that had no layer of its own (no memory) is gone: draw what was
- * behind it */
-static void _restore_requester_box(struct Window *window, LONG left, LONG top, LONG width, LONG height)
-{
-    struct Requester *stack[10];
-    struct Requester *req;
-    struct Gadget *gad;
-    WORD count = 0;
-    WORD i;
-
-    for (gad = window->FirstGadget; gad; gad = gad->NextGadget)
-    {
-        LONG x, y, w, h;
-
-        _calculate_gadget_box(window, NULL, gad, &x, &y, &w, &h);
-        if (x < left + width && x + w > left && y < top + height && y + h > top)
-            _render_gadget(window, NULL, gad);
-    }
-
-    for (req = window->FirstRequest; req && count < 10; req = req->OlderRequest)
-        if (!req->ReqLayer || req->ReqLayer == window->WLayer)
-            stack[count++] = req;
-    for (i = count - 1; i >= 0; i--)
-        _render_requester(window, stack[i]);
 }
 
 /*
@@ -8265,7 +8358,7 @@ static struct Layer *_window_layer_behind(struct Window *window, struct Layer *p
         return NULL;
     for (req = window->FirstRequest; req; req = req->OlderRequest)
     {
-        if (!req->ReqLayer || req->ReqLayer == window->WLayer)
+        if (!req->ReqLayer)
             continue;
         if (next)
             return req->ReqLayer;
@@ -8375,68 +8468,31 @@ static void _handle_sys_gadget_verify(struct Window *window, struct Gadget *gadg
     }
 }
 
+/* where a requester is in the whole window, with its borders (AmigaOS 3.1, probe
+ * intuition/reqplace) */
 static void _calculate_requester_box(struct Window *window, struct Requester *req,
                                      LONG *left, LONG *top,
                                      LONG *width, LONG *height)
 {
-    LONG calc_left;
-    LONG calc_top;
-    LONG calc_width;
-    LONG calc_height;
-
-    if (!window || !req)
-    {
-        if (left)
-            *left = 0;
-        if (top)
-            *top = 0;
-        if (width)
-            *width = 0;
-        if (height)
-            *height = 0;
-        return;
-    }
-
-    calc_left = req->LeftEdge;
-    calc_top = req->TopEdge;
-    calc_width = req->Width;
-    calc_height = req->Height;
-
-    if (calc_width < 0)
-        calc_width = 0;
-    if (calc_height < 0)
-        calc_height = 0;
+    LONG x = req->LeftEdge, y = req->TopEdge;
 
     /* (once it is shown LeftEdge and TopEdge say where: _intuition_Request()) */
     if ((req->Flags & (POINTREL | REQACTIVE)) == POINTREL)
     {
-        calc_left = ((LONG)window->Width - calc_width) / 2 + req->RelLeft;
-        calc_top = ((LONG)window->Height - calc_height) / 2 + req->RelTop;
+        x = ((LONG)window->Width - req->Width) / 2 + req->RelLeft;
+        y = ((LONG)window->Height - req->Height) / 2 + req->RelTop;
     }
-
-    if (calc_left < 0)
-        calc_left = 0;
-    if (calc_top < 0)
-        calc_top = 0;
-
-    if (calc_width > window->Width)
-        calc_left = 0;
-    else if (calc_left + calc_width > window->Width)
-        calc_left = window->Width - calc_width;
-
-    if (calc_height > window->Height)
-        calc_top = 0;
-    else if (calc_top + calc_height > window->Height)
-        calc_top = window->Height - calc_height;
-
-    if (left)
-        *left = calc_left;
-    if (top)
-        *top = calc_top;
+    else if (window->Flags & WFLG_GIMMEZEROZERO)
+    {
+        x += window->BorderLeft;
+        y += window->BorderTop;
+    }
+    *left = x;
+    *top = y;
     if (width)
-        *width = calc_width;
+        *width = req->Width;
     if (height)
-        *height = calc_height;
+        *height = req->Height;
 }
 
 static UWORD g_menu_selection;              /* Encoded menu selection */
@@ -8582,12 +8638,30 @@ static NOINLINE BOOL _button_wanted(const struct Window *closes)
            !(closes && g_verify_stage == VERIFY_DM_ASKED && g_verify_window == closes);
 }
 
-static NOINLINE VOID _request_wait(VOID)
+static NOINLINE VOID _request_wait(struct Window *window)
 {
+    WORD ended = 0;
+
     _frame_over();
+    if (_input_device_is_task(FindTask(NULL)))
+        return;
     Forbid();
-    while (_button_wanted(NULL))
-        _wait_lending();
+    /* nor while he holds a gadget of the window; an active one that is not held
+     * ends (AmigaOS 3.1, probes intuition/reqheld, reqends) */
+    for (;;)
+    {
+        if (_button_wanted(NULL) || (window && g_held_gadget && g_held_window == window))
+            _wait_lending();
+        else if (window && ((g_cg_gad && g_cg_win == window) || (g_active_gadget && g_active_window == window)) &&
+                 ++ended < 4)
+        {
+            Permit();
+            _active_gadget_end();
+            Forbid();
+        }
+        else
+            break;
+    }
     Permit();
 }
 
@@ -8618,7 +8692,9 @@ static VOID _intuition_clear_window_runtime_state(struct Window *window)
 
     if (g_active_window == window)
     {
-        _set_active_gadget(NULL, NULL);
+        if (g_active_gadget && _is_string_gadget(g_active_gadget))
+            g_active_gadget->Flags &= ~GFLG_SELECTED;
+        _set_active_gadget(NULL, NULL, NULL);
     }
     if (g_held_window == window)
     {
@@ -8670,7 +8746,7 @@ static VOID _intuition_reset_runtime_state(VOID)
     g_wb_later = FALSE;
     g_key_history = 0;
 
-    _set_active_gadget(NULL, NULL);
+    _set_active_gadget(NULL, NULL, NULL);
     g_held_gadget = NULL;
     g_held_window = NULL;
     g_dragging_window = FALSE;
@@ -8726,11 +8802,13 @@ static VOID _init_string_gadget_info(struct Gadget *gadget)
  * gi_Domain of the GadgetInfo Intuition passes to BOOPSI gadgets (AmigaOS
  * 3.1, tests/probes/intuition/gadinfo): the whole window, or the inner
  * area of a GIMMEZEROZERO window - for every method (GM_LAYOUT, GM_RENDER,
- * SetGadgetAttrsA's OM_SET, DoGadgetMethodA).
+ * SetGadgetAttrsA's OM_SET, DoGadgetMethodA) - or the requester.
  */
-static VOID _intuition_gadget_domain(struct Window *window, struct IBox *domain)
+static VOID _intuition_gadget_domain(struct Window *window, struct Requester *req, struct IBox *domain)
 {
-    if (window->Flags & WFLG_GIMMEZEROZERO)
+    if (req)            /* (probe intuition/reqcust) */
+        *domain = *(struct IBox *)&req->LeftEdge;
+    else if (window->Flags & WFLG_GIMMEZEROZERO)
     {
         domain->Left = window->BorderLeft;
         domain->Top = window->BorderTop;
@@ -8754,7 +8832,6 @@ static VOID _intuition_gadget_domain(struct Window *window, struct IBox *domain)
 static VOID _layout_custom_gadget(struct Window *window, struct Requester *req, struct Gadget *gad,
                                   BOOL initial)
 {
-    struct IClass *cl;
     struct GadgetInfo gi;
     struct gpLayout gpl;
 
@@ -8762,21 +8839,12 @@ static VOID _layout_custom_gadget(struct Window *window, struct Requester *req, 
         (gad->GadgetType & GTYP_SYSGADGET) ||
         !(gad->Flags & (GFLG_RELRIGHT | GFLG_RELBOTTOM | GFLG_RELWIDTH | GFLG_RELHEIGHT | GFLG_RELSPECIAL)))
         return;
-    (void)cl;
-    memset(&gi, 0, sizeof(gi));
-    gi.gi_Screen = window->WScreen;
-    gi.gi_Window = window;
-    gi.gi_Requester = req;
-    gi.gi_RastPort = window->RPort;
-    gi.gi_Layer = window->WLayer;
-    _intuition_gadget_domain(window, &gi.gi_Domain);
-    gi.gi_DrInfo = _intuition_GetScreenDrawInfo(IntuitionBase, window->WScreen);
+    _cg_ginfo(window, req, gad, &gi);
     gpl.MethodID = GM_LAYOUT;
     gpl.gpl_GInfo = &gi;
     gpl.gpl_Initial = initial;
     _custom_gadget_call(gad, (Msg)&gpl, NULL);
-    if (gi.gi_DrInfo)
-        _intuition_FreeScreenDrawInfo(IntuitionBase, window->WScreen, gi.gi_DrInfo);
+    _cg_ginfo_free(&gi);
 }
 
 /*
@@ -10277,7 +10345,7 @@ static ULONG _string_edit_commit(struct Gadget *gad, struct Window *window, stru
     {
         struct GadgetInfo gi;
 
-        _cg_ginfo(window, req, &gi);
+        _cg_ginfo(window, req, gad, &gi);
         sg->GadgetInfo = &gi;
         CallHookPkt(hook, sg, &cmd);
         _cg_ginfo_free(&gi);
@@ -10501,6 +10569,7 @@ static WORD _handle_string_gadget_key(struct Gadget *gad, struct Window *window,
                                       struct InputEvent *event)
 {
     struct StringInfo *si = (struct StringInfo *)gad->SpecialInfo;
+    BOOL ends = req && (gad->Activation & GACT_ENDGADGET);
     ULONG actions;
     UWORD code;
 
@@ -10516,12 +10585,14 @@ static WORD _handle_string_gadget_key(struct Gadget *gad, struct Window *window,
     }
 
     if (g_active_gadget == gad)
-        _set_active_gadget(NULL, NULL);
+        _set_active_gadget(NULL, NULL, NULL);
     _string_gadget_leave(window, req, gad);     /* takes the cursor away */
     if (gad->Activation & GACT_RELVERIFY)
         _post_idcmp_message(window, IDCMP_GADGETUP, code, event->ie_Qualifier, gad,
                             window->MouseX, window->MouseY);
-    if (actions & (SGA_NEXTACTIVE | SGA_PREVACTIVE))
+    if (ends)
+        _end_request(req, window);
+    else if (actions & (SGA_NEXTACTIVE | SGA_PREVACTIVE))
         _cg_tab_cycle(window, req, gad, (actions & SGA_PREVACTIVE) != 0);
     return actions & SGA_REUSE ? STRING_ENDS_REUSE : STRING_ENDS;
 }
@@ -10623,6 +10694,8 @@ BOOL lxa_repair_window(struct Layer *layer, struct LxaAsk *ask)
         return TRUE;
     if (state->sizing)
         return TRUE;    /* _post_window_sized() tells the program */
+    if (layer != inner && layer != border)
+        return TRUE;    /* a requester: _fit_requester() draws it */
 
     memset(ask, 0, sizeof(*ask));
     ask->set[0] = &window->WScreen->LayerInfo.Lock;
@@ -10997,15 +11070,15 @@ static BOOL _cg_wants_input(struct Gadget *gad)
     return OCLASS((Object *)gad) != NULL;
 }
 
-static void _cg_ginfo(struct Window *window, struct Requester *req, struct GadgetInfo *gi)
+static void _cg_ginfo(struct Window *window, struct Requester *req, struct Gadget *gad, struct GadgetInfo *gi)
 {
     memset(gi, 0, sizeof(*gi));
     gi->gi_Screen = window->WScreen;
     gi->gi_Window = window;
     gi->gi_Requester = req;
-    gi->gi_RastPort = window->RPort;
-    gi->gi_Layer = window->WLayer;
-    _intuition_gadget_domain(window, &gi->gi_Domain);
+    gi->gi_RastPort = _gadget_rport(window, req, gad);
+    gi->gi_Layer = gi->gi_RastPort ? gi->gi_RastPort->Layer : NULL;
+    _intuition_gadget_domain(window, req, &gi->gi_Domain);
     gi->gi_Pens.DetailPen = window->DetailPen;
     gi->gi_Pens.BlockPen = window->BlockPen;
     gi->gi_DrInfo = _intuition_GetScreenDrawInfo(IntuitionBase, window->WScreen);
@@ -11023,14 +11096,14 @@ static void _cg_mouse(struct Window *window, struct Requester *req, struct Gadge
 {
     LONG l, t, w, h;
 
-    _calculate_gadget_box(window, req, gad, &l, &t, &w, &h);
+    _gadget_hit_box(window, req, gad, &l, &t, &w, &h);
     *x = (WORD)(mouseX - window->LeftEdge - l);
     *y = (WORD)(mouseY - window->TopEdge - t);
 }
 
 /* GM_HITTEST for a custom gadget whose box contains the pointer
  * (window-relative coordinates); TRUE for gadgets that are not custom */
-static BOOL _cg_hit(struct Window *window, struct Gadget *gad, WORD relX, WORD relY)
+static BOOL _cg_hit(struct Window *window, struct Requester *req, struct Gadget *gad, WORD relX, WORD relY)
 {
     struct GadgetInfo gi;
     struct gpHitTest ht;
@@ -11039,8 +11112,8 @@ static BOOL _cg_hit(struct Window *window, struct Gadget *gad, WORD relX, WORD r
 
     if (!_cg_wants_input(gad))
         return TRUE;
-    _cg_ginfo(window, NULL, &gi);
-    _cg_mouse(window, NULL, gad, relX + window->LeftEdge, relY + window->TopEdge, &x, &y);
+    _cg_ginfo(window, req, gad, &gi);
+    _cg_mouse(window, req, gad, relX + window->LeftEdge, relY + window->TopEdge, &x, &y);
     ht.MethodID = GM_HITTEST;
     ht.gpht_GInfo = &gi;
     ht.gpht_Mouse.X = x;
@@ -11082,7 +11155,7 @@ static VOID _cg_end(BOOL abort)
     Permit();
     if (open)
     {
-        _cg_ginfo(window, req, &gi);
+        _cg_ginfo(window, req, gad, &gi);
         gpgi.MethodID = GM_GOINACTIVE;
         gpgi.gpgi_GInfo = &gi;
         gpgi.gpgi_Abort = abort ? 1 : 0;
@@ -11133,6 +11206,8 @@ static void _cg_tab_cycle(struct Window *window, struct Requester *req, struct G
  * caller has the window in use. */
 static BOOL _cg_result(struct Window *window, struct Requester *req, struct Gadget *gad, ULONG r, UWORD qualifier)
 {
+    BOOL ends = req && (r & GMR_VERIFY) && (gad->Activation & GACT_ENDGADGET);
+
     if (!(r & (GMR_NOREUSE | GMR_REUSE | GMR_NEXTACTIVE | GMR_PREVACTIVE)))
         return TRUE;
     if (g_cg_gad != gad)        /* another task has ended it meanwhile */
@@ -11143,7 +11218,9 @@ static BOOL _cg_result(struct Window *window, struct Requester *req, struct Gadg
         _post_idcmp_message(window, IDCMP_GADGETUP, (UWORD)g_cg_term, qualifier, gad,
                             window->MouseX, window->MouseY);
     _cg_end(FALSE);
-    if ((r & (GMR_NEXTACTIVE | GMR_PREVACTIVE)) && _window_is_open(window))
+    if (ends && _window_is_open(window))
+        _end_request(req, window);
+    else if ((r & (GMR_NEXTACTIVE | GMR_PREVACTIVE)) && _window_is_open(window))
         _cg_tab_cycle(window, req, gad, (r & GMR_PREVACTIVE) != 0);
     return (r & GMR_REUSE) ? FALSE : TRUE;
 }
@@ -11166,7 +11243,7 @@ static BOOL _cg_goactive(struct Window *window, struct Requester *req, struct Ga
     _turn_begin();
     _cg_end(TRUE);
     Forbid();
-    if (!_window_is_open(window) || (ie && !_click_goes_on(window, gad)) ||
+    if (!_window_is_open(window) || (ie && !_click_goes_on(window, req, gad)) ||
         (there && !_gadget_there(window, req, gad)))
     {
         Permit();
@@ -11182,7 +11259,7 @@ static BOOL _cg_goactive(struct Window *window, struct Requester *req, struct Ga
     if (gad->Activation & GACT_IMMEDIATE)
         _post_idcmp_message(window, IDCMP_GADGETDOWN, 0, ie ? ie->ie_Qualifier : 0, gad,
                             mouseX - window->LeftEdge, mouseY - window->TopEdge);
-    _cg_ginfo(window, req, &gi);
+    _cg_ginfo(window, req, gad, &gi);
     gpi.MethodID = GM_GOACTIVE;
     gpi.gpi_GInfo = &gi;
     gpi.gpi_IEvent = ie;
@@ -11221,7 +11298,7 @@ static BOOL _cg_handleinput(struct InputEvent *ie, WORD mouseX, WORD mouseY)
         _turn_end();
         return FALSE;
     }
-    _cg_ginfo(window, req, &gi);
+    _cg_ginfo(window, req, gad, &gi);
     gpi.MethodID = GM_HANDLEINPUT;
     gpi.gpi_GInfo = &gi;
     gpi.gpi_IEvent = ie;
@@ -11308,9 +11385,14 @@ static BOOL _help_group_on(ULONG group)
 
 static struct Gadget *_help_gadget(struct Window *window, WORD relX, WORD relY, UWORD *code)
 {
+    struct Requester *req;
     struct Gadget *gad;
 
-    for (gad = window->FirstGadget; gad; gad = gad->NextGadget)
+    /* the gadgets of the requester that is seen there, or else the window's (probe
+     * intuition/reqhelp) */
+    for (req = window->FirstRequest; req && !_in_requester(window, req, relX, relY); req = req->OlderRequest)
+        ;
+    for (gad = req ? req->ReqGadget : window->FirstGadget; gad; gad = gad->NextGadget)
     {
         struct ExtGadget *eg = (struct ExtGadget *)gad, box;
         struct GadgetInfo gi;
@@ -11328,12 +11410,12 @@ static struct Gadget *_help_gadget(struct Window *window, WORD relX, WORD relY, 
             box.Width = eg->BoundsWidth;
             box.Height = eg->BoundsHeight;
         }
-        _calculate_gadget_box(window, NULL, (struct Gadget *)&box, &l, &t, &w, &h);
+        _gadget_hit_box(window, req, (struct Gadget *)&box, &l, &t, &w, &h);
         if (relX < l || relX >= l + w || relY < t || relY >= t + h)
             continue;
         if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_CUSTOMGADGET)
         {
-            _cg_ginfo(window, NULL, &gi);
+            _cg_ginfo(window, req, gad, &gi);
             ht.MethodID = GM_HELPTEST;
             ht.gpht_GInfo = &gi;
             ht.gpht_Mouse.X = (WORD)(relX - l);
@@ -13309,7 +13391,7 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
     if (g_verify_stage == VERIFY_DM_UP)     /* (probe intuition/menuheld) */
         _frame_over();
     else
-        _request_wait();
+        _request_wait(NULL);
 
     if ((newWindow->Flags & WFLG_NW_EXTENDED) != 0)
     {
@@ -14048,109 +14130,148 @@ VOID _intuition_ReportMouse ( register struct IntuitionBase * IntuitionBase __as
 static void _render_requester(struct Window *window, struct Requester *req)
 {
     struct RastPort *rp, own;
-    LONG left, top, width, height;
-    
-    if (!window || !req || !window->RPort) return;
-    
-    rp = window->RPort;
-    
-    _calculate_requester_box(window, req, &left, &top, &width, &height);
-    /* the requester renders into its own layer (AmigaOS 3.1) */
-    if (req->ReqLayer && req->ReqLayer != window->WLayer && req->ReqLayer->rp)
-    {
-        rp = req->ReqLayer->rp;
-        left = 0;
-        top = 0;
-    }
+    WORD w = req->Width, h = req->Height;
 
-    _own_rastport(&own, rp, window->IFont);
+    if (!req->ReqLayer)
+        return;
     rp = &own;
+    _own_rastport(rp, req->ReqLayer->rp, window->IFont);
+
+    /* the program's picture of it is all there is to see (probe intuition/reqplace) */
+    if (req->Flags & PREDRAWN)
+    {
+        if (req->ImageBMap)
+            BltBitMapRastPort(req->ImageBMap, 0, 0, rp, 0, 0, w, h, 0xc0);
+        return;
+    }
 
     /* Draw background */
     if (!(req->Flags & NOREQBACKFILL))
     {
         SetAPen(rp, req->BackFill);
-        RectFill(rp, left, top, left + width - 1, top + height - 1);
+        RectFill(rp, 0, 0, w - 1, h - 1);
     }
-    
-    /* Draw Border if present */
-    if (req->ReqBorder)
-        _intuition_DrawBorder(IntuitionBase, rp, req->ReqBorder, left, top);
-    
-    /* Draw Text if present */
-    if (req->ReqText)
-        _intuition_PrintIText(IntuitionBase, rp, req->ReqText, left, top);
 
+    if (req->ReqBorder)
+        _intuition_DrawBorder(IntuitionBase, rp, req->ReqBorder, 0, 0);
+    if (req->ReqText)
+        _intuition_PrintIText(IntuitionBase, rp, req->ReqText, 0, 0);
     if ((req->Flags & USEREQIMAGE) && req->ReqImage)
-        _intuition_DrawImage(IntuitionBase, rp, req->ReqImage, left, top);
-    
-    /* Draw Gadgets */
+        _intuition_DrawImage(IntuitionBase, rp, req->ReqImage, 0, 0);
     if (req->ReqGadget)
         _intuition_RefreshGList(IntuitionBase, req->ReqGadget, window, req, -1);
+}
+
+/*
+ * What of a requester fits into the window's right and bottom border is its layer; at
+ * the other two edges it hangs out.  When the window is sized its layer
+ * changes with it, and when nothing is left it has none (AmigaOS 3.1, probes
+ * intuition/reqplace, reqsize).  FALSE: no memory.
+ */
+static BOOL _fit_requester(struct Window *window, struct Requester *req, BOOL asked)
+{
+    struct Layer_Info *li = &window->WScreen->LayerInfo;
+    struct Layer *layer = req->ReqLayer;
+    LONG l, t, w, h, more;
+
+    _calculate_requester_box(window, req, &l, &t, &w, &h);
+    more = window->Width - window->BorderRight - l;
+    if (w > more)
+        w = more;
+    more = window->Height - window->BorderBottom - t;
+    if (h > more)
+        h = more;
+    if (w <= 0 || h <= 0)
+    {
+        req->ReqLayer = NULL;
+        if (layer)
+            DeleteLayer(0, layer);
+        return TRUE;
+    }
+    if (layer)
+    {
+        LONG dw = w - 1 - (layer->bounds.MaxX - layer->bounds.MinX);
+        LONG dh = h - 1 - (layer->bounds.MaxY - layer->bounds.MinY);
+
+        if (!dw && !dh)
+            return TRUE;
+        SizeLayer(0, layer, dw, dh);
+        if (dw <= 0 && dh <= 0)
+            return TRUE;
+        if (BeginUpdate(layer))
+            _render_requester(window, req);
+        EndUpdate(layer, TRUE);
+        layer->Flags &= ~LAYERREFRESH;
+        return TRUE;
+    }
+    l += window->LeftEdge;
+    t += window->TopEdge;
+    layer = CreateBehindLayer(li, &window->WScreen->BitMap, l, t, l + w - 1, t + h - 1, LAYERSMART, NULL);
+    if (!layer)
+        return FALSE;
+    layer->Window = window;
+    req->ReqLayer = layer;
+    if (asked)
+        return TRUE;
+    _call_MoveLayerInFrontOf(LayersBase, layer, _window_layer_behind(window, layer));
+    _render_requester(window, req);
+    return TRUE;
 }
 
 LONG _intuition_Request ( register struct IntuitionBase * IntuitionBase __asm("a6"),
                                                         register struct Requester * requester __asm("a0"),
                                                         register struct Window * window __asm("a1"))
 {
-    LONG w = 1, h = 1;
-
     DPRINTF (LOG_DEBUG, "_intuition: Request() req=0x%08lx win=0x%08lx\n", (ULONG)requester, (ULONG)window);
-    
+
     if (!requester || !window) return FALSE;
-    _request_wait();
-    
+    _request_wait(window);
+
+    if (requester->Flags & POINTREL)        /* (probe intuition/dmrequest) */
+    {
+        LONG l, t;
+
+        _calculate_requester_box(window, requester, &l, &t, NULL, NULL);
+        if (!(requester->Flags & REQACTIVE) && (window->Flags & WFLG_GIMMEZEROZERO))
+        {
+            l -= window->BorderLeft;
+            t -= window->BorderTop;
+        }
+        requester->LeftEdge = l;
+        requester->TopEdge = t;
+    }
+    requester->RWindow = window;
+    requester->ReqLayer = NULL;
+    requester->Flags |= REQACTIVE;
+
+    /* The layer comes first: while somebody else holds the window's, the window has
+     * no requester yet.  An empty one, with which programs block their window, has
+     * no layer and waits for none (AmigaOS 3.1, probe intuition/menureq).  Nobody
+     * whose turn at the locks comes next finds the layer without the requester */
+    Forbid();
+    if (!_fit_requester(window, requester, TRUE))
+    {
+        Permit();
+        requester->Flags &= ~REQACTIVE;
+        return FALSE;
+    }
+
     /* Link into window's requester list (LIFO) */
     requester->OlderRequest = window->FirstRequest;
     window->FirstRequest = requester;
-    
-    requester->RWindow = window;
-    /* AmigaOS 3.1: a requester is a layer of its own in front of the
-     * window, inside the window's bounds */
-    requester->ReqLayer = NULL;
-    if (window->WScreen && LayersBase)
-    {
-        LONG l, t;
-        BOOL gzz = (window->Flags & WFLG_GIMMEZEROZERO) != 0;
-        _calculate_requester_box(window, requester, &l, &t, &w, &h);
-        if (requester->Flags & POINTREL)        /* (probe intuition/dmrequest) */
-        {
-            requester->LeftEdge = l;
-            requester->TopEdge = t;
-        }
-        if (w > (gzz ? window->GZZWidth : window->Width) - l)
-            w = (gzz ? window->GZZWidth : window->Width) - l;
-        if (h > (gzz ? window->GZZHeight : window->Height) - t)
-            h = (gzz ? window->GZZHeight : window->Height) - t;
-        if (gzz)        /* inside the borders (probe intuition/gadredraw) */
-        {
-            l += window->BorderLeft;
-            t += window->BorderTop;
-        }
-        if (w > 0 && h > 0)
-            requester->ReqLayer = CreateUpfrontLayer(&window->WScreen->LayerInfo,
-                                                     &window->WScreen->BitMap,
-                                                     window->LeftEdge + l, window->TopEdge + t,
-                                                     window->LeftEdge + l + w - 1,
-                                                     window->TopEdge + t + h - 1,
-                                                     LAYERSMART, NULL);
-    }
-    requester->Flags |= REQACTIVE;
     window->ReqCount++;
     window->Flags |= WFLG_INREQUEST;
+    Permit();
 
-    /* an empty one, with which programs block their window, has no layer and waits
-     * for none (probe intuition/menureq) */
-    if (w > 0 && h > 0)
-    {
-        if (!requester->ReqLayer)
-            requester->ReqLayer = window->WLayer;
+    if (requester->ReqLayer)
+        _call_MoveLayerInFrontOf(LayersBase, requester->ReqLayer, _window_layer_behind(window, requester->ReqLayer));
+    _fit_requester(window, requester, FALSE);   /* the window may have been sized meanwhile */
+    if (requester->ReqLayer)
         _render_requester(window, requester);
-    }
 
     /* Post IDCMP_REQSET to notify the window that a requester was opened.
      * Per RKRM: one REQSET is sent for each requester opened in the window. */
-    _post_idcmp_message(window, IDCMP_REQSET, 1, 0, NULL,
+    _post_idcmp_message(window, IDCMP_REQSET, 1, 0, window,
                         window->MouseX, window->MouseY);
 
     return TRUE;
@@ -14544,6 +14665,12 @@ static VOID _size_window_impl(struct IntuitionBase *IntuitionBase, struct Window
             window->BorderRPort->Layer != window->WLayer)
             MoveSizeLayer(window->BorderRPort->Layer, mx, my, dx, dy);
         MoveSizeLayer(window->WLayer, mx, my, dx, dy);
+        {
+            struct Requester *req;
+
+            for (req = window->FirstRequest; req; req = req->OlderRequest)
+                _fit_requester(window, req, FALSE);
+        }
     }
     if (state)
         state->sizing = FALSE;
@@ -15429,17 +15556,9 @@ static void _complement_gadget_area(struct Window *window, struct Requester *req
     if ((gad->GadgetType & GTYP_GTYPEMASK) == GTYP_CUSTOMGADGET)
         return;
 
-    /* For GZZ windows, border/system gadgets use BorderRPort */
-    if ((window->Flags & WFLG_GIMMEZEROZERO) && window->BorderRPort &&
-        (gad->GadgetType & (GTYP_GZZGADGET | GTYP_SYSGADGET)))
-    {
-        rp = window->BorderRPort;
-    }
-    else
-    {
-        rp = window->RPort;
-    }
-    
+    rp = _gadget_rport(window, req, gad);
+    if (!rp)
+        return;
     _calculate_gadget_box(window, req, gad, &left, &top, &width, &height);
     
     DPRINTF(LOG_DEBUG, "_intuition: _complement_gadget_area() gad=0x%08lx at (%ld,%ld) %ldx%ld flags=0x%04x\n",
@@ -15469,18 +15588,16 @@ static void _render_gadget_as(struct Window *window, struct Requester *req, stru
  * intuition/gadlocks, gadbusy). */
 static void _render_gadget_ex(struct Window *window, struct Requester *req, struct Gadget *gad, UWORD kind, UBYTE what)
 {
+    struct RastPort *rp;
     struct Layer *layer;
     struct LxaUse use;
 
-    if (!window || !gad || !window->RPort)
+    if (!window || !gad)
         return;
-    if ((window->Flags & WFLG_GIMMEZEROZERO) && window->BorderRPort &&
-        (gad->GadgetType & (GTYP_GZZGADGET | GTYP_SYSGADGET)))
-        layer = window->BorderRPort->Layer;
-    else
-        layer = window->RPort->Layer;
-    if (req && req->ReqLayer && kind != GTYP_CUSTOMGADGET)
-        layer = req->ReqLayer;
+    rp = _gadget_rport(window, req, gad);
+    if (!rp)
+        return;
+    layer = rp->Layer;
     if (layer)
         LockLayerRom(layer);
     _use_add(&use, window);
@@ -15514,93 +15631,30 @@ static void _render_gadget_locked(struct Window *window, struct Requester *req, 
         struct Hook *ch = (struct Hook *)gad->MutualExclude;
         if (ch ? ch->h_Entry != NULL : OCLASS((Object *)gad) != NULL)
         {
-            /* For GZZ windows, route system/gzz gadgets to the border RastPort. */
-            struct RastPort *brp = window->RPort;
-            if ((window->Flags & WFLG_GIMMEZEROZERO) && window->BorderRPort &&
-                (gad->GadgetType & (GTYP_GZZGADGET | GTYP_SYSGADGET)))
-                brp = window->BorderRPort;
-
             struct GadgetInfo gi;
-            memset(&gi, 0, sizeof(gi));
-            gi.gi_Screen = window->WScreen;
-            gi.gi_Window = window;
-            gi.gi_Requester = req;
-            gi.gi_RastPort = brp;
-            gi.gi_Layer = brp ? brp->Layer : NULL;
-            /* gi_Domain is the coordinate domain for GFLG_REL* gadget geometry.
-             * For normal window gadgets (non-GZZ) the domain
-             * is {0, 0, window->Width, window->Height}.  The GZZ inner-layer case
-             * (WFLG_GIMMEZEROZERO) uses the inner dimensions instead.
-             * Using the inner dimensions for non-GZZ windows causes BGUI to
-             * double-subtract the border widths when resolving GA_RelWidth /
-             * GA_RelHeight on the master group gadget, resulting in collapsed layout. */
-            _intuition_gadget_domain(window, &gi.gi_Domain);
-            gi.gi_DrInfo = _intuition_GetScreenDrawInfo(IntuitionBase, window->WScreen);
-
             struct gpRender gpr;
+
+            _cg_ginfo(window, req, gad, &gi);
             gpr.MethodID = GM_RENDER;
             gpr.gpr_GInfo = &gi;
-            if (brp)
-            {
-                _own_rastport(&own, brp, window->IFont);
-                brp = &own;
-            }
-            gpr.gpr_RPort = brp;
+            _own_rastport(&own, gi.gi_RastPort, window->IFont);
+            gpr.gpr_RPort = &own;
             gpr.gpr_Redraw = GREDRAW_REDRAW;
 
             _custom_gadget_call(gad, (Msg)&gpr, NULL);
-
-            if (gi.gi_DrInfo)
-                _intuition_FreeScreenDrawInfo(IntuitionBase, window->WScreen, gi.gi_DrInfo);
+            _cg_ginfo_free(&gi);
         }
         return;
     }
     
-    /* For GZZ windows, gadgets with GTYP_GZZGADGET or GTYP_SYSGADGET
-     * belong to the border layer and must use BorderRPort. */
-    if ((window->Flags & WFLG_GIMMEZEROZERO) && window->BorderRPort &&
-        (gad->GadgetType & (GTYP_GZZGADGET | GTYP_SYSGADGET)))
-    {
-        rp = window->BorderRPort;
-    }
-    else
-    {
-        rp = window->RPort;
-    }
-    
     _calculate_gadget_box(window, req, gad, &left, &top, &width, &height);
-
-    /* a requester's gadgets live in the requester's own layer */
-    if (req && req->ReqLayer && req->ReqLayer != window->WLayer && req->ReqLayer->rp)
-    {
-        LONG rl, rt;
-        _calculate_requester_box(window, req, &rl, &rt, NULL, NULL);
-        rp = req->ReqLayer->rp;
-        left -= rl;
-        top -= rt;
-    }
-
-    _own_rastport(&own, rp, window->IFont);
+    _own_rastport(&own, _gadget_rport(window, req, gad), window->IFont);
     rp = &own;
 
     /* GadTools draws its own gadgets (frames, labels, images) */
     if (_gadtools_IsGadTools(gad) && _gadtools_RenderGadget(window, gad, rp, left, top))
         return;
     
-    /* Add window border offset if not using a layer that handles it?
-     * Standard Gfx: RPort is usually window's UserPort or similar.
-     * If using window->RPort (which is typically the Layer's RP), coordinate (0,0) is window top-left (excluding borders usually? No, Layer includes borders if simple layer).
-     * Wait, standard Window RPort (0,0) is at (BorderLeft, BorderTop).
-     * Gadget coordinates are relative to (BorderLeft, BorderTop) if GFLG_REL... or just standard?
-     * RKRM: "Gadget coordinates are relative to the top-left of the window (including borders)."
-     * So if RPort origin is (BorderLeft, BorderTop), we must subtract borders to draw at (0,0)?
-     * Or does RPort origin match Window (0,0)?
-     * In lxa `OpenWindow`: `CreateUpfrontLayer` uses `window->LeftEdge` ...
-     * The Layer covers the whole window.
-     * So (0,0) in Layer RP is (0,0) of Window (Top-Left corner of border).
-     * So we don't need to add `BorderLeft/Top` unless we are drawing into screen RP.
-     */
-     
     /* Draw gadget imagery.
      * Per RKRM: GadgetRender determines the gadget's visual appearance.
      * - If GFLG_GADGIMAGE is set, GadgetRender points to an Image.
@@ -16107,14 +16161,19 @@ VOID _intuition_RefreshGList ( register struct IntuitionBase * IntuitionBase __a
                                                         register WORD numGad __asm("d0"))
 {
     struct Gadget *gad = gadgets;
-    
+    struct Requester *req;
+
     DPRINTF (LOG_DEBUG, "_intuition: RefreshGList() gadgets=0x%08lx win=0x%08lx req=0x%08lx num=%d\n",
              (ULONG)gadgets, (ULONG)window, (ULONG)requester, numGad);
              
     if (!window || !gadgets) return;
 
+    req = requester;
+    if (!_draws_in_requester(window, &req, gad))
+        return;
+
     _gadtools_RefreshPass(TRUE);
-    _render_gadget_range_reverse(window, requester, gad, numGad, LXA_GADGETS_ALL, TRUE);
+    _render_gadget_range_reverse(window, req, gad, numGad, LXA_GADGETS_ALL, TRUE);
     _gadtools_RefreshPass(FALSE);
 }
 
@@ -16337,8 +16396,19 @@ static LONG _activate_gadget(struct Gadget *gadget, struct Window *window, struc
     if ((window && window != IntuitionBase->ActiveWindow) || _user_holds())
         return FALSE;
 
-    /* only one is active: the other one ends */
     already = g_active_gadget == gadget;
+    if (window && !already)
+    {
+        /* one in a requester has to be named with it, and that shown; while another
+         * one is active nothing happens (AmigaOS 3.1, probes intuition/reqstr,
+         * reqcust) */
+        struct Requester *req = _gadget_requester(window, gadget);
+
+        if (req && !requester)
+            return TRUE;
+        if ((requester && req != requester) || g_active_gadget || g_cg_gad)
+            return FALSE;
+    }
     there = window && _gadget_there(window, requester, gadget);
     if (!already)
         _active_gadget_end();
@@ -16357,8 +16427,7 @@ static LONG _activate_gadget(struct Gadget *gadget, struct Window *window, struc
         /* Per RKRM, ActivateGadget() is primarily used for string gadgets.
          * It makes the gadget the active input gadget so it receives keyboard input.
          */
-        _set_active_gadget(gadget, window);
-        g_active_req = requester;
+        _set_active_gadget(gadget, window, requester);
     }
     Permit();
 
@@ -16429,6 +16498,7 @@ VOID _intuition_NewModifyProp ( register struct IntuitionBase * IntuitionBase __
                                                         register UWORD vertBody __asm("d4"),
                                                         register WORD numGad __asm("d5"))
 {
+    struct Requester *req;
     struct PropInfo *pi;
     UWORD old_flags;
 
@@ -16439,10 +16509,13 @@ VOID _intuition_NewModifyProp ( register struct IntuitionBase * IntuitionBase __
     old_flags = pi ? pi->Flags : 0;
     if (!_set_prop(gadget, flags, horizPot, vertPot, horizBody, vertBody))
         return;
-    if (numGad == 1 && window && pi->Flags == old_flags && !(gadget->Flags & GFLG_DISABLED) &&
-        _prop_knob_moved(window, requester, gadget, FALSE))
+    req = requester;
+    if (window && !_draws_in_requester(window, &req, gadget))
         return;
-    _intuition_RefreshGList(IntuitionBase, gadget, window, requester, numGad);
+    if (numGad == 1 && window && pi->Flags == old_flags && !(gadget->Flags & GFLG_DISABLED) &&
+        _prop_knob_moved(window, req, gadget, FALSE))
+        return;
+    _intuition_RefreshGList(IntuitionBase, gadget, window, req, numGad);
 }
 
 LONG _intuition_QueryOverscan ( register struct IntuitionBase * IntuitionBase __asm("a6"),
@@ -16891,7 +16964,7 @@ struct RastPort	* _intuition_ObtainGIRPort ( register struct IntuitionBase * Int
 
     if (!gInfo)
         return NULL;
-    if (gInfo->gi_RastPort)
+    if (gInfo->gi_RastPort || gInfo->gi_Requester)      /* (a requester may have none) */
         src = gInfo->gi_RastPort;
     else if (gInfo->gi_Window && gInfo->gi_Window->RPort)
         src = gInfo->gi_Window->RPort;
@@ -19237,13 +19310,7 @@ ULONG _intuition_SetGadgetAttrsA ( register struct IntuitionBase * IntuitionBase
     
     if (window)
     {
-        gi.gi_Screen = window->WScreen;
-        gi.gi_Window = window;
-        gi.gi_Requester = requester;
-        gi.gi_RastPort = window->RPort;
-        gi.gi_Layer = window->WLayer;
-        _intuition_gadget_domain(window, &gi.gi_Domain);
-        gi.gi_DrInfo = _intuition_GetScreenDrawInfo(IntuitionBase, window->WScreen);
+        _cg_ginfo(window, requester, gadget, &gi);
     }
     
     /* Dispatch OM_SET to the gadget */
@@ -19265,12 +19332,12 @@ ULONG _intuition_SetGadgetAttrsA ( register struct IntuitionBase * IntuitionBase
      * here on their behalf (and then report no further refresh need). */
     if (window && _class_draws_on_set(cl, tagList, result))
     {
-        if (window->RPort)
+        if (gi.gi_RastPort)
         {
             struct gpRender gpr;
             struct RastPort own;
 
-            _own_rastport(&own, window->RPort, window->IFont);
+            _own_rastport(&own, gi.gi_RastPort, window->IFont);
             gpr.MethodID = GM_RENDER;
             gpr.gpr_GInfo = &gi;
             gpr.gpr_RPort = &own;
@@ -19835,13 +19902,7 @@ ULONG _intuition_DoGadgetMethodA ( register struct IntuitionBase * IntuitionBase
         memset(&gi, 0, sizeof(gi));
         if (win)
         {
-            gi.gi_Screen = win->WScreen;
-            gi.gi_Window = win;
-            gi.gi_Requester = req;
-            gi.gi_RastPort = win->RPort;
-            gi.gi_Layer = win->WLayer;
-            _intuition_gadget_domain(win, &gi.gi_Domain);
-            gi.gi_DrInfo = _intuition_GetScreenDrawInfo(IntuitionBase, win->WScreen);
+            _cg_ginfo(win, req, gad, &gi);
         }
 
         /* The GadgetInfo goes into the message: ops_GInfo for OM_NEW/OM_SET/

@@ -1,0 +1,101 @@
+boolean, EndRequest()
+  press: GADGETDOWN(1 at 48,46)
+  returns 0 selected 1
+  so:
+  moved:
+    pot 0
+  returned 1 selected 0
+  release: GADGETUP(1 at 70,46) REQCLEAR(0 window)
+  key: RAWKEY(20) RAWKEY(a0)
+toggle, EndRequest()
+  press:
+  returns 0 selected 1
+  so:
+  moved:
+    pot 0
+  returned 1 selected 1
+  release: GADGETUP(2 at 70,46) REQCLEAR(0 window)
+  key: RAWKEY(20) RAWKEY(a0)
+prop, EndRequest()
+  press: MOUSEMOVE(ff window at 48,46)
+  returns 0 selected 1
+  so:
+  moved: MOUSEMOVE(ff window at 70,46)
+    pot 9435
+  returned 1 selected 0
+  release: GADGETUP(3 at 70,46) REQCLEAR(0 window)
+  key: RAWKEY(20) RAWKEY(a0)
+string, EndRequest()
+  press:
+  returns 0 selected 1
+  so:
+  moved:
+    pot 0
+  returned 1 selected 0
+  release: REQCLEAR(0 window)
+  key: RAWKEY(20) RAWKEY(a0)
+boolean, Request() of a second
+  press: GADGETDOWN(1 at 48,46)
+  returns 0 selected 1
+  so:
+  moved:
+    pot 0
+  returned 1 selected 0
+  release: GADGETUP(1 at 70,46) REQSET(1 window)
+  key:
+toggle, Request() of a second
+  press:
+  returns 0 selected 1
+  so:
+  moved:
+    pot 0
+  returned 1 selected 1
+  release: GADGETUP(2 at 70,46) REQSET(1 window)
+  key:
+prop, Request() of a second
+  press: MOUSEMOVE(ff window at 48,46)
+  returns 0 selected 1
+  so:
+  moved: MOUSEMOVE(ff window at 70,46)
+    pot 9435
+  returned 1 selected 0
+  release: GADGETUP(3 at 70,46) REQSET(1 window)
+  key:
+string, Request() of a second
+  press:
+  returns 0 selected 1
+  so:
+  moved:
+    pot 0
+  returned 1 selected 0
+  release: REQSET(1 window)
+  key:
+boolean, CloseWindow()
+  press: GADGETDOWN(1 at 48,46)
+  returns 0 selected 1
+  so:
+  returned 1 selected 0
+  release:
+  key:
+toggle, CloseWindow()
+  press:
+  returns 0 selected 1
+  so:
+  returned 1 selected 1
+  release:
+  key:
+prop, CloseWindow()
+  press: MOUSEMOVE(ff window at 48,46)
+  returns 0 selected 1
+  so:
+  returned 1 selected 0
+  release:
+  key:
+string, CloseWindow()
+  press:
+  returns 0 selected 1
+  so:
+  returned 1 selected 0
+  release:
+  key:
+end

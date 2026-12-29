@@ -1,0 +1,25 @@
+begin: A+ A- A+ A:A/0xffff B+ B- C+ C-
+outside: A:0/0xffff
+requester's custom gadget: A:11/0xffff asked once at 2/3
+its GM_HELPTEST with a code: A:12/0x1234 asked once at 2/3
+its one without a hit: A:A/0xffff asked once at 2/3
+requester's plain gadget: A:31/0xffff
+its one without help: A:A/0xffff
+beside its gadgets:
+window's gadget behind it:
+window's gadget beside it: A:11/0xffff asked once at 2/4
+close gadget: A:sys0x80/0xffff
+window beside it: A:A/0xffff
+another one in front
+outside: A:0/0xffff
+requester's custom gadget: A:11/0xffff asked once at 2/3
+its GM_HELPTEST with a code: A:12/0x1234 asked once at 2/3
+its one without a hit: A:A/0xffff asked once at 2/3
+requester's plain gadget: A:31/0xffff
+its one without help: A:A/0xffff
+beside its gadgets:
+window's gadget behind it:
+window's gadget beside it: A:11/0xffff asked once at 2/4
+close gadget: A:sys0x80/0xffff
+window beside it: A:A/0xffff
+no requester, window's gadget: A:12/0x1234 asked once at 4/4

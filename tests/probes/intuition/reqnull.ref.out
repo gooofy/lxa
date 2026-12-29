@@ -1,0 +1,43 @@
+GTYP_REQGADGET, none given
+  so: requester 2 window 0 front 0
+  RefreshGList() selected: requester 1 window 0 front 0
+GTYP_REQGADGET, it is given
+  so: requester 2 window 0 front 0
+  RefreshGList() selected: requester 1 window 0 front 0
+GTYP_REQGADGET, the other one is given
+  so: requester 2 window 0 front 0
+  RefreshGList() selected: requester 1 window 0 front 0
+without it, none given
+  so: requester 2 window 0 front 0
+  RefreshGList() selected: requester 1 window 0 front 0
+without it, it is given
+  so: requester 2 window 0 front 0
+  RefreshGList() selected: requester 1 window 0 front 0
+without it, the other one is given
+  so: requester 2 window 0 front 0
+  RefreshGList() selected: requester 1 window 0 front 0
+GTYP_REQGADGET, another in front, none given
+  so: requester 2 window 0 front 2
+  RefreshGList() selected: requester 1 window 0 front 2
+GTYP_REQGADGET, another in front, it is given
+  so: requester 2 window 0 front 2
+  RefreshGList() selected: requester 1 window 0 front 2
+GTYP_REQGADGET, another in front, the other one is given
+  so: requester 2 window 0 front 2
+  RefreshGList() selected: requester 1 window 0 front 2
+GTYP_REQGADGET, not shown, none given
+  so: requester 0 window 0 front 0
+  RefreshGList() selected: requester 0 window 0 front 0
+GTYP_REQGADGET, not shown, it is given
+  so: requester 0 window 0 front 0
+  RefreshGList() selected: requester 0 window 0 front 0
+GTYP_REQGADGET, not shown, the other one is given
+  so: requester 0 window 0 front 0
+  RefreshGList() selected: requester 0 window 0 front 0
+GimmeZeroZero window
+  first, were it in the border's layer: MOUSEBUTTONS(68 window at 20,12) MOUSEBUTTONS(e8 window at 20,12)
+  first: GADGETUP(1 at 20,31)
+  0
+  GTYP_GZZGADGET: GADGETUP(2 at 12,31)
+  were it inside: MOUSEBUTTONS(68 window at 20,52) MOUSEBUTTONS(e8 window at 20,52)
+end

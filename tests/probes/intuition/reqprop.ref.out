@@ -1,0 +1,101 @@
+RELVERIFY
+  shown:
+    pot 0 selected 0 knobhit 0 image 0,24 knob 4-27
+  press on the knob:
+    pot 0 selected 1 knobhit 1 image 0,24 knob 4-27
+  moved:
+    pot 6969 selected 1 knobhit 1 image 28,24 knob 32-55
+  moved, below the requester:
+    pot b4b4 selected 1 knobhit 1 image 48,24 knob 52-75
+  release: GADGETUP(4 at 100,110)
+    pot b4b4 selected 0 knobhit 1 image 48,24 knob 52-75
+  press beside the knob: GADGETUP(4 at 50,46)
+    pot 5f5f selected 0 knobhit 0 image 25,24 knob 29-52
+  release:
+    pot 5f5f selected 0 knobhit 0 image 25,24 knob 29-52
+  ModifyProp():
+    pot ffff selected 0 knobhit 0 image 45,47 knob 49-95
+  NewModifyProp():
+    pot 0 selected 0 knobhit 0 image 0,12 knob 4-15
+  without the requester
+  NewModifyProp():
+    pot 8000 selected 0 knobhit 0 image 40,12 knob 44-55
+  RefreshGList() with it:
+    pot 8000 selected 0 knobhit 0 image 40,12 knob 44-55
+  OffGadget() fd1b5abd
+  click:
+    pot 8000 selected 0 knobhit 0 image 40,12 knob 44-55
+  OnGadget() fd1b5abd
+  click: GADGETUP(5 at 50,70)
+    pot 8000 selected 0 knobhit 0 image 40,12 knob 44-55
+  end: REQCLEAR(0 window)
+    pot 8000 selected 0 knobhit 0 image 40,12 knob -1--1
+RELVERIFY IMMEDIATE
+  shown:
+    pot 0 selected 0 knobhit 0 image 0,24 knob 4-27
+  press on the knob: GADGETDOWN(4 at 52,46)
+    pot 0 selected 1 knobhit 1 image 0,24 knob 4-27
+  moved:
+    pot 6969 selected 1 knobhit 1 image 28,24 knob 32-55
+  moved, below the requester:
+    pot b4b4 selected 1 knobhit 1 image 48,24 knob 52-75
+  release: GADGETUP(4 at 100,110)
+    pot b4b4 selected 0 knobhit 1 image 48,24 knob 52-75
+  press beside the knob: GADGETDOWN(4 at 50,46) GADGETUP(4 at 50,46)
+    pot 5f5f selected 0 knobhit 0 image 25,24 knob 29-52
+  release:
+    pot 5f5f selected 0 knobhit 0 image 25,24 knob 29-52
+  end: REQCLEAR(0 window)
+    pot 5f5f selected 0 knobhit 0 image 25,24 knob -1--1
+RELVERIFY IMMEDIATE FOLLOWMOUSE
+  shown:
+    pot 0 selected 0 knobhit 0 image 0,24 knob 4-27
+  press on the knob: GADGETDOWN(4 at 52,46) MOUSEMOVE(ff window at 52,46)
+    pot 0 selected 1 knobhit 1 image 0,24 knob 4-27
+  moved: MOUSEMOVE(ff window at 80,46)
+    pot 6969 selected 1 knobhit 1 image 28,24 knob 32-55
+  moved, below the requester: MOUSEMOVE(ff window at 100,110)
+    pot b4b4 selected 1 knobhit 1 image 48,24 knob 52-75
+  release: GADGETUP(4 at 100,110)
+    pot b4b4 selected 0 knobhit 1 image 48,24 knob 52-75
+  press beside the knob: GADGETDOWN(4 at 50,46) GADGETUP(4 at 50,46)
+    pot 5f5f selected 0 knobhit 0 image 25,24 knob 29-52
+  release:
+    pot 5f5f selected 0 knobhit 0 image 25,24 knob 29-52
+  end: REQCLEAR(0 window)
+    pot 5f5f selected 0 knobhit 0 image 25,24 knob -1--1
+nothing
+  shown:
+    pot 0 selected 0 knobhit 0 image 0,24 knob 4-27
+  press on the knob:
+    pot 0 selected 1 knobhit 1 image 0,24 knob 4-27
+  moved:
+    pot 6969 selected 1 knobhit 1 image 28,24 knob 32-55
+  moved, below the requester:
+    pot b4b4 selected 1 knobhit 1 image 48,24 knob 52-75
+  release:
+    pot b4b4 selected 0 knobhit 1 image 48,24 knob 52-75
+  press beside the knob:
+    pot 5f5f selected 0 knobhit 0 image 25,24 knob 29-52
+  release:
+    pot 5f5f selected 0 knobhit 0 image 25,24 knob 29-52
+  end: REQCLEAR(0 window)
+    pot 5f5f selected 0 knobhit 0 image 25,24 knob -1--1
+ENDGADGET RELVERIFY
+  shown:
+    pot 0 selected 0 knobhit 0 image 0,24 knob 4-27
+  press on the knob:
+    pot 0 selected 1 knobhit 1 image 0,24 knob 4-27
+  moved:
+    pot 6969 selected 1 knobhit 1 image 28,24 knob 32-55
+  moved, below the requester:
+    pot b4b4 selected 1 knobhit 1 image 48,24 knob 52-75
+  release: GADGETUP(4 at 100,110) REQCLEAR(0 window)
+    pot b4b4 selected 0 knobhit 1 image 48,24 knob -1--1
+  press beside the knob: MOUSEBUTTONS(68 window at 50,46)
+    pot b4b4 selected 0 knobhit 1 image 48,24 knob -1--1
+  release: MOUSEBUTTONS(e8 window at 50,46)
+    pot b4b4 selected 0 knobhit 1 image 48,24 knob -1--1
+  end:
+    pot b4b4 selected 0 knobhit 1 image 48,24 knob -1--1
+end

@@ -1,0 +1,23 @@
+simple refresh, damaged
+  so: window 683 4317 0 0, requester's place 280 520 0 0
+    refresh 1 set 0 clear 0, LAYERREFRESH 1, damage 1
+  Request(): window 403 3797 780 20, requester's place 0 0 780 20
+    refresh 0 set 1 clear 0, LAYERREFRESH 1, damage 1
+  filled: window 343 195 780 3682, requester's place 0 0 780 20
+    refresh 0 set 0 clear 0, LAYERREFRESH 1, damage 1
+  EndRequest(): window 1143 195 0 3662, requester's place 800 0 0 0
+    refresh 1 set 0 clear 1, LAYERREFRESH 1, damage 1
+  EndRefresh(): window 1143 195 0 3662, requester's place 800 0 0 0
+    refresh 0 set 0 clear 0, LAYERREFRESH 0, damage 0
+simple refresh, no damage
+  so: window 343 4657 0 0, requester's place 0 800 0 0
+    refresh 0 set 0 clear 0, LAYERREFRESH 0, damage 0
+  Request(): window 343 3857 780 20, requester's place 0 0 780 20
+    refresh 0 set 1 clear 0, LAYERREFRESH 0, damage 0
+  filled: window 343 195 780 3682, requester's place 0 0 780 20
+    refresh 0 set 0 clear 0, LAYERREFRESH 0, damage 0
+  EndRequest(): window 1143 195 0 3662, requester's place 800 0 0 0
+    refresh 1 set 0 clear 1, LAYERREFRESH 1, damage 1
+  EndRefresh(): window 1143 195 0 3662, requester's place 800 0 0 0
+    refresh 0 set 0 clear 0, LAYERREFRESH 0, damage 0
+end

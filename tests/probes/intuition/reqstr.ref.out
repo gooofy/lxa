@@ -1,0 +1,210 @@
+ordinary
+  shown:
+    "abcdef" 0 00, "xyz" 0 00, "42" 42 0 00 cursors -1--1 -1--1 -1--1
+  third letter, press: GADGETDOWN(1 code 0 at 70,44) MOUSEMOVE(ff window at 70,44)
+    "abcdef" 2 11, "xyz" 0 00, "42" 42 0 00 cursors 16-23 -1--1 -1--1
+  third letter, release:
+    "abcdef" 2 11, "xyz" 0 00, "42" 42 0 00 cursors 16-23 -1--1 -1--1
+  key a:
+    "abacdef" 3 11, "xyz" 0 00, "42" 42 0 00 cursors 24-31 -1--1 -1--1
+  behind the text, press: MOUSEMOVE(ff window at 105,44)
+    "abacdef" 6 11, "xyz" 0 00, "42" 42 0 00 cursors 48-55 -1--1 -1--1
+  behind the text, release:
+    "abacdef" 6 11, "xyz" 0 00, "42" 42 0 00 cursors 48-55 -1--1 -1--1
+  key s:
+    "abacdesf" 7 11, "xyz" 0 00, "42" 42 0 00 cursors 48-55 -1--1 -1--1
+  Tab: GADGETUP(1 code 9 at 105,44) GADGETDOWN(2 code 0 at 105,44)
+    "abacdesf" 7 00, "xyz" 0 11, "42" 42 0 00 cursors -1--1 0-7 -1--1
+  a, Tab: GADGETUP(2 code 9 at 105,44)
+    "abacdesf" 7 00, "axyz" 1 00, "42" 42 0 11 cursors -1--1 -1--1 0-7
+  2, a in the number:
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 11 cursors -1--1 -1--1 8-15
+  Return: GADGETUP(3 code 0 at 105,44)
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  key without an active one:
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  the number, press:
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 11 cursors -1--1 -1--1 8-15
+  the number, release:
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 11 cursors -1--1 -1--1 8-15
+  the boolean one, press:
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  the boolean one, release: GADGETUP(9 at 125,44)
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  key:
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  the second, press: GADGETDOWN(2 code 0 at 62,59)
+    "abacdesf" 7 00, "axyz" 1 11, "242" 242 1 00 cursors -1--1 8-15 -1--1
+  the second, release:
+    "abacdesf" 7 00, "axyz" 1 11, "242" 242 1 00 cursors -1--1 8-15 -1--1
+  beside all in the requester, press:
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  beside all in the requester, release:
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  key:
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  the second, press: GADGETDOWN(2 code 0 at 62,59)
+    "abacdesf" 7 00, "axyz" 1 11, "242" 242 1 00 cursors -1--1 8-15 -1--1
+  the second, release:
+    "abacdesf" 7 00, "axyz" 1 11, "242" 242 1 00 cursors -1--1 8-15 -1--1
+  the window beside it, press:
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  the window beside it, release:
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  key:
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  the second, press: GADGETDOWN(2 code 0 at 62,59)
+    "abacdesf" 7 00, "axyz" 1 11, "242" 242 1 00 cursors -1--1 8-15 -1--1
+  the second, release:
+    "abacdesf" 7 00, "axyz" 1 11, "242" 242 1 00 cursors -1--1 8-15 -1--1
+  menu button:
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  menu button up:
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  end: REQCLEAR(0 window)
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  key: RAWKEY(20) RAWKEY(a0)
+NOISYREQ
+  shown:
+    "abcdef" 0 00, "xyz" 0 00, "42" 42 0 00 cursors -1--1 -1--1 -1--1
+  third letter, press: GADGETDOWN(1 code 0 at 70,44) MOUSEMOVE(ff window at 70,44)
+    "abcdef" 2 11, "xyz" 0 00, "42" 42 0 00 cursors 16-23 -1--1 -1--1
+  third letter, release:
+    "abcdef" 2 11, "xyz" 0 00, "42" 42 0 00 cursors 16-23 -1--1 -1--1
+  key a:
+    "abacdef" 3 11, "xyz" 0 00, "42" 42 0 00 cursors 24-31 -1--1 -1--1
+  behind the text, press: MOUSEMOVE(ff window at 105,44)
+    "abacdef" 6 11, "xyz" 0 00, "42" 42 0 00 cursors 48-55 -1--1 -1--1
+  behind the text, release:
+    "abacdef" 6 11, "xyz" 0 00, "42" 42 0 00 cursors 48-55 -1--1 -1--1
+  key s:
+    "abacdesf" 7 11, "xyz" 0 00, "42" 42 0 00 cursors 48-55 -1--1 -1--1
+  Tab: GADGETUP(1 code 9 at 105,44) GADGETDOWN(2 code 0 at 105,44)
+    "abacdesf" 7 00, "xyz" 0 11, "42" 42 0 00 cursors -1--1 0-7 -1--1
+  a, Tab: GADGETUP(2 code 9 at 105,44)
+    "abacdesf" 7 00, "axyz" 1 00, "42" 42 0 11 cursors -1--1 -1--1 0-7
+  2, a in the number:
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 11 cursors -1--1 -1--1 8-15
+  Return: GADGETUP(3 code 0 at 105,44) RAWKEY(c4)
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  key without an active one: RAWKEY(20) RAWKEY(a0)
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  the number, press:
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 11 cursors -1--1 -1--1 8-15
+  the number, release:
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 11 cursors -1--1 -1--1 8-15
+  the boolean one, press:
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  the boolean one, release: GADGETUP(9 at 125,44)
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  key: RAWKEY(20) RAWKEY(a0)
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  the second, press: GADGETDOWN(2 code 0 at 62,59)
+    "abacdesf" 7 00, "axyz" 1 11, "242" 242 1 00 cursors -1--1 8-15 -1--1
+  the second, release:
+    "abacdesf" 7 00, "axyz" 1 11, "242" 242 1 00 cursors -1--1 8-15 -1--1
+  beside all in the requester, press: MOUSEBUTTONS(68 window at 130,75)
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  beside all in the requester, release: MOUSEBUTTONS(e8 window at 130,75)
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  key: RAWKEY(20) RAWKEY(a0)
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  the second, press: GADGETDOWN(2 code 0 at 62,59)
+    "abacdesf" 7 00, "axyz" 1 11, "242" 242 1 00 cursors -1--1 8-15 -1--1
+  the second, release:
+    "abacdesf" 7 00, "axyz" 1 11, "242" 242 1 00 cursors -1--1 8-15 -1--1
+  the window beside it, press: MOUSEBUTTONS(68 window at 200,100)
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  the window beside it, release: MOUSEBUTTONS(e8 window at 200,100)
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  key: RAWKEY(20) RAWKEY(a0)
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  the second, press: GADGETDOWN(2 code 0 at 62,59)
+    "abacdesf" 7 00, "axyz" 1 11, "242" 242 1 00 cursors -1--1 8-15 -1--1
+  the second, release:
+    "abacdesf" 7 00, "axyz" 1 11, "242" 242 1 00 cursors -1--1 8-15 -1--1
+  menu button: MOUSEBUTTONS(69 window at 62,59)
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  menu button up: MOUSEBUTTONS(e9 window at 62,59)
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  end: REQCLEAR(0 window)
+    "abacdesf" 7 00, "axyz" 1 00, "242" 242 1 00 cursors -1--1 -1--1 -1--1
+  key: RAWKEY(20) RAWKEY(a0)
+ActivateGadget()
+  without the requester 1
+  so:
+    "abcdef" 0 00, "xyz" 0 00, "42" 42 0 00 cursors -1--1 -1--1 -1--1
+  key:
+    "abcdef" 0 00, "xyz" 0 00, "42" 42 0 00 cursors -1--1 -1--1 -1--1
+  with it 1
+  so: GADGETDOWN(1 code 0 at 200,130)
+    "abcdef" 0 11, "xyz" 0 00, "42" 42 0 00 cursors 0-7 -1--1 -1--1
+  key:
+    "aabcdef" 1 11, "xyz" 0 00, "42" 42 0 00 cursors 8-15 -1--1 -1--1
+  the second 0
+  so:
+    "aabcdef" 1 11, "xyz" 0 00, "42" 42 0 00 cursors 8-15 -1--1 -1--1
+  Return: GADGETUP(1 code 0 at 200,130)
+    "aabcdef" 1 00, "xyz" 0 00, "42" 42 0 00 cursors -1--1 -1--1 -1--1
+  the second 1
+  end: GADGETDOWN(2 code 0 at 200,130) REQCLEAR(0 window)
+    "aabcdef" 1 00, "xyz" 0 00, "42" 42 0 00 cursors -1--1 -1--1 -1--1
+  key: RAWKEY(20) RAWKEY(a0)
+  requester not shown 0
+  so:
+    "aabcdef" 1 00, "xyz" 0 00, "42" 42 0 00 cursors -1--1 -1--1 -1--1
+  key: RAWKEY(20) RAWKEY(a0)
+    "aabcdef" 1 00, "xyz" 0 00, "42" 42 0 00 cursors -1--1 -1--1 -1--1
+GACT_ENDGADGET, Return
+  shown
+  the second, press: GADGETDOWN(2 code 0 at 62,59)
+    "abcdef" 0 00, "xyz" 1 11, "42" 42 0 00 cursors -1--1 8-15 -1--1
+  the second, release:
+    "abcdef" 0 00, "xyz" 1 11, "42" 42 0 00 cursors -1--1 8-15 -1--1
+  Return: GADGETUP(2 code 0 at 62,59) REQCLEAR(0 window) RAWKEY(c4)
+    "abcdef" 0 00, "xyz" 1 00, "42" 42 0 00 cursors -1--1 -1--1 -1--1
+  requester 0
+  end:
+    "abcdef" 0 00, "xyz" 1 00, "42" 42 0 00 cursors -1--1 -1--1 -1--1
+  key: RAWKEY(20) RAWKEY(a0)
+GACT_ENDGADGET, Tab
+  shown
+  the second, press: GADGETDOWN(2 code 0 at 62,59)
+    "abcdef" 0 00, "xyz" 1 11, "42" 42 0 00 cursors -1--1 8-15 -1--1
+  the second, release:
+    "abcdef" 0 00, "xyz" 1 11, "42" 42 0 00 cursors -1--1 8-15 -1--1
+  Tab: GADGETUP(2 code 9 at 62,59) REQCLEAR(0 window) RAWKEY(c2)
+    "abcdef" 0 00, "xyz" 1 00, "42" 42 0 00 cursors -1--1 -1--1 -1--1
+  requester 0
+  end:
+    "abcdef" 0 00, "xyz" 1 00, "42" 42 0 00 cursors -1--1 -1--1 -1--1
+  key: RAWKEY(20) RAWKEY(a0)
+GACT_ENDGADGET, a click beside it
+  shown
+  the second, press: GADGETDOWN(2 code 0 at 62,59)
+    "abcdef" 0 00, "xyz" 1 11, "42" 42 0 00 cursors -1--1 8-15 -1--1
+  the second, release:
+    "abcdef" 0 00, "xyz" 1 11, "42" 42 0 00 cursors -1--1 8-15 -1--1
+  beside, press:
+    "abcdef" 0 00, "xyz" 1 00, "42" 42 0 00 cursors -1--1 -1--1 -1--1
+  beside, release:
+    "abcdef" 0 00, "xyz" 1 00, "42" 42 0 00 cursors -1--1 -1--1 -1--1
+  a click beside it:
+    "abcdef" 0 00, "xyz" 1 00, "42" 42 0 00 cursors -1--1 -1--1 -1--1
+  requester 1
+  end: REQCLEAR(0 window)
+    "abcdef" 0 00, "xyz" 1 00, "42" 42 0 00 cursors -1--1 -1--1 -1--1
+  key: RAWKEY(20) RAWKEY(a0)
+GACT_ENDGADGET, the menu button
+  shown
+  the second, press: GADGETDOWN(2 code 0 at 62,59)
+    "abcdef" 0 00, "xyz" 1 11, "42" 42 0 00 cursors -1--1 8-15 -1--1
+  the second, release:
+    "abcdef" 0 00, "xyz" 1 11, "42" 42 0 00 cursors -1--1 8-15 -1--1
+  the menu button:
+    "abcdef" 0 00, "xyz" 1 00, "42" 42 0 00 cursors -1--1 -1--1 -1--1
+  requester 1
+  end: REQCLEAR(0 window)
+    "abcdef" 0 00, "xyz" 1 00, "42" 42 0 00 cursors -1--1 -1--1 -1--1
+  key: RAWKEY(20) RAWKEY(a0)
+end

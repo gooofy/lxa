@@ -153,7 +153,8 @@ int main(void)
     hold(g_a->WLayer);
     start(second);
     returned = job_ends(25);
-    printf("Request() with the layer held returns %d, WFLG_INREQUEST %d\n", returned, (g_a->Flags & WFLG_INREQUEST) != 0);
+    printf("Request() with the layer held returns %d, WFLG_INREQUEST %d REQACTIVE %d\n", returned,
+           (g_a->Flags & WFLG_INREQUEST) != 0, (g_r2.Flags & REQACTIVE) != 0);
     press("while it waits");
     unhold();
     printf("now it returns %d\n", job_ends(50));

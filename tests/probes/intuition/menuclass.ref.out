@@ -1,0 +1,147 @@
+strgclass, active
+  so: menus 0
+    active 1 selected 1
+  menu button: menus 1 UPDATE(final id 5 "text")
+    active 0 selected 0
+  moved: menus 1
+    active 0 selected 0
+  key: menus 1
+    active 0 selected 0
+  menu button up: menus 0 MENUPICK(ffff)
+    active 0 selected 0
+  key: menus 0 RAWKEY(20) RAWKEY(a0)
+    active 0 selected 0
+  removed: menus 0
+    active 0 selected 0
+strgclass, held
+  so: menus 0
+    active 1 selected 1
+  menu button: menus 1 UPDATE(final id 5 "text")
+    active 0 selected 0
+  moved: menus 1
+    active 0 selected 0
+  key: menus 1
+    active 0 selected 0
+  menu button up: menus 0 MENUPICK(ffff)
+    active 0 selected 0
+  key: menus 0 RAWKEY(20) RAWKEY(a0)
+    active 0 selected 0
+  select button up: menus 0 MOUSEBUTTONS(e8)
+    active 0 selected 0
+  removed: menus 0
+    active 0 selected 0
+strgclass, active, WFLG_RMBTRAP
+  so: menus 0
+    active 1 selected 1
+  menu button: menus 0 UPDATE(final id 5 "text") MOUSEBUTTONS(69)
+    active 0 selected 0
+  moved: menus 0
+    active 0 selected 0
+  key: menus 0 RAWKEY(20) RAWKEY(a0)
+    active 0 selected 0
+  menu button up: menus 0 MOUSEBUTTONS(e9)
+    active 0 selected 0
+  key: menus 0 RAWKEY(20) RAWKEY(a0)
+    active 0 selected 0
+  removed: menus 0
+    active 0 selected 0
+propgclass, held
+  so: menus 0
+    active 1 selected 1
+  menu button: menus 0
+    active 1 selected 1
+  moved: menus 0 UPDATE(interim top 8 id 5)
+    active 1 selected 1
+  menu button up: menus 0
+    active 1 selected 1
+  select button up: menus 0 UPDATE(final top 8 id 5) GADGETUP
+    active 0 selected 0
+  removed: menus 0
+    active 0 selected 0
+propgclass, held, WFLG_RMBTRAP
+  so: menus 0
+    active 1 selected 1
+  menu button: menus 0
+    active 1 selected 1
+  moved: menus 0 UPDATE(interim top 8 id 5)
+    active 1 selected 1
+  menu button up: menus 0
+    active 1 selected 1
+  select button up: menus 0 UPDATE(final top 8 id 5) GADGETUP
+    active 0 selected 0
+  removed: menus 0
+    active 0 selected 0
+strgclass, active, in a requester
+  so: menus 0
+    active 1 selected 1
+  menu button: menus 0 UPDATE(final id 5 "text")
+    active 0 selected 0
+  moved: menus 0
+    active 0 selected 0
+  key: menus 0
+    active 0 selected 0
+  menu button up: menus 0
+    active 0 selected 0
+  key: menus 0
+    active 0 selected 0
+  removed: menus 0 REQCLEAR(0)
+    active 0 selected 0
+strgclass, held, in a requester
+  so: menus 0
+    active 1 selected 1
+  menu button: menus 0 UPDATE(final id 5 "text")
+    active 0 selected 0
+  moved: menus 0
+    active 0 selected 0
+  key: menus 0
+    active 0 selected 0
+  menu button up: menus 0
+    active 0 selected 0
+  key: menus 0
+    active 0 selected 0
+  select button up: menus 0
+    active 0 selected 0
+  removed: menus 0 REQCLEAR(0)
+    active 0 selected 0
+strgclass, active, WFLG_RMBTRAP, in a requester
+  so: menus 0
+    active 1 selected 1
+  menu button: menus 0 UPDATE(final id 5 "text")
+    active 0 selected 0
+  moved: menus 0
+    active 0 selected 0
+  key: menus 0
+    active 0 selected 0
+  menu button up: menus 0
+    active 0 selected 0
+  key: menus 0
+    active 0 selected 0
+  removed: menus 0 REQCLEAR(0)
+    active 0 selected 0
+propgclass, held, in a requester
+  so: menus 0
+    active 1 selected 1
+  menu button: menus 0
+    active 1 selected 1
+  moved: menus 0 UPDATE(interim top 8 id 5)
+    active 1 selected 1
+  menu button up: menus 0
+    active 1 selected 1
+  select button up: menus 0 UPDATE(final top 8 id 5) GADGETUP
+    active 0 selected 0
+  removed: menus 0 REQCLEAR(0)
+    active 0 selected 0
+propgclass, held, WFLG_RMBTRAP, in a requester
+  so: menus 0
+    active 1 selected 1
+  menu button: menus 0
+    active 1 selected 1
+  moved: menus 0 UPDATE(interim top 8 id 5)
+    active 1 selected 1
+  menu button up: menus 0
+    active 1 selected 1
+  select button up: menus 0 UPDATE(final top 8 id 5) GADGETUP
+    active 0 selected 0
+  removed: menus 0 REQCLEAR(0)
+    active 0 selected 0
+end

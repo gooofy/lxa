@@ -1,0 +1,90 @@
+own class in the window, type 5
+  press: GADGETDOWN(6 code 0 at 30,20)
+    [HITTEST 10,5 window no requester layer window's domain 0,0,300,150 rport window's] [GOACTIVE event 10,5 window no requester layer window's domain 0,0,300,150 rport window's] [HANDLEINPUT 2/ff 10,5 window no requester layer window's domain 0,0,300,150 rport window's]
+    selected 0 active 1 drawn 0 0 requester 0
+  release: GADGETUP(6 code 55 at 30,20)
+    [HANDLEINPUT 2/e8 10,5 window no requester layer window's domain 0,0,300,150 rport window's] [GOINACTIVE window no requester layer window's domain 0,0,300,150 rport window's]
+    selected 0 active 0 drawn 0 0 requester 0
+  press there again: GADGETDOWN(6 code 0 at 30,20)
+    [HITTEST 10,5 window no requester layer window's domain 0,0,300,150 rport window's] [GOACTIVE event 10,5 window no requester layer window's domain 0,0,300,150 rport window's] [HANDLEINPUT 2/ff 10,5 window no requester layer window's domain 0,0,300,150 rport window's]
+    selected 0 active 1 drawn 0 0 requester 0
+  release: GADGETUP(6 code 55 at 30,20)
+    [HANDLEINPUT 2/e8 10,5 window no requester layer window's domain 0,0,300,150 rport window's] [GOINACTIVE window no requester layer window's domain 0,0,300,150 rport window's]
+    selected 0 active 0 drawn 0 0 requester 0
+  press there again after moves: GADGETDOWN(6 code 0 at 30,20)
+    [HITTEST 10,5 window no requester layer window's domain 0,0,300,150 rport window's] [GOACTIVE event 10,5 window no requester layer window's domain 0,0,300,150 rport window's] [HANDLEINPUT 2/ff 10,5 window no requester layer window's domain 0,0,300,150 rport window's]
+    selected 0 active 1 drawn 0 0 requester 0
+  release: GADGETUP(6 code 55 at 30,20)
+    [HANDLEINPUT 2/e8 10,5 window no requester layer window's domain 0,0,300,150 rport window's] [GOINACTIVE window no requester layer window's domain 0,0,300,150 rport window's]
+    selected 0 active 0 drawn 0 0 requester 0
+  GACT_FOLLOWMOUSE, press: GADGETDOWN(6 code 0 at 35,22) MOUSEMOVE(ff window at 35,22)
+    [HITTEST 15,7 window no requester layer window's domain 0,0,300,150 rport window's] [GOACTIVE event 15,7 window no requester layer window's domain 0,0,300,150 rport window's] [HANDLEINPUT 2/ff 15,7 window no requester layer window's domain 0,0,300,150 rport window's]
+    selected 0 active 1 drawn 0 0 requester 0
+  release: GADGETUP(6 code 55 at 35,22)
+    [HANDLEINPUT 2/e8 15,7 window no requester layer window's domain 0,0,300,150 rport window's] [GOINACTIVE window no requester layer window's domain 0,0,300,150 rport window's]
+    selected 0 active 0 drawn 0 0 requester 0
+own class in a requester
+  shown: REQSET(1 window)
+    [RENDER requester's window requester layer requester's domain 30,30,120,60 rport requester's]
+    selected 0 active 0 drawn 3 0 requester 1
+  press: GADGETDOWN(6 code 0 at 60,50)
+    [HITTEST 10,5 window requester layer requester's domain 30,30,120,60 rport requester's] [GOACTIVE event 10,5 window requester layer requester's domain 30,30,120,60 rport requester's] [HANDLEINPUT 2/ff 10,5 window requester layer requester's domain 30,30,120,60 rport requester's]
+    selected 0 active 1 drawn 3 0 requester 1
+  beside:
+    [HANDLEINPUT 2/ff 80,5 window requester layer requester's domain 30,30,120,60 rport requester's]
+    selected 0 active 1 drawn 3 0 requester 1
+  back:
+    [HANDLEINPUT 2/ff 13,7 window requester layer requester's domain 30,30,120,60 rport requester's]
+    selected 0 active 1 drawn 3 0 requester 1
+  release: GADGETUP(6 code 55 at 63,52)
+    [HANDLEINPUT 2/e8 13,7 window requester layer requester's domain 30,30,120,60 rport requester's] [GOINACTIVE window requester layer requester's domain 30,30,120,60 rport requester's]
+    selected 0 active 0 drawn 3 0 requester 1
+  SetGadgetAttrs():
+    [SET window requester layer requester's domain 30,30,120,60 rport requester's]
+    selected 0 active 0 drawn 3 0 requester 1
+  DoGadgetMethodA() -1
+  so:
+    selected 0 active 0 drawn 3 0 requester 1
+  RefreshGList():
+    [RENDER requester's window requester layer requester's domain 30,30,120,60 rport requester's]
+    selected 0 active 0 drawn 3 0 requester 1
+  ActivateGadget() without the requester 1
+  so:
+    selected 0 active 0 drawn 3 0 requester 1
+  ActivateGadget() 1
+  so: GADGETDOWN(8 code 0 at 63,52)
+    [GOACTIVE none 13,7 window requester layer requester's domain 30,30,120,60 rport requester's]
+    selected 0 active 1 drawn 3 0 requester 1
+  EndRequest() while active: REQCLEAR(0 window)
+    [GOINACTIVE abort window requester layer requester's domain 30,30,120,60 rport requester's]
+    selected 0 active 0 drawn 0 0 requester 0
+own class, GACT_ENDGADGET
+  shown: REQSET(1 window)
+    [RENDER requester's window requester layer requester's domain 30,30,120,60 rport requester's]
+    selected 0 active 0 drawn 3 0 requester 1
+  press: GADGETDOWN(8 code 0 at 60,50)
+    [HITTEST 10,5 window requester layer requester's domain 30,30,120,60 rport requester's] [GOACTIVE event 10,5 window requester layer requester's domain 30,30,120,60 rport requester's] [HANDLEINPUT 2/ff 10,5 window requester layer requester's domain 30,30,120,60 rport requester's]
+    selected 0 active 1 drawn 3 0 requester 1
+  beside:
+    [HANDLEINPUT 2/ff 80,5 window requester layer requester's domain 30,30,120,60 rport requester's]
+    selected 0 active 1 drawn 3 0 requester 1
+  back:
+    [HANDLEINPUT 2/ff 13,7 window requester layer requester's domain 30,30,120,60 rport requester's]
+    selected 0 active 1 drawn 3 0 requester 1
+  release: GADGETUP(8 code 55 at 63,52) REQCLEAR(0 window)
+    [HANDLEINPUT 2/e8 13,7 window requester layer requester's domain 30,30,120,60 rport requester's] [GOINACTIVE window requester layer requester's domain 30,30,120,60 rport requester's]
+    selected 0 active 0 drawn 0 0 requester 0
+own class, relative to the size
+  shown: REQSET(1 window)
+    [RENDER requester's window requester layer requester's domain 30,30,120,60 rport requester's]
+  click: GADGETDOWN(8 code 0 at 60,50) GADGETUP(8 code 55 at 60,50)
+    [HITTEST 10,5 window requester layer requester's domain 30,30,120,60 rport requester's] [GOACTIVE event 10,5 window requester layer requester's domain 30,30,120,60 rport requester's] [HANDLEINPUT 2/ff 10,5 window requester layer requester's domain 30,30,120,60 rport requester's] [HANDLEINPUT 2/e8 10,5 window requester layer requester's domain 30,30,120,60 rport requester's] [GOINACTIVE window requester layer requester's domain 30,30,120,60 rport requester's]
+frbuttonclass
+  7e11a5be
+  press: REQSET(1 window)
+  f831ee04
+  beside:
+  7e11a5be
+  release: GADGETUP(6 at 63,52)
+  7e11a5be
+end

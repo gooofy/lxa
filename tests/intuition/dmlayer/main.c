@@ -46,7 +46,7 @@ static BOOL one(const char *what, struct Layer *l)
     down();
     up();
     Delay(10);
-    check("it waits for the lock", !(g_dm.Flags & REQACTIVE));
+    check("it waits for the lock", !(g_a->Flags & WFLG_INREQUEST));
     g_step = 2;
     back = job_ends(150);
     check("EndRequest() returns", back);

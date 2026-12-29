@@ -1,0 +1,52 @@
+-- LeftEdge, TopEdge
+shown: window 300x150 layer 30,30 120x60 edges 30,30 flags 2000 window 1 ReqCount 1 pixels 2 2 2 3
+  first: GADGETUP(1 at 50,45)
+  last: GADGETUP(3 at 120,80)
+smaller: window 100x70 layer 30,30 66x38 edges 30,30 flags 2000 window 1 ReqCount 1 pixels 2 2 0 0
+  first: GADGETUP(1 at 50,45)
+  last: INACTIVE
+nothing of it left: window 40x30 no layer edges 30,30 flags 2000 window 1 ReqCount 1 pixels 0 0 0 0
+  first:
+  last:
+larger: window 100x70 layer 30,30 66x38 edges 30,30 flags 2000 window 1 ReqCount 1 pixels 2 2 0 0
+  first: ACTIVE GADGETUP(1 at 50,45)
+  last: INACTIVE
+as before: window 300x150 layer 30,30 120x60 edges 30,30 flags 2000 window 1 ReqCount 1 pixels 2 2 2 0
+  first: ACTIVE GADGETUP(1 at 50,45)
+  last: GADGETUP(3 at 120,80)
+ended: pixels 0 0 0 0
+-- POINTREL
+shown: window 300x150 layer 90,45 120x60 edges 90,45 flags 2001 window 1 ReqCount 1 pixels 3 3 2 2
+  first:
+  last:
+smaller: window 100x70 layer 90,45 6x23 edges 90,45 flags 2001 window 1 ReqCount 1 pixels 3 3 0 0
+  first:
+  last: INACTIVE
+nothing of it left: window 40x30 no layer edges 90,45 flags 2001 window 1 ReqCount 1 pixels 0 0 0 0
+  first:
+  last:
+larger: window 100x70 layer 90,45 6x23 edges 90,45 flags 2001 window 1 ReqCount 1 pixels 0 0 0 0
+  first: ACTIVE
+  last: INACTIVE
+as before: window 300x150 layer 90,45 120x60 edges 90,45 flags 2001 window 1 ReqCount 1 pixels 0 0 2 2
+  first: ACTIVE
+  last:
+ended: pixels 0 0 0 0
+-- before another one
+shown: window 300x150 layer 30,30 120x60 edges 30,30 flags 2000 window 1 ReqCount 2 pixels 2 2 2 3
+  first: GADGETUP(1 at 50,45)
+  last: GADGETUP(3 at 120,80)
+smaller: window 100x70 layer 30,30 66x38 edges 30,30 flags 2000 window 1 ReqCount 2 pixels 2 2 0 0
+  first: GADGETUP(1 at 50,45)
+  last: INACTIVE
+nothing of it left: window 40x30 no layer edges 30,30 flags 2000 window 1 ReqCount 2 pixels 0 0 0 0
+  first:
+  last:
+larger: window 100x70 layer 30,30 66x38 edges 30,30 flags 2000 window 1 ReqCount 2 pixels 2 2 0 0
+  first: ACTIVE GADGETUP(1 at 50,45)
+  last: INACTIVE
+as before: window 300x150 layer 30,30 120x60 edges 30,30 flags 2000 window 1 ReqCount 2 pixels 2 2 2 0
+  first: ACTIVE GADGETUP(1 at 50,45)
+  last: GADGETUP(3 at 120,80)
+ended: pixels 0 2 0 0
+end

@@ -1,0 +1,62 @@
+POINTREL
+  layer 110,35 120x60 edges 110,35 size 120,60 flags 2001
+  highlight 1 0,  first: REQSET(1 window) GADGETDOWN(1 at 130,50) GADGETUP(1 at 130,50)
+  highlight 1 0,  last: GADGETDOWN(3 at 200,85) GADGETUP(3 at 200,85)
+  highlight 0 0,  window's boolean:
+  highlight 0 0,  window's string:
+  key:
+  "window"
+  no layer edges 110,35 size 120,60 flags 0001
+NOISYREQ and the window's gadgets
+  layer 30,30 120x60 edges 30,30 size 120,60 flags 2004
+  highlight 1 0,  first: REQCLEAR(0 window) REQSET(1 window) GADGETDOWN(1 at 50,45) GADGETUP(1 at 50,45)
+  highlight 1 0,  last: GADGETDOWN(3 at 120,80) GADGETUP(3 at 120,80)
+  highlight 0 0,  window's boolean: MOUSEBUTTONS(68 window at 220,65) MOUSEBUTTONS(e8 window at 220,65)
+  highlight 0 0,  window's string: MOUSEBUTTONS(68 window at 210,34) MOUSEBUTTONS(e8 window at 210,34)
+  key: RAWKEY(20) RAWKEY(a0)
+  "window"
+PREDRAWN
+  pixels 1 3 1
+  layer 30,30 120x60 edges 30,30 size 120,60 flags 2002
+  highlight 1 0,  first: REQSET(1 window) GADGETDOWN(1 at 50,45) GADGETUP(1 at 50,45)
+  highlight 1 0,  last: GADGETDOWN(3 at 120,80) GADGETUP(3 at 120,80)
+wider and higher than the window
+  layer 30,30 266x118 edges 30,30 size 400,200 flags 2000
+  highlight 1 0,  first: REQCLEAR(0 window) REQSET(1 window) GADGETDOWN(1 at 50,45) GADGETUP(1 at 50,45)
+  highlight 0 0,  there, at the window's origin:
+out to the right and below
+  layer 250,120 46x28 edges 250,120 size 120,60 flags 2000
+  highlight 1 0,  first: REQCLEAR(0 window) REQSET(1 window) GADGETDOWN(1 at 270,135) GADGETUP(1 at 270,135)
+  highlight 0 0,  first, were it moved in:
+out to the left and above
+  layer -20,-12 120x60 edges -20,-12 size 120,60 flags 2000
+  highlight 1 0,  first: REQCLEAR(0 window) REQSET(1 window) GADGETDOWN(1 at 25,8) GADGETUP(1 at 25,8)
+  highlight 0 0,  first, were it moved in:
+  highlight 1 0,  last: GADGETDOWN(3 at 70,38) GADGETUP(3 at 70,38)
+two in one window
+  highlight 0 0,  older: REQSET(1 window) REQSET(1 window)
+  highlight 1 0,  newer: GADGETDOWN(2 at 80,65) GADGETUP(2 at 80,65)
+  highlight 1 0,  older alone: REQCLEAR(0 window) GADGETDOWN(1 at 40,35) GADGETUP(1 at 40,35)
+  highlight 0 0,  older under NOISYREQ: REQSET(1 window) MOUSEBUTTONS(68 window at 40,35) MOUSEBUTTONS(e8 window at 40,35)
+  highlight 1 0,  newer, the older is gone: REQCLEAR(0 window) GADGETDOWN(2 at 80,65) GADGETUP(2 at 80,65)
+  end: REQCLEAR(0 window)
+by two presses of the menu button
+  shown 1  layer 30,30 120x60 edges 30,30 size 120,60 flags 2000
+  highlight 1 0,  first: REQSET(1 window) GADGETDOWN(1 at 50,45) GADGETUP(1 at 50,45)
+the window is not the active one
+  so: REQSET(1 window) INACTIVE other's ACTIVE other's REQSET(1 window)
+  highlight 1 0,  its: ACTIVE GADGETDOWN(1 at 50,45) GADGETUP(1 at 50,45) other's INACTIVE
+  highlight 1 0,  the other's: INACTIVE other's ACTIVE other's GADGETDOWN(2 at 50,45) other's GADGETUP(2 at 50,45)
+system gadgets
+  window at 50,45  layer 30,30 120x60 edges 30,30 size 120,60 flags 2000
+  highlight 1 0,  first: GADGETDOWN(1 at 50,45) GADGETUP(1 at 50,45)
+GimmeZeroZero
+  borders 4,11  layer 34,41 120x60 edges 30,30 size 120,60 flags 2000
+  highlight 1 0,  first: REQSET(1 window) GADGETDOWN(1 at 54,56) GADGETUP(1 at 54,56)
+  highlight 1 0,  last: GADGETDOWN(3 at 124,91) GADGETUP(3 at 124,91)
+GimmeZeroZero, POINTREL
+  layer 90,45 120x60 edges 86,34 size 120,60 flags 2001
+  highlight 1 0,  first: REQCLEAR(0 window) REQSET(1 window) GADGETDOWN(1 at 110,60) GADGETUP(1 at 110,60)
+  highlight 1 0,  last: GADGETDOWN(3 at 180,95) GADGETUP(3 at 180,95)
+  end: REQCLEAR(0 window)
+end

@@ -44,6 +44,43 @@ static void refresh_and_close(void)
     CloseWindow(g_b);
 }
 
+/* Request() waits while the menu button is held, also in a window without
+ * menus, and lends its layer: for all of it, not for the damage alone, which is
+ * none here, so that the program itself draws nothing before and after */
+static struct Requester g_asked;
+
+static void refresh_and_ask(void)
+{
+    BeginRefresh(g_refreshed);
+    LockLayerRom(g_refreshed->WLayer);
+    g_begun = 1;
+    Request(&g_asked, g_drawn_in);
+    SetAPen(g_refreshed->RPort, 2);
+    RectFill(g_refreshed->RPort, 20, 20, 40, 40);
+    UnlockLayerRom(g_refreshed->WLayer);
+    EndRefresh(g_refreshed, TRUE);
+}
+
+static volatile int g_filled;
+
+static void fill(void)
+{
+    SetAPen(g_refreshed->RPort, 1);
+    RectFill(g_refreshed->RPort, 10, 10, 90, 60);
+    g_filled = 1;
+}
+
+static LONG points(WORD pen)
+{
+    LONG n = 0;
+    WORD x, y;
+
+    for (y = 10; y <= 60; y++)
+        for (x = 10; x <= 90; x++)
+            n += ReadPixel(&g_s->RastPort, g_refreshed->LeftEdge + x, g_refreshed->TopEdge + y) == pen;
+    return n;
+}
+
 static void check(const char *what, BOOL ok)
 {
     printf("%s: %s\n", ok ? "PASS" : "FAIL", what);
@@ -155,6 +192,29 @@ int main(void)
     start(refresh_and_close);
     after("the same without menus");
     g_b = window(300, 60, FALSE);
+
+    ClearMenuStrip(g_a);
+    g_refreshed = g_b;
+    g_drawn_in = g_a;
+    InitRequester(&g_asked);           /* an empty one: no layers change with it */
+    down();
+    g_begun = 0;
+    start(refresh_and_ask);
+    while (!g_begun)
+        Delay(1);
+    Delay(3);
+    CreateNewProcTags(NP_Entry, (ULONG)fill, NP_StackSize, 8192, TAG_END);
+    Delay(10);
+    check("Request() waits in a refresh", !g_done);
+    printf("another task filled %ld points\n", points(1));
+    check("another task draws in all of the window meanwhile", g_filled && points(1) == 81L * 51);
+    up();
+    after("then Request() goes on");
+    check("where the program still reaches only the damage", points(2) == 0);
+    EndRequest(&g_asked, g_a);
+    fill();
+    check("until EndRefresh()", points(1) == 81L * 51);
+    SetMenuStrip(g_a, &g_menu);
 
     g_handler.is_Code = (void (*)())handler;
     g_handler.is_Node.ln_Pri = 60;

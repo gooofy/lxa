@@ -69,7 +69,7 @@ with one, and the window's layer is held
   menus 0, layers free 0
   over the item: menus 0, layers free 0
   input goes on 1, menus 0
-Request() with the layer held returns 0, WFLG_INREQUEST 0
+Request() with the layer held returns 0, WFLG_INREQUEST 0 REQACTIVE 1
 while it waits
   menus 0, layers free 0
   over the item: menus 0, layers free 0
