@@ -32,10 +32,14 @@ static struct Gadget g_g[GADGETS];
 static void look(const char *what)
 {
     struct RastPort *rp = &g_s->RastPort;
-    WORD i, x = g_w->LeftEdge, y = g_w->TopEdge, x1 = x + g_w->Width - 1, y1 = y + g_w->Height - 1;
+    WORD i, x, y, x1, y1;
 
-    Delay(10);
+    Delay(4);       /* also until SizeWindow() and MoveWindow() are done */
     WaitBlit();
+    x = g_w->LeftEdge;
+    y = g_w->TopEdge;
+    x1 = x + g_w->Width - 1;
+    y1 = y + g_w->Height - 1;
     probe_s("  "); probe_s(what); probe_s(g_w->Flags & WFLG_WINDOWACTIVE ? ", active: left " : ", inactive: left ");
     for (i = 0; i < 3; i++)
         probe_dec(ReadPixel(rp, x + i, y + 60));
@@ -86,24 +90,9 @@ static void click(struct Window *on, const char *what)
     look(what);
 }
 
-static void run(const char *name, ULONG flags)
+/* the ways in which the frame is drawn anew */
+static void frames(void)
 {
-    WORD i;
-
-    probe_s("-- "); probe_s(name); probe_s("\n");
-    gadget(LEFT, 0, 50, 3, 20, 3, 0, GACT_LEFTBORDER);
-    gadget(TOP, 140, 0, 20, 4, 3, 0, GACT_TOPBORDER);
-    gadget(RIGHT, -3, 50, 4, 20, 0, GFLG_RELRIGHT, GACT_RIGHTBORDER);
-    gadget(BOTTOM, 140, -1, 20, 2, 0, GFLG_RELBOTTOM, GACT_BOTTOMBORDER);
-    for (i = 0; i < GADGETS && (flags & WFLG_GIMMEZEROZERO); i++)
-        g_g[i].GadgetType |= GTYP_GZZGADGET;
-    g_w = window(20, 20, 300, 120, flags | WFLG_SIZEGADGET | WFLG_SIZEBRIGHT | WFLG_ACTIVATE, &g_g[0]);
-    g_o = window(400, 20, 100, 60, WFLG_SMART_REFRESH, NULL);
-    look("opened");
-    ActivateWindow(g_o);
-    look("ActivateWindow() of another one");
-    ActivateWindow(g_w);
-    look("ActivateWindow()");
     click(g_o, "click on another one");
     click(g_w, "click");
     g_n = window(400, 100, 100, 60, WFLG_SMART_REFRESH | WFLG_ACTIVATE, NULL);
@@ -140,6 +129,39 @@ static void run(const char *name, ULONG flags)
     ActivateWindow(g_w);
     RefreshWindowFrame(g_w);
     look("RefreshWindowFrame()");
+}
+
+static void run(const char *name, ULONG flags)
+{
+    WORD i;
+
+    probe_s("-- "); probe_s(name); probe_s("\n");
+    gadget(LEFT, 0, 50, 3, 20, 3, 0, GACT_LEFTBORDER);
+    gadget(TOP, 140, 0, 20, 4, 3, 0, GACT_TOPBORDER);
+    gadget(RIGHT, -3, 50, 4, 20, 0, GFLG_RELRIGHT, GACT_RIGHTBORDER);
+    gadget(BOTTOM, 140, -1, 20, 2, 0, GFLG_RELBOTTOM, GACT_BOTTOMBORDER);
+    for (i = 0; i < GADGETS && (flags & WFLG_GIMMEZEROZERO); i++)
+        g_g[i].GadgetType |= GTYP_GZZGADGET;
+    g_w = window(20, 20, 300, 120, flags | WFLG_SIZEGADGET | WFLG_SIZEBRIGHT | WFLG_ACTIVATE, &g_g[0]);
+    g_o = window(400, 20, 100, 60, WFLG_SMART_REFRESH, NULL);
+    look("opened");
+    ActivateWindow(g_o);
+    look("ActivateWindow() of another one");
+    ActivateWindow(g_w);
+    look("ActivateWindow()");
+    if (!(flags & WFLG_BORDERLESS))     /* there is no frame: the short way */
+        frames();
+    SizeWindow(g_w, 20, 10);
+    look("SizeWindow() larger");
+    SizeWindow(g_w, -20, -10);
+    look("SizeWindow() smaller");
+    ActivateWindow(g_o);
+    SizeWindow(g_w, 20, 0);
+    look("SizeWindow() wider");
+    SizeWindow(g_w, -20, 0);
+    look("SizeWindow() narrower");
+    MoveWindow(g_w, 5, 5);
+    look("MoveWindow()");
     CloseWindow(g_o);
     CloseWindow(g_w);
 }
@@ -159,6 +181,10 @@ int main(void)
         return 20;
     run("smart refresh", WFLG_SMART_REFRESH);
     run("smart refresh, GimmeZeroZero", WFLG_SMART_REFRESH | WFLG_GIMMEZEROZERO);
+    run("simple refresh", WFLG_SIMPLE_REFRESH);
+    run("simple refresh, GimmeZeroZero", WFLG_SIMPLE_REFRESH | WFLG_GIMMEZEROZERO);
+    run("smart refresh, borderless", WFLG_SMART_REFRESH | WFLG_BORDERLESS);
+    run("simple refresh, borderless", WFLG_SIMPLE_REFRESH | WFLG_BORDERLESS);
     CloseScreen(g_s);
     CloseDevice((struct IORequest *)inp);
     DeleteIORequest((struct IORequest *)inp);
