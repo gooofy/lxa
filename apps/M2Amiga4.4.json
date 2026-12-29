@@ -21,8 +21,8 @@
   "start": {
     "before": [
       "Path M2: ADD",
-      "Echo >T:M2Compiler \"m2c*NEndCLI\"",
-      "NewShell \"CON:0/140/640/100/M2Amiga-Compiler/CLOSE\" FROM T:M2Compiler"
+      "Echo >RAM:M2Compiler \"m2c*NEndCLI\"",
+      "NewShell \"CON:0/140/640/100/M2Amiga-Compiler/CLOSE\" FROM RAM:M2Compiler"
     ],
     "args": "Rosette.mod",
     "files": {
