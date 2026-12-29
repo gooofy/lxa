@@ -167,7 +167,7 @@ def prepare(manifest, source, root, reset=False, stamp=None):
                                     "rename it to %s to go on with them"
                                     % (manifest["name"], e, backup, copy)) from e
             raise
-    except (OSError, shutil.Error) as e:
+    except (OSError, shutil.Error, ValueError) as e:       # ValueError: a file of ours would go through a link
         raise PlayError("cannot copy %s to %s: %s" % (source, copy, e)) from e
     finally:
         if os.path.isdir(partial):

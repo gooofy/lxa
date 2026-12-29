@@ -316,6 +316,14 @@ class PlayTest(unittest.TestCase):
         self.assertEqual(read(there), b"the user's work")
         self.assertFalse(os.path.exists(os.path.join(self.source, "bin", "KP2", "Ex.p")))
 
+    def test_an_example_does_not_go_through_a_link(self):
+        write(os.path.join(self.tmp, "own", "Ex.p"), b"example")
+        os.symlink("bin/KP2/KP", os.path.join(self.source, "Ex.p"))
+        with mock.patch.object(play, "EXAMPLES", self.tmp):
+            with self.assertRaisesRegex(play.PlayError, "Ex.p is a symbolic link"):
+                play.prepare(dict(KP, start={"files": {"Ex.p": "own/Ex.p"}}), self.source, self.root)
+        self.assertEqual(os.listdir(self.root), [])
+
     def test_ctrl_c_is_one_line(self):
         with mock.patch.object(play.shutil, "copytree", side_effect=KeyboardInterrupt):
             status, _, err, calls = self.run_play(["kickpascal2"])
