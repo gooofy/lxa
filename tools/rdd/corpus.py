@@ -102,8 +102,11 @@ def is_free(m):
 
 
 # where something is on somebody's own disk: a manifest is public
-PRIVATE_PLACE = re.compile(r"(?<![\w.:}-])(~\w*/|/(home|mnt|media|run/media|root|Users|Volumes)/)|"
-                           r"FS-UAE|system disk", re.I)
+PRIVATE_PLACE = re.compile(r"(?<![\w.])~(?:[a-z_]\w*)?/|"                 # ~/x, ~me/x
+                           r"\$\{?HOME\b|"
+                           r"(?<![\w.])/(?:home|mnt|media|run/media|root|Users|Volumes)/|"    # also host:/home/x
+                           r"(?<!\w)[a-z]:\\", re.I)                      # C:\x
+WEB = re.compile(r"\b(?:https?|ftp)://\S+", re.I)      # may have such parts, too
 
 
 def _strings(v):
@@ -120,7 +123,8 @@ def _strings(v):
 
 def _check_private(m, name):
     return ["%s: %r names a place on somebody's own disk; write the publisher or the address, "
-            "or \"the user's own copy\"" % (name, s) for s in _strings(m) if PRIVATE_PLACE.search(s)]
+            "or \"the user's own copy\"" % (name, s) for s in _strings(m)
+            if PRIVATE_PLACE.search(WEB.sub("", s))]
 
 
 def _check_shown(m, name):

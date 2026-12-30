@@ -51,13 +51,16 @@ class ManifestSchema(unittest.TestCase):
 
     def test_no_place_on_somebodys_own_disk(self):
         for bad in ("system disk (~/media/hdd/Apps/Foo)", "/home/me/Foo", "from /mnt/data/Foo", "~me/Foo",
-                    "the FS-UAE system disk"):
+                    "$HOME/media/x", "${HOME}/media/x", "C:\\Users\\me", "user@host:/home/me/x", "file:///home/me/x",
+                    "https://example.org/foo, unpacked in /home/me"):
             for m in (manifest(source=bad), manifest(notes=["fine", bad]), manifest(licence={"name": bad}),
                       {"dir": "FOO", "alias_of": "Foo", "notes": [bad]}):
                 errs = corpus.validate(m, "Foo")
                 self.assertTrue(any("own disk" in e for e in errs), (bad, m))
         for good in ("https://aminet.net/package/dev/basic/ace_final", "the user's own copy",
-                     "https://example.org/home/foo", "HOME:mnt/x", "about ~20 minutes", "disks Fonts1 and Fonts2"):
+                     "https://example.org/home/foo", "HOME:mnt/x", "about ~20 minutes", "disks Fonts1 and Fonts2",
+                     "http://www.example.fi/~name/asm.lha", "(ftp://example.org/home/x)", "Works under FS-UAE",
+                     "needs the system disk of Workbench 1.3"):
             self.assertEqual(corpus.validate(manifest(source=good, notes=[good]), "Foo"), [], good)
 
     def test_start(self):
