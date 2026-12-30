@@ -38,7 +38,9 @@ message(STATUS "Configuring target build (m68k-amigaos)...")
 
 # Check for cross-compiler
 set(_m68k_hints /opt/amiga/bin)
-if(DEFINED ENV{M68K_PREFIX})
+if(M68K_PREFIX)
+    set(_m68k_hints ${M68K_PREFIX}/bin)
+elseif(DEFINED ENV{M68K_PREFIX})
     set(_m68k_hints $ENV{M68K_PREFIX}/bin ${_m68k_hints})
 endif()
 find_program(M68K_GCC m68k-amigaos-gcc

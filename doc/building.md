@@ -1,384 +1,130 @@
 # Building lxa
 
-This document provides detailed information about building lxa from source.
+lxa has two parts: the program for the host (C, linked with SDL2), and the Amiga side, that is the ROM, the libraries, the commands and the samples, which a cross-compiler for the 68000 family makes. Both are built together.
 
-## Prerequisites
+Tried with Fedora 44 on x86-64. The names of the Debian and Ubuntu packages were looked up in Debian 13; nobody has reported a build there yet. macOS: see the end.
 
-### Required Tools
+## 1. What you need
 
-- **CMake** 3.16 or later
-- **GCC** or Clang for host compilation
-- **m68k-amigaos-gcc** for cross-compilation (ROM and system tools)
-- **Make**
+| | Debian, Ubuntu | Fedora |
+|---|---|---|
+| C and C++ compiler, make, CMake 3.16 or later | `gcc g++ make cmake` | `gcc gcc-c++ make cmake` |
+| pkg-config, Python 3 (its standard library is enough) | `pkg-config python3` | `pkgconf-pkg-config python3` |
+| SDL2, libpng, GNU readline | `libsdl2-dev libpng-dev libreadline-dev` | `SDL2-devel libpng-devel readline-devel` |
+| header files of X11, XCB and Wayland | `libx11-dev libxcb1-dev libxcb-xfixes0-dev libwayland-dev` | `libX11-devel libxcb-devel wayland-devel` |
+| for the tests: Google Test, PyYAML | `libgtest-dev python3-yaml` | `gtest-devel python3-pyyaml` |
+| the Amiga cross-compiler | see below | see below |
 
-### Installing the Amiga Cross-Compiler
-
-The m68k-amigaos-gcc toolchain is required for building ROM and system components.
-
-#### Linux (Debian/Ubuntu)
+In one line:
 
 ```bash
-# Install from amiga-gcc repository
+# Debian, Ubuntu
+sudo apt install gcc g++ make cmake pkg-config python3 libsdl2-dev libpng-dev libreadline-dev \
+    libx11-dev libxcb1-dev libxcb-xfixes0-dev libwayland-dev libgtest-dev python3-yaml
+
+# Fedora
+sudo dnf install gcc gcc-c++ make cmake pkgconf-pkg-config python3 SDL2-devel libpng-devel readline-devel \
+    libX11-devel libxcb-devel wayland-devel gtest-devel python3-pyyaml
+```
+
+lxa builds without the headers of X11, XCB and Wayland, too, but then Amiga programs do not see what Linux programs have put into the clipboard, and they stand still while the desktop is too busy to take a picture. `cmake` says so (`HAVE_XCB: no`). The libraries themselves are loaded when lxa runs. Without Google Test only the small unit tests are built.
+
+### The Amiga cross-compiler
+
+m68k-amigaos-gcc comes from <https://codeberg.org/bebbo/amiga-gcc>. Its README lists the packages that it needs itself. It installs into `/opt/amiga` while it builds, so that directory has to be yours:
+
+```bash
+sudo mkdir -p /opt/amiga && sudo chown "$USER" /opt/amiga
 git clone https://codeberg.org/bebbo/amiga-gcc
 cd amiga-gcc
 make update
-make all -j$(nproc)
+make all NDK=3.2 -j"$(nproc)"
 ```
 
-Default installation prefix: `/opt/amiga`
-
-#### Verifying Installation
+lxa is developed with gcc 6.5.0b of this package and the header files of NDK 3.2. This takes a while. To see whether all is there:
 
 ```bash
-# Check compiler
 /opt/amiga/bin/m68k-amigaos-gcc --version
-
-# Check includes
-ls /opt/amiga/m68k-amigaos/include/
-# Should show: clib/ devices/ dos/ exec/ inline/ proto/
+ls /opt/amiga/m68k-amigaos/ndk-include        # clib devices dos exec ...
 ```
 
-## Quick Build
+If it is in another directory, set `M68K_PREFIX` to that directory (`M68K_PREFIX=/other/amiga ./build.sh`), or have its `bin` in your `PATH`.
 
-The `build.sh` script handles the complete build process:
+## 2. Build and install
+
+From a release (`lxa-<version>.tar.gz`) or a git checkout; git is not needed for the build.
 
 ```bash
-./build.sh
+tar xzf lxa-0.16.0.tar.gz && cd lxa-0.16.0
+INSTALL_PREFIX="$HOME/.local" ./build.sh install
 ```
 
-This script:
-1. Creates `build/` directory
-2. Runs CMake configuration
-3. Builds all components (host emulator, ROM, system tools)
-4. Outputs binaries to `build/`
+`build.sh` deletes the directory `build` and builds everything anew there, on all processors. Without `install` it only builds, and `make -C build install` installs later. Without `INSTALL_PREFIX` the place is `usr` in the source directory.
 
-## Manual Build Steps
-
-For more control over the build process:
-
-### 1. Configure with CMake
+Then, if `~/.local/bin` is in your `PATH`:
 
 ```bash
-mkdir build && cd build
-cmake ..
+lxa --version
+lxa                                     # the Amiga shell; "endcli" ends it
+lxa Dir SYS:                            # a command
+lxa SYS:Samples/SimpleGTGadget          # a sample with a window
 ```
 
-#### CMake Options
+The first start makes `~/.lxa` with the system files; later versions bring them up to date there. What is installed below the prefix:
 
-- `-DCMAKE_BUILD_TYPE=Debug` - Enable debug symbols and disable optimization
-- `-DCMAKE_BUILD_TYPE=Release` - Enable optimizations (default)
-- `-DCOVERAGE=ON` - Enable code coverage instrumentation
-- `-DAMIGA_TOOLCHAIN_PREFIX=/path/to/amiga` - Override toolchain location
+| | |
+|---|---|
+| `bin/lxa` | the program |
+| `share/lxa/lxa.rom` | the ROM; lxa finds it beside its own `bin` |
+| `share/lxa/System/` | `C`, `Libs`, `Devs`, `Samples` and the other drawers of `SYS:` |
+| `share/lxa/config.ini` | the settings of a new `~/.lxa` |
+| `share/lxa/THIRD-PARTY.md`, `LICENSE`, `COPYING-LIB` | licences |
+| `lib/liblxa.a`, `include/lxa_api.h` | for programs that drive lxa, such as the tests |
 
-Example:
-```bash
-cmake -DCMAKE_BUILD_TYPE=Debug -DCOVERAGE=ON ..
-```
+The directory of the sources is not needed after that. An lxa in `/usr/share/lxa` or `/usr/local/share/lxa` goes before one in another prefix when `~/.lxa` gets its files: remove the older one, or set `LXA_DATA_DIR` to `<prefix>/share/lxa`.
 
-### 2. Build
-
-```bash
-make -j$(nproc)
-```
-
-Build targets:
-- `make` or `make all` - Build everything
-- `make lxa` - Build only the host emulator
-- `make rom` - Build only the ROM
-- `make sys` - Build only system commands
-
-### 3. Install
+## 3. CMake by hand
 
 ```bash
-make install
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local
+make -C build -j"$(nproc)"
+sudo make -C build install
 ```
 
-Default installation:
-- **Binaries**: `usr/bin/lxa`
-- **ROM**: `usr/share/lxa/lxa.rom`
-- **System Files**: `usr/share/lxa/System/` (S/, C/, Libs/, etc.)
-- **Config Template**: `usr/share/lxa/config.ini`
+| Option | |
+|---|---|
+| `-DCMAKE_INSTALL_PREFIX=<dir>` | where to install (default `/usr/local`) |
+| `-DM68K_PREFIX=<dir>` | the cross-compiler, if it is not found |
+| `-DBUILD_TEST_DRIVERS=OFF`, `-DBUILD_UNIT_TESTS=OFF` | without the tests |
+| `-DLXA_COVERAGE=ON` | count which lines the tests reach, see [testing.md](testing.md) |
+| `-DLXA_ROM_OS_SOURCES="a.c;b.c"` | ROM sources to compile for size, if another version of the cross-compiler makes the ROM larger than 512 KB |
 
-#### Custom Installation Prefix
+Targets: `lxa` (the program), `lxa.rom` (the ROM), `all`. `make -C build VERBOSE=1` shows the commands. The compilers' flags are in `src/lxa/CMakeLists.txt`, `src/rom/CMakeLists.txt` and `sys/CMakeLists.txt`.
+
+After a change `make -C build -j"$(nproc)"` builds what depends on it. What comes out:
+
+```
+build/host/bin/lxa          the program; it finds the two below without installing
+build/target/rom/lxa.rom    the ROM
+build/target/sys/           C, Libs, Devs, System, ...
+build/target/samples/       the samples and the test programs for the Amiga
+```
+
+## 4. Tests
 
 ```bash
-cmake -DCMAKE_INSTALL_PREFIX=/opt/lxa ..
-make install
+ctest --test-dir build --output-on-failure --timeout 180 -j16
 ```
 
-## Build Outputs
+Tests of applications that are not installed are skipped, and so are those that need AmigaOS 3.1 itself or captures that are not in the repository. See [testing.md](testing.md).
 
-After a successful build, artifacts are located at:
+## Problems
 
-```
-build/
-├── host/
-│   └── bin/
-│       └── lxa              # Host emulator executable
-├── target/
-│   ├── rom/
-│   │   └── lxa.rom         # AmigaOS ROM image
-│   └── sys/
-│       ├── C/              # C: commands
-│       │   ├── dir
-│       │   ├── type
-│       │   ├── delete
-│       │   ├── makedir
-│       │   ├── assign
-│       │   ├── copy
-│       │   ├── list
-│       │   └── ...
-│       └── System/
-│           └── Shell       # Amiga Shell
-```
+- **"m68k-amigaos-gcc not found. ROM and system commands will not be built."**: only a warning, but without them lxa does not start. See `M68K_PREFIX` above.
+- **"SDL2 or pkg-config not found", "GNU readline or its header files not found"**: the packages above are missing.
+- **"cannot find -lnix20", or Amiga header files are missing**: the cross-compiler is not complete; run its `make all` again and look for its first error.
+- **"no system files found"** when lxa starts: it was not installed, or only the program was copied. Set `LXA_DATA_DIR` to the directory `share/lxa`.
 
-## Building Individual Components
+## macOS
 
-### Host Emulator Only
-
-```bash
-cd build/host
-make -j$(nproc)
-```
-
-Output: `build/host/bin/lxa`
-
-### ROM Only
-
-```bash
-cd build/target/rom
-make -j$(nproc)
-```
-
-Output: `build/target/rom/lxa.rom`
-
-### System Commands Only
-
-```bash
-cd build/target/sys
-make -j$(nproc)
-```
-
-Output: `build/target/sys/C/*` and `build/target/sys/System/Shell`
-
-### Specific Command
-
-```bash
-cd build/target/sys/C
-make dir
-```
-
-## Cross-Compilation Details
-
-### Toolchain File
-
-The m68k cross-compilation is configured via `cmake/m68k-amigaos.cmake`:
-
-```cmake
-set(CMAKE_SYSTEM_NAME Generic)
-set(CMAKE_SYSTEM_PROCESSOR m68k)
-
-set(AMIGA_TOOLCHAIN_PREFIX "/opt/amiga" CACHE PATH "Amiga toolchain prefix")
-set(CMAKE_C_COMPILER ${AMIGA_TOOLCHAIN_PREFIX}/bin/m68k-amigaos-gcc)
-set(CMAKE_CXX_COMPILER ${AMIGA_TOOLCHAIN_PREFIX}/bin/m68k-amigaos-g++)
-
-# Compiler flags for m68k
-set(CMAKE_C_FLAGS_INIT "-m68000 -noixemul -Wall")
-```
-
-### Compilation Flags
-
-**ROM Code** (src/rom/):
-- `-m68000` - 68000 instruction set
-- `-noixemul` - Use libnix C library (no ixemul.library dependency)
-- `-fno-builtin` - Disable GCC builtins that might conflict with AmigaOS functions
-- `-ffreestanding` - Freestanding environment (no hosted libc)
-
-**System Commands** (sys/):
-- `-m68000` - 68000 instruction set
-- `-noixemul` - Use libnix C library
-- `-Wall -Wextra` - Enable warnings
-
-### Linker Script
-
-The ROM uses a custom linker script (`src/rom/rom.ld`) to ensure proper memory layout:
-
-```ld
-SECTIONS
-{
-    .text 0xFC0000 : {
-        *(.text.romstart)
-        *(.text)
-    }
-    
-    .rodata : {
-        *(.rodata)
-    }
-    
-    .data : {
-        *(.data)
-    }
-}
-```
-
-This places:
-- ROM code at 0xFC0000 (standard Amiga ROM location)
-- Read-only data following code
-- Data section (for initialized variables)
-
-## Troubleshooting
-
-### "m68k-amigaos-gcc: command not found"
-
-**Problem**: Cross-compiler not in PATH or not installed.
-
-**Solutions**:
-```bash
-# Option 1: Add to PATH
-export PATH=/opt/amiga/bin:$PATH
-
-# Option 2: Specify toolchain prefix
-cmake -DAMIGA_TOOLCHAIN_PREFIX=/path/to/amiga ..
-
-# Option 3: Install toolchain
-cd /tmp
-git clone https://codeberg.org/bebbo/amiga-gcc
-cd amiga-gcc
-make update
-make all -j$(nproc)
-```
-
-### "cannot find -lnix20"
-
-**Problem**: libnix library not found in toolchain.
-
-**Solution**: Ensure complete amiga-gcc installation:
-```bash
-cd amiga-gcc
-make all -j$(nproc)  # This builds libnix too
-```
-
-### CMake Can't Find Headers
-
-**Problem**: Amiga include files not found.
-
-**Solution**: Check toolchain structure:
-```bash
-ls /opt/amiga/m68k-amigaos/include/
-# Should show: clib/ devices/ dos/ exec/ inline/ proto/
-```
-
-If missing, reinstall amiga-gcc.
-
-### Compilation Warnings
-
-**Warning: implicit function declaration**
-
-This usually indicates a missing header include. Add the appropriate header:
-```c
-#include <dos/dos.h>       // For DOS functions
-#include <exec/types.h>    // For Amiga types
-#include <clib/dos_protos.h>  // For function prototypes
-```
-
-**Warning: incompatible pointer type**
-
-Check that you're using correct Amiga types:
-- `LONG` not `long`
-- `STRPTR` not `char*`
-- `BPTR` not `void*`
-
-## Clean Builds
-
-### Clean Everything
-
-```bash
-rm -rf build/
-./build.sh
-```
-
-### Clean Host Only
-
-```bash
-cd build/host
-make clean
-```
-
-### Clean ROM Only
-
-```bash
-cd build/target/rom
-make clean
-```
-
-### Clean System Commands
-
-```bash
-cd build/target/sys
-make clean
-```
-
-## Development Builds
-
-### Debug Build
-
-```bash
-cmake -DCMAKE_BUILD_TYPE=Debug ..
-make -j$(nproc)
-```
-
-Enables:
-- Debug symbols (`-g`)
-- No optimization (`-O0`)
-- Additional debug output
-
-### Coverage Build
-
-```bash
-cmake -S . -B build -DCOVERAGE=ON -DCMAKE_BUILD_TYPE=Debug
-cmake --build build -j$(nproc)
-cmake --build build --target coverage
-```
-
-Generates the coverage report in `build/coverage_report/`.
-
-### Verbose Build
-
-```bash
-make VERBOSE=1
-```
-
-Shows full compiler commands for debugging build issues.
-
-## Incremental Builds
-
-After making changes to source files:
-
-```bash
-cd build
-make -j$(nproc)
-```
-
-CMake automatically detects changes and rebuilds only affected files.
-
-### Forcing Rebuild
-
-```bash
-# Rebuild specific target
-make clean && make lxa
-
-# Touch file to force rebuild
-touch ../src/lxa/lxa.c
-make
-```
-
-## Building Tests
-
-Tests are built through the main CMake build and run through CTest:
-
-```bash
-./build.sh
-ctest --test-dir build --output-on-failure --timeout 60 -j16
-```
-
-See [Testing Guide](testing.md) for more information.
+The host side was ported to macOS (arm64, Clang). `build.sh` finds Homebrew's `sdl2`, `libpng` and `readline`. That build has not been tried with the changes made since the port was merged on 2026-11-30.

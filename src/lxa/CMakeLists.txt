@@ -5,18 +5,16 @@
 find_package(Threads REQUIRED)
 find_package(PNG REQUIRED)
 
-# Find SDL2 for graphics support
+# SDL2: windows, input, sound
 find_package(PkgConfig)
 if(PkgConfig_FOUND)
     pkg_check_modules(SDL2 sdl2)
 endif()
 
 if(NOT SDL2_FOUND)
-    message(WARNING "SDL2 not found: lxa will have no windows and no sound.")
-    message(STATUS "Packages: doc/building.md")
-else()
-    message(STATUS "Found SDL2: ${SDL2_VERSION}")
+    message(FATAL_ERROR "SDL2 or pkg-config not found (packages: doc/building.md).")
 endif()
+message(STATUS "Found SDL2: ${SDL2_VERSION}")
 
 # Find readline library manually
 find_library(READLINE_LIBRARY readline

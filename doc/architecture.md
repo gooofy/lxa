@@ -265,12 +265,12 @@ Located in `tests/unit/`, using Unity:
 
 Code coverage tracked via gcov/lcov:
 ```bash
-cmake -S . -B build -DCOVERAGE=ON -DCMAKE_BUILD_TYPE=Debug
-cmake --build build -j$(nproc)
-cmake --build build --target coverage
+cmake -S . -B build-cov -DLXA_COVERAGE=ON
+make -C build-cov -j$(nproc)
+make -C build-cov coverage
 ```
 
-HTML output: `build/coverage_report/index.html`
+HTML output: `build-cov/coverage/index.html`
 
 Target: 95%+ line coverage for critical code paths, with project work expected to add automated coverage alongside implementation changes.
 

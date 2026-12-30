@@ -143,8 +143,8 @@ Before committing:
 ctest --test-dir build --output-on-failure --timeout 60 -j16
 
 # Check coverage
-cmake --build build --target coverage
-# HTML report: build/coverage_report/index.html
+cmake -S . -B build-cov -DLXA_COVERAGE=ON && make -C build-cov coverage
+# HTML report: build-cov/coverage/index.html
 
 # No compiler warnings
 make 2>&1 | grep warning

@@ -120,15 +120,15 @@ If the code is pure host logic and does not need a running emulator, extend `tes
 Coverage support is driven from the CMake build:
 
 ```bash
-cmake -S . -B build -DCOVERAGE=ON -DCMAKE_BUILD_TYPE=Debug
-cmake --build build -j$(nproc)
-cmake --build build --target coverage
+cmake -S . -B build-cov -DLXA_COVERAGE=ON
+make -C build-cov -j$(nproc)
+make -C build-cov coverage
 ```
 
 The HTML report is generated at:
 
 ```text
-build/coverage_report/index.html
+build-cov/coverage/index.html
 ```
 
 Project expectations remain strict:

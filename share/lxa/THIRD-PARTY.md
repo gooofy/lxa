@@ -286,7 +286,7 @@ uses those of the system. The licences are those Fedora's packages name.
 | Library | Used for | Licence |
 |---|---|---|
 | GNU readline (needs libtinfo of ncurses: MIT) | the input line of the built-in debugger; lxa cannot be built without it | GPL-3.0-or-later |
-| SDL2 | windows, input, sound; can be missing at build time | Zlib |
+| SDL2 | windows, input, sound; lxa cannot be built without it | Zlib |
 | SDL2_mixer | linked if it is there, nothing of it is called | Zlib |
 | libpng | pictures of windows and screens | libpng's own, "zlib" in the package |
 | zlib | linked along with libpng | Zlib |
