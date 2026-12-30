@@ -107,7 +107,8 @@ class Base(unittest.TestCase):
                                 **kw)
 
     def copy(self, text, *options):
-        """on the host; waits until lxa may know"""
+        """on the host.  When this returns, the X server has told lxa, which sees it
+        when a program asks for the clip; a hook is called when lxa gets to it"""
         p = self.xclip("-quiet", "-i", *options, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.ends(p)
         p.stdin.write(text.encode() if isinstance(text, str) else text)
@@ -115,7 +116,6 @@ class Base(unittest.TestCase):
         end = time.monotonic() + 10
         while self.xclip("-o", "-target", "TARGETS", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).wait(20):
             self.assertLess(time.monotonic(), end)
-        time.sleep(0.3)
         return p
 
     def paste(self):
@@ -190,6 +190,20 @@ class Base(unittest.TestCase):
         read, write = self.ask("ids", unit).split()
         self.assertEqual(read, write)
         return int(read)
+
+    def called(self, calls, seconds=10):
+        """The change hook is called so, "command:clip ..."; waits for it."""
+        got = []
+
+        def ask():
+            got.extend(self.ask("called").split())
+            return " ".join(got)
+        self.until(calls, ask, seconds)
+
+    def never_called(self):
+        """Nobody calls the hook, though there was time to."""
+        time.sleep(0.3)
+        self.assertEqual(self.ask("called"), "")
 
     def goes_on(self, clip):
         """The owner of the host's clip does not answer: lxa waits 0.5 s for it, but
@@ -324,10 +338,11 @@ class ClipboardTest(Base):
         self.ask("hook", 0, 1)
         self.assertEqual(self.ask("flush"), "0")        # the process that looks for clips runs in it
         self.copy("one")
-        self.assertEqual(self.ask("called"), "")        # as on 3.1 (probe clipboard/expunge)
+        self.never_called()                             # as on 3.1 (probe clipboard/expunge)
         self.ask("hook", 0, 1)
+        self.called("%d:2" % CMD_UPDATE)
         self.copy("two")
-        self.assertEqual(self.ask("called"), "4:2 4:3")
+        self.called("%d:3" % CMD_UPDATE)
         self.ask("hook", 0, 0)
         self.assertEqual(self.end(), b"")
 
@@ -337,20 +352,19 @@ class ClipboardTest(Base):
         self.start()
         self.assertEqual(self.ask("hook", 0, 1), "ok")
         self.copy("one")
-        self.assertEqual(self.ask("called"), "%d:2" % CMD_UPDATE)
+        self.called("%d:2" % CMD_UPDATE)
         self.copy("two")
-        self.assertEqual(self.ask("called"), "%d:3" % CMD_UPDATE)
+        self.called("%d:3" % CMD_UPDATE)
         self.assertEqual(self.get(), (3, ftxt(b"two")))
         self.put(ftxt(b"amiga"))
-        time.sleep(0.3)
-        self.assertEqual(self.ask("called"), "%d:4" % CMD_UPDATE)
+        self.called("%d:4" % CMD_UPDATE)
         self.ask("hook", 0, 0)
         self.copy("three")
-        self.assertEqual(self.ask("called"), "")
+        self.never_called()
         self.assertEqual(self.ids(), 5)
         self.ask("hook", 0, 1)
         self.copy("four")
-        self.assertEqual(self.ask("called"), "%d:6" % CMD_UPDATE)
+        self.called("%d:6" % CMD_UPDATE)
         self.assertEqual(self.end(), b"")
 
     def test_a_read_in_progress(self):
@@ -363,8 +377,7 @@ class ClipboardTest(Base):
         self.assertEqual(self.ids(), 2)
         self.assertEqual(self.ask("on", 0, 100), "2 0 " + clip[24:].hex())
         self.assertEqual(self.ask("on", 0, 100), "-1 0 ")
-        time.sleep(0.3)
-        self.assertEqual(self.ask("called"), "%d:3" % CMD_UPDATE)
+        self.called("%d:3" % CMD_UPDATE)
         self.assertEqual(self.get(), (3, ftxt(b"the second text")))
 
     def test_a_write_in_progress(self):
@@ -469,7 +482,7 @@ class ClipboardTest(Base):
             self.assertLess(time.monotonic() - asked, 0.9)
         self.assertEqual(self.paste(), "host")
         self.until((3, ftxt(b"host")), self.get)
-        self.assertEqual(self.ask("called"), "%d:3" % CMD_UPDATE)
+        self.called("%d:3" % CMD_UPDATE)
         self.assertEqual(self.paste(), "host")
 
     def test_a_second_copy_of_a_busy_program(self):
@@ -558,6 +571,7 @@ class ClipboardTest(Base):
         self.start(*options, **env)
         self.ask("hook", 0, 1)
         self.copy("host")
+        self.never_called()
         self.assertEqual(self.ids(), 1)
         clip = ftxt(b"amiga")
         self.put(clip)
@@ -565,7 +579,7 @@ class ClipboardTest(Base):
         self.assertEqual(self.ask("post", 0), "3 0")
         self.assertEqual(self.ask("asked"), "none")
         self.assertEqual(self.paste(), "host")
-        self.assertEqual(self.ask("called"), "%d:2 %d:3" % (CMD_UPDATE, CBD_POST))
+        self.called("%d:2 %d:3" % (CMD_UPDATE, CBD_POST))
         self.assertEqual(self.end(), b"")
 
     def test_switched_off(self):
@@ -647,12 +661,21 @@ class WaylandTest(NiriBase):
         self.ends(p)
         p.stdin.write(text if isinstance(text, bytes) else text.encode())
         p.stdin.close()
-        time.sleep(0.5)
+
+        def there():
+            try:
+                return self.paste_bytes(5)
+            except subprocess.TimeoutExpired:       # the clip before it, of a program that does not answer
+                return None
+        self.until(text if isinstance(text, bytes) else text.encode(), there, 30)
         return p
 
-    def paste(self):
+    def paste_bytes(self, seconds=10):
         return subprocess.run(["wl-paste", "-n"], env={**self.env, **self.host}, capture_output=True,
-                              timeout=10).stdout.decode()
+                              timeout=seconds).stdout
+
+    def paste(self):
+        return self.paste_bytes().decode()
 
     def arrives(self, text):
         """an Amiga clip that has just been put: the compositor has it when
@@ -686,7 +709,7 @@ class WaylandTest(NiriBase):
         text = b"0123456789abcde\n" * 60000
         clip = ftxt(text)
         self.copy(text)
-        self.assertEqual(self.ask("size", 0), "%d %d" % (len(clip), sum(clip)))
+        self.until("%d %d" % (len(clip), sum(clip)), lambda: self.ask("size", 0))
         self.copy(b"SECRET! " * (4 << 20))          # 32 MB
         started = time.monotonic()
         self.assertEqual(self.ids(), 2)
