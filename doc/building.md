@@ -55,7 +55,7 @@ If it is in another directory, set `M68K_PREFIX` to that directory (`M68K_PREFIX
 From a release (`lxa-<version>.tar.gz`) or a git checkout; git is not needed for the build.
 
 ```bash
-tar xzf lxa-0.16.0.tar.gz && cd lxa-0.16.0
+tar xzf lxa-0.16.1.tar.gz && cd lxa-0.16.1
 INSTALL_PREFIX="$HOME/.local" ./build.sh install
 ```
 

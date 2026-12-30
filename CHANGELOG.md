@@ -2,12 +2,14 @@
 
 Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 
-## Unreleased
+## 0.16.1
+
+A maintenance release. The clipboard shared with the host is more reliable, the FPU is new and follows Motorola's manuals, several lxa at once no longer overwrite each other's temporary files, and libraries by other authors are not part of lxa any more: a program brings its own, or you put it where lxa looks. Parts with unclear or unsuitable terms were replaced or removed.
 
 - **Libraries by others** are no longer part of lxa: req.library, reqtools.library, powerpacker.library and bgui.library with its gadget classes. A program finds its own in the drawer `libs` beside it, as before, and those for all programs in `~/.lxa/System/Libs`. When a program asks in vain for arp, bgui, powerpacker, req or reqtools.library, lxa names the two places and the package on Aminet. Other missing libraries are named with their places when the program returns 10 or more or crashes; before, that took 20 and there were no places. Nothing is said about a library that the program finds elsewhere later. For devices, classes and lxa's own libraries in too high a version it stays as it was: `could not open ...` at 20 or more ([doc/configuration.md](doc/configuration.md#libraries-that-amigaos-does-not-have)).
 - **The example programs** (`SYS:Samples`) are not installed any more.
 - **Updating**: `make install` and the first start of the new version remove nothing. An older installation keeps `Libs/req.library`, `reqtools.library`, `powerpacker.library`, `bgui.library`, `Libs/gadgets/bgui_bar.gadget`, `bgui_layoutgroup.gadget`, `bgui_palette.gadget`, `bgui_popbutton.gadget`, `bgui_treeview.gadget` and the drawer `Samples`, below `share/lxa/System` and in `~/.lxa/System`; they go on working. [doc/building.md](doc/building.md#over-an-older-version) has more.
-- **Several lxa at the same time** never have the same addresses. With many of them, as in `make -j`, two could, and compilers that name temporary files after an address overwrote each other's.
+- **Several lxa at the same time** have different addresses, for up to 125 at once of one user; more start, too, but may share one. Before, already two could have the same, as under `make -j`, and compilers that name temporary files after an address overwrote each other's.
 - **Packages**: `make install DESTDIR=...` puts all files below that directory; the ROM and some commands went to the prefix itself.
 - A drive or assign `LIBS` in the configuration file is no longer hidden when the program has a drawer `libs`.
 - **Building** needs GNU readline no longer, and SDL2_mixer is not linked any more. The debugger (`-b`, `-d`) reads its commands as the terminal hands them over, so the cursor keys and the list of earlier commands are gone.
