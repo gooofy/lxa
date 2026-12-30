@@ -64,7 +64,8 @@ void lxa_cli_no_directory(const char *why);
  * not be written (errno says why), alerts, libraries that are missing. */
 void lxa_cli_write_failed(int fd);
 void lxa_cli_alert(uint32_t number);
-void lxa_cli_no_library(const char *name);
+void lxa_cli_library(const char *name, bool opened);    /* or a device that did not open */
+void lxa_cli_frame(void);           /* 50 times a second */
 void lxa_cli_device_file(const char *name, uint32_t seglist);
 
 int lxa_cli_exit_code(int program_rc);

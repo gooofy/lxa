@@ -392,9 +392,10 @@
  * CWD: cannot be locked, lxa ends */
 #define EMU_CALL_START_DIR           5204
 /* Phase 276: for the user's eyes: d1=alert number; d1=name of a library
- * that could not be opened */
+ * somebody has asked for (or a device that could not be opened), d2=its base,
+ * 0: it could not be opened */
 #define EMU_CALL_ALERT               5205
-#define EMU_CALL_NO_LIBRARY          5206
+#define EMU_CALL_LIBRARY             5206
 /* Phase 276: -> d0=bytes to leave free before the first process, so that its
  * addresses differ from those in another lxa */
 #define EMU_CALL_ADDRESS_OFFSET      5207

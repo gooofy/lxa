@@ -762,6 +762,34 @@ int main(int argc, char **argv)
             CloseLibrary(lib);
         return lib ? 0 : atoi(argv[3]);
     }
+    if (!strcmp(deed, "libraries"))             /* <code> then names, name=version, wait:ticks, say:text, crash: */
+    {
+        for (LONG i = 3; i < argc; i++) {
+            char *version = argv[i];
+            struct Library *lib;
+
+            if (!strncmp(argv[i], "wait:", 5)) {
+                Delay(atoi(argv[i] + 5));
+                continue;
+            }
+            if (!strncmp(argv[i], "say:", 4)) {
+                PutStr((STRPTR)argv[i] + 4);
+                PutStr((STRPTR)"\n");
+                Flush(Output());
+                continue;
+            }
+            if (!strcmp(argv[i], "crash:"))
+                crash();
+            while (*version && *version != '=')
+                version++;
+            if (*version)
+                *version++ = 0;
+            lib = OpenLibrary((STRPTR)argv[i], atoi(version));
+            if (lib)
+                CloseLibrary(lib);
+        }
+        return atoi(arg);
+    }
     if (!strcmp(deed, "device"))                /* open one, return the code given */
     {
         struct MsgPort *port = CreateMsgPort();

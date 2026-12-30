@@ -4171,7 +4171,7 @@ LONG _exec_OpenDevice ( register struct ExecBase  *SysBase    __asm("a6"),
     {
         LPRINTF (LOG_ERROR, "_exec: OpenDevice: requested device %s was not found.\n", STRORNULL(devName));
         if (devName)
-            emucall1 (EMU_CALL_NO_LIBRARY, (ULONG)devName);
+            emucall2 (EMU_CALL_LIBRARY, (ULONG)devName, 0);
     }
 
     return (LONG)(BYTE)(ioRequest->io_Error);
@@ -5239,8 +5239,7 @@ struct Library * _exec_OpenLibrary ( register struct ExecBase *SysBase __asm("a6
     }
     Permit();
 
-    if (!lib)
-        emucall1 (EMU_CALL_NO_LIBRARY, (ULONG)libName);
+    emucall2 (EMU_CALL_LIBRARY, (ULONG)libName, (ULONG)lib);
     return lib;
 }
 

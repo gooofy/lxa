@@ -16,11 +16,15 @@
 #define TASK_TYPE       8
 #define NT_PROCESS      13
 #define PROCESS_CLI     172         /* pr_CLI */
+#define PROCESS_CURRENTDIR 152      /* pr_CurrentDir */
+#define PROCESS_HOMEDIR 188         /* pr_HomeDir */
 #define CLI_COMMANDNAME 16          /* cli_CommandName */
 #define EXECBASE_DISPCOUNT 284
 #define EXECBASE_INTVECTS 84        /* IntVects[16]: iv_Data, iv_Code, iv_Node */
 #define INTERRUPT_CODE  18          /* is_Code */
+#define RETURN_ERROR    10
 #define RETURN_FAIL     20
+#define TELL_US         1000000     /* so long a program may look for a library elsewhere */
 #define BREAK_C         0x1000      /* SIGBREAKF_CTRL_C */
 #define IMPATIENT_MS    1000        /* two Ctrl-C within this time end lxa */
 #define DEAD_US         1000000     /* nothing happens for so long after a crash, or the program's end */
@@ -36,7 +40,6 @@ static bool     s_task_crashed;             /* any; the others may go on */
 static bool     s_dead;                     /* nothing can happen any more */
 static bool     s_no_directory;
 static bool     s_output_lost;
-static char     s_missing[256];             /* devices */
 
 /* -- which program ------------------------------------------------------- */
 
@@ -475,71 +478,287 @@ static const struct { const char *name, *aminet; } s_known[] = {
     { "reqtools.library",    "util/libs/ReqToolsUsr" },
 };
 
-/* A program has asked for a library that is not lxa's and did not get it.
- * Whether it can do without nobody knows, and some ask for several: one line,
- * which tells what to do if it cannot, and a short one for each further
- * library.  Nothing about classes, modules and the like, which are asked for on
- * the off chance (gadgets/bgui_bar.gadget). */
-static void tell_missing_library(const char *file)
+/* What could not be opened.  Many programs only ask, or look in one place after
+ * the other, so nothing is told at once, and nothing at all when a library of
+ * that name opens after all.  Else, about the well-known ones, what to do comes
+ * after a second or when the program ends; about other libraries when it returns
+ * 10 or more, about the rest (devices, classes, lxa's own in too high a version)
+ * when it returns 20 or more. */
+static struct missing
 {
-    static char told[1024], before[2 * PATH_MAX + 512];
+    char *name, *who;           /* as asked for; the program that did */
+    char *place;                /* where it goes, "" if nobody knows; or the file that is no good */
+    const char *aminet;
+    enum { MISS_REST, MISS_PATH, MISS_LIBS, MISS_BAD } kind;    /* the higher, the more it helps */
+    bool told;
+    uint64_t due;
+} s_missing[128];
+static int s_num_missing;
+
+/* `s` for the terminal; bytes above ASCII are no UTF-8 in an Amiga name */
+static char *printable(const char *s, bool amiga)
+{
+    char *text = malloc(strlen(s) * 4 + 1), *p = text;
+
+    for (; text && *s; s++)
+    {
+        uint8_t c = *s;
+
+        if (c < ' ' || c == 127 || (amiga && c > 127))
+            p += sprintf(p, "\\x%02x", c);
+        else
+            *p++ = c;
+    }
+    if (text)
+        *p = 0;
+    return text;
+}
+
+static const char *file_part(const char *name)
+{
+    const char *slash = strrchr(name, '/'), *colon = strrchr(name, ':');
+
+    return slash ? slash + 1 : colon ? colon + 1 : name;
+}
+
+/* `name` as `task` means it, with its volume */
+static bool full_name(uint32_t task, const char *name, char *full, size_t size)
+{
+    bool process = m68k_read_memory_8(task + TASK_TYPE) == NT_PROCESS;
+    bool home = !strncasecmp(name, "PROGDIR:", 8);
+    const char *dir, *colon = strchr(name, ':');
+    size_t len;
+
+    if (colon && colon != name && !home)
+        return (size_t)snprintf(full, size, "%s", name) < size;
+    dir = process ? _dos_lock_path(m68k_read_memory_32(task + (home ? PROCESS_HOMEDIR : PROCESS_CURRENTDIR))) : NULL;
+    if (home)
+        name += 8;
+    if (!dir)
+        return !home && (size_t)snprintf(full, size, "SYS:%s", name + (*name == ':')) < size;
+    if (!vfs_path_to_amiga(dir, full, size))
+        return false;
+    if (*name == ':')
+    {
+        strchr(full, ':')[1] = 0;
+        name++;
+    }
+    len = strlen(full);
+    return (size_t)snprintf(full + len, size - len, "%s%s", full[len - 1] == ':' ? "" : "/", name) < size - len;
+}
+
+/* The Linux directory in which the file with this full name would be; a part
+ * of it may not be there yet. */
+static void place_of(const char *full, char *place, size_t size)
+{
+    char dir[PATH_MAX], path[PATH_MAX];
+    struct stat st;
+    size_t all = file_part(full) - full, len = all;
+
+    if (all && full[all - 1] == '/')
+        all = --len;
+    for (;;)
+    {
+        snprintf(dir, sizeof(dir), "%.*s", (int)len, full);
+        if (len && vfs_resolve_path(dir, path, sizeof(path)) && stat(path, &st) == 0 && S_ISDIR(st.st_mode))
+        {
+            size_t n = strlen(path);
+
+            while (n > 1 && path[n - 1] == '/')
+                path[--n] = 0;
+            snprintf(place, size, "%s%s%.*s", path, len < all && full[len] != '/' ? "/" : "", (int)(all - len),
+                     full + len);
+            return;
+        }
+        if (!len || full[len - 1] == ':')
+            break;
+        while (len && full[len - 1] != '/' && full[len - 1] != ':')
+            len--;
+        if (len && full[len - 1] == '/')
+            len--;
+    }
+    snprintf(place, size, "%.*s", (int)all, full);      /* no such volume */
+}
+
+/* The two places for all libraries.  A program that a shell runs does not get
+ * the drawer beside it, and nobody puts one into C:. */
+static void two_places(bool of_shell, char *places, size_t size)
+{
+    char path[PATH_MAX];
+    size_t len = 0;
+
+    *places = 0;
+    for (int all = of_shell || !strncasecmp(g_loadfile, "C:", 2); all < 2; all++)
+        if (len < size && vfs_library_drawer(!all, path, sizeof(path)))
+            len += snprintf(places + len, size - len, "%s%s", len ? " or, for all programs, into " : "", path);
+}
+
+static bool is_no_good(const char *full, char *path, size_t size)
+{
+    return vfs_resolve_path(full, path, size) && is_file(path);
+}
+
+static void hold_missing(const char *name)
+{
     uint32_t task = m68k_read_memory_32(m68k_read_memory_32(4) + EXECBASE_THISTASK);
     bool process = m68k_read_memory_8(task + TASK_TYPE) == NT_PROCESS && m68k_read_memory_32(task + PROCESS_CLI);
     const char *who = process ? lxa_cli_task_name(task) : g_loadfile;       /* else a helper of the program's */
-    const char *end = strrchr(file, '.'), *aminet = "", *link = "";
-    char amiga[80], path[PATH_MAX], places[sizeof(before)];
-    int len, start;
+    const char *file = file_part(name), *end = strrchr(file, '.');
+    bool in_libs = !strncasecmp(name, "LIBS:", 5), plain = file == name || (in_libs && file == name + 5);
+    char full[PATH_MAX], place[2 * PATH_MAX + 64] = "";
+    struct missing new = { .kind = MISS_REST, .due = vclock_now_us() + TELL_US }, *m;
+    int i;
 
-    for (const char *c = file; *c; c++)
-        if (*c <= ' ' || *c > '~')
-            return;
-    if (!end || end == file || strcasecmp(end, ".library"))
-        return;
-    snprintf(amiga, sizeof(amiga), "LIBS:%s", file);
-    if (vfs_resolve_path(amiga, path, sizeof(path)) && is_file(path))
+    if (end && end != file && !strcasecmp(end, ".library") && !vfs_own_library(file, full, sizeof(full)))
     {
-        if (first_time(told, sizeof(told), file))
-            lxa_error("%s is too old for %s, or damaged", path, who);
+        /* where OpenLibrary() looks: LIBS:, and the name as it is */
+        snprintf(full, sizeof(full), "LIBS:%s", in_libs ? name + 5 : name);
+        if (((in_libs || !strchr(name, ':')) && is_no_good(full, place, sizeof(place))) ||
+            (!in_libs && full_name(task, name, full, sizeof(full)) && is_no_good(full, place, sizeof(place))))
+            new.kind = MISS_BAD;
+        else
+            *place = 0;
+        if (new.kind == MISS_REST && !in_liblist(file))     /* else the ROM's or the program's own, too old */
+        {
+            new.kind = plain ? MISS_LIBS : MISS_PATH;
+            if (plain)
+                two_places(who != g_loadfile, place, sizeof(place));
+            else if (in_libs || full_name(task, name, full, sizeof(full)))
+                place_of(full, place, sizeof(place));
+        }
+        for (size_t k = 0; new.kind != MISS_REST && k < sizeof(s_known) / sizeof(s_known[0]); k++)
+            if (!strcasecmp(file, s_known[k].name))
+                new.aminet = s_known[k].aminet;
+    }
+    if (new.kind == MISS_LIBS)
+        name = file;
+
+    for (i = 0; i < s_num_missing && strcasecmp(file_part(s_missing[i].name), file); i++)
+        ;
+    m = &s_missing[i];
+    if (i < s_num_missing ? m->told || m->kind >= new.kind : i == sizeof(s_missing) / sizeof(s_missing[0]))
+        return;
+    new.name = strdup(name);
+    new.who = printable(who, false);
+    new.place = printable(place, false);
+    if (!new.name || !new.who || !new.place)
+    {
+        free(new.name);
+        free(new.who);
+        free(new.place);
         return;
     }
-    /* one of the ROM's, or the program's own, and not in that version */
-    if (in_liblist(file) || !first_time(told, sizeof(told), file))
-        return;
-
-    /* A program that a shell runs does not get the drawer beside it, and nobody
-     * puts one into C:. */
-    start = len = snprintf(places, sizeof(places), ". If %.200s needs it, put it into ", who);
-    for (int all = who != g_loadfile || !strncasecmp(g_loadfile, "C:", 2); all < 2; all++)
-        if (vfs_library_drawer(!all, path, sizeof(path)))
-            len += sprintf(places + len, "%s%s", len > start ? " or, for all programs, into " : "", path);
-    for (size_t i = 0; i < sizeof(s_known) / sizeof(s_known[0]); i++)
-        if (!strcasecmp(file, s_known[i].name))
-        {
-            aminet = s_known[i].aminet;
-            link = "; it is on https://aminet.net/package/";
-        }
-    lxa_error("%s is not there%s%s%s", file, len == start ? "" : strcmp(places, before) ? places : " either", link, aminet);
-    strcpy(before, places);
+    if (i < s_num_missing)
+    {
+        new.due = m->due;
+        free(m->name);
+        free(m->who);
+        free(m->place);
+    }
+    else
+        s_num_missing++;
+    *m = new;
 }
 
-void lxa_cli_no_library(const char *name)
+/* It has opened now, from wherever. */
+static void drop_missing(const char *name)
+{
+    for (int i = 0; i < s_num_missing; i++)
+        if (!s_missing[i].told && !strcasecmp(file_part(s_missing[i].name), file_part(name)))
+        {
+            free(s_missing[i].name);
+            free(s_missing[i].who);
+            free(s_missing[i].place);
+            memmove(&s_missing[i], &s_missing[i + 1], (--s_num_missing - i) * sizeof(s_missing[0]));
+            return;
+        }
+}
+
+static void tell_known(bool all)
+{
+    for (int i = 0; i < s_num_missing; i++)
+    {
+        struct missing *m = &s_missing[i];
+
+        if (!m->aminet || m->told || (!all && vclock_now_us() < m->due))
+            continue;
+        m->told = true;
+        if (m->kind == MISS_BAD)
+            lxa_error("%s is too old for %s, or damaged", m->place, m->who);
+        else
+            lxa_error("%s is not there. If %s needs it, put it into %s; it is on https://aminet.net/package/%s",
+                      file_part(m->name), m->who, *m->place ? m->place : "LIBS:", m->aminet);
+    }
+}
+
+/* One line with all of the libraries, or all of the rest, that are not told yet:
+ * those that go into one place together. */
+static void tell_missing(bool libraries)
+{
+    const char *who = NULL;
+    char *text = NULL;
+    size_t size;
+    FILE *f = open_memstream(&text, &size);
+
+    for (int i = 0; f && i < s_num_missing; i++)
+    {
+        struct missing *m = &s_missing[i];
+        int count = 0;
+
+        if (m->told || (m->kind != MISS_REST) != libraries)
+            continue;
+        for (int k = i; k < s_num_missing; k++)
+        {
+            struct missing *other = &s_missing[k];
+            char *name;
+
+            if (other->told || (other->kind != MISS_REST) != libraries)
+                continue;
+            if (k != i && (m->kind == MISS_BAD || other->kind == MISS_BAD || strcmp(m->place, other->place)))
+                continue;
+            name = printable(other->name, true);
+            fprintf(f, "%s%s", who ? ", " : "", name ? name : "?");
+            free(name);
+            who = !who || !strcmp(who, other->who) ? other->who : g_loadfile;
+            other->told = true;
+            count++;
+        }
+        if (m->kind == MISS_BAD)
+            fprintf(f, " (%s is too old for it, or damaged)", m->place);
+        else if (*m->place)
+            fprintf(f, " (%s into %s)", count > 1 ? "they go" : "it goes", m->place);
+    }
+    if (f && fclose(f) == 0 && who)
+        lxa_error("%s could not open %s", who, text);
+    free(text);
+}
+
+void lxa_cli_frame(void)
+{
+    tell_known(false);
+}
+
+void lxa_cli_library(const char *name, bool opened)
 {
     static char told[256];
-    const char *file = strrchr(name, '/') ? strrchr(name, '/') + 1 : strchr(name, ':') ? strchr(name, ':') + 1 : name;
     char amiga[80], path[PATH_MAX], found[PATH_MAX];
-    bool device = vfs_is_device_name(name);
-    size_t len = strlen(s_missing);
 
-    if (g_library_mode || strlen(name) >= 64)
+    if (g_library_mode || strlen(name) >= 256)
         return;
+    if (opened)
+    {
+        drop_missing(name);
+        return;
+    }
 
     /* A system directory of the user's own, or one lxa does not update, may lack
      * a library that lxa once had in its ROM.  Few programs say what that means:
      * without diskfont.library all fonts look like topaz.  IPrefs asks for that
      * one before the program starts, if the preferences name a font. */
-    if ((g_program_loaded || !strcmp(name, "diskfont.library")) && vfs_own_library(name, path, sizeof(path)))
+    if ((g_program_loaded || !strcmp(name, "diskfont.library")) && strlen(name) < 64 &&
+        vfs_own_library(name, path, sizeof(path)))
     {
-        const char *drawer = device ? "DEVS" : "LIBS";
+        const char *drawer = vfs_is_device_name(name) ? "DEVS" : "LIBS";
 
         snprintf(amiga, sizeof(amiga), "%s:%s", drawer, name);
         if (first_time(told, sizeof(told), name) && (!vfs_resolve_path(amiga, found, sizeof(found)) || !is_file(found)))
@@ -550,12 +769,8 @@ void lxa_cli_no_library(const char *name)
                 lxa_error("%s: has no %s; the one that comes with lxa is in %s", drawer, name, path);
         }
     }
-    else if (g_program_loaded && !device && !vfs_own_library(file, path, sizeof(path)))
-        tell_missing_library(file);
-
-    /* devices are told of at the end, if the program gives up */
-    if (device && g_program_loaded && !strstr(s_missing, name) && len + strlen(name) + 3 <= sizeof(s_missing))
-        sprintf(s_missing + len, "%s%s", len ? ", " : "", name);
+    if (g_program_loaded)
+        hold_missing(name);
 }
 
 static bool is_lxas(uint32_t seglist)
@@ -600,20 +815,27 @@ void lxa_cli_device_file(const char *path, uint32_t seglist)
 
 int lxa_cli_exit_code(int program_rc)
 {
+    bool failed = program_rc < 0 || program_rc >= RETURN_FAIL;
+
+    tell_known(true);
     if (s_end)
         return 128 + s_end;
     if (s_no_directory)
         return LXA_EXIT_FAILED;
     if (s_crashed)
+    {
+        tell_missing(true);     /* a likely cause */
         return LXA_EXIT_CRASHED;
+    }
     if (g_program_exited && !g_program_loaded)
     {
         lxa_error("%s: not an Amiga program", g_loadfile);
         return LXA_EXIT_NO_PROGRAM;
     }
-    /* many programs only ask whether a device is there; this one gave up */
-    if (*s_missing && (program_rc < 0 || program_rc >= RETURN_FAIL))
-        lxa_error("%s could not open %s", g_loadfile, s_missing);
+    if (failed || program_rc >= RETURN_ERROR)
+        tell_missing(true);
+    if (failed)
+        tell_missing(false);
     /* 3.1's Type and others return 0 all the same: there a requester tells */
     if (s_output_lost && program_rc == 0)
         return LXA_EXIT_FAILED;

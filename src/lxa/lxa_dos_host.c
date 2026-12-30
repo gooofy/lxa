@@ -421,6 +421,13 @@ static lock_entry_t *_lock_get(int lock_id)
     return &g_locks[lock_id];
 }
 
+const char *_dos_lock_path(uint32_t lock_id)
+{
+    lock_entry_t *lock = _lock_get(lock_id);
+
+    return lock ? lock->linux_path : NULL;
+}
+
 static uint64_t _record_lock_end(uint64_t offset, uint64_t length)
 {
     if (length > UINT64_MAX - offset)

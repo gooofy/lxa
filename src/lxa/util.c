@@ -114,15 +114,19 @@ void lprintf (int level, const char *format, ...)
 
 void lxa_error(const char *format, ...)
 {
-    char buf[1024];
+    char buf[32768] = "lxa: ";  /* a line may name many files */
+    int len = 5, n;
     va_list ap;
 
     va_start (ap, format);
-    vsnprintf (buf, sizeof(buf), format, ap);
+    n = vsnprintf (buf + len, sizeof(buf) - len - 1, format, ap);
     va_end(ap);
-    LPRINTF (LOG_ERROR, "lxa: %s\n", buf);
+    len = n < (int)sizeof(buf) - len - 2 ? len + n : (int)sizeof(buf) - 2;
+    buf[len] = '\n';
+    buf[len + 1] = 0;
+    lputs (LOG_ERROR, buf);
     if (!echo_to(LOG_ERROR))
-        fprintf (stderr, "lxa: %s\n", buf);
+        fputs (buf, stderr);
 }
 
 bool util_log_to(const char *path)

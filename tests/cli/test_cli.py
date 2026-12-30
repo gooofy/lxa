@@ -1230,44 +1230,110 @@ Stack
         shutil.copy(os.path.join(told[1].decode(), "diskfont.library"), top + "/libs")
         self.check((0, b"", b""), *config, "clitool", "library", "diskfont.library", "0")
 
-    def test_a_library_that_is_not_there(self):
-        """One line names it, the places for it and, if known, where to get it,
-        once in a run, whatever the program makes of it."""
-        self.tool("app/clitool")
-        self.tool()
-        libs = self.home.encode() + b"/.lxa/System/Libs"
-        drawer = self.dir.encode() + b"/app/libs"
-        aminet = {"req.library": "util/libs/ReqLib28", "reqtools.library": "util/libs/ReqToolsUsr",
-                  "powerpacker.library": "util/libs/pplib16", "bgui.library": "dev/gui/bgui",
-                  "arp.library": "text/edit/vim53rt", "nosuch.library": None}
+    AMINET = {b"req.library": b"util/libs/ReqLib28", b"reqtools.library": b"util/libs/ReqToolsUsr",
+              b"powerpacker.library": b"util/libs/pplib16", b"bgui.library": b"dev/gui/bgui",
+              b"arp.library": b"text/edit/vim53rt"}
 
-        def told(name, who, *drawers):
-            get = aminet.get(name)
-            return (b"lxa: %s is not there. If %s needs it, put it into %s%s\n"
-                    % (name.encode(), who, b" or, for all programs, into ".join(drawers),
-                       b"; it is on https://aminet.net/package/" + get.encode() if get else b""))
-        for name in aminet:
-            for rc in ("0", "20"):
+    def not_there(self, name, who, *places):
+        """the line about a well-known library"""
+        return (b"lxa: %s is not there. If %s needs it, put it into %s; it is on https://aminet.net/package/%s\n"
+                % (name, who, b" or, for all programs, into ".join(places), self.AMINET[name]))
+
+    def places(self):
+        """an application and the two places for its libraries"""
+        self.tool("app/clitool")
+        return self.dir.encode() + b"/app/libs", self.home.encode() + b"/.lxa/System/Libs"
+
+    def test_a_library_that_is_not_there(self):
+        """A well-known one: a line with the places and where to get it, once,
+        whatever the program makes of it.  Others: when the program gives up."""
+        places = self.places()
+        for name in self.AMINET:
+            for rc in (0, 20):
                 with self.subTest(library=name, rc=rc):
-                    self.check((int(rc), b"", told(name, b"CWD:app/clitool", drawer, libs)), "app/clitool", "library", name, rc)
-        for path in ("PROGDIR:own.library", "libs/own.library", "LIBS:own.library"):
-            self.check((0, b"", told("own.library", b"CWD:app/clitool", drawer, libs)), "app/clitool", "library", path, "0")
-        # programs ask for classes and modules of all kinds and do without
-        for name in ("gadgets/own.gadget", "own.module", "own", ".library"):
-            self.check((0, b"", b""), "app/clitool", "library", name, "0")
+                    self.check((rc, b"", self.not_there(name, b"CWD:app/clitool", *places)),
+                               "app/clitool", "libraries", str(rc), name.decode(), name.decode())
+        two = b"%s or, for all programs, into %s" % places
+        for rc in (0, 5, 9):
+            self.check((rc, b"", b""), "app/clitool", "libraries", str(rc), "own.library")
+        for rc in (10, 20):
+            self.check((rc, b"", b"lxa: CWD:app/clitool could not open own.library (it goes into %s)\n" % two),
+                       "app/clitool", "libraries", str(rc), "own.library", "Own.library")
+        self.check((10, b"", self.not_there(b"req.library", b"CWD:app/clitool", *places) +
+                    b"lxa: CWD:app/clitool could not open own.library, 100%%s.library (they go into %s)\n" % two),
+                   "app/clitool", "libraries", "10", "own.library", "req.library", "100%s.library")
+        rc, out, err = self.run_lxa("app/clitool", "libraries", "0", "own.library", "crash:")
+        self.assertEqual((rc, out), (139, b""))
+        self.assertEqual(err.splitlines()[-1], b"lxa: CWD:app/clitool could not open own.library (it goes into %s)" % two)
         # what a script or a shell runs does not get the drawer beside it
-        self.file("script", b"clitool library freq.library 0\nclitool library req.library 0\n"
-                            b"clitool library own.library 0\nclitool library LIBS:req.library 0\n"
-                            b"app/clitool library nosuch.library 0\n")
-        self.check((0, b"", told("freq.library", b"clitool", libs)
-                    + b"lxa: req.library is not there either; it is on https://aminet.net/package/util/libs/ReqLib28\n"
-                    + b"lxa: own.library is not there either\n" + told("nosuch.library", b"app/clitool", libs)),
-                   "C:Execute", "script")
+        self.tool()
+        self.file("script", b"clitool libraries 0 freq.library req.library LIBS:req.library\n"
+                            b"app/clitool libraries 0 bgui.library\n")
+        self.check((0, b"", self.not_there(b"req.library", b"clitool", places[1])
+                    + self.not_there(b"bgui.library", b"app/clitool", places[1])), "C:Execute", "script")
+        self.file("script", b"clitool libraries 20 own.library\n")
+        rc, _, err = self.run_lxa("C:Execute", "script")
+        self.assertEqual((rc, err), (20, b"lxa: clitool could not open own.library (it goes into %s)\n" % places[1]))
         # LIBS: is where the configuration has it, the drawer spelled as it is
         top = self.outside_of("libs/")
         os.makedirs(self.dir + "/app/Libs")
-        self.check((0, b"", told("own.library", b"CWD:app/clitool", self.dir.encode() + b"/app/Libs", top.encode() + b"/libs")),
-                   *self.own_config(LIBS=top + "/libs"), "app/clitool", "library", "own.library", "0")
+        self.check((0, b"", self.not_there(b"req.library", b"CWD:app/clitool", self.dir.encode() + b"/app/Libs",
+                                           top.encode() + b"/libs")),
+                   *self.own_config(LIBS=top + "/libs"), "app/clitool", "libraries", "0", "req.library")
+
+    def test_a_missing_library_is_told_after_a_second(self):
+        """not before: the program may find it elsewhere, nor at the end only"""
+        places = self.places()
+        told = self.not_there(b"req.library", b"CWD:app/clitool", *places)
+        for wait, output in ((40, b"done\n" + told), (75, told + b"done\n")):
+            r = subprocess.run([LXA, "--deterministic", "app/clitool", "libraries", "0", "req.library",
+                                "wait:%d" % wait, "say:done"], cwd=self.dir, env=self.env, stdin=subprocess.DEVNULL,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+            self.assertEqual((r.returncode, r.stdout), (0, output), wait)
+
+    def test_a_library_that_is_found_later(self):
+        """in another place (ADPro's adpro.library), or spelled in another way"""
+        self.tool("app/clitool")
+        self.foreign_library(self.dir + "/app/plug")
+        for first in ("foreign.library", "LIBS:Foreign.library", "PROGDIR:foreign.library"):
+            self.check((20, b"", b""), "app/clitool", "libraries", "20", first, "PROGDIR:plug/foreign.library")
+        path = self.foreign_library(self.dir + "/app/plug")
+        with open(path, "rb") as f:
+            data = f.read()
+        self.file("req.library", data.replace(b"foreign.library", b"req.library\0\0\0\0"), self.dir + "/app/plug")
+        self.check((20, b"", b""), "app/clitool", "libraries", "20", "req.library", "PROGDIR:plug/req.library", "wait:75")
+
+    def test_a_library_that_the_program_wants_elsewhere(self):
+        """A name with a path: that is the place, or the file that is no good."""
+        libs = self.places()[1]
+        top = self.dir.encode()
+        for name, place in ((b"PROGDIR:own.library", top + b"/app"), (b"PROGDIR:plug/deep/own.library", top + b"/app/plug/deep"),
+                            (b"plug/own.library", top + b"/plug"), (b"CWD:own.library", top)):
+            self.check((10, b"", b"lxa: CWD:app/clitool could not open %s (it goes into %s)\n" % (name, place)),
+                       "app/clitool", "libraries", "10", name.decode())
+        self.check((0, b"", self.not_there(b"req.library", b"CWD:app/clitool", top + b"/app/plug")),
+                   "app/clitool", "libraries", "0", "PROGDIR:plug/req.library")
+        self.check((10, b"", b"lxa: CWD:app/clitool could not open own.library (it goes into %s/app/libs or, for all "
+                             b"programs, into %s), plug/two.library (it goes into %s/plug)\n" % (top, libs, top)),
+                   "app/clitool", "libraries", "10", "PROGDIR:own.library", "LIBS:own.library", "plug/two.library")
+        for name, where in ((b"PROGDIR:plug/foreign.library", "app/plug"), (b"plug/foreign.library", "plug"),
+                            (b"foreign.library", ".")):
+            path = os.path.normpath(self.foreign_library(os.path.join(self.dir, where))).encode()
+            self.check((10, b"", b"lxa: CWD:app/clitool could not open %s (%s is too old for it, or damaged)\n" % (name, path)),
+                       "app/clitool", "libraries", "10", name.decode() + "=99")
+
+    def test_what_else_could_not_be_opened(self):
+        """is told when the program returns 20 or more"""
+        self.tool("app/clitool")
+        names = ("gadgets/own.gadget", "own.module", "intuition.library=99", "PROGDIR:asl.library=99", "%s%n")
+        for rc in (0, 10):
+            self.check((rc, b"", b""), "app/clitool", "libraries", str(rc), *names)
+        self.check((20, b"", b"lxa: CWD:app/clitool could not open gadgets/own.gadget, own.module, intuition.library, "
+                             b"PROGDIR:asl.library, %s%n\n"), "app/clitool", "libraries", "20", *names)
+        # both kinds, and a name that is no text for a terminal
+        self.check((20, b"", b"lxa: CWD:app/clitool could not open PROGDIR:be\\x07ll.library (it goes into %s/app)\n"
+                             b"lxa: CWD:app/clitool could not open own.device\n" % self.dir.encode()),
+                   "app/clitool", "libraries", "20", "own.device", "PROGDIR:be\x07ll.library")
 
     def foreign_library(self, drawer):
         """foreign.library, which is not lxa's, in `drawer`"""
@@ -1292,18 +1358,15 @@ Stack
 
     def test_a_library_that_cannot_be_used(self):
         self.tool("app/clitool")
-        path = self.file("app/libs/own.library", b"no library").encode()
-        self.check((5, b"", b"lxa: %s is too old for CWD:app/clitool, or damaged\n" % path),
-                   "app/clitool", "library", "own.library", "5")
-        path = self.foreign_library(self.dir + "/app/libs").encode()
-        self.check((5, b"", b"lxa: %s is too old for CWD:app/clitool, or damaged\n" % path),
-                   "app/clitool", "library", "foreign.library", "5", "99")
-
-    def test_a_program_that_asks_for_a_newer_system(self):
-        """lxa's own libraries are there, only not in such a version."""
-        self.tool()
-        for name in ("intuition.library", "graphics.library", "asl.library", "gadtools.library", "locale.library"):
-            self.check((5, b"", b""), "clitool", "library", name, "5", "99")
+        for name, version in (("own.library", ""), ("foreign.library", "=99")):
+            path = (self.foreign_library(self.dir + "/app/libs") if version else
+                    self.file("app/libs/own.library", b"no library")).encode()
+            self.check((5, b"", b""), "app/clitool", "libraries", "5", name + version)
+            self.check((10, b"", b"lxa: CWD:app/clitool could not open %s (%s is too old for it, or damaged)\n"
+                        % (name.encode(), path)), "app/clitool", "libraries", "10", name + version)
+        path = self.file("app/libs/req.library", b"no library").encode()
+        self.check((0, b"", b"lxa: %s is too old for CWD:app/clitool, or damaged\n" % path),
+                   "app/clitool", "libraries", "0", "req.library")
 
     def test_a_directory_added_to_a_drive(self):
         """comes after the drive, as after an assign"""

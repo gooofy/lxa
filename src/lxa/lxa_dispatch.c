@@ -499,8 +499,8 @@ int op_illg(int level)
             lxa_cli_alert(m68k_get_reg(NULL, M68K_REG_D1));
             break;
 
-        case EMU_CALL_NO_LIBRARY:
-            lxa_cli_no_library(_mgetstr(m68k_get_reg(NULL, M68K_REG_D1)));
+        case EMU_CALL_LIBRARY:
+            lxa_cli_library(_mgetstr(m68k_get_reg(NULL, M68K_REG_D1)), m68k_get_reg(NULL, M68K_REG_D2) != 0);
             break;
 
         case EMU_CALL_DEVICE_FILE:

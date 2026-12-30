@@ -1842,6 +1842,7 @@ int main(int argc, char **argv, char **envp)
         if (g_host_frame_due)
         {
             g_host_frame_due = 0;
+            lxa_cli_frame();
 
             /*
              * VBlank time - refresh all displays and poll SDL events.
