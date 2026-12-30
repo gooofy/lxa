@@ -123,8 +123,10 @@ static uint_fast8_t fpu_rounding_mode(void)
 	return mode[(REG_FPCR >> 4) & 3];
 }
 
-/* The integer bit of an infinity means nothing (M68000PRM, 1.6.4); the ones
- * that an operation returns have it set */
+/* The integer bit of an infinity means nothing (M68000PRM, 1.6.4).  An infinity
+ * that the FPU makes has a mantissa of zero according to 3.5.2; here the bit is
+ * set, as it always was in lxa, which a program sees only in memory.
+ * SoftFloat's comparison and remainder want it set in their operands, too. */
 static extFloat80_t fx80_result(extFloat80_t v)
 {
 	return fx80_is_inf(v) ? fx80(v.signExp, U64(1) << 63) : v;
@@ -615,6 +617,8 @@ static int test_condition(int condition)
  * the infinity bit is never set.  When both are equal, N is the sign. */
 static void fpu_compare(extFloat80_t dst, extFloat80_t src)
 {
+	dst = fx80_result(dst);
+	src = fx80_result(src);
 	REG_FPSR &= ~FPCC_ALL;
 	if (fx80_is_nan(dst) || fx80_is_nan(src))
 		REG_FPSR |= FPCC_NAN;
@@ -716,11 +720,17 @@ static extFloat80_t fpu_getman(extFloat80_t v)
 	return fx80((v.signExp & 0x8000) | 0x3fff, v.signif << __builtin_clzll(v.signif));
 }
 
+/* FREM; x stays as it is when b is infinite */
+static extFloat80_t fpu_rem(extFloat80_t a, extFloat80_t b)
+{
+	return extF80_rem(a, fx80_result(b));
+}
+
 /* The remainder of the truncated quotient, made from that of the nearest one:
  * both are exact, so the rounding mode does not matter */
 static extFloat80_t fpu_mod(extFloat80_t a, extFloat80_t b)
 {
-	extFloat80_t r = extF80_rem(a, b);
+	extFloat80_t r = fpu_rem(a, b);
 
 	if (fx80_exp(r) == 0x7fff)
 		return r;
@@ -855,9 +865,15 @@ static void fpgen_rm_reg(uint16 w2)
 
 	if (softfloat_roundingMode != fpu_rounding_mode())
 		softfloat_roundingMode = fpu_rounding_mode();
+	if (prec == 3)			// undefined
+		prec = FPU_PREC_X;
 	if (rm && src == 7)		// FMOVECR
 	{
-		REG_FP[dst] = fpu_constant(opmode);
+		/* only the mantissa is rounded, and nothing overflows (M68000PRM, 5-83) */
+		r = fpu_constant(opmode);
+		if (prec != FPU_PREC_X && !fx80_is_zero(r))
+			r = fpu_round_mantissa(r, prec == FPU_PREC_D ? 11 : 40);
+		REG_FP[dst] = r;
 		set_condition_codes(REG_FP[dst]);
 		USE_CYCLES(4);
 		return;
@@ -874,8 +890,6 @@ static void fpgen_rm_reg(uint16 w2)
 		source = fx80_normalize(fpu_get(src));
 	d = fx80_normalize(fpu_get(dst));
 
-	if (prec == 3)			// undefined
-		prec = FPU_PREC_X;
 	if (opmode & 0x40)		// the 68040's FSxxx and FDxxx
 		prec = (opmode & 0x04) ? FPU_PREC_D : FPU_PREC_S;
 
@@ -887,6 +901,9 @@ static void fpgen_rm_reg(uint16 w2)
 		case 0x40: case 0x44:			// FSMOVE, FDMOVE
 			r = fpu_round(source, prec);
 			break;
+		/* The next two, FGETEXP and FGETMAN are not rounded to the FPCR's
+		   precision: their pages (M68000PRM, 5-46 to 5-56) promise an extended
+		   number and say that OVFL and UNFL are cleared */
 		case 0x01:				// FINT
 			r = fx80_is_inf(source) ? source : extF80_roundToInt(source, softfloat_roundingMode, false);
 			break;
@@ -955,7 +972,7 @@ static void fpgen_rm_reg(uint16 w2)
 			r = fpu_single(extF80_div, d, source);
 			break;
 		case 0x25:				// FREM
-			r = fpu_round(extF80_rem(d, source), prec);
+			r = fpu_round(fpu_rem(d, source), prec);
 			cycles = 43;
 			break;
 		case 0x26:				// FSCALE

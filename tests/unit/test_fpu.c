@@ -7,6 +7,7 @@
  * exact rational arithmetic), so they do not depend on who does it.  The
  * transcendental functions are the host's and are tested with exact cases only.
  */
+#include <float.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -431,6 +432,79 @@ static void test_transcendental_exact(void)
     check_ext("FSINCOS, sine", 0, 0, CC_Z);
 }
 
+/* A few units of the last place of the host's long double may be wrong */
+static void check_near(const char *what, unsigned int a, ext_t expected)
+{
+    ext_t v = get_ext(a);
+    uint64_t tolerance = 4ULL << (LDBL_MANT_DIG < 64 ? 64 - LDBL_MANT_DIG : 0);
+    uint64_t d = v.m > expected.m ? v.m - expected.m : expected.m - v.m;
+    char msg[160];
+
+    snprintf(msg, sizeof msg, "%s: %04x.%016llx, expected %04x.%016llx", what, v.se, (unsigned long long)v.m,
+             expected.se, (unsigned long long)expected.m);
+    TEST_ASSERT_TRUE_MESSAGE(v.se == expected.se && d <= tolerance, msg);
+}
+
+/* Values of mpmath with 600 bits */
+static void test_transcendental_values(void)
+{
+    static const struct { const char *name; int op; ext_t x, y; } t[] = {
+        { "FSINH", 0x02, { 0x3ffe, 0x8000000000000000ULL }, { 0x3ffe, 0x8566807f31dcb652ULL } },
+        { "FSINH", 0x02, { 0xc000, 0xc000000000000000ULL }, { 0xc002, 0xa04937384a4d6cdcULL } },
+        { "FLOGNP1", 0x06, { 0x3ffe, 0x8000000000000000ULL }, { 0x3ffd, 0xcf991f65fcc25f96ULL } },
+        { "FLOGNP1", 0x06, { 0xbffd, 0x8000000000000000ULL }, { 0xbffd, 0x934b1089a6dc93c2ULL } },
+        { "FETOXM1", 0x08, { 0x3ffe, 0x8000000000000000ULL }, { 0x3ffe, 0xa61298e1e069bc97ULL } },
+        { "FETOXM1", 0x08, { 0xc000, 0x8000000000000000ULL }, { 0xbffe, 0xdd5aaab880fc68c0ULL } },
+        { "FTANH", 0x09, { 0x3ffe, 0x8000000000000000ULL }, { 0x3ffd, 0xec9a9ebab4579b29ULL } },
+        { "FTANH", 0x09, { 0xbfff, 0xa000000000000000ULL }, { 0xbffe, 0xd9291ddb596f713bULL } },
+        { "FATAN", 0x0a, { 0x3ffe, 0x8000000000000000ULL }, { 0x3ffd, 0xed63382b0dda7b45ULL } },
+        { "FATAN", 0x0a, { 0xc000, 0xc000000000000000ULL }, { 0xbfff, 0x9fe0bb5bd42affecULL } },
+        { "FASIN", 0x0c, { 0x3ffe, 0x8000000000000000ULL }, { 0x3ffe, 0x860a91c16b9b2c23ULL } },
+        { "FASIN", 0x0c, { 0xbffe, 0xc000000000000000ULL }, { 0xbffe, 0xd91a98ae3406e041ULL } },
+        { "FATANH", 0x0d, { 0x3ffe, 0x8000000000000000ULL }, { 0x3ffe, 0x8c9f53d5681854bbULL } },
+        { "FATANH", 0x0d, { 0xbffe, 0xc000000000000000ULL }, { 0xbffe, 0xf913957192d2baa3ULL } },
+        { "FSIN", 0x0e, { 0x3ffe, 0x8000000000000000ULL }, { 0x3ffd, 0xf57743a2582f7f44ULL } },
+        { "FSIN", 0x0e, { 0xc002, 0xa000000000000000ULL }, { 0x3ffe, 0x8b44f7af9a7a92ceULL } },
+        { "FTAN", 0x0f, { 0x3ffe, 0x8000000000000000ULL }, { 0x3ffe, 0x8bda7adf9a3a5219ULL } },
+        { "FTAN", 0x0f, { 0xc002, 0xa000000000000000ULL }, { 0xbffe, 0xa5faf9a5f1bc12f0ULL } },
+        { "FETOX", 0x10, { 0x3ffe, 0x8000000000000000ULL }, { 0x3fff, 0xd3094c70f034de4cULL } },
+        { "FETOX", 0x10, { 0xc002, 0xa000000000000000ULL }, { 0x3ff0, 0xbe6bcdab23e4d4e3ULL } },
+        { "FTWOTOX", 0x11, { 0x3ffe, 0x8000000000000000ULL }, { 0x3fff, 0xb504f333f9de6484ULL } },
+        { "FTWOTOX", 0x11, { 0xc000, 0xd000000000000000ULL }, { 0x3ffb, 0xd744fccad69d6af4ULL } },
+        { "FTENTOX", 0x12, { 0x3ffe, 0x8000000000000000ULL }, { 0x4000, 0xca62c1d6d2da9490ULL } },
+        { "FTENTOX", 0x12, { 0xc000, 0xd000000000000000ULL }, { 0x3ff4, 0x936a16674d925ec4ULL } },
+        { "FLOGN", 0x14, { 0x3ffe, 0x8000000000000000ULL }, { 0xbffe, 0xb17217f7d1cf79acULL } },
+        { "FLOGN", 0x14, { 0x4002, 0xa000000000000000ULL }, { 0x4000, 0x935d8dddaaa8ac17ULL } },
+        { "FLOG10", 0x15, { 0x3ffe, 0x8000000000000000ULL }, { 0xbffd, 0x9a209a84fbcff799ULL } },
+        { "FLOG10", 0x15, { 0x4002, 0xc000000000000000ULL }, { 0x3fff, 0x8a229c6f1d93f5deULL } },
+        { "FLOG2", 0x16, { 0x3ffe, 0xc000000000000000ULL }, { 0xbffd, 0xd47fcb8c0852f0c1ULL } },
+        { "FLOG2", 0x16, { 0x4002, 0xa000000000000000ULL }, { 0x4000, 0xd49a784bcd1b8afeULL } },
+        { "FCOSH", 0x19, { 0x3ffe, 0x8000000000000000ULL }, { 0x3fff, 0x90560c3157468323ULL } },
+        { "FCOSH", 0x19, { 0xc000, 0xc000000000000000ULL }, { 0x4002, 0xa11524beb0c2f252ULL } },
+        { "FACOS", 0x1c, { 0x3ffe, 0x8000000000000000ULL }, { 0x3fff, 0x860a91c16b9b2c23ULL } },
+        { "FACOS", 0x1c, { 0xbffe, 0xc000000000000000ULL }, { 0x4000, 0x9ace937c9db6192bULL } },
+        { "FCOS", 0x1d, { 0x3ffe, 0x8000000000000000ULL }, { 0x3ffe, 0xe0a94032dbea7ceeULL } },
+        { "FCOS", 0x1d, { 0xc002, 0xa000000000000000ULL }, { 0xbffe, 0xd6cd64486358f905ULL } },
+    };
+    unsigned int i;
+
+    machine();
+    for (i = 0; i < sizeof t / sizeof *t; i++)
+    {
+        operate(t[i].op, 0, TWO, t[i].x);
+        check_near(t[i].name, OUT, t[i].y);
+        TEST_ASSERT_EQUAL_HEX32((t[i].y.se & 0x8000) ? CC_N : 0, m68k_read_memory_32(OUT + 12) >> 24);
+        if (t[i].op == 0x0e)            /* FSINCOS FP1,FP2:FP0, the cosine is in FP2 */
+        {
+            operate(0x32, 0, TWO, t[i].x);
+            check_near("FSINCOS, sine", OUT, t[i].y);
+            RUN(0xf239, 0xf020, 0, OUT);
+            check_near("FSINCOS, cosine", OUT, t[i].x.se == 0x3ffe ? (ext_t){ 0x3ffe, 0xe0a94032dbea7ceeULL }
+                                                                  : (ext_t){ 0xbffe, 0xd6cd64486358f905ULL });
+        }
+    }
+}
+
 static void test_infinity_and_nan(void)
 {
     machine();
@@ -457,8 +531,6 @@ static void test_infinity_and_nan(void)
     check_ext("0 / 0", 0x7fff, ~0ULL, CC_NAN);
     operate(0x04, 0, ONE, M_ONE);
     check_ext("FSQRT -1", 0x7fff, ~0ULL, CC_NAN);
-    operate(0x21, 0, ONE, INF);
-    check_ext("FMOD 1, inf", 0x7fff, ~0ULL, CC_NAN);
     operate(0x26, 0, ONE, INF);
     check_ext("FSCALE 1, inf", 0x7fff, ~0ULL, CC_NAN);
     operate(0x22, 0, SNAN, QNAN);
@@ -476,6 +548,57 @@ static void test_infinity_and_nan(void)
     put_ext(IN, (ext_t){ 0x4002, 0x0800000000000000ULL });
     load(2, 0);
     check_ext("unnormalized 0.5", 0x3ffe, 1ULL << 63, 0);
+}
+
+/* x and 0 stay as they are with an infinite modulus (M68000PRM, 5-70, 5-104),
+ * whatever the integer bit of the infinity is */
+static void test_remainder_of_infinity(void)
+{
+    static const int op[] = { 0x21, 0x25 };
+    static const ext_t x[] = {
+        { 0x3fff, 1ULL << 63 }, { 0xc000, 0xc90fdaa22168c235ULL }, { 0x7ffe, ~0ULL }, { 0x8000, 1 }, { 0, 0 }, { 0x8000, 0 },
+    };
+    unsigned int o, i, k;
+
+    machine();
+    for (o = 0; o < 2; o++)
+        for (k = 0; k < 4; k++)
+        {
+            ext_t inf = { (k & 1) ? 0xffff : 0x7fff, (k & 2) ? 1ULL << 63 : 0 };
+
+            for (i = 0; i < sizeof x / sizeof *x; i++)
+            {
+                operate(op[o], 0, x[i], inf);
+                check_ext("remainder, infinite source", x[i].se, x[i].m,
+                          ((x[i].se & 0x8000) ? CC_N : 0) | (x[i].m ? 0 : CC_Z));
+            }
+            /* the result is rounded like any other */
+            operate(op[o], 0x40, x[1], inf);
+            check_ext("remainder, single", 0xc000, 0xc90fdb0000000000ULL, CC_N);
+            operate(op[o], 0, inf, ONE);
+            check_ext("remainder of infinity", 0x7fff, ~0ULL, CC_NAN);
+            operate(op[o], 0, inf, inf);
+            check_ext("remainder of inf, inf", 0x7fff, ~0ULL, CC_NAN);
+            operate(op[o], 0, ONE, ZERO);
+            check_ext("remainder, zero source", 0x7fff, ~0ULL, CC_NAN);
+        }
+}
+
+/* The integer bit of an infinity means nothing */
+static void test_compare_infinities(void)
+{
+    int i, k;
+
+    machine();
+    for (i = 0; i < 4; i++)
+        for (k = 0; k < 4; k++)
+        {
+            ext_t a = { (i & 1) ? 0xffff : 0x7fff, (i & 2) ? 1ULL << 63 : 0 };
+            ext_t b = { (k & 1) ? 0xffff : 0x7fff, (k & 2) ? 1ULL << 63 : 0 };
+
+            operate(0x38, 0, a, b);
+            check_ext("FCMP of infinities", a.se, a.m, ((i & 1) ? CC_N : 0) | ((i & 1) == (k & 1) ? CC_Z : 0));
+        }
 }
 
 static void test_compare(void)
@@ -506,22 +629,86 @@ static void test_compare(void)
     }
 }
 
+static void fmovecr(int offset, unsigned int fpcr)
+{
+    RUN(0xf23c, 0x9000, 0, fpcr, 0xf200, 0x5c00 | offset, 0xf239, 0xf080, 0, OUT, 0xf239, 0xa800, 0, OUT + 12);
+}
+
 static void test_constants(void)
 {
     static const struct { int offset; ext_t v; } t[] = {
-        { 0x00, { 0x4000, 0xc90fdaa22168c235ULL } }, { 0x0c, { 0x4000, 0xadf85458a2bb4a9bULL } },
-        { 0x30, { 0x3ffe, 0xb17217f7d1cf79acULL } }, { 0x32, { 0x3fff, 0x8000000000000000ULL } },
-        { 0x33, { 0x4002, 0xa000000000000000ULL } }, { 0x37, { 0x4034, 0x8e1bc9bf04000000ULL } },
-        { 0x38, { 0x4069, 0x9dc5ada82b70b59eULL } }, { 0x3f, { 0x7525, 0xc46052028a20979bULL } },
+        { 0x00, { 0x4000, 0xc90fdaa22168c235ULL } },
+        { 0x0b, { 0x3ffd, 0x9a209a84fbcff798ULL } },  /* exact: ...799 */
+        { 0x0c, { 0x4000, 0xadf85458a2bb4a9bULL } },
+        { 0x0d, { 0x3fff, 0xb8aa3b295c17f0bcULL } },
+        { 0x0e, { 0x3ffd, 0xde5bd8a937287195ULL } },
+        { 0x0f, { 0x0000, 0x0000000000000000ULL } },
+        { 0x30, { 0x3ffe, 0xb17217f7d1cf79acULL } },
+        { 0x31, { 0x4000, 0x935d8dddaaa8ac17ULL } },
+        { 0x32, { 0x3fff, 0x8000000000000000ULL } },
+        { 0x33, { 0x4002, 0xa000000000000000ULL } },
+        { 0x34, { 0x4005, 0xc800000000000000ULL } },
+        { 0x35, { 0x400c, 0x9c40000000000000ULL } },
+        { 0x36, { 0x4019, 0xbebc200000000000ULL } },
+        { 0x37, { 0x4034, 0x8e1bc9bf04000000ULL } },
+        { 0x38, { 0x4069, 0x9dc5ada82b70b59eULL } },
+        { 0x39, { 0x40d3, 0xc2781f49ffcfa6d5ULL } },
+        { 0x3a, { 0x41a8, 0x93ba47c980e98ce0ULL } },
+        { 0x3b, { 0x4351, 0xaa7eebfb9df9de8eULL } },
+        { 0x3c, { 0x46a3, 0xe319a0aea60e91c7ULL } },
+        { 0x3d, { 0x4d48, 0xc976758681750c17ULL } },
+        { 0x3e, { 0x5a92, 0x9e8b3b5dc53d5de5ULL } },
+        { 0x3f, { 0x7525, 0xc46052028a20979bULL } },
         { 0x01, { 0, 0 } },
+    };
+    static const struct { int offset; unsigned int fpcr; ext_t v; } rounded[] = {
+        { 0x00, 0x40, { 0x4000, 0xc90fdb0000000000ULL } },
+        { 0x00, 0x50, { 0x4000, 0xc90fda0000000000ULL } },
+        { 0x00, 0x60, { 0x4000, 0xc90fda0000000000ULL } },
+        { 0x00, 0x70, { 0x4000, 0xc90fdb0000000000ULL } },
+        { 0x00, 0x80, { 0x4000, 0xc90fdaa22168c000ULL } },
+        { 0x00, 0x90, { 0x4000, 0xc90fdaa22168c000ULL } },
+        { 0x00, 0xa0, { 0x4000, 0xc90fdaa22168c000ULL } },
+        { 0x00, 0xb0, { 0x4000, 0xc90fdaa22168c800ULL } },
+        { 0x0c, 0x40, { 0x4000, 0xadf8540000000000ULL } },
+        { 0x0c, 0x50, { 0x4000, 0xadf8540000000000ULL } },
+        { 0x0c, 0x60, { 0x4000, 0xadf8540000000000ULL } },
+        { 0x0c, 0x70, { 0x4000, 0xadf8550000000000ULL } },
+        { 0x0c, 0x80, { 0x4000, 0xadf85458a2bb4800ULL } },
+        { 0x0c, 0x90, { 0x4000, 0xadf85458a2bb4800ULL } },
+        { 0x0c, 0xa0, { 0x4000, 0xadf85458a2bb4800ULL } },
+        { 0x0c, 0xb0, { 0x4000, 0xadf85458a2bb5000ULL } },
+        { 0x39, 0x40, { 0x40d3, 0xc2781f0000000000ULL } },
+        { 0x39, 0x50, { 0x40d3, 0xc2781f0000000000ULL } },
+        { 0x39, 0x60, { 0x40d3, 0xc2781f0000000000ULL } },
+        { 0x39, 0x70, { 0x40d3, 0xc278200000000000ULL } },
+        { 0x39, 0x80, { 0x40d3, 0xc2781f49ffcfa800ULL } },
+        { 0x39, 0x90, { 0x40d3, 0xc2781f49ffcfa000ULL } },
+        { 0x39, 0xa0, { 0x40d3, 0xc2781f49ffcfa000ULL } },
+        { 0x39, 0xb0, { 0x40d3, 0xc2781f49ffcfa800ULL } },
+        { 0x3f, 0x40, { 0x7525, 0xc460520000000000ULL } },
+        { 0x3f, 0x50, { 0x7525, 0xc460520000000000ULL } },
+        { 0x3f, 0x60, { 0x7525, 0xc460520000000000ULL } },
+        { 0x3f, 0x70, { 0x7525, 0xc460530000000000ULL } },
+        { 0x3f, 0x80, { 0x7525, 0xc46052028a209800ULL } },
+        { 0x3f, 0x90, { 0x7525, 0xc46052028a209000ULL } },
+        { 0x3f, 0xa0, { 0x7525, 0xc46052028a209000ULL } },
+        { 0x3f, 0xb0, { 0x7525, 0xc46052028a209800ULL } },
+        { 0x00, 0xc0, { 0x4000, 0xc90fdaa22168c235ULL } },  /* precision 3 is extended */
+        { 0x0f, 0x70, { 0, 0 } },
     };
     unsigned int i;
 
     machine();
     for (i = 0; i < sizeof t / sizeof *t; i++)
     {
-        RUN(0xf200, 0x5c00 | t[i].offset, 0xf239, 0xf080, 0, OUT, 0xf239, 0xa800, 0, OUT + 12);
+        fmovecr(t[i].offset, 0);
         check_ext("FMOVECR", t[i].v.se, t[i].v.m, t[i].v.m ? 0 : CC_Z);
+    }
+    for (i = 0; i < sizeof rounded / sizeof *rounded; i++)
+    {
+        fmovecr(rounded[i].offset, rounded[i].fpcr);
+        check_ext("FMOVECR, rounded", rounded[i].v.se, rounded[i].v.m, rounded[i].v.m ? 0 : CC_Z);
     }
 }
 
@@ -586,6 +773,44 @@ static void test_packed(void)
     m68k_write_memory_32(IN + 8, 0);
     load(3, 0);
     check_ext("-123.5", 0xc005, 0xf700000000000000ULL, CC_N);
+
+    /* what is behind the 18th digit decides, too: 12345678901234562 and 501, 500 and 001 */
+    store(3, 17, 0x00, (ext_t){ 0x403e, 0xab54a98ceb1ef5c5ULL });
+    check_packed(0x00190001, 0x23456789, 0x01234563);
+    store(3, 17, 0x00, (ext_t){ 0x403e, 0xab54a98ceb1ef5c4ULL });
+    check_packed(0x00190001, 0x23456789, 0x01234562);
+    store(3, 17, 0x30, (ext_t){ 0x403e, 0xab54a98ceb1ef3d1ULL });
+    check_packed(0x00190001, 0x23456789, 0x01234563);
+    store(3, 17, 0x20, (ext_t){ 0x403e, 0xab54a98ceb1ef3d1ULL });
+    check_packed(0x00190001, 0x23456789, 0x01234562);
+    store(3, 17, 0x30, (ext_t){ 0xc03e, 0xab54a98ceb1ef3d1ULL });       /* negative */
+    check_packed(0x80190001, 0x23456789, 0x01234562);
+    store(3, 17, 0x20, (ext_t){ 0xc03e, 0xab54a98ceb1ef3d1ULL });
+    check_packed(0x80190001, 0x23456789, 0x01234563);
+}
+
+/* -0.1 and -1.2345678901234567E-300 are not exact: directed rounding looks at
+ * the sign */
+static void test_packed_negative(void)
+{
+    static const uint64_t small[4] = { 0xcccccccccccccccdULL, 0xccccccccccccccccULL, 0xcccccccccccccccdULL, 0xccccccccccccccccULL };
+    static const uint64_t tiny[4] = { 0xd3a7f0e0f4483d44ULL, 0xd3a7f0e0f4483d43ULL, 0xd3a7f0e0f4483d44ULL, 0xd3a7f0e0f4483d43ULL };
+    int mode;
+
+    machine();
+    for (mode = 0; mode < 4; mode++)
+    {
+        m68k_write_memory_32(IN, 0xc0010001);
+        m68k_write_memory_32(IN + 4, 0);
+        m68k_write_memory_32(IN + 8, 0);
+        load(3, mode << 4);
+        check_ext("-0.1", 0xbffb, small[mode], CC_N);
+        m68k_write_memory_32(IN, 0xc3000001);
+        m68k_write_memory_32(IN + 4, 0x23456789);
+        m68k_write_memory_32(IN + 8, 0x01234567);
+        load(3, mode << 4);
+        check_ext("-1.23E-300", 0xbc1a, tiny[mode], CC_N);
+    }
 }
 
 /* Emulated time hangs on these */
@@ -765,6 +990,63 @@ static void test_conditions(void)
     TEST_ASSERT_EQUAL_INT(11, vector);
 }
 
+/* The operand of FTRAPcc is skipped, and is not the next instruction (MOVEQ) */
+static void test_ftrapcc_operand(void)
+{
+    static const struct { uint16_t op; int words; } t[] = { { 0xf27a, 1 }, { 0xf27b, 2 }, { 0xf27c, 0 } };
+    unsigned int i;
+    int taken;
+
+    machine();
+    for (i = 0; i < 3; i++)
+        for (taken = 0; taken < 2; taken++)
+        {
+            uint16_t code[5] = { t[i].op, taken ? 0x0f : 0, 0x7201, 0x7401, 0x7601 };    /* MOVEQ #1,D1/D2/D3 */
+            int k;
+
+            for (k = 0; k < 4; k++)
+                set_reg(k, 0);
+            run_code(code, 5);
+            TEST_ASSERT_EQUAL_INT(taken ? 7 : 0, vector);
+            for (k = 0; k < 3; k++)
+                TEST_ASSERT_EQUAL_INT(!taken && k >= t[i].words, reg(1 + k));
+            if (taken)      /* the frame has the address of the next instruction */
+                TEST_ASSERT_EQUAL_HEX32(CODE + 4 + 2 * t[i].words, m68k_read_memory_32(reg(15) + 2));
+        }
+}
+
+/* The idle frame of a 68881: 28 bytes */
+static void test_fsave_68881(void)
+{
+#define FRAME "1f180000000000000000000000000000000000000000000070000000"
+    machine();
+    m68k_set_cpu_type(M68K_CPU_TYPE_68030);     /* a 68020 has no FPU in this core */
+    m68k_pulse_reset();
+    memset(mem + 0x4000, 0xee, 0x200);
+    set_reg(8, 0x4000);
+    set_reg(9, 0x4100);
+    RUN(0xf310);
+    check_mem(0x4000, "00000000eeeeeeee");
+    RUN(0xf200, 0x5c32,                 /* FMOVECR #1,FP0 */
+        0xf310, 0xf321);                /* FSAVE (A0); FSAVE -(A1) */
+    check_mem(0x4000, FRAME "eeeeeeee");
+    check_mem(0x40e0, "eeeeeeee" FRAME "eeeeeeee");
+    TEST_ASSERT_EQUAL_HEX32(0x40e4, reg(9));
+
+    RUN(0xf359, 0xf239, 0xf080, 0, OUT);        /* FRESTORE (A1)+ takes the whole frame */
+    TEST_ASSERT_EQUAL_HEX32(0x4100, reg(9));
+    check_mem(OUT, "3fff00008000000000000000");
+
+    /* after a null frame an idle one ends the reset state */
+    m68k_write_memory_32(0x4180, 0);
+    set_reg(10, 0x4180);
+    set_reg(11, 0x4140);
+    RUN(0xf35a, 0xf350, 0xf313);        /* FRESTORE (A2)+, (A0); FSAVE (A3) */
+    TEST_ASSERT_EQUAL_HEX32(0x4184, reg(10));
+    check_mem(0x4140, FRAME);
+#undef FRAME
+}
+
 static void test_fsave_frestore(void)
 {
     machine();
@@ -861,15 +1143,76 @@ static void test_mmu_transparent(void)
     check_mem(0x2f08, "123456789abcdef0123456789abcdef0");
 }
 
+/* A table of short descriptors at 'table' for 16 pages of 4 KB (IS 4, TIA 12, TIB 4);
+ * $5000 is mapped to 'page5' */
+static void small_table(unsigned int table, unsigned int page5)
+{
+    unsigned int i;
+
+    m68k_write_memory_32(table, (table + 0x100) | 2);
+    for (i = 0; i < 16; i++)
+        m68k_write_memory_32(table + 0x100 + 4 * i, (i == 5 ? page5 : i << 12) | 1);
+}
+
+#define SMALL_TC 0x80c4c400u
+
+/* The supervisor uses its own root pointer if SRE is set, and only then */
+static void test_mmu_supervisor(void)
+{
+    static const struct { unsigned int sre; int user; uint32_t expected; } t[] = {
+        { 0x00000000, 0, 0x11111111 }, { 0x02000000, 0, 0x22222222 }, { 0x02000000, 1, 0x11111111 },
+    };
+    unsigned int i;
+
+    for (i = 0; i < 3; i++)
+    {
+        machine();
+        m68k_write_memory_32(0x5004, 0x33333333);
+        m68k_write_memory_32(0x6004, 0x11111111);
+        m68k_write_memory_32(0x7004, 0x22222222);
+        small_table(0x10000, 0x6000);           /* CRP */
+        small_table(0x11000, 0x7000);           /* SRP */
+        m68k_write_memory_32(0x2f00, 0x7fff0002);
+        m68k_write_memory_32(0x2f04, 0x11000);
+        m68k_write_memory_32(0x2f08, 0x7fff0002);
+        m68k_write_memory_32(0x2f0c, 0x10000);
+        m68k_write_memory_32(0x2f10, SMALL_TC | t[i].sre);
+        m68k_write_memory_32(0x2f14, 0);
+        set_reg(8, 0x2f00);
+        RUN(0xf010, 0x4800, 0xf028, 0x4c00, 8, 0xf028, 0x4000, 0x10,
+            0x027c, t[i].user ? 0xdfff : 0xffff,        /* ANDI #,SR */
+            0x2039, 0, 0x5004,
+            0xf028, 0x4000, 0x14);
+        TEST_ASSERT_EQUAL_HEX32(t[i].expected, reg(0));
+    }
+}
+
 /* What the MMU does not know (here an invalid root) turns it off, and the program
- * goes on */
+ * goes on: a root pointer that is valid afterwards does not bring it back */
 static void test_mmu_gives_up(void)
 {
     machine();
     m68k_write_memory_32(0x5004, 0x11111111);
-    translate(0x80c08840, 0x10000, 0);
-    RUN(0x2039, 0, 0x5004);
+    m68k_write_memory_32(0x7004, 0x22222222);
+    small_table(0x10000, 0x7000);
+    m68k_write_memory_32(0x2f00, 0x7fff0000);           /* invalid */
+    m68k_write_memory_32(0x2f04, 0x10000);
+    m68k_write_memory_32(0x2f08, 0x7fff0002);
+    m68k_write_memory_32(0x2f0c, 0x10000);
+    m68k_write_memory_32(0x2f10, SMALL_TC);
+    m68k_write_memory_32(0x2f14, 0);
+    set_reg(8, 0x2f00);
+    RUN(0xf010, 0x4c00,                 /* PMOVE (A0),CRP */
+        0xf028, 0x4000, 0x10,           /* PMOVE (16,A0),TC */
+        0x2039, 0, 0x5004,
+        0xf028, 0x4c00, 8,              /* PMOVE (8,A0),CRP: a valid one */
+        0x2239, 0, 0x5004,              /* MOVE.L $5004,D1 */
+        0xf028, 0x4000, 0x10,           /* on again */
+        0x2439, 0, 0x5004,              /* MOVE.L $5004,D2 */
+        0xf028, 0x4000, 0x14);
     TEST_ASSERT_EQUAL_HEX32(0x11111111, reg(0));
+    TEST_ASSERT_EQUAL_HEX32(0x11111111, reg(1));
+    TEST_ASSERT_EQUAL_HEX32(0x22222222, reg(2));
 }
 
 int main(void)
@@ -879,18 +1222,25 @@ int main(void)
     RUN_TEST(test_operations_rounded);
     RUN_TEST(test_formats);
     RUN_TEST(test_transcendental_exact);
+    RUN_TEST(test_transcendental_values);
     RUN_TEST(test_infinity_and_nan);
+    RUN_TEST(test_remainder_of_infinity);
+    RUN_TEST(test_compare_infinities);
     RUN_TEST(test_compare);
     RUN_TEST(test_constants);
     RUN_TEST(test_integers);
     RUN_TEST(test_packed);
+    RUN_TEST(test_packed_negative);
     RUN_TEST(test_cycles);
     RUN_TEST(test_addressing_modes);
     RUN_TEST(test_control_registers);
     RUN_TEST(test_fmovem);
     RUN_TEST(test_conditions);
+    RUN_TEST(test_ftrapcc_operand);
     RUN_TEST(test_fsave_frestore);
+    RUN_TEST(test_fsave_68881);
     RUN_TEST(test_mmu);
+    RUN_TEST(test_mmu_supervisor);
     RUN_TEST(test_mmu_transparent);
     RUN_TEST(test_mmu_gives_up);
     return UNITY_END();

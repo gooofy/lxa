@@ -45,7 +45,8 @@ struct exp32_sig64 softfloat_normSubnormalExtF80Sig( uint_fast64_t sig )
 
     shiftDist = softfloat_countLeadingZeros64( sig );
     z.exp = -shiftDist;
-    z.sig = sig<<shiftDist;
+    /* LXA: zero has 64 leading zeros, and a shift by 64 bits is undefined */
+    z.sig = sig ? sig<<shiftDist : 0;
     return z;
 
 }

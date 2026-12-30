@@ -11,6 +11,7 @@ up, includes them all.
   source/           unchanged, except for
       s_normRoundPackToExtF80.c   zero returns early (marked LXA): the shift by
                                   64 bits that followed is undefined in C
+      s_normSubnormalExtF80Sig.c  the same shift for zero (marked LXA)
   source/include/   unchanged
   source/68k/       SoftFloat's source/8086, with two files changed:
       specialize.h                the default NaNs of 32, 64 and 80 bits are

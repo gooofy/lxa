@@ -231,7 +231,7 @@ license:
 
 Berkeley SoftFloat, by John R. Hauser, <https://github.com/ucb-bar/berkeley-softfloat-3>,
 revision `c7108fe3ed4138751b141840b1cc359af0f1d445` (2026-12-18). lxa has the parts
-that its FPU uses; `src/lxa/softfloat3/README.lxa` lists the three files that are
+that its FPU uses; `src/lxa/softfloat3/README.lxa` lists the four files that are
 changed. The license (`src/lxa/softfloat3/COPYING.txt`), "BSD-3-Clause":
 
 > Copyright 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018 The Regents of the
