@@ -210,6 +210,25 @@ TEST_F(ConsoleTest, ConsoleAsync) {
 TEST_F(ConsoleTest, ConHandler) { RunConsoleTest("con_handler"); }
 TEST_F(ConsoleTest, ConRepair) { RunConsoleTest("ConRepair"); }
 TEST_F(ConsoleTest, SetMode) { RunConsoleTest("setmode"); }
+
+// Task S24: what console output takes, on the virtual clock.  `now` was measured with it
+// (the limit is a quarter more), `amigaos` on AmigaOS 3.1 with the same program.
+TEST_F(ConsoleTest, TextSpeed) {
+    static const struct { const char *name; int now, amigaos; } cases[] = {
+        { "lines", 291, 1093 }, { "raw", 293, 1070 }, { "colours", 328, 1086 }, { "bold", 1040, 1581 },
+        { "empty", 127, 195 }, { "short", 155, 845 }, { "characters", 932, 3661 }, { "text", 304, 388 },
+        { "letters", 27, 92 },
+    };
+    ASSERT_EQ(RunProgram("SYS:Tests/Console/textspeed", "", 60000), 0) << GetOutput();
+    std::string output = "\n" + GetOutput();
+    for (const auto &c : cases) {
+        size_t at = output.find("\n" + std::string(c.name) + ": ");
+        ASSERT_NE(at, std::string::npos) << c.name << " is missing in" << output;
+        int ms = atoi(output.c_str() + at + strlen(c.name) + 3);
+        EXPECT_GT(ms, 0) << c.name;
+        EXPECT_LE(ms, c.now + c.now / 4) << c.name << ": milliseconds; AmigaOS 3.1 takes " << c.amigaos;
+    }
+}
 TEST_F(ConsoleTest, KP2Test) { RunConsoleTest("kp2_test"); }
 TEST_F(ConsoleTest, InputInject) { RunConsoleTest("input_inject"); }
 TEST_F(ConsoleTest, InputConsole) { RunConsoleTest("input_console"); }
