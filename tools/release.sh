@@ -12,6 +12,7 @@ set -euo pipefail
 die() { echo "release: $*" >&2; exit 1; }
 usage() { sed -n '2,9s/^# \{0,1\}//p' "$0"; exit 2; }
 
+caller=$PWD
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 [ "$(git rev-parse --show-toplevel 2>/dev/null)" = "$(pwd -P)" ] || die "$root is not a git checkout"
@@ -35,6 +36,9 @@ ask_origin() {
     local_tag=$(git rev-parse -q --verify "refs/tags/$tag" || true)
 }
 
+# what is not committed, new files too, whatever git is set to show
+changes() { git status --porcelain --untracked-files=normal; }
+
 # -- check ----------------------------------------------------------------------
 
 # the text of a section of CHANGELOG.md, without blank lines
@@ -46,7 +50,7 @@ check() {
     ask_origin
     problem() { echo "release: $*" >&2; bad=1; }
 
-    [ -z "$(git status --porcelain)" ] || problem "there are changes that are not committed, or new files (git status)"
+    [ -z "$(changes)" ] || problem "there are changes that are not committed, or new files (git status)"
     if [ -z "$again" ]; then
         [ -z "$local_tag" ] || problem "the tag $tag exists here"
         [ -z "$remote_tag" ] || problem "the tag $tag exists on GitHub"
@@ -85,15 +89,29 @@ check() {
 
 sha256() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi; }
 
-# The same commit gives the same bytes: the files have its date, the user's git settings do
-# not count, and gzip writes neither name nor time.
-build() {
-    local dir=$1 work
-    mkdir -p "$dir"
+# The whole path of a directory, which need not exist yet; a relative one counts from where the
+# user is.  Not in the checkout, unless git ignores it there.
+place() {
+    local dir=$1 new=
+    case $dir in /*) ;; *) dir=$caller/$dir ;; esac
+    while [ ! -d "$dir" ]; do
+        case $(basename "$dir") in .|..) die "$1: no such directory" ;; esac
+        new=/$(basename "$dir")$new
+        dir=$(dirname "$dir")
+    done
     dir=$(cd "$dir" && pwd -P)
+    dir=${dir%/}$new
     case $dir/ in
         "$(pwd -P)"/*) git check-ignore -q "$dir/x" || die "$dir is in the checkout: take a directory outside of it" ;;
     esac
+    echo "$dir"
+}
+
+# The same commit gives the same bytes: the files have its date, the user's git settings do
+# not count, and gzip writes neither name nor time.  Its argument is from place().
+build() {
+    local dir=$1 work
+    mkdir -p "$dir"
     work=$(mktemp -d "$dir/.release.XXXXXX")
     if ! { git -c tar.umask=0022 -c core.attributesFile=/dev/null -c core.autocrlf=false -c core.eol=lf \
                archive --format=tar --prefix="$name/" -o "$work/$name.tar" "$head" &&
@@ -104,7 +122,7 @@ build() {
     fi
     rmdir "$work"
     archive=$dir/$name.tar.gz
-    [ -z "$(git status --porcelain)" ] || echo "release: what is not committed is not in the archive" >&2
+    [ -z "$(changes)" ] || echo "release: what is not committed is not in the archive" >&2
     echo "$archive ($(($(wc -c < "$archive"))) bytes)"
     cat "$archive.sha256"
 }
@@ -117,21 +135,33 @@ step() {
     [ -n "$dry" ] || "$@"
 }
 
+# owner/name of an address on GitHub, or nothing
+github() { sed -nE 's,^(https://|ssh://git@|git@)github\.com[:/]([^/]+/[^/]+)$,\2,p' <<< "$1" | sed 's/\.git$//'; }
+
 publish() {
-    local dir=$1 url repo answer said
+    local dir=$1 url repo answer said fetch push text
     command -v gh >/dev/null || die "gh (GitHub's command line program) is missing"
-    url=$(git config --get remote.origin.url)
-    repo=$(sed -nE 's,^(https://|ssh://git@|git@)github\.com[:/]([^/]+/[^/]+)$,\2,p' <<< "$url" | sed 's/\.git$//')
+    url=$(git config --get remote.origin.url) || die "there is no remote \"origin\" with an address here"
+    repo=$(github "$url")
     [ -n "$repo" ] || die "origin ($url) is not on GitHub"
+    # the tag has to go where the script has looked; there may be several addresses to push to
+    fetch=$(git remote get-url origin)
+    while read -r push; do
+        [ "$push" = "$fetch" ] || { [ -n "$(github "$push")" ] && [ "$(github "$push")" = "$(github "$fetch")" ]; } ||
+            die "git reads from $fetch, but pushes to $push (remote.origin.pushurl, or url.*.pushInsteadOf)"
+    done <<< "$(git remote get-url --push --all origin)"
     export GH_PROMPT_DISABLED=1
 
     check again
 
     # an earlier run may have come so far
-    [ -z "$local_tag" ] || [ "$(git cat-file -t "$local_tag")" = tag ] || die "the tag $tag here has no text: not made by this script"
     [ -z "$local_tag" ] || [ "$(git rev-parse "$tag^{commit}")" = "$head" ] || die "the tag $tag here is of another commit"
-    [ -z "$remote_tag" ] || [ "$remote_tagged" = "$head" ] || die "the tag $tag on GitHub is of another commit
+    [ -z "$local_tag" ] || [ "$(git cat-file -t "$local_tag")" = tag ] || die "the tag $tag here has no text, so this script has not made it
+(to take it away: git tag -d $tag)"
+    [ -z "$remote_tag" ] || [ "${remote_tagged:-$remote_tag}" = "$head" ] || die "the tag $tag on GitHub is of another commit
 (to finish the release of that one: git checkout $tag, then this script)"
+    [ -z "$remote_tag" ] || [ -n "$remote_tagged" ] || die "the tag $tag on GitHub has no text, so this script has not made it.
+It is of this commit; find out who made it, and why"
     [ -z "$local_tag" ] || [ -z "$remote_tag" ] || [ "$local_tag" = "$remote_tag" ] ||
         die "the tag $tag here is not the one on GitHub"
     if said=$(gh release view "$tag" --repo "$repo" --json isDraft,url --jq '"\(.isDraft) \(.url)"' 2>&1); then
@@ -144,6 +174,9 @@ Look at it. To begin again: gh release delete $tag --repo $repo, and then this s
     case $said in *"release not found"*) ;; *) die "gh does not tell whether the release exists: $said" ;; esac
 
     build "$dir"
+    # those of the commit, whatever happens to the file from here on.  Left there: gh may need them again
+    text=$(mktemp "${TMPDIR:-/tmp}/$name.notes.XXXXXX")
+    git show "$head:$notes" > "$text"
 
     echo
     echo "This publishes lxa $version in https://github.com/$repo, for everybody to see:"
@@ -164,7 +197,7 @@ Look at it. To begin again: gh release delete $tag --repo $repo, and then this s
     [ -n "$local_tag" ] || [ -n "$remote_tag" ] || step git tag -a "$tag" -m "lxa $version" "$head"
     [ -n "$remote_tag" ] || step git push --no-follow-tags origin "refs/tags/$tag:refs/tags/$tag" ||
         die "the tag was not pushed. It exists here; run this again, or take it back: git tag -d $tag"
-    step gh release create "$tag" --repo "$repo" --verify-tag --title "lxa $version" --notes-file "$notes" \
+    step gh release create "$tag" --repo "$repo" --verify-tag --title "lxa $version" --notes-file "$text" \
          "$archive" "$archive.sha256" ||
         die "the tag is on GitHub, the release is not. Run this again: it goes on from here"
     if [ -n "$dry" ]; then echo "Nothing was published (--dry-run)."; else echo "lxa $version is published."; fi
@@ -178,12 +211,14 @@ case ${1:-} in
     build)
         [ $# = 2 ] || usage
         case $2 in -*|'') usage ;; esac
-        build "$2" ;;
+        dir=$(place "$2")
+        build "$dir" ;;
     publish)
         shift
         if [ "${1:-}" = --dry-run ]; then dry=yes; shift; fi
         [ $# = 1 ] || usage
         case $1 in -*|'') usage ;; esac
-        publish "$1" ;;
+        dir=$(place "$1")
+        publish "$dir" ;;
     *) usage ;;
 esac
