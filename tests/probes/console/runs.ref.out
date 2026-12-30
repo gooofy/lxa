@@ -1,0 +1,109 @@
+-- smart refresh
+plain: one write XCP=19 YCP=0 0xf8b0c520
+plain: characters XCP=19 YCP=0 0xf8b0c520
+whole line: one write XCP=0 YCP=1 0x0df6e07f
+whole line: characters XCP=0 YCP=1 0x0df6e07f
+whole line and LF: one write XCP=1 YCP=1 0xc28a106e
+whole line and LF: characters XCP=1 YCP=1 0xc28a106e
+two lines: one write XCP=1 YCP=2 0xeb57592e
+two lines: characters XCP=1 YCP=2 0xeb57592e
+bold: one write XCP=12 YCP=0 0x1fa7e420
+bold: characters XCP=12 YCP=0 0x1fa7e420
+italic: one write XCP=13 YCP=0 0x2c40128a
+italic: characters XCP=13 YCP=0 0x7666cfc2
+underlined: one write XCP=10 YCP=0 0xda93af08
+underlined: characters XCP=10 YCP=0 0x3fead238
+all styles: one write XCP=14 YCP=0 0xad67bba0
+all styles: characters XCP=14 YCP=0 0xa1d404dc
+bold at the end: one write XCP=23 YCP=0 0x29124de7
+bold at the end: characters XCP=23 YCP=0 0x29124de7
+colours: one write XCP=11 YCP=0 0xb79f2f0a
+colours: characters XCP=11 YCP=0 0xb79f2f0a
+one plane, then two: one write XCP=8 YCP=0 0x06e143c1
+one plane, then two: characters XCP=8 YCP=0 0x06e143c1
+no wrap: one write XCP=23 YCP=0 0xaf0199dd
+no wrap: characters XCP=23 YCP=0 0xaf0199dd
+no wrap, no scroll: one write XCP=23 YCP=5 0x82654edd
+no wrap, no scroll: characters XCP=23 YCP=5 0x82654edd
+tabs: one write XCP=12 YCP=1 0x8d62b4fb
+tabs: characters XCP=12 YCP=1 0x8d62b4fb
+backspace: one write XCP=3 YCP=0 0xfea36cef
+backspace: characters XCP=3 YCP=0 0xfea36cef
+controls: one write XCP=6 YCP=0 0xf93a9526
+controls: characters XCP=6 YCP=0 0xf93a9526
+shift out: one write XCP=5 YCP=0 0x90c3ad27
+shift out: characters XCP=5 YCP=0 0x90c3ad27
+upper half: one write XCP=9 YCP=0 0x5ce3b3d0
+upper half: characters XCP=9 YCP=0 0x5ce3b3d0
+CR: one write XCP=2 YCP=0 0xf9e12ba0
+CR: characters XCP=2 YCP=0 0xf9e12ba0
+insert: one write XCP=2 YCP=0 0x3b7fbe71
+insert: characters XCP=2 YCP=0 0x3b7fbe71
+ESC: one write XCP=2 YCP=0 0x50ca01fa
+ESC: characters XCP=2 YCP=0 0x50ca01fa
+CSI cut: one write XCP=6 YCP=0 0xfd305e51
+CSI cut: characters XCP=6 YCP=0 0xfd305e51
+scrolls: one write XCP=0 YCP=5 0x9140913f
+scrolls: characters XCP=0 YCP=5 0x9140913f
+scroll region: one write XCP=3 YCP=0 0xd0960021
+scroll region: characters XCP=3 YCP=0 0xd0960021
+line length: one write XCP=5 YCP=1 0x22705e41
+line length: characters XCP=5 YCP=1 0x22705e41
+offset: one write XCP=4 YCP=1 0x4fb34803
+offset: characters XCP=4 YCP=1 0x4fb34803
+-- spacing
+plain: one write XCP=19 YCP=0 0xf15e8432
+plain: characters XCP=19 YCP=0 0xf15e8432
+whole line: one write XCP=0 YCP=1 0x06a49f91
+whole line: characters XCP=0 YCP=1 0x06a49f91
+whole line and LF: one write XCP=1 YCP=1 0xbb37cf80
+whole line and LF: characters XCP=1 YCP=1 0xbb37cf80
+two lines: one write XCP=1 YCP=2 0xe4051840
+two lines: characters XCP=1 YCP=2 0xe4051840
+bold: one write XCP=12 YCP=0 0x1855a332
+bold: characters XCP=12 YCP=0 0x1855a332
+italic: one write XCP=13 YCP=0 0x24edd19c
+italic: characters XCP=13 YCP=0 0x6f148ed4
+-- covered, smart refresh
+plain: one write XCP=19 YCP=0 0xf8b0c520
+plain: characters XCP=19 YCP=0 0xf8b0c520
+whole line: one write XCP=0 YCP=1 0x0df6e07f
+whole line: characters XCP=0 YCP=1 0x0df6e07f
+whole line and LF: one write XCP=1 YCP=1 0xc28a106e
+whole line and LF: characters XCP=1 YCP=1 0xc28a106e
+two lines: one write XCP=1 YCP=2 0x101de560
+two lines: characters XCP=1 YCP=2 0x101de560
+bold: one write XCP=12 YCP=0 0x1fa7e420
+bold: characters XCP=12 YCP=0 0x1fa7e420
+italic: one write XCP=13 YCP=0 0x2c40128a
+italic: characters XCP=13 YCP=0 0x7666cfc2
+underlined: one write XCP=10 YCP=0 0xda93af08
+underlined: characters XCP=10 YCP=0 0x3fead238
+all styles: one write XCP=14 YCP=0 0xad67bba0
+all styles: characters XCP=14 YCP=0 0xa1d404dc
+bold at the end: one write XCP=23 YCP=0 0x29124de7
+bold at the end: characters XCP=23 YCP=0 0x29124de7
+colours: one write XCP=11 YCP=0 0xb79f2f0a
+colours: characters XCP=11 YCP=0 0xb79f2f0a
+uncovered XCP=0 YCP=5 0x9140913f
+-- covered, simple refresh
+plain: one write XCP=19 YCP=0 0xf8b0c520
+plain: characters XCP=19 YCP=0 0xf8b0c520
+whole line: one write XCP=0 YCP=1 0x0df6e07f
+whole line: characters XCP=0 YCP=1 0x0df6e07f
+whole line and LF: one write XCP=1 YCP=1 0xc28a106e
+whole line and LF: characters XCP=1 YCP=1 0xc28a106e
+two lines: one write XCP=1 YCP=2 0x101de560
+two lines: characters XCP=1 YCP=2 0x101de560
+bold: one write XCP=12 YCP=0 0x1fa7e420
+bold: characters XCP=12 YCP=0 0x1fa7e420
+italic: one write XCP=13 YCP=0 0x2c40128a
+italic: characters XCP=13 YCP=0 0x7666cfc2
+underlined: one write XCP=10 YCP=0 0xda93af08
+underlined: characters XCP=10 YCP=0 0x3fead238
+all styles: one write XCP=14 YCP=0 0xad67bba0
+all styles: characters XCP=14 YCP=0 0xa1d404dc
+bold at the end: one write XCP=23 YCP=0 0x29124de7
+bold at the end: characters XCP=23 YCP=0 0x29124de7
+colours: one write XCP=11 YCP=0 0xb79f2f0a
+colours: characters XCP=11 YCP=0 0xb79f2f0a

@@ -289,7 +289,6 @@ static WORD console_map_rawkey(struct LxaConUnit *unit, UWORD rawkey, UWORD qual
 /*
  * Forward declarations
  */
-static void console_write_char(struct LxaConUnit *unit, char c);
 static void console_process_csi(struct LxaConUnit *unit, char final);
 static void console_scroll_up(struct LxaConUnit *unit, LONG n);
 static void console_scroll_down(struct LxaConUnit *unit, LONG n);
@@ -531,7 +530,7 @@ static void console_interior(const struct Window *window, struct Rectangle *r)
 
 /*
  * The unit draws through the window's RastPort, but what the program set there
- * (write mask, outline pen, area pattern, ...) has no influence on it, and the
+ * (write mask, outline pen, area pattern, spacing, ...) has no influence on it, and the
  * program finds everything as it left it (probe console/rpattrs).
  */
 static void console_begin_draw(struct RastPort *rp, struct RastPort *save, UBYTE mask)
@@ -541,6 +540,7 @@ static void console_begin_draw(struct RastPort *rp, struct RastPort *save, UBYTE
     rp->Flags &= ~AREAOUTLINE;
     rp->AreaPtrn = NULL;
     rp->AreaPtSz = 0;
+    rp->TxSpacing = 0;
 }
 
 static void console_end_draw(struct RastPort *rp, const struct RastPort *save)
@@ -988,16 +988,27 @@ static void console_fill_chars(char *dst, ULONG count, char value)
     }
 }
 
-static void console_copy_chars(char *dst, const char *src, ULONG count)
+/* a long word at a time, wherever they lie (68020); dst may overlap src from below */
+static void console_copy(void *dst, const void *src, ULONG bytes)
 {
-    ULONG i;
+    const ULONG *ls = src;
+    ULONG *ld = dst;
+    const char *s;
+    char *d;
+    ULONG n;
 
     if (!dst || !src) {
         return;
     }
 
-    for (i = 0; i < count; i++) {
-        dst[i] = src[i];
+    for (n = bytes >> 4; n > 0; n--) {
+        *ld++ = *ls++;
+        *ld++ = *ls++;
+        *ld++ = *ls++;
+        *ld++ = *ls++;
+    }
+    for (s = (const char *)ls, d = (char *)ld, n = bytes & 15; n > 0; n--) {
+        *d++ = *s++;
     }
 }
 
@@ -1051,7 +1062,7 @@ static void console_clear_visible_line(struct LxaConUnit *unit, ULONG row)
     console_fill_attrs(console_attr_line_ptr(unit, row), width, console_blank_attr(unit));
 }
 
-static void console_set_cell(struct LxaConUnit *unit, ULONG row, ULONG col, char value)
+static void console_set_cells(struct LxaConUnit *unit, ULONG row, ULONG col, const char *text, ULONG count)
 {
     char *line = console_visible_line_ptr(unit, row);
     UWORD *attr = console_attr_line_ptr(unit, row);
@@ -1059,10 +1070,13 @@ static void console_set_cell(struct LxaConUnit *unit, ULONG row, ULONG col, char
     if (!line || col >= unit->text_cols) {
         return;
     }
+    if (count > unit->text_cols - col) {
+        count = unit->text_cols - col;
+    }
 
-    line[col] = value;
+    console_copy(line + col, text, count);
     if (attr) {
-        attr[col] = console_current_attr(unit);
+        console_fill_attrs(attr + col, count, console_current_attr(unit));
     }
 }
 
@@ -1070,47 +1084,39 @@ static void console_blank_cell(struct LxaConUnit *unit, ULONG row, ULONG col)
 {
     UWORD *attr = console_attr_line_ptr(unit, row);
 
-    console_set_cell(unit, row, col, ' ');
+    console_set_cells(unit, row, col, " ", 1);
     if (attr && col < console_line_width(unit))
         attr[col] = console_blank_attr(unit);
-}
-
-static void console_copy_attr_line(struct LxaConUnit *unit, ULONG dst_row, ULONG src_row)
-{
-    UWORD *dst = console_attr_line_ptr(unit, dst_row);
-    UWORD *src = console_attr_line_ptr(unit, src_row);
-    ULONG i, width = console_line_width(unit);
-
-    if (!dst || !src) {
-        return;
-    }
-    for (i = 0; i < width; i++) {
-        dst[i] = src[i];
-    }
 }
 
 /* the text copy follows a scroll by n rows (n < 0: down) */
 static void console_shift_visible_region(struct LxaConUnit *unit, LONG top, LONG bottom, LONG n)
 {
     ULONG width = console_line_width(unit);
-    LONG step = n > 0 ? 1 : -1;
-    LONG row, src;
+    LONG row, kept = bottom - top + 1 - (n > 0 ? n : -n);
 
     if (width == 0 || top < 0 || top > bottom || bottom >= unit->text_rows) {
         return;
     }
 
-    for (row = n > 0 ? top : bottom; row >= top && row <= bottom; row += step) {
-        src = row + n;
-        if (src < top || src > bottom) {
-            console_clear_visible_line(unit, row);
-            continue;
+    if (kept < 0)
+        kept = 0;
+    if (n > 0) {
+        if (kept > 0) {
+            console_copy(console_visible_line_ptr(unit, top), console_visible_line_ptr(unit, top + n), kept * width);
+            console_copy(console_attr_line_ptr(unit, top), console_attr_line_ptr(unit, top + n),
+                         kept * width * sizeof(UWORD));
         }
-        console_copy_chars(console_visible_line_ptr(unit, row),
-                           console_visible_line_ptr(unit, src),
-                           width);
-        console_copy_attr_line(unit, row, src);
+        top += kept;
+    } else {
+        for (row = bottom; row > bottom - kept; row--) {
+            console_copy(console_visible_line_ptr(unit, row), console_visible_line_ptr(unit, row + n), width);
+            console_copy(console_attr_line_ptr(unit, row), console_attr_line_ptr(unit, row + n), width * sizeof(UWORD));
+        }
+        bottom -= kept;
     }
+    for (row = top; row <= bottom; row++)
+        console_clear_visible_line(unit, row);
 }
 
 /* move the text from the cursor to the end of its line right by n cells
@@ -1282,15 +1288,15 @@ static void console_store_scrollback_line(struct LxaConUnit *unit, ULONG row)
         unit->scrollback_line_count++;
     } else {
         for (line = 1; line < unit->scrollback_max_lines; line++) {
-            console_copy_chars(console_scrollback_line_ptr(unit, line - 1),
-                               console_scrollback_line_ptr(unit, line),
-                               width);
+            console_copy(console_scrollback_line_ptr(unit, line - 1),
+                         console_scrollback_line_ptr(unit, line),
+                         width);
         }
         dst = console_scrollback_line_ptr(unit, unit->scrollback_max_lines - 1);
     }
 
     if (dst) {
-        console_copy_chars(dst, src, width);
+        console_copy(dst, src, width);
     }
 
     if (keep_view) {
@@ -1854,15 +1860,24 @@ static BOOL console_handle_raw_event_message(struct LxaConUnit *unit,
     return FALSE;
 }
 
+/* does Text() put characters that follow each other into the cells? */
+static BOOL console_font_fits(struct LxaConUnit *unit)
+{
+    const struct TextFont *font = unit->cu.cu_Window->RPort->Font;
+
+    return font && !(font->tf_Flags & FPF_PROPORTIONAL) && !font->tf_CharKern && !font->tf_CharSpace &&
+           font->tf_XSize == unit->cu.cu_XRSize;
+}
+
 /* draw all of the text from the text copy; cells keep their pens and soft style */
 static void console_draw_text(struct LxaConUnit *unit)
 {
     struct Window *window = unit->cu.cu_Window;
     struct RastPort *rp = window->RPort;
     struct Rectangle interior;
-    ULONG row, col;
+    ULONG row, col, end;
     UBYTE fg, bg, st;
-    char ch[2];
+    BOOL runs = console_font_fits(unit);
 
     if (unit->scrollback_position != unit->scrollback_line_count || !unit->visible_attr) {
         console_refresh_scrollback_view(unit);
@@ -1872,14 +1887,14 @@ static void console_draw_text(struct LxaConUnit *unit)
     console_hide_cursor(unit);
     console_interior(window, &interior);
     console_erase_rect(unit, rp, interior.MinX, interior.MinY, interior.MaxX, interior.MaxY);
-    ch[1] = '\0';
     for (row = 0; row < unit->text_rows; row++) {
         char *line = console_visible_line_ptr(unit, row);
         UWORD *attr = console_attr_line_ptr(unit, row);
         if (!line || !attr) {
             continue;
         }
-        for (col = 0; col < unit->text_cols; col++) {
+        for (col = 0; col < unit->text_cols; col = end) {
+            end = col + 1;
             fg = attr[col] & 0xff;
             bg = (attr[col] >> 8) & 0x0f;
             st = (attr[col] >> 12) & 0x07;
@@ -1890,10 +1905,11 @@ static void console_draw_text(struct LxaConUnit *unit)
             SetBPen(rp, bg);
             SetDrMd(rp, JAM2);
             SetSoftStyle(rp, st, FSF_BOLD | FSF_ITALIC | FSF_UNDERLINED);
-            ch[0] = line[col];
+            while (runs && end < unit->text_cols && attr[end] == attr[col])
+                end++;
             Move(rp, unit->cu.cu_XROrigin + col * unit->cu.cu_XRSize,
                  unit->cu.cu_YROrigin + row * unit->cu.cu_YRSize + console_baseline(unit));
-            Text(rp, (CONST_STRPTR)ch, 1);
+            Text(rp, (CONST_STRPTR)line + col, end - col);
         }
     }
     SetSoftStyle(rp, unit->cu.cu_AlgoStyle, FSF_BOLD | FSF_ITALIC | FSF_UNDERLINED);
@@ -2329,47 +2345,59 @@ VOID _console_Service(void)
 }
 
 /*
- * Write a single character to the console at current cursor position
+ * Write characters into the cells from the cursor on; they fit into its line.
  */
-static void console_write_char(struct LxaConUnit *unit, char c)
+static void console_write_text(struct LxaConUnit *unit, const char *text, LONG count)
 {
-    struct Window *window;
-    struct RastPort *rp;
-    WORD x, y;
-    char str[2];
-    
-    if (!unit || !unit->cu.cu_Window) return;
-    
-    window = unit->cu.cu_Window;
-    rp = window->RPort;
+    struct RastPort *rp = unit->cu.cu_Window ? unit->cu.cu_Window->RPort : NULL;
+
     if (!rp) {
         return;
     }
-    
+
     /* Hide cursor before modifying the display */
     console_hide_cursor(unit);
-    
-    /* Calculate pixel position from character position */
-    x = unit->cu.cu_XROrigin + (unit->cu.cu_XCP * unit->cu.cu_XRSize);
-    y = unit->cu.cu_YROrigin + (unit->cu.cu_YCP * unit->cu.cu_YRSize) + console_baseline(unit);  /* Baseline */
-    
+
     /* Set up rastport for drawing */
     SetAPen(rp, unit->cu.cu_FgPen);
     SetBPen(rp, unit->cu.cu_BgPen);
     SetDrMd(rp, unit->cu.cu_DrawMode);
     SetSoftStyle(rp, unit->cu.cu_AlgoStyle, FSF_BOLD | FSF_ITALIC | FSF_UNDERLINED);
-    
-    /* Move to position and draw character */
-    Move(rp, x, y);
-    str[0] = c;
-    str[1] = '\0';
-    if (console_may_draw(unit))
-        Text(rp, (CONST_STRPTR)str, 1);
 
-    console_set_cell(unit, unit->cu.cu_YCP, unit->cu.cu_XCP, c);
-    
+    Move(rp, unit->cu.cu_XROrigin + unit->cu.cu_XCP * unit->cu.cu_XRSize,
+         unit->cu.cu_YROrigin + unit->cu.cu_YCP * unit->cu.cu_YRSize + console_baseline(unit));
+    if (console_may_draw(unit))
+        Text(rp, (CONST_STRPTR)text, count);
+
+    console_set_cells(unit, unit->cu.cu_YCP, unit->cu.cu_XCP, text, count);
+
     /* Advance cursor; without auto-wrap it stays in the last column */
-    console_cursor_forward(unit, 1);
+    console_cursor_forward(unit, count);
+}
+
+/*
+ * As on AmigaOS 3.1 the characters that follow each other in a line are drawn by
+ * one Text() (probe console/runs).  Returns how many there are from `text' on, 0: the next one is
+ * console_process_char()'s.
+ */
+static LONG console_write_run(struct LxaConUnit *unit, const char *text, LONG len)
+{
+    LONG room = unit->cu.cu_XMax - unit->cu.cu_XCP + 1;
+    LONG n;
+
+    if (unit->csi_active || unit->esc_active || unit->shift_out || !unit->cu.cu_Window || !unit->cu.cu_Window->RPort ||
+        !console_font_fits(unit))
+        return 0;
+
+    if (len > room)
+        len = room;
+    for (n = 0; n < len && ((UBYTE)text[n] & 0x7f) >= 32 && text[n] != 127; n++)
+        ;
+    if (n > 0) {
+        console_write_text(unit, text, n);
+        console_cursor_moved(unit);
+    }
+    return n;
 }
 
 /*
@@ -3646,7 +3674,7 @@ static void console_process_char(struct LxaConUnit *unit, char c)
                     if (unit->shift_out) {
                         ch = (char)(uc | 0x80);  /* Set MSB */
                     }
-                    console_write_char(unit, ch);
+                    console_write_text(unit, &ch, 1);
                 }
                 /* Ignore other control characters (0-31 and 127/DEL) */
                 break;
@@ -4098,10 +4126,13 @@ static BPTR __g_lxa_console_BeginIO ( register struct Library   *dev   __asm("a6
                 if (wrp)
                     console_begin_draw(wrp, &save, (UBYTE)unit->cu.cu_Mask);
 
-                /* Process each character */
-                for (LONG i = 0; i < len; i++) {
+                for (LONG i = 0, n; i < len; i += n) {
                     console_follow_window_size(unit);   /* another task may size it */
-                    console_process_char(unit, data[i]);
+                    n = console_write_run(unit, data + i, len - i);
+                    if (n == 0) {
+                        console_process_char(unit, data[i]);
+                        n = 1;
+                    }
                 }
 
                 if (wrp)
