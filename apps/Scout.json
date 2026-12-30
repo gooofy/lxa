@@ -23,9 +23,9 @@
         "expected_returncode": 0,
         "args": ""
     },
-    "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/Scout)",
+    "source": "https://aminet.net/package/util/moni/Scout_os3",
     "notes": [
-        "MUI 3.8 libraries and classes (user's Apps/MUI install) + NList classes + identify.library copied into libs/"
+        "MUI 3.8 libraries and classes + NList classes + identify.library copied into libs/"
     ],
     "licence": {
         "name": "freeware, may be copied unchanged",

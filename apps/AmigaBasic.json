@@ -20,7 +20,7 @@
         "timeout": 20,
         "expected_returncode": 0
     },
-    "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/AmigaBasic)",
+    "source": "the user's own copy",
     "notes": [
         "Commodore Extras files (Say, Tools, PCUtil, devs) were not copied",
         "Keeps pointers to strings in 24 bits: with fast memory above 16 MB AmigaOS 3.1 shows boxes instead of texts and finds no file"

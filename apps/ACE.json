@@ -30,7 +30,7 @@
         "expected_returncode": 0,
         "args": ""
     },
-    "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/ACE)",
+    "source": "https://aminet.net/package/dev/basic/ace_final",
     "notes": [
         "mrt.library is bundled in aide/libs, thinpaz.font in aide/fonts: AIDE does not start without that font"
     ],

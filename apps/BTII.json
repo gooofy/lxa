@@ -22,7 +22,7 @@
         "timeout": 20,
         "expected_returncode": 0
     },
-    "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/BTII)",
+    "source": "the user's own copy",
     "notes": [
         "Bundled Commodore math libraries and Topaz font were not copied",
         "Does not start without topaz 11, which is in the Workbench 3.1 FONTS:"

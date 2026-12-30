@@ -22,9 +22,9 @@
         "expected_returncode": 0,
         "args": ""
     },
-    "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/GadToolsBox3)",
+    "source": "the user's own copy",
     "notes": [
-        "popupmenu.library copied into Libs/, the third-party page/progress/listview/textfield gadgets into Libs/gadgets/ and smartbitmap.image into Libs/images/ from the user's FS-UAE system (Libs, Classes)",
+        "popupmenu.library copied into Libs/, the third-party page/progress/listview/textfield gadgets into Libs/gadgets/ and smartbitmap.image into Libs/images/",
         "Also needs the AmigaOS 3.1 classes colorwheel.gadget, gradientslider.gadget and tapedeck.gadget",
         "Asks for a screen mode at first start (no prefs)"
     ],

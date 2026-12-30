@@ -22,7 +22,7 @@
         "expected_returncode": 0,
         "args": ""
     },
-    "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/MCPP4.0_PRO)",
+    "source": "the user's own copy",
     "notes": [
         "hothelp.library is not available (optional online help)"
     ],

@@ -7,7 +7,7 @@
     python3 -m rdd massrun report [--out DIR] [--md FILE]
 
 `crawl` finds every AmigaOS executable (hunk header 0x000003F3) under the
-root (default: the unpacked Fish disks, LXA_FISH_DIR).  `lxa` runs each one
+root (the unpacked Fish disks: --root or LXA_FISH_DIR).  `lxa` runs each one
 headless in its own process for a fixed amount of emulated time (no input,
 stdin at EOF, --strict-unimplemented off) and records exit code, windows,
 CPU exceptions, unimplemented-function hits and output; `ref` does the same
@@ -39,7 +39,7 @@ import time
 
 from rdd.scenario import ROOT
 
-FISH = os.environ.get("LXA_FISH_DIR", os.path.expanduser("~/media/sys/amiga/pd/unpacked/fish"))
+FISH = os.environ.get("LXA_FISH_DIR")
 OUT = os.path.join(ROOT, "build", "rdd", "massrun")
 HUNK_HEADER = b"\x00\x00\x03\xf3"
 MAX_SIZE = 2 * 1024 * 1024
@@ -625,6 +625,8 @@ def main(argv=None):
     ap.add_argument("--result", help="lxa-one: write the result JSON here")
     ap.add_argument("--drive", default="FISH", help="lxa-one: the name --root is assigned to")
     a = ap.parse_args(argv)
+    if not a.root and a.cmd != "report":
+        ap.error("where are the unpacked disks? --root or LXA_FISH_DIR")
     if a.build:
         a.build = os.path.abspath(a.build)
     # the lxa side runs its workers with cwd=ROOT

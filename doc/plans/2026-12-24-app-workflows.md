@@ -252,7 +252,7 @@ It copies the app once to `${XDG_DATA_HOME:-~/.local/share}/lxa/play/<dir>`, the
 
 **Files:** Create `apps/PageStream2.json`, `apps/ProfessionalPage4.json`, `tests/scenarios/apps/pagestream2.yaml`, `professionalpage4.yaml`. Installed files go to `../lxa-apps/PageStream2` and `../lxa-apps/ProfessionalPage4` and are not committed.
 
-Sources: PageStream 2.1 and Professional Page 4.0a from the user's own disks (not part of this repository; read only, copy to a scratch directory first).
+Sources: PageStream 2.1 and Professional Page 4.0a, the user's own copies (not part of this repository; read only, copy to a scratch directory first).
 
 - [ ] **Step 1: Unpack** with `xdftool <image> unpack <dir>`, one directory per disk.
 - [ ] **Step 2: Install on the reference** by running each package's own installer there; if it cannot be driven, unpack the archives by hand following its script. Record the method in the manifest's `notes`.

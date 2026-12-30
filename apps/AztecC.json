@@ -21,7 +21,7 @@
         "expected_returncode": 0,
         "args": ""
     },
-    "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/Aztec)",
+    "source": "the user's own copy",
     "notes": [
         "CLI tool: started without arguments it prints its usage"
     ],

@@ -23,6 +23,7 @@ not installed (CTest skip).
 import argparse
 import json
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -100,6 +101,28 @@ def is_free(m):
                             and licence.get("name") in FREE_LICENCES)
 
 
+# where something is on somebody's own disk: a manifest is public
+PRIVATE_PLACE = re.compile(r"(?<![\w.:}-])(~\w*/|/(home|mnt|media|run/media|root|Users|Volumes)/)|"
+                           r"FS-UAE|system disk", re.I)
+
+
+def _strings(v):
+    if isinstance(v, str):
+        yield v
+    elif isinstance(v, dict):
+        for k in v:
+            yield from _strings(k)
+            yield from _strings(v[k])
+    elif isinstance(v, list):
+        for x in v:
+            yield from _strings(x)
+
+
+def _check_private(m, name):
+    return ["%s: %r names a place on somebody's own disk; write the publisher or the address, "
+            "or \"the user's own copy\"" % (name, s) for s in _strings(m) if PRIVATE_PLACE.search(s)]
+
+
 def _check_shown(m, name):
     """The fields for the gallery -> [error strings]."""
     errs = []
@@ -137,7 +160,7 @@ def validate(m, name="?"):
                 errs.append("%s: %s must be a non-empty string" % (name, k))
         if "notes" in m and not _is_str_list(m["notes"]):
             errs.append("%s: notes must be a list of strings" % name)
-        return errs
+        return errs + _check_private(m, name)
     for k in REQUIRED:
         if not isinstance(m.get(k), str) or not m.get(k):
             errs.append("%s: %s must be a non-empty string" % (name, k))
@@ -205,7 +228,7 @@ def validate(m, name="?"):
         errs.append("%s: source must be a string" % name)
     if "notes" in m and not _is_str_list(m["notes"]):
         errs.append("%s: notes must be a list of strings" % name)
-    return errs + _check_shown(m, name)
+    return errs + _check_private(m, name) + _check_shown(m, name)
 
 
 def load(meta=APPS_META):

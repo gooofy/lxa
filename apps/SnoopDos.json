@@ -18,7 +18,7 @@
         "expected_returncode": 0,
         "args": ""
     },
-    "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/SnoopDos)",
+    "source": "https://aminet.net/package/util/moni/SnoopDos",
     "notes": [],
     "licence": {
         "name": "freely distributable, not for profit and unchanged",

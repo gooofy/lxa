@@ -29,7 +29,7 @@
     "notes": [
         "reqtools.library is bundled under bin/ASM-One/Libs",
         "Asks for a screen mode at first start (no prefs)",
-        "SOURCES: is required at startup (the user's S:User-Startup assigns it); without it AmigaOS asks for the volume",
+        "SOURCES: is required at startup (an installation assigns it in S:User-Startup); without it AmigaOS asks for the volume",
         "Migrated from ../lxa-apps/Asm-One/app.json"
     ],
     "licence": {

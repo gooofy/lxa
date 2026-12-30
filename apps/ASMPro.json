@@ -23,9 +23,9 @@
         "expected_returncode": 0,
         "args": ""
     },
-    "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/ASMPro)",
+    "source": "the user's own copy",
     "notes": [
-        "reqtools.library copied into Libs/ from the user's FS-UAE system Libs",
+        "reqtools.library copied into Libs/",
         "An old version, kept for its goldens; the public app is ASMPro1.23"
     ],
     "licence": {

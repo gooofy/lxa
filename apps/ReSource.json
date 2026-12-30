@@ -26,7 +26,7 @@
         "expected_returncode": 0,
         "args": ""
     },
-    "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/RS)",
+    "source": "the user's own copy",
     "notes": [
         "Libraries bundled in libs/"
     ],

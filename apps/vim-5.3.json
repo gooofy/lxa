@@ -26,7 +26,7 @@
     },
     "notes": [
         "arp.library is bundled in libs/",
-        "HOME: as in the user's S:User-Startup (otherwise AmigaOS asks for volume HOME)"
+        "HOME: as an installation assigns it in S:User-Startup (otherwise AmigaOS asks for volume HOME)"
     ],
     "licence": {
         "name": "charityware: free to use and copy",

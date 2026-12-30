@@ -22,7 +22,7 @@
         "expected_returncode": 0,
         "args": ""
     },
-    "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/SIGMath)",
+    "source": "the user's own copy",
     "notes": [
         "rct.library copied into Libs/"
     ],

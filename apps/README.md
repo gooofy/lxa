@@ -53,7 +53,7 @@ Minimal manifest (`apps/Asm-One.json`):
 | `public` (optional) | `true`: the app may be shown publicly, in `doc/apps.md` and the README. **Without this field it may not.** See below. |
 | `gallery` (optional) | What the app gallery says about it, see below. |
 | `also_called` (optional) | Other names of the program, such as short ones. The public page may not name an app that is not public, by none of its names. |
-| `source` (optional) | Where the binary came from (Fish disk, Aminet path, vendor), for provenance. |
+| `source` (optional) | Where the binary came from (Fish disk, Aminet path, vendor), for provenance; where that is not known, "the user's own copy". No manifest names a place on somebody's own disk (`corpus.py --check`). |
 
 **`start`: what a program needs to start.** `rdd play` and the scenarios both
 read it from here. A scenario names a value (in `app:`, `fonts` at the top

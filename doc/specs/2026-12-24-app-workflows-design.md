@@ -61,8 +61,8 @@ starts from a clean private copy of the app.
 | PageStream 2.1 (new) | create a page, add a text and a graphic object, save, reload |
 | Professional Page 4 (new) | create a page, add a text box, save, reload |
 
-The two DTP packages, PageStream 2.1 and Professional Page 4.0a, come from the
-user's own disks (not part of this repository). Like all apps, the installed files live in
+The two DTP packages, PageStream 2.1 and Professional Page 4.0a, are the
+user's own copies (not part of this repository). Like all apps, the installed files live in
 `../lxa-apps` and are never committed; only the `apps/*.json` manifests are.
 Install on the reference machine, or extract the disks if no installer is needed.
 

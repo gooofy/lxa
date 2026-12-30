@@ -22,7 +22,7 @@
         "expected_returncode": 0,
         "args": ""
     },
-    "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/FontView)",
+    "source": "the user's own copy",
     "notes": [
         "reqtools.library copied into Libs/"
     ],
