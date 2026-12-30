@@ -254,7 +254,7 @@ A key is passed on by its position on the keyboard, and the Amiga keymap decides
 - A screen's depth gadget (top right) sends it behind the others; left Amiga N brings the Workbench to the front, left Amiga M sends the front screen to the back.
 - A held key repeats at the host's rate.
 - The right mouse button opens the menus, the middle one is passed on, others do nothing.
-- Esc goes to the program. To quit lxa, close its window: closing the last one ends lxa at once, **without asking the program, so save your work first**. The same goes for the window of a whole Amiga screen. If several Amiga windows are open as host windows, closing one is the click on its close gadget.
+- Esc goes to the program. To quit lxa, close its window: that ends lxa at once, **without asking the program, so save your work first**. With `--rootless`, closing the last window does, and so does closing the window of a whole Amiga screen; while several Amiga windows are open as host windows, closing one is the click on its close gadget.
 
 Examples:
 

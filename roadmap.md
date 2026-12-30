@@ -572,6 +572,7 @@ Decided on 2026-12-29: the host window's close button sends IDCMP_CLOSEWINDOW al
 - [ ] (from Phase 281) The pointer is the host's in both modes: `SetPointer()` images (a busy pointer, a paint program's cross) are not shown. Hand them to the host as cursor, scaled as the picture.
 - [x] The Amiga keys can be chosen (`config.ini` `[keyboard]`), for keyboards without Windows keys; qualifiers come from the keys held; Caps Lock as Ctrl (`hostinput_gtest`, `cli_keyboard`: X11, Wayland, Xwayland with `compose:ralt`, `ctrl:nocaps`).
 - [ ] (from Phase 281) International key 0x2B: SDL reports an ISO keyboard's key beside Return as the US `\` key, so it gives 0x0D there and 0x2B cannot be typed (the `#` of a German Amiga keymap). Needs a setting or a look at the host's layout.
+- [ ] (from Task S26) A program that only asks for the Workbench screen (`LockPubScreen(NULL)`, `OpenWorkBench()`, `GetScreenData()` with WBENCHSCREEN) and opens no window: the default mode shows an empty Workbench, and without a display lxa says "no display: the program opens a window that cannot be shown". Both should wait until a window opens.
 
 ### Phase 264 — Workbench
 - [ ] C:LoadWB (deferred from Phase 221). The harnesses already open LoadWB's backdrop window (`LXA_WB_WINDOW`, Phase 238); its desktop icons are missing. (from Phase 237e) Fish Dk x2 scan the Workbench screen's pixels for the disk icons and quit without them.

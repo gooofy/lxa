@@ -133,7 +133,7 @@ DF2 = /mnt/nfs/amiga/floppies
 - Values: `true`/`false` (also `1`/`0`)
 - Default: `false`: one host window shows the whole Amiga screen, the one in front; `true` gives each window on the Workbench a host window of its own
 - Also: `--rootless`/`--screen` on the command line, which override this setting for one run
-- Up to 0.15 `true` was the default, and lxa wrote it into every new `config.ini`. In `~/.lxa/config.ini` (or `$LXA_PREFIX`) lxa switches exactly those two lines off once, the comment `# Track each Intuition window as a separate host window by default` and `rootless_mode = true` below it, and says so. A line of your own is never changed, and neither is a file given with `-c`.
+- Up to 0.15 `true` was the default, and lxa wrote it into every new `config.ini`. In `~/.lxa/config.ini` (or `$LXA_PREFIX`) lxa switches exactly those two lines off whenever it finds them, the comment `# Track each Intuition window as a separate host window by default` and `rootless_mode = true` below it, and says so. A line of your own is never changed, and neither is a file given with `-c`.
 
 #### [audio]
 
