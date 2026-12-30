@@ -223,10 +223,27 @@ target_compile_definitions(test_ftxt PRIVATE
 
 add_test(NAME unit_ftxt COMMAND test_ftxt)
 
+# === FPU and MMU of the CPU Core ===
+add_executable(test_fpu
+    test_fpu.c
+    ${LXA_SRC_DIR}/m68kcpu.c
+    ${LXA_SRC_DIR}/m68kops.c
+    ${LXA_SRC_DIR}/m68kdasm.c
+    ${LXA_SRC_DIR}/softfloat.c
+)
+target_include_directories(test_fpu PRIVATE
+    ${UNITY_DIR}
+    ${LXA_SRC_DIR}
+    ${INCLUDE_DIR}
+)
+target_link_libraries(test_fpu unity m)
+
+add_test(NAME unit_fpu COMMAND test_fpu)
+
 # === Custom target to run all unit tests ===
 add_custom_target(test-unit
     COMMAND ${CMAKE_CTEST_COMMAND} --output-on-failure
-    DEPENDS test_vfs test_config test_workbench_mode test_memory test_rootless_layout test_screen_view test_picture_budget test_util test_paula test_ftxt
+    DEPENDS test_vfs test_config test_workbench_mode test_memory test_rootless_layout test_screen_view test_picture_budget test_util test_paula test_ftxt test_fpu
     COMMENT "Running unit tests..."
 )
 
