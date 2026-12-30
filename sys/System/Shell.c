@@ -58,6 +58,9 @@ extern struct ExecBase *SysBase;
 
 /* pr_ShellPrivate marker: "this process is an lxa shell" (C:Execute) */
 #define SHELL_MAGIC     0x4C584153UL    /* 'LXAS' */
+/* it was one: dos.library sees that its start-up code had enough memory
+ * (lxa_dos_runcommand_exit_cleanup()) */
+#define SHELL_ENDED     1
 
 /* resident list use counts (dos/dosextens.h) */
 #ifndef CMD_SYSTEM
@@ -1697,8 +1700,16 @@ static LONG run_line(char *line)
     struct LineWork *w = AllocVec(sizeof(*w), MEMF_PUBLIC);
     LONG rc;
 
-    if (!w)
-        return RETURN_FAIL;
+    if (!w) {
+        char name[64], *p = line;
+
+        if (!next_word(&p, name, sizeof(name)))
+            return -1;
+        last_result2 = ERROR_NO_FREE_STORE;     /* probe dos/sysnomem */
+        fault(last_result2, name);
+        command_done(name, RETURN_ERROR);
+        return RETURN_ERROR;
+    }
     rc = run_line_work(line, w);
     FreeVec(w);
     return rc;
@@ -1869,12 +1880,14 @@ int main(void)
     static char from_script[256];
     char *argstr;
     BOOL command_mode;
+    ULONG outer;
 
     me = (struct Process *)FindTask(NULL);
     cli = Cli();
     if (!cli)
         return RETURN_FAIL;
 
+    outer = (ULONG)me->pr_ShellPrivate;     /* not 0: a command of another shell */
     me->pr_ShellPrivate = SHELL_MAGIC;
     shell_out = Output();
     register_internals();
@@ -1992,7 +2005,7 @@ int main(void)
 
     while (ninputs)
         pop_input();
-    me->pr_ShellPrivate = 0;
+    me->pr_ShellPrivate = outer ? outer : SHELL_ENDED;
     SetIoErr(last_result2);     /* System() returns it */
     return last_rc;
 }

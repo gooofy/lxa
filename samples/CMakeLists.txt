@@ -124,6 +124,7 @@ set(TESTS_LIST
     "../tests/exec/library|main|Tests/Exec/Library"
     "../tests/exec/library_lxa|main|Tests/Exec/LibraryLxa"
     "../tests/exec/libload|main|Tests/Exec/LibLoad"
+    "../tests/exec/allmemory|main|Tests/Exec/AllMemory"
     "../tests/intuition/menurefresh|main|Tests/Intuition/MenuRefresh"
     "../tests/intuition/menustress|main|Tests/Intuition/MenuStress"
     "../tests/intuition/screenstress|main|Tests/Intuition/ScreenStress"

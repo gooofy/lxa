@@ -1,0 +1,25 @@
+-- all of it, blocks of 8 bytes and more
+largest block left < min = 1
+another process runs = TRUE
+damaged after input and moved windows = 0
+AllocMem() = NULL
+AllocVec() = NULL
+LoadSeg() = NULL
+ IoErr() = 103
+Open() = NULL
+ IoErr() = 103
+System() = -1
+ IoErr() = 103
+System() = -1
+ IoErr() = 103
+System() = -1
+ IoErr() = 103
+System() = -1
+ IoErr() = 103
+System() = -1
+ IoErr() = 103
+OpenWindow() = NULL
+BuildEasyRequestArgs() = 0
+damaged after them = 0
+the memory is back = TRUE
+the chip memory is back = TRUE

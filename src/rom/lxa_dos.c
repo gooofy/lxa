@@ -195,6 +195,7 @@ struct lxa_dos_runcommand_block
     volatile BOOL *done;
     APTR user_exit_code;    /* System(): the caller's NP_ExitCode, NP_ExitData */
     LONG user_exit_data;
+    BOOL shell;             /* System(): the process is to become a shell */
 };
 
 /* NP_ExitCode finds its arguments in D0 and D1, lxa's own on the stack */
@@ -256,6 +257,12 @@ static void lxa_dos_runcommand_exit_cleanup(LONG return_code, LONG exit_data)
 
     if (blk)
     {
+        /* no memory for its start-up code: it never became one, and System() fails (probe dos/sysnomem) */
+        if (blk->shell && !((struct Process *)FindTask(NULL))->pr_ShellPrivate)
+        {
+            return_code = -1;
+            SetIoErr(ERROR_NO_FREE_STORE);
+        }
         /* before the caller's function, whose SetIoErr() is not seen (probe dos/tagzero) */
         if (blk->result_ptr)
             *blk->result_ptr = return_code;
@@ -4512,45 +4519,29 @@ void _dos_Delay ( register struct DosLibrary * __libBase __asm("a6"),
                   register ULONG ticks __asm("d1"))
 {
     /*
-     * Delay() - Wait for a specified number of ticks (1/50th second each)
-     *
-     * Uses timer.device with UNIT_MICROHZ and DoIO() to block
-     * for the specified duration. This gives proper real-time delays
-     * and allows other tasks to run via the scheduler.
+     * Waits with a request on the stack, a copy of the open one in dl_TimeReq: it
+     * needs no memory, so it waits when there is none, too (probe exec/allmem8).
      */
+    struct ExecBase *SysBase = *(struct ExecBase **)4;
+    struct MsgPort port;
+    struct timerequest request, *tr = &request;
+    BYTE signal;
+
     DPRINTF (LOG_DEBUG, "_dos: Delay(%ld) called.\n", ticks);
-    DPRINTF(LOG_DEBUG, "_dos: Delay(%ld) called.\n", ticks);
 
     if (ticks == 0)
         return;
 
-    struct ExecBase *SysBase = *(struct ExecBase **)4;
+    signal = AllocSignal(-1);
+    port.mp_Node.ln_Type = NT_MSGPORT;
+    port.mp_Node.ln_Name = NULL;
+    port.mp_Flags = PA_SIGNAL;
+    port.mp_SigBit = signal >= 0 ? signal : SIGB_SINGLE;
+    port.mp_SigTask = FindTask(NULL);
+    NEWLIST(&port.mp_MsgList);
 
-    /* Create a MsgPort for the timer reply */
-    struct MsgPort *port = CreateMsgPort();
-    if (!port)
-    {
-        LPRINTF(LOG_ERROR, "_dos: Delay() - CreateMsgPort() failed\n");
-        return;
-    }
-
-    /* Create an IORequest for the timer */
-    struct timerequest *tr = (struct timerequest *)CreateIORequest(port, sizeof(struct timerequest));
-    if (!tr)
-    {
-        LPRINTF(LOG_ERROR, "_dos: Delay() - CreateIORequest() failed\n");
-        DeleteMsgPort(port);
-        return;
-    }
-
-    /* Open timer.device UNIT_MICROHZ */
-    if (OpenDevice((CONST_STRPTR)"timer.device", UNIT_MICROHZ, (struct IORequest *)tr, 0) != 0)
-    {
-        LPRINTF(LOG_ERROR, "_dos: Delay() - OpenDevice(timer.device) failed\n");
-        DeleteIORequest((struct IORequest *)tr);
-        DeleteMsgPort(port);
-        return;
-    }
+    request = *DOSBase->dl_TimeReq;
+    tr->tr_node.io_Message.mn_ReplyPort = &port;
 
     /* AmigaOS 3.1 ends a Delay() at the first vertical blank by which
      * the time has passed, i.e. at the end of the tick in which it runs
@@ -4583,10 +4574,8 @@ void _dos_Delay ( register struct DosLibrary * __libBase __asm("a6"),
     /* DoIO blocks until the timer expires */
     DoIO((struct IORequest *)tr);
 
-    /* Cleanup */
-    CloseDevice((struct IORequest *)tr);
-    DeleteIORequest((struct IORequest *)tr);
-    DeleteMsgPort(port);
+    if (signal >= 0)
+        FreeSignal(signal);
 }
 
 static CONST_STRPTR lxa_dos_shell_path(struct DosLibrary *DOSBase)
@@ -5686,6 +5675,45 @@ VOID _dos_VFWritef ( register struct DosLibrary * __dos_a6 __asm("a6"),
     }
 }
 
+/* RawDoFmt() output in small pieces: no memory for all of it (probe dos/printnomem) */
+struct lxa_dos_pieces
+{
+    struct DosLibrary *DOSBase;
+    BPTR  fh;
+    LONG  left;             /* without the terminating NUL */
+    LONG  used;
+    BOOL  failed;
+    UBYTE text[64];
+};
+
+static void lxa_dos_pieces_hook(register UBYTE ch __asm("d0"),
+                                register struct lxa_dos_pieces *p __asm("a3"))
+{
+    if (p->left <= 0)
+        return;
+    p->left--;
+    p->text[p->used++] = ch;
+    if (p->used < (LONG)sizeof(p->text) && p->left)
+        return;
+    if (!p->failed && lxa_dos_bwrite(p->DOSBase, (struct FileHandle *)BADDR(p->fh), p->fh, p->text, p->used) != p->used)
+        p->failed = TRUE;
+    p->used = 0;
+}
+
+static LONG __attribute__((noinline)) lxa_dos_print_pieces(struct DosLibrary *DOSBase, BPTR fh, CONST_STRPTR format,
+                                                           const APTR argarray, LONG length)
+{
+    struct lxa_dos_pieces p;
+
+    p.DOSBase = DOSBase;
+    p.fh = fh;
+    p.left = length;
+    p.used = 0;
+    p.failed = FALSE;
+    RawDoFmt(format, argarray, (VOID (*)())lxa_dos_pieces_hook, &p);
+    return p.failed ? -1 : length;
+}
+
 LONG _dos_VFPrintf ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                                         register BPTR fh __asm("d1"),
                                                         register CONST_STRPTR format __asm("d2"),
@@ -5712,7 +5740,11 @@ LONG _dos_VFPrintf ( register struct DosLibrary * __dos_a6 __asm("a6"),
         formatted = AllocVec(count + 1, MEMF_PUBLIC | MEMF_CLEAR);
         if (!formatted)
         {
-            SetIoErr(ERROR_NO_FREE_STORE);
+            struct lxa_dos_buffer_state *state = lxa_dos_buffer_state_from_fh((struct FileHandle *)BADDR(fh));
+
+            /* 3.1 needs memory for the file's buffer only, and leaves IoErr() alone */
+            if (state && (state->buffer || state->mode == BUF_NONE))
+                return lxa_dos_print_pieces(DOSBase, fh, format, argarray, count > 0 ? (LONG)count - 1 : 0);
             return -1;
         }
         cursor = formatted;
@@ -7662,6 +7694,59 @@ static BOOL lxa_dos_system_streams(struct DosLibrary *DOSBase, const struct TagI
     return TRUE;
 }
 
+/* no signal is lost: the child sets *done before it signals (its exit hook) */
+static void lxa_dos_wait_done(volatile BOOL *done)
+{
+    SetSignal(0, SIGF_SINGLE);
+    while (!*done)
+        Wait(SIGF_SINGLE);
+    SetSignal(0, SIGF_SINGLE);
+}
+
+static void lxa_dos_empty_process(void)
+{
+}
+
+/*
+ * System() cannot start a shell.  3.1, whose shell is in the ROM, first makes the
+ * process: where there is memory for that, but not for the shell, the process ends at
+ * once, and that calls NP_ExitCode, before System() returns -1 (probe dos/sysnomem).
+ */
+static LONG lxa_dos_no_shell(struct DosLibrary *DOSBase, const struct TagItem *tags)
+{
+    APTR exit_code = (APTR)GetTagData(NP_ExitCode, 0, tags);
+    struct lxa_dos_runcommand_block *blk;
+
+    if (exit_code && (blk = AllocVec(sizeof(*blk), MEMF_CLEAR | MEMF_PUBLIC)))
+    {
+        volatile BOOL done = FALSE;
+        struct TagItem ptags[] = {
+            { NP_Entry, (ULONG)lxa_dos_empty_process },
+            { NP_Name, (ULONG)"Background CLI" },
+            { NP_StackSize, MIN_STACK_SIZE },
+            { NP_CurrentDir, 0 },
+            { NP_HomeDir, 0 },
+            { NP_Input, 0 },
+            { NP_Output, 0 },
+            { NP_CopyVars, FALSE },
+            { NP_ExitCode, (ULONG)lxa_dos_runcommand_exit_cleanup },
+            { NP_ExitData, (ULONG)blk },
+            { TAG_DONE, 0 }
+        };
+
+        blk->user_exit_code = exit_code;
+        blk->user_exit_data = GetTagData(NP_ExitData, 0, tags);
+        blk->waiter = FindTask(NULL);
+        blk->done = &done;
+        if (_dos_CreateNewProc(DOSBase, ptags))
+            lxa_dos_wait_done(&done);
+        else
+            FreeVec(blk);
+    }
+    SetIoErr(ERROR_NO_FREE_STORE);
+    return -1;
+}
+
 /* System() core.  'shell' selects what the AmigaOS shell started by
  * SystemTagList() does: report an unknown command ("Unknown command",
  * RETURN_ERROR) and return codes >= the fail level.  Without it an unknown
@@ -7743,10 +7828,8 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
         if (seglist && sp && !strcmp((const char *)sp, bin_name))
             lxa_dos_io_discard();
     }
-    if (!seglist && via_shell) {
-        SetIoErr(ERROR_NO_FREE_STORE);      /* its file is there (probe dos/systags) */
-        return -1;
-    }
+    if (!seglist && via_shell)
+        return lxa_dos_no_shell(DOSBase, tags);     /* its file is there (probe dos/systags) */
     if (!seglist) {
         /* Try C: prefix if no path component */
         int has_colon = 0;
@@ -7802,8 +7885,7 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
     struct lxa_dos_streams streams;
     if (!lxa_dos_system_streams(DOSBase, tags, &streams)) {
         _dos_UnLoadSeg(DOSBase, seglist);
-        SetIoErr(ERROR_NO_FREE_STORE);
-        return -1;
+        return lxa_dos_no_shell(DOSBase, tags);
     }
     BPTR input = streams.input, output = streams.output;
     /* the default stack of the commands that the shell runs, else the caller's;
@@ -7827,9 +7909,9 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
         if (!blk) {
             lxa_dos_close_streams(&streams);
             _dos_UnLoadSeg(DOSBase, seglist);
-            SetIoErr(ERROR_NO_FREE_STORE);
-            return -1;
+            return lxa_dos_no_shell(DOSBase, tags);
         }
+        blk->shell = via_shell;
         blk->user_exit_code = userExitCode;
         blk->user_exit_data = GetTagData(NP_ExitData, 0, tags);
         if (!asynch) {
@@ -7883,14 +7965,7 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
         if (!GetTagData(NP_CurrentDir, 0, tags))
             UnLock(currentDir);
         _dos_UnLoadSeg(DOSBase, seglist);
-        SetIoErr(ERROR_NO_FREE_STORE);
-        return -1;
-    }
-
-    /* Enable instruction tracing for DPaint debugging */
-    /* Check if bin_name contains "DPaint" */
-    {
-        /* DPaint trace removed - was causing slowdown */
+        return lxa_dos_no_shell(DOSBase, tags);
     }
 
     DPRINTF(LOG_DEBUG, "_dos: SystemTagList() created process 0x%08lx, taskNum=%ld\n", proc, proc->pr_TaskNum);
@@ -7905,11 +7980,7 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
         return 0;  /* Success - child launched but not waited for */
     }
 
-    /* the child signals its end (exit hook) */
-    SetSignal(0, SIGF_SINGLE);
-    while (!done)
-        Wait(SIGF_SINGLE);
-    SetSignal(0, SIGF_SINGLE);
+    lxa_dos_wait_done(&done);
 
     /* the caller's input buffer is back */
     if (input && args[0])

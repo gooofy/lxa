@@ -1,0 +1,12 @@
+-- chip memory
+largest block left < min = 1
+another process runs = TRUE
+damaged after input and moved windows = 0
+the memory is back = TRUE
+the chip memory is back = TRUE
+-- fast memory
+largest block left < min = 1
+another process runs = TRUE
+damaged after input and moved windows = 0
+the memory is back = TRUE
+the chip memory is back = TRUE

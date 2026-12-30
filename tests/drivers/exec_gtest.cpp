@@ -89,6 +89,10 @@ TEST_F(ExecTest, LibLoad) {
     RunExecTest("LibLoad", 30000);
 }
 
+TEST_F(ExecTest, AllMemory) {
+    RunExecTest("AllMemory", 180000);
+}
+
 TEST_F(ExecTest, LibraryLxa) {
     RunExecTest("LibraryLxa");
 }
