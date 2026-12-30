@@ -1539,13 +1539,14 @@ struct ConHandle {
     struct SignalSemaphore ch_Lock;   /* for ch_Window and what goes with it, see con_enter() */
     LONG              ch_Busy;        /* calls that use the window of an AUTO console */
     struct Process   *ch_Watcher;     /* see con_watcher() */
-    BOOL              ch_Gone;        /* it frees this */
+    BOOL              ch_Gone;        /* it, or the last packet, frees this */
     struct Window    *ch_Window;      /* Intuition window; NULL: AUTO, and not open now */
     struct IOStdReq  *ch_IORequest;   /* Console device IORequest */
     struct MsgPort   *ch_MsgPort;     /* its reply port; I/O uses con_io() */
     BOOL              ch_RawMode;     /* TRUE for RAW:, FALSE for CON: */
     struct ConSpec    ch_Spec;        /* (Intuition keeps a pointer to the title) */
     WORD              ch_Zoom[4];     /* WA_Zoom box (Intuition keeps the pointer) */
+    WORD              ch_Packets;     /* under way, under Forbid(): it is not freed before they are done */
     LONG              ch_LineLen;     /* the rest of a line that was read in part, or what was
                                          typed in a window that has closed since */
     char              ch_Line[512];
@@ -1556,6 +1557,7 @@ struct ConHandle {
 
 static BOOL con_enter(struct ConHandle *ch);
 static void con_leave(struct ConHandle *ch);
+static void con_free(struct ConHandle *ch);
 static void con_set_mode(struct ConHandle *ch, LONG mode);
 
 static struct ConHandle *g_con_windows = NULL;  /* every open one; under Forbid() */
@@ -1585,6 +1587,9 @@ static BOOL lxa_dos_con_port_packet(struct MsgPort *port, struct Message *messag
                 ReplyMsg(message);
             return TRUE;
         }
+        Forbid();
+        ch->ch_Packets++;
+        Permit();
         switch (dp->dp_Type)
         {
             case ACTION_READ:
@@ -1644,6 +1649,11 @@ static BOOL lxa_dos_con_port_packet(struct MsgPort *port, struct Message *messag
                 res2 = ERROR_ACTION_NOT_KNOWN;
                 break;
         }
+        Forbid();
+        ch->ch_Packets--;
+        if (ch->ch_Gone && !ch->ch_Watcher)     /* the user or the last Close() has closed it meanwhile */
+            con_free(ch);
+        Permit();
         _dos_ReplyPkt(DOSBase, dp, res1, res2);
         return TRUE;
     }
@@ -1904,8 +1914,11 @@ static void con_auto_close(struct ConHandle *ch)
         con_close(ch, TRUE);
 }
 
+/* or leaves that to the last packet: then under Forbid(), with ch_Gone set and no watcher */
 static void con_free(struct ConHandle *ch)
 {
+    if (ch->ch_Packets)
+        return;
     if (ch->ch_MsgPort)
         DeleteMsgPort(ch->ch_MsgPort);
     FreeMem(ch, sizeof(struct ConHandle));
@@ -4632,10 +4645,17 @@ static LONG wait_for_char_once(struct FileHandle *fh, ULONG timeout, BOOL first)
 
         if (!ch)
             return 0;
-        /* an AUTO window that has closed meanwhile: that is an answer, too */
-        if (!first && !ch->ch_Window)
+        /* a window that has closed meanwhile: that is an answer, too.  Nobody
+         * closes it between this look and con_enter(), which would open it again
+         * (probe dos/conwaitgo) */
+        ObtainSemaphore(&ch->ch_Lock);
+        if (!first && !ch->ch_Window) {
+            ReleaseSemaphore(&ch->ch_Lock);
             return 1;
-        if (!con_enter(ch))
+        }
+        waiting = con_enter(ch);
+        ReleaseSemaphore(&ch->ch_Lock);
+        if (!waiting)
             return 0;
         waiting = ch->ch_LineLen > 0 || _console_InputWaiting(ch->ch_IORequest);
         con_leave(ch);

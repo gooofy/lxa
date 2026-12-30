@@ -1,0 +1,13 @@
+-- the window goes while somebody waits
+/AUTO/CLOSE WaitForChar() at 0: waits on 0, window left 0
+/WAIT/CLOSE ACTION_WAIT_CHAR at 0: waits on 0, window left 0
+/WAIT/CLOSE ACTION_READ at 0: waits on 0, window left 0
+/AUTO/WAIT/CLOSE ACTION_WAIT_CHAR at 0: waits on 0, window left 0
+/AUTO/CLOSE WaitForChar() at 5: waits on 0, window left 0
+/WAIT/CLOSE ACTION_WAIT_CHAR at 5: waits on 0, window left 0
+/WAIT/CLOSE ACTION_READ at 5: waits on 0, window left 0
+/AUTO/WAIT/CLOSE ACTION_WAIT_CHAR at 5: waits on 0, window left 0
+/AUTO/CLOSE WaitForChar() at 6: waits on 0, window left 0
+/WAIT/CLOSE ACTION_WAIT_CHAR at 6: waits on 0, window left 0
+/WAIT/CLOSE ACTION_READ at 6: waits on 0, window left 0
+/AUTO/WAIT/CLOSE ACTION_WAIT_CHAR at 6: waits on 0, window left 0
