@@ -275,20 +275,11 @@ static void set_property(xcb_window_t window, xcb_atom_t property, xcb_atom_t ty
     p_xcb_change_property(s_x, XCB_PROP_MODE_REPLACE, window, property, type, bits, n, data);
 }
 
-/* lxa's text in ISO 8859-1.  It is from the Amiga: no character needs more than
- * two bytes in UTF-8. */
 static void set_latin1(xcb_window_t window, xcb_atom_t property)
 {
-    uint8_t *text = malloc(s_own_size + 1);
-    size_t n = 0;
+    char *text = malloc(s_own_size + 1);
 
-    for (size_t i = 0; text && i < s_own_size; i++)
-    {
-        uint8_t c = s_own[i];
-
-        text[n++] = c < 0x80 || i + 1 == s_own_size ? c : (uint8_t)(c << 6) | (s_own[++i] & 0x3f);
-    }
-    set_property(window, property, s_targets[LATIN1], 8, n, text);
+    set_property(window, property, s_targets[LATIN1], 8, text ? hostclip_latin1(text, s_own, s_own_size) : 0, text);
     free(text);
 }
 
@@ -409,7 +400,7 @@ static bool x11_tells_copies(void)
 }
 
 const struct hostclip_system hostclip_x11 = {x11_look, x11_drop, x11_put, open_connection, x11_fd, NULL,
-                                            x11_tells_copies, false, x11_serve};
+                                            x11_tells_copies, x11_serve};
 
 #else
 
@@ -440,6 +431,6 @@ static int no_fd(void)
     return -1;
 }
 
-const struct hostclip_system hostclip_x11 = {no_look, no_drop, no_put, no_listens, no_fd, NULL, NULL, false};
+const struct hostclip_system hostclip_x11 = {no_look, no_drop, no_put, no_listens, no_fd, NULL, NULL, NULL};
 
 #endif

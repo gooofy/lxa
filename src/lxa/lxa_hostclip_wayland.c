@@ -4,13 +4,16 @@
  *
  * The compositor offers the clipboard to the program whose window has the
  * keyboard focus, and takes a clip from no other one.  So lxa listens on SDL's
- * connection, with an event queue and a data device of its own.  The offer is
- * repeated whenever a window of lxa's gets the focus: a clip seen again is not
- * always a new copy.
+ * connection, with an event queue, a data device, a keyboard and a pointer of its
+ * own: a new clip needs the number of a recent event.  The offer is repeated
+ * whenever a window of lxa's gets the focus: a clip seen again is not always a
+ * new copy.
  *
- * lxa's own clips are offered to lxa, too.  They must not be asked for: SDL
- * would have to answer while lxa waits.  SDL 3 marks its clips with a MIME type
- * whose text says which SDL it is; without that the list of types has to do.
+ * lxa offers the Amiga's text itself.  SDL 3.4 frees its text when an event of an
+ * older clip arrives after SDL_SetClipboardText(), and goes on offering it: the
+ * host got what was in that memory then.
+ *
+ * lxa's own clips are offered to lxa, too.  A MIME type of its own tells them.
  *
  * libwayland-client is loaded at run time (SDL has it anyway).
  */
@@ -25,9 +28,11 @@
 
 #ifdef SDL2_FOUND
 /* Without a connection of lxa's own SDL still sets the clipboard: the Amiga's
- * clips reach the host, but not the other way round. */
+ * clips reach the host, but not the other way round.  SDL's fault (see above) can
+ * happen then; that the events until now are taken first only makes it rare. */
 static bool put_by_sdl(const char *text)
 {
+    SDL_PumpEvents();
     return SDL_GetKeyboardFocus() && SDL_SetClipboardText(text) == 0;
 }
 #endif
@@ -42,6 +47,7 @@ static bool put_by_sdl(const char *text)
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <signal.h>
 #include <unistd.h>
 
 /* The headers' inline functions call these through pointers: the headers
@@ -53,7 +59,8 @@ static bool put_by_sdl(const char *text)
     x(wl_display_prepare_read_queue) x(wl_display_read_events) x(wl_display_cancel_read) \
     x(wl_display_dispatch_queue_pending)
 #define WAYLAND_DATA(x) \
-    x(wl_registry_interface) x(wl_seat_interface) x(wl_data_device_manager_interface) x(wl_data_device_interface)
+    x(wl_registry_interface) x(wl_seat_interface) x(wl_data_device_manager_interface) x(wl_data_device_interface) \
+    x(wl_data_source_interface) x(wl_keyboard_interface) x(wl_pointer_interface) x(wl_callback_interface)
 
 #define wl_proxy_marshal_flags              (*p_wl_proxy_marshal_flags)
 #define wl_proxy_get_version                (*p_wl_proxy_get_version)
@@ -74,14 +81,16 @@ static bool put_by_sdl(const char *text)
 #define wl_seat_interface                   (*p_wl_seat_interface)
 #define wl_data_device_manager_interface    (*p_wl_data_device_manager_interface)
 #define wl_data_device_interface            (*p_wl_data_device_interface)
+#define wl_data_source_interface            (*p_wl_data_source_interface)
+#define wl_keyboard_interface               (*p_wl_keyboard_interface)
+#define wl_pointer_interface                (*p_wl_pointer_interface)
+#define wl_callback_interface               (*p_wl_callback_interface)
 
 #include <wayland-client.h>
 
 const struct wl_interface *p_wl_registry_interface, *p_wl_seat_interface, *p_wl_data_device_manager_interface,
-                          *p_wl_data_device_interface;
-
-#define ORIGIN          "application/x-sdl3-source-id"
-#define OWN_MS          200     /* for SDL to say who it is */
+                          *p_wl_data_device_interface, *p_wl_data_source_interface, *p_wl_keyboard_interface,
+                          *p_wl_pointer_interface, *p_wl_callback_interface;
 
 /* what may be asked for, the best first */
 static const char *const text_types[] = {"text/plain;charset=utf-8", "UTF8_STRING", "text/plain"};
@@ -91,22 +100,59 @@ struct offer
 {
     struct wl_data_offer *offer;
     bool has[TEXT_TYPES];
-    bool has_origin;
-    char types[1000];           /* all of them */
+    bool own;                   /* lxa's */
+    bool newest;                /* and the last one */
+};
+
+/* what lxa's text is offered as; the last one is in ISO 8859-1 */
+static const char *const own_types[] = {"text/plain;charset=utf-8", "text/plain", "UTF8_STRING", "TEXT", "STRING"};
+#define OWN_TYPES       5
+#define LATIN1          4
+
+struct text
+{
+    unsigned users;
+    size_t size;
+    char data[];
+};
+
+/* a clip of lxa's */
+struct own
+{
+    struct wl_data_source *source;
+    struct wl_callback *sync;
+    struct text *text;
+    char mark[80];
+    bool told;                  /* the compositor has dealt with it */
+    bool taken;                 /* it has offered it to lxa */
+};
+
+/* a program that reads it */
+struct reader
+{
+    struct reader *next;
+    int fd;
+    struct text *text;
+    size_t done;
 };
 
 static struct wl_display *s_display;
 static bool s_tried;                    /* to get it */
 static struct wl_event_queue *s_queue;
+static struct wl_display *s_wrapper;    /* for new objects, their events go to s_queue */
 static struct wl_seat *s_seat;
 static struct wl_data_device_manager *s_manager;
+static struct wl_data_device *s_device;
+static struct wl_keyboard *s_keyboard;
+static struct wl_pointer *s_pointer;
+static bool s_focus;                    /* the keyboard's is on a window of lxa's */
+static uint32_t s_serial;               /* of the last key, button or focus */
 
 static struct offer *s_coming, *s_offer;    /* its types come first; the clipboard's */
 static int  s_fd = -1;                  /* the pipe the answer comes through */
-static bool s_reads_origin;
-static char s_origin[100];              /* of the offer */
-static char s_own_origin[100], s_own_types[1000];
-static bool s_learn_own;                /* the next offer is lxa's own clip */
+static char s_mark[60];                 /* the start of the type that tells lxa's clips */
+static struct own *s_own;               /* until another program has the clipboard */
+static struct reader *s_readers;
 
 static void end_reading(void)
 {
@@ -145,7 +191,6 @@ static void ask(const char *type)
 
 static void ask_text(void)
 {
-    s_reads_origin = false;
     for (int i = 0; i < TEXT_TYPES; i++)
         if (s_offer->has[i])
         {
@@ -155,26 +200,143 @@ static void ask_text(void)
     hostclip_none();
 }
 
-static void ask_origin(void)
+/* -- lxa's own clip ----------------------------------------------------------------- */
+
+static void drop_text(struct text *text)
 {
-    s_reads_origin = true;
-    s_origin[0] = 0;
-    ask(ORIGIN);
+    if (--text->users == 0)
+        free(text);
 }
+
+static void drop_own(struct own *own)
+{
+    if (own == s_own)
+        s_own = NULL;
+    if (own->sync)
+        wl_callback_destroy(own->sync);
+    wl_data_source_destroy(own->source);
+    drop_text(own->text);
+    free(own);
+}
+
+/* write(), but a pipe that nobody reads any more does not end lxa */
+static ssize_t write_quietly(int fd, const void *data, size_t size)
+{
+    static const struct timespec at_once;
+    sigset_t pipe_only, before, waiting;
+    ssize_t n;
+    int error;
+
+    sigemptyset(&pipe_only);
+    sigaddset(&pipe_only, SIGPIPE);
+    sigpending(&waiting);
+    pthread_sigmask(SIG_BLOCK, &pipe_only, &before);
+    n = write(fd, data, size);
+    error = errno;
+    if (n < 0 && error == EPIPE && !sigismember(&waiting, SIGPIPE))
+        while (sigtimedwait(&pipe_only, NULL, &at_once) < 0 && errno == EINTR)
+            ;
+    pthread_sigmask(SIG_SETMASK, &before, NULL);
+    errno = error;
+    return n;
+}
+
+/* Gives each reader what its pipe takes.  One that has stopped keeps its text:
+ * the end of the pipe would tell it that a part is all. */
+static void feed_readers(void)
+{
+    for (struct reader **at = &s_readers, *r; (r = *at); )
+    {
+        ssize_t n = 1;
+
+        while (r->done < r->text->size &&
+               (n = write_quietly(r->fd, r->text->data + r->done, r->text->size - r->done)) > 0)
+            r->done += n;
+        if (r->done < r->text->size && n < 0 && (errno == EAGAIN || errno == EINTR))
+        {
+            at = &r->next;
+            continue;
+        }
+        *at = r->next;
+        close(r->fd);
+        drop_text(r->text);
+        free(r);
+    }
+}
+
+static void source_target(void *data, struct wl_data_source *source, const char *type)
+{
+}
+
+static void source_send(void *data, struct wl_data_source *source, const char *type, int32_t fd)
+{
+    struct own *own = data;
+    struct reader *r = NULL;
+    int i = 0;
+
+    while (i < OWN_TYPES && strcmp(type, own_types[i]) != 0)
+        i++;
+    if (i < OWN_TYPES && fcntl(fd, F_SETFL, O_NONBLOCK) == 0)
+        r = calloc(1, sizeof(*r));
+    if (r && i == LATIN1)
+    {
+        r->text = malloc(sizeof(*r->text) + own->text->size);
+        if (r->text)
+        {
+            r->text->users = 1;
+            r->text->size = hostclip_latin1(r->text->data, own->text->data, own->text->size);
+        }
+    }
+    else if (r)
+    {
+        r->text = own->text;
+        r->text->users++;
+    }
+    if (!r || !r->text)
+    {
+        free(r);
+        close(fd);
+        return;
+    }
+    r->fd = fd;
+    r->next = s_readers;
+    s_readers = r;
+}
+
+/* another program has the clipboard */
+static void source_cancelled(void *data, struct wl_data_source *source)
+{
+    drop_own(data);
+}
+
+static const struct wl_data_source_listener source_events = {source_target, source_send, source_cancelled};
+
+static void sync_done(void *data, struct wl_callback *callback, uint32_t time)
+{
+    struct own *own = data;
+
+    wl_callback_destroy(callback);
+    own->sync = NULL;
+    own->told = true;
+    if (!own->taken)
+        LPRINTF(LOG_INFO, "clipboard: the compositor has not taken the clip\n");
+}
+
+static const struct wl_callback_listener sync_events = {sync_done};
 
 /* -- the compositor's events ------------------------------------------------------ */
 
 static void offer_type(void *data, struct wl_data_offer *offer, const char *type)
 {
     struct offer *o = data;
-    size_t used = strlen(o->types);
 
     for (int i = 0; i < TEXT_TYPES; i++)
         if (strcmp(type, text_types[i]) == 0)
             o->has[i] = true;
-    if (strcmp(type, ORIGIN) == 0)
-        o->has_origin = true;
-    snprintf(o->types + used, sizeof(o->types) - used, "%s\n", type);
+    if (strncmp(type, s_mark, strlen(s_mark)) == 0)
+        o->own = true;
+    if (s_own && strcmp(type, s_own->mark) == 0)
+        o->newest = true;
 }
 
 static void offer_actions(void *data, struct wl_data_offer *offer, uint32_t actions)
@@ -202,11 +364,11 @@ static void device_selection(void *data, struct wl_data_device *device, struct w
         return;
     s_offer = s_coming;
     s_coming = NULL;
-    if (s_learn_own)
-        snprintf(s_own_types, sizeof(s_own_types), "%s", s_offer->types);
-    else if (s_offer->has_origin || strcmp(s_offer->types, s_own_types) != 0)
+    if (s_offer->newest && s_own)
+        s_own->told = s_own->taken = true;
+    /* until the compositor has dealt with lxa's clip, all others are older */
+    if (!s_offer->own && (!s_own || s_own->told))
         hostclip_asked();
-    s_learn_own = false;
 }
 
 /* drag and drop is not for this data device */
@@ -227,11 +389,104 @@ static void device_motion(void *data, struct wl_data_device *device, uint32_t ti
 static const struct wl_data_device_listener device_events = {
     device_offer, device_enter, device_leave, device_motion, device_leave, device_selection};
 
+/* -- the numbers of events ---------------------------------------------------------- */
+
+static void keyboard_keymap(void *data, struct wl_keyboard *keyboard, uint32_t format, int32_t fd, uint32_t size)
+{
+    close(fd);
+}
+
+static void keyboard_enter(void *data, struct wl_keyboard *keyboard, uint32_t serial, struct wl_surface *surface,
+                           struct wl_array *keys)
+{
+    s_focus = true;
+    s_serial = serial;
+}
+
+static void keyboard_leave(void *data, struct wl_keyboard *keyboard, uint32_t serial, struct wl_surface *surface)
+{
+    s_focus = false;
+}
+
+static void keyboard_key(void *data, struct wl_keyboard *keyboard, uint32_t serial, uint32_t time, uint32_t key,
+                         uint32_t state)
+{
+    s_serial = serial;
+}
+
+static void keyboard_modifiers(void *data, struct wl_keyboard *keyboard, uint32_t serial, uint32_t depressed,
+                               uint32_t latched, uint32_t locked, uint32_t group)
+{
+}
+
+static const struct wl_keyboard_listener keyboard_events = {
+    keyboard_keymap, keyboard_enter, keyboard_leave, keyboard_key, keyboard_modifiers};
+
+static void pointer_enter(void *data, struct wl_pointer *pointer, uint32_t serial, struct wl_surface *surface,
+                          wl_fixed_t x, wl_fixed_t y)
+{
+}
+
+static void pointer_leave(void *data, struct wl_pointer *pointer, uint32_t serial, struct wl_surface *surface)
+{
+}
+
+static void pointer_motion(void *data, struct wl_pointer *pointer, uint32_t time, wl_fixed_t x, wl_fixed_t y)
+{
+}
+
+static void pointer_button(void *data, struct wl_pointer *pointer, uint32_t serial, uint32_t time, uint32_t button,
+                           uint32_t state)
+{
+    s_serial = serial;
+}
+
+static void pointer_axis(void *data, struct wl_pointer *pointer, uint32_t time, uint32_t axis, wl_fixed_t value)
+{
+}
+
+static const struct wl_pointer_listener pointer_events = {
+    pointer_enter, pointer_leave, pointer_motion, pointer_button, pointer_axis};
+
+static void seat_capabilities(void *data, struct wl_seat *seat, uint32_t has)
+{
+    if (has & WL_SEAT_CAPABILITY_KEYBOARD && !s_keyboard)
+    {
+        s_keyboard = wl_seat_get_keyboard(seat);
+        wl_keyboard_add_listener(s_keyboard, &keyboard_events, NULL);
+    }
+    else if (!(has & WL_SEAT_CAPABILITY_KEYBOARD) && s_keyboard)
+    {
+        wl_keyboard_destroy(s_keyboard);
+        s_keyboard = NULL;
+        s_focus = false;
+    }
+    if (has & WL_SEAT_CAPABILITY_POINTER && !s_pointer)
+    {
+        s_pointer = wl_seat_get_pointer(seat);
+        wl_pointer_add_listener(s_pointer, &pointer_events, NULL);
+    }
+    else if (!(has & WL_SEAT_CAPABILITY_POINTER) && s_pointer)
+    {
+        wl_pointer_destroy(s_pointer);
+        s_pointer = NULL;
+    }
+}
+
+static void seat_name(void *data, struct wl_seat *seat, const char *name)
+{
+}
+
+static const struct wl_seat_listener seat_events = {seat_capabilities, seat_name};
+
 static void registry_global(void *data, struct wl_registry *registry, uint32_t name, const char *interface,
                             uint32_t version)
 {
     if (strcmp(interface, "wl_seat") == 0 && !s_seat)
+    {
         s_seat = wl_registry_bind(registry, name, &wl_seat_interface, 1);
+        wl_seat_add_listener(s_seat, &seat_events, NULL);
+    }
     else if (strcmp(interface, "wl_data_device_manager") == 0 && !s_manager)
         s_manager = wl_registry_bind(registry, name, &wl_data_device_manager_interface, 1);
 }
@@ -255,9 +510,7 @@ static void wayland_window(uint32_t id)
     SDL_Window *window = SDL_GetWindowFromID(id);
     SDL_SysWMinfo info;
     void *library;
-    struct wl_display *wrapper;
     struct wl_registry *registry;
-    struct wl_data_device *device;
     bool ok = true;
 
     SDL_VERSION(&info.version);
@@ -272,18 +525,18 @@ static void wayland_window(uint32_t id)
         return;
 
     s_queue = wl_display_create_queue(info.info.wl.display);
-    wrapper = wl_proxy_create_wrapper(info.info.wl.display);
-    if (!s_queue || !wrapper)
+    s_wrapper = wl_proxy_create_wrapper(info.info.wl.display);
+    if (!s_queue || !s_wrapper)
         return;
-    wl_proxy_set_queue((struct wl_proxy *)wrapper, s_queue);
-    registry = wl_display_get_registry(wrapper);
-    wl_proxy_wrapper_destroy(wrapper);
+    wl_proxy_set_queue((struct wl_proxy *)s_wrapper, s_queue);
+    registry = wl_display_get_registry(s_wrapper);
     wl_registry_add_listener(registry, &registry_events, NULL);
     wl_display_roundtrip_queue(info.info.wl.display, s_queue);
     if (!s_seat || !s_manager)
         return;
-    device = wl_data_device_manager_get_data_device(s_manager, s_seat);
-    wl_data_device_add_listener(device, &device_events, NULL);
+    snprintf(s_mark, sizeof(s_mark), "application/x-lxa-clip.%d.%llu.", (int)getpid(), (unsigned long long)hostclip_ms());
+    s_device = wl_data_device_manager_get_data_device(s_manager, s_seat);
+    wl_data_device_add_listener(s_device, &device_events, NULL);
     wl_display_flush(info.info.wl.display);
     s_display = info.info.wl.display;
 }
@@ -302,17 +555,6 @@ static bool read_events(void)
     else
         wl_display_cancel_read(s_display);
     return wl_display_dispatch_queue_pending(s_display, s_queue) >= 0;
-}
-
-/* false: more is to come */
-static bool read_origin(void)
-{
-    size_t used = strlen(s_origin);
-    ssize_t n;
-
-    while ((n = read(s_fd, s_origin + used, sizeof(s_origin) - 1 - used)) > 0)
-        s_origin[used += n] = 0;
-    return n == 0 || (errno != EAGAIN && errno != EINTR);
 }
 
 static void read_text(void)
@@ -346,26 +588,12 @@ static void wayland_look(bool fetch)
         s_display = NULL;
         return;
     }
+    feed_readers();
     if (!fetch || hostclip_state() != HOSTCLIP_ASKED)
         return;
     if (s_fd < 0)
-    {
-        if (s_offer->has_origin && *s_own_origin)
-            ask_origin();
-        else
-            ask_text();
-    }
-    if (s_fd >= 0 && s_reads_origin && read_origin())
-    {
-        if (strcmp(s_origin, s_own_origin) == 0)
-        {
-            end_reading();
-            hostclip_none();
-        }
-        else
-            ask_text();
-    }
-    if (s_fd >= 0 && !s_reads_origin)
+        ask_text();
+    if (s_fd >= 0)
         read_text();
 }
 
@@ -387,33 +615,49 @@ static int wayland_fd(void)
 
 static bool wayland_put(const char *text)
 {
-    uint64_t end;
-    bool taken;
+    static unsigned count;
+    struct own *own, *before;
+    size_t size = strlen(text);
 
     if (!s_display)
         return s_tried && put_by_sdl(text);
-    if (!SDL_GetKeyboardFocus())
+    wayland_look(false);
+    if (!s_display || !s_focus)
         return false;
-    s_learn_own = true;
-    if (SDL_SetClipboardText(text) == 0)
-        wl_display_roundtrip_queue(s_display, s_queue);
-    taken = !s_learn_own;       /* it has been offered */
-    s_learn_own = false;
-    if (!taken || !s_offer->has_origin || *s_own_origin)
-        return taken;
-    ask_origin();
-    for (end = hostclip_ms() + OWN_MS; s_fd >= 0 && !read_origin() && hostclip_ms() < end; )
+    own = calloc(1, sizeof(*own));
+    if (!own || !(own->text = malloc(sizeof(*own->text) + size)))
     {
-        hostclip_wait(s_fd, 5);
-        SDL_PumpEvents();
+        free(own);
+        return false;
     }
-    end_reading();
-    snprintf(s_own_origin, sizeof(s_own_origin), "%s", s_origin);
+    own->text->users = 1;
+    own->text->size = size;
+    memcpy(own->text->data, text, size);
+    snprintf(own->mark, sizeof(own->mark), "%s%u", s_mark, ++count);
+    own->source = wl_data_device_manager_create_data_source(s_manager);
+    wl_data_source_add_listener(own->source, &source_events, own);
+    for (int i = 0; i < OWN_TYPES; i++)
+        wl_data_source_offer(own->source, own_types[i]);
+    wl_data_source_offer(own->source, own->mark);
+    wl_data_device_set_selection(s_device, own->source, s_serial);
+    own->sync = wl_display_sync(s_wrapper);
+    wl_callback_add_listener(own->sync, &sync_events, own);
+    before = s_own;
+    s_own = own;
+    if (before && !before->taken)
+        drop_own(before);       /* perhaps the compositor never tells of its end */
+    wl_display_flush(s_display);
     return true;
 }
 
+/* also takes the keys and buttons from the queue */
+static void wayland_serve(void)
+{
+    wayland_look(false);
+}
+
 const struct hostclip_system hostclip_wayland = {
-    wayland_look, wayland_drop, wayland_put, wayland_listens, wayland_fd, wayland_window, NULL, true};
+    wayland_look, wayland_drop, wayland_put, wayland_listens, wayland_fd, wayland_window, NULL, wayland_serve};
 
 #else
 
@@ -444,6 +688,6 @@ static int no_fd(void)
     return -1;
 }
 
-const struct hostclip_system hostclip_wayland = {no_look, no_drop, no_put, no_listens, no_fd, NULL, NULL, false};
+const struct hostclip_system hostclip_wayland = {no_look, no_drop, no_put, no_listens, no_fd, NULL, NULL, NULL};
 
 #endif

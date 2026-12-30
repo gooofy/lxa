@@ -6,6 +6,7 @@ Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 
 - **Building** needs GNU readline no longer, and SDL2_mixer is not linked any more. The debugger (`-b`, `-d`) reads its commands as the terminal hands them over, so the cursor keys and the list of earlier commands are gone.
 - **Clipboard on X11**: when a Linux program had copied just before an Amiga program did, or was slow, the next paste on Linux could be empty. The Amiga program's text stays now.
+- **Clipboard on Wayland**: when a Linux program had copied just before an Amiga program did, the next paste on Linux could give a few bytes of lxa's memory instead of the text. A Linux program that reads slowly gets all of a long text now, and lxa no longer waits for the compositor when an Amiga program copies.
 - **ARexx**: Regina's parts under the GNU General Public License are gone; what is left is under the Library one. [THIRD-PARTY.md](share/lxa/THIRD-PARTY.md) lists what the cross-compiler adds to the Amiga programs, with the terms.
 
 ## 0.16.0

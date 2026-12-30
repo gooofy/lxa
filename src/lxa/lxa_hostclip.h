@@ -58,13 +58,15 @@ struct hostclip_system
     int  (*fd)(void);       /* readable when look() may find something, or -1 */
     void (*window)(uint32_t id);
     bool (*tells_copies)(void);     /* NULL: no */
-    bool needs_events;      /* of SDL's, while waiting */
     void (*serve)(void);    /* NULL: SDL does it */
 };
 
 extern const struct hostclip_system hostclip_x11, hostclip_wayland;
 
 void hostclip_asked(void);                          /* there is a new clip */
+/* Text of the Amiga in ISO 8859-1: no character needs more than two bytes in
+ * UTF-8.  Returns the size, which is not more than that of the UTF-8. */
+size_t hostclip_latin1(char *to, const char *utf8, size_t size);
 bool hostclip_add(const void *data, size_t size);   /* false: that is too much */
 void hostclip_complete(void);
 void hostclip_none(void);

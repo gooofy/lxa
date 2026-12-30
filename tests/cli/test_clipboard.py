@@ -913,6 +913,80 @@ class WaylandTest(NiriBase):
         self.copy("newer")
         self.until((4, ftxt(b"newer")), self.get)
 
+    def held(self, *options):
+        """an lxa that gets nothing from the compositor while the file is there"""
+        if not shutil.which("cc"):
+            self.skipTest("needs cc")
+        library, hold = os.path.join(self.dir, "hold.so"), os.path.join(self.dir, "hold")
+        source = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hold_wayland.c")
+        subprocess.run(["cc", "-shared", "-fPIC", "-o", library, source], check=True)
+        self.start(*options, LD_PRELOAD=library, HOLD_WAYLAND=hold)
+        return hold
+
+    def older_host_clip(self, *options):
+        """A host program copies, and an Amiga program does before lxa hears of it."""
+        hold = self.held(*options)
+        self.assertRegex(self.ask("write", 0, ftxt(b"amiga")), r"\A\d+ 0\Z")
+        open(hold, "w").close()
+        self.copy("host")
+        self.lxa.stdin.write(b"update 0\n")
+        in_time = bool(select.select([self.lxa.stdout], [], [], 5)[0])
+        os.unlink(hold)
+        self.assertTrue(select.select([self.lxa.stdout], [], [], 20)[0])
+        clip = int(os.read(self.lxa.stdout.fileno(), 100).split()[0])
+        self.until(b"amiga", self.paste_bytes)
+        time.sleep(0.3)
+        self.assertEqual(self.paste_bytes(), b"amiga")
+        self.assertEqual(self.get(), (clip, ftxt(b"amiga")))
+        self.assertTrue(in_time, "lxa waits for the compositor")
+        self.copy("newer")
+        self.until((clip + 1, ftxt(b"newer")), self.get)
+
+    def test_an_older_host_clip(self):
+        self.older_host_clip()
+
+    def test_an_older_host_clip_rootless(self):
+        self.older_host_clip("--rootless")
+
+    def test_what_the_host_may_ask_for(self):
+        self.start()
+        self.put(ftxt(b"Gr\xfc\xdfe"))
+        env = {**self.env, **self.host}
+        listed = subprocess.run(["wl-paste", "-l"], env=env, capture_output=True, text=True, timeout=10).stdout.split("\n")
+        types = ["STRING", "TEXT", "UTF8_STRING", "text/plain", "text/plain;charset=utf-8"]
+        self.assertEqual(sorted(t for t in listed if t and not t.startswith("application/x-")), types)
+        for kind in types:
+            text = subprocess.run(["wl-paste", "-n", "-t", kind], env=env, capture_output=True, timeout=10).stdout
+            self.assertEqual(text, "Gr\u00fc\u00dfe".encode("latin-1" if kind == "STRING" else "utf-8"), kind)
+
+    def test_readers_that_stop_or_go(self):
+        self.start()
+        text = b"\xe4bcdefghijklmn\n" * 12000      # a pipe holds a third of it
+        sent = ftxt(text)
+        self.ask("write", 0, sent[:1900])
+        for at in range(1900, len(sent), 1900):
+            self.ask("more", 0, sent[at:at + 1900])
+        self.ask("update", 0)
+        readers = []
+        for _ in range(2):
+            r = subprocess.Popen(["wl-paste", "-n"], env={**self.env, **self.host}, stdout=subprocess.PIPE,
+                                 stderr=subprocess.DEVNULL, bufsize=0)
+            self.ends(r)
+            readers.append(r)
+            self.assertEqual(os.read(r.stdout.fileno(), 2), b"\xc3\xa4")   # it has begun, and its pipe is full soon
+        time.sleep(0.5)
+        gone, slow = readers
+        gone.kill()
+        gone.stdout.close()
+        self.assertEqual(self.paste_bytes(), text.decode("latin-1").encode())
+        self.put(ftxt(b"next"))                     # the slow one still gets the text it asked for
+        self.assertEqual(self.paste_bytes(), b"next")
+        rest = b""
+        while data := os.read(slow.stdout.fileno(), 1 << 20):
+            rest += data
+        self.assertEqual(b"\xc3\xa4" + rest, text.decode("latin-1").encode())
+        self.assertIsNone(self.lxa.poll())
+
     unfocused = 2
 
     def gtk_window(self):
@@ -932,6 +1006,10 @@ class XwaylandTest(WaylandTest):
     one: X11, and Xwayland passes the clipboard on."""
 
     driver = "x11"
+
+    # these are for lxa on Wayland itself; ClipboardTest has them for X11
+    test_an_older_host_clip = test_an_older_host_clip_rootless = None
+    test_what_the_host_may_ask_for = test_readers_that_stop_or_go = None
 
     # xwayland-satellite does one thing at a time: while it waits for the data of a
     # stopped program, X knows nothing of the next clip.  When the program goes on, its

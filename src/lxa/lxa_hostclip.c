@@ -2,7 +2,7 @@
  * lxa_hostclip.c - reads and sets the text in the host's clipboard
  * (Phase 261).
  *
- * SDL sets it, but on X11.  On X11 and Wayland lxa reads it by itself, because another
+ * On X11 and Wayland lxa sets and reads it by itself.  It reads it, because another
  * program has to send the text and may be busy or stopped:
  *
  *  - On X11 SDL waits a second for it, and then makes itself the owner of the
@@ -46,6 +46,19 @@ void hostclip_asked(void)
     hostclip_none();
     s_state = HOSTCLIP_ASKED;
     s_waited = false;
+}
+
+size_t hostclip_latin1(char *to, const char *utf8, size_t size)
+{
+    size_t n = 0;
+
+    for (size_t i = 0; i < size; i++)
+    {
+        uint8_t c = utf8[i];
+
+        to[n++] = c < 0x80 || i + 1 == size ? c : (uint8_t)(c << 6) | (utf8[++i] & 0x3f);
+    }
+    return n;
 }
 
 bool hostclip_add(const void *data, size_t size)
@@ -137,7 +150,7 @@ static int sdl_fd(void)
     return -1;
 }
 
-static const struct hostclip_system hostclip_sdl = {sdl_look, sdl_drop, sdl_put, sdl_listens, sdl_fd, NULL, NULL, false};
+static const struct hostclip_system hostclip_sdl = {sdl_look, sdl_drop, sdl_put, sdl_listens, sdl_fd, NULL, NULL, NULL};
 #endif
 
 static const struct hostclip_system *hostclip_system(void)
@@ -199,10 +212,6 @@ enum hostclip_state hostclip_look(char **text, int wait_ms)
     for (end = hostclip_ms() + wait_ms; s_state == HOSTCLIP_ASKED && !s_waited && hostclip_ms() < end; host->look(true))
     {
         hostclip_wait(host->fd(), 5);
-#ifdef SDL2_FOUND
-        if (host->needs_events)
-            SDL_PumpEvents();
-#endif
     }
     s_waited = true;
     state = s_state;
