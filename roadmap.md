@@ -532,8 +532,20 @@ With 0.16.1 done: the FPU and MMU code, GNU readline, the libraries by others, t
 - [x] The examples and test programs are not installed any more (Task S27); the build makes them for the tests only.
 - [ ] `libamiga.a` of the cross-compiler, a ready-made file of unknown terms, probably Commodore's `amiga.lib` converted (Task S16a): since Task S27 nothing in an installation contains any of it (read from the linker's maps), only 55 of the 56 programs of `samples/` and 306 of the tests' programs do. To be rid of it there, too: lxa's own for the functions that are more than a call of the system (`NewList()`, `DoMethod()`, `CreatePort()`, `HotKey()`, ...), and a build without `-lamiga`.
 - [ ] 13 sources in `samples/` have Commodore's copyright line, five of them the text that asks for unmodified copies with source; many are changed. They are in the repository and in the source archive. Replace them one by one by programs of lxa's own that test the same: `asl/filereq`, `asl/fontreq`, `graphics/availfonts`, `graphics/measuretext`, `intuition/clonescreen`, `custompointer`, `easyrequest`, `gadtoolsmenu`, `menulayout`, `mousetest`, `rawkey`, `simplegad`, `simplemenu`. Gate for each: its driver in `tests/drivers` checks as much as before. (Four that no test used went in Task S27.)
-- [ ] topaz 8 and 9, the gadget images and the smaller tables read off 3.1: lxa gets a look of its own (0.17.0, decided 2026-12-30); 3.1's look can be loaded from the user's own Amiga.
+- [ ] topaz 8 and 9, the gadget images, the mouse pointer and the smaller shapes read off 3.1: lxa gets a look of its own (Phase 294); 3.1's look can be loaded from the user's own Amiga. The first copper list (192 bytes of register values) stays.
 - [ ] Gate: no open point in `share/lxa/THIRD-PARTY.md`.
+
+---
+
+### Phase 294 — lxa's own look
+**Class**: Quality (0.17.0, decided 2026-12-30). Objective: lxa ships its own font, gadget images and pointers; the original look is saved on the user's own Amiga and loaded from there. Design `doc/specs/2026-12-30-own-look-design.md`, plan `doc/plans/2026-12-30-own-look.md`.
+- [ ] One look file, one area in the ROM.
+- [ ] SaveLook, the Amiga program that saves a look.
+- [ ] `--look`, `LXA_LOOK`, `[display] look`.
+- [ ] Tests in two groups: against 3.1 with the original look, and pictures of lxa's own.
+- [ ] Own look as the default, the original out of the repository.
+- [ ] Every program of the collection looked at with the own look.
+- [ ] Gate: the suite passes with and without the private captures; `share/lxa/THIRD-PARTY.md` names no font, image or pointer of 3.1.
 
 ---
 
