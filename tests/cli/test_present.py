@@ -317,31 +317,34 @@ class SlowServerTest(X11Test):
         self.lxa_ends()
 
     def shows_everything(self, deed, delay):
-        """Both windows get a picture in every frame.  How many there are is
-        counted on the way for 50 frames of the program, first without a delay,
-        then with it.  A busy machine may make lxa leave some out, so the best
-        second of 60 counts."""
+        """Both windows get a picture in every frame, first without a delay on
+        the way, then with it.  The program tells when it has drawn 50 times.
+        On a busy machine that may take longer than 50 frames, and lxa shows both
+        windows in each of them, whether they have changed or not: so what counts
+        is the share of the pictures for that time, not how many there are.  A
+        busy machine may also make lxa leave some out, so the best second of 60
+        counts."""
         self.way.delay = 0
         self.start("--rootless", deed=deed)
-        frames = 0
+        lines = 0
 
-        def sent():
-            nonlocal frames
-            before = self.way.pictures
-            frames += 50
-            self.lines_to(str(frames))
-            return self.way.pictures - before
-        sent()
-        everything = max(sent() for _ in range(3))
-        enough = max(90, 0.9 * everything)      # 50 frames of two windows
-        self.assertGreaterEqual(everything, 90, "pictures are missing without a delay already")
+        def share():
+            nonlocal lines
+            pictures, since = self.way.pictures, time.monotonic()
+            lines += 50
+            self.lines_to(str(lines))
+            frames = max(50, (time.monotonic() - since) * 50)
+            return (self.way.pictures - pictures) / (2 * frames)
+
+        def best():
+            share()                     # the one that has begun already
+            most, end = 0, time.monotonic() + 60
+            while most < 0.9 and time.monotonic() < end:
+                most = max(most, share())
+            return most
+        self.assertGreaterEqual(best(), 0.9, "pictures are missing without a delay already")
         self.way.delay = delay
-        sent()
-        end = time.monotonic() + 60
-        best = 0
-        while best < enough and time.monotonic() < end:
-            best = max(best, sent())
-        self.assertGreaterEqual(best, enough)
+        self.assertGreaterEqual(best(), 0.9)
         self.lxa_ends()
 
     def test_a_short_way_costs_no_picture(self):
