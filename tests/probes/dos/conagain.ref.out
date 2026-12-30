@@ -1,0 +1,49 @@
+-- CON:10/20/300/100/again/WAIT/CLOSE
+Write() = 1
+Close() -1: window
+Open("*"): window
+close gadget: window
+Write() = 1
+Read() 0: window
+Close() -1: no window
+-- CON:10/20/300/100/again/WAIT/CLOSE
+Write() = 1
+Close() -1: window
+Open("*"): window
+Ctrl-\: window
+Write() = 1
+Close() -1: no window
+-- CON:10/20/300/100/again/WAIT/CLOSE
+Write() = 1
+Close() -1: window
+Open("*"): window
+close gadget: window
+close gadget: window
+Ctrl-\: window
+Write() = 1
+Close() -1: no window
+-- CON:10/20/300/100/two/WAIT/CLOSE
+Write() = 1
+Open("*"): window
+close gadget: window
+Write() = 1
+Close() -1: window
+Write() = 1
+Close() -1: no window
+-- CON:10/20/300/100/auto/AUTO/CLOSE
+Write() = 1
+close gadget: no window
+Write() = 1
+Ctrl-\: no window
+Write() = 1
+Close() -1: no window
+-- CON:10/20/300/100/both/AUTO/WAIT/CLOSE
+Write() = 1
+close gadget: no window
+Write() = 1
+Close() -1: window
+Open("*"): window
+Ctrl-\: no window
+Write() = 1
+Close() -1: window
+Ctrl-\: no window

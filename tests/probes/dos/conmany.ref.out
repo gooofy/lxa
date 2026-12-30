@@ -1,0 +1,26 @@
+-- CON:10/20/300/100/T/AUTO/CLOSE
+left = 0
+a window stays = FALSE
+-- CON:10/20/300/100/T/AUTO/CLOSE/WAIT
+left = 0
+a window stays = FALSE
+-- CON:10/20/300/100/T/AUTO/CLOSE/WAIT
+left = 0
+a window stays = FALSE
+-- CON:10/20/300/100/T/CLOSE/WAIT
+left = 0
+a window stays = FALSE
+-- CON:10/20/300/100/T/AUTO/CLOSE
+left = 0
+a window stays = FALSE
+-- CON:10/20/300/100/T/AUTO/CLOSE/WAIT
+left = 0
+a window stays = FALSE
+-- CON:10/20/300/100/T/AUTO/CLOSE/WAIT
+left = 0
+a window stays = FALSE
+-- CON:10/20/300/100/T/CLOSE/WAIT
+left = 0
+a window stays = FALSE
+memory lost = FALSE
+a Write() failed = FALSE

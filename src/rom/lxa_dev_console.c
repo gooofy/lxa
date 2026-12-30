@@ -770,6 +770,10 @@ static void input_buf_end(struct LxaConUnit *unit)
 {
     unit->input_released = unit->input_head;
     unit->input_ended = unit->input_had_end = TRUE;
+    /* told once for each end, not as long as nobody has read it: the watcher
+     * comes through here itself, and would never sleep (probe dos/conagain) */
+    if (unit->watcher)
+        Signal(unit->watcher, SIGBREAKF_CTRL_F);
 }
 
 static void input_buf_clear(struct LxaConUnit *unit)
@@ -2058,8 +2062,6 @@ static void console_process_input(struct LxaConUnit *unit)
     
     /* Try to complete any pending async read now that we have new input */
     console_complete_reads(unit);
-    if (unit->watcher && unit->input_ended)
-        Signal(unit->watcher, SIGBREAKF_CTRL_F);
 
     /* Redraw cursor and refresh display */
     if (redraw_cursor || (unit->cursor_visible && !unit->cursor_drawn)) {
@@ -3900,7 +3902,7 @@ BOOL _console_InputWaiting(struct IOStdReq *iostd)
 /*
  * For a CON: window that is to be closed when its input ends (AUTO, WAIT): what
  * is typed is taken at once, without a read, and `task' gets SIGBREAKF_CTRL_F
- * when the user ends the input.
+ * each time that the user ends the input, and now: he may have done so before.
  */
 VOID _console_Watch(struct IOStdReq *iostd, struct Task *task)
 {
@@ -3909,6 +3911,8 @@ VOID _console_Watch(struct IOStdReq *iostd, struct Task *task)
     ObtainSemaphore(&unit->lock);
     unit->watcher = task;
     ReleaseSemaphore(&unit->lock);
+    if (task)
+        Signal(task, SIGBREAKF_CTRL_F);
 }
 
 /* has the user ended the input?  ever: also when a read got that end already */

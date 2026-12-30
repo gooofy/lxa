@@ -1754,7 +1754,7 @@ static struct Screen *con_screen(struct IntuitionBase *IntuitionBase, const stru
     return scr ? scr : LockPubScreen(NULL);
 }
 
-/* WINDOW: only an address where there is a window counts (probe dos/conwindow2) */
+/* WINDOW: only an address where there is a window counts (probe dos/conownwin) */
 static BOOL con_is_window(struct IntuitionBase *IntuitionBase, const struct Window *window)
 {
     ULONG lock = LockIBase(0);
@@ -1906,6 +1906,8 @@ static void con_unlink(struct ConHandle *ch)
  * one, "CON", for each console): an AUTO window while no program is in a call, and
  * one with WAIT after the last Close().  It is there as long as there is such a
  * window, and frees the console if that has gone meanwhile.
+ * It hears of each end of the input once.  If a call is under way then, that call
+ * closes the window in con_leave(); if handles are open, the last Close() does.
  */
 static void con_watcher(void)
 {
