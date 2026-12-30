@@ -1,0 +1,79 @@
+# "Execute Command..." and its output windows, CON:.../AUTO/CLOSE/WAIT: they are
+# there until the user closes them, with the gadget or Ctrl-\, also two at once,
+# and one command asks for an answer in its window (Task S23).
+name: workflow-dopus5-commands
+coverage: workflow
+app:
+  manifest: DirectoryOpus5
+  writable: true
+  seed:
+    "Work/From/Letter": tests/scenarios/workflows/data/dopus5/letter.txt
+    "Work/From/Shopping": tests/scenarios/workflows/data/dopus5/shopping.txt
+steps:
+  - launch
+  - wait_window: {title: "Ram Disk", timeout: 60000}
+  - wait_pixel: {xy: [207, 238], pen: 1, timeout: 60000}   # its path is drawn
+  - frames: 800
+  - menu: "Listers/Close All"
+  - wait_pixel: {xy: [207, 238], pen: 0, timeout: 60000}   # the lister is gone,
+  - wait_pixel: {xy: [564, 246], pen: 1, timeout: 60000}   # the bank is drawn
+  - click: {xy: [100, 150]}                 # the desktop
+  - frames: 25
+  - menu: "Opus/Execute Command..."
+  - wait_window: {title: "Directory Opus Request", timeout: 60000}
+  - frames: 100
+  - snapshot: {name: ask, window: "Directory Opus Request", ignore_tick: "the button bank waits for ticks"}
+  - type: "list DOpus5:Work/From NODATES\n"
+  - wait_window: {title: "Directory Opus Output", timeout: 60000}
+  - frames: 300
+  - snapshot: {name: list, window: "Directory Opus Output", ignore_tick: "the button bank waits for ticks"}
+  - click: {xy: [30, 15]}                   # its close gadget
+  - frames: 100
+  - click: {xy: [100, 150]}
+  - frames: 25
+  - menu: "Opus/Execute Command..."
+  - wait_window: {title: "Directory Opus Request", timeout: 60000}
+  - frames: 100
+  - key: {rawkey: 0x32, qualifier: 0x80}    # Amiga-X empties the field: the last command
+  - frames: 10
+  - type: "dir DOpus5:Work/From\n"
+  - wait_window: {title: "Directory Opus Output", timeout: 60000}
+  - frames: 300
+  - snapshot: {name: dir, window: "Directory Opus Output", ignore_tick: "the button bank waits for ticks"}
+  - key: {rawkey: 0x0d, qualifier: 8}       # Ctrl-\
+  - frames: 100
+  - click: {xy: [100, 150]}
+  - frames: 25
+  - menu: "Opus/Execute Command..."
+  - wait_window: {title: "Directory Opus Request", timeout: 60000}
+  - frames: 100
+  - key: {rawkey: 0x32, qualifier: 0x80}    # Amiga-X empties the field: the last command
+  - frames: 10
+  - type: "nosuchcommand\n"
+  - wait_window: {title: "Directory Opus Output", timeout: 60000}
+  - frames: 300
+  - snapshot: {name: unknown, window: "Directory Opus Output", ignore_tick: "the button bank waits for ticks"}
+  - key: {rawkey: 0x0d, qualifier: 8}
+  - frames: 100
+  - click: {xy: [100, 150]}
+  - frames: 25
+  - menu: "Opus/Execute Command..."
+  - wait_window: {title: "Directory Opus Request", timeout: 60000}
+  - frames: 100
+  - key: {rawkey: 0x32, qualifier: 0x80}    # Amiga-X empties the field: the last command
+  - frames: 10
+  - type: "ask \"Go on?\"\n"
+  - wait_window: {title: "Directory Opus Output", timeout: 60000}
+  - frames: 300
+  - snapshot: {name: question, window: "Directory Opus Output", ignore_tick: "the button bank waits for ticks"}
+  - type: "y\n"
+  - frames: 200
+  - snapshot: {name: answered, window: "Directory Opus Output", ignore_tick: "the button bank waits for ticks"}
+  - key: {rawkey: 0x0d, qualifier: 8}
+  - frames: 100
+  - snapshot:
+      name: closed
+      hide:
+        - {xy: [112, 0], size: [528, 10], why: "free memory in the screen title"}
+        - {xy: [0, 11], size: [560, 37], why: "lxa's default disk icon is a picture of its own size"}
+      ignore_tick: "the button bank waits for ticks"

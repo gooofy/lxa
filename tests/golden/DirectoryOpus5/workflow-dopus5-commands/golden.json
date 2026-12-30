@@ -1,0 +1,68 @@
+{
+ "app": "DirectoryOpus5",
+ "disabled": null,
+ "lxa_version": "0.15.0",
+ "promoted": "2026-12-30",
+ "ref_sha256": "fb52ff6abd83fd9a7d8720a893c0b9a28cfe615dbfc871c399c31b2130db8e2d",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": true,
+ "scenario": "workflow-dopus5-commands",
+ "snapshots": {
+  "answered": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "ask": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "closed": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "dir": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "list": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "question": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "unknown": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  }
+ }
+}

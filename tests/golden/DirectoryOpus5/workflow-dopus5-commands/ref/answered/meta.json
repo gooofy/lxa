@@ -1,0 +1,22 @@
+{
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "ignore_tick": "the button bank waits for ticks",
+ "profile": "aga",
+ "refsys_checksum": "141dd684bb1bc130-43ade596b290",
+ "scenario": "workflow-dopus5-commands",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 2,
+  "height": 180,
+  "width": 600
+ },
+ "snapshot": "answered",
+ "window": 0
+}
