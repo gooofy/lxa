@@ -323,7 +323,7 @@ class PrivatePage(Base):
         self.assertEqual(sorted(os.listdir(tree)), [".git", "sub"])
         self.assertEqual(os.listdir(os.path.join(tree, "sub")), [])
 
-    @unittest.skipUnless(appgallery.in_work_tree(ROOT), "an unpacked archive, no repository")
+    @unittest.skipUnless(os.path.lexists(os.path.join(ROOT, ".git")), "an unpacked archive, no repository")
     def test_the_command_refuses_this_repository(self):
         for out in ("build/apps", "doc"):
             with contextlib.redirect_stderr(io.StringIO()) as err:

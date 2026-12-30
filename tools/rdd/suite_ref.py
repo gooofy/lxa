@@ -641,7 +641,8 @@ def main(argv=None):
     progs = programs(a.build)
     if a.filter:
         progs = [p for p in progs if re.search(a.filter, p["name"])]
-    progs = [p for p in progs if not p.get("app_libs")] + _runnable([p for p in progs if p.get("app_libs")])
+    needy = [p for p in progs if p.get("app_libs") or p.get("app")]     # fonts: the reference's own are made first
+    progs = [p for p in progs if p not in needy] + _runnable(needy)
     os.makedirs(a.out, exist_ok=True)
     t0 = time.time()
     ref = run_ref(progs, a.jobs, a.timeout, not a.no_cache)

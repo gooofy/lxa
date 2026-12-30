@@ -3,6 +3,7 @@ lxa on a private X server, tests/cli/cliptool.c as the Amiga program, xclip as
 the program on the host.  Never on the user's display: what is there is the
 user's own."""
 
+import ctypes
 import os
 import re
 import select
@@ -106,23 +107,38 @@ class Base(unittest.TestCase):
         return subprocess.Popen(["xclip", "-display", self.display, "-selection", "clipboard", *args], env=self.env,
                                 **kw)
 
+    def owner(self):
+        """the window of the program that has the clipboard, 0 without one.  Only the X
+        server is asked, never the program, which may be a stopped one."""
+        x11 = ctypes.CDLL("libX11.so.6")
+        for name, result, args in (("XOpenDisplay", ctypes.c_void_p, [ctypes.c_char_p]),
+                                   ("XInternAtom", ctypes.c_ulong, [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]),
+                                   ("XGetSelectionOwner", ctypes.c_ulong, [ctypes.c_void_p, ctypes.c_ulong]),
+                                   ("XCloseDisplay", ctypes.c_int, [ctypes.c_void_p])):
+            getattr(x11, name).restype = result
+            getattr(x11, name).argtypes = args
+        display = x11.XOpenDisplay(self.display.encode())
+        self.assertTrue(display, self.display)
+        try:
+            return x11.XGetSelectionOwner(display, x11.XInternAtom(display, b"CLIPBOARD", 0))
+        finally:
+            x11.XCloseDisplay(display)
+
     def copy(self, text, *options):
-        """on the host.  When this returns, the X server has told lxa, which sees it
-        when a program asks for the clip; a hook is called when lxa gets to it"""
+        """on the host.  When this returns, the new program has the clipboard, and the X
+        server has told lxa, which sees it when a program asks for the clip; a hook is
+        called when lxa gets to it"""
+        before = self.owner()
         p = self.xclip("-quiet", "-i", *options, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.ends(p)
         p.stdin.write(text.encode() if isinstance(text, str) else text)
         p.stdin.close()
-        end = time.monotonic() + 20
-        while True:
-            asks = self.xclip("-o", "-target", "TARGETS", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            try:
-                if asks.wait(1) == 0:
-                    return p
-            except subprocess.TimeoutExpired:   # it asks the owner before this one, which a test has stopped
-                asks.kill()
-                asks.wait()
+        end = time.monotonic() + 30
+        while self.owner() in (0, before):
+            self.assertIsNone(p.poll(), "xclip has ended")
             self.assertLess(time.monotonic(), end)
+            time.sleep(0.005)
+        return p
 
     def paste(self):
         p = self.xclip("-o", stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
