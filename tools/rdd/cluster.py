@@ -137,7 +137,7 @@ def cluster_run(run_dir, finding_files=(), roadmap=os.path.join(ROOT, "roadmap.m
     for r in rows:
         with open(os.path.join(run_dir, r["compare"])) as f:
             results.append((r["scenario"], json.load(f)))
-    # these number their pens differently in each run (counted_palette())
+    # the pens of these depend on time (counted_palette())
     racing = {scn for scn, res in results if res.get("by_colour")}
     for scn, res in results:
         for sig, suspect, ev, key in signatures(scn, res, scn in racing):

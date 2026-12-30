@@ -158,8 +158,8 @@ The colours of the pens are compared in all other snapshots: `palette` in
 have different lengths, `lxa` and `ref` then are these). All pens of the screen
 count, not only those in the picture, which is one moment and often one window: a
 wrong pen is used elsewhere or later. Only in a scenario with a `by_colour`
-snapshot pens that no pixel has are left out, because they hold what the program
-put there in that run. A golden records accepted differences as
+snapshot pens that no pixel has are left out, because what they hold depends on how
+fast the CPU is (`counted_palette()` in `compare.py` has the measurement). A golden records accepted differences as
 `known_palette_diffs: [{"pen","lxa","ref","phase"}]`: one that is not listed with
 the same pen and `lxa` colour fails, a listed one that is gone prints `tighten`.
 

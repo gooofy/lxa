@@ -91,7 +91,7 @@ def _colour_name(d):
 
 
 def racing_pens(scn):
-    """Does the program number its pens differently in each run?"""
+    """Do the program's pens depend on time? (compare.counted_palette())"""
     return any(kind == "snapshot" and args.get("by_colour") for kind, args in scn.steps)
 
 

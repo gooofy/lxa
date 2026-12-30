@@ -261,10 +261,13 @@ def counted_palette(res, racing_pens=False):
 
     Those of all the screen's pens do, also of pens that no pixel has: the
     picture is one moment and often one window of the screen, and a program
-    uses the pen elsewhere or later.  The exception is a program that numbers
-    its pens differently in each run on the reference (`racing_pens`: its
-    scenario has a snapshot compared `by_colour`): what a pen holds that nobody
-    sees says nothing there.  Hidden areas have pen 0 in both pictures."""
+    uses the pen elsewhere or later.  The exception is a program whose pens
+    depend on how fast the CPU is (`racing_pens`: its scenario has a snapshot
+    compared `by_colour`): what a pen holds that nobody sees says nothing there.
+    ProTracker 4.1 gives a pen to each colour that its process for the card gets
+    to see, also to those of a pointer that is green for a moment: never on the
+    reference (10 runs), always on lxa at 25 MHz, not at 200 MHz.
+    Hidden areas have pen 0 in both pictures."""
     return [p for p in res.get("palette", []) if not racing_pens or p.get("shown", True)]
 
 
