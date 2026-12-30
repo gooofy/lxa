@@ -1,6 +1,7 @@
-"""Generate src/rom/lxa_sysi_data.h from the sysiclass gallery reference (Phase 223).
+"""Generate lxa_sysi_data.h from the sysiclass gallery reference (Phase 223): the
+tables that tools/look_from_tables.py turns into a look file.
 
-    python3 -m rdd.sysitable <normal-bundle> <bg-bundle> [--scaled <ref.out>] [-o src/rom/lxa_sysi_data.h]
+    python3 -m rdd.sysitable <normal-bundle> <bg-bundle> [--scaled <ref.out>] [-o lxa_sysi_data.h]
 
 <normal-bundle>/<bg-bundle> are the reference snapshot bundles of
 tests/scenarios/gallery-sysimages.yaml and gallery-sysimages-bg.yaml (the

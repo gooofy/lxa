@@ -13,10 +13,8 @@
 
 /* SYSIA_Size flags of Intuition's own gadgets: the old-look images, and the
  * ones of a screen of two colours, which has no other look */
-#ifndef LXA_SYSI_OLDLOOK
 #define LXA_SYSI_OLDLOOK 0x10
 #define LXA_SYSI_TWOCOL 0x20
-#endif
 #define LXA_SYSI_LOOK (LXA_SYSI_OLDLOOK | LXA_SYSI_TWOCOL)
 
 const UWORD *lxa_default_pens(void);
@@ -30,6 +28,8 @@ BOOL lxa_sysi_draw(struct RastPort *rp, UWORD which, UWORD size, WORD x, WORD y,
 BOOL lxa_sysi_menu_size(UWORD which, const struct TextFont *tf, UWORD *width, UWORD *height);
 BOOL lxa_sysi_menu_draw(struct RastPort *rp, UWORD which, UWORD width, UWORD height,
                         WORD x, WORD y, const UWORD *pens);
+
+void lxa_shape_draw(struct RastPort *rp, UWORD which, WORD x, WORD y, WORD h);
 
 void lxa_draw_frame(struct RastPort *rp, ULONG type, BOOL recessed, WORD x, WORD y,
                     WORD w, WORD h, ULONG state, BOOL edges_only, const UWORD *pens);

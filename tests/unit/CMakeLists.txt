@@ -243,10 +243,47 @@ target_link_libraries(test_fpu unity m)
 
 add_test(NAME unit_fpu COMMAND test_fpu)
 
+# === Look Files ===
+# With the address and undefined behavior sanitizers: look.c reads files of the
+# user's.  gcc's libraries for them are a package of their own; clang has its.
+set(look_sources ${CMAKE_CURRENT_SOURCE_DIR}/test_look.c ${LXA_SRC_DIR}/look.c ${UNITY_SRCS})
+set(look_sanitize -fsanitize=address,undefined -fno-sanitize-recover=all)
+include(CheckCSourceCompiles)
+set(CMAKE_REQUIRED_FLAGS "-fsanitize=address,undefined")
+check_c_source_compiles("int main(void) { return 0; }" HAVE_SANITIZERS)
+unset(CMAKE_REQUIRED_FLAGS)
+find_program(SANITIZING_CLANG clang)
+if(NOT HAVE_SANITIZERS AND SANITIZING_CLANG)
+    add_custom_command(
+        OUTPUT test_look
+        COMMAND ${SANITIZING_CLANG} -g -O1 ${look_sanitize} -I${UNITY_DIR} -I${LXA_SRC_DIR} ${look_sources} -o test_look
+        DEPENDS ${look_sources} ${LXA_SRC_DIR}/look.h ${ROM_SRC_DIR}/lxa_look.h
+    )
+    add_custom_target(test_look_sanitized ALL DEPENDS test_look)
+    set(look_test ${CMAKE_CURRENT_BINARY_DIR}/test_look)
+    set(look_target test_look_sanitized)
+else()
+    add_executable(test_look ${look_sources})
+    target_include_directories(test_look PRIVATE ${UNITY_DIR} ${LXA_SRC_DIR})
+    if(HAVE_SANITIZERS)
+        target_compile_options(test_look PRIVATE ${look_sanitize})
+        target_link_options(test_look PRIVATE ${look_sanitize})
+    else()
+        message(STATUS "no address sanitizer: unit_look runs without it")
+    endif()
+    set(look_test test_look)
+    set(look_target test_look)
+endif()
+set(look_rom)
+if(M68K_GCC)
+    set(look_rom ${CMAKE_BINARY_DIR}/target/rom/lxa.rom)
+endif()
+add_test(NAME unit_look COMMAND ${look_test} ${PROJECT_ROOT}/src/look/default.look ${look_rom})
+
 # === Custom target to run all unit tests ===
 add_custom_target(test-unit
     COMMAND ${CMAKE_CTEST_COMMAND} --output-on-failure
-    DEPENDS test_vfs test_config test_workbench_mode test_memory test_rootless_layout test_screen_view test_picture_budget test_util test_paula test_ftxt test_fpu
+    DEPENDS test_vfs test_config test_workbench_mode test_memory test_rootless_layout test_screen_view test_picture_budget test_util test_paula test_ftxt test_fpu ${look_target}
     COMMENT "Running unit tests..."
 )
 

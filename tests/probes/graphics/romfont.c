@@ -5,8 +5,8 @@
  * Prints every TextFont field a program can rely on, the CharLoc /
  * CharSpace / CharKern tables, a hash of the glyph strike, and every
  * glyph as Text() draws it (one line per character, rows as hex).  The
- * output captured on AmigaOS 3.1 is the source of lxa's ROM font tables
- * (tools/gen_romfont.py, doc/rom-fonts.md); lxa must reproduce it exactly.  The last
+ * output captured on AmigaOS 3.1 is the source of lxa's ROM fonts
+ * (doc/rom-fonts.md); lxa must reproduce it exactly.  The last
  * sections render topaz in every algorithmic style.
  */
 #include <graphics/text.h>

@@ -539,7 +539,7 @@ With 0.16.1 done: the FPU and MMU code, GNU readline, the libraries by others, t
 
 ### Phase 294 — lxa's own look
 **Class**: Quality (0.17.0, decided 2026-12-30). Objective: lxa ships its own font, gadget images and pointers; the original look is saved on the user's own Amiga and loaded from there. Design `doc/specs/2026-12-30-own-look-design.md`, plan `doc/plans/2026-12-30-own-look.md`.
-- [ ] One look file, one area in the ROM.
+- [x] One look file, one area in the ROM: `src/look/default.look` (still 3.1's look), `src/lxa/look.c`, `src/rom/lxa_look.h`.
 - [ ] SaveLook, the Amiga program that saves a look.
 - [ ] `--look`, `LXA_LOOK`, `[display] look`.
 - [ ] Tests in two groups: against 3.1 with the original look, and pictures of lxa's own.

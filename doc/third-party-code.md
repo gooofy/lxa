@@ -34,6 +34,6 @@ colorwheel, gradientslider and tapedeck gadget classes
 of icon.library's built-in default icons (`GetDefDiskObject()`) were byte copies
 of the AmigaOS 3.1 icons until v0.11.90; they are now drawn by
 `tools/gen_icon_defaults.py` (MIT). Only their sizes and depth follow 3.1.
-The glyphs of topaz 8 and 9 (`src/rom/romfont_data.h`, `doc/rom-fonts.md`) and
-the images of the window and screen gadgets (`src/rom/lxa_sysi_data.h`) are
-3.1's, read off the reference machine. Their terms are an open point.
+The glyphs of topaz 8 and 9 (`doc/rom-fonts.md`) and the images of the window
+and screen gadgets, all in `src/look/default.look`, are 3.1's, read off the
+reference machine. Their terms are an open point.

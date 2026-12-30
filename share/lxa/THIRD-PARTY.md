@@ -278,12 +278,12 @@ modified. lxa's own programs are to replace them one by one.
 lxa's source has these tables, which were read off a running AmigaOS 3.1 and are
 part of `lxa.rom`:
 
-- **The fonts topaz 8 and topaz 9** (`src/rom/romfont_data.h`): made from what
+- **The fonts topaz 8 and topaz 9** (`src/look/default.look`): made from what
   `Text()` draws there; the glyphs are byte-identical to 3.1's
   (`doc/rom-fonts.md`).
 - **The images of the window and screen gadgets, the menu checkmark and the
-  Amiga key** (`src/rom/lxa_sysi_data.h`): made from pictures of 3.1's.
-- **A check glyph** of 22x11 pixels (`src/rom/lxa_gadtools.c`): 3.1's.
+  Amiga key** (`src/look/default.look`): made from pictures of 3.1's.
+- **A check glyph** of 22x11 pixels (`src/look/default.look`): 3.1's.
 - **The first copper list, `GfxBase->copinit`** (192 bytes, in
   `src/rom/exec.c`): 3.1's values.
 

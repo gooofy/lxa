@@ -34,6 +34,7 @@
 
 #include "util.h"
 #include "lxa_images.h"
+#include "lxa_look.h"
 #include <intuition/imageclass.h>
 #include <intuition/sghooks.h>
 #include <intuition/classusr.h>
@@ -2562,19 +2563,6 @@ static void gt_draw_level(struct RastPort *rp, struct GTGadgetData *data, WORD L
     gt_draw_text(rp, L + x, T + lt->TopEdge, lt->IText, len, pens[TEXTPEN], -1);
 }
 
-static void gt_draw_cycle_glyph(struct RastPort *rp, WORD x, WORD y, WORD gh)
-{
-    /* 3.1 cycle glyph (9 wide, gh high, gh >= 9) */
-    RectFill(rp, x + 1, y, x + 7, y);                   /* top */
-    RectFill(rp, x + 1, y + gh - 1, x + 7, y + gh - 1); /* bottom */
-    RectFill(rp, x, y + 1, x + 1, y + gh - 2);          /* left, double */
-    RectFill(rp, x + 7, y + 1, x + 8, y + 2);           /* right, upper */
-    RectFill(rp, x + 5, y + 3, x + 10, y + 3);          /* arrow */
-    RectFill(rp, x + 6, y + 4, x + 9, y + 4);
-    RectFill(rp, x + 7, y + 5, x + 8, y + 5);
-    RectFill(rp, x + 7, y + gh - 2, x + 8, y + gh - 2); /* right, lower */
-}
-
 static void gt_draw_label_chain(struct RastPort *rp, struct Gadget *gad, WORD gl, WORD gt,
                                 struct GTGadgetData *data, const UWORD *pens)
 {
@@ -2714,20 +2702,10 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
                 lxa_draw_frame(rp, FRAME_BUTTON, FALSE, mgl, mgt, w, h, IDS_NORMAL, FALSE, pens);
                 if (data->value && w == 26 && h == 13)
                 {
-                    /* 26x13 (GTCB_Scaled with a topaz 8 row, asl.library's
-                     * AutoScroll box): 3.1's scaled check glyph, columns
-                     * 2..23 of rows 1..11 (scenario gallery-asl-screenmode) */
-                    static const ULONG glyph[11] = {
-                        0x000000, 0x000070, 0x0000c0, 0x0001c0, 0x000380, 0x01c300,
-                        0x00e600, 0x007e00, 0x007c00, 0x003800, 0x000000
-                    };
-                    WORD r, c;
-
+                    /* GTCB_Scaled with a topaz 8 row, asl.library's AutoScroll
+                     * box (scenario gallery-asl-screenmode) */
                     SetAPen(rp, pens[TEXTPEN]);
-                    for (r = 0; r < 11; r++)
-                        for (c = 2; c < 24; c++)
-                            if (glyph[r] & (1UL << (23 - c)))
-                                WritePixel(rp, mgl + c, mgt + 1 + r);
+                    lxa_shape_draw(rp, LOOK_CHECK26X13, mgl, mgt, h);
                 }
                 else if (data->value)
                 {
@@ -2782,7 +2760,7 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
             lxa_draw_frame(rp, FRAME_BUTTON, FALSE, L, T, W, H,
                            sel ? IDS_SELECTED : IDS_NORMAL, FALSE, pens);
             SetAPen(rp, sel ? pens[FILLTEXTPEN] : pens[TEXTPEN]);
-            gt_draw_cycle_glyph(rp, L + 6, T + (H - gh) / 2, gh);
+            lxa_shape_draw(rp, LOOK_CYCLE, L + 6, T + (H - gh) / 2, gh);
             SetAPen(rp, pens[SHADOWPEN]);
             RectFill(rp, L + 20, T + 2, L + 20, T + H - 3);
             SetAPen(rp, pens[SHINEPEN]);

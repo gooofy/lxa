@@ -37,7 +37,7 @@
 
 #include "lxa_layers.h"
 #include "util.h"
-#include "romfont_data.h"
+#include "lxa_look.h"
 
 /* Forward declaration for input processing (defined in lxa_intuition.c) */
 extern VOID _intuition_ProcessInputEvents(struct Screen *screen);
@@ -2521,35 +2521,31 @@ static GFX_ENTRY VOID _graphics_ClearScreen ( register struct GfxBase * GfxBase 
 }
 
 /*
- * The ROM fonts topaz 8 and topaz 9 (Phase 225).  Fields, CharLoc tables
- * and glyph strikes are generated from what AmigaOS 3.1 reports and draws
- * (src/rom/romfont_data.h, tools/gen_romfont.py).  Both live in
+ * The ROM fonts topaz 8 and topaz 9 (Phase 225), whose fields, CharLoc tables
+ * and glyph strikes are in g_look (lxa_look.h).  Both live in
  * GfxBase->TextFonts in that order; topaz 8 is the default font.
  */
 static char g_topaz_name[] = "topaz.font";
 
 static BOOL g_topaz8_initialized;     /* Starts as FALSE (BSS is zeroed) */
 
-static void init_rom_font(struct TextFont *tf, BYTE pri, UWORD ysize, UWORD xsize,
-                          UWORD baseline, UBYTE style, UBYTE flags, UWORD boldsmear,
-                          UBYTE lo, UBYTE hi, const UBYTE *data, UWORD modulo,
-                          const ULONG *charloc)
+static void init_rom_font(struct TextFont *tf, const struct LookFont *lf)
 {
     lxa_memset(tf, 0, sizeof(*tf));
     tf->tf_Message.mn_Node.ln_Type = NT_FONT;
-    tf->tf_Message.mn_Node.ln_Pri = pri;
+    tf->tf_Message.mn_Node.ln_Pri = lf->pri;
     tf->tf_Message.mn_Node.ln_Name = g_topaz_name;
-    tf->tf_YSize = ysize;
-    tf->tf_Style = style;
-    tf->tf_Flags = flags;
-    tf->tf_XSize = xsize;
-    tf->tf_Baseline = baseline;
-    tf->tf_BoldSmear = boldsmear;
-    tf->tf_LoChar = lo;
-    tf->tf_HiChar = hi;
-    tf->tf_CharData = (APTR)data;
-    tf->tf_Modulo = modulo;
-    tf->tf_CharLoc = (APTR)charloc;
+    tf->tf_YSize = lf->ysize;
+    tf->tf_Style = lf->style;
+    tf->tf_Flags = lf->flags;
+    tf->tf_XSize = lf->xsize;
+    tf->tf_Baseline = lf->baseline;
+    tf->tf_BoldSmear = lf->boldsmear;
+    tf->tf_LoChar = LOOK_LOCHAR;
+    tf->tf_HiChar = LOOK_HICHAR;
+    tf->tf_CharData = (APTR)LOOK_AT(UBYTE, lf->data);
+    tf->tf_Modulo = lf->modulo;
+    tf->tf_CharLoc = (APTR)LOOK_AT(UBYTE, lf->loc);
 }
 
 static void init_topaz8_font(void)
@@ -2557,12 +2553,8 @@ static void init_topaz8_font(void)
     if (g_topaz8_initialized)
         return;
 
-    init_rom_font(&g_topaz8_font, TOPAZ8_PRI, TOPAZ8_YSIZE, TOPAZ8_XSIZE, TOPAZ8_BASELINE,
-                  TOPAZ8_STYLE, TOPAZ8_FLAGS, TOPAZ8_BOLDSMEAR, TOPAZ8_LO, TOPAZ8_HI,
-                  g_topaz8_chardata, TOPAZ8_MODULO, g_topaz8_charloc);
-    init_rom_font(&g_topaz9_font, TOPAZ9_PRI, TOPAZ9_YSIZE, TOPAZ9_XSIZE, TOPAZ9_BASELINE,
-                  TOPAZ9_STYLE, TOPAZ9_FLAGS, TOPAZ9_BOLDSMEAR, TOPAZ9_LO, TOPAZ9_HI,
-                  g_topaz9_chardata, TOPAZ9_MODULO, g_topaz9_charloc);
+    init_rom_font(&g_topaz8_font, &LOOK->font[LOOK_TOPAZ8]);
+    init_rom_font(&g_topaz9_font, &LOOK->font[LOOK_TOPAZ9]);
 
     g_topaz8_initialized = TRUE;
 }

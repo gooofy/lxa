@@ -81,6 +81,8 @@ set(ROM_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/lxa_layers.h
     ${CMAKE_CURRENT_SOURCE_DIR}/lxa_localebase.h
     ${CMAKE_CURRENT_SOURCE_DIR}/lxa_locks.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/lxa_images.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/lxa_look.h
     ${CMAKE_CURRENT_SOURCE_DIR}/../include/emucalls.h
 )
 
@@ -126,6 +128,32 @@ foreach(src ${ROM_C_SOURCES})
     )
     list(APPEND ROM_OBJECTS ${obj})
 endforeach()
+
+# The artwork: src/look/default.look, packed into the area g_look (lxa_look.h)
+set(LOOK_FILE ${CMAKE_SOURCE_DIR}/src/look/default.look)
+file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/lxa_look.h LXA_LOOK_SIZE REGEX "^#define LXA_LOOK_SIZE [0-9]+$")
+string(REGEX MATCH "[0-9]+$" LXA_LOOK_SIZE "${LXA_LOOK_SIZE}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/lxa_look.h)
+add_executable(mklook ${CMAKE_SOURCE_DIR}/src/look/mklook.c ${CMAKE_SOURCE_DIR}/src/lxa/look.c)
+target_include_directories(mklook PRIVATE ${CMAKE_SOURCE_DIR}/src/lxa)
+target_compile_options(mklook PRIVATE -Wall -Werror)
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/look.s
+"    .text
+    .balign 4
+    .globl  _g_look
+_g_look:
+    .incbin \"look.bin\"
+    .balign 4
+")
+add_custom_command(
+    OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/look.o
+    COMMAND mklook ${LOOK_FILE} ${CMAKE_CURRENT_BINARY_DIR}/look.bin ${LXA_LOOK_SIZE}
+    COMMAND ${M68K_AS} ${ROM_ASFLAGS} -I${CMAKE_CURRENT_BINARY_DIR} -o ${CMAKE_CURRENT_BINARY_DIR}/look.o
+            ${CMAKE_CURRENT_BINARY_DIR}/look.s
+    DEPENDS mklook ${LOOK_FILE} ${CMAKE_CURRENT_SOURCE_DIR}/lxa_look.h
+    COMMENT "Packing default.look"
+)
+list(APPEND ROM_OBJECTS ${CMAKE_CURRENT_BINARY_DIR}/look.o)
 
 # Link the ROM hunk
 set(ROM_HUNK "${CMAKE_CURRENT_BINARY_DIR}/lxa.rom.hunk")

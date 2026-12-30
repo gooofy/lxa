@@ -43,6 +43,7 @@
 #include "util.h"
 #include "lxa_layers.h"
 #include "lxa_images.h"
+#include "lxa_look.h"
 #include "lxa_iprefs.h"
 
 #include <graphics/displayinfo.h>
@@ -812,20 +813,13 @@ VOID _intuition_FreeScreenDrawInfo(
     register struct DrawInfo * drawInfo __asm("a1"));
 
 
-/* The pointer of the AmigaOS 3.1 Preferences (PointerMatrix, two words
- * per row between the control words; reference: tests/gallery/prefs.c) */
-static const UWORD _intuition_default_pointer[POINTERSIZE] = {
-    0x0000, 0x0000,
-    0xc000, 0x4000, 0x7000, 0xb000, 0x3c00, 0x4c00, 0x3f00, 0x4300,
-    0x1fc0, 0x20c0, 0x1fc0, 0x2000, 0x0f00, 0x1100, 0x0d80, 0x1280,
-    0x04c0, 0x0940, 0x0460, 0x08a0, 0x0020, 0x0040
-};
-
 /* Preferences of a freshly booted AmigaOS 3.1 (reference-verified, Phase
  * 236: tests/scenarios/gallery-prefs-default.yaml); GetDefPrefs() reports
  * a 9 pixel font and a 1.5 s double-click time, GetPrefs() 8 and 1.02 s. */
 static VOID _intuition_init_preferences(struct Preferences *prefs)
 {
+    const struct LookPointer *pointer = &LOOK->pointer[LOOK_DEFAULT_POINTER];
+
     if (!prefs)
         return;
 
@@ -843,9 +837,9 @@ static VOID _intuition_init_preferences(struct Preferences *prefs)
     prefs->DoubleClick.tv_secs = 1;
     prefs->DoubleClick.tv_micro = 20000;
 
-    CopyMem((APTR)_intuition_default_pointer, prefs->PointerMatrix, sizeof(_intuition_default_pointer));
-    prefs->XOffset = -1;
-    prefs->YOffset = 0;
+    CopyMem((APTR)pointer->data, prefs->PointerMatrix, sizeof(prefs->PointerMatrix));
+    prefs->XOffset = pointer->xoffset;
+    prefs->YOffset = pointer->yoffset;
     prefs->PointerTicks = 1;
 
     prefs->color0 = 0x0AAA;
@@ -905,27 +899,6 @@ static struct Preferences *_intuition_copy_prefs(struct Preferences *dst,
     CopyMem((APTR)src, dst, copy_size);
     return dst;
 }
-
-static const UWORD _intuition_busy_pointer[] = {
-    0x0000, 0x0000,
-    0x0400, 0x07C0,
-    0x0000, 0x07C0,
-    0x0100, 0x0380,
-    0x0000, 0x07E0,
-    0x07C0, 0x1FF8,
-    0x1FF0, 0x3FEC,
-    0x3FF8, 0x7FDE,
-    0x3FF8, 0x7FBE,
-    0x7FFC, 0xFF7F,
-    0x7EFC, 0xFFFF,
-    0x7FFC, 0xFFFF,
-    0x3FF8, 0x7FFE,
-    0x3FF8, 0x7FFE,
-    0x1FF0, 0x3FFC,
-    0x07C0, 0x1FF8,
-    0x0000, 0x07E0,
-    0x0000, 0x0000
-};
 
 static int _intuition_ascii_casecmp(const char *a, const char *b)
 {
@@ -20087,7 +20060,11 @@ VOID _intuition_SetWindowPointerA ( register struct IntuitionBase * IntuitionBas
     }
 
     if (busy)
-        _intuition_SetPointer(IntuitionBase, win, (UWORD *)_intuition_busy_pointer, 16, 16, -6, 0);
+    {
+        const struct LookPointer *p = &LOOK->pointer[LOOK_BUSY_POINTER];
+
+        _intuition_SetPointer(IntuitionBase, win, (UWORD *)p->data, LOOK_POINTER_ROWS, 16, p->xoffset, p->yoffset);
+    }
     else if (pointer)
         _intuition_SetPointer(IntuitionBase, win, pointer, win->PtrHeight, win->PtrWidth, win->XOffset, win->YOffset);
     else
