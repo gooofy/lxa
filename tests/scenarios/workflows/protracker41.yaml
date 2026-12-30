@@ -34,7 +34,7 @@ steps:
       name: loaded
       hide: [{xy: [200, 22], size: [120, 176], why: "the volumes and assigns of the machine"},
         {xy: [256, 200], size: [64, 18], why: "the free space of the disk"},
-        {xy: [326, 6], size: [50, 20], why: "the date of the file, which is the copy's"}]
+        {xy: [326, 6], size: [50, 26], why: "the dates of the files, which are the copies'"}]
   - click: {xy: [50, 12], hold: 10}             # MAIN MENU
   - wait_pixel: {xy: [435, 44], pen: 1}
   - frames: 50
@@ -66,7 +66,7 @@ steps:
       name: ask
       hide: [{xy: [200, 22], size: [120, 176], why: "the volumes and assigns of the machine"},
         {xy: [256, 200], size: [64, 18], why: "the free space of the disk"},
-        {xy: [326, 6], size: [50, 20], why: "the date of the file, which is the copy's"}]
+        {xy: [326, 6], size: [50, 26], why: "the dates of the files, which are the copies'"}]
   - type: "y"
   - wait_pixel: {xy: [332, 145], pen: 0}        # the question is gone,
   - wait_pixel: {xy: [110, 256], pen: 2}        # "ALL RIGHT" in the status line
@@ -76,7 +76,7 @@ steps:
       files: [{path: "mods/mod.scale of lxa", hash_only: true}]
       hide: [{xy: [200, 22], size: [120, 176], why: "the volumes and assigns of the machine"},
         {xy: [256, 200], size: [64, 18], why: "the free space of the disk"},
-        {xy: [326, 6], size: [50, 20], why: "the date of the file, which is the copy's"}]
+        {xy: [326, 6], size: [50, 26], why: "the dates of the files, which are the copies'"}]
   - click: {xy: [50, 12], hold: 10}             # MAIN MENU
   - wait_pixel: {xy: [435, 44], pen: 1}
   - frames: 50
@@ -122,4 +122,4 @@ steps:
       name: reloaded
       hide: [{xy: [200, 22], size: [120, 176], why: "the volumes and assigns of the machine"},
         {xy: [256, 200], size: [64, 18], why: "the free space of the disk"},
-        {xy: [326, 6], size: [50, 20], why: "the date of the file, which is the copy's"}]
+        {xy: [326, 6], size: [50, 26], why: "the dates of the files, which are the copies'"}]
