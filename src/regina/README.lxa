@@ -32,6 +32,9 @@ LXA_AMIGA (defined in config.h):
   os_other.c       AmigaOS paths
   signals.c        no POSIX signals
   misc.c           C-locale character classes without locale.library
+  rexx.c, extern.h without Regina's main(), its options and what only they
+                   need: ARexx.c starts programs with RexxStart()
+  os_other.c, unxfuncs.c  the structure of UNAME() is in lxa_uname.h
   lexsrc.c, extern.h  the large scanner buffers are allocated at start
                    (lxa_lex_buffers()), so the data/BSS image RexxMast
                    restores per program stays small
@@ -40,3 +43,8 @@ Files that are lxa's own code (MIT licence):
 
   lxa_hooks.c      the ARexx personality called from the patches above
   lxa_arexx.h      interface between Regina, lxa_hooks.c and ARexx.c
+  lxa_uname.h      the texts of UNAME()
+
+Left out, because they are under the GNU General Public License, not the
+Library one: mygetopt.c and mygetopt.h (the options of Regina's main()) and
+utsname.h.

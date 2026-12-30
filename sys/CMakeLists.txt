@@ -347,7 +347,7 @@ file(GLOB REGINA_HEADERS ${REGINA_DIR}/*.h ${CMAKE_CURRENT_SOURCE_DIR}/Rexxc/rex
 set(REGINA_SOURCES
     arxfuncs builtin client cmath cmsfuncs convert dbgfuncs debug envir error
     expr extstack files funcs instore interp interprt lexsrc library macros
-    memory misc mt_notmt mygetopt options os2funcs os_other parsing rexxbif
+    memory misc mt_notmt options os2funcs os_other parsing rexxbif
     rexxext rexx rexxsaa shell signals stack strengs strmath tracing unxfuncs
     variable wrappers yaccsrc lxa_hooks)
 set(REGINA_OBJECTS)

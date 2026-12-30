@@ -29,7 +29,7 @@
 #endif
 
 #include "rexx.h"
-#include "utsname.h"
+#include "lxa_uname.h"              /* LXA */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -74,7 +74,7 @@
 # define NEED_UNAME
 #else                                                   /* MH 10-06-96 */
 # if defined(WIN32) && defined(__IBMC__)                /* LM 26-02-99 */
-#  include "utsname.h"
+#  include "lxa_uname.h"
 #  define NEED_UNAME
 #  include <io.h>
 # else

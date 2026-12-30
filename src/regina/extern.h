@@ -407,35 +407,8 @@
 
 
 /*
- Functions in rexx.c
+ Functions in rexx.c (LXA: without main())
  */
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-#ifdef RXLIB
-# if defined(__LCC__)
-   int __regina_faked_main(int argc,char *argv[]) ;
-# else
-#  ifdef __MINGW32__
-#   ifdef __REGINA_DLL
-   int APIENTRY __regina_faked_main(int argc,char *argv[]) __declspec(dllexport);
-#   else
-   int APIENTRY __regina_faked_main(int argc,char *argv[]) __declspec(dllimport);
-#   endif
-#  else
-   int APIENTRY __regina_faked_main(int argc,char *argv[]) ;
-#  endif
-# endif
-#else
-   int main(int argc,char *argv[]) ;
-#endif
-
-#ifdef __cplusplus
-}
-#endif
-
-   int __regina_reexecute_main(int argc, char **argv);
    void mark_systeminfo( const tsd_t *TSD) ;
    nodeptr treadit( cnodeptr ) ;
    void setup_system( tsd_t *TSD, int isclient );

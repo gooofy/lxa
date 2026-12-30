@@ -46,7 +46,7 @@
 #endif
 
 #include "rexx.h"
-#include "utsname.h"
+#include "lxa_uname.h"              /* LXA */
 #include <stdio.h>
 #include <string.h>
 
