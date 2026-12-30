@@ -1795,6 +1795,7 @@ static void update_config(void)
     char path[PATH_MAX], line[1024];
     size_t first = strchr(ROOTLESS_WAS, '\n') + 1 - ROOTLESS_WAS;
     bool whole = true, comment = false;     /* the line begins here; the one before was the comment */
+    bool changed = false;
     long start = 0, at = 0;
     FILE *f;
 
@@ -1802,9 +1803,7 @@ static void update_config(void)
         return;
     while (fgets(line, sizeof(line), f)) {
         if (comment && strcmp(line, ROOTLESS_WAS + first) == 0) {
-            if (fseek(f, at, SEEK_SET) == 0 && fputs(ROOTLESS_IS, f) >= 0 && fflush(f) == 0)
-                lxa_error("%s: lxa's old default rootless_mode = true is switched off, the whole Amiga screen "
-                          "is shown now (for the old way: --rootless, or switch it on again)", path);
+            changed = fseek(f, at, SEEK_SET) == 0 && fputs(ROOTLESS_IS, f) >= 0;
             break;
         }
         comment = whole && strlen(line) == first && memcmp(line, ROOTLESS_WAS, first) == 0;
@@ -1812,7 +1811,10 @@ static void update_config(void)
         start = ftell(f);
         whole = strchr(line, '\n') != NULL;
     }
-    fclose(f);
+    /* only then the message: without a stderr the file may be descriptor 2 */
+    if (fclose(f) == 0 && changed)
+        lxa_error("%s: lxa's old default rootless_mode = true is switched off, the whole Amiga screen "
+                  "is shown now (for the old way: --rootless, or switch it on again)", path);
 }
 #endif
 

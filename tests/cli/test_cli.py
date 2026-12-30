@@ -878,6 +878,22 @@ class CliTest(unittest.TestCase):
         self.assertEqual(self.rootless(home), (False, b""))
         self.assertEqual(self.rootless(home, "--rootless"), (True, b""))
 
+    def test_the_old_default_without_stderr(self):
+        """The file that is open for the change gets a free descriptor, 2 for
+        one: what lxa says must not land in it."""
+        home = self.fresh_home()
+        self.together(home, 1)
+        path = home + "/.lxa/config.ini"
+        with open(path, "rb") as f:
+            new = f.read()
+        user = b"[assigns]\n" + b"".join(b"A%d = /tmp\n" % n for n in range(100))
+        for closed in ("<&- 2>&-", "2>&-", "<&-"):
+            self.file("config.ini", new + OLD_DEFAULT + user, home + "/.lxa")
+            subprocess.run(["sh", "-c", '"$0" Type hello.txt %s >/dev/null' % closed, LXA], cwd=self.dir,
+                           env={**self.env, "HOME": home}, stderr=subprocess.DEVNULL, timeout=60)
+            with open(path, "rb") as f:
+                self.assertEqual(f.read(), new + new[-len(OLD_DEFAULT):] + user, closed)
+
     def test_a_display_setting_of_the_user(self):
         """is never changed, wherever it stands, and counts."""
         home = self.fresh_home()
