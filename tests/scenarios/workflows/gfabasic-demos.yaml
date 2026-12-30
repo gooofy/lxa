@@ -2,10 +2,11 @@
 # the space bar, and GFA-BASIC is quit.
 #
 # The objects move all the time, and on 3.1 a picture may show one half drawn, so
-# the inside of the demos' windows is left out; their titles, frames and colours
-# are compared.  GFA-BASIC polls for the space bar.  The editor shows a clock that
-# it sets every ten seconds, and below it a line number that is there in some runs
-# on 3.1 only: both are hidden.
+# the inside of the demos' windows is left out; their titles and frames are
+# compared (pen numbers: the comparison does not look at the palette).  GFA-BASIC
+# polls for the space bar.  The editor shows a clock that it sets every ten
+# seconds, and below it a line number that is there in some runs on 3.1 only: both
+# are hidden.
 name: workflow-gfabasic-demos
 app: {manifest: GFABasic, writable: true}
 coverage: workflow

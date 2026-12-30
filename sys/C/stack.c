@@ -19,9 +19,12 @@ int main(int argc, char **argv)
 {
     struct CommandLineInterface *cli = Cli();
     LONG *size = NULL;
-    struct RDArgs *rdargs = ReadArgs((STRPTR)"SIZE/N", (LONG *)&size, NULL);
+    struct RDArgs *rdargs;
     LONG rc = RETURN_OK;
 
+    if (!cli)                           /* not started from a shell: there is nothing to set */
+        return RETURN_FAIL;
+    rdargs = ReadArgs((STRPTR)"SIZE/N", (LONG *)&size, NULL);
     if (!rdargs) {
         LONG err = IoErr();
         PrintFault(err, NULL);
