@@ -100,27 +100,28 @@ install(FILES ${CMAKE_SOURCE_DIR}/LICENSE ${CMAKE_SOURCE_DIR}/src/regina/COPYING
 
 # Also install the generated commands and ROM to the system template
 install(CODE "
+    # file(COPY) does not know DESTDIR, which packages are made with
     # Copy commands to the installed template after they're built
     if(EXISTS \"${CMAKE_BINARY_DIR}/target/sys/C\")
         file(COPY \"${CMAKE_BINARY_DIR}/target/sys/C/\" 
-            DESTINATION \"${CMAKE_INSTALL_PREFIX}/share/lxa/System/C\"
+            DESTINATION \"\$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/share/lxa/System/C\"
             FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
         )
     endif()
     if(EXISTS \"${CMAKE_BINARY_DIR}/target/sys/System\")
         file(COPY \"${CMAKE_BINARY_DIR}/target/sys/System/\" 
-            DESTINATION \"${CMAKE_INSTALL_PREFIX}/share/lxa/System/System\"
+            DESTINATION \"\$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/share/lxa/System/System\"
             FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
         )
     endif()
     if(EXISTS \"${CMAKE_BINARY_DIR}/target/rom/lxa.rom\")
         file(COPY \"${CMAKE_BINARY_DIR}/target/rom/lxa.rom\" 
-            DESTINATION \"${CMAKE_INSTALL_PREFIX}/share/lxa/\"
+            DESTINATION \"\$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/share/lxa/\"
         )
     endif()
     if(EXISTS \"${CMAKE_BINARY_DIR}/target/rom/lxa.rom.map\")
         file(COPY \"${CMAKE_BINARY_DIR}/target/rom/lxa.rom.map\" 
-            DESTINATION \"${CMAKE_INSTALL_PREFIX}/share/lxa/\"
+            DESTINATION \"\$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/share/lxa/\"
         )
     endif()
 ")
