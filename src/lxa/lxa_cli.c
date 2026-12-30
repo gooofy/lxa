@@ -9,9 +9,11 @@
 #include "lxa_rtg_host.h"
 #include "lxa_ndk_offsets.h"
 
+#ifdef __linux__
 #include <stddef.h>
 #include <sys/socket.h>
 #include <sys/un.h>
+#endif
 
 #define TASK_STATE      15          /* tc_State */
 #define TASK_NAME       10
@@ -221,10 +223,12 @@ bool lxa_cli_must_end(void)
 
 /* No two lxa of this user that run at the same time have the same, whatever
  * process IDs they get: each keeps a socket without a file, whose name nobody
- * else can take until it ends. */
+ * else can take until it ends.  Only Linux has such names; elsewhere, as when
+ * no socket can be had, the number comes from the process ID. */
 static uint32_t address_slot(void)
 {
     uint32_t pid = (uint32_t)getpid();
+#ifdef __linux__
     struct sockaddr_un name = { .sun_family = AF_UNIX };
     int fd = socket(AF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC, 0);
 
@@ -240,6 +244,7 @@ static uint32_t address_slot(void)
     }
     if (fd >= 0)
         close(fd);
+#endif
     return pid % ADDRESS_SLOTS;
 }
 
