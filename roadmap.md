@@ -400,6 +400,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] DOS volumes in DirectoryOpus' lister header: `Info()` returns `id_VolumeNode` since Phase 237c and `dopus-startup`'s header is pixel-identical now, but in `dopus-select` (listed, selected) the left header reads "HOME 3.1G" where 3.1 shows "APPS": on lxa the harness's `APPS:` is an assign into the host's `HOME:` volume, on the reference a volume of its own. Make it a volume on lxa, check why 3.1 shows no free space there, then remove the ignore regions of both goldens.
 - [ ] (from Phase 279) exec: a VBlank interrupt that waits for the CPU is not held back when INTENA is switched off meanwhile (`irq_line()` in `src/lxa/lxa_cia.c` gates only the CIAs' interrupts), so it can arrive inside `Disable()`.
 - [ ] exec: `Cause` runs the handler immediately in the caller's context, without the softint queue and priorities.
+- [ ] (from Task S12j) exec: `tc_ExceptCode` runs in supervisor mode on lxa (`_exec_Dispatch` calls Exception()), on 3.1 in user mode on the task's own stack. So a process that ends inside its handler (`Exit()`) loses 194 bytes of system stack on lxa, on 3.1 4. Take a probe over first: 200 processes that signal themselves and end in the handler, the system stack before and after, and the mode in the handler. It may be the cause of the next two items as well.
 - [ ] (from Phase 281) exec: a task exception handler that signals its own exception is called once on 3.1, twice on lxa.
 - [ ] (from Phase 281) exec: `Wait()` inside a task exception handler, while the task itself was in `Wait()`, stops lxa; 3.1 carries on.
 - [x] (from Phase 281, done in Task S18) exec: after `Forbid()`, `Disable()`, `Signal()` of a higher-priority task, `Permit()`, `Enable()`, the tasks are switched when they are on 3.1 (probe `exec/turns`, `FORBID_DISABLE`).
@@ -429,6 +430,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] intuition: while a program is between BeginRefresh() and EndRefresh(), lxa does not repair the border and gadgets for new damage, it only sends IDCMP_REFRESHWINDOW; probe what 3.1 does.
 - [ ] exec: `Debug` does nothing (there is no ROM debugger). Once no public exec vector reaches the empty-vector fallback, drop the phase number from its `LXA_UNIMPLEMENTED` text.
 - [ ] Gate: probes for every item match the reference; no stub-inventory entry naming Phase 283 is left; the `DirectoryOpus` goldens drop the lister-header ignore region.
+- [ ] (from Task S12j) dos: `System("")` with SYS_Asynch and a script as SYS_Input runs the script on lxa, on 3.1 it does not. Probe also the same without SYS_Asynch and with a line in the command, then follow it.
 - [ ] (from Task S12e) `System()` with several lines in its command: 3.1's shell runs them one after the other (`System("T:program\nWhy")` ran both), lxa takes all of it for one command and says "Unknown command". Probe also return codes, `FailAt` and input that is left over, then follow it.
 
 ### Phase 291 — Whose turn it is: exec's time slices
