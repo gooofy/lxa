@@ -52,9 +52,9 @@ usr/bin/lxa
 # Execute an Amiga program
 usr/bin/lxa path/to/program
 
-# The same with the whole Amiga screen in one scaled host window
-# (the better view for working in a program)
-usr/bin/lxa --screen path/to/program
+# The same, with a host window for each window on the Workbench
+# instead of the whole Amiga screen in one
+usr/bin/lxa --rootless path/to/program
 
 # Run a script of Shell commands
 usr/bin/lxa Execute myscript.txt
@@ -155,7 +155,7 @@ DF0 = ~/.lxa/floppy0
 
 [display]
 workbench = 640x512x8
-rootless_mode = true
+# rootless_mode = true
 
 [audio]
 enabled = true
@@ -187,7 +187,7 @@ The first start copies the app to `${XDG_DATA_HOME:-~/.local/share}/lxa/play/<di
 - `--rtg` adds the RTG graphics board (`lxa --rtg`).
 - `--workbench <size>` gives the Workbench another size, as lxa's option does. Final Writer shows a whole page width with `--rtg --workbench 1024x768`.
 - Some programs need the Workbench 3.1 fonts, which come from your own Workbench disks (`tools/refsys/`). Without them `rdd play` says so and starts the program all the same.
-- The whole Amiga screen is shown in one host window (`lxa --screen`); `--rootless` gives each window on the Workbench a host window of its own.
+- The whole Amiga screen is shown in one host window; `--rootless` gives each window on the Workbench a host window of its own.
 - Closing the host window ends lxa **without asking the program**: save first. Right Amiga (menu shortcuts) is Right Ctrl, the Menu key or the right Super key, or the key you choose, see [Keyboard and Mouse](#keyboard-and-mouse).
 
 ## Usage
@@ -208,15 +208,15 @@ lxa [options] [program]
 - `--audio` / `--no-audio` - Play or mute host sound output
 - `--clipboard` / `--no-clipboard` - Share the host's clipboard or not
 - `--audio-file <path>` - Write the sound to a WAV file instead of playing it
-- `--screen` - Show the whole Amiga screen in one host window
-- `--rootless` - Give each window on the Workbench a host window of its own (default)
+- `--screen` - Show the whole Amiga screen in one host window: the default. The option overrides `rootless_mode = true` in `config.ini` for one run
+- `--rootless` - Give each window on the Workbench a host window of its own
 - `--workbench <size>` - Workbench screen: `640x512x8` (default: 640x512 in 8 colours), `640x256x4`, with `--rtg` also `800x600` and the like; `[display] workbench` in `config.ini` sets it for good ([doc/configuration.md](doc/configuration.md#display))
 - `--version` - Print the version number
 - `--stack <bytes>` - Stack of the program, as the shell's `STACK` command sets it
 
-`rootless_mode = true`, the default, keeps the Workbench screen hidden and shows application windows as separate host windows. `--screen` and `--rootless` override the setting. For working in a program, especially one with screens of its own, use `--screen`.
+A program that opens a window or a screen gets one host window. It shows the screen in front, with the proportions of its display mode: 640x256 is shown as 640x512, 320x256 too, laced and RTG screens pixel by pixel. It starts at the largest whole multiple that fits the desktop. Resized, it keeps the proportions, with black borders; whole multiples have sharp pixels, sizes between them slightly soft edges. The host's pointer is the pointer; at a border it counts as at the edge of the Amiga's screen. Closing the window ends lxa, with all programs in it and the shell that started them. Commands without a window, scripts and the shell in a terminal open none and need no display. When a program is started from the shell, the Workbench stays on show after it, until the shell ends.
 
-With `--screen` (or `rootless_mode = false`) one host window shows the screen in front, with the proportions of its display mode: 640x256 is shown as 640x512, 320x256 too, laced and RTG screens pixel by pixel. It starts at the largest whole multiple that fits the desktop. Resized, it keeps the proportions, with black borders; whole multiples have sharp pixels, sizes between them slightly soft edges. The host's pointer is the pointer; at a border it counts as at the edge of the Amiga's screen. Closing the window ends lxa.
+With `--rootless`, or `rootless_mode = true` in the `[display]` section of `config.ini`, the Workbench screen is hidden and each window on it is a host window of its own; `--screen` overrides the setting for one run. Screens that programs open have one host window each. This mode has known faults: windows can be misplaced or show too much ([roadmap.md](roadmap.md), Phase 263).
 
 Sound: `[audio] enabled = false` (or `LXA_AUDIO=0`, or `--no-audio`) mutes lxa's host sound output; the emulated audio hardware keeps running, so programs behave the same. Precedence: command line > `config.ini` > `LXA_AUDIO` > default. The interactive `lxa` plays sound by default; liblxa (the test drivers, `pylxa` and the RDD twin/mass runners) is silent unless `LXA_AUDIO=1` or `[audio] enabled = true`.
 

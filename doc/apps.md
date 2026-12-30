@@ -14,7 +14,7 @@ cd tools
 python3 -m rdd play AmiBlitz3.15
 ```
 
-Any other Amiga program starts with `lxa --screen path/to/program`.
+Any other Amiga program starts with `lxa path/to/program`.
 
 ## Ratings
 
@@ -211,7 +211,7 @@ Music tracker for Amiga modules.
 - **Version**: 4.1.2.1
 - **Licence**: freely distributable (ProTracker4.1.guide, "Copyright and licence")
 - **Get it**: <https://github.com/akustikrausch/protracker4/releases>
-- **Install**: Unpack the archive; its drawer `ProTracker41` is used as it is, no library has to be copied. Start it with `lxa --screen --rtg ProTracker41`.
+- **Install**: Unpack the archive; its drawer `ProTracker41` is used as it is, no library has to be copied. Start it with `lxa --rtg ProTracker41`.
 - **Start**: `python3 -m rdd play ProTracker4.1`, with the program at `lxa-apps/ProTracker4.1/ProTracker41`
 
 <a id="Scout"></a>

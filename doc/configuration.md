@@ -131,8 +131,9 @@ DF2 = /mnt/nfs/amiga/floppies
 
 **rootless_mode**
 - Values: `true`/`false` (also `1`/`0`)
-- Default: `true`: each window on the Workbench gets a host window of its own; `false` shows the whole Amiga screen, the one in front, in one host window
-- Also: `--rootless`/`--screen` on the command line
+- Default: `false`: one host window shows the whole Amiga screen, the one in front; `true` gives each window on the Workbench a host window of its own
+- Also: `--rootless`/`--screen` on the command line, which override this setting for one run
+- Up to 0.15 `true` was the default, and lxa wrote it into every new `config.ini`. In `~/.lxa/config.ini` (or `$LXA_PREFIX`) lxa switches exactly those two lines off once, the comment `# Track each Intuition window as a separate host window by default` and `rootless_mode = true` below it, and says so. A line of your own is never changed, and neither is a file given with `-c`.
 
 #### [audio]
 
@@ -312,9 +313,9 @@ Ctrl-C is a break signal (SIGBREAKF_CTRL_C) for the program, and for what it has
 - Example: `lxa --rtg ppaint`
 
 **--screen / --rootless**
-- `--screen`: show the whole Amiga screen, the one in front, in one host window (as `[display] rootless_mode = false`)
-- `--rootless`: give each window on the Workbench a host window of its own (as `rootless_mode = true`, the default)
-- Example: `lxa --screen myapp`
+- `--screen`: show the whole Amiga screen, the one in front, in one host window. This is the default; the option is there to override `[display] rootless_mode = true` in `config.ini` for one run
+- `--rootless`: give each window on the Workbench a host window of its own (as `rootless_mode = true`)
+- Example: `lxa --rootless myapp`
 
 **--workbench <size>**
 - Size and colours of the Workbench screen (see `[display]`), for example `640x256x4`, or `800x600` with `--rtg`
@@ -522,14 +523,20 @@ After an update of lxa the next run replaces the system files in `~/.lxa/System`
 
 ### Default Configuration
 
-Generated `~/.lxa/config.ini`:
+Generated `~/.lxa/config.ini` (without most comments):
 ```ini
 [system]
-rom_path = ~/.lxa/lxa.rom
+# rom_path = /path/to/lxa.rom
+# ram_size = 10485760
 
 [drives]
-SYS = ~/.lxa/System
-T = ~/.lxa/System/T
+SYS = /home/user/.lxa/System
+
+[floppies]
+# DF0 = ~/.lxa/floppy0
+
+[display]
+# rootless_mode = true
 ```
 
 ### Customizing After First Run

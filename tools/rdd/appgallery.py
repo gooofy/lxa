@@ -208,7 +208,7 @@ def render_public(manifests, db):
         "that the program is where its entry says, with the same capital letters in the first directory name.",
         "4. Start it from the repository with `rdd play`, which works on a copy of its own:", "",
         "```bash", "cd tools", "python3 -m rdd play %s" % (shown[0]["app"] if shown else "<App>"), "```", "",
-        "Any other Amiga program starts with `lxa --screen path/to/program`.", "",
+        "Any other Amiga program starts with `lxa path/to/program`.", "",
         "## Ratings", "",
         "A rating is the result of running the same steps on lxa and on AmigaOS 3.1 in an emulator, and "
         "comparing the two. It says nothing about what was not tried. \"Start\" means that only what the "

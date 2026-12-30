@@ -1235,7 +1235,8 @@ static void print_usage(char *argv[])
     printf("    --version      print the version number and exit\n");
     printf("    --rtg          RTG graphics board: Picasso96 modes and chunky screens\n");
     printf("                      (also LXA_RTG=1)\n");
-    printf("    --screen       show the whole Amiga screen in one host window (default)\n");
+    printf("    --screen       show the whole Amiga screen in one host window: the default; for one\n");
+    printf("                      run it overrides rootless_mode = true in config.ini\n");
     printf("    --rootless     a host window of its own for each window on the Workbench\n                      (also config.ini [display] rootless_mode = true)\n");
     printf("    --workbench <size>  Workbench screen: 640x256, 640x512 (default), with --rtg also\n");
     printf("                      800x600 and the like; x4, x8 or x16 behind it: number of\n");
