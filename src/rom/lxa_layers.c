@@ -1741,6 +1741,9 @@ static struct Layer_Info * _layers_NewLayerInfo ( register struct LayersBase *La
     return li;
 }
 
+static VOID _layers_ThinLayerInfo ( register struct LayersBase *LayersBase __asm("a6"),
+                                    register struct Layer_Info *li         __asm("a0"));
+
 /*
  * DisposeLayerInfo - Free a Layer_Info structure (offset -0x96)
  *
@@ -1755,15 +1758,7 @@ static VOID _layers_DisposeLayerInfo ( register struct LayersBase *LayersBase __
     if (!li)
         return;
 
-    /* Free pooled ClipRects */
-    struct ClipRect *cr = li->FreeClipRects;
-    while (cr)
-    {
-        struct ClipRect *next = cr->Next;
-        FreeMem(cr, sizeof(struct ClipRect));
-        cr = next;
-    }
-
+    _layers_ThinLayerInfo(LayersBase, li);
     FreeMem(li, sizeof(struct Layer_Info));
 }
 
@@ -2627,16 +2622,29 @@ static LONG _layers_FattenLayerInfo ( register struct LayersBase *LayersBase __a
 }
 
 /*
- * ThinLayerInfo - Obsolete, for compatibility (offset -0xa2)
+ * ThinLayerInfo - Frees the memory that a Layer_Info keeps (offset -0xa2):
+ * for one that is not from NewLayerInfo(), such as a screen's.  All its layers
+ * must be deleted.
  */
 static VOID _layers_ThinLayerInfo ( register struct LayersBase *LayersBase __asm("a6"),
                                     register struct Layer_Info *li         __asm("a0"))
 {
+    struct ClipRect *cr;
+
     DPRINTF(LOG_DEBUG, "_layers: ThinLayerInfo() called li=0x%08lx\n", (ULONG)li);
 
     if (!li)
         return;
 
+    cr = li->FreeClipRects;
+    li->FreeClipRects = NULL;
+    while (cr)
+    {
+        struct ClipRect *next = cr->Next;
+
+        FreeMem(cr, sizeof(struct ClipRect));
+        cr = next;
+    }
     li->Flags &= ~NEWLAYERINFO_CALLED;
 }
 

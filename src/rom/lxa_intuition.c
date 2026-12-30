@@ -300,6 +300,7 @@ struct LXAScreenPriv
     ULONG    planes_size;
     BOOL     closing;       /* CloseScreen() has begun (_screen_is_open()) */
     BOOL     own_bitmap;    /* its pixels belong to the program (CUSTOMBITMAP) */
+    struct TextAttr font;   /* Screen.Font of a screen that was opened without one */
 };
 #define LXA_SCREEN_ALLOC_SIZE (sizeof(struct Screen) + sizeof(struct LXAScreenPriv))
 #define LXA_SCREEN_PRIV(s)    ((struct LXAScreenPriv *)((struct Screen *)(s) + 1))
@@ -7297,6 +7298,9 @@ LONG _intuition_CloseScreen ( register struct IntuitionBase * IntuitionBase __as
         if (g_wbtype_screens[i] == screen)
             g_wbtype_screens[i] = NULL;
 
+    /* what is left of the layers it had */
+    ThinLayerInfo(&screen->LayerInfo);
+
     /* Free the Screen structure */
     FreeMem(screen, LXA_SCREEN_ALLOC_SIZE);
 
@@ -12523,21 +12527,18 @@ struct Screen * _intuition_OpenScreen ( register struct IntuitionBase * Intuitio
                 deffont = ibase->ScreenFont;
             else
                 deffont = GfxBase->DefaultFont;
-            ta = (struct TextAttr *)AllocMem(sizeof(struct TextAttr), MEMF_PUBLIC | MEMF_CLEAR);
-            if (ta)
+            ta = &LXA_SCREEN_PRIV(screen)->font;
+            if (deffont)
             {
-                if (deffont)
-                {
-                    ta->ta_Name = (STRPTR)deffont->tf_Message.mn_Node.ln_Name;
-                    ta->ta_YSize = deffont->tf_YSize;
-                    ta->ta_Style = deffont->tf_Style;
-                    ta->ta_Flags = deffont->tf_Flags;
-                }
-                else
-                {
-                    ta->ta_Name = (STRPTR)"topaz.font";
-                    ta->ta_YSize = 8;
-                }
+                ta->ta_Name = (STRPTR)deffont->tf_Message.mn_Node.ln_Name;
+                ta->ta_YSize = deffont->tf_YSize;
+                ta->ta_Style = deffont->tf_Style;
+                ta->ta_Flags = deffont->tf_Flags;
+            }
+            else
+            {
+                ta->ta_Name = (STRPTR)"topaz.font";
+                ta->ta_YSize = 8;
             }
         }
         screen->Font = ta;
