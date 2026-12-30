@@ -1,5 +1,6 @@
 /*
  * Test: apps/sysinfo
+ * rdd: needs app SysInfo/SysInfo
  *
  * Automated test for SysInfo system utility compatibility.
  *

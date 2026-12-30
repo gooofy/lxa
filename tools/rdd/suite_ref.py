@@ -114,6 +114,17 @@ def probe_libs(src):
             [os.path.join(APPS_DIR, n) for n in APP_LIBRARY_MARKER.findall(text)])
 
 
+NEEDS_APP_MARKER = re.compile(r"rdd: needs app (\S+)")
+
+
+def program_app(src):
+    """The installed application that a test program starts ("rdd: needs app
+    <dir>/<path>" in its source), or None: it is skipped without it."""
+    with open(src, encoding="latin-1") as f:
+        m = NEEDS_APP_MARKER.search(f.read())
+    return os.path.join(APPS_DIR, m.group(1)) if m else None
+
+
 def missing(p):
     """Why the program cannot run here, or None."""
     if p.get("fonts") and not os.path.isdir(p["fonts"]):
@@ -121,6 +132,8 @@ def missing(p):
     for f in p.get("app_libs", ()):
         if not os.path.isfile(f):
             return "%s missing (a third-party library that lxa does not ship)" % f
+    if p.get("app") and not os.path.isfile(p["app"]):
+        return "%s missing (the application is not installed)" % p["app"]
     return None
 
 
@@ -132,6 +145,7 @@ def programs(build):
             host = os.path.join(build, "target", "samples", "Samples", rel)
             if os.path.exists(host):
                 out.append({"name": rel, "src": src, "host": host,
+                            "app": program_app(os.path.join(ROOT, src, "main.c")),
                             "expected": os.path.join(ROOT, src, "expected.ref.out")})
     # API conformance probes (Phase 222): tests/probes/<lib>/<name>.c
     pdir = os.path.join(ROOT, "tests", "probes")

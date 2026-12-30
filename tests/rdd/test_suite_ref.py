@@ -103,6 +103,18 @@ class ThirdPartyLibraryTest(unittest.TestCase):
         self.file("App/libs/b.library")
         self.assertEqual(suite_ref._runnable(progs), progs)
 
+    def test_without_the_app_its_test_is_skipped_and_named(self):
+        src = self.file("t/main.c", "/* rdd: needs app App/Prog */\n")
+        self.assertEqual(suite_ref.program_app(src), os.path.join(self.tmp, "App/Prog"))
+        self.assertIsNone(suite_ref.program_app(self.file("u/main.c", "/* nothing */")))
+        progs = [self.program("one", app=suite_ref.program_app(src)), self.program("two", app=None)]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual([p["name"] for p in suite_ref._runnable(progs)], ["two"])
+        self.assertRegex(out.getvalue(), r"^SKIP one: \S+App/Prog missing")
+        self.file("App/Prog")
+        self.assertEqual(suite_ref._runnable(progs), progs)
+
     def test_another_library_is_another_capture(self):
         lib = self.file("App/libs/b.library", "old")
         p = self.program("one", libs=[lib])

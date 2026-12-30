@@ -1,5 +1,6 @@
 /*
  * Test: apps/kickpascal2
+ * rdd: needs app KP2/KP
  *
  * Automated test for KickPascal 2 IDE compatibility.
  *
