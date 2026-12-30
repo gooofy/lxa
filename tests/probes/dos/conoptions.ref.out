@@ -1,0 +1,134 @@
+CON:10/20/300/100/T/AUTO
+    at the first Write(): "T" 0x2800104f 10/20/300/100 min 80/50 depth zoom size close drag
+CON:10/20/300/100/T/WAIT
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+    stays after Close() until Ctrl-\
+CON:10/20/300/100/T/CLOSE
+    "T" 0x2800104f 10/20/300/100 min 80/50 depth zoom size close drag
+CON:10/20/300/100/T/NOCLOSE
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/SMART
+    "T" 0x28021007 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/SIMPLE
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/INACTIVE
+    "T" 0x28000047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/BACKDROP
+    "T" 0x08001140 10/20/300/100 min 80/50
+CON:10/20/300/100/T/NOBORDER
+    "" 0x28001847 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/NODEPTH
+    "T" 0x28001043 10/20/300/100 min 80/50 zoom size drag
+CON:10/20/300/100/T/NODRAG
+    "T" 0x28001045 10/20/300/100 min 80/50 depth zoom size
+CON:10/20/300/100/T/NOSIZE
+    "T" 0x08001046 10/20/300/100 min 80/50 depth drag
+CON:10/20/300/100/T/ICONIFY
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/AUTO/WAIT
+    at the first Write(): "T" 0x2800104f 10/20/300/100 min 80/50 depth zoom size close drag
+    stays after Close() until Ctrl-\
+CON:10/20/300/100/T/AUTO/CLOSE/WAIT
+    at the first Write(): "T" 0x2800104f 10/20/300/100 min 80/50 depth zoom size close drag
+    stays after Close() until Ctrl-\
+CON:10/20/300/100/T/WAIT/CLOSE
+    "T" 0x2800104f 10/20/300/100 min 80/50 depth zoom size close drag
+    stays after Close() until Ctrl-\
+CON:10/20/300/100/T/AUTO/NOCLOSE
+    at the first Write(): "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/NOCLOSE/AUTO
+    at the first Write(): "T" 0x2800104f 10/20/300/100 min 80/50 depth zoom size close drag
+CON:10/20/300/100/T/WAIT/NOCLOSE
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+    stays after Close() until Ctrl-\
+CON:10/20/300/100/T/CLOSE/NOCLOSE
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/NOCLOSE/CLOSE
+    "T" 0x2800104f 10/20/300/100 min 80/50 depth zoom size close drag
+CON:10/20/300/100/T/SMART/SIMPLE
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/SIMPLE/SMART
+    "T" 0x28021007 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/AUTO/INACTIVE
+    at the first Write(): "T" 0x2800004f 10/20/300/100 min 80/50 depth zoom size close drag
+CON:10/20/300/100/T/BACKDROP/CLOSE
+    "T" 0x08001148 10/20/300/100 min 80/50 close
+CON:10/20/300/100/T/NOBORDER/CLOSE
+    "" 0x2800184f 10/20/300/100 min 80/50 depth zoom size close drag
+CON:10/20/300/100/T/BACKDROP/NOBORDER
+    "" 0x08001940 10/20/300/100 min 80/50
+CON:10/20/300/100/T/NOSIZE/NODEPTH/NODRAG
+    "T" 0x08001040 10/20/300/100 min 80/50
+RAW:10/20/300/100/T/AUTO/WAIT
+    at the first Write(): "T" 0x2800104f 10/20/300/100 min 80/50 depth zoom size close drag
+CON:////AUTO/CLOSE
+    "AUTO" 0x2800104f 0/0/640/50 min 80/50 depth zoom size close drag
+CON://///AUTO/CLOSE
+    at the first Write(): "" 0x2800104f 0/0/640/50 min 80/50 depth zoom size close drag
+CON:10/20/300/100//CLOSE
+    "" 0x2800104f 10/20/300/100 min 80/50 depth zoom size close drag
+CON:10/20/300/100/T//CLOSE
+    "T" 0x2800104f 10/20/300/100 min 80/50 depth zoom size close drag
+CON:10/20/300/100/T/CLOSE/
+    "T" 0x2800104f 10/20/300/100 min 80/50 depth zoom size close drag
+CON:10/20/300/100/T/wait/close
+    "T" 0x2800104f 10/20/300/100 min 80/50 depth zoom size close drag
+    stays after Close() until Ctrl-\
+CON:10/20/300/100/T/ CLOSE
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/CLOS
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/CLOSEX
+    "T" 0x2800104f 10/20/300/100 min 80/50 depth zoom size close drag
+CON:10/20/300/100/T/CLOSE FOO
+    "T" 0x2800104f 10/20/300/100 min 80/50 depth zoom size close drag
+CON:10/20/300/100/T/AUTOX
+    at the first Write(): "T" 0x2800104f 10/20/300/100 min 80/50 depth zoom size close drag
+CON:10/20/300/100/T/WAITX
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+    stays after Close() until Ctrl-\
+CON:10/20/300/100/T/FOO/CLOSE
+    "T" 0x2800104f 10/20/300/100 min 80/50 depth zoom size close drag
+CON:10/20/300/100/T/NOSMART
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/CLO/SE
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/ALT30/40/200/60
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+    zoomed 30/40/200/60
+CON:10/20/300/100/T/ALT 30/40/200/60/CLOSE
+    "T" 0x2800104f 10/20/300/100 min 80/50 depth zoom size close drag
+    zoomed 30/40/200/60
+CON:10/20/300/100/T/ALT
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+    zoomed 10/20/300/100
+CON:10/20/300/100/T/ALT30
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+    zoomed 30/20/300/100
+CON:10/20/300/100/T/ALT30/40/200/CLOSE
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+    zoomed 30/40/200/50
+CON:10/20/300/100/T/ALT////CLOSE
+    "T" 0x2800104f 10/20/300/100 min 80/50 depth zoom size close drag
+    zoomed 0/0/80/50
+CON:10/20/300/100/T/ALTx/40/200/60
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+    zoomed 0/40/200/60
+CON:10/20/300/100/T/ALT-1/-1/200/60
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+    zoomed 10/20/200/60
+CON:10/20/300/100/T/ALT30/40/-1/-1
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+    zoomed 30/40/80/50
+CON:10/20/300/100/T/ALT30/40/20/20
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+    zoomed 30/40/80/50
+CON:10/20/300/100/T/ALT30/40/2000/2000
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+    zoomed 0/0/640/256
+CON:10/20/300/100/T/ALT500/200/300/100
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+    zoomed 340/156/300/100
+CON:10/20/300/100/T/ALT1/2/200/60/ALT30/40/250/70
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+    zoomed 30/40/250/70

@@ -1,0 +1,49 @@
+-- RAW:10/20/300/100/raw/AUTO
+Write() = 1
+close gadget: window
+WaitForChar() no: window
+Ctrl-\: window
+WaitForChar() yes: window
+Close() -1: no window
+-- RAW:10/20/300/100/read/AUTO
+Read() waits: window
+close gadget: window
+key a: window
+Read() then 1 "a": window
+Close() -1: no window
+-- RAW:10/20/300/100/cooked/AUTO
+Write() = 1
+SetMode(0): window
+close gadget: window
+Close() -1: no window
+-- CON:10/20/300/100/before/AUTO
+SetMode(1): no window
+Write() = 1
+close gadget: window
+WaitForChar() no: window
+SetMode(0): window
+close gadget: window
+Close() -1: no window
+-- CON:10/20/300/100/back/AUTO
+SetMode(1): no window
+SetMode(0): no window
+Write() = 1
+close gadget: no window
+Close() -1: no window
+-- CON:10/20/300/100/later/AUTO
+Write() = 1
+SetMode(1): window
+SetMode(0): window
+close gadget: no window
+Close() -1: no window
+-- CON:10/20/300/100/report/CLOSE
+Write() = 1
+SetMode(1): window
+close gadget: window
+WaitForChar() yes: window
+Close() -1: no window
+-- RAW:10/20/300/100/no report/CLOSE
+Write() = 1
+close gadget: window
+WaitForChar() no: window
+Close() -1: no window

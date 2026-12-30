@@ -1107,6 +1107,21 @@ Stack
                 p.send_signal(signal.SIGINT)    # nobody is there to break any more
                 self.assertEqual(p.wait(5), 130)
 
+    def test_a_console_window_that_waits_for_the_user(self):
+        """CON:.../WAIT: the program has ended, its window has not, and one
+        Ctrl-C ends lxa."""
+        self.tool()
+        p = subprocess.Popen([LXA, "--rootless", "clitool", "window-stays"], cwd=self.dir,
+                             env={**self.env, "SDL_VIDEODRIVER": "dummy"}, stdin=subprocess.DEVNULL,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.addCleanup(p.communicate)
+        self.addCleanup(p.kill)
+        self.assertEqual(p.stdout.readline(), b"ready\n")
+        time.sleep(2.5)
+        self.assertIsNone(p.poll())
+        p.send_signal(signal.SIGINT)
+        self.assertEqual(p.wait(5), 130)
+
     def test_a_libs_drawer_without_lxas_libraries(self):
         """Without diskfont.library no font comes from the disk: that is told,
         and where the library is, whatever the program makes of it."""

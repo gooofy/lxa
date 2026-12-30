@@ -1,0 +1,64 @@
+-- CON:10/20/300/100/keys/WAIT/CLOSE
+Write() = 1
+Close() -1: window
+Return: window
+Ctrl-C, D, Escape: window
+sized: window
+Ctrl-\: no window
+-- CON:10/20/300/100/gadget/WAIT/CLOSE
+Write() = 1
+Close() -1: window
+close gadget: no window
+-- CON:10/20/300/100/before/WAIT/CLOSE
+Write() = 1
+close gadget: window
+Close() -1: no window
+-- CON:10/20/300/100/read/WAIT/CLOSE
+Write() = 1
+Read() waits: window
+Ctrl-\: window
+Read() then 0: window
+key a: window
+Return: window
+Read() 2 "a~": window
+Close() -1: no window
+-- CON:10/20/300/100/raw/WAIT/CLOSE
+Write() = 1
+SetMode(1): window
+Close() -1: no window
+-- RAW:10/20/300/100/cooked/WAIT/CLOSE
+Write() = 1
+SetMode(0): window
+Close() -1: window
+Ctrl-\: no window
+-- CON:10/20/300/100/two handles/WAIT
+Write() = 1
+Open("*"): window
+Close() -1: window
+Write() = 1
+Close() -1: window
+Ctrl-\: no window
+-- CON:10/20/300/100/again/WAIT
+Write() = 1
+Close() -1: window
+key a: window
+Return: window
+Open("*"): window
+Read() 2 "a~": window
+Write() = 1
+Close() -1: window
+Ctrl-\: no window
+-- CON:10/20/300/100/unused/WAIT/AUTO
+Close() -1: no window
+-- CON:10/20/300/100/auto/WAIT/AUTO
+Write() = 1
+close gadget: no window
+Write() = 1
+Close() -1: window
+Ctrl-\: no window
+-- CON:10/20/300/100/auto closed/WAIT/AUTO
+Write() = 1
+close gadget: no window
+Close() -1: no window
+-- ten windows
+closed = 10

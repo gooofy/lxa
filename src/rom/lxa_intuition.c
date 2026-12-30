@@ -16775,6 +16775,21 @@ VOID _intuition_ZipWindow ( register struct IntuitionBase * IntuitionBase __asm(
         WORD alt_width  = zd->zd_Width;
         WORD alt_height = zd->zd_Height;
 
+        /* AmigaOS 3.1 (probe intuition/zipbox): with a sizing gadget the box obeys
+         * the limits the window has now; -1/-1 means where the window is, always */
+        if (window->Flags & WFLG_SIZEGADGET)
+        {
+            alt_width = _window_edge_size(alt_width, window->MinWidth, window->MaxWidth, 0, window->WScreen->Width);
+            alt_height = _window_edge_size(alt_height, window->MinHeight, window->MaxHeight, 0,
+                                           window->WScreen->Height);
+        }
+        if (alt_left == -1 && alt_top == -1)
+        {
+            alt_left = cur_left;
+            alt_top = cur_top;
+            cur_left = cur_top = -1;
+        }
+
         /* Store current pos/size as the new alternate */
         zd->zd_Left   = cur_left;
         zd->zd_Top    = cur_top;
@@ -18567,11 +18582,6 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
             zd->zd_Height = zoom_coords[3];
             zd->zd_IsZoomed = FALSE;
             win->ExtData = (UBYTE *)zd;
-            /* the alternate box is always reachable, whatever the limits */
-            if (zd->zd_Width > 0 && (UWORD)zd->zd_Width > win->MaxWidth)
-                win->MaxWidth = zd->zd_Width;
-            if (zd->zd_Height > 0 && (UWORD)zd->zd_Height > win->MaxHeight)
-                win->MaxHeight = zd->zd_Height;
             DPRINTF(LOG_DEBUG, "_intuition: OpenWindowTagList() WA_Zoom set: alt pos=%d,%d size=%dx%d\n",
                     (int)zd->zd_Left, (int)zd->zd_Top, (int)zd->zd_Width, (int)zd->zd_Height);
         }

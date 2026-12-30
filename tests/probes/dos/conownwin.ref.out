@@ -1,0 +1,40 @@
+CON:////T/WINDOW0x<address>
+  Write() = 5
+  in it: "mine" 0x08000002 50/60/320/90 min 320/90 drag
+  its IDCMP flags are as before = TRUE
+  closed after Close()
+CON:////T/WINDOW 0x<address>
+  Write() = 5
+  in it: "mine" 0x2800000f 50/60/320/90 min 320/90 depth zoom size close drag
+  its IDCMP flags are as before = TRUE
+  closed after Close()
+CON:////T/WINDOW0X<ADDRESS>
+  Write() = 5
+  in it: "mine" 0x08000002 50/60/320/90 min 320/90 drag
+  its IDCMP flags are as before = TRUE
+  closed after Close()
+CON:////T/WINDOW<address>
+  Write() = 5
+  in it: "mine" 0x08000002 50/60/320/90 min 320/90 drag
+  its IDCMP flags are as before = TRUE
+  closed after Close()
+CON:////T/WINDOW $<address>
+  Write() = 5
+  another one: "T" 0x28001047 0/0/640/50 min 80/50 depth zoom size drag
+  open after Close()
+CON:////T/WINDOW 0x<address>/CLOSE
+  Write() = 5
+  in it: "mine" 0x08000002 50/60/320/90 min 320/90 drag
+  its IDCMP flags are as before = TRUE
+  closed after Close()
+RAW:////T/WINDOW 0x<address>
+  Write() = 5
+  in it: "mine" 0x08000002 50/60/320/90 min 320/90 drag
+  its IDCMP flags are as before = TRUE
+  closed after Close()
+CON:10/20/300/100/T/WINDOW
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/WINDOW0
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/WINDOW 0x0
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag

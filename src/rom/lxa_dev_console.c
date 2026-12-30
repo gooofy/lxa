@@ -35,7 +35,7 @@ struct LxaConUnit;
  * Console Device Base structure
  * Extended from Library to hold device-specific state for async I/O (Phase 45)
  */
-#define MAX_CONSOLE_UNITS 8  /* Maximum number of console units we can track */
+#define MAX_CONSOLE_UNITS 32 /* Maximum number of console units we can track */
 
 struct ConsoleDevBase {
     struct Library   cdb_Library;           /* Standard library structure */
@@ -101,7 +101,11 @@ struct LxaConUnit {
                                   * mode the line being edited is not (probe dos/conrepeat) */
     BOOL   input_ended;          /* close gadget or Ctrl-\ in cooked mode: one read of the CON:
                                   * handler gets 0 bytes after all that was typed (probe dos/conend) */
+    BOOL   input_had_end;        /* ... has happened in this window (WAIT, probe dos/conwait) */
     BOOL   handler;              /* a CON: window: 3.1's handler always has a read waiting */
+    BOOL   raw_from_start;       /* opened in raw mode: its close gadget says nothing, whatever
+                                  * the mode is later (probe dos/conauto) */
+    struct Task *watcher;        /* gets SIGBREAKF_CTRL_F at the end of the input, see _console_Watch() */
     UWORD  own_first;            /* so many reads of programs come before that one */
     UBYTE  mapped[255];          /* what the keymap gives for a key: a string's length is a byte
                                   * (probe intuition/keystrings) */
@@ -765,7 +769,7 @@ static char input_buf_get(struct LxaConUnit *unit)
 static void input_buf_end(struct LxaConUnit *unit)
 {
     unit->input_released = unit->input_head;
-    unit->input_ended = TRUE;
+    unit->input_ended = unit->input_had_end = TRUE;
 }
 
 static void input_buf_clear(struct LxaConUnit *unit)
@@ -799,6 +803,8 @@ LONG _console_SetMode(struct IOStdReq *iostd, LONG mode)
      * (probe dos/conend) */
     if (unit->handler)
         _console_InputWaiting(iostd);
+    else
+        unit->raw_from_start = mode != 0 && mode != 2;
     unit->handler = TRUE;       /* only the CON: handler sets a mode */
     switch (mode) {             /* what was typed stays (probe dos/conrepeat) */
         case 0:
@@ -1757,7 +1763,9 @@ static BOOL console_handle_raw_event_message(struct LxaConUnit *unit,
             return TRUE;
 
         case IDCMP_CLOSEWINDOW:
-            if (unit->handler && unit->line_mode) {
+            if (unit->raw_from_start && !console_raw_event_enabled(unit, IECLASS_CLOSEWINDOW))
+                return FALSE;
+            if (unit->handler && !unit->raw_from_start && unit->line_mode) {
                 input_buf_end(unit);
                 return TRUE;
             }
@@ -2050,7 +2058,9 @@ static void console_process_input(struct LxaConUnit *unit)
     
     /* Try to complete any pending async read now that we have new input */
     console_complete_reads(unit);
-    
+    if (unit->watcher && unit->input_ended)
+        Signal(unit->watcher, SIGBREAKF_CTRL_F);
+
     /* Redraw cursor and refresh display */
     if (redraw_cursor || (unit->cursor_visible && !unit->cursor_drawn)) {
         console_draw_cursor(unit);
@@ -2177,7 +2187,7 @@ static BOOL console_needs_service(struct LxaConUnit *unit)
     /* without a read keys stay where they are, any number of them: not to be
      * walked through in every interrupt.  ln_Pri: a refresh message is there
      * (_post_idcmp_message()) */
-    if (IsListEmpty(&unit->reads) ? unit->input_port->mp_Node.ln_Pri != 0
+    if (IsListEmpty(&unit->reads) && !unit->watcher ? unit->input_port->mp_Node.ln_Pri != 0
                                   : !IsListEmpty(&unit->input_port->mp_MsgList))
         return TRUE;
     if (unit->damaged || window->Width != unit->known_width || window->Height != unit->known_height)
@@ -2253,7 +2263,7 @@ static void console_service_unit(struct LxaConUnit *unit)
         return;
     console_attempt_layer(unit);
 
-    if (!IsListEmpty(&unit->reads)) {
+    if (!IsListEmpty(&unit->reads) || unit->watcher) {
         console_process_input(unit);
     } else {
         /* no read pending: only damage is of interest, other input waits for
@@ -3885,6 +3895,42 @@ BOOL _console_InputWaiting(struct IOStdReq *iostd)
     }
     console_end_command(unit);
     return waiting;
+}
+
+/*
+ * For a CON: window that is to be closed when its input ends (AUTO, WAIT): what
+ * is typed is taken at once, without a read, and `task' gets SIGBREAKF_CTRL_F
+ * when the user ends the input.
+ */
+VOID _console_Watch(struct IOStdReq *iostd, struct Task *task)
+{
+    struct LxaConUnit *unit = CONSOLE_UNIT(iostd);
+
+    ObtainSemaphore(&unit->lock);
+    unit->watcher = task;
+    ReleaseSemaphore(&unit->lock);
+}
+
+/* has the user ended the input?  ever: also when a read got that end already */
+BOOL _console_InputEnded(struct IOStdReq *iostd, BOOL ever)
+{
+    struct LxaConUnit *unit = CONSOLE_UNIT(iostd);
+
+    _console_InputWaiting(iostd);
+    return ever ? unit->input_had_end : unit->input_ended;
+}
+
+/* the input that nobody has read, before the unit goes */
+LONG _console_TakeInput(struct IOStdReq *iostd, char *buffer, LONG size)
+{
+    struct LxaConUnit *unit = CONSOLE_UNIT(iostd);
+    LONG n = 0;
+
+    ObtainSemaphore(&unit->lock);
+    while (n < size && unit->input_released != unit->input_tail)
+        buffer[n++] = input_buf_get(unit);
+    ReleaseSemaphore(&unit->lock);
+    return n;
 }
 
 static BPTR __g_lxa_console_BeginIO ( register struct Library   *dev   __asm("a6"),

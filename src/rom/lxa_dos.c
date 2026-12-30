@@ -153,6 +153,9 @@ struct lxa_dos_buffer_state
 
 extern LONG _console_SetMode(struct IOStdReq *iostd, LONG mode);
 extern BOOL _console_InputWaiting(struct IOStdReq *iostd);
+extern VOID _console_Watch(struct IOStdReq *iostd, struct Task *task);
+extern BOOL _console_InputEnded(struct IOStdReq *iostd, BOOL ever);
+extern LONG _console_TakeInput(struct IOStdReq *iostd, char *buffer, LONG size);
 
 static void lxa_dos_sprintf_hook(register UBYTE ch __asm("d0"),
                                  register STRPTR *cursor __asm("a3"));
@@ -1479,22 +1482,61 @@ static int _strnicmp_prefix(const char *s1, const char *s2, int n)
     return 0;
 }
 
+/*
+ * A parsed CON:/RAW: specification: "CON:x/y/w/h/title/option/option...",
+ * see parse_con_path().
+ */
+#define CO_CLOSE     (1<<0)
+#define CO_SIMPLE    (1<<1)
+#define CO_NOSIZE    (1<<2)
+#define CO_NODRAG    (1<<3)
+#define CO_NODEPTH   (1<<4)
+#define CO_BACKDROP  (1<<5)
+#define CO_NOBORDER  (1<<6)
+#define CO_INACTIVE  (1<<7)
+#define CO_AUTO      (1<<8)     /* the window opens when it is needed */
+#define CO_WAIT      (1<<9)     /* it stays after the last Close() */
+#define CO_SCREEN    (1<<10)
+
+#define CON_FULL_HEIGHT (-1)
+
+struct ConSpec {
+    WORD           box[4];      /* x, y, width, height */
+    WORD           alt[4];      /* the zoom box, the first `alts' fields of it */
+    WORD           alts;
+    BOOL           has_alt;
+    BOOL           is_raw;
+    UWORD          options;
+    struct Window *window;      /* WINDOW: the program's own */
+    char           title[128];
+    char           screen[MAXPUBSCREENNAME + 1];
+};
+
 /* Structure to hold CON: window state - stored in fh_Arg1 */
 struct ConHandle {
     struct ConHandle *ch_Next;        /* in g_con_windows */
     LONG              ch_Handles;     /* open file handles: the last one closes the window */
-    struct Window    *ch_Window;      /* Intuition window */
+    struct SignalSemaphore ch_Lock;   /* for ch_Window and what goes with it, see con_enter() */
+    LONG              ch_Busy;        /* calls that use the window of an AUTO console */
+    struct Process   *ch_Watcher;     /* see con_watcher() */
+    BOOL              ch_Gone;        /* it frees this */
+    struct Window    *ch_Window;      /* Intuition window; NULL: AUTO, and not open now */
     struct IOStdReq  *ch_IORequest;   /* Console device IORequest */
     struct MsgPort   *ch_MsgPort;     /* its reply port; I/O uses con_io() */
     BOOL              ch_RawMode;     /* TRUE for RAW:, FALSE for CON: */
-    char              ch_Title[128];  /* window title (Intuition keeps the pointer) */
+    struct ConSpec    ch_Spec;        /* (Intuition keeps a pointer to the title) */
     WORD              ch_Zoom[4];     /* WA_Zoom box (Intuition keeps the pointer) */
-    LONG              ch_LineLen;     /* the rest of a line that was read in part */
-    char              ch_Line[256];
+    LONG              ch_LineLen;     /* the rest of a line that was read in part, or what was
+                                         typed in a window that has closed since */
+    char              ch_Line[512];
     struct MsgPort    ch_Port;        /* the window's handler port (fh_Type):
                                          packets are answered in
                                          lxa_dos_try_handle_special_port() */
 };
+
+static BOOL con_enter(struct ConHandle *ch);
+static void con_leave(struct ConHandle *ch);
+static void con_set_mode(struct ConHandle *ch, LONG mode);
 
 static struct ConHandle *g_con_windows = NULL;  /* every open one; under Forbid() */
 
@@ -1548,17 +1590,23 @@ static BOOL lxa_dos_con_port_packet(struct MsgPort *port, struct Message *messag
                 FreeDosObject(DOS_FILEHANDLE, tfh);
                 break;
             case ACTION_SCREEN_MODE:
-                ch->ch_RawMode = dp->dp_Arg1 ? TRUE : FALSE;
-                _console_SetMode(ch->ch_IORequest, ch->ch_RawMode ? 1 : 0);
+                con_set_mode(ch, dp->dp_Arg1 ? 1 : 0);
                 res1 = DOSTRUE;
                 break;
             case ACTION_DISK_INFO:
             {
                 struct InfoData *id = (struct InfoData *)BADDR(dp->dp_Arg1);
-                if (id)
+                if (!con_enter(ch))
+                    res2 = ERROR_NO_FREE_STORE;
+                else if (id)
                 {
                     UBYTE *b = (UBYTE *)id;
                     ULONG k;
+
+                    /* the program has the window's address now: it does not close
+                     * and open any more (probe dos/conauto) */
+                    ch->ch_Spec.options &= ~CO_AUTO;
+                    con_leave(ch);
                     for (k = 0; k < sizeof(*id); k++)
                         b[k] = 0;
                     id->id_DiskState = ID_VALIDATED;
@@ -1581,183 +1629,425 @@ static BOOL lxa_dos_con_port_packet(struct MsgPort *port, struct Message *messag
     }
 }
 
-/*
- * A parsed CON:/RAW: specification: "CON:x/y/w/h/title/option/option...".
- * AmigaOS 3.1 behaviour (probe dos/conwindow): empty or missing numbers are
- * 0; "CON:" alone is 0/0/<screen width>/100 titled "AmigaDOS"; options
- * are case-insensitive, unknown ones are ignored; ALT takes the next four
- * fields as the zoom box ("ALTx/y/w/h").
- */
-struct ConSpec {
-    WORD  x, y, w, h;
-    BOOL  is_raw;
-    BOOL  close, simple, nosize, nodrag, nodepth, backdrop, noborder, inactive;
-    BOOL  has_alt;
-    WORD  alt[4];
-    char  title[128];
-};
-
-/* next '/'-separated field of p into buf (upper-cased if 'upper');
- * returns the position after the field and its separator, or NULL at the end */
-static const char *con_field(const char *p, char *buf, ULONG size, BOOL upper)
+/* a field of the box: a number and nothing behind it, else 0 (AmigaOS 3.1,
+ * probe dos/conbox); *p goes on behind the field and its slash */
+static WORD con_number(const char **p)
 {
-    ULONG i = 0;
-
-    if (!p || !*p)
-        return NULL;
-    while (*p && *p != '/') {
-        char c = *p++;
-        if (upper && c >= 'a' && c <= 'z')
-            c -= 32;
-        if (i < size - 1)
-            buf[i++] = c;
-    }
-    buf[i] = '\0';
-    if (*p == '/')
-        p++;
-    return p;
-}
-
-static WORD con_number(const char *s)
-{
+    const char *s = *p;
+    BOOL minus;
     LONG v = 0;
-    while (*s >= '0' && *s <= '9') {
+
+    while (*s == ' ' || *s == '\t')
+        s++;
+    minus = *s == '-';
+    if (minus)
+        s++;
+    while (*s >= '0' && *s <= '9')
         v = v * 10 + (*s++ - '0');
-        if (v > 0x7fff)
-            v = 0x7fff;
+    if (*s && *s != '/')
+        v = 0;
+    while (*s && *s != '/')
+        s++;
+    *p = *s ? s + 1 : s;
+    return (WORD)(minus ? -v : v);
+}
+
+static struct Window *con_address(const char *s)
+{
+    ULONG v = 0;
+
+    if (*s == ' ')
+        s++;
+    if (s[0] == '0' && (s[1] | 0x20) == 'x')
+        s += 2;
+    for (;; s++) {
+        UBYTE c = *s | 0x20;
+
+        if (*s >= '0' && *s <= '9')
+            v = (v << 4) + (*s - '0');
+        else if (c >= 'a' && c <= 'f')
+            v = (v << 4) + (c - 'a' + 10);
+        else
+            return (struct Window *)v;
     }
-    return (WORD)v;
 }
 
-static BOOL con_option(const char *field, const char *name)
+/*
+ * What AmigaOS 3.1 makes of a CON:/RAW: name (probes dos/conbox, conoptions).
+ * An empty field of the box is 0; "CON:" alone is 0/0/<screen width>/100,
+ * titled "AmigaDOS".  An option is what a field begins with, in upper or lower
+ * case, of several the last one wins, and what is unknown is ignored.  ALT takes
+ * the next fields as the zoom box ("ALTx/y/w/h"), and SCREEN all the rest as the
+ * name of its screen, in which later options are found all the same.
+ */
+static void parse_con_path(const char *path, struct ConSpec *cs)
 {
-    return strcmp(field, name) == 0;
-}
-
-static BOOL parse_con_path(const char *path, struct ConSpec *cs)
-{
-    const char *p = path;
-    char field[128];
-    WORD *num[4];
-    int i;
+    static const struct { char name[10]; UWORD set, clear; } options[] = {
+        {"CLOSE", CO_CLOSE, 0}, {"NOCLOSE", 0, CO_CLOSE}, {"SIMPLE", CO_SIMPLE, 0}, {"SMART", 0, CO_SIMPLE},
+        {"NOSIZE", CO_NOSIZE, 0}, {"NODRAG", CO_NODRAG, 0}, {"NODEPTH", CO_NODEPTH, 0},
+        {"BACKDROP", CO_BACKDROP, 0}, {"NOBORDER", CO_NOBORDER, 0}, {"INACTIVE", CO_INACTIVE, 0},
+        {"AUTO", CO_AUTO | CO_CLOSE, 0}, {"WAIT", CO_WAIT, 0}};
+    const char *p = path + 4;
+    UWORD i, n;
 
     memset(cs, 0, sizeof(*cs));
-    cs->simple = TRUE;
-
-    if (!_strnicmp_prefix(p, "RAW:", 4))
-        cs->is_raw = TRUE;
-    else if (_strnicmp_prefix(p, "CON:", 4))
-        return FALSE;
-    p += 4;
-
+    cs->options = CO_SIMPLE;
+    cs->is_raw = !_strnicmp_prefix(path, "RAW:", 4);
     if (!*p) {
-        cs->h = 100;
+        cs->box[3] = 100;
         strcpy(cs->title, "AmigaDOS");
-        return TRUE;
+        return;
     }
 
-    num[0] = &cs->x;
-    num[1] = &cs->y;
-    num[2] = &cs->w;
-    num[3] = &cs->h;
-    for (i = 0; i < 4; i++) {
-        p = con_field(p, field, sizeof(field), FALSE);
-        if (!p)
-            return TRUE;
-        *num[i] = con_number(field);
-    }
+    for (i = 0; i < 4; i++)
+        cs->box[i] = *p ? con_number(&p) : i == 3 ? CON_FULL_HEIGHT : 0;
+    for (n = 0; *p && *p != '/'; p++)
+        if (n < sizeof(cs->title) - 1)
+            cs->title[n++] = *p;
 
-    p = con_field(p, cs->title, sizeof(cs->title), FALSE);
-
-    while ((p = con_field(p, field, sizeof(field), TRUE)) != NULL) {
-        if (con_option(field, "CLOSE"))
-            cs->close = TRUE;
-        else if (con_option(field, "NOCLOSE"))
-            cs->close = FALSE;
-        else if (con_option(field, "SIMPLE"))
-            cs->simple = TRUE;
-        else if (con_option(field, "SMART"))
-            cs->simple = FALSE;
-        else if (con_option(field, "NOSIZE"))
-            cs->nosize = TRUE;
-        else if (con_option(field, "NODRAG"))
-            cs->nodrag = TRUE;
-        else if (con_option(field, "NODEPTH"))
-            cs->nodepth = TRUE;
-        else if (con_option(field, "BACKDROP"))
-            cs->backdrop = TRUE;
-        else if (con_option(field, "NOBORDER"))
-            cs->noborder = TRUE;
-        else if (con_option(field, "INACTIVE"))
-            cs->inactive = TRUE;
-        else if (field[0] == 'A' && field[1] == 'L' && field[2] == 'T') {
+    while (*p) {
+        p++;            /* the slash */
+        for (i = 0; i < sizeof(options) / sizeof(options[0]); i++)
+            if (!_strnicmp_prefix(p, options[i].name, strlen(options[i].name)))
+                cs->options = (cs->options | options[i].set) & ~options[i].clear;
+        if (!_strnicmp_prefix(p, "ALT", 3)) {
+            p += 3;
             cs->has_alt = TRUE;
-            cs->alt[0] = con_number(field + 3);
-            for (i = 1; i < 4 && p; i++) {
-                p = con_field(p, field, sizeof(field), FALSE);
-                if (p)
-                    cs->alt[i] = con_number(field);
-            }
-            if (!p)
-                break;
-        } else if (con_option(field, "AUTO") || con_option(field, "WAIT") ||
-                   (field[0] == 'S' && field[1] == 'C' && field[2] == 'R' && field[3] == 'E' &&
-                    field[4] == 'E' && field[5] == 'N')) {
-            LXA_UNIMPLEMENTED("dos", "CON:", "partial: AUTO, WAIT and SCREEN options are ignored");
-        }
-    }
+            for (cs->alts = 0; cs->alts < 4 && *p; cs->alts++)
+                cs->alt[cs->alts] = con_number(&p);
+            if (p[-1] == '/')
+                p--;
+        } else if (!_strnicmp_prefix(p, "SCREEN", 6)) {
+            const char *name = p + (p[6] == ' ' ? 7 : 6);
 
-    DPRINTF(LOG_DEBUG, "_dos: parse_con_path: %d/%d/%d/%d title='%s' raw=%d\n",
-            cs->x, cs->y, cs->w, cs->h, cs->title, cs->is_raw);
-    return TRUE;
+            cs->options |= CO_SCREEN;
+            for (n = 0; name[n] && n < sizeof(cs->screen) - 1; n++)
+                cs->screen[n] = name[n];
+            cs->screen[n] = 0;
+        } else if (!_strnicmp_prefix(p, "WINDOW", 6))
+            cs->window = con_address(p + 6);
+        while (*p && *p != '/')
+            p++;
+    }
+}
+
+/* the public screen for the window: Workbench, or with SCREEN the one of that
+ * name, with "*" the frontmost one, and the default one if there is none (probe
+ * dos/conscreen) */
+static struct Screen *con_screen(struct IntuitionBase *IntuitionBase, const struct ConSpec *cs)
+{
+    const char *name = cs->options & CO_SCREEN ? cs->screen : "Workbench";
+    struct Screen *scr = NULL;
+    struct Node *n;
+
+    if (name[0] == '*' && !name[1]) {
+        char front[MAXPUBSCREENNAME + 1];
+
+        front[0] = 0;
+        for (n = LockPubScreenList()->lh_Head; n->ln_Succ; n = n->ln_Succ)
+            if (((struct PubScreenNode *)n)->psn_Screen == IntuitionBase->FirstScreen)
+                strcpy(front, n->ln_Name);
+        UnlockPubScreenList();
+        scr = LockPubScreen((STRPTR)front);
+    } else if (name[0])
+        scr = LockPubScreen((STRPTR)name);
+    return scr ? scr : LockPubScreen(NULL);
+}
+
+/* WINDOW: only an address where there is a window counts (probe dos/conwindow2) */
+static BOOL con_is_window(struct IntuitionBase *IntuitionBase, const struct Window *window)
+{
+    ULONG lock = LockIBase(0);
+    struct Screen *s;
+    struct Window *w = NULL;
+
+    for (s = IntuitionBase->FirstScreen; s && !w; s = s->NextScreen)
+        for (w = s->FirstWindow; w && w != window; w = w->NextWindow)
+            ;
+    UnlockIBase(lock);
+    return w != NULL;
+}
+
+/* opens the window of a console that has none */
+static struct Window *con_open_window(struct IntuitionBase *IntuitionBase, struct ConHandle *ch)
+{
+    const struct ConSpec *cs = &ch->ch_Spec;
+    struct Screen *scr = con_screen(IntuitionBase, cs);
+    struct Window *window;
+    struct NewWindow nw;
+    struct TagItem tags[3];
+    WORD sw, sh, i;
+
+    if (!scr)
+        return NULL;
+    sw = scr->Width;
+    sh = scr->Height;
+    memset(&nw, 0, sizeof(nw));
+
+    /* Geometry (probe dos/conbox): no width means the screen width, the height
+     * is at least 50, a window wider than 80 can shrink to 80, and the window is
+     * moved (then shrunk) to fit on the screen. */
+    nw.LeftEdge = cs->box[0] < 0 ? 0 : cs->box[0];
+    nw.TopEdge = cs->box[1] < 0 ? 0 : cs->box[1];
+    nw.Width = cs->box[2] <= 0 ? sw : cs->box[2];
+    nw.Height = cs->box[3] < 0 ? sh : cs->box[3] < 50 ? 50 : cs->box[3];
+    nw.MinWidth = nw.Width < 80 ? nw.Width : 80;
+    nw.MinHeight = 50;
+    if (nw.Width > sw)
+        nw.Width = sw;
+    if (nw.Height > sh)
+        nw.Height = sh;
+    if (nw.LeftEdge > sw - nw.Width)
+        nw.LeftEdge = sw - nw.Width;
+    if (nw.TopEdge > sh - nw.Height)
+        nw.TopEdge = sh - nw.Height;
+
+    nw.BlockPen = 1;
+    /* default: drag, depth and size gadget, no close gadget, simple
+     * refresh, activated; console.device gets the window's input */
+    nw.Flags = cs->options & CO_SIMPLE ? WFLG_SIMPLE_REFRESH : (WFLG_SMART_REFRESH | WFLG_NOCAREREFRESH);
+    if (!(cs->options & CO_INACTIVE))
+        nw.Flags |= WFLG_ACTIVATE;
+    if (cs->options & CO_BACKDROP) {
+        nw.Flags |= WFLG_BACKDROP;          /* and no gadget but the close gadget */
+    } else {
+        if (!(cs->options & CO_NOSIZE))
+            nw.Flags |= WFLG_SIZEGADGET;
+        if (!(cs->options & CO_NODRAG))
+            nw.Flags |= WFLG_DRAGBAR;
+        if (!(cs->options & CO_NODEPTH))
+            nw.Flags |= WFLG_DEPTHGADGET;
+    }
+    if (cs->options & CO_CLOSE)
+        nw.Flags |= WFLG_CLOSEGADGET;
+    if (cs->options & CO_NOBORDER)
+        nw.Flags |= WFLG_BORDERLESS;
+    /* a borderless window gets an empty title (AmigaOS 3.1) */
+    nw.Title = (UBYTE *)(cs->options & CO_NOBORDER ? "" : cs->title);
+    nw.MaxWidth = nw.MaxHeight = (UWORD)~0;
+    nw.Type = PUBLICSCREEN;
+
+    /* a sizeable window has a zoom gadget: the ALT box, where it says nothing
+     * the window's own, or the screen */
+    ch->ch_Zoom[0] = ch->ch_Zoom[1] = 0;
+    ch->ch_Zoom[2] = sw;
+    ch->ch_Zoom[3] = sh;
+    if (cs->has_alt)
+        for (i = 0; i < 4; i++)
+            ch->ch_Zoom[i] = i < cs->alts ? cs->alt[i] : (&nw.LeftEdge)[i];
+    tags[0].ti_Tag = WA_PubScreen;
+    tags[0].ti_Data = (ULONG)scr;
+    tags[1].ti_Tag = nw.Flags & WFLG_SIZEGADGET ? WA_Zoom : TAG_IGNORE;
+    tags[1].ti_Data = (ULONG)ch->ch_Zoom;
+    tags[2].ti_Tag = TAG_DONE;
+
+    window = OpenWindowTagList(&nw, tags);
+    UnlockPubScreen(NULL, scr);
+    return window;
+}
+
+/* closes the unit and the window, with ch_Lock held; what was typed stays (probe dos/conauto) */
+static void con_close(struct ConHandle *ch, BOOL window)
+{
+    struct IntuitionBase *IntuitionBase;
+
+    if (!ch->ch_Window)
+        return;
+    if (ch->ch_IORequest) {
+        if (ch->ch_IORequest->io_Unit) {
+            Forbid();
+            ch->ch_LineLen += _console_TakeInput(ch->ch_IORequest, ch->ch_Line + ch->ch_LineLen,
+                                                 sizeof(ch->ch_Line) - ch->ch_LineLen);
+            Permit();
+            CloseDevice((struct IORequest *)ch->ch_IORequest);
+        }
+        DeleteIORequest((struct IORequest *)ch->ch_IORequest);
+        ch->ch_IORequest = NULL;
+    }
+    IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 0);
+    if (IntuitionBase) {
+        if (window)
+            CloseWindow(ch->ch_Window); /* also the program's own (WINDOW) */
+        CloseLibrary((struct Library *)IntuitionBase);
+    }
+    ch->ch_Window = NULL;
+    ch->ch_Spec.window = NULL;
+}
+
+/* an AUTO window closes when the user ends the input and nobody reads: with ch_Lock held */
+static void con_auto_close(struct ConHandle *ch)
+{
+    if (ch->ch_Window && (ch->ch_Spec.options & CO_AUTO) && !ch->ch_Busy &&
+        _console_InputEnded(ch->ch_IORequest, FALSE))
+        con_close(ch, TRUE);
+}
+
+static void con_free(struct ConHandle *ch)
+{
+    if (ch->ch_MsgPort)
+        DeleteMsgPort(ch->ch_MsgPort);
+    FreeMem(ch, sizeof(struct ConHandle));
+}
+
+/* takes it off the list, under Forbid(): nobody gets another handle on it */
+static void con_unlink(struct ConHandle *ch)
+{
+    struct ConHandle **link;
+
+    for (link = &g_con_windows; *link; link = &(*link)->ch_Next)
+        if (*link == ch) {
+            *link = ch->ch_Next;
+            break;
+        }
 }
 
 /*
- * Open a CON:/RAW: window and attach console.device
+ * The process that closes a window for the user, as 3.1's handler does (which has
+ * one, "CON", for each console): an AUTO window while no program is in a call, and
+ * one with WAIT after the last Close().  It is there as long as there is such a
+ * window, and frees the console if that has gone meanwhile.
+ */
+static void con_watcher(void)
+{
+    struct Process *me = (struct Process *)FindTask(NULL);
+    struct ConHandle *ch = (struct ConHandle *)me->pr_Task.tc_UserData;
+    BOOL ended, gone;
+
+    for (;;) {
+        ObtainSemaphore(&ch->ch_Lock);
+        con_auto_close(ch);
+        ended = ch->ch_Window && _console_InputEnded(ch->ch_IORequest, TRUE);
+        Forbid();
+        if (ended && ch->ch_Handles == 0) {
+            con_unlink(ch);
+            ch->ch_Gone = TRUE;
+            Permit();
+            con_close(ch, TRUE);
+            Forbid();
+        }
+        gone = ch->ch_Gone;
+        if (gone || !ch->ch_Window || (ch->ch_Handles && !(ch->ch_Spec.options & (CO_AUTO | CO_WAIT)))) {
+            if (ch->ch_Window)
+                _console_Watch(ch->ch_IORequest, NULL);
+            ch->ch_Watcher = NULL;
+            ReleaseSemaphore(&ch->ch_Lock);
+            break;
+        }
+        ReleaseSemaphore(&ch->ch_Lock);
+        Permit();
+        Wait(SIGBREAKF_CTRL_F);
+    }
+    /* still under Forbid(), which ends with the process: nobody makes another one first */
+    if (gone)
+        con_free(ch);
+}
+
+/* starts it, or tells it of a new window: with ch_Lock held */
+static BOOL con_watch(struct ConHandle *ch)
+{
+    static const struct TagItem tags[] = {
+        {NP_Entry, (ULONG)con_watcher}, {NP_Name, (ULONG)lxa_con_port_name}, {NP_Priority, 5},
+        {NP_StackSize, 8192}, {NP_CopyVars, FALSE}, {NP_CurrentDir, 0}, {NP_HomeDir, 0},
+        {NP_ConsoleTask, 0}, {NP_WindowPtr, (ULONG)-1}, {TAG_DONE, 0}};
+
+    if (!ch->ch_Watcher) {
+        Forbid();
+        ch->ch_Watcher = CreateNewProcTagList(tags);
+        if (ch->ch_Watcher)
+            ch->ch_Watcher->pr_Task.tc_UserData = ch;
+        Permit();
+    }
+    if (ch->ch_Watcher)
+        _console_Watch(ch->ch_IORequest, &ch->ch_Watcher->pr_Task);
+    return ch->ch_Watcher != NULL;
+}
+
+/* opens the window and its console.device unit: with ch_Lock held */
+static BOOL con_open(struct ConHandle *ch)
+{
+    struct IntuitionBase *IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 0);
+
+    if (!IntuitionBase)
+        return FALSE;
+    if (ch->ch_Spec.window && !con_is_window(IntuitionBase, ch->ch_Spec.window))
+        ch->ch_Spec.window = NULL;
+    ch->ch_Window = ch->ch_Spec.window ? ch->ch_Spec.window : con_open_window(IntuitionBase, ch);
+    CloseLibrary((struct Library *)IntuitionBase);
+    if (!ch->ch_Window)
+        return FALSE;
+    ch->ch_IORequest = (struct IOStdReq *)CreateIORequest(ch->ch_MsgPort, sizeof(struct IOStdReq));
+    if (ch->ch_IORequest) {
+        ch->ch_IORequest->io_Data = (APTR)ch->ch_Window;
+        ch->ch_IORequest->io_Length = sizeof(struct Window);
+        if (!OpenDevice((STRPTR)"console.device", CONU_CHARMAP, (struct IORequest *)ch->ch_IORequest, 0)) {
+            /* CON: echoes and edits the line, RAW: and the device itself do not */
+            _console_SetMode(ch->ch_IORequest, ch->ch_RawMode ? 1 : 0);
+            if (!(ch->ch_Spec.options & CO_AUTO) || con_watch(ch))
+                return TRUE;
+        } else
+            ch->ch_IORequest->io_Unit = NULL;
+    }
+    con_close(ch, !ch->ch_Spec.window);     /* the program keeps its own: this has failed */
+    return FALSE;
+}
+
+/*
+ * A call needs the window: an AUTO console opens it, and keeps it open until
+ * con_leave().  Not for longer than the call: the user may close it then.
+ */
+static BOOL con_enter(struct ConHandle *ch)
+{
+    BOOL ok;
+
+    if (!ch)
+        return FALSE;
+    if (!(ch->ch_Spec.options & CO_AUTO))
+        return TRUE;
+    ObtainSemaphore(&ch->ch_Lock);
+    ok = ch->ch_Window || con_open(ch);
+    if (ok)
+        ch->ch_Busy++;
+    ReleaseSemaphore(&ch->ch_Lock);
+    if (!ok)
+        SetIoErr(ERROR_NO_FREE_STORE);
+    return ok;
+}
+
+static void con_leave(struct ConHandle *ch)
+{
+    if (!ch->ch_Busy)
+        return;
+    ObtainSemaphore(&ch->ch_Lock);
+    ch->ch_Busy--;
+    con_auto_close(ch);
+    ReleaseSemaphore(&ch->ch_Lock);
+}
+
+static void con_set_mode(struct ConHandle *ch, LONG mode)
+{
+    ObtainSemaphore(&ch->ch_Lock);
+    ch->ch_RawMode = mode != 0 && mode != 2;
+    if (ch->ch_Window)          /* it does not open an AUTO window */
+        _console_SetMode(ch->ch_IORequest, mode);
+    ReleaseSemaphore(&ch->ch_Lock);
+}
+
+/*
+ * Open() for a CON:/RAW: name
  * Returns the ConHandle on success, NULL on failure
  */
-static LONG con_write(struct ConHandle *ch, CONST APTR buffer, LONG length);
-
 static struct ConHandle *open_con_window(const char *path)
 {
-    struct IntuitionBase *IntuitionBase;
-    struct ConHandle *ch;
-    struct NewWindow nw;
-    struct ConSpec cs;
-    struct Screen *scr;
-    struct TagItem tags[2];
-    WORD sw = 640, sh = 256;
+    struct ConHandle *ch = (struct ConHandle *)AllocMem(sizeof(struct ConHandle), MEMF_PUBLIC | MEMF_CLEAR);
 
-    DPRINTF(LOG_DEBUG, "_dos: open_con_window: path='%s'\n", path);
-
-    /* Parse the CON: path */
-    if (!parse_con_path(path, &cs)) {
-        DPRINTF(LOG_DEBUG, "_dos: open_con_window: parse failed\n");
+    if (!ch)
         return NULL;
-    }
-
-    /* Open Intuition */
-    IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 0);
-    if (!IntuitionBase) {
-        DPRINTF(LOG_DEBUG, "_dos: open_con_window: can't open intuition\n");
-        return NULL;
-    }
-
-    /* Allocate ConHandle */
-    ch = (struct ConHandle *)AllocMem(sizeof(struct ConHandle), MEMF_PUBLIC | MEMF_CLEAR);
-    if (!ch) {
-        CloseLibrary((struct Library *)IntuitionBase);
-        return NULL;
-    }
-    ch->ch_RawMode = cs.is_raw;
-    /* a borderless window gets an empty title (AmigaOS 3.1) */
-    strcpy(ch->ch_Title, cs.noborder ? "" : cs.title);
-
-    /* Create message port */
+    parse_con_path(path, &ch->ch_Spec);
+    ch->ch_RawMode = ch->ch_Spec.is_raw;
+    InitSemaphore(&ch->ch_Lock);
     ch->ch_MsgPort = CreateMsgPort();
     if (!ch->ch_MsgPort) {
-        FreeMem(ch, sizeof(struct ConHandle));
-        CloseLibrary((struct Library *)IntuitionBase);
+        con_free(ch);
         return NULL;
     }
     /* the window may outlive this process: no signal of its own */
@@ -1766,127 +2056,6 @@ static struct ConHandle *open_con_window(const char *path)
     ch->ch_MsgPort->mp_SigBit = (UBYTE)-1;
     ch->ch_MsgPort->mp_SigTask = NULL;
 
-    scr = LockPubScreen(NULL);
-    if (scr) {
-        sw = scr->Width;
-        sh = scr->Height;
-        UnlockPubScreen(NULL, scr);
-    }
-
-    /* Geometry as the AmigaOS 3.1 CON: handler (probe dos/conwindow): no
-     * width means the screen width, the height is at least 50, a window
-     * wider than 80 can shrink to 80, and the window is moved (then
-     * shrunk) to fit on the screen. */
-    if (cs.w <= 0)
-        cs.w = sw;
-    if (cs.h < 50)
-        cs.h = 50;
-    nw.MinWidth = cs.w < 80 ? cs.w : 80;
-    nw.MinHeight = 50;
-    if (cs.w > sw)
-        cs.w = sw;
-    if (cs.h > sh)
-        cs.h = sh;
-    if (cs.x + cs.w > sw)
-        cs.x = sw - cs.w;
-    if (cs.y + cs.h > sh)
-        cs.y = sh - cs.h;
-
-    nw.LeftEdge = cs.x;
-    nw.TopEdge = cs.y;
-    nw.Width = cs.w;
-    nw.Height = cs.h;
-    nw.DetailPen = 0;
-    nw.BlockPen = 1;
-    nw.IDCMPFlags = 0;      /* console.device gets the window's input */
-    /* default: drag, depth and size gadget, no close gadget, simple
-     * refresh, activated */
-    nw.Flags = cs.simple ? WFLG_SIMPLE_REFRESH : (WFLG_SMART_REFRESH | WFLG_NOCAREREFRESH);
-    if (!cs.inactive)
-        nw.Flags |= WFLG_ACTIVATE;
-    if (cs.backdrop) {
-        nw.Flags |= WFLG_BACKDROP;          /* and no gadgets at all */
-    } else {
-        if (!cs.nosize)
-            nw.Flags |= WFLG_SIZEGADGET;
-        if (!cs.nodrag)
-            nw.Flags |= WFLG_DRAGBAR;
-        if (!cs.nodepth)
-            nw.Flags |= WFLG_DEPTHGADGET;
-        if (cs.close)
-            nw.Flags |= WFLG_CLOSEGADGET;
-    }
-    if (cs.noborder)
-        nw.Flags |= WFLG_BORDERLESS;
-    nw.FirstGadget = NULL;
-    nw.CheckMark = NULL;
-    nw.Title = (UBYTE *)ch->ch_Title;
-    nw.Screen = NULL;  /* Use default public screen (Workbench) */
-    nw.BitMap = NULL;
-    nw.MaxWidth = (UWORD)~0;
-    nw.MaxHeight = (UWORD)~0;
-    nw.Type = WBENCHSCREEN;
-
-    /* a sizeable window has a zoom gadget: the ALT box, else the screen */
-    tags[0].ti_Tag = TAG_IGNORE;
-    tags[1].ti_Tag = TAG_DONE;
-    if (nw.Flags & WFLG_SIZEGADGET) {
-        if (cs.has_alt) {
-            ch->ch_Zoom[0] = cs.alt[0];
-            ch->ch_Zoom[1] = cs.alt[1];
-            ch->ch_Zoom[2] = cs.alt[2];
-            ch->ch_Zoom[3] = cs.alt[3];
-        } else {
-            ch->ch_Zoom[0] = 0;
-            ch->ch_Zoom[1] = 0;
-            ch->ch_Zoom[2] = sw;
-            ch->ch_Zoom[3] = sh;
-        }
-        tags[0].ti_Tag = WA_Zoom;
-        tags[0].ti_Data = (ULONG)ch->ch_Zoom;
-    }
-
-    /* Open window */
-    ch->ch_Window = OpenWindowTagList(&nw, tags);
-    if (!ch->ch_Window) {
-        DPRINTF(LOG_DEBUG, "_dos: open_con_window: OpenWindow failed\n");
-        DeleteMsgPort(ch->ch_MsgPort);
-        FreeMem(ch, sizeof(struct ConHandle));
-        CloseLibrary((struct Library *)IntuitionBase);
-        return NULL;
-    }
-    
-    DPRINTF(LOG_DEBUG, "_dos: open_con_window: window opened at 0x%08lx\n", ch->ch_Window);
-    
-    /* Create IORequest for console device */
-    ch->ch_IORequest = (struct IOStdReq *)CreateIORequest(ch->ch_MsgPort, sizeof(struct IOStdReq));
-    if (!ch->ch_IORequest) {
-        CloseWindow(ch->ch_Window);
-        DeleteMsgPort(ch->ch_MsgPort);
-        FreeMem(ch, sizeof(struct ConHandle));
-        CloseLibrary((struct Library *)IntuitionBase);
-        return NULL;
-    }
-    
-    /* Open console.device attached to the window */
-    ch->ch_IORequest->io_Data = (APTR)ch->ch_Window;
-    ch->ch_IORequest->io_Length = sizeof(struct Window);
-    
-    if (OpenDevice((STRPTR)"console.device", CONU_CHARMAP, (struct IORequest *)ch->ch_IORequest, 0) != 0) {
-        DPRINTF(LOG_DEBUG, "_dos: open_con_window: OpenDevice console.device failed\n");
-        DeleteIORequest((struct IORequest *)ch->ch_IORequest);
-        CloseWindow(ch->ch_Window);
-        DeleteMsgPort(ch->ch_MsgPort);
-        FreeMem(ch, sizeof(struct ConHandle));
-        CloseLibrary((struct Library *)IntuitionBase);
-        return NULL;
-    }
-    
-    /* CON: echoes and edits the line, RAW: and the device itself do not */
-    _console_SetMode(ch->ch_IORequest, ch->ch_RawMode ? 1 : 0);
-
-    DPRINTF(LOG_DEBUG, "_dos: open_con_window: console.device opened, ch=0x%08lx\n", ch);
-
     /* the window's handler port, as on AmigaOS 3.1 (probe dos/conpkt; Fish Mon
      * finds its window with ACTION_DISK_INFO) */
     ch->ch_Port.mp_Node.ln_Type = NT_MSGPORT;
@@ -1894,13 +2063,15 @@ static struct ConHandle *open_con_window(const char *path)
     ch->ch_Port.mp_Flags = PA_IGNORE;
     NEWLIST(&ch->ch_Port.mp_MsgList);
 
+    if (!(ch->ch_Spec.options & CO_AUTO) && !con_open(ch)) {
+        con_free(ch);
+        return NULL;
+    }
     ch->ch_Handles = 1;
     Forbid();
     ch->ch_Next = g_con_windows;
     g_con_windows = ch;
     Permit();
-
-    CloseLibrary((struct Library *)IntuitionBase);
     return ch;
 }
 
@@ -1923,49 +2094,36 @@ static struct ConHandle *share_con_window(struct MsgPort *port)
     return ch;
 }
 
-/* a handle on a CON:/RAW: window is closed: the window goes with the last one */
+/* a handle on a CON:/RAW: window is closed: the window goes with the last one,
+ * or with WAIT when the user ends its input, if he has not yet (probe dos/conwait) */
 static void close_con_window(struct ConHandle *ch)
 {
-    struct IntuitionBase *IntuitionBase;
-    struct ConHandle **link;
-    BOOL last;
-    
+    struct Process *watcher;
+    BOOL stays = FALSE;
+
     if (!ch) return;
 
+    ObtainSemaphore(&ch->ch_Lock);
+    if (ch->ch_Handles == 1 && ch->ch_Window && (ch->ch_Spec.options & CO_WAIT) && !ch->ch_RawMode)
+        stays = !_console_InputEnded(ch->ch_IORequest, TRUE) && con_watch(ch);
     Forbid();
-    last = --ch->ch_Handles == 0;
-    if (last)
-        for (link = &g_con_windows; *link; link = &(*link)->ch_Next)
-            if (*link == ch) {
-                *link = ch->ch_Next;
-                break;
-            }
-    Permit();
-    if (!last)
+    if (--ch->ch_Handles > 0 || stays) {
+        ReleaseSemaphore(&ch->ch_Lock);
+        Permit();
         return;
-    
-    DPRINTF(LOG_DEBUG, "_dos: close_con_window: ch=0x%08lx\n", ch);
-    
-    IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 0);
-    
-    if (ch->ch_IORequest) {
-        CloseDevice((struct IORequest *)ch->ch_IORequest);
-        DeleteIORequest((struct IORequest *)ch->ch_IORequest);
     }
-    
-    if (ch->ch_Window && IntuitionBase) {
-        CloseWindow(ch->ch_Window);
-    }
-    
-    if (ch->ch_MsgPort) {
-        DeleteMsgPort(ch->ch_MsgPort);
-    }
-    
-    FreeMem(ch, sizeof(struct ConHandle));
-    
-    if (IntuitionBase) {
-        CloseLibrary((struct Library *)IntuitionBase);
-    }
+    con_unlink(ch);
+    Permit();
+    con_close(ch, TRUE);
+    Forbid();
+    ch->ch_Gone = TRUE;
+    watcher = ch->ch_Watcher;
+    ReleaseSemaphore(&ch->ch_Lock);
+    if (watcher)
+        Signal(&watcher->pr_Task, SIGBREAKF_CTRL_F);
+    else
+        con_free(ch);
+    Permit();
 }
 
 /*
@@ -2023,18 +2181,24 @@ static LONG con_take_rest(struct ConHandle *ch, char *buffer, LONG length)
  */
 static LONG con_read(struct ConHandle *ch, APTR buffer, LONG length)
 {
-    char line[sizeof(ch->ch_Line)];
+    char line[256];
     char *to = (char *)buffer;
     LONG n, i;
 
-    if (!ch || !ch->ch_IORequest) return -1;
     if (length <= 0) return 0;
 
+    if (!con_enter(ch))         /* opens an AUTO window also when nothing is to be waited for */
+        return -1;
     n = con_take_rest(ch, to, length);
-    if (n > 0)
+    if (n > 0) {
+        con_leave(ch);
         return n;
-    if (ch->ch_RawMode)
-        return con_io(ch, CMD_READ, buffer, length);
+    }
+    if (ch->ch_RawMode) {
+        n = con_io(ch, CMD_READ, buffer, length);
+        con_leave(ch);
+        return n;
+    }
 
     n = con_io(ch, CMD_READ, line, sizeof(line));
     for (i = 0; i < n; i++)     /* Return reads as '\n' */
@@ -2049,6 +2213,7 @@ static LONG con_read(struct ConHandle *ch, APTR buffer, LONG length)
         Permit();
         n = length;
     }
+    con_leave(ch);
     return n;
 }
 
@@ -2057,9 +2222,13 @@ static LONG con_read(struct ConHandle *ch, APTR buffer, LONG length)
  */
 static LONG con_write(struct ConHandle *ch, CONST APTR buffer, LONG length)
 {
-    if (!ch || !ch->ch_IORequest) return -1;
+    LONG n;
 
-    return con_io(ch, CMD_WRITE, (APTR)buffer, length);
+    if (!con_enter(ch))
+        return -1;
+    n = con_io(ch, CMD_WRITE, (APTR)buffer, length);
+    con_leave(ch);
+    return n;
 }
 
 static struct lxa_dos_buffer_state *lxa_dos_buffer_state_from_fh(struct FileHandle *fh)
@@ -3131,7 +3300,10 @@ LONG _dos_Seek ( register struct DosLibrary * __libBase __asm("a6"),
             position -= unread;
     }
 
-    l = emucall3 (EMU_CALL_DOS_SEEK, (ULONG) fh, (ULONG) position, (ULONG) mode);
+    if (fh->fh_Func3 == FILE_KIND_CON)      /* succeeds (probe dos/conauto) */
+        l = unread = 0;
+    else
+        l = emucall3 (EMU_CALL_DOS_SEEK, (ULONG) fh, (ULONG) position, (ULONG) mode);
 
     DPRINTF (LOG_DEBUG, "_dos: Seek() result from emucall3: l=%ld\n", l);
 
@@ -4440,15 +4612,24 @@ struct DateStamp * _dos_DateStamp ( register struct DosLibrary *__dos_a6 __asm("
 }
 
 /* one look for WaitForChar(): the host knows the files, not the windows */
-static LONG wait_for_char_once(struct FileHandle *fh, ULONG timeout)
+static LONG wait_for_char_once(struct FileHandle *fh, ULONG timeout, BOOL first)
 {
     if (fh->fh_Func3 == FILE_KIND_CON)
     {
         struct ConHandle *ch = (struct ConHandle *)fh->fh_Arg1;
 
-        if (ch && ch->ch_LineLen > 0)
+        BOOL waiting;
+
+        if (!ch)
+            return 0;
+        /* an AUTO window that has closed meanwhile: that is an answer, too */
+        if (!first && !ch->ch_Window)
             return 1;
-        if (ch && ch->ch_IORequest && _console_InputWaiting(ch->ch_IORequest))
+        if (!con_enter(ch))
+            return 0;
+        waiting = ch->ch_LineLen > 0 || _console_InputWaiting(ch->ch_IORequest);
+        con_leave(ch);
+        if (waiting)
             return 1;
         return timeout >= WAITFORCHAR_TICK_US ? WAITFORCHAR_AGAIN : 0;
     }
@@ -4466,7 +4647,7 @@ LONG _dos_WaitForChar ( register struct DosLibrary * __libBase __asm("a6"),
     }
 
     struct FileHandle *fh = (struct FileHandle *) BADDR(___file);
-    LONG result = wait_for_char_once(fh, (ULONG)___timeout);
+    LONG result = wait_for_char_once(fh, (ULONG)___timeout, TRUE);
 
     if (result == WAITFORCHAR_AGAIN)
     {
@@ -4481,7 +4662,7 @@ LONG _dos_WaitForChar ( register struct DosLibrary * __libBase __asm("a6"),
             ticks = (now.ds_Days - start.ds_Days) * (24 * 60 * 60 * TICKS_PER_SECOND)
                   + (now.ds_Minute - start.ds_Minute) * (60 * TICKS_PER_SECOND) + now.ds_Tick - start.ds_Tick;
             result = wait_for_char_once(fh, ticks >= timeout / WAITFORCHAR_TICK_US ? 0
-                                            : timeout - ticks * WAITFORCHAR_TICK_US);
+                                            : timeout - ticks * WAITFORCHAR_TICK_US, FALSE);
         } while (result == WAITFORCHAR_AGAIN);
     }
 
@@ -4517,7 +4698,7 @@ LONG _dos_IsInteractive ( register struct DosLibrary *__dos_a6 __asm("a6"),
     struct FileHandle *fh = (struct FileHandle *) BADDR(file);
     ULONG kind = fh->fh_Func3;
     if (kind == FILE_KIND_CON)
-        return 1;           /* CON:/RAW: windows */
+        return DOSTRUE;     /* CON:/RAW: windows (probe dos/conauto) */
     if (kind != FILE_KIND_CONSOLE && kind != FILE_KIND_REGULAR)
         return 0;
     /* a file is interactive when it is a device (PRT:) */
@@ -5796,6 +5977,8 @@ LONG _dos_Flush ( register struct DosLibrary * __dos_a6 __asm("a6"),
                 return DOSTRUE;
             lxa_dos_rdiscard(fhp, state, TRUE);
         }
+        if (fhp->fh_Func3 == FILE_KIND_CON)
+            return DOSTRUE;
     }
 
     /* DOSTRUE on success (AmigaOS 3.1, reference-verified) */
@@ -6119,19 +6302,12 @@ LONG _dos_SetMode ( register struct DosLibrary * __dos_a6 __asm("a6"),
     {
         struct ConHandle *ch = (struct ConHandle *)fhp->fh_Arg1;
 
-        if (!ch || !ch->ch_IORequest)
+        if (!ch)
         {
             SetIoErr(ERROR_OBJECT_NOT_FOUND);
             return DOSFALSE;
         }
-
-        if (!_console_SetMode(ch->ch_IORequest, mode))
-        {
-            SetIoErr(ERROR_ACTION_NOT_KNOWN);
-            return DOSFALSE;
-        }
-
-        ch->ch_RawMode = mode != 0 && mode != 2;
+        con_set_mode(ch, mode);
         SetIoErr(0);
         return 1;               /* not DOSTRUE (probe dos/conrepeat) */
     }

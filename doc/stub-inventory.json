@@ -385,14 +385,6 @@
  },
  {
   "lib": "dos",
-  "function": "CON:",
-  "kind": "partial",
-  "detail": "partial: AUTO, WAIT and SCREEN options are ignored",
-  "file": "src/rom/lxa_dos.c",
-  "symbol": "parse_con_path"
- },
- {
-  "lib": "dos",
   "function": "PRT: PAR: SER:",
   "kind": "partial",
   "detail": "partial: what is written is discarded (Phase 283)",

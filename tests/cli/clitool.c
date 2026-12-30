@@ -791,6 +791,16 @@ int main(int argc, char **argv)
     }
     if (!strcmp(deed, "full"))
         return full(arg);
+    if (!strcmp(deed, "window-stays")) {        /* it is there after the program has ended */
+        BPTR con = Open("CON:0/0/400/100/stays/WAIT", MODE_NEWFILE);
+
+        if (!con)
+            return 20;
+        FPuts(con, "the last output\n");
+        Close(con);
+        say("ready\n");
+        return 3;
+    }
     if (!strcmp(deed, "wait"))                  /* a well-behaved program */
     {
         say("ready\n");

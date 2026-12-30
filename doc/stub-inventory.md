@@ -19,7 +19,7 @@ implementing the function, never by deleting the macro.
 | cgx | 0 | 0 | 1 |
 | console | 1 | 0 | 0 |
 | datatypes | 1 | 1 | 0 |
-| dos | 14 | 5 | 10 |
+| dos | 14 | 4 | 10 |
 | exec | 3 | 1 | 0 |
 | gadtools | 0 | 0 | 6 |
 | graphics | 0 | 3 | 7 |
@@ -31,7 +31,7 @@ implementing the function, never by deleting the macro.
 | translator | 1 | 0 | 0 |
 | utility | 0 | 0 | 7 |
 | workbench | 0 | 0 | 3 |
-| **total** | **42** | **37** | **48** |
+| **total** | **42** | **36** | **48** |
 
 ## 68040
 
@@ -78,7 +78,6 @@ implementing the function, never by deleting the macro.
 
 ## dos
 
-- `CON:` — partial: AUTO, WAIT and SCREEN options are ignored (`src/rom/lxa_dos.c`)
 - `PRT: PAR: SER:` — partial: what is written is discarded (Phase 283) (`src/rom/lxa_dos.c`)
 - `SystemTagList` — partial: SYS_Asynch has returned 0, but there is no memory for the shell's start-up code (Phase 283) (`src/rom/lxa_dos.c`)
 - `SystemTagList` — partial: with 4.5 to 5.6 KB of memory the process that calls NP_ExitCode has no CLI (Phase 283) (`src/rom/lxa_dos.c`)

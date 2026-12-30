@@ -1,0 +1,73 @@
+-- CON:10/20/300/100/calls/AUTO
+IsInteractive() -1: no window
+Seek() 0: no window
+Flush() -1: no window
+SetMode(1): no window
+SetMode(0): no window
+WaitForChar() no: window
+Close() -1: no window
+-- CON:10/20/300/100/nothing/AUTO
+Write() of nothing: window
+Close() -1: no window
+-- CON:10/20/300/100/again/AUTO
+Write() = 1
+moved: window
+is "again" 0x2800104f 50/50/300/100 min 80/50 depth zoom size close drag
+close gadget: no window
+Write() = 1
+is "again" 0x2800104f 10/20/300/100 min 80/50 depth zoom size close drag
+Close() -1: no window
+-- CON:10/20/300/100/keys/AUTO
+Write() = 1
+Ctrl-\: no window
+Read() waits: window
+key a: window
+Return: window
+Read() then 2 "a~": window
+Close() -1: no window
+-- CON:10/20/300/100/reads/AUTO
+Read() waits: window
+close gadget: window
+Read() then 0: window
+close gadget: no window
+Close() -1: no window
+-- CON:10/20/300/100/half/AUTO
+Write() = 1
+Read() waits: window
+key a: window
+close gadget: no window
+Read() then 1 "a": no window
+Close() -1: no window
+-- CON:10/20/300/100/typed/AUTO
+Write() = 1
+key a: window
+Return: window
+key a: window
+close gadget: no window
+WaitForChar() yes: window
+Read() 2 "a~": window
+Read() 1 "a": window
+Close() -1: no window
+-- CON:10/20/300/100/waits/AUTO
+Write() = 1
+WaitForChar() waits: window
+close gadget: no window
+  then -1: no window
+Close() -1: no window
+-- CON:10/20/300/100/info/AUTO
+ACTION_DISK_INFO: window
+close gadget: window
+Read() 0: window
+Write() = 1
+Close() -1: no window
+-- CON:10/20/300/100/star/AUTO
+Open("*"): no window
+Close() -1: no window
+Write() = 1
+close gadget: no window
+Write() = 1
+Close() -1: no window
+-- CON:10/20/300/100/no gadget/AUTO/NOCLOSE
+Write() = 1
+Ctrl-\: no window
+Close() -1: no window

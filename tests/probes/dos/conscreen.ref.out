@@ -1,0 +1,60 @@
+CON:10/20/300/100/T/CLOSE
+    Workbench "T" 0x2800104f 10/20/300/100 min 80/50 depth zoom size close drag
+CON:10/20/300/100/T/SCREENS23PUB
+    S23PUB "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/SCREEN S23PUB
+    S23PUB "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/SCREEN  S23PUB
+    Workbench "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/SCREEN s23pub
+    S23PUB "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/SCREENS23PUB/CLOSE
+    Workbench "T" 0x2800104f 10/20/300/100 min 80/50 depth zoom size close drag
+CON:10/20/300/100/T/CLOSE/SCREENS23PUB
+    S23PUB "T" 0x2800104f 10/20/300/100 min 80/50 depth zoom size close drag
+CON:10/20/300/100/T/SCREENnosuch/SCREENS23PUB
+    S23PUB "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/SCREEN S23PUB x
+    Workbench "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/SCREEN "S23PUB"
+    Workbench "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/SCREENWorkbench
+    Workbench "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/SCREEN CONSOLE
+    Workbench "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/AUTO/SCREENS23PUB
+    at the first Write(): S23PUB "T" 0x2800104f 10/20/300/100 min 80/50 depth zoom size close drag
+CON:500/300/300/100/T/SCREENS23PUB
+    S23PUB "T" 0x28001047 340/300/300/100 min 80/50 depth zoom size drag
+    zoomed 0/0/640/512
+CON:/300//400/T/SCREENS23PUB
+    S23PUB "T" 0x28001047 0/112/640/400 min 80/50 depth zoom size drag
+    zoomed 0/0/640/512
+S23PUB is in front = FALSE
+-- S23PUB is the default public screen
+CON:10/20/300/100/T/
+    Workbench "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/SCREEN
+    S23PUB "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/SCREENnosuch
+    S23PUB "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/SCREENWorkbench
+    Workbench "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/-1/T
+    Workbench "T" 0x28001047 10/0/300/256 min 80/50 depth zoom size drag
+CON:10/20/300/-1/T/SCREENnosuch
+    S23PUB "T" 0x28001047 10/0/300/512 min 80/50 depth zoom size drag
+-- the Workbench in front
+CON:10/20/300/100/T/SCREEN*
+    Workbench "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+-- S23PUB in front
+CON:10/20/300/100/T/SCREEN*
+    S23PUB "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/100/T/SCREEN *
+    S23PUB "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+-- a screen that is not public in front of S23PUB
+CON:10/20/300/100/T/SCREEN*
+    Workbench "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+-- a window that waits for the user
+CloseScreen() = FALSE
+CloseScreen() after it = TRUE

@@ -1,0 +1,82 @@
+CON:
+    "AmigaDOS" 0x28001047 0/0/640/100 min 80/50 depth zoom size drag
+CON:/
+    "" 0x28001047 0/0/640/256 min 80/50 depth zoom size drag
+CON:///
+    "" 0x28001047 0/0/640/256 min 80/50 depth zoom size drag
+CON:////
+    "" 0x28001047 0/0/640/50 min 80/50 depth zoom size drag
+CON:10
+    "" 0x28001047 0/0/640/256 min 80/50 depth zoom size drag
+CON:10/20
+    "" 0x28001047 0/0/640/256 min 80/50 depth zoom size drag
+CON:10/20/300
+    "" 0x28001047 10/0/300/256 min 80/50 depth zoom size drag
+CON:10/20/300/100
+    "" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:T
+    "" 0x28001047 0/0/640/256 min 80/50 depth zoom size drag
+CON:AUTO
+    "" 0x28001047 0/0/640/256 min 80/50 depth zoom size drag
+CON:x/y/300/100/T
+    "T" 0x28001047 0/0/300/100 min 80/50 depth zoom size drag
+CON:10/20/-1/-1/T
+    "T" 0x28001047 0/0/640/256 min 80/50 depth zoom size drag
+CON:-1/-1/300/100/T
+    "T" 0x28001047 0/0/300/100 min 80/50 depth zoom size drag
+CON:-20/20/300/100/T
+    "T" 0x28001047 0/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/-2/-2/T
+    "T" 0x28001047 0/0/640/256 min 80/50 depth zoom size drag
+CON:10/20/300/-1/T
+    "T" 0x28001047 10/0/300/256 min 80/50 depth zoom size drag
+CON:10/20/0/-1/T
+    "T" 0x28001047 0/0/640/256 min 80/50 depth zoom size drag
+CON:10/20/300/0/T
+    "T" 0x28001047 10/20/300/50 min 80/50 depth zoom size drag
+CON:10/20/300/49/T
+    "T" 0x28001047 10/20/300/50 min 80/50 depth zoom size drag
+CON:10/20/79/100/T
+    "T" 0x28001047 10/20/79/100 min 79/50 depth zoom size drag
+CON:639/255/300/100/T
+    "T" 0x28001047 340/156/300/100 min 80/50 depth zoom size drag
+CON:700/300/300/100/T
+    "T" 0x28001047 340/156/300/100 min 80/50 depth zoom size drag
+CON:10/20/30000/30000/T
+    "T" 0x28001047 0/0/640/256 min 80/50 depth zoom size drag
+CON:40000/20/300/100/T
+    "T" 0x28001047 0/20/300/100 min 80/50 depth zoom size drag
+CON:65546/20/300/100/T
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/300/65636/T
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/100000/100/T
+    "T" 0x28001047 0/20/640/100 min 80/50 depth zoom size drag
+CON:+10/20/300/100/T
+    "T" 0x28001047 0/20/300/100 min 80/50 depth zoom size drag
+CON: 10/20/300/100/T
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:	10/20/300/100/T
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/ /300/100/T
+    "T" 0x28001047 10/0/300/100 min 80/50 depth zoom size drag
+CON:10/20/ /100/T
+    "T" 0x28001047 0/20/640/100 min 80/50 depth zoom size drag
+CON:10/20/300/ /T
+    "T" 0x28001047 10/20/300/50 min 80/50 depth zoom size drag
+CON:10 /20/300/100/T
+    "T" 0x28001047 0/20/300/100 min 80/50 depth zoom size drag
+CON:10x/20/300/100/T
+    "T" 0x28001047 0/20/300/100 min 80/50 depth zoom size drag
+CON:0x10/20/300/100/T
+    "T" 0x28001047 0/20/300/100 min 80/50 depth zoom size drag
+CON:010/20/300/100/T
+    "T" 0x28001047 10/20/300/100 min 80/50 depth zoom size drag
+CON:10/20/abc/100/T
+    "T" 0x28001047 0/20/640/100 min 80/50 depth zoom size drag
+CON:10/20/300/abc/T
+    "T" 0x28001047 10/20/300/50 min 80/50 depth zoom size drag
+CON:10/20/300/100x/T
+    "T" 0x28001047 10/20/300/50 min 80/50 depth zoom size drag
+CON:10/20/300/-/T
+    "T" 0x28001047 10/20/300/50 min 80/50 depth zoom size drag

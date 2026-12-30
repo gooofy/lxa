@@ -16,7 +16,7 @@ import test_clipboard as clip
 
 SAMPLES = os.path.join(clip.BUILD, "target", "samples", "Samples")
 CAPS, LCTRL, RCTRL, RALT = 66, 37, 105, 108         # X keycodes
-ESC, QUOTE, C, E, O, Q, S, F5 = "Escape", 48, 54, 26, 32, 24, 39, 71
+ESC, QUOTE, C, E, O, Q, S, F5, BACKSLASH = "Escape", 48, 54, 26, 32, 24, 39, 71, 51
 READY_MENU = "Select Quit from the Project menu to exit."
 TOOL = os.path.join(SAMPLES, "Tests", "Cli", "clitool")
 READY = all(map(os.path.exists, (clip.LXA, clip.TOOL, TOOL)))
@@ -105,6 +105,15 @@ class Keys:
         out = self.play(TOOL, "keys", title="keys", ready="ready", keys=[(RALT,), (QUOTE,), (E,), (CAPS, C), (LCTRL, C), (ESC,)])
         self.assertEqual(out, ["67 80", "E7 00", "2A 00", "AA 00", "12 00", "92 00", "63 08", "33 08", "B3 08", "E3 00",
                                "63 08", "33 08", "B3 08", "E3 00", "45 00", "C5 00"])
+
+    def test_the_end_of_a_console_window_that_waits(self):
+        """CON:.../WAIT: Ctrl-\\ closes it, and lxa ends with the last program's code"""
+        def goes_on():
+            time.sleep(1.5)
+            self.assertIsNone(self.lxa.poll())
+
+        self.play(TOOL, "window-stays", title="stays", ready="ready", keys=[goes_on, (C,), goes_on, (LCTRL, BACKSLASH)])
+        self.assertEqual(self.lxa.wait(10), 3)
 
     def test_hotkey_of_a_commodity_left_running(self):
         """started with Run from a script that has ended since"""
