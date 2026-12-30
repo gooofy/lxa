@@ -245,7 +245,9 @@ static uint32_t address_slot(void)
 
 uint32_t lxa_cli_address_offset(void)
 {
-    return g_library_mode || vclock_deterministic() ? 0 : address_slot() * 16;
+    /* never so little that it fits into a hole between other blocks: with 16
+     * bytes the addresses were the same as with none */
+    return g_library_mode || vclock_deterministic() ? 0 : 1024 + address_slot() * 16;
 }
 
 void lxa_cli_loaded(uint32_t task)

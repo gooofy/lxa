@@ -824,29 +824,28 @@ class CliTest(unittest.TestCase):
             self.assertEqual(len({int(i[n]) // 10 % 1000 for i in ids}), 16, ids)
         runs = [self.run_lxa("--deterministic", "clitool", "id") for _ in range(2)]
         self.assertEqual(runs[0], runs[1])
-        # nor does it matter which process IDs Linux gives them
-        first = subprocess.Popen([LXA, "clitool", "id"], cwd=self.dir, env=self.env, stdin=subprocess.PIPE,
-                                 stdout=subprocess.PIPE)
-        self.addCleanup(first.communicate)
-        ids = [int(n) for n in first.stdout.readline().split()]
+        # nor does it matter which process IDs Linux gives them: two with the
+        # same digits, and the first and second of lxa's numbers
+        first, second = self.id_of_process(0), self.id_of_process(0)
+        for n in (0, 1):
+            self.assertNotEqual(first[n] % 1000, second[n] % 1000)
+            self.assertNotEqual(first[n] // 10 % 1000, second[n] // 10 % 1000)
+
+    def id_of_process(self, rest):
+        """of an lxa with a process ID that leaves this rest; it stays until the test ends"""
         for _ in range(50):
-            while True:
+            pid = 0
+            while (pid + 1) % 125 != rest:
                 pid = os.fork()
                 if not pid:
                     os._exit(0)
                 os.waitpid(pid, 0)
-                if (pid + 1 - first.pid) % 125 == 0:
-                    break
-            job = subprocess.Popen([LXA, "clitool", "id"], cwd=self.dir, env=self.env, stdin=subprocess.DEVNULL,
+            job = subprocess.Popen([LXA, "clitool", "id"], cwd=self.dir, env=self.env, stdin=subprocess.PIPE,
                                    stdout=subprocess.PIPE)
-            others = [int(n) for n in job.communicate(timeout=60)[0].split()]
-            if (job.pid - first.pid) % 125 == 0:
-                break
-        else:
-            self.skipTest("other programs took the process ID each time")
-        for n in (0, 1):
-            self.assertNotEqual(ids[n] % 1000, others[n] % 1000)
-            self.assertNotEqual(ids[n] // 10 % 1000, others[n] // 10 % 1000)
+            self.addCleanup(job.communicate)
+            if job.pid % 125 == rest:
+                return [int(n) for n in job.stdout.readline().split()]
+        self.skipTest("other programs took the process ID each time")
 
     def test_an_update_at_the_same_time(self):
         home = self.fresh_home()
