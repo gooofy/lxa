@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 from rdd.captures import main_checkout
 
 
-LINE = re.compile(r"""(?:export\s+)?(\w+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^"'\s].*?)?)(?:\s+\#.*)?""")
+LINE = re.compile(r"""(?:export\s+)?(\w+)\s*=(?:\s*"([^"]*)"|\s*'([^']*)'|(?!\s+\#)\s*([^"'\s].*?)|)(?:\s+\#.*)?""")
 
 
 def parse(lines, where):

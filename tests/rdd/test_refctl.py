@@ -57,8 +57,10 @@ class Media(unittest.TestCase):
         self.conf("main", 'export LXA_REF_OS_DIR="~/os 3.1"  # mine\n')
         self.assertEqual(self.path("main"), "/home/x/os 3.1")
         parse = self.refmedia.parse
-        self.assertEqual(parse(["A=/a b # c", "B='/x#y'", "C=/x#y", "D=", " E = /e "], "f"),
-                         {"A": "/a b", "B": "/x#y", "C": "/x#y", "D": "", "E": "/e"})
+        self.assertEqual(parse(["A=/a b # c", "B='/x#y'", "C=/x#y", "D=", " E = /e ",
+                                "F= # c", "G=#y"], "f"),
+                         {"A": "/a b", "B": "/x#y", "C": "/x#y", "D": "", "E": "/e",
+                          "F": "", "G": "#y"})
         for bad in ('A="/a', "A='/a\"", "/a", 'A="/a" /b'):
             with self.assertRaisesRegex(SystemExit, "f, line 2: not NAME=path"):
                 parse(["# x", bad], "f")
