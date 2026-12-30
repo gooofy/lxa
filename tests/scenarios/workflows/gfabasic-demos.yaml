@@ -1,0 +1,52 @@
+# GFA-BASIC's demos of moving objects: DEMO2 and DEMO are loaded, run, ended with
+# the space bar, and GFA-BASIC is quit.
+#
+# The objects move all the time, and on 3.1 a picture may show one half drawn, so
+# the inside of the demos' windows is left out; their titles, frames and colours
+# are compared.  GFA-BASIC polls for the space bar.  The editor shows a clock that
+# it sets every ten seconds, and below it a line number that is there in some runs
+# on 3.1 only: both are hidden.
+name: workflow-gfabasic-demos
+app: {manifest: GFABasic, writable: true}
+coverage: workflow
+reference: {warp: false, why: "the demos poll for the space bar and never wait"}
+steps:
+  - launch
+  - frames: 300
+  - menu: "GFA-BASIC 3.041/  Load"
+  - frames: 200
+  - key: {rawkey: 0x4e, qualifier: 1}       # behind the path in the name field
+  - type: "DEMO2.GFA\n"
+  - frames: 100
+  - menu: "GFA-BASIC 3.041/  Run"
+  - frames: 300
+  - click: {xy: [100, 150]}
+  - frames: 100
+  - snapshot: {name: demo2, hide: [{xy: [2, 11], size: [306, 243], why: "moving objects"}]}
+  - type: " "
+  - frames: 300
+  - snapshot: demo2-ended
+  - type: "\n"                              # "Program End"
+  - frames: 100
+  - menu: "GFA-BASIC 3.041/  Load"
+  - frames: 200
+  - key: {rawkey: 0x4e, qualifier: 1}
+  - type: "\b\b\b\b\bDEMO.GFA\n"            # in place of DEMO2, shown without .gfa
+  - frames: 100
+  - snapshot: {name: loaded, hide: [{xy: [576, 11], size: [64, 16], why: "clock and line number"}]}
+  - menu: "GFA-BASIC 3.041/  Run"
+  - frames: 300
+  - click: {xy: [100, 150]}
+  - frames: 100
+  - snapshot: {name: demo, hide: [{xy: [2, 31], size: [316, 168], why: "moving objects"}]}
+  - type: " "
+  - frames: 500
+  - snapshot: demo-ended
+  - type: "\n"
+  - frames: 100
+  - click: {xy: [168, 14]}                  # Quit
+  - frames: 100
+  - snapshot: {name: quit, hide: [{xy: [576, 11], size: [64, 16], why: "clock and line number"}]}
+  - type: "\n"                              # "Really Quit Interpreter?"
+  - frames: 100
+  - quit

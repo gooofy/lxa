@@ -2,7 +2,7 @@
  "app": "ProWrite",
  "disabled": null,
  "lxa_version": "0.15.0",
- "note": "Task S12i: less differs",
+ "note": "Task S20: budget 743 -> 1, same captures; a clip region no longer cuts Intuition's drawing",
  "promoted": "2026-12-29",
  "ref_sha256": "8e6275645245e06e2b0176cffc03f51db2b3d45e7fa1be4b91a7bf8e066ea38d",
  "reference": "AmigaOS 3.1 (KS 40.70), profile rtg",
@@ -12,14 +12,14 @@
   "startup": {
    "known_file_diffs": [],
    "known_tree_diffs": [],
-   "pixel_budget": 743,
+   "pixel_budget": 1,
    "pixel_phase": 287,
    "stdout_known_diff": null
   },
   "typed": {
    "known_file_diffs": [],
    "known_tree_diffs": [],
-   "pixel_budget": 743,
+   "pixel_budget": 1,
    "pixel_phase": 287,
    "stdout_known_diff": null
   }

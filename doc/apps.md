@@ -1,6 +1,6 @@
 # Applications on lxa
 
-Amiga programs that run on lxa, with a rating of how well. Their authors gave them away free of charge; the terms are in each entry. State: lxa 0.15.0, ratings of 2026-12-29.
+Amiga programs that run on lxa, with a rating of how well. Their authors gave them away free of charge; the terms are in each entry. State: lxa 0.15.0, ratings of 2026-12-30.
 
 **The programs are not part of lxa.** To try one:
 

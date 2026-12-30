@@ -1,0 +1,55 @@
+{
+ "app": "GFABasic",
+ "disabled": null,
+ "lxa_version": "0.15.0",
+ "note": "Task S20",
+ "promoted": "2026-12-30",
+ "ref_sha256": "9e1d69544bad8db851776533b15f5ded0ccaf3aded7204b1799f1c6bc33babd1",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": true,
+ "scenario": "workflow-gfabasic-demos",
+ "snapshots": {
+  "demo": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "demo-ended": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 3427,
+   "pixel_phase": 264,
+   "stdout_known_diff": null
+  },
+  "demo2": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "demo2-ended": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 3427,
+   "pixel_phase": 264,
+   "stdout_known_diff": null
+  },
+  "loaded": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "quit": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 24,
+   "pixel_phase": 283,
+   "stdout_known_diff": null
+  }
+ }
+}

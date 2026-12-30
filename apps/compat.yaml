@@ -3,20 +3,20 @@
 # coverage: what a rating was measured on (startup only, or a workflow).
 # Ratings: platinum > gold > silver > bronze > garbage; untested = no oracle/run.
 # Each divergence names the roadmap phase that owns it (231 = triage).
-generated: '2026-12-29'
+generated: '2026-12-30'
 lxa_version: 0.15.0
 ratings:
   platinum: 21
   gold: 9
-  silver: 11
-  bronze: 4
+  silver: 12
+  bronze: 3
   garbage: 0
   untested: 1
 workflow_ratings:
   platinum: 10
   gold: 4
-  silver: 6
-  bronze: 3
+  silver: 7
+  bronze: 2
   garbage: 0
   untested: 0
 apps:
@@ -928,17 +928,10 @@ apps:
   GFABasic:
     name: GFA-BASIC
     version: 3.x
-    rating: bronze
+    rating: silver
     coverage: workflow
     last_tested: 0.15.0
     scenarios:
-      tests/scenarios/apps/gfabasic.yaml:
-        lxa: ok
-        ref: ok
-        verdicts:
-          startup: pixels
-        coverage: startup
-        rating: gold
       tests/scenarios/apps/gfabasic-load.yaml:
         lxa: ok
         ref: ok
@@ -950,6 +943,25 @@ apps:
           parent: pixels
         coverage: startup
         rating: gold
+      tests/scenarios/apps/gfabasic.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          startup: pixels
+        coverage: startup
+        rating: gold
+      tests/scenarios/workflows/gfabasic-demos.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          demo: identical
+          demo-ended: pixels
+          demo2: identical
+          demo2-ended: pixels
+          loaded: identical
+          quit: pixels
+        coverage: workflow
+        rating: gold
       tests/scenarios/workflows/gfabasic-refsource.yaml:
         lxa: ok
         ref: ok
@@ -959,30 +971,31 @@ apps:
         coverage: workflow
         rating: platinum
       tests/scenarios/workflows/gfabasic.yaml:
-        lxa: 'restart: program did not exit'
+        lxa: ok
         ref: ok
-        reason: lxa failed at step 20 (restart), reference passed it
+        verdicts:
+          example: pixels
+          example-loaded: identical
+          reloaded: identical
+          running: identical
+          saved: identical
+          typed: identical
+        reason: more than 0.5 % of the pixels differ in example
         coverage: workflow
-        rating: bronze
+        rating: silver
     divergences:
-    - signature: 'app-gfabasic: Text() strings missing in lxa'
+    - signature: 'gfabasic-load: Text() strings missing in lxa'
       phase: 286
       owned: true
-    - signature: 'gfabasic-load: Text() strings missing in lxa'
+    - signature: 'workflow-gfabasic-demos: Text() strings missing in lxa'
       phase: 286
       owned: true
     - signature: 'workflow-gfabasic-refsource: Text() strings missing in lxa'
       phase: 286
       owned: true
-    - signature: 'workflow-gfabasic: restart: program did not exit'
-      phase: 231
-      owned: false
     - signature: 'workflow-gfabasic: Text() strings missing in lxa'
       phase: 286
       owned: true
-    - signature: 'workflow-gfabasic: comparison failed'
-      phase: 231
-      owned: false
   kickpascal2:
     name: KickPascal 2
     version: '2.0'
@@ -1708,9 +1721,8 @@ apps:
         ref: ok
         verdicts:
           loaded: pixels
-        reason: more than 0.5 % of the pixels differ in loaded
         coverage: workflow
-        rating: silver
+        rating: gold
       tests/scenarios/workflows/prowrite.yaml:
         lxa: ok
         ref: ok

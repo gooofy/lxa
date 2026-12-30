@@ -5,7 +5,9 @@
     "description": "GFA BASIC interpreter",
     "executable": "gfabasic",
     "kind": "gui",
-    "assigns": {},
+    "assigns": {
+        "GFABASIC": ""
+    },
     "libraries": [],
     "requirements": {
         "graphics": true,
@@ -23,14 +25,16 @@
     "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/GFABasic)",
     "notes": [
         "The bundled Workbench 1.3 c/l/s/devs/libs were not copied",
-        "A bundled example writes in ruby 15 from the Workbench 3.1 FONTS:"
+        "A bundled example writes in ruby 15 from the Workbench 3.1 FONTS:",
+        "DEMO.GFA and DEMO2.GFA read their pictures and colours from GFABASIC:, the name of the program's disk",
+        "BASICPAINT.GFA and POGO_SPRITES.GFA do not load on AmigaOS 3.1 either (end of file, program too long)"
     ],
     "licence": {
         "name": "commercial"
     },
     "gallery": {
-        "tested": "A program was typed, run and saved; after a restart it should be loaded, and an example run.",
-        "faults": "After a program has run, GFA-BASIC does not end when told to quit."
+        "tested": "A program was typed, run and saved, and loaded after a restart. The two demos of moving objects run, end with the space bar and look as on AmigaOS 3.1; the other examples were started once.",
+        "faults": "Text in another font than topaz is written too close together (example SOFTFONT)."
     },
     "also_called": [
         "GFA",
