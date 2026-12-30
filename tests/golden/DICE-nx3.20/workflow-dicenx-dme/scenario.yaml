@@ -1,8 +1,5 @@
 # DICE-nx 3.20's editor dme: typing, the cursor, search, a block that is copied
 # and saved, commands, a second window, the menus of a file .edrc, save and quit.
-# The window is small (.edrc) for a reason: with a large one lxa's dme draws so
-# long after F3 (Text(), Phase 274) that the covered window's title shows
-# another column than on 3.1.
 name: workflow-dicenx-dme
 app:
   manifest: DICE-nx3.20
@@ -46,7 +43,12 @@ steps:
   - frames: 50
   - snapshot: replaced
   - key: {rawkey: 0x52}                     # F3: a file in a second window
-  - type: "DCC:work/words.c\n"
+  - type: "DCC:work/words.c"
+  # Return.  Its release sets the first window's title anew ("9") when that window
+  # still gets it, not the one that opens now.  On 3.1 it does in 11 of 16 runs
+  # (else "35"), with `type` as with `key`; on lxa a key of `type` is held for
+  # longer than the window needs to open, one of `key` is not
+  - key: {rawkey: 0x44}
   - frames: 150
   - type: "/* changed */\n"
   - frames: 50

@@ -52,6 +52,7 @@ steps:
   - frames: 60
   - release: {xy: [186, 132]}
   - frames: 200
+  - wait_pixel: {xy: [76, 136], pen: 1}       # the open menu stops the cursor's blinking
   - press: {xy: [270, 69]}
   - frames: 30
   - move: {xy: [280, 94]}
