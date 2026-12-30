@@ -466,7 +466,7 @@ int lxa_init(const lxa_config_t *config)
     memset(g_ram, 0, RAM_SIZE);
     memset(g_fastram, 0, FASTRAM_SIZE);
     memset(g_z3ram, 0, Z3RAM_SIZE);
-    /* the boot stack lies at the top of fast RAM, which exec hands out last */
+    /* not used: coldstart sets the supervisor stack first (exec.c) */
     uint32_t initial_sp = FASTRAM_END + 1;
     uint32_t reset_vector = ROM_START + 2;
     m68k_write_memory_32(0, initial_sp);

@@ -38,6 +38,9 @@ SECTIONS
             *(.bss*)
             __bss_end__ = .;
         } > ram
+
+    /* the free chip memory begins behind it, on 3.1 at $1000, too (exec.c) */
+    _lxa_chip_memory = ALIGN(__bss_end__, 0x1000);
 }
 
 /*

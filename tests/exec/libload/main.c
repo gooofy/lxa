@@ -95,19 +95,13 @@ static void failing_alloc(void)
 }
 
 /* all memory taken: nothing is expunged for it, and Open fails.  unit: one that
- * was not open before (clipboard.device keeps a unit in memory).  lxa's
- * supervisor stack is at the top of the fast memory and not allocated (roadmap,
- * Phase 283): nobody may write there. */
-#define SUPER_STACK ((APTR)0x07ffc000)
-#define SUPER_STACK_SIZE 0x4000
-
+ * was not open before (clipboard.device keeps a unit in memory). */
 static void open_without_memory(const char *name, ULONG unit)
 {
     static struct MinNode *blocks;
     struct MsgPort *port = CreateMsgPort();
     struct IORequest *io = CreateIORequest(port, 256);
     struct MinNode *b;
-    APTR stack;
     ULONG size;
     LONG err, again;
     BOOL kept;
@@ -121,7 +115,6 @@ static void open_without_memory(const char *name, ULONG unit)
     check(!err, "it opens");
 
     Forbid();
-    stack = AllocAbs(SUPER_STACK_SIZE, SUPER_STACK);
     for (size = 0x1000000; size >= 8; size >>= 1)
         while ((b = AllocMem(size, MEMF_ANY | MEMF_NO_EXPUNGE)) != NULL) {
             b->mln_Succ = blocks;
@@ -136,8 +129,6 @@ static void open_without_memory(const char *name, ULONG unit)
         blocks = b->mln_Succ;
         FreeMem(b, (ULONG)b->mln_Pred);
     }
-    if (stack)
-        FreeMem(stack, SUPER_STACK_SIZE);
     again = OpenDevice((STRPTR)name, unit, io, 0);
     if (!again)
         CloseDevice(io);

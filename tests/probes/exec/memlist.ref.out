@@ -1,4 +1,4 @@
--- MemList (lxa has one fast region, the reference two)
+-- MemList
 first region attributes = 0x00000505
 first region pri = 30
 chip region attributes = 0x00000703
@@ -16,3 +16,35 @@ AvailMem(MEMF_CHIP) < 2 MB = TRUE
 AvailMem(MEMF_CHIP) > 1 MB = TRUE
 AvailMem(MEMF_TOTAL|MEMF_CHIP) == 2 MB = FALSE
 MaxLocMem = 0x00200000
+MaxExtMem = 0x00000000
+MEMF_TOTAL = 0x019ff000
+MEMF_TOTAL|MEMF_CHIP = 0x001ff000
+MEMF_TOTAL|MEMF_FAST = 0x01800000
+MEMF_TOTAL|MEMF_LOCAL = 0x009ff000
+MEMF_TOTAL|MEMF_24BITDMA = 0x001ff000
+MEMF_TOTAL|MEMF_KICK = 0x019ff000
+MEMF_LARGEST <= MEMF_ANY = TRUE
+TypeOfMem($1000) = 0x00000000
+TypeOfMem($8000) = 0x00000703
+TypeOfMem($7FFFFF8) = 0x00000505
+-- the regions
+region = "expansion memory"
+ its header = 0x07800000
+ attributes = 0x00000505
+ mh_Lower = 0x07800020
+ mh_Upper = 0x08000000
+region = "expansion memory"
+ its header = 0x40000000
+ attributes = 0x00000405
+ mh_Lower = 0x40000020
+ mh_Upper = 0x41000000
+region = "chip memory"
+ its header = 0x00001000
+ attributes = 0x00000703
+ mh_Lower = 0x00001020
+ mh_Upper = 0x00200000
+-- the supervisor stack
+size = 6144
+in region = 1
+pieces of it on a free list = 0
+the stack pointer is in it = TRUE

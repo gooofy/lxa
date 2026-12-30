@@ -1698,7 +1698,7 @@ int main(int argc, char **argv, char **envp)
 
     // setup memory image
 
-    /* the boot stack lies at the top of fast RAM, which exec hands out last */
+    /* not used: coldstart sets the supervisor stack first (exec.c) */
     uint32_t initial_sp   = FASTRAM_END + 1;
     uint32_t reset_vector = ROM_START+2;
 

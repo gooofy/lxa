@@ -1,0 +1,45 @@
+in the first region = TRUE
+-- AddMemList()
+offset, size: lower, upper, first, free, total 0 4096 32 4096 32 4064 4096
+offset, size: lower, upper, first, free, total 0 5000 32 5000 32 4968 5000
+offset, size: lower, upper, first, free, total 0 5003 32 5000 32 4968 5000
+offset, size: lower, upper, first, free, total 8 4096 40 4104 40 4064 4096
+offset, size: lower, upper, first, free, total 16 5000 48 5016 48 4968 5000
+offset, size: lower, upper, first, free, total 2048 4096 2080 6144 2080 4064 4096
+-- AllocAbs()
+offset, size: result, taken 1024 60 1024 64
+  left: at, size 256 768
+  left: at, size 1088 1216
+offset, size: result, taken 1028 60 1024 64
+  left: at, size 256 768
+  left: at, size 1088 1216
+offset, size: result, taken 1028 64 1024 72
+  left: at, size 256 768
+  left: at, size 1096 1208
+offset, size: result, taken 1024 68 1024 72
+  left: at, size 256 768
+  left: at, size 1096 1208
+offset, size: result, taken 1025 1 1024 8
+  left: at, size 256 768
+  left: at, size 1032 1272
+offset, size: result, taken 1031 2 1024 16
+  left: at, size 256 768
+  left: at, size 1040 1264
+offset, size: result, taken 256 4 256 8
+  left: at, size 264 2040
+offset, size: result, taken 260 4 256 8
+  left: at, size 264 2040
+offset, size: result, taken 2300 4 2296 8
+  left: at, size 256 2040
+offset, size: result, taken 2300 8 -1 0
+  left: at, size 256 2048
+offset, size: result, taken 2296 8 2296 8
+  left: at, size 256 2040
+offset, size: result, taken 252 16 -1 0
+  left: at, size 256 2048
+offset, size: result, taken 256 2048 256 2048
+offset, size: result, taken 256 2045 256 2048
+offset, size: result, taken 257 2047 256 2048
+offset, size: result, taken 1024 0 1024 0
+  left: at, size 256 768
+  left: at, size 1024 1280
