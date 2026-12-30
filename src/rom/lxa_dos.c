@@ -155,6 +155,7 @@ extern LONG _console_SetMode(struct IOStdReq *iostd, LONG mode);
 extern BOOL _console_InputWaiting(struct IOStdReq *iostd);
 extern VOID _console_Watch(struct IOStdReq *iostd, struct Task *task);
 extern BOOL _console_InputEnded(struct IOStdReq *iostd, BOOL ever);
+extern BOOL _console_HasWindow(struct IOStdReq *iostd);
 extern LONG _console_TakeInput(struct IOStdReq *iostd, char *buffer, LONG size);
 
 static void lxa_dos_sprintf_hook(register UBYTE ch __asm("d0"),
@@ -1874,6 +1875,8 @@ static void con_close(struct ConHandle *ch, BOOL window)
         return;
     if (ch->ch_IORequest) {
         if (ch->ch_IORequest->io_Unit) {
+            /* closed by the program: its address may be another window's now */
+            window = window && _console_HasWindow(ch->ch_IORequest);
             Forbid();
             ch->ch_LineLen += _console_TakeInput(ch->ch_IORequest, ch->ch_Line + ch->ch_LineLen,
                                                  sizeof(ch->ch_Line) - ch->ch_LineLen);
@@ -1932,22 +1935,24 @@ static void con_watcher(void)
 {
     struct Process *me = (struct Process *)FindTask(NULL);
     struct ConHandle *ch = (struct ConHandle *)me->pr_Task.tc_UserData;
-    BOOL ended, gone;
+    BOOL ended;
 
     for (;;) {
         ObtainSemaphore(&ch->ch_Lock);
         con_auto_close(ch);
         ended = ch->ch_Window && _console_InputEnded(ch->ch_IORequest, TRUE);
         Forbid();
-        if (ended && ch->ch_Handles == 0) {
+        /* the last Close() has left the console to this process, and its window is
+         * to go, or has gone in con_auto_close() (probe dos/conmemory) */
+        if ((ended || !ch->ch_Window) && ch->ch_Handles == 0 && !ch->ch_Busy && !ch->ch_Gone) {
             con_unlink(ch);
             ch->ch_Gone = TRUE;
             Permit();
             con_close(ch, TRUE);
             Forbid();
         }
-        gone = ch->ch_Gone;
-        if (gone || !ch->ch_Window || (ch->ch_Handles && !(ch->ch_Spec.options & (CO_AUTO | CO_WAIT)))) {
+        if (ch->ch_Gone ||
+            (ch->ch_Handles && (!ch->ch_Window || !(ch->ch_Spec.options & (CO_AUTO | CO_WAIT))))) {
             if (ch->ch_Window)
                 _console_Watch(ch->ch_IORequest, NULL);
             ch->ch_Watcher = NULL;
@@ -1959,7 +1964,7 @@ static void con_watcher(void)
         Wait(SIGBREAKF_CTRL_F);
     }
     /* still under Forbid(), which ends with the process: nobody makes another one first */
-    if (gone)
+    if (ch->ch_Gone)
         con_free(ch);
 }
 
@@ -2041,6 +2046,8 @@ static void con_leave(struct ConHandle *ch)
     ObtainSemaphore(&ch->ch_Lock);
     ch->ch_Busy--;
     con_auto_close(ch);
+    if (!ch->ch_Handles && ch->ch_Watcher)      /* a packet after the last Close(): it waits for this */
+        Signal(&ch->ch_Watcher->pr_Task, SIGBREAKF_CTRL_F);
     ReleaseSemaphore(&ch->ch_Lock);
 }
 

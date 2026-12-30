@@ -801,6 +801,21 @@ int main(int argc, char **argv)
         say("ready\n");
         return 3;
     }
+    if (!strcmp(deed, "window-closed")) {       /* the program closes the console's window itself */
+        BPTR con = Open("CON:0/0/400/100/closed/WAIT", MODE_NEWFILE);
+        struct InfoData *info = (struct InfoData *)AllocVec(sizeof(*info), MEMF_PUBLIC | MEMF_CLEAR);
+
+        IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 37);
+        if (!con || !info || !IntuitionBase)
+            return 20;
+        DoPkt(((struct FileHandle *)BADDR(con))->fh_Type, ACTION_DISK_INFO, MKBADDR(info), 0, 0, 0, 0);
+        CloseWindow((struct Window *)info->id_VolumeNode);
+        CloseLibrary((struct Library *)IntuitionBase);
+        FreeVec(info);
+        Close(con);
+        say("ready\n");
+        return 3;
+    }
     if (!strcmp(deed, "wait"))                  /* a well-behaved program */
     {
         say("ready\n");

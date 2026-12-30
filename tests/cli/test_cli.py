@@ -1127,6 +1127,18 @@ Stack
         p.send_signal(signal.SIGINT)
         self.assertEqual(p.wait(5), 130)
 
+    def test_a_console_window_that_the_program_closes_itself(self):
+        """CON:.../WAIT: the user cannot end the input any more, so nothing
+        waits for that, and lxa ends with the program."""
+        self.tool()
+        p = subprocess.Popen([LXA, "--rootless", "clitool", "window-closed"], cwd=self.dir,
+                             env={**self.env, "SDL_VIDEODRIVER": "dummy"}, stdin=subprocess.DEVNULL,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.addCleanup(p.communicate)
+        self.addCleanup(p.kill)
+        self.assertEqual(p.stdout.readline(), b"ready\n")
+        self.assertEqual(p.wait(10), 3)
+
     def test_a_libs_drawer_without_lxas_libraries(self):
         """Without diskfont.library no font comes from the disk: that is told,
         and where the library is, whatever the program makes of it."""

@@ -480,6 +480,8 @@ static void console_check_window(struct LxaConUnit *unit)
         unit->damaged = FALSE;
         unit->stale = FALSE;
         unit->window_closed = TRUE;
+        if (unit->watcher)          /* no input comes any more: see _console_InputEnded() */
+            Signal(unit->watcher, SIGBREAKF_CTRL_F);
     }
 }
 
@@ -3915,12 +3917,23 @@ VOID _console_Watch(struct IOStdReq *iostd, struct Task *task)
         Signal(task, SIGBREAKF_CTRL_F);
 }
 
-/* has the user ended the input?  ever: also when a read got that end already */
-BOOL _console_InputEnded(struct IOStdReq *iostd, BOOL ever)
+/* is the window still there?  Not if the program has closed it itself. */
+BOOL _console_HasWindow(struct IOStdReq *iostd)
 {
     struct LxaConUnit *unit = CONSOLE_UNIT(iostd);
 
     _console_InputWaiting(iostd);
+    return unit->cu.cu_Window != NULL;
+}
+
+/* has the user ended the input?  ever: also when a read got that end already.
+ * Without the window he cannot any more. */
+BOOL _console_InputEnded(struct IOStdReq *iostd, BOOL ever)
+{
+    struct LxaConUnit *unit = CONSOLE_UNIT(iostd);
+
+    if (!_console_HasWindow(iostd))
+        return TRUE;
     return ever ? unit->input_had_end : unit->input_ended;
 }
 

@@ -22,5 +22,5 @@ a window stays = FALSE
 -- CON:10/20/300/100/T/CLOSE/WAIT
 left = 0
 a window stays = FALSE
-memory lost = FALSE
+bytes lost = 0
 a Write() failed = FALSE

@@ -128,7 +128,7 @@ int main(void)
         one_round("CON:10/20/300/100/T/CLOSE/WAIT", TRUE);
     }
     Delay(20);
-    P_BOOL("memory lost", (LONG)(before - AvailMem(MEMF_ANY)) > 2000);
+    P_LONG("bytes lost", (LONG)(before - AvailMem(MEMF_ANY)));
     P_BOOL("a Write() failed", bad != 0);
     CloseLibrary((struct Library *)IntuitionBase);
     return 0;

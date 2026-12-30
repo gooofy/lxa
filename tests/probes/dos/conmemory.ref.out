@@ -1,0 +1,18 @@
+-- CON:10/20/300/100/T/CLOSE
+wcx: bytes lost = 0
+-- CON:10/20/300/100/T/WAIT/CLOSE
+wxc: bytes lost = 0
+wcx: bytes lost = 0
+wx*cx: bytes lost = 0
+-- CON:10/20/300/100/T/AUTO/CLOSE
+wx: bytes lost = 0
+wcx: bytes lost = 0
+wcwx: bytes lost = 0
+x: bytes lost = 0
+-- CON:10/20/300/100/T/AUTO/WAIT/CLOSE
+wxc: bytes lost = 0
+wcx: bytes lost = 0
+wcwxc: bytes lost = 0
+wx*cx: bytes lost = 0
+w*xxc: bytes lost = 0
+x: bytes lost = 0
