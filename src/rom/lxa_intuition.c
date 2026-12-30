@@ -13107,6 +13107,38 @@ static void _render_sys_gadget(struct Window *window, struct Gadget *gad)
     }
 }
 
+/* A clip region that the program has installed in the layer is for its own
+ * drawing: frame, title and gadgets are drawn without it (AmigaOS 3.1, probe
+ * intuition/drawattrs).  The layer is locked until it is back. */
+static NOINLINE struct Region *_clip_region_off(struct Layer *layer)
+{
+    struct Region *region;
+
+    if (!layer || !layer->ClipRegion)
+        return NULL;
+    LockLayerRom(layer);
+    region = InstallClipRegion(layer, NULL);
+    if (!region)                /* its program took it out just now */
+        UnlockLayerRom(layer);
+    return region;
+}
+
+static NOINLINE VOID _clip_region_on(struct Layer *layer, struct Region *region)
+{
+    if (!region)
+        return;
+    InstallClipRegion(layer, region);
+    UnlockLayerRom(layer);
+}
+
+/* The layer in which the frame and the program's gadgets are; NULL for a
+ * GimmeZeroZero window, whose gadgets are in two (one lock at a time, see
+ * lxa_locks.c): there each gadget does it for itself. */
+static struct Layer *_plain_layer(struct Window *window)
+{
+    return window->BorderRPort || !window->RPort ? NULL : window->RPort->Layer;
+}
+
 static void _render_window_user_gadgets_ex(struct Window *window, UBYTE which);
 static void _render_gadget_range_reverse(struct Window *window, struct Requester *req, struct Gadget *first,
                                          WORD n, UBYTE which, BOOL sys_too);
@@ -13200,10 +13232,13 @@ static void _draw_window_title(struct Window *window, struct RastPort *rp, WORD 
 static void _render_window_title(struct Window *window)
 {
     struct RastPort *rp = window->BorderRPort ? window->BorderRPort : window->RPort;
+    struct Layer *layer = _plain_layer(window);
+    struct Region *clip;
     WORD left, right;
 
     if (!rp)
         return;
+    clip = _clip_region_off(layer);
     {
         struct RastPort own;
 
@@ -13212,6 +13247,7 @@ static void _render_window_title(struct Window *window)
         _draw_window_title(window, &own, left, right, TRUE);
     }
     _render_window_user_gadgets_ex(window, LXA_GADGETS_TOP);
+    _clip_region_on(layer, clip);
 }
 
 static void _render_window_frame_ex(struct Window *window, UBYTE what)
@@ -13223,9 +13259,13 @@ static void _render_window_frame_ex(struct Window *window, UBYTE what)
     WORD title_left, title_right;
     UWORD fill;
     struct LxaGtDraw pass;
+    struct Layer *layer;
+    struct Region *clip;
 
     if (!window || (!window->RPort && !window->BorderRPort))
         return;
+    layer = _plain_layer(window);
+    clip = _clip_region_off(layer);
     _own_rastport(&own, window->BorderRPort ? window->BorderRPort : window->RPort, window->IFont);
     rp = &own;
     pens = _intuition_screen_pens(window->WScreen);
@@ -13297,6 +13337,7 @@ static void _render_window_frame_ex(struct Window *window, UBYTE what)
         RectFill(rp, W - br, bt, W - br, H - bb);
         RectFill(rp, bl, H - bb, W - br, H - bb);
     }
+    _clip_region_on(layer, clip);
 }
 
 /*
@@ -15628,6 +15669,7 @@ static void _render_gadget_ex(struct Window *window, struct Requester *req, stru
 {
     struct RastPort *rp;
     struct Layer *layer;
+    struct Region *clip;
     struct LxaUse use;
 
     if (!window || !gad)
@@ -15638,9 +15680,11 @@ static void _render_gadget_ex(struct Window *window, struct Requester *req, stru
     layer = rp->Layer;
     if (layer)
         LockLayerRom(layer);
+    clip = _clip_region_off(layer);
     _use_add(&use, window);
     _render_gadget_locked(window, req, gad, kind, what);
     _use_end(&use);
+    _clip_region_on(layer, clip);
     if (layer)
         UnlockLayerRom(layer);
 }

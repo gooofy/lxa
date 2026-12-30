@@ -1,7 +1,8 @@
 /*
  * Probe: does Intuition draw frames and gadgets with the attributes a program
  * left in its window's RastPorts?  PageStream 2 leaves COMPLEMENT in one and an
- * area pattern in the other.  Before each event all of the window is filled
+ * area pattern in the other; GFA-BASIC's CLIP leaves a clip region in the layer
+ * and then changes the title.  Before each event all of the window is filled
  * with pen 3; then the pixels of each part are compared with those after the
  * same event with a RastPort as it was: "=", or the number of pixels that
  * differ.  The last line compares gadgets on a screen in topaz 9 with those on a
@@ -12,15 +13,18 @@
 #include <intuition/screens.h>
 #include <graphics/gfxbase.h>
 #include <graphics/gfxmacros.h>
+#include <graphics/regions.h>
 #include <clib/exec_protos.h>
 #include <clib/dos_protos.h>
 #include <clib/intuition_protos.h>
 #include <clib/graphics_protos.h>
+#include <clib/layers_protos.h>
 #include <string.h>
 #include "probe.h"
 
 struct IntuitionBase *IntuitionBase = NULL;
 struct GfxBase *GfxBase = NULL;
+struct Library *LayersBase = NULL;
 
 #define W 220
 #define H 90
@@ -34,6 +38,7 @@ static struct Screen *g_s;
 static struct Window *g_w, *g_o;
 static BOOL g_gzz;
 static struct TextFont *g_font;
+static struct Region *g_region;         /* is in the window's layer during the event */
 
 static UWORD __chip g_bits[] = {0xff00, 0x8100, 0xbd00, 0xbd00, 0x8100, 0xff00};
 static UWORD g_pattern[] = {0x1111, 0x2222, 0x4444, 0x8888};
@@ -47,8 +52,9 @@ static struct PropInfo g_pi[3];
 static struct Gadget g_g[GADGETS];
 
 #define ROW ((W + 15) / 16 * 2)
+#define EVENTS 5
 typedef UBYTE Picture[2][H][ROW];       /* planes of the window; it starts at column 0 */
-static Picture g_want[4], g_have;
+static Picture g_want[EVENTS], g_have;
 static UBYTE g_owner[H][W];             /* the gadget a pixel belongs to */
 
 static void gadget(WORD i, WORD x, WORD y, WORD w, WORD h, UWORD flags, UWORD activation, UWORD type, APTR render, APTR special)
@@ -175,23 +181,34 @@ static void compare(const char *event, Picture want)
 
 static void events(BOOL first)
 {
-    static const char *names[4] = {"RefreshWindowFrame", "RefreshGList", "deactivated", "activated"};
+    static const char *names[EVENTS] = {"RefreshWindowFrame", "RefreshGList", "SetWindowTitles", "deactivated", "activated"};
     WORD i;
 
-    for (i = 0; i < 4; i++)
+    SetWindowTitles(g_w, "Title", (UBYTE *)-1);
+    for (i = 0; i < EVENTS; i++)
     {
+        struct Region *old = NULL;
+
         fill();
+        if (g_region)
+            old = InstallClipRegion(g_w->RPort->Layer, g_region);
         switch (i)
         {
             case 0: RefreshWindowFrame(g_w); break;
             case 1: RefreshGList(g_g, g_w, NULL, GADGETS); break;
-            case 2: ActivateWindow(g_o); break;
-            case 3: ActivateWindow(g_w); break;
+            case 2: SetWindowTitles(g_w, "Other", (UBYTE *)-1); break;
+            case 3: ActivateWindow(g_o); break;
+            case 4: ActivateWindow(g_w); break;
         }
         if (first)
             grab(g_want[i]);
         else
             compare(names[i], g_want[i]);
+        if (g_region)
+        {
+            if (InstallClipRegion(g_w->RPort->Layer, old) != g_region)
+                probe_s("  another region\n");
+        }
     }
 }
 
@@ -243,6 +260,16 @@ static void run(BOOL gzz)
     *g_w->RPort = clean;
     if (gzz)
         *g_w->BorderRPort = border;
+    if ((g_region = NewRegion()))
+    {
+        struct Rectangle in = {15, 24, 134, 47};    /* cuts through some of the gadgets */
+
+        OrRectRegion(g_region, &in);
+        probe_s("clip region\n");
+        events(FALSE);
+        DisposeRegion(g_region);
+        g_region = NULL;
+    }
     CloseWindow(g_w);
 }
 
@@ -278,7 +305,8 @@ int main(void)
 
     IntuitionBase = (struct IntuitionBase *)OpenLibrary("intuition.library", 37);
     GfxBase = (struct GfxBase *)OpenLibrary("graphics.library", 37);
-    if (!IntuitionBase || !GfxBase)
+    LayersBase = OpenLibrary("layers.library", 37);
+    if (!IntuitionBase || !GfxBase || !LayersBase)
         return 20;
     g_font = OpenFont(&topaz9);
     g_s = OpenScreenTags(NULL, SA_Width, 320, SA_Height, 200, SA_Depth, 2, SA_Title, "S", TAG_END);
@@ -303,6 +331,7 @@ int main(void)
     screen_font(&topaz8, TRUE);
     screen_font(&topaz9, FALSE);
     CloseFont(g_font);
+    CloseLibrary(LayersBase);
     CloseLibrary((struct Library *)GfxBase);
     CloseLibrary((struct Library *)IntuitionBase);
     return 0;

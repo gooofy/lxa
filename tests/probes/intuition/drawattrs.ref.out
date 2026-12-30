@@ -3,92 +3,122 @@ plain window
 COMPLEMENT
   RefreshWindowFrame: = = = = = = = =
   RefreshGList: = = = = = = = =
+  SetWindowTitles: = = = = = = = =
   deactivated: = = = = = = = =
   activated: = = = = = = = =
 INVERSVID
   RefreshWindowFrame: = = = = = = = =
   RefreshGList: = = = = = = = =
+  SetWindowTitles: = = = = = = = =
   deactivated: = = = = = = = =
   activated: = = = = = = = =
 area pattern
   RefreshWindowFrame: = = = = = = = =
   RefreshGList: = = = = = = = =
+  SetWindowTitles: = = = = = = = =
   deactivated: = = = = = = = =
   activated: = = = = = = = =
 line pattern
   RefreshWindowFrame: = = = = = = = =
   RefreshGList: = = = = = = = =
+  SetWindowTitles: = = = = = = = =
   deactivated: = = = = = = = =
   activated: = = = = = = = =
 mask 1
   RefreshWindowFrame: = = = = = = = =
   RefreshGList: = = = = = = = =
+  SetWindowTitles: = = = = = = = =
   deactivated: = = = = = = = =
   activated: = = = = = = = =
 pens and outline
   RefreshWindowFrame: = = = = = = = =
   RefreshGList: = = = = = = = =
+  SetWindowTitles: = = = = = = = =
   deactivated: = = = = = = = =
   activated: = = = = = = = =
 topaz 9
   RefreshWindowFrame: = = = = = = = =
   RefreshGList: = = = = = = = =
+  SetWindowTitles: = = = = = = = =
   deactivated: = = = = = = = =
   activated: = = = = = = = =
 bold and underlined
   RefreshWindowFrame: = = = = = = = =
   RefreshGList: = = = = = = = =
+  SetWindowTitles: = = = = = = = =
   deactivated: = = = = = = = =
   activated: = = = = = = = =
 spacing
   RefreshWindowFrame: = = = = = = = =
   RefreshGList: = = = = = = = =
+  SetWindowTitles: = = = = = = = =
+  deactivated: = = = = = = = =
+  activated: = = = = = = = =
+clip region
+  RefreshWindowFrame: = = = = = = = =
+  RefreshGList: = = = = = = = =
+  SetWindowTitles: = = = = = = = =
   deactivated: = = = = = = = =
   activated: = = = = = = = =
 GimmeZeroZero window
 COMPLEMENT
   RefreshWindowFrame: = = = = = = = =
   RefreshGList: = = = = = = = =
+  SetWindowTitles: = = = = = = = =
   deactivated: = = = = = = = =
   activated: = = = = = = = =
 INVERSVID
   RefreshWindowFrame: = = = = = = = =
   RefreshGList: = = = = = = = =
+  SetWindowTitles: = = = = = = = =
   deactivated: = = = = = = = =
   activated: = = = = = = = =
 area pattern
   RefreshWindowFrame: = = = = = = = =
   RefreshGList: = = = = = = = =
+  SetWindowTitles: = = = = = = = =
   deactivated: = = = = = = = =
   activated: = = = = = = = =
 line pattern
   RefreshWindowFrame: = = = = = = = =
   RefreshGList: = = = = = = = =
+  SetWindowTitles: = = = = = = = =
   deactivated: = = = = = = = =
   activated: = = = = = = = =
 mask 1
   RefreshWindowFrame: = = = = = = = =
   RefreshGList: = = = = = = = =
+  SetWindowTitles: = = = = = = = =
   deactivated: = = = = = = = =
   activated: = = = = = = = =
 pens and outline
   RefreshWindowFrame: = = = = = = = =
   RefreshGList: = = = = = = = =
+  SetWindowTitles: = = = = = = = =
   deactivated: = = = = = = = =
   activated: = = = = = = = =
 topaz 9
   RefreshWindowFrame: = = = = = = = =
   RefreshGList: = = = = = = = =
+  SetWindowTitles: = = = = = = = =
   deactivated: = = = = = = = =
   activated: = = = = = = = =
 bold and underlined
   RefreshWindowFrame: = = = = = = = =
   RefreshGList: = = = = = = = =
+  SetWindowTitles: = = = = = = = =
   deactivated: = = = = = = = =
   activated: = = = = = = = =
 spacing
   RefreshWindowFrame: = = = = = = = =
   RefreshGList: = = = = = = = =
+  SetWindowTitles: = = = = = = = =
+  deactivated: = = = = = = = =
+  activated: = = = = = = = =
+clip region
+  RefreshWindowFrame: = = = = = = = =
+  RefreshGList: = = = = = = = =
+  SetWindowTitles: = = = = = = = =
   deactivated: = = = = = = = =
   activated: = = = = = = = =
 a screen in topaz 9
