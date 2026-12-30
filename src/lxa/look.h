@@ -1,6 +1,50 @@
 /*
  * look.h - look files: all artwork of lxa as readable text, packed into the
  * area of lxa.rom that src/rom/lxa_look.h describes.
+ *
+ * The format, version 1.  ASCII; lines end in LF, CR LF is read, too, and so
+ * is a UTF-8 mark at the beginning.
+ *
+ *   LXA-LOOK 1                                         the first line
+ *   source <text>                                      where it comes from; once
+ *   font <8|9> <xsize>x<ysize> baseline <n> style <n> flags <n> boldsmear <n> pri <n>
+ *   glyph <code|default> [loc <offset> <width>]        then ysize rows of # and .
+ *   image <NAME> <med|low|hi>[-old|-two] <state> <w>x<h> at <dx>,<dy> box <bw>x<bh>
+ *                                                      then bh rows of roles, or
+ *                                    ... same <state>  the rows of that state
+ *   menu <MENUCHECK|AMIGAKEY> <w>x<h> at <dx>,<dy> box <bw>x<bh>    then bh rows of roles
+ *   rows <NAME> <med|low> <height>: <n> <n> ...        the rows of an image stretched to that height
+ *   shape <CYCLE|CHECK26X13> <w>x<h> [repeat <row>]    then h rows of # and .
+ *   pointer <DEFAULT|BUSY> 16 offset <x>,<y>           then 16 rows of 16 digits 0 to 3
+ *   end [<8 hex digits>]                               the last line
+ *
+ * NAME: DEPTH ZOOM SIZE CLOSE SDEPTH LEFT UP RIGHT DOWN CHECK MX MENUCHECK
+ * AMIGAKEY.  State: normal selected inactive disabled.  Roles: - not drawn,
+ * B background, S shine, D shadow, F fill, K bar detail, L bar block, T text.
+ *
+ * Comments: a line that begins with # is one.  But right after the picture of a
+ * glyph or shape, a line of nothing but # and . in exactly the picture's width
+ * is a row too many, an error.
+ *
+ * font: size and baseline must be as on 3.1.  style, flags, boldsmear and pri
+ * must be numbers, but the ROM always uses 3.1's values, so that a file from an
+ * older AmigaOS is not refused.
+ *
+ * loc is tf_CharLoc's entry; without it a glyph gets a place behind all others,
+ * or the place of an earlier glyph that looks the same.
+ *
+ * image: the size must be as on 3.1.  A box may stand out by one pixel.  DEPTH,
+ * ZOOM, CLOSE and SDEPTH are stretched, but for -old: their box must begin at
+ * the top and be as high as the image.
+ *
+ * rows: those of med are for med, hi, med-two and hi-two, those of low for low
+ * and low-two, and only for the images of these that the file has; one of them
+ * must be there.  An image in the file that has no rows for a height, or none
+ * at all, is stretched evenly: its first and last row once, the others spread.
+ * This is no missing part, not even without a base.
+ *
+ * end: the digits are the FNV-1a hash of all bytes before that line, with LF
+ * line ends and without the UTF-8 mark.
  */
 #ifndef HAVE_LOOK_H
 #define HAVE_LOOK_H

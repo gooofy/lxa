@@ -221,18 +221,17 @@ static void sysi_blit_row(struct RastPort *rp, UWORD bm, WORD w, WORD src, WORD 
 
 /* the rows of the image's bitmap that make up the image stretched to
  * height h (AmigaOS 3.1, probe intuition/sysiheight); for heights outside
- * the look's table, the inner rows are spread evenly */
-static void sysi_rows(const struct LookImage *e, UWORD size, WORD h, UBYTE *rows)
+ * the image's list, the inner rows are spread evenly */
+static void sysi_rows(const struct LookImage *e, WORD h, UBYTE *rows)
 {
-    const struct LookRows *r = LOOK_AT(struct LookRows, LOOK->rows);
-    UWORD i;
+    const UBYTE *p;
     WORD n, m, j;
 
-    for (i = LOOK->rows_count; i > 0; i--, r++)
-        if (r->which == e->which && r->size == size && r->height == h)
+    for (p = LOOK_AT(UBYTE, e->rows); *p; p += 1 + *p)
+        if (*p == h)
         {
             for (j = 0; j < h; j++)
-                rows[j] = LOOK_AT(UBYTE, r->rows)[j];
+                rows[j] = p[1 + j];
             return;
         }
     n = e->dh - 2;
@@ -269,10 +268,7 @@ BOOL lxa_sysi_draw_h(struct RastPort *rp, UWORD which, UWORD size, WORD x, WORD 
         sysi_blit(rp, e->state[state_index(state)], e->dw, e->dh, x + e->dx, y + e->dy, pens);
         return TRUE;
     }
-    size &= ~LXA_SYSI_LOOK;
-    if (size > SYSISIZE_HIRES)
-        size = SYSISIZE_MEDRES;
-    sysi_rows(e, size == SYSISIZE_HIRES ? SYSISIZE_MEDRES : size, h, rows);
+    sysi_rows(e, h, rows);
     oldpen = rp->FgPen;
     for (j = 0; j < h; j++)
         sysi_blit_row(rp, e->state[state_index(state)], e->dw, rows[j], x + e->dx, y + j, pens);

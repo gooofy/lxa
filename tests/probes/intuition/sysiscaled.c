@@ -1,6 +1,6 @@
 /*
  * Probe (Phase 252): sysiclass pixel art that tools/rdd/sysitable.py turns
- * into lxa's image tables (lxa_sysi_data.h):
+ * into image tables (src/look/default.look has them now):
  *  - every image in every size and state on an old-look screen (no
  *    SA_Pens), drawn on pen 3 so that untouched pixels stay visible
  *  - MENUCHECK and AMIGAKEY on new-look screens with every Workbench 3.1

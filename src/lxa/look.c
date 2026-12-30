@@ -1,28 +1,8 @@
 /*
- * look.c - look files (look.h), their reader and packer.
+ * look.c - reader and packer of look files; look.h has their format.
  *
- * The format, version 1.  ASCII; lines end in LF, CR LF is read, too, and so
- * is a UTF-8 mark at the beginning.  A line that begins with # is a comment.
- *
- *   LXA-LOOK 1                                         the first line
- *   source <text>                                      where it comes from; once
- *   font <8|9> <xsize>x<ysize> baseline <n> style <n> flags <n> boldsmear <n> pri <n>
- *   glyph <code|default> [loc <offset> <width>]        then ysize rows of # and .
- *   image <NAME> <med|low|hi>[-old|-two] <state> <w>x<h> at <dx>,<dy> box <bw>x<bh>
- *                                                      then bh rows of roles, or
- *                                    ... same <state>  the rows of that state
- *   menu <MENUCHECK|AMIGAKEY> <w>x<h> at <dx>,<dy> box <bw>x<bh>    then rows of roles
- *   rows <NAME> <med|low> <height>: <n> <n> ...        the rows of an image stretched to that height
- *   shape <CYCLE|CHECK26X13> <w>x<h> [repeat <row>]    then h rows of # and .
- *   pointer <DEFAULT|BUSY> 16 offset <x>,<y>           then 16 rows of 16 digits 0 to 3
- *   end [<8 hex digits>]                               the last line
- *
- * The digits are the FNV-1a hash of all bytes before that line, with LF line
- * ends.  loc is tf_CharLoc's entry; without it a glyph gets a place behind all
- * others, or the place of an earlier glyph that looks the same.
- *
- * Programs and lxa's own code count on the sizes of 3.1's fonts and images,
- * so they must be those (g_images, g_fonts).
+ * Programs and lxa's own code count on the sizes of 3.1's fonts and images, so
+ * they must be those (g_images, g_fonts).
  */
 #include "look.h"
 
@@ -45,7 +25,9 @@ static const char ROLES[] = "-BSDFKLT";
 static const char *const g_states[STATES] = { "normal", "selected", "inactive", "disabled" };
 static const char *const g_sizes[SIZES] = { "med", "low", "hi" };
 static const char *const g_looks[LOOKS] = { "", "-old", "-two" };
-static const char *const g_shapes[LOOK_SHAPES] = { "CYCLE", "CHECK26X13" };
+static const struct { const char *name; int width, height; } g_shapes[LOOK_SHAPES] = {
+    { "CYCLE", 11, 9 }, { "CHECK26X13", 26, 13 }
+};
 static const char *const g_pointers[LOOK_POINTERS] = { "DEFAULT", "BUSY" };
 
 /* the images: SYSIA_Which and the sizes, which are the same in all looks */
@@ -53,7 +35,7 @@ static const struct
 {
     const char *name;
     uint8_t which;
-    bool stretches;             /* follows IA_Height: lxa_sysi_stretches() */
+    bool stretches;             /* follows IA_Height, but in the old look: lxa_sysi_stretches() */
     bool menu;                  /* drawn in menus: has sizes for fonts, and no form for two colors */
     uint8_t width[SIZES], height[SIZES];
 } g_images[] = {
@@ -73,10 +55,12 @@ static const struct
 };
 #define IMAGES ((int)(sizeof(g_images) / sizeof(g_images[0])))
 
-/* what the fonts must be, as a file says it */
-static const char *const g_fonts[LOOK_FONTS] = {
-    "font 8 8x8 baseline 6 style 0 flags 65 boldsmear 1 pri 10",
-    "font 9 10x9 baseline 6 style 8 flags 73 boldsmear 1 pri 0",
+static const struct
+{
+    int xsize, ysize, baseline, style, flags, boldsmear, pri;
+} g_fonts[LOOK_FONTS] = {
+    { 8, 8, 6, 0, 65, 1, 10 },
+    { 10, 9, 6, 8, 73, 1, 0 },
 };
 
 struct box
@@ -89,6 +73,7 @@ struct image
     int line;                           /* where it began, 0: not there */
     struct box box;
     uint16_t state[STATES];             /* places in the pool */
+    uint16_t rows;                      /* its list of stretched rows there */
 };
 
 struct menu
@@ -101,7 +86,6 @@ struct menu
 struct font
 {
     int line;
-    int xsize, ysize, baseline, style, flags, boldsmear, pri;
     int columns;                        /* of the strike */
     uint32_t loc[LOOK_GLYPHS];          /* 0: no such glyph yet (no glyph has no width) */
     char strike[9][MAX_COLUMNS];        /* '#', '.', 0: used by no glyph */
@@ -121,9 +105,9 @@ struct look
     struct image image[LOOKS * SIZES][IMAGES];
     struct menu menu[MAX_MENUS];
     int menus;
-    uint16_t rows[2][IMAGES][MAX_BOX + 1];      /* by size, image and height */
-    int rows_line[2][IMAGES];                   /* of the last of them */
-    struct { int line, width, height, repeat; uint16_t bitmap; } shape[LOOK_SHAPES];
+    /* the file's stretched rows by size (med, low) and image */
+    struct { int line; bool given[MAX_BOX + 1]; uint8_t rows[MAX_BOX + 1][MAX_BOX]; } stretched[2][IMAGES];
+    struct { int line, repeat; uint16_t bitmap; } shape[LOOK_SHAPES];
     struct { int line, x, y; uint16_t data[2 * (LOOK_POINTER_ROWS + 2)]; } pointer[LOOK_POINTERS];
 
     uint8_t pool[NOWHERE];              /* bitmaps and stretched rows, each only once */
@@ -195,6 +179,7 @@ static bool copy_text(struct look *l, char *copy, const char *text, size_t len)
             line++;
         *l->end++ = text[i];
     }
+    *l->end = 0;
     return true;
 }
 
@@ -238,12 +223,16 @@ static bool read_rows(struct look *l, char *cells, int width, int height, const 
             return fail(l, "row %d of the picture has %zu characters instead of %d", y + 1, ok, width);
         memcpy(cells + y * width, row, width);
     }
-    /* a row too many could be taken for a comment */
-    if (l->end - l->next >= width && *l->next == '#' && strspn(l->next, "#.") == (size_t)width)
-    {
-        l->line++;
-        return fail(l, "the picture has more than %d rows", height);
-    }
+    return true;
+}
+
+/* the picture of a glyph or shape: a row too many would be taken for a comment */
+static bool read_dots(struct look *l, char *cells, int width, int height)
+{
+    if (!read_rows(l, cells, width, height, "#."))
+        return false;
+    if (l->next < l->end && strspn(l->next, "#.") == (size_t)width && (!l->next[width] || l->next[width] == '\n'))
+        return fail_at(l, l->line + 1, "the picture has more than %d rows", height);
     return true;
 }
 
@@ -300,6 +289,12 @@ static bool check_box(struct look *l, const struct box *b)
     return true;
 }
 
+/* Is the image i in size and look k stretched?  Those in the old look are not. */
+static bool stretches(int k, int i)
+{
+    return g_images[i].stretches && k / SIZES != 1;
+}
+
 static bool read_image(struct look *l, const char *line)
 {
     char name[16], size[16], state[16], same[16] = "";
@@ -330,6 +325,8 @@ static bool read_image(struct look *l, const char *line)
                     g_images[i].height[k % SIZES]);
     if (!check_box(l, &b))
         return false;
+    if (stretches(k, i) && (b.dy || b.dh != b.height))
+        return fail(l, "the box of %s %s must be as high as the image, which is stretched", name, size);
     im = &l->image[k][i];
     if (!im->line)
     {
@@ -392,7 +389,6 @@ static bool read_menu(struct look *l, const char *line)
 static bool read_stretched(struct look *l, const char *line)
 {
     char name[16], size[16];
-    uint8_t rows[MAX_BOX];
     int i, s, height, y, row, n = 0;
 
     sscanf(line, "rows %15s %15s %4d :%n", name, size, &height, &n);
@@ -404,7 +400,7 @@ static bool read_stretched(struct look *l, const char *line)
         return fail(l, "there is no size %s: med or low", size);
     if (height < 3 || height > MAX_BOX)
         return fail(l, "height %d: it must be 3 to %d", height, MAX_BOX);
-    if (l->rows[s][i][height] != NOWHERE)
+    if (l->stretched[s][i].given[height])
         return fail(l, "%s %s %d is there twice", name, size, height);
     for (y = 0; y < height; y++)
     {
@@ -412,14 +408,55 @@ static bool read_stretched(struct look *l, const char *line)
         n = 0;
         if (sscanf(line, "%4d%n", &row, &n) != 1)
             return fail(l, "%d rows instead of %d", y, height);
+        if (line[n] && line[n] != ' ' && line[n] != '\t')
+            return fail(l, "not understood: number %d of the rows", y + 1);
         if (row < 0 || row >= g_images[i].height[s])
             return fail(l, "row %d: the image has rows 0 to %d", row, g_images[i].height[s] - 1);
-        rows[y] = row;
+        l->stretched[s][i].rows[height][y] = row;
     }
     if (line[n + strspn(line + n, " \t")])
         return fail(l, "more than %d rows", height);
-    l->rows_line[s][i] = l->line;
-    return pool_add(l, rows, height, &l->rows[s][i][height]);
+    l->stretched[s][i].given[height] = true;
+    l->stretched[s][i].line = l->line;
+    return true;
+}
+
+/* Gives every image of the file its list of stretched rows: those of med for
+ * hi, too, and the same with two colors. */
+static bool list_rows(struct look *l)
+{
+    int i, k, s, height;
+
+    for (s = 0; s < 2; s++)
+        for (i = 0; i < IMAGES; i++)
+        {
+            uint8_t list[(MAX_BOX + 1) * (MAX_BOX + 1)];
+            size_t used = 0;
+            bool wanted = false;
+
+            for (height = 0; height <= MAX_BOX; height++)
+                if (l->stretched[s][i].given[height])
+                {
+                    list[used++] = height;
+                    memcpy(list + used, l->stretched[s][i].rows[height], height);
+                    used += height;
+                }
+            list[used++] = 0;
+            for (k = 0; k < LOOKS * SIZES; k++)
+            {
+                struct image *im = &l->image[k][i];
+
+                if (!im->line || (k % SIZES == 1) != s)
+                    continue;
+                if (!pool_add(l, stretches(k, i) ? list : (const uint8_t *)"", stretches(k, i) ? used : 1, &im->rows))
+                    return false;
+                wanted |= stretches(k, i);
+            }
+            if (l->stretched[s][i].line && !wanted)
+                return fail_at(l, l->stretched[s][i].line, "rows of %s %s, but the file has no such image",
+                               g_images[i].name, g_sizes[s]);
+        }
+    return true;
 }
 
 static bool read_shape(struct look *l, const char *line)
@@ -430,19 +467,19 @@ static bool read_shape(struct look *l, const char *line)
     sscanf(line, "shape %15s %4dx%4d%n repeat %4d%n", name, &w, &h, &n, &repeat, &n);
     if (!n || line[n])
         return fail(l, "not understood: shape <NAME> <w>x<h> [repeat <row>]");
-    if ((i = find(name, g_shapes, LOOK_SHAPES)) < 0)
+    for (i = LOOK_SHAPES - 1; i >= 0 && strcmp(name, g_shapes[i].name); i--)
+        ;
+    if (i < 0)
         return fail(l, "there is no shape %s", name);
     if (l->shape[i].line)
         return fail(l, "shape %s is there twice", name);
-    if (i == LOOK_CYCLE && (w != 11 || h != 9 || repeat < 0 || repeat >= h))
-        return fail(l, "shape CYCLE must be 11x9 repeat <0 to 8>");
-    if (i == LOOK_CHECK26X13 && (w != 26 || h != 13 || repeat >= 0))
-        return fail(l, "shape CHECK26X13 must be 26x13, without repeat");
+    if (w != g_shapes[i].width || h != g_shapes[i].height)
+        return fail(l, "shape %s must have %dx%d pixels", name, g_shapes[i].width, g_shapes[i].height);
+    if (i == LOOK_CYCLE ? repeat < 0 || repeat >= h : repeat != -1)
+        return fail(l, i == LOOK_CYCLE ? "shape CYCLE needs repeat, 0 to 8" : "shape %s has no repeat", name);
     l->shape[i].line = l->line;
-    l->shape[i].width = w;
-    l->shape[i].height = h;
     l->shape[i].repeat = repeat < 0 ? 0 : repeat;
-    if (!read_rows(l, cells, w, h, "#."))
+    if (!read_dots(l, cells, w, h))
         return false;
     for (k = 0; k < w * h; k++)
         cells[k] = cells[k] == '#' ? 'T' : '-';
@@ -483,7 +520,7 @@ static bool read_pointer(struct look *l, const char *line)
 
 /* the column of an earlier glyph that looks like cells, or the first one
  * behind all glyphs */
-static int glyph_place(const struct font *f, const char *cells, int width)
+static int glyph_place(const struct font *f, const char *cells, int width, int height)
 {
     int g, y;
 
@@ -493,9 +530,9 @@ static int glyph_place(const struct font *f, const char *cells, int width)
 
         if ((f->loc[g] & 0xffff) != (uint32_t)width)
             continue;
-        for (y = 0; y < f->ysize && !memcmp(f->strike[y] + x, cells + y * width, width); y++)
+        for (y = 0; y < height && !memcmp(f->strike[y] + x, cells + y * width, width); y++)
             ;
-        if (y == f->ysize)
+        if (y == height)
             return x;
     }
     return f->columns;
@@ -504,6 +541,7 @@ static int glyph_place(const struct font *f, const char *cells, int width)
 static bool read_glyph(struct look *l, struct font *f, const char *line)
 {
     char code[16], cells[16 * 16];
+    int xsize = g_fonts[f - l->font].xsize, ysize = g_fonts[f - l->font].ysize;
     int g = -1, place = -1, width = 0, x, y, m = 0, n = 0;
     bool has_loc;
 
@@ -520,17 +558,16 @@ static bool read_glyph(struct look *l, struct font *f, const char *line)
     if (f->loc[g])
         return fail(l, "glyph %s is there twice", code);
     if (!has_loc)
-        width = f->xsize;
-    else if (width < 1 || width > f->xsize || place < 0 || place + width > MAX_COLUMNS)
-        return fail(l, "loc %d %d: the width must be 1 to %d, the end at most %d", place, width, f->xsize,
-                    MAX_COLUMNS);
-    if (!read_rows(l, cells, width, f->ysize, "#."))
+        width = xsize;
+    else if (width < 1 || width > xsize || place < 0 || place + width > MAX_COLUMNS)
+        return fail(l, "loc %d %d: the width must be 1 to %d, the end at most %d", place, width, xsize, MAX_COLUMNS);
+    if (!read_dots(l, cells, width, ysize))
         return false;
     if (!has_loc)
-        place = glyph_place(f, cells, width);
+        place = glyph_place(f, cells, width, ysize);
     if (place + width > MAX_COLUMNS)
         return fail(l, "the glyphs are too wide together");
-    for (y = 0; y < f->ysize; y++)
+    for (y = 0; y < ysize; y++)
         for (x = 0; x < width; x++)
         {
             char *pixel = &f->strike[y][place + x];
@@ -548,11 +585,11 @@ static bool read_glyph(struct look *l, struct font *f, const char *line)
 /* returns the font, whose glyphs follow, or NULL */
 static struct font *read_font(struct look *l, const char *line)
 {
-    int number, n = 0;
-    struct font new = { 0 }, *f;
+    int number, xsize, ysize, baseline, unused[4], n = 0;
+    struct font *f;
 
-    sscanf(line, "font %4d %4dx%4d baseline %4d style %4d flags %4d boldsmear %4d pri %4d%n", &number, &new.xsize,
-           &new.ysize, &new.baseline, &new.style, &new.flags, &new.boldsmear, &new.pri, &n);
+    sscanf(line, "font %4d %4dx%4d baseline %4d style %4d flags %4d boldsmear %4d pri %4d%n", &number, &xsize, &ysize,
+           &baseline, &unused[0], &unused[1], &unused[2], &unused[3], &n);
     if (!n || line[n])
     {
         fail(l, "not understood: font <8|9> <x>x<y> baseline <n> style <n> flags <n> boldsmear <n> pri <n>");
@@ -569,12 +606,13 @@ static struct font *read_font(struct look *l, const char *line)
         fail(l, "font %d is there twice", number);
         return NULL;
     }
-    if (strcmp(line, g_fonts[number - 8]))
+    if (xsize != g_fonts[number - 8].xsize || ysize != g_fonts[number - 8].ysize
+        || baseline != g_fonts[number - 8].baseline)
     {
-        fail(l, "it must be as on 3.1: %s", g_fonts[number - 8]);
+        fail(l, "it must be as on 3.1: font %d %dx%d baseline %d", number, g_fonts[number - 8].xsize,
+             g_fonts[number - 8].ysize, g_fonts[number - 8].baseline);
         return NULL;
     }
-    *f = new;
     f->line = l->line;
     return f;
 }
@@ -668,11 +706,6 @@ static bool check_whole(struct look *l)
                 if (l->image[k][i].state[n] == NOWHERE)
                     return fail_at(l, l->image[k][i].line, "image %s %s%s has no state %s", g_images[i].name,
                                    g_sizes[k % SIZES], g_looks[k / SIZES], g_states[n]);
-    for (k = 0; k < 2; k++)
-        for (i = 0; i < IMAGES; i++)
-            if (l->rows_line[k][i] && !l->image[k][i].line)
-                return fail_at(l, l->rows_line[k][i], "rows of image %s %s, which is not in the file",
-                               g_images[i].name, g_sizes[k]);
     return true;
 }
 
@@ -689,36 +722,91 @@ static unsigned get16(const uint8_t *p)
 #define GET8(s, type, field) ((s)[offsetof(type, field)])
 #define GETS8(s, type, field) ((int8_t)(s)[offsetof(type, field)])
 
+static bool is_area(const uint8_t *p, size_t room)
+{
+    return room >= sizeof(struct Look) && !memcmp(p, LXA_LOOK_MARK, LXA_LOOK_MARK_SIZE)
+        && GET16(p, struct Look, size) <= room && GET16(p, struct Look, size) >= GET16(p, struct Look, used)
+        && GET16(p, struct Look, used) >= sizeof(struct Look);
+}
+
+/* base, and where it ends */
+struct base
+{
+    const uint8_t *area;
+    size_t used;
+};
+
+static bool damaged(struct look *l)
+{
+    return fail(l, "lxa's own look, which has what this file leaves out, is damaged");
+}
+
+/* n bytes at place, NULL if base does not have them */
+static const uint8_t *inside(const struct base *b, size_t place, size_t n)
+{
+    return place <= b->used && n <= b->used - place ? b->area + place : NULL;
+}
+
 /* base's packed bitmap of n pixels at place */
-static bool take_picture(struct look *l, const uint8_t *base, unsigned place, int n, uint16_t *to)
+static bool take_picture(struct look *l, const struct base *b, unsigned place, int n, uint16_t *to)
 {
     size_t bytes = 0;
 
     while (n > 0)
-        n -= base[place + bytes++] >> 3;
-    return pool_add(l, base + place, bytes, to);
+    {
+        const uint8_t *run = inside(b, place + bytes, 1);
+
+        if (!run || !(*run >> 3))
+            return damaged(l);
+        n -= *run >> 3;
+        bytes++;
+    }
+    return n < 0 ? damaged(l) : pool_add(l, b->area + place, bytes, to);
 }
 
-static void take_font(struct font *f, const uint8_t *base, const uint8_t *from)
+/* base's list of stretched rows at place, of an image of height rows */
+static bool take_rows(struct look *l, const struct base *b, unsigned place, int height, uint16_t *to)
 {
-    const uint8_t *loc = base + GET16(from, struct LookFont, loc);
-    const uint8_t *data = base + GET16(from, struct LookFont, data);
-    int modulo = GET16(from, struct LookFont, modulo), i, x, y;
+    const uint8_t *p;
+    size_t bytes = 0;
+    int y;
 
+    while ((p = inside(b, place + bytes, 1)) && *p)
+    {
+        if (*p > MAX_BOX || !inside(b, place + bytes, 1 + *p))
+            return damaged(l);
+        for (y = 1; y <= *p; y++)
+            if (p[y] >= height)
+                return damaged(l);
+        bytes += 1 + *p;
+    }
+    return p ? pool_add(l, b->area + place, bytes + 1, to) : damaged(l);
+}
+
+static bool take_font(struct look *l, const struct base *b, int n)
+{
+    struct font *f = &l->font[n];
+    const uint8_t *from = b->area + offsetof(struct Look, font[n]);
+    int modulo = GET16(from, struct LookFont, modulo), ysize = g_fonts[n].ysize, i, x, y;
+    const uint8_t *loc = inside(b, GET16(from, struct LookFont, loc), 4 * LOOK_GLYPHS);
+    const uint8_t *data = inside(b, GET16(from, struct LookFont, data), modulo * ysize);
+
+    if (!loc || !data || modulo * 8 > MAX_COLUMNS)
+        return damaged(l);
     f->line = 1;
-    f->xsize = GET8(from, struct LookFont, xsize);
-    f->ysize = GET8(from, struct LookFont, ysize);
-    f->baseline = GET8(from, struct LookFont, baseline);
-    f->style = GET8(from, struct LookFont, style);
-    f->flags = GET8(from, struct LookFont, flags);
-    f->boldsmear = GET8(from, struct LookFont, boldsmear);
-    f->pri = GETS8(from, struct LookFont, pri);
     f->columns = modulo * 8;
     for (i = 0; i < LOOK_GLYPHS; i++)
-        f->loc[i] = (uint32_t)get16(loc + 4 * i) << 16 | get16(loc + 4 * i + 2);
-    for (y = 0; y < f->ysize; y++)
+    {
+        unsigned place = get16(loc + 4 * i), width = get16(loc + 4 * i + 2);
+
+        if (width < 1 || width > (unsigned)g_fonts[n].xsize || place + width > (unsigned)f->columns)
+            return damaged(l);
+        f->loc[i] = (uint32_t)place << 16 | width;
+    }
+    for (y = 0; y < ysize; y++)
         for (x = 0; x < f->columns; x++)
             f->strike[y][x] = data[y * modulo + x / 8] >> (7 - x % 8) & 1 ? '#' : '.';
+    return true;
 }
 
 static struct box take_box(const uint8_t *from, size_t width, size_t dx, size_t dw)
@@ -726,83 +814,103 @@ static struct box take_box(const uint8_t *from, size_t width, size_t dx, size_t 
     return (struct box){ from[width], from[width + 1], (int8_t)from[dx], (int8_t)from[dx + 1], from[dw], from[dw + 1] };
 }
 
+/* the index of the image, or -1 */
 static int image_of(int which)
 {
     int i;
 
-    for (i = 0; g_images[i].which != which; i++)
+    for (i = IMAGES - 1; i >= 0 && g_images[i].which != which; i--)
         ;
     return i;
 }
 
-/* base is an area that look_pack() has made */
-static bool take_missing(struct look *l, const uint8_t *base)
+static bool take_image(struct look *l, const struct base *b, const uint8_t *p)
 {
+    int size = GET8(p, struct LookImage, size), i = image_of(GET8(p, struct LookImage, which)), k, s;
+    struct image *im;
+
+    if (i < 0 || size >> 4 >= LOOKS || (size & 15) >= SIZES)
+        return damaged(l);
+    k = (size >> 4) * SIZES + (size & 15);
+    im = &l->image[k][i];
+    if (im->line)
+        return true;
+    im->line = 1;
+    im->box = take_box(p, offsetof(struct LookImage, width), offsetof(struct LookImage, dx),
+                       offsetof(struct LookImage, dw));
+    if (im->box.width != g_images[i].width[k % SIZES] || im->box.height != g_images[i].height[k % SIZES]
+        || !check_box(l, &im->box) || (stretches(k, i) && (im->box.dy || im->box.dh != im->box.height)))
+        return damaged(l);
+    for (s = 0; s < STATES; s++)
+        if (!take_picture(l, b, GET16(p, struct LookImage, state[s]), im->box.dw * im->box.dh, &im->state[s]))
+            return false;
+    return take_rows(l, b, GET16(p, struct LookImage, rows), im->box.height, &im->rows);
+}
+
+static bool take_menu(struct look *l, const struct base *b, const uint8_t *p)
+{
+    struct menu m = { .which = GET8(p, struct LookMenu, which) };
+    int i = image_of(m.which);
+
+    m.box = take_box(p, offsetof(struct LookMenu, width), offsetof(struct LookMenu, dx),
+                     offsetof(struct LookMenu, dw));
+    if (i < 0 || !g_images[i].menu || !check_box(l, &m.box))
+        return damaged(l);
+    if (find_menu(l, m.which, m.box.width, m.box.height))
+        return true;
+    if (l->menus == MAX_MENUS)
+        return fail(l, "more than %d menu images, with those of lxa's own look", MAX_MENUS);
+    if (!take_picture(l, b, GET16(p, struct LookMenu, bitmap), m.box.dw * m.box.dh, &m.bitmap))
+        return false;
+    l->menu[l->menus++] = m;
+    return true;
+}
+
+static bool take_shape(struct look *l, const struct base *b, int n)
+{
+    const uint8_t *p = b->area + offsetof(struct Look, shape[n]);
+    int width = GET8(p, struct LookShape, width), height = GET8(p, struct LookShape, height);
+
+    if (width != g_shapes[n].width || height != g_shapes[n].height || GET8(p, struct LookShape, repeat) >= height)
+        return damaged(l);
+    l->shape[n].line = 1;
+    l->shape[n].repeat = GET8(p, struct LookShape, repeat);
+    return take_picture(l, b, GET16(p, struct LookShape, bitmap), width * height, &l->shape[n].bitmap);
+}
+
+/* takes what the file does not have from the area of size bytes */
+static bool take_missing(struct look *l, const uint8_t *area, size_t size)
+{
+    struct base b = { area, 0 };
     const uint8_t *p;
-    int i, k, s;
+    int i, k, n;
 
+    if (!is_area(area, size))
+        return damaged(l);
+    b.used = GET16(area, struct Look, used);
     for (i = 0; i < LOOK_FONTS; i++)
-        if (!l->font[i].line)
-            take_font(&l->font[i], base, base + offsetof(struct Look, font[i]));
-
-    /* before the images: rows belong to the image that they are of */
-    p = base + GET16(base, struct Look, rows);
-    for (k = GET16(base, struct Look, rows_count); k > 0; k--, p += sizeof(struct LookRows))
-    {
-        int height = GET8(p, struct LookRows, height);
-
-        i = image_of(GET8(p, struct LookRows, which));
-        s = GET8(p, struct LookRows, size);
-        if (!l->image[s][i].line
-            && !pool_add(l, base + GET16(p, struct LookRows, rows), height, &l->rows[s][i][height]))
+        if (!l->font[i].line && !take_font(l, &b, i))
             return false;
-    }
-    p = base + GET16(base, struct Look, images);
-    for (k = GET16(base, struct Look, image_count); k > 0; k--, p += sizeof(struct LookImage))
-    {
-        int size = GET8(p, struct LookImage, size);
-        struct image *im = &l->image[(size >> 4) * SIZES + (size & 15)][image_of(GET8(p, struct LookImage, which))];
-
-        if (im->line)
-            continue;
-        im->line = 1;
-        im->box = take_box(p, offsetof(struct LookImage, width), offsetof(struct LookImage, dx),
-                           offsetof(struct LookImage, dw));
-        for (s = 0; s < STATES; s++)
-            if (!take_picture(l, base, GET16(p, struct LookImage, state[s]), im->box.dw * im->box.dh, &im->state[s]))
-                return false;
-    }
-    p = base + GET16(base, struct Look, menus);
-    for (k = GET16(base, struct Look, menu_count); k > 0; k--, p += sizeof(struct LookMenu))
-    {
-        struct menu m = { .which = GET8(p, struct LookMenu, which) };
-
-        m.box = take_box(p, offsetof(struct LookMenu, width), offsetof(struct LookMenu, dx),
-                         offsetof(struct LookMenu, dw));
-        if (find_menu(l, m.which, m.box.width, m.box.height))
-            continue;
-        if (l->menus == MAX_MENUS)
-            return fail(l, "more than %d menu images", MAX_MENUS);
-        if (!take_picture(l, base, GET16(p, struct LookMenu, bitmap), m.box.dw * m.box.dh, &m.bitmap))
+    n = GET16(area, struct Look, image_count);
+    p = inside(&b, GET16(area, struct Look, images), n * sizeof(struct LookImage));
+    if (!p)
+        return damaged(l);
+    for (; n > 0; n--, p += sizeof(struct LookImage))
+        if (!take_image(l, &b, p))
             return false;
-        l->menu[l->menus++] = m;
-    }
+    n = GET16(area, struct Look, menu_count);
+    p = inside(&b, GET16(area, struct Look, menus), n * sizeof(struct LookMenu));
+    if (!p)
+        return damaged(l);
+    for (; n > 0; n--, p += sizeof(struct LookMenu))
+        if (!take_menu(l, &b, p))
+            return false;
     for (i = 0; i < LOOK_SHAPES; i++)
-    {
-        p = base + offsetof(struct Look, shape[i]);
-        if (l->shape[i].line)
-            continue;
-        l->shape[i].line = 1;
-        l->shape[i].width = GET8(p, struct LookShape, width);
-        l->shape[i].height = GET8(p, struct LookShape, height);
-        l->shape[i].repeat = GET8(p, struct LookShape, repeat);
-        if (!take_picture(l, base, GET16(p, struct LookShape, bitmap), l->shape[i].width * l->shape[i].height,
-                          &l->shape[i].bitmap))
+        if (!l->shape[i].line && !take_shape(l, &b, i))
             return false;
-    }
     for (i = 0; i < LOOK_POINTERS; i++)
     {
-        p = base + offsetof(struct Look, pointer[i]);
+        p = area + offsetof(struct Look, pointer[i]);
         if (l->pointer[i].line)
             continue;
         l->pointer[i].line = 1;
@@ -836,7 +944,7 @@ static bool check_complete(struct look *l)
     }
     for (i = 0; i < LOOK_SHAPES; i++)
         if (!l->shape[i].line)
-            return fail(l, "shape %s is missing", g_shapes[i]);
+            return fail(l, "shape %s is missing", g_shapes[i].name);
     for (i = 0; i < LOOK_POINTERS; i++)
         if (!l->pointer[i].line)
             return fail(l, "pointer %s is missing", g_pointers[i]);
@@ -871,17 +979,19 @@ static int modulo_of(const struct font *f)
     return (f->columns + 15) / 16 * 2;
 }
 
-static void put_font(const struct font *f, uint8_t *area, uint8_t *to, size_t loc, size_t data)
+static void put_font(const struct look *l, int n, uint8_t *area, size_t loc, size_t data)
 {
+    const struct font *f = &l->font[n];
+    uint8_t *to = area + offsetof(struct Look, font[n]);
     int modulo = modulo_of(f), i, x, y;
 
-    PUT8(to, struct LookFont, ysize, f->ysize);
-    PUT8(to, struct LookFont, xsize, f->xsize);
-    PUT8(to, struct LookFont, baseline, f->baseline);
-    PUT8(to, struct LookFont, style, f->style);
-    PUT8(to, struct LookFont, flags, f->flags);
-    PUT8(to, struct LookFont, boldsmear, f->boldsmear);
-    PUT8(to, struct LookFont, pri, f->pri);
+    PUT8(to, struct LookFont, ysize, g_fonts[n].ysize);
+    PUT8(to, struct LookFont, xsize, g_fonts[n].xsize);
+    PUT8(to, struct LookFont, baseline, g_fonts[n].baseline);
+    PUT8(to, struct LookFont, style, g_fonts[n].style);
+    PUT8(to, struct LookFont, flags, g_fonts[n].flags);
+    PUT8(to, struct LookFont, boldsmear, g_fonts[n].boldsmear);
+    PUT8(to, struct LookFont, pri, g_fonts[n].pri);
     PUT16(to, struct LookFont, modulo, modulo);
     PUT16(to, struct LookFont, loc, loc);
     PUT16(to, struct LookFont, data, data);
@@ -890,7 +1000,7 @@ static void put_font(const struct font *f, uint8_t *area, uint8_t *to, size_t lo
         put16(area + loc + 4 * i, f->loc[i] >> 16);
         put16(area + loc + 4 * i + 2, f->loc[i] & 0xffff);
     }
-    for (y = 0; y < f->ysize; y++)
+    for (y = 0; y < g_fonts[n].ysize; y++)
         for (x = 0; x < f->columns; x++)
             if (f->strike[y][x] == '#')
                 area[data + y * modulo + x / 8] |= 0x80 >> x % 8;
@@ -899,17 +1009,13 @@ static void put_font(const struct font *f, uint8_t *area, uint8_t *to, size_t lo
 /* writes everything into area, whose size bytes are 0 */
 static bool put_look(struct look *l, uint8_t *area, size_t size)
 {
-    size_t loc = (sizeof(struct Look) + 3) & ~(size_t)3, at, images, menus, rows, pool, data[LOOK_FONTS];
-    int i, k, s, image_count = 0, rows_count = 0;
+    size_t loc = (sizeof(struct Look) + 3) & ~(size_t)3, at, images, menus, pool, data[LOOK_FONTS];
+    int i, k, s, image_count = 0;
     uint8_t *p;
 
     for (k = 0; k < LOOKS * SIZES; k++)
         for (i = 0; i < IMAGES; i++)
             image_count += l->image[k][i].line != 0;
-    for (s = 0; s < 2; s++)
-        for (i = 0; i < IMAGES; i++)
-            for (k = 0; k <= MAX_BOX; k++)
-                rows_count += l->rows[s][i][k] != NOWHERE;
 
     /* The fonts first and at the same place in every look: programs see these
      * addresses.  So topaz 8 has room for glyphs that are all different. */
@@ -917,11 +1023,10 @@ static bool put_look(struct look *l, uint8_t *area, size_t size)
     at = modulo_of(&l->font[LOOK_TOPAZ8]);
     if (at < LOOK_GLYPHS + 1)
         at = LOOK_GLYPHS + 1;
-    data[LOOK_TOPAZ9] = data[LOOK_TOPAZ8] + at * l->font[LOOK_TOPAZ8].ysize;
-    images = data[LOOK_TOPAZ9] + modulo_of(&l->font[LOOK_TOPAZ9]) * l->font[LOOK_TOPAZ9].ysize;
+    data[LOOK_TOPAZ9] = data[LOOK_TOPAZ8] + at * g_fonts[LOOK_TOPAZ8].ysize;
+    images = data[LOOK_TOPAZ9] + modulo_of(&l->font[LOOK_TOPAZ9]) * g_fonts[LOOK_TOPAZ9].ysize;
     menus = images + image_count * sizeof(struct LookImage);
-    rows = menus + l->menus * sizeof(struct LookMenu);
-    pool = rows + rows_count * sizeof(struct LookRows);
+    pool = menus + l->menus * sizeof(struct LookMenu);
     if (pool + l->pooled > size || size > 0xffff)
         return fail(l, "the look is too large: it needs %zu bytes, there are %zu", pool + l->pooled, size);
 
@@ -932,15 +1037,13 @@ static bool put_look(struct look *l, uint8_t *area, size_t size)
     PUT16(area, struct Look, images, images);
     PUT16(area, struct Look, menu_count, l->menus);
     PUT16(area, struct Look, menus, menus);
-    PUT16(area, struct Look, rows_count, rows_count);
-    PUT16(area, struct Look, rows, rows);
     for (i = 0; i < LOOK_FONTS; i++)
-        put_font(&l->font[i], area, area + offsetof(struct Look, font[i]), loc + i * 4 * LOOK_GLYPHS, data[i]);
+        put_font(l, i, area, loc + i * 4 * LOOK_GLYPHS, data[i]);
     for (i = 0; i < LOOK_SHAPES; i++)
     {
         p = area + offsetof(struct Look, shape[i]);
-        PUT8(p, struct LookShape, width, l->shape[i].width);
-        PUT8(p, struct LookShape, height, l->shape[i].height);
+        PUT8(p, struct LookShape, width, g_shapes[i].width);
+        PUT8(p, struct LookShape, height, g_shapes[i].height);
         PUT8(p, struct LookShape, repeat, l->shape[i].repeat);
         PUT16(p, struct LookShape, bitmap, pool + l->shape[i].bitmap);
     }
@@ -966,6 +1069,7 @@ static bool put_look(struct look *l, uint8_t *area, size_t size)
                     offsetof(struct LookImage, dw), &im->box);
             for (s = 0; s < STATES; s++)
                 PUT16(p, struct LookImage, state[s], pool + im->state[s]);
+            PUT16(p, struct LookImage, rows, pool + im->rows);
             p += sizeof(struct LookImage);
         }
     p = area + menus;
@@ -976,28 +1080,8 @@ static bool put_look(struct look *l, uint8_t *area, size_t size)
                 &l->menu[i].box);
         PUT16(p, struct LookMenu, bitmap, pool + l->menu[i].bitmap);
     }
-    p = area + rows;
-    for (s = 0; s < 2; s++)
-        for (i = 0; i < IMAGES; i++)
-            for (k = 0; k <= MAX_BOX; k++)
-            {
-                if (l->rows[s][i][k] == NOWHERE)
-                    continue;
-                PUT8(p, struct LookRows, which, g_images[i].which);
-                PUT8(p, struct LookRows, size, s);
-                PUT8(p, struct LookRows, height, k);
-                PUT16(p, struct LookRows, rows, pool + l->rows[s][i][k]);
-                p += sizeof(struct LookRows);
-            }
     memcpy(area + pool, l->pool, l->pooled);
     return true;
-}
-
-static bool is_area(const uint8_t *p, size_t room)
-{
-    return room >= sizeof(struct Look) && !memcmp(p, LXA_LOOK_MARK, LXA_LOOK_MARK_SIZE)
-        && GET16(p, struct Look, size) <= room && GET16(p, struct Look, size) >= GET16(p, struct Look, used)
-        && GET16(p, struct Look, used) >= sizeof(struct Look);
 }
 
 bool look_pack(const char *text, size_t len, const uint8_t *base, uint8_t *area, size_t size,
@@ -1019,11 +1103,8 @@ bool look_pack(const char *text, size_t len, const uint8_t *base, uint8_t *area,
         l->err = err;
         l->errlen = errlen;
         l->hash = 2166136261u;
-        memset(l->rows, 0xff, sizeof(l->rows));         /* NOWHERE */
-        ok = copy_text(l, copy, text, len) && read_look(l) && check_whole(l);
-        if (ok && base && !is_area(base, size))
-            ok = fail(l, "lxa's own look, which has what this file leaves out, is damaged");
-        ok = ok && (base ? take_missing(l, base) : check_complete(l)) && put_look(l, packed, size);
+        ok = copy_text(l, copy, text, len) && read_look(l) && check_whole(l) && list_rows(l)
+            && (base ? take_missing(l, base, size) : check_complete(l)) && put_look(l, packed, size);
         if (ok)
             memcpy(area, packed, size);
     }

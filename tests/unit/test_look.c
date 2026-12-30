@@ -18,6 +18,14 @@ static size_t g_len;
 static uint8_t g_area[LXA_LOOK_SIZE];   /* the same, packed */
 static char g_err[256];
 
+/* New memory is full of '#', which is a part of pictures: a read behind a text
+ * goes on, into what the sanitizer guards. */
+const char *__asan_default_options(void);
+const char *__asan_default_options(void)
+{
+    return "malloc_fill_byte=35:max_malloc_fill_size=1048576";
+}
+
 void setUp(void) {}
 void tearDown(void) {}
 
@@ -165,6 +173,20 @@ static size_t look_unpack_entry(const uint8_t *area, size_t count, size_t table,
     return 0;
 }
 
+/* the rows of an image stretched to height, NULL: not in its list */
+static const uint8_t *look_unpack_rows(const uint8_t *area, int which, int size, int height)
+{
+    const uint8_t key[] = { which, size };
+    size_t at = u16(area, look_unpack_entry(area, FIELD(Look, image_count), FIELD(Look, images),
+                                            sizeof(struct LookImage), key, sizeof(key)) + FIELD(LookImage, rows));
+
+    for (; at < LXA_LOOK_SIZE && area[at]; at += 1 + area[at])
+        if (area[at] == height)
+            return area + at + 1;
+    need(at < LXA_LOOK_SIZE, "rows without an end");
+    return NULL;
+}
+
 static int which_of(const char *name)
 {
     static const char *const names[] = { "DEPTH", "ZOOM", "SIZE", "CLOSE", "", "SDEPTH", "", "", "", "", "LEFT", "UP",
@@ -263,11 +285,9 @@ static int compare(const char *text, const uint8_t *area)
         }
         else if (sscanf(line, "rows %15s %15s %d:%n", name, size, &h, &n) == 3)
         {
-            const uint8_t key[] = { which_of(name), *size == 'l', h };
-            const uint8_t *rows = area + u16(area, look_unpack_entry(area, FIELD(Look, rows_count), FIELD(Look, rows),
-                                                                      sizeof(struct LookRows), key, sizeof(key))
-                                                   + FIELD(LookRows, rows));
+            const uint8_t *rows = look_unpack_rows(area, which_of(name), *size == 'l', h);
 
+            need(rows != NULL, "no such rows");
             for (i = 0, line += n; i < h; i++, line += n)
             {
                 TEST_ASSERT_EQUAL_INT(1, sscanf(line, "%d%n", &a, &n));
@@ -402,6 +422,8 @@ void test_pictures(void)
     refused_change("glyph 65 ", "\n.", "\n", 1, "characters instead of 8");
     refused_change("glyph 65 ", "\n.", "\nx", 1, "'x'");
     refused_change("glyph 66 ", "glyph", "########\nglyph", 0, "more than 8 rows");
+    refused_change("glyph 66 ", "glyph", ".......#\nglyph", 0, "more than 8 rows");
+    refused_change("shape CYCLE", "\n\n", "\n###########\n", 1, "more than 9 rows");
     refused_change("image DEPTH med normal", "\nS", "\nX", 1, "'X'");
     refused_change("image DEPTH med normal", "\nS", "\n", 1, "characters instead of 24");
     refused_change("image DEPTH med selected", "image", "SSSS\nimage", 0, "SSSS");
@@ -431,8 +453,10 @@ void test_names_and_values(void)
     refused_change("rows DEPTH med 8:", " 10", "", 0, "7 rows instead of 8");
     refused_change("rows DEPTH med 8:", " 10", " 10 10", 0, "more than 8");
     refused_change("rows DEPTH med 8:", "8:", "99:", 0, "height 99");
+    refused_change("rows DEPTH med 8:", "0 2", "00001", 0, "not understood");
+    refused_change("rows DEPTH med 8:", " 10", " 10x", 0, "not understood");
     refused_change("shape", "CYCLE", "ROUND", 0, "no shape ROUND");
-    refused_change("shape", "repeat 6", "repeat 9", 0, "11x9");
+    refused_change("shape", "repeat 6", "repeat 9", 0, "0 to 8");
     refused_change("shape", "11x9", "11x65", 0, "11x9");
     refused_change("shape", "26x13", "26x11", 0, "26x13");
     refused_change("pointer", "DEFAULT", "HAND", 0, "no pointer HAND");
@@ -440,7 +464,8 @@ void test_names_and_values(void)
     refused_change("pointer", "-1,0", "-17,0", 0, "offset");
     refused_change("font", "8x8", "8x9", 0, "3.1");
     refused_change("font", "font 8", "font 10", 0, "no font 10");
-    refused_change("font", "flags 65", "flags 66", 0, "3.1");
+    refused_change("font", "baseline 6", "baseline 7", 0, "3.1");
+    refused_change("font", "flags 65", "flags many", 0, "not understood");
     refused_change("glyph", "32", "31", 0, "no glyph 31");
     refused_change("glyph", "32", "256", 0, "no glyph 256");
     refused_change("glyph", "loc 0 8", "loc 0 9", 0, "1 to 8");
@@ -538,11 +563,10 @@ void test_base(void)
 {
     static const char some[] =
         "LXA-LOOK 1\n"
-        "image DEPTH med normal 24x11 at 0,0 box 2x1\nTT\n"
-        "image DEPTH med selected 24x11 at 0,0 box 2x1\nKK\n"
-        "image DEPTH med inactive 24x11 at 0,0 box 2x1 same normal\n"
-        "image DEPTH med disabled 24x11 at 0,0 box 2x1 same selected\n"
-        "rows DEPTH med 5: 0 1 2 3 4\n"
+        "image SIZE med normal 18x10 at 0,0 box 2x1\nTT\n"
+        "image SIZE med selected 18x10 at 0,0 box 2x1\nKK\n"
+        "image SIZE med inactive 18x10 at 0,0 box 2x1 same normal\n"
+        "image SIZE med disabled 18x10 at 0,0 box 2x1 same selected\n"
         "menu MENUCHECK 13x8 at 1,1 box 1x1\nT\n"
         "menu MENUCHECK 60x50 at 1,1 box 1x1\nL\n"
         "shape CHECK26X13 26x13\n"
@@ -552,10 +576,9 @@ void test_base(void)
         "..........................\n..........................\n..........................\n"
         ".........................#\n"
         "end\n";
-    static const char rows[] = "LXA-LOOK 1\nrows ZOOM low 3: 0 1 2\nend\n";
     /* where these parts begin in default.look, and what follows them */
     static const char *const replaced[][2] = {
-        { "image DEPTH med normal", "image ZOOM med normal" }, { "rows DEPTH med 8", "rows DEPTH low 8" },
+        { "image SIZE med normal", "image CLOSE med normal" },
         { "menu MENUCHECK 13x8", "menu MENUCHECK 14x9" }, { "shape CHECK26X13", "pointer" },
     };
     uint8_t area[LXA_LOOK_SIZE], again[LXA_LOOK_SIZE];
@@ -563,7 +586,7 @@ void test_base(void)
     size_t i;
 
     /* the same as one file that has everything */
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < 3; i++)
     {
         char *from = strstr(text, replaced[i][0]), *to = strstr(from, replaced[i][1]);
 
@@ -578,7 +601,6 @@ void test_base(void)
     TEST_ASSERT_TRUE_MESSAGE(pack(text, strlen(text), NULL, again, sizeof(again)), g_err);
     compare(text, again);
     TEST_ASSERT_EQUAL_INT(48 + 1, u16(area, FIELD(Look, menu_count)));
-    TEST_ASSERT_EQUAL_INT(96 - 12 + 1, u16(area, FIELD(Look, rows_count)));
     free(text);
 
     /* into the base itself */
@@ -592,11 +614,237 @@ void test_base(void)
     TEST_ASSERT_TRUE(pack(g_text, g_len, area, again, sizeof(again)));
     TEST_ASSERT_EQUAL_MEMORY(g_area, again, sizeof(again));
 
-    /* rows of an image that is not in the file, no area as base */
-    TEST_ASSERT_FALSE(pack(rows, strlen(rows), g_area, NULL, LXA_LOOK_SIZE));
-    TEST_ASSERT_TRUE_MESSAGE(!strncmp("line 2: ", g_err, 8), g_err);
+    /* no area as base */
     memset(area, 0, sizeof(area));
     TEST_ASSERT_FALSE(pack(some, strlen(some), area, NULL, LXA_LOOK_SIZE));
+}
+
+/* a line that begins with # is a comment, but for a glyph's or shape's row too many */
+void test_comments(void)
+{
+    static const char *const comments[][2] = {      /* behind the picture of what */
+        { "glyph default", "######## eight\n" }, { "glyph default", "#######\n#########\n" },
+        { "glyph default", "#.\n# x\n" }, { "shape CYCLE", "########### eleven\n#\n" },
+        { "image DEPTH med inactive", "########################\n" }, { "menu MENUCHECK 13x8", "#############\n" },
+        { "pointer DEFAULT", "################\n" },
+    };
+    uint8_t area[LXA_LOOK_SIZE];
+    size_t i;
+
+    for (i = 0; i < sizeof(comments) / sizeof(comments[0]); i++)
+    {
+        const char *old = i == 4 ? "\nimage" : "\n\n";
+        char new[64], *text;
+
+        snprintf(new, sizeof(new), "\n%s%s", comments[i][1], old + 1);
+        text = changed(comments[i][0], old, new);
+        TEST_ASSERT_TRUE_MESSAGE(pack(text, strlen(text), NULL, area, sizeof(area)), g_err);
+        TEST_ASSERT_EQUAL_MEMORY(g_area, area, sizeof(area));
+        free(text);
+    }
+}
+
+/* the end of a text without a line end, right behind a picture */
+void test_ends_behind_a_picture(void)
+{
+    refused("LXA-LOOK 1\nmenu MENUCHECK 13x8 at 0,0 box 1x1\nT\n#", 4, "cut off");
+    refused("LXA-LOOK 1\nfont 8 8x8 baseline 6 style 0 flags 65 boldsmear 1 pri 10\nglyph 32\n"
+            "########\n########\n########\n########\n########\n########\n########\n########\n#", 12, "cut off");
+}
+
+/* what an older AmigaOS may have otherwise in its fonts is read, not used */
+void test_font_values(void)
+{
+    char *text = changed("font 8", "style 0 flags 65 boldsmear 1 pri 10", "style 1 flags 97 boldsmear 2 pri -5");
+    uint8_t area[LXA_LOOK_SIZE];
+
+    TEST_ASSERT_TRUE_MESSAGE(pack(text, strlen(text), NULL, area, sizeof(area)), g_err);
+    TEST_ASSERT_EQUAL_MEMORY(g_area, area, sizeof(area));
+    free(text);
+}
+
+/* an image of the kind that is stretched, all states alike */
+static char *stretched_image(char *t, const char *name, const char *size, int width)
+{
+    int y;
+
+    t += sprintf(t, "image %s %s normal %dx11 at 0,0 box 1x11\n", name, size, width);
+    for (y = 0; y < 11; y++)
+        t += sprintf(t, "T\n");
+    for (y = 1; y < 4; y++)
+        t += sprintf(t, "image %s %s %s %dx11 at 0,0 box 1x11 same normal\n", name, size,
+                     y == 1 ? "selected" : y == 2 ? "inactive" : "disabled", width);
+    return t;
+}
+
+/* The ROM stretches images of 11 rows that begin at the top, so these must be so. */
+void test_stretched_images_are_whole(void)
+{
+    char text[2000];
+
+    refused_change("image DEPTH med normal", "at -1,0 box 24x11", "at -1,0 box 24x10", 0, "as high");
+    refused_change("image SDEPTH low-two normal", "at 0,0 box 17x11", "at 0,1 box 17x11", 0, "as high");
+    /* the old look is not stretched */
+    strcpy(stretched_image(text + sprintf(text, "LXA-LOOK 1\n"), "ZOOM", "med-old", 24), "end\n");
+    TEST_ASSERT_TRUE_MESSAGE(pack(text, strlen(text), g_area, NULL, LXA_LOOK_SIZE), g_err);
+}
+
+enum { MED, LOW, HI, OLD = 16, TWO = 32 };
+
+/* packs an image DEPTH of each of the sizes in given with the rows of a file;
+ * those have the file's rows then, the other ones what they had */
+static void check_rows(const int *given, int n, const char *rows)
+{
+    static const int all[] = { MED, LOW, HI, MED | TWO, LOW | TWO, HI | TWO };
+    static const char *const sizes[] = { "med", "low", "hi" };
+    static const uint8_t new[] = { 0, 0, 0, 0, 0, 0, 0, 10 };
+    uint8_t area[LXA_LOOK_SIZE];
+    char text[8000], *t = text;
+    int i, k, h;
+
+    t += sprintf(t, "LXA-LOOK 1\n%s", rows);     /* the order does not matter */
+    for (i = 0; i < n; i++)
+    {
+        char size[16];
+
+        sprintf(size, "%s%s", sizes[given[i] & 3], given[i] & TWO ? "-two" : "");
+        t = stretched_image(t, "DEPTH", size, (given[i] & 3) == LOW ? 18 : 24);
+    }
+    strcpy(t, "end\n");
+    TEST_ASSERT_TRUE_MESSAGE(pack(text, strlen(text), g_area, area, sizeof(area)), g_err);
+    for (k = 0; k < 6; k++)
+    {
+        for (i = 0; i < n && given[i] != all[k]; i++)
+            ;
+        for (h = 3; h <= 64; h++)
+        {
+            const uint8_t *got = look_unpack_rows(area, 0, all[k], h), *was = look_unpack_rows(g_area, 0, all[k], h);
+            char what[80];
+
+            sprintf(what, "size %d height %d of a file with size %d", all[k], h, given[0]);
+            if (i < n)
+                was = *rows && h == 8 ? new : NULL;
+            TEST_ASSERT_TRUE_MESSAGE(!got == !was && (!got || !memcmp(got, was, h)), what);
+        }
+        TEST_ASSERT_TRUE(look_unpack_rows(area, 1, all[k], 8) != NULL);     /* ZOOM */
+    }
+}
+
+void test_rows_belong_to_the_images_of_the_file(void)
+{
+    static const int hi[] = { HI }, med_two[] = { MED | TWO }, med[] = { MED }, low_two[] = { LOW | TWO },
+                     group[] = { MED, HI, MED | TWO, HI | TWO };
+    static const char med_rows[] = "rows DEPTH med 8: 0 0 0 0 0 0 0 10\n";
+    static const char low_rows[] = "rows DEPTH low 8: 0 0 0 0 0 0 0 10\n";
+    char text[4000];
+
+    /* default.look: each image has the rows of its group */
+    TEST_ASSERT_TRUE(look_unpack_rows(g_area, 0, HI | TWO, 20) != NULL);
+    TEST_ASSERT_TRUE(look_unpack_rows(g_area, 0, LOW | TWO, 20) != NULL);
+    check_rows(hi, 1, "");
+    check_rows(hi, 1, med_rows);
+    check_rows(med_two, 1, "");
+    check_rows(med_two, 1, med_rows);
+    check_rows(med, 1, "");
+    check_rows(med, 1, med_rows);
+    check_rows(low_two, 1, "");
+    check_rows(low_two, 1, low_rows);
+    check_rows(group, 4, med_rows);
+
+    /* rows for no image of the file */
+    sprintf(text, "LXA-LOOK 1\n%send\n", med_rows);
+    TEST_ASSERT_FALSE(pack(text, strlen(text), g_area, NULL, LXA_LOOK_SIZE));
+    TEST_ASSERT_TRUE_MESSAGE(!strncmp("line 2: ", g_err, 8), g_err);
+    sprintf(text, "LXA-LOOK 1\n%s", med_rows);
+    strcpy(stretched_image(stretched_image(text + strlen(text), "DEPTH", "low", 18), "DEPTH", "med-old", 24), "end\n");
+    TEST_ASSERT_FALSE(pack(text, strlen(text), g_area, NULL, LXA_LOOK_SIZE));
+    TEST_ASSERT_TRUE_MESSAGE(!strncmp("line 2: ", g_err, 8), g_err);
+}
+
+/* n menu images of 1 pixel, in sizes that default.look does not have */
+static char *small_menus(char *t, int n)
+{
+    for (; n > 0; n--)
+        t += sprintf(t, "menu AMIGAKEY %dx%d at 0,0 box 1x1\nT\n", 1 + n % 16, 20 + n / 16);
+    return t;
+}
+
+void test_limit_of_menu_images(void)
+{
+    char *text = malloc(100000);
+
+    strcpy(small_menus(text + sprintf(text, "LXA-LOOK 1\n"), 256), "end\n");
+    TEST_ASSERT_FALSE(pack(text, strlen(text), g_area, NULL, LXA_LOOK_SIZE));
+    TEST_ASSERT_TRUE_MESSAGE(!strncmp("line 512: more than 255", g_err, 23), g_err);
+    /* with the 48 of the base */
+    strcpy(small_menus(text + sprintf(text, "LXA-LOOK 1\n"), 255 - 48), "end\n");
+    TEST_ASSERT_TRUE_MESSAGE(pack(text, strlen(text), g_area, NULL, LXA_LOOK_SIZE), g_err);
+    strcpy(small_menus(text + sprintf(text, "LXA-LOOK 1\n"), 256 - 48), "end\n");
+    TEST_ASSERT_FALSE(pack(text, strlen(text), g_area, NULL, LXA_LOOK_SIZE));
+    TEST_ASSERT_TRUE_MESSAGE(strstr(g_err, "more than 255") != NULL, g_err);
+    free(text);
+}
+
+void test_limit_of_columns(void)
+{
+#define FONT "LXA-LOOK 1\nfont 8 8x8 baseline 6 style 0 flags 65 boldsmear 1 pri 10\n"
+#define FULL "########\n########\n########\n########\n########\n########\n########\n########\n"
+#define EMPTY "........\n........\n........\n........\n........\n........\n........\n........\n"
+    refused(FONT "glyph 32 loc 4089 8\n" FULL "end\n", 3, "at most 4096");
+    refused(FONT "glyph 32 loc 4088 8\n" FULL "end\n", 2, "no glyph 33");
+    refused(FONT "glyph 32 loc 4088 8\n" FULL "glyph 33\n" EMPTY "end\n", 20, "too wide together");
+}
+
+/* pictures of 4096 runs each: 15 fit into the pool of 65535 bytes, the 16th does not */
+void test_limit_of_the_pool(void)
+{
+    char *text = malloc(100000), *t = text;
+    unsigned random = 1;
+    int i, k, role = 1;
+
+    t += sprintf(t, "LXA-LOOK 1\n");
+    for (i = 0; i < 16; i++)
+    {
+        t += sprintf(t, "menu %s %dx%d at -1,-1 box 64x64\n", i < 9 ? "MENUCHECK" : "AMIGAKEY", 62 + i % 3,
+                     62 + i / 3 % 3);
+        for (k = 0; k < 64 * 64; k++)
+        {
+            random = random * 1103515245 + 12345;
+            role = (role + 1 + (random >> 16) % 7) % 8;     /* another one than before */
+            *t++ = "-BSDFKLT"[role];
+            if (k % 64 == 63)
+                *t++ = '\n';
+        }
+    }
+    strcpy(t, "end\n");
+    refused(text, 1 + 16 * 65, "too large together");
+    free(text);
+}
+
+/* a base that is damaged, as in a ROM file that is: refused, or something is
+ * packed, but nothing outside of it is read */
+void test_damaged_base(void)
+{
+    static const char none[] = "LXA-LOOK 1\nend\n";
+    int used = u16(g_area, FIELD(Look, used)), cut, at;
+    uint8_t base[LXA_LOOK_SIZE];
+
+    /* everything behind `used` is outside */
+    for (cut = used - 1; cut > (int)sizeof(struct Look); cut -= 397)
+    {
+        memcpy(base, g_area, sizeof(base));
+        base[FIELD(Look, used)] = cut >> 8;
+        base[FIELD(Look, used) + 1] = cut;
+        TEST_ASSERT_FALSE(pack(none, strlen(none), base, NULL, LXA_LOOK_SIZE));
+        TEST_ASSERT_TRUE_MESSAGE(strstr(g_err, "damaged") != NULL, g_err);
+    }
+    for (at = 16; at < used; at += at < (int)sizeof(struct Look) ? 1 : 13)
+        for (cut = 0; cut < 2; cut++)
+        {
+            memcpy(base, g_area, sizeof(base));
+            base[at] = cut ? 0xff : 0;
+            pack(none, strlen(none), base, NULL, LXA_LOOK_SIZE);
+        }
 }
 
 void test_too_much_for_the_area(void)
@@ -718,6 +966,15 @@ int main(int argc, char **argv)
     RUN_TEST(test_missing_parts);
     RUN_TEST(test_glyphs_without_loc);
     RUN_TEST(test_base);
+    RUN_TEST(test_comments);
+    RUN_TEST(test_ends_behind_a_picture);
+    RUN_TEST(test_font_values);
+    RUN_TEST(test_stretched_images_are_whole);
+    RUN_TEST(test_rows_belong_to_the_images_of_the_file);
+    RUN_TEST(test_limit_of_menu_images);
+    RUN_TEST(test_limit_of_columns);
+    RUN_TEST(test_limit_of_the_pool);
+    RUN_TEST(test_damaged_base);
     RUN_TEST(test_too_much_for_the_area);
     RUN_TEST(test_cut_off_anywhere);
     RUN_TEST(test_damaged_anywhere);

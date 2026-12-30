@@ -49,7 +49,12 @@ struct LookImage
     look_s8 dx, dy;
     look_u8 dw, dh;
     look_u16 state[4];                      /* normal, selected, inactive, disabled */
+    look_u16 rows;
 };
+
+/* rows: the image stretched to other heights, as a list of bytes that ends
+ * with 0: a height, then for each row of that height the bitmap's row that is
+ * there.  Heights that are not in it are spread evenly. */
 
 /* MENUCHECK and AMIGAKEY in the size of a screen font; the same in all states */
 struct LookMenu
@@ -58,13 +63,6 @@ struct LookMenu
     look_s8 dx, dy;
     look_u8 dw, dh, pad;
     look_u16 bitmap;
-};
-
-/* An image stretched to height: its row y is row rows[y] of the bitmap */
-struct LookRows
-{
-    look_u8 which, size, height, pad;
-    look_u16 rows;
 };
 
 /* A bitmap of the roles none and text, drawn in the caller's pen.  Row
@@ -95,7 +93,6 @@ struct Look
     look_u16 used;                          /* bytes of it, the rest is 0 */
     look_u16 image_count, images;
     look_u16 menu_count, menus;
-    look_u16 rows_count, rows;
     struct LookFont font[LOOK_FONTS];
     struct LookShape shape[LOOK_SHAPES];
     struct LookPointer pointer[LOOK_POINTERS];
