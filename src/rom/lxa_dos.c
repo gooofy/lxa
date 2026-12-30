@@ -195,6 +195,7 @@ struct lxa_dos_runcommand_block
 };
 
 static void lxa_dos_process_exit_cleanup(LONG return_code, LONG exit_data);
+static void lxa_dos_free_var(struct LocalVar *lv);
 
 struct MsgPort *lxa_dos_host_console_port(void);
 BOOL lxa_dos_try_handle_special_port(struct MsgPort *port, struct Message *message);
@@ -3591,6 +3592,10 @@ void _dos_Exit ( register struct DosLibrary * __libBase __asm("a6"),
         exitCodeFn_t exitFn = (exitCodeFn_t)me->pr_ExitCode;
         exitFn(___returnCode, me->pr_ExitData);
     }
+
+    /* its variables and aliases: a shell sets some for each command (probe dos/climem) */
+    while (me->pr_LocalVars.mlh_Head && me->pr_LocalVars.mlh_Head->mln_Succ)
+        lxa_dos_free_var((struct LocalVar *)me->pr_LocalVars.mlh_Head);
 
     DPRINTF (LOG_DEBUG, "_dos: Exit() calling RemTask(NULL)\n");
 
@@ -7681,6 +7686,7 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
 
     struct TagItem procTags[] = {
         { NP_Seglist, (ULONG)seglist },
+        { NP_FreeSeglist, asynch },     /* a synchronous one is unloaded below */
         { NP_Name, (ULONG)bin_name },
         { NP_StackSize, stackSize },
         { NP_Priority, GetTagData(NP_Priority, (ULONG)(LONG)me->pr_Task.tc_Node.ln_Pri, tags) },
@@ -12102,6 +12108,17 @@ LONG _dos_GetVar ( register struct DosLibrary * __dos_a6 __asm("a6"),
     return -1;
 }
 
+/* takes a local variable or alias out of its process's list */
+static void lxa_dos_free_var(struct LocalVar *lv)
+{
+    Remove((struct Node *)lv);
+    if (lv->lv_Node.ln_Name)
+        FreeMem(lv->lv_Node.ln_Name, strlen(lv->lv_Node.ln_Name) + 1);
+    if (lv->lv_Value)
+        FreeMem(lv->lv_Value, lv->lv_Len + 1);
+    FreeMem(lv, sizeof(struct LocalVar));
+}
+
 LONG _dos_DeleteVar ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                                         register CONST_STRPTR name __asm("d1"),
                                                         register ULONG flags __asm("d2"))
@@ -12119,28 +12136,7 @@ LONG _dos_DeleteVar ( register struct DosLibrary * __dos_a6 __asm("a6"),
         struct LocalVar *lv = _dos_FindVar(DOSBase, name, varType);
         if (lv)
         {
-            /* Remove from list */
-            Remove((struct Node *)lv);
-            
-            /* Free name */
-            if (lv->lv_Node.ln_Name)
-            {
-                LONG nameLen = 0;
-                char *p = lv->lv_Node.ln_Name;
-                while (*p++) nameLen++;
-                nameLen++;  /* Include null terminator */
-                FreeMem(lv->lv_Node.ln_Name, nameLen);
-            }
-            
-            /* Free value */
-            if (lv->lv_Value)
-            {
-                FreeMem(lv->lv_Value, lv->lv_Len + 1);
-            }
-            
-            /* Free structure */
-            FreeMem(lv, sizeof(struct LocalVar));
-            
+            lxa_dos_free_var(lv);
             deleted = TRUE;
             DPRINTF(LOG_DEBUG, "_dos: DeleteVar() deleted local var\n");
         }
