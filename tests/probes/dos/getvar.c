@@ -6,6 +6,7 @@
  * Not shown, because it is whatever lies in memory: the byte that a local variable
  * gets too much with GVF_DONT_NULL_TERM ('?'), and the result for a global variable
  * read as text without termination where the text has no end in the buffer.
+ * A name with the colon of a device that is not there ends in an alert on 3.1.
  */
 #include <exec/types.h>
 #include <dos/dos.h>
@@ -18,7 +19,7 @@ static const struct { const char *text; LONG len; } values[] = {
     {"words", 5}, {"a\nb\0c", 5}, {"a\0b", 3}, {"ab\n\n", 4}, {"ab\r\n", 4}, {"\nab", 3}, {"", 0}
 };
 
-static void get(LONG size, ULONG flags, LONG len)
+static void get_named(const char *name, LONG size, ULONG flags, LONG len)
 {
     char b[16];
     LONG i, r, err;
@@ -27,7 +28,7 @@ static void get(LONG size, ULONG flags, LONG len)
     for (i = 0; i < 16; i++)
         b[i] = '#';
     SetIoErr(-7);
-    r = GetVar("probevar", b, size, flags);
+    r = GetVar(name, b, size, flags);
     err = IoErr();
     for (i = 0; i < size && i < len; i++)
         if (!b[i])
@@ -52,6 +53,23 @@ static void get(LONG size, ULONG flags, LONG len)
         else
             probe_ch(b[i]);
     probe_ch('\n');
+}
+
+static void get(LONG size, ULONG flags, LONG len)
+{
+    get_named("probevar", size, flags, len);
+}
+
+/* sizes below 0, only 0 is refused */
+static void below(ULONG where)
+{
+    static const LONG sizes[] = {-1, -2, -5};
+    static const ULONG kinds[] = {0, GVF_BINARY_VAR, GVF_BINARY_VAR | GVF_DONT_NULL_TERM};
+    int i, k;
+
+    for (k = 0; k < 3; k++)
+        for (i = 0; i < 3; i++)
+            get(sizes[i], where | kinds[k], 5);
 }
 
 static void look(ULONG where)
@@ -106,6 +124,8 @@ int main(void)
     static char big[70000];
     static char out[70000];
     LONG r, err;
+    BPTR dir;
+
     look(GVF_LOCAL_ONLY);
     look(GVF_GLOBAL_ONLY);
     P_SECTION("ends of a text");
@@ -115,13 +135,30 @@ int main(void)
     get(15, GVF_LOCAL_ONLY, 0);
     get(15, GVF_GLOBAL_ONLY, 0);
     get(0, GVF_LOCAL_ONLY, 0);
+    get(-1, GVF_LOCAL_ONLY, 0);
+    get(-1, GVF_GLOBAL_ONLY, 0);
+    P_SECTION("no name, a directory");
+    get_named("", 15, GVF_LOCAL_ONLY, 0);
+    get_named("", 15, GVF_GLOBAL_ONLY, 0);
+    get_named("", 15, 0, 0);
+    dir = CreateDir("ENV:probedir");
+    if (dir)
+        UnLock(dir);
+    get_named("probedir", 15, GVF_GLOBAL_ONLY, 0);
+    get_named("probedir", 15, 0, 0);
+    get_named("probedir/none", 15, 0, 0);
+    get_named("nodir/none", 15, 0, 0);
+    DeleteFile("ENV:probedir");
     P_SECTION("size 0");
     SetVar("probevar", "words", 5, GVF_LOCAL_ONLY);
     get(0, GVF_LOCAL_ONLY, 5);
     get(0, GVF_LOCAL_ONLY | GVF_BINARY_VAR | GVF_DONT_NULL_TERM, 5);
+    P_SECTION("below 0");
+    below(GVF_LOCAL_ONLY);
     DeleteVar("probevar", GVF_LOCAL_ONLY);
     SetVar("probevar", "words", 5, GVF_GLOBAL_ONLY);
     get(0, GVF_GLOBAL_ONLY, 5);
+    below(GVF_GLOBAL_ONLY);
     P_SECTION("either");
     get(15, 0, 5);
     SetVar("probevar", "mine", 4, GVF_LOCAL_ONLY);

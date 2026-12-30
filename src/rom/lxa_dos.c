@@ -12030,7 +12030,7 @@ LONG _dos_GetVar ( register struct DosLibrary * __dos_a6 __asm("a6"),
     DPRINTF(LOG_DEBUG, "_dos: GetVar() name='%s', buffer=0x%08lx, size=%ld, flags=0x%lx\n",
             name, buffer, size, flags);
 
-    if (size <= 0)
+    if (!size)
     {
         SetIoErr(ERROR_BAD_NUMBER);
         return -1;
@@ -12051,7 +12051,7 @@ LONG _dos_GetVar ( register struct DosLibrary * __dos_a6 __asm("a6"),
             else
                 while (len < total && value[len] && value[len] != '\n' && value[len] != '\r')
                     len++;
-            if (len > size - 1)
+            if ((ULONG)len > (ULONG)size - 1)       /* a size below 0 is a large one */
                 len = size - 1;
             CopyMem((APTR)value, buffer, len);
             if (binary && !terminate)
@@ -12088,7 +12088,7 @@ LONG _dos_GetVar ( register struct DosLibrary * __dos_a6 __asm("a6"),
     BPTR fh = Open((STRPTR)envPath, MODE_OLDFILE);
     if (fh)
     {
-        LONG got = Read(fh, buffer, terminate ? size - 1 : size);
+        LONG got = size > 0 ? Read(fh, buffer, terminate ? size - 1 : size) : 0;
 
         if (got < 0)
         {
@@ -12120,8 +12120,7 @@ LONG _dos_GetVar ( register struct DosLibrary * __dos_a6 __asm("a6"),
     }
 
     DPRINTF(LOG_DEBUG, "_dos: GetVar() not found\n");
-    SetIoErr(ERROR_OBJECT_NOT_FOUND);
-    return -1;
+    return -1;      /* with Open()'s error */
 }
 
 /* takes a local variable or alias out of its list */

@@ -429,10 +429,39 @@ global text ends at 0x00 0x0a
 15: -1, IoErr 205, #########
 15: -1, IoErr 205, #########
 0: -1, IoErr 115, #########
+-1: -1, IoErr 205, #########
+-1: -1, IoErr 205, #########
+-- no name, a directory
+15: -1, IoErr 205, #########
+15: -1, IoErr 212, #########
+15: -1, IoErr 212, #########
+15: -1, IoErr 212, #########
+15: -1, IoErr 212, #########
+15: -1, IoErr 205, #########
+15: -1, IoErr 205, #########
 -- size 0
 0: -1, IoErr 115, #########
 0: -1, IoErr 115, #########
+-- below 0
+-1: 5, IoErr 5, words\0###
+-2: 5, IoErr 5, words\0###
+-5: 5, IoErr 5, words\0###
+-1: 5, IoErr 5, words\0###
+-2: 5, IoErr 5, words\0###
+-5: 5, IoErr 5, words\0###
+-1: 6, IoErr 5, words?###
+-2: 6, IoErr 5, words?###
+-5: 6, IoErr 5, words?###
 0: -1, IoErr 115, #########
+-1: 0, IoErr 5, \0########
+-2: 0, IoErr 5, \0########
+-5: 0, IoErr 5, \0########
+-1: 0, IoErr 5, \0########
+-2: 0, IoErr 5, \0########
+-5: 0, IoErr 5, \0########
+-1: 0, IoErr 5, \0########
+-2: 0, IoErr 5, \0########
+-5: 0, IoErr 5, \0########
 -- either
 15: 5, IoErr 5, words\0###
 15: 4, IoErr 4, mine\0####
