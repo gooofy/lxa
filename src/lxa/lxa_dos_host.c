@@ -161,7 +161,6 @@ uint32_t _timer_get_expired(void)
 #define ERROR_REQUIRED_ARG_MISSING 116
 #define ERROR_OBJECT_IN_USE      202
 #define ERROR_OBJECT_EXISTS      203
-#define ERROR_DIR_NOT_FOUND      204
 #define ERROR_OBJECT_NOT_FOUND   205
 #define ERROR_BAD_STREAM_NAME    206
 #define ERROR_OBJECT_TOO_LARGE   207
@@ -953,6 +952,20 @@ static bool _dos_name2linux (const char *amiga_path, char *linux_path, int buf_l
     return _dos_host_path (amiga_path, linux_path, buf_len, false);
 }
 
+/* "x/": the name without that slash.  Not "x//", "/" and "x:/", which are the
+ * drawer above. */
+static bool _cut_slash (const char *amiga_path, char *name)
+{
+    size_t len = strlen (amiga_path);
+
+    snprintf (name, PATH_MAX, "%s", amiga_path);
+    if (len < 2 || len >= PATH_MAX || amiga_path[len - 1] != '/' ||
+        amiga_path[len - 2] == '/' || amiga_path[len - 2] == ':')
+        return false;
+    name[len - 1] = 0;
+    return true;
+}
+
 /* a soft link that a program made to something that does not exist */
 static bool _is_dead_link (const char *linux_path)
 {
@@ -985,7 +998,7 @@ int errno2Amiga (void)
     {
         case 0:         return 0;
         case ENOENT:    return ERROR_OBJECT_NOT_FOUND;
-        case ENOTDIR:   return ERROR_DIR_NOT_FOUND;
+        case ENOTDIR:   return ERROR_OBJECT_WRONG_TYPE; /* a file as a drawer (probe dos/slashnames) */
         case EEXIST:    return ERROR_OBJECT_EXISTS;
         case EACCES:    return ERROR_READ_PROTECTED;
         case EPERM:     return ERROR_READ_PROTECTED;
@@ -1076,6 +1089,23 @@ bool _dos_fd_interactive(int fd)
     return fd >= 0 && fd < MAX_DEVICE_FDS && g_fd_interactive[fd];
 }
 
+/* ends with "//": the drawer itself, for the ROM's names of what is to be made */
+static bool _no_name (const char *amiga_path)
+{
+    size_t len = strlen (amiga_path);
+
+    return len > 1 && amiga_path[len - 1] == '/' && amiga_path[len - 2] == '/';
+}
+
+/* 3.1's two handlers differ in the errors for some names, and in what "x/" is to
+ * them (probe dos/slashnames) */
+static bool _is_on_ram_disk(const char *linux_path)
+{
+    uint32_t vol = _volume_node_of_path(linux_path);
+
+    return vol && vol == _dos_volume_node(vfs_volume_of("RAM"));
+}
+
 int _dos_open (uint32_t path68k, uint32_t accessMode, uint32_t fh68k)
 {
     char *amiga_path = _mgetstr(path68k);
@@ -1123,21 +1153,19 @@ int _dos_open (uint32_t path68k, uint32_t accessMode, uint32_t fh68k)
         _dos_path2linux (amiga_path, lxpath, PATH_MAX);
         DPRINTF (LOG_DEBUG, "lxa: _dos_open(): lxpath=%s\n", lxpath);
 
-        /* "file/" is the file, but not to make one (probe dos/slashfile) */
-        size_t end = strlen (amiga_path);
-        if (end > 1 && end < PATH_MAX && amiga_path[end - 1] == '/' &&
-            amiga_path[end - 2] != '/' && amiga_path[end - 2] != ':')
+        /* "file/" is the file, if there is one (probes dos/slashfile, dos/slashnames) */
+        char name[PATH_MAX];
+        bool slash = _cut_slash (amiga_path, name);
+
+        if (slash)
         {
-            char name[PATH_MAX];
             struct stat st;
             int amiga_err = 0;
 
-            memcpy (name, amiga_path, end - 1);
-            name[end - 1] = 0;
             _dos_path2linux (name, lxpath, PATH_MAX);
             if (stat (lxpath, &st) != 0)
-                amiga_err = ERROR_OBJECT_NOT_FOUND;
-            else if (S_ISREG (st.st_mode) && accessMode == MODE_NEWFILE)
+                amiga_err = errno2Amiga ();
+            else if (S_ISREG (st.st_mode) && accessMode == MODE_NEWFILE && _is_on_ram_disk (lxpath))
                 amiga_err = ERROR_INVALID_COMPONENT_NAME;
             if (amiga_err)
             {
@@ -1182,8 +1210,12 @@ int _dos_open (uint32_t path68k, uint32_t accessMode, uint32_t fh68k)
             if (stat (lxpath, &st) == 0 && S_ISDIR (st.st_mode))
             {
                 /* a directory cannot be opened as a file (AmigaOS 3.1) */
-                m68k_write_memory_32 (fh68k+40, ERROR_OBJECT_WRONG_TYPE);  // fh_Arg2
-                return ERROR_OBJECT_WRONG_TYPE;
+                int amiga_err = accessMode != MODE_NEWFILE || !_is_on_ram_disk (lxpath) ? ERROR_OBJECT_WRONG_TYPE :
+                                slash || _no_name (amiga_path) ? ERROR_INVALID_COMPONENT_NAME :
+                                ERROR_OBJECT_EXISTS;
+
+                m68k_write_memory_32 (fh68k+40, amiga_err);  // fh_Arg2
+                return amiga_err;
             }
 
             if (stat (lxpath, &st) == 0 && S_ISREG (st.st_mode) &&
@@ -2391,7 +2423,7 @@ uint32_t _dos_lock(uint32_t name68k, int32_t mode)
             errno = ENOENT;
         DPRINTF(LOG_DEBUG, "lxa: _dos_lock: stat failed: %s\n", strerror(errno));
         DPRINTF(LOG_DEBUG, "lxa: _dos_lock: FAILED '%s' -> '%s'\n", amiga_path, linux_path);
-        g_dos_last_error = (errno == ENOTDIR) ? ERROR_OBJECT_WRONG_TYPE : errno2Amiga();
+        g_dos_last_error = errno2Amiga();
         return 0;
     }
     DPRINTF(LOG_DEBUG, "lxa: _dos_lock: OK '%s' -> '%s'\n", amiga_path, linux_path);
@@ -2661,13 +2693,6 @@ static void _read_file_comment(const char *linux_path, uint32_t fib68k)
     
     /* No comment found - already cleared to 0 by FIB clear */
     m68k_write_memory_8(fib68k + FIB_fib_Comment, 0);
-}
-
-static bool _is_on_ram_disk(const char *linux_path)
-{
-    uint32_t vol = _volume_node_of_path(linux_path);
-
-    return vol && vol == _dos_volume_node(vfs_volume_of("RAM"));
 }
 
 /* a drawer has no size; RAM: has blocks of 1024 bytes and counts one more than
@@ -3057,11 +3082,21 @@ uint32_t _dos_createdir(uint32_t name68k)
     
     _dos_path2linux(amiga_path, linux_path, sizeof(linux_path));
     
+    /* "x/" makes no drawer (probe dos/slashnames) */
+    char name[PATH_MAX];
+    struct stat st;
+    if (_cut_slash(amiga_path, name) || _no_name(amiga_path)) {
+        bool there = stat(linux_path, &st) == 0;
+
+        if (!there || _is_on_ram_disk(linux_path)) {
+            g_dos_last_error = there ? ERROR_INVALID_COMPONENT_NAME : errno2Amiga();
+            return 0;
+        }
+    }
+
     if (mkdir(linux_path, 0755) != 0) {
         DPRINTF(LOG_DEBUG, "lxa: _dos_createdir(): mkdir failed: %s\n", strerror(errno));
-        /* A plain file in the parent position: the handler reports
-         * ERROR_OBJECT_WRONG_TYPE (verified on AmigaOS 3.1). */
-        g_dos_last_error = (errno == ENOTDIR) ? ERROR_OBJECT_WRONG_TYPE : errno2Amiga();
+        g_dos_last_error = errno2Amiga();
         return 0;
     }
     
@@ -3130,7 +3165,7 @@ int _dos_deletefile(uint32_t name68k)
     struct stat st;
     if (lstat(linux_path, &st) != 0) {
         DPRINTF(LOG_DEBUG, "lxa: _dos_deletefile(): stat failed: %s\n", strerror(errno));
-        g_dos_last_error = (errno == ENOTDIR) ? ERROR_OBJECT_WRONG_TYPE : errno2Amiga();
+        g_dos_last_error = errno2Amiga();
         return 0;
     }
     
@@ -3193,8 +3228,10 @@ int _dos_rename(uint32_t old68k, uint32_t new68k)
     
     DPRINTF(LOG_DEBUG, "lxa: _dos_rename(): old=%s, new=%s\n", old_amiga, new_amiga);
     
-    _dos_name2linux(old_amiga, old_linux, sizeof(old_linux));
-    bool new_known = _dos_name2linux(new_amiga, new_linux, sizeof(new_linux));
+    char old_name[PATH_MAX], new_name[PATH_MAX];
+    bool old_slash = _cut_slash(old_amiga, old_name), new_slash = _cut_slash(new_amiga, new_name);
+    _dos_name2linux(old_name, old_linux, sizeof(old_linux));
+    bool new_known = _dos_name2linux(new_name, new_linux, sizeof(new_linux));
     
     char old_real[PATH_MAX], new_real[PATH_MAX], link_name[PATH_MAX + 32], new_link_name[PATH_MAX + 32];
     bool is_link;
@@ -3202,7 +3239,8 @@ int _dos_rename(uint32_t old68k, uint32_t new68k)
     {
         /* AmigaOS 3.1 semantics (probes dos/locks, dos/roots): nothing moves
          * to another volume; both names need a last component ("ASSIGN:",
-         * "" and "x/" name nothing that could be renamed); the source must
+         * "" and "x//" name nothing that could be renamed; "x/" is x for the
+         * source on a disk only: probe dos/slashnames); the source must
          * exist and must not be held exclusively (exclusive lock or
          * MODE_NEWFILE handle), and an existing target is never replaced.
          * The root of a volume never moves, also not with the drawer it is
@@ -3210,18 +3248,30 @@ int _dos_rename(uint32_t old68k, uint32_t new68k)
         struct stat st_old, st_new;
         uint32_t err = 0;
         bool have_old = lstat(old_linux, &st_old) == 0;
+        bool old_in_file = !have_old && errno == ENOTDIR;
+        bool have_new = lstat(new_linux, &st_new) == 0;
+        bool new_in_file = !have_new && errno == ENOTDIR;
+        bool same = have_old && have_new && st_new.st_dev == st_old.st_dev && st_new.st_ino == st_old.st_ino;
+        bool ram = have_old && _is_on_ram_disk(old_linux);
 
         is_link = have_old && S_ISLNK(st_old.st_mode);
         if (*old_linux && new_known && !vfs_same_volume(old_linux, new_linux))
             err = ERROR_RENAME_ACROSS_DEVICES;
-        else if (!have_old || _no_last_name(old_amiga))
+        else if (old_in_file || (old_slash && ram && !S_ISDIR(st_old.st_mode)))
+            err = ERROR_OBJECT_WRONG_TYPE;
+        else if (!have_old || _no_last_name(old_name) || (old_slash && ram))
             err = ERROR_OBJECT_NOT_FOUND;
-        else if (_no_last_name(new_amiga))
+        else if (_no_last_name(new_name))
             err = ERROR_INVALID_COMPONENT_NAME;
+        else if (new_slash && !have_new)
+            err = new_in_file ? ERROR_OBJECT_WRONG_TYPE : ERROR_OBJECT_NOT_FOUND;
+        else if (new_slash && ram)
+            err = S_ISDIR(st_new.st_mode) ? ERROR_INVALID_COMPONENT_NAME : ERROR_OBJECT_WRONG_TYPE;
+        else if (new_slash)
+            err = same ? ERROR_DIRECTORY_NOT_EMPTY : ERROR_OBJECT_EXISTS;
         else if (vfs_holds_root(old_linux) || _object_in_use(st_old.st_dev, st_old.st_ino, false, 0, 0))
             err = ERROR_OBJECT_IN_USE;
-        else if (lstat(new_linux, &st_new) == 0 &&
-                 !(st_new.st_dev == st_old.st_dev && st_new.st_ino == st_old.st_ino))
+        else if (have_new && !same)
             err = ERROR_OBJECT_EXISTS;
         else if (S_ISDIR(st_old.st_mode)) {
             /* a directory cannot move into itself (ERROR_OBJECT_IN_USE on 3.1) */
@@ -3264,7 +3314,7 @@ int _dos_rename(uint32_t old68k, uint32_t new68k)
                  vfs_real_name(new_linux, new_real, sizeof(new_real));
     if (rename(old_linux, new_linux) != 0) {
         DPRINTF(LOG_DEBUG, "lxa: _dos_rename(): rename failed: %s\n", strerror(errno));
-        g_dos_last_error = (errno == ENOTDIR) ? ERROR_OBJECT_WRONG_TYPE : errno2Amiga();
+        g_dos_last_error = errno2Amiga();
         return 0;
     }
     

@@ -1,0 +1,122 @@
+-- RAM:
+old d: fails 212
+rw  d: fails 212
+new d: fails 203
+old d/: fails 212
+rw  d/: fails 212
+new d/: fails 210
+old d/in/: works
+new f/: fails 210
+new f/x/: fails 212
+old f/x: fails 212
+rw  f/x: fails 212
+new f/x: fails 212
+old f/x/y: fails 212
+old f/x/: fails 212
+old none/x: fails 205
+new none/x: fails 205
+old none: fails 205
+old f//f: works
+rw  n/: fails 205
+new n/: fails 205
+Lock n: fails 205
+Lock f/x: fails 212
+Lock f/x/y: fails 212
+CreateDir e/: fails 205
+Lock e: fails 205
+CreateDir d/: fails 210
+CreateDir d: fails 203
+CreateDir f/: fails 210
+CreateDir f/x: fails 212
+CreateDir none/x: fails 205
+CreateDir none/x/: fails 205
+CreateDir f/x/: fails 212
+f/ -> Rename g: fails 212
+f -> Rename g/: fails 205
+f -> Rename f/: fails 212
+f/ -> Rename g/: fails 212
+none/ -> Rename g: fails 205
+f/x -> Rename g: fails 212
+f -> Rename none/x: fails 205
+d/ -> Rename h: fails 205
+d -> Rename h/: fails 205
+f -> Rename g/: fails 212
+d -> Rename g/: fails 212
+d -> Rename d/: fails 210
+g/ -> Rename d/: fails 212
+d/ -> Rename f/: fails 205
+f/ -> Rename f: fails 212
+Lock f: works
+SetProtection f/: works
+SetComment f/: works
+DeleteFile f/x: fails 212
+f -> Rename d/: fails 210
+new : fails 210
+new /: fails 210
+new //f: works
+new //f/: fails 210
+CreateDir : fails 210
+CreateDir /: fails 210
+CreateDir //d/: fails 210
+CreateDir //none/: fails 205
+-- SYS:Prefs
+old d: fails 212
+rw  d: fails 212
+new d: fails 212
+old d/: fails 212
+rw  d/: fails 212
+new d/: fails 212
+old d/in/: works
+new f/: works
+new f/x/: fails 212
+old f/x: fails 212
+rw  f/x: fails 212
+new f/x: fails 212
+old f/x/y: fails 212
+old f/x/: fails 212
+old none/x: fails 205
+new none/x: fails 205
+old none: fails 205
+old f//f: works
+rw  n/: fails 205
+new n/: fails 205
+Lock n: fails 205
+Lock f/x: fails 212
+Lock f/x/y: fails 212
+CreateDir e/: fails 205
+Lock e: fails 205
+CreateDir d/: fails 203
+CreateDir d: fails 203
+CreateDir f/: fails 203
+CreateDir f/x: fails 212
+CreateDir none/x: fails 205
+CreateDir none/x/: fails 205
+CreateDir f/x/: fails 212
+f/ -> Rename g: works
+f -> Rename g/: fails 205
+f -> Rename f/: fails 216
+f/ -> Rename g/: fails 205
+none/ -> Rename g: fails 205
+f/x -> Rename g: fails 212
+f -> Rename none/x: fails 205
+d/ -> Rename h: works
+d -> Rename h/: fails 205
+f -> Rename g/: fails 203
+d -> Rename g/: fails 203
+d -> Rename d/: fails 216
+g/ -> Rename d/: fails 203
+d/ -> Rename f/: fails 203
+f/ -> Rename f: works
+Lock f: works
+SetProtection f/: works
+SetComment f/: works
+DeleteFile f/x: fails 212
+f -> Rename d/: fails 203
+new : fails 212
+new /: fails 212
+new //f: works
+new //f/: works
+CreateDir : fails 203
+CreateDir /: fails 203
+CreateDir //d/: fails 203
+CreateDir //none/: fails 205
