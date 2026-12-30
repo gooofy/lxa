@@ -1818,7 +1818,7 @@ asm(
 "        lea     4(a0),sp                            | caller's stack, minus the return into SuperState \n"
 "        move.l  (sp)+,a5                            \n"
 "        rts                                         \n"
-"2:      addq.l  #6,sp                               | Supervisor()'s own frame (SR, PC) \n"
+"2:      addq.l  #8,sp                               | Supervisor()'s own (format 0) frame \n"
 "        addq.l  #4,sp                               | return into SuperState \n"
 "        move.l  (sp)+,a5                            \n"
 "        moveq   #0,d0                               \n"
@@ -2933,7 +2933,9 @@ void _exec_RemTask ( register struct ExecBase * SysBase __asm("a6"),
     }
 
     Forbid();
-    if (task != me)
+    if (task == me)
+        SetSR(0, 0xc000);           /* no trace exceptions from here on: tc_TrapCode goes, too */
+    else
     {
         Disable();
         Remove(&task->tc_Node);
@@ -2990,7 +2992,7 @@ void _exec_RemTask ( register struct ExecBase * SysBase __asm("a6"),
         asm(
             "   move.l  a5, -(a7)               \n"     // save a5
             "   move.l  4, a6                   \n"     // SysBase -> a6
-            "   move.l  #_exec_Dispatch, a5     \n"     // #exec_Dispatch -> a5
+            "   move.l  #_exec_LastSwitch, a5   \n"     // drops this frame, then Dispatch
             "   jsr     -30(a6)                 \n"     // Supervisor()
             "   move.l  (a7)+, a5               \n"     // restore a5
             : /* no outputs */

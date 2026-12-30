@@ -175,8 +175,20 @@ __exec_Schedule_exit:
      * _exec_Switch with the counts as they are, and has them back when it
      * returns.  A caller that saved or cleared one of them itself had it
      * overwritten (probe exec/nestcnt).  A new task starts with -1 for both,
-     * and a task that ends (RemTask() -> _exec_Dispatch) leaves none behind.
+     * and a task that ends (RemTask() -> _exec_LastSwitch) leaves none behind.
+     *
+     * The frame: _exec_Dispatch puts the next task's PC and SR on the system
+     * stack and leaves with RTE, so it has to find a format word of 0 there and
+     * nothing else of the last task.  _exec_Switch comes with a whole frame
+     * (SR, PC, format word: of Supervisor() or of an interrupt) and takes SR and
+     * PC off it for the task to have later; _exec_LastSwitch, whose task needs
+     * them no more, drops them (probe exec/taskend).
      */
+    .globl _exec_LastSwitch
+_exec_LastSwitch:
+    addq.l   #6, sp
+    bra      _exec_Dispatch
+
     .globl _exec_Switch
 _exec_Switch:
 

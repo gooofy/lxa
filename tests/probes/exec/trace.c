@@ -3,8 +3,11 @@
  * instruction ends with exception 9, which comes to the task's tc_TrapCode; this
  * is how a debugger makes single steps.  Printed is each exception: its number, how
  * far behind the first instruction the program counter is, the format and vector of
- * the frame, and the trace bits that are saved.  Of a call of exec only that it
- * returns and that it was traced.
+ * the frame, and the trace bits that are saved.  Of calls of exec only that they
+ * return and were traced, in user mode and for this task alone, and that the bit is
+ * still set: also when another task runs meanwhile, a new process starts (without
+ * the bit), or an exception for a signal comes.  How a traced process ends is in
+ * exec/taskend.
  *
  * Left out: the address in the frame (the reference's emulated 68040 has the next
  * instruction's there, the manual says the one that was traced), and a TRAP with T1
@@ -15,6 +18,8 @@
 #include <exec/types.h>
 #include <exec/tasks.h>
 #include <exec/execbase.h>
+#include <dos/dos.h>
+#include <dos/dostags.h>
 #include <clib/exec_protos.h>
 #include <clib/dos_protos.h>
 #include "probe.h"
@@ -29,8 +34,11 @@ ULONG g_count = 0;
 ULONG g_data = 0;
 
 extern void trap_code(void);
-extern void straight(void), flow(void), privileged(void), changes(void);
-extern UBYTE straight_at[], flow_at[], privileged_at[], changes_at[];
+extern void call_trap(void);
+extern void straight(void), flow(void), privileged(void);
+extern void trace_on(void), trace_off(void);
+extern ULONG trace_bits(void);
+extern UBYTE straight_at[], flow_at[], privileged_at[];
 
 /* Supervisor() with the function that sets or clears trace bits in the frame.  The
  * instruction behind the jsr is the first with the new bits. */
@@ -93,16 +101,70 @@ BEGIN("privileged") TRACE_ON("0x8000")
 "       move.w  sr,d0                                                           \n"
 "       nop                                                                     \n"
 TRACE_OFF END
-/* a call of exec, which changes the interrupts and may change the task */
-BEGIN("changes")
-"       moveq   #0,d0                                                           \n"
-"       bset    #12,d0                  | SIGBREAKF_CTRL_C, set before          \n"
-TRACE_ON("0x8000")
-"_changes_at:                                                                   \n"
-"       jsr     -318(a6)                | Wait()                                \n"
-"       nop                                                                     \n"
-TRACE_OFF END
+/* for calls from C: the bit set and cleared, and what is set now */
+BEGIN("trace_on") TRACE_ON("0x8000") END
+BEGIN("trace_off") TRACE_OFF END
+BEGIN("trace_bits")
+"       lea     8f,a5                                                           \n"
+"       jsr     -30(a6)                                                         \n"
+"       bra.s   9f                                                              \n"
+"8:     moveq   #0,d0                                                           \n"
+"       move.w  (sp),d0                                                         \n"
+"       rol.w   #2,d0                                                           \n"
+"       and.w   #3,d0                                                           \n"
+"       rte                                                                     \n"
+"9:                                                                             \n" END
+"       .globl  _call_trap                                                      \n"
+"_call_trap:                                                                    \n"
+"       addq.l  #1,_g_count                                                     \n"
+"       btst    #5,4(sp)                                                        \n"
+"       beq.s   1f                                                              \n"
+"       addq.l  #1,_g_super                                                     \n"
+"1:     move.l  a0,-(sp)                                                        \n"
+"       move.l  4.w,a0                                                          \n"
+"       move.l  276(a0),a0              | ThisTask                              \n"
+"       cmp.l   _g_me,a0                                                        \n"
+"       beq.s   2f                                                              \n"
+"       addq.l  #1,_g_other                                                     \n"
+"2:     move.l  (sp)+,a0                                                        \n"
+"       addq.l  #4,sp                                                           \n"
+"       rte                                                                     \n"
 );
+
+struct Task *g_me = NULL;
+ULONG g_super = 0, g_other = 0, g_child = 9, g_exceptions = 0;
+
+static void child(void)
+{
+    g_child = trace_bits();
+    Forbid();
+    Signal(g_me, SIGBREAKF_CTRL_E);
+}
+
+static ULONG except_code(void)
+{
+    g_exceptions++;
+    return 0;
+}
+
+static void begin(const char *what)
+{
+    P_SECTION(what);
+    probe_flush();
+    g_count = g_super = g_other = 0;
+    trace_on();
+}
+
+static void end(void)
+{
+    ULONG bits = trace_bits();
+
+    trace_off();
+    P_BOOL("traced", g_count > 5);
+    P_LONG("in supervisor mode", (LONG)g_super);
+    P_LONG("with another task running", (LONG)g_other);
+    P_LONG("trace afterwards", (LONG)bits);
+}
 
 static void offset(ULONG at, const UBYTE *from)
 {
@@ -114,7 +176,7 @@ static void offset(ULONG at, const UBYTE *from)
         probe_dec(d);
 }
 
-static void run(const char *what, void (*f)(void), const UBYTE *from, BOOL all)
+static void run(const char *what, void (*f)(void), const UBYTE *from)
 {
     struct Entry *e;
 
@@ -122,11 +184,6 @@ static void run(const char *what, void (*f)(void), const UBYTE *from, BOOL all)
     g_next = g_log;
     g_count = 0;
     f();
-    if (!all)
-    {
-        P_BOOL("traced", g_count > 5);
-        return;
-    }
     for (e = g_log; e < g_next; e++)
     {
         probe_dec((LONG)e->number);
@@ -141,14 +198,40 @@ static void run(const char *what, void (*f)(void), const UBYTE *from, BOOL all)
 int main(void)
 {
     struct Task *me = FindTask(NULL);
-    APTR old = me->tc_TrapCode;
+    APTR old = me->tc_TrapCode, old_except = me->tc_ExceptCode;
 
+    g_me = me;
     me->tc_TrapCode = (APTR)trap_code;
-    run("each instruction", straight, straight_at, TRUE);
-    run("changes of flow", flow, flow_at, TRUE);
-    run("privileged instruction", privileged, privileged_at, TRUE);
+    run("each instruction", straight, straight_at);
+    run("changes of flow", flow, flow_at);
+    run("privileged instruction", privileged, privileged_at);
     SetSignal(SIGBREAKF_CTRL_C, SIGBREAKF_CTRL_C);
-    run("Wait() for a signal that is there", changes, changes_at, FALSE);
+    me->tc_TrapCode = (APTR)call_trap;
+    begin("Wait() for a signal that is there");
+    Wait(SIGBREAKF_CTRL_C);
+    end();
+    begin("Delay()");
+    Delay(3);
+    end();
+    begin("Disable(), Forbid()");
+    Disable();
+    Enable();
+    Forbid();
+    Permit();
+    end();
+    begin("a new process");
+    CreateNewProcTags(NP_Entry, (ULONG)child, NP_Name, (ULONG)"probe child", TAG_DONE);
+    Wait(SIGBREAKF_CTRL_E);
+    end();
+    P_LONG("trace in the new process", (LONG)g_child);
+    me->tc_ExceptCode = (APTR)except_code;
+    SetExcept(SIGBREAKF_CTRL_D, SIGBREAKF_CTRL_D);
+    begin("an exception for a signal");
+    Signal(me, SIGBREAKF_CTRL_D);
+    end();
+    P_LONG("exceptions", (LONG)g_exceptions);
+    SetExcept(0, SIGBREAKF_CTRL_D);
+    me->tc_ExceptCode = old_except;
     me->tc_TrapCode = old;
     return 0;
 }

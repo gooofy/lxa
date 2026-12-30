@@ -34,3 +34,28 @@
 9: pc elsewhere, format 2/9, trace 2
 -- Wait() for a signal that is there
 traced = TRUE
+in supervisor mode = 0
+with another task running = 0
+trace afterwards = 2
+-- Delay()
+traced = TRUE
+in supervisor mode = 0
+with another task running = 0
+trace afterwards = 2
+-- Disable(), Forbid()
+traced = TRUE
+in supervisor mode = 0
+with another task running = 0
+trace afterwards = 2
+-- a new process
+traced = TRUE
+in supervisor mode = 0
+with another task running = 0
+trace afterwards = 2
+trace in the new process = 0
+-- an exception for a signal
+traced = TRUE
+in supervisor mode = 0
+with another task running = 0
+trace afterwards = 2
+exceptions = 1

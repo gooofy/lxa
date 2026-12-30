@@ -1,0 +1,30 @@
+-- processes that return
+ran = 50
+system stack lost = 0
+-- processes with Exit()
+ran = 50
+system stack lost = 0
+-- tasks that return
+ran = 50
+system stack lost = 0
+-- tasks with RemTask(NULL)
+ran = 50
+system stack lost = 0
+-- tasks that wait and are removed
+ran = 50
+system stack lost = 0
+-- processes with T0
+ran = 3
+system stack lost = 0
+traced = TRUE
+other exceptions = 0
+-- processes with T1
+ran = 3
+system stack lost = 0
+traced = TRUE
+other exceptions = 0
+-- tasks with T1
+ran = 3
+system stack lost = 0
+traced = TRUE
+other exceptions = 0

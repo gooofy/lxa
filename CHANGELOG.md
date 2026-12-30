@@ -6,6 +6,7 @@ Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 
 - **Asm-Pro 1.23** (open source), an assembler for the 68000 to 68060 with its own editor and debugger, runs like on AmigaOS 3.1: every compared picture and every assembled program is the same, and it assembles itself byte for byte (goldens `ASMPro1.23/*`). `rdd play ASMPro1.23` starts it with an example in its drawer `sources`. Version 1.17 is no longer in the public list.
 - **Debuggers**: programs can single-step others with the trace bits of the CPU, and `ILLEGAL` is an exception like any other; before, a program that ran into it could end lxa itself (probes `exec/trace`, `exec/illegal`). `Supervisor()` works in supervisor mode, too (probe `exec/supernest`).
+- **The end of a process**: each one that ended took 6 bytes of the system stack with it, and one that ended while it was traced stopped lxa (probe `exec/taskend`).
 - **Programs that detach themselves** with `CreateProc()` and keep the shell's CLI, as Asm-Pro does, no longer take it away from the shell when they end: the shell's next command crashed (probe `dos/sharedcli`).
 - **RawDoFmt()** knows `%D` and `%U`, numbers with the country's separators, as with 3.1's locale.library: file sizes in reqtools' requesters read 188,272 (probe `exec/rdflocale`).
 - **Window gadgets** have the size for the screen's resolution, also when a program writes to the screen's flags (probe `intuition/scrflags`). A gadget class that changes `rp_Layer` of the RastPort from `ObtainGIRPort()` no longer leaves a layer locked.

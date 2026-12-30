@@ -3,3 +3,9 @@ SuperState() result = non-NULL
 supervisor bit set after SuperState = TRUE
 continued after UserState = TRUE
 VBR fast RAM
+-- SuperState() in supervisor mode
+second result = 0
+stack pointer moved = 0
+a5 = 0x00004321
+d2 = 0x12345678
+reached = 1
