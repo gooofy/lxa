@@ -994,6 +994,21 @@ asm(
 "       movem.l     (sp)+,d2-d7/a2-a6           \n"
 "       rts                                     \n");
 
+/* The same for a device's Open, *a0: what it leaves in A0 */
+ULONG exec_call_open(APTR fn, APTR base, ULONG d0, ULONG d1, APTR a1, APTR *a0);
+asm(
+"_exec_call_open:                                \n"
+"       move.l      20(sp),-(sp)                \n"   /* the five arguments again */
+"       move.l      20(sp),-(sp)                \n"
+"       move.l      20(sp),-(sp)                \n"
+"       move.l      20(sp),-(sp)                \n"
+"       move.l      20(sp),-(sp)                \n"
+"       jsr         _exec_call_vector           \n"
+"       lea         20(sp),sp                   \n"
+"       move.l      24(sp),a1                   \n"
+"       move.l      a0,(a1)                     \n"
+"       rts                                     \n");
+
 static struct Library *exec_register_resident_node(struct ExecBase *SysBase,
                                                    struct List *target_list,
                                                    const struct Resident *resident,
@@ -4089,12 +4104,14 @@ static const char *exec_file_part (const char *path)
 static struct Library *exec_find_loaded (struct List *list, const char *name);
 static void exec_load (struct ExecBase *SysBase, struct List *list, const char *name, ULONG version);
 
-/* What AmigaOS 3.1 leaves in the request in each case: probe exec/devlife */
+/* What AmigaOS 3.1 leaves in the request in each case: probe exec/devlife.
+ * *a0: what the device's Open left in A0 (see _exec_OpenDevice_regs) */
 LONG _exec_OpenDevice ( register struct ExecBase  *SysBase    __asm("a6"),
                                         register CONST_STRPTR      devName    __asm("a0"),
                                         register ULONG             unit       __asm("d0"),
                                         register struct IORequest *ioRequest  __asm("a1"),
-                                        register ULONG             flags      __asm("d1"))
+                                        register ULONG             flags      __asm("d1"),
+                                        register APTR             *a0         __asm("a2"))
 {
     struct Library *dev = NULL;
 
@@ -4118,7 +4135,7 @@ LONG _exec_OpenDevice ( register struct ExecBase  *SysBase    __asm("a6"),
         ioRequest->io_Unit = NULL;
         ioRequest->io_Error = 0;
 
-        exec_call_vector((APTR)((struct JumpVec *)dev)[-1].vec, dev, unit, flags, ioRequest);
+        exec_call_open((APTR)((struct JumpVec *)dev)[-1].vec, dev, unit, flags, ioRequest, a0);
 
         if (ioRequest->io_Error)
             ioRequest->io_Device = NULL;
@@ -6780,6 +6797,8 @@ void lxa_dos_fh_set_port(struct FileHandle *fh);
  * after OpenDevice()/CloseDevice() (tests/probes/exec/scratchregs.c).
  * 1.x programs rely on it (Fred Fish settime: CloseDevice(a1) right after
  * DoIO(a1)) - the C implementations clobber both.
+ * After OpenDevice() a0 is what the device's Open left there, with
+ * console.device its window: GFA-BASIC goes on with it (probe exec/opendevregs).
  */
 extern void _exec_OpenDevice_regs(void);
 extern void _exec_CloseDevice_regs(void);
@@ -6790,9 +6809,11 @@ asm(
 "        .text                                       \n"
 "        .even                                       \n"
 "__exec_OpenDevice_regs:                             \n"
-"        move.l  a1,-(sp)                            \n"
+"        movem.l a1-a2,-(sp)                         \n"
+"        clr.l   -(sp)                               \n"
+"        move.l  sp,a2                               \n"
 "        jsr     __exec_OpenDevice                   \n"
-"        move.l  (sp)+,a1                            \n"
+"        movem.l (sp)+,a0-a2                         \n"
 "        moveq   #0,d1                               \n"
 "        rts                                         \n"
 "__exec_CloseDevice_regs:                            \n"

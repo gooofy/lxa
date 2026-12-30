@@ -3689,7 +3689,7 @@ static struct Library * __g_lxa_console_InitDev  ( register struct Library    *d
     return dev;
 }
 
-static void __g_lxa_console_Open ( register struct Library   *dev   __asm("a6"),
+void __g_lxa_console_Open ( register struct Library   *dev   __asm("a6"),
                                             register struct IORequest *ioreq __asm("a1"),
                                             register ULONG            unitn  __asm("d0"),
                                             register ULONG            flags  __asm("d1"))
@@ -3796,6 +3796,24 @@ static void __g_lxa_console_Open ( register struct Library   *dev   __asm("a6"),
     dev->lib_OpenCnt++;
     dev->lib_Flags &= ~LIBF_DELEXP;
 }
+
+/* the Open vector: with a window it is in A0 afterwards, as on AmigaOS 3.1
+ * (GFA-BASIC takes it from there; probe exec/opendevregs) */
+extern void __g_lxa_console_OpenVec(void);
+asm(
+"        .text                                       \n"
+"        .even                                       \n"
+"___g_lxa_console_OpenVec:                           \n"
+"        move.l  a1,-(sp)                            \n"
+"        jsr     ___g_lxa_console_Open               \n"
+"        move.l  (sp)+,a1                            \n"
+"        move.l  a6,a0                               \n"
+"        moveq   #-1,d0                              \n"
+"        cmp.l   24(a1),d0                           | io_Unit: CONU_LIBRARY \n"
+"        beq.s   1f                                  \n"
+"        move.l  40(a1),a0                           | io_Data \n"
+"1:      rts                                         \n"
+);
 
 static BPTR __g_lxa_console_Close( register struct Library   *dev   __asm("a6"),
                                           register struct IORequest *ioreq __asm("a1"))
@@ -4330,7 +4348,7 @@ struct InitTable __g_lxa_console_InitTab =
 
 APTR __g_lxa_console_FuncTab [] =
 {
-    __g_lxa_console_Open,             // -6  (LVO_Open)
+    __g_lxa_console_OpenVec,          // -6  (LVO_Open)
     __g_lxa_console_Close,            // -12 (LVO_Close)
     __g_lxa_console_Expunge,          // -18 (LVO_Expunge)
     NULL,                             // -24 (Reserved)

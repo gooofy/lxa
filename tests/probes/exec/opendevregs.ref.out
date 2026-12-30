@@ -1,0 +1,9 @@
+-- a device of our own
+opened = "what Open left"
+Open failed = "what Open left"
+-- console.device
+unit 0 = "the window"
+unit 1 = "the window"
+unit 3 = "the window"
+unit -1 = "other"
+unit -1, no window = "other"
