@@ -802,10 +802,13 @@ int main(int argc, char **argv)
         DeleteMsgPort(port);
         return failed ? atoi(argv[3]) : 0;
     }
-    if (!strcmp(deed, "id"))                    /* what serves as a process ID */
+    if (!strcmp(deed, "id"))                    /* what serves as a process ID; stays until the input ends */
     {
         VPrintf((STRPTR)"%ld", &((LONG[]){(LONG)&n}));
         VPrintf((STRPTR)" %ld\n", &((LONG[]){(LONG)FindTask(NULL)}));
+        Flush(Output());
+        while (FGetC(Input()) != -1)
+            ;
         return 0;
     }
     if (!strcmp(deed, "stack"))                 /* told, and is it really there? */

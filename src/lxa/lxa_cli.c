@@ -9,6 +9,10 @@
 #include "lxa_rtg_host.h"
 #include "lxa_ndk_offsets.h"
 
+#include <stddef.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+
 #define TASK_STATE      15          /* tc_State */
 #define TASK_NAME       10
 #define TS_RUN          2
@@ -211,11 +215,37 @@ bool lxa_cli_must_end(void)
 
 /* -- the end ----------------------------------------------------------------- */
 
+/* mktemp() mostly takes the last three decimal digits, or the three before the
+ * last one: steps of 16 change both, and after 125 the first ones come again */
+#define ADDRESS_SLOTS   125
+
+/* No two lxa of this user that run at the same time have the same, whatever
+ * process IDs they get: each keeps a socket without a file, whose name nobody
+ * else can take until it ends. */
+static uint32_t address_slot(void)
+{
+    uint32_t pid = (uint32_t)getpid();
+    struct sockaddr_un name = { .sun_family = AF_UNIX };
+    int fd = socket(AF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+
+    for (uint32_t i = 0; fd >= 0 && i < ADDRESS_SLOTS; i++)
+    {
+        uint32_t slot = (pid + i) % ADDRESS_SLOTS;
+        int len = snprintf(name.sun_path + 1, sizeof(name.sun_path) - 1, "lxa-address-%u-%u", (unsigned)getuid(), slot);
+
+        if (bind(fd, (struct sockaddr *)&name, offsetof(struct sockaddr_un, sun_path) + 1 + len) == 0)
+            return slot;
+        if (errno != EADDRINUSE)
+            break;
+    }
+    if (fd >= 0)
+        close(fd);
+    return pid % ADDRESS_SLOTS;
+}
+
 uint32_t lxa_cli_address_offset(void)
 {
-    /* mktemp() mostly takes the last three decimal digits, or the three
-     * before the last one: steps of 16 change both */
-    return g_library_mode || vclock_deterministic() ? 0 : (uint32_t)getpid() % 625 * 16;
+    return g_library_mode || vclock_deterministic() ? 0 : address_slot() * 16;
 }
 
 void lxa_cli_loaded(uint32_t task)

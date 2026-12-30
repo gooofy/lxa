@@ -814,14 +814,39 @@ class CliTest(unittest.TestCase):
         three of its last four digits.  Aztec's cc took the assembler source
         of another cc in the same directory (make -j)."""
         self.tool()
-        jobs = [subprocess.Popen([LXA, "clitool", "id"], cwd=self.dir, env=self.env, stdin=subprocess.DEVNULL,
+        jobs = [subprocess.Popen([LXA, "clitool", "id"], cwd=self.dir, env=self.env, stdin=subprocess.PIPE,
                                  stdout=subprocess.PIPE) for _ in range(16)]
-        ids = [job.communicate(timeout=60)[0].split() for job in jobs]
+        ids = [job.stdout.readline().split() for job in jobs]       # all of them run now
+        for job in jobs:
+            job.communicate(timeout=60)
         for n in (0, 1):
             self.assertEqual(len({int(i[n]) % 1000 for i in ids}), 16, ids)
             self.assertEqual(len({int(i[n]) // 10 % 1000 for i in ids}), 16, ids)
         runs = [self.run_lxa("--deterministic", "clitool", "id") for _ in range(2)]
         self.assertEqual(runs[0], runs[1])
+        # nor does it matter which process IDs Linux gives them
+        first = subprocess.Popen([LXA, "clitool", "id"], cwd=self.dir, env=self.env, stdin=subprocess.PIPE,
+                                 stdout=subprocess.PIPE)
+        self.addCleanup(first.communicate)
+        ids = [int(n) for n in first.stdout.readline().split()]
+        for _ in range(50):
+            while True:
+                pid = os.fork()
+                if not pid:
+                    os._exit(0)
+                os.waitpid(pid, 0)
+                if (pid + 1 - first.pid) % 125 == 0:
+                    break
+            job = subprocess.Popen([LXA, "clitool", "id"], cwd=self.dir, env=self.env, stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.PIPE)
+            others = [int(n) for n in job.communicate(timeout=60)[0].split()]
+            if (job.pid - first.pid) % 125 == 0:
+                break
+        else:
+            self.skipTest("other programs took the process ID each time")
+        for n in (0, 1):
+            self.assertNotEqual(ids[n] % 1000, others[n] % 1000)
+            self.assertNotEqual(ids[n] // 10 % 1000, others[n] // 10 % 1000)
 
     def test_an_update_at_the_same_time(self):
         home = self.fresh_home()
