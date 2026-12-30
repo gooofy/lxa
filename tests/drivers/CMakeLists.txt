@@ -11,6 +11,9 @@ endif()
 
 # Every checkout has its own captures (not in git)
 add_compile_definitions(LXA_SCREENSHOTS_DIR="${CMAKE_SOURCE_DIR}/screenshots/lxa-tests")
+# LXA_PREFIX of the drivers: an empty directory instead of the user's ~/.lxa
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/prefix")
+add_compile_definitions(LXA_TEST_PREFIX="${CMAKE_CURRENT_BINARY_DIR}/prefix")
 
 # Common settings for Google Test drivers
 function(add_gtest_driver_target NAME)

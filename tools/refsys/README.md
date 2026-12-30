@@ -88,9 +88,20 @@ the Clock scenario end to end; it is skipped without the user's media.
 ## Media (user-supplied, never committed)
 
 - Kickstart 3.1 r40.70 (A4000) and the six Workbench 3.1 (40.42) ADFs in
-  `~/media/sys/amiga/os/3.1/` (`LXA_REF_OS_DIR`, `LXA_REF_KICKSTART`; set one
-  with another HOME: `refctl boot` refuses to start without the Kickstart).
-- Picasso96 2.x for the `rtg` profile.
+  one directory, `LXA_REF_OS_DIR` (`LXA_REF_KICKSTART` for a Kickstart that is
+  elsewhere). `refctl boot` refuses to start without the Kickstart.
+- Picasso96 2.x for the `rtg` profile: `LXA_REF_P96_DIR`.
+
+Set the two directories in the environment or, once for this computer, in
+`tools/refsys/local.conf`, which git ignores (`~` is HOME, so set the variable
+when you run with another HOME):
+
+```
+LXA_REF_OS_DIR=~/amiga/os31
+LXA_REF_P96_DIR=~/amiga/Picasso96Install
+```
+
+A git worktree without the file uses the main checkout's.
 
 These are used only to *run* the reference. Clean-room rule: never consult
 AmigaOS source or Kickstart disassembly for implementation.

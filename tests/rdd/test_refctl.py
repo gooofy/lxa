@@ -23,6 +23,50 @@ def load_refctl():
     return mod
 
 
+class Media(unittest.TestCase):
+    """Where the AmigaOS media are: the environment, local.conf, the main checkout's."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.d = tmp.name
+        env = mock.patch.dict(os.environ, HOME="/home/x")
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop("LXA_REF_OS_DIR", None)
+        load_refctl()               # its directory is on the path now
+        self.refmedia = importlib.import_module("refmedia")
+
+    def conf(self, checkout, text):
+        path = os.path.join(self.d, checkout, "tools", "refsys")
+        os.makedirs(path)
+        with open(os.path.join(path, "local.conf"), "w") as f:
+            f.write(text)
+
+    def path(self, checkout):
+        return self.refmedia.media_path("LXA_REF_OS_DIR", os.path.join(self.d, checkout))
+
+    def test_the_environment_comes_before_the_file(self):
+        self.assertEqual(self.path("main"), "")
+        self.conf("main", "# mine\nLXA_REF_OS_DIR = ~/os 3.1\n\nLXA_REF_P96_DIR=/p96\n")
+        self.assertEqual(self.path("main"), "/home/x/os 3.1")
+        with mock.patch.dict(os.environ, LXA_REF_OS_DIR="/elsewhere"):
+            self.assertEqual(self.path("main"), "/elsewhere")
+
+    def test_a_worktree_takes_the_main_checkouts_file_unless_it_has_one(self):
+        self.conf("main", "LXA_REF_OS_DIR=/of/main\n")
+        gitdir = os.path.join(self.d, "main", ".git", "worktrees", "w")
+        os.makedirs(gitdir)
+        os.mkdir(os.path.join(self.d, "w"))
+        for path, text in ((os.path.join(gitdir, "commondir"), "../..\n"),
+                           (os.path.join(self.d, "w", ".git"), "gitdir: %s\n" % gitdir)):
+            with open(path, "w") as f:
+                f.write(text)
+        self.assertEqual(self.path("w"), "/of/main")
+        self.conf("w", "LXA_REF_OS_DIR=/of/w\n")
+        self.assertEqual(self.path("w"), "/of/w")
+
+
 class Boot(unittest.TestCase):
     def boot(self, answers, timeout=90):
         """Boot with machines that do (True) or do not (False) report ready

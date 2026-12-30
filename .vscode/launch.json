@@ -1466,7 +1466,7 @@
                 "--assign",
                 "System=${workspaceFolder}/build/target/sys/System",
                 "--assign-add",
-                "FONTS=${env:HOME}/media/emu/amiga/FS-UAE/hdd/system/Fonts",
+                "FONTS=${env:HOME}/.cache/lxa/refsys/SYS-aga/Fonts",
                 "--assign",
                 "T=${workspaceFolder}/.vscode/lxa-test-runtime/T",
                 "--assign",

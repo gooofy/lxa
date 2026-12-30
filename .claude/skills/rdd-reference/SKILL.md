@@ -11,8 +11,9 @@ expected value that the reference can produce. Details of the machine:
 
 ## 1. Prerequisites (user-supplied, never committed)
 
-- Kickstart 3.1 r40.70 + Workbench 3.1 ADFs in `~/media/sys/amiga/os/3.1/`
-  (`LXA_REF_OS_DIR`, `LXA_REF_KICKSTART`); Picasso96 for `profile: rtg`.
+- Kickstart 3.1 r40.70 + Workbench 3.1 ADFs in `LXA_REF_OS_DIR`, Picasso96 for
+  `profile: rtg` in `LXA_REF_P96_DIR`: from the environment or
+  `tools/refsys/local.conf` (`tools/refsys/README.md`).
 - `fs-uae`, `Xvfb`, Python 3 with PyYAML and Pillow.
 - Check: `ctest --test-dir build -R refsys_selftest` passes (skips, exit 77,
   when the media are missing — then STOP and tell the user; do not invent

@@ -26,11 +26,7 @@
 #include <cstdlib>
 #include <vector>
 
-#ifndef LXA_TEST_PREFIX
-#define LXA_TEST_PREFIX "/home/guenter/projects/amiga/lxa/usr"
-#endif
-
-/* LXA_SCREENSHOTS_DIR comes from CMakeLists.txt */
+/* LXA_TEST_PREFIX and LXA_SCREENSHOTS_DIR come from CMakeLists.txt */
 
 namespace lxa {
 namespace testing {

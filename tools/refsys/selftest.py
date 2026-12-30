@@ -16,10 +16,12 @@ import shutil
 import subprocess
 import sys
 
+from refmedia import media_path
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REFCTL = os.path.join(HERE, "refctl")
 REFSYS = os.environ.get("LXA_REFSYS_DIR", os.path.expanduser("~/.cache/lxa/refsys"))
-OS_DIR = os.environ.get("LXA_REF_OS_DIR", os.path.expanduser("~/media/sys/amiga/os/3.1"))
+OS_DIR = media_path("LXA_REF_OS_DIR")
 
 
 def media_available():

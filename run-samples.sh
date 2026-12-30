@@ -5,10 +5,10 @@
 # the clipboard is the user's
 export LXA_CLIPBOARD=0
 
-LXA=/home/guenter/projects/amiga/lxa/usr/bin/lxa
+LXA=$(cd "$(dirname "$0")/../.." && pwd)/usr/bin/lxa
 
-echo "SYS:Samples/RGBBoxes" | ${LXA}
-echo "SYS:Samples/SimpleGad" | ${LXA}
+echo "SYS:Samples/RGBBoxes" | "${LXA}"
+echo "SYS:Samples/SimpleGad" | "${LXA}"
 
 
 

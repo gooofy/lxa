@@ -31,9 +31,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "tests", "cli"))
 import hostenv
+sys.path.insert(0, HERE)
+from refmedia import media_path
 
 REFSYS = os.environ.get("LXA_REFSYS_DIR", os.path.expanduser("~/.cache/lxa/refsys"))
-OS_DIR = os.environ.get("LXA_REF_OS_DIR", os.path.expanduser("~/media/sys/amiga/os/3.1"))
+OS_DIR = media_path("LXA_REF_OS_DIR")
 KICKSTART = os.environ.get("LXA_REF_KICKSTART",
                            os.path.join(OS_DIR, "Kickstart v3.1 r40.70 (1994)(Commodore)(A4000).rom"))
 APPS = (os.environ.get("LXA_REF_APPS") or os.environ.get("LXA_APPS")

@@ -15,10 +15,10 @@
 #
 #   tools/refsys/build_refsys.sh [--profile aga|rtg] [--out DIR] [--force]
 #
-# Environment overrides: LXA_REF_OS_DIR (default ~/media/sys/amiga/os/3.1),
-# LXA_REF_P96_DIR (Picasso96 2.x install tree for the rtg profile; default:
-# the Picasso96 2.0 contribution on the user's AmigaOS 3.9 media) or
-# LXA_REF_P96_ADF (a Picasso96 install ADF).
+# From the environment or tools/refsys/local.conf (refmedia.py): LXA_REF_OS_DIR
+# (the Workbench 3.1 ADFs and the Kickstart), LXA_REF_P96_DIR (Picasso96 2.x
+# install tree for the rtg profile).  From the environment only:
+# LXA_REF_P96_ADF (a Picasso96 install ADF instead).
 set -euo pipefail
 
 PROFILE=aga
@@ -35,8 +35,8 @@ while [ $# -gt 0 ]; do
 done
 
 HERE=$(cd "$(dirname "$0")" && pwd)
-OS_DIR=${LXA_REF_OS_DIR:-$HOME/media/sys/amiga/os/3.1}
-P96_DIR=${LXA_REF_P96_DIR:-/mnt/dagobert-home/media/sys/amiga/os/AmigaOS39/Contribution/Picasso96Install}
+OS_DIR=$("$HERE/refmedia.py" LXA_REF_OS_DIR)
+P96_DIR=$("$HERE/refmedia.py" LXA_REF_P96_DIR)
 P96_ADF=${LXA_REF_P96_ADF:-}
 
 die() { echo "build_refsys: $*" >&2; exit 1; }
@@ -45,7 +45,7 @@ command -v xdftool >/dev/null || die "xdftool (amitools) not found"
 adf() {
     local f
     f=$(ls "$OS_DIR"/"Workbench v3.1 rev 40.42"*"Disk $1 of 6"*.adf 2>/dev/null | head -1)
-    [ -n "$f" ] || die "Workbench 3.1 disk $1 not found in $OS_DIR"
+    [ -n "$f" ] || die "Workbench 3.1 disk $1 not found in '$OS_DIR' (LXA_REF_OS_DIR)"
     echo "$f"
 }
 

@@ -100,7 +100,7 @@ Before completing a task:
 
 ### 5.1 Build First
 ```bash
-./build.sh          # From project root (/home/guenter/projects/amiga/lxa/src/lxa)
+./build.sh          # From project root
 ```
 
 ### 5.2 Full Test Suite

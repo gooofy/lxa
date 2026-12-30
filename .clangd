@@ -25,8 +25,8 @@ If:
   PathMatch: src/lxa/.*\.c
 CompileFlags:
   Add:
-    - -I/home/guenter/projects/amiga/lxa/src/include
-    - -I/home/guenter/projects/amiga/lxa/src/lxa
+    - -I../include    # from the file's directory
+    - -I.
     - -std=c11
 Diagnostics:
   Suppress: []
