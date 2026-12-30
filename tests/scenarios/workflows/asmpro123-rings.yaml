@@ -1,0 +1,47 @@
+# Asm-Pro 1.23: the example of the gallery, a program with a window.
+name: workflow-asmpro123-rings
+app:
+  manifest: ASMPro1.23
+  writable: true
+  seed:
+    sources/rings.s: apps/examples/ASMPro/rings.s
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "Please select preferred screenmode", timeout: 30000}
+  - frames: 100
+  - click: {xy: [120, 56]}                  # PAL:640 x 256
+  - frames: 50
+  - click: {gadget_id: 7}                   # Ok
+  - frames: 300
+  - key: {rawkey: 0x44}                     # Return: the proposed workspace
+  - frames: 100
+  - type: "r\n"
+  - frames: 200
+  - snapshot: load
+  - type: "rings.s\n"
+  - frames: 200
+  - type: "a\n"
+  - frames: 900
+  - snapshot: 
+      name: assembled
+      hide:
+        - {xy: [104, 227], size: [64, 8], why: "the time the assembler took"}
+  - type: "j\n"
+  - frames: 200
+  - snapshot: 
+      name: ran
+      hide:
+        - {xy: [104, 219], size: [64, 8], why: "the time the assembler took"}
+  - click: {xy: [348, 45]}                  # its close gadget
+  - frames: 200
+  - snapshot: 
+      name: closed
+      hide:
+        - {xy: [104, 139], size: [64, 8], why: "the time the assembler took"}
+        - {xy: [32, 179], size: [520, 8], why: "addresses that the system left in A0 and A1"}
+        - {xy: [552, 179], size: [72, 8], why: "the stack's address"}
+        - {xy: [32, 187], size: [72, 8], why: "the stack's address"}
+        - {xy: [136, 187], size: [72, 8], why: "the stack's address"}
+        - {xy: [552, 187], size: [72, 8], why: "the VBR"}
+        - {xy: [48, 219], size: [72, 8], why: "the FPIAR, an address in the ROM"}

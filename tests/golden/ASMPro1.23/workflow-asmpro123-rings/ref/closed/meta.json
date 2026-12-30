@@ -1,0 +1,100 @@
+{
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "hide": [
+  {
+   "size": [
+    64,
+    8
+   ],
+   "why": "the time the assembler took",
+   "xy": [
+    104,
+    139
+   ]
+  },
+  {
+   "size": [
+    520,
+    8
+   ],
+   "why": "addresses that the system left in A0 and A1",
+   "xy": [
+    32,
+    179
+   ]
+  },
+  {
+   "size": [
+    72,
+    8
+   ],
+   "why": "the stack's address",
+   "xy": [
+    552,
+    179
+   ]
+  },
+  {
+   "size": [
+    72,
+    8
+   ],
+   "why": "the stack's address",
+   "xy": [
+    32,
+    187
+   ]
+  },
+  {
+   "size": [
+    72,
+    8
+   ],
+   "why": "the stack's address",
+   "xy": [
+    136,
+    187
+   ]
+  },
+  {
+   "size": [
+    72,
+    8
+   ],
+   "why": "the VBR",
+   "xy": [
+    552,
+    187
+   ]
+  },
+  {
+   "size": [
+    72,
+    8
+   ],
+   "why": "the FPIAR, an address in the ROM",
+   "xy": [
+    48,
+    219
+   ]
+  }
+ ],
+ "profile": "aga",
+ "refsys_checksum": "141dd684bb1bc130-43ade596b290",
+ "scenario": "workflow-asmpro123-rings",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 2,
+  "height": 256,
+  "width": 640
+ },
+ "snapshot": "closed",
+ "window": null
+}

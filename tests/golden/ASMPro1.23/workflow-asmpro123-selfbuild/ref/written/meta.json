@@ -1,0 +1,43 @@
+{
+ "app_files": [
+  {
+   "hash_only": true,
+   "ignore": [],
+   "path": "Source/NewSE",
+   "sha256": "e21f97d0f475eb5c104ad2bdd90737a40753e517e2f9fbcd710cb1434d894956",
+   "size": 211356
+  }
+ ],
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "hide": [
+  {
+   "size": [
+    64,
+    8
+   ],
+   "why": "the time the assembler took",
+   "xy": [
+    104,
+    187
+   ]
+  }
+ ],
+ "profile": "aga",
+ "refsys_checksum": "141dd684bb1bc130-43ade596b290",
+ "scenario": "workflow-asmpro123-selfbuild",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 2,
+  "height": 256,
+  "width": 640
+ },
+ "snapshot": "written",
+ "window": null
+}

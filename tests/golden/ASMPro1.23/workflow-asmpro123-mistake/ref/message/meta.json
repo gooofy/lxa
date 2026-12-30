@@ -1,0 +1,45 @@
+{
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "hide": [
+  {
+   "size": [
+    92,
+    8
+   ],
+   "why": "free memory",
+   "xy": [
+    366,
+    200
+   ]
+  },
+  {
+   "size": [
+    72,
+    8
+   ],
+   "why": "the clock",
+   "xy": [
+    553,
+    200
+   ]
+  }
+ ],
+ "profile": "aga",
+ "refsys_checksum": "141dd684bb1bc130-43ade596b290",
+ "scenario": "workflow-asmpro123-mistake",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 2,
+  "height": 256,
+  "width": 640
+ },
+ "snapshot": "message",
+ "window": null
+}

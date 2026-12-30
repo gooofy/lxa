@@ -1,0 +1,25 @@
+# The example that `rdd play` puts into the drawer sources, in the debugger, which
+# has run it up to its wait for the close gadget; its window is moved aside.
+name: picture-asmpro1.23
+prefs: tests/prefs/laced
+app: {manifest: ASMPro1.23, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "Please select preferred screenmode", timeout: 30000}
+  - frames: 100
+  - click: {gadget_id: 7}                   # Ok, 640 x 512
+  - frames: 300
+  - key: {rawkey: 0x44}                     # Return: the proposed workspace
+  - frames: 100
+  - type: "r rings.s\n"
+  - frames: 200
+  - type: "ad\n"
+  - frames: 1000
+  - key: {rawkey: 0x13, qualifier: 0x80}    # right Amiga R: run
+  - frames: 300
+  - press: {xy: [450, 45]}                  # its window below the registers
+  - move: {xy: [450, 100]}
+  - move: {xy: [450, 270]}
+  - release: {xy: [450, 270]}
+  - frames: 50
+  - snapshot: picture

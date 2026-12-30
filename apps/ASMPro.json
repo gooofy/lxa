@@ -25,18 +25,15 @@
     },
     "source": "user's FS-UAE system disk (~/media/emu/amiga/FS-UAE/hdd/system/Apps/ASMPro)",
     "notes": [
-        "reqtools.library copied into Libs/ from the user's FS-UAE system Libs"
+        "reqtools.library copied into Libs/ from the user's FS-UAE system Libs",
+        "An old version, kept for its goldens; the public app is ASMPro1.23"
     ],
     "licence": {
         "name": "source released by its author, 2000",
         "stated_in": "AsmPro_OpenSource.readme"
     },
-    "public": true,
     "gallery": {
         "tested": "Its choice of a screen mode was used with the mouse, up to the window for the workspace; the editor was not compared with AmigaOS 3.1.",
-        "get": "https://aminet.net/package/dev/asm/AsmPro1.18src",
-        "needs": "reqtools.library: from <https://aminet.net/package/util/libs/ReqToolsUsr>, in that archive's `ReqTools/libs`",
-        "picture": "Asm-Pro with a short program in the editor",
-        "install": "The archive has the program, version 1.18, and its source. Its directory `AsmPro` becomes `lxa-apps/ASMPro`; reqtools.library goes into a new directory `Libs` there."
+        "picture": "Asm-Pro with a short program in the editor"
     }
 }

@@ -6,14 +6,14 @@
 generated: '2026-12-30'
 lxa_version: 0.15.0
 ratings:
-  platinum: 21
+  platinum: 22
   gold: 9
   silver: 12
   bronze: 3
   garbage: 0
   untested: 1
 workflow_ratings:
-  platinum: 10
+  platinum: 11
   gold: 4
   silver: 7
   bronze: 2
@@ -424,13 +424,6 @@ apps:
     coverage: startup
     last_tested: 0.15.0
     scenarios:
-      tests/scenarios/apps/asmpro.yaml:
-        lxa: ok
-        ref: ok
-        verdicts:
-          startup: pixels
-        coverage: startup
-        rating: platinum
       tests/scenarios/apps/asmpro-start.yaml:
         lxa: ok
         ref: ok
@@ -439,8 +432,132 @@ apps:
           workspace: identical
         coverage: startup
         rating: platinum
+      tests/scenarios/apps/asmpro.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          startup: pixels
+        coverage: startup
+        rating: platinum
     divergences:
     - signature: 'asmpro-start: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+  ASMPro1.23:
+    name: Asm-Pro
+    version: '1.23'
+    rating: platinum
+    coverage: workflow
+    last_tested: 0.15.0
+    scenarios:
+      tests/scenarios/apps/asmpro123.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          startup: identical
+        coverage: startup
+        rating: platinum
+      tests/scenarios/workflows/asmpro123-debug.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          debugger: identical
+          end: identical
+          steps: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/asmpro123-edit.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          code: identical
+          memory: identical
+          mode: identical
+          ran: identical
+          symbols: identical
+          typed: identical
+          workspace: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/asmpro123-files.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          again: identical
+          load: identical
+          save: identical
+          saved: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/asmpro123-menus.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          assembler: identical
+          colours: identical
+          environment: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/asmpro123-mistake.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          corrected: identical
+          line: identical
+          message: identical
+          no_more: identical
+          right: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/asmpro123-rings.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          assembled: identical
+          closed: identical
+          load: identical
+          ran: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/asmpro123-selfbuild.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          assembled: identical
+          written: identical
+        coverage: workflow
+        rating: platinum
+      tests/scenarios/workflows/asmpro123-shell.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          assembled: identical
+          ran: identical
+        coverage: workflow
+        rating: platinum
+    divergences:
+    - signature: 'workflow-asmpro123-debug: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-asmpro123-edit: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-asmpro123-files: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-asmpro123-menus: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-asmpro123-mistake: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-asmpro123-rings: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-asmpro123-selfbuild: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-asmpro123-shell: Text() strings missing in lxa'
       phase: 286
       owned: true
   AztecC:

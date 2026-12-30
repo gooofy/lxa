@@ -1,0 +1,45 @@
+{
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "hide": [
+  {
+   "size": [
+    30,
+    11
+   ],
+   "why": "the size of the stack: lxa gives more",
+   "xy": [
+    428,
+    66
+   ]
+  },
+  {
+   "size": [
+    60,
+    36
+   ],
+   "why": "free memory",
+   "xy": [
+    396,
+    86
+   ]
+  }
+ ],
+ "profile": "aga",
+ "refsys_checksum": "141dd684bb1bc130-43ade596b290",
+ "scenario": "workflow-asmpro123-edit",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 2,
+  "height": 256,
+  "width": 640
+ },
+ "snapshot": "workspace",
+ "window": null
+}

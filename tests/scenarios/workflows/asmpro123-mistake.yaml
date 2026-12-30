@@ -1,0 +1,69 @@
+# Asm-Pro 1.23: a line with a mistake.  The assembler's message, the way to the
+# line, the correction.
+name: workflow-asmpro123-mistake
+app:
+  manifest: ASMPro1.23
+  writable: true
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "Please select preferred screenmode", timeout: 30000}
+  - frames: 100
+  - click: {xy: [120, 56]}                  # PAL:640 x 256
+  - frames: 50
+  - click: {gadget_id: 7}                   # Ok
+  - frames: 300
+  - key: {rawkey: 0x44}                     # Return: the proposed workspace
+  - frames: 100
+  - key: {rawkey: 0x45}                     # Esc: the editor
+  - frames: 100
+  - type: "; A mistake in the third line\nstart:\tmoveq\t#10,d0\n\tmovq\t#0,d1\nadd.l\td0,d1\nrts\n"
+  - frames: 100
+  - key: {rawkey: 0x45}                     # Esc: the command line
+  - frames: 100
+  - type: "a\n"
+  - frames: 200
+  - snapshot: 
+      name: message
+      hide:
+        - {xy: [366, 200], size: [92, 8], why: "free memory"}
+        - {xy: [553, 200], size: [72, 8], why: "the clock"}
+  - key: {rawkey: 0x45}                     # Esc: the editor, at the line
+  - frames: 100
+  - snapshot: 
+      name: line
+      hide:
+        - {xy: [366, 245], size: [92, 8], why: "free memory"}
+        - {xy: [553, 245], size: [72, 8], why: "the clock"}
+  - key: {rawkey: 0x12, qualifier: 0x80}                    # right Amiga E: the next mistake
+  - frames: 100
+  - snapshot: 
+      name: no_more
+      hide:
+        - {xy: [366, 245], size: [92, 8], why: "free memory"}
+        - {xy: [553, 245], size: [72, 8], why: "the clock"}
+  - key: {rawkey: 0x4e}                    # to the right: mov-q
+  - frames: 10
+  - key: {rawkey: 0x4e}
+  - frames: 10
+  - key: {rawkey: 0x4e}
+  - frames: 10
+  - key: {rawkey: 0x4e}
+  - frames: 10
+  - type: "e"
+  - frames: 50
+  - snapshot: 
+      name: corrected
+      hide:
+        - {xy: [366, 245], size: [92, 8], why: "free memory"}
+        - {xy: [553, 245], size: [72, 8], why: "the clock"}
+  - key: {rawkey: 0x45}                     # Esc: the command line
+  - frames: 100
+  - type: "a\n"
+  - frames: 200
+  - snapshot: 
+      name: right
+      hide:
+        - {xy: [366, 192], size: [92, 8], why: "free memory"}
+        - {xy: [553, 192], size: [72, 8], why: "the clock"}
+        - {xy: [104, 227], size: [64, 8], why: "the time the assembler took"}

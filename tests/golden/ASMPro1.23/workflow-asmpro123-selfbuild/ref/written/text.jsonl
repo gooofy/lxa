@@ -1,0 +1,419 @@
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Please select preferred ","x":30,"y":7}
+{"text":"O","x":11,"y":94}
+{"text":"verscan:","x":19,"y":94}
+{"text":"Width:","x":35,"y":110}
+{"text":"Height:","x":27,"y":125}
+{"text":"Co","x":11,"y":140}
+{"text":"lors:","x":27,"y":140}
+{"text":"Cancel","x":211,"y":154}
+{"text":" ","x":29,"y":154}
+{"text":"Ok","x":37,"y":154}
+{"text":"Max:","x":185,"y":140}
+{"text":"256","x":97,"y":125}
+{"text":"Default","x":192,"y":125}
+{"text":"Default","x":192,"y":110}
+{"text":"640","x":97,"y":110}
+{"text":"Text Size","x":153,"y":94}
+{"text":"PAL:640 x 256","x":13,"y":79}
+{"text":"4","x":107,"y":140}
+{"text":"1","x":257,"y":140}
+{"text":"4","x":107,"y":140}
+{"text":"16","x":249,"y":140}
+{"text":"640","x":97,"y":110}
+{"text":"256","x":97,"y":125}
+{"text":"PAL:1280 x 256","x":13,"y":79}
+{"text":"4","x":107,"y":140}
+{"text":"16","x":249,"y":140}
+{"text":"1280","x":97,"y":110}
+{"text":"256","x":97,"y":125}
+{"text":"PAL:1280 x 256","x":13,"y":22}
+{"text":"PAL:1280 x 512-Interlaced","x":13,"y":31}
+{"text":"PAL:640 x 256","x":13,"y":40}
+{"text":"PAL:640 x 512-Interlaced","x":13,"y":49}
+{"text":"PAL:640 x 256","x":13,"y":40}
+{"text":"PAL:640 x 256","x":13,"y":40}
+{"text":"PAL:640 x 256","x":13,"y":79}
+{"text":"4","x":107,"y":140}
+{"text":"16","x":249,"y":140}
+{"text":"640","x":97,"y":110}
+{"text":"256","x":97,"y":125}
+{"text":" ","x":29,"y":154}
+{"text":"Ok","x":37,"y":154}
+{"text":" ","x":29,"y":154}
+{"text":"Ok","x":37,"y":154}
+{"text":"Ram Disk","x":5,"y":34}
+{"text":"LXAREF","x":13,"y":69}
+{"text":"APPS","x":21,"y":104}
+{"text":"System","x":13,"y":139}
+{"text":"Copyright © 1985-1993 Commodore-Amiga, Inc. All Rights Reser","x":5,"y":7}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »","x":5,"y":7}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »","x":5,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »","x":4,"y":7}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »","x":4,"y":7}
+{"text":"OK","x":148,"y":146}
+{"text":"O","x":148,"y":146}
+{"text":"Changed standard directory to","x":40,"y":108}
+{"text":"$00060000","x":210,"y":90}
+{"text":"Address","x":140,"y":91}
+{"text":"Chip","x":196,"y":69}
+{"text":"Fast","x":196,"y":47}
+{"text":"Stack (KB)","x":180,"y":25}
+{"text":"Workspace (KB)","x":20,"y":20}
+{"text":"Absolute","x":44,"y":88}
+{"text":"A","x":44,"y":88}
+{"text":"Publicmem","x":44,"y":77}
+{"text":"P","x":44,"y":77}
+{"text":"Fastmem","x":44,"y":66}
+{"text":"F","x":44,"y":66}
+{"text":"Chipmem","x":44,"y":55}
+{"text":"C","x":44,"y":55}
+{"text":"8192      ","x":139,"y":36}
+{"text":"16","x":272,"y":25}
+{"text":"16383","x":240,"y":47}
+{"text":"1906","x":240,"y":69}
+{"text":"AsmPro:sources/","x":16,"y":124}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »","x":4,"y":7}
+{"text":">","x":0,"y":161}
+{"text":"v","x":8,"y":161}
+{"text":" ","x":16,"y":161}
+{"text":"A","x":24,"y":161}
+{"text":"s","x":32,"y":161}
+{"text":"m","x":40,"y":161}
+{"text":"P","x":48,"y":161}
+{"text":"r","x":56,"y":161}
+{"text":"o","x":64,"y":161}
+{"text":":","x":72,"y":161}
+{"text":"S","x":80,"y":161}
+{"text":"o","x":88,"y":161}
+{"text":"u","x":96,"y":161}
+{"text":"r","x":104,"y":161}
+{"text":"c","x":112,"y":161}
+{"text":"e","x":120,"y":161}
+{"text":">","x":0,"y":169}
+{"text":"r","x":8,"y":169}
+{"text":" ","x":16,"y":169}
+{"text":"A","x":24,"y":169}
+{"text":"S","x":32,"y":169}
+{"text":"M","x":40,"y":169}
+{"text":"P","x":48,"y":169}
+{"text":"r","x":56,"y":169}
+{"text":"o","x":64,"y":169}
+{"text":".","x":72,"y":169}
+{"text":"s","x":80,"y":169}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »ASMPro.s","x":5,"y":7}
+{"text":"File length =     959111 (=$000EA287 )","x":0,"y":177}
+{"text":">","x":0,"y":185}
+{"text":"a","x":8,"y":185}
+{"text":"Pass 1..      ","x":0,"y":193}
+{"text":"Include : \"INCLUDE:exec/execbase.i                   \" =    ","x":0,"y":201}
+{"text":"Include : \"INCLUDE:exec/types.i                      \" =    ","x":0,"y":209}
+{"text":"Include : \"INCLUDE:exec/lists.i                      \" =    ","x":0,"y":217}
+{"text":"Include : \"INCLUDE:exec/nodes.i                      \" =    ","x":0,"y":225}
+{"text":"Include : \"INCLUDE:exec/interrupts.i                 \" =    ","x":0,"y":233}
+{"text":"Include : \"INCLUDE:exec/libraries.i                  \" =    ","x":0,"y":241}
+{"text":"Include : \"INCLUDE:exec/tasks.i                      \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:exec/ports.i                      \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:exec/memory.i                     \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:workbench/startup.i               \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:libraries/dos.i                   \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:dos/dos.i                         \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:intuition/screens.i               \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:graphics/gfx.i                    \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:graphics/clip.i                   \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:exec/semaphores.i                 \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:graphics/view.i                   \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:graphics/copper.i                 \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:graphics/gfxnodes.i               \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:graphics/displayinfo.i            \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:utility/tagitem.i                 \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:graphics/modeid.i                 \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:graphics/rastport.i               \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:graphics/layers.i                 \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:intuition/iobsolete.i             \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:intuition/intuition.i             \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:graphics/text.i                   \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:devices/timer.i                   \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:exec/io.i                         \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:devices/inputevent.i              \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:utility/hooks.i                   \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:intuition/preferences.i           \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:intuition/intuitionbase.i         \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:intuition/gadgetclass.i           \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:intuition/imageclass.i            \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:libraries/gadtools.i              \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:libraries/asl.i                   \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:libraries/reqtools.i              \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:libraries/dosextens.i             \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:dos/dosextens.i                   \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:devices/keymap.i                  \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:lvo/reqtools_lib.i                \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:lvo/exec_lib.i                    \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:lvo/dos_lib.i                     \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:lvo/intuition_lib.i               \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:lvo/graphics_lib.i                \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:lvo/gadtools_lib.i                \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:lvo/asl_lib.i                     \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:lvo/mathffp_lib.i                 \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:lvo/mathtrans_lib.i               \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:lvo/keymap_lib.i                  \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:lvo/console_lib.i                 \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:lvo/diskfont_lib.i                \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:lvo/amigaguide_lib.i              \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:lvo/timer_lib.i                   \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:devices/clipboard.i               \" =    ","x":0,"y":249}
+{"text":" 001% Complete","x":0,"y":249}
+{"text":" 002% Complete","x":0,"y":249}
+{"text":" 003% Complete","x":0,"y":249}
+{"text":" 004% Complete","x":0,"y":249}
+{"text":" 005% Complete","x":0,"y":249}
+{"text":" 006% Complete","x":0,"y":249}
+{"text":" 007% Complete","x":0,"y":249}
+{"text":" 008% Complete","x":0,"y":249}
+{"text":" 009% Complete","x":0,"y":249}
+{"text":" 010% Complete","x":0,"y":249}
+{"text":" 011% Complete","x":0,"y":249}
+{"text":" 012% Complete","x":0,"y":249}
+{"text":" 013% Complete","x":0,"y":249}
+{"text":" 014% Complete","x":0,"y":249}
+{"text":" 015% Complete","x":0,"y":249}
+{"text":" 016% Complete","x":0,"y":249}
+{"text":" 017% Complete","x":0,"y":249}
+{"text":" 018% Complete","x":0,"y":249}
+{"text":" 019% Complete","x":0,"y":249}
+{"text":" 020% Complete","x":0,"y":249}
+{"text":" 021% Complete","x":0,"y":249}
+{"text":" 022% Complete","x":0,"y":249}
+{"text":" 023% Complete","x":0,"y":249}
+{"text":" 024% Complete","x":0,"y":249}
+{"text":" 025% Complete","x":0,"y":249}
+{"text":" 026% Complete","x":0,"y":249}
+{"text":" 027% Complete","x":0,"y":249}
+{"text":" 028% Complete","x":0,"y":249}
+{"text":" 029% Complete","x":0,"y":249}
+{"text":" 030% Complete","x":0,"y":249}
+{"text":" 031% Complete","x":0,"y":249}
+{"text":" 032% Complete","x":0,"y":249}
+{"text":" 033% Complete","x":0,"y":249}
+{"text":" 034% Complete","x":0,"y":249}
+{"text":" 035% Complete","x":0,"y":249}
+{"text":" 036% Complete","x":0,"y":249}
+{"text":" 037% Complete","x":0,"y":249}
+{"text":" 038% Complete","x":0,"y":249}
+{"text":" 039% Complete","x":0,"y":249}
+{"text":" 040% Complete","x":0,"y":249}
+{"text":" 041% Complete","x":0,"y":249}
+{"text":" 042% Complete","x":0,"y":249}
+{"text":" 043% Complete","x":0,"y":249}
+{"text":" 044% Complete","x":0,"y":249}
+{"text":" 045% Complete","x":0,"y":249}
+{"text":" 046% Complete","x":0,"y":249}
+{"text":" 047% Complete","x":0,"y":249}
+{"text":" 048% Complete","x":0,"y":249}
+{"text":" 049% Complete","x":0,"y":249}
+{"text":" 050% Complete","x":0,"y":249}
+{"text":" 051% Complete","x":0,"y":249}
+{"text":" 052% Complete","x":0,"y":249}
+{"text":" 053% Complete","x":0,"y":249}
+{"text":" 054% Complete","x":0,"y":249}
+{"text":" 055% Complete","x":0,"y":249}
+{"text":" 056% Complete","x":0,"y":249}
+{"text":" 057% Complete","x":0,"y":249}
+{"text":" 058% Complete","x":0,"y":249}
+{"text":" 059% Complete","x":0,"y":249}
+{"text":" 060% Complete","x":0,"y":249}
+{"text":" 061% Complete","x":0,"y":249}
+{"text":" 062% Complete","x":0,"y":249}
+{"text":" 063% Complete","x":0,"y":249}
+{"text":" 064% Complete","x":0,"y":249}
+{"text":" 065% Complete","x":0,"y":249}
+{"text":" 066% Complete","x":0,"y":249}
+{"text":" 067% Complete","x":0,"y":249}
+{"text":" 068% Complete","x":0,"y":249}
+{"text":" 069% Complete","x":0,"y":249}
+{"text":" 070% Complete","x":0,"y":249}
+{"text":" 071% Complete","x":0,"y":249}
+{"text":" 072% Complete","x":0,"y":249}
+{"text":" 073% Complete","x":0,"y":249}
+{"text":" 074% Complete","x":0,"y":249}
+{"text":" 075% Complete","x":0,"y":249}
+{"text":" 076% Complete","x":0,"y":249}
+{"text":" 077% Complete","x":0,"y":249}
+{"text":" 078% Complete","x":0,"y":249}
+{"text":" 079% Complete","x":0,"y":249}
+{"text":" 080% Complete","x":0,"y":249}
+{"text":" 081% Complete","x":0,"y":249}
+{"text":" 082% Complete","x":0,"y":249}
+{"text":" 083% Complete","x":0,"y":249}
+{"text":" 084% Complete","x":0,"y":249}
+{"text":" 085% Complete","x":0,"y":249}
+{"text":" 086% Complete","x":0,"y":249}
+{"text":" 087% Complete","x":0,"y":249}
+{"text":" 088% Complete","x":0,"y":249}
+{"text":" 089% Complete","x":0,"y":249}
+{"text":" 090% Complete","x":0,"y":249}
+{"text":" 091% Complete","x":0,"y":249}
+{"text":" 092% Complete","x":0,"y":249}
+{"text":" 093% Complete","x":0,"y":249}
+{"text":" 094% Complete","x":0,"y":249}
+{"text":" 095% Complete","x":0,"y":249}
+{"text":"Include : \"include:Disasm.data2.s                    \" =    ","x":0,"y":249}
+{"text":" 096% Complete","x":0,"y":249}
+{"text":" 097% Complete","x":0,"y":249}
+{"text":" 098% Complete","x":0,"y":249}
+{"text":" 099% Complete","x":0,"y":249}
+{"text":"Pass 2..      ","x":0,"y":249}
+{"text":" 000% Complete","x":0,"y":249}
+{"text":"              ","x":0,"y":249}
+{"text":"Asm-Pro OpenSource Edition (c)1996/2005 brought to you by So","x":0,"y":249}
+{"text":" 001% Complete","x":0,"y":249}
+{"text":" 002% Complete","x":0,"y":249}
+{"text":" 003% Complete","x":0,"y":249}
+{"text":" 004% Complete","x":0,"y":249}
+{"text":" 005% Complete","x":0,"y":249}
+{"text":" 006% Complete","x":0,"y":249}
+{"text":" 007% Complete","x":0,"y":249}
+{"text":" 008% Complete","x":0,"y":249}
+{"text":" 009% Complete","x":0,"y":249}
+{"text":" 010% Complete","x":0,"y":249}
+{"text":" 011% Complete","x":0,"y":249}
+{"text":" 012% Complete","x":0,"y":249}
+{"text":" 013% Complete","x":0,"y":249}
+{"text":" 014% Complete","x":0,"y":249}
+{"text":" 015% Complete","x":0,"y":249}
+{"text":" 016% Complete","x":0,"y":249}
+{"text":" 017% Complete","x":0,"y":249}
+{"text":" 018% Complete","x":0,"y":249}
+{"text":" 019% Complete","x":0,"y":249}
+{"text":" 020% Complete","x":0,"y":249}
+{"text":" 021% Complete","x":0,"y":249}
+{"text":" 022% Complete","x":0,"y":249}
+{"text":" 023% Complete","x":0,"y":249}
+{"text":" 024% Complete","x":0,"y":249}
+{"text":" 025% Complete","x":0,"y":249}
+{"text":" 026% Complete","x":0,"y":249}
+{"text":" 027% Complete","x":0,"y":249}
+{"text":" 028% Complete","x":0,"y":249}
+{"text":" 029% Complete","x":0,"y":249}
+{"text":" 030% Complete","x":0,"y":249}
+{"text":" 031% Complete","x":0,"y":249}
+{"text":" 032% Complete","x":0,"y":249}
+{"text":" 033% Complete","x":0,"y":249}
+{"text":" 034% Complete","x":0,"y":249}
+{"text":" 035% Complete","x":0,"y":249}
+{"text":" 036% Complete","x":0,"y":249}
+{"text":" 037% Complete","x":0,"y":249}
+{"text":" 038% Complete","x":0,"y":249}
+{"text":" 039% Complete","x":0,"y":249}
+{"text":" 040% Complete","x":0,"y":249}
+{"text":" 041% Complete","x":0,"y":249}
+{"text":" 042% Complete","x":0,"y":249}
+{"text":" 043% Complete","x":0,"y":249}
+{"text":" 044% Complete","x":0,"y":249}
+{"text":" 045% Complete","x":0,"y":249}
+{"text":" 046% Complete","x":0,"y":249}
+{"text":" 047% Complete","x":0,"y":249}
+{"text":" 048% Complete","x":0,"y":249}
+{"text":" 049% Complete","x":0,"y":249}
+{"text":" 050% Complete","x":0,"y":249}
+{"text":" 051% Complete","x":0,"y":249}
+{"text":" 052% Complete","x":0,"y":249}
+{"text":" 053% Complete","x":0,"y":249}
+{"text":" 054% Complete","x":0,"y":249}
+{"text":" 055% Complete","x":0,"y":249}
+{"text":" 056% Complete","x":0,"y":249}
+{"text":" 057% Complete","x":0,"y":249}
+{"text":" 058% Complete","x":0,"y":249}
+{"text":" 059% Complete","x":0,"y":249}
+{"text":" 060% Complete","x":0,"y":249}
+{"text":" 061% Complete","x":0,"y":249}
+{"text":" 062% Complete","x":0,"y":249}
+{"text":" 063% Complete","x":0,"y":249}
+{"text":" 064% Complete","x":0,"y":249}
+{"text":" 065% Complete","x":0,"y":249}
+{"text":" 066% Complete","x":0,"y":249}
+{"text":" 067% Complete","x":0,"y":249}
+{"text":" 068% Complete","x":0,"y":249}
+{"text":" 069% Complete","x":0,"y":249}
+{"text":" 070% Complete","x":0,"y":249}
+{"text":" 071% Complete","x":0,"y":249}
+{"text":" 072% Complete","x":0,"y":249}
+{"text":" 073% Complete","x":0,"y":249}
+{"text":" 074% Complete","x":0,"y":249}
+{"text":" 075% Complete","x":0,"y":249}
+{"text":" 076% Complete","x":0,"y":249}
+{"text":" 077% Complete","x":0,"y":249}
+{"text":" 078% Complete","x":0,"y":249}
+{"text":" 079% Complete","x":0,"y":249}
+{"text":" 080% Complete","x":0,"y":249}
+{"text":" 081% Complete","x":0,"y":249}
+{"text":" 082% Complete","x":0,"y":249}
+{"text":" 083% Complete","x":0,"y":249}
+{"text":" 084% Complete","x":0,"y":249}
+{"text":" 085% Complete","x":0,"y":249}
+{"text":" 086% Complete","x":0,"y":249}
+{"text":" 087% Complete","x":0,"y":249}
+{"text":" 088% Complete","x":0,"y":249}
+{"text":" 089% Complete","x":0,"y":249}
+{"text":" 090% Complete","x":0,"y":249}
+{"text":" 091% Complete","x":0,"y":249}
+{"text":" 092% Complete","x":0,"y":249}
+{"text":" 093% Complete","x":0,"y":249}
+{"text":" 094% Complete","x":0,"y":249}
+{"text":" 095% Complete","x":0,"y":249}
+{"text":" 096% Complete","x":0,"y":249}
+{"text":" 097% Complete","x":0,"y":249}
+{"text":" 098% Complete","x":0,"y":249}
+{"text":" 099% Complete","x":0,"y":249}
+{"text":"Elapsed time: 88.618","x":0,"y":249}
+{"text":"No errors     ","x":0,"y":249}
+{"text":">","x":0,"y":249}
+{"text":"w","x":8,"y":249}
+{"text":"o","x":16,"y":249}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »","x":4,"y":7}
+{"text":"Write object","x":30,"y":7}
+{"text":"Pa","x":11,"y":189}
+{"text":"ttern:","x":27,"y":189}
+{"text":"Cancel","x":261,"y":235}
+{"text":"Parent","x":181,"y":235}
+{"text":"Volumes","x":97,"y":235}
+{"text":" ","x":33,"y":235}
+{"text":"Ok","x":41,"y":235}
+{"text":".","x":277,"y":219}
+{"text":"info","x":285,"y":219}
+{"text":"Get","x":285,"y":204}
+{"text":"ASMPro","x":15,"y":219}
+{"text":"ASMPro","x":15,"y":219}
+{"text":"ASMPro.s","x":13,"y":22}
+{"text":" 959,111","x":235,"y":22}
+{"text":"AsmPro_History.txt","x":13,"y":31}
+{"text":" 40,412","x":243,"y":31}
+{"text":"AsmPro_OpenSource.readme","x":13,"y":40}
+{"text":" 1,265","x":251,"y":40}
+{"text":"Disasm.data2.s","x":13,"y":49}
+{"text":" 93,907","x":243,"y":49}
+{"text":"include","x":13,"y":58}
+{"text":"Drawer","x":251,"y":58}
+{"text":"pics","x":13,"y":67}
+{"text":"Drawer","x":251,"y":67}
+{"text":"test","x":13,"y":76}
+{"text":"Drawer","x":251,"y":76}
+{"text":"v1.18","x":13,"y":85}
+{"text":"Drawer","x":251,"y":85}
+{"text":"N","x":15,"y":219}
+{"text":"Ne","x":15,"y":219}
+{"text":"New","x":15,"y":219}
+{"text":"NewS","x":15,"y":219}
+{"text":"NewSE","x":15,"y":219}
+{"text":"NewSE","x":15,"y":219}
+{"text":"NewSE","x":15,"y":219}
+{"text":" ","x":33,"y":235}
+{"text":"Ok","x":41,"y":235}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »ASMPro.s","x":5,"y":7}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »","x":4,"y":7}
+{"text":"Sorting relo-area..","x":0,"y":249}
+{"text":"Writing hunk length..","x":0,"y":249}
+{"text":"Writing hunk data..","x":0,"y":249}
+{"text":"File length =     211356 (=$0003399C )","x":0,"y":249}
+{"text":">","x":0,"y":249}

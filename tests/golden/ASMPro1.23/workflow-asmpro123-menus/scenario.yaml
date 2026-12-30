@@ -1,0 +1,30 @@
+# Asm-Pro 1.23: its three windows of preferences and what it says about itself,
+# by the menus.
+name: workflow-asmpro123-menus
+app:
+  manifest: ASMPro1.23
+  writable: true
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "Please select preferred screenmode", timeout: 30000}
+  - frames: 100
+  - click: {xy: [120, 56]}                  # PAL:640 x 256
+  - frames: 50
+  - click: {gadget_id: 7}                   # Ok
+  - frames: 300
+  - key: {rawkey: 0x44}                     # Return: the proposed workspace
+  - frames: 100
+  - menu: "Assembler/Preferences/Environment"
+  - frames: 200
+  - snapshot: environment
+  - click: {xy: [564, 234]}                 # Cancel
+  - frames: 100
+  - menu: "Assembler/Preferences/Assembler"
+  - frames: 200
+  - snapshot: assembler
+  - click: {xy: [555, 168]}                 # Cancel
+  - frames: 100
+  - menu: "Assembler/Preferences/Syntax Colors"
+  - frames: 200
+  - snapshot: colours

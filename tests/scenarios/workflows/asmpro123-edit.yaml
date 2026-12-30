@@ -1,0 +1,72 @@
+# Asm-Pro 1.23: a screen mode and a workspace are chosen, a program is typed,
+# assembled and run; its symbols, its data and its code are looked at.
+name: workflow-asmpro123-edit
+app:
+  manifest: ASMPro1.23
+  writable: true
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "Please select preferred screenmode", timeout: 30000}
+  - frames: 100
+  - click: {xy: [120, 56]}                  # PAL:640 x 256
+  - frames: 50
+  - snapshot: {name: mode, window: "Please select preferred screenmode"}
+  - click: {gadget_id: 7}                   # Ok
+  - frames: 300
+  - snapshot: 
+      name: workspace
+      hide:
+        - {xy: [428, 66], size: [30, 11], why: "the size of the stack: lxa gives more"}
+        - {xy: [396, 86], size: [60, 36], why: "free memory"}
+  - key: {rawkey: 0x44}                     # Return: the proposed workspace
+  - frames: 100
+  - key: {rawkey: 0x45}                     # Esc: the editor
+  - frames: 100
+  - type: "; The sum of the numbers from 1 to 10\nstart:\tmoveq\t#10,d0\n\tmoveq\t#0,d1\n\bloop:\tadd.l\td0,d1\n\tsubq.l\t#1,d0\nbne.s\tloop\nmove.l\td1,result\nrts\n\bresult:\tdc.l\t0\n"
+  - frames: 100
+  - snapshot: 
+      name: typed
+      hide:
+        - {xy: [366, 245], size: [92, 8], why: "free memory"}
+        - {xy: [553, 245], size: [72, 8], why: "the clock"}
+  - key: {rawkey: 0x45}                     # Esc: the command line
+  - frames: 100
+  - type: "a\n"
+  - frames: 200
+  - type: "=s\n"                           # the symbols
+  - frames: 200
+  - snapshot: 
+      name: symbols
+      hide:
+        - {xy: [366, 136], size: [92, 8], why: "free memory"}
+        - {xy: [553, 136], size: [72, 8], why: "the clock"}
+        - {xy: [104, 171], size: [64, 8], why: "the time the assembler took"}
+  - type: "j\n"                            # run it
+  - frames: 300
+  - snapshot: 
+      name: ran
+      hide:
+        - {xy: [366, 48], size: [92, 8], why: "free memory"}
+        - {xy: [553, 48], size: [72, 8], why: "the clock"}
+        - {xy: [104, 83], size: [64, 8], why: "the time the assembler took"}
+        - {xy: [552, 179], size: [72, 8], why: "the stack's address"}
+        - {xy: [32, 187], size: [72, 8], why: "the stack's address"}
+        - {xy: [136, 187], size: [72, 8], why: "the stack's address"}
+        - {xy: [552, 187], size: [72, 8], why: "the VBR"}
+  - type: "h.l result\n"                   # the sum in memory
+  - frames: 100
+  - snapshot: 
+      name: memory
+      hide:
+        - {xy: [553, 245], size: [72, 8], why: "the clock"}
+  - key: {rawkey: 0x45}
+  - frames: 100
+  - type: "d start\n"                      # the program disassembled
+  - frames: 100
+  - snapshot: 
+      name: code
+      hide:
+        - {xy: [553, 245], size: [72, 8], why: "the clock"}
+  - key: {rawkey: 0x45}
+  - frames: 100

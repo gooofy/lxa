@@ -1,0 +1,72 @@
+{
+ "app_files": [
+  {
+   "hash_only": false,
+   "ignore": [],
+   "path": "sources/sum.s",
+   "sha256": "c4f0d7c53b09e80ba0eb77f0d0190432c774c02d296a7bc536ee02aa2a9611b8",
+   "size": 238
+  },
+  {
+   "hash_only": true,
+   "ignore": [],
+   "path": "sources/sum",
+   "sha256": "d81ad1332460cb9cd4d63b3c8955a013893bdcea8f1da7e7474e9699af2f624b",
+   "size": 80
+  }
+ ],
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "hide": [
+  {
+   "size": [
+    92,
+    8
+   ],
+   "why": "free memory",
+   "xy": [
+    366,
+    136
+   ]
+  },
+  {
+   "size": [
+    72,
+    8
+   ],
+   "why": "the clock",
+   "xy": [
+    553,
+    136
+   ]
+  },
+  {
+   "size": [
+    64,
+    8
+   ],
+   "why": "the time the assembler took",
+   "xy": [
+    104,
+    187
+   ]
+  }
+ ],
+ "profile": "aga",
+ "refsys_checksum": "141dd684bb1bc130-43ade596b290",
+ "scenario": "workflow-asmpro123-files",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 2,
+  "height": 256,
+  "width": 640
+ },
+ "snapshot": "saved",
+ "window": null
+}

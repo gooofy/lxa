@@ -37,7 +37,7 @@ A rating is the result of running the same steps on lxa and on AmigaOS 3.1 in an
 | [AmigaWriter (demo version)](#AmigaWriterDemo2.20) | Word processor with frames, footnotes and TrueType fonts (demo version) | Platinum | workflow |
 | [AQB](#AQB-0.8.2) | BASIC compiler with integrated editor | Platinum | workflow |
 | [ASM-One](#Asm-One) | 68000 assembler IDE for AmigaOS | Platinum | start and more |
-| [Asm-Pro](#ASMPro) | 68000 assembler with its own editor | Platinum | start and more |
+| [Asm-Pro](#ASMPro1.23) | 68000 to 68060 assembler with its own editor and debugger | Platinum | workflow |
 | [DICE-nx](#DICE-nx3.20) | C compiler with assembler, linker, make and the editor dme | Platinum | workflow |
 | [Directory Opus 5](#DirectoryOpus5) | File manager with its own desktop | Platinum | workflow |
 | [M2Amiga](#M2Amiga4.4) | Modula-2 compiler with its own editor | Platinum | workflow |
@@ -116,22 +116,22 @@ BASIC compiler with integrated editor.
 - **Install**: Unpack the archive in a new directory `lxa-apps/Asm-One/bin/ASM-One`: it has none of its own. reqtools.library goes into `Libs` there.
 - **Start**: `python3 -m rdd play Asm-One`, with the program at `lxa-apps/Asm-One/bin/ASM-One/ASM-One_V1.48`
 
-<a id="ASMPro"></a>
+<a id="ASMPro1.23"></a>
 ## Asm-Pro
 
-68000 assembler with its own editor.
+68000 to 68060 assembler with its own editor and debugger.
 
-![Asm-Pro with a short program in the editor](apps/ASMPro.png)
+![Asm-Pro with an example in the editor, the registers in the debugger, and the window that the example opens](apps/ASMPro1.23.png)
 
 - **Rating**: Platinum
-- **What was tested**: Starts, and more than what it shows first was compared with AmigaOS 3.1. Its choice of a screen mode was used with the mouse, up to the window for the workspace; the editor was not compared with AmigaOS 3.1.
-- **Known faults**: None seen in the test.
-- **Version**: 1.17
+- **What was tested**: Workflow. A program was typed, assembled and run, its symbols, memory and code were looked at, a mistake was found by its line and corrected, single steps were made in the debugger with its registers, and source and program were saved and loaded again. The menus, the file requester and three windows of preferences were used. Asm-Pro assembled its own source: 211356 bytes, the same as on AmigaOS 3.1, as are the other saved programs and every compared picture.
+- **Known faults**: Commands started with `Y` run, while on AmigaOS 3.1 most of them end with "not enough memory available". The free memory shown, the times and the size of the proposed stack are lxa's own. Not tried: a printer, plugins, saved preferences, the FPU and MMU views, other processors than the 68020 and programs that take over the hardware.
+- **Version**: 1.23
 - **Licence**: source released by its author, 2000 (AsmPro_OpenSource.readme)
-- **Get it**: <https://aminet.net/package/dev/asm/AsmPro1.18src>
-- **Needs**: reqtools.library: from <https://aminet.net/package/util/libs/ReqToolsUsr>, in that archive's `ReqTools/libs`
-- **Install**: The archive has the program, version 1.18, and its source. Its directory `AsmPro` becomes `lxa-apps/ASMPro`; reqtools.library goes into a new directory `Libs` there.
-- **Start**: `python3 -m rdd play ASMPro`, with the program at `lxa-apps/ASMPro/AsmPro`
+- **Get it**: <https://aminet.net/package/dev/asm/ASMPro1.23>
+- **Needs**: The older package 1.18, <https://aminet.net/package/dev/asm/AsmPro1.18src>, and reqtools.library, <https://aminet.net/package/util/libs/ReqToolsUsr>. Its source, <https://aminet.net/package/dev/asm/ASMPro1.23src>, has the include files
+- **Install**: Version 1.23 is an update, so the order matters. First unpack `AsmPro1.18src.zip` and rename its directory `AsmPro` to `lxa-apps/ASMPro1.23`. Then unpack `ASMPro1.23.lha` over it, replacing files. Put `reqtools.library` from the directory `ReqTools/libs` of `ReqToolsUsr.lha` into a new directory `Libs` there, and unpack `ASMPro1.23src.lha` into a new directory `Source` there. To begin: choose a screen mode and accept the workspace, then type `r rings.s` to load the example, `a` to assemble and `j` to run it. Esc changes between the command line and the editor.
+- **Start**: `python3 -m rdd play ASMPro1.23`, with the program at `lxa-apps/ASMPro1.23/ASMPro`
 
 <a id="DICE-nx3.20"></a>
 ## DICE-nx

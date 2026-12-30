@@ -1,0 +1,1809 @@
+{
+ "backend": "ref",
+ "schema": "lxa-tree/1",
+ "screens": [
+  {
+   "bar_hborder": 5,
+   "bar_height": 10,
+   "bar_vborder": 1,
+   "default_title": "Asm-Pro OS V1.23 by Genetic. Source 0 \u00bb",
+   "depth": 2,
+   "display_id": 167936,
+   "flags": 16927,
+   "font": {
+    "baseline": 6,
+    "name": "topaz.font",
+    "xsize": 8,
+    "ysize": 8
+   },
+   "height": 256,
+   "left": 0,
+   "menu_hborder": 4,
+   "menu_vborder": 2,
+   "title": "Asm-Pro OS V1.23 by Genetic. Source 0 \u00bb",
+   "top": 0,
+   "wbor": [
+    4,
+    2,
+    4,
+    2
+   ],
+   "width": 640,
+   "windows": [
+    {
+     "app": true,
+     "block_pen": 1,
+     "border": [
+      0,
+      9,
+      0,
+      0
+     ],
+     "detail_pen": 0,
+     "flags": 136329472,
+     "font": {
+      "baseline": 6,
+      "name": "topaz.font",
+      "xsize": 8,
+      "ysize": 8
+     },
+     "gadgets": [],
+     "height": 256,
+     "idcmp": 1288,
+     "left": 0,
+     "max_height": 256,
+     "max_width": 640,
+     "menus": [
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Project info   =P",
+         "top": 0,
+         "width": 155
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Zap Source     ZS",
+         "top": 9,
+         "width": 155
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Old             O",
+         "top": 18,
+         "width": 155
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 117,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Environment RE",
+           "top": -1,
+           "width": 117
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 117,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Source      R",
+           "top": 8,
+           "width": 117
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 117,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Text        RN",
+           "top": 17,
+           "width": 117
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 117,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Binary      RB",
+           "top": 26,
+           "width": 117
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 117,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Object      RO",
+           "top": 35,
+           "width": 117
+          }
+         ],
+         "text": "Read",
+         "top": 27,
+         "width": 155
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 117,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Environment WE",
+           "top": -1,
+           "width": 117
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 117,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Source      W",
+           "top": 8,
+           "width": 117
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 117,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Text        WN",
+           "top": 17,
+           "width": 117
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 117,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Binary      WB",
+           "top": 26,
+           "width": 117
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 117,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Object      WO",
+           "top": 35,
+           "width": 117
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 117,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Link        WL",
+           "top": 44,
+           "width": 117
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 117,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Preferences WP",
+           "top": 53,
+           "width": 117
+          }
+         ],
+         "text": "Write",
+         "top": 36,
+         "width": 155
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Insert          I",
+         "top": 45,
+         "width": 155
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 117,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Update Source  U ",
+           "top": -1,
+           "width": 141
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 117,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Update Project UA",
+           "top": 8,
+           "width": 141
+          }
+         ],
+         "text": "Update           ",
+         "top": 54,
+         "width": 155
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Zap File       ZF",
+         "top": 63,
+         "width": 155
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Zap IncMem     ZI",
+         "top": 72,
+         "width": 155
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 81,
+         "width": 155
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Recent files",
+         "top": 87,
+         "width": 155
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 96,
+         "width": 155
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Add WorkMem    =M",
+         "top": 102,
+         "width": 155
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 111,
+         "width": 155
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "About           #",
+         "top": 117,
+         "width": 155
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 126,
+         "width": 155
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Quit           ! ",
+         "top": 132,
+         "width": 155
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Quick Restart  !R",
+         "top": 141,
+         "width": 155
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Quick Quit     !!",
+         "top": 150,
+         "width": 155
+        }
+       ],
+       "left": 2,
+       "title": "Project",
+       "top": 0,
+       "width": 64
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 65,
+           "flags": 86,
+           "height": 9,
+           "left": 134,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Assemble",
+           "top": -1,
+           "width": 162
+          },
+          {
+           "command": 79,
+           "flags": 86,
+           "height": 9,
+           "left": 134,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Optimize   ",
+           "top": 8,
+           "width": 162
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 134,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Check only ",
+           "top": 17,
+           "width": 162
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 134,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Object info   =",
+           "top": 26,
+           "width": 162
+          }
+         ],
+         "text": "Assemble",
+         "top": 0,
+         "width": 178
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 9,
+         "width": 178
+        },
+        {
+         "command": 69,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Editor",
+         "top": 15,
+         "width": 178
+        },
+        {
+         "command": 68,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Debugger",
+         "top": 24,
+         "width": 178
+        },
+        {
+         "command": 77,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Monitor",
+         "top": 33,
+         "width": 178
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 91,
+           "flags": 86,
+           "height": 9,
+           "left": 134,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Environment",
+           "top": -1,
+           "width": 146
+          },
+          {
+           "command": 93,
+           "flags": 86,
+           "height": 9,
+           "left": 134,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Assembler  ",
+           "top": 8,
+           "width": 146
+          },
+          {
+           "command": 90,
+           "flags": 86,
+           "height": 9,
+           "left": 134,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Syntax Colors",
+           "top": 17,
+           "width": 146
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 134,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Colors   =C",
+           "top": 26,
+           "width": 146
+          }
+         ],
+         "text": "Preferences   ",
+         "top": 42,
+         "width": 178
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 51,
+         "width": 178
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Asm-Pro Help HELP",
+         "top": 57,
+         "width": 178
+        }
+       ],
+       "left": 74,
+       "title": "Assembler",
+       "top": 0,
+       "width": 80
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Jump Top       T",
+           "top": -1,
+           "width": 141
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Jump Bottom    B",
+           "top": 8,
+           "width": 141
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Search         L",
+           "top": 17,
+           "width": 141
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Zap Line(s)    ZL",
+           "top": 26,
+           "width": 141
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Print Line(s)  P",
+           "top": 35,
+           "width": 141
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Extend Labels  EL",
+           "top": 44,
+           "width": 141
+          }
+         ],
+         "text": "Editor",
+         "top": 0,
+         "width": 179
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Edit            M",
+           "top": -1,
+           "width": 149
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Disassemble     D",
+           "top": 8,
+           "width": 149
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "HexDump         H",
+           "top": 17,
+           "width": 149
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "ASCII           N",
+           "top": 26,
+           "width": 149
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "BinDump         BM",
+           "top": 35,
+           "width": 149
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 44,
+           "width": 149
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "DisLine         @D",
+           "top": 50,
+           "width": 149
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Assemble        @A",
+           "top": 59,
+           "width": 149
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "HexLine         @H",
+           "top": 68,
+           "width": 149
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "ASCII Line      @N",
+           "top": 77,
+           "width": 149
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Bin Line        @B",
+           "top": 86,
+           "width": 149
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 95,
+           "width": 149
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Search Memory   S",
+           "top": 101,
+           "width": 149
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Fill Memory     F",
+           "top": 110,
+           "width": 149
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Copy Memory     C",
+           "top": 119,
+           "width": 149
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Compare Memory  Q",
+           "top": 128,
+           "width": 149
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Create Sinus    CS",
+           "top": 137,
+           "width": 149
+          }
+         ],
+         "text": "Memory",
+         "top": 9,
+         "width": 179
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "DisAssembly    ID",
+           "top": -1,
+           "width": 141
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "HEX Dump       IH",
+           "top": 8,
+           "width": 141
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "ASCII Dump     IN",
+           "top": 17,
+           "width": 141
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Binary Dump    IB",
+           "top": 26,
+           "width": 141
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Create Sinus   IS",
+           "top": 35,
+           "width": 141
+          }
+         ],
+         "text": "Insert",
+         "top": 18,
+         "width": 179
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Assemble        A",
+           "top": -1,
+           "width": 149
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Memory          @A",
+           "top": 8,
+           "width": 149
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Optimize        AO",
+           "top": 17,
+           "width": 149
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Debug           AD",
+           "top": 26,
+           "width": 149
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Symbols         =S",
+           "top": 35,
+           "width": 149
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Parameters Set  PS",
+           "top": 44,
+           "width": 149
+          }
+         ],
+         "text": "Assemble",
+         "top": 27,
+         "width": 179
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Jump       J",
+           "top": -1,
+           "width": 109
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Go         G",
+           "top": 8,
+           "width": 109
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Step       K",
+           "top": 17,
+           "width": 109
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Status     X",
+           "top": 26,
+           "width": 109
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Zap BPS    ZB",
+           "top": 35,
+           "width": 109
+          }
+         ],
+         "text": "Monitor",
+         "top": 36,
+         "width": 179
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Read Sector    RS",
+           "top": -1,
+           "width": 141
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Read Track     RT",
+           "top": 8,
+           "width": 141
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 17,
+           "width": 141
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Write Sector   WS",
+           "top": 23,
+           "width": 141
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Write Track    WT",
+           "top": 32,
+           "width": 141
+          },
+          {
+           "command": 0,
+           "flags": 192,
+           "height": 6,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": null,
+           "top": 41,
+           "width": 141
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Calc Check     CC",
+           "top": 47,
+           "width": 141
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 135,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "BB Simulator   BS",
+           "top": 56,
+           "width": 141
+          }
+         ],
+         "text": "Disk",
+         "top": 45,
+         "width": 179
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 54,
+         "width": 179
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Extern            E",
+         "top": 60,
+         "width": 179
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Output            >",
+         "top": 69,
+         "width": 179
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Calculate         ?",
+         "top": 78,
+         "width": 179
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Calculate float   [",
+         "top": 87,
+         "width": 179
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Custom Registers  =R",
+         "top": 96,
+         "width": 179
+        }
+       ],
+       "left": 162,
+       "title": "Commands",
+       "top": 0,
+       "width": 72
+      }
+     ],
+     "min_height": 256,
+     "min_width": 640,
+     "screen_title": "Asm-Pro OS V1.23 by Genetic. Source 0 \u00bb",
+     "title": "Asm-Pro OS V1.23 by Genetic. Source 0 \u00bb",
+     "top": 0,
+     "width": 640
+    }
+   ]
+  },
+  {
+   "bar_hborder": 5,
+   "bar_height": 10,
+   "bar_vborder": 1,
+   "default_title": "Workbench Screen",
+   "depth": 2,
+   "display_id": 32768,
+   "flags": 1553,
+   "font": {
+    "baseline": 6,
+    "name": "topaz.font",
+    "xsize": 8,
+    "ysize": 8
+   },
+   "height": 256,
+   "left": 0,
+   "menu_hborder": 4,
+   "menu_vborder": 2,
+   "title": "Workbench Screen",
+   "top": 0,
+   "wbor": [
+    4,
+    2,
+    4,
+    2
+   ],
+   "width": 640,
+   "windows": [
+    {
+     "app": false,
+     "block_pen": 1,
+     "border": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "detail_pen": 0,
+     "flags": 35658560,
+     "font": {
+      "baseline": 6,
+      "name": "topaz.font",
+      "xsize": 8,
+      "ysize": 8
+     },
+     "gadgets": [],
+     "height": 245,
+     "idcmp": 885614,
+     "left": 0,
+     "max_height": 245,
+     "max_width": 640,
+     "menus": [
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 66,
+         "flags": 351,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Backdrop",
+         "top": 0,
+         "width": 186
+        },
+        {
+         "command": 69,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Execute Command...",
+         "top": 9,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Redraw All",
+         "top": 18,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Update All",
+         "top": 27,
+         "width": 186
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Last Message",
+         "top": 36,
+         "width": 186
+        },
+        {
+         "command": 63,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "About...",
+         "top": 45,
+         "width": 186
+        },
+        {
+         "command": 81,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Quit...",
+         "top": 54,
+         "width": 186
+        }
+       ],
+       "left": 2,
+       "title": "Workbench",
+       "top": 0,
+       "width": 80
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 78,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "New Drawer",
+         "top": 0,
+         "width": 162
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Open Parent",
+         "top": 9,
+         "width": 162
+        },
+        {
+         "command": 75,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Close",
+         "top": 18,
+         "width": 162
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Update",
+         "top": 27,
+         "width": 162
+        },
+        {
+         "command": 65,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Select Contents",
+         "top": 36,
+         "width": 162
+        },
+        {
+         "command": 46,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Clean Up",
+         "top": 45,
+         "width": 162
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "Window",
+           "top": -1,
+           "width": 53
+          },
+          {
+           "command": 0,
+           "flags": 82,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": 0,
+           "sub": [],
+           "text": "All",
+           "top": 8,
+           "width": 53
+          }
+         ],
+         "text": "Snapshot",
+         "top": 54,
+         "width": 162
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 339,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -2,
+           "sub": [],
+           "text": "Only Icons",
+           "top": -1,
+           "width": 100
+          },
+          {
+           "command": 0,
+           "flags": 83,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -3,
+           "sub": [],
+           "text": "All Files",
+           "top": 8,
+           "width": 100
+          }
+         ],
+         "text": "Show",
+         "top": 63,
+         "width": 162
+        },
+        {
+         "command": 0,
+         "flags": 66,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [
+          {
+           "command": 0,
+           "flags": 339,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -2,
+           "sub": [],
+           "text": "Icon",
+           "top": -1,
+           "width": 52
+          },
+          {
+           "command": 0,
+           "flags": 83,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -3,
+           "sub": [],
+           "text": "Name",
+           "top": 8,
+           "width": 52
+          },
+          {
+           "command": 0,
+           "flags": 83,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -5,
+           "sub": [],
+           "text": "Date",
+           "top": 17,
+           "width": 52
+          },
+          {
+           "command": 0,
+           "flags": 83,
+           "height": 9,
+           "left": 122,
+           "mutualexclude": -9,
+           "sub": [],
+           "text": "Size",
+           "top": 26,
+           "width": 52
+          }
+         ],
+         "text": "View By",
+         "top": 72,
+         "width": 162
+        }
+       ],
+       "left": 90,
+       "title": "Window",
+       "top": 0,
+       "width": 56
+      },
+      {
+       "flags": 0,
+       "height": 0,
+       "items": [
+        {
+         "command": 79,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Open",
+         "top": 0,
+         "width": 154
+        },
+        {
+         "command": 67,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Copy",
+         "top": 9,
+         "width": 154
+        },
+        {
+         "command": 82,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Rename...",
+         "top": 18,
+         "width": 154
+        },
+        {
+         "command": 73,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Information...",
+         "top": 27,
+         "width": 154
+        },
+        {
+         "command": 83,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Snapshot",
+         "top": 36,
+         "width": 154
+        },
+        {
+         "command": 85,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "UnSnapshot",
+         "top": 45,
+         "width": 154
+        },
+        {
+         "command": 76,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Leave Out",
+         "top": 54,
+         "width": 154
+        },
+        {
+         "command": 80,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Put Away",
+         "top": 63,
+         "width": 154
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 72,
+         "width": 154
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Delete...",
+         "top": 78,
+         "width": 154
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Format Disk...",
+         "top": 87,
+         "width": 154
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Empty Trash",
+         "top": 96,
+         "width": 154
+        }
+       ],
+       "left": 154,
+       "title": "Icons",
+       "top": 0,
+       "width": 48
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "ResetWB",
+         "top": 0,
+         "width": 61
+        }
+       ],
+       "left": 210,
+       "title": "Tools",
+       "top": 0,
+       "width": 48
+      }
+     ],
+     "min_height": 245,
+     "min_width": 640,
+     "screen_title": "Copyright \u00a9 1985-1993 Commodore-Amiga, Inc. All Rights Reserved.",
+     "title": "",
+     "top": 11,
+     "width": 640
+    }
+   ]
+  }
+ ]
+}

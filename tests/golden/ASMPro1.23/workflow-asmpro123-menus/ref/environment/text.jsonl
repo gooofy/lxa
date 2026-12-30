@@ -1,0 +1,142 @@
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Please select preferred ","x":30,"y":7}
+{"text":"O","x":11,"y":94}
+{"text":"verscan:","x":19,"y":94}
+{"text":"Width:","x":35,"y":110}
+{"text":"Height:","x":27,"y":125}
+{"text":"Co","x":11,"y":140}
+{"text":"lors:","x":27,"y":140}
+{"text":"Cancel","x":211,"y":154}
+{"text":" ","x":29,"y":154}
+{"text":"Ok","x":37,"y":154}
+{"text":"Max:","x":185,"y":140}
+{"text":"256","x":97,"y":125}
+{"text":"Default","x":192,"y":125}
+{"text":"Default","x":192,"y":110}
+{"text":"640","x":97,"y":110}
+{"text":"Text Size","x":153,"y":94}
+{"text":"PAL:640 x 256","x":13,"y":79}
+{"text":"4","x":107,"y":140}
+{"text":"1","x":257,"y":140}
+{"text":"4","x":107,"y":140}
+{"text":"16","x":249,"y":140}
+{"text":"640","x":97,"y":110}
+{"text":"256","x":97,"y":125}
+{"text":"PAL:1280 x 256","x":13,"y":79}
+{"text":"4","x":107,"y":140}
+{"text":"16","x":249,"y":140}
+{"text":"1280","x":97,"y":110}
+{"text":"256","x":97,"y":125}
+{"text":"PAL:1280 x 256","x":13,"y":22}
+{"text":"PAL:1280 x 512-Interlaced","x":13,"y":31}
+{"text":"PAL:640 x 256","x":13,"y":40}
+{"text":"PAL:640 x 512-Interlaced","x":13,"y":49}
+{"text":"PAL:640 x 256","x":13,"y":40}
+{"text":"PAL:640 x 256","x":13,"y":40}
+{"text":"PAL:640 x 256","x":13,"y":79}
+{"text":"4","x":107,"y":140}
+{"text":"16","x":249,"y":140}
+{"text":"640","x":97,"y":110}
+{"text":"256","x":97,"y":125}
+{"text":" ","x":29,"y":154}
+{"text":"Ok","x":37,"y":154}
+{"text":" ","x":29,"y":154}
+{"text":"Ok","x":37,"y":154}
+{"text":"Ram Disk","x":5,"y":34}
+{"text":"LXAREF","x":13,"y":69}
+{"text":"APPS","x":21,"y":104}
+{"text":"System","x":13,"y":139}
+{"text":"Copyright © 1985-1993 Commodore-Amiga, Inc. All Rights Reser","x":5,"y":7}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »","x":5,"y":7}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »","x":5,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »","x":4,"y":7}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »","x":4,"y":7}
+{"text":"OK","x":148,"y":146}
+{"text":"O","x":148,"y":146}
+{"text":"Changed standard directory to","x":40,"y":108}
+{"text":"$00060000","x":210,"y":90}
+{"text":"Address","x":140,"y":91}
+{"text":"Chip","x":196,"y":69}
+{"text":"Fast","x":196,"y":47}
+{"text":"Stack (KB)","x":180,"y":25}
+{"text":"Workspace (KB)","x":20,"y":20}
+{"text":"Absolute","x":44,"y":88}
+{"text":"A","x":44,"y":88}
+{"text":"Publicmem","x":44,"y":77}
+{"text":"P","x":44,"y":77}
+{"text":"Fastmem","x":44,"y":66}
+{"text":"F","x":44,"y":66}
+{"text":"Chipmem","x":44,"y":55}
+{"text":"C","x":44,"y":55}
+{"text":"8192      ","x":139,"y":36}
+{"text":"16","x":272,"y":25}
+{"text":"16383","x":240,"y":47}
+{"text":"1906","x":240,"y":69}
+{"text":"AsmPro:sources/","x":16,"y":124}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »","x":4,"y":7}
+{"text":">","x":0,"y":161}
+{"text":"Project","x":7,"y":7}
+{"text":"Assembler","x":79,"y":7}
+{"text":"Commands","x":167,"y":7}
+{"text":"Assemble","x":17,"y":9}
+{"text":"»","x":183,"y":9}
+{"text":"Editor","x":17,"y":24}
+{"text":"E","x":183,"y":24}
+{"text":"Debugger","x":17,"y":33}
+{"text":"D","x":183,"y":33}
+{"text":"Monitor","x":17,"y":42}
+{"text":"M","x":183,"y":42}
+{"text":"Preferences   ","x":17,"y":51}
+{"text":"»","x":183,"y":51}
+{"text":"Asm-Pro Help HELP","x":17,"y":66}
+{"text":"Environment","x":7,"y":9}
+{"text":"[","x":141,"y":9}
+{"text":"Assembler  ","x":7,"y":18}
+{"text":"]","x":141,"y":18}
+{"text":"Syntax Colors","x":7,"y":27}
+{"text":"Z","x":141,"y":27}
+{"text":"Colors   =C","x":7,"y":36}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »","x":5,"y":7}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »","x":4,"y":7}
+{"text":"Asm-Pro - Environment Preferences","x":30,"y":7}
+{"text":"Editor","x":472,"y":108}
+{"text":"Monitor / Debugger","x":424,"y":20}
+{"text":"General Parameters","x":132,"y":20}
+{"text":"Select editor font","x":40,"y":201}
+{"text":"Select screen mode","x":220,"y":201}
+{"text":"(.s|.asm|.i)","x":210,"y":178}
+{"text":"Source Extension","x":68,"y":179}
+{"text":"BootUp","x":148,"y":157}
+{"text":"AsmPro:sources/","x":210,"y":134}
+{"text":"Default Dir:","x":100,"y":135}
+{"text":"Auto Update","x":61,"y":102}
+{"text":"Auto Backup","x":61,"y":91}
+{"text":"Line Numbers","x":453,"y":133}
+{"text":"Scroll Sync","x":453,"y":210}
+{"text":"Custom Scroll","x":453,"y":199}
+{"text":"Syntax Colors","x":453,"y":188}
+{"text":"Show Startup win.","x":245,"y":91}
+{"text":"Ext. ReqTools","x":453,"y":177}
+{"text":"Auto Indent","x":453,"y":166}
+{"text":"Keep x","x":453,"y":155}
+{"text":"CTRL up/down","x":453,"y":144}
+{"text":"Realtime debug","x":453,"y":91}
+{"text":"Libcalls dec","x":453,"y":80}
+{"text":"Enable/Permit","x":453,"y":69}
+{"text":"Show Source","x":453,"y":58}
+{"text":"Disassembly","x":453,"y":47}
+{"text":"ASCII Only","x":453,"y":36}
+{"text":"Parameters","x":245,"y":80}
+{"text":"Close Workbench","x":245,"y":69}
+{"text":"Safety","x":245,"y":58}
+{"text":"Resident Registers","x":245,"y":47}
+{"text":"WB to front","x":245,"y":36}
+{"text":"Printer Dump","x":61,"y":80}
+{"text":"Update Check","x":61,"y":69}
+{"text":"Source .ASM","x":61,"y":58}
+{"text":"Save Marks","x":61,"y":47}
+{"text":"ReqTools Library","x":61,"y":36}
+{"text":"Cancel","x":524,"y":234}
+{"text":"Use","x":296,"y":234}
+{"text":"Save","x":44,"y":234}

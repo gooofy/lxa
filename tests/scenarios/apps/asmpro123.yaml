@@ -1,0 +1,11 @@
+# Start scenario: the compat DB (apps/compat.yaml) derives the rating of Asm-Pro
+# 1.23 from it and from the workflows.
+name: startup-asmpro123
+app: {manifest: ASMPro1.23, writable: true}
+steps:
+  - launch
+  - wait_window: {title: "Please select preferred screenmode", timeout: 30000}
+  - wait_idle: {timeout: 20000}
+  - frames: 100
+  - snapshot: {name: startup, window: "Please select preferred screenmode"}
+  - quit

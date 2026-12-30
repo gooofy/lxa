@@ -185,7 +185,8 @@ def _check_names(text, manifests):
         if isinstance(m, dict) and not corpus.is_public(m):
             names = {name, m.get("dir", name), m.get("name", name)} | set(m.get("also_called", ()))
             if m.get("name", "").casefold() in public:
-                names = {n for n in names if n.casefold() not in public} | {m["version"]}
+                # an old version of a free program: its directory has the program's name
+                names = {n for n in names if n.casefold() not in public and not corpus.is_free(m)} | {m["version"]}
             for word in names | {re.sub(r"\s*\(.*\)", "", n) for n in names}:
                 if word and re.search(r"(?<!\w)%s(?!\w)" % re.escape(word), text, re.I):
                     raise GalleryError("the public page would name %s, which is not public" % word)

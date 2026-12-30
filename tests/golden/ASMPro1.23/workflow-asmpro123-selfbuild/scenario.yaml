@@ -1,0 +1,38 @@
+# Asm-Pro 1.23 assembles itself: 56000 lines.  The result is the file ASMProSE of the
+# archive but for its date and for zeros at its end.
+name: workflow-asmpro123-selfbuild
+app:
+  manifest: ASMPro1.23
+  writable: true
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "Please select preferred screenmode", timeout: 30000}
+  - frames: 100
+  - click: {xy: [120, 56]}                  # PAL:640 x 256
+  - frames: 50
+  - click: {gadget_id: 7}                   # Ok
+  - frames: 300
+  - key: {rawkey: 0x44}                     # Return: the proposed workspace
+  - frames: 100
+  - type: "v AsmPro:Source\n"
+  - frames: 50
+  - type: "r ASMPro.s\n"
+  - frames: 200
+  - type: "a\n"
+  - frames: 6000
+  - snapshot: 
+      name: assembled
+      hide:
+        - {xy: [104, 227], size: [64, 8], why: "the time the assembler took"}
+  - type: "wo\n"
+  - frames: 200
+  - key: {rawkey: 0x32, qualifier: 0x80}                    # right Amiga X: another name
+  - frames: 20
+  - type: "NewSE\n"
+  - frames: 1500
+  - snapshot: 
+      name: written
+      files: [{path: Source/NewSE, hash_only: true}]
+      hide:
+        - {xy: [104, 187], size: [64, 8], why: "the time the assembler took"}

@@ -1,0 +1,53 @@
+# Asm-Pro 1.23: the debugger.  Single steps, with the registers that change.
+name: workflow-asmpro123-debug
+app:
+  manifest: ASMPro1.23
+  writable: true
+  seed:
+    sources/sum.s: tests/scenarios/workflows/data/asmpro/sum.s
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "Please select preferred screenmode", timeout: 30000}
+  - frames: 100
+  - click: {xy: [120, 56]}                  # PAL:640 x 256
+  - frames: 50
+  - click: {gadget_id: 7}                   # Ok
+  - frames: 300
+  - key: {rawkey: 0x44}                     # Return: the proposed workspace
+  - frames: 100
+  - type: "r sum.s\n"
+  - frames: 200
+  - type: "ad\n"                           # assemble for the debugger
+  - frames: 200
+  - snapshot: 
+      name: debugger
+      hide:
+        - {xy: [553, 166], size: [65, 23], why: "addresses of the stacks"}
+        - {xy: [553, 214], size: [65, 8], why: "the VBR"}
+        - {xy: [366, 229], size: [92, 8], why: "free memory"}
+        - {xy: [553, 229], size: [72, 8], why: "the clock"}
+  - key: {rawkey: 0x4d}                    # cursor down: one instruction
+  - frames: 25
+  - key: {rawkey: 0x4d}
+  - frames: 25
+  - key: {rawkey: 0x4d}
+  - frames: 25
+  - key: {rawkey: 0x4d}
+  - frames: 25
+  - snapshot: 
+      name: steps
+      hide:
+        - {xy: [553, 166], size: [65, 23], why: "addresses of the stacks"}
+        - {xy: [553, 214], size: [65, 8], why: "the VBR"}
+        - {xy: [366, 229], size: [92, 8], why: "free memory"}
+        - {xy: [553, 229], size: [72, 8], why: "the clock"}
+  - key: {rawkey: 0x13, qualifier: 0x80}                    # right Amiga R: run on
+  - frames: 200
+  - snapshot: 
+      name: end
+      hide:
+        - {xy: [553, 166], size: [65, 23], why: "addresses of the stacks"}
+        - {xy: [553, 214], size: [65, 8], why: "the VBR"}
+        - {xy: [366, 229], size: [92, 8], why: "free memory"}
+        - {xy: [553, 229], size: [72, 8], why: "the clock"}

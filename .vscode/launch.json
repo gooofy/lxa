@@ -602,6 +602,36 @@
             "miDebuggerPath": "/usr/bin/gdb"
         },
         {
+            "name": "App: Asm-Pro 1.23",
+            "type": "cppdbg",
+            "request": "launch",
+            "presentation": {
+                "group": "2-other-apps",
+                "order": 6
+            },
+            "program": "/usr/bin/python3",
+            "args": [
+                "-m",
+                "rdd",
+                "play",
+                "ASMPro1.23"
+            ],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}/tools",
+            "environment": [],
+            "externalConsole": false,
+            "preLaunchTask": "Build latest lxa runtime",
+            "MIMode": "gdb",
+            "setupCommands": [
+                {
+                    "description": "Enable pretty-printing for gdb",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                }
+            ],
+            "miDebuggerPath": "/usr/bin/gdb"
+        },
+        {
             "name": "App: Blitz Basic 1",
             "type": "cppdbg",
             "request": "launch",

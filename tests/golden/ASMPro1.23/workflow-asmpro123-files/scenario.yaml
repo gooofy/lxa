@@ -1,0 +1,81 @@
+# Asm-Pro 1.23: text and program are saved, forgotten, loaded and assembled again.
+# (The program is started in asmpro123-shell.yaml.)
+name: workflow-asmpro123-files
+app:
+  manifest: ASMPro1.23
+  writable: true
+  seed:
+    sources/primes.s: tests/scenarios/workflows/data/asmpro/primes.s
+coverage: workflow
+steps:
+  - launch
+  - wait_window: {title: "Please select preferred screenmode", timeout: 30000}
+  - frames: 100
+  - click: {xy: [120, 56]}                  # PAL:640 x 256
+  - frames: 50
+  - click: {gadget_id: 7}                   # Ok
+  - frames: 300
+  - key: {rawkey: 0x44}                     # Return: the proposed workspace
+  - frames: 100
+  - type: "v AsmPro:sources\n"
+  - frames: 50
+  - key: {rawkey: 0x45}                     # Esc: the editor
+  - frames: 100
+  - type: "; The sum of the numbers from 1 to 10\nstart:\tmoveq\t#10,d0\n\tmoveq\t#0,d1\n\bloop:\tadd.l\td0,d1\n\tsubq.l\t#1,d0\nbne.s\tloop\nmove.l\td1,result\nrts\n\bresult:\tdc.l\t0\n"
+  - frames: 50
+  - key: {rawkey: 0x45}                     # Esc: the command line
+  - frames: 100
+  - type: "w\n"
+  - frames: 200
+  - snapshot: 
+      name: save
+      hide:
+        - {xy: [366, 224], size: [92, 8], why: "free memory"}
+        - {xy: [553, 224], size: [72, 8], why: "the clock"}
+  - type: "sum.s\n"
+  - frames: 200
+  - type: "a\n"
+  - frames: 200
+  - type: "wo\n"
+  - frames: 200
+  - key: {rawkey: 0x32, qualifier: 0x80}                    # right Amiga X: another name
+  - frames: 20
+  - type: "sum\n"
+  - frames: 200
+  - snapshot: 
+      name: saved
+      files: [sources/sum.s, {path: sources/sum, hash_only: true}]
+      hide:
+        - {xy: [366, 136], size: [92, 8], why: "free memory"}
+        - {xy: [553, 136], size: [72, 8], why: "the clock"}
+        - {xy: [104, 187], size: [64, 8], why: "the time the assembler took"}
+  - type: "zs\n"
+  - frames: 50
+  - type: "y\n"
+  - frames: 50
+  - type: "r\n"
+  - frames: 200
+  - snapshot: 
+      name: load
+      hide:
+        - {xy: [366, 112], size: [92, 8], why: "free memory"}
+        - {xy: [553, 112], size: [72, 8], why: "the clock"}
+  - type: "sum.s\n"
+  - frames: 200
+  - type: "a\n"
+  - frames: 200
+  - type: "wo\n"
+  - frames: 200
+  - key: {rawkey: 0x32, qualifier: 0x80}
+  - frames: 20
+  - type: "sum2\n"
+  - frames: 200
+  - snapshot: 
+      name: again
+      files:
+        - {path: sources/sum2, hash_only: true}
+      hide:
+        - {xy: [366, 24], size: [92, 8], why: "free memory"}
+        - {xy: [553, 24], size: [72, 8], why: "the clock"}
+        - {xy: [104, 75], size: [64, 8], why: "the time the assembler took"}
+        - {xy: [104, 187], size: [64, 8], why: "the time the assembler took"}

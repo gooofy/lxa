@@ -133,6 +133,18 @@ class PublicPage(Base):
             with self.assertRaises(appgallery.GalleryError, msg=text):
                 self.write({"Free": free("Free", description=text), "Free-dev": dev})
 
+    def test_an_old_version_of_the_same_free_program(self):
+        """Its directory may have the name of the program's file; its version
+        stays off the page."""
+        old = manifest("ABCpro", name="ABC-Pro", version="1.7", licence={"name": "MIT", "stated_in": "readme"})
+        new = dict(name="ABC-Pro", version="2.3", executable="ABCpro")
+        self.picture("ABCpro2.3")
+        self.write({"ABCpro": old, "ABCpro2.3": free("ABCpro2.3", **new)})
+        with self.assertRaises(appgallery.GalleryError):
+            self.write({"ABCpro": old, "ABCpro2.3": free("ABCpro2.3", **dict(new, description="better than 1.7"))})
+        with self.assertRaises(appgallery.GalleryError):
+            self.write({"ABCpro": dict(old, licence={"name": "commercial"}), "ABCpro2.3": free("ABCpro2.3", **new)})
+
     def test_how_to_install(self):
         m = {"Free": free("Free", gallery=dict(GALLERY, install="Put foo into Libs."))}
         self.assertIn("- **Install**: Put foo into Libs.\n", appgallery.render_public(m, database(m)))
@@ -356,7 +368,7 @@ class Committed(unittest.TestCase):
             if n not in public:
                 words = {n, m.get("name", n), m["dir"], *m.get("also_called", ())}
                 if words & shown:       # another version of a public app
-                    words = words - shown | {m["version"]}
+                    words = (set() if corpus.is_free(m) else words - shown) | {m["version"]}
                 for word in words:
                     self.assertIsNone(re.search(r"(?<!\w)%s(?!\w)" % re.escape(word), text, re.I), word)
         self.assertNotIn(os.path.basename(appgallery.PRIVATE_DIR), self.text)

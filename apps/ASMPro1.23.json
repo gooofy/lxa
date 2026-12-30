@@ -1,0 +1,53 @@
+{
+    "dir": "ASMPro1.23",
+    "name": "Asm-Pro",
+    "version": "1.23",
+    "description": "68000 to 68060 assembler with its own editor and debugger",
+    "executable": "ASMPro",
+    "kind": "gui",
+    "assigns": {
+        "ASMPRO": "",
+        "INCLUDE": "Source/include",
+        "LIBS": "Libs"
+    },
+    "libraries": [
+        "reqtools.library"
+    ],
+    "requirements": {
+        "graphics": true,
+        "intuition": true,
+        "kickstart_version": 37,
+        "profile": "aga"
+    },
+    "start": {
+        "before": [
+            "Assign INCLUDE: ASMPRO:Source ADD"
+        ],
+        "files": {
+            "sources/rings.s": "apps/examples/ASMPro/rings.s"
+        }
+    },
+    "test": {
+        "timeout": 20,
+        "expected_returncode": 0
+    },
+    "source": "https://aminet.net/package/dev/asm/ASMPro1.23",
+    "notes": [
+        "Version 1.23 is an update of the 1.18 package, which has the register data and the guide",
+        "Archives used, SHA-256: AsmPro1.18src.zip 774ecabc2ad4c96bab11cfe7e66bb99da43a11fb469f47da973326d9f513c377, ASMPro1.23.lha 143afb57ba3b772d2d9482a50490d16e7b2b6348e0686585334b2ecfa899ea79, ASMPro1.23src.lha 94fcba2b98c4436f746e0515ca07572279ff61c1478621bf28435419a239fada, ReqToolsUsr.lha 0a70c72f709a6d6487f45d8a937b69ac7030b560dc34f76a9a365683058f86e3",
+        "Its source asks for Disasm.data2.s and pics/ in INCLUDE:, so INCLUDE: is the drawer Source as well"
+    ],
+    "licence": {
+        "name": "source released by its author, 2000",
+        "stated_in": "AsmPro_OpenSource.readme"
+    },
+    "public": true,
+    "gallery": {
+        "get": "https://aminet.net/package/dev/asm/ASMPro1.23",
+        "needs": "The older package 1.18, <https://aminet.net/package/dev/asm/AsmPro1.18src>, and reqtools.library, <https://aminet.net/package/util/libs/ReqToolsUsr>. Its source, <https://aminet.net/package/dev/asm/ASMPro1.23src>, has the include files",
+        "tested": "A program was typed, assembled and run, its symbols, memory and code were looked at, a mistake was found by its line and corrected, single steps were made in the debugger with its registers, and source and program were saved and loaded again. The menus, the file requester and three windows of preferences were used. Asm-Pro assembled its own source: 211356 bytes, the same as on AmigaOS 3.1, as are the other saved programs and every compared picture.",
+        "picture": "Asm-Pro with an example in the editor, the registers in the debugger, and the window that the example opens",
+        "install": "Version 1.23 is an update, so the order matters. First unpack `AsmPro1.18src.zip` and rename its directory `AsmPro` to `lxa-apps/ASMPro1.23`. Then unpack `ASMPro1.23.lha` over it, replacing files. Put `reqtools.library` from the directory `ReqTools/libs` of `ReqToolsUsr.lha` into a new directory `Libs` there, and unpack `ASMPro1.23src.lha` into a new directory `Source` there. To begin: choose a screen mode and accept the workspace, then type `r rings.s` to load the example, `a` to assemble and `j` to run it. Esc changes between the command line and the editor.",
+        "faults": "Commands started with `Y` run, while on AmigaOS 3.1 most of them end with \"not enough memory available\". The free memory shown, the times and the size of the proposed stack are lxa's own. Not tried: a printer, plugins, saved preferences, the FPU and MMU views, other processors than the 68020 and programs that take over the hardware."
+    }
+}

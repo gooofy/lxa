@@ -1,0 +1,24 @@
+{
+ "app_files": [
+  {
+   "hash_only": true,
+   "ignore": [],
+   "path": "sources/primes",
+   "sha256": "e149abb0f3c6be069216a85d2f845cc88124696008926c45df7b30f354e9dcfd",
+   "size": 384
+  }
+ ],
+ "backend": "ref",
+ "files": [
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "profile": "aga",
+ "refsys_checksum": "141dd684bb1bc130-43ade596b290",
+ "scenario": "workflow-asmpro123-shell",
+ "schema": "lxa-bundle/1",
+ "screen": null,
+ "snapshot": "ran",
+ "window": null
+}

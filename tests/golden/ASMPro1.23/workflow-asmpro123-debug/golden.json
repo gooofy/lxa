@@ -1,0 +1,33 @@
+{
+ "app": "ASMPro1.23",
+ "disabled": null,
+ "lxa_version": "0.15.0",
+ "promoted": "2026-12-30",
+ "ref_sha256": "e214a09b6dc7455c972220a94247c8cbd610d688f8e58a2de2cc3fe3132f91a0",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": true,
+ "scenario": "workflow-asmpro123-debug",
+ "snapshots": {
+  "debugger": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "end": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "steps": {
+   "known_file_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  }
+ }
+}

@@ -1,0 +1,150 @@
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Please select preferred ","x":30,"y":7}
+{"text":"O","x":11,"y":94}
+{"text":"verscan:","x":19,"y":94}
+{"text":"Width:","x":35,"y":110}
+{"text":"Height:","x":27,"y":125}
+{"text":"Co","x":11,"y":140}
+{"text":"lors:","x":27,"y":140}
+{"text":"Cancel","x":211,"y":154}
+{"text":" ","x":29,"y":154}
+{"text":"Ok","x":37,"y":154}
+{"text":"Max:","x":185,"y":140}
+{"text":"256","x":97,"y":125}
+{"text":"Default","x":192,"y":125}
+{"text":"Default","x":192,"y":110}
+{"text":"640","x":97,"y":110}
+{"text":"Text Size","x":153,"y":94}
+{"text":"PAL:640 x 256","x":13,"y":79}
+{"text":"4","x":107,"y":140}
+{"text":"1","x":257,"y":140}
+{"text":"4","x":107,"y":140}
+{"text":"16","x":249,"y":140}
+{"text":"640","x":97,"y":110}
+{"text":"256","x":97,"y":125}
+{"text":"PAL:1280 x 256","x":13,"y":79}
+{"text":"4","x":107,"y":140}
+{"text":"16","x":249,"y":140}
+{"text":"1280","x":97,"y":110}
+{"text":"256","x":97,"y":125}
+{"text":"PAL:1280 x 256","x":13,"y":22}
+{"text":"PAL:1280 x 512-Interlaced","x":13,"y":31}
+{"text":"PAL:640 x 256","x":13,"y":40}
+{"text":"PAL:640 x 512-Interlaced","x":13,"y":49}
+{"text":"PAL:640 x 256","x":13,"y":40}
+{"text":"PAL:640 x 256","x":13,"y":40}
+{"text":"PAL:640 x 256","x":13,"y":79}
+{"text":"4","x":107,"y":140}
+{"text":"16","x":249,"y":140}
+{"text":"640","x":97,"y":110}
+{"text":"256","x":97,"y":125}
+{"text":" ","x":29,"y":154}
+{"text":"Ok","x":37,"y":154}
+{"text":" ","x":29,"y":154}
+{"text":"Ok","x":37,"y":154}
+{"text":"Ram Disk","x":5,"y":34}
+{"text":"LXAREF","x":13,"y":69}
+{"text":"APPS","x":21,"y":104}
+{"text":"System","x":13,"y":139}
+{"text":"Copyright © 1985-1993 Commodore-Amiga, Inc. All Rights Reser","x":5,"y":7}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »","x":5,"y":7}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »","x":5,"y":7}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »","x":4,"y":7}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »","x":4,"y":7}
+{"text":"OK","x":148,"y":146}
+{"text":"O","x":148,"y":146}
+{"text":"Changed standard directory to","x":40,"y":108}
+{"text":"$00060000","x":210,"y":90}
+{"text":"Address","x":140,"y":91}
+{"text":"Chip","x":196,"y":69}
+{"text":"Fast","x":196,"y":47}
+{"text":"Stack (KB)","x":180,"y":25}
+{"text":"Workspace (KB)","x":20,"y":20}
+{"text":"Absolute","x":44,"y":88}
+{"text":"A","x":44,"y":88}
+{"text":"Publicmem","x":44,"y":77}
+{"text":"P","x":44,"y":77}
+{"text":"Fastmem","x":44,"y":66}
+{"text":"F","x":44,"y":66}
+{"text":"Chipmem","x":44,"y":55}
+{"text":"C","x":44,"y":55}
+{"text":"8192      ","x":139,"y":36}
+{"text":"16","x":272,"y":25}
+{"text":"16383","x":240,"y":47}
+{"text":"1906","x":240,"y":69}
+{"text":"AsmPro:sources/","x":16,"y":124}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »","x":4,"y":7}
+{"text":">","x":0,"y":161}
+{"text":"r","x":8,"y":161}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »","x":4,"y":7}
+{"text":"Read source","x":30,"y":7}
+{"text":"Pa","x":11,"y":189}
+{"text":"ttern:","x":27,"y":189}
+{"text":"Cancel","x":261,"y":235}
+{"text":"Parent","x":181,"y":235}
+{"text":"Volumes","x":97,"y":235}
+{"text":" ","x":33,"y":235}
+{"text":"Ok","x":41,"y":235}
+{"text":".","x":277,"y":219}
+{"text":"info","x":285,"y":219}
+{"text":"AsmPro:sources/","x":36,"y":204}
+{"text":"Get","x":285,"y":204}
+{"text":"#?(.s|.asm|.i)","x":89,"y":189}
+{"text":"AsmPro:sources","x":36,"y":204}
+{"text":"rings.s","x":13,"y":22}
+{"text":" 1,748","x":251,"y":22}
+{"text":"r","x":15,"y":219}
+{"text":"ri","x":15,"y":219}
+{"text":"rin","x":15,"y":219}
+{"text":"ring","x":15,"y":219}
+{"text":"rings","x":15,"y":219}
+{"text":"rings.","x":15,"y":219}
+{"text":"rings.s","x":15,"y":219}
+{"text":"rings.s","x":15,"y":219}
+{"text":"rings.s","x":15,"y":219}
+{"text":" ","x":33,"y":235}
+{"text":"Ok","x":41,"y":235}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »","x":5,"y":7}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »","x":4,"y":7}
+{"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »rings.s","x":5,"y":7}
+{"text":"File length =       1748 (=$000006D4 )","x":0,"y":169}
+{"text":">","x":0,"y":177}
+{"text":"a","x":8,"y":177}
+{"text":"Pass 1..      ","x":0,"y":185}
+{"text":"Include : \"INCLUDE:intuition/intuition.i             \" =    ","x":0,"y":193}
+{"text":"Include : \"INCLUDE:exec/types.i                      \" =    ","x":0,"y":201}
+{"text":"Include : \"INCLUDE:graphics/gfx.i                    \" =    ","x":0,"y":209}
+{"text":"Include : \"INCLUDE:graphics/clip.i                   \" =    ","x":0,"y":217}
+{"text":"Include : \"INCLUDE:exec/semaphores.i                 \" =    ","x":0,"y":225}
+{"text":"Include : \"INCLUDE:exec/nodes.i                      \" =    ","x":0,"y":233}
+{"text":"Include : \"INCLUDE:exec/lists.i                      \" =    ","x":0,"y":241}
+{"text":"Include : \"INCLUDE:exec/ports.i                      \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:graphics/view.i                   \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:graphics/copper.i                 \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:graphics/gfxnodes.i               \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:graphics/displayinfo.i            \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:utility/tagitem.i                 \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:graphics/modeid.i                 \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:graphics/rastport.i               \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:graphics/layers.i                 \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:graphics/text.i                   \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:devices/timer.i                   \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:exec/io.i                         \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:exec/libraries.i                  \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:devices/inputevent.i              \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:utility/hooks.i                   \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:intuition/screens.i               \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:intuition/iobsolete.i             \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:intuition/gadgetclass.i           \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:intuition/imageclass.i            \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:intuition/preferences.i           \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:intuition/intuitionbase.i         \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:lvo/exec_lib.i                    \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:lvo/intuition_lib.i               \" =    ","x":0,"y":249}
+{"text":"Include : \"INCLUDE:lvo/graphics_lib.i                \" =    ","x":0,"y":249}
+{"text":"Pass 2..      ","x":0,"y":249}
+{"text":" 091% Complete","x":0,"y":249}
+{"text":"Elapsed time: 8.349","x":0,"y":249}
+{"text":"No errors     ","x":0,"y":249}
+{"text":">","x":0,"y":249}
