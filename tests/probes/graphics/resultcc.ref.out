@@ -1,0 +1,14 @@
+NewRegion() = other, N follows, Z follows
+NewRegion() = other, N follows, Z follows
+Seek() to 1 = 0, N follows, Z follows
+Seek() to 1 = other, N follows, Z follows
+Seek() by 0 = other, N follows, Z follows
+Seek() by 0 = other, N follows, Z follows
+Seek() to 0 = other, N follows, Z follows
+Seek() to 0 = 0, N follows, Z follows
+Seek() by 0 = 0, N follows, Z follows
+Seek() by 0 = 0, N follows, Z follows
+Seek() to -5 = -1, N follows, Z follows
+Seek() to -5 = -1, N follows, Z follows
+without memory NewRegion() = 0, N follows, Z follows
+without memory NewRegion() = 0, N follows, Z follows

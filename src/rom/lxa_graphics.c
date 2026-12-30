@@ -5618,12 +5618,6 @@ static VOID _graphics_SetRGB4 ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register ULONG green __asm("d2"),
                                                         register ULONG blue __asm("d3"))
 {
-    /*
-     * SetRGB4() sets a color register in the viewport's colormap.
-     * Colors are 4-bit values (0-15) for OCS/ECS machines.
-     * Per RKRM: Updates the ColorMap AND makes the change visible.
-     */
-
     /* GCC m68k inline stubs may use move.w for the index d-register arg,
      * leaving upper 16 bits with garbage.  Sign-extend from WORD to LONG. */
     index = (LONG)(WORD)index;
@@ -5634,18 +5628,16 @@ static VOID _graphics_SetRGB4 ( register struct GfxBase * GfxBase __asm("a6"),
     if (!vp)
         return;
 
-    /* Update ColorMap if present */
-    if (vp->ColorMap)
-    {
-        _graphics_SetRGB4CM(GfxBase, vp->ColorMap, index, red, green, blue);
-    }
+    /* A gun of more than 4 bits is not cut off: GFA-BASIC's 0xe4 stays 0xe4
+     * (probe graphics/rgb4wide) */
+    red   = (UBYTE)(red << 4 | red >> 28 | red);
+    green = (UBYTE)(green << 4 | green >> 28 | green);
+    blue  = (UBYTE)(blue << 4 | blue >> 28 | blue);
+
+    graphics_cm_store_rgb32(vp->ColorMap, index, red << 24, green << 24, blue << 24);
 
     /* Propagate to host display */
-    graphics_viewport_push_color(vp,
-                                 (ULONG)index,
-                                 (red & 0xF) * 17,
-                                 (green & 0xF) * 17,
-                                 (blue & 0xF) * 17);
+    graphics_viewport_push_color(vp, (ULONG)index, red, green, blue);
 }
 
 static VOID _graphics_QBSBlit ( register struct GfxBase * GfxBase __asm("a6"),
@@ -8986,10 +8978,19 @@ static void region_to_rel(struct Region *region)
     }
 }
 
-static struct Region * _graphics_NewRegion ( register struct GfxBase * GfxBase __asm("a6"))
+static __attribute__((used)) struct Region * _graphics_NewRegion ( register struct GfxBase * GfxBase __asm("a6"))
 {
     return region_NewRegion_abs(GfxBase);
 }
+
+/* the LVO: the flags follow D0 (probe graphics/resultcc; GFA-BASIC branches
+ * on Z after it) */
+extern struct Region *_graphics_NewRegion_CC(void);
+asm(".text\n\t.even\n"
+    "__graphics_NewRegion_CC:\n\t"
+    "jsr __graphics_NewRegion\n\t"
+    "tst.l d0\n\t"
+    "rts\n");
 
 static VOID _graphics_ClearRegion ( register struct GfxBase * GfxBase __asm("a6"),
                                     register struct Region * region __asm("a0"))
@@ -9105,7 +9106,6 @@ static VOID _graphics_SetRGB4CM ( register struct GfxBase * GfxBase __asm("a6"),
 {
     /* Set a color value in the ColorMap.
      * Each color is stored as 12-bit RGB (4 bits per gun).
-     * Red, green, blue should be 0-15 (4-bit values).
      */
     UWORD *ct;
 
@@ -9124,19 +9124,16 @@ static VOID _graphics_SetRGB4CM ( register struct GfxBase * GfxBase __asm("a6"),
     if (!ct)
         return;
     
-    /* Pack RGB into 12-bit format: 0x0RGB, preserving the top nibble. */
-    ct[index] = (ct[index] & 0xF000) |
-                ((red & 0xF) << 8) |
-                ((green & 0xF) << 4) |
-                (blue & 0xF);
+    /* Pack RGB into 12-bit format: 0x0RGB, preserving the top nibble.  A gun
+     * of more than 4 bits runs into the next (probe graphics/rgb4wide). */
+    red = (red << 8 | green << 4 | blue) & 0xFFF;
+    ct[index] = (ct[index] & 0xF000) | red;
 
     /* AmigaOS 3.1 replicates the 4-bit value into the low bits, so a
      * 4-bit gun n reads back as n * 0x11 (verified on the reference) */
     if ((colorMap->Type > COLORMAP_TYPE_V1_2) && colorMap->LowColorBits)
     {
-        ((UWORD *)colorMap->LowColorBits)[index] = ((red & 0xF) << 8) |
-                                                   ((green & 0xF) << 4) |
-                                                   (blue & 0xF);
+        ((UWORD *)colorMap->LowColorBits)[index] = red;
     }
 }
 
@@ -12949,7 +12946,7 @@ APTR __g_lxa_graphics_FuncTab [] =
     _graphics_FreeRaster, // offset = -498
     _graphics_AndRectRegion, // offset = -504
     _graphics_OrRectRegion, // offset = -510
-    _graphics_NewRegion, // offset = -516
+    _graphics_NewRegion_CC, // offset = -516
     _graphics_ClearRectRegion, // offset = -522
     _graphics_ClearRegion, // offset = -528
     _graphics_DisposeRegion, // offset = -534
