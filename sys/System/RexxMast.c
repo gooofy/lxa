@@ -63,17 +63,16 @@ static BPTR client_stream(struct RexxMsg *rm, BOOL out)
     return (BPTR)RexxSysBase->rl_NIL;
 }
 
-/* the path of the client's CLI: its programs find the commands there (probe
- * rexx/rexxdetach) */
-static BPTR client_path(struct RexxMsg *rm)
+/* the client's CLI, or NULL */
+static struct CommandLineInterface *client_cli(struct RexxMsg *rm)
 {
     struct Process *pr = NULL;
 
     if (rm->rm_Node.mn_ReplyPort)
         pr = (struct Process *)rm->rm_Node.mn_ReplyPort->mp_SigTask;
-    if (pr && pr->pr_Task.tc_Node.ln_Type == NT_PROCESS && pr->pr_CLI)
-        return ((struct CommandLineInterface *)BADDR(pr->pr_CLI))->cli_CommandDir;
-    return 0;
+    if (pr && pr->pr_Task.tc_Node.ln_Type == NT_PROCESS)
+        return (struct CommandLineInterface *)BADDR(pr->pr_CLI);
+    return NULL;
 }
 
 static BPTR client_dir(struct RexxMsg *rm)
@@ -220,7 +219,8 @@ static BOOL launch(struct RexxMsg *rm)
 {
     struct RxsLib *rl = RexxSysBase;
     struct Process *pr;
-    struct CommandLineInterface *cli = Cli();
+    struct CommandLineInterface *cli = Cli(), *client;
+    BPTR own_path = cli->cli_CommandDir;
     struct interp *ip;
     BPTR dir;
 
@@ -231,7 +231,10 @@ static BOOL launch(struct RexxMsg *rm)
 
     Forbid();
     rl->rl_NumTask++;
-    cli->cli_CommandDir = client_path(rm);      /* the program gets a copy */
+    /* the program gets a copy of its client's path, without a CLI there of the one
+     * RexxMast was started with (probe rexx/rexxdetach) */
+    if ((client = client_cli(rm)))
+        cli->cli_CommandDir = client->cli_CommandDir;
     pr = CreateNewProcTags(NP_Seglist, (ULONG)ip->seg,
                            NP_FreeSeglist, FALSE,
                            NP_ExitCode, (ULONG)interp_exit,
@@ -247,7 +250,7 @@ static BOOL launch(struct RexxMsg *rm)
                            NP_CurrentDir, (ULONG)dir,
                            NP_CopyVars, FALSE,
                            TAG_DONE);
-    cli->cli_CommandDir = 0;
+    cli->cli_CommandDir = own_path;
     if (pr) {
         pr->pr_Task.tc_UserData = (APTR)rm;
         ip->proc = pr;
@@ -380,19 +383,36 @@ static void handle(struct RexxMsg *rm, BOOL async, BOOL *closing)
 struct start {
     struct Task *starter;
     LONG rc;                    /* what the starter returns */
+    volatile BOOL done;
 };
+
+static BOOL copy_path(BPTR from, BPTR *to)
+{
+    for (; from; from = *(BPTR *)BADDR(from)) {
+        BPTR *entry = AllocVec(2 * sizeof(BPTR), MEMF_PUBLIC | MEMF_CLEAR);
+        BPTR lock = ((BPTR *)BADDR(from))[1];
+
+        if (!entry)
+            return FALSE;
+        *to = MKBADDR(entry);
+        to = entry;
+        if (lock && !(entry[1] = DupLock(lock)))
+            return FALSE;
+    }
+    return TRUE;
+}
 
 static LONG start_server(void)
 {
-    struct start start = { FindTask(NULL), RETURN_FAIL };
+    struct start start = { FindTask(NULL), RETURN_FAIL, FALSE };
     struct Process *pr = NULL;
     BPTR seg = LoadSeg((STRPTR)"SYS:System/RexxMast");
     /* not with NP_Cli: on 3.1 the server has no CLI number, Status does not list it */
     struct CommandLineInterface *cli = AllocDosObject(DOS_CLI, NULL);
+    BOOL ok = seg && cli && (!Cli() || copy_path(Cli()->cli_CommandDir, &cli->cli_CommandDir));
 
-    SetSignal(0, SIGF_SINGLE);
     Forbid();
-    if (seg && cli)
+    if (ok)
         pr = CreateNewProcTags(NP_Seglist, (ULONG)seg,
                                NP_FreeSeglist, TRUE,
                                NP_Name, (ULONG)SERVER_NAME,
@@ -418,15 +438,22 @@ static LONG start_server(void)
             FreeDosObject(DOS_CLI, cli);
         return RETURN_FAIL;
     }
-    Wait(SIGF_SINGLE);          /* its ports are there, or it gave up */
+    while (!start.done)         /* its ports are there, or it gave up */
+        Wait(SIGF_SINGLE);
+    SetSignal(0, SIGF_SINGLE);
     return start.rc;
 }
 
 /* the server's part of start_server() */
 static void started(struct start *start, LONG rc)
 {
+    struct Task *starter = start->starter;
+
+    Forbid();                   /* `start` is on the stack of the starter, which ends */
     start->rc = rc;
-    Signal(start->starter, SIGF_SINGLE);
+    start->done = TRUE;
+    Signal(starter, SIGF_SINGLE);
+    Permit();
 }
 
 int main(void)
@@ -451,7 +478,6 @@ int main(void)
         return RETURN_FAIL;
     }
 
-    me->tc_Node.ln_Name = (char *)SERVER_NAME;      /* it was in the starter's memory */
     RexxSysBase = (struct RxsLib *)OpenLibrary((STRPTR)"rexxsyslib.library", 36);
     sig = AllocSignal(-1);
     if (!RexxSysBase || sig < 0) {

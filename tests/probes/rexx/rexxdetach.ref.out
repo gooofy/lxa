@@ -34,6 +34,11 @@ home directory = 0
 in the table of CLIs = 0
 script = 0
   out: found
+a client without a CLI = 0
+  out: found
+a client with an empty path = 10
+  out: rexxtype: Unknown command
+  out: rexxtype failed returncode 10
 -- with Run
 script = 0
   out: 72

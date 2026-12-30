@@ -77,6 +77,48 @@ static void last_line(const char *name)
     P_STR("it says", buf + i);
 }
 
+static struct Task *g_main;
+static LONG g_rc;
+
+/* a client that is no shell */
+static void client(void)
+{
+    static const char text[] = "trace off; address command 'rexxtype T:rexxdetach.text'; exit rc";
+    struct MsgPort *port = CreateMsgPort(), *rexx;
+    struct RexxMsg *rm = CreateRexxMsg(port, NULL, NULL);
+
+    rm->rm_Action = RXCOMM | RXFF_STRING;
+    rm->rm_Args[0] = CreateArgstring((STRPTR)text, sizeof(text) - 1);
+    g_rc = -1;
+    Forbid();
+    if ((rexx = FindPort((STRPTR)"REXX")))
+        PutMsg(rexx, &rm->rm_Node);
+    Permit();
+    if (rexx) {
+        WaitPort(port);
+        GetMsg(port);
+        g_rc = rm->rm_Result1;
+    }
+    DeleteArgstring(rm->rm_Args[0]);
+    DeleteRexxMsg(rm);
+    DeleteMsgPort(port);
+    Signal(g_main, SIGBREAKF_CTRL_E);
+}
+
+static void ask(const char *what, BOOL cli)
+{
+    BPTR out = Open((STRPTR)OUTFILE, MODE_NEWFILE);
+
+    CreateNewProcTags(NP_Entry, (ULONG)client, NP_Name, (ULONG)"client", NP_Input, 0, NP_Output, out,
+                      NP_CloseOutput, FALSE, NP_Cli, cli, NP_Path, 0, TAG_DONE);
+    Wait(SIGBREAKF_CTRL_E);
+    Delay(10);
+    Close(out);
+    P_LONG(what, g_rc);
+    P_FILE("  out", OUTFILE);
+    DeleteFile((STRPTR)OUTFILE);
+}
+
 static void ctrl_c(void)
 {
     struct MsgPort *p;
@@ -91,6 +133,8 @@ static void ctrl_c(void)
 
 int main(void)
 {
+    g_main = FindTask(NULL);
+    RexxSysBase = (struct RxsLib *)OpenLibrary((STRPTR)"rexxsyslib.library", 36);
     /* if RexxMast keeps the script waiting, this ends it: on 3.1 it ends the one
      * that the first two sections use */
     write_file("T:rexxdetach.stop", "Wait 5\nSYS:Rexxc/RXC\n");
@@ -113,6 +157,9 @@ int main(void)
     in_cli_table();
     /* the path is that of the shell in which RX runs */
     script("Path T: ADD\nSYS:Rexxc/RX \"trace off; address command 'rexxtype T:rexxdetach.text'\"\n");
+    /* RexxMast was started with T: in the path */
+    ask("a client without a CLI", FALSE);
+    ask("a client with an empty path", TRUE);
     DeleteFile((STRPTR)"T:rexxtype");
     DeleteFile((STRPTR)"T:rexxdetach.text");
     stop_rexxmast();
@@ -122,5 +169,6 @@ int main(void)
     stop_rexxmast();
     owner();
     DeleteFile((STRPTR)"T:rexxdetach.stop");
+    CloseLibrary((struct Library *)RexxSysBase);
     return 0;
 }
