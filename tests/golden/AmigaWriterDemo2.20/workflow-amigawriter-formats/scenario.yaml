@@ -48,4 +48,5 @@ steps:
   - snapshot:
       name: quit
       ignore_tick: "whether the program has answered the last IntuiTick"
-      hide: [{xy: [15, 15], size: [43, 2], why: "the icon of a disk on 3.1's Workbench, behind the tool window"}]
+      hide: [{xy: [15, 15], size: [43, 2], why: "the icon of a disk on 3.1's Workbench, behind the tool window"},
+        {xy: [537, 82], size: [1, 17], why: "a dotted line across the ruler, which the program draws or not: 2 of 6 runs on 3.1 lack it"}]

@@ -18,6 +18,17 @@
     15,
     15
    ]
+  },
+  {
+   "size": [
+    1,
+    17
+   ],
+   "why": "a dotted line across the ruler, which the program draws or not: 2 of 6 runs on 3.1 lack it",
+   "xy": [
+    537,
+    82
+   ]
   }
  ],
  "ignore_tick": "whether the program has answered the last IntuiTick",

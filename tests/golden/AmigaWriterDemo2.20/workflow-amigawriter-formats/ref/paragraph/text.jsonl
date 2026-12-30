@@ -132,7 +132,6 @@
 {"text":"2","x":176,"y":51}
 {"text":" ","x":184,"y":51}
 {"text":"Unnamed ","x":30,"y":7}
-{"text":"Right-justify the current paragraph.","x":3,"y":10}
 {"text":"1","x":416,"y":26}
 {"text":" ","x":424,"y":26}
 {"text":"1","x":149,"y":26}
@@ -147,6 +146,7 @@
 {"text":"2","x":176,"y":51}
 {"text":" ","x":184,"y":51}
 {"text":"Unnamed ","x":30,"y":7}
+{"text":"Right-justify the current paragraph.","x":3,"y":10}
 {"text":"Project","x":7,"y":7}
 {"text":"Edit","x":79,"y":7}
 {"text":"Search","x":127,"y":7}
