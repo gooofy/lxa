@@ -25,7 +25,8 @@ Every rating is *derived*, never hand-written.  Per scenario:
             listed under ``divergences`` with its owning phase)
   gold      tree-equal to the reference in every snapshot; pixel differences
             only, within the golden's pixel budget when a golden exists, else
-            in at most 1 pixel of 200 (GOLD_SHARE).  More is visible: texts
+            in at most 1 pixel of 200 (GOLD_SHARE), and no colour that the
+            picture shows is wrong, unless the golden knows it.  More is visible: texts
             or buttons that are not drawn leave the tree equal
   platinum  every snapshot identical to the reference
 
@@ -55,6 +56,7 @@ import re
 import yaml
 
 from rdd import bundle
+from rdd.compare import visible_colours
 from rdd.scenario import ROOT, Scenario, ScenarioError
 
 DB_PATH = os.path.join(ROOT, "apps", "compat.yaml")
@@ -157,8 +159,13 @@ def _differing(compare):
 
 
 def _gold_problem(compares, golden):
-    """Why pixel differences alone keep the rating from gold, or None."""
+    """Why pixel and colour differences alone keep the rating from gold, or None."""
     budgets = (golden or {}).get("snapshots", {})
+    for s, c in compares.items():
+        known = [(d["pen"], d["lxa"]) for d in budgets.get(s, {}).get("known_palette_diffs", [])]
+        wrong = [p for p in visible_colours(c) if (p["pen"], p["lxa"]) not in known]
+        if wrong:
+            return "wrong colours in %s" % s
     over = [s for s, c in compares.items() if s in budgets and _differing(c) > budgets[s].get("pixel_budget", 0)]
     if over:
         return "pixel diff above the golden budget in %s" % ", ".join(over)
@@ -240,7 +247,8 @@ def rate_scenario(steps, lxa_res, ref_res, compares, golden=None, coverage="star
     stdout_equal = all(c.get("stdout_equal", True) for c in compares.values())
     files_equal = all(c.get("files_equal", True) for c in compares.values())
     if tree_equal and stdout_equal and files_equal:
-        if rr == n and all(c.get("verdict") == "identical" or c.get("pixels") and not _differing(c)
+        if rr == n and all(c.get("verdict") == "identical" or
+                           c.get("pixels") and not _differing(c) and not visible_colours(c)
                            for c in compares.values()):
             return "platinum", ev
         problem = _gold_problem(compares, golden)

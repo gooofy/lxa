@@ -2,15 +2,16 @@
  "app": "ProTracker4.1",
  "disabled": null,
  "lxa_version": "0.15.0",
- "note": "Task S20: the dates of both files are hidden",
+ "note": "Task S21: why setup and sampler are compared by colour",
  "promoted": "2026-12-30",
- "ref_sha256": "e1b6f5b308e979d626fa657ba5236410d5f2873c1d510d7c52f5f0646704bc81",
+ "ref_sha256": "01026591a14213fef8bd225462e60cb4f63e045bf95f40bc5a0cf6827250b866",
  "reference": "AmigaOS 3.1 (KS 40.70), profile rtg",
  "requires_apps": true,
  "scenario": "workflow-protracker41",
  "snapshots": {
   "ask": {
    "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
@@ -18,6 +19,7 @@
   },
   "edited": {
    "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
@@ -25,6 +27,7 @@
   },
   "help": {
    "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
@@ -32,6 +35,7 @@
   },
   "loaded": {
    "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
@@ -39,6 +43,7 @@
   },
   "reloaded": {
    "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
@@ -46,6 +51,7 @@
   },
   "sampler": {
    "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
@@ -53,6 +59,7 @@
   },
   "saved": {
    "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
@@ -60,6 +67,7 @@
   },
   "setup": {
    "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,

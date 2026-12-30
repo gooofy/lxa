@@ -58,6 +58,10 @@ from rdd import appfiles, captures, rundir
 from rdd.compare import compare_bundles, counted_palette
 from rdd.scenario import APPS_DIR, ROOT, Scenario
 
+# Scenarios that may have `by_colour` snapshots, and so pens that do not count
+# (compare.counted_palette()).  A new one needs runs on the reference that show why.
+BY_COLOUR = {"workflow-protracker41"}
+
 GOLDEN_ROOT = os.path.join(ROOT, "tests", "golden")
 BUNDLE_FILES = None   # copy the whole bundle directory
 
@@ -392,6 +396,23 @@ def all_goldens(root=GOLDEN_ROOT):
     return out
 
 
+def _by_colour_problems(paths):
+    problems = []
+    for path in paths:
+        try:
+            with open(path) as f:
+                if "by_colour" not in f.read():
+                    continue
+        except FileNotFoundError:
+            continue
+        scn = Scenario(path)
+        if racing_pens(scn) and scn.name not in BY_COLOUR:
+            problems.append("%s: `by_colour` takes the pens of %s out of the comparison; show why on the "
+                            "reference, then add it to BY_COLOUR in tools/rdd/golden.py"
+                            % (os.path.relpath(path, ROOT), scn.name))
+    return problems
+
+
 def lint(root=GOLDEN_ROOT, roadmap=os.path.join(ROOT, "roadmap.md")):
     """Every golden is well-formed, every phase it names is scheduled, no
     captures that are kept outside of the repository are in it, and those that
@@ -440,6 +461,10 @@ def lint(root=GOLDEN_ROOT, roadmap=os.path.join(ROOT, "roadmap.md")):
         dis = g.get("disabled")
         if dis and str(dis.get("phase")) not in phases:
             problems.append("%s: disabled by unscheduled phase %s" % (rel, dis.get("phase")))
+    scenarios = [os.path.join(d, "scenario.yaml") for d in all_goldens(root)]
+    if root == GOLDEN_ROOT:
+        scenarios += glob.glob(os.path.join(ROOT, "tests", "scenarios", "**", "*.yaml"), recursive=True)
+    problems += _by_colour_problems(scenarios)
     if root == GOLDEN_ROOT:
         from rdd import cluster
         problems += cluster.lint_owners(roadmap=roadmap)

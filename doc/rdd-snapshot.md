@@ -149,8 +149,8 @@ and `report.html` as `ignore_tick`; a bundle with and one without it cannot be
 compared.
 
 `snapshot: {name: x, by_colour: "why"}` compares the colours of the pixels and
-not their pens, for a program that gives out pens in an order that differs from
-run to run on the reference itself. It is recorded like `ignore_tick`, and
+not their pens, for a program whose pens depend on time, e.g. on the speed of the
+CPU. `BY_COLOUR` in `tools/rdd/golden.py` lists the scenarios that may have it. It is recorded like `ignore_tick`, and
 `apps/compat.yaml` names these snapshots.
 
 The colours of the pens are compared in all other snapshots: `palette` in
@@ -162,6 +162,8 @@ snapshot pens that no pixel has are left out, because what they hold depends on 
 fast the CPU is (`counted_palette()` in `compare.py` has the measurement). A golden records accepted differences as
 `known_palette_diffs: [{"pen","lxa","ref","phase"}]`: one that is not listed with
 the same pen and `lxa` colour fails, a listed one that is gone prints `tighten`.
+A wrong colour that a pixel has gives the verdict `colours` when nothing else
+differs, and no platinum rating. A picture on one side only cannot be compared.
 
 `when_pixel: {xy: [2, 18], pen: 1}` takes the picture while the front screen
 has that pen at that position, e.g. while a cursor is on. It counts from the

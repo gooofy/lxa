@@ -1,6 +1,6 @@
 {
  "backend": "ref",
- "by_colour": "the program numbers its colours in the order in which its process for the card sees them, on 3.1 differently in each run",
+ "by_colour": "the program gives a pen to each colour that its process for the card gets to see, which depends on the speed of the CPU",
  "files": [
   "screen.png",
   "palette.json",

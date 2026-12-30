@@ -124,6 +124,15 @@ class Compare(unittest.TestCase):
             with open(os.path.join(d, "run", "report.html")) as f:
                 self.assertIn("compared by colour, not by pen (&lt;order&gt;)", f.read())
 
+    def test_a_colour_that_the_picture_shows_is_not_identical(self):
+        with tempfile.TemporaryDirectory() as d:
+            for pen, verdict in ((1, "colours"), (2, "identical")):
+                pal = [(0, 0, 0), (1, 1, 1), (2, 2, 2), (3, 3, 3)]
+                ref = make_bundle(d, "ref", bytes([1] * 512), palette=tuple(pal))
+                pal[pen] = (9, 9, 9)
+                lxa = make_bundle(d, "lxa", bytes([1] * 512), palette=tuple(pal))
+                self.assertEqual(compare.compare_bundles(lxa, ref)[0]["verdict"], verdict)
+
     def test_palettes_of_another_length_are_one_difference(self):
         two, four = [[0, 0, 0], [1, 1, 1]], [[0, 0, 0], [2, 2, 2], [3, 3, 3], [4, 4, 4]]
         count = {"pen": None, "lxa": 2, "ref": 4}

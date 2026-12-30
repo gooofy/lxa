@@ -4,9 +4,9 @@
 # buttons from the hardware, so every click is held.  The sampler page
 # comes last because on 3.1 leaving it can leave some rows of the tracks undrawn.
 #
-# setup and sampler are compared by colour.  The other snapshots show pens that
-# are given out in the same race; so far they were the same in every run, but a
-# new capture on the reference may differ in them, too: then compare the colours.
+# setup and sampler are compared by colour: their pens depend on the speed of the
+# CPU (counted_palette() in tools/rdd/compare.py).  The other snapshots show pens
+# that are given out before that.
 name: workflow-protracker41
 reference: {warp: false, why: "it polls the hardware all the time; at full speed that leaves its process for the graphics card no CPU time"}
 app: {manifest: ProTracker4.1, writable: true, priority: 0, seed: {"mods/scale.mod": "tests/scenarios/workflows/data/scale.mod"}}
@@ -45,7 +45,7 @@ steps:
   - frames: 50
   - snapshot:
       name: setup
-      by_colour: "the program numbers its colours in the order in which its process for the card sees them, on 3.1 differently in each run"
+      by_colour: "the program gives a pen to each colour that its process for the card gets to see, which depends on the speed of the CPU"
   - click: {xy: [50, 12], hold: 10}             # MAIN MENU
   - wait_pixel: {xy: [435, 44], pen: 1}
   - frames: 50
@@ -94,7 +94,7 @@ steps:
   - snapshot:
       name: sampler
       hide: [{xy: [560, 48], size: [70, 14], why: "the time of day"}]
-      by_colour: "the program numbers its colours in the order in which its process for the card sees them, on 3.1 differently in each run"
+      by_colour: "the program gives a pen to each colour that its process for the card gets to see, which depends on the speed of the CPU"
   - click: {xy: [597, 12], hold: 10}            # EXIT
   - wait_pixel: {xy: [211, 124], pen: 2}        # "Are you sure you want to quit?"
   - frames: 25

@@ -81,7 +81,7 @@ def app_severity(run, scn):
         v = c["verdict"]
         if v == "error":
             diffs["reason"] = c["error"]
-        v = "pixels" if v in ("output", "files") else v
+        v = "pixels" if v in ("output", "files", "colours") else v
         if SEVERITY.index(v) < SEVERITY.index(worst):
             worst = v
     return worst, diffs

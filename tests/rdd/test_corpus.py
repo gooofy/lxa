@@ -306,6 +306,16 @@ class Rating(unittest.TestCase):
         self.assertEqual(self.rate(result(), result(), {"s": cmp("pixels", diff_pixels=3428, desktop_pixels=3427)}),
                          "gold")
 
+    def test_a_wrong_colour_in_the_picture_is_not_platinum(self):
+        wrong = {"pen": 1, "lxa": [9, 9, 9], "ref": [1, 1, 1], "shown": True}
+        known = {"snapshots": {"s": {"known_palette_diffs": [dict(wrong, phase=286)]}}}
+        icons = dict(cmp("pixels", diff_pixels=10, desktop_pixels=10), palette=[wrong])
+        for c in (dict(cmp("colours"), palette=[wrong]), icons):
+            self.assertEqual(self.rate(result(), result(), {"s": c}), "silver")
+            self.assertEqual(self.rate(result(), result(), {"s": c}, known), "gold")
+        unseen = dict(cmp(), palette=[dict(wrong, shown=False)])
+        self.assertEqual(self.rate(result(), result(), {"s": unseen}), "platinum")
+
     def test_a_picture_without_content_rates_nothing(self):
         self.assertEqual(self.rate(result(), result(), {"s": cmp(blank=True)}), compat.UNTESTED)
         self.assertEqual(self.rate(result(), result(), {"s": cmp(blank=True), "t": cmp(blank=False)}), "platinum")

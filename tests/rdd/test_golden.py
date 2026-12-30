@@ -218,7 +218,7 @@ class Golden(unittest.TestCase):
             self.assertEqual(golden.evaluate(g, "startup", self.colours((pen, (9, 9, 9)))),
                              (["startup: new colour of pen %d lxa=[9, 9, 9] ref=%r" % (pen, list(self.COLOURS[pen]))], []))
 
-    def test_pens_nobody_sees_do_not_count_where_the_program_numbers_them_at_random(self):
+    def test_pens_nobody_sees_do_not_count_where_they_depend_on_time(self):
         g = {"snapshots": {"startup": {}}}
         self.assertEqual(golden.evaluate(g, "startup", self.colours((3, (9, 9, 9))), racing_pens=True), ([], []))
         fails, _ = golden.evaluate(g, "startup", self.colours((0, (9, 9, 9))), racing_pens=True)
@@ -241,6 +241,21 @@ class Golden(unittest.TestCase):
                 if os.path.exists(os.path.join(side, name)):
                     os.remove(os.path.join(side, name))
         self.assertEqual(golden.evaluate(g, "startup", compare.compare_bundles(lxa, ref)[0]), ([], []))
+
+    def test_a_picture_on_one_side_only_cannot_be_compared(self):
+        for lacks in ("lxa", "ref"):
+            sides = {b: make_bundle(self.d, b, PENS_REF) for b in ("lxa", "ref")}
+            os.remove(os.path.join(sides[lacks], "screen.png"))
+            with self.assertRaisesRegex(appfiles.CompareError, "has a picture"):
+                compare.compare_bundles(sides["lxa"], sides["ref"])
+
+    def test_lint_notices_another_scenario_that_is_compared_by_colour(self):
+        path = os.path.join(self.d, "s.yaml")
+        for name, option, n in (("new", ', by_colour: "why"', 1), ("workflow-protracker41", ', by_colour: "why"', 0),
+                                ("new", "", 0)):
+            with open(path, "w") as f:
+                f.write("name: %s\napp: {sample: SimpleGad}\nsteps:\n  - launch\n  - snapshot: {name: a%s}\n" % (name, option))
+            self.assertEqual(len(golden._by_colour_problems([path])), n, (name, option))
 
     def test_known_colours_are_a_ratchet(self):
         wrong, other = self.colours((3, (9, 9, 9))), self.colours((3, (8, 8, 8)))

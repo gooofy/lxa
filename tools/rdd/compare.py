@@ -266,9 +266,16 @@ def counted_palette(res, racing_pens=False):
     compared `by_colour`): what a pen holds that nobody sees says nothing there.
     ProTracker 4.1 gives a pen to each colour that its process for the card gets
     to see, also to those of a pointer that is green for a moment: never on the
-    reference (10 runs), always on lxa at 25 MHz, not at 200 MHz.
+    reference (10 runs), always on lxa at 25 MHz; at 200 MHz seven of the eight
+    snapshots have the reference's palette, `reloaded` still differs in 2 pens.
+    golden.BY_COLOUR lists the scenarios that may have the exception.
     Hidden areas have pen 0 in both pictures."""
     return [p for p in res.get("palette", []) if not racing_pens or p.get("shown", True)]
+
+
+def visible_colours(res):
+    """The palette differences that the picture shows."""
+    return [p for p in res.get("palette", []) if p.get("shown", True)]
 
 
 def diff_text(ltext, rtext):
@@ -310,7 +317,10 @@ def compare_bundles(lpath, rpath):
     lt, rt = _load(lpath, "tree.json"), _load(rpath, "tree.json")
     res["tree"] = diff_trees(lt or {}, rt or {}, bool(tick))
     pixel_diff = None
-    if os.path.exists(os.path.join(lpath, "screen.png")) and os.path.exists(os.path.join(rpath, "screen.png")):
+    pictures = [os.path.exists(os.path.join(p, "screen.png")) for p in (lpath, rpath)]
+    if pictures[0] != pictures[1]:
+        raise appfiles.CompareError("only one of %s and %s has a picture (screen.png)" % (lpath, rpath))
+    if pictures[0]:
         lpal, rpal = _load(lpath, "palette.json"), _load(rpath, "palette.json")
         res["pixels"], pixel_diff = diff_pixels(lpath, rpath, (lpal, rpal) if colours else None)
         res["palette"] = [] if colours else diff_palette(lpal, rpal)
@@ -334,5 +344,6 @@ def compare_bundles(lpath, rpath):
     px = res.get("pixels", {})
     res["verdict"] = ("tree" if res["tree"] else "files" if res["files"]
                       else "pixels" if px.get("diff_pixels")
+                      else "colours" if visible_colours(res)
                       else "identical" if res["stdout_equal"] else "output")
     return res, pixel_diff

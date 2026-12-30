@@ -108,8 +108,8 @@ A scenario is one YAML file, executed unchanged on both backends:
                                         # + ignore_tick: "why": an IntuiTick may
                                         # be on its way or not (WFLG_WINDOWTICKED)
                                         # + by_colour: "why": compare colours, not
-                                        # pens, whose numbers differ from run to
-                                        # run on the reference itself
+                                        # pens, whose numbers depend on time
+                                        # (only for golden.BY_COLOUR)
       - press: {anchor: size_gadget, window: "x", button: L}   # mouse button down
       - move: {anchor: size_gadget, window: "x", xy: [40, 20]} # (anchor: title|inside|
       - release: {xy: [300, 200], button: L}                    #  size_gadget|center)
