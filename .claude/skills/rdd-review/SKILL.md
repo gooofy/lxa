@@ -62,7 +62,7 @@ Format and validator: `tools/rdd/findings.py`
   `python3 -m rdd promote ../tests/scenarios/<s>.yaml --phase N` copies the
   reference bundles to `tests/golden/<app>/<s>/` (those of programs that are not
   freely licensed to `../lxa-private-goldens`, commit there, too) and records the current lxa
-  divergence (known tree diffs, pixel budget) as a ratchet owned by phase N.
+  divergence (known tree diffs, colours, pixel budget) as a ratchet owned by phase N.
   `python3 -m rdd golden --all --build ../build` replays every golden; after a
   fix it prints `tighten …` — re-promote so the improvement cannot regress.
 - Never "fix" a golden to match lxa (principle 4); if the reference result

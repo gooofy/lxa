@@ -200,6 +200,83 @@ class Golden(unittest.TestCase):
             self.promote(224)
         self.assertEqual(self.snapshot_of_golden(), before)
 
+    COLOURS = ((0, 0, 0), (255, 255, 255), (0, 0, 0), (102, 136, 187))
+
+    def colours(self, *changes, by_colour=None, pixels=PENS_REF):
+        """The comparison of an lxa bundle with those pens changed: {pen: colour}."""
+        pal = list(self.COLOURS)
+        for pen, colour in changes:
+            pal[pen] = colour
+        d = tempfile.mkdtemp(dir=self.d)
+        return compare.compare_bundles(make_bundle(d, "lxa", pixels, palette=tuple(pal), by_colour=by_colour),
+                                       make_bundle(d, "ref", pixels, palette=self.COLOURS, by_colour=by_colour))[0]
+
+    def test_a_wrong_colour_fails_whether_the_picture_shows_it_or_not(self):
+        g = {"snapshots": {"startup": {}}}
+        self.assertEqual(golden.evaluate(g, "startup", self.colours()), ([], []))
+        for pen in (0, 3):          # the picture has pen 0 only
+            self.assertEqual(golden.evaluate(g, "startup", self.colours((pen, (9, 9, 9)))),
+                             (["startup: new colour of pen %d lxa=[9, 9, 9] ref=%r" % (pen, list(self.COLOURS[pen]))], []))
+
+    def test_pens_nobody_sees_do_not_count_where_the_program_numbers_them_at_random(self):
+        g = {"snapshots": {"startup": {}}}
+        self.assertEqual(golden.evaluate(g, "startup", self.colours((3, (9, 9, 9))), racing_pens=True), ([], []))
+        fails, _ = golden.evaluate(g, "startup", self.colours((0, (9, 9, 9))), racing_pens=True)
+        self.assertEqual(len(fails), 1)
+
+    def test_by_colour_counts_the_pixels_not_the_palette(self):
+        g = {"snapshots": {"startup": {}}}
+        self.assertEqual(golden.evaluate(g, "startup", self.colours((3, (9, 9, 9)), by_colour="why")), ([], []))
+        self.assertEqual(golden.evaluate(g, "startup", self.colours((0, (9, 9, 9)), by_colour="why")),
+                         (["startup: 512 pixels differ, budget 0"], []))
+
+    def test_a_palette_on_one_side_only_fails(self):
+        g = {"snapshots": {"startup": {}}}
+        lxa, ref = make_bundle(self.d, "lxa", PENS_REF), make_bundle(self.d, "ref", PENS_REF)
+        os.remove(os.path.join(lxa, "palette.json"))
+        self.assertEqual(golden.evaluate(g, "startup", compare.compare_bundles(lxa, ref)[0]),
+                         (["startup: new number of colours lxa=0 ref=4"], []))
+        for side in (lxa, ref):     # a snapshot without a picture
+            for name in ("palette.json", "screen.png"):
+                if os.path.exists(os.path.join(side, name)):
+                    os.remove(os.path.join(side, name))
+        self.assertEqual(golden.evaluate(g, "startup", compare.compare_bundles(lxa, ref)[0]), ([], []))
+
+    def test_known_colours_are_a_ratchet(self):
+        wrong, other = self.colours((3, (9, 9, 9))), self.colours((3, (8, 8, 8)))
+        g = {"snapshots": {"startup": {"known_palette_diffs": [dict(wrong["palette"][0], phase=223)]}}}
+        self.assertEqual(golden.evaluate(g, "startup", wrong), ([], []))
+        fails, tighten = golden.evaluate(g, "startup", other)
+        self.assertEqual((len(fails), len(tighten)), (1, 1))
+        self.assertEqual(golden.evaluate(g, "startup", self.colours()),
+                         ([], ["startup: known colour difference gone: pen 3 (phase 223)"]))
+
+    def test_promote_records_colours_and_lint_checks_their_phases(self):
+        def run(colour):
+            make_bundle(self.d, "lxa", PENS_REF, palette=self.COLOURS[:3] + (colour,))
+            return self.promote(224)["snapshots"]["startup"]["known_palette_diffs"]
+        self.assertEqual(self.g["snapshots"]["startup"]["known_palette_diffs"], [])
+        self.assertEqual(run((9, 9, 9)), [{"pen": 3, "lxa": [9, 9, 9], "ref": [102, 136, 187], "phase": 224}])
+        golden_json = os.path.join(self.gdir, "golden.json")
+        with open(golden_json) as f:
+            g = json.load(f)
+        g["snapshots"]["startup"]["known_palette_diffs"][0]["phase"] = 223
+        with open(golden_json, "w") as f:
+            json.dump(g, f)
+        self.assertEqual(run((9, 9, 9))[0]["phase"], 223)       # keeps its owner
+        self.assertEqual(run((8, 8, 8))[0]["phase"], 224)
+        rm = os.path.join(self.d, "roadmap.md")
+        with open(rm, "w") as f:
+            f.write("### Phase 223 — x\n")
+        self.assertEqual([p for p in golden.lint(self.root, rm) if "colour" in p],
+                         ["HelloWorld/s: colour of pen 3 owned by unscheduled phase 224"])
+
+    def test_promote_and_check_leave_out_pens_numbered_at_random(self):
+        with open(self.scn, "a") as f:
+            f.write('  - snapshot: {name: later, by_colour: "the order"}\n')
+        make_bundle(self.d, "lxa", PENS_REF, palette=self.COLOURS[:3] + ((9, 9, 9),))
+        self.assertEqual(self.promote(224)["snapshots"]["startup"]["known_palette_diffs"], [])
+
     def test_lint(self):
         rm = os.path.join(self.d, "roadmap.md")
         with open(rm, "w") as f:

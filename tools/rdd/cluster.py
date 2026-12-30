@@ -28,6 +28,7 @@ from collections import defaultdict
 
 import yaml
 
+from rdd.compare import counted_palette
 from rdd.scenario import ROOT
 
 SUSPECT = {
@@ -83,11 +84,10 @@ def signatures(scenario, res, racing_pens=False):
     for (kind, field), n in sorted(folded.items()):
         out.append(("%s geometry (%s) differs" % (kind, field), SUSPECT.get(kind),
                     "%s: %d %s.%s diffs" % (scenario, n, kind, field), folded_keys[(kind, field)]))
-    for p in res.get("palette", []):
-        if racing_pens and not p.get("shown", True):     # (runs compared before it was recorded)
-            continue
-        out.append(("palette pen %d: lxa %s, reference %s" % (p["pen"], p["lxa"], p["ref"]),
-                    SUSPECT["palette"], "%s pen %d" % (scenario, p["pen"]), None))
+    for p in counted_palette(res, racing_pens):
+        pen = "size" if p["pen"] is None else "pen %d" % p["pen"]
+        out.append(("palette %s: lxa %s, reference %s" % (pen, p["lxa"], p["ref"]),
+                    SUSPECT["palette"], "%s %s" % (scenario, pen), (scenario, "palette", p["pen"])))
     missing = res.get("text", {}).get("missing_in_lxa") or []
     if missing:
         out.append(("%s: Text() strings missing in lxa" % scenario, SUSPECT["text"],
@@ -111,6 +111,8 @@ def golden_owners():
         for e in g["snapshots"].values():
             for d in e.get("known_tree_diffs", []):
                 owners[(g["scenario"], d["where"], d["field"])] = d.get("phase")
+            for d in e.get("known_palette_diffs", []):
+                owners[(g["scenario"], "palette", d["pen"])] = d.get("phase")
     return owners
 
 
@@ -135,8 +137,7 @@ def cluster_run(run_dir, finding_files=(), roadmap=os.path.join(ROOT, "roadmap.m
     for r in rows:
         with open(os.path.join(run_dir, r["compare"])) as f:
             results.append((r["scenario"], json.load(f)))
-    # a program with a snapshot compared by colour numbers its pens differently
-    # in each run on the reference: a pen that no pixel has says nothing there
+    # these number their pens differently in each run (counted_palette())
     racing = {scn for scn, res in results if res.get("by_colour")}
     for scn, res in results:
         for sig, suspect, ev, key in signatures(scn, res, scn in racing):

@@ -112,6 +112,8 @@ python3 -m rdd golden --all --build ../build                 # = ctest -L golden
 Promote only after reviewing the comparison (`rdd-review` skill). A golden
 records the reference bundle plus a ratchet of the current lxa divergence;
 after a fix, `golden` prints `tighten` — re-promote so the gain is locked in.
+The colours of all the screen's pens are compared, too (`known_palette_diffs`,
+`doc/rdd-snapshot.md`).
 Never edit a golden's reference bundle (rule 4).
 
 Captures of programs that are not freely licensed (also of Workbench 3.1

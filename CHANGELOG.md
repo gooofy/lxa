@@ -18,6 +18,7 @@ Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 - **The end of lxa**: a plain task that a device or library has left behind, and that nothing can wake any more, no longer keeps lxa running after the program has ended. Programs started with `Run` and other processes do, as before.
 - **Crashes**: after a crash lxa no longer ends while a program waits for a CIA timer's interrupt or for its input handler.
 - **Colours**: `SetRGB4()`, `SetRGB32()`, `LoadRGB4()` and `LoadRGB32()` leave 0 in D1, as on 3.1 (probe `graphics/rgb4regs`). Cluster2 loads only half of it for its next colour, so one of its four was slightly too red.
+- **Test harness**: goldens compare the colours of the screen with 3.1's, not only its pens; of 518 pictures one was wrong, the one of Cluster2.
 - **Break** and **ChangeTaskPri** find the process with the number given, and say what 3.1's say (`tests/shell_parity/break`).
 - **System libraries beside a program** (`libs` drawer) no longer replace lxa's own: Blitz Basic 2 and KickPascal 2 bring 1.3's diskfont.library, and Picasso96's own hung with `--rtg`. Libraries by others, such as reqtools.library, still come from the program first.
 - **C:Stack** says and does what the shell's `Stack` does; without an argument it printed nonsense.

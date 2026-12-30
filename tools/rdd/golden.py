@@ -24,6 +24,9 @@ as when the golden was promoted:
     "Every Remaining Gap Is Visible");
   * the pen-index pixel difference must stay within `pixel_budget` (owned by
     `pixel_phase`);
+  * the screen's pens must have the reference's colours (which ones count:
+    compare.counted_palette()); every difference must be listed in
+    `known_palette_diffs` with the same pen, lxa colour and its phase;
   * stdout must equal the reference unless `stdout_known_diff` names a phase;
   * every difference of a saved file (`files` of a snapshot step) must be
     listed in `known_file_diffs` with the same path, kind and lxa value.
@@ -52,7 +55,7 @@ import sys
 import tempfile
 
 from rdd import appfiles, captures, rundir
-from rdd.compare import compare_bundles
+from rdd.compare import compare_bundles, counted_palette
 from rdd.scenario import APPS_DIR, ROOT, Scenario
 
 GOLDEN_ROOT = os.path.join(ROOT, "tests", "golden")
@@ -77,6 +80,19 @@ def _key(d):
 
 def _file_key(d):
     return (d["path"], d["kind"], json.dumps(d["lxa"], sort_keys=True))
+
+
+def _colour_key(d):
+    return (d["pen"], json.dumps(d["lxa"]))
+
+
+def _colour_name(d):
+    return "number of colours" if d["pen"] is None else "colour of pen %d" % d["pen"]
+
+
+def racing_pens(scn):
+    """Does the program number its pens differently in each run?"""
+    return any(kind == "snapshot" and args.get("by_colour") for kind, args in scn.steps)
 
 
 def _version():
@@ -164,7 +180,7 @@ def _build_golden(scn, sdir, ref_res, old, gdir, ref, phase, reason):
             raise RuntimeError("reference bundle %s: %s" % (rdir, ", ".join(stray)))
         shutil.copytree(rdir, os.path.join(ref, snap))
         lpath = os.path.join(sdir, "lxa", snap)
-        entry = {"known_tree_diffs": [], "pixel_budget": 0, "pixel_phase": None, "stdout_known_diff": None,
+        entry = {"known_tree_diffs": [], "known_palette_diffs": [], "pixel_budget": 0, "pixel_phase": None, "stdout_known_diff": None,
                  "known_file_diffs": []}
         if os.path.exists(os.path.join(lpath, "meta.json")):
             res, mask = compare_bundles(lpath, os.path.join(ref, snap))
@@ -175,6 +191,10 @@ def _build_golden(scn, sdir, ref_res, old, gdir, ref, phase, reason):
             prev = {_key(d): d.get("phase") for d in
                     old.get("snapshots", {}).get(snap, {}).get("known_tree_diffs", [])}
             entry["known_tree_diffs"] = [dict(d, phase=prev.get(_key(d)) or phase) for d in res["tree"]]
+            prev = {_colour_key(d): d.get("phase") for d in old_entry.get("known_palette_diffs", [])}
+            entry["known_palette_diffs"] = [{"pen": d["pen"], "lxa": d["lxa"], "ref": d["ref"],
+                                             "phase": prev.get(_colour_key(d)) or phase}
+                                            for d in counted_palette(res, racing_pens(scn))]
             entry["pixel_budget"] = res.get("pixels", {}).get("diff_pixels") or 0
             if res.get("pixels", {}).get("size_mismatch"):
                 entry["known_lxa_size"] = res["pixels"]["lxa_size"]
@@ -220,7 +240,7 @@ def apply_ignore_regions(entry, res, mask):
     return res
 
 
-def evaluate(golden, snap, res):
+def evaluate(golden, snap, res, racing_pens=False):
     """Apply one snapshot's ratchet to a compare result -> (failures, tighten)."""
     entry = golden["snapshots"][snap]
     known = {_key(d): d for d in entry.get("known_tree_diffs", [])}
@@ -246,6 +266,18 @@ def evaluate(golden, snap, res):
             fails.append("%s: %d pixels differ, budget %d" % (snap, px["diff_pixels"], budget))
         elif px["diff_pixels"] < budget:
             tighten.append("%s: %d pixels differ, budget %d" % (snap, px["diff_pixels"], budget))
+    known = {_colour_key(d): d for d in entry.get("known_palette_diffs", [])}
+    seen = set()
+    for d in counted_palette(res, racing_pens):
+        k = _colour_key(d)
+        if k in known:
+            seen.add(k)
+        else:
+            fails.append("%s: new %s lxa=%r ref=%r" % (snap, _colour_name(d), d["lxa"], d["ref"]))
+    for k, d in known.items():
+        if k not in seen:
+            tighten.append("%s: known colour difference gone: %s (phase %s)"
+                           % (snap, "number" if d["pen"] is None else "pen %d" % d["pen"], d.get("phase")))
     if not res["stdout_equal"] and not entry.get("stdout_known_diff"):
         fails.append("%s: stdout differs from the reference" % snap)
     known = {_file_key(d): d for d in entry.get("known_file_diffs", [])}
@@ -334,7 +366,7 @@ def check_run(gdir, golden, scn, out, build):
             fails.append("%s: %s" % (snap, e))
             continue
         apply_ignore_regions(golden["snapshots"][snap], res, mask)
-        f, t = evaluate(golden, snap, res)
+        f, t = evaluate(golden, snap, res, racing_pens(scn))
         fails += f
         tighten += t
     for t in tighten:
@@ -394,6 +426,9 @@ def lint(root=GOLDEN_ROOT, roadmap=os.path.join(ROOT, "roadmap.md")):
                 if str(k.get("phase")) not in phases:
                     problems.append("%s: known diff %s.%s owned by unscheduled phase %s"
                                     % (rel, k["where"], k["field"], k.get("phase")))
+            for k in e.get("known_palette_diffs", []):
+                if str(k.get("phase")) not in phases:
+                    problems.append("%s: %s owned by unscheduled phase %s" % (rel, _colour_name(k), k.get("phase")))
             if e.get("pixel_budget") and str(e.get("pixel_phase")) not in phases:
                 problems.append("%s: pixel budget of %s owned by unscheduled phase %s"
                                 % (rel, snap, e.get("pixel_phase")))

@@ -124,6 +124,20 @@ class Compare(unittest.TestCase):
             with open(os.path.join(d, "run", "report.html")) as f:
                 self.assertIn("compared by colour, not by pen (&lt;order&gt;)", f.read())
 
+    def test_palettes_of_another_length_are_one_difference(self):
+        two, four = [[0, 0, 0], [1, 1, 1]], [[0, 0, 0], [2, 2, 2], [3, 3, 3], [4, 4, 4]]
+        count = {"pen": None, "lxa": 2, "ref": 4}
+        self.assertEqual(compare.diff_palette(two, four), [{"pen": 1, "lxa": [1, 1, 1], "ref": [2, 2, 2]}, count])
+        self.assertEqual(compare.diff_palette(None, four), [dict(count, lxa=0)])
+        self.assertEqual(compare.diff_palette(None, None), [])
+        with tempfile.TemporaryDirectory() as d:
+            a, b = make_bundle(d, "lxa", bytes(512)), make_bundle(d, "ref", bytes(512))
+            with open(os.path.join(a, "palette.json"), "w") as f:
+                json.dump(two, f)
+            res = compare.compare_bundles(a, b)[0]
+            self.assertEqual([(p["pen"], p["shown"]) for p in res["palette"]], [(1, False), (None, True)])
+            report.build(os.path.join(d, "run"))        # shows it
+
     def test_hidden_areas_are_reported_and_must_be_the_same(self):
         clock = {"xy": [2, 0], "size": [8, 4], "why": "the <clock>"}
         with tempfile.TemporaryDirectory() as d:

@@ -151,8 +151,17 @@ compared.
 `snapshot: {name: x, by_colour: "why"}` compares the colours of the pixels and
 not their pens, for a program that gives out pens in an order that differs from
 run to run on the reference itself. It is recorded like `ignore_tick`, and
-`apps/compat.yaml` names these snapshots; of the scenario's other snapshots it then
-leaves out palette differences of pens that no pixel has.
+`apps/compat.yaml` names these snapshots.
+
+The colours of the pens are compared in all other snapshots: `palette` in
+`compare.json` (`[{"pen","lxa","ref","shown"}]`; `pen` is `null` when the palettes
+have different lengths, `lxa` and `ref` then are these). All pens of the screen
+count, not only those in the picture, which is one moment and often one window: a
+wrong pen is used elsewhere or later. Only in a scenario with a `by_colour`
+snapshot pens that no pixel has are left out, because they hold what the program
+put there in that run. A golden records accepted differences as
+`known_palette_diffs: [{"pen","lxa","ref","phase"}]`: one that is not listed with
+the same pen and `lxa` colour fails, a listed one that is gone prints `tighten`.
 
 `when_pixel: {xy: [2, 18], pen: 1}` takes the picture while the front screen
 has that pen at that position, e.g. while a cursor is on. It counts from the

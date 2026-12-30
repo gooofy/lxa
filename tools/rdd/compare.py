@@ -247,11 +247,25 @@ def _regions(cells):
 
 
 def diff_palette(lpal, rpal):
-    out = []
-    for i in range(min(len(lpal or []), len(rpal or []))):
-        if lpal[i] != rpal[i]:
-            out.append({"pen": i, "lxa": lpal[i], "ref": rpal[i]})
+    """The pens with another colour; another number of colours is one more
+    difference, of pen None."""
+    lpal, rpal = lpal or [], rpal or []
+    out = [{"pen": i, "lxa": lc, "ref": rc} for i, (lc, rc) in enumerate(zip(lpal, rpal)) if lc != rc]
+    if len(lpal) != len(rpal):
+        out.append({"pen": None, "lxa": len(lpal), "ref": len(rpal)})
     return out
+
+
+def counted_palette(res, racing_pens=False):
+    """The palette differences of a compare result that count.
+
+    Those of all the screen's pens do, also of pens that no pixel has: the
+    picture is one moment and often one window of the screen, and a program
+    uses the pen elsewhere or later.  The exception is a program that numbers
+    its pens differently in each run on the reference (`racing_pens`: its
+    scenario has a snapshot compared `by_colour`): what a pen holds that nobody
+    sees says nothing there.  Hidden areas have pen 0 in both pictures."""
+    return [p for p in res.get("palette", []) if not racing_pens or p.get("shown", True)]
 
 
 def diff_text(ltext, rtext):
@@ -305,7 +319,7 @@ def compare_bundles(lpath, rpath):
         rpens = bundle.read_palette_png(os.path.join(rpath, "screen.png"))[2]
         shown = set(lpens) | set(rpens)
         for p in res["palette"]:
-            p["shown"] = p["pen"] in shown          # does a pixel have it, on either side?
+            p["shown"] = p["pen"] is None or p["pen"] in shown      # does a pixel have it, on either side?
         px["blank"] = len({tuple(rpal[p]) for p in set(rpens)}) < 2     # the reference shows one colour
     res["text"] = diff_text(_load(lpath, "text.jsonl"), _load(rpath, "text.jsonl"))
     lo, ro = _load(lpath, "stdout.txt"), _load(rpath, "stdout.txt")
