@@ -394,6 +394,11 @@ class CliTest(unittest.TestCase):
                     p.wait(late)
                 self.assertEqual(p.communicate(b"x", timeout=20)[0], expected)
 
+    def test_run_tells_the_number_of_the_new_process(self):
+        """also when it is a free one below that of another"""
+        rc, out, err = self.run_lxa("--deterministic", stdin=b"run wait 1\nrun wait 3\nwait 2\nrun echo >nil: x\n")
+        self.assertEqual((rc, out, err), (0, b"[CLI 2]\n[CLI 3]\n[CLI 2]\n", b""))
+
     def test_a_shell_script_from_a_pipe(self):
         """no greeting and no prompt; the script's return code"""
         self.check((5, b"hi\none line\n", b""), stdin=b"echo hi\ntype hello.txt\nquit 5\n")

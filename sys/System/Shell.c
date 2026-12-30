@@ -1138,6 +1138,7 @@ static LONG cmd_delegate(char *args, const char *name)
 static LONG cmd_run(char *args, const char *name)
 {
     char *p = args;
+    LONG number = 1;
 
     (void)name;
     while (*p == ' ' || *p == '\t')
@@ -1146,11 +1147,14 @@ static LONG cmd_run(char *args, const char *name)
         out_str("RUN: No command specified\n");
         return RETURN_ERROR;
     }
+    /* the first free one is its number; it may have ended when this one goes on */
+    while (FindCliProc(number))
+        number++;
     if (run_background(p) == -1) {
         out_str("RUN: Failed to create process\n");
         return RETURN_ERROR;
     }
-    out_fmt("[CLI %ld]\n", (LONG)MaxCli());
+    out_fmt("[CLI %ld]\n", number);
     return RETURN_OK;
 }
 
