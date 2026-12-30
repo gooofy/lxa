@@ -377,6 +377,14 @@
  },
  {
   "lib": "dos",
+  "function": "SystemTagList",
+  "kind": "partial",
+  "detail": "partial: SYS_Asynch has returned 0, but there is no memory for the shell's start-up code (Phase 283)",
+  "file": "src/rom/lxa_dos.c",
+  "symbol": "lxa_dos_runcommand_exit_cleanup"
+ },
+ {
+  "lib": "dos",
   "function": "CON:",
   "kind": "partial",
   "detail": "partial: AUTO, WAIT and SCREEN options are ignored",
@@ -398,6 +406,14 @@
   "detail": "stub: packet not aborted (Phase 283)",
   "file": "src/rom/lxa_dos.c",
   "symbol": "_dos_AbortPkt"
+ },
+ {
+  "lib": "dos",
+  "function": "SystemTagList",
+  "kind": "partial",
+  "detail": "partial: with 4.5 to 5.6 KB of memory the process that calls NP_ExitCode has no CLI (Phase 283)",
+  "file": "src/rom/lxa_dos.c",
+  "symbol": "lxa_dos_no_shell"
  },
  {
   "lib": "dos",

@@ -3,15 +3,21 @@ System() = -1
  IoErr() = 103
  exit code called before it returned = 0
  called in all = 0
- the output is still ours = 1
- the lock, too = TRUE
+ the current directory: still ours
+ the home directory: still ours
+ the path: still ours
+ the input: still ours
+ the output: still ours
 -- no memory for a process, SYS_Asynch
 System() = -1
  IoErr() = 103
  exit code called before it returned = 0
  called in all = 0
- the output is still ours = 1
- the lock, too = TRUE
+ the current directory: still ours
+ the home directory: still ours
+ the path: still ours
+ the input: still ours
+ the output: still ours
 -- no memory for a shell
 System() = -1
  IoErr() = 103
@@ -20,8 +26,16 @@ System() = -1
   code = 0
   data = 77
   by the caller's task = FALSE
- the output is still ours = 1
- the lock, too = TRUE
+  its priority = 7
+  it has a current directory = FALSE
+  a home directory = FALSE
+  an input = FALSE
+  an output = FALSE
+ the current directory: released
+ the home directory: still ours
+ the path: still ours
+ the input: still ours
+ the output: still ours
 -- no memory for a shell, SYS_Asynch
 System() = -1
  IoErr() = 103
@@ -30,15 +44,36 @@ System() = -1
   code = 0
   data = 77
   by the caller's task = FALSE
- the output is still ours = 1
- the lock, too = TRUE
+  its priority = 7
+  it has a current directory = FALSE
+  a home directory = FALSE
+  an input = FALSE
+  an output = FALSE
+ the current directory: released
+ the home directory: still ours
+ the path: still ours
+ the input: still ours
+ the output: still ours
 -- no memory for a shell, no exit code
 System() = -1
  IoErr() = 103
  exit code called before it returned = 0
  called in all = 0
- the output is still ours = 1
- the lock, too = TRUE
+ the current directory: released
+ the home directory: still ours
+ the path: still ours
+ the input: still ours
+ the output: still ours
+-- no memory for a shell, no exit code, SYS_Asynch
+System() = -1
+ IoErr() = 103
+ exit code called before it returned = 0
+ called in all = 0
+ the current directory: released
+ the home directory: still ours
+ the path: still ours
+ the input: still ours
+ the output: still ours
 -- enough
 System() = 0
  IoErr() = 0
@@ -46,6 +81,17 @@ System() = 0
   code = 0
   data = 77
   by the caller's task = FALSE
+  its priority = 7
+  it is a CLI = TRUE
+  it has a current directory = FALSE
+  a home directory = FALSE
+  an input = TRUE
+  an output = TRUE
+ the current directory: released
+ the home directory: still ours
+ the path: released
+ the input: still ours
+ the output: still ours
 -- enough, SYS_Asynch
 System() = 0
  IoErr() = 0
@@ -53,20 +99,37 @@ System() = 0
   code = 0
   data = 77
   by the caller's task = FALSE
+  its priority = 7
+  it is a CLI = TRUE
+  it has a current directory = FALSE
+  a home directory = FALSE
+  an input = TRUE
+  an output = TRUE
+ the current directory: released
+ the home directory: still ours
+ the path: released
+ the input: closed
+ the output: closed
 -- no memory for a process
 System() = -1
  IoErr() = 103
  exit code called before it returned = 0
  called in all = 0
- the output is still ours = 1
- the lock, too = TRUE
+ the current directory: still ours
+ the home directory: still ours
+ the path: still ours
+ the input: still ours
+ the output: still ours
 -- no memory for a process, SYS_Asynch
 System() = -1
  IoErr() = 103
  exit code called before it returned = 0
  called in all = 0
- the output is still ours = 1
- the lock, too = TRUE
+ the current directory: still ours
+ the home directory: still ours
+ the path: still ours
+ the input: still ours
+ the output: still ours
 -- no memory for a shell
 System() = -1
  IoErr() = 103
@@ -75,8 +138,16 @@ System() = -1
   code = 0
   data = 77
   by the caller's task = FALSE
- the output is still ours = 1
- the lock, too = TRUE
+  its priority = 7
+  it has a current directory = FALSE
+  a home directory = FALSE
+  an input = FALSE
+  an output = FALSE
+ the current directory: released
+ the home directory: still ours
+ the path: still ours
+ the input: still ours
+ the output: still ours
 -- no memory for a shell, SYS_Asynch
 System() = -1
  IoErr() = 103
@@ -85,15 +156,36 @@ System() = -1
   code = 0
   data = 77
   by the caller's task = FALSE
- the output is still ours = 1
- the lock, too = TRUE
+  its priority = 7
+  it has a current directory = FALSE
+  a home directory = FALSE
+  an input = FALSE
+  an output = FALSE
+ the current directory: released
+ the home directory: still ours
+ the path: still ours
+ the input: still ours
+ the output: still ours
 -- no memory for a shell, no exit code
 System() = -1
  IoErr() = 103
  exit code called before it returned = 0
  called in all = 0
- the output is still ours = 1
- the lock, too = TRUE
+ the current directory: released
+ the home directory: still ours
+ the path: still ours
+ the input: still ours
+ the output: still ours
+-- no memory for a shell, no exit code, SYS_Asynch
+System() = -1
+ IoErr() = 103
+ exit code called before it returned = 0
+ called in all = 0
+ the current directory: released
+ the home directory: still ours
+ the path: still ours
+ the input: still ours
+ the output: still ours
 -- enough
 System() = 0
  IoErr() = 0
@@ -101,6 +193,17 @@ System() = 0
   code = 0
   data = 77
   by the caller's task = FALSE
+  its priority = 7
+  it is a CLI = TRUE
+  it has a current directory = FALSE
+  a home directory = FALSE
+  an input = TRUE
+  an output = TRUE
+ the current directory: released
+ the home directory: still ours
+ the path: released
+ the input: still ours
+ the output: still ours
 -- enough, SYS_Asynch
 System() = 0
  IoErr() = 0
@@ -108,3 +211,14 @@ System() = 0
   code = 0
   data = 77
   by the caller's task = FALSE
+  its priority = 7
+  it is a CLI = TRUE
+  it has a current directory = FALSE
+  a home directory = FALSE
+  an input = TRUE
+  an output = TRUE
+ the current directory: released
+ the home directory: still ours
+ the path: released
+ the input: closed
+ the output: closed

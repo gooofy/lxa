@@ -1,0 +1,12 @@
+-- not pending
+it waited = TRUE
+SIGF_SINGLE afterwards = 0x00000000
+-- pending
+it waited = TRUE
+SIGF_SINGLE afterwards = 0x00000010
+-- no bit left, not pending
+it waited = TRUE
+SIGF_SINGLE afterwards = 0x00000000
+-- no bit left, pending
+it waited = TRUE
+SIGF_SINGLE afterwards = 0x00000010

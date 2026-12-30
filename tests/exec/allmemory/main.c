@@ -2,7 +2,9 @@
  * All memory is taken, as in the probes exec/allmem*, but every long of it is looked
  * at.  Then System() with every amount of memory between none and enough, downwards
  * and upwards, waiting and not: it comes back each time, with 0, 10 or -1 and in the
- * two latter cases with "not enough memory", and no memory is lost.
+ * two latter cases with "not enough memory", and no memory is lost.  When it is -1
+ * and there was a process (probe dos/sysnomem), that had a CLI and has released the
+ * lock of NP_CurrentDir, but not the path of NP_Path.
  */
 #define ALLMEM_STEP 1
 #include "../../probes/allmem.h"
@@ -64,10 +66,65 @@ static void system_with(ULONG keep, BOOL asynch, LONG *bad)
     }
 }
 
+static volatile LONG exits, clis;
+
+static LONG at_exit(void)
+{
+    exits++;
+    clis += ((struct Process *)FindTask(NULL))->pr_CLI != 0;
+    return 0;
+}
+
+/* a lock on the drawer that may be gone is not touched: asks for one of its own */
+static BOOL released(const char *drawer)
+{
+    BPTR all = Lock((STRPTR)drawer, EXCLUSIVE_LOCK);
+
+    UnLock(all);
+    return all != 0;
+}
+
+struct entry { BPTR next, lock; };
+
+/* TRUE: it was -1 */
+static BOOL owners(ULONG keep, LONG *bad)
+{
+    BPTR dir = Lock((STRPTR)"T:sysdir", SHARED_LOCK), way = Lock((STRPTR)"T:syspath", SHARED_LOCK);
+    BPTR out = Open((STRPTR)"NIL:", MODE_NEWFILE);
+    struct entry *path = AllocVec(sizeof(*path), MEMF_PUBLIC);
+    APTR room = AllocMem(keep, MEMF_ANY);
+    BOOL dir_gone, path_gone;
+    LONG rc;
+
+    path->next = 0;
+    path->lock = way;
+    exits = clis = 0;
+    take(64, MEMF_ANY);
+    FreeMem(room, keep);
+    rc = SystemTags((STRPTR)"Echo x", SYS_Output, out, NP_CurrentDir, dir, NP_Path, MKBADDR(path),
+                    NP_ExitCode, (ULONG)at_exit, TAG_DONE);
+    give();
+    dir_gone = released("T:sysdir");
+    path_gone = released("T:syspath");
+    if (!dir_gone || path_gone != (rc != -1) || exits != 1 || clis != 1) {
+        Printf((STRPTR)"%ld bytes left: %ld, directory %ld, path %ld, exit code %ld, CLI %ld\n",
+               keep, rc, dir_gone, path_gone, exits, clis);
+        (*bad)++;
+    }
+    if (!dir_gone)
+        UnLock(dir);
+    if (!path_gone) {
+        UnLock(way);
+        FreeVec(path);
+    }
+    Close(out);
+    return rc == -1;
+}
+
 static void rounds(struct Window *w, struct Window *over)
 {
     ULONG before = 0, keep;
-    LONG bad = 0, i;
+    LONG bad = 0, i, failed = 0, worked = 0;
 
     check_round("all of it, blocks of 16 bytes and more", 16, MEMF_ANY, w, over);
     check_round("all of it, blocks of 8 bytes and more", 8, MEMF_ANY, w, over);
@@ -88,6 +145,27 @@ static void rounds(struct Window *w, struct Window *over)
     check(bad == 0, "System() with little memory: 0, or \"not enough memory\"");
     Printf((STRPTR)"%ld bytes less than before\n", before - AvailMem(MEMF_ANY));
     check(AvailMem(MEMF_ANY) + 1024 > before, "no memory is lost");
+
+    UnLock(CreateDir((STRPTR)"T:sysdir"));
+    UnLock(CreateDir((STRPTR)"T:syspath"));
+    bad = 0;
+    before = 0;
+    for (keep = 6000; keep < 90000; keep += keep >= 60000 && keep < 76000 ? 200 : 4000) {
+        if (owners(keep, &bad))
+            failed++;
+        else
+            worked++;
+        if (!before) {
+            Delay(10);
+            before = AvailMem(MEMF_ANY);
+        }
+    }
+    Delay(10);
+    check(failed && worked, "System() fails with less, and works with more");
+    check(bad == 0, "what is released, what is not, and the exit code's CLI");
+    check(AvailMem(MEMF_ANY) + 1024 > before, "no memory is lost");
+    DeleteFile((STRPTR)"T:sysdir");
+    DeleteFile((STRPTR)"T:syspath");
 }
 
 int main(void)

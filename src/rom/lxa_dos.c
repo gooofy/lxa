@@ -196,6 +196,7 @@ struct lxa_dos_runcommand_block
     APTR user_exit_code;    /* System(): the caller's NP_ExitCode, NP_ExitData */
     LONG user_exit_data;
     BOOL shell;             /* System(): the process is to become a shell */
+    BOOL callers_path;      /* ... with the path of NP_Path */
 };
 
 /* NP_ExitCode finds its arguments in D0 and D1, lxa's own on the stack */
@@ -257,11 +258,17 @@ static void lxa_dos_runcommand_exit_cleanup(LONG return_code, LONG exit_data)
 
     if (blk)
     {
+        struct Process *me = (struct Process *)FindTask(NULL);
+
         /* no memory for its start-up code: it never became one, and System() fails (probe dos/sysnomem) */
-        if (blk->shell && !((struct Process *)FindTask(NULL))->pr_ShellPrivate)
+        if (blk->shell && !me->pr_ShellPrivate)
         {
             return_code = -1;
             SetIoErr(ERROR_NO_FREE_STORE);
+            if (blk->waiter && blk->callers_path && me->pr_CLI)     /* the caller's again */
+                ((struct CommandLineInterface *)BADDR(me->pr_CLI))->cli_CommandDir = 0;
+            if (!blk->waiter)
+                LXA_UNIMPLEMENTED("dos", "SystemTagList", "partial: SYS_Asynch has returned 0, but there is no memory for the shell's start-up code (Phase 283)");
         }
         /* before the caller's function, whose SetIoErr() is not seen (probe dos/tagzero) */
         if (blk->result_ptr)
@@ -3593,15 +3600,6 @@ void _dos_Exit ( register struct DosLibrary * __libBase __asm("a6"),
          * Only close if we own them. */
     }
 
-    /* Only the process's own CLI: a program that detached itself may have
-     * put its parent's there (probe dos/sharedcli) */
-    if (me->pr_CLI && (me->pr_Flags & PRF_FREECLI))
-    {
-        DPRINTF (LOG_DEBUG, "_dos: Exit() freeing CLI structure\n");
-        FreeDosObject(DOS_CLI, (APTR)BADDR(me->pr_CLI));
-        me->pr_CLI = 0;
-    }
-
     /* Free task number so it can be reused by other processes */
     if (me->pr_TaskNum > 0)
     {
@@ -3618,6 +3616,15 @@ void _dos_Exit ( register struct DosLibrary * __libBase __asm("a6"),
         typedef void (*exitCodeFn_t)(LONG, LONG);
         exitCodeFn_t exitFn = (exitCodeFn_t)me->pr_ExitCode;
         exitFn(___returnCode, me->pr_ExitData);
+    }
+
+    /* NP_ExitCode still sees it (probe dos/sysnomem).  Only the process's own CLI: a program that detached itself may have
+     * put its parent's there (probe dos/sharedcli) */
+    if (me->pr_CLI && (me->pr_Flags & PRF_FREECLI))
+    {
+        DPRINTF (LOG_DEBUG, "_dos: Exit() freeing CLI structure\n");
+        FreeDosObject(DOS_CLI, (APTR)BADDR(me->pr_CLI));
+        me->pr_CLI = 0;
     }
 
     /* its variables and aliases: a shell sets some for each command (probe dos/climem) */
@@ -4525,6 +4532,7 @@ void _dos_Delay ( register struct DosLibrary * __libBase __asm("a6"),
     struct ExecBase *SysBase = *(struct ExecBase **)4;
     struct MsgPort port;
     struct timerequest request, *tr = &request;
+    ULONG pending = 0;
     BYTE signal;
 
     DPRINTF (LOG_DEBUG, "_dos: Delay(%ld) called.\n", ticks);
@@ -4533,6 +4541,8 @@ void _dos_Delay ( register struct DosLibrary * __libBase __asm("a6"),
         return;
 
     signal = AllocSignal(-1);
+    if (signal < 0)
+        pending = SetSignal(0, SIGF_SINGLE) & SIGF_SINGLE;     /* the caller's (probe dos/delaysignal) */
     port.mp_Node.ln_Type = NT_MSGPORT;
     port.mp_Node.ln_Name = NULL;
     port.mp_Flags = PA_SIGNAL;
@@ -4576,6 +4586,8 @@ void _dos_Delay ( register struct DosLibrary * __libBase __asm("a6"),
 
     if (signal >= 0)
         FreeSignal(signal);
+    else
+        SetSignal(pending, SIGF_SINGLE);
 }
 
 static CONST_STRPTR lxa_dos_shell_path(struct DosLibrary *DOSBase)
@@ -7710,21 +7722,24 @@ static void lxa_dos_empty_process(void)
 /*
  * System() cannot start a shell.  3.1, whose shell is in the ROM, first makes the
  * process: where there is memory for that, but not for the shell, the process ends at
- * once, and that calls NP_ExitCode, before System() returns -1 (probe dos/sysnomem).
+ * once, before System() returns -1.  NP_ExitCode is called then, and the lock of
+ * NP_CurrentDir is released; everything else is still the caller's (probe dos/sysnomem).
  */
 static LONG lxa_dos_no_shell(struct DosLibrary *DOSBase, const struct TagItem *tags)
 {
-    APTR exit_code = (APTR)GetTagData(NP_ExitCode, 0, tags);
-    struct lxa_dos_runcommand_block *blk;
+    struct lxa_dos_runcommand_block *blk = AllocVec(sizeof(*blk), MEMF_CLEAR | MEMF_PUBLIC);
 
-    if (exit_code && (blk = AllocVec(sizeof(*blk), MEMF_CLEAR | MEMF_PUBLIC)))
+    if (blk)
     {
         volatile BOOL done = FALSE;
         struct TagItem ptags[] = {
+            { NP_Cli, TRUE },
+            { NP_Path, 0 },
             { NP_Entry, (ULONG)lxa_dos_empty_process },
             { NP_Name, (ULONG)"Background CLI" },
             { NP_StackSize, MIN_STACK_SIZE },
-            { NP_CurrentDir, 0 },
+            { NP_Priority, GetTagData(NP_Priority, SysBase->ThisTask->tc_Node.ln_Pri, tags) },
+            { NP_CurrentDir, GetTagData(NP_CurrentDir, 0, tags) },
             { NP_HomeDir, 0 },
             { NP_Input, 0 },
             { NP_Output, 0 },
@@ -7733,12 +7748,21 @@ static LONG lxa_dos_no_shell(struct DosLibrary *DOSBase, const struct TagItem *t
             { NP_ExitData, (ULONG)blk },
             { TAG_DONE, 0 }
         };
+        struct Process *process;
 
-        blk->user_exit_code = exit_code;
+        blk->user_exit_code = (APTR)GetTagData(NP_ExitCode, 0, tags);
         blk->user_exit_data = GetTagData(NP_ExitData, 0, tags);
         blk->waiter = FindTask(NULL);
         blk->done = &done;
-        if (_dos_CreateNewProc(DOSBase, ptags))
+        /* lxa's process needs more memory than 3.1's: rather one without a CLI than none */
+        process = _dos_CreateNewProc(DOSBase, ptags);
+        if (!process)
+        {
+            process = _dos_CreateNewProc(DOSBase, ptags + 2);
+            if (process && blk->user_exit_code)
+                LXA_UNIMPLEMENTED("dos", "SystemTagList", "partial: with 4.5 to 5.6 KB of memory the process that calls NP_ExitCode has no CLI (Phase 283)");
+        }
+        if (process)
             lxa_dos_wait_done(&done);
         else
             FreeVec(blk);
@@ -7912,6 +7936,7 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
             return lxa_dos_no_shell(DOSBase, tags);
         }
         blk->shell = via_shell;
+        blk->callers_path = tag_exists(NP_Path, tags);
         blk->user_exit_code = userExitCode;
         blk->user_exit_data = GetTagData(NP_ExitData, 0, tags);
         if (!asynch) {
