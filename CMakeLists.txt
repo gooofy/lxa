@@ -67,10 +67,7 @@ if(M68K_GCC)
     # Add system commands (cross-compiled)
     add_subdirectory(sys target/sys)
     
-    # Add bgui.library (cross-compiled, m68k library)
-    add_subdirectory(src/bgui target/bgui)
-    
-    # Add samples (cross-compiled)
+    # Add samples and test programs (cross-compiled; not installed)
     add_subdirectory(samples target/samples)
 else()
     message(WARNING "m68k-amigaos-gcc not found. ROM and system commands will not be built.")
@@ -89,8 +86,11 @@ install(TARGETS lxa
 
 # Install system template from share/lxa directory
 if(EXISTS "${CMAKE_SOURCE_DIR}/share/lxa")
+    # (no Libs there: the build makes LIBS:, and what an older version left in
+    # the source tree is not to be installed)
     install(DIRECTORY ${CMAKE_SOURCE_DIR}/share/lxa/
         DESTINATION share/lxa
+        PATTERN "System/Libs" EXCLUDE
     )
 endif()
 
@@ -110,12 +110,6 @@ install(CODE "
     if(EXISTS \"${CMAKE_BINARY_DIR}/target/sys/System\")
         file(COPY \"${CMAKE_BINARY_DIR}/target/sys/System/\" 
             DESTINATION \"${CMAKE_INSTALL_PREFIX}/share/lxa/System/System\"
-            FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
-        )
-    endif()
-    if(EXISTS \"${CMAKE_BINARY_DIR}/target/samples/Samples\")
-        file(COPY \"${CMAKE_BINARY_DIR}/target/samples/Samples/\" 
-            DESTINATION \"${CMAKE_INSTALL_PREFIX}/share/lxa/System/Samples\"
             FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
         )
     endif()

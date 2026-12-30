@@ -2,140 +2,28 @@
 
 lxa's own code is under the MIT License (`LICENSE` beside this file in an
 installation, at the top of the repository). This file lists what is not
-lxa's own: files that an installation of lxa contains, code and data that are
-built into it, and libraries it is linked with. The terms are quoted, not
-interpreted. What is not settled is called an **open point**.
+lxa's own: code and data that are built into the files of an installation, and
+the libraries of the host that lxa is linked with. An installation has no
+ready-made program or library of others. The terms are quoted, not interpreted.
+What is not settled is called an **open point**.
 
 `src/`, `samples/`, `tests/` and `doc/` are directories of lxa's repository.
-`tests/rdd/test_third_party.py` checks the shipped files against their
-checksums.
 
-## Libraries that are shipped as files
-
-These files are in `System/Libs`, exactly as in the packages named below.
-Programs that run on lxa use them; they are not part of AmigaOS 3.1.
-
-| File | Version | SHA-256 |
-|---|---|---|
-| `powerpacker.library` | 36.10 (28.9.93) | `3f17ca541ec190bd2bdb899bb10ec150908c9e55bca3fac4237426c343d49819` |
-| `req.library` | 2.8 (6.7.93) | `9d69d8a6fd100c3c91631be344901ba3af8c634401011ac25d13df2e497f41ac` |
-| `reqtools.library` | 38.1436 (20.2.97), of ReqTools 2.9a | `d5503f425e9a5524a785a624864fcfafff4229e551e7bdd1cd4a0371843ba504` |
-| `gadgets/bgui_bar.gadget` | 41.10 (3.5.00) | `4682f9d6a2766267cf793a01d5736ad42e01cbdcc21e46b04f3c79c9a5b51b4b` |
-| `gadgets/bgui_layoutgroup.gadget` | 41.10 (3.5.00) | `2ce9d2ade206fac167553c62d0dbbc752a88fde07bb0b459f4121f1d143cea46` |
-| `gadgets/bgui_palette.gadget` | 41.10 (29.5.99) | `f853df9893a1a5ff2308481cc87657720eedcb3f58652497c3885d5634e71f92` |
-| `gadgets/bgui_popbutton.gadget` | 41.10 (29.5.99) | `d4f6f7d2b2938e48fe5e393f718f9b56c4eee8db705f97ceb5da053a09a47acb` |
-| `gadgets/bgui_treeview.gadget` | 41.10 (29.5.99) | `1405e3b60fedc117ba75f99db99da851033ae5553f3b0658f84f78644aa2912c` |
-
-### powerpacker.library
-
-**powerpacker.library is Copyright (c) Nico François.** lxa includes it for the
-programs that use it.
-
-- From: PPLib release 1.6, <https://aminet.net/package/util/libs/pplib16>.
-- Terms (its file `DISTRIBUTION`): "They may be freely distributed as long as no
-  more than a nominal fee is charged to cover time and copying costs." "None of
-  these files may be distributed on its own, the entire package must be
-  distributed as one whole." "There is one exception to the above. If your
-  program is freely distributable and uses powerpacker.library you have
-  permission to include powerpacker.library with your distribution. Your
-  program's documentation should state that your program uses
-  powerpacker.library and that the library is Copyright (c) Nico François."
-  "powerpacker.library cannot be included with commercial distributions without
-  written permission from the author."
-- **Open point**: lxa itself does not use the library, only programs on lxa do.
-
-### req.library
-
-**Req.library is Copyright (c) 1989, 1990 by C.W. Fox and Bruce Dawson. It is
-'FreeWare'.**
-
-- From: <https://aminet.net/package/util/libs/ReqLib28>. Its `ReadMe`: "version
-  2.8, which is a patched version of req.library 2.7", with one bug in closing
-  libraries fixed. **Who made the patch is not said**, and the package contains
-  no terms.
-- Terms of release 1.2 (`read.me`, October 1989, Fred Fish disk 400): "It is
-  freely distributable. No charge may be made for it's distribution, except for
-  a nominal media fee. Feel free to distribute and use this library with your
-  programs, along with a notice that the library is 'FreeWare'."
-- `req.doc` of the same release: "The requester library must be distributed with
-  the documentation file (req.doc), and the three include files (req.h,
-  reqbase.h and reqbase.i)."
-- `req.doc` of release 2.5 (Fred Fish disk 419) has no such sentence: "Req.library
-  is a freely distributable library that may be used in commercial products
-  without paying any royalties." "Req.library is not public domain." It asks
-  those who supply the source of their program to include the archive of
-  req.library as well.
-- **Open points**: the patch by somebody unnamed; lxa does not contain the
-  documentation and include files.
-
-### reqtools.library
-
-**ReqTools is Copyright (c) Nico François and Magnus Holmgren.** lxa includes
-reqtools.library for the programs that use it.
-
-- From: <https://aminet.net/package/util/libs/ReqToolsUsr>.
-- Terms (`ReqTools.guide`, "Distribution"): "They may be freely distributed as
-  long as no more than a nominal fee is charged to cover time and copying
-  costs." The files must remain unmodified and the package whole, with one
-  exception: "If you plan to release a freely distributable program (either
-  public domain, freeware or shareware), you may include
-  'libs/reqtools.library'". "you must state in your documentation that your
-  program uses reqtools.library and that ReqTools is Copyright (c) Nico François
-  and Magnus Holmgren."
-- **Open point**: as with powerpacker.library, only programs on lxa use it.
-
-### BGUI gadget classes
-
-From the user archive of BGUI 41.10 (`bgui.lha`, May 2000). Its `LICENSE` is the
-one quoted under BGUI below.
+Libraries by others that Amiga programs need, such as reqtools.library, are not
+part of lxa: see "Libraries that lxa does not have" at the end.
 
 ## Built from source
 
 | Part | Version | Where it ends up | Source |
 |---|---|---|---|
-| BGUI, with changes for lxa | 41.11 | `System/Libs/bgui.library` | `src/bgui/` |
 | Regina REXX, with changes for lxa | 3.9.6 | `System/System/ARexx` | `src/regina/`, <https://regina-rexx.sourceforge.io/> |
 | Musashi, the 680x0 emulation, with changes for lxa | 3.32 | `lxa`, `liblxa` | `src/lxa/m68k*` |
 | FPU and MMU of the 680x0 emulation, from MAME, with changes for lxa | 2026-12-02 | `lxa`, `liblxa` | `src/lxa/m68kfpu.c`, `m68kmmu.h` |
 | Berkeley SoftFloat, the arithmetic of the FPU | 3e | `lxa`, `liblxa` | `src/lxa/softfloat3/` |
 | `___mulsi3` and its relatives, from libnix ("license: public domain" in the file) | - | `lxa.rom` | `src/rom/amath.c` |
-| Examples of the "Amiga ROM Kernel Reference Manual" | - | `System/Samples` | `samples/` |
 
 The programs for the Amiga side are also linked with parts of the cross-compiler,
 see "Parts of the cross-compiler" below.
-
-### BGUI
-
-Copyright, from the headers of the files that are compiled:
-
-- all but those in the last item, which have none: (C) Copyright 1998 Manuel Lemos, 1996-1997
-  Ian J. Einman, 1993-1996 Jan van den Baard, 1993-1996 Jaba Development, "All
-  Rights Reserved"
-- `stkext.c`, besides these: Copyright (c) 2011, The AROS Development Team;
-  (C) Janne Jalkanen 1998
-- headers that are included, besides: (C) Copyright 1999 BGUI development team
-  (`libraries_bgui.h`, `libraries_bgui_macros.h`); Copyright (C) 1997 Bernardo Innocenti (`bgui_compilerspecific.h`)
-- `endtag.c`, `miscc.c` and the headers `bgui.library_rev.h`, `bgui_locale.h`
-  and `aros/class-protos.h` have no notice; `lxa_shims.c` is lxa's own
-
-The licence (`src/bgui/LICENSE`):
-
-> BGUI - BOOPSI Graphical User Interface
-> (C) Copyright 1997-2000 BGUI Developers Team
-> (C) Copyright 1996-1997 Ian Einman
-> (C) Copyright 1993-1995 Jan van den Baard
->
-> Permission to use and copy this software and its documentation for any
-> purpose is hereby granted without fee, provided, however, that the above
-> copyright notice appear in all copies, that both that copyright notice and
-> this permission notice appear in supporting documentation. The authors
-> make no representations about the suitability of this software for any
-> purpose. It is provided "as is", without express or implied warranty.
-
-**Open points**: the licence speaks of using and copying and does not mention
-modification, and lxa's BGUI is modified. `stkext.c` has a copyright line of
-AROS and does not say under which licence that part is; notes in the headers of
-other files (`libfunc.c`, `classes.c`, ...) tell of changes made for AROS.
 
 ### Regina REXX
 
@@ -268,14 +156,16 @@ The Amiga programs and disk libraries are made with m68k-amigaos-gcc
 (<https://codeberg.org/bebbo/amiga-gcc>), whose linker adds what they use of the
 libraries below. Which parts these are was read from the linker's maps of a whole
 installation, their terms from the sources of the same compiler (GCC 6.5.0b, seen
-2026-12-30). `lxa.rom` contains none of them.
+2026-12-30). `lxa.rom` contains none of them. A build also makes programs for
+lxa's tests, which are not installed; most of those contain parts of the
+compiler's `libamiga.a`, a file without source, origin or terms that seems to be
+Commodore's `amiga.lib` in another format. Nothing in an installation does.
 
 | Library | Ends up in |
 |---|---|
 | libnix, with `ncrt0.o` and `libstubs.a` | all commands and programs, some of `System/Libs` |
-| libgcc | `System/System/ARexx`, one library, one test program |
-| newlib's `libc.a` | some of `System/Libs`, one device |
-| `libamiga.a` | `bgui.library`, most programs in `System/Samples` |
+| libgcc | `System/System/ARexx`, `System/Libs/gadgets/gradientslider.gadget` |
+| newlib's `libc.a` | most of `System/Libs`, all of `System/Devs` |
 
 **libnix**, by Matthias Fleischer and Gunther Nikl, changed by Stefan Franke. Its
 `README.md`: "This is Public Domain." Its manual: "This package is public domain.
@@ -347,19 +237,12 @@ and for such files `COPYING.NEWLIB` says:
 > the BSD License and may only be used or replicated with the express
 > permission of Red Hat, Inc.
 
-**libamiga.a** is in the compiler's repository as a ready-made file, without
-source, origin or terms. Nearly all of its parts have the names of those of
-`amiga.lib`, the link library of Commodore's developer kits, and are dated 1994
-and 1995: it seems to be that library in another format. The compiler's README
-says of the kit it brings along: "Hyperion, unknown license...". **Open point**:
-its terms are not known. `bgui.library` uses six of its parts (`CoerceMethod`,
-`DoMethod`, `DoSuperMethod`, `GetSetCheckRexxVar`, `HotKey`, `NewList`); the
-commands, `System/System` and `System/Rexxc` use none.
+## Only in the repository: examples of the ROM Kernel Reference Manual
 
-### Examples of the ROM Kernel Reference Manual
+`samples/` has programs that lxa's tests run. They are not installed.
 
-Programs after the examples of the manual; many of them are changed for lxa's
-tests. 17 of the sources have the line "Copyright (c) 1992 Commodore-Amiga,
+Some are written after the examples of the manual, many of them changed for the
+tests. 13 of the sources have the line "Copyright (c) 1992 Commodore-Amiga,
 Inc.", and five of those the whole text:
 
 > Copyright (c) 1992 Commodore-Amiga, Inc.
@@ -387,8 +270,8 @@ Inc.", and five of those the whole text:
 > responsibility is assumed.
 
 **Open point**: the text asks for source and program together, without
-modification, and excludes commercial products. Many of the programs are
-modified, and an installation has the programs only.
+modification, and excludes commercial products. Many of the sources are
+modified. lxa's own programs are to replace them one by one.
 
 ## Data taken from AmigaOS 3.1
 
@@ -425,35 +308,28 @@ these licenses keeps anybody from passing on a built `lxa`.
 The tests contain Unity (Copyright (c) 2007-2021 Mike Karlesky, Mark VanderVoord,
 Greg Williams; MIT; `tests/unit/unity/`). It is not installed.
 
-## arp.library is not shipped
+## Libraries that lxa does not have
 
-ARP is the AmigaDOS Resource Project. Its `ArpReadMe` (release 1.3) says about
-passing it on:
+Many Amiga programs need libraries that never belonged to AmigaOS. lxa ships
+none of them. A program brings its own along, in a drawer `libs` beside it, or
+the user puts the library there or, for all programs, into `LIBS:`, which is
+`~/.lxa/System/Libs`. lxa says so when a program asks for one that is not there.
+Five that are often needed, and where they are:
 
-> The ARP Installation program and accompanying documentation may be freely
-> distributed provided no changes or additions to the materials are made.
+| Library | Copyright | Package |
+|---|---|---|
+| `arp.library` | the ARP authors | <https://aminet.net/package/text/edit/vim53rt> |
+| `bgui.library`, with `gadgets/bgui_*.gadget` | (C) BGUI Developers Team, Ian Einman, Jan van den Baard | <https://aminet.net/package/dev/gui/bgui> |
+| `powerpacker.library` | (c) Nico François | <https://aminet.net/package/util/libs/pplib16> |
+| `req.library` | (c) C.W. Fox and Bruce Dawson | <https://aminet.net/package/util/libs/ReqLib28> |
+| `reqtools.library` | (c) Nico François and Magnus Holmgren | <https://aminet.net/package/util/libs/ReqToolsUsr> |
 
-and to developers, in section 3:
+lxa 0.16.0 and older had the last four. An update of lxa removes no file: what
+an earlier version put into `~/.lxa/System/Libs` stays there and works as before.
 
-> For applications developers who would like to use arp.library or include the
-> ARP commands with their commercial software packages: We encourage this use of
-> arp.library and place only minimal restrictions on your distribution intended
-> to help insure that you distribute verified copies of the latest version of
-> the ARP library and command programs. [...] You are also welcome to use
-> arp.library without registering for support, but we request that you register
-> with us if you want to include a copy of any part of the ARP distribution with
-> your release.
+### arp.library
 
-lxa does not ship it for two reasons. The file it had was version 40.2, which
-somebody else made from the original; its README says it "has been constructed
-without the Arp authors' permission". And registration, for which the ArpReadMe
-of 1989 names a postal address, is hardly possible any more.
-
-Programs that need `arp.library` and do not bring it along do not find it, as on
-a fresh AmigaOS 3.1. If such a program gives up, lxa says
-`lxa: <program> could not open arp.library`.
-
-The library of ARP 1.3 is version 39.1, 17100 bytes, SHA-256
+ARP is the AmigaDOS Resource Project. The library of its release 1.3 is version 39.1, 17100 bytes, SHA-256
 `bfb3acda349e0e9b3e68395d50958575a62b38096b17b98e6e848720150aa17a`.
 There are two ways to it:
 
@@ -465,8 +341,3 @@ There are two ways to it:
 - <https://aminet.net/package/text/edit/vim53rt>, the files of Vim 5.3, has it
   as `vim-5.3/libs/arp.library`.
 
-Put it into a drawer `libs` beside the program that needs it, where lxa looks by
-itself, or into `LIBS:`, which is `~/.lxa/System/Libs`.
-
-An update of lxa removes no file: an `arp.library` 40.2 of an earlier version
-that is in `~/.lxa/System/Libs` stays there and works as before.

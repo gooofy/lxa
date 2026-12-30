@@ -201,5 +201,3 @@ __pycache__/
 # where this computer has the AmigaOS media (tools/refsys/refmedia.py)
 tools/refsys/local.conf
 
-# built from src/bgui and staged here by the build (src/bgui/CMakeLists.txt)
-share/lxa/System/Libs/bgui.library
