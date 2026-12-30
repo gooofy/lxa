@@ -98,20 +98,16 @@ def with_program(startup, command, rc_file):
     return "".join(lines)
 
 
-SHIPPED_MARKER = re.compile(r"rdd: shipped library (\S+)")
 APP_LIBRARY_MARKER = re.compile(r"rdd: app library (\S+)")
 
 
 def probe_libs(src):
-    """The third-party libraries of a probe, which a Workbench 3.1 does not
-    have -> (shipped, of apps), host paths.  "rdd: shipped library <name>": from
-    share/lxa/System/Libs, which lxa has in LIBS: anyway.  "rdd: app library
-    <dir>/<path>": from an installed app; without the file the probe is skipped.
-    The reference gets them at the end of LIBS:, in a run of its own."""
+    """The third-party libraries of a probe, which neither lxa nor a Workbench
+    3.1 has -> host paths.  "rdd: app library <dir>/<path>": from an installed
+    app; without the file the probe is skipped.  The reference gets them at the
+    end of LIBS:, in a run of its own."""
     with open(src, encoding="latin-1") as f:
-        text = f.read()
-    return ([os.path.join(ROOT, "share", "lxa", "System", "Libs", n) for n in SHIPPED_MARKER.findall(text)],
-            [os.path.join(APPS_DIR, n) for n in APP_LIBRARY_MARKER.findall(text)])
+        return [os.path.join(APPS_DIR, n) for n in APP_LIBRARY_MARKER.findall(f.read())]
 
 
 NEEDS_APP_MARKER = re.compile(r"rdd: needs app (\S+)")
@@ -129,7 +125,7 @@ def missing(p):
     """Why the program cannot run here, or None."""
     if p.get("fonts") and not os.path.isdir(p["fonts"]):
         return "Workbench 3.1 fonts missing (%s; build the reference system)" % p["fonts"]
-    for f in p.get("app_libs", ()):
+    for f in p.get("libs", ()):
         if not os.path.isfile(f):
             return "%s missing (a third-party library that lxa does not ship)" % f
     if p.get("app") and not os.path.isfile(p["app"]):
@@ -158,11 +154,10 @@ def programs(build):
                 rel = "Tests/Probes/%s/%s" % (lib, name)
                 host = os.path.join(build, "target", "samples", "Samples", rel)
                 if os.path.exists(host):
-                    shipped, app_libs = probe_libs(os.path.join(pdir, lib, fn))
                     out.append({"name": rel, "src": "tests/probes/%s" % lib, "host": host, "probe": True,
                                 "expected": os.path.join(pdir, lib, name + ".ref.out"),
                                 "fonts": probe_fonts(os.path.join(pdir, lib, fn)),
-                                "libs": shipped + app_libs, "app_libs": app_libs,
+                                "libs": probe_libs(os.path.join(pdir, lib, fn)),
                                 "before": probe_before(os.path.join(pdir, lib, fn)),
                                 "profile": probe_profile(os.path.join(pdir, lib, fn))})
     # Shell parity scripts (Phase 221): tests/shell_parity/<name>.script runs
@@ -477,7 +472,7 @@ def run_lxa(progs, build, jobs, timeout_ms):
             extra = ["--prog", p["prog"], "--args", p["args"]] if p.get("prog") else []
             if p.get("fonts"):
                 extra += ["--fonts", p["fonts"]]
-            for d in sorted({os.path.dirname(f) for f in p.get("app_libs", ())}):
+            for d in sorted({os.path.dirname(f) for f in p.get("libs", ())}):
                 extra += ["--libs", d]
             if p.get("profile", "aga") != "aga":
                 extra += ["--profile", p["profile"]]
@@ -641,7 +636,7 @@ def main(argv=None):
     progs = programs(a.build)
     if a.filter:
         progs = [p for p in progs if re.search(a.filter, p["name"])]
-    needy = [p for p in progs if p.get("app_libs") or p.get("app")]     # fonts: the reference's own are made first
+    needy = [p for p in progs if p.get("libs") or p.get("app")]     # fonts: the reference's own are made first
     progs = [p for p in progs if p not in needy] + _runnable(needy)
     os.makedirs(a.out, exist_ok=True)
     t0 = time.time()

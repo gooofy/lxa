@@ -87,15 +87,13 @@ class ThirdPartyLibraryTest(unittest.TestCase):
         return dict({"name": name, "host": self.file(name), "expected": "", "src": ""}, **kw)
 
     def test_the_markers_of_a_probe(self):
-        src = self.file("p.c", "/* rdd: shipped library a.library */\n/* rdd: app library App/libs/b.library */\n")
-        self.assertEqual(suite_ref.probe_libs(src),
-                         ([os.path.join(suite_ref.ROOT, "share/lxa/System/Libs/a.library")],
-                          [os.path.join(self.tmp, "App/libs/b.library")]))
-        self.assertEqual(suite_ref.probe_libs(self.file("q.c", "/* nothing */")), ([], []))
+        src = self.file("p.c", "/* rdd: app library App/libs/b.library */\n")
+        self.assertEqual(suite_ref.probe_libs(src), [os.path.join(self.tmp, "App/libs/b.library")])
+        self.assertEqual(suite_ref.probe_libs(self.file("q.c", "/* nothing */")), [])
 
     def test_without_the_apps_library_the_probe_is_skipped_and_named(self):
         lib = os.path.join(self.tmp, "App/libs/b.library")
-        progs = [self.program("one", app_libs=[lib]), self.program("two")]
+        progs = [self.program("one", libs=[lib]), self.program("two")]
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             self.assertEqual([p["name"] for p in suite_ref._runnable(progs)], ["two"])

@@ -12,11 +12,9 @@
  *   Settings menu (Menu[6]): left=384, width=80, centre x=424
  *   "Settings..." item (Item[3]): top=26 in dropdown → screen y = 11+26+5 = 42
  *
- * Timing note: req.library needs ~500 VBlanks (25M cycles) after the window
- * opens before it finishes rendering all content. We use lxa_wait_window_drawn()
- * which polls for non-background pixels and avoids a fixed cycle budget.
- *
- * The req.library real binary must be present (Phase 142).
+ * Timing note: the window needs a while after it opens before all its content
+ * is rendered. We use lxa_wait_window_drawn(), which polls for non-background
+ * pixels and avoids a fixed cycle budget.
  */
 
 #include "lxa_test.h"
@@ -112,7 +110,7 @@ protected:
                         settings_menu_x, settings_item_y,
                         LXA_MOUSE_RIGHT, 10);
 
-        /* Run enough cycles so req.library can open the window */
+        /* Run enough cycles so DevPac can open the window */
         for (int i = 0; i < 120; i++) {
             lxa_trigger_vblank();
             lxa_run_cycles(50000);
@@ -124,7 +122,7 @@ protected:
             return;
         }
 
-        /* Wait for the window to finish rendering (req.library needs many cycles) */
+        /* Wait for the window to finish rendering */
         if (!lxa_wait_window_drawn(1, 15000)) {
             fprintf(stderr, "DevpacSettingsTest: Settings window did not draw\n");
             /* Not fatal — tests will verify and report */

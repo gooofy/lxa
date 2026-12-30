@@ -316,87 +316,19 @@ inline const char* FindSystemDevsPath() {
 }
 
 /**
- * Helper function to find the gadgets path (Libs/gadgets/).
- *
- * This is used to set up the GADGETS: assign so apps that load
- * gadget classes (e.g., BGUI gadgets, textfield.gadget) can find them.
- * The gadgets directory lives alongside the disk libraries in Libs/gadgets/.
- *
- * The installed location (share/lxa/System/Libs/gadgets/) is checked in
- * addition to the build-tree location.
+ * Helper function to find the gadgets path (Libs/gadgets/): lxa's own gadget
+ * classes in the build tree, for the GADGETS: assign.  An application's classes
+ * are in its own drawer.
  */
 inline const char* FindGadgetsPath() {
     static std::string gadgets_path;
-
-    /* Check share/lxa/System/Libs/gadgets (installed location, used by CI) */
-    const char* candidates[] = {
-        "share/lxa/System/Libs/gadgets",
-        "../share/lxa/System/Libs/gadgets",
-        "../../share/lxa/System/Libs/gadgets",
-        nullptr
-    };
-    for (int i = 0; candidates[i]; i++) {
-        if (access(candidates[i], F_OK) == 0) {
-            char resolved[PATH_MAX];
-            if (realpath(candidates[i], resolved)) {
-                gadgets_path = resolved;
-                return gadgets_path.c_str();
-            }
-        }
-    }
-
-    /* Fall back to build-tree sys/Libs/gadgets */
     const char* base = FindSystemLibsPath();
-    if (base != nullptr) {
-        std::string candidate = std::string(base) + "/gadgets";
-        if (access(candidate.c_str(), F_OK) == 0) {
-            gadgets_path = candidate;
-            return gadgets_path.c_str();
-        }
+    if (base == nullptr) {
+        return nullptr;
     }
 
-    return nullptr;
-}
-
-/**
- * Helper function to find an optional third-party libraries path for tests.
- *
- * Third-party library binaries (req.library, reqtools.library, etc.) live in
- * share/lxa/System/Libs/ in the source tree.  This function auto-discovers
- * that directory so the LIBS: assign is set up correctly without requiring an
- * environment variable.
- *
- * The LXA_TEST_THIRD_PARTY_LIBS environment variable can still be used to
- * override the auto-detected path.
- */
-inline const char* FindThirdPartyLibsPath() {
-    static std::string third_party_libs_path;
-
-    /* Explicit override via environment variable */
-    const char* env_path = std::getenv("LXA_TEST_THIRD_PARTY_LIBS");
-    if (env_path != nullptr && env_path[0] != '\0' && access(env_path, F_OK) == 0) {
-        third_party_libs_path = env_path;
-        return third_party_libs_path.c_str();
-    }
-
-    /* Auto-discover share/lxa/System/Libs relative to CWD (build tree) */
-    const char* candidates[] = {
-        "share/lxa/System/Libs",
-        "../share/lxa/System/Libs",
-        "../../share/lxa/System/Libs",
-        nullptr
-    };
-    for (int i = 0; candidates[i]; i++) {
-        if (access(candidates[i], F_OK) == 0) {
-            char resolved[PATH_MAX];
-            if (realpath(candidates[i], resolved)) {
-                third_party_libs_path = resolved;
-                return third_party_libs_path.c_str();
-            }
-        }
-    }
-
-    return nullptr;
+    gadgets_path = std::string(base) + "/gadgets";
+    return access(gadgets_path.c_str(), F_OK) == 0 ? gadgets_path.c_str() : nullptr;
 }
 
 /**
@@ -442,8 +374,7 @@ inline const char* FindAppsPath() {
 inline void AddSystemAssigns() {
     if (const char* samples = FindSamplesPath()) lxa_add_assign("SYS", samples);
     if (const char* base = FindSystemBasePath()) lxa_add_assign_path("SYS", base);
-    if (const char* libs = FindThirdPartyLibsPath()) lxa_add_assign("LIBS", libs);
-    if (const char* libs = FindSystemLibsPath()) lxa_add_assign_path("LIBS", libs);
+    if (const char* libs = FindSystemLibsPath()) lxa_add_assign("LIBS", libs);
     if (const char* devs = FindSystemDevsPath()) lxa_add_assign_path("DEVS", devs);
     if (const char* apps = FindAppsPath()) lxa_add_assign("APPS", apps);
     if (const char* commands = FindCommandsPath()) lxa_add_assign("C", commands);

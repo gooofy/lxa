@@ -1,7 +1,7 @@
 /*
- * Probe: powerpacker.library 36.10 by Nico François, the file that lxa ships
- * (on the reference it is added to LIBS: for this run).
- * rdd: shipped library powerpacker.library
+ * Probe: powerpacker.library 36.10 by Nico François, from an application's
+ * drawer (on the reference it is added to LIBS: for this run).
+ * rdd: app library ProTracker4.1/libs/powerpacker.library
  * - it is loaded, and changes the vector of FreeMem() (its README says so);
  * - it crunches data and loads the crunched file again, with every
  *   decrunching effect, encrypted, under the name with ".pp", and files that

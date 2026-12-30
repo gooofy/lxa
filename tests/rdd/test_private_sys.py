@@ -113,6 +113,12 @@ class PrivateSys(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             system = os.path.join(d, "System")
             shutil.copytree(os.path.join(ROOT, "share", "lxa", "System"), system)
+            # a system directory that has libraries of somebody else's
+            for name in ("one.library", "two.library", "gadgets/one.gadget"):
+                path = os.path.join(system, "Libs", name)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "w") as f:
+                    f.write(name)
             home = os.path.join(d, "home")
 
             def files():
@@ -126,7 +132,7 @@ class PrivateSys(unittest.TestCase):
                     return lxa.output()
 
             before = files()
-            self.assertIn("Libs/powerpacker.library", before)
+            self.assertIn("Libs/one.library", before)
             libs = os.path.join(home, "SYS", "Libs")
             with mock.patch.dict(os.environ), mock.patch.object(pylxa, "SYSTEM", system):
                 os.environ.pop("LXA_SYSTEM_DIR", None)
@@ -134,11 +140,11 @@ class PrivateSys(unittest.TestCase):
                 # the name must not lead to a file behind the private one
                 run("C:Copy", "S:Startup-Sequence LIBS:new.library")
                 self.assertIn("new.library", os.listdir(libs))
-                run("C:Copy", "S:Startup-Sequence LIBS:powerpacker.library")
-                run("C:Delete", "LIBS:req.library")
-                self.assertIn("No file", run("C:Delete", "LIBS:req.library SYS:Libs/req.library"))
-                self.assertNotIn("req.library", os.listdir(libs))
-                run("C:Copy", "S:Startup-Sequence LIBS:gadgets/bgui_bar.gadget")
+                run("C:Copy", "S:Startup-Sequence LIBS:one.library")
+                run("C:Delete", "LIBS:two.library")
+                self.assertIn("No file", run("C:Delete", "LIBS:two.library SYS:Libs/two.library"))
+                self.assertNotIn("two.library", os.listdir(libs))
+                run("C:Copy", "S:Startup-Sequence LIBS:gadgets/one.gadget")
                 run("C:Copy", "S:Startup-Sequence GADGETS:mine.gadget")
                 self.assertIn("mine.gadget", os.listdir(os.path.join(libs, "gadgets")))
             self.assertEqual(files(), before)

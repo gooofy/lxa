@@ -160,7 +160,9 @@ class Lxa:
         self.drive("SYS", root, "System")
         self.assign("SYS", root)
         self.assign_add("SYS", samples)
-        libs = os.path.join(system if shared else root, "Libs")
+        libs = os.path.join(root, "Libs")
+        if shared and os.path.isdir(os.path.join(system, "Libs")):
+            libs = os.path.join(system, "Libs")
         self.assign("LIBS", libs)
         if shared:
             self.assign_add("SYS", shared)
@@ -174,9 +176,10 @@ class Lxa:
         apps = apps or os.environ.get("LXA_APPS") or os.path.normpath(os.path.join(ROOT, "..", "lxa-apps"))
         if os.path.isdir(apps):
             self.drive("DH1", apps, "APPS")     # as on the reference
-        gadgets = os.path.join(libs, "gadgets")
-        if os.path.isdir(gadgets):
-            self.assign("GADGETS", gadgets)
+        for gadgets in (os.path.join(libs, "gadgets"), os.path.join(built, "sys", "Libs", "gadgets")):
+            if os.path.isdir(gadgets):
+                self.assign("GADGETS", gadgets)
+                break
         # RAM: is the volume "Ram Disk"; T: and ENV: are drawers in it (3.1)
         self.drive("RAM", ram, "Ram Disk")
         self.assign("T", os.path.join(ram, "T"))
