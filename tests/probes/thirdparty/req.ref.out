@@ -1,0 +1,14 @@
+-- open
+version 99 = NULL
+in the list = NULL
+req.library = non-NULL
+version = 2
+revision = 7
+open count = 1
+rexxsyslib.library = non-NULL
+the same base = TRUE
+open count = 2
+open count = 1
+-- end
+too large = NULL
+in the list = NULL
