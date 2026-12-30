@@ -7593,6 +7593,7 @@ void coldstart (void)
     rootProc->pr_Arguments = (STRPTR) args;
 
     rootProc->pr_CLI = MKBADDR(cli);
+    rootProc->pr_Flags |= PRF_FREECLI;
 
     // launch it
 

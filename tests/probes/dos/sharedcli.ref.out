@@ -1,0 +1,10 @@
+-- CreateNewProc()
+has a CLI = 0
+PRF_FREECLI = 0
+-- CreateNewProc() with NP_Cli
+has a CLI = 1
+PRF_FREECLI = 1
+-- CreateProc() with this program's CLI
+has a CLI = 0
+PRF_FREECLI = 0
+this program's CLI is as before = 1

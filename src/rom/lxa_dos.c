@@ -3565,8 +3565,9 @@ void _dos_Exit ( register struct DosLibrary * __libBase __asm("a6"),
          * Only close if we own them. */
     }
 
-    /* Free CLI structure if we allocated it */
-    if (me->pr_CLI)
+    /* Only the process's own CLI: a program that detached itself may have
+     * put its parent's there (probe dos/sharedcli) */
+    if (me->pr_CLI && (me->pr_Flags & PRF_FREECLI))
     {
         DPRINTF (LOG_DEBUG, "_dos: Exit() freeing CLI structure\n");
         FreeDosObject(DOS_CLI, (APTR)BADDR(me->pr_CLI));
@@ -6925,6 +6926,7 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
         }
 
         process->pr_CLI = MKBADDR(cli);
+        process->pr_Flags |= PRF_FREECLI;
     }
 
     process->pr_CIS = inp;
@@ -12285,6 +12287,7 @@ LONG _dos_CliInitNewcli ( register struct DosLibrary * __dos_a6 __asm("a6"),
             return 0;
 
         me->pr_CLI = MKBADDR(cli);
+        me->pr_Flags |= PRF_FREECLI;
     }
 
     current_dir = (BPTR)dp->dp_Arg1;
@@ -12387,6 +12390,7 @@ LONG _dos_CliInitRun ( register struct DosLibrary * __dos_a6 __asm("a6"),
             return 0;
 
         me->pr_CLI = MKBADDR(cli);
+        me->pr_Flags |= PRF_FREECLI;
     }
 
     old_cli = dp->dp_Arg1 ? (struct CommandLineInterface *)BADDR((BPTR)dp->dp_Arg1) : NULL;
