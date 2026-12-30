@@ -327,6 +327,7 @@ set(TESTS_LIST
     "../tests/devices/ciaclock|main|Tests/Devices/CIAClock"
     "../tests/devices/playsound|main|Tests/Devices/PlaySound"
     "../tests/devices/input|main|Tests/Devices/Input"
+    "../tests/dos/shell_window|main|Tests/Dos/ShellWindow"
     "../tests/devices/input_swallow|main|Tests/Devices/InputSwallow"
     "../tests/devices/mouse_hardware|main|Tests/Devices/MouseHardware"
     "../tests/devices/keyreg|main|Tests/Devices/KeyReg"

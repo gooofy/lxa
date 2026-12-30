@@ -1,0 +1,34 @@
+{
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "hide": [
+  {
+   "size": [
+    8,
+    8
+   ],
+   "why": "the number of the process",
+   "xy": [
+    68,
+    106
+   ]
+  }
+ ],
+ "profile": "aga",
+ "refsys_checksum": "141dd684bb1bc130-43ade596b290",
+ "scenario": "shellwindow",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 2,
+  "height": 130,
+  "width": 500
+ },
+ "snapshot": "ended",
+ "window": 0
+}

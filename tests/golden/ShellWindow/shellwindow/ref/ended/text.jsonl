@@ -1,0 +1,121 @@
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"Letters","x":30,"y":7}
+{"text":"New Shell process 5","x":4,"y":17}
+{"text":"5.LXAREF:bin> ","x":4,"y":25}
+{"text":"Ram Disk","x":5,"y":34}
+{"text":"LXAREF","x":13,"y":69}
+{"text":"APPS","x":21,"y":104}
+{"text":"System","x":13,"y":139}
+{"text":"P","x":116,"y":25}
+{"text":"r","x":124,"y":25}
+{"text":"o","x":132,"y":25}
+{"text":"m","x":140,"y":25}
+{"text":"p","x":148,"y":25}
+{"text":"t","x":156,"y":25}
+{"text":" ","x":164,"y":25}
+{"text":"\"","x":172,"y":25}
+{"text":"%","x":180,"y":25}
+{"text":"S","x":188,"y":25}
+{"text":">","x":196,"y":25}
+{"text":" ","x":204,"y":25}
+{"text":"\"","x":212,"y":25}
+{"text":"LXAREF:bin> ","x":4,"y":33}
+{"text":"r","x":100,"y":33}
+{"text":"a","x":108,"y":33}
+{"text":"m","x":116,"y":33}
+{"text":":","x":124,"y":33}
+{"text":"l","x":132,"y":33}
+{"text":"e","x":140,"y":33}
+{"text":"t","x":148,"y":33}
+{"text":"t","x":156,"y":33}
+{"text":"e","x":164,"y":33}
+{"text":"r","x":172,"y":33}
+{"text":"s","x":180,"y":33}
+{"text":"Ram Disk:letters> ","x":4,"y":41}
+{"text":"E","x":148,"y":41}
+{"text":"c","x":156,"y":41}
+{"text":"h","x":164,"y":41}
+{"text":"o","x":172,"y":41}
+{"text":" ","x":180,"y":41}
+{"text":"\"","x":188,"y":41}
+{"text":"*","x":196,"y":41}
+{"text":"E","x":204,"y":41}
+{"text":"c","x":212,"y":41}
+{"text":"\"","x":220,"y":41}
+{"text":" ","x":228,"y":41}
+{"text":"N","x":236,"y":41}
+{"text":"O","x":244,"y":41}
+{"text":"L","x":252,"y":41}
+{"text":"I","x":260,"y":41}
+{"text":"N","x":268,"y":41}
+{"text":"E","x":276,"y":41}
+{"text":"Ram Disk:letters> ","x":4,"y":17}
+{"text":"o","x":148,"y":17}
+{"text":"l","x":156,"y":17}
+{"text":"d","x":164,"y":17}
+{"text":"Ram Disk:letters/old> ","x":4,"y":25}
+{"text":"/","x":180,"y":25}
+{"text":"Ram Disk:letters> ","x":4,"y":33}
+{"text":"o","x":148,"y":33}
+{"text":"l","x":156,"y":33}
+{"text":"d","x":164,"y":33}
+{"text":" ","x":172,"y":33}
+{"text":"x","x":180,"y":33}
+{"text":"wrong number of arguments","x":4,"y":41}
+{"text":"Ram Disk:letters> ","x":4,"y":49}
+{"text":"n","x":148,"y":49}
+{"text":"o","x":156,"y":49}
+{"text":"s","x":164,"y":49}
+{"text":"u","x":172,"y":49}
+{"text":"c","x":180,"y":49}
+{"text":"h","x":188,"y":49}
+{"text":" ","x":196,"y":49}
+{"text":">","x":204,"y":49}
+{"text":"N","x":212,"y":49}
+{"text":"I","x":220,"y":49}
+{"text":"L","x":228,"y":49}
+{"text":":","x":236,"y":49}
+{"text":"nosuch: Unknown command","x":4,"y":57}
+{"text":"Ram Disk:letters> ","x":4,"y":65}
+{"text":"E","x":148,"y":65}
+{"text":"c","x":156,"y":65}
+{"text":"h","x":164,"y":65}
+{"text":"o","x":172,"y":65}
+{"text":" ","x":180,"y":65}
+{"text":"x","x":188,"y":65}
+{"text":" ","x":196,"y":65}
+{"text":">","x":204,"y":65}
+{"text":"N","x":212,"y":65}
+{"text":"O","x":220,"y":65}
+{"text":"S","x":228,"y":65}
+{"text":"U","x":236,"y":65}
+{"text":"C","x":244,"y":65}
+{"text":"H","x":252,"y":65}
+{"text":"/","x":260,"y":65}
+{"text":"x","x":268,"y":65}
+{"text":"Echo: unable to open redirection file","x":4,"y":73}
+{"text":"Ram Disk:letters> ","x":4,"y":81}
+{"text":"F","x":148,"y":81}
+{"text":"a","x":156,"y":81}
+{"text":"i","x":164,"y":81}
+{"text":"l","x":172,"y":81}
+{"text":"A","x":180,"y":81}
+{"text":"t","x":188,"y":81}
+{"text":" ","x":196,"y":81}
+{"text":"5","x":204,"y":81}
+{"text":"Ram Disk:letters> ","x":4,"y":89}
+{"text":"n","x":148,"y":89}
+{"text":"o","x":156,"y":89}
+{"text":"s","x":164,"y":89}
+{"text":"u","x":172,"y":89}
+{"text":"c","x":180,"y":89}
+{"text":"h","x":188,"y":89}
+{"text":"nosuch: Unknown command","x":4,"y":97}
+{"text":"Ram Disk:letters> ","x":4,"y":105}
+{"text":"E","x":148,"y":105}
+{"text":"n","x":156,"y":105}
+{"text":"d","x":164,"y":105}
+{"text":"C","x":172,"y":105}
+{"text":"L","x":180,"y":105}
+{"text":"I","x":188,"y":105}
+{"text":"Process 5 ending","x":4,"y":113}

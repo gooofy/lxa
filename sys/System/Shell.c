@@ -88,6 +88,7 @@ static struct Input inputs[MAX_INPUTS];
 static int ninputs = 0;
 static BOOL running = TRUE;
 static BOOL interactive = FALSE;
+static BOOL new_shell;             /* of NewShell: it says that it ends (golden shellwindow) */
 static LONG last_rc = 0;            /* RC of the previous command */
 static LONG last_result2 = 0;
 static BPTR shell_out = 0;          /* the shell's own output (not redirected) */
@@ -989,6 +990,8 @@ static LONG cmd_quit(char *args, const char *name)
 
 static LONG cmd_endcli(char *args, const char *name)
 {
+    if (new_shell)
+        shell_fmt("Process %ld ending", me->pr_TaskNum);
     running = FALSE;
     return 0;
 }
@@ -1779,7 +1782,7 @@ static void command_done(const char *name, LONG rc)
             abort_scripts();
             if (!interactive && !ninputs)
                 running = FALSE;
-        } else if (!startup) {
+        } else if (!startup && !interactive) {      /* the user sees it (golden shellwindow) */
             shell_fmt("%s failed returncode %ld\n", name, rc);
         }
     }
@@ -2071,9 +2074,10 @@ int main(void)
             /* the argument line is in the buffer of Input(), too, and would
              * be the first command */
             Flush(Input());
-            if (from_script[0])
+            if (from_script[0]) {
+                new_shell = TRUE;
                 out_fmt("New Shell process %ld\n", me->pr_TaskNum);
-            else
+            } else
                 out_fmt("lxa Shell v%s (%s)\n", (LONG)LXA_VERSION_STRING, (LONG)LXA_BUILD_DATE);
             Flush(Output());
             {

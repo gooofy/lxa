@@ -1,0 +1,28 @@
+{
+ "app": "ShellWindow",
+ "disabled": null,
+ "lxa_version": "0.15.0",
+ "promoted": "2026-12-30",
+ "ref_sha256": "24db23395267269746713b8b0ac6acfcd1ffb9bb4a2ae6acab75e743d6545f8a",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": false,
+ "scenario": "shellwindow",
+ "snapshots": {
+  "drawers": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "ended": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  }
+ }
+}

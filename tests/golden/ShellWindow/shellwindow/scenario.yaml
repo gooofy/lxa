@@ -1,0 +1,40 @@
+# A shell window of NewShell with options in its name: the prompt follows the
+# directory, also into a drawer typed as a command; mistakes are reported without
+# "failed returncode"; EndCLI ends the shell, and WAIT keeps the window (Task S23).
+name: shellwindow
+app:
+  sample: Tests/Dos/ShellWindow
+steps:
+  - launch
+  - wait_window: {title: "Letters", timeout: 30000}
+  - frames: 150
+  - click: {xy: [200, 200]}
+  - frames: 10
+  - type: "Prompt \"%S> \"\n"              # no process number, and off with the first lines
+  - frames: 50
+  - type: "ram:letters\n"
+  - frames: 50
+  - type: "Echo \"*Ec\" NOLINE\n"
+  - frames: 50
+  - type: "old\n"
+  - frames: 50
+  - type: "/\n"
+  - frames: 50
+  - type: "old x\n"
+  - frames: 50
+  - type: "nosuch >NIL:\n"
+  - frames: 50
+  - type: "Echo x >NOSUCH/x\n"
+  - frames: 50
+  - type: "FailAt 5\n"
+  - frames: 50
+  - type: "nosuch\n"
+  - frames: 50
+  - snapshot: {name: drawers, window: "Letters"}
+  - type: "EndCLI\n"
+  - frames: 100
+  - snapshot:
+      name: ended
+      window: "Letters"
+      hide:
+        - {xy: [68, 106], size: [8, 8], why: "the number of the process"}
