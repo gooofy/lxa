@@ -9,9 +9,9 @@ const char *config_get_rom_path(void);
 int config_get_ram_size(void);
 
 /*
- * Phase 15: Rootless Mode Configuration
- * When enabled, each Amiga window gets its own SDL window instead of
- * all windows being rendered on a single screen surface.
+ * Rootless mode: each window on the Workbench gets a host window of its own.
+ * Off by default: one host window shows the whole Amiga screen.
+ * Command line > config.ini [display] rootless_mode > default.
  */
 bool config_get_rootless_mode(void);
 void config_set_rootless_mode(bool enable);

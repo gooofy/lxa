@@ -1778,6 +1778,44 @@ static bool ensure_shell_startup(void)
                                        "Prompt \"%N.%S> \"\n");
 }
 
+/* The end of a new config.ini.  Up to 0.15 it was ROOTLESS_WAS, which looks
+ * like the user's choice and is none; update_config() needs the same length. */
+#define ROOTLESS_WAS "# Track each Intuition window as a separate host window by default\n" \
+                     "rootless_mode = true\n"
+#define ROOTLESS_IS  "# For a host window of its own for each window on the Workbench:\n" \
+                     "# rootless_mode = true\n"
+_Static_assert(sizeof(ROOTLESS_WAS) == sizeof(ROOTLESS_IS), "written over the old text");
+
+#ifndef LXA_LIBRARY_BUILD
+/* Take the old default out of a config.ini that lxa made: exactly these two
+ * lines, one after the other.  Everything else in the file is the user's.  When
+ * it cannot be written the setting stays and counts. */
+static void update_config(void)
+{
+    char path[PATH_MAX], line[1024];
+    size_t first = strchr(ROOTLESS_WAS, '\n') + 1 - ROOTLESS_WAS;
+    bool whole = true, comment = false;     /* the line begins here; the one before was the comment */
+    long start = 0, at = 0;
+    FILE *f;
+
+    if (!make_path(path, sizeof(path), "/config.ini") || !(f = fopen(path, "r+")))
+        return;
+    while (fgets(line, sizeof(line), f)) {
+        if (comment && strcmp(line, ROOTLESS_WAS + first) == 0) {
+            if (fseek(f, at, SEEK_SET) == 0 && fputs(ROOTLESS_IS, f) >= 0 && fflush(f) == 0)
+                lxa_error("%s: lxa's old default rootless_mode = true is switched off, the whole Amiga screen "
+                          "is shown now (for the old way: --rootless, or switch it on again)", path);
+            break;
+        }
+        comment = whole && strlen(line) == first && memcmp(line, ROOTLESS_WAS, first) == 0;
+        at = start;
+        start = ftell(f);
+        whole = strchr(line, '\n') != NULL;
+    }
+    fclose(f);
+}
+#endif
+
 /* Bring the system files of an existing home up to date, one lxa at a time
  * (make -j starts many). */
 static void update_home(void)
@@ -1803,6 +1841,9 @@ static void update_home(void)
     /* Check for and apply any updates to system binaries */
     update_system_binaries();
     ensure_shell_startup();
+#ifndef LXA_LIBRARY_BUILD
+    update_config();
+#endif
     if (fd >= 0)
         close(fd);
     if (g_kept == 1)
@@ -1897,8 +1938,7 @@ static bool create_home(const char *home)
         "# DF0 = ~/.lxa/floppy0\n"
         "\n"
         "[display]\n"
-        "# Track each Intuition window as a separate host window by default\n"
-        "rootless_mode = true\n",
+        ROOTLESS_IS,
         home);
     
     if (!write_file_if_missing(path, config_content)) return false;

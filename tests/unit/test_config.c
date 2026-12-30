@@ -158,15 +158,24 @@ void test_config_default_ram_size(void)
     TEST_ASSERT_TRUE_MESSAGE(ram > 0, "RAM size should be positive");
 }
 
-void test_config_rootless_mode_defaults_true(void)
+void test_config_whole_screen_is_the_default(void)
 {
     write_config(
         "[system]\n"
         "rom_path = /rom\n"
     );
 
+    TEST_ASSERT_FALSE(config_get_rootless_mode());      /* before config_reset() */
+    config_reset();
+    TEST_ASSERT_FALSE(config_get_rootless_mode());
+    TEST_ASSERT_TRUE(config_load(g_config_path));
+    TEST_ASSERT_FALSE(config_get_rootless_mode());
+
+    write_config("[display]\nrootless_mode = true\n");
     TEST_ASSERT_TRUE(config_load(g_config_path));
     TEST_ASSERT_TRUE(config_get_rootless_mode());
+    config_reset();
+    TEST_ASSERT_FALSE(config_get_rootless_mode());
 }
 
 void test_config_rootless_option_goes_before_the_file(void)
@@ -557,7 +566,7 @@ int main(void)
 
     /* Defaults */
     RUN_TEST(test_config_default_ram_size);
-    RUN_TEST(test_config_rootless_mode_defaults_true);
+    RUN_TEST(test_config_whole_screen_is_the_default);
     RUN_TEST(test_config_display_rootless_mode_false);
     RUN_TEST(test_config_rootless_option_goes_before_the_file);
 
