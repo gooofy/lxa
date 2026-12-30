@@ -62,7 +62,7 @@ BASIC compiler with its own editor.
 - **Version**: 3.15
 - **License**: GPL-2.0-or-later (Docs/AmiBlitz3.guide, "Program Licenses"; some of the libraries that come with it have their own)
 - **Get it**: <https://github.com/AmiBlitz/AmiBlitz3/releases>
-- **Needs**: Only for its debugger and the programs in `Tools`, which ask for it but start without it: reqtools.library, from <https://aminet.net/package/util/libs/ReqToolsUsr>, in `Libs`
+- **Needs**: Only for its debugger and the programs in `Tools`, which ask for it but start without it: reqtools.library, from <https://aminet.net/package/util/libs/ReqToolsUsr>, in `Libs`. A tool that is started by itself, not from the editor, has to be told of that drawer, which has more that the tools need: `lxa --assign-add LIBS=AmiBlitz3.15/Libs AmiBlitz3.15/Tools/AB3LibsManager`. Or copy the files of `Libs` into `LIBS:`, the drawer for all programs
 - **Install**: Unpack the archive; its drawer `AmiBlitz3.15` is used as it is; the editor and the compiler need no other library.
 - **Start**: `python3 -m rdd play AmiBlitz3.15`, with the program at `lxa-apps/AmiBlitz3.15/AmiBlitz3`
 

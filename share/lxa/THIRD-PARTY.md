@@ -313,7 +313,7 @@ Greg Williams; MIT; `tests/unit/unity/`). It is not installed.
 Many Amiga programs need libraries that never belonged to AmigaOS. lxa ships
 none of them. A program brings its own along, in a drawer `libs` beside it, or
 the user puts the library there or, for all programs, into `LIBS:`, which is
-`~/.lxa/System/Libs`. lxa says so when a program asks for one that is not there.
+`~/.lxa/System/Libs`. lxa names those that are not there when a program needs them.
 Five that are often needed, and where they are:
 
 | Library | Copyright | Package |

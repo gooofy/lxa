@@ -262,7 +262,7 @@ A program can return these numbers itself; lxa's come with a `lxa:` line on stde
 - **The end**: lxa ends with the program, or, when it has started others (`Run`, a detached process), with the last of them, also when that one only waits for Ctrl-C or a hotkey. Ctrl-C ends lxa then. The one exception is a plain task, no process, that a device or library has left behind: when only such tasks are left and nothing can wake them (see Crashes), lxa ends a second later.
 - **Crashes**: a crashed task never ends, on AmigaOS neither; the others go on. lxa ends with 139 when the program itself has crashed. It also does when, after the crash of any task, nothing has happened for a second and nothing can: every task waits, with no timer, sound or file notification pending and no interrupt server, CIA timer interrupt or input handler of a task that is still alive, no change hook that waits for the host's clipboard (see `[clipboard]`), and there is no window (or no display) in which the user could act. That is what becomes of a script when one of its commands crashes. A program that only waits for Ctrl-C is ended as well when a helper task of it has crashed.
 - **Alerts** (gurus) are reported on stderr; the program goes on.
-- **Missing libraries and devices**: a library that a program asks for and that is not there is named at once, with the places for it, see [Libraries that AmigaOS does not have](#libraries-that-amigaos-does-not-have). Devices that could not be opened are named only when the program returns 20 or more, since many programs only ask whether one is there. A library or device of lxa's own that `LIBS:` or `DEVS:` lacks, in a system directory that lxa does not update for example, is named at once, with the place to copy it from; without `diskfont.library` no font comes from the disk. In other cases look into the log, which has libraries and devices: `grep "was not found" ~/.lxa/lxa.log`.
+- **Missing libraries and devices**: many programs only ask whether one is there, so lxa names a library of others with the places for it only when it is a well-known one or the program returns 10 or more, see [Libraries that AmigaOS does not have](#libraries-that-amigaos-does-not-have). Everything else that could not be opened (devices, gadget classes, modules, a library of lxa's own in a higher version) is named when the program returns 20 or more: `lxa: CWD:MyProg could not open serial.device`. A library or device of lxa's own that `LIBS:` or `DEVS:` lacks, in a system directory that lxa does not update for example, is named at once, with the place to copy it from; without `diskfont.library` no font comes from the disk. In other cases look into the log, which has libraries and devices: `grep "was not found" ~/.lxa/lxa.log`.
 - **Devices that are not lxa's**: clipboard, narrator, parallel, printer and serial.device are files in `DEVS:`. When your `DEVS:` leads to other files of these names, such as the `Devs` drawer of a Workbench 3.1, those are used, as on an Amiga, and lxa says so once for each: `lxa: printer.device is not lxa's own but /path/printer.device: it is made for an Amiga's hardware, which lxa does not have`. A program that prints then waits for a printer that never answers. With another clipboard.device Amiga programs can copy and paste among themselves, but not to and from Linux. To get lxa's own back, copy them from `share/lxa/System/Devs` of the installation. A `devs` drawer beside a program comes behind `DEVS:`, so devices on an old program disk do not take the place of lxa's; a device that lxa does not have is found there.
 
 SIGTERM and SIGHUP end lxa at once: data that the program or dos.library still holds in a buffer is not written.
@@ -457,13 +457,26 @@ Many programs need libraries that never belonged to AmigaOS: reqtools.library, p
 
 lxa's own libraries, those of AmigaOS, always come first, whatever a program brings along.
 
-When a program asks for a library that is in none of these places, lxa says so once in each run, on stderr:
+Many programs ask for libraries that they can do without, or look in one place after the other. So lxa says nothing about a library that the program finds in the end, and about others only when it matters:
 
-```
-lxa: reqtools.library is not there. If CWD:FontView needs it, put it into /home/user/FontView/libs or, for all programs, into /home/user/.lxa/System/Libs; it is on https://aminet.net/package/util/libs/ReqToolsUsr
-```
+- Five well-known ones, arp, bgui, powerpacker, req and reqtools.library, are named about a second after the program has asked, or when it ends, with the package on Aminet:
 
-Many programs only ask whether a library is there and do without; then there is nothing to do. For five libraries lxa knows a place on Aminet: arp, bgui, powerpacker, req and reqtools.library. `lxa: .../reqtools.library is too old for MyProg, or damaged` means that the file is there, but the program wants a newer version, or it is no library.
+  ```
+  lxa: reqtools.library is not there. If CWD:FontView needs it, put it into /home/user/FontView/libs or, for all programs, into /home/user/.lxa/System/Libs; it is on https://aminet.net/package/util/libs/ReqToolsUsr
+  ```
+
+  If the program works, there is nothing to do.
+- All others are named, in one line, when the program crashes or returns 10 or more:
+
+  ```
+  lxa: CWD:MyProg could not open wizard.library (it goes into /home/user/MyProg/libs or, for all programs, into /home/user/.lxa/System/Libs)
+  ```
+
+  While it runs, or when it returns less, only the log has them: `grep "was not found" ~/.lxa/lxa.log`.
+
+A program that asks for a library with a path (`PROGDIR:plug/own.library`) looks nowhere else, so lxa names that place. `/path/reqtools.library is too old for it, or damaged` means that the file is there, but the program wants a newer version, or it is no library.
+
+The tools of a larger package are often in drawers of their own and need the libraries that lie beside the main program. When you start such a tool by itself, name their drawer: `lxa --assign-add LIBS=MyApp/Libs MyApp/Tools/MyTool`.
 
 #### Example Mappings
 

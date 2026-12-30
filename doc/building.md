@@ -91,7 +91,7 @@ The directory of the sources is not needed after that. An lxa in `/usr/share/lxa
 - `Libs/gadgets/bgui_bar.gadget`, `bgui_layoutgroup.gadget`, `bgui_palette.gadget`, `bgui_popbutton.gadget` and `bgui_treeview.gadget`
 - the drawer `Samples`
 
-Delete them if you want what a new installation has. A program that needs one of the libraries then has to get it, see [Libraries that AmigaOS does not have](configuration.md#libraries-that-amigaos-does-not-have). In a source tree in which 0.16.0 or older was built, `share/lxa/System/Libs/bgui.library` is left over; it is not installed any more, but a test fails until it is deleted.
+Delete them in both places if you want what a new installation has, first below the prefix (`<prefix>/share/lxa/System`), then in `~/.lxa/System`: each start of lxa copies what `~/.lxa` lacks from there, so in the other order they come back. A program that needs one of the libraries then has to get it, see [Libraries that AmigaOS does not have](configuration.md#libraries-that-amigaos-does-not-have). In a source tree in which 0.16.0 or older was built, `share/lxa/System/Libs/bgui.library` is left over; it is not installed any more, but a test fails until it is deleted.
 
 ## 3. CMake by hand
 

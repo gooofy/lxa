@@ -350,7 +350,7 @@ Built-in C: commands with full AmigaDOS template support:
 ## Known Limitations
 
 - Machine: the A4000/040 of the reference is emulated (68040 with FPU, no MMU; AGA chipset; 2 MB chip, 8 MB fast and 16 MB Zorro III RAM). The 68040 MMU and the A4000 gate arrays (Ramsey, Gary) are not emulated.
-- Third-party libraries, such as reqtools.library or MUI, are not part of lxa. A program that does not bring its own along needs them in a drawer `libs` beside it or in `~/.lxa/System/Libs`; lxa names those that a program asks for in vain ([doc/configuration.md](doc/configuration.md#libraries-that-amigaos-does-not-have)).
+- Third-party libraries, such as reqtools.library or MUI, are not part of lxa. A program that does not bring its own along needs them in a drawer `libs` beside it or in `~/.lxa/System/Libs`; lxa names the well-known ones that a program asks for in vain, and the others when it fails ([doc/configuration.md](doc/configuration.md#libraries-that-amigaos-does-not-have)).
 - `amigaguide.library` is lxa's own and shows no texts yet: it opens, but its functions fail, so the on-line help of many programs does not come up (Phase 254).
 - RTG: enabled per run (`--rtg`, `LXA_RTG=1`, `config.rtg`). `Picasso96API.library` and `cybergraphics.library` are lxa's own.
 - Networking: Not implemented.
