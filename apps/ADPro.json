@@ -28,7 +28,8 @@
     },
     "source": "the user's own copy",
     "notes": [
-        "adpro.library ships in the app directory (LIBS: ADD)"
+        "adpro.library ships in the app directory (LIBS: ADD)",
+        "req.library, which ZapDPI and many of the operators ask for, is not bundled; it goes beside adpro.library"
     ],
     "licence": {
         "name": "commercial"

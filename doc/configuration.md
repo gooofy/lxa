@@ -262,7 +262,7 @@ A program can return these numbers itself; lxa's come with a `lxa:` line on stde
 - **The end**: lxa ends with the program, or, when it has started others (`Run`, a detached process), with the last of them, also when that one only waits for Ctrl-C or a hotkey. Ctrl-C ends lxa then. The one exception is a plain task, no process, that a device or library has left behind: when only such tasks are left and nothing can wake them (see Crashes), lxa ends a second later.
 - **Crashes**: a crashed task never ends, on AmigaOS neither; the others go on. lxa ends with 139 when the program itself has crashed. It also does when, after the crash of any task, nothing has happened for a second and nothing can: every task waits, with no timer, sound or file notification pending and no interrupt server, CIA timer interrupt or input handler of a task that is still alive, no change hook that waits for the host's clipboard (see `[clipboard]`), and there is no window (or no display) in which the user could act. That is what becomes of a script when one of its commands crashes. A program that only waits for Ctrl-C is ended as well when a helper task of it has crashed.
 - **Alerts** (gurus) are reported on stderr; the program goes on.
-- **Missing libraries and devices**: many programs only ask whether a library is there, so lxa names the ones that could not be opened only when the program returns 20 or more. A library or device of lxa's own that `LIBS:` or `DEVS:` lacks, in a system directory that lxa does not update for example, is named at once, with the place to copy it from; without `diskfont.library` no font comes from the disk. In other cases look into the log, which has libraries and devices: `grep "was not found" ~/.lxa/lxa.log`.
+- **Missing libraries and devices**: a library that a program asks for and that is not there is named at once, with the places for it, see [Libraries that AmigaOS does not have](#libraries-that-amigaos-does-not-have). Devices that could not be opened are named only when the program returns 20 or more, since many programs only ask whether one is there. A library or device of lxa's own that `LIBS:` or `DEVS:` lacks, in a system directory that lxa does not update for example, is named at once, with the place to copy it from; without `diskfont.library` no font comes from the disk. In other cases look into the log, which has libraries and devices: `grep "was not found" ~/.lxa/lxa.log`.
 - **Devices that are not lxa's**: clipboard, narrator, parallel, printer and serial.device are files in `DEVS:`. When your `DEVS:` leads to other files of these names, such as the `Devs` drawer of a Workbench 3.1, those are used, as on an Amiga, and lxa says so once for each: `lxa: printer.device is not lxa's own but /path/printer.device: it is made for an Amiga's hardware, which lxa does not have`. A program that prints then waits for a printer that never answers. With another clipboard.device Amiga programs can copy and paste among themselves, but not to and from Linux. To get lxa's own back, copy them from `share/lxa/System/Devs` of the installation. A `devs` drawer beside a program comes behind `DEVS:`, so devices on an old program disk do not take the place of lxa's; a device that lxa does not have is found there.
 
 SIGTERM and SIGHUP end lxa at once: data that the program or dos.library still holds in a buffer is not written.
@@ -447,6 +447,23 @@ Amiga uses case-insensitive filenames, Linux is case-sensitive. lxa resolves thi
 The assigns `C:`, `S:`, `REXX:`, `L:`, `LIBS:`, `DEVS:`, `T:`, `ENV:`, `ENVARC:`, `FONTS:`, `LOCALE:`, `HELP:`, `KEYMAPS:` and `PRINTERS:` lead to the drawers of `SYS:` that 3.1 gives them. For a drawer that `SYS:` does not have, an empty one of this run takes its place. When lxa ends, such a `T:` is removed with all that is in it, like `RAM:` (what is in the drawer `T` of `SYS:`, which `~/.lxa` has, stays); of the others only empty ones are, so a font or a setting that a program saved there stays in `$TMPDIR` or `/tmp`. An assign of that name in the configuration file comes first, and so does a drive if its directory exists; if it does not, lxa says so on stderr and uses its own. `--assign-add` puts a directory after what the name means already, be it an assign or a drive.
 
 A volume has no parent, so `/name` in the start directory fails as on AmigaOS, and `..` is a name like any other. Files elsewhere are reached through an assign (`--assign INC=/usr/local/amiga/include`). lxa does not put the Linux root into a volume by itself: every program could then list and change whatever you can. If you want that, `--assign ROOT=/` does it (`ROOT:usr/include/x.h`). Absolute Linux paths in arguments are never translated: `/x` has a meaning of its own on the Amiga.
+
+### Libraries that AmigaOS does not have
+
+Many programs need libraries that never belonged to AmigaOS: reqtools.library, powerpacker.library, bgui.library, MUI and others. lxa has none of them. Most programs bring theirs along; for the others there are two places:
+
+- **For one program**: a drawer `libs` beside it. lxa looks there first when it starts the program itself (`lxa MyApp/MyProg`). It does not for a program that a script or the Amiga shell starts, as on AmigaOS; there the library has to be in the second place, or in the current directory.
+- **For all programs**: `LIBS:`, which is `~/.lxa/System/Libs` unless the configuration says otherwise. An update of lxa leaves what you put there alone.
+
+lxa's own libraries, those of AmigaOS, always come first, whatever a program brings along.
+
+When a program asks for a library that is in none of these places, lxa says so once in each run, on stderr:
+
+```
+lxa: reqtools.library is not there. If CWD:FontView needs it, put it into /home/user/FontView/libs or, for all programs, into /home/user/.lxa/System/Libs; it is on https://aminet.net/package/util/libs/ReqToolsUsr
+```
+
+Many programs only ask whether a library is there and do without; then there is nothing to do. For five libraries lxa knows a place on Aminet: arp, bgui, powerpacker, req and reqtools.library. `lxa: .../reqtools.library is too old for MyProg, or damaged` means that the file is there, but the program wants a newer version, or it is no library.
 
 #### Example Mappings
 

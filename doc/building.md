@@ -1,6 +1,6 @@
 # Building lxa
 
-lxa has two parts: the program for the host (C, linked with SDL2), and the Amiga side, that is the ROM, the libraries, the commands and the samples, which a cross-compiler for the 68000 family makes. Both are built together.
+lxa has two parts: the program for the host (C, linked with SDL2), and the Amiga side, that is the ROM, the libraries, the commands and the test programs, which a cross-compiler for the 68000 family makes. Both are built together.
 
 Tried with Fedora 44 on x86-64. The names of the Debian and Ubuntu packages were looked up in Debian 13; nobody has reported a build there yet. macOS: see the end.
 
@@ -67,7 +67,7 @@ Then, if `~/.local/bin` is in your `PATH`:
 lxa --version
 lxa                                     # the Amiga shell; "endcli" ends it
 lxa Dir SYS:                            # a command
-lxa SYS:Samples/SimpleGTGadget          # a sample with a window
+lxa NewShell                            # the Amiga shell in a window
 ```
 
 The first start makes `~/.lxa` with the system files; later versions bring them up to date there. What is installed below the prefix:
@@ -76,12 +76,22 @@ The first start makes `~/.lxa` with the system files; later versions bring them 
 |---|---|
 | `bin/lxa` | the program |
 | `share/lxa/lxa.rom` | the ROM; lxa finds it beside its own `bin` |
-| `share/lxa/System/` | `C`, `Libs`, `Devs`, `Samples` and the other drawers of `SYS:` |
+| `share/lxa/System/` | `C`, `Libs`, `Devs` and the other drawers of `SYS:` |
 | `share/lxa/config.ini` | the settings of a new `~/.lxa` |
 | `share/lxa/THIRD-PARTY.md`, `LICENSE`, `COPYING-LIB` | licenses |
 | `lib/liblxa.a`, `include/lxa_api.h` | for programs that drive lxa, such as the tests |
 
 The directory of the sources is not needed after that. An lxa in `/usr/share/lxa` or `/usr/local/share/lxa` goes before one in another prefix when `~/.lxa` gets its files: remove the older one, or set `LXA_DATA_DIR` to `<prefix>/share/lxa`.
+
+### Over an older version
+
+`make install` replaces files and removes none, and neither does the first start of a new version in `~/.lxa`. Version 0.16.0 and older installed files that lxa has no longer. They stay in `share/lxa/System` below the prefix and in `~/.lxa/System`, and go on working:
+
+- `Libs/req.library`, `Libs/reqtools.library`, `Libs/powerpacker.library` and `Libs/bgui.library`
+- `Libs/gadgets/bgui_bar.gadget`, `bgui_layoutgroup.gadget`, `bgui_palette.gadget`, `bgui_popbutton.gadget` and `bgui_treeview.gadget`
+- the drawer `Samples`
+
+Delete them if you want what a new installation has. A program that needs one of the libraries then has to get it, see [Libraries that AmigaOS does not have](configuration.md#libraries-that-amigaos-does-not-have). In a source tree in which 0.16.0 or older was built, `share/lxa/System/Libs/bgui.library` is left over; it is not installed any more, but a test fails until it is deleted.
 
 ## 3. CMake by hand
 
@@ -107,7 +117,7 @@ After a change `make -C build -j"$(nproc)"` builds what depends on it. What come
 build/host/bin/lxa          the program; it finds the two below without installing
 build/target/rom/lxa.rom    the ROM
 build/target/sys/           C, Libs, Devs, System, ...
-build/target/samples/       the samples and the test programs for the Amiga
+build/target/samples/       the test programs for the Amiga; they are not installed
 ```
 
 ## 4. Tests

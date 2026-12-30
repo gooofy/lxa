@@ -350,7 +350,7 @@ Built-in C: commands with full AmigaDOS template support:
 ## Known Limitations
 
 - Machine: the A4000/040 of the reference is emulated (68040 with FPU, no MMU; AGA chipset; 2 MB chip, 8 MB fast and 16 MB Zorro III RAM). The 68040 MMU and the A4000 gate arrays (Ramsey, Gary) are not emulated.
-- Third-party libraries such as `dopus.library` are not shipped and must be installed on disk in `LIBS:`. The real `req.library`, `reqtools.library` and `powerpacker.library` are part of lxa's installation. `arp.library` is not: [share/lxa/THIRD-PARTY.md](share/lxa/THIRD-PARTY.md#arplibrary-is-not-shipped) says where to get it and where to put it.
+- Third-party libraries, such as reqtools.library or MUI, are not part of lxa. A program that does not bring its own along needs them in a drawer `libs` beside it or in `~/.lxa/System/Libs`; lxa names those that a program asks for in vain ([doc/configuration.md](doc/configuration.md#libraries-that-amigaos-does-not-have)).
 - `amigaguide.library` is lxa's own and shows no texts yet: it opens, but its functions fail, so the on-line help of many programs does not come up (Phase 254).
 - RTG: enabled per run (`--rtg`, `LXA_RTG=1`, `config.rtg`). `Picasso96API.library` and `cybergraphics.library` are lxa's own.
 - Networking: Not implemented.
@@ -445,13 +445,7 @@ See [doc/architecture.md](doc/architecture.md) for technical details.
 
 lxa's own code is under the MIT License - see [LICENSE](LICENSE) for details.
 
-Some parts are third-party code under other licenses and are **not** MIT licensed: the Regina REXX interpreter that lxa uses for ARexx (`src/regina/`) is under the LGPL, BGUI (`src/bgui/`) under a license of its own, and the FPU and MMU of the CPU emulation with SoftFloat (`src/lxa/m68kfpu.c`, `m68kmmu.h`, `softfloat3/`) under the 3-clause BSD license. [share/lxa/THIRD-PARTY.md](share/lxa/THIRD-PARTY.md) lists all of them with their terms and origin.
-
-The installation includes three libraries for the programs that use them, as they are in their packages:
-
-- powerpacker.library is Copyright (c) Nico François.
-- ReqTools is Copyright (c) Nico François and Magnus Holmgren.
-- Req.library is Copyright (c) 1989, 1990 by C.W. Fox and Bruce Dawson; it is 'FreeWare'. The file is version 2.8, the authors' 2.7 with a correction by somebody who is not named.
+Some parts are third-party code under other licenses and are **not** MIT licensed: the Regina REXX interpreter that lxa uses for ARexx (`src/regina/`) is under the LGPL, and the FPU and MMU of the CPU emulation with SoftFloat (`src/lxa/m68kfpu.c`, `m68kmmu.h`, `softfloat3/`) under the 3-clause BSD license. [share/lxa/THIRD-PARTY.md](share/lxa/THIRD-PARTY.md) lists all of them with their terms and origin.
 
 Before you pass on a built lxa, look at the open points in that list.
 

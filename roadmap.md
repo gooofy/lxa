@@ -90,7 +90,7 @@ A daily-driver system is **not** the reference. Its patches (MuForce, KingCON, S
 ### AROS code is a reference only (decided 2026-10-10, replaces the 2026-10-02 porting decision)
 
 AROS code must **not** be copied or ported into lxa: its licence (AROS Public License 1.1, MPL-based file-level copyleft) does not fit lxa's MIT licence. AROS may be read to understand a component, but every lxa implementation is lxa's own code, written from the RKRM/NDK and verified against the reference with probes. The earlier ports (BCPL support from Phase 239, the colorwheel/gradientslider/tapedeck classes from Phase 238) are replaced by Phase 245.
-- **LGPL code is allowed** (decided 2026-10-10; e.g. Regina for ARexx). It keeps its licence headers in its own directory, and `share/lxa/THIRD-PARTY.md` plus the README's License section must name every such part as not MIT licensed (BGUI in `src/bgui`, too, which has a licence of its own).
+- **LGPL code is allowed** (decided 2026-10-10; e.g. Regina for ARexx). It keeps its licence headers in its own directory, and `share/lxa/THIRD-PARTY.md` plus the README's License section must name every such part as not MIT licensed.
 - **Source**: the local snapshot `others/AROS-20231016-source` (`rom/`, `arch/`, `compiler/`) is the reading copy.
 
 ---
@@ -522,14 +522,13 @@ Some `rtg` goldens also depend on other phases' causes: `DPaintV/dpaintv-rtg` on
 **Class**: Quality (from Task S14). Objective: `share/lxa/THIRD-PARTY.md` has no open point left. Each item changes code or what is shipped; until then the list names the point.
 - [x] `src/lxa/m68kfpu.c` and `m68kmmu.h` are adapted from MAME's present files (BSD-3-Clause), their arithmetic is Berkeley SoftFloat 3e (BSD-3-Clause); the old ones and SoftFloat 2b are gone (Task S16b, test `unit_fpu`: hashes over thousands of operands that hold before and after, and what is right now).
 - [x] GNU readline (GPL-3.0-or-later) is gone: the debugger reads its commands itself, with `pselect()` and `read()` (Task S16a, `cli_python`: `test_the_debugger_*`).
-- [ ] `src/bgui/stkext.c` (stack extension; copyright line of the AROS Development Team): replace it by lxa's own code, written without looking at it. Look through the changes for AROS that other BGUI files mention.
+- [x] BGUI (`src/bgui`, bgui.library, five gadget classes), req, reqtools and powerpacker.library are gone (decided 2026-12-30, Task S27): lxa ships no library by others. A program finds its library in the drawer `libs` beside it or in `~/.lxa/System/Libs`; lxa names each one that is asked for in vain, with these places, and for five of them the package on Aminet (`cli/test_cli.py`: `test_a_library_*`; `test_third_party.py`).
 - [x] `SYS:System/ARexx` has no file under GPL-2.0-or-later any more (Task S16a): Regina's own `main()` and `mygetopt.c`/`.h` are left out, `utsname.h` is replaced by `src/regina/lxa_uname.h` (test `test_third_party.py`; the rexx probes pass).
 - [x] SDL2_mixer is not linked any more (Task S16a).
 - [x] libnix, libgcc and newlib, linked into the Amiga programs: their terms are listed and allow it (Task S16a).
-- [ ] `libamiga.a` of the cross-compiler, a ready-made file of unknown terms, probably Commodore's `amiga.lib` converted (Task S16a). `bgui.library` uses six small functions of it, 59 of the 60 examples and 306 test programs in `SYS:Samples` use up to 352. Write lxa's own for those that are more than a call of the system (`NewList()`, `DoMethod()`, `CreatePort()`, `HotKey()`, ...), take the calls from the headers' inline functions, and build without `-lamiga`; or leave the test programs out of an installation and do it for the rest. Gate: no map of the linker names it.
-- [ ] BGUI: its licence does not mention modification, and lxa's is modified. Waits for the user's decision.
-- [ ] The RKM examples in `SYS:Samples`: their text asks for unmodified copies with source. Waits for the user's decision.
-- [ ] req.library 2.8 (corrected by somebody unnamed), and powerpacker and reqtools.library, which only programs on lxa use. Waits for the user's decision.
+- [x] The examples and test programs are not installed any more (Task S27); the build makes them for the tests only.
+- [ ] `libamiga.a` of the cross-compiler, a ready-made file of unknown terms, probably Commodore's `amiga.lib` converted (Task S16a): since Task S27 nothing in an installation contains any of it (read from the linker's maps), only 55 of the 56 programs of `samples/` and 306 of the tests' programs do. To be rid of it there, too: lxa's own for the functions that are more than a call of the system (`NewList()`, `DoMethod()`, `CreatePort()`, `HotKey()`, ...), and a build without `-lamiga`.
+- [ ] 13 sources in `samples/` have Commodore's copyright line, five of them the text that asks for unmodified copies with source; many are changed. They are in the repository and in the source archive. Replace them one by one by programs of lxa's own that test the same: `asl/filereq`, `asl/fontreq`, `graphics/availfonts`, `graphics/measuretext`, `intuition/clonescreen`, `custompointer`, `easyrequest`, `gadtoolsmenu`, `menulayout`, `mousetest`, `rawkey`, `simplegad`, `simplemenu`. Gate for each: its driver in `tests/drivers` checks as much as before. (Four that no test used went in Task S27.)
 - [ ] topaz 8 and 9, the gadget images and the smaller tables read off 3.1. Waits for the user's decision.
 - [ ] Gate: no open point in `share/lxa/THIRD-PARTY.md`.
 
@@ -598,7 +597,7 @@ Decided on 2026-12-29: the host window's close button sends IDCMP_CLOSEWINDOW al
 ### Phase 293 — Ready-made downloads
 **Class**: New feature. Objective: somebody who has never built a program can install lxa and start an Amiga program with the mouse. Releases have only a source archive until then (`tools/release.sh`, `doc/releasing.md`). In this order:
 - [ ] Licenses first: Phase 290.
-- [ ] An installation contains paths of the machine that built it: in `lxa` (names of source files, the ROM's directory) and in 949 files `*.d` of the compiler in `SYS:Samples`, which nobody needs there. Leave the test programs in `SYS:Samples/Tests` out of a package, too.
+- [ ] An installation contains paths of the machine that built it: in `lxa` (names of source files, the ROM's directory).
 - [ ] Linux: one file to download. The ROM and `SYS:` are the same on every host, so only whoever makes the package needs the Amiga cross-compiler. Gate: it runs on a fresh installation of Debian, Ubuntu and Fedora without further packages.
 - [ ] Builds on GitHub's machines for Linux, macOS and Windows, so that a port does not break unnoticed.
 - [ ] macOS: the host side was ported in PR #2 and #3 and has not been tried since. Try it, then a bundle and its signature.

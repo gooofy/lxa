@@ -62,7 +62,8 @@ BASIC compiler with its own editor.
 - **Version**: 3.15
 - **License**: GPL-2.0-or-later (Docs/AmiBlitz3.guide, "Program Licenses"; some of the libraries that come with it have their own)
 - **Get it**: <https://github.com/AmiBlitz/AmiBlitz3/releases>
-- **Install**: Unpack the archive; its drawer `AmiBlitz3.15` is used as it is, no library has to be copied.
+- **Needs**: Only for its debugger and the programs in `Tools`, which ask for it but start without it: reqtools.library, from <https://aminet.net/package/util/libs/ReqToolsUsr>, in `Libs`
+- **Install**: Unpack the archive; its drawer `AmiBlitz3.15` is used as it is; the editor and the compiler need no other library.
 - **Start**: `python3 -m rdd play AmiBlitz3.15`, with the program at `lxa-apps/AmiBlitz3.15/AmiBlitz3`
 
 <a id="AmigaWriterDemo2.20"></a>
@@ -211,7 +212,8 @@ Music tracker for Amiga modules.
 - **Version**: 4.1.2.1
 - **License**: freely distributable (ProTracker4.1.guide, "Copyright and licence")
 - **Get it**: <https://github.com/akustikrausch/protracker4/releases>
-- **Install**: Unpack the archive; its drawer `ProTracker41` is used as it is, no library has to be copied. Start it with `lxa --rtg ProTracker41`.
+- **Needs**: Only for modules packed with PowerPacker: powerpacker.library, from <https://aminet.net/package/util/libs/pplib16>, in a new directory `libs` beside the program
+- **Install**: Unpack the archive; its drawer `ProTracker41` is used as it is. Start it with `lxa --rtg ProTracker41`.
 - **Start**: `python3 -m rdd play ProTracker4.1`, with the program at `lxa-apps/ProTracker4.1/ProTracker41`
 
 <a id="Scout"></a>
