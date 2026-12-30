@@ -595,14 +595,15 @@ if(BUILD_GTESTS AND GTEST_FOUND)
         set(cli_keyboard test_keyboard)
         set(cli_present test_present)
         set(cli_hostenv test_hostenv)
-        foreach(name cli_hostenv cli_python cli_clipboard_x11 cli_clipboard_wayland cli_keyboard cli_present)
+        set(cli_release test_release)          # tools/release.sh
+        foreach(name cli_hostenv cli_release cli_python cli_clipboard_x11 cli_clipboard_wayland cli_keyboard cli_present)
             add_test(
                 NAME ${name}
                 COMMAND ${session} ${Python3_EXECUTABLE} -m unittest ${${name}}
                 WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/tests/cli
             )
         endforeach()
-        set_tests_properties(cli_hostenv cli_python cli_clipboard_x11 cli_clipboard_wayland cli_keyboard cli_present PROPERTIES
+        set_tests_properties(cli_hostenv cli_release cli_python cli_clipboard_x11 cli_clipboard_wayland cli_keyboard cli_present PROPERTIES
             TIMEOUT 180
             ENVIRONMENT "LXA_BUILD=${CMAKE_BINARY_DIR}"
         )
