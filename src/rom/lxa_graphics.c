@@ -4253,7 +4253,7 @@ static LONG _graphics_AreaEllipse ( register struct GfxBase * GfxBase __asm("a6"
     return 0;
 }
 
-static VOID _graphics_LoadRGB4 ( register struct GfxBase * GfxBase __asm("a6"),
+static VOID __attribute__((used)) _graphics_LoadRGB4 ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct ViewPort * vp __asm("a0"),
                                                         register CONST UWORD * colors __asm("a1"),
                                                         register LONG count __asm("d0"))
@@ -5611,7 +5611,7 @@ static VOID _graphics_InitArea ( register struct GfxBase * GfxBase __asm("a6"),
     areaInfo->FirstY = 0;
 }
 
-static VOID _graphics_SetRGB4 ( register struct GfxBase * GfxBase __asm("a6"),
+static VOID __attribute__((used)) _graphics_SetRGB4 ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct ViewPort * vp __asm("a0"),
                                                         register LONG index __asm("d0"),
                                                         register ULONG red __asm("d1"),
@@ -11197,7 +11197,7 @@ static VOID _graphics_private6 ( register struct GfxBase * GfxBase __asm("a6"))
     PRIVATE_FUNCTION_ERROR("_graphics", "private6");
 }
 
-static VOID _graphics_SetRGB32 ( register struct GfxBase * GfxBase __asm("a6"),
+static VOID __attribute__((used)) _graphics_SetRGB32 ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct ViewPort * vp __asm("a0"),
                                                         register ULONG n __asm("d0"),
                                                         register ULONG r __asm("d1"),
@@ -11269,7 +11269,7 @@ static ULONG _graphics_GetOutlinePen ( register struct GfxBase * GfxBase __asm("
     return 0;
 }
 
-static VOID _graphics_LoadRGB32 ( register struct GfxBase * GfxBase __asm("a6"),
+static VOID __attribute__((used)) _graphics_LoadRGB32 ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct ViewPort * vp __asm("a0"),
                                                         register CONST ULONG * table __asm("a1"))
 {
@@ -12853,6 +12853,11 @@ GFX_KEEP_A0(_graphics_TextLength)
 GFX_KEEP_A0(_graphics_TextExtent)
 GFX_KEEP_A0(_graphics_TextFit)
 
+CLEARS_D1(_graphics_LoadRGB4);
+CLEARS_D1(_graphics_SetRGB4);
+CLEARS_D1(_graphics_SetRGB32);
+CLEARS_D1(_graphics_LoadRGB32);
+
 APTR __g_lxa_graphics_FuncTab [] =
 {
     __g_lxa_graphics_OpenLib,
@@ -12886,7 +12891,7 @@ APTR __g_lxa_graphics_FuncTab [] =
     _graphics_InitGMasks, // offset = -174
     _graphics_DrawEllipse_Locked, // offset = -180
     _graphics_AreaEllipse, // offset = -186
-    _graphics_LoadRGB4, // offset = -192
+    _graphics_LoadRGB4_D1, // offset = -192
     _graphics_InitRastPort, // offset = -198
     _graphics_InitVPort, // offset = -204
     _graphics_MrgCop, // offset = -210
@@ -12902,7 +12907,7 @@ APTR __g_lxa_graphics_FuncTab [] =
     _graphics_WaitTOF, // offset = -270
     _graphics_QBlit, // offset = -276
     _graphics_InitArea, // offset = -282
-    _graphics_SetRGB4, // offset = -288
+    _graphics_SetRGB4_D1, // offset = -288
     _graphics_QBSBlit, // offset = -294
     _graphics_BltClear_Regs, // offset = -300
     _graphics_RectFill_Locked, // offset = -306
@@ -12996,12 +13001,12 @@ APTR __g_lxa_graphics_FuncTab [] =
     _graphics_AttachPalExtra, // offset = -834
     _graphics_ObtainBestPenA, // offset = -840
     _graphics_private6, // offset = -846
-    _graphics_SetRGB32, // offset = -852
+    _graphics_SetRGB32_D1, // offset = -852
     _graphics_GetAPen, // offset = -858
     _graphics_GetBPen, // offset = -864
     _graphics_GetDrMd, // offset = -870
     _graphics_GetOutlinePen, // offset = -876
-    _graphics_LoadRGB32, // offset = -882
+    _graphics_LoadRGB32_D1, // offset = -882
     _graphics_SetChipRev, // offset = -888
     _graphics_SetABPenDrMd, // offset = -894
     _graphics_GetRGB32, // offset = -900

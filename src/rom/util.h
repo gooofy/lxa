@@ -64,8 +64,14 @@ void  lprintf  (int level, const char *format, ...);
  * table, calls its Open and leaves in A0 the unit, or the device when it was not
  * opened or always (exec.c; probe exec/opendevregs).
  *
+ * CLEARS_D1(fn): fn##_D1, for the function table, calls fn and leaves 0 in D1, for
+ * programs that load only half of it for the next call (probe graphics/rgb4regs).
+ *
  * The functions need __attribute__((used)).
  */
+#define CLEARS_D1(fn) \
+    extern void fn##_D1 (void); \
+    asm (".text\n\t.even\n_" #fn "_D1:\n\tjsr _" #fn "\n\tmoveq #0,d1\n\trts\n")
 #define RESULT_IN_FLAGS(fn) \
     extern void fn##_CC (void); \
     asm (".text\n\t.even\n_" #fn "_CC:\n\tjsr _" #fn "\n\ttst.l d0\n\trts\n")
