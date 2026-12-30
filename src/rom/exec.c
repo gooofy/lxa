@@ -5576,12 +5576,13 @@ ULONG _exec_SumKickData ( register struct ExecBase * SysBase __asm("a6"))
     return checksum;
 }
 
-/* a region of memory from mh to end, its MemHeader at its start */
+/* a region of memory from mh to end: its MemHeader, then whole blocks of 8 bytes */
 static void exec_add_region (struct MemHeader *mh, ULONG end, BYTE pri,
                              const char *name, UWORD attrs)
 {
-    struct MemChunk *mc = (struct MemChunk *) ((UBYTE *) mh + sizeof(struct MemHeader));
+    struct MemChunk *mc = (struct MemChunk *) ALIGN ((ULONG) (mh + 1), 8);
 
+    end &= ~7;
     mc->mc_Next  = NULL;
     mc->mc_Bytes = end - (ULONG) mc;
 
@@ -5608,11 +5609,11 @@ void _exec_AddMemList ( register struct ExecBase * SysBase __asm("a6"),
     DPRINTF (LOG_DEBUG, "_exec: AddMemList called, size=%ld, attributes=0x%08lx, pri=%ld, base=0x%08lx, name='%s'\n",
              ___size, ___attributes, ___pri, (ULONG)___base, STRORNULL(___name));
 
-    /* whole blocks of 8 bytes only (probe exec/memblocks) */
-    ULONG end = ((ULONG)___base + ___size) & ~7;
-    struct MemHeader *mh = (struct MemHeader *)ALIGN ((ULONG)___base, 8);
+    /* the MemHeader is at the base, wherever that is (probe exec/memblocks) */
+    struct MemHeader *mh = (struct MemHeader *)___base;
+    ULONG end = (ULONG)___base + ___size;
 
-    if (!mh || end <= (ULONG)(mh + 1))
+    if (!mh || (end & ~7) <= ALIGN ((ULONG)(mh + 1), 8))
     {
         LPRINTF (LOG_ERROR, "_exec: AddMemList - invalid parameters\n");
         return;

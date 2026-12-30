@@ -1,7 +1,8 @@
 /*
  * Probe (Phase 292): memory is handed out in blocks of 8 bytes.  AllocAbs() takes
  * every block that the range touches and returns the first one's address; AddMemList()
- * makes a region of the whole blocks of its range.
+ * puts the MemHeader at its base, wherever that is, and makes a region of the whole
+ * blocks behind it.
  */
 #include <exec/types.h>
 #include <exec/memory.h>
@@ -27,23 +28,30 @@ static void line(const char *what, const LONG *v, int n)
 /* a region of `size` bytes at `offset`; nobody allocates in it, and it goes at once */
 static void region(UBYTE *base, ULONG offset, ULONG size)
 {
-    struct MemHeader *mh = (struct MemHeader *)(base + offset);
+    static const char name[] = "probe";
+    struct MemHeader *mh;
     ULONG total;
-    LONG v[7];
+    LONG v[8];
 
     Forbid();
     total = AvailMem(MEMF_TOTAL);
-    AddMemList(size, MEMF_FAST | MEMF_PUBLIC, -20, base + offset, "probe");
+    AddMemList(size, MEMF_FAST | MEMF_PUBLIC, -20, base + offset, (STRPTR)name);
+    for (mh = (struct MemHeader *)SysBase->MemList.lh_Head; mh->mh_Node.ln_Succ && mh->mh_Node.ln_Name != name;)
+        mh = (struct MemHeader *)mh->mh_Node.ln_Succ;
     v[0] = offset;
     v[1] = size;
-    v[2] = (UBYTE *)mh->mh_Lower - base;
-    v[3] = (UBYTE *)mh->mh_Upper - base;
-    v[4] = (UBYTE *)mh->mh_First - base;
-    v[5] = mh->mh_Free;
-    v[6] = AvailMem(MEMF_TOTAL) - total;
-    Remove((struct Node *)mh);
+    v[2] = -1;                          /* none */
+    if (mh->mh_Node.ln_Succ) {
+        v[2] = (UBYTE *)mh - base;
+        v[3] = (UBYTE *)mh->mh_Lower - base;
+        v[4] = (UBYTE *)mh->mh_Upper - base;
+        v[5] = (UBYTE *)mh->mh_First - base;
+        v[6] = mh->mh_Free;
+        v[7] = AvailMem(MEMF_TOTAL) - total;
+        Remove((struct Node *)mh);
+    }
     Permit();
-    line("offset, size: lower, upper, first, free, total", v, 7);
+    line("offset, size: header, lower, upper, first, free, total", v, v[2] < 0 ? 3 : 8);
 }
 
 /* base[256..2304) is free, what is around it is not */
@@ -79,7 +87,9 @@ static void absolute(UBYTE *base, ULONG offset, ULONG size)
 int main(void)
 {
     static const UWORD regions[][2] = {
-        { 0, 4096 }, { 0, 5000 }, { 0, 5003 }, { 8, 4096 }, { 16, 5000 }, { 2048, 4096 }
+        { 0, 4096 }, { 0, 5000 }, { 0, 5003 }, { 8, 4096 }, { 16, 5000 }, { 2048, 4096 },
+        { 1, 96 }, { 2, 96 }, { 4, 96 }, { 6, 96 }, { 2, 100 }, { 4, 100 }, { 6, 98 }, { 4, 92 }, { 1, 97 }, { 3, 99 },
+        { 5, 1001 }, { 7, 1003 }, { 2, 4096 }, { 4, 4096 }
     };
     static const UWORD ranges[][2] = {
         { 1024, 60 }, { 1028, 60 }, { 1028, 64 }, { 1024, 68 }, { 1025, 1 }, { 1031, 2 }, { 256, 4 }, { 260, 4 },
