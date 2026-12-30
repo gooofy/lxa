@@ -440,6 +440,7 @@ global text ends at 0x00 0x0a
 15: -1, IoErr 205, #########
 15: -1, IoErr 205, #########
 -- size 0
+SetVar() = -1
 0: -1, IoErr 115, #########
 0: -1, IoErr 115, #########
 -- below 0

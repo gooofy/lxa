@@ -150,7 +150,7 @@ int main(void)
     get_named("nodir/none", 15, 0, 0);
     DeleteFile("ENV:probedir");
     P_SECTION("size 0");
-    SetVar("probevar", "words", 5, GVF_LOCAL_ONLY);
+    P_LONG("SetVar()", SetVar("probevar", "words", 5, GVF_LOCAL_ONLY));
     get(0, GVF_LOCAL_ONLY, 5);
     get(0, GVF_LOCAL_ONLY | GVF_BINARY_VAR | GVF_DONT_NULL_TERM, 5);
     P_SECTION("below 0");

@@ -1,0 +1,144 @@
+-- CLI, returns
+the code = 1
+data = 77
+calls = 1
+CLI = 1
+its number = 1
+FindCliProc() = 1
+path = 1
+variable = 3
+current directory = 1
+home directory = 1
+input = 1
+output = 1
+arguments = 1
+pr_Flags = 0x3e
+pr_ExitCode = 1
+pr_ExitData = 1
+the drawers and files are free afterwards = TRUE
+FindCliProc() afterwards = FALSE
+-- CLI, Exit()
+the code = 1
+data = 77
+calls = 1
+CLI = 1
+its number = 1
+FindCliProc() = 1
+path = 1
+variable = 3
+current directory = 1
+home directory = 1
+input = 1
+output = 1
+arguments = 1
+pr_Flags = 0x3e
+pr_ExitCode = 1
+pr_ExitData = 1
+the drawers and files are free afterwards = TRUE
+FindCliProc() afterwards = FALSE
+another process has the number while NP_ExitCode runs = FALSE
+-- CLI, NP_ExitCode waits
+the code = 1
+data = 77
+calls = 1
+CLI = 1
+its number = 1
+FindCliProc() = 1
+path = 1
+variable = 3
+current directory = 1
+home directory = 1
+input = 1
+output = 1
+arguments = 1
+pr_Flags = 0x3e
+pr_ExitCode = 1
+pr_ExitData = 1
+the drawers and files are free afterwards = TRUE
+FindCliProc() afterwards = FALSE
+-- no CLI, Exit()
+the code = 1
+data = 77
+calls = 1
+CLI = 0
+its number = 1
+FindCliProc() = 0
+path = 0
+variable = 3
+current directory = 1
+home directory = 1
+input = 1
+output = 1
+arguments = 1
+pr_Flags = 0x3a
+pr_ExitCode = 1
+pr_ExitData = 1
+the drawers and files are free afterwards = TRUE
+FindCliProc() afterwards = FALSE
+System() = 0
+-- SYS_Asynch
+the code = 0
+data = 78
+calls = 1
+CLI = 1
+its number = 1
+FindCliProc() = 1
+path = 1
+variable = -1
+current directory = 0
+home directory = 0
+input = 0
+output = 0
+arguments = 0
+pr_Flags = 0x04
+pr_ExitCode = 1
+pr_ExitData = 1
+the drawers and files are free afterwards = TRUE
+FindCliProc() afterwards = FALSE
+-- released is
+default, process: nothing, flags 0x1a: in released out released in2 kept out2 kept cur released home released cur2 kept home2 kept
+default, process: others, flags 0x1a: in kept out kept in2 released out2 released cur kept home kept cur2 released home2 released
+default, NP_ExitCode: others, flags 0x1a: in kept out kept in2 released out2 released cur kept home kept cur2 released home2 released
+default, process: none, flags 0x1a: in kept out kept in2 kept out2 kept cur kept home kept cur2 kept home2 kept
+default, NP_ExitCode: none, flags 0x1a: in kept out kept in2 kept out2 kept cur kept home kept cur2 kept home2 kept
+default, process: clears the flags, flags 0x1a: in kept out kept in2 kept out2 kept cur kept home released cur2 kept home2 kept
+default, NP_ExitCode: clears the flags, flags 0x1a: in released out released in2 kept out2 kept cur released home released cur2 kept home2 kept
+default, process: sets the flags, flags 0x1a: in released out released in2 kept out2 kept cur released home released cur2 kept home2 kept
+default, NP_ExitCode: sets the flags, flags 0x1a: in released out released in2 kept out2 kept cur released home released cur2 kept home2 kept
+default, process: own pr_ExitCode, flags 0x1a: in released out released in2 kept out2 kept cur released home released cur2 kept home2 kept called 1
+NP_CloseInput/Output FALSE, process: nothing, flags 0x02: in kept out kept in2 kept out2 kept cur released home released cur2 kept home2 kept
+NP_CloseInput/Output FALSE, process: others, flags 0x02: in kept out kept in2 kept out2 kept cur kept home kept cur2 released home2 released
+NP_CloseInput/Output FALSE, NP_ExitCode: others, flags 0x02: in kept out kept in2 kept out2 kept cur kept home kept cur2 released home2 released
+NP_CloseInput/Output FALSE, process: none, flags 0x02: in kept out kept in2 kept out2 kept cur kept home kept cur2 kept home2 kept
+NP_CloseInput/Output FALSE, NP_ExitCode: none, flags 0x02: in kept out kept in2 kept out2 kept cur kept home kept cur2 kept home2 kept
+NP_CloseInput/Output FALSE, process: clears the flags, flags 0x02: in kept out kept in2 kept out2 kept cur kept home released cur2 kept home2 kept
+NP_CloseInput/Output FALSE, NP_ExitCode: clears the flags, flags 0x02: in kept out kept in2 kept out2 kept cur released home released cur2 kept home2 kept
+NP_CloseInput/Output FALSE, process: sets the flags, flags 0x02: in released out released in2 kept out2 kept cur released home released cur2 kept home2 kept
+NP_CloseInput/Output FALSE, NP_ExitCode: sets the flags, flags 0x02: in kept out kept in2 kept out2 kept cur released home released cur2 kept home2 kept
+NP_CloseInput/Output FALSE, process: own pr_ExitCode, flags 0x02: in kept out kept in2 kept out2 kept cur released home released cur2 kept home2 kept called 1
+all 0, process: nothing, flags 0x18: in kept out kept in2 kept out2 kept cur kept home kept cur2 kept home2 kept
+all 0, process: others, flags 0x18: in kept out kept in2 released out2 released cur kept home kept cur2 kept home2 released
+all 0, process: sets the flags, flags 0x18: in kept out kept in2 kept out2 kept cur kept home kept cur2 kept home2 kept
+all 0, process: own pr_ExitCode, flags 0x18: in kept out kept in2 kept out2 kept cur kept home kept cur2 kept home2 kept called 1
+CreateProc(), process: nothing, flags 0x00: in kept out kept in2 kept out2 kept cur kept home kept cur2 kept home2 kept
+CreateProc(), process: others, flags 0x00: in kept out kept in2 kept out2 kept cur kept home kept cur2 kept home2 released
+CreateProc(), process: sets the flags, flags 0x00: in kept out kept in2 kept out2 kept cur kept home kept cur2 kept home2 kept
+CreateProc(), process: own pr_ExitCode, flags 0x00: in kept out kept in2 kept out2 kept cur kept home kept cur2 kept home2 kept called 1
+-- segments freed
+no tag = 0
+NP_FreeSeglist = 1
+NP_FreeSeglist, NP_Entry = 0
+NP_FreeSeglist, another in pr_SegList = 1
+NP_FreeSeglist, none in pr_SegList = 0
+NP_FreeSeglist, flag cleared = 0
+no tag, flag set = 1
+-- Exit() in NP_ExitCode
+with a CLI = TRUE
+NP_ExitCode was called = 1
+the process waits = TRUE
+with a CLI = FALSE
+NP_ExitCode was called = 1
+the process waits = TRUE
+-- memory
+default, process: nothing, flags 0x1a: in released out released in2 kept out2 kept cur released home released cur2 kept home2 kept
+lost in ten = FALSE

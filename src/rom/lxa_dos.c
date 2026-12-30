@@ -170,21 +170,6 @@ static BPTR lxa_dos_loadseg_handle(struct DosLibrary *DOSBase,
                                    BOOL close_handle,
                                    const LONG *funcs);
 
-struct lxa_dos_exit_cleanup
-{
-    BPTR seglist;
-    char *args;
-    BPTR close_input;
-    BPTR close_output;
-    BPTR nil_input, nil_output;     /* opened by CreateNewProc() itself */
-    BOOL unlock_current, unlock_home;
-    LONG *result_ptr;
-    /* Optional user-supplied NP_ExitCode/NP_ExitData chained after our
-     * internal cleanup runs. NULL when no user callback was requested. */
-    APTR user_exit_code;
-    LONG user_exit_data;
-};
-
 /* Block passed as NP_ExitData to lxa_dos_runcommand_exit_cleanup. Allocated
  * by _dos_RunCommand and freed by lxa_dos_runcommand_exit_cleanup. */
 struct lxa_dos_runcommand_block
@@ -210,7 +195,6 @@ static void lxa_dos_call_exit(APTR code, LONG result, LONG data)
                   : "+r" (d0), "+r" (d1), "+r" (a0) : : "a1", "cc", "memory");
 }
 
-static void lxa_dos_process_exit_cleanup(LONG return_code, LONG exit_data);
 static void lxa_dos_free_var(struct LocalVar *lv);
 static void lxa_dos_free_vars(struct MinList *vars);
 static BOOL lxa_dos_copy_vars(const struct MinList *from, struct MinList *to);
@@ -275,8 +259,10 @@ static void lxa_dos_runcommand_exit_cleanup(LONG return_code, LONG exit_data)
             *blk->result_ptr = return_code;
         if (blk->result2_ptr)
             *blk->result2_ptr = IoErr();
-        if (blk->user_exit_code)
-            lxa_dos_call_exit(blk->user_exit_code, 0, blk->user_exit_data);     /* 0: as 3.1's shell */
+        me->pr_ExitCode = blk->user_exit_code;
+        me->pr_ExitData = blk->user_exit_data;
+        if (me->pr_ExitCode)
+            lxa_dos_call_exit(me->pr_ExitCode, 0, me->pr_ExitData);     /* 0: as 3.1's shell */
         if (blk->waiter)
         {
             /* no switch before RemTask(): the caller frees what we use */
@@ -3553,13 +3539,42 @@ struct MsgPort * _dos_CreateProc ( register struct DosLibrary * __libBase __asm(
     return msgPort;
 }
 
+/* where Exit() called by a process's NP_ExitCode function goes: it is not called again,
+ * and the process stays for ever, with all that it has (AmigaOS 3.1, probe dos/procend) */
+static void lxa_dos_stay(void)
+{
+    for (;;)
+        Wait(0x80000000UL);
+}
+
+/* flags: PRF_FREE... and PRF_CLOSE... */
+static void lxa_dos_release(struct DosLibrary *DOSBase, struct Process *me, ULONG flags)
+{
+    if (flags & PRF_FREECURRDIR)
+        UnLock(me->pr_CurrentDir);
+    UnLock(me->pr_HomeDir);
+    if (flags & PRF_CLOSEOUTPUT)
+        Close(me->pr_COS);
+    if ((flags & PRF_CLOSEINPUT) && !((flags & PRF_CLOSEOUTPUT) && me->pr_CIS == me->pr_COS))
+        Close(me->pr_CIS);
+    if (flags & PRF_FREEARGS)
+        FreeVec(me->pr_Arguments);
+    me->pr_CurrentDir = me->pr_HomeDir = 0;     /* the handles stay there (probe dos/sysnomem) */
+    me->pr_Arguments = NULL;
+}
+
+/*
+ * The end of a process, or of a command.  The order for a process is that of AmigaOS 3.1
+ * (probe dos/procend): NP_ExitCode finds everything as it was; then go the current and
+ * the home directory, output, input, the CLI, and the task number last.  pr_Flags as they
+ * were before NP_ExitCode say what is released, and it is what the process has then.
+ * A shell that System() started has nothing but its CLI any more when that is called.
+ */
 void _dos_Exit ( register struct DosLibrary * __libBase __asm("a6"),
                  register LONG ___returnCode  __asm("d1"))
 {
     (void)__libBase;   /* dos works with any a6 (AmigaOS 3.1, tests/probes/dos/a6base.c) */
     (void)DOSBase; /* used by FreeDosObject macro */
-
-    ___returnCode = (LONG)(WORD)___returnCode; /* sign-extend: GCC m68k move.w workaround */
 
     DPRINTF (LOG_DEBUG, "_dos: Exit() called, returnCode=%ld\n", ___returnCode);
 
@@ -3578,59 +3593,46 @@ void _dos_Exit ( register struct DosLibrary * __libBase __asm("a6"),
                         : : "r" (rc_d0), "r" (frame_a0) : "memory");
     }
 
-    /*
-     * On classic m68k Amiga, Exit() works by setting SP to
-     * (FindTask(NULL)->pr_ReturnAddr - 4) and performing an rts.
-     *
-     * For lxa, we use a simpler approach - we call RemTask(NULL) which
-     * will terminate the current task and switch to the next one.
-     * This is appropriate since lxa currently runs programs in a single-shot
-     * manner from _bootstrap().
-     *
-     * If the current task is the bootstrap task, this will terminate the
-     * emulation.
-     */
+    ULONG flags = me->pr_Flags;
+    BPTR segment = U_processSegArray(me)[3];
 
-    /* Close any open files */
-    if (me->pr_CIS)
+    if (me->pr_ExitCode == (APTR)lxa_dos_runcommand_exit_cleanup)
     {
-        DPRINTF (LOG_DEBUG, "_dos: Exit() closing pr_CIS\n");
-        /* Note: We don't actually close pr_CIS/pr_COS here because they
-         * are typically inherited from the parent and should remain open.
-         * Only close if we own them. */
+        lxa_dos_release(DOSBase, me, flags);
+        flags &= PRF_FREECLI | PRF_FREESEGLIST;
+        me->pr_Flags = flags & PRF_FREECLI;
     }
-
-    /* Free task number so it can be reused by other processes */
-    if (me->pr_TaskNum > 0)
-    {
-        DPRINTF (LOG_DEBUG, "_dos: Exit() freeing task number %ld\n", me->pr_TaskNum);
-        freeTaskNum(me->pr_TaskNum);
-        me->pr_TaskNum = 0;
-    }
-
-    /* Call pr_ExitCode callback if set */
     if (me->pr_ExitCode)
     {
-        DPRINTF (LOG_DEBUG, "_dos: Exit() calling pr_ExitCode callback\n");
-        /* Call the exit code function with the return code */
-        typedef void (*exitCodeFn_t)(LONG, LONG);
-        exitCodeFn_t exitFn = (exitCodeFn_t)me->pr_ExitCode;
-        exitFn(___returnCode, me->pr_ExitData);
-    }
+        APTR frame[2] = { (APTR)lxa_dos_stay, NULL };   /* for the return above */
 
-    /* NP_ExitCode still sees it (probe dos/sysnomem).  Only the process's own CLI: a program that detached itself may have
+        me->pr_ReturnAddr = &frame[1];
+        lxa_dos_call_exit(me->pr_ExitCode, ___returnCode, me->pr_ExitData);
+        me->pr_ReturnAddr = NULL;
+    }
+    lxa_dos_release(DOSBase, me, flags);
+    if (flags & PRF_FREESEGLIST)
+        UnLoadSeg(segment);
+
+    /* Only the process's own CLI: a program that detached itself may have
      * put its parent's there (probe dos/sharedcli) */
-    if (me->pr_CLI && (me->pr_Flags & PRF_FREECLI))
+    if (me->pr_CLI && (flags & PRF_FREECLI))
     {
-        DPRINTF (LOG_DEBUG, "_dos: Exit() freeing CLI structure\n");
-        FreeDosObject(DOS_CLI, (APTR)BADDR(me->pr_CLI));
+        APTR cli = BADDR(me->pr_CLI);
+
         me->pr_CLI = 0;
+        FreeDosObject(DOS_CLI, cli);
     }
 
     /* its variables and aliases: a shell sets some for each command (probe dos/climem) */
     lxa_dos_free_vars(&me->pr_LocalVars);
 
-    DPRINTF (LOG_DEBUG, "_dos: Exit() calling RemTask(NULL)\n");
+    /* so that other processes can have it */
+    if (me->pr_TaskNum > 0)
+    {
+        freeTaskNum(me->pr_TaskNum);
+        me->pr_TaskNum = 0;
+    }
 
     /* Remove ourselves from the task system. This will not return. */
     RemTask(NULL);
@@ -4532,6 +4534,7 @@ void _dos_Delay ( register struct DosLibrary * __libBase __asm("a6"),
     struct ExecBase *SysBase = *(struct ExecBase **)4;
     struct MsgPort port;
     struct timerequest request, *tr = &request;
+    struct Process *me = (struct Process *)FindTask(NULL);
     ULONG pending = 0;
     BYTE signal;
 
@@ -4542,12 +4545,12 @@ void _dos_Delay ( register struct DosLibrary * __libBase __asm("a6"),
 
     signal = AllocSignal(-1);
     if (signal < 0)
-        pending = SetSignal(0, SIGF_SINGLE) & SIGF_SINGLE;     /* the caller's (probe dos/delaysignal) */
+        pending = SetSignal(0, SIGF_DOS) & SIGF_DOS;
     port.mp_Node.ln_Type = NT_MSGPORT;
     port.mp_Node.ln_Name = NULL;
     port.mp_Flags = PA_SIGNAL;
-    port.mp_SigBit = signal >= 0 ? signal : SIGB_SINGLE;
-    port.mp_SigTask = FindTask(NULL);
+    port.mp_SigBit = signal >= 0 ? signal : SIGB_DOS;      /* not SIGF_SINGLE (probe dos/delaysignal) */
+    port.mp_SigTask = me;
     NEWLIST(&port.mp_MsgList);
 
     request = *DOSBase->dl_TimeReq;
@@ -4587,7 +4590,8 @@ void _dos_Delay ( register struct DosLibrary * __libBase __asm("a6"),
     if (signal >= 0)
         FreeSignal(signal);
     else
-        SetSignal(pending, SIGF_SINGLE);
+        /* a packet may have come meanwhile */
+        SetSignal(IS_PROCESS(me) && !IsListEmpty(&me->pr_MsgPort.mp_MsgList) ? SIGF_DOS : pending, SIGF_DOS);
 }
 
 static CONST_STRPTR lxa_dos_shell_path(struct DosLibrary *DOSBase)
@@ -6841,19 +6845,12 @@ struct CommandLineInterface * _dos_Cli ( register struct DosLibrary * __dos_a6 _
 void exec_reschedule(struct ExecBase *SysBase);    /* exec.c */
 
 /* CreateNewProc() has no memory: what it has made before goes again */
-static struct Process *lxa_dos_no_process(struct lxa_dos_exit_cleanup *cleanup, char *args, struct MinList *vars)
+static struct Process *lxa_dos_no_process(BPTR nil_input, BPTR nil_output, char *args, struct MinList *vars)
 {
     lxa_dos_free_vars(vars);
-    if (cleanup)
-    {
-        if (cleanup->nil_input)
-            Close(cleanup->nil_input);
-        if (cleanup->nil_output)
-            Close(cleanup->nil_output);
-        FreeVec(cleanup);
-    }
-    if (args)
-        FreeVec(args);
+    Close(nil_input);
+    Close(nil_output);
+    FreeVec(args);
     SetIoErr(ERROR_NO_FREE_STORE);
     return NULL;
 }
@@ -6905,7 +6902,8 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
     BOOL   hasWindowPtrTag = tag_exists(NP_WindowPtr, tags);
     APTR   userExitCode = (APTR)GetTagData(NP_ExitCode, (ULONG)NULL            , tags);
     LONG   userExitData =       GetTagData(NP_ExitData, 0                      , tags);
-    struct lxa_dos_exit_cleanup *cleanup = NULL;
+    BPTR   nil_input = 0, nil_output = 0;   /* opened here */
+    ULONG  flags = 0;                       /* what is released at the end, for Exit() */
     struct MinList vars;
     struct List *list = (struct List *)&vars;
 
@@ -6926,6 +6924,8 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
         }
         initpc = BADDR(seglist) + sizeof(BPTR);
     }
+    else
+        seglist = 0;    /* nor is it freed (probe dos/procend) */
 
     NEWLIST (list);
 
@@ -6935,7 +6935,7 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
         char *nargs = AllocVec (l+1, MEMF_PUBLIC);
         if (!nargs) {
             LPRINTF(LOG_ERROR, "_dos: CreateNewProc failed to allocate args buffer!\n");
-            return lxa_dos_no_process(NULL, NULL, &vars);
+            return lxa_dos_no_process(0, 0, NULL, &vars);
         }
         CopyMem (args, nargs, l+1);
         args = nargs;
@@ -6946,40 +6946,23 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
     BOOL copyCurrent = IS_PROCESS(me) && me->pr_CurrentDir && !tag_exists(NP_CurrentDir, tags);
     BOOL copyHome    = IS_PROCESS(me) && me->pr_HomeDir && !tag_exists(NP_HomeDir, tags);
 
-    if (freeSeglist || args || nilInput || nilOutput || (closeInput && inp) || (closeOutput && outp) || userExitCode || copyCurrent || copyHome || curdir || homedir)
-    {
-        cleanup = (struct lxa_dos_exit_cleanup *)AllocVec(sizeof(*cleanup), MEMF_CLEAR | MEMF_PUBLIC);
-        if (!cleanup)
-            return lxa_dos_no_process(NULL, args, &vars);
-
-        if (nilInput)
-            inp = cleanup->nil_input = Open((CONST_STRPTR)"NIL:", MODE_OLDFILE);
-        if (nilOutput)
-            outp = cleanup->nil_output = Open((CONST_STRPTR)"NIL:", MODE_NEWFILE);
-        if ((nilInput && !inp) || (nilOutput && !outp))
-            return lxa_dos_no_process(cleanup, args, &vars);
-
-        cleanup->seglist = freeSeglist ? seglist : 0;
-        cleanup->args = args;
-        cleanup->close_input = closeInput ? inp : 0;
-        cleanup->close_output = closeOutput ? outp : 0;
-        cleanup->user_exit_code = userExitCode;
-        cleanup->user_exit_data = userExitData;
-        /* those of the tags go with the process, too (probe dos/progdir) */
-        cleanup->unlock_current = copyCurrent || curdir;
-        cleanup->unlock_home = copyHome || homedir;
-    }
+    if (nilInput)
+        inp = nil_input = Open((CONST_STRPTR)"NIL:", MODE_OLDFILE);
+    if (nilOutput)
+        outp = nil_output = Open((CONST_STRPTR)"NIL:", MODE_NEWFILE);
+    if ((nilInput && !inp) || (nilOutput && !outp))
+        return lxa_dos_no_process(nil_input, nil_output, args, &vars);
 
     /* its creator's variables and aliases, unless told otherwise (probe dos/copyvars) */
     if (IS_PROCESS(me) && GetTagData(NP_CopyVars, TRUE, tags) && !lxa_dos_copy_vars(&me->pr_LocalVars, &vars))
-        return lxa_dos_no_process(cleanup, args, &vars);
+        return lxa_dos_no_process(nil_input, nil_output, args, &vars);
 
     // create process
 
     struct Process *process = (struct Process *) U_allocTask (name, pri, stackSize, /*isProcess=*/ TRUE);
 
     if (!process)
-        return lxa_dos_no_process(cleanup, args, &vars);
+        return lxa_dos_no_process(nil_input, nil_output, args, &vars);
 
     if (copyCurrent)
         curdir = DupLock(me->pr_CurrentDir);
@@ -7022,7 +7005,7 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
                 UnLock(curdir);
             if (copyHome)
                 UnLock(homedir);
-            return lxa_dos_no_process(cleanup, args, &vars);
+            return lxa_dos_no_process(nil_input, nil_output, args, &vars);
         }
 
         cli->cli_DefaultStack = (GetTagData(LXA_NP_DefaultStack, process->pr_StackSize, tags) + 3) / 4;
@@ -7063,7 +7046,7 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
         }
 
         process->pr_CLI = MKBADDR(cli);
-        process->pr_Flags |= PRF_FREECLI;
+        flags |= PRF_FREECLI;
     }
 
     while (vars.mlh_Head->mln_Succ)
@@ -7072,8 +7055,20 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
     process->pr_COS = outp;
     process->pr_CurrentDir = curdir;
     process->pr_HomeDir = homedir;
-    process->pr_ExitCode = cleanup ? (APTR)lxa_dos_process_exit_cleanup : NULL;
-    process->pr_ExitData = (LONG)cleanup;
+    process->pr_ExitCode = userExitCode;
+    process->pr_ExitData = userExitData;
+    if (freeSeglist && seglist)
+        flags |= PRF_FREESEGLIST;
+    /* that of NP_CurrentDir goes with the process, too (probe dos/progdir) */
+    if (curdir)
+        flags |= PRF_FREECURRDIR;
+    if (closeInput)
+        flags |= PRF_CLOSEINPUT;
+    if (closeOutput)
+        flags |= PRF_CLOSEOUTPUT;
+    if (args)
+        flags |= PRF_FREEARGS;
+    process->pr_Flags = flags;
 
     /* Without NP_WindowPtr the child gets NULL, unless the parent has
      * requesters disabled (-1), which is inherited (AmigaOS 3.1). */
@@ -9902,55 +9897,6 @@ ULONG _dos_GetSegListInfo ( register struct DosLibrary * __dos_a6 __asm("a6"),
     return count;
 }
 
-static void lxa_dos_process_exit_cleanup(LONG return_code, LONG exit_data)
-{
-    struct lxa_dos_exit_cleanup *cleanup = (struct lxa_dos_exit_cleanup *)exit_data;
-    APTR  user_exit_code;
-    LONG  user_exit_data;
-
-    if (!cleanup)
-        return;
-
-    if (cleanup->close_input)
-        Close(cleanup->close_input);
-
-    if (cleanup->close_output && cleanup->close_output != cleanup->close_input)
-        Close(cleanup->close_output);
-
-    if (cleanup->args)
-        FreeVec(cleanup->args);
-
-    {
-        struct Process *me = (struct Process *)FindTask(NULL);
-
-        if (cleanup->unlock_current)
-        {
-            UnLock(me->pr_CurrentDir);
-            me->pr_CurrentDir = 0;
-        }
-        if (cleanup->unlock_home)
-        {
-            UnLock(me->pr_HomeDir);
-            me->pr_HomeDir = 0;
-        }
-    }
-
-    if (cleanup->seglist)
-        _dos_UnLoadSeg(DOSBase, cleanup->seglist);
-
-    /* Snapshot user callback before freeing the cleanup struct. */
-    user_exit_code = cleanup->user_exit_code;
-    user_exit_data = cleanup->user_exit_data;
-
-    FreeVec(cleanup);
-
-    /* Chain to user-supplied NP_ExitCode last (per RKRM semantics: the
-     * user callback runs at process exit, after the process has done its
-     * own teardown). */
-    if (user_exit_code)
-        lxa_dos_call_exit(user_exit_code, return_code, user_exit_data);
-}
-
 LONG _dos_AddSegment ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                                         register CONST_STRPTR name __asm("d1"),
                                                         register BPTR seg __asm("d2"),
@@ -12054,7 +12000,7 @@ LONG _dos_SetVar ( register struct DosLibrary * __dos_a6 __asm("a6"),
         
         /* If only global, we're done */
         if (flags & GVF_GLOBAL_ONLY)
-            return TRUE;
+            return DOSTRUE;
     }
     
     /* Handle local variables */
@@ -12179,7 +12125,7 @@ LONG _dos_SetVar ( register struct DosLibrary * __dos_a6 __asm("a6"),
     }
     
     DPRINTF(LOG_DEBUG, "_dos: SetVar() success, lv=0x%08lx\n", lv);
-    return TRUE;
+    return DOSTRUE;
 }
 
 LONG _dos_GetVar ( register struct DosLibrary * __dos_a6 __asm("a6"),
