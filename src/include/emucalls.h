@@ -6,6 +6,12 @@
  * this opcode, and every 680x0 takes the exception for an illegal instruction.
  * It must not be ILLEGAL ($4AFC), which belongs to the programs: debuggers put it
  * where a program is to stop, whatever D0 holds then (probe exec/illegal).
+ *
+ * The limit: lxa does not look where the opcode is, because its disk libraries and
+ * its own commands use it in RAM, too.  A program that comes upon $4AFB with the
+ * number of a call in D0, a runaway one for instance, makes that call instead of
+ * taking the exception; EMU_CALL_STOP ends lxa then without a word.  With any other
+ * number in D0 it is an illegal instruction.
  */
 #define EMU_CALL_OPCODE        0x4afb
 #define EMU_CALL_INSTR         ".short 0x4afb"
