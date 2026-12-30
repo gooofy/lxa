@@ -8,6 +8,11 @@ Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 - **Clipboard on X11**: when a Linux program had copied just before an Amiga program did, or was slow, the next paste on Linux could be empty. The Amiga program's text stays now.
 - **Clipboard on Wayland**: when a Linux program had copied just before an Amiga program did, the next paste on Linux could give a few bytes of lxa's memory instead of the text. A Linux program that reads slowly gets all of a long text now, and lxa no longer waits for the compositor when an Amiga program copies.
 - **ARexx**: Regina's parts under the GNU General Public License are gone; what is left is under the Library one. [THIRD-PARTY.md](share/lxa/THIRD-PARTY.md) lists what the cross-compiler adds to the Amiga programs, with the terms.
+- **FPU**: new, from MAME's present source with Berkeley SoftFloat 3e, both under the 3-clause BSD license, in place of files without a clear one. Results in extended precision are the same. Now as in Motorola's manuals:
+  - The precision set in the FPCR and the instructions of the 68040 that round (`FSADD`, `FDMUL`, ...) give single and double precision; before, all results stayed extended. `FSGLMUL` and `FSGLDIV` round to single precision.
+  - `FMOVE` to a byte or word gives the largest number when the value is too large; before, the upper bits were cut off.
+  - `FCMP` compares infinities, and very large numbers of different sign, correctly. `FMOD`, `FREM` and `FSCALE` do so with infinities and NaNs, and `FSCALE` with large factors.
+  - Packed decimal numbers are rounded correctly in all 17 digits; a large number with a negative k-factor could crash lxa.
 
 ## 0.16.0
 

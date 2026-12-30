@@ -520,7 +520,7 @@ Some `rtg` goldens also depend on other phases' causes: `DPaintV/dpaintv-rtg` on
 
 ### Phase 290 — Third-party parts with open terms
 **Class**: Quality (from Task S14). Objective: `share/lxa/THIRD-PARTY.md` has no open point left. Each item changes code or what is shipped; until then the list names the point.
-- [ ] `src/lxa/m68kmmu.h` and `m68kfpu.c` are older MAME revisions whose files name no usable licence. Take over MAME's present `m68kmmu.h` and `m68kfpu.cpp` (BSD-3-Clause, `src/devices/cpu/m68000`) with lxa's changes (Phase 232 and later); its FPU uses SoftFloat 3e. Gate: the FPU probes and tests pass.
+- [x] `src/lxa/m68kfpu.c` and `m68kmmu.h` are adapted from MAME's present files (BSD-3-Clause), their arithmetic is Berkeley SoftFloat 3e (BSD-3-Clause); the old ones and SoftFloat 2b are gone (Task S16b, test `unit_fpu`: hashes over thousands of operands that hold before and after, and what is right now).
 - [x] GNU readline (GPL-3.0-or-later) is gone: the debugger reads its commands itself, with `pselect()` and `read()` (Task S16a, `cli_python`: `test_the_debugger_*`).
 - [ ] `src/bgui/stkext.c` (stack extension; copyright line of the AROS Development Team): replace it by lxa's own code, written without looking at it. Look through the changes for AROS that other BGUI files mention.
 - [x] `SYS:System/ARexx` has no file under GPL-2.0-or-later any more (Task S16a): Regina's own `main()` and `mygetopt.c`/`.h` are left out, `utsname.h` is replaced by `src/regina/lxa_uname.h` (test `test_third_party.py`; the rexx probes pass).
