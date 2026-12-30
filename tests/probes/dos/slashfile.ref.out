@@ -1,0 +1,28 @@
+Lock() RAM:slashfile: works
+Open(MODE_OLDFILE) RAM:slashfile: works
+Open(MODE_READWRITE) RAM:slashfile: works
+LoadSeg() RAM:slashfile: fails 0
+Lock() RAM:slashfile/: works
+Open(MODE_OLDFILE) RAM:slashfile/: works
+Open(MODE_READWRITE) RAM:slashfile/: works
+LoadSeg() RAM:slashfile/: fails 0
+Lock() RAM:slashfile//: works
+Open(MODE_OLDFILE) RAM:slashfile//: fails 212
+Open(MODE_READWRITE) RAM:slashfile//: fails 212
+LoadSeg() RAM:slashfile//: fails 212
+Lock() RAM:slashdir/: works
+Open(MODE_OLDFILE) RAM:slashdir/: fails 212
+Open(MODE_READWRITE) RAM:slashdir/: fails 212
+LoadSeg() RAM:slashdir/: fails 212
+Lock() RAM:slashnone/: fails 205
+Open(MODE_OLDFILE) RAM:slashnone/: fails 205
+Open(MODE_READWRITE) RAM:slashnone/: fails 205
+LoadSeg() RAM:slashnone/: fails 205
+Lock() C:Date/: works
+Open(MODE_OLDFILE) C:Date/: works
+Open(MODE_READWRITE) C:Date/: works
+LoadSeg() C:Date/: works
+Open(MODE_NEWFILE) RAM:slashnew/: fails 205
+Open(MODE_NEWFILE) RAM:slashfile/: fails 210
+DeleteFile() RAM:slashfile/: works
+DeleteFile() RAM:slashdir/: works

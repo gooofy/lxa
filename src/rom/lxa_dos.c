@@ -2964,23 +2964,6 @@ BPTR _dos_Open ( register struct DosLibrary * __dos_a6        __asm("a6"),
 
     if (!___name) return 0;
 
-    /* "name/" names a directory: no file can be opened by it (AmigaOS
-     * 3.1: object not found, or wrong type for an existing directory) */
-    {
-        LONG n = strlen((const char *)___name);
-        /* not for handler specifications: "con:0/0/640/200/" is a CON:
-         * window with an empty title (vim's NewCLI re-launch) */
-        BOOL handler = !_strnicmp_prefix((const char *)___name, "CON:", 4) || !_strnicmp_prefix((const char *)___name, "RAW:", 4);
-        if (!handler && n > 1 && ___name[n - 1] == '/' && ___name[n - 2] != '/' && ___name[n - 2] != ':')
-        {
-            BPTR l = Lock(___name, SHARED_LOCK);
-            if (l)
-                UnLock(l);
-            SetIoErr(l ? ERROR_OBJECT_WRONG_TYPE : ERROR_OBJECT_NOT_FOUND);
-            return 0;
-        }
-    }
-
     /* "*" and "CONSOLE:" are the console of the process, in every mode: another
      * handle on its CON:/RAW: window (probe dos/constar) or the terminal that
      * lxa runs in.  Without a console, or with one that is closed, the handle

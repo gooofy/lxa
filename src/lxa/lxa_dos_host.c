@@ -1123,6 +1123,29 @@ int _dos_open (uint32_t path68k, uint32_t accessMode, uint32_t fh68k)
         _dos_path2linux (amiga_path, lxpath, PATH_MAX);
         DPRINTF (LOG_DEBUG, "lxa: _dos_open(): lxpath=%s\n", lxpath);
 
+        /* "file/" is the file, but not to make one (probe dos/slashfile) */
+        size_t end = strlen (amiga_path);
+        if (end > 1 && end < PATH_MAX && amiga_path[end - 1] == '/' &&
+            amiga_path[end - 2] != '/' && amiga_path[end - 2] != ':')
+        {
+            char name[PATH_MAX];
+            struct stat st;
+            int amiga_err = 0;
+
+            memcpy (name, amiga_path, end - 1);
+            name[end - 1] = 0;
+            _dos_path2linux (name, lxpath, PATH_MAX);
+            if (stat (lxpath, &st) != 0)
+                amiga_err = ERROR_OBJECT_NOT_FOUND;
+            else if (S_ISREG (st.st_mode) && accessMode == MODE_NEWFILE)
+                amiga_err = ERROR_INVALID_COMPONENT_NAME;
+            if (amiga_err)
+            {
+                m68k_write_memory_32 (fh68k+40, amiga_err);  // fh_Arg2
+                return amiga_err;
+            }
+        }
+
         if (_is_dead_link (lxpath))
         {
             /* 3.1 on a disk: the name is taken, and there is nothing */
