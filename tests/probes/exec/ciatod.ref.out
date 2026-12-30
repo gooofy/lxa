@@ -1,0 +1,7 @@
+-- CIA-A's time of day
+25 frames = "as expected"
+held from the high byte on = TRUE
+after the low byte = "as expected"
+the low byte alone = "as expected"
+runs inside Forbid() = TRUE
+runs inside Disable() = TRUE

@@ -15,7 +15,8 @@
  * Of the ports only the two outputs of CIA-A's port A are here: the power
  * LED, which switches the audio filter, and the ROM overlay, and one input,
  * the mouse's left button; the disk drive's read as inactive.  The keyboard's
- * serial data register is in lxa_custom.c, everything else reads as $FF.
+ * serial data register is in lxa_custom.c.  CIA-A's time of day counts the
+ * frames (probe exec/ciatod) and can only be read.  Everything else reads as $FF.
  */
 
 #include "lxa_internal.h"
@@ -48,6 +49,8 @@ typedef struct {
 static cia_t s_cia[2];          /* CIA-A, CIA-B */
 static const uint16_t s_intreq_bit[2] = { INTREQ_PORTS, INTREQ_EXTER };
 static uint8_t s_pra;            /* CIA-A port A, the outputs */
+static uint32_t s_tod;           /* CIA-A's time of day as the reader sees it, */
+static bool  s_tod_held;         /* the same from the high byte to the low one */
 static bool  s_vblank;          /* the VBlank interrupt waits for the CPU */
 static bool  s_slice_cut;
 
@@ -239,6 +242,7 @@ void cia_reset(void)
             s_cia[i].t[k].latch = s_cia[i].t[k].count = 0xffff;
     s_pra = 0;                  /* LED bright (probe exec/ledfilter) */
     sound_led(true);
+    s_tod_held = false;
     s_vblank = false;
     s_slice_cut = false;
     /* until the ROM has set up its handlers (liblxa may start again) */
@@ -341,6 +345,16 @@ static cia_t *decode(uint32_t address, unsigned *reg)
     return NULL;
 }
 
+/* register 8, 9 or 10 */
+static uint8_t tod_read(unsigned reg)
+{
+    if (!s_tod_held)
+        s_tod = vclock_frames_gone();
+    if (reg != 9)
+        s_tod_held = reg == 10;
+    return (uint8_t)(s_tod >> ((reg - 8) * 8));
+}
+
 bool cia_read(uint32_t address, uint8_t *value)
 {
     unsigned reg;
@@ -348,6 +362,10 @@ bool cia_read(uint32_t address, uint8_t *value)
 
     if (IS_PRA(address)) {
         *value = ((uint8_t)~PRA_OUTPUTS & ~(mouse_held(0) ? PRA_FIR0 : 0u)) | s_pra;
+        return true;
+    }
+    if ((address & 0x1001) == 0x0001 && reg >= 8 && reg <= 10) {
+        *value = tod_read(reg);
         return true;
     }
     if (!c)
