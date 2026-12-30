@@ -268,6 +268,53 @@ static void test_operations_extended(void)
     operate_many(t, (int)(sizeof t / sizeof *t));
 }
 
+/* The precision of the FPCR and of the 68040's FSxxx and FDxxx: mantissa and range */
+static void test_operations_rounded(void)
+{
+    static const struct many t[] = {
+        { "FMOVE single", 0x00, 0x40, 0xcd7da19c0a9eee28ULL },
+        { "FSQRT single", 0x04, 0x40, 0x62af8d7c0851e526ULL },
+        { "FABS single", 0x18, 0x40, 0x939e7897a54c1e0dULL },
+        { "FDIV single", 0x20, 0x40, 0x0ace5844a95fd0c9ULL },
+        { "FMOD single", 0x21, 0x40, 0x26cf86576fe08ad3ULL },
+        { "FADD single", 0x22, 0x40, 0xec531b74a27d2385ULL },
+        { "FMUL single", 0x23, 0x40, 0xc6cbcf5d12a2d56eULL },
+        { "FREM single", 0x25, 0x40, 0x0d269c9070105c50ULL },
+        { "FSUB single", 0x28, 0x40, 0xcf403d44f6078f4bULL },
+        { "FMOVE double", 0x00, 0x80, 0x2d286dcf1d799439ULL },
+        { "FSQRT double", 0x04, 0x80, 0xe63b5bfb58e03622ULL },
+        { "FABS double", 0x18, 0x80, 0x64c7d33d800a1dcfULL },
+        { "FDIV double", 0x20, 0x80, 0x47c8505649713c18ULL },
+        { "FMOD double", 0x21, 0x80, 0x8a32e64d8a5ede74ULL },
+        { "FADD double", 0x22, 0x80, 0x59b338d0da939853ULL },
+        { "FMUL double", 0x23, 0x80, 0x3c15cbf240dab83dULL },
+        { "FREM double", 0x25, 0x80, 0xb28548eeb302e0feULL },
+        { "FSUB double", 0x28, 0x80, 0x30a4bb5c0e66f087ULL },
+        { "FSMOVE", 0x40, 0x00, 0xcd7da19c0a9eee28ULL },
+        { "FSSQRT", 0x41, 0x00, 0x62af8d7c0851e526ULL },
+        { "FDMOVE", 0x44, 0x00, 0x2d286dcf1d799439ULL },
+        { "FDSQRT", 0x45, 0x00, 0xe63b5bfb58e03622ULL },
+        { "FSABS", 0x58, 0x00, 0x939e7897a54c1e0dULL },
+        { "FSNEG", 0x5a, 0x00, 0x034b5f77445e0359ULL },
+        { "FDABS", 0x5c, 0x00, 0x64c7d33d800a1dcfULL },
+        { "FDNEG", 0x5e, 0x00, 0x86a7c01973be99c3ULL },
+        { "FSDIV", 0x60, 0x00, 0x0ace5844a95fd0c9ULL },
+        { "FSADD", 0x62, 0x00, 0xec531b74a27d2385ULL },
+        { "FSMUL", 0x63, 0x00, 0xc6cbcf5d12a2d56eULL },
+        { "FDDIV", 0x64, 0x00, 0x47c8505649713c18ULL },
+        { "FDADD", 0x66, 0x00, 0x59b338d0da939853ULL },
+        { "FDMUL", 0x67, 0x00, 0x3c15cbf240dab83dULL },
+        { "FSSUB", 0x68, 0x00, 0xcf403d44f6078f4bULL },
+        { "FDSUB", 0x6c, 0x00, 0x30a4bb5c0e66f087ULL },
+        { "FSGLDIV", 0x24, 0x00, 0x52e65f1ca19e80c5ULL },
+        { "FSCALE", 0x26, 0x00, 0x658345a147d2d3daULL },
+        { "FSGLMUL", 0x27, 0x00, 0x9d92701460d9a668ULL },
+    };
+
+    machine();
+    operate_many(t, (int)(sizeof t / sizeof *t));
+}
+
 static void test_formats(void)
 {
     static const struct { const char *name; int format; int load; uint64_t hash; } t[] = {
@@ -343,6 +390,7 @@ static void check_ext(const char *what, uint16_t se, uint64_t m, unsigned int cc
 #define ZERO  ((ext_t){ 0, 0 })
 #define M_ZERO ((ext_t){ 0x8000, 0 })
 #define INF   ((ext_t){ 0x7fff, 0 })
+#define SNAN  ((ext_t){ 0xffff, 0x8000000000000001ULL })
 #define QNAN  ((ext_t){ 0x7fff, 0xc123456789abcdefULL })
 
 #define CC_N 8
@@ -402,6 +450,32 @@ static void test_infinity_and_nan(void)
     check_ext("NaN * 1", 0x7fff, QNAN.m, CC_NAN);
     operate(0x00, 0, ONE, QNAN);
     check_ext("FMOVE NaN", 0x7fff, QNAN.m, CC_NAN);
+
+    /* the NaN that the FPU makes is positive and all ones, of two the
+       destination's stays, and a signaling one becomes a quiet one */
+    operate(0x20, 0, ZERO, ZERO);
+    check_ext("0 / 0", 0x7fff, ~0ULL, CC_NAN);
+    operate(0x04, 0, ONE, M_ONE);
+    check_ext("FSQRT -1", 0x7fff, ~0ULL, CC_NAN);
+    operate(0x21, 0, ONE, INF);
+    check_ext("FMOD 1, inf", 0x7fff, ~0ULL, CC_NAN);
+    operate(0x26, 0, ONE, INF);
+    check_ext("FSCALE 1, inf", 0x7fff, ~0ULL, CC_NAN);
+    operate(0x22, 0, SNAN, QNAN);
+    check_ext("SNaN + NaN", 0xffff, SNAN.m | 1ULL << 62, CC_N | CC_NAN);
+    operate(0x0e, 0, ONE, QNAN);
+    check_ext("FSIN NaN", 0x7fff, QNAN.m, CC_NAN);
+
+    /* x - x is -0 when it rounds to minus infinity, in each precision */
+    operate(0x28, 0x20, ONE, ONE);
+    check_ext("FSUB 1 - 1", 0x8000, 0, CC_N | CC_Z);
+    operate(0x28, 0x60, ONE, ONE);
+    check_ext("FSUB 1 - 1, single", 0x8000, 0, CC_N | CC_Z);
+
+    /* an operand from memory is normalized */
+    put_ext(IN, (ext_t){ 0x4002, 0x0800000000000000ULL });
+    load(2, 0);
+    check_ext("unnormalized 0.5", 0x3ffe, 1ULL << 63, 0);
 }
 
 static void test_compare(void)
@@ -414,6 +488,12 @@ static void test_compare(void)
         { { 0x0000, 0 }, { 0x0000, 0 }, CC_Z },
         { { 0x0000, 0 }, { 0x3fff, 1ULL << 63 }, CC_N },
         { { 0x3fff, 1ULL << 63 }, { 0x7fff, ~0ULL }, CC_NAN },
+        /* a comparison, not a subtraction: nothing overflows, inf = inf, and I stays clear */
+        { { 0x7ffe, ~0ULL }, { 0xfffe, ~0ULL }, 0 },
+        { { 0x7fff, 0 }, { 0x7fff, 0 }, CC_Z },
+        { { 0xffff, 0 }, { 0xffff, 0 }, CC_N | CC_Z },
+        { { 0x7fff, 0 }, { 0x3fff, 1ULL << 63 }, 0 },
+        { { 0xbfff, 1ULL << 63 }, { 0xbfff, 1ULL << 63 }, CC_N | CC_Z },
         { { 0x7fff, ~0ULL }, { 0x3fff, 1ULL << 63 }, CC_NAN },
     };
     unsigned int i;
@@ -457,6 +537,15 @@ static void test_integers(void)
         { 4, { 0x4002, 0xf800000000000000ULL }, 0x00, 0x00100000 },        /* 15.5 */
         { 4, { 0xc00e, 0x8000000000000000ULL }, 0x00, 0x80000000 },
         { 6, { 0xc005, 0xfe00000000000000ULL }, 0x00, 0x81000000 },        /* -127 */
+        { 4, { 0x400e, 0x8000000000000000ULL }, 0x00, 0x7fff0000 },        /* 32768: the largest */
+        { 4, { 0xc010, 0x8000000000000000ULL }, 0x00, 0x80000000 },
+        { 6, { 0x4006, 0xff80000000000000ULL }, 0x00, 0x7f000000 },
+        { 6, { 0xffff, 0x0000000000000000ULL }, 0x00, 0x80000000 },
+        { 0, { 0x7fff, 0x0000000000000000ULL }, 0x00, 0x7fffffff },
+        { 0, { 0xffff, 0x8000000000000000ULL }, 0x00, 0x80000000 },
+        { 0, { 0x7fff, 0xc123456789abcdefULL }, 0x00, 0xc1234567 },        /* NaN: its upper bits */
+        { 4, { 0x7fff, 0xc123456789abcdefULL }, 0x00, 0xc1230000 },
+        { 6, { 0xffff, 0x8123456789abcdefULL }, 0x00, 0xc1000000 },
     };
     unsigned int i;
 
@@ -484,6 +573,14 @@ static void test_packed(void)
     check_packed(0x80020001, 0x23500000, 0);
     store(3, 5, 0, (ext_t){ 0x3ffa, 0x8000000000000000ULL });       /* 0.03125 */
     check_packed(0x40020003, 0x12500000, 0);
+    store(3, 3, 0, (ext_t){ 0xc005, 0xf700000000000000ULL });       /* rounds to even */
+    check_packed(0x80020001, 0x24000000, 0);
+    store(3, 3, 0x10, (ext_t){ 0xc005, 0xf700000000000000ULL });
+    check_packed(0x80020001, 0x23000000, 0);
+    store(3, -1, 0x30, (ext_t){ 0x3ffa, 0x8000000000000000ULL });   /* 0.03125 up to 0.1 */
+    check_packed(0x40010001, 0, 0);
+    store(3, -64, 0, (ext_t){ 0x7ffe, ~0ULL });                     /* 17 digits, exponent 4932 */
+    check_packed(0x09324001, 0x18973149, 0x53572318);
     m68k_write_memory_32(IN, 0x80020001);
     m68k_write_memory_32(IN + 4, 0x23500000);
     m68k_write_memory_32(IN + 8, 0);
@@ -748,6 +845,22 @@ static void test_mmu(void)
     TEST_ASSERT_EQUAL_HEX32(0x11111111, reg(0));
 }
 
+/* The registers for transparent translation only keep their values */
+static void test_mmu_transparent(void)
+{
+    machine();
+    m68k_write_memory_32(0x2f00, 0x12345678);
+    m68k_write_memory_32(0x2f04, 0x9abcdef0);
+    set_reg(8, 0x2f00);
+    RUN(0xf010, 0x4c00,                 /* PMOVE (A0),CRP */
+        0xf010, 0x0800,                 /* PMOVE (A0),TT0 */
+        0xf028, 0x0c00, 4,              /* PMOVE (4,A0),TT1 */
+        0xf028, 0x0a00, 8,
+        0xf028, 0x0e00, 12,
+        0xf028, 0x4e00, 16);
+    check_mem(0x2f08, "123456789abcdef0123456789abcdef0");
+}
+
 /* What the MMU does not know (here an invalid root) turns it off, and the program
  * goes on */
 static void test_mmu_gives_up(void)
@@ -763,6 +876,7 @@ int main(void)
 {
     UNITY_BEGIN();
     RUN_TEST(test_operations_extended);
+    RUN_TEST(test_operations_rounded);
     RUN_TEST(test_formats);
     RUN_TEST(test_transcendental_exact);
     RUN_TEST(test_infinity_and_nan);
@@ -777,6 +891,7 @@ int main(void)
     RUN_TEST(test_conditions);
     RUN_TEST(test_fsave_frestore);
     RUN_TEST(test_mmu);
+    RUN_TEST(test_mmu_transparent);
     RUN_TEST(test_mmu_gives_up);
     return UNITY_END();
 }

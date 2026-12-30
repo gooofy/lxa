@@ -1,336 +1,232 @@
+// license:BSD-3-Clause
+// copyright-holders:R. Belmont, Hans Ostermeyer, Sven Schnelle, G. Bartsch
 /*
-    m68kmmu.h - PMMU implementation for 68851/68030/68040
+ * m68kmmu.h - the MMU of the 68030 for lxa's Musashi, as far as lxa has it
+ *
+ * Adapted from MAME's src/devices/cpu/m68000/m68kmmu.h, revision
+ * 09b87967d55cdb020684871afac1db584485fb68 (2026-12-02; the file is of
+ * 2026-09-29).  Left out against MAME: the translation cache, protection and
+ * the bits for used and modified pages, bus errors, transparent translation
+ * (its registers only keep their values), PLOAD, PTEST and the 68040's MMU.
+ * A table layout that this does not know turns the translation off instead of
+ * ending the emulator (Enforcer's, for example).
+ *
+ * Copyright (c) R. Belmont, Hans Ostermeyer, Sven Schnelle
+ * Copyright (c) 2025-2026 G. Bartsch
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are
+ * met:
+ *
+ * 1. Redistributions of source code must retain the above copyright
+ *    notice, this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * 3. Neither the name of the copyright holder nor the names of its
+ *    contributors may be used to endorse or promote products derived from
+ *    this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
+ * IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+ * TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+ * PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT
+ * HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+ * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
+ * TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+ * PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+ * LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+ * NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
 
-    By R. Belmont
+/* types of descriptors */
+#define M68K_MMU_DF_DT              0x00000003
+#define M68K_MMU_DF_DT_INVALID      0x00000000
+#define M68K_MMU_DF_DT_PAGE         0x00000001
+#define M68K_MMU_DF_DT_TABLE_4BYTE  0x00000002
+#define M68K_MMU_DF_DT_TABLE_8BYTE  0x00000003
+#define M68K_MMU_DF_ADDR_MASK       0xfffffff0
+#define M68K_MMU_DF_PAGE_MASK       0xffffff00
 
-    Copyright Nicola Salmoria and the MAME Team.
-    Visit http://mamedev.org for licensing and usage restrictions.
-*/
+/* bits of the translation control register */
+#define M68K_MMU_TC_ENABLE          0x80000000
+#define M68K_MMU_TC_SRE             0x02000000
+#define M68K_MMU_TC_FCL             0x01000000
 
-/* lxa: unsupported PMMU table layouts (e.g. Enforcer's) turn translation
- * off instead of killing the emulator (Phase 232 mass run). */
-static void pmmu_fatal(const char *format, ...)
+static uint pmmu_give_up(uint addr_in, uint type, int level)
 {
 	static int reported;
-	va_list ap;
-	if (reported++ < 5) {
-		va_start(ap, format);
-		vfprintf(stderr, format, ap);
-		va_end(ap);
-		fprintf(stderr, "680x0 PMMU: translation disabled\n");
-	}
+
+	if (reported++ < 5)
+		fprintf(stderr, "680x0 PMMU: unhandled descriptor type %u at level %d (TC %08x, address %08x, PC %x): translation disabled\n",
+		        type, level, m68ki_cpu.mmu_tc, addr_in, REG_PPC);
 	m68ki_cpu.pmmu_enabled = 0;
+	return addr_in;
 }
 
-/*
-	pmmu_translate_addr: perform 68851/68030-style PMMU address translation
-*/
+/* pmmu_translate_addr: perform 68851/68030-style PMMU address translation
+ * with up to three levels of tables (TIA, TIB, TIC) */
 uint pmmu_translate_addr(uint addr_in)
 {
-	uint32 addr_out, tbl_entry = 0, tbl_entry2, tamode = 0, tbmode = 0, tcmode = 0;
-	uint root_aptr, root_limit, tofs, is, abits, bbits, cbits;
-	uint resolved, tptr, shift;
+	const uint tc = m68ki_cpu.mmu_tc;
+	int shift = (tc >> 16) & 0xf;		/* bits at the top to ignore */
+	uint addr = addr_in << shift;
+	uint table, type;
+	int level = 0;
 
-	resolved = 0;
-	addr_out = addr_in;
-
-	// if SRP is enabled and we're in supervisor mode, use it
-	if ((m68ki_cpu.mmu_tc & 0x02000000) && (m68ki_get_sr() & 0x2000))
+	/* the supervisor has a table of its own if SRE is set */
+	if ((tc & M68K_MMU_TC_SRE) && FLAG_S)
 	{
-		root_aptr = m68ki_cpu.mmu_srp_aptr;
-		root_limit = m68ki_cpu.mmu_srp_limit;
+		table = m68ki_cpu.mmu_srp_aptr;
+		type = m68ki_cpu.mmu_srp_limit & M68K_MMU_DF_DT;
 	}
-	else	// else use the CRP
+	else
 	{
-		root_aptr = m68ki_cpu.mmu_crp_aptr;
-		root_limit = m68ki_cpu.mmu_crp_limit;
+		table = m68ki_cpu.mmu_crp_aptr;
+		type = m68ki_cpu.mmu_crp_limit & M68K_MMU_DF_DT;
 	}
+	if ((tc & M68K_MMU_TC_FCL) || type == M68K_MMU_DF_DT_PAGE)
+		return pmmu_give_up(addr_in, type, level);
 
-	// get initial shift (# of top bits to ignore)
-	is = (m68ki_cpu.mmu_tc>>16) & 0xf;
-	abits = (m68ki_cpu.mmu_tc>>12)&0xf;
-	bbits = (m68ki_cpu.mmu_tc>>8)&0xf;
-	cbits = (m68ki_cpu.mmu_tc>>4)&0xf;
-
-//	fprintf(stderr,"PMMU: tcr %08x limit %08x aptr %08x is %x abits %d bbits %d cbits %d\n", m68ki_cpu.mmu_tc, root_limit, root_aptr, is, abits, bbits, cbits);
-
-	// get table A offset
-	tofs = (addr_in<<is)>>(32-abits);
-
-	// find out what format table A is
-	switch (root_limit & 3)
+	while (type != M68K_MMU_DF_DT_PAGE)
 	{
-		case 0:	// invalid, should cause MMU exception
-		case 1:	// page descriptor, should cause direct mapping
-			pmmu_fatal("680x0 PMMU: Unhandled root mode\n");
-			break;
+		const int indexbits = level < 3 ? (tc >> (12 - 4 * level)) & 0xf : 0;
+		uint entry;
 
-		case 2:	// valid 4 byte descriptors
-			tofs *= 4;
-//			fprintf(stderr,"PMMU: reading table A entry at %08x\n", tofs + (root_aptr & 0xfffffffc));
-			tbl_entry = m68k_read_memory_32( tofs + (root_aptr & 0xfffffffc));
-			tamode = tbl_entry & 3;
-//			fprintf(stderr,"PMMU: addr %08x entry %08x mode %x tofs %x\n", addr_in, tbl_entry, tamode, tofs);
-			break;
+		if (type == M68K_MMU_DF_DT_INVALID || !indexbits)
+			return pmmu_give_up(addr_in, type, level);
 
-		case 3: // valid 8 byte descriptors
-			tofs *= 8;
-//			fprintf(stderr,"PMMU: reading table A entries at %08x\n", tofs + (root_aptr & 0xfffffffc));
-			tbl_entry2 = m68k_read_memory_32( tofs + (root_aptr & 0xfffffffc));
-			tbl_entry = m68k_read_memory_32( tofs + (root_aptr & 0xfffffffc)+4);
-			tamode = tbl_entry2 & 3;
-//			fprintf(stderr,"PMMU: addr %08x entry %08x entry2 %08x mode %x tofs %x\n", addr_in, tbl_entry, tbl_entry2, tamode, tofs);
-			break;
-	}
-
-	// get table B offset and pointer
-	tofs = (addr_in<<(is+abits))>>(32-bbits);
-	tptr = tbl_entry & 0xfffffff0;
-
-	// find out what format table B is, if any
-	switch (tamode)
-	{
-		case 0: // invalid, should cause MMU exception
-			pmmu_fatal("680x0 PMMU: Unhandled Table A mode %d (addr_in %08x)\n", tamode, addr_in);
-			break;
-
-		case 2: // 4-byte table B descriptor
-			tofs *= 4;
-//			fprintf(stderr,"PMMU: reading table B entry at %08x\n", tofs + tptr);
-			tbl_entry = m68k_read_memory_32( tofs + tptr);
-			tbmode = tbl_entry & 3;
-//			fprintf(stderr,"PMMU: addr %08x entry %08x mode %x tofs %x\n", addr_in, tbl_entry, tbmode, tofs);
-			break;
-
-		case 3: // 8-byte table B descriptor
-			tofs *= 8;
-//			fprintf(stderr,"PMMU: reading table B entries at %08x\n", tofs + tptr);
-			tbl_entry2 = m68k_read_memory_32( tofs + tptr);
-			tbl_entry = m68k_read_memory_32( tofs + tptr + 4);
-			tbmode = tbl_entry2 & 3;
-//			fprintf(stderr,"PMMU: addr %08x entry %08x entry2 %08x mode %x tofs %x\n", addr_in, tbl_entry, tbl_entry2, tbmode, tofs);
-			break;
-
-		case 1:	// early termination descriptor
-			tbl_entry &= 0xffffff00;
-
-			shift = is+abits;
-			addr_out = ((addr_in<<shift)>>shift) + tbl_entry;
-			resolved = 1;
-			break;
-	}
-
-	// if table A wasn't early-out, continue to process table B
-	if (!resolved)
-	{
-		// get table C offset and pointer
-		tofs = (addr_in<<(is+abits+bbits))>>(32-cbits);
-		tptr = tbl_entry & 0xfffffff0;
-
-		switch (tbmode)
+		entry = table & M68K_MMU_DF_ADDR_MASK;
+		if (type == M68K_MMU_DF_DT_TABLE_4BYTE)
 		{
-			case 0:	// invalid, should cause MMU exception
-				pmmu_fatal("680x0 PMMU: Unhandled Table B mode %d (addr_in %08x PC %x)\n", tbmode, addr_in, REG_PC);
-				break;
-
-			case 2: // 4-byte table C descriptor
-				tofs *= 4;
-//				fprintf(stderr,"PMMU: reading table C entry at %08x\n", tofs + tptr);
-				tbl_entry = m68k_read_memory_32(tofs + tptr);
-				tcmode = tbl_entry & 3;
-//				fprintf(stderr,"PMMU: addr %08x entry %08x mode %x tofs %x\n", addr_in, tbl_entry, tbmode, tofs);
-				break;
-
-			case 3: // 8-byte table C descriptor
-				tofs *= 8;
-//				fprintf(stderr,"PMMU: reading table C entries at %08x\n", tofs + tptr);
-				tbl_entry2 = m68k_read_memory_32(tofs + tptr);
-				tbl_entry = m68k_read_memory_32(tofs + tptr + 4);
-				tcmode = tbl_entry2 & 3;
-//				fprintf(stderr,"PMMU: addr %08x entry %08x entry2 %08x mode %x tofs %x\n", addr_in, tbl_entry, tbl_entry2, tbmode, tofs);
-				break;
-
-			case 1: // termination descriptor
-				tbl_entry &= 0xffffff00;
-
-				shift = is+abits+bbits;
-				addr_out = ((addr_in<<shift)>>shift) + tbl_entry;
-				resolved = 1;
-				break;
+			table = m68k_read_memory_32(entry + ((addr >> (32 - indexbits)) << 2));
+			type = table & M68K_MMU_DF_DT;
 		}
-	}
-
-	if (!resolved)
-	{
-		switch (tcmode)
+		else
 		{
-			case 0:	// invalid, should cause MMU exception
-			case 2: // 4-byte ??? descriptor
-			case 3: // 8-byte ??? descriptor
-				pmmu_fatal("680x0 PMMU: Unhandled Table B mode %d (addr_in %08x PC %x)\n", tbmode, addr_in, REG_PC);
-				break;
-
-			case 1: // termination descriptor
-				tbl_entry &= 0xffffff00;
-
-				shift = is+abits+bbits+cbits;
-				addr_out = ((addr_in<<shift)>>shift) + tbl_entry;
-				resolved = 1;
-				break;
+			entry += (addr >> (32 - indexbits)) << 3;
+			type = m68k_read_memory_32(entry) & M68K_MMU_DF_DT;
+			table = m68k_read_memory_32(entry + 4);
 		}
+		addr <<= indexbits;
+		shift += indexbits;
+		level++;
 	}
-
-
-//	fprintf(stderr,"PMMU: [%08x] => [%08x]\n", addr_in, addr_out);
-
-	return addr_out;
+	return (table & M68K_MMU_DF_PAGE_MASK) + (shift < 32 ? addr >> shift : 0);
 }
 
-/*
-
-	m68881_mmu_ops: COP 0 MMU opcode handling
-
-*/
-
-void m68881_mmu_ops()
+/* PMOVE from a register of the MMU */
+static void m68851_pmove_get(uint ea, uint modes)
 {
-	uint16 modes;
-	uint32 ea = m68ki_cpu.ir & 0x3f;
-	uint64 temp64;
-
-	// catch the 2 "weird" encodings up front (PBcc)
-	if ((m68ki_cpu.ir & 0xffc0) == 0xf0c0)
+	switch ((modes >> 10) & 0x3f)
 	{
-		fprintf(stderr,"680x0: unhandled PBcc\n");
-		return;
-	}
-	else if ((m68ki_cpu.ir & 0xffc0) == 0xf080)
-	{
-		fprintf(stderr,"680x0: unhandled PBcc\n");
-		return;
-	}
-	else	// the rest are 1111000xxxXXXXXX where xxx is the instruction family
-	{
-		switch ((m68ki_cpu.ir>>9) & 0x7)
-		{
-			case 0:
-				modes = OPER_I_16();
-
-				if ((modes & 0xfde0) == 0x2000)	// PLOAD
-				{
-					fprintf(stderr,"680x0: unhandled PLOAD\n");
-					return;
-				}
-				else if ((modes & 0xe200) == 0x2000)	// PFLUSH
-				{
-					/* PFLUSH — flush ATC entries (no-op in emulation) */
-					return;
-				}
-				else if (modes == 0xa000)	// PFLUSHR
-				{
-					fprintf(stderr,"680x0: unhandled PFLUSHR\n");
-					return;
-				}
-				else if (modes == 0x2800)	// PVALID (FORMAT 1)
-				{
-					fprintf(stderr,"680x0: unhandled PVALID1\n");
-					return;
-				}
-				else if ((modes & 0xfff8) == 0x2c00)	// PVALID (FORMAT 2)
-				{
-					fprintf(stderr,"680x0: unhandled PVALID2\n");
-					return;
-				}
-				else if ((modes & 0xe000) == 0x8000)	// PTEST
-				{
-					fprintf(stderr,"680x0: unhandled PTEST\n");
-					return;
-				}
-				else
-				{
-					switch ((modes>>13) & 0x7)
-					{
-						case 0:	// MC68030/040 form with FD bit
-						case 2:	// MC68881 form, FD never set
-							if (modes & 0x200)
-							{
-							 	switch ((modes>>10) & 7)
-								{
-									case 0:	// translation control register
-										WRITE_EA_32(ea, m68ki_cpu.mmu_tc);
-										break;
-
-									case 2: // supervisor root pointer
-										WRITE_EA_64(ea, (uint64)m68ki_cpu.mmu_srp_limit<<32 | (uint64)m68ki_cpu.mmu_srp_aptr);
-										break;
-
-									case 3: // CPU root pointer
-										WRITE_EA_64(ea, (uint64)m68ki_cpu.mmu_crp_limit<<32 | (uint64)m68ki_cpu.mmu_crp_aptr);
-										break;
-
-									default:
-										fprintf(stderr,"680x0: PMOVE from unknown MMU register %x, PC %x\n", (modes>>10) & 7, REG_PC);
-										break;
-								}
-							}
-							else
-							{
-							 	switch ((modes>>10) & 7)
-								{
-									case 0:	// translation control register
-										m68ki_cpu.mmu_tc = READ_EA_32(ea);
-
-										if (m68ki_cpu.mmu_tc & 0x80000000)
-										{
-											m68ki_cpu.pmmu_enabled = 1;
-										}
-										else
-										{
-											m68ki_cpu.pmmu_enabled = 0;
-										}
-										break;
-
-									case 2:	// supervisor root pointer
-										temp64 = READ_EA_64(ea);
-										m68ki_cpu.mmu_srp_limit = (temp64>>32) & 0xffffffff;
-										m68ki_cpu.mmu_srp_aptr = temp64 & 0xffffffff;
-										break;
-
-									case 3:	// CPU root pointer
-										temp64 = READ_EA_64(ea);
-										m68ki_cpu.mmu_crp_limit = (temp64>>32) & 0xffffffff;
-										m68ki_cpu.mmu_crp_aptr = temp64 & 0xffffffff;
-										break;
-
-									default:
-										fprintf(stderr,"680x0: PMOVE to unknown MMU register %x, PC %x\n", (modes>>10) & 7, REG_PC);
-										break;
-								}
-							}
-							break;
-
-						case 3:	// MC68030 to/from status reg
-							if (modes & 0x200)
-							{
-								WRITE_EA_32(ea, m68ki_cpu.mmu_sr);
-							}
-							else
-							{
-								m68ki_cpu.mmu_sr = READ_EA_32(ea);
-							}
-							break;
-
-						default:
-							fprintf(stderr,"680x0: unknown PMOVE mode %x (modes %04x) (PC %x)\n", (modes>>13) & 0x7, modes, REG_PC);
-							break;
-					}
-				}
-				break;
-
-			default:
-				fprintf(stderr,"680x0: unknown PMMU instruction group %d\n", (m68ki_cpu.ir>>9) & 0x7);
-				break;
-		}
+	case 0x02:	// transparent translation register 0
+		fpu_write(ea, 4, m68ki_cpu.mmu_tt0);
+		break;
+	case 0x03:	// transparent translation register 1
+		fpu_write(ea, 4, m68ki_cpu.mmu_tt1);
+		break;
+	case 0x10:	// translation control register
+		fpu_write(ea, 4, m68ki_cpu.mmu_tc);
+		break;
+	case 0x12:	// supervisor root pointer
+		fpu_write_64(ea, (uint64)m68ki_cpu.mmu_srp_limit << 32 | m68ki_cpu.mmu_srp_aptr);
+		break;
+	case 0x13:	// CPU root pointer
+		fpu_write_64(ea, (uint64)m68ki_cpu.mmu_crp_limit << 32 | m68ki_cpu.mmu_crp_aptr);
+		break;
+	default:
+		fprintf(stderr, "680x0: PMOVE from unknown MMU register %x, PC %x\n", (modes >> 10) & 0x3f, REG_PPC);
+		break;
 	}
 }
 
+/* PMOVE to a register of the MMU */
+static void m68851_pmove_put(uint ea, uint modes)
+{
+	uint32 v;
+	uint64 root;
+
+	switch ((modes >> 10) & 0x3f)
+	{
+	case 0x02:
+		if (fpu_read(ea, 4, &v))
+			m68ki_cpu.mmu_tt0 = v;
+		break;
+	case 0x03:
+		if (fpu_read(ea, 4, &v))
+			m68ki_cpu.mmu_tt1 = v;
+		break;
+	case 0x10:
+		if (fpu_read(ea, 4, &v))
+		{
+			m68ki_cpu.mmu_tc = v;
+			m68ki_cpu.pmmu_enabled = (v & M68K_MMU_TC_ENABLE) != 0;
+		}
+		break;
+	case 0x12:
+		if (fpu_read_64(ea, &root))
+		{
+			m68ki_cpu.mmu_srp_limit = root >> 32;
+			m68ki_cpu.mmu_srp_aptr = (uint32)root;
+		}
+		break;
+	case 0x13:
+		if (fpu_read_64(ea, &root))
+		{
+			m68ki_cpu.mmu_crp_limit = root >> 32;
+			m68ki_cpu.mmu_crp_aptr = (uint32)root;
+		}
+		break;
+	default:
+		fprintf(stderr, "680x0: PMOVE to unknown MMU register %x, PC %x\n", (modes >> 10) & 0x3f, REG_PPC);
+		break;
+	}
+}
+
+/* m68881_mmu_ops: COP 0 MMU opcode handling */
+void m68881_mmu_ops(void)
+{
+	const uint ea = REG_IR & 0x3f;
+	uint modes;
+	uint32 v;
+
+	if ((REG_IR & 0xff80) == 0xf080)
+	{
+		fprintf(stderr, "680x0: unhandled PBcc\n");
+		return;
+	}
+	if ((REG_IR >> 9) & 0x7)	// 1111000xxxXXXXXX, xxx is the instruction family
+	{
+		fprintf(stderr, "680x0: unknown PMMU instruction group %d\n", (REG_IR >> 9) & 0x7);
+		return;
+	}
+
+	modes = OPER_I_16();
+	if ((modes & 0xfde0) == 0x2000)
+		fprintf(stderr, "680x0: unhandled PLOAD\n");
+	else if ((modes & 0xe200) == 0x2000)
+		;	/* PFLUSH: there is no translation cache */
+	else if (modes == 0xa000)
+		fprintf(stderr, "680x0: unhandled PFLUSHR\n");
+	else if (modes == 0x2800)
+		fprintf(stderr, "680x0: unhandled PVALID1\n");
+	else if ((modes & 0xfff8) == 0x2c00)
+		fprintf(stderr, "680x0: unhandled PVALID2\n");
+	else if ((modes & 0xe000) == 0x8000)
+		fprintf(stderr, "680x0: unhandled PTEST\n");
+	else if ((modes & 0xe000) == 0x6000)	// PMOVE of the status register, a word
+	{
+		if (modes & 0x200)
+			fpu_write(ea, 2, m68ki_cpu.mmu_sr);
+		else if (fpu_read(ea, 2, &v))
+			m68ki_cpu.mmu_sr = v;
+	}
+	else if (modes & 0x200)
+		m68851_pmove_get(ea, modes);
+	else
+		m68851_pmove_put(ea, modes);
+}

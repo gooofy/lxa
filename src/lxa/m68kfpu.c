@@ -1,1189 +1,1107 @@
+// license:BSD-3-Clause
+// copyright-holders:Karl Stenerud, R. Belmont, G. Bartsch
+/*
+ * m68kfpu.c - the FPU of the 68040 (and of the 68881/68882) for lxa's Musashi
+ *
+ * Adapted from MAME's src/devices/cpu/m68000/m68kfpu.cpp, revision
+ * 09b87967d55cdb020684871afac1db584485fb68 (2026-12-02): packed decimal
+ * numbers, condition codes and predicates, FCMP, FGETEXP, the constant ROM,
+ * FBcc, FSAVE and FRESTORE, and the frame of the instruction decoder. The rest
+ * is lxa's own: addressing modes, FMOVEM, control registers, rounding,
+ * FMOD, FSCALE, FSGLMUL/FSGLDIV and the transcendental functions. Changed or
+ * left out against MAME: exceptions are never raised and leave no bits in the
+ * FPSR, the quotient byte stays as it is, and the cycles are lxa's.
+ *
+ * Copyright (c) Karl Stenerud, R. Belmont
+ * Copyright (c) 2025-2026 G. Bartsch
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are
+ * met:
+ *
+ * 1. Redistributions of source code must retain the above copyright
+ *    notice, this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * 3. Neither the name of the copyright holder nor the names of its
+ *    contributors may be used to endorse or promote products derived from
+ *    this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
+ * IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+ * TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+ * PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT
+ * HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+ * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
+ * TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+ * PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+ * LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+ * NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
 #include <math.h>
-#include <stdio.h>
 #include <stdarg.h>
+#include <stdio.h>
 
-extern void exit(int);
+#define FPCC_N    0x08000000
+#define FPCC_Z    0x04000000
+#define FPCC_I    0x02000000
+#define FPCC_NAN  0x01000000
+#define FPCC_ALL  (FPCC_N | FPCC_Z | FPCC_I | FPCC_NAN)
 
-/* lxa: an FPU form this core does not implement must not kill the
- * emulator (Fred Fish mass run, Phase 232): report it and raise the F-line
- * exception, as a CPU without that support would. */
-static void fatalerror(char *format, ...) {
-      static int reported;
-      va_list ap;
-      if (reported++ < 5) {
-            va_start(ap,format);
-            vfprintf(stderr,format,ap);  // JFF: fixed. Was using fprintf and arguments were wrong
-            va_end(ap);
-      }
-      m68ki_exception_1111();
+/* precision of a result: bits 7-6 of the FPCR */
+enum { FPU_PREC_X, FPU_PREC_S, FPU_PREC_D };
+
+/* An FPU form that this core does not have must not end the emulator: it says
+ * so and takes the F-line exception, as a CPU without that form does. */
+static void fpu_unimplemented(const char *format, ...)
+{
+	static int reported;
+
+	if (reported++ < 5)
+	{
+		va_list ap;
+		va_start(ap, format);
+		vfprintf(stderr, format, ap);
+		va_end(ap);
+	}
+	m68ki_exception_1111();
 }
 
-#define FPCC_N			0x08000000
-#define FPCC_Z			0x04000000
-#define FPCC_I			0x02000000
-#define FPCC_NAN		0x01000000
+/* ------------------------------ Numbers --------------------------------- */
 
-#define DOUBLE_INFINITY					(unsigned long long)(0x7ff0000000000000)
-#define DOUBLE_EXPONENT					(unsigned long long)(0x7ff0000000000000)
-#define DOUBLE_MANTISSA					(unsigned long long)(0x000fffffffffffff)
-
-extern flag floatx80_is_nan( floatx80 a );
-
-// masks for packed dwords, positive k-factor
-static uint32 pkmask2[18] =
+static inline extFloat80_t fx80(uint sign_exp, uint64 signif)
 {
-	0xffffffff, 0, 0xf0000000, 0xff000000, 0xfff00000, 0xffff0000,
-	0xfffff000, 0xffffff00, 0xfffffff0, 0xffffffff,
-	0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff,
-	0xffffffff, 0xffffffff, 0xffffffff
+	extFloat80_t v;
+
+	v.signExp = sign_exp;
+	v.signif = signif;
+	return v;
+}
+
+#define FX80_NAN   fx80(0x7fff, U64(0xffffffffffffffff))	/* the NaN that the FPU makes */
+
+static inline int fx80_exp(extFloat80_t v)     { return v.signExp & 0x7fff; }
+static inline int fx80_is_nan(extFloat80_t v)  { return fx80_exp(v) == 0x7fff && (v.signif << 1) != 0; }
+static inline int fx80_is_inf(extFloat80_t v)  { return fx80_exp(v) == 0x7fff && (v.signif << 1) == 0; }
+static inline int fx80_is_zero(extFloat80_t v) { return fx80_exp(v) == 0 && v.signif == 0; }
+
+static inline extFloat80_t fx80_quiet(extFloat80_t v)
+{
+	return fx80(v.signExp, v.signif | (U64(1) << 62));
+}
+
+/* "If an external operand is an unnormalized number, the number is normalized
+ * before it is used" (M68000PRM, 3.5): SoftFloat does not know such numbers */
+static extFloat80_t fx80_normalize_slow(extFloat80_t v)
+{
+	int exp = fx80_exp(v);
+	int shift = v.signif ? __builtin_clzll(v.signif) : exp;
+
+	if (exp == 0 || exp == 0x7fff)
+		return v;
+	if (shift >= exp)	/* zero or denormalized */
+		return fx80(v.signExp & 0x8000, v.signif ? v.signif << (exp - 1) : 0);
+	return fx80(v.signExp - shift, v.signif << shift);
+}
+
+static inline extFloat80_t fx80_normalize(extFloat80_t v)
+{
+	return (v.signif >> 63) ? v : fx80_normalize_slow(v);
+}
+
+static uint_fast8_t fpu_rounding_mode(void)
+{
+	/* FPCR bits 5-4: to nearest, to zero, to minus and to plus infinity */
+	static const uint8 mode[4] = { softfloat_round_near_even, softfloat_round_minMag,
+	                               softfloat_round_min, softfloat_round_max };
+
+	return mode[(REG_FPCR >> 4) & 3];
+}
+
+/* The integer bit of an infinity means nothing (M68000PRM, 1.6.4); the ones
+ * that an operation returns have it set */
+static extFloat80_t fx80_result(extFloat80_t v)
+{
+	return fx80_is_inf(v) ? fx80(v.signExp, U64(1) << 63) : v;
+}
+
+/* Round a number whose result is inside the range of the smaller format: 'low'
+ * is the number of bits of the mantissa that it does not have */
+static inline extFloat80_t fpu_round_mantissa(extFloat80_t v, int low)
+{
+	const uint64 mask = (U64(1) << low) - 1;
+	uint64 m;
+
+	switch (fpu_rounding_mode())
+	{
+		case softfloat_round_near_even:
+			m = v.signif + (mask >> 1) + ((v.signif >> low) & 1);
+			break;
+		case softfloat_round_min:
+			m = v.signif + ((v.signExp & 0x8000) ? mask : 0);
+			break;
+		case softfloat_round_max:
+			m = v.signif + ((v.signExp & 0x8000) ? 0 : mask);
+			break;
+		default:
+			m = v.signif;
+	}
+	if (m < v.signif)	/* carry: the next power of two */
+		return fx80(v.signExp + 1, U64(1) << 63);
+	return fx80(v.signExp, m & ~mask);
+}
+
+/* Round to the mantissa and the range of single or double precision; only what
+ * overflows or gets denormalized needs a conversion */
+static inline extFloat80_t fpu_round(extFloat80_t v, int prec)
+{
+	const uint exp = fx80_exp(v);
+
+	if (prec == FPU_PREC_X || exp == 0x7fff)
+		return v;
+	if (prec == FPU_PREC_D)
+	{
+		if (exp - (0x3fff - 1022) <= 2 * 1022)
+			return fpu_round_mantissa(v, 11);
+		return f64_to_extF80(extF80_to_f64(v));
+	}
+	if (exp - (0x3fff - 126) <= 2 * 126)
+		return fpu_round_mantissa(v, 40);
+	return f32_to_extF80(extF80_to_f32(v));
+}
+
+typedef extFloat80_t (*fpu_operation)(extFloat80_t, extFloat80_t);
+
+/* One operation, rounded once: "round to odd" keeps in the last bit of the
+ * extended result whether something was lost, and fpu_round() rounds that. */
+static inline extFloat80_t fpu_arith(fpu_operation op, extFloat80_t a, extFloat80_t b, int prec)
+{
+	extFloat80_t r;
+
+	if (prec == FPU_PREC_X)
+		return fx80_result(op(a, b));
+	softfloat_roundingMode = softfloat_round_odd;
+	r = op(a, b);
+	softfloat_roundingMode = fpu_rounding_mode();
+	if (fx80_is_zero(r))	/* exact; the sign of x - x depends on the mode */
+		return op(a, b);
+	return fx80_result(fpu_round(r, prec));
+}
+
+static extFloat80_t fpu_sqrt(extFloat80_t a, extFloat80_t unused)
+{
+	(void)unused;
+	return extF80_sqrt(a);
+}
+
+/* FSGLMUL and FSGLDIV round the mantissa to 24 bits, but the exponent has the
+ * whole range.  FSGLMUL takes only 24 bits of the operands' mantissas, too.  For
+ * FSGLDIV the manual says both that it does and that their other bits count
+ * (M68000PRM, 5-112); the reference divides the whole numbers. */
+static extFloat80_t fpu_single(fpu_operation op, extFloat80_t a, extFloat80_t b)
+{
+	extFloat80_t r;
+
+	extF80_roundingPrecision = 32;
+	r = op(a, b);
+	extF80_roundingPrecision = 80;
+	return fx80_result(r);
+}
+
+static extFloat80_t fpu_24bits(extFloat80_t v)
+{
+	return fx80_exp(v) == 0x7fff ? v : fx80(v.signExp, v.signif & U64(0xffffff0000000000));
+}
+
+/* FMOVE to a byte, word or longword: a number that is too large becomes the
+ * largest one of its sign, a NaN the upper bits of its mantissa (MC68040UM,
+ * 9.7.3.2) */
+static sint32 fpu_to_int(extFloat80_t v, int bits)
+{
+	sint32 max = 0x7fffffff >> (32 - bits);
+	sint32 r;
+
+	if (fx80_is_nan(v))
+		return (sint32)(fx80_quiet(v).signif >> 32) >> (32 - bits);
+	if (fx80_is_inf(v))
+		return (v.signExp & 0x8000) ? -max - 1 : max;
+	r = extF80_to_i32(fx80_normalize(v), fpu_rounding_mode(), false);
+	return r > max ? max : r < -max - 1 ? -max - 1 : r;
+}
+
+/* ------------------------------- Memory --------------------------------- */
+
+static extFloat80_t load_extended_float80(uint32 ea)
+{
+	uint sign_exp = m68ki_read_16(ea);
+	uint64 hi = m68ki_read_32(ea + 4);
+
+	return fx80(sign_exp, hi << 32 | m68ki_read_32(ea + 8));
+}
+
+static void store_extended_float80(uint32 ea, extFloat80_t v)
+{
+	m68ki_write_16(ea, v.signExp);
+	m68ki_write_16(ea + 2, 0);
+	m68ki_write_32(ea + 4, (uint32)(v.signif >> 32));
+	m68ki_write_32(ea + 8, (uint32)v.signif);
+}
+
+/* The address of an operand of 'size' bytes in every memory mode of the
+ * 68881/68882; an immediate operand is read where it is in the program, a byte
+ * from the lower half of its word.  Returns 0 after an F-line exception for
+ * anything else. */
+static int fpu_ea(int ea, int size, uint32 *addr)
+{
+	uint *an = &REG_A[ea & 7];
+
+	switch (ea >> 3)
+	{
+		case 2:
+			*addr = *an;
+			return 1;
+		case 3:
+			*addr = *an;
+			*an += (size == 1 && ea == 0x1f) ? 2 : size;	/* A7 stays even */
+			return 1;
+		case 4:
+			*an -= (size == 1 && ea == 0x27) ? 2 : size;
+			*addr = *an;
+			return 1;
+		case 5:
+			*addr = *an + MAKE_INT_16(m68ki_read_imm_16());
+			return 1;
+		case 6:
+			*addr = m68ki_get_ea_ix(*an);
+			return 1;
+	}
+	switch (ea)
+	{
+		case 0x38:
+			*addr = MAKE_INT_16(m68ki_read_imm_16());
+			return 1;
+		case 0x39:
+			*addr = m68ki_read_imm_32();
+			return 1;
+		case 0x3a:
+			*addr = m68ki_get_ea_pcdi();
+			return 1;
+		case 0x3b:
+			*addr = m68ki_get_ea_pcix();
+			return 1;
+		case 0x3c:
+			*addr = size == 1 ? REG_PC + 1 : REG_PC;
+			REG_PC += size == 1 ? 2 : size;
+			return 1;
+	}
+	fpu_unimplemented("M68kFPU: unhandled addressing mode %02x at %08X\n", ea, REG_PPC);
+	return 0;
+}
+
+/* Integers and bit patterns of 1, 2 and 4 bytes; also of Dn, and 4 of An */
+static int fpu_read(int ea, int size, uint32 *data)
+{
+	uint32 addr;
+
+	if (ea < 8 || (ea < 16 && size == 4))
+	{
+		*data = REG_DA[ea];
+		return 1;
+	}
+	if (!fpu_ea(ea, size, &addr))
+		return 0;
+	*data = size == 1 ? m68ki_read_8(addr) : size == 2 ? m68ki_read_16(addr) : m68ki_read_32(addr);
+	return 1;
+}
+
+static void fpu_write(int ea, int size, uint32 data)
+{
+	uint32 addr;
+
+	if (ea < 8 || (ea < 16 && size == 4))
+	{
+		uint32 mask = 0xffffffffu >> (32 - 8 * size);
+		REG_DA[ea] = (REG_DA[ea] & ~mask) | (data & mask);
+		return;
+	}
+	if (!fpu_ea(ea, size, &addr))
+		return;
+	if (size == 1)
+		m68ki_write_8(addr, data & 0xff);
+	else if (size == 2)
+		m68ki_write_16(addr, data & 0xffff);
+	else
+		m68ki_write_32(addr, data);
+}
+
+static int fpu_read_64(int ea, uint64 *data)
+{
+	uint32 addr;
+
+	if (!fpu_ea(ea, 8, &addr))
+		return 0;
+	*data = (uint64)m68ki_read_32(addr) << 32;
+	*data |= m68ki_read_32(addr + 4);
+	return 1;
+}
+
+static void fpu_write_64(int ea, uint64 data)
+{
+	uint32 addr;
+
+	if (!fpu_ea(ea, 8, &addr))
+		return;
+	m68ki_write_32(addr, (uint32)(data >> 32));
+	m68ki_write_32(addr + 4, (uint32)data);
+}
+
+/* --------------------------- Packed decimal ----------------------------- */
+
+static const uint64 pow10_u64[19] =
+{
+	1U, 10U, 100U, 1000U, 10000U, 100000U, 1000000U, 10000000U,
+	100000000U, 1000000000U, U64(10000000000), U64(100000000000), U64(1000000000000),
+	U64(10000000000000), U64(100000000000000), U64(1000000000000000), U64(10000000000000000),
+	U64(100000000000000000), U64(1000000000000000000)
 };
 
-static uint32 pkmask3[18] =
+/* 10^n in 128 bits by squaring; the error is a few units of the last of 113
+ * bits, far below what is left after rounding to extended precision */
+static float128_t f128_pow10(int n)
 {
-	0xffffffff, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-	0xf0000000, 0xff000000, 0xfff00000, 0xffff0000,
-	0xfffff000, 0xffffff00, 0xfffffff0, 0xffffffff,
-};
+	float128_t r = i32_to_f128(1);
+	float128_t p = i32_to_f128(10);
 
-static inline double fx80_to_double(floatx80 fx)
-{
-	uint64 d;
-	double *foo;
-
-	foo = (double *)&d;
-
-	d = floatx80_to_float64(fx);
-
-	return *foo;
-}
-
-static inline floatx80 double_to_fx80(double in)
-{
-	uint64 *d;
-
-	d = (uint64 *)&in;
-
-	return float64_to_floatx80(*d);
-}
-
-static inline floatx80 load_extended_float80(uint32 ea)
-{
-	uint32 d1,d2;
-	uint16 d3;
-	floatx80 fp;
-
-	d3 = m68ki_read_16(ea);
-	d1 = m68ki_read_32(ea+4);
-	d2 = m68ki_read_32(ea+8);
-
-	fp.high = d3;
-	fp.low = ((uint64)d1<<32) | (d2 & 0xffffffff);
-
-	return fp;
-}
-
-static inline void store_extended_float80(uint32 ea, floatx80 fpr)
-{
-	m68ki_write_16(ea+0, fpr.high);
-	m68ki_write_16(ea+2, 0);
-	m68ki_write_32(ea+4, (fpr.low>>32)&0xffffffff);
-	m68ki_write_32(ea+8, fpr.low&0xffffffff);
-}
-
-static inline floatx80 load_pack_float80(uint32 ea)
-{
-	uint32 dw1, dw2, dw3;
-	floatx80 result;
-	double tmp;
-	char str[128], *ch;
-
-	dw1 = m68ki_read_32(ea);
-	dw2 = m68ki_read_32(ea+4);
-	dw3 = m68ki_read_32(ea+8);
-
-	ch = &str[0];
-	if (dw1 & 0x80000000)	// mantissa sign
+	while (n != 0)
 	{
-		*ch++ = '-';
+		if (n & 1)
+			r = f128_mul(r, p);
+		n >>= 1;
+		if (n != 0)
+			p = f128_mul(p, p);
 	}
-	*ch++ = (char)((dw1 & 0xf) + '0');
-	*ch++ = '.';
-	*ch++ = (char)(((dw2 >> 28) & 0xf) + '0');
-	*ch++ = (char)(((dw2 >> 24) & 0xf) + '0');
-	*ch++ = (char)(((dw2 >> 20) & 0xf) + '0');
-	*ch++ = (char)(((dw2 >> 16) & 0xf) + '0');
-	*ch++ = (char)(((dw2 >> 12) & 0xf) + '0');
-	*ch++ = (char)(((dw2 >> 8)  & 0xf) + '0');
-	*ch++ = (char)(((dw2 >> 4)  & 0xf) + '0');
-	*ch++ = (char)(((dw2 >> 0)  & 0xf) + '0');
-	*ch++ = (char)(((dw3 >> 28) & 0xf) + '0');
-	*ch++ = (char)(((dw3 >> 24) & 0xf) + '0');
-	*ch++ = (char)(((dw3 >> 20) & 0xf) + '0');
-	*ch++ = (char)(((dw3 >> 16) & 0xf) + '0');
-	*ch++ = (char)(((dw3 >> 12) & 0xf) + '0');
-	*ch++ = (char)(((dw3 >> 8)  & 0xf) + '0');
-	*ch++ = (char)(((dw3 >> 4)  & 0xf) + '0');
-	*ch++ = (char)(((dw3 >> 0)  & 0xf) + '0');
-	*ch++ = 'E';
-	if (dw1 & 0x40000000)	// exponent sign
+	return r;
+}
+
+/* x * 10^n in 128 bits, in pieces when the power alone would overflow */
+static float128_t f128_scale_pow10(float128_t x, int n)
+{
+	while (n > 4900)
 	{
-		*ch++ = '-';
+		x = f128_mul(x, f128_pow10(4900));
+		n -= 4900;
 	}
-	*ch++ = (char)(((dw1 >> 24) & 0xf) + '0');
-	*ch++ = (char)(((dw1 >> 20) & 0xf) + '0');
-	*ch++ = (char)(((dw1 >> 16) & 0xf) + '0');
-	*ch = '\0';
+	while (n < -4900)
+	{
+		x = f128_div(x, f128_pow10(4900));
+		n += 4900;
+	}
+	return n >= 0 ? f128_mul(x, f128_pow10(n)) : f128_div(x, f128_pow10(-n));
+}
 
-	sscanf(str, "%le", &tmp);
+/* The conversions work on the magnitude, so the directed rounding modes change
+ * places for a negative number */
+static uint_fast8_t rounding_mode_for_sign(int sign)
+{
+	uint_fast8_t mode = fpu_rounding_mode();
 
-	result = double_to_fx80(tmp);
+	if (sign && mode == softfloat_round_min)
+		return softfloat_round_max;
+	if (sign && mode == softfloat_round_max)
+		return softfloat_round_min;
+	return mode;
+}
 
+static extFloat80_t load_pack_float80(uint32 ea)
+{
+	const uint32 dw1 = m68ki_read_32(ea);
+	const uint64 digits = (uint64)m68ki_read_32(ea + 4) << 32 | m68ki_read_32(ea + 8);
+	const int sign = (dw1 & 0x80000000) ? 0x8000 : 0;
+	uint64 mantissa = dw1 & 0xf;
+	int exponent, i;
+	float128_t x;
+	extFloat80_t result;
+
+	/* infinities and NaNs have all ones in the exponent digits */
+	if ((dw1 & 0x7fff0000) == 0x7fff0000)
+		return fx80(sign | 0x7fff, digits);
+
+	for (i = 60; i >= 0; i -= 4)
+		mantissa = mantissa * 10 + ((digits >> i) & 0xf);
+	if (mantissa == 0)
+		return fx80(sign, 0);
+
+	exponent = ((dw1 >> 24) & 0xf) * 100 + ((dw1 >> 20) & 0xf) * 10 + ((dw1 >> 16) & 0xf);
+	if (dw1 & 0x40000000)
+		exponent = -exponent;
+
+	/* only the last conversion rounds as the FPCR says */
+	softfloat_roundingMode = softfloat_round_near_even;
+	x = f128_scale_pow10(ui64_to_f128(mantissa), exponent - 16);
+	softfloat_roundingMode = rounding_mode_for_sign(sign);
+	result = f128_to_extF80(x);
+	softfloat_roundingMode = fpu_rounding_mode();
+	result.signExp |= sign;
 	return result;
 }
 
-static inline void store_pack_float80(uint32 ea, int k, floatx80 fpr)
+/* k > 0 is the number of digits, k <= 0 rounds at 10^k */
+static void store_pack_float80(uint32 ea, int k, extFloat80_t v)
 {
-	uint32 dw1, dw2, dw3;
-	char str[128], *ch;
-	int i, j, exp;
+	uint32 dw1 = (v.signExp & 0x8000) ? 0x80000000 : 0;
+	uint64 digits = 0;
 
-	dw1 = dw2 = dw3 = 0;
-	ch = &str[0];
-
-	sprintf(str, "%.16e", fx80_to_double(fpr));
-
-	if (*ch == '-')
+	v = fx80_normalize(v);
+	if (fx80_exp(v) == 0x7fff)
 	{
-		ch++;
-		dw1 = 0x80000000;
+		dw1 |= 0x7fff0000;
+		if (fx80_is_nan(v))
+			digits = v.signif;
 	}
-
-	if (*ch == '+')
+	else if (v.signif != 0)
 	{
-		ch++;
-	}
+		const int exp = fx80_exp(v);
+		const int e2 = (exp != 0 ? exp : 1) - 16383 - __builtin_clzll(v.signif);
+		const uint_fast8_t mode = rounding_mode_for_sign(v.signExp & 0x8000);
+		int decexp = (int)(((sint64)e2 * 30103) / 100000);	/* about log10(v) */
+		int sticky = 0, tries, lsd, ndigits;
+		uint64 t = 0, quot = 0;
+		float128_t x;
 
-	dw1 |= (*ch++ - '0');
-
-	if (*ch == '.')
-	{
-		ch++;
-	}
-
-	// handle negative k-factor here
-	if ((k <= 0) && (k >= -13))
-	{
-		exp = 0;
-		for (i = 0; i < 3; i++)
+		/* scale the magnitude to an integer of 18 digits and note whether
+		   something is left behind them; the estimate may be off by one */
+		softfloat_roundingMode = softfloat_round_near_even;
+		x = extF80_to_f128(fx80(exp, v.signif));
+		for (tries = 0; tries < 8; tries++)
 		{
-			if (ch[18+i] >= '0' && ch[18+i] <= '9')
+			const float128_t q = f128_scale_pow10(x, 17 - decexp);
+			t = f128_to_ui64(q, softfloat_round_minMag, false);
+			if (t >= pow10_u64[18])
+				decexp++;
+			else if (t < pow10_u64[17])
+				decexp--;
+			else
 			{
-				exp = (exp << 4) | (ch[18+i] - '0');
+				const float128_t back = ui64_to_f128(t);
+				sticky = back.v[0] != q.v[0] || back.v[1] != q.v[1];
+				break;
 			}
 		}
+		softfloat_roundingMode = fpu_rounding_mode();
 
-		if (ch[17] == '-')
+		/* the last digit to keep; there is room for 17 */
+		if (k > 17)
+			k = 17;
+		lsd = k > 0 ? decexp - k + 1 : k;
+		ndigits = decexp - lsd + 1;
+		if (ndigits > 17)
 		{
-			exp = -exp;
+			ndigits = 17;
+			lsd = decexp - 16;
 		}
 
-		k = -k;
-		// last digit is (k + exponent - 1)
-		k += (exp - 1);
-
-		// round up the last significant mantissa digit
-		if (ch[k+1] >= '5')
-		{
-			ch[k]++;
-		}
-
-		// zero out the rest of the mantissa digits
-		for (j = (k+1); j < 16; j++)
-		{
-			ch[j] = '0';
-		}
-
-		// now zero out K to avoid tripping the positive K detection below
-		k = 0;
-	}
-
-	// crack 8 digits of the mantissa
-	for (i = 0; i < 8; i++)
-	{
-		dw2 <<= 4;
-		if (*ch >= '0' && *ch <= '9')
-		{
-			dw2 |= *ch++ - '0';
-		}
-	}
-
-	// next 8 digits of the mantissa
-	for (i = 0; i < 8; i++)
-	{
-		dw3 <<= 4;
-		if (*ch >= '0' && *ch <= '9')
-		dw3 |= *ch++ - '0';
-	}
-
-	// handle masking if k is positive
-	if (k >= 1)
-	{
-		if (k <= 17)
-		{
-			dw2 &= pkmask2[k];
-			dw3 &= pkmask3[k];
-		}
+		if (ndigits < 0)	/* all of it is below the last digit */
+			quot = mode == softfloat_round_max;
 		else
 		{
-			dw2 &= pkmask2[17];
-			dw3 &= pkmask3[17];
-//			m68ki_cpu.fpcr |=  (need to set OPERR bit)
-		}
-	}
+			const uint64 div = pow10_u64[18 - ndigits];
+			const uint64 rem = t % div;
 
-	// finally, crack the exponent
-	if (*ch == 'e' || *ch == 'E')
-	{
-		ch++;
-		if (*ch == '-')
-		{
-			ch++;
-			dw1 |= 0x40000000;
+			quot = t / div;
+			if (mode == softfloat_round_near_even)
+				quot += rem > div / 2 || (rem == div / 2 && (sticky || (quot & 1)));
+			else if (mode == softfloat_round_max)
+				quot += rem != 0 || sticky;
 		}
 
-		if (*ch == '+')
+		if (quot != 0)
 		{
-			ch++;
-		}
+			int n = 1, aexp, i;
 
-		j = 0;
-		for (i = 0; i < 3; i++)
-		{
-			if (*ch >= '0' && *ch <= '9')
+			if (quot == pow10_u64[17])	/* carry out of the first digit */
 			{
-				j = (j << 4) | (*ch++ - '0');
+				quot = pow10_u64[16];
+				lsd++;
 			}
+			while (quot >= pow10_u64[n])
+				n++;
+			decexp = lsd + n - 1;
+			aexp = decexp < 0 ? -decexp : decexp;
+			if (decexp < 0)
+				dw1 |= 0x40000000;
+			/* a fourth digit of the exponent goes into bits 15-12 */
+			dw1 |= ((aexp / 1000) % 10) << 12;
+			dw1 |= ((aexp / 100) % 10) << 24;
+			dw1 |= ((aexp / 10) % 10) << 20;
+			dw1 |= (aexp % 10) << 16;
+			dw1 |= (uint32)(quot / pow10_u64[n - 1]);
+			for (i = 1; i < n; i++)
+				digits |= (quot / pow10_u64[n - 1 - i]) % 10 << (64 - 4 * i);
 		}
-
-		dw1 |= (j << 16);
 	}
 
 	m68ki_write_32(ea, dw1);
-	m68ki_write_32(ea+4, dw2);
-	m68ki_write_32(ea+8, dw3);
+	m68ki_write_32(ea + 4, (uint32)(digits >> 32));
+	m68ki_write_32(ea + 8, (uint32)digits);
 }
 
-static inline void SET_CONDITION_CODES(floatx80 reg)
+/* --------------------------- Condition codes ---------------------------- */
+
+static inline void set_condition_codes(extFloat80_t v)
 {
-	REG_FPSR &= ~(FPCC_N|FPCC_Z|FPCC_I|FPCC_NAN);
+	uint cc = (v.signExp & 0x8000) ? FPCC_N : 0;
 
-	// sign flag
-	if (reg.high & 0x8000)
-	{
-		REG_FPSR |= FPCC_N;
-	}
-
-	// zero flag
-	if (((reg.high & 0x7fff) == 0) && ((reg.low<<1) == 0))
-	{
-		REG_FPSR |= FPCC_Z;
-	}
-
-	// infinity flag
-	if (((reg.high & 0x7fff) == 0x7fff) && ((reg.low<<1) == 0))
-	{
-		REG_FPSR |= FPCC_I;
-	}
-
-	// NaN flag
-	if (floatx80_is_nan(reg))
-	{
-		REG_FPSR |= FPCC_NAN;
-	}
+	if (fx80_exp(v) == 0x7fff)
+		cc |= (v.signif << 1) ? FPCC_NAN : FPCC_I;
+	else if (v.signif == 0)		/* a number is normalized or has the exponent 0 */
+		cc |= FPCC_Z;
+	REG_FPSR = (REG_FPSR & ~FPCC_ALL) | cc;
 }
 
-static inline int TEST_CONDITION(int condition)
+/* A register is read and written field by field: a copy of the whole struct has
+ * to wait until the parts that were just written are in the cache */
+static inline extFloat80_t fpu_get(int n)
+{
+	return fx80(REG_FP[n].signExp, REG_FP[n].signif);
+}
+
+static inline void fpu_set(int n, extFloat80_t v)
+{
+	REG_FP[n].signExp = v.signExp;
+	REG_FP[n].signif = v.signif;
+}
+
+/* -1 after an F-line exception: there are 32 predicates in a field of 6 bits */
+static int test_condition(int condition)
 {
 	int n = (REG_FPSR & FPCC_N) != 0;
 	int z = (REG_FPSR & FPCC_Z) != 0;
 	int nan = (REG_FPSR & FPCC_NAN) != 0;
-	int r = 0;
-	switch (condition)
+
+	if (condition > 0x1f)
 	{
-		case 0x10:
-		case 0x00:		return 0;					// False
-
-		case 0x11:
-		case 0x01:		return (z);					// Equal
-
-		case 0x12:
-		case 0x02:		return (!(nan || z || n));			// Greater Than
-
-		case 0x13:
-		case 0x03:		return (z || !(nan || n));			// Greater or Equal
-
-		case 0x14:
-		case 0x04:		return (n && !(nan || z));			// Less Than
-
-		case 0x15:
-		case 0x05:		return (z || (n && !nan));			// Less Than or Equal
-
-		case 0x16:
-		case 0x06:		return !nan && !z;
-
-		case 0x17:
-		case 0x07:		return !nan;
-
-		case 0x18:
-		case 0x08:		return nan;
-
-		case 0x19:
-		case 0x09:		return nan || z;
-
-		case 0x1a:
-		case 0x0a:		return (nan || !(n || z));			// Not Less Than or Equal
-
-		case 0x1b:
-		case 0x0b:		return (nan || z || !n);			// Not Less Than
-
-		case 0x1c:
-		case 0x0c:		return (nan || (n && !z));			// Not Greater or Equal Than
-
-		case 0x1d:
-		case 0x0d:		return (nan || z || n);				// Not Greater Than
-
-		case 0x1e:
-		case 0x0e:		return (!z);					// Not Equal
-
-		case 0x1f:
-		case 0x0f:		return 1;					// True
-
-		default:		fatalerror("M68kFPU: test_condition: unhandled condition %02X\n", condition);
+		fpu_unimplemented("M68kFPU: unknown predicate %02X at %08X\n", condition, REG_PPC);
+		return -1;
 	}
 
-	return r;
-}
-
-/* lxa: one effective-address calculation for every FPU operand (Phase 237).
- * The original core handled a few addressing modes per operand size, so
- * common compiler output such as fmove.d (xxx).L,fp0 (MoonTool, SManCP)
- * took an F-line exception.  All memory modes of the 68881/68882 are
- * accepted: (An), (An)+, -(An), (d16,An), (d8,An,Xn) and the full extension
- * forms, (xxx).W, (xxx).L, (d16,PC), (d8,PC,Xn) and #<data> (read where it
- * sits in the instruction stream; a byte immediate is the low byte of a
- * word). */
-static int fpu_ea_ok;
-
-static uint32 fpu_ea_addr(int mode, int reg, int size)
-{
-	uint32 ea;
-
-	fpu_ea_ok = 1;
-	switch (mode)
+	/* the upper 16 predicates differ only in the BSUN exception */
+	switch (condition & 0x0f)
 	{
-		case 2:		// (An)
-			return REG_A[reg];
-		case 3:		// (An)+
-			ea = REG_A[reg];
-			REG_A[reg] += (size == 1 && reg == 7) ? 2 : size;
-			return ea;
-		case 4:		// -(An)
-			REG_A[reg] -= (size == 1 && reg == 7) ? 2 : size;
-			return REG_A[reg];
-		case 5:		// (d16,An)
-			return REG_A[reg] + MAKE_INT_16(m68ki_read_imm_16());
-		case 6:		// (d8,An,Xn), full extension word forms
-			return m68ki_get_ea_ix(REG_A[reg]);
-		case 7:
-			switch (reg)
-			{
-				case 0:		// (xxx).W
-					return MAKE_INT_16(m68ki_read_imm_16());
-				case 1:		// (xxx).L
-					return m68ki_read_imm_32();
-				case 2:		// (d16,PC)
-					return m68ki_get_ea_pcdi();
-				case 3:		// (d8,PC,Xn)
-					return m68ki_get_ea_pcix();
-				case 4:		// #<data>
-					ea = REG_PC;
-					if (size == 1)
-					{
-						ea++;
-						size = 2;
-					}
-					REG_PC += size;
-					return ea;
-			}
-			break;
+		case 0x00: return 0;			// F
+		case 0x01: return z;			// EQ
+		case 0x02: return !(nan || z || n);	// GT
+		case 0x03: return z || !(nan || n);	// GE
+		case 0x04: return n && !(nan || z);	// LT
+		case 0x05: return z || (n && !nan);	// LE
+		case 0x06: return !nan && !z;		// GL
+		case 0x07: return !nan;			// GLE
+		case 0x08: return nan;			// NGLE
+		case 0x09: return nan || z;		// NGL
+		case 0x0a: return nan || !(n || z);	// NLE
+		case 0x0b: return nan || z || !n;	// NLT
+		case 0x0c: return nan || (n && !z);	// NGE
+		case 0x0d: return nan || z || n;	// NGT
+		case 0x0e: return !z;			// NE
+		default:   return 1;			// T
 	}
-	fpu_ea_ok = 0;
-	fatalerror("M68kFPU: unhandled addressing mode %d, reg %d at %08X\n", mode, reg, REG_PC);
-	return 0;
 }
 
-static uint8 READ_EA_8(int ea)
+/* A comparison, not a subtraction: two infinities of one sign are equal, and
+ * the infinity bit is never set.  When both are equal, N is the sign. */
+static void fpu_compare(extFloat80_t dst, extFloat80_t src)
 {
-	int mode = (ea >> 3) & 0x7;
-	int reg = (ea & 0x7);
-	uint32 addr;
-
-	if (mode == 0)
-		return REG_D[reg];
-	addr = fpu_ea_addr(mode, reg, 1);
-	return fpu_ea_ok ? m68ki_read_8(addr) : 0;
+	REG_FPSR &= ~FPCC_ALL;
+	if (fx80_is_nan(dst) || fx80_is_nan(src))
+		REG_FPSR |= FPCC_NAN;
+	else if (extF80_eq(dst, src))
+		REG_FPSR |= (dst.signExp & 0x8000) ? FPCC_Z | FPCC_N : FPCC_Z;
+	else if (extF80_lt(dst, src))
+		REG_FPSR |= FPCC_N;
 }
 
-static uint16 READ_EA_16(int ea)
+/* ------------------------------ Functions ------------------------------- */
+
+/* Transcendental functions use the host's long double, which is the extended
+ * format on x86, so that nothing is lost there. */
+static long double fx80_to_ld(extFloat80_t v)
 {
-	int mode = (ea >> 3) & 0x7;
-	int reg = (ea & 0x7);
-	uint32 addr;
+	int exp = fx80_exp(v);
+	long double r;
 
-	if (mode == 0)
-		return (uint16)(REG_D[reg]);
-	addr = fpu_ea_addr(mode, reg, 2);
-	return fpu_ea_ok ? m68ki_read_16(addr) : 0;
-}
-
-static uint32 READ_EA_32(int ea)
-{
-	int mode = (ea >> 3) & 0x7;
-	int reg = (ea & 0x7);
-	uint32 addr;
-
-	if (mode == 0)
-		return REG_D[reg];
-	if (mode == 1)
-		return REG_A[reg];
-	addr = fpu_ea_addr(mode, reg, 4);
-	return fpu_ea_ok ? m68ki_read_32(addr) : 0;
-}
-
-static uint64 READ_EA_64(int ea)
-{
-	uint32 addr = fpu_ea_addr((ea >> 3) & 7, ea & 7, 8);
-
-	if (!fpu_ea_ok)
-		return 0;
-	return (uint64)m68ki_read_32(addr) << 32 | (uint64)m68ki_read_32(addr + 4);
-}
-
-static floatx80 READ_EA_FPE(int ea)
-{
-	floatx80 fpr = { 0, 0 };
-	uint32 addr = fpu_ea_addr((ea >> 3) & 7, ea & 7, 12);
-
-	if (fpu_ea_ok)
-		fpr = load_extended_float80(addr);
-	return fpr;
-}
-
-static floatx80 READ_EA_PACK(int ea)
-{
-	floatx80 fpr = { 0, 0 };
-	uint32 addr = fpu_ea_addr((ea >> 3) & 7, ea & 7, 12);
-
-	if (fpu_ea_ok)
-		fpr = load_pack_float80(addr);
-	return fpr;
-}
-
-static void WRITE_EA_8(int ea, uint8 data)
-{
-	int mode = (ea >> 3) & 0x7;
-	int reg = (ea & 0x7);
-	uint32 addr;
-
-	if (mode == 0)
-	{
-		REG_D[reg] = (REG_D[reg] & 0xffffff00) | data;
-		return;
-	}
-	addr = fpu_ea_addr(mode, reg, 1);
-	if (fpu_ea_ok)
-		m68ki_write_8(addr, data);
-}
-
-static void WRITE_EA_16(int ea, uint16 data)
-{
-	int mode = (ea >> 3) & 0x7;
-	int reg = (ea & 0x7);
-	uint32 addr;
-
-	if (mode == 0)
-	{
-		REG_D[reg] = (REG_D[reg] & 0xffff0000) | data;
-		return;
-	}
-	addr = fpu_ea_addr(mode, reg, 2);
-	if (fpu_ea_ok)
-		m68ki_write_16(addr, data);
-}
-
-static void WRITE_EA_32(int ea, uint32 data)
-{
-	int mode = (ea >> 3) & 0x7;
-	int reg = (ea & 0x7);
-	uint32 addr;
-
-	if (mode == 0)
-	{
-		REG_D[reg] = data;
-		return;
-	}
-	if (mode == 1)
-	{
-		REG_A[reg] = data;
-		return;
-	}
-	addr = fpu_ea_addr(mode, reg, 4);
-	if (fpu_ea_ok)
-		m68ki_write_32(addr, data);
-}
-
-static void WRITE_EA_64(int ea, uint64 data)
-{
-	uint32 addr = fpu_ea_addr((ea >> 3) & 7, ea & 7, 8);
-
-	if (!fpu_ea_ok)
-		return;
-	m68ki_write_32(addr, (uint32)(data >> 32));
-	m68ki_write_32(addr + 4, (uint32)(data));
-}
-
-static void WRITE_EA_FPE(int ea, floatx80 fpr)
-{
-	uint32 addr = fpu_ea_addr((ea >> 3) & 7, ea & 7, 12);
-
-	if (fpu_ea_ok)
-		store_extended_float80(addr, fpr);
-}
-
-static void WRITE_EA_PACK(int ea, int k, floatx80 fpr)
-{
-	uint32 addr = fpu_ea_addr((ea >> 3) & 7, ea & 7, 12);
-
-	if (fpu_ea_ok)
-		store_pack_float80(addr, k, fpr);
-}
-
-/* lxa (Phase 237): the 68881/68882 operations the original core lacked -
- * transcendental functions, FINT/FINTRZ beyond 32 bits, FGETEXP/FGETMAN,
- * FMOD, FSCALE, FSGLMUL/FSGLDIV and the 68040 single/double-rounded
- * arithmetic forms.  Transcendentals go through the host's long double
- * (the 80-bit extended format on x86 hosts, so no precision is lost
- * there). */
-static long double fx80_to_ld(floatx80 a)
-{
-	int exp = a.high & 0x7fff;
-	long double v;
-
-	if (exp == 0x7fff)
-	{
-		if ((a.low << 1) == 0)
-			return (a.high & 0x8000) ? -HUGE_VALL : HUGE_VALL;
+	if (fx80_is_nan(v))
 		return NAN;
-	}
-	v = ldexpl((long double)a.low, (exp ? exp : 1) - 0x3fff - 63);
-	return (a.high & 0x8000) ? -v : v;
+	r = exp == 0x7fff ? HUGE_VALL : ldexpl((long double)v.signif, (exp ? exp : 1) - 0x3fff - 63);
+	return (v.signExp & 0x8000) ? -r : r;
 }
 
-static floatx80 ld_to_fx80(long double v)
+static extFloat80_t ld_to_fx80(long double v)
 {
-	floatx80 r;
-	int e, sign = signbit(v) ? 0x8000 : 0;
+	int sign = signbit(v) ? 0x8000 : 0;
+	int exp;
 	long double m;
 
 	if (isnan(v))
-	{
-		r.high = 0x7fff;
-		r.low = U64(0xffffffffffffffff);
-		return r;
-	}
-	if (v < 0)
-		v = -v;
+		return FX80_NAN;
 	if (isinf(v))
-	{
-		r.high = 0x7fff | sign;
-		r.low = 0;
-		return r;
-	}
+		return fx80(sign | 0x7fff, 0);
 	if (v == 0)
-	{
-		r.high = sign;
-		r.low = 0;
-		return r;
-	}
-	m = frexpl(v, &e);		/* v = m * 2^e, 0.5 <= m < 1 */
-	e = e - 1 + 0x3fff;
-	if (e <= 0)			/* denormal */
-	{
-		r.low = (uint64)ldexpl(m, 64 + e - 1);
-		r.high = sign;
-		return r;
-	}
-	r.low = (uint64)ldexpl(m, 64);
-	r.high = sign | e;
-	return r;
+		return fx80(sign, 0);
+	m = frexpl(fabsl(v), &exp);	/* 0.5 <= m < 1 */
+	exp += 0x3fff - 1;
+	if (exp <= 0)			/* denormalized */
+		return fx80(sign, (uint64)ldexpl(m, 63 + exp));
+	return fx80(sign | exp, (uint64)ldexpl(m, 64));
 }
 
-/* round to an integer in the given softfloat rounding mode */
-static floatx80 fx80_round(floatx80 a, int mode)
+static extFloat80_t fpu_transcendental(int opmode, extFloat80_t source)
 {
-	int8 saved = float_rounding_mode;
-	floatx80 r;
+	long double s = fx80_to_ld(source);
 
-	float_rounding_mode = mode;
-	r = floatx80_round_to_int(a);
-	float_rounding_mode = saved;
-	return r;
-}
-
-static int fpgen_extra(int opmode, int dst, floatx80 source)
-{
-	long double s, d, r;
-	floatx80 res;
-
+	if (fx80_is_nan(source))
+		return fx80_quiet(source);
 	switch (opmode)
 	{
-		case 0x01:	/* FINT */
-			res = fx80_round(source, float_rounding_mode);
-			break;
-		case 0x03:	/* FINTRZ */
-			res = fx80_round(source, float_round_to_zero);
-			break;
-		case 0x1e:	/* FGETEXP */
-			if (((source.high & 0x7fff) == 0 && source.low == 0) || (source.high & 0x7fff) == 0x7fff)
-				res = (source.high & 0x7fff) == 0x7fff ? ld_to_fx80(NAN) : source;
-			else
-			{
-				int e;
-				frexpl(fx80_to_ld(source), &e);
-				res = int32_to_floatx80(e - 1);
-			}
-			break;
-		case 0x1f:	/* FGETMAN */
-			if (((source.high & 0x7fff) == 0 && source.low == 0) || (source.high & 0x7fff) == 0x7fff)
-				res = (source.high & 0x7fff) == 0x7fff ? ld_to_fx80(NAN) : source;
-			else
-			{
-				int e;
-				r = frexpl(fx80_to_ld(source), &e) * 2;
-				res = ld_to_fx80(r);
-			}
-			break;
-		case 0x02: case 0x06: case 0x08: case 0x09: case 0x0a: case 0x0c: case 0x0d:
-		case 0x0e: case 0x0f: case 0x10: case 0x11: case 0x12: case 0x14: case 0x15:
-		case 0x16: case 0x19: case 0x1c: case 0x1d:
-			s = fx80_to_ld(source);
-			switch (opmode)
-			{
-				case 0x02: r = sinhl(s); break;
-				case 0x06: r = log1pl(s); break;
-				case 0x08: r = expm1l(s); break;
-				case 0x09: r = tanhl(s); break;
-				case 0x0a: r = atanl(s); break;
-				case 0x0c: r = asinl(s); break;
-				case 0x0d: r = atanhl(s); break;
-				case 0x0e: r = sinl(s); break;
-				case 0x0f: r = tanl(s); break;
-				case 0x10: r = expl(s); break;
-				case 0x11: r = exp2l(s); break;
-				case 0x12: r = powl(10.0L, s); break;
-				case 0x14: r = logl(s); break;
-				case 0x15: r = log10l(s); break;
-				case 0x16: r = log2l(s); break;
-				case 0x19: r = coshl(s); break;
-				case 0x1c: r = acosl(s); break;
-				default:   r = cosl(s); break;	/* 0x1d */
-			}
-			res = ld_to_fx80(r);
-			USE_CYCLES(100);
-			break;
-		case 0x30: case 0x31: case 0x32: case 0x33:
-		case 0x34: case 0x35: case 0x36: case 0x37:	/* FSINCOS: FPc = cos, FPs = sin */
-			s = fx80_to_ld(source);
-			REG_FP[opmode & 7] = ld_to_fx80(cosl(s));
-			res = ld_to_fx80(sinl(s));
-			USE_CYCLES(100);
-			break;
-		case 0x21:	/* FMOD: remainder of the truncated quotient */
-			d = fx80_to_ld(REG_FP[dst]);
-			s = fx80_to_ld(source);
-			res = ld_to_fx80(fmodl(d, s));
-			break;
-		case 0x26:	/* FSCALE */
-			d = fx80_to_ld(REG_FP[dst]);
-			res = ld_to_fx80(ldexpl(d, (int)fx80_to_ld(fx80_round(source, float_round_to_zero))));
-			break;
-		case 0x24:	/* FSGLDIV */
-		case 0x64:	/* FDDIV */
-			res = floatx80_div(REG_FP[dst], source);
-			break;
-		case 0x27:	/* FSGLMUL */
-		case 0x67:	/* FDMUL */
-			res = floatx80_mul(REG_FP[dst], source);
-			break;
-		case 0x40: case 0x44:	/* FSMOVE, FDMOVE */
-			res = source;
-			break;
-		case 0x41: case 0x45:	/* FSSQRT, FDSQRT */
-			res = floatx80_sqrt(source);
-			break;
-		case 0x58: case 0x5c:	/* FSABS, FDABS */
-			res = source;
-			res.high &= 0x7fff;
-			break;
-		case 0x5a: case 0x5e:	/* FSNEG, FDNEG */
-			res = source;
-			res.high ^= 0x8000;
-			break;
-		case 0x62: case 0x66:	/* FSADD, FDADD */
-			res = floatx80_add(REG_FP[dst], source);
-			break;
-		case 0x68: case 0x6c:	/* FSSUB, FDSUB */
-			res = floatx80_sub(REG_FP[dst], source);
-			break;
-		default:
-			return 0;
+		case 0x02: s = sinhl(s); break;
+		case 0x06: s = log1pl(s); break;
+		case 0x08: s = expm1l(s); break;
+		case 0x09: s = tanhl(s); break;
+		case 0x0a: s = atanl(s); break;
+		case 0x0c: s = asinl(s); break;
+		case 0x0d: s = atanhl(s); break;
+		case 0x0e: s = sinl(s); break;
+		case 0x0f: s = tanl(s); break;
+		case 0x10: s = expl(s); break;
+		case 0x11: s = exp2l(s); break;
+		case 0x12: s = powl(10.0L, s); break;
+		case 0x14: s = logl(s); break;
+		case 0x15: s = log10l(s); break;
+		case 0x16: s = log2l(s); break;
+		case 0x19: s = coshl(s); break;
+		case 0x1c: s = acosl(s); break;
+		case 0x1d: s = cosl(s); break;
 	}
-	REG_FP[dst] = res;
-	SET_CONDITION_CODES(REG_FP[dst]);
-	USE_CYCLES(10);
-	return 1;
+	return ld_to_fx80(s);
+}
+
+/* The exponent of a normalized or denormalized number that is not zero */
+static int fpu_exponent(extFloat80_t v)
+{
+	int exp = fx80_exp(v);
+
+	return (exp ? exp : 1) - 0x3fff - __builtin_clzll(v.signif);
+}
+
+static extFloat80_t fpu_getexp(extFloat80_t v)
+{
+	if (fx80_is_nan(v))
+		return fx80_quiet(v);
+	if (fx80_is_inf(v))
+		return FX80_NAN;
+	return fx80_is_zero(v) ? v : i32_to_extF80(fpu_exponent(v));
+}
+
+static extFloat80_t fpu_getman(extFloat80_t v)
+{
+	if (fx80_is_nan(v))
+		return fx80_quiet(v);
+	if (fx80_is_inf(v))
+		return FX80_NAN;
+	if (fx80_is_zero(v))
+		return v;
+	return fx80((v.signExp & 0x8000) | 0x3fff, v.signif << __builtin_clzll(v.signif));
+}
+
+/* The remainder of the truncated quotient, made from that of the nearest one:
+ * both are exact, so the rounding mode does not matter */
+static extFloat80_t fpu_mod(extFloat80_t a, extFloat80_t b)
+{
+	extFloat80_t r = extF80_rem(a, b);
+
+	if (fx80_exp(r) == 0x7fff)
+		return r;
+	if (fx80_is_zero(r))
+		return fx80(a.signExp & 0x8000, 0);
+	if ((r.signExp ^ a.signExp) & 0x8000)
+	{
+		b.signExp = (b.signExp & 0x7fff) | (a.signExp & 0x8000);
+		r = extF80_add(r, b);
+	}
+	return r;
+}
+
+/* dst * 2^(source cut to an integer) */
+static extFloat80_t fpu_scale(extFloat80_t dst, extFloat80_t source)
+{
+	const int sign = dst.signExp & 0x8000;
+	int exp;
+
+	if (fx80_is_nan(dst))
+		return fx80_quiet(dst);
+	if (fx80_is_nan(source))
+		return fx80_quiet(source);
+	if (fx80_is_inf(source))
+		return FX80_NAN;
+	if (fx80_is_inf(dst) || fx80_is_zero(dst))
+		return dst;
+
+	exp = extF80_to_i32(source, softfloat_round_minMag, false);
+	if (exp > 0x10000)
+		exp = 0x10000;
+	if (exp < -0x10000)
+		exp = -0x10000;
+	exp += fpu_exponent(dst) + 0x3fff;
+	dst = fpu_getman(dst);
+	if (exp >= 0x7fff)		/* infinity or the largest number */
+		return extF80_mul(fx80(sign | 0x7ffe, dst.signif), fx80(0x7ffe, U64(1) << 63));
+	if (exp > 0)
+		return fx80(sign | exp, dst.signif);
+	/* denormalized: one rounding, by a multiplication with 2^-16382 */
+	exp += 0x3ffe;
+	return extF80_mul(fx80(sign | (exp > 0 ? exp : 1), dst.signif), fx80(1, U64(1) << 63));
+}
+
+/* FMOVECR; offsets without a constant give 0 */
+static extFloat80_t fpu_constant(int offset)
+{
+	switch (offset)
+	{
+		case 0x00: return fx80(0x4000, U64(0xc90fdaa22168c235));	// pi
+		case 0x0b: return fx80(0x3ffd, U64(0x9a209a84fbcff798));	// log10(2)
+		case 0x0c: return fx80(0x4000, U64(0xadf85458a2bb4a9b));	// e
+		case 0x0d: return fx80(0x3fff, U64(0xb8aa3b295c17f0bc));	// log2(e)
+		case 0x0e: return fx80(0x3ffd, U64(0xde5bd8a937287195));	// log10(e)
+		case 0x30: return fx80(0x3ffe, U64(0xb17217f7d1cf79ac));	// ln(2)
+		case 0x31: return fx80(0x4000, U64(0x935d8dddaaa8ac17));	// ln(10)
+		case 0x32: return i32_to_extF80(1);
+		case 0x33: return i32_to_extF80(10);
+		case 0x34: return i32_to_extF80(100);
+		case 0x35: return i32_to_extF80(10000);
+		case 0x36: return i32_to_extF80(100000000);
+		case 0x37: return fx80(0x4034, U64(0x8e1bc9bf04000000));	// 10^16
+		case 0x38: return fx80(0x4069, U64(0x9dc5ada82b70b59e));	// 10^32
+		case 0x39: return fx80(0x40d3, U64(0xc2781f49ffcfa6d5));	// 10^64
+		case 0x3a: return fx80(0x41a8, U64(0x93ba47c980e98ce0));	// 10^128
+		case 0x3b: return fx80(0x4351, U64(0xaa7eebfb9df9de8e));	// 10^256
+		case 0x3c: return fx80(0x46a3, U64(0xe319a0aea60e91c7));	// 10^512
+		case 0x3d: return fx80(0x4d48, U64(0xc976758681750c17));	// 10^1024
+		case 0x3e: return fx80(0x5a92, U64(0x9e8b3b5dc53d5de5));	// 10^2048
+		case 0x3f: return fx80(0x7525, U64(0xc46052028a20979b));	// 10^4096
+		default:   return fx80(0, 0);
+	}
+}
+
+/* ----------------------------- Instructions ----------------------------- */
+
+/* The source operand of an operation in memory, Dn or the program */
+static int fpu_load(int format, int ea, extFloat80_t *v)
+{
+	uint32 d, addr;
+	uint64 q;
+
+	switch (format)
+	{
+		case 0:		// longword
+			if (!fpu_read(ea, 4, &d))
+				return 0;
+			*v = i32_to_extF80((sint32)d);
+			return 1;
+		case 1:		// single
+			if (!fpu_read(ea, 4, &d))
+				return 0;
+			*v = f32_to_extF80((float32_t){ d });
+			return 1;
+		case 2:		// extended
+			if (!fpu_ea(ea, 12, &addr))
+				return 0;
+			*v = fx80_normalize(load_extended_float80(addr));
+			return 1;
+		case 3:		// packed decimal
+			if (!fpu_ea(ea, 12, &addr))
+				return 0;
+			*v = load_pack_float80(addr);
+			return 1;
+		case 4:		// word
+			if (!fpu_read(ea, 2, &d))
+				return 0;
+			*v = i32_to_extF80((sint16)d);
+			return 1;
+		case 5:		// double
+			if (!fpu_read_64(ea, &q))
+				return 0;
+			*v = f64_to_extF80((float64_t){ q });
+			return 1;
+		default:	// byte
+			if (!fpu_read(ea, 1, &d))
+				return 0;
+			*v = i32_to_extF80((sint8)d);
+			return 1;
+	}
 }
 
 static void fpgen_rm_reg(uint16 w2)
 {
-	int ea = REG_IR & 0x3f;
-	int rm = (w2 >> 14) & 0x1;
-	int src = (w2 >> 10) & 0x7;
-	int dst = (w2 >>  7) & 0x7;
+	int rm = (w2 >> 14) & 1;
+	int src = (w2 >> 10) & 7;
+	int dst = (w2 >> 7) & 7;
 	int opmode = w2 & 0x7f;
-	floatx80 source = {0};
+	int prec = (REG_FPCR >> 6) & 3;
+	int cycles = 10;
+	extFloat80_t source, d, r;
 
-	// fmovecr #$f, fp0	f200 5c0f
-
+	if (softfloat_roundingMode != fpu_rounding_mode())
+		softfloat_roundingMode = fpu_rounding_mode();
+	if (rm && src == 7)		// FMOVECR
+	{
+		REG_FP[dst] = fpu_constant(opmode);
+		set_condition_codes(REG_FP[dst]);
+		USE_CYCLES(4);
+		return;
+	}
 	if (rm)
 	{
-		switch (src)
-		{
-			case 0:		// Long-Word Integer
-			{
-				sint32 d = READ_EA_32(ea);
-				source = int32_to_floatx80(d);
-				break;
-			}
-			case 1:		// Single-precision Real
-			{
-				uint32 d = READ_EA_32(ea);
-				source = float32_to_floatx80(d);
-				break;
-			}
-			case 2:		// Extended-precision Real
-			{
-			source = READ_EA_FPE(ea);
-			  	break;
-			}
-			case 3:		// Packed-decimal Real
-			{
-				source = READ_EA_PACK(ea);
-				break;
-			}
-			case 4:		// Word Integer
-			{
-				sint16 d = READ_EA_16(ea);
-				source = int32_to_floatx80((sint32)d);
-				break;
-			}
-			case 5:		// Double-precision Real
-			{
-				uint64 d = READ_EA_64(ea);
+		extFloat80_t loaded;	/* 'source' itself is to stay in registers */
 
-				source = float64_to_floatx80(d);
-				break;
-			}
-			case 6:		// Byte Integer
-			{
-				sint8 d = READ_EA_8(ea);
-				source = int32_to_floatx80((sint32)d);
-				break;
-			}
-			case 7:		// FMOVECR load from constant ROM
-			{
-				switch (w2 & 0x7f)
-				{
-					case 0x0:	// Pi
-						source.high = 0x4000;
-						source.low = U64(0xc90fdaa22168c235);
-						break;
-
-					case 0xb:	// log10(2)
-						source.high = 0x3ffd;
-						source.low = U64(0x9a209a84fbcff798);
-						break;
-
-					case 0xc:	// e
-						source.high = 0x4000;
-						source.low = U64(0xadf85458a2bb4a9b);
-						break;
-
-					case 0xd:	// log2(e)
-						source.high = 0x3fff;
-						source.low = U64(0xb8aa3b295c17f0bc);
-						break;
-
-					case 0xe:	// log10(e)
-						source.high = 0x3ffd;
-						source.low = U64(0xde5bd8a937287195);
-						break;
-
-					case 0xf:	// 0.0
-						source = int32_to_floatx80((sint32)0);
-						break;
-
-					case 0x30:	// ln(2)
-						source.high = 0x3ffe;
-						source.low = U64(0xb17217f7d1cf79ac);
-						break;
-
-					case 0x31:	// ln(10)
-						source.high = 0x4000;
-						source.low = U64(0x935d8dddaaa8ac17);
-						break;
-
-					case 0x32:	// 1 (or 100?  manuals are unclear, but 1 would make more sense)
-						source = int32_to_floatx80((sint32)1);
-						break;
-
-					case 0x33:	// 10^1
-						source = int32_to_floatx80((sint32)10);
-						break;
-
-					case 0x34:	// 10^2
-						source = int32_to_floatx80((sint32)10*10);
-						break;
-
-					default:	/* lxa: 10^4 .. 10^4096; the other offsets read 0 */
-						if ((w2 & 0x7f) >= 0x35 && (w2 & 0x7f) <= 0x3f)
-							source = ld_to_fx80(powl(10.0L, (long double)(1 << ((w2 & 0x7f) - 0x33))));
-						else
-							source = int32_to_floatx80((sint32)0);
-						break;
-				}
-
-				// handle it right here, the usual opmode bits aren't valid in the FMOVECR case
-				REG_FP[dst] = source;
-	     		SET_CONDITION_CODES(REG_FP[dst]); // JFF when destination is a register, we HAVE to update FPCR
-				USE_CYCLES(4);
-				return;
-			}
-			default:	fatalerror("fmove_rm_reg: invalid source specifier %x at %08X\n", src, REG_PC-4);
-		}
+		if (!fpu_load(src, REG_IR & 0x3f, &loaded))
+			return;
+		source = fx80(loaded.signExp, loaded.signif);
 	}
 	else
-	{
-		source = REG_FP[src];
-	}
+		source = fx80_normalize(fpu_get(src));
+	d = fx80_normalize(fpu_get(dst));
 
-
-
-	if (fpgen_extra(opmode, dst, source))
-		return;
+	if (prec == 3)			// undefined
+		prec = FPU_PREC_X;
+	if (opmode & 0x40)		// the 68040's FSxxx and FDxxx
+		prec = (opmode & 0x04) ? FPU_PREC_D : FPU_PREC_S;
 
 	switch (opmode)
 	{
-		case 0x00:		// FMOVE
-		{
-			REG_FP[dst] = source;
-		    SET_CONDITION_CODES(REG_FP[dst]);  // JFF needs update condition codes
-			USE_CYCLES(4);
+		case 0x00:				// FMOVE
+			cycles = 4;
+			/* fall through */
+		case 0x40: case 0x44:			// FSMOVE, FDMOVE
+			r = fpu_round(source, prec);
 			break;
-		}
-		case 0x01:		// Fsint
-		{
-			sint32 temp;
-			temp = floatx80_to_int32(source);
-			REG_FP[dst] = int32_to_floatx80(temp);
-	  		SET_CONDITION_CODES(REG_FP[dst]);  // JFF needs update condition codes
+		case 0x01:				// FINT
+			r = fx80_is_inf(source) ? source : extF80_roundToInt(source, softfloat_roundingMode, false);
 			break;
-		}
-		case 0x03:		// FsintRZ
-		{
-			sint32 temp;
-			temp = floatx80_to_int32_round_to_zero(source);
-			REG_FP[dst] = int32_to_floatx80(temp);
-			SET_CONDITION_CODES(REG_FP[dst]);  // JFF needs update condition codes
+		case 0x03:				// FINTRZ
+			r = fx80_is_inf(source) ? source : extF80_roundToInt(source, softfloat_round_minMag, false);
 			break;
-		}
-		case 0x04:		// FSQRT
-		{
-			REG_FP[dst] = floatx80_sqrt(source);
-			SET_CONDITION_CODES(REG_FP[dst]);
-			USE_CYCLES(109);
+		case 0x04:				// FSQRT
+			cycles = 109;
+			/* fall through */
+		case 0x41: case 0x45:			// FSSQRT, FDSQRT
+			r = fpu_arith(fpu_sqrt, source, source, prec);
 			break;
-		}
-		case 0x18:		// FABS
-		{
-			REG_FP[dst] = source;
-			REG_FP[dst].high &= 0x7fff;
-			SET_CONDITION_CODES(REG_FP[dst]);
-			USE_CYCLES(3);
+		case 0x18:				// FABS
+			cycles = 3;
+			/* fall through */
+		case 0x58: case 0x5c:			// FSABS, FDABS
+			r = fpu_round(fx80(source.signExp & 0x7fff, source.signif), prec);
 			break;
-		}
-		case 0x1a:		// FNEG
-		{
-			REG_FP[dst] = source;
-			REG_FP[dst].high ^= 0x8000;
-			SET_CONDITION_CODES(REG_FP[dst]);
-			USE_CYCLES(3);
+		case 0x1a:				// FNEG
+			cycles = 3;
+			/* fall through */
+		case 0x5a: case 0x5e:			// FSNEG, FDNEG
+			r = fpu_round(fx80(source.signExp ^ 0x8000, source.signif), prec);
 			break;
-		}
-		case 0x1e:		// FGETEXP
-		{
-			sint16 temp;
-			temp = source.high;	// get the exponent
-			temp -= 0x3fff;	// take off the bias
-			REG_FP[dst] = double_to_fx80((double)temp);
-			SET_CONDITION_CODES(REG_FP[dst]);
-			USE_CYCLES(6);
+		case 0x1e:				// FGETEXP
+			r = fpu_getexp(source);
 			break;
-		}
-  	    case 0x60:		// FSDIVS (JFF) (source has already been converted to floatx80)
-		case 0x20:		// FDIV
-		{
-			REG_FP[dst] = floatx80_div(REG_FP[dst], source);
-		    SET_CONDITION_CODES(REG_FP[dst]); // JFF
-			USE_CYCLES(43);
+		case 0x1f:				// FGETMAN
+			r = fpu_getman(source);
 			break;
-		}
-		case 0x22:		// FADD
-		{
-			REG_FP[dst] = floatx80_add(REG_FP[dst], source);
-			SET_CONDITION_CODES(REG_FP[dst]);
-			USE_CYCLES(9);
+		case 0x02: case 0x06: case 0x08: case 0x09: case 0x0a: case 0x0c: case 0x0d:
+		case 0x0e: case 0x0f: case 0x10: case 0x11: case 0x12: case 0x14: case 0x15:
+		case 0x16: case 0x19: case 0x1c: case 0x1d:
+			r = fpu_round(fpu_transcendental(opmode, source), prec);
+			cycles = 110;
 			break;
-		}
-   		case 0x63:		// FSMULS (JFF) (source has already been converted to floatx80)
-		case 0x23:		// FMUL
-		{
-			REG_FP[dst] = floatx80_mul(REG_FP[dst], source);
-			SET_CONDITION_CODES(REG_FP[dst]);
-			USE_CYCLES(11);
+		case 0x30: case 0x31: case 0x32: case 0x33:
+		case 0x34: case 0x35: case 0x36: case 0x37:	// FSINCOS
+			/* the sine wins when both go to the same register */
+			REG_FP[opmode & 7] = fpu_round(fpu_transcendental(0x1d, source), prec);
+			r = fpu_round(fpu_transcendental(0x0e, source), prec);
+			cycles = 110;
 			break;
-		}
-		case 0x25:		// FREM
-		{
-			REG_FP[dst] = floatx80_rem(REG_FP[dst], source);
-			SET_CONDITION_CODES(REG_FP[dst]);
-			USE_CYCLES(43);	// guess
+		case 0x20: case 0x60:			// FDIV, FSDIV
+			cycles = 43;
+			/* fall through */
+		case 0x64:				// FDDIV
+			r = fpu_arith(extF80_div, d, source, prec);
 			break;
-		}
-		case 0x28:		// FSUB
-		{
-			REG_FP[dst] = floatx80_sub(REG_FP[dst], source);
-			SET_CONDITION_CODES(REG_FP[dst]);
-			USE_CYCLES(9);
+		case 0x21:				// FMOD
+			r = fpu_round(fpu_mod(d, source), prec);
 			break;
-		}
-		case 0x38:		// FCMP
-		{
-			floatx80 res;
-			res = floatx80_sub(REG_FP[dst], source);
-			SET_CONDITION_CODES(res);
+		case 0x22:				// FADD
+			cycles = 9;
+			/* fall through */
+		case 0x62: case 0x66:			// FSADD, FDADD
+			r = fpu_arith(extF80_add, d, source, prec);
+			break;
+		case 0x23: case 0x63:			// FMUL, FSMUL
+			cycles = 11;
+			/* fall through */
+		case 0x67:				// FDMUL
+			r = fpu_arith(extF80_mul, d, source, prec);
+			break;
+		case 0x24:				// FSGLDIV
+			r = fpu_single(extF80_div, d, source);
+			break;
+		case 0x25:				// FREM
+			r = fpu_round(extF80_rem(d, source), prec);
+			cycles = 43;
+			break;
+		case 0x26:				// FSCALE
+			r = fpu_round(fpu_scale(d, source), prec);
+			break;
+		case 0x27:				// FSGLMUL
+			r = fpu_single(extF80_mul, fpu_24bits(d), fpu_24bits(source));
+			break;
+		case 0x28:				// FSUB
+			cycles = 9;
+			/* fall through */
+		case 0x68: case 0x6c:			// FSSUB, FDSUB
+			r = fpu_arith(extF80_sub, d, source, prec);
+			break;
+		case 0x38:				// FCMP
+			fpu_compare(d, source);
 			USE_CYCLES(7);
-			break;
-		}
-		case 0x3a:		// FTST
-		{
-			floatx80 res;
-			res = source;
-			SET_CONDITION_CODES(res);
+			return;
+		case 0x3a:				// FTST
+			set_condition_codes(source);
 			USE_CYCLES(7);
-			break;
-		}
-
-		default:	fatalerror("fpgen_rm_reg: unimplemented opmode %02X at %08X\n", opmode, REG_PC-4);
+			return;
+		default:
+			fpu_unimplemented("M68kFPU: unimplemented opmode %02X at %08X\n", opmode, REG_PPC);
+			return;
 	}
+	fpu_set(dst, r);
+	set_condition_codes(r);
+	USE_CYCLES(cycles);
 }
 
 static void fmove_reg_mem(uint16 w2)
 {
 	int ea = REG_IR & 0x3f;
-	int src = (w2 >>  7) & 0x7;
-	int dst = (w2 >> 10) & 0x7;
-	int k = (w2 & 0x7f);
+	int k = w2 & 0x7f;
+	extFloat80_t v = fpu_get((w2 >> 7) & 7);
+	uint32 addr;
 
-	switch (dst)
+	softfloat_roundingMode = fpu_rounding_mode();
+	switch ((w2 >> 10) & 7)
 	{
-		case 0:		// Long-Word Integer
-		{
-			sint32 d = (sint32)floatx80_to_int32(REG_FP[src]);
-			WRITE_EA_32(ea, d);
+		case 0:		// longword
+			fpu_write(ea, 4, fpu_to_int(v, 32));
 			break;
-		}
-		case 1:		// Single-precision Real
-		{
-			uint32 d = floatx80_to_float32(REG_FP[src]);
-			WRITE_EA_32(ea, d);
+		case 1:		// single
+			fpu_write(ea, 4, extF80_to_f32(fx80_normalize(v)).v);
 			break;
-		}
-		case 2:		// Extended-precision Real
-		{
-			WRITE_EA_FPE(ea, REG_FP[src]);
+		case 2:		// extended
+			if (fpu_ea(ea, 12, &addr))
+				store_extended_float80(addr, v);
 			break;
-		}
-		case 3:		// Packed-decimal Real with Static K-factor
-		{
-			// sign-extend k
-			k = (k & 0x40) ? (k | 0xffffff80) : (k & 0x7f);
-			WRITE_EA_PACK(ea, k, REG_FP[src]);
+		case 4:		// word
+			fpu_write(ea, 2, fpu_to_int(v, 16));
 			break;
-		}
-		case 4:		// Word Integer
-		{
-			WRITE_EA_16(ea, (sint16)floatx80_to_int32(REG_FP[src]));
+		case 5:		// double
+			fpu_write_64(ea, extF80_to_f64(fx80_normalize(v)).v);
 			break;
-		}
-		case 5:		// Double-precision Real
-		{
-			uint64 d;
-
-			d = floatx80_to_float64(REG_FP[src]);
-
-			WRITE_EA_64(ea, d);
+		case 6:		// byte
+			fpu_write(ea, 1, fpu_to_int(v, 8));
 			break;
-		}
-		case 6:		// Byte Integer
-		{
-			WRITE_EA_8(ea, (sint8)floatx80_to_int32(REG_FP[src]));
+		case 7:		// packed decimal, k-factor in Dn
+			k = REG_D[(k >> 4) & 7] & 0x7f;
+			/* fall through */
+		case 3:		// packed decimal
+			if (fpu_ea(ea, 12, &addr))
+				store_pack_float80(addr, (k ^ 0x40) - 0x40, v);
 			break;
-		}
-		case 7:		// Packed-decimal Real with Dynamic K-factor
-		{
-			WRITE_EA_PACK(ea, REG_D[k>>4], REG_FP[src]);
-			break;
-		}
 	}
-
 	USE_CYCLES(12);
 }
 
-/* FMOVE/FMOVEM of the control registers (lxa, Phase 237): any subset of
- * FPCR/FPSR/FPIAR, transferred in that order to consecutive longwords;
- * a single register may also live in Dn (or An for FPIAR). */
-static void fpcr_set(uint32 v)
-{
-	/* FPCR rounding mode (bits 5-4): RN, RZ, RM, RP -> softfloat modes */
-	static const int8 rmode[4] = { float_round_nearest_even, float_round_to_zero,
-	                               float_round_down, float_round_up };
-	REG_FPCR = v & 0x0000fff0;
-	float_rounding_mode = rmode[(REG_FPCR >> 4) & 3];
-}
-
+/* FMOVE and FMOVEM of FPCR, FPSR and FPIAR: any of them, in this order, to or
+ * from consecutive longwords; a single one also with Dn, and FPIAR with An */
 static void fmove_fpcr(uint16 w2)
 {
+	uint *reg[3] = { &REG_FPCR, &REG_FPSR, &REG_FPIAR };
 	int ea = REG_IR & 0x3f;
-	int mode = (ea >> 3) & 0x7;
-	int dir = (w2 >> 13) & 0x1;
-	int list = (w2 >> 10) & 0x7;
-	int count = ((list >> 2) & 1) + ((list >> 1) & 1) + (list & 1);
+	int to_ea = (w2 >> 13) & 1;
+	int list = (w2 >> 10) & 7;
+	int count, i;
 	uint32 addr = 0;
-	int i;
 
-	if (count == 0)
-		list = 1, count = 1;	/* no register: the 68881 moves FPIAR */
-
-	if (count == 1 || mode == 0 || mode == 1)
-	{
-		if (dir)
-		{
-			if (list & 4) WRITE_EA_32(ea, REG_FPCR);
-			if (list & 2) WRITE_EA_32(ea, REG_FPSR);
-			if (list & 1) WRITE_EA_32(ea, REG_FPIAR);
-		}
-		else
-		{
-			if (list & 4) fpcr_set(READ_EA_32(ea));
-			if (list & 2) REG_FPSR = READ_EA_32(ea);
-			if (list & 1) REG_FPIAR = READ_EA_32(ea);
-		}
-		USE_CYCLES(10);
+	if (list == 0)
+		list = 1;	/* no register: the 68881 moves FPIAR */
+	count = ((list >> 2) & 1) + ((list >> 1) & 1) + (list & 1);
+	if (ea >= 16 && !fpu_ea(ea, 4 * count, &addr))
 		return;
-	}
-
-	addr = fpu_ea_addr(mode, ea & 7, 4 * count);
-	if (!fpu_ea_ok)
-		return;
-	for (i = 2; i >= 0; i--)
+	for (i = 0; i < 3; i++)
 	{
-		if (!(list & (1 << i)))
+		if (!(list & (4 >> i)))
 			continue;
-		if (dir)
-			m68ki_write_32(addr, i == 2 ? REG_FPCR : i == 1 ? REG_FPSR : REG_FPIAR);
-		else
+		if (ea < 16)
 		{
-			uint32 v = m68ki_read_32(addr);
-			if (i == 2) fpcr_set(v);
-			else if (i == 1) REG_FPSR = v;
-			else REG_FPIAR = v;
+			if (to_ea)
+				REG_DA[ea] = *reg[i];
+			else
+				*reg[i] = REG_DA[ea];
 		}
+		else if (to_ea)
+			m68ki_write_32(addr, *reg[i]);
+		else
+			*reg[i] = m68ki_read_32(addr);
 		addr += 4;
 	}
-	USE_CYCLES(10 * count);
+	REG_FPCR &= 0xfff0;
+	USE_CYCLES(ea < 16 ? 10 : 10 * count);
 }
 
-/* FMOVEM.X (lxa, Phase 237): static or dynamic (Dn) register lists, every
- * memory addressing mode.  Register mask: for -(An) bit i is FPi and FP7 is
- * stored first (at the highest address); for (An)+ and the control modes
- * bit 7 is FP0 and FP0 is transferred first (at the lowest address).  Either
- * way FP0 ends up at the lowest address, like MOVEM. */
+/* FMOVEM.X with a list in the instruction or in Dn.  FP0 is always at the lowest
+ * address: for -(An) it is bit 0 of the list and stored last, else bit 7 and
+ * the first. */
 static void fmovem(uint16 w2)
 {
-	int i;
 	int ea = REG_IR & 0x3f;
-	int imode = (ea >> 3) & 0x7;
-	int reg = ea & 0x7;
-	int dir = (w2 >> 13) & 0x1;
-	int mode = (w2 >> 11) & 0x3;
-	int reglist = (mode & 1) ? (REG_D[(w2 >> 4) & 7] & 0xff) : (w2 & 0xff);
+	int to_ea = (w2 >> 13) & 1;
+	int list = ((w2 & 0x0800) ? REG_D[(w2 >> 4) & 7] : w2) & 0xff;
+	uint *an = &REG_A[ea & 7];
 	uint32 addr;
+	int i;
 
-	if (imode == 4)			// -(An): registers to memory only
+	if ((ea >> 3) == 4)
 	{
-		if (!dir)
+		if (!to_ea)
 		{
-			fatalerror("M68kFPU: FMOVEM -(An) to registers at %08X\n", REG_PC-4);
+			fpu_unimplemented("M68kFPU: FMOVEM -(An) to registers at %08X\n", REG_PPC);
 			return;
 		}
 		for (i = 7; i >= 0; i--)
 		{
-			if (reglist & (1 << i))
+			if (list & (1 << i))
 			{
-				REG_A[reg] -= 12;
-				store_extended_float80(REG_A[reg], REG_FP[i]);
+				*an -= 12;
+				store_extended_float80(*an, REG_FP[i]);
 				USE_CYCLES(2);
 			}
 		}
 		return;
 	}
 
-	if (imode == 3)			// (An)+: memory to registers only
-	{
-		addr = REG_A[reg];
-	}
-	else
-	{
-		addr = fpu_ea_addr(imode, reg, 0);
-		if (!fpu_ea_ok)
-			return;
-	}
+	if (!fpu_ea(ea, 0, &addr))
+		return;
 	for (i = 0; i < 8; i++)
 	{
-		if (reglist & (0x80 >> i))
+		if (list & (0x80 >> i))
 		{
-			if (dir)
+			if (to_ea)
 				store_extended_float80(addr, REG_FP[i]);
 			else
 				REG_FP[i] = load_extended_float80(addr);
@@ -1191,174 +1109,143 @@ static void fmovem(uint16 w2)
 			USE_CYCLES(2);
 		}
 	}
-	if (imode == 3)
-		REG_A[reg] = addr;
+	if ((ea >> 3) == 3)
+		*an = addr;
 }
 
-/* Condition-code group (lxa, Phase 237): FScc <ea>, FDBcc Dn,<label> and
- * FTRAPcc (#<data>). */
-static void fscc()
+/* FScc <ea>, FDBcc Dn,<label> and FTRAPcc (#<data>) */
+static void fscc(void)
 {
-	int condition = OPER_I_16() & 0x3f;
-	int mode = (REG_IR >> 3) & 0x7;
-	int reg = REG_IR & 0x7;
-	int cc = TEST_CONDITION(condition);
+	int cc = test_condition(OPER_I_16() & 0x3f);
+	int ea = REG_IR & 0x3f;
 
-	if (mode == 1)			// FDBcc Dn,<disp16>
+	if (cc < 0)
+		return;
+	if ((ea >> 3) == 1)			// FDBcc
 	{
 		uint32 base = REG_PC;
 		sint32 offset = MAKE_INT_16(OPER_I_16());
+		uint *dn = &REG_D[ea & 7];
+
 		if (!cc)
 		{
-			uint16 cnt = (uint16)(REG_D[reg] - 1);
-			REG_D[reg] = (REG_D[reg] & 0xffff0000) | cnt;
-			if (cnt != 0xffff)
+			uint count = MASK_OUT_ABOVE_16(*dn - 1);
+
+			*dn = MASK_OUT_BELOW_16(*dn) | count;
+			if (count != 0xffff)
 			{
-				m68ki_trace_t0();
+				m68ki_trace_t0();	/* auto-disable (see m68kcpu.h) */
 				m68ki_jump(base + offset);
 			}
 		}
-		USE_CYCLES(7);
-		return;
 	}
-	if (mode == 7 && reg >= 2 && reg <= 4)	// FTRAPcc
+	else if (ea >= 0x3a && ea <= 0x3c)	// FTRAPcc
 	{
-		if (reg == 2) OPER_I_16();
-		else if (reg == 3) OPER_I_32();
+		/* a trap returns to the next instruction */
+		if (ea == 0x3a)
+			OPER_I_16();
+		else if (ea == 0x3b)
+			OPER_I_32();
 		if (cc)
 			m68ki_exception_trap(EXCEPTION_TRAPV);
-		USE_CYCLES(7);
-		return;
 	}
-	WRITE_EA_8(REG_IR & 0x3f, cc ? 0xff : 0x00);
+	else
+		fpu_write(ea, 1, cc ? 0xff : 0);
 	USE_CYCLES(7);
 }
 
 static void fbcc16(void)
 {
-	sint32 offset;
-	int condition = REG_IR & 0x3f;
+	sint32 offset = MAKE_INT_16(OPER_I_16());
 
-	offset = (sint16)(OPER_I_16());
-
-	// TODO: condition and jump!!!
-	if (TEST_CONDITION(condition))
+	if (test_condition(REG_IR & 0x3f) > 0)
 	{
-		m68ki_trace_t0();			   /* auto-disable (see m68kcpu.h) */
-		m68ki_branch_16(offset-2);
+		m68ki_trace_t0();		/* auto-disable (see m68kcpu.h) */
+		m68ki_branch_16(offset - 2);
 	}
-
 	USE_CYCLES(7);
-	}
+}
 
 static void fbcc32(void)
 {
-	sint32 offset;
-	int condition = REG_IR & 0x3f;
+	sint32 offset = OPER_I_32();
 
-	offset = OPER_I_32();
-
-	// TODO: condition and jump!!!
-	if (TEST_CONDITION(condition))
+	if (test_condition(REG_IR & 0x3f) > 0)
 	{
-		m68ki_trace_t0();			   /* auto-disable (see m68kcpu.h) */
-		m68ki_branch_32(offset-4);
+		m68ki_trace_t0();		/* auto-disable (see m68kcpu.h) */
+		m68ki_branch_32(offset - 4);
 	}
-
 	USE_CYCLES(7);
 }
 
-
-void m68040_fpu_op0()
+void m68040_fpu_op0(void)
 {
+	uint16 w2;
+
 	m68ki_cpu.fpu_just_reset = 0;
-
-	switch ((REG_IR >> 6) & 0x3)
+	switch ((REG_IR >> 6) & 3)
 	{
-		case 0:
-		{
-			uint16 w2 = OPER_I_16();
-			switch ((w2 >> 13) & 0x7)
-			{
-				case 0x0:	// FPU ALU FP, FP
-				case 0x2:	// FPU ALU ea, FP
-				{
-					fpgen_rm_reg(w2);
-					break;
-				}
-
-				case 0x3:	// FMOVE FP, ea
-				{
-					fmove_reg_mem(w2);
-					break;
-				}
-
-				case 0x4:	// FMOVEM ea, FPCR
-				case 0x5:	// FMOVEM FPCR, ea
-				{
-					fmove_fpcr(w2);
-					break;
-				}
-
-				case 0x6:	// FMOVEM ea, list
-				case 0x7:	// FMOVEM list, ea
-				{
-					fmovem(w2);
-					break;
-				}
-
-				default:	fatalerror("M68kFPU: unimplemented subop %d at %08X\n", (w2 >> 13) & 0x7, REG_PC-4);
-			}
-			break;
-		}
-
-	    case 1:           // FScc (JFF)
-		{
-		  fscc();
-		  break;
-		}
-		case 2:		// FBcc disp16
-		{
+		case 1:
+			fscc();
+			return;
+		case 2:
 			fbcc16();
-			break;
-		}
-		case 3:		// FBcc disp32
-		{
+			return;
+		case 3:
 			fbcc32();
+			return;
+	}
+	w2 = OPER_I_16();
+	switch (w2 >> 13)
+	{
+		case 0:		// FPm,FPn
+		case 2:		// <ea>,FPn and FMOVECR
+			fpgen_rm_reg(w2);
 			break;
-		}
-
-      default:	fatalerror("M68kFPU: unimplemented main op %d at %08X\n", (m68ki_cpu.ir >> 6) & 0x3,  REG_PC-4);
+		case 3:		// FPm,<ea>
+			fmove_reg_mem(w2);
+			break;
+		case 4:
+		case 5:
+			fmove_fpcr(w2);
+			break;
+		case 6:
+		case 7:
+			fmovem(w2);
+			break;
+		default:
+			fpu_unimplemented("M68kFPU: unimplemented subop %d at %08X\n", w2 >> 13, REG_PPC);
 	}
 }
 
-static void perform_fsave(uint32 addr, int inc)
+/* --------------------------- FSAVE, FRESTORE ---------------------------- */
+
+/* A frame is one longword for the 68040 and in the reset (null) state, and 28
+ * bytes for a 68881/68882 that is idle */
+static uint32 fpu_frame_size(void)
 {
-	if (inc)
-	{
-		// 68881 IDLE, version 0x1f
-		m68ki_write_32(addr, 0x1f180000);
-		m68ki_write_32(addr+4, 0);
-		m68ki_write_32(addr+8, 0);
-		m68ki_write_32(addr+12, 0);
-		m68ki_write_32(addr+16, 0);
-		m68ki_write_32(addr+20, 0);
-		m68ki_write_32(addr+24, 0x70000000);
-	}
+	return m68ki_cpu.fpu_just_reset || CPU_TYPE_IS_040_PLUS(CPU_TYPE) ? 4 : 28;
+}
+
+static void perform_fsave(uint32 addr)
+{
+	uint32 offset;
+
+	if (m68ki_cpu.fpu_just_reset)
+		m68ki_write_32(addr, 0);
+	else if (CPU_TYPE_IS_040_PLUS(CPU_TYPE))
+		m68ki_write_32(addr, 0x41000000);
 	else
 	{
-		m68ki_write_32(addr, 0x70000000);
-		m68ki_write_32(addr-4, 0);
-		m68ki_write_32(addr-8, 0);
-		m68ki_write_32(addr-12, 0);
-		m68ki_write_32(addr-16, 0);
-		m68ki_write_32(addr-20, 0);
-		m68ki_write_32(addr-24, 0x1f180000);
+		m68ki_write_32(addr, 0x1f180000);	// 68881, version $1f
+		for (offset = 4; offset < 24; offset += 4)
+			m68ki_write_32(addr + offset, 0);
+		m68ki_write_32(addr + 24, 0x70000000);	// flags of the bus interface
 	}
 }
 
-// FRESTORE on a NULL frame reboots the FPU - all registers to NaN, the 3 status regs to 0
-static void do_frestore_null()
+/* A null frame resets the FPU: its registers are NaNs, the control registers 0 */
+static void do_frestore_null(void)
 {
 	int i;
 
@@ -1366,218 +1253,53 @@ static void do_frestore_null()
 	REG_FPSR = 0;
 	REG_FPIAR = 0;
 	for (i = 0; i < 8; i++)
-	{
-		REG_FP[i].high = 0x7fff;
-		REG_FP[i].low = U64(0xffffffffffffffff);
-	}
+		REG_FP[i] = FX80_NAN;
 
-	// Mac IIci at 408458e6 wants an FSAVE of a just-restored NULL frame to also be NULL
-	// The PRM says it's possible to generate a NULL frame, but not how/when/why.  (need the 68881/68882 manual!)
+	/* Mac IIci at 408458e6 wants an FSAVE of a just-restored null frame to
+	   be a null frame, too */
 	m68ki_cpu.fpu_just_reset = 1;
 }
 
-void m68040_fpu_op1()
+void m68040_fpu_op1(void)
 {
 	int ea = REG_IR & 0x3f;
-	int mode = (ea >> 3) & 0x7;
-	int reg = (ea & 0x7);
-	uint32 addr, temp;
+	int restore = (REG_IR >> 6) & 3;
+	uint *an = &REG_A[ea & 7];
+	uint32 addr, head;
 
-	switch ((REG_IR >> 6) & 0x3)
+	if (restore > 1 || ea < 16)
 	{
-		case 0:		// FSAVE <ea>
-		{
-			/* lxa (Phase 240): the frame of the CPU being emulated - a
-			   68040 saves a 4-byte IDLE frame (version 0x41, size 0), a
-			   68881/68882 a 28-byte one; the NULL frame is 4 bytes 0 */
-			int idle_extra = CPU_TYPE_IS_040_PLUS(CPU_TYPE) ? 0 : 6*4;
-
-			switch (mode)
-			{
-				case 3:	// (An)+
-		    			addr = EA_AY_PI_32();
-
-					if (m68ki_cpu.fpu_just_reset)
-					{
-						m68ki_write_32(addr, 0);
-					}
-					else if (idle_extra == 0)
-					{
-						m68ki_write_32(addr, 0x41000000);
-					}
-					else
-					{
-						// we normally generate an IDLE frame
-						REG_A[reg] += idle_extra;
-						perform_fsave(addr, 1);
-					}
-					break;
-
-				case 4: // -(An)
-		    			addr = EA_AY_PD_32();
-
-					if (m68ki_cpu.fpu_just_reset)
-					{
-						m68ki_write_32(addr, 0);
-					}
-					else if (idle_extra == 0)
-					{
-						m68ki_write_32(addr, 0x41000000);
-					}
-					else
-					{
-						// we normally generate an IDLE frame
-						REG_A[reg] -= idle_extra;
-						perform_fsave(addr, 0);
-					}
-					break;
-
-				case 2: // (An)
-				case 5: // (d16,An)
-				case 6: // (d8,An,Xn)
-				case 7: // (xxx).W, (xxx).L
-					/* lxa: the control addressing modes; the frame
-					   lies at the address, as for (An)+ */
-					if (mode == 2)
-						addr = EA_AY_AI_32();
-					else if (mode == 5)
-						addr = EA_AY_DI_32();
-					else if (mode == 6)
-						addr = EA_AY_IX_32();
-					else if (reg == 0)
-						addr = EA_AW_32();
-					else if (reg == 1)
-						addr = EA_AL_32();
-					else
-					{
-						m68ki_exception_illegal();
-						break;
-					}
-
-					if (m68ki_cpu.fpu_just_reset)
-						m68ki_write_32(addr, 0);
-					else if (idle_extra == 0)
-						m68ki_write_32(addr, 0x41000000);
-					else
-						perform_fsave(addr, 1);
-					break;
-
-				default:
-					fatalerror("M68kFPU: FSAVE unhandled mode %d reg %d at %x\n", mode, reg, REG_PC);
-			}
-			break;
-		}
-		break;
-
-		case 1:		// FRESTORE <ea>
-		{
-			switch (mode)
-			{
-				case 2: // (An)
-					addr = REG_A[reg];
-					temp = m68ki_read_32(addr);
-
-					// check for NULL frame
-					if (temp & 0xff000000)
-					{
-						// we don't handle non-NULL frames and there's no pre/post inc/dec to do here
-						m68ki_cpu.fpu_just_reset = 0;
-					}
-					else
-					{
-						do_frestore_null();
-					}
-					break;
-
-			case 3:	// (An)+
-	    			addr = EA_AY_PI_32();
-				temp = m68ki_read_32(addr);
-
-				// check for NULL frame
-				if (temp & 0xff000000)
-				{
-					m68ki_cpu.fpu_just_reset = 0;
-
-					/* the frame's size byte: the bytes after the
-					   header (68881/68882 IDLE 0x18, UNIMP 0x38,
-					   BUSY 0xb4; 68040 IDLE 0, UNIMP 0x30, BUSY 0x60) */
-					REG_A[reg] += (temp >> 16) & 0xff;
-				}
-				else
-				{
-					do_frestore_null();
-				}
-				break;
-
-			case 4:	// -(An) - unusual but handle it
-				addr = REG_A[reg];
-				temp = m68ki_read_32(addr);
-
-				// check for NULL frame
-				if (temp & 0xff000000)
-				{
-					m68ki_cpu.fpu_just_reset = 0;
-
-					// how about an IDLE frame?
-					if ((temp & 0x00ff0000) == 0x00180000)
-					{
-						// Don't modify An for predecrement mode
-					} // check UNIMP
-					else if ((temp & 0x00ff0000) == 0x00380000)
-					{
-						// Don't modify An for predecrement mode
-					} // check BUSY
-					else if ((temp & 0x00ff0000) == 0x00b40000)
-					{
-						// Don't modify An for predecrement mode
-					}
-				}
-				else
-				{
-					do_frestore_null();
-				}
-				break;
-
-			case 5:	// (d16,An)
-			case 6: // (d8,An,Xn)
-			case 7: // (xxx).W, (xxx).L
-				if (mode == 5)
-					addr = EA_AY_DI_32();
-				else if (mode == 6)
-					addr = EA_AY_IX_32();
-				else if (reg == 0)
-					addr = EA_AW_32();
-				else if (reg == 1)
-					addr = EA_AL_32();
-				else
-				{
-					m68ki_exception_illegal();
-					break;
-				}
-				temp = m68ki_read_32(addr);
-
-				// check for NULL frame
-				if (temp & 0xff000000)
-				{
-					m68ki_cpu.fpu_just_reset = 0;
-					// No register modification for displacement addressing
-				}
-				else
-				{
-					do_frestore_null();
-				}
-				break;
-
-				default:
-					fatalerror("M68kFPU: FRESTORE unhandled mode %d reg %d at %x\n", mode, reg, REG_PC);
-			}
-			break;
-		}
-		break;
-
-		default:	fatalerror("m68040_fpu_op1: unimplemented op %d at %08X\n", (REG_IR >> 6) & 0x3, REG_PC-2);
+		fpu_unimplemented("M68kFPU: %s, mode %02x at %08X\n",
+		                  restore > 1 ? "unimplemented operation" : restore ? "FRESTORE" : "FSAVE",
+		                  ea, REG_PPC);
+		return;
 	}
+	if (ea > 0x39)
+	{
+		m68ki_exception_illegal();
+		return;
+	}
+
+	if (!restore)
+	{
+		uint32 size = fpu_frame_size();
+
+		if (!fpu_ea(ea, size, &addr))
+			return;
+		perform_fsave(addr);
+		return;
+	}
+
+	if ((ea >> 3) == 3 || (ea >> 3) == 4)
+		addr = *an;
+	else if (!fpu_ea(ea, 4, &addr))
+		return;
+	head = m68ki_read_32(addr);
+	if (head & 0xff000000)
+		m68ki_cpu.fpu_just_reset = 0;
+	else
+		do_frestore_null();
+	/* the second byte is the size of what follows the first longword */
+	if ((ea >> 3) == 3)
+		*an += 4 + ((head & 0xff000000) ? (head >> 16) & 0xff : 0);
 }
-
-
-

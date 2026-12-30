@@ -229,10 +229,13 @@ add_executable(test_fpu
     ${LXA_SRC_DIR}/m68kcpu.c
     ${LXA_SRC_DIR}/m68kops.c
     ${LXA_SRC_DIR}/m68kdasm.c
-    ${LXA_SRC_DIR}/softfloat.c
+    ${LXA_SRC_DIR}/lxa_softfloat.c
 )
 target_include_directories(test_fpu PRIVATE
     ${UNITY_DIR}
+    ${LXA_SRC_DIR}/softfloat3
+    ${LXA_SRC_DIR}/softfloat3/source/68k
+    ${LXA_SRC_DIR}/softfloat3/source/include
     ${LXA_SRC_DIR}
     ${INCLUDE_DIR}
 )

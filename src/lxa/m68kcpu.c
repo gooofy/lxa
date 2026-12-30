@@ -40,7 +40,7 @@
 
 extern void m68040_fpu_op0(void);
 extern void m68040_fpu_op1(void);
-extern void m68881_mmu_ops();
+extern void m68881_mmu_ops(void);
 extern unsigned char m68ki_cycles[][0x10000];
 extern void (*m68ki_instruction_jump_table[0x10000])(void); /* opcode handler jump table */
 extern void m68ki_build_opcode_table(void);
@@ -49,7 +49,7 @@ extern void m68ki_build_opcode_table(void);
 #include "m68kcpu.h"
 
 #include "m68kfpu.c"
-#include "m68kmmu.h" // uses some functions from m68kfpu.c which are static !
+#include "m68kmmu.h" // uses static functions of m68kfpu.c
 
 /* ======================================================================== */
 /* ================================= DATA ================================= */
@@ -1126,8 +1126,8 @@ void m68k_pulse_reset(void)
 		REG_FPIAR = 0;
 		for (f = 0; f < 8; f++)
 		{
-			REG_FP[f].high = 0;
-			REG_FP[f].low = 0;
+			REG_FP[f].signExp = 0;
+			REG_FP[f].signif = 0;
 		}
 		m68ki_cpu.fpu_just_reset = 1;
 	}

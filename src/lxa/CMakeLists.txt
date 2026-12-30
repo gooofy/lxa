@@ -37,7 +37,7 @@ set(LXA_CORE_SOURCES
     m68kcpu.c
     m68kdasm.c
     m68kops.c
-    softfloat.c
+    lxa_softfloat.c
     util.c
     vfs.c
     config.c
@@ -53,6 +53,13 @@ set(LXA_CORE_SOURCES
     lxa_override.c
     lxa_unimpl.c
     lxa_rtg.c
+)
+
+# Berkeley SoftFloat 3e for the FPU (softfloat3/README.lxa)
+set(LXA_SOFTFLOAT_INCLUDES
+    ${CMAKE_CURRENT_SOURCE_DIR}/softfloat3
+    ${CMAKE_CURRENT_SOURCE_DIR}/softfloat3/source/68k
+    ${CMAKE_CURRENT_SOURCE_DIR}/softfloat3/source/include
 )
 
 # Common compile options
@@ -142,6 +149,7 @@ if(SDL2_FOUND)
     target_include_directories(liblxa PRIVATE ${SDL2_INCLUDE_DIRS})
 endif()
 
+target_include_directories(liblxa PRIVATE ${LXA_SOFTFLOAT_INCLUDES})
 target_compile_options(liblxa PRIVATE ${LXA_COMPILE_OPTIONS})
 target_compile_definitions(liblxa PRIVATE ${LXA_COMPILE_DEFINITIONS} LXA_LIBRARY_BUILD)
 
@@ -177,6 +185,7 @@ target_include_directories(liblxa_shared PUBLIC
 if(SDL2_FOUND)
     target_include_directories(liblxa_shared PRIVATE ${SDL2_INCLUDE_DIRS})
 endif()
+target_include_directories(liblxa_shared PRIVATE ${LXA_SOFTFLOAT_INCLUDES})
 target_compile_options(liblxa_shared PRIVATE ${LXA_COMPILE_OPTIONS})
 target_compile_definitions(liblxa_shared PRIVATE ${LXA_COMPILE_DEFINITIONS} LXA_LIBRARY_BUILD)
 target_link_libraries(liblxa_shared PUBLIC Threads::Threads PNG::PNG m)
@@ -204,6 +213,7 @@ if(SDL2_FOUND)
     target_include_directories(lxa PRIVATE ${SDL2_INCLUDE_DIRS})
 endif()
 
+target_include_directories(lxa PRIVATE ${LXA_SOFTFLOAT_INCLUDES})
 target_compile_options(lxa PRIVATE ${LXA_COMPILE_OPTIONS})
 target_compile_definitions(lxa PRIVATE ${LXA_COMPILE_DEFINITIONS})
 

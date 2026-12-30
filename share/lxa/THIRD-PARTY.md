@@ -96,7 +96,8 @@ one quoted under BGUI below.
 | BGUI, with changes for lxa | 41.11 | `System/Libs/bgui.library` | `src/bgui/` |
 | Regina REXX, with changes for lxa | 3.9.6 | `System/System/ARexx` | `src/regina/`, <https://regina-rexx.sourceforge.io/> |
 | Musashi, the 680x0 emulation, with changes for lxa | 3.32 | `lxa`, `liblxa` | `src/lxa/m68k*` |
-| SoftFloat, the arithmetic of the FPU | 2b | `lxa`, `liblxa` | `src/lxa/softfloat*` |
+| FPU and MMU of the 680x0 emulation, from MAME, with changes for lxa | 2026-12-02 | `lxa`, `liblxa` | `src/lxa/m68kfpu.c`, `m68kmmu.h` |
+| Berkeley SoftFloat, the arithmetic of the FPU | 3e | `lxa`, `liblxa` | `src/lxa/softfloat3/` |
 | `___mulsi3` and its relatives, from libnix ("license: public domain" in the file) | - | `lxa.rom` | `src/rom/amath.c` |
 | Examples of the "Amiga ROM Kernel Reference Manual" | - | `System/Samples` | `samples/` |
 
@@ -183,45 +184,83 @@ nor the `main()` that needed the last two.
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 > THE SOFTWARE.
 
-Two of its files come from MAME and say something else:
+Two of its files are under another license, see the next section.
 
-- `m68kmmu.h`: "By R. Belmont. Copyright Nicola Salmoria and the MAME Team. Visit
-  http://mamedev.org for licensing and usage restrictions."
-- `m68kfpu.c` has no licence header.
+### FPU and MMU, from MAME
 
-MAME publishes its present versions of both (`m68kmmu.h`, `m68kfpu.cpp` in
-`src/devices/cpu/m68000`, seen 2026-12-28) under BSD-3-Clause, copyright holders
-R. Belmont, Hans Ostermeyer, Sven Schnelle, and Karl Stenerud, R. Belmont. lxa's
-are older revisions. **Open point**: change to the present ones.
+`src/lxa/m68kfpu.c` and `src/lxa/m68kmmu.h` are adapted from `m68kfpu.cpp` and
+`m68kmmu.h` in `src/devices/cpu/m68000` of MAME, <https://github.com/mamedev/mame>,
+revision `09b87967d55cdb020684871afac1db584485fb68` (2026-12-02). MAME as a whole
+is under the GNU General Public License; each of its files is under the license in its
+header, for these two "license:BSD-3-Clause". The copyright holders named there:
+
+- `m68kfpu.cpp`: Karl Stenerud, R. Belmont
+- `m68kmmu.h`: R. Belmont, Hans Ostermeyer, Sven Schnelle
+
+What lxa changed and added is Copyright (c) 2025-2026 G. Bartsch, under the same
+license:
+
+> Redistribution and use in source and binary forms, with or without
+> modification, are permitted provided that the following conditions are
+> met:
+>
+> 1. Redistributions of source code must retain the above copyright
+>    notice, this list of conditions and the following disclaimer.
+>
+> 2. Redistributions in binary form must reproduce the above copyright
+>    notice, this list of conditions and the following disclaimer in the
+>    documentation and/or other materials provided with the distribution.
+>
+> 3. Neither the name of the copyright holder nor the names of its
+>    contributors may be used to endorse or promote products derived from
+>    this software without specific prior written permission.
+>
+> THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
+> IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+> TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+> PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT
+> HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+> SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
+> TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+> PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+> LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+> NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+> SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### SoftFloat
 
-As repackaged by MAME (`src/lxa/softfloat/README.txt`). `mamesf.h`, which belongs
-to it, has no notice; the others have this one:
+Berkeley SoftFloat, by John R. Hauser, <https://github.com/ucb-bar/berkeley-softfloat-3>,
+revision `c7108fe3ed4138751b141840b1cc359af0f1d445` (2026-12-18). lxa has the parts
+that its FPU uses; `src/lxa/softfloat3/README.lxa` lists the three files that are
+changed. The license (`src/lxa/softfloat3/COPYING.txt`), "BSD-3-Clause":
 
-> Written by John R. Hauser.  This work was made possible in part by the
-> International Computer Science Institute, located at Suite 600, 1947 Center
-> Street, Berkeley, California 94704.  Funding was partially provided by the
-> National Science Foundation under grant MIP-9311980.  The original version
-> of this code was written as part of a project to build a fixed-point vector
-> processor in collaboration with the University of California at Berkeley,
-> overseen by Profs. Nelson Morgan and John Wawrzynek.  More information
-> is available through the Web page `http://www.cs.berkeley.edu/~jhauser/
-> arithmetic/SoftFloat.html'.
+> Copyright 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018 The Regents of the
+> University of California.  All rights reserved.
 >
-> THIS SOFTWARE IS DISTRIBUTED AS IS, FOR FREE.  Although reasonable effort has
-> been made to avoid it, THIS SOFTWARE MAY CONTAIN FAULTS THAT WILL AT TIMES
-> RESULT IN INCORRECT BEHAVIOR.  USE OF THIS SOFTWARE IS RESTRICTED TO PERSONS
-> AND ORGANIZATIONS WHO CAN AND WILL TAKE FULL RESPONSIBILITY FOR ALL LOSSES,
-> COSTS, OR OTHER PROBLEMS THEY INCUR DUE TO THE SOFTWARE, AND WHO FURTHERMORE
-> EFFECTIVELY INDEMNIFY JOHN HAUSER AND THE INTERNATIONAL COMPUTER SCIENCE
-> INSTITUTE (possibly via similar legal warning) AGAINST ALL LOSSES, COSTS, OR
-> OTHER PROBLEMS INCURRED BY THEIR CUSTOMERS AND CLIENTS DUE TO THE SOFTWARE.
+> Redistribution and use in source and binary forms, with or without
+> modification, are permitted provided that the following conditions are met:
 >
-> Derivative works are acceptable, even for commercial purposes, so long as
-> (1) the source code for the derivative work includes prominent notice that
-> the work is derivative, and (2) the source code includes prominent notice with
-> these four paragraphs for those parts of this code that are retained.
+>  1. Redistributions of source code must retain the above copyright notice,
+>     this list of conditions, and the following disclaimer.
+>
+>  2. Redistributions in binary form must reproduce the above copyright
+>     notice, this list of conditions, and the following disclaimer in the
+>     documentation and/or other materials provided with the distribution.
+>
+>  3. Neither the name of the University nor the names of its contributors
+>     may be used to endorse or promote products derived from this software
+>     without specific prior written permission.
+>
+> THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS "AS IS", AND ANY
+> EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+> WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE, ARE
+> DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE FOR ANY
+> DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+> (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+> LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+> ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+> (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+> THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### Parts of the cross-compiler
 

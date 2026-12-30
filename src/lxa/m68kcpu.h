@@ -95,7 +95,9 @@ typedef uint32 uint64;
 #define S64(val) val
 #endif
 
-#include "milieu.h"
+#include <stdbool.h>
+#include <stdint.h>
+#include "platform.h"
 #include "softfloat.h"
 
 
@@ -937,7 +939,7 @@ typedef struct
 	uint cacr;         /* Cache Control Register (m68020, unemulated) */
 	uint caar;         /* Cache Address Register (m68020, unemulated) */
 	uint ir;           /* Instruction Register */
-	floatx80 fpr[8];     /* FPU Data Register (m68030/040) */
+	extFloat80_t fpr[8];     /* FPU Data Register (m68030/040) */
 	uint fpiar;        /* FPU Instruction Address Register (m68040) */
 	uint fpsr;         /* FPU Status Register (m68040) */
 	uint fpcr;         /* FPU Control Register (m68040) */
@@ -983,6 +985,7 @@ typedef struct
 	uint mmu_crp_aptr, mmu_crp_limit;
 	uint mmu_srp_aptr, mmu_srp_limit;
 	uint mmu_tc;
+	uint mmu_tt0, mmu_tt1;	/* transparent translation; only kept */
 	uint16 mmu_sr;
 
 	/* 68040 MMU registers */

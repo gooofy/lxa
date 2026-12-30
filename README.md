@@ -445,7 +445,7 @@ See [doc/architecture.md](doc/architecture.md) for technical details.
 
 lxa's own code is under the MIT License - see [LICENSE](LICENSE) for details.
 
-Some parts are third-party code under other licenses and are **not** MIT licensed: the Regina REXX interpreter that lxa uses for ARexx (`src/regina/`) is under the LGPL, BGUI (`src/bgui/`) under a license of its own. [share/lxa/THIRD-PARTY.md](share/lxa/THIRD-PARTY.md) lists all of them with their terms and origin.
+Some parts are third-party code under other licenses and are **not** MIT licensed: the Regina REXX interpreter that lxa uses for ARexx (`src/regina/`) is under the LGPL, BGUI (`src/bgui/`) under a license of its own, and the FPU and MMU of the CPU emulation with SoftFloat (`src/lxa/m68kfpu.c`, `m68kmmu.h`, `softfloat3/`) under the 3-clause BSD license. [share/lxa/THIRD-PARTY.md](share/lxa/THIRD-PARTY.md) lists all of them with their terms and origin.
 
 The installation includes three libraries for the programs that use them, as they are in their packages:
 
