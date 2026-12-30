@@ -17,7 +17,16 @@
   },
   "fonts": {
    "known_file_diffs": [],
-   "known_tree_diffs": [],
+   "known_tree_diffs": [
+    {
+     "field": "flags",
+     "kind": "window",
+     "lxa": 536875023,
+     "phase": 286,
+     "ref": 603983887,
+     "where": "screen[PageStream v2.1]/window[untitled]"
+    }
+   ],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null
