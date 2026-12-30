@@ -158,7 +158,17 @@ Assign C: RAM:c2 ADD
 inc
 Echo "rc=$RC r2=$Result2"
 CD
+C:inc
+Echo "rc=$RC r2=$Result2"
+CD
+MakeDir RAM:c2/Date
+C:Date >NIL:
+Echo "rc=$RC r2=$Result2"
+CD
+C:Date/
+CD
 Assign C: RAM:c2 REMOVE
+CD RAM:
 ; in an If, and with back quotes
 CD RAM:dr
 If EXISTS one

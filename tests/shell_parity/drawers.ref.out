@@ -83,6 +83,12 @@ Ram Disk:
 inc: Unknown command
 rc=10 r2=205
 Ram Disk:
+rc=0 r2=0
+Ram Disk:c2/inc
+rc=0 r2=0
+Ram Disk:c2/inc
+Monday 01-Jan-24 hh:mm:ss
+Ram Disk:c2/inc
 Ram Disk:dr/one
 
 Ram Disk:dr

@@ -613,6 +613,9 @@ The library in lxa's ROM (math*) stays private to it, or lxa's own file in `LIBS
 
 - C: commands run **inside the shell's process** via `RunCommand()` (as on AmigaOS): a command's stack overflow corrupts the shell. lxa gives commands at least 16 KB of stack because ROM routines need more than 4 KB.
 - `System()`/`Execute()` run their command line through the shell (`sys/System/Shell.c`), so variables, aliases, redirection and return codes behave like a 3.1 CLI; `C:Execute` runs command files (`.key/.def/.bra/.ket`).
+- The shell looks a command up before it opens the redirections (`find_external()`): what is wrong with the name goes to the shell's own output and no file is made.
+- **Nothing in lxa may block in the host for input**: `Read()` and `WaitForChar()` of the terminal ask once and then `Delay(1)`, or every Amiga program stands still.
+- **The window of a `CON:` handle comes and goes** (AUTO, WAIT, `lxa_dos.c`): touch `ch_Window` and the console request only between `con_enter()` and `con_leave()`. The process "CON" (`con_watcher()`) closes the window for the user, also after the program that opened it has ended.
 - `NameFromLock()` returns volume-based names (never assign names); protection bits live in a host extended attribute.
 - Output parity is checked by `tests/shell_parity/*.script` against WB 3.1's own commands; add a script line rather than a hand-written expectation when you change a command.
 
