@@ -230,6 +230,7 @@ static BOOL launch(struct RexxMsg *rm)
                            NP_CloseInput, FALSE,
                            NP_CloseOutput, FALSE,
                            NP_CurrentDir, (ULONG)dir,
+                           NP_CopyVars, FALSE,
                            TAG_DONE);
     if (pr) {
         pr->pr_Task.tc_UserData = (APTR)rm;
@@ -352,8 +353,23 @@ static void handle(struct RexxMsg *rm, BOOL async, BOOL *closing)
     reply_rc(rm, RC_FATAL, ERR10_010);
 }
 
+/*
+ * ARexx programs know nothing of the shell that started RexxMast, and the process of
+ * the REXX port has no variables or aliases itself (probe rexx/rexxvars).  They are
+ * put aside, not deleted: started without Run, this is the shell's own process.
+ */
+static void move_vars(struct MinList *from, struct MinList *to)
+{
+    struct Node *n;
+
+    while ((n = RemHead((struct List *)from)))
+        AddTail((struct List *)to, n);
+}
+
 int main(void)
 {
+    struct MinList *own_vars = &((struct Process *)FindTask(NULL))->pr_LocalVars;
+    struct MinList shell_vars;
     struct RxsLib *rl;
     struct MsgPort *rexx;
     struct RexxMsg *rm;
@@ -378,6 +394,10 @@ int main(void)
         CloseLibrary((struct Library *)RexxSysBase);
         return RETURN_FAIL;
     }
+    shell_vars.mlh_Head = (struct MinNode *)&shell_vars.mlh_Tail;
+    shell_vars.mlh_Tail = NULL;
+    shell_vars.mlh_TailPred = (struct MinNode *)&shell_vars.mlh_Head;
+    move_vars(own_vars, &shell_vars);
     rexx = &rl->rl_RexxPort;
     rexx->mp_Node.ln_Name = (char *)"REXX";
     rexx->mp_Node.ln_Type = NT_MSGPORT;
@@ -458,6 +478,7 @@ int main(void)
         Close((BPTR)rl->rl_TraceFH);
         rl->rl_TraceFH = 0;
     }
+    move_vars(&shell_vars, own_vars);
     CloseLibrary((struct Library *)RexxSysBase);
     return RETURN_OK;
 }

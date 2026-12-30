@@ -6472,7 +6472,7 @@ static void create_ramlib(void)
     g_ramlib = CreateNewProcTags(NP_Entry, (ULONG)exec_ramlib, NP_Name, (ULONG)"ramlib",
                                  NP_Priority, 0, NP_StackSize, RAMLIB_STACK, NP_Input, 0,
                                  NP_Output, 0, NP_CloseInput, FALSE,
-                                 NP_CloseOutput, FALSE, NP_CurrentDir, 0, TAG_DONE);
+                                 NP_CloseOutput, FALSE, NP_CurrentDir, 0, NP_CopyVars, FALSE, TAG_DONE);
     if (g_ramlib)
         emucall1(EMU_CALL_SYSTEM_TASK, (ULONG)g_ramlib);
 }
@@ -6584,7 +6584,7 @@ void _bootstrap(void)
         /* the window is open before the program looks for it */
         if (CreateNewProcTags (NP_Entry, (ULONG)wb_window_task, NP_Name, (ULONG)"Workbench",
                                NP_StackSize, 8192, NP_Input, 0, NP_Output, 0, NP_CloseInput, FALSE,
-                               NP_CloseOutput, FALSE, TAG_DONE))
+                               NP_CloseOutput, FALSE, NP_CopyVars, FALSE, TAG_DONE))
             Wait (SIGBREAKF_CTRL_F);
     }
 

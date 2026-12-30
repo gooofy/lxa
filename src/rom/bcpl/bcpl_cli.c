@@ -123,6 +123,7 @@ struct MsgPort *lxa_bcpl_create_proc(CONST_STRPTR name, BPTR *segarray,
                              NP_HomeDir, 0,
                              NP_WindowPtr, (ULONG)me->pr_WindowPtr,
                              NP_Cli, TRUE,
+                             NP_CopyVars, FALSE,    /* probe dos/bcplproc */
                              TAG_END);
     if (!proc)
         return NULL;

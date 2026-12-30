@@ -1,0 +1,29 @@
+RexxMast:
+-- /* */
+address command 'Echo "number [$number]"'
+SYS:Rexxc/RX T:rexxvars.rexx: rc=0
+  out: number [$number]
+-- /* */
+address command 'Echo "late [$late]"'
+SYS:Rexxc/RX T:rexxvars.rexx: rc=0
+  out: late [$late]
+-- /* */
+trace off
+address command 'say2'
+SYS:Rexxc/RX T:rexxvars.rexx: rc=0
+  out: say2: Unknown command
+  out: say2 failed returncode 10
+-- /* */
+address command 'Set'
+SYS:Rexxc/RX T:rexxvars.rexx: rc=0
+  out: process           5
+  out: RC                0
+  out: Result2           0
+-- /* */
+address command 'Set number 9'
+address command 'Echo "number [$number]"'
+SYS:Rexxc/RX T:rexxvars.rexx: rc=0
+  out: number [$number]
+Execute T:rexxvars.start: rc=0
+  out: keep 5
+  out: alias

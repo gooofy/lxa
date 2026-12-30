@@ -7715,6 +7715,7 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
         { NP_Arguments, (ULONG)args },
         { NP_WindowPtr, (ULONG)childWindowPtr },
         { NP_ConsoleTask, (ULONG)console },
+        { NP_CopyVars, GetTagData(NP_CopyVars, TRUE, tags) },
         { blk ? NP_ExitCode : TAG_IGNORE, (ULONG)lxa_dos_runcommand_exit_cleanup },
         { blk ? NP_ExitData : TAG_IGNORE, (ULONG)blk },
         { TAG_DONE, 0 }

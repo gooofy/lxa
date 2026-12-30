@@ -431,6 +431,8 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] exec: `Debug` does nothing (there is no ROM debugger). Once no public exec vector reaches the empty-vector fallback, drop the phase number from its `LXA_UNIMPLEMENTED` text.
 - [ ] Gate: probes for every item match the reference; no stub-inventory entry naming Phase 283 is left; the `DirectoryOpus` goldens drop the lister-header ignore region.
 - [ ] (from Task S12j) dos: `System("")` with SYS_Asynch and a script as SYS_Input runs the script on lxa, on 3.1 it does not. Probe also the same without SYS_Asynch and with a line in the command, then follow it.
+- [ ] (from Task S12j) dos: a process made with the BCPL global createProc() has `pr_CLI` 0 on 3.1 until its start-up packet sets it up, on lxa a CLI from the start (`lxa_bcpl_create_proc()`). Probe who makes the CLI there, then follow it.
+- [ ] (from Task S12j) ARexx: when a command of a program in a file fails, 3.1 shows the clause with a semicolon at its end (`2 *-* address command 'say2';`), lxa without. Extend probe `rexx/rexxmast`, then follow it.
 - [ ] (from Task S12e) `System()` with several lines in its command: 3.1's shell runs them one after the other (`System("T:program\nWhy")` ran both), lxa takes all of it for one command and says "Unknown command". Probe also return codes, `FailAt` and input that is left over, then follow it.
 
 ### Phase 291 — Whose turn it is: exec's time slices

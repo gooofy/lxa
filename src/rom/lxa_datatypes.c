@@ -997,7 +997,8 @@ ULONG _datatypes_DoAsyncLayout ( register struct Library *DataTypesBase __asm("a
     struct DTObj *d = object_data(object);
     struct TagItem tags[] = { { NP_Entry, (ULONG)layout_process }, { NP_Name, (ULONG)"AsyncLayoutDaemon" },
         { NP_Input, 0 }, { NP_Output, 0 }, { NP_CloseInput, FALSE }, { NP_CloseOutput, FALSE },
-        { NP_CurrentDir, 0 }, { NP_HomeDir, 0 }, { NP_Priority, 0 }, { NP_StackSize, 8192 }, { TAG_DONE, 0 } };
+        { NP_CurrentDir, 0 }, { NP_HomeDir, 0 }, { NP_Priority, 0 }, { NP_StackSize, 8192 },
+        { NP_CopyVars, FALSE }, { TAG_DONE, 0 } };
     struct Process *proc;
     ULONG ok = TRUE;
 

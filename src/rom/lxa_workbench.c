@@ -1030,6 +1030,7 @@ LONG _workbench_OpenWorkbenchObjectA ( register struct WorkbenchBase *WorkbenchB
         struct TagItem sys_tags[] = {
             { SYS_Asynch, TRUE },
             { NP_Priority, 0 },     /* not the caller's: Workbench 3.1 has 1, its tools 0 */
+            { NP_CopyVars, FALSE }, /* nor its variables: Workbench starts the program */
             { TAG_DONE, 0 }
         };
 

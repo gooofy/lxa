@@ -1,0 +1,44 @@
+-- Execute T:newshellvars.script
+rc = 0
+number 42
+alias
+-- Run >NIL: Execute T:newshellvars.script
+rc = 0
+number 42
+alias
+-- NewShell CON:0/20/200/60/new FROM T:newshellvars.script
+rc = 0
+number 42
+alias
+-- Echo >T:newshellvars.out "number $number"
+-- System(), no tag
+rc = 0
+number 42
+-- System(), NP_CopyVars TRUE
+rc = 0
+number 42
+-- System(), NP_CopyVars FALSE
+rc = 0
+number $number
+-- System(), no tag, SYS_Asynch
+rc = 0
+number 42
+-- System(), NP_CopyVars FALSE, SYS_Asynch
+rc = 0
+number $number
+-- say alias
+-- System(), no tag
+rc = 0
+alias
+-- System(), NP_CopyVars TRUE
+rc = 0
+alias
+-- System(), NP_CopyVars FALSE
+rc = 10
+no output
+-- System(), no tag, SYS_Asynch
+rc = 0
+alias
+-- System(), NP_CopyVars FALSE, SYS_Asynch
+rc = 0
+no output
