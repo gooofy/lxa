@@ -3797,8 +3797,8 @@ void __g_lxa_console_Open ( register struct Library   *dev   __asm("a6"),
     dev->lib_Flags &= ~LIBF_DELEXP;
 }
 
-/* the Open vector: with a window it is in A0 afterwards, as on AmigaOS 3.1
- * (GFA-BASIC takes it from there; probe exec/opendevregs) */
+/* the Open vector: with a window it is in A0 afterwards, else the device, as on
+ * AmigaOS 3.1 (GFA-BASIC takes it from there; probe exec/opendevregs) */
 extern void __g_lxa_console_OpenVec(void);
 asm(
 "        .text                                       \n"
@@ -3808,6 +3808,8 @@ asm(
 "        jsr     ___g_lxa_console_Open               \n"
 "        move.l  (sp)+,a1                            \n"
 "        move.l  a6,a0                               \n"
+"        tst.b   31(a1)                              | io_Error \n"
+"        bne.s   1f                                  \n"
 "        moveq   #-1,d0                              \n"
 "        cmp.l   24(a1),d0                           | io_Unit: CONU_LIBRARY \n"
 "        beq.s   1f                                  \n"

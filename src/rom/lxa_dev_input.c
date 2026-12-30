@@ -54,6 +54,7 @@ struct InputBase
     UBYTE          ib_MouseType;
     ULONG ib_NextTimer;             /* frame of the next IECLASS_TIMER event, see input_timer_event() */
     struct List    ib_WriteList;    /* IND_WRITEEVENT requests for the input task */
+    struct Unit    ib_Unit;         /* for io_Unit, which is not NULL on 3.1 (probe exec/opendevregs) */
 };
 
 static struct InputBase *g_input_base = NULL;
@@ -488,7 +489,7 @@ static struct Library * __g_lxa_input_InitDev(register struct Library *dev __asm
     return dev;
 }
 
-static void __g_lxa_input_Open(register struct Library *dev __asm("a6"),
+static __attribute__((used)) void __g_lxa_input_Open(register struct Library *dev __asm("a6"),
                                register struct IORequest *ioreq __asm("a1"),
                                register ULONG unitn __asm("d0"),
                                register ULONG flags __asm("d1"))
@@ -498,11 +499,13 @@ static void __g_lxa_input_Open(register struct Library *dev __asm("a6"),
 
     ioreq->io_Error = 0;
     ioreq->io_Device = (struct Device *)dev;
-    ioreq->io_Unit = NULL;
+    ioreq->io_Unit = &((struct InputBase *)dev)->ib_Unit;
 
     dev->lib_OpenCnt++;
     dev->lib_Flags &= ~LIBF_DELEXP;
 }
+
+OPEN_LEAVES_UNIT(__g_lxa_input_Open);
 
 static BPTR __g_lxa_input_Close(register struct Library *dev __asm("a6"),
                                 register struct IORequest *ioreq __asm("a1"))
@@ -702,7 +705,7 @@ struct InitTable __g_lxa_input_InitTab =
 
 APTR __g_lxa_input_FuncTab [] =
 {
-    __g_lxa_input_Open,
+    __g_lxa_input_OpenVec,
     __g_lxa_input_Close,
     __g_lxa_input_Expunge,
     NULL,

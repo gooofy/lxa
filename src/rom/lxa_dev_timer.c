@@ -461,7 +461,7 @@ static struct Library * __g_lxa_timer_InitDev  ( register struct Library    *dev
 /*
  * Device Open
  */
-static void __g_lxa_timer_Open ( register struct Library   *dev   __asm("a6"),
+static __attribute__((used)) void __g_lxa_timer_Open ( register struct Library   *dev   __asm("a6"),
                                  register struct IORequest *ioreq __asm("a1"),
                                  register ULONG             unit  __asm("d0"),
                                  register ULONG             flags __asm("d1"))
@@ -502,6 +502,8 @@ static void __g_lxa_timer_Open ( register struct Library   *dev   __asm("a6"),
     DPRINTF (LOG_DEBUG, "_timer: Open() successful, unit=0x%08lx (unitnum=%lu)\n", 
              (ULONG)timer_unit, unit);
 }
+
+OPEN_LEAVES_UNIT(__g_lxa_timer_Open);
 
 /*
  * Device Close
@@ -926,7 +928,7 @@ struct InitTable __g_lxa_timer_InitTab =
 
 APTR __g_lxa_timer_FuncTab [] =
 {
-    __g_lxa_timer_Open,
+    __g_lxa_timer_OpenVec,
     __g_lxa_timer_Close,
     __g_lxa_timer_Expunge,
     0, /* Reserved */

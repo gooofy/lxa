@@ -325,7 +325,7 @@ static struct Library * __g_lxa_trackdisk_InitDev ( register struct Library    *
  * Unit 0-3 are valid floppy units. The units exist from Init on
  * and always report success (with a disk present).
  */
-static void __g_lxa_trackdisk_Open ( register struct Library   *dev   __asm("a6"),
+static __attribute__((used)) void __g_lxa_trackdisk_Open ( register struct Library   *dev   __asm("a6"),
                                       register struct IORequest *ioreq __asm("a1"),
                                       register ULONG             unit  __asm("d0"),
                                       register ULONG             flags __asm("d1"))
@@ -370,6 +370,8 @@ static void __g_lxa_trackdisk_Open ( register struct Library   *dev   __asm("a6"
     ioreq->io_Unit   = (struct Unit *)units[unit];
     ioreq->io_Device = (struct Device *)dev;
 }
+
+OPEN_LEAVES_UNIT(__g_lxa_trackdisk_Open);
 
 /*
  * Device Close
@@ -640,7 +642,7 @@ struct InitTable __g_lxa_trackdisk_InitTab =
 
 APTR __g_lxa_trackdisk_FuncTab [] =
 {
-    __g_lxa_trackdisk_Open,
+    __g_lxa_trackdisk_OpenVec,
     __g_lxa_trackdisk_Close,
     __g_lxa_trackdisk_Expunge,
     0,  /* Reserved */

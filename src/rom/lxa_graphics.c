@@ -8983,14 +8983,8 @@ static __attribute__((used)) struct Region * _graphics_NewRegion ( register stru
     return region_NewRegion_abs(GfxBase);
 }
 
-/* the LVO: the flags follow D0 (probe graphics/resultcc; GFA-BASIC branches
- * on Z after it) */
-extern struct Region *_graphics_NewRegion_CC(void);
-asm(".text\n\t.even\n"
-    "__graphics_NewRegion_CC:\n\t"
-    "jsr __graphics_NewRegion\n\t"
-    "tst.l d0\n\t"
-    "rts\n");
+/* (GFA-BASIC branches on Z after it: probe graphics/resultcc) */
+RESULT_IN_FLAGS(_graphics_NewRegion);
 
 static VOID _graphics_ClearRegion ( register struct GfxBase * GfxBase __asm("a6"),
                                     register struct Region * region __asm("a0"))

@@ -367,7 +367,7 @@ static struct Library * __g_lxa_keyboard_InitDev(register struct Library *dev __
     return dev;
 }
 
-static void __g_lxa_keyboard_Open(register struct Library *dev __asm("a6"),
+static __attribute__((used)) void __g_lxa_keyboard_Open(register struct Library *dev __asm("a6"),
                                   register struct IORequest *ioreq __asm("a1"),
                                   register ULONG unitn __asm("d0"),
                                   register ULONG flags __asm("d1"))
@@ -399,6 +399,8 @@ static void __g_lxa_keyboard_Open(register struct Library *dev __asm("a6"),
     dev->lib_OpenCnt++;
     dev->lib_Flags &= ~LIBF_DELEXP;
 }
+
+OPEN_LEAVES_UNIT(__g_lxa_keyboard_Open);
 
 static BPTR __g_lxa_keyboard_Close(register struct Library *dev __asm("a6"),
                                    register struct IORequest *ioreq __asm("a1"))
@@ -605,7 +607,7 @@ struct InitTable __g_lxa_keyboard_InitTab =
 
 APTR __g_lxa_keyboard_FuncTab [] =
 {
-    __g_lxa_keyboard_Open,
+    __g_lxa_keyboard_OpenVec,
     __g_lxa_keyboard_Close,
     __g_lxa_keyboard_Expunge,
     NULL,

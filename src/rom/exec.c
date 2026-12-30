@@ -1009,6 +1009,19 @@ asm(
 "       move.l      a0,(a1)                     \n"
 "       rts                                     \n");
 
+/* the end of a device's Open vector, see OPEN_LEAVES_UNIT() in util.h */
+asm(
+"       .globl      _exec_open_unit_a0          \n"
+"       .globl      _exec_open_device_a0        \n"
+"_exec_open_unit_a0:                             \n"
+"       tst.b       31(a1)                      \n"   /* io_Error */
+"       bne.s       _exec_open_device_a0        \n"
+"       move.l      24(a1),a0                   \n"   /* io_Unit */
+"       rts                                     \n"
+"_exec_open_device_a0:                           \n"
+"       move.l      a6,a0                       \n"
+"       rts                                     \n");
+
 static struct Library *exec_register_resident_node(struct ExecBase *SysBase,
                                                    struct List *target_list,
                                                    const struct Resident *resident,

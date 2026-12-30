@@ -54,6 +54,27 @@ void  lprintf  (int level, const char *format, ...);
 #define LXA_UNIMPLEMENTED(lib, fn, detail) \
     emucall3(EMU_CALL_UNIMPLEMENTED, (ULONG)(lib), (ULONG)(fn), (ULONG)(detail))
 
+/*
+ * Registers and flags that old programs look at after a call.
+ *
+ * RESULT_IN_FLAGS(fn): fn##_CC, for the function table, calls fn and sets the
+ * flags from D0, for programs that branch without a test of their own.
+ *
+ * OPEN_LEAVES_UNIT(open), OPEN_LEAVES_DEVICE(open): open##Vec, for a device's
+ * table, calls its Open and leaves in A0 the unit, or the device when it was not
+ * opened or always (exec.c; probe exec/opendevregs).
+ *
+ * The functions need __attribute__((used)).
+ */
+#define RESULT_IN_FLAGS(fn) \
+    extern void fn##_CC (void); \
+    asm (".text\n\t.even\n_" #fn "_CC:\n\tjsr _" #fn "\n\ttst.l d0\n\trts\n")
+#define OPEN_LEAVES(open, what) \
+    extern void open##Vec (void); \
+    asm (".text\n\t.even\n_" #open "Vec:\n\tmove.l a1,-(sp)\n\tjsr _" #open "\n\tmove.l (sp)+,a1\n\tjmp " what "\n")
+#define OPEN_LEAVES_UNIT(open)   OPEN_LEAVES (open, "_exec_open_unit_a0")
+#define OPEN_LEAVES_DEVICE(open) OPEN_LEAVES (open, "_exec_open_device_a0")
+
 /* (one function: the texts of all the slots took 2.5 KB of the ROM) */
 void lxa_private_function (const char *lib, const char *func);
 #define PRIVATE_FUNCTION_ERROR(lib, func) lxa_private_function(lib, func)

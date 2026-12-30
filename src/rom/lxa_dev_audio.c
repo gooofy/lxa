@@ -1087,7 +1087,7 @@ static struct Library * __g_lxa_audio_InitDev(register struct Library *dev __asm
     return dev;
 }
 
-static void __g_lxa_audio_Open(register struct Library *dev __asm("a6"),
+static __attribute__((used)) void __g_lxa_audio_Open(register struct Library *dev __asm("a6"),
                                register struct IORequest *ioreq __asm("a1"),
                                register ULONG unit __asm("d0"),
                                register ULONG flags __asm("d1"))
@@ -1123,6 +1123,8 @@ static void __g_lxa_audio_Open(register struct Library *dev __asm("a6"),
         io->ioa_Request.io_Flags &= ~ADIOF_NOWAIT;
     }
 }
+
+OPEN_LEAVES_DEVICE(__g_lxa_audio_Open);
 
 static BPTR __g_lxa_audio_Close(register struct Library *dev __asm("a6"),
                                 register struct IORequest *ioreq __asm("a1"))
@@ -1285,7 +1287,7 @@ struct InitTable __g_lxa_audio_InitTab =
 
 APTR __g_lxa_audio_FuncTab [] =
 {
-    __g_lxa_audio_Open,
+    __g_lxa_audio_OpenVec,
     __g_lxa_audio_Close,
     __g_lxa_audio_Expunge,
     0,
