@@ -294,7 +294,7 @@ static struct ClipRect *JoinClipped(struct Layer *l)
     return last;
 }
 
-/* after RebuildClipRects() only: not during an update */
+/* not during an update: the ClipRects are those of the whole layer */
 static void SeparateClipped(struct Layer *l, struct ClipRect *last)
 {
     if (last)
@@ -932,6 +932,8 @@ static void RebuildClipRects(struct Layer *layer)
 
     if (!layer)
         return;
+    if (LXA_LAYER_UNCLIP(layer))
+        LXA_LAYER_UNCLIP(layer)->rebuilt = TRUE;
 
     li = layer->LayerInfo;
     is_smart = IS_SMARTREFRESH(layer);
@@ -2310,6 +2312,24 @@ static struct ClipRect *DamagedClipRects(struct Layer *layer, BOOL *failed)
     return head;
 }
 
+/* The damaged part takes the place of the layer's ClipRects.  FALSE: not enough
+ * memory, they are unchanged. */
+static BOOL StartUpdate(struct Layer *layer)
+{
+    struct ClipRect *damaged = NULL;
+    BOOL failed = FALSE;
+
+    /* NULL when there is no damage, or none of it is left inside the layer: then
+     * drawing reaches nothing, but this is an update like any other (AmigaOS
+     * 3.1, probes intuition/refreshlocks, openrefresh) */
+    layer->Undamaged = layer->ClipRect;
+    if (layer->DamageList && layer->DamageList->RegionRectangle)
+        damaged = DamagedClipRects(layer, &failed);
+    if (!failed)
+        layer->ClipRect = damaged;
+    return !failed;
+}
+
 /*
  * BeginUpdate - Begin rendering to damage regions (offset -0x4e)
  *
@@ -2323,8 +2343,6 @@ static struct ClipRect *DamagedClipRects(struct Layer *layer, BOOL *failed)
 static LONG _layers_BeginUpdate ( register struct LayersBase *LayersBase __asm("a6"),
                                   register struct Layer      *layer      __asm("a0"))
 {
-    BOOL failed;
-
     DPRINTF(LOG_DEBUG, "_layers: BeginUpdate() called layer=0x%08lx\n", (ULONG)layer);
 
     if (!layer)
@@ -2334,27 +2352,7 @@ static LONG _layers_BeginUpdate ( register struct LayersBase *LayersBase __asm("
 
     layer->Flags |= LAYERUPDATING;
 
-    /* Save current ClipRects for restoration in EndUpdate */
-    layer->Undamaged = layer->ClipRect;
-
-    /* If there's a damage list, build ClipRects clipped to the damaged region */
-    if (layer->DamageList && layer->DamageList->RegionRectangle)
-    {
-        /* NULL when none of the damage is left inside the layer: then
-         * drawing reaches nothing, but this is an update like any other
-         * (AmigaOS 3.1, probe intuition/refreshlocks) */
-        struct ClipRect *new_head = DamagedClipRects(layer, &failed);
-
-        if (failed)
-            return FALSE;       /* out of memory: ClipRect is unchanged */
-        layer->ClipRect = new_head;
-        return TRUE;
-    }
-
-    /* No damage: rendering until EndUpdate() reaches nothing (AmigaOS 3.1,
-     * tests/probes/intuition/openrefresh) */
-    layer->ClipRect = NULL;
-    return TRUE;
+    return StartUpdate(layer);
 }
 
 /*
@@ -2738,10 +2736,87 @@ static struct Region * _layers_InstallClipRegion ( register struct LayersBase *L
         else
             RebuildClipRects(layer);
     }
+    /* During an update the program stays limited to the damage, unless it takes
+     * the region out (AmigaOS 3.1, probe intuition/cliprefresh) */
+    if (region && (layer->Flags & LAYERUPDATING))
+        StartUpdate(layer);
 
     ReleaseSemaphore(&layer->Lock);
 
     return old;
+}
+
+/* see lxa_layers.h.  During an update Intuition draws in all of the layer (AmigaOS
+ * 3.1, probe intuition/cliprefresh). */
+void lxa_clip_off(struct Layer *layer, struct LxaUnclip *u)
+{
+    u->region = NULL;
+    if (!layer || !layer->ClipRegion)
+        return;
+    ObtainSemaphore(&layer->Lock);
+    u->region = layer->ClipRegion;
+    if (!u->region)                 /* its program took it out just now */
+    {
+        ReleaseSemaphore(&layer->Lock);
+        return;
+    }
+    layer->ClipRegion = NULL;
+    u->rebuilt = FALSE;
+    u->outer = LXA_LAYER_UNCLIP(layer);
+    layer->reserved1 = (ULONG)u;
+    /* (after a BeginUpdate() that failed they are the same) */
+    u->updating = (layer->Flags & LAYERUPDATING) && layer->Undamaged && layer->Undamaged != layer->ClipRect;
+    if (u->updating)
+    {
+        KeepUpdateStore(layer);
+        u->update = layer->ClipRect;
+        layer->ClipRect = layer->Undamaged;
+        layer->Undamaged = NULL;
+    }
+    u->inside = JoinClipped(layer);
+}
+
+/* The program's code may have run since, in a gadget class: it may have changed
+ * the arrangement or the region, ended the update, or begun one.  A region that it
+ * left there is not kept (AmigaOS 3.1, probe intuition/cliprender). */
+void lxa_clip_on(struct Layer *layer, struct LxaUnclip *u)
+{
+    struct Region *region = u->region;
+    BOOL begun;
+
+    if (!region)
+        return;
+    u->region = NULL;
+    layer->reserved1 = (ULONG)u->outer;
+    begun = (layer->Flags & LAYERUPDATING) && layer->Undamaged;
+    if (u->updating && (u->rebuilt || begun || !(layer->Flags & LAYERUPDATING)))
+    {
+        FreeClipRectList(layer->LayerInfo, u->update);
+        u->updating = FALSE;
+    }
+    if (u->rebuilt)
+        _layers_InstallClipRegion(LayersBase, layer, region);
+    else
+    {
+        layer->ClipRegion = region;
+        if (begun)
+        {
+            KeepUpdateStore(layer);
+            if (layer->ClipRect != layer->Undamaged)
+                FreeClipRectList(layer->LayerInfo, layer->ClipRect);
+            layer->ClipRect = layer->Undamaged;
+        }
+        SeparateClipped(layer, u->inside);
+        if (begun)
+            StartUpdate(layer);
+        else if (u->updating)
+        {
+            CopyUpdateStore(u->update, layer->ClipRect, FALSE);
+            layer->Undamaged = layer->ClipRect;
+            layer->ClipRect = u->update;
+        }
+    }
+    ReleaseSemaphore(&layer->Lock);
 }
 
 /*
@@ -2900,6 +2975,8 @@ static VOID _layers_SortLayerCR ( register struct LayersBase *LayersBase __asm("
 
     if (!layer || !layer->ClipRect || !layer->ClipRect->Next)
         return;  /* 0 or 1 element — already sorted */
+    if (LXA_LAYER_UNCLIP(layer))
+        LXA_LAYER_UNCLIP(layer)->rebuilt = TRUE;
 
     /* Insertion sort */
     sorted_head = NULL;

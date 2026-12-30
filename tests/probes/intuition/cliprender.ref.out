@@ -1,0 +1,46 @@
+-- draws, no refresh
+  RefreshGList: inside 600, outside 600
+   the class saw: none/no update
+  the region then: the program's
+  then the program: inside 3200, outside 6106
+-- draws, in a refresh
+  RefreshGList: inside 600, outside 600
+   the class saw: none/updating
+  the region then: the program's
+  then the program: inside 3200, outside 0
+-- installs a region, no refresh
+  RefreshGList: inside 0, outside 0
+   the class saw: none/no update, took none
+  the region then: the program's
+  then the program: inside 3200, outside 6106
+-- installs a region, in a refresh
+  RefreshGList: inside 0, outside 0
+   the class saw: none/updating, took none
+  the region then: the program's
+  then the program: inside 3200, outside 0
+-- installs one and takes it out, no refresh
+  RefreshGList: inside 600, outside 600
+   the class saw: none/no update, took the class's
+  the region then: the program's
+  then the program: inside 3200, outside 6106
+-- installs one and takes it out, in a refresh
+  RefreshGList: inside 600, outside 600
+   the class saw: none/updating, took the class's
+  the region then: the program's
+  then the program: inside 3200, outside 0
+-- ends the refresh, in a refresh
+  the region then: the program's
+-- a requester
+  RefreshGList: inside 0, outside 0
+   the class saw: none/no update
+  the region then: the class's
+-- ObtainGIRPort()
+  DoGadgetMethodA(): inside 0, outside 1200
+   the class saw: the program's/no update, obtained none/no update, released the program's/no update
+  the region then: the program's
+  SetGadgetAttrsA(): inside 0, outside 1200
+   the class saw: the program's/no update, obtained none/no update, released the program's/no update
+  the region then: the program's
+  ActivateGadget(): inside 0, outside 1200
+   the class saw: the program's/no update, obtained none/no update, released the program's/no update
+  the region then: the program's

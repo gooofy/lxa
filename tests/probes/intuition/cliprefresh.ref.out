@@ -1,0 +1,50 @@
+-- plain, RefreshGList
+  the event: inside 0, outside 0
+   the class saw: none/updating
+  then the program: inside 3200, outside 0
+  after the refresh: inside 3200, outside 6106
+-- plain, SetWindowTitles
+  the event: inside 0, outside 100
+  then the program: inside 3200, outside 0
+  after the refresh: inside 3200, outside 6106
+-- plain, RefreshWindowFrame
+  the event: inside 0, outside 0
+   the class saw: none/updating
+  then the program: inside 3200, outside 0
+  after the refresh: inside 3200, outside 6106
+-- plain, InstallClipRegion, the same
+  the event: inside 0, outside 0
+  then the program: inside 3200, outside 0
+  after the refresh: inside 3200, outside 6106
+-- plain, InstallClipRegion, another
+  the event: inside 0, outside 0
+  then the program: inside 1271, outside 0
+  after the refresh: inside 1271, outside 1640
+-- plain, InstallClipRegion, none
+  the event: inside 0, outside 0
+  then the program: inside 3200, outside 16800
+-- GimmeZeroZero, RefreshGList
+  the event: inside 0, outside 0
+   the class saw: none/updating
+  then the program: inside 3200, outside 0
+  after the refresh: inside 3200, outside 6106
+-- GimmeZeroZero, SetWindowTitles
+  the event: inside 0, outside 100
+  then the program: inside 3200, outside 0
+  after the refresh: inside 3200, outside 6106
+-- GimmeZeroZero, RefreshWindowFrame
+  the event: inside 0, outside 0
+   the class saw: none/updating
+  then the program: inside 3200, outside 0
+  after the refresh: inside 3200, outside 6106
+-- GimmeZeroZero, InstallClipRegion, the same
+  the event: inside 0, outside 0
+  then the program: inside 3200, outside 0
+  after the refresh: inside 3200, outside 6106
+-- GimmeZeroZero, InstallClipRegion, another
+  the event: inside 0, outside 0
+  then the program: inside 1755, outside 0
+  after the refresh: inside 1755, outside 1156
+-- GimmeZeroZero, InstallClipRegion, none
+  the event: inside 0, outside 0
+  then the program: inside 3200, outside 13504

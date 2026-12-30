@@ -1,0 +1,5 @@
+-- covered, no memory
+  uncovered: inside 0, outside 0
+-- covered, drawn in an update
+  uncovered: inside 2561, outside 5133
+  pens there: 1961 1239 0 0

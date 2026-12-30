@@ -4968,6 +4968,8 @@ static NOINLINE VOID _wait_lending(VOID)
     struct LxaAsk had;
     WORD nest[LXA_LOCKS], n = 0, i;
     struct Layer *updated[LXA_LOCKS];   /* between BeginUpdate() and EndUpdate() */
+    struct Layer *layers[LXA_LOCKS];
+    struct LxaUnclip *unclip[LXA_LOCKS];        /* Intuition draws in it without its clip region */
     BOOL wanted = FALSE;
     struct Screen *s = NULL;
     struct Layer *l = NULL;
@@ -4980,6 +4982,8 @@ static NOINLINE VOID _wait_lending(VOID)
     while (n < LXA_LOCKS && (lock = _next_lock(&s, &l)))
         if (_is_own_lock(lock) && !s->LayerInfo.LockLayersCount)
         {
+            layers[n] = l;
+            unclip[n] = l ? LXA_LAYER_UNCLIP(l) : NULL;
             updated[n] = l && (l->Flags & LAYERUPDATING) ? l : NULL;
             had.set[n++] = lock;
             if (LXA_LOCK_WANTED(lock))
@@ -4989,6 +4993,8 @@ static NOINLINE VOID _wait_lending(VOID)
         n = 0;
     for (i = 0; i < n; i++)
     {
+        if (unclip[i])
+            lxa_clip_on(layers[i], unclip[i]);
         /* its ClipRects are the damage alone: others draw in all of it */
         if (updated[i])
             EndUpdate(updated[i], FALSE);
@@ -5013,6 +5019,8 @@ static NOINLINE VOID _wait_lending(VOID)
             ReleaseSemaphore(had.set[i]);
         while (nest[i]-- > 0)
             ObtainSemaphore(had.set[i]);
+        if (unclip[i])
+            lxa_clip_off(layers[i], unclip[i]);
     }
 }
 
@@ -7339,13 +7347,19 @@ static VOID _window_give_back(struct Window *window)
     for (i = 0; i < 2; i++)
         if (own[i] && _is_own_lock(&own[i]->Lock))
         {
+            if (LXA_LAYER_UNCLIP(own[i]))
+                lxa_clip_on(own[i], LXA_LAYER_UNCLIP(own[i]));
             if (own[i]->Flags & LAYERUPDATING)
                 EndUpdate(own[i], TRUE);
             _give_back(&own[i]->Lock);
         }
     for (rq = window->FirstRequest; rq; rq = rq->OlderRequest)
         if (rq->ReqLayer)
+        {
+            if (LXA_LAYER_UNCLIP(rq->ReqLayer))
+                lxa_clip_on(rq->ReqLayer, LXA_LAYER_UNCLIP(rq->ReqLayer));
             _give_back(&rq->ReqLayer->Lock);
+        }
 }
 
 VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __asm("a6"),
@@ -13107,31 +13121,8 @@ static void _render_sys_gadget(struct Window *window, struct Gadget *gad)
     }
 }
 
-/* A clip region that the program has installed in the layer is for its own
- * drawing: frame, title and gadgets are drawn without it (AmigaOS 3.1, probe
- * intuition/drawattrs).  The layer is locked until it is back. */
-static NOINLINE struct Region *_clip_region_off(struct Layer *layer)
-{
-    struct Region *region;
-
-    if (!layer || !layer->ClipRegion)
-        return NULL;
-    LockLayerRom(layer);
-    region = InstallClipRegion(layer, NULL);
-    if (!region)                /* its program took it out just now */
-        UnlockLayerRom(layer);
-    return region;
-}
-
-static NOINLINE VOID _clip_region_on(struct Layer *layer, struct Region *region)
-{
-    if (!region)
-        return;
-    InstallClipRegion(layer, region);
-    UnlockLayerRom(layer);
-}
-
-/* The layer in which the frame and the program's gadgets are; NULL for a
+/* The layer in which the frame and the program's gadgets are, drawn without the
+ * program's clip region (AmigaOS 3.1, probe intuition/drawattrs); NULL for a
  * GimmeZeroZero window, whose gadgets are in two (one lock at a time, see
  * lxa_locks.c): there each gadget does it for itself. */
 static struct Layer *_plain_layer(struct Window *window)
@@ -13233,12 +13224,12 @@ static void _render_window_title(struct Window *window)
 {
     struct RastPort *rp = window->BorderRPort ? window->BorderRPort : window->RPort;
     struct Layer *layer = _plain_layer(window);
-    struct Region *clip;
+    struct LxaUnclip clip;
     WORD left, right;
 
     if (!rp)
         return;
-    clip = _clip_region_off(layer);
+    lxa_clip_off(layer, &clip);
     {
         struct RastPort own;
 
@@ -13247,7 +13238,7 @@ static void _render_window_title(struct Window *window)
         _draw_window_title(window, &own, left, right, TRUE);
     }
     _render_window_user_gadgets_ex(window, LXA_GADGETS_TOP);
-    _clip_region_on(layer, clip);
+    lxa_clip_on(layer, &clip);
 }
 
 static void _render_window_frame_ex(struct Window *window, UBYTE what)
@@ -13260,12 +13251,12 @@ static void _render_window_frame_ex(struct Window *window, UBYTE what)
     UWORD fill;
     struct LxaGtDraw pass;
     struct Layer *layer;
-    struct Region *clip;
+    struct LxaUnclip clip;
 
     if (!window || (!window->RPort && !window->BorderRPort))
         return;
     layer = _plain_layer(window);
-    clip = _clip_region_off(layer);
+    lxa_clip_off(layer, &clip);
     _own_rastport(&own, window->BorderRPort ? window->BorderRPort : window->RPort, window->IFont);
     rp = &own;
     pens = _intuition_screen_pens(window->WScreen);
@@ -13337,7 +13328,7 @@ static void _render_window_frame_ex(struct Window *window, UBYTE what)
         RectFill(rp, W - br, bt, W - br, H - bb);
         RectFill(rp, bl, H - bb, W - br, H - bb);
     }
-    _clip_region_on(layer, clip);
+    lxa_clip_on(layer, &clip);
 }
 
 /*
@@ -15669,7 +15660,7 @@ static void _render_gadget_ex(struct Window *window, struct Requester *req, stru
 {
     struct RastPort *rp;
     struct Layer *layer;
-    struct Region *clip;
+    struct LxaUnclip clip;
     struct LxaUse use;
 
     if (!window || !gad)
@@ -15680,11 +15671,11 @@ static void _render_gadget_ex(struct Window *window, struct Requester *req, stru
     layer = rp->Layer;
     if (layer)
         LockLayerRom(layer);
-    clip = _clip_region_off(layer);
+    lxa_clip_off(layer, &clip);
     _use_add(&use, window);
     _render_gadget_locked(window, req, gad, kind, what);
     _use_end(&use);
-    _clip_region_on(layer, clip);
+    lxa_clip_on(layer, &clip);
     if (layer)
         UnlockLayerRom(layer);
 }
@@ -17028,13 +17019,15 @@ UWORD _intuition_PubScreenStatus ( register struct IntuitionBase * IntuitionBase
 /* ObtainGIRPort() hands out a RastPort of Intuition's (see _own_rastport()):
  * whatever a gadget changes in it (font, pens, draw mode) stays out of
  * the window's own RastPort (AmigaOS 3.1: Typeface's BGUI gadgets SetFont
- * the RastPort they get, the window's RPort keeps its font). */
+ * the RastPort they get, the window's RPort keeps its font).  The program's clip
+ * region is out of the layer until it is released (probe intuition/cliprender). */
 #define LXA_GIRP_MAGIC 0x47495250UL     /* 'GIRP' */
 struct LXAGIRPort
 {
     struct RastPort rp;     /* first: the RastPort is the allocation */
     ULONG magic;
     struct RastPort *self;
+    struct LxaUnclip clip;
 };
 
 struct RastPort	* _intuition_ObtainGIRPort ( register struct IntuitionBase * IntuitionBase __asm("a6"),
@@ -17063,6 +17056,7 @@ struct RastPort	* _intuition_ObtainGIRPort ( register struct IntuitionBase * Int
     _own_rastport(&g->rp, src, gInfo->gi_Window && gInfo->gi_Window->IFont ? gInfo->gi_Window->IFont : src->Font);
     if (g->rp.Layer)
         LockLayerRom(g->rp.Layer);
+    lxa_clip_off(g->rp.Layer, &g->clip);
     return &g->rp;
 }
 
@@ -17075,9 +17069,11 @@ VOID _intuition_ReleaseGIRPort ( register struct IntuitionBase * IntuitionBase _
 
     if (!rp)
         return;
+    g = (struct LXAGIRPort *)rp;
+    if (g->magic == LXA_GIRP_MAGIC && g->self == rp)
+        lxa_clip_on(rp->Layer, &g->clip);
     if (rp->Layer)
         UnlockLayerRom(rp->Layer);
-    g = (struct LXAGIRPort *)rp;
     if (g->magic == LXA_GIRP_MAGIC && g->self == rp)
     {
         g->magic = 0;

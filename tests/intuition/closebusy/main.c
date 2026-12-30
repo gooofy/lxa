@@ -12,6 +12,7 @@
 #include <intuition/classusr.h>
 #include <intuition/gadgetclass.h>
 #include <intuition/cghooks.h>
+#include <graphics/regions.h>
 #include <inline/utility.h>
 #include <stdlib.h>
 
@@ -29,6 +30,7 @@ static volatile int g_in;               /* a method is at work */
 static struct RastPort *g_into;         /* it draws in here as well */
 static volatile int g_methods, g_together;      /* at work now; the most of them */
 static void (*volatile g_key_job)(void), (*volatile g_end_job)(void);   /* what they do then */
+static void (*volatile g_render_job)(void);     /* once */
 
 static void check(const char *what, BOOL ok)
 {
@@ -86,8 +88,14 @@ static ULONG dispatch(struct IClass *cl __asm("a0"), Object *o __asm("a2"), Msg 
         break;
     case GM_HITTEST:
         return GMR_GADGETHIT;
-    case GM_RENDER:
+    case GM_RENDER: {
+        void (*job)(void) = g_render_job;
+
+        g_render_job = NULL;
+        if (job)
+            job();
         return 1;
+    }
     case GM_GOACTIVE:
         return GMR_MEACTIVE;
     case GM_HANDLEINPUT:
@@ -603,12 +611,150 @@ static void c_console(void)
     CloseWindow(g_w);
 }
 
+/* The program has a clip region in the window's layer.  While Intuition draws a
+ * gadget without it the class (or, when its layer is lent, another task) changes
+ * the layer: afterwards the region is as the program wants it, and all that it
+ * draws arrives, also where the window is covered. */
+static struct Region *g_region, *volatile g_taken;
+static struct Gadget *g_plain;
+
+#define PLACE_X 30
+#define PLACE_Y 20
+#define PLACE_W 120
+#define PLACE_H 45
+
+static void take_region(void) { g_taken = InstallClipRegion(g_w->RPort->Layer, NULL); }
+
+static struct Window *g_busy;           /* its gadget is at work in input.device's task */
+static void wait_for_busy(void)
+{
+    RemoveGList(g_busy, g_extra[0], 1);
+    CloseWindow(g_busy);
+    DisposeObject((Object *)g_extra[0]);
+}
+
+static void begin_busy(void)
+{
+    g_extra[0] = own();
+    g_busy = with(g_extra[0]);
+    ActivateGadget(g_extra[0], g_busy, NULL);
+    g_in = 0;
+    g_into = g_b->RPort;
+    g_key_job = take_region;
+    event(IECLASS_RAWKEY, 0x20, 0, 0, 0);
+    while (!g_in)
+        Delay(1);
+}
+
+static LONG drawn_in(UBYTE pen)
+{
+    LONG n = 0;
+    int x, y;
+
+    for (y = 0; y < g_w->Height; y++)
+        for (x = 0; x < g_w->Width; x++)
+            n += ReadPixel(&g_s->RastPort, g_w->LeftEdge + x, g_w->TopEdge + y) == pen;
+    return n;
+}
+
+static void fill_w(UBYTE pen)
+{
+    SetAPen(g_w->RPort, pen);
+    RectFill(g_w->RPort, 0, 0, g_w->Width - 1, g_w->Height - 1);
+}
+
+static void j_nothing(void) { }
+static void j_nested(void) { RefreshGList(g_plain, g_w, NULL, 1); }
+static void j_move(void) { MoveWindow(g_w, 5, 0); }
+static void j_end(void) { EndRefresh(g_w, TRUE); }
+static void j_again(void) { EndRefresh(g_w, FALSE); BeginRefresh(g_w); }
+static void j_sort(void) { SortLayerCR(g_w->RPort->Layer, -1, -1); }
+static void j_region(void) { InstallClipRegion(g_w->RPort->Layer, NewRegion()); }      /* (one region is lost) */
+
+static void in_render(const char *what, void (*job)(void), BOOL refresh)
+{
+    struct Rectangle place = { PLACE_X, PLACE_Y, PLACE_X + PLACE_W - 1, PLACE_Y + PLACE_H - 1 };
+    struct Window *cover;
+    struct Layer *layer;
+
+    printf("%s%s\n", what, refresh ? ", in a refresh" : "");
+    g_gad = own();
+    g_plain = own();
+    g_gad->NextGadget = g_plain;
+    g_plain->LeftEdge = 90;
+    g_w = with(g_gad);
+    layer = g_w->RPort->Layer;
+    fill_w(1);
+    g_region = NewRegion();
+    OrRectRegion(g_region, &place);
+    InstallClipRegion(layer, g_region);
+    cover = OpenWindowTags(NULL, WA_CustomScreen, (ULONG)g_s, WA_Left, 80, WA_Top, 160, WA_Width, 60, WA_Height, 40,
+                           WA_Borderless, TRUE, WA_Activate, FALSE, TAG_END);
+    if (job == wait_for_busy)
+        begin_busy();
+    if (refresh) {
+        struct Rectangle part = { 0, 0, 99, 79 };
+
+        LockLayer(0, layer);
+        OrRectRegion(layer->DamageList, &part);
+        UnlockLayer(layer);
+        BeginRefresh(g_w);
+    }
+    g_render_job = job;
+    RefreshGList(g_gad, g_w, NULL, 1);
+    check("the class did it", !g_render_job);
+    if (job == wait_for_busy) {
+        check("the region was in the layer when it was taken out", g_taken == g_region);
+        check("it stays out", !layer->ClipRegion);
+        InstallClipRegion(layer, g_region);
+    } else
+        check("the region is in the layer", layer->ClipRegion == g_region);
+    if (refresh && job != j_end)
+        EndRefresh(g_w, TRUE);
+    fill_w(2);
+    CloseWindow(cover);
+    Delay(5);
+    check("the program draws in all of its region", drawn_in(2) == (LONG)PLACE_W * PLACE_H);
+    InstallClipRegion(layer, NULL);
+    fill_w(3);
+    check("and without it in all of the window", drawn_in(3) == (LONG)g_w->Width * g_w->Height);
+    DisposeRegion(g_region);
+    CloseWindow(g_w);
+    DisposeObject((Object *)g_gad);
+    DisposeObject((Object *)g_plain);
+}
+
+static void c_clip(void)
+{
+    static const struct { const char *what; void (*job)(void); WORD refresh; } jobs[] = {
+        { "nothing", j_nothing, 2 }, { "a nested gadget", j_nested, 2 }, { "the window moves", j_move, 1 },
+        { "the refresh ends", j_end, 3 }, { "it begins again", j_again, 3 }, { "sorted", j_sort, 2 },
+        { "another region", j_region, 2 },
+    };
+    unsigned i;
+
+    for (i = 0; i < sizeof(jobs) / sizeof(jobs[0]); i++) {
+        if (jobs[i].refresh != 3)
+            in_render(jobs[i].what, jobs[i].job, FALSE);
+        if (jobs[i].refresh != 1)
+            in_render(jobs[i].what, jobs[i].job, TRUE);
+    }
+}
+
+/* input.device's task, in a method of another window's gadget, waits for the layer */
+static void c_clip_lend(void)
+{
+    in_render("lent", wait_for_busy, FALSE);
+    in_render("lent", wait_for_busy, TRUE);
+}
+
 static struct { const char *name; void (*run)(void); } g_cases[] = {
     { "string", c_string }, { "inactive", c_inactive }, { "working", c_working }, { "remove", c_remove },
     { "input", c_input }, { "lend", c_lend }, { "held", c_held }, { "activate", c_activate },
     { "arrange", c_arrange }, { "title", c_title }, { "depth", c_depth }, { "requester", c_requester },
     { "console", c_console }, { "methods", c_methods }, { "methods_close", c_methods_close },
     { "dead", c_dead }, { "dead_reused", c_dead_reused }, { "dead_string", c_dead_string },
+    { "clip", c_clip }, { "clip_lend", c_clip_lend },
 };
 
 int main(int argc, char **argv)
