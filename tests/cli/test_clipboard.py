@@ -113,10 +113,16 @@ class Base(unittest.TestCase):
         self.ends(p)
         p.stdin.write(text.encode() if isinstance(text, str) else text)
         p.stdin.close()
-        end = time.monotonic() + 10
-        while self.xclip("-o", "-target", "TARGETS", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).wait(20):
+        end = time.monotonic() + 20
+        while True:
+            asks = self.xclip("-o", "-target", "TARGETS", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            try:
+                if asks.wait(1) == 0:
+                    return p
+            except subprocess.TimeoutExpired:   # it asks the owner before this one, which a test has stopped
+                asks.kill()
+                asks.wait()
             self.assertLess(time.monotonic(), end)
-        return p
 
     def paste(self):
         p = self.xclip("-o", stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
