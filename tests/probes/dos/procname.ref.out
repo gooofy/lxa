@@ -1,0 +1,20 @@
+-- CreateNewProc()
+the creator's string = 0
+name = "probe child"
+found by it = 1
+in the process = "probe child"
+gone = 1
+-- with a CLI
+the creator's string = 0
+name = "probe child"
+found by it = 1
+in the process = "probe child"
+gone = 1
+-- CreateProc()
+the creator's string = 0
+name = "probe child"
+found by it = 1
+in the process = "probe child"
+gone = 1
+-- memory
+lost with 20 names = 0
