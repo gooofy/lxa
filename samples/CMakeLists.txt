@@ -1,5 +1,6 @@
 # CMakeLists.txt for lxa samples (m68k-amigaos)
-# This builds all the samples in samples/
+# This builds the samples in samples/ and the test programs, for the tests only:
+# neither is installed (Task S27).
 
 # Only build if we have the cross-compiler
 if(NOT M68K_GCC)
@@ -78,11 +79,7 @@ set(SAMPLES_LIST
     "intuition|typeline|TypeLine"
     "intuition|custompointer|CustomPointer"
     "intuition|clonescreen|CloneScreen"
-    "intuition|publicscreen|PublicScreen"
-    "intuition|visiblewindow|VisibleWindow"
-    "intuition|winpubscreen|WinPubScreen"
     "intuition|talk2boopsi|Talk2Boopsi"
-    "intuition|doublebuffer|DoubleBuffer"
     "intuition|backingstoretest|BackingStoreTest"
     "intuition|zoomwindow|ZoomWindow"
     "intuition|layerbackfilltest|LayerBackFillTest"
@@ -416,12 +413,6 @@ foreach(sample_info ${SAMPLES_LIST})
     )
     
     list(APPEND ALL_SAMPLES ${output})
-    
-    # Install to system template
-    install(FILES ${output}
-        DESTINATION share/lxa/System/Samples
-        PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
-    )
 endforeach()
 
 foreach(test_info ${TESTS_LIST})
@@ -446,13 +437,6 @@ foreach(test_info ${TESTS_LIST})
     )
     
     list(APPEND ALL_SAMPLES ${output})
-    
-    # Install to system template
-    get_filename_component(rel_dir ${output_name} DIRECTORY)
-    install(FILES ${output}
-        DESTINATION share/lxa/System/Samples/${rel_dir}
-        PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
-    )
 endforeach()
 
 # === API conformance probes (Phase 222) ===

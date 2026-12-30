@@ -1988,60 +1988,6 @@
             }
         },
         {
-            "name": "Sample: DoubleBuffer",
-            "type": "cppdbg",
-            "request": "launch",
-            "program": "${workspaceFolder}/build/host/bin/lxa",
-            "args": [
-                "-c",
-                "${workspaceFolder}/.vscode/lxa-test-launch.ini",
-                "-r",
-                "${workspaceFolder}/build/target/rom/lxa.rom",
-                "--assign",
-                "SYS=${workspaceFolder}/build/target/samples/Samples",
-                "--assign-add",
-                "SYS=${workspaceFolder}/build/target/sys",
-                "--assign",
-                "LIBS=${workspaceFolder}/build/target/sys/Libs",
-                "--assign",
-                "C=${workspaceFolder}/build/target/sys/C",
-                "--assign",
-                "System=${workspaceFolder}/build/target/sys/System",
-                "--assign",
-                "T=${workspaceFolder}/.vscode/lxa-test-runtime/T",
-                "--assign",
-                "ENV=${workspaceFolder}/.vscode/lxa-test-runtime/ENV",
-                "--assign",
-                "ENVARC=${workspaceFolder}/.vscode/lxa-test-runtime/ENV",
-                "--assign",
-                "APPS=${workspaceFolder}/../lxa-apps",
-                "SYS:DoubleBuffer"
-            ],
-            "stopAtEntry": false,
-            "cwd": "${workspaceFolder}",
-            "environment": [
-                {
-                    "name": "LXA_PREFIX",
-                    "value": "${workspaceFolder}/../../usr"
-                }
-            ],
-            "externalConsole": false,
-            "preLaunchTask": "Build latest lxa runtime",
-            "MIMode": "gdb",
-            "setupCommands": [
-                {
-                    "description": "Enable pretty-printing for gdb",
-                    "text": "-enable-pretty-printing",
-                    "ignoreFailures": true
-                }
-            ],
-            "miDebuggerPath": "/usr/bin/gdb",
-            "presentation": {
-                "group": "3-samples",
-                "order": 11
-            }
-        },
-        {
             "name": "Sample: EasyIntuition",
             "type": "cppdbg",
             "request": "launch",
@@ -2092,7 +2038,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 12
+                "order": 11
             }
         },
         {
@@ -2146,7 +2092,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 13
+                "order": 12
             }
         },
         {
@@ -2200,7 +2146,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 14
+                "order": 13
             }
         },
         {
@@ -2254,7 +2200,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 15
+                "order": 14
             }
         },
         {
@@ -2308,7 +2254,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 16
+                "order": 15
             }
         },
         {
@@ -2362,7 +2308,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 17
+                "order": 16
             }
         },
         {
@@ -2416,7 +2362,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 18
+                "order": 17
             }
         },
         {
@@ -2470,7 +2416,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 19
+                "order": 18
             }
         },
         {
@@ -2524,7 +2470,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 20
+                "order": 19
             }
         },
         {
@@ -2578,7 +2524,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 21
+                "order": 20
             }
         },
         {
@@ -2632,7 +2578,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 22
+                "order": 21
             }
         },
         {
@@ -2686,7 +2632,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 23
+                "order": 22
             }
         },
         {
@@ -2740,7 +2686,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 24
+                "order": 23
             }
         },
         {
@@ -2794,7 +2740,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 25
+                "order": 24
             }
         },
         {
@@ -2848,7 +2794,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 26
+                "order": 25
             }
         },
         {
@@ -2902,7 +2848,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 27
+                "order": 26
             }
         },
         {
@@ -2956,7 +2902,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 28
+                "order": 27
             }
         },
         {
@@ -3010,7 +2956,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 29
+                "order": 28
             }
         },
         {
@@ -3064,61 +3010,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 30
-            }
-        },
-        {
-            "name": "Sample: PublicScreen",
-            "type": "cppdbg",
-            "request": "launch",
-            "program": "${workspaceFolder}/build/host/bin/lxa",
-            "args": [
-                "-c",
-                "${workspaceFolder}/.vscode/lxa-test-launch.ini",
-                "-r",
-                "${workspaceFolder}/build/target/rom/lxa.rom",
-                "--assign",
-                "SYS=${workspaceFolder}/build/target/samples/Samples",
-                "--assign-add",
-                "SYS=${workspaceFolder}/build/target/sys",
-                "--assign",
-                "LIBS=${workspaceFolder}/build/target/sys/Libs",
-                "--assign",
-                "C=${workspaceFolder}/build/target/sys/C",
-                "--assign",
-                "System=${workspaceFolder}/build/target/sys/System",
-                "--assign",
-                "T=${workspaceFolder}/.vscode/lxa-test-runtime/T",
-                "--assign",
-                "ENV=${workspaceFolder}/.vscode/lxa-test-runtime/ENV",
-                "--assign",
-                "ENVARC=${workspaceFolder}/.vscode/lxa-test-runtime/ENV",
-                "--assign",
-                "APPS=${workspaceFolder}/../lxa-apps",
-                "SYS:PublicScreen"
-            ],
-            "stopAtEntry": false,
-            "cwd": "${workspaceFolder}",
-            "environment": [
-                {
-                    "name": "LXA_PREFIX",
-                    "value": "${workspaceFolder}/../../usr"
-                }
-            ],
-            "externalConsole": false,
-            "preLaunchTask": "Build latest lxa runtime",
-            "MIMode": "gdb",
-            "setupCommands": [
-                {
-                    "description": "Enable pretty-printing for gdb",
-                    "text": "-enable-pretty-printing",
-                    "ignoreFailures": true
-                }
-            ],
-            "miDebuggerPath": "/usr/bin/gdb",
-            "presentation": {
-                "group": "3-samples",
-                "order": 31
+                "order": 29
             }
         },
         {
@@ -3172,7 +3064,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 32
+                "order": 30
             }
         },
         {
@@ -3226,7 +3118,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 33
+                "order": 31
             }
         },
         {
@@ -3280,7 +3172,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 34
+                "order": 32
             }
         },
         {
@@ -3334,7 +3226,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 35
+                "order": 33
             }
         },
         {
@@ -3388,7 +3280,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 36
+                "order": 34
             }
         },
         {
@@ -3442,7 +3334,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 37
+                "order": 35
             }
         },
         {
@@ -3496,7 +3388,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 38
+                "order": 36
             }
         },
         {
@@ -3550,7 +3442,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 39
+                "order": 37
             }
         },
         {
@@ -3604,7 +3496,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 40
+                "order": 38
             }
         },
         {
@@ -3658,7 +3550,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 41
+                "order": 39
             }
         },
         {
@@ -3712,7 +3604,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 42
+                "order": 40
             }
         },
         {
@@ -3766,7 +3658,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 43
+                "order": 41
             }
         },
         {
@@ -3820,7 +3712,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 44
+                "order": 42
             }
         },
         {
@@ -3874,7 +3766,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 45
+                "order": 43
             }
         },
         {
@@ -3928,7 +3820,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 46
+                "order": 44
             }
         },
         {
@@ -3982,7 +3874,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 47
+                "order": 45
             }
         },
         {
@@ -4036,7 +3928,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 48
+                "order": 46
             }
         },
         {
@@ -4090,61 +3982,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 49
-            }
-        },
-        {
-            "name": "Sample: VisibleWindow",
-            "type": "cppdbg",
-            "request": "launch",
-            "program": "${workspaceFolder}/build/host/bin/lxa",
-            "args": [
-                "-c",
-                "${workspaceFolder}/.vscode/lxa-test-launch.ini",
-                "-r",
-                "${workspaceFolder}/build/target/rom/lxa.rom",
-                "--assign",
-                "SYS=${workspaceFolder}/build/target/samples/Samples",
-                "--assign-add",
-                "SYS=${workspaceFolder}/build/target/sys",
-                "--assign",
-                "LIBS=${workspaceFolder}/build/target/sys/Libs",
-                "--assign",
-                "C=${workspaceFolder}/build/target/sys/C",
-                "--assign",
-                "System=${workspaceFolder}/build/target/sys/System",
-                "--assign",
-                "T=${workspaceFolder}/.vscode/lxa-test-runtime/T",
-                "--assign",
-                "ENV=${workspaceFolder}/.vscode/lxa-test-runtime/ENV",
-                "--assign",
-                "ENVARC=${workspaceFolder}/.vscode/lxa-test-runtime/ENV",
-                "--assign",
-                "APPS=${workspaceFolder}/../lxa-apps",
-                "SYS:VisibleWindow"
-            ],
-            "stopAtEntry": false,
-            "cwd": "${workspaceFolder}",
-            "environment": [
-                {
-                    "name": "LXA_PREFIX",
-                    "value": "${workspaceFolder}/../../usr"
-                }
-            ],
-            "externalConsole": false,
-            "preLaunchTask": "Build latest lxa runtime",
-            "MIMode": "gdb",
-            "setupCommands": [
-                {
-                    "description": "Enable pretty-printing for gdb",
-                    "text": "-enable-pretty-printing",
-                    "ignoreFailures": true
-                }
-            ],
-            "miDebuggerPath": "/usr/bin/gdb",
-            "presentation": {
-                "group": "3-samples",
-                "order": 50
+                "order": 47
             }
         },
         {
@@ -4198,61 +4036,7 @@
             "miDebuggerPath": "/usr/bin/gdb",
             "presentation": {
                 "group": "3-samples",
-                "order": 51
-            }
-        },
-        {
-            "name": "Sample: WinPubScreen",
-            "type": "cppdbg",
-            "request": "launch",
-            "program": "${workspaceFolder}/build/host/bin/lxa",
-            "args": [
-                "-c",
-                "${workspaceFolder}/.vscode/lxa-test-launch.ini",
-                "-r",
-                "${workspaceFolder}/build/target/rom/lxa.rom",
-                "--assign",
-                "SYS=${workspaceFolder}/build/target/samples/Samples",
-                "--assign-add",
-                "SYS=${workspaceFolder}/build/target/sys",
-                "--assign",
-                "LIBS=${workspaceFolder}/build/target/sys/Libs",
-                "--assign",
-                "C=${workspaceFolder}/build/target/sys/C",
-                "--assign",
-                "System=${workspaceFolder}/build/target/sys/System",
-                "--assign",
-                "T=${workspaceFolder}/.vscode/lxa-test-runtime/T",
-                "--assign",
-                "ENV=${workspaceFolder}/.vscode/lxa-test-runtime/ENV",
-                "--assign",
-                "ENVARC=${workspaceFolder}/.vscode/lxa-test-runtime/ENV",
-                "--assign",
-                "APPS=${workspaceFolder}/../lxa-apps",
-                "SYS:WinPubScreen"
-            ],
-            "stopAtEntry": false,
-            "cwd": "${workspaceFolder}",
-            "environment": [
-                {
-                    "name": "LXA_PREFIX",
-                    "value": "${workspaceFolder}/../../usr"
-                }
-            ],
-            "externalConsole": false,
-            "preLaunchTask": "Build latest lxa runtime",
-            "MIMode": "gdb",
-            "setupCommands": [
-                {
-                    "description": "Enable pretty-printing for gdb",
-                    "text": "-enable-pretty-printing",
-                    "ignoreFailures": true
-                }
-            ],
-            "miDebuggerPath": "/usr/bin/gdb",
-            "presentation": {
-                "group": "3-samples",
-                "order": 52
+                "order": 48
             }
         }
     ]
