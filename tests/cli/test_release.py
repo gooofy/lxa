@@ -3,6 +3,7 @@
 
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import tarfile
@@ -32,6 +33,8 @@ case "$1 $2" in
         esac ;;
     "release create")
         if [ -e fails ]; then rm fails; echo "HTTP 502" >&2; exit 1; fi
+        while [ "$1" != --notes-file ]; do shift; done
+        cat "$2" > notes
         echo public > release ;;
     *) exit 9 ;;
 esac
@@ -245,10 +248,75 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(self.git("cat-file", "-t", "v1.2.3", where=self.origin), "tag")
         self.assertEqual(self.git("rev-parse", "v1.2.3^{commit}", where=self.origin), self.git("rev-parse", "HEAD"))
         archive = os.path.join(os.path.realpath(self.out), "lxa-1.2.3.tar.gz")
-        self.assertEqual(self.created(), ["release create v1.2.3 --repo example/lxa --verify-tag --title lxa 1.2.3 "
-                                          "--notes-file doc/releases/1.2.3.md %s %s.sha256" % (archive, archive)])
+        self.assertEqual(len(self.created()), 1)
+        self.assertRegex(self.created()[0], r"^release create v1\.2\.3 --repo example/lxa --verify-tag --title lxa 1\.2\.3 "
+                                            r"--notes-file \S+ %s %s\.sha256$" % (re.escape(archive), re.escape(archive)))
+        self.assertEqual(self.gh("notes"), NOTES)
         self.bad("published already", "publish", self.out, answer="yes\n")
         self.assertEqual(len(self.created()), 1)
+
+    def test_what_is_published_is_what_was_checked(self):
+        """The notes change while the script waits for the answer."""
+        p = subprocess.Popen(["bash", os.path.join(self.repo, "tools", "release.sh"), "publish", self.out], cwd=self.dir,
+                             env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        with p:
+            out = b""
+            while not out.endswith(b'Type "yes": '):
+                more = p.stdout.read(1)
+                self.assertTrue(more, out)
+                out += more
+            self.write("doc/releases/1.2.3.md", "Something else.\n")
+            out += p.communicate(b"yes\n", timeout=60)[0]
+        self.assertEqual(p.returncode, 0, out)
+        self.assertEqual(self.gh("notes"), NOTES)
+
+    def test_where_the_archive_goes(self):
+        """A relative directory counts from where the user is, and none is made in the checkout."""
+        self.good("build", "sub/dist")
+        self.assertIn("lxa-1.2.3.tar.gz", os.listdir(os.path.join(self.dir, "sub", "dist")))
+        for args in (("build",), ("publish",), ("publish", "--dry-run")):
+            for place in ("repo/new/dist", os.path.join(self.repo, "new"), "nosuch/../repo/new"):
+                with self.subTest((args, place)):
+                    rc, out = self.release(*args, place, answer="yes\n")
+                    self.assertNotEqual(rc, 0, out)
+                    self.assertEqual(self.git("status", "--porcelain"), "")
+                    self.assertFalse(os.path.exists(os.path.join(self.repo, "new")))
+                    self.assertFalse(os.path.exists(os.path.join(self.dir, "nosuch")))
+        self.assertUntouched()
+
+    def test_new_files_count_whatever_git_is_set_to(self):
+        self.git("config", "status.showUntrackedFiles", "no")
+        self.write("new", "file")
+        self.bad("not committed", "check")
+        self.assertIn("not in the archive", self.good("build", self.out))
+
+    def test_another_address_to_push_to(self):
+        elsewhere = os.path.join(self.dir, "elsewhere")
+        self.git("init", "-q", "--bare", elsewhere)
+        for address in (elsewhere, "https://github.com/somebody/lxa.git"):
+            with self.subTest(address):
+                self.git("config", "remote.origin.pushurl", address)
+                self.bad("pushes to", "publish", self.out, answer="yes\n")
+        self.git("config", "remote.origin.pushurl", URL)
+        self.git("config", "--add", "remote.origin.pushurl", elsewhere)     # to both
+        self.bad("pushes to", "publish", self.out, answer="yes\n")
+        self.assertUntouched()
+        self.assertEqual(self.tags(elsewhere), [])
+        self.git("config", "--unset-all", "remote.origin.pushurl")
+        self.good("publish", "--dry-run", self.out)
+
+    def test_without_an_origin(self):
+        self.git("remote", "remove", "origin")
+        self.bad("no remote \"origin\"", "publish", self.out, answer="yes\n")
+
+    def test_a_tag_without_a_text(self):
+        """on the right commit, made by hand"""
+        self.git("tag", "v1.2.3")
+        self.assertNotIn("another commit", self.bad("has no text", "publish", self.out, answer="yes\n"))
+        self.git("push", "-q", "origin", "v1.2.3")
+        self.git("tag", "-d", "v1.2.3")
+        self.assertNotIn("another commit", self.bad("on GitHub has no text", "publish", self.out, answer="yes\n"))
+        self.assertEqual(self.created(), [])
 
     def test_after_a_push_that_failed(self):
         self.write("hooks/pre-receive", "#!/bin/sh\nexit 1\n", 0o755, self.origin)
@@ -282,6 +350,14 @@ class ReleaseTest(unittest.TestCase):
         self.git("config", "remote.origin.url", self.origin)
         self.bad("not on GitHub", "publish", self.out, answer="yes\n")
         self.assertUntouched()
+
+
+class NamesTest(unittest.TestCase):
+    @unittest.skipUnless(os.path.lexists(os.path.join(ROOT, ".git")) and shutil.which("git"), "no repository")
+    def test_windows_can_check_out_every_name(self):
+        names = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, check=True, stdout=subprocess.PIPE).stdout.split(b"\0")
+        self.assertGreater(len(names), 1000)
+        self.assertEqual([n for n in names if re.search(rb'[<>:"|?*\\]', n)], [])
 
 
 if __name__ == "__main__":

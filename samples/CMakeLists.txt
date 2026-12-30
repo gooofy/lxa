@@ -393,7 +393,7 @@ set(TESTS_LIST
 )
 
 # === Copy Test Data Files ===
-file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/../tests/iffparse/basic/T:test.iff" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/Samples/Tests/IffParse")
+file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/../tests/iffparse/basic/test.iff" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/Samples/Tests/IffParse")
 file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/../tests/shell/alias/script.txt" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/Samples/Tests/Shell/Alias")
 file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/../tests/shell/controlflow/script.txt" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/Samples/Tests/Shell/ControlFlow")
 file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/../tests/shell/script/script.txt" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/Samples/Tests/Shell/Script")

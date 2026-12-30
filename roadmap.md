@@ -597,7 +597,7 @@ Decided on 2026-12-29: the host window's close button sends IDCMP_CLOSEWINDOW al
 - [ ] Builds on GitHub's machines for Linux, macOS and Windows, so that a port does not break unnoticed.
 - [ ] macOS: the host side was ported in PR #2 and #3 and has not been tried since. Try it, then a bundle and its signature.
 - [ ] Windows, a study first: `src/lxa` has no Windows code yet. `vfs.c` and `lxa_dos_host.c` (names, upper and lower case, protection bits in extended attributes, locks), the terminal, timers and signals, the clipboard.
-- [ ] Names with ":" cannot be checked out on Windows: rename `tests/iffparse/basic/T:test.iff` and `tests/commands/syscmd/RAM:linktest_target.txt`, and a test that no tracked name has one.
+- [x] No tracked name has a ":" or another character that Windows does not allow (Task S25, `NamesTest` in `tests/cli/test_release.py`).
 - [ ] A start window: choose a program or drop one on it, no command line.
 - [ ] Gate: on each of the systems offered, somebody who does not know lxa gets from the download page to a running Amiga program with the mouse only.
 

@@ -64,7 +64,7 @@ TEST_F(MiscTest, WorkbenchAppObjectsV44) {
 
 TEST_F(MiscTest, IffParseBasic) {
     // We need to provide the test.iff file in T:
-    std::string src_path = std::string(FindSamplesPath()) + "/Tests/IffParse/T:test.iff";
+    std::string src_path = std::string(FindSamplesPath()) + "/Tests/IffParse/test.iff";
     std::string dst_path = t_dir_path + "/test.iff";
     
     // Copy the file manually to the T: directory created by LxaTest
