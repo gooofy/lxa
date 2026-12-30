@@ -479,15 +479,14 @@ static BPTR find_command(const char *name, struct Segment **res, BPTR *home,
         if (look_in(pe->lock, name, &seg, home, script, slen))
             return seg;
 
-    {
-        BPTR c = Lock((STRPTR)"C:", SHARED_LOCK);
-        if (c) {
-            LONG err;
-            look_in(c, name, &seg, home, script, slen);
-            err = IoErr();
-            UnLock(c);
-            SetIoErr(err);
-        }
+    /* by its name, not by a lock on C:, which is only the first of its
+     * directories (parity cassign) */
+    if (strlen(name) < NAME_LEN - 2) {
+        char in_c[NAME_LEN];
+
+        strcpy(in_c, "C:");
+        strcat(in_c, name);
+        look_in(cdir, in_c, &seg, home, script, slen);
     }
     return seg;
 }

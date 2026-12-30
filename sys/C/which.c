@@ -120,10 +120,12 @@ int main(void)
                     done = TRUE;
         }
         if (!done && !strchr(name, ':')) {
-            BPTR c = Lock((STRPTR)"C:", SHARED_LOCK);
-            if (c) {
-                try_dir(c, name);
-                UnLock(c);
+            char in_c[260];         /* all directories of C: (parity cassign) */
+
+            if (strlen(name) < sizeof(in_c) - 2) {
+                strcpy(in_c, "C:");
+                strcat(in_c, name);
+                try_dir(me->pr_CurrentDir, in_c);
             }
         }
     }

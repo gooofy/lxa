@@ -1,0 +1,12 @@
+; C: in several directories (Task S21): all of them are searched
+FailAt 21
+Assign C: SYS:Tests/ShellParity
+SYS:C/Assign C: SYS:C ADD
+Eval 3 + 4
+Which Eval
+Which nosuchcmd
+Echo "which rc=$RC"
+nosuchcmd
+Echo "rc=$RC r2=$Result2"
+SYS:C/Assign C: SYS:C
+Eval 1 + 1

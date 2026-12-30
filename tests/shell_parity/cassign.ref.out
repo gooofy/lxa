@@ -1,0 +1,6 @@
+7
+SYS:C/Eval
+which rc=5
+nosuchcmd: Unknown command
+rc=10 r2=205
+2
