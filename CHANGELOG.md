@@ -2,6 +2,12 @@
 
 Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 
+## Unreleased
+
+- **Building** needs GNU readline no longer, and SDL2_mixer is not linked any more. The debugger (`-b`, `-d`) reads its commands as the terminal hands them over, so the cursor keys and the list of earlier commands are gone.
+- **Clipboard on X11**: when a Linux program had copied just before an Amiga program did, or was slow, the next paste on Linux could be empty. The Amiga program's text stays now.
+- **ARexx**: Regina's parts under the GNU General Public License are gone; what is left is under the Library one. [THIRD-PARTY.md](share/lxa/THIRD-PARTY.md) lists what the cross-compiler adds to the Amiga programs, with the terms.
+
 ## 0.16.0
 
 The first release with a source archive. Nine free programs and demo versions, from AmiBlitz 3.15 to PageStream 2.22, give the same results as on AmigaOS 3.1 in tests of whole workflows; the [app gallery](doc/apps.md) shows them. New are sound, a clipboard shared with the host, Amiga keys of your choice, and a Workbench of 640x512 pixels in 8 colours. The file requester, menus, requesters, console windows and the shell follow 3.1 in many more details, and much is drawn faster.

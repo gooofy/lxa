@@ -1,6 +1,6 @@
 # Making a release
 
-A release is a tag `vX.Y.Z`, a source archive with its checksum, and a short text on GitHub. There are no ready-made programs in it: a built lxa is linked with GNU readline (GPL), see Phase 290 in [roadmap.md](../roadmap.md).
+A release is a tag `vX.Y.Z`, a source archive with its checksum, and a short text on GitHub. There are no ready-made programs in it: for some parts of a built lxa the terms are not settled, see Phase 290 in [roadmap.md](../roadmap.md).
 
 1. **Version**: `src/include/lxa_version.h`, the only place. CMake, `lxa --version` and the shell's first line take it from there. Also "Current Status" in `README.md` (`**Version X.Y.Z**`).
 2. **CHANGELOG.md**: "Unreleased" becomes `## X.Y.Z`, with a summary of a few lines on top. No entry may be left under "Unreleased".

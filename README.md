@@ -111,7 +111,7 @@ build/%.o: src/%.c
 ### Prerequisites
 
 - CMake 3.16+, make, a C and C++ compiler, pkg-config, Python 3
-- SDL2, libpng, GNU readline
+- SDL2, libpng
 - not required, but recommended: the header files of X11, XCB and Wayland, for the clipboard and for programs that go on while the desktop is busy
 - **m68k-amigaos-gcc** cross-compiler ([bebbo/amiga-gcc](https://codeberg.org/bebbo/amiga-gcc))
 
@@ -453,7 +453,7 @@ The installation includes three libraries for the programs that use them, as the
 - ReqTools is Copyright (c) Nico François and Magnus Holmgren.
 - Req.library is Copyright (c) 1989, 1990 by C.W. Fox and Bruce Dawson; it is 'FreeWare'. The file is version 2.8, the authors' 2.7 with a correction by somebody who is not named.
 
-`lxa` is linked with GNU readline (GPL-3.0-or-later), which matters if you pass on a built `lxa`.
+Before you pass on a built lxa, look at the open points in that list.
 
 Amiga and AmigaOS are trademarks of their respective owners. lxa is an independent project, not affiliated with or endorsed by them. Other names belong to their owners.
 

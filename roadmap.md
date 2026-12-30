@@ -521,11 +521,12 @@ Some `rtg` goldens also depend on other phases' causes: `DPaintV/dpaintv-rtg` on
 ### Phase 290 — Third-party parts with open terms
 **Class**: Quality (from Task S14). Objective: `share/lxa/THIRD-PARTY.md` has no open point left. Each item changes code or what is shipped; until then the list names the point.
 - [ ] `src/lxa/m68kmmu.h` and `m68kfpu.c` are older MAME revisions whose files name no usable licence. Take over MAME's present `m68kmmu.h` and `m68kfpu.cpp` (BSD-3-Clause, `src/devices/cpu/m68000`) with lxa's changes (Phase 232 and later); its FPU uses SoftFloat 3e. Gate: the FPU probes and tests pass.
-- [ ] GNU readline (GPL-3.0-or-later) is needed to build lxa, for the input line of the debugger only (`src/lxa/lxa.c`): use a library with a permissive licence, or make it optional with plain `fgets()`.
+- [x] GNU readline (GPL-3.0-or-later) is gone: the debugger reads its commands with `fgets()` (Task S16a, `cli_python`: `test_the_debugger_*`).
 - [ ] `src/bgui/stkext.c` (stack extension; copyright line of the AROS Development Team): replace it by lxa's own code, written without looking at it. Look through the changes for AROS that other BGUI files mention.
-- [ ] `SYS:System/ARexx` contains three files of Regina under GPL-2.0-or-later, not the Library GPL. `src/regina/mygetopt.c` and `mygetopt.h`: only Regina's own `main()` in `rexx.c` (`__regina_faked_main()`) uses them, and lxa does not call that: leave out that function and its options, then the two files. `utsname.h` (a structure of five strings, included by `os_other.c` and `unxfuncs.c`): replace it by lxa's own. Check with the rexx probes.
-- [ ] SDL2_mixer is linked, but nothing of it is called: do not link it.
-- [ ] libnix and libgcc, linked into the Amiga programs: find and list their terms.
+- [x] `SYS:System/ARexx` has no file under GPL-2.0-or-later any more (Task S16a): Regina's own `main()` and `mygetopt.c`/`.h` are left out, `utsname.h` is replaced by `src/regina/lxa_uname.h` (test `test_third_party.py`; the rexx probes pass).
+- [x] SDL2_mixer is not linked any more (Task S16a).
+- [x] libnix, libgcc and newlib, linked into the Amiga programs: their terms are listed and allow it (Task S16a).
+- [ ] `libamiga.a` of the cross-compiler, a ready-made file of unknown terms, probably Commodore's `amiga.lib` converted (Task S16a). `bgui.library` uses six small functions of it, 59 of the 60 examples and 306 test programs in `SYS:Samples` use up to 352. Write lxa's own for those that are more than a call of the system (`NewList()`, `DoMethod()`, `CreatePort()`, `HotKey()`, ...), take the calls from the headers' inline functions, and build without `-lamiga`; or leave the test programs out of an installation and do it for the rest. Gate: no map of the linker names it.
 - [ ] BGUI: its licence does not mention modification, and lxa's is modified. Waits for the user's decision.
 - [ ] The RKM examples in `SYS:Samples`: their text asks for unmodified copies with source. Waits for the user's decision.
 - [ ] req.library 2.8 (corrected by somebody unnamed), and powerpacker and reqtools.library, which only programs on lxa use. Waits for the user's decision.
@@ -552,6 +553,7 @@ Some `rtg` goldens also depend on other phases' causes: `DPaintV/dpaintv-rtg` on
 - [ ] Undo in a string gadget (right Amiga-Q) puts the cursor at the end of the text, on 3.1 where it was before (measured: "abcdef", cursor at 3, right Amiga-X, right Amiga-Q).
 - [ ] EdWord Pro ignores right Amiga-V from the real keyboard on lxa (seen on Xvfb, with and without the shared clipboard; its menu entry works), but takes it on lxa and 3.1 when the event is injected. Devpac and MaxonBASIC take the same key. Find the difference between the two event sequences.
 - [ ] `cli_clipboard_wayland` under load once ended with one update of the clip too many (3 instead of 2), in a normal parallel run; open. The missing answers ("no answer", about a quarter of 64 runs of `WaylandTest.test_a_late_answer`, 16 at once) were lxa waiting for the compositor: with 48 copies of `test_a_host_program_that_does_not_answer` at once 46 of 288 failed with it before Task S15c (Phase 276), none of 288 after.
+- [x] What an Amiga program copies stays in the X11 clipboard (Task S16a). SDL 3 asks each new owner what it has; when the answer came after `SDL_SetClipboardText()`, it replaced lxa's text, and the next paste on the host was empty (`cli_clipboard_x11` failed now and then under load). lxa now hands its text over itself (`lxa_hostclip_x11.c`, `test_an_amiga_clip_stays`). On Wayland SDL still does it; no such failure was seen there.
 - [ ] console.device's `RawKeyConvert()` returns the 16 bits of `MapRawKey()` with garbage in the upper half of D0 (0x07820000 after the release of right Alt: `SYS:RawKey` then prints 65536 characters again and again). `_keymap_MapRawKey()` is a `WORD` function and `__g_lxa_console_RawKeyConvert()` reads D0 as a `LONG`. Probe what 3.1 returns, and audit the other `WORD` entry points.
 
 ### Phase 262 — Disk images
@@ -592,7 +594,8 @@ Decided on 2026-12-29: the host window's close button sends IDCMP_CLOSEWINDOW al
 
 ### Phase 293 — Ready-made downloads
 **Class**: New feature. Objective: somebody who has never built a program can install lxa and start an Amiga program with the mouse. Releases have only a source archive until then (`tools/release.sh`, `doc/releasing.md`). In this order:
-- [ ] Licences first: Phase 290, GNU readline above all, which only the input line of the debugger in `src/lxa/lxa.c` uses.
+- [ ] Licences first: Phase 290.
+- [ ] An installation contains paths of the machine that built it: in `lxa` (names of source files, the ROM's directory) and in 949 files `*.d` of the compiler in `SYS:Samples`, which nobody needs there. Leave the test programs in `SYS:Samples/Tests` out of a package, too.
 - [ ] Linux: one file to download. The ROM and `SYS:` are the same on every host, so only whoever makes the package needs the Amiga cross-compiler. Gate: it runs on a fresh installation of Debian, Ubuntu and Fedora without further packages.
 - [ ] Builds on GitHub's machines for Linux, macOS and Windows, so that a port does not break unnoticed.
 - [ ] macOS: the host side was ported in PR #2 and #3 and has not been tried since. Try it, then a bundle and its signature.

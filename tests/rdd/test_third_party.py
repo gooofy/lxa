@@ -40,6 +40,18 @@ class ThirdParty(unittest.TestCase):
             self.assertIn(start, read(ROOT, path))
             self.assertIn(start, notices)
 
+    def test_no_file_of_regina_is_under_the_gpl(self):
+        """The Library GPL is what COPYING-LIB says; Bison's parser has an exception."""
+        regina = os.path.join(ROOT, "src", "regina")
+        gpl = []
+        for name in sorted(os.listdir(regina)):
+            if name.endswith((".c", ".h")):
+                with open(os.path.join(regina, name), encoding="latin-1") as f:
+                    text = " ".join(f.read().replace("*", " ").split())
+                if re.search(r"GNU General Public License", text) and "special exception" not in text:
+                    gpl.append(name)
+        self.assertEqual(gpl, [])
+
     def test_arp_library_is_not_shipped(self):
         """lxa had a version made without the authors' permission."""
         self.assertFalse([n for n in os.listdir(LIBS) if n.lower() == "arp.library"])

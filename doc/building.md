@@ -10,7 +10,7 @@ Tried with Fedora 44 on x86-64. The names of the Debian and Ubuntu packages were
 |---|---|---|
 | C and C++ compiler, make, CMake 3.16 or later | `gcc g++ make cmake` | `gcc gcc-c++ make cmake` |
 | pkg-config, Python 3 (its standard library is enough) | `pkg-config python3` | `pkgconf-pkg-config python3` |
-| SDL2, libpng, GNU readline | `libsdl2-dev libpng-dev libreadline-dev` | `SDL2-devel libpng-devel readline-devel` |
+| SDL2, libpng | `libsdl2-dev libpng-dev` | `SDL2-devel libpng-devel` |
 | recommended, not required: header files of X11, XCB and Wayland | `libx11-dev libxcb1-dev libxcb-xfixes0-dev libwayland-dev` | `libX11-devel libxcb-devel wayland-devel` |
 | for the tests: Google Test, PyYAML | `libgtest-dev python3-yaml` | `gtest-devel python3-pyyaml` |
 | the Amiga cross-compiler | see below | see below |
@@ -19,11 +19,11 @@ In one line:
 
 ```bash
 # Debian, Ubuntu
-sudo apt install gcc g++ make cmake pkg-config python3 libsdl2-dev libpng-dev libreadline-dev \
+sudo apt install gcc g++ make cmake pkg-config python3 libsdl2-dev libpng-dev \
     libx11-dev libxcb1-dev libxcb-xfixes0-dev libwayland-dev libgtest-dev python3-yaml
 
 # Fedora
-sudo dnf install gcc gcc-c++ make cmake pkgconf-pkg-config python3 SDL2-devel libpng-devel readline-devel \
+sudo dnf install gcc gcc-c++ make cmake pkgconf-pkg-config python3 SDL2-devel libpng-devel \
     libX11-devel libxcb-devel wayland-devel gtest-devel python3-pyyaml
 ```
 
@@ -121,10 +121,10 @@ Tests of applications that are not installed are skipped, and so are those that 
 ## Problems
 
 - **"m68k-amigaos-gcc not found. ROM and system commands will not be built."**: only a warning, but without them lxa does not start. See `M68K_PREFIX` above.
-- **"SDL2 or pkg-config not found", "GNU readline or its header files not found"**: the packages above are missing.
+- **"SDL2 or pkg-config not found"**: the packages above are missing.
 - **"cannot find -lnix20", or Amiga header files are missing**: the cross-compiler is not complete; run its `make all` again and look for its first error.
 - **"no system files found"** when lxa starts: it was not installed, or only the program was copied. Set `LXA_DATA_DIR` to the directory `share/lxa`.
 
 ## macOS
 
-The host side was ported to macOS (arm64, Clang). `build.sh` finds Homebrew's `sdl2`, `libpng` and `readline`. That build has not been tried with the changes made since the port was merged on 2026-11-30.
+The host side was ported to macOS (arm64, Clang). `build.sh` finds Homebrew's `sdl2` and `libpng`. That build has not been tried with the changes made since the port was merged on 2026-11-30.
