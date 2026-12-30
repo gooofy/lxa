@@ -304,6 +304,10 @@ TEST_F(DosTest, CopyVarsMemory) {
     RunDosTest("CopyVarsMemory", 60000);
 }
 
+TEST_F(DosTest, ConDiskInfo) {
+    RunDosTest("ConDiskInfo", 20000);
+}
+
 TEST_F(DosTest, LoadSegRuntime) {
     RunDosTest("LoadSegRuntime", 10000);
 }

@@ -16,7 +16,7 @@
 #include <clib/alib_protos.h>
 #include <inline/exec.h>
 #include <inline/dos.h>
-#include "probe.h"
+#include "../probe.h"
 
 extern struct ExecBase *SysBase;
 

@@ -146,6 +146,7 @@ set(TESTS_LIST
     "../tests/dos/stubborn|main|Tests/Dos/Stubborn"
     "../tests/dos/nofastmem|main|Tests/Dos/NoFastMem"
     "../tests/dos/copyvars_memory|main|Tests/Dos/CopyVarsMemory"
+    "../tests/dos/con_diskinfo|main|Tests/Dos/ConDiskInfo"
     "../tests/dos/runscript|main|Tests/Dos/RunScript"
     "../tests/intuition/menu_active|main|Tests/Intuition/MenuActive"
     "../tests/intuition/wb_mode|main|Tests/Intuition/WBMode"

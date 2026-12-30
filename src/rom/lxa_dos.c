@@ -1622,16 +1622,19 @@ static BOOL lxa_dos_con_port_packet(struct MsgPort *port, struct Message *messag
             {
                 struct InfoData *id = (struct InfoData *)BADDR(dp->dp_Arg1);
                 if (!con_enter(ch))
+                {
                     res2 = ERROR_NO_FREE_STORE;
-                else if (id)
+                    break;
+                }
+                if (id)     /* the program gets the window's address: it does not close
+                             * and open any more (probe dos/conauto) */
+                    ch->ch_Spec.options &= ~CO_AUTO;
+                con_leave(ch);
+                if (id)
                 {
                     UBYTE *b = (UBYTE *)id;
                     ULONG k;
 
-                    /* the program has the window's address now: it does not close
-                     * and open any more (probe dos/conauto) */
-                    ch->ch_Spec.options &= ~CO_AUTO;
-                    con_leave(ch);
                     for (k = 0; k < sizeof(*id); k++)
                         b[k] = 0;
                     id->id_DiskState = ID_VALIDATED;
