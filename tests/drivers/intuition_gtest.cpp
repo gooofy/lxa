@@ -367,7 +367,7 @@ TEST_P(CloseBusyTest, Case) {
 INSTANTIATE_TEST_SUITE_P(Cases, CloseBusyTest,
     ::testing::Values("string", "inactive", "working", "remove", "input", "lend", "held", "activate", "arrange",
                       "title", "depth", "requester", "console", "methods", "methods_close",
-                      "dead", "dead_reused", "dead_string", "clip", "clip_lend"),
+                      "dead", "dead_reused", "dead_string", "clip", "clip_lend", "clip_girport"),
     [](const ::testing::TestParamInfo<const char *> &info) { return std::string(info.param); });
 
 TEST_F(IntuitionTest, BOOPSI) { RunIntuitionTest("BOOPSI"); }

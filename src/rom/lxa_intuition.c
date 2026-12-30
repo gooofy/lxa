@@ -17020,13 +17020,16 @@ UWORD _intuition_PubScreenStatus ( register struct IntuitionBase * IntuitionBase
  * whatever a gadget changes in it (font, pens, draw mode) stays out of
  * the window's own RastPort (AmigaOS 3.1: Typeface's BGUI gadgets SetFont
  * the RastPort they get, the window's RPort keeps its font).  The program's clip
- * region is out of the layer until it is released (probe intuition/cliprender). */
+ * region is out of the layer until it is released (probe intuition/cliprender).
+ * Released is the layer that was locked, whatever a class has written to rp_Layer
+ * since: 3.1 goes by rp_Layer and leaves the layer locked and without its region. */
 #define LXA_GIRP_MAGIC 0x47495250UL     /* 'GIRP' */
 struct LXAGIRPort
 {
     struct RastPort rp;     /* first: the RastPort is the allocation */
     ULONG magic;
     struct RastPort *self;
+    struct Layer *layer;
     struct LxaUnclip clip;
 };
 
@@ -17054,9 +17057,10 @@ struct RastPort	* _intuition_ObtainGIRPort ( register struct IntuitionBase * Int
     g->magic = LXA_GIRP_MAGIC;
     g->self = &g->rp;
     _own_rastport(&g->rp, src, gInfo->gi_Window && gInfo->gi_Window->IFont ? gInfo->gi_Window->IFont : src->Font);
-    if (g->rp.Layer)
-        LockLayerRom(g->rp.Layer);
-    lxa_clip_off(g->rp.Layer, &g->clip);
+    g->layer = g->rp.Layer;
+    if (g->layer)
+        LockLayerRom(g->layer);
+    lxa_clip_off(g->layer, &g->clip);
     return &g->rp;
 }
 
@@ -17070,15 +17074,17 @@ VOID _intuition_ReleaseGIRPort ( register struct IntuitionBase * IntuitionBase _
     if (!rp)
         return;
     g = (struct LXAGIRPort *)rp;
-    if (g->magic == LXA_GIRP_MAGIC && g->self == rp)
-        lxa_clip_on(rp->Layer, &g->clip);
-    if (rp->Layer)
-        UnlockLayerRom(rp->Layer);
-    if (g->magic == LXA_GIRP_MAGIC && g->self == rp)
+    if (g->magic != LXA_GIRP_MAGIC || g->self != rp)
     {
-        g->magic = 0;
-        FreeMem(g, sizeof(*g));
+        if (rp->Layer)
+            UnlockLayerRom(rp->Layer);
+        return;
     }
+    lxa_clip_on(g->layer, &g->clip);
+    if (g->layer)
+        UnlockLayerRom(g->layer);
+    g->magic = 0;
+    FreeMem(g, sizeof(*g));
 }
 
 VOID _intuition_GadgetMouse ( register struct IntuitionBase * IntuitionBase __asm("a6"),

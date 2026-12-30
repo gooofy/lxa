@@ -748,6 +748,57 @@ static void c_clip_lend(void)
     in_render("lent", wait_for_busy, TRUE);
 }
 
+/* A class changes rp_Layer of the RastPort that it has from ObtainGIRPort(): the
+ * gadget's layer is free all the same afterwards and has the program's region.  On
+ * AmigaOS 3.1 it stays locked and the region is lost. */
+static void girport(const char *what, struct Layer *(*other)(void))
+{
+    struct Rectangle place = { PLACE_X, PLACE_Y, PLACE_X + PLACE_W - 1, PLACE_Y + PLACE_H - 1 };
+    struct GadgetInfo gi;
+    struct RastPort *rp;
+    struct Layer *layer;
+    ULONG rest;
+
+    puts(what);
+    g_gad = own();
+    g_w = with(g_gad);
+    layer = g_w->RPort->Layer;
+    fill_w(1);
+    g_region = NewRegion();
+    OrRectRegion(g_region, &place);
+    InstallClipRegion(layer, g_region);
+    rest = layer->reserved1;
+    memset(&gi, 0, sizeof(gi));
+    gi.gi_Screen = g_s;
+    gi.gi_Window = g_w;
+    gi.gi_RastPort = g_w->RPort;
+    gi.gi_Layer = layer;
+    rp = ObtainGIRPort(&gi);
+    check("a RastPort", rp != NULL);
+    if (rp) {
+        rp->Layer = other();
+        ReleaseGIRPort(rp);
+    }
+    check("the layer is free", layer->Lock.ss_NestCount == 0);
+    check("it points to nothing of Intuition's", layer->reserved1 == rest);
+    check("the region is in the layer", layer->ClipRegion == g_region);
+    fill_w(2);
+    check("the program draws in all of its region", drawn_in(2) == (LONG)PLACE_W * PLACE_H);
+    InstallClipRegion(layer, NULL);
+    DisposeRegion(g_region);
+    CloseWindow(g_w);
+    DisposeObject((Object *)g_gad);
+}
+
+static struct Layer *no_layer(void) { return NULL; }
+static struct Layer *layer_of_b(void) { return g_b->RPort->Layer; }
+
+static void c_clip_girport(void)
+{
+    girport("rp_Layer is NULL", no_layer);
+    girport("rp_Layer is another window's", layer_of_b);
+}
+
 static struct { const char *name; void (*run)(void); } g_cases[] = {
     { "string", c_string }, { "inactive", c_inactive }, { "working", c_working }, { "remove", c_remove },
     { "input", c_input }, { "lend", c_lend }, { "held", c_held }, { "activate", c_activate },
@@ -755,6 +806,7 @@ static struct { const char *name; void (*run)(void); } g_cases[] = {
     { "console", c_console }, { "methods", c_methods }, { "methods_close", c_methods_close },
     { "dead", c_dead }, { "dead_reused", c_dead_reused }, { "dead_string", c_dead_string },
     { "clip", c_clip }, { "clip_lend", c_clip_lend },
+    { "clip_girport", c_clip_girport },
 };
 
 int main(int argc, char **argv)
