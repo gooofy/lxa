@@ -1,5 +1,7 @@
-; C: in several directories (Task S21): all of them are searched
+; C: in several directories (Tasks S21, S22): all of them are searched.  What is
+; passed over: drawers, files without the bit e, and C: for a name with a slash
 FailAt 21
+Path RESET
 Assign C: SYS:Tests/ShellParity
 SYS:C/Assign C: SYS:C ADD
 Eval 3 + 4
@@ -10,3 +12,164 @@ nosuchcmd
 Echo "rc=$RC r2=$Result2"
 SYS:C/Assign C: SYS:C
 Eval 1 + 1
+MakeDir RAM:cd1
+MakeDir RAM:cd2
+MakeDir RAM:cur
+MakeDir RAM:pth
+MakeDir RAM:pt2
+Echo >RAM:scr "Echo script"
+MakeDir RAM:cd1/Date
+MakeDir RAM:cd1/Drw
+MakeDir RAM:cd1/Edr
+Copy SYS:C/Eval RAM:cd2/Edr
+MakeDir RAM:pth/Pdr
+Copy SYS:C/Eval RAM:cd2/Pdr
+MakeDir RAM:cur/Cdr
+Copy SYS:C/Eval RAM:cd1/Cdr
+MakeDir RAM:cd1/Nxd
+Copy SYS:C/Eval RAM:cd2/Nxd
+Protect RAM:cd2/Nxd rwd
+Copy SYS:C/Eval RAM:cd1/Nxe
+Protect RAM:cd1/Nxe rwd
+Copy SYS:C/Eval RAM:cd2/Nxe
+Copy SYS:C/Eval RAM:cur/Noc
+Protect RAM:cur/Noc rwd
+Copy SYS:C/Eval RAM:cd1/Noc
+Copy SYS:C/Eval RAM:cur/Noo
+Protect RAM:cur/Noo rwd
+Copy SYS:C/Eval RAM:pth/Nop
+Protect RAM:pth/Nop rwd
+Copy SYS:C/Eval RAM:pth/Nou
+Protect RAM:pth/Nou rwd
+Copy SYS:C/Eval RAM:pt2/Nou
+MakeDir RAM:cur/csub
+Copy SYS:C/Eval RAM:cur/csub/Nos
+Protect RAM:cur/csub/Nos rwd
+Copy SYS:C/Eval RAM:cur/csub/Evc
+MakeDir RAM:cd1/sub
+Copy SYS:C/Eval RAM:cd1/sub/Evs
+MakeDir RAM:pth/psub
+Copy SYS:C/Eval RAM:pth/psub/Evp
+MakeDir RAM:cd1/Scr
+Copy RAM:scr RAM:cd2/Scr
+Protect RAM:cd2/Scr srwed
+Copy RAM:scr RAM:cur/Scn
+Protect RAM:cur/Scn srwd
+Copy RAM:scr RAM:cd1/Txt
+Copy SYS:C/Eval RAM:cd2/Txt
+Copy SYS:C/Eval RAM:cd1/Two
+Copy SYS:C/Eval RAM:cd2/Two
+CD RAM:cur
+Path RAM:pth RAM:pt2 ADD
+Assign C: RAM:cd1
+SYS:C/Assign C: RAM:cd2 ADD
+SYS:C/Assign C: SYS:C ADD
+Echo "> Date"
+Date
+Echo "rc=$RC r2=$Result2"
+Which Date
+Echo "which rc=$RC r2=$Result2"
+Echo "> Drw"
+Drw
+Echo "rc=$RC r2=$Result2"
+Which Drw
+Echo "which rc=$RC r2=$Result2"
+Echo "> Edr 1 + 1"
+Edr 1 + 1
+Echo "rc=$RC r2=$Result2"
+Which Edr
+Echo "which rc=$RC r2=$Result2"
+Echo "> Pdr 1 + 1"
+Pdr 1 + 1
+Echo "rc=$RC r2=$Result2"
+Which Pdr
+Echo "which rc=$RC r2=$Result2"
+Echo "> Cdr 1 + 1"
+Cdr 1 + 1
+Echo "rc=$RC r2=$Result2"
+Which Cdr
+Echo "which rc=$RC r2=$Result2"
+Echo "> Nxd 1 + 1"
+Nxd 1 + 1
+Echo "rc=$RC r2=$Result2"
+Which Nxd
+Echo "which rc=$RC r2=$Result2"
+Echo "> Nxe 1 + 1"
+Nxe 1 + 1
+Echo "rc=$RC r2=$Result2"
+Which Nxe
+Echo "which rc=$RC r2=$Result2"
+Echo "> C:Nxe 1 + 1"
+C:Nxe 1 + 1
+Echo "rc=$RC r2=$Result2"
+Which C:Nxe
+Echo "which rc=$RC r2=$Result2"
+Echo "> Noc 1 + 1"
+Noc 1 + 1
+Echo "rc=$RC r2=$Result2"
+Which Noc
+Echo "which rc=$RC r2=$Result2"
+Echo "> Noo 1 + 1"
+Noo 1 + 1
+Echo "rc=$RC r2=$Result2"
+Which Noo
+Echo "which rc=$RC r2=$Result2"
+Echo "> Nop 1 + 1"
+Nop 1 + 1
+Echo "rc=$RC r2=$Result2"
+Which Nop
+Echo "which rc=$RC r2=$Result2"
+Echo "> Nou 1 + 1"
+Nou 1 + 1
+Echo "rc=$RC r2=$Result2"
+Which Nou
+Echo "which rc=$RC r2=$Result2"
+Echo "> csub/Nos 1 + 1"
+csub/Nos 1 + 1
+Echo "rc=$RC r2=$Result2"
+Which csub/Nos
+Echo "which rc=$RC r2=$Result2"
+Echo "> csub/Evc 1 + 1"
+csub/Evc 1 + 1
+Echo "rc=$RC r2=$Result2"
+Which csub/Evc
+Echo "which rc=$RC r2=$Result2"
+Echo "> sub/Evs 1 + 1"
+sub/Evs 1 + 1
+Echo "rc=$RC r2=$Result2"
+Which sub/Evs
+Echo "which rc=$RC r2=$Result2"
+Echo "> C:sub/Evs 1 + 1"
+C:sub/Evs 1 + 1
+Echo "rc=$RC r2=$Result2"
+Which C:sub/Evs
+Echo "which rc=$RC r2=$Result2"
+Echo "> psub/Evp 1 + 1"
+psub/Evp 1 + 1
+Echo "rc=$RC r2=$Result2"
+Which psub/Evp
+Echo "which rc=$RC r2=$Result2"
+Echo "> Scr"
+Scr
+Echo "rc=$RC r2=$Result2"
+Which Scr
+Echo "which rc=$RC r2=$Result2"
+Echo "> Scn"
+Scn
+Echo "rc=$RC r2=$Result2"
+Which Scn
+Echo "which rc=$RC r2=$Result2"
+Echo "> Txt 1 + 1"
+Txt 1 + 1
+Echo "rc=$RC r2=$Result2"
+Which Txt
+Echo "which rc=$RC r2=$Result2"
+Echo "> Two 1 + 1"
+Two 1 + 1
+Echo "rc=$RC r2=$Result2"
+Which Two ALL
+Echo "which rc=$RC r2=$Result2"
+CD SYS:
+Assign C: SYS:C
+Path RESET
+Delete RAM:cd1 RAM:cd2 RAM:cur RAM:pth RAM:pt2 RAM:scr ALL QUIET

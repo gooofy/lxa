@@ -372,22 +372,33 @@ struct PathEntry {
     BPTR lock;
 };
 
-/* The program 'name' in 'dir'.  0 with another IoErr() than
- * ERROR_OBJECT_NOT_FOUND: a file for execution is there, but LoadSeg() refuses
- * it, and the search ends, as on 3.1 (parity notexec, probe dos/loadfail);
- * directories and files without the protection bit e are passed over. */
-static BPTR load_from(BPTR dir, const char *name, BPTR *home)
+/* what a directory has under the name of a command (parity cassign) */
+enum {
+    NO_FILE,            /* nothing, or a drawer */
+    NOT_EXECUTABLE,     /* a file without the protection bit e: another directory may have a better one */
+    DECIDED             /* the program, a script, or a file that LoadSeg() refuses: the search ends */
+};
+
+/* The program 'name' in 'dir'; else *what and IoErr() say why not (parity
+ * notexec, probe dos/loadfail). */
+static BPTR load_from(BPTR dir, const char *name, BPTR *home, int *what)
 {
     BPTR old = CurrentDir(dir);
     BPTR lock = Lock((STRPTR)name, SHARED_LOCK);
     BPTR seg = 0;
     LONG err = ERROR_OBJECT_NOT_FOUND;
 
+    *what = NO_FILE;
     if (lock) {
         struct FileInfoBlock *fib = AllocDosObject(DOS_FIB, NULL);
-        if (fib && Examine(lock, fib) && fib->fib_DirEntryType < 0 && !(fib->fib_Protection & FIBF_EXECUTE)) {
-            seg = LoadSeg((STRPTR)name);
-            err = IoErr();
+        if (fib && Examine(lock, fib) && fib->fib_DirEntryType < 0) {
+            err = 0;
+            *what = NOT_EXECUTABLE;
+            if (!(fib->fib_Protection & FIBF_EXECUTE)) {
+                seg = LoadSeg((STRPTR)name);
+                err = IoErr();
+                *what = DECIDED;
+            }
             if (err == 0 || err == ERROR_OBJECT_WRONG_TYPE)
                 err = ERROR_FILE_NOT_OBJECT;
         }
@@ -422,28 +433,33 @@ static BOOL is_script(BPTR dir, const char *name, char *full, int len)
     return script;
 }
 
-/* the program or script 'name' in 'dir', or what ends the search for it */
-static BOOL look_in(BPTR dir, const char *name, BPTR *seg, BPTR *home, char *script, int slen)
+/* the program or script 'name' in 'dir' */
+static int look_in(BPTR dir, const char *name, BPTR *seg, BPTR *home, char *script, int slen)
 {
+    int what;
     LONG err;
 
-    *seg = load_from(dir, name, home);
+    *seg = load_from(dir, name, home, &what);
     err = IoErr();
     if (*seg || is_script(dir, name, script, slen))
-        return TRUE;
+        return DECIDED;
     SetIoErr(err);
-    return err != ERROR_OBJECT_NOT_FOUND;
+    return what;
 }
 
-/* Find a command: resident list, current dir, path, C:.  Returns the
- * segment (resident: *res set), or 0: *script set for script files, else
- * IoErr() says why. */
+/* Find a command: resident list, current dir, path, C:, a name with a slash or
+ * a colon only where it says.  Returns the segment (resident: *res set), or 0:
+ * *script set for script files, else IoErr() says why. */
 static BPTR find_command(const char *name, struct Segment **res, BPTR *home,
                          char *script, int slen)
 {
     BPTR seg;
     BPTR cdir;
     struct PathEntry *pe;
+    struct DevProc *dp;
+    BOOL no_e;
+    int what;
+    LONG err;
 
     *res = NULL;
     *home = 0;
@@ -470,24 +486,31 @@ static BPTR find_command(const char *name, struct Segment **res, BPTR *home,
     }
 
     cdir = me->pr_CurrentDir;
-    if (look_in(cdir, name, &seg, home, script, slen))
+    what = look_in(cdir, name, &seg, home, script, slen);
+    if (what == DECIDED || strchr(name, ':') || strchr(name, '/'))
         return seg;
-    if (strchr(name, ':'))
-        return 0;
+    no_e = what == NOT_EXECUTABLE;
 
-    for (pe = BADDR(cli->cli_CommandDir); pe; pe = BADDR(pe->next))
-        if (look_in(pe->lock, name, &seg, home, script, slen))
+    for (pe = BADDR(cli->cli_CommandDir); pe; pe = BADDR(pe->next)) {
+        what = look_in(pe->lock, name, &seg, home, script, slen);
+        if (what == DECIDED)
             return seg;
-
-    /* by its name, not by a lock on C:, which is only the first of its
-     * directories (parity cassign) */
-    if (strlen(name) < NAME_LEN - 2) {
-        char in_c[NAME_LEN];
-
-        strcpy(in_c, "C:");
-        strcat(in_c, name);
-        look_in(cdir, in_c, &seg, home, script, slen);
+        no_e |= what == NOT_EXECUTABLE;
     }
+
+    /* all directories of C:, up to the first that has a file of that name */
+    what = NO_FILE;
+    err = ERROR_OBJECT_NOT_FOUND;
+    for (dp = GetDeviceProc((STRPTR)"C:", NULL); dp; dp = GetDeviceProc((STRPTR)"C:", dp)) {
+        if (dp->dvp_Lock)
+            what = look_in(dp->dvp_Lock, name, &seg, home, script, slen);
+        if (what != NO_FILE) {
+            err = IoErr();
+            FreeDeviceProc(dp);
+            break;
+        }
+    }
+    SetIoErr(what == NO_FILE && no_e ? ERROR_FILE_NOT_OBJECT : err);
     return seg;
 }
 

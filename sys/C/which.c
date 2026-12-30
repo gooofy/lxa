@@ -7,8 +7,8 @@
  * internal commands ("INTERNAL <name>"), the current directory, the path
  * (cli_CommandDir) and C: - files are shown with their full name.  NORES
  * skips the resident list, RES searches only there, ALL shows every match.
- * Nothing found: no output, RC 5, IoErr() 205 (AmigaOS 3.1, verified on
- * the reference, Phase 221).
+ * Nothing found: no output, RC 5, IoErr() 205, or 0 when the last directory has
+ * a drawer or a file without the protection bit e (parity cassign).
  */
 
 #include <exec/types.h>
@@ -41,19 +41,22 @@ struct PathEntry {
 };
 
 static int found = 0;
+static LONG last_err = ERROR_OBJECT_NOT_FOUND;  /* of the last directory looked at */
 
-/* name in directory 'dir': print its full name */
+/* name in directory 'dir': print its full name, if the shell would run it */
 static BOOL try_dir(BPTR dir, const char *name)
 {
     BPTR old = CurrentDir(dir);
     BPTR lock = Lock((STRPTR)name, SHARED_LOCK);
     BOOL ok = FALSE;
 
+    last_err = lock ? 0 : IoErr();
     CurrentDir(old);
     if (lock) {
         struct FileInfoBlock *fib = AllocDosObject(DOS_FIB, NULL);
         char full[512];
         if (fib && Examine(lock, fib) && fib->fib_DirEntryType < 0 &&
+            (!(fib->fib_Protection & FIBF_EXECUTE) || (fib->fib_Protection & FIBF_SCRIPT)) &&
             NameFromLock(lock, (STRPTR)full, sizeof(full))) {
             Printf((STRPTR)"%s\n", (LONG)full);
             found++;
@@ -111,16 +114,19 @@ int main(void)
 
     if (!args[A_RES] && (all || !found)) {
         BOOL done = FALSE;
+        BOOL here = strchr(name, ':') || strchr(name, '/');     /* nowhere else */
         if (try_dir(me->pr_CurrentDir, name) && !all)
             done = TRUE;
-        if (!done && !strchr(name, ':') && cli) {
+        if (!done && !here && cli) {
             struct PathEntry *pe;
             for (pe = BADDR(cli->cli_CommandDir); pe && !done; pe = BADDR(pe->next))
                 if (try_dir(pe->lock, name) && !all)
                     done = TRUE;
         }
-        if (!done && !strchr(name, ':')) {
-            char in_c[260];         /* all directories of C: (parity cassign) */
+        if (!done && !here) {
+            /* the first of C:'s directories that has the name, though it may be
+             * a drawer, which the shell passes over (parity cassign) */
+            char in_c[260];
 
             if (strlen(name) < sizeof(in_c) - 2) {
                 strcpy(in_c, "C:");
@@ -132,7 +138,7 @@ int main(void)
 
     FreeArgs(rda);
     if (!found) {
-        SetIoErr(ERROR_OBJECT_NOT_FOUND);
+        SetIoErr(last_err);
         return RETURN_WARN;
     }
     return 0;

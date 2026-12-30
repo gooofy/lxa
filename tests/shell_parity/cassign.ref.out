@@ -4,3 +4,96 @@ which rc=5
 nosuchcmd: Unknown command
 rc=10 r2=205
 2
+> Date
+Monday 01-Jan-24 hh:mm:ss
+rc=0 r2=0
+which rc=5 r2=0
+> Drw
+Drw: Unknown command
+rc=10 r2=205
+which rc=5 r2=0
+> Edr 1 + 1
+2
+rc=0 r2=0
+which rc=5 r2=0
+> Pdr 1 + 1
+2
+rc=0 r2=0
+Ram Disk:cd2/Pdr
+which rc=0 r2=0
+> Cdr 1 + 1
+2
+rc=0 r2=0
+Ram Disk:cd1/Cdr
+which rc=0 r2=0
+> Nxd 1 + 1
+Nxd: file is not executable
+rc=10 r2=121
+which rc=5 r2=0
+> Nxe 1 + 1
+Nxe: file is not executable
+rc=10 r2=121
+which rc=5 r2=0
+> C:Nxe 1 + 1
+C:Nxe: file is not executable
+rc=10 r2=121
+which rc=5 r2=0
+> Noc 1 + 1
+2
+rc=0 r2=0
+Ram Disk:cd1/Noc
+which rc=0 r2=0
+> Noo 1 + 1
+Noo: file is not executable
+rc=10 r2=121
+which rc=5 r2=205
+> Nop 1 + 1
+Nop: file is not executable
+rc=10 r2=121
+which rc=5 r2=205
+> Nou 1 + 1
+2
+rc=0 r2=0
+Ram Disk:pt2/Nou
+which rc=0 r2=0
+> csub/Nos 1 + 1
+csub/Nos: file is not executable
+rc=10 r2=121
+which rc=5 r2=0
+> csub/Evc 1 + 1
+2
+rc=0 r2=0
+Ram Disk:cur/csub/Evc
+which rc=0 r2=0
+> sub/Evs 1 + 1
+sub/Evs: Unknown command
+rc=10 r2=205
+which rc=5 r2=205
+> C:sub/Evs 1 + 1
+2
+rc=0 r2=0
+Ram Disk:cd1/sub/Evs
+which rc=0 r2=0
+> psub/Evp 1 + 1
+psub/Evp: Unknown command
+rc=10 r2=205
+which rc=5 r2=205
+> Scr
+script
+rc=0 r2=0
+which rc=5 r2=0
+> Scn
+script
+rc=0 r2=0
+Ram Disk:cur/Scn
+which rc=0 r2=0
+> Txt 1 + 1
+Txt: file is not executable
+rc=10 r2=121
+Ram Disk:cd1/Txt
+which rc=0 r2=0
+> Two 1 + 1
+2
+rc=0 r2=0
+Ram Disk:cd1/Two
+which rc=0 r2=0
