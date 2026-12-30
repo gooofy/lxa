@@ -5,7 +5,8 @@
  * pseudo-random operands and a hash of all results and condition codes.  The
  * hashes hold for arithmetic that is rounded correctly (they were compared with
  * exact rational arithmetic), so they do not depend on who does it.  The
- * transcendental functions are the host's and are tested with exact cases only.
+ * transcendental functions are the host's: they are tested with exact cases and,
+ * within a tolerance, with values of mpmath.
  */
 #include <float.h>
 #include <stdint.h>
