@@ -1498,5 +1498,34 @@ assert not os.path.exists(ram[0])
             self.expect(b"one line\r\n")
             self.assertEqual(self.ended(), 0)
 
+    def test_a_signal_ends_the_debugger(self):
+        """One is enough, as everywhere else in lxa."""
+        for sig in signal.SIGTERM, signal.SIGHUP:
+            self.debug()
+            os.kill(self.pid, sig)
+            self.assertEqual(self.ended(), 128 + sig)
+
+    def test_ctrl_c_in_the_debugger(self):
+        self.debug()
+        for _ in range(3):                          # each takes back a line, nothing else
+            self.seen = b""
+            os.write(self.fd, b"xy\x03")
+            self.expect(b"\n>> ")
+            time.sleep(1.2)
+            os.write(self.fd, b"zz\n")
+            self.expect(b"(zz)")
+            self.assertEqual(self.seen.split(b"(zz)")[0].count(b">> "), 1)
+            self.expect(b">> ")
+        self.seen = b""
+        os.write(self.fd, b"c\n")
+        self.expect(b"***Break\r\n")
+        self.ended()
+        self.debug()
+        self.seen = b""
+        os.write(self.fd, b"\x03")
+        self.expect(b"\n>> ")
+        os.write(self.fd, b"\x03")                  # two within a second end lxa
+        self.assertEqual(self.ended(), 128 + signal.SIGINT)
+
 if __name__ == "__main__":
     unittest.main()

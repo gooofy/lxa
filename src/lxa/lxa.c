@@ -11,6 +11,8 @@
 #include "lxa_rtg_host.h"
 #include "workbench_mode.h"
 #include "lxa_version.h"
+#include <signal.h>
+#include <sys/select.h>
 #include <unistd.h>
 
 
@@ -978,29 +980,62 @@ static void _debug_print_symtab (void)
     CPRINTF ("\n");
 }
 
-/* A line from the terminal without its end, NULL at the end of the input (Ctrl-D).
- * Ctrl-C takes back what has been typed; on_signal() notes it for the program. */
+/* A line from the terminal without its end, NULL at the end of the input (Ctrl-D)
+ * and when lxa is to end.  Ctrl-C takes back what has been typed; on_signal()
+ * notes it for the program.  Signals are let in only while this waits: one that
+ * came just before a read() would be seen after the next line. */
 static char *_debug_read_line(void)
 {
     static char line[4097];     /* a terminal hands over 4096 characters at most */
+    sigset_t during, before;
+    size_t size = 0;
+    ssize_t n = 1;
 
-    clearerr(stdin);            /* a Ctrl-D behind some text only ends that */
+    sigemptyset(&during);
+    sigaddset(&during, SIGINT);
+    sigaddset(&during, SIGTERM);
+    sigaddset(&during, SIGHUP);
+    sigprocmask(SIG_BLOCK, &during, &before);
+    lxa_cli_at_prompt(true);
     fputs(">> ", stderr);
-    errno = 0;
-    while (!fgets(line, sizeof(line), stdin))
+    while (n > 0 && !(size && line[size - 1] == '\n') && !lxa_cli_signaled())
     {
-        if (feof(stdin) || errno != EINTR)
+        fd_set in;
+
+        FD_ZERO(&in);
+        FD_SET(STDIN_FILENO, &in);
+        if (pselect(STDIN_FILENO + 1, &in, NULL, NULL, NULL, &before) >= 0)
         {
-            fputs("\n", stderr);
-            return NULL;
+            char more[4096];
+
+            n = read(STDIN_FILENO, more, sizeof(more));
+            for (ssize_t i = 0; i < n; i++)
+            {
+                if (more[i] == '\n' && size == sizeof(line) - 1)
+                    size--;
+                if (size < sizeof(line) - 1)
+                    line[size++] = more[i];
+            }
         }
-        clearerr(stdin);
-        fputs("\n>> ", stderr);
-        errno = 0;
+        else if (errno != EINTR)
+            n = -1;
+        else if (lxa_cli_prompt_again())    /* not for the timer's signal */
+        {
+            size = 0;
+            fputs("\n>> ", stderr);
+        }
     }
-    if (!strchr(line, '\n'))
-        for (int c; (c = getchar()) != '\n' && c != EOF; )
-            ;
+    /* a Ctrl-D behind some text only ends that */
+    bool got = size && !lxa_cli_signaled();
+
+    lxa_cli_at_prompt(false);
+    sigprocmask(SIG_SETMASK, &before, NULL);
+    if (!got)
+    {
+        fputs("\n", stderr);
+        return NULL;
+    }
+    line[size] = 0;
     line[strcspn(line, "\n")] = 0;
     return line;
 }

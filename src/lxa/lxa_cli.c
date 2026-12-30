@@ -28,6 +28,7 @@ extern bool g_program_exited, g_program_loaded;     /* lxa_dispatch.c */
 
 static volatile sig_atomic_t s_break;       /* a Ctrl-C to deliver */
 static volatile sig_atomic_t s_end;         /* the signal that ends lxa */
+static volatile sig_atomic_t s_at_prompt;   /* the debugger waits for a line; 2: a Ctrl-C has come */
 static uint32_t s_main_task;
 static bool     s_crashed;                  /* the program */
 static bool     s_task_crashed;             /* any; the others may go on */
@@ -139,9 +140,11 @@ static void on_signal(int sig)
         s_end = sig;
     else
     {
-        if (s_break || soon)
+        if ((s_break && !s_at_prompt) || soon)
             s_end = sig;
         s_break = 1;
+        if (s_at_prompt)
+            s_at_prompt = 2;
     }
 }
 
@@ -173,6 +176,25 @@ bool lxa_cli_take_break(void)
     }
     s_break = 0;
     return true;
+}
+
+void lxa_cli_at_prompt(bool waits)
+{
+    s_at_prompt = waits;
+}
+
+bool lxa_cli_prompt_again(void)
+{
+    bool again = s_at_prompt == 2 && !s_end;
+
+    if (again)
+        s_at_prompt = 1;
+    return again;
+}
+
+bool lxa_cli_signaled(void)
+{
+    return s_end;
 }
 
 bool lxa_cli_must_end(void)

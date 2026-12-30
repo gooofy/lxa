@@ -30,6 +30,12 @@ void lxa_cli_catch_signals(void);
 bool lxa_cli_take_break(void);      /* one to deliver? */
 bool lxa_cli_must_end(void);
 
+/* The debugger waits for a line, or no longer: the program cannot take a break
+ * then, so another Ctrl-C ends lxa only when it comes soon. */
+void lxa_cli_at_prompt(bool waits);
+bool lxa_cli_prompt_again(void);    /* a Ctrl-C has come since the last call */
+bool lxa_cli_signaled(void);        /* a signal ends lxa */
+
 /* Amiga programs make the names of temporary files from the address of their
  * task or stack, which no two processes of one Amiga share.  Those of several
  * lxa (make -j) differ by this, except on the virtual clock, where all runs
