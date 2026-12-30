@@ -1,0 +1,59 @@
+--Which Date ALL
+SYS:C/Date
+rc=0
+--Which Date
+SYS:C/Date
+--Which zz9
+Ram Disk:zz9
+--Which zz9 ALL
+Ram Disk:zz9
+Ram Disk:c2/zz9
+--Which zz9 ALL
+Ram Disk:zz9
+Ram Disk:c2/zz9
+Ram Disk:c2/zz9
+--Which Date ALL
+Ram Disk:c2/Date
+SYS:C/Date
+--Which zz9 ALL
+Ram Disk:zz9
+Ram Disk:c2/zz9
+--Which zz9 ALL
+RES zz9
+Ram Disk:zz9
+Ram Disk:c2/zz9
+--Which zz9
+RES zz9
+--Which zz9 NORES
+Ram Disk:zz9
+--Which zz9 NORES ALL
+Ram Disk:zz9
+Ram Disk:c2/zz9
+--Which zz9 RES
+RES zz9
+--Which zz9 RES ALL
+RES zz9
+--Which Echo ALL
+INTERNAL Echo
+--Which c2 ALL
+--three
+Ram Disk:zz9
+Ram Disk:c2/zz9
+--zz8
+Ram Disk:c3/zz8
+--Date
+SYS:C/Date
+--in c2
+Ram Disk:c2/zz9
+Ram Disk:c2/zz9
+--none
+rc=5
+--in C
+SYS:C/Date
+SYS:C/Date
+--Which RAM:zz9 ALL
+Ram Disk:zz9
+--Which C:Date ALL
+SYS:C/Date
+--Which C:zz9 ALL
+Ram Disk:c2/zz9

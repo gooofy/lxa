@@ -1,0 +1,76 @@
+; Which with ALL, NORES and RES: C: with several drawers, the path, a resident command (Task S23)
+FailAt 31
+Path RESET
+CD RAM:
+MakeDir RAM:c2
+Copy C:Date RAM:c2/Date
+Copy C:Date RAM:c2/zz9
+Copy C:Date RAM:zz9
+Assign C: RAM:c2 ADD
+Echo "--Which Date ALL"
+Which Date ALL
+Echo "rc=$RC"
+Echo "--Which Date"
+Which Date
+Echo "--Which zz9"
+Which zz9
+Echo "--Which zz9 ALL"
+Which zz9 ALL
+Path RAM:c2 ADD
+Echo "--Which zz9 ALL"
+Which zz9 ALL
+Echo "--Which Date ALL"
+Which Date ALL
+Path RESET
+Path C: ADD
+Echo "--Which zz9 ALL"
+Which zz9 ALL
+Path RESET
+Resident zz9 C:Date PURE
+Echo "--Which zz9 ALL"
+Which zz9 ALL
+Echo "--Which zz9"
+Which zz9
+Echo "--Which zz9 NORES"
+Which zz9 NORES
+Echo "--Which zz9 NORES ALL"
+Which zz9 NORES ALL
+Echo "--Which zz9 RES"
+Which zz9 RES
+Echo "--Which zz9 RES ALL"
+Which zz9 RES ALL
+Resident zz9 REMOVE
+Echo "--Which Echo ALL"
+Which Echo ALL
+Echo "--Which c2 ALL"
+Which c2 ALL
+MakeDir RAM:c3
+Copy C:Date RAM:c3/zz9
+Copy C:Date RAM:c3/zz8
+Assign C: RAM:c3 ADD
+Echo "--three"
+Which zz9 ALL
+Echo "--zz8"
+Which zz8 ALL
+Echo "--Date"
+Which Date ALL
+CD RAM:c2
+Echo "--in c2"
+Which zz9 ALL
+Echo "--none"
+Which zz7 ALL
+Echo "rc=$RC"
+CD SYS:C
+Echo "--in C"
+Which Date ALL
+CD RAM:
+Assign C: RAM:c3 REMOVE
+Delete RAM:c3 ALL QUIET
+Echo "--Which RAM:zz9 ALL"
+Which RAM:zz9 ALL
+Echo "--Which C:Date ALL"
+Which C:Date ALL
+Echo "--Which C:zz9 ALL"
+Which C:zz9 ALL
+Assign C: RAM:c2 REMOVE
+Delete RAM:zz9 RAM:c2 ALL QUIET

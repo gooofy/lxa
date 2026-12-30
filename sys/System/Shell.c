@@ -535,6 +535,13 @@ static struct RDArgs *parse_args(const char *tmpl, char *args, LONG *array, int 
     if (n > LINE_MAX_LEN)
         n = LINE_MAX_LEN;
     CopyMem(args, buf, n);
+    if (n == 1 && buf[0] == '?') {      /* asks, like ReadArgs() (parity drawers) */
+        out_fmt("%s: ", tmpl);
+        Flush(Output());
+        n = FGets(Input(), (STRPTR)buf, LINE_MAX_LEN) ? strlen(buf) : 0;
+        if (n && buf[n - 1] == '\n')
+            n--;
+    }
     buf[n++] = '\n';
     buf[n] = '\0';
     rda->RDA_Source.CS_Buffer = (UBYTE *)buf;
@@ -565,15 +572,16 @@ static LONG bad_args(void)
 
 static LONG cmd_echo(char *args, const char *name)
 {
-    LONG a[4];
-    struct RDArgs *rda = parse_args("/M,NOLINE/S,FIRST/K/N,LEN/K/N", args, a, 4);
+    LONG a[5];
+    struct RDArgs *rda = parse_args("/M,NOLINE/S,FIRST/K/N,LEN/K/N,TO/K", args, a, 5);
+    BPTR to = 0, old = 0;
     static char buf[LINE_MAX_LEN];
     STRPTR *m;
     int n = 0, len, first;
 
     if (!rda)
         return bad_args();
-    if (!a[0]) {
+    if (!a[0] && !a[4]) {
         /* Echo without arguments prints nothing (AmigaOS 3.1) */
         free_args(rda);
         return 0;
@@ -609,9 +617,24 @@ static LONG cmd_echo(char *args, const char *name)
     }
     if (len < 0)
         len = 0;
+    if (a[4]) {
+        to = Open((STRPTR)a[4], MODE_NEWFILE);
+        if (!to) {
+            LONG err = IoErr();
+
+            free_args(rda);
+            SetIoErr(err);
+            return RETURN_ERROR;        /* and says nothing (parity prompts) */
+        }
+        old = SelectOutput(to);
+    }
     FWrite(Output(), buf + first, 1, len);
-    if (!a[1])
+    if (a[0] && !a[1])
         out_str("\n");
+    if (to) {
+        SelectOutput(old);
+        Close(to);
+    }
     free_args(rda);
     return 0;
 }
@@ -675,6 +698,50 @@ static LONG cmd_why(char *args, const char *name)
     return RETURN_WARN;     /* parity script badargs */
 }
 
+static LONG change_dir(const char *dir)
+{
+    char buf[NAME_LEN];
+    BPTR lock = Lock((STRPTR)dir, SHARED_LOCK);
+    struct FileInfoBlock *fib = AllocDosObject(DOS_FIB, NULL);
+    LONG err = 0;
+
+    if (!lock)
+        err = IoErr();
+    else if (fib && Examine(lock, fib) && fib->fib_DirEntryType < 0) {
+        err = ERROR_OBJECT_WRONG_TYPE;
+        UnLock(lock);
+    } else {
+        UnLock(CurrentDir(lock));
+        if (NameFromLock(lock, (STRPTR)buf, sizeof(buf)))
+            SetCurrentDirName((STRPTR)buf);
+    }
+    if (fib)
+        FreeDosObject(DOS_FIB, fib);
+    if (!err)
+        return 0;
+    fault(err, NULL);
+    SetIoErr(err);
+    return RETURN_FAIL;
+}
+
+/* a drawer as a command: CD, which has its argument already */
+static LONG cd_drawer(const char *drawer, char *args)
+{
+    LONG a[1];
+    struct RDArgs *rda = parse_args("DIR", args, a, 1);
+    BOOL more = !rda || a[0];
+
+    if (rda) {
+        free_args(rda);
+        if (more)
+            SetIoErr(ERROR_TOO_MANY_ARGS);
+    }
+    if (!more)
+        return change_dir(drawer);
+    bad_args();
+    return RETURN_FAIL;
+}
+
 static LONG cmd_cd(char *args, const char *name)
 {
     LONG a[1];
@@ -691,27 +758,8 @@ static LONG cmd_cd(char *args, const char *name)
             out_fmt("%s\n", buf);
         else if (!me->pr_CurrentDir)        /* probe dos/newprocdir */
             out_fmt("%s\n", "SYS:");
-    } else {
-        BPTR lock = Lock((STRPTR)a[0], SHARED_LOCK);
-        struct FileInfoBlock *fib = AllocDosObject(DOS_FIB, NULL);
-        if (!lock) {
-            LONG err = IoErr();
-            fault(err, NULL);
-            SetIoErr(err);
-            rc = RETURN_FAIL;
-        } else if (fib && Examine(lock, fib) && fib->fib_DirEntryType < 0) {
-            fault(ERROR_OBJECT_WRONG_TYPE, NULL);
-            UnLock(lock);
-            SetIoErr(ERROR_OBJECT_WRONG_TYPE);
-            rc = RETURN_FAIL;
-        } else {
-            UnLock(CurrentDir(lock));
-            if (NameFromLock(lock, (STRPTR)buf, sizeof(buf)))
-                SetCurrentDirName((STRPTR)buf);
-        }
-        if (fib)
-            FreeDosObject(DOS_FIB, fib);
-    }
+    } else
+        rc = change_dir((const char *)a[0]);
     free_args(rda);
     return rc;
 }
@@ -1070,12 +1118,14 @@ static LONG cmd_if(char *args, const char *name);
 static LONG cmd_else(char *args, const char *name);
 static LONG cmd_endif(char *args, const char *name);
 static LONG cmd_skip(char *args, const char *name);
-static LONG run_external(const char *cmdname, char *args);
 
-/* NewShell/NewCLI are internal on AmigaOS; lxa runs them from C: */
+/* NewShell/NewCLI are internal on AmigaOS; lxa runs them from C:
+ * (run_line_work() does, not this) */
 static LONG cmd_delegate(char *args, const char *name)
 {
-    return run_external(name, args);
+    (void)args;
+    (void)name;
+    return RETURN_FAIL;
 }
 
 /* Run: internal as on AmigaOS 3.1 - the shell starts a background CLI for
@@ -1421,34 +1471,93 @@ static LONG cmd_skip(char *args, const char *name)
 
 static LONG run_line(char *line);
 
-static LONG run_external(const char *cmdname, char *args)
+/* no such command, but a drawer: it becomes the current directory, as with CD.
+ * In quotes 3.1 finds it, too, but CD does not (parity drawers) */
+static BOOL is_drawer(const char *name)
 {
-    struct Segment *res;
-    BPTR home = 0, seg;
-    char script[NAME_LEN];
+    BPTR lock = name[0] ? Lock((STRPTR)name, SHARED_LOCK) : DupLock(me->pr_CurrentDir);
+    struct FileInfoBlock *fib = AllocDosObject(DOS_FIB, NULL);
+    BOOL drawer = lock && fib && Examine(lock, fib) && fib->fib_DirEntryType > 0;
+
+    if (fib)
+        FreeDosObject(DOS_FIB, fib);
+    if (lock)
+        UnLock(lock);
+    return drawer;
+}
+
+/* what a name on the command line is */
+struct Found {
+    BPTR seg;                   /* a program, */
+    struct Segment *res;        /* a resident one, */
+    BPTR home;
+    BOOL drawer;
+    char file[NAME_LEN];        /* else a script or a drawer */
+};
+
+/* The name is looked up before the redirections are opened: what is wrong with
+ * it is said where the shell writes, and no file is made (parity redirect).
+ * A drawer's cmdname is "CD" afterwards (probe dos/drawercmd). */
+static LONG find_external(char *cmdname, struct Found *f)
+{
+    f->home = 0;
+    f->drawer = FALSE;
+    f->seg = find_command(cmdname, &f->res, &f->home, f->file, sizeof(f->file));
+    if (f->seg || f->file[0])
+        return 0;
+    last_result2 = IoErr();
+    if (last_result2 == ERROR_OBJECT_NOT_FOUND && is_drawer(cmdname)) {
+        f->drawer = TRUE;
+        strcpy(f->file, cmdname);
+        strcpy(cmdname, "CD");
+        return 0;
+    }
+    if (last_result2 == ERROR_OBJECT_NOT_FOUND)
+        out_fmt("%s: Unknown command\n", cmdname);
+    else
+        fault(last_result2, cmdname);
+    SetIoErr(last_result2);
+    return RETURN_ERROR;
+}
+
+static void release_external(struct Segment *res, BPTR seg, BPTR home)
+{
+    if (home)
+        UnLock(home);
+    if (res) {
+        Forbid();
+        if (res->seg_UC > 0)
+            res->seg_UC--;
+        Permit();
+    } else if (seg) {
+        UnLoadSeg(seg);
+    }
+}
+
+/* quoted: the name was written with quotes */
+static LONG run_external(const char *cmdname, char *args, struct Found *f, BOOL quoted)
+{
+    BPTR seg = f->seg;
     static char argbuf[LINE_MAX_LEN + 2];
     LONG rc, n;
     BPTR old_home, old_seg;
     BPTR *segarray;
 
-    seg = find_command(cmdname, &res, &home, script, sizeof(script));
-    if (!seg && script[0]) {
+    if (f->drawer) {
+        if (!quoted)
+            return cd_drawer(f->file, args);
+        fault(ERROR_OBJECT_NOT_FOUND, NULL);
+        SetIoErr(ERROR_OBJECT_NOT_FOUND);
+        return RETURN_FAIL;
+    }
+    if (!seg) {
         /* a script file (protection bit s) runs through Execute */
         static char line[LINE_MAX_LEN];
         strcpy(line, "Execute \"");
-        strncat(line, script, sizeof(line) - 20);
+        strncat(line, f->file, sizeof(line) - 20);
         strcat(line, "\" ");
         strncat(line, args, sizeof(line) - strlen(line) - 1);
         return run_line(line);
-    }
-    if (!seg) {
-        last_result2 = IoErr();
-        if (last_result2 == ERROR_OBJECT_NOT_FOUND)
-            out_fmt("%s: Unknown command\n", cmdname);
-        else
-            fault(last_result2, cmdname);
-        SetIoErr(last_result2);
-        return RETURN_ERROR;
     }
 
     n = strlen(args);
@@ -1465,27 +1574,18 @@ static LONG run_external(const char *cmdname, char *args)
     if (segarray)
         segarray[3] = seg;
     old_home = me->pr_HomeDir;
-    me->pr_HomeDir = home;
+    me->pr_HomeDir = f->home;
     SetIoErr(0);
 
     rc = RunCommand(seg, cli->cli_DefaultStack * 4, (STRPTR)argbuf, n);
 
     last_result2 = IoErr();
     me->pr_HomeDir = old_home;
-    if (home)
-        UnLock(home);
     seg = cli->cli_Module;      /* 0: the program keeps it (probe dos/climodule) */
     cli->cli_Module = 0;
     if (segarray)
         segarray[3] = old_seg;
-    if (res) {
-        Forbid();
-        if (res->seg_UC > 0)
-            res->seg_UC--;
-        Permit();
-    } else if (seg) {
-        UnLoadSeg(seg);
-    }
+    release_external(f->res, seg, f->home);
     SetIoErr(last_result2);
     /* RunCommand() could not start it, or the program returned -1: the same
      * for 3.1 (probe dos/minusone) */
@@ -1517,7 +1617,7 @@ static void substitute_backticks(char *line)
     cmd = result + LINE_MAX_LEN;
 
     while ((open = strchr(line, '`')) && (close = strchr(open + 1, '`'))) {
-        BPTR fh, old;
+        BPTR fh, old, dir;
         int n = close - open - 1, k = 0;
 
         CopyMem(open + 1, cmd, n);
@@ -1529,7 +1629,10 @@ static void substitute_backticks(char *line)
         fh = Open((STRPTR)tname, MODE_NEWFILE);
         if (fh) {
             old = SelectOutput(fh);
+            dir = DupLock(me->pr_CurrentDir);
             run_line(cmd);
+            /* a CD in there is not for here (parity drawers) */
+            UnLock(CurrentDir(dir));
             SelectOutput(old);
             Close(fh);
             fh = Open((STRPTR)tname, MODE_OLDFILE);
@@ -1577,7 +1680,7 @@ static void strip_comment(char *line)
 
 /* Remove unquoted >file, >>file and <file from args; with first_only just those
  * before anything else: later ones are for the program that Run starts (parity
- * script background). */
+ * script background), or part of the alias (parity redirect). */
 static void take_redirections(char *args, char *out, BOOL *append, char *in, BOOL first_only)
 {
     char *p = args, *d = args;
@@ -1689,6 +1792,7 @@ struct LineWork {
     char name[NAME_LEN];
     char outname[NAME_LEN];
     char inname[NAME_LEN];
+    struct Found found;
 };
 
 static LONG run_line_work(char *line, struct LineWork *w);
@@ -1720,9 +1824,10 @@ static LONG run_line_work(char *line, struct LineWork *w)
     char *expanded = w->expanded, *aliased = w->aliased;
     char *name = w->name, *outname = w->outname, *inname = w->inname;
     char *p, *args;
-    BOOL append;
+    BOOL append, internal, opened = TRUE;
     BPTR outfh = 0, infh = 0, oldout = 0, oldin = 0;
     const struct Builtin *b;
+    BOOL quoted;
     LONG rc;
 
     strip_comment(line);
@@ -1748,19 +1853,31 @@ static LONG run_line_work(char *line, struct LineWork *w)
     substitute_backticks(expanded);
 
     p = expanded;
+    quoted = *skip_ws(p) == '"';
     if (!next_word(&p, name, NAME_LEN))
         return -1;
     args = skip_ws(p);
 
     if (expand_alias(name, args, aliased, LINE_MAX_LEN)) {
         p = aliased;
+        quoted = *skip_ws(p) == '"';
         if (!next_word(&p, name, NAME_LEN))
             return -1;
         args = skip_ws(p);
     }
 
     b = find_builtin(name);
-    take_redirections(args, outname, &append, inname, b && b->fn == cmd_run);
+    take_redirections(args, outname, &append, inname, b && (b->fn == cmd_run || b->fn == cmd_alias));
+    internal = b && b->fn != cmd_delegate;
+    if (!internal) {
+        if (b)
+            strcpy(name, b->name);
+        rc = find_external(name, &w->found);
+        if (rc) {
+            command_done(name, rc);
+            return rc;
+        }
+    }
     if (outname[0]) {
         if (append) {
             outfh = Open((STRPTR)outname, MODE_READWRITE);
@@ -1769,33 +1886,29 @@ static LONG run_line_work(char *line, struct LineWork *w)
         } else {
             outfh = Open((STRPTR)outname, MODE_NEWFILE);
         }
-        if (!outfh) {
-            LONG err = IoErr();
-            out_fmt("Unable to open redirection file\n");
-            last_result2 = err;
-            command_done(name, RETURN_FAIL);
-            return RETURN_FAIL;
-        }
-        oldout = SelectOutput(outfh);
+        opened = outfh != 0;
     }
-    if (inname[0]) {
+    if (opened && inname[0]) {
         infh = Open((STRPTR)inname, MODE_OLDFILE);
-        if (!infh) {
-            LONG err = IoErr();
-            if (outfh) {
-                SelectOutput(oldout);
-                Close(outfh);
-            }
-            out_fmt("Unable to open redirection file\n");
-            last_result2 = err;
-            command_done(name, RETURN_FAIL);
-            return RETURN_FAIL;
-        }
-        oldin = SelectInput(infh);
+        opened = infh != 0;
     }
+    if (!opened) {
+        if (outfh)
+            Close(outfh);
+        if (!internal)
+            release_external(w->found.res, w->found.seg, w->found.home);
+        out_fmt("%s: unable to open redirection file\n", name);
+        last_result2 = 0;
+        command_done(name, RETURN_ERROR);
+        return RETURN_ERROR;
+    }
+    if (outfh)
+        oldout = SelectOutput(outfh);
+    if (infh)
+        oldin = SelectInput(infh);
 
     last_result2 = 0;
-    if (b && b->fn != cmd_delegate) {
+    if (internal) {
         SetIoErr(0);
         rc = b->fn(args, b->name);
         if (rc)
@@ -1803,7 +1916,9 @@ static LONG run_line_work(char *line, struct LineWork *w)
     } else {
         /* a command's Input() is the shell's own input, also in a command
          * file (probe dos/clifrom) */
-        rc = run_external(b ? b->name : name, args);
+        rc = run_external(name, args, &w->found, quoted);
+        if (rc)
+            last_result2 = IoErr();
     }
     Flush(Output());
 

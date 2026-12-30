@@ -1,0 +1,92 @@
+; What a line with redirections says where, and what it opens before the command is found (Task S23)
+FailAt 31
+CD RAM:
+nosuch >NIL:
+Echo "rc=$RC r2=$Result2"
+nosuch >RAM:o1
+Echo "rc=$RC r2=$Result2"
+If EXISTS RAM:o1
+  Echo RAM:o1 is there
+Else
+  Echo no RAM:o1
+EndIf
+Echo old >RAM:o1
+nosuch >RAM:o1
+Type RAM:o1
+C:nosuch >NIL:
+nosuch >>RAM:o2
+If EXISTS RAM:o2
+  Echo RAM:o2 is there
+Else
+  Echo no RAM:o2
+EndIf
+nosuch <RAM:nofile
+Echo "rc=$RC r2=$Result2"
+nosuch >RAM:nodrawer/file
+Echo "rc=$RC r2=$Result2"
+RAM:o1 >NIL:
+Echo "rc=$RC r2=$Result2"
+RAM: x >NIL:
+Echo "rc=$RC r2=$Result2"
+"RAM:" >NIL:
+Echo "rc=$RC r2=$Result2"
+RAM: >RAM:nodrawer/file
+Echo "rc=$RC r2=$Result2"
+; an internal command
+CD x y >NIL:
+Echo "rc=$RC r2=$Result2"
+CD nosuch >NIL:
+Echo "rc=$RC r2=$Result2"
+Echo x >RAM:nodrawer/file
+Echo "rc=$RC r2=$Result2"
+Echo x <RAM:nofile
+Echo "rc=$RC r2=$Result2"
+Echo x >RAM:o3 <RAM:nofile
+Echo "rc=$RC r2=$Result2"
+If EXISTS RAM:o3
+  Echo RAM:o3 is there
+Else
+  Echo no RAM:o3
+EndIf
+echo x >RAM:nodrawer/file
+; a command of C:
+C:Date >RAM:nodrawer/file
+Echo "rc=$RC r2=$Result2"
+Date <RAM:nofile
+Echo "rc=$RC r2=$Result2"
+Date >>RAM:nodrawer/file
+Echo "rc=$RC r2=$Result2"
+Date >RAM:o4 <RAM:nofile
+Echo "rc=$RC r2=$Result2"
+If EXISTS RAM:o4
+  Echo RAM:o4 is there
+Else
+  Echo no RAM:o4
+EndIf
+Date >RAM:
+Echo "rc=$RC r2=$Result2"
+Alias dd C:Date >RAM:nodrawer/file []
+dd
+Echo "rc=$RC r2=$Result2"
+UnAlias dd
+Alias dd Echo x >RAM:o5
+If EXISTS RAM:o5
+  Echo RAM:o5 is there
+Else
+  Echo no RAM:o5
+EndIf
+dd
+Type RAM:o5
+Alias >RAM:o6 dd
+Echo "rc=$RC r2=$Result2"
+Type RAM:o6
+UnAlias dd
+nosuch
+; in the middle and before the arguments
+Echo a >RAM:o1 b
+Type RAM:o1
+Echo >RAM:o1 a b
+Type RAM:o1
+FailAt 10
+C:Date >RAM:nodrawer/file
+Echo "not reached"

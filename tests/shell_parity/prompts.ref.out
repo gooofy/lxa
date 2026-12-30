@@ -1,0 +1,23 @@
+DIR: SYS:
+rc=0 r2=0
+RCLIM/N: Fail limit: 31
+rc=0 r2=0
+PROMPT: rc=0 r2=0
+/M,NOLINE/S,FIRST/K/N,LEN/K/N,TO/K: rc=0 r2=0
+SIZE/N: Current stack size is 32768 bytes
+rc=0
+/N/M: rc=0 r2=0
+NAME/A: required argument missing
+rc=10 r2=116
+PROMPT/A: required argument missing
+rc=10 r2=116
+?
+wrong number of arguments
+rc=20 r2=118
+DIR: Ram Disk:prompts
+wrong number of arguments
+Ram Disk:prompts
+into a file
+rc=10 r2=205
+prompts 3
+LABEL,BACK/S: object not found

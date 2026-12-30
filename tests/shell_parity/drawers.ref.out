@@ -1,0 +1,93 @@
+Ram Disk:dr/one
+rc=0 r2=0
+Ram Disk:dr/one/two
+Ram Disk:dr/one
+Ram Disk:
+rc=0 r2=0
+/: Unknown command
+rc=10 r2=205
+Ram Disk:
+Ram Disk:
+Ram Disk:dr/one
+Ram Disk:
+/one: Unknown command
+Ram Disk:
+Ram Disk:
+Ram Disk:dr
+object not found
+Ram Disk:dr
+object not found
+Ram Disk:dr
+Ram Disk:dr/one
+object not found
+rc=20 r2=205
+Ram Disk:dr
+object not found
+rc=20 r2=205
+nosuch: Unknown command
+rc=10 r2=205
+file: file is not executable
+rc=10 r2=121
+object not found
+Ram Disk:dr
+wrong number of arguments
+rc=20 r2=118
+Ram Disk:dr
+wrong number of arguments
+rc=20 r2=118
+Ram Disk:dr
+DIR: rc=0 r2=0
+Ram Disk:dr/one
+Ram Disk:dr/one
+wrong number of arguments
+rc=20 r2=118
+Ram Disk:dr/one
+rc=0 r2=0
+Ram Disk:dr/one
+rc=20 r2=118
+wrong number of arguments
+Ram Disk:dr
+Ram Disk:dr/one
+nosuch: Unknown command
+rc=10 r2=205
+nosuch/: Unknown command
+rc=10 r2=205
+one/nosuch: Unknown command
+rc=10 r2=205
+file: file is not executable
+rc=10 r2=121
+file/: file is not executable
+rc=10 r2=121
+Ram Disk:dr
+still the command
+Ram Disk:dr
+rc=0 r2=0
+Ram Disk:dr
+rc=0 r2=0
+Ram Disk:dr
+Ram Disk:dr/Date
+from the alias
+Ram Disk:dr
+Ram Disk:dr/one
+Ram Disk:dr/one
+rc=0 r2=0
+Ram Disk:dr
+Ram Disk:dr/hello
+Ram Disk:dr/one
+Ram Disk:dr/one/two
+Ram Disk:dr/one
+Ram Disk:dr
+one: Unknown command
+rc=10 r2=205
+Ram Disk:
+inc: Unknown command
+rc=10 r2=205
+Ram Disk:
+Ram Disk:dr/one
+
+Ram Disk:dr
+
+Ram Disk:dr
+rc=5 r2=205
+Ram Disk:dr
+done

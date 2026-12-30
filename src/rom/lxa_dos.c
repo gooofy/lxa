@@ -7260,7 +7260,15 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
     /* NP_Arguments also go into the child's Input() buffer (AmigaOS 3.1,
      * Tests/Probes/dos/cmdline: FGets(Input()) in the child returns them) */
     if (args && args[0] && inp && !lxa_dos_no_inject)
-        lxa_dos_inject_input(inp, (CONST_STRPTR)args, strlen(args));
+    {
+        struct lxa_dos_buffer_state *state;
+
+        if (lxa_dos_inject_input(inp, (CONST_STRPTR)args, strlen(args)) && GetTagData(LXA_NP_ArgsRead, FALSE, tags))
+        {
+            state = lxa_dos_buffer_state_from_fh((struct FileHandle *)BADDR(inp));
+            state->pos = state->end;
+        }
+    }
 
     // launch it
 
@@ -8140,6 +8148,7 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
         { NP_CloseInput, asynch && (streams.close_input || GetTagData(SYS_Input, 0, tags)) },
         { NP_CloseOutput, asynch && (streams.close_output || GetTagData(SYS_Output, 0, tags)) },
         { NP_Arguments, (ULONG)args },
+        { LXA_NP_ArgsRead, via_shell },
         { NP_WindowPtr, (ULONG)childWindowPtr },
         { NP_ConsoleTask, (ULONG)streams.console },
         { NP_CopyVars, GetTagData(NP_CopyVars, TRUE, tags) },

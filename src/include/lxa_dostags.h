@@ -9,5 +9,7 @@
 
 /* CreateNewProc(): cli_DefaultStack in bytes, when it is not the process's own stack */
 #define LXA_NP_DefaultStack (TAG_USER + 0x4c584102)
+/* BOOL: the child has read NP_Arguments, they are not left in its Input() (System()'s shell) */
+#define LXA_NP_ArgsRead     (TAG_USER + 0x4c584103)
 
 #endif

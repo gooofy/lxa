@@ -1,0 +1,52 @@
+nosuch: Unknown command
+rc=10 r2=205
+nosuch: Unknown command
+rc=10 r2=205
+no RAM:o1
+nosuch: Unknown command
+old
+C:nosuch: Unknown command
+nosuch: Unknown command
+no RAM:o2
+nosuch: Unknown command
+rc=10 r2=205
+nosuch: Unknown command
+rc=10 r2=205
+RAM:o1: file is not executable
+rc=10 r2=121
+rc=20 r2=118
+rc=20 r2=205
+CD: unable to open redirection file
+rc=10 r2=0
+rc=20 r2=118
+rc=20 r2=205
+Echo: unable to open redirection file
+rc=10 r2=0
+Echo: unable to open redirection file
+rc=10 r2=0
+Echo: unable to open redirection file
+rc=10 r2=0
+RAM:o3 is there
+echo: unable to open redirection file
+C:Date: unable to open redirection file
+rc=10 r2=0
+Date: unable to open redirection file
+rc=10 r2=0
+Date: unable to open redirection file
+rc=10 r2=0
+Date: unable to open redirection file
+rc=10 r2=0
+RAM:o4 is there
+Date: unable to open redirection file
+rc=10 r2=0
+C:Date: unable to open redirection file
+rc=10 r2=0
+no RAM:o5
+x
+rc=0 r2=0
+Echo x >RAM:o5
+nosuch: Unknown command
+a b
+a b
+C:Date: unable to open redirection file
+C:Date failed returncode 10

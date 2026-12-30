@@ -1,0 +1,40 @@
+; "?" as the only argument of a command of the shell: it asks (Task S23)
+FailAt 31
+CD SYS:
+CD ?
+Echo "rc=$RC r2=$Result2"
+FailAt ?
+Echo "rc=$RC r2=$Result2"
+Prompt ?
+Echo "rc=$RC r2=$Result2"
+Echo ?
+Echo "rc=$RC r2=$Result2"
+Stack ?
+Echo "rc=$RC"
+Fault ?
+Echo "rc=$RC r2=$Result2"
+Get ?
+Echo "rc=$RC r2=$Result2"
+Ask ?
+Echo "rc=$RC r2=$Result2"
+Echo "?"
+CD ? x
+Echo "rc=$RC r2=$Result2"
+MakeDir RAM:prompts
+RAM:prompts ?
+CD
+RAM:prompts ? x
+CD
+CD SYS:
+Delete RAM:prompts QUIET
+; the last option that its template tells of
+Echo into a file TO RAM:prompts
+Type RAM:prompts
+Echo into a file TO RAM:nodrawer/file
+Echo "rc=$RC r2=$Result2"
+Echo a b TO RAM:prompts NOLINE
+List RAM:prompts LFORMAT "%n %l"
+Delete RAM:prompts QUIET
+CD SYS:
+Skip ?
+Echo "not here"

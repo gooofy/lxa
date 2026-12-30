@@ -1,0 +1,181 @@
+; A drawer as a command: it becomes the current directory (Task S23)
+FailAt 31
+Assign DR: RAM:
+MakeDir RAM:dr
+MakeDir RAM:dr/one
+MakeDir RAM:dr/one/two
+MakeDir "RAM:dr/with space"
+MakeDir RAM:dr/Date
+MakeDir RAM:dr/list
+MakeDir RAM:dr/Echo
+MakeDir RAM:dr/al
+MakeDir RAM:dr/hello
+Echo >RAM:dr/file "not a program"
+CD RAM:dr
+one
+CD
+Echo "rc=$RC r2=$Result2"
+two/
+CD
+/
+CD
+//
+CD
+Echo "rc=$RC r2=$Result2"
+/
+Echo "rc=$RC r2=$Result2"
+CD
+RAM:
+CD
+RAM:dr/one/
+CD
+//
+CD
+/one
+CD
+:
+CD
+:dr
+CD
+"with space"
+CD
+"with space/"
+CD
+CD RAM:dr
+ONE
+CD
+CD RAM:dr
+""
+Echo "rc=$RC r2=$Result2"
+CD
+"one"
+Echo "rc=$RC r2=$Result2"
+"nosuch"
+Echo "rc=$RC r2=$Result2"
+"file"
+Echo "rc=$RC r2=$Result2"
+"RAM:dr/one"
+CD
+; with arguments
+one two
+Echo "rc=$RC r2=$Result2"
+CD
+one ""
+Echo "rc=$RC r2=$Result2"
+CD
+one ?
+Echo "rc=$RC r2=$Result2"
+CD
+CD RAM:dr
+one ;a comment
+CD
+/ x
+Echo "rc=$RC r2=$Result2"
+CD
+CD RAM:dr
+; with redirections
+one >RAM:out
+Echo "rc=$RC r2=$Result2"
+CD
+Type RAM:out
+CD RAM:dr
+one x >RAM:out
+Echo "rc=$RC r2=$Result2"
+Type RAM:out
+CD
+one <NIL:
+CD
+CD RAM:dr
+; nothing there, a file
+nosuch
+Echo "rc=$RC r2=$Result2"
+nosuch/
+Echo "rc=$RC r2=$Result2"
+one/nosuch
+Echo "rc=$RC r2=$Result2"
+file
+Echo "rc=$RC r2=$Result2"
+file/
+Echo "rc=$RC r2=$Result2"
+CD
+; a command of the same name
+Echo still the command
+CD
+Date >NIL:
+Echo "rc=$RC r2=$Result2"
+CD
+List >NIL:
+Echo "rc=$RC r2=$Result2"
+CD
+Date/
+CD
+CD RAM:dr
+; an alias
+Alias al Echo from the alias
+al
+CD
+Alias go one
+go
+CD
+CD RAM:dr
+Alias go one []
+go
+CD
+CD RAM:dr
+UnAlias al
+UnAlias go
+; a resident command
+Resident hello C:Wait PURE
+hello 0
+Echo "rc=$RC r2=$Result2"
+CD
+Resident hello REMOVE
+hello
+CD
+CD RAM:dr
+; assigns
+Assign DR: RAM:dr/one
+DR:
+CD
+DR:two
+CD
+CD RAM:dr
+Assign DR: RAM:dr/al ADD
+DR:
+CD
+/
+CD
+; not in the path or in C:
+CD RAM:
+Path RAM:dr ADD
+one
+Echo "rc=$RC r2=$Result2"
+CD
+Path RESET
+MakeDir RAM:c2
+MakeDir RAM:c2/inc
+Assign C: RAM:c2 ADD
+inc
+Echo "rc=$RC r2=$Result2"
+CD
+Assign C: RAM:c2 REMOVE
+; in an If, and with back quotes
+CD RAM:dr
+If EXISTS one
+  one
+EndIf
+CD
+CD RAM:dr
+Echo "`one`"
+CD
+Echo "`CD one`"
+CD
+CD RAM:dr
+Which one
+Echo "rc=$RC r2=$Result2"
+Run >NIL: one
+CD
+CD RAM:
+Assign DR:
+Delete RAM:dr RAM:c2 RAM:out ALL QUIET
+Echo "done"

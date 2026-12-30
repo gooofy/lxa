@@ -1,0 +1,57 @@
+in a script
+"CD RAM:drawercmd"
+  name 'Ram Disk:drawercmd', directory 'Ram Disk:drawercmd'
+"one"
+  name 'Ram Disk:drawercmd/one', directory 'Ram Disk:drawercmd/one'
+"/"
+  name 'Ram Disk:drawercmd', directory 'Ram Disk:drawercmd'
+"one/two"
+  name 'Ram Disk:drawercmd/one/two', directory 'Ram Disk:drawercmd/one/two'
+"//"
+  name 'Ram Disk:drawercmd', directory 'Ram Disk:drawercmd'
+"ONE"
+  name 'Ram Disk:drawercmd/one', directory 'Ram Disk:drawercmd/one'
+"ram:drawercmd"
+  name 'Ram Disk:drawercmd', directory 'Ram Disk:drawercmd'
+":"
+  name 'Ram Disk:', directory 'Ram Disk:'
+"RAM:drawercmd/one/"
+  name 'Ram Disk:drawercmd/one', directory 'Ram Disk:drawercmd/one'
+"DRC:"
+  name 'Ram Disk:drawercmd/one', directory 'Ram Disk:drawercmd/one'
+"DRC:two"
+  name 'Ram Disk:drawercmd/one/two', directory 'Ram Disk:drawercmd/one/two'
+"CD DRC:three"
+  name 'Ram Disk:drawercmd/other/three', directory 'Ram Disk:drawercmd/other/three'
+"DRC:three"
+  name 'Ram Disk:drawercmd/other/three', directory 'Ram Disk:drawercmd/other/three'
+"/"
+  name 'Ram Disk:drawercmd/other', directory 'Ram Disk:drawercmd/other'
+"CD ram:drawercmd"
+  name 'Ram Disk:drawercmd', directory 'Ram Disk:drawercmd'
+" one"*""
+object not found
+  name 'Ram Disk:drawercmd', directory 'Ram Disk:drawercmd'
+"one x"
+wrong number of arguments
+  name 'Ram Disk:drawercmd', directory 'Ram Disk:drawercmd'
+  name 'RAM:', directory 'Ram Disk:'
+System()
+  drawercmd: 0, IoErr 0
+  name 'RAM:', directory 'Ram Disk:'
+  drawercmd/: 0, IoErr 0
+  name 'RAM:', directory 'Ram Disk:'
+wrong number of arguments
+CD failed returncode 20
+  drawercmd x: 20, IoErr 118
+  name 'RAM:', directory 'Ram Disk:'
+  :: 0, IoErr 0
+  name 'RAM:', directory 'Ram Disk:'
+object not found
+CD failed returncode 20
+  "drawercmd": 20, IoErr 205
+  name 'RAM:', directory 'Ram Disk:'
+nothing: Unknown command
+nothing failed returncode 10
+  nothing: 10, IoErr 205
+  name 'RAM:', directory 'Ram Disk:'
