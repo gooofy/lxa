@@ -145,7 +145,7 @@
 {"text":"Include : \"INCLUDE:lvo/graphics_lib.i                \" =    ","x":0,"y":249}
 {"text":"Pass 2..      ","x":0,"y":249}
 {"text":" 091% Complete","x":0,"y":249}
-{"text":"Elapsed time: 8.349","x":0,"y":249}
+{"text":"Elapsed time: 8.112","x":0,"y":249}
 {"text":"No errors     ","x":0,"y":249}
 {"text":">","x":0,"y":249}
 {"text":"j","x":8,"y":249}
@@ -154,7 +154,7 @@
 {"text":"Asm-Pro OS V1.23 by Genetic. Source 0 »","x":4,"y":7}
 {"text":"D0: 00000000 00000000 00000000 00000000 00000000 00000000 00","x":0,"y":249}
 {"text":"A0: 07818980 0780A12C 00000000 00000000 00000000 00000000 00","x":0,"y":249}
-{"text":"SSP=078FF124 USP=07900128 SR=0014 -- -- PL=0 X-Z-- PC=EOP   ","x":0,"y":249}
+{"text":"SSP=078FEF4C USP=078FFF50 SR=0014 -- -- PL=0 X-Z-- PC=EOP   ","x":0,"y":249}
 {"text":"FPCR= 0000      BSUN=0 SNAN=0 OPERR=0 OVFL=0 UNFL=0 DZ=0 INE","x":0,"y":249}
 {"text":"FPSR= 00000000  BSUN=0 SNAN=0 OPERR=0 OVFL=0 UNFL=0 DZ=0 INE","x":0,"y":249}
 {"text":"                N=0 Z=0 I=0 NAN=0 S=0 QU=00 IOP=0 OVFL=0 UNF","x":0,"y":249}

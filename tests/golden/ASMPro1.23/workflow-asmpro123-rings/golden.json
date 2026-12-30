@@ -3,7 +3,7 @@
  "disabled": null,
  "lxa_version": "0.15.0",
  "promoted": "2026-12-30",
- "ref_sha256": "9b8d64203a5ebd027c0f6219eaf346fa3fba87ebf15383379ba88d2d549fc7b1",
+ "ref_sha256": "f1efeed30f4a3574974e5a05b6207b8ce22d417df3218ac5bd60aaea7cdd2678",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": true,
  "scenario": "workflow-asmpro123-rings",

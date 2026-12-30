@@ -21,12 +21,23 @@
   },
   {
    "size": [
-    520,
+    72,
     8
    ],
-   "why": "addresses that the system left in A0 and A1",
+   "why": "the address that the system left in A0",
    "xy": [
     32,
+    179
+   ]
+  },
+  {
+   "size": [
+    72,
+    8
+   ],
+   "why": "the address that the system left in A1",
+   "xy": [
+    104,
     179
    ]
   },

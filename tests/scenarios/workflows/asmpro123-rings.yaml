@@ -39,7 +39,8 @@ steps:
       name: closed
       hide:
         - {xy: [104, 139], size: [64, 8], why: "the time the assembler took"}
-        - {xy: [32, 179], size: [520, 8], why: "addresses that the system left in A0 and A1"}
+        - {xy: [32, 179], size: [72, 8], why: "the address that the system left in A0"}
+        - {xy: [104, 179], size: [72, 8], why: "the address that the system left in A1"}
         - {xy: [552, 179], size: [72, 8], why: "the stack's address"}
         - {xy: [32, 187], size: [72, 8], why: "the stack's address"}
         - {xy: [136, 187], size: [72, 8], why: "the stack's address"}
