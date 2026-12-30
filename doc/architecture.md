@@ -107,7 +107,7 @@ Utility functions:
 AmigaOS code running on m68k needs to communicate with the host for certain operations. This is done via **emulator calls** (emucalls):
 
 1. ROM code prepares arguments in m68k registers
-2. Executes special instruction that triggers emucall
+2. Executes the opcode `$4AFB` (`EMU_CALL_INSTR`), which is illegal on every 680x0; `ILLEGAL` (`$4AFC`) itself belongs to the programs
 3. Host intercepts, reads registers, performs operation
 4. Host writes results back to m68k memory/registers
 5. ROM code continues execution

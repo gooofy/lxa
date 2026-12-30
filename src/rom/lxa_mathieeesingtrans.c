@@ -87,7 +87,7 @@ asm(                                                     \
 "   move.l  d1, d3                                  \n" \
 "   moveq   #" #fn ", d1                            \n" \
 "   move.l  #5112, d0                               \n" \
-"   illegal                                         \n" \
+"   " EMU_CALL_INSTR "\n" \
 "   movem.l (sp)+, d2-d3                            \n" \
 "   rts                                             \n" \
 )
@@ -115,7 +115,7 @@ asm(
 "   move.l  d0, d2                                  \n"
 "   moveq   #4, d1                                  \n"
 "   move.l  #5112, d0                               \n"
-"   illegal                                         \n"
+"   " EMU_CALL_INSTR "\n"
 "   move.l  d1, (a0)                                \n"
 "   move.l  (sp)+, d2                               \n"
 "   rts                                             \n"

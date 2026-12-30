@@ -103,7 +103,7 @@ int cpu_irq_ack(int level);         /* lxa_cia.c */
 
 /* If ON, the CPU will monitor the trace flags and take trace exceptions
  */
-#define M68K_EMULATE_TRACE          OPT_OFF
+#define M68K_EMULATE_TRACE          OPT_ON
 
 
 /* If ON, CPU will call the output reset callback when it encounters a reset

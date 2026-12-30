@@ -7,6 +7,7 @@
  * convert between FFP and host IEEE single precision.
  */
 
+#include "emucalls.h"
 #include <exec/types.h>
 #include <exec/execbase.h>
 #include <exec/resident.h>
@@ -66,7 +67,7 @@ asm(
 "_mathtrans_SPAtan:                                              \n"
 "   move.l  d0, d1              | d1 = ffp input                \n"
 "   move.l  #5120, d0           | EMU_CALL_FFP_ATAN             \n"
-"   illegal                                                    \n"
+"   " EMU_CALL_INSTR "\n"
 "   rts                                                        \n"
 );
 extern void mathtrans_SPAtan(void);
@@ -75,7 +76,7 @@ asm(
 "_mathtrans_SPSin:                                               \n"
 "   move.l  d0, d1              | d1 = ffp input                \n"
 "   move.l  #5121, d0           | EMU_CALL_FFP_SIN              \n"
-"   illegal                                                    \n"
+"   " EMU_CALL_INSTR "\n"
 "   rts                                                        \n"
 );
 extern void mathtrans_SPSin(void);
@@ -84,7 +85,7 @@ asm(
 "_mathtrans_SPCos:                                               \n"
 "   move.l  d0, d1              | d1 = ffp input                \n"
 "   move.l  #5122, d0           | EMU_CALL_FFP_COS              \n"
-"   illegal                                                    \n"
+"   " EMU_CALL_INSTR "\n"
 "   rts                                                        \n"
 );
 extern void mathtrans_SPCos(void);
@@ -93,7 +94,7 @@ asm(
 "_mathtrans_SPTan:                                               \n"
 "   move.l  d0, d1              | d1 = ffp input                \n"
 "   move.l  #5123, d0           | EMU_CALL_FFP_TAN              \n"
-"   illegal                                                    \n"
+"   " EMU_CALL_INSTR "\n"
 "   rts                                                        \n"
 );
 extern void mathtrans_SPTan(void);
@@ -104,7 +105,7 @@ asm(
 "   move.l  d1, d2              | d2 = cos result pointer       \n"
 "   move.l  d0, d1              | d1 = ffp input                \n"
 "   move.l  #5124, d0           | EMU_CALL_FFP_SINCOS           \n"
-"   illegal                                                    \n"
+"   " EMU_CALL_INSTR "\n"
 "   move.l  (sp)+, d2           | restore d2                    \n"
 "   rts                                                        \n"
 );
@@ -114,7 +115,7 @@ asm(
 "_mathtrans_SPSinh:                                              \n"
 "   move.l  d0, d1              | d1 = ffp input                \n"
 "   move.l  #5125, d0           | EMU_CALL_FFP_SINH             \n"
-"   illegal                                                    \n"
+"   " EMU_CALL_INSTR "\n"
 "   rts                                                        \n"
 );
 extern void mathtrans_SPSinh(void);
@@ -123,7 +124,7 @@ asm(
 "_mathtrans_SPCosh:                                              \n"
 "   move.l  d0, d1              | d1 = ffp input                \n"
 "   move.l  #5126, d0           | EMU_CALL_FFP_COSH             \n"
-"   illegal                                                    \n"
+"   " EMU_CALL_INSTR "\n"
 "   rts                                                        \n"
 );
 extern void mathtrans_SPCosh(void);
@@ -132,7 +133,7 @@ asm(
 "_mathtrans_SPTanh:                                              \n"
 "   move.l  d0, d1              | d1 = ffp input                \n"
 "   move.l  #5127, d0           | EMU_CALL_FFP_TANH             \n"
-"   illegal                                                    \n"
+"   " EMU_CALL_INSTR "\n"
 "   rts                                                        \n"
 );
 extern void mathtrans_SPTanh(void);
@@ -141,7 +142,7 @@ asm(
 "_mathtrans_SPExp:                                               \n"
 "   move.l  d0, d1              | d1 = ffp input                \n"
 "   move.l  #5128, d0           | EMU_CALL_FFP_EXP              \n"
-"   illegal                                                    \n"
+"   " EMU_CALL_INSTR "\n"
 "   rts                                                        \n"
 );
 extern void mathtrans_SPExp(void);
@@ -150,7 +151,7 @@ asm(
 "_mathtrans_SPLog:                                               \n"
 "   move.l  d0, d1              | d1 = ffp input                \n"
 "   move.l  #5129, d0           | EMU_CALL_FFP_LOG              \n"
-"   illegal                                                    \n"
+"   " EMU_CALL_INSTR "\n"
 "   rts                                                        \n"
 );
 extern void mathtrans_SPLog(void);
@@ -161,7 +162,7 @@ asm(
 "   move.l  d1, d2              | d2 = power                    \n"
 "   move.l  d0, d1              | d1 = base                     \n"
 "   move.l  #5130, d0           | EMU_CALL_FFP_POW              \n"
-"   illegal                                                    \n"
+"   " EMU_CALL_INSTR "\n"
 "   move.l  (sp)+, d2           | restore d2                    \n"
 "   rts                                                        \n"
 );
@@ -171,7 +172,7 @@ asm(
 "_mathtrans_SPSqrt:                                              \n"
 "   move.l  d0, d1              | d1 = ffp input                \n"
 "   move.l  #5131, d0           | EMU_CALL_FFP_SQRT             \n"
-"   illegal                                                    \n"
+"   " EMU_CALL_INSTR "\n"
 "   rts                                                        \n"
 );
 extern void mathtrans_SPSqrt(void);
@@ -180,7 +181,7 @@ asm(
 "_mathtrans_SPTieee:                                             \n"
 "   move.l  d0, d1              | d1 = ffp input                \n"
 "   move.l  #5132, d0           | EMU_CALL_FFP_TIEEE            \n"
-"   illegal                                                    \n"
+"   " EMU_CALL_INSTR "\n"
 "   rts                                                        \n"
 );
 extern void mathtrans_SPTieee(void);
@@ -189,7 +190,7 @@ asm(
 "_mathtrans_SPFieee:                                             \n"
 "   move.l  d0, d1              | d1 = ieee single input        \n"
 "   move.l  #5133, d0           | EMU_CALL_FFP_FIEEE            \n"
-"   illegal                                                    \n"
+"   " EMU_CALL_INSTR "\n"
 "   rts                                                        \n"
 );
 extern void mathtrans_SPFieee(void);
@@ -198,7 +199,7 @@ asm(
 "_mathtrans_SPAsin:                                              \n"
 "   move.l  d0, d1              | d1 = ffp input                \n"
 "   move.l  #5134, d0           | EMU_CALL_FFP_ASIN             \n"
-"   illegal                                                    \n"
+"   " EMU_CALL_INSTR "\n"
 "   rts                                                        \n"
 );
 extern void mathtrans_SPAsin(void);
@@ -207,7 +208,7 @@ asm(
 "_mathtrans_SPAcos:                                              \n"
 "   move.l  d0, d1              | d1 = ffp input                \n"
 "   move.l  #5135, d0           | EMU_CALL_FFP_ACOS             \n"
-"   illegal                                                    \n"
+"   " EMU_CALL_INSTR "\n"
 "   rts                                                        \n"
 );
 extern void mathtrans_SPAcos(void);
@@ -216,7 +217,7 @@ asm(
 "_mathtrans_SPLog10:                                             \n"
 "   move.l  d0, d1              | d1 = ffp input                \n"
 "   move.l  #5136, d0           | EMU_CALL_FFP_LOG10            \n"
-"   illegal                                                    \n"
+"   " EMU_CALL_INSTR "\n"
 "   rts                                                        \n"
 );
 extern void mathtrans_SPLog10(void);

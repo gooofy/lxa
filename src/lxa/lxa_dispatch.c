@@ -385,15 +385,14 @@ static const char *exception_name(uint32_t excn)
 
 int op_illg(int level)
 {
-    /* Emulator calls are the ILLEGAL instruction ($4AFC) with the call
-     * number in D0.  Every other illegal opcode (and line-A/line-F words
-     * Musashi routes here) is the program's: it takes the exception, as
-     * on AmigaOS (Phase 237b). */
-    if ((level & 0xffff) != 0x4afc)
+    /* Every other illegal opcode (and line-A/line-F words Musashi routes
+     * here) is the program's: it takes the exception, as on AmigaOS
+     * (Phase 237b). */
+    if ((level & 0xffff) != EMU_CALL_OPCODE)
         return 0;
 
     uint32_t d0 = m68k_get_reg(NULL, M68K_REG_D0);
-    DPRINTF (LOG_INFO, "ILLEGAL, d=%d\n", d0);
+    DPRINTF (LOG_INFO, "emulator call %d\n", d0);
 
 #ifdef PROFILE_BUILD
     struct timespec _prof_start, _prof_end;
@@ -4316,12 +4315,10 @@ int op_illg(int level)
         default:
         {
             /*
-             * ILLEGAL without a known call number: a program executed
-             * $4AFC (Fred Fish Scrambler does on purpose).  It takes the
-             * illegal-instruction exception, as on AmigaOS 3.1, which
-             * shows a Software Failure (Phase 237b).
+             * No known call number: a program has executed this opcode.
+             * It takes the exception, as for any other illegal one.
              */
-            DPRINTF (LOG_WARNING, "*** ILLEGAL with unknown EMU_CALL #%d at 0x%08x: illegal instruction exception\n",
+            DPRINTF (LOG_WARNING, "*** unknown EMU_CALL #%d at 0x%08x: illegal instruction exception\n",
                      d0, m68k_get_reg(NULL, M68K_REG_PC));
             return 0;
         }

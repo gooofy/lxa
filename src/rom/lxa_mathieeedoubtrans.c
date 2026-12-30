@@ -13,6 +13,7 @@
  * Phase 61: mathieeedoubtrans.library Implementation
  */
 
+#include "emucalls.h"
 #include <exec/types.h>
 #include <exec/execbase.h>
 #include <exec/resident.h>
@@ -84,7 +85,7 @@ asm(
 "   move.l  d1, d2              | d2 = lo                     \n"
 "   move.l  d0, d1              | d1 = hi                     \n"
 "   move.l  #5020, d0           | EMU_CALL_IEEEDP_ATAN        \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   move.l  (sp)+, d2           | restore d2                  \n"
 "   rts                         | d0:d1 = double result       \n"
 );
@@ -102,7 +103,7 @@ asm(
 "   move.l  d1, d2              | d2 = lo                     \n"
 "   move.l  d0, d1              | d1 = hi                     \n"
 "   move.l  #5021, d0           | EMU_CALL_IEEEDP_SIN         \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   move.l  (sp)+, d2           | restore d2                  \n"
 "   rts                         | d0:d1 = double result       \n"
 );
@@ -120,7 +121,7 @@ asm(
 "   move.l  d1, d2              | d2 = lo                     \n"
 "   move.l  d0, d1              | d1 = hi                     \n"
 "   move.l  #5022, d0           | EMU_CALL_IEEEDP_COS         \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   move.l  (sp)+, d2           | restore d2                  \n"
 "   rts                         | d0:d1 = double result       \n"
 );
@@ -138,7 +139,7 @@ asm(
 "   move.l  d1, d2              | d2 = lo                     \n"
 "   move.l  d0, d1              | d1 = hi                     \n"
 "   move.l  #5023, d0           | EMU_CALL_IEEEDP_TAN         \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   move.l  (sp)+, d2           | restore d2                  \n"
 "   rts                         | d0:d1 = double result       \n"
 );
@@ -158,7 +159,7 @@ asm(
 "   move.l  d1, d2              | d2 = lo                     \n"
 "   move.l  d0, d1              | d1 = hi                     \n"
 "   move.l  #5024, d0           | EMU_CALL_IEEEDP_SINCOS      \n"
-"   illegal                     | host stores cos to (a0)     \n"
+"   " EMU_CALL_INSTR " | host stores cos to (a0)     \n"
 "   move.l  (sp)+, d2           | restore d2                  \n"
 "   rts                         | d0:d1 = sin result          \n"
 );
@@ -176,7 +177,7 @@ asm(
 "   move.l  d1, d2              | d2 = lo                     \n"
 "   move.l  d0, d1              | d1 = hi                     \n"
 "   move.l  #5025, d0           | EMU_CALL_IEEEDP_SINH        \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   move.l  (sp)+, d2           | restore d2                  \n"
 "   rts                         | d0:d1 = double result       \n"
 );
@@ -194,7 +195,7 @@ asm(
 "   move.l  d1, d2              | d2 = lo                     \n"
 "   move.l  d0, d1              | d1 = hi                     \n"
 "   move.l  #5026, d0           | EMU_CALL_IEEEDP_COSH        \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   move.l  (sp)+, d2           | restore d2                  \n"
 "   rts                         | d0:d1 = double result       \n"
 );
@@ -212,7 +213,7 @@ asm(
 "   move.l  d1, d2              | d2 = lo                     \n"
 "   move.l  d0, d1              | d1 = hi                     \n"
 "   move.l  #5027, d0           | EMU_CALL_IEEEDP_TANH        \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   move.l  (sp)+, d2           | restore d2                  \n"
 "   rts                         | d0:d1 = double result       \n"
 );
@@ -230,7 +231,7 @@ asm(
 "   move.l  d1, d2              | d2 = lo                     \n"
 "   move.l  d0, d1              | d1 = hi                     \n"
 "   move.l  #5028, d0           | EMU_CALL_IEEEDP_EXP         \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   move.l  (sp)+, d2           | restore d2                  \n"
 "   rts                         | d0:d1 = double result       \n"
 );
@@ -248,7 +249,7 @@ asm(
 "   move.l  d1, d2              | d2 = lo                     \n"
 "   move.l  d0, d1              | d1 = hi                     \n"
 "   move.l  #5029, d0           | EMU_CALL_IEEEDP_LOG         \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   move.l  (sp)+, d2           | restore d2                  \n"
 "   rts                         | d0:d1 = double result       \n"
 );
@@ -270,7 +271,7 @@ asm(
 "   move.l  d1, d2              | d2 = arg lo                 \n"
 "   move.l  d0, d1              | d1 = arg hi                 \n"
 "   move.l  #5030, d0           | EMU_CALL_IEEEDP_POW         \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   movem.l (sp)+, d2-d4        | restore d2-d4               \n"
 "   rts                         | d0:d1 = double result       \n"
 );
@@ -288,7 +289,7 @@ asm(
 "   move.l  d1, d2              | d2 = lo                     \n"
 "   move.l  d0, d1              | d1 = hi                     \n"
 "   move.l  #5031, d0           | EMU_CALL_IEEEDP_SQRT        \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   move.l  (sp)+, d2           | restore d2                  \n"
 "   rts                         | d0:d1 = double result       \n"
 );
@@ -306,7 +307,7 @@ asm(
 "   move.l  d1, d2              | d2 = lo                     \n"
 "   move.l  d0, d1              | d1 = hi                     \n"
 "   move.l  #5032, d0           | EMU_CALL_IEEEDP_TIEEE       \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   move.l  (sp)+, d2           | restore d2                  \n"
 "   rts                         | d0 = single result          \n"
 );
@@ -322,7 +323,7 @@ asm(
 "_mathieeedoubtrans_IEEEDPFieee:                              \n"
 "   move.l  d0, d1              | d1 = single input           \n"
 "   move.l  #5033, d0           | EMU_CALL_IEEEDP_FIEEE       \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   rts                         | d0:d1 = double result       \n"
 );
 extern void mathieeedoubtrans_IEEEDPFieee(void);
@@ -339,7 +340,7 @@ asm(
 "   move.l  d1, d2              | d2 = lo                     \n"
 "   move.l  d0, d1              | d1 = hi                     \n"
 "   move.l  #5034, d0           | EMU_CALL_IEEEDP_ASIN        \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   move.l  (sp)+, d2           | restore d2                  \n"
 "   rts                         | d0:d1 = double result       \n"
 );
@@ -357,7 +358,7 @@ asm(
 "   move.l  d1, d2              | d2 = lo                     \n"
 "   move.l  d0, d1              | d1 = hi                     \n"
 "   move.l  #5035, d0           | EMU_CALL_IEEEDP_ACOS        \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   move.l  (sp)+, d2           | restore d2                  \n"
 "   rts                         | d0:d1 = double result       \n"
 );
@@ -375,7 +376,7 @@ asm(
 "   move.l  d1, d2              | d2 = lo                     \n"
 "   move.l  d0, d1              | d1 = hi                     \n"
 "   move.l  #5036, d0           | EMU_CALL_IEEEDP_LOG10       \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   move.l  (sp)+, d2           | restore d2                  \n"
 "   rts                         | d0:d1 = double result       \n"
 );

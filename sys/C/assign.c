@@ -51,7 +51,7 @@ static ULONG emucall3(ULONG func, ULONG p1, ULONG p2, ULONG p3)
     register ULONG d2 __asm("d2") = p2;
     register ULONG d3 __asm("d3") = p3;
 
-    __asm volatile ("illegal" : "+r" (d0) : "r" (d1), "r" (d2), "r" (d3) : "cc", "memory");
+    __asm volatile (EMU_CALL_INSTR : "+r" (d0) : "r" (d1), "r" (d2), "r" (d3) : "cc", "memory");
     return d0;
 }
 

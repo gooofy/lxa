@@ -39,18 +39,22 @@
     /* custom chip registers */
     .set INTENA           , 0xdff09a
 
+    .macro EMUCALL
+    .short   0x4afb                                 | EMU_CALL_OPCODE (emucalls.h)
+    .endm
+
     .macro TRACE
     movem.l  d0/d1, -(a7)                           | save d0/d1
     move.l   #EMU_CALL_TRACE, d0                    | #EMU_CALL_TRACE -> d0
     move.l   #0xffffffff, d1                        | #TRUE -> d1
-    illegal                                         | emucall
+    EMUCALL                                         | emucall
     movem.l (a7)+, d0/d1                            | restore d0/d1
     .endm
 
     .macro MONITOR
     move.l  d0, -(a7)                               | save d0
     move.l  #EMU_CALL_MONITOR, d0                   | #EMU_CALL_MONITOR -> d0
-    illegal                                         | emucall
+    EMUCALL                                         | emucall
     move.l (a7)+, d0                                | restore d0
     .endm
 
@@ -59,7 +63,7 @@
     move.l  #4, d0
     move.l  #1, d1
     move.l  #\l, d2
-    illegal
+    EMUCALL
     movem.l (a7)+, d0-d2
     .endm
 
@@ -252,7 +256,7 @@ __dispatch:
 9:
     move.w   #0x2000, sr                            | enable cpu interrupts to allow VBlank
     move.l   #EMU_CALL_WAIT, d0                     | #EMU_CALL_WAIT -> d0
-    illegal                                         | emucall
+    EMUCALL                                         | emucall
 
     bra.s    1b                                     | loop until we got a task that is ready
 
@@ -666,7 +670,7 @@ __exec_DefaultTrapCode:
     movem.l     d0/d1, -(a7)
     move.l      8(a7), d1                           | exception number
     move.l      #5, d0                              | EMU_CALL_EXCEPTION
-    illegal                                         | emucall (host log + exception record)
+    EMUCALL                                         | emucall (host log + exception record)
     movem.l     (a7)+, d0/d1
     move.l      a0, -(a7)
     move.l      4, a0

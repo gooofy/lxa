@@ -1,0 +1,36 @@
+-- each instruction
+9: pc -8, format 2/9, trace 2
+9: pc 0, format 2/9, trace 2
+9: pc 2, format 2/9, trace 2
+9: pc 4, format 2/9, trace 2
+9: pc 10, format 2/9, trace 2
+9: pc 16, format 2/9, trace 2
+9: pc 16, format 2/9, trace 2
+9: pc 16, format 2/9, trace 2
+9: pc 16, format 2/9, trace 2
+9: pc 20, format 2/9, trace 2
+9: pc 12, format 2/9, trace 2
+9: pc 14, format 2/9, trace 2
+9: pc 22, format 2/9, trace 2
+9: pc 26, format 2/9, trace 2
+9: pc elsewhere, format 2/9, trace 2
+9: pc elsewhere, format 2/9, trace 2
+-- changes of flow
+9: pc -8, format 2/9, trace 1
+9: pc 0, format 2/9, trace 1
+9: pc 10, format 2/9, trace 1
+9: pc 6, format 2/9, trace 1
+9: pc 16, format 2/9, trace 1
+9: pc elsewhere, format 2/9, trace 1
+9: pc elsewhere, format 2/9, trace 1
+-- privileged instruction
+9: pc -8, format 2/9, trace 2
+9: pc 0, format 2/9, trace 2
+9: pc 2, format 2/9, trace 2
+8: pc 2, format 0/8, trace 2
+9: pc 6, format 2/9, trace 2
+9: pc 10, format 2/9, trace 2
+9: pc elsewhere, format 2/9, trace 2
+9: pc elsewhere, format 2/9, trace 2
+-- Wait() for a signal that is there
+traced = TRUE

@@ -117,6 +117,7 @@ file(MAKE_DIRECTORY ${BGUI_BUILD_DIR})
 #   - include       primary BGUI headers
 #   - build_include shim dir mapping <bgui/...> and <libraries/bgui*.h>
 #                   to the vendored include/ tree
+#   - src/include   lxa's emucalls.h, for lxa_shims.c
 #
 set(BGUI_CFLAGS
     -O2
@@ -126,6 +127,7 @@ set(BGUI_CFLAGS
     -I${BGUI_SRC_DIR}/.
     -I${BGUI_SRC_DIR}/include
     -I${BGUI_SRC_DIR}/build_include
+    -I${BGUI_SRC_DIR}/../include
     -Wno-int-conversion
 )
 

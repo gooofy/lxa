@@ -1,6 +1,15 @@
 #ifndef HAVE_EMUCALLS_H
 #define HAVE_EMUCALLS_H
 
+/*
+ * The instruction of an emulator call; its number is in D0.  Motorola has reserved
+ * this opcode, and every 680x0 takes the exception for an illegal instruction.
+ * It must not be ILLEGAL ($4AFC), which belongs to the programs: debuggers put it
+ * where a program is to stop, whatever D0 holds then (probe exec/illegal).
+ */
+#define EMU_CALL_OPCODE        0x4afb
+#define EMU_CALL_INSTR         ".short 0x4afb"
+
 #define EMU_CALL_LPUTC         1
 #define EMU_CALL_STOP          2
 #define EMU_CALL_TRACE         3

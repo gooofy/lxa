@@ -1,4 +1,5 @@
 
+#include "emucalls.h"
 #include <inttypes.h>
 #include <hardware/cia.h>
 #include <hardware/custom.h>
@@ -6782,7 +6783,7 @@ void _bootstrap(void)
     __asm__ __volatile__ (
         "move.l    %0, %%d0\n\t"   /* EMU_CALL_STOP = 2 */
         "move.l    %1, %%d1\n\t"   /* return value */
-        "illegal"
+        EMU_CALL_INSTR
         : /* no outputs */
         : "i" (2), "r" (rv)        /* EMU_CALL_STOP = 2 */
         : "d0", "d1", "cc"

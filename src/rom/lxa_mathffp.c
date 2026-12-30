@@ -1,3 +1,4 @@
+#include "emucalls.h"
 #include <exec/types.h>
 #include <exec/execbase.h>
 #include <exec/resident.h>
@@ -608,7 +609,7 @@ asm(
 "_mathffp_SPFloor:                                                      \n"
 "   move.l      d0, d1                | d1 = ffp input                 \n"
 "   move.l      #5137, d0             | EMU_CALL_FFP_FLOOR             \n"
-"   illegal                                                       \n"
+"   " EMU_CALL_INSTR "\n"
 "   rts                                                           \n"
 );
 
@@ -619,7 +620,7 @@ asm(
 "_mathffp_SPCeil:                                                       \n"
 "   move.l      d0, d1                | d1 = ffp input                 \n"
 "   move.l      #5138, d0             | EMU_CALL_FFP_CEIL              \n"
-"   illegal                                                       \n"
+"   " EMU_CALL_INSTR "\n"
 "   rts                                                           \n"
 );
 

@@ -13,6 +13,7 @@
  * Phase 61: mathieeedoubbas.library Implementation
  */
 
+#include "emucalls.h"
 #include <exec/types.h>
 #include <exec/execbase.h>
 #include <exec/resident.h>
@@ -84,7 +85,7 @@ asm(
 "   move.l  d1, d2              | d2 = lo (from d1)           \n"
 "   move.l  d0, d1              | d1 = hi (from d0)           \n"
 "   move.l  #5000, d0           | EMU_CALL_IEEEDP_FIX         \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   move.l  (sp)+, d2           | restore d2                  \n"
 "   rts                         | d0 = LONG result            \n"
 );
@@ -102,7 +103,7 @@ asm(
 "_mathieeedoubbas_IEEEDPFlt:                                  \n"
 "   move.l  d0, d1              | d1 = LONG input             \n"
 "   move.l  #5001, d0           | EMU_CALL_IEEEDP_FLT         \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   rts                         | d0:d1 = double result       \n"
 );
 extern void mathieeedoubbas_IEEEDPFlt(void);
@@ -124,7 +125,7 @@ asm(
 "   move.l  d1, d2              | d2 = left lo                \n"
 "   move.l  d0, d1              | d1 = left hi                \n"
 "   move.l  #5002, d0           | EMU_CALL_IEEEDP_CMP         \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   movem.l (sp)+, d2-d4        | restore d2-d4              \n"
 "   tst.l   d0                  | set condition codes         \n"
 "   rts                                                       \n"
@@ -145,7 +146,7 @@ asm(
 "   move.l  d1, d2              | d2 = lo                     \n"
 "   move.l  d0, d1              | d1 = hi                     \n"
 "   move.l  #5003, d0           | EMU_CALL_IEEEDP_TST         \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   move.l  (sp)+, d2           | restore d2                  \n"
 "   move.l  d0, d1              | X = sign (AmigaOS 3.1, probe \n"
 "   add.l   d1, d1              |   math/cmpccr)               \n"
@@ -168,7 +169,7 @@ asm(
 "   move.l  d1, d2              | d2 = lo                     \n"
 "   move.l  d0, d1              | d1 = hi                     \n"
 "   move.l  #5004, d0           | EMU_CALL_IEEEDP_ABS         \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   move.l  (sp)+, d2           | restore d2                  \n"
 "   rts                         | d0:d1 = double result       \n"
 );
@@ -188,7 +189,7 @@ asm(
 "   move.l  d1, d2              | d2 = lo                     \n"
 "   move.l  d0, d1              | d1 = hi                     \n"
 "   move.l  #5005, d0           | EMU_CALL_IEEEDP_NEG         \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   move.l  (sp)+, d2           | restore d2                  \n"
 "   rts                         | d0:d1 = double result       \n"
 );
@@ -210,7 +211,7 @@ asm(
 "   move.l  d1, d2              | d2 = left lo                \n"
 "   move.l  d0, d1              | d1 = left hi                \n"
 "   move.l  #5006, d0           | EMU_CALL_IEEEDP_ADD         \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   movem.l (sp)+, d2-d4        | restore d2-d4              \n"
 "   rts                         | d0:d1 = double result       \n"
 );
@@ -232,7 +233,7 @@ asm(
 "   move.l  d1, d2              | d2 = left lo                \n"
 "   move.l  d0, d1              | d1 = left hi                \n"
 "   move.l  #5007, d0           | EMU_CALL_IEEEDP_SUB         \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   movem.l (sp)+, d2-d4        | restore d2-d4              \n"
 "   rts                         | d0:d1 = double result       \n"
 );
@@ -254,7 +255,7 @@ asm(
 "   move.l  d1, d2              | d2 = f1 lo                  \n"
 "   move.l  d0, d1              | d1 = f1 hi                  \n"
 "   move.l  #5008, d0           | EMU_CALL_IEEEDP_MUL         \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   movem.l (sp)+, d2-d4        | restore d2-d4              \n"
 "   rts                         | d0:d1 = double result       \n"
 );
@@ -276,7 +277,7 @@ asm(
 "   move.l  d1, d2              | d2 = dividend lo            \n"
 "   move.l  d0, d1              | d1 = dividend hi            \n"
 "   move.l  #5009, d0           | EMU_CALL_IEEEDP_DIV         \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   movem.l (sp)+, d2-d4        | restore d2-d4              \n"
 "   rts                         | d0:d1 = double result       \n"
 );
@@ -296,7 +297,7 @@ asm(
 "   move.l  d1, d2              | d2 = lo                     \n"
 "   move.l  d0, d1              | d1 = hi                     \n"
 "   move.l  #5010, d0           | EMU_CALL_IEEEDP_FLOOR       \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   move.l  (sp)+, d2           | restore d2                  \n"
 "   rts                         | d0:d1 = double result       \n"
 );
@@ -316,7 +317,7 @@ asm(
 "   move.l  d1, d2              | d2 = lo                     \n"
 "   move.l  d0, d1              | d1 = hi                     \n"
 "   move.l  #5011, d0           | EMU_CALL_IEEEDP_CEIL        \n"
-"   illegal                                                   \n"
+"   " EMU_CALL_INSTR "\n"
 "   move.l  (sp)+, d2           | restore d2                  \n"
 "   rts                         | d0:d1 = double result       \n"
 );
