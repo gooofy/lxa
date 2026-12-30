@@ -192,6 +192,8 @@ nosuchcommand failed returncode 10
   calls = 2
 -- CreateNewProc()
 -- no tag
+  input = another, interactive = 0
+  output = another, interactive = 0
   error = none
   console = the creator's
   window = -1
@@ -201,6 +203,8 @@ nosuchcommand failed returncode 10
   "" is = "System:S"
   variable = 4
 -- NP_CurrentDir
+  input = another, interactive = 0
+  output = another, interactive = 0
   error = none
   console = the creator's
   window = -1
@@ -210,6 +214,8 @@ nosuchcommand failed returncode 10
   "" is = "System:"
   variable = 4
 -- NP_HomeDir
+  input = another, interactive = 0
+  output = another, interactive = 0
   error = none
   console = the creator's
   window = -1
@@ -220,6 +226,7 @@ nosuchcommand failed returncode 10
   variable = 4
 -- NP_Input
   input = none
+  output = another, interactive = 0
   error = none
   console = the creator's
   window = -1
@@ -229,6 +236,7 @@ nosuchcommand failed returncode 10
   "" is = "System:S"
   variable = 4
 -- NP_Output
+  input = another, interactive = 0
   output = none
   error = none
   console = the creator's
@@ -239,6 +247,8 @@ nosuchcommand failed returncode 10
   "" is = "System:S"
   variable = 4
 -- NP_WindowPtr
+  input = another, interactive = 0
+  output = another, interactive = 0
   error = none
   console = the creator's
   window = 0
@@ -248,6 +258,8 @@ nosuchcommand failed returncode 10
   "" is = "System:S"
   variable = 4
 -- NP_ConsoleTask
+  input = another, interactive = 0
+  output = another, interactive = 0
   error = none
   console = none
   window = -1
@@ -257,6 +269,8 @@ nosuchcommand failed returncode 10
   "" is = "System:S"
   variable = 4
 -- NP_Priority
+  input = another, interactive = 0
+  output = another, interactive = 0
   error = none
   console = the creator's
   window = -1
@@ -266,6 +280,8 @@ nosuchcommand failed returncode 10
   "" is = "System:S"
   variable = 4
 -- NP_CopyVars
+  input = another, interactive = 0
+  output = another, interactive = 0
   error = none
   console = the creator's
   window = -1
@@ -276,6 +292,8 @@ nosuchcommand failed returncode 10
   variable = -1
 -- CreateNewProc(), NP_Cli
 -- no tag
+  input = another, interactive = 0
+  output = another, interactive = 0
   error = none
   console = the creator's
   window = -1
@@ -287,6 +305,8 @@ nosuchcommand failed returncode 10
   path = 1
   variable = 4
 -- NP_CurrentDir
+  input = another, interactive = 0
+  output = another, interactive = 0
   error = none
   console = the creator's
   window = -1
@@ -298,6 +318,8 @@ nosuchcommand failed returncode 10
   path = 1
   variable = 4
 -- NP_HomeDir
+  input = another, interactive = 0
+  output = another, interactive = 0
   error = none
   console = the creator's
   window = -1
@@ -310,6 +332,7 @@ nosuchcommand failed returncode 10
   variable = 4
 -- NP_Input
   input = none
+  output = another, interactive = 0
   error = none
   console = the creator's
   window = -1
@@ -321,6 +344,7 @@ nosuchcommand failed returncode 10
   path = 1
   variable = 4
 -- NP_Output
+  input = another, interactive = 0
   output = none
   error = none
   console = the creator's
@@ -333,6 +357,8 @@ nosuchcommand failed returncode 10
   path = 1
   variable = 4
 -- NP_WindowPtr
+  input = another, interactive = 0
+  output = another, interactive = 0
   error = none
   console = the creator's
   window = 0
@@ -344,6 +370,8 @@ nosuchcommand failed returncode 10
   path = 1
   variable = 4
 -- NP_ConsoleTask
+  input = another, interactive = 0
+  output = another, interactive = 0
   error = none
   console = none
   window = -1
@@ -355,6 +383,8 @@ nosuchcommand failed returncode 10
   path = 1
   variable = 4
 -- NP_Priority
+  input = another, interactive = 0
+  output = another, interactive = 0
   error = none
   console = the creator's
   window = -1
@@ -366,6 +396,8 @@ nosuchcommand failed returncode 10
   path = 1
   variable = 4
 -- NP_CopyVars
+  input = another, interactive = 0
+  output = another, interactive = 0
   error = none
   console = the creator's
   window = -1
@@ -377,6 +409,8 @@ nosuchcommand failed returncode 10
   path = 1
   variable = -1
 -- NP_Path
+  input = another, interactive = 0
+  output = another, interactive = 0
   error = none
   console = the creator's
   window = -1
@@ -388,6 +422,8 @@ nosuchcommand failed returncode 10
   path = 0
   variable = 4
 -- the creator's window 0
+  input = another, interactive = 0
+  output = another, interactive = 0
   error = none
   console = the creator's
   window = 0
@@ -396,3 +432,89 @@ nosuchcommand failed returncode 10
   home directory = 1
   "" is = "System:S"
   variable = 4
+-- another name for the creator's directory
+-- no tag
+  input = another, interactive = 0
+  output = another, interactive = 0
+  error = none
+  console = the creator's
+  window = 0
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  its name = "elsewhere"
+  path = 1
+  variable = 4
+-- NP_CurrentDir
+  input = another, interactive = 0
+  output = another, interactive = 0
+  error = none
+  console = the creator's
+  window = 0
+  priority = 5
+  current directory = 0
+  home directory = 1
+  "" is = "System:"
+  its name = "SYS:"
+  path = 1
+  variable = 4
+-- System()
+  input = the creator's
+  output = the creator's
+  error = none
+  console = none
+  window = 0
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  its name = "System:S"
+  path = 1
+  variable = 4
+  default stack = 20000
+  IoErr = 0
+  result = 0
+-- a creator without a CLI
+-- no tag
+  input = another, interactive = 0
+  output = another, interactive = 0
+  error = none
+  console = the creator's
+  window = 0
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  its name = ""
+  path = 0
+  variable = 4
+-- NP_CurrentDir
+  input = another, interactive = 0
+  output = another, interactive = 0
+  error = none
+  console = the creator's
+  window = 0
+  priority = 5
+  current directory = 0
+  home directory = 1
+  "" is = "System:"
+  its name = "SYS:"
+  path = 0
+  variable = 4
+-- System()
+  input = the creator's
+  output = the creator's
+  error = none
+  console = none
+  window = 0
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  its name = "System:S"
+  path = 0
+  variable = 4
+  default stack = 4096
+  IoErr = 0
+  result = 0

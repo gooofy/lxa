@@ -423,6 +423,49 @@ static void doslist(const char *how)
     }
 }
 
+static struct Task *g_starter;
+
+static LONG over(register LONG code __asm("d0"), register LONG data __asm("d1"))
+{
+    (void)data;
+    Signal(g_starter, SIGBREAKF_CTRL_F);
+    return code;
+}
+
+/* commands with every way to leave out their input or output; what they and the
+ * program say comes in this order, and the program's own input is not touched */
+static int streams(void)
+{
+    static const struct { const char *say; Tag in, out; } way[] = {
+        { "no tag", TAG_IGNORE, TAG_IGNORE }, { "output 0", TAG_IGNORE, SYS_Output },
+        { "input 0", SYS_Input, TAG_IGNORE }, { "both 0", SYS_Input, SYS_Output } };
+    char line[80];
+    LONG i, asynch;
+
+    g_starter = FindTask(NULL);
+    FPuts(Output(), (STRPTR)"start\n");         /* perhaps still in the buffer */
+    for (asynch = 0; asynch < 2; asynch++)
+        for (i = 0; i < 4; i++)
+        {
+            strcpy(line, asynch ? "Echo \"asynchronous, " : "Echo \"");
+            strcat(line, way[i].say);
+            strcat(line, "\"");
+            if (SystemTags((STRPTR)line, way[i].in, 0, way[i].out, 0, SYS_Asynch, asynch, NP_ExitCode, (ULONG)over, TAG_DONE))
+                return 20;
+            Wait(SIGBREAKF_CTRL_F);
+        }
+    Execute((STRPTR)"Echo Execute", 0, 0);
+    Execute((STRPTR)"clitool copy", 0, 0);      /* reads NIL: */
+    SystemTags((STRPTR)"clitool copy", SYS_Input, 0, SYS_Output, 0, TAG_DONE);
+    FPuts(Output(), (STRPTR)"ready\n");
+    Flush(Output());
+    FGets(Input(), (STRPTR)line, sizeof(line));     /* the arguments are there first (probe dos/cmdline) */
+    if (!FGets(Input(), (STRPTR)line, sizeof(line)))
+        return 20;
+    FPuts(Output(), (STRPTR)line);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     const char *deed = argc > 1 ? argv[1] : "", *arg = argc > 2 ? argv[2] : "";
@@ -472,6 +515,8 @@ int main(int argc, char **argv)
                 return 10;
         return n ? 20 : 0;
     }
+    if (!strcmp(deed, "streams"))
+        return streams();
     if (!strcmp(deed, "console"))               /* past a redirection */
     {
         BPTR fh = Open((STRPTR)"*", MODE_OLDFILE);

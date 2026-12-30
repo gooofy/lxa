@@ -31,7 +31,6 @@ struct creator
 };
 
 static struct creator *g_creator;
-static volatile ULONG g_tag;       /* the one that child() has with 0 */
 static volatile LONG g_exits, g_data;
 
 static LONG count(BPTR path)
@@ -59,7 +58,7 @@ static void whose(const char *what, ULONG value, ULONG creators)
     probe_s(!value ? " = none\n" : value == creators ? " = the creator's\n" : " = another\n");
 }
 
-static void show(struct creator *c, BOOL input, BOOL output)
+static void show(struct creator *c)
 {
     struct Process *me = (struct Process *)FindTask(NULL);
     static char buf[200];
@@ -67,10 +66,8 @@ static void show(struct creator *c, BOOL input, BOOL output)
 
     out = me->pr_COS;
     me->pr_COS = c->file;
-    if (input)
-        stream("  input", me->pr_CIS, c->in);
-    if (output)
-        stream("  output", out, c->out);
+    stream("  input", me->pr_CIS, c->in);
+    stream("  output", out, c->out);
     stream("  error", me->pr_CES, 0);
     whose("  console", (ULONG)me->pr_ConsoleTask, (ULONG)c->console);
     P_LONG("  window", (LONG)me->pr_WindowPtr);
@@ -95,7 +92,7 @@ static int command(void)
     struct Process *me = (struct Process *)FindTask(NULL);
     BPTR out = me->pr_COS;
 
-    show((struct creator *)FindPort((STRPTR)"tagzero"), TRUE, TRUE);
+    show((struct creator *)FindPort((STRPTR)"tagzero"));
     P_LONG("  default stack", Cli()->cli_DefaultStack * 4);
     me->pr_COS = out;
     return 0;
@@ -106,8 +103,7 @@ static void child(void)
     struct Process *me = (struct Process *)FindTask(NULL);
     BPTR out = me->pr_COS;
 
-    /* without a tag they are NIL: on 3.1, on lxa still the creator's (roadmap Phase 283) */
-    show(g_creator, g_tag == NP_Input, g_tag == NP_Output);
+    show(g_creator);
     me->pr_COS = out;
     Signal(g_creator->port.mp_SigTask, SIGBREAKF_CTRL_E);
 }
@@ -134,7 +130,6 @@ static void sys(const char *what, const char *line, ULONG tag, ULONG tag2, ULONG
 static void proc(const char *what, ULONG tag, BOOL cli)
 {
     P_SECTION(what);
-    g_tag = tag;
     if (!CreateNewProcTags(NP_Entry, (ULONG)child, NP_Name, (ULONG)"child", NP_Cli, cli, tag, 0, TAG_DONE))
     {
         probe_s("  no process\n");
@@ -168,7 +163,7 @@ int main(int argc, char **argv)
     APTR window = me->pr_WindowPtr;
     struct entry *path;
     char dir[200];
-    BPTR old_path, old;
+    BPTR old_path, old, cli_ptr, in;
     LONG stack = cli->cli_DefaultStack;
 
     if (argc > 1)
@@ -189,7 +184,8 @@ int main(int argc, char **argv)
     c.port.mp_Node.ln_Name = "tagzero";
     c.port.mp_SigTask = me;
     c.port.mp_Flags = PA_IGNORE;
-    c.in = me->pr_CIS;
+    in = me->pr_CIS;
+    c.in = me->pr_CIS = Open((STRPTR)"NIL:", MODE_OLDFILE);  /* the harness's differs */
     c.out = c.file = me->pr_COS;
     c.console = me->pr_ConsoleTask;
     g_creator = &c;
@@ -223,7 +219,22 @@ int main(int argc, char **argv)
     me->pr_WindowPtr = NULL;
     proc("the creator's window 0", TAG_IGNORE, FALSE);
 
+    P_SECTION("another name for the creator's directory");
+    SetCurrentDirName((STRPTR)"elsewhere");
+    proc("no tag", TAG_IGNORE, TRUE);
+    proc("NP_CurrentDir", NP_CurrentDir, TRUE);
+    sys("System()", SELF " x", TAG_IGNORE, TAG_IGNORE, 0);
+    P_SECTION("a creator without a CLI");
+    cli_ptr = me->pr_CLI;
+    me->pr_CLI = 0;
+    proc("no tag", TAG_IGNORE, TRUE);
+    proc("NP_CurrentDir", NP_CurrentDir, TRUE);
+    sys("System()", SELF " x", TAG_IGNORE, TAG_IGNORE, 0);
+    me->pr_CLI = cli_ptr;
+
     RemPort(&c.port);
+    Close(me->pr_CIS);
+    me->pr_CIS = in;
     me->pr_ConsoleTask = console;
     me->pr_WindowPtr = window;
     UnLock(path->lock);

@@ -1,6 +1,7 @@
 /*
  * Probe (Task S12e): the console (pr_ConsoleTask) of a new process.  The
- * starter's console is window A, the other handles given are window B.
+ * starter's console is window A, its input NIL: (that of the harness is not the same on
+ * both systems), the other handles given are window B.
  *
  * The probe starts copies of itself; their argument is the port of window A.
  */
@@ -93,7 +94,7 @@ int main(int argc, char **argv)
 {
     struct Process *me = (struct Process *)FindTask(NULL);
     struct MsgPort *old = GetConsoleTask();
-    BPTR a, b, f;
+    BPTR a, b, f, in = me->pr_CIS;
     ULONG v = 0;
     char *p, *q;
     int i;
@@ -114,6 +115,7 @@ int main(int argc, char **argv)
     port_a = port_of(a);
     port_b = port_of(b);
     SetConsoleTask(port_a);
+    me->pr_CIS = nil();
     for (p = command, q = self; *q; )
         *p++ = *q++;
     *p++ = ' ';
@@ -168,6 +170,8 @@ int main(int argc, char **argv)
     process("process, NP_ConsoleTask 0", NP_ConsoleTask, 0, TAG_IGNORE, 0);
 
     SetConsoleTask(old);
+    Close(me->pr_CIS);
+    me->pr_CIS = in;
     Close(a);
     Close(b);
     return 0;

@@ -280,7 +280,6 @@ set(C_COMMANDS
 # The commands carry their AmigaOS names (List, MakeDir, ...); the sources
 # are sys/C/<lower case name>.c.
 set(NewCLI_INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/C/newshell.c")
-set(Execute_INCLUDES "${CMAKE_SOURCE_DIR}/src/include/lxa_dostags.h")
 set(Run_INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/C/run_background.h" "${CMAKE_SOURCE_DIR}/src/include/lxa_dostags.h")
 set(Shell_INCLUDES ${Run_INCLUDES})
 foreach(cmd ${C_COMMANDS})

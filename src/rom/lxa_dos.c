@@ -176,6 +176,7 @@ struct lxa_dos_exit_cleanup
     char *args;
     BPTR close_input;
     BPTR close_output;
+    BPTR nil_input, nil_output;     /* opened by CreateNewProc() itself */
     BOOL unlock_current, unlock_home;
     LONG *result_ptr;
     /* Optional user-supplied NP_ExitCode/NP_ExitData chained after our
@@ -279,7 +280,7 @@ LONG _dos_SystemTagList ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                     register CONST_STRPTR command  __asm("d1"),
                                     register const struct TagItem * tags __asm("d2"));
 static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
-                           const struct TagItem *tags, BOOL shell, struct MsgPort *console);
+                           const struct TagItem *tags, BOOL shell);
 static CONST_STRPTR lxa_dos_shell_path(struct DosLibrary *DOSBase);
 
 struct DevProc * _dos_GetDeviceProc ( register struct DosLibrary * __dos_a6 __asm("a6"),
@@ -4621,24 +4622,26 @@ LONG _dos_Execute ( register struct DosLibrary * __dos_a6 __asm("a6"),
      * the reference): a shell runs 'command' and then reads further
      * commands from 'input' until EOF.  The result is DOSTRUE once the
      * shell could be started - the commands' return codes are not
-     * returned (an unknown command is reported by the shell).
+     * returned (an unknown command is reported by the shell).  Input and
+     * output 0 are those of System() (lxa_dos_system_streams()).
      */
-    BPTR out = ___file2 ? ___file2 : Output();
     struct TagItem tags[4];
 
     DPRINTF (LOG_DEBUG, "_dos: Execute('%s', input=0x%08lx, output=0x%08lx) called.\n",
              ___string ? ___string : (CONST_STRPTR)"NULL", ___file, ___file2);
 
     tags[0].ti_Tag = SYS_Output;
-    tags[0].ti_Data = (ULONG)out;
+    tags[0].ti_Data = (ULONG)___file2;
     tags[1].ti_Tag = NP_Priority;       /* whatever the caller's is (probe dos/newprocpri) */
     tags[1].ti_Data = 0;
-    tags[2].ti_Tag = TAG_DONE;
-    tags[2].ti_Data = 0;
+    tags[2].ti_Tag = SYS_Input;
+    tags[2].ti_Data = (ULONG)___file;
+    tags[3].ti_Tag = TAG_DONE;
+    tags[3].ti_Data = 0;
 
     if (___string && *___string && !___file)
     {
-        lxa_dos_system(DOSBase, ___string, tags, TRUE, GetConsoleTask());
+        lxa_dos_system(DOSBase, ___string, tags, TRUE);
     }
 
     if (___file)
@@ -4652,13 +4655,8 @@ LONG _dos_Execute ( register struct DosLibrary * __dos_a6 __asm("a6"),
             return DOSFALSE;
         }
 
-        /* the shell reads its commands from the (non-interactive) input */
-        tags[2].ti_Tag = SYS_Input;
-        tags[2].ti_Data = (ULONG)___file;
-        tags[3].ti_Tag = TAG_DONE;
-        tags[3].ti_Data = 0;
-
-        /* one shell, as on 3.1: the command line comes first in its input
+        /* the shell reads its commands from the (non-interactive) input:
+         * one shell, as on 3.1: the command line comes first in its input
          * (Phase 237d, probe dos/runload: no second shell delays the
          * caller) */
         if (___string && *___string)
@@ -4673,10 +4671,10 @@ LONG _dos_Execute ( register struct DosLibrary * __dos_a6 __asm("a6"),
                 FreeVec(line);
             }
             if (!injected)
-                lxa_dos_system(DOSBase, ___string, tags, TRUE, GetConsoleTask());
+                lxa_dos_system(DOSBase, ___string, tags, TRUE);
         }
         lxa_dos_preinjected = injected;
-        LONG rc = lxa_dos_system(DOSBase, shell, tags, FALSE, GetConsoleTask());
+        LONG rc = lxa_dos_system(DOSBase, shell, tags, FALSE);
         lxa_dos_preinjected = FALSE;
         if (rc == -1)
         {
@@ -6803,7 +6801,13 @@ static struct Process *lxa_dos_no_process(struct lxa_dos_exit_cleanup *cleanup, 
 {
     lxa_dos_free_vars(vars);
     if (cleanup)
+    {
+        if (cleanup->nil_input)
+            Close(cleanup->nil_input);
+        if (cleanup->nil_output)
+            Close(cleanup->nil_output);
         FreeVec(cleanup);
+    }
     if (args)
         FreeVec(args);
     SetIoErr(ERROR_NO_FREE_STORE);
@@ -6819,8 +6823,6 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
 
     ULONG           stackSize = 8192;
     struct Process *me        = (struct Process *) FindTask (NULL);
-    BPTR            inp       = 0;
-    BPTR            outp      = 0;
 
     if (IS_PROCESS(me))
     {
@@ -6832,11 +6834,6 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
             if (parent_stackSize > stackSize)
                 stackSize = parent_stackSize;
         }
-
-        inp  = me->pr_CIS;
-        outp = me->pr_COS;
-        if ((inp && !tag_exists(NP_Input, tags)) || (outp && !tag_exists(NP_Output, tags)))
-            LXA_UNIMPLEMENTED("dos", "CreateNewProc", "partial: without NP_Input and NP_Output the creator's streams instead of NIL: (Phase 283)");
     }
 
     // examine tags
@@ -6850,14 +6847,14 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
     BOOL   do_cli    =          GetTagData(NP_Cli      , 0                    , tags);
     APTR   windowPtr = (APTR)   GetTagData(NP_WindowPtr, 0                    , tags);
     BOOL   freeSeglist =        GetTagData(NP_FreeSeglist, FALSE              , tags);
-    /* dos/dostags.h: NP_CloseInput/NP_CloseOutput default to TRUE - an
-     * explicitly passed NP_Input/NP_Output is closed when the process
-     * exits (AmigaOS 3.1).  lxa's implicit default streams are inherited
-     * from the parent and therefore never closed. */
-    BOOL   closeInput  =        GetTagData(NP_CloseInput, tag_exists(NP_Input, tags), tags);
-    BOOL   closeOutput =        GetTagData(NP_CloseOutput, tag_exists(NP_Output, tags), tags);
-           inp       =          GetTagData(NP_Input    , inp                  , tags);
-           outp      =          GetTagData(NP_Output   , outp                 , tags);
+    /* without a tag NIL:, with 0 none (probe dos/tagzero); closed when the
+     * process ends, unless told otherwise */
+    BOOL   nilInput    =        IS_PROCESS(me) && !tag_exists(NP_Input, tags);
+    BOOL   nilOutput   =        IS_PROCESS(me) && !tag_exists(NP_Output, tags);
+    BOOL   closeInput  =        GetTagData(NP_CloseInput, TRUE                , tags);
+    BOOL   closeOutput =        GetTagData(NP_CloseOutput, TRUE               , tags);
+    BPTR   inp       =          GetTagData(NP_Input    , 0                    , tags);
+    BPTR   outp      =          GetTagData(NP_Output   , 0                    , tags);
     char  *args      = (char*)  GetTagData(NP_Arguments, (ULONG)NULL          , tags);
     BPTR   curdir    =          GetTagData(NP_CurrentDir, 0                   , tags);
     BPTR   homedir   =          GetTagData(NP_HomeDir  , 0                    , tags);
@@ -6905,11 +6902,18 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
     BOOL copyCurrent = IS_PROCESS(me) && me->pr_CurrentDir && !tag_exists(NP_CurrentDir, tags);
     BOOL copyHome    = IS_PROCESS(me) && me->pr_HomeDir && !tag_exists(NP_HomeDir, tags);
 
-    if (freeSeglist || args || closeInput || closeOutput || userExitCode || copyCurrent || copyHome || curdir || homedir)
+    if (freeSeglist || args || nilInput || nilOutput || (closeInput && inp) || (closeOutput && outp) || userExitCode || copyCurrent || copyHome || curdir || homedir)
     {
         cleanup = (struct lxa_dos_exit_cleanup *)AllocVec(sizeof(*cleanup), MEMF_CLEAR | MEMF_PUBLIC);
         if (!cleanup)
             return lxa_dos_no_process(NULL, args, &vars);
+
+        if (nilInput)
+            inp = cleanup->nil_input = Open((CONST_STRPTR)"NIL:", MODE_OLDFILE);
+        if (nilOutput)
+            outp = cleanup->nil_output = Open((CONST_STRPTR)"NIL:", MODE_NEWFILE);
+        if ((nilInput && !inp) || (nilOutput && !outp))
+            return lxa_dos_no_process(cleanup, args, &vars);
 
         cleanup->seglist = freeSeglist ? seglist : 0;
         cleanup->args = args;
@@ -6995,17 +6999,23 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
                     bstr_set_from_cstr(cli->cli_Prompt, (CONST_STRPTR)parentPrompt);
             }
 
-            if (tag_exists(NP_CurrentDir, tags))
-            {
-                if (!curdir)        /* else its name, below (probe dos/tagzero) */
-                    bstr_set_from_cstr(cli->cli_SetName, (CONST_STRPTR)"SYS:");
-            }
-            else if (!curdir && parentCli->cli_SetName)
+            if (parentCli->cli_SetName)
             {
                 char parentDir[256];
                 if (bstr_to_cstr(parentCli->cli_SetName, (STRPTR)parentDir, sizeof(parentDir)))
                     bstr_set_from_cstr(cli->cli_SetName, (CONST_STRPTR)parentDir);
             }
+        }
+
+        /* the directory's name: that of the lock of NP_CurrentDir, "SYS:" when
+         * that is 0, and without the tag what the creator's CLI has, none
+         * without a CLI (probe dos/tagzero) */
+        if (tag_exists(NP_CurrentDir, tags))
+        {
+            if (curdir)
+                sync_cli_setname_from_lock(cli, curdir);
+            else
+                bstr_set_from_cstr(cli->cli_SetName, (CONST_STRPTR)"SYS:");
         }
 
         process->pr_CLI = MKBADDR(cli);
@@ -7031,12 +7041,6 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
         process->pr_WindowPtr = NULL;
     /* the parent's, unless told otherwise (probe dos/contask) */
     process->pr_ConsoleTask = (APTR)GetTagData(NP_ConsoleTask, (ULONG)process->pr_ConsoleTask, tags);
-
-    if (process->pr_CLI && curdir)
-    {
-        struct CommandLineInterface *cli = (struct CommandLineInterface *)BADDR(process->pr_CLI);
-        sync_cli_setname_from_lock(cli, curdir);
-    }
 
     /* NP_Arguments also go into the child's Input() buffer (AmigaOS 3.1,
      * Tests/Probes/dos/cmdline: FGets(Input()) in the child returns them) */
@@ -7577,14 +7581,93 @@ BPTR _dos_GetProgramDir ( register struct DosLibrary * __dos_a6 __asm("a6"))
     return pr->pr_HomeDir;
 }
 
+/*
+ * Input, output and console of what System() starts, synchronous or not; Execute()
+ * is the same with its input and output as SYS_Input and SYS_Output.  As on
+ * AmigaOS 3.1 (probe dos/sysstream), but for the last two columns:
+ *
+ *   input           is                 console
+ *   no SYS_Input    the caller's       as for that handle:
+ *   a handle        that one           a window, a terminal: that one
+ *                                      a file, lxa's stdin from a file or pipe: the caller's
+ *                                      NIL: none (Run names one, LXA_SYS_ConsoleTask)
+ *   0               a new NIL:         the caller's
+ *
+ *   output          is, by the console found above:
+ *                                      none     a window     the terminal lxa runs in
+ *   no SYS_Output   the caller's in every case
+ *   a handle        that one in every case
+ *   0                                  NIL:     "*" on it    lxa's stdout, wherever it goes, if
+ *                                                            the caller's output is on it, else "*"
+ *
+ * "The caller's" console is that of NP_ConsoleTask when that tag is there.  3.1 has
+ * no such stdout: "*" is lxa's stderr when stdout is redirected, and what a
+ * program's commands say belongs with what the program says.
+ */
+struct lxa_dos_streams
+{
+    BPTR            input, output;
+    struct MsgPort *console;
+    BOOL            close_input, close_output;  /* opened here */
+};
+
+static void lxa_dos_close_streams(struct lxa_dos_streams *s)
+{
+    if (s->close_input)
+        Close(s->input);
+    if (s->close_output)
+        Close(s->output);
+}
+
+/* FALSE: no memory */
+static BOOL lxa_dos_system_streams(struct DosLibrary *DOSBase, const struct TagItem *tags, struct lxa_dos_streams *s)
+{
+    struct Process *me = U_getCurrentProcess();
+    BPTR my_input = IS_PROCESS(me) ? me->pr_CIS : 0, my_output = IS_PROCESS(me) ? me->pr_COS : 0;
+    struct MsgPort *mine = (struct MsgPort *)GetTagData(NP_ConsoleTask, IS_PROCESS(me) ? (ULONG)me->pr_ConsoleTask : 0, tags);
+    struct FileHandle *in, *out = (struct FileHandle *)BADDR(my_output);
+
+    s->input = GetTagData(SYS_Input, my_input, tags);
+    s->close_input = s->close_output = FALSE;
+    s->console = mine;
+    in = (struct FileHandle *)BADDR(s->input);
+    if (in && lxa_dos_fh_interactive(in))
+        s->console = in->fh_Type;
+    else if (in && !in->fh_Type)
+        s->console = (struct MsgPort *)GetTagData(LXA_SYS_ConsoleTask, 0, tags);
+    else if (!in)
+    {
+        s->input = Open((CONST_STRPTR)"NIL:", MODE_OLDFILE);
+        if (!s->input)
+            return FALSE;
+        s->close_input = TRUE;
+    }
+
+    s->output = GetTagData(SYS_Output, my_output, tags);
+    if (!s->output && s->console == lxa_dos_host_console_port() && out && out->fh_Type == s->console)
+        s->output = my_output;
+    else if (!s->output)
+    {
+        struct MsgPort *old = SetConsoleTask(s->console);
+
+        s->output = Open((CONST_STRPTR)"*", MODE_NEWFILE);      /* NIL: without a console */
+        SetConsoleTask(old);
+        if (!s->output)
+        {
+            lxa_dos_close_streams(s);
+            return FALSE;
+        }
+        s->close_output = TRUE;
+    }
+    return TRUE;
+}
+
 /* System() core.  'shell' selects what the AmigaOS shell started by
  * SystemTagList() does: report an unknown command ("Unknown command",
  * RETURN_ERROR) and return codes >= the fail level.  Without it an unknown
- * command returns -1 silently (Execute() then tries the line as a script).
- * The new process's console is its input, or `console` if that is none
- * (probe dos/contask). */
+ * command returns -1 silently (Execute() then tries the line as a script). */
 static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
-                           const struct TagItem *tags, BOOL shell, struct MsgPort *console)
+                           const struct TagItem *tags, BOOL shell)
 {
     DPRINTF (LOG_DEBUG, "_dos: SystemTagList() called command='%s'\n", command);
 
@@ -7715,8 +7798,14 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
     DPRINTF(LOG_DEBUG, "_dos: SystemTagList() loaded '%s', seglist=0x%08lx\n", bin_name, seglist);
 
     /* Create Process */
-    BPTR input = GetTagData(SYS_Input, 0, tags);
-    BPTR output = GetTagData(SYS_Output, 0, tags);
+    BOOL asynch = GetTagData(SYS_Asynch, FALSE, tags);
+    struct lxa_dos_streams streams;
+    if (!lxa_dos_system_streams(DOSBase, tags, &streams)) {
+        _dos_UnLoadSeg(DOSBase, seglist);
+        SetIoErr(ERROR_NO_FREE_STORE);
+        return -1;
+    }
+    BPTR input = streams.input, output = streams.output;
     /* the default stack of the commands that the shell runs, else the caller's;
      * the shell's own does not depend on it (probe dos/systags) */
     struct CommandLineInterface *callerCli = Cli();
@@ -7724,56 +7813,8 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
     if (!defaultStack)
         defaultStack = callerCli ? callerCli->cli_DefaultStack * 4 : 4096;
     ULONG stackSize = shell && !via_shell ? defaultStack : 32768;
-    BOOL asynch = GetTagData(SYS_Asynch, FALSE, tags);
-    APTR childWindowPtr = NULL;
-
     struct Process *me = U_getCurrentProcess();
-    if (IS_PROCESS(me)) {
-        if (!input) input = me->pr_CIS;
-        if (!output) output = me->pr_COS;
-
-        childWindowPtr = asynch ? NULL : me->pr_WindowPtr;
-    }
-
-    /* input 0 is NIL:, with the caller's console (probe dos/tagzero) */
-    BOOL ownInput = FALSE;
-    if (IS_PROCESS(me) && tag_exists(SYS_Input, tags) && !GetTagData(SYS_Input, 0, tags)) {
-        BPTR nil = Open((CONST_STRPTR)"NIL:", MODE_NEWFILE);
-
-        if (nil) {
-            input = nil;
-            ownInput = TRUE;
-            if (!console)
-                console = me->pr_ConsoleTask;
-        }
-    }
-    childWindowPtr = (APTR)GetTagData(NP_WindowPtr, (ULONG)childWindowPtr, tags);
-
-    /* lxa's own stdin is the host's console even when it is a pipe or a file:
-     * what programs write to "*" reaches whoever started lxa */
-    struct FileHandle *in = (struct FileHandle *)BADDR(input);
-    if (in && (lxa_dos_fh_interactive(in) ||
-               (in->fh_Type == lxa_dos_host_console_port() && GetConsoleTask() == in->fh_Type)))
-        console = in->fh_Type;
-    else if (!console)
-        console = (struct MsgPort *)GetTagData(LXA_SYS_ConsoleTask, 0, tags);
-
-    /* output 0: the window that is the input (probe dos/nocon), else NIL:
-     * (probe dos/tagzero).  The host's console is no window: there the output
-     * stays the caller's, which may be redirected. */
-    BOOL ownOutput = FALSE;
-    BOOL window = in && in->fh_Func3 == FILE_KIND_CON;
-    if ((window || !lxa_dos_fh_interactive(in)) && tag_exists(SYS_Output, tags) && !GetTagData(SYS_Output, 0, tags)) {
-        struct MsgPort *old = window ? SetConsoleTask(in->fh_Type) : NULL;
-        BPTR own = Open((CONST_STRPTR)(window ? "*" : "NIL:"), MODE_NEWFILE);
-
-        if (window)
-            SetConsoleTask(old);
-        if (own) {
-            output = own;
-            ownOutput = TRUE;
-        }
-    }
+    APTR childWindowPtr = (APTR)GetTagData(NP_WindowPtr, !asynch && IS_PROCESS(me) ? (ULONG)me->pr_WindowPtr : 0, tags);
 
     /* Synchronous runs collect the command's return code through the same
      * exit hook RunCommand() uses. */
@@ -7784,10 +7825,7 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
     if (!asynch || userExitCode) {
         blk = (struct lxa_dos_runcommand_block *)AllocVec(sizeof(*blk), MEMF_CLEAR | MEMF_PUBLIC);
         if (!blk) {
-            if (ownInput)
-                Close(input);
-            if (ownOutput)
-                Close(output);
+            lxa_dos_close_streams(&streams);
             _dos_UnLoadSeg(DOSBase, seglist);
             SetIoErr(ERROR_NO_FREE_STORE);
             return -1;
@@ -7802,7 +7840,11 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
         }
     }
 
+    /* 0: the caller's, not none as for CreateNewProc(); its name is the
+     * lock's, whatever the caller calls it (probe dos/tagzero) */
     BPTR currentDir = GetTagData(NP_CurrentDir, 0, tags);
+    if (!currentDir && IS_PROCESS(me) && me->pr_CurrentDir)
+        currentDir = DupLock(me->pr_CurrentDir);
     struct TagItem procTags[] = {
         { NP_Seglist, (ULONG)seglist },
         { NP_FreeSeglist, asynch },     /* a synchronous one is unloaded below */
@@ -7811,18 +7853,17 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
         { NP_StackSize, stackSize },
         { LXA_NP_DefaultStack, defaultStack },
         { tag_exists(NP_Path, tags) ? NP_Path : TAG_IGNORE, GetTagData(NP_Path, 0, tags) },
-        /* 0: the caller's, not none as for CreateNewProc() (probe dos/tagzero) */
         { currentDir ? NP_CurrentDir : TAG_IGNORE, currentDir },
         { NP_Priority, GetTagData(NP_Priority, (ULONG)(LONG)me->pr_Task.tc_Node.ln_Pri, tags) },
         { NP_Cli, TRUE },
         { NP_Input, input },
         { NP_Output, output },
-        /* an asynchronous System() closes the handles it was given */
-        { NP_CloseInput, asynch && (ownInput || GetTagData(SYS_Input, 0, tags)) },
-        { NP_CloseOutput, ownOutput || (asynch && GetTagData(SYS_Output, 0, tags)) },
+        /* an asynchronous System() closes the handles it was given, too */
+        { NP_CloseInput, asynch && (streams.close_input || GetTagData(SYS_Input, 0, tags)) },
+        { NP_CloseOutput, asynch && (streams.close_output || GetTagData(SYS_Output, 0, tags)) },
         { NP_Arguments, (ULONG)args },
         { NP_WindowPtr, (ULONG)childWindowPtr },
-        { NP_ConsoleTask, (ULONG)console },
+        { NP_ConsoleTask, (ULONG)streams.console },
         { NP_CopyVars, GetTagData(NP_CopyVars, TRUE, tags) },
         { blk ? NP_ExitCode : TAG_IGNORE, (ULONG)lxa_dos_runcommand_exit_cleanup },
         { blk ? NP_ExitData : TAG_IGNORE, (ULONG)blk },
@@ -7838,10 +7879,9 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
         LPRINTF(LOG_ERROR, "_dos: SystemTagList() failed to create process\n");
         if (blk)
             FreeVec(blk);
-        if (ownInput)
-            Close(input);
-        if (ownOutput)
-            Close(output);
+        lxa_dos_close_streams(&streams);
+        if (!GetTagData(NP_CurrentDir, 0, tags))
+            UnLock(currentDir);
         _dos_UnLoadSeg(DOSBase, seglist);
         SetIoErr(ERROR_NO_FREE_STORE);
         return -1;
@@ -7874,8 +7914,6 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
     /* the caller's input buffer is back */
     if (input && args[0])
         lxa_dos_inject_restore(input);
-    if (ownInput)
-        Close(input);
 
     _dos_UnLoadSeg(DOSBase, seglist);
 
@@ -7888,6 +7926,7 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
         VFPrintf(output, (CONST_STRPTR)"%s failed returncode %ld\n", fmt_args);
         Flush(output);
     }
+    lxa_dos_close_streams(&streams);
 
     SetIoErr(result2);      /* why it failed (probe dos/loadfail) */
     return result;
@@ -7897,7 +7936,7 @@ LONG _dos_SystemTagList ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                                         register CONST_STRPTR command __asm("d1"),
                                                         register const struct TagItem * tags __asm("d2"))
 {
-    return lxa_dos_system(DOSBase, command, tags, TRUE, NULL);
+    return lxa_dos_system(DOSBase, command, tags, TRUE);
 }
 
 /*

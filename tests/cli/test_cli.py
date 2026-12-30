@@ -422,6 +422,40 @@ class CliTest(unittest.TestCase):
         self.tool()
         self.check((0, b"one line\n", b""), "clitool", "run", '"type hello.txt"')
 
+    # what the program and its commands say (deed "streams"), and whether that is on
+    # the console instead of the program's output, when that is a file
+    STREAMS = [(b"start", False)] + [
+        (when + what, console) for when in (b"", b"asynchronous, ")
+        for what, console in ((b"no tag", False), (b"output 0", True), (b"input 0", False), (b"both 0", True))] + [
+        (b"Execute", True), (b"ready", False), (b"typed", False)]
+
+    def test_commands_without_input_or_output(self):
+        """Nothing gets lost or out of order, and stdout is what the user made it."""
+        self.tool()
+        said = b"".join(line + b"\n" for line, _ in self.STREAMS)
+        self.check((0, said, b""), "clitool", "streams", stdin=b"typed\n")
+        path = os.path.join(self.dir, "out")
+        with open(path, "wb") as out:
+            r = subprocess.run([LXA, "clitool", "streams"], cwd=self.dir, env=self.env, input=b"typed\n", stdout=out,
+                               stderr=subprocess.PIPE, timeout=60)
+        self.assertEqual((r.returncode, self.read("out"), r.stderr), (0, said, b""))
+
+    def test_commands_without_output_of_a_redirected_program(self):
+        """They write to the console, as on 3.1 (probe dos/sysstream)."""
+        self.tool()
+        self.file("in", b"typed\n")
+        self.file("script", b"clitool >own <in streams\n")
+        console = b"".join(line + b"\n" for line, there in self.STREAMS if there)
+        self.check((0, b"", console), "C:Execute", "script")
+        self.assertEqual(self.read("own"), b"".join(line + b"\n" for line, there in self.STREAMS if not there))
+
+    def test_commands_without_input_or_output_at_a_terminal(self):
+        self.start("clitool", "streams")
+        os.write(self.fd, b"typed\n")
+        self.expect(b"typed\r\ntyped\r\n")        # the echo, then the program
+        self.assertEqual(self.seen, b"".join(line + b"\r\n" for line, _ in self.STREAMS) + b"typed\r\n")
+        self.assertEqual(self.ended(), 0)
+
     def test_a_directory_above_the_start_directory(self):
         """CWD: is a volume, and a volume's root has no parent: an error, not
         a file of the same name below."""
