@@ -2,6 +2,7 @@ process with a CLI: all free
 it calls Exit(): all free
 process with a CLI of its own: all free
 process with variables: all free
+process with its creator's: all free
 System(): all free
 System(), SYS_Asynch: all free
 Execute(): all free

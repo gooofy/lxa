@@ -116,6 +116,9 @@ int main(void)
     look("it calls Exit()", with_exit);
     look("process with a CLI of its own", own_cli);
     look("process with variables", variables);
+    SetVar("inherited", "by each of the next", -1, GVF_LOCAL_ONLY);
+    SetVar("say", "Echo", -1, GVF_LOCAL_ONLY | LV_ALIAS);
+    look("process with its creator's", with_cli);
     look("System()", system_waits);
     look("System(), SYS_Asynch", system_asynch);
     look("Execute()", execute_line);

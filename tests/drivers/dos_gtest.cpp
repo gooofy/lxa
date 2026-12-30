@@ -300,6 +300,10 @@ TEST_F(DosTest, BufferedIO) {
     RunDosTest("BufferedIO", 10000);
 }
 
+TEST_F(DosTest, CopyVarsMemory) {
+    RunDosTest("CopyVarsMemory", 60000);
+}
+
 TEST_F(DosTest, LoadSegRuntime) {
     RunDosTest("LoadSegRuntime", 10000);
 }

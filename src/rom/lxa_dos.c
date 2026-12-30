@@ -196,6 +196,8 @@ struct lxa_dos_runcommand_block
 
 static void lxa_dos_process_exit_cleanup(LONG return_code, LONG exit_data);
 static void lxa_dos_free_var(struct LocalVar *lv);
+static void lxa_dos_free_vars(struct MinList *vars);
+static BOOL lxa_dos_copy_vars(const struct MinList *from, struct MinList *to);
 
 struct MsgPort *lxa_dos_host_console_port(void);
 BOOL lxa_dos_try_handle_special_port(struct MsgPort *port, struct Message *message);
@@ -3494,6 +3496,7 @@ struct MsgPort * _dos_CreateProc ( register struct DosLibrary * __libBase __asm(
         { NP_CloseOutput, FALSE },
         { NP_CurrentDir, 0 },
         { NP_HomeDir, 0 },
+        { NP_CopyVars, FALSE },     /* nor its variables (probe dos/copyvars) */
         { TAG_DONE, 0 }
     };
     
@@ -3594,8 +3597,7 @@ void _dos_Exit ( register struct DosLibrary * __libBase __asm("a6"),
     }
 
     /* its variables and aliases: a shell sets some for each command (probe dos/climem) */
-    while (me->pr_LocalVars.mlh_Head && me->pr_LocalVars.mlh_Head->mln_Succ)
-        lxa_dos_free_var((struct LocalVar *)me->pr_LocalVars.mlh_Head);
+    lxa_dos_free_vars(&me->pr_LocalVars);
 
     DPRINTF (LOG_DEBUG, "_dos: Exit() calling RemTask(NULL)\n");
 
@@ -6748,6 +6750,18 @@ struct CommandLineInterface * _dos_Cli ( register struct DosLibrary * __dos_a6 _
 
 void exec_reschedule(struct ExecBase *SysBase);    /* exec.c */
 
+/* CreateNewProc() has no memory: what it has made before goes again */
+static struct Process *lxa_dos_no_process(struct lxa_dos_exit_cleanup *cleanup, char *args, struct MinList *vars)
+{
+    lxa_dos_free_vars(vars);
+    if (cleanup)
+        FreeVec(cleanup);
+    if (args)
+        FreeVec(args);
+    SetIoErr(ERROR_NO_FREE_STORE);
+    return NULL;
+}
+
 struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                                       register const struct TagItem * tags __asm("d1"))
 {
@@ -6801,6 +6815,8 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
     APTR   userExitCode = (APTR)GetTagData(NP_ExitCode, (ULONG)NULL            , tags);
     LONG   userExitData =       GetTagData(NP_ExitData, 0                      , tags);
     struct lxa_dos_exit_cleanup *cleanup = NULL;
+    struct MinList vars;
+    struct List *list = (struct List *)&vars;
 
     // Enforce minimum stack size
     if (stackSize < MIN_STACK_SIZE)
@@ -6820,13 +6836,15 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
         initpc = BADDR(seglist) + sizeof(BPTR);
     }
 
+    NEWLIST (list);
+
     if (args)
     {
         int l = strlen (args);
         char *nargs = AllocVec (l+1, MEMF_PUBLIC);
         if (!nargs) {
             LPRINTF(LOG_ERROR, "_dos: CreateNewProc failed to allocate args buffer!\n");
-            return NULL;
+            return lxa_dos_no_process(NULL, NULL, &vars);
         }
         CopyMem (args, nargs, l+1);
         args = nargs;
@@ -6841,12 +6859,7 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
     {
         cleanup = (struct lxa_dos_exit_cleanup *)AllocVec(sizeof(*cleanup), MEMF_CLEAR | MEMF_PUBLIC);
         if (!cleanup)
-        {
-            if (args)
-                FreeVec(args);
-            SetIoErr(ERROR_NO_FREE_STORE);
-            return NULL;
-        }
+            return lxa_dos_no_process(NULL, args, &vars);
 
         cleanup->seglist = freeSeglist ? seglist : 0;
         cleanup->args = args;
@@ -6859,12 +6872,16 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
         cleanup->unlock_home = copyHome || homedir;
     }
 
+    /* its creator's variables and aliases, unless told otherwise (probe dos/copyvars) */
+    if (IS_PROCESS(me) && GetTagData(NP_CopyVars, TRUE, tags) && !lxa_dos_copy_vars(&me->pr_LocalVars, &vars))
+        return lxa_dos_no_process(cleanup, args, &vars);
+
     // create process
 
     struct Process *process = (struct Process *) U_allocTask (name, pri, stackSize, /*isProcess=*/ TRUE);
 
     if (!process)
-        return NULL;
+        return lxa_dos_no_process(cleanup, args, &vars);
 
     if (copyCurrent)
         curdir = DupLock(me->pr_CurrentDir);
@@ -6889,16 +6906,13 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
             // Clean up and return NULL
             // Note: process is on tc_MemEntry, will be cleaned up by RemTask eventually,
             // but since we haven't added it to TaskReady yet, we need to free it manually
+            freeTaskNum(process->pr_TaskNum);
             U_freeTask (&process->pr_Task);
             if (copyCurrent)
                 UnLock(curdir);
             if (copyHome)
                 UnLock(homedir);
-            if (cleanup)
-                FreeVec(cleanup);
-            if (args)
-                FreeVec (args);
-            return NULL;
+            return lxa_dos_no_process(cleanup, args, &vars);
         }
 
         cli->cli_DefaultStack = (process->pr_StackSize + 3) / 4;
@@ -6934,6 +6948,8 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
         process->pr_Flags |= PRF_FREECLI;
     }
 
+    while (vars.mlh_Head->mln_Succ)
+        AddTail((struct List *)&process->pr_LocalVars, RemHead(list));
     process->pr_CIS = inp;
     process->pr_COS = outp;
     process->pr_CurrentDir = curdir;
@@ -11963,6 +11979,8 @@ LONG _dos_SetVar ( register struct DosLibrary * __dos_a6 __asm("a6"),
         }
     }
     
+    lv->lv_Flags = flags & GVF_BINARY_VAR;      /* as on 3.1 (probe dos/copyvars) */
+
     /* Set the new value */
     if (size > 0 && buffer)
     {
@@ -12108,7 +12126,7 @@ LONG _dos_GetVar ( register struct DosLibrary * __dos_a6 __asm("a6"),
     return -1;
 }
 
-/* takes a local variable or alias out of its process's list */
+/* takes a local variable or alias out of its list */
 static void lxa_dos_free_var(struct LocalVar *lv)
 {
     Remove((struct Node *)lv);
@@ -12117,6 +12135,61 @@ static void lxa_dos_free_var(struct LocalVar *lv)
     if (lv->lv_Value)
         FreeMem(lv->lv_Value, lv->lv_Len + 1);
     FreeMem(lv, sizeof(struct LocalVar));
+}
+
+static void lxa_dos_free_vars(struct MinList *vars)
+{
+    while (vars->mlh_Head && vars->mlh_Head->mln_Succ)
+        lxa_dos_free_var((struct LocalVar *)vars->mlh_Head);
+}
+
+/* the variables and aliases of a new process, allocated as SetVar() does it;
+ * FALSE: no memory, and `to` is empty */
+static BOOL lxa_dos_copy_vars(const struct MinList *from, struct MinList *to)
+{
+    const struct LocalVar *lv;
+
+    for (lv = (const struct LocalVar *)from->mlh_Head; lv->lv_Node.ln_Succ;
+         lv = (const struct LocalVar *)lv->lv_Node.ln_Succ)
+    {
+        struct LocalVar *copy = (struct LocalVar *)AllocMem(sizeof(*copy), MEMF_CLEAR | MEMF_PUBLIC);
+        BOOL ok = copy != NULL;
+
+        if (copy)
+        {
+            copy->lv_Node.ln_Type = lv->lv_Node.ln_Type;
+            copy->lv_Flags = lv->lv_Flags;
+            AddTail((struct List *)to, &copy->lv_Node);
+            if (lv->lv_Node.ln_Name)
+            {
+                ULONG size = strlen(lv->lv_Node.ln_Name) + 1;
+
+                copy->lv_Node.ln_Name = (char *)AllocMem(size, MEMF_PUBLIC);
+                if (copy->lv_Node.ln_Name)
+                    CopyMem(lv->lv_Node.ln_Name, copy->lv_Node.ln_Name, size);
+                else
+                    ok = FALSE;
+            }
+            if (ok && lv->lv_Value && lv->lv_Len)
+            {
+                copy->lv_Len = lv->lv_Len;
+                copy->lv_Value = (STRPTR)AllocMem(lv->lv_Len + 1, MEMF_PUBLIC);
+                if (copy->lv_Value)
+                {
+                    CopyMem(lv->lv_Value, copy->lv_Value, lv->lv_Len);
+                    copy->lv_Value[lv->lv_Len] = '\0';
+                }
+                else
+                    ok = FALSE;
+            }
+        }
+        if (!ok)
+        {
+            lxa_dos_free_vars(to);
+            return FALSE;
+        }
+    }
+    return TRUE;
 }
 
 LONG _dos_DeleteVar ( register struct DosLibrary * __dos_a6 __asm("a6"),

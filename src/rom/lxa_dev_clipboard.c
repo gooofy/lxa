@@ -586,7 +586,7 @@ static void clipboard_start_watcher(struct ClipboardBase *clipbase)
             NP_Entry, (ULONG)clipboard_watch_host, NP_Name, (ULONG)_g_clipboard_ExDevName,
             NP_StackSize, 8192, NP_Priority, 0,
             NP_Input, 0, NP_Output, 0, NP_CloseInput, FALSE, NP_CloseOutput, FALSE,
-            NP_CurrentDir, 0, NP_HomeDir, 0, NP_WindowPtr, -1, TAG_DONE);
+            NP_CurrentDir, 0, NP_HomeDir, 0, NP_CopyVars, FALSE, NP_WindowPtr, -1, TAG_DONE);
         if (clipbase->cb_Watcher)
         {
             clipbase->cb_Watcher->tc_UserData = clipbase;

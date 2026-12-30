@@ -1,0 +1,38 @@
+-- no variables
+none
+-- without the tag
+0x00 flags 0x0400 binary, 5: a.b.c
+0x00 flags 0x0000 empty, 0: 
+0x80 flags 0x0000 ignored, 8: not seen
+0x00 flags 0x0000 nobinary, 4: text
+0x00 flags 0x0000 number, 2: 42
+0x00 flags 0x0400 rebinary, 3: a.b
+0x01 flags 0x0000 say, 22: Echo >T:copyvars alias
+0x00 flags 0x0000 text, 10: some words
+-- TRUE
+0x00 flags 0x0400 binary, 5: a.b.c
+0x00 flags 0x0000 empty, 0: 
+0x80 flags 0x0000 ignored, 8: not seen
+0x00 flags 0x0000 nobinary, 4: text
+0x00 flags 0x0000 number, 2: 42
+0x00 flags 0x0400 rebinary, 3: a.b
+0x01 flags 0x0000 say, 22: Echo >T:copyvars alias
+0x00 flags 0x0000 text, 10: some words
+-- FALSE
+none
+the creator's own = 2
+number = "42"
+text = 10
+-- CreateProc()
+none
+-- created by a task
+a process = TRUE
+none
+-- System(), variable
+42
+-- System(), alias
+alias
+-- Run, variable
+42
+-- Run, alias
+alias
