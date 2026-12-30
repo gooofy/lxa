@@ -1109,6 +1109,11 @@ bool lxa_inject_mouse(int x, int y, int buttons, int event_type)
     return display_inject_mouse(x, y, buttons, (display_event_type_t)event_type);
 }
 
+void lxa_set_mouse_in_hardware(bool on)
+{
+    display_mouse_in_hardware(on);
+}
+
 bool lxa_inject_mouse_click(int x, int y, int button)
 {
     if (!g_api_initialized) return false;

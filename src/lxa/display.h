@@ -471,6 +471,9 @@ bool display_inject_string(const char *str);
  */
 bool display_inject_mouse(int x, int y, int buttons, display_event_type_t event_type);
 
+/* Are mouse events seen in the hardware registers, too?  (They are at the start.) */
+void display_mouse_in_hardware(bool on);
+
 /*
  * Set headless mode (no actual window rendering).
  * In headless mode, display operations succeed but no SDL window is shown.

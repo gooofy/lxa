@@ -32,6 +32,9 @@ def boot(scn, tmp, app_dir, build, epoch=0):
     of the runs before it, as on the reference, which goes on running, and
     `epoch` lets its clock go on from there."""
     lxa = Lxa(build=build, home=os.path.join(tmp, "home"), epoch=epoch)
+    # the reference's agent sends its events to input.device: only a click with
+    # `hold` is one of the machine's own mouse there
+    lxa.mouse_in_hardware(False)
     try:
         if scn.profile == "rtg" and lxa.first_session:
             lxa.screenmode_prefs(*RTG_WB_MODE)
@@ -213,7 +216,10 @@ def run(scn, out_dir, build=None):
                 elif kind == "click":
                     x, y = geometry.click_point(tree(), args)
                     if "hold" in args:
+                        lxa.mouse_in_hardware(True)
                         lxa.hold_button(x, y, MOUSE_RIGHT if args.get("button") == "R" else MOUSE_LEFT, args["hold"])
+                        lxa.frames(1)       # the release is delivered
+                        lxa.mouse_in_hardware(False)
                     for _ in range(0 if "hold" in args else 2 if args.get("double") else 1):
                         lxa.click(x, y, MOUSE_LEFT, args.get("qualifier", 0))
                     lxa.wait_idle()

@@ -352,6 +352,12 @@ bool lxa_set_volume_name(const char *drive, const char *volume);
 bool lxa_inject_mouse(int x, int y, int buttons, int event_type);
 
 /*
+ * Whether injected mouse events are seen in the hardware registers, too
+ * ($BFE001, $DFF016, JOY0DAT), as those of a real mouse are; the default.
+ */
+void lxa_set_mouse_in_hardware(bool on);
+
+/*
  * Inject a mouse click (press + release) at a position.
  * Convenience function that injects button down, runs some cycles,
  * then injects button up.

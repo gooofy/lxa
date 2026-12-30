@@ -265,6 +265,7 @@ class Lxa:
             "lxa_get_window_count": (ctypes.c_int, []),
             "lxa_get_window_info": (ctypes.c_bool, [ctypes.c_int, ctypes.POINTER(LxaWindowInfo)]),
             "lxa_inject_mouse": (ctypes.c_bool, [ctypes.c_int] * 4),
+            "lxa_set_mouse_in_hardware": (None, [ctypes.c_bool]),
             "lxa_inject_mouse_click": (ctypes.c_bool, [ctypes.c_int] * 3),
             "lxa_inject_key": (ctypes.c_bool, [ctypes.c_int, ctypes.c_int, ctypes.c_bool]),
             "lxa_inject_keypress": (ctypes.c_bool, [ctypes.c_int, ctypes.c_int]),
@@ -484,6 +485,10 @@ class Lxa:
         self.lib.lxa_inject_key(rawkey, 0, True)
         self.frames(frames)
         self.lib.lxa_inject_key(rawkey, 0, False)
+
+    def mouse_in_hardware(self, on):
+        """Whether programs that read the mouse from the hardware see it, too."""
+        self.lib.lxa_set_mouse_in_hardware(on)
 
     def hold_button(self, x, y, button, frames):
         self.lib.lxa_inject_mouse(x, y, 0, 2)

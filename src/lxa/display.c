@@ -1987,11 +1987,23 @@ int display_get_delivered_qualifier(void)
     return g_delivered_qualifier;
 }
 
+static bool g_mouse_in_hardware = true;
+
+void display_mouse_in_hardware(bool on)
+{
+    g_mouse_in_hardware = on;
+}
+
 /* programs may read the mouse from the hardware, too */
 static void deliver_to_hardware(const display_event_t *event)
 {
     if (event->type != DISPLAY_EVENT_MOUSEBUTTON && event->type != DISPLAY_EVENT_MOUSEMOVE)
         return;
+    if (!g_mouse_in_hardware) {
+        g_delivered_x = event->mouse_x;
+        g_delivered_y = event->mouse_y;
+        return;
+    }
     mouse_moved(event->mouse_x - g_delivered_x, event->mouse_y - g_delivered_y);
     g_delivered_x = event->mouse_x;
     g_delivered_y = event->mouse_y;
