@@ -1,0 +1,7 @@
+; A script whose redirection fails, in a command file that ends there (Task S23)
+FailAt 31
+Echo >RAM:rf "Echo in the script"
+Protect RAM:rf ADD S
+FailAt 10
+RAM:rf >RAM:nodrawer/file
+Echo "not reached"

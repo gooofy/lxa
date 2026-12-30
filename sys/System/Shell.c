@@ -1902,8 +1902,11 @@ static LONG run_line_work(char *line, struct LineWork *w)
     if (!opened) {
         if (outfh)
             Close(outfh);
-        if (!internal)
+        if (!internal) {
             release_external(w->found.res, w->found.seg, w->found.home);
+            if (!w->found.seg && !w->found.drawer)  /* a script: C:Execute is the command */
+                strcpy(name, "EXECUTE");
+        }
         out_fmt("%s: unable to open redirection file\n", name);
         last_result2 = 0;
         command_done(name, RETURN_ERROR);

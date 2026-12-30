@@ -48,5 +48,14 @@ Echo x >RAM:o5
 nosuch: Unknown command
 a b
 a b
+EXECUTE: unable to open redirection file
+rc=10 r2=0
+EXECUTE: unable to open redirection file
+rc=10 r2=0
+EXECUTE: unable to open redirection file
+rc=10 r2=0
+Execute: unable to open redirection file
+rc=10 r2=0
+in the script
 C:Date: unable to open redirection file
 C:Date failed returncode 10

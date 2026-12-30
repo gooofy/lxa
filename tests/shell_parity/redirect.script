@@ -87,6 +87,19 @@ Echo a >RAM:o1 b
 Type RAM:o1
 Echo >RAM:o1 a b
 Type RAM:o1
+; a script
+Echo >RAM:o7 "Echo in the script"
+Protect RAM:o7 ADD S
+RAM:o7 >RAM:nodrawer/file
+Echo "rc=$RC r2=$Result2"
+o7 <RAM:nofile
+Echo "rc=$RC r2=$Result2"
+o7 >RAM:o8 <RAM:nofile
+Echo "rc=$RC r2=$Result2"
+Execute RAM:o7 >RAM:nodrawer/file
+Echo "rc=$RC r2=$Result2"
+o7 >RAM:o8
+Type RAM:o8
 FailAt 10
 C:Date >RAM:nodrawer/file
 Echo "not reached"
