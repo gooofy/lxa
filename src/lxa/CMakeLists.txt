@@ -16,18 +16,6 @@ if(NOT SDL2_FOUND)
 endif()
 message(STATUS "Found SDL2: ${SDL2_VERSION}")
 
-# Find readline library manually
-find_library(READLINE_LIBRARY readline
-    PATHS /usr/lib /usr/local/lib /usr/lib64
-)
-find_path(READLINE_INCLUDE_DIR readline/readline.h
-    PATHS /usr/include /usr/local/include
-)
-
-if(NOT READLINE_LIBRARY OR NOT READLINE_INCLUDE_DIR)
-    message(FATAL_ERROR "GNU readline or its header files not found (packages: doc/building.md).")
-endif()
-
 # Core source files (shared between library and executable)
 set(LXA_CORE_SOURCES
     lxa.c
@@ -137,11 +125,6 @@ if(SDL2_FOUND)
     endif()
 endif()
 
-find_library(SDL2_MIXER_LIBRARY SDL2_mixer)
-if(SDL2_MIXER_LIBRARY)
-    list(APPEND LXA_SDL_LINK_LIBS ${SDL2_MIXER_LIBRARY})
-endif()
-
 # === liblxa static library ===
 # This is used by test drivers to control the emulator programmatically
 add_library(liblxa STATIC
@@ -155,10 +138,6 @@ target_include_directories(liblxa PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-if(READLINE_INCLUDE_DIR)
-    target_include_directories(liblxa PRIVATE ${READLINE_INCLUDE_DIR})
-endif()
-
 if(SDL2_FOUND)
     target_include_directories(liblxa PRIVATE ${SDL2_INCLUDE_DIRS})
 endif()
@@ -169,7 +148,6 @@ target_compile_definitions(liblxa PRIVATE ${LXA_COMPILE_DEFINITIONS} LXA_LIBRARY
 target_link_libraries(liblxa PUBLIC
     Threads::Threads
     PNG::PNG
-    ${READLINE_LIBRARY}
     m
 )
 if(LXA_COVERAGE_LINK_OPTIONS)
@@ -196,15 +174,12 @@ target_include_directories(liblxa_shared PUBLIC
     ${CMAKE_SOURCE_DIR}/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
-if(READLINE_INCLUDE_DIR)
-    target_include_directories(liblxa_shared PRIVATE ${READLINE_INCLUDE_DIR})
-endif()
 if(SDL2_FOUND)
     target_include_directories(liblxa_shared PRIVATE ${SDL2_INCLUDE_DIRS})
 endif()
 target_compile_options(liblxa_shared PRIVATE ${LXA_COMPILE_OPTIONS})
 target_compile_definitions(liblxa_shared PRIVATE ${LXA_COMPILE_DEFINITIONS} LXA_LIBRARY_BUILD)
-target_link_libraries(liblxa_shared PUBLIC Threads::Threads PNG::PNG ${READLINE_LIBRARY} m)
+target_link_libraries(liblxa_shared PUBLIC Threads::Threads PNG::PNG m)
 if(LXA_SDL_LINK_LIBS)
     target_link_libraries(liblxa_shared PUBLIC ${LXA_SDL_LINK_LIBS})
 endif()
@@ -225,10 +200,6 @@ target_include_directories(lxa PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-if(READLINE_INCLUDE_DIR)
-    target_include_directories(lxa PRIVATE ${READLINE_INCLUDE_DIR})
-endif()
-
 if(SDL2_FOUND)
     target_include_directories(lxa PRIVATE ${SDL2_INCLUDE_DIRS})
 endif()
@@ -239,7 +210,6 @@ target_compile_definitions(lxa PRIVATE ${LXA_COMPILE_DEFINITIONS})
 target_link_libraries(lxa PRIVATE
     Threads::Threads
     PNG::PNG
-    ${READLINE_LIBRARY}
     m
 )
 

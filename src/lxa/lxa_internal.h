@@ -42,8 +42,6 @@
 #define st_mtim st_mtimespec
 #define st_ctim st_ctimespec
 #endif
-#include <readline/readline.h>
-#include <readline/history.h>
 
 #define HAVE_XATTR 1
 

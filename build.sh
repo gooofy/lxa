@@ -51,9 +51,7 @@ else
 fi
 EXTRA_CMAKE_ARGS=()
 if [ "$(uname -s)" = "Darwin" ] && command -v brew >/dev/null 2>&1; then
-    # readline is keg-only, so it needs its own entry
-    BREW_PREFIX="$(brew --prefix)"
-    EXTRA_CMAKE_ARGS+=("-DCMAKE_PREFIX_PATH=$BREW_PREFIX;$(brew --prefix readline 2>/dev/null || echo "$BREW_PREFIX")")
+    EXTRA_CMAKE_ARGS+=("-DCMAKE_PREFIX_PATH=$(brew --prefix)")
 fi
 
 # Handle clean command

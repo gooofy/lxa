@@ -978,6 +978,32 @@ static void _debug_print_symtab (void)
     CPRINTF ("\n");
 }
 
+/* A line from the terminal without its end, NULL at the end of the input (Ctrl-D).
+ * Ctrl-C takes back what has been typed; on_signal() notes it for the program. */
+static char *_debug_read_line(void)
+{
+    static char line[4097];     /* a terminal hands over 4096 characters at most */
+
+    clearerr(stdin);            /* a Ctrl-D behind some text only ends that */
+    fputs(">> ", stderr);
+    errno = 0;
+    while (!fgets(line, sizeof(line), stdin))
+    {
+        if (feof(stdin) || errno != EINTR)
+        {
+            fputs("\n", stderr);
+            return NULL;
+        }
+        clearerr(stdin);
+        fputs("\n>> ", stderr);
+        errno = 0;
+    }
+    if (!strchr(line, '\n'))
+        for (int c; (c = getchar()) != '\n' && c != EOF; )
+            ;
+    line[strcspn(line, "\n")] = 0;
+    return line;
+}
 
 void _debug(uint32_t pcFinal)
 {
@@ -987,7 +1013,6 @@ void _debug(uint32_t pcFinal)
         return;
     in_debug = TRUE;
     g_verbose = true;       /* it was asked for: -d, -b */
-    rl_outstream = stderr;
 
     CPRINTF("\n     *** LXA DEBUGGER ***\n\n");
 
@@ -1010,14 +1035,13 @@ void _debug(uint32_t pcFinal)
     char* buf;
     uint32_t caddr = pcFinal;
     fputs(CSI "?25h", stderr);  // cursor visible
-    while ((buf = readline(">> ")))
+    while ((buf = _debug_read_line()))
     {
         int l = strlen(buf);
         //CPRINTF ("buf l=%d (%s)\n", l, buf);
         if (!l)
             continue;
 
-        add_history(buf);
         CPRINTF ("\n");
 
         switch (buf[0])
@@ -1109,10 +1133,9 @@ void _debug(uint32_t pcFinal)
             default:
                 CPRINTF("*** unknown command error *** (%s)\n", buf);
         }
-
-        free(buf);
     }
-    assert(FALSE);
+    /* the end of the input: the program goes on, and in_debug stays set, so that
+     * the debugger does not ask again */
 }
 
 #define MAX_LINE_LEN 1024

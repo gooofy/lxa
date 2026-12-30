@@ -1459,6 +1459,44 @@ assert not os.path.exists(ram[0])
         os.write(self.fd, b"\x04")                  # Ctrl-D: the end of the input
         self.assertEqual(self.ended(), 0)
 
+    def debug(self):
+        """a program that stands at its first instruction"""
+        pid, self.fd = pty.fork()
+        if pid == 0:
+            os.chdir(self.dir)
+            os.execve(LXA, [LXA, "-b", "_start", "C:Type", "hello.txt"], self.env)
+        self.addCleanup(os.close, self.fd)
+        self.pid, self.seen = pid, b""
+        self.expect(b">> ")
+
+    def test_the_debugger_at_a_terminal(self):
+        self.debug()
+        for typed, answer in ((b"\n", b"\r\n"),
+                              (b"xz\x7fy\n", b"*** unknown command error *** (xy)"),
+                              (b"b 0x1000\n", b"added breakpoint at 0x00001000"),
+                              (b"x" * 6000 + b"\n", b"*** (xxx"),      # more than a terminal takes
+                              (b"b 0x1000\n", b"removed breakpoint at 0x00001000"),
+                              (b"xy\x03", b"^C"),                     # the text is gone
+                              (b"h\n", b"this help screen"),
+                              (b"zz\x04\x04", b"(zz)")):               # Ctrl-D behind a text ends only that
+            self.seen = b""
+            os.write(self.fd, typed)
+            self.expect(answer)
+            self.expect(b">> ")
+        self.seen = b""
+        os.write(self.fd, b"c\n")
+        self.expect(b"***Break\r\n")                # the Ctrl-C was for the program, too
+        self.ended()
+
+    def test_the_debugger_goes_on(self):
+        for last in b"c\n", b"\x04":                # Ctrl-D: the end of the input
+            self.debug()
+            self.seen = b""
+            os.write(self.fd, b"s\n")               # one instruction
+            self.expect(b">> ")
+            os.write(self.fd, last)
+            self.expect(b"one line\r\n")
+            self.assertEqual(self.ended(), 0)
 
 if __name__ == "__main__":
     unittest.main()
