@@ -1614,7 +1614,7 @@ APTR _locale_FormatString ( register struct MyLocaleBase *LocaleBase   __asm("a6
     fmt = (const UBYTE *)fmtTemplate;
     while (*fmt)
     {
-        char buf[48];
+        char buf[96];               /* ten digits, nine separators of nine characters, a sign */
         char *str, *end;
         LONG len;
         UBYTE *arg;

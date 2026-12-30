@@ -4663,7 +4663,7 @@ APTR _exec_RawDoFmt ( register struct ExecBase * SysBase __asm("a6"),
             break;
 
         const UBYTE *arg = (const UBYTE *)___dataStream + offsets[sp.argnum];
-        char buf[48];               /* ten digits and separators of any length */
+        char buf[96];               /* ten digits, nine separators of nine characters, a sign */
         const UBYTE *field = (const UBYTE *)buf;
         LONG len = 0;
         BOOL negative = FALSE;
