@@ -4278,7 +4278,8 @@ static bool _has_input(int fd, int timeout_ms)
 {
     struct pollfd p = { .fd = fd, .events = POLLIN };
 
-    return poll(&p, 1, timeout_ms) > 0 && (p.revents & (POLLIN | POLLHUP));
+    /* an error is an answer, too: Read() reports it */
+    return poll(&p, 1, timeout_ms) > 0;
 }
 
 /* WaitForChar - Check if input is available on a file handle */

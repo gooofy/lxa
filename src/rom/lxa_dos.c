@@ -3169,6 +3169,11 @@ LONG _dos_Read ( register struct DosLibrary * __dos_a6 __asm("a6"),
     }
     else
     {
+        /* the other tasks go on until a line is typed in the terminal */
+        if (fh->fh_Func3 == FILE_KIND_CONSOLE)
+            while (emucall2(EMU_CALL_DOS_WAITFORCHAR, (ULONG)fh, WAITFORCHAR_TICK_US) == WAITFORCHAR_AGAIN)
+                _dos_Delay(DOSBase, 1);
+
         l = emucall3 (EMU_CALL_DOS_READ, (ULONG) fh, (ULONG) buffer, length);
 
         DPRINTF (LOG_DEBUG, "_dos: Read() result: l=%ld\n", l);

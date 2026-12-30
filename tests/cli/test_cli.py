@@ -1424,6 +1424,12 @@ assert not os.path.exists(ram[0])
         os.write(self.fd, b"type hello.txt\n")      # not broken by what is over
         self.expect(b"one line\r\n")
         self.expect(b"1> ")
+        self.seen = b""
+        os.write(self.fd, b"run echo later\n")     # goes on while the shell waits for a line
+        self.expect(b"1> ")
+        if self.seen.count(b"later") < 2:           # the line typed, and what it says
+            self.seen = b""
+            self.expect(b"later\r\n")
         os.write(self.fd, b"\x04")                  # Ctrl-D: the end of the input
         self.assertEqual(self.ended(), 0)
 

@@ -1,0 +1,117 @@
+-- CON:10/20/300/100/plain/CLOSE
+opened here: window
+closed there = -1
+  then: no window
+-- CON:10/20/300/100/auto/AUTO/CLOSE
+opened here: no window
+closed there = -1
+  then: no window
+-- CON:10/20/300/100/wait/WAIT/CLOSE
+opened here: window
+closed there = -1
+  then: window
+  Ctrl-\: no window
+-- CON:10/20/300/100/both/AUTO/CLOSE/WAIT
+opened here: no window
+closed there = -1
+  then: window
+  Ctrl-\: no window
+-- CON:10/20/300/100/out/AUTO
+Echo hello, its output
+System() = 0
+  then: window
+Close() = -1
+  then: no window
+-- CON:10/20/300/100/out/AUTO
+Echo hello, its output, asynchronous
+System() = 0
+  then: no window
+-- CON:10/20/300/100/out/AUTO/WAIT
+Echo hello, its output, asynchronous
+System() = 0
+  then: window
+  Ctrl-\: no window
+-- CON:10/20/300/100/in/AUTO
+Echo hello, its input
+System() = 0
+  then: window
+Close() = -1
+  then: no window
+-- CON:10/20/300/100/in/AUTO
+Echo hello, its input, asynchronous
+System() = 0
+  then: no window
+-- CON:10/20/300/100/in/AUTO/WAIT
+Echo hello, its input, asynchronous
+System() = 0
+  then: window
+  Ctrl-\: no window
+-- CON:10/20/300/100/silent/AUTO/WAIT
+Echo >NIL: hello, its input, asynchronous
+System() = 0
+  then: no window
+-- CON:10/20/300/100/star/AUTO
+Echo >* hello, its input
+System() = 0
+  then: window
+Close() = -1
+  then: no window
+-- CON:10/20/300/100/star/AUTO/WAIT
+Echo >* hello, its input, asynchronous
+System() = 0
+  then: window
+  Ctrl-\: no window
+-- CON:10/20/300/100/run/AUTO
+Run Echo hello, its input, asynchronous
+System() = 0
+  then: no window
+-- CON:10/20/300/100/run/AUTO/WAIT
+Run Echo hello, its input, asynchronous
+System() = 0
+  then: window
+  Ctrl-\: no window
+-- CON:10/20/300/100/run/AUTO
+Run >NIL: Echo hello, its input, asynchronous
+System() = 0
+  then: no window
+-- CON:10/20/400/100/shell/CLOSE
+Echo hello
+System() = 0
+  then: window
+  Ctrl-\: no window
+-- CON:10/20/400/100/shell/AUTO/CLOSE
+Echo hello
+System() = 0
+  then: window
+  Ctrl-\: no window
+-- CON:10/20/400/100/shell/CLOSE
+Echo hello
+EndCLI
+System() = 0
+  then: no window
+-- CON:10/20/400/100/shell/AUTO/CLOSE/WAIT
+Echo hello
+EndCLI
+System() = 0
+  then: window
+  Ctrl-\: no window
+-- *
+opened: no window
+Write() = 0
+  then: no window
+-- */AUTO
+Open() fails = 205
+-- *10/20/300/100/x/AUTO
+Open() fails = 205
+-- CONSOLE:
+opened: no window
+Write() = 0
+  then: no window
+-- CONSOLE:10/20/300/100/x/AUTO/WAIT
+opened: no window
+Write() = 0
+  then: no window
+-- console:/AUTO
+opened: no window
+Write() = 0
+  then: no window
