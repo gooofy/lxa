@@ -86,6 +86,11 @@ bool vfs_is_device_name(const char *name);
  * whatever LIBS: (or DEVS:) is; false: it is none of them. */
 bool vfs_own_library(const char *name, char *drawer, size_t maxlen);
 
+/* The host directory in which a library is found: by all programs (the first of
+ * LIBS: that is no program's), or only by the program lxa was started with (the
+ * drawer `libs` beside it, which need not exist).  False: there is none. */
+bool vfs_library_drawer(bool of_program, char *drawer, size_t maxlen);
+
 /* Is this the code of a library or device that lxa has made? */
 bool vfs_is_lxas(const void *code, size_t size);
 

@@ -372,15 +372,6 @@ class CliTest(unittest.TestCase):
         self.assertEqual((rc, out), (0, b""))
         self.assertRegex(err, rb"\Alxa: [^\n]*clitool[^\n]*84038007[^\n]*\n\Z")
 
-    def test_a_library_that_is_missing(self):
-        """A hint when the program gives up; many only ask."""
-        self.tool()
-        self.check((0, b"", b""), "clitool", "library", "nosuch.library", "0")
-        self.check((5, b"", b""), "clitool", "library", "nosuch.library", "5")
-        rc, out, err = self.run_lxa("clitool", "library", "nosuch.library", "20")
-        self.assertEqual((rc, out), (20, b""))
-        self.assertRegex(err, rb"\Alxa: [^\n]*nosuch\.library[^\n]*\n\Z")
-
     # -- input ---------------------------------------------------------------
 
     def test_input_from_a_file_and_a_pipe(self):
@@ -1158,9 +1149,9 @@ Stack
         os.rename(libs + "/asl.library", libs + "/Asl.Library")
         self.check((0, b"", b""), "app/clitool", "library", "asl.library", "5")
         # LIBS: has this one, too, but it is not lxa's own
-        name = "powerpacker.library"
+        name = "foreign.library"
         top = self.outside_of("libs/" + name)
-        shutil.copy(os.path.join(ROOT, "share", "lxa", "System", "Libs", name), libs)
+        self.foreign_library(libs)
         self.check((0, b"", b""), *self.own_config(LIBS=top + "/libs"), "app/clitool", "library", name, "5")
 
     def test_a_task_that_waits_for_ever(self):
@@ -1230,7 +1221,6 @@ Stack
             told = re.fullmatch(rb"lxa: LIBS: has no %s; the one that comes with lxa is in ([^\n]*)\n" % name, err)
             self.assertTrue(told, err)
             self.assertTrue(os.path.isfile(os.path.join(told[1].decode(), name.decode())))
-        self.check((0, b"", b""), *config, "clitool", "library", "nosuch.library", "0")
         # the graphics board's: only with --rtg is there something to copy
         for name in (b"Picasso96API.library", b"cybergraphics.library"):
             self.check((0, b"", b"lxa: %s needs a graphics board: use --rtg\n" % name),
@@ -1239,6 +1229,81 @@ Stack
             self.assertRegex(err, rb"^lxa: LIBS: has no %s; the one that comes with lxa is in [^\n]*\n$" % name)
         shutil.copy(os.path.join(told[1].decode(), "diskfont.library"), top + "/libs")
         self.check((0, b"", b""), *config, "clitool", "library", "diskfont.library", "0")
+
+    def test_a_library_that_is_not_there(self):
+        """One line names it, the places for it and, if known, where to get it,
+        once in a run, whatever the program makes of it."""
+        self.tool("app/clitool")
+        self.tool()
+        libs = self.home.encode() + b"/.lxa/System/Libs"
+        drawer = self.dir.encode() + b"/app/libs"
+        aminet = {"req.library": "util/libs/ReqLib28", "reqtools.library": "util/libs/ReqToolsUsr",
+                  "powerpacker.library": "util/libs/pplib16", "bgui.library": "dev/gui/bgui",
+                  "arp.library": "text/edit/vim53rt", "nosuch.library": None}
+
+        def told(name, who, *drawers):
+            get = aminet.get(name)
+            return (b"lxa: %s is not there. If %s needs it, put it into %s%s\n"
+                    % (name.encode(), who, b" or, for all programs, into ".join(drawers),
+                       b"; it is on https://aminet.net/package/" + get.encode() if get else b""))
+        for name in aminet:
+            for rc in ("0", "20"):
+                with self.subTest(library=name, rc=rc):
+                    self.check((int(rc), b"", told(name, b"CWD:app/clitool", drawer, libs)), "app/clitool", "library", name, rc)
+        for path in ("PROGDIR:own.library", "libs/own.library", "LIBS:own.library"):
+            self.check((0, b"", told("own.library", b"CWD:app/clitool", drawer, libs)), "app/clitool", "library", path, "0")
+        # programs ask for classes and modules of all kinds and do without
+        for name in ("gadgets/own.gadget", "own.module", "own", ".library"):
+            self.check((0, b"", b""), "app/clitool", "library", name, "0")
+        # what a script or a shell runs does not get the drawer beside it
+        self.file("script", b"clitool library freq.library 0\nclitool library req.library 0\n"
+                            b"clitool library own.library 0\nclitool library LIBS:req.library 0\n"
+                            b"app/clitool library nosuch.library 0\n")
+        self.check((0, b"", told("freq.library", b"clitool", libs)
+                    + b"lxa: req.library is not there either; it is on https://aminet.net/package/util/libs/ReqLib28\n"
+                    + b"lxa: own.library is not there either\n" + told("nosuch.library", b"app/clitool", libs)),
+                   "C:Execute", "script")
+        # LIBS: is where the configuration has it, the drawer spelled as it is
+        top = self.outside_of("libs/")
+        os.makedirs(self.dir + "/app/Libs")
+        self.check((0, b"", told("own.library", b"CWD:app/clitool", self.dir.encode() + b"/app/Libs", top.encode() + b"/libs")),
+                   *self.own_config(LIBS=top + "/libs"), "app/clitool", "library", "own.library", "0")
+
+    def foreign_library(self, drawer):
+        """foreign.library, which is not lxa's, in `drawer`"""
+        with open(os.path.join(BUILD, "target", "sys", "Libs", "version.library"), "rb") as f:
+            return self.file("foreign.library", f.read().replace(b"version.library", b"foreign.library"), drawer)
+
+    def test_a_library_in_the_places_for_it(self):
+        self.tool("app/clitool")
+        self.foreign_library(self.dir + "/app/libs")
+        self.check((0, b"", b""), "app/clitool", "library", "foreign.library", "5")
+        top = self.outside_of("libs/")
+        self.foreign_library(top + "/libs")
+        self.tool()
+        config = self.own_config(LIBS=top + "/libs")
+        self.check((0, b"", b""), *config, "clitool", "library", "foreign.library", "5")
+        self.file("script", b"clitool library foreign.library 5\n")
+        self.check((0, b"", b""), *config, "C:Execute", "script")
+        # a LIBS of the configuration counts for a program with a drawer of its own, too
+        self.tool("other/clitool")
+        os.makedirs(self.dir + "/other/libs")
+        self.check((0, b"", b""), *config, "other/clitool", "library", "foreign.library", "5")
+
+    def test_a_library_that_cannot_be_used(self):
+        self.tool("app/clitool")
+        path = self.file("app/libs/own.library", b"no library").encode()
+        self.check((5, b"", b"lxa: %s is too old for CWD:app/clitool, or damaged\n" % path),
+                   "app/clitool", "library", "own.library", "5")
+        path = self.foreign_library(self.dir + "/app/libs").encode()
+        self.check((5, b"", b"lxa: %s is too old for CWD:app/clitool, or damaged\n" % path),
+                   "app/clitool", "library", "foreign.library", "5", "99")
+
+    def test_a_program_that_asks_for_a_newer_system(self):
+        """lxa's own libraries are there, only not in such a version."""
+        self.tool()
+        for name in ("intuition.library", "graphics.library", "asl.library", "gadtools.library", "locale.library"):
+            self.check((5, b"", b""), "clitool", "library", name, "5", "99")
 
     def test_a_directory_added_to_a_drive(self):
         """comes after the drive, as after an assign"""

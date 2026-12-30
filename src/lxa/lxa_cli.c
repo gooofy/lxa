@@ -7,6 +7,7 @@
 #include "lxa_clip.h"
 #include "lxa_vclock.h"
 #include "lxa_rtg_host.h"
+#include "lxa_ndk_offsets.h"
 
 #define TASK_STATE      15          /* tc_State */
 #define TASK_NAME       10
@@ -35,7 +36,7 @@ static bool     s_task_crashed;             /* any; the others may go on */
 static bool     s_dead;                     /* nothing can happen any more */
 static bool     s_no_directory;
 static bool     s_output_lost;
-static char     s_missing[256];             /* libraries and devices */
+static char     s_missing[256];             /* devices */
 
 /* -- which program ------------------------------------------------------- */
 
@@ -440,25 +441,108 @@ void lxa_cli_alert(uint32_t number)
               number & 0x80000000 ? "guru, alert" : "alert", number, what);
 }
 
+/* Is `name` new in `list`, names with a blank behind each?  Then it is added.
+ * A full list takes none, and nothing is told any more. */
+static bool first_time(char *list, size_t size, const char *name)
+{
+    size_t len = strlen(name);
+
+    for (const char *p = list; (p = strstr(p, name)); p += len)
+        if ((p == list || p[-1] == ' ') && p[len] == ' ')
+            return false;
+    if (strlen(list) + len + 2 > size)
+        return false;
+    strcat(strcat(list, name), " ");
+    return true;
+}
+
+static bool in_liblist(const char *name)
+{
+    uint32_t node = m68k_read_memory_32(m68k_read_memory_32(4) + OFF_EB_LIBLIST);
+
+    for (; node && m68k_read_memory_32(node); node = m68k_read_memory_32(node))
+        if (m68k_read_memory_32(node + TASK_NAME) && !strcmp(_mgetstr(m68k_read_memory_32(node + TASK_NAME)), name))
+            return true;
+    return false;
+}
+
+/* Libraries that programs of others need and seldom bring along */
+static const struct { const char *name, *aminet; } s_known[] = {
+    { "arp.library",         "text/edit/vim53rt" },
+    { "bgui.library",        "dev/gui/bgui" },
+    { "powerpacker.library", "util/libs/pplib16" },
+    { "req.library",         "util/libs/ReqLib28" },
+    { "reqtools.library",    "util/libs/ReqToolsUsr" },
+};
+
+/* A program has asked for a library that is not lxa's and did not get it.
+ * Whether it can do without nobody knows, and some ask for several: one line,
+ * which tells what to do if it cannot, and a short one for each further
+ * library.  Nothing about classes, modules and the like, which are asked for on
+ * the off chance (gadgets/bgui_bar.gadget). */
+static void tell_missing_library(const char *file)
+{
+    static char told[1024], before[2 * PATH_MAX + 512];
+    uint32_t task = m68k_read_memory_32(m68k_read_memory_32(4) + EXECBASE_THISTASK);
+    bool process = m68k_read_memory_8(task + TASK_TYPE) == NT_PROCESS && m68k_read_memory_32(task + PROCESS_CLI);
+    const char *who = process ? lxa_cli_task_name(task) : g_loadfile;       /* else a helper of the program's */
+    const char *end = strrchr(file, '.'), *aminet = "", *link = "";
+    char amiga[80], path[PATH_MAX], places[sizeof(before)];
+    int len, start;
+
+    for (const char *c = file; *c; c++)
+        if (*c <= ' ' || *c > '~')
+            return;
+    if (!end || end == file || strcasecmp(end, ".library"))
+        return;
+    snprintf(amiga, sizeof(amiga), "LIBS:%s", file);
+    if (vfs_resolve_path(amiga, path, sizeof(path)) && is_file(path))
+    {
+        if (first_time(told, sizeof(told), file))
+            lxa_error("%s is too old for %s, or damaged", path, who);
+        return;
+    }
+    /* one of the ROM's, or the program's own, and not in that version */
+    if (in_liblist(file) || !first_time(told, sizeof(told), file))
+        return;
+
+    /* A program that a shell runs does not get the drawer beside it, and nobody
+     * puts one into C:. */
+    start = len = snprintf(places, sizeof(places), ". If %.200s needs it, put it into ", who);
+    for (int all = who != g_loadfile || !strncasecmp(g_loadfile, "C:", 2); all < 2; all++)
+        if (vfs_library_drawer(!all, path, sizeof(path)))
+            len += sprintf(places + len, "%s%s", len > start ? " or, for all programs, into " : "", path);
+    for (size_t i = 0; i < sizeof(s_known) / sizeof(s_known[0]); i++)
+        if (!strcasecmp(file, s_known[i].name))
+        {
+            aminet = s_known[i].aminet;
+            link = "; it is on https://aminet.net/package/";
+        }
+    lxa_error("%s is not there%s%s%s", file, len == start ? "" : strcmp(places, before) ? places : " either", link, aminet);
+    strcpy(before, places);
+}
+
 void lxa_cli_no_library(const char *name)
 {
     static char told[256];
+    const char *file = strrchr(name, '/') ? strrchr(name, '/') + 1 : strchr(name, ':') ? strchr(name, ':') + 1 : name;
     char amiga[80], path[PATH_MAX], found[PATH_MAX];
+    bool device = vfs_is_device_name(name);
     size_t len = strlen(s_missing);
+
+    if (g_library_mode || strlen(name) >= 64)
+        return;
 
     /* A system directory of the user's own, or one lxa does not update, may lack
      * a library that lxa once had in its ROM.  Few programs say what that means:
      * without diskfont.library all fonts look like topaz.  IPrefs asks for that
      * one before the program starts, if the preferences name a font. */
-    if (!g_library_mode && (g_program_loaded || !strcmp(name, "diskfont.library")) && strlen(name) < 64 &&
-        !strstr(told, name) && strlen(told) + strlen(name) + 2 < sizeof(told) &&
-        vfs_own_library(name, path, sizeof(path)))
+    if ((g_program_loaded || !strcmp(name, "diskfont.library")) && vfs_own_library(name, path, sizeof(path)))
     {
-        const char *drawer = vfs_is_device_name(name) ? "DEVS" : "LIBS";
+        const char *drawer = device ? "DEVS" : "LIBS";
 
         snprintf(amiga, sizeof(amiga), "%s:%s", drawer, name);
-        strcat(strcat(told, name), " ");
-        if (!vfs_resolve_path(amiga, found, sizeof(found)) || !is_file(found))
+        if (first_time(told, sizeof(told), name) && (!vfs_resolve_path(amiga, found, sizeof(found)) || !is_file(found)))
         {
             if (!rtg_enabled() && (!strcmp(name, "Picasso96API.library") || !strcmp(name, "cybergraphics.library")))
                 lxa_error("%s needs a graphics board: use --rtg", name);
@@ -466,10 +550,12 @@ void lxa_cli_no_library(const char *name)
                 lxa_error("%s: has no %s; the one that comes with lxa is in %s", drawer, name, path);
         }
     }
+    else if (g_program_loaded && !device && !vfs_own_library(file, path, sizeof(path)))
+        tell_missing_library(file);
 
-    if (g_library_mode || !g_program_loaded || strstr(s_missing, name) || len + strlen(name) + 3 > sizeof(s_missing))
-        return;
-    sprintf(s_missing + len, "%s%s", len ? ", " : "", name);
+    /* devices are told of at the end, if the program gives up */
+    if (device && g_program_loaded && !strstr(s_missing, name) && len + strlen(name) + 3 <= sizeof(s_missing))
+        sprintf(s_missing + len, "%s%s", len ? ", " : "", name);
 }
 
 static bool is_lxas(uint32_t seglist)
@@ -525,7 +611,7 @@ int lxa_cli_exit_code(int program_rc)
         lxa_error("%s: not an Amiga program", g_loadfile);
         return LXA_EXIT_NO_PROGRAM;
     }
-    /* many programs only ask whether a library is there; this one gave up */
+    /* many programs only ask whether a device is there; this one gave up */
     if (*s_missing && (program_rc < 0 || program_rc >= RETURN_FAIL))
         lxa_error("%s could not open %s", g_loadfile, s_missing);
     /* 3.1's Type and others return 0 all the same: there a requester tells */

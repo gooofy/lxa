@@ -1743,7 +1743,7 @@ static void update_system_binaries(void)
     
     /* Second try: data_dir/C -> ~/.lxa/System/C, data_dir/System -> ~/.lxa/System/System */
     /* This handles the build output structure */
-    const char *subdirs[] = {"C", "System", "Libs", "Devs", "L", "Rexxc", "Samples", NULL};
+    const char *subdirs[] = {"C", "System", "Libs", "Devs", "L", "Rexxc", NULL};
     for (int i = 0; subdirs[i]; i++) {
         n = snprintf(src_path, sizeof(src_path), "%s/%s", data_dir, subdirs[i]);
         if (n < 0 || (size_t)n >= sizeof(src_path)) continue;
@@ -2206,8 +2206,16 @@ bool vfs_assign_prepend_path(const char *name, const char *linux_path)
     
     assign_entry_t *entry = find_assign(name);
     if (!entry) {
-        /* Create new assign with this path */
-        return vfs_assign_add(name, normalized_path, ASSIGN_LOCK);
+        /* a drive of that name in the configuration would be hidden by the
+         * assign: it comes behind the program's drawer */
+        const char *device = has_drive(name) ? name : vfs_device_of_volume(name);
+        const char *drive = device ? drive_dir(device) : NULL;
+
+        if (!drive || !is_directory(drive))
+            return vfs_assign_add(name, normalized_path, ASSIGN_LOCK);
+        if (!vfs_assign_add(name, drive, ASSIGN_LOCK))
+            return false;
+        entry = find_assign(name);
     }
     
     /* Prepend path to existing assign (at the beginning) */
@@ -2470,6 +2478,36 @@ int vfs_assign_get_paths(const char *name, const char **paths, int max_count)
 /*
  * Set the directory of the program lxa was started with (see vfs.h).
  */
+bool vfs_library_drawer(bool of_program, char *drawer, size_t maxlen)
+{
+    assign_entry_t *libs = find_assign("LIBS");
+    const char *found = NULL;
+    int n;
+
+    if (!of_program) {
+        for (assign_path_t *ap = libs ? libs->paths : NULL; ap && !found; ap = ap->next)
+            if (!ap->of_program)
+                found = ap->linux_path;
+        if (!found)
+            found = drive_dir("LIBS");
+        n = found ? snprintf(drawer, maxlen, "%s", found) : -1;
+    } else {
+        char name[] = "libs";
+        DIR *dir = *g_progdir ? opendir(g_progdir) : NULL;
+        struct dirent *entry;
+
+        while (dir && (entry = readdir(dir)) != NULL)
+            if (strcasecmp(entry->d_name, name) == 0) {     /* "Libs" */
+                strcpy(name, entry->d_name);
+                break;
+            }
+        if (dir)
+            closedir(dir);
+        n = dir ? snprintf(drawer, maxlen, "%s/%s", g_progdir, name) : -1;
+    }
+    return n >= 0 && (size_t)n < maxlen;
+}
+
 void vfs_set_progdir(const char *path)
 {
     if (path) {

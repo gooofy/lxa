@@ -754,9 +754,9 @@ int main(int argc, char **argv)
         Alert(strtoul(arg, NULL, 16));
         return 0;
     }
-    if (!strcmp(deed, "library"))               /* open one, return the code given */
+    if (!strcmp(deed, "library"))               /* open one, of a version, return the code given */
     {
-        struct Library *lib = OpenLibrary((STRPTR)arg, 0);
+        struct Library *lib = OpenLibrary((STRPTR)arg, argc > 4 ? atoi(argv[4]) : 0);
 
         if (lib)
             CloseLibrary(lib);
