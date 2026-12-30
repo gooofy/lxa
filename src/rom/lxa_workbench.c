@@ -34,6 +34,9 @@
 
 #include "util.h"
 
+BPTR lxa_dos_copy_path(BPTR path);      /* lxa_dos.c */
+void lxa_dos_free_path(BPTR path);
+
 #define VERSION    44
 #define REVISION   1
 #define EXLIBNAME  "workbench"
@@ -446,68 +449,6 @@ static VOID workbench_free_list_copy(struct List *list)
 
     workbench_free_path_list(list);
     FreeMem(list, sizeof(*list));
-}
-
-static BPTR workbench_duplicate_search_path(BPTR original)
-{
-    BPTR head = 0;
-    BPTR tail = 0;
-    BPTR *entry = (BPTR *)BADDR(original);
-
-    while (entry)
-    {
-        BPTR dup_lock = entry[1] ? DupLock(entry[1]) : 0;
-        BPTR *copy_entry = (BPTR *)AllocVec(sizeof(BPTR) * 2, MEMF_CLEAR);
-
-        if (!copy_entry || (entry[1] && !dup_lock))
-        {
-            if (dup_lock)
-                UnLock(dup_lock);
-
-            while (head)
-            {
-                BPTR *next = (BPTR *)BADDR(((BPTR *)BADDR(head))[0]);
-                if (((BPTR *)BADDR(head))[1])
-                    UnLock(((BPTR *)BADDR(head))[1]);
-                FreeVec(BADDR(head));
-                head = next ? MKBADDR(next) : 0;
-            }
-
-            return 0;
-        }
-
-        copy_entry[0] = 0;
-        copy_entry[1] = dup_lock;
-
-        if (!head)
-        {
-            head = MKBADDR(copy_entry);
-            tail = head;
-        }
-        else
-        {
-            ((BPTR *)BADDR(tail))[0] = MKBADDR(copy_entry);
-            tail = MKBADDR(copy_entry);
-        }
-
-        entry = (BPTR *)BADDR(entry[0]);
-    }
-
-    return head;
-}
-
-static VOID workbench_free_search_path(BPTR path)
-{
-    BPTR *entry = (BPTR *)BADDR(path);
-
-    while (entry)
-    {
-        BPTR *next = (BPTR *)BADDR(entry[0]);
-        if (entry[1])
-            UnLock(entry[1]);
-        FreeVec(entry);
-        entry = next;
-    }
 }
 
 static BOOL workbench_resolve_name(CONST_STRPTR name,
@@ -1141,7 +1082,7 @@ LONG _workbench_WorkbenchControlA ( register struct WorkbenchBase *WorkbenchBase
                     return FALSE;
                 }
 
-                *out_path = cli ? workbench_duplicate_search_path(cli->cli_CommandDir) : 0;
+                *out_path = cli ? lxa_dos_copy_path(cli->cli_CommandDir) : 0;
                 if (cli && cli->cli_CommandDir && !*out_path)
                 {
                     SetIoErr(ERROR_NO_FREE_STORE);
@@ -1151,7 +1092,7 @@ LONG _workbench_WorkbenchControlA ( register struct WorkbenchBase *WorkbenchBase
             }
 
             case WBCTRLA_FreeSearchPath:
-                workbench_free_search_path((BPTR)tag->ti_Data);
+                lxa_dos_free_path((BPTR)tag->ti_Data);
                 break;
 
             case WBCTRLA_GetDefaultStackSize:

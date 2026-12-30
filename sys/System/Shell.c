@@ -1449,6 +1449,7 @@ static LONG run_external(const char *cmdname, char *args)
     me->pr_HomeDir = old_home;
     if (home)
         UnLock(home);
+    seg = cli->cli_Module;      /* 0: the program keeps it (probe dos/climodule) */
     cli->cli_Module = 0;
     if (segarray)
         segarray[3] = old_seg;
@@ -1457,7 +1458,7 @@ static LONG run_external(const char *cmdname, char *args)
         if (res->seg_UC > 0)
             res->seg_UC--;
         Permit();
-    } else {
+    } else if (seg) {
         UnLoadSeg(seg);
     }
     SetIoErr(last_result2);

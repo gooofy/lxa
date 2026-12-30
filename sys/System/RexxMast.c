@@ -63,6 +63,19 @@ static BPTR client_stream(struct RexxMsg *rm, BOOL out)
     return (BPTR)RexxSysBase->rl_NIL;
 }
 
+/* the path of the client's CLI: its programs find the commands there (probe
+ * rexx/rexxdetach) */
+static BPTR client_path(struct RexxMsg *rm)
+{
+    struct Process *pr = NULL;
+
+    if (rm->rm_Node.mn_ReplyPort)
+        pr = (struct Process *)rm->rm_Node.mn_ReplyPort->mp_SigTask;
+    if (pr && pr->pr_Task.tc_Node.ln_Type == NT_PROCESS && pr->pr_CLI)
+        return ((struct CommandLineInterface *)BADDR(pr->pr_CLI))->cli_CommandDir;
+    return 0;
+}
+
 static BPTR client_dir(struct RexxMsg *rm)
 {
     struct Task *t = NULL;
@@ -207,6 +220,7 @@ static BOOL launch(struct RexxMsg *rm)
 {
     struct RxsLib *rl = RexxSysBase;
     struct Process *pr;
+    struct CommandLineInterface *cli = Cli();
     struct interp *ip;
     BPTR dir;
 
@@ -217,6 +231,7 @@ static BOOL launch(struct RexxMsg *rm)
 
     Forbid();
     rl->rl_NumTask++;
+    cli->cli_CommandDir = client_path(rm);      /* the program gets a copy */
     pr = CreateNewProcTags(NP_Seglist, (ULONG)ip->seg,
                            NP_FreeSeglist, FALSE,
                            NP_ExitCode, (ULONG)interp_exit,
@@ -232,6 +247,7 @@ static BOOL launch(struct RexxMsg *rm)
                            NP_CurrentDir, (ULONG)dir,
                            NP_CopyVars, FALSE,
                            TAG_DONE);
+    cli->cli_CommandDir = 0;
     if (pr) {
         pr->pr_Task.tc_UserData = (APTR)rm;
         ip->proc = pr;
@@ -354,22 +370,69 @@ static void handle(struct RexxMsg *rm, BOOL async, BOOL *closing)
 }
 
 /*
- * ARexx programs know nothing of the shell that started RexxMast, and the process of
- * the REXX port has no variables or aliases itself (probe rexx/rexxvars).  They are
- * put aside, not deleted: started without Run, this is the shell's own process.
+ * The process of the REXX port, as on AmigaOS 3.1 (probe rexx/rexxdetach): a child of
+ * the one that the user started, so that the shell goes on, without anything of it: no
+ * streams, directories, variables or aliases (probe rexx/rexxvars).  It runs on a
+ * seglist of its own, because the starter ends while it runs and both have data.
  */
-static void move_vars(struct MinList *from, struct MinList *to)
-{
-    struct Node *n;
+#define SERVER_NAME "RexxMaster"
 
-    while ((n = RemHead((struct List *)from)))
-        AddTail((struct List *)to, n);
+struct start {
+    struct Task *starter;
+    LONG rc;                    /* what the starter returns */
+};
+
+static LONG start_server(void)
+{
+    struct start start = { FindTask(NULL), RETURN_FAIL };
+    struct Process *pr = NULL;
+    BPTR seg = LoadSeg((STRPTR)"SYS:System/RexxMast");
+    /* not with NP_Cli: on 3.1 the server has no CLI number, Status does not list it */
+    struct CommandLineInterface *cli = AllocDosObject(DOS_CLI, NULL);
+
+    SetSignal(0, SIGF_SINGLE);
+    Forbid();
+    if (seg && cli)
+        pr = CreateNewProcTags(NP_Seglist, (ULONG)seg,
+                               NP_FreeSeglist, TRUE,
+                               NP_Name, (ULONG)SERVER_NAME,
+                               NP_Priority, 4,
+                               NP_StackSize, 16384,
+                               NP_Input, 0,
+                               NP_Output, 0,
+                               NP_ConsoleTask, 0,
+                               NP_CurrentDir, 0,
+                               NP_HomeDir, 0,
+                               NP_CopyVars, FALSE,
+                               TAG_DONE);
+    if (pr) {
+        pr->pr_CLI = MKBADDR(cli);
+        pr->pr_Flags |= PRF_FREECLI;
+        pr->pr_Task.tc_UserData = (APTR)&start;
+    }
+    Permit();
+    if (!pr) {
+        if (seg)
+            UnLoadSeg(seg);
+        if (cli)
+            FreeDosObject(DOS_CLI, cli);
+        return RETURN_FAIL;
+    }
+    Wait(SIGF_SINGLE);          /* its ports are there, or it gave up */
+    return start.rc;
+}
+
+/* the server's part of start_server() */
+static void started(struct start *start, LONG rc)
+{
+    start->rc = rc;
+    Signal(start->starter, SIGF_SINGLE);
 }
 
 int main(void)
 {
-    struct MinList *own_vars = &((struct Process *)FindTask(NULL))->pr_LocalVars;
-    struct MinList shell_vars;
+    struct Task *me = FindTask(NULL);
+    struct start *start = (struct start *)me->tc_UserData;
     struct RxsLib *rl;
     struct MsgPort *rexx;
     struct RexxMsg *rm;
@@ -377,27 +440,35 @@ int main(void)
     BYTE sig;
 
     (void)version;
-    RexxSysBase = (struct RxsLib *)OpenLibrary((STRPTR)"rexxsyslib.library", 36);
-    if (!RexxSysBase)
+    if (!lxa_rexx_name_eq(me->tc_Node.ln_Name, SERVER_NAME, sizeof(SERVER_NAME) - 1)) {
+        Forbid();
+        rexx = FindPort((STRPTR)"REXX");
+        Permit();
+        if (!rexx)
+            return start_server();
+        if (Output())
+            PutStr((STRPTR)"REXX server already active\n");
         return RETURN_FAIL;
+    }
+
+    me->tc_Node.ln_Name = (char *)SERVER_NAME;      /* it was in the starter's memory */
+    RexxSysBase = (struct RxsLib *)OpenLibrary((STRPTR)"rexxsyslib.library", 36);
+    sig = AllocSignal(-1);
+    if (!RexxSysBase || sig < 0) {
+        if (RexxSysBase)
+            CloseLibrary((struct Library *)RexxSysBase);
+        started(start, RETURN_FAIL);
+        return RETURN_FAIL;
+    }
     rl = RexxSysBase;
 
     Forbid();
-    if (FindPort((STRPTR)"REXX")) {
+    if (FindPort((STRPTR)"REXX")) {     /* another one was faster */
         Permit();
         CloseLibrary((struct Library *)RexxSysBase);
-        return RETURN_OK;           /* already active */
-    }
-    sig = AllocSignal(-1);
-    if (sig < 0) {
-        Permit();
-        CloseLibrary((struct Library *)RexxSysBase);
+        started(start, RETURN_FAIL);
         return RETURN_FAIL;
     }
-    shell_vars.mlh_Head = (struct MinNode *)&shell_vars.mlh_Tail;
-    shell_vars.mlh_Tail = NULL;
-    shell_vars.mlh_TailPred = (struct MinNode *)&shell_vars.mlh_Head;
-    move_vars(own_vars, &shell_vars);
     rexx = &rl->rl_RexxPort;
     rexx->mp_Node.ln_Name = (char *)"REXX";
     rexx->mp_Node.ln_Type = NT_MSGPORT;
@@ -418,6 +489,7 @@ int main(void)
         arexx_port->mp_Node.ln_Pri = 0;
         AddPort(arexx_port);
     }
+    started(start, RETURN_OK);
 
     for (;;) {
         ULONG mask = 1UL << rexx->mp_SigBit;
@@ -437,9 +509,7 @@ int main(void)
         }
         if (closing)
             break;
-        Wait(mask | SIGBREAKF_CTRL_C);
-        if (SetSignal(0, SIGBREAKF_CTRL_C) & SIGBREAKF_CTRL_C)
-            closing = TRUE;
+        Wait(mask);             /* Ctrl-C does nothing (probe rexx/rexxdetach) */
     }
 
     /* RXC: the ports go away at once, running programs finish */
@@ -478,7 +548,6 @@ int main(void)
         Close((BPTR)rl->rl_TraceFH);
         rl->rl_TraceFH = 0;
     }
-    move_vars(&shell_vars, own_vars);
     CloseLibrary((struct Library *)RexxSysBase);
     return RETURN_OK;
 }

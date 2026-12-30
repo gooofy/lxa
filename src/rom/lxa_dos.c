@@ -4673,6 +4673,44 @@ LONG _dos_Execute ( register struct DosLibrary * __dos_a6 __asm("a6"),
     return DOSTRUE;
 }
 
+void lxa_dos_free_path(BPTR path)
+{
+    while (path)
+    {
+        BPTR *entry = (BPTR *)BADDR(path);
+
+        path = entry[0];
+        if (entry[1])
+            UnLock(entry[1]);
+        FreeVec(entry);
+    }
+}
+
+/* a path (cli_CommandDir) of its own for another CLI; 0: empty or no memory */
+BPTR lxa_dos_copy_path(BPTR path)
+{
+    BPTR copy = 0, *link = &copy;
+
+    for (; path; path = *(BPTR *)BADDR(path))
+    {
+        BPTR *entry = (BPTR *)AllocVec(2 * sizeof(BPTR), MEMF_PUBLIC | MEMF_CLEAR);
+        BPTR  lock  = ((BPTR *)BADDR(path))[1];
+
+        if (entry)
+        {
+            *link = MKBADDR(entry);
+            link = entry;
+            entry[1] = lock ? DupLock(lock) : 0;
+        }
+        if (!entry || (lock && !entry[1]))
+        {
+            lxa_dos_free_path(copy);
+            return 0;
+        }
+    }
+    return copy;
+}
+
 void *_dos_AllocDosObject (register struct DosLibrary *__dos_a6 __asm("a6"),
                                     register ULONG              type    __asm("d1"),
                                     register struct TagItem    *tags    __asm("d2"))
@@ -4852,7 +4890,7 @@ void _dos_FreeDosObject (register struct DosLibrary *__dos_a6 __asm("a6"),
         {
             struct CommandLineInterface *cli = (struct CommandLineInterface *)ptr;
 
-            BPTR *cdir = (BPTR *)BADDR(cli->cli_CommandDir);
+            BPTR path = cli->cli_CommandDir;
 
             FreeVec(BADDR(cli->cli_SetName));
             FreeVec(BADDR(cli->cli_CommandName));
@@ -4860,13 +4898,7 @@ void _dos_FreeDosObject (register struct DosLibrary *__dos_a6 __asm("a6"),
             FreeVec(BADDR(cli->cli_Prompt));
             FreeVec(cli);
 
-            while (cdir)
-            {
-                BPTR *next = (BPTR *)BADDR(cdir[0]);
-                UnLock(cdir[1]);
-                FreeVec(cdir);
-                cdir = next;
-            }
+            lxa_dos_free_path(path);
             break;
 
     	}
@@ -6900,6 +6932,18 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
         process->pr_TaskNum = allocTaskNum(process);
 
         struct CommandLineInterface *cli = (struct CommandLineInterface *) AllocDosObject (DOS_CLI, (struct TagItem *)tags);
+        /* a copy of the creator's path, or the one of NP_Path, which is the
+         * child's then (probe dos/childpath) */
+        BPTR parentPath = IS_PROCESS(me) && me->pr_CLI ?
+                          ((struct CommandLineInterface *)BADDR(me->pr_CLI))->cli_CommandDir : 0;
+
+        if (cli && tag_exists(NP_Path, tags))
+            cli->cli_CommandDir = GetTagData(NP_Path, 0, tags);
+        else if (cli && parentPath && !(cli->cli_CommandDir = lxa_dos_copy_path(parentPath)))
+        {
+            FreeDosObject(DOS_CLI, cli);
+            cli = NULL;
+        }
         if (!cli)
         {
             LPRINTF (LOG_ERROR, "_dos: CreateNewProc() failed to allocate CLI structure\n");
@@ -6932,9 +6976,6 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
                 if (bstr_to_cstr(parentCli->cli_Prompt, (STRPTR)parentPrompt, sizeof(parentPrompt)))
                     bstr_set_from_cstr(cli->cli_Prompt, (CONST_STRPTR)parentPrompt);
             }
-
-            /* Inherit cli_CommandDir (path list) from parent CLI */
-            cli->cli_CommandDir = parentCli->cli_CommandDir;
 
             if (!curdir && parentCli->cli_SetName)
             {
@@ -12525,7 +12566,8 @@ LONG _dos_CliInitRun ( register struct DosLibrary * __dos_a6 __asm("a6"),
         char old_prompt[256];
         char old_dir_name[256];
 
-        cli->cli_CommandDir = old_cli->cli_CommandDir;
+        lxa_dos_free_path(cli->cli_CommandDir);
+        cli->cli_CommandDir = lxa_dos_copy_path(old_cli->cli_CommandDir);
 
         if (bstr_to_cstr(old_cli->cli_Prompt, (STRPTR)old_prompt, sizeof(old_prompt)))
             bstr_set_from_cstr(cli->cli_Prompt, (CONST_STRPTR)old_prompt);

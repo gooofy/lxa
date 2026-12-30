@@ -1,0 +1,49 @@
+-- without Run
+script = 0
+  out: 42
+process = "RexxMaster"
+priority = 4
+CLI = 1
+task number = 0
+input = 0
+output = 0
+console = 0
+current directory = 0
+home directory = 0
+REXX port after Ctrl-C = 1
+script = 0
+  out: 56
+-- a second one
+script = 20
+  out: SYS:System/RexxMast failed returncode 20
+it says = "REXX server already active"
+-- another priority, a path
+script = 0
+  out: found
+  out: rexxtype: Unknown command
+  out: rexxtype failed returncode 10
+process = "RexxMaster"
+priority = 4
+CLI = 1
+task number = 0
+input = 0
+output = 0
+console = 0
+current directory = 0
+home directory = 0
+in the table of CLIs = 0
+script = 0
+  out: found
+-- with Run
+script = 0
+  out: 72
+process = "RexxMaster"
+priority = 4
+CLI = 1
+task number = 0
+input = 0
+output = 0
+console = 0
+current directory = 0
+home directory = 0
+no REXX port

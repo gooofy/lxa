@@ -9,6 +9,29 @@
 
 #define OUTFILE "T:rexxvars.out"
 
+static BOOL str_eq_n(const char *a, const char *b, LONG n)
+{
+    while (n && *a++ == *b++)
+        n--;
+    return n == 0;
+}
+
+/* the shell's variable "process" has its number, which depends on what else runs */
+static void hide_number(void)
+{
+    static char buf[256];
+    BPTR fh = Open((STRPTR)OUTFILE, MODE_OLDFILE);
+    LONG n = Read(fh, buf, sizeof(buf)), i, j;
+    for (i = 0; i + 8 < n; i++)
+        if (str_eq_n(buf + i, "process ", 8))
+            for (j = i + 8; j < n && buf[j] != '\n'; j++)
+                if (buf[j] != ' ')
+                    buf[j] = '#';
+    Seek(fh, 0, OFFSET_BEGINNING);
+    Write(fh, buf, n > 0 ? n : 0);
+    Close(fh);
+}
+
 static void rx(const char *cmd)
 {
     BPTR in = Open((STRPTR)"NIL:", MODE_OLDFILE);
@@ -16,6 +39,7 @@ static void rx(const char *cmd)
     LONG rc = SystemTags((STRPTR)cmd, SYS_Input, in, SYS_Output, out, TAG_DONE);
     Close(in); Close(out);
     probe_s(cmd); probe_s(": rc="); probe_dec(rc); probe_ch('\n');
+    hide_number();
     P_FILE("  out", OUTFILE);
     DeleteFile((STRPTR)OUTFILE);
 }

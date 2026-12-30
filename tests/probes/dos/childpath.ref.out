@@ -1,0 +1,36 @@
+-- no path
+directories of the child = 0
+the creator's list = 0
+the creator's lock = 0
+the creator's directories = 0
+-- a path of two
+directories of the child = 2
+the creator's list = 0
+the creator's lock = 0
+the creator's directories = 2
+-- NP_Path
+directories of the child = 1
+the creator's list = 0
+the creator's lock = 0
+the creator's directories = 2
+-- NP_Path 0
+directories of the child = 0
+the creator's list = 0
+the creator's lock = 0
+the creator's directories = 2
+-- System()
+Current_directory
+System:C
+System:S
+Ram Disk:T
+C:
+the creator's directories = 2
+Current_directory
+C:
+the creator's directories = 2
+-- Run
+Current_directory
+System:C
+System:S
+Ram Disk:T
+C:

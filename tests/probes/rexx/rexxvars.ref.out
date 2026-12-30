@@ -16,7 +16,7 @@ SYS:Rexxc/RX T:rexxvars.rexx: rc=0
 -- /* */
 address command 'Set'
 SYS:Rexxc/RX T:rexxvars.rexx: rc=0
-  out: process           5
+  out: process           #
   out: RC                0
   out: Result2           0
 -- /* */
