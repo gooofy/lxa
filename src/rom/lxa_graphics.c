@@ -3022,10 +3022,10 @@ static __attribute__((noinline)) UWORD gfx_text_cells(struct RastPort *rp, const
     return done;
 }
 
-/* row r of the template of gfx_text_template(); tmp: as much memory again, for the underline */
+/* row r of the template of gfx_text_template() */
 static __attribute__((noinline)) void gfx_text_row(const struct RastPort *rp, const struct TextFont *font,
                                                    CONST_STRPTR string, UWORD count, WORD r,
-                                                   UBYTE *row, UBYTE *tmp, WORD bpr, WORD ox, WORD tw)
+                                                   UBYTE *row, WORD bpr, WORD ox, WORD tw)
 {
     const ULONG *charloc = (const ULONG *)font->tf_CharLoc;
     BOOL prop = (font->tf_Flags & FPF_PROPORTIONAL) || font->tf_CharKern || font->tf_CharSpace;
@@ -3074,16 +3074,20 @@ static __attribute__((noinline)) void gfx_text_row(const struct RastPort *rp, co
             row[k] |= (UBYTE)(row[0] >> bits);
     }
 
-    /* underline: the whole extent, except next to glyph pixels */
-    if (tmp && r == font->tf_Baseline + 1)
+    /* underline: the whole extent, except next to glyph pixels; from left to right,
+     * with what the byte before was, so that it needs no second row either */
+    if ((rp->AlgoStyle & FSF_UNDERLINED) && r == font->tf_Baseline + 1)
     {
-        WORD px;
-        lxa_memcpy(tmp, row, (ULONG)bpr);
-#define ORIG_BIT(p) ((p) >= 0 && (p) < tw && (tmp[(p) >> 3] & (0x80 >> ((p) & 7))))
-        for (px = 0; px < tw; px++)
-            if (!ORIG_BIT(px - 1) && !ORIG_BIT(px) && !ORIG_BIT(px + 1))
-                row[px >> 3] |= (UBYTE)(0x80 >> (px & 7));
-#undef ORIG_BIT
+        UBYTE before = 0;
+
+        row[tw >> 3] &= (UBYTE)(0xff00 >> (tw & 7));    /* bold may go on behind the extent */
+        for (k = 0; k < (WORD)((tw + 7) >> 3); k++)
+        {
+            UBYTE b = row[k];
+
+            row[k] |= (UBYTE)~(b | (b >> 1) | (b << 1) | (before << 7) | (row[k + 1] >> 7));
+            before = b;
+        }
     }
 }
 
@@ -3103,9 +3107,7 @@ static __attribute__((noinline)) void gfx_text_template(struct RastPort *rp, str
 {
     WORD minx, maxx, left, right, adv, ox, tw, bpr, r;
     UBYTE stackbuf[96];             /* a task may have little stack */
-    UBYTE *row, *tmp;
-    ULONG memsize;
-    BOOL underlined = (rp->AlgoStyle & FSF_UNDERLINED) != 0;
+    UBYTE *row;
 
     adv = gfx_text_plain_extent(rp, font, string, count, &minx, &maxx);
     gfx_text_style_extra(rp, font, &left, &right);
@@ -3115,18 +3117,16 @@ static __attribute__((noinline)) void gfx_text_template(struct RastPort *rp, str
     if (tw > 0)
     {
         bpr = (WORD)((((tw + 15) >> 4) << 1) + 2);
-        memsize = underlined ? 2 * (ULONG)bpr : (ULONG)bpr;
-        row = memsize <= sizeof(stackbuf) ? stackbuf : (UBYTE *)AllocMem(memsize, MEMF_ANY);
+        row = bpr <= (WORD)sizeof(stackbuf) ? stackbuf : (UBYTE *)AllocMem(bpr, MEMF_ANY);
         if (row)
         {
-            tmp = underlined ? row + bpr : NULL;
             for (r = 0; r < font->tf_YSize; r++)
             {
-                gfx_text_row(rp, font, string, count, r, row, tmp, bpr, ox, tw);
+                gfx_text_row(rp, font, string, count, r, row, bpr, ox, tw);
                 gfx_template_blit(rp, row, 0, bpr, (LONG)rp->cp_x + ox, (LONG)rp->cp_y - font->tf_Baseline + r, tw, 1);
             }
             if (row != stackbuf)
-                FreeMem(row, memsize);
+                FreeMem(row, bpr);
         }
     }
     rp->cp_x = (WORD)(rp->cp_x + adv);

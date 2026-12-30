@@ -4,6 +4,7 @@
  *    around address 0 then, so this is no probe.
  *  - The stack it needs, the least of many calls: in some of them another task gets the
  *    CPU, and the registers are on the stack, too.
+ *  - A line of 60 characters is drawn without memory, too, underlined as well (Task S25).
  */
 #include <exec/types.h>
 #include <exec/memory.h>
@@ -109,6 +110,54 @@ static void ones(BYTE a, BYTE b, UBYTE mode)
     }
 }
 
+struct Piece {
+    struct Piece *next;
+    ULONG size;
+};
+
+static void no_memory(const char *name, UBYTE with)
+{
+    static UBYTE plane[2][80 * 10];
+    struct BitMap bm;
+    struct RastPort rp;
+    struct Piece *all = NULL, *piece;
+    ULONG size;
+    WORD i, k, wrong = 0;
+
+    InitBitMap(&bm, 1, 640, 10);
+    InitRastPort(&rp);
+    rp.BitMap = &bm;
+    SetFont(&rp, w->WScreen->RastPort.Font);
+    rp.AlgoStyle = with;
+    for (i = 0; i < 2; i++) {
+        bm.Planes[0] = plane[i];
+        SetRast(&rp, 0);
+        Move(&rp, 0, 7);
+        if (i) {
+            Forbid();
+            for (size = 1 << 20; size >= sizeof(*piece); size >>= 1)
+                while ((piece = AllocMem(size, MEMF_ANY))) {
+                    piece->next = all;
+                    piece->size = size;
+                    all = piece;
+                }
+        }
+        Text(&rp, (CONST_STRPTR)"The quick brown fox, jumping, _over_ the (lazy) dog; ABCDEFG", 60);
+    }
+    while ((piece = all)) {
+        all = piece->next;
+        FreeMem(piece, piece->size);
+    }
+    Permit();
+    for (k = 0; k < (WORD)sizeof(plane[0]); k++)
+        if (plane[0][k] != plane[1][k])
+            wrong++;
+    if (wrong) {
+        Printf((CONST_STRPTR)"%s without memory: %ld bytes are wrong\n", (ULONG)name, (LONG)wrong);
+        bad++;
+    }
+}
+
 int main(void)
 {
     BYTE a, b;
@@ -127,6 +176,9 @@ int main(void)
     stack("plain", FS_NORMAL, 640);
     stack("bold", FSF_BOLD, 576);
     stack("underlined", FSF_UNDERLINED, 576);
+    no_memory("plain", FS_NORMAL);
+    no_memory("bold", FSF_BOLD);
+    no_memory("underlined", FSF_UNDERLINED);
     CloseWindow(w);
     Printf((CONST_STRPTR)(bad ? "FAIL\n" : "PASS\n"));
     return bad ? 20 : 0;
