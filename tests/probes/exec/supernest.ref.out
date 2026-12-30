@@ -1,0 +1,10 @@
+-- Supervisor() in supervisor mode
+status register from user mode, S and I = 0x00000000
+format from user mode = 0
+status register from supervisor mode, S and I = 0x00002000
+format word from supervisor mode = 0x00000020
+stack pointer afterwards = 0
+the result = 42
+d2 = 0x12345678
+-- left with a frame on that frame
+reached = 1

@@ -429,7 +429,9 @@ _irq_exit:
 _exec_Supervisor:
     ori.w       #0x2000, sr                         | this will cause a priv viol exception if we're not in supervisor mode already
 
-    /* we were in supervisor mode already -> create a fake exception stack frame */
+    /* we were in supervisor mode already -> the frame of that exception, whole: from the
+     * 68010 on RTE takes a format word, too (AmigaOS 3.1, probe exec/supernest) */
+    move.w      #8*4, -(a7)                         | format 0, vector 8
     move.l      #1f, -(a7)                          | push return address on stack
     move.w      sr, -(a7)                           | push sr on stack
     jmp         (a5)                                | call user function to be executed in supervisor mode
