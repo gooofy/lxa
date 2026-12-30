@@ -81,6 +81,7 @@ function(add_disk_library target output_name)
         OUTPUT ${output}
         COMMAND ${M68K_GCC_BIN} ${LIBS_CFLAGS} ${DISKLIB_CFLAGS} ${LIBS_LDFLAGS} -o ${output} ${DISKLIB_SOURCES}
         DEPENDS ${DISKLIB_SOURCES} ${DISKLIB_HEADERS} ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/util.h
+                ${CMAKE_CURRENT_SOURCE_DIR}/../src/include/emucalls.h
         COMMENT "Building ${drawer}/${output_name}"
     )
 
@@ -160,6 +161,8 @@ add_disk_library(iffparse_disklib iffparse.library KEEPS_A4
 add_disk_library(locale_disklib locale.library
     SOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/lxa_locale.c
+    HEADERS
+        ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/lxa_localebase.h
 )
 
 add_disk_library(diskfont_disklib diskfont.library CPU020

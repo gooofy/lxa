@@ -79,7 +79,9 @@ set(ROM_C_SOURCES
 set(ROM_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/bcpl/lxa_bcpl.h
     ${CMAKE_CURRENT_SOURCE_DIR}/lxa_layers.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/lxa_localebase.h
     ${CMAKE_CURRENT_SOURCE_DIR}/lxa_locks.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/../include/emucalls.h
 )
 
 set(ROM_ASM_SOURCES

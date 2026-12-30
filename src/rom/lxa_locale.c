@@ -29,6 +29,7 @@
 #include <inline/utility.h>
 
 #include "util.h"
+#include "lxa_localebase.h"
 
 #define VERSION    40
 #define REVISION   4
@@ -47,11 +48,8 @@ struct UtilityBase *UtilityBase = NULL;
 
 /* LocaleBase structure (extends standard definition) */
 struct MyLocaleBase {
-    struct LocaleBase lb;
+    struct LxaLocaleBase base;
     BPTR              SegList;
-    struct Locale    *cached_locale;    /* the default locale (OpenLocale(NULL)):
-                                         * built in, or installed by IPrefs
-                                         * with LocalePrefsUpdate() */
     struct Catalog   *cached_catalog;
     STRPTR            cached_locale_name;
     STRPTR            cached_catalog_name;
@@ -949,12 +947,13 @@ struct MyLocaleBase * __g_lxa_locale_InitLib ( register struct MyLocaleBase *loc
     {
         CloseLibrary((struct Library *)UtilityBase);
         CloseLibrary((struct Library *)DOSBase);
-        disklib_free_base(&locb->lb.lb_LibNode);
+        disklib_free_base(&locb->base.lb.lb_LibNode);
         return NULL;
     }
     locb->SegList = seglist;
-    locb->lb.lb_SysPatches = TRUE;      /* RawDoFmt() is the localized one (probe locale/basics) */
-    locb->cached_locale = &g_DefaultLocale;
+    locb->base.lb.lb_SysPatches = TRUE;      /* RawDoFmt() is the localized one (probe locale/basics) */
+    locb->base.magic = LXA_LOCALEBASE_MAGIC;
+    locb->base.def = &g_DefaultLocale;
     locb->cached_catalog = NULL;
     locb->cached_locale_name = NULL;
     locb->cached_catalog_name = NULL;
@@ -966,15 +965,15 @@ struct MyLocaleBase * __g_lxa_locale_InitLib ( register struct MyLocaleBase *loc
 struct MyLocaleBase * __g_lxa_locale_OpenLib ( register struct MyLocaleBase *LocaleBase __asm("a6"))
 {
     DPRINTF (LOG_DEBUG, "_locale: OpenLib() called\n");
-    LocaleBase->lb.lb_LibNode.lib_OpenCnt++;
-    LocaleBase->lb.lb_LibNode.lib_Flags &= ~LIBF_DELEXP;
+    LocaleBase->base.lb.lb_LibNode.lib_OpenCnt++;
+    LocaleBase->base.lb.lb_LibNode.lib_Flags &= ~LIBF_DELEXP;
     return LocaleBase;
 }
 
 BPTR __g_lxa_locale_CloseLib ( register struct MyLocaleBase *locb __asm("a6"))
 {
     DPRINTF (LOG_DEBUG, "_locale: CloseLib() called\n");
-    locb->lb.lb_LibNode.lib_OpenCnt--;
+    locb->base.lb.lb_LibNode.lib_OpenCnt--;
     return (BPTR)0;
 }
 
@@ -982,7 +981,7 @@ BPTR __g_lxa_locale_CloseLib ( register struct MyLocaleBase *locb __asm("a6"))
  * default locale that IPrefs installed */
 BPTR __g_lxa_locale_ExpungeLib ( register struct MyLocaleBase *locb __asm("a6"))
 {
-    locb->lb.lb_LibNode.lib_Flags |= LIBF_DELEXP;
+    locb->base.lb.lb_LibNode.lib_Flags |= LIBF_DELEXP;
     return (BPTR)0;
 }
 
@@ -1191,8 +1190,8 @@ struct Locale * _locale_LocalePrefsUpdate ( register struct MyLocaleBase *Locale
     if (!locale)
         return NULL;
     Forbid();
-    old = LocaleBase->cached_locale;
-    LocaleBase->cached_locale = locale;
+    old = LocaleBase->base.def;
+    LocaleBase->base.def = locale;
     if (LocaleBase->cached_locale_name)
     {
         FreeVec(LocaleBase->cached_locale_name);
@@ -1568,40 +1567,6 @@ static LONG _loc_arg_size(const struct LocFmtSpec *spec)
     return 2;
 }
 
-/* unsigned value with the locale's digit grouping; returns TRUE if a
- * separator was inserted.  Digits are written backwards from end. */
-static BOOL _loc_group_digits(struct Locale *locale, ULONG value, char **pstart, BOOL group)
-{
-    char *p = *pstart;
-    const UBYTE *grouping = locale->loc_Grouping;
-    CONST_STRPTR sep = (CONST_STRPTR)locale->loc_GroupSeparator;
-    LONG gsize = (group && grouping && grouping[0] && grouping[0] != 255) ? grouping[0] : 0;
-    LONG gi = 0, n = 0;
-    BOOL inserted = FALSE;
-
-    do
-    {
-        if (gsize && n == gsize)
-        {
-            LONG sl = sep ? _loc_strlen_n(sep) : 0;
-            while (sl > 0)
-                *--p = sep[--sl];
-            inserted = TRUE;
-            n = 0;
-            if (grouping[gi + 1] == 255)
-                gsize = 0;
-            else if (grouping[gi + 1] != 0)
-                gsize = grouping[++gi];
-        }
-        *--p = (char)('0' + value % 10);
-        value /= 10;
-        n++;
-    } while (value);
-
-    *pstart = p;
-    return inserted;
-}
-
 APTR _locale_FormatString ( register struct MyLocaleBase *LocaleBase   __asm("a6"),
                             register struct Locale       *locale       __asm("a0"),
                             register CONST_STRPTR         fmtTemplate  __asm("a1"),
@@ -1690,8 +1655,8 @@ APTR _locale_FormatString ( register struct MyLocaleBase *LocaleBase   __asm("a6
                     neg = TRUE;
                     value = -value;
                 }
-                if (_loc_group_digits(locale, (ULONG)value, &str,
-                                      spec.type == 'D' || spec.type == 'U'))
+                if (lxa_group_digits(spec.type == 'D' || spec.type == 'U' ? locale : NULL,
+                                     (ULONG)value, &str))
                     grouped = TRUE;
                 if (neg)
                     *--str = '-';
@@ -1841,8 +1806,8 @@ STRPTR _locale_GetLocaleStr ( register struct MyLocaleBase *LocaleBase __asm("a6
 
     DPRINTF (LOG_DEBUG, "_locale: GetLocaleStr() called stringNum=%ld\n", stringNum);
 
-    if (LocaleBase && LocaleBase->cached_locale)
-        effective_locale = LocaleBase->cached_locale;
+    if (LocaleBase && LocaleBase->base.def)
+        effective_locale = LocaleBase->base.def;
 
     (void)effective_locale;
     
@@ -2021,7 +1986,7 @@ struct Locale * _locale_OpenLocale ( register struct MyLocaleBase *LocaleBase __
     if (!name || !*name)
     {
         Forbid();
-        locale = LocaleBase ? LocaleBase->cached_locale : &g_DefaultLocale;
+        locale = LocaleBase ? LocaleBase->base.def : &g_DefaultLocale;
         if (_loc_is_lxa_locale(locale))
             ((struct LXALocale *)locale)->opencnt++;
         Permit();

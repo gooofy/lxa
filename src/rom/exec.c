@@ -45,6 +45,7 @@
 #include <resources/misc.h>
 #include <resources/disk.h>
 #include "util.h"
+#include "lxa_localebase.h"
 #include "lxa_locks.h"
 #include "exceptions.h"
 
@@ -4430,7 +4431,8 @@ APTR _exec_OpenResource ( register struct ExecBase * SysBase __asm("a6"),
  *           included ("%.3d" of 32767 -> "327").  '.' without digits
  *           sets no limit
  *   l       LONG argument (repeatable); otherwise d/u/x/c take a WORD
- *   conv    d D (signed), u U (unsigned), x (upper-case hex!), X (lower-
+ *   conv    d D (signed), u U (unsigned; D and U group the digits as the
+ *           default locale says, probe exec/rdflocale), x (upper-case hex!), X (lower-
  *           case hex!), c (character, may be NUL), s (C string, NULL ->
  *           ""), b (BSTR); any other character is printed by itself,
  *           without the '%' and without padding; NUL ends the format
@@ -4450,10 +4452,14 @@ APTR _exec_OpenResource ( register struct ExecBase * SysBase __asm("a6"),
  *   D0 = character
  *   A3 = putChData
  *
- * Returns pointer to end of dataStream (past the last argument).
+ * Returns pointer to end of dataStream (past the last argument); dataStream + 2
+ * when digits were grouped, as FormatString() of locale.library does.
  */
 
 #define RDF_MAXARGS 64
+
+/* locale.library, which stays in memory once it was loaded at the start */
+static struct Library *g_locale_base;
 
 /* the LVO: the caller's D2-D7 go on the stack, D1 points to them (the
  * registers the PutChProc sees) */
@@ -4580,6 +4586,7 @@ APTR _exec_RawDoFmt ( register struct ExecBase * SysBase __asm("a6"),
     UBYTE sizes[RDF_MAXARGS + 1];
     UWORD offsets[RDF_MAXARGS + 1];
     UWORD cur, i, maxarg = 0, total = 0;
+    BOOL grouped = FALSE;
     struct rdf_spec sp;
 
     /* Helper to output a character via putChProc.  The PutChProc sees
@@ -4656,7 +4663,7 @@ APTR _exec_RawDoFmt ( register struct ExecBase * SysBase __asm("a6"),
             break;
 
         const UBYTE *arg = (const UBYTE *)___dataStream + offsets[sp.argnum];
-        char buf[16];
+        char buf[48];               /* ten digits and separators of any length */
         const UBYTE *field = (const UBYTE *)buf;
         LONG len = 0;
         BOOL negative = FALSE;
@@ -4678,23 +4685,25 @@ APTR _exec_RawDoFmt ( register struct ExecBase * SysBase __asm("a6"),
         {
             case 'd': case 'D': case 'u': case 'U':
             {
-                char tmp[12];
-                int n = 0;
+                const struct LxaLocaleBase *lb = (const struct LxaLocaleBase *)g_locale_base;
+                BOOL group = (sp.conv == 'D' || sp.conv == 'U') && lb && lb->magic == LXA_LOCALEBASE_MAGIC;
+                char *start = buf + sizeof(buf) - 1;
+
+                *start = 0;
                 if ((sp.conv == 'd' || sp.conv == 'D') && (LONG)value < 0)
                 {
                     negative = TRUE;
                     value = (ULONG)(-(LONG)value);
                 }
-                do
-                {
-                    tmp[n++] = (char)('0' + value % 10);
-                    value /= 10;
-                } while (value);
+                if (group)
+                    Forbid();       /* IPrefs may put another locale in its place */
+                grouped |= lxa_group_digits(group ? lb->def : NULL, value, &start);
+                if (group)
+                    Permit();
                 if (negative)
-                    buf[len++] = '-';
-                while (n)
-                    buf[len++] = tmp[--n];
-                buf[len] = 0;
+                    *--start = '-';
+                len = buf + sizeof(buf) - 1 - start;
+                field = (const UBYTE *)start;
                 break;
             }
             case 'x': case 'X':
@@ -4781,7 +4790,7 @@ APTR _exec_RawDoFmt ( register struct ExecBase * SysBase __asm("a6"),
     #undef PUT_CHAR
 
     DPRINTF (LOG_DEBUG, "_exec: RawDoFmt done, data used=%ld\n", (LONG)total);
-    return (APTR)((UBYTE *)___dataStream + total);
+    return (APTR)((UBYTE *)___dataStream + (grouped ? 2 : total));
 }
 
 ULONG exec_GetCC ( register struct ExecBase * SysBase __asm("a6"));
@@ -6525,7 +6534,7 @@ void _bootstrap(void)
 
     /* locale.library is in memory once the AmigaOS 3.1 Startup-Sequence has
      * run (probe exec/bootlibs) and never leaves it */
-    CloseLibrary (OpenLibrary ((STRPTR)"locale.library", 0));
+    CloseLibrary (g_locale_base = OpenLibrary ((STRPTR)"locale.library", 0));
 
     /* Phase 236: install the preferences in ENV:Sys before the program
      * starts, as the AmigaOS Startup-Sequence does with C:IPrefs (without
