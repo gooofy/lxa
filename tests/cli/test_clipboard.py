@@ -205,12 +205,24 @@ class Base(unittest.TestCase):
         time.sleep(0.3)
         self.assertEqual(self.ask("called"), "")
 
+    def asked_in_vain(self, clip):
+        """lxa knows of the host's new clip and has asked its owner, which does not
+        answer: that question takes 0.5 s."""
+        end = time.monotonic() + 10
+        while True:
+            asked = time.monotonic()
+            self.assertEqual(self.ids(), clip)
+            if time.monotonic() - asked >= 0.45:
+                return
+            self.assertLess(asked, end, "lxa does not hear of the clip")
+            time.sleep(0.05)
+
     def goes_on(self, clip):
         """The owner of the host's clip does not answer: lxa waits 0.5 s for it, but
         only once.  A busy machine only adds to the time an answer takes, so four quick
         answers in a row are proof: an lxa that waits again and again, if only at every
         fourth question, never gives them."""
-        self.assertEqual(self.ids(), clip)
+        self.asked_in_vain(clip)
         quick = 0
         for _ in range(60):
             asked = time.monotonic()
@@ -219,6 +231,33 @@ class Base(unittest.TestCase):
             if quick == 4:
                 return
         self.fail("lxa waits for the owner again and again")
+
+    late_first = False                  # see XwaylandTest
+
+    def late_answer(self):
+        """A program answers whose clip has been replaced meanwhile."""
+        self.start()
+        host = self.copy("late")
+        host.send_signal(signal.SIGSTOP)
+        self.asked_in_vain(1)
+        self.copy("newer")
+        host.send_signal(signal.SIGCONT)
+        clips = []                              # each that lxa gets
+
+        def newest():
+            clip = self.get()
+            if clip[1] and clip not in clips[-1:]:
+                clips.append(clip)
+            return clip[1]
+        self.until(ftxt(b"newer"), newest)
+        for _ in range(5):
+            time.sleep(0.1)
+            newest()
+        if self.late_first and len(clips) > 1:
+            self.assertEqual(clips, [(2, ftxt(b"late")), (3, ftxt(b"newer"))])
+        else:
+            self.assertEqual(clips, [(2, ftxt(b"newer"))])
+        self.assertEqual(self.paste(), "newer")
 
     def until(self, value, ask, seconds=5):
         end = time.monotonic() + seconds
@@ -468,6 +507,9 @@ class ClipboardTest(Base):
         self.until(3, self.ids)
         self.assertEqual(self.get(), (3, ftxt(b"host")))
 
+    def test_a_late_answer(self):
+        self.late_answer()
+
     def test_a_host_program_that_does_not_answer_a_hook(self):
         host = self.gtk_owner()
         self.start()
@@ -656,6 +698,8 @@ class WaylandTest(NiriBase):
     new window gets it."""
 
     def copy(self, text, *options):
+        """When this returns, the compositor has the clip.  lxa hears of it later: a
+        test waits for that, or what it says about lxa means nothing."""
         p = subprocess.Popen(["wl-copy", "--foreground", *options], env={**self.env, **self.host},
                              stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.ends(p)
@@ -711,9 +755,16 @@ class WaylandTest(NiriBase):
         self.copy(text)
         self.until("%d %d" % (len(clip), sum(clip)), lambda: self.ask("size", 0))
         self.copy(b"SECRET! " * (4 << 20))          # 32 MB
-        started = time.monotonic()
+        said = b""
+        end = time.monotonic() + 20
+        while b"too large" not in said:
+            started = time.monotonic()
+            self.assertLess(started, end, "lxa does not hear of the clip")
+            self.assertEqual(self.ids(), 2)
+            self.assertLess(time.monotonic() - started, 2)
+            if select.select([self.lxa.stderr], [], [], 0.1)[0]:
+                said += os.read(self.lxa.stderr.fileno(), 4096)
         self.assertEqual(self.ids(), 2)
-        self.assertLess(time.monotonic() - started, 2)
         self.assertEqual(len(self.paste()), 32 << 20)
 
     def test_a_host_program_that_does_not_answer(self):
@@ -734,17 +785,7 @@ class WaylandTest(NiriBase):
         self.until((6, ftxt(b"three")), self.get)
 
     def test_a_late_answer(self):
-        """of a program whose clip has been replaced meanwhile"""
-        self.start()
-        host = self.copy("late")
-        host.send_signal(signal.SIGSTOP)
-        self.assertEqual(self.ids(), 1)
-        self.copy("newer")
-        host.send_signal(signal.SIGCONT)
-        self.until((2, ftxt(b"newer")), self.get)
-        time.sleep(0.5)
-        self.assertEqual(self.get(), (2, ftxt(b"newer")))
-        self.assertEqual(self.paste(), "newer")
+        self.late_answer()
 
     def test_without_the_focus(self):
         self.start()
@@ -753,6 +794,7 @@ class WaylandTest(NiriBase):
         other = self.gtk_window()
         time.sleep(0.5)
         self.copy("meanwhile")
+        time.sleep(0.5)                         # nobody tells lxa, though there is time to
         self.assertEqual(self.ids(), self.unfocused)
         other.kill()
         self.assertIsNone(self.wait_for(other))
@@ -799,6 +841,12 @@ class XwaylandTest(WaylandTest):
     one: X11, and Xwayland passes the clipboard on."""
 
     driver = "x11"
+
+    # xwayland-satellite does one thing at a time: while it waits for the data of a
+    # stopped program, X knows nothing of the next clip.  When the program goes on, its
+    # answer is there first, and up to a millisecond later X has the new owner.  In
+    # between X's clipboard is still the old one, and lxa may take it.
+    late_first = True
 
     def arrives(self, text):
         """lxa's clip is in Xwayland's clipboard at once; the program that
