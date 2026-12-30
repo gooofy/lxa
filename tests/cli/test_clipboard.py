@@ -140,9 +140,12 @@ class Base(unittest.TestCase):
             time.sleep(0.005)
         return p
 
+    def paste_bytes(self, *options):
+        p = self.xclip("-o", *options, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        return p.communicate(timeout=10)[0]
+
     def paste(self):
-        p = self.xclip("-o", stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-        return p.communicate(timeout=10)[0].decode()
+        return self.paste_bytes().decode()
 
     def gtk_owner(self):
         """a function that hands commands to gtk_owner.py"""
@@ -531,6 +534,37 @@ class ClipboardTest(Base):
 
     def test_a_late_answer(self):
         self.late_answer()
+
+    def test_an_amiga_clip_stays(self):
+        """A program on the host copies and is asked what it has.  Its answer comes when
+        the Amiga has copied since: that is still the clip, and the host gets it."""
+        host = self.gtk_owner()
+        self.start()
+        host("freeze 1.5 host")
+        self.assertEqual(self.ids(), 1)         # everybody knows of its clip
+        self.put(ftxt(b"amiga"))
+        self.assertEqual(self.paste(), "amiga")
+        time.sleep(1.5)
+        for _ in range(3):
+            time.sleep(0.2)
+            self.assertEqual(self.paste(), "amiga")
+        self.assertEqual(self.get(), (2, ftxt(b"amiga")))
+
+    def test_what_the_host_may_ask_for(self):
+        self.start()
+        self.put(ftxt(b"Gr\xfc\xdfe"))
+        for target, text in (("UTF8_STRING", "Gr\u00fc\u00dfe".encode()), ("STRING", b"Gr\xfc\xdfe"),
+                             ("text/plain;charset=utf-8", "Gr\u00fc\u00dfe".encode())):
+            self.assertEqual(self.paste_bytes("-target", target), text, target)
+        self.assertIn(b"UTF8_STRING\n", self.paste_bytes("-target", "TARGETS"))
+        self.assertEqual(self.paste_bytes("-target", "image/png"), b"")
+        text = "\u00e4bcdefghijklmn\n".encode("latin-1") * 1000
+        sent = ftxt(text)
+        self.assertEqual(self.ask("write", 0, sent[:2000]).split()[1], "0")
+        for at in range(2000, len(sent), 2000):
+            self.assertEqual(self.ask("more", 0, sent[at:at + 2000]).split()[1], "0")
+        self.ask("update", 0)
+        self.assertEqual(self.paste(), text.decode("latin-1"))
 
     def test_a_host_program_that_does_not_answer_a_hook(self):
         host = self.gtk_owner()

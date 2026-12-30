@@ -43,6 +43,9 @@ bool hostclip_listens(void);
 void hostclip_changed(void);
 void hostclip_window(uint32_t id);
 
+/* Hands lxa's text to programs of the host that ask for it; does not wait. */
+void hostclip_serve(void);
+
 /* -- for the parts that know X11 and Wayland ---------------------------------- */
 
 struct hostclip_system
@@ -56,6 +59,7 @@ struct hostclip_system
     void (*window)(uint32_t id);
     bool (*tells_copies)(void);     /* NULL: no */
     bool needs_events;      /* of SDL's, while waiting */
+    void (*serve)(void);    /* NULL: SDL does it */
 };
 
 extern const struct hostclip_system hostclip_x11, hostclip_wayland;

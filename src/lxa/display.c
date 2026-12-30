@@ -2329,6 +2329,8 @@ bool display_poll_events(void)
     {
 
     SDL_Event event;
+
+    hostclip_serve();
     while (SDL_PollEvent(&event))
     {
         display_event_t disp_event = {0};

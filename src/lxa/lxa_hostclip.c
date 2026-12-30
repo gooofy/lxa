@@ -2,7 +2,7 @@
  * lxa_hostclip.c - reads and sets the text in the host's clipboard
  * (Phase 261).
  *
- * SDL sets it.  On X11 and Wayland lxa reads it by itself, because another
+ * SDL sets it, but on X11.  On X11 and Wayland lxa reads it by itself, because another
  * program has to send the text and may be busy or stopped:
  *
  *  - On X11 SDL waits a second for it, and then makes itself the owner of the
@@ -231,4 +231,12 @@ bool hostclip_put(const char *text)
     const struct hostclip_system *host = hostclip_system();
 
     return host && host->put(text);
+}
+
+void hostclip_serve(void)
+{
+    const struct hostclip_system *host = hostclip_system();
+
+    if (host && host->serve)
+        host->serve();
 }
