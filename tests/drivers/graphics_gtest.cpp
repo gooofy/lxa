@@ -82,6 +82,7 @@ TEST_F(GraphicsTest, EllipseEnds) { RunGraphicsTest("EllipseEnds", 60000); }
 TEST_F(GraphicsTest, SetRast) { RunGraphicsTest("SetRast"); }
 TEST_F(GraphicsTest, TextExtent) { RunGraphicsTest("TextExtent"); }
 TEST_F(GraphicsTest, TextRender) { RunGraphicsTest("TextRender"); }
+TEST_F(GraphicsTest, TextSmall) { RunGraphicsTest("TextSmall"); }
 
 int main(int argc, char **argv) {
     ::testing::InitGoogleTest(&argc, argv);

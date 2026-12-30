@@ -1989,7 +1989,7 @@ static void FillRectDirect(struct BitMap *bm, WORD xMin, WORD yMin, WORD xMax, W
         ULONG *l;
         WORD n, k;
 
-        if (!row || !(mask & (1 << plane)) || (basemode == COMPLEMENT && !value))
+        if (!row || row == (UBYTE *)-1 || !(mask & (1 << plane)) || (basemode == COMPLEMENT && !value))
             continue;
         row += (ULONG)yMin * bpr + first;
         for (y = yMin; y <= yMax; y++, row += bpr)
@@ -2791,83 +2791,17 @@ static WORD gfx_text_plain_extent(struct RastPort *rp, struct TextFont *tf,
                                   CONST_STRPTR string, LONG count, WORD *minx, WORD *maxx);
 
 /*
- * The pixels of a one-bit template that fall into (x0,y0)-(x1,y1) of bm; pixel
- * (0,0) of the template lies there at (tx,ty).  Other tasks may draw beside it:
- * nothing outside of the rectangle is written, and the bytes at its ends are never
- * written back with what they had before.
+ * A one-bit template in the rectangle x0..x1, h rows from y0 on, of a planar bitmap,
+ * which it is in; the pixel for x = 0 of that byte in which x0 lies is bit `shift' of
+ * *tmpl.  Other tasks may draw beside it: nothing outside of the rectangle is written,
+ * and the bytes at its ends are never written back with what they had before.
  */
-static __attribute__((noinline)) void gfx_template_part(const struct RastPort *rp, struct BitMap *bm,
-                                                        const UBYTE *tmpl, LONG tbpr, LONG tx, LONG ty,
-                                                        LONG x0, LONG y0, LONG x1, LONG y1)
-{
-    UBYTE dm = rp->DrawMode;
-    BOOL complement = (dm & COMPLEMENT) != 0;
-    BOOL jam2 = (dm & JAM2) && !complement;
-    UBYTE mask = rp->Mask;
-    UBYTE fg = complement ? mask : (UBYTE)rp->FgPen;
-    UBYTE bg = (UBYTE)rp->BgPen;
-    ULONG invert = (dm & INVERSVID) ? ~0UL : 0;
-    WORD between, shift, plane;
-    LONG first, bit;
-    UBYTE left, right;
-
-    if (x0 < 0)
-        x0 = 0;
-    if (y0 < 0)
-        y0 = 0;
-    if (x1 >= gfx_bm_width(bm))
-        x1 = gfx_bm_width(bm) - 1;
-    if (y1 >= bm->Rows)
-        y1 = (LONG)bm->Rows - 1;
-    if (x0 > x1 || y0 > y1)
-        return;
-
-    if (lxa_rtg_is(bm))
-    {
-        graphics_rtg_render(RTG_R_TEMPLATE, bm, x0, y0, x1 - x0 + 1, y1 - y0 + 1, fg, bg,
-                            (complement ? COMPLEMENT : jam2 ? JAM2 : JAM1) | (dm & INVERSVID) | ((ULONG)mask << 8),
-                            (APTR)(tmpl + (y0 - ty) * tbpr), tbpr, x0 - tx, 0);
-        return;
-    }
-
-    if (jam2)
-    {
-        /* planes that get the same from both pens */
-        UBYTE same = (UBYTE)(mask & ~(fg ^ bg));
-
-        if (same)
-            FillRectDirect(bm, (WORD)x0, (WORD)y0, (WORD)x1, (WORD)y1, (BYTE)fg, JAM2, same);
-        mask &= (UBYTE)~same;
-    }
-
-    first = x0 >> 3;
-    between = (WORD)((x1 >> 3) - first - 1);    /* -1: both ends are in one byte */
-    left = (UBYTE)(0xff >> (x0 & 7));
-    right = (UBYTE)(0xff << (7 - (x1 & 7)));
-    if (between < 0)
-        left &= right;
-    bit = (first << 3) - tx;                    /* may lie before the row, in bits that are masked */
-    shift = (WORD)(bit & 7);
-    tmpl += (y0 - ty) * tbpr + (bit >> 3);
-
-    for (plane = 0; plane < bm->Depth && plane < 8; plane++)
-    {
-        UBYTE *row = bm->Planes[plane];
-        const UBYTE *src = tmpl;
-        UBYTE pbit = (UBYTE)(1 << plane);
-        BOOL set = (fg & pbit) != 0;
-        ULONG x = invert;
-        LONG y;
-
-        if (!(mask & pbit) || !row || row == (UBYTE *)-1 || (complement && !set))
-            continue;
-        if (jam2 && !set)
-            x = ~x;                             /* BgPen has the bit instead */
-        row += (ULONG)y0 * bm->BytesPerRow + first;
+#define TMPL_PARMS const struct RastPort *rp, const struct BitMap *bm, const UBYTE *tmpl, LONG tbpr, \
+                   WORD shift, WORD x0, WORD y0, WORD x1, WORD h, UBYTE mask
 #define TMPL_BYTE(s) ((UBYTE)((((s)[0] << shift) | ((s)[1] >> (8 - shift))) ^ x))
 #define TMPL_LONG(s) (((*(const ULONG *)(s) << shift) | ((s)[4] >> (8 - shift))) ^ x)
 #define TMPL_ROWS(edge, byte, lng)                                              \
-        for (y = y0; y <= y1; y++, row += bm->BytesPerRow, src += tbpr)         \
+        for (y = h; --y >= 0; row += bm->BytesPerRow, src += tbpr)              \
         {                                                                       \
             const UBYTE *s = src;                                               \
             UBYTE *d = row, v = TMPL_BYTE(s);                                   \
@@ -2883,91 +2817,175 @@ static __attribute__((noinline)) void gfx_template_part(const struct RastPort *r
             v = TMPL_BYTE(s);                                                   \
             edge(right);                                                        \
         }
-        if (jam2)
-        {
-#define EDGE_COPY(e) *d |= (UBYTE)(v & (e)); *d &= (UBYTE)(v | ~(e))
-            TMPL_ROWS(EDGE_COPY, *d = TMPL_BYTE(s), *(ULONG *)d = TMPL_LONG(s))
-#undef EDGE_COPY
-        }
-        else
-        {
-            /* where the template is set: the bit goes off, unless it is to be
-             * inverted, and then changes, unless FgPen does not have it */
-            ULONG off = complement ? 0 : ~0UL, change = set ? ~0UL : 0, w;
+#define TMPL_EDGES                                                              \
+    WORD first = x0 >> 3;                                                       \
+    WORD between = (WORD)((x1 >> 3) - first - 1);   /* -1: both ends are in one byte */ \
+    UBYTE left = (UBYTE)(0xff >> (x0 & 7)), right = (UBYTE)(0xff << (7 - (x1 & 7))); \
+                                                                                \
+    if (between < 0)                                                            \
+        left &= right;
 
+/* JAM2, into planes that get different bits from both pens (two functions, for each
+ * needs less of the stack than one would for both) */
+static __attribute__((noinline, noclone)) void gfx_template_copy(TMPL_PARMS)
+{
+    WORD plane, y;
+    TMPL_EDGES
+
+    for (plane = 0; plane < bm->Depth && plane < 8; plane++)
+    {
+        UBYTE *row = bm->Planes[plane];
+        const UBYTE *src = tmpl;
+        ULONG x;
+
+        if (!(mask & (1 << plane)) || !row || row == (UBYTE *)-1)
+            continue;
+        x = (rp->DrawMode & INVERSVID) ? ~0UL : 0;
+        if (!(rp->FgPen & (1 << plane)))
+            x = ~x;                             /* BgPen has the bit instead */
+        row += (ULONG)y0 * bm->BytesPerRow + first;
+#define EDGE_COPY(e) *d |= (UBYTE)(v & (e)); *d &= (UBYTE)(v | ~(e))
+        TMPL_ROWS(EDGE_COPY, *d = TMPL_BYTE(s), *(ULONG *)d = TMPL_LONG(s))
+#undef EDGE_COPY
+    }
+}
+
+/* JAM1 and COMPLEMENT: only where the template is set */
+static __attribute__((noinline, noclone)) void gfx_template_change(TMPL_PARMS)
+{
+    BOOL complement = (rp->DrawMode & COMPLEMENT) != 0;
+    ULONG x = (rp->DrawMode & INVERSVID) ? ~0UL : 0;
+    WORD plane, y;
+    TMPL_EDGES
+
+    for (plane = 0; plane < bm->Depth && plane < 8; plane++)
+    {
+        UBYTE *row = bm->Planes[plane];
+        const UBYTE *src = tmpl;
+        /* the bit goes off, unless it is to be inverted, and then changes, unless
+         * FgPen does not have it */
+        ULONG off = complement ? 0 : ~0UL;
+        ULONG change = complement || (rp->FgPen & (1 << plane)) ? ~0UL : 0, w;
+
+        if (!(mask & (1 << plane)) || !row || row == (UBYTE *)-1)
+            continue;
+        row += (ULONG)y0 * bm->BytesPerRow + first;
 #define EDGE_CHANGE(e) *d &= (UBYTE)~(v & (e) & off); *d ^= (UBYTE)(v & (e) & change)
-            TMPL_ROWS(EDGE_CHANGE, (w = TMPL_BYTE(s), *d = (UBYTE)((*d & ~(w & off)) ^ (w & change))),
-                      (w = TMPL_LONG(s), *(ULONG *)d = (*(ULONG *)d & ~(w & off)) ^ (w & change)))
+        TMPL_ROWS(EDGE_CHANGE, (w = TMPL_BYTE(s), *d = (UBYTE)((*d & ~(w & off)) ^ (w & change))),
+                  (w = TMPL_LONG(s), *(ULONG *)d = (*(ULONG *)d & ~(w & off)) ^ (w & change)))
 #undef EDGE_CHANGE
-        }
+    }
+}
+#undef TMPL_EDGES
 #undef TMPL_ROWS
 #undef TMPL_LONG
 #undef TMPL_BYTE
-    }
-}
+#undef TMPL_PARMS
 
 /*
  * Draw a one-bit template of w x h pixels, whose rows are tbpr bytes apart, at
  * (x,y) of the RastPort, as BltTemplate() does: JAM2 gives BgPen to the pixels that
  * are not set, INVERSVID inverts the template, COMPLEMENT the planes in Mask.
  */
-static void gfx_template_blit(struct RastPort *rp, const UBYTE *tmpl, LONG xsrc, LONG tbpr,
-                              LONG x, LONG y, LONG w, LONG h)
+static __attribute__((noinline)) void gfx_template_blit(struct RastPort *rp, const UBYTE *tmpl, LONG xsrc, LONG tbpr,
+                                                        LONG x, LONG y, LONG w, LONG h)
 {
     const struct Layer *layer = rp->Layer;
-    const struct ClipRect *cr;
+    const struct ClipRect *cr = NULL;
+    UBYTE dm = rp->DrawMode, mask = rp->Mask, same = 0;
     LONG x1, y1;
 
     if (w <= 0 || h <= 0)
         return;
-    if (DM_INVERT_ALL(rp->DrawMode))
+    if (DM_INVERT_ALL(dm))
     {
-        gfx_fill_rect(rp, (WORD)x, (WORD)y, (WORD)(x + w - 1), (WORD)(y + h - 1), (BYTE)rp->Mask, COMPLEMENT, FALSE);
+        gfx_fill_rect(rp, (WORD)x, (WORD)y, (WORD)(x + w - 1), (WORD)(y + h - 1), (BYTE)mask, COMPLEMENT, FALSE);
         return;
     }
-    if (!layer)
+    if (layer)
     {
-        gfx_template_part(rp, rp->BitMap, tmpl, tbpr, x - xsrc, y, x, y, x + w - 1, y + h - 1);
-        return;
+        cr = layer->ClipRect;
+        if (!cr)
+            return;
+        x += LAYER_ORIGIN_X(layer);
+        y += LAYER_ORIGIN_Y(layer);
     }
-    x += LAYER_ORIGIN_X(layer);
-    y += LAYER_ORIGIN_Y(layer);
     x1 = x + w - 1;
     y1 = y + h - 1;
-    for (cr = layer->ClipRect; cr; cr = cr->Next)
-    {
-        LONG cx0 = cr->bounds.MinX, cy0 = cr->bounds.MinY;
-        LONG cx1 = cr->bounds.MaxX, cy1 = cr->bounds.MaxY;
-        LONG left = 0, top = 0;         /* where the bitmap's pixel (0,0) is on the screen */
-        struct BitMap *to = rp->BitMap;
+    if ((dm & (JAM2 | COMPLEMENT)) == JAM2)
+        same = (UBYTE)(mask & ~(rp->FgPen ^ rp->BgPen));    /* planes that get the same from both pens */
 
-        if (cy0 > y1 || cy1 < y || cx0 > x1 || cx1 < x)
-            continue;
-        if (cr->obscured)
+    do
+    {
+        LONG cx0 = x, cy0 = y, cx1 = x1, cy1 = y1;
+        LONG left = 0, top = 0;         /* where the bitmap's pixel (0,0) is on the screen */
+        LONG bit;
+        struct BitMap *bm = rp->BitMap;
+
+        if (cr)
         {
-            to = cr->BitMap;
-            if (!to)
-                continue;
-            left = cx0;
-            top = cy0;
+            if (cr->bounds.MinX > cx0)
+                cx0 = cr->bounds.MinX;
+            if (cr->bounds.MinY > cy0)
+                cy0 = cr->bounds.MinY;
+            if (cr->bounds.MaxX < cx1)
+                cx1 = cr->bounds.MaxX;
+            if (cr->bounds.MaxY < cy1)
+                cy1 = cr->bounds.MaxY;
+            if (cr->obscured)
+            {
+                bm = cr->BitMap;
+                if (!bm)
+                    continue;
+                left = cr->bounds.MinX;
+                top = cr->bounds.MinY;
+            }
         }
-        gfx_template_part(rp, to, tmpl, tbpr, x - xsrc - left, y - top,
-                          (cx0 > x ? cx0 : x) - left, (cy0 > y ? cy0 : y) - top,
-                          (cx1 < x1 ? cx1 : x1) - left, (cy1 < y1 ? cy1 : y1) - top);
-    }
+        cx0 = cx0 > left ? cx0 - left : 0;
+        cy0 = cy0 > top ? cy0 - top : 0;
+        cx1 -= left;
+        cy1 -= top;
+        if (cx1 >= gfx_bm_width(bm))
+            cx1 = gfx_bm_width(bm) - 1;
+        if (cy1 >= bm->Rows)
+            cy1 = (LONG)bm->Rows - 1;
+        if (cx0 > cx1 || cy0 > cy1)
+            continue;
+
+        /* the template's row and pixel for (cx0,cy0) */
+        top = (cy0 + top - y) * tbpr;
+        bit = cx0 + left - x + xsrc;
+        if (lxa_rtg_is(bm))
+        {
+            graphics_rtg_render(RTG_R_TEMPLATE, bm, cx0, cy0, cx1 - cx0 + 1, cy1 - cy0 + 1,
+                                (dm & COMPLEMENT) ? mask : (UBYTE)rp->FgPen, (UBYTE)rp->BgPen,
+                                ((dm & COMPLEMENT) ? COMPLEMENT : dm & JAM2) | (dm & INVERSVID) | ((ULONG)mask << 8),
+                                (APTR)(tmpl + top), tbpr, bit, 0);
+            continue;
+        }
+        /* not from gfx_template_copy(): what both need of the stack would add up */
+        if (same)
+            FillRectDirect(bm, (WORD)cx0, (WORD)cy0, (WORD)cx1, (WORD)cy1, (BYTE)rp->FgPen, JAM2, same);
+        bit -= cx0 & 7;                 /* may lie before the row, in bits that are masked */
+        ((dm & (JAM2 | COMPLEMENT)) == JAM2 ? gfx_template_copy : gfx_template_change)
+            (rp, bm, tmpl + top + (bit >> 3), tbpr, (WORD)(bit & 7), (WORD)cx0, (WORD)cy0, (WORD)cx1,
+             (WORD)(cy1 - cy0 + 1), (UBYTE)(mask & ~same));
+    } while (cr && (cr = cr->Next));
 }
 
 /*
  * The usual text by a short way: a font whose characters are all 8 pixels wide,
- * without a style.  Glyph by glyph into a template of some 30 characters, and that
- * at once to the screen; the parts of a string do not touch each other.
+ * without a style.  Glyph by glyph into a template of some 20 characters, and that
+ * at once to the screen (it lies on the stack, of which a task may have little); the
+ * parts of a string do not touch each other.
  * Returns how many characters it drew (cp_x is behind them); the rest, from a
  * glyph on that is not such a cell, is Text()'s.
  */
+#define TMPL_CELLS 160           /* bytes */
 static __attribute__((noinline)) UWORD gfx_text_cells(struct RastPort *rp, const struct TextFont *font,
                                                       CONST_STRPTR string, UWORD count)
 {
-    UBYTE tmpl[256 + 4];            /* TMPL_LONG() may read 4 bytes behind the last row */
+    UBYTE tmpl[TMPL_CELLS + 4];     /* TMPL_LONG() may read 4 bytes behind the last row */
     const ULONG *charloc = (const ULONG *)font->tf_CharLoc;
     WORD height = (WORD)font->tf_YSize;
     WORD tbpr, k = 0, r;
@@ -2978,7 +2996,7 @@ static __attribute__((noinline)) UWORD gfx_text_cells(struct RastPort *rp, const
         (rp->AlgoStyle & (FSF_UNDERLINED | FSF_BOLD | FSF_ITALIC)))
         return 0;
 
-    tbpr = (WORD)(256 / height);
+    tbpr = (WORD)(TMPL_CELLS / height);
     do
     {
         ULONG loc = 0;
@@ -3004,51 +3022,125 @@ static __attribute__((noinline)) UWORD gfx_text_cells(struct RastPort *rp, const
     return done;
 }
 
-static GFX_ENTRY LONG _graphics_Text ( register struct GfxBase * GfxBase __asm("a6"),
-                                                        register struct RastPort * rp __asm("a1"),
-                                                        register CONST_STRPTR string __asm("a0"),
-                                                        register UWORD count __asm("d0"))
+/* row r of the template of gfx_text_template(); tmp: as much memory again, for the underline */
+static __attribute__((noinline)) void gfx_text_row(const struct RastPort *rp, const struct TextFont *font,
+                                                   CONST_STRPTR string, UWORD count, WORD r,
+                                                   UBYTE *row, UBYTE *tmp, WORD bpr, WORD ox, WORD tw)
 {
-    struct TextFont *font;
-    struct BitMap *bm;
+    const ULONG *charloc = (const ULONG *)font->tf_CharLoc;
+    BOOL prop = (font->tf_Flags & FPF_PROPORTIONAL) || font->tf_CharKern || font->tf_CharSpace;
+    WORD shift = 0, xx = 0, k;
+    const UBYTE *src_row = NULL;
+
+    lxa_memset(row, 0, (ULONG)bpr);
+    if (rp->AlgoStyle & FSF_ITALIC)
+    {
+        WORD d = (WORD)(font->tf_Baseline - r);
+        shift = (WORD)(d >= 0 ? d / 2 : -((1 - d) / 2));
+    }
+    if (font->tf_CharData && charloc)
+        src_row = (const UBYTE *)font->tf_CharData + (ULONG)r * (UWORD)font->tf_Modulo;
+
+    for (k = 0; k < (WORD)count; k++)
+    {
+        WORD idx = graphics_text_char_index(font, (UBYTE)string[k]);
+        WORD gx = xx, gw = font->tf_XSize;
+        ULONG loc = 0;
+
+        if (charloc)
+        {
+            loc = charloc[idx];
+            gw = (WORD)loc;
+        }
+        if (prop && font->tf_CharKern)
+            gx += ((WORD *)font->tf_CharKern)[idx];
+        xx = (WORD)(gx + (prop && font->tf_CharSpace ? ((WORD *)font->tf_CharSpace)[idx] : font->tf_XSize) +
+                    rp->TxSpacing);
+
+        if (src_row && gw > 0)
+            gfx_or_bits(row, tw, (WORD)(gx + shift - ox), src_row, (WORD)(loc >> 16), gw);
+    }
+
+    /* bold: the row ORed with itself shifted tf_BoldSmear
+     * pixels to the right (one copy, not a smear run), from
+     * its end on, so that it needs no second row */
+    if ((rp->AlgoStyle & FSF_BOLD) && font->tf_BoldSmear > 0)
+    {
+        WORD whole = (WORD)(font->tf_BoldSmear >> 3), bits = (WORD)(font->tf_BoldSmear & 7);
+
+        for (k = (WORD)(bpr - 1); k > whole; k--)
+            row[k] |= (UBYTE)((row[k - whole] >> bits) | (row[k - whole - 1] << (8 - bits)));
+        if (k == whole)
+            row[k] |= (UBYTE)(row[0] >> bits);
+    }
+
+    /* underline: the whole extent, except next to glyph pixels */
+    if (tmp && r == font->tf_Baseline + 1)
+    {
+        WORD px;
+        lxa_memcpy(tmp, row, (ULONG)bpr);
+#define ORIG_BIT(p) ((p) >= 0 && (p) < tw && (tmp[(p) >> 3] & (0x80 >> ((p) & 7))))
+        for (px = 0; px < tw; px++)
+            if (!ORIG_BIT(px - 1) && !ORIG_BIT(px) && !ORIG_BIT(px + 1))
+                row[px >> 3] |= (UBYTE)(0x80 >> (px & 7));
+#undef ORIG_BIT
+    }
+}
+
+/*
+ * Plain (non-colour) fonts are rendered the way AmigaOS 3.1 does it
+ * (observed on the reference): the string is composed row by row into
+ * a one-bit template covering its TextExtent() - glyphs at their kerned
+ * positions, italic rows shifted right by floor((Baseline - row) / 2),
+ * bold ORed tf_BoldSmear pixels to the right, the underline row
+ * (Baseline + 1) filled except next to glyph pixels - and the template
+ * is drawn like BltTemplate(): JAM2 fills the whole extent with BgPen,
+ * INVERSVID inverts it, COMPLEMENT inverts the planes in Mask; layers
+ * clip and Mask is honoured.
+ */
+static __attribute__((noinline)) void gfx_text_template(struct RastPort *rp, struct TextFont *font,
+                                                        CONST_STRPTR string, UWORD count)
+{
+    WORD minx, maxx, left, right, adv, ox, tw, bpr, r;
+    UBYTE stackbuf[96];             /* a task may have little stack */
+    UBYTE *row, *tmp;
+    ULONG memsize;
+    BOOL underlined = (rp->AlgoStyle & FSF_UNDERLINED) != 0;
+
+    adv = gfx_text_plain_extent(rp, font, string, count, &minx, &maxx);
+    gfx_text_style_extra(rp, font, &left, &right);
+    ox = (WORD)(minx - left);
+    tw = (WORD)(maxx + right - ox + 1);
+
+    if (tw > 0)
+    {
+        bpr = (WORD)((((tw + 15) >> 4) << 1) + 2);
+        memsize = underlined ? 2 * (ULONG)bpr : (ULONG)bpr;
+        row = memsize <= sizeof(stackbuf) ? stackbuf : (UBYTE *)AllocMem(memsize, MEMF_ANY);
+        if (row)
+        {
+            tmp = underlined ? row + bpr : NULL;
+            for (r = 0; r < font->tf_YSize; r++)
+            {
+                gfx_text_row(rp, font, string, count, r, row, tmp, bpr, ox, tw);
+                gfx_template_blit(rp, row, 0, bpr, (LONG)rp->cp_x + ox, (LONG)rp->cp_y - font->tf_Baseline + r, tw, 1);
+            }
+            if (row != stackbuf)
+                FreeMem(row, memsize);
+        }
+    }
+    rp->cp_x = (WORD)(rp->cp_x + adv);
+}
+
+/* A font with colours of its own, pixel by pixel. */
+static __attribute__((noinline)) void gfx_text_colour(struct RastPort *rp, struct TextFont *font,
+                                                      CONST_STRPTR string, UWORD count)
+{
+    struct BitMap *bm = rp->BitMap;
     WORD x, y;
     ULONG i, row, col;
     UBYTE fgpen, bgpen;
     UBYTE drawmode;
-    BOOL colorfont;
-
-    DPRINTF (LOG_DEBUG, "_graphics: Text() string='%s' count=%u pos=(%d,%d) fg=%d bg=%d dm=%d\n",
-             string ? (char *)string : "(null)", (unsigned int)count,
-             rp ? (int)rp->cp_x : 0, rp ? (int)rp->cp_y : 0,
-             rp ? (int)rp->FgPen : 0, rp ? (int)rp->BgPen : 0,
-             rp ? (int)rp->DrawMode : 0);
-
-    if (!rp || !string || count == 0)
-    {
-        return 0;
-    }
-
-    /* Phase 130: notify host-side text interception hook (if registered).
-     * Pass the raw string pointer, count, and RastPort pen position.
-     * D1=string ptr, D2=count, D3=cp_x (raw), D4=cp_y (raw). */
-    emucall4(EMU_CALL_GFX_TEXT_HOOK,
-             (ULONG)string, (ULONG)count,
-             (ULONG)(LONG)(WORD)rp->cp_x,
-             (ULONG)(LONG)(WORD)rp->cp_y);
-
-    bm = rp->BitMap;
-    if (!bm)
-    {
-        LPRINTF (LOG_ERROR, "_graphics: Text() RastPort has no BitMap\n");
-        return 0;
-    }
-
-    /* Get the font from the RastPort, or use default */
-    font = rp->Font;
-    if (!font)
-    {
-        font = get_default_font();
-    }
 
     /* Get drawing position and colors */
     x = rp->cp_x;
@@ -3056,124 +3148,6 @@ static GFX_ENTRY LONG _graphics_Text ( register struct GfxBase * GfxBase __asm("
     fgpen = (UBYTE)rp->FgPen;
     bgpen = (UBYTE)rp->BgPen;
     drawmode = rp->DrawMode;
-    colorfont = graphics_text_is_colorfont(font);
-
-    /*
-     * Plain (non-colour) fonts are rendered the way AmigaOS 3.1 does it
-     * (observed on the reference): the string is composed row by row into
-     * a one-bit template covering its TextExtent() - glyphs at their kerned
-     * positions, italic rows shifted right by floor((Baseline - row) / 2),
-     * bold ORed tf_BoldSmear pixels to the right, the underline row
-     * (Baseline + 1) filled except next to glyph pixels - and the template
-     * is drawn like BltTemplate(): JAM2 fills the whole extent with BgPen,
-     * INVERSVID inverts it, COMPLEMENT inverts the planes in Mask; layers
-     * clip and Mask is honoured.
-     */
-    if (!colorfont)
-    {
-        UWORD drawn = gfx_text_cells(rp, font, string, count);
-        WORD minx, maxx, left, right, adv, ox, tw, bpr, r;
-        const ULONG *charloc = (const ULONG *)font->tf_CharLoc;
-        BOOL prop = (font->tf_Flags & FPF_PROPORTIONAL) || font->tf_CharKern || font->tf_CharSpace;
-        UBYTE stackbuf[192];
-        UBYTE *row, *orig, *mem = NULL;
-        ULONG memsize = 0;
-        WORD ulrow = (rp->AlgoStyle & FSF_UNDERLINED) ? (WORD)(font->tf_Baseline + 1) : -1;
-
-        if (drawn == count)
-            return (LONG)count;
-        string += drawn;
-        count = (UWORD)(count - drawn);
-
-        adv = gfx_text_plain_extent(rp, font, string, count, &minx, &maxx);
-        gfx_text_style_extra(rp, font, &left, &right);
-        ox = (WORD)(minx - left);
-        tw = (WORD)(maxx + right - ox + 1);
-
-        if (tw > 0)
-        {
-            bpr = (WORD)((((tw + 15) >> 4) << 1) + 2);
-            if (2 * bpr <= (WORD)sizeof(stackbuf))
-                row = stackbuf;
-            else
-            {
-                memsize = (ULONG)bpr * 2;
-                mem = (UBYTE *)AllocMem(memsize, MEMF_ANY);
-                row = mem;
-            }
-            if (row)
-            {
-                orig = row + bpr;
-
-                for (r = 0; r < font->tf_YSize; r++)
-                {
-                    WORD shift = 0, xx = 0, k;
-                    const UBYTE *src_row = NULL;
-
-                    lxa_memset(row, 0, (ULONG)bpr);
-                    if (rp->AlgoStyle & FSF_ITALIC)
-                    {
-                        WORD d = (WORD)(font->tf_Baseline - r);
-                        shift = (WORD)(d >= 0 ? d / 2 : -((1 - d) / 2));
-                    }
-                    if (font->tf_CharData && charloc)
-                        src_row = (const UBYTE *)font->tf_CharData + (ULONG)r * (UWORD)font->tf_Modulo;
-
-                    for (k = 0; k < (WORD)count; k++)
-                    {
-                        WORD idx = graphics_text_char_index(font, (UBYTE)string[k]);
-                        WORD gx = xx, gw = font->tf_XSize;
-                        ULONG loc = 0;
-
-                        if (charloc)
-                        {
-                            loc = charloc[idx];
-                            gw = (WORD)loc;
-                        }
-                        if (prop && font->tf_CharKern)
-                            gx += ((WORD *)font->tf_CharKern)[idx];
-                        xx = (WORD)(gx + (prop && font->tf_CharSpace ? ((WORD *)font->tf_CharSpace)[idx] : font->tf_XSize) +
-                                    rp->TxSpacing);
-
-                        if (src_row && gw > 0)
-                            gfx_or_bits(row, tw, (WORD)(gx + shift - ox), src_row, (WORD)(loc >> 16), gw);
-                    }
-
-                    /* bold: the row ORed with itself shifted tf_BoldSmear
-                     * pixels to the right (one copy, not a smear run), from
-                     * its end on, so that it needs no second row */
-                    if ((rp->AlgoStyle & FSF_BOLD) && font->tf_BoldSmear > 0)
-                    {
-                        WORD whole = (WORD)(font->tf_BoldSmear >> 3), bits = (WORD)(font->tf_BoldSmear & 7);
-
-                        for (k = (WORD)(bpr - 1); k > whole; k--)
-                            row[k] |= (UBYTE)((row[k - whole] >> bits) | (row[k - whole - 1] << (8 - bits)));
-                        if (k == whole)
-                            row[k] |= (UBYTE)(row[0] >> bits);
-                    }
-
-                    /* underline: the whole extent, except next to glyph pixels */
-                    if (r == ulrow)
-                    {
-                        WORD px;
-                        lxa_memcpy(orig, row, (ULONG)bpr);
-#define ORIG_BIT(p) ((p) >= 0 && (p) < tw && (orig[(p) >> 3] & (0x80 >> ((p) & 7))))
-                        for (px = 0; px < tw; px++)
-                            if (!ORIG_BIT(px - 1) && !ORIG_BIT(px) && !ORIG_BIT(px + 1))
-                                row[px >> 3] |= (UBYTE)(0x80 >> (px & 7));
-#undef ORIG_BIT
-                    }
-
-                    gfx_template_blit(rp, row, 0, bpr, (LONG)rp->cp_x + ox, (LONG)rp->cp_y - font->tf_Baseline + r, tw, 1);
-                }
-                if (mem)
-                    FreeMem(mem, memsize);
-            }
-        }
-        rp->cp_x = (WORD)(rp->cp_x + adv);
-        return (LONG)drawn + count;
-    }
-
 
     /* If RastPort has a Layer, add layer offset for coordinate translation */
     if (rp->Layer)
@@ -3211,24 +3185,17 @@ static GFX_ENTRY LONG _graphics_Text ( register struct GfxBase * GfxBase __asm("
             BOOL rtg = lxa_rtg_is(bm);
             UWORD bpr = bm->BytesPerRow;
             UBYTE depth = bm->Depth;
-            WORD glyph_pos = 0;
-
-            if (!colorfont && font->tf_CharData && font->tf_CharLoc)
-                glyph_pos = graphics_text_glyph_pos(font, idx);
 
             for (row = 0; row < (ULONG)font->tf_YSize; row++)
             {
                 WORD py = y + (WORD)row;
                 ULONG row_off;
-                const UBYTE *src_row = NULL;
 
                 /* Skip if row is outside bitmap */
                 if (py < 0 || py >= (WORD)bm->Rows)
                     continue;
 
                 row_off = (ULONG)py * bpr;
-                if (!colorfont && font->tf_CharData && font->tf_CharLoc)
-                    src_row = (const UBYTE *)font->tf_CharData + (ULONG)row * (UWORD)font->tf_Modulo;
 
                 for (col = 0; col < (ULONG)glyph_width; col++)
                 {
@@ -3243,23 +3210,8 @@ static GFX_ENTRY LONG _graphics_Text ( register struct GfxBase * GfxBase __asm("
                     if (px < 0 || px >= bm_width)
                         continue;
 
-                    if (colorfont)
-                    {
-                        UBYTE source_pen = graphics_text_color_pen(font, idx, (WORD)row, (WORD)col);
-                        pixel_set = source_pen != 0;
-                        pen = source_pen;
-                    }
-                    else if (src_row)
-                    {
-                        WORD bx = glyph_pos + (WORD)col;
-                        pixel_set = (src_row[bx >> 3] & (0x80 >> (bx & 7))) != 0;
-                        pen = fgpen;
-                    }
-                    else
-                    {
-                        pixel_set = FALSE;
-                        pen = fgpen;
-                    }
+                    pen = graphics_text_color_pen(font, idx, (WORD)row, (WORD)col);
+                    pixel_set = pen != 0;
 
                     if (rtg)
                     {
@@ -3379,6 +3331,58 @@ static GFX_ENTRY LONG _graphics_Text ( register struct GfxBase * GfxBase __asm("
     else
         rp->cp_x = x;
 
+}
+
+static GFX_ENTRY LONG _graphics_Text ( register struct GfxBase * GfxBase __asm("a6"),
+                                                        register struct RastPort * rp __asm("a1"),
+                                                        register CONST_STRPTR string __asm("a0"),
+                                                        register UWORD count __asm("d0"))
+{
+    struct TextFont *font;
+    struct BitMap *bm;
+    UWORD drawn;
+
+    DPRINTF (LOG_DEBUG, "_graphics: Text() string='%s' count=%u pos=(%d,%d) fg=%d bg=%d dm=%d\n",
+             string ? (char *)string : "(null)", (unsigned int)count,
+             rp ? (int)rp->cp_x : 0, rp ? (int)rp->cp_y : 0,
+             rp ? (int)rp->FgPen : 0, rp ? (int)rp->BgPen : 0,
+             rp ? (int)rp->DrawMode : 0);
+
+    if (!rp || !string || count == 0)
+    {
+        return 0;
+    }
+
+    /* Phase 130: notify host-side text interception hook (if registered).
+     * Pass the raw string pointer, count, and RastPort pen position.
+     * D1=string ptr, D2=count, D3=cp_x (raw), D4=cp_y (raw). */
+    emucall4(EMU_CALL_GFX_TEXT_HOOK,
+             (ULONG)string, (ULONG)count,
+             (ULONG)(LONG)(WORD)rp->cp_x,
+             (ULONG)(LONG)(WORD)rp->cp_y);
+
+    bm = rp->BitMap;
+    if (!bm)
+    {
+        LPRINTF (LOG_ERROR, "_graphics: Text() RastPort has no BitMap\n");
+        return 0;
+    }
+
+    /* Get the font from the RastPort, or use default */
+    font = rp->Font;
+    if (!font)
+    {
+        font = get_default_font();
+    }
+
+    if (graphics_text_is_colorfont(font))
+        gfx_text_colour(rp, font, string, count);
+    else
+    {
+        drawn = gfx_text_cells(rp, font, string, count);
+        if (drawn < count)
+            gfx_text_template(rp, font, string + drawn, (UWORD)(count - drawn));
+    }
     return (LONG)count;
 }
 
