@@ -21,6 +21,7 @@
 
 #include <poll.h>
 
+#include "lxa_clip.h"
 #include "lxa_hostclip.h"
 
 static enum hostclip_state s_state;
@@ -132,7 +133,10 @@ static void sdl_look(bool fetch)
 
 static bool sdl_put(const char *text)
 {
-    return SDL_SetClipboardText(text) == 0;
+    if (SDL_SetClipboardText(text) != 0)
+        return false;
+    clip_host_has(text);
+    return true;
 }
 
 static void sdl_drop(void)

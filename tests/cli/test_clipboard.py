@@ -18,6 +18,7 @@ import unittest
 
 import guard
 import hostenv
+import wlreader
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BUILD = os.path.abspath(os.environ.get("LXA_BUILD", os.path.join(ROOT, "build")))
@@ -913,14 +914,14 @@ class WaylandTest(NiriBase):
         self.copy("newer")
         self.until((4, ftxt(b"newer")), self.get)
 
-    def held(self, *options):
+    def held(self, *options, **env):
         """an lxa that gets nothing from the compositor while the file is there"""
         if not shutil.which("cc"):
             self.skipTest("needs cc")
         library, hold = os.path.join(self.dir, "hold.so"), os.path.join(self.dir, "hold")
         source = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hold_wayland.c")
         subprocess.run(["cc", "-shared", "-fPIC", "-o", library, source], check=True)
-        self.start(*options, LD_PRELOAD=library, HOLD_WAYLAND=hold)
+        self.start(*options, LD_PRELOAD=library, HOLD_WAYLAND=hold, **env)
         return hold
 
     def older_host_clip(self, *options):
@@ -987,6 +988,76 @@ class WaylandTest(NiriBase):
         self.assertEqual(b"\xc3\xa4" + rest, text.decode("latin-1").encode())
         self.assertIsNone(self.lxa.poll())
 
+    def focus_goes_and_comes(self):
+        other = self.gtk_window()
+        other.kill()
+        self.assertIsNone(self.wait_for(other))
+        time.sleep(0.5)
+
+    def refused_clip(self, *options):
+        """lxa loses the focus and does not know it yet when an Amiga program copies."""
+        self.copy("host")
+        hold = self.held(*options)
+        self.until((2, ftxt(b"host")), self.get)
+        for clips in (b"amiga",), (b"one", b"two"):
+            open(hold, "w").close()
+            other = self.gtk_window()
+            for clip in clips:
+                last = self.put(ftxt(clip))
+            os.unlink(hold)
+            time.sleep(0.5)
+            self.assertEqual(self.paste(), "host")      # the compositor has refused it
+            self.assertEqual(self.get(), (last, ftxt(clip)))
+            other.kill()
+            self.assertIsNone(self.wait_for(other))
+            time.sleep(0.5)                             # it offers the old one again
+            self.assertEqual(self.get(), (last, ftxt(clip)))
+        self.copy("newer")
+        self.until((last + 1, ftxt(b"newer")), self.get)
+        self.put(ftxt(b"taken"))
+        self.arrives("taken")
+        self.copy("newer")                              # new, though it is the text from before
+        self.until((last + 3, ftxt(b"newer")), self.get)
+
+    def test_a_refused_clip(self):
+        self.refused_clip()
+
+    def test_a_refused_clip_rootless(self):
+        self.refused_clip("--rootless")
+
+    def test_a_compositor_that_refuses_all(self):
+        self.copy("host")
+        self.held(REFUSE_WAYLAND="1")
+        self.until((2, ftxt(b"host")), self.get)
+        for text in b"one", b"two":
+            clip = self.put(ftxt(text))
+            self.focus_goes_and_comes()
+            self.assertEqual(self.get(), (clip, ftxt(text)))
+            self.assertEqual(self.paste(), "host")
+        self.copy("newer")
+        self.until((clip + 1, ftxt(b"newer")), self.get)
+
+    def test_readers_that_never_read(self):
+        """lxa keeps 64 of them."""
+        self.start()
+        text = b"0123456789abcde\n" * 6000              # more than a pipe holds
+        sent = ftxt(text)
+        self.ask("write", 0, sent[:1900])
+        for at in range(1900, len(sent), 1900):
+            self.ask("more", 0, sent[at:at + 1900])
+        self.ask("update", 0)
+        reader = wlreader.Reader(os.path.join(self.host["XDG_RUNTIME_DIR"], self.host["WAYLAND_DISPLAY"]))
+        self.addCleanup(reader.close)
+        pipes = []
+        for _ in range(66):
+            pipes.append(reader.ask("text/plain"))
+            self.addCleanup(pipes[-1].close)
+            self.assertTrue(select.select([pipes[-1]], [], [], 10)[0])
+        got = [len(pipe.read()) for pipe in pipes]
+        self.assertTrue(all(n < len(text) for n in got[:2]), got)
+        self.assertEqual(got[2:], [len(text)] * 64)
+        self.assertEqual(self.paste_bytes(), text)
+
     unfocused = 2
 
     def gtk_window(self):
@@ -1009,7 +1080,8 @@ class XwaylandTest(WaylandTest):
 
     # these are for lxa on Wayland itself; ClipboardTest has them for X11
     test_an_older_host_clip = test_an_older_host_clip_rootless = None
-    test_what_the_host_may_ask_for = test_readers_that_stop_or_go = None
+    test_what_the_host_may_ask_for = test_readers_that_stop_or_go = test_readers_that_never_read = None
+    test_a_refused_clip = test_a_refused_clip_rootless = test_a_compositor_that_refuses_all = None
 
     # xwayland-satellite does one thing at a time: while it waits for the data of a
     # stopped program, X knows nothing of the next clip.  When the program goes on, its

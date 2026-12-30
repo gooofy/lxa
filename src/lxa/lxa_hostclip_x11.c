@@ -17,7 +17,18 @@
 
 #include "lxa_internal.h"
 
+#include "lxa_clip.h"
 #include "lxa_hostclip.h"
+
+#ifdef SDL2_FOUND
+static bool put_by_sdl(const char *text)
+{
+    if (SDL_SetClipboardText(text) != 0)
+        return false;
+    clip_host_has(text);
+    return true;
+}
+#endif
 
 #if defined(SDL2_FOUND) && defined(HAVE_XCB)
 
@@ -372,7 +383,7 @@ static bool x11_put(const char *text)
     char *own;
 
     if (!open_connection())
-        return SDL_SetClipboardText(text) == 0;
+        return put_by_sdl(text);
     /* in one piece: X servers take 16 MB, an Amiga clip has 1 MB at most */
     if (size + 64 > (size_t)p_xcb_get_maximum_request_length(s_x) * 4 || !(own = strdup(text)))
         return false;
@@ -385,6 +396,7 @@ static bool x11_put(const char *text)
      * came the host would get the clip before this one. */
     p_xcb_set_selection_owner(s_x, s_window, s_clipboard, XCB_CURRENT_TIME);
     p_xcb_flush(s_x);
+    clip_host_has(text);        /* the server refuses none that has its own time */
     return true;
 }
 
@@ -415,7 +427,7 @@ static void no_drop(void)
 static bool no_put(const char *text)
 {
 #ifdef SDL2_FOUND
-    return SDL_SetClipboardText(text) == 0;
+    return put_by_sdl(text);
 #else
     return false;
 #endif

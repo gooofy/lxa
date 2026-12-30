@@ -20,6 +20,9 @@ bool clip_watched(void);
  * Address 0: its data is not known yet (CBD_POST). */
 void clip_put(uint32_t address, uint32_t size);
 
+/* The host has taken this text of the Amiga's. */
+void clip_host_has(const char *text);
+
 /* Reads the host's clipboard if it has changed: the size of a new clip for
  * the Amiga, 0 if there is none. */
 uint32_t clip_check(void);

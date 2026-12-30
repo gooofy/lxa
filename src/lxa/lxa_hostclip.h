@@ -29,7 +29,8 @@ enum hostclip_state hostclip_look(char **text, int wait_ms);
 /* What has been copied until now is older than the Amiga's clip. */
 void hostclip_drop(void);
 
-/* Puts text into the host's clipboard.  False: the host does not take it. */
+/* Puts text into the host's clipboard, and calls clip_host_has() when it is
+ * there, which may be later or never.  False: the host does not take it. */
 bool hostclip_put(const char *text);
 
 /* Is a clip that hostclip_look() tells of always a new copy?  Otherwise the

@@ -27,7 +27,7 @@ sudo dnf install gcc gcc-c++ make cmake pkgconf-pkg-config python3 SDL2-devel li
     libX11-devel libxcb-devel wayland-devel gtest-devel python3-pyyaml
 ```
 
-lxa builds without the headers of X11, XCB and Wayland, too, but then Amiga programs do not see what Linux programs have put into the clipboard, and they stand still while the desktop is too busy to take a picture. `cmake` says so (`HAVE_XCB: no`). The libraries themselves are loaded when lxa runs. Without Google Test only the small unit tests are built.
+lxa builds without the headers of X11, XCB and Wayland, too, but then Amiga programs do not see what Linux programs have put into the clipboard, and they stand still while the desktop is too busy to take a picture. Without Wayland's, SDL puts the text of Amiga programs into the clipboard there, and because of a fault in SDL 3 the next paste can then give a few bytes of lxa's memory when a Linux program has copied just before. `cmake` says so (`HAVE_XCB: no`). The libraries themselves are loaded when lxa runs. Without Google Test only the small unit tests are built.
 
 ### The Amiga cross-compiler
 

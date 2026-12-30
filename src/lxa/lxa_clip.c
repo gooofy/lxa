@@ -58,11 +58,17 @@ static void set_last(uint8_t *ftxt, size_t size)
     s_last_size = size;
 }
 
+void clip_host_has(const char *text)
+{
+    size_t size;
+    uint8_t *ftxt = ftxt_from_utf8(text, SIZE_MAX / 2, &size);
+
+    set_last(ftxt, ftxt ? size : 0);
+}
+
 void clip_put(uint32_t address, uint32_t size)
 {
     char *text = NULL;
-    uint8_t *ftxt;
-    size_t ftxt_size;
 
     if (!clip_enabled())
         return;
@@ -73,12 +79,7 @@ void clip_put(uint32_t address, uint32_t size)
     s_covered = !text;
     if (!text)
         return;
-    if (hostclip_put(text))
-    {
-        ftxt = ftxt_from_utf8(text, SIZE_MAX / 2, &ftxt_size);
-        set_last(ftxt, ftxt ? ftxt_size : 0);
-    }
-    else
+    if (!hostclip_put(text))
         LPRINTF(LOG_INFO, "clipboard: the host does not take the clip\n");
     free(text);
 }
