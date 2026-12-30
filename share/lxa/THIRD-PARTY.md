@@ -264,10 +264,36 @@ the 68000 (`fpgnulib.c`), used by ARexx, have this notice:
 >
 > Pat Wood
 > Pipeline Associates, Inc.
+> pipeline!phw@motown.com or
+> sun!pipeline!phw or
+> uunet!motown!pipeline!phw
+>
+> 05/01/91 -- V1.0 -- first release to gcc mailing lists
+> 05/04/91 -- V1.1 -- added float and double prototypes and return values
+>                  -- fixed problems with adding and subtracting zero
+>                  -- fixed rounding in truncdfsf2
+>                  -- fixed SWAP define and tested on 386
 
 **newlib**: `memset`, `strcat`, `strcmp`, `strcpy`, `strlen` and the integer
-arithmetic. These files have no notice of their own, and for such ones
-`COPYING.NEWLIB` says:
+arithmetic. `memset` (`memset.S` for the 68k) has this notice:
+
+> a-memset.s -- memset, optimised for fido asm
+>
+> Copyright (c) 2007 mocom software GmbH & Co KG)
+>
+> The authors hereby grant permission to use, copy, modify, distribute,
+> and license this software and its documentation for any purpose, provided
+> that existing copyright notices are retained in all copies and that this
+> notice is included verbatim in any distributions. No written agreement,
+> license, or royalty fee is required for any of the authorized uses.
+> Modifications to this software may be copyrighted by their authors
+> and need not follow the licensing terms described here, provided that
+> the new terms are clearly indicated on the first page of each file where
+> they apply.
+
+`strcpy` and `strlen` are by W. Eric Norum, Saskatchewan Accelerator Laboratory,
+University of Saskatchewan. They have no terms of their own, nor have the others,
+and for such files `COPYING.NEWLIB` says:
 
 > Copyright (c) 1994-2009  Red Hat, Inc. All rights reserved.
 >
@@ -355,7 +381,7 @@ uses those of the system. The licences are those Fedora's packages name.
 | libxcb, libxcb-xfixes, libX11-xcb, libwayland-client, loaded at run time | the host's clipboard; not waiting for the host when a picture is shown | X11; MIT |
 
 Where SDL2 is sdl2-compat, as on Fedora, it loads SDL3 (Zlib and others). None of
-these licences keeps anybody from passing on a built `lxa`.
+these licenses keeps anybody from passing on a built `lxa`.
 
 The tests contain Unity (Copyright (c) 2007-2021 Mike Karlesky, Mark VanderVoord,
 Greg Williams; MIT; `tests/unit/unity/`). It is not installed.

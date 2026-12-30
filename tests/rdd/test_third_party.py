@@ -39,6 +39,9 @@ class ThirdParty(unittest.TestCase):
                             ("src/bgui/LICENSE", "Permission to use and copy")):
             self.assertIn(start, read(ROOT, path))
             self.assertIn(start, notices)
+        for part in ("Copyright (c) 2007 mocom software GmbH & Co KG", "notice is included verbatim in any distributions",
+                     "provided this message remains intact", "fixed SWAP define and tested on 386"):
+            self.assertIn(part, notices)        # of the cross-compiler's libraries
 
     def test_no_file_of_regina_is_under_the_gpl(self):
         """The Library GPL is what COPYING-LIB says; Bison's parser has an exception."""
