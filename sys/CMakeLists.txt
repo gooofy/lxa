@@ -281,7 +281,7 @@ set(C_COMMANDS
 # are sys/C/<lower case name>.c.
 set(NewCLI_INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/C/newshell.c")
 set(Run_INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/C/run_background.h" "${CMAKE_SOURCE_DIR}/src/include/lxa_dostags.h")
-set(Shell_INCLUDES ${Run_INCLUDES})
+set(Shell_INCLUDES ${Run_INCLUDES} "${CMAKE_SOURCE_DIR}/src/include/lxa_version.h")
 foreach(cmd ${C_COMMANDS})
     string(TOLOWER ${cmd} cmd_lower)
     set(src "${CMAKE_CURRENT_SOURCE_DIR}/C/${cmd_lower}.c")

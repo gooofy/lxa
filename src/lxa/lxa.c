@@ -10,6 +10,7 @@
 #include "lxa_unimpl.h"
 #include "lxa_rtg_host.h"
 #include "workbench_mode.h"
+#include "lxa_version.h"
 #include <unistd.h>
 
 
@@ -1231,6 +1232,7 @@ static void print_usage(char *argv[])
     printf("    --deterministic   run on the virtual clock (time derived from emulated\n");
     printf("                      cycles, idle time skipped; reproducible runs)\n");
     printf("    -h, --help     display this help and exit\n");
+    printf("    --version      print the version number and exit\n");
     printf("    --rtg          RTG graphics board: Picasso96 modes and chunky screens\n");
     printf("                      (also LXA_RTG=1)\n");
     printf("    --screen       show the whole Amiga screen in one host window\n");
@@ -1388,6 +1390,11 @@ int main(int argc, char **argv, char **envp)
         if (strcmp(argv[optind], "--help") == 0)
         {
             print_usage(argv);
+            exit(EXIT_SUCCESS);
+        }
+        if (strcmp(argv[optind], "--version") == 0)
+        {
+            printf("lxa %s\n", LXA_VERSION_STRING);
             exit(EXIT_SUCCESS);
         }
 

@@ -208,6 +208,7 @@ lxa [options] [program]
 - `--screen` - Show the whole Amiga screen in one host window
 - `--rootless` - Give each window on the Workbench a host window of its own (default)
 - `--workbench <size>` - Workbench screen: `640x512x8` (default: 640x512 in 8 colours), `640x256x4`, with `--rtg` also `800x600` and the like; `[display] workbench` in `config.ini` sets it for good ([doc/configuration.md](doc/configuration.md#display))
+- `--version` - Print the version number
 - `--stack <bytes>` - Stack of the program, as the shell's `STACK` command sets it
 
 `rootless_mode = true`, the default, keeps the Workbench screen hidden and shows application windows as separate host windows. `--screen` and `--rootless` override the setting. For working in a program, especially one with screens of its own, use `--screen`.

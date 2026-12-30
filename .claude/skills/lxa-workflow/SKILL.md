@@ -52,7 +52,7 @@ The roadmap is **future-focused**. Every commit that completes or defers work mu
 - **MINOR**: New features (Reset PATCH).
 - **PATCH**: Bug fixes, refactoring.
 - **MUST** increment for every functional commit.
-- Keep `LXA_VERSION_STRING` in sync.
+- `LXA_VERSION_STRING` is the only place; CMake, `lxa --version` and `tools/release.sh` read it. Releases: `doc/releasing.md`.
 
 ## 3. Build System
 **Tool**: CMake

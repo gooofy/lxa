@@ -1,8 +1,8 @@
 /*
  * lxa version information
  * 
- * This file is the single source of truth for lxa version numbers.
- * Update these values when making releases or significant changes.
+ * This is the only place with lxa's version number: CMakeLists.txt, the shell,
+ * `lxa --version` and tools/release.sh take it from here (doc/releasing.md).
  * 
  * Version number format: MAJOR.MINOR.PATCH
  * - MAJOR: Incompatible API changes, major milestones
@@ -13,12 +13,7 @@
 #ifndef LXA_VERSION_H
 #define LXA_VERSION_H
 
-#define LXA_VERSION_MAJOR   0
-#define LXA_VERSION_MINOR   15
-#define LXA_VERSION_PATCH   0
-
-
-#define LXA_VERSION_STRING  "0.15.0"
+#define LXA_VERSION_STRING  "0.16.0"
 
 /* Build date - automatically set by compiler */
 #define LXA_BUILD_DATE      __DATE__

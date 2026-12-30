@@ -1,5 +1,13 @@
 cmake_minimum_required(VERSION 3.16)
-project(lxa VERSION 0.11.90 LANGUAGES C CXX ASM)
+
+# The version number is in lxa_version.h only
+set(LXA_VERSION_HEADER ${CMAKE_CURRENT_SOURCE_DIR}/src/include/lxa_version.h)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${LXA_VERSION_HEADER})
+file(STRINGS ${LXA_VERSION_HEADER} LXA_VERSION REGEX "^#define[ \t]+LXA_VERSION_STRING")
+if(NOT LXA_VERSION MATCHES "\"([0-9]+\\.[0-9]+\\.[0-9]+)\"")
+    message(FATAL_ERROR "no LXA_VERSION_STRING \"x.y.z\" in ${LXA_VERSION_HEADER}")
+endif()
+project(lxa VERSION ${CMAKE_MATCH_1} LANGUAGES C CXX ASM)
 
 # Option to set installation prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
@@ -9,15 +17,6 @@ endif()
 # Option to set LXA system data directory
 set(LXA_DATA_DIR "${CMAKE_INSTALL_PREFIX}/share/lxa" CACHE PATH "LXA system data directory")
 set(LXA_DEFAULT_PREFIX "$ENV{HOME}/.lxa" CACHE STRING "Default LXA prefix for user environments")
-
-# Path to romtool for building ROM images
-find_program(ROMTOOL romtool
-    HINTS $ENV{HOME}/.local/bin $ENV{HOME}/projects/amiga/amitools/.venv/bin
-    DOC "ROM image builder tool"
-)
-if(NOT ROMTOOL)
-    message(WARNING "romtool not found. ROM image building will not be available.")
-endif()
 
 # Define host and target build directories
 set(HOST_BINARY_DIR "${CMAKE_BINARY_DIR}/host")
@@ -140,6 +139,8 @@ add_custom_target(install-rom
     COMMENT "Installing ROM to data directory"
 )
 
+enable_testing()
+
 # === Unit Tests ===
 # Add unit tests (host-side testing with Unity framework)
 option(BUILD_UNIT_TESTS "Build unit tests" ON)
@@ -160,9 +161,8 @@ if(BUILD_GTESTS)
     
     if(GTEST_FOUND)
         message(STATUS "Found Google Test: ${GTEST_VERSION}")
-        enable_testing()
     else()
-        message(WARNING "Google Test not found. Install with: sudo dnf install gtest-devel gmock-devel")
+        message(WARNING "Google Test not found: the tests in tests/drivers are not built (doc/building.md)")
         set(BUILD_GTESTS OFF)
     endif()
 endif()
@@ -170,7 +170,7 @@ endif()
 # === Test Drivers ===
 # Add test drivers (host-side C programs that use liblxa API)
 option(BUILD_TEST_DRIVERS "Build test drivers" ON)
-if(BUILD_TEST_DRIVERS)
+if(BUILD_TEST_DRIVERS AND BUILD_GTESTS)      # they need Google Test
     message(STATUS "Configuring test drivers...")
     add_subdirectory(tests/drivers)
 endif()
@@ -195,7 +195,6 @@ message(STATUS "LXA Configuration:")
 message(STATUS "  Install prefix:       ${CMAKE_INSTALL_PREFIX}")
 message(STATUS "  Data directory:       ${LXA_DATA_DIR}")
 message(STATUS "  Default user prefix:  ${LXA_DEFAULT_PREFIX}")
-message(STATUS "  ROM tool:             ${ROMTOOL}")
 message(STATUS "  Cross-compiler:       ${M68K_GCC}")
 message(STATUS "  Unit tests:           ${BUILD_UNIT_TESTS}")
 message(STATUS "  Google Tests:         ${BUILD_GTESTS}")

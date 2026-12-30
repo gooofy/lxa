@@ -12,8 +12,8 @@ if(PkgConfig_FOUND)
 endif()
 
 if(NOT SDL2_FOUND)
-    message(WARNING "SDL2 not found. Graphics support will be disabled.")
-    message(STATUS "Install SDL2: sudo apt install libsdl2-dev")
+    message(WARNING "SDL2 not found: lxa will have no windows and no sound.")
+    message(STATUS "Packages: doc/building.md")
 else()
     message(STATUS "Found SDL2: ${SDL2_VERSION}")
 endif()
@@ -26,8 +26,8 @@ find_path(READLINE_INCLUDE_DIR readline/readline.h
     PATHS /usr/include /usr/local/include
 )
 
-if(NOT READLINE_LIBRARY)
-    message(FATAL_ERROR "readline library not found. Please install readline development package.")
+if(NOT READLINE_LIBRARY OR NOT READLINE_INCLUDE_DIR)
+    message(FATAL_ERROR "GNU readline or its header files not found (packages: doc/building.md).")
 endif()
 
 # Core source files (shared between library and executable)
@@ -103,7 +103,6 @@ endif()
 
 # Common compile definitions
 set(LXA_COMPILE_DEFINITIONS
-    LXA_VERSION=\"${PROJECT_VERSION}\"
     LXA_DATA_DIR=\"${LXA_DATA_DIR}\"
     LXA_DEFAULT_PREFIX=\"${LXA_DEFAULT_PREFIX}\"
 )

@@ -258,6 +258,15 @@ class CliTest(unittest.TestCase):
         self.assertEqual((rc, err), (0, b""))
         self.assertIn(b"--assign", out)
 
+    def test_the_version(self):
+        with open(os.path.join(ROOT, "src/include/lxa_version.h")) as f:
+            version = re.search(r'LXA_VERSION_STRING\s+"([^"]+)"', f.read()).group(1).encode()
+        self.assertEqual(self.run_lxa("--version"), (0, b"lxa %s\n" % version, b""))
+        with open(os.path.join(BUILD, "CMakeCache.txt"), "rb") as f:
+            self.assertIn(b"CMAKE_PROJECT_VERSION:STATIC=%s\n" % version, f.read())
+        with open(os.path.join(BUILD, "target", "sys", "System", "Shell"), "rb") as f:     # in its first line
+            self.assertIn(b"\0%s\0" % version, f.read())
+
     # -- the exit code -------------------------------------------------------
 
     def test_the_exit_code_is_the_programs(self):
