@@ -2377,16 +2377,17 @@ static void console_write_text(struct LxaConUnit *unit, const char *text, LONG c
 
 /*
  * As on AmigaOS 3.1 the characters that follow each other in a line are drawn by
- * one Text() (probe console/runs).  Returns how many there are from `text' on, 0: the next one is
- * console_process_char()'s.
+ * one Text() (probe console/runs).  A run does not begin with a character of 128 or
+ * more: `inside' tells that there is one before `text', which has filled its line.
+ * Returns how many there are from `text' on, 0: the next one is console_process_char()'s.
  */
-static LONG console_write_run(struct LxaConUnit *unit, const char *text, LONG len)
+static LONG console_write_run(struct LxaConUnit *unit, const char *text, LONG len, BOOL inside)
 {
     LONG room = unit->cu.cu_XMax - unit->cu.cu_XCP + 1;
     LONG n;
 
     if (unit->csi_active || unit->esc_active || unit->shift_out || !unit->cu.cu_Window || !unit->cu.cu_Window->RPort ||
-        !console_font_fits(unit))
+        (!inside && (UBYTE)text[0] >= 128) || !console_font_fits(unit))
         return 0;
 
     if (len > room)
@@ -4126,9 +4127,11 @@ static BPTR __g_lxa_console_BeginIO ( register struct Library   *dev   __asm("a6
                 if (wrp)
                     console_begin_draw(wrp, &save, (UBYTE)unit->cu.cu_Mask);
 
+                BOOL inside = FALSE;
                 for (LONG i = 0, n; i < len; i += n) {
                     console_follow_window_size(unit);   /* another task may size it */
-                    n = console_write_run(unit, data + i, len - i);
+                    n = console_write_run(unit, data + i, len - i, inside);
+                    inside = n > 0;
                     if (n == 0) {
                         console_process_char(unit, data[i]);
                         n = 1;

@@ -6,6 +6,10 @@
  * covers.  3.1 draws what follows each other in a line at once, which shows with
  * italic and underlined characters.  Prints the unit's cursor and a hash of the
  * window's place on the screen after each.
+ * A character of 128 or more that is the first of a Write(), or the first after a
+ * control character or a sequence, is drawn by itself, and so are more of them right
+ * behind it; after others, also in the line before, it belongs to them ("upper half
+ * in bold and italic").
  */
 #include "conmap.h"
 
@@ -37,6 +41,20 @@ static const struct { const char *name, *s; } cases[] = {
     { "line length", "\23310uabcdefghijklmno\233u" },
     { "offset", "\23317x\2335yabcdefghijklmnopqrstuvwxyz\233x\233y" },
 };
+
+/* Each after a Write() of its own that sets the style.  None reaches over the edges
+ * of the first and last column, where 3.1 cuts text off: the last IN_COLUMN_0
+ * strings are not for italic ones. */
+static const char *const styles[] = { "\2331m", "\2334m", "\2333m", "\2331;3m" };
+static const char *const upper[] = {
+    "\245\241\245\241", "\245\\\245\\_", "\\\245\\\245", "_\334\334\334_", "\334\334_\334\334_",
+    "\\\\\b\334\\\245\245", "\\\\\b\334\245\\\245\245", "\\\t\245\\\245", "\\\\\a\334\334\\", "\\\\\b\b\334\245_",
+    "\\\\\2331C\334\\\245", "\\\\\23333m\334\245\\\245", "\\\016\\\\\017\334\\\334",
+    "\\\\\n\334\\\245\245", "\\\\\r\334\245_", "123456789_123456789_1\\ \334\\\245", "123456789_123456789_1\334\240\334\245\\",
+    "123456789_123456789_1\\\240\334\245\\", "123456789_123456789_12\2334l \334\\\245",
+    "\334\334\334\334\334\334\334\334\334\334\334\334\334\334\334\334\334\334\334\334\334\334\240\334\334\334_",
+};
+#define IN_COLUMN_0 7
 
 static struct Window *over;
 
@@ -90,6 +108,23 @@ static void all(const char *name, int first, int n, WORD spacing)
     }
 }
 
+static void upper_half(void)
+{
+    WORD st, i;
+
+    P_SECTION("upper half in bold and italic");
+    for (st = 0; st < (WORD)(sizeof(styles) / sizeof(styles[0])); st++)
+        for (i = 0; i < (WORD)(sizeof(upper) / sizeof(upper[0])) - (st >= 2 ? IN_COLUMN_0 : 0); i++) {
+            con("\2330m\f ");
+            con(styles[st]);
+            con(upper[i]);
+            probe_dec(st);
+            probe_ch(' ');
+            probe_dec(i);
+            show("", "");
+        }
+}
+
 static int start(ULONG refresh, BOOL covered)
 {
     w = OpenWindowTags(NULL, WA_Left, 0, WA_Top, 20, WA_Width, 200, WA_Height, 64, WA_Title, (ULONG)"C",
@@ -120,6 +155,7 @@ int main(void)
         return 20;
     all("smart refresh", 0, n, 0);
     all("spacing", 0, 6, 1);
+    upper_half();
     stop();
     if (!start(WA_SmartRefresh, TRUE))
         return 20;
@@ -134,6 +170,7 @@ int main(void)
     if (!start(WA_SimpleRefresh, TRUE))
         return 20;
     all("covered, simple refresh", 0, 10, 0);
+    upper_half();
     CloseWindow(over);
     stop();
     cm_exit();
