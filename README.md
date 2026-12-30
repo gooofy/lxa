@@ -110,9 +110,11 @@ build/%.o: src/%.c
 
 ### Prerequisites
 
-- CMake 3.16+
-- GCC or Clang
+- CMake 3.16+, make, a C and C++ compiler, pkg-config, Python 3
+- SDL2, libpng, GNU readline, and the header files of X11, XCB and Wayland
 - **m68k-amigaos-gcc** cross-compiler ([bebbo/amiga-gcc](https://codeberg.org/bebbo/amiga-gcc))
+
+[doc/building.md](doc/building.md) has the names of the packages for Debian, Ubuntu and Fedora.
 
 ### Build Steps
 
@@ -339,9 +341,9 @@ Built-in C: commands with full AmigaDOS template support:
 
 ## Current Status
 
-**Version 0.15.0**: KickPascal 2 is the first application whose whole workflow (edit, compile, run, save, reload) matches AmigaOS 3.1 in the tests. lxa is developed against a real AmigaOS 3.1 reference system, and automated tests compare windows, pixels and saved files with it. Other applications are at different stages; [apps/compat.yaml](apps/compat.yaml) has their ratings.
+**Version 0.16.0**: nine programs of the [gallery](doc/apps.md), among them AmiBlitz 3.15, DICE-nx, Directory Opus 5 and the demo version of PageStream, match AmigaOS 3.1 in tests of whole workflows (edit, compile, run, save, reload and the like). lxa is developed against a real AmigaOS 3.1 reference system, and automated tests compare windows, pixels and saved files with it. Other applications are at different stages; [apps/compat.yaml](apps/compat.yaml) has their ratings.
 
-- [CHANGELOG.md](CHANGELOG.md) - what changed in each version
+- [CHANGELOG.md](CHANGELOG.md) - what changed in each version; [doc/releases](doc/releases) has the notes of the releases
 - [roadmap.md](roadmap.md) - detailed status and future plans
 
 ## Known Limitations
@@ -397,10 +399,10 @@ Tests of applications that are not installed are skipped, and so are the compari
 ### Code Coverage
 
 ```bash
-cmake -S . -B build -DCOVERAGE=ON -DCMAKE_BUILD_TYPE=Debug
-cmake --build build -j$(nproc)
-cmake --build build --target coverage
-firefox build/coverage_report/index.html
+cmake -S . -B build-cov -DLXA_COVERAGE=ON
+make -C build-cov -j$(nproc)
+make -C build-cov coverage
+firefox build-cov/coverage/index.html
 ```
 
 ### Contributing

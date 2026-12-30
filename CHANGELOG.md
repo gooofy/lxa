@@ -2,8 +2,11 @@
 
 Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 
-## Unreleased
+## 0.16.0
 
+The first release with a source archive. Nine free programs and demo versions, from AmiBlitz 3.15 to PageStream 2.22, give the same results as on AmigaOS 3.1 in tests of whole workflows; the [app gallery](doc/apps.md) shows them. New are sound, a clipboard shared with the host, Amiga keys of your choice, and a Workbench of 640x512 pixels in 8 colours. The file requester, menus, requesters, console windows and the shell follow 3.1 in many more details, and much is drawn faster.
+
+- **Releases**: `lxa --version` prints the version. [doc/building.md](doc/building.md) lists all packages that a build needs, and lxa builds from an unpacked archive without git; SDL2 and the header files of readline are asked for at the start. `tools/release.sh` makes a release ([doc/releasing.md](doc/releasing.md)).
 - **Asm-Pro 1.23** (open source), an assembler for the 68000 to 68060 with its own editor and debugger, runs like on AmigaOS 3.1: every compared picture and every assembled program is the same, and it assembles itself byte for byte (goldens `ASMPro1.23/*`). `rdd play ASMPro1.23` starts it with an example in its drawer `sources`. Version 1.17 is no longer in the public list.
 - **Console windows** (`CON:`, `RAW:`) take all options of AmigaOS 3.1: with AUTO the window opens when something is written or read, with WAIT it stays until the user closes it (close gadget or Ctrl-\), also after the program has ended, and lxa stays with it; SCREEN, WINDOW and ALT work, and sizes that are missing, negative or too large count as on 3.1 (probes `dos/con*`). So the output of Directory Opus 5's "Execute Command..." can be read (golden `DirectoryOpus5/workflow-dopus5-commands`).
 - **Text in console windows** appears faster than on AmigaOS 3.1: full lines 15 times faster than before, when they took four times as long as there, short ones 3 times. `Text()` and `BltTemplate()` are faster for every program (probes `graphics/textclip`, `console/runs`).
