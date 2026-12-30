@@ -1,0 +1,21 @@
+Berkeley SoftFloat Release 3e, by John R. Hauser, as used by lxa's FPU
+(m68kfpu.c).
+
+Origin:   https://github.com/ucb-bar/berkeley-softfloat-3
+Revision: c7108fe3ed4138751b141840b1cc359af0f1d445 (2026-12-18)
+License:  COPYING.txt (BSD-3-Clause)
+
+Only the functions that the FPU uses are here. lxa_softfloat.c, one directory
+up, includes them all.
+
+  source/           unchanged, except for
+      s_normRoundPackToExtF80.c   zero returns early (marked LXA): the shift by
+                                  64 bits that followed is undefined in C
+  source/include/   unchanged
+  source/68k/       SoftFloat's source/8086, with two files changed:
+      specialize.h                the default NaNs of 32, 64 and 80 bits are
+                                  positive with all bits of the mantissa set,
+                                  and a number that is too large for 32 bits
+                                  becomes the largest one
+      s_propagateNaNExtF80UI.c    of two NaNs the first operand's wins
+  platform.h        lxa's own
