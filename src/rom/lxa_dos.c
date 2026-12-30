@@ -1537,7 +1537,7 @@ struct ConHandle {
     struct ConHandle *ch_Next;        /* in g_con_windows */
     LONG              ch_Handles;     /* open file handles: the last one closes the window */
     struct SignalSemaphore ch_Lock;   /* for ch_Window and what goes with it, see con_enter() */
-    LONG              ch_Busy;        /* calls that use the window of an AUTO console */
+    LONG              ch_Busy;        /* calls that use the window */
     struct Process   *ch_Watcher;     /* see con_watcher() */
     BOOL              ch_Gone;        /* it, or the last packet, frees this */
     struct Window    *ch_Window;      /* Intuition window; NULL: AUTO, and not open now */
@@ -2031,8 +2031,8 @@ static BOOL con_open(struct ConHandle *ch)
 }
 
 /*
- * A call needs the window: an AUTO console opens it, and keeps it open until
- * con_leave().  Not for longer than the call: the user may close it then.
+ * A call needs the window: an AUTO console opens it.  The user cannot close it
+ * until con_leave(); not for longer than the call: he may do so then.
  */
 static BOOL con_enter(struct ConHandle *ch)
 {
@@ -2040,10 +2040,8 @@ static BOOL con_enter(struct ConHandle *ch)
 
     if (!ch)
         return FALSE;
-    if (!(ch->ch_Spec.options & CO_AUTO))
-        return TRUE;
     ObtainSemaphore(&ch->ch_Lock);
-    ok = ch->ch_Window || con_open(ch);
+    ok = ch->ch_Window || ((ch->ch_Spec.options & CO_AUTO) && con_open(ch));
     if (ok)
         ch->ch_Busy++;
     ReleaseSemaphore(&ch->ch_Lock);
@@ -2054,8 +2052,6 @@ static BOOL con_enter(struct ConHandle *ch)
 
 static void con_leave(struct ConHandle *ch)
 {
-    if (!ch->ch_Busy)
-        return;
     ObtainSemaphore(&ch->ch_Lock);
     ch->ch_Busy--;
     con_auto_close(ch);
