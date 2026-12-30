@@ -12755,21 +12755,40 @@ static const UWORD *_intuition_screen_pens(struct Screen *screen)
     return lxa_default_pens();
 }
 
+/* dri_Resolution.X of a screen, noted when it was opened: programs overwrite
+ * Screen.Flags, SCREENHIRES with them (probe intuition/scrflags) */
+static UWORD _screen_resolution_x(const struct Screen *screen, const struct PubScreenNode *pub)
+{
+    if (pub)
+        return ((const struct LXAPubScreenNode *)pub)->drawInfo.dri_Resolution.X;
+    return (screen->Flags & SCREENHIRES) ? 22 : 44;
+}
+
 /* the system imagery of a screen: SYSISIZE_* by resolution, plus
  * LXA_SYSI_TWOCOL with two colours or LXA_SYSI_OLDLOOK on an old-look screen
  * (a DrawInfo without DRIF_NEWLOOK, e.g. a custom screen opened without
  * SA_Pens) */
 static UWORD _screen_sysi_size(struct Screen *screen)
 {
-    UWORD size = (screen && !(screen->Flags & SCREENHIRES)) ? SYSISIZE_LOWRES : SYSISIZE_MEDRES;
     struct PubScreenNode *pub = screen ? _intuition_find_pubscreen_by_screen(
         (struct LXAIntuitionBase *)IntuitionBase, screen) : NULL;
+    UWORD size = (screen && _screen_resolution_x(screen, pub) != 22) ? SYSISIZE_LOWRES : SYSISIZE_MEDRES;
 
     if (screen && screen->BitMap.Depth == 1)
         size |= LXA_SYSI_TWOCOL;
     else if (pub && !(((struct LXAPubScreenNode *)pub)->drawInfo.dri_Flags & DRIF_NEWLOOK))
         size |= LXA_SYSI_OLDLOOK;
     return size;
+}
+
+/* the same for the places of the gadgets in a window and its border.  AmigaOS 3.1
+ * does look at the flag there, so that the images of a program that has cleared it
+ * hang over the edge (Asm-Pro's window for commands; probe intuition/scrflags) */
+static UWORD _screen_place_size(struct Screen *screen)
+{
+    UWORD size = _screen_sysi_size(screen) & LXA_SYSI_LOOK;
+
+    return size | ((screen && !(screen->Flags & SCREENHIRES)) ? SYSISIZE_LOWRES : SYSISIZE_MEDRES);
 }
 
 static WORD _screen_font_height(struct Screen *screen)
@@ -12821,7 +12840,7 @@ static void _window_compute_borders(struct Screen *screen, ULONG flags, const UB
         {
             UWORD sw = 18, sh = 10;
 
-            lxa_sysi_dims(SIZEIMAGE, _screen_sysi_size(screen), &sw, &sh);
+            lxa_sysi_dims(SIZEIMAGE, _screen_place_size(screen), &sw, &sh);
             if (flags & WFLG_SIZEBBOTTOM)
             {
                 if (b < (WORD)sh)
@@ -12910,8 +12929,9 @@ static void _create_window_sys_gadgets(struct Window *window)
 {
     struct Gadget *list[5];
     WORD n = 0, i;
-    UWORD size = _screen_sysi_size(window->WScreen);
+    UWORD size = _screen_sysi_size(window->WScreen), place = _screen_place_size(window->WScreen);
     UWORD dw = 24, zw = 24, sw = 18, sh = 10, cw = 20, h, gh;
+    UWORD pdw = 24, pzw = 24, psw = 18, psh = 10;       /* what their places reckon with */
     WORD right_left;
     BOOL borderless = (window->Flags & WFLG_BORDERLESS) != 0;
 
@@ -12919,6 +12939,9 @@ static void _create_window_sys_gadgets(struct Window *window)
     lxa_sysi_dims(ZOOMIMAGE, size, &zw, NULL);
     lxa_sysi_dims(SIZEIMAGE, size, &sw, &sh);
     lxa_sysi_dims(CLOSEIMAGE, size, &cw, NULL);
+    lxa_sysi_dims(DEPTHIMAGE, place, &pdw, NULL);
+    lxa_sysi_dims(ZOOMIMAGE, place, &pzw, NULL);
+    lxa_sysi_dims(SIZEIMAGE, place, &psw, &psh);
     h = window->BorderTop;
     /* a borderless window keeps its system gadgets; depth, zoom and close
      * are as high as on a bordered window, the drag bar spans the
@@ -12937,7 +12960,7 @@ static void _create_window_sys_gadgets(struct Window *window)
 
     if (window->Flags & WFLG_DEPTHGADGET)
     {
-        list[n] = _create_sys_gadget(window, GTYP_WDEPTH, -(WORD)(dw - 2), 0, dw, gh,
+        list[n] = _create_sys_gadget(window, GTYP_WDEPTH, -(WORD)(pdw - 2), 0, dw, gh,
                                      GFLG_EXTENDED | GFLG_RELRIGHT | GFLG_GADGIMAGE,
                                      GACT_BORDERSNIFF | GACT_RELVERIFY, DEPTHIMAGE);
         if (list[n]) n++;
@@ -12946,7 +12969,7 @@ static void _create_window_sys_gadgets(struct Window *window)
     {
         /* beside the depth gadget's place, also without one (AmigaOS 3.1, probe
          * intuition/barwindow) */
-        right_left = -(WORD)(dw - 2) - (WORD)(zw - 1);
+        right_left = -(WORD)(pdw - 2) - (WORD)(pzw - 1);
         list[n] = _create_sys_gadget(window, GTYP_WZOOM, right_left, 0, zw, gh,
                                      GFLG_EXTENDED | GFLG_RELRIGHT | GFLG_GADGIMAGE,
                                      GACT_BORDERSNIFF | GACT_RELVERIFY, ZOOMIMAGE);
@@ -12954,7 +12977,7 @@ static void _create_window_sys_gadgets(struct Window *window)
     }
     if (window->Flags & WFLG_SIZEGADGET)
     {
-        list[n] = _create_sys_gadget(window, GTYP_SIZING, -(WORD)(sw - 1), -(WORD)(sh - 1), sw, sh,
+        list[n] = _create_sys_gadget(window, GTYP_SIZING, -(WORD)(psw - 1), -(WORD)(psh - 1), sw, sh,
                                      GFLG_EXTENDED | GFLG_RELRIGHT | GFLG_RELBOTTOM | GFLG_GADGIMAGE,
                                      GACT_BORDERSNIFF | GACT_RELVERIFY, SIZEIMAGE);
         if (list[n]) n++;
@@ -19631,7 +19654,7 @@ struct DrawInfo * _intuition_GetScreenDrawInfo ( register struct IntuitionBase *
     drawInfo->dri_Pens       = pens;
     drawInfo->dri_Font       = _screen_font(screen);
     drawInfo->dri_Depth      = screen->RastPort.BitMap ? screen->RastPort.BitMap->Depth : 2;
-    drawInfo->dri_Resolution.X = (screen->Flags & SCREENHIRES) ? 22 : 44;
+    drawInfo->dri_Resolution.X = _screen_resolution_x(screen, pub);
     drawInfo->dri_Resolution.Y = (screen->ViewPort.Modes & LACE) ? 22 : 44;
     if (pub)
     {

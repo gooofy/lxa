@@ -1,0 +1,49 @@
+flags at first = 0x0000021f
+-- as opened
+resolution x = 22
+resolution y = 44
+left border = 4
+right border = 18
+bottom border = 2
+  type 0x40: at -22,0, 24x11, image 24x11
+  type 0x60: at -45,0, 24x11, image 24x11
+  type 0x10: at -17,-9, 18x10, image 18x10
+  type 0x80: at 0,0, 20x11, image 20x11
+  type 0x20: at 0,0, 0x10
+a window for the Workbench is on: another
+-- SHOWTITLE | CUSTOMSCREEN
+resolution x = 22
+resolution y = 44
+left border = 4
+right border = 13
+bottom border = 2
+  type 0x40: at -16,0, 24x11, image 24x11
+  type 0x60: at -33,0, 24x11, image 24x11
+  type 0x10: at -12,-10, 18x10, image 18x10
+  type 0x80: at 0,0, 20x11, image 20x11
+  type 0x20: at 0,0, 0x10
+a window for the Workbench is on: another
+-- SHOWTITLE | WBENCHSCREEN
+resolution x = 22
+resolution y = 44
+left border = 4
+right border = 13
+bottom border = 2
+  type 0x40: at -16,0, 24x11, image 24x11
+  type 0x60: at -33,0, 24x11, image 24x11
+  type 0x10: at -12,-10, 18x10, image 18x10
+  type 0x80: at 0,0, 20x11, image 20x11
+  type 0x20: at 0,0, 0x10
+a window for the Workbench is on: its own
+-- CUSTOMSCREEN again
+resolution x = 22
+resolution y = 44
+left border = 4
+right border = 13
+bottom border = 2
+  type 0x40: at -16,0, 24x11, image 24x11
+  type 0x60: at -33,0, 24x11, image 24x11
+  type 0x10: at -12,-10, 18x10, image 18x10
+  type 0x80: at 0,0, 20x11, image 20x11
+  type 0x20: at 0,0, 0x10
+a window for the Workbench is on: another
