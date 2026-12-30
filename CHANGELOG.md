@@ -4,7 +4,7 @@ Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 
 ## 0.16.1
 
-A maintenance release. The clipboard shared with the host is more reliable, the FPU is new and follows Motorola's manuals, several lxa at once no longer overwrite each other's temporary files, and libraries by other authors are not part of lxa any more: a program brings its own, or you put it where lxa looks. Parts with unclear or unsuitable terms were replaced or removed.
+A maintenance release. The clipboard shared with the host is more reliable, floating-point math is closer to the real chips, up to 125 lxa at once no longer overwrite each other's temporary files, and req, reqtools, powerpacker and bgui.library are not part of lxa any more: many programs bring their own copy. More parts with unclear or unsuitable terms were replaced or removed; a few points are still open.
 
 - **Libraries by others** are no longer part of lxa: req.library, reqtools.library, powerpacker.library and bgui.library with its gadget classes. A program finds its own in the drawer `libs` beside it, as before, and those for all programs in `~/.lxa/System/Libs`. When a program asks in vain for arp, bgui, powerpacker, req or reqtools.library, lxa names the two places and the package on Aminet. Other missing libraries are named with their places when the program returns 10 or more or crashes; before, that took 20 and there were no places. Nothing is said about a library that the program finds elsewhere later. For devices, classes and lxa's own libraries in too high a version it stays as it was: `could not open ...` at 20 or more ([doc/configuration.md](doc/configuration.md#libraries-that-amigaos-does-not-have)).
 - **The example programs** (`SYS:Samples`) are not installed any more.
