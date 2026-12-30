@@ -52,9 +52,9 @@ usr/bin/lxa
 # Execute an Amiga program
 usr/bin/lxa path/to/program
 
-# The same with the whole Amiga screen in one scaled host window
-# (the better view for working in a program)
-usr/bin/lxa --screen path/to/program
+# The same, with a host window for each window on the Workbench
+# instead of the whole Amiga screen in one
+usr/bin/lxa --rootless path/to/program
 
 # Run a script of Shell commands
 usr/bin/lxa Execute myscript.txt
@@ -155,7 +155,7 @@ DF0 = ~/.lxa/floppy0
 
 [display]
 workbench = 640x512x8
-rootless_mode = true
+# rootless_mode = true
 
 [audio]
 enabled = true
@@ -168,7 +168,7 @@ Do not set `LIBS` there: it would replace lxa's own `LIBS:`, which holds system 
 
 See [doc/configuration.md](doc/configuration.md) for details.
 
-### Working in a Catalogued Application
+### Working in a Cataloged Application
 
 The repository has a manifest for each application it is tested with (`apps/<App>.json`: program, assigns, third-party libraries and what it needs to start). The applications themselves are **not** part of the repository: put your own copy into `../lxa-apps/<dir>` (or point `LXA_APPS` at another directory), laid out as the manifest says; see [apps/README.md](apps/README.md).
 
@@ -187,7 +187,7 @@ The first start copies the app to `${XDG_DATA_HOME:-~/.local/share}/lxa/play/<di
 - `--rtg` adds the RTG graphics board (`lxa --rtg`).
 - `--workbench <size>` gives the Workbench another size, as lxa's option does. Final Writer shows a whole page width with `--rtg --workbench 1024x768`.
 - Some programs need the Workbench 3.1 fonts, which come from your own Workbench disks (`tools/refsys/`). Without them `rdd play` says so and starts the program all the same.
-- The whole Amiga screen is shown in one host window (`lxa --screen`); `--rootless` gives each window on the Workbench a host window of its own.
+- The whole Amiga screen is shown in one host window; `--rootless` gives each window on the Workbench a host window of its own.
 - Closing the host window ends lxa **without asking the program**: save first. Right Amiga (menu shortcuts) is Right Ctrl, the Menu key or the right Super key, or the key you choose, see [Keyboard and Mouse](#keyboard-and-mouse).
 
 ## Usage
@@ -208,15 +208,15 @@ lxa [options] [program]
 - `--audio` / `--no-audio` - Play or mute host sound output
 - `--clipboard` / `--no-clipboard` - Share the host's clipboard or not
 - `--audio-file <path>` - Write the sound to a WAV file instead of playing it
-- `--screen` - Show the whole Amiga screen in one host window
-- `--rootless` - Give each window on the Workbench a host window of its own (default)
-- `--workbench <size>` - Workbench screen: `640x512x8` (default: 640x512 in 8 colours), `640x256x4`, with `--rtg` also `800x600` and the like; `[display] workbench` in `config.ini` sets it for good ([doc/configuration.md](doc/configuration.md#display))
+- `--screen` - Show the whole Amiga screen in one host window: the default. The option overrides `rootless_mode = true` in `config.ini` for one run
+- `--rootless` - Give each window on the Workbench a host window of its own
+- `--workbench <size>` - Workbench screen: `640x512x8` (default: 640x512 in 8 colors), `640x256x4`, with `--rtg` also `800x600` and the like; `[display] workbench` in `config.ini` sets it for good ([doc/configuration.md](doc/configuration.md#display))
 - `--version` - Print the version number
 - `--stack <bytes>` - Stack of the program, as the shell's `STACK` command sets it
 
-`rootless_mode = true`, the default, keeps the Workbench screen hidden and shows application windows as separate host windows. `--screen` and `--rootless` override the setting. For working in a program, especially one with screens of its own, use `--screen`.
+A program that opens a window or a screen gets one host window. It shows the screen in front, with the proportions of its display mode: 640x256 is shown as 640x512, 320x256 too, laced and RTG screens pixel by pixel. It starts at the largest whole multiple that fits the desktop. Resized, it keeps the proportions, with black borders; whole multiples have sharp pixels, sizes between them slightly soft edges. The host's pointer is the pointer; at a border it counts as at the edge of the Amiga's screen. Closing the window ends lxa, with all programs in it and the shell that started them. Commands without a window, scripts and the shell in a terminal open none and need no display. When a program is started from the shell, the Workbench stays on show after it, until the shell ends.
 
-With `--screen` (or `rootless_mode = false`) one host window shows the screen in front, with the proportions of its display mode: 640x256 is shown as 640x512, 320x256 too, laced and RTG screens pixel by pixel. It starts at the largest whole multiple that fits the desktop. Resized, it keeps the proportions, with black borders; whole multiples have sharp pixels, sizes between them slightly soft edges. The host's pointer is the pointer; at a border it counts as at the edge of the Amiga's screen. Closing the window ends lxa.
+With `--rootless`, or `rootless_mode = true` in the `[display]` section of `config.ini`, the Workbench screen is hidden and each window on it is a host window of its own; `--screen` overrides the setting for one run. Screens that programs open have one host window each. This mode has known faults: windows can be misplaced or show too much ([roadmap.md](roadmap.md), Phase 263).
 
 Sound: `[audio] enabled = false` (or `LXA_AUDIO=0`, or `--no-audio`) mutes lxa's host sound output; the emulated audio hardware keeps running, so programs behave the same. Precedence: command line > `config.ini` > `LXA_AUDIO` > default. The interactive `lxa` plays sound by default; liblxa (the test drivers, `pylxa` and the RDD twin/mass runners) is silent unless `LXA_AUDIO=1` or `[audio] enabled = true`.
 
@@ -254,7 +254,7 @@ A key is passed on by its position on the keyboard, and the Amiga keymap decides
 - A screen's depth gadget (top right) sends it behind the others; left Amiga N brings the Workbench to the front, left Amiga M sends the front screen to the back.
 - A held key repeats at the host's rate.
 - The right mouse button opens the menus, the middle one is passed on, others do nothing.
-- Esc goes to the program. To quit lxa, close its window: closing the last one ends lxa at once, **without asking the program, so save your work first**. The same goes for the window of a whole Amiga screen. If several Amiga windows are open as host windows, closing one is the click on its close gadget.
+- Esc goes to the program. To quit lxa, close its window: that ends lxa at once, **without asking the program, so save your work first**. With `--rootless`, closing the last window does, and so does closing the window of a whole Amiga screen; while several Amiga windows are open as host windows, closing one is the click on its close gadget.
 
 Examples:
 
@@ -297,7 +297,7 @@ lxa -d -v myprogram
 - **mathieeedoubbas.library**: IEEE double-precision basic math (12 functions)
 - **input.device**: Handler-chain management (`IND_ADDHANDLER` / `IND_REMHANDLER`), held-qualifier snapshots via `PeekQualifier()`, transient qualifier-bit preservation on injected events, repeat timing configuration, and direct event injection/dispatch coverage for `IND_WRITEEVENT` / `IND_ADDEVENT`
 - **gameport.device**: Covered init/open/close/expunge lifetime semantics, controller-type and trigger query/set commands, `NSCMD_DEVICEQUERY`, pending `GPD_READEVENT` requests with `AbortIO()`, and hosted mouse-event delivery through the shared input stack
-- **keyboard.device**: Covered `CMD_CLEAR`, `KBD_READEVENT`, `KBD_READMATRIX`, reset-handler registration/acknowledgement, per-open read queues, shared Intuition/raw-key event capture, and current key-matrix snapshots aligned with the hosted input stack
+- **keyboard.device**: Covered `CMD_CLEAR`, `KBD_READEVENT`, `KBD_READMATRIX`, reset-handler registration/acknowledgment, per-open read queues, shared Intuition/raw-key event capture, and current key-matrix snapshots aligned with the hosted input stack
 - **narrator.device**: Hosted speech-request validation with default V37 parameters, phoneme-stream write handling, generated mouth/word/syllable sync events for `CMD_READ`, and flush/reset coverage for translator-driven speech workflows
 - **parallel.device**: Hosted shared/exclusive open semantics, `PDCMD_QUERY` / `PDCMD_SETPARAMS`, loopback-backed `CMD_READ` / `CMD_WRITE`, start/stop/flush/reset handling, and pending-read abort coverage
 - **ramdrive.device**: Hosted in-memory `RAD:`-style block storage with `CMD_READ` / `CMD_WRITE` / `TD_FORMAT`, trackdisk-compatible geometry/status queries, ETD change-count validation, and `KillRAD()` / `KillRAD0()` coverage
@@ -355,7 +355,7 @@ Built-in C: commands with full AmigaDOS template support:
 - RTG: enabled per run (`--rtg`, `LXA_RTG=1`, `config.rtg`). `Picasso96API.library` and `cybergraphics.library` are lxa's own.
 - Networking: Not implemented.
 - Display hardware: a program's own copper list is not shown (Phase 256), so programs that make their picture that way show nothing on a native screen.
-- Audio: Paula's channels are modelled sample by sample, but audio.device answers a finished write up to 20 ms late (Phase 265).
+- Audio: Paula's channels are modeled sample by sample, but audio.device answers a finished write up to 20 ms late (Phase 265).
 
 ## Troubleshooting
 
@@ -445,7 +445,7 @@ See [doc/architecture.md](doc/architecture.md) for technical details.
 
 lxa's own code is under the MIT License - see [LICENSE](LICENSE) for details.
 
-Some parts are third-party code under other licences and are **not** MIT licensed: the Regina REXX interpreter that lxa uses for ARexx (`src/regina/`) is under the LGPL, BGUI (`src/bgui/`) under a licence of its own. [share/lxa/THIRD-PARTY.md](share/lxa/THIRD-PARTY.md) lists all of them with their terms and origin.
+Some parts are third-party code under other licenses and are **not** MIT licensed: the Regina REXX interpreter that lxa uses for ARexx (`src/regina/`) is under the LGPL, BGUI (`src/bgui/`) under a license of its own. [share/lxa/THIRD-PARTY.md](share/lxa/THIRD-PARTY.md) lists all of them with their terms and origin.
 
 The installation includes three libraries for the programs that use them, as they are in their packages:
 

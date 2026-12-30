@@ -14,7 +14,7 @@ cd tools
 python3 -m rdd play AmiBlitz3.15
 ```
 
-Any other Amiga program starts with `lxa --screen path/to/program`.
+Any other Amiga program starts with `lxa path/to/program`.
 
 ## Ratings
 
@@ -60,7 +60,7 @@ BASIC compiler with its own editor.
 - **What was tested**: Workflow. Examples were opened with the file requester, saved under a new name, compiled and run: one draws with the mouse and takes it back, one turns 3D objects on a screen of its own. A typed program was compiled and run twice, one with a mistake shows the error and its line. All looks the same as on AmigaOS 3.1.
 - **Known faults**: The guides in its Help menu do not open, because lxa cannot show AmigaGuide texts yet. Programs that write to the Amiga's display hardware themselves, such as those in `Blitzmode examples`, show nothing. When the editor's scroll bar is dragged fast, the text can stop at a place other than the one where the bar was let go; dragging it again, slower, helps. The arrows of the scroll bar do nothing, on AmigaOS 3.1 neither.
 - **Version**: 3.15
-- **Licence**: GPL-2.0-or-later (Docs/AmiBlitz3.guide, "Program Licenses"; some of the libraries that come with it have their own)
+- **License**: GPL-2.0-or-later (Docs/AmiBlitz3.guide, "Program Licenses"; some of the libraries that come with it have their own)
 - **Get it**: <https://github.com/AmiBlitz/AmiBlitz3/releases>
 - **Install**: Unpack the archive; its drawer `AmiBlitz3.15` is used as it is, no library has to be copied.
 - **Start**: `python3 -m rdd play AmiBlitz3.15`, with the program at `lxa-apps/AmiBlitz3.15/AmiBlitz3`
@@ -73,10 +73,10 @@ Word processor with frames, footnotes and TrueType fonts (demo version).
 ![AmigaWriter (demo version): an invitation in the program's own TrueType font, with a picture that the text flows around and a text box with a border](apps/AmigaWriterDemo2.20.png)
 
 - **Rating**: Platinum
-- **What was tested**: Workflow. A letter was typed, corrected, searched and replaced, marked, cut and pasted, with other sizes, bold, italic, underlined and centred text. A leaflet got a picture that the text flows around, moved and made smaller, a text box and a footnote, and was shown as a whole page. The windows for paragraphs, characters, boxes, the document and the settings were opened, one of its own documents and a Word document of its own were read, with fonts replaced, and it was left with a text not saved. The pictures are the same as on AmigaOS 3.1. It was used on a screen with 8 colours and, with a graphics card, with 256, where its fonts are smoothed.
+- **What was tested**: Workflow. A letter was typed, corrected, searched and replaced, marked, cut and pasted, with other sizes, bold, italic, underlined and centered text. A leaflet got a picture that the text flows around, moved and made smaller, a text box and a footnote, and was shown as a whole page. The windows for paragraphs, characters, boxes, the document and the settings were opened, one of its own documents and a Word document of its own were read, with fonts replaced, and it was left with a text not saved. The pictures are the same as on AmigaOS 3.1. It was used on a screen with 8 colors and, with a graphics card, with 256, where its fonts are smoothed.
 - **Known faults**: The Compugraphic fonts CG Times and CG Triumvirate of Workbench 3.1 are in its lists but cannot be used, because lxa has no bullet.library yet: its manual and its advertisement, which are set in them, ask for another font. The picture in its window About is dithered in another way than on AmigaOS 3.1. As there, JPEG pictures stay empty frames without a datatype for them, and the spelling checker found nothing in words that are wrong. Not tried: printing, exporting as RTF or ASCII, chapters, the table of contents and linked text boxes.
 - **Version**: 2.20
-- **Licence**: Demo version of a commercial program, given out by its publisher, HAAGE & PARTNER, on Aminet (ReadMe in the program's directory, and the readme on Aminet)
+- **License**: Demo version of a commercial program, given out by its publisher, HAAGE & PARTNER, on Aminet (ReadMe in the program's directory, and the readme on Aminet)
 - **Get it**: <https://aminet.net/package/text/dtp/AW2.20-Demo>
 - **Demo version**: It cannot save: Save only shows the window About. By its readme it prints the word DEMO over each page.
 - **Needs**: The font helvetica.font of Workbench 3.1.
@@ -94,7 +94,7 @@ BASIC compiler with integrated editor.
 - **What was tested**: Workflow. An example was opened with the file requester and saved under a new name; a typed program was compiled and run. Saved files and pictures are the same as on AmigaOS 3.1.
 - **Known faults**: None seen in the test.
 - **Version**: 0.8.2
-- **Licence**: MIT (LICENSE in the project's repository)
+- **License**: MIT (LICENSE in the project's repository)
 - **Get it**: <https://github.com/gooofy/aqb/releases>
 - **Install**: The archive is `aqb-0.8.2.lha`. Rename its directory `aqb` to `AQB-0.8.2`.
 - **Start**: `python3 -m rdd play AQB-0.8.2`, with the program at `lxa-apps/AQB-0.8.2/aqb`
@@ -110,7 +110,7 @@ BASIC compiler with integrated editor.
 - **What was tested**: Starts, and more than what it shows first was compared with AmigaOS 3.1. Its choice of a screen mode was used with the mouse; the editor was not compared with AmigaOS 3.1.
 - **Known faults**: None seen in the test.
 - **Version**: 1.48
-- **Licence**: freeware, released on Aminet by its author (readme of the package)
+- **License**: freeware, released on Aminet by its author (readme of the package)
 - **Get it**: <https://aminet.net/package/dev/asm/ASM-One>
 - **Needs**: reqtools.library: from <https://aminet.net/package/util/libs/ReqToolsUsr>, in that archive's `ReqTools/libs`
 - **Install**: Unpack the archive in a new directory `lxa-apps/Asm-One/bin/ASM-One`: it has none of its own. reqtools.library goes into `Libs` there.
@@ -127,7 +127,7 @@ BASIC compiler with integrated editor.
 - **What was tested**: Workflow. A program was typed, assembled and run, its symbols, memory and code were looked at, a mistake was found by its line and corrected, single steps were made in the debugger with its registers, and source and program were saved and loaded again. The menus, the file requester and three windows of preferences were used. Asm-Pro assembled its own source: 211356 bytes, the same as on AmigaOS 3.1, as are the other saved programs and every compared picture.
 - **Known faults**: Commands started with `Y` run, while on AmigaOS 3.1 most of them end with "not enough memory available". The free memory shown, the times and the size of the proposed stack are lxa's own. Not tried: a printer, plugins, saved preferences, the FPU and MMU views, other processors than the 68020 and programs that take over the hardware.
 - **Version**: 1.23
-- **Licence**: source released by its author, 2000 (AsmPro_OpenSource.readme)
+- **License**: source released by its author, 2000 (AsmPro_OpenSource.readme)
 - **Get it**: <https://aminet.net/package/dev/asm/ASMPro1.23>
 - **Needs**: The older package 1.18, <https://aminet.net/package/dev/asm/AsmPro1.18src>, and reqtools.library, <https://aminet.net/package/util/libs/ReqToolsUsr>. Its source, <https://aminet.net/package/dev/asm/ASMPro1.23src>, has the include files
 - **Install**: Version 1.23 is an update, so the order matters. First unpack `AsmPro1.18src.zip` and rename its directory `AsmPro` to `lxa-apps/ASMPro1.23`. Then unpack `ASMPro1.23.lha` over it, replacing files. Put `reqtools.library` from the directory `ReqTools/libs` of `ReqToolsUsr.lha` into a new directory `Libs` there, and unpack `ASMPro1.23src.lha` into a new directory `Source` there. To begin: choose a screen mode and accept the workspace, then type `r rings.s` to load the example, `a` to assemble and `j` to run it. Esc changes between the command line and the editor.
@@ -144,7 +144,7 @@ C compiler with assembler, linker, make and the editor dme.
 - **What was tested**: Workflow. Programs of one and of several files were compiled, assembled, linked and run, with floating point and with a window of their own, built with dmake, and refused with the right messages where they had mistakes. DICE-nx built its own assembler and its own dmake from their sources: the files are the same as those of the archive. In dme a text was typed, searched, changed with commands and saved, with two windows and its menus. Compiled files, texts and pictures are the same as on AmigaOS 3.1.
 - **Known faults**: dme draws a changed page more slowly than on AmigaOS 3.1. Its command `execute` starts nothing, on AmigaOS 3.1 neither: it needs a device `NULL:` that is not there. The archive has no libraries for register arguments and for profiling. Not tried: dme's ARexx port, programs for AmigaOS 1.3 or for a ROM, the profiler, and the tools that make libraries and headers for other compilers.
 - **Version**: 3.20
-- **Licence**: BSD-3-Clause (LICENSE in the program's directory)
+- **License**: BSD-3-Clause (LICENSE in the program's directory)
 - **Get it**: <https://github.com/dice-nx/dice-nx>
 - **Install**: The archive is `DICE-nx-3.20.0.lha`. Its directory `DICE-nx-3.20.0` becomes `DICE-nx3.20`. Nothing needs to be installed. The compiler runs in the shell window below the editor: save the text with F9, then type `dcc curves.c -lm` and `curves` there. `doc/dme.doc` and `doc/dcc.doc` describe the commands.
 - **Start**: `python3 -m rdd play DICE-nx3.20`, with the program at `lxa-apps/DICE-nx3.20/bin/dme`
@@ -160,7 +160,7 @@ File manager with its own desktop.
 - **What was tested**: Workflow. Files were copied, renamed and deleted with two listers, a drawer was made, the settings and a file's pop-up menu were opened; all looks the same as on AmigaOS 3.1.
 - **Known faults**: Its on-line help does not open, because lxa cannot show AmigaGuide texts yet; the same goes for all that it leaves to the Workbench's MultiView, which is not part of lxa.
 - **Version**: 5.108
-- **Licence**: AROS Public License 1.1 (COPYING and README.md of the source repository; parts of others: Help/THIRD_PARTY_NOTICES.md)
+- **License**: AROS Public License 1.1 (COPYING and README.md of the source repository; parts of others: Help/THIRD_PARTY_NOTICES.md)
 - **Get it**: <https://github.com/BlitterStudio/dopus5/releases>
 - **Install**: Unpack the archive, rename its drawer `DOpus5` to `DirectoryOpus5`, and copy the contents of `IconSets/MagicWB/DOpus5` over it. Only this drawer is needed.
 - **Start**: `python3 -m rdd play DirectoryOpus5`, with the program at `lxa-apps/DirectoryOpus5/DirectoryOpus`
@@ -176,7 +176,7 @@ Modula-2 compiler with its own editor.
 - **What was tested**: Workflow. An example was edited, compiled, linked and run from the editor. A compiler error was found with the editor's keys, three modules were built with m2make, and M2Debug showed where a program had crashed. Pictures, texts and compiled programs are the same as on AmigaOS 3.1, also when M2Amiga's own m2make was built from its sources.
 - **Known faults**: M2Debug misses a very short click (under about 0.07 seconds) into one of its windows that is not active: the window becomes active, and the click has to be made again. Not tried: the compiler's options, large programs in M2Debug, a screen of the graphics card, `m2cache`, `LoadRes`, `m2project`, `M2LibLink`, and the tools that show object and symbol files. The debugger looks at a program after it has crashed; it has no single steps, on AmigaOS 3.1 neither.
 - **Version**: 4.4
-- **Licence**: MIT (README in the program's directory)
+- **License**: MIT (README in the program's directory)
 - **Get it**: <https://m2amiga.claudio.ch/>
 - **Install**: The archive is `binaries-4.4.zip`. Its directory `M2Amiga-4.4` becomes `M2Amiga4.4`. The editor and its messages are in German. Ctrl-\ compiles the text; Ctrl-X and then ! run a command, such as `m2l Rosette`, which links it.
 - **Start**: `python3 -m rdd play M2Amiga4.4`, with the program at `lxa-apps/M2Amiga4.4/m2emacs`
@@ -186,13 +186,13 @@ Modula-2 compiler with its own editor.
 
 Desktop publishing program with columns, drawing tools and outline fonts (demo version).
 
-![PageStream (demo version): the first page of a small garden newspaper with a headline, a text in the left column, a picture and a filled box in the right one, on its screen with 16 colours](apps/PageStreamDemo2.22.png)
+![PageStream (demo version): the first page of a small garden newspaper with a headline, a text in the left column, a picture and a filled box in the right one, on its screen with 16 colors](apps/PageStreamDemo2.22.png)
 
 - **Rating**: Platinum
-- **What was tested**: Workflow. A leaflet was laid out: columns, an ASCII text that flows from one to the next, words made bold, italic, outlined, underlined and larger, the text centred and set left, all six typefaces, a typing mistake put right, hyphenation in narrow columns, a second page, the master page and views from the full page to 200 %. Boxes, a circle, a line and a polygon were drawn, filled, put in order, moved, made smaller and grouped, and a picture was placed that the text flows around. The windows for fonts, fill patterns, the printer and printing were opened, and it was left with a document not saved. The pictures are the same as on AmigaOS 3.1. It was used by hand on its screens with 4 and 16 colours.
-- **Known faults**: None known in lxa. lxa has no printer: what is printed to PAR: or SER: is lost. Printing to a file does nothing, on AmigaOS 3.1 neither. Of the program itself, on AmigaOS 3.1 as well: pictures are drawn in black and white, a second text cursor or the frame of a new column can stay behind until the page is drawn again, the arrows of the scroll bars move once a click, and the spelling checker found nothing to say about a correct text. Not tried: documents and templates (none come with the demo), kerning, tags, colour separation, the drivers for other printers, and pictures other than IFF.
+- **What was tested**: Workflow. A leaflet was laid out: columns, an ASCII text that flows from one to the next, words made bold, italic, outlined, underlined and larger, the text centered and set left, all six typefaces, a typing mistake put right, hyphenation in narrow columns, a second page, the master page and views from the full page to 200 %. Boxes, a circle, a line and a polygon were drawn, filled, put in order, moved, made smaller and grouped, and a picture was placed that the text flows around. The windows for fonts, fill patterns, the printer and printing were opened, and it was left with a document not saved. The pictures are the same as on AmigaOS 3.1. It was used by hand on its screens with 4 and 16 colors.
+- **Known faults**: None known in lxa. lxa has no printer: what is printed to PAR: or SER: is lost. Printing to a file does nothing, on AmigaOS 3.1 neither. Of the program itself, on AmigaOS 3.1 as well: pictures are drawn in black and white, a second text cursor or the frame of a new column can stay behind until the page is drawn again, the arrows of the scroll bars move once a click, and the spelling checker found nothing to say about a correct text. Not tried: documents and templates (none come with the demo), kerning, tags, color separation, the drivers for other printers, and pictures other than IFF.
 - **Version**: 2.22
-- **Licence**: Demo version of a commercial program, given out by its publisher, Soft-Logik Publishing, on Aminet (ReadMe in the program's directory)
+- **License**: Demo version of a commercial program, given out by its publisher, Soft-Logik Publishing, on Aminet (ReadMe in the program's directory)
 - **Get it**: <https://aminet.net/package/text/dtp/pgs22demo>
 - **Demo version**: It cannot save: Save, Save As, Save As Template and Export/Graphics are disabled. By its readme it prints a banner across each page.
 - **Install**: The archive is `pgs22demo.lha`. Its drawer becomes `PageStreamDemo2.22`; nothing else has to be copied.
@@ -207,11 +207,11 @@ Music tracker for Amiga modules.
 
 - **Rating**: Platinum
 - **What was tested**: Workflow. A module was loaded with the disk page, notes were typed, and it was saved and loaded again; the file, the settings, the help and a sample's page are the same as on AmigaOS 3.1. What it gives the sound chip was compared for 34 seconds of a tune with samples, slides, vibrato and other effects: every value is the same. Recording notes while it plays was tried on lxa only: they are on the screen within 65 ms, and the tune scrolls evenly.
-- **Known faults**: It needs the graphics card (`lxa --rtg`), because its other display is made by the Amiga's display hardware, which lxa does not show. It never waits, so it keeps one core of the computer busy for as long as it runs, also when it does nothing. The window on the Workbench that it offers instead of its own screen needs a Workbench with more colours than lxa's. Only modules with four tracks were tried; modules with more, AHI, MIDI and sampling were not.
+- **Known faults**: It needs the graphics card (`lxa --rtg`), because its other display is made by the Amiga's display hardware, which lxa does not show. It never waits, so it keeps one core of the computer busy for as long as it runs, also when it does nothing. The window on the Workbench that it offers instead of its own screen needs a Workbench with more colors than lxa's. Only modules with four tracks were tried; modules with more, AHI, MIDI and sampling were not.
 - **Version**: 4.1.2.1
-- **Licence**: freely distributable (ProTracker4.1.guide, "Copyright and licence")
+- **License**: freely distributable (ProTracker4.1.guide, "Copyright and licence")
 - **Get it**: <https://github.com/akustikrausch/protracker4/releases>
-- **Install**: Unpack the archive; its drawer `ProTracker41` is used as it is, no library has to be copied. Start it with `lxa --screen --rtg ProTracker41`.
+- **Install**: Unpack the archive; its drawer `ProTracker41` is used as it is, no library has to be copied. Start it with `lxa --rtg ProTracker41`.
 - **Start**: `python3 -m rdd play ProTracker4.1`, with the program at `lxa-apps/ProTracker4.1/ProTracker41`
 
 <a id="Scout"></a>
@@ -225,7 +225,7 @@ System monitor (MUI).
 - **What was tested**: Starts. What it shows first was compared with AmigaOS 3.1; working with it was not.
 - **Known faults**: None seen in the test.
 - **Version**: 37.290
-- **Licence**: freeware, may be copied unchanged (help/english/scout-39.guide, "Copyright")
+- **License**: freeware, may be copied unchanged (help/english/scout-39.guide, "Copyright")
 - **Get it**: <https://aminet.net/package/util/moni/Scout_os3>
 - **Needs**: MUI 3.8 (shareware, not included): <https://aminet.net/package/util/libs/mui38usr>
 - **Install**: Two copies are needed: what is in `MUI/Libs` of the MUI archive goes into `Scout/libs`, then what is in `Scout/MUI` into `Scout/libs/mui`. MUI's installer is not used.
@@ -242,7 +242,7 @@ Bitmap font editor (BGUI).
 - **What was tested**: Starts. What it shows first was compared with AmigaOS 3.1; working with it was not.
 - **Known faults**: None seen in the test.
 - **Version**: 1.24
-- **Licence**: freely distributable for no more than a nominal fee, not as part of a commercial package; copyright of the author (Typeface.guide)
+- **License**: freely distributable for no more than a nominal fee, not as part of a commercial package; copyright of the author (Typeface.guide)
 - **Get it**: <https://aminet.net/package/text/font/Typeface124>
 - **Start**: `python3 -m rdd play Typeface`, with the program at `lxa-apps/Typeface/Typeface`
 
@@ -257,7 +257,7 @@ Vi IMproved text editor.
 - **What was tested**: Starts, and more than what it shows first was compared with AmigaOS 3.1. Text was typed and looks the same.
 - **Known faults**: None seen in the test.
 - **Version**: 5.3
-- **Licence**: charityware: free to use and copy (README.txt, "COPYING", and doc/uganda.txt)
+- **License**: charityware: free to use and copy (README.txt, "COPYING", and doc/uganda.txt)
 - **Get it**: <https://aminet.net/package/text/edit/vim53big>
 - **Install**: Unpack also <https://aminet.net/package/text/edit/vim53rt>, with the help and a library that Vim needs; both archives fill the same directory `vim-5.3`.
 - **Start**: `python3 -m rdd play vim-5.3`, with the program at `lxa-apps/vim-5.3/Vim`
@@ -273,7 +273,7 @@ ACE BASIC compiler with the AIDE integrated environment.
 - **What was tested**: Starts. What it shows first was compared with AmigaOS 3.1; working with it was not.
 - **Known faults**: Many button labels are drawn in white instead of black and are hard to read; two groups of round buttons stand too close together.
 - **Version**: 2.4b / AIDE 2.04
-- **Licence**: GPL (ACE); AIDE is freely distributable (README_FIRST and Gnu_Public_Lisence.html; aide/AIDE.doc)
+- **License**: GPL (ACE); AIDE is freely distributable (README_FIRST and Gnu_Public_Lisence.html; aide/AIDE.doc)
 - **Get it**: <https://aminet.net/package/dev/basic/ace_final>
 - **Install**: Rename the directory `ACE_GPL_Release` to `ACE`.
 - **Start**: `python3 -m rdd play ACE`, with the program at `lxa-apps/ACE/aide/AIDE v2.04`
@@ -289,7 +289,7 @@ DOS/exec call monitor (patches library vectors).
 - **What was tested**: Starts. What it shows first was compared with AmigaOS 3.1; working with it was not.
 - **Known faults**: In the Functions window two headings are cut off and letters are underlined that should not be; some menu entries differ slightly.
 - **Version**: 3.11
-- **Licence**: freely distributable, not for profit and unchanged (SnoopDos.guide, "Distribution")
+- **License**: freely distributable, not for profit and unchanged (SnoopDos.guide, "Distribution")
 - **Get it**: <https://aminet.net/package/util/moni/SnoopDos>
 - **Install**: Unpack the archive in a new directory `lxa-apps/SnoopDos`: it has none of its own.
 - **Start**: `python3 -m rdd play SnoopDos`, with the program at `lxa-apps/SnoopDos/snoopdos`

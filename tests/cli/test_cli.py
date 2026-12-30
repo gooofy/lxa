@@ -25,6 +25,9 @@ LXA = os.path.join(BUILD, "host", "bin", "lxa")
 TOOL = os.path.join(BUILD, "target", "samples", "Samples", "Tests", "Cli", "clitool")
 FOREIGN = os.path.join(os.path.dirname(TOOL), "foreigndev")
 SCREEN = os.path.join(BUILD, "target", "samples", "Samples", "CloneScreen")
+# what lxa up to 0.15 wrote into each new config.ini
+OLD_DEFAULT = (b"# Track each Intuition window as a separate host window by default\n"
+               b"rootless_mode = true\n")
 
 
 @unittest.skipUnless(os.path.exists(LXA) and os.path.exists(TOOL), "lxa is not built")
@@ -91,7 +94,6 @@ class CliTest(unittest.TestCase):
 
     def test_only_the_program_writes_to_stdout(self):
         self.check((0, b"one line\n", b""), "C:Type", "hello.txt")
-        self.check((0, b"one line\n", b""), "--screen", "C:Type", "hello.txt")
         self.check((0, b"one line\n", b""), "--deterministic", "C:Type", "hello.txt")
 
     def test_wrong_amiga_keys(self):
@@ -846,6 +848,72 @@ class CliTest(unittest.TestCase):
             self.assertEqual(f.read(), b"the user's own")
         self.assertEqual(sorted(os.listdir(home + "/.lxa")), ["System", "config.ini", "lxa.log"])
 
+    def rootless(self, home, *args):
+        """whether a program with a screen runs rootless, and what lxa says"""
+        rc, _, err = self.run_lxa("--deterministic", *args, SCREEN, HOME=home, SDL_VIDEODRIVER="dummy")
+        self.assertEqual(rc, 0, err)
+        with open(home + "/.lxa/lxa.log", "rb") as f:
+            return b"Rootless mode enabled" in f.read(), err
+
+    def test_the_default_that_an_older_lxa_wrote(self):
+        """It was no choice of the user: it goes once, and lxa says so."""
+        home = self.fresh_home()
+        self.together(home, 1)
+        path = home + "/.lxa/config.ini"
+        with open(path, "rb") as f:
+            new = f.read()
+        self.assertEqual(self.rootless(home), (False, b""))
+        head = new[:new.index(b"[display]\n")]
+        user = b"workbench = 640x256x4\n# mine\n[audio]\nenabled = false\n"
+        self.file("config.ini", head + b"[display]\n" + OLD_DEFAULT + user, home + "/.lxa")
+        os.rename(path, home + "/mine.ini")         # kept elsewhere
+        os.symlink("../mine.ini", path)
+        os.chmod(home + "/mine.ini", 0o600)
+        err = self.together(home)
+        self.assertRegex(err, rb"\Alxa: [^\n]*/config\.ini[^\n]*--rootless[^\n]*\n\Z")
+        self.assertTrue(os.path.islink(path))
+        self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
+        with open(path, "rb") as f:
+            self.assertEqual(f.read(), new + user)
+        self.assertEqual(self.rootless(home), (False, b""))
+        self.assertEqual(self.rootless(home, "--rootless"), (True, b""))
+
+    def test_the_old_default_without_stderr(self):
+        """The file that is open for the change gets a free descriptor, 2 for
+        one: what lxa says must not land in it."""
+        home = self.fresh_home()
+        self.together(home, 1)
+        path = home + "/.lxa/config.ini"
+        with open(path, "rb") as f:
+            new = f.read()
+        user = b"[assigns]\n" + b"".join(b"A%d = /tmp\n" % n for n in range(100))
+        for closed in ("<&- 2>&-", "2>&-", "<&-"):
+            self.file("config.ini", new + OLD_DEFAULT + user, home + "/.lxa")
+            subprocess.run(["sh", "-c", '"$0" Type hello.txt %s >/dev/null' % closed, LXA], cwd=self.dir,
+                           env={**self.env, "HOME": home}, stderr=subprocess.DEVNULL, timeout=60)
+            with open(path, "rb") as f:
+                self.assertEqual(f.read(), new + new[-len(OLD_DEFAULT):] + user, closed)
+
+    def test_a_display_setting_of_the_user(self):
+        """is never changed, wherever it stands, and counts."""
+        home = self.fresh_home()
+        self.together(home, 1)
+        path = home + "/.lxa/config.ini"
+        with open(path, "rb") as f:
+            new = f.read()
+        comment, line = OLD_DEFAULT.splitlines(True)
+        for text, rootless in ((b"rootless_mode = true\n", True), (comment + b"rootless_mode = false\n", False),
+                               (comment + b"rootless_mode = 1\n", True), (comment + b"\n" + line, True),
+                               (b"# " + comment + line, True), (comment + line[:-1] + b"  # yes\n", False)):
+            self.file("config.ini", new + text, home + "/.lxa")
+            self.assertEqual(self.rootless(home), (rootless, b""), text)
+            with open(path, "rb") as f:
+                self.assertEqual(f.read(), new + text)
+        if os.geteuid():        # lxa's own line, but it cannot be written: it counts, too
+            self.file("config.ini", new + OLD_DEFAULT, home + "/.lxa")
+            os.chmod(path, 0o444)
+            self.assertEqual(self.rootless(home), (True, b""))
+
     def test_what_the_user_changed_is_kept(self):
         home = self.fresh_home()
         self.together(home, 1)
@@ -1125,28 +1193,30 @@ Stack
         """CON:.../WAIT: the program has ended, its window has not, and one
         Ctrl-C ends lxa."""
         self.tool()
-        p = subprocess.Popen([LXA, "--rootless", "clitool", "window-stays"], cwd=self.dir,
-                             env={**self.env, "SDL_VIDEODRIVER": "dummy"}, stdin=subprocess.DEVNULL,
-                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        self.addCleanup(p.communicate)
-        self.addCleanup(p.kill)
-        self.assertEqual(p.stdout.readline(), b"ready\n")
-        time.sleep(2.5)
-        self.assertIsNone(p.poll())
-        p.send_signal(signal.SIGINT)
-        self.assertEqual(p.wait(5), 130)
+        for mode in ("--screen", "--rootless"):
+            p = subprocess.Popen([LXA, mode, "clitool", "window-stays"], cwd=self.dir,
+                                 env={**self.env, "SDL_VIDEODRIVER": "dummy"}, stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            self.addCleanup(p.communicate)
+            self.addCleanup(p.kill)
+            self.assertEqual(p.stdout.readline(), b"ready\n", mode)
+            time.sleep(2.5)
+            self.assertIsNone(p.poll(), mode)
+            p.send_signal(signal.SIGINT)
+            self.assertEqual(p.wait(5), 130, mode)
 
     def test_a_console_window_that_the_program_closes_itself(self):
         """CON:.../WAIT: the user cannot end the input any more, so nothing
         waits for that, and lxa ends with the program."""
         self.tool()
-        p = subprocess.Popen([LXA, "--rootless", "clitool", "window-closed"], cwd=self.dir,
-                             env={**self.env, "SDL_VIDEODRIVER": "dummy"}, stdin=subprocess.DEVNULL,
-                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        self.addCleanup(p.communicate)
-        self.addCleanup(p.kill)
-        self.assertEqual(p.stdout.readline(), b"ready\n")
-        self.assertEqual(p.wait(10), 3)
+        for mode in ("--screen", "--rootless"):
+            p = subprocess.Popen([LXA, mode, "clitool", "window-closed"], cwd=self.dir,
+                                 env={**self.env, "SDL_VIDEODRIVER": "dummy"}, stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            self.addCleanup(p.communicate)
+            self.addCleanup(p.kill)
+            self.assertEqual(p.stdout.readline(), b"ready\n", mode)
+            self.assertEqual(p.wait(10), 3, mode)
 
     def test_a_libs_drawer_without_lxas_libraries(self):
         """Without diskfont.library no font comes from the disk: that is told,
@@ -1307,6 +1377,23 @@ assert not os.path.exists(ram[0])
     def test_a_program_that_wants_a_window_without_a_display(self):
         rc, out, err = self.run_lxa("--deterministic", SCREEN)
         self.assertRegex(err, rb"\Alxa: [^\n]*display[^\n]*\n\Z")
+        self.assertIn(b"display: opened", self.log())   # what the next test looks for
+
+    def log(self):
+        with open(self.home + "/.lxa/lxa.log", "rb") as f:
+            return f.read()
+
+    def test_no_window_no_display(self):
+        """Without any option: a program that opens no window or screen has no
+        host window and needs no display."""
+        self.file("script", b"Type hello.txt\nRun >NIL: Echo later\nWait 1\n")
+        for display in ({}, {"DISPLAY": ":nosuch", "WAYLAND_DISPLAY": "nosuch"}, {"SDL_VIDEODRIVER": "dummy"}):
+            for args, stdin in ((("C:Type", "hello.txt"), b""), (("Execute", "script"), b""),
+                                ((), b"Type hello.txt\n")):
+                rc, out, err = self.run_lxa(*args, stdin=stdin, **display)
+                self.assertEqual((rc, err), (0, b""), (args, display))
+                self.assertIn(b"one line\n", out)
+                self.assertNotIn(b"display: opened", self.log(), (args, display))
 
     # -- signals ---------------------------------------------------------------
 
@@ -1458,6 +1545,7 @@ assert not os.path.exists(ram[0])
             self.expect(b"later\r\n")
         os.write(self.fd, b"\x04")                  # Ctrl-D: the end of the input
         self.assertEqual(self.ended(), 0)
+        self.assertNotIn(b"display: opened", self.log())
 
     def debug(self):
         """a program that stands at its first instruction"""

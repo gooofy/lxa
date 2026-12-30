@@ -208,7 +208,7 @@ def render_public(manifests, db):
         "that the program is where its entry says, with the same capital letters in the first directory name.",
         "4. Start it from the repository with `rdd play`, which works on a copy of its own:", "",
         "```bash", "cd tools", "python3 -m rdd play %s" % (shown[0]["app"] if shown else "<App>"), "```", "",
-        "Any other Amiga program starts with `lxa --screen path/to/program`.", "",
+        "Any other Amiga program starts with `lxa path/to/program`.", "",
         "## Ratings", "",
         "A rating is the result of running the same steps on lxa and on AmigaOS 3.1 in an emulator, and "
         "comparing the two. It says nothing about what was not tried. \"Start\" means that only what the "
@@ -225,7 +225,7 @@ def render_public(manifests, db):
                   "- **What was tested**: %s" % e["tested"],
                   "- **Known faults**: %s" % e["faults"],
                   "- **Version**: %s" % e["version"],
-                  "- **Licence**: %s (%s)" % (e["licence"], e["stated_in"]),
+                  "- **License**: %s (%s)" % (e["licence"], e["stated_in"]),
                   "- **Get it**: <%s>" % e["get"]]
         if e["demo"]:
             lines.append("- **Demo version**: %s" % e["demo"])
@@ -280,7 +280,7 @@ def render_private(shown, db, have):
              "<meta name=viewport content='width=device-width,initial-scale=1'>",
              "<title>Applications on lxa (private)</title><style>%s</style></head><body><main>" % CSS,
              "<h1>Applications on lxa</h1>",
-             "<p class=sub>Private: all %d applications of the catalogue. %s.</p>" % (len(shown), esc(_state(db))), "<dl>"]
+             "<p class=sub>Private: all %d applications of the catalog. %s.</p>" % (len(shown), esc(_state(db))), "<dl>"]
     parts += ["<dt>%s</dt><dd>%s</dd>" % (r.capitalize(), esc(text)) for r, text in LEGEND]
     parts.append("</dl><div class=apps>")
     for e in shown:
@@ -289,7 +289,7 @@ def render_private(shown, db, have):
         parts.append('<img alt="%s" src="pictures/%s.png">' % (esc(e["picture"]), esc(e["app"])) if e["app"] in have
                      else "<div class=none>No picture</div>")
         rows = [("Tested", e["tested"]), ("Known faults", e["faults"]),
-                ("Licence", e["licence"] + (" (%s)" % e["stated_in"] if e["stated_in"] else "")),
+                ("License", e["licence"] + (" (%s)" % e["stated_in"] if e["stated_in"] else "")),
                 ("Demo version", e["demo"]), ("Get it", e["get"]), ("Needs", e["needs"]),
                 ("Install", e["install"]), ("Start", "python3 -m rdd play %s" % e["app"]),
                 ("Shown publicly", "yes" if e["public"] else "no")]

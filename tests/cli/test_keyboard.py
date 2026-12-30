@@ -48,7 +48,7 @@ class Keys:
             self.xdotool("keyup", key)
             time.sleep(0.05)
 
-    def play(self, program, *args, title, ready, keys):
+    def play(self, program, *args, ready, keys):
         """what the program prints after the line that says it is ready; the last
         of the keys ends it.  Its output is a terminal: so each line comes at once."""
         shutil.copy(program, self.dir)
@@ -59,7 +59,7 @@ class Keys:
         os.close(inside)
         self.ends(self.lxa)
         started = time.monotonic()
-        starting = self.focus(title) - started
+        starting = self.focus("Workbench") - started
         out = self.read(terminal, 15, ready)
         for k in keys:
             k() if callable(k) else self.press(*k)
@@ -97,12 +97,12 @@ class Keys:
         self.fail("no window")
 
     def test_menu_shortcut(self):
-        out = self.play(os.path.join(SAMPLES, "MenuLayout"), title="Menu", ready=READY_MENU, keys=[(RCTRL, O), (RALT, S), (RALT, Q)])
+        out = self.play(os.path.join(SAMPLES, "MenuLayout"), ready=READY_MENU, keys=[(RCTRL, O), (RALT, S), (RALT, Q)])
         self.assertEqual([line.split("Selected ")[1] for line in out if "MENUPICK" in line], ["Save", "Quit"])
 
     def test_keys_the_host_has_other_plans_for(self):
         """A compose sequence is keys like any others, and Caps Lock is Ctrl."""
-        out = self.play(TOOL, "keys", title="keys", ready="ready", keys=[(RALT,), (QUOTE,), (E,), (CAPS, C), (LCTRL, C), (ESC,)])
+        out = self.play(TOOL, "keys", ready="ready", keys=[(RALT,), (QUOTE,), (E,), (CAPS, C), (LCTRL, C), (ESC,)])
         self.assertEqual(out, ["67 80", "E7 00", "2A 00", "AA 00", "12 00", "92 00", "63 08", "33 08", "B3 08", "E3 00",
                                "63 08", "33 08", "B3 08", "E3 00", "45 00", "C5 00"])
 
@@ -112,7 +112,7 @@ class Keys:
             time.sleep(1.5)
             self.assertIsNone(self.lxa.poll())
 
-        self.play(TOOL, "window-stays", title="stays", ready="ready", keys=[goes_on, (C,), goes_on, (LCTRL, BACKSLASH)])
+        self.play(TOOL, "window-stays", ready="ready", keys=[goes_on, (C,), goes_on, (LCTRL, BACKSLASH)])
         self.assertEqual(self.lxa.wait(10), 3)
 
     def test_hotkey_of_a_commodity_left_running(self):
@@ -153,7 +153,7 @@ class X11Test(Keys, clip.Base):
             self.xdotool("keyup", RALT)
             self.xdotool("windowfocus", window)
             time.sleep(0.2)
-        out = self.play(TOOL, "keys", title="keys", ready="ready", keys=[elsewhere, (C,), (ESC,)])
+        out = self.play(TOOL, "keys", ready="ready", keys=[elsewhere, (C,), (ESC,)])
         self.assertEqual(out, ["67 80", "E7 00", "33 00", "B3 00", "45 00", "C5 00"])
 
 

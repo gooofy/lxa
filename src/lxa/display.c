@@ -618,7 +618,9 @@ static uint32_t display_renderer_flags(void)
 
 /* The renderer for a new window, which is hidden up to now: SDL destroys the
  * window and makes another one when the renderer draws with OpenGL, and the
- * user must not see (nor a program on the host find) the one that goes. */
+ * user must not see (nor a program on the host find) the one that goes.  A
+ * Wayland compositor offers the clipboard when the window gets the focus, not
+ * later: lxa listens before the window is there to be seen. */
 static SDL_Renderer *renderer_for_new_window(SDL_Window *window)
 {
     SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, display_renderer_flags());
@@ -626,7 +628,11 @@ static SDL_Renderer *renderer_for_new_window(SDL_Window *window)
     if (!renderer)
         renderer = SDL_CreateRenderer(window, -1, 0);       /* the software renderer */
     if (renderer)
+    {
+        if (clip_enabled())
+            hostclip_window(SDL_GetWindowID(window));
         SDL_ShowWindow(window);
+    }
     return renderer;
 }
 #endif

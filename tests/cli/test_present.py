@@ -89,7 +89,7 @@ class Stopped:
         self.lxa_ends()
 
     def test_screen(self):
-        self.goes_on("--screen")
+        self.goes_on()
 
 
 @unittest.skipUnless(READY, "lxa is not built")
@@ -189,7 +189,7 @@ class NewWindowTest(clip.Base):
         self.shown_once("--rootless", deed="screen")
 
     def test_one_window_for_all(self):
-        self.shown_once("--screen", deed="moving")
+        self.shown_once(deed="moving")          # the default
 
 
 def extension(server, name):

@@ -25,11 +25,13 @@ class OptionsTest(unittest.TestCase):
         self.tmp = tempfile.mkdtemp(prefix="test-options-")
         self.addCleanup(shutil.rmtree, self.tmp)
 
-    def run_lxa(self, *options, rootless_mode="true"):
+    def run_lxa(self, *options, rootless_mode=None):
         """lxa.log of a run of CloneScreen: a screen with a title, for a few seconds"""
         config = os.path.join(self.tmp, "config.ini")
         with open(config, "w") as f:
-            f.write("[drives]\nSYS = %s\n[display]\nrootless_mode = %s\n" % (SAMPLES, rootless_mode))
+            f.write("[drives]\nSYS = %s\n[display]\n" % SAMPLES)
+            if rootless_mode:
+                f.write("rootless_mode = %s\n" % rootless_mode)
         env = hostenv.private(self.tmp, LXA_PREFIX=self.tmp, LXA_AUDIO="0", LXA_CLIPBOARD="0",
                    LXA_WORKBENCH="640x256x4", SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
         r = subprocess.run([LXA, "-c", config, "-r", ROM, "--deterministic", *options, "SYS:CloneScreen"],
@@ -40,7 +42,8 @@ class OptionsTest(unittest.TestCase):
             return f.read()
 
     def test_display_options_go_before_the_config_file(self):
-        for options, mode, one in (((), "true", False), ((), "false", True), (("--screen",), "true", True),
+        for options, mode, one in (((), None, True), ((), "true", False), ((), "false", True),
+                                   (("--screen",), "true", True), (("--rootless",), None, False),
                                    (("--rootless",), "false", False), (("--rootless", "--screen"), "true", True)):
             log = self.run_lxa(*options, rootless_mode=mode)
             self.assertEqual((ONE_WINDOW in log, ROOTLESS in log), (one, not one), (options, mode))

@@ -78,7 +78,7 @@ The first start makes `~/.lxa` with the system files; later versions bring them 
 | `share/lxa/lxa.rom` | the ROM; lxa finds it beside its own `bin` |
 | `share/lxa/System/` | `C`, `Libs`, `Devs`, `Samples` and the other drawers of `SYS:` |
 | `share/lxa/config.ini` | the settings of a new `~/.lxa` |
-| `share/lxa/THIRD-PARTY.md`, `LICENSE`, `COPYING-LIB` | licences |
+| `share/lxa/THIRD-PARTY.md`, `LICENSE`, `COPYING-LIB` | licenses |
 | `lib/liblxa.a`, `include/lxa_api.h` | for programs that drive lxa, such as the tests |
 
 The directory of the sources is not needed after that. An lxa in `/usr/share/lxa` or `/usr/local/share/lxa` goes before one in another prefix when `~/.lxa` gets its files: remove the older one, or set `LXA_DATA_DIR` to `<prefix>/share/lxa`.

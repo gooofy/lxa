@@ -22,7 +22,7 @@
   "source": "https://aminet.net/package/text/dtp/pgs22demo (pgs22demo.lha)",
   "notes": [
     "Used as it comes out of the archive; no library and no installer",
-    "Started without arguments it opens a 640x512 screen of its own with 4 colours; -8, -16 ... -256 choose more, -W the Workbench",
+    "Started without arguments it opens a 640x512 screen of its own with 4 colors; -8, -16 ... -256 choose more, -W the Workbench",
     "File/Publish and Subscribe want hotlinks.library, which is not part of the demo: they stay disabled"
   ],
   "licence": {
@@ -34,8 +34,8 @@
   "gallery": {
     "get": "https://aminet.net/package/text/dtp/pgs22demo",
     "install": "The archive is `pgs22demo.lha`. Its drawer becomes `PageStreamDemo2.22`; nothing else has to be copied.",
-    "tested": "A leaflet was laid out: columns, an ASCII text that flows from one to the next, words made bold, italic, outlined, underlined and larger, the text centred and set left, all six typefaces, a typing mistake put right, hyphenation in narrow columns, a second page, the master page and views from the full page to 200 %. Boxes, a circle, a line and a polygon were drawn, filled, put in order, moved, made smaller and grouped, and a picture was placed that the text flows around. The windows for fonts, fill patterns, the printer and printing were opened, and it was left with a document not saved. The pictures are the same as on AmigaOS 3.1. It was used by hand on its screens with 4 and 16 colours.",
-    "picture": "PageStream (demo version): the first page of a small garden newspaper with a headline, a text in the left column, a picture and a filled box in the right one, on its screen with 16 colours",
-    "faults": "None known in lxa. lxa has no printer: what is printed to PAR: or SER: is lost. Printing to a file does nothing, on AmigaOS 3.1 neither. Of the program itself, on AmigaOS 3.1 as well: pictures are drawn in black and white, a second text cursor or the frame of a new column can stay behind until the page is drawn again, the arrows of the scroll bars move once a click, and the spelling checker found nothing to say about a correct text. Not tried: documents and templates (none come with the demo), kerning, tags, colour separation, the drivers for other printers, and pictures other than IFF."
+    "tested": "A leaflet was laid out: columns, an ASCII text that flows from one to the next, words made bold, italic, outlined, underlined and larger, the text centered and set left, all six typefaces, a typing mistake put right, hyphenation in narrow columns, a second page, the master page and views from the full page to 200 %. Boxes, a circle, a line and a polygon were drawn, filled, put in order, moved, made smaller and grouped, and a picture was placed that the text flows around. The windows for fonts, fill patterns, the printer and printing were opened, and it was left with a document not saved. The pictures are the same as on AmigaOS 3.1. It was used by hand on its screens with 4 and 16 colors.",
+    "picture": "PageStream (demo version): the first page of a small garden newspaper with a headline, a text in the left column, a picture and a filled box in the right one, on its screen with 16 colors",
+    "faults": "None known in lxa. lxa has no printer: what is printed to PAR: or SER: is lost. Printing to a file does nothing, on AmigaOS 3.1 neither. Of the program itself, on AmigaOS 3.1 as well: pictures are drawn in black and white, a second text cursor or the frame of a new column can stay behind until the page is drawn again, the arrows of the scroll bars move once a click, and the spelling checker found nothing to say about a correct text. Not tried: documents and templates (none come with the demo), kerning, tags, color separation, the drivers for other printers, and pictures other than IFF."
   }
 }

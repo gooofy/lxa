@@ -111,19 +111,19 @@ DF2 = /mnt/nfs/amiga/floppies
 #### [display]
 
 **workbench**
-- Size and colours of the Workbench screen, `WIDTHxHEIGHT` or `WIDTHxHEIGHTxCOLOURS`
+- Size and colors of the Workbench screen, `WIDTHxHEIGHT` or `WIDTHxHEIGHTxCOLORS`
 - Default: `640x512x8` (PAL hires laced)
 - Example: `workbench = 640x256x4`
 - Also: `--workbench` on the command line, `LXA_WORKBENCH` in the environment
 
-| Size | Colours |
+| Size | Colors |
 |---|---|
 | `640x256`, `640x512` | 2, 4, 8 (if not given), 16, 32, 64, 128 or 256 |
 | a size of the graphics board, with `--rtg`: 320x200, 640x480, 800x600, 1024x768, 1280x1024 and others up to 1344x1080 | 256 |
 
 - `640x256x4` is the Workbench of a plain Amiga 3.1, and of lxa up to 0.15.
-- Why 8 colours: programs such as Final Writer colour their tool icons from 8 on, and more cost speed and chip memory.
-- 16 colours and more slow old programs down, and AmiBlitz 3.7.4 does not start on a Workbench of 640x512 in 16 colours, on a real Amiga neither (3.15 does).
+- Why 8 colors: programs such as Final Writer color their tool icons from 8 on, and more cost speed and chip memory.
+- 16 colors and more slow old programs down, and AmiBlitz 3.7.4 does not start on a Workbench of 640x512 in 16 colors, on a real Amiga neither (3.15 does).
 - With `--rtg`, `640x512x256` is the graphics board's mode.
 - Programs that open a screen like the Workbench follow it. Compilers and other programs without a window never open the Workbench, so the size costs them nothing.
 - Which one wins: `--workbench`, then this setting, then `LXA_WORKBENCH`, then the Amiga's own preferences (`ENV:Sys/screenmode.prefs`), then the default.
@@ -131,8 +131,9 @@ DF2 = /mnt/nfs/amiga/floppies
 
 **rootless_mode**
 - Values: `true`/`false` (also `1`/`0`)
-- Default: `true`: each window on the Workbench gets a host window of its own; `false` shows the whole Amiga screen, the one in front, in one host window
-- Also: `--rootless`/`--screen` on the command line
+- Default: `false`: one host window shows the whole Amiga screen, the one in front; `true` gives each window on the Workbench a host window of its own
+- Also: `--rootless`/`--screen` on the command line, which override this setting for one run
+- Up to 0.15 `true` was the default, and lxa wrote it into every new `config.ini`. In `~/.lxa/config.ini` (or `$LXA_PREFIX`) lxa switches exactly those two lines off whenever it finds them, the comment `# Track each Intuition window as a separate host window by default` and `rootless_mode = true` below it, and says so. A line of your own is never changed, and neither is a file given with `-c`.
 
 #### [audio]
 
@@ -171,7 +172,7 @@ What to expect:
 - **X11**: a clip of lxa's is gone when lxa ends, unless a clipboard manager keeps it. Needs libxcb and libxcb-xfixes at run time, and their headers and those of libX11 to build; without them the Amiga's clips still go to the host, but not back.
 - **Wayland**: a program gets and sets the clipboard only while one of its windows has the focus. What an Amiga program copies while no window of lxa's has it does not reach the host. Where the compositor has no `wp_fifo_manager_v1` (niri 26.04 for one), SDL uses X11 through Xwayland if `DISPLAY` is set; that works, too, with the same rules. Needs libwayland-client at run time and its headers to build; without them the Amiga's clips still go to the host, but not back.
 - **Pictures and other clips without text** stay on the Amiga, and the host keeps the text it had. That text may take the place of the picture without anybody copying it again:
-  - On Wayland and Xwayland the compositor offers the host's clip again each time a window of lxa's gets the focus. lxa ignores it if it is the text the host had last as far as lxa knows: one that an Amiga program has read or copied. So the same text copied a second time on the host is not seen as new there while the Amiga has a picture. If no Amiga program had read the host's text before the picture was copied, lxa cannot tell the old text from a new one, because it does not read it unasked: after a change of the focus the text replaces the picture. An Xwayland from before 2022 cannot be recognised; there any old text does.
+  - On Wayland and Xwayland the compositor offers the host's clip again each time a window of lxa's gets the focus. lxa ignores it if it is the text the host had last as far as lxa knows: one that an Amiga program has read or copied. So the same text copied a second time on the host is not seen as new there while the Amiga has a picture. If no Amiga program had read the host's text before the picture was copied, lxa cannot tell the old text from a new one, because it does not read it unasked: after a change of the focus the text replaces the picture. An Xwayland from before 2022 cannot be recognized; there any old text does.
   - On X11 a clipboard manager that takes over a text of lxa's after a picture has been copied on the Amiga looks like a user who copies that text: it replaces the picture.
 - **After a crash** of one of its tasks lxa ends when nothing can happen any more. A change hook on unit 0 keeps it running while the host's clipboard is shared, because the next copy on the host calls the hook. Ctrl-C ends it.
 
@@ -312,12 +313,12 @@ Ctrl-C is a break signal (SIGBREAKF_CTRL_C) for the program, and for what it has
 - Example: `lxa --rtg ppaint`
 
 **--screen / --rootless**
-- `--screen`: show the whole Amiga screen, the one in front, in one host window (as `[display] rootless_mode = false`)
-- `--rootless`: give each window on the Workbench a host window of its own (as `rootless_mode = true`, the default)
-- Example: `lxa --screen myapp`
+- `--screen`: show the whole Amiga screen, the one in front, in one host window. This is the default; the option is there to override `[display] rootless_mode = true` in `config.ini` for one run
+- `--rootless`: give each window on the Workbench a host window of its own (as `rootless_mode = true`)
+- Example: `lxa --rootless myapp`
 
 **--workbench <size>**
-- Size and colours of the Workbench screen (see `[display]`), for example `640x256x4`, or `800x600` with `--rtg`
+- Size and colors of the Workbench screen (see `[display]`), for example `640x256x4`, or `800x600` with `--rtg`
 - Default: `640x512x8`
 - Example: `lxa --rtg --workbench 1024x768 myapp`
 
@@ -369,7 +370,7 @@ Path of a WAV file for the sound, as `--audio-file` (which takes precedence); al
 
 ### LXA_WORKBENCH
 
-Size and colours of the Workbench screen, as `--workbench` (see `[display]`; a `config.ini` setting or the option takes precedence). liblxa does not look at it: test drivers and `pylxa` always have the Workbench of 640x256 in 4 colours or that of `ENV:Sys/screenmode.prefs`.
+Size and colors of the Workbench screen, as `--workbench` (see `[display]`; a `config.ini` setting or the option takes precedence). liblxa does not look at it: test drivers and `pylxa` always have the Workbench of 640x256 in 4 colors or that of `ENV:Sys/screenmode.prefs`.
 
 ### LXA_LOG
 
@@ -522,14 +523,20 @@ After an update of lxa the next run replaces the system files in `~/.lxa/System`
 
 ### Default Configuration
 
-Generated `~/.lxa/config.ini`:
+Generated `~/.lxa/config.ini` (without most comments):
 ```ini
 [system]
-rom_path = ~/.lxa/lxa.rom
+# rom_path = /path/to/lxa.rom
+# ram_size = 10485760
 
 [drives]
-SYS = ~/.lxa/System
-T = ~/.lxa/System/T
+SYS = /home/user/.lxa/System
+
+[floppies]
+# DF0 = ~/.lxa/floppy0
+
+[display]
+# rootless_mode = true
 ```
 
 ### Customizing After First Run

@@ -817,8 +817,14 @@ class WaylandTest(NiriBase):
         time.sleep(1)
 
     def test_both_ways(self):
+        self.both_ways()
+
+    def test_both_ways_rootless(self):
+        self.both_ways("--rootless")
+
+    def both_ways(self, *options):
         self.copy("before lxa")
-        self.start()
+        self.start(*options)
         self.until((2, ftxt(b"before lxa")), self.get)
         self.put(ftxt(b"from the ", b"\xc4miga"))
         self.arrives("from the \u00c4miga")

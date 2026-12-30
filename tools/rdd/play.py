@@ -9,7 +9,7 @@ fresh one, but not while the app runs from it.  Nothing is ever deleted,
 and the corpus is never written to.  Each app has its log beside its copy,
 <dir>.log, and that of its previous run in <dir>.previous.log.
 
-The whole Amiga screen is shown in one host window (lxa --screen);
+The whole Amiga screen is shown in one host window, whatever config.ini says (lxa --screen);
 --rootless gives each window on the Workbench a host window of its own.
 --workbench is lxa's option: the size and colours of the Workbench screen.
 """

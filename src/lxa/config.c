@@ -9,8 +9,8 @@
 
 static char *g_rom_path = NULL;
 static int g_ram_size = 10 * 1024 * 1024;
-static bool g_rootless_mode = true;  /* Phase 15: Rootless windowing mode */
 static int  g_rootless_cli = -1;     /* --screen: 0, --rootless: 1, -1: not given */
+static int  g_rootless_ini = -1;
 static char *g_workbench = NULL;     /* the Workbench's screen mode */
 static const char *g_workbench_cli = NULL;
 
@@ -153,7 +153,7 @@ bool config_load(const char *path) {
                         g_amiga_keys[side] = parse_keys(key, val);
             } else if (strcmp(section, "display") == 0) {
                 if (strcmp(key, "rootless_mode") == 0) {
-                    g_rootless_mode = (strcmp(val, "true") == 0 || strcmp(val, "1") == 0);
+                    g_rootless_ini = (strcmp(val, "true") == 0 || strcmp(val, "1") == 0);
                 } else if (strcmp(key, "workbench") == 0) {
                     config_set_workbench(val);
                 }
@@ -178,8 +178,8 @@ void config_reset(void) {
     }
 
     g_ram_size = 10 * 1024 * 1024;
-    g_rootless_mode = true;
     g_rootless_cli = -1;
+    g_rootless_ini = -1;
     config_set_workbench(NULL);
     g_workbench_cli = NULL;
     g_audio_cli = -1;
@@ -201,7 +201,9 @@ int config_get_ram_size(void) {
 }
 
 bool config_get_rootless_mode(void) {
-    return g_rootless_cli >= 0 ? g_rootless_cli : g_rootless_mode;
+    if (g_rootless_cli >= 0)
+        return g_rootless_cli;
+    return g_rootless_ini >= 0 ? g_rootless_ini : false;    /* the default: the whole Amiga screen */
 }
 
 void config_set_rootless_option(bool enable) {
@@ -209,7 +211,7 @@ void config_set_rootless_option(bool enable) {
 }
 
 void config_set_rootless_mode(bool enable) {
-    g_rootless_mode = enable;
+    g_rootless_ini = enable ? 1 : 0;
 }
 
 void config_set_workbench(const char *text) {
