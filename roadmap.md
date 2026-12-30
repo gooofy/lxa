@@ -106,7 +106,7 @@ AROS code must **not** be copied or ported into lxa: its licence (AROS Public Li
 | **M4** | RTG / Picasso96 (complete) | Compatibility (reclassified, see M4) | 240–243, 246 |
 | **M5W** | App workflows: usable for an evening, not only startable | Compatibility | 279, 280–281 (complete), 282 |
 | **M5** | Close the facades: system-library completeness (own implementations; AROS as a reference only) | Compatibility | 250–259, 283–288, 290–292 |
-| **M6** | WINE-like desktop integration | New features | 260–265 |
+| **M6** | WINE-like desktop integration | New features | 260–265, 293 |
 | **M7** | Dev platform, toolkits, performance | New features / Performance | 270, 271, 273–276, 289, 298, 299 |
 
 M0 and M1 are on the critical path: nothing in M2 and later is efficient without them. From M3 on, the milestones form a feedback loop. M3 sweeps show which gaps actually matter, M4 and M5 fix them, and the fixes are verified by re-running the M3 sweeps. M4 and M5 may run in parallel in separate worktrees.
@@ -122,7 +122,7 @@ M0 and M1 are on the critical path: nothing in M2 and later is efficient without
 > 4. **258**, **253**, **254**; the sweep may move these three forward.
 > 5. The rest of M5: 255, 256, 259, 257, 283–287, 290, then 288.
 >
-> Later: FreeAction (**289**), AQB, JIT (**275**), beyond 3.1 (**298**), native applications (**299**), bootable system.
+> Later: ready-made downloads (**293**, after 290), FreeAction (**289**), AQB, JIT (**275**), beyond 3.1 (**298**), native applications (**299**), bootable system.
 >
 > M0–M4 and Phases 280 (workflow harness, v0.14.1) and 281 (KickPascal pilot, v0.15.0) are complete; in M5, Phases 250 (v0.13.0), 251 (v0.13.1) and 252 (v0.14.0) are closed.
 
@@ -589,6 +589,17 @@ Decided on 2026-12-29: the host window's close button sends IDCMP_CLOSEWINDOW al
 - [ ] The host's sound device stays open, and is fed silence, from the first sound until lxa ends: SDL's and PulseAudio's threads cost up to 4 % of a core, and the host's output cannot sleep. SDL's pause does not help, it plays silence itself. Closing it after some seconds of silence cuts the next first note where the host's output needs time to wake up (50 to 70 ms on PipeWire), so that has to be solved first, e.g. with silence ahead of the sound.
 - [ ] The attach modes (ADKCON: a channel modulates the volume or period of the next one) follow the Hardware Reference Manual; compare them with FS-UAE's output.
 - [x] ProTracker 4.1.2.1 as a test program (Task S12c, https://github.com/akustikrausch/protracker4): its 640x512 screen on the graphics card is identical to 3.1 in start, loading, editing, saving, help, sampler page and reloading (goldens `ProTracker4.1/*`, module of our own from `data/make_module.py`; settings and sampler page are compared by colour, because the pens that the program gives them depend on how fast the CPU is), and 34 s of its playing gave, compared once by hand, the same 10041 writes to Paula's registers, at most 4 ms apart. Found by it and repaired: the mouse in `$BFE001`/`$DFF016`/`$DFF00A` (golden `MouseHardware`), interrupts of the copper (`exec/copperint`) and of the audio channels (`exec/audiohandler`), the start of audio DMA with the next raster line, trackdisk.device's table of units (`exec/tdtable`), native screens behind one of the graphics card (`rtg/nativescreen`) and behind each other (`intuition/screenhide`). Its other display is a copper list (Phase 256), and it never waits (Phase 274). Not tried: its RTG window (needs a Workbench of 15 bits or more on the card, lxa's has 16 colours at most), AHI, MIDI, sampling, modules with more than four tracks.
+
+### Phase 293 — Ready-made downloads
+**Class**: New feature. Objective: somebody who has never built a program can install lxa and start an Amiga program with the mouse. Releases have only a source archive until then (`tools/release.sh`, `doc/releasing.md`). In this order:
+- [ ] Licences first: Phase 290, GNU readline above all, which only the input line of the debugger in `src/lxa/lxa.c` uses.
+- [ ] Linux: one file to download. The ROM and `SYS:` are the same on every host, so only whoever makes the package needs the Amiga cross-compiler. Gate: it runs on a fresh installation of Debian, Ubuntu and Fedora without further packages.
+- [ ] Builds on GitHub's machines for Linux, macOS and Windows, so that a port does not break unnoticed.
+- [ ] macOS: the host side was ported in PR #2 and #3 and has not been tried since. Try it, then a bundle and its signature.
+- [ ] Windows, a study first: `src/lxa` has no Windows code yet. `vfs.c` and `lxa_dos_host.c` (names, upper and lower case, protection bits in extended attributes, locks), the terminal, timers and signals, the clipboard.
+- [ ] Names with ":" cannot be checked out on Windows: rename `tests/iffparse/basic/T:test.iff` and `tests/commands/syscmd/RAM:linktest_target.txt`, and a test that no tracked name has one.
+- [ ] A start window: choose a program or drop one on it, no command line.
+- [ ] Gate: on each of the systems offered, somebody who does not know lxa gets from the download page to a running Amiga program with the mouse only.
 
 ---
 
