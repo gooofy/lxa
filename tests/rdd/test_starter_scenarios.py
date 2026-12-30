@@ -28,7 +28,7 @@ def ref_available():
     spec = importlib.util.spec_from_file_location("selftest", os.path.join(TOOLS, "refsys", "selftest.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    return mod.media_available()
+    return not mod.missing()
 
 
 class StarterScenarios(unittest.TestCase):

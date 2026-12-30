@@ -53,6 +53,16 @@ class Media(unittest.TestCase):
         with mock.patch.dict(os.environ, LXA_REF_OS_DIR="/elsewhere"):
             self.assertEqual(self.path("main"), "/elsewhere")
 
+    def test_lines_as_in_a_shell(self):
+        self.conf("main", 'export LXA_REF_OS_DIR="~/os 3.1"  # mine\n')
+        self.assertEqual(self.path("main"), "/home/x/os 3.1")
+        parse = self.refmedia.parse
+        self.assertEqual(parse(["A=/a b # c", "B='/x#y'", "C=/x#y", "D=", " E = /e "], "f"),
+                         {"A": "/a b", "B": "/x#y", "C": "/x#y", "D": "", "E": "/e"})
+        for bad in ('A="/a', "A='/a\"", "/a", 'A="/a" /b'):
+            with self.assertRaisesRegex(SystemExit, "f, line 2: not NAME=path"):
+                parse(["# x", bad], "f")
+
     def test_a_worktree_takes_the_main_checkouts_file_unless_it_has_one(self):
         self.conf("main", "LXA_REF_OS_DIR=/of/main\n")
         gitdir = os.path.join(self.d, "main", ".git", "worktrees", "w")

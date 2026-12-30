@@ -24,14 +24,19 @@ REFSYS = os.environ.get("LXA_REFSYS_DIR", os.path.expanduser("~/.cache/lxa/refsy
 OS_DIR = media_path("LXA_REF_OS_DIR")
 
 
-def media_available():
+def missing():
+    """What the reference machine lacks here, or None."""
     if not shutil.which("Xvfb") or not (shutil.which("fs-uae") or os.path.exists("/opt/FS-UAE/usr/bin/fs-uae")):
-        return False
+        return "Xvfb or FS-UAE is not installed"
+    if not OS_DIR:
+        return "LXA_REF_OS_DIR is not set, neither in the environment nor in tools/refsys/local.conf"
     if not os.path.isdir(OS_DIR):
-        return False
+        return "LXA_REF_OS_DIR: no directory %s" % OS_DIR
     names = os.listdir(OS_DIR)
-    return any("Kickstart v3.1 r40.70" in n and "(A4000).rom" in n for n in names) and \
-        sum(1 for n in names if n.startswith("Workbench v3.1") and n.endswith(".adf")) >= 6
+    if any("Kickstart v3.1 r40.70" in n and "(A4000).rom" in n for n in names) and \
+            sum(1 for n in names if n.startswith("Workbench v3.1") and n.endswith(".adf")) >= 6:
+        return None
+    return "LXA_REF_OS_DIR: Kickstart 3.1 (A4000) and the six Workbench 3.1 disks are not all in %s" % OS_DIR
 
 
 def refctl(*args, check=True):
@@ -46,8 +51,8 @@ def main():
     ap.add_argument("--id", default="9")
     ap.add_argument("--profile", default="aga")
     a = ap.parse_args()
-    if not media_available():
-        print("selftest: AmigaOS 3.1 media / FS-UAE not available - skipped")
+    if missing():
+        print("selftest: skipped: %s" % missing())
         return 77
 
     subprocess.run([os.path.join(HERE, "build_refsys.sh"), "--profile", a.profile], check=True,
