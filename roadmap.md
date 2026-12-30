@@ -435,6 +435,8 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] (from Task S12j) ARexx: when a command of a program in a file fails, 3.1 shows the clause with a semicolon at its end (`2 *-* address command 'say2';`), lxa without. Extend probe `rexx/rexxmast`, then follow it.
 - [x] `GetVar()` with a size below 0 and with a name that is a directory (probe `dos/getvar`); RexxMast detaches itself, and Ctrl-C does not end it (probe `rexx/rexxdetach`). For that a CLI got a path of its own: a process with `NP_Cli` shared its creator's and freed it at its end (`NP_Path`, probe `dos/childpath`), and the shell unloads what is in `cli_Module` after a command (probe `dos/climodule`). Task S21. On purpose: RexxMast does not print 3.1's three lines with the version and the author of ARexx.
 - [x] The name of a process is a copy in its memory (Task S21, probe `dos/procname`): it was the creator's string.
+- [x] `System()` hands `NP_Path`, `NP_CurrentDir`, `NP_WindowPtr`, `NP_ExitCode` and `NP_ExitData` on; commands have the default stack of its caller, or `NP_StackSize`, however large; without memory the result is -1 (Task S21, probe `dos/systags`).
+- [ ] (from Task S21) dos: `SYS_CustomShell`: with the name of no resident shell the result is -1 on 3.1, with "shell" the line runs as usual; lxa always runs its own shell. Probe a program's own segment, then follow it.
 - [ ] (from Task S12e) `System()` with several lines in its command: 3.1's shell runs them one after the other (`System("T:program\nWhy")` ran both), lxa takes all of it for one command and says "Unknown command". Probe also return codes, `FailAt` and input that is left over, then follow it.
 
 ### Phase 291 — Whose turn it is: exec's time slices

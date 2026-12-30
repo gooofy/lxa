@@ -401,6 +401,14 @@
  },
  {
   "lib": "dos",
+  "function": "SystemTagList",
+  "kind": "partial",
+  "detail": "partial: SYS_CustomShell runs the usual shell, also when there is none of that name (Phase 283)",
+  "file": "src/rom/lxa_dos.c",
+  "symbol": "lxa_dos_system"
+ },
+ {
+  "lib": "dos",
   "function": "private0",
   "kind": "private",
   "detail": "private/reserved slot",

@@ -1,0 +1,232 @@
+-- no tag
+result = 3
+  name = "Background CLI"
+  priority = 5
+  default stack = 32768
+  path = 2
+  current directory = "Ram Disk:"
+  its name in the CLI = "Ram Disk:"
+  window = 0
+  console = 0
+  variable = 4
+-- NP_Name
+result = 3
+  name = "Background CLI"
+  priority = 5
+  default stack = 32768
+  path = 2
+  current directory = "Ram Disk:"
+  its name in the CLI = "Ram Disk:"
+  window = 0
+  console = 0
+  variable = 4
+-- NP_Priority
+result = 3
+  name = "Background CLI"
+  priority = 2
+  default stack = 32768
+  path = 2
+  current directory = "Ram Disk:"
+  its name in the CLI = "Ram Disk:"
+  window = 0
+  console = 0
+  variable = 4
+-- NP_StackSize
+result = 3
+  name = "Background CLI"
+  priority = 5
+  default stack = 50000
+  path = 2
+  current directory = "Ram Disk:"
+  its name in the CLI = "Ram Disk:"
+  window = 0
+  console = 0
+  variable = 4
+-- NP_StackSize, small
+result = 3
+  name = "Background CLI"
+  priority = 5
+  default stack = 8192
+  path = 2
+  current directory = "Ram Disk:"
+  its name in the CLI = "Ram Disk:"
+  window = 0
+  console = 0
+  variable = 4
+-- NP_CurrentDir
+result = 3
+  name = "Background CLI"
+  priority = 5
+  default stack = 32768
+  path = 2
+  current directory = "System:L"
+  its name in the CLI = "System:L"
+  window = 0
+  console = 0
+  variable = 4
+-- the caller's default stack 12000
+result = 3
+  name = "Background CLI"
+  priority = 5
+  default stack = 12000
+  path = 2
+  current directory = "Ram Disk:"
+  its name in the CLI = "Ram Disk:"
+  window = 0
+  console = 0
+  variable = 4
+-- Run with that
+result = 0
+  name = "Background CLI"
+  priority = 5
+  default stack = 12000
+  path = 2
+  current directory = "Ram Disk:"
+  its name in the CLI = "Ram Disk:"
+  window = 0
+  console = 0
+  variable = 4
+-- a caller without a CLI
+result = 3
+  name = "Background CLI"
+  priority = 5
+  default stack = 4096
+  path = 0
+  current directory = "Ram Disk:"
+  its name in the CLI = "Ram Disk:"
+  window = 0
+  console = 0
+  variable = 4
+-- NP_CurrentDir, whose lock is it then
+result = 0
+a
+deleted = -1
+-- SYS_UserShell
+result = 3
+  name = "Background CLI"
+  priority = 5
+  default stack = 32768
+  path = 2
+  current directory = "Ram Disk:"
+  its name in the CLI = "Ram Disk:"
+  window = 0
+  console = 0
+  variable = 4
+-- NP_CopyVars
+result = 3
+  name = "Background CLI"
+  priority = 5
+  default stack = 32768
+  path = 2
+  current directory = "Ram Disk:"
+  its name in the CLI = "Ram Disk:"
+  window = 0
+  console = 0
+  variable = -1
+-- NP_ConsoleTask
+result = 3
+  name = "Background CLI"
+  priority = 5
+  default stack = 32768
+  path = 2
+  current directory = "Ram Disk:"
+  its name in the CLI = "Ram Disk:"
+  window = 0
+  console = 0
+  variable = 4
+-- NP_WindowPtr -1
+result = 3
+  name = "Background CLI"
+  priority = 5
+  default stack = 32768
+  path = 2
+  current directory = "Ram Disk:"
+  its name in the CLI = "Ram Disk:"
+  window = -1
+  console = 0
+  variable = 4
+-- the caller's window -1
+result = 3
+  name = "Background CLI"
+  priority = 5
+  default stack = 32768
+  path = 2
+  current directory = "Ram Disk:"
+  its name in the CLI = "Ram Disk:"
+  window = -1
+  console = 0
+  variable = 4
+-- and NP_WindowPtr 0
+result = 3
+  name = "Background CLI"
+  priority = 5
+  default stack = 32768
+  path = 2
+  current directory = "Ram Disk:"
+  its name in the CLI = "Ram Disk:"
+  window = 0
+  console = 0
+  variable = 4
+-- NP_ExitCode
+result = 3
+  name = "Background CLI"
+  priority = 5
+  default stack = 32768
+  path = 2
+  current directory = "Ram Disk:"
+  its name in the CLI = "Ram Disk:"
+  window = 0
+  console = 0
+  variable = 4
+calls = 1
+code = 0
+data = 77
+-- NP_ExitCode, a command that fails
+result = 10
+nosuchcommand: Unknown command
+nosuchcommand failed returncode 10
+calls = 1
+code = 0
+-- NP_ExitCode, SYS_Asynch
+result = 0
+  name = "Background CLI"
+  priority = 5
+  default stack = 32768
+  path = 2
+  current directory = "Ram Disk:"
+  its name in the CLI = "Ram Disk:"
+  window = 0
+  console = 0
+  variable = 4
+calls = 1
+code = 0
+data = 77
+-- NP_Path
+result = 0
+Current_directory
+System:L
+C:
+free = 1
+result = 0
+Current_directory
+System:L
+C:
+free = 1
+result = 10
+nosuchcommand: Unknown command
+nosuchcommand failed returncode 10
+free = 1
+-- NP_Path 0
+result = 0
+Current_directory
+C:
+-- NP_Path, no memory for the process
+result = -1
+IoErr = 103
+free = 0
+-- NP_Path, no memory for the command's stack
+result = 10
+SYS:Tests/Probes/dos/systags: not enough memory available
+SYS:Tests/Probes/dos/systags failed returncode 10
+free = 1
+the caller's path = 2

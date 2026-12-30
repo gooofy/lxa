@@ -191,8 +191,21 @@ struct lxa_dos_runcommand_block
     LONG *result_ptr;
     LONG *result2_ptr;      /* System(): IoErr() of the process at its end */
     struct Task *waiter;    /* System(): signalled (SIGF_SINGLE) at the end */
-    BOOL *done;
+    volatile BOOL *done;
+    APTR user_exit_code;    /* System(): the caller's NP_ExitCode, NP_ExitData */
+    LONG user_exit_data;
 };
+
+/* NP_ExitCode finds its arguments in D0 and D1, lxa's own on the stack */
+static void lxa_dos_call_exit(APTR code, LONG result, LONG data)
+{
+    register LONG d0 __asm("d0") = result;
+    register LONG d1 __asm("d1") = data;
+    register APTR a0 __asm("a0") = code;
+
+    asm volatile ("move.l d1,-(sp)\n\tmove.l d0,-(sp)\n\tjsr (a0)\n\taddq.l #8,sp"
+                  : "+r" (d0), "+r" (d1), "+r" (a0) : : "a1", "cc", "memory");
+}
 
 static void lxa_dos_process_exit_cleanup(LONG return_code, LONG exit_data);
 static void lxa_dos_free_var(struct LocalVar *lv);
@@ -242,6 +255,8 @@ static void lxa_dos_runcommand_exit_cleanup(LONG return_code, LONG exit_data)
 
     if (blk)
     {
+        if (blk->user_exit_code)
+            lxa_dos_call_exit(blk->user_exit_code, 0, blk->user_exit_data);     /* 0: as 3.1's shell */
         if (blk->result_ptr)
             *blk->result_ptr = return_code;
         if (blk->result2_ptr)
@@ -6778,7 +6793,7 @@ struct CommandLineInterface * _dos_Cli ( register struct DosLibrary * __dos_a6 _
 // Minimum stack size for AmigaOS processes (4KB is the standard minimum)
 #define MIN_STACK_SIZE 4096
 // Minimum stack for RunCommand() and for the shell System() starts
-#define LXA_MIN_COMMAND_STACK 16384
+#define LXA_MIN_COMMAND_STACK 32768
 
 void exec_reschedule(struct ExecBase *SysBase);    /* exec.c */
 
@@ -6959,7 +6974,7 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
             return lxa_dos_no_process(cleanup, args, &vars);
         }
 
-        cli->cli_DefaultStack = (process->pr_StackSize + 3) / 4;
+        cli->cli_DefaultStack = (GetTagData(LXA_NP_DefaultStack, process->pr_StackSize, tags) + 3) / 4;
 
         /*
          * Inherit prompt from parent's CLI, if any.
@@ -7569,6 +7584,9 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
     char *args = NULL;
     int i = 0;
 
+    if (GetTagData(SYS_CustomShell, 0, tags))
+        LXA_UNIMPLEMENTED("dos", "SystemTagList", "partial: SYS_CustomShell runs the usual shell, also when there is none of that name (Phase 283)");
+
     /* Skip leading spaces */
     while (*command == ' ' || *command == '\t') command++;
 
@@ -7634,6 +7652,10 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
         if (seglist && sp && !strcmp((const char *)sp, bin_name))
             lxa_dos_io_discard();
     }
+    if (!seglist && via_shell) {
+        SetIoErr(ERROR_NO_FREE_STORE);      /* its file is there (probe dos/systags) */
+        return -1;
+    }
     if (!seglist) {
         /* Try C: prefix if no path component */
         int has_colon = 0;
@@ -7677,6 +7699,7 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
             VFPrintf(err_out, (CONST_STRPTR)"%s: Unknown command\n%s failed returncode %ld\n", fmt_args);
             Flush(err_out);
         }
+        lxa_dos_free_path(GetTagData(NP_Path, 0, tags));    /* as the shell would */
         SetIoErr(ERROR_OBJECT_NOT_FOUND);
         return RETURN_ERROR;
     }
@@ -7686,11 +7709,11 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
     /* Create Process */
     BPTR input = GetTagData(SYS_Input, 0, tags);
     BPTR output = GetTagData(SYS_Output, 0, tags);
-    ULONG stackSize = GetTagData(NP_StackSize, 4096, tags);  /* Respect caller's stack size, default 4096 */
-    /* the shell's own stack, and the default stack of the commands it runs
-     * (AmigaOS 3.1 reports 32768 there) */
-    if (via_shell && stackSize < 32768)
-        stackSize = 32768;
+    /* the default stack of the commands that the shell runs, else the caller's;
+     * the shell's own does not depend on it (probe dos/systags) */
+    struct CommandLineInterface *callerCli = Cli();
+    ULONG defaultStack = GetTagData(NP_StackSize, callerCli ? callerCli->cli_DefaultStack * 4 : 4096, tags);
+    ULONG stackSize = shell && !via_shell ? defaultStack : 32768;
     BOOL asynch = GetTagData(SYS_Asynch, FALSE, tags);
     APTR childWindowPtr = NULL;
 
@@ -7701,6 +7724,7 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
 
         childWindowPtr = asynch ? NULL : me->pr_WindowPtr;
     }
+    childWindowPtr = (APTR)GetTagData(NP_WindowPtr, (ULONG)childWindowPtr, tags);
 
     /* lxa's own stdin is the host's console even when it is a pipe or a file:
      * what programs write to "*" reaches whoever started lxa */
@@ -7729,11 +7753,21 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
     /* Synchronous runs collect the command's return code through the same
      * exit hook RunCommand() uses. */
     LONG result = 0, result2 = 0;
-    BOOL done = FALSE;
+    volatile BOOL done = FALSE;
     struct lxa_dos_runcommand_block *blk = NULL;
-    if (!asynch) {
+    APTR userExitCode = (APTR)GetTagData(NP_ExitCode, 0, tags);
+    if (!asynch || userExitCode) {
         blk = (struct lxa_dos_runcommand_block *)AllocVec(sizeof(*blk), MEMF_CLEAR | MEMF_PUBLIC);
-        if (blk) {
+        if (!blk) {
+            if (ownOutput)
+                Close(output);
+            _dos_UnLoadSeg(DOSBase, seglist);
+            SetIoErr(ERROR_NO_FREE_STORE);
+            return -1;
+        }
+        blk->user_exit_code = userExitCode;
+        blk->user_exit_data = GetTagData(NP_ExitData, 0, tags);
+        if (!asynch) {
             blk->result_ptr = &result;
             blk->result2_ptr = &result2;
             blk->waiter = FindTask(NULL);
@@ -7744,8 +7778,12 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
     struct TagItem procTags[] = {
         { NP_Seglist, (ULONG)seglist },
         { NP_FreeSeglist, asynch },     /* a synchronous one is unloaded below */
-        { NP_Name, (ULONG)bin_name },
+        /* also with NP_Name */
+        { NP_Name, (ULONG)"Background CLI" },
         { NP_StackSize, stackSize },
+        { LXA_NP_DefaultStack, defaultStack },
+        { tag_exists(NP_Path, tags) ? NP_Path : TAG_IGNORE, GetTagData(NP_Path, 0, tags) },
+        { tag_exists(NP_CurrentDir, tags) ? NP_CurrentDir : TAG_IGNORE, GetTagData(NP_CurrentDir, 0, tags) },
         { NP_Priority, GetTagData(NP_Priority, (ULONG)(LONG)me->pr_Task.tc_Node.ln_Pri, tags) },
         { NP_Cli, TRUE },
         { NP_Input, input },
@@ -7774,6 +7812,7 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
         if (ownOutput)
             Close(output);
         _dos_UnLoadSeg(DOSBase, seglist);
+        SetIoErr(ERROR_NO_FREE_STORE);
         return -1;
     }
 
@@ -7795,94 +7834,15 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
         return 0;  /* Success - child launched but not waited for */
     }
 
-    /* Wait for completion - Poll TaskArray */
-    LONG taskNum = proc->pr_TaskNum;
-    struct RootNode *root = DOSBase->dl_Root;
-
-    /*
-     * IMPORTANT: Save the child's MsgPort address NOW, before starting the wait loop.
-     * Once the child calls Exit() and RemTask(), the proc pointer becomes invalid
-     * (the memory is freed). We must not access proc after the child might have exited.
-     */
-    struct MsgPort *childPort = &proc->pr_MsgPort;
-
-    DPRINTF(LOG_DEBUG, "_dos: SystemTagList waiting for task %ld (proc 0x%08lx, port 0x%08lx)\n", 
-            taskNum, proc, childPort);
-
-    /* Wait for the child task to complete by polling TaskArray.
-     * When Exit() is called, freeTaskNum() clears the slot to 0. */
-
-    ULONG oldSig = me->pr_Task.tc_SigWait;
-    int loopCount = 0;
-
-    DPRINTF(LOG_DEBUG, "_dos: SystemTagList wait loop starting, taskNum=%ld\n", taskNum);
-
-    /* the child signals its end (exit hook): sleep until then, as 3.1
-     * System() does - polling kept the CPU from the other tasks */
-    if (blk) {
-        SetSignal(0, SIGF_SINGLE);
-        while (!done)
-            Wait(SIGF_SINGLE);
-        SetSignal(0, SIGF_SINGLE);
-    }
-    while (!blk) {
-        ULONG *taskArray = (ULONG *)BADDR(root->rn_TaskArray);
-        if (!taskArray) {
-            DPRINTF(LOG_DEBUG, "_dos: SystemTagList wait: taskArray is NULL\n");
-            break;
-        }
-
-        /* TaskArray[taskNum] contains the pr_MsgPort pointer (as ULONG) */
-        ULONG storedValue = taskArray[taskNum];
-
-        if (storedValue == 0) {
-            /* Slot cleared - task has exited and called freeTaskNum() */
-            DPRINTF(LOG_DEBUG, "_dos: SystemTagList wait: task slot cleared (exited)\n");
-            break;
-        }
-
-        if (storedValue != (ULONG)childPort) {
-            /* Slot reused by another task - original task must have exited */
-            DPRINTF(LOG_DEBUG, "_dos: SystemTagList wait: slot reused (stored=0x%08lx, expected=0x%08lx)\n", 
-                    storedValue, (ULONG)childPort);
-            break;
-        }
-
-        loopCount++;
-        /* 
-         * No iteration limit - real AmigaDOS System() waits forever for the child.
-         * The loop will exit when:
-         * 1. The task slot is cleared (task exited and called freeTaskNum)
-         * 2. The task slot is reused by another task
-         * 
-         * Input events are processed by the host via EMU_CALL_WAIT during Delay().
-         */
-        if ((loopCount % 1000) == 0) {
-            DPRINTF(LOG_DEBUG, "_dos: SystemTagList wait loop iteration %d (still waiting)\n", loopCount);
-        }
-
-        DPRINTF(LOG_DEBUG, "_dos: SystemTagList wait loop iteration %d, stored=0x%08lx\n", 
-                loopCount, storedValue);
-
-        /*
-         * Yield to the host/event loop without creating timer.device traffic.
-         * Using Delay(1) here causes heavy allocation churn while polling for
-         * short-lived child processes. A lightweight EMU_CALL_WAIT is enough to
-         * let interrupts fire, input be processed, and the scheduler run the
-         * child task.
-         */
-        emucall0(EMU_CALL_WAIT);
-    }
-
-    DPRINTF(LOG_DEBUG, "_dos: SystemTagList wait loop finished after %d iterations\n", loopCount);
-
-    me->pr_Task.tc_SigWait = oldSig;
+    /* the child signals its end (exit hook) */
+    SetSignal(0, SIGF_SINGLE);
+    while (!done)
+        Wait(SIGF_SINGLE);
+    SetSignal(0, SIGF_SINGLE);
 
     /* the caller's input buffer is back */
     if (input && args[0])
         lxa_dos_inject_restore(input);
-
-    DPRINTF(LOG_INFO, "_dos: SystemTagList task %ld finished\n", taskNum);
 
     _dos_UnLoadSeg(DOSBase, seglist);
 
@@ -9820,10 +9780,7 @@ static void lxa_dos_process_exit_cleanup(LONG return_code, LONG exit_data)
      * user callback runs at process exit, after the process has done its
      * own teardown). */
     if (user_exit_code)
-    {
-        typedef void (*exitFn_t)(LONG, LONG);
-        ((exitFn_t)user_exit_code)(return_code, user_exit_data);
-    }
+        lxa_dos_call_exit(user_exit_code, return_code, user_exit_data);
 }
 
 LONG _dos_AddSegment ( register struct DosLibrary * __dos_a6 __asm("a6"),

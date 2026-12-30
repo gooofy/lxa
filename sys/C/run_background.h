@@ -21,7 +21,6 @@ static LONG run_background(const char *command)
         { SYS_Input, (ULONG)in },
         { SYS_Output, (ULONG)out },
         { SYS_Asynch, TRUE },
-        { NP_StackSize, 8192 },
         { LXA_SYS_ConsoleTask, silent ? 0 : (ULONG)GetConsoleTask() },
         { TAG_DONE, 0 }
     };
