@@ -12022,61 +12022,52 @@ LONG _dos_GetVar ( register struct DosLibrary * __dos_a6 __asm("a6"),
                                                         register LONG size __asm("d3"),
                                                         register LONG flags __asm("d4"))
 {
-    size = (LONG)(WORD)size; /* sign-extend: GCC m68k move.w workaround */
-    flags = (LONG)(WORD)flags;
+    /* what is copied and returned for each size and kind of value: probe dos/getvar */
+    BOOL binary = (flags & GVF_BINARY_VAR) != 0;
+    BOOL terminate = !(flags & GVF_DONT_NULL_TERM);
+    LONG total, len;
 
-    DPRINTF(LOG_DEBUG, "_dos: GetVar() name='%s', buffer=0x%08lx, size=%ld, flags=0x%lx\n", 
+    DPRINTF(LOG_DEBUG, "_dos: GetVar() name='%s', buffer=0x%08lx, size=%ld, flags=0x%lx\n",
             name, buffer, size, flags);
-    
-    /* Get the variable type */
-    UBYTE varType = flags & 0xFF;  /* LV_VAR or LV_ALIAS */
-    
+
+    if (size <= 0)
+    {
+        SetIoErr(ERROR_BAD_NUMBER);
+        return -1;
+    }
+
     /* Try local variables first (unless GLOBAL_ONLY) */
     if (!(flags & GVF_GLOBAL_ONLY))
     {
-        struct LocalVar *lv = _dos_FindVar(DOSBase, name, varType);
+        struct LocalVar *lv = _dos_FindVar(DOSBase, name, flags & 0xFF);
         if (lv)
         {
-            /* Handle empty string case (lv_Value is NULL, lv_Len is 0) */
-            if (!lv->lv_Value || lv->lv_Len == 0)
+            const UBYTE *value = (const UBYTE *)lv->lv_Value;
+
+            total = value ? (LONG)lv->lv_Len : 0;
+            len = 0;
+            if (binary)
+                len = total;
+            else
+                while (len < total && value[len] && value[len] != '\n' && value[len] != '\r')
+                    len++;
+            if (len > size - 1)
+                len = size - 1;
+            CopyMem((APTR)value, buffer, len);
+            if (binary && !terminate)
             {
-                /* Empty value - just null-terminate and return 0 */
-                if (buffer && size > 0 && !(flags & GVF_DONT_NULL_TERM))
-                    buffer[0] = '\0';
-                DPRINTF(LOG_DEBUG, "_dos: GetVar() found local (empty), len=0\n");
-                return 0;
+                /* one byte more than asked for; on 3.1 behind the value's end it is
+                 * whatever lies in memory there */
+                buffer[len] = len < total ? value[len] : 0;
+                len++;
             }
-            
-            /* Copy value to buffer */
-            LONG copyLen = lv->lv_Len;
-            if (!(flags & GVF_BINARY_VAR))
-            {
-                /* a text read stops at the first line feed (AmigaOS 3.1,
-                 * reference-verified); binary reads take all lv_Len bytes */
-                LONG k;
-                for (k = 0; k < copyLen; k++)
-                    if (lv->lv_Value[k] == '\n')
-                        break;
-                copyLen = k;
-            }
-            
-            if (copyLen >= size)
-                copyLen = size - 1;
-            
-            STRPTR src = lv->lv_Value;
-            STRPTR dst = buffer;
-            LONG i;
-            for (i = 0; i < copyLen; i++)
-                *dst++ = *src++;
-            
-            /* Null-terminate unless DONT_NULL_TERM */
-            if (!(flags & GVF_DONT_NULL_TERM))
-                *dst = '\0';
-            
-            DPRINTF(LOG_DEBUG, "_dos: GetVar() found local, len=%ld\n", copyLen);
-            return copyLen;
+            else
+                buffer[len] = '\0';     /* a text is always terminated */
+
+            SetIoErr(total);
+            return len;
         }
-        
+
         /* If LOCAL_ONLY and not found, return error */
         if (flags & GVF_LOCAL_ONLY)
         {
@@ -12084,7 +12075,7 @@ LONG _dos_GetVar ( register struct DosLibrary * __dos_a6 __asm("a6"),
             return -1;
         }
     }
-    
+
     /* Try global variable (ENV: file) */
     char envPath[256];
     char *p = envPath;
@@ -12093,35 +12084,41 @@ LONG _dos_GetVar ( register struct DosLibrary * __dos_a6 __asm("a6"),
     src = (const char *)name;
     while (*src && p < envPath + 250) *p++ = *src++;
     *p = '\0';
-    
+
     BPTR fh = Open((STRPTR)envPath, MODE_OLDFILE);
     if (fh)
     {
-        /* Read the file content */
-        LONG bytesRead = Read(fh, buffer, size - 1);
-        Close(fh);
-        
-        if (bytesRead < 0)
+        LONG got = Read(fh, buffer, terminate ? size - 1 : size);
+
+        if (got < 0)
         {
-            DPRINTF(LOG_DEBUG, "_dos: GetVar() read error\n");
+            LONG err = IoErr();
+
+            Close(fh);
+            SetIoErr(err);
             return -1;
         }
-        
-        /* Strip trailing newlines for text variables */
-        if (!(flags & GVF_BINARY_VAR))
+        Seek(fh, 0, OFFSET_END);
+        total = Seek(fh, 0, OFFSET_CURRENT);
+        Close(fh);
+
+        if (terminate || got == 0)
+            buffer[got] = '\0';
+        len = got;
+        if (!binary)
         {
-            while (bytesRead > 0 && (buffer[bytesRead - 1] == '\n' || buffer[bytesRead - 1] == '\r'))
-                bytesRead--;
+            /* the first line feed becomes the end; what was read behind it stays */
+            for (len = 0; len < got && buffer[len] != '\n'; len++)
+                ;
+            if (len < got)
+                buffer[len] = '\0';
+            for (len = 0; len < got && buffer[len]; len++)
+                ;
         }
-        
-        /* Null-terminate unless DONT_NULL_TERM */
-        if (!(flags & GVF_DONT_NULL_TERM))
-            buffer[bytesRead] = '\0';
-        
-        DPRINTF(LOG_DEBUG, "_dos: GetVar() found global in %s, len=%ld\n", envPath, bytesRead);
-        return bytesRead;
+        SetIoErr(total);
+        return len;
     }
-    
+
     DPRINTF(LOG_DEBUG, "_dos: GetVar() not found\n");
     SetIoErr(ERROR_OBJECT_NOT_FOUND);
     return -1;

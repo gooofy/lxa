@@ -1,0 +1,441 @@
+-- local value 0 of 5, text
+3: 2, IoErr 5, wo\0######
+4: 3, IoErr 5, wor\0#####
+5: 4, IoErr 5, word\0####
+6: 5, IoErr 5, words\0###
+7: 5, IoErr 5, words\0###
+1: 0, IoErr 5, \0########
+15: 5, IoErr 5, words\0###
+-- local value 0 of 5, binary
+3: 2, IoErr 5, wo\0######
+4: 3, IoErr 5, wor\0#####
+5: 4, IoErr 5, word\0####
+6: 5, IoErr 5, words\0###
+7: 5, IoErr 5, words\0###
+1: 0, IoErr 5, \0########
+15: 5, IoErr 5, words\0###
+-- local value 0 of 5, binary, not terminated
+3: 3, IoErr 5, wor######
+4: 4, IoErr 5, word#####
+5: 5, IoErr 5, words####
+6: 6, IoErr 5, words?###
+7: 6, IoErr 5, words?###
+1: 1, IoErr 5, w########
+15: 6, IoErr 5, words?###
+-- local value 0 of 5, text, not terminated
+3: 2, IoErr 5, wo\0######
+4: 3, IoErr 5, wor\0#####
+5: 4, IoErr 5, word\0####
+6: 5, IoErr 5, words\0###
+7: 5, IoErr 5, words\0###
+1: 0, IoErr 5, \0########
+15: 5, IoErr 5, words\0###
+-- local value 1 of 5, text
+3: 1, IoErr 5, a\0#######
+4: 1, IoErr 5, a\0#######
+5: 1, IoErr 5, a\0#######
+6: 1, IoErr 5, a\0#######
+7: 1, IoErr 5, a\0#######
+1: 0, IoErr 5, \0########
+15: 1, IoErr 5, a\0#######
+-- local value 1 of 5, binary
+3: 2, IoErr 5, a\n\0######
+4: 3, IoErr 5, a\nb\0#####
+5: 4, IoErr 5, a\nb\0\0####
+6: 5, IoErr 5, a\nb\0c\0###
+7: 5, IoErr 5, a\nb\0c\0###
+1: 0, IoErr 5, \0########
+15: 5, IoErr 5, a\nb\0c\0###
+-- local value 1 of 5, binary, not terminated
+3: 3, IoErr 5, a\nb######
+4: 4, IoErr 5, a\nb\0#####
+5: 5, IoErr 5, a\nb\0c####
+6: 6, IoErr 5, a\nb\0c?###
+7: 6, IoErr 5, a\nb\0c?###
+1: 1, IoErr 5, a########
+15: 6, IoErr 5, a\nb\0c?###
+-- local value 1 of 5, text, not terminated
+3: 1, IoErr 5, a\0#######
+4: 1, IoErr 5, a\0#######
+5: 1, IoErr 5, a\0#######
+6: 1, IoErr 5, a\0#######
+7: 1, IoErr 5, a\0#######
+1: 0, IoErr 5, \0########
+15: 1, IoErr 5, a\0#######
+-- local value 2 of 3, text
+1: 0, IoErr 3, \0########
+2: 1, IoErr 3, a\0#######
+3: 1, IoErr 3, a\0#######
+4: 1, IoErr 3, a\0#######
+5: 1, IoErr 3, a\0#######
+1: 0, IoErr 3, \0########
+15: 1, IoErr 3, a\0#######
+-- local value 2 of 3, binary
+1: 0, IoErr 3, \0########
+2: 1, IoErr 3, a\0#######
+3: 2, IoErr 3, a\0\0######
+4: 3, IoErr 3, a\0b\0#####
+5: 3, IoErr 3, a\0b\0#####
+1: 0, IoErr 3, \0########
+15: 3, IoErr 3, a\0b\0#####
+-- local value 2 of 3, binary, not terminated
+1: 1, IoErr 3, a########
+2: 2, IoErr 3, a\0#######
+3: 3, IoErr 3, a\0b######
+4: 4, IoErr 3, a\0b?#####
+5: 4, IoErr 3, a\0b?#####
+1: 1, IoErr 3, a########
+15: 4, IoErr 3, a\0b?#####
+-- local value 2 of 3, text, not terminated
+1: 0, IoErr 3, \0########
+2: 1, IoErr 3, a\0#######
+3: 1, IoErr 3, a\0#######
+4: 1, IoErr 3, a\0#######
+5: 1, IoErr 3, a\0#######
+1: 0, IoErr 3, \0########
+15: 1, IoErr 3, a\0#######
+-- local value 3 of 4, text
+2: 1, IoErr 4, a\0#######
+3: 2, IoErr 4, ab\0######
+4: 2, IoErr 4, ab\0######
+5: 2, IoErr 4, ab\0######
+6: 2, IoErr 4, ab\0######
+1: 0, IoErr 4, \0########
+15: 2, IoErr 4, ab\0######
+-- local value 3 of 4, binary
+2: 1, IoErr 4, a\0#######
+3: 2, IoErr 4, ab\0######
+4: 3, IoErr 4, ab\n\0#####
+5: 4, IoErr 4, ab\n\n\0####
+6: 4, IoErr 4, ab\n\n\0####
+1: 0, IoErr 4, \0########
+15: 4, IoErr 4, ab\n\n\0####
+-- local value 3 of 4, binary, not terminated
+2: 2, IoErr 4, ab#######
+3: 3, IoErr 4, ab\n######
+4: 4, IoErr 4, ab\n\n#####
+5: 5, IoErr 4, ab\n\n?####
+6: 5, IoErr 4, ab\n\n?####
+1: 1, IoErr 4, a########
+15: 5, IoErr 4, ab\n\n?####
+-- local value 3 of 4, text, not terminated
+2: 1, IoErr 4, a\0#######
+3: 2, IoErr 4, ab\0######
+4: 2, IoErr 4, ab\0######
+5: 2, IoErr 4, ab\0######
+6: 2, IoErr 4, ab\0######
+1: 0, IoErr 4, \0########
+15: 2, IoErr 4, ab\0######
+-- local value 4 of 4, text
+2: 1, IoErr 4, a\0#######
+3: 2, IoErr 4, ab\0######
+4: 2, IoErr 4, ab\0######
+5: 2, IoErr 4, ab\0######
+6: 2, IoErr 4, ab\0######
+1: 0, IoErr 4, \0########
+15: 2, IoErr 4, ab\0######
+-- local value 4 of 4, binary
+2: 1, IoErr 4, a\0#######
+3: 2, IoErr 4, ab\0######
+4: 3, IoErr 4, ab\r\0#####
+5: 4, IoErr 4, ab\r\n\0####
+6: 4, IoErr 4, ab\r\n\0####
+1: 0, IoErr 4, \0########
+15: 4, IoErr 4, ab\r\n\0####
+-- local value 4 of 4, binary, not terminated
+2: 2, IoErr 4, ab#######
+3: 3, IoErr 4, ab\r######
+4: 4, IoErr 4, ab\r\n#####
+5: 5, IoErr 4, ab\r\n?####
+6: 5, IoErr 4, ab\r\n?####
+1: 1, IoErr 4, a########
+15: 5, IoErr 4, ab\r\n?####
+-- local value 4 of 4, text, not terminated
+2: 1, IoErr 4, a\0#######
+3: 2, IoErr 4, ab\0######
+4: 2, IoErr 4, ab\0######
+5: 2, IoErr 4, ab\0######
+6: 2, IoErr 4, ab\0######
+1: 0, IoErr 4, \0########
+15: 2, IoErr 4, ab\0######
+-- local value 5 of 3, text
+1: 0, IoErr 3, \0########
+2: 0, IoErr 3, \0########
+3: 0, IoErr 3, \0########
+4: 0, IoErr 3, \0########
+5: 0, IoErr 3, \0########
+1: 0, IoErr 3, \0########
+15: 0, IoErr 3, \0########
+-- local value 5 of 3, binary
+1: 0, IoErr 3, \0########
+2: 1, IoErr 3, \n\0#######
+3: 2, IoErr 3, \na\0######
+4: 3, IoErr 3, \nab\0#####
+5: 3, IoErr 3, \nab\0#####
+1: 0, IoErr 3, \0########
+15: 3, IoErr 3, \nab\0#####
+-- local value 5 of 3, binary, not terminated
+1: 1, IoErr 3, \n########
+2: 2, IoErr 3, \na#######
+3: 3, IoErr 3, \nab######
+4: 4, IoErr 3, \nab?#####
+5: 4, IoErr 3, \nab?#####
+1: 1, IoErr 3, \n########
+15: 4, IoErr 3, \nab?#####
+-- local value 5 of 3, text, not terminated
+1: 0, IoErr 3, \0########
+2: 0, IoErr 3, \0########
+3: 0, IoErr 3, \0########
+4: 0, IoErr 3, \0########
+5: 0, IoErr 3, \0########
+1: 0, IoErr 3, \0########
+15: 0, IoErr 3, \0########
+-- local value 6 of 0, text
+1: 0, IoErr 0, \0########
+2: 0, IoErr 0, \0########
+1: 0, IoErr 0, \0########
+15: 0, IoErr 0, \0########
+-- local value 6 of 0, binary
+1: 0, IoErr 0, \0########
+2: 0, IoErr 0, \0########
+1: 0, IoErr 0, \0########
+15: 0, IoErr 0, \0########
+-- local value 6 of 0, binary, not terminated
+1: 1, IoErr 0, ?########
+2: 1, IoErr 0, ?########
+1: 1, IoErr 0, ?########
+15: 1, IoErr 0, ?########
+-- local value 6 of 0, text, not terminated
+1: 0, IoErr 0, \0########
+2: 0, IoErr 0, \0########
+1: 0, IoErr 0, \0########
+15: 0, IoErr 0, \0########
+-- global value 0 of 5, text
+3: 2, IoErr 5, wo\0######
+4: 3, IoErr 5, wor\0#####
+5: 4, IoErr 5, word\0####
+6: 5, IoErr 5, words\0###
+7: 5, IoErr 5, words\0###
+1: 0, IoErr 5, \0########
+15: 5, IoErr 5, words\0###
+-- global value 0 of 5, binary
+3: 2, IoErr 5, wo\0######
+4: 3, IoErr 5, wor\0#####
+5: 4, IoErr 5, word\0####
+6: 5, IoErr 5, words\0###
+7: 5, IoErr 5, words\0###
+1: 0, IoErr 5, \0########
+15: 5, IoErr 5, words\0###
+-- global value 0 of 5, binary, not terminated
+3: 3, IoErr 5, wor######
+4: 4, IoErr 5, word#####
+5: 5, IoErr 5, words####
+6: 5, IoErr 5, words####
+7: 5, IoErr 5, words####
+1: 1, IoErr 5, w########
+15: 5, IoErr 5, words####
+-- global value 0 of 5, text, not terminated
+3: ?, IoErr 5, wor######
+4: ?, IoErr 5, word#####
+5: ?, IoErr 5, words####
+6: ?, IoErr 5, words####
+7: ?, IoErr 5, words####
+1: ?, IoErr 5, w########
+15: ?, IoErr 5, words####
+-- global value 1 of 5, text
+3: 1, IoErr 5, a\0\0######
+4: 1, IoErr 5, a\0b\0#####
+5: 1, IoErr 5, a\0b\0\0####
+6: 1, IoErr 5, a\0b\0c\0###
+7: 1, IoErr 5, a\0b\0c\0###
+1: 0, IoErr 5, \0########
+15: 1, IoErr 5, a\0b\0c\0###
+-- global value 1 of 5, binary
+3: 2, IoErr 5, a\n\0######
+4: 3, IoErr 5, a\nb\0#####
+5: 4, IoErr 5, a\nb\0\0####
+6: 5, IoErr 5, a\nb\0c\0###
+7: 5, IoErr 5, a\nb\0c\0###
+1: 0, IoErr 5, \0########
+15: 5, IoErr 5, a\nb\0c\0###
+-- global value 1 of 5, binary, not terminated
+3: 3, IoErr 5, a\nb######
+4: 4, IoErr 5, a\nb\0#####
+5: 5, IoErr 5, a\nb\0c####
+6: 5, IoErr 5, a\nb\0c####
+7: 5, IoErr 5, a\nb\0c####
+1: 1, IoErr 5, a########
+15: 5, IoErr 5, a\nb\0c####
+-- global value 1 of 5, text, not terminated
+3: 1, IoErr 5, a\0b######
+4: 1, IoErr 5, a\0b\0#####
+5: 1, IoErr 5, a\0b\0c####
+6: 1, IoErr 5, a\0b\0c####
+7: 1, IoErr 5, a\0b\0c####
+1: ?, IoErr 5, a########
+15: 1, IoErr 5, a\0b\0c####
+-- global value 2 of 3, text
+1: 0, IoErr 3, \0########
+2: 1, IoErr 3, a\0#######
+3: 1, IoErr 3, a\0\0######
+4: 1, IoErr 3, a\0b\0#####
+5: 1, IoErr 3, a\0b\0#####
+1: 0, IoErr 3, \0########
+15: 1, IoErr 3, a\0b\0#####
+-- global value 2 of 3, binary
+1: 0, IoErr 3, \0########
+2: 1, IoErr 3, a\0#######
+3: 2, IoErr 3, a\0\0######
+4: 3, IoErr 3, a\0b\0#####
+5: 3, IoErr 3, a\0b\0#####
+1: 0, IoErr 3, \0########
+15: 3, IoErr 3, a\0b\0#####
+-- global value 2 of 3, binary, not terminated
+1: 1, IoErr 3, a########
+2: 2, IoErr 3, a\0#######
+3: 3, IoErr 3, a\0b######
+4: 3, IoErr 3, a\0b######
+5: 3, IoErr 3, a\0b######
+1: 1, IoErr 3, a########
+15: 3, IoErr 3, a\0b######
+-- global value 2 of 3, text, not terminated
+1: ?, IoErr 3, a########
+2: 1, IoErr 3, a\0#######
+3: 1, IoErr 3, a\0b######
+4: 1, IoErr 3, a\0b######
+5: 1, IoErr 3, a\0b######
+1: ?, IoErr 3, a########
+15: 1, IoErr 3, a\0b######
+-- global value 3 of 4, text
+2: 1, IoErr 4, a\0#######
+3: 2, IoErr 4, ab\0######
+4: 2, IoErr 4, ab\0\0#####
+5: 2, IoErr 4, ab\0\n\0####
+6: 2, IoErr 4, ab\0\n\0####
+1: 0, IoErr 4, \0########
+15: 2, IoErr 4, ab\0\n\0####
+-- global value 3 of 4, binary
+2: 1, IoErr 4, a\0#######
+3: 2, IoErr 4, ab\0######
+4: 3, IoErr 4, ab\n\0#####
+5: 4, IoErr 4, ab\n\n\0####
+6: 4, IoErr 4, ab\n\n\0####
+1: 0, IoErr 4, \0########
+15: 4, IoErr 4, ab\n\n\0####
+-- global value 3 of 4, binary, not terminated
+2: 2, IoErr 4, ab#######
+3: 3, IoErr 4, ab\n######
+4: 4, IoErr 4, ab\n\n#####
+5: 4, IoErr 4, ab\n\n#####
+6: 4, IoErr 4, ab\n\n#####
+1: 1, IoErr 4, a########
+15: 4, IoErr 4, ab\n\n#####
+-- global value 3 of 4, text, not terminated
+2: ?, IoErr 4, ab#######
+3: 2, IoErr 4, ab\0######
+4: 2, IoErr 4, ab\0\n#####
+5: 2, IoErr 4, ab\0\n#####
+6: 2, IoErr 4, ab\0\n#####
+1: ?, IoErr 4, a########
+15: 2, IoErr 4, ab\0\n#####
+-- global value 4 of 4, text
+2: 1, IoErr 4, a\0#######
+3: 2, IoErr 4, ab\0######
+4: 3, IoErr 4, ab\r\0#####
+5: 3, IoErr 4, ab\r\0\0####
+6: 3, IoErr 4, ab\r\0\0####
+1: 0, IoErr 4, \0########
+15: 3, IoErr 4, ab\r\0\0####
+-- global value 4 of 4, binary
+2: 1, IoErr 4, a\0#######
+3: 2, IoErr 4, ab\0######
+4: 3, IoErr 4, ab\r\0#####
+5: 4, IoErr 4, ab\r\n\0####
+6: 4, IoErr 4, ab\r\n\0####
+1: 0, IoErr 4, \0########
+15: 4, IoErr 4, ab\r\n\0####
+-- global value 4 of 4, binary, not terminated
+2: 2, IoErr 4, ab#######
+3: 3, IoErr 4, ab\r######
+4: 4, IoErr 4, ab\r\n#####
+5: 4, IoErr 4, ab\r\n#####
+6: 4, IoErr 4, ab\r\n#####
+1: 1, IoErr 4, a########
+15: 4, IoErr 4, ab\r\n#####
+-- global value 4 of 4, text, not terminated
+2: ?, IoErr 4, ab#######
+3: ?, IoErr 4, ab\r######
+4: 3, IoErr 4, ab\r\0#####
+5: 3, IoErr 4, ab\r\0#####
+6: 3, IoErr 4, ab\r\0#####
+1: ?, IoErr 4, a########
+15: 3, IoErr 4, ab\r\0#####
+-- global value 5 of 3, text
+1: 0, IoErr 3, \0########
+2: 0, IoErr 3, \0\0#######
+3: 0, IoErr 3, \0a\0######
+4: 0, IoErr 3, \0ab\0#####
+5: 0, IoErr 3, \0ab\0#####
+1: 0, IoErr 3, \0########
+15: 0, IoErr 3, \0ab\0#####
+-- global value 5 of 3, binary
+1: 0, IoErr 3, \0########
+2: 1, IoErr 3, \n\0#######
+3: 2, IoErr 3, \na\0######
+4: 3, IoErr 3, \nab\0#####
+5: 3, IoErr 3, \nab\0#####
+1: 0, IoErr 3, \0########
+15: 3, IoErr 3, \nab\0#####
+-- global value 5 of 3, binary, not terminated
+1: 1, IoErr 3, \n########
+2: 2, IoErr 3, \na#######
+3: 3, IoErr 3, \nab######
+4: 3, IoErr 3, \nab######
+5: 3, IoErr 3, \nab######
+1: 1, IoErr 3, \n########
+15: 3, IoErr 3, \nab######
+-- global value 5 of 3, text, not terminated
+1: 0, IoErr 3, \0########
+2: 0, IoErr 3, \0a#######
+3: 0, IoErr 3, \0ab######
+4: 0, IoErr 3, \0ab######
+5: 0, IoErr 3, \0ab######
+1: 0, IoErr 3, \0########
+15: 0, IoErr 3, \0ab######
+-- global value 6 of 0, text
+1: 0, IoErr 0, \0########
+2: 0, IoErr 0, \0########
+1: 0, IoErr 0, \0########
+15: 0, IoErr 0, \0########
+-- global value 6 of 0, binary
+1: 0, IoErr 0, \0########
+2: 0, IoErr 0, \0########
+1: 0, IoErr 0, \0########
+15: 0, IoErr 0, \0########
+-- global value 6 of 0, binary, not terminated
+1: 0, IoErr 0, \0########
+2: 0, IoErr 0, \0########
+1: 0, IoErr 0, \0########
+15: 0, IoErr 0, \0########
+-- global value 6 of 0, text, not terminated
+1: 0, IoErr 0, \0########
+2: 0, IoErr 0, \0########
+1: 0, IoErr 0, \0########
+15: 0, IoErr 0, \0########
+-- ends of a text
+local text ends at 0x00 0x0a 0x0d
+global text ends at 0x00 0x0a
+-- none
+15: -1, IoErr 205, #########
+15: -1, IoErr 205, #########
+0: -1, IoErr 115, #########
+-- size 0
+0: -1, IoErr 115, #########
+0: -1, IoErr 115, #########
+0: -1, IoErr 115, #########
+-- either
+15: 5, IoErr 5, words\0###
+15: 4, IoErr 4, mine\0####
+-- more than 32767
+local = 40000
+IoErr = 40000
