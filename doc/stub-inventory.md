@@ -19,7 +19,7 @@ implementing the function, never by deleting the macro.
 | cgx | 0 | 0 | 1 |
 | console | 1 | 0 | 0 |
 | datatypes | 1 | 1 | 0 |
-| dos | 14 | 3 | 10 |
+| dos | 14 | 4 | 10 |
 | exec | 3 | 1 | 0 |
 | gadtools | 0 | 0 | 6 |
 | graphics | 0 | 3 | 7 |
@@ -31,7 +31,7 @@ implementing the function, never by deleting the macro.
 | translator | 1 | 0 | 0 |
 | utility | 0 | 0 | 7 |
 | workbench | 0 | 0 | 3 |
-| **total** | **42** | **35** | **48** |
+| **total** | **42** | **36** | **48** |
 
 ## 68040
 
@@ -79,6 +79,7 @@ implementing the function, never by deleting the macro.
 ## dos
 
 - `CON:` — partial: AUTO, WAIT and SCREEN options are ignored (`src/rom/lxa_dos.c`)
+- `CreateNewProc` — partial: without NP_Input and NP_Output the creator's streams instead of NIL: (Phase 283) (`src/rom/lxa_dos.c`)
 - `PRT: PAR: SER:` — partial: what is written is discarded (Phase 283) (`src/rom/lxa_dos.c`)
 - `SystemTagList` — partial: SYS_CustomShell runs the usual shell, also when there is none of that name (Phase 283) (`src/rom/lxa_dos.c`)
 - `ClearVec` — private/reserved slot (`src/rom/lxa_dos.c`)

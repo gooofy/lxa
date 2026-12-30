@@ -401,6 +401,14 @@
  },
  {
   "lib": "dos",
+  "function": "CreateNewProc",
+  "kind": "partial",
+  "detail": "partial: without NP_Input and NP_Output the creator's streams instead of NIL: (Phase 283)",
+  "file": "src/rom/lxa_dos.c",
+  "symbol": "_dos_CreateNewProc"
+ },
+ {
+  "lib": "dos",
   "function": "SystemTagList",
   "kind": "partial",
   "detail": "partial: SYS_CustomShell runs the usual shell, also when there is none of that name (Phase 283)",

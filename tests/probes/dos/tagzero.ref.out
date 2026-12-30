@@ -1,0 +1,398 @@
+-- System()
+-- no tag
+  input = the creator's
+  output = the creator's
+  error = none
+  console = none
+  window = -1
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  its name = "System:S"
+  path = 1
+  variable = 4
+  default stack = 20000
+  IoErr = 0
+  result = 0
+-- NP_CurrentDir
+  input = the creator's
+  output = the creator's
+  error = none
+  console = none
+  window = -1
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  its name = "System:S"
+  path = 1
+  variable = 4
+  default stack = 20000
+  IoErr = 0
+  result = 0
+-- NP_WindowPtr
+  input = the creator's
+  output = the creator's
+  error = none
+  console = none
+  window = 0
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  its name = "System:S"
+  path = 1
+  variable = 4
+  default stack = 20000
+  IoErr = 0
+  result = 0
+-- NP_ConsoleTask
+  input = the creator's
+  output = the creator's
+  error = none
+  console = none
+  window = -1
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  its name = "System:S"
+  path = 1
+  variable = 4
+  default stack = 20000
+  IoErr = 0
+  result = 0
+-- NP_Priority
+  input = the creator's
+  output = the creator's
+  error = none
+  console = none
+  window = -1
+  priority = 0
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  its name = "System:S"
+  path = 1
+  variable = 4
+  default stack = 20000
+  IoErr = 0
+  result = 0
+-- NP_StackSize
+  input = the creator's
+  output = the creator's
+  error = none
+  console = none
+  window = -1
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  its name = "System:S"
+  path = 1
+  variable = 4
+  default stack = 20000
+  IoErr = 0
+  result = 0
+-- NP_CopyVars
+  input = the creator's
+  output = the creator's
+  error = none
+  console = none
+  window = -1
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  its name = "System:S"
+  path = 1
+  variable = -1
+  default stack = 20000
+  IoErr = 0
+  result = 0
+-- NP_Path
+  input = the creator's
+  output = the creator's
+  error = none
+  console = none
+  window = -1
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  its name = "System:S"
+  path = 0
+  variable = 4
+  default stack = 20000
+  IoErr = 0
+  result = 0
+-- SYS_Input
+  input = another, interactive = 0
+  output = the creator's
+  error = none
+  console = the creator's
+  window = -1
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  its name = "System:S"
+  path = 1
+  variable = 4
+  default stack = 20000
+  IoErr = 0
+  result = 0
+-- SYS_Output
+  input = the creator's
+  output = another, interactive = 0
+  error = none
+  console = none
+  window = -1
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  its name = "System:S"
+  path = 1
+  variable = 4
+  default stack = 20000
+  IoErr = 0
+  result = 0
+-- SYS_Error
+  input = the creator's
+  output = the creator's
+  error = none
+  console = none
+  window = -1
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  its name = "System:S"
+  path = 1
+  variable = 4
+  default stack = 20000
+  IoErr = 0
+  result = 0
+-- NP_ExitCode
+  IoErr = 0
+  result = 0
+  calls = 0
+-- NP_ExitData
+  IoErr = 0
+  result = 0
+  calls = 1
+  data = 0
+-- NP_ExitCode, unknown command
+nosuchcommand: Unknown command
+nosuchcommand failed returncode 10
+  IoErr = 205
+  result = 10
+  calls = 2
+-- CreateNewProc()
+-- no tag
+  error = none
+  console = the creator's
+  window = -1
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  variable = 4
+-- NP_CurrentDir
+  error = none
+  console = the creator's
+  window = -1
+  priority = 5
+  current directory = 0
+  home directory = 1
+  "" is = "System:"
+  variable = 4
+-- NP_HomeDir
+  error = none
+  console = the creator's
+  window = -1
+  priority = 5
+  current directory = 1
+  home directory = 0
+  "" is = "System:S"
+  variable = 4
+-- NP_Input
+  input = none
+  error = none
+  console = the creator's
+  window = -1
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  variable = 4
+-- NP_Output
+  output = none
+  error = none
+  console = the creator's
+  window = -1
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  variable = 4
+-- NP_WindowPtr
+  error = none
+  console = the creator's
+  window = 0
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  variable = 4
+-- NP_ConsoleTask
+  error = none
+  console = none
+  window = -1
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  variable = 4
+-- NP_Priority
+  error = none
+  console = the creator's
+  window = -1
+  priority = 0
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  variable = 4
+-- NP_CopyVars
+  error = none
+  console = the creator's
+  window = -1
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  variable = -1
+-- CreateNewProc(), NP_Cli
+-- no tag
+  error = none
+  console = the creator's
+  window = -1
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  its name = "System:S"
+  path = 1
+  variable = 4
+-- NP_CurrentDir
+  error = none
+  console = the creator's
+  window = -1
+  priority = 5
+  current directory = 0
+  home directory = 1
+  "" is = "System:"
+  its name = "SYS:"
+  path = 1
+  variable = 4
+-- NP_HomeDir
+  error = none
+  console = the creator's
+  window = -1
+  priority = 5
+  current directory = 1
+  home directory = 0
+  "" is = "System:S"
+  its name = "System:S"
+  path = 1
+  variable = 4
+-- NP_Input
+  input = none
+  error = none
+  console = the creator's
+  window = -1
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  its name = "System:S"
+  path = 1
+  variable = 4
+-- NP_Output
+  output = none
+  error = none
+  console = the creator's
+  window = -1
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  its name = "System:S"
+  path = 1
+  variable = 4
+-- NP_WindowPtr
+  error = none
+  console = the creator's
+  window = 0
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  its name = "System:S"
+  path = 1
+  variable = 4
+-- NP_ConsoleTask
+  error = none
+  console = none
+  window = -1
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  its name = "System:S"
+  path = 1
+  variable = 4
+-- NP_Priority
+  error = none
+  console = the creator's
+  window = -1
+  priority = 0
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  its name = "System:S"
+  path = 1
+  variable = 4
+-- NP_CopyVars
+  error = none
+  console = the creator's
+  window = -1
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  its name = "System:S"
+  path = 1
+  variable = -1
+-- NP_Path
+  error = none
+  console = the creator's
+  window = -1
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  its name = "System:S"
+  path = 0
+  variable = 4
+-- the creator's window 0
+  error = none
+  console = the creator's
+  window = 0
+  priority = 5
+  current directory = 1
+  home directory = 1
+  "" is = "System:S"
+  variable = 4
