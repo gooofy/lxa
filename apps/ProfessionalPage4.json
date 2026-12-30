@@ -45,7 +45,7 @@
     },
     "gallery": {
         "tested": "A page with a text box was made, saved, and loaded after a restart.",
-        "faults": "AmigaOS 3.1 shows the page in grey with remains of closed requesters; lxa shows it white."
+        "faults": "AmigaOS 3.1 shows the page in gray with remains of closed requesters; lxa shows it white."
     },
     "also_called": [
         "ProPage",

@@ -79,11 +79,11 @@ static int g_unreported_count;
 static void report(const char *where, const char *text, workbench_mode_result_t result)
 {
     static const char *const why[] = {
-        [WORKBENCH_MODE_FORM] = "is not WIDTHxHEIGHT or WIDTHxHEIGHTxCOLOURS, for example 640x512x8",
+        [WORKBENCH_MODE_FORM] = "is not WIDTHxHEIGHT or WIDTHxHEIGHTxCOLORS, for example 640x512x8",
         [WORKBENCH_MODE_SIZE] = "is no size of a screen; there are 640x256 and 640x512, and with --rtg those of the "
                                 "graphics board, for example 800x600",
         [WORKBENCH_MODE_NEEDS_BOARD] = "is a size of the graphics board, which needs --rtg",
-        [WORKBENCH_MODE_COLOURS] = "has a number of colours the screen cannot have: 640x256 and 640x512 have 2, 4, 8, "
+        [WORKBENCH_MODE_COLOURS] = "has a number of colors the screen cannot have: 640x256 and 640x512 have 2, 4, 8, "
                                    "16, 32, 64, 128 or 256, the other sizes 256",
     };
 

@@ -85,7 +85,7 @@ class WorkbenchModeTest(unittest.TestCase):
     def test_nonsense_leaves_the_default(self):
         self.check(LACED, "--workbench", "large", message="--workbench: 'large' is not WIDTHxHEIGHT")
         self.check(LACED, display="workbench = 640x512x7",
-                   message="config.ini [display] workbench: '640x512x7' has a number of colours")
+                   message="config.ini [display] workbench: '640x512x7' has a number of colors")
         self.check(LACED, display="workbench = 800x600", message="needs --rtg")
 
     def test_a_setting_for_the_board_is_reported_when_the_workbench_opens(self):

@@ -1240,7 +1240,7 @@ static void print_usage(char *argv[])
     printf("    --rootless     a host window of its own for each window on the Workbench\n                      (also config.ini [display] rootless_mode = true)\n");
     printf("    --workbench <size>  Workbench screen: 640x256, 640x512 (default), with --rtg also\n");
     printf("                      800x600 and the like; x4, x8 or x16 behind it: number of\n");
-    printf("                      colours (also config.ini [display] workbench)\n");
+    printf("                      colors (also config.ini [display] workbench)\n");
     printf("    --stack <bytes>  stack of the program, as the STACK command of a shell sets\n");
     printf("                      it (default: 32768)\n");
     printf("    --profile <path>  write profiling JSON to path on exit\n");

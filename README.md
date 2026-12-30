@@ -168,7 +168,7 @@ Do not set `LIBS` there: it would replace lxa's own `LIBS:`, which holds system 
 
 See [doc/configuration.md](doc/configuration.md) for details.
 
-### Working in a Catalogued Application
+### Working in a Cataloged Application
 
 The repository has a manifest for each application it is tested with (`apps/<App>.json`: program, assigns, third-party libraries and what it needs to start). The applications themselves are **not** part of the repository: put your own copy into `../lxa-apps/<dir>` (or point `LXA_APPS` at another directory), laid out as the manifest says; see [apps/README.md](apps/README.md).
 
@@ -210,7 +210,7 @@ lxa [options] [program]
 - `--audio-file <path>` - Write the sound to a WAV file instead of playing it
 - `--screen` - Show the whole Amiga screen in one host window: the default. The option overrides `rootless_mode = true` in `config.ini` for one run
 - `--rootless` - Give each window on the Workbench a host window of its own
-- `--workbench <size>` - Workbench screen: `640x512x8` (default: 640x512 in 8 colours), `640x256x4`, with `--rtg` also `800x600` and the like; `[display] workbench` in `config.ini` sets it for good ([doc/configuration.md](doc/configuration.md#display))
+- `--workbench <size>` - Workbench screen: `640x512x8` (default: 640x512 in 8 colors), `640x256x4`, with `--rtg` also `800x600` and the like; `[display] workbench` in `config.ini` sets it for good ([doc/configuration.md](doc/configuration.md#display))
 - `--version` - Print the version number
 - `--stack <bytes>` - Stack of the program, as the shell's `STACK` command sets it
 
@@ -297,7 +297,7 @@ lxa -d -v myprogram
 - **mathieeedoubbas.library**: IEEE double-precision basic math (12 functions)
 - **input.device**: Handler-chain management (`IND_ADDHANDLER` / `IND_REMHANDLER`), held-qualifier snapshots via `PeekQualifier()`, transient qualifier-bit preservation on injected events, repeat timing configuration, and direct event injection/dispatch coverage for `IND_WRITEEVENT` / `IND_ADDEVENT`
 - **gameport.device**: Covered init/open/close/expunge lifetime semantics, controller-type and trigger query/set commands, `NSCMD_DEVICEQUERY`, pending `GPD_READEVENT` requests with `AbortIO()`, and hosted mouse-event delivery through the shared input stack
-- **keyboard.device**: Covered `CMD_CLEAR`, `KBD_READEVENT`, `KBD_READMATRIX`, reset-handler registration/acknowledgement, per-open read queues, shared Intuition/raw-key event capture, and current key-matrix snapshots aligned with the hosted input stack
+- **keyboard.device**: Covered `CMD_CLEAR`, `KBD_READEVENT`, `KBD_READMATRIX`, reset-handler registration/acknowledgment, per-open read queues, shared Intuition/raw-key event capture, and current key-matrix snapshots aligned with the hosted input stack
 - **narrator.device**: Hosted speech-request validation with default V37 parameters, phoneme-stream write handling, generated mouth/word/syllable sync events for `CMD_READ`, and flush/reset coverage for translator-driven speech workflows
 - **parallel.device**: Hosted shared/exclusive open semantics, `PDCMD_QUERY` / `PDCMD_SETPARAMS`, loopback-backed `CMD_READ` / `CMD_WRITE`, start/stop/flush/reset handling, and pending-read abort coverage
 - **ramdrive.device**: Hosted in-memory `RAD:`-style block storage with `CMD_READ` / `CMD_WRITE` / `TD_FORMAT`, trackdisk-compatible geometry/status queries, ETD change-count validation, and `KillRAD()` / `KillRAD0()` coverage
@@ -355,7 +355,7 @@ Built-in C: commands with full AmigaDOS template support:
 - RTG: enabled per run (`--rtg`, `LXA_RTG=1`, `config.rtg`). `Picasso96API.library` and `cybergraphics.library` are lxa's own.
 - Networking: Not implemented.
 - Display hardware: a program's own copper list is not shown (Phase 256), so programs that make their picture that way show nothing on a native screen.
-- Audio: Paula's channels are modelled sample by sample, but audio.device answers a finished write up to 20 ms late (Phase 265).
+- Audio: Paula's channels are modeled sample by sample, but audio.device answers a finished write up to 20 ms late (Phase 265).
 
 ## Troubleshooting
 
@@ -445,7 +445,7 @@ See [doc/architecture.md](doc/architecture.md) for technical details.
 
 lxa's own code is under the MIT License - see [LICENSE](LICENSE) for details.
 
-Some parts are third-party code under other licences and are **not** MIT licensed: the Regina REXX interpreter that lxa uses for ARexx (`src/regina/`) is under the LGPL, BGUI (`src/bgui/`) under a licence of its own. [share/lxa/THIRD-PARTY.md](share/lxa/THIRD-PARTY.md) lists all of them with their terms and origin.
+Some parts are third-party code under other licenses and are **not** MIT licensed: the Regina REXX interpreter that lxa uses for ARexx (`src/regina/`) is under the LGPL, BGUI (`src/bgui/`) under a license of its own. [share/lxa/THIRD-PARTY.md](share/lxa/THIRD-PARTY.md) lists all of them with their terms and origin.
 
 The installation includes three libraries for the programs that use them, as they are in their packages:
 
