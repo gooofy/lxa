@@ -249,7 +249,12 @@ with `--deterministic`.
 - **Emulated time exposes ROM cost.** Every ROM cycle is now visible time; a
   slow ROM routine (e.g. per-pixel `Text()`/`RectFill()`) makes apps slow in
   emulated seconds. `lxa_get_idle_cycles()`, `lxa_get_pc()` and
-  `tools/rom_symbolize.py` find the hot spot.
+  `tools/rom_symbolize.py` find the hot spot. `ConsoleTest.TextSpeed` has limits
+  for `Text()` and console output. A faster ROM turns goldens, too: that was a
+  race of the scenario each time (Task S24), so find what it waits for.
+- **A scenario's `click`, `press` and `type` are events for input.device**, as on
+  the reference; only a `click` with `hold` is in $BFE001 and $DFF016. GTest
+  drivers have both (`lxa_set_mouse_in_hardware()`).
 - **A/B debugging**: `LXA_REALTIME_CLOCK=1` forces the old wall-clock mode for
   one run. Phase 201 found several tests that only passed because a slow
   wall-clock paint was still in progress — check such "passes" with captures.
