@@ -111,7 +111,8 @@ build/%.o: src/%.c
 ### Prerequisites
 
 - CMake 3.16+, make, a C and C++ compiler, pkg-config, Python 3
-- SDL2, libpng, GNU readline, and the header files of X11, XCB and Wayland
+- SDL2, libpng, GNU readline
+- not required, but recommended: the header files of X11, XCB and Wayland, for the clipboard and for programs that go on while the desktop is busy
 - **m68k-amigaos-gcc** cross-compiler ([bebbo/amiga-gcc](https://codeberg.org/bebbo/amiga-gcc))
 
 [doc/building.md](doc/building.md) has the names of the packages for Debian, Ubuntu and Fedora.

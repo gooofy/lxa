@@ -11,7 +11,7 @@ Tried with Fedora 44 on x86-64. The names of the Debian and Ubuntu packages were
 | C and C++ compiler, make, CMake 3.16 or later | `gcc g++ make cmake` | `gcc gcc-c++ make cmake` |
 | pkg-config, Python 3 (its standard library is enough) | `pkg-config python3` | `pkgconf-pkg-config python3` |
 | SDL2, libpng, GNU readline | `libsdl2-dev libpng-dev libreadline-dev` | `SDL2-devel libpng-devel readline-devel` |
-| header files of X11, XCB and Wayland | `libx11-dev libxcb1-dev libxcb-xfixes0-dev libwayland-dev` | `libX11-devel libxcb-devel wayland-devel` |
+| recommended, not required: header files of X11, XCB and Wayland | `libx11-dev libxcb1-dev libxcb-xfixes0-dev libwayland-dev` | `libX11-devel libxcb-devel wayland-devel` |
 | for the tests: Google Test, PyYAML | `libgtest-dev python3-yaml` | `gtest-devel python3-pyyaml` |
 | the Amiga cross-compiler | see below | see below |
 

@@ -155,7 +155,7 @@ def call_openrouter(payload: dict, api_key: str) -> dict:
         headers={
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
-            "HTTP-Referer": "https://github.com/guenterbartsch/lxa",
+            "HTTP-Referer": "https://github.com/gooofy/lxa",
             "X-Title": "lxa screenshot review",
         },
         method="POST",

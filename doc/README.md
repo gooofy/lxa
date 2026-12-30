@@ -28,7 +28,6 @@ Current CTest workflow, Google Test drivers, Unity unit tests, reliability loops
 - [../roadmap.md](../roadmap.md) - implementation roadmap and current status
 - [../CHANGELOG.md](../CHANGELOG.md) - what changed in each version
 - [releasing.md](releasing.md) - how a release is made; [releases/](releases/) has the notes of each
-- [../AMIGA_COMMAND_GUIDE.md](../AMIGA_COMMAND_GUIDE.md) - historical command-design reference
 
 ## Historical Documents
 
