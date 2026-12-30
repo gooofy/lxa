@@ -2,6 +2,7 @@
 runs on as a look file.  On lxa that is the look lxa was made with, on the 3.1
 reference the file that was saved there before, which is kept with the private
 captures (rdd.captures.private_root())."""
+import json
 import os
 import re
 import shutil
@@ -215,9 +216,17 @@ class OnTheReference(SaveLookTest):
             """the screens with their windows and gadgets, but for whose they are"""
             agent.cmd("DUMP_TREE tree")
             with open(os.path.join(exchange, "tree"), encoding="latin-1") as f:
-                return re.sub(r'"app":\w+', "", f.read())
+                return re.sub(r'"app":\w+', '"app":0', f.read())
 
-        before = workbench()
+        # the agent answers before LoadWB has opened its window
+        before = ""
+        for _ in range(40):
+            last, before = before, workbench()
+            if before == last and any(screen["windows"] for screen in json.loads(before)["screens"]):
+                break
+            agent.cmd("DELAY 25")
+        else:
+            self.fail("the Workbench does not come to rest")
         code, output = run("LXAREF:SaveLook LXAREF:original.look")
         self.assertEqual(code, ["RC 0"], output)
         saved = os.path.join(exchange, "original.look")
