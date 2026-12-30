@@ -209,7 +209,7 @@ class Lxa:
             copy_samples(source, samples)
         copies = {"S": [os.path.join(system, "S")], "Fonts": [os.path.join(system, "Fonts")],
                   "Devs": [diskdevs]}
-        for name in ("C", "System", "Rexxc"):
+        for name in ("C", "System", "Rexxc", "Tools"):
             copies[name] = [os.path.join(sysbuild, name)]
         links = {"Tests": os.path.join(samples, "Tests")}
         if shared:

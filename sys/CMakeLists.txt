@@ -1,5 +1,5 @@
 # CMakeLists.txt for lxa system commands (m68k-amigaos)
-# This builds all the commands in sys/C and sys/System
+# This builds all the commands in sys/C, sys/System, sys/Rexxc and sys/Tools
 
 # Only build if we have the cross-compiler
 if(NOT M68K_GCC)
@@ -400,6 +400,26 @@ foreach(cmd ${REXXC_COMMANDS})
         PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
     )
 endforeach()
+
+# SYS:Tools/SaveLook, which also runs on a real Amiga (doc/look.md).  It needs the
+# prototypes of AmigaOS 3.x, but the startup code for 1.3: with that it can say on an
+# older system that it needs 2.04.
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/Tools)
+set(SAVELOOK_SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/Tools/SaveLook.c)
+set(SAVELOOK_OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/Tools/SaveLook)
+set(SAVELOOK_OBJECT ${CMAKE_CURRENT_BINARY_DIR}/SaveLook.o)
+add_custom_command(
+    OUTPUT ${SAVELOOK_OUTPUT}
+    COMMAND ${M68K_GCC_BIN} ${COMMAND_CFLAGS} -mcrt=nix20 -c -o ${SAVELOOK_OBJECT} ${SAVELOOK_SOURCE}
+    COMMAND ${M68K_GCC_BIN} -mcrt=nix13 -s -o ${SAVELOOK_OUTPUT} ${SAVELOOK_OBJECT}
+    DEPENDS ${SAVELOOK_SOURCE}
+    COMMENT "Building Tools:SaveLook"
+)
+list(APPEND ALL_COMMANDS ${SAVELOOK_OUTPUT})
+install(FILES ${SAVELOOK_OUTPUT}
+    DESTINATION share/lxa/System/Tools
+    PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
+)
 
 # Custom target to build all system commands
 add_custom_target(lxa-sys ALL DEPENDS ${ALL_COMMANDS})

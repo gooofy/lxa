@@ -944,7 +944,7 @@ class CliTest(unittest.TestCase):
         """a data directory as `make install` lays it out"""
         data, system = os.path.join(self.dir, "data"), os.path.join(BUILD, "target", "sys")
         shutil.copytree(os.path.join(ROOT, "share", "lxa", "System", "S"), data + "/System/S")
-        for name in ("C", "System", "Libs", "Devs"):
+        for name in ("C", "System", "Libs", "Devs", "Tools"):
             os.symlink(os.path.join(system, name), os.path.join(data, "System", name))
         return data
 
@@ -972,6 +972,13 @@ class CliTest(unittest.TestCase):
                     self.assertEqual(sorted(os.listdir(scripts)), sorted([name, "Startup-Sequence"]))
                     self.assertFalse(os.path.exists(home + "/.lxa/replaced"))
                     os.rename(scripts + name, scripts + "Shell-Startup")
+
+    def test_the_tools_are_in_every_home(self):
+        for data in (os.path.join(BUILD, "target", "sys"), self.installed()):
+            with self.subTest(data=data):
+                home = self.fresh_home()
+                code, out = self.run_lxa("C:List", "SYS:Tools LFORMAT %N", HOME=home, LXA_DATA_DIR=data)[:2]
+                self.assertEqual((code, out), (0, b"SaveLook\n"))
 
     def test_an_update_on_a_full_disk(self):
         """Nothing is replaced, so nothing is kept; the next start does it."""

@@ -1,0 +1,60 @@
+# The look of lxa
+
+Fonts, gadget images and mouse pointers are one file, a *look*: readable text, one letter or digit per pixel
+(the format is described in `src/lxa/look.h`). lxa.rom is built with `src/look/default.look`.
+
+## SaveLook: the look of your own Amiga
+
+`SYS:Tools/SaveLook` is an Amiga program that writes the look of the AmigaOS it runs on into such a file. It is part of
+lxa, but made to run on a real Amiga or in an emulator:
+
+```
+SaveLook [TO <file>] [QUIET]
+```
+
+Without `TO` the file is `RAM:original.look`, about 160 KB. QUIET leaves out the progress, not what is wrong. It also
+starts from the Workbench, if you give it an icon.
+
+| Return code | |
+|---|---|
+| 0 | The file is complete. |
+| 5 | The file is there, but this AmigaOS lacks something, or has it in a size that lxa cannot use. Each such part is named ("Left out: ..."), and lxa takes it from its own look. |
+| 20 | Nothing was written: the disk is full or write-protected, the name is that of a drawer, there is not enough memory, Ctrl-C, ... An older file of that name is as it was. |
+
+What it needs: AmigaOS 2.04 (Kickstart 37) or later, any processor, 1 MB of memory. An A500 with a 68000 takes about
+100 seconds, an A4000 a few.
+
+It only asks AmigaOS to draw, on a hidden screen of its own, and looks at the pixels. So the colors, the fonts and the
+depth of your Workbench make no difference. Your Workbench is as before afterwards, also after Ctrl-C.
+
+### What is saved
+
+- topaz 8 and 9, the fonts in the ROM.
+- The images of windows, scrollers, checkboxes and radio buttons in all sizes and states, for the look of AmigaOS 2, for
+  programs with the older look and for screens with two colors; and which of their rows are repeated in larger title bars.
+- The menus' check mark and Amiga key. Their size follows the font, so SaveLook looks at every bitmap font in `FONTS:`
+  and saves each size once. Sizes of fonts that your disk lacks come from lxa's look; that is no error. Outline fonts are
+  not looked at, because they have any size. lxa has room for the sizes that Workbench 3.1's fonts need and for some
+  more; when there are too many, SaveLook says how many it left out.
+- The arrow of cycle gadgets and the check mark of scaled checkboxes.
+- The mouse pointer as AmigaOS has it before anybody changes it in the Pointer preferences.
+- The busy pointer. No call of AmigaOS hands it out, so SaveLook's window becomes the active one for a moment and shows
+  it; its pixels are then in the sprite that `GfxBase->SimpleSprites` names, a documented structure. This is the one part
+  that depends on your settings: when the normal pointer was changed in the Pointer preferences, SaveLook cannot know
+  whether the busy one is still the original, and leaves it out. Do not move the mouse in the last seconds.
+
+### AmigaOS versions
+
+| Version | |
+|---|---|
+| 3.1 (40.63 on a 68000, 40.70 on a 68040) | complete |
+| 3.2 (47.96) | Return code 5: the arrows and the size gadget for high resolution (`hi`) have other sizes there. The rest is saved, and lxa can use it. |
+| 2.04, 2.1 | Not tried. There are no menu images, no scaled check mark and no busy pointer before 3.0; SaveLook names them, with return code 5. |
+| 1.3 | "SaveLook needs AmigaOS 2.04 (Kickstart 37) or later." |
+
+### For developers
+
+- `src/look/default.look` is what SaveLook saves on 3.1 with the fonts of Workbench 3.1, to the byte once it is packed.
+- `tests/rdd/test_savelook.py` runs SaveLook on lxa, where it must give back lxa's look, and on the 3.1 reference, where
+  the result must equal `look/original.look` among the private captures.
+- `mklook <file> <out> <size>` (`build/target/rom/`) checks and packs a complete file.
