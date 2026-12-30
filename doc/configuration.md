@@ -472,7 +472,7 @@ Many programs ask for libraries that they can do without, or look in one place a
   lxa: CWD:MyProg could not open wizard.library (it goes into /home/user/MyProg/libs or, for all programs, into /home/user/.lxa/System/Libs)
   ```
 
-  While it runs, or when it returns less, only the log has them: `grep "was not found" ~/.lxa/lxa.log`.
+  While it runs, or when it returns less, only the log has them: `grep "was not found" ~/.lxa/lxa.log`. With a script or several commands in one lxa only the return code of what lxa itself started counts, not that of a command in between. The names that all the commands asked for in vain are then told together.
 
 A program that asks for a library with a path (`PROGDIR:plug/own.library`) looks nowhere else, so lxa names that place. `/path/reqtools.library is too old for it, or damaged` means that the file is there, but the program wants a newer version, or it is no library.
 
