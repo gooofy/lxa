@@ -554,9 +554,12 @@ class ClipboardTest(Base):
         self.start()
         self.put(ftxt(b"Gr\xfc\xdfe"))
         for target, text in (("UTF8_STRING", "Gr\u00fc\u00dfe".encode()), ("STRING", b"Gr\xfc\xdfe"),
-                             ("text/plain;charset=utf-8", "Gr\u00fc\u00dfe".encode())):
+                             ("text/plain;charset=utf-8", "Gr\u00fc\u00dfe".encode()),
+                             ("text/plain", "Gr\u00fc\u00dfe".encode()), ("TEXT", "Gr\u00fc\u00dfe".encode())):
             self.assertEqual(self.paste_bytes("-target", target), text, target)
-        self.assertIn(b"UTF8_STRING\n", self.paste_bytes("-target", "TARGETS"))
+        self.assertEqual(sorted(self.paste_bytes("-target", "TARGETS").decode().split()),
+                         ["STRING", "TARGETS", "TEXT", "TIMESTAMP", "UTF8_STRING", "text/plain",
+                          "text/plain;charset=utf-8"])
         self.assertEqual(self.paste_bytes("-target", "image/png"), b"")
         text = "\u00e4bcdefghijklmn\n".encode("latin-1") * 1000
         sent = ftxt(text)
@@ -565,6 +568,32 @@ class ClipboardTest(Base):
             self.assertEqual(self.ask("more", 0, sent[at:at + 2000]).split()[1], "0")
         self.ask("update", 0)
         self.assertEqual(self.paste(), text.decode("latin-1"))
+
+    def test_a_request_for_an_older_clip(self):
+        """A request says when it was made: before lxa's text was there, it is not for it."""
+        self.start()
+        self.put(ftxt(b"amiga"))
+        self.assertEqual(self.paste(), "amiga")
+        since = struct.unpack("I", struct.pack("i", int(self.paste_bytes("-target", "TIMESTAMP"))))[0]
+        x11 = ctypes.CDLL("libX11.so.6")
+        for name, result, args in (("XOpenDisplay", "P", "z"), ("XDefaultRootWindow", "L", "P"),
+                                   ("XCreateSimpleWindow", "L", "PLiiIIILL"), ("XInternAtom", "L", "Pzi"),
+                                   ("XConvertSelection", "i", "PLLLLL"), ("XFlush", "i", "P"),
+                                   ("XCheckTypedEvent", "i", "PiP"), ("XCloseDisplay", "i", "P")):
+            kinds = {"P": ctypes.c_void_p, "z": ctypes.c_char_p, "L": ctypes.c_ulong, "i": ctypes.c_int,
+                     "I": ctypes.c_uint}
+            getattr(x11, name).restype = kinds[result]
+            getattr(x11, name).argtypes = [kinds[a] for a in args]
+        display = x11.XOpenDisplay(self.display.encode())
+        self.addCleanup(x11.XCloseDisplay, display)
+        window = x11.XCreateSimpleWindow(display, x11.XDefaultRootWindow(display), 0, 0, 1, 1, 0, 0, 0)
+        clipboard, text = (x11.XInternAtom(display, name, 0) for name in (b"CLIPBOARD", b"UTF8_STRING"))
+        event = (ctypes.c_ulong * 24)()             # an XSelectionEvent: [7] is the property
+        for when, given in ((since - 1, False), (since, True), (0, True)):
+            x11.XConvertSelection(display, clipboard, text, text, window, when)
+            x11.XFlush(display)
+            self.until(1, lambda: x11.XCheckTypedEvent(display, 31, event))
+            self.assertEqual(event[7] != 0, given, when - since)
 
     def test_a_host_program_that_does_not_answer_a_hook(self):
         host = self.gtk_owner()

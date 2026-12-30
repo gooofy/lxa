@@ -52,7 +52,7 @@ static xcb_connection_t *s_x;
 static xcb_window_t s_window;
 static bool s_xwayland;
 static xcb_atom_t s_clipboard, s_incr, s_targets[TARGETS], s_answers[ANSWERS];
-static xcb_atom_t s_what, s_when, s_any_text;       /* TARGETS, TIMESTAMP, TEXT */
+static xcb_atom_t s_what, s_when, s_any_text, s_plain;      /* TARGETS, TIMESTAMP, TEXT, text/plain */
 static uint8_t s_owner_event;           /* number of XFIXES' event */
 
 static unsigned s_answer;               /* the property the answer goes to */
@@ -61,11 +61,11 @@ static xcb_timestamp_t s_time;          /* of the clip asked for */
 static bool s_sent;                     /* the request for it */
 static bool s_parts;                    /* the answer comes in parts */
 
-/* What lxa has put into the clipboard.  It stays when another program has the
- * clipboard: whom a request is for is the X server's business. */
+/* what lxa has put into the clipboard, until another program has it */
 static char *s_own;
 static size_t s_own_size;
-static xcb_timestamp_t s_own_time;
+static xcb_timestamp_t s_own_time;      /* since when it is there */
+static unsigned s_puts;                 /* the server has not told of them yet */
 
 static bool load(void *library, void *function, const char *name)
 {
@@ -163,6 +163,7 @@ static bool open_connection(void)
     s_what = atom("TARGETS");
     s_when = atom("TIMESTAMP");
     s_any_text = atom("TEXT");
+    s_plain = atom("text/plain");
     for (int i = 0; i < TARGETS; i++)
         s_targets[i] = atom(target_names[i]);
     for (int i = 0; i < ANSWERS; i++)
@@ -254,7 +255,15 @@ static void owner_changed(const xcb_xfixes_selection_notify_event_t *e)
     if (e->selection != s_clipboard)
         return;
     if (e->owner == s_window)
+    {
         s_own_time = e->selection_timestamp;
+        s_puts--;
+    }
+    else if (!s_puts)
+    {
+        free(s_own);
+        s_own = NULL;
+    }
     if (e->owner == XCB_WINDOW_NONE || e->owner == s_window)
         hostclip_none();
     else
@@ -286,7 +295,7 @@ static void set_latin1(xcb_window_t window, xcb_atom_t property)
 /* Another program wants lxa's text. */
 static void hand_over(const xcb_selection_request_event_t *e)
 {
-    const xcb_atom_t offer[] = {s_what, s_when, s_targets[0], s_targets[1], s_targets[LATIN1], s_any_text};
+    const xcb_atom_t offer[] = {s_what, s_when, s_targets[0], s_targets[1], s_plain, s_targets[LATIN1], s_any_text};
     xcb_atom_t property = e->property != XCB_ATOM_NONE ? e->property : e->target;   /* old programs */
     union
     {
@@ -295,7 +304,8 @@ static void hand_over(const xcb_selection_request_event_t *e)
     } answer = {.e = {.response_type = XCB_SELECTION_NOTIFY, .time = e->time, .requestor = e->requestor,
                       .selection = e->selection, .target = e->target, .property = property}};
 
-    if (!s_own || e->selection != s_clipboard)
+    if (!s_own || e->selection != s_clipboard ||
+        (e->time != XCB_CURRENT_TIME && (int32_t)(e->time - s_own_time) < 0))   /* for an older clip */
         answer.e.property = XCB_ATOM_NONE;
     else if (e->target == s_what)
         set_property(e->requestor, property, XCB_ATOM_ATOM, 32, sizeof(offer) / sizeof(offer[0]), offer);
@@ -303,7 +313,7 @@ static void hand_over(const xcb_selection_request_event_t *e)
         set_property(e->requestor, property, XCB_ATOM_INTEGER, 32, 1, &s_own_time);
     else if (e->target == s_targets[LATIN1])
         set_latin1(e->requestor, property);
-    else if (e->target == s_targets[0] || e->target == s_targets[1])
+    else if (e->target == s_targets[0] || e->target == s_targets[1] || e->target == s_plain)
         set_property(e->requestor, property, e->target, 8, s_own_size, s_own);
     else if (e->target == s_any_text)
         set_property(e->requestor, property, s_targets[0], 8, s_own_size, s_own);
@@ -378,6 +388,10 @@ static bool x11_put(const char *text)
     free(s_own);
     s_own = own;
     s_own_size = size;
+    s_puts++;
+    /* The server puts in its own time and tells it, owner_changed().  To ask for a
+     * time first, as ICCCM wants it, would give the same one, but until the answer
+     * came the host would get the clip before this one. */
     p_xcb_set_selection_owner(s_x, s_window, s_clipboard, XCB_CURRENT_TIME);
     p_xcb_flush(s_x);
     return true;
