@@ -552,8 +552,8 @@ With 0.16.1 done: the FPU and MMU code, GNU readline, the libraries by others, t
 - [x] In lxa's own look the pixels of the gadgets at the window's edge have the pen of that edge: the edge is drawn over the gadgets (3.1: probe `intuition/edgegad`), so another pen showed after the first click only (probes `intuition/edgesame`, `edgesameold`, `edgesametwo`).
 - [x] Own look as the default, the original out of the repository: whole outputs of marked probes are with the private captures, ctest `own_look_check` looks for what is left. It stays in git's history.
 - [x] Every program of the collection looked at with the own look: 47 programs, 227 scenarios, compared with the original look; the pointers of DPaint V, Personal Paint and Final Writer compared with 3.1 by eye, in 13 places, with the original look loaded. What was found is in `doc/look.md`.
-- [ ] Two images to draw or to leave, found there: the screen depth gadget where the shine pen is the background pen (Professional Page 4), and the blank columns of the Amiga key in a program's own window (ADPro).
-- [ ] ProTracker's picture in the app gallery (`doc/apps/ProTracker4.1.png`) shows a copy of 3.1's pointer that the program brings along and draws itself. Hide the pointer for the picture, or leave the picture out.
+- [x] Two images drawn again for what was found there: the screen depth gadget where the shine pen is the background pen (Professional Page 4), and the Amiga key in the middle of its image, for a program that puts it into its own window (ADPro).
+- [x] The pictures of the README and of the app gallery taken again with the own look. ProTracker's is no longer there: the program brings a copy of 3.1's pointer and letters of topaz along and draws them itself (`gallery.no_picture` in its manifest).
 - [ ] Gate: the suite passes with and without the private captures; `share/lxa/THIRD-PARTY.md` names no font, image or pointer of 3.1.
 
 ---

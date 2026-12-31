@@ -84,7 +84,7 @@ and only a program that is free by the word of its own author gets it:
 
 Shareware and commercial programs do not get it, whatever their age, nor does
 a program that only somebody else uploaded. In doubt leave it out. A public app must have `licence.name`,
-`licence.stated_in`, `gallery.get` and `gallery.picture`.
+`licence.stated_in`, `gallery.get` and `gallery.picture` or `gallery.no_picture`.
 
 The license also decides where reference captures of the app are (`ref/` of its
 goldens): captures of programs that are not freely licensed are kept outside of
@@ -108,6 +108,7 @@ do not repeat reference runs when they change.
 | `tested` | What was done beyond the start. Required when the app has a workflow or more than one scenario, an error when only its start is rated. |
 | `faults` | What is wrong, one sentence for users. Required for silver, bronze and garbage. |
 | `picture` | What the picture shows (its alternative text). |
+| `no_picture` | In place of `picture`: why the public page has none, one sentence for users. The program's picture then goes to the private gallery only. |
 
 **Alias manifests.** A directory that merely duplicates another app (e.g. the
 case-variant symlinks `DOPUS`, `SYSINFO`, `KP2`) gets

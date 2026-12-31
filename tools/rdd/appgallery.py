@@ -78,7 +78,7 @@ def _private_place(directory):
 
 def picture_path(name, manifest, private_dir):
     """The file for the picture of an app."""
-    if corpus.is_public(manifest):
+    if corpus.is_public(manifest) and "no_picture" not in manifest["gallery"]:
         return os.path.join(PUBLIC_PICTURES, name + ".png")
     return os.path.join(_private_place(private_dir), "pictures", name + ".png")
 
@@ -141,7 +141,7 @@ def entries(manifests, db, private=False):
                     else "start and more" if len(rated.get("scenarios", {})) > 1 else "start",
                     "tested": _tested(name, rated, words), "faults": _faults(name, rated, words),
                     "picture": words.get("picture", "%s on lxa" % m["name"]), "public": corpus.is_public(m),
-                    "program": _program(m), "demo": licence.get("demo"), "last_tested": rated.get("last_tested")})
+                    "no_picture": words.get("no_picture"), "program": _program(m), "demo": licence.get("demo"), "last_tested": rated.get("last_tested")})
     return sorted(out, key=lambda e: (-compat.rank(e["rating"]), e["name"].casefold()))
 
 
@@ -223,7 +223,7 @@ def render_public(manifests, db):
                                                e["coverage"]) for e in shown]
     for e in shown:
         lines += ["", '<a id="%s"></a>' % e["app"], "## %s" % e["name"], "", e["description"] + ".", "",
-                  "![%s](apps/%s.png)" % (e["picture"], e["app"]), "",
+                  "*%s*" % e["no_picture"] if e["no_picture"] else "![%s](apps/%s.png)" % (e["picture"], e["app"]), "",
                   "- **Rating**: %s" % e["rating"].capitalize(),
                   "- **What was tested**: %s" % e["tested"],
                   "- **Known faults**: %s" % e["faults"],
@@ -249,7 +249,7 @@ def write_public(manifests, db, page=PUBLIC_PAGE):
     text = render_public(manifests, db)
     pictures = os.path.splitext(page)[0]
     there = set(os.listdir(pictures)) if os.path.isdir(pictures) else set()
-    wanted = {e["app"] + ".png" for e in entries(manifests, db)}
+    wanted = {e["app"] + ".png" for e in entries(manifests, db) if not e["no_picture"]}
     if there - wanted:
         raise GalleryError("%s holds what belongs to no public app: %s" % (pictures, ", ".join(sorted(there - wanted))))
     if wanted - there:

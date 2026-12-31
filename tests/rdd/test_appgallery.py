@@ -54,7 +54,8 @@ class ManifestFields(unittest.TestCase):
         for bad in (dict(licence=None), dict(licence={"name": "MIT"}), dict(licence={"stated_in": "x"}),
                     dict(licence={"name": " ", "stated_in": "x"}), dict(licence={"name": "MIT", "stated_in": ""}),
                     dict(gallery={"picture": "x"}), dict(gallery={"get": "https://example.org"}),
-                    dict(gallery=dict(GALLERY, get="Aminet"))):
+                    dict(gallery=dict(GALLERY, get="Aminet")),
+                    dict(gallery=dict(GALLERY, no_picture="both"))):
             m = free("Foo", **{k: v for k, v in bad.items() if v is not None})
             for k, v in bad.items():
                 if v is None:
@@ -224,6 +225,19 @@ class PublicPage(Base):
         with self.assertRaises(appgallery.GalleryError):
             self.write({"Free": free("Free")})
 
+    def test_an_app_without_a_picture_says_why(self):
+        words = {"get": GALLERY["get"], "no_picture": "The program brings a font along that must not be here."}
+        apps = {"Free": free("Free", gallery=words)}
+        with open(self.write(apps), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("The program brings a font along that must not be here.", text)
+        self.assertNotIn("![", text)
+        # it is taken for the private gallery only
+        self.assertEqual(appgallery.picture_path("Free", apps["Free"], self.d), os.path.join(self.d, "pictures", "Free.png"))
+        self.picture("Free")
+        with self.assertRaises(appgallery.GalleryError):
+            self.write(apps)
+
     def test_what_was_tested(self):
         self.picture("Free")
         self.write({"Free": free("Free")})
@@ -363,7 +377,7 @@ class Committed(unittest.TestCase):
         text = appgallery.without_longer_names(self.text, self.manifests)
         self.assertTrue(public)
         self.assertLess(len(public), len(apps))
-        self.assertEqual({f for f in os.listdir(appgallery.PUBLIC_PICTURES)}, {n + ".png" for n in public})
+        self.assertEqual({f for f in os.listdir(appgallery.PUBLIC_PICTURES)}, {n + ".png" for n in public if "no_picture" not in apps[n]["gallery"]})
         shown = {apps[n]["name"] for n in public}
         for n, m in self.manifests.items():
             if n not in public:

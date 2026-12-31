@@ -513,8 +513,8 @@ EQUAL |= {("glyph", 9, str(ord(c))) for c in "#*+=TX"}
 EQUAL |= {("image", "CHECK", size + look, state)
           for size in ("med", "low", "hi") for look in ("", "-old", "-two") for state in ("normal", "inactive", "disabled")}
 
-# Pictures of the original look that are taken anew before the release (Phase 294)
-TO_DO = ("doc/desktop.png", "doc/apps/")
+# Pictures of the original look that are still to be taken anew: none (Phase 294)
+TO_DO = ()
 
 
 def differences(original, own):
