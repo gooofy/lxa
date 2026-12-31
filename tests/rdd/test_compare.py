@@ -27,6 +27,13 @@ def tree(backend, wbor_top=2, gadget_top=20, title="Win"):
                                             "drawmode": 1}]}]}]}]}
 
 
+DEFAULT_LOOK = os.path.join(ROOT, "src", "look", "default.look")
+# files that are no usable original look, and lxa's reasons
+UNUSABLE = (("", "line 1: this is no look file: it does not begin with LXA-LOOK 1"),
+            ("\x7fELF", "line 1: this is no look file: it has a byte that is not ASCII text"),
+            ("LXA-LOOK 1\nend\n", "line 2: font 8 is missing"))
+
+
 def make_bundle(d, backend, pens, hidden=None, ignore_tick=None, by_colour=None,
                 palette=((0, 0, 0), (255, 255, 255), (0, 0, 0), (102, 136, 187)), flags=0, look="original", **kw):
     tp = os.path.join(d, "t-%s.json" % backend)

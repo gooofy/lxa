@@ -21,7 +21,7 @@ DEFAULT_LOOK = os.path.join(ROOT, "src", "look", "default.look")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 from rdd import captures  # noqa: E402
-from rdd.pylxa import Lxa  # noqa: E402
+from rdd.pylxa import LookError, Lxa  # noqa: E402
 
 ORIGINAL_LOOK = captures.original_look()
 
@@ -217,6 +217,7 @@ class LibraryTest(unittest.TestCase):
         else:
             os.environ["LXA_LOOK"] = os.path.join(self.dir, environment) if environment != "own" else environment
         with Lxa(look="" if look is None else look if look == "own" else os.path.join(self.dir, look)) as lxa:
+            self.used = os.path.basename(lxa.look)
             lxa.run("SYS:Tests/Cli/clitool", "look")
             self.assertTrue(lxa.wait_program_exit(60000), lxa.output())
             return lxa.output().encode()
@@ -228,8 +229,35 @@ class LibraryTest(unittest.TestCase):
         self.assertEqual(seen_a(self.seen(environment="two")), [b"C0"] * 8)
         self.assertEqual(self.seen("own", environment="two"), own)
         self.assertEqual(seen_a(self.seen("one", environment="two")), [b"FF"] * 8)
-        self.assertEqual(self.seen("missing", environment="two"), own)
+        self.assertEqual(self.seen(environment="missing"), own)
         self.assertEqual(self.seen(environment="own"), own)
+
+    def test_it_says_which_look_it_has(self):
+        for look, environment, used in ((None, None, "own"), ("one", "two", "one"), (None, "two", "two"), ("own", "two", "own"),
+                                        (None, "missing", "own")):
+            self.seen(look, environment)
+            self.assertEqual(self.used, used, (look, environment))
+
+    def test_a_look_that_a_test_asks_for_is_there(self):
+        """or its run ends with lxa's reason; what LXA_LOOK names may be missing, as for the user"""
+        for name, data in (("empty", b""), ("garbage", b"\x7fELF\0\1"), ("cut", other_look("########")[:9999])):
+            with open(os.path.join(self.dir, name), "wb") as f:
+                f.write(data)
+        for name, reason in (("missing", "No such file or directory"),
+                             ("empty", "line 1: this is no look file: it does not begin with LXA-LOOK 1"),
+                             ("garbage", "line 1: this is no look file: it has a byte that is not ASCII text"), ("cut", r"line \d+: .*")):
+            with self.assertRaisesRegex(LookError, "^the look %s cannot be used: %s$" % (re.escape(os.path.join(self.dir, name)), reason)):
+                self.seen(name, environment="two")
+        self.assertEqual(seen_a(self.seen("one")), [b"FF"] * 8)     # the process can go on
+
+    def test_a_look_that_must_be_whole(self):
+        path = os.path.join(self.dir, "part")
+        with open(path, "w") as f:
+            f.write("LXA-LOOK 1\nend\n")
+        Lxa(look=path).close()
+        with self.assertRaisesRegex(LookError, "^the look %s cannot be used: line 2: font 8 is missing$" % re.escape(path)):
+            Lxa(look=path, whole=True)
+        Lxa(look=os.path.join(self.dir, "one"), whole=True).close()
 
 
 DRIVER = os.path.join(BUILD, "tests", "drivers", "testlook_gtest")
@@ -297,6 +325,20 @@ class LookOfTheTests(unittest.TestCase):
             r = subprocess.run([DRIVER], cwd=ROOT, capture_output=True, timeout=60)
             self.assertEqual(r.returncode, 2)
             self.assertIn(b"LXA_TEST_LOOK: there is no look file", r.stderr)
+
+    def test_a_file_that_is_no_look(self):
+        """nor must one that lxa cannot use, for the reason that lxa has"""
+        path = os.path.join(self.dir, "broken")
+        for data, reason in ((b"", "it does not begin with LXA-LOOK 1"), (b"\x7fELF\0\1", "it has a byte that is not ASCII text")):
+            with open(path, "wb") as f:
+                f.write(data)
+            with self.subTest(data), mock.patch.dict(os.environ, LXA_TEST_LOOK=path):
+                told = "LXA_TEST_LOOK: the look %s cannot be used: line 1: this is no look file: %s" % (path, reason)
+                for start in (self.pylxa, self.real_lxa):
+                    with self.assertRaisesRegex(LookError, "^%s$" % re.escape(told)):
+                        start()
+                r = subprocess.run([DRIVER], cwd=ROOT, capture_output=True, timeout=60)
+                self.assertEqual((r.returncode, r.stdout, r.stderr.decode()), (2, b"", told + "\n"))
 
 
 if __name__ == "__main__":

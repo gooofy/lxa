@@ -21,7 +21,7 @@ import tempfile
 import time
 
 from rdd import appfiles, bundle, captures, fd, geometry, rundir, tracediff
-from rdd.pylxa import Lxa, MOUSE_LEFT, MOUSE_RIGHT, RTG_WB_MODE
+from rdd.pylxa import LookError, Lxa, MOUSE_LEFT, MOUSE_RIGHT, RTG_WB_MODE
 from rdd.scenario import Scenario
 
 RAWKEY_MAP = {}
@@ -34,8 +34,9 @@ def boot(scn, tmp, app_dir, build, epoch=0, look=None):
     `app_dir` is the host directory of the app (the private copy when
     writable).  SYS: and RAM: are kept in `tmp`: a restart finds the files
     of the runs before it, as on the reference, which goes on running, and
-    `epoch` lets its clock go on from there."""
-    lxa = Lxa(build=build, home=os.path.join(tmp, "home"), epoch=epoch, look=look)
+    `epoch` lets its clock go on from there.  `look` is the original look, with
+    nothing left out, or None: lxa's own (pylxa.own_look())."""
+    lxa = Lxa(build=build, home=os.path.join(tmp, "home"), epoch=epoch, look=look, whole=look is not None)
     # the reference's agent sends its events to input.device: only a click with
     # `hold` is one of the machine's own mouse there
     lxa.mouse_in_hardware(False)
@@ -91,7 +92,7 @@ def run(scn, out_dir, build=None, look=None):
     look = look or ("original" if captures.original_look() else "own")
     if look == "original" and not captures.original_look():
         raise RuntimeError(captures.no_original_look())
-    look_file = captures.original_look() if look == "original" else None        # None: lxa's own (pylxa.own_look())
+    look_file = captures.original_look() if look == "original" else None
     rundir.create(out_dir)
     result = {"backend": "lxa", "scenario": scn.name, "ok": True, "steps": [], "snapshots": []}
     t0 = time.time()
@@ -194,7 +195,8 @@ def run(scn, out_dir, build=None, look=None):
             bundle.write_bundle(os.path.join(out_dir, snap_name), "lxa", scn.name, snap_name,
                                 snap, tp, text_path=xp, stdout=output(),
                                 unimplemented=unimplemented(), window=window,
-                                extra_meta={"profile": scn.profile, "look": look}, app_files=saved,
+                                extra_meta={"profile": scn.profile, "look": "original" if lxa.look == look_file else "own"},
+                                app_files=saved,
                                 hidden=args.get("hide"), ignore_tick=args.get("ignore_tick"),
                                 by_colour=args.get("by_colour"))
             result["snapshots"].append(snap_name)
@@ -322,6 +324,8 @@ def run(scn, out_dir, build=None, look=None):
             trace_stop()
         result["exit_code"] = lxa.exit_code() if lxa and not lxa.running() else None
         result["unimplemented"] = unimplemented()
+    except LookError as e:
+        result.update(ok=False, error=str(e))
     finally:
         try:
             if lxa:

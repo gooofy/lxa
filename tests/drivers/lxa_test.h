@@ -12,9 +12,13 @@
 
 #include <gtest/gtest.h>
 #include "lxa_api.h"
+extern "C" {
+#include "look.h"
+}
 #include <png.h>
 #include <cstdint>
 #include <fstream>
+#include <iterator>
 #include <string>
 #include <chrono>
 #include <cstring>
@@ -30,29 +34,6 @@
 
 namespace lxa {
 namespace testing {
-
-/**
- * The look of every lxa that a driver starts: lxa's own, or the look file
- * LXA_TEST_LOOK, which stands in for it (a relative path counts from the
- * repository).  It is chosen before main(), so the user's LXA_LOOK never counts,
- * whatever way a driver calls lxa_init().  The same rule as in own_look() of
- * tools/rdd/pylxa.py.
- */
-inline const bool g_look_chosen = [] {
-    const char* name = getenv("LXA_TEST_LOOK");
-    std::string look = name && *name ? name : "own";
-
-    if (look != "own") {
-        if (look[0] != '/')
-            look = std::string(LXA_SOURCE_DIR) + "/" + look;
-        if (access(look.c_str(), R_OK) != 0) {
-            fprintf(stderr, "LXA_TEST_LOOK: there is no look file %s\n", look.c_str());
-            exit(2);
-        }
-    }
-    setenv("LXA_LOOK", look.c_str(), 1);
-    return true;
-}();
 
 /**
  * Save a screenshot to screenshots/lxa-tests/<name>.png.
@@ -212,6 +193,48 @@ inline const char* FindRomPath() {
     
     return nullptr;
 }
+
+/**
+ * Why lxa cannot use a look file, or an empty text.  A test may take a failing
+ * lxa_init() for a reason to skip, and lxa goes on with its own look, so this is
+ * asked before any test starts.
+ */
+inline std::string LookProblem(const std::string& look) {
+    const char* path = FindRomPath();
+    std::ifstream file(path ? path : "", std::ios::binary);
+    std::vector<char> rom((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    char reason[256];
+
+    return look_install(reinterpret_cast<uint8_t*>(rom.data()), rom.size(), look.c_str(), reason, sizeof(reason)) ? "" : reason;
+}
+
+/**
+ * The look of every lxa that a driver starts: lxa's own, or the look file
+ * LXA_TEST_LOOK, which stands in for it (a relative path counts from the
+ * repository).  It is chosen before main(), so the user's LXA_LOOK never counts,
+ * whatever way a driver calls lxa_init(), and a file that lxa cannot use ends the
+ * driver.  The same rule as in own_look() of tools/rdd/pylxa.py.
+ */
+inline const bool g_look_chosen = [] {
+    const char* name = getenv("LXA_TEST_LOOK");
+    std::string look = name && *name ? name : "own", problem;
+
+    if (look != "own") {
+        if (look[0] != '/')
+            look = std::string(LXA_SOURCE_DIR) + "/" + look;
+        if (access(look.c_str(), F_OK) != 0) {
+            fprintf(stderr, "LXA_TEST_LOOK: there is no look file %s\n", look.c_str());
+            exit(2);
+        }
+        problem = LookProblem(look);
+        if (!problem.empty()) {
+            fprintf(stderr, "LXA_TEST_LOOK: the look %s cannot be used: %s\n", look.c_str(), problem.c_str());
+            exit(2);
+        }
+    }
+    setenv("LXA_LOOK", look.c_str(), 1);
+    return true;
+}();
 
 /**
  * Helper function to find samples path.

@@ -82,7 +82,7 @@ typedef struct lxa_config {
      * The look file (look.h) with the fonts, gadget images and pointers, or
      * "own" for lxa's own.  NULL: the environment's LXA_LOOK, else lxa's own;
      * config.ini's setting does not count here.  A file that cannot be used
-     * is told on stderr, and lxa's own look is there instead.
+     * is told on stderr, and lxa's own look is there instead (lxa_get_look()).
      */
     const char *look;
 } lxa_config_t;
@@ -95,6 +95,14 @@ typedef struct lxa_config {
  * @return 0 on success, non-zero on failure
  */
 int lxa_init(const lxa_config_t *config);
+
+/*
+ * The look that the last lxa_init() put in place: the look file, with ~ replaced,
+ * or "own".  problem (may be NULL) gets a text: empty if this is what was asked
+ * for; with "own", why the file asked for cannot be used; with a file, the first
+ * part that it leaves out, which is lxa's own then.
+ */
+const char *lxa_get_look(const char **problem);
 
 /*
  * Shutdown the lxa emulator.

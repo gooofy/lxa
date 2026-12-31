@@ -1196,16 +1196,21 @@ bool look_install(uint8_t *rom, size_t romsize, const char *path, char *err, siz
     size_t size, len = 0;
     uint8_t *area = look_find_area(rom, romsize, &size);
     char *text = malloc(MAX_FILE + 1);
+    char other[256];
     const char *why;
     bool ok = false;
 
+    if (err && errlen)
+        *err = 0;
     if (!area)
         why = "this lxa.rom has no place for a look";
     else
         why = text ? read_file(path, text, &len) : "no memory";
-    if (!why)
-        ok = look_pack(text, len, area, area, size, err, errlen);
-    else if (err && errlen)
+    /* without a base first: then err has what the file leaves out */
+    if (!why && !(ok = look_pack(text, len, NULL, area, size, err, errlen))
+        && !(ok = look_pack(text, len, area, area, size, other, sizeof(other))))
+        why = other;
+    if (why && err && errlen)
         snprintf(err, errlen, "%s", why);
     free(text);
     return ok;

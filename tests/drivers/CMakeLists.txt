@@ -677,7 +677,8 @@ if(BUILD_GTESTS AND GTEST_FOUND)
             COMMAND ${Python3_EXECUTABLE} -m rdd golden --lint
             WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/tools
         )
-        set_tests_properties(golden_lint PROPERTIES TIMEOUT 60 LABELS "golden;meta")
+        set_tests_properties(golden_lint PROPERTIES TIMEOUT 60 LABELS "golden;meta"
+            ENVIRONMENT "LXA_BUILD=${CMAKE_BINARY_DIR}")
 
         # Phase 220: lxa output of every test program equals the output
         # captured on real AmigaOS 3.1 (tests/**/expected.ref.out).

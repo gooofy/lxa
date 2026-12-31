@@ -110,7 +110,10 @@ has none. Other captures or pictures fail the golden and `golden_lint`.
 lxa's pixels can equal those pictures only with the look of AmigaOS 3.1:
 `look/original.look` in the same directory (`captures.original_look`,
 [look.md](look.md)). lxa runs a golden with it, and `meta.json` of its bundles has
-`"look": "original"`, else `"own"`. The test suite passes without all that:
+`"look": "original"`, else `"own"`; that is what lxa really used
+(`lxa_get_look()`). An original look that is there but that lxa cannot use, or
+that leaves something out, fails the run, so nothing is compared or promoted.
+The test suite passes without all that:
 
 - without the pictures or the look a golden runs with lxa's own look, and its
   trees, colors, texts and files are compared; the line of the result says that
@@ -126,8 +129,8 @@ compared with a picture (an `error` in `rdd report`), nor promoted.
 - pictures or captures that belong outside are inside `tests/golden`, or one of the
   outside pictures is anywhere in the repository;
 - the outside directory has captures, but not those of every golden, or not the
-  original look, or some captures without a golden (an empty or missing directory is fine). The outside
-  directory serves all branches, so captures whose golden is on another branch
+  original look, or one that lxa cannot use, or some captures without a golden (an
+  empty or missing directory is fine). The outside directory serves all branches, so captures whose golden is on another branch
   are reported, too: do not remove those;
 - git does not track a file of a `ref/`, in either repository: the golden would
   pass here and fail in every clone. `.gitignore` hides names such as `*.out`,

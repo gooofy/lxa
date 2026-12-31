@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -14,8 +15,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from rdd import appfiles, captures, compare, golden, scenario  # noqa: E402
-from test_compare import make_bundle  # noqa: E402
+from rdd import appfiles, backend_lxa, captures, compare, golden, scenario  # noqa: E402
+from test_compare import DEFAULT_LOOK, UNUSABLE, make_bundle  # noqa: E402
 
 PENS_REF = bytes([0] * 512)
 
@@ -305,7 +306,7 @@ class Golden(unittest.TestCase):
         with open(rm, "w") as f:
             f.write("### Phase 223 — x\n")
         os.mkdir(os.path.join(self.private, "look"))
-        open(os.path.join(self.private, "look", "original.look"), "w").close()
+        shutil.copy(DEFAULT_LOOK, os.path.join(self.private, "look", "original.look"))
         subprocess.run(["git", "-C", self.private, "add", "-A"], check=True)
         self.assertEqual(golden.lint(self.root, rm), [])
         self.g["disabled"] = {"phase": 999, "reason": "x"}
@@ -329,16 +330,17 @@ class TwoGroups(unittest.TestCase):
         self.addCleanup(env.stop)
         self.look = os.path.join(self.private, "look", "original.look")
         os.mkdir(os.path.dirname(self.look))
-        open(self.look, "w").close()
+        shutil.copy(DEFAULT_LOOK, self.look)        # any that lxa can use
         self.scn = os.path.join(self.d, "s.yaml")
         self.scenario()
         self.bundle("ref", PENS_REF)
         with open(os.path.join(self.d, "run", "s", "ref", "result.json"), "w") as f:
             json.dump({"ok": True, "snapshots": ["startup"]}, f)
 
-    def scenario(self, more=""):
+    def scenario(self, more="", sample="Tests/Dos/HelloWorld"):
+        wait = "  - wait_window: {}\n" if sample == "SimpleGad" else ""
         with open(self.scn, "w") as f:
-            f.write("name: s\napp:\n  sample: Tests/Dos/HelloWorld\nsteps:\n  - launch\n  - snapshot: startup\n" + more)
+            f.write("name: s\napp:\n  sample: %s\nsteps:\n  - launch\n%s  - snapshot: startup\n%s" % (sample, wait, more))
 
     def bundle(self, side, pixels, stdout="x", **kw):
         out = make_bundle(self.d, side, pixels, **kw)
@@ -418,6 +420,47 @@ class TwoGroups(unittest.TestCase):
         with self.assertRaisesRegex(golden.PromoteRefused, "original look"):
             self.promote()
         self.assertFalse(os.path.exists(os.path.join(self.d, "golden", "HelloWorld", "s")))
+
+    def run_lxa(self, look=None):
+        """lxa itself runs the scenario -> (result, meta.json of its bundle)"""
+        out = os.path.join(self.d, "run", "s", "lxa")
+        shutil.rmtree(out, ignore_errors=True)
+        result = backend_lxa.run(scenario.Scenario(self.scn), out, look=look)
+        try:
+            with open(os.path.join(out, "startup", "meta.json")) as f:
+                return result, json.load(f)
+        except FileNotFoundError:
+            return result, None
+
+    def test_a_bundle_says_which_look_lxa_had(self):
+        self.scenario(sample="SimpleGad")
+        for look, want in ((None, "original"), ("original", "original"), ("own", "own")):
+            result, meta = self.run_lxa(look)
+            self.assertTrue(result["ok"], result)
+            self.assertEqual(meta["look"], want)
+
+    def test_an_original_look_that_lxa_cannot_use(self):
+        """It is no reason to skip anything or to compare with lxa's own look: the run
+        fails with lxa's reason, and so do the golden and promote."""
+        self.bundle("lxa", PENS_REF)
+        self.promote()
+        gdir = self.gdir
+        for args in (("add", "-A", "-f"), ("-c", "user.name=x", "-c", "user.email=x", "commit", "-q", "-m", "x")):
+            subprocess.run(["git", "-C", self.private, *args], check=True)
+        for text, reason in UNUSABLE:
+            with self.subTest(text):
+                with open(self.look, "w") as f:
+                    f.write(text)
+                told = "the look %s cannot be used: %s" % (self.look, reason)
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(golden.check(gdir), 1)
+                self.assertIn("FAIL HelloWorld/s: lxa run failed: %s\n" % told, out.getvalue())
+                self.assertNotIn("PASS", out.getvalue())
+                result, meta = self.run_lxa()
+                self.assertEqual((result["ok"], result["error"], meta), (False, told, None))
+                with self.assertRaisesRegex(RuntimeError, re.escape(told)):
+                    self.promote()
+                self.assertEqual(os.listdir(os.path.dirname(gdir)), ["s"])
 
 
 class Repository(unittest.TestCase):

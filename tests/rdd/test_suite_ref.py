@@ -11,6 +11,9 @@ import unittest
 from unittest import mock
 
 from rdd import suite_ref
+from test_compare import UNUSABLE
+
+BUILD = os.path.abspath(os.environ.get("LXA_BUILD", os.path.join(suite_ref.ROOT, "build")))
 
 
 def child(returncode, stderr="", result=None):
@@ -212,6 +215,14 @@ class OriginalLookTest(unittest.TestCase):
             with mock.patch.object(suite_ref.subprocess, "run", side_effect=child(0, result='{"name": "Tests/X"}')) as run:
                 suite_ref.run_lxa([{"name": "Tests/X", "look": look}], "/nonexistent", 1, 1000)
             self.assertEqual("--original-look" in run.call_args[0][0], look)
+
+    def test_a_look_that_lxa_cannot_use_fails(self):
+        for text, reason in UNUSABLE:
+            with open(self.look, "w") as f:
+                f.write(text)
+            res = suite_ref.run_lxa([{"name": "Tests/Dos/HelloWorld", "look": True}], BUILD, 1, 10000)["Tests/Dos/HelloWorld"]
+            self.assertEqual(res["status"], "crash")
+            self.assertIn("the look %s cannot be used: %s" % (self.look, reason), res["error"])
 
 
 class BeforeAgentTest(unittest.TestCase):

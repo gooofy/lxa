@@ -1176,21 +1176,37 @@ void _debug(uint32_t pcFinal)
 
 #define MAX_LINE_LEN 1024
 
+/* lxa_get_look() */
+static char g_look_file[PATH_MAX] = "own";
+static char g_look_problem[256];
+
+const char *lxa_get_look(const char **problem)
+{
+    if (problem)
+        *problem = g_look_problem;
+    return g_look_file;
+}
+
 /* Puts the user's look file into the ROM that was just loaded.  Whatever is wrong
  * with it, the ROM keeps lxa's own look, and the program runs (also for lxa_api.c). */
 void lxa_put_look(void)
 {
     const char *look = config_get_look();
-    char path[PATH_MAX], err[256];
+    char path[PATH_MAX];
 
+    strcpy(g_look_file, "own");
+    g_look_problem[0] = 0;
     if (!look || !strcmp(look, "own"))
         return;
-    if (look_install(g_rom, ROM_SIZE, vfs_expand_home(look, path, sizeof(path)) ? path : look, err, sizeof(err)))
+    if (look_install(g_rom, ROM_SIZE, vfs_expand_home(look, path, sizeof(path)) ? path : look, g_look_problem, sizeof(g_look_problem)))
+    {
+        strcpy(g_look_file, path);
         return;
+    }
     for (char *c = path; *c; c++)
         if ((unsigned char)*c < ' ' || *c == 0x7f)
             *c = '?';
-    lxa_error("the look %s cannot be used, lxa's own is: %s", path, err);
+    lxa_error("the look %s cannot be used, lxa's own is: %s", path, g_look_problem);
 }
 
 /* Load ROM symbol map - exported for lxa_api.c */

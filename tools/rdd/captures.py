@@ -32,7 +32,7 @@ import subprocess
 
 import yaml
 
-from rdd import corpus, scenario
+from rdd import corpus, pylxa, scenario
 
 ROOT = scenario.ROOT
 PUBLIC_FILES = ("scenario.yaml", "golden.json")
@@ -116,6 +116,15 @@ def no_original_look():
     """Says so when it is not here, or None."""
     return None if original_look() else ("no look/original.look in %s, the look of AmigaOS 3.1 (LXA_PRIVATE_GOLDENS, "
                                          "doc/look.md)" % private_root())
+
+
+def original_look_problem():
+    """Why lxa cannot run with it, or None: it is not here, or lxa cannot use it, or it
+    leaves something out.  Only the first is a reason to skip a test."""
+    try:
+        return no_original_look() or pylxa.check_look(original_look(), whole=True)
+    except (RuntimeError, OSError) as e:
+        return str(e)
 
 
 def pictures(ref):
@@ -247,8 +256,8 @@ def untracked(repo, root):
 
 def incomplete(root, gdirs):
     """Lint: goldens (`gdirs`, below `root`) without private captures or pictures,
-    private captures without a golden, and no original look to compare the
-    pictures with; nothing if there are no private captures."""
+    private captures without a golden, and no original look that lxa can compare
+    the pictures with; nothing if there are no private captures."""
     where = private_root()
     have = {os.path.relpath(os.path.dirname(r), where)
             for r in glob.glob(os.path.join(glob.escape(where), "*", "*", "ref"))}
@@ -266,7 +275,7 @@ def incomplete(root, gdirs):
         elif has_pictures and not pictures(pictures_dir(d)):
             out.append("%s: no reference pictures in %s, which has those of other goldens" % (name, where))
     out += ["%s: captures in %s, but no golden here that keeps any there" % (g, where) for g in sorted(have - want)]
-    return out + list(filter(None, [no_original_look()]))
+    return out + list(filter(None, [original_look_problem()]))
 
 
 def copies(repo):

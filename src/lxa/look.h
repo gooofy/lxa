@@ -71,9 +71,11 @@ uint8_t *look_find_area(uint8_t *rom, size_t romsize, size_t *size);
 
 /*
  * Reads the look file at path and puts it into the area of the ROM image; what
- * the file leaves out comes from the look that is there.  Returns false when
- * that is not possible: then err has the reason, one line without control
- * characters ("line <n>: ..." if it is in the file), and rom is as it was.
+ * the file leaves out comes from the look that is there.  Returns true, and err
+ * is empty or names the first such part ("line <n>: font 9 is missing").
+ * Returns false when it is not possible: then err has the reason, one line
+ * without control characters ("line <n>: ..." if it is in the file), and rom is
+ * as it was.
  */
 bool look_install(uint8_t *rom, size_t romsize, const char *path, char *err, size_t errlen);
 

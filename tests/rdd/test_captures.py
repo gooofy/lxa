@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from rdd import __main__ as cli, captures, corpus, golden, rundir, scenario  # noqa: E402
-from test_compare import make_bundle  # noqa: E402
+from test_compare import DEFAULT_LOOK, UNUSABLE, make_bundle  # noqa: E402
 
 LICENCES = {"Paid": {"licence": {"name": "commercial"}},
             "Open": {"licence": {"name": "MIT", "stated_in": "LICENSE"}},
@@ -90,7 +90,8 @@ class Private(unittest.TestCase):
         self.root, self.priv = os.path.join(self.d, "repo", "tests", "golden"), os.path.join(self.d, "private")
         os.makedirs(self.priv)
         git(self.priv, "init", "-q")
-        put(os.path.join(self.priv, "look", "original.look"), "")
+        os.mkdir(os.path.join(self.priv, "look"))
+        shutil.copy(DEFAULT_LOOK, os.path.join(self.priv, "look", "original.look"))      # any that lxa can use
         meta, apps = os.path.join(self.d, "meta"), os.path.join(self.d, "apps")
         for name, licence in LICENCES.items():
             put(os.path.join(meta, name + ".json"), json.dumps({"dir": name, "executable": "x", **licence}))
@@ -254,6 +255,16 @@ class Private(unittest.TestCase):
         os.remove(captures.original_look())
         self.assertRegex(golden.no_pictures(gdir), "no look/original.look in .*private")
         self.assertRegex("\n".join(self.lint()), "no look/original.look")
+
+    def test_lint_tries_the_original_look(self):
+        self.promote("Open")
+        self.commit()
+        self.assertEqual(self.lint(), [])
+        look = captures.original_look()
+        for text, reason in UNUSABLE:
+            put(look, text)
+            self.assertEqual(self.lint(), ["the look %s cannot be used: %s" % (look, reason)])
+            self.assertIsNone(captures.no_original_look())      # it is there: nothing may be skipped
 
     def test_other_pictures_fail(self):
         gdir = self.promote("Open")

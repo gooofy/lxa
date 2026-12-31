@@ -997,6 +997,11 @@ void test_install(void)
     not_installed(path, g_text, g_len / 2, "line ");
     /* a character that the reason quotes */
     not_installed(path, tab, sizeof(tab) - 1, "line 3: row 1 of the picture has a '?'");
+    /* what it leaves out is told, though it can be used */
+    TEST_ASSERT_TRUE(install(path, g_text, g_len, area));
+    TEST_ASSERT_EQUAL_STRING("", g_err);
+    TEST_ASSERT_TRUE(install(path, none, sizeof(none) - 1, area));
+    TEST_ASSERT_EQUAL_STRING("line 2: font 8 is missing", g_err);
 
     /* the limit, with a comment that fills the file */
     memset(large, '#', (1 << 20) + 1);

@@ -176,6 +176,15 @@ def _put_in_place(swaps):
         shutil.rmtree(new + "-old", ignore_errors=True)
 
 
+def _lxa_error(sdir):
+    """Why lxa's part of a twin run did not even start, or None."""
+    try:
+        with open(os.path.join(sdir, "lxa", "result.json")) as f:
+            return json.load(f).get("error")
+    except (OSError, ValueError):
+        return None
+
+
 def _build_golden(scn, sdir, ref_res, old, gdir, ref, pictures, phase, reason):
     """Write golden.json of a twin run into `gdir`, its bundles into `ref` and
     their pictures into `pictures` (None: there are none)."""
@@ -223,7 +232,7 @@ def _build_golden(scn, sdir, ref_res, old, gdir, ref, pictures, phase, reason):
             entry["known_file_diffs"] = [{"path": d["path"], "kind": d["kind"], "lxa": d["lxa"],
                                           "phase": prev.get(_file_key(d)) or phase} for d in res["files"]]
         else:
-            raise RuntimeError("no lxa bundle %s (run the twin runner with --backend both)" % lpath)
+            raise PromoteRefused("no lxa bundle %s: %s" % (lpath, _lxa_error(sdir) or "run the twin runner with --backend both"))
         snaps[snap] = entry
     doc = {"scenario": scn.name, "app": app_name(scn), "requires_apps": bool(scn.manifest),
            "promoted": datetime.date.today().isoformat(), "lxa_version": _version(),

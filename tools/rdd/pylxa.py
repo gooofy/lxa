@@ -25,7 +25,40 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 SYSTEM = os.path.join(ROOT, "share", "lxa", "System")      # checked in: programs must never write here
 
 
-def own_look():
+def _library(build):
+    libpath = (_find(build, "host", "lib", "liblxa.so")
+               or _find(build, "host", "lib", "liblxa.dylib"))
+    if not libpath:
+        raise RuntimeError("liblxa.so/.dylib not found in %s (build the liblxa_shared target)" % build)
+    return ctypes.CDLL(libpath)
+
+
+def _rom(build):
+    return os.path.join(build, "target", "rom", "lxa.rom")
+
+
+class LookError(RuntimeError):
+    """lxa cannot use the look file that a test runs with; the text has lxa's reason."""
+
+    def __init__(self, path, reason):
+        super().__init__("the look %s cannot be used: %s" % (path, reason))
+
+
+def check_look(path, whole=False, build=None):
+    """Raises LookError if lxa cannot use the look file, or if it is not `whole`:
+    what it leaves out would come from lxa's own look.  No emulator is started."""
+    build = build or os.environ.get("LXA_BUILD", os.path.join(ROOT, "build"))
+    install = _library(build).look_install
+    install.restype = ctypes.c_bool
+    install.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_size_t]
+    with open(_rom(build), "rb") as f:
+        data = f.read()
+    rom, reason = ctypes.create_string_buffer(data, len(data)), ctypes.create_string_buffer(256)
+    if not install(rom, len(data), os.fsencode(path), reason, len(reason)) or whole and reason.value:
+        raise LookError(path, reason.value.decode("utf-8", "replace"))
+
+
+def own_look(build=None):
     """The look of every lxa that tests start: "own", lxa's own look, or the look
     file LXA_TEST_LOOK, which stands in for it (a relative path counts from the
     repository).  The user's LXA_LOOK never counts.  (The GTest drivers have the
@@ -36,6 +69,11 @@ def own_look():
     path = os.path.join(ROOT, name)
     if not os.path.isfile(path):
         raise RuntimeError("LXA_TEST_LOOK: there is no look file %s" % path)
+    try:
+        check_look(path, build=build)
+    except LookError as error:
+        error.args = ("LXA_TEST_LOOK: %s" % error,)
+        raise
     return path
 
 
@@ -125,27 +163,30 @@ class Lxa:
     with the same `home` finds what programs left there, as on a machine that
     was not switched off.  Without it both are temporary.  `epoch` is the Unix
     time the machine starts at (0: 2024-01-01).  `look` is a look file
-    (doc/look.md) or "own", without it own_look(); an empty one leaves the choice
-    to liblxa, which asks LXA_LOOK."""
+    (doc/look.md) or "own", without it own_look(): LookError if lxa cannot use it,
+    or if it must be `whole` and leaves something out.  An empty one leaves the
+    choice to liblxa, which asks LXA_LOOK and goes on with lxa's own look, as for
+    the user.  `self.look` is the file that lxa really uses, or "own"."""
 
     def __init__(self, build=None, rootless=False, strict_unimplemented=False,
-                 apps=None, extra_assigns=None, home=None, epoch=0, look=None):
+                 apps=None, extra_assigns=None, home=None, epoch=0, look=None, whole=False):
         self.build = build or os.environ.get("LXA_BUILD", os.path.join(ROOT, "build"))
-        libpath = (_find(self.build, "host", "lib", "liblxa.so")
-                   or _find(self.build, "host", "lib", "liblxa.dylib"))
-        if not libpath:
-            raise RuntimeError("liblxa.so/.dylib not found in %s (build the liblxa_shared target)" % self.build)
-        self.lib = ctypes.CDLL(libpath)
+        self.lib = _library(self.build)
         self._prototypes()
-        look = own_look() if look is None else look
+        look = own_look(self.build) if look is None else look
         # same prefix the GTest drivers use (LXA_TEST_PREFIX in lxa_test.h)
         os.environ.setdefault("LXA_PREFIX", os.path.normpath(os.path.join(ROOT, "..", "..", "usr")))
-        self._rom = os.path.join(self.build, "target", "rom", "lxa.rom").encode()
+        self._rom = _rom(self.build).encode()
         cfg = LxaConfig(rom_path=self._rom, headless=True, rootless=rootless,
                         strict_unimplemented=strict_unimplemented, epoch_secs=epoch,
                         rtg=os.environ.get("LXA_RTG") == "1", look=os.fsencode(look))
         if self.lib.lxa_init(ctypes.byref(cfg)) != 0:
             raise RuntimeError("lxa_init failed")
+        reason = ctypes.c_char_p()
+        self.look = os.fsdecode(self.lib.lxa_get_look(ctypes.byref(reason)))
+        if look and reason.value and (whole or self.look == "own"):
+            self.lib.lxa_shutdown()
+            raise LookError(look, reason.value.decode("utf-8", "replace"))
         self._open = True
         # same standard assigns as the GTest fixtures (tests/drivers/lxa_test.h)
         # LXA_SYSTEM_DIR: a system directory the caller made for untrusted
@@ -260,6 +301,7 @@ class Lxa:
         sig = {
             "lxa_init": (ctypes.c_int, [ctypes.POINTER(LxaConfig)]),
             "lxa_shutdown": (None, []),
+            "lxa_get_look": (ctypes.c_char_p, [ctypes.POINTER(ctypes.c_char_p)]),
             "lxa_load_program": (ctypes.c_int, [ctypes.c_char_p, ctypes.c_char_p]),
             "lxa_set_program_stack": (None, [ctypes.c_uint32]),
             "lxa_set_program_priority": (None, [ctypes.c_int]),

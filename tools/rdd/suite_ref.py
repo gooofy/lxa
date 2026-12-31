@@ -443,7 +443,7 @@ def run_lxa_one(name, build, timeout_ms, prog=None, args="", fonts=None, profile
     # ... and starts programs with RUN >file: input NIL:, output a file -
     # neither is interactive (Phase 237e, probe dos/fhport)
     os.environ.setdefault("LXA_STDIO_FILE", "1")
-    lxa = Lxa(build=build, look=captures.original_look() if look else None)
+    lxa = Lxa(build=build, look=captures.original_look() if look else None, whole=look)
     try:
         if fonts:
             lxa.assign("FONTS", fonts)
