@@ -6,7 +6,7 @@ lxa has artwork of its own (src/look/default.look).  The original is with the pr
 (captures.original_look()); without it there is nothing to compare with (exit code 77).
 The check: no glyph, image or pointer of lxa's own look is the original's but for those in
 EQUAL, and `Finder` finds none of the others in the files of this repository, which are the
-source archive, or in an installation.  It looks for them
+source archive, or in an installation, but for the files in EXCEPTIONS.  It looks for them
 
 - in text: rows of characters, one a pixel, with and without spaces between them; numbers in
   hexadecimal or decimal, each a row of a shape or of several side by side, or the strike of a font;
@@ -33,6 +33,7 @@ It does not find
 
 import argparse
 import concurrent.futures
+import hashlib
 import os
 import re
 import struct
@@ -516,6 +517,13 @@ EQUAL |= {("image", "CHECK", size + look, state)
 # Pictures of the original look that are still to be taken anew: none (Phase 294)
 TO_DO = ()
 
+# Files of the repository that may have what the search finds: {path: sha256}.  Each is entered by hand,
+# after a look at it, with its reason; another file at the path, or the same one elsewhere, is a problem.
+# - ProTracker4.1.png: the letters found are the program's.  It has them in its own data and draws them
+#   itself, whatever lxa's look is; they are not lxa's artwork.  That its picture is shown was decided
+#   on 2026-12-31.  Its mouse pointer, of which the same is true, is out of the picture.
+EXCEPTIONS = {"doc/apps/ProTracker4.1.png": "25591afb4f191407cfccc777ec42f04ccdfbfcd1b7c7a31f6a4129ea1d8bd425"}
+
 
 def differences(original, own):
     """{key of a glyph: how many of its pixels differ} in two parsed looks"""
@@ -577,6 +585,25 @@ def search(finder, paths):
         return {p: found for p, found in zip(paths, pool.map(finder.in_file, paths, chunksize=8)) if found}
 
 
+def without_exceptions(found, exceptions, root=ROOT):
+    """What search() found but for the exceptions, and a sentence about each of these that does not hold"""
+    left = dict(found)
+    for name, sha256 in sorted(exceptions.items()):
+        path = os.path.join(root, name)
+        if not os.path.isfile(path):
+            left[path] = "in EXCEPTIONS, but there is no such file"
+            continue
+        with open(path, "rb") as f:
+            now = hashlib.sha256(f.read()).hexdigest()
+        if path not in found:
+            left[path] = "in EXCEPTIONS, but nothing is found in it"
+        elif now != sha256:
+            left[path] = "in EXCEPTIONS as another file: look at it, then enter %s; it %s" % (now, sentence(found[path]))
+        else:
+            del left[path]
+    return left
+
+
 def sentence(found):
     """What in_file() says about a file, in words"""
     if isinstance(found, str):
@@ -618,7 +645,8 @@ def main(argv=None):
         subprocess.run(["cmake", "--install", a.build], check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, DESTDIR=inst))
         names = [n for n in repository_files() if not n.startswith(TO_DO)]
         installed = files_below(inst)
-        for path, found in search(finder, [os.path.join(ROOT, n) for n in names] + installed).items():
+        found_in = search(finder, [os.path.join(ROOT, n) for n in names] + installed)
+        for path, found in without_exceptions(found_in, EXCEPTIONS).items():
             print("FAIL %s: %s" % (path[len(inst if path in installed else ROOT) + 1:], sentence(found)))
             bad += 1
     print("%d of %d pictures of the two looks are the same (%d of them named in EQUAL); %d files of the repository and %d of an "

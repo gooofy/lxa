@@ -1,6 +1,7 @@
 """lxa's own look (src/look/default.look), and the search for artwork of AmigaOS 3.1
 (tools/rdd/artwork.py) with two looks made up here."""
 
+import hashlib
 import os
 import random
 import re
@@ -175,6 +176,43 @@ class FinderTest(unittest.TestCase):
         found = artwork.search(self.finder, [path])
         self.assertEqual(artwork.sentence(found[path]), "the picture is no PNG, so it was not searched")
         self.assertEqual(artwork.sentence({"glyph 8 65": 2}), "has artwork of AmigaOS 3.1: glyph 8 65 (2)")
+
+    def test_exceptions(self):
+        """An exception is for one file at one place, for as long as it is needed."""
+        with tempfile.TemporaryDirectory(prefix="rdd-artwork-") as tmp:
+            def write(name, rows):
+                path = os.path.join(tmp, name)
+                with open(path, "wb") as f:
+                    f.write(png([r.replace("#", "1").replace(".", "0") for r in rows], 3, 8))
+                with open(path, "rb") as f:
+                    return path, hashlib.sha256(f.read()).hexdigest()
+
+            def problems(exceptions):
+                paths = [os.path.join(tmp, n) for n in sorted(os.listdir(tmp))]
+                left = artwork.without_exceptions(artwork.search(self.finder, paths), exceptions, tmp)
+                return {os.path.basename(p): artwork.sentence(found) for p, found in left.items()}
+
+            has = "has artwork of AmigaOS 3.1: glyph 8 65 (1)"
+            _, sha256 = write("a.png", R)
+            self.assertEqual(problems({}), {"a.png": has})
+            self.assertEqual(problems({"a.png": sha256}), {})
+            write("b.png", R)                       # the same picture under another name
+            self.assertEqual(problems({"a.png": sha256}), {"b.png": has})
+            write("b.png", Q)
+            _, changed = write("a.png", R + R)      # another picture under this name
+            self.assertRegex(problems({"a.png": sha256})["a.png"], "^in EXCEPTIONS as another file: .* enter %s; it has artwork" % changed)
+            _, clean = write("a.png", Q)            # it needs none any more
+            for value in (sha256, clean):
+                self.assertEqual(problems({"a.png": value}), {"a.png": "in EXCEPTIONS, but nothing is found in it"})
+            os.remove(os.path.join(tmp, "a.png"))
+            self.assertEqual(problems({"a.png": sha256}), {"a.png": "in EXCEPTIONS, but there is no such file"})
+
+    def test_the_exceptions_are_these(self):
+        """Each was decided by a person; the pictures are the ones that were looked at."""
+        self.assertEqual(list(artwork.EXCEPTIONS), ["doc/apps/ProTracker4.1.png"])
+        for name, sha256 in artwork.EXCEPTIONS.items():
+            with open(os.path.join(ROOT, name), "rb") as f:
+                self.assertEqual(hashlib.sha256(f.read()).hexdigest(), sha256, name)
 
     def test_a_line_over_one_letter(self):
         """One hit of a glyph that differs from lxa's in up to 3 pixels is none, two are."""

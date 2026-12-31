@@ -19,7 +19,7 @@ The long-term goal is for lxa to become a **viable development platform for Amig
 
 The font, the gadgets and the mouse pointers are lxa's own artwork, under its MIT license. They have the sizes of AmigaOS 3.1's, so windows and texts are laid out as there, but they do not look the same. You can load another look; the original one you save in a file on your own Amiga, with a program that comes with lxa: [doc/look.md](doc/look.md).
 
-**[Applications on lxa](doc/apps.md)** shows free programs, most of them with a picture: how well each one runs, and where to get it.
+**[Applications on lxa](doc/apps.md)** shows free programs, each with a picture: how well it runs, and where to get it.
 
 ## Features
 

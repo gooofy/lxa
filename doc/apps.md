@@ -206,7 +206,7 @@ Desktop publishing program with columns, drawing tools and outline fonts (demo v
 
 Music tracker for Amiga modules.
 
-*No picture: the program brings letters and a mouse pointer of AmigaOS along and draws them itself. lxa's pages show none of AmigaOS's artwork.*
+![ProTracker with a short tune of our own in the pattern editor; the letters are the program's own](apps/ProTracker4.1.png)
 
 - **Rating**: Platinum
 - **What was tested**: Workflow. A module was loaded with the disk page, notes were typed, and it was saved and loaded again; the file, the settings, the help and a sample's page are the same as on AmigaOS 3.1. What it gives the sound chip was compared for 34 seconds of a tune with samples, slides, vibrato and other effects: every value is the same. Recording notes while it plays was tried on lxa only: they are on the screen within 65 ms, and the tune scrolls evenly.

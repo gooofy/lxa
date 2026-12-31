@@ -26,4 +26,6 @@ steps:
   - frames: 50
   - key: {rawkey: 0x4D, hold: 60}               # down, into the tune
   - frames: 50
+  - move: {xy: [639, 511]}                # the program's pointer, out of the picture
+  - frames: 25
   - snapshot: picture

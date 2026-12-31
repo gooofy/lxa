@@ -219,7 +219,8 @@ A bold `W` of topaz 8 closes up with both looks: the font has no room for the se
   searches the repository and an installation for 3.1's artwork; it needs the private captures. What is the
   same in both is named there, but for glyphs of up to 12 pixels. A glyph of more than 12 pixels that is not named must not
   become the same; the check prints how many are the same and how many differ in up to three pixels
-  ([third-party-code.md](third-party-code.md)).
+  ([third-party-code.md](third-party-code.md)). One picture is excepted by name, that of ProTracker in `doc/apps`: the
+  program draws the letters in it from its own data.
 - The outer edge of a window lies above its gadgets until one of them is drawn alone. So the images' outermost columns and
   rows have the pen that the edge has there, or a click changes the frame (probes `intuition/edgesame*`).
 - `tests/rdd/test_savelook.py` runs SaveLook on lxa, where it must give back lxa's look, and on the 3.1 reference, where
