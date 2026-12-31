@@ -3,6 +3,7 @@ compositor or the X server is busy: here it is stopped (SIGSTOP) or a long way
 off, so nothing depends on how fast the machine is.  The real lxa on private
 displays, as in test_clipboard."""
 
+import collections
 import ctypes
 import ctypes.util
 import os
@@ -207,10 +208,12 @@ class Detour(threading.Thread):
     """A way to the X server `display` on which an answer takes 2 * delay, from the
     first thing that a client sends after the answer before.  What the server and this
     program need is part of that time, so a machine that is a little busy changes
-    nothing.  `busy` is for how long the clients were at their pictures: they waited
-    for an answer, or went on soon after one."""
+    nothing.  `busy` is for how long lxa was at its pictures: for each one it asks
+    ANSWERS times, the last time with the picture.  From the first question to the last
+    answer it is what lxa counts itself, also when it had to wait for a processor.
+    Should it ask more often, the rest does not count."""
 
-    SOON = 0.0015
+    ANSWERS = 3
 
     def __init__(self, display, delay):
         super().__init__(daemon=True)
@@ -240,11 +243,12 @@ class Detour(threading.Thread):
             client.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
             server = socket.socket(socket.AF_UNIX)
             server.connect(self.server)
-            asked = [0, None]           # when the last answer was there, and when the client asked again
+            asked = [None, 0]           # since when an answer is awaited, and how many pictures there were then
+            questions = collections.deque(maxlen=self.ANSWERS)  # when the last ones were asked
             for ends in ((client, server), (server, client)):
                 on_the_way = queue.SimpleQueue()
-                threading.Thread(target=self.take, args=(ends[0], on_the_way, ends[0] is client, asked), daemon=True).start()
-                threading.Thread(target=self.bring, args=(on_the_way, ends[1], asked), daemon=True).start()
+                threading.Thread(target=self.take, args=(ends[0], on_the_way, ends[0] is client, asked, questions), daemon=True).start()
+                threading.Thread(target=self.bring, args=(on_the_way, ends[1]), daemon=True).start()
 
     def count(self, data, begun):
         """Counts the requests with a picture in what a client sends -> (the
@@ -262,7 +266,7 @@ class Detour(threading.Thread):
             data, begun = data[size:], True
         return data, begun
 
-    def take(self, source, on_the_way, client, asked):
+    def take(self, source, on_the_way, client, asked, questions):
         rest, begun, data = b"", False, True
         while data:
             try:
@@ -270,30 +274,30 @@ class Detour(threading.Thread):
             except OSError:
                 data = b""
             self.passed += len(data)
-            begin = None
+            begin = picture_since = None
             if client:
-                if not asked[1]:
-                    asked[1] = time.monotonic()
-                    if asked[1] - asked[0] < self.SOON:
-                        self.busy += asked[1] - asked[0]
+                if not asked[0]:
+                    asked[:] = time.monotonic(), self.pictures
+                    questions.append(asked[0])
                 rest, begun = self.count(rest + data, begun)
-            else:
-                begin, asked[1] = asked[1], None
-            on_the_way.put((begin, data))
+            elif asked[0]:
+                begin, asked[0] = asked[0], None
+                if self.pictures > asked[1]:
+                    picture_since = questions[0]
+            on_the_way.put((begin, picture_since, data))
 
-    def bring(self, on_the_way, target, asked):
+    def bring(self, on_the_way, target):
         data = True
         while data:
-            begin, data = on_the_way.get()
+            begin, picture_since, data = on_the_way.get()
             if begin:
                 time.sleep(max(0, begin + 2 * self.delay - time.monotonic()))
             try:
                 target.sendall(data) if data else target.shutdown(socket.SHUT_WR)
             except OSError:
                 return
-            if begin:
-                asked[0] = time.monotonic()
-                self.busy += asked[0] - begin
+            if picture_since:
+                self.busy += time.monotonic() - picture_since
 
 
 @unittest.skipIf(os.environ.get("PRESENT_APART"), "runs apart, as cli_present_slow")
@@ -345,36 +349,40 @@ class SlowServerTest(X11Test):
         A busy machine also makes the pictures take longer, and lxa leaves some out
         then, as it should, and for up to 20 s more.  So three good seconds in a row
         are enough: an lxa that goes back and forth has no more than two.  It is lxa's
-        fault only when there are none in 25 s in which the pictures of a frame took
-        less than three quarters of it.  Without such a time nothing can be said."""
+        fault when pictures are missing
+        - although the others did not take the half of the time that is theirs then
+          (0.43 and more of it was measured), three seconds in a row, on whatever machine; or
+        - in 25 s in which all pictures of a frame would have taken less than 0.7 of it.
+        Otherwise the machine is too busy to say anything."""
         self.way.delay = 0
         self.start("--rootless", deed=deed)
         lines = 0
 
         def second():
-            """the share of the pictures, and how much of a frame those of one frame took"""
+            """the share of the pictures, and the part of the time that they took"""
             nonlocal lines
             pictures, busy, since = self.way.pictures, self.way.busy, time.monotonic()
             lines += 50
             self.lines_to(str(lines))
-            frames = max(50, (time.monotonic() - since) * 50)
-            pictures = self.way.pictures - pictures
-            return pictures / (2 * frames), (self.way.busy - busy) / max(1, pictures) * 2 * 50
+            took = time.monotonic() - since
+            return (self.way.pictures - pictures) / (2 * max(50, took * 50)), (self.way.busy - busy) / max(1, took)
 
         def shows_all(seconds):
             second()                    # the one that has begun already
-            good, quiet_since = 0, None
+            good = idle = 0
+            calm_since = None
             end = time.monotonic() + seconds
             while time.monotonic() < end:
                 begin = time.monotonic()
-                share, took = second()
+                share, spent = second()
                 good = good + 1 if share >= 0.9 else 0
                 if good == 3:
                     return
-                quiet_since = (quiet_since or begin) if took < 0.75 else None
-                if quiet_since and time.monotonic() - quiet_since > 25:
-                    self.fail("the pictures took %.2f of a frame, and lxa left some out" % took)
-            self.skipTest("the machine is too busy: the pictures took %.2f of a frame" % took)
+                idle = idle + 1 if not good and spent < 0.35 else 0
+                calm_since = (calm_since or begin) if spent < 0.7 * share else None
+                if idle == 3 or calm_since and time.monotonic() - calm_since > 25:
+                    self.fail("%.2f of the pictures, which took %.2f of the time" % (share, spent))
+            self.skipTest("the machine is too busy: %.2f of the pictures took %.2f of the time" % (share, spent))
         shows_all(30)
         self.way.delay = delay
         shows_all(45)
