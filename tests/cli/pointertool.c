@@ -7,6 +7,8 @@
  *   own      SetPointer(): pen 1, with pen 3 in the middle, the hot spot at 8,8
  *   data     that image is written anew: pen 2
  *   object   pointerclass: 32 x 20 pixels as wide as those of a hires screen, pen 1, 2, 3
+ *   far<n>   a pointerclass object with the offsets n, n, set 50 times with another image,
+ *            one frame after the other
  *   busy, default, hide
  *   null, odd, tall, wild   SetPointer() with addresses and a height that are wrong
  *   colors   17 to 19 of the window's screen become red, green and blue
@@ -40,7 +42,8 @@ static UWORD __chip g_own[WORDS], __chip g_second[WORDS];
 static struct Window *g_window, *g_other;
 static struct Screen *g_screen;
 static struct BitMap *g_bitmap;
-static Object *g_object;
+static Object *g_object, *g_far;
+static struct BitMap *g_far_bitmap;
 
 static void fill(UWORD *image, UWORD plane0, UWORD plane1)
 {
@@ -74,6 +77,32 @@ static Object *object(void)
                                 POINTERA_XResolution, POINTERXRESN_HIRES, TAG_END);
 }
 
+static BOOL far_away(LONG offset)
+{
+    Object *old = g_far;
+    struct RastPort rp;
+    WORD i;
+
+    if (!g_far_bitmap && !(g_far_bitmap = AllocBitMap(16, 16, 2, BMF_CLEAR, NULL)))
+        return FALSE;
+    g_far = NewObject(NULL, (UBYTE *)"pointerclass", POINTERA_BitMap, (ULONG)g_far_bitmap,
+                      POINTERA_XOffset, offset, POINTERA_YOffset, offset, TAG_END);
+    if (!g_far)
+        return FALSE;
+    InitRastPort(&rp);
+    rp.BitMap = g_far_bitmap;
+    for (i = 0; i < 50; i++)
+    {
+        SetAPen(&rp, 1 + (i & 1));
+        RectFill(&rp, 0, 0, 15, 15);
+        SetWindowPointer(g_window, WA_Pointer, (ULONG)g_far, TAG_END);
+        Delay(1);
+    }
+    if (old)
+        DisposeObject(old);
+    return TRUE;
+}
+
 static void open_screen(ULONG mode)
 {
     g_screen = OpenScreenTags(NULL, SA_DisplayID, mode, SA_Depth, 2, SA_Title, (ULONG)"Pointers", TAG_END);
@@ -87,6 +116,7 @@ static void activate(struct Window *window)
 
 static BOOL obey(const char *what)
 {
+    LONG n;
     WORD i;
 
     if (!strcmp(what, "own"))
@@ -98,6 +128,8 @@ static BOOL obey(const char *what)
         fill(g_own, 0, 0xffff);
     else if (!strcmp(what, "object"))
         SetWindowPointer(g_window, WA_Pointer, (ULONG)object(), TAG_END);
+    else if (!strncmp(what, "far", 3) && StrToLong((STRPTR)what + 3, &n) > 0)
+        return far_away(n);
     else if (!strcmp(what, "busy"))
         SetWindowPointer(g_window, WA_BusyPointer, TRUE, TAG_END);
     else if (!strcmp(what, "default"))
@@ -204,8 +236,12 @@ end:
     CloseWindow(g_window);
     if (g_object)
         DisposeObject(g_object);
+    if (g_far)
+        DisposeObject(g_far);
     if (g_bitmap)
         FreeBitMap(g_bitmap);
+    if (g_far_bitmap)
+        FreeBitMap(g_far_bitmap);
     CloseLibrary((struct Library *)GfxBase);
     CloseLibrary((struct Library *)IntuitionBase);
     return 0;

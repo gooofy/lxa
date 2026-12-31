@@ -138,8 +138,7 @@ add_test(NAME unit_rootless_layout COMMAND test_rootless_layout)
 
 # === Mouse Pointer as a Host Cursor ===
 add_executable(test_pointer_cursor
-    test_pointer_cursor.c
-    ${LXA_SRC_DIR}/pointer_cursor.c
+    test_pointer_cursor.c       # it includes pointer_cursor.c
 )
 target_include_directories(test_pointer_cursor PRIVATE
     ${UNITY_DIR}

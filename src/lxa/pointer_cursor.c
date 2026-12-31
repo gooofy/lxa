@@ -20,14 +20,29 @@ static double whole(double v)
     return fabs(v - round(v)) < 1e-6 ? round(v) : v;
 }
 
-bool pointer_cursor_make(const lxa_pointer_t *p, double screen_x, double screen_y, pointer_cursor_t *c)
+/* `v` as a whole number in this range; an offset may be anywhere */
+static int within(double v, int from, int to)
 {
-    double pw = p->pixel_width * screen_x, ph = p->pixel_height * screen_y;
+    return v < from ? from : v > to ? to : (int)v;
+}
+
+static bool transparent(pointer_cursor_t *c)
+{
+    c->w = c->h = 1;
+    c->pixels = calloc(1, sizeof(*c->pixels));
+    return c->pixels != NULL;
+}
+
+bool pointer_cursor_make(const lxa_pointer_t *p, double screen_x, double screen_y, int attempt, pointer_cursor_t *c)
+{
+    int largest = attempt < 16 ? POINTER_CURSOR_LARGEST >> attempt : 0;
     int x0 = p->width, y0 = p->height, x1 = -1, y1 = -1;
-    double hot_x, hot_y, left, top;
-    int from_x, from_y, to_x, to_y;
+    int from_x, from_y, to_x, to_y, hot_x, hot_y;
+    double pw, ph, left, top, w, h;
 
     memset(c, 0, sizeof(*c));
+    if (largest < POINTER_CURSOR_SMALLEST)
+        return false;
     for (int y = 0; y < p->height; y++)
         for (int x = 0; x < p->width; x++)
             if (p->pixels[y * p->width + x])
@@ -38,32 +53,49 @@ bool pointer_cursor_make(const lxa_pointer_t *p, double screen_x, double screen_
                 y1 = y > y1 ? y : y1;
             }
     if (x1 < 0)
+        return transparent(c);
+
+    /* the scale: only an image that is itself too large gets a smaller one */
+    screen_x = ldexp(screen_x, -attempt);
+    screen_y = ldexp(screen_y, -attempt);
+    w = (x1 + 1 - x0) * p->pixel_width * screen_x;
+    h = (y1 + 1 - y0) * p->pixel_height * screen_y;
+    if (w < h)
+        w = h;
+    if (whole(w) > largest)
     {
-        c->w = c->h = 1;
-        c->pixels = calloc(1, sizeof(*c->pixels));
-        return c->pixels != NULL;
+        /* (one less, because it may begin and end within a pixel) */
+        screen_x *= (largest - 1) / w;
+        screen_y *= (largest - 1) / w;
     }
+    pw = p->pixel_width * screen_x;
+    ph = p->pixel_height * screen_y;
 
     /* The host's position may be anywhere in the Amiga's pixel: its middle is meant.  The
      * pointer keeps its place in relation to that, on whole pixels of the cursor. */
-    hot_x = floor(whole(screen_x / 2));
-    hot_y = floor(whole(screen_y / 2));
+    hot_x = (int)floor(whole(screen_x / 2));
+    hot_y = (int)floor(whole(screen_y / 2));
     left = round(p->left * screen_x);
     top = round(p->top * screen_y);
 
-    /* the smallest cursor with all that is seen and the hot spot */
-    from_x = (int)floor(whole(left + x0 * pw));
-    from_y = (int)floor(whole(top + y0 * ph));
-    to_x = (int)ceil(whole(left + (x1 + 1) * pw));
-    to_y = (int)ceil(whole(top + (y1 + 1) * ph));
-    from_x = from_x < (int)hot_x ? from_x : (int)hot_x;
-    from_y = from_y < (int)hot_y ? from_y : (int)hot_y;
-    to_x = to_x > (int)hot_x + 1 ? to_x : (int)hot_x + 1;
-    to_y = to_y > (int)hot_y + 1 ? to_y : (int)hot_y + 1;
+    /* What is seen, as far as a cursor of the largest size with the hot spot in it can
+     * show it.  Offsets have 16 bits: an image can be a hundred thousand pixels away. */
+    from_x = within(floor(whole(left + x0 * pw)), hot_x + 1 - largest, hot_x + largest);
+    from_y = within(floor(whole(top + y0 * ph)), hot_y + 1 - largest, hot_y + largest);
+    to_x = within(ceil(whole(left + (x1 + 1) * pw)), hot_x + 1 - largest, hot_x + largest);
+    to_y = within(ceil(whole(top + (y1 + 1) * ph)), hot_y + 1 - largest, hot_y + largest);
+    if (from_x >= to_x || from_y >= to_y)
+        return transparent(c);
+
+    /* the smallest cursor with that and the hot spot */
+    from_x = from_x < hot_x ? from_x : hot_x;
+    from_y = from_y < hot_y ? from_y : hot_y;
+    to_x = to_x > hot_x + 1 ? to_x : hot_x + 1;
+    to_y = to_y > hot_y + 1 ? to_y : hot_y + 1;
     c->w = to_x - from_x;
     c->h = to_y - from_y;
-    c->hot_x = (int)hot_x - from_x;
-    c->hot_y = (int)hot_y - from_y;
+    c->hot_x = hot_x - from_x;
+    c->hot_y = hot_y - from_y;
     c->pixels = calloc((size_t)c->w * (size_t)c->h, sizeof(*c->pixels));
     if (!c->pixels)
         return false;

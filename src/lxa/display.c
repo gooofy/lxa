@@ -883,8 +883,6 @@ static struct
  * window's size and of mouse events (SDL2 on SDL3 with a scaled Wayland desktop: those of
  * the monitor; SDL2 itself: larger ones there).
  */
-#define CURSOR_LARGEST  512     /* pixels: making a cursor takes time, 0.2 us for each */
-#define CURSOR_SMALLEST 8
 
 static bool same_pointer(const lxa_pointer_t *a, const lxa_pointer_t *b)
 {
@@ -899,35 +897,16 @@ static bool same_pointer(const lxa_pointer_t *a, const lxa_pointer_t *b)
 static SDL_Cursor *view_new_cursor(const lxa_pointer_t *pointer, double screen_x, double screen_y)
 {
     SDL_Cursor *cursor = NULL;
-    int largest = CURSOR_LARGEST;
+    pointer_cursor_t c;
 
-    while (!cursor && largest >= CURSOR_SMALLEST)
+    for (int attempt = 0; !cursor && pointer_cursor_make(pointer, screen_x, screen_y, attempt, &c); attempt++)
     {
-        SDL_Surface *surface;
-        pointer_cursor_t c;
-        int size;
+        SDL_Surface *surface =
+            SDL_CreateRGBSurfaceWithFormatFrom(c.pixels, c.w, c.h, 32, c.w * 4, SDL_PIXELFORMAT_ARGB8888);
 
-        if (!pointer_cursor_make(pointer, screen_x, screen_y, &c))
-            return NULL;
-        size = c.w > c.h ? c.w : c.h;
-        if (size <= largest)
-        {
-            surface = SDL_CreateRGBSurfaceWithFormatFrom(c.pixels, c.w, c.h, 32, c.w * 4, SDL_PIXELFORMAT_ARGB8888);
-            cursor = surface ? SDL_CreateColorCursor(surface, c.hot_x, c.hot_y) : NULL;
-            SDL_FreeSurface(surface);
-            largest = size / 2;
-        }
+        cursor = surface ? SDL_CreateColorCursor(surface, c.hot_x, c.hot_y) : NULL;
+        SDL_FreeSurface(surface);
         free(c.pixels);
-        if (!cursor)
-        {
-            /* (a little less, because the cursor's edges are rounded up) */
-            double smaller = largest > 2 ? (double)(largest - 1) / size : 0;
-
-            if (smaller <= 0)
-                break;
-            screen_x *= smaller;
-            screen_y *= smaller;
-        }
     }
     return cursor;
 }

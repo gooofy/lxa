@@ -9,6 +9,7 @@ import os
 import shutil
 import signal
 import subprocess
+import time
 import unittest
 
 from PIL import Image
@@ -125,6 +126,19 @@ class X11Test(PointerBase, clip.Base):
         serial = self.cursor().serial
         self.do(*["own"] * 20)
         self.assertEqual(self.cursor().serial, serial)
+
+    def test_far_away(self):
+        """An image far from the mouse is another one each of 50 times, which take two seconds;
+        it cannot be seen, but the program goes on.  Near by it has its full size."""
+        self.begin()
+        for offset in (4000, -4000, 32767, -32768):
+            with self.subTest(offset=offset):
+                since = time.monotonic()
+                self.do("far%d" % offset)
+                self.assertLess(time.monotonic() - since, 12)
+                self.shows((1, 1), (0, 0), {0})
+        self.do("colors", "far-100")            # 200 pixels of the host in x and in y
+        self.shows((201, 202), (200, 201), {0, 0xff00ff00})
 
     def test_resize(self):
         """the pointer grows and shrinks with the picture, in between and at whole multiples"""

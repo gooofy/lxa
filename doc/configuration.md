@@ -146,6 +146,7 @@ DF2 = /mnt/nfs/amiga/floppies
 - Default: `amiga`
 - With `--rootless` it is always the desktop's.
 - lxa hands the pointer to the desktop as a cursor, so it is as quick as any other. A desktop that does not take a cursor of that size gets a smaller one, and shows its own pointer if it takes none.
+- A cursor is at most 512 pixels of the desktop wide and high. A larger image is made smaller. One that a program puts so far from the mouse that it is outside of that is cut off there.
 - Also: `--pointer` on the command line, `LXA_POINTER` in the environment
 - Which one wins: `--pointer`, then `LXA_POINTER`, then this setting. An empty one counts as not given.
 - A value that is neither is reported in one line on stderr; the Amiga's pointer is shown then, not the next setting. The program runs and its return code stays.
