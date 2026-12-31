@@ -20,9 +20,11 @@ static struct BitMap *bitmap(WORD depth, UBYTE pen)
     return bm;
 }
 
+static WORD g_x = -4;
+
 static Object *object(struct BitMap *bm, WORD words, ULONG xres, ULONG yres)
 {
-    return NewObject(NULL, (UBYTE *)"pointerclass", POINTERA_BitMap, (ULONG)bm, POINTERA_XOffset, -4,
+    return NewObject(NULL, (UBYTE *)"pointerclass", POINTERA_BitMap, (ULONG)bm, POINTERA_XOffset, g_x,
                      POINTERA_YOffset, -3, POINTERA_WordWidth, words, POINTERA_XResolution, xres,
                      POINTERA_YResolution, yres, TAG_END);
 }
@@ -55,6 +57,39 @@ static void resolutions(const char *name, ULONG mode, WORD x, WORD y, struct Bit
     CloseScreen(scr);
 }
 
+/* offsets that are no whole number of the screen's pixels */
+static void parts(const char *name, ULONG mode, WORD x, struct BitMap *bm)
+{
+    static const WORD offsets[] = { -7, -6, -5, -3, -2, -1, 0, 1, 2, 3, 5, 6, 7 };
+    static const ULONG res[] = { POINTERXRESN_35NS, POINTERXRESN_70NS };
+    struct Screen *scr = pointer_screen(mode, 2);
+    Object *o;
+    WORD i, k;
+
+    P_SECTION(name);
+    if (!scr)
+        return;
+    w = pointer_window(scr, 0, TRUE);
+    mouse_to(scr, x, 100);
+    for (k = 0; k < 2; k++)
+        for (i = 0; i < (WORD)(sizeof(offsets) / sizeof(*offsets)); i++)
+        {
+            g_x = offsets[i];
+            if ((o = object(bm, 1, res[k], 0)))
+            {
+                probe_s(k ? "70 ns, " : "35 ns, ");
+                probe_dec(g_x);
+                SetWindowPointer(w, WA_Pointer, (ULONG)o, TAG_END);
+                p_sprite("", 0);
+                ClearPointer(w);
+                DisposeObject(o);
+            }
+        }
+    g_x = -4;
+    CloseWindow(w);
+    CloseScreen(scr);
+}
+
 int main(void)
 {
     static const WORD words[] = { 0, 1, 2, 3, 4, 5 };
@@ -72,6 +107,9 @@ int main(void)
     resolutions("superhires", SUPER_KEY, 400, 100, bm);
     resolutions("lores laced", LORESLACE_KEY, 100, 100, bm);
     resolutions("hires laced", HIRESLACE_KEY, 200, 100, bm);
+
+    parts("lores, other offsets", LORES_KEY, 100, bm);
+    parts("hires, other offsets", HIRES_KEY, 200, bm);
 
     scr = pointer_screen(HIRES_KEY, 2);
     w = pointer_window(scr, 0, TRUE);

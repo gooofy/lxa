@@ -1005,6 +1005,7 @@ static char *_debug_read_line(void)
     sigaddset(&during, SIGTERM);
     sigaddset(&during, SIGHUP);
     sigprocmask(SIG_BLOCK, &during, &before);
+    display_lend_pointer();
     lxa_cli_at_prompt(true);
     fputs(">> ", stderr);
     while (n > 0 && !(size && line[size - 1] == '\n') && !lxa_cli_signaled())

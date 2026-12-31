@@ -12,6 +12,13 @@
  * program changes there shows without a call: the image is read when somebody wants to
  * know it, never kept.  Picasso96 copies it into the graphics board instead, when it is
  * set; there the copy counts.
+ *
+ * No program can read what the chips or the board show, so these rules are not in the
+ * probes.  They were seen on 3.1's screen only:
+ *   - the colors are those of the front screen, and a change of them shows at once;
+ *   - on the board the image is the one of the moment when it was set; the colors are the
+ *     screen's all the same with up to 256 colors, but belong to the copy in true color;
+ *   - the board draws one of its own pixels for each of the pointer's.
  */
 
 #include "pointer.h"
@@ -21,6 +28,7 @@
 
 #include "../include/lxa_pointer.h"
 #include "display.h"
+#include "lxa_internal.h"
 #include "lxa_memmap.h"
 #include "m68k.h"
 #include "lxa_ndk_offsets.h"
@@ -49,6 +57,7 @@ typedef struct
 {
     int kind;
     sprite_t sprite;            /* LXA_POINTER_WINDOW and _OBJECT */
+    uint32_t task;              /* that has set it */
 } pointer_t;
 
 typedef struct
@@ -87,10 +96,14 @@ static int read_signed(uint32_t address)
     return (int16_t)read_word(address);
 }
 
+/* struct LxaPointerImage: lxa's own, or the instance data of the object that a program
+ * calls one */
 static sprite_t read_image(uint32_t image)
 {
     sprite_t s;
 
+    if (!lxa_ram_ptr(image, LXA_PI_SIZE))
+        return (sprite_t){.words = 1, .object = true};
     s.data = m68k_read_memory_32(image + LXA_PI_DATA);
     s.x = read_signed(image + LXA_PI_X);
     s.y = read_signed(image + LXA_PI_Y);
@@ -111,8 +124,8 @@ static sprite_t read_image(uint32_t image)
 /* the first two planes of the image's BitMap become the sprite's rows */
 static void read_bitmap(uint32_t image)
 {
-    uint32_t bitmap = m68k_read_memory_32(image + LXA_PI_BITMAP);
     sprite_t s = read_image(image);
+    uint32_t bitmap = s.data ? m68k_read_memory_32(image + LXA_PI_BITMAP) : 0;
     int bpr, depth;
 
     if (!bitmap || !s.height || !lxa_ram_ptr(bitmap, OFF_BM_PLANES + 8) ||
@@ -175,7 +188,7 @@ static void take(record_t *r, const pointer_t *p)
 static void set(uint32_t window, uint32_t kind, uint32_t image, bool later)
 {
     record_t *r = find_record(window);
-    pointer_t p = {.kind = (int)kind};
+    pointer_t p = {.kind = (int)kind, .task = m68k_read_memory_32(m68k_read_memory_32(4) + EXECBASE_THISTASK)};
 
     if (!r && !(r = new_record(window)))
         return;
@@ -260,7 +273,7 @@ static int pointer_unit(const sprite_t *s, uint16_t modes, bool board)
 /* what is shown now, and where on the front screen */
 typedef struct
 {
-    uint32_t screen, window;
+    uint32_t screen, window, task;
     display_t *display;
     uint16_t modes;
     bool board;
@@ -287,6 +300,7 @@ static bool look_up(shown_t *now)
     if (r)
     {
         now->kind = r->now.kind;
+        now->task = r->now.task;
         now->sprite = r->now.sprite;
     }
     if (now->kind == LXA_POINTER_DEFAULT || now->kind == LXA_POINTER_BUSY)
@@ -377,6 +391,18 @@ bool pointer_shown(lxa_pointer_t *out)
     else
         describe(&now, out);
     return true;
+}
+
+/* Nobody will show the pointer again: the task that has hidden it was stopped by an error
+ * or has ended. */
+bool pointer_abandoned(const lxa_pointer_t *pointer)
+{
+    shown_t now;
+
+    for (int i = 0; i < pointer->width * pointer->height; i++)
+        if (pointer->pixels[i])
+            return false;
+    return look_up(&now) && now.task && !lxa_is_live_task(now.task);
 }
 
 void pointer_frame(void)

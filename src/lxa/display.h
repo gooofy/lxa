@@ -664,8 +664,10 @@ uint32_t display_intuition_base(void);
 
 /* in lxa's one window the host's cursor looks like the Amiga's pointer (default) or not */
 void display_set_amiga_pointer(bool amiga);
+/* the host's own again until the next picture (the debugger waits for its user) */
+void display_lend_pointer(void);
 uint32_t display_get_color(const display_t *display, int index);    /* 0xRRGGBB */
-bool display_is_truecolor(const display_t *display);
+bool display_is_truecolor(display_t *display);
 
 /*
  * Get extended screen information.

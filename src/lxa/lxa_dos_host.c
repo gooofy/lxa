@@ -892,6 +892,26 @@ bool other_tasks_running(void)
     return false;
 }
 
+bool lxa_is_live_task(uint32_t task)
+{
+    uint32_t sysbase = m68k_read_memory_32(4);
+    static const int lists[] = {EXECBASE_TASKREADY, EXECBASE_TASKWAIT};
+
+    if (lxa_is_held_task(task))
+        return false;
+    if (m68k_read_memory_32(sysbase + EXECBASE_THISTASK) == task)
+        return true;
+    for (int i = 0; i < 2; i++)
+    {
+        int guard = 0;
+        for (uint32_t n = m68k_read_memory_32(sysbase + lists[i]); n && m68k_read_memory_32(n) && guard < 1024;
+             n = m68k_read_memory_32(n), guard++)
+            if (n == task)
+                return true;
+    }
+    return false;
+}
+
 bool other_processes_running(void)
 {
     uint32_t sysbase = m68k_read_memory_32(4);

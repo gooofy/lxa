@@ -266,6 +266,21 @@ void test_too_large(void)
     solid(16, 64);                  /* just fits: 16 * 2 * 8 = 256, 64 * 8 = 512 */
     p.left = p.top = 0;
     make(8, 8, 256, 512, 4, 4);
+
+    /* 171 rows are 512.0 pixels, but they begin within one: the last is cut off */
+    solid(16, 172);
+    memset(p.pixels, 0, 16);
+    p.top = -1;
+    make(1, 2.994152, 32, 512, 0, 2);
+    TEST_ASSERT_EQUAL_HEX32(RED, at(0, 511));
+    solid(172, 16);
+    for (int y = 0; y < 16; y++)
+        set(0, y, 0);
+    p.pixel_width = 1;
+    p.left = -1;
+    p.top = 0;
+    make(2.994152, 1, 512, 16, 2, 0);
+    TEST_ASSERT_EQUAL_HEX32(RED, at(511, 0));
 }
 
 /* the host refuses: the same picture at half the size, and soon no more */

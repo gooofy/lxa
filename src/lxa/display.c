@@ -820,9 +820,17 @@ void display_set_amiga_pointer(bool amiga)
     g_amiga_pointer = amiga;
 }
 
-bool display_is_truecolor(const display_t *display)
+#if !HAS_SDL2
+void display_lend_pointer(void)
 {
-    return display->rgb_valid;
+}
+#endif
+
+bool display_is_truecolor(display_t *display)
+{
+    rtg_bitmap_t b;
+
+    return display_rtg_bitmap(display, &b) && b.format != 1;
 }
 
 /* the struct Screen that a host window of rootless mode shows, or that
@@ -872,6 +880,7 @@ static struct
     bool                failed;
     int                 empty_frames;
     SDL_Cursor         *cursor;         /* the Amiga's pointer; NULL: the host's own is shown */
+    bool                abandoned;      /* the Amiga's is hidden for good: the host's own, too */
     bool                cursor_made;    /* for these: */
     lxa_pointer_t       pointer;
     double              screen_x, screen_y;
@@ -915,12 +924,16 @@ static SDL_Cursor *view_new_cursor(const lxa_pointer_t *pointer, double screen_x
 static bool view_pointer_changed(double screen_x, double screen_y)
 {
     static lxa_pointer_t pointer;
+    bool abandoned;
 
-    if (!g_amiga_pointer || !pointer_shown(&pointer) ||
-        (g_view.cursor_made && screen_x == g_view.screen_x && screen_y == g_view.screen_y &&
+    if (!g_amiga_pointer || !pointer_shown(&pointer))
+        return false;
+    abandoned = pointer_abandoned(&pointer);
+    if ((g_view.cursor_made && abandoned == g_view.abandoned && screen_x == g_view.screen_x && screen_y == g_view.screen_y &&
          same_pointer(&pointer, &g_view.pointer)))
         return false;
     g_view.pointer = pointer;
+    g_view.abandoned = abandoned;
     g_view.screen_x = screen_x;
     g_view.screen_y = screen_y;
     g_view.cursor_made = false;
@@ -935,12 +948,23 @@ static void view_show_pointer(void)
     if (g_view.cursor_made || !g_amiga_pointer)
         return;
     g_view.cursor_made = true;
-    g_view.cursor = view_new_cursor(&g_view.pointer, g_view.screen_x, g_view.screen_y);
-    if (!g_view.cursor)
+    g_view.cursor = g_view.abandoned ? NULL : view_new_cursor(&g_view.pointer, g_view.screen_x, g_view.screen_y);
+    if (!g_view.cursor && !g_view.abandoned)
         LPRINTF(LOG_WARNING, "display: the host has no cursor for the Amiga's pointer: %s\n", SDL_GetError());
     SDL_SetCursor(g_view.cursor ? g_view.cursor : SDL_GetDefaultCursor());
     if (old)
         SDL_FreeCursor(old);
+}
+
+void display_lend_pointer(void)
+{
+    if (!g_view.cursor)
+        return;
+    SDL_SetCursor(SDL_GetDefaultCursor());
+    SDL_FreeCursor(g_view.cursor);
+    SDL_PumpEvents();           /* no call of SDL may come for long */
+    g_view.cursor = NULL;
+    g_view.cursor_made = false;
 }
 
 static void view_drop_textures(void)

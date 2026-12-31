@@ -23,4 +23,7 @@ void pointer_reset(void);
 /* The pointer that is shown now; false if there is no screen. */
 bool pointer_shown(lxa_pointer_t *out);
 
+/* Is `pointer`, the one shown now, invisible for good? */
+bool pointer_abandoned(const lxa_pointer_t *pointer);
+
 #endif

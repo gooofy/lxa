@@ -92,6 +92,9 @@ bool pointer_cursor_make(const lxa_pointer_t *p, double screen_x, double screen_
     from_y = from_y < hot_y ? from_y : hot_y;
     to_x = to_x > hot_x + 1 ? to_x : hot_x + 1;
     to_y = to_y > hot_y + 1 ? to_y : hot_y + 1;
+    /* one that begins and ends within a pixel can be one larger */
+    to_x = to_x < from_x + largest ? to_x : from_x + largest;
+    to_y = to_y < from_y + largest ? to_y : from_y + largest;
     c->w = to_x - from_x;
     c->h = to_y - from_y;
     c->hot_x = hot_x - from_x;

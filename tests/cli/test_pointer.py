@@ -6,6 +6,8 @@ import ctypes
 import io
 import json
 import os
+import pty
+import select
 import shutil
 import signal
 import subprocess
@@ -186,6 +188,59 @@ class X11Test(PointerBase, clip.Base):
         own = self.cursor()
         self.do("own", "colors")
         self.assertEqual(self.cursor().rows, own.rows)
+
+    def hidden(self):
+        """lxa has a window whose program shows no pointer, and another program runs, so lxa goes
+        on without it"""
+        self.begin()
+        self.do("own", "colors", "hide", "beside")
+        self.shows((1, 1), (0, 0), {0})
+
+    def sees_one(self):
+        """the program shows none, so it is the host's own"""
+        self.until(True, lambda: self.cursor().colors() != {0}, 20)
+
+    def test_a_crash(self):
+        """The program hides its pointer and crashes.  Its window stays, and the user needs one."""
+        self.hidden()
+        self.lxa.stdin.write(b"crash\n")
+        self.sees_one()
+        self.assertIsNone(self.lxa.poll())
+
+    def test_a_window_that_stays(self):
+        """the same with a program that has ended"""
+        self.hidden()
+        self.lxa.stdin.write(b"leave\n")
+        self.sees_one()
+        self.assertIsNone(self.lxa.poll())
+
+    def test_the_debugger(self):
+        """While it asks, nothing in the window moves: the host's pointer.  Then the program's again."""
+        terminal, other = pty.openpty()
+        for fd in terminal, other:
+            self.addCleanup(os.close, fd)
+        shown = b""
+
+        def says(text):
+            nonlocal shown
+            while text not in shown:
+                self.assertTrue(select.select([terminal], [], [], 20)[0], (text, shown))
+                shown += os.read(terminal, 4096)
+            shown = b""
+        self.lxa = subprocess.Popen([LXA, "-b", "_debug_here", "pointertool"], cwd=self.dir, stdin=other, stdout=other, stderr=other,
+                                    env={**self.env, "LXA_WORKBENCH": "640x256x4", **self.shown})
+        self.ends(self.lxa)
+        says(b"ready")
+        self.mouse(400, 300)
+        for step in b"own", b"hide":
+            os.write(terminal, step + b"\n")
+            says(step + b"\r\n" + step + b"\r\n")
+        self.shows((1, 1), (0, 0), {0})
+        os.write(terminal, b"debug\n")
+        says(b">> ")
+        self.sees_one()
+        os.write(terminal, b"c\n")
+        self.shows((1, 1), (0, 0), {0})
 
     def test_the_end(self):
         """outside of lxa's window and after its end the host has its own cursor"""

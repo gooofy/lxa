@@ -115,7 +115,7 @@ TEST_F(PointerTest, Kinds) {
 }
 
 TEST_F(PointerTest, WrongOnes) {
-    Start("null odd tall wild default");
+    Start("null odd tall wild registers default");
     Step("null");
     ExpectDefault();
     Step("odd");            /* the chips do not know odd addresses */
@@ -127,6 +127,9 @@ TEST_F(PointerTest, WrongOnes) {
     Step("wild");           /* registers of the chips: they are not read */
     EXPECT_EQ(pointer_->height, 255);
     EXPECT_EQ(Seen(), 0);
+    Step("registers");
+    EXPECT_EQ(pointer_->kind, LXA_POINTER_OBJECT);
+    EXPECT_EQ(pointer_->height, 0);
     Step("default");
     ExpectDefault();
 }
@@ -178,6 +181,64 @@ TEST_F(PointerTest, ScreensAndColors) {
     EXPECT_EQ(pointer_->pixel_width, 4);
     EXPECT_EQ(pointer_->pixel_height, 1);
     EXPECT_EQ(pointer_->left, -32);
+}
+
+class PointerOnTheBoardTest : public PointerTest {
+protected:
+    PointerOnTheBoardTest() { config.rtg = true; }
+};
+
+/* Picasso96 copies the image into the board when a pointer is set: what the program writes
+ * into it afterwards is not seen.  The colors are the screen's, live. */
+TEST_F(PointerOnTheBoardTest, TheCopyCounts) {
+    Start("board own data colors own object default");
+    Step("board");
+    ExpectDefault();
+    EXPECT_EQ(pointer_->pixel_width, 1);
+
+    Step("own");
+    EXPECT_EQ(pointer_->kind, LXA_POINTER_WINDOW);
+    EXPECT_EQ(pointer_->pixel_width, 1);
+    EXPECT_EQ(pointer_->pixel_height, 1);
+    EXPECT_EQ(pointer_->left, -8);
+    EXPECT_EQ(pointer_->top, -8);
+    EXPECT_EQ(Pen(0, 0), 1);
+    EXPECT_EQ(Pen(8, 8), 3);
+    EXPECT_NE(pointer_->colors[1], 0xff0000u);
+
+    Step("data");
+    EXPECT_EQ(Pen(0, 0), 1);
+    EXPECT_EQ(Pen(8, 8), 3);
+
+    Step("colors");
+    EXPECT_EQ(pointer_->colors[1], 0xff0000u);
+    EXPECT_EQ(pointer_->colors[2], 0x00ff00u);
+    EXPECT_EQ(pointer_->colors[3], 0x0000ffu);
+
+    Step("own");                /* set again: a new copy */
+    EXPECT_EQ(Pen(0, 0), 1);
+    Step("object");             /* one pixel of the board each, though they are those of a hires screen */
+    EXPECT_EQ(pointer_->kind, LXA_POINTER_OBJECT);
+    EXPECT_EQ(pointer_->pixel_width, 1);
+    EXPECT_EQ(pointer_->width, 32);
+    EXPECT_EQ(pointer_->left, -4);
+    EXPECT_EQ(pointer_->top, -2);
+    Step("default");
+    ExpectDefault();
+}
+
+/* in true color the pointer's colors belong to the copy, too */
+TEST_F(PointerOnTheBoardTest, TrueColor) {
+    Start("board16 own colors own");
+    Step("board16");
+    Step("own");
+    const uint32_t before = pointer_->colors[1];
+    EXPECT_NE(before, 0xff0000u);
+    Step("colors");
+    EXPECT_EQ(pointer_->colors[1], before);
+    Step("own");
+    EXPECT_EQ(pointer_->colors[1], 0xff0000u);
+    EXPECT_EQ(pointer_->colors[3], 0x0000ffu);
 }
 
 /* a second machine in the same process starts afresh */

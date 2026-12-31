@@ -403,6 +403,7 @@ int errno2Amiga(void);
 bool is_list_empty(uint32_t list_addr);
 bool other_tasks_running(void);
 bool other_processes_running(void);
+bool lxa_is_live_task(uint32_t task);   /* there, and not held after an error */
 void lxa_note_held_task(uint32_t task);
 bool lxa_is_held_task(uint32_t task);
 void lxa_reset_held_tasks(void);

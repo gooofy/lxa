@@ -11,16 +11,24 @@
  *            one frame after the other
  *   busy, default, hide
  *   null, odd, tall, wild   SetPointer() with addresses and a height that are wrong
+ *   registers               WA_Pointer with something that is no object: the CIAs
  *   colors   17 to 19 of the window's screen become red, green and blue
  *   second   a second window, the active one, with a pointer of pen 2
  *   first    the first one is active again
  *   gone     the second one is closed, and its image overwritten
  *   lores, laced, super   a screen in that mode, in front
  *   back     it is behind;  close  it is closed
+ *   board    a screen of the graphics board with 256 colors, or board16, with a window: the
+ *            commands are for that one from now on
+ *   beside   a process of its own that waits for 30 seconds
+ *   crash    a program error
+ *   debug    a function for a breakpoint, debug_here()
+ *   leave    the program ends, its window and its image stay
  */
 #include <exec/types.h>
 #include <exec/memory.h>
 #include <dos/dos.h>
+#include <dos/dostags.h>
 #include <graphics/modeid.h>
 #include <intuition/intuition.h>
 #include <intuition/intuitionbase.h>
@@ -114,6 +122,11 @@ static void activate(struct Window *window)
     Delay(3);
 }
 
+void __attribute__((noinline)) debug_here(void)
+{
+    __asm volatile ("nop");
+}
+
 static BOOL obey(const char *what)
 {
     LONG n;
@@ -144,6 +157,8 @@ static BOOL obey(const char *what)
         SetPointer(g_window, (UWORD *)0x00fffff0, 32000, 16, 0, 0);
     else if (!strcmp(what, "wild"))
         SetPointer(g_window, (UWORD *)0x00dfeff0, 255, 16, 0, 0);
+    else if (!strcmp(what, "registers"))
+        SetWindowPointer(g_window, WA_Pointer, 0x00bfd000, TAG_END);
     else if (!strcmp(what, "colors"))
         for (i = 0; i < 3; i++)
             SetRGB32(&g_window->WScreen->ViewPort, 17 + i, i == 0 ? ~0UL : 0, i == 1 ? ~0UL : 0, i == 2 ? ~0UL : 0);
@@ -178,6 +193,23 @@ static BOOL obey(const char *what)
         CloseScreen(g_screen);
         g_screen = NULL;
     }
+    else if (!strcmp(what, "board") || !strcmp(what, "board16"))
+    {
+        g_screen = OpenScreenTags(NULL, SA_DisplayID, what[5] ? 0x50031100 : 0x50031000, SA_Depth, what[5] ? 16 : 8,
+                                  SA_Title, (ULONG)"Pointers", TAG_END);
+        g_other = g_screen ? g_window : NULL;
+        if (!g_other || !(g_window = OpenWindowTags(NULL, WA_CustomScreen, (ULONG)g_screen, WA_Left, 20, WA_Top, 60,
+                                                    WA_Width, 300, WA_Height, 100, WA_Activate, TRUE, TAG_END)))
+            return FALSE;
+        Delay(5);
+    }
+    else if (!strcmp(what, "beside"))
+        return !SystemTags((STRPTR)"Wait 30", SYS_Asynch, TRUE, SYS_Input, Open((STRPTR)"NIL:", MODE_OLDFILE),
+                           SYS_Output, Open((STRPTR)"NIL:", MODE_NEWFILE), TAG_END);
+    else if (!strcmp(what, "debug"))
+        debug_here();
+    else if (!strcmp(what, "crash"))
+        __asm volatile ("moveq #1,d0; divu.w #0,d0" : : : "d0", "cc");
     else
         return FALSE;
     return TRUE;
@@ -225,15 +257,17 @@ int main(int argc, char **argv)
             if (!FGets(Input(), (STRPTR)line, sizeof(line)))
                 break;
             line[strcspn(line, "\n")] = 0;
+            if (!strcmp(line, "leave"))
+                return 0;
             if (*line)
                 answer(line);
         }
 end:
-    if (g_screen)
-        CloseScreen(g_screen);
     if (g_other)
         CloseWindow(g_other);
     CloseWindow(g_window);
+    if (g_screen)
+        CloseScreen(g_screen);
     if (g_object)
         DisposeObject(g_object);
     if (g_far)
