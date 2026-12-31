@@ -2691,8 +2691,6 @@ static LONG lxa_dos_buffer_state_setvbuf(struct DosLibrary *DOSBase, struct File
  */
 /* SystemTagList(SYS_Asynch): the caller keeps its input buffer */
 static BOOL lxa_dos_no_inject;
-/* Execute(): the command line is in the input buffer already */
-static BOOL lxa_dos_preinjected;
 
 BOOL lxa_dos_inject_input(BPTR fh, CONST_STRPTR args, LONG len)
 {
@@ -4840,7 +4838,7 @@ LONG _dos_Execute ( register struct DosLibrary * __dos_a6 __asm("a6"),
      * returned (an unknown command is reported by the shell).  Input and
      * output 0 are those of System() (lxa_dos_system_streams()).
      */
-    struct TagItem tags[4];
+    struct TagItem tags[6];
 
     DPRINTF (LOG_DEBUG, "_dos: Execute('%s', input=0x%08lx, output=0x%08lx) called.\n",
              ___string ? ___string : (CONST_STRPTR)"NULL", ___file, ___file2);
@@ -4851,8 +4849,12 @@ LONG _dos_Execute ( register struct DosLibrary * __dos_a6 __asm("a6"),
     tags[1].ti_Data = 0;
     tags[2].ti_Tag = SYS_Input;
     tags[2].ti_Data = (ULONG)___file;
-    tags[3].ti_Tag = TAG_DONE;
-    tags[3].ti_Data = 0;
+    tags[3].ti_Tag = LXA_NP_Background;
+    tags[3].ti_Data = TRUE;
+    tags[4].ti_Tag = TAG_IGNORE;
+    tags[4].ti_Data = TRUE;
+    tags[5].ti_Tag = TAG_DONE;
+    tags[5].ti_Data = 0;
 
     if (___string && *___string && !___file)
     {
@@ -4861,42 +4863,34 @@ LONG _dos_Execute ( register struct DosLibrary * __dos_a6 __asm("a6"),
 
     if (___file)
     {
-        BOOL injected = FALSE;
         CONST_STRPTR shell = lxa_dos_shell_path(DOSBase);
+        STRPTR line;
+        LONG rc;
 
         if (!shell)
         {
             SetIoErr(ERROR_OBJECT_NOT_FOUND);
             return DOSFALSE;
         }
+        if (!___string || !*___string)
+            return lxa_dos_system(DOSBase, shell, tags, FALSE) == -1 ? DOSFALSE : DOSTRUE;
 
-        /* the shell reads its commands from the (non-interactive) input:
-         * one shell, as on 3.1: the command line comes first in its input
-         * (Phase 237d, probe dos/runload: no second shell delays the
-         * caller) */
-        if (___string && *___string)
+        /* one shell, as on 3.1 (probe dos/runload: no second one delays the caller):
+         * it runs these lines, then those of its input (probe dos/syslines) */
+        line = AllocVec(strlen((const char *)shell) + strlen((const char *)___string) + 3, MEMF_ANY);
+        if (!line)
         {
-            LONG len = strlen((const char *)___string);
-            UBYTE *line = AllocVec(len + 2, MEMF_ANY);
-            if (line)
-            {
-                CopyMem((APTR)___string, line, len);
-                line[len] = '\n';
-                injected = lxa_dos_inject_input(___file, (CONST_STRPTR)line, len + 1);
-                FreeVec(line);
-            }
-            if (!injected)
-                lxa_dos_system(DOSBase, ___string, tags, TRUE);
-        }
-        lxa_dos_preinjected = injected;
-        LONG rc = lxa_dos_system(DOSBase, shell, tags, FALSE);
-        lxa_dos_preinjected = FALSE;
-        if (rc == -1)
-        {
-            if (injected)
-                lxa_dos_inject_restore(___file);
+            SetIoErr(ERROR_NO_FREE_STORE);
             return DOSFALSE;
         }
+        strcpy((char *)line, (const char *)shell);
+        strcat((char *)line, " " LXA_SHELL_THEN_INPUT);
+        strcat((char *)line, (const char *)___string);
+        tags[4].ti_Tag = LXA_NP_ArgsRead;       /* only there, not in the input */
+        rc = lxa_dos_system(DOSBase, line, tags, FALSE);
+        FreeVec(line);
+        if (rc == -1)
+            return DOSFALSE;
     }
 
     return DOSTRUE;
@@ -7213,6 +7207,7 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
             return lxa_dos_no_process(nil_input, nil_output, args, &vars);
         }
 
+        cli->cli_Background = GetTagData(LXA_NP_Background, DOSTRUE, tags) ? DOSTRUE : DOSFALSE;
         cli->cli_DefaultStack = (GetTagData(LXA_NP_DefaultStack, process->pr_StackSize, tags) + 3) / 4;
 
         /*
@@ -8017,7 +8012,10 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
             while (*sp && i < 255)
                 bin_name[i++] = *sp++;
             bin_name[i] = '\0';
-            args = (char *)command;
+            /* no line at all: the shell would read its input (probe dos/syslines) */
+            CONST_STRPTR text = command;
+            while (*text == ' ' || *text == '\t' || *text == '\n') text++;
+            args = *text ? (char *)command : ";";
             via_shell = TRUE;
         }
     }
@@ -8178,6 +8176,7 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
         { NP_CloseOutput, asynch && (streams.close_output || GetTagData(SYS_Output, 0, tags)) },
         { NP_Arguments, (ULONG)args },
         { LXA_NP_ArgsRead, via_shell },
+        { LXA_NP_Background, GetTagData(LXA_NP_Background, asynch, tags) },     /* probe dos/syslines */
         { NP_WindowPtr, (ULONG)childWindowPtr },
         { NP_ConsoleTask, (ULONG)streams.console },
         { NP_CopyVars, GetTagData(NP_CopyVars, TRUE, tags) },
@@ -8188,7 +8187,8 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
 
     /* the child finds its arguments in its input buffer as well; an
      * asynchronous child shares nothing with the caller's buffer */
-    lxa_dos_no_inject = asynch || lxa_dos_preinjected;
+    BOOL injects = !asynch && !GetTagData(LXA_NP_ArgsRead, FALSE, tags);
+    lxa_dos_no_inject = !injects;
     struct Process *proc = _dos_CreateNewProc(DOSBase, procTags);
     lxa_dos_no_inject = FALSE;
     if (!proc) {
@@ -8217,7 +8217,7 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
     lxa_dos_wait_done(&done);
 
     /* the caller's input buffer is back */
-    if (input && args[0])
+    if (input && args[0] && injects)
         lxa_dos_inject_restore(input);
 
     _dos_UnLoadSeg(DOSBase, seglist);

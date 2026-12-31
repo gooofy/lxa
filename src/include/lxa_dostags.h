@@ -11,5 +11,11 @@
 #define LXA_NP_DefaultStack (TAG_USER + 0x4c584102)
 /* BOOL: the child has read NP_Arguments, they are not left in its Input() (System()'s shell) */
 #define LXA_NP_ArgsRead     (TAG_USER + 0x4c584103)
+/* cli_Background, else DOSTRUE */
+#define LXA_NP_Background   (TAG_USER + 0x4c584104)
+
+/* before the lines that SYS:System/Shell gets as its arguments: it goes on with its
+ * input when they have been run (Execute()) */
+#define LXA_SHELL_THEN_INPUT    "\001"
 
 #endif

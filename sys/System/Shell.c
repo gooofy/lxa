@@ -45,6 +45,7 @@
 #include <stdarg.h>
 
 #include "lxa_version.h"
+#include "../../src/include/lxa_dostags.h"
 
 extern struct DosLibrary *DOSBase;
 extern struct ExecBase *SysBase;
@@ -77,6 +78,7 @@ extern struct ExecBase *SysBase;
 
 struct Input {
     BPTR fh;
+    const char *text;       /* else NULL: the rest of the lines that System() was given */
     BOOL close;             /* opened by the shell or handed over by Execute */
     BOOL startup;           /* S:Startup-Sequence: failures do not stop it */
     char tmpname[NAME_LEN]; /* T:Command-... file to delete when done */
@@ -229,7 +231,7 @@ static void set_local_num(const char *name, LONG value)
 
 static BOOL in_script(void)
 {
-    return ninputs > 0 && (inputs[ninputs - 1].close || !interactive);
+    return ninputs > 0 && (inputs[ninputs - 1].close || inputs[ninputs - 1].text || !interactive);
 }
 
 /* cli_Interactive says whether the shell reads the user's own lines now, not
@@ -239,7 +241,7 @@ static void set_interactive(void)
     cli->cli_Interactive = interactive && !in_script() ? DOSTRUE : DOSFALSE;
 }
 
-static void push_input(BPTR fh, BOOL close, BOOL startup)
+static void push_input(BPTR fh, const char *text, BOOL close, BOOL startup)
 {
     struct Input *in;
 
@@ -250,6 +252,7 @@ static void push_input(BPTR fh, BOOL close, BOOL startup)
     }
     in = &inputs[ninputs++];
     in->fh = fh;
+    in->text = text;
     in->close = close;
     in->startup = startup;
     in->tmpname[0] = '\0';
@@ -282,7 +285,7 @@ static void pop_input(void)
 /* a failure ends every command file (back to the interactive input) */
 static void abort_scripts(void)
 {
-    while (ninputs && (inputs[ninputs - 1].close || !interactive)) {
+    while (ninputs && (inputs[ninputs - 1].close || inputs[ninputs - 1].text || !interactive)) {
         if (ninputs == 1 && interactive)
             break;
         pop_input();
@@ -293,12 +296,15 @@ static void abort_scripts(void)
 /* read one line from the current input; FALSE at end of file */
 static BOOL read_line(char *buf, int len)
 {
-    BPTR fh = inputs[ninputs - 1].fh;
+    struct Input *in = &inputs[ninputs - 1];
     int n = 0;
     LONG c;
 
     for (;;) {
-        c = FGetC(fh);
+        if (!in->text)
+            c = FGetC(in->fh);
+        else
+            c = *in->text ? (UBYTE)*in->text++ : -1;
         if (c < 0) {
             if (n == 0)
                 return FALSE;
@@ -311,6 +317,20 @@ static BOOL read_line(char *buf, int len)
     }
     buf[n] = '\0';
     return TRUE;
+}
+
+/* A '+' at the end of a line of a command file or of System(): the next line belongs
+ * to the arguments, too, behind a line feed.  At the end of the command's name it is
+ * part of that (probe dos/syslines). */
+static void read_more_lines(char *buf, int len)
+{
+    int n;
+
+    while (in_script() && (n = strlen(buf)) > 0 && buf[n - 1] == '+' && strcspn(skip_ws(buf), " \t") < strlen(skip_ws(buf))) {
+        buf[n - 1] = '\n';
+        if (n < len - 1 && !read_line(buf + n, len - n))
+            break;
+    }
 }
 
 /* -- variables --------------------------------------------------------- */
@@ -980,8 +1000,13 @@ static LONG cmd_quit(char *args, const char *name)
         rc = *(LONG *)a[0];
     free_args(rda);
     /* ends the command file(s); a non-interactive shell ends */
-    while (ninputs && in_script())
+    while (ninputs && in_script()) {
+        BOOL lines = inputs[ninputs - 1].text != NULL;
+
         pop_input();
+        if (lines)      /* those of Execute(): its input is next (probe dos/syslines) */
+            break;
+    }
     nblocks = 0;
     if (!ninputs)
         running = FALSE;
@@ -1454,7 +1479,7 @@ static LONG cmd_skip(char *args, const char *name)
         out_str("Skip must be in a command file\n");
         return RETURN_FAIL;
     }
-    if (a[1])
+    if (a[1] && inputs[ninputs - 1].fh)     /* there is no way back in the lines of System() (probe dos/syslines) */
         Seek(inputs[ninputs - 1].fh, 0, OFFSET_BEGINNING);
 
     nblocks = 0;
@@ -1471,7 +1496,7 @@ static LONG cmd_skip(char *args, const char *name)
     }
     fault(ERROR_OBJECT_NOT_FOUND, NULL);
     SetIoErr(ERROR_OBJECT_NOT_FOUND);
-    return RETURN_FAIL;
+    return RETURN_ERROR;
 }
 
 /* -- running commands -------------------------------------------------- */
@@ -1738,7 +1763,8 @@ static void take_redirections(char *args, char *out, BOOL *append, char *in, BOO
         *d++ = *p++;
     }
     *d = '\0';
-    trim_right(args);
+    if (out[0] || in[0])
+        trim_right(args);
 }
 
 /* alias expansion: [] marks the place of the arguments */
@@ -1838,8 +1864,9 @@ static LONG run_line_work(char *line, struct LineWork *w)
     LONG rc;
 
     strip_comment(line);
-    trim_right(line);
-    p = skip_ws(line);
+    if (*line && line[strlen(line) - 1] == '\r')       /* a file from another system */
+        line[strlen(line) - 1] = '\0';
+    p = skip_ws(line);      /* the spaces at the end are for the command (probe dos/syslines) */
     if (!*p)
         return -1;
 
@@ -1943,9 +1970,9 @@ static LONG run_line_work(char *line, struct LineWork *w)
 
     /* C:Execute handed a command file over */
     if (cli->cli_CurrentInput && ninputs && cli->cli_CurrentInput != inputs[ninputs - 1].fh)
-        push_input(cli->cli_CurrentInput, TRUE, FALSE);
+        push_input(cli->cli_CurrentInput, NULL, TRUE, FALSE);
     else if (cli->cli_CurrentInput && !ninputs && cli->cli_CurrentInput != cli->cli_StandardInput)
-        push_input(cli->cli_CurrentInput, TRUE, FALSE);
+        push_input(cli->cli_CurrentInput, NULL, TRUE, FALSE);
 
     command_done(name, rc);
     return rc;
@@ -2004,7 +2031,7 @@ int main(void)
     static char line[LINE_MAX_LEN];
     static char from_script[256];
     char *argstr;
-    BOOL command_mode;
+    BOOL command_mode, then_input;
     ULONG outer;
 
     me = (struct Process *)FindTask(NULL);
@@ -2062,20 +2089,21 @@ int main(void)
             line[0] = '\0';
         }
     }
-    command_mode = (*skip_ws(line) != '\0');
+    then_input = *skip_ws(line) == LXA_SHELL_THEN_INPUT[0];
+    command_mode = !then_input && *skip_ws(line) != '\0';
 
     if (command_mode) {
-        /* System(): one command line (and the command files it starts) */
+        /* System(): its lines are run like those of a command file: an error
+         * ends them all (probe dos/syslines) */
         cli->cli_Interactive = DOSFALSE;
-        cli->cli_Background = DOSTRUE;
-        cli->cli_CurrentInput = 0;      /* until a command file is read; Input() stays
-                                         * cli_StandardInput (probe dos/clifrom) */
-        run_line(line);
+        /* cli_CurrentInput is 0 until a command file is read; Input() stays
+         * cli_StandardInput (probe dos/clifrom) */
+        push_input(0, argstr, FALSE, FALSE);
     } else {
         interactive = IsInteractive(Input()) ? TRUE : FALSE;
         cli->cli_Interactive = interactive ? DOSTRUE : DOSFALSE;
         cli->cli_Background = interactive ? DOSFALSE : DOSTRUE;
-        push_input(Input(), FALSE, FALSE);
+        push_input(Input(), NULL, FALSE, FALSE);
         if (interactive) {
             BPTR startup;
             /* the argument line is in the buffer of Input(), too, and would
@@ -2096,15 +2124,18 @@ int main(void)
             if (!from_script[0]) {
                 startup = Open((STRPTR)"S:Startup-Sequence", MODE_OLDFILE);
                 if (startup)
-                    push_input(startup, TRUE, TRUE);
+                    push_input(startup, NULL, TRUE, TRUE);
             }
         }
         if (from_script[0]) {
             BPTR script = Open((STRPTR)from_script, MODE_OLDFILE);
             if (script)
-                push_input(script, TRUE, TRUE);
+                push_input(script, NULL, TRUE, TRUE);
         }
     }
+
+    if (then_input)
+        push_input(0, skip_ws(argstr) + 1, FALSE, FALSE);
 
     while (running && ninputs) {
         if (interactive && ninputs == 1)
@@ -2116,6 +2147,7 @@ int main(void)
             nblocks = 0;
             continue;
         }
+        read_more_lines(line, sizeof(line));
         /* a break typed at the prompt, or one the last command did not take,
          * is not for the next command */
         if (interactive && ninputs == 1)

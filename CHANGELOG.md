@@ -9,6 +9,8 @@ Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 - colorwheel.gadget has a knob of lxa's own, whatever the look.
 - **Mouse pointers** of Amiga programs are shown in the window with the whole Amiga screen: a paint program's cross hair, a text pointer, the busy pointer, and also the bar in Deluxe Paint V's pointer while it loads a file. Which one, its place, size and colors follow AmigaOS 3.1 (probes `intuition/pointer*`, `rtg/pointer`), and it grows with the window. The default one comes from the look or from `ENV:Sys/pointer.prefs`. `pointer = host` in the section `[display]`, `LXA_POINTER=host` or `--pointer host` keeps your desktop's pointer; `--rootless` always has it ([doc/configuration.md](doc/configuration.md#display)).
 - `WA_Pointer`, `WA_BusyPointer` and `WA_PointerDelay` work in `OpenWindowTags()`, too, and `WA_PointerDelay` waits as on 3.1. `SetWindowPointer()` leaves the window's fields alone. `POINTERA_WordWidth` and the resolutions of `pointerclass` count.
+- **`System()` and `Execute()` with several lines** run all of them; before, only the first. An error ends them, as in a command file. `System("")` no longer reads commands from the input, `cli_Background` is 0 in what a synchronous `System()` starts, and in command files a `+` at the end of a line continues it (probe `dos/syslines`).
+- **Debugger**: a Ctrl-C at its prompt always reaches the program, also one that ends right away. Before, a short program could be over first.
 - `SetPrefs()` changes the colors of the Workbench and of new screens, as long as there are no palette or pointer preferences.
 
 ## 0.16.1
