@@ -283,8 +283,9 @@ of `lxa.rom`:
   no artwork.
 
 The fonts topaz 8 and 9, the images of gadgets and menus and the pointers
-(`src/look/default.look`) are lxa's own, under lxa's MIT license. They have the
-sizes of 3.1's. Up to version 0.16.1 they were 3.1's.
+(`src/look/default.look`) are drawn for lxa, under lxa's MIT license. They have
+the sizes of 3.1's, and some of the glyphs came out the same as 3.1's or nearly so
+(numbers in `doc/third-party-code.md` of the source). Up to version 0.16.1 they were 3.1's.
 
 **Open point**: under which terms this may be passed on is not settled.
 

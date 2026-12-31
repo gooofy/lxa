@@ -3,7 +3,8 @@
 graphics.library's built-in fonts are lxa's own drawings, in `src/look/default.look`
 (MIT license), which the build packs into `lxa.rom` (`src/rom/lxa_look.h`). Another
 look file can replace them for a run, for example the original one, saved on your
-own Amiga ([look.md](look.md)).
+own Amiga ([look.md](look.md)). Some of the glyphs came out like 3.1's
+([third-party-code.md](third-party-code.md)).
 
 What programs can rely on is as on AmigaOS 3.1 (KS 40.70), measured on the reference
 machine as a black box (AGENTS.md §1a rule 5): topaz 8 is 8x8, baseline 6, flags

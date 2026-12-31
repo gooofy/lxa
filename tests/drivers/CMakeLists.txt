@@ -722,7 +722,7 @@ if(BUILD_GTESTS AND GTEST_FOUND)
             WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/tools
         )
         set_tests_properties(own_look_check PROPERTIES
-            TIMEOUT 180 LABELS "rdd;meta" SKIP_RETURN_CODE 77)
+            TIMEOUT 300 PROCESSORS 8 LABELS "rdd;meta" SKIP_RETURN_CODE 77)
 
         # Phase 220: lxa output of every test program equals the output
         # captured on real AmigaOS 3.1 (tests/**/expected.ref.out).

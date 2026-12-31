@@ -4,7 +4,7 @@ Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 
 ## Unreleased
 
-- **lxa has a look of its own.** The fonts topaz 8 and 9, the images of windows, gadgets and menus and the mouse pointers are drawn for lxa and under its MIT license; before, they were AmigaOS 3.1's. All sizes are the same, so windows, gadgets and texts are where they were. An update brings the new look; nothing in `~/.lxa` changes.
+- **lxa has a look of its own.** The fonts topaz 8 and 9, the images of windows, gadgets and menus and the mouse pointers are drawn for lxa and under its MIT license; before, they were AmigaOS 3.1's. Some letters still look the same (`doc/third-party-code.md` has the numbers). All sizes are the same, so windows, gadgets and texts are where they were. An update brings the new look; nothing in `~/.lxa` changes.
 - **The original look** comes from your own Amiga: `SYS:Tools/SaveLook`, run there or in an emulator, saves it into a file, and `lxa --look original.look`, `LXA_LOOK` or `look` in the section `[display]` of `config.ini` uses it ([doc/look.md](doc/look.md)).
 - colorwheel.gadget has a knob of lxa's own, whatever the look.
 

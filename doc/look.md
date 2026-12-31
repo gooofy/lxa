@@ -97,8 +97,9 @@ depth of your Workbench make no difference. Your Workbench is as before afterwar
 - `src/look/default.look` is a source file: edit it by hand and keep it lxa's own. SaveLook, run on lxa, saves the same,
   to the byte once it is packed: that includes its choice where rows of an image are equal (`rows`). Never put anything into it that was
   read off AmigaOS. ctest `own_look_check` (`tools/rdd/artwork.py`) compares each of its glyphs and images with 3.1's and
-  searches the repository and an installation for 3.1's artwork; it needs the private captures. What is the same by its
-  nature (a stem, an empty box) is named there with the reason.
+  searches the repository and an installation for 3.1's artwork; it needs the private captures. What is the
+  same in both is named there. A glyph that is not named must not become the same; the check prints how many are the same and
+  how many differ in up to three pixels ([third-party-code.md](third-party-code.md)).
 - The outer edge of a window lies above its gadgets until one of them is drawn alone. So the images' outermost columns and
   rows have the pen that the edge has there, or a click changes the frame (probes `intuition/edgesame*`).
 - `tests/rdd/test_savelook.py` runs SaveLook on lxa, where it must give back lxa's look, and on the 3.1 reference, where

@@ -2,16 +2,19 @@
 (tools/rdd/artwork.py) with two looks made up here."""
 
 import os
+import random
 import re
+import struct
 import sys
 import tempfile
 import unittest
+import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path[:0] = [os.path.join(ROOT, "tools"), os.path.join(ROOT, "tests", "look")]
 
 import make_other                          # noqa: E402
-from rdd import artwork, bundle, pylxa     # noqa: E402
+from rdd import artwork, bundle, captures, pylxa     # noqa: E402
 
 OWN = os.path.join(ROOT, "src", "look", "default.look")
 OTHER = os.path.join(ROOT, "tests", "look", "other.look")
@@ -107,7 +110,7 @@ class FinderTest(unittest.TestCase):
     def test_the_packed_original(self):
         paths = [os.path.join(self.tmp.name, n + ".look") for n in ("theirs", "ours")]
         finder = artwork.Finder(*paths, packed=(bytes(range(100)), bytes(range(50))))
-        self.assertEqual(finder.in_bytes(b"\0" * 20 + bytes(range(60, 80)) + b"\0" * 20), {"packed": 9})
+        self.assertEqual(finder.in_bytes(b"\0" * 20 + bytes(range(60, 80)) + b"\0" * 20), {"runs or strike": 9})
         self.assertEqual(finder.in_bytes(b"\0" * 20 + bytes(range(10, 45)) + b"\0" * 20), {})
 
     def test_a_picture(self):
@@ -125,11 +128,264 @@ class FinderTest(unittest.TestCase):
                      "\n".join("#" * n + "." * (9 - n) for n in range(1, 9))):
             self.assertEqual(self.found(text), [], text)
 
+    def test_what_is_plain(self):
+        """The shape decides, not how few different rows it has."""
+        e, f, h = ["####", "#...", "###.", "#...", "####"], ["####", "#...", "###.", "#...", "#..."], ["#..#", "#..#", "####", "#..#", "#..#"]
+        for shape in (e, f, h, R[:7]):
+            self.assertFalse(artwork._plain(shape), shape)
+        for shape in (["#..#"] * 5, ["####", "#..#", "#..#", "####"], ["#...", "#...", "####"], ["...#", "..#.", ".#..", "#..."],
+                      ["#...", "##..", "###.", "####"], ["#...", "##..", "##..", "####"], ["####"]):
+            self.assertTrue(artwork._plain(shape), shape)
+
+    def test_a_picture_that_is_not_readable_is_reported(self):
+        self.assertEqual(self.found(b"no picture", "x.png"), ["picture is no PNG"])
+
+    def test_a_line_over_one_letter(self):
+        """One hit of a glyph that differs from lxa's in up to 3 pixels is none, two are."""
+        with tempfile.TemporaryDirectory(prefix="rdd-artwork-") as tmp:
+            near = [R[0], R[1], "###....."] + R[3:]
+            paths = [os.path.join(tmp, n) for n in ("a.look", "b.look")]
+            for path, glyph in zip(paths, (R, near)):
+                with open(path, "w") as f:
+                    f.write(look(glyph, POINTER))
+            finder, path = artwork.Finder(*paths), os.path.join(tmp, "x.png")
+            for times, want in ((1, {}), (2, {"glyph 8 65": 2})):
+                with open(path, "wb") as f:
+                    f.write(png([(("." + r) * times).replace("#", "1").replace(".", "0") for r in R], 3, 8))
+                self.assertEqual(finder.in_file(path), want)
+
     def test_what_is_the_same_in_two_looks(self):
         a = {("glyph", 8, "65"): ("", R), ("glyph", 8, "66"): ("", R), ("image", "X", "med", "normal"): ("", ["SS", "BD"])}
         b = dict(a)
         b["glyph", 8, "66"] = ("", Q)
         self.assertEqual(artwork.equal(a, b), {("glyph", 8, "65"): 24, ("image", "X", "med", "normal"): 3})
+
+
+def made_up_look(seed):
+    """A look file with two fonts and images of random pixels, in the form of SaveLook"""
+    rnd = random.Random(seed)
+    out = ["LXA-LOOK 1", "source test", ""]
+    for size, width in ((8, 8), (9, 10)):
+        out.append("font %d %dx%d baseline 6 style 0 flags 65 boldsmear 1 pri 0" % (size, width, size))
+        for i in range(40):
+            rows = ["".join(rnd.choice("#.") for _ in range(width)) for _ in range(size)]
+            if i % 4 == 0:                      # few different rows, like an E or an F
+                rows = [rows[0], rows[1], rows[1], rows[0], rows[1], rows[1], rows[0], rows[1], rows[1]][:size]
+            out += ["glyph %d loc %d %d" % (65 + i, i * width, width)] + rows
+    for i, (w, h) in enumerate(((26, 11), (18, 10), (24, 11), (13, 11))):
+        out.append("image MADE%d med normal %dx%d at 0,0 box %dx%d" % (i, w, h, w, h))
+        out += ["".join(rnd.choice("BSDK") for _ in range(w)) for _ in range(h)]
+    return "\n".join(out + ["end", ""])
+
+
+def png(rows, kind, bits, sx=1, sy=1, filters=(0,)):
+    """A PNG of rows of 0 and 1; `kind` and `bits` are those of the format"""
+    colors = {0: (b"\0", b"\xff"), 2: (b"\x10\x20\x30", b"\xf0\x20\x30"), 3: (b"\0", b"\1"), 4: (b"\0\xff", b"\xc0\xff"),
+              6: (b"\0\0\0\xff", b"\xff\0\0\xff")}[kind]
+    rows = ["".join(c * sx for c in r) for r in rows for _ in range(sy)]
+    raw, above = b"", None
+    for y, row in enumerate(rows):
+        if bits < 8:
+            digits = "".join(format((int(c) * ((1 << bits) - 1) if kind == 0 else int(c)), "0%db" % bits) for c in row)
+            digits += "0" * (-len(digits) % 8)
+            line, n = bytes(int(digits[i:i + 8], 2) for i in range(0, len(digits), 8)), 1
+        else:
+            line, n = b"".join(colors[int(c)] for c in row), len(colors[0])
+        f, above = filters[y % len(filters)], above or bytes(len(line))
+        a, c = bytes(n) + line[:-n], bytes(n) + above[:-n]
+
+        def paeth(i):
+            p = a[i] + above[i] - c[i]
+            return min((abs(p - a[i]), 0, a[i]), (abs(p - above[i]), 1, above[i]), (abs(p - c[i]), 2, c[i]))[2]
+        guess = {0: lambda i: 0, 1: lambda i: a[i], 2: lambda i: above[i], 3: lambda i: (a[i] + above[i]) // 2, 4: paeth}[f]
+        raw += bytes([f]) + bytes((v - guess(i)) & 255 for i, v in enumerate(line))
+        above = line
+
+    def part(tag, body):
+        return struct.pack(">I", len(body)) + tag + body + struct.pack(">I", zlib.crc32(tag + body))
+    palette = part(b"PLTE", b"\x10\x20\x30\xff\xff\xff") if kind == 3 else b""
+    return (b"\x89PNG\r\n\x1a\n" + part(b"IHDR", struct.pack(">IIBBBBB", len(rows[0]), len(rows), bits, kind, 0, 0, 0)) + palette
+            + part(b"IDAT", zlib.compress(raw)) + part(b"IEND", b""))
+
+
+class Forms:
+    """The forms in which the artwork of a look was, or could be, in the repository.  self.theirs and self.ours
+    are look files; each form has all that is to be found, and the same form of the other look has nothing."""
+
+    def looks(self):
+        """(finder, the look to find, the other one), once for the class"""
+        cls = type(self)
+        if "finder" not in cls.__dict__:
+            cls.finder = artwork.Finder(self.theirs, self.ours)
+            cls.parsed = artwork.parse(self.theirs), artwork.parse(self.ours)
+        return cls.finder, cls.parsed[0], cls.parsed[1]
+
+    def glyphs(self, look, size):
+        """[(place, width, rows), ...]"""
+        out, x = [], 0
+        for key, (line, rows) in look.items():
+            if key[:2] == ("glyph", size):
+                x = int(line.split()[3]) if len(line.split()) > 3 else x
+                out.append((x, len(rows[0]), rows))
+                x += len(rows[0])
+        return out
+
+    def searched(self, kind, size=None):
+        """the names of what is searched, without those of the same shape"""
+        want = {name for name in self.looks()[0].shapes.values() if name.split()[0] == kind}
+        return {n for n in want if size is None or n.split()[1] == str(size)}
+
+    def look_in(self, name, data):
+        with tempfile.TemporaryDirectory(prefix="rdd-artwork-") as tmp:
+            path = os.path.join(tmp, name)
+            with open(path, "wb") as f:
+                f.write(data if isinstance(data, bytes) else data.encode("ascii"))
+            return self.finder.in_file(path)
+
+    def check(self, name, make, want, both=True):
+        finder, theirs, ours = self.looks()
+        self.assertTrue(want)
+        found = self.look_in(name, make(theirs))
+        self.assertEqual(sorted(want - set(found)), [], "%s: not found" % name)
+        if both:
+            self.assertEqual(self.look_in(name, make(ours)), {}, "%s: found in lxa's" % name)
+
+    def strike(self, look, size):
+        """(modulo, bytes) of a font as it is in memory"""
+        glyphs = self.glyphs(look, size)
+        modulo = (max(loc + w for loc, w, _ in glyphs) + 15) // 16 * 2
+        rows = [["0"] * (modulo * 8) for _ in range(size)]
+        for loc, w, glyph in glyphs:
+            for y, row in enumerate(glyph):
+                rows[y][loc:loc + w] = row.replace("#", "1").replace(".", "0")
+        return modulo, int("".join(map("".join, rows)), 2).to_bytes(modulo * size, "big")
+
+    def test_the_strike_of_a_font_in_a_header(self):
+        for size in (8, 9):
+            for digits, form in ((1, "0x%02x"), (1, "%d"), (2, "0x%04x"), (4, "0x%08lx"), (2, "$%04x")):
+                def header(look):
+                    data = self.strike(look, size)[1]
+                    data += bytes(-len(data) % digits)
+                    n = [form % int.from_bytes(data[i:i + digits], "big") for i in range(0, len(data), digits)]
+                    lines = [", ".join(n[i:i + 16]) for i in range(0, len(n), 16)]
+                    if form[0] == "$":
+                        return "strike:\n" + "".join("    dc.w %s\n" % r.replace(" ", "") for r in lines) + "    even\n"
+                    return "#define MODULO 1\n/* %d rows */\nstatic const UBYTE g_data[] = {\n    %s\n};\n" % (size, ",\n    ".join(lines))
+                with self.subTest(size=size, form=form):
+                    self.check("strike.h", header, self.searched("glyph", size))
+
+    def test_the_strike_of_a_font_in_a_program(self):
+        for size in (8, 9):
+            self.check("strike.bin", lambda look: b"\0abc" + self.strike(look, size)[1] + b"\0xyz", {"runs or strike"})
+
+    def test_images_as_runs(self):
+        def table(look, form, end):
+            lines = []
+            for key, (_, rows) in look.items():
+                if key[0] == "image" and rows:
+                    data = artwork.runs(rows)
+                    lines.append("    " + "".join(form % v for v in data) + end)
+            return "static const UBYTE g_pixels[] = {\n%s\n};\n" % "\n".join(lines)
+        for form, end in (("%d, ", ""), ("0x%02x,", ""), ("%d, ", "/* an image */")):
+            self.check("runs.h", lambda look: table(look, form, end), {"runs or strike"})
+
+    def test_the_output_of_a_probe(self):
+        """Pixels of a rastport, two glyphs of two colors beside each other, as many probes print them"""
+        for size in (8, 9):
+            for sep in ("", " "):
+                def output(look):
+                    out = []
+                    for i, (_, _, rows) in enumerate(self.glyphs(look, size)):
+                        out.append("-- letter %d" % i)
+                        for r in rows:
+                            r = r.replace("#", "3").replace(".", "2") + "0" * 7 + r.replace("#", "1").replace(".", "0") + "0" * 5
+                            out.append("  " + sep.join(r))
+                    return "\n".join(out) + "\n"
+                self.check("probe.ref.out", output, self.searched("glyph", size))
+
+    def picture(self, look):
+        """rows of 0 and 1 with all glyphs"""
+        rows = ["0" * 330]
+        for size in (8, 9):
+            glyphs = [g[2] for g in self.glyphs(look, size)]
+            for i in range(0, len(glyphs), 30):
+                for y in range(size):
+                    rows.append("".join(g[y] + "." for g in glyphs[i:i + 30]).replace("#", "1").replace(".", "0").ljust(330, "0"))
+                rows.append("0" * 330)
+        return rows
+
+    def test_pictures(self):
+        formats = [(3, 8), (3, 4), (3, 2), (3, 1), (0, 8), (0, 1), (0, 2), (2, 8), (6, 8), (4, 8)]
+        for n, (kind, bits) in enumerate(formats):
+            for sx, sy in ((1, 1), (2, 2), (1, 2)):
+                with self.subTest(kind=kind, bits=bits, sx=sx, sy=sy):
+                    filters = (0,) if bits < 8 else (0, 1, 2, 3, 4)
+                    self.check("x.png", lambda look: png(self.picture(look), kind, bits, sx, sy, filters), self.searched("glyph"), n == 0)
+
+    def test_all_that_differs_is_searched(self):
+        """But for what is plain (lines, frames, an L, triangles, a ring), named here, and what one of lxa's glyphs has in it, too"""
+        finder, theirs, ours = self.looks()
+        masks = {tuple(artwork._trim(m)) for m in finder.shapes}
+
+        def in_own(shape):
+            """with empty rows below: an X has a ^ in it, and an empty line below it"""
+            w, h = len(shape[0]), len(shape)
+            for key, (_, rows) in ours.items():
+                rows = rows + ["." * len(rows[0])] * len(rows) if key[0] == "glyph" else []
+                if any([r[x:x + w] for r in rows[y:y + h]] == shape for y in range(len(rows) - h + 1) for x in range(len(rows[0]) - w + 1)):
+                    return True
+            return False
+        left = {8: "", 9: "", "image": set()}
+        for key, (_, rows) in theirs.items():
+            if not rows or ours.get(key, (0, 0))[1] == rows or key[0] not in ("glyph", "image"):
+                continue
+            shape = artwork._trim(rows)
+            if key[0] == "image":
+                if not any(tuple(m) in masks for m in artwork._masks(key, rows)):
+                    left["image"].add(key[1])
+            elif artwork.pixels(rows) > artwork.MIN_GLYPH and tuple(shape) not in masks:
+                if artwork._plain(shape):
+                    left[key[1]] += chr(int(key[2])) if key[2].isdigit() else ""
+                else:
+                    self.assertTrue(in_own(shape), "%s is not searched" % (key,))
+        self.assertEqual(left, self.plain)
+
+
+class MadeUpFormsTest(Forms, unittest.TestCase):
+    plain = {8: "", 9: "", "image": set()}
+
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory(prefix="rdd-artwork-")
+        cls.addClassCleanup(tmp.cleanup)
+        cls.theirs, cls.ours = (os.path.join(tmp.name, n) for n in ("theirs.look", "ours.look"))
+        for path, seed in ((cls.theirs, 1), (cls.ours, 2)):
+            with open(path, "w") as f:
+                f.write(made_up_look(seed))
+
+
+@unittest.skipIf(captures.no_original_look(), captures.no_original_look())
+class OriginalFormsTest(Forms, unittest.TestCase):
+    """The same with the look of AmigaOS 3.1; what is made from it stays in a temporary directory."""
+    no_glyph = "".join(map(chr, range(128, 160)))           # they have the default glyph, a frame
+    plain = {8: "/\\l|" + no_glyph, 9: "/L[\\]l|" + no_glyph, "image": {"DEPTH", "MX"}}
+    ours = OWN
+
+    @classmethod
+    def setUpClass(cls):
+        cls.theirs = captures.original_look()
+
+
+class UnreadableTest(unittest.TestCase):
+    def test_a_picture_that_cannot_be_decoded_is_no_empty_one(self):
+        good = png(["0110", "1001"], 3, 8)
+        interlaced = good[:28] + b"\1" + good[29:]
+        for data in (b"GIF89a", b"", good[:40], good.replace(b"IDAT", b"IDAX"), interlaced):
+            with tempfile.NamedTemporaryFile(suffix=".png") as f:
+                f.write(data)
+                f.flush()
+                with self.assertRaises(artwork.Unreadable):
+                    artwork.read_png(f.name)
 
 
 if __name__ == "__main__":

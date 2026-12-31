@@ -36,5 +36,9 @@ of the AmigaOS 3.1 icons until v0.11.90; they are now drawn by
 `tools/gen_icon_defaults.py` (MIT). Only their sizes and depth follow 3.1.
 The glyphs of topaz 8 and 9 (`doc/rom-fonts.md`), the images of gadgets and menus
 and the pointers, all in `src/look/default.look`, were read off AmigaOS 3.1 up to
-version 0.16.1; since then they are drawn for lxa (MIT), in 3.1's sizes. ctest
-`own_look_check` compares them with 3.1's (`doc/look.md`).
+version 0.16.1; since then they are drawn for lxa (MIT), in 3.1's sizes. The glyphs were
+entered by hand as rows of pixels, and nothing was read from 3.1's font, but
+some came out like 3.1's: of 190 glyphs each, 71 of topaz 8 and 17 of topaz 9 are
+the same, and 35 and 15 more differ in one to three pixels. So are the images of
+an empty checkbox. ctest `own_look_check` compares them with 3.1's, prints these
+numbers and fails when another glyph becomes the same (`doc/look.md`).
