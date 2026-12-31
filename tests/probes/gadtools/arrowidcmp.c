@@ -19,12 +19,13 @@ static void more(void)
 static void filter(void)
 {
     struct IntuiMessage *m, *f, *p;
-    BOOL held = TRUE;
+    BOOL held = TRUE, last;
 
     raw = TRUE;
     hold("more", bx, by);
-    while (nev < 9) {
+    do {
         WaitTOF();
+        last = nev >= 9;                /* asked before the messages are: its own is among them */
         if (nev == 7 && held)
             button(held = FALSE);
         while ((m = (struct IntuiMessage *)GetMsg(win->UserPort))) {
@@ -37,7 +38,7 @@ static void filter(void)
                 probe_dec((WORD)m->Code);
             ReplyMsg((struct Message *)m);
         }
-    }
+    } while (!last);
     probe_ch('\n');
 }
 
