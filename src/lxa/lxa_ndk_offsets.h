@@ -32,6 +32,9 @@
 #define OFF_VP_MODES       32  /* struct ViewPort.Modes */
 #define OFF_EB_LIBLIST    378  /* struct ExecBase.LibList */
 #define OFF_LN_NAME        10  /* struct Node.ln_Name */
+#define OFF_LN_TYPE         8  /* struct Node.ln_Type */
+#define OFF_PR_CLI        172  /* struct Process.pr_CLI */
+#define OFF_CLI_MODULE     60  /* struct CommandLineInterface.cli_Module */
 #define OFF_VP_CM           4  /* struct ViewPort.ColorMap */
 #define OFF_CM_MODEID      36  /* struct ColorMap.VPModeID */
 #define OFF_CM_COUNT        2  /* struct ColorMap.Count */

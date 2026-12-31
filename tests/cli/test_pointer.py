@@ -214,6 +214,26 @@ class X11Test(PointerBase, clip.Base):
         self.sees_one()
         self.assertIsNone(self.lxa.poll())
 
+    def test_a_command_of_the_shell(self):
+        """The same with one typed into lxa's shell, whose process goes on.  The next command,
+        at the same place in memory, does not hide the pointer in the window of the first."""
+        self.lxa = subprocess.Popen([LXA], cwd=self.dir, bufsize=0, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                    stderr=subprocess.PIPE, env={**self.env, "LXA_WORKBENCH": "640x256x4", **self.shown})
+        self.ends(self.lxa)
+        self.assertEqual(self.ask("pointertool"), "ready")
+        self.mouse(400, 300)
+        self.do("own", "colors", "hide")
+        self.shows((1, 1), (0, 0), {0})
+        self.lxa.stdin.write(b"leave\n")
+        self.sees_one()
+        self.assertEqual(self.ask("pointertool"), "ready")
+        self.do("own", "colors", "hide")
+        self.shows((1, 1), (0, 0), {0})
+        self.do("behind")
+        self.sees_one()
+        self.do("first")
+        self.shows((1, 1), (0, 0), {0})
+
     def test_the_debugger(self):
         """While it asks, nothing in the window moves: the host's pointer.  Then the program's again."""
         terminal, other = pty.openpty()

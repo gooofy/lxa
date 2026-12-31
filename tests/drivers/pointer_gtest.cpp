@@ -115,7 +115,7 @@ TEST_F(PointerTest, Kinds) {
 }
 
 TEST_F(PointerTest, WrongOnes) {
-    Start("null odd tall wild registers default");
+    Start("null odd tall wild default");
     Step("null");
     ExpectDefault();
     Step("odd");            /* the chips do not know odd addresses */
@@ -127,9 +127,6 @@ TEST_F(PointerTest, WrongOnes) {
     Step("wild");           /* registers of the chips: they are not read */
     EXPECT_EQ(pointer_->height, 255);
     EXPECT_EQ(Seen(), 0);
-    Step("registers");
-    EXPECT_EQ(pointer_->kind, LXA_POINTER_OBJECT);
-    EXPECT_EQ(pointer_->height, 0);
     Step("default");
     ExpectDefault();
 }

@@ -21,10 +21,12 @@ int pselect(int n, fd_set *in, fd_set *out, fd_set *error, const struct timespec
                dlsym(RTLD_NEXT, "pselect");
     if (!torn && n > 0 && in && FD_ISSET(n - 1, in) && isatty(n - 1) && mask)
     {
+        int ms = 0;
+
         torn = 1;
         do                                      /* the first thing typed is Ctrl-C */
             usleep(1000);
-        while (sigpending(&waiting) == 0 && !sigismember(&waiting, SIGINT));
+        while (++ms < 10000 && sigpending(&waiting) == 0 && !sigismember(&waiting, SIGINT));
         return 1;
     }
     return real(n, in, out, error, limit, mask);

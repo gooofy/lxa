@@ -22,7 +22,8 @@ SCR_W Screen Width; SCR_H Screen Height; SCR_TITLE Screen Title; SCR_DEFTITLE Sc
 SCR_BARH Screen BarHeight; SCR_BARVB Screen BarVBorder; SCR_BARHB Screen BarHBorder; SCR_MENUVB Screen MenuVBorder
 SCR_MENUHB Screen MenuHBorder; SCR_WBL Screen WBorLeft; SCR_WBT Screen WBorTop; SCR_WBR Screen WBorRight
 SCR_WBB Screen WBorBottom; SCR_FLAGS Screen Flags; SCR_VP Screen ViewPort; SCR_RP Screen RastPort; SCR_BM Screen BitMap
-SCR_LAYERS Screen LayerInfo; SCR_EXTDATA Screen ExtData; VP_MODES ViewPort Modes; EB_LIBLIST ExecBase LibList; LN_NAME Node ln_Name
+SCR_LAYERS Screen LayerInfo; SCR_EXTDATA Screen ExtData; VP_MODES ViewPort Modes; EB_LIBLIST ExecBase LibList; LN_NAME Node ln_Name; LN_TYPE Node ln_Type;
+PR_CLI Process pr_CLI; CLI_MODULE CommandLineInterface cli_Module
 VP_CM ViewPort ColorMap; CM_MODEID ColorMap VPModeID; CM_COUNT ColorMap Count
 CM_TABLE ColorMap ColorTable; CM_LOWBITS ColorMap LowColorBits; CM_TYPE ColorMap Type
 RP_FONT RastPort Font; RP_BITMAP RastPort BitMap
@@ -56,7 +57,8 @@ def main():
     fields = [f.split() for f in re.split(r"[;\n]", FIELDS) if f.strip()]
     src = ["#include <intuition/intuition.h>", "#include <intuition/screens.h>",
            "#include <intuition/intuitionbase.h>", "#include <graphics/text.h>",
-           "#include <graphics/view.h>", "#include <graphics/sprite.h>", "#include <exec/execbase.h>", "#include <stddef.h>"]
+           "#include <graphics/view.h>", "#include <graphics/sprite.h>", "#include <exec/execbase.h>", "#include <dos/dosextens.h>",
+           "#include <stddef.h>"]
     # +1 so no value is 0 (zero-initialised globals would go to .comm)
     src += ["int %s = offsetof(struct %s, %s) + 1;" % (n, s, f) for n, s, f in fields]
     with tempfile.NamedTemporaryFile("w", suffix=".c", delete=False) as t:

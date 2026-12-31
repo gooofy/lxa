@@ -45,6 +45,8 @@
 enum { XRES_DEFAULT, XRES_140NS, XRES_70NS, XRES_35NS, XRES_SCREENRES, XRES_LORES, XRES_HIRES };
 enum { YRES_HIGHASPECT = 3, YRES_SCREENRESASPECT = 5 };
 
+#define NT_PROCESS      13      /* exec/nodes.h */
+
 typedef struct
 {
     uint32_t data;              /* struct LxaPointerImage.data */
@@ -58,6 +60,8 @@ typedef struct
     int kind;
     sprite_t sprite;            /* LXA_POINTER_WINDOW and _OBJECT */
     uint32_t task;              /* that has set it */
+    uint32_t command;           /* that it ran for the shell, see running_command() */
+    bool abandoned;             /* that program is no more */
 } pointer_t;
 
 typedef struct
@@ -169,6 +173,24 @@ static record_t *new_record(uint32_t window)
     return &g_records[g_record_count++];
 }
 
+/* A shell runs its commands in its own process: the command is what cli_Module says, 0
+ * between two of them.  0 for all other tasks. */
+static uint32_t running_command(uint32_t task)
+{
+    uint32_t cli = task && m68k_read_memory_8(task + OFF_LN_TYPE) == NT_PROCESS
+                 ? m68k_read_memory_32(task + OFF_PR_CLI) << 2 : 0;
+
+    return cli ? m68k_read_memory_32(cli + OFF_CLI_MODULE) : 0;
+}
+
+/* Kept once it is so: another program can get the same place in memory. */
+static bool is_abandoned(pointer_t *p)
+{
+    if (p->task && (!lxa_is_live_task(p->task) || (p->command && running_command(p->task) != p->command)))
+        p->abandoned = true;
+    return p->abandoned;
+}
+
 /* the default pointer clears what SetPointer() left in the window, the others do not */
 static void take(record_t *r, const pointer_t *p)
 {
@@ -192,6 +214,7 @@ static void set(uint32_t window, uint32_t kind, uint32_t image, bool later)
 
     if (!r && !(r = new_record(window)))
         return;
+    p.command = running_command(p.task);
     if (kind == LXA_POINTERKIND_WINDOW)
     {
         p.sprite.data = m68k_read_memory_32(window + OFF_W_POINTER);
@@ -225,8 +248,11 @@ static void gone(uint32_t window)
 static void tick(void)
 {
     for (int i = 0; i < g_record_count; i++)
+    {
         if (g_records[i].ticks && !--g_records[i].ticks)
             take(&g_records[i], &g_records[i].later);
+        is_abandoned(&g_records[i].now);
+    }
 }
 
 /* how wide a pixel of the screen is, in 35 ns */
@@ -273,7 +299,8 @@ static int pointer_unit(const sprite_t *s, uint16_t modes, bool board)
 /* what is shown now, and where on the front screen */
 typedef struct
 {
-    uint32_t screen, window, task;
+    uint32_t screen, window;
+    bool abandoned;             /* its program is no more */
     display_t *display;
     uint16_t modes;
     bool board;
@@ -286,7 +313,7 @@ typedef struct
 static bool look_up(shown_t *now)
 {
     uint32_t base = display_intuition_base();
-    const record_t *r;
+    record_t *r;
     int unit, screen;
 
     memset(now, 0, sizeof(*now));
@@ -300,7 +327,7 @@ static bool look_up(shown_t *now)
     if (r)
     {
         now->kind = r->now.kind;
-        now->task = r->now.task;
+        now->abandoned = is_abandoned(&r->now);
         now->sprite = r->now.sprite;
     }
     if (now->kind == LXA_POINTER_DEFAULT || now->kind == LXA_POINTER_BUSY)
@@ -393,7 +420,7 @@ bool pointer_shown(lxa_pointer_t *out)
     return true;
 }
 
-/* Nobody will show the pointer again: the task that has hidden it was stopped by an error
+/* Nobody will show the pointer again: the program that has hidden it was stopped by an error
  * or has ended. */
 bool pointer_abandoned(const lxa_pointer_t *pointer)
 {
@@ -402,7 +429,7 @@ bool pointer_abandoned(const lxa_pointer_t *pointer)
     for (int i = 0; i < pointer->width * pointer->height; i++)
         if (pointer->pixels[i])
             return false;
-    return look_up(&now) && now.task && !lxa_is_live_task(now.task);
+    return look_up(&now) && now.abandoned;
 }
 
 void pointer_frame(void)

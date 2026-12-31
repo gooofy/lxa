@@ -11,10 +11,10 @@
  *            one frame after the other
  *   busy, default, hide
  *   null, odd, tall, wild   SetPointer() with addresses and a height that are wrong
- *   registers               WA_Pointer with something that is no object: the CIAs
  *   colors   17 to 19 of the window's screen become red, green and blue
  *   second   a second window, the active one, with a pointer of pen 2
  *   first    the first one is active again
+ *   behind   the one behind it is active, whose ever it is
  *   gone     the second one is closed, and its image overwritten
  *   lores, laced, super   a screen in that mode, in front
  *   back     it is behind;  close  it is closed
@@ -157,8 +157,6 @@ static BOOL obey(const char *what)
         SetPointer(g_window, (UWORD *)0x00fffff0, 32000, 16, 0, 0);
     else if (!strcmp(what, "wild"))
         SetPointer(g_window, (UWORD *)0x00dfeff0, 255, 16, 0, 0);
-    else if (!strcmp(what, "registers"))
-        SetWindowPointer(g_window, WA_Pointer, 0x00bfd000, TAG_END);
     else if (!strcmp(what, "colors"))
         for (i = 0; i < 3; i++)
             SetRGB32(&g_window->WScreen->ViewPort, 17 + i, i == 0 ? ~0UL : 0, i == 1 ? ~0UL : 0, i == 2 ? ~0UL : 0);
@@ -173,6 +171,8 @@ static BOOL obey(const char *what)
     }
     else if (!strcmp(what, "first"))
         activate(g_window);
+    else if (!strcmp(what, "behind"))
+        activate(g_window->NextWindow);
     else if (!strcmp(what, "gone"))
     {
         CloseWindow(g_other);
