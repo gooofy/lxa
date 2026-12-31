@@ -20,7 +20,7 @@ A directory per snapshot:
 
 | File | Content |
 |---|---|
-| `meta.json` | `{"schema":"lxa-bundle/1","backend":"lxa"\|"ref","scenario","snapshot","profile","window","screen":{width,height,depth},"files":[...]}` — JSON Schema `tools/rdd/schemas/meta.schema.json` |
+| `meta.json` | `{"schema":"lxa-bundle/1","backend":"lxa"\|"ref","scenario","snapshot","profile","look"(lxa),"window","screen":{width,height,depth},"files":[...]}` — JSON Schema `tools/rdd/schemas/meta.schema.json` |
 | `screen.png` | 8-bit palette PNG; **pixel value = pen index** (palette for display only) |
 | `palette.json` | `[[r,g,b], ...]` per pen, 8-bit components |
 | `tree.json` | `lxa-tree/1` (below), keys sorted |
@@ -91,26 +91,42 @@ Bundles without `app_files` have no saved files.
 
 `tests/golden/<app>/<scenario>/` has `scenario.yaml` and `golden.json` of every
 golden. The bundles, `ref/<snapshot>/`, stand beside them for lxa's own
-programs and for freely licensed ones. **Captures of programs that are not
-freely licensed are kept outside of the repository**, in
+programs and for freely licensed ones, but without their pictures. **Pictures,
+which show the fonts and gadgets of AmigaOS, and all captures of programs that
+are not freely licensed are kept outside of the repository**, in
 `<app>/<scenario>/ref/` of the directory `lxa-private-goldens` beside the main
 checkout (a git worktree finds the same one) or of `LXA_PRIVATE_GOLDENS` (a
 relative path counts from the main checkout, not from the current directory).
 `tools/rdd/captures.py` has the rule (`keeps_outside`, from the app's manifest,
 see `apps/README.md`; a scenario with `wb31: true` runs a Workbench 3.1 program
-and counts as not free, whatever starts it) and the lookup (`ref_dir`).
+and counts as not free, whatever starts it) and the lookups (`ref_dir`,
+`pictures_dir`).
 
 `golden.json` has `ref_sha256`, a SHA-256 over the names and contents of all
-files in `ref/` (`sha256sum` lines in the order of the names). Other captures
-fail the golden and `golden_lint`. A golden whose outside captures are not
-there is skipped (exit 77), so the test suite passes without them;
-`golden_lint` says how many there are.
+files in `ref/` but the pictures (`sha256sum` lines in the order of the names),
+and `pictures_sha256`, the same over the pictures; without the latter the golden
+has none. Other captures or pictures fail the golden and `golden_lint`.
+
+lxa's pixels can equal those pictures only with the look of AmigaOS 3.1:
+`look/original.look` in the same directory (`captures.original_look`,
+[look.md](look.md)). lxa runs a golden with it, and `meta.json` of its bundles has
+`"look": "original"`, else `"own"`. The test suite passes without all that:
+
+- without the pictures or the look a golden runs with lxa's own look, and its
+  trees, colors, texts and files are compared; the line of the result says that
+  the pictures were not. Lines of the output that show the look itself are left
+  out (`prints_look` in the scenario);
+- a golden whose other captures are outside and not there is skipped (exit 77).
+
+`golden_lint` says how many there are of both. A bundle of lxa's own look is never
+compared with a picture (an `error` in `rdd report`), nor promoted.
 
 `golden_lint` fails when
 
-- captures that belong outside are inside `tests/golden`;
-- the outside directory has captures, but not those of every golden, or some
-  without a golden (an empty or missing directory is fine). The outside
+- pictures or captures that belong outside are inside `tests/golden`, or one of the
+  outside pictures is anywhere in the repository;
+- the outside directory has captures, but not those of every golden, or not the
+  original look, or some captures without a golden (an empty or missing directory is fine). The outside
   directory serves all branches, so captures whose golden is on another branch
   are reported, too: do not remove those;
 - git does not track a file of a `ref/`, in either repository: the golden would

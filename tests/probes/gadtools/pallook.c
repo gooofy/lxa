@@ -4,6 +4,7 @@
  * has) and what GT_SetGadgetAttrs() changes; new GTCY_Labels of a cycle gadget
  * and GA_Immediate of a string gadget.  Found with AmiBlitz 3's examples
  * gtpalette, gtchangecycle, gtstring and gtinteger.
+ * rdd: original look (prints gadgets and texts pixel by pixel)
  */
 #include <intuition/intuition.h>
 #include <intuition/screens.h>

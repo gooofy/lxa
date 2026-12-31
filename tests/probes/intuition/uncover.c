@@ -1,6 +1,7 @@
 /*
  * Probe (Phase 281): a simple refresh window is told to refresh whichever way
  * the window in front of it goes away.
+ * rdd: original look (prints numbers of text and gadget pixels)
  */
 #include <exec/types.h>
 #include <intuition/intuition.h>

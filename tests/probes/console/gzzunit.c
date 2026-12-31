@@ -7,6 +7,7 @@
  * Every case runs on a plain and on a GIMMEZEROZERO window of the same size.
  * The interior is a whole number of character cells (partcell.c has the rest).
  * Pixels are read through window->RPort, the coordinates a program uses.
+ * rdd: original look (prints numbers of text pixels)
  */
 #include <exec/types.h>
 #include <exec/io.h>

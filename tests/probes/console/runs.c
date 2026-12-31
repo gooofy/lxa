@@ -10,6 +10,7 @@
  * control character or a sequence, is drawn by itself, and so are more of them right
  * behind it; after others, also in the line before, it belongs to them ("upper half
  * in bold and italic").
+ * rdd: original look (prints hashes of text)
  */
 #include "conmap.h"
 

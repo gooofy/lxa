@@ -8,6 +8,7 @@
  *  - itexticlass: box and pixels of an IntuiText image
  *  - pointerclass: the object and its attributes
  * rdd: fonts wb31
+ * rdd: original look (prints sizes and hashes of the images)
  */
 #include <exec/memory.h>
 #include <intuition/intuition.h>

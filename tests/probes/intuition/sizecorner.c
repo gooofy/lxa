@@ -3,6 +3,7 @@
  * wide right border, its inner line goes on over the left column of the size
  * gadget's image (seen where the image has another pen there: two colours, the
  * old look).  Borders of several widths, active and not active.
+ * rdd: original look (prints the system gadgets, pixel by pixel)
  */
 #include <exec/types.h>
 #include <intuition/intuition.h>

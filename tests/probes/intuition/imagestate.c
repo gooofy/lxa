@@ -5,6 +5,7 @@
  * disabled, in an inactive window, in the window's border; with an image that
  * draws the disabled state itself (IA_SupportsDisable) and one that does not.
  * And the font of the gadget's text.
+ * rdd: original look (prints numbers of text and gadget pixels)
  */
 #include <exec/types.h>
 #include <exec/ports.h>

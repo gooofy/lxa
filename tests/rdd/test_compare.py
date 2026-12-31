@@ -28,7 +28,7 @@ def tree(backend, wbor_top=2, gadget_top=20, title="Win"):
 
 
 def make_bundle(d, backend, pens, hidden=None, ignore_tick=None, by_colour=None,
-                palette=((0, 0, 0), (255, 255, 255), (0, 0, 0), (102, 136, 187)), flags=0, **kw):
+                palette=((0, 0, 0), (255, 255, 255), (0, 0, 0), (102, 136, 187)), flags=0, look="original", **kw):
     tp = os.path.join(d, "t-%s.json" % backend)
     t = tree(backend, **kw)
     t["screens"][0]["windows"][0]["flags"] = flags
@@ -36,11 +36,36 @@ def make_bundle(d, backend, pens, hidden=None, ignore_tick=None, by_colour=None,
     snap = b"LXASNAP1 32 16 2 4\n" + bytes(sum(palette, ())) + pens
     out = os.path.join(d, "run", "s", backend, "startup")
     bundle.write_bundle(out, backend, "s", "startup", snap, tp, stdout="x", hidden=hidden,
-                        ignore_tick=ignore_tick, by_colour=by_colour)
+                        ignore_tick=ignore_tick, by_colour=by_colour, extra_meta={"look": look} if backend == "lxa" else None)
     return out
 
 
 class Compare(unittest.TestCase):
+    def test_pictures_elsewhere_and_no_pictures(self):
+        """a golden's pictures are not beside the rest of its bundles"""
+        with tempfile.TemporaryDirectory() as d:
+            a = make_bundle(d, "lxa", bytes([1]) + bytes(511), palette=((0, 0, 0),) * 3 + ((9, 9, 9),))
+            b, apart = make_bundle(d, "ref", bytes(512)), os.path.join(d, "pictures")
+            os.mkdir(apart)
+            os.rename(os.path.join(b, "screen.png"), os.path.join(apart, "screen.png"))
+            res, _ = compare.compare_bundles(a, b, apart)
+            self.assertEqual((res["pixels"]["diff_pixels"], len(res["palette"])), (1, 2))
+            res, mask = compare.compare_bundles(a, b, False)
+            self.assertNotIn("pixels", res)
+            self.assertIsNone(mask)
+            self.assertEqual(len(res["palette"]), 2, "the colours are compared all the same")
+            self.assertEqual(len(compare.counted_palette(res)), 2)
+            self.assertEqual(compare.counted_palette(res, racing_pens=True), [], "nobody knows which pens show")
+            with self.assertRaisesRegex(appfiles.CompareError, "has a picture"):
+                compare.compare_bundles(a, b)
+
+    def test_a_picture_with_another_look_is_never_compared(self):
+        with tempfile.TemporaryDirectory() as d:
+            a, b = make_bundle(d, "lxa", bytes(512), look="own"), make_bundle(d, "ref", bytes(512))
+            with self.assertRaisesRegex(appfiles.CompareError, "own look"):
+                compare.compare_bundles(a, b)
+            self.assertEqual(compare.compare_bundles(a, b, False)[0]["tree"], [])
+
     def test_identical(self):
         with tempfile.TemporaryDirectory() as d:
             pens = bytes(32 * 16)

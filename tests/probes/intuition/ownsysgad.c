@@ -3,6 +3,7 @@
  * it for itself (Directory Opus 5 does, for its listers): it is still drawn
  * with the frame, and a click is a gadget message of the program.  And what
  * the system gadgets look like while the button is held.
+ * rdd: original look (prints the system gadgets, pixel by pixel)
  */
 #include <exec/memory.h>
 #include <intuition/intuition.h>

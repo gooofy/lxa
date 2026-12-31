@@ -9,6 +9,7 @@
  * Not shown, because lxa does it otherwise and nobody sees it: how much of the
  * background of a slider's level, a string gadget, and of knobs, colours and lines that
  * GT_SetGadgetAttrs() changes is drawn anew.
+ * rdd: original look (prints rows of text pixels)
  */
 #include <intuition/intuition.h>
 #include <intuition/screens.h>

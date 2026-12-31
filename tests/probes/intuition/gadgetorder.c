@@ -3,6 +3,7 @@
  * gadgets, and these each other.  A gadget with a plain image in pen 3 covers a
  * part of the zoom, the depth and the size gadget; rows of pens through them are
  * printed.  (PageStream 2's right arrow and the size gadget share a column.)
+ * rdd: original look (prints the system gadgets, pixel by pixel)
  */
 #include <exec/types.h>
 #include <intuition/intuition.h>

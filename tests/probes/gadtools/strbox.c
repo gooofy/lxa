@@ -2,6 +2,7 @@
  * Probe (Task S12i): the string gadget within the box of a STRING_KIND and an
  * INTEGER_KIND gadget, for boxes of each height and fonts of two sizes.  Asm-Pro
  * has one 13 high.
+ * rdd: original look (prints numbers of text pixels)
  */
 #include <intuition/intuition.h>
 #include <intuition/screens.h>

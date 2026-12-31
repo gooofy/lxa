@@ -5,6 +5,7 @@
  * the arrangement while the region is installed.  Printed: the layer's parts
  * and hashes of the screen.  An argument selects sections whose pictures are
  * dumped.
+ * rdd: original look (prints hashes of a layer with text)
  */
 #include "layerprobe.h"
 

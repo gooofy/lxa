@@ -3,6 +3,7 @@
  * cursor and pens, and both can be used; closing one leaves the other alone.
  * KickPascal has one for its editor and one for its messages, and shows the
  * error with the first while the second one waits for a key.
+ * rdd: original look (prints numbers of text pixels)
  */
 #include "conmap.h"
 #include <devices/input.h>

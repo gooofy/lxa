@@ -2,6 +2,7 @@
  * Probe (Phase 281): how a selected boolean gadget looks, for every highlight
  * mode and imagery: opened selected, refreshed, clicked, changed by the
  * program, damaged; the picture must follow GFLG_SELECTED.
+ * rdd: original look (prints numbers of text and gadget pixels)
  */
 #include <exec/types.h>
 #include <exec/ports.h>

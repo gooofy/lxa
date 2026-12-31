@@ -4,6 +4,7 @@
  * and not active, as rows of pens; the same window under a taller font; the
  * images of sysiclass that programs make for themselves; GadTools' check box,
  * radio buttons and scroller.
+ * rdd: original look (prints the gadgets and images, pixel by pixel)
  */
 #include <exec/types.h>
 #include <graphics/rastport.h>

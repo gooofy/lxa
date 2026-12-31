@@ -34,6 +34,10 @@ A scenario is one YAML file, executed unchanged on both backends:
                                         # with mathieeesingbas.library: 3.1's uses
                                         # instructions that its 68040.library does
                                         # not know (Software Failure 8000000B)
+    prints_look: {lines: "^ *matrix ", why: "..."}  # optional: lines of the
+                                        # program's output (a regular expression) that
+                                        # show AmigaOS' artwork; a golden compares them
+                                        # only together with its pictures
     # args, stack, before, fast, fonts and rtg of an app come from `start` in its manifest
     # (apps/README.md); here they stand only to say something else
     app:
@@ -158,6 +162,7 @@ so far are kept). See doc/rdd-snapshot.md for the bundle produced by
 import hashlib
 import json
 import os
+import re
 
 import yaml
 
@@ -273,6 +278,7 @@ class Scenario:
         if self.keymaps not in (None, "wb31"):
             raise ScenarioError("%s: keymaps must be wb31" % path)
         self.wb31 = bool(doc.get("wb31", False))
+        self.look_lines = self._look_lines(path, doc["prints_look"]) if "prints_look" in doc else None
         self.prefs = doc.get("prefs")
         if self.prefs and not os.path.isdir(self.prefs_dir()):
             raise ScenarioError("%s: prefs directory %s missing" % (path, self.prefs))
@@ -359,6 +365,17 @@ class Scenario:
                         raise ScenarioError("%s: %s needs a text that says why" % (path, option))
             if kind == "snapshot" and "files" in args:
                 args["files"] = self._files(path, args["files"])
+
+    @staticmethod
+    def _look_lines(path, look):
+        """The checked `prints_look`, as a compiled regular expression."""
+        if (isinstance(look, dict) and set(look) == {"lines", "why"}
+                and all(isinstance(v, str) and v.strip() for v in look.values())):
+            try:
+                return re.compile(look["lines"])
+            except re.error:
+                pass
+        raise ScenarioError("%s: prints_look must be {lines: regular expression, why: text}" % path)
 
     @staticmethod
     def _reference(path, ref):

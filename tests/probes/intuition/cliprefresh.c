@@ -3,6 +3,7 @@
  * with a clip region the program stays limited to the damage after Intuition has
  * drawn, and after it changed the region itself.  Taking the region out lifts the
  * limit (and on 3.1 nothing can be drawn after the refresh: not looked at here).
+ * rdd: original look (prints numbers of text and gadget pixels)
  */
 #include "clipprobe.h"
 

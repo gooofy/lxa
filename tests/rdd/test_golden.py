@@ -4,6 +4,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -13,7 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from rdd import appfiles, compare, golden, scenario  # noqa: E402
+from rdd import appfiles, captures, compare, golden, scenario  # noqa: E402
 from test_compare import make_bundle  # noqa: E402
 
 PENS_REF = bytes([0] * 512)
@@ -32,6 +33,8 @@ class Golden(unittest.TestCase):
         env = mock.patch.dict(os.environ, LXA_PRIVATE_GOLDENS=os.path.join(self.d, "private"))
         env.start()
         self.addCleanup(env.stop)
+        self.private = os.path.join(self.d, "private")
+        subprocess.run(["git", "init", "-q", self.private], check=True)
         self.scn = os.path.join(self.d, "s.yaml")
         with open(self.scn, "w") as f:
             f.write("name: s\napp:\n  sample: Tests/Dos/HelloWorld\nsteps:\n  - launch\n  - snapshot: startup\n")
@@ -48,7 +51,8 @@ class Golden(unittest.TestCase):
         shutil.rmtree(self.d)
 
     def eval_lxa(self, lpath):
-        res, _ = compare.compare_bundles(lpath, os.path.join(self.gdir, "ref", "startup"))
+        res, _ = compare.compare_bundles(lpath, os.path.join(self.gdir, "ref", "startup"),
+                                         os.path.join(captures.pictures_dir(self.gdir), "startup"))
         return golden.evaluate(self.g, "startup", res)
 
     def test_promote_records_ratchet(self):
@@ -58,7 +62,9 @@ class Golden(unittest.TestCase):
         self.assertEqual(e["pixel_phase"], 223)
         self.assertEqual([(k["field"], k["lxa"], k["phase"]) for k in e["known_tree_diffs"]],
                          [("wbor", [4, 11, 4, 2], 223)])
-        self.assertTrue(os.path.exists(os.path.join(self.gdir, "ref", "startup", "screen.png")))
+        self.assertEqual(sorted(os.listdir(os.path.join(self.gdir, "ref", "startup"))),
+                         ["meta.json", "palette.json", "stdout.txt", "tree.json"])
+        self.assertEqual(os.listdir(os.path.join(self.private, "HelloWorld", "s", "ref", "startup")), ["screen.png"])
 
     def test_a_golden_whose_app_lacks_files_is_skipped(self):
         apps, meta = os.path.join(self.d, "apps"), os.path.join(self.d, "meta")
@@ -150,6 +156,8 @@ class Golden(unittest.TestCase):
             shutil.copytree(out, dst)
 
     def promote(self, phase):
+        for args in (["add", "-A"], ["commit", "-q", "--allow-empty", "-m", "x"]):      # as promote asks for
+            subprocess.run(["git", "-C", self.private, "-c", "user.name=x", "-c", "user.email=x", *args], check=True)
         golden.promote(self.scn, os.path.join(self.d, "run"), phase, root=self.root)
         with open(os.path.join(self.gdir, "golden.json")) as f:
             return json.load(f)
@@ -296,11 +304,120 @@ class Golden(unittest.TestCase):
         rm = os.path.join(self.d, "roadmap.md")
         with open(rm, "w") as f:
             f.write("### Phase 223 — x\n")
+        os.mkdir(os.path.join(self.private, "look"))
+        open(os.path.join(self.private, "look", "original.look"), "w").close()
+        subprocess.run(["git", "-C", self.private, "add", "-A"], check=True)
         self.assertEqual(golden.lint(self.root, rm), [])
         self.g["disabled"] = {"phase": 999, "reason": "x"}
         with open(os.path.join(self.gdir, "golden.json"), "w") as f:
             json.dump(self.g, f)
         self.assertEqual(len(golden.lint(self.root, rm)), 1)
+
+
+class TwoGroups(unittest.TestCase):
+    """Pictures are compared with the look of AmigaOS 3.1 only; without them, or
+    without that look, everything else is compared in lxa's own look."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.d = tmp.name
+        self.private = os.path.join(self.d, "private")
+        subprocess.run(["git", "init", "-q", self.private], check=True)
+        env = mock.patch.dict(os.environ, LXA_PRIVATE_GOLDENS=self.private)
+        env.start()
+        self.addCleanup(env.stop)
+        self.look = os.path.join(self.private, "look", "original.look")
+        os.mkdir(os.path.dirname(self.look))
+        open(self.look, "w").close()
+        self.scn = os.path.join(self.d, "s.yaml")
+        self.scenario()
+        self.bundle("ref", PENS_REF)
+        with open(os.path.join(self.d, "run", "s", "ref", "result.json"), "w") as f:
+            json.dump({"ok": True, "snapshots": ["startup"]}, f)
+
+    def scenario(self, more=""):
+        with open(self.scn, "w") as f:
+            f.write("name: s\napp:\n  sample: Tests/Dos/HelloWorld\nsteps:\n  - launch\n  - snapshot: startup\n" + more)
+
+    def bundle(self, side, pixels, stdout="x", **kw):
+        out = make_bundle(self.d, side, pixels, **kw)
+        with open(os.path.join(out, "stdout.txt"), "w") as f:
+            f.write(stdout)
+
+    def promote(self):
+        self.gdir = golden.promote(self.scn, os.path.join(self.d, "run"), 223, root=os.path.join(self.d, "golden"))
+
+    def check(self, pixels, **kw):
+        """golden.check() with an lxa that leaves this bundle -> (exit code, look it was started with, output)"""
+        looks = []
+
+        def lxa(cmd, **_):
+            looks.append(cmd[cmd.index("--look") + 1])
+            self.bundle("lxa", pixels, look=looks[0], **kw)
+            shutil.copytree(os.path.join(self.d, "run", "s", "lxa", "startup"), os.path.join(cmd[4], "startup"))
+            with open(os.path.join(cmd[4], "result.json"), "w") as f:
+                json.dump({"ok": True, "steps": []}, f)
+            return mock.Mock(stdout="")
+        with mock.patch.object(golden.subprocess, "run", lxa), contextlib.redirect_stdout(io.StringIO()) as out:
+            rc = golden.check(self.gdir)
+        return rc, "".join(looks), out.getvalue()
+
+    def test_with_everything_the_pictures_are_compared(self):
+        self.bundle("lxa", PENS_REF)
+        self.promote()
+        self.assertEqual(self.check(PENS_REF), (0, "original", "PASS HelloWorld/s\n"))
+        rc, _, out = self.check(pens(1))
+        self.assertEqual(rc, 1)
+        self.assertIn("1 pixels differ, budget 0", out)
+
+    def test_without_pictures_or_look_the_rest_is_compared(self):
+        self.bundle("lxa", PENS_REF)
+        self.promote()
+        no_look, hidden = "no look/original.look", os.path.join(self.d, "hidden")
+        for moved, why in ((self.look, no_look), (captures.pictures_dir(self.gdir), "no reference pictures")):
+            os.rename(moved, hidden)
+            rc, look, out = self.check(pens(100))
+            self.assertEqual((rc, look), (0, "own"), out)
+            self.assertRegex(out, "^PASS HelloWorld/s without its pictures: %s" % why)
+            for wrong, what in ((dict(gadget_top=21), "new tree diff"), (dict(stdout="y"), "stdout differs"),
+                                (dict(palette=((0, 0, 0),) * 4), "new colour of pen 1")):
+                rc, _, out = self.check(PENS_REF, **wrong)
+                self.assertEqual(rc, 1)
+                self.assertIn(what, out)
+            os.rename(hidden, moved)
+
+    def test_other_pictures_fail(self):
+        self.bundle("lxa", PENS_REF)
+        self.promote()
+        shot = os.path.join(captures.pictures_dir(self.gdir), "startup", "screen.png")
+        with open(shot, "ab") as f:
+            f.write(b"x")
+        rc, look, out = self.check(PENS_REF)
+        self.assertEqual((rc, look), (1, ""))
+        self.assertRegex(out, "the reference pictures in .* are not those golden.json was made with")
+
+    def test_output_that_shows_the_look(self):
+        self.scenario('prints_look: {lines: "^glyph", why: "x"}\n')
+        self.bundle("ref", PENS_REF, stdout="glyph 1\nsize 8\n")
+        self.bundle("lxa", PENS_REF, stdout="glyph 1\nsize 8\n")
+        self.promote()
+        self.assertEqual(self.check(PENS_REF, stdout="glyph 2\nsize 8\n")[0], 1, "with the look of 3.1 it counts")
+        os.remove(self.look)
+        rc, _, out = self.check(PENS_REF, stdout="glyph 2\nsize 8\n")
+        self.assertEqual(rc, 0)
+        self.assertIn("without its pictures and the output that shows the look", out)
+        self.assertEqual(self.check(PENS_REF, stdout="glyph 2\nsize 9\n")[0], 1)
+        for bad in ('"x"', '{lines: "("}', '{lines: "(", why: x}', '{lines: "", why: x}'):
+            self.scenario("prints_look: %s\n" % bad)
+            with self.assertRaisesRegex(scenario.ScenarioError, "prints_look"):
+                scenario.Scenario(self.scn)
+
+    def test_promote_takes_no_pixels_of_another_look(self):
+        self.bundle("lxa", PENS_REF, look="own")
+        with self.assertRaisesRegex(golden.PromoteRefused, "original look"):
+            self.promote()
+        self.assertFalse(os.path.exists(os.path.join(self.d, "golden", "HelloWorld", "s")))
 
 
 class Repository(unittest.TestCase):

@@ -43,6 +43,7 @@ import time
 
 from rdd.backend_ref import (CACHE as REF_CACHE, EPOCH, REFCTL, REFSYS, Agent, AgentError,
                              refsys_fingerprint, say_restarts, take_instance)
+from rdd import captures
 from rdd.scenario import APPS_DIR, ROOT
 
 CACHE = os.path.join(os.path.dirname(REF_CACHE), "suite-ref")
@@ -74,6 +75,18 @@ def probe_fonts(src):
     them in SYS:Fonts)."""
     with open(src, encoding="latin-1") as f:
         return wb31_fonts_dir() if FONTS_MARKER in f.read() else None
+
+
+LOOK_MARKER = "rdd: original look"
+
+
+def original_look(src):
+    """A probe whose source contains "rdd: original look" prints what the fonts or
+    images of AmigaOS 3.1 look like.  On lxa it runs with the look of 3.1
+    (captures.original_look()) and is skipped without it; all others run with
+    lxa's own look."""
+    with open(src, encoding="latin-1") as f:
+        return LOOK_MARKER in f.read()
 
 
 BEFORE_MARKER = "rdd: before the agent"
@@ -130,6 +143,8 @@ def missing(p):
             return "%s missing (a third-party library that lxa does not ship)" % f
     if p.get("app") and not os.path.isfile(p["app"]):
         return "%s missing (the application is not installed)" % p["app"]
+    if p.get("look"):
+        return captures.no_original_look()
     return None
 
 
@@ -142,6 +157,7 @@ def programs(build):
             if os.path.exists(host):
                 out.append({"name": rel, "src": src, "host": host,
                             "app": program_app(os.path.join(ROOT, src, "main.c")),
+                            "look": original_look(os.path.join(ROOT, src, "main.c")),
                             "expected": os.path.join(ROOT, src, "expected.ref.out")})
     # API conformance probes (Phase 222): tests/probes/<lib>/<name>.c
     pdir = os.path.join(ROOT, "tests", "probes")
@@ -159,6 +175,7 @@ def programs(build):
                                 "fonts": probe_fonts(os.path.join(pdir, lib, fn)),
                                 "libs": probe_libs(os.path.join(pdir, lib, fn)),
                                 "before": probe_before(os.path.join(pdir, lib, fn)),
+                                "look": original_look(os.path.join(pdir, lib, fn)),
                                 "profile": probe_profile(os.path.join(pdir, lib, fn))})
     # Shell parity scripts (Phase 221): tests/shell_parity/<name>.script runs
     # as "SYS:Tests/ShellParity/Run <name>" on both backends (the reference
@@ -417,7 +434,7 @@ def run_ref(progs, jobs, timeout_ms, use_cache=True, chunk=12):
 
 # -- lxa --------------------------------------------------------------------------
 
-def run_lxa_one(name, build, timeout_ms, prog=None, args="", fonts=None, profile="aga", libs=()):
+def run_lxa_one(name, build, timeout_ms, prog=None, args="", fonts=None, profile="aga", libs=(), look=False):
     from rdd.pylxa import Lxa, RTG_WB_MODE
     if profile == "rtg":
         os.environ["LXA_RTG"] = "1"     # the uaegfx-like RTG board (roadmap M4)
@@ -426,7 +443,7 @@ def run_lxa_one(name, build, timeout_ms, prog=None, args="", fonts=None, profile
     # ... and starts programs with RUN >file: input NIL:, output a file -
     # neither is interactive (Phase 237e, probe dos/fhport)
     os.environ.setdefault("LXA_STDIO_FILE", "1")
-    lxa = Lxa(build=build)
+    lxa = Lxa(build=build, look=captures.original_look() if look else None)
     try:
         if fonts:
             lxa.assign("FONTS", fonts)
@@ -476,6 +493,8 @@ def run_lxa(progs, build, jobs, timeout_ms):
                 extra += ["--libs", d]
             if p.get("profile", "aga") != "aga":
                 extra += ["--profile", p["profile"]]
+            if p.get("look"):
+                extra.append("--original-look")
             # faulthandler: a fatal signal leaves the Python stack on stderr
             r = subprocess.run([sys.executable, "-X", "faulthandler", "-m", "rdd.suite_ref", "--lxa-one", p["name"], "--build", build,
                                 "--timeout", str(timeout_ms), "--result", tmp] + extra, capture_output=True,
@@ -610,6 +629,7 @@ def main(argv=None):
     ap.add_argument("--fonts", help="--lxa-one: host directory to assign as FONTS:")
     ap.add_argument("--libs", action="append", default=[], help="--lxa-one: host directory to add to LIBS:")
     ap.add_argument("--profile", default="aga", help="--lxa-one: reference profile (rtg: LXA_RTG=1)")
+    ap.add_argument("--original-look", action="store_true", help="--lxa-one: with the look of AmigaOS 3.1")
     ap.add_argument("--lint", action="store_true", help="check tests/ref_suite.yaml")
     ap.add_argument("--ref-only", action="store_true", help="skip the lxa runs")
     ap.add_argument("--lxa-check", action="store_true",
@@ -626,7 +646,7 @@ def main(argv=None):
     if a.lxa_check:
         return lxa_check(a)
     if a.lxa_one:
-        res = run_lxa_one(a.lxa_one, a.build, a.timeout, a.prog, a.args, a.fonts, a.profile, a.libs)
+        res = run_lxa_one(a.lxa_one, a.build, a.timeout, a.prog, a.args, a.fonts, a.profile, a.libs, a.original_look)
         if a.result:                 # not stdout: the program writes there too
             with open(a.result, "w") as f:
                 json.dump(res, f)
@@ -636,7 +656,7 @@ def main(argv=None):
     progs = programs(a.build)
     if a.filter:
         progs = [p for p in progs if re.search(a.filter, p["name"])]
-    needy = [p for p in progs if p.get("libs") or p.get("app")]     # fonts: the reference's own are made first
+    needy = [p for p in progs if p.get("libs") or p.get("app") or p.get("look") and not a.ref_only]     # fonts: the reference's own are made first
     progs = [p for p in progs if p not in needy] + _runnable(needy)
     os.makedirs(a.out, exist_ok=True)
     t0 = time.time()

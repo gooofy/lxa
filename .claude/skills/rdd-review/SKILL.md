@@ -21,6 +21,8 @@ Per snapshot you get `build/rdd/<scenario>/compare/<snapshot>/`:
 `compare.json` (tree diffs, pixel regions, palette, Text(), stdout) and
 `composite.png` (lxa | reference | diff, ×2, 16 px grid, yellow every 64 px).
 `build/rdd/compare-summary.json` lists all snapshots with their verdict.
+An `error` "taken with lxa's own look" means that `look/original.look` is missing
+in the private captures: without it no picture can be compared (AGENTS.md §1a rule 4).
 
 ## 2. Read the structure first
 
@@ -60,8 +62,8 @@ Format and validator: `tools/rdd/findings.py`
 - Each finding becomes a TODO in its phase (or a new numbered phase — no
   pooling sections) and is pinned by a golden:
   `python3 -m rdd promote ../tests/scenarios/<s>.yaml --phase N` copies the
-  reference bundles to `tests/golden/<app>/<s>/` (those of programs that are not
-  freely licensed to `../lxa-private-goldens`, commit there, too) and records the current lxa
+  reference bundles to `tests/golden/<app>/<s>/` (all pictures, and the rest of
+  programs that are not freely licensed, to `../lxa-private-goldens`: commit there, too) and records the current lxa
   divergence (known tree diffs, colours, pixel budget) as a ratchet owned by phase N.
   `python3 -m rdd golden --all --build ../build` replays every golden; after a
   fix it prints `tighten …` — re-promote so the improvement cannot regress.

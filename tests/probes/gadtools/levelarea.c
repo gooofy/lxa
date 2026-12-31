@@ -4,6 +4,7 @@
  * pen 2 is gone, and the pixels of each pen in it.  Asm-Pro has the frame of
  * another gadget where the longest level would end.  And where the level is: without
  * GTSL_MaxPixelLen that depends on the first one.
+ * rdd: original look (prints numbers of text pixels)
  */
 #include <intuition/intuition.h>
 #include <intuition/screens.h>

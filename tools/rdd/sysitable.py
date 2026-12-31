@@ -5,7 +5,8 @@ tables that tools/look_from_tables.py turns into a look file.
 
 <normal-bundle>/<bg-bundle> are the reference snapshot bundles of
 tests/scenarios/gallery-sysimages.yaml and gallery-sysimages-bg.yaml (the
-golden copies live in tests/golden/SysI/).  The gallery draws every
+golden copies live in tests/golden/SysI/, their screen.png in
+captures.pictures_dir(): put both into one directory).  The gallery draws every
 SYSIA_Which x SYSIA_Size image of real AmigaOS 3.1 in the states
 IDS_NORMAL, IDS_SELECTED, IDS_INACTIVENORMAL and IDS_DISABLED, once on pen 0
 and once on pen 3; the generator turns each image into a table of pen roles:

@@ -3,6 +3,7 @@
  * clip region and is partly covered: only what is both damaged and in the region
  * is drawn, and what is covered keeps the rest.  Also with the cover going away,
  * and the region changing, while the update is going on or before it.
+ * rdd: original look (prints hashes of a layer with text)
  */
 #include "layerprobe.h"
 

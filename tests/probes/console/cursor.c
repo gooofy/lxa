@@ -2,6 +2,7 @@
  * Probe (Phase 281): when console.device shows its cursor - always, not only
  * while a read is pending - and what it looks like in the active and in an
  * inactive window.  KickPascal's compiler prints while a read is pending.
+ * rdd: original look (prints the glyphs under and beside the cursor, pixel by pixel)
  */
 #include <exec/types.h>
 #include <exec/io.h>

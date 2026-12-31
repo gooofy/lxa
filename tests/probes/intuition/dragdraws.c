@@ -2,6 +2,7 @@
  * Probe: an input handler draws while the frame of a dragged window is shown, or
  * menus are: it runs in the task that holds the layers and does not wait.  What
  * is left on the screen afterwards, compared with the same call without them?
+ * rdd: original look (prints numbers of text and gadget pixels)
  */
 #include "menusess.h"
 

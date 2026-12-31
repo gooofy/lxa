@@ -2,6 +2,7 @@
  * Probe (Phase 282): the title that SetWindowTitles() gives the screen belongs
  * to the window: the screen shows it while that window is active.  AmiBlitz 3
  * says "program is running" this way while the program's own window is active.
+ * rdd: original look (prints a hash of the title bar)
  */
 #include <exec/types.h>
 #include <intuition/intuition.h>

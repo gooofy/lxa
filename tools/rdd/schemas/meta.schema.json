@@ -11,6 +11,7 @@
     "scenario": {"type": "string"},
     "snapshot": {"type": "string"},
     "profile": {"enum": ["aga", "rtg"]},
+    "look": {"enum": ["original", "own"]},
     "lxa_version": {"type": "string"},
     "refsys_checksum": {"type": "string"},
     "window": {"type": ["integer", "null"]},

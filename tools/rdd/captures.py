@@ -1,17 +1,23 @@
 """Where the reference captures of a golden are.
 
 The `ref/` of a golden shows a program at work on AmigaOS 3.1: pictures,
-window trees, texts and the files it saved.  Captures of our own programs and
-of freely licensed ones stand beside the golden in the repository.  Captures
-of programs that are not freely licensed are kept outside of the repository:
+window trees, texts and the files it saved.  Pictures show the
+fonts and gadgets of AmigaOS, so all of them are kept outside of the repository:
 
     ../lxa-private-goldens/<app>/<scenario>/ref/      (or $LXA_PRIVATE_GOLDENS)
 
-`keeps_outside` is the only rule that says which is which, from the app's
-manifest (`corpus.is_free`) and the scenario's `wb31`, and `ref_dir` the only
-lookup.  The golden's scenario.yaml and golden.json are always in the
-repository; `ref_sha256` in golden.json says which captures they were made
-with.
+The rest stands beside the golden in the repository for our own programs and for
+freely licensed ones, and outside, too, for all others.  `keeps_outside` is the
+only rule that says which is which, from the app's manifest (`corpus.is_free`)
+and the scenario's `wb31`; `ref_dir` and `pictures_dir` are the only lookups.
+The golden's scenario.yaml and golden.json are always in the repository;
+`ref_sha256` in golden.json says which captures they were made with,
+`pictures_sha256` which pictures.
+
+lxa's pixels can equal those pictures only when lxa has the look of 3.1, which is
+there, too: look/original.look (`original_look`).  Without the pictures or the
+look a golden is compared in lxa's own look, without its pictures
+(`without_pictures`).
 
 The private directory is a git repository of its own, because it has the only
 copy of these captures: promote replaces nothing there that is not committed.
@@ -30,6 +36,7 @@ from rdd import corpus, scenario
 
 ROOT = scenario.ROOT
 PUBLIC_FILES = ("scenario.yaml", "golden.json")
+PICTURE = ".png"
 PROMOTE = ".promote-"       # promote builds and keeps things under this name; it leaves none behind
 
 
@@ -88,18 +95,42 @@ def keeps_outside(gdir):
 
 
 def ref_dir(gdir):
-    """The directory with the reference bundles of the golden `gdir`."""
-    if not keeps_outside(gdir):
-        return os.path.join(gdir, "ref")
+    """The directory with the reference bundles of the golden `gdir`; their
+    pictures are in pictures_dir()."""
+    return pictures_dir(gdir) if keeps_outside(gdir) else os.path.join(gdir, "ref")
+
+
+def pictures_dir(gdir):
+    """The directory with the pictures of these bundles, as <snapshot>/screen.png."""
     app, name = os.path.abspath(gdir).split(os.sep)[-2:]
     return os.path.join(private_root(), app, name, "ref")
 
 
-def checksum(ref):
-    """One SHA-256 over the names and contents of all files below `ref`."""
+def original_look():
+    """The look file with the fonts and images of AmigaOS 3.1, or None when it is not here."""
+    path = os.path.join(private_root(), "look", "original.look")
+    return path if os.path.isfile(path) else None
+
+
+def no_original_look():
+    """Says so when it is not here, or None."""
+    return None if original_look() else ("no look/original.look in %s, the look of AmigaOS 3.1 (LXA_PRIVATE_GOLDENS, "
+                                         "doc/look.md)" % private_root())
+
+
+def pictures(ref):
+    """The pictures below `ref`."""
+    return sorted(os.path.join(top, n) for top, _, files in os.walk(ref) for n in files if n.endswith(PICTURE))
+
+
+def checksum(ref, of_pictures=False):
+    """One SHA-256 over the names and contents of all files below `ref` but the
+    pictures, or of these alone."""
     lines = []
     for top, _, files in os.walk(ref):
         for name in files:
+            if name.endswith(PICTURE) != of_pictures:
+                continue
             path = os.path.join(top, name)
             with open(path, "rb") as f:
                 lines.append("%s  %s\n" % (hashlib.sha256(f.read()).hexdigest(),
@@ -125,11 +156,23 @@ def mismatch(gdir, golden):
         return "the reference captures %s are missing" % ref
     if not golden.get("ref_sha256"):
         return "golden.json has no ref_sha256"
+    age = " (private captures and repository are of different age: bring both up to date)"
     if checksum(ref) != golden["ref_sha256"]:
         return ("the reference captures in %s are not those golden.json was made with%s"
-                % (ref, " (private captures and repository are of different age: bring both up to date)"
-                   if keeps_outside(gdir) else ""))
+                % (ref, age if keeps_outside(gdir) else ""))
+    where = pictures_dir(gdir)
+    if pictures(where) and checksum(where, of_pictures=True) != golden.get("pictures_sha256"):
+        return "the reference pictures in %s are not those golden.json was made with%s" % (where, age)
     return None
+
+
+def without_pictures(gdir, golden):
+    """Why the pictures of the golden cannot be compared here, or None (also when it has none)."""
+    if not golden.get("pictures_sha256"):
+        return None
+    if not pictures(pictures_dir(gdir)):
+        return "no reference pictures in %s (LXA_PRIVATE_GOLDENS)" % pictures_dir(gdir)
+    return no_original_look()
 
 
 def _git(where, *args):
@@ -203,31 +246,55 @@ def untracked(repo, root):
 
 
 def incomplete(root, gdirs):
-    """Lint: goldens (`gdirs`, below `root`) without private captures and
-    private captures without a golden; none if there are no private captures."""
+    """Lint: goldens (`gdirs`, below `root`) without private captures or pictures,
+    private captures without a golden, and no original look to compare the
+    pictures with; nothing if there are no private captures."""
     where = private_root()
     have = {os.path.relpath(os.path.dirname(r), where)
             for r in glob.glob(os.path.join(glob.escape(where), "*", "*", "ref"))}
-    want = {os.path.relpath(d, root) for d in gdirs if keeps_outside(d)}
     if not have and not left_overs(where):
         return []
-    return (["%s: no reference captures in %s, which has those of other goldens" % (g, where)
-             for g in sorted(want - have)] +
-            ["%s: captures in %s, but no golden here that keeps its captures there" % (g, where)
-             for g in sorted(have - want)])
+    want, out = set(), []
+    for d in gdirs:
+        name = os.path.relpath(d, root)
+        with open(os.path.join(d, "golden.json")) as f:
+            has_pictures = bool(json.load(f).get("pictures_sha256"))
+        if keeps_outside(d) or has_pictures:
+            want.add(name)
+        if keeps_outside(d) and name not in have:
+            out.append("%s: no reference captures in %s, which has those of other goldens" % (name, where))
+        elif has_pictures and not pictures(pictures_dir(d)):
+            out.append("%s: no reference pictures in %s, which has those of other goldens" % (name, where))
+    out += ["%s: captures in %s, but no golden here that keeps any there" % (g, where) for g in sorted(have - want)]
+    return out + list(filter(None, [no_original_look()]))
+
+
+def copies(repo):
+    """Lint: files of the git repository `repo` that are one of the private pictures, wherever they are."""
+    out, _ = _git(repo, "ls-files", "-z") if _is_repository(repo)[0] else (None, "")
+
+    def sums(paths):
+        for path in paths:
+            with open(path, "rb") as f:
+                yield hashlib.sha256(f.read()).digest(), path
+    ours = [os.path.join(repo, n) for n in (out or "").split("\0") if n.lower().endswith(PICTURE)]
+    ours = [p for p in ours if os.path.isfile(p)]       # one may be deleted, but not yet for git
+    private = dict(sums(pictures(private_root()))) if ours else {}
+    return ["%s: the same picture as %s" % (os.path.relpath(path, repo), private[digest])
+            for digest, path in sums(ours) if digest in private]
 
 
 def strays(root):
     """What must not be in the repository below the golden directory `root`:
-    the `ref/` of golden directories that are kept outside, and stray files."""
+    the `ref/` of golden directories that are kept outside, the pictures of the
+    others, and stray files."""
     out = []
     for top, dirs, files in os.walk(root):
         dirs[:] = sorted(d for d in dirs if not d.startswith(PROMOTE))      # see left_overs
         parts = os.path.relpath(top, root).split(os.sep)
         if len(parts) == 3 and parts[2] == "ref":
             dirs[:] = []
-            if keeps_outside(os.path.dirname(top)):
-                out.append(os.path.relpath(top, root))
+            out += [os.path.relpath(p, root) for p in ([top] if keeps_outside(os.path.dirname(top)) else pictures(top))]
             continue
         out += [os.path.relpath(os.path.join(top, f), root) for f in sorted(files)
                 if len(parts) != 2 or f not in PUBLIC_FILES]

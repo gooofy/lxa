@@ -2,6 +2,7 @@
  * Probe (Task S12i): a program draws over the cursor of its console unit, as
  * GFA-BASIC does with its menu line; then the window becomes inactive and active
  * again.  What is in the cursor's cell?
+ * rdd: original look (prints the glyphs under and beside the cursor, pixel by pixel)
  */
 #include <exec/types.h>
 #include <exec/io.h>

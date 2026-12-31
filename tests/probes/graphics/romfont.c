@@ -8,6 +8,7 @@
  * output captured on AmigaOS 3.1 is the source of lxa's ROM fonts
  * (doc/rom-fonts.md); lxa must reproduce it exactly.  The last
  * sections render topaz in every algorithmic style.
+ * rdd: original look (prints the ROM fonts themselves)
  */
 #include <graphics/text.h>
 #include <graphics/gfxbase.h>

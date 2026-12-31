@@ -116,17 +116,32 @@ The colours of all the screen's pens are compared, too (`known_palette_diffs`,
 `doc/rdd-snapshot.md`).
 Never edit a golden's reference bundle (rule 4).
 
-Captures of programs that are not freely licensed (also of Workbench 3.1
+The pictures of all goldens, which show AmigaOS' fonts and gadgets, and all
+captures of programs that are not freely licensed (also of Workbench 3.1
 programs: every scenario with `wb31: true`) are kept outside of the
 repository, in `../lxa-private-goldens` (`LXA_PRIVATE_GOLDENS`), a local git
 repository without a remote. `promote` puts them there and says so: commit
 them there (`git add -f`) together with the change of `golden.json` here, and
 before you promote the same golden again: `promote` refuses to replace
 uncommitted captures. For a new place `git init` it first. A golden whose
-captures are missing is skipped; "are not those golden.json was made with"
-means that one of the two repositories is older than the other. Never copy
-such captures into this repository, also not into `doc/` or a test
-(`golden_lint` looks at `tests/golden` only).
+captures are missing is skipped, one whose pictures are missing is compared
+without them; "are not those golden.json was made with" means that one of the
+two repositories is older than the other. Never copy such captures into this
+repository, also not into `doc/` or a test (`golden_lint` finds pictures below
+`tests/golden` and unchanged copies elsewhere, no edited ones).
+
+lxa's pixels equal the reference's only with the look of 3.1. `rdd run` takes
+it from `look/original.look` there; without the file lxa has its own look, the
+report gives `error` for each picture and `promote` refuses. `meta.json` says
+which one it was (`look`).
+
+- A probe whose output shows what glyphs or images look like (rows of pixels,
+  hashes, numbers of pixels of a text) gets `rdd: original look (prints ...)` in
+  the comment at its top: it runs with that look, and is skipped without it.
+  Better, if the question allows it: print places and sizes.
+- `prints_look: {lines: "^ *matrix ", why: "..."}` in a scenario names lines of
+  the program's output that show it; they are compared only with the pictures.
+- Try both with `LXA_TEST_LOOK=tests/look/other.look` (AGENTS.md §1a rule 4).
 
 ## 5. Relay traces
 

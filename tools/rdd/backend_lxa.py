@@ -1,6 +1,10 @@
 """Run a scenario on lxa (Phase 213).
 
-    python3 -m rdd.backend_lxa <scenario.yaml> <out_dir> [--build DIR]
+    python3 -m rdd.backend_lxa <scenario.yaml> <out_dir> [--build DIR] [--look original|own]
+
+lxa has the look of AmigaOS 3.1, so that its pixels can be compared with the
+reference's; without that look (captures.original_look()) or with `--look own`
+its own one.  meta.json of each bundle says which.
 
 Runs in its own process because liblxa is a per-process singleton; the twin
 runner starts one process per scenario.  Writes <out_dir>/<snapshot>/
@@ -16,7 +20,7 @@ import sys
 import tempfile
 import time
 
-from rdd import appfiles, bundle, fd, geometry, rundir, tracediff
+from rdd import appfiles, bundle, captures, fd, geometry, rundir, tracediff
 from rdd.pylxa import Lxa, MOUSE_LEFT, MOUSE_RIGHT, RTG_WB_MODE
 from rdd.scenario import Scenario
 
@@ -25,13 +29,13 @@ RUN_SCRIPT = "SYS:Tests/Dos/RunScript"       # runs commands and then the progra
 NO_FAST_MEM = "SYS:Tests/Dos/NoFastMem"      # runs its argument with chip memory only
 
 
-def boot(scn, tmp, app_dir, build, epoch=0):
+def boot(scn, tmp, app_dir, build, epoch=0, look=None):
     """A new emulator set up for the scenario, for `launch` and `restart`.
     `app_dir` is the host directory of the app (the private copy when
     writable).  SYS: and RAM: are kept in `tmp`: a restart finds the files
     of the runs before it, as on the reference, which goes on running, and
     `epoch` lets its clock go on from there."""
-    lxa = Lxa(build=build, home=os.path.join(tmp, "home"), epoch=epoch)
+    lxa = Lxa(build=build, home=os.path.join(tmp, "home"), epoch=epoch, look=look)
     # the reference's agent sends its events to input.device: only a click with
     # `hold` is one of the machine's own mouse there
     lxa.mouse_in_hardware(False)
@@ -83,7 +87,11 @@ def merge_unimplemented(a, b):
     return list(out.values())
 
 
-def run(scn, out_dir, build=None):
+def run(scn, out_dir, build=None, look=None):
+    look = look or ("original" if captures.original_look() else "own")
+    if look == "original" and not captures.original_look():
+        raise RuntimeError(captures.no_original_look())
+    look_file = captures.original_look() if look == "original" else None        # None: lxa's own (pylxa.own_look())
     rundir.create(out_dir)
     result = {"backend": "lxa", "scenario": scn.name, "ok": True, "steps": [], "snapshots": []}
     t0 = time.time()
@@ -104,7 +112,7 @@ def run(scn, out_dir, build=None):
             app_dir = os.path.join(tmp, "LXAREF", "rddapp", scn.manifest["dir"])
             shutil.copytree(scn.app_host_dir(), app_dir, symlinks=True)
             scn.seed_into(app_dir)
-        lxa = boot(scn, tmp, app_dir, build)
+        lxa = boot(scn, tmp, app_dir, build, look=look_file)
         # what the runs before a restart left behind
         earlier = {"output": "", "unimplemented": []}
         trace_path = os.path.join(out_dir, "trace.jsonl")
@@ -186,7 +194,7 @@ def run(scn, out_dir, build=None):
             bundle.write_bundle(os.path.join(out_dir, snap_name), "lxa", scn.name, snap_name,
                                 snap, tp, text_path=xp, stdout=output(),
                                 unimplemented=unimplemented(), window=window,
-                                extra_meta={"profile": scn.profile}, app_files=saved,
+                                extra_meta={"profile": scn.profile, "look": look}, app_files=saved,
                                 hidden=args.get("hide"), ignore_tick=args.get("ignore_tick"),
                                 by_colour=args.get("by_colour"))
             result["snapshots"].append(snap_name)
@@ -295,7 +303,7 @@ def run(scn, out_dir, build=None):
                     epoch = lxa.lib.lxa_get_time_us() // 1000000
                     lxa.close()
                     lxa = None
-                    lxa = boot(scn, tmp, app_dir, build, epoch)
+                    lxa = boot(scn, tmp, app_dir, build, epoch, look_file)
                     held[0], gesture_tree[0] = 0, None
                     if trace["spec"]:
                         with open(trace_path, "a") as f:
@@ -334,8 +342,9 @@ def main():
     ap.add_argument("scenario")
     ap.add_argument("out")
     ap.add_argument("--build")
+    ap.add_argument("--look", choices=("original", "own"))
     a = ap.parse_args()
-    r = run(Scenario(a.scenario), a.out, a.build)
+    r = run(Scenario(a.scenario), a.out, a.build, a.look)
     return 0 if r["ok"] else 1
 
 

@@ -2,6 +2,7 @@
  * Probe: a window that covers a part of the screen's title bar is there again
  * when the menus close: also when another window's menus were shown, and with
  * a new screen title.
+ * rdd: original look (prints the title bar with its gadget, pixel by pixel)
  */
 #include <exec/memory.h>
 #include <devices/input.h>

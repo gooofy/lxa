@@ -94,4 +94,7 @@ depth of your Workbench make no difference. Your Workbench is as before afterwar
 - `src/look/default.look` is what SaveLook saves on 3.1 with the fonts of Workbench 3.1, to the byte once it is packed.
 - `tests/rdd/test_savelook.py` runs SaveLook on lxa, where it must give back lxa's look, and on the 3.1 reference, where
   the result must equal `look/original.look` among the private captures.
+- lxa's tests ignore `LXA_LOOK` and `config.ini`. Pictures of AmigaOS 3.1 are compared with `look/original.look` of the
+  private captures, everything else runs with lxa's own look or, with `LXA_TEST_LOOK=<file>`, with that one in its place
+  (a relative path begins at the repository). `tests/look/other.look` is such a file: all tests must pass with it, too.
 - `mklook <file> <out> <size>` (`build/target/rom/`) checks and packs a complete file.

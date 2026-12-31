@@ -11,9 +11,11 @@ A golden is a **reference** bundle with the scenario that made it:
         golden.json          ratchet: known divergences + pixel budget
         ref/<snapshot>/      reference bundle(s) (doc/rdd-snapshot.md)
 
-The `ref/` of programs that are not freely licensed is kept outside of the
-repository (rdd/captures.py finds it); without it the golden is skipped.
-golden.json has the checksum of its `ref/`, other captures are a failure.
+All pictures of the reference and the whole `ref/` of programs that are not
+freely licensed are kept outside of the repository (rdd/captures.py finds them).
+Without that `ref/` the golden is skipped.  Without its pictures, or without the
+original look, lxa runs with its own look, and all but the pictures is compared.
+golden.json has checksums of both; other captures or pictures are a failure.
 
 `golden` replays the scenario on lxa and compares every snapshot with the
 reference bundle.  It passes when lxa is at least as close to the reference
@@ -110,7 +112,7 @@ def _version():
 def promote(scenario_path, run_dir, phase, root=GOLDEN_ROOT, reason=None):
     """Copy the reference bundles of a twin run into a golden and record the
     current lxa divergence as the ratchet.  Returns the golden directory; the
-    bundles are in captures.ref_dir() of it."""
+    bundles are in captures.ref_dir() of it, their pictures in pictures_dir()."""
     scn = Scenario(scenario_path)
     sdir = os.path.join(run_dir, scn.name)
     with open(os.path.join(sdir, "ref", "result.json")) as f:
@@ -134,13 +136,15 @@ def promote(scenario_path, run_dir, phase, root=GOLDEN_ROOT, reason=None):
         os.makedirs(new)
         shutil.copyfile(scn.path, os.path.join(new, "scenario.yaml"))
         swaps = [(new, gdir)]
-        if captures.keeps_outside(new):
+        outside = captures.keeps_outside(new)
+        pictures = any(os.path.exists(os.path.join(sdir, "ref", snap, "screen.png")) for snap in ref_res.get("snapshots", []))
+        if outside or pictures:
             problem = captures.promote_problem(app_name(scn), scn.name)
             if problem:
                 raise PromoteRefused(problem)
             new_ref = os.path.join(os.path.dirname(ref), "%s%d" % (captures.PROMOTE, os.getpid()))
             swaps.insert(0, (new_ref, ref))
-        _build_golden(scn, sdir, ref_res, old, new, new_ref or os.path.join(new, "ref"), phase, reason)
+        _build_golden(scn, sdir, ref_res, old, new, new_ref if outside else os.path.join(new, "ref"), new_ref, phase, reason)
         _put_in_place(swaps)
     finally:
         for left in filter(None, (new, new_ref)):
@@ -172,8 +176,9 @@ def _put_in_place(swaps):
         shutil.rmtree(new + "-old", ignore_errors=True)
 
 
-def _build_golden(scn, sdir, ref_res, old, gdir, ref, phase, reason):
-    """Write golden.json of a twin run into `gdir` and its bundles into `ref`."""
+def _build_golden(scn, sdir, ref_res, old, gdir, ref, pictures, phase, reason):
+    """Write golden.json of a twin run into `gdir`, its bundles into `ref` and
+    their pictures into `pictures` (None: there are none)."""
     os.makedirs(ref)
     snaps = {}
     for snap in ref_res.get("snapshots", []):
@@ -183,11 +188,19 @@ def _build_golden(scn, sdir, ref_res, old, gdir, ref, phase, reason):
         if stray:
             raise RuntimeError("reference bundle %s: %s" % (rdir, ", ".join(stray)))
         shutil.copytree(rdir, os.path.join(ref, snap))
+        shot = os.path.join(ref, snap, "screen.png")
+        if pictures and pictures != ref and os.path.exists(shot):
+            os.makedirs(os.path.join(pictures, snap))
+            shutil.move(shot, os.path.join(pictures, snap))
         lpath = os.path.join(sdir, "lxa", snap)
         entry = {"known_tree_diffs": [], "known_palette_diffs": [], "pixel_budget": 0, "pixel_phase": None, "stdout_known_diff": None,
                  "known_file_diffs": []}
         if os.path.exists(os.path.join(lpath, "meta.json")):
-            res, mask = compare_bundles(lpath, os.path.join(ref, snap))
+            with open(os.path.join(lpath, "meta.json")) as f:
+                if json.load(f).get("look") != "original" and os.path.exists(os.path.join(rdir, "screen.png")):
+                    raise PromoteRefused("%s was not taken with the original look, so its pixels say nothing: %s"
+                                         % (lpath, captures.no_original_look() or "repeat the run on lxa"))
+            res, mask = compare_bundles(lpath, rdir)
             old_entry = old.get("snapshots", {}).get(snap, {})
             if old_entry.get("ignore_regions"):
                 entry["ignore_regions"] = old_entry["ignore_regions"]
@@ -216,6 +229,8 @@ def _build_golden(scn, sdir, ref_res, old, gdir, ref, phase, reason):
            "promoted": datetime.date.today().isoformat(), "lxa_version": _version(),
            "reference": "AmigaOS 3.1 (KS 40.70), profile %s" % scn.profile,
            "ref_sha256": captures.checksum(ref), "snapshots": snaps, "disabled": old.get("disabled")}
+    if pictures and captures.pictures(pictures):
+        doc["pictures_sha256"] = captures.checksum(pictures, of_pictures=True)
     if reason:
         doc["note"] = reason
     with open(os.path.join(gdir, "golden.json"), "w") as f:
@@ -339,10 +354,18 @@ def check(gdir, build=None, keep=None):
             shutil.rmtree(out, ignore_errors=True)
 
 
+def _other_lines(pattern, text):
+    """The text without the lines that the pattern finds."""
+    return "\n".join(line for line in (text or "").split("\n") if not pattern.search(line))
+
+
 def check_run(gdir, golden, scn, out, build):
-    """Runs the scenario on lxa into `out` and compares it with the golden."""
+    """Runs the scenario on lxa into `out` and compares it with the golden.
+    That is with the original look, if its pictures can be compared here."""
+    without = captures.without_pictures(gdir, golden)
+    look = "original" if golden.get("pictures_sha256") and not without else "own"
     env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, "tools") + os.pathsep + os.environ.get("PYTHONPATH", ""))
-    cmd = [sys.executable, "-m", "rdd.backend_lxa", scn.path, out]
+    cmd = [sys.executable, "-m", "rdd.backend_lxa", scn.path, out, "--look", look]
     if build:
         cmd += ["--build", build]
     # the emulator log carries the program's Latin-1 output
@@ -365,11 +388,14 @@ def check_run(gdir, golden, scn, out, build):
             fails.append("%s: no lxa snapshot" % snap)
             continue
         try:
-            res, mask = compare_bundles(lpath, os.path.join(captures.ref_dir(gdir), snap))
+            res, mask = compare_bundles(lpath, os.path.join(captures.ref_dir(gdir), snap),
+                                        False if without else os.path.join(captures.pictures_dir(gdir), snap))
         except appfiles.CompareError as e:
             fails.append("%s: %s" % (snap, e))
             continue
         apply_ignore_regions(golden["snapshots"][snap], res, mask)
+        if without and scn.look_lines and not res["stdout_equal"]:
+            res["stdout_equal"] = len({_other_lines(scn.look_lines, text) for text in res["stdout"].values()}) == 1
         f, t = evaluate(golden, snap, res, racing_pens(scn))
         fails += f
         tighten += t
@@ -379,7 +405,8 @@ def check_run(gdir, golden, scn, out, build):
         print("FAIL %s/%s: %s" % (golden["app"], golden["scenario"], f))
     if fails:
         return 1
-    print("PASS %s/%s" % (golden["app"], golden["scenario"]))
+    print("PASS %s/%s%s" % (golden["app"], golden["scenario"], " without its pictures%s: %s" % (
+        " and the output that shows the look" if scn.look_lines else "", without) if without else ""))
     return 0
 
 
@@ -394,6 +421,12 @@ def all_goldens(root=GOLDEN_ROOT):
                 if not scn.startswith(".") and os.path.exists(os.path.join(d, "golden.json")):
                     out.append(d)
     return out
+
+
+def no_pictures(gdir):
+    """captures.without_pictures() of a golden that is not read yet"""
+    with open(os.path.join(gdir, "golden.json")) as f:
+        return captures.without_pictures(gdir, json.load(f))
 
 
 def _by_colour_problems(paths):
@@ -419,8 +452,9 @@ def lint(root=GOLDEN_ROOT, roadmap=os.path.join(ROOT, "roadmap.md")):
     are here are complete and known to git."""
     with open(roadmap) as f:
         phases = set(re.findall(r"^### Phase (\d+)", f.read(), re.M))
-    problems = ["%s: must not be in the repository: captures of programs that are not freely licensed belong "
-                "to %s, the others into ref/" % (f, captures.private_root()) for f in captures.strays(root)]
+    problems = ["%s: must not be in the repository: pictures of AmigaOS and captures of programs that are not freely "
+                "licensed belong to %s, the others into ref/" % (f, captures.private_root()) for f in captures.strays(root)]
+    problems += captures.copies(os.path.dirname(os.path.dirname(root)))
     problems += [_left_over(p) for p in captures.left_overs(root)]
     problems += captures.untracked(os.path.dirname(os.path.dirname(root)), root)
     private = captures.private_root()

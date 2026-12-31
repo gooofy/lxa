@@ -133,11 +133,13 @@ def cmd_promote(a):
         print("promoted %s" % os.path.relpath(gdir, ROOT))
         if captures.keeps_outside(gdir):
             print("  its reference captures are in %s: commit them there, too" % captures.ref_dir(gdir))
-        ignored = captures.ignored(captures.ref_dir(gdir))
-        if ignored:
-            print("  git ignores these captures, so a clone would fail; add them with git add -f %s:"
-                  % captures.ref_dir(gdir))
-            print("".join("    %s\n" % f for f in ignored), end="")
+        elif captures.pictures(captures.pictures_dir(gdir)):
+            print("  its reference pictures are in %s: commit them there, too" % captures.pictures_dir(gdir))
+        for where in sorted({captures.ref_dir(gdir), captures.pictures_dir(gdir)}):
+            ignored = captures.ignored(where) if os.path.isdir(where) else []
+            if ignored:
+                print("  git ignores these captures, so a clone would fail; add them with git add -f %s:" % where)
+                print("".join("    %s\n" % f for f in ignored), end="")
     return 0
 
 
@@ -152,6 +154,9 @@ def cmd_golden(a):
         without = sum(1 for d in goldens if captures.missing(d))
         if without:
             print("%d goldens have no reference captures here and are skipped (LXA_PRIVATE_GOLDENS)" % without)
+        without = sum(1 for d in goldens if not captures.missing(d) and golden.no_pictures(d))
+        if without:
+            print("%d goldens are compared without their pictures (LXA_PRIVATE_GOLDENS)" % without)
         return 1 if probs else 0
     dirs = golden.all_goldens() if a.all else [os.path.abspath(d) for d in a.dirs]
     build = os.path.abspath(a.build) if a.build else None

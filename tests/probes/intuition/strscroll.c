@@ -2,6 +2,7 @@
  * Probe (Phase 281): how a string gadget moves its text when the cursor leaves
  * the visible cells: typing past the end, cursor keys, Backspace, Delete and
  * insertion in the middle, left, centred and right justified.
+ * rdd: original look (prints hashes of text)
  */
 #include <exec/memory.h>
 #include <devices/input.h>

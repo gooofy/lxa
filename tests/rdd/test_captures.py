@@ -1,4 +1,5 @@
-"""Captures of programs that are not freely licensed stay out of the repository."""
+"""Pictures of AmigaOS, and captures of programs that are not freely licensed, stay
+out of the repository."""
 import contextlib
 import io
 import json
@@ -89,6 +90,7 @@ class Private(unittest.TestCase):
         self.root, self.priv = os.path.join(self.d, "repo", "tests", "golden"), os.path.join(self.d, "private")
         os.makedirs(self.priv)
         git(self.priv, "init", "-q")
+        put(os.path.join(self.priv, "look", "original.look"), "")
         meta, apps = os.path.join(self.d, "meta"), os.path.join(self.d, "apps")
         for name, licence in LICENCES.items():
             put(os.path.join(meta, name + ".json"), json.dumps({"dir": name, "executable": "x", **licence}))
@@ -105,6 +107,11 @@ class Private(unittest.TestCase):
     def commit(self):
         git(self.priv, "add", "-A", "-f")
         git(self.priv, "commit", "-q", "--allow-empty", "-m", "x")
+
+    def no_pictures(self):
+        """from here on the runs have none"""
+        for side in ("ref", "lxa"):
+            os.remove(os.path.join(self.d, "run", "s", side, "startup", "screen.png"))
 
     def promote(self, app, phase=223):
         if app == "sample":
@@ -128,12 +135,29 @@ class Private(unittest.TestCase):
             gdir = self.promote(app)
             ref = os.path.join(self.priv, app, "s", "ref") if outside else os.path.join(gdir, "ref")
             self.assertEqual(captures.ref_dir(gdir), ref)
-            self.assertTrue(os.path.isfile(os.path.join(ref, "startup", "screen.png")), app)
+            self.assertTrue(os.path.isfile(os.path.join(ref, "startup", "tree.json")), app)
+            pictures = os.path.join(self.priv, app if app != "sample" else "HelloWorld", "s", "ref")
+            self.assertEqual(captures.pictures_dir(gdir), pictures)
+            self.assertEqual([captures.pictures(d) for d in (ref, pictures)],
+                             [[os.path.join(pictures, "startup", "screen.png")] if d == pictures else [] for d in (ref, pictures)])
             self.assertEqual(set(os.listdir(gdir)), {"golden.json", "scenario.yaml"} | (set() if outside else {"ref"}))
             with open(os.path.join(gdir, "golden.json")) as f:
-                self.assertEqual(json.load(f)["ref_sha256"], captures.checksum(ref))
+                doc = json.load(f)
+            self.assertEqual(doc["ref_sha256"], captures.checksum(ref))
+            self.assertEqual(doc["pictures_sha256"], captures.checksum(pictures, of_pictures=True))
+            self.assertEqual(len({doc["ref_sha256"], doc["pictures_sha256"], captures.checksum(self.d)}), 3)
             self.assertEqual(self.check(gdir), ("run", ""))
-        self.assertEqual(sorted(os.listdir(self.priv)), [".git", "Paid", "Silent"])
+        self.assertEqual(sorted(os.listdir(self.priv)), [".git", "HelloWorld", "Open", "Paid", "Shown", "Silent", "look"])
+        self.commit()
+        self.assertEqual(self.lint(), [])
+
+    def test_a_golden_without_pictures_has_nothing_outside(self):
+        self.no_pictures()
+        gdir = self.promote("Open")
+        with open(os.path.join(gdir, "golden.json")) as f:
+            self.assertNotIn("pictures_sha256", json.load(f))
+        self.assertFalse(os.path.exists(os.path.join(self.priv, "Open")))
+        self.assertIsNone(golden.no_pictures(gdir))
         self.commit()
         self.assertEqual(self.lint(), [])
 
@@ -169,7 +193,9 @@ class Private(unittest.TestCase):
         self.assertEqual(os.listdir(os.path.join(self.priv, "Paid", "s")), ["ref"])
 
     def test_promote_says_that_a_commit_is_due(self):
-        for app, due in (("Paid", True), ("Open", False)):
+        for app, picture, due in (("Paid", False, True), ("Open", False, False), ("Open", True, True)):
+            if picture:
+                put(os.path.join(self.priv, app, "s", "ref", "startup", "screen.png"), "x")
             gdir = os.path.join(self.root, app, "s")
             with mock.patch.object(golden, "promote", side_effect=lambda *a, app=app, **k: self.gdir(app)), \
                     contextlib.redirect_stdout(io.StringIO()) as out:
@@ -187,6 +213,9 @@ class Private(unittest.TestCase):
         with mock.patch.dict(os.environ, LXA_PRIVATE_GOLDENS=os.path.join(ROOT, "build", "x")):
             with self.assertRaisesRegex(RuntimeError, "inside the repository"):
                 self.promote("Paid")
+            with self.assertRaisesRegex(RuntimeError, "inside the repository"):
+                self.promote("Open")        # its pictures
+            self.no_pictures()
             self.promote("Open")
         self.assertFalse(os.path.exists(os.path.join(ROOT, "build", "x")))
 
@@ -213,6 +242,55 @@ class Private(unittest.TestCase):
             self.assertRegex(out, "^FAIL Paid/s: the reference captures in .* are not those golden.json was made with")
             self.assertTrue(any("not those" in p for p in self.lint()))
 
+    def test_without_the_pictures_a_golden_is_compared_all_the_same(self):
+        gdir = self.promote("Open")
+        self.commit()
+        self.assertIsNone(golden.no_pictures(gdir))
+        with mock.patch.dict(os.environ, LXA_PRIVATE_GOLDENS=os.path.join(self.d, "none")):
+            self.assertEqual(self.check(gdir), ("run", ""))
+            self.assertRegex(golden.no_pictures(gdir), "no reference pictures in .*/none/Open/s/ref")
+            self.assertIsNone(captures.original_look())
+            self.assertEqual(self.lint(), [])
+        os.remove(captures.original_look())
+        self.assertRegex(golden.no_pictures(gdir), "no look/original.look in .*private")
+        self.assertRegex("\n".join(self.lint()), "no look/original.look")
+
+    def test_other_pictures_fail(self):
+        gdir = self.promote("Open")
+        for change in (lambda ref: put(os.path.join(ref, "startup", "screen.png"), "other"),
+                       lambda ref: put(os.path.join(ref, "more", "screen.png"), "one more"),
+                       lambda ref: os.rename(os.path.join(ref, "startup"), os.path.join(ref, "moved"))):
+            self.commit()
+            self.promote("Open")
+            self.commit()
+            change(captures.pictures_dir(gdir))
+            rc, out = self.check(gdir)
+            self.assertEqual(rc, 1)
+            self.assertRegex(out, "^FAIL Open/s: the reference pictures in .* are not those golden.json was made with")
+            self.assertTrue(any("not those" in p for p in self.lint()))
+        with open(os.path.join(gdir, "golden.json")) as f:
+            doc = json.load(f)
+        del doc["pictures_sha256"]          # nobody says which pictures belong to it
+        put(os.path.join(gdir, "golden.json"), json.dumps(doc))
+        self.assertEqual(self.check(gdir)[0], 1)
+
+    def test_lint_finds_pictures_in_the_repository(self):
+        gdir, repo = self.promote("Open"), os.path.join(self.d, "repo")
+        self.commit()
+        shot = os.path.join(captures.pictures_dir(gdir), "startup", "screen.png")
+        shutil.copy(shot, os.path.join(gdir, "ref", "startup"))
+        git(repo, "init", "-q")
+        for name in ("doc/shot.png", "doc/other.png"):
+            os.makedirs(os.path.join(repo, "doc"), exist_ok=True)
+            shutil.copy(shot, os.path.join(repo, name))
+        with open(os.path.join(repo, "doc", "other.png"), "ab") as f:
+            f.write(b"x")
+        git(repo, "add", "-A", "-f")
+        problems = self.lint()
+        self.assertTrue(any(p.startswith("Open/s/ref/startup/screen.png: must not") for p in problems), problems)
+        self.assertEqual([p.split(":")[0] for p in problems if "same picture" in p],
+                         ["doc/shot.png", "tests/golden/Open/s/ref/startup/screen.png"])
+
     def test_missing_captures_of_a_free_program_fail(self):
         gdir = self.promote("Open")
         shutil.rmtree(os.path.join(gdir, "ref"))        # nothing private is needed for this
@@ -224,6 +302,7 @@ class Private(unittest.TestCase):
         shutil.copytree(captures.ref_dir(gdir), os.path.join(gdir, "ref"))
         put(os.path.join(self.root, "Gone", "s", "ref", "startup", "screen.png"), "no golden.json, no manifest")
         put(os.path.join(self.promote("Open"), "screen.png"), "beside ref")
+        self.commit()
         text = "\n".join(self.lint())
         for path in ("Paid/s/ref: must not", "Gone/s/ref: must not", "Open/s/screen.png: must not"):
             self.assertIn(path, text)
@@ -271,8 +350,7 @@ class Private(unittest.TestCase):
             self.commit()
             put(os.path.join(self.d, "run", "s", "ref", "startup", "stdout.txt"), "new " + app)
             before, rename = self.state(), os.rename
-            steps = 4 if app == "Paid" else 2
-            for stop in range(steps):
+            for stop in range(4):
                 for after in (False, True):
                     calls = []
 
@@ -298,7 +376,7 @@ class Private(unittest.TestCase):
             rename(src, dst)
         with mock.patch.object(golden.os, "rename", interrupted), self.assertRaises(KeyboardInterrupt):
             self.promote("Paid")
-        self.assertEqual([p for p, content in self.state().items() if content is not None], [])
+        self.assertEqual([p for p, content in self.state().items() if content is not None and "/look/" not in p], [])
 
     def test_left_overs_are_reported_and_kept(self):
         self.promote("Paid")
@@ -323,8 +401,10 @@ class Private(unittest.TestCase):
             with mock.patch.dict(os.environ, LXA_PRIVATE_GOLDENS=where):
                 with self.assertRaisesRegex(RuntimeError, "not a git repository.*git init"):
                     self.promote("Paid")
-                self.promote("Open")
+                with self.assertRaisesRegex(RuntimeError, "not a git repository.*git init"):
+                    self.promote("Open")
             self.assertFalse(os.path.exists(where))
+            self.assertFalse(os.path.exists(os.path.join(self.root, "Open", "s")))
         self.assertFalse(os.path.exists(os.path.join(self.root, "Paid", "s")))
 
     def test_promote_overwrites_nothing_that_is_not_committed(self):
@@ -366,16 +446,17 @@ class Private(unittest.TestCase):
         self.assertEqual(self.lint(), [])
         shutil.rmtree(os.path.join(self.priv, "Silent"))
         put(os.path.join(self.priv, "Gone", "s", "ref", "startup", "screen.png"), "x")
-        put(os.path.join(self.priv, "Open", "s", "ref", "startup", "screen.png"), "x")
+        shutil.rmtree(os.path.join(self.priv, "Open"))
         self.commit()
         problems = self.lint()
         self.assertEqual(len(problems), 3, problems)
-        self.assertRegex(problems[0], "^Silent/s: no reference captures")
-        self.assertRegex(problems[1], "^Gone/s: .*no golden")
-        self.assertRegex(problems[2], "^Open/s: .*no golden")
+        self.assertRegex(problems[0], "^Open/s: no reference pictures")
+        self.assertRegex(problems[1], "^Silent/s: no reference captures")
+        self.assertRegex(problems[2], "^Gone/s: .*no golden")
 
     def test_an_empty_or_missing_place_passes(self):
         self.promote("Paid")
+        self.promote("Open")
         for place in (os.path.join(self.d, "none"), os.path.join(self.d, "empty")):
             with mock.patch.dict(os.environ, LXA_PRIVATE_GOLDENS=place):
                 self.assertEqual(self.lint(), [])
@@ -385,22 +466,23 @@ class Private(unittest.TestCase):
 
     # -- files git does not have
 
-    def ignore_png(self, place):
-        put(os.path.join(place, ".gitignore"), "*.png\n")
+    def ignore(self, place, what):
+        put(os.path.join(place, ".gitignore"), what + "\n")
 
     def test_promote_names_files_that_git_ignores(self):
         repo = os.path.join(self.d, "repo")
         os.makedirs(repo)
         git(repo, "init", "-q")
-        for app, place in (("Paid", self.priv), ("Open", repo)):
-            self.ignore_png(place)
+        for app, place, name in (("Paid", self.priv, "*.png"), ("Open", repo, "stdout.txt")):
+            self.ignore(place, name)
             scn = put(os.path.join(self.d, "s.yaml"),
                       "name: s\napp: {manifest: %s}\nsteps: [launch, {snapshot: startup}]\n" % app)
             promote = golden.promote
             with mock.patch.object(golden, "promote", side_effect=lambda *a, **k: promote(*a, root=self.root, **k)), \
                     contextlib.redirect_stdout(io.StringIO()) as out:
                 cli.cmd_promote(mock.Mock(scenarios=[scn], run=os.path.join(self.d, "run"), phase=223, note=None))
-            self.assertIn("startup/screen.png", out.getvalue())
+            for name in ("startup/screen.png", *(["startup/stdout.txt"] if app == "Open" else [])):
+                self.assertIn(name, out.getvalue())
             self.assertIn("git add -f", out.getvalue())
             self.assertNotIn("tree.json", out.getvalue())
 
@@ -411,13 +493,13 @@ class Private(unittest.TestCase):
         for place in (repo, self.priv):
             shutil.rmtree(os.path.join(place, ".git"), ignore_errors=True)
         self.assertEqual(self.lint(), [], "an unpacked archive")
-        for app, place in (("Open", repo), ("Paid", self.priv)):
+        for app, place, name in (("Open", repo, "stdout.txt"), ("Paid", self.priv, "/Paid/s/ref/startup/screen.png")):
             git(place, "init", "-q")
-            self.ignore_png(place)
+            self.ignore(place, name)
             git(place, "add", "-A")
             problems = self.lint()
             self.assertEqual(len(problems), 1, problems)
-            self.assertRegex(problems[0], "^%s/s: git does not track 1 .*startup/screen.png.*git add -f" % app)
+            self.assertRegex(problems[0], "^%s/s: git does not track 1 .*startup/%s.*git add -f" % (app, os.path.basename(name)))
             git(place, "add", "-A", "-f")
             self.assertEqual(self.lint(), [])
 

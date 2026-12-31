@@ -351,7 +351,7 @@ def capture(name, target, build=None):
     scn = capture_scenario(name)
     with tempfile.TemporaryDirectory(prefix="rdd-picture-") as tmp:
         out = os.path.join(tmp, "lxa")
-        cmd = [sys.executable, "-m", "rdd.backend_lxa", scn.path, out] + (["--build", build] if build else [])
+        cmd = [sys.executable, "-m", "rdd.backend_lxa", scn.path, out, "--look", "own"] + (["--build", build] if build else [])
         run = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, errors="replace",
                              env=dict(os.environ, PYTHONPATH=os.path.join(ROOT, "tools")))
         if run.returncode:

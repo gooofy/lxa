@@ -3,6 +3,7 @@
  * IntuiText's own font (ITextFont).  FinalWriter centres its button labels
  * with IntuiTextLength() in its proportional screen font.
  * rdd: fonts wb31
+ * rdd: original look (prints hashes of text)
  */
 #include <exec/memory.h>
 #include <graphics/gfxbase.h>

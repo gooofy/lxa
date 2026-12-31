@@ -5,6 +5,7 @@
  * the pens tell their role.  Final Writer's screen has white as pen 1.
  *
  * rdd: fonts wb31
+ * rdd: original look (prints numbers of text pixels and where they end)
  */
 #include <exec/types.h>
 #include <devices/inputevent.h>

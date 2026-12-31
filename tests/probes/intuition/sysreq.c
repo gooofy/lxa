@@ -6,6 +6,7 @@
  * body measured with the body IntuiText's ITextFont, and where the body
  * text lands in the window (bounding box of the non-background pixels
  * above the buttons).
+ * rdd: original look (prints numbers of text pixels and where they end)
  */
 #include <exec/memory.h>
 #include <graphics/text.h>

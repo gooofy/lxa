@@ -3,6 +3,7 @@
 # palette and pens, Preferences, overscan, locale, keymap, custom screens.
 name: gallery-prefs-default
 fonts: wb31
+prints_look: {lines: "^ *(pointer|matrix) ", why: "a hash and the pixels of the pointer"}
 app:
   sample: Tests/Gallery/Prefs
 steps:

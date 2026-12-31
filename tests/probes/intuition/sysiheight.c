@@ -5,6 +5,7 @@
  * printed one character per pixel (pen number) with a one-pixel margin
  * of pen 3.
  * rdd: fonts wb31
+ * rdd: original look (prints the images, pixel by pixel)
  */
 #include <exec/memory.h>
 #include <intuition/intuition.h>

@@ -6,6 +6,7 @@
  * Each call draws at row 250 of an interleaved 640x300 bitmap with eight
  * planes.  The probe looks at the memory itself and prints where the set
  * bits are, so that drawing and reading cannot be wrong together.
+ * rdd: original look (prints numbers of text pixels)
  */
 #include <exec/types.h>
 #include <exec/memory.h>

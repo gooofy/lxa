@@ -176,6 +176,44 @@ class WaitExitTest(unittest.TestCase):
         self.assertEqual(agent.log, ["WAIT_EXIT 1000"])
 
 
+class OriginalLookTest(unittest.TestCase):
+    """A probe that prints what the fonts and images of AmigaOS 3.1 look like."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="rdd-suite-ref-")
+        self.addCleanup(tmp.cleanup)
+        self.tmp = tmp.name
+        self.look = os.path.join(self.tmp, "look", "original.look")
+        os.mkdir(os.path.dirname(self.look))
+        env = mock.patch.dict(os.environ, LXA_PRIVATE_GOLDENS=self.tmp)
+        env.start()
+        self.addCleanup(env.stop)
+        self.host = os.path.join(self.tmp, "p")
+        open(self.host, "w").close()
+
+    def test_the_marker(self):
+        for text, want in (("/* rdd: original look (prints glyphs) */", True), ("/* the original look */", False)):
+            src = os.path.join(self.tmp, "p.c")
+            with open(src, "w") as f:
+                f.write(text)
+            self.assertIs(suite_ref.original_look(src), want)
+
+    def test_it_is_skipped_without_that_look_and_named(self):
+        progs = [{"name": n, "host": self.host, "look": look} for n, look in (("one", True), ("two", False))]
+        for here, names in ((False, ["two"]), (True, ["one", "two"])):
+            if here:
+                open(self.look, "w").close()
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual([p["name"] for p in suite_ref._runnable(progs)], names)
+            self.assertEqual("SKIP one: no look/original.look" in out.getvalue(), not here)
+
+    def test_only_it_runs_with_that_look(self):
+        for look in (True, False):
+            with mock.patch.object(suite_ref.subprocess, "run", side_effect=child(0, result='{"name": "Tests/X"}')) as run:
+                suite_ref.run_lxa([{"name": "Tests/X", "look": look}], "/nonexistent", 1, 1000)
+            self.assertEqual("--original-look" in run.call_args[0][0], look)
+
+
 class BeforeAgentTest(unittest.TestCase):
     """A probe of what the agent holds, the serial port, runs in the
     Startup-Sequence before the agent starts."""

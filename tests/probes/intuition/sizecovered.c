@@ -6,6 +6,7 @@
  * requester.
  * sizecoveredsimple, sizecoveredgzz, sizecoveredsuper, ... run the same with
  * other windows.  An argument selects runs whose pictures are dumped.
+ * rdd: original look (prints hashes of the screen)
  */
 #include <exec/types.h>
 #include <intuition/intuition.h>

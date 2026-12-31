@@ -14,7 +14,7 @@ import json
 import os
 from collections import Counter
 
-from rdd import appfiles, bundle
+from rdd import appfiles, bundle, captures
 
 # Fields never compared (environment noise, not behaviour).  Paths are
 # "screen.*" / "window.*" / "gadget.*" / "menu.*" / "item.*" keys.
@@ -299,7 +299,10 @@ def area_pixels(areas):
                 for y in range(a["xy"][1], a["xy"][1] + a["size"][1])})
 
 
-def compare_bundles(lpath, rpath):
+def compare_bundles(lpath, rpath, pictures=None):
+    """`pictures`: the directory with the reference's screen.png, if not `rpath`;
+    False: the pictures are not compared, there is no `pixels` then."""
+    ppath = rpath if pictures is None else pictures
     metas = [_load(p, "meta.json") or {} for p in (lpath, rpath)]
     hidden = [m.get("hide") or [] for m in metas]
     if hidden_areas(hidden[0]) != hidden_areas(hidden[1]):
@@ -317,19 +320,25 @@ def compare_bundles(lpath, rpath):
     lt, rt = _load(lpath, "tree.json"), _load(rpath, "tree.json")
     res["tree"] = diff_trees(lt or {}, rt or {}, bool(tick))
     pixel_diff = None
-    pictures = [os.path.exists(os.path.join(p, "screen.png")) for p in (lpath, rpath)]
-    if pictures[0] != pictures[1]:
-        raise appfiles.CompareError("only one of %s and %s has a picture (screen.png)" % (lpath, rpath))
-    if pictures[0]:
-        lpal, rpal = _load(lpath, "palette.json"), _load(rpath, "palette.json")
-        res["pixels"], pixel_diff = diff_pixels(lpath, rpath, (lpal, rpal) if colours else None)
+    lpal, rpal = _load(lpath, "palette.json"), _load(rpath, "palette.json")
+    shot = [bool(ppath) and os.path.exists(os.path.join(p, "screen.png")) for p in (lpath, ppath)]
+    if shot[0] != shot[1]:
+        raise appfiles.CompareError("only one of %s and %s has a picture (screen.png)" % (lpath, ppath))
+    if not ppath:
+        # nobody can say which pens the reference's picture shows
+        res["palette"] = [] if colours else [dict(p, shown=None) for p in diff_palette(lpal, rpal)]
+    elif shot[0]:
+        if metas[0].get("look") == "own":
+            raise appfiles.CompareError("%s was taken with lxa's own look, so its pixels cannot be those of %s: %s"
+                                        % (lpath, ppath, captures.no_original_look() or "repeat the run on lxa"))
+        res["pixels"], pixel_diff = diff_pixels(lpath, ppath, (lpal, rpal) if colours else None)
         res["palette"] = [] if colours else diff_palette(lpal, rpal)
         px = res["pixels"]
         px["desktop_pixels"] = 0
         lpens = bundle.read_palette_png(os.path.join(lpath, "screen.png"))[2]
         if px["diff_pixels"] and metas[1].get("window") is None and not px.get("size_mismatch"):
             px["desktop_pixels"] = desktop_pixels(rt or {}, px["width"], px["height"], lpens, pixel_diff)
-        rpens = bundle.read_palette_png(os.path.join(rpath, "screen.png"))[2]
+        rpens = bundle.read_palette_png(os.path.join(ppath, "screen.png"))[2]
         shown = set(lpens) | set(rpens)
         for p in res["palette"]:
             p["shown"] = p["pen"] is None or p["pen"] in shown      # does a pixel have it, on either side?

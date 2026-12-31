@@ -4,6 +4,7 @@
  * part and at the edges of the window and of a bitmap.  Hashes of the planes, with
  * the other window there and after it has gone (its place in a smart refresh
  * window comes from the backing store).
+ * rdd: original look (prints hashes of text)
  */
 #include <intuition/intuition.h>
 #include <intuition/screens.h>

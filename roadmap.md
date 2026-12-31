@@ -544,7 +544,9 @@ With 0.16.1 done: the FPU and MMU code, GNU readline, the libraries by others, t
 - [x] One look file, one area in the ROM: `src/look/default.look` (still 3.1's look), `src/lxa/look.c`, `src/rom/lxa_look.h`.
 - [x] SaveLook, the Amiga program that saves a look (`sys/Tools/SaveLook.c`, `doc/look.md`): on 3.1 the same area as `default.look`, whose images for the older look and busy pointer were corrected with it. `CloseScreen()` lost memory (probe `intuition/screenmem`).
 - [x] `--look`, `LXA_LOOK`, `[display] look`, `lxa_config_t.look`: another look file for a run (`look_install()`, ctest `cli_look`); one that cannot be used is told in one line, and lxa's own is there.
-- [ ] Tests in two groups: against 3.1 with the original look, and pictures of lxa's own.
+- [x] Tests in two groups: against 3.1 with the original look (pictures of goldens, 51 probes marked `rdd: original look`), and everything else, which passes with any look (`LXA_TEST_LOOK`, `tests/look/other.look`). All pictures of 3.1 are with the private captures.
+- [ ] Pictures of lxa's own look as expected values.
+- [ ] In lxa's own look the pixels of DEPTH, ZOOM, CLOSE and SIZE at the window's edge need the pen of that edge, as in 3.1's: the edge is drawn over the gadgets (3.1: probe `intuition/edgegad`), so another pen shows after the first click only.
 - [ ] Own look as the default, the original out of the repository.
 - [ ] Every program of the collection looked at with the own look.
 - [ ] Gate: the suite passes with and without the private captures; `share/lxa/THIRD-PARTY.md` names no font, image or pointer of 3.1.

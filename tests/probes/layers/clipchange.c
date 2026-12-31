@@ -3,6 +3,7 @@
  * during an update (BeginUpdate(), EndUpdate()): it stays limited to the damage.
  * Not in here, because 3.1 loses ClipRects then: a region where there was none, and
  * none at the end of the update.
+ * rdd: original look (prints hashes of a layer with text)
  */
 #include "layerprobe.h"
 

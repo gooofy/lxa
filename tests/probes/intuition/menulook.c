@@ -7,6 +7,7 @@
  * rows it and its letter stand: with the screen and the item's text in fonts of
  * several sizes, the text at several rows and items of several heights.
  * rdd: fonts wb31
+ * rdd: original look (prints where the letter beside the Amiga key begins, and hashes)
  */
 #include <exec/types.h>
 #include <exec/memory.h>
