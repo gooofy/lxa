@@ -3,6 +3,7 @@
  * mode and imagery: opened selected, refreshed, clicked, changed by the
  * program, damaged; the picture must follow GFLG_SELECTED.
  * rdd: original look (prints numbers of text and gadget pixels)
+ * rdd: the look is in (?<= )[1-9]\d*(?=( \d+){0,3}$) under text$
  */
 #include <exec/types.h>
 #include <exec/ports.h>

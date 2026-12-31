@@ -4,6 +4,7 @@
  * ActivateGadget() and RefreshGList() with the requester, a gadget of
  * buttongclass, and one with GACT_ENDGADGET.
  * rdd: original look (prints hashes of gadgets with texts)
+ * rdd: the look is in ^  [0-9a-f]{8}$
  */
 #include "reqgad.h"
 

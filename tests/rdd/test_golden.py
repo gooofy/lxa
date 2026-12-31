@@ -350,7 +350,7 @@ class TwoGroups(unittest.TestCase):
     def promote(self):
         self.gdir = golden.promote(self.scn, os.path.join(self.d, "run"), 223, root=os.path.join(self.d, "golden"))
 
-    def check(self, pixels, **kw):
+    def check(self, pixels, more=(), **kw):
         """golden.check() with an lxa that leaves this bundle -> (exit code, look it was started with, output)"""
         looks = []
 
@@ -358,6 +358,8 @@ class TwoGroups(unittest.TestCase):
             looks.append(cmd[cmd.index("--look") + 1])
             self.bundle("lxa", pixels, look=looks[0], **kw)
             shutil.copytree(os.path.join(self.d, "run", "s", "lxa", "startup"), os.path.join(cmd[4], "startup"))
+            for snap in more:
+                shutil.copytree(os.path.join(self.d, "run", "s", "lxa", snap), os.path.join(cmd[4], snap))
             with open(os.path.join(cmd[4], "result.json"), "w") as f:
                 json.dump({"ok": True, "steps": []}, f)
             return mock.Mock(stdout="")
@@ -399,18 +401,39 @@ class TwoGroups(unittest.TestCase):
         self.assertEqual((rc, look), (1, ""))
         self.assertRegex(out, "the reference pictures in .* are not those golden.json was made with")
 
-    def test_output_that_shows_the_look(self):
-        self.scenario('prints_look: {lines: "^glyph", why: "x"}\n')
-        self.bundle("ref", PENS_REF, stdout="glyph 1\nsize 8\n")
-        self.bundle("lxa", PENS_REF, stdout="glyph 1\nsize 8\n")
+    def test_no_color_is_compared_by_colour_without_pictures(self):
+        """Which of them a pixel has nobody can say then, and the line says so."""
+        self.scenario('  - snapshot: {name: later, by_colour: "the speed"}\n')
+        for side in ("ref", "lxa"):
+            self.bundle(side, PENS_REF)
+            shutil.copytree(os.path.join(self.d, "run", "s", side, "startup"), os.path.join(self.d, "run", "s", side, "later"))
+            meta = os.path.join(self.d, "run", "s", side, "later", "meta.json")
+            with open(meta) as f:
+                m = dict(json.load(f), by_colour="the speed")
+            with open(meta, "w") as f:
+                json.dump(m, f)
+        with open(os.path.join(self.d, "run", "s", "ref", "result.json"), "w") as f:
+            json.dump({"ok": True, "snapshots": ["startup", "later"]}, f)
         self.promote()
-        self.assertEqual(self.check(PENS_REF, stdout="glyph 2\nsize 8\n")[0], 1, "with the look of 3.1 it counts")
+        self.assertNotIn("color", self.check(PENS_REF, more=["later"])[2])
         os.remove(self.look)
-        rc, _, out = self.check(PENS_REF, stdout="glyph 2\nsize 8\n")
+        rc, _, out = self.check(PENS_REF, more=["later"])
+        self.assertEqual(rc, 0, out)
+        self.assertIn("PASS HelloWorld/s without its pictures and all colors: no look/original.look", out)
+
+    def test_output_that_shows_the_look(self):
+        self.scenario('prints_look: {lines: "(?<=^glyph )[01]+", why: "x"}\n')
+        self.bundle("ref", PENS_REF, stdout="glyph 01 at 3\nsize 8\n")
+        self.bundle("lxa", PENS_REF, stdout="glyph 01 at 3\nsize 8\n")
+        self.promote()
+        self.assertEqual(self.check(PENS_REF, stdout="glyph 11 at 3\nsize 8\n")[0], 1, "with the look of 3.1 it counts")
+        os.remove(self.look)
+        rc, _, out = self.check(PENS_REF, stdout="glyph 11 at 3\nsize 8\n")
         self.assertEqual(rc, 0)
         self.assertIn("without its pictures and the output that shows the look", out)
-        self.assertEqual(self.check(PENS_REF, stdout="glyph 2\nsize 9\n")[0], 1)
-        for bad in ('"x"', '{lines: "("}', '{lines: "(", why: x}', '{lines: "", why: x}'):
+        for wrong in ("glyph 11 at 3\nsize 9\n", "glyph 11 at 4\nsize 8\n", "size 8\n", "glyph 11 at 3\nglyph 11 at 3\nsize 8\n"):
+            self.assertEqual(self.check(PENS_REF, stdout=wrong)[0], 1, wrong)
+        for bad in ('"x"', '{lines: "("}', '{lines: "(", why: x}', '{lines: "", why: x}', '{lines: "x*", why: x}'):
             self.scenario("prints_look: %s\n" % bad)
             with self.assertRaisesRegex(scenario.ScenarioError, "prints_look"):
                 scenario.Scenario(self.scn)

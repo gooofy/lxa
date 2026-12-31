@@ -3,6 +3,7 @@
  * GFA-BASIC does with its menu line; then the window becomes inactive and active
  * again.  What is in the cursor's cell?
  * rdd: original look (prints the glyphs under and beside the cursor, pixel by pixel)
+ * rdd: the look is in (?<=^  A: ).*
  */
 #include <exec/types.h>
 #include <exec/io.h>

@@ -80,13 +80,25 @@ def probe_fonts(src):
 LOOK_MARKER = "rdd: original look"
 
 
+LOOK_PART_MARKER = re.compile(r"rdd: the look is in (.+?)(?: under (.+))?$", re.M)
+
+
 def original_look(src):
     """A probe whose source contains "rdd: original look" prints what the fonts or
     images of AmigaOS 3.1 look like.  On lxa it runs with the look of 3.1
-    (captures.original_look()) and is skipped without it; all others run with
-    lxa's own look."""
+    (captures.original_look()); all others run with lxa's own look, and so does this
+    one without 3.1's.  What cannot be compared then says a line for each part of the
+    output, "rdd: the look is in <regular expression>[ under <one for the heading>]"
+    -> these for captures.hide_look(), or None for the other probes."""
     with open(src, encoding="latin-1") as f:
-        return LOOK_MARKER in f.read()
+        text = f.read()
+    parts = LOOK_PART_MARKER.findall(text)
+    if (LOOK_MARKER in text) != bool(parts):
+        raise ValueError('%s: "%s" and "rdd: the look is in" belong together' % (src, LOOK_MARKER))
+    try:
+        return [captures.look_part(pattern, under or None) for pattern, under in parts] or None
+    except ValueError as e:
+        raise ValueError("%s: %s" % (src, e)) from e
 
 
 BEFORE_MARKER = "rdd: before the agent"
@@ -143,8 +155,6 @@ def missing(p):
             return "%s missing (a third-party library that lxa does not ship)" % f
     if p.get("app") and not os.path.isfile(p["app"]):
         return "%s missing (the application is not installed)" % p["app"]
-    if p.get("look"):
-        return captures.no_original_look()
     return None
 
 
@@ -550,6 +560,18 @@ def lint_config(cfg, names, roadmap=os.path.join(ROOT, "roadmap.md")):
     return probs
 
 
+def lint_looks(progs):
+    """What a marked probe says about its output (original_look()) has to be in there."""
+    probs = []
+    for p in progs:
+        if p.get("look") and os.path.exists(p["expected"]):
+            with open(p["expected"], encoding="latin-1") as f:
+                text = f.read()
+            probs += ['%s: "rdd: the look is in %s": nothing in the expected output is like that' % (p["name"], part[0].pattern)
+                      for part in p["look"] if not captures.hide_look(text, [part])[1]]
+    return probs
+
+
 def classify(ref, lxa, cfg_entry=None):
     if cfg_entry and cfg_entry.get("interactive"):
         return "interactive"
@@ -572,17 +594,34 @@ def expected_path(p):
     return p["expected"]
 
 
-def _runnable(progs):
-    """`progs` without those that cannot run here, which are named."""
+def _runnable(progs, twin=False):
+    """`progs` without those that cannot run here, which are named; in a twin run
+    also those whose output shows the look, without that of 3.1."""
+    out = []
     for p in progs:
-        if missing(p):
-            print("SKIP %s: %s" % (p["name"], missing(p)))
-    return [p for p in progs if not missing(p)]
+        why = missing(p) or (captures.no_original_look() if twin and p.get("look") else None)
+        if why:
+            print("SKIP %s: %s" % (p["name"], why))
+        else:
+            out.append(p)
+    return out
+
+
+def _ranges(numbers):
+    """[1, 2, 3, 7] -> 1-3, 7"""
+    out = []
+    for n in numbers:
+        if out and out[-1][1] == n - 1:
+            out[-1][1] = n
+        else:
+            out.append([n, n])
+    return ", ".join("%d" % a if a == b else "%d-%d" % (a, b) for a, b in out)
 
 
 def lxa_check(a):
     """Every program with an expected.ref.out must exit 0 on lxa with the
-    same normalised stdout (Phase 220)."""
+    same normalised stdout (Phase 220).  Without the look of 3.1 what shows it is
+    left out (original_look())."""
     progs = [p for p in programs(a.build) if os.path.exists(expected_path(p))]
     if a.filter:
         progs = [p for p in progs if re.search(a.filter, p["name"])]
@@ -590,13 +629,19 @@ def lxa_check(a):
         i, n = (int(v) for v in a.shard.split("/"))
         progs = progs[i::n]
     progs = _runnable(progs)
-    res = run_lxa(progs, a.build, a.jobs, a.timeout)
+    no_look = captures.no_original_look()
+    res = run_lxa([dict(p, look=None) for p in progs] if no_look else progs, a.build, a.jobs, a.timeout)
     bad = 0
     for p in progs:
         x = res[p["name"]]
         with open(expected_path(p), encoding="latin-1") as f:
             want = normalise(f.read(), p.get("probe"), p.get("shell"))
         got = normalise(x["stdout"], p.get("probe"), p.get("shell"))
+        if p.get("look") and no_look:
+            lines = want.count("\n")
+            (want, hidden), (got, _) = (captures.hide_look(text, p["look"]) for text in (want, got))
+            print("PART %s: %s; not compared, or only in part: %d of %d lines (%s)"
+                  % (p["name"], no_look, len(hidden), lines, _ranges(hidden)))
         if x["status"] != "exit" or x.get("rc") or got != want:
             bad += 1
             print("FAIL %s: status=%s rc=%s" % (p["name"], x["status"], x.get("rc")))
@@ -630,7 +675,7 @@ def main(argv=None):
     ap.add_argument("--libs", action="append", default=[], help="--lxa-one: host directory to add to LIBS:")
     ap.add_argument("--profile", default="aga", help="--lxa-one: reference profile (rtg: LXA_RTG=1)")
     ap.add_argument("--original-look", action="store_true", help="--lxa-one: with the look of AmigaOS 3.1")
-    ap.add_argument("--lint", action="store_true", help="check tests/ref_suite.yaml")
+    ap.add_argument("--lint", action="store_true", help="check tests/ref_suite.yaml and the probes' markers")
     ap.add_argument("--ref-only", action="store_true", help="skip the lxa runs")
     ap.add_argument("--lxa-check", action="store_true",
                     help="CTest mode: lxa output must equal every expected.ref.out (no reference needed)")
@@ -639,7 +684,7 @@ def main(argv=None):
     a.build = os.path.abspath(a.build)
     if a.lint:
         progs = programs(a.build)
-        probs = lint_config(load_config(), {p["name"] for p in progs})
+        probs = lint_config(load_config(), {p["name"] for p in progs}) + lint_looks(progs)
         for pr in probs:
             print(pr)
         return 1 if probs else 0
@@ -657,7 +702,7 @@ def main(argv=None):
     if a.filter:
         progs = [p for p in progs if re.search(a.filter, p["name"])]
     needy = [p for p in progs if p.get("libs") or p.get("app") or p.get("look") and not a.ref_only]     # fonts: the reference's own are made first
-    progs = [p for p in progs if p not in needy] + _runnable(needy)
+    progs = [p for p in progs if p not in needy] + _runnable(needy, twin=not a.ref_only)
     os.makedirs(a.out, exist_ok=True)
     t0 = time.time()
     ref = run_ref(progs, a.jobs, a.timeout, not a.no_cache)

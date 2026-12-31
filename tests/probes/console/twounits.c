@@ -4,6 +4,7 @@
  * KickPascal has one for its editor and one for its messages, and shows the
  * error with the first while the second one waits for a key.
  * rdd: original look (prints numbers of text pixels)
+ * rdd: the look is in row=[1-9]\d*
  */
 #include "conmap.h"
 #include <devices/input.h>

@@ -4,6 +4,7 @@
  * part of the zoom, the depth and the size gadget; rows of pens through them are
  * printed.  (PageStream 2's right arrow and the size gadget share a column.)
  * rdd: original look (prints the system gadgets, pixel by pixel)
+ * rdd: the look is in (?<=title bar )\d+|(?<=size gadget )\d+
  */
 #include <exec/types.h>
 #include <intuition/intuition.h>

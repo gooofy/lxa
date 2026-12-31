@@ -11,6 +11,7 @@
  * behind it; after others, also in the line before, it belongs to them ("upper half
  * in bold and italic").
  * rdd: original look (prints hashes of text)
+ * rdd: the look is in 0x[0-9a-f]{8}
  */
 #include "conmap.h"
 

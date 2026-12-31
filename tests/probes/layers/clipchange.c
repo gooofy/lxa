@@ -4,6 +4,7 @@
  * Not in here, because 3.1 loses ClipRects then: a region where there was none, and
  * none at the end of the update.
  * rdd: original look (prints hashes of a layer with text)
+ * rdd: the look is in p[01] 0x[0-9a-f]+
  */
 #include "layerprobe.h"
 

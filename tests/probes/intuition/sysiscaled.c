@@ -8,6 +8,7 @@
  *    resp. twice that - 7; height: the baseline, at least 8)
  * rdd: fonts wb31
  * rdd: original look (prints the images, pixel by pixel)
+ * rdd: the look is in ^   (?!(.)\1*$)[0-3]+$
  */
 #include <exec/memory.h>
 #include <intuition/intuition.h>

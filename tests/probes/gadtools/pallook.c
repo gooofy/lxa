@@ -5,6 +5,7 @@
  * and GA_Immediate of a string gadget.  Found with AmiBlitz 3's examples
  * gtpalette, gtchangecycle, gtstring and gtinteger.
  * rdd: original look (prints gadgets and texts pixel by pixel)
+ * rdd: the look is in ^  [.o#*]+$ under ^(three labels|changed before)
  */
 #include <intuition/intuition.h>
 #include <intuition/screens.h>

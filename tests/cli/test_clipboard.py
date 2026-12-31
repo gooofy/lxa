@@ -189,9 +189,9 @@ class Base(unittest.TestCase):
             self.fail("lxa does not end:\n" + guard.describe(self.lxa.pid))
 
     def last_words(self):
-        """exit code (-n: signal n) and messages of an lxa that should not have ended"""
+        """exit code (-n: signal n) and messages, if the test has them, of an lxa that should not have ended"""
         err = self.output()[1]
-        return "exit code %d, %s" % (self.lxa.returncode, err.decode(errors="replace"))
+        return "exit code %d, %s" % (self.lxa.returncode, (err or b"").decode(errors="replace"))
 
     def end(self):
         out, err = self.output()

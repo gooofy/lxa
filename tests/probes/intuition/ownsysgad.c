@@ -4,6 +4,8 @@
  * with the frame, and a click is a gadget message of the program.  And what
  * the system gadgets look like while the button is held.
  * rdd: original look (prints the system gadgets, pixel by pixel)
+ * rdd: the look is in \d+:\d( \d+:\d)*$
+ * rdd: the look is in \b[0-3]{14}\b
  */
 #include <exec/memory.h>
 #include <intuition/intuition.h>

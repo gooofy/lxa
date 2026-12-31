@@ -3,6 +3,7 @@
  * the visible cells: typing past the end, cursor keys, Backspace, Delete and
  * insertion in the middle, left, centred and right justified.
  * rdd: original look (prints hashes of text)
+ * rdd: the look is in 0x[0-9a-f]{8}
  */
 #include <exec/memory.h>
 #include <devices/input.h>

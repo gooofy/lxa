@@ -117,8 +117,18 @@ The test suite passes without all that:
 
 - without the pictures or the look a golden runs with lxa's own look, and its
   trees, colors, texts and files are compared; the line of the result says that
-  the pictures were not. Lines of the output that show the look itself are left
-  out (`prints_look` in the scenario);
+  the pictures were not. What shows the look itself in the lines of the output is
+  left out (`prints_look` in the scenario). A scenario with a `by_colour` snapshot
+  (`ProTracker4.1/workflow-protracker41`) compares no color then, because only
+  those that a picture shows count there; its line says that, too;
+- a probe that prints what glyphs or images look like (`rdd: original look` in its
+  source) runs with lxa's own look without that of 3.1, and all its output is
+  compared but the parts that the source names: `rdd: the look is in <regular
+  expression>`, and with ` under <another>` only below a heading (the last line
+  before it that does not begin with a space) in which that one is found. A star
+  stands for what is found, or for the group `look` of it, and for every character
+  if that is the whole line. So a line too many or too few still fails. A line
+  `PART <probe>` gives the numbers of the lines that this concerns;
 - a golden whose other captures are outside and not there is skipped (exit 77).
 
 `golden_lint` says how many there are of both. A bundle of lxa's own look is never

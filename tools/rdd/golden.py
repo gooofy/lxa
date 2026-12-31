@@ -363,11 +363,6 @@ def check(gdir, build=None, keep=None):
             shutil.rmtree(out, ignore_errors=True)
 
 
-def _other_lines(pattern, text):
-    """The text without the lines that the pattern finds."""
-    return "\n".join(line for line in (text or "").split("\n") if not pattern.search(line))
-
-
 def check_run(gdir, golden, scn, out, build):
     """Runs the scenario on lxa into `out` and compares it with the golden.
     That is with the original look, if its pictures can be compared here."""
@@ -404,7 +399,8 @@ def check_run(gdir, golden, scn, out, build):
             continue
         apply_ignore_regions(golden["snapshots"][snap], res, mask)
         if without and scn.look_lines and not res["stdout_equal"]:
-            res["stdout_equal"] = len({_other_lines(scn.look_lines, text) for text in res["stdout"].values()}) == 1
+            res["stdout_equal"] = len({captures.hide_look(text or "", scn.look_lines)[0]
+                                        for text in res["stdout"].values()}) == 1
         f, t = evaluate(golden, snap, res, racing_pens(scn))
         fails += f
         tighten += t
@@ -414,8 +410,13 @@ def check_run(gdir, golden, scn, out, build):
         print("FAIL %s/%s: %s" % (golden["app"], golden["scenario"], f))
     if fails:
         return 1
-    print("PASS %s/%s%s" % (golden["app"], golden["scenario"], " without its pictures%s: %s" % (
-        " and the output that shows the look" if scn.look_lines else "", without) if without else ""))
+    left_out = ["its pictures"]
+    if racing_pens(scn):
+        left_out.append("all colors")           # counted_palette(): only those that the pictures show would count
+    if scn.look_lines:
+        left_out.append("the output that shows the look")
+    print("PASS %s/%s%s" % (golden["app"], golden["scenario"],
+                            " without %s: %s" % (" and ".join(left_out), without) if without else ""))
     return 0
 
 

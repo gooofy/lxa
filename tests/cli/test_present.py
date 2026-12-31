@@ -43,7 +43,11 @@ class Stopped:
         os.close(inside)
         self.ends(self.lxa)
         self.unread = ""
-        self.assertEqual(self.lines_to("ready"), [])
+        try:
+            before = self.lines_to("ready")
+        except OSError:                 # nobody has the other end of the terminal any more
+            self.fail("lxa has ended before it was ready: %s, the terminal: %r" % (self.last_words(), self.unread))
+        self.assertEqual(before, [])
         time.sleep(1)                   # for what comes with a new window
 
     def lines_to(self, last):
@@ -116,6 +120,11 @@ class WaylandTest(Stopped, clip.NiriBase):
 
     def test_rootless_while_it_changes(self):
         self.goes_on("--rootless", moves_before=True)
+
+
+    def test_an_end_before_the_start_is_explained(self):
+        with self.assertRaisesRegex(AssertionError, r"(?s)before it was ready: exit code 125.*niri's log:\n.*\w"):
+            self.start("--no-such-option")
 
 
 class XwaylandTest(X11Test, clip.NiriBase):

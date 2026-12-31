@@ -642,6 +642,18 @@ if(BUILD_GTESTS AND GTEST_FOUND)
             SKIP_RETURN_CODE 77
         )
 
+        # What is not here is compared less, or not at all: say so where a new
+        # clone is configured, not only in the tests' results.
+        execute_process(
+            COMMAND ${Python3_EXECUTABLE} -m rdd.captures
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/tools
+            OUTPUT_VARIABLE _captures_missing
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+        )
+        if(_captures_missing)
+            message(STATUS "${_captures_missing}")
+        endif()
+
         # Phase 215: reference goldens (tests/golden/<app>/<scenario>), one
         # test per golden.  Picked up at configure time; a golden is
         # quarantined via "disabled": {"phase": N} in its golden.json.  One

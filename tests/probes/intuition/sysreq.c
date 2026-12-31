@@ -7,6 +7,8 @@
  * text lands in the window (bounding box of the non-background pixels
  * above the buttons).
  * rdd: original look (prints numbers of text pixels and where they end)
+ * rdd: the look is in (?<=\d,)\d+x\d+$
+ * rdd: the look is in ^   (?!(.)\1*$)[0-3]+$
  */
 #include <exec/memory.h>
 #include <graphics/text.h>

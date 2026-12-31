@@ -2,6 +2,7 @@
 code or signal of the child process and what it wrote to stderr."""
 import contextlib
 import io
+import json
 import os
 import signal
 import subprocess
@@ -10,7 +11,7 @@ import types
 import unittest
 from unittest import mock
 
-from rdd import suite_ref
+from rdd import captures, suite_ref
 from test_compare import UNUSABLE
 
 BUILD = os.path.abspath(os.environ.get("LXA_BUILD", os.path.join(suite_ref.ROOT, "build")))
@@ -194,21 +195,78 @@ class OriginalLookTest(unittest.TestCase):
         self.host = os.path.join(self.tmp, "p")
         open(self.host, "w").close()
 
-    def test_the_marker(self):
-        for text, want in (("/* rdd: original look (prints glyphs) */", True), ("/* the original look */", False)):
-            src = os.path.join(self.tmp, "p.c")
-            with open(src, "w") as f:
-                f.write(text)
-            self.assertIs(suite_ref.original_look(src), want)
+    def source(self, text):
+        src = os.path.join(self.tmp, "p.c")
+        with open(src, "w") as f:
+            f.write(text)
+        return src
 
-    def test_it_is_skipped_without_that_look_and_named(self):
-        progs = [{"name": n, "host": self.host, "look": look} for n, look in (("one", True), ("two", False))]
+    def test_the_marker(self):
+        for text, want in (("/*\n * rdd: original look (prints glyphs)\n * rdd: the look is in hash=\\w+\n"
+                            " * rdd: the look is in ^  [01]+$ under ^text\n */", [("hash=\\w+", None), ("^  [01]+$", "^text")]),
+                           ("/* the original look */", None)):
+            got = suite_ref.original_look(self.source(text))
+            self.assertEqual(got and [(p.pattern, under and under.pattern) for p, under in got], want)
+
+    def test_a_marker_that_says_nothing_or_too_much(self):
+        for text in ("/* rdd: original look (prints glyphs)\n */", "/*\n * rdd: the look is in x\n */",
+                     "/*\n * rdd: original look (x)\n * rdd: the look is in (\n */",
+                     "/*\n * rdd: original look (x)\n * rdd: the look is in x*\n */"):
+            with self.assertRaisesRegex(ValueError, "p.c: "):
+                suite_ref.original_look(self.source(text))
+
+    def check(self, stdout, rc=0):
+        """lxa_check() of a marked probe that prints `stdout` on lxa -> (exit code, output, --original-look?)"""
+        expected = os.path.join(self.tmp, "p.ref.out")
+        with open(expected, "w") as f:
+            f.write("size 8\n  0110\nother\n  0110\nhash 12 at 3\n")
+        prog = {"name": "Tests/Probes/x/p", "host": self.host, "probe": True, "expected": expected,
+                "look": suite_ref.original_look(self.source("/*\n * rdd: original look (x)\n * rdd: the look is in ^  [01]+$ under ^size\n"
+                                                            " * rdd: the look is in (?<=^hash )\\d+\n */"))}
+        result = json.dumps({"name": prog["name"], "status": "exit", "rc": rc, "stdout": stdout})
+        a = mock.Mock(build="/nonexistent", filter=None, shard=None, jobs=1, timeout=1000)
+        with mock.patch.object(suite_ref, "programs", return_value=[prog]), \
+                mock.patch.object(suite_ref.subprocess, "run", side_effect=child(0, result=result)) as run, \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            rc = suite_ref.lxa_check(a)
+        return rc, out.getvalue(), "--original-look" in run.call_args[0][0]
+
+    def test_without_that_look_the_rest_is_compared(self):
+        same = "size 8\n  0110\nother\n  0110\nhash 12 at 3\n"
+        own = "size 8\n  1001\nother\n  0110\nhash 777 at 3\n"
+        rc, out, original = self.check(own)
+        self.assertEqual((rc, original), (0, False), out)
+        self.assertIn("PART Tests/Probes/x/p: no look/original.look", out)
+        self.assertIn("not compared, or only in part: 2 of 5 lines (2, 5)\n", out)
+        for wrong in (own.replace("size 8", "size 9"), own.replace("at 3", "at 4"), own.replace("other\n  0110", "other\n  0111"),
+                      own.replace("  1001\n", ""), own.replace("  1001\n", "  1001\n  1001\n"), own.replace("1001", "10011"),
+                      own + "more\n"):
+            self.assertEqual(self.check(wrong)[0], 1, wrong)
+        self.assertEqual(self.check(own, rc=5)[0], 1)
+        open(self.look, "w").close()
+        rc, out, original = self.check(own)
+        self.assertEqual((rc, original), (1, True), "with the look of 3.1 every line counts")
+        self.assertNotIn("PART", out)
+        self.assertEqual(self.check(same)[:2], (0, "1 programs checked against expected.ref.out, 0 failed\n"))
+
+    def test_a_part_that_the_output_does_not_have(self):
+        expected = os.path.join(self.tmp, "p.ref.out")
+        with open(expected, "w") as f:
+            f.write("hash 12\n")
+        for pattern, n in (("[0-9]+$", 0), ("pixels", 1)):
+            prog = {"name": "x", "expected": expected, "look": [captures.look_part(pattern)]}
+            self.assertEqual(len(suite_ref.lint_looks([prog])), n)
+
+    def test_a_twin_run_needs_that_look(self):
+        """What it prints would only differ from the reference's."""
+        progs = [{"name": n, "host": self.host, "look": look} for n, look in (("one", [()]), ("two", None))]
         for here, names in ((False, ["two"]), (True, ["one", "two"])):
             if here:
                 open(self.look, "w").close()
             with contextlib.redirect_stdout(io.StringIO()) as out:
-                self.assertEqual([p["name"] for p in suite_ref._runnable(progs)], names)
-            self.assertEqual("SKIP one: no look/original.look" in out.getvalue(), not here)
+                self.assertEqual([p["name"] for p in suite_ref._runnable(progs, twin=True)], names)
+                self.assertEqual([p["name"] for p in suite_ref._runnable(progs)], ["one", "two"])
+            self.assertEqual(out.getvalue().count("SKIP one: no look/original.look"), 0 if here else 1)
 
     def test_only_it_runs_with_that_look(self):
         for look in (True, False):

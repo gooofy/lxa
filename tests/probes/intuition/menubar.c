@@ -3,6 +3,7 @@
  * when the menus close: also when another window's menus were shown, and with
  * a new screen title.
  * rdd: original look (prints the title bar with its gadget, pixel by pixel)
+ * rdd: the look is in \d+:\d( \d+:\d)*$
  */
 #include <exec/memory.h>
 #include <devices/input.h>

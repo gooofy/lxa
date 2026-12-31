@@ -3,6 +3,7 @@
  * menus are: it runs in the task that holds the layers and does not wait.  What
  * is left on the screen afterwards, compared with the same call without them?
  * rdd: original look (prints numbers of text and gadget pixels)
+ * rdd: the look is in \d+ bits
  */
 #include "menusess.h"
 

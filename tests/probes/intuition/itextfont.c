@@ -4,6 +4,7 @@
  * with IntuiTextLength() in its proportional screen font.
  * rdd: fonts wb31
  * rdd: original look (prints hashes of text)
+ * rdd: the look is in hash=0x[0-9a-f]+
  */
 #include <exec/memory.h>
 #include <graphics/gfxbase.h>

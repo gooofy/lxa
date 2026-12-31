@@ -2,6 +2,7 @@
  * Probe (Phase 281): a window with an idle console, cursor on, is made smaller
  * and larger: where the cursor goes, when, and that the borders stay intact.
  * rdd: original look (prints hashes of the window's borders)
+ * rdd: the look is in borders=0x[0-9a-f]+
  */
 #include "conresize.h"
 

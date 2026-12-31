@@ -9,6 +9,7 @@
  *  - pointerclass: the object and its attributes
  * rdd: fonts wb31
  * rdd: original look (prints sizes and hashes of the images)
+ * rdd: the look is in 0x[0-9a-f]{8}
  */
 #include <exec/memory.h>
 #include <intuition/intuition.h>

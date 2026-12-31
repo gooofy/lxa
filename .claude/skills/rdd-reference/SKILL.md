@@ -137,10 +137,12 @@ which one it was (`look`).
 
 - A probe whose output shows what glyphs or images look like (rows of pixels,
   hashes, numbers of pixels of a text) gets `rdd: original look (prints ...)` in
-  the comment at its top: it runs with that look, and is skipped without it.
+  the comment at its top: it runs with that look. Below it, `rdd: the look is in
+  <regular expression>` (with ` under <heading>`, several lines) names what is left
+  out of the comparison without that look: as little as possible.
   Better, if the question allows it: print places and sizes.
-- `prints_look: {lines: "^ *matrix ", why: "..."}` in a scenario names lines of
-  the program's output that show it; they are compared only with the pictures.
+- `prints_look: {lines: "(?<=^matrix ).*", why: "..."}` in a scenario names what in
+  the program's output shows it; that is compared only with the pictures.
 - Try both with `LXA_TEST_LOOK=tests/look/other.look` (AGENTS.md §1a rule 4).
 
 ## 5. Relay traces

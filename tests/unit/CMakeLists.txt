@@ -167,6 +167,12 @@ target_link_libraries(test_picture_budget unity)
 
 add_test(NAME unit_picture_budget COMMAND test_picture_budget)
 
+# === Ctrl-C ===
+add_executable(test_break test_break.c)
+target_link_libraries(test_break unity liblxa)
+
+add_test(NAME unit_break COMMAND test_break)
+
 # === Logging Utility Unit Tests ===
 add_executable(test_util
     test_util.c
@@ -283,7 +289,7 @@ add_test(NAME unit_look COMMAND ${look_test} ${PROJECT_ROOT}/src/look/default.lo
 # === Custom target to run all unit tests ===
 add_custom_target(test-unit
     COMMAND ${CMAKE_CTEST_COMMAND} --output-on-failure
-    DEPENDS test_vfs test_config test_workbench_mode test_memory test_rootless_layout test_screen_view test_picture_budget test_util test_paula test_ftxt test_fpu ${look_target}
+    DEPENDS test_vfs test_config test_workbench_mode test_memory test_rootless_layout test_screen_view test_picture_budget test_break test_util test_paula test_ftxt test_fpu ${look_target}
     COMMENT "Running unit tests..."
 )
 

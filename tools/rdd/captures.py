@@ -184,6 +184,44 @@ def without_pictures(gdir, golden):
     return no_original_look()
 
 
+def look_part(pattern, under=None):
+    """What in the lines of an output shows the look, for hide_look(): a regular
+    expression, or its group `look`.  With `under` only in lines below a heading, the
+    last line that begins without a space, in which that one is found.  ValueError if
+    one of them is none, or if the pattern is found in an empty line."""
+    try:
+        parts = re.compile(pattern), under and re.compile(under)
+    except re.error as e:
+        raise ValueError("%s: %s" % (e.pattern, e)) from e
+    if parts[0].search(""):
+        raise ValueError("%s: is found everywhere" % pattern)
+    return parts
+
+
+def hide_look(text, parts):
+    """The text with a star for all that shows the look (look_part()), and the
+    numbers of these lines.  A whole line becomes as many stars as it has letters."""
+    def star(m):
+        if m.group() == m.string:
+            return "*" * len(m.string)
+        a, b = m.span("look" if "look" in m.re.groupindex else 0)
+        return m.string[m.start():a] + "*" + m.string[b:m.end()]
+
+    out, hidden, heading = [], [], ""
+    for number, line in enumerate(text.split("\n"), 1):
+        if line and not line.startswith(" "):
+            heading = line
+        found = False
+        for pattern, under in parts:
+            if not under or under.search(heading):
+                line, n = pattern.subn(star, line)
+                found = found or n > 0
+        out.append(line)
+        if found:
+            hidden.append(number)
+    return "\n".join(out), hidden
+
+
 def _git(where, *args):
     """git's answer in the directory `where` -> (output or None, error text)"""
     env = {k: v for k, v in os.environ.items()      # a hook's variables name another repository
@@ -308,3 +346,9 @@ def strays(root):
         out += [os.path.relpath(os.path.join(top, f), root) for f in sorted(files)
                 if len(parts) != 2 or f not in PUBLIC_FILES]
     return out
+
+
+if __name__ == "__main__":              # for CMake: what the tests cannot compare here
+    if not original_look():
+        print("No captures of AmigaOS 3.1 in %s: goldens are compared without their pictures or skipped, probes that "
+              "show the look only in part (doc/rdd-snapshot.md, \"Where a golden's bundles are\")" % private_root())

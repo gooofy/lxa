@@ -5,6 +5,7 @@
  * images of sysiclass that programs make for themselves; GadTools' check box,
  * radio buttons and scroller.
  * rdd: original look (prints the gadgets and images, pixel by pixel)
+ * rdd: the look is in ^ +[0-3]{8,}$
  */
 #include <exec/types.h>
 #include <graphics/rastport.h>

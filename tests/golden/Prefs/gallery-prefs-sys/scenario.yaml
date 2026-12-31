@@ -6,7 +6,7 @@ name: gallery-prefs-sys
 fonts: wb31
 keymaps: wb31
 prefs: tests/prefs/sys
-prints_look: {lines: "^ *(pointer|matrix) ", why: "a hash and the pixels of the pointer"}
+prints_look: {lines: "(?<=^  pointer )[0-9a-f]+|(?<=^  matrix ).*", why: "a hash and the pixels of the pointer"}
 app:
   sample: Tests/Gallery/Prefs
 steps:

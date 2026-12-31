@@ -7,6 +7,7 @@
  * planes.  The probe looks at the memory itself and prints where the set
  * bits are, so that drawing and reading cannot be wrong together.
  * rdd: original look (prints numbers of text pixels)
+ * rdd: the look is in ^Text: .*bits (?P<look>\d+)
  */
 #include <exec/types.h>
 #include <exec/memory.h>

@@ -9,6 +9,10 @@
  * (doc/rom-fonts.md); lxa must reproduce it exactly.  The last
  * sections render topaz in every algorithmic style.
  * rdd: original look (prints the ROM fonts themselves)
+ * rdd: the look is in (?<=^tf_Modulo = )\d+
+ * rdd: the look is in 0x[0-9a-f]{8}
+ * rdd: the look is in (?<=: )[0-9a-f]{8}( [0-9a-f]{8})*$
+ * rdd: the look is in \b[0-9a-f]{40,}$
  */
 #include <graphics/text.h>
 #include <graphics/gfxbase.h>

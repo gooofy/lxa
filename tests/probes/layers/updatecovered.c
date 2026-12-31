@@ -7,6 +7,7 @@
  * uncovered.  3.1 hangs when the arrangement changes in the middle of an
  * update of such a layer: not in here.  An argument selects sections whose pictures are dumped.
  * rdd: original look (prints hashes of a layer with text)
+ * rdd: the look is in p[01] 0x[0-9a-f]+
  */
 #include "layerprobe.h"
 

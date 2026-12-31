@@ -4,6 +4,7 @@
  * drawn, and after it changed the region itself.  Taking the region out lifts the
  * limit (and on 3.1 nothing can be drawn after the refresh: not looked at here).
  * rdd: original look (prints numbers of text and gadget pixels)
+ * rdd: the look is in ^  the event: .*outside (?P<look>[1-9]\d*)
  */
 #include "clipprobe.h"
 

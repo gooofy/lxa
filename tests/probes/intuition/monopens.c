@@ -9,6 +9,7 @@
  * that says two planes, and with one of the old look: which of them decides.
  * tools/rdd/sysitable.py makes the ROM's table of the output.
  * rdd: original look (prints the images, pixel by pixel)
+ * rdd: the look is in ^   (?!(.)\1*$)[-A-Z]+$
  */
 #include <exec/types.h>
 #include <intuition/intuition.h>

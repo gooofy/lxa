@@ -8,6 +8,7 @@
  * The interior is a whole number of character cells (partcell.c has the rest).
  * Pixels are read through window->RPort, the coordinates a program uses.
  * rdd: original look (prints numbers of text pixels)
+ * rdd: the look is in pixels \d+
  */
 #include <exec/types.h>
 #include <exec/io.h>

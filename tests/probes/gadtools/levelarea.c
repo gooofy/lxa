@@ -5,6 +5,7 @@
  * another gadget where the longest level would end.  And where the level is: without
  * GTSL_MaxPixelLen that depends on the first one.
  * rdd: original look (prints numbers of text pixels)
+ * rdd: the look is in pens \d+ \d+
  */
 #include <intuition/intuition.h>
 #include <intuition/screens.h>

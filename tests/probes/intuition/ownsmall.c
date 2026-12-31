@@ -2,6 +2,7 @@
  * Probe (Task S12b): NewScreen.CustomBitMap smaller than the screen, or without
  * planes: does the screen open, how large is it, and what of the bitmap is used?
  * rdd: original look (prints rows of text pixels)
+ * rdd: the look is in (?<=^  x 8: ).*
  */
 #include <exec/types.h>
 #include <exec/memory.h>

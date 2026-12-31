@@ -34,10 +34,10 @@ A scenario is one YAML file, executed unchanged on both backends:
                                         # with mathieeesingbas.library: 3.1's uses
                                         # instructions that its 68040.library does
                                         # not know (Software Failure 8000000B)
-    prints_look: {lines: "^ *matrix ", why: "..."}  # optional: lines of the
-                                        # program's output (a regular expression) that
-                                        # show AmigaOS' artwork; a golden compares them
-                                        # only together with its pictures
+    prints_look: {lines: "(?<=^matrix ).*", why: "..."}  # optional: what in the
+                                        # lines of the program's output (a regular
+                                        # expression) shows AmigaOS' artwork; a golden
+                                        # compares it only together with its pictures
     # args, stack, before, fast, fonts and rtg of an app come from `start` in its manifest
     # (apps/README.md); here they stand only to say something else
     app:
@@ -368,11 +368,13 @@ class Scenario:
 
     @staticmethod
     def _look_lines(path, look):
-        """The checked `prints_look`, as a compiled regular expression."""
+        """The checked `prints_look`, for captures.hide_look()."""
         if (isinstance(look, dict) and set(look) == {"lines", "why"}
                 and all(isinstance(v, str) and v.strip() for v in look.values())):
             try:
-                return re.compile(look["lines"])
+                pattern = re.compile(look["lines"])
+                if not pattern.search(""):
+                    return [(pattern, None)]
             except re.error:
                 pass
         raise ScenarioError("%s: prints_look must be {lines: regular expression, why: text}" % path)

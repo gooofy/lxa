@@ -5,6 +5,7 @@
  * the other window there and after it has gone (its place in a smart refresh
  * window comes from the backing store).
  * rdd: original look (prints hashes of text)
+ * rdd: the look is in 0x[0-9a-f]{8}
  */
 #include <intuition/intuition.h>
 #include <intuition/screens.h>

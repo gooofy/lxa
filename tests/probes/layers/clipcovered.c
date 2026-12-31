@@ -6,6 +6,7 @@
  * and hashes of the screen.  An argument selects sections whose pictures are
  * dumped.
  * rdd: original look (prints hashes of a layer with text)
+ * rdd: the look is in p[01] 0x[0-9a-f]+
  */
 #include "layerprobe.h"
 

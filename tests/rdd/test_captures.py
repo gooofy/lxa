@@ -220,6 +220,19 @@ class Private(unittest.TestCase):
             self.promote("Open")
         self.assertFalse(os.path.exists(os.path.join(ROOT, "build", "x")))
 
+    def test_cmake_can_say_what_is_not_compared(self):
+        def said(where):
+            return subprocess.run([sys.executable, "-m", "rdd.captures"], cwd=os.path.join(captures.ROOT, "tools"), check=True,
+                                  env=dict(os.environ, LXA_PRIVATE_GOLDENS=where), capture_output=True, text=True).stdout
+        out = said(os.path.join(self.d, "none"))
+        for word in ("No captures of AmigaOS 3.1", "pictures", "skipped", "doc/rdd-snapshot.md"):
+            self.assertIn(word, out)
+        there = os.path.join(self.d, "there")
+        os.makedirs(os.path.join(there, "look"))
+        with open(os.path.join(there, "look", "original.look"), "w"):
+            pass
+        self.assertEqual(said(there), "")
+
     def test_without_the_private_captures_a_golden_is_skipped(self):
         gdir = self.promote("Paid")
         with mock.patch.dict(os.environ, LXA_PRIVATE_GOLDENS=os.path.join(self.d, "none")):

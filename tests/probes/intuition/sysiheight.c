@@ -6,6 +6,7 @@
  * of pen 3.
  * rdd: fonts wb31
  * rdd: original look (prints the images, pixel by pixel)
+ * rdd: the look is in ^   (?!(.)\1*$)[0-3]+$
  */
 #include <exec/memory.h>
 #include <intuition/intuition.h>

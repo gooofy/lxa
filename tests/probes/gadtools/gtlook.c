@@ -5,6 +5,7 @@
  * buttons; of scaled ones only where they are.  Found with AmiBlitz 3's
  * examples gtscroller, gtlistview and gtmx.
  * rdd: original look (prints gadgets and texts pixel by pixel)
+ * rdd: the look is in ^  [-.o#*]+$ under ^(disabled|PROPNEWLOOK$|selected|20 x 12|not scaled|17 x 9)
  */
 #include <intuition/intuition.h>
 #include <intuition/screens.h>

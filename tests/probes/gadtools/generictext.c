@@ -10,6 +10,7 @@
  * background of a slider's level, a string gadget, and of knobs, colours and lines that
  * GT_SetGadgetAttrs() changes is drawn anew.
  * rdd: original look (prints rows of text pixels)
+ * rdd: the look is in (?<= )[1-9]\d*(?=( \d+){0,3}$)
  */
 #include <intuition/intuition.h>
 #include <intuition/screens.h>
