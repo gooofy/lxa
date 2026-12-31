@@ -613,6 +613,18 @@ if(BUILD_GTESTS AND GTEST_FOUND)
             ENVIRONMENT "LXA_BUILD=${CMAKE_BINARY_DIR}"
         )
 
+        # its longest tests, apart; cli_present leaves them out by PRESENT_APART
+        set_property(TEST cli_present APPEND PROPERTY ENVIRONMENT "PRESENT_APART=1")
+        add_test(
+            NAME cli_present_slow
+            COMMAND ${session} ${Python3_EXECUTABLE} -m unittest -v test_present.SlowServerTest   # names what is skipped
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/tests/cli
+        )
+        set_tests_properties(cli_present_slow PROPERTIES
+            TIMEOUT 240     # more than its own limits together, which only a very busy machine needs
+            ENVIRONMENT "LXA_BUILD=${CMAKE_BINARY_DIR}"
+        )
+
         # Phase 230: every app in ../lxa-apps (LXA_APPS) has a valid manifest
         # apps/<App>.json whose executable and assigns exist.  Skipped (77)
         # when the corpus is not installed; the schema is checked regardless.
