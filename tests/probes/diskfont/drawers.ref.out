@@ -1,0 +1,12 @@
+setup = TRUE
+one drawer = 0
+  lxprop.font 8
+  lxprop.font 11
+second drawer = TRUE
+two drawers = 0
+  lxprop.font 8
+  lxtwo.font 9
+  lxprop.font 11
+lxtwo.font 9: 9
+lxprop.font 11: 11
+lxprop.font 14: 11

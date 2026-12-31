@@ -946,12 +946,24 @@ static VOID _df_avail_collect_memory_fonts(struct df_avail_fonts_state *state)
     Permit();
 }
 
-static VOID _df_avail_collect_disk_fonts(struct df_avail_fonts_state *state)
+/* whether FONTS:name is the file of that name in this drawer, and not in an earlier one */
+static BOOL _df_is_first(BPTR drawer, CONST_STRPTR path, CONST_STRPTR name)
 {
-    BPTR fontsLock;
+    BPTR before = CurrentDir(drawer);
+    BPTR here = Lock((STRPTR)name, ACCESS_READ), first = Lock((STRPTR)path, ACCESS_READ);
+    BOOL same = here && first && SameLock(here, first) == LOCK_SAME;
+
+    UnLock(first);
+    UnLock(here);
+    CurrentDir(before);
+    return same;
+}
+
+/* the fonts of one drawer of FONTS: */
+static VOID _df_avail_collect_drawer(struct df_avail_fonts_state *state, BPTR fontsLock)
+{
     BOOL tagged = (state->request_flags & AFF_TAGGED) != 0;
 
-    fontsLock = Lock((STRPTR)"FONTS:", ACCESS_READ);
     if (fontsLock)
     {
         struct FileInfoBlock *fib = (struct FileInfoBlock *)AllocVec(sizeof(struct FileInfoBlock), MEMF_PUBLIC | MEMF_CLEAR);
@@ -972,6 +984,8 @@ static VOID _df_avail_collect_disk_fonts(struct df_avail_fonts_state *state)
 
                 strcpy(fontPath, "FONTS:");
                 strcat(fontPath, (const char *)fib->fib_FileName);
+                if (!_df_is_first(fontsLock, (CONST_STRPTR)fontPath, (CONST_STRPTR)fib->fib_FileName))
+                    continue;
 
                 fh = Open((STRPTR)fontPath, MODE_OLDFILE);
                 if (!fh)
@@ -1023,6 +1037,21 @@ static VOID _df_avail_collect_disk_fonts(struct df_avail_fonts_state *state)
             FreeVec(fib);
         UnLock(fontsLock);
     }
+}
+
+/* A name that several drawers have is listed once, from the first: OpenDiskFont()
+ * knows no other (AmigaOS 3.1, probe diskfont/drawers) */
+static VOID _df_avail_collect_disk_fonts(struct df_avail_fonts_state *state)
+{
+    struct DevProc *dp = NULL;
+
+    while ((dp = GetDeviceProc((STRPTR)"FONTS:", dp)))
+    {
+        _df_avail_collect_drawer(state, dp->dvp_Lock ? DupLock(dp->dvp_Lock) : Lock((STRPTR)"FONTS:", ACCESS_READ));
+        if (!(dp->dvp_Flags & DVPF_ASSIGN))
+            break;
+    }
+    FreeDeviceProc(dp);
 }
 
 /****************************************************************************/
