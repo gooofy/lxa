@@ -2,6 +2,7 @@
  * Disturb MOUSE|WINDOW <times> <command>: runs the command and returns its return
  * code.  Meanwhile, when a window on a custom screen is the active one, another
  * process moves the mouse or activates another window, once a frame and that often.
+ * Returns NEVER when that moment did not come.
  * For tests of what programs do then.
  */
 #include <exec/types.h>
@@ -31,6 +32,9 @@ struct GfxBase *GfxBase = NULL;
 static struct Task *g_main;
 static BOOL g_mouse;
 static LONG g_times;
+static BOOL g_came;
+
+#define NEVER 99
 static volatile BOOL g_stop;
 
 static struct IOStdReq *g_io;
@@ -74,6 +78,7 @@ static void disturber(void)
             if (!victim())
                 continue;
             g_times--;
+            g_came = TRUE;
             if (g_mouse)
                 move_mouse(g_times & 1 ? 3 : -3);
             else
@@ -112,6 +117,8 @@ int main(int argc, char **argv)
         code = SystemTagList((STRPTR)command, NULL);
         g_stop = TRUE;
         Wait(SIGBREAKF_CTRL_F);
+        if (!g_came)
+            code = NEVER;
     }
     CloseLibrary((struct Library *)GfxBase);
     CloseLibrary((struct Library *)IntuitionBase);

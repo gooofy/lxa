@@ -21,11 +21,11 @@ moment. Files of yours with such names stay as they are; SaveLook takes the next
 | Return code | |
 |---|---|
 | 0 | The file is complete. |
-| 5 | The file is there, but without something: this AmigaOS lacks it or has it in a size that lxa cannot use, a font could not be opened, or there was not enough memory. Each such part is named ("Left out: ..."), and lxa takes it from its own look. |
+| 5 | The file is there, but without something: this AmigaOS lacks it or has it in a size that lxa cannot use, a font could not be loaded, or there was not enough memory, if only for a moment. Each such part is named ("Left out: ..."), and lxa takes it from its own look. |
 | 20 | Nothing was written: the disk is full or write-protected, the name is that of a drawer, there is not enough memory, Ctrl-C, ... An older file of that name is as it was; should even giving it its name back fail, SaveLook tells the name that it has now. |
 
-What it needs: AmigaOS 2.04 (Kickstart 37) or later, any processor, 1 MB of memory. An A500 with a 68000 takes about
-110 seconds, an A4000 a few.
+What it needs: AmigaOS 2.04 (Kickstart 37) or later, any processor, 1 MB of memory. Measured in an emulator at the speed of
+the machine: about 110 seconds on an A500 with a 68000, 40 on an A1200 and 10 on an A4000/040.
 
 It only asks AmigaOS to draw, on a hidden screen of its own, and looks at the pixels. So the colors, the fonts and the
 depth of your Workbench make no difference. Your Workbench is as before afterwards, also after Ctrl-C.
@@ -34,7 +34,8 @@ depth of your Workbench make no difference. Your Workbench is as before afterwar
 
 - topaz 8 and 9, the fonts in the ROM.
 - The images of windows, scrollers, checkboxes and radio buttons in all sizes and states, for the look of AmigaOS 2, for
-  programs with the older look and for screens with two colors; and which of their rows are repeated in larger title bars.
+  programs with the older look and for screens with two colors; and which of their rows are repeated in larger title bars
+  (not when one of the images that these rows belong to was left out).
 - The menus' check mark and Amiga key. Their size follows the font, so SaveLook looks at every bitmap font in `FONTS:`
   and saves each size once. Sizes of fonts that your disk lacks come from lxa's look; that is no error, also when
   `FONTS:` lists a font whose file is missing (SaveLook names it). Outline fonts are
