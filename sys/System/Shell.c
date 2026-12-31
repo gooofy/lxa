@@ -53,7 +53,7 @@ extern struct ExecBase *SysBase;
 #include "../C/run_background.h"
 
 #define LINE_MAX_LEN    1024
-#define MAX_INPUTS      16
+#define FIRST_INPUTS    16
 #define MAX_NEST        32
 #define NAME_LEN        256
 
@@ -86,8 +86,9 @@ struct Input {
 
 static struct Process *me;
 static struct CommandLineInterface *cli;
-static struct Input inputs[MAX_INPUTS];
-static int ninputs = 0;
+static struct Input first_inputs[FIRST_INPUTS];     /* nested deeper, they move to allocated memory */
+static struct Input *inputs = first_inputs;
+static int ninputs = 0, max_inputs = FIRST_INPUTS;
 static BOOL running = TRUE;
 static BOOL interactive = FALSE;
 static BOOL new_shell;             /* of NewShell: it says that it ends (golden shellwindow) */
@@ -241,14 +242,24 @@ static void set_interactive(void)
     cli->cli_Interactive = interactive && !in_script() ? DOSTRUE : DOSFALSE;
 }
 
-static void push_input(BPTR fh, const char *text, BOOL close, BOOL startup)
+/* FALSE: no memory; the input stays what it was, and with close fh is closed */
+static BOOL push_input(BPTR fh, const char *text, BOOL close, BOOL startup)
 {
     struct Input *in;
 
-    if (ninputs >= MAX_INPUTS) {
-        if (close)
-            Close(fh);
-        return;
+    if (ninputs == max_inputs) {        /* 3.1 has no limit (probe dos/nested) */
+        in = AllocVec(2 * max_inputs * sizeof(*in), MEMF_PUBLIC);
+        if (!in) {
+            if (close)
+                Close(fh);
+            cli->cli_CurrentInput = inputs[ninputs - 1].fh;
+            return FALSE;
+        }
+        CopyMem(inputs, in, ninputs * sizeof(*in));
+        if (inputs != first_inputs)
+            FreeVec(inputs);
+        inputs = in;
+        max_inputs *= 2;
     }
     in = &inputs[ninputs++];
     in->fh = fh;
@@ -265,6 +276,7 @@ static void push_input(BPTR fh, const char *text, BOOL close, BOOL startup)
     }
     cli->cli_CurrentInput = fh;
     set_interactive();
+    return TRUE;
 }
 
 static void pop_input(void)
@@ -1806,14 +1818,17 @@ static void take_redirections(char *args, char *out, BOOL *append, char *in, BOO
     *d = '\0';
 }
 
-/* alias expansion: [] marks the place of the arguments */
-static BOOL expand_alias(const char *name, const char *args, char *out, int len)
+/* alias expansion: [] marks the place of the arguments.  With outname the redirections of
+ * the alias itself are taken, and none from args. */
+static BOOL expand_alias(const char *name, const char *args, char *out, int len, char *outname, BOOL *append, char *inname)
 {
     static char value[LINE_MAX_LEN];
     char *br;
 
     if (GetVar((STRPTR)name, (STRPTR)value, sizeof(value), GVF_LOCAL_ONLY | LV_ALIAS) < 0)
         return FALSE;
+    if (outname)
+        take_redirections(value, outname, append, inname, FALSE);
     br = strstr(value, "[]");
     if (br) {
         *br = '\0';
@@ -1936,7 +1951,7 @@ static LONG run_line_work(char *line, struct LineWork *w)
          * what they yield (probe dos/backticks); which command it is, the alias says
          * (probe dos/shellalias) */
         args = aliased;
-        if (expand_alias(name, "", aliased, LINE_MAX_LEN))
+        if (expand_alias(name, "", aliased, LINE_MAX_LEN, NULL, NULL, NULL))
             next_word(&args, name, NAME_LEN);
         b = find_builtin(name);
         if (!redirects_first_only(b)) {
@@ -1961,9 +1976,9 @@ static LONG run_line_work(char *line, struct LineWork *w)
         return -1;
     args = skip_ws(p);
 
-    if (expand_alias(name, args, aliased, LINE_MAX_LEN)) {
-        if (taken && !outname[0] && !inname[0])
-            taken = FALSE;      /* the alias may have some */
+    /* the alias may have some, too */
+    if (expand_alias(name, args, aliased, LINE_MAX_LEN, taken && !outname[0] && !inname[0] ? outname : NULL,
+                     &append, inname)) {
         p = aliased;
         quoted = *skip_ws(p) == '"';
         if (!next_word(&p, name, NAME_LEN))
@@ -2041,10 +2056,9 @@ static LONG run_line_work(char *line, struct LineWork *w)
     }
 
     /* C:Execute handed a command file over */
-    if (cli->cli_CurrentInput && ninputs && cli->cli_CurrentInput != inputs[ninputs - 1].fh)
-        push_input(cli->cli_CurrentInput, NULL, TRUE, FALSE);
-    else if (cli->cli_CurrentInput && !ninputs && cli->cli_CurrentInput != cli->cli_StandardInput)
-        push_input(cli->cli_CurrentInput, NULL, TRUE, FALSE);
+    if (cli->cli_CurrentInput && cli->cli_CurrentInput != (ninputs ? inputs[ninputs - 1].fh : cli->cli_StandardInput) &&
+        !push_input(cli->cli_CurrentInput, NULL, TRUE, FALSE))
+        rc = no_memory(name);
 
     command_done(name, rc);
     return rc;
@@ -2236,6 +2250,8 @@ int main(void)
 
     while (ninputs)
         pop_input();
+    if (inputs != first_inputs)
+        FreeVec(inputs);
     me->pr_ShellPrivate = outer ? outer : SHELL_ENDED;
     SetIoErr(last_result2);     /* System() returns it */
     return last_rc;

@@ -1,0 +1,25 @@
+command files = 16
+System: "Execute T:nested.01\nEcho end"
+  result = 0
+  IoErr = 0
+    | the last one, back in 15 14 13 12 11 10 09 08 07 06 05 04 03 02 01 end
+command files = 17
+System: "Execute T:nested.01\nEcho end"
+  result = 0
+  IoErr = 0
+    | the last one, back in 16 15 14 13 12 11 10 09 08 07 06 05 04 03 02 01 end
+command files = 40
+System: "Execute T:nested.01\nEcho end"
+  result = 0
+  IoErr = 0
+    | the last one, back in 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10 09 08 07 06 05 04 03 02 01 end
+command files = 20
+System: "Execute T:nested.01\nEcho end"
+  result = 0
+  IoErr = 0
+    | the last one, back in 19 18 17 16 15 14 13 12 11 10 09 08 07 06 05 04 03 02 01 end
+command files = 20
+System: "T:nested.01\nEcho end"
+  result = 0
+  IoErr = 0
+    | the last one, back in 19 18 17 16 15 14 13 12 11 10 09 08 07 06 05 04 03 02 01 end

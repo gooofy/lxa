@@ -80,6 +80,38 @@ System: "Alias e Echo said >T:shellalias.d/v\ne one\nEcho two"
   IoErr = 0
     | two
   file v "said one\n"
+System: "Echo `Echo "one >T:shellalias.d/v"`"
+  result = 0
+  IoErr = 0
+    | one >T:shellalias.d/v
+System: "Alias e Echo\ne `Echo "one >T:shellalias.d/v"`"
+  result = 0
+  IoErr = 0
+    | one >T:shellalias.d/v
+System: "Alias e Echo said\ne `Echo "one >T:shellalias.d/v"`"
+  result = 0
+  IoErr = 0
+    | said one >T:shellalias.d/v
+System: "Alias e Echo >T:shellalias.d/a\ne `Echo "one >T:shellalias.d/v"`"
+  result = 0
+  IoErr = 0
+  file a "one >T:shellalias.d/v\n"
+System: "Alias e Echo said >T:shellalias.d/a\ne `Echo one`"
+  result = 0
+  IoErr = 0
+  file a "said one\n"
+System: "Alias e Echo [] said\ne `Echo "one >T:shellalias.d/v"`"
+  result = 0
+  IoErr = 0
+    | one >T:shellalias.d/v said
+System: "Alias e Echo >T:shellalias.d/a []\ne `Echo "one >T:shellalias.d/v"`"
+  result = 0
+  IoErr = 0
+  file a "one >T:shellalias.d/v\n"
+System: "Alias e Echo\ne >T:shellalias.d/a `Echo "one >T:shellalias.d/v"`"
+  result = 0
+  IoErr = 0
+  file a "one >T:shellalias.d/v\n"
 no T: "Echo [`Echo one`]"
   result = 0
   IoErr = 0

@@ -405,8 +405,6 @@ class CliTest(unittest.TestCase):
         """no greeting and no prompt; the script's return code"""
         self.check((5, b"hi\none line\n", b""), stdin=b"echo hi\ntype hello.txt\nquit 5\n")
 
-    # -- the current directory -------------------------------------------------
-
     def test_all_that_a_failing_command_in_backticks_writes(self):
         """3.1 cuts it at a length that varies; here the reason, which is at the end, is always there."""
         self.file("long.txt", b"".join(b"%4d %s\n" % (i, b"x" * 60) for i in range(100)))
@@ -416,6 +414,8 @@ class CliTest(unittest.TestCase):
         self.assertEqual(rc, 10, err)
         said = [b"%4d %s" % (i, b"x" * 60) for i in range(100)] + [b"NoSuch: Unknown command", b"NoSuch failed returncode 10"]
         self.assertEqual(out, b" ".join(said) + b"\nEcho failed returncode 10\n")
+
+    # -- the current directory -------------------------------------------------
 
     def test_names_are_relative_to_the_start_directory(self):
         self.file("sub/inner.txt", b"inner\n")

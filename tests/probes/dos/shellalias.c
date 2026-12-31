@@ -60,6 +60,16 @@ int main(int argc, char **argv)
     lines("SetEnv >" DRAWER "/v aliased `" ME "10`\nEcho two");
     lines("Alias e Echo said >" DRAWER "/v\ne one\nEcho two");
 
+    /* what looks like a redirection in the text that the backticks yield */
+    lines("Echo `Echo \"one >" DRAWER "/v\"`");
+    lines("Alias e Echo\ne `Echo \"one >" DRAWER "/v\"`");
+    lines("Alias e Echo said\ne `Echo \"one >" DRAWER "/v\"`");
+    lines("Alias e Echo >" DRAWER "/a\ne `Echo \"one >" DRAWER "/v\"`");
+    lines("Alias e Echo said >" DRAWER "/a\ne `Echo one`");
+    lines("Alias e Echo [] said\ne `Echo \"one >" DRAWER "/v\"`");
+    lines("Alias e Echo >" DRAWER "/a []\ne `Echo \"one >" DRAWER "/v\"`");
+    lines("Alias e Echo\ne >" DRAWER "/a `Echo \"one >" DRAWER "/v\"`");
+
     /* no T: */
     t = Lock((STRPTR)"T:", SHARED_LOCK);
     AssignLock((STRPTR)"T", 0);
