@@ -2,3 +2,6 @@ screen: missing 0
 screen with a font: missing 0
 screen with a window: missing 0
 screen with two windows: missing 0
+default font: screen 2, window 3, closed 2, two screens 4, all closed 0
+setup = TRUE
+disk font: screen 2, window 3, closed 2, two screens 4, all closed 0

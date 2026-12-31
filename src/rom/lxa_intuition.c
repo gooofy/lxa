@@ -186,6 +186,7 @@ struct LXAWindowState {
     BOOL menu_waits;              /* it was told MENUWAITING and will hear when the menus close */
     BOOL closing;                 /* CloseWindow() has begun: not open any more (_window_is_open()) */
     BOOL sizing;                  /* the window itself is being sized, which draws all of it */
+    struct TextFont *font;        /* IFont, which the window has open (probe intuition/screenmem) */
     struct List console_units;          /* input ports of the console.device units on the window */
     struct MsgPort *console_port;       /* the one that gets the input: the unit opened last */
     struct MsgPort *console_reply_port; /* Intuition-owned reply port for it */
@@ -300,7 +301,10 @@ struct LXAScreenPriv
     ULONG    planes_size;
     BOOL     closing;       /* CloseScreen() has begun (_screen_is_open()) */
     BOOL     own_bitmap;    /* its pixels belong to the program (CUSTOMBITMAP) */
-    struct TextAttr font;   /* Screen.Font of a screen that was opened without one */
+    struct TextAttr font;   /* Screen.Font of a screen that was opened without one, or
+                             * with that of another screen, which has closed */
+    struct TextFont *opened[2]; /* its font, opened for the screen and for its bar: the
+                             * program may have set others in the RastPorts */
 };
 #define LXA_SCREEN_ALLOC_SIZE (sizeof(struct Screen) + sizeof(struct LXAScreenPriv))
 #define LXA_SCREEN_PRIV(s)    ((struct LXAScreenPriv *)((struct Screen *)(s) + 1))
@@ -780,6 +784,7 @@ static VOID _intuition_remove_window_state(struct LXAIntuitionBase *base, const 
     if (!state)
         return;
 
+    CloseFont(state->font);
     if (state->console_reply_port)
     {
         _flush_idcmp_port(state->console_reply_port);
@@ -7267,6 +7272,19 @@ LONG _intuition_CloseScreen ( register struct IntuitionBase * IntuitionBase __as
             prev->NextScreen = screen->NextScreen;
         }
     }
+    /* Screens that were opened with this one's Font: on AmigaOS 3.1 theirs
+     * points to freed memory from now on, and is read */
+    {
+        struct TextAttr *font = &LXA_SCREEN_PRIV(screen)->font;
+        struct Screen *other;
+
+        for (other = IntuitionBase->FirstScreen; other; other = other->NextScreen)
+            if (other->Font == font)
+            {
+                LXA_SCREEN_PRIV(other)->font = *font;
+                other->Font = &LXA_SCREEN_PRIV(other)->font;
+            }
+    }
     Permit();
     
     _intuition_update_hidden(IntuitionBase);
@@ -7300,6 +7318,8 @@ LONG _intuition_CloseScreen ( register struct IntuitionBase * IntuitionBase __as
 
     /* what is left of the layers it had */
     ThinLayerInfo(&screen->LayerInfo);
+    CloseFont(LXA_SCREEN_PRIV(screen)->opened[0]);
+    CloseFont(LXA_SCREEN_PRIV(screen)->opened[1]);
 
     /* Free the Screen structure */
     FreeMem(screen, LXA_SCREEN_ALLOC_SIZE);
@@ -12596,6 +12616,7 @@ struct Screen * _intuition_OpenScreen ( register struct IntuitionBase * Intuitio
         {
             SetFont(&screen->RastPort, screenFont);
         }
+        LXA_SCREEN_PRIV(screen)->opened[0] = screenFont;
     }
 
 
@@ -12635,6 +12656,7 @@ struct Screen * _intuition_OpenScreen ( register struct IntuitionBase * Intuitio
                 {
                     SetFont(screen->BarLayer->rp, tf);
                 }
+                LXA_SCREEN_PRIV(screen)->opened[1] = tf;
             }
         }
     }
@@ -13769,6 +13791,11 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
             return NULL;
         }
 
+        Forbid();
+        state->font = window->IFont;
+        if (state->font)
+            state->font->tf_Accessors++;
+        Permit();
         state->host_window_handle = window_handle;
         state->open_left = window->LeftEdge;
         state->open_top = window->TopEdge;

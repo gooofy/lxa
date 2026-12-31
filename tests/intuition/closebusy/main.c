@@ -799,6 +799,51 @@ static void c_clip_girport(void)
     girport("rp_Layer is another window's", layer_of_b);
 }
 
+/*
+ * A screen that is opened with the Font of another one, which then closes.  On
+ * AmigaOS 3.1 Screen.Font still points into the screen that is gone, and Intuition
+ * takes the height of titles from there; on lxa nothing reads freed memory.
+ */
+static void c_screen_font(void)
+{
+    struct NewScreen ns = { 0, 0, 640, 64, 2, 0, 1, HIRES, CUSTOMSCREEN | SCREENBEHIND };
+    struct NewWindow nw = { 0, 20, 200, 40, 0, 1, 0, WFLG_DRAGBAR, NULL, NULL, (UBYTE *)"W",
+                            NULL, NULL, 0, 0, 0, 0, CUSTOMSCREEN };
+    struct Screen *first = OpenScreen(&ns), *second, *third;
+    struct Window *w;
+    UBYTE *gone;
+    ULONG size = sizeof(struct Screen) + 256;
+    WORD top;
+
+    ns.Font = first->Font;
+    second = OpenScreen(&ns);
+    ns.Font = second->Font;
+    third = OpenScreen(&ns);
+    nw.Screen = third;
+    w = OpenWindow(&nw);
+    top = w->BorderTop;
+    CloseWindow(w);
+    gone = (UBYTE *)first;
+    CloseScreen(first);
+    CloseScreen(second);
+    Forbid();
+    while (size && !(first = AllocAbs(size, gone)))     /* what the freed screen was in */
+        size -= 8;
+    if (first)
+        memset(first, 0x33, size);
+    Permit();
+    check("the freed screen's memory is overwritten", size > sizeof(struct Screen));
+    check("the font's name is right", !strcmp((char *)third->Font->ta_Name, "topaz.font"));
+    check("the font's height is right", third->Font->ta_YSize == 8);
+    w = OpenWindow(&nw);
+    check("a window's title bar is as high as before", w && w->BorderTop == top);
+    if (w)
+        CloseWindow(w);
+    CloseScreen(third);
+    if (first)
+        FreeMem(first, size);
+}
+
 static struct { const char *name; void (*run)(void); } g_cases[] = {
     { "string", c_string }, { "inactive", c_inactive }, { "working", c_working }, { "remove", c_remove },
     { "input", c_input }, { "lend", c_lend }, { "held", c_held }, { "activate", c_activate },
@@ -806,7 +851,7 @@ static struct { const char *name; void (*run)(void); } g_cases[] = {
     { "console", c_console }, { "methods", c_methods }, { "methods_close", c_methods_close },
     { "dead", c_dead }, { "dead_reused", c_dead_reused }, { "dead_string", c_dead_string },
     { "clip", c_clip }, { "clip_lend", c_clip_lend },
-    { "clip_girport", c_clip_girport },
+    { "clip_girport", c_clip_girport }, { "screen_font", c_screen_font },
 };
 
 int main(int argc, char **argv)
