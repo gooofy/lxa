@@ -49,7 +49,7 @@ Minimal manifest (`apps/Asm-One.json`):
 | `start` (optional) | What the program needs to start, see below. |
 | `test` | Defaults for the shallow sweep: timeout (seconds), expected return code. |
 | `kind` (optional) | `gui` (default) or `cli`; a CLI tool's scenario snapshots without a screen. |
-| `licence` | `{"name": ..., "stated_in": ...}`: the licence, and the document that states it. For a demo version also `"demo"`: what it cannot do, e.g. `"cannot save"`. |
+| `licence` | `{"name": ..., "stated_in": ...}`: the license, and the document that states it. For a demo version also `"demo"`: what it cannot do, e.g. `"cannot save"`. |
 | `public` (optional) | `true`: the app may be shown publicly, in `doc/apps.md` and the README. **Without this field it may not.** See below. |
 | `gallery` (optional) | What the app gallery says about it, see below. |
 | `also_called` (optional) | Other names of the program, such as short ones. The public page may not name an app that is not public, by none of its names. |
@@ -86,7 +86,7 @@ Shareware and commercial programs do not get it, whatever their age, nor does
 a program that only somebody else uploaded. In doubt leave it out. A public app must have `licence.name`,
 `licence.stated_in`, `gallery.get` and `gallery.picture`.
 
-The licence also decides where reference captures of the app are (`ref/` of its
+The license also decides where reference captures of the app are (`ref/` of its
 goldens): captures of programs that are not freely licensed are kept outside of
 the repository (`doc/rdd-snapshot.md`). An app is freely licensed when it is
 `public`, or when `licence.name` is one of `FREE_LICENCES` in

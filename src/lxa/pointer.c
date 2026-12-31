@@ -174,7 +174,8 @@ static record_t *new_record(uint32_t window)
 }
 
 /* A shell runs its commands in its own process: the command is what cli_Module says, 0
- * between two of them.  0 for all other tasks. */
+ * between two of them.  0 for all other tasks.  A program that sets cli_Module to 0 itself,
+ * to stay in memory, counts as ended from then on: the host's pointer is back. */
 static uint32_t running_command(uint32_t task)
 {
     uint32_t cli = task && m68k_read_memory_8(task + OFF_LN_TYPE) == NT_PROCESS

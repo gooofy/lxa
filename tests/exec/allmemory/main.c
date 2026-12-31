@@ -4,9 +4,11 @@
  * and upwards, waiting and not: it comes back each time, with 0, 10 or -1 and in the
  * two latter cases with "not enough memory", and no memory is lost.  When it is -1
  * and there was a process (probe dos/sysnomem), that had a CLI and has released the
- * lock of NP_CurrentDir, but not the path of NP_Path.
+ * lock of NP_CurrentDir, but not the path of NP_Path.  The same with a command in
+ * backticks: the line runs with what the command wrote, or not at all.
  */
 #define ALLMEM_STEP 1
+#include <string.h>
 #include "../../probes/allmem.h"
 
 static LONG fails;
@@ -64,6 +66,34 @@ static void system_with(ULONG keep, BOOL asynch, LONG *bad)
         Close(in);
         Close(out);
     }
+}
+
+/* TRUE: the line ran */
+static BOOL backticks_with(ULONG keep, LONG *bad)
+{
+    static char text[200];
+    BPTR in = Open((STRPTR)"NIL:", MODE_OLDFILE), out = Open((STRPTR)"T:allmem.out", MODE_NEWFILE);
+    APTR room = AllocMem(keep, MEMF_ANY);
+    LONG rc, n = 0;
+
+    take(8, MEMF_ANY);
+    FreeMem(room, keep);
+    rc = SystemTags((STRPTR)"Echo [`Echo x`]", SYS_Input, in, SYS_Output, out, TAG_DONE);
+    give();
+    Close(in);
+    Close(out);
+    out = Open((STRPTR)"T:allmem.out", MODE_OLDFILE);
+    if (out) {
+        n = Read(out, text, sizeof(text) - 1);
+        Close(out);
+    }
+    text[n > 0 ? n : 0] = '\0';
+    DeleteFile((STRPTR)"T:allmem.out");
+    if (strcmp(text, "[x]\n") == 0 ? rc != 0 : text[0] ? rc != 10 || text[0] == '[' : rc != -1) {
+        Printf((STRPTR)"%ld bytes left: backticks %ld, \"%s\"\n", keep, rc, (ULONG)text);
+        (*bad)++;
+    }
+    return rc == 0;
 }
 
 static volatile LONG exits, clis;
@@ -146,9 +176,26 @@ static void rounds(struct Window *w, struct Window *over)
     Printf((STRPTR)"%ld bytes less than before\n", before - AvailMem(MEMF_ANY));
     check(AvailMem(MEMF_ANY) + 1024 > before, "no memory is lost");
 
+    bad = 0;
+    before = 0;
+    for (keep = 20000; keep < 260000; keep += 1300) {
+        if (backticks_with(keep, &bad))
+            worked++;
+        else
+            failed++;
+        if (!before) {
+            Delay(10);
+            before = AvailMem(MEMF_ANY);
+        }
+    }
+    Delay(10);
+    check(failed && worked, "a line with backticks fails with less, and works with more");
+    check(bad == 0, "it runs with what the command wrote, or not at all");
+    check(AvailMem(MEMF_ANY) + 1024 > before, "no memory is lost");
+
     UnLock(CreateDir((STRPTR)"T:sysdir"));
     UnLock(CreateDir((STRPTR)"T:syspath"));
-    bad = 0;
+    bad = failed = worked = 0;
     before = 0;
     for (keep = 6000; keep < 90000; keep += keep >= 60000 && keep < 76000 ? 200 : 4000) {
         if (owners(keep, &bad))

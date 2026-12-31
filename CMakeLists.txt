@@ -94,7 +94,7 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/share/lxa")
     )
 endif()
 
-# The licence texts that share/lxa/THIRD-PARTY.md refers to
+# The license texts that share/lxa/THIRD-PARTY.md refers to
 install(FILES ${CMAKE_SOURCE_DIR}/LICENSE ${CMAKE_SOURCE_DIR}/src/regina/COPYING-LIB
     DESTINATION share/lxa)
 

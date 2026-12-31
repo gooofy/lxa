@@ -202,7 +202,6 @@ __pycache__/
 # where this computer has the AmigaOS media (tools/refsys/refmedia.py)
 tools/refsys/local.conf
 
-
 # Compiled test programs: samples/CMakeLists.txt builds them in build/, the Makefiles beside
 # the sources here
 tests/apps/devpac/devpac

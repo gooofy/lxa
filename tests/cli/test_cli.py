@@ -407,6 +407,16 @@ class CliTest(unittest.TestCase):
 
     # -- the current directory -------------------------------------------------
 
+    def test_all_that_a_failing_command_in_backticks_writes(self):
+        """3.1 cuts it at a length that varies; here the reason, which is at the end, is always there."""
+        self.file("long.txt", b"".join(b"%4d %s\n" % (i, b"x" * 60) for i in range(100)))
+        self.file("fails", b"Type long.txt\nNoSuch\n")
+        self.file("lines", b"Echo `Execute fails`\nEcho two\n")
+        rc, out, err = self.run_lxa("C:Execute", "lines")
+        self.assertEqual(rc, 10, err)
+        said = [b"%4d %s" % (i, b"x" * 60) for i in range(100)] + [b"NoSuch: Unknown command", b"NoSuch failed returncode 10"]
+        self.assertEqual(out, b" ".join(said) + b"\nEcho failed returncode 10\n")
+
     def test_names_are_relative_to_the_start_directory(self):
         self.file("sub/inner.txt", b"inner\n")
         self.check((0, b"inner\n", b""), "C:Type", "sub/inner.txt")

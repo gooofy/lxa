@@ -53,6 +53,8 @@ that is how the program gets in and the file gets out.
 
 ### With a real Amiga
 
+These steps have not been tried on a real Amiga yet.
+
 1. Bring the file `~/.lxa/System/Tools/SaveLook` to the Amiga the way you bring other files there: a memory card, a disk,
    the network, a serial cable. It has 24 KB.
 2. In a Shell, in the drawer where it is, type `SaveLook TO RAM:original.look`. If the Shell says that the file is not

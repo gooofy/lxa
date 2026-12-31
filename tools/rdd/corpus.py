@@ -61,7 +61,7 @@ ALIAS_KEYS = {"dir", "alias_of", "notes"}
 # what the app gallery says about the app (rdd appgallery)
 LICENCE_KEYS = {"name", "stated_in", "demo"}
 GALLERY_KEYS = {"get", "install", "needs", "tested", "faults", "picture"}
-# licences (licence.name) that make a program free even if it is not shown publicly;
+# licenses (licence.name) that make a program free even if it is not shown publicly;
 # the last one is Asm-Pro's: "from now Open Source", by its author's word
 FREE_LICENCES = {"MIT", "BSD-2-Clause", "BSD-3-Clause", "GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-only",
                  "GPL-3.0-or-later", "LGPL-2.1-or-later", "public domain",
@@ -94,7 +94,7 @@ def is_public(m):
 
 def is_free(m):
     """Whether the app is freely licensed, so that captures of it may be in the
-    repository: it is public, or its manifest names an open source licence and
+    repository: it is public, or its manifest names an open source license and
     the document that states it (a development version is free, not public)."""
     licence = m.get("licence")
     return is_public(m) or (isinstance(licence, dict) and bool(licence.get("stated_in"))

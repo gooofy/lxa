@@ -854,11 +854,9 @@ static LONG set_common(char *args, ULONG flags)
             list_locals(flags & 0xFF);
         }
     } else if (!a[1]) {
-        if (flags & GVF_GLOBAL_ONLY) {
-            SetVar((STRPTR)a[0], (STRPTR)"", 0, flags);
-        } else if (GetVar((STRPTR)a[0], (STRPTR)buf, sizeof(buf), flags) >= 0) {
+        /* Set and SetEnv do nothing then (probe dos/shellredirect) */
+        if ((flags & 0xFF) == LV_ALIAS && GetVar((STRPTR)a[0], (STRPTR)buf, sizeof(buf), flags) >= 0)
             out_fmt("%s\n", buf);
-        }
     } else {
         char *v = (char *)a[1];
         int l = strlen(v);
@@ -1632,16 +1630,48 @@ static LONG run_external(const char *cmdname, char *args, struct Found *f, BOOL 
     return rc;
 }
 
+/* all that a command in backticks wrote, as one line of the shell's own output */
+static void show_in_a_line(BPTR fh, char *buf, LONG len)
+{
+    LONG n, i, newlines = 0;
+    BOOL any = FALSE;
+
+    while ((n = Read(fh, buf, len)) > 0)
+        for (i = 0; i < n; i++) {
+            if (buf[i] == '\n') {
+                newlines++;
+                continue;
+            }
+            for (; newlines > 0; newlines--)
+                FPutC(shell_out, ' ');
+            FPutC(shell_out, (UBYTE)buf[i]);
+            any = TRUE;
+        }
+    if (any)
+        FPutC(shell_out, '\n');
+    Flush(shell_out);
+}
+
+static LONG no_memory(const char *name)
+{
+    last_result2 = ERROR_NO_FREE_STORE;     /* probe dos/sysnomem */
+    fault(last_result2, name);
+    return RETURN_ERROR;
+}
+
 /* The first `command` of the line -> its output (newlines become spaces); more are left as
  * they are.  A shell of its own runs it.  When it fails, its output goes to this shell's,
  * and the line does not run: returns the command's return code, else 0 (probe
- * dos/backticks). */
-static LONG substitute_backticks(char *line)
+ * dos/backticks).  Without memory that is 10.  Without T: the line stays as it is (probe
+ * dos/shellalias).  3.1 cuts the output of a command that failed somewhere behind the
+ * 180th character; here all of it is shown, because the reason is at its end. */
+static LONG substitute_backticks(char *line, const char *name)
 {
     char *open = strchr(line, '`'), *close = open ? strchr(open + 1, '`') : NULL;
     char *tmp, *result, *cmd;
     char tname[64];
-    LONG args[2], rc = 0;
+    LONG args[2], rc;
+    BOOL failed;
     int n, k;
     BPTR fh;
 
@@ -1649,7 +1679,7 @@ static LONG substitute_backticks(char *line)
         return 0;
     tmp = AllocVec(3 * LINE_MAX_LEN, MEMF_PUBLIC);
     if (!tmp)
-        return 0;
+        return no_memory(name);
     result = tmp + LINE_MAX_LEN;
     cmd = result + LINE_MAX_LEN;
 
@@ -1661,31 +1691,39 @@ static LONG substitute_backticks(char *line)
     RawDoFmt((STRPTR)"T:Shell-bq-%ld-%lx", args, (void (*)())"\x16\xc0\x4e\x75", tname);
     result[0] = '\0';
     fh = Open((STRPTR)tname, MODE_NEWFILE);
-    if (fh) {
+    if (!fh) {
+        rc = IoErr() == ERROR_NO_FREE_STORE ? no_memory(name) : 0;
+        FreeVec(tmp);
+        return rc;
+    }
+    {
         struct TagItem tags[] = {{SYS_Output, fh}, {TAG_DONE, 0}};
 
         rc = SystemTagList((STRPTR)cmd, tags);
         last_result2 = IoErr();
         Close(fh);
-        fh = Open((STRPTR)tname, MODE_OLDFILE);
-        if (fh) {
-            k = Read(fh, result, LINE_MAX_LEN - 1);
-            if (k < 0)
-                k = 0;
-            result[k] = '\0';
-            Close(fh);
-        }
-        DeleteFile((STRPTR)tname);
     }
-    trim_right(result);
-    for (n = 0; result[n]; n++)
-        if (result[n] == '\n')
-            result[n] = ' ';
-    if ((ULONG)rc >= (ULONG)cli->cli_FailLevel) {
-        if (*result)
-            shell_fmt("%s\n", result);
+    failed = (ULONG)rc >= (ULONG)cli->cli_FailLevel;
+    fh = Open((STRPTR)tname, MODE_OLDFILE);
+    if (fh) {
+        if (failed)
+            show_in_a_line(fh, result, LINE_MAX_LEN);
+        else {
+            k = Read(fh, result, LINE_MAX_LEN - 1);
+            result[k > 0 ? k : 0] = '\0';
+        }
+        Close(fh);
+    }
+    DeleteFile((STRPTR)tname);
+    if (failed) {
+        if (rc == -1 && last_result2 == ERROR_NO_FREE_STORE)    /* it did not start */
+            rc = no_memory(name);
     } else {
         rc = 0;
+        trim_right(result);
+        for (n = 0; result[n]; n++)
+            if (result[n] == '\n')
+                result[n] = ' ';
         *open = '\0';
         strcpy(tmp, line);
         strncat(tmp, result, LINE_MAX_LEN - strlen(tmp) - 1);
@@ -1718,7 +1756,8 @@ static void strip_comment(char *line)
 
 /* Remove unquoted >file, >>file and <file from args; with first_only just those
  * before anything else: later ones are for the program that Run starts (parity
- * script background), or part of the alias (parity redirect). */
+ * script background), or part of the alias (parity redirect).  One blank behind the
+ * name goes with it, all others stay (probe dos/shellredirect). */
 static void take_redirections(char *args, char *out, BOOL *append, char *in, BOOL first_only)
 {
     char *p = args, *d = args;
@@ -1747,15 +1786,11 @@ static void take_redirections(char *args, char *out, BOOL *append, char *in, BOO
                     target[k++] = *p++;
             }
             target[k] = '\0';
-            /* drop the separator before the redirection */
-            while (d > args && (d[-1] == ' ' || d[-1] == '\t'))
-                d--;
-            if (d > args && *p)
-                *d++ = ' ';
-            p = skip_ws(p);
+            if (*p == ' ' || *p == '\t')
+                p++;
             continue;
         }
-        if (first_only) {
+        if (first_only && *skip_ws(p) != '>' && *skip_ws(p) != '<') {
             memmove(d, p, strlen(p) + 1);
             return;
         }
@@ -1769,8 +1804,6 @@ static void take_redirections(char *args, char *out, BOOL *append, char *in, BOO
         *d++ = *p++;
     }
     *d = '\0';
-    if (out[0] || in[0])
-        trim_right(args);
 }
 
 /* alias expansion: [] marks the place of the arguments */
@@ -1835,10 +1868,11 @@ struct LineWork {
 };
 
 /* These take a redirection only right behind their name; all others are part of the text
- * (Set and SetEnv: probe dos/backtickfiles) */
+ * (probes dos/backtickfiles, dos/shellredirect) */
 static BOOL redirects_first_only(const struct Builtin *b)
 {
-    return b && (b->fn == cmd_run || b->fn == cmd_alias || b->fn == cmd_set || b->fn == cmd_setenv);
+    return b && (b->fn == cmd_run || b->fn == cmd_alias || b->fn == cmd_set || b->fn == cmd_setenv ||
+                 b->fn == cmd_unalias || b->fn == cmd_unset || b->fn == cmd_unsetenv);
 }
 
 static LONG run_line_work(char *line, struct LineWork *w);
@@ -1855,10 +1889,9 @@ static LONG run_line(char *line)
 
         if (!next_word(&p, name, sizeof(name)))
             return -1;
-        last_result2 = ERROR_NO_FREE_STORE;     /* probe dos/sysnomem */
-        fault(last_result2, name);
-        command_done(name, RETURN_ERROR);
-        return RETURN_ERROR;
+        rc = no_memory(name);
+        command_done(name, rc);
+        return rc;
     }
     rc = run_line_work(line, w);
     FreeVec(w);
@@ -1900,16 +1933,22 @@ static LONG run_line_work(char *line, struct LineWork *w)
         if (!next_word(&p, name, NAME_LEN))
             return -1;
         /* a redirection inside of the backticks is the line's, too, and none comes from
-         * what they yield (probe dos/backticks) */
+         * what they yield (probe dos/backticks); which command it is, the alias says
+         * (probe dos/shellalias) */
+        args = aliased;
+        if (expand_alias(name, "", aliased, LINE_MAX_LEN))
+            next_word(&args, name, NAME_LEN);
         b = find_builtin(name);
         if (!redirects_first_only(b)) {
             take_redirections(expanded, outname, &append, inname, FALSE);
             taken = TRUE;
         }
         bstr_set(cli->cli_CommandName, name);       /* for Status in there */
-        rc = substitute_backticks(expanded);
+        rc = substitute_backticks(expanded, name);
         if (rc) {
-            if (taken && outname[0] && !append && (outfh = Open((STRPTR)outname, MODE_NEWFILE)))
+            if (!taken)
+                take_redirections(skip_ws(p), outname, &append, inname, TRUE);
+            if (outname[0] && !append && (outfh = Open((STRPTR)outname, MODE_NEWFILE)))
                 Close(outfh);
             command_done(name, rc);
             return rc;

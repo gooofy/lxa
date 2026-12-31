@@ -1,0 +1,87 @@
+System: "Alias s Set\ns w `Which Dir >T:shellalias.d/v`\nEcho "[$w]""
+  result = 0
+  IoErr = 0
+    | [$w]
+  file v "System:C/Dir\n"
+System: "Alias s Set\ns w one >T:shellalias.d/v\nEcho "[$w]""
+  result = 0
+  IoErr = 0
+    | [one >T:shellalias.d/v]
+System: "Alias s SetEnv\ns aliased `Echo one >T:shellalias.d/v`\nEcho "[$aliased]"\nUnSetEnv aliased"
+  result = 0
+  IoErr = 0
+    | [$aliased]
+  file v "one\n"
+System: "Alias a Alias\na b Echo `Echo one` >T:shellalias.d/v\nb"
+  result = 0
+  IoErr = 0
+  file v "one\n"
+System: "Alias b Echo `Echo one` >T:shellalias.d/v\nb"
+  result = 0
+  IoErr = 0
+  file v "one\n"
+System: "Run >NIL: Echo `Echo one` >T:shellalias.d/v\nWait 1"
+  result = 0
+  IoErr = 0
+  file v "one\n"
+System: "Alias r Run\nr >NIL: Echo `Echo one` >T:shellalias.d/v\nWait 1"
+  result = 0
+  IoErr = 0
+  file v "one\n"
+System: "Alias r Run >NIL:\nr Echo `Echo one` >T:shellalias.d/v\nWait 1"
+  result = 0
+  IoErr = 0
+  file v "one\n"
+System: "Alias e Echo `Echo one >T:shellalias.d/v` two\ne"
+  result = 0
+  IoErr = 0
+    | two
+  file v "one\n"
+System: "Alias e Echo [] `Echo one`\ne >T:shellalias.d/v two"
+  result = 0
+  IoErr = 0
+  file v "two one\n"
+System: "Alias e Echo [] `Echo one`\ne `Echo two`"
+  result = 0
+  IoErr = 0
+    | two one
+System: "Alias e Set\ne >T:shellalias.d/v w `ME 10`\nEcho two"
+  result = 10
+  IoErr = 0
+    | said SYS:Tests/Probes/dos/shellalias failed returncode 10
+    | Set failed returncode 10
+  file v ""
+System: "Set >T:shellalias.d/v w `ME 10`\nEcho two"
+  result = 10
+  IoErr = 0
+    | said SYS:Tests/Probes/dos/shellalias failed returncode 10
+    | Set failed returncode 10
+  file v ""
+System: "Run >T:shellalias.d/v Echo `ME 10`\nEcho two"
+  result = 10
+  IoErr = 0
+    | said SYS:Tests/Probes/dos/shellalias failed returncode 10
+    | Run failed returncode 10
+  file v ""
+System: "Alias >T:shellalias.d/v e Echo `ME 10`\nEcho two"
+  result = 10
+  IoErr = 0
+    | said SYS:Tests/Probes/dos/shellalias failed returncode 10
+    | Alias failed returncode 10
+  file v ""
+System: "SetEnv >T:shellalias.d/v aliased `ME 10`\nEcho two"
+  result = 10
+  IoErr = 0
+    | said SYS:Tests/Probes/dos/shellalias failed returncode 10
+    | SetEnv failed returncode 10
+  file v ""
+System: "Alias e Echo said >T:shellalias.d/v\ne one\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+  file v "said one\n"
+no T: "Echo [`Echo one`]"
+  result = 0
+  IoErr = 0
+    | [`Echo one`]
+    | two

@@ -1,8 +1,11 @@
 /*
  * backticks.h - run lines by System() and show what they do; for the probes
- * dos/backticks and dos/backtickfiles, which define ME, "SYS:<the probe> ".
+ * dos/backticks, dos/backtickfiles, dos/shellredirect and dos/shellalias, which define
+ * ME, "SYS:<the probe> ", and DRAWER when they show files.
  */
+#ifndef OUTFILE
 #define OUTFILE "T:backticks.out"
+#endif
 #define SCRIPT  "T:backticks.script"
 
 static void show_output(void)
@@ -63,3 +66,38 @@ static void write_file(const char *name, const char *text)
         Close(f);
     }
 }
+
+#ifdef DRAWER
+/* the files that a line made or changed in DRAWER, in the order of their names; gone afterwards */
+static void show_files(void)
+{
+    static struct FileInfoBlock __attribute__((aligned(4))) fib;
+    static char buf[200];
+    char name[108], path[140];
+
+    for (;;) {
+        BPTR lock = Lock((STRPTR)DRAWER, SHARED_LOCK), f;
+        LONG n;
+
+        name[0] = '\0';
+        if (lock && Examine(lock, &fib))
+            while (ExNext(lock, &fib))
+                if (!name[0] || strcmp((char *)fib.fib_FileName, name) < 0)
+                    strcpy(name, (char *)fib.fib_FileName);
+        UnLock(lock);
+        if (!name[0])
+            return;
+        strcpy(path, DRAWER "/");
+        strcat(path, name);
+        f = Open((STRPTR)path, MODE_OLDFILE);
+        n = f ? Read(f, buf, sizeof(buf) - 1) : 0;
+        if (f)
+            Close(f);
+        buf[n > 0 ? n : 0] = '\0';
+        probe_s("  file ");
+        show_lines(name, buf);
+        if (!DeleteFile((STRPTR)path))
+            return;
+    }
+}
+#endif

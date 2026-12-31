@@ -17,7 +17,7 @@ This skill covers the core principles, rules, and conventions for developing Ami
 **CRITICAL**: Consult these sources in order of priority when implementing any component:
 1. **RKRM Documentation** (`~/projects/amiga/rkrm/`) - Official behavior spec.
 2. **RKRM Sample Code** (`~/projects/amiga/sample-code/rkm/`) - Official usage patterns.
-3. **AROS Source Code** (`~/projects/amiga/lxa/src/lxa/others/AROS-20231016-source`) - Reference only: read it to understand behaviour, never copy or port its code (licence).
+3. **AROS Source Code** (`~/projects/amiga/lxa/src/lxa/others/AROS-20231016-source`) - Reference only: read it to understand behaviour, never copy or port its code (license).
 4. **NDK/SDK** (`/opt/amiga/src/amiga-gcc/projects/NDK3.2`) - Headers/Autodocs (also in markdown format).
 
 **Implementation Checklist:**

@@ -1,0 +1,131 @@
+System: "ME one >T:redirect.d/e"
+  result = 0
+  IoErr = 0
+  file e "(one )\n"
+  file in "input\n"
+System: "ME one   >T:redirect.d/e"
+  result = 0
+  IoErr = 0
+  file e "(one   )\n"
+  file in "input\n"
+System: "ME one >T:redirect.d/e  "
+  result = 0
+  IoErr = 0
+  file e "(one  )\n"
+  file in "input\n"
+System: "ME one >"T:redirect.d/e""
+  result = 0
+  IoErr = 0
+  file e "(one )\n"
+  file in "input\n"
+System: "ME one  >T:redirect.d/e  two"
+  result = 0
+  IoErr = 0
+  file e "(one   two)\n"
+  file in "input\n"
+System: "ME >T:redirect.d/e  one"
+  result = 0
+  IoErr = 0
+  file e "( one)\n"
+  file in "input\n"
+System: "ME   >T:redirect.d/e  one "
+  result = 0
+  IoErr = 0
+  file e "( one )\n"
+  file in "input\n"
+System: "ME one <T:redirect.d/in"
+  result = 0
+  IoErr = 0
+    | (one )
+  file in "input\n"
+System: "ME one <T:redirect.d/in >T:redirect.d/e"
+  result = 0
+  IoErr = 0
+  file e "(one )\n"
+  file in "input\n"
+System: "ME one <T:redirect.d/in two  >T:redirect.d/e  three"
+  result = 0
+  IoErr = 0
+  file e "(one two   three)\n"
+  file in "input\n"
+System: "ME one `Echo two` >T:redirect.d/e"
+  result = 0
+  IoErr = 0
+  file e "(one two )\n"
+  file in "input\n"
+System: "Set w one\nGet w >T:redirect.d/e\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+  file e "one\n"
+  file in "input\n"
+System: "Set w one\nGet >T:redirect.d/e w\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+  file e "one\n"
+  file in "input\n"
+System: "SetEnv redirect one\nGetEnv redirect >T:redirect.d/e\nUnSetEnv redirect\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+  file e "one\n"
+  file in "input\n"
+System: "Set w one\nUnSet w >T:redirect.d/e\nEcho [$w]"
+  result = 10
+  IoErr = 118
+    | wrong number of arguments
+    | UnSet failed returncode 10
+  file in "input\n"
+System: "SetEnv redirect one\nUnSetEnv redirect >T:redirect.d/e\nEcho [$redirect]\nUnSetEnv >NIL: redirect"
+  result = 10
+  IoErr = 118
+    | wrong number of arguments
+    | UnSetEnv failed returncode 10
+  file in "input\n"
+System: "Alias a Echo one\nUnAlias a >T:redirect.d/e\na"
+  result = 10
+  IoErr = 118
+    | wrong number of arguments
+    | UnAlias failed returncode 10
+  file in "input\n"
+System: "Prompt x >T:redirect.d/e\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+  file e ""
+  file in "input\n"
+System: "SetEnv redirect one >T:redirect.d/e\nEcho "[$redirect]"\nUnSetEnv redirect"
+  result = 0
+  IoErr = 0
+    | [one >T:redirect.d/e]
+  file in "input\n"
+System: "SetEnv redirect\nEcho $RC [$redirect]\nGetEnv redirect\nIf EXISTS ENV:redirect\nEcho there\nEndIf\nUnSetEnv redirect"
+  result = 0
+  IoErr = 0
+    | 0 [$redirect]
+    | object not found
+  file in "input\n"
+System: "SetEnv redirect one\nSetEnv redirect\nEcho $RC [$redirect]\nUnSetEnv redirect"
+  result = 0
+  IoErr = 0
+    | 0 [one]
+  file in "input\n"
+System: "SetEnv redirect ""\nEcho $RC [$redirect]\nIf EXISTS ENV:redirect\nEcho there\nEndIf\nUnSetEnv redirect"
+  result = 0
+  IoErr = 0
+    | 0 []
+    | there
+  file in "input\n"
+System: "Set w one\nSet w\nEcho $RC [$w]"
+  result = 0
+  IoErr = 0
+    | 0 [one]
+  file in "input\n"
+System: "Alias a Echo one\nAlias a\nEcho $RC\na"
+  result = 0
+  IoErr = 0
+    | Echo one
+    | 0
+    | one
+  file in "input\n"
