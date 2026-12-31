@@ -11,6 +11,10 @@
  * it sees ("+" above 9); "q" and "s" behind it when SysFlags has bit 14 (the turn is over) or
  * bit 15 (look at the ready list) set; "|" exec started the same task again.
  * Task 0 marks what it does with letters: a before, b after, f, g in between.
+ *
+ * Bit 15 stays until the next interrupt, and any one will do.  The lines that show
+ * it are measured again when one came in between: it may come at any time, on lxa
+ * 2 ms after the last (lxa_wait_program_exit()).
  */
 #include <exec/execbase.h>
 #include <exec/interrupts.h>
@@ -53,10 +57,13 @@ static volatile ULONG seen_disp;
 static struct Interrupt before, after;
 static volatile UWORD el_before;
 static volatile WORD ticks, wake_m, wake_2, every, dead;
+static volatile ULONG irqs, irqs_then;  /* vertical blank interrupts, not all of them are ticks */
+static volatile WORD disturbed, retries;    /* one came in between; so the line is measured again */
 
 static ULONG server_before(void)
 {
     el_before = SysBase->Elapsed;
+    irqs++;
     return 0;
 }
 
@@ -117,8 +124,12 @@ static void state(WORD me, UWORD el, UWORD fl, ULONG disp, char mark)
 {
     BOOL again = owner == me && disp != seen_disp, other = owner != me;
 
-    if (most && ++entries > most)
-        return;
+    if (most) {
+        if (++entries > most)
+            return;
+        if (entries == most)
+            disturbed = irqs != irqs_then;
+    }
     if (other) {
         put(' ');
         put((char)('0' + me));
@@ -232,7 +243,7 @@ static void begin(void)
 {
     len = 0;
     owner = -1;
-    entries = most = 0;
+    entries = most = disturbed = 0;
     run = 1;
     wake_2 = every = 0;
     SetSignal(0, SIG_M);
@@ -242,8 +253,8 @@ static void begin(void)
     Enable();
 }
 
-/* let them work for n ticks, then print; removed: a bit for each task that exists */
-static void finish(const char *name, WORD n, WORD tasks)
+/* let them work for n ticks; tasks: a bit for each one that exists */
+static void stop(WORD n, WORD tasks)
 {
     WORD i;
 
@@ -254,10 +265,31 @@ static void finish(const char *name, WORD n, WORD tasks)
             RemTask(&task[i]);
     run = 0;
     line[len] = 0;
+}
+
+static void show(const char *name)
+{
     probe_s(name);
     probe_ch(':');
     probe_s(line);
     probe_ch('\n');
+}
+
+static void finish(const char *name, WORD n, WORD tasks)
+{
+    stop(n, tasks);
+    show(name);
+}
+
+/* is the line to be measured again?  A few times are enough, each is a millisecond later */
+static BOOL once_more(void)
+{
+    if (disturbed && retries < 5) {
+        retries++;
+        return TRUE;
+    }
+    retries = 0;
+    return FALSE;
 }
 
 /* -- task 0 does something in its turn -- */
@@ -272,6 +304,9 @@ static void till(WORD t)
 {
     while (ticks < t)
         ;
+    if (retries)
+        burn(retries);                  /* at another moment */
+    irqs_then = irqs;
 }
 
 /* what is to see until then, for a task that has forbidden the others */
@@ -319,21 +354,23 @@ static void actor(void)
 /* pri2: task 2 is waiting, of that priority; 0: it is as busy as task 1; -1: there is none */
 static void does(const char *name, WORD what, WORD with, WORD pri2, WORD n)
 {
-    begin();
-    act = what;
-    arg = with;
-    /* what follows comes with the next interrupt, and any one will do */
-    if (what == FORBID_WAIT)
-        most = 4;
-    if (what == FORBID_DISABLE || what == FORBID_OVER_DISABLE || what == FLAGS_SIGNAL)
-        most = 3;
-    if (pri2 > 0)
-        start_waiting(2, late2, pri2);
-    start(0, actor, PRI);
-    start(1, busy1, PRI);
-    if (!pri2)
-        start(2, busy2, PRI);
-    finish(name, n, pri2 < 0 && what != ADD2 ? 3 : 7);
+    do {
+        begin();
+        act = what;
+        arg = with;
+        if (what == FORBID_WAIT)
+            most = 4;
+        if (what == FORBID_DISABLE || what == FORBID_OVER_DISABLE || what == FLAGS_SIGNAL)
+            most = 3;
+        if (pri2 > 0)
+            start_waiting(2, late2, pri2);
+        start(0, actor, PRI);
+        start(1, busy1, PRI);
+        if (!pri2)
+            start(2, busy2, PRI);
+        stop(n, pri2 < 0 && what != ADD2 ? 3 : 7);
+    } while (once_more());
+    show(name);
 }
 
 /* -- nobody else is ready -- */
@@ -468,13 +505,16 @@ int main(void)
     does("Forbid() Disable() Signal() higher Permit() Enable()", FORBID_DISABLE, 0, PRI + 1, 7);
     does("Forbid() to tick 5, Disable() Permit() Enable()", FORBID_OVER_DISABLE, 5, -1, 9);
 
-    begin();
-    act = DISABLE_WAIT;
-    arg = PRI + 1;
-    most = 4;
-    start_waiting(1, late1, PRI + 3);
-    start(0, actor, PRI);
-    finish("Disable() AddTask() higher Wait(), that one: Forbid() Disable() Signal() higher Permit() Enable()", 7, 7);
+    do {
+        begin();
+        act = DISABLE_WAIT;
+        arg = PRI + 1;
+        most = 4;
+        start_waiting(1, late1, PRI + 3);
+        start(0, actor, PRI);
+        stop(7, 7);
+    } while (once_more());
+    show("Disable() AddTask() higher Wait(), that one: Forbid() Disable() Signal() higher Permit() Enable()");
 
     P_SECTION("SysFlags and Quantum are what counts");
     does("bit 14, Permit()", FORBID_FLAGS, FL_OVER >> 8, -1, 6);
