@@ -501,7 +501,7 @@ endforeach()
 # tests/cli/test_*.py run them; they tell how lxa treats Linux, so there is
 # nothing to compare with AmigaOS 3.1.
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/Samples/Tests/Cli")
-foreach(name clitool cliptool)
+foreach(name clitool cliptool pointertool)
     set(output "${CMAKE_CURRENT_BINARY_DIR}/Samples/Tests/Cli/${name}")
     set(src "${CMAKE_CURRENT_SOURCE_DIR}/../tests/cli/${name}.c")
     add_custom_command(

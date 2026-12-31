@@ -136,6 +136,24 @@ target_compile_definitions(test_rootless_layout PRIVATE
 
 add_test(NAME unit_rootless_layout COMMAND test_rootless_layout)
 
+# === Mouse Pointer as a Host Cursor ===
+add_executable(test_pointer_cursor
+    test_pointer_cursor.c
+    ${LXA_SRC_DIR}/pointer_cursor.c
+)
+target_include_directories(test_pointer_cursor PRIVATE
+    ${UNITY_DIR}
+    ${LXA_SRC_DIR}
+    ${INCLUDE_DIR}
+)
+target_link_libraries(test_pointer_cursor unity m)
+target_compile_definitions(test_pointer_cursor PRIVATE
+    UNIT_TESTING=1
+    _GNU_SOURCE
+)
+
+add_test(NAME unit_pointer_cursor COMMAND test_pointer_cursor)
+
 # === Screen View Unit Tests ===
 add_executable(test_screen_view
     test_screen_view.c

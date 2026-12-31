@@ -544,6 +544,28 @@ void test_config_look_precedence(void)
     TEST_ASSERT_NULL(config_get_look());
 }
 
+void test_config_pointer_precedence(void)
+{
+    config_reset();
+    unsetenv("LXA_POINTER");
+    TEST_ASSERT_NULL(config_get_pointer());
+    write_config("[display]\npointer = ini.pointer\n");
+    TEST_ASSERT_TRUE(config_load(g_config_path));
+    TEST_ASSERT_EQUAL_STRING("ini.pointer", config_get_pointer());
+    setenv("LXA_POINTER", "env.pointer", 1);
+    TEST_ASSERT_EQUAL_STRING("env.pointer", config_get_pointer());
+    config_set_pointer_option("cli.pointer");
+    TEST_ASSERT_EQUAL_STRING("cli.pointer", config_get_pointer());
+    /* an empty one is none */
+    config_set_pointer_option("");
+    TEST_ASSERT_EQUAL_STRING("env.pointer", config_get_pointer());
+    setenv("LXA_POINTER", "", 1);
+    TEST_ASSERT_EQUAL_STRING("ini.pointer", config_get_pointer());
+    unsetenv("LXA_POINTER");
+    config_reset();
+    TEST_ASSERT_NULL(config_get_pointer());
+}
+
 void test_config_audio_file_and_separation(void)
 {
     unsetenv("LXA_AUDIO_FILE");
@@ -610,6 +632,7 @@ int main(void)
     RUN_TEST(test_config_amiga_keys);
     RUN_TEST(test_config_clipboard_precedence);
     RUN_TEST(test_config_look_precedence);
+    RUN_TEST(test_config_pointer_precedence);
     RUN_TEST(test_config_audio_file_and_separation);
 
     return UNITY_END();
