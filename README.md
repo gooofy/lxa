@@ -348,7 +348,7 @@ Built-in C: commands with full AmigaDOS template support:
 
 ## Current Status
 
-**Version 0.16.1**: nine programs of the [gallery](doc/apps.md), among them AmiBlitz 3.15, DICE-nx, Directory Opus 5 and the demo version of PageStream, match AmigaOS 3.1 in tests of whole workflows (edit, compile, run, save, reload and the like). lxa is developed against a real AmigaOS 3.1 reference system, and automated tests compare windows, gadgets, texts and saved files with it. They compare pictures, too, with AmigaOS 3.1's font and gadgets loaded, because lxa's [own look](doc/look.md) is a different one. Other applications are at different stages; [apps/compat.yaml](apps/compat.yaml) has their ratings.
+**Version 0.17.0**: lxa has a font, gadgets and mouse pointers of its own; AmigaOS's can be loaded from your own Amiga ([doc/look.md](doc/look.md)). Nine programs of the [gallery](doc/apps.md), among them AmiBlitz 3.15, DICE-nx, Directory Opus 5 and the demo version of PageStream, match AmigaOS 3.1 in tests of whole workflows (edit, compile, run, save, reload and the like). lxa is developed against a real AmigaOS 3.1 reference system, and automated tests compare windows, gadgets, texts and saved files with it. They compare pictures, too, with AmigaOS 3.1's font and gadgets loaded, because lxa's own look is a different one. Other applications are at different stages; [apps/compat.yaml](apps/compat.yaml) has their ratings.
 
 - [CHANGELOG.md](CHANGELOG.md) - what changed in each version; [doc/releases](doc/releases) has the notes of the releases
 - [roadmap.md](roadmap.md) - detailed status and future plans

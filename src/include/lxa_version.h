@@ -13,7 +13,7 @@
 #ifndef LXA_VERSION_H
 #define LXA_VERSION_H
 
-#define LXA_VERSION_STRING  "0.16.1"
+#define LXA_VERSION_STRING  "0.17.0"
 
 /* Build date - automatically set by compiler */
 #define LXA_BUILD_DATE      __DATE__

@@ -2,7 +2,9 @@
 
 Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 
-## Unreleased
+## 0.17.0
+
+lxa has a font, gadget images and mouse pointers of its own; those of AmigaOS 3.1 are no longer part of it, and you can bring them from your own Amiga. The window with the Amiga screen shows the mouse pointers of Amiga programs. `System()` runs all lines it gets, and the shell treats backticks, redirections and the line ends of DOS as 3.1 does.
 
 - **lxa has a look of its own.** The fonts topaz 8 and 9, the images of windows, gadgets and menus and the mouse pointers are drawn for lxa and under its MIT license; before, they were AmigaOS 3.1's. Some letters still look the same (`doc/third-party-code.md` has the numbers). All sizes are the same, so windows, gadgets and texts are where they were. An update brings the new look; nothing in `~/.lxa` changes.
 - **The original look** comes from your own Amiga: `SYS:Tools/SaveLook`, run there or in an emulator, saves it into a file, and `lxa --look original.look`, `LXA_LOOK` or `look` in the section `[display]` of `config.ini` uses it ([doc/look.md](doc/look.md)).

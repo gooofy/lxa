@@ -124,7 +124,7 @@ M0 and M1 are on the critical path: nothing in M2 and later is efficient without
 >
 > Later: ready-made downloads (**293**, after 290), FreeAction (**289**), AQB, JIT (**275**), beyond 3.1 (**298**), native applications (**299**), bootable system.
 >
-> M0–M4 and Phases 280 (workflow harness, v0.14.1) and 281 (KickPascal pilot, v0.15.0) are complete; in M5, Phases 250 (v0.13.0), 251 (v0.13.1) and 252 (v0.14.0) are closed. Releases with a source archive: 0.16.0, the first, and 0.16.1, a maintenance release (clipboard, FPU, no libraries by others).
+> M0–M4 and Phases 280 (workflow harness, v0.14.1) and 281 (KickPascal pilot, v0.15.0) are complete; in M5, Phases 250 (v0.13.0), 251 (v0.13.1) and 252 (v0.14.0) are closed. Releases with a source archive: 0.16.0, the first, and 0.16.1, a maintenance release (clipboard, FPU, no libraries by others). In preparation: 0.17.0 (lxa's own look, Phase 294).
 
 ---
 
@@ -734,7 +734,7 @@ KickPascal's part is done early, in Phase 281.
 | Stubbed system-library LVOs (Phase 203 inventory) | 85 stub + 39 partial + 117 without implementation (v0.11.1) | measured | 0 used by the corpus |
 | Line coverage (host + ROM) | ROM 82.9 % / host 40.8 % (v0.14.0, Phase 252; v0.11.0: 77.3 % / 32.6 %). Phase 281: ROM 83.9 % / host 40.8 %, the ROM without asl, commodities, iffparse and locale, which are in `LIBS:` now and count per LVO only (so does diskfont since Task S17). Over the same files the ROM went from 83.7 % to 83.9 %; the four had 86.1 % when they left. At the close of 281 (v0.15.0): ROM 85.6 % / host 42.7 %; `lxa_intuition.c` is in the ROM figure now (objdump gives its line numbers), without it the ROM has 84.6 % Phase 258, after the file requester: ROM 85.9 % / host 47.0 % | measured | never decreasing |
 | Releases (source archive) | none | — | ready-made downloads (293) |
-| Now: newest release | 0.16.1 (maintenance; 0.16.0 was the first) | — | — |
+| Now: newest release | 0.16.1 (maintenance; 0.16.0 was the first); 0.17.0 is in preparation | — | — |
 | Flaky-test rate (20× runs) | 0 / 20 under load (v0.11.0) | 0 | 0 |
 | Full-suite wall time `-j16` | 22 s (v0.11.0; was 110 s) | ≤145 s | ≤120 s |
 
