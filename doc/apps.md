@@ -20,6 +20,8 @@ Any other Amiga program starts with `lxa path/to/program`.
 
 A rating is the result of running the same steps on lxa and on AmigaOS 3.1 in an emulator, and comparing the two. It says nothing about what was not tried. "Start" means that only what the program shows first was compared, "workflow" that it was also used, for what its entry names.
 
+For the comparison lxa had the fonts, gadget images and pointers of AmigaOS 3.1 ([look.md](look.md)). lxa's own look has the same sizes, but letters and gadgets are drawn differently.
+
 | Rating | Meaning |
 |---|---|
 | **Platinum** | Everything compared is the same as on AmigaOS 3.1: pictures, windows, menus, saved files. |

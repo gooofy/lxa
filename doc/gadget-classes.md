@@ -98,7 +98,7 @@ reproduces lxa's results bit for bit:
 - Monochrome (no cube possible, e.g. the 4 colour Workbench): a black disc,
   spokes between the colour sectors and the `WHEEL_Abbrv` letters
   ("GCBMRY": green, cyan, blue, magenta, red, yellow) at their colours.
-- The knob is a 7 x 7 ring with a cross in it; what lies under it is saved
+- The knob is a ring of 9 x 13 pixels, as large as on 3.1; what lies under it is saved
   and restored when it moves (`GREDRAW_UPDATE`).
 
 ## gradientslider.gadget

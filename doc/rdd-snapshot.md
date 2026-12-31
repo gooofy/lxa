@@ -123,7 +123,9 @@ The test suite passes without all that:
   those that a picture shows count there; its line says that, too;
 - a probe that prints what glyphs or images look like (`rdd: original look` in its
   source) runs with lxa's own look without that of 3.1, and all its output is
-  compared but the parts that the source names: `rdd: the look is in <regular
+  compared but the parts that the source names (the whole one is
+  `probes/<dir>/<name>.ref.out` in the outside directory, the one here has stars;
+  `suite-ref --capture-ref` writes both, `suite-ref --lint` checks both): `rdd: the look is in <regular
   expression>`, and with ` under <another>` only below a heading (the last line
   before it that does not begin with a space) in which that one is found. A star
   stands for what is found, or for the group `look` of it, and for every character

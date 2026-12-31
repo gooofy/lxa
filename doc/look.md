@@ -1,7 +1,10 @@
 # The look of lxa
 
 Fonts, gadget images and mouse pointers are one file, a *look*: readable text, one letter or digit per pixel
-(the format is described in `src/lxa/look.h`). lxa.rom is built with `src/look/default.look`.
+(the format is described in `src/lxa/look.h`). lxa.rom is built with `src/look/default.look`, lxa's own artwork under the
+MIT license. It has the sizes of AmigaOS 3.1's, so windows, gadgets and texts are in the same places, but it does not look
+the same. Who wants the original look saves it on an Amiga of their own with [SaveLook](#savelook-the-look-of-your-own-amiga);
+lxa does not contain it.
 
 ## Choosing a look
 
@@ -91,14 +94,20 @@ depth of your Workbench make no difference. Your Workbench is as before afterwar
 
 ### For developers
 
-- `src/look/default.look` is what SaveLook saves on 3.1 with the fonts of Workbench 3.1, to the byte once it is packed.
+- `src/look/default.look` is a source file: edit it by hand and keep it lxa's own. Never put anything into it that was
+  read off AmigaOS. ctest `own_look_check` (`tools/rdd/artwork.py`) compares each of its glyphs and images with 3.1's and
+  searches the repository and an installation for 3.1's artwork; it needs the private captures. What is the same by its
+  nature (a stem, an empty box) is named there with the reason.
+- The outer edge of a window lies above its gadgets until one of them is drawn alone. So the images' outermost columns and
+  rows have the pen that the edge has there, or a click changes the frame (probes `intuition/edgesame*`).
 - `tests/rdd/test_savelook.py` runs SaveLook on lxa, where it must give back lxa's look, and on the 3.1 reference, where
   the result must equal `look/original.look` among the private captures.
 - lxa's tests ignore `LXA_LOOK` and `config.ini`. Pictures of AmigaOS 3.1 are compared with `look/original.look` of the
   private captures, everything else runs with lxa's own look or, with `LXA_TEST_LOOK=<file>`, with that one in its place
-  (a relative path begins at the repository). `tests/look/other.look` is such a file: all tests must pass with it, too.
+  (a relative path begins at the repository). `tests/look/other.look` is such a file, made from lxa's own by
+  `tests/look/make_other.py`, which has the rule: all tests must pass with it, too. Run the script when default.look changes.
   A look that a test asks for and that lxa cannot use fails the test with lxa's reason; lxa goes on with its own look
   only for the user. The same holds for an `original.look` without a part, a menu size of lxa's own look or a height of
   the repeated rows. `lxa_get_look()` tells which look liblxa has.
-- `tests/pictures` has pictures of lxa in `tests/look/other.look`, to notice changes (its README.md).
+- `tests/pictures` has pictures of lxa in its own look, to notice changes (its README.md).
 - `mklook <file> <out> <size>` (`build/target/rom/`) checks and packs a complete file.

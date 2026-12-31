@@ -2,6 +2,12 @@
 
 Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 
+## Unreleased
+
+- **lxa has a look of its own.** The fonts topaz 8 and 9, the images of windows, gadgets and menus and the mouse pointers are drawn for lxa and under its MIT license; before, they were AmigaOS 3.1's. All sizes are the same, so windows, gadgets and texts are where they were. An update brings the new look; nothing in `~/.lxa` changes.
+- **The original look** comes from your own Amiga: `SYS:Tools/SaveLook`, run there or in an emulator, saves it into a file, and `lxa --look original.look`, `LXA_LOOK` or `look` in the section `[display]` of `config.ini` uses it ([doc/look.md](doc/look.md)).
+- colorwheel.gadget has a knob of lxa's own, whatever the look.
+
 ## 0.16.1
 
 A maintenance release. The clipboard shared with the host is more reliable, floating-point math is closer to Motorola's manuals, up to 125 lxa at once no longer overwrite each other's temporary files, and req, reqtools, powerpacker and bgui.library are not part of lxa any more: many programs bring their own copy. More parts with unclear or unsuitable terms were replaced or removed; a few points are still open.

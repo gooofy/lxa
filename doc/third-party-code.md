@@ -30,10 +30,11 @@ lxa's own code in Phase 245: the BCPL support (`doc/bcpl.md`) and the
 colorwheel, gradientslider and tapedeck gadget classes
 (`doc/gadget-classes.md`).
 
-**Artwork: icons are lxa's own, fonts and gadget images are not.** The images
+**Artwork is lxa's own.** The images
 of icon.library's built-in default icons (`GetDefDiskObject()`) were byte copies
 of the AmigaOS 3.1 icons until v0.11.90; they are now drawn by
 `tools/gen_icon_defaults.py` (MIT). Only their sizes and depth follow 3.1.
-The glyphs of topaz 8 and 9 (`doc/rom-fonts.md`) and the images of the window
-and screen gadgets, all in `src/look/default.look`, are 3.1's, read off the
-reference machine. Their terms are an open point.
+The glyphs of topaz 8 and 9 (`doc/rom-fonts.md`), the images of gadgets and menus
+and the pointers, all in `src/look/default.look`, were read off AmigaOS 3.1 up to
+version 0.16.1; since then they are drawn for lxa (MIT), in 3.1's sizes. ctest
+`own_look_check` compares them with 3.1's (`doc/look.md`).

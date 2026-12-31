@@ -140,6 +140,8 @@ which one it was (`look`).
   the comment at its top: it runs with that look. Below it, `rdd: the look is in
   <regular expression>` (with ` under <heading>`, several lines) names what is left
   out of the comparison without that look: as little as possible.
+  `suite-ref --capture-ref` writes the whole output into the private captures
+  (`probes/<dir>/<name>.ref.out`: commit it there) and one with stars here.
   Better, if the question allows it: print places and sizes.
 - `prints_look: {lines: "(?<=^matrix ).*", why: "..."}` in a scenario names what in
   the program's output shows it; that is compared only with the pictures.
