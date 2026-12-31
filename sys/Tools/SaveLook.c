@@ -682,7 +682,7 @@ static BOOL is_row(const UBYTE *cells, const UBYTE *row, WORD w, WORD bit) {
 }
 
 /* A bit of the pens in which the rows of an image for two colors that differ in
- * their pens differ, too, or the first one tried when there is none. */
+ * their pens differ, too, or -1 when there is none. */
 static WORD telling_bit(const struct Kept *keep, WORD first) {
     WORD n, bit, a, b, s;
 
@@ -708,19 +708,19 @@ static WORD telling_bit(const struct Kept *keep, WORD first) {
         return bit;
     next:;
     }
-    return first;
+    return -1;
 }
 
 /* Narrows down which rows of the image, in all states of one look and size,
  * make up its rows at that height: may[y] has a bit for each that is possible.
  * For two colors one bit of the pens is drawn at each height, in turn, but only
  * one that tells the rows apart: the rows do not depend on the pens, and all bits
- * would take a 68000 half a minute more. */
+ * would take a 68000 half a minute more.  Where no bit does, all are drawn. */
 static const char *match_rows(WORD i, WORD size, WORD look, WORD height, UWORD *may) {
     struct Kept *keep = kept(look, size, i);
     WORD bit = look == LOOK_TWO ? telling_bit(keep, height % PLANES) : -1;
     struct Drawing d;
-    const char *why = new_drawing(&d, i, size, look, height, bit, 1);
+    const char *why = new_drawing(&d, i, size, look, height, bit < 0 ? 0 : bit, bit < 0 ? PLANES : 1);
     WORD s, y, row;
 
     if (why)
