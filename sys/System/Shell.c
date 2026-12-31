@@ -1834,6 +1834,13 @@ struct LineWork {
     struct Found found;
 };
 
+/* These take a redirection only right behind their name; all others are part of the text
+ * (Set and SetEnv: probe dos/backtickfiles) */
+static BOOL redirects_first_only(const struct Builtin *b)
+{
+    return b && (b->fn == cmd_run || b->fn == cmd_alias || b->fn == cmd_set || b->fn == cmd_setenv);
+}
+
 static LONG run_line_work(char *line, struct LineWork *w);
 
 static LONG run_line(char *line)
@@ -1895,7 +1902,7 @@ static LONG run_line_work(char *line, struct LineWork *w)
         /* a redirection inside of the backticks is the line's, too, and none comes from
          * what they yield (probe dos/backticks) */
         b = find_builtin(name);
-        if (!b || (b->fn != cmd_run && b->fn != cmd_alias)) {
+        if (!redirects_first_only(b)) {
             take_redirections(expanded, outname, &append, inname, FALSE);
             taken = TRUE;
         }
@@ -1927,7 +1934,7 @@ static LONG run_line_work(char *line, struct LineWork *w)
 
     b = find_builtin(name);
     if (!taken)
-        take_redirections(args, outname, &append, inname, b && (b->fn == cmd_run || b->fn == cmd_alias));
+        take_redirections(args, outname, &append, inname, redirects_first_only(b));
     internal = b && b->fn != cmd_delegate;
     if (!internal) {
         if (b)

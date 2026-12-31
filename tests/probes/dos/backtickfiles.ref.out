@@ -1,0 +1,284 @@
+System: "Echo [`Echo one >T:backticks.d/e`]\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+  file e`] "[`Echo one\n"
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+file: "Echo [`Echo one >T:backticks.d/e`]\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+  file e`] "[`Echo one\n"
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+System: "Echo [`Echo one >T:backticks.d/e `]\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+  file e "[one]\n"
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+file: "Echo [`Echo one >T:backticks.d/e `]\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+  file e "[one]\n"
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+System: "Echo [`Echo one >T:backticks.d/e` end]\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+  file e` "[`Echo one end]\n"
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+file: "Echo [`Echo one >T:backticks.d/e` end]\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+  file e` "[`Echo one end]\n"
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+System: "Echo [`Echo one >"T:backticks.d/e"`]\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+  file e "[one]\n"
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+file: "Echo [`Echo one >"T:backticks.d/e"`]\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+  file e "[one]\n"
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+System: "Echo `Echo one >"T:backticks.d/e"`\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+  file e "one\n"
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+file: "Echo `Echo one >"T:backticks.d/e"`\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+  file e "one\n"
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+System: "Echo [`Echo one >>T:backticks.d/old`]\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+  file old`] "[`Echo one\n"
+file: "Echo [`Echo one >>T:backticks.d/old`]\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+  file old`] "[`Echo one\n"
+System: "Echo [`Echo one >>"T:backticks.d/old"`]\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n[one]\n"
+file: "Echo [`Echo one >>"T:backticks.d/old"`]\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n[one]\n"
+System: "Echo [`ME read 0 <T:backticks.d/in`]\nEcho two"
+  result = 10
+  IoErr = 0
+    | Echo: unable to open redirection file
+    | Echo failed returncode 10
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+file: "Echo [`ME read 0 <T:backticks.d/in`]\nEcho two"
+  result = 10
+  IoErr = 0
+    | Echo: unable to open redirection file
+    | Echo failed returncode 10
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+System: "Echo [`ME read 0 <"T:backticks.d/in"`]\nEcho two"
+  result = 0
+  IoErr = 0
+    | [nothing]
+    | two
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+file: "Echo [`ME read 0 <"T:backticks.d/in"`]\nEcho two"
+  result = 0
+  IoErr = 0
+    | [nothing]
+    | two
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+System: "ME read 0 <T:backticks.d/in\nEcho two"
+  result = 0
+  IoErr = 0
+    | input
+    | two
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+file: "ME read 0 <T:backticks.d/in\nEcho two"
+  result = 0
+  IoErr = 0
+    | input
+    | two
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+System: "Echo [`ME said 10 >T:backticks.d/e`]\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+  file e`] "[`ME said 10\n"
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+file: "Echo [`ME said 10 >T:backticks.d/e`]\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+  file e`] "[`ME said 10\n"
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+System: "Set w `Which Dir >T:backticks.d/v`\nEcho "[$w]""
+  result = 0
+  IoErr = 0
+    | [$w]
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+  file v "System:C/Dir\n"
+file: "Set w `Which Dir >T:backticks.d/v`\nEcho "[$w]""
+  result = 0
+  IoErr = 0
+    | [$w]
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+  file v "System:C/Dir\n"
+System: "If `Echo 1 >T:backticks.d/n` EQ 1\nEcho yes\nElse\nEcho no\nEndIf\nEcho two"
+  result = 10
+  IoErr = 118
+    | If failed returncode 10
+  file in "input\n"
+  file in` "other input\n"
+  file n` "wrong number of arguments\n"
+  file old "before\n"
+file: "If `Echo 1 >T:backticks.d/n` EQ 1\nEcho yes\nElse\nEcho no\nEndIf\nEcho two"
+  result = 10
+  IoErr = 118
+    | If failed returncode 10
+  file in "input\n"
+  file in` "other input\n"
+  file n` "wrong number of arguments\n"
+  file old "before\n"
+System: "Echo `Echo one >T:backticks.d/e`\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+  file e` "`Echo one\n"
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+file: "Echo `Echo one >T:backticks.d/e`\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+  file e` "`Echo one\n"
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+System: "Set w [`Which Dir >T:backticks.d/v`]\nEcho "[$w]""
+  result = 0
+  IoErr = 0
+    | [[]]
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+  file v "System:C/Dir\n"
+file: "Set w [`Which Dir >T:backticks.d/v`]\nEcho "[$w]""
+  result = 0
+  IoErr = 0
+    | [[]]
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+  file v "System:C/Dir\n"
+System: "Set w one >T:backticks.d/v\nEcho "[$w]""
+  result = 0
+  IoErr = 0
+    | [one >T:backticks.d/v]
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+file: "Set w one >T:backticks.d/v\nEcho "[$w]""
+  result = 0
+  IoErr = 0
+    | [one >T:backticks.d/v]
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+System: "Set >T:backticks.d/v w one\nEcho "[$w]""
+  result = 0
+  IoErr = 0
+    | [one]
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+  file v ""
+file: "Set >T:backticks.d/v w one\nEcho "[$w]""
+  result = 0
+  IoErr = 0
+    | [one]
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+  file v ""
+System: "SetEnv backticks [`Echo one >T:backticks.d/v`]\nEcho "[$backticks]"\nUnSetEnv >NIL: backticks"
+  result = 0
+  IoErr = 0
+    | [[]]
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+  file v "one\n"
+file: "SetEnv backticks [`Echo one >T:backticks.d/v`]\nEcho "[$backticks]"\nUnSetEnv >NIL: backticks"
+  result = 0
+  IoErr = 0
+    | [[]]
+  file in "input\n"
+  file in` "other input\n"
+  file old "before\n"
+  file v "one\n"
