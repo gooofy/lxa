@@ -39,7 +39,7 @@ and the pointers, all in `src/look/default.look`, were read off AmigaOS 3.1 up t
 version 0.16.1; since then they are drawn for lxa (MIT), in 3.1's sizes. The glyphs were
 entered by hand as rows of pixels, and nothing was read from 3.1's font, but
 some came out like 3.1's: of 190 glyphs each, 55 of topaz 8 and 16 of topaz 9 are
-the same, and 40 and 10 more differ in one to three pixels. The glyphs were chosen
+the same, and 41 and 10 more differ in one to three pixels. The glyphs were chosen
 one by one on 2026-12-31 with these numbers known. The images of an empty checkbox
 are the same, too. ctest `own_look_check` compares all of them with 3.1's, prints
 these numbers and fails when another glyph of more than 12 pixels becomes the same

@@ -4,11 +4,13 @@
 import os
 import random
 import re
+import string
 import struct
 import sys
 import tempfile
 import unittest
 import zlib
+from itertools import combinations
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path[:0] = [os.path.join(ROOT, "tools"), os.path.join(ROOT, "tests", "look")]
@@ -32,6 +34,24 @@ def look(glyph, pointer):
 
 def number(row, digits="#"):
     return int("".join("1" if c in digits else "0" for c in row), 2)
+
+
+def bold(rows):
+    """as Text() draws it with tf_BoldSmear 1: every pixel again one to the right"""
+    return ["".join("#" if "#" in two else "." for two in zip(r + ".", "." + r)) for r in rows]
+
+
+def enclosed(rows):
+    """how many clear pixels have no way out to the sides, up or down"""
+    width = len(rows[0]) + 2
+    rows = ["." * width] + ["." + r + "." for r in rows] + ["." * width]
+    outside, todo = set(), [(0, 0)]
+    while todo:
+        y, x = todo.pop()
+        if 0 <= y < len(rows) and 0 <= x < width and rows[y][x] == "." and (y, x) not in outside:
+            outside.add((y, x))
+            todo += [(y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)]
+    return sum(r.count(".") for r in rows) - len(outside)
 
 
 class OwnLookTest(unittest.TestCase):
@@ -60,6 +80,16 @@ class OwnLookTest(unittest.TestCase):
         self.assertEqual([place.pop(c) for c in order], list(range(0, 8 * 192, 8)))
         self.assertEqual(place.pop("160"), 0)
         self.assertEqual(place, {str(c): 8 * 191 for c in range(128, 160)}, "128 to 159 have the default glyph")
+
+    def test_topaz_8_in_bold(self):
+        """Letters and digits stay different, and a digit with a space inside keeps two pixels of it: a zero
+        with one looks like a block.  Only the 4 closes, whose space is one pixel in normal text."""
+        look = artwork.parse(OWN)
+        glyphs = {c: look["glyph", 8, str(ord(c))][1] for c in string.ascii_letters + string.digits}
+        alike = [a + b for a, b in combinations(glyphs, 2) if glyphs[a] != glyphs[b] and bold(glyphs[a]) == bold(glyphs[b])]
+        self.assertEqual(alike, [])
+        closed = [c for c in string.digits if enclosed(glyphs[c]) and enclosed(bold(glyphs[c])) < 2]
+        self.assertEqual(closed, ["4"])
 
     def test_other_look_is_made_from_the_own_one(self):
         with open(OWN) as own, open(OTHER) as other:
