@@ -249,11 +249,21 @@ class OriginalLookTest(unittest.TestCase):
         self.assertNotIn("PART", out)
         self.assertEqual(self.check(same)[:2], (0, "1 programs checked against expected.ref.out, 0 failed\n"))
 
+    def test_a_number_that_may_be_0(self):
+        """A probe that draws nothing must not pass because its numbers are not compared."""
+        expected = os.path.join(self.tmp, "p.ref.out")
+        with open(expected, "w") as f:
+            f.write("pixels 12 0x00000012\npixels 0\n")
+        for part, n in (("pixels \\d+", 1), ("pixels [1-9]\\d*", 0), ("0x[0-9a-f]+", 0)):
+            prog = {"name": "p", "expected": expected,
+                    "look": suite_ref.original_look(self.source("/*\n * rdd: original look (x)\n * rdd: the look is in %s\n */" % part))}
+            self.assertEqual(len(suite_ref.lint_looks([prog])), n, part)
+
     def test_a_part_that_the_output_does_not_have(self):
         expected = os.path.join(self.tmp, "p.ref.out")
         with open(expected, "w") as f:
             f.write("hash 12\n")
-        for pattern, n in (("[0-9]+$", 0), ("pixels", 1)):
+        for pattern, n in (("[1-9][0-9]*$", 0), ("pixels", 1)):
             prog = {"name": "x", "expected": expected, "look": [captures.look_part(pattern)]}
             self.assertEqual(len(suite_ref.lint_looks([prog])), n)
 

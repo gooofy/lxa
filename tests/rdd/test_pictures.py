@@ -135,6 +135,26 @@ class PicturesTest(unittest.TestCase):
         self.assertEqual(self.run_rdd()[0], 1)
         self.assertEqual(pictures.read(os.path.join(self.root, "one", "page.png"))[3], self.picture()[3])
 
+    def test_a_damaged_picture(self):
+        """It is named, and the other pictures are compared nevertheless."""
+        self.shows["zoom"] = self.picture()
+        self.run_rdd(update=True)
+        page = os.path.join(self.root, "one", "page.png")
+        with open(page, "rb") as f:
+            whole = f.read()
+        self.shows["zoom"] = self.picture([1])
+        for damaged in (b"", whole[:20], whole[:60], whole[:-30], whole.replace(b"PLTE", b"PLTX")):
+            with open(page, "wb") as f:
+                f.write(damaged)
+            rc, out = self.run_rdd()
+            self.assertEqual(rc, 1)
+            self.assertIn("FAIL one/page: %s cannot be read\n" % page, out)
+            self.assertIn("FAIL one/zoom: 1 pixels differ", out)
+            with mock.patch.object(pictures, "ROOT", self.d):
+                self.assertIn("one/page: %s cannot be read" % page, pictures.lint())
+        self.run_rdd(update=True)
+        self.assertEqual(self.run_rdd()[0], 0)
+
     def test_update(self):
         self.shows["old"] = self.picture()
         self.run_rdd(update=True)

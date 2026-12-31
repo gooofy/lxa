@@ -65,7 +65,9 @@ static void modes(const char *what, WORD y)
     }
 }
 
-/* a font of its own, which has all that before AddFont(): 3.1 looks at it only once */
+/* A font of its own, which has all that before AddFont().  With a tf_CharKern that is set
+ * afterwards 3.1 places the letters by it, but the background that JAM2 fills does not
+ * follow; on lxa both do. */
 static void kerned(BOOL plain, UBYTE flags, WORD *kerning, const char *what)
 {
     static struct ColorTextFont fonts[8];

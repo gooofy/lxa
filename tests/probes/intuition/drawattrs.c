@@ -8,7 +8,7 @@
  * differ.  The last line compares gadgets on a screen in topaz 9 with those on a
  * screen in topaz 8.
  * rdd: original look (prints numbers of text and gadget pixels)
- * rdd: the look is in (?<= )\d+ \d+(?= =)
+ * rdd: the look is in (?<= )[1-9]\d* [1-9]\d*(?= =)
  */
 #include <exec/types.h>
 #include <intuition/intuition.h>

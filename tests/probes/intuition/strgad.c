@@ -6,7 +6,7 @@
  * independent of the font's glyph shapes (Phase 225), which 8 pixel cells
  * of the gadget hold text, the pens used and the first/last lit row.
  * rdd: original look (prints rows of text pixels)
- * rdd: the look is in (?<= )to=\d+
+ * rdd: the look is in (?<= )to=[1-9]\d*
  */
 #include <exec/memory.h>
 #include <clib/exec_protos.h>

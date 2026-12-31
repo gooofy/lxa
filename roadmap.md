@@ -342,6 +342,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 - [ ] (from Task S12a) `ActivateGadget()` while a method of another gadget is at work returns 0 on 3.1; lxa waits and activates the gadget.
 - [ ] (from Task S12a) `_activate_gadget()` reads `gadget_type` before it waits. If the program replaces the gadget by another one at the same address meanwhile, the check after the wait finds "it" in the list, and the new gadget is treated as one of the old kind.
 - [ ] (from Task S12a) `ModifyIDCMP(window, 0)` frees the window's ports while `_post_idcmp_message()` in another task may be using them.
+- [ ] (from Phase 294, seen while color fonts and menus were compared) `LayoutMenus()` on a lores screen with menus wider than the screen: the item is at -61 on 3.1, at -128 on lxa. `rtg_blt_bitmap()` is not compared for minterms 0x00 and 0xf0 with a partial Mask, a Mask beyond the source's planes, and planar sources of fewer than 8 planes. `TextExtent()` and `Text()` with glyphs wider than `tf_XSize` and no `tf_CharSpace`. `SetSoftStyle()` accepts underline for a font of one row. Single letters of a 12-pixel color font with 8 planes take 222 ms, on 3.1 257: no fault, but nothing to give away.
 - [ ] Gate: the stub inventory for intuition, graphics, gadtools and layers is empty.
 
 ### Phase 257 — Locale catalogs & non-English apps

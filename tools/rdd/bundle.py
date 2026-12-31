@@ -86,7 +86,8 @@ def write_palette_png(path, w, h, palette, pens):
 
 def read_palette_png(path):
     """Inverse of write_palette_png (only for our own files): (w, h, pens)."""
-    data = open(path, "rb").read()
+    with open(path, "rb") as f:
+        data = f.read()
     pos, w, h, idat = 8, 0, 0, b""
     while pos < len(data):
         n, tag = struct.unpack(">I4s", data[pos:pos + 8])

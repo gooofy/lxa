@@ -18,9 +18,11 @@ import concurrent.futures
 import glob
 import json
 import os
+import struct
 import subprocess
 import sys
 import tempfile
+import zlib
 
 from rdd import bundle, captures, golden, pylxa
 from rdd.scenario import ROOT, Scenario
@@ -52,6 +54,10 @@ def scenarios():
     return {Scenario(p).name: p for p in paths if is_public(p)}
 
 
+class Unreadable(Exception):
+    """A picture that is damaged; says which file."""
+
+
 def _chunks(path):
     with open(path, "rb") as f:
         data = f.read()
@@ -64,8 +70,13 @@ def _chunks(path):
 
 def read(path):
     """(width, height, palette, pens) of a picture that bundle.write_palette_png() wrote"""
-    colors = dict(_chunks(path))[b"PLTE"]
-    w, h, pens = bundle.read_palette_png(path)
+    try:
+        colors = dict(_chunks(path))[b"PLTE"]
+        w, h, pens = bundle.read_palette_png(path)
+    except (OSError, KeyError, struct.error, zlib.error) as e:
+        raise Unreadable("%s cannot be read" % path) from e
+    if not w * h or len(pens) != w * h:
+        raise Unreadable("%s cannot be read" % path)
     return w, h, [list(colors[i:i + 3]) for i in range(0, len(colors), 3)], pens
 
 
@@ -119,14 +130,21 @@ def _names(directory):
     return {n[:-4] for n in os.listdir(directory) if n.endswith(".png")} if os.path.isdir(directory) else set()
 
 
+def _is_as(place, picture):
+    """Whether the picture is at `place` already: another zlib may pack it into other bytes."""
+    try:
+        return os.path.exists(place) and read(place) == picture
+    except Unreadable:
+        return False
+
+
 def _update(name, found):
     lines, directory = [], os.path.join(PICTURES, name)
     os.makedirs(directory, exist_ok=True)
     for snap, path in sorted(found.items()):
-        place = os.path.join(directory, snap + ".png")
-        # another zlib may pack the same picture into other bytes
-        if not os.path.exists(place) or read(place) != read(path):
-            bundle.write_palette_png(place, *read(path))
+        place, picture = os.path.join(directory, snap + ".png"), read(path)
+        if not _is_as(place, picture):
+            bundle.write_palette_png(place, *picture)
             lines.append("wrote %s" % place)
     for snap in sorted(_names(directory) - set(found)):
         os.unlink(os.path.join(directory, snap + ".png"))
@@ -141,11 +159,16 @@ def _compare(name, found, failed):
     for snap in sorted(_names(directory) - set(found)):
         lines.append("FAIL %s/%s: the run has no such snapshot" % (name, snap))
     for snap, path in sorted(found.items()):
-        new, place = read(path), os.path.join(directory, snap + ".png")
-        if not os.path.exists(place):
-            what, at = ["there is no picture of it (rdd pictures --update %s)" % name], []
-        else:
-            what, at = differences(new, read(place))
+        place = os.path.join(directory, snap + ".png")
+        try:
+            new = read(path)
+            if not os.path.exists(place):
+                what, at = ["there is no picture of it (rdd pictures --update %s)" % name], []
+            else:
+                what, at = differences(new, read(place))
+        except Unreadable as e:
+            lines.append("FAIL %s/%s: %s" % (name, snap, e))
+            continue
         if not what:
             continue
         kept = [os.path.join(failed, snap + ".png")]
@@ -169,7 +192,10 @@ def _one(name, path, update, build):
         if error:
             return 1, ["FAIL %s: %s" % (name, error)]
         if update:
-            return 0, _update(name, found) or ["%s: as before" % name]
+            try:
+                return 0, _update(name, found) or ["%s: as before" % name]
+            except Unreadable as e:
+                return 1, ["FAIL %s: %s" % (name, e)]
         lines = _compare(name, found, os.path.join(build or os.path.join(ROOT, "build"), "pictures-failed", name))
         return (1, lines) if lines else (0, ["PASS %s" % name])
 
@@ -201,7 +227,13 @@ def lint():
     problems += ["%s: has no pictures (rdd pictures --update %s)" % (n, n) for n in sorted(known - here)]
     for name in sorted(here):
         for snap in sorted(_names(os.path.join(PICTURES, name))):
-            more = {tag for tag, _ in _chunks(os.path.join(PICTURES, name, snap + ".png"))} - CHUNKS
+            path = os.path.join(PICTURES, name, snap + ".png")
+            try:
+                read(path)
+            except Unreadable as e:
+                problems.append("%s/%s: %s" % (name, snap, e))
+                continue
+            more = {tag for tag, _ in _chunks(path)} - CHUNKS
             problems += ["%s/%s.png: has a %s chunk, only the picture belongs into it" % (name, snap, tag.decode("latin-1"))
                          for tag in sorted(more)]
     return problems + ["git does not track %s" % f for f in captures.unknown_to_git(ROOT, PICTURES)]

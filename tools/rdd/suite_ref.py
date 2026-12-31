@@ -560,13 +560,26 @@ def lint_config(cfg, names, roadmap=os.path.join(ROOT, "roadmap.md")):
     return probs
 
 
+def _nothing_drawn(text, pattern):
+    """The text with 0 for each number that `pattern` finds, but for hashes and rows of pixels."""
+    def zero(m):
+        a, b = m.span("look" if "look" in m.re.groupindex else 0)
+        return m.string[m.start():a] + re.sub(r"(?<![\w:])[1-9]\d{0,4}(?![0-9a-f:])", "0", m.string[a:b]) + m.string[b:m.end()]
+    return "\n".join(pattern.sub(zero, line) for line in text.split("\n"))
+
+
 def lint_looks(progs):
-    """What a marked probe says about its output (original_look()) has to be in there."""
+    """What a marked probe says about its output (original_look()) has to be in there,
+    and a number that is not 0 on 3.1 must not be 0 on lxa unseen."""
     probs = []
     for p in progs:
         if p.get("look") and os.path.exists(p["expected"]):
             with open(p["expected"], encoding="latin-1") as f:
                 text = f.read()
+            for part in p["look"]:
+                none = _nothing_drawn(text, part[0])
+                if none != text and captures.hide_look(none, [part]) == captures.hide_look(text, [part]):
+                    probs.append('%s: "rdd: the look is in %s": 0 is taken for any number' % (p["name"], part[0].pattern))
             probs += ['%s: "rdd: the look is in %s": nothing in the expected output is like that' % (p["name"], part[0].pattern)
                       for part in p["look"] if not captures.hide_look(text, [part])[1]]
     return probs

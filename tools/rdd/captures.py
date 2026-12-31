@@ -206,9 +206,10 @@ def hide_look(text, parts):
     """The text with a star for all that shows the look (look_part()), and the
     numbers of these lines.  A whole line becomes as many stars as it has letters."""
     def star(m):
-        if m.group() == m.string:
+        group = "look" if "look" in m.re.groupindex else 0
+        if m.group(group) == m.string:
             return "*" * len(m.string)
-        a, b = m.span("look" if "look" in m.re.groupindex else 0)
+        a, b = m.span(group)
         return m.string[m.start():a] + "*" + m.string[b:m.end()]
 
     out, hidden, heading = [], [], ""

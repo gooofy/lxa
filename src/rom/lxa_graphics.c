@@ -3048,6 +3048,9 @@ static __attribute__((noinline)) void gfx_text_compose(const struct RastPort *rp
  * is drawn like BltTemplate(): JAM2 fills the whole extent with BgPen,
  * INVERSVID inverts it, COMPLEMENT inverts the planes in Mask; layers
  * clip and Mask is honoured.
+ *
+ * One difference: with a tf_CharKern that is set after AddFont() 3.1 places the
+ * letters by it, too, but the background that JAM2 fills does not follow; here both do.
  */
 static __attribute__((noinline, optimize("Os"))) void gfx_text_template(struct RastPort *rp, struct TextFont *font,
                                                         CONST_STRPTR string, UWORD count)

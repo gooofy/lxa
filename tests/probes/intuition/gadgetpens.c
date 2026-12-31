@@ -6,7 +6,7 @@
  *
  * rdd: fonts wb31
  * rdd: original look (prints numbers of text pixels and where they end)
- * rdd: the look is in \d+@\d+-\d+,\d+-\d+
+ * rdd: the look is in [1-9]\d*@\d+-\d+,\d+-\d+
  */
 #include <exec/types.h>
 #include <devices/inputevent.h>
