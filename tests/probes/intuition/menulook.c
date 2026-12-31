@@ -12,7 +12,7 @@
  * rdd: the look is in ^  \d+( \d+)+$ under ^dashes
  * rdd: the look is in letter=[1-9]\d*
  * rdd: the look is in (?<=Amiga key starts at=)[1-9]\d*
- * rdd: the look is in ^chosen title: \d+ \d+ \d+ (?P<look>.+)$
+ * rdd: the look is in ^chosen title: \d+ \d+ \d+ (?=.*[1-9])(?P<look>.+)$
  */
 #include <exec/types.h>
 #include <exec/memory.h>
