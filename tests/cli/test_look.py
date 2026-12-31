@@ -284,7 +284,8 @@ class LookOfTheTests(unittest.TestCase):
         with mock.patch.dict(os.environ, LXA_TEST_LOOK="tests/look/other.look"):
             env = hostenv.private(os.path.join(self.dir, "home"), LXA_AUDIO="0", LXA_CLIPBOARD="0")
         self.assertEqual(env["LXA_LOOK"], os.path.join(ROOT, "tests", "look", "other.look"))
-        r = subprocess.run([LXA, "clitool", "look"], cwd=self.dir, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
+        for _ in range(2):      # the first one tells about the new home, too
+            r = subprocess.run([LXA, "clitool", "look"], cwd=self.dir, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
         self.assertEqual((r.returncode, r.stderr.replace(NO_DISPLAY, b"")), (0, b""))
 
     def test_a_file_that_is_not_there(self):
