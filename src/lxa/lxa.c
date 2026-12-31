@@ -1318,7 +1318,7 @@ static void print_usage(char *argv[])
     printf("    --workbench <size>  Workbench screen: 640x256, 640x512 (default), with --rtg also\n");
     printf("                      800x600 and the like; x4, x8 or x16 behind it: number of\n");
     printf("                      colors (also config.ini [display] workbench)\n");
-    printf("    --look <file>  fonts, gadget images and pointers of a look file, or own: lxa's own\n");
+    printf("    --look <file>  fonts and gadget images of a look file, or own: lxa's own\n");
     printf("                      (also LXA_LOOK=<file> or config.ini [display] look; doc/look.md)\n");
     printf("    --stack <bytes>  stack of the program, as the STACK command of a shell sets\n");
     printf("                      it (default: 32768)\n");

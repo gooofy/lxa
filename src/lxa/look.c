@@ -526,6 +526,13 @@ static bool read_pointer(struct look *l, const char *line)
     return true;
 }
 
+/* how many columns the strike may have.  Topaz 8 has the same room in every look
+ * (put_look()): enough for glyphs that are all different. */
+static int max_columns(const struct look *l, const struct font *f)
+{
+    return f == &l->font[LOOK_TOPAZ8] ? (LOOK_GLYPHS + 1) * 8 : MAX_COLUMNS;
+}
+
 /* the column of an earlier glyph that looks like cells, or the first one
  * behind all glyphs */
 static int glyph_place(const struct font *f, const char *cells, int width, int height)
@@ -567,13 +574,13 @@ static bool read_glyph(struct look *l, struct font *f, const char *line)
         return fail(l, "glyph %s is there twice", code);
     if (!has_loc)
         width = xsize;
-    else if (width < 1 || width > xsize || place < 0 || place + width > MAX_COLUMNS)
-        return fail(l, "loc %d %d: the width must be 1 to %d, the end at most %d", place, width, xsize, MAX_COLUMNS);
+    else if (width < 1 || width > xsize || place < 0 || place + width > max_columns(l, f))
+        return fail(l, "loc %d %d: the width must be 1 to %d, the end at most %d", place, width, xsize, max_columns(l, f));
     if (!read_dots(l, cells, width, ysize))
         return false;
     if (!has_loc)
         place = glyph_place(f, cells, width, ysize);
-    if (place + width > MAX_COLUMNS)
+    if (place + width > max_columns(l, f))
         return fail(l, "the glyphs are too wide together");
     for (y = 0; y < ysize; y++)
         for (x = 0; x < width; x++)
@@ -799,7 +806,7 @@ static bool take_font(struct look *l, const struct base *b, int n)
     const uint8_t *loc = inside(b, GET16(from, struct LookFont, loc), 4 * LOOK_GLYPHS);
     const uint8_t *data = inside(b, GET16(from, struct LookFont, data), modulo * ysize);
 
-    if (!loc || !data || modulo * 8 > MAX_COLUMNS)
+    if (!loc || !data || modulo * 8 > max_columns(l, f))
         return damaged(l);
     f->line = 1;
     f->columns = modulo * 8;
@@ -1017,7 +1024,7 @@ static void put_font(const struct look *l, int n, uint8_t *area, size_t loc, siz
 /* writes everything into area, whose size bytes are 0 */
 static bool put_look(struct look *l, uint8_t *area, size_t size)
 {
-    size_t loc = (sizeof(struct Look) + 3) & ~(size_t)3, at, images, menus, pool, data[LOOK_FONTS];
+    size_t loc = (sizeof(struct Look) + 3) & ~(size_t)3, images, menus, pool, data[LOOK_FONTS];
     int i, k, s, image_count = 0;
     uint8_t *p;
 
@@ -1026,12 +1033,9 @@ static bool put_look(struct look *l, uint8_t *area, size_t size)
             image_count += l->image[k][i].line != 0;
 
     /* The fonts first and at the same place in every look: programs see these
-     * addresses.  So topaz 8 has room for glyphs that are all different. */
+     * addresses. */
     data[LOOK_TOPAZ8] = loc + LOOK_FONTS * 4 * LOOK_GLYPHS;
-    at = modulo_of(&l->font[LOOK_TOPAZ8]);
-    if (at < LOOK_GLYPHS + 1)
-        at = LOOK_GLYPHS + 1;
-    data[LOOK_TOPAZ9] = data[LOOK_TOPAZ8] + at * g_fonts[LOOK_TOPAZ8].ysize;
+    data[LOOK_TOPAZ9] = data[LOOK_TOPAZ8] + max_columns(l, &l->font[LOOK_TOPAZ8]) / 8 * g_fonts[LOOK_TOPAZ8].ysize;
     images = data[LOOK_TOPAZ9] + modulo_of(&l->font[LOOK_TOPAZ9]) * g_fonts[LOOK_TOPAZ9].ysize;
     menus = images + image_count * sizeof(struct LookImage);
     pool = menus + l->menus * sizeof(struct LookMenu);

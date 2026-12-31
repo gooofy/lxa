@@ -28,6 +28,9 @@ program runs as usual and its return code stays:
 lxa: the look original.look cannot be used, lxa's own is: line 8000: the file ends here, in the middle of a picture
 ```
 
+A look's pointers reach only programs that ask for them (`Preferences.PointerMatrix`, `Window->Pointer`): on the screen
+you see the pointer of your own desktop.
+
 Programs find the same amount of free memory and the fonts at the same addresses, whatever the look.
 
 ## SaveLook: the look of your own Amiga

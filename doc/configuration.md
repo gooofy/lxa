@@ -131,6 +131,7 @@ DF2 = /mnt/nfs/amiga/floppies
 
 **look**
 - A look file with the fonts topaz 8 and 9, the gadget images and the mouse pointers, for example one that `SaveLook` has saved on your own Amiga ([look.md](look.md)); `own` is lxa's own look
+- The pointers reach only programs that ask for them: on the screen you see the pointer of your own desktop.
 - Default: `own`
 - Example: `look = ~/.lxa/original.look`
 - Also: `--look` on the command line, `LXA_LOOK` in the environment

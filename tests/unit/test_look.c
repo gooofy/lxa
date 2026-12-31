@@ -792,9 +792,14 @@ void test_limit_of_columns(void)
 #define FONT "LXA-LOOK 1\nfont 8 8x8 baseline 6 style 0 flags 65 boldsmear 1 pri 10\n"
 #define FULL "########\n########\n########\n########\n########\n########\n########\n########\n"
 #define EMPTY "........\n........\n........\n........\n........\n........\n........\n........\n"
-    refused(FONT "glyph 32 loc 4089 8\n" FULL "end\n", 3, "at most 4096");
-    refused(FONT "glyph 32 loc 4088 8\n" FULL "end\n", 2, "no glyph 33");
-    refused(FONT "glyph 32 loc 4088 8\n" FULL "glyph 33\n" EMPTY "end\n", 20, "too wide together");
+#define FONT9 "LXA-LOOK 1\nfont 9 10x9 baseline 6 style 0 flags 65 boldsmear 1 pri 0\n"
+#define DOTS FULL "########\n"
+    /* topaz 8 fits into its room, so that topaz 9 is at the same address in every look */
+    refused(FONT "glyph 32 loc 1801 8\n" FULL "end\n", 3, "at most 1808");
+    refused(FONT "glyph 32 loc 1800 8\n" FULL "end\n", 2, "no glyph 33");
+    refused(FONT "glyph 32 loc 1800 8\n" FULL "glyph 33\n" EMPTY "end\n", 20, "too wide together");
+    refused(FONT9 "glyph 32 loc 4089 8\n" DOTS "end\n", 3, "at most 4096");
+    refused(FONT9 "glyph 32 loc 4088 8\n" DOTS "end\n", 2, "no glyph 33");
 }
 
 /* pictures of 4096 runs each: 15 fit into the pool of 65535 bytes, the 16th does not */

@@ -472,7 +472,7 @@ static int look(void)
 {
     struct TextFont *font;
     struct Window *w;
-    LONG a[3];
+    LONG a[5];
     WORD size, x, y;
 
     IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 37);
@@ -493,7 +493,9 @@ static int look(void)
         a[0] = (LONG)font;
         a[1] = (LONG)font->tf_CharData;
         a[2] = (LONG)font->tf_CharLoc;
-        VPrintf((STRPTR)"topaz %lx %lx %lx\n", a);
+        a[3] = font->tf_Modulo;
+        a[4] = font->tf_Baseline;
+        VPrintf((STRPTR)"topaz %lx %lx %lx modulo %ld baseline %ld\n", a);
         if (size == 8)
         {
             ULONG at = ((ULONG *)font->tf_CharLoc)['A' - font->tf_LoChar] >> 19;

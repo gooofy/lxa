@@ -186,9 +186,12 @@ class LookTest(unittest.TestCase):
 
     @unittest.skipUnless(os.path.exists(ORIGINAL_LOOK), "no look/original.look among the private captures")
     def test_the_original_look(self):
-        """Programs find the same memory and the fonts at the same addresses."""
+        """Programs find its A, the same memory and the fonts at the same addresses."""
+        with open(ORIGINAL_LOOK) as f:
+            rows = re.search(r"\nfont 8 .*?\nglyph 65\b[^\n]*\n((?:[#.]{8}\n){8})", f.read(), re.S)[1].split()
         code, out, err = self.run_lxa(LXA_LOOK=ORIGINAL_LOOK)
         self.assertEqual((code, err), (0, b""))
+        self.assertEqual(seen_a(out), [b"%02X" % int(r.translate(str.maketrans("#.", "10")), 2) for r in rows])
         self.assertEqual([line for line in out.splitlines() if not line.startswith((b"A", b"window"))],
                          [line for line in self.own.splitlines() if not line.startswith((b"A", b"window"))])
 
