@@ -7,7 +7,7 @@
  * drawn, '?' none of them.  A fifth drawing with all pens the other way round
  * checks it.  At the end the same with a bitmap of two planes, with a DrawInfo
  * that says two planes, and with one of the old look: which of them decides.
- * tools/rdd/sysitable.py makes the ROM's table of the output.
+ * The table for two colors was made of the output, before SaveLook could.
  * rdd: original look (prints the images, pixel by pixel)
  * rdd: the look is in ^   (?!(.)\1*$)[-A-Z]+$
  */

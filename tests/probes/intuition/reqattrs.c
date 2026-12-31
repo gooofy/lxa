@@ -4,6 +4,8 @@
  * line: the pixels that differ from the same requester with a RastPort as it
  * was ("="; the first one on the topaz 9 screen: from that on the topaz 8 screen), then the requester layer's RastPort after Request(): font height,
  * pens, mode, mask, flags, style and spacing.
+ * rdd: original look (counts the pixels of a text)
+ * rdd: the look is in (?<=against the topaz 8 screen: )[1-9]\d*
  */
 #include <exec/types.h>
 #include <intuition/intuition.h>

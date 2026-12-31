@@ -12,8 +12,8 @@ has a clone, not that it was correct before.
 The scenarios are those of all goldens that run a program of lxa's own or a free one
 and show no artwork of AmigaOS 3.1 (`is_public()` in `tools/rdd/pictures.py`), and those in `tests/scenarios/pictures`, which
 add what no public golden shows: topaz 9, 2 and 16 colors, a color font. The look is
-`tests/look/other.look` (`LOOK` in `tools/rdd/pictures.py`), whatever look the other
-tests run with; `rdd pictures` takes no picture with another.
+lxa's built-in one (`src/look/default.look`), whatever look the other tests run with;
+`rdd pictures` takes no picture with another.
 
 ## A test `pictures_<scenario>` fails
 

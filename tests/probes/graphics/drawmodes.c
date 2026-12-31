@@ -3,6 +3,8 @@
  * COMPLEMENT (2) and INVERSVID (4) in Text(), BltTemplate(), BltPattern(),
  * RectFill() with an area pattern, Draw() with a line pattern and
  * WritePixel(), over pens 0 and 1, with and without a write mask.
+ * rdd: original look (prints a row of a letter, pixel by pixel)
+ * rdd: the look is in (?<=^  Text )\d+$
  */
 #include <exec/types.h>
 #include <exec/memory.h>

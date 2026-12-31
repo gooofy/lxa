@@ -24,14 +24,12 @@ import sys
 import tempfile
 import zlib
 
-from rdd import bundle, captures, golden, pylxa
+from rdd import bundle, captures, golden
 from rdd.scenario import ROOT, Scenario
 
 PICTURES = os.path.join(ROOT, "tests", "pictures")
 MORE_SCENARIOS = os.path.join(ROOT, "tests", "scenarios", "pictures")
-# lxa's own look to be: the built-in one is still that of AmigaOS 3.1, which must
-# not get into the repository.  Phase 294 makes this one the built-in look.
-LOOK = os.path.join(ROOT, "tests", "look", "other.look")
+LOOK = "own"            # lxa's built-in look, which is its own, whatever look other tests run with
 # Free programs that draw artwork of AmigaOS 3.1 themselves, whatever lxa's look is.
 HAS_ARTWORK = {"ProTracker4.1": "a copy of 3.1's pointer is in the program"}
 CHUNKS = {b"IHDR", b"PLTE", b"IDAT", b"IEND"}
@@ -206,11 +204,6 @@ def run(names, update=False, build=None, jobs=8):
     unknown = [n for n in names if n not in known]
     if unknown:
         print("\n".join("%s: is not a scenario with pictures" % n for n in unknown))
-        return 1
-    try:
-        pylxa.check_look(LOOK, whole=True)          # what it leaves out would be the built-in look's
-    except pylxa.LookError as e:
-        print("FAIL %s" % e)
         return 1
     codes = []
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:

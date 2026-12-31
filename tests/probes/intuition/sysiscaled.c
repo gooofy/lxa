@@ -1,6 +1,5 @@
 /*
- * Probe (Phase 252): sysiclass pixel art that tools/rdd/sysitable.py turns
- * into image tables (src/look/default.look has them now):
+ * Probe (Phase 252): what sysiclass's images look like
  *  - every image in every size and state on an old-look screen (no
  *    SA_Pens), drawn on pen 3 so that untouched pixels stay visible
  *  - MENUCHECK and AMIGAKEY on new-look screens with every Workbench 3.1

@@ -14,7 +14,7 @@ from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "tools"))
 
-from rdd import bundle, pictures, pylxa  # noqa: E402
+from rdd import bundle, pictures  # noqa: E402
 
 PALETTE = [[170, 170, 170], [0, 0, 0], [255, 255, 255], [102, 136, 187]]
 SCENARIO = "name: %s\napp:\n  sample: %s\n%ssteps:\n  - launch\n  - snapshot: page\n"
@@ -112,19 +112,12 @@ class PicturesTest(unittest.TestCase):
 
     def test_only_with_the_own_look(self):
         """A picture with another look would show that one's artwork."""
-        for look in ("own", "/x/original.look", None):
+        for look in ("/x/other.look", "/x/original.look", None):
             self.result = {"ok": True, "look": look}
             for update in (True, False):
                 rc, out = self.run_rdd(update=update)
                 self.assertEqual(rc, 1)
                 self.assertIn("lxa ran with the look %s" % look, out)
-        self.assertFalse(os.path.exists(self.root))
-
-    def test_a_look_that_leaves_something_out(self):
-        with mock.patch.object(pylxa, "check_look", side_effect=pylxa.LookError("x.look", "no pointer")):
-            rc, out = self.run_rdd(update=True)
-        self.assertEqual(rc, 1)
-        self.assertIn("no pointer", out)
         self.assertFalse(os.path.exists(self.root))
 
     def test_a_run_that_fails_changes_nothing(self):

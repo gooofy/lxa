@@ -1,0 +1,78 @@
+-- old look
+ depth
+  held: the same
+  released: the same
+  inactive: the same
+  held: the same
+  released: the same
+ zoom
+  held: the same
+  released: the same
+  inactive: the same
+  held: the same
+  released: the same
+ size
+  released: the same
+  inactive: the same
+  released: the same
+ close
+  held: the same
+  released: the same
+  inactive: the same
+  held: the same
+  released: the same
+  RefreshWindowFrame(): the same
+  active again: the same
+  opened as the active one: the same
+ size
+  released: the same
+  inactive: the same
+  released: the same
+ zoom
+  held: the same
+  released: the same
+  inactive: the same
+  held: the same
+  released: the same
+ screen
+  held: the same
+  released: the same
+-- the same, lores
+ depth
+  held: the same
+  released: the same
+  inactive: the same
+  held: the same
+  released: the same
+ zoom
+  held: the same
+  released: the same
+  inactive: the same
+  held: the same
+  released: the same
+ size
+  released: the same
+  inactive: the same
+  released: the same
+ close
+  held: the same
+  released: the same
+  inactive: the same
+  held: the same
+  released: the same
+  RefreshWindowFrame(): the same
+  active again: the same
+  opened as the active one: the same
+ size
+  released: the same
+  inactive: the same
+  released: the same
+ zoom
+  held: the same
+  released: the same
+  inactive: the same
+  held: the same
+  released: the same
+ screen
+  held: the same
+  released: the same

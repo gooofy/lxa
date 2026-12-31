@@ -80,7 +80,7 @@ static void pixel(const char *label, WORD x, WORD y)
 static void pixels(BOOL sized)
 {
     pixel("damaged, visible", sized ? 21 : 32, sized ? 55 : 12);
-    pixel("damaged, covered", 62, sized ? 55 : 32);
+    pixel("damaged, covered", 62, sized ? 55 : 37);    /* below the text */
     pixel("not damaged, visible", 2, 2);
     pixel("not damaged, covered", 78, 48);
 }

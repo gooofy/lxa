@@ -7,6 +7,7 @@
  * And the font of the gadget's text.
  * rdd: original look (prints numbers of text and gadget pixels)
  * rdd: the look is in (?<=0x[0-9a-f]{4}) [1-9]\d* [1-9]\d* under ^(image, the same|text: )
+ * rdd: the look is in ^  [^:]+: 0x[0-9a-f]{4}(?P<look>( \d+){4}) under ^string gadget: image
  * rdd: the look is in ^    [.#]+$ under ^text: 
  */
 #include <exec/types.h>

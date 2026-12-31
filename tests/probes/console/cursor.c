@@ -3,7 +3,7 @@
  * while a read is pending - and what it looks like in the active and in an
  * inactive window.  KickPascal's compiler prints while a read is pending.
  * rdd: original look (prints the glyphs under and beside the cursor, pixel by pixel)
- * rdd: the look is in ^  [0-3]{16}$ under after a write|on a character|italic|row|after activation
+ * rdd: the look is in ^  [0-3]{16}$ under after a write|on a character|italic|row|after activation|^cursor( off| on)?$|it left|after deactivation
  */
 #include <exec/types.h>
 #include <exec/io.h>

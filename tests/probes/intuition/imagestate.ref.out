@@ -258,11 +258,11 @@ image, the same, draws disabled
   OffGadget: 0x0106* 0 0, draw 0 at 20,30 dri
   OnGadget: 0x0006* 0 0, draw 0 at 20,30 dri
 string gadget: image, the same, draws disabled
-  opened: 0x0806 594 46 0 0, get 0x8002001a, draw 0 at 20,30 dri
-  active: 0x0886 550 26 20 44
-  a key: 0x0886 530 46 20 44
-  RefreshGList: 0x0886 530 46 20 44
-  Return: 0x0806 574 66 0 0
+  opened: 0x0806*, get 0x8002001a, draw 0 at 20,30 dri
+  active: 0x0886*
+  a key: 0x0886*
+  RefreshGList: 0x0886*
+  Return: 0x0806*
 button class, draws disabled
   opened: 0x8804 624 16 0 0, get 0x8002001a, draw 0 at 20,30 dri
   OffGadget: 0x8904 608 32 0 0, draw 2 at 20,30 dri
@@ -275,11 +275,11 @@ image, the same
   OffGadget: 0x0106* 0 0, draw 0 at 20,30 dri
   OnGadget: 0x0006* 0 0, draw 0 at 20,30 dri
 string gadget: image, the same
-  opened: 0x0006 594 46 0 0, get 0x8002001a, draw 0 at 20,30 dri
-  active: 0x0086 550 26 20 44
-  a key: 0x0086 530 46 20 44
-  RefreshGList: 0x0086 530 46 20 44
-  Return: 0x0006 574 66 0 0
+  opened: 0x0006*, get 0x8002001a, draw 0 at 20,30 dri
+  active: 0x0086*
+  a key: 0x0086*
+  RefreshGList: 0x0086*
+  Return: 0x0006*
 button class
   opened: 0x8004 624 16 0 0, get 0x8002001a, draw 0 at 20,30 dri
   OffGadget: 0x8104 624 16 0 0, draw 0 at 20,30 dri

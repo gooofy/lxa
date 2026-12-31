@@ -9,7 +9,7 @@ screen font 8
   bold and underlined: =, font 8 pens -1 0 -1 mode 1 mask 0xff flags 0x0000 pattern 0 style 0 spacing 0
   spacing: =, font 8 pens -1 0 -1 mode 1 mask 0xff flags 0x0000 pattern 0 style 0 spacing 0
 screen font 9
-  against the topaz 8 screen: 89, font 8 pens -1 0 -1 mode 1 mask 0xff flags 0x0000 pattern 0 style 0 spacing 0
+  against the topaz 8 screen: *, font 8 pens -1 0 -1 mode 1 mask 0xff flags 0x0000 pattern 0 style 0 spacing 0
   as it is: drawn, font 8 pens -1 0 -1 mode 1 mask 0xff flags 0x0000 pattern 0 style 0 spacing 0
   COMPLEMENT: =, font 8 pens -1 0 -1 mode 1 mask 0xff flags 0x0000 pattern 0 style 0 spacing 0
   area pattern: =, font 8 pens -1 0 -1 mode 1 mask 0xff flags 0x0000 pattern 0 style 0 spacing 0

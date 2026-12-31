@@ -4,7 +4,7 @@
  * And what DrawImage() makes of them on a screen with pens of its own when the
  * DrawInfo was freed and its memory has been used for something else.
  * rdd: original look (prints the images, pixel by pixel)
- * rdd: the look is in ^  [a-f]+$
+ * rdd: the look is in ^  [0-9a-f]+$
  */
 #include <exec/types.h>
 #include <graphics/text.h>
