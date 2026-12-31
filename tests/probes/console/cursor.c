@@ -29,12 +29,27 @@ static void con(const char *s)
     DoIO((struct IORequest *)io);
 }
 
-/* the pens of character cells col..col+n-1 of a row, one text line per raster line */
+/* the pens of character cells col..col+n-1 of a row: which ones each cell has, whatever
+ * the glyphs look like (3 is the cursor, 0 and 3 a ghosted one), then all pixels, one
+ * text line per raster line */
 static void cells(const char *label, WORD row, WORD col, WORD n)
 {
-    WORD x, y;
+    WORD x, y, c, pen;
 
     probe_s(label);
+    probe_s("\n  pens");
+    for (c = 0; c < n; c++) {
+        UBYTE seen = 0;
+
+        for (y = 0; y < 8; y++)
+            for (x = 0; x < 8; x++)
+                seen |= 1 << (ReadPixel(w->RPort, w->BorderLeft + (col + c) * 8 + x,
+                                        w->BorderTop + row * 8 + y) & 3);
+        probe_ch(' ');
+        for (pen = 0; pen < 4; pen++)
+            if (seen & (1 << pen))
+                probe_ch('0' + pen);
+    }
     probe_ch('\n');
     for (y = 0; y < 8; y++) {
         probe_s("  ");
