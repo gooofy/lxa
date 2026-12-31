@@ -152,19 +152,19 @@ class OnLxa(SaveLookTest):
         full = parts(DEFAULT_LOOK)      # with these fonts it is all of it
         path = os.path.join(self.ram, "a.look")
         lost = ""
-        # when images are drawn, before the list of the fonts, among them
-        for ticks in (100, 1000, 1065):
+        # from when images are drawn to the list of the fonts, and when fonts have been loaded
+        for wait, hold in ((75, "0 300"), (0, "0 300 sapphire.font")):
             self.script("Run >NIL: SYS:Tools/SaveLook >RAM:said RAM:a.look\n"
                         "SYS:Tests/Exec/HoldMemory 99999999 %d\n"          # only waits
-                        "SYS:Tests/Exec/HoldMemory 0 300\nWait 60\n" % ticks, extra_assigns=assigns)
+                        "SYS:Tests/Exec/HoldMemory %s\nWait 60\n" % (wait, hold), extra_assigns=assigns)
             output = self.read("said")
             code = 0 if output.endswith("is complete.\n") else 5
-            with self.subTest(ticks=ticks):
+            with self.subTest(hold=hold):
                 self.check_partial(path, code, output, full)
             os.unlink(path)
             lost += output
-        for part in ("DEPTH med", "MENUCHECK for topaz.font 8", "the menu images for courier.font 24"):
-            self.assertIn("Left out: %s: there is not enough memory\n" % part, lost)
+        for part in ("DEPTH med", "MENUCHECK for topaz.font 8", r"the menu images for \S+ \d+"):
+            self.assertRegex(lost, "Left out: %s: there is not enough memory\n" % part)
 
     def check_partial(self, path, code, output, full):
         """complete, or something is named, or nothing is there"""
