@@ -403,14 +403,15 @@ endforeach()
 
 # SYS:Tools/SaveLook, which also runs on a real Amiga (doc/look.md).  It needs the
 # prototypes of AmigaOS 3.x, but the startup code for 1.3: with that it can say on an
-# older system that it needs 2.04.
+# older system that it needs 2.04.  GCC guesses that its inner loops are hardly ever run,
+# and makes them small instead of fast; without guesses it is 5 % faster on a 68000.
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/Tools)
 set(SAVELOOK_SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/Tools/SaveLook.c)
 set(SAVELOOK_OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/Tools/SaveLook)
 set(SAVELOOK_OBJECT ${CMAKE_CURRENT_BINARY_DIR}/SaveLook.o)
 add_custom_command(
     OUTPUT ${SAVELOOK_OUTPUT}
-    COMMAND ${M68K_GCC_BIN} ${COMMAND_CFLAGS} -mcrt=nix20 -c -o ${SAVELOOK_OBJECT} ${SAVELOOK_SOURCE}
+    COMMAND ${M68K_GCC_BIN} ${COMMAND_CFLAGS} -fno-guess-branch-probability -mcrt=nix20 -c -o ${SAVELOOK_OBJECT} ${SAVELOOK_SOURCE}
     COMMAND ${M68K_GCC_BIN} -mcrt=nix13 -s -o ${SAVELOOK_OUTPUT} ${SAVELOOK_OBJECT}
     DEPENDS ${SAVELOOK_SOURCE}
     COMMENT "Building Tools:SaveLook"

@@ -25,7 +25,7 @@ moment. Files of yours with such names stay as they are; SaveLook takes the next
 | 20 | Nothing was written: the disk is full or write-protected, the name is that of a drawer, there is not enough memory, Ctrl-C, ... An older file of that name is as it was; should even giving it its name back fail, SaveLook tells the name that it has now. |
 
 What it needs: AmigaOS 2.04 (Kickstart 37) or later, any processor, 1 MB of memory. An A500 with a 68000 takes about
-100 seconds, an A4000 a few.
+110 seconds, an A4000 a few.
 
 It only asks AmigaOS to draw, on a hidden screen of its own, and looks at the pixels. So the colors, the fonts and the
 depth of your Workbench make no difference. Your Workbench is as before afterwards, also after Ctrl-C.
