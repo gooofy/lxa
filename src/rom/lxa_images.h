@@ -5,6 +5,7 @@
 #ifndef LXA_IMAGES_H
 #define LXA_IMAGES_H
 
+#include "lxa_pointer.h"
 #include <exec/types.h>
 #include <intuition/classes.h>
 #include <intuition/screens.h>
@@ -63,6 +64,7 @@ ULONG lxa_pointerclass_dispatch(register struct IClass *cl __asm("a0"),
                                 register Object *obj __asm("a2"),
                                 register Msg msg __asm("a1"));
 extern const ULONG lxa_pointerclass_instsize;
+BOOL lxa_pointer_image(struct LxaPointerImage *image, struct BitMap *bm, LONG words);
 
 /* how a task draws GadTools gadgets (g_gt_draws in lxa_gadtools.c) */
 struct LxaGtDraw

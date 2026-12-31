@@ -873,6 +873,33 @@ bool lxa_inject_drag_end(int x, int y);
 int lxa_get_qualifier_state(void);
 
 /*
+ * The mouse pointer that Intuition shows: that of the active window, or the default
+ * one.  Captures do not have it, because the host's cursor shows it.
+ */
+#define LXA_POINTER_DEFAULT 0
+#define LXA_POINTER_WINDOW  1   /* SetPointer() */
+#define LXA_POINTER_BUSY    2   /* WA_BusyPointer */
+#define LXA_POINTER_OBJECT  3   /* pointerclass, WA_Pointer */
+#define LXA_POINTER_MAX_WIDTH  64
+#define LXA_POINTER_MAX_HEIGHT 255
+
+typedef struct lxa_pointer
+{
+    int kind;                   /* LXA_POINTER_* */
+    uint32_t window;            /* the active struct Window, 0: none */
+    int width, height;          /* in its own pixels; height 0: nothing is seen */
+    int left, top;              /* its upper left corner, in pixels of the front screen from the
+                                 * mouse's: the hot spot is -left, -top from the corner */
+    double pixel_width;         /* the size of one of its pixels, in pixels of the screen */
+    double pixel_height;
+    uint32_t colors[4];         /* 0xRRGGBB of the pixels 1 to 3; 0 is transparent */
+    uint8_t pixels[LXA_POINTER_MAX_WIDTH * LXA_POINTER_MAX_HEIGHT];  /* 0 to 3, `width` in a row */
+} lxa_pointer_t;
+
+/* @return false: there is no screen, and `pointer` is empty */
+bool lxa_get_pointer(lxa_pointer_t *pointer);
+
+/*
  * Release the menu strip handle.
  * Must be called when finished with the handle to avoid leaking memory.
  *

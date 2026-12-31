@@ -7249,8 +7249,8 @@ void exec_coldstart (void)
      * graphics/copinit): programs walk it for the sprite pointer moves
      * (Fish KCommodity blanks the mouse pointer there).  Sprite 0 points
      * to its own chip data, sprites 1-7 to the empty sprstop.
-     * SimpleSprites and ActiView stay NULL (ActiView is set by
-     * LoadView()).
+     * ActiView stays NULL until LoadView(), and SimpleSprites until
+     * Intuition puts its pointer there (_pointer_init()).
      *
      * Programs written for the pre-V39 layout (sprstrtup at byte 20) scan
      * from there in steps of 8 bytes for a SPR0PTH/SPR0PTL pair and find

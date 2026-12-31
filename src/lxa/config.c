@@ -15,6 +15,8 @@ static char *g_workbench = NULL;     /* the Workbench's screen mode */
 static const char *g_workbench_cli = NULL;
 static char *g_look = NULL;          /* config.ini [display] look */
 static const char *g_look_cli = NULL;
+static char *g_pointer = NULL;       /* config.ini [display] pointer */
+static const char *g_pointer_cli = NULL;
 
 /*
  * Host sound output.  The emulated audio hardware always runs; this only
@@ -160,6 +162,8 @@ bool config_load(const char *path) {
                     config_set_workbench(val);
                 } else if (strcmp(key, "look") == 0) {
                     config_set_look(val);
+                } else if (strcmp(key, "pointer") == 0) {
+                    config_set_pointer(val);
                 }
             }
         }
@@ -188,6 +192,8 @@ void config_reset(void) {
     g_workbench_cli = NULL;
     config_set_look(NULL);
     g_look_cli = NULL;
+    config_set_pointer(NULL);
+    g_pointer_cli = NULL;
     g_audio_cli = -1;
     g_audio_ini = -1;
     g_audio_default = true;
@@ -246,13 +252,31 @@ void config_set_look_option(const char *text) {
     g_look_cli = text;
 }
 
-const char *config_get_look(void) {
-    const char *const given[] = {g_look_cli, getenv("LXA_LOOK"), g_look};
+/* an empty text counts as not given */
+static const char *first_given(const char *cli, const char *env, const char *ini) {
+    const char *const given[] = {cli, env, ini};
 
     for (int i = 0; i < 3; i++)
         if (given[i] && *given[i])
             return given[i];
     return NULL;
+}
+
+const char *config_get_look(void) {
+    return first_given(g_look_cli, getenv("LXA_LOOK"), g_look);
+}
+
+void config_set_pointer(const char *text) {
+    free(g_pointer);
+    g_pointer = text ? strdup(text) : NULL;
+}
+
+void config_set_pointer_option(const char *text) {
+    g_pointer_cli = text;
+}
+
+const char *config_get_pointer(void) {
+    return first_given(g_pointer_cli, getenv("LXA_POINTER"), g_pointer);
 }
 
 void config_set_audio(bool enable) {

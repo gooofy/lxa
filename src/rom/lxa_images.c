@@ -1042,48 +1042,33 @@ ULONG lxa_itexticlass_dispatch(register struct IClass *cl __asm("a0"),
 
 /*
  * pointerclass: a mouse pointer made from a BitMap (POINTERA_BitMap, the
- * first two planes) for WA_Pointer / SetWindowPointer().  OM_NEW turns the
- * bitmap into SetPointer() sprite data; none of the POINTERA_* attributes
- * can be read back (AmigaOS 3.1, probe intuition/iclassnew).
+ * first two planes) for WA_Pointer / SetWindowPointer(), which reads the bitmap;
+ * OM_NEW gets the memory for that.  None of the POINTERA_* attributes can be read
+ * back (AmigaOS 3.1, probes intuition/iclassnew, pointerobj).
  */
-struct PointerData
+const ULONG lxa_pointerclass_instsize = sizeof(struct LxaPointerImage);
+
+/* Memory for the pointer that `bm` has, `words` * 16 pixels wide if the hardware can.
+ * The caller sets the offsets and resolutions.  FALSE: no memory, or no bitmap */
+BOOL lxa_pointer_image(struct LxaPointerImage *image, struct BitMap *bm, LONG words)
 {
-    UWORD *sprite;              /* SetPointer() data: 2 + 2*height + 2 words */
-    ULONG size;
-    WORD width, height;         /* pixels */
-    WORD xoffset, yoffset;
-};
-
-const ULONG lxa_pointerclass_instsize = sizeof(struct PointerData);
-
-static void pointer_build(struct PointerData *pd, struct TagItem *tags)
-{
-    struct BitMap *bm = (struct BitMap *)GetTagData(POINTERA_BitMap, 0, tags);
-    LONG ww = (LONG)GetTagData(POINTERA_WordWidth, 1, tags);
-    WORD y, h, p;
-
-    pd->xoffset = (WORD)GetTagData(POINTERA_XOffset, 0, tags);
-    pd->yoffset = (WORD)GetTagData(POINTERA_YOffset, 0, tags);
-    if (!bm || ww < 1)
-        return;
-    h = (WORD)bm->Rows;
-    pd->width = 16;
-    pd->height = h;
-    pd->size = (ULONG)(4 + 2 * h) * sizeof(UWORD);
-    pd->sprite = AllocVec(pd->size, MEMF_CHIP | MEMF_CLEAR);
-    if (!pd->sprite)
-        return;
-    for (y = 0; y < h; y++)
-        for (p = 0; p < 2 && p < bm->Depth; p++)
-            if (bm->Planes[p])
-                pd->sprite[2 + 2 * y + p] = *(UWORD *)(bm->Planes[p] + y * bm->BytesPerRow);
+    image->object = TRUE;
+    image->data = NULL;
+    image->bitmap = bm;
+    image->height = bm ? bm->Rows : 0;
+    image->words = words < 2 ? 1 : words < 3 ? 2 : 4;
+    if (image->height)
+        image->data = AllocVec((ULONG)(image->height + 2) * image->words * 4, MEMF_CHIP | MEMF_CLEAR);
+    if (!image->data)
+        image->height = 0;
+    return image->data != NULL;
 }
 
 ULONG lxa_pointerclass_dispatch(register struct IClass *cl __asm("a0"),
                                 register Object *obj __asm("a2"),
                                 register Msg msg __asm("a1"))
 {
-    struct PointerData *pd;
+    struct LxaPointerImage *image;
 
     switch (msg->MethodID)
     {
@@ -1091,16 +1076,21 @@ ULONG lxa_pointerclass_dispatch(register struct IClass *cl __asm("a0"),
             obj = (Object *)do_super(cl, obj, msg);
             if (obj)
             {
-                pd = INST_DATA(cl, obj);
-                pointer_build(pd, ((struct opSet *)msg)->ops_AttrList);
+                struct TagItem *tags = ((struct opSet *)msg)->ops_AttrList;
+
+                image = INST_DATA(cl, obj);
+                image->x = GetTagData(POINTERA_XOffset, 0, tags);
+                image->y = GetTagData(POINTERA_YOffset, 0, tags);
+                image->xres = GetTagData(POINTERA_XResolution, 0, tags);
+                image->yres = GetTagData(POINTERA_YResolution, 0, tags);
+                lxa_pointer_image(image, (struct BitMap *)GetTagData(POINTERA_BitMap, 0, tags),
+                                  GetTagData(POINTERA_WordWidth, 1, tags));
             }
             return (ULONG)obj;
 
         case OM_DISPOSE:
-            pd = INST_DATA(cl, obj);
-            if (pd->sprite)
-                FreeVec(pd->sprite);
-            pd->sprite = NULL;
+            image = INST_DATA(cl, obj);
+            FreeVec(image->data);
             return do_super(cl, obj, msg);
 
         case OM_GET:

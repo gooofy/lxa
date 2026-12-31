@@ -76,8 +76,8 @@ struct LxaIPointerPrefs
     WORD  XOffset;                  /* hot spot */
     WORD  YOffset;
     UWORD BytesPerRow;
-    UWORD Size;                     /* pointer resolution (pointerclass) */
-    UWORD YSize;
+    UWORD Size;                     /* POINTERXRESN_* */
+    UWORD YSize;                    /* POINTERYRESN_* */
     UWORD Which;                    /* 0 normal, 1 busy */
     ULONG Reserved;
 };

@@ -9,6 +9,7 @@
 #include "lxa_override.h"
 #include "lxa_unimpl.h"
 #include "lxa_rtg_host.h"
+#include "pointer.h"
 #include "look.h"
 #include "workbench_mode.h"
 #include "lxa_version.h"
@@ -1305,6 +1306,16 @@ void lxa_clear_text_hook(void)
 
 /* When building liblxa as a library, we don't include main() or print_usage() */
 #ifndef LXA_LIBRARY_BUILD
+/* A wrong value is the default one, not the next setting's, as for the look. */
+static void choose_pointer(void)
+{
+    const char *pointer = config_get_pointer();
+
+    display_set_amiga_pointer(!pointer || strcmp(pointer, "host"));
+    if (pointer && strcmp(pointer, "host") && strcmp(pointer, "amiga"))
+        lxa_error("the pointer is amiga or host, not %.40s; the Amiga's is shown", pointer);
+}
+
 static void print_usage(char *argv[])
 {
     printf("lxa - Linux Amiga Emulation Layer\n");
@@ -1340,6 +1351,8 @@ static void print_usage(char *argv[])
     printf("                      colors (also config.ini [display] workbench)\n");
     printf("    --look <file>  fonts and gadget images of a look file, or own: lxa's own\n");
     printf("                      (also LXA_LOOK=<file> or config.ini [display] look; doc/look.md)\n");
+    printf("    --pointer <which>  the mouse pointer on the Amiga screen: amiga (default) or host\n");
+    printf("                      (also LXA_POINTER=<which> or config.ini [display] pointer)\n");
     printf("    --stack <bytes>  stack of the program, as the STACK command of a shell sets\n");
     printf("                      it (default: 32768)\n");
     printf("    --profile <path>  write profiling JSON to path on exit\n");
@@ -1553,6 +1566,15 @@ int main(int argc, char **argv, char **envp)
             if (!val)
                 unknown_option(argv[optind]);
             config_set_look_option(val);
+            continue;
+        }
+
+        if (strncmp(argv[optind], "--pointer", strlen("--pointer")) == 0)
+        {
+            const char *val = get_option_value(argc, argv, &optind, argv[optind], "--pointer");
+            if (!val)
+                unknown_option(argv[optind]);
+            config_set_pointer_option(val);
             continue;
         }
 
@@ -1808,6 +1830,7 @@ int main(int argc, char **argv, char **envp)
     }
     fclose(romf);
     lxa_put_look();
+    choose_pointer();
 
     if (!_load_rom_map(rom_path))
         exit(LXA_EXIT_FAILED);
@@ -1914,6 +1937,7 @@ int main(int argc, char **argv, char **envp)
              * the frame currently being presented.
              */
             copper_run_frame();
+            pointer_frame();
 
             /*
              * Update display from Amiga's planar bitmap if configured.

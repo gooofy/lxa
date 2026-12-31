@@ -560,7 +560,7 @@ static void pointer_prefs(void)
         pp.YOffset = (WORD)get_word(b + 30);
         pp.BytesPerRow = words * 2;
         pp.Size = get_word(b + 18);
-        pp.YSize = height;
+        pp.YSize = get_word(b + 26);
         pp.Which = get_word(b + 16);
         set_iprefs(&pp, sizeof(pp), LXA_IPREFS_POINTER);
         FreeVec(planes);

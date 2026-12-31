@@ -45,6 +45,7 @@
 #include "lxa_images.h"
 #include "lxa_look.h"
 #include "lxa_iprefs.h"
+#include "lxa_pointer.h"
 
 #include <graphics/displayinfo.h>
 #include <graphics/modeid.h>
@@ -238,8 +239,9 @@ struct LXAIntuitionBase {
     BOOL ScreenModeChosen;      /* by lxa's user: the preferences do not change it */
     struct TextFont *ScreenFont;    /* screen font prefs (NULL: topaz 8) */
     struct LxaIIControlPrefs IControlPrefs;
-    struct LxaIPointerPrefs PointerPrefs[2];   /* normal, busy (image copied) */
-    UWORD *PointerData[2];
+    BOOL HasPalettePrefs;       /* SetPrefs() does not change the colors any more */
+    struct LxaPointerBase Pointer;
+    BOOL PointerFromPrefs[2];   /* its data was allocated */
     struct MinList ScreenDataList; /* per-screen records (LXAPubScreenNode.all_node) */
     struct IClass *SysReqBodyClass; /* private: the system requester's body image */
 };
@@ -256,6 +258,10 @@ static struct Gadget *_intuition_public_gadget_list(struct Gadget *gadgets);
 static ULONG _intuition_get_host_window_handle(struct LXAIntuitionBase *base,
                                                const struct Window *window);
 static VOID _intuition_reset_runtime_state(VOID);
+static VOID _pointer_set(struct Window *window, ULONG kind, const struct LxaPointerImage *image, BOOL later);
+static VOID _pointer_tags(struct Window *window, const struct TagItem *tags, BOOL new);
+static VOID _prefs_colors(const struct Preferences *prefs);
+static VOID _pointer_init(struct LXAIntuitionBase *base);
 static BOOL _menu_session_start(struct Window *window);
 static VOID _menu_session_end(BOOL select, WORD mouseX, WORD mouseY, UWORD qualifier);
 static VOID _menu_change_begin(VOID);
@@ -1294,27 +1300,24 @@ ULONG _intuition_SetIPrefs ( register struct IntuitionBase * IntuitionBase __asm
         case LXA_IPREFS_POINTER:
         {
             const struct LxaIPointerPrefs *pp = (const struct LxaIPointerPrefs *)data;
-            UWORD which = pp->Which ? 1 : 0;
-            ULONG rows = pp->BitMap ? pp->BitMap->Rows : 0;
-            ULONG words = pp->BitMap ? pp->BitMap->BytesPerRow / 2 : 0;
-            UWORD *copy;
-            ULONG r, w, pl;
+            struct LxaPointerImage *image = &base->Pointer.image[pp->Which ? 1 : 0], new;
+            UWORD *old = image->data;
 
-            /* keep a copy of the image (both planes, row by row) */
-            copy = (rows && words) ? AllocVec(rows * words * 2 * sizeof(UWORD), MEMF_PUBLIC) : NULL;
-            if (copy)
+            new.x = pp->XOffset;
+            new.y = pp->YOffset;
+            new.xres = pp->Size;
+            new.yres = pp->YSize;
+            if (lxa_pointer_image(&new, pp->BitMap, pp->BytesPerRow / 2))
             {
-                for (pl = 0; pl < 2; pl++)
-                    for (r = 0; r < rows; r++)
-                        for (w = 0; w < words; w++)
-                            copy[(pl * rows + r) * words + w] = pp->BitMap->Depth > pl
-                                ? ((UWORD *)pp->BitMap->Planes[pl])[r * words + w] : 0;
+                Forbid();
+                *image = new;
+                emucall2(EMU_CALL_INT_POINTER, LXA_POINTER_READ, (ULONG)image);
+                image->bitmap = NULL;
+                Permit();
+                if (base->PointerFromPrefs[pp->Which ? 1 : 0])
+                    FreeVec(old);
+                base->PointerFromPrefs[pp->Which ? 1 : 0] = TRUE;
             }
-            if (base->PointerData[which])
-                FreeVec(base->PointerData[which]);
-            base->PointerData[which] = copy;
-            base->PointerPrefs[which] = *pp;
-            base->PointerPrefs[which].BitMap = NULL;
             /* the AmigaOS 3.x convention for this call */
             return (ULONG)-1;
         }
@@ -1331,6 +1334,7 @@ ULONG _intuition_SetIPrefs ( register struct IntuitionBase * IntuitionBase __asm
                 base->PrefColors[cs->ColorIndex][1] = (ULONG)cs->Green * 0x10001UL;
                 base->PrefColors[cs->ColorIndex][2] = (ULONG)cs->Blue * 0x10001UL;
             }
+            base->HasPalettePrefs = TRUE;
             if (wb)
                 _intuition_apply_pref_colors(wb, TRUE);
             return TRUE;
@@ -1356,6 +1360,44 @@ ULONG _intuition_SetIPrefs ( register struct IntuitionBase * IntuitionBase __asm
         default:
             return FALSE;
     }
+}
+
+/* colors 0-3 and 17-19 of the preferences, which SetPrefs() has changed */
+static NOINLINE VOID _prefs_colors(const struct Preferences *prefs)
+{
+    struct LXAIntuitionBase *base = (struct LXAIntuitionBase *)IntuitionBase;
+    struct Screen *wb = _intuition_find_workbench_screen(IntuitionBase);
+    const UWORD *color = &prefs->color17;           /* 17-19, PointerTicks, 0-3 */
+    WORD i, k;
+
+    for (i = 0; i < 8; i++)
+        for (k = 0; k < 3 && i != 3; k++)
+            base->PrefColors[i < 3 ? 8 + i : i - 4][k] =
+                (ULONG)((color[i] >> (8 - 4 * k)) & 15) * 0x11111111UL;
+    if (wb)
+        _intuition_apply_pref_colors(wb, FALSE);
+}
+
+/* the default pointers are lxa's own until IPrefs brings others */
+static VOID _pointer_init(struct LXAIntuitionBase *base)
+{
+    struct LxaPointerBase *pb = &base->Pointer;
+    WORD i;
+
+    for (i = 0; i < 2; i++)
+    {
+        const struct LookPointer *p = &LOOK->pointer[i];
+        struct LxaPointerImage *image = &pb->image[i];
+
+        image->data = (UWORD *)p->data;
+        image->x = p->xoffset;
+        image->y = p->yoffset;
+        image->height = LOOK_POINTER_ROWS;
+        image->words = 1;
+    }
+    pb->sprites[0] = (struct SimpleSprite *)&pb->sprite;
+    GfxBase->SimpleSprites = pb->sprites;
+    emucall2(EMU_CALL_INT_POINTER, LXA_POINTER_INIT, (ULONG)pb);
 }
 
 /* the font a screen was opened with: also Intuition's own when the program sets
@@ -4142,6 +4184,7 @@ struct IntuitionBase * __g_lxa_intuition_InitLib    ( register struct IntuitionB
     NewList(&base->WindowStateList);
     base->DefaultPubScreen = NULL;
     _intuition_init_preferences(&base->ActivePrefs);
+    _pointer_init(base);
     base->DefaultPrefs = base->ActivePrefs;
     base->DefaultPrefs.FontHeight = 9;
     base->DefaultPrefs.DoubleClick.tv_secs = 1;
@@ -7111,23 +7154,39 @@ VOID _intuition_ClearMenuStrip ( register struct IntuitionBase * IntuitionBase _
     Permit();
 }
 
+/* The window has another pointer from now on, or with `later` from the third timer event
+ * of input.device on.  Its fields Pointer to YOffset say what SetPointer() was given, and
+ * nothing about the others (AmigaOS 3.1, probes intuition/pointer*). */
+static NOINLINE VOID _pointer_set(struct Window *window, ULONG kind, const struct LxaPointerImage *image, BOOL later)
+{
+    if (!window)
+        return;
+    Forbid();
+    if (_window_is_open(window))
+        emucall5(EMU_CALL_INT_POINTER, LXA_POINTER_SET, (ULONG)window, kind, (ULONG)image, later);
+    Permit();
+}
+
+/* WA_Pointer, WA_BusyPointer and WA_PointerDelay.  Without the first two a new window has
+ * the default pointer already. */
+static NOINLINE VOID _pointer_tags(struct Window *window, const struct TagItem *tags, BOOL new)
+{
+    /* rootclass has no instance data: that of pointerclass is where the object is */
+    const struct LxaPointerImage *image =
+        (const struct LxaPointerImage *)GetTagData(WA_Pointer, 0, (struct TagItem *)tags);
+    BOOL busy = GetTagData(WA_BusyPointer, 0, (struct TagItem *)tags) != 0;
+
+    if (!new || image || busy)
+        _pointer_set(window, busy ? LXA_POINTERKIND_BUSY : image ? LXA_POINTERKIND_OBJECT : LXA_POINTERKIND_DEFAULT,
+                     image, GetTagData(WA_PointerDelay, 0, (struct TagItem *)tags) != 0);
+}
+
 VOID _intuition_ClearPointer ( register struct IntuitionBase * IntuitionBase __asm("a6"),
                                                         register struct Window * window __asm("a0"))
 {
-    /*
-     * ClearPointer() clears a custom pointer image and restores the default.
-     * Since we don't support custom pointers yet, this is a no-op.
-     */
-    DPRINTF (LOG_DEBUG, "_intuition: ClearPointer() window=0x%08lx (no-op)\n", (ULONG)window);
+    DPRINTF (LOG_DEBUG, "_intuition: ClearPointer() window=0x%08lx\n", (ULONG)window);
 
-    if (!window)
-        return;
-
-    window->Pointer = NULL;
-    window->PtrHeight = 0;
-    window->PtrWidth = 0;
-    window->XOffset = 0;
-    window->YOffset = 0;
+    _pointer_set(window, LXA_POINTERKIND_DEFAULT, NULL, FALSE);
 }
 
 /* OpenScreen() as programs call it: a NewScreen Type of 0 opens a
@@ -7441,6 +7500,7 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
     if (window->Descendant)
         window->Descendant->Parent = window->Parent;
     window->Parent = window->Descendant = NULL;
+    emucall2(EMU_CALL_INT_POINTER, LXA_POINTER_GONE, (ULONG)window);
     Permit();
 
     was_processing_events = g_processing_events;
@@ -11514,6 +11574,7 @@ static VOID _timer_input(struct InputEvent *event)
     struct Window *win;
 
     g_verify_ticks++;
+    emucall1(EMU_CALL_INT_POINTER, LXA_POINTER_TICK);
     Forbid();
     win = IntuitionBase->ActiveWindow;
     if (win && _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, win))
@@ -14575,21 +14636,20 @@ VOID _intuition_SetPointer ( register struct IntuitionBase * IntuitionBase __asm
                                                         register WORD xOffset __asm("d2"),
                                                         register WORD yOffset __asm("d3"))
 {
-    /*
-     * SetPointer() sets a custom mouse pointer image for the window.
-     * Since we use the system cursor, this is a no-op.
-     */
-    DPRINTF (LOG_DEBUG, "_intuition: SetPointer() window=0x%08lx pointer=0x%08lx %dx%d offset=(%d,%d) (no-op)\n",
+    DPRINTF (LOG_DEBUG, "_intuition: SetPointer() window=0x%08lx pointer=0x%08lx %dx%d offset=(%d,%d)\n",
              (ULONG)window, (ULONG)pointer, width, height, xOffset, yOffset);
 
     if (!window)
         return;
 
+    Forbid();
     window->Pointer = pointer;
     window->PtrHeight = height;
     window->PtrWidth = width;
     window->XOffset = xOffset;
     window->YOffset = yOffset;
+    _pointer_set(window, pointer ? LXA_POINTERKIND_WINDOW : LXA_POINTERKIND_DEFAULT, NULL, FALSE);
+    Permit();
 }
 
 VOID _intuition_SetWindowTitles ( register struct IntuitionBase * IntuitionBase __asm("a6"),
@@ -14958,6 +15018,11 @@ struct Preferences  * _intuition_SetPrefs ( register struct IntuitionBase * Intu
     CopyMem((APTR)preferences,
             &base->ActivePrefs,
             (ULONG)size > sizeof(struct Preferences) ? sizeof(struct Preferences) : (ULONG)size);
+
+    /* the colors are the Workbench's and those of new screens, but the pointer stays as
+     * it is (AmigaOS 3.1, probe intuition/pointerprefs) */
+    if (!base->HasPalettePrefs && size >= (LONG)__builtin_offsetof(struct Preferences, ViewXOffset))
+        _prefs_colors(&base->ActivePrefs);
 
     if (inform)
     {
@@ -17883,7 +17948,7 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
                                                         register const struct NewWindow * newWindow __asm("a0"),
                                                         register const struct TagItem * tagList __asm("a1"))
 {
-    LXA_UNIMPLEMENTED("intuition", "OpenWindowTagList", "partial: ignores WA_BackFill, WA_RptQueue for keys, WA_Pointer, WA_BusyPointer, WA_Checkmark (Phase 256)");
+    LXA_UNIMPLEMENTED("intuition", "OpenWindowTagList", "partial: ignores WA_BackFill, WA_RptQueue for keys, WA_Checkmark (Phase 256)");
 
     BOOL auto_adjust = newWindow == NULL;   /* (probe intuition/winfit) */
     BOOL pubname_missing = FALSE;   /* WA_PubScreenName not found / private */
@@ -18210,9 +18275,6 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
                 case WA_Checkmark:
                 case WA_MenuHelp:
                 case WA_NotifyDepth:
-                case WA_Pointer:
-                case WA_BusyPointer:
-                case WA_PointerDelay:
                 case WA_TabletMessages:
                     DPRINTF(LOG_DEBUG, "_intuition: OpenWindowTagList() ignoring tag 0x%08lx (not yet implemented)\n",
                             tag->ti_Tag);
@@ -18347,6 +18409,8 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
     {
         struct LXAWindowState *state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, win);
 
+        if (tagList)
+            _pointer_tags(win, tagList, TRUE);
         _intuition_set_mouse_queue_value((struct LXAIntuitionBase *)IntuitionBase, win, mouse_queue);
         if (state)
         {
@@ -19845,49 +19909,10 @@ VOID _intuition_SetWindowPointerA ( register struct IntuitionBase * IntuitionBas
                                                         register struct Window * win __asm("a0"),
                                                         register const struct TagItem * taglist __asm("a1"))
 {
-    struct TagItem *state;
-    struct TagItem *tag;
-    UWORD *pointer = NULL;
-    BOOL busy = FALSE;
-
     DPRINTF (LOG_DEBUG, "_intuition: SetWindowPointerA() win=0x%08lx taglist=0x%08lx\n",
              (ULONG)win, (ULONG)taglist);
 
-    if (!win)
-        return;
-
-    if (!taglist)
-    {
-        _intuition_ClearPointer(IntuitionBase, win);
-        return;
-    }
-
-    state = (struct TagItem *)taglist;
-    while ((tag = NextTagItem(&state)))
-    {
-        switch (tag->ti_Tag)
-        {
-            case WA_Pointer:
-                pointer = (UWORD *)tag->ti_Data;
-                break;
-            case WA_BusyPointer:
-                busy = tag->ti_Data ? TRUE : FALSE;
-                break;
-            case WA_PointerDelay:
-                break;
-        }
-    }
-
-    if (busy)
-    {
-        const struct LookPointer *p = &LOOK->pointer[LOOK_BUSY_POINTER];
-
-        _intuition_SetPointer(IntuitionBase, win, (UWORD *)p->data, LOOK_POINTER_ROWS, 16, p->xoffset, p->yoffset);
-    }
-    else if (pointer)
-        _intuition_SetPointer(IntuitionBase, win, pointer, win->PtrHeight, win->PtrWidth, win->XOffset, win->YOffset);
-    else
-        _intuition_ClearPointer(IntuitionBase, win);
+    _pointer_tags(win, taglist, FALSE);
 }
 
 LONG _intuition_TimedDisplayAlert ( register struct IntuitionBase * IntuitionBase __asm("a6"),

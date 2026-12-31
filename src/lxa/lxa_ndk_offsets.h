@@ -114,5 +114,18 @@
 #define OFF_IB_FIRSTSCR    60  /* struct IntuitionBase.FirstScreen */
 #define OFF_IB_ACTWIN      52  /* struct IntuitionBase.ActiveWindow */
 #define OFF_IB_ACTSCR      56  /* struct IntuitionBase.ActiveScreen */
+#define OFF_IB_MOUSEX      70  /* struct IntuitionBase.MouseX */
+#define OFF_IB_MOUSEY      68  /* struct IntuitionBase.MouseY */
+#define OFF_CM_SPEVEN      44  /* struct ColorMap.SpriteBase_Even */
+#define OFF_W_POINTER      74  /* struct Window.Pointer */
+#define OFF_W_PTRH         78  /* struct Window.PtrHeight */
+#define OFF_W_PTRW         79  /* struct Window.PtrWidth */
+#define OFF_W_XOFF         80  /* struct Window.XOffset */
+#define OFF_W_YOFF         81  /* struct Window.YOffset */
+#define OFF_SPR_DATA        0  /* struct ExtSprite.es_SimpleSprite.posctldata */
+#define OFF_SPR_HEIGHT      4  /* struct ExtSprite.es_SimpleSprite.height */
+#define OFF_SPR_X           6  /* struct ExtSprite.es_SimpleSprite.x */
+#define OFF_SPR_Y           8  /* struct ExtSprite.es_SimpleSprite.y */
+#define OFF_SPR_WORDS      12  /* struct ExtSprite.es_wordwidth */
 
 #endif /* LXA_NDK_OFFSETS_H */

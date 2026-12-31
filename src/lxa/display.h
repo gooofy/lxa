@@ -656,6 +656,18 @@ bool display_read_pixel_rgb(int x, int y, uint8_t *r, uint8_t *g, uint8_t *b);
 bool display_get_palette_rgb(int pen, uint8_t *r, uint8_t *g, uint8_t *b);
 
 /*
+ * The screen that is seen (without --rootless, in lxa's window), its struct Screen and
+ * whether it is on the graphics board; NULL if there is none.
+ */
+display_t *display_front_screen(uint32_t *screen, bool *board);
+uint32_t display_intuition_base(void);
+
+/* in lxa's one window the host's cursor looks like the Amiga's pointer (default) or not */
+void display_set_amiga_pointer(bool amiga);
+uint32_t display_get_color(const display_t *display, int index);    /* 0xRRGGBB */
+bool display_is_truecolor(const display_t *display);
+
+/*
  * Get extended screen information.
  *
  * @param width      Output: screen width (can be NULL)

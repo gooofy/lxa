@@ -17,6 +17,7 @@
 #include "lxa_unimpl.h"
 #include "lxa_override.h"
 #include "lxa_rtg_host.h"
+#include "pointer.h"
 #include "workbench_mode.h"
 
 bool g_program_exited = false;   /* Phase 220: lxa_program_exited() */
@@ -517,6 +518,12 @@ int op_illg(int level)
 
         case EMU_CALL_WAKER:
             lxa_cli_waker(m68k_get_reg(NULL, M68K_REG_D1), m68k_get_reg(NULL, M68K_REG_D2) != 0);
+            break;
+
+        case EMU_CALL_INT_POINTER:
+            pointer_emucall(m68k_get_reg(NULL, M68K_REG_D1), m68k_get_reg(NULL, M68K_REG_D2),
+                            m68k_get_reg(NULL, M68K_REG_D3), m68k_get_reg(NULL, M68K_REG_D4),
+                            m68k_get_reg(NULL, M68K_REG_D5));
             break;
 
         case EMU_CALL_CLIP_ENABLED:

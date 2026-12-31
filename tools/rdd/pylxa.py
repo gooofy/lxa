@@ -106,6 +106,19 @@ class LxaUnimplemented(ctypes.Structure):
                 ("count", ctypes.c_int)]
 
 
+class LxaPointer(ctypes.Structure):
+    """lxa_pointer_t; kind: POINTER_*, `at(x, y)` is a pixel (0: transparent)"""
+    _fields_ = [("kind", ctypes.c_int), ("window", ctypes.c_uint32), ("width", ctypes.c_int),
+                ("height", ctypes.c_int), ("left", ctypes.c_int), ("top", ctypes.c_int),
+                ("pixel_width", ctypes.c_double), ("pixel_height", ctypes.c_double),
+                ("colors", ctypes.c_uint32 * 4), ("pixels", ctypes.c_uint8 * (64 * 255))]
+
+    def at(self, x, y):
+        return self.pixels[y * self.width + x]
+
+
+POINTER_DEFAULT, POINTER_WINDOW, POINTER_BUSY, POINTER_OBJECT = range(4)
+
 TEXT_HOOK = ctypes.CFUNCTYPE(None, ctypes.c_char_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_void_p)
 
 MOUSE_LEFT, MOUSE_RIGHT, MOUSE_MIDDLE = 1, 2, 4
@@ -301,6 +314,7 @@ class Lxa:
         sig = {
             "lxa_init": (ctypes.c_int, [ctypes.POINTER(LxaConfig)]),
             "lxa_shutdown": (None, []),
+            "lxa_get_pointer": (ctypes.c_bool, [ctypes.POINTER(LxaPointer)]),
             "lxa_get_look": (ctypes.c_char_p, [ctypes.POINTER(ctypes.c_char_p)]),
             "lxa_load_program": (ctypes.c_int, [ctypes.c_char_p, ctypes.c_char_p]),
             "lxa_set_program_stack": (None, [ctypes.c_uint32]),
@@ -614,6 +628,12 @@ class Lxa:
               else self.lib.lxa_capture_window_indexed(window, path.encode()))
         if not ok:
             raise RuntimeError("indexed capture failed")
+
+    def pointer(self):
+        """The mouse pointer that Intuition shows (LxaPointer), None without a screen.
+        Pictures do not have it."""
+        p = LxaPointer()
+        return p if self.lib.lxa_get_pointer(ctypes.byref(p)) else None
 
     def text_start(self):
         self.lib.lxa_text_log_start()

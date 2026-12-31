@@ -8,6 +8,7 @@
 #include "lxa_api.h"
 #include "lxa_memmap.h"
 #include "display.h"
+#include "pointer.h"
 #include "vfs.h"
 #include "config.h"
 #include "m68k.h"
@@ -410,6 +411,7 @@ int lxa_init(const lxa_config_t *config)
         return -1;
     }
     lxa_forget_look();
+    pointer_reset();
 
     if (!config || !config->rom_path) {
         fprintf(stderr, "lxa_init: rom_path is required\n");
@@ -725,6 +727,7 @@ static bool api_process_vblank(void)
 
     /* Phase 114: Run one pass of the copper list per VBlank. */
     copper_run_frame();
+    pointer_frame();
 
     /* 
      * Update display from Amiga's planar bitmap if configured.
@@ -2189,6 +2192,14 @@ bool lxa_select_menu_path(int window_index, const char *path)
     if (!lxa_find_menu_path(window_index, path, &m, &i, &k))
         return false;
     return lxa_select_menu(window_index, m, i, k);
+}
+
+bool lxa_get_pointer(lxa_pointer_t *pointer)
+{
+    if (!pointer)
+        return false;
+    memset(pointer, 0, sizeof(*pointer));
+    return g_api_initialized && pointer_shown(pointer);
 }
 
 int lxa_get_qualifier_state(void)

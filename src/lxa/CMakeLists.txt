@@ -44,6 +44,8 @@ set(LXA_CORE_SOURCES
     display.c
     rootless_layout.c
     screen_view.c
+    pointer.c
+    pointer_cursor.c
     workbench_mode.c
     look.c
     lxa_copper.c

@@ -45,6 +45,10 @@ MI_NEXT MenuItem NextItem; MI_LEFT MenuItem LeftEdge; MI_TOP MenuItem TopEdge; M
 MI_H MenuItem Height; MI_FLAGS MenuItem Flags; MI_MX MenuItem MutualExclude; MI_FILL MenuItem ItemFill
 MI_CMD MenuItem Command; MI_SUB MenuItem SubItem
 IB_FIRSTSCR IntuitionBase FirstScreen; IB_ACTWIN IntuitionBase ActiveWindow; IB_ACTSCR IntuitionBase ActiveScreen
+IB_MOUSEX IntuitionBase MouseX; IB_MOUSEY IntuitionBase MouseY; CM_SPEVEN ColorMap SpriteBase_Even
+W_POINTER Window Pointer; W_PTRH Window PtrHeight; W_PTRW Window PtrWidth; W_XOFF Window XOffset; W_YOFF Window YOffset
+SPR_DATA ExtSprite es_SimpleSprite.posctldata; SPR_HEIGHT ExtSprite es_SimpleSprite.height
+SPR_X ExtSprite es_SimpleSprite.x; SPR_Y ExtSprite es_SimpleSprite.y; SPR_WORDS ExtSprite es_wordwidth
 """
 
 
@@ -52,7 +56,7 @@ def main():
     fields = [f.split() for f in re.split(r"[;\n]", FIELDS) if f.strip()]
     src = ["#include <intuition/intuition.h>", "#include <intuition/screens.h>",
            "#include <intuition/intuitionbase.h>", "#include <graphics/text.h>",
-           "#include <graphics/view.h>", "#include <exec/execbase.h>", "#include <stddef.h>"]
+           "#include <graphics/view.h>", "#include <graphics/sprite.h>", "#include <exec/execbase.h>", "#include <stddef.h>"]
     # +1 so no value is 0 (zero-initialised globals would go to .comm)
     src += ["int %s = offsetof(struct %s, %s) + 1;" % (n, s, f) for n, s, f in fields]
     with tempfile.NamedTemporaryFile("w", suffix=".c", delete=False) as t:

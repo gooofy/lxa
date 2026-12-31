@@ -30,6 +30,8 @@
 #include "lxa_hostclip.h"
 #include "lxa_hostpace.h"
 #include "rootless_layout.h"
+#include "pointer.h"
+#include "pointer_cursor.h"
 #include "screen_view.h"
 #include "lxa_ndk_offsets.h"
 #include "util.h"
@@ -140,6 +142,7 @@ static int g_active_rootless_window = -1;
 /* Global state */
 static bool g_display_initialized = false;
 static bool g_sdl_available = false;
+static bool g_amiga_pointer = true;
 static bool g_headless_mode = false;  /* Skip SDL window creation for automated testing */
 static display_t *g_active_display = NULL;  /* Forward declaration for event routing */
 static display_t *g_displays;               /* all that are open */
@@ -743,7 +746,7 @@ static void display_window_sync_from_screen(display_window_t *window)
 
 static uint32_t g_intuition_base;
 
-static uint32_t find_intuition_base(void)
+uint32_t display_intuition_base(void)
 {
     static const char name[] = "intuition.library";
     uint32_t sysbase, node, end;
@@ -772,7 +775,7 @@ static uint32_t find_intuition_base(void)
 static display_t *front_screen(uint32_t *screen)
 {
     display_t *hidden = NULL;
-    uint32_t base = find_intuition_base(), s;
+    uint32_t base = display_intuition_base(), s;
     int n = 0;
 
     *screen = 0;
@@ -798,12 +801,36 @@ static display_t *front_screen(uint32_t *screen)
     return hidden;
 }
 
+display_t *display_front_screen(uint32_t *screen, bool *board)
+{
+    display_t *display = front_screen(screen);
+    rtg_bitmap_t bitmap;
+
+    *board = display && display_rtg_bitmap(display, &bitmap);
+    return display;
+}
+
+uint32_t display_get_color(const display_t *display, int index)
+{
+    return display_palette_argb(display->palette, (uint8_t)index) & 0xffffff;
+}
+
+void display_set_amiga_pointer(bool amiga)
+{
+    g_amiga_pointer = amiga;
+}
+
+bool display_is_truecolor(const display_t *display)
+{
+    return display->rgb_valid;
+}
+
 /* the struct Screen that a host window of rootless mode shows, or that
  * `window`, shown there, is on */
 static uint32_t screen_in_host_window(uint32_t sdl_window_id, display_window_t *window)
 {
 #if HAS_SDL2
-    uint32_t base = find_intuition_base(), s;
+    uint32_t base = display_intuition_base(), s;
     int n = 0;
 
     if (!base)
@@ -844,7 +871,98 @@ static struct
     bool                redraw;
     bool                failed;
     int                 empty_frames;
+    SDL_Cursor         *cursor;         /* the Amiga's pointer; NULL: the host's own is shown */
+    bool                cursor_made;    /* for these: */
+    lxa_pointer_t       pointer;
+    double              screen_x, screen_y;
 } g_view;
+
+/*
+ * The Amiga's mouse pointer is the host's cursor, so it is always where the mouse is,
+ * however fast lxa's pictures come.  A cursor's pixels are as large as the unit of the
+ * window's size and of mouse events (SDL2 on SDL3 with a scaled Wayland desktop: those of
+ * the monitor; SDL2 itself: larger ones there).
+ */
+#define CURSOR_LARGEST  512     /* pixels: making a cursor takes time, 0.2 us for each */
+#define CURSOR_SMALLEST 8
+
+static bool same_pointer(const lxa_pointer_t *a, const lxa_pointer_t *b)
+{
+    return a->width == b->width && a->height == b->height && a->left == b->left && a->top == b->top &&
+           a->pixel_width == b->pixel_width && a->pixel_height == b->pixel_height &&
+           !memcmp(a->colors, b->colors, sizeof(a->colors)) &&
+           !memcmp(a->pixels, b->pixels, (size_t)a->width * (size_t)a->height);
+}
+
+/* a cursor with pixels of the screen of this size, or a smaller one if the host does not
+ * take it; NULL: none at all */
+static SDL_Cursor *view_new_cursor(const lxa_pointer_t *pointer, double screen_x, double screen_y)
+{
+    SDL_Cursor *cursor = NULL;
+    int largest = CURSOR_LARGEST;
+
+    while (!cursor && largest >= CURSOR_SMALLEST)
+    {
+        SDL_Surface *surface;
+        pointer_cursor_t c;
+        int size;
+
+        if (!pointer_cursor_make(pointer, screen_x, screen_y, &c))
+            return NULL;
+        size = c.w > c.h ? c.w : c.h;
+        if (size <= largest)
+        {
+            surface = SDL_CreateRGBSurfaceWithFormatFrom(c.pixels, c.w, c.h, 32, c.w * 4, SDL_PIXELFORMAT_ARGB8888);
+            cursor = surface ? SDL_CreateColorCursor(surface, c.hot_x, c.hot_y) : NULL;
+            SDL_FreeSurface(surface);
+            largest = size / 2;
+        }
+        free(c.pixels);
+        if (!cursor)
+        {
+            /* (a little less, because the cursor's edges are rounded up) */
+            double smaller = largest > 2 ? (double)(largest - 1) / size : 0;
+
+            if (smaller <= 0)
+                break;
+            screen_x *= smaller;
+            screen_y *= smaller;
+        }
+    }
+    return cursor;
+}
+
+/* Is the pointer another one than the cursor shows, or its size?  No call of SDL. */
+static bool view_pointer_changed(double screen_x, double screen_y)
+{
+    static lxa_pointer_t pointer;
+
+    if (!g_amiga_pointer || !pointer_shown(&pointer) ||
+        (g_view.cursor_made && screen_x == g_view.screen_x && screen_y == g_view.screen_y &&
+         same_pointer(&pointer, &g_view.pointer)))
+        return false;
+    g_view.pointer = pointer;
+    g_view.screen_x = screen_x;
+    g_view.screen_y = screen_y;
+    g_view.cursor_made = false;
+    return true;
+}
+
+/* The host must be able to take a picture (view_ready()): this may wait for it. */
+static void view_show_pointer(void)
+{
+    SDL_Cursor *old = g_view.cursor;
+
+    if (g_view.cursor_made || !g_amiga_pointer)
+        return;
+    g_view.cursor_made = true;
+    g_view.cursor = view_new_cursor(&g_view.pointer, g_view.screen_x, g_view.screen_y);
+    if (!g_view.cursor)
+        LPRINTF(LOG_WARNING, "display: the host has no cursor for the Amiga's pointer: %s\n", SDL_GetError());
+    SDL_SetCursor(g_view.cursor ? g_view.cursor : SDL_GetDefaultCursor());
+    if (old)
+        SDL_FreeCursor(old);
+}
 
 static void view_drop_textures(void)
 {
@@ -863,6 +981,11 @@ static void view_close(void)
         SDL_DestroyRenderer(g_view.renderer);
     if (g_view.window)
         SDL_DestroyWindow(g_view.window);
+    if (g_view.cursor)
+    {
+        SDL_SetCursor(SDL_GetDefaultCursor());
+        SDL_FreeCursor(g_view.cursor);
+    }
     free(g_view.frame);
     memset(&g_view, 0, sizeof(g_view));
 }
@@ -1066,6 +1189,9 @@ static void view_show(display_t *display, uint32_t screen)
     for (size_t i = 0; i < pixels; i++)
         next[i] = display_px_argb(display->pixels, rgb, display->palette, i);
     place = view_place(&ww, &wh, &ow, &oh);
+    if (view_pointer_changed((double)place.w / display->width * ww / (ow > 0 ? ow : 1),
+                             (double)place.h / display->height * wh / (oh > 0 ? oh : 1)))
+        g_view.redraw = true;
     if (!g_view.redraw && !memcmp(&place, &g_view.place, sizeof(place)) &&
         !memcmp(next, g_view.frame, pixels * sizeof(*next)))
         return;
@@ -1083,6 +1209,7 @@ static void view_show(display_t *display, uint32_t screen)
     SDL_SetRenderDrawColor(g_view.renderer, 0, 0, 0, 255);
     SDL_RenderClear(g_view.renderer);
     SDL_RenderCopy(g_view.renderer, smooth ? g_view.enlarged : g_view.texture, NULL, &to);
+    view_show_pointer();
     view_present();
 }
 
@@ -3988,7 +4115,7 @@ bool display_in_use(void)
     if (display_get_window_count())
         return true;
 #if HAS_SDL2
-    uint32_t base = find_intuition_base(), s;
+    uint32_t base = display_intuition_base(), s;
     int n = 0;
 
     if (g_view.window && g_view.empty_frames <= VIEW_EMPTY_FRAMES)

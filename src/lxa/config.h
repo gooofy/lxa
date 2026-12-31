@@ -37,6 +37,15 @@ void config_set_look_option(const char *text);
 const char *config_get_look(void);
 
 /*
+ * The mouse pointer in the window with the whole screen, "amiga" or "host", as it is
+ * written; NULL if not given: command line > LXA_POINTER env > config.ini [display]
+ * pointer, as for the look.
+ */
+void config_set_pointer(const char *text);
+void config_set_pointer_option(const char *text);
+const char *config_get_pointer(void);
+
+/*
  * Host sound output (the emulated audio hardware runs either way).
  * Command line > config.ini [audio] enabled > LXA_AUDIO env (0/1, on/off) >
  * default (on for interactive lxa; liblxa sets it off: tests run silently).

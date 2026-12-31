@@ -1433,12 +1433,6 @@ static const char *save_busy_pointer(void) {
 
     if (IntuitionBase->LibNode.lib_Version < V39)
         return "this AmigaOS does not have it";
-    SetWindowPointer(g_window, WA_BusyPointer, TRUE, TAG_END);
-    if (g_window->Pointer) {            /* as on lxa: the window has it as if SetPointer() had set it */
-        if (g_window->PtrHeight != POINTER_ROWS)
-            return "it has another size than lxa needs";
-        return put_pointer("BUSY", g_window->Pointer + 2, g_window->XOffset, g_window->YOffset);
-    }
     image = AllocMem(sizeof(g_prefs.PointerMatrix), MEMF_CHIP | MEMF_CLEAR);
     if (!image)
         return g_no_memory;
