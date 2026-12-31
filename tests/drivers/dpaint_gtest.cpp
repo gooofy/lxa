@@ -569,7 +569,8 @@ TEST_F(DPaintPixelTest, ScreenFormatCheckboxGadgetIsFixedWidth) {
     /* Gadget index cb_idx = GadTools CHECKBOX_KIND gadget */
     const lxa_gadget_info_t &cb_gad = gadgets[cb_idx];
 
-    /* Width must be 26 (CHECKBOX_WIDTH), not ng_Width=135 */
+    /* 26x11 whatever the program asks for (CHECKBOX_WIDTH, CHECKBOX_HEIGHT in libraries/gadtools.h;
+     * AmigaOS 3.1, probe gadtools/gadgets_topaz8), not ng_Width=135 */
     EXPECT_EQ(cb_gad.width, 26)
         << "Phase 155: 'Retain Picture' checkbox width should be 26 (CHECKBOX_WIDTH), got "
         << cb_gad.width;
@@ -579,8 +580,8 @@ TEST_F(DPaintPixelTest, ScreenFormatCheckboxGadgetIsFixedWidth) {
         << "Phase 155: 'Retain Picture' checkbox height should be 11 (CHECKBOX_HEIGHT), got "
         << cb_gad.height;
 
-    /* Bevel top edge: VIB_THICK3D spec §11.5 — SHINEPEN (pen 2) on top/left,
-     * SHADOWPEN (pen 1) on bottom/right. */
+    /* The box is raised: SHINEPEN (pen 2) at the top, SHADOWPEN (pen 1) at the bottom, as the
+     * CHECKIMAGE of AmigaOS 3.1 has it (golden SysI/gallery-sysimages). */
     const int bev_x = cb_gad.left;   /* screen coords */
     const int bev_y = cb_gad.top;
     const int cb_w  = cb_gad.width;  /* should be 26 */
@@ -594,7 +595,7 @@ TEST_F(DPaintPixelTest, ScreenFormatCheckboxGadgetIsFixedWidth) {
     }
     EXPECT_GT(shine_top, cb_w / 2)
         << "Phase 155: checkbox top bevel edge at y=" << bev_y
-        << " should have shine (pen 2) pixels (VIB_THICK3D); got " << shine_top;
+        << " should have shine (pen 2) pixels; got " << shine_top;
 
     /* Bevel bottom edge: SHADOWPEN (pen 1) at y+h-1.
      * Only verify if within dialog window height. */
@@ -608,7 +609,7 @@ TEST_F(DPaintPixelTest, ScreenFormatCheckboxGadgetIsFixedWidth) {
         }
         EXPECT_GT(shadow_bottom, cb_w / 2)
             << "Phase 155: checkbox bottom bevel edge at y=" << bevel_bottom_screen_y
-            << " should have shadow (pen 1) pixels (VIB_THICK3D); got " << shadow_bottom;
+            << " should have shadow (pen 1) pixels; got " << shadow_bottom;
     }
 }
 

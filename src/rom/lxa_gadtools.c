@@ -107,7 +107,7 @@ struct GTGadgetData
     LONG min;
     LONG max;
     APTR aux;
-    struct IntuiText *level_text;   /* slider level / cycle text (private) */
+    struct IntuiText *level_text;   /* slider level (private) */
     STRPTR level_buffer;
     STRPTR format;
     ULONG max_level_len;
@@ -289,17 +289,9 @@ ULONG __g_lxa_gadtools_ExtFuncLib ( void )
  * Gadget Functions
  */
 
-/* Bevel box border insets for STRING_KIND/INTEGER_KIND.
- * Per v40 source: LEFTTRIM=4, TOPTRIM=2, BEVELXSIZE=2, BEVELYSIZE=1.
- * The bevel border is drawn outside the text editing area.
- */
-#define GT_BEVEL_LEFT   4
-#define GT_BEVEL_TOP    2
 #define GT_INTERWIDTH   4  /* Horizontal space between gadget and text label */
 #define GT_FONT_HEIGHT  8  /* topaz 8 height */
 #define GT_FONT_BASELINE 6 /* topaz 8 baseline */
-#define CHECKBOX_WIDTH  26 /* Fixed width for unscaled checkbox gadget */
-#define CHECKBOX_HEIGHT 11 /* Fixed height for unscaled checkbox gadget */
 
 /* Helper: compute length of a string (we cannot use strlen in ROM code) */
 static WORD gt_strlen(CONST_STRPTR s)
@@ -782,7 +774,6 @@ static VOID gt_update_cycle_label_display(struct GTGadgetData *data)
     UWORD active;
     STRPTR label;
     UWORD i;
-    WORD textWidth;
 
     if (!data || data->kind != GT_KIND_CYCLE || !data->level_buffer)
         return;
@@ -818,24 +809,6 @@ static VOID gt_update_cycle_label_display(struct GTGadgetData *data)
     for (i = 0; label[i] != '\0' && i < data->max_level_len; i++)
         data->level_buffer[i] = label[i];
     data->level_buffer[i] = '\0';
-
-    /* Re-centre the label text in the right sub-region [22, gadWidth-1].
-     * Per spec §10: CYCLEGLYPHWIDTH=20, divider occupies x=20..21,
-     * so the label area starts at x=22.
-     * textWidth uses 8px/char (topaz 8 default).
-     * If level_text is available, update its LeftEdge now. */
-    if (data->level_text && data->max_pixel_len > 0)
-    {
-        WORD gadWidth = (WORD)data->max_pixel_len; /* stored as gadget width in cycle */
-        WORD rightRegionWidth = gadWidth - 22;
-        textWidth = (WORD)(gt_strlen(data->level_buffer) * 8);
-        if (rightRegionWidth > 0)
-        {
-            WORD le = 22 + (rightRegionWidth - textWidth) / 2;
-            if (le < 22) le = 22;
-            data->level_text->LeftEdge = le;
-        }
-    }
 }
 
 BOOL _gadtools_IsCycle(register struct Gadget *gad __asm("a0"))
@@ -1818,13 +1791,11 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
 
         case CYCLE_KIND:
         {
-            struct IntuiText *cycle_text;
             UWORD max_label_len;
 
             data->kind = GT_KIND_CYCLE;
             data->aux = (APTR)GetTagData(GTCY_Labels, 0, taglist);
             data->value = (LONG)GetTagData(GTCY_Active, 0, taglist);
-            data->max_pixel_len = (ULONG)W;
             mg = gt_member(&b, GT_ROLE_MAIN, GTYP_BOOLGADGET,
                              GFLG_EXTENDED | GFLG_GADGIMAGE | GFLG_GADGHIMAGE | dis,
                              GACT_RELVERIFY, L, T, W, H);
@@ -1836,18 +1807,11 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
                 max_label_len = 1;
             data->max_level_len = max_label_len;
             data->level_buffer = (STRPTR)AllocMem(max_label_len + 1, MEMF_CLEAR | MEMF_PUBLIC);
-            cycle_text = (struct IntuiText *)AllocMem(sizeof(struct IntuiText), MEMF_CLEAR | MEMF_PUBLIC);
-            data->level_text = cycle_text;
-            if (!data->level_buffer || !cycle_text || !mg)
+            if (!data->level_buffer || !mg)
             {
                 b.failed = TRUE;
                 break;
             }
-            cycle_text->FrontPen = 1;
-            cycle_text->DrawMode = JAM1;
-            cycle_text->ITextFont = (struct TextAttr *)ng->ng_TextAttr;
-            cycle_text->IText = data->level_buffer;
-            cycle_text->TopEdge = (H - fh + 1) / 2;
             data->main = mg;
             _gadtools_SetCycleState(mg, (UWORD)data->value);
             break;
@@ -2761,6 +2725,8 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
                            sel ? IDS_SELECTED : IDS_NORMAL, FALSE, pens);
             SetAPen(rp, sel ? pens[FILLTEXTPEN] : pens[TEXTPEN]);
             lxa_shape_draw(rp, LOOK_CYCLE, L + 6, T + (H - gh) / 2, gh);
+            /* the lines are in columns 20 and 21, the label is centered in what is right of
+             * column 19, also when it is wider (AmigaOS 3.1, probe gadtools/cyclelabel) */
             SetAPen(rp, pens[SHADOWPEN]);
             RectFill(rp, L + 20, T + 2, L + 20, T + H - 3);
             SetAPen(rp, pens[SHINEPEN]);
@@ -3227,7 +3193,7 @@ void _gadtools_GT_SetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase _
                     UWORD old_len = data->max_level_len;
 
                     CopyMem(old, buf, old_len + 1);
-                    data->level_buffer = data->level_text->IText = buf;
+                    data->level_buffer = buf;
                     data->max_level_len = len;
                     gt_free_drawn(win, old, old_len + 1);
                 }

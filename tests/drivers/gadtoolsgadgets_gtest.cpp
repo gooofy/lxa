@@ -645,7 +645,7 @@ TEST_F(GadToolsGadgetsPixelTest, StringGadgetDoubleBevelRendered) {
 }
 
 TEST_F(GadToolsGadgetsPixelTest, StringGadgetTextRendered) {
-    /* First string gadget at ng_LeftEdge=140, the text area is inset by GT_BEVEL_LEFT.
+    /* First string gadget at ng_LeftEdge=140, the text area begins 6 pixels right of it (probe gadtools/strbox).
      * The initial text is "Try pressing" which should produce non-background pixels
      * in the text area.
      * topborder = 20, string 1 TopEdge = 60
