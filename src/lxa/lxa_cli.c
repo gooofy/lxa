@@ -174,9 +174,16 @@ void lxa_cli_catch_signals(void)
     }
 }
 
+/* The program has ended, or there is none yet: a break ends lxa. */
+static bool nobody_to_break(void)
+{
+    return !g_program_loaded || g_program_exited || s_crashed;
+}
+
 bool lxa_cli_take_break(void)
 {
-    if (!s_break || s_end || !g_program_loaded)
+    /* one for nobody is left to lxa_cli_must_end(): taken here, it would be lost */
+    if (!s_break || s_end || nobody_to_break())
         return false;
     /* the program has not looked at the last one yet */
     if (s_main_task && (m68k_read_memory_32(s_main_task + TASK_SIGRECVD) & BREAK_C))
@@ -209,8 +216,7 @@ bool lxa_cli_signaled(void)
 
 bool lxa_cli_must_end(void)
 {
-    /* nobody is there to break */
-    if (s_break && (!g_program_loaded || g_program_exited || s_crashed))
+    if (s_break && nobody_to_break())
         s_end = SIGINT;
     return s_end || s_dead || s_no_directory;
 }
