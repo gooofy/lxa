@@ -2692,6 +2692,9 @@ struct gfx_line_ctx
 
 static void gfx_line_plot(struct gfx_line_ctx *c, WORD x, WORD y, UBYTE pen, BOOL complement);
 static void gfx_text_style_extra(struct RastPort *rp, struct TextFont *tf, WORD *left, WORD *right);
+static void gfx_bltbitmaprastport(struct GfxBase *GfxBase, CONST struct BitMap *srcBitMap, LONG xSrc, LONG ySrc,
+                                  struct RastPort *destRP, LONG xDest, LONG yDest, LONG xSize, LONG ySize, ULONG minterm,
+                                  UBYTE mask);
 static WORD gfx_text_plain_extent(struct RastPort *rp, struct TextFont *tf,
                                   CONST_STRPTR string, LONG count, WORD *minx, WORD *maxx);
 
@@ -2927,78 +2930,117 @@ static __attribute__((noinline)) UWORD gfx_text_cells(struct RastPort *rp, const
     return done;
 }
 
-/* row r of the template of gfx_text_template() */
-static __attribute__((noinline)) void gfx_text_row(const struct RastPort *rp, const struct TextFont *font,
-                                                   CONST_STRPTR string, UWORD count, WORD r,
-                                                   UBYTE *row, WORD bpr, WORD ox, WORD tw)
+/* underline a row of tw pixels: the whole extent, except next to glyph pixels; from
+ * left to right, with what the byte before was, so that it needs no second row */
+static __attribute__((noinline, optimize("Os"))) void gfx_text_underline(UBYTE *row, WORD tw)
+{
+    UBYTE before = 0;
+    WORD k;
+
+    row[tw >> 3] &= (UBYTE)(0xff00 >> (tw & 7));        /* bold may go on behind the extent */
+    for (k = 0; k < (WORD)((tw + 7) >> 3); k++)
+    {
+        UBYTE b = row[k];
+
+        row[k] |= (UBYTE)~(b | (b >> 1) | (b << 1) | (before << 7) | (row[k + 1] >> 7));
+        before = b;
+    }
+}
+
+/*
+ * Composes rows first to first + h - 1 of a string, without the underline: the glyphs
+ * of each of the planes at data into a template of tw pixels, bpr bytes a row, whose
+ * first column is at ox.
+ */
+static __attribute__((noinline)) void gfx_text_compose(const struct RastPort *rp, const struct TextFont *font,
+                                                       CONST_STRPTR string, UWORD count, const APTR *data, WORD planes,
+                                                       WORD first, WORD h, UBYTE *rows, WORD bpr, WORD ox, WORD tw)
 {
     const ULONG *charloc = (const ULONG *)font->tf_CharLoc;
     BOOL prop = (font->tf_Flags & FPF_PROPORTIONAL) || font->tf_CharKern || font->tf_CharSpace;
-    WORD shift = 0, xx = 0, k;
-    const UBYTE *src_row = NULL;
+    ULONG skip = (ULONG)first * (UWORD)font->tf_Modulo;
+    WORD xx = (WORD)-ox, k, p, r;
 
-    lxa_memset(row, 0, (ULONG)bpr);
-    if (rp->AlgoStyle & FSF_ITALIC)
-    {
-        WORD d = (WORD)(font->tf_Baseline - r);
-        shift = (WORD)(d >= 0 ? d / 2 : -((1 - d) / 2));
-    }
-    if (font->tf_CharData && charloc)
-        src_row = (const UBYTE *)font->tf_CharData + (ULONG)r * (UWORD)font->tf_Modulo;
-
-    for (k = 0; k < (WORD)count; k++)
+    lxa_memset(rows, 0, (ULONG)planes * h * bpr);
+    for (k = 0; k < (WORD)count && charloc; k++)
     {
         WORD idx = graphics_text_char_index(font, (UBYTE)string[k]);
-        WORD gx = xx, gw = font->tf_XSize;
-        ULONG loc = 0;
+        ULONG loc = charloc[idx];
+        WORD gx = xx, gw = (WORD)loc;
+        UBYTE *row = rows, byte;
 
-        if (charloc)
-        {
-            loc = charloc[idx];
-            gw = (WORD)loc;
-        }
         if (prop && font->tf_CharKern)
             gx += ((WORD *)font->tf_CharKern)[idx];
         xx = (WORD)(gx + (prop && font->tf_CharSpace ? ((WORD *)font->tf_CharSpace)[idx] : font->tf_XSize) +
                     rp->TxSpacing);
+        if (gw <= 0)
+            continue;
+        byte = 0;
+        if ((loc >> 16 & 7) + gw <= 8 && gx >= 0 && gx + gw <= tw && !(rp->AlgoStyle & FSF_ITALIC))
+            byte = (UBYTE)(0xff00 >> gw);
+        for (p = 0; p < planes; p++)
+        {
+            const UBYTE *src = (const UBYTE *)data[p];
 
-        if (src_row && gw > 0)
-            gfx_or_bits(row, tw, (WORD)(gx + shift - ox), src_row, (WORD)(loc >> 16), gw);
+            if (!src)
+            {
+                row += h * (LONG)bpr;
+                continue;
+            }
+            src += skip;
+            if (byte)                   /* the usual glyph: in one byte of the font, all of it to be seen */
+            {
+                UBYTE *d = row + (gx >> 3);
+                WORD up = (WORD)(loc >> 16 & 7), down = (WORD)(gx & 7);
+
+                src += loc >> 19;
+                for (r = h; --r >= 0; src += (UWORD)font->tf_Modulo, d += bpr)
+                {
+                    UBYTE bits = (UBYTE)((*src << up) & byte);
+
+                    d[0] |= (UBYTE)(bits >> down);
+                    if (down)
+                        d[1] |= (UBYTE)(bits << (8 - down));
+                }
+                row += h * (LONG)bpr;
+                continue;
+            }
+            for (r = first; r < first + h; r++, src += (UWORD)font->tf_Modulo, row += bpr)
+            {
+                WORD shift = 0;
+
+                if (rp->AlgoStyle & FSF_ITALIC)
+                {
+                    WORD d = (WORD)(font->tf_Baseline - r);
+                    shift = (WORD)(d >= 0 ? d / 2 : -((1 - d) / 2));
+                }
+                gfx_or_bits(row, tw, (WORD)(gx + shift), src, (WORD)(loc >> 16), gw);
+            }
+        }
     }
 
-    /* bold: the row ORed with itself shifted tf_BoldSmear
+    /* bold: each row ORed with itself shifted tf_BoldSmear
      * pixels to the right (one copy, not a smear run), from
      * its end on, so that it needs no second row */
     if ((rp->AlgoStyle & FSF_BOLD) && font->tf_BoldSmear > 0)
     {
         WORD whole = (WORD)(font->tf_BoldSmear >> 3), bits = (WORD)(font->tf_BoldSmear & 7);
 
-        for (k = (WORD)(bpr - 1); k > whole; k--)
-            row[k] |= (UBYTE)((row[k - whole] >> bits) | (row[k - whole - 1] << (8 - bits)));
-        if (k == whole)
-            row[k] |= (UBYTE)(row[0] >> bits);
-    }
-
-    /* underline: the whole extent, except next to glyph pixels; from left to right,
-     * with what the byte before was, so that it needs no second row either */
-    if ((rp->AlgoStyle & FSF_UNDERLINED) && r == font->tf_Baseline + 1)
-    {
-        UBYTE before = 0;
-
-        row[tw >> 3] &= (UBYTE)(0xff00 >> (tw & 7));    /* bold may go on behind the extent */
-        for (k = 0; k < (WORD)((tw + 7) >> 3); k++)
+        for (r = (WORD)(planes * h); --r >= 0; rows += bpr)
         {
-            UBYTE b = row[k];
-
-            row[k] |= (UBYTE)~(b | (b >> 1) | (b << 1) | (before << 7) | (row[k + 1] >> 7));
-            before = b;
+            for (k = (WORD)(bpr - 1); k > whole; k--)
+                rows[k] |= (UBYTE)((rows[k - whole] >> bits) | (rows[k - whole - 1] << (8 - bits)));
+            if (k == whole)
+                rows[k] |= (UBYTE)(rows[0] >> bits);
         }
     }
 }
 
+#define TEXT_BAND 2048          /* bytes of a template at a time (of each plane) */
+
 /*
  * Plain (non-colour) fonts are rendered the way AmigaOS 3.1 does it
- * (observed on the reference): the string is composed row by row into
+ * (observed on the reference): the string is composed into
  * a one-bit template covering its TextExtent() - glyphs at their kerned
  * positions, italic rows shifted right by floor((Baseline - row) / 2),
  * bold ORed tf_BoldSmear pixels to the right, the underline row
@@ -3007,106 +3049,250 @@ static __attribute__((noinline)) void gfx_text_row(const struct RastPort *rp, co
  * INVERSVID inverts it, COMPLEMENT inverts the planes in Mask; layers
  * clip and Mask is honoured.
  */
-static __attribute__((noinline)) void gfx_text_template(struct RastPort *rp, struct TextFont *font,
+static __attribute__((noinline, optimize("Os"))) void gfx_text_template(struct RastPort *rp, struct TextFont *font,
                                                         CONST_STRPTR string, UWORD count)
 {
-    WORD minx, maxx, left, right, adv, ox, tw, bpr, r;
+    WORD minx, maxx, left, right, adv, ox, tw, bpr, rows, r, h;
     UBYTE stackbuf[96];             /* a task may have little stack */
-    UBYTE *row;
+    UBYTE *row = NULL;
 
     adv = gfx_text_plain_extent(rp, font, string, count, &minx, &maxx);
     gfx_text_style_extra(rp, font, &left, &right);
     ox = (WORD)(minx - left);
     tw = (WORD)(maxx + right - ox + 1);
 
-    if (tw > 0)
+    if (tw > 0 && (WORD)font->tf_YSize > 0)
     {
         bpr = (WORD)((((tw + 15) >> 4) << 1) + 2);
-        row = bpr <= (WORD)sizeof(stackbuf) ? stackbuf : (UBYTE *)AllocMem(bpr, MEMF_ANY);
+        rows = (WORD)(TEXT_BAND / bpr);
+        if (rows > (WORD)font->tf_YSize)
+            rows = (WORD)font->tf_YSize;
+        if (rows < 1)
+            rows = 1;
+        if (rows * (LONG)bpr > (LONG)sizeof(stackbuf) &&
+            !(row = (UBYTE *)AllocMem(rows * (LONG)bpr, MEMF_ANY)))
+            rows = 1;                   /* little memory */
+        if (!row)
+            row = rows * (LONG)bpr > (LONG)sizeof(stackbuf) ? (UBYTE *)AllocMem(bpr, MEMF_ANY) : stackbuf;
         if (row)
         {
-            for (r = 0; r < font->tf_YSize; r++)
+            for (r = 0; r < font->tf_YSize; r = (WORD)(r + h))
             {
-                gfx_text_row(rp, font, string, count, r, row, bpr, ox, tw);
-                gfx_template_blit(rp, row, 0, bpr, (LONG)rp->cp_x + ox, (LONG)rp->cp_y - font->tf_Baseline + r, tw, 1);
+                WORD line = (WORD)(font->tf_Baseline + 1 - r);
+
+                h = font->tf_YSize - r < rows ? (WORD)(font->tf_YSize - r) : rows;
+                gfx_text_compose(rp, font, string, count, &font->tf_CharData, 1, r, h, row, bpr, ox, tw);
+                if ((rp->AlgoStyle & FSF_UNDERLINED) && line >= 0 && line < h)
+                    gfx_text_underline(row + line * (LONG)bpr, tw);
+                gfx_template_blit(rp, row, 0, bpr, (LONG)rp->cp_x + ox, (LONG)rp->cp_y - font->tf_Baseline + r, tw, h);
             }
             if (row != stackbuf)
-                FreeMem(row, bpr);
+                FreeMem(row, rows * (LONG)bpr);
         }
     }
     rp->cp_x = (WORD)(rp->cp_x + adv);
 }
 
 /*
- * A color font, as AmigaOS 3.1 draws it (probe graphics/colorfont): every plane of
- * the font is composed like a plain font's only one, so each pixel of the TextExtent()
- * has a color, those between the letters 0.  FgPen takes the place of ctf_FgColor,
- * INVERSVID inverts the pens, COMPLEMENT the planes that they have, and JAM1 leaves
- * out pen 0.  ctf_PlanePick and ctf_PlaneOnOff say nothing.
+ * A color font.  Compared with AmigaOS 3.1: the probes graphics/colorfont,
+ * colorfontdepth, colorfontpairs, colorfontstyle and rtg/colorfont.
+ *
+ * Every plane of the font is composed like a plain font's only one, so each pixel of
+ * the TextExtent() has a color, those between the letters 0.  FgPen takes the place of
+ * ctf_FgColor and is the pen of the underline, which only the letters as a whole keep
+ * off.  INVERSVID inverts the pens.  JAM1 leaves out pen 0, COMPLEMENT inverts the
+ * planes that the pens have.  All that is done with as many planes as the font or the
+ * bitmap has, whichever has more: a pen that the bitmap cannot show is not pen 0.
+ * When FgPen is not 0 and differs from ctf_FgColor in no plane of the bitmap, that
+ * color stays, and so it does without CT_COLORFONT in ctf_Flags.  ctf_PlanePick and
+ * ctf_PlaneOnOff say nothing.
+ *
+ * True color bitmaps get what P96 makes of the same steps with a blitter: the colors
+ * of the pens are combined, not the pens, but for a Mask that leaves planes out.
  */
-static __attribute__((noinline)) void gfx_text_color(struct RastPort *rp, const struct ColorTextFont *font,
-                                                     CONST_STRPTR string, UWORD count)
+struct color_text
 {
-    struct color_row
+    struct RastPort rp;                 /* for the template of one plane */
+    struct BitMap bm;                   /* the pens; then `opaque' in all planes */
+    UBYTE same[8];                      /* the bitmap's planes that each plane is for */
+    ULONG bits[1];                      /* planes, pen, opaque */
+};
+
+/* Makes the pens of n longs out of the composed colors.  `pen': where FgPen goes besides
+ * ctf_FgColor; `opaque' gets where the pen is not 0. */
+static __attribute__((noinline)) void gfx_color_pens(struct color_text *c, const struct RastPort *rp,
+                                                     const struct ColorTextFont *font, WORD depth, WORD planes, WORD n)
+{
+    ULONG *bits = c->bits, *pen = bits + planes * (LONG)n, *opaque = pen + n, *b;
+    ULONG inv = (rp->DrawMode & INVERSVID) ? ~0UL : 0;
+    WORD p, k, shown = rp->BitMap->Depth;
+    UBYTE color = font->ctf_FgColor;
+
+    color &= (UBYTE)(0xff >> (8 - planes));
+    if ((font->ctf_Flags & CT_COLORFONT) && !(color >> depth) &&
+        (!rp->FgPen || (UBYTE)((rp->FgPen ^ color) << (shown < 8 ? 8 - shown : 0))))
     {
-        struct RastPort rp;             /* draws one color */
-        struct TextFont plane;
-        UBYTE bits[1];                  /* of each plane, then of one color */
-    } *c;
+        lxa_memset(opaque, 0xff, (ULONG)n * 4);
+        for (p = 0, b = bits; p < depth; p++, b += n)
+        {
+            ULONG x = (color >> p & 1) ? 0 : ~0UL;
+
+            for (k = 0; k < n; k++)
+                opaque[k] &= b[k] ^ x;
+        }
+        for (k = 0; k < n; k++)
+            pen[k] |= opaque[k];
+    }
+    lxa_memset(opaque, 0, (ULONG)n * 4);
+    for (p = 0, b = bits; p < planes; p++, b += n)
+    {
+        ULONG x = (rp->FgPen >> p & 1) ? ~0UL : 0;
+
+        if (!c->same[p])
+            continue;                   /* like another, or empty */
+        for (k = 0; k < n; k++)
+            opaque[k] |= b[k] = ((b[k] & ~pen[k]) | (pen[k] & x)) ^ inv;
+    }
+}
+
+/* Draws h rows of w pixels, bpr bytes each, which gfx_color_pens() made. */
+static __attribute__((noinline, optimize("Os"))) void gfx_color_blit(struct GfxBase *GfxBase, struct color_text *c,
+                                                                     struct RastPort *rp, WORD planes, WORD bpr,
+                                                                     WORD x, WORD y, WORD w, WORD h)
+{
+    const LONG n = (LONG)bpr * h / 4;
+    ULONG *opaque = c->bits + (planes + 1) * n, *bits;
+    BOOL complement = (rp->DrawMode & (COMPLEMENT | JAM2)) == COMPLEMENT;
+    BOOL rtg = lxa_rtg_is(rp->BitMap);
+    WORD p, k;
+
+    if (rtg && LXA_RTG_EXTL(rp->BitMap, LXA_RTG_EXT_BPP) > 1)
+    {
+        lxa_memset(&c->bm, 0, sizeof(c->bm));
+        c->bm.BytesPerRow = bpr;
+        c->bm.Rows = h;
+        c->bm.Depth = (UBYTE)planes;
+        if (!complement && !(rp->DrawMode & JAM2))
+        {
+            for (k = 0; k < n; k++)
+                opaque[k] = ~opaque[k];
+            for (p = 0; p < planes; p++)
+                c->bm.Planes[p] = (PLANEPTR)opaque;
+            gfx_bltbitmaprastport(GfxBase, &c->bm, 0, 0, rp, x, y, w, h, 0x80, rp->Mask);
+        }
+        for (p = 0; p < planes; p++)
+        {
+            c->bm.Planes[p] = NULL;
+            for (k = 0; k < planes; k++)
+                if (c->same[k] >> p & 1)
+                    c->bm.Planes[p] = (PLANEPTR)(c->bits + k * n);
+        }
+        gfx_bltbitmaprastport(GfxBase, &c->bm, 0, 0, rp, x, y, w, h,
+                              complement ? 0x60 : (rp->DrawMode & JAM2) ? 0xc0 : 0xe0, rp->Mask);
+        return;
+    }
+    c->rp.FgPen = 0;
+    c->rp.BgPen = 0;
+    c->rp.DrawMode = rp->DrawMode & JAM2;
+    if (rtg && c->rp.Mask != 0xff && (rp->DrawMode & JAM2))
+        c->rp.Mask = 0xff;              /* P96 writes whole bytes then: 0 into the other planes */
+    else if (complement || (rp->DrawMode & JAM2))
+        opaque = NULL;
+    if (opaque)
+        gfx_template_blit(&c->rp, (UBYTE *)opaque, 0, bpr, x, y, w, h);
+    c->rp.FgPen = (BYTE)0xff;
+    c->rp.DrawMode = complement ? COMPLEMENT : rp->DrawMode & JAM2;
+    for (p = 0, bits = c->bits; p < planes; p++, bits += n)
+    {
+        c->rp.Mask = rp->Mask & c->same[p];
+        if (c->rp.Mask)
+            gfx_template_blit(&c->rp, (UBYTE *)bits, 0, bpr, x, y, w, h);
+    }
+    c->rp.Mask = rp->Mask;
+}
+
+static __attribute__((noinline, optimize("Os"))) void gfx_text_color(struct GfxBase *GfxBase, struct RastPort *rp,
+                                                     const struct ColorTextFont *font, CONST_STRPTR string, UWORD count)
+{
+    struct color_text *c;
     const struct TextFont *tf = &font->ctf_TF;
     WORD depth = font->ctf_Depth > 8 ? 8 : font->ctf_Depth;
-    WORD minx, maxx, left, right, tw, bpr, r, p, k, color;
+    WORD planes = rp->BitMap->Depth > 8 ? 8 : rp->BitMap->Depth;
+    WORD minx, maxx, left, right, tw, bpr, rows, done, h, r, p, k;
     WORD adv = gfx_text_plain_extent(rp, (struct TextFont *)tf, string, count, &minx, &maxx);
+    WORD top = (WORD)(rp->cp_y - tf->tf_Baseline);
     ULONG size;
 
+    if (planes < depth)
+        planes = depth;
     gfx_text_style_extra(rp, (struct TextFont *)tf, &left, &right);
     minx = (WORD)(minx - left);
     tw = (WORD)(maxx + right - minx + 1);
-    bpr = (WORD)((((tw + 15) >> 4) << 1) + 2);
-    size = sizeof(*c) + (depth + 1) * (LONG)bpr;
-    if (tw > 0 && (c = (struct color_row *)AllocMem(size, MEMF_ANY)))
+    bpr = (WORD)(((tw + 7) / 8 + 1 + 3) & ~3);
+    if (tw <= 0)
+        ;
+    else if (DM_INVERT_ALL(rp->DrawMode))
+        gfx_template_blit(rp, NULL, 0, 0, (LONG)rp->cp_x + minx, top, tw, tf->tf_YSize);
+    else
     {
-        UBYTE *one = c->bits + depth * bpr;
-
-        c->rp = *rp;
-        c->plane = *tf;
-        c->rp.DrawMode = (BYTE)(rp->DrawMode & (COMPLEMENT | JAM2)) == COMPLEMENT ? COMPLEMENT : JAM1;
-        for (r = 0; r < tf->tf_YSize; r++)
+        rows = TEXT_BAND / bpr;
+        if (rows > tf->tf_YSize)
+            rows = tf->tf_YSize;
+        if (rows < 1)
+            rows = 1;
+        do                              /* with little memory row by row */
+            size = sizeof(*c) + 4 + (planes + 2) * (LONG)rows * bpr;   /* TMPL_LONG() reads on */
+        while (!(c = (struct color_text *)AllocMem(size, MEMF_ANY)) && rows > 1 && (rows = 1));
+        if (c)
         {
-            for (p = 0; p < depth; p++)
+            c->rp = *rp;
+            /* what the font does not have is of two kinds: with FgPen's bit, and without
+             * it, which is empty, if not inverted */
+            for (p = 0; p < planes; p++)
             {
-                c->plane.tf_CharData = font->ctf_CharData[p];
-                gfx_text_row(rp, &c->plane, string, count, r, c->bits + p * bpr, bpr, minx, tw);
-            }
-            for (color = 0; color < 1 << depth; color++)
-            {
-                UBYTE pen = (UBYTE)(color == font->ctf_FgColor ? rp->FgPen : color), any = 0;
+                UBYTE same = (UBYTE)(1 << p);
 
-                for (k = 0; k < bpr; k++)
+                if (p >= depth)
                 {
-                    UBYTE b = 0xff;
-
-                    for (p = 0; p < depth; p++)
-                        b &= (UBYTE)(c->bits[p * bpr + k] ^ ((color >> p & 1) - 1));
-                    any |= one[k] = b;
+                    same = (UBYTE)((rp->FgPen & same ? rp->FgPen : ~rp->FgPen) & (0xff << depth));
+                    if ((same & ((1 << p) - 1)) ||
+                        (!(rp->FgPen & same) && !(rp->DrawMode & (JAM2 | INVERSVID))))
+                        same = 0;
                 }
-                if (rp->DrawMode & INVERSVID)
-                    pen = (UBYTE)~pen;
-                if (rp->BitMap->Depth < 8)
-                    pen &= (UBYTE)((1 << rp->BitMap->Depth) - 1);
-                if (DM_INVERT_ALL(rp->DrawMode))
-                    c->rp.DrawMode = rp->DrawMode;
-                else if (c->rp.DrawMode & COMPLEMENT)
-                    c->rp.Mask = rp->Mask & pen;
-                else if (!any || (!pen && !(rp->DrawMode & JAM2)))
-                    continue;
-                c->rp.FgPen = pen;
-                gfx_template_blit(&c->rp, one, 0, bpr, (LONG)rp->cp_x + minx, (LONG)rp->cp_y - tf->tf_Baseline + r, tw, 1);
-                if (DM_INVERT_ALL(rp->DrawMode))
-                    break;
+                c->same[p] = same;
             }
+            for (done = 0; done < tf->tf_YSize; done = (WORD)(done + h))
+            {
+                LONG n;
+                ULONG *pen;
+
+                h = tf->tf_YSize - done < rows ? (WORD)(tf->tf_YSize - done) : rows;
+                n = (LONG)h * bpr / 4;
+                pen = c->bits + planes * n;
+                lxa_memset(c->bits + depth * n, 0, (ULONG)(planes + 1 - depth) * n * 4);
+                gfx_text_compose(rp, tf, string, count, font->ctf_CharData, depth, done, h,
+                                 (UBYTE *)c->bits, bpr, minx, tw);
+                r = (WORD)(tf->tf_Baseline + 1 - done);
+                if ((rp->AlgoStyle & FSF_UNDERLINED) && r >= 0 && r < h)
+                {
+                    ULONG *line = pen + r * (LONG)(bpr / 4), *all = line + n;   /* `opaque' is not in use yet */
+
+                    for (k = 0; k < bpr / 4; k++)
+                    {
+                        all[k] = 0;
+                        for (p = 0; p < depth; p++)
+                            all[k] |= c->bits[p * n + r * (LONG)(bpr / 4) + k];
+                        line[k] = all[k];
+                    }
+                    gfx_text_underline((UBYTE *)line, tw);
+                    for (k = 0; k < bpr / 4; k++)
+                        line[k] &= ~all[k];
+                }
+                gfx_color_pens(c, rp, font, depth, planes, (WORD)n);
+                gfx_color_blit(GfxBase, c, rp, planes, bpr, (WORD)(rp->cp_x + minx), (WORD)(top + done), tw, h);
+            }
+            FreeMem(c, size);
         }
-        FreeMem(c, size);
     }
     rp->cp_x = (WORD)(rp->cp_x + adv);
 }
@@ -3154,7 +3340,7 @@ static GFX_ENTRY LONG _graphics_Text ( register struct GfxBase * GfxBase __asm("
     }
 
     if (graphics_text_is_colorfont(font))
-        gfx_text_color(rp, (struct ColorTextFont *)font, string, count);
+        gfx_text_color(GfxBase, rp, (struct ColorTextFont *)font, string, count);
     else
     {
         drawn = gfx_text_cells(rp, font, string, count);
@@ -8397,7 +8583,8 @@ static VOID __attribute__((noinline)) gfx_bltbitmaprastport ( struct GfxBase * G
         LONG yDest,
         LONG xSize,
         LONG ySize,
-        ULONG minterm)
+        ULONG minterm,
+        UBYTE mask)
 {
     /* GCC m68k inline stubs may use move.w for d-register args, leaving
      * upper 16 bits with garbage.  Sign-extend from WORD to LONG. */
@@ -8456,7 +8643,7 @@ static VOID __attribute__((noinline)) gfx_bltbitmaprastport ( struct GfxBase * G
                                   (WORD)(clipXMax - clipXMin + 1),
                                   (WORD)(clipYMax - clipYMin + 1),
                                   (UBYTE)minterm,
-                                  0xFF,
+                                  mask,
                                   NULL,
                                   0);
                 }
@@ -8472,7 +8659,7 @@ static VOID __attribute__((noinline)) gfx_bltbitmaprastport ( struct GfxBase * G
                                   (WORD)(clipXMax - clipXMin + 1),
                                   (WORD)(clipYMax - clipYMin + 1),
                                   (UBYTE)minterm,
-                                  0xFF,
+                                  mask,
                                   NULL,
                                   0);
                 }
@@ -8490,7 +8677,7 @@ static VOID __attribute__((noinline)) gfx_bltbitmaprastport ( struct GfxBase * G
                   (WORD)xSize,
                   (WORD)ySize,
                   (UBYTE)minterm,
-                  0xFF,
+                  mask,
                   NULL,
                   0);
 }
@@ -8511,7 +8698,7 @@ static VOID _graphics_BltBitMapRastPort ( register struct GfxBase * GfxBase __as
     gfx_app_charge(590, xSize, ySize, destRP, __builtin_return_address(0));
     if (layer)
         ObtainSemaphore(&layer->Lock);
-    gfx_bltbitmaprastport(GfxBase, srcBitMap, xSrc, ySrc, destRP, xDest, yDest, xSize, ySize, minterm);
+    gfx_bltbitmaprastport(GfxBase, srcBitMap, xSrc, ySrc, destRP, xDest, yDest, xSize, ySize, minterm, 0xff);
     if (layer)
         ReleaseSemaphore(&layer->Lock);
 }

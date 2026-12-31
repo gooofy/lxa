@@ -318,6 +318,7 @@ set(TESTS_LIST
     "../tests/console/input_inject|main|Tests/Console/input_inject"
     "../tests/console/typing|main|Tests/Console/typing"
     "../tests/console/textspeed|main|Tests/Console/textspeed"
+    "../tests/console/colorspeed|main|Tests/Console/colorspeed"
     "../tests/console/input_console|main|Tests/Console/input_console"
     "../tests/console_advanced|main|Tests/ConsoleAdvanced/console_advanced"
     "../tests/devices/clipboard|main|Tests/Devices/Clipboard"

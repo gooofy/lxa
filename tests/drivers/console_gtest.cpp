@@ -229,6 +229,33 @@ TEST_F(ConsoleTest, TextSpeed) {
         EXPECT_LE(ms, c.now + c.now / 4) << c.name << ": milliseconds; AmigaOS 3.1 takes " << c.amigaos;
     }
 }
+
+// Phase 294: the same for fonts of 1 to 8 planes; `before` is how long the routine took
+// that drew them pixel by pixel, until then.
+TEST_F(ConsoleTest, ColorTextSpeed) {
+    static const struct { const char *mode; struct { int now, before, amigaos; } planes[8]; } cases[] = {
+        { "JAM1", { { 108, 749, 137 }, { 133, 814, 229 }, { 158, 880, 332 }, { 183, 945, 412 },
+            { 207, 1011, 506 }, { 232, 1076, 594 }, { 257, 1142, 685 }, { 282, 1207, 777 } } },
+        { "JAM2", { { 92, 1336, 138 }, { 112, 1402, 229 }, { 132, 1468, 314 }, { 152, 1533, 405 },
+            { 171, 1599, 497 }, { 191, 1664, 587 }, { 211, 1729, 684 }, { 230, 1794, 770 } } },
+        { "INVERSVID", { { 147, 749, 145 }, { 166, 814, 237 }, { 186, 880, 324 }, { 206, 945, 414 },
+            { 226, 1011, 515 }, { 246, 1076, 596 }, { 265, 1141, 688 }, { 283, 1207, 781 } } },
+        { "letters", { { 197, 253, 639 }, { 227, 275, 665 }, { 257, 297, 694 }, { 287, 319, 733 },
+            { 317, 341, 757 }, { 348, 362, 786 }, { 378, 384, 819 }, { 408, 406, 847 } } },
+    };
+    ASSERT_EQ(RunProgram("SYS:Tests/Console/colorspeed", "", 60000), 0) << GetOutput();
+    std::string output = "\n" + GetOutput();
+    for (const auto &c : cases)
+        for (int p = 0; p < 8; p++) {
+            std::string name = std::string(c.mode) + " " + std::to_string(p + 1) + ": ";
+            size_t at = output.find("\n" + name);
+            ASSERT_NE(at, std::string::npos) << name << " is missing in" << output;
+            int ms = atoi(output.c_str() + at + 1 + name.size());
+            EXPECT_GT(ms, 0) << name;
+            EXPECT_LE(ms, c.planes[p].now + c.planes[p].now / 10)
+                << name << "milliseconds; before " << c.planes[p].before << ", AmigaOS 3.1 " << c.planes[p].amigaos;
+        }
+}
 TEST_F(ConsoleTest, KP2Test) { RunConsoleTest("kp2_test"); }
 TEST_F(ConsoleTest, InputInject) { RunConsoleTest("input_inject"); }
 TEST_F(ConsoleTest, InputConsole) { RunConsoleTest("input_console"); }

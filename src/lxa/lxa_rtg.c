@@ -1560,6 +1560,9 @@ bool rtg_blt_bitmap(uint32_t src_bm, int sx, int sy, uint32_t dst_bm, int dx, in
          * and all (probe rtg/fewplanes) */
         bool moved = s_rtg && s.format == d.format && (minterm & 0xf0) == 0xc0;
         uint32_t all = moved ? 0xffffffffu : px_allbits(&d);
+        /* planes of pens into some planes of colors: the pens are combined, not
+         * their colors; inverting them asks for no mask (probe rtg/colorfont) */
+        bool pens = !s_rtg && d.format != 1 && mask != 0xff && !mask_mode && (minterm & 0xf0) != 0x50;
 
         for (int y = 0; y < h; y++)
         {
@@ -1573,6 +1576,16 @@ bool rtg_blt_bitmap(uint32_t src_bm, int sx, int sy, uint32_t dst_bm, int dx, in
 
                 if (!mb && !mask_mode)
                     continue;
+                if (pens)
+                {
+                    int32_t found = cmap_find(&dcm, raw_to_argb(d.format, old));
+                    uint32_t pen = found < 0 ? 0 : (uint32_t)found;
+
+                    sv = planar_pen(src_bm, sdepth, sx + x, sy + y);
+                    store_raw(a, d.bpp, pen_raw(&d, &dcm, (pen & ~(uint32_t)mask) |
+                                                (minterm_apply(minterm, sv, pen) & mask)));
+                    continue;
+                }
                 r = mask_mode ? blt_masked(minterm, mb, sv, old) : minterm_apply(minterm, sv, old);
                 r &= all;
                 store_raw(a, d.bpp, (old & ~m) | (r & m));
