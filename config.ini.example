@@ -44,3 +44,7 @@ DF1 = ~/.lxa/floppy1
 # One host window shows the whole Amiga screen (the default), or each window on
 # the Workbench gets a host window of its own: true, also --rootless
 # rootless_mode = true
+
+# The mouse pointer in the window with the whole Amiga screen: the one that the
+# Amiga program shows (amiga, the default), or the desktop's (host)
+# pointer = amiga

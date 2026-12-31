@@ -7,6 +7,9 @@ Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 - **lxa has a look of its own.** The fonts topaz 8 and 9, the images of windows, gadgets and menus and the mouse pointers are drawn for lxa and under its MIT license; before, they were AmigaOS 3.1's. Some letters still look the same (`doc/third-party-code.md` has the numbers). All sizes are the same, so windows, gadgets and texts are where they were. An update brings the new look; nothing in `~/.lxa` changes.
 - **The original look** comes from your own Amiga: `SYS:Tools/SaveLook`, run there or in an emulator, saves it into a file, and `lxa --look original.look`, `LXA_LOOK` or `look` in the section `[display]` of `config.ini` uses it ([doc/look.md](doc/look.md)).
 - colorwheel.gadget has a knob of lxa's own, whatever the look.
+- **Mouse pointers** of Amiga programs are shown in the window with the whole Amiga screen: a paint program's cross hair, a text pointer, the busy pointer, and also the bar in Deluxe Paint V's pointer while it loads a file. Which one, its place, size and colors follow AmigaOS 3.1 (probes `intuition/pointer*`, `rtg/pointer`), and it grows with the window. The default one comes from the look or from `ENV:Sys/pointer.prefs`. `pointer = host` in the section `[display]`, `LXA_POINTER=host` or `--pointer host` keeps your desktop's pointer; `--rootless` always has it ([doc/configuration.md](doc/configuration.md#display)).
+- `WA_Pointer`, `WA_BusyPointer` and `WA_PointerDelay` work in `OpenWindowTags()`, too, and `WA_PointerDelay` waits as on 3.1. `SetWindowPointer()` leaves the window's fields alone. `POINTERA_WordWidth` and the resolutions of `pointerclass` count.
+- `SetPrefs()` changes the colors of the Workbench and of new screens, as long as there are no palette or pointer preferences.
 
 ## 0.16.1
 

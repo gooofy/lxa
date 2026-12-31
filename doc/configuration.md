@@ -131,13 +131,24 @@ DF2 = /mnt/nfs/amiga/floppies
 
 **look**
 - A look file with the fonts topaz 8 and 9, the gadget images and the mouse pointers, for example one that `SaveLook` has saved on your own Amiga ([look.md](look.md)); `own` is lxa's own look
-- The pointers reach only programs that ask for them: on the screen you see the pointer of your own desktop.
+- The pointers are shown when `pointer` is `amiga`.
 - Default: `own`
 - Example: `look = ~/.lxa/original.look`
 - Also: `--look` on the command line, `LXA_LOOK` in the environment
 - Which one wins: `--look`, then `LXA_LOOK`, then this setting. An empty one counts as not given.
 - `~` is your home directory; a relative path begins at the directory in which lxa is started, not at that of `config.ini`.
 - When the file cannot be used, lxa says why in one line on stderr and takes its own look, not the next setting. The program runs and its return code stays.
+
+**pointer**
+- The mouse pointer in the window that shows the whole Amiga screen
+- `amiga`: the one that AmigaOS 3.1 would show. That is the active window's: the program's own (a cross hair, a text pointer), the busy pointer, or the default one from the look or from `ENV:Sys/pointer.prefs`. It has the colors of the screen in front and grows with lxa's window. When a program hides its pointer, there is none.
+- `host`: the pointer of your own desktop, whatever the program sets
+- Default: `amiga`
+- With `--rootless` it is always the desktop's.
+- lxa hands the pointer to the desktop as a cursor, so it is as quick as any other. A desktop that does not take a cursor of that size gets a smaller one, and shows its own pointer if it takes none.
+- Also: `--pointer` on the command line, `LXA_POINTER` in the environment
+- Which one wins: `--pointer`, then `LXA_POINTER`, then this setting. An empty one counts as not given.
+- A value that is neither is reported in one line on stderr; the Amiga's pointer is shown then, not the next setting. The program runs and its return code stays.
 
 **rootless_mode**
 - Values: `true`/`false` (also `1`/`0`)
@@ -336,6 +347,10 @@ Ctrl-C is a break signal (SIGBREAKF_CTRL_C) for the program, and for what it has
 - The look file for this run, or `own` for lxa's own look (see `[display]`)
 - Example: `lxa --look original.look myapp`
 
+**--pointer <amiga|host>**
+- The mouse pointer in the window that shows the whole Amiga screen (see `[display]`)
+- Example: `lxa --pointer host myapp`
+
 **--stack <bytes>**
 - Stack of the program (4096 to 4194304), as the shell's `STACK` command sets it. Without it the program is told 32768 bytes, the default of a 3.1 shell
 - Example: `lxa --stack 65536 myapp`
@@ -356,7 +371,7 @@ Configuration priority (highest to lowest):
 3. Environment variables
 4. Built-in defaults
 
-One setting is different: `LXA_LOOK` goes before `look` in the configuration file.
+Two settings are different: `LXA_LOOK` goes before `look` in the configuration file, and `LXA_POINTER` before `pointer`.
 
 Example:
 ```bash
@@ -391,6 +406,10 @@ Size and colors of the Workbench screen, as `--workbench` (see `[display]`; a `c
 ### LXA_LOOK
 
 A look file or `own`, as `--look`, which takes precedence; a setting in `config.ini` does not (see `[display]`). It also counts in liblxa when the program does not choose one (`lxa_config_t.look`, `Lxa(look="")` in `pylxa` leaves it to that). lxa's tests ignore it: they choose the look themselves (`LXA_TEST_LOOK`, [look.md](look.md)).
+
+### LXA_POINTER
+
+`amiga` or `host`, as `--pointer`, which takes precedence; a setting in `config.ini` does not (see `[display]`).
 
 ### LXA_LOG
 
