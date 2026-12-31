@@ -1,0 +1,19 @@
+busy: default, tick 3: busy
+busy: default, tick 3: busy
+busy: default, tick 3: busy
+to be cleared: A height 16 width 16 offset -1,0
+cleared: A, tick 3: default
+cleared: NULL height 0 width 0 offset 0,0
+asked for again after a tick: A, tick 3: busy
+-- another pointer meanwhile
+SetPointer: A
+ClearPointer: default
+SetPointer of the other window: default, tick 3: busy
+-- two windows
+the other one active: C
+active again = "busy"
+both: default, tick 3: busy
+the other one = "busy"
+closed: default
+-- OpenWindowTags
+busy: default, tick 3: busy

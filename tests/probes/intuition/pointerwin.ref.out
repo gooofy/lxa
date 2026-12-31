@@ -1,0 +1,43 @@
+a screen without a window = "default"
+A opened = "default"
+A's set = "A"
+-- two windows
+B's set, A active = "A"
+B active = "B"
+A's changed, B active = "B"
+A active = "C"
+B's cleared = "C"
+B active = "default"
+B's set = "B"
+B closed = "C"
+A active = TRUE
+another one opened = "default"
+and closed = "C"
+a click beside them, active = NULL
+no window active = "default"
+A active = "C"
+-- screens
+one in front = "C"
+the pointer moves there = "C"
+lores = height 16 words 1 at 50,60
+B there, A active = "C"
+B active = "B"
+B's screen behind = "B"
+A active = "C"
+A's screen behind = "C"
+the other one closed = "C"
+A active = "C"
+-- held
+the menu = "C"
+set meanwhile = "A"
+released = "A"
+the window's frame = "A"
+cleared meanwhile = "default"
+released = "default"
+-- requester
+there = "A"
+set = "B"
+gone = "B"
+-- end
+A closed = "default"
+its screen closed = "default"

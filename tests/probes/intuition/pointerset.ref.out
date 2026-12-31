@@ -1,0 +1,139 @@
+-- lores
+default = height 16 words 1 at 100,100
+default: NULL height 0 width 0 offset 0,0
+0,0 = height 16 words 1 at 101,100
+0,0: A height 16 width 16 offset 0,0
+-1,0 = height 16 words 1 at 100,100
+-1,0: A height 16 width 16 offset -1,0
+-5,-3 = height 16 words 1 at 96,97
+-5,-3: A height 16 width 16 offset -5,-3
+3,2 = height 16 words 1 at 104,102
+3,2: A height 16 width 16 offset 3,2
+200,0 = height 16 words 1 at 45,100
+200,0: A height 16 width 16 offset -56,0
+moved = height 16 words 1 at 66,110
+cleared = height 16 words 1 at 121,110
+-- hires
+default = height 16 words 1 at 200,100
+default: NULL height 0 width 0 offset 0,0
+0,0 = height 16 words 1 at 202,100
+0,0: A height 16 width 16 offset 0,0
+-1,0 = height 16 words 1 at 200,100
+-1,0: A height 16 width 16 offset -1,0
+-5,-3 = height 16 words 1 at 192,97
+-5,-3: A height 16 width 16 offset -5,-3
+3,2 = height 16 words 1 at 208,102
+3,2: A height 16 width 16 offset 3,2
+200,0 = height 16 words 1 at 90,100
+200,0: A height 16 width 16 offset -56,0
+moved = height 16 words 1 at 111,110
+cleared = height 16 words 1 at 221,110
+-- superhires
+default = height 16 words 1 at 400,100
+default: NULL height 0 width 0 offset 0,0
+0,0 = height 16 words 1 at 404,100
+0,0: A height 16 width 16 offset 0,0
+-1,0 = height 16 words 1 at 400,100
+-1,0: A height 16 width 16 offset -1,0
+-5,-3 = height 16 words 1 at 384,97
+-5,-3: A height 16 width 16 offset -5,-3
+3,2 = height 16 words 1 at 416,102
+3,2: A height 16 width 16 offset 3,2
+200,0 = height 16 words 1 at 180,100
+200,0: A height 16 width 16 offset -56,0
+moved = height 16 words 1 at 201,110
+cleared = height 16 words 1 at 421,110
+-- hires laced
+default = height 16 words 1 at 200,200
+default: NULL height 0 width 0 offset 0,0
+0,0 = height 16 words 1 at 202,200
+0,0: A height 16 width 16 offset 0,0
+-1,0 = height 16 words 1 at 200,200
+-1,0: A height 16 width 16 offset -1,0
+-5,-3 = height 16 words 1 at 192,194
+-5,-3: A height 16 width 16 offset -5,-3
+3,2 = height 16 words 1 at 208,204
+3,2: A height 16 width 16 offset 3,2
+200,0 = height 16 words 1 at 90,200
+200,0: A height 16 width 16 offset -56,0
+moved = height 16 words 1 at 111,210
+cleared = height 16 words 1 at 221,210
+-- lores laced
+default = height 16 words 1 at 100,201
+default: NULL height 0 width 0 offset 0,0
+0,0 = height 16 words 1 at 101,201
+0,0: A height 16 width 16 offset 0,0
+-1,0 = height 16 words 1 at 100,201
+-1,0: A height 16 width 16 offset -1,0
+-5,-3 = height 16 words 1 at 96,195
+-5,-3: A height 16 width 16 offset -5,-3
+3,2 = height 16 words 1 at 104,205
+3,2: A height 16 width 16 offset 3,2
+200,0 = height 16 words 1 at 45,201
+200,0: A height 16 width 16 offset -56,0
+moved = height 16 words 1 at 66,211
+cleared = height 16 words 1 at 121,211
+-- sizes
+width = 16
+  = height 4 words 1 at 300,40
+ : A height 4 width 16 offset -1,0
+width = 8
+  = height 4 words 1 at 300,40
+ : A height 4 width 8 offset -1,0
+width = 1
+  = height 4 words 1 at 300,40
+ : A height 4 width 1 offset -1,0
+width = 0
+  = height 4 words 1 at 300,40
+ : A height 4 width 0 offset -1,0
+width = 17
+  = height 4 words 1 at 300,40
+ : A height 4 width 17 offset -1,0
+width = 32
+  = height 4 words 1 at 300,40
+ : A height 4 width 32 offset -1,0
+height = 1
+  = height 1 words 1 at 300,40
+  PtrHeight = 1
+height = 0
+  = height 0 words 1 at 300,40
+  PtrHeight = 0
+height = 15
+  = height 15 words 1 at 300,40
+  PtrHeight = 15
+height = 17
+  = height 17 words 1 at 300,40
+  PtrHeight = 17
+height = 200
+  = height 200 words 1 at 300,40
+  PtrHeight = -56
+height = 255
+  = height 255 words 1 at 300,40
+  PtrHeight = -1
+height = 256
+  = height 0 words 1 at 300,40
+  PtrHeight = 0
+height = 257
+  = height 1 words 1 at 300,40
+  PtrHeight = 1
+height = 300
+  = height 44 words 1 at 300,40
+  PtrHeight = 44
+height = 1000
+  = height 232 words 1 at 300,40
+  PtrHeight = -24
+height = -1
+  = height 255 words 1 at 300,40
+  PtrHeight = -1
+height = -2
+  = height 254 words 1 at 300,40
+  PtrHeight = -2
+-- the image
+set = "A"
+the sprite's data is the program's = TRUE
+changed = "changed"
+changed back = "A"
+the same in fast memory = TRUE
+in fast memory = "C"
+NULL = "default"
+NULL: NULL height 0 width 0 offset 0,0
