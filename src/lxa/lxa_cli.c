@@ -209,6 +209,11 @@ bool lxa_cli_prompt_again(void)
     return again;
 }
 
+bool lxa_cli_break_waits(void)
+{
+    return s_break;
+}
+
 bool lxa_cli_signaled(void)
 {
     return s_end;

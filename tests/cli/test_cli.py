@@ -1706,12 +1706,12 @@ assert not os.path.exists(ram[0])
         self.assertEqual(self.ended(), 0)
         self.assertNotIn(b"display: opened", self.log())
 
-    def debug(self):
+    def debug(self, *args, **env):
         """a program that stands at its first instruction"""
         pid, self.fd = pty.fork()
         if pid == 0:
             os.chdir(self.dir)
-            os.execve(LXA, [LXA, "-b", "_start", "C:Type", "hello.txt"], self.env)
+            os.execve(LXA, [LXA, "-b", "_start", *(args or ("C:Type", "hello.txt"))], {**self.env, **env})
         self.addCleanup(os.close, self.fd)
         self.pid, self.seen = pid, b""
         self.expect(b">> ")
@@ -1734,6 +1734,34 @@ assert not os.path.exists(ram[0])
         os.write(self.fd, b"c\n")
         self.expect(b"***Break\r\n")                # the Ctrl-C was for the program, too
         self.ended()
+
+    def test_a_break_from_the_debugger_is_there_at_once(self):
+        """The program does not have to run up to the next frame for it: a short
+        one would be over by then."""
+        self.tool()
+        for clock in (), ("--deterministic",):      # there no frame begins while the debugger waits
+            self.debug(*clock, "clitool", "broken")
+            self.seen = b""
+            os.write(self.fd, b"\x03")
+            self.expect(b"\n>> ")
+            os.write(self.fd, b"c\n")
+            self.expect(b"broken: ")
+            self.expect(b"\r\n")
+            self.assertEqual(self.ended(), 1, self.seen)
+
+    def test_ctrl_c_while_the_terminal_forgets_the_text(self):
+        library = os.path.join(self.dir, "torn_terminal.so")
+        source = os.path.join(os.path.dirname(os.path.abspath(__file__)), "torn_terminal.c")
+        subprocess.run(["cc", "-shared", "-fPIC", "-o", library, source], check=True)
+        self.debug(LD_PRELOAD=library)
+        self.seen = b""
+        os.write(self.fd, b"xy\x03")
+        self.expect(b"\n>> ")
+        self.seen = b""
+        os.write(self.fd, b"zz\n")
+        self.expect(b"(zz)")
+        os.kill(self.pid, signal.SIGTERM)
+        self.assertEqual(self.ended(), 143)
 
     def test_the_debugger_goes_on(self):
         for last in b"c\n", b"\x04":                # Ctrl-D: the end of the input

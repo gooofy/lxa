@@ -904,6 +904,12 @@ int main(int argc, char **argv)
         say("ready\n");
         return 3;
     }
+    if (!strcmp(deed, "broken")) {              /* has a break come already? */
+        LONG broken = (SetSignal(0, 0) & SIGBREAKF_CTRL_C) != 0;
+
+        VPrintf((STRPTR)"broken: %ld\n", &broken);
+        return broken;
+    }
     if (!strcmp(deed, "wait"))                  /* a well-behaved program */
     {
         say("ready\n");

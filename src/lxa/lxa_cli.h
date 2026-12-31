@@ -35,6 +35,7 @@ bool lxa_cli_must_end(void);
 void lxa_cli_at_prompt(bool waits);
 bool lxa_cli_prompt_again(void);    /* a Ctrl-C has come since the last call */
 bool lxa_cli_signaled(void);        /* a signal ends lxa */
+bool lxa_cli_break_waits(void);     /* for the program to go on */
 
 /* Amiga programs make the names of temporary files from the address of their
  * task or stack, which no two processes of one Amiga share.  Those of several

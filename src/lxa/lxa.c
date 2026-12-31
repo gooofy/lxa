@@ -985,13 +985,20 @@ static void _debug_print_symtab (void)
 /* A line from the terminal without its end, NULL at the end of the input (Ctrl-D)
  * and when lxa is to end.  Ctrl-C takes back what has been typed; on_signal()
  * notes it for the program.  Signals are let in only while this waits: one that
- * came just before a read() would be seen after the next line. */
+ * came just before a read() would be seen after the next line.  For the same
+ * reason read() must not wait: with Ctrl-C the terminal forgets what was typed,
+ * and while it does so pselect() may see a line that is not there.  The terminal
+ * is opened once more for that, since O_NONBLOCK on standard input would be
+ * there for the shell, too. */
 static char *_debug_read_line(void)
 {
     static char line[4097];     /* a terminal hands over 4096 characters at most */
     sigset_t during, before;
     size_t size = 0;
     ssize_t n = 1;
+    const char *name = ttyname(STDIN_FILENO);
+    int own = name ? open(name, O_RDONLY | O_NONBLOCK | O_NOCTTY | O_CLOEXEC) : -1;
+    int terminal = own >= 0 ? own : STDIN_FILENO;
 
     sigemptyset(&during);
     sigaddset(&during, SIGINT);
@@ -1005,12 +1012,12 @@ static char *_debug_read_line(void)
         fd_set in;
 
         FD_ZERO(&in);
-        FD_SET(STDIN_FILENO, &in);
-        if (pselect(STDIN_FILENO + 1, &in, NULL, NULL, NULL, &before) >= 0)
+        FD_SET(terminal, &in);
+        if (pselect(terminal + 1, &in, NULL, NULL, NULL, &before) >= 0)
         {
             char more[4096];
 
-            n = read(STDIN_FILENO, more, sizeof(more));
+            n = read(terminal, more, sizeof(more));
             for (ssize_t i = 0; i < n; i++)
             {
                 if (more[i] == '\n' && size == sizeof(line) - 1)
@@ -1018,6 +1025,8 @@ static char *_debug_read_line(void)
                 if (size < sizeof(line) - 1)
                     line[size++] = more[i];
             }
+            if (n < 0 && errno == EAGAIN)
+                n = 1;
         }
         else if (errno != EINTR)
             n = -1;
@@ -1032,6 +1041,15 @@ static char *_debug_read_line(void)
 
     lxa_cli_at_prompt(false);
     sigprocmask(SIG_SETMASK, &before, NULL);
+    if (own >= 0)
+        close(own);
+    if (lxa_cli_break_waits())
+    {
+        /* the program gets it from the vertical blank: at once, since it may be
+         * over before the next frame */
+        g_pending_irq |= 1 << 3;
+        vclock_end_timeslice();
+    }
     if (!got)
     {
         fputs("\n", stderr);
