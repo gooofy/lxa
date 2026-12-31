@@ -6,6 +6,7 @@ import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -21,9 +22,11 @@ from rdd import backend_ref, captures  # noqa: E402
 from rdd.pylxa import Lxa  # noqa: E402
 
 SAVELOOK = os.path.join(BUILD, "target", "sys", "Tools", "SaveLook")
+DISTURB = os.path.join(BUILD, "target", "samples", "Samples", "Tests", "Intuition", "Disturb")
 DEFAULT_LOOK = os.path.join(ROOT, "src", "look", "default.look")
 ORIGINAL_LOOK = os.path.join(captures.private_root(), "look", "original.look")
 HIRES = 0x8000
+WB_FONTS = os.path.join(backend_ref.REFSYS, "SYS-aga", "Fonts")
 
 
 def parts(path):
@@ -53,6 +56,8 @@ def fnv1a(data):
 
 class SaveLookTest(unittest.TestCase):
     def setUp(self):
+        if os.environ.get("RDD_APART"):
+            self.skipTest("ctest runs them as rdd_savelook_lxa and rdd_savelook_thereference")
         tmp = tempfile.TemporaryDirectory(prefix="lxa-savelook-")
         self.addCleanup(tmp.cleanup)
         self.dir = tmp.name
@@ -89,10 +94,10 @@ class OnLxa(SaveLookTest):
     def save(self, args="", **kw):
         return self.run_lxa("SYS:Tools/SaveLook", args, **kw)
 
-    def script(self, text):
+    def script(self, text, **kw):
         with open(os.path.join(self.ram, "script"), "w") as f:
             f.write(text)
-        self.assertEqual(self.run_lxa("C:Execute", "RAM:script")[0], 0)
+        self.assertEqual(self.run_lxa("C:Execute", "RAM:script", **kw)[0], 0)
 
     def check_look(self, path):
         """It is all of lxa's look, but for menu images in the sizes of fonts that are not there."""
@@ -113,10 +118,9 @@ class OnLxa(SaveLookTest):
         self.check_look(os.path.join(self.ram, "original.look"))
         self.assertEqual(sorted(os.listdir(self.ram)), ["ENV", "T", "original.look"])
 
-    @unittest.skipUnless(os.path.isdir(os.path.join(backend_ref.REFSYS, "SYS-aga", "Fonts")),
-                         "the fonts of Workbench 3.1 are not here")
+    @unittest.skipUnless(os.path.isdir(WB_FONTS), "the fonts of Workbench 3.1 are not here")
     def test_with_the_fonts_of_workbench_the_rom_is_the_same(self):
-        code, output = self.save(extra_assigns={"FONTS": os.path.join(backend_ref.REFSYS, "SYS-aga", "Fonts")})
+        code, output = self.save(extra_assigns={"FONTS": WB_FONTS})
         self.assertEqual((code, " 48 sizes" in output), (0, True), output)
         self.assertEqual(self.packed(os.path.join(self.ram, "original.look")), self.packed(DEFAULT_LOOK))
 
@@ -124,6 +128,106 @@ class OnLxa(SaveLookTest):
         code, output = self.save("RAM:two.look", prepare=lambda lxa: lxa.screenmode_prefs(HIRES, 640, 256, 1))
         self.assertEqual(code, 0, output)
         self.check_look(os.path.join(self.ram, "two.look"))
+
+    @unittest.skipUnless(os.path.isdir(WB_FONTS), "the fonts of Workbench 3.1 are not here")
+    def test_little_memory(self):
+        """Whatever fails is named; "complete" is only what has everything."""
+        assigns = {"FONTS": WB_FONTS}
+        full = parts(DEFAULT_LOOK)      # with these fonts it is all of it
+        codes = set()
+        for free in (232, 256, 280):
+            path = os.path.join(self.ram, "%d.look" % free)
+            code, output = self.run_lxa(
+                "SYS:Tests/Exec/HoldMemory", "%d SYS:Tools/SaveLook RAM:%d.look" % (free * 1024, free),
+                extra_assigns=assigns)
+            codes.add(code)
+            with self.subTest(kilobytes=free):
+                self.check_partial(path, code, output, full)
+        self.assertEqual(codes, {0, 5, 20})
+
+    @unittest.skipUnless(os.path.isdir(WB_FONTS), "the fonts of Workbench 3.1 are not here")
+    def test_no_memory_for_a_moment(self):
+        """Another program takes all of it while SaveLook is at work."""
+        assigns = {"FONTS": WB_FONTS}
+        full = parts(DEFAULT_LOOK)      # with these fonts it is all of it
+        path = os.path.join(self.ram, "a.look")
+        lost = ""
+        # when images are drawn, before the list of the fonts, among them
+        for ticks in (100, 1000, 1065):
+            self.script("Run >NIL: SYS:Tools/SaveLook >RAM:said RAM:a.look\n"
+                        "SYS:Tests/Exec/HoldMemory 99999999 %d\n"          # only waits
+                        "SYS:Tests/Exec/HoldMemory 0 300\nWait 60\n" % ticks, extra_assigns=assigns)
+            output = self.read("said")
+            code = 0 if output.endswith("is complete.\n") else 5
+            with self.subTest(ticks=ticks):
+                self.check_partial(path, code, output, full)
+            os.unlink(path)
+            lost += output
+        for part in ("DEPTH med", "MENUCHECK for topaz.font 8", "the menu images for courier.font 24"):
+            self.assertIn("Left out: %s: there is not enough memory\n" % part, lost)
+
+    def check_partial(self, path, code, output, full):
+        """complete, or something is named, or nothing is there"""
+        self.assertEqual("is complete." in output, code == 0, output)
+        self.assertEqual("Left out: " in output, code == 5, output)
+        for other in ("does not have it", "not made of", "no such gadget"):
+            self.assertNotIn(other, output)
+        self.assertEqual(os.path.exists(path), code in (0, 5), output)
+        if code in (0, 5):
+            saved = parts(path)
+            self.assertEqual([k for k, v in saved.items() if v != full[k]], [])
+            self.assertEqual(len(saved) == len(full), code == 0, output)
+
+    def test_a_font_that_cannot_be_opened(self):
+        """a line for each, and only what is not the disk's lack is a warning"""
+        fonts = os.path.join(self.dir, "fonts")
+        for name in ("gone", "bad"):
+            os.makedirs(os.path.join(fonts, name))
+            with open(os.path.join(fonts, name + ".font"), "wb") as f:      # FontContentsHeader, one FontContents
+                f.write(struct.pack(">HH256sHBB", 0x0f00, 1, b"%s/14" % name.encode(), 14, 0, 0x62))
+        code, output = self.save("RAM:a.look QUIET", extra_assigns={"FONTS": fonts})
+        self.assertEqual(code, 0, output)
+        self.assertEqual(sorted(output.splitlines()), ["Not there: the font bad.font 14: its file is missing",
+                                                       "Not there: the font gone.font 14: its file is missing"])
+        with open(os.path.join(fonts, "bad", "14"), "wb") as f:
+            f.write(b"no font")
+        code, output = self.save("RAM:a.look QUIET", extra_assigns={"FONTS": fonts})
+        self.assertEqual(code, 5, output)
+        self.assertEqual(sorted(output.splitlines()), [
+            "Left out: the menu images for bad.font 14: the font cannot be opened",
+            "Not there: the font gone.font 14: its file is missing"])
+        self.check_look(os.path.join(self.ram, "a.look"))
+
+    def write(self, name, text):
+        with open(os.path.join(self.ram, name), "w") as f:
+            f.write(text)
+
+    def read(self, name):
+        with open(os.path.join(self.ram, name), encoding="latin-1") as f:
+            return f.read()
+
+    def test_other_files_are_left_alone(self):
+        for name in ("a.look", "a.look.new", "a.look.ne1", "a.look.old"):
+            self.write(name, name)
+        self.assertEqual(self.save("RAM:a.look QUIET"), (0, ""))
+        self.check_look(os.path.join(self.ram, "a.look"))
+        for name in ("a.look.new", "a.look.ne1", "a.look.old"):
+            self.assertEqual(self.read(name), name)
+        self.assertEqual(sorted(os.listdir(self.ram)),
+                         ["ENV", "T", "a.look", "a.look.ne1", "a.look.new", "a.look.old"])
+
+    def test_the_old_file_is_not_lost(self):
+        """No file gets the name, because the host has it in capitals, too."""
+        self.write("a.look", "old\n")
+        self.write("A.LOOK", "other\n")
+        code, output = self.save("RAM:a.look QUIET")
+        self.assertEqual(code, 20, output)
+        self.assertRegex(output, r"SaveLook: The old file cannot be replaced: [^\n]*\n\Z")
+        left = [n for n in os.listdir(self.ram) if n not in ("ENV", "T")]
+        self.assertEqual(sorted(self.read(n) for n in left), ["old\n", "other\n"])
+        for name in left:               # the name it has now is told, if it is another one
+            if name.endswith(".old"):
+                self.assertTrue(output.startswith('The old file is "RAM:%s" now.\n' % name), output)
 
     def test_no_memory_is_lost(self):
         one = "C:Avail >RAM:free%d\n"
@@ -198,6 +302,7 @@ class OnTheReference(SaveLookTest):
         shutil.rmtree(exchange, ignore_errors=True)
         os.makedirs(exchange)
         shutil.copy(SAVELOOK, exchange)
+        shutil.copy(DISTURB, exchange)
         with open(os.path.join(exchange, "small"), "w") as f:
             f.write(SMALL)
         selftest.refctl("boot", "--id", str(inst))
@@ -241,6 +346,15 @@ class OnTheReference(SaveLookTest):
         self.assertIn("SURVIVOR no", agent.cmd("QUIT 10000"))
         self.assertEqual([n for n in os.listdir(exchange) if n.startswith("c.look")], [])
         self.assertEqual(workbench(), before)
+
+        # somebody activates another window: once, and all the time
+        code, output = run("LXAREF:Disturb WINDOW 1 LXAREF:SaveLook LXAREF:once.look QUIET")
+        self.assertEqual((code, output), (["RC 0"], ""))
+        self.assertTrue(parts(os.path.join(exchange, "once.look")) == parts(ORIGINAL_LOOK), "not what was saved before")
+        code, output = run("LXAREF:Disturb WINDOW 3000 LXAREF:SaveLook LXAREF:all.look QUIET")
+        self.assertEqual((code, output), (["RC 5"], "Left out: the busy pointer: another window became the active one, "
+                                                    "or the mouse was moved\n"))
+        self.assertNotIn(("pointer", "", "BUSY"), parts(os.path.join(exchange, "all.look")))
 
         run("C:Mount SMALL: FROM LXAREF:small")
         run("SYS:System/Format DRIVE SMALL: NAME small NOICONS QUICK FFS")

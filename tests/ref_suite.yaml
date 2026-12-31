@@ -58,6 +58,8 @@ Tests/Exec/MathIeeeSingBasMulDiv: {lxa_only: "on the A4000/040 reference (FS-UAE
 Tests/Expansion/BoardConfig:    {lxa_only: "boot-time AutoConfig (AllocExpansionMem/ConfigBoard/ConfigChain with absolute slots): results depend on the machine's Zorro boards, ConfigBoard writes the live AutoConfig space and AllocExpansionMem(0) hangs AmigaOS 3.1"}
 Tests/Exec/LibraryLxa:          {lxa_only: "sections of Tests/Exec/Library that re-initialise the calling CLI, need lxa's filesystems/resident list, or test hardware (sprites, copper, floppy, SCSI, parallel, gameport) and lxa fixtures; the reference-valid sections are in Tests/Exec/Library"}
 Tests/Exec/LibLoad:             {lxa_only: "a library between its Init and Open is protected from expunging, and an init routine that opens its own library gets NULL, and a library asked for as a device keeps its code; AmigaOS 3.1 expunges the library in the first case, hangs in the second and crashes in the third"}
+Tests/Intuition/Disturb:        {lxa_only: "no test: a tool that moves the mouse or activates a window while another program is at work (tests/rdd/test_savelook.py)"}
+Tests/Exec/HoldMemory:          {lxa_only: "no test: a tool that runs a command while little memory is free (tests/rdd/test_savelook.py)"}
 Tests/Exec/LibIdent:            {lxa_only: "diagnostic for LXA_OVERRIDE (Phase 235): prints the identity of the library implementation that answered, which differs by design between lxa and AmigaOS 3.1"}
 Tests/Dos/ErrorReportLong:      {lxa_only: "names of more than 96 characters; AmigaOS 3.1 has room for 30 and writes over its own stack (what fits is probed by dos/errlong)"}
 Tests/Intuition/ScreenFront:    {lxa_only: "waits for a break while screenview_gtest looks at lxa's host windows"}

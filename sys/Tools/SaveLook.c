@@ -64,7 +64,7 @@ struct Library *DiskfontBase = NULL;
 #define V39 39                          /* AmigaOS 3.0 */
 
 #define DEFAULT_FILE "RAM:original.look"
-#define NEW_SUFFIX ".new"
+#define SUFFIX 5                        /* ".new" or ".old" and the 0 */
 #define MAX_NAME 256
 #define MAX_FILE_NAME 30                /* the Fast File System cuts off what is longer */
 
@@ -113,6 +113,20 @@ static void left_out(const char *what, const char *more, const char *why) {
     end_line();
     Printf((STRPTR)"Left out: %s%s: %s\n", (LONG)what, (LONG)more, (LONG)why);
     g_rc = RETURN_WARN;
+}
+
+/* Nothing that SaveLook asks for one at a time needs as much memory.  Most calls
+ * do not say why they fail: with less than this free, memory is the reason. */
+#define ENOUGH 32768
+static const char g_no_memory[] = "there is not enough memory";
+
+static BOOL memory_is_short(void) {
+    return AvailMem(MEMF_ANY | MEMF_LARGEST) < ENOUGH || AvailMem(MEMF_CHIP | MEMF_LARGEST) < ENOUGH;
+}
+
+/* why something failed: that, unless it was the memory */
+static const char *unless_memory(const char *why) {
+    return memory_is_short() ? g_no_memory : why;
 }
 
 /* ------------------------------------------------------------------------ */
@@ -310,8 +324,8 @@ static void free_drawing(struct Drawing *d) {
 }
 
 /* height 0: as high as the image is by itself; for two colors the bits of the pens
- * from first on, count of them, are drawn */
-static BOOL new_drawing(struct Drawing *d, WORD i, WORD size, WORD look, WORD height, WORD first, WORD count) {
+ * from first on, count of them, are drawn.  Returns why it failed, or NULL. */
+static const char *new_drawing(struct Drawing *d, WORD i, WORD size, WORD look, WORD height, WORD first, WORD count) {
     if (look != LOOK_TWO)
         count = 1;
     if (look == LOOK_OLD)
@@ -326,12 +340,12 @@ static BOOL new_drawing(struct Drawing *d, WORD i, WORD size, WORD look, WORD he
 
         if (!im) {
             free_drawing(d);
-            return FALSE;
+            return unless_memory("it cannot be made");
         }
         d->im[d->count] = im;
         d->dri[d->count] = dri;
     }
-    return TRUE;
+    return NULL;
 }
 
 /* draws the image on a ground of that color and reads w x h pixels at x, y of it */
@@ -612,7 +626,7 @@ static const char *save_drawing(const struct Drawing *d, WORD i, WORD size, WORD
 }
 
 static void save_image(WORD i, WORD size, WORD look) {
-    const char *why = "this AmigaOS does not have it";
+    const char *why;
     struct Drawing d;
     char what[20];
 
@@ -620,7 +634,7 @@ static void save_image(WORD i, WORD size, WORD look) {
      * that AmigaOS 2 lacks are named once, by save_menus(). */
     if (is_menu_image(i) && (look == LOOK_TWO || IntuitionBase->LibNode.lib_Version < V39))
         return;
-    if (new_drawing(&d, i, size, look, 0, 0, PLANES)) {
+    if (!(why = new_drawing(&d, i, size, look, 0, 0, PLANES))) {
         why = save_drawing(&d, i, size, look);
         free_drawing(&d);
     }
@@ -653,13 +667,15 @@ static BOOL is_row(const UBYTE *cells, const UBYTE *row, WORD w, WORD bit) {
  * make up its rows at that height: may[y] has a bit for each that is possible.
  * For two colors one bit of the pens is drawn at each height, in turn: the rows do
  * not depend on the pens, and all bits would take a 68000 half a minute more. */
-static BOOL match_rows(WORD i, WORD size, WORD look, WORD height, UWORD *may) {
+static const char *match_rows(WORD i, WORD size, WORD look, WORD height, UWORD *may) {
     struct Kept *keep = kept(look, size, i);
+    WORD bit = look == LOOK_TWO ? height % PLANES : -1;
     struct Drawing d;
-    WORD s, y, row, bit = look == LOOK_TWO ? height % PLANES : -1;
+    const char *why = new_drawing(&d, i, size, look, height, bit, 1);
+    WORD s, y, row;
 
-    if (!new_drawing(&d, i, size, look, height, bit, 1))
-        return FALSE;
+    if (why)
+        return why;
     for (s = 0; s < STATES; s++) {
         draw_on(&d, s, 0, g_cells[0], keep->x, keep->y, keep->w, height);
         for (y = 0; y < height; y++)
@@ -668,13 +684,15 @@ static BOOL match_rows(WORD i, WORD size, WORD look, WORD height, UWORD *may) {
                     may[y] &= ~(1 << row);
     }
     free_drawing(&d);
-    return TRUE;
+    return NULL;
 }
 
-/* the rows of an image at one height, for med (and hi) or low */
-static BOOL save_height(WORD i, WORD size, WORD height) {
+/* The rows of an image at one height, for med (and hi) or low.  Returns why there
+ * are none, or NULL. */
+static const char *save_height(WORD i, WORD size, WORD height) {
     UWORD may[MAX_HEIGHT];
     UBYTE rows[MAX_HEIGHT];
+    const char *why;
     BOOL found = FALSE;
     WORD y, s, look, row = 0;
 
@@ -684,16 +702,16 @@ static BOOL save_height(WORD i, WORD size, WORD height) {
         for (s = size; s < 3; s += 2)   /* med and hi, or low alone */
             if (kept(look, s, i)->there) {
                 found = TRUE;
-                if (!match_rows(i, s, look, height, may))
-                    return FALSE;
+                if ((why = match_rows(i, s, look, height, may)))
+                    return why;
             }
     if (!found)
-        return TRUE;                    /* it has been said that the image is missing */
+        return NULL;                    /* it has been said that the image is missing */
     for (y = 0; y < height; y++) {
         while (row < ROWS && !(may[y] & 1 << row))
             row++;
         if (row == ROWS)
-            return FALSE;
+            return "they are not made of the image's rows";
         rows[y] = row;
     }
     put("rows ");
@@ -705,7 +723,7 @@ static BOOL save_height(WORD i, WORD size, WORD height) {
     for (y = 0; y < height; y++)
         put_field(" ", rows[y]);
     put_ch('\n');
-    return TRUE;
+    return NULL;
 }
 
 static void save_stretched(void) {
@@ -714,14 +732,13 @@ static void save_stretched(void) {
     put_ch('\n');
     for (i = 0; i < IMAGES; i++)
         for (size = 0; g_images[i].stretches && size < 2; size++) {
-            BOOL complete = TRUE;
+            const char *why = NULL, *now;
 
             for (height = MIN_HEIGHT; height <= MAX_HEIGHT && !stopped(); height++)
-                if (height != ROWS && !save_height(i, size, height))
-                    complete = FALSE;
-            if (!complete)
-                left_out(g_images[i].name, size ? " low in other heights" : " med in other heights",
-                         "they are not made of the image's rows");
+                if (height != ROWS && (now = save_height(i, size, height)))
+                    why = now;
+            if (why)
+                left_out(g_images[i].name, size ? " low in other heights" : " med in other heights", why);
             say(".");
         }
 }
@@ -793,8 +810,8 @@ static ULONG menu_bytes(const struct Box *b) {
     return sizeof(struct MenuPicture) + (LONG)b->w * b->h;
 }
 
-/* keeps a menu image if its size is new */
-static void keep_drawing(const struct Drawing *d, WORD i) {
+/* Keeps a menu image if its size is new.  Returns why it cannot, or NULL. */
+static const char *keep_drawing(const struct Drawing *d, WORD i) {
     const struct Image *im = d->im[0];
     struct MenuPicture **link = find_menu(i, im), *m;
     const char *why;
@@ -802,21 +819,17 @@ static void keep_drawing(const struct Drawing *d, WORD i) {
     WORD y;
 
     if (is_menu(*link, i, im))
-        return;
+        return NULL;
     if (im->Width < 1 || im->Height < 1 || im->Width > MAX_BOX || im->Height > MAX_BOX) {
         g_no_room++;
-        return;
+        return NULL;
     }
     draw_image(d, 0, g_cells[0]);
-    if ((why = unfit(g_cells, 1, im, &b))) {
-        left_out(g_images[i].name, " in the size of a font", why);
-        return;
-    }
+    if ((why = unfit(g_cells, 1, im, &b)))
+        return why;
     m = AllocMem(menu_bytes(&b), MEMF_ANY);
-    if (!m) {
-        fail("There is not enough memory", 0);
-        return;
-    }
+    if (!m)
+        return g_no_memory;
     m->i = i;
     m->im = *im;
     m->box = b;
@@ -828,37 +841,50 @@ static void keep_drawing(const struct Drawing *d, WORD i) {
         if (room > g_more_room) {
             g_no_room++;
             FreeMem(m, menu_bytes(&b));
-            return;
+            return NULL;
         }
         g_more_room -= room;
     }
     m->next = *link;
     *link = m;
+    return NULL;
+}
+
+/* one line about a font: its name and size, and what is with it */
+static void say_font(const char *begin, const struct TextAttr *ta, const char *why) {
+    end_line();
+    Printf((STRPTR)"%s%s %ld: %s\n", (LONG)begin, (LONG)ta->ta_Name, ta->ta_YSize, (LONG)why);
 }
 
 /* both images in the sizes for the font */
-static void keep_menus(struct TextFont *tf) {
+static void keep_menus(struct TextFont *tf, const struct TextAttr *ta) {
     struct TextFont *before = g_dri.dri_Font;
     struct Drawing d;
+    const char *why;
     WORD i;
 
     g_dri.dri_Font = tf;
     for (i = 0; i < IMAGES; i++)
-        if (is_menu_image(i) && new_drawing(&d, i, 0, LOOK_NEW, 0, 0, 1)) {
-            keep_drawing(&d, i);
-            free_drawing(&d);
+        if (is_menu_image(i)) {
+            if (!(why = new_drawing(&d, i, 0, LOOK_NEW, 0, 0, 1))) {
+                why = keep_drawing(&d, i);
+                free_drawing(&d);
+            }
+            if (why) {
+                say_font(g_images[i].which == AMIGAKEY ? "Left out: AMIGAKEY for " : "Left out: MENUCHECK for ", ta, why);
+                g_rc = RETURN_WARN;
+            }
         }
     g_dri.dri_Font = before;
 }
 
-/* all fonts that this system has; their list, or NULL */
+/* All fonts that this system has; their list, or NULL without the memory for it.
+ * AvailFonts() does not tell when it leaves out fonts because memory is short. */
 static struct AvailFontsHeader *list_fonts(LONG *size) {
     struct AvailFontsHeader *fonts = NULL;
     LONG more = 4096;
 
     *size = 0;
-    if (!DiskfontBase)
-        return NULL;
     do {
         if (fonts)
             FreeMem(fonts, *size);
@@ -867,7 +893,33 @@ static struct AvailFontsHeader *list_fonts(LONG *size) {
         if (fonts)
             more = AvailFonts(fonts, *size, AFF_MEMORY | AFF_DISK);
     } while (fonts && more > 0);
+    if (fonts && memory_is_short()) {
+        FreeMem(fonts, *size);
+        fonts = NULL;
+    }
     return fonts;
+}
+
+/* The menu images for one font of the list.  A font whose file the disk lacks is
+ * no loss: lxa has the images for the fonts of Workbench 3.1. */
+static void keep_font(struct TextAttr *ta) {
+    struct TextFont *tf;
+    LONG code;
+
+    SetIoErr(0);
+    tf = OpenDiskFont(ta);
+    code = IoErr();
+    if (tf && tf->tf_YSize == ta->ta_YSize)
+        keep_menus(tf, ta);
+    else if (!tf && code == ERROR_OBJECT_NOT_FOUND)
+        say_font("Not there: the font ", ta, "its file is missing");
+    else {                              /* or it is another size, which was easier to have */
+        say_font("Left out: the menu images for ", ta,
+                 code == ERROR_NO_FREE_STORE ? g_no_memory : unless_memory("the font cannot be opened"));
+        g_rc = RETURN_WARN;
+    }
+    if (tf)
+        CloseFont(tf);
 }
 
 static void save_menus(void) {
@@ -882,17 +934,21 @@ static void save_menus(void) {
         return;
     }
     for (n = 8; n <= 9; n++)
-        if ((tf = rom_font(n)))
-            keep_menus(tf);
-    fonts = list_fonts(&size);
+        if ((tf = rom_font(n))) {
+            struct TextAttr ta = { (STRPTR)"topaz.font", n, 0, 0 };
+
+            keep_menus(tf, &ta);
+        }
+    fonts = DiskfontBase ? list_fonts(&size) : NULL;
+    if (!fonts)
+        left_out("MENUCHECK and AMIGAKEY", " in the sizes of the disk's fonts",
+                 DiskfontBase ? g_no_memory : unless_memory("diskfont.library cannot be opened"));
     for (n = 0; fonts && n < fonts->afh_NumEntries && !stopped(); n++) {
         struct AvailFonts *af = (struct AvailFonts *)&fonts[1] + n;
 
         /* Not outline fonts, which have any size: those that somebody drew */
-        if ((af->af_Attr.ta_Flags & FPF_DESIGNED) && (tf = OpenDiskFont(&af->af_Attr))) {
-            keep_menus(tf);
-            CloseFont(tf);
-        }
+        if (af->af_Attr.ta_Flags & FPF_DESIGNED)
+            keep_font(&af->af_Attr);
     }
     if (fonts)
         FreeMem(fonts, size);
@@ -914,6 +970,7 @@ static void save_menus(void) {
         Printf((STRPTR)" %ld sizes", n);
         if (g_no_room)
             Printf((STRPTR)", %ld more for which lxa has no room", g_no_room);
+        g_in_line = TRUE;
     }
 }
 
@@ -942,6 +999,7 @@ static APTR g_visual;
 #define SCREEN_TEXT 1                   /* the color of TEXTPEN there, and of nothing else */
 static UWORD g_screen_pens[] = { 7, 6, SCREEN_TEXT, 2, 3, 4, 5, 0, 6, 7, 6, 7, (UWORD)~0 };
 
+/* FALSE: there is not enough memory */
 static BOOL open_screen(void) {
     struct DrawInfo *dri;
     WORD i, n;
@@ -965,11 +1023,12 @@ static BOOL open_screen(void) {
         g_bit_dri[n].dri_Depth = 1;
         g_bit_dri[n].dri_Flags |= DRIF_NEWLOOK;
     }
-    if (GadToolsBase && (g_visual = GetVisualInfoA(g_screen, NULL)))
-        g_window = OpenWindowTags(NULL, WA_CustomScreen, (ULONG)g_screen, WA_Left, 0, WA_Top, 0, WA_Width, 200,
-                                  WA_Height, 64, WA_Borderless, TRUE, WA_Backdrop, TRUE, WA_SmartRefresh, TRUE,
-                                  WA_Activate, FALSE, WA_RMBTrap, TRUE, TAG_END);
-    return TRUE;
+    if (GadToolsBase && !(g_visual = GetVisualInfoA(g_screen, NULL)))
+        return FALSE;
+    g_window = OpenWindowTags(NULL, WA_CustomScreen, (ULONG)g_screen, WA_Left, 0, WA_Top, 0, WA_Width, 200,
+                              WA_Height, 64, WA_Borderless, TRUE, WA_Backdrop, TRUE, WA_SmartRefresh, TRUE,
+                              WA_Activate, FALSE, WA_RMBTrap, TRUE, TAG_END);
+    return g_window != NULL;
 }
 
 static void close_screen(void) {
@@ -980,6 +1039,8 @@ static void close_screen(void) {
     if (g_screen)
         CloseScreen(g_screen);
 }
+
+static const char g_no_gadget[] = "there is no such gadget";
 
 /* draws a gadget and reads where it has TEXTPEN: 1 in cells, w x h of them */
 static BOOL draw_gadget(ULONG kind, WORD w, WORD h, const struct TagItem *tags, Cells cells) {
@@ -1037,15 +1098,17 @@ static const char *save_cycle(void) {
     struct Box b;
     WORD more, row, y, repeat;
 
-    if (!g_window || !draw_gadget(CYCLE_KIND, 80, CYCLE_GADGET, tags, g_cells[0]))
-        return "there is no such gadget";
+    if (!GadToolsBase)
+        return unless_memory("gadtools.library cannot be opened");
+    if (!draw_gadget(CYCLE_KIND, 80, CYCLE_GADGET, tags, g_cells[0]))
+        return unless_memory(g_no_gadget);
     if (!find_box(g_cells, 1, CYCLE_ALL, CYCLE_GADGET, &b))
         return "it is empty";
     if (b.x < CYCLE_X || b.y < CYCLE_Y || b.x + b.w > CYCLE_X + CYCLE_W || b.y + b.h > CYCLE_Y + CYCLE_H)
         return "it has another size or place than lxa needs";
     for (more = 1; more <= CYCLE_HIGHER; more++) {
         if (!draw_gadget(CYCLE_KIND, 80, CYCLE_GADGET + more, tags, g_cells[1]))
-            return "there is no such gadget";
+            return unless_memory(g_no_gadget);
         for (row = 0; row < CYCLE_H; row++)
             for (y = 0; y < CYCLE_H + more; y++) {
                 WORD from = y <= row ? y : y <= row + more ? row : y - more;
@@ -1071,8 +1134,12 @@ static const char *save_check(void) {
     static const struct TagItem tags[] = { { GTCB_Checked, TRUE }, { GTCB_Scaled, TRUE }, { TAG_END, 0 } };
     struct Box b;
 
-    if (!g_window || GadToolsBase->lib_Version < V39 || !draw_gadget(CHECKBOX_KIND, 26, 13, tags, g_cells[0]))
+    if (!GadToolsBase)
+        return unless_memory("gadtools.library cannot be opened");
+    if (GadToolsBase->lib_Version < V39)
         return "this AmigaOS does not have it";
+    if (!draw_gadget(CHECKBOX_KIND, 26, 13, tags, g_cells[0]))
+        return unless_memory(g_no_gadget);
     if (!find_box(g_cells, 1, 26, 13, &b))
         return "it is empty";
     put("\nshape CHECK26X13 26x13\n");
@@ -1137,16 +1204,46 @@ static WORD busy_offset(UWORD *image) {
     return 1;
 }
 
+/* TRUE when g_window is the active one, for which it waits a while */
+static BOOL activate(void) {
+    WORD ticks;
+
+    if (IntuitionBase->ActiveWindow != g_window)
+        ActivateWindow(g_window);
+    for (ticks = 0; ticks < 50 && IntuitionBase->ActiveWindow != g_window; ticks++)
+        Delay(1);
+    return IntuitionBase->ActiveWindow == g_window;
+}
+
+#define POINTER_BYTES (2 * POINTER_ROWS * sizeof(UWORD))
+
+/* Shows the busy pointer and looks at it: its pixels, and its offset, which is 1 when
+ * that was not found.  FALSE: it was not to be seen. */
+static BOOL look_at_busy_pointer(UWORD *words, WORD *offset, UWORD *image) {
+    const struct SimpleSprite *s;
+
+    SetWindowPointer(g_window, WA_BusyPointer, TRUE, TAG_END);
+    if (!(s = pointer_sprite()))
+        return FALSE;
+    memcpy(words, s->posctldata + 2, POINTER_BYTES);
+    *offset = busy_offset(image);
+    return TRUE;
+}
+
 /* The busy pointer has no call that hands it out, but SetWindowPointer() shows it,
  * and what is shown is in the sprite that GfxBase names: its pixels and place.
- * For that the window must be the active one for a moment. */
+ * For that the window must be the active one for a moment.  The user may activate
+ * another window or move the mouse meanwhile, so it counts only when two looks
+ * one after the other agree and the window was active all the time. */
 static const char *save_busy_pointer(void) {
-    static UWORD words[2 * POINTER_ROWS];
+    static UWORD words[POINTER_BYTES / sizeof(UWORD)], again[POINTER_BYTES / sizeof(UWORD)];
+    const UWORD *normal = g_prefs.PointerMatrix + 2;
+    const char *why = NULL;
     const struct SimpleSprite *s;
     UWORD *image;
-    WORD tries, offset = 1;
+    WORD tries, offset, offset_again;
 
-    if (!g_window || IntuitionBase->LibNode.lib_Version < V39)
+    if (IntuitionBase->LibNode.lib_Version < V39)
         return "this AmigaOS does not have it";
     SetWindowPointer(g_window, WA_BusyPointer, TRUE, TAG_END);
     if (g_window->Pointer) {            /* as on lxa: the window has it as if SetPointer() had set it */
@@ -1154,30 +1251,38 @@ static const char *save_busy_pointer(void) {
             return "it has another size than lxa needs";
         return put_pointer("BUSY", g_window->Pointer + 2, g_window->XOffset, g_window->YOffset);
     }
-    ClearPointer(g_window);
-    ActivateWindow(g_window);
-    for (tries = 0; tries < 50 && IntuitionBase->ActiveWindow != g_window; tries++)
-        Delay(1);
-    if (IntuitionBase->ActiveWindow != g_window || !(s = pointer_sprite()))
-        return "the mouse pointer cannot be looked at";
-    if (memcmp(s->posctldata + 2, g_prefs.PointerMatrix + 2, sizeof(words)))
-        return "the mouse pointers were changed in the Pointer preferences";
     image = AllocMem(sizeof(g_prefs.PointerMatrix), MEMF_CHIP | MEMF_CLEAR);
     if (!image)
-        return "there is not enough memory";
-    for (tries = 0; tries < 20 && offset > 0; tries++) {
-        SetWindowPointer(g_window, WA_BusyPointer, TRUE, TAG_END);
-        if (!(s = pointer_sprite()))
+        return g_no_memory;
+    for (tries = 0; tries < 10; tries++) {
+        if (tries)
+            Delay(5);
+        ClearPointer(g_window);
+        why = "another window became the active one, or the mouse was moved";
+        if (!activate())
+            continue;
+        s = pointer_sprite();
+        if (!s) {
+            why = "the mouse pointer cannot be looked at";
+            continue;
+        }
+        if (memcmp(s->posctldata + 2, normal, POINTER_BYTES)) {
+            why = "the mouse pointers were changed in the Pointer preferences";
+            continue;
+        }
+        if (!look_at_busy_pointer(words, &offset, image) || !look_at_busy_pointer(again, &offset_again, image)) {
+            why = "it has another size than lxa needs";
+            continue;
+        }
+        if (IntuitionBase->ActiveWindow == g_window && offset <= 0 && offset == offset_again
+            && !memcmp(words, again, POINTER_BYTES) && memcmp(words, normal, POINTER_BYTES)) {
+            why = NULL;
             break;
-        memcpy(words, s->posctldata + 2, sizeof(words));
-        offset = busy_offset(image);
+        }
     }
     ClearPointer(g_window);
     FreeMem(image, sizeof(g_prefs.PointerMatrix));
-    if (!s)
-        return "it has another size than lxa needs";
-    return offset > 0 ? "the mouse was moved, or its hot spot is not in the picture"
-                      : put_pointer("BUSY", words, offset, 0);
+    return why ? why : put_pointer("BUSY", words, offset, 0);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -1273,45 +1378,85 @@ static void close_all(void) {
     CloseLibrary((struct Library *)GfxBase);
 }
 
-/* Is there something else than a file of that name?  Deleting an empty drawer
- * would work. */
-static BOOL is_drawer(const char *name) {
+/* Why what has that name cannot be replaced, or 0: a drawer, even an empty one,
+ * which could be deleted, or a protected file. */
+static LONG not_replaceable(const char *name) {
     static struct FileInfoBlock fib __attribute__((aligned(4)));
     BPTR lock = Lock((STRPTR)name, SHARED_LOCK);
-    BOOL drawer = FALSE;
+    LONG why = 0;
 
     if (lock) {
-        drawer = Examine(lock, &fib) && fib.fib_DirEntryType > 0;
+        if (Examine(lock, &fib))
+            why = fib.fib_DirEntryType > 0 ? ERROR_OBJECT_WRONG_TYPE
+                : fib.fib_Protection & FIBF_DELETE ? ERROR_DELETE_PROTECTED : 0;
         UnLock(lock);
     }
-    return drawer;
+    return why;
 }
 
-/* puts the finished file in the place of an older one */
-static void replace(const char *name, const char *new_name) {
-    if (!DeleteFile((STRPTR)name) && IoErr() != ERROR_OBJECT_NOT_FOUND) {
-        fail("The old file cannot be replaced", IoErr());
-        DeleteFile((STRPTR)new_name);
-    } else if (!Rename((STRPTR)new_name, (STRPTR)name))
-        /* the only one there is by now: it stays */
-        fail("The finished file still has \"" NEW_SUFFIX "\" behind its name", IoErr());
+/* A name beside that one which nobody has: name.new, name.ne1, ... name.ne9 */
+static BOOL free_name(char *free, const char *name, const char *suffix) {
+    WORD n;
+
+    for (n = 0; n < 10; n++) {
+        BPTR lock;
+
+        strcpy(free, name);
+        strcat(free, suffix);
+        if (n)
+            free[strlen(free) - 1] = '0' + n;
+        lock = Lock((STRPTR)free, SHARED_LOCK);
+        if (!lock && IoErr() != ERROR_OBJECT_IN_USE)
+            return TRUE;
+        if (lock)
+            UnLock(lock);
+    }
+    fail("There are too many files with that name and \".new\" or \".old\" behind it", 0);
+    return FALSE;
+}
+
+static char g_new_name[MAX_NAME + SUFFIX], g_old_name[MAX_NAME + SUFFIX];
+
+/* Puts the finished file in the place of an older one, which has another name
+ * until that is done: whatever fails, it is there again. */
+static void replace(const char *name) {
+    BOOL older = Rename((STRPTR)name, (STRPTR)g_old_name);
+    LONG code = older ? 0 : IoErr();
+
+    if (code == ERROR_OBJECT_NOT_FOUND)
+        code = 0;
+    if (!code && !Rename((STRPTR)g_new_name, (STRPTR)name))
+        code = IoErr();
+    else if (older && !DeleteFile((STRPTR)g_old_name)) {
+        code = IoErr();
+        Rename((STRPTR)name, (STRPTR)g_new_name);
+    }
+    if (!code)
+        return;
+    if (older && !Rename((STRPTR)g_old_name, (STRPTR)name)) {
+        end_line();
+        Printf((STRPTR)"The old file is \"%s\" now.\n", (LONG)g_old_name);
+    }
+    fail("The old file cannot be replaced", code);
+    DeleteFile((STRPTR)g_new_name);
 }
 
 /* writes the file under another name and renames it when it is complete */
 static void save_to(const char *name) {
-    static char new_name[MAX_NAME + sizeof(NEW_SUFFIX)];
+    LONG why_not;
 
-    if (strlen(name) >= MAX_NAME || strlen((char *)FilePart((STRPTR)name)) > MAX_FILE_NAME - strlen(NEW_SUFFIX)) {
+    if (strlen(name) >= MAX_NAME || strlen((char *)FilePart((STRPTR)name)) > MAX_FILE_NAME - (SUFFIX - 1)) {
         fail("The file's name is too long", 0);
         return;
     }
-    if (is_drawer(name)) {
-        fail("TO must be the name of a file", ERROR_OBJECT_WRONG_TYPE);
+    if ((why_not = not_replaceable(name))) {
+        fail(why_not == ERROR_OBJECT_WRONG_TYPE ? "TO must be the name of a file" : "The old file cannot be replaced",
+             why_not);
         return;
     }
-    strcpy(new_name, name);
-    strcat(new_name, NEW_SUFFIX);
-    g_file = Open((STRPTR)new_name, MODE_NEWFILE);
+    if (!free_name(g_new_name, name, ".new") || !free_name(g_old_name, name, ".old"))
+        return;
+    g_file = Open((STRPTR)g_new_name, MODE_NEWFILE);
     if (!g_file) {
         fail("The file cannot be written", IoErr());
         return;
@@ -1324,9 +1469,9 @@ static void save_to(const char *name) {
     if (!Close(g_file))
         fail("The file cannot be written", IoErr());
     if (g_failed)
-        DeleteFile((STRPTR)new_name);
+        DeleteFile((STRPTR)g_new_name);
     else
-        replace(name, new_name);
+        replace(name);
 }
 
 int main(int argc, char **argv) {
