@@ -681,13 +681,44 @@ static BOOL is_row(const UBYTE *cells, const UBYTE *row, WORD w, WORD bit) {
     return TRUE;
 }
 
+/* A bit of the pens in which the rows of an image for two colors that differ in
+ * their pens differ, too, or the first one tried when there is none. */
+static WORD telling_bit(const struct Kept *keep, WORD first) {
+    WORD n, bit, a, b, s;
+
+    for (n = 0; n < PLANES; n++) {
+        bit = (first + n) % PLANES;
+        for (a = 1; a < ROWS; a++)
+            for (b = 0; b < a; b++) {
+                BOOL differ = FALSE, seen = FALSE;
+
+                for (s = 0; s < STATES && !seen; s++) {
+                    const UBYTE *p = keep->rows[s][a], *q = keep->rows[s][b];
+                    WORD x;
+
+                    for (x = 0; x < keep->w && !seen; x++)
+                        if (p[x] != q[x]) {
+                            differ = TRUE;
+                            seen = (p[x] ^ q[x]) >> bit & 1;
+                        }
+                }
+                if (differ && !seen)
+                    goto next;
+            }
+        return bit;
+    next:;
+    }
+    return first;
+}
+
 /* Narrows down which rows of the image, in all states of one look and size,
  * make up its rows at that height: may[y] has a bit for each that is possible.
- * For two colors one bit of the pens is drawn at each height, in turn: the rows do
- * not depend on the pens, and all bits would take a 68000 half a minute more. */
+ * For two colors one bit of the pens is drawn at each height, in turn, but only
+ * one that tells the rows apart: the rows do not depend on the pens, and all bits
+ * would take a 68000 half a minute more. */
 static const char *match_rows(WORD i, WORD size, WORD look, WORD height, UWORD *may) {
     struct Kept *keep = kept(look, size, i);
-    WORD bit = look == LOOK_TWO ? height % PLANES : -1;
+    WORD bit = look == LOOK_TWO ? telling_bit(keep, height % PLANES) : -1;
     struct Drawing d;
     const char *why = new_drawing(&d, i, size, look, height, bit, 1);
     WORD s, y, row;

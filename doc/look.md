@@ -199,10 +199,11 @@ with the original look loaded: shape, colors and place agree.
 
 Some things look different from 3.1 in a way that is not only a matter of taste:
 
-- lxa's screen depth gadget has bright upper left and dark lower right edges, 3.1's has its outline in one pen. On a
-  screen whose shine pen is also the background pen (Professional Page 4) half of the edges cannot be seen.
-- lxa's Amiga key is narrower than the image and leaves the columns to its right in the menu's background. In a menu
-  nobody sees that; a program that puts the image into its window (ADPro) shows a white stripe there.
+- lxa's screen depth gadget shows a dark window behind one with a bright frame and a dark shadow. Where the shine pen is
+  also the background pen (Professional Page 4) the frame cannot be seen, where the shadow pen is (ProWrite) the dark
+  parts cannot; the other half shows what it is.
+- lxa's Amiga key is narrower than the image, with columns in the menu's background on both sides. In a menu nobody sees
+  that; a program that puts the image into its window (ADPro) shows a narrow white stripe on each side.
 - Programs that bring images of their own, drawn to match 3.1 (cycle gadgets, arrows, check marks), show them beside lxa's.
 
 A bold `W` of topaz 8 closes up with both looks: the font has no room for the second stroke.
