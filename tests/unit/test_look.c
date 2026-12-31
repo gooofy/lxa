@@ -8,6 +8,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include "look.h"
 #include "../../src/rom/lxa_look.h"
@@ -925,6 +927,95 @@ void test_find_area(void)
     free(rom);
 }
 
+/* look_install() of a file with these bytes (NULL: of what is there) into a ROM with
+ * lxa's own look; the ROM is as it was unless that works, and only its area changes */
+static bool install(const char *path, const char *bytes, size_t len, uint8_t *area)
+{
+    size_t romsize = 2 * LXA_LOOK_SIZE, i;
+    uint8_t *rom = calloc(1, romsize), *at = rom + LXA_LOOK_SIZE / 2;
+    bool ok;
+
+    if (bytes)
+    {
+        FILE *f = fopen(path, "wb");
+
+        need(f && fwrite(bytes, 1, len, f) == len && !fclose(f), path);
+    }
+    memcpy(at, g_area, LXA_LOOK_SIZE);
+    g_err[0] = 0;
+    alarm(20);                          /* it must not wait for anything */
+    ok = look_install(rom, romsize, path, g_err, sizeof(g_err));
+    alarm(0);
+    need(!ok || area, "installed");
+    if (ok)
+        memcpy(area, at, LXA_LOOK_SIZE);
+    else
+        TEST_ASSERT_EQUAL_MEMORY(g_area, at, LXA_LOOK_SIZE);
+    for (i = 0; i < romsize; i++)
+        TEST_ASSERT_TRUE(!rom[i] || (rom + i >= at && rom + i < at + LXA_LOOK_SIZE));
+    free(rom);
+    return ok;
+}
+
+static void not_installed(const char *path, const char *bytes, size_t len, const char *reason)
+{
+    TEST_ASSERT_FALSE_MESSAGE(install(path, bytes, len, NULL), reason);
+    TEST_ASSERT_TRUE_MESSAGE(strstr(g_err, reason) == g_err, g_err);
+    TEST_ASSERT_TRUE(!strpbrk(g_err, "\n\r\t\033"));
+}
+
+void test_install(void)
+{
+    static const char arrow[] = "LXA-LOOK 1\nimage MX med normal 17x9 at 0,0 box 1x1\nS\n"
+        "image MX med selected 17x9 at 0,0 box 1x1 same normal\nimage MX med inactive 17x9 at 0,0 box 1x1 same normal\n"
+        "image MX med disabled 17x9 at 0,0 box 1x1 same normal\nend\n";
+    static const char none[] = "LXA-LOOK 1\nend\n";
+    static const char tab[] = "LXA-LOOK 1\nmenu MENUCHECK 13x8 at 0,0 box 2x1\nT\t\nend\n";
+    char dir[] = "/tmp/test-look-XXXXXX", path[64], *large = malloc((1 << 20) + 1);
+    uint8_t area[LXA_LOOK_SIZE], packed[LXA_LOOK_SIZE], rom[64] = { 0 };
+
+    need(mkdtemp(dir) != NULL, dir);
+    snprintf(path, sizeof(path), "%s/a.look", dir);
+    TEST_ASSERT_TRUE_MESSAGE(install(path, g_text, g_len, area), g_err);
+    TEST_ASSERT_EQUAL_MEMORY(g_area, area, sizeof(area));
+    /* the rest comes from the look that is there */
+    TEST_ASSERT_TRUE_MESSAGE(install(path, arrow, sizeof(arrow) - 1, area), g_err);
+    TEST_ASSERT_TRUE(pack(arrow, sizeof(arrow) - 1, g_area, packed, sizeof(packed)));
+    TEST_ASSERT_EQUAL_MEMORY(packed, area, sizeof(area));
+    TEST_ASSERT_TRUE(memcmp(g_area, area, sizeof(area)) != 0);
+    TEST_ASSERT_FALSE(look_install(rom, sizeof(rom), path, g_err, sizeof(g_err)));
+    TEST_ASSERT_EQUAL_STRING("this lxa.rom has no place for a look", g_err);
+    TEST_ASSERT_FALSE(look_install(rom, sizeof(rom), path, NULL, 0));
+
+    not_installed(path, "", 0, "line 1: this is no look file");
+    not_installed(path, "\x7f" "ELF\0\1", 6, "line 1: this is no look file");
+    not_installed(path, g_text, g_len / 2, "line ");
+    /* a character that the reason quotes */
+    not_installed(path, tab, sizeof(tab) - 1, "line 3: row 1 of the picture has a '?'");
+
+    /* the limit, with a comment that fills the file */
+    memset(large, '#', (1 << 20) + 1);
+    memcpy(large, "LXA-LOOK 1\n", 11);
+    memcpy(large + (1 << 20) - 5, "\nend\n", 5);
+    TEST_ASSERT_TRUE_MESSAGE(install(path, large, 1 << 20, area), g_err);
+    TEST_ASSERT_TRUE(pack(none, sizeof(none) - 1, g_area, packed, sizeof(packed)));
+    TEST_ASSERT_EQUAL_MEMORY(packed, area, sizeof(area));
+    memcpy(large + (1 << 20) - 5, "#\nend\n", 6);
+    not_installed(path, large, (1 << 20) + 1, "it is larger than 1 MB");
+    unlink(path);
+
+    not_installed(path, NULL, 0, "No such file or directory");
+    not_installed(dir, NULL, 0, "it is a directory");
+    need(!mkfifo(path, 0600), path);
+    not_installed(path, NULL, 0, "it is no regular file");
+    unlink(path);
+    need(!symlink("/dev/zero", path), path);
+    not_installed(path, NULL, 0, "it is no regular file");
+    unlink(path);
+    rmdir(dir);
+    free(large);
+}
+
 void test_rom_has_the_own_look(void)
 {
     size_t romsize, size;
@@ -988,6 +1079,7 @@ int main(int argc, char **argv)
     RUN_TEST(test_damaged_anywhere);
     RUN_TEST(test_err_may_be_short_or_missing);
     RUN_TEST(test_find_area);
+    RUN_TEST(test_install);
     RUN_TEST(test_rom_has_the_own_look);
     failures = UNITY_END();
     free(g_text);

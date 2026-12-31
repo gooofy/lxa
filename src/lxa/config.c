@@ -13,6 +13,8 @@ static int  g_rootless_cli = -1;     /* --screen: 0, --rootless: 1, -1: not give
 static int  g_rootless_ini = -1;
 static char *g_workbench = NULL;     /* the Workbench's screen mode */
 static const char *g_workbench_cli = NULL;
+static char *g_look = NULL;          /* config.ini [display] look */
+static const char *g_look_cli = NULL;
 
 /*
  * Host sound output.  The emulated audio hardware always runs; this only
@@ -156,6 +158,8 @@ bool config_load(const char *path) {
                     g_rootless_ini = (strcmp(val, "true") == 0 || strcmp(val, "1") == 0);
                 } else if (strcmp(key, "workbench") == 0) {
                     config_set_workbench(val);
+                } else if (strcmp(key, "look") == 0) {
+                    config_set_look(val);
                 }
             }
         }
@@ -182,6 +186,8 @@ void config_reset(void) {
     g_rootless_ini = -1;
     config_set_workbench(NULL);
     g_workbench_cli = NULL;
+    config_set_look(NULL);
+    g_look_cli = NULL;
     g_audio_cli = -1;
     g_audio_ini = -1;
     g_audio_default = true;
@@ -229,6 +235,24 @@ void config_set_workbench_option(const char *text) {
 
 const char *config_get_workbench_option(void) {
     return g_workbench_cli;
+}
+
+void config_set_look(const char *text) {
+    free(g_look);
+    g_look = text ? strdup(text) : NULL;
+}
+
+void config_set_look_option(const char *text) {
+    g_look_cli = text;
+}
+
+const char *config_get_look(void) {
+    const char *const given[] = {g_look_cli, getenv("LXA_LOOK"), g_look};
+
+    for (int i = 0; i < 3; i++)
+        if (given[i] && *given[i])
+            return given[i];
+    return NULL;
 }
 
 void config_set_audio(bool enable) {

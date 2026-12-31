@@ -94,6 +94,9 @@ bool vfs_library_drawer(bool of_program, char *drawer, size_t maxlen);
 /* Is this the code of a library or device that lxa has made? */
 bool vfs_is_lxas(const void *code, size_t size);
 
+/* A path of the host as the user writes it: ~ is the home directory.  False: it is too long. */
+bool vfs_expand_home(const char *path, char *expanded, size_t size);
+
 /* Get the lxa home directory path (~/.lxa) */
 const char *vfs_get_home_dir(void);
 

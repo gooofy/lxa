@@ -129,6 +129,15 @@ DF2 = /mnt/nfs/amiga/floppies
 - Which one wins: `--workbench`, then this setting, then `LXA_WORKBENCH`, then the Amiga's own preferences (`ENV:Sys/screenmode.prefs`), then the default.
 - What is not a size lxa has is reported on stderr and passed over. So is a size of the graphics board without `--rtg`; in this file or in `LXA_WORKBENCH` it is right for other runs, so it is reported only when the Workbench opens.
 
+**look**
+- A look file with the fonts topaz 8 and 9, the gadget images and the mouse pointers, for example one that `SaveLook` has saved on your own Amiga ([look.md](look.md)); `own` is lxa's own look
+- Default: `own`
+- Example: `look = ~/.lxa/original.look`
+- Also: `--look` on the command line, `LXA_LOOK` in the environment
+- Which one wins: `--look`, then `LXA_LOOK`, then this setting. An empty one counts as not given.
+- `~` is your home directory; a relative path begins at the directory in which lxa is started, not at that of `config.ini`.
+- When the file cannot be used, lxa says why in one line on stderr and takes its own look, not the next setting. The program runs and its return code stays.
+
 **rootless_mode**
 - Values: `true`/`false` (also `1`/`0`)
 - Default: `false`: one host window shows the whole Amiga screen, the one in front; `true` gives each window on the Workbench a host window of its own
@@ -322,6 +331,10 @@ Ctrl-C is a break signal (SIGBREAKF_CTRL_C) for the program, and for what it has
 - Default: `640x512x8`
 - Example: `lxa --rtg --workbench 1024x768 myapp`
 
+**--look <file>**
+- The look file for this run, or `own` for lxa's own look (see `[display]`)
+- Example: `lxa --look original.look myapp`
+
 **--stack <bytes>**
 - Stack of the program (4096 to 4194304), as the shell's `STACK` command sets it. Without it the program is told 32768 bytes, the default of a 3.1 shell
 - Example: `lxa --stack 65536 myapp`
@@ -341,6 +354,8 @@ Configuration priority (highest to lowest):
 2. Configuration file
 3. Environment variables
 4. Built-in defaults
+
+One setting is different: `LXA_LOOK` goes before `look` in the configuration file.
 
 Example:
 ```bash
@@ -371,6 +386,10 @@ Path of a WAV file for the sound, as `--audio-file` (which takes precedence); al
 ### LXA_WORKBENCH
 
 Size and colors of the Workbench screen, as `--workbench` (see `[display]`; a `config.ini` setting or the option takes precedence). liblxa does not look at it: test drivers and `pylxa` always have the Workbench of 640x256 in 4 colors or that of `ENV:Sys/screenmode.prefs`.
+
+### LXA_LOOK
+
+A look file or `own`, as `--look`, which takes precedence; a setting in `config.ini` does not (see `[display]`). It also counts in liblxa when the program does not choose one (`lxa_config_t.look`, `Lxa(look=...)` in `pylxa`), so leave it unset when you run lxa's tests: they compare pictures.
 
 ### LXA_LOG
 

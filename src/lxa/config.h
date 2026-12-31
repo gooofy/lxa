@@ -28,6 +28,15 @@ void config_set_workbench_option(const char *text);
 const char *config_get_workbench_option(void);
 
 /*
+ * The look file (look.h) or "own", as it is written; NULL if not given:
+ * command line > LXA_LOOK env > config.ini [display] look.  An empty text
+ * counts as not given.
+ */
+void config_set_look(const char *text);
+void config_set_look_option(const char *text);
+const char *config_get_look(void);
+
+/*
  * Host sound output (the emulated audio hardware runs either way).
  * Command line > config.ini [audio] enabled > LXA_AUDIO env (0/1, on/off) >
  * default (on for interactive lxa; liblxa sets it off: tests run silently).

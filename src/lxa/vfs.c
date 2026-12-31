@@ -141,6 +141,14 @@ static const char *get_user_home(void)
     return home;
 }
 
+bool vfs_expand_home(const char *path, char *expanded, size_t size)
+{
+    const char *home = path[0] == '~' ? get_user_home() : NULL;
+    int written = snprintf(expanded, size, "%s%s", home ? home : "", home ? path + 1 : path);
+
+    return written >= 0 && (size_t)written < size;
+}
+
 static bool normalize_host_path(const char *input_path, char *normalized_path, size_t normalized_size)
 {
     char expanded_path[PATH_MAX];
@@ -151,15 +159,8 @@ static bool normalize_host_path(const char *input_path, char *normalized_path, s
         return false;
     }
 
-    if (input_path[0] == '~') {
-        const char *home = get_user_home();
-
-        if (home) {
-            int written = snprintf(expanded_path, sizeof(expanded_path), "%s%s", home, input_path + 1);
-            if (written > 0 && (size_t)written < sizeof(expanded_path)) {
-                path_to_use = expanded_path;
-            }
-        }
+    if (vfs_expand_home(input_path, expanded_path, sizeof(expanded_path))) {
+        path_to_use = expanded_path;
     }
 
     resolved = realpath(path_to_use, NULL);

@@ -45,6 +45,7 @@ set(LXA_CORE_SOURCES
     rootless_layout.c
     screen_view.c
     workbench_mode.c
+    look.c
     lxa_copper.c
     lxa_profile.c
     lxa_vclock.c

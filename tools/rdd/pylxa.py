@@ -39,6 +39,7 @@ class LxaConfig(ctypes.Structure):
         ("epoch_secs", ctypes.c_uint64),
         ("strict_unimplemented", ctypes.c_bool),
         ("rtg", ctypes.c_bool),
+        ("look", ctypes.c_char_p),
     ]
 
 
@@ -109,10 +110,11 @@ class Lxa:
     S:, LIBS:, ENVARC:, T:, ENV: ...).  It outlives the session: a second one
     with the same `home` finds what programs left there, as on a machine that
     was not switched off.  Without it both are temporary.  `epoch` is the Unix
-    time the machine starts at (0: 2024-01-01)."""
+    time the machine starts at (0: 2024-01-01).  `look` is a look file
+    (doc/look.md) or "own"; without it LXA_LOOK counts."""
 
     def __init__(self, build=None, rootless=False, strict_unimplemented=False,
-                 apps=None, extra_assigns=None, home=None, epoch=0):
+                 apps=None, extra_assigns=None, home=None, epoch=0, look=None):
         self.build = build or os.environ.get("LXA_BUILD", os.path.join(ROOT, "build"))
         libpath = (_find(self.build, "host", "lib", "liblxa.so")
                    or _find(self.build, "host", "lib", "liblxa.dylib"))
@@ -125,7 +127,7 @@ class Lxa:
         self._rom = os.path.join(self.build, "target", "rom", "lxa.rom").encode()
         cfg = LxaConfig(rom_path=self._rom, headless=True, rootless=rootless,
                         strict_unimplemented=strict_unimplemented, epoch_secs=epoch,
-                        rtg=os.environ.get("LXA_RTG") == "1")
+                        rtg=os.environ.get("LXA_RTG") == "1", look=os.fsencode(look) if look else None)
         if self.lib.lxa_init(ctypes.byref(cfg)) != 0:
             raise RuntimeError("lxa_init failed")
         self._open = True

@@ -6,13 +6,18 @@
  */
 #include "look.h"
 
+#include <errno.h>
+#include <fcntl.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include "../rom/lxa_look.h"
 
+#define MAX_FILE (1 << 20)      /* bytes; SaveLook's have 160 KB */
 #define MAX_BOX 64              /* pixels of an image in either direction */
 #define MAX_MENUS 255
 #define MAX_COLUMNS 4096        /* of a font's strike */
@@ -124,6 +129,9 @@ static bool fail_at(struct look *l, int line, const char *format, ...)
     va_start(args, format);
     vsnprintf(reason, sizeof(reason), format, args);
     va_end(args);
+    for (char *c = reason; *c; c++)     /* what the file has may be anything */
+        if (*c < ' ' || *c == 0x7f)
+            *c = '?';
     if (l->err && l->errlen)
         snprintf(l->err, l->errlen, "line %d: %s", line, reason);
     return false;
@@ -1131,4 +1139,70 @@ uint8_t *look_find_area(uint8_t *rom, size_t romsize, size_t *size)
         return NULL;
     *size = GET16(found, struct Look, size);
     return found;
+}
+
+/* ------------------------------------------------------------------------ */
+/* a file for the ROM                                                        */
+/* ------------------------------------------------------------------------ */
+
+/* why this is no file to read, or NULL */
+static const char *unfit(const struct stat *st)
+{
+    if (S_ISDIR(st->st_mode))
+        return "it is a directory";
+    if (!S_ISREG(st->st_mode))
+        return "it is no regular file";
+    return st->st_size > MAX_FILE ? "it is larger than 1 MB" : NULL;
+}
+
+/* Reads the file into text, which has room for a byte more than MAX_FILE.
+ * Returns why it cannot, or NULL.  Only a regular file is opened: opening a
+ * FIFO would wait for its other end, and opening a device may do something. */
+static const char *read_file(const char *path, char *text, size_t *len)
+{
+    const char *why = NULL;
+    struct stat st;
+    ssize_t got = 1;
+    int fd;
+
+    if (stat(path, &st) < 0)
+        return strerror(errno);
+    if ((why = unfit(&st)))
+        return why;
+    fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0)
+        return strerror(errno);
+    /* it may be another file now, or grow */
+    why = fstat(fd, &st) < 0 ? strerror(errno) : unfit(&st);
+    *len = 0;
+    while (!why && got && *len <= MAX_FILE)
+    {
+        got = read(fd, text + *len, MAX_FILE + 1 - *len);
+        if (got > 0)
+            *len += got;
+        else if (got < 0 && errno != EINTR)
+            why = strerror(errno);
+    }
+    close(fd);
+    return why || *len <= MAX_FILE ? why : "it is larger than 1 MB";
+}
+
+bool look_install(uint8_t *rom, size_t romsize, const char *path, char *err, size_t errlen)
+{
+    size_t size, len = 0;
+    uint8_t *area = look_find_area(rom, romsize, &size);
+    char *text = malloc(MAX_FILE + 1);
+    const char *why;
+    bool ok = false;
+
+    if (!area)
+        why = "this lxa.rom has no place for a look";
+    else
+        why = text ? read_file(path, text, &len) : "no memory";
+    if (!why)
+        ok = look_pack(text, len, area, area, size, err, errlen);
+    else if (err && errlen)
+        snprintf(err, errlen, "%s", why);
+    free(text);
+    return ok;
 }

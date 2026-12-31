@@ -3,6 +3,33 @@
 Fonts, gadget images and mouse pointers are one file, a *look*: readable text, one letter or digit per pixel
 (the format is described in `src/lxa/look.h`). lxa.rom is built with `src/look/default.look`.
 
+## Choosing a look
+
+```
+lxa --look original.look myapp          # for one run
+export LXA_LOOK=~/original.look         # for all that this shell starts
+```
+
+or for good, in `~/.lxa/config.ini`:
+
+```ini
+[display]
+look = ~/.lxa/original.look
+```
+
+The first of these three that is given counts. `own` instead of a file is lxa's own look, so `--look own` puts a setting
+aside for one run; a file with that name is `./own`. More about paths: [configuration.md](configuration.md#display).
+
+The file is read once, when lxa starts, and may have 1 MB. What it leaves out comes from lxa's own look. When it cannot be
+used, lxa takes its own look altogether and says so in one line, with the line of the file if the reason is there; the
+program runs as usual and its return code stays:
+
+```
+lxa: the look original.look cannot be used, lxa's own is: line 8000: the file ends here, in the middle of a picture
+```
+
+Programs find the same amount of free memory and the fonts at the same addresses, whatever the look.
+
 ## SaveLook: the look of your own Amiga
 
 `SYS:Tools/SaveLook` is an Amiga program that writes the look of the AmigaOS it runs on into such a file. It is part of

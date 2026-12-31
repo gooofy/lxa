@@ -1,0 +1,231 @@
+"""lxa with a look file of the user's (doc/look.md): each way to name one, and
+files that are none.  What a program sees of the look tells tests/cli/clitool.c."""
+
+import os
+import random
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+import hostenv
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+BUILD = os.path.abspath(os.environ.get("LXA_BUILD", os.path.join(ROOT, "build")))
+LXA = os.path.join(BUILD, "host", "bin", "lxa")
+TOOL = os.path.join(BUILD, "target", "samples", "Samples", "Tests", "Cli", "clitool")
+DEFAULT_LOOK = os.path.join(ROOT, "src", "look", "default.look")
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+
+from rdd import captures  # noqa: E402
+from rdd.pylxa import Lxa  # noqa: E402
+
+ORIGINAL_LOOK = os.path.join(captures.private_root(), "look", "original.look")
+
+
+# what lxa says of the program's window, whatever the look
+NO_DISPLAY = b"lxa: no display: the program opens a window that cannot be shown\n"
+
+
+def other_look(glyph):
+    """lxa's look with another A in topaz 8, eight times that row, and light and
+    shadow of all images exchanged"""
+    with open(DEFAULT_LOOK) as f:
+        text = f.read()
+    text, n = re.subn(r"(\nfont 8 .*?\nglyph 65\b[^\n]*\n)(?:[#.]{8}\n){8}", r"\g<1>" + (glyph + "\n") * 8, text, count=1, flags=re.S)
+    assert n == 1
+    text = re.sub(r"^[-BSDFKLT]+$", lambda m: m[0].translate(str.maketrans("SD", "DS")), text, flags=re.M)
+    return re.sub(r"\nend[^\n]*\n\Z", "\nend\n", text).encode()     # without the hash
+
+
+def seen_a(output):
+    """the A of topaz 8 that the program found: a byte per row"""
+    return re.search(rb"^A (.*)$", output, re.M)[1].split()
+
+
+@unittest.skipUnless(os.path.exists(LXA) and os.path.exists(TOOL), "lxa is not built")
+class LookTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        """A home where the first run is over, and what a program sees of lxa's own look."""
+        cls.home = os.path.realpath(tempfile.mkdtemp(prefix="test-look-home-"))
+        cls.addClassCleanup(shutil.rmtree, cls.home)
+        cls.env = hostenv.private(cls.home, LXA_AUDIO="0", LXA_CLIPBOARD="0")
+        subprocess.run([LXA, "C:Version"], env=cls.env, cwd=cls.home, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
+        with open(os.path.join(cls.home, ".lxa", "config.ini"), "rb") as f:
+            cls.config = f.read()
+        cls.own = None
+
+    def setUp(self):
+        self.dir = os.path.realpath(tempfile.mkdtemp(prefix="test-look-"))
+        self.addCleanup(shutil.rmtree, self.dir)
+        shutil.copy(TOOL, self.dir)
+        for name, glyph in (("one", "########"), ("two", "##......"), ("three", "......##")):
+            self.file(name + ".look", other_look(glyph))
+        if not self.own:
+            code, type(self).own, err = self.run_lxa()
+            self.assertEqual((code, err), (0, b""))
+
+    def file(self, name, data):
+        path = os.path.join(self.dir, name)
+        with open(path, "wb") as f:
+            f.write(data)
+        return path
+
+    def ini(self, look):
+        return self.file("own.ini", self.config + b"\n[display]\nlook = " + look.encode() + b"\n")
+
+    def run_lxa(self, *args, deed=("look",), clock=("--deterministic",), **env):
+        """On the virtual clock all lxa have the same addresses."""
+        r = subprocess.run([LXA, *clock, *args, "clitool", *deed], cwd=self.dir, env={**self.env, **env}, stdin=subprocess.DEVNULL,
+                           capture_output=True, timeout=60)
+        return r.returncode, r.stdout, r.stderr.replace(NO_DISPLAY, b"") if deed == ("look",) else r.stderr
+
+    def shows(self, row, *args, **env):
+        """the program sees the look whose A has these rows, or lxa's own"""
+        code, out, err = self.run_lxa(*args, **env)
+        self.assertEqual((code, err), (0, b""), args)
+        if row is None:
+            self.assertEqual(out, self.own, args)
+        else:
+            self.assertEqual(seen_a(out), [row] * 8, args)
+        return out
+
+    def test_each_way(self):
+        path = os.path.join(self.dir, "one.look")
+        seen = {self.shows(b"FF", "--look", path), self.shows(b"FF", "--look=" + path), self.shows(b"FF", LXA_LOOK=path),
+                self.shows(b"FF", "-c", self.ini(path))}
+        self.assertEqual(len(seen), 1)
+        other, own = seen.pop().splitlines(), self.own.splitlines()
+        # memory and fonts are where they were, the letter and the gadgets are not
+        self.assertEqual([a == b for a, b in zip(other, own)], [True, True, False, True, False])
+
+    def test_the_strongest_counts(self):
+        ini = self.ini("one.look")
+        self.shows(b"C0", "-c", ini, LXA_LOOK="two.look")
+        self.shows(b"03", "-c", ini, "--look", "three.look", LXA_LOOK="two.look")
+        self.shows(b"03", "--look", "three.look", LXA_LOOK="two.look")
+
+    def test_own(self):
+        """lxa's own look, also over a weaker setting; an empty setting is none"""
+        self.shows(None, "--look", "own")
+        self.shows(None, "-c", self.ini("own"))
+        ini = self.ini("one.look")
+        self.shows(None, "-c", ini, LXA_LOOK="own")
+        self.shows(None, "-c", ini, "--look", "own", LXA_LOOK="two.look")
+        self.shows(b"FF", "-c", ini, LXA_LOOK="")
+        self.shows(b"C0", "--look", "", LXA_LOOK="two.look")
+        self.shows(None, "-c", self.ini(""))
+
+    def test_where_a_path_begins(self):
+        """at the current directory, also in config.ini, or at the home"""
+        shutil.copy(os.path.join(self.dir, "two.look"), os.path.join(self.home, "home.look"))
+        os.mkdir(os.path.join(self.dir, "sub"))
+        os.rename(self.ini("one.look"), os.path.join(self.dir, "sub", "own.ini"))
+        self.shows(b"FF", "-c", "sub/own.ini")
+        self.shows(b"C0", "--look=~/home.look")
+        self.shows(b"C0", LXA_LOOK="~/home.look")
+        self.shows(b"C0", "-c", self.ini("~/home.look"))
+
+    def test_every_kind_of_run(self):
+        for option in ("--rootless", "--screen", "--rtg", "--deterministic"):
+            code, out, err = self.run_lxa(option, "--look", "one.look", clock=())
+            self.assertEqual((code, seen_a(out), err), (0, [b"FF"] * 8, b""), option)
+
+    def broken(self, name, reason):
+        """One line that names file and reason; the program runs with lxa's own look, and its return code stays."""
+        told = rb"\Alxa: the look %s cannot be used, lxa's own is: %s\n\Z" % (re.escape(name.encode()), reason)
+        for args, env in ((("--look", name), {}), ((), {"LXA_LOOK": name}), (("-c", self.ini(name)), {})):
+            code, out, err = self.run_lxa(*args, **env)
+            self.assertEqual((code, out), (0, self.own))
+            self.assertRegex(err, told)
+        code, out, err = self.run_lxa("--look", name, deed=("rc", "7"))
+        self.assertEqual((code, out), (7, b""))
+        self.assertRegex(err, told)
+
+    def test_no_look_files(self):
+        look = other_look("########")
+        self.file("empty", b"")
+        self.file("random", random.Random(1).randbytes(100000))
+        self.file("cut", look[:len(look) // 2])
+        self.file("damaged", look.replace(b"image CLOSE", b"image CL\x1b[31m", 1))
+        self.file("letter", look.replace(b"image CLOSE", b"image CLOTH", 1))
+        with open(os.path.join(self.dir, "large"), "wb") as f:
+            f.truncate(100 << 20)
+        os.mkdir(os.path.join(self.dir, "drawer"))
+        os.mkfifo(os.path.join(self.dir, "fifo"))
+        for name, reason in (("missing", rb"No such file or directory"), ("empty", rb"line 1: [^\n]+"),
+                             ("random", rb"line \d+: [^\n]+"), ("cut", rb"line \d+: [^\n]+"),
+                             ("damaged", rb"line \d+: [^\n\x1b]+"), ("letter", rb"line \d+: there is no image CLOTH"),
+                             ("large", rb"it is larger than 1 MB"), ("drawer", rb"it is a directory"),
+                             ("fifo", rb"it is no regular file"), ("/dev/zero", rb"it is no regular file")):
+            with self.subTest(name):
+                self.broken(name, reason)
+
+    @unittest.skipIf(os.geteuid() == 0, "root may read everything")
+    def test_a_file_that_may_not_be_read(self):
+        os.chmod(os.path.join(self.dir, "one.look"), 0)
+        self.broken("one.look", rb"Permission denied")
+
+    def test_the_strongest_is_broken(self):
+        """lxa's own then, not the next one"""
+        code, out, err = self.run_lxa("--look", "missing", "-c", self.ini("one.look"), LXA_LOOK="two.look")
+        self.assertEqual((code, out), (0, self.own))
+        self.assertRegex(err, rb"\Alxa: the look missing [^\n]*\n\Z")
+
+    def test_a_name_with_control_characters(self):
+        code, out, err = self.run_lxa("--look", "a\x1b[31m\nb\x7f\u00e4")
+        self.assertEqual((code, out), (0, self.own))
+        self.assertRegex(err, rb"\Alxa: the look a\?\[31m\?b\?\xc3\xa4 [^\n]*\n\Z")
+
+    def test_an_option_without_a_file(self):
+        r = subprocess.run([LXA, "--look"], cwd=self.dir, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
+        self.assertEqual((r.returncode, r.stdout, r.stderr), (125, b"", b"lxa: --look needs an argument\n"))
+
+    @unittest.skipUnless(os.path.exists(ORIGINAL_LOOK), "no look/original.look among the private captures")
+    def test_the_original_look(self):
+        """Programs find the same memory and the fonts at the same addresses."""
+        code, out, err = self.run_lxa(LXA_LOOK=ORIGINAL_LOOK)
+        self.assertEqual((code, err), (0, b""))
+        self.assertEqual([line for line in out.splitlines() if not line.startswith((b"A", b"window"))],
+                         [line for line in self.own.splitlines() if not line.startswith((b"A", b"window"))])
+
+
+@unittest.skipUnless(os.path.exists(LXA) and os.path.exists(TOOL), "lxa is not built")
+class LibraryTest(unittest.TestCase):
+    """liblxa: each start in a process has its own choice."""
+
+    def setUp(self):
+        self.dir = os.path.realpath(tempfile.mkdtemp(prefix="test-look-"))
+        self.addCleanup(shutil.rmtree, self.dir)
+        for name, glyph in (("one", "########"), ("two", "##......")):
+            with open(os.path.join(self.dir, name), "wb") as f:
+                f.write(other_look(glyph))
+        before = os.environ.pop("LXA_LOOK", None)
+        self.addCleanup(lambda: os.environ.__setitem__("LXA_LOOK", before) if before else os.environ.pop("LXA_LOOK", None))
+
+    def seen(self, look=None, environment=None):
+        if environment is None:
+            os.environ.pop("LXA_LOOK", None)
+        else:
+            os.environ["LXA_LOOK"] = os.path.join(self.dir, environment) if environment != "own" else environment
+        with Lxa(look=os.path.join(self.dir, look) if look not in (None, "own") else look) as lxa:
+            lxa.run("SYS:Tests/Cli/clitool", "look")
+            self.assertTrue(lxa.wait_program_exit(60000), lxa.output())
+            return lxa.output().encode()
+
+    def test_one_after_the_other(self):
+        own = self.seen()
+        self.assertEqual(seen_a(self.seen("one")), [b"FF"] * 8)
+        self.assertEqual(self.seen(), own)
+        self.assertEqual(seen_a(self.seen(environment="two")), [b"C0"] * 8)
+        self.assertEqual(self.seen("own", environment="two"), own)
+        self.assertEqual(seen_a(self.seen("one", environment="two")), [b"FF"] * 8)
+        self.assertEqual(self.seen("missing", environment="two"), own)
+        self.assertEqual(self.seen(environment="own"), own)
+
+
+if __name__ == "__main__":
+    unittest.main()

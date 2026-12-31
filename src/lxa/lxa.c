@@ -9,6 +9,7 @@
 #include "lxa_override.h"
 #include "lxa_unimpl.h"
 #include "lxa_rtg_host.h"
+#include "look.h"
 #include "workbench_mode.h"
 #include "lxa_version.h"
 #include <signal.h>
@@ -1175,6 +1176,23 @@ void _debug(uint32_t pcFinal)
 
 #define MAX_LINE_LEN 1024
 
+/* Puts the user's look file into the ROM that was just loaded.  Whatever is wrong
+ * with it, the ROM keeps lxa's own look, and the program runs (also for lxa_api.c). */
+void lxa_put_look(void)
+{
+    const char *look = config_get_look();
+    char path[PATH_MAX], err[256];
+
+    if (!look || !strcmp(look, "own"))
+        return;
+    if (look_install(g_rom, ROM_SIZE, vfs_expand_home(look, path, sizeof(path)) ? path : look, err, sizeof(err)))
+        return;
+    for (char *c = path; *c; c++)
+        if ((unsigned char)*c < ' ' || *c == 0x7f)
+            *c = '?';
+    lxa_error("the look %s cannot be used, lxa's own is: %s", path, err);
+}
+
 /* Load ROM symbol map - exported for lxa_api.c */
 bool _load_rom_map (const char *rom_path)
 {
@@ -1300,6 +1318,8 @@ static void print_usage(char *argv[])
     printf("    --workbench <size>  Workbench screen: 640x256, 640x512 (default), with --rtg also\n");
     printf("                      800x600 and the like; x4, x8 or x16 behind it: number of\n");
     printf("                      colors (also config.ini [display] workbench)\n");
+    printf("    --look <file>  fonts, gadget images and pointers of a look file, or own: lxa's own\n");
+    printf("                      (also LXA_LOOK=<file> or config.ini [display] look; doc/look.md)\n");
     printf("    --stack <bytes>  stack of the program, as the STACK command of a shell sets\n");
     printf("                      it (default: 32768)\n");
     printf("    --profile <path>  write profiling JSON to path on exit\n");
@@ -1504,6 +1524,15 @@ int main(int argc, char **argv, char **envp)
             if (!val)
                 unknown_option(argv[optind]);
             config_set_workbench_option(val);
+            continue;
+        }
+
+        if (strncmp(argv[optind], "--look", strlen("--look")) == 0)
+        {
+            const char *val = get_option_value(argc, argv, &optind, argv[optind], "--look");
+            if (!val)
+                unknown_option(argv[optind]);
+            config_set_look_option(val);
             continue;
         }
 
@@ -1758,6 +1787,7 @@ int main(int argc, char **argv, char **envp)
         exit(LXA_EXIT_FAILED);
     }
     fclose(romf);
+    lxa_put_look();
 
     if (!_load_rom_map(rom_path))
         exit(LXA_EXIT_FAILED);

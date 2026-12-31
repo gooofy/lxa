@@ -54,6 +54,7 @@ static int s_cycles_since_auto_vblank = 0;
 
 /* Forward declarations for internal lxa.c functions we need */
 extern bool _load_rom_map(const char *rom_path);
+extern void lxa_put_look(void);
 extern void sigalrm_handler(int sig);
 extern int _timer_check_expired(void);
 extern void lxa_set_console_output_hook(void (*hook)(const char *data, int len));
@@ -433,6 +434,8 @@ int lxa_init(const lxa_config_t *config)
     } else {
         config_load(config->config_path);
     }
+    config_set_look(NULL);
+    config_set_look_option(config->look);
 
     /* Set up SYS: drive */
     if (config->sys_drive) {
@@ -456,6 +459,7 @@ int lxa_init(const lxa_config_t *config)
         return -1;
     }
     fclose(romf);
+    lxa_put_look();
 
     if (!_load_rom_map(config->rom_path)) {
         fprintf(stderr, "lxa_init: failed to load ROM map\n");

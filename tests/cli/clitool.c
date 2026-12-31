@@ -466,6 +466,59 @@ static int streams(void)
     return 0;
 }
 
+/* what a program sees of lxa's artwork: free memory, where the fonts are, the A of
+ * topaz 8, and a sum of the pixels of a window with its gadgets */
+static int look(void)
+{
+    struct TextFont *font;
+    struct Window *w;
+    LONG a[3];
+    WORD size, x, y;
+
+    IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 37);
+    GfxBase = (struct GfxBase *)OpenLibrary((STRPTR)"graphics.library", 37);
+    w = OpenWindowTags(NULL, WA_Width, 200, WA_Height, 50, WA_Title, (ULONG)"A", WA_CloseGadget, TRUE, WA_DepthGadget, TRUE,
+                       WA_SizeGadget, TRUE, WA_DragBar, TRUE, TAG_DONE);
+    if (!w)
+        return 20;
+    a[0] = AvailMem(MEMF_ANY);
+    a[1] = AvailMem(MEMF_CHIP);
+    VPrintf((STRPTR)"memory %ld %ld\n", a);
+    for (size = 8; size < 10; size++)
+    {
+        struct TextAttr ta = { (STRPTR)"topaz.font", size, 0, FPF_ROMFONT };
+
+        if (!(font = OpenFont(&ta)))
+            return 20;
+        a[0] = (LONG)font;
+        a[1] = (LONG)font->tf_CharData;
+        a[2] = (LONG)font->tf_CharLoc;
+        VPrintf((STRPTR)"topaz %lx %lx %lx\n", a);
+        if (size == 8)
+        {
+            ULONG at = ((ULONG *)font->tf_CharLoc)['A' - font->tf_LoChar] >> 19;
+
+            PutStr((STRPTR)"A");
+            for (y = 0; y < 8; y++)
+            {
+                a[0] = ((UBYTE *)font->tf_CharData)[at + y * font->tf_Modulo];
+                VPrintf((STRPTR)" %02lx", a);
+            }
+            PutStr((STRPTR)"\n");
+        }
+        CloseFont(font);
+    }
+    a[0] = 0;
+    for (y = 0; y < w->Height; y++)
+        for (x = 0; x < w->Width; x++)
+            a[0] = a[0] * 31 + ReadPixel(w->RPort, x, y);
+    VPrintf((STRPTR)"window %lx\n", a);
+    CloseWindow(w);
+    CloseLibrary((struct Library *)GfxBase);
+    CloseLibrary((struct Library *)IntuitionBase);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     const char *deed = argc > 1 ? argv[1] : "", *arg = argc > 2 ? argv[2] : "";
@@ -474,6 +527,8 @@ int main(int argc, char **argv)
 
     if (!strcmp(deed, "rc"))
         return atoi(arg);
+    if (!strcmp(deed, "look"))
+        return look();
     if (!strcmp(deed, "names"))
         return names(arg);
     if (!strcmp(deed, "reach")) {

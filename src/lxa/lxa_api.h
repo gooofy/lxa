@@ -78,6 +78,13 @@ typedef struct lxa_config {
      * Picasso96API.library and cybergraphics.library.  Also LXA_RTG=1.
      */
     bool rtg;
+    /*
+     * The look file (look.h) with the fonts, gadget images and pointers, or
+     * "own" for lxa's own.  NULL: the environment's LXA_LOOK, else lxa's own;
+     * config.ini's setting does not count here.  A file that cannot be used
+     * is told on stderr, and lxa's own look is there instead.
+     */
+    const char *look;
 } lxa_config_t;
 
 /*

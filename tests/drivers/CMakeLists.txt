@@ -596,11 +596,12 @@ if(BUILD_GTESTS AND GTEST_FOUND)
         set(cli_clipboard_wayland test_clipboard.WaylandTest)
         set(cli_clipboard_xwayland test_clipboard.XwaylandTest)
         set(cli_keyboard test_keyboard)
+        set(cli_look test_look)
         set(cli_present test_present)
         set(cli_hostenv test_hostenv)
         set(cli_release test_release)          # tools/release.sh
         foreach(name cli_hostenv cli_release cli_python cli_clipboard_x11 cli_clipboard_wayland cli_clipboard_xwayland
-                cli_keyboard cli_present)
+                cli_keyboard cli_look cli_present)
             add_test(
                 NAME ${name}
                 COMMAND ${session} ${Python3_EXECUTABLE} -m unittest ${${name}}
@@ -608,7 +609,7 @@ if(BUILD_GTESTS AND GTEST_FOUND)
             )
         endforeach()
         set_tests_properties(cli_hostenv cli_release cli_python cli_clipboard_x11 cli_clipboard_wayland cli_clipboard_xwayland
-            cli_keyboard cli_present PROPERTIES
+            cli_keyboard cli_look cli_present PROPERTIES
             TIMEOUT 180
             ENVIRONMENT "LXA_BUILD=${CMAKE_BINARY_DIR}"
         )

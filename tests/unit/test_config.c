@@ -522,6 +522,28 @@ void test_config_clipboard_precedence(void)
     config_reset();
 }
 
+void test_config_look_precedence(void)
+{
+    config_reset();
+    unsetenv("LXA_LOOK");
+    TEST_ASSERT_NULL(config_get_look());
+    write_config("[display]\nlook = ini.look\n");
+    TEST_ASSERT_TRUE(config_load(g_config_path));
+    TEST_ASSERT_EQUAL_STRING("ini.look", config_get_look());
+    setenv("LXA_LOOK", "env.look", 1);
+    TEST_ASSERT_EQUAL_STRING("env.look", config_get_look());
+    config_set_look_option("cli.look");
+    TEST_ASSERT_EQUAL_STRING("cli.look", config_get_look());
+    /* an empty one is none */
+    config_set_look_option("");
+    TEST_ASSERT_EQUAL_STRING("env.look", config_get_look());
+    setenv("LXA_LOOK", "", 1);
+    TEST_ASSERT_EQUAL_STRING("ini.look", config_get_look());
+    unsetenv("LXA_LOOK");
+    config_reset();
+    TEST_ASSERT_NULL(config_get_look());
+}
+
 void test_config_audio_file_and_separation(void)
 {
     unsetenv("LXA_AUDIO_FILE");
@@ -587,6 +609,7 @@ int main(void)
     RUN_TEST(test_config_audio_precedence);
     RUN_TEST(test_config_amiga_keys);
     RUN_TEST(test_config_clipboard_precedence);
+    RUN_TEST(test_config_look_precedence);
     RUN_TEST(test_config_audio_file_and_separation);
 
     return UNITY_END();
