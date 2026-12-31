@@ -244,14 +244,17 @@ static int compare(const char *text, const uint8_t *area)
             font -= 8;
             TEST_ASSERT_EQUAL_MEMORY(want_font, area + FIELD(Look, font[font]), 8);
         }
-        else if (sscanf(line, "glyph %15s loc %d %d", name, &a, &w) == 3)
+        else if ((n = sscanf(line, "glyph %15s loc %d %d", name, &a, &w)) == 1 || n == 3)
         {
             size_t loc = u16(area, FIELD(Look, font[font]) + FIELD(LookFont, loc));
 
             i = *name == 'd' ? 224 : atoi(name) - 32;
             shown[font][i] = 1;
-            TEST_ASSERT_EQUAL_INT(a, u16(area, loc + 4 * i));
-            TEST_ASSERT_EQUAL_INT(w, u16(area, loc + 4 * i + 2));
+            if (n == 3)         /* else the packer has found a place, and the glyph is there */
+            {
+                TEST_ASSERT_EQUAL_INT(a, u16(area, loc + 4 * i));
+                TEST_ASSERT_EQUAL_INT(w, u16(area, loc + 4 * i + 2));
+            }
             line = picture(line, ysize, want) - 1;
             look_unpack_glyph(area, font, i, got);
             TEST_ASSERT_EQUAL_STRING_MESSAGE(want, got, name);
@@ -425,7 +428,7 @@ void test_pictures(void)
     refused_change("glyph 65 ", "\n.", "\nx", 1, "'x'");
     refused_change("glyph 66 ", "glyph", "########\nglyph", 0, "more than 8 rows");
     refused_change("glyph 66 ", "glyph", ".......#\nglyph", 0, "more than 8 rows");
-    refused_change("shape CYCLE", "\n\n", "\n###########\n", 1, "more than 9 rows");
+    refused_change("shape CYCLE", "\nshape", "\n###########\nshape", 1, "more than 9 rows");
     refused_change("image DEPTH med normal", "\nS", "\nX", 1, "'X'");
     refused_change("image DEPTH med normal", "\nS", "\n", 1, "characters instead of 24");
     refused_change("image DEPTH med selected", "image", "SSSS\nimage", 0, "SSSS");
@@ -458,7 +461,7 @@ void test_names_and_values(void)
     refused_change("rows DEPTH med 8:", "0 2", "00001", 0, "not understood");
     refused_change("rows DEPTH med 8:", " 10", " 10x", 0, "not understood");
     refused_change("shape", "CYCLE", "ROUND", 0, "no shape ROUND");
-    refused_change("shape", "repeat 6", "repeat 9", 0, "0 to 8");
+    refused_change("shape", "repeat 4", "repeat 9", 0, "0 to 8");
     refused_change("shape", "11x9", "11x65", 0, "11x9");
     refused_change("shape", "26x13", "26x11", 0, "26x13");
     refused_change("pointer", "DEFAULT", "HAND", 0, "no pointer HAND");
@@ -624,18 +627,19 @@ void test_base(void)
 /* a line that begins with # is a comment, but for a glyph's or shape's row too many */
 void test_comments(void)
 {
-    static const char *const comments[][2] = {      /* behind the picture of what */
-        { "glyph default", "######## eight\n" }, { "glyph default", "#######\n#########\n" },
-        { "glyph default", "#.\n# x\n" }, { "shape CYCLE", "########### eleven\n#\n" },
-        { "image DEPTH med inactive", "########################\n" }, { "menu MENUCHECK 13x8", "#############\n" },
-        { "pointer DEFAULT", "################\n" },
+    static const char *const comments[][3] = {      /* behind the picture of what, and what follows it */
+        { "glyph default", "######## eight\n", "\n\n" }, { "glyph default", "#######\n#########\n", "\n\n" },
+        { "glyph default", "#.\n# x\n", "\n\n" }, { "shape CYCLE", "########### eleven\n#\n", "\nshape" },
+        { "image DEPTH med inactive", "########################\n", "\nimage" },
+        { "menu MENUCHECK 13x8", "#############\n", "\nmenu" },
+        { "pointer DEFAULT", "################\n", "\npointer" },
     };
     uint8_t area[LXA_LOOK_SIZE];
     size_t i;
 
     for (i = 0; i < sizeof(comments) / sizeof(comments[0]); i++)
     {
-        const char *old = i == 4 ? "\nimage" : "\n\n";
+        const char *old = comments[i][2];
         char new[64], *text;
 
         snprintf(new, sizeof(new), "\n%s%s", comments[i][1], old + 1);
@@ -1001,9 +1005,10 @@ void test_install_tells_what_is_missing(void)
     for (line = strstr(g_text, "\nmenu "); line; line = strstr(line + 1, "\nmenu "), menus++)
     {
         int n = strstr(line, " at ") - (line + 1);
+        const char *next = strstr(line + 1, "\nmenu ");
 
         snprintf(from, sizeof(from), "%.*s at ", n, line + 1);
-        snprintf(to, sizeof(to), "%.5s", strstr(line, "\n\n") + 2);
+        snprintf(to, sizeof(to), "%.5s", next ? next + 1 : strstr(line, "\n\n") + 2);
         snprintf(missing, sizeof(missing), "%.*s is missing", n, line + 1);
         installed_without(path, from, to, missing);
     }

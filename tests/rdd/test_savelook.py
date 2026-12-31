@@ -48,7 +48,8 @@ BREAKS = (NEW_IMAGE + "40", NEW_IMAGE + "450")
 
 
 def parts(path):
-    """{name of a part of a look file: its lines}, without where it is from and its hash"""
+    """{name of a part of a look file: its lines}, without where it is from, its hash and the
+    places of the glyphs in the strike: default.look leaves topaz 9's to mklook, so packed() compares them"""
     found, lines = {}, []
     with open(path, encoding="latin-1") as f:
         for line in f.read().split("\n"):
@@ -61,7 +62,7 @@ def parts(path):
                 words.insert(1, font if words[0] == "glyph" else "")
                 name = tuple(words[:{"image": 5, "menu": 4, "rows": 5}.get(words[0], 3)])
                 lines = found[name] = []
-            lines.append(line)
+            lines.append(line.split(" loc ")[0])
     return found
 
 

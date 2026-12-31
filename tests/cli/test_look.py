@@ -203,8 +203,10 @@ class LookTest(unittest.TestCase):
         code, out, err = self.run_lxa(LXA_LOOK=ORIGINAL_LOOK)
         self.assertEqual((code, err), (0, b""))
         self.assertEqual(seen_a(out), [b"%02X" % int(r.translate(str.maketrans("#.", "10")), 2) for r in rows])
-        self.assertEqual([line for line in out.splitlines() if not line.startswith((b"A", b"window"))],
-                         [line for line in self.own.splitlines() if not line.startswith((b"A", b"window"))])
+        # topaz 9 is packed in another way, so its strike has another width
+        same = [[re.sub(rb"(topaz D10 .*) modulo \d+", rb"\1", line) for line in o.splitlines()
+                 if not line.startswith((b"A", b"window"))] for o in (out, self.own)]
+        self.assertEqual(*same)
 
 
 @unittest.skipUnless(os.path.exists(LXA) and os.path.exists(TOOL), "lxa is not built")

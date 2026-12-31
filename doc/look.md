@@ -94,7 +94,8 @@ depth of your Workbench make no difference. Your Workbench is as before afterwar
 
 ### For developers
 
-- `src/look/default.look` is a source file: edit it by hand and keep it lxa's own. Never put anything into it that was
+- `src/look/default.look` is a source file: edit it by hand and keep it lxa's own. SaveLook, run on lxa, saves the same,
+  to the byte once it is packed: that includes its choice where rows of an image are equal (`rows`). Never put anything into it that was
   read off AmigaOS. ctest `own_look_check` (`tools/rdd/artwork.py`) compares each of its glyphs and images with 3.1's and
   searches the repository and an installation for 3.1's artwork; it needs the private captures. What is the same by its
   nature (a stem, an empty box) is named there with the reason.

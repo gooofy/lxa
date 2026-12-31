@@ -279,10 +279,10 @@ def _number_rows(text, least=5):
 # -- the check -----------------------------------------------------------------------------
 
 # Glyphs of more than MIN_GLYPH and images of more than MIN_IMAGE pixels that are the same in both
-# looks.  lxa's were drawn without the originals.
+# looks, and why that is no surprise.
 MIN_GLYPH, MIN_IMAGE = 12, 40
-STEMS = "stems two pixels wide, a cell of 8 by 8 with an empty row and column: nothing else is left for this letter"
-STEMS_9 = "stems two pixels wide and one row of space: nothing else is left for this character"
+STEMS = "stems two pixels wide in a cell of 8 by 8 with an empty row and column leave few ways to draw it"
+STEMS_9 = "stems two pixels wide in 9 rows leave few ways to draw it"
 EQUAL = {("glyph", 8, str(ord(c))): STEMS for c in "$()*+028?BDGHILMOTUVW[]abdhknopquvz{}\xae\xb1\xbf\xc0\xc1\xc4\xcc\xcd\xcf"
                                                       "\xd0\xd2\xd3\xd9\xda\xdc\xe0\xe1\xe4\xf4\xfb\xfe"}
 EQUAL.update({("glyph", 9, str(ord(c))): STEMS_9 for c in "#*+=TXv"})

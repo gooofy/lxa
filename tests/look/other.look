@@ -8215,30 +8215,30 @@ rows DEPTH med 17: 0 1 1 1 2 3 3 4 5 5 6 7 8 9 9 9 10
 rows DEPTH med 18: 0 1 1 1 2 3 3 4 5 5 6 7 7 8 9 9 9 10
 rows DEPTH med 19: 0 1 1 1 1 2 3 3 4 5 5 6 7 7 8 9 9 9 10
 rows DEPTH med 20: 0 1 1 1 1 2 3 3 4 5 5 6 7 7 8 9 9 9 9 10
-rows ZOOM med 8: 0 2 3 4 5 6 8 10
-rows ZOOM med 9: 0 2 3 4 5 6 7 8 10
-rows ZOOM med 10: 0 2 3 4 5 6 7 8 9 10
-rows ZOOM med 12: 0 1 1 2 3 4 5 6 7 8 9 10
-rows ZOOM med 13: 0 1 1 2 3 4 5 6 7 8 9 9 10
-rows ZOOM med 14: 0 1 1 2 3 4 5 5 6 7 8 9 9 10
-rows ZOOM med 15: 0 1 1 1 2 3 4 5 5 6 7 8 9 9 10
-rows ZOOM med 16: 0 1 1 1 2 3 4 5 5 6 7 8 9 9 9 10
-rows ZOOM med 17: 0 1 1 1 2 3 4 5 5 5 6 7 8 9 9 9 10
-rows ZOOM med 18: 0 1 1 1 2 3 4 5 5 5 5 6 7 8 9 9 9 10
-rows ZOOM med 19: 0 1 1 1 1 2 3 4 5 5 5 5 6 7 8 9 9 9 10
-rows ZOOM med 20: 0 1 1 1 1 2 3 4 5 5 5 5 6 7 8 9 9 9 9 10
-rows CLOSE med 8: 0 2 3 4 5 6 8 10
-rows CLOSE med 9: 0 2 3 4 5 6 7 8 10
-rows CLOSE med 10: 0 2 3 4 5 6 7 8 9 10
-rows CLOSE med 12: 0 1 1 2 3 4 5 6 7 8 9 10
-rows CLOSE med 13: 0 1 1 2 3 4 5 6 7 8 9 9 10
-rows CLOSE med 14: 0 1 1 2 3 4 5 5 6 7 8 9 9 10
-rows CLOSE med 15: 0 1 1 1 2 3 4 5 5 6 7 8 9 9 10
-rows CLOSE med 16: 0 1 1 1 2 3 4 5 5 6 7 8 9 9 9 10
-rows CLOSE med 17: 0 1 1 1 2 3 4 5 5 5 6 7 8 9 9 9 10
-rows CLOSE med 18: 0 1 1 1 2 3 4 5 5 5 5 6 7 8 9 9 9 10
-rows CLOSE med 19: 0 1 1 1 1 2 3 4 5 5 5 5 6 7 8 9 9 9 10
-rows CLOSE med 20: 0 1 1 1 1 2 3 4 5 5 5 5 6 7 8 9 9 9 9 10
+rows ZOOM med 8: 0 2 3 3 3 3 8 10
+rows ZOOM med 9: 0 2 3 3 3 3 3 8 10
+rows ZOOM med 10: 0 2 3 3 3 3 3 8 9 10
+rows ZOOM med 12: 0 1 1 2 3 3 3 3 3 8 9 10
+rows ZOOM med 13: 0 1 1 2 3 3 3 3 3 8 9 9 10
+rows ZOOM med 14: 0 1 1 2 3 3 3 3 3 3 8 9 9 10
+rows ZOOM med 15: 0 1 1 1 2 3 3 3 3 3 3 8 9 9 10
+rows ZOOM med 16: 0 1 1 1 2 3 3 3 3 3 3 8 9 9 9 10
+rows ZOOM med 17: 0 1 1 1 2 3 3 3 3 3 3 3 8 9 9 9 10
+rows ZOOM med 18: 0 1 1 1 2 3 3 3 3 3 3 3 3 8 9 9 9 10
+rows ZOOM med 19: 0 1 1 1 1 2 3 3 3 3 3 3 3 3 8 9 9 9 10
+rows ZOOM med 20: 0 1 1 1 1 2 3 3 3 3 3 3 3 3 8 9 9 9 9 10
+rows CLOSE med 8: 0 1 1 4 5 6 7 10
+rows CLOSE med 9: 0 1 1 4 5 6 7 7 10
+rows CLOSE med 10: 0 1 1 4 5 6 7 7 7 10
+rows CLOSE med 12: 0 1 1 1 1 4 5 6 7 7 7 10
+rows CLOSE med 13: 0 1 1 1 1 4 5 6 7 7 7 7 10
+rows CLOSE med 14: 0 1 1 1 1 4 5 5 6 7 7 7 7 10
+rows CLOSE med 15: 0 1 1 1 1 1 4 5 5 6 7 7 7 7 10
+rows CLOSE med 16: 0 1 1 1 1 1 4 5 5 6 7 7 7 7 7 10
+rows CLOSE med 17: 0 1 1 1 1 1 4 5 5 5 6 7 7 7 7 7 10
+rows CLOSE med 18: 0 1 1 1 1 1 4 5 5 5 5 6 7 7 7 7 7 10
+rows CLOSE med 19: 0 1 1 1 1 1 1 4 5 5 5 5 6 7 7 7 7 7 10
+rows CLOSE med 20: 0 1 1 1 1 1 1 4 5 5 5 5 6 7 7 7 7 7 7 10
 rows SDEPTH med 8: 0 2 3 4 5 6 8 10
 rows SDEPTH med 9: 0 2 3 4 5 6 7 8 10
 rows SDEPTH med 10: 0 2 3 4 5 6 7 8 9 10
@@ -8263,30 +8263,30 @@ rows DEPTH low 17: 0 1 1 1 2 3 3 4 5 5 6 7 8 9 9 9 10
 rows DEPTH low 18: 0 1 1 1 2 3 3 4 5 5 6 7 7 8 9 9 9 10
 rows DEPTH low 19: 0 1 1 1 1 2 3 3 4 5 5 6 7 7 8 9 9 9 10
 rows DEPTH low 20: 0 1 1 1 1 2 3 3 4 5 5 6 7 7 8 9 9 9 9 10
-rows ZOOM low 8: 0 2 3 4 5 6 8 10
-rows ZOOM low 9: 0 2 3 4 5 6 7 8 10
-rows ZOOM low 10: 0 2 3 4 5 6 7 8 9 10
-rows ZOOM low 12: 0 1 1 2 3 4 5 6 7 8 9 10
-rows ZOOM low 13: 0 1 1 2 3 4 5 6 7 8 9 9 10
-rows ZOOM low 14: 0 1 1 2 3 4 5 5 6 7 8 9 9 10
-rows ZOOM low 15: 0 1 1 1 2 3 4 5 5 6 7 8 9 9 10
-rows ZOOM low 16: 0 1 1 1 2 3 4 5 5 6 7 8 9 9 9 10
-rows ZOOM low 17: 0 1 1 1 2 3 4 5 5 5 6 7 8 9 9 9 10
-rows ZOOM low 18: 0 1 1 1 2 3 4 5 5 5 5 6 7 8 9 9 9 10
-rows ZOOM low 19: 0 1 1 1 1 2 3 4 5 5 5 5 6 7 8 9 9 9 10
-rows ZOOM low 20: 0 1 1 1 1 2 3 4 5 5 5 5 6 7 8 9 9 9 9 10
-rows CLOSE low 8: 0 2 3 4 5 6 8 10
-rows CLOSE low 9: 0 2 3 4 5 6 7 8 10
-rows CLOSE low 10: 0 2 3 4 5 6 7 8 9 10
-rows CLOSE low 12: 0 1 1 2 3 4 5 6 7 8 9 10
-rows CLOSE low 13: 0 1 1 2 3 4 5 6 7 8 9 9 10
-rows CLOSE low 14: 0 1 1 2 3 4 5 5 6 7 8 9 9 10
-rows CLOSE low 15: 0 1 1 1 2 3 4 5 5 6 7 8 9 9 10
-rows CLOSE low 16: 0 1 1 1 2 3 4 5 5 6 7 8 9 9 9 10
-rows CLOSE low 17: 0 1 1 1 2 3 4 5 5 5 6 7 8 9 9 9 10
-rows CLOSE low 18: 0 1 1 1 2 3 4 5 5 5 5 6 7 8 9 9 9 10
-rows CLOSE low 19: 0 1 1 1 1 2 3 4 5 5 5 5 6 7 8 9 9 9 10
-rows CLOSE low 20: 0 1 1 1 1 2 3 4 5 5 5 5 6 7 8 9 9 9 9 10
+rows ZOOM low 8: 0 2 3 3 3 3 8 10
+rows ZOOM low 9: 0 2 3 3 3 3 3 8 10
+rows ZOOM low 10: 0 2 3 3 3 3 3 8 9 10
+rows ZOOM low 12: 0 1 1 2 3 3 3 3 3 8 9 10
+rows ZOOM low 13: 0 1 1 2 3 3 3 3 3 8 9 9 10
+rows ZOOM low 14: 0 1 1 2 3 3 3 3 3 3 8 9 9 10
+rows ZOOM low 15: 0 1 1 1 2 3 3 3 3 3 3 8 9 9 10
+rows ZOOM low 16: 0 1 1 1 2 3 3 3 3 3 3 8 9 9 9 10
+rows ZOOM low 17: 0 1 1 1 2 3 3 3 3 3 3 3 8 9 9 9 10
+rows ZOOM low 18: 0 1 1 1 2 3 3 3 3 3 3 3 3 8 9 9 9 10
+rows ZOOM low 19: 0 1 1 1 1 2 3 3 3 3 3 3 3 3 8 9 9 9 10
+rows ZOOM low 20: 0 1 1 1 1 2 3 3 3 3 3 3 3 3 8 9 9 9 9 10
+rows CLOSE low 8: 0 1 1 4 5 6 7 10
+rows CLOSE low 9: 0 1 1 4 5 6 7 7 10
+rows CLOSE low 10: 0 1 1 4 5 6 7 7 7 10
+rows CLOSE low 12: 0 1 1 1 1 4 5 6 7 7 7 10
+rows CLOSE low 13: 0 1 1 1 1 4 5 6 7 7 7 7 10
+rows CLOSE low 14: 0 1 1 1 1 4 5 5 6 7 7 7 7 10
+rows CLOSE low 15: 0 1 1 1 1 1 4 5 5 6 7 7 7 7 10
+rows CLOSE low 16: 0 1 1 1 1 1 4 5 5 6 7 7 7 7 7 10
+rows CLOSE low 17: 0 1 1 1 1 1 4 5 5 5 6 7 7 7 7 7 10
+rows CLOSE low 18: 0 1 1 1 1 1 4 5 5 5 5 6 7 7 7 7 7 10
+rows CLOSE low 19: 0 1 1 1 1 1 1 4 5 5 5 5 6 7 7 7 7 7 10
+rows CLOSE low 20: 0 1 1 1 1 1 1 4 5 5 5 5 6 7 7 7 7 7 7 10
 rows SDEPTH low 8: 0 2 3 4 5 6 8 10
 rows SDEPTH low 9: 0 2 3 4 5 6 7 8 10
 rows SDEPTH low 10: 0 2 3 4 5 6 7 8 9 10
