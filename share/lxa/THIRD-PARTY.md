@@ -161,6 +161,9 @@ lxa's tests, which are not installed; most of those contain parts of the
 compiler's `libamiga.a`, a file without source, origin or terms that seems to be
 Commodore's `amiga.lib` in another format. Nothing in an installation does.
 
+**Open point**: the terms of `libamiga.a` are not known. This concerns only who
+passes on the built test programs.
+
 | Library | Ends up in |
 |---|---|
 | libnix, with `ncrt0.o` and `libstubs.a` | all commands and programs, some of `System/Libs` |
@@ -287,14 +290,15 @@ The fonts topaz 8 and 9, the images of gadgets and menus and the pointers
 the sizes of 3.1's, and some of the glyphs came out the same as 3.1's or nearly so
 (numbers in `doc/third-party-code.md` of the source). Up to version 0.16.1 they were 3.1's.
 
-**Open point**: under which terms this may be passed on is not settled.
+**Open point**: under which terms the copper list may be passed on is not
+settled. It stays, because programs read it.
 
 ## Libraries of the host
 
 An installation of lxa does not contain these. `lxa` is linked with them and
-uses those of the system. The licences are those Fedora's packages name.
+uses those of the system. The licenses are those Fedora's packages name.
 
-| Library | Used for | Licence |
+| Library | Used for | License |
 |---|---|---|
 | SDL2 | windows, input, sound; lxa cannot be built without it | Zlib |
 | libpng | pictures of windows and screens | libpng's own, "zlib" in the package |

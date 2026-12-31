@@ -213,7 +213,8 @@ def render_public(manifests, db):
         "A rating is the result of running the same steps on lxa and on AmigaOS 3.1 in an emulator, and "
         "comparing the two. It says nothing about what was not tried. \"Start\" means that only what the "
         "program shows first was compared, \"workflow\" that it was also used, for what its entry names.", "",
-        "For the comparison lxa had the fonts, gadget images and pointers of AmigaOS 3.1 ([look.md](look.md)). "
+        "For the comparison lxa had the fonts, gadget images and pointers of AmigaOS 3.1 loaded "
+        "([look.md](look.md)): where an entry says that pictures are the same, they are with these. "
         "lxa's own look has the same sizes, but letters and gadgets are drawn differently.", "",
         "| Rating | Meaning |", "|---|---|"]
     lines += ["| **%s** | %s |" % (r.capitalize(), text) for r, text in LEGEND]

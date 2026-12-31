@@ -15,7 +15,9 @@ The long-term goal is for lxa to become a **viable development platform for Amig
 |---|---|
 | ![AQB with a BASIC program and the window it draws into](doc/apps/AQB-0.8.2.png) | ![Vim 5.3 with a short text](doc/apps/vim-5.3.png) |
 
-*AmiBlitz 3.15, AQB and Vim 5.3 on lxa. Programs keep their original Amiga look; they are not translated to Linux widgets. The applications are not part of this repository.*
+*AmiBlitz 3.15, AQB and Vim 5.3 on lxa. Programs draw their own Amiga windows; they are not translated to Linux widgets. The applications are not part of this repository.*
+
+The font, the gadgets and the mouse pointers are lxa's own artwork, under its MIT license. They have the sizes of AmigaOS 3.1's, so windows and texts are laid out as there, but they do not look the same. You can load another look; the original one you save in a file on your own Amiga, with a program that comes with lxa: [doc/look.md](doc/look.md).
 
 **[Applications on lxa](doc/apps.md)** shows free programs with a picture, a rating of how well each one runs, and where to get it.
 
@@ -156,6 +158,8 @@ DF0 = ~/.lxa/floppy0
 [display]
 workbench = 640x512x8
 # rootless_mode = true
+# look = ~/.lxa/original.look
+# pointer = host
 
 [audio]
 enabled = true
@@ -211,6 +215,8 @@ lxa [options] [program]
 - `--screen` - Show the whole Amiga screen in one host window: the default. The option overrides `rootless_mode = true` in `config.ini` for one run
 - `--rootless` - Give each window on the Workbench a host window of its own
 - `--workbench <size>` - Workbench screen: `640x512x8` (default: 640x512 in 8 colors), `640x256x4`, with `--rtg` also `800x600` and the like; `[display] workbench` in `config.ini` sets it for good ([doc/configuration.md](doc/configuration.md#display))
+- `--look <file>` - Font, gadgets and mouse pointers from a look file, for example the original ones saved on your own Amiga; `own` is lxa's own look ([doc/look.md](doc/look.md))
+- `--pointer amiga|host` - The mouse pointer in the window with the whole Amiga screen: the Amiga program's (default) or your desktop's
 - `--version` - Print the version number
 - `--stack <bytes>` - Stack of the program, as the shell's `STACK` command sets it
 
@@ -342,7 +348,7 @@ Built-in C: commands with full AmigaDOS template support:
 
 ## Current Status
 
-**Version 0.16.1**: nine programs of the [gallery](doc/apps.md), among them AmiBlitz 3.15, DICE-nx, Directory Opus 5 and the demo version of PageStream, match AmigaOS 3.1 in tests of whole workflows (edit, compile, run, save, reload and the like). lxa is developed against a real AmigaOS 3.1 reference system, and automated tests compare windows, pixels and saved files with it. Other applications are at different stages; [apps/compat.yaml](apps/compat.yaml) has their ratings.
+**Version 0.16.1**: nine programs of the [gallery](doc/apps.md), among them AmiBlitz 3.15, DICE-nx, Directory Opus 5 and the demo version of PageStream, match AmigaOS 3.1 in tests of whole workflows (edit, compile, run, save, reload and the like). lxa is developed against a real AmigaOS 3.1 reference system, and automated tests compare windows, gadgets, texts and saved files with it. They compare pictures, too, with AmigaOS 3.1's font and gadgets loaded, because lxa's [own look](doc/look.md) is a different one. Other applications are at different stages; [apps/compat.yaml](apps/compat.yaml) has their ratings.
 
 - [CHANGELOG.md](CHANGELOG.md) - what changed in each version; [doc/releases](doc/releases) has the notes of the releases
 - [roadmap.md](roadmap.md) - detailed status and future plans
@@ -395,7 +401,7 @@ See documentation for more troubleshooting tips.
 ctest --test-dir build --output-on-failure --timeout 60 -j16
 ```
 
-Tests of applications that are not installed are skipped, and so are the comparisons with AmigaOS 3.1 whose captures are missing: captures of programs that are not freely licensed are kept outside of the repository ([doc/rdd-snapshot.md](doc/rdd-snapshot.md)).
+Tests of applications that are not installed are skipped, and so are the comparisons with AmigaOS 3.1 whose captures are missing: all pictures of AmigaOS 3.1 and all captures of programs that are not freely licensed are kept outside of the repository ([doc/rdd-snapshot.md](doc/rdd-snapshot.md)).
 
 ### Code Coverage
 
@@ -443,7 +449,7 @@ See [doc/architecture.md](doc/architecture.md) for technical details.
 
 ## License
 
-lxa's own code is under the MIT License - see [LICENSE](LICENSE) for details.
+lxa's own code is under the MIT License - see [LICENSE](LICENSE) for details. So is its artwork: the font, the images of gadgets and menus and the mouse pointers in `src/look/default.look`. lxa does not contain the original look of AmigaOS 3.1; [doc/look.md](doc/look.md) shows how to save it on your own Amiga.
 
 Some parts are third-party code under other licenses and are **not** MIT licensed: the Regina REXX interpreter that lxa uses for ARexx (`src/regina/`) is under the LGPL, and the FPU and MMU of the CPU emulation with SoftFloat (`src/lxa/m68kfpu.c`, `m68kmmu.h`, `softfloat3/`) under the 3-clause BSD license. [share/lxa/THIRD-PARTY.md](share/lxa/THIRD-PARTY.md) lists all of them with their terms and origin.
 

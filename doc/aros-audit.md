@@ -1,7 +1,7 @@
 # AROS reference audit (Phase 245)
 
 AROS code may not be copied into lxa (APL 1.1 does not fit lxa's MIT
-licence). AROS may only be read to understand behaviour. This audit covers
+license). AROS may only be read to understand behaviour. This audit covers
 every place in lxa's own code that said it was taken from or based on AROS
 (`git grep -n -i aros -- src sys tools tests ':!src/bgui'`, 2026-10-10). Each
 site was compared with `others/AROS-20231016-source`.

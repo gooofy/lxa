@@ -809,6 +809,7 @@ class CliTest(unittest.TestCase):
             with open(home + "/.lxa/config.ini") as f:
                 self.assertIn("SYS = %s/.lxa/System\n" % home, f.read())
 
+    @unittest.skipUnless(sys.platform == "linux", "only Linux has the names that address_slot() takes")
     def test_programs_at_the_same_time_have_their_own_addresses(self):
         """Temporary names are made from the address of the task or the stack:
         three of its last four digits.  Aztec's cc took the assembler source

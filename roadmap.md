@@ -13,7 +13,7 @@
 | Level | Definition |
 |---|---|
 | **Structural equivalence** | For a scripted scenario, the Intuition tree lxa produces matches real AmigaOS 3.1. The tree covers screens, windows, geometry, flags, gadgets, menus, IDCMP masks and fonts. |
-| **Visual equivalence** | Window-relative pixels match the real OS by **pen index** (not RGB), with a per-scenario tolerance budget. |
+| **Visual equivalence** | With the original look loaded, window-relative pixels match the real OS by **pen index** (not RGB), with a per-scenario tolerance budget. lxa's own look has the same sizes and other artwork (Phase 294). |
 | **Behavioural equivalence** | stdout, exit codes, files written and the library call/return trace match the real OS. |
 | **App rating** | Each app gets a WINE-AppDB-style rating (Platinum / Gold / Silver / Bronze / Garbage), computed from the three levels above over its scenarios. |
 
@@ -89,8 +89,8 @@ A daily-driver system is **not** the reference. Its patches (MuForce, KingCON, S
 
 ### AROS code is a reference only (decided 2026-10-10, replaces the 2026-10-02 porting decision)
 
-AROS code must **not** be copied or ported into lxa: its licence (AROS Public License 1.1, MPL-based file-level copyleft) does not fit lxa's MIT licence. AROS may be read to understand a component, but every lxa implementation is lxa's own code, written from the RKRM/NDK and verified against the reference with probes. The earlier ports (BCPL support from Phase 239, the colorwheel/gradientslider/tapedeck classes from Phase 238) are replaced by Phase 245.
-- **LGPL code is allowed** (decided 2026-10-10; e.g. Regina for ARexx). It keeps its licence headers in its own directory, and `share/lxa/THIRD-PARTY.md` plus the README's License section must name every such part as not MIT licensed.
+AROS code must **not** be copied or ported into lxa: its license (AROS Public License 1.1, MPL-based file-level copyleft) does not fit lxa's MIT license. AROS may be read to understand a component, but every lxa implementation is lxa's own code, written from the RKRM/NDK and verified against the reference with probes. The earlier ports (BCPL support from Phase 239, the colorwheel/gradientslider/tapedeck classes from Phase 238) are replaced by Phase 245.
+- **LGPL code is allowed** (decided 2026-10-10; e.g. Regina for ARexx). It keeps its license headers in its own directory, and `share/lxa/THIRD-PARTY.md` plus the README's License section must name every such part as not MIT licensed.
 - **Source**: the local snapshot `others/AROS-20231016-source` (`rom/`, `arch/`, `compiler/`) is the reading copy.
 
 ---
@@ -157,7 +157,7 @@ Complete (Phases 230–239, 244, v0.11.88); see the summary table.  The Fred Fis
 **Reclassified from "new feature" to "compatibility"**: PPaint and FinalWriter fail without it, and so does DPaint's "Choose Display Mode" list. The reference profile `rtg` provides the ground truth.
 
 **API reference: PrismRTG** (https://github.com/lainejones/PrismRTG, GPL-3.0-only). It is an independent, from-scratch RTG stack for AmigaOS 3.x with its own `Picasso96API.library` (v2: bitmaps, mode lists, screens, pixel arrays, board data) and `cybergraphics.library` (v41). Its README states that it reproduces P96 function and tag numbers for compatibility, while the implementations are its own. Rules for using it (same as AROS, AGENTS.md §1a rule 5):
-- **Read it as documentation only**: LVO layout, tag IDs, structure layouts (`RenderInfo`, RGBFTYPE), and which functions and tags real apps use (MultiView, AWeb). **Never copy or port its code**, because GPL-3.0 does not fit lxa's MIT licence. Every implementation is lxa's own.
+- **Read it as documentation only**: LVO layout, tag IDs, structure layouts (`RenderInfo`, RGBFTYPE), and which functions and tags real apps use (MultiView, AWeb). **Never copy or port its code**, because GPL-3.0 does not fit lxa's MIT license. Every implementation is lxa's own.
 - **It is not an oracle.** Where PrismRTG and Picasso96 2.0 on the `rtg` reference profile disagree, the reference wins (rule 1). PrismRTG's documented gaps, such as no picture-in-picture, are not hints about P96 behaviour.
 - Its `src/p96sdk` card-driver headers (Individual Computers et al., CC-BY) describe the `.card` and board interface. lxa does not need that interface, because lxa's display backend is the host.
 
@@ -525,7 +525,7 @@ Some `rtg` goldens also depend on other phases' causes: `DPaintV/dpaintv-rtg` on
 ### Phase 290 — Third-party parts with open terms
 **Class**: Quality (from Task S14). Objective: `share/lxa/THIRD-PARTY.md` has no open point left. Each item changes code or what is shipped; until then the list names the point.
 
-With 0.16.1 done: the FPU and MMU code, GNU readline, the libraries by others, the GPL files of ARexx, SDL2_mixer, the terms of the cross-compiler's libraries, the examples in an installation. Left: `libamiga.a`, the examples in the repository, and what was read off 3.1, which lxa's own look replaces in 0.17.0.
+With 0.16.1 done: the FPU and MMU code, GNU readline, the libraries by others, the GPL files of ARexx, SDL2_mixer, the terms of the cross-compiler's libraries, the examples in an installation. Left: `libamiga.a`, the examples in the repository, and the first copper list, the only data read off 3.1 that stays. The font, images and pointers read off 3.1 are replaced by lxa's own look (Phase 294).
 - [x] `src/lxa/m68kfpu.c` and `m68kmmu.h` are adapted from MAME's present files (BSD-3-Clause), their arithmetic is Berkeley SoftFloat 3e (BSD-3-Clause); the old ones and SoftFloat 2b are gone (Task S16b, test `unit_fpu`: hashes over thousands of operands that hold before and after, and what is right now).
 - [x] GNU readline (GPL-3.0-or-later) is gone: the debugger reads its commands itself, with `pselect()` and `read()` (Task S16a, `cli_python`: `test_the_debugger_*`).
 - [x] BGUI (`src/bgui`, bgui.library, five gadget classes), req, reqtools and powerpacker.library are gone (decided 2026-12-30, Task S27): lxa ships no library by others. A program finds its library in the drawer `libs` beside it or in `~/.lxa/System/Libs`; lxa names those that are asked for in vain, with these places: five well-known ones with the package on Aminet, others when the program returns 10 or more (`cli/test_cli.py`: `test_a_library_*`; `test_third_party.py`).
@@ -550,8 +550,9 @@ With 0.16.1 done: the FPU and MMU code, GNU readline, the libraries by others, t
 - [x] Pictures of lxa's own look as expected values (`tests/pictures`, `python3 -m rdd pictures`, ctest label `pictures`): 105 scenarios, 336 pictures. The new pages for them, compared with 3.1, showed faults in `LayoutMenus()` and in color fonts (probes `gadtools/menufont`, `graphics/colorfont*`, `rtg/colorfont`; how long color text takes: `ConsoleTest.ColorTextSpeed`).
 - [x] In lxa's own look the pixels of the gadgets at the window's edge have the pen of that edge: the edge is drawn over the gadgets (3.1: probe `intuition/edgegad`), so another pen showed after the first click only (probes `intuition/edgesame`, `edgesameold`, `edgesametwo`).
 - [x] Own look as the default, the original out of the repository: whole outputs of marked probes are with the private captures, ctest `own_look_check` looks for what is left. It stays in git's history.
-- [x] Every program of the collection looked at with the own look: 47 programs, 227 scenarios, compared with the original look; the pointers of DPaint V, Personal Paint and Final Writer compared with 3.1. What was found is in `doc/look.md`.
+- [x] Every program of the collection looked at with the own look: 47 programs, 227 scenarios, compared with the original look; the pointers of DPaint V, Personal Paint and Final Writer compared with 3.1 by eye, in 13 places, with the original look loaded. What was found is in `doc/look.md`.
 - [ ] Two images to draw or to leave, found there: the screen depth gadget where the shine pen is the background pen (Professional Page 4), and the blank columns of the Amiga key in a program's own window (ADPro).
+- [ ] ProTracker's picture in the app gallery (`doc/apps/ProTracker4.1.png`) shows a copy of 3.1's pointer that the program brings along and draws itself. Hide the pointer for the picture, or leave the picture out.
 - [ ] Gate: the suite passes with and without the private captures; `share/lxa/THIRD-PARTY.md` names no font, image or pointer of 3.1.
 
 ---
@@ -624,6 +625,7 @@ Decided on 2026-12-29: the host window's close button sends IDCMP_CLOSEWINDOW al
 - [ ] Linux: one file to download. The ROM and `SYS:` are the same on every host, so only whoever makes the package needs the Amiga cross-compiler. Gate: it runs on a fresh installation of Debian, Ubuntu and Fedora without further packages.
 - [ ] Builds on GitHub's machines for Linux, macOS and Windows, so that a port does not break unnoticed.
 - [ ] macOS: the host side was ported in PR #2 and #3 and has not been tried since. Try it, then a bundle and its signature.
+- [ ] Several lxa at once have different addresses for certain only on Linux, because the names for the numbers they take (`address_slot()` in `lxa_cli.c`) exist only there. Elsewhere the number comes from the process ID, and two can have the same; `test_programs_at_the_same_time_have_their_own_addresses` is skipped there. Find another way for macOS and Windows.
 - [ ] Windows, a study first: `src/lxa` has no Windows code yet. `vfs.c` and `lxa_dos_host.c` (names, upper and lower case, protection bits in extended attributes, locks), the terminal, timers and signals, the clipboard.
 - [x] No tracked name has a ":" or another character that Windows does not allow (Task S25, `NamesTest` in `tests/cli/test_release.py`).
 - [ ] A start window: choose a program or drop one on it, no command line.

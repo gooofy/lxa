@@ -1,27 +1,88 @@
 # The look of lxa
 
-Fonts, gadget images and mouse pointers are one file, a *look*: readable text, one letter or digit per pixel
-(the format is described in `src/lxa/look.h`). lxa.rom is built with `src/look/default.look`, lxa's own artwork under the
-MIT license. It has the sizes of AmigaOS 3.1's, so windows, gadgets and texts are in the same places, but it does not look
-the same. Who wants the original look saves it on an Amiga of their own with [SaveLook](#savelook-the-look-of-your-own-amiga);
-lxa does not contain it.
+The font, the gadget images and the mouse pointers of lxa are one file, a *look*. lxa comes with a look of its own, drawn
+for lxa and under its MIT license (`src/look/default.look`). It has the sizes of AmigaOS 3.1's, so windows, gadgets and
+texts are in the same places, but it does not look the same.
 
-## Choosing a look
+lxa does not contain the original look of AmigaOS. If you have an Amiga or an emulator with AmigaOS, you can save it
+there and load it into lxa:
 
-```
-lxa --look original.look myapp          # for one run
-export LXA_LOOK=~/original.look         # for all that this shell starts
-```
+1. [Save the original look](#saving-the-original-look), in an emulator or on a real Amiga.
+2. [Switch it on](#switching-a-look-on-and-off), for one run or for good.
 
-or for good, in `~/.lxa/config.ini`:
+You can also [make a look of your own](#making-a-look-of-your-own).
+
+## Saving the original look
+
+lxa brings an Amiga program for this, `SaveLook`. You run it on the Amiga, not in lxa: in lxa it saves the look that lxa
+has. After the first start of lxa it is the file `~/.lxa/System/Tools/SaveLook` on Linux. AmigaOS 3.1 is best;
+[other versions](#amigaos-versions) lack some parts.
+
+### With FS-UAE
+
+You need an FS-UAE configuration that starts your Workbench. FS-UAE can show a directory of Linux as an Amiga hard drive;
+that is how the program gets in and the file gets out.
+
+1. Make a directory and copy SaveLook into it:
+
+   ```bash
+   mkdir ~/look
+   cp ~/.lxa/System/Tools/SaveLook ~/look/
+   ```
+
+2. Add these lines to your configuration, the file that ends in `.fs-uae`. If it has a `hard_drive_1` already, take the
+   next free number:
+
+   ```ini
+   hard_drive_1 = $HOME/look
+   hard_drive_1_label = Look
+   ```
+
+3. Start FS-UAE. On the Workbench open a Shell and type:
+
+   ```
+   Look:SaveLook TO Look:original.look
+   ```
+
+   Leave the mouse alone until it is done. In an emulator at the speed of an A1200 that takes less than a minute.
+4. The file is now `~/look/original.look` on Linux. Quit FS-UAE and put it where lxa's files are:
+
+   ```bash
+   cp ~/look/original.look ~/.lxa/
+   ```
+
+### With a real Amiga
+
+1. Bring the file `~/.lxa/System/Tools/SaveLook` to the Amiga the way you bring other files there: a memory card, a disk,
+   the network, a serial cable. It has 24 KB.
+2. In a Shell, in the drawer where it is, type `SaveLook TO RAM:original.look`. If the Shell says that the file is not
+   executable, type `Protect SaveLook rwed` first. Leave the mouse alone until it is done: about two minutes on an A500
+   without an accelerator.
+3. Bring `RAM:original.look` back to Linux before you switch the Amiga off, and save it as `~/.lxa/original.look`. It has
+   about 160 KB. Transfer it as a binary file: lxa refuses it when a byte was changed on the way.
+
+The section [SaveLook in detail](#savelook-in-detail) has its return codes and what it saves.
+
+## Switching a look on and off
+
+For good, in `~/.lxa/config.ini`:
 
 ```ini
 [display]
 look = ~/.lxa/original.look
 ```
 
-The first of these three that is given counts. `own` instead of a file is lxa's own look, so `--look own` puts a setting
-aside for one run; a file with that name is `./own`. More about paths: [configuration.md](configuration.md#display).
+For one run, or for all that a shell of Linux starts:
+
+```bash
+lxa --look ~/.lxa/original.look myapp
+export LXA_LOOK=~/.lxa/original.look
+```
+
+`--look` counts before `LXA_LOOK`, and that before `config.ini`.
+
+To go back to lxa's own look, take the line out of `config.ini`. For one run `lxa --look own myapp` does it, whatever the
+settings are. (A file with the name `own` is `./own`.) More about paths: [configuration.md](configuration.md#display).
 
 The file is read once, when lxa starts, and may have 1 MB. What it leaves out comes from lxa's own look. When it cannot be
 used, lxa takes its own look altogether and says so in one line, with the line of the file if the reason is there; the
@@ -36,10 +97,41 @@ A look's pointers are what you see in lxa's window while a program shows none of
 
 Programs find the same amount of free memory and the fonts at the same addresses, whatever the look.
 
-## SaveLook: the look of your own Amiga
+## Making a look of your own
 
-`SYS:Tools/SaveLook` is an Amiga program that writes the look of the AmigaOS it runs on into such a file. It is part of
-lxa, but made to run on a real Amiga or in an emulator:
+A look file is text: a picture is made of rows, with one letter or digit per pixel. Any text editor can change it.
+
+1. Copy `src/look/default.look` from lxa's source. Without the source, let lxa save its own look into a file of the
+   current directory: `lxa --look own SYS:Tools/SaveLook TO my.look`.
+2. Change the pictures. The letter A of topaz 8 looks like this (`#` is a pixel of the letter):
+
+   ```
+   glyph 65 loc 264 8
+   ...##...
+   ..####..
+   .##..##.
+   .##..##.
+   .######.
+   .##..##.
+   .##..##.
+   ........
+   ```
+
+   The sizes must stay as they are. Images and pointers use other letters and digits; the head of `src/lxa/look.h` explains
+   them, and the whole format.
+3. A file that SaveLook made has a check number in its last line, `end 58cf8b65`. Make it `end`, or lxa refuses the
+   changed file.
+4. Try it with `lxa --look my.look myapp`. If something is wrong, lxa names the line.
+
+A look file may leave out whole parts: a font, an image, a pointer. They come from lxa's own look. A file with nothing but the
+default pointer is a look, too. The first line must be `LXA-LOOK 1` and the last one `end`.
+
+Whether a file with the letters and images of AmigaOS may be passed on is not settled, so keep the original look to
+yourself.
+
+## SaveLook in detail
+
+`SYS:Tools/SaveLook` is an Amiga program that writes the look of the AmigaOS it runs on into a file:
 
 ```
 SaveLook [TO <file>] [QUIET]
@@ -92,11 +184,18 @@ depth of your Workbench make no difference. Your Workbench is as before afterwar
 | 2.04, 2.1 | Not tried. There are no menu images, no scaled check mark and no busy pointer before 3.0; SaveLook names them, with return code 5. |
 | 1.3 | "SaveLook needs AmigaOS 2.04 (Kickstart 37) or later." |
 
-### Programs with lxa's own look
+## Programs with lxa's own look
 
-47 programs of the collection were run through 227 scenarios with both looks (Phase 294). Texts, places, files and return
-codes are the same; what a program shows about time or free memory can differ, because an image that is drawn in other
-steps takes another number of cycles. Some things look different from 3.1 in a way that is not only a matter of taste:
+47 programs were run through 227 scenarios, once with lxa's own look and once with the original one (Phase 294). Texts,
+places, files and return codes are the same, but for what depends on the moment: a clock, the free memory, how far a text
+is typed when the picture is taken, the order in which texts are drawn, a help bubble. An image that is drawn in other steps
+takes another number of cycles, so such things come a little earlier or later. Three scenarios fail, with both looks and
+before there were two as well: `sweep-ace`, `workflow-aztecc` and `workflow-amigabasic`.
+
+The mouse pointers of Deluxe Paint V, Personal Paint and Final Writer were compared with AmigaOS 3.1 by eye, in 13 places,
+with the original look loaded: shape, colors and place agree.
+
+Some things look different from 3.1 in a way that is not only a matter of taste:
 
 - lxa's screen depth gadget has bright upper left and dark lower right edges, 3.1's has its outline in one pen. On a
   screen whose shine pen is also the background pen (Professional Page 4) half of the edges cannot be seen.
@@ -106,7 +205,7 @@ steps takes another number of cycles. Some things look different from 3.1 in a w
 
 A bold `W` of topaz 8 closes up with both looks: the font has no room for the second stroke.
 
-### For developers
+## For developers
 
 - `src/look/default.look` is a source file: edit it by hand and keep it lxa's own. SaveLook, run on lxa, saves the same,
   to the byte once it is packed: that includes its choice where rows of an image are equal (`rows`). Never put anything into it that was

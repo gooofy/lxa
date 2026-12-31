@@ -20,7 +20,7 @@ Any other Amiga program starts with `lxa path/to/program`.
 
 A rating is the result of running the same steps on lxa and on AmigaOS 3.1 in an emulator, and comparing the two. It says nothing about what was not tried. "Start" means that only what the program shows first was compared, "workflow" that it was also used, for what its entry names.
 
-For the comparison lxa had the fonts, gadget images and pointers of AmigaOS 3.1 ([look.md](look.md)). lxa's own look has the same sizes, but letters and gadgets are drawn differently.
+For the comparison lxa had the fonts, gadget images and pointers of AmigaOS 3.1 loaded ([look.md](look.md)): where an entry says that pictures are the same, they are with these. lxa's own look has the same sizes, but letters and gadgets are drawn differently.
 
 | Rating | Meaning |
 |---|---|
@@ -206,7 +206,7 @@ Desktop publishing program with columns, drawing tools and outline fonts (demo v
 
 Music tracker for Amiga modules.
 
-![ProTracker with a short tune of our own](apps/ProTracker4.1.png)
+![ProTracker with a short tune of our own; the program brings the mouse pointer along and draws it itself](apps/ProTracker4.1.png)
 
 - **Rating**: Platinum
 - **What was tested**: Workflow. A module was loaded with the disk page, notes were typed, and it was saved and loaded again; the file, the settings, the help and a sample's page are the same as on AmigaOS 3.1. What it gives the sound chip was compared for 34 seconds of a tune with samples, slides, vibrato and other effects: every value is the same. Recording notes while it plays was tried on lxa only: they are on the screen within 65 ms, and the tune scrolls evenly.

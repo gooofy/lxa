@@ -1,20 +1,20 @@
 # Third-party code in lxa
 
 lxa's own code is MIT licensed. Code ported from other projects keeps its
-original licence header and lives in its own directory together with the
-licence text.
+original license header and lives in its own directory together with the
+license text.
 
 **The list is [share/lxa/THIRD-PARTY.md](../share/lxa/THIRD-PARTY.md)**: the
 third-party code and data built into lxa, and the libraries of the host it is
 linked with, with version, author, terms and origin. What is not settled is
 called an open point there; Phase 290 of the roadmap works on these. The list is installed with lxa, together with the
-licence texts it needs, so it never sends its reader to a source file for the
+license texts it needs, so it never sends its reader to a source file for the
 terms. Whoever adds, replaces or removes something changes the list in the same
 commit. `tests/rdd/test_third_party.py` compares some of the terms with it;
 nothing guarantees that it is complete.
 
 **These parts are not MIT licensed.** LGPL code (Regina) is allowed and stays
-under its own licence; the README's License section names them too.
+under its own license; the README's License section names them too.
 
 **No library of somebody else's is shipped** (decided 2026-12-30). A program
 brings such a library along, or the user puts it into `LIBS:`
