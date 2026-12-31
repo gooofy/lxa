@@ -495,15 +495,16 @@ def _number_rows(text, least=5):
 # Glyphs of more than MIN_GLYPH and images of more than MIN_IMAGE pixels that are the same in both
 # looks.  lxa's glyphs were entered by hand, as rows of pixels in a script, with stems two pixels wide;
 # nothing was read from the original font.  Some came out like the original's all the same: these, the
-# smaller ones that the check counts, and more that differ in one to SIMILAR pixels.  One of more than MIN_GLYPH pixels that is
+# smaller ones that the check counts, and more that differ in one to SIMILAR pixels.  The glyphs were
+# chosen one by one on 2026-12-31 with these numbers known.  One of more than MIN_GLYPH pixels that is
 # not named here must not become the same.
 MIN_GLYPH, MIN_IMAGE = 12, 40
 SIMILAR = 3         # so many different pixels make a glyph a similar one
 TILE = 128          # so large are the parts of a picture that are searched at once
 PROCESSES = 8       # as the CTest says
-EQUAL = {("glyph", 8, str(ord(c))) for c in "$()*+028?BDGHILMOTUVW[]abdhknopquvz{}\xae\xb1\xbf\xc0\xc1\xc4\xcc\xcd\xcf"
+EQUAL = {("glyph", 8, str(ord(c))) for c in "*+8BDHILOTUabdhknopquvz\xae\xc0\xc1\xc4\xcc\xcd\xcf"
                                             "\xd0\xd2\xd3\xd9\xda\xdc\xe0\xe1\xe4\xf4\xfb\xfe"}
-EQUAL |= {("glyph", 9, str(ord(c))) for c in "#*+=TXv"}
+EQUAL |= {("glyph", 9, str(ord(c))) for c in "#*+=TX"}
 # an empty box of the same size with a raised frame, as frameiclass draws it
 EQUAL |= {("image", "CHECK", size + look, state)
           for size in ("med", "low", "hi") for look in ("", "-old", "-two") for state in ("normal", "inactive", "disabled")}

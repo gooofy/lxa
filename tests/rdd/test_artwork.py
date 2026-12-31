@@ -388,7 +388,7 @@ class MadeUpFormsTest(Forms, unittest.TestCase):
 class OriginalFormsTest(Forms, unittest.TestCase):
     """The same with the look of AmigaOS 3.1; what is made from it stays in a temporary directory."""
     no_glyph = "".join(map(chr, range(128, 160)))           # they have the default glyph, a frame
-    plain = {8: "/\\l|" + no_glyph, 9: "/L[\\]l|" + no_glyph, "image": {"DEPTH", "MX"}}
+    plain = {8: "/[\\]l|" + no_glyph, 9: "/L[\\]l|" + no_glyph, "image": {"DEPTH", "MX"}}
     ours = OWN
 
     @classmethod
