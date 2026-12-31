@@ -12,14 +12,19 @@ source archive, or in an installation.  It looks for them
   hexadecimal or decimal, each a row of a shape or of several side by side, or the strike of a font;
 - in the numbers of a text and in any other file: a font's strike, whose rows are far from each
   other, and images as runs of pixels, as lxa packs them (src/rom/lxa_look.h), the same bytes as in
-  the packed original (mklook), and glyphs with their rows one below the other;
+  the packed original (mklook), glyphs with their rows one below the other, and the planes of a
+  pointer, each with its rows after each other, as the Pointer editor of the preferences saves them;
 - in pictures (PNG of any kind): pixels of one color, also doubled in both directions or only
   downward.  A picture that cannot be read is a problem, too.
 
 It does not find what is compressed, nor what is only similar, nor one or a few rows of a shape:
 that a probe's output shows nothing of 3.1's look is up to `rdd suite-ref --lint`.  Shapes of fewer
 than MIN_PIXELS pixels are left out, because they turn up anywhere, and so is what _plain() and
-_masks() call plain; test_artwork.py names what of 3.1's that is.
+_masks() call plain; test_artwork.py names what of 3.1's that is.  Some
+images are not plain only where two of their colors have the same pen, and they have not with the
+Workbench's usual pens, so a picture of it does not show them to the search: the close gadget of an active
+window (CLOSE normal and disabled, in the new look selected, too: boxes in each other) and the
+selected MX button (a ring with a dot).
 """
 
 import argparse
@@ -183,6 +188,13 @@ def strikes(look):
     return out
 
 
+def planes(look):
+    """The two planes of each pointer of a parsed look: pens 1 and 3 have a bit in the first, 2 and 3 in the second"""
+    return [b"".join(number(re.sub("[%s]" % pens, "#", r).translate(str.maketrans("0123", "....")))
+                     .to_bytes(len(r) // 8, "big") for r in rows)
+            for key, (_, rows) in look.items() if key[0] == "pointer" for pens in ("13", "23")]
+
+
 def number(row):
     return int(row.replace("#", "1").replace(".", "0"), 2)
 
@@ -311,7 +323,7 @@ class Finder:
         self.trees = self._trees(self.shapes)
         known = set()
         for look, windows, data in ((looks[0], self.windows, packed and packed[0]), (looks[1], known, packed and packed[1])):
-            for part in strikes(look) + [runs(rows) for key, (_, rows) in look.items() if rows and key[0] == "image"] + [data or b""]:
+            for part in strikes(look) + [runs(rows) for key, (_, rows) in look.items() if rows and key[0] == "image"] + planes(look) + [data or b""]:
                 windows |= _windows(part)
         self.windows -= known
 
@@ -365,7 +377,7 @@ class Finder:
     def in_bytes(self, data):
         found = {name: data.count(rows) for rows, name in self.columns.items() if rows in data}
         n = len(_windows(data) & self.windows)
-        return dict(found, **{"runs or strike": n}) if n else found
+        return dict(found, **{"runs, strike or planes": n}) if n else found
 
     # -- text ----------------------------------------------------------------------------
     def in_text(self, text):
@@ -392,11 +404,12 @@ class Finder:
 
     # -- files ---------------------------------------------------------------------------
     def in_file(self, path):
+        """{name: number}, or why a picture was not searched"""
         if path.lower().endswith(captures.PICTURE):
             try:
                 return self.in_picture(path)
             except Unreadable as e:
-                return {"picture %s" % e: 1}
+                return "the picture %s, so it was not searched" % e
         with open(path, "rb") as f:
             data = f.read()
         return self.in_bytes(data) if b"\0" in data else self.in_text(data.decode("latin-1"))
@@ -482,7 +495,7 @@ def _number_rows(text, least=5):
 # Glyphs of more than MIN_GLYPH and images of more than MIN_IMAGE pixels that are the same in both
 # looks.  lxa's glyphs were entered by hand, as rows of pixels in a script, with stems two pixels wide;
 # nothing was read from the original font.  Some came out like the original's all the same: these, the
-# smaller ones that the check counts, and more that differ in one to SIMILAR pixels.  A glyph that is
+# smaller ones that the check counts, and more that differ in one to SIMILAR pixels.  One of more than MIN_GLYPH pixels that is
 # not named here must not become the same.
 MIN_GLYPH, MIN_IMAGE = 12, 40
 SIMILAR = 3         # so many different pixels make a glyph a similar one
@@ -509,16 +522,21 @@ def differences(original, own):
     return out
 
 
-def glyph_counts(original, own):
-    """A line for each font: how many of its glyphs are the original's or similar.  An empty glyph and those
-    that have the picture of the default glyph are not counted."""
-    out, different = [], differences(original, own)
+def glyph_numbers(original, own):
+    """{font: (how many of its glyphs are the original's, of how many, how many more are similar)}.  An empty
+    glyph and those that have the picture of the default glyph are not counted."""
+    out, different = {}, differences(original, own)
     for font in sorted({key[1] for key in different}):
         default = own["glyph", font, "default"][1]
         glyphs = [n for key, n in different.items() if key[1] == font and pixels(own[key][1]) and own[key][1] != default]
-        out.append("topaz %d: %d of %d glyphs are the same as those of AmigaOS 3.1, %d more differ in 1 to %d pixels"
-                   % (font, glyphs.count(0), len(glyphs), sum(0 < n <= SIMILAR for n in glyphs), SIMILAR))
+        out[font] = glyphs.count(0), len(glyphs), sum(0 < n <= SIMILAR for n in glyphs)
     return out
+
+
+def glyph_counts(original, own):
+    """These numbers, a line for each font"""
+    return ["topaz %d: %d of %d glyphs are the same as those of AmigaOS 3.1, %d more differ in 1 to %d pixels" % ((font,) + n + (SIMILAR,))
+            for font, n in glyph_numbers(original, own).items()]
 
 
 def equal(original, own):
@@ -548,9 +566,16 @@ def files_below(top):
 
 
 def search(finder, paths):
-    """{path: what it has}"""
+    """{path: what it has, or why it was not searched}, see sentence()"""
     with concurrent.futures.ProcessPoolExecutor(PROCESSES) as pool:
         return {p: found for p, found in zip(paths, pool.map(finder.in_file, paths, chunksize=8)) if found}
+
+
+def sentence(found):
+    """What in_file() says about a file, in words"""
+    if isinstance(found, str):
+        return found
+    return "has artwork of AmigaOS 3.1: %s" % ", ".join("%s (%d)" % kv for kv in list(found.items())[:8])
 
 
 def main(argv=None):
@@ -588,8 +613,7 @@ def main(argv=None):
         names = [n for n in repository_files() if not n.startswith(TO_DO)]
         installed = files_below(inst)
         for path, found in search(finder, [os.path.join(ROOT, n) for n in names] + installed).items():
-            print("FAIL %s: has artwork of AmigaOS 3.1: %s" % (path[len(inst if path in installed else ROOT) + 1:],
-                                                              ", ".join("%s (%d)" % kv for kv in list(found.items())[:8])))
+            print("FAIL %s: %s" % (path[len(inst if path in installed else ROOT) + 1:], sentence(found)))
             bad += 1
     print("%d of %d pictures of the two looks are the same (%d of them named in EQUAL); %d files of the repository and %d of an "
           "installation searched; %d problems" % (len(same), len(parse(own)), len(EQUAL), len(names), len(installed), bad))

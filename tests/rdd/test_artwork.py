@@ -110,7 +110,7 @@ class FinderTest(unittest.TestCase):
     def test_the_packed_original(self):
         paths = [os.path.join(self.tmp.name, n + ".look") for n in ("theirs", "ours")]
         finder = artwork.Finder(*paths, packed=(bytes(range(100)), bytes(range(50))))
-        self.assertEqual(finder.in_bytes(b"\0" * 20 + bytes(range(60, 80)) + b"\0" * 20), {"runs or strike": 9})
+        self.assertEqual(finder.in_bytes(b"\0" * 20 + bytes(range(60, 80)) + b"\0" * 20), {"runs, strike or planes": 9})
         self.assertEqual(finder.in_bytes(b"\0" * 20 + bytes(range(10, 45)) + b"\0" * 20), {})
 
     def test_a_picture(self):
@@ -138,7 +138,13 @@ class FinderTest(unittest.TestCase):
             self.assertTrue(artwork._plain(shape), shape)
 
     def test_a_picture_that_is_not_readable_is_reported(self):
-        self.assertEqual(self.found(b"no picture", "x.png"), ["picture is no PNG"])
+        """In words of its own: nobody knows whether it has artwork of AmigaOS 3.1."""
+        path = os.path.join(self.tmp.name, "x.png")
+        with open(path, "wb") as f:
+            f.write(b"no picture")
+        found = artwork.search(self.finder, [path])
+        self.assertEqual(artwork.sentence(found[path]), "the picture is no PNG, so it was not searched")
+        self.assertEqual(artwork.sentence({"glyph 8 65": 2}), "has artwork of AmigaOS 3.1: glyph 8 65 (2)")
 
     def test_a_line_over_one_letter(self):
         """One hit of a glyph that differs from lxa's in up to 3 pixels is none, two are."""
@@ -175,6 +181,8 @@ def made_up_look(seed):
     for i, (w, h) in enumerate(((26, 11), (18, 10), (24, 11), (13, 11))):
         out.append("image MADE%d med normal %dx%d at 0,0 box %dx%d" % (i, w, h, w, h))
         out += ["".join(rnd.choice("BSDK") for _ in range(w)) for _ in range(h)]
+    out.append("pointer DEFAULT 16 offset -1,0")
+    out += ["".join(rnd.choice("0123") for _ in range(16)) for _ in range(16)]
     return "\n".join(out + ["end", ""])
 
 
@@ -276,7 +284,19 @@ class Forms:
 
     def test_the_strike_of_a_font_in_a_program(self):
         for size in (8, 9):
-            self.check("strike.bin", lambda look: b"\0abc" + self.strike(look, size)[1] + b"\0xyz", {"runs or strike"})
+            self.check("strike.bin", lambda look: b"\0abc" + self.strike(look, size)[1] + b"\0xyz", {"runs, strike or planes"})
+
+    def test_the_planes_of_a_pointer_in_a_file(self):
+        """As the Pointer editor of the preferences saves them: all rows of one plane, then those of the other.
+        Each plane is found alone, too."""
+        for pens in (("13", "23"), ("13",), ("23",)):
+            def planes(look):
+                data = b"FORM\0\0"
+                for key, (_, rows) in look.items():
+                    if key[0] == "pointer":
+                        data += b"".join(number(r, on).to_bytes(len(r) // 8, "big") for on in pens for r in rows) + b"\0PNTR"
+                return data
+            self.check("pointer.prefs", planes, {"runs, strike or planes"})
 
     def test_images_as_runs(self):
         def table(look, form, end):
@@ -287,7 +307,7 @@ class Forms:
                     lines.append("    " + "".join(form % v for v in data) + end)
             return "static const UBYTE g_pixels[] = {\n%s\n};\n" % "\n".join(lines)
         for form, end in (("%d, ", ""), ("0x%02x,", ""), ("%d, ", "/* an image */")):
-            self.check("runs.h", lambda look: table(look, form, end), {"runs or strike"})
+            self.check("runs.h", lambda look: table(look, form, end), {"runs, strike or planes"})
 
     def test_the_output_of_a_probe(self):
         """Pixels of a rastport, two glyphs of two colors beside each other, as many probes print them"""
@@ -374,6 +394,19 @@ class OriginalFormsTest(Forms, unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.theirs = captures.original_look()
+
+
+@unittest.skipIf(captures.no_original_look(), captures.no_original_look())
+class DocumentTest(unittest.TestCase):
+    def test_the_numbers_of_equal_glyphs(self):
+        """doc/third-party-code.md has those that the check prints."""
+        numbers = artwork.glyph_numbers(artwork.parse(captures.original_look()), artwork.parse(OWN))
+        (same8, of8, near8), (same9, of9, near9) = numbers[8], numbers[9]
+        self.assertEqual(of8, of9)
+        with open(os.path.join(ROOT, "doc", "third-party-code.md")) as f:
+            text = " ".join(f.read().split())
+        self.assertIn("of %d glyphs each, %d of topaz 8 and %d of topaz 9 are the same, and %d and %d more differ in one to three pixels"
+                      % (of8, same8, same9, near8, near9), text)
 
 
 class UnreadableTest(unittest.TestCase):
