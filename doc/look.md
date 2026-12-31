@@ -75,7 +75,7 @@ depth of your Workbench make no difference. Your Workbench is as before afterwar
   opens (SaveLook names both). Outline fonts are
   not looked at, because they have any size. lxa has room for the sizes that Workbench 3.1's fonts need and for some
   more; when there are too many, SaveLook says how many it left out.
-- The arrow of cycle gadgets and the check mark of scaled checkboxes.
+- The arrow of cycle gadgets and the check mark of scaled checkboxes. The arrows of GadTools' scrollers and listviews are no artwork: GadTools draws plain lines by a formula of the size, so they are in no look file.
 - The mouse pointer as AmigaOS has it before anybody changes it in the Pointer preferences.
 - The busy pointer. No call of AmigaOS hands it out, so SaveLook's window becomes the active one for a moment and shows
   it; its pixels are then in the sprite that `GfxBase->SimpleSprites` names, a documented structure. This is the one part

@@ -1,10 +1,8 @@
 /*
  * Probe (Task S12b): the arrows of GadTools scrollers in many sizes, pixel by
- * pixel, both ways, and a hash of them for everybody.  Found with AmiBlitz 3's
- * example gtscroller.
- *
- * rdd: original look (the arrows)
- * rdd: the look is in ^  [.#o*]+ [.#o*]+$
+ * pixel, both ways, and a hash of them.  Found with AmiBlitz 3's example
+ * gtscroller.  GadTools draws them itself, by a formula of the size, whatever the
+ * look: plain lines, no artwork, so the output is compared for everybody.
  */
 #include <intuition/intuition.h>
 #include <intuition/screens.h>
