@@ -25,7 +25,7 @@ SAVELOOK = os.path.join(BUILD, "target", "sys", "Tools", "SaveLook")
 DISTURB = os.path.join(BUILD, "target", "samples", "Samples", "Tests", "Intuition", "Disturb")
 HOLDMEMORY = os.path.join(BUILD, "target", "samples", "Samples", "Tests", "Exec", "HoldMemory")
 DEFAULT_LOOK = os.path.join(ROOT, "src", "look", "default.look")
-ORIGINAL_LOOK = os.path.join(captures.private_root(), "look", "original.look")
+ORIGINAL_LOOK = captures.original_look()
 HIRES = 0x8000
 WB_FONTS = os.path.join(backend_ref.REFSYS, "SYS-aga", "Fonts")
 
@@ -167,7 +167,7 @@ class OnLxa(SaveLookTest):
 
     def run_lxa(self, program, args="", prepare=None, **kw):
         """(return code, output) of the program, on a machine with the files of the one before"""
-        with Lxa(home=self.home, **kw) as lxa:
+        with Lxa(home=self.home, look="own", **kw) as lxa:       # what check_look() compares with
             if prepare:
                 prepare(lxa)
             lxa.run(program, args)
@@ -394,7 +394,7 @@ DosType = 0x444F5301
 @unittest.skipIf(selftest.missing(), selftest.missing())
 class OnTheReference(SaveLookTest):
     def test_amigaos_3_1(self):
-        if not os.path.exists(ORIGINAL_LOOK):
+        if not ORIGINAL_LOOK:
             self.skipTest("no look/original.look among the private captures")
         inst, lock = backend_ref.take_instance()
         self.addCleanup(lock.close)

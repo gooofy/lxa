@@ -390,7 +390,7 @@ Size and colors of the Workbench screen, as `--workbench` (see `[display]`; a `c
 
 ### LXA_LOOK
 
-A look file or `own`, as `--look`, which takes precedence; a setting in `config.ini` does not (see `[display]`). It also counts in liblxa when the program does not choose one (`lxa_config_t.look`, `Lxa(look=...)` in `pylxa`), so leave it unset when you run lxa's tests: they compare pictures.
+A look file or `own`, as `--look`, which takes precedence; a setting in `config.ini` does not (see `[display]`). It also counts in liblxa when the program does not choose one (`lxa_config_t.look`, `Lxa(look="")` in `pylxa` leaves it to that). lxa's tests ignore it: they choose the look themselves (`LXA_TEST_LOOK`, [look.md](look.md)).
 
 ### LXA_LOG
 

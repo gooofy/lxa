@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import hostenv
 
@@ -22,7 +23,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 from rdd import captures  # noqa: E402
 from rdd.pylxa import Lxa  # noqa: E402
 
-ORIGINAL_LOOK = os.path.join(captures.private_root(), "look", "original.look")
+ORIGINAL_LOOK = captures.original_look()
 
 
 # what lxa says of the program's window, whatever the look
@@ -53,6 +54,7 @@ class LookTest(unittest.TestCase):
         cls.home = os.path.realpath(tempfile.mkdtemp(prefix="test-look-home-"))
         cls.addClassCleanup(shutil.rmtree, cls.home)
         cls.env = hostenv.private(cls.home, LXA_AUDIO="0", LXA_CLIPBOARD="0")
+        del cls.env["LXA_LOOK"]         # each test says how lxa gets its look
         subprocess.run([LXA, "C:Version"], env=cls.env, cwd=cls.home, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
         with open(os.path.join(cls.home, ".lxa", "config.ini"), "rb") as f:
             cls.config = f.read()
@@ -184,7 +186,7 @@ class LookTest(unittest.TestCase):
         r = subprocess.run([LXA, "--look"], cwd=self.dir, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
         self.assertEqual((r.returncode, r.stdout, r.stderr), (125, b"", b"lxa: --look needs an argument\n"))
 
-    @unittest.skipUnless(os.path.exists(ORIGINAL_LOOK), "no look/original.look among the private captures")
+    @unittest.skipUnless(ORIGINAL_LOOK, "no look/original.look among the private captures")
     def test_the_original_look(self):
         """Programs find its A, the same memory and the fonts at the same addresses."""
         with open(ORIGINAL_LOOK) as f:
@@ -214,7 +216,7 @@ class LibraryTest(unittest.TestCase):
             os.environ.pop("LXA_LOOK", None)
         else:
             os.environ["LXA_LOOK"] = os.path.join(self.dir, environment) if environment != "own" else environment
-        with Lxa(look=os.path.join(self.dir, look) if look not in (None, "own") else look) as lxa:
+        with Lxa(look="" if look is None else look if look == "own" else os.path.join(self.dir, look)) as lxa:
             lxa.run("SYS:Tests/Cli/clitool", "look")
             self.assertTrue(lxa.wait_program_exit(60000), lxa.output())
             return lxa.output().encode()
@@ -228,6 +230,72 @@ class LibraryTest(unittest.TestCase):
         self.assertEqual(seen_a(self.seen("one", environment="two")), [b"FF"] * 8)
         self.assertEqual(self.seen("missing", environment="two"), own)
         self.assertEqual(self.seen(environment="own"), own)
+
+
+DRIVER = os.path.join(BUILD, "tests", "drivers", "testlook_gtest")
+
+
+@unittest.skipUnless(all(map(os.path.exists, (LXA, TOOL, DRIVER))), "lxa is not built")
+class LookOfTheTests(unittest.TestCase):
+    """Every lxa that tests start has lxa's own look or LXA_TEST_LOOK, never the
+    user's LXA_LOOK."""
+
+    def setUp(self):
+        self.dir = os.path.realpath(tempfile.mkdtemp(prefix="test-look-"))
+        self.addCleanup(shutil.rmtree, self.dir)
+        for name, glyph in (("test", "########"), ("user", "##......")):
+            with open(os.path.join(self.dir, name), "wb") as f:
+                f.write(other_look(glyph))
+        shutil.copy(TOOL, self.dir)
+        env = mock.patch.dict(os.environ, LXA_LOOK=os.path.join(self.dir, "user"))
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop("LXA_TEST_LOOK", None)
+        with open(DEFAULT_LOOK) as f:
+            rows = re.search(r"\nfont 8 .*?\nglyph 65\b[^\n]*\n((?:[#.]{8}\n){8})", f.read(), re.S)[1].split()
+        self.own = [b"%02X" % int(r.translate(str.maketrans("#.", "10")), 2) for r in rows]
+
+    def pylxa(self):
+        with Lxa() as lxa:
+            lxa.run("SYS:Tests/Cli/clitool", "look")
+            self.assertTrue(lxa.wait_program_exit(60000), lxa.output())
+            return lxa.output().encode()
+
+    def real_lxa(self):
+        home = os.path.join(self.dir, "home")
+        os.makedirs(home, exist_ok=True)
+        return subprocess.run([LXA, "clitool", "look"], cwd=self.dir, env=hostenv.private(home, LXA_AUDIO="0", LXA_CLIPBOARD="0"),
+                              stdin=subprocess.DEVNULL, capture_output=True, timeout=60).stdout
+
+    def driver(self):
+        return subprocess.run([DRIVER], cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True, timeout=60).stdout
+
+    def test_each_kind_of_test(self):
+        for start in (self.pylxa, self.real_lxa, self.driver):
+            for name, want in ((None, self.own), ("own", self.own), ("", self.own), (os.path.join(self.dir, "test"), [b"FF"] * 8),
+                               (os.path.relpath(os.path.join(self.dir, "test"), ROOT), [b"FF"] * 8)):
+                with self.subTest(start=start.__name__, look=name), \
+                        mock.patch.dict(os.environ, {} if name is None else {"LXA_TEST_LOOK": name}):
+                    self.assertEqual(seen_a(start()), want)
+
+    def test_lxa_can_use_the_other_look(self):
+        """else it says so, has its own look, and a run with LXA_TEST_LOOK would test nothing new"""
+        os.mkdir(os.path.join(self.dir, "home"))
+        with mock.patch.dict(os.environ, LXA_TEST_LOOK="tests/look/other.look"):
+            env = hostenv.private(os.path.join(self.dir, "home"), LXA_AUDIO="0", LXA_CLIPBOARD="0")
+        self.assertEqual(env["LXA_LOOK"], os.path.join(ROOT, "tests", "look", "other.look"))
+        r = subprocess.run([LXA, "clitool", "look"], cwd=self.dir, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
+        self.assertEqual((r.returncode, r.stderr.replace(NO_DISPLAY, b"")), (0, b""))
+
+    def test_a_file_that_is_not_there(self):
+        """a mistyped name must not pass for a run with the look"""
+        with mock.patch.dict(os.environ, LXA_TEST_LOOK="tests/look/none.look"):
+            for start in (self.pylxa, self.real_lxa):
+                with self.assertRaisesRegex(RuntimeError, "LXA_TEST_LOOK: there is no look file .*/tests/look/none.look"):
+                    start()
+            r = subprocess.run([DRIVER], cwd=ROOT, capture_output=True, timeout=60)
+            self.assertEqual(r.returncode, 2)
+            self.assertIn(b"LXA_TEST_LOOK: there is no look file", r.stderr)
 
 
 if __name__ == "__main__":

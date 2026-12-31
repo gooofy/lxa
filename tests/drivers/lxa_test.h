@@ -32,6 +32,29 @@ namespace lxa {
 namespace testing {
 
 /**
+ * The look of every lxa that a driver starts: lxa's own, or the look file
+ * LXA_TEST_LOOK, which stands in for it (a relative path counts from the
+ * repository).  It is chosen before main(), so the user's LXA_LOOK never counts,
+ * whatever way a driver calls lxa_init().  The same rule as in own_look() of
+ * tools/rdd/pylxa.py.
+ */
+inline const bool g_look_chosen = [] {
+    const char* name = getenv("LXA_TEST_LOOK");
+    std::string look = name && *name ? name : "own";
+
+    if (look != "own") {
+        if (look[0] != '/')
+            look = std::string(LXA_SOURCE_DIR) + "/" + look;
+        if (access(look.c_str(), R_OK) != 0) {
+            fprintf(stderr, "LXA_TEST_LOOK: there is no look file %s\n", look.c_str());
+            exit(2);
+        }
+    }
+    setenv("LXA_LOOK", look.c_str(), 1);
+    return true;
+}();
+
+/**
  * Save a screenshot to screenshots/lxa-tests/<name>.png.
  * Creates the directory if it does not exist.
  * Always overwrites any existing file with the same name so the folder

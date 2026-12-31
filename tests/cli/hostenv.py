@@ -6,6 +6,9 @@ gvfsd-metadata open files in that home, which it never closes; after some
 hundred tests it has no descriptors left, and the user's file managers hang."""
 
 import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "tools"))
 
 # the user's displays, and services that have an address of their own
 SESSION = ("DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "XAUTHORITY", "NIRI_SOCKET", "SWAYSOCK", "AT_SPI_BUS_ADDRESS",
@@ -23,10 +26,12 @@ def cut(runtime):
 
 
 def private(home, **more):
-    """the environment, without the user's settings of lxa and SDL.  Temporary
-    files are in the home, too: an lxa that is killed cannot remove its RAM:."""
+    """the environment, without the user's settings of lxa and SDL, but with the
+    look of the tests (LXA_TEST_LOOK).  Temporary files are in the home, too: an lxa
+    that is killed cannot remove its RAM:."""
+    from rdd.pylxa import own_look
     env = {k: v for k, v in os.environ.items()
            if k == "LXA_ROM_COVERAGE" or not k.startswith(("LXA_", "SDL_")) and k not in SESSION}
     temp = os.path.join(home, "tmp")
     os.makedirs(temp, exist_ok=True)
-    return {**env, **cut(os.path.join(home, "run")), "HOME": home, "TMPDIR": temp, **more}
+    return {**env, **cut(os.path.join(home, "run")), "HOME": home, "TMPDIR": temp, "LXA_LOOK": own_look(), **more}

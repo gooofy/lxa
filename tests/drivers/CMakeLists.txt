@@ -11,6 +11,8 @@ endif()
 
 # Every checkout has its own captures (not in git)
 add_compile_definitions(LXA_SCREENSHOTS_DIR="${CMAKE_SOURCE_DIR}/screenshots/lxa-tests")
+# where a relative LXA_TEST_LOOK begins (lxa_test.h)
+add_compile_definitions(LXA_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 # LXA_PREFIX of the drivers: an empty directory instead of the user's ~/.lxa
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/prefix")
 add_compile_definitions(LXA_TEST_PREFIX="${CMAKE_CURRENT_BINARY_DIR}/prefix")
@@ -130,6 +132,7 @@ if(BUILD_GTESTS AND GTEST_FOUND)
     # GadTools API tests
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/gadtools_gtest.cpp)
         add_gtest_driver(gadtools_gtest)
+        add_gtest_driver(testlook_gtest)
     endif()
     
     # FileReq - ASL file requester test (GTest version)
@@ -643,7 +646,8 @@ if(BUILD_GTESTS AND GTEST_FOUND)
         # test per golden.  Picked up at configure time; a golden is
         # quarantined via "disabled": {"phase": N} in its golden.json.  One
         # whose captures are kept outside of the repository and are not there
-        # (rdd/captures.py, LXA_PRIVATE_GOLDENS) is skipped.
+        # (rdd/captures.py, LXA_PRIVATE_GOLDENS) is skipped; one without its
+        # pictures or the original look is compared without the pictures.
         file(GLOB _golden_jsons CONFIGURE_DEPENDS
             ${CMAKE_SOURCE_DIR}/tests/golden/*/*/golden.json)
         foreach(_gj ${_golden_jsons})

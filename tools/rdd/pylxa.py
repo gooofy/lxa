@@ -25,6 +25,20 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 SYSTEM = os.path.join(ROOT, "share", "lxa", "System")      # checked in: programs must never write here
 
 
+def own_look():
+    """The look of every lxa that tests start: "own", lxa's own look, or the look
+    file LXA_TEST_LOOK, which stands in for it (a relative path counts from the
+    repository).  The user's LXA_LOOK never counts.  (The GTest drivers have the
+    same rule in tests/drivers/lxa_test.h.)"""
+    name = os.environ.get("LXA_TEST_LOOK")
+    if name in (None, "", "own"):
+        return "own"
+    path = os.path.join(ROOT, name)
+    if not os.path.isfile(path):
+        raise RuntimeError("LXA_TEST_LOOK: there is no look file %s" % path)
+    return path
+
+
 class LxaConfig(ctypes.Structure):
     _fields_ = [
         ("rom_path", ctypes.c_char_p),
@@ -111,7 +125,8 @@ class Lxa:
     with the same `home` finds what programs left there, as on a machine that
     was not switched off.  Without it both are temporary.  `epoch` is the Unix
     time the machine starts at (0: 2024-01-01).  `look` is a look file
-    (doc/look.md) or "own"; without it LXA_LOOK counts."""
+    (doc/look.md) or "own", without it own_look(); an empty one leaves the choice
+    to liblxa, which asks LXA_LOOK."""
 
     def __init__(self, build=None, rootless=False, strict_unimplemented=False,
                  apps=None, extra_assigns=None, home=None, epoch=0, look=None):
@@ -122,12 +137,13 @@ class Lxa:
             raise RuntimeError("liblxa.so/.dylib not found in %s (build the liblxa_shared target)" % self.build)
         self.lib = ctypes.CDLL(libpath)
         self._prototypes()
+        look = own_look() if look is None else look
         # same prefix the GTest drivers use (LXA_TEST_PREFIX in lxa_test.h)
         os.environ.setdefault("LXA_PREFIX", os.path.normpath(os.path.join(ROOT, "..", "..", "usr")))
         self._rom = os.path.join(self.build, "target", "rom", "lxa.rom").encode()
         cfg = LxaConfig(rom_path=self._rom, headless=True, rootless=rootless,
                         strict_unimplemented=strict_unimplemented, epoch_secs=epoch,
-                        rtg=os.environ.get("LXA_RTG") == "1", look=os.fsencode(look) if look else None)
+                        rtg=os.environ.get("LXA_RTG") == "1", look=os.fsencode(look))
         if self.lib.lxa_init(ctypes.byref(cfg)) != 0:
             raise RuntimeError("lxa_init failed")
         self._open = True
