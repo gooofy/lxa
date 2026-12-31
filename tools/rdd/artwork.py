@@ -555,14 +555,15 @@ def equal(original, own):
 
 
 def repository_files(root=ROOT):
-    """The files that git has or would get; of an unpacked source archive all but build directories"""
+    """The files that git has or would get; of an unpacked source archive all but build
+    directories and the pictures that the tests leave behind"""
     try:
         out = subprocess.run(["git", "-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True).stdout
         names = sorted(set(filter(None, os.fsdecode(out).split("\0"))))
     except (OSError, subprocess.CalledProcessError):
         names = [os.path.relpath(p, root) for p in files_below(root)]
-        names = [n for n in names if not n.startswith("build")]
+        names = [n for n in names if not n.startswith(("build", "screenshots/lxa-tests/"))]
     return [n for n in names if os.path.isfile(os.path.join(root, n)) and not os.path.islink(os.path.join(root, n))]
 
 
