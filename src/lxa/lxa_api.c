@@ -55,6 +55,7 @@ static int s_cycles_since_auto_vblank = 0;
 /* Forward declarations for internal lxa.c functions we need */
 extern bool _load_rom_map(const char *rom_path);
 extern void lxa_put_look(void);
+extern void lxa_forget_look(void);
 extern void sigalrm_handler(int sig);
 extern int _timer_check_expired(void);
 extern void lxa_set_console_output_hook(void (*hook)(const char *data, int len));
@@ -408,6 +409,7 @@ int lxa_init(const lxa_config_t *config)
         fprintf(stderr, "lxa_init: already initialized\n");
         return -1;
     }
+    lxa_forget_look();
 
     if (!config || !config->rom_path) {
         fprintf(stderr, "lxa_init: rom_path is required\n");

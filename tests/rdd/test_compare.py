@@ -28,10 +28,23 @@ def tree(backend, wbor_top=2, gadget_top=20, title="Win"):
 
 
 DEFAULT_LOOK = os.path.join(ROOT, "src", "look", "default.look")
+
+
+def without(part, end):
+    """default.look without what begins with the line `part`, up to `end`, and without the hash"""
+    with open(DEFAULT_LOOK) as f:
+        text = f.read()
+    at = text.index("\n" + part) + 1
+    text = text[:at] + text[text.index(end, at + 1):]
+    return text[:text.rindex("\nend")] + "\nend\n"
+
+
 # files that are no usable original look, and lxa's reasons
 UNUSABLE = (("", "line 1: this is no look file: it does not begin with LXA-LOOK 1"),
             ("\x7fELF", "line 1: this is no look file: it has a byte that is not ASCII text"),
-            ("LXA-LOOK 1\nend\n", "line 2: font 8 is missing"))
+            ("LXA-LOOK 1\nend\n", "font 8 is missing"),
+            (without("menu MENUCHECK 26x12", "menu"), "menu MENUCHECK 26x12 is missing"),
+            (without("rows", "shape"), "rows DEPTH med 8 is missing"))
 
 
 def make_bundle(d, backend, pens, hidden=None, ignore_tick=None, by_colour=None,

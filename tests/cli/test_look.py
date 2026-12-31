@@ -1,6 +1,7 @@
 """lxa with a look file of the user's (doc/look.md): each way to name one, and
 files that are none.  What a program sees of the look tells tests/cli/clitool.c."""
 
+import ctypes
 import os
 import random
 import re
@@ -21,7 +22,7 @@ DEFAULT_LOOK = os.path.join(ROOT, "src", "look", "default.look")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 from rdd import captures  # noqa: E402
-from rdd.pylxa import LookError, Lxa  # noqa: E402
+from rdd.pylxa import LookError, Lxa, LxaConfig  # noqa: E402
 
 ORIGINAL_LOOK = captures.original_look()
 
@@ -147,6 +148,14 @@ class LookTest(unittest.TestCase):
         self.assertEqual((code, out), (7, b""))
         self.assertRegex(err, told)
 
+    def test_a_look_that_leaves_something_out(self):
+        """That is no error: the rest is lxa's own, and nothing is said."""
+        look = other_look("########")
+        self.file("part", re.sub(rb"\nmenu MENUCHECK 26x12 .*?(?=\nmenu)|\nrows [^\n]*", b"", look, flags=re.S))
+        self.shows(b"FF", "--look", "part")
+        self.file("part", b"LXA-LOOK 1\nend\n")
+        self.shows(None, "--look", "part")
+
     def test_no_look_files(self):
         look = other_look("########")
         self.file("empty", b"")
@@ -238,6 +247,16 @@ class LibraryTest(unittest.TestCase):
             self.seen(look, environment)
             self.assertEqual(self.used, used, (look, environment))
 
+    def test_a_start_that_fails_has_no_look(self):
+        """not that of the start before it"""
+        with Lxa(look=os.path.join(self.dir, "one")) as lxa:
+            lib = lxa.lib
+        reason = ctypes.c_char_p()
+        self.assertEqual(lib.lxa_get_look(None), os.path.join(self.dir, "one").encode())
+        self.assertNotEqual(lib.lxa_init(ctypes.byref(LxaConfig(rom_path=b"/nonexistent", headless=True))), 0)
+        self.assertEqual((lib.lxa_get_look(ctypes.byref(reason)), reason.value), (b"own", b""))
+        self.assertEqual(seen_a(self.seen("one")), [b"FF"] * 8)
+
     def test_a_look_that_a_test_asks_for_is_there(self):
         """or its run ends with lxa's reason; what LXA_LOOK names may be missing, as for the user"""
         for name, data in (("empty", b""), ("garbage", b"\x7fELF\0\1"), ("cut", other_look("########")[:9999])):
@@ -251,12 +270,16 @@ class LibraryTest(unittest.TestCase):
         self.assertEqual(seen_a(self.seen("one")), [b"FF"] * 8)     # the process can go on
 
     def test_a_look_that_must_be_whole(self):
-        path = os.path.join(self.dir, "part")
-        with open(path, "w") as f:
-            f.write("LXA-LOOK 1\nend\n")
-        Lxa(look=path).close()
-        with self.assertRaisesRegex(LookError, "^the look %s cannot be used: line 2: font 8 is missing$" % re.escape(path)):
-            Lxa(look=path, whole=True)
+        path, look = os.path.join(self.dir, "part"), other_look("########")
+        for data, missing in ((b"LXA-LOOK 1\nend\n", "font 8"),
+                              (re.sub(rb"\nmenu MENUCHECK 26x12 .*?(?=\nmenu)", b"", look, flags=re.S), "menu MENUCHECK 26x12"),
+                              (re.sub(rb"\nrows [^\n]*", b"", look), "rows DEPTH med 8")):
+            self.assertNotEqual(data, look)
+            with open(path, "wb") as f:
+                f.write(data)
+            Lxa(look=path).close()
+            with self.assertRaisesRegex(LookError, "^the look %s cannot be used: %s is missing$" % (re.escape(path), missing)):
+                Lxa(look=path, whole=True)
         Lxa(look=os.path.join(self.dir, "one"), whole=True).close()
 
 

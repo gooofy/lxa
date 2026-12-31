@@ -1187,6 +1187,12 @@ const char *lxa_get_look(const char **problem)
     return g_look_file;
 }
 
+void lxa_forget_look(void)
+{
+    strcpy(g_look_file, "own");
+    g_look_problem[0] = 0;
+}
+
 /* Puts the user's look file into the ROM that was just loaded.  Whatever is wrong
  * with it, the ROM keeps lxa's own look, and the program runs (also for lxa_api.c). */
 void lxa_put_look(void)
@@ -1194,8 +1200,6 @@ void lxa_put_look(void)
     const char *look = config_get_look();
     char path[PATH_MAX];
 
-    strcpy(g_look_file, "own");
-    g_look_problem[0] = 0;
     if (!look || !strcmp(look, "own"))
         return;
     if (look_install(g_rom, ROM_SIZE, vfs_expand_home(look, path, sizeof(path)) ? path : look, g_look_problem, sizeof(g_look_problem)))

@@ -25,6 +25,9 @@
 #define LOOKS 3                 /* new, old, two colors: LXA_SYSI_LOOK flags, 0x10 each */
 #define STATES 4
 #define NOWHERE 0xffff          /* no place in the pool */
+#define FIRST_HEIGHT 8          /* the heights that SaveLook saves the stretched rows for */
+#define LAST_HEIGHT 20
+#define MISSING 80              /* room for the name of a missing part */
 
 static const char ROLES[] = "-BSDFKLT";
 static const char *const g_states[STATES] = { "normal", "selected", "inactive", "disabled" };
@@ -104,6 +107,7 @@ struct look
     uint32_t hash, hash_before;         /* with and without that line */
     char *err;
     size_t errlen;
+    char missing[MISSING];              /* the first part that the file does not have */
 
     bool source;
     struct font font[LOOK_FONTS];
@@ -875,6 +879,8 @@ static bool take_menu(struct look *l, const struct base *b, const uint8_t *p)
         return true;
     if (l->menus == MAX_MENUS)
         return fail(l, "more than %d menu images, with those of lxa's own look", MAX_MENUS);
+    if (!l->missing[0])
+        snprintf(l->missing, sizeof(l->missing), "menu %s %dx%d is missing", g_images[i].name, m.box.width, m.box.height);
     if (!take_picture(l, b, GET16(p, struct LookMenu, bitmap), m.box.dw * m.box.dh, &m.bitmap))
         return false;
     l->menu[l->menus++] = m;
@@ -937,33 +943,58 @@ static bool take_missing(struct look *l, const uint8_t *area, size_t size)
     return true;
 }
 
-/* Everything must be there now, from the file or the base.  Rows are no part of
- * their own: an image without them is stretched evenly. */
-static bool check_complete(struct look *l)
+/* Whether a part is not there that the ROM needs; missing says which.  Rows are none:
+ * an image without them is stretched evenly. */
+static bool lacks_part(const struct look *l, char *missing, size_t size)
 {
     int i, k, n;
 
     for (i = 0; i < LOOK_FONTS; i++)
         if (!l->font[i].line)
-            return fail(l, "font %d is missing", 8 + i);
+            return snprintf(missing, size, "font %d is missing", 8 + i) > 0;
     for (k = 0; k < LOOKS * SIZES; k++)
         for (i = 0; i < IMAGES; i++)
             if (!l->image[k][i].line && !(g_images[i].menu && k / SIZES == 2))
-                return fail(l, "image %s %s%s is missing", g_images[i].name, g_sizes[k % SIZES], g_looks[k / SIZES]);
+                return snprintf(missing, size, "image %s %s%s is missing", g_images[i].name, g_sizes[k % SIZES], g_looks[k / SIZES]) > 0;
     for (i = 0; i < IMAGES; i++)
     {
         for (n = 0; n < l->menus && l->menu[n].which != g_images[i].which; n++)
             ;
         if (g_images[i].menu && n == l->menus)
-            return fail(l, "menu %s is missing", g_images[i].name);
+            return snprintf(missing, size, "menu %s is missing", g_images[i].name) > 0;
     }
     for (i = 0; i < LOOK_SHAPES; i++)
         if (!l->shape[i].line)
-            return fail(l, "shape %s is missing", g_shapes[i].name);
+            return snprintf(missing, size, "shape %s is missing", g_shapes[i].name) > 0;
     for (i = 0; i < LOOK_POINTERS; i++)
         if (!l->pointer[i].line)
-            return fail(l, "pointer %s is missing", g_pointers[i]);
-    return true;
+            return snprintf(missing, size, "pointer %s is missing", g_pointers[i]) > 0;
+    return false;
+}
+
+/* Everything must be there now, from the file or the base. */
+static bool check_complete(struct look *l)
+{
+    char missing[MISSING];
+
+    return !lacks_part(l, missing, sizeof(missing)) || fail(l, "%s", missing);
+}
+
+/* what the file does not have; the menu images of other sizes finds take_menu() */
+static void find_missing(struct look *l)
+{
+    int i, s, height;
+
+    if (lacks_part(l, l->missing, sizeof(l->missing)))
+        return;
+    for (i = 0; i < IMAGES; i++)
+        for (s = 0; s < 2; s++)
+            for (height = FIRST_HEIGHT; g_images[i].stretches && height <= LAST_HEIGHT; height++)
+                if (height != g_images[i].height[s] && !l->stretched[s][i].given[height])
+                {
+                    snprintf(l->missing, sizeof(l->missing), "rows %s %s %d is missing", g_images[i].name, g_sizes[s], height);
+                    return;
+                }
 }
 
 /* ------------------------------------------------------------------------ */
@@ -1096,8 +1127,9 @@ static bool put_look(struct look *l, uint8_t *area, size_t size)
     return true;
 }
 
-bool look_pack(const char *text, size_t len, const uint8_t *base, uint8_t *area, size_t size,
-               char *err, size_t errlen)
+/* look_pack(); missing (may be NULL) gets the first part that the file does not have, or nothing */
+static bool pack(const char *text, size_t len, const uint8_t *base, uint8_t *area, size_t size,
+                 char *err, size_t errlen, char missing[MISSING])
 {
     struct look *l = calloc(1, sizeof(*l));
     char *copy = malloc(len + 1);
@@ -1115,16 +1147,26 @@ bool look_pack(const char *text, size_t len, const uint8_t *base, uint8_t *area,
         l->err = err;
         l->errlen = errlen;
         l->hash = 2166136261u;
-        ok = copy_text(l, copy, text, len) && read_look(l) && check_whole(l) && list_rows(l)
-            && (!base || take_missing(l, base, size)) && (check_complete(l) || (base && damaged(l)))
+        ok = copy_text(l, copy, text, len) && read_look(l) && check_whole(l) && list_rows(l);
+        if (ok)
+            find_missing(l);
+        ok = ok && (!base || take_missing(l, base, size)) && (check_complete(l) || (base && damaged(l)))
             && put_look(l, packed, size);
         if (ok)
             memcpy(area, packed, size);
+        if (missing)
+            strcpy(missing, l->missing);
     }
     free(packed);
     free(copy);
     free(l);
     return ok;
+}
+
+bool look_pack(const char *text, size_t len, const uint8_t *base, uint8_t *area, size_t size,
+               char *err, size_t errlen)
+{
+    return pack(text, len, base, area, size, err, errlen, NULL);
 }
 
 uint8_t *look_find_area(uint8_t *rom, size_t romsize, size_t *size)
@@ -1196,22 +1238,18 @@ bool look_install(uint8_t *rom, size_t romsize, const char *path, char *err, siz
     size_t size, len = 0;
     uint8_t *area = look_find_area(rom, romsize, &size);
     char *text = malloc(MAX_FILE + 1);
-    char other[256];
+    char missing[MISSING] = "";
     const char *why;
     bool ok = false;
 
-    if (err && errlen)
-        *err = 0;
     if (!area)
         why = "this lxa.rom has no place for a look";
     else
         why = text ? read_file(path, text, &len) : "no memory";
-    /* without a base first: then err has what the file leaves out */
-    if (!why && !(ok = look_pack(text, len, NULL, area, size, err, errlen))
-        && !(ok = look_pack(text, len, area, area, size, other, sizeof(other))))
-        why = other;
-    if (why && err && errlen)
-        snprintf(err, errlen, "%s", why);
+    if (!why)
+        ok = pack(text, len, area, area, size, err, errlen, missing);
+    if ((why || ok) && err && errlen)
+        snprintf(err, errlen, "%s", why ? why : missing);
     free(text);
     return ok;
 }

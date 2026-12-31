@@ -46,7 +46,7 @@ class LookError(RuntimeError):
 
 def check_look(path, whole=False, build=None):
     """Raises LookError if lxa cannot use the look file, or if it is not `whole`:
-    what it leaves out would come from lxa's own look.  No emulator is started."""
+    it leaves something out that SaveLook saves on 3.1.  No emulator is started."""
     build = build or os.environ.get("LXA_BUILD", os.path.join(ROOT, "build"))
     install = _library(build).look_install
     install.restype = ctypes.c_bool

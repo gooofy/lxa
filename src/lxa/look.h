@@ -41,7 +41,7 @@
  * and low-two, and only for the images of these that the file has; one of them
  * must be there.  An image in the file that has no rows for a height, or none
  * at all, is stretched evenly: its first and last row once, the others spread.
- * This is no missing part, not even without a base.
+ * That is no error, not even without a base; look_install() tells it.
  *
  * end: the digits are the FNV-1a hash of all bytes before that line, with LF
  * line ends and without the UTF-8 mark.
@@ -72,7 +72,8 @@ uint8_t *look_find_area(uint8_t *rom, size_t romsize, size_t *size);
 /*
  * Reads the look file at path and puts it into the area of the ROM image; what
  * the file leaves out comes from the look that is there.  Returns true, and err
- * is empty or names the first such part ("line <n>: font 9 is missing").
+ * is empty or names a part that is missing: such a one ("font 9 is missing"), a
+ * menu image in a size that the look there has, or rows that SaveLook saves.
  * Returns false when it is not possible: then err has the reason, one line
  * without control characters ("line <n>: ..." if it is in the file), and rom is
  * as it was.

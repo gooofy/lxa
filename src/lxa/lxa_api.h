@@ -99,8 +99,9 @@ int lxa_init(const lxa_config_t *config);
 /*
  * The look that the last lxa_init() put in place: the look file, with ~ replaced,
  * or "own".  problem (may be NULL) gets a text: empty if this is what was asked
- * for; with "own", why the file asked for cannot be used; with a file, the first
- * part that it leaves out, which is lxa's own then.
+ * for; with "own", why the file asked for cannot be used; with a file, a part
+ * that it leaves out (look_install() in look.h).  After an lxa_init() that failed
+ * before that: "own", and an empty text.
  */
 const char *lxa_get_look(const char **problem);
 

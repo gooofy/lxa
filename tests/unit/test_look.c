@@ -962,6 +962,65 @@ static bool install(const char *path, const char *bytes, size_t len, uint8_t *ar
     return ok;
 }
 
+/* installing text does what packing it with the ROM's look does, and says what is missing */
+static void installed(const char *path, const char *text, const char *missing)
+{
+    static uint8_t area[LXA_LOOK_SIZE], packed[LXA_LOOK_SIZE];
+
+    TEST_ASSERT_TRUE_MESSAGE(install(path, text, strlen(text), area), g_err);
+    TEST_ASSERT_EQUAL_STRING(missing, g_err);
+    TEST_ASSERT_TRUE_MESSAGE(pack(text, strlen(text), g_area, packed, sizeof(packed)), g_err);
+    TEST_ASSERT_TRUE_MESSAGE(!memcmp(packed, area, sizeof(area)), missing);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(48, u16(area, FIELD(Look, menu_count)), missing);
+}
+
+static void installed_without(const char *path, const char *from, const char *to, const char *missing)
+{
+    char *text = without(from, to);
+
+    installed(path, text, missing);
+    free(text);
+}
+
+/* what a file leaves out can be used, comes from the ROM's look, and is told */
+void test_install_tells_what_is_missing(void)
+{
+    char dir[] = "/tmp/test-look-XXXXXX", path[64], from[64], to[8], missing[80], *line;
+    int menus = 0, rows = 0;
+
+    need(mkdtemp(dir), "mkdtemp");
+    snprintf(path, sizeof(path), "%s/x.look", dir);
+    installed(path, g_text, "");
+    installed(path, "LXA-LOOK 1\nend\n", "font 8 is missing");
+    installed_without(path, "font 9", "image", "font 9 is missing");
+    installed_without(path, "image MX low-two normal", "image DEPTH hi-two", "image MX low-two is missing");
+    installed_without(path, "menu AMIGAKEY", "rows", "menu AMIGAKEY is missing");
+    installed_without(path, "shape CYCLE", "shape CHECK", "shape CYCLE is missing");
+    installed_without(path, "pointer BUSY", "end", "pointer BUSY is missing");
+    /* each size of the menus' images, and each height of the stretched ones */
+    for (line = strstr(g_text, "\nmenu "); line; line = strstr(line + 1, "\nmenu "), menus++)
+    {
+        int n = strstr(line, " at ") - (line + 1);
+
+        snprintf(from, sizeof(from), "%.*s at ", n, line + 1);
+        snprintf(to, sizeof(to), "%.5s", strstr(line, "\n\n") + 2);
+        snprintf(missing, sizeof(missing), "%.*s is missing", n, line + 1);
+        installed_without(path, from, to, missing);
+    }
+    TEST_ASSERT_EQUAL_INT(48, menus);
+    for (line = strstr(g_text, "\nrows "); line; line = strstr(line + 1, "\nrows "), rows++)
+    {
+        snprintf(from, sizeof(from), "%.*s", (int)strcspn(line + 1, ":") + 1, line + 1);
+        snprintf(missing, sizeof(missing), "%.*s is missing", (int)strcspn(line + 1, ":"), line + 1);
+        installed_without(path, from, line[1 + strcspn(line + 1, "\n") + 1] == 'r' ? "rows " : "\n", missing);
+    }
+    TEST_ASSERT_EQUAL_INT(96, rows);
+    installed_without(path, "menu MENUCHECK 14x9", "menu AMIGAKEY 21x9", "menu MENUCHECK 14x9 is missing");
+    installed_without(path, "rows DEPTH", "\nshape", "rows DEPTH med 8 is missing");
+    unlink(path);
+    rmdir(dir);
+}
+
 static void not_installed(const char *path, const char *bytes, size_t len, const char *reason)
 {
     TEST_ASSERT_FALSE_MESSAGE(install(path, bytes, len, NULL), reason);
@@ -997,11 +1056,6 @@ void test_install(void)
     not_installed(path, g_text, g_len / 2, "line ");
     /* a character that the reason quotes */
     not_installed(path, tab, sizeof(tab) - 1, "line 3: row 1 of the picture has a '?'");
-    /* what it leaves out is told, though it can be used */
-    TEST_ASSERT_TRUE(install(path, g_text, g_len, area));
-    TEST_ASSERT_EQUAL_STRING("", g_err);
-    TEST_ASSERT_TRUE(install(path, none, sizeof(none) - 1, area));
-    TEST_ASSERT_EQUAL_STRING("line 2: font 8 is missing", g_err);
 
     /* the limit, with a comment that fills the file */
     memset(large, '#', (1 << 20) + 1);
@@ -1090,6 +1144,7 @@ int main(int argc, char **argv)
     RUN_TEST(test_err_may_be_short_or_missing);
     RUN_TEST(test_find_area);
     RUN_TEST(test_install);
+    RUN_TEST(test_install_tells_what_is_missing);
     RUN_TEST(test_rom_has_the_own_look);
     failures = UNITY_END();
     free(g_text);
