@@ -1,15 +1,17 @@
 {
  "app": "Prefs",
  "disabled": null,
- "lxa_version": "0.11.26",
+ "lxa_version": "0.16.1",
  "pictures_sha256": "a69a89bf91903364562fd7108c29c1536929a89b431586e474662e0fd5643198",
- "promoted": "2026-10-04",
- "ref_sha256": "a20c49f1174045516a10c66182dd89b8d2ce9283740ac2fc43c2e6f94972855e",
+ "promoted": "2026-12-31",
+ "ref_sha256": "7d43c0e19eabb70a3758dd013c5f01ac2196acaaa6fdbcd163bf176f59c44113",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "gallery-prefs-sys",
  "snapshots": {
   "window": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,

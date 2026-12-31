@@ -242,8 +242,8 @@ and for such files `COPYING.NEWLIB` says:
 `samples/` has programs that lxa's tests run. They are not installed.
 
 Some are written after the examples of the manual, many of them changed for the
-tests. 13 of the sources have the line "Copyright (c) 1992 Commodore-Amiga,
-Inc.", and five of those the whole text:
+tests. 12 of the sources have the line "Copyright (c) 1992 Commodore-Amiga,
+Inc.", and four of those the whole text:
 
 > Copyright (c) 1992 Commodore-Amiga, Inc.
 >

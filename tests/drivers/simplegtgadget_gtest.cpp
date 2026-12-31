@@ -473,7 +473,6 @@ TEST_F(SimpleGTGadgetPixelTest, NumberGadgetShowsCursorAndTypedDigitImmediately)
 
 /* Cycle gadget layout in SimpleGTGadget:
  *   left=80, top=100 (relative to window inner area), size=120x14
- *   Per cycle_gadget_spec.md:
  *     CYCLEGLYPHWIDTH = 20 px
  *     Glyph border: LeftEdge = LEFTTRIM+2 = 6 (glyph polygon x=6..16, height=max(9,14-5)=9)
  *     Glyph vertical centre: top + (14-9)/2 = top+2

@@ -108,13 +108,37 @@ def localep(country, languages, gmt, cd):
     return chunk(b"LCLE", body)
 
 
-# the AmigaOS 3.1 default pointer (as written by the Pointer editor)
-STD_P0 = [0xc000, 0x7000, 0x3c00, 0x3f00, 0x1fc0, 0x1fc0, 0x0f00, 0x0d80, 0x04c0, 0x0460, 0x0020]
-STD_P1 = [0x4000, 0xb000, 0x4c00, 0x4300, 0x20c0, 0x2000, 0x1100, 0x1280, 0x0940, 0x08a0, 0x0040]
-BUSY_P0 = [0x0400, 0x0000, 0x0100, 0x0000, 0x07c0, 0x1ff0, 0x3ff8, 0x3ff8, 0x7ffc, 0x7efc, 0x7ffc,
-           0x3ff8, 0x3ff8, 0x1ff0, 0x07c0]
-BUSY_P1 = [0x07c0, 0x07c0, 0x0380, 0x07e0, 0x1ff8, 0x3fec, 0x7fde, 0x7fbe, 0xff7f, 0xffff, 0xffff,
-           0x7ffe, 0x7ffe, 0x3ffc, 0x1ff8, 0x07e0]
+# two pointers of our own: a line a row, its plane 0 and plane 1 (0 to 3: the pen)
+ARROW = """
+33333333
+31111113
+3111113
+311113
+311113
+3111113
+31131113
+3313.3113
+3.....33"""
+CROSS = """
+.....222
+.....232
+.....232
+.....232
+.....232
+22222.22222
+23333.33332
+22222.22222
+.....232
+.....232
+.....232
+.....232
+.....222"""
+
+
+def planes(picture):
+    """(plane 0, plane 1) of a picture, a word for each row"""
+    rows = [r.ljust(16, ".").replace(".", "0") for r in picture.strip("\n").split("\n")]
+    return tuple([int("".join(str(int(c) >> p & 1) for c in r), 2) for r in rows] for p in (0, 1))
 
 
 def write(config, name, data):
@@ -157,10 +181,8 @@ def main():
         "fracdigits": 2, "intfracdigits": 2, "cs": "DM", "smallcs": "Pf", "intcs": "DEM",
         "possign": "", "pos": (1, 1, 1), "negsign": "-", "neg": (1, 1, 1), "ct": 1})))
     write("sys", "pointer.prefs", form(
-        pointer(0, (1, 1), [(0x00, 0x99, 0x00), (0x00, 0x00, 0x00), (0xff, 0xff, 0x88)],
-                [v >> 1 for v in STD_P0], [v >> 1 for v in STD_P1]),
-        pointer(1, (-5, 0), [(0xe0, 0x40, 0x40), (0x00, 0x00, 0x00), (0xe0, 0xe0, 0xc0)],
-                BUSY_P0, BUSY_P1)))
+        pointer(0, (0, 0), [(0x00, 0x99, 0x00), (0x00, 0x00, 0x00), (0xff, 0xff, 0x88)], *planes(ARROW)),
+        pointer(1, (-5, -6), [(0xe0, 0x40, 0x40), (0x00, 0x00, 0x00), (0xe0, 0xe0, 0xc0)], *planes(CROSS))))
 
 
 if __name__ == "__main__":

@@ -10,8 +10,18 @@
  "scenario": "interactive-gadclass_input",
  "snapshots": {
   "after": {
+   "ignore_regions": [
+    {
+     "h": 13,
+     "phase": 259,
+     "w": 11,
+     "why": "the color wheel's knob is lxa's own artwork, whatever the look",
+     "x": 30,
+     "y": 33
+    }
+   ],
    "known_tree_diffs": [],
-   "pixel_budget": 182,
+   "pixel_budget": 108,
    "pixel_phase": 259,
    "stdout_known_diff": null
   },
@@ -22,6 +32,16 @@
    "stdout_known_diff": 259
   },
   "start": {
+   "ignore_regions": [
+    {
+     "h": 13,
+     "phase": 259,
+     "w": 9,
+     "why": "the color wheel's knob is lxa's own artwork, whatever the look",
+     "x": 56,
+     "y": 54
+    }
+   ],
    "known_tree_diffs": [],
    "pixel_budget": 71,
    "pixel_phase": 259,

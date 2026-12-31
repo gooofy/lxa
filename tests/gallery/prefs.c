@@ -121,13 +121,6 @@ static void print_prefs(const char *what, struct Preferences *p)
            p->color0, p->color1, p->color2, p->color3, p->color17, p->color18, p->color19);
     printf("  pointer %08lx offset %d %d\n", hash_words(p->PointerMatrix, POINTERSIZE),
            p->XOffset, p->YOffset);
-    {
-        int i;
-        printf("  matrix");
-        for (i = 0; i < POINTERSIZE; i++)
-            printf(" %04x", p->PointerMatrix[i]);
-        printf("\n");
-    }
     printf("  view %d %d init %d %d lacewb %d\n", p->ViewXOffset, p->ViewYOffset,
            p->ViewInitX, p->ViewInitY, p->LaceWB);
 }

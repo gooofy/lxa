@@ -1,15 +1,17 @@
 {
  "app": "Prefs",
  "disabled": null,
- "lxa_version": "0.13.1",
+ "lxa_version": "0.16.1",
  "pictures_sha256": "3a505f81bfef34e6631ce3ad623a92caf4a09a04fc2e51cce6f29d64f601f786",
- "promoted": "2026-11-07",
- "ref_sha256": "72cd90ea83a246384f2fd4cbe2dffd94062898332bbc3439a649b278477e3b5f",
+ "promoted": "2026-12-31",
+ "ref_sha256": "6067a5d6571285de5fab5a00e8eb05aabdd98cf3264e0686337c6fa84732845b",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "gallery-prefs-fontpal",
  "snapshots": {
   "window": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,

@@ -4,7 +4,7 @@
 name: gallery-prefs-fontpal
 fonts: wb31
 prefs: tests/prefs/fontpal
-prints_look: {lines: "(?<=^  pointer )[0-9a-f]+|(?<=^  matrix ).*", why: "a hash and the pixels of the pointer"}
+prints_look: {lines: "(?<=^  pointer )[0-9a-f]+", why: "a hash of the pointer"}
 app:
   sample: Tests/Gallery/Prefs
 steps:

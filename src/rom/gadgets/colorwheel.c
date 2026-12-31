@@ -609,22 +609,23 @@ static BOOL wheel_build_image(struct Wheel *w, struct RastPort *rp, struct DrawI
  * the knob
  */
 
-/* 3.1's knob: o = shine pen, # = shadow pen */
+/* o = shine pen, # = shadow pen; the chosen color shows in the middle.  As large as 3.1's
+ * knob, but lxa's own: neither 3.1's artwork nor a part of the look (doc/look.md) */
 static const char knob_shape[KNOB_H][KNOB_W + 1] =
 {
-    "   ooo   ",
-    "  ooooo  ",
-    " ooooooo ",
-    "oo#####oo",
-    "o#######o",
-    "###ooo###",
-    "##ooooo##",
-    "###ooo###",
-    "o#######o",
-    "oo#####oo",
-    " ooooooo ",
-    "  ooooo  ",
-    "   ooo   ",
+    "   ###   ",
+    " ##ooo## ",
+    " #o   o# ",
+    "#o     o#",
+    "#o     o#",
+    "#o     o#",
+    "#o     o#",
+    "#o     o#",
+    "#o     o#",
+    "#o     o#",
+    " #o   o# ",
+    " ##ooo## ",
+    "   ###   ",
 };
 
 static void knob_paint(struct RastPort *rp, struct DrawInfo *dri, LONG left, LONG top)
