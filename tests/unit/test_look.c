@@ -838,6 +838,14 @@ void test_damaged_base(void)
         TEST_ASSERT_FALSE(pack(none, strlen(none), base, NULL, LXA_LOOK_SIZE));
         TEST_ASSERT_TRUE_MESSAGE(strstr(g_err, "damaged") != NULL, g_err);
     }
+    /* a table without entries */
+    for (cut = 0; cut < 2; cut++)
+    {
+        memcpy(base, g_area, sizeof(base));
+        memset(base + (cut ? FIELD(Look, menu_count) : FIELD(Look, image_count)), 0, 2);
+        TEST_ASSERT_FALSE(pack(none, strlen(none), base, NULL, LXA_LOOK_SIZE));
+        TEST_ASSERT_TRUE_MESSAGE(strstr(g_err, "damaged") != NULL, g_err);
+    }
     for (at = 16; at < used; at += at < (int)sizeof(struct Look) ? 1 : 13)
         for (cut = 0; cut < 2; cut++)
         {

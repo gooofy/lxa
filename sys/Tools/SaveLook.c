@@ -942,6 +942,14 @@ static const char *dos_fault(void) {
     return text;
 }
 
+/* the file's name in the first drawer of FONTS: that has it */
+static const char *in_fonts(const char *name) {
+    static char path[6 + MAXFONTPATH] = "FONTS:";
+
+    strcpy(path + 6, name);
+    return path;
+}
+
 /* Puts the fonts of a contents file into the list; its drawer is the current one.
  * Returns why some may be missing, or NULL. */
 static const char *read_contents(const char *name) {
@@ -983,10 +991,10 @@ static const char *read_contents(const char *name) {
             f->ta.ta_Flags = fc.fc_Flags;
             f->next = g_fonts;
             g_fonts = f;
-            /* A size whose file the disk lacks is no loss: lxa has the images for the
-             * fonts of Workbench 3.1. */
+            /* The file may be in any drawer of FONTS:.  A size whose file the disk lacks is
+             * no loss: lxa has the images for the fonts of Workbench 3.1. */
             fc.fc_FileName[MAXFONTPATH - 1] = 0;
-            lock = Lock((STRPTR)fc.fc_FileName, SHARED_LOCK);
+            lock = Lock((STRPTR)in_fonts((char *)fc.fc_FileName), SHARED_LOCK);
             if (lock)
                 UnLock(lock);
             else if (IoErr() == ERROR_OBJECT_NOT_FOUND) {
@@ -1013,14 +1021,11 @@ static BOOL is_contents_file(const char *name) {
  * nobody gets a font of this one.  Its drawer is the current one.  Returns why that
  * is not known, or NULL. */
 static const char *is_hidden(const char *name, BOOL *hidden) {
-    static char path[6 + 108];
     BPTR this, first;
     const char *why = NULL;
 
-    strcpy(path, "FONTS:");
-    strcat(path, name);
     this = Lock((STRPTR)name, SHARED_LOCK);
-    first = this ? Lock((STRPTR)path, SHARED_LOCK) : 0;
+    first = this ? Lock((STRPTR)in_fonts(name), SHARED_LOCK) : 0;
     if (first)
         *hidden = SameLock(this, first) != LOCK_SAME;
     else

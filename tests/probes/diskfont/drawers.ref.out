@@ -10,3 +10,14 @@ two drawers = 0
 lxtwo.font 9: 9
 lxprop.font 11: 11
 lxprop.font 14: 11
+second drawer again = TRUE
+the second one twice = 0
+  lxprop.font 8
+  lxtwo.font 9
+  lxprop.font 11
+first drawer again = TRUE
+both twice = 0
+  lxprop.font 8
+  lxtwo.font 9
+  lxprop.font 11
+drawers = 4

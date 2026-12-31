@@ -1,8 +1,10 @@
 /*
  * FONTS: with two drawers: what AvailFonts() lists and OpenDiskFont() finds, also of
- * a name that both have, with different sizes.  The fonts are the probe's own.
+ * a name that both have, with different sizes; and with a drawer that is there twice.
+ * The fonts are the probe's own.
  */
 #include "dfprobe.h"
+#include <dos/dosextens.h>
 #include <clib/dos_protos.h>
 #include <inline/dos.h>
 
@@ -36,6 +38,29 @@ static void list(const char *label)
                 probe_ch('\n');
             }
         }
+}
+
+/* adds the drawer to FONTS: */
+static BOOL add_drawer(const char *path)
+{
+    BPTR drawer = Lock((STRPTR)path, SHARED_LOCK);
+
+    if (drawer && AssignAdd((STRPTR)"FONTS", drawer))
+        return TRUE;
+    UnLock(drawer);
+    return FALSE;
+}
+
+/* how many drawers GetDeviceProc() gives for FONTS: */
+static LONG count_drawers(void)
+{
+    struct DevProc *dp = NULL;
+    LONG n = 0;
+
+    while (n < 10 && (dp = GetDeviceProc((STRPTR)"FONTS:", dp)))
+        n++;
+    FreeDeviceProc(dp);
+    return n;
 }
 
 static void open_font(const char *name, UWORD size)
@@ -75,15 +100,20 @@ int main(void)
          && df_write_contents("second/lxtwo.font", FCH_ID, two_e, 1)
          && df_write_contents("second/lxprop.font", FCH_ID, again_e, 1);
     list("one drawer");
-    second = Lock((STRPTR)DF_DIR "/second", SHARED_LOCK);
-    ok = ok && second && AssignAdd((STRPTR)"FONTS", second);
+    ok = ok && add_drawer(DF_DIR "/second");
     P_BOOL("second drawer", ok);
     if (ok) {
         list("two drawers");
         open_font("lxtwo.font", 9);
         open_font("lxprop.font", 11);
         open_font("lxprop.font", 14);
+        P_BOOL("second drawer again", add_drawer(DF_DIR "/second"));
+        list("the second one twice");
+        P_BOOL("first drawer again", add_drawer(DF_DIR));
+        list("both twice");
+        P_LONG("drawers", count_drawers());
         second = Lock((STRPTR)DF_DIR "/second", SHARED_LOCK);
+        RemAssignList((STRPTR)"FONTS", second);
         RemAssignList((STRPTR)"FONTS", second);
     }
     UnLock(second);

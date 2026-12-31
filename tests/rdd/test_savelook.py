@@ -107,6 +107,22 @@ def write_fonts(fonts):
             f.write(font_file(8, 0x80))
 
 
+# the menu images for the size of it that add_far_font() adds
+FAR_MENUS = {("menu", "", "MENUCHECK", "15x18"), ("menu", "", "AMIGAKEY", "23x18")}
+
+
+def add_far_font(first, second):
+    """a second size of taga in the first drawer of FONTS:, whose font file is in the
+    second one; and a contents file there, which AmigaOS never opens"""
+    with open(os.path.join(first, "taga.font"), "wb") as f:
+        f.write(contents(("taga/8", 8, 0x80), ("taga/20", 20, 0x80)))
+    os.makedirs(os.path.join(second, "taga"))
+    with open(os.path.join(second, "taga", "20"), "wb") as f:
+        f.write(font_file(20, 0x80))
+    with open(os.path.join(second, "taga.font"), "wb") as f:
+        f.write(contents(("taga/24", 24, 0)))
+
+
 class SaveLookTest(unittest.TestCase):
     def setUp(self):
         if os.environ.get("RDD_APART"):
@@ -253,13 +269,13 @@ class OnLxa(SaveLookTest):
         for name in ("one", "two", "three"):
             self.lacking_font(os.path.join(self.ram, "fonts-" + name), name)
         write_fonts(os.path.join(self.ram, "fonts-one"))
-        with open(os.path.join(self.ram, "fonts-two", "taga.font"), "wb") as f:        # AmigaOS never opens it
-            f.write(contents(("taga/20", 20, 0)))
+        add_far_font(os.path.join(self.ram, "fonts-one"), os.path.join(self.ram, "fonts-two"))
         self.script("Assign FONTS: RAM:fonts-one\nAssign FONTS: RAM:fonts-two ADD\nAssign FONTS: RAM:fonts-three ADD\n"
                     "SYS:Tools/SaveLook >RAM:said RAM:a.look QUIET\n")
         self.assertEqual(sorted(self.read("said").splitlines()),
                          ["Not there: the font %s.font 14: its file is missing" % n for n in ("one", "three", "two")]
                          + [SECOND % "taga.font"])
+        self.assertEqual(FAR_MENUS - set(parts(os.path.join(self.ram, "a.look"))), set())
 
     def test_a_font_that_cannot_be_opened(self):
         """a line for each, and only what is not the disk's lack is a warning"""
@@ -433,16 +449,27 @@ class OnTheReference(SaveLookTest):
         self.assertEqual([n for n in os.listdir(exchange) if n.startswith("c.look")], [])
         self.assertEqual(workbench(), before)
 
-        # healthy fonts that are marked as tagged, and a name that an earlier drawer has
+        # healthy fonts that are marked as tagged, names that an earlier drawer has, a font
+        # whose file is in another drawer, and one whose file is missing
         fonts = os.path.join(exchange, "fonts")
         write_fonts(fonts)
         with open(os.path.join(fonts, "helvetica.font"), "wb") as f:
             f.write(contents(("helvetica/14", 14, 0)))
+        far = os.path.join(exchange, "far")
+        add_far_font(fonts, far)
+        with open(os.path.join(fonts, "gone.font"), "wb") as f:
+            f.write(contents(("gone/14", 14, 0)))
         run("C:Assign FONTS: LXAREF:fonts ADD")
+        run("C:Assign FONTS: LXAREF:far ADD")
         code, output = run("LXAREF:SaveLook LXAREF:tagged.look QUIET")
         run("C:Assign FONTS: LXAREF:fonts REMOVE")
-        self.assertEqual((code, output), (["RC 0"], SECOND % "helvetica.font" + "\n"))
-        self.assertTrue(parts(os.path.join(exchange, "tagged.look")) == parts(ORIGINAL_LOOK), "not what was saved before")
+        run("C:Assign FONTS: LXAREF:far REMOVE")
+        self.assertEqual((code, sorted(output.splitlines())), (["RC 0"], [
+            "Not there: the font gone.font 14: its file is missing", SECOND % "helvetica.font", SECOND % "taga.font"]))
+        saved = parts(os.path.join(exchange, "tagged.look"))
+        self.assertEqual(FAR_MENUS - set(saved), set())
+        self.assertTrue({k: v for k, v in saved.items() if k not in FAR_MENUS} == parts(ORIGINAL_LOOK),
+                        "not what was saved before")
 
         # another program takes the memory for a moment while the fonts are looked for
         code, output = run("LXAREF:HoldMemory 0 3 %s5 LXAREF:SaveLook LXAREF:short.look" % NEXT_FILE)

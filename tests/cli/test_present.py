@@ -211,7 +211,9 @@ class Detour(threading.Thread):
     nothing.  `busy` is for how long lxa was at its pictures: for each one it asks
     ANSWERS times, the last time with the picture.  From the first question to the last
     answer it is what lxa counts itself, also when it had to wait for a processor.
-    Should it ask more often, the rest does not count."""
+    Should it ask more often, the rest does not count.
+    A second limit: time that lxa itself wastes between that question and that answer
+    counts, too, because from here it looks as if it waited for a processor."""
 
     ANSWERS = 3
 

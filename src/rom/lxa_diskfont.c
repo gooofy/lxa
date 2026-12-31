@@ -1039,15 +1039,30 @@ static VOID _df_avail_collect_drawer(struct df_avail_fonts_state *state, BPTR fo
     }
 }
 
+/* whether this drawer is one of the first n of FONTS:, too */
+static BOOL _df_was_before(BPTR drawer, UWORD n)
+{
+    struct DevProc *dp = NULL;
+    BOOL same = FALSE;
+
+    while (n-- > 0 && !same && (dp = GetDeviceProc((STRPTR)"FONTS:", dp)))
+        same = dp->dvp_Lock && SameLock(dp->dvp_Lock, drawer) == LOCK_SAME;
+    FreeDeviceProc(dp);
+    return same;
+}
+
 /* A name that several drawers have is listed once, from the first: OpenDiskFont()
- * knows no other (AmigaOS 3.1, probe diskfont/drawers) */
+ * knows no other.  So is a drawer that is in the assign twice (AmigaOS 3.1, probe
+ * diskfont/drawers). */
 static VOID _df_avail_collect_disk_fonts(struct df_avail_fonts_state *state)
 {
     struct DevProc *dp = NULL;
+    UWORD n;
 
-    while ((dp = GetDeviceProc((STRPTR)"FONTS:", dp)))
+    for (n = 0; (dp = GetDeviceProc((STRPTR)"FONTS:", dp)); n++)
     {
-        _df_avail_collect_drawer(state, dp->dvp_Lock ? DupLock(dp->dvp_Lock) : Lock((STRPTR)"FONTS:", ACCESS_READ));
+        if (!dp->dvp_Lock || !_df_was_before(dp->dvp_Lock, n))
+            _df_avail_collect_drawer(state, dp->dvp_Lock ? DupLock(dp->dvp_Lock) : Lock((STRPTR)"FONTS:", ACCESS_READ));
         if (!(dp->dvp_Flags & DVPF_ASSIGN))
             break;
     }

@@ -922,8 +922,8 @@ static bool take_missing(struct look *l, const uint8_t *area, size_t size)
     return true;
 }
 
-/* without a base everything must be in the file.  Rows are no part of their
- * own: an image without them is stretched evenly. */
+/* Everything must be there now, from the file or the base.  Rows are no part of
+ * their own: an image without them is stretched evenly. */
 static bool check_complete(struct look *l)
 {
     int i, k, n;
@@ -1104,7 +1104,8 @@ bool look_pack(const char *text, size_t len, const uint8_t *base, uint8_t *area,
         l->errlen = errlen;
         l->hash = 2166136261u;
         ok = copy_text(l, copy, text, len) && read_look(l) && check_whole(l) && list_rows(l)
-            && (base ? take_missing(l, base, size) : check_complete(l)) && put_look(l, packed, size);
+            && (!base || take_missing(l, base, size)) && (check_complete(l) || (base && damaged(l)))
+            && put_look(l, packed, size);
         if (ok)
             memcpy(area, packed, size);
     }
