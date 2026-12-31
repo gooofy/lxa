@@ -550,7 +550,8 @@ With 0.16.1 done: the FPU and MMU code, GNU readline, the libraries by others, t
 - [x] Pictures of lxa's own look as expected values (`tests/pictures`, `python3 -m rdd pictures`, ctest label `pictures`): 105 scenarios, 336 pictures. The new pages for them, compared with 3.1, showed faults in `LayoutMenus()` and in color fonts (probes `gadtools/menufont`, `graphics/colorfont*`, `rtg/colorfont`; how long color text takes: `ConsoleTest.ColorTextSpeed`).
 - [x] In lxa's own look the pixels of the gadgets at the window's edge have the pen of that edge: the edge is drawn over the gadgets (3.1: probe `intuition/edgegad`), so another pen showed after the first click only (probes `intuition/edgesame`, `edgesameold`, `edgesametwo`).
 - [x] Own look as the default, the original out of the repository: whole outputs of marked probes are with the private captures, ctest `own_look_check` looks for what is left. It stays in git's history.
-- [ ] Every program of the collection looked at with the own look.
+- [x] Every program of the collection looked at with the own look: 47 programs, 227 scenarios, compared with the original look; the pointers of DPaint V, Personal Paint and Final Writer compared with 3.1. What was found is in `doc/look.md`.
+- [ ] Two images to draw or to leave, found there: the screen depth gadget where the shine pen is the background pen (Professional Page 4), and the blank columns of the Amiga key in a program's own window (ADPro).
 - [ ] Gate: the suite passes with and without the private captures; `share/lxa/THIRD-PARTY.md` names no font, image or pointer of 3.1.
 
 ---

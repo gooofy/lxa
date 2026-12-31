@@ -92,6 +92,20 @@ depth of your Workbench make no difference. Your Workbench is as before afterwar
 | 2.04, 2.1 | Not tried. There are no menu images, no scaled check mark and no busy pointer before 3.0; SaveLook names them, with return code 5. |
 | 1.3 | "SaveLook needs AmigaOS 2.04 (Kickstart 37) or later." |
 
+### Programs with lxa's own look
+
+47 programs of the collection were run through 227 scenarios with both looks (Phase 294). Texts, places, files and return
+codes are the same; what a program shows about time or free memory can differ, because an image that is drawn in other
+steps takes another number of cycles. Some things look different from 3.1 in a way that is not only a matter of taste:
+
+- lxa's screen depth gadget has bright upper left and dark lower right edges, 3.1's has its outline in one pen. On a
+  screen whose shine pen is also the background pen (Professional Page 4) half of the edges cannot be seen.
+- lxa's Amiga key is narrower than the image and leaves the columns to its right in the menu's background. In a menu
+  nobody sees that; a program that puts the image into its window (ADPro) shows a white stripe there.
+- Programs that bring images of their own, drawn to match 3.1 (cycle gadgets, arrows, check marks), show them beside lxa's.
+
+A bold `W` of topaz 8 closes up with both looks: the font has no room for the second stroke.
+
 ### For developers
 
 - `src/look/default.look` is a source file: edit it by hand and keep it lxa's own. SaveLook, run on lxa, saves the same,
