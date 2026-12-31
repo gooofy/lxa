@@ -1,0 +1,237 @@
+-- a console as the input
+console: ""
+  window = TRUE
+  System() has returned = TRUE
+  result = 0
+console, asynchronous: ""
+  window = TRUE
+  System() has returned = TRUE
+  window is still there = FALSE
+  result = 0
+console: ""
+  SYS_Output is 0
+  window = TRUE
+  System() has returned = TRUE
+  result = 0
+console, asynchronous: ""
+  SYS_Output is 0
+  window = TRUE
+  System() has returned = TRUE
+  window is still there = FALSE
+  result = 0
+console: "\n"
+  window = TRUE
+  System() has returned = TRUE
+  result = 0
+console, asynchronous: "\n"
+  window = TRUE
+  System() has returned = TRUE
+  window is still there = FALSE
+  result = 0
+console: " "
+  window = TRUE
+  System() has returned = TRUE
+  result = 0
+console: "Echo one"
+  window = TRUE
+  System() has returned = TRUE
+  result = 0
+    | one
+console, asynchronous: "Echo one"
+  window = TRUE
+  System() has returned = TRUE
+  window is still there = FALSE
+  result = 0
+    | one
+-- carriage return and other characters
+input from a file: "\r"
+  result = 10
+  IoErr = 205
+  place in the input = 0
+    | \r: Unknown command
+    | \r failed returncode 10
+input from a file: "\r\n"
+  result = 10
+  IoErr = 205
+  place in the input = 0
+    | \r: Unknown command
+    | \r failed returncode 10
+input from a file: " \t\n \n"
+  result = 0
+  IoErr = 0
+  place in the input = 0
+NIL: "\f"
+  result = 10
+  IoErr = 205
+    | \f: Unknown command
+    | \f failed returncode 10
+NIL: "\r\nEcho two"
+  result = 10
+  IoErr = 205
+    | \r: Unknown command
+    | \r failed returncode 10
+NIL: " \r\nEcho two"
+  result = 10
+  IoErr = 205
+    | \r: Unknown command
+    | \r failed returncode 10
+NIL: "Echo one\r\nEcho two\r\n"
+  result = 0
+  IoErr = 0
+    | one\r
+    | two\r
+NIL: "Echo one\r"
+  result = 0
+  IoErr = 0
+    | one\r
+NIL: "Echo\r"
+  result = 10
+  IoErr = 205
+    | Echo\r: Unknown command
+    | Echo\r failed returncode 10
+NIL: "Echo \r"
+  result = 0
+  IoErr = 0
+    | \r
+NIL: "Echo\rone"
+  result = 10
+  IoErr = 205
+    | Echo\rone: Unknown command
+    | Echo\rone failed returncode 10
+NIL: "\rEcho one"
+  result = 10
+  IoErr = 205
+    | \rEcho: Unknown command
+    | \rEcho failed returncode 10
+NIL: "ME args one\r\nEcho two"
+  result = 0
+  IoErr = 0
+    | args one\r\n
+    | two
+NIL: "ME args one \r \r\nEcho two"
+  result = 0
+  IoErr = 0
+    | args one \r \r\n
+    | two
+NIL: "ME args one\t \nEcho two"
+  result = 0
+  IoErr = 0
+    | args one\t \n
+    | two
+NIL: "Echo >T:sysempty.script one\r\nType T:sysempty.script"
+  result = 0
+  IoErr = 0
+    | one\r
+NIL: "Echo [`Echo one\r`]"
+  result = 0
+  IoErr = 0
+    | [one\r]
+NIL: "Execute T:sysempty.script"
+  result = 10
+  IoErr = 205
+    | one\r
+    | \r: Unknown command
+    | \r failed returncode 10
+NIL: "Execute T:sysempty.script"
+  result = 10
+  IoErr = 205
+    | one
+    | \r: Unknown command
+    | \r failed returncode 10
+-- long lines
+input from a file: "<255 spaces>"
+  result = 0
+  IoErr = 0
+  place in the input = 0
+input from a file: "<511 spaces>"
+  result = 0
+  IoErr = 0
+  place in the input = 0
+input from a file: "<1022 spaces>"
+  result = 0
+  IoErr = 0
+  place in the input = 0
+input from a file: "<1023 spaces>"
+  result = 0
+  IoErr = 0
+  place in the input = 0
+input from a file: "<1024 spaces>"
+  result = 0
+  IoErr = 0
+  place in the input = 0
+input from a file: "<2000 spaces>"
+  result = 0
+  IoErr = 0
+  place in the input = 0
+input from a file: "<255 spaces>Echo one\nEcho two"
+  result = 0
+  IoErr = 0
+  place in the input = 0
+    | one
+    | two
+input from a file: "<511 spaces>Echo one\nEcho two"
+  result = 0
+  IoErr = 0
+  place in the input = 0
+    | one
+    | two
+input from a file: "<1022 spaces>Echo one\nEcho two"
+  result = 0
+  IoErr = 0
+  place in the input = 0
+    | one
+    | two
+input from a file: "<1023 spaces>Echo one\nEcho two"
+  result = 0
+  IoErr = 0
+  place in the input = 0
+    | one
+    | two
+input from a file: "<1024 spaces>Echo one\nEcho two"
+  result = 0
+  IoErr = 0
+  place in the input = 0
+    | one
+    | two
+input from a file: "<2000 spaces>Echo one\nEcho two"
+  result = 0
+  IoErr = 0
+  place in the input = 0
+    | one
+    | two
+input from a file: "<255 times \n>Echo one\nEcho two"
+  result = 0
+  IoErr = 0
+  place in the input = 0
+    | one
+    | two
+input from a file: "<511 times \n>Echo one\nEcho two"
+  result = 0
+  IoErr = 0
+  place in the input = 0
+    | one
+    | two
+input from a file: "<1022 times \n>Echo one\nEcho two"
+  result = 0
+  IoErr = 0
+  place in the input = 0
+    | one
+    | two
+input from a file: "<1023 times \n>Echo one\nEcho two"
+  result = 0
+  IoErr = 0
+  place in the input = 0
+    | one
+    | two
+input from a file: "<1024 times \n>Echo one\nEcho two"
+  result = 0
+  IoErr = 0
+  place in the input = 0
+    | one
+    | two
+input from a file: "<2000 times \n>Echo one\nEcho two"
+  result = 0
+  IoErr = 0
+  place in the input = 0
+    | one
+    | two

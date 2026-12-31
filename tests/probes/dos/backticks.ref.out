@@ -1,0 +1,313 @@
+System: "Echo `ME said 5`\nEcho two"
+  result = 0
+  IoErr = 0
+    | said
+    | two
+file: "Echo `ME said 5`\nEcho two"
+  result = 0
+  IoErr = 0
+    | said
+    | two
+System: "Echo `ME said 10`\nEcho two"
+  result = 10
+  IoErr = 205
+    | said SYS:Tests/Probes/dos/backticks failed returncode 10
+    | Echo failed returncode 10
+file: "Echo `ME said 10`\nEcho two"
+  result = 10
+  IoErr = 205
+    | said SYS:Tests/Probes/dos/backticks failed returncode 10
+    | Echo failed returncode 10
+System: "Echo `ME said 20`\nEcho two"
+  result = 20
+  IoErr = 205
+    | said SYS:Tests/Probes/dos/backticks failed returncode 20
+    | Echo failed returncode 20
+file: "Echo `ME said 20`\nEcho two"
+  result = 20
+  IoErr = 205
+    | said SYS:Tests/Probes/dos/backticks failed returncode 20
+    | Echo failed returncode 20
+System: "Echo `ME said 10`"
+  result = 10
+  IoErr = 205
+    | said SYS:Tests/Probes/dos/backticks failed returncode 10
+    | Echo failed returncode 10
+file: "Echo `ME said 10`"
+  result = 10
+  IoErr = 205
+    | said SYS:Tests/Probes/dos/backticks failed returncode 10
+    | Echo failed returncode 10
+System: "Echo `Type nofile`\nNoSuch2"
+  result = 10
+  IoErr = 205
+    | TYPE can't open nofile object not found Type failed returncode 10
+    | Echo failed returncode 10
+file: "Echo `Type nofile`\nNoSuch2"
+  result = 10
+  IoErr = 205
+    | TYPE can't open nofile object not found Type failed returncode 10
+    | Echo failed returncode 10
+System: "Echo `ME said 5`\nEcho $RC $Result2\nEcho three"
+  result = 0
+  IoErr = 0
+    | said
+    | 0 0
+    | three
+file: "Echo `ME said 5`\nEcho $RC $Result2\nEcho three"
+  result = 0
+  IoErr = 0
+    | said
+    | 0 0
+    | three
+System: "Echo `ME one 10` `ME two 0`\nEcho two"
+  result = 10
+  IoErr = 205
+    | one SYS:Tests/Probes/dos/backticks failed returncode 10
+    | Echo failed returncode 10
+file: "Echo `ME one 10` `ME two 0`\nEcho two"
+  result = 10
+  IoErr = 205
+    | one SYS:Tests/Probes/dos/backticks failed returncode 10
+    | Echo failed returncode 10
+System: "Echo `ME one 0` `ME two 10`\nEcho two"
+  result = 0
+  IoErr = 0
+    | one `SYS:Tests/Probes/dos/backticks two 10`
+    | two
+file: "Echo `ME one 0` `ME two 10`\nEcho two"
+  result = 0
+  IoErr = 0
+    | one `SYS:Tests/Probes/dos/backticks two 10`
+    | two
+System: "ME `ME outer 10` 0\nEcho two"
+  result = 10
+  IoErr = 205
+    | outer SYS:Tests/Probes/dos/backticks failed returncode 10
+    | SYS:Tests/Probes/dos/backticks failed returncode 10
+file: "ME `ME outer 10` 0\nEcho two"
+  result = 10
+  IoErr = 205
+    | outer SYS:Tests/Probes/dos/backticks failed returncode 10
+    | SYS:Tests/Probes/dos/backticks failed returncode 10
+System: "ME outer `ME 10 0`\nEcho two"
+  result = 10
+  IoErr = 205
+    | outer
+    | SYS:Tests/Probes/dos/backticks failed returncode 10
+file: "ME outer `ME 10 0`\nEcho two"
+  result = 10
+  IoErr = 205
+    | outer
+    | SYS:Tests/Probes/dos/backticks failed returncode 10
+System: "Set backticks `ME said 10`\nEcho "[$backticks]""
+  result = 10
+  IoErr = 205
+    | said SYS:Tests/Probes/dos/backticks failed returncode 10
+    | Set failed returncode 10
+file: "Set backticks `ME said 10`\nEcho "[$backticks]""
+  result = 10
+  IoErr = 205
+    | said SYS:Tests/Probes/dos/backticks failed returncode 10
+    | Set failed returncode 10
+System: "FailAt 21\nEcho `ME said 10`\nEcho $RC\nEcho two"
+  result = 0
+  IoErr = 0
+    | said SYS:Tests/Probes/dos/backticks failed returncode 10
+    | 0
+    | two
+file: "FailAt 21\nEcho `ME said 10`\nEcho $RC\nEcho two"
+  result = 0
+  IoErr = 0
+    | said SYS:Tests/Probes/dos/backticks failed returncode 10
+    | 0
+    | two
+System: "FailAt 5\nEcho `ME said 5`\nEcho two"
+  result = 5
+  IoErr = 0
+    | said
+    | Echo failed returncode 5
+file: "FailAt 5\nEcho `ME said 5`\nEcho two"
+  result = 5
+  IoErr = 0
+    | said
+    | Echo failed returncode 5
+System: "Echo `Quit 5`\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+file: "Echo `Quit 5`\nEcho two"
+  result = 0
+  IoErr = 0
+    | two
+System: "FailAt 5\nEcho `Quit 5`\nEcho two"
+  result = 5
+  IoErr = 0
+    | Echo failed returncode 5
+file: "FailAt 5\nEcho `Quit 5`\nEcho two"
+  result = 5
+  IoErr = 0
+    | Echo failed returncode 5
+System: "If EXISTS T:\nEcho `ME said 10`\nEndIf\nEcho two"
+  result = 10
+  IoErr = 205
+    | said SYS:Tests/Probes/dos/backticks failed returncode 10
+    | Echo failed returncode 10
+file: "If EXISTS T:\nEcho `ME said 10`\nEndIf\nEcho two"
+  result = 10
+  IoErr = 205
+    | said SYS:Tests/Probes/dos/backticks failed returncode 10
+    | Echo failed returncode 10
+System: "Echo `FailAt 30`\nME then 20\nEcho two"
+  result = 20
+  IoErr = 205
+    | then
+    | SYS:Tests/Probes/dos/backticks failed returncode 20
+file: "Echo `FailAt 30`\nME then 20\nEcho two"
+  result = 20
+  IoErr = 205
+    | then
+    | SYS:Tests/Probes/dos/backticks failed returncode 20
+System: "Echo `Skip there`\nEcho two\nLab there\nEcho three"
+  result = 10
+  IoErr = 205
+    | object not found Skip failed returncode 10
+    | Echo failed returncode 10
+file: "Echo `Skip there`\nEcho two\nLab there\nEcho three"
+  result = 10
+  IoErr = 205
+    | object not found Skip failed returncode 10
+    | Echo failed returncode 10
+System: "FailAt 21\nEcho [`Echo >NoSuch:x one`]\nEcho two"
+  result = 0
+  IoErr = 0
+    | Echo: unable to open redirection file
+    | two
+file: "FailAt 21\nEcho [`Echo >NoSuch:x one`]\nEcho two"
+  result = 0
+  IoErr = 0
+    | Echo: unable to open redirection file
+    | two
+System: "FailAt 21\nEcho [`NoSuch`] [`ME two 0`]\nEcho two"
+  result = 0
+  IoErr = 0
+    | [NoSuch: Unknown command NoSuch failed returncode 10] [`SYS:Tests/Probes/dos/backticks two 0`]
+    | two
+file: "FailAt 21\nEcho [`NoSuch`] [`ME two 0`]\nEcho two"
+  result = 0
+  IoErr = 0
+    | [NoSuch: Unknown command NoSuch failed returncode 10] [`SYS:Tests/Probes/dos/backticks two 0`]
+    | two
+System: "Echo >T:backticks.other `ME said 10`\nEcho two"
+  result = 10
+  IoErr = 205
+    | said SYS:Tests/Probes/dos/backticks failed returncode 10
+    | Echo failed returncode 10
+file: "Echo >T:backticks.other `ME said 10`\nEcho two"
+  result = 10
+  IoErr = 205
+    | said SYS:Tests/Probes/dos/backticks failed returncode 10
+    | Echo failed returncode 10
+the file is there = TRUE
+System: "Echo [`Echo >T:backticks.other one`]\nType T:backticks.other"
+  result = 0
+  IoErr = 0
+    | [one]
+file: "Echo [`Echo >T:backticks.other one`]\nType T:backticks.other"
+  result = 0
+  IoErr = 0
+    | [one]
+System: "Echo >T:backticks.other old\nEcho `Echo "a >T:backticks.other b"`\nType T:backticks.other"
+  result = 0
+  IoErr = 0
+    | a >T:backticks.other b
+    | old
+file: "Echo >T:backticks.other old\nEcho `Echo "a >T:backticks.other b"`\nType T:backticks.other"
+  result = 0
+  IoErr = 0
+    | a >T:backticks.other b
+    | old
+System: "Echo one\nEcho >T:backticks.other [`Echo two`]\nType T:backticks.other"
+  result = 0
+  IoErr = 0
+    | one
+    | [two]
+file: "Echo one\nEcho >T:backticks.other [`Echo two`]\nType T:backticks.other"
+  result = 0
+  IoErr = 0
+    | one
+    | [two]
+System: "ME same `ME number 0`"
+  result = 0
+  IoErr = 0
+    | another process
+file: "ME same `ME number 0`"
+  result = 0
+  IoErr = 0
+    | another process
+System: "Wait 0\nEcho [`Status COMMAND Wait`]\nEcho "[`Status COMMAND Echo`]" FIRST 4"
+  result = 0
+  IoErr = 0
+    | []
+    | ]
+file: "Wait 0\nEcho [`Status COMMAND Wait`]\nEcho "[`Status COMMAND Echo`]" FIRST 4"
+  result = 0
+  IoErr = 0
+    | []
+    | ]
+System: "Echo `Set backticks inside`\nEcho $backticks"
+  result = 0
+  IoErr = 0
+    | $backticks
+file: "Echo `Set backticks inside`\nEcho $backticks"
+  result = 0
+  IoErr = 0
+    | $backticks
+System: "Set backticks outside\nEcho `Echo $backticks`"
+  result = 0
+  IoErr = 0
+    | outside
+file: "Set backticks outside\nEcho `Echo $backticks`"
+  result = 0
+  IoErr = 0
+    | outside
+System: "Alias say Echo said\nEcho `say this`\nsay that"
+  result = 0
+  IoErr = 0
+    | said this
+    | said that
+file: "Alias say Echo said\nEcho `say this`\nsay that"
+  result = 0
+  IoErr = 0
+    | said this
+    | said that
+System: "Alias bad Echo `ME said 10`\nbad one\nEcho two"
+  result = 10
+  IoErr = 205
+    | said SYS:Tests/Probes/dos/backticks failed returncode 10
+    | Alias failed returncode 10
+file: "Alias bad Echo `ME said 10`\nbad one\nEcho two"
+  result = 10
+  IoErr = 205
+    | said SYS:Tests/Probes/dos/backticks failed returncode 10
+    | Alias failed returncode 10
+System: "Echo `Execute T:backticks.script.2`\nEcho three"
+  result = 10
+  IoErr = 205
+    | one said SYS:Tests/Probes/dos/backticks failed returncode 10
+    | Echo failed returncode 10
+file: "Echo `Execute T:backticks.script.2`\nEcho three"
+  result = 10
+  IoErr = 205
+    | one said SYS:Tests/Probes/dos/backticks failed returncode 10
+    | Echo failed returncode 10
+System: "Echo `Execute T:backticks.script.2`\nEcho three"
+  result = 0
+  IoErr = 0
+    | one two
+    | three
+file: "Echo `Execute T:backticks.script.2`\nEcho three"
+  result = 0
+  IoErr = 0
+    | one two
+    | three

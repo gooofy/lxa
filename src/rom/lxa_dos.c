@@ -8013,9 +8013,7 @@ static LONG lxa_dos_system(struct DosLibrary *DOSBase, CONST_STRPTR command,
                 bin_name[i++] = *sp++;
             bin_name[i] = '\0';
             /* no line at all: the shell would read its input (probe dos/syslines) */
-            CONST_STRPTR text = command;
-            while (*text == ' ' || *text == '\t' || *text == '\n') text++;
-            args = *text ? (char *)command : ";";
+            args = lxa_nothing_to_run((const char *)command) ? ";" : (char *)command;
             via_shell = TRUE;
         }
     }

@@ -150,7 +150,7 @@ static char *skip_ws(char *p)
 static void trim_right(char *p)
 {
     int n = strlen(p);
-    while (n > 0 && (p[n - 1] == ' ' || p[n - 1] == '\t' || p[n - 1] == '\n' || p[n - 1] == '\r'))
+    while (n > 0 && (p[n - 1] == ' ' || p[n - 1] == '\t' || p[n - 1] == '\n'))
         p[--n] = '\0';
 }
 
@@ -1632,55 +1632,60 @@ static LONG run_external(const char *cmdname, char *args, struct Found *f, BOOL 
     return rc;
 }
 
-/* `command` -> its output (newlines become spaces) */
-static void substitute_backticks(char *line)
+/* The first `command` of the line -> its output (newlines become spaces); more are left as
+ * they are.  A shell of its own runs it.  When it fails, its output goes to this shell's,
+ * and the line does not run: returns the command's return code, else 0 (probe
+ * dos/backticks). */
+static LONG substitute_backticks(char *line)
 {
-    char *open, *close;
+    char *open = strchr(line, '`'), *close = open ? strchr(open + 1, '`') : NULL;
     char *tmp, *result, *cmd;
     char tname[64];
-    LONG args[2];
+    LONG args[2], rc = 0;
+    int n, k;
+    BPTR fh;
 
-    if (!strchr(line, '`'))
-        return;
+    if (!close)
+        return 0;
     tmp = AllocVec(3 * LINE_MAX_LEN, MEMF_PUBLIC);
     if (!tmp)
-        return;
+        return 0;
     result = tmp + LINE_MAX_LEN;
     cmd = result + LINE_MAX_LEN;
 
-    while ((open = strchr(line, '`')) && (close = strchr(open + 1, '`'))) {
-        BPTR fh, old, dir;
-        int n = close - open - 1, k = 0;
+    n = close - open - 1;
+    CopyMem(open + 1, cmd, n);
+    cmd[n] = '\0';
+    args[0] = me->pr_TaskNum;
+    args[1] = (LONG)FindTask(NULL);
+    RawDoFmt((STRPTR)"T:Shell-bq-%ld-%lx", args, (void (*)())"\x16\xc0\x4e\x75", tname);
+    result[0] = '\0';
+    fh = Open((STRPTR)tname, MODE_NEWFILE);
+    if (fh) {
+        struct TagItem tags[] = {{SYS_Output, fh}, {TAG_DONE, 0}};
 
-        CopyMem(open + 1, cmd, n);
-        cmd[n] = '\0';
-        args[0] = me->pr_TaskNum;
-        args[1] = (LONG)FindTask(NULL);
-        RawDoFmt((STRPTR)"T:Shell-bq-%ld-%lx", args, (void (*)())"\x16\xc0\x4e\x75", tname);
-        result[0] = '\0';
-        fh = Open((STRPTR)tname, MODE_NEWFILE);
+        rc = SystemTagList((STRPTR)cmd, tags);
+        last_result2 = IoErr();
+        Close(fh);
+        fh = Open((STRPTR)tname, MODE_OLDFILE);
         if (fh) {
-            old = SelectOutput(fh);
-            dir = DupLock(me->pr_CurrentDir);
-            run_line(cmd);
-            /* a CD in there is not for here (parity drawers) */
-            UnLock(CurrentDir(dir));
-            SelectOutput(old);
+            k = Read(fh, result, LINE_MAX_LEN - 1);
+            if (k < 0)
+                k = 0;
+            result[k] = '\0';
             Close(fh);
-            fh = Open((STRPTR)tname, MODE_OLDFILE);
-            if (fh) {
-                k = Read(fh, result, LINE_MAX_LEN - 1);
-                if (k < 0)
-                    k = 0;
-                result[k] = '\0';
-                Close(fh);
-            }
-            DeleteFile((STRPTR)tname);
         }
-        trim_right(result);
-        for (n = 0; result[n]; n++)
-            if (result[n] == '\n')
-                result[n] = ' ';
+        DeleteFile((STRPTR)tname);
+    }
+    trim_right(result);
+    for (n = 0; result[n]; n++)
+        if (result[n] == '\n')
+            result[n] = ' ';
+    if ((ULONG)rc >= (ULONG)cli->cli_FailLevel) {
+        if (*result)
+            shell_fmt("%s\n", result);
+    } else {
+        rc = 0;
         *open = '\0';
         strcpy(tmp, line);
         strncat(tmp, result, LINE_MAX_LEN - strlen(tmp) - 1);
@@ -1688,6 +1693,7 @@ static void substitute_backticks(char *line)
         strcpy(line, tmp);
     }
     FreeVec(tmp);
+    return rc;
 }
 
 /* truncate at an unquoted ';' */
@@ -1857,15 +1863,13 @@ static LONG run_line_work(char *line, struct LineWork *w)
     char *expanded = w->expanded, *aliased = w->aliased;
     char *name = w->name, *outname = w->outname, *inname = w->inname;
     char *p, *args;
-    BOOL append, internal, opened = TRUE;
+    BOOL append, internal, opened = TRUE, taken = FALSE;
     BPTR outfh = 0, infh = 0, oldout = 0, oldin = 0;
     const struct Builtin *b;
     BOOL quoted;
     LONG rc;
 
     strip_comment(line);
-    if (*line && line[strlen(line) - 1] == '\r')       /* a file from another system */
-        line[strlen(line) - 1] = '\0';
     p = skip_ws(line);      /* the spaces at the end are for the command (probe dos/syslines) */
     if (!*p)
         return -1;
@@ -1884,7 +1888,26 @@ static LONG run_line_work(char *line, struct LineWork *w)
     }
 
     substitute_vars(p, expanded, LINE_MAX_LEN);
-    substitute_backticks(expanded);
+    if (strchr(expanded, '`')) {
+        p = expanded;
+        if (!next_word(&p, name, NAME_LEN))
+            return -1;
+        /* a redirection inside of the backticks is the line's, too, and none comes from
+         * what they yield (probe dos/backticks) */
+        b = find_builtin(name);
+        if (!b || (b->fn != cmd_run && b->fn != cmd_alias)) {
+            take_redirections(expanded, outname, &append, inname, FALSE);
+            taken = TRUE;
+        }
+        bstr_set(cli->cli_CommandName, name);       /* for Status in there */
+        rc = substitute_backticks(expanded);
+        if (rc) {
+            if (taken && outname[0] && !append && (outfh = Open((STRPTR)outname, MODE_NEWFILE)))
+                Close(outfh);
+            command_done(name, rc);
+            return rc;
+        }
+    }
 
     p = expanded;
     quoted = *skip_ws(p) == '"';
@@ -1893,6 +1916,8 @@ static LONG run_line_work(char *line, struct LineWork *w)
     args = skip_ws(p);
 
     if (expand_alias(name, args, aliased, LINE_MAX_LEN)) {
+        if (taken && !outname[0] && !inname[0])
+            taken = FALSE;      /* the alias may have some */
         p = aliased;
         quoted = *skip_ws(p) == '"';
         if (!next_word(&p, name, NAME_LEN))
@@ -1901,7 +1926,8 @@ static LONG run_line_work(char *line, struct LineWork *w)
     }
 
     b = find_builtin(name);
-    take_redirections(args, outname, &append, inname, b && (b->fn == cmd_run || b->fn == cmd_alias));
+    if (!taken)
+        take_redirections(args, outname, &append, inname, b && (b->fn == cmd_run || b->fn == cmd_alias));
     internal = b && b->fn != cmd_delegate;
     if (!internal) {
         if (b)
@@ -2087,10 +2113,11 @@ int main(void)
                 from_script[e - f] = '\0';
             }
             line[0] = '\0';
+            argstr = NULL;
         }
     }
     then_input = *skip_ws(line) == LXA_SHELL_THEN_INPUT[0];
-    command_mode = !then_input && *skip_ws(line) != '\0';
+    command_mode = !then_input && argstr && !lxa_nothing_to_run(argstr);
 
     if (command_mode) {
         /* System(): its lines are run like those of a command file: an error

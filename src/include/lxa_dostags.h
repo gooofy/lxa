@@ -18,4 +18,13 @@
  * input when they have been run (Execute()) */
 #define LXA_SHELL_THEN_INPUT    "\001"
 
+/* Lines without a command, which System() does not run.  A carriage return is a character
+ * like any other (probe dos/sysempty). */
+static inline BOOL lxa_nothing_to_run(const char *lines)
+{
+    while (*lines == ' ' || *lines == '\t' || *lines == '\n')
+        lines++;
+    return !*lines;
+}
+
 #endif
