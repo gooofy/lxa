@@ -59,7 +59,7 @@ def parts(path):
                 if words[0] == "font":
                     font = words[1]
                 words.insert(1, font if words[0] == "glyph" else "")
-                name = tuple(words[:{"image": 5, "menu": 4, "rows": 4}.get(words[0], 3)])
+                name = tuple(words[:{"image": 5, "menu": 4, "rows": 5}.get(words[0], 3)])
                 lines = found[name] = []
             lines.append(line)
     return found
@@ -70,6 +70,41 @@ def fnv1a(data):
     for byte in data:
         h = (h ^ byte) * 16777619 & 0xffffffff
     return h
+
+
+def contents(*sizes, file_id=0x0f00):
+    """a contents file: (file, height, style) of each size"""
+    return struct.pack(">HH", file_id, len(sizes)) + b"".join(
+        struct.pack(">256sHBB", name.encode(), height, style, 0x62) for name, height, style in sizes)
+
+
+def font_file(height, style):
+    """a disk font of nothing but a box as wide as a character of topaz 8"""
+    code = struct.pack(">I14xHHI32s", 0x70004e75, 0x0f80, 1, 0, b"box")         # moveq #0,d0; rts; DiskFontHeader
+    data = len(code) + 52
+    code += struct.pack(">20xHBBHHHHBBIHIII", height, style, 0x62, 8, height - 2, 1, 0, 65, 65, data, 2, data + 2 * height, 0, 0)
+    code += b"\xfe\0" * height + struct.pack(">HHHH", 0, 8, 0, 8)                 # the glyph, and where it is
+    code += bytes(-len(code) % 4)
+    longs = len(code) // 4
+    pointers = (data - 52 + 34, data - 52 + 40)                                 # tf_CharData, tf_CharLoc
+    return (struct.pack(">6I", 0x3f3, 0, 1, 0, 0, longs) + struct.pack(">II", 0x3e9, longs) + code
+            + struct.pack(">3I2II", 0x3ec, 2, 0, *pointers, 0) + struct.pack(">I", 0x3f2))
+
+
+SECOND = "Not used: a second %s: AmigaOS takes the one of an earlier drawer of FONTS:"
+
+# contents files of healthy fonts of which FixFonts and others say that they are tagged
+TAGGED = {"taga": 0x0f00, "tagb": 0x0f02}
+
+
+def write_fonts(fonts):
+    """TAGGED in that drawer"""
+    for name, file_id in TAGGED.items():
+        os.makedirs(os.path.join(fonts, name))
+        with open(os.path.join(fonts, name + ".font"), "wb") as f:
+            f.write(contents((name + "/8", 8, 0x80), file_id=file_id))
+        with open(os.path.join(fonts, name, "8"), "wb") as f:
+            f.write(font_file(8, 0x80))
 
 
 class SaveLookTest(unittest.TestCase):
@@ -194,16 +229,37 @@ class OnLxa(SaveLookTest):
     def lacking_font(self, fonts, name):
         """a font in that drawer whose file is missing"""
         os.makedirs(os.path.join(fonts, name))
-        with open(os.path.join(fonts, name + ".font"), "wb") as f:      # FontContentsHeader, one FontContents
-            f.write(struct.pack(">HH256sHBB", 0x0f00, 1, b"%s/14" % name.encode(), 14, 0, 0x62))
+        with open(os.path.join(fonts, name + ".font"), "wb") as f:
+            f.write(contents((name + "/14", 14, 0)))
+
+    def test_tagged_fonts(self):
+        fonts = os.path.join(self.dir, "fonts")
+        write_fonts(fonts)
+        self.assertEqual(self.save("RAM:a.look QUIET", extra_assigns={"FONTS": fonts}), (0, ""))
+        self.check_look(os.path.join(self.ram, "a.look"))
+
+    def test_a_contents_file_that_is_too_short(self):
+        fonts = os.path.join(self.dir, "fonts")
+        os.mkdir(fonts)
+        for size in (0, 2, 100):
+            with open(os.path.join(fonts, "of%d.font" % size), "wb") as f:
+                f.write(contents(("x/14", 14, 0))[:size])
+        code, output = self.save("RAM:a.look QUIET", extra_assigns={"FONTS": fonts})
+        self.assertEqual(code, 5, output)
+        self.assertEqual(sorted(output.splitlines()), [
+            "Left out: the menu images for of%d.font: its file is too short" % n for n in (0, 100, 2)])
 
     def test_fonts_in_several_drawers(self):
         for name in ("one", "two", "three"):
             self.lacking_font(os.path.join(self.ram, "fonts-" + name), name)
+        write_fonts(os.path.join(self.ram, "fonts-one"))
+        with open(os.path.join(self.ram, "fonts-two", "taga.font"), "wb") as f:        # AmigaOS never opens it
+            f.write(contents(("taga/20", 20, 0)))
         self.script("Assign FONTS: RAM:fonts-one\nAssign FONTS: RAM:fonts-two ADD\nAssign FONTS: RAM:fonts-three ADD\n"
                     "SYS:Tools/SaveLook >RAM:said RAM:a.look QUIET\n")
         self.assertEqual(sorted(self.read("said").splitlines()),
-                         ["Not there: the font %s.font 14: its file is missing" % n for n in ("one", "three", "two")])
+                         ["Not there: the font %s.font 14: its file is missing" % n for n in ("one", "three", "two")]
+                         + [SECOND % "taga.font"])
 
     def test_a_font_that_cannot_be_opened(self):
         """a line for each, and only what is not the disk's lack is a warning"""
@@ -376,6 +432,17 @@ class OnTheReference(SaveLookTest):
         self.assertRegex(output, r"SaveLook: Stopped\.\n")
         self.assertEqual([n for n in os.listdir(exchange) if n.startswith("c.look")], [])
         self.assertEqual(workbench(), before)
+
+        # healthy fonts that are marked as tagged, and a name that an earlier drawer has
+        fonts = os.path.join(exchange, "fonts")
+        write_fonts(fonts)
+        with open(os.path.join(fonts, "helvetica.font"), "wb") as f:
+            f.write(contents(("helvetica/14", 14, 0)))
+        run("C:Assign FONTS: LXAREF:fonts ADD")
+        code, output = run("LXAREF:SaveLook LXAREF:tagged.look QUIET")
+        run("C:Assign FONTS: LXAREF:fonts REMOVE")
+        self.assertEqual((code, output), (["RC 0"], SECOND % "helvetica.font" + "\n"))
+        self.assertTrue(parts(os.path.join(exchange, "tagged.look")) == parts(ORIGINAL_LOOK), "not what was saved before")
 
         # another program takes the memory for a moment while the fonts are looked for
         code, output = run("LXAREF:HoldMemory 0 3 %s5 LXAREF:SaveLook LXAREF:short.look" % NEXT_FILE)

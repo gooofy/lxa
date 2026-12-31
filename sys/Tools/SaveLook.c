@@ -947,6 +947,7 @@ static const char *dos_fault(void) {
 static const char *read_contents(const char *name) {
     static struct FontContentsHeader header;
     static struct FontContents fc;
+    static const char short_file[] = "its file is too short";
     BPTR file = Open((STRPTR)name, MODE_OLDFILE);
     const char *why = NULL;
     LONG got;
@@ -954,17 +955,17 @@ static const char *read_contents(const char *name) {
     if (!file)
         return dos_fault();
     got = Read(file, &header, sizeof(header));
-    if (got < 0)
-        why = dos_fault();
-    else if (got == sizeof(header) && (header.fch_FileID == FCH_ID || header.fch_FileID == TFCH_ID
-                                       || header.fch_FileID == OFCH_ID))        /* or it is no font */
+    if (got != sizeof(header))
+        why = got < 0 ? dos_fault() : short_file;
+    else if (header.fch_FileID == FCH_ID || header.fch_FileID == TFCH_ID || header.fch_FileID == OFCH_ID)
+        /* (or it is no font) */
         while (!why && header.fch_NumEntries-- > 0) {
             struct FontSize *f;
             BPTR lock;
 
             got = Read(file, &fc, sizeof(fc));
             if (got != sizeof(fc)) {
-                why = got < 0 ? dos_fault() : "its file is too short";
+                why = got < 0 ? dos_fault() : short_file;
                 break;
             }
             /* Not outline fonts, which have any size: those that somebody drew */
@@ -978,7 +979,7 @@ static const char *read_contents(const char *name) {
             strcpy(f->name, name);
             f->ta.ta_Name = (STRPTR)f->name;
             f->ta.ta_YSize = fc.fc_YSize;
-            f->ta.ta_Style = fc.fc_Style;
+            f->ta.ta_Style = fc.fc_Style & ~FSF_TAGGED;         /* a TextAttr has no tags */
             f->ta.ta_Flags = fc.fc_Flags;
             f->next = g_fonts;
             g_fonts = f;
@@ -1008,8 +1009,30 @@ static BOOL is_contents_file(const char *name) {
     return at > 0;
 }
 
-/* All fonts of a drawer of FONTS:.  Returns why some may be missing, or NULL. */
-static const char *read_drawer(BPTR drawer, struct FileInfoBlock *fib) {
+/* Whether an earlier drawer of FONTS: has a contents file of that name, too: then
+ * nobody gets a font of this one.  Its drawer is the current one.  Returns why that
+ * is not known, or NULL. */
+static const char *is_hidden(const char *name, BOOL *hidden) {
+    static char path[6 + 108];
+    BPTR this, first;
+    const char *why = NULL;
+
+    strcpy(path, "FONTS:");
+    strcat(path, name);
+    this = Lock((STRPTR)name, SHARED_LOCK);
+    first = this ? Lock((STRPTR)path, SHARED_LOCK) : 0;
+    if (first)
+        *hidden = SameLock(this, first) != LOCK_SAME;
+    else
+        why = dos_fault();
+    UnLock(first);
+    UnLock(this);
+    return why;
+}
+
+/* All fonts of a drawer of FONTS:, the first one or a later one.  Returns why some may
+ * be missing, or NULL. */
+static const char *read_drawer(BPTR drawer, BOOL later, struct FileInfoBlock *fib) {
     BPTR before;
     const char *why;
 
@@ -1017,9 +1040,17 @@ static const char *read_drawer(BPTR drawer, struct FileInfoBlock *fib) {
         return dos_fault();
     before = CurrentDir(drawer);
     while (!stopped() && ExNext(drawer, fib))
-        if (fib->fib_DirEntryType < 0 && is_contents_file((char *)fib->fib_FileName)
-            && (why = read_contents((char *)fib->fib_FileName)))
-            left_out("the menu images for ", (char *)fib->fib_FileName, why);
+        if (fib->fib_DirEntryType < 0 && is_contents_file((char *)fib->fib_FileName)) {
+            const char *name = (char *)fib->fib_FileName;
+            BOOL hidden = FALSE;
+
+            why = later ? is_hidden(name, &hidden) : NULL;
+            if (hidden) {
+                end_line();
+                Printf((STRPTR)"Not used: a second %s: AmigaOS takes the one of an earlier drawer of FONTS:\n", (LONG)name);
+            } else if (why || (why = read_contents(name)))
+                left_out("the menu images for ", name, why);
+        }
     why = g_failed || IoErr() == ERROR_NO_MORE_ENTRIES ? NULL : dos_fault();
     CurrentDir(before);
     return why;
@@ -1032,14 +1063,16 @@ static const char *read_fonts(void) {
     struct FileInfoBlock *fib = AllocDosObject(DOS_FIB, NULL);
     struct DevProc *dp = NULL;
     const char *why = NULL;
+    BOOL later = FALSE;
 
     if (!fib)
         return g_no_memory;
     while (!why && !stopped() && (dp = GetDeviceProc((STRPTR)"FONTS:", dp))) {  /* each drawer of the assign */
         BPTR drawer = dp->dvp_Lock ? DupLock(dp->dvp_Lock) : Lock((STRPTR)"FONTS:", SHARED_LOCK);
 
-        why = drawer ? read_drawer(drawer, fib) : dos_fault();
+        why = drawer ? read_drawer(drawer, later, fib) : dos_fault();
         UnLock(drawer);
+        later = TRUE;
         if (!(dp->dvp_Flags & DVPF_ASSIGN))
             break;
         SetIoErr(0);
@@ -1059,7 +1092,7 @@ static void keep_font(const struct TextAttr *ta) {
     SetIoErr(0);
     tf = OpenDiskFont((struct TextAttr *)ta);
     code = IoErr();
-    if (tf && tf->tf_YSize == ta->ta_YSize && tf->tf_Style == ta->ta_Style)
+    if (tf && tf->tf_YSize == ta->ta_YSize && (tf->tf_Style & ~FSF_TAGGED) == ta->ta_Style)
         keep_menus(tf, ta);
     else {                              /* or it is another one, which was easier to have */
         say_font("Left out: the menu images for ", ta,

@@ -38,7 +38,8 @@ depth of your Workbench make no difference. Your Workbench is as before afterwar
   (not when one of the images that these rows belong to was left out).
 - The menus' check mark and Amiga key. Their size follows the font, so SaveLook looks at every bitmap font in `FONTS:`
   and saves each size once. Sizes of fonts that your disk lacks come from lxa's look; that is no error, also when
-  `FONTS:` lists a font whose file is missing (SaveLook names it). Outline fonts are
+  `FONTS:` lists a font whose file is missing, or a name that an earlier drawer of `FONTS:` has, too, which AmigaOS never
+  opens (SaveLook names both). Outline fonts are
   not looked at, because they have any size. lxa has room for the sizes that Workbench 3.1's fonts need and for some
   more; when there are too many, SaveLook says how many it left out.
 - The arrow of cycle gadgets and the check mark of scaled checkboxes.
