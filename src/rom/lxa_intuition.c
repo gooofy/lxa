@@ -13453,7 +13453,6 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
     struct Layer *content_layer = NULL;
     WORD width, height;
     ULONG rootless_mode;
-    ULONG host_window_handle = 0;
 
     DPRINTF (LOG_DEBUG, "_intuition: OpenWindow() newWindow=0x%08lx\n", (ULONG)newWindow);
 
@@ -13582,6 +13581,15 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
     if (!window)
     {
         LPRINTF (LOG_ERROR, "_intuition: OpenWindow() out of memory for Window\n");
+        return NULL;
+    }
+
+    /* The message ports first: the task may have no signal left for one, and then
+     * nothing else of the window may stay (probe intuition/nosignal) */
+    if (newWindow->IDCMPFlags && !_ensure_window_idcmp_ports(window))
+    {
+        LPRINTF (LOG_ERROR, "_intuition: OpenWindow() failed to create IDCMP port\n");
+        FreeMem(window, sizeof(struct Window));
         return NULL;
     }
 
@@ -13787,6 +13795,11 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
         {
             if (window_handle)
                 emucall1(EMU_CALL_INT_CLOSE_WINDOW, window_handle);
+            if (content_layer)
+                DeleteLayer(0, content_layer);
+            if (border_layer)
+                DeleteLayer(0, border_layer);
+            _dispose_window_idcmp_ports(window);
             FreeMem(window, sizeof(struct Window));
             return NULL;
         }
@@ -13799,28 +13812,12 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
         state->host_window_handle = window_handle;
         state->open_left = window->LeftEdge;
         state->open_top = window->TopEdge;
-        host_window_handle = window_handle;
 
         if (window_handle)
             emucall2(EMU_CALL_INT_ATTACH_WINDOW, window_handle, (ULONG)window);
 
         DPRINTF (LOG_DEBUG, "_intuition: OpenWindow() window_handle=0x%08lx rootless=%d\n",
                  window_handle, (int)rootless_mode);
-    }
-
-    /* Create IDCMP message ports if IDCMP flags are set */
-    if (newWindow->IDCMPFlags)
-    {
-        if (!_ensure_window_idcmp_ports(window))
-        {
-            LPRINTF (LOG_ERROR, "_intuition: OpenWindow() failed to create IDCMP port\n");
-            if (host_window_handle)
-            {
-                emucall1(EMU_CALL_INT_CLOSE_WINDOW, host_window_handle);
-            }
-            FreeMem(window, sizeof(struct Window));
-            return NULL;
-        }
     }
 
     _window_track_pointer(IntuitionBase, window);
