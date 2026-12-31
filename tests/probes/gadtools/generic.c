@@ -3,6 +3,9 @@
  * them and puts its image, border or text in; who draws them, when, and what
  * GadTools adds.  Found with AmiBlitz 3's example gtshape, whose GTShape()
  * gadgets were not drawn.
+ *
+ * rdd: original look (texts in topaz 8)
+ * rdd: the look is in ^  (?=.*[#o*])[.#o*]+$ under ^(label|image, label|border, text|GA_Disabled|GFLG_DISABLED)
  */
 #include <intuition/intuition.h>
 #include <intuition/screens.h>

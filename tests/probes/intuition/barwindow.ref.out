@@ -1,34 +1,34 @@
-nothing: flags 3000 zoom 0 borders 4,2,4,2 looks 796d5225
+nothing: flags 3000 zoom 0 borders 4,2,4,2 *
  title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
-drag bar: flags 3002 zoom 0 borders 4,11,4,2 bar(0,0 0x10) looks 73715b29
+drag bar: flags 3002 zoom 0 borders 4,11,4,2 bar(0,0 0x10) *
  title bar moved  :
-close: flags 3008 zoom 0 borders 4,11,4,2 close(0,0 20x11) looks 38162b70
+close: flags 3008 zoom 0 borders 4,11,4,2 close(0,0 20x11) *
  title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
-depth: flags 3004 zoom 0 borders 4,11,4,2 depth(-22,0 24x11) looks 8af21b56
+depth: flags 3004 zoom 0 borders 4,11,4,2 depth(-22,0 24x11) *
  title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
-zoom: flags 3000 zoom 1 borders 4,11,4,2 zoom(-45,0 24x11) looks 40b07ff0
+zoom: flags 3000 zoom 1 borders 4,11,4,2 zoom(-45,0 24x11) *
  title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
-size: flags 3001 zoom 0 borders 4,2,18,2 size(-17,-9 18x10) looks 91117c03
+size: flags 3001 zoom 0 borders 4,2,18,2 size(-17,-9 18x10) *
  title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
-size, drag bar: flags 3003 zoom 0 borders 4,11,18,2 size(-17,-9 18x10) bar(0,0 0x10) looks 73715b29
+size, drag bar: flags 3003 zoom 0 borders 4,11,18,2 size(-17,-9 18x10) bar(0,0 0x10) *
  title bar moved  :
-all: flags 300f zoom 1 borders 4,11,18,2 depth(-22,0 24x11) zoom(-45,0 24x11) size(-17,-9 18x10) close(0,0 20x11) bar(0,0 0x10) looks 1cd61064
+all: flags 300f zoom 1 borders 4,11,18,2 depth(-22,0 24x11) zoom(-45,0 24x11) size(-17,-9 18x10) close(0,0 20x11) bar(0,0 0x10) *
  title bar moved  :
-nothing, title: flags 3000 zoom 0 borders 4,11,4,2 looks 8584b097
+nothing, title: flags 3000 zoom 0 borders 4,11,4,2 *
  title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
-drag bar, title: flags 3002 zoom 0 borders 4,11,4,2 bar(0,0 0x10) looks 8584b097
+drag bar, title: flags 3002 zoom 0 borders 4,11,4,2 bar(0,0 0x10) *
  title bar moved  :
-close, title: flags 3008 zoom 0 borders 4,11,4,2 close(0,0 20x11) looks 6627235e
+close, title: flags 3008 zoom 0 borders 4,11,4,2 close(0,0 20x11) *
  title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
-depth, title: flags 3004 zoom 0 borders 4,11,4,2 depth(-22,0 24x11) looks 9d0570c4
+depth, title: flags 3004 zoom 0 borders 4,11,4,2 depth(-22,0 24x11) *
  title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
-zoom, title: flags 3000 zoom 1 borders 4,11,4,2 zoom(-45,0 24x11) looks 52c3d55e
+zoom, title: flags 3000 zoom 1 borders 4,11,4,2 zoom(-45,0 24x11) *
  title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
-size, title: flags 3001 zoom 0 borders 4,11,18,2 size(-17,-9 18x10) looks 8584b097
+size, title: flags 3001 zoom 0 borders 4,11,18,2 size(-17,-9 18x10) *
  title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)
-size, drag bar, title: flags 3003 zoom 0 borders 4,11,18,2 size(-17,-9 18x10) bar(0,0 0x10) looks 8584b097
+size, drag bar, title: flags 3003 zoom 0 borders 4,11,18,2 size(-17,-9 18x10) bar(0,0 0x10) *
  title bar moved  :
-all, title: flags 300f zoom 1 borders 4,11,18,2 depth(-22,0 24x11) zoom(-45,0 24x11) size(-17,-9 18x10) close(0,0 20x11) bar(0,0 0x10) looks 4ae70852
+all, title: flags 300f zoom 1 borders 4,11,18,2 depth(-22,0 24x11) zoom(-45,0 24x11) size(-17,-9 18x10) close(0,0 20x11) bar(0,0 0x10) *
  title bar moved  :
 borderless nothing: flags 3800 zoom 0 borders 0,0,0,0
  title bar  : MOUSEBUTTONS(68 window at 150,5) MOUSEBUTTONS(e8 window at 170,15)

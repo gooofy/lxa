@@ -1,74 +1,74 @@
 two windows, the second is active
   screen: default, first window: default, second window: default
-  bar: 0x2c079ffe
+  bar: *
 the first gets a screen title
   screen: default, first window: one, second window: default
-  bar: 0x2c079ffe
+  bar: *
 the second gets one
   screen: two, first window: one, second window: two
-  bar: 0xf95314ba
+  bar: *
 the first is active
   screen: one, first window: one, second window: two
-  bar: 0x5f3f58ca
+  bar: *
 its screen title changes
   screen: three, first window: three, second window: two
-  bar: 0xd17a009f
+  bar: *
 only its own title changes
   screen: three, first window: three, second window: two
-  bar: 0xd17a009f
+  bar: *
 the second gives its screen title back
   screen: three, first window: three, second window: (null)
-  bar: 0xd17a009f
+  bar: *
 the second is active
   screen: (null), first window: three, second window: (null)
-  bar: 0x91be9daf
+  bar: *
 its screen title changes
   screen: four, first window: three, second window: four
-  bar: 0x9dd545ca
+  bar: *
 an active window gives its screen title back
   screen: (null), first window: three, second window: (null)
-  bar: 0x91be9daf
+  bar: *
 the second opened again with a screen title
   screen: own, first window: three, second window: own
-  bar: 0xac31c55b
+  bar: *
 the second is closed
   screen: three, first window: three, second window: three
-  bar: 0xd17a009f
+  bar: *
 no window is open
   screen: default
-  bar: 0x2c079ffe
+  bar: *
 -- another screen, one window here
 the active window is on the other screen
   screen: default
-  bar: 0x2c079ffe
+  bar: *
 the last active one here gets another screen title
   screen: default
-  bar: 0x2c079ffe
+  bar: *
 the last active one here is closed
   screen: default
-  bar: 0x2c079ffe
+  bar: *
 the window on the other screen is closed
   screen: default
-  bar: 0x2c079ffe
+  bar: *
 -- another screen, two windows here
 the active window is on the other screen
   screen: default
-  bar: 0x2c079ffe
+  bar: *
 the last active one here gets another screen title
   screen: default
-  bar: 0x2c079ffe
+  bar: *
 the other one gets one
   screen: default
-  bar: 0x2c079ffe
+  bar: *
 the last active one here is closed
   screen: default
-  bar: 0x2c079ffe
+  bar: *
 the other one gets one
   screen: default
-  bar: 0x2c079ffe
+  bar: *
 the other one is closed
   screen: default
-  bar: 0x2c079ffe
+  bar: *
 the window on the other screen is closed
   screen: default
-  bar: 0x2c079ffe
+  bar: *

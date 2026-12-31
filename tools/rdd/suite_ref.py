@@ -23,7 +23,9 @@ Classification per program (doc: roadmap Phase 220):
 
 API conformance probes (tests/probes/<lib>/<name>.c, Phase 222) are
 included; `--capture-ref` writes their <name>.ref.out from the reference
-alone.  `--capture` writes tests/<area>/<test>/expected.ref.out from the
+alone, that of a marked probe (original_look()) with stars for what shows the
+look of AmigaOS 3.1; the private captures get the whole one (rdd/captures.py).
+`--capture` writes tests/<area>/<test>/expected.ref.out from the
 **reference** output of every program classified pass/output whose output is
 deterministic (identical on two reference runs).
 """
@@ -568,14 +570,44 @@ def _nothing_drawn(text, pattern):
     return "\n".join(pattern.sub(zero, line) for line in text.split("\n"))
 
 
+def _read(path):
+    """The text of an expected output, or None"""
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="latin-1") as f:
+        return f.read()
+
+
+def write_expected(p, text):
+    """Writes the expected output of a program.  Of a marked one the repository gets only what does
+    not show the look of 3.1, and the private captures all of it."""
+    if p.get("look") and captures.private_root_problem():
+        raise RuntimeError(captures.private_root_problem())
+    for path, t in ([(captures.whole_output(p["expected"]), text), (p["expected"], captures.hide_look(text, p["look"])[0])]
+                    if p.get("look") else [(p["expected"], text)]):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="latin-1") as f:
+            f.write(t)
+
+
 def lint_looks(progs):
-    """What a marked probe says about its output (original_look()) has to be in there,
-    and a number that is not 0 on 3.1 must not be 0 on lxa unseen."""
+    """The expected output of a marked probe (original_look()) must not show the look and has to be that
+    of the private captures.  What the probe says about it has to be in there, and a number that is not 0
+    on 3.1 must not be 0 on lxa unseen."""
     probs = []
     for p in progs:
-        if p.get("look") and os.path.exists(p["expected"]):
-            with open(p["expected"], encoding="latin-1") as f:
-                text = f.read()
+        if p.get("look"):
+            shown, path = _read(p["expected"]), captures.whole_output(p["expected"])
+            text = _read(path)
+            if shown is not None and captures.hide_look(shown, p["look"])[0] != shown:
+                probs.append("%s: %s shows the look of AmigaOS 3.1, which only %s may" % (p["name"], p["expected"], path))
+            if text is None:
+                if captures.original_look():
+                    probs.append("%s: no %s, but the look of AmigaOS 3.1 is there" % (p["name"], path))
+                continue
+            if captures.hide_look(text, p["look"])[0] != shown:
+                probs.append("%s: %s and %s are not of the same run (suite-ref --capture-ref writes both)"
+                             % (p["name"], p["expected"], path))
             for part in p["look"]:
                 none = _nothing_drawn(text, part[0])
                 if none != text and captures.hide_look(none, [part]) == captures.hide_look(text, [part]):
@@ -642,19 +674,22 @@ def lxa_check(a):
         i, n = (int(v) for v in a.shard.split("/"))
         progs = progs[i::n]
     progs = _runnable(progs)
-    no_look = captures.no_original_look()
-    res = run_lxa([dict(p, look=None) for p in progs] if no_look else progs, a.build, a.jobs, a.timeout)
+    parts = {}          # name: why it is compared in part
+    for p in progs:
+        path = p.get("look") and captures.whole_output(p["expected"])
+        if path and (captures.no_original_look() or not os.path.exists(path)):
+            parts[p["name"]] = captures.no_original_look() or "no %s" % path
+    res = run_lxa([dict(p, look=None) if p["name"] in parts else p for p in progs], a.build, a.jobs, a.timeout)
     bad = 0
     for p in progs:
         x = res[p["name"]]
-        with open(expected_path(p), encoding="latin-1") as f:
-            want = normalise(f.read(), p.get("probe"), p.get("shell"))
+        whole = p.get("look") and p["name"] not in parts
+        want = normalise(_read(captures.whole_output(p["expected"]) if whole else p["expected"]), p.get("probe"), p.get("shell"))
         got = normalise(x["stdout"], p.get("probe"), p.get("shell"))
-        if p.get("look") and no_look:
-            lines = want.count("\n")
-            (want, hidden), (got, _) = (captures.hide_look(text, p["look"]) for text in (want, got))
+        if p["name"] in parts:
+            got, hidden = captures.hide_look(got, p["look"])
             print("PART %s: %s; not compared, or only in part: %d of %d lines (%s)"
-                  % (p["name"], no_look, len(hidden), lines, _ranges(hidden)))
+                  % (p["name"], parts[p["name"]], len(hidden), want.count("\n"), _ranges(hidden)))
         if x["status"] != "exit" or x.get("rc") or got != want:
             bad += 1
             print("FAIL %s: status=%s rc=%s" % (p["name"], x["status"], x.get("rc")))
@@ -730,18 +765,17 @@ def main(argv=None):
                "lxa_status": x["status"], "lxa_rc": x.get("rc"), "ref_error": r.get("error"),
                "ref_last": (r.get("stdout") or "").strip().split("\n")[-1][:120]}
         exp = expected_path(p)
-        if os.path.exists(exp):
-            with open(exp, encoding="latin-1") as f:
-                row["expected_matches_lxa"] = (normalise(f.read(), p.get("probe"), p.get("shell")) ==
-                                               normalise(x["stdout"], p.get("probe"), p.get("shell")))
+        want = _read(captures.whole_output(exp) if p.get("look") else exp)
+        if want is not None:
+            row["expected_matches_lxa"] = (normalise(want, p.get("probe"), p.get("shell")) ==
+                                           normalise(x["stdout"], p.get("probe"), p.get("shell")))
         rows.append(row)
         with open(os.path.join(a.out, _flat(p["name"]) + ".json"), "w") as f:
             json.dump({"ref": r, "lxa": x, "class": cls}, f, indent=1)
         capture = (a.capture and cls == "pass") or \
             (a.capture_ref and (p.get("probe") or p.get("shell")) and r["status"] == "exit" and not r.get("rc"))
         if capture and r["stdout"].strip():
-            with open(exp, "w", encoding="latin-1") as f:
-                f.write(normalise(r["stdout"], p.get("probe"), p.get("shell")))
+            write_expected(p, normalise(r["stdout"], p.get("probe"), p.get("shell")))
     with open(os.path.join(a.out, "summary.json"), "w") as f:
         json.dump(rows, f, indent=1)
     counts = {}

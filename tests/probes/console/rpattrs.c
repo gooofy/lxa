@@ -1,6 +1,9 @@
 /*
  * Probe (Phase 281): the window's RastPort attributes neither influence what
  * the console unit draws (text, erased areas, cursor) nor are they changed.
+ *
+ * rdd: original look (texts in topaz 8)
+ * rdd: the look is in ^  (?!([03])\1*$)[0-3]{25}$
  */
 #include "conmap.h"
 #include <graphics/gfxmacros.h>

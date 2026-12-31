@@ -1,6 +1,10 @@
 /*
  * Probe (Task S12b): the arrows of GadTools scrollers in many sizes, pixel by
- * pixel, both ways.  Found with AmiBlitz 3's example gtscroller.
+ * pixel, both ways, and a hash of them for everybody.  Found with AmiBlitz 3's
+ * example gtscroller.
+ *
+ * rdd: original look (the arrows)
+ * rdd: the look is in ^  [.#o*]+ [.#o*]+$
  */
 #include <intuition/intuition.h>
 #include <intuition/screens.h>
@@ -23,6 +27,7 @@ static void show(WORD w, WORD h, WORD arrows, BOOL vert)
     struct NewGadget ng = { 20, 30, w, h, NULL, NULL, 1, 0, NULL, NULL };
     struct Gadget *list = NULL, *g;
     WORD aw = vert ? w : arrows, ah = vert ? arrows : h, x, y, k;
+    ULONG hash = 5381;
 
     ng.ng_VisualInfo = GetVisualInfoA(g_scr, NULL);
     g = CreateContext(&list);
@@ -47,10 +52,16 @@ static void show(WORD w, WORD h, WORD arrows, BOOL vert)
             WORD left = vert ? 20 : 20 + w - (2 - k) * arrows, top = vert ? 30 + h - (2 - k) * arrows : 30;
 
             for (x = 0; x < aw; x++)
-                probe_ch(".#o*"[ReadPixel(g_win->RPort, left + x, top + y) & 3]);
+            {
+                WORD pen = ReadPixel(g_win->RPort, left + x, top + y) & 3;
+
+                hash = hash * 33 + pen;
+                probe_ch(".#o*"[pen]);
+            }
             probe_ch(k ? '\n' : ' ');
         }
     }
+    probe_s("  hash "); probe_hex(hash, 8); probe_ch('\n');
     RemoveGList(g_win, list, -1);
     FreeGadgets(list);
     FreeVisualInfo(ng.ng_VisualInfo);

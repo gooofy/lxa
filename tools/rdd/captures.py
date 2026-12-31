@@ -19,6 +19,10 @@ there, too: look/original.look (`original_look`).  Without the pictures or the
 look a golden is compared in lxa's own look, without its pictures
 (`without_pictures`).
 
+An output of a test program that shows the look (rows of pixels, checksums of them)
+is in the repository with stars in their place (`hide_look`); the whole one is
+there, too, under the same name as below tests/ (`whole_output`).
+
 The private directory is a git repository of its own, because it has the only
 copy of these captures: promote replaces nothing there that is not committed.
 """
@@ -131,6 +135,12 @@ def original_look_problem():
         return str(e)
 
 
+def whole_output(expected):
+    """The path of the whole output of a program whose expected output `expected`, below
+    tests/, has stars where it shows the look."""
+    return os.path.join(private_root(), os.path.relpath(expected, os.path.join(ROOT, "tests")))
+
+
 def pictures(ref):
     """The pictures below `ref`."""
     return sorted(os.path.join(top, n) for top, _, files in os.walk(ref) for n in files if n.endswith(PICTURE))
@@ -204,7 +214,8 @@ def look_part(pattern, under=None):
 
 def hide_look(text, parts):
     """The text with a star for all that shows the look (look_part()), and the
-    numbers of these lines.  A whole line becomes as many stars as it has letters."""
+    numbers of these lines.  A whole line becomes as many stars as it has letters.
+    What is hidden stays as it is when it is hidden once more."""
     def star(m):
         group = "look" if "look" in m.re.groupindex else 0
         if m.group(group) == m.string:
@@ -214,7 +225,7 @@ def hide_look(text, parts):
 
     out, hidden, heading = [], [], ""
     for number, line in enumerate(text.split("\n"), 1):
-        if line and not line.startswith(" "):
+        if line.strip("*") and not line.startswith(" "):
             heading = line
         found = False
         for pattern, under in parts:

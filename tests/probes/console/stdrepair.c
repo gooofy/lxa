@@ -25,16 +25,25 @@ struct GfxBase *GfxBase = NULL;
 static struct IOStdReq *io;
 static struct Window *w;
 
-/* the pens in the middle of a cell's columns 0..7 of a text row: the third raster line */
+/* the pens in each of six cells of a text row */
 static void row(const char *label, WORD r)
 {
-    WORD x;
+    WORD c, x, y, pen;
 
     probe_s("  ");
     probe_s(label);
-    probe_ch(' ');
-    for (x = 0; x < 48; x++)
-        probe_ch('0' + ReadPixel(w->RPort, w->BorderLeft + 16 + x, w->BorderTop + r * 8 + 2));
+    for (c = 2; c < 8; c++)
+    {
+        UBYTE seen = 0;
+
+        for (y = 0; y < 8; y++)
+            for (x = 0; x < 8; x++)
+                seen |= 1 << (ReadPixel(w->RPort, w->BorderLeft + c * 8 + x, w->BorderTop + r * 8 + y) & 3);
+        probe_ch(' ');
+        for (pen = 0; pen < 4; pen++)
+            if (seen & (1 << pen))
+                probe_ch('0' + pen);
+    }
     probe_ch('\n');
 }
 
@@ -94,8 +103,10 @@ static void run(const char *name, LONG unit, ULONG refresh, ULONG idcmp)
     state("before");
     o = OpenWindowTags(NULL, WA_Left, w->LeftEdge + w->BorderLeft + 32, WA_Top, 25, WA_Width, 100, WA_Height, 60, TAG_END);
     Delay(10);
+    SetTaskPri(FindTask(NULL), 21);     /* above whoever repairs the window */
     CloseWindow(o);
     box(3);
+    SetTaskPri(FindTask(NULL), 0);
     Delay(20);
     state("uncovered");
     BeginRefresh(w);

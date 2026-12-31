@@ -1,54 +1,54 @@
 h_nothing, a frame
-  while the frame is shown: 1424 bits differ in 120,6 to 319,85
+  while the frame is shown: * differ in 120,6 to 319,85
   input goes on 1, called 2
   after it: nothing differs
 h_nothing, menus
   input goes on 1, called 2
   after it: nothing differs
 h_screentitle, a frame
-  while the frame is shown: 992 bits differ in 120,11 to 319,85
+  while the frame is shown: * differ in 120,11 to 319,85
   input goes on 1, called 2
-  after it: 432 bits differ in 120,6 to 319,10
+  after it: * differ in 120,6 to 319,10
 h_screentitle, menus
   input goes on 1, called 2
   after it: nothing differs
 h_title, a frame
-  while the frame is shown: 1424 bits differ in 120,6 to 319,85
+  while the frame is shown: * differ in 120,6 to 319,85
   input goes on 1, called 2
   after it: nothing differs
 h_title, menus
   input goes on 1, called 2
   after it: nothing differs
 h_show, a frame
-  while the frame is shown: 1424 bits differ in 120,6 to 319,85
+  while the frame is shown: * differ in 120,6 to 319,85
   input goes on 1, called 2
   after it: nothing differs
 h_show, menus
   input goes on 1, called 2
   after it: nothing differs
 h_shownew, a frame
-  while the frame is shown: 1703 bits differ in 6,1 to 319,85
+  while the frame is shown: * differ in 6,1 to 319,85
   input goes on 1, called 2
   after it: nothing differs
 h_shownew, menus
   input goes on 1, called 2
   after it: nothing differs
 h_hide, a frame
-  while the frame is shown: 1424 bits differ in 120,6 to 319,85
+  while the frame is shown: * differ in 120,6 to 319,85
   input goes on 1, called 2
   after it: nothing differs
 h_hide, menus
   input goes on 1, called 2
   after it: nothing differs
 h_fill, a frame
-  while the frame is shown: 1260 bits differ in 120,6 to 319,85
+  while the frame is shown: * differ in 120,6 to 319,85
   input goes on 1, called 2
-  after it: 164 bits differ in 318,40 to 319,80
+  after it: * differ in 318,40 to 319,80
 h_fill, menus
   input goes on 1, called 2
   after it: nothing differs
 h_beep, a frame
-  while the frame is shown: 1424 bits differ in 120,6 to 319,85
+  while the frame is shown: * differ in 120,6 to 319,85
   input goes on 1, called 2
   after it: nothing differs
 h_beep, menus

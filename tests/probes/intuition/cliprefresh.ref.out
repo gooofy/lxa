@@ -4,7 +4,7 @@
   then the program: inside 3200, outside 0
   after the refresh: inside 3200, outside 6106
 -- plain, SetWindowTitles
-  the event: inside 0, outside 100
+  the event: inside 0, outside *
   then the program: inside 3200, outside 0
   after the refresh: inside 3200, outside 6106
 -- plain, RefreshWindowFrame
@@ -29,7 +29,7 @@
   then the program: inside 3200, outside 0
   after the refresh: inside 3200, outside 6106
 -- GimmeZeroZero, SetWindowTitles
-  the event: inside 0, outside 100
+  the event: inside 0, outside *
   then the program: inside 3200, outside 0
   after the refresh: inside 3200, outside 6106
 -- GimmeZeroZero, RefreshWindowFrame

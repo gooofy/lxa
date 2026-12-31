@@ -80,11 +80,11 @@ own class, relative to the size
   click: GADGETDOWN(8 code 0 at 60,50) GADGETUP(8 code 55 at 60,50)
     [HITTEST 10,5 window requester layer requester's domain 30,30,120,60 rport requester's] [GOACTIVE event 10,5 window requester layer requester's domain 30,30,120,60 rport requester's] [HANDLEINPUT 2/ff 10,5 window requester layer requester's domain 30,30,120,60 rport requester's] [HANDLEINPUT 2/e8 10,5 window requester layer requester's domain 30,30,120,60 rport requester's] [GOINACTIVE window requester layer requester's domain 30,30,120,60 rport requester's]
 frbuttonclass
-  7e11a5be
+**********
   press: REQSET(1 window)
-  f831ee04
+**********
   beside:
-  7e11a5be
+**********
   release: GADGETUP(6 at 63,52)
-  7e11a5be
+**********
 end

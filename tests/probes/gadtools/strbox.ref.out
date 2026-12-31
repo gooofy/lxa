@@ -44,79 +44,79 @@ STRING_KIND font=9
  height=21 top=3 height=15 left=6 width=68
  height=22 top=3 height=16 left=6 width=68
  looks, height=13
-  text  rows=3 to=11 columns=6 to=73 pixels=122
+  text  rows=3 to=11 columns=6 to=73 *
    CTop=0
-  disabled  rows=3 to=11 columns=6 to=73 pixels=242
-  active  rows=3 to=11 columns=6 to=73 pixels=162
+  disabled  rows=3 to=11 columns=6 to=73 *
+  active  rows=3 to=11 columns=6 to=73 *
  looks, height=14
-  text  rows=3 to=12 columns=6 to=73 pixels=122
+  text  rows=3 to=12 columns=6 to=73 *
    CTop=0
-  disabled  rows=3 to=12 columns=6 to=73 pixels=242
-  active  rows=3 to=12 columns=6 to=73 pixels=162
+  disabled  rows=3 to=12 columns=6 to=73 *
+  active  rows=3 to=12 columns=6 to=73 *
  looks, height=15
-  text  rows=3 to=13 columns=6 to=73 pixels=122
+  text  rows=3 to=13 columns=6 to=73 *
    CTop=0
-  disabled  rows=3 to=13 columns=6 to=73 pixels=259
-  active  rows=3 to=13 columns=6 to=73 pixels=162
+  disabled  rows=3 to=13 columns=6 to=73 *
+  active  rows=3 to=13 columns=6 to=73 *
  looks, height=16
-  text  rows=4 to=14 columns=6 to=73 pixels=122
+  text  rows=4 to=14 columns=6 to=73 *
    CTop=0
-  disabled  rows=3 to=14 columns=6 to=73 pixels=281
-  active  rows=4 to=14 columns=6 to=73 pixels=162
+  disabled  rows=3 to=14 columns=6 to=73 *
+  active  rows=4 to=14 columns=6 to=73 *
  looks, height=17
-  text  rows=4 to=15 columns=6 to=73 pixels=122
+  text  rows=4 to=15 columns=6 to=73 *
    CTop=0
-  disabled  rows=3 to=15 columns=6 to=73 pixels=298
-  active  rows=4 to=15 columns=6 to=73 pixels=162
+  disabled  rows=3 to=15 columns=6 to=73 *
+  active  rows=4 to=15 columns=6 to=73 *
  looks, height=18
-  text  rows=5 to=16 columns=6 to=73 pixels=122
+  text  rows=5 to=16 columns=6 to=73 *
    CTop=0
-  disabled  rows=3 to=16 columns=6 to=73 pixels=310
-  active  rows=5 to=16 columns=6 to=73 pixels=162
+  disabled  rows=3 to=16 columns=6 to=73 *
+  active  rows=5 to=16 columns=6 to=73 *
  looks, height=19
-  text  rows=5 to=17 columns=6 to=73 pixels=122
+  text  rows=5 to=17 columns=6 to=73 *
    CTop=0
-  disabled  rows=3 to=17 columns=6 to=73 pixels=327
-  active  rows=5 to=17 columns=6 to=73 pixels=162
+  disabled  rows=3 to=17 columns=6 to=73 *
+  active  rows=5 to=17 columns=6 to=73 *
  looks, height=20
-  text  rows=6 to=18 columns=6 to=73 pixels=122
+  text  rows=6 to=18 columns=6 to=73 *
    CTop=0
-  disabled  rows=3 to=18 columns=6 to=73 pixels=349
-  active  rows=6 to=18 columns=6 to=73 pixels=162
+  disabled  rows=3 to=18 columns=6 to=73 *
+  active  rows=6 to=18 columns=6 to=73 *
  looks, height=21
-  text  rows=6 to=19 columns=6 to=73 pixels=122
+  text  rows=6 to=19 columns=6 to=73 *
    CTop=0
-  disabled  rows=3 to=19 columns=6 to=73 pixels=366
-  active  rows=6 to=19 columns=6 to=73 pixels=162
+  disabled  rows=3 to=19 columns=6 to=73 *
+  active  rows=6 to=19 columns=6 to=73 *
  own, height=14
-  text  rows=3 to=9 columns=7 to=20 pixels=54
+  text  rows=3 to=9 columns=7 to=20 *
    CTop=0
-  active  rows=3 to=10 columns=6 to=20 pixels=94
+  active  rows=3 to=10 columns=6 to=20 *
  own with StringExtend, height=14
-  text  rows=3 to=9 columns=7 to=20 pixels=54
+  text  rows=3 to=9 columns=7 to=20 *
    CTop=0
-  active  rows=3 to=10 columns=6 to=20 pixels=94
+  active  rows=3 to=10 columns=6 to=20 *
  own, height=17
-  text  rows=3 to=9 columns=7 to=20 pixels=54
+  text  rows=3 to=9 columns=7 to=20 *
    CTop=0
-  active  rows=3 to=10 columns=6 to=20 pixels=94
+  active  rows=3 to=10 columns=6 to=20 *
  own with StringExtend, height=17
-  text  rows=4 to=10 columns=7 to=20 pixels=54
+  text  rows=4 to=10 columns=7 to=20 *
    CTop=0
-  active  rows=4 to=11 columns=6 to=20 pixels=94
+  active  rows=4 to=11 columns=6 to=20 *
  own, height=20
-  text  rows=3 to=9 columns=7 to=20 pixels=54
+  text  rows=3 to=9 columns=7 to=20 *
    CTop=0
-  active  rows=3 to=10 columns=6 to=20 pixels=94
+  active  rows=3 to=10 columns=6 to=20 *
  own with StringExtend, height=20
-  text  rows=6 to=12 columns=7 to=20 pixels=54
+  text  rows=6 to=12 columns=7 to=20 *
    CTop=0
-  active  rows=6 to=13 columns=6 to=20 pixels=94
+  active  rows=6 to=13 columns=6 to=20 *
  own, height=23
-  text  rows=3 to=9 columns=7 to=20 pixels=54
+  text  rows=3 to=9 columns=7 to=20 *
    CTop=0
-  active  rows=3 to=10 columns=6 to=20 pixels=94
+  active  rows=3 to=10 columns=6 to=20 *
  own with StringExtend, height=23
-  text  rows=7 to=13 columns=7 to=20 pixels=54
+  text  rows=7 to=13 columns=7 to=20 *
    CTop=0
-  active  rows=7 to=14 columns=6 to=20 pixels=94
+  active  rows=7 to=14 columns=6 to=20 *

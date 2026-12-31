@@ -1,2881 +1,2881 @@
 DEPTH/med normal box=-1,0,24x11
    --------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDD-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EHFFFHHHHHHHHHHHFFFFFFFE-
-   -EHFFFHFFFFFFFFFHFFFFFFFE-
-   -EHFFFHFFFHHHHHHHHHHHFFFE-
-   -EHFFFHFFFHHHHHHHHHHHFFFE-
-   -EHFFFHHHHHHHHHHHHHHHFFFE-
-   -EHFFFFFFFHHHHHHHHHHHFFFE-
-   -EHFFFFFFFHHHHHHHHHHHFFFE-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEEEEEEEE-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 DEPTH/med selected box=-1,0,24x11
    --------------------------
-   -DEEEEEEEEEEEEEEEEEEEEEEE-
-   -EHHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHEEEEEEEEEEEHHHHHHHD-
-   -EHHHHEHHHHHHHHHEHHHHHHHD-
-   -EHHHHEHHHEEEEEEEEEEEHHHD-
-   -EHHHHEHHHEEEEEEEEEEEHHHD-
-   -EHHHHEEEEEEEEEEEEEEEHHHD-
-   -EHHHHHHHHEEEEEEEEEEEHHHD-
-   -EHHHHHHHHEEEEEEEEEEEHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHHD-
-   -EDDDDDDDDDDDDDDDDDDDDDDD-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 DEPTH/med inactive box=-1,0,24x11
    --------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDD-
-   -HDHHHHHHHHHHHHHHHHHHHHHE-
-   -HDHHHEEEEEEEEEEEHHHHHHHE-
-   -HDHHHEHHHHHHHHHEHHHHHHHE-
-   -HDHHHEHHHEEEEEEEEEEEHHHE-
-   -HDHHHEHHHEEEEEEEEEEEHHHE-
-   -HDHHHEEEEEEEEEEEEEEEHHHE-
-   -HDHHHHHHHEEEEEEEEEEEHHHE-
-   -HDHHHHHHHEEEEEEEEEEEHHHE-
-   -HDHHHHHHHHHHHHHHHHHHHHHE-
-   -EEEEEEEEEEEEEEEEEEEEEEEE-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 DEPTH/med disabled box=-1,0,24x11
    --------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDD-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EHFFFHHHHHHHHHHHFFFFFFFE-
-   -EHFFFHFFFFFFFFFHFFFFFFFE-
-   -EHFFFHFFFHHHHHHHHHHHFFFE-
-   -EHFFFHFFFHHHHHHHHHHHFFFE-
-   -EHFFFHHHHHHHHHHHHHHHFFFE-
-   -EHFFFFFFFHHHHHHHHHHHFFFE-
-   -EHFFFFFFFHHHHHHHHHHHFFFE-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEEEEEEEE-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 ZOOM/med normal box=-1,0,24x11
    --------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDD-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EHFFFFHHHHHHHHHHHHHFFFFE-
-   -EHFFFFHHFFFHHFFFFFHFFFFE-
-   -EHFFFFHHFFFHHFFFFFHFFFFE-
-   -EHFFFFHHHHHHHFFFFFHFFFFE-
-   -EHFFFFHFFFFFFFFFFFHFFFFE-
-   -EHFFFFHFFFFFFFFFFFHFFFFE-
-   -EHFFFFHHHHHHHHHHHHHFFFFE-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEEEEEEEE-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 ZOOM/med selected box=-1,0,24x11
    --------------------------
-   -DEEEEEEEEEEEEEEEEEEEEEEE-
-   -EHHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHEEEEEEEEEEEEEHHHHD-
-   -EHHHHHEEFFFEEHHHHHEHHHHD-
-   -EHHHHHEEFFFEEHHHHHEHHHHD-
-   -EHHHHHEEEEEEEHHHHHEHHHHD-
-   -EHHHHHEHHHHHHHHHHHEHHHHD-
-   -EHHHHHEHHHHHHHHHHHEHHHHD-
-   -EHHHHHEEEEEEEEEEEEEHHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHHD-
-   -EDDDDDDDDDDDDDDDDDDDDDDD-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 ZOOM/med inactive box=-1,0,24x11
    --------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDD-
-   -HDHHHHHHHHHHHHHHHHHHHHHE-
-   -HDHHHHEEEEEEEEEEEEEHHHHE-
-   -HDHHHHEEHHHEEHHHHHEHHHHE-
-   -HDHHHHEEHHHEEHHHHHEHHHHE-
-   -HDHHHHEEEEEEEHHHHHEHHHHE-
-   -HDHHHHEHHHHHHHHHHHEHHHHE-
-   -HDHHHHEHHHHHHHHHHHEHHHHE-
-   -HDHHHHEEEEEEEEEEEEEHHHHE-
-   -HDHHHHHHHHHHHHHHHHHHHHHE-
-   -EEEEEEEEEEEEEEEEEEEEEEEE-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 ZOOM/med disabled box=-1,0,24x11
    --------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDD-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EHFFFFHHHHHHHHHHHHHFFFFE-
-   -EHFFFFHHFFFHHFFFFFHFFFFE-
-   -EHFFFFHHFFFHHFFFFFHFFFFE-
-   -EHFFFFHHHHHHHFFFFFHFFFFE-
-   -EHFFFFHFFFFFFFFFFFHFFFFE-
-   -EHFFFFHFFFFFFFFFFFHFFFFE-
-   -EHFFFFHHHHHHHHHHHHHFFFFE-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEEEEEEEE-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 SIZE/med normal box=0,0,18x10
    --------------------
-   -DHHHHHHHHHHHHHHHHE-
-   -HFFFFFFFFFFFFFFFFE-
-   -HFFFFFFFFFFFHHHFFE-
-   -HFFFFFFFFFHHFFHFFE-
-   -HFFFFFFFHHFFFFHFFE-
-   -HFFFFFHHFFFFFFHFFE-
-   -HFFFHHFFFFFFFFHFFE-
-   -HFFFHHHHHHHHHHHFFE-
-   -HFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 SIZE/med selected box=0,0,18x10
    --------------------
-   -DHHHHHHHHHHHHHHHHE-
-   -HFFFFFFFFFFFFFFFFE-
-   -HFFFFFFFFFFFHHHFFE-
-   -HFFFFFFFFFHHFFHFFE-
-   -HFFFFFFFHHFFFFHFFE-
-   -HFFFFFHHFFFFFFHFFE-
-   -HFFFHHFFFFFFFFHFFE-
-   -HFFFHHHHHHHHHHHFFE-
-   -HFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 SIZE/med inactive box=0,0,18x10
    --------------------
-   -DFFFFFFFFFFFFFFFFE-
-   -FHHHHHHHHHHHHHHHHE-
-   -FHHHHHHHHHHHEEEHHE-
-   -FHHHHHHHHHEEHHEHHE-
-   -FHHHHHHHEEHHHHEHHE-
-   -FHHHHHEEHHHHHHEHHE-
-   -FHHHEEHHHHHHHHEHHE-
-   -FHHHEEEEEEEEEEEHHE-
-   -FHHHHHHHHHHHHHHHHE-
-   -EEEEEEEEEEEEEEEEEE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 SIZE/med disabled box=0,0,18x10
    --------------------
-   -DHHHHHHHHHHHHHHHHE-
-   -HFFFFFFFFFFFFFFFFE-
-   -HFFFFFFFFFFFHHHFFE-
-   -HFFFFFFFFFHHFFHFFE-
-   -HFFFFFFFHHFFFFHFFE-
-   -HFFFFFHHFFFFFFHFFE-
-   -HFFFHHFFFFFFFFHFFE-
-   -HFFFHHHHHHHHHHHFFE-
-   -HFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 CLOSE/med normal box=0,0,20x11
    ----------------------
-   -DDDDDDDDDDDDDDDDDDDD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DFFFFFFHHHHHFFFFFFHD-
-   -DFFFFFFHDDDHFFFFFFHD-
-   -DFFFFFFHDDDHFFFFFFHD-
-   -DFFFFFFHDDDHFFFFFFHD-
-   -DFFFFFFHHHHHFFFFFFHD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DEEEEEEEEEEEEEEEEEEE-
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
    ----------------------
 CLOSE/med selected box=0,0,20x11
    ----------------------
-   -EEEEEEEEEEEEEEEEEEED-
-   -EHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHEEEEEHHHHHHHD-
-   -EHHHHHHEHHHEHHHHHHHD-
-   -EHHHHHHEHHHEHHHHHHHD-
-   -EHHHHHHEHHHEHHHHHHHD-
-   -EHHHHHHEEEEEHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHD-
-   -DDDDDDDDDDDDDDDDDDDE-
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
    ----------------------
 CLOSE/med inactive box=0,0,20x11
    ----------------------
-   -DDDDDDDDDDDDDDDDDDDD-
-   -DHHHHHHHHHHHHHHHHHEH-
-   -DHHHHHHHHHHHHHHHHHEH-
-   -DHHHHHHEEEEEHHHHHHEH-
-   -DHHHHHHEHHHEHHHHHHEH-
-   -DHHHHHHEHHHEHHHHHHEH-
-   -DHHHHHHEHHHEHHHHHHEH-
-   -DHHHHHHEEEEEHHHHHHEH-
-   -DHHHHHHHHHHHHHHHHHEH-
-   -DHHHHHHHHHHHHHHHHHEH-
-   -DEEEEEEEEEEEEEEEEEEE-
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
    ----------------------
 CLOSE/med disabled box=0,0,20x11
    ----------------------
-   -DDDDDDDDDDDDDDDDDDDD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DFFFFFFHHHHHFFFFFFHD-
-   -DFFFFFFHDDDHFFFFFFHD-
-   -DFFFFFFHDDDHFFFFFFHD-
-   -DFFFFFFHDDDHFFFFFFHD-
-   -DFFFFFFHHHHHFFFFFFHD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DEEEEEEEEEEEEEEEEEEE-
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
    ----------------------
 SDEPTH/med normal box=0,0,23x11
    -------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDD-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHEEEEEEEEEEEHHHHHHHE-
-   -DHHHEHHHHHHHHHEHHHHHHHE-
-   -DHHHEHHHEEEEEEEEEEEHHHE-
-   -DHHHEHHHEEEEEEEEEEEHHHE-
-   -DHHHEEEEEEEEEEEEEEEHHHE-
-   -DHHHHHHHEEEEEEEEEEEHHHE-
-   -DHHHHHHHEEEEEEEEEEEHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -EEEEEEEEEEEEEEEEEEEEEEE-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 SDEPTH/med selected box=0,0,23x11
    -------------------------
-   -EEEEEEEEEEEEEEEEEEEEEEE-
-   -EEEEEEEEEEEEEEEEEEEEEED-
-   -EEEEHHHHHHHHHHHEEEEEEED-
-   -EEEEHEEEEEEEEEHEEEEEEED-
-   -EEEEHEEEHHHHHHHHHHHEEED-
-   -EEEEHEEEHHHHHHHHHHHEEED-
-   -EEEEHHHHHHHHHHHHHHHEEED-
-   -EEEEEEEEHHHHHHHHHHHEEED-
-   -EEEEEEEEHHHHHHHHHHHEEED-
-   -EEEEEEEEEEEEEEEEEEEEEED-
-   -DDDDDDDDDDDDDDDDDDDDDDD-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 SDEPTH/med inactive box=0,0,23x11
    -------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDD-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHEEEEEEEEEEEHHHHHHHE-
-   -DHHHEHHHHHHHHHEHHHHHHHE-
-   -DHHHEHHHEEEEEEEEEEEHHHE-
-   -DHHHEHHHEEEEEEEEEEEHHHE-
-   -DHHHEEEEEEEEEEEEEEEHHHE-
-   -DHHHHHHHEEEEEEEEEEEHHHE-
-   -DHHHHHHHEEEEEEEEEEEHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -EEEEEEEEEEEEEEEEEEEEEEE-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 SDEPTH/med disabled box=0,0,23x11
    -------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDD-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHEEEEEEEEEEEHHHHHHHE-
-   -DHHHEHHHHHHHHHEHHHHHHHE-
-   -DHHHEHHHEEEEEEEEEEEHHHE-
-   -DHHHEHHHEEEEEEEEEEEHHHE-
-   -DHHHEEEEEEEEEEEEEEEHHHE-
-   -DHHHHHHHEEEEEEEEEEEHHHE-
-   -DHHHHHHHEEEEEEEEEEEHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -EEEEEEEEEEEEEEEEEEEEEEE-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 LEFT/med normal box=0,0,16x10
    ------------------
-   -DDDDDDDDDDDDDDDD-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFFFFFHHFFFFF-
-   -HFFFFFFHHHFFFFFF-
-   -HFFFFHHHHFFFFFFF-
-   -HFFFFFFHHHFFFFFF-
-   -HFFFFFFFFHHFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -EEEEEEEEEEEEEEEE-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 LEFT/med selected box=0,0,16x10
    ------------------
-   -EEEEEEEEEEEEEEEE-
-   -HHHHHHHHHHHHHHHF-
-   -HHHHHHHHHEEHHHHF-
-   -HHHHHHHEEEHHHHHF-
-   -HHHHHEEEEHHHHHHF-
-   -HHHHHHHEEEHHHHHF-
-   -HHHHHHHHHEEHHHHF-
-   -HHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHF-
-   -DDDDDDDDDDDDDDDD-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 LEFT/med inactive box=0,0,16x10
    ------------------
-   -DDDDDDDDDDDDDDDD-
-   -FHHHHHHHHHHHHHHH-
-   -FHHHHHHHHEEHHHHH-
-   -FHHHHHHEEEHHHHHH-
-   -FHHHHEEEEHHHHHHH-
-   -FHHHHHHEEEHHHHHH-
-   -FHHHHHHHHEEHHHHH-
-   -FHHHHHHHHHHHHHHH-
-   -FHHHHHHHHHHHHHHH-
-   -EEEEEEEEEEEEEEEE-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 LEFT/med disabled box=0,0,16x10
    ------------------
-   -DDDDDDDDDDDDDDDD-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFFFFFHHFFFFF-
-   -HFFFFFFHHHFFFFFF-
-   -HFFFFHHHHFFFFFFF-
-   -HFFFFFFHHHFFFFFF-
-   -HFFFFFFFFHHFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -EEEEEEEEEEEEEEEE-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 UP/med normal box=0,0,18x11
    --------------------
-   -DHHHHHHHHHHHHHHHHE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFHHFFFFFFFE-
-   -DFFFFFFHHHHFFFFFFE-
-   -DFFFFFHHHHHHFFFFFE-
-   -DFFFFHHHFFHHHFFFFE-
-   -DFFFHHFFFFFFHHFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 UP/med selected box=0,0,18x11
    --------------------
-   -EHHHHHHHHHHHHHHHHE-
-   -EHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHEEHHHHHHHD-
-   -EHHHHHHEEEEHHHHHHD-
-   -EHHHHHEEEEEEHHHHHD-
-   -EHHHHEEEHHEEEHHHHD-
-   -EHHHEEHHHHHHEEHHHD-
-   -EHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHD-
-   -DFFFFFFFFFFFFFFFFD-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 UP/med inactive box=0,0,18x11
    --------------------
-   -DFFFFFFFFFFFFFFFFE-
-   -DHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHEEHHHHHHHE-
-   -DHHHHHHEEEEHHHHHHE-
-   -DHHHHHEEEEEEHHHHHE-
-   -DHHHHEEEHHEEEHHHHE-
-   -DHHHEEHHHHHHEEHHHE-
-   -DHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 UP/med disabled box=0,0,18x11
    --------------------
-   -DHHHHHHHHHHHHHHHHE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFHHFFFFFFFE-
-   -DFFFFFFHHHHFFFFFFE-
-   -DFFFFFHHHHHHFFFFFE-
-   -DFFFFHHHFFHHHFFFFE-
-   -DFFFHHFFFFFFHHFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 RIGHT/med normal box=0,0,16x10
    ------------------
-   -DDDDDDDDDDDDDDDD-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFHHFFFFFFFFF-
-   -HFFFFFHHHFFFFFFF-
-   -HFFFFFFHHHHFFFFF-
-   -HFFFFFHHHFFFFFFF-
-   -HFFFFHHFFFFFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -EEEEEEEEEEEEEEEE-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 RIGHT/med selected box=0,0,16x10
    ------------------
-   -EEEEEEEEEEEEEEEE-
-   -HHHHHHHHHHHHHHHF-
-   -HHHHHEEHHHHHHHHF-
-   -HHHHHHEEEHHHHHHF-
-   -HHHHHHHEEEEHHHHF-
-   -HHHHHHEEEHHHHHHF-
-   -HHHHHEEHHHHHHHHF-
-   -HHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHF-
-   -DDDDDDDDDDDDDDDD-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 RIGHT/med inactive box=0,0,16x10
    ------------------
-   -DDDDDDDDDDDDDDDD-
-   -FHHHHHHHHHHHHHHH-
-   -FHHHHEEHHHHHHHHH-
-   -FHHHHHEEEHHHHHHH-
-   -FHHHHHHEEEEHHHHH-
-   -FHHHHHEEEHHHHHHH-
-   -FHHHHEEHHHHHHHHH-
-   -FHHHHHHHHHHHHHHH-
-   -FHHHHHHHHHHHHHHH-
-   -EEEEEEEEEEEEEEEE-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 RIGHT/med disabled box=0,0,16x10
    ------------------
-   -DDDDDDDDDDDDDDDD-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFHHFFFFFFFFF-
-   -HFFFFFHHHFFFFFFF-
-   -HFFFFFFHHHHFFFFF-
-   -HFFFFFHHHFFFFFFF-
-   -HFFFFHHFFFFFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -EEEEEEEEEEEEEEEE-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 DOWN/med normal box=0,0,18x11
    --------------------
-   -DHHHHHHHHHHHHHHHHE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFHHFFFFFFHHFFFE-
-   -DFFFFHHHFFHHHFFFFE-
-   -DFFFFFHHHHHHFFFFFE-
-   -DFFFFFFHHHHFFFFFFE-
-   -DFFFFFFFHHFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 DOWN/med selected box=0,0,18x11
    --------------------
-   -EHHHHHHHHHHHHHHHHE-
-   -EHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHD-
-   -EHHHEEHHHHHHEEHHHD-
-   -EHHHHEEEHHEEEHHHHD-
-   -EHHHHHEEEEEEHHHHHD-
-   -EHHHHHHEEEEHHHHHHD-
-   -EHHHHHHHEEHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHD-
-   -DFFFFFFFFFFFFFFFFD-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 DOWN/med inactive box=0,0,18x11
    --------------------
-   -DFFFFFFFFFFFFFFFFE-
-   -DHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHE-
-   -DHHHEEHHHHHHEEHHHE-
-   -DHHHHEEEHHEEEHHHHE-
-   -DHHHHHEEEEEEHHHHHE-
-   -DHHHHHHEEEEHHHHHHE-
-   -DHHHHHHHEEHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 DOWN/med disabled box=0,0,18x11
    --------------------
-   -DHHHHHHHHHHHHHHHHE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFHHFFFFFFHHFFFE-
-   -DFFFFHHHFFHHHFFFFE-
-   -DFFFFFHHHHHHFFFFFE-
-   -DFFFFFFHHHHFFFFFFE-
-   -DFFFFFFFHHFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 CHECK/med normal box=0,0,26x11
    ----------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDDDE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DEEEEEEEEEEEEEEEEEEEEEEEEE-
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
    ----------------------------
 CHECK/med selected box=0,0,26x11
    ----------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDDDE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHCCCHHHHEE-
-   -DDHHHHHHHHHHHHHHCCHHHHHHEE-
-   -DDHHHHHHHHHHHHHCCHHHHHHHEE-
-   -DDHHHHHCCCHHHHCCHHHHHHHHEE-
-   -DDHHHHHHCCCHHCCHHHHHHHHHEE-
-   -DDHHHHHHHCCCCCHHHHHHHHHHEE-
-   -DDHHHHHHHHCCCHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DEEEEEEEEEEEEEEEEEEEEEEEEE-
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
    ----------------------------
 CHECK/med inactive box=0,0,26x11
    ----------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDDDE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DEEEEEEEEEEEEEEEEEEEEEEEEE-
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
    ----------------------------
 CHECK/med disabled box=0,0,26x11
    ----------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDDDE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DEEEEEEEEEEEEEEEEEEEEEEEEE-
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
    ----------------------------
 MX/med normal box=0,0,17x9
    -------------------
-   -HHDDDDDDDDDDDDEHH-
-   -HDDHHHHHHHHHHHEEH-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -HDDHHHHHHHHHHHEEH-
-   -HHDEEEEEEEEEEEEHH-
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
    -------------------
 MX/med selected box=0,0,17x9
    -------------------
-   -HHEEEEEEEEEEEEDHH-
-   -HEEHHHHHHHHHHHDDH-
-   -EEHHHFFFFFFFHHHDD-
-   -EEHHFFFFFFFFFHHDD-
-   -EEHHFFFFFFFFFHHDD-
-   -EEHHFFFFFFFFFHHDD-
-   -EEHHHFFFFFFFHHHDD-
-   -HEEHHHHHHHHHHHDDH-
-   -HHEDDDDDDDDDDDDHH-
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
    -------------------
 MX/med inactive box=0,0,17x9
    -------------------
-   -HHDDDDDDDDDDDDEHH-
-   -HDDHHHHHHHHHHHEEH-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -HDDHHHHHHHHHHHEEH-
-   -HHDEEEEEEEEEEEEHH-
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
    -------------------
 MX/med disabled box=0,0,17x9
    -------------------
-   -HHDDDDDDDDDDDDEHH-
-   -HDDHHHHHHHHHHHEEH-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -HDDHHHHHHHHHHHEEH-
-   -HHDEEEEEEEEEEEEHH-
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
    -------------------
 DEPTH/low normal box=-1,0,18x11
    --------------------
-   -DDDDDDDDDDDDDDDDDD-
-   -EHFFFFFFFFFFFFFFFE-
-   -EHFFHHHHHHHHFFFFFE-
-   -EHFFHFFFFFFHFFFFFE-
-   -EHFFHFFHHHHHHHHFFE-
-   -EHFFHFFHHHHHHHHFFE-
-   -EHFFHHHHHHHHHHHFFE-
-   -EHFFFFFHHHHHHHHFFE-
-   -EHFFFFFHHHHHHHHFFE-
-   -EHFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 DEPTH/low selected box=-1,0,18x11
    --------------------
-   -DEEEEEEEEEEEEEEEEE-
-   -EHHHHHHHHHHHHHHHHD-
-   -EHHHEEEEEEEEHHHHHD-
-   -EHHHEHHHHHHEHHHHHD-
-   -EHHHEHHEEEEEEEEHHD-
-   -EHHHEHHEEEEEEEEHHD-
-   -EHHHEEEEEEEEEEEHHD-
-   -EHHHHHHEEEEEEEEHHD-
-   -EHHHHHHEEEEEEEEHHD-
-   -EHHHHHHHHHHHHHHHHD-
-   -EDDDDDDDDDDDDDDDDD-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 DEPTH/low inactive box=-1,0,18x11
    --------------------
-   -DDDDDDDDDDDDDDDDDD-
-   -HDHHHHHHHHHHHHHHHE-
-   -HDHHEEEEEEEEHHHHHE-
-   -HDHHEHHHHHHEHHHHHE-
-   -HDHHEHHEEEEEEEEHHE-
-   -HDHHEHHEEEEEEEEHHE-
-   -HDHHEEEEEEEEEEEHHE-
-   -HDHHHHHEEEEEEEEHHE-
-   -HDHHHHHEEEEEEEEHHE-
-   -HDHHHHHHHHHHHHHHHE-
-   -EEEEEEEEEEEEEEEEEE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 DEPTH/low disabled box=-1,0,18x11
    --------------------
-   -DDDDDDDDDDDDDDDDDD-
-   -EHFFFFFFFFFFFFFFFE-
-   -EHFFHHHHHHHHFFFFFE-
-   -EHFFHFFFFFFHFFFFFE-
-   -EHFFHFFHHHHHHHHFFE-
-   -EHFFHFFHHHHHHHHFFE-
-   -EHFFHHHHHHHHHHHFFE-
-   -EHFFFFFHHHHHHHHFFE-
-   -EHFFFFFHHHHHHHHFFE-
-   -EHFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 ZOOM/low normal box=-1,0,18x11
    --------------------
-   -DDDDDDDDDDDDDDDDDD-
-   -EHFFFFFFFFFFFFFFFE-
-   -EHFFHHHHHHHHHHFFFE-
-   -EHFFHHFFHHFFFHFFFE-
-   -EHFFHHFFHHFFFHFFFE-
-   -EHFFHHHHHHFFFHFFFE-
-   -EHFFHFFFFFFFFHFFFE-
-   -EHFFHFFFFFFFFHFFFE-
-   -EHFFHHHHHHHHHHFFFE-
-   -EHFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 ZOOM/low selected box=-1,0,18x11
    --------------------
-   -DEEEEEEEEEEEEEEEEE-
-   -EHHHHHHHHHHHHHHHHD-
-   -EHHHEEEEEEEEEEHHHD-
-   -EHHHEEFFEEHHHEHHHD-
-   -EHHHEEFFEEHHHEHHHD-
-   -EHHHEEEEEEHHHEHHHD-
-   -EHHHEHHHHHHHHEHHHD-
-   -EHHHEHHHHHHHHEHHHD-
-   -EHHHEEEEEEEEEEHHHD-
-   -EHHHHHHHHHHHHHHHHD-
-   -EDDDDDDDDDDDDDDDDD-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 ZOOM/low inactive box=-1,0,18x11
    --------------------
-   -DDDDDDDDDDDDDDDDDD-
-   -HDHHHHHHHHHHHHHHHE-
-   -HDHHEEEEEEEEEEHHHE-
-   -HDHHEEHHEEHHHEHHHE-
-   -HDHHEEHHEEHHHEHHHE-
-   -HDHHEEEEEEHHHEHHHE-
-   -HDHHEHHHHHHHHEHHHE-
-   -HDHHEHHHHHHHHEHHHE-
-   -HDHHEEEEEEEEEEHHHE-
-   -HDHHHHHHHHHHHHHHHE-
-   -EEEEEEEEEEEEEEEEEE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 ZOOM/low disabled box=-1,0,18x11
    --------------------
-   -DDDDDDDDDDDDDDDDDD-
-   -EHFFFFFFFFFFFFFFFE-
-   -EHFFHHHHHHHHHHFFFE-
-   -EHFFHHFFHHFFFHFFFE-
-   -EHFFHHFFHHFFFHFFFE-
-   -EHFFHHHHHHFFFHFFFE-
-   -EHFFHFFFFFFFFHFFFE-
-   -EHFFHFFFFFFFFHFFFE-
-   -EHFFHHHHHHHHHHFFFE-
-   -EHFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 SIZE/low normal box=0,0,13x11
    ---------------
-   -DHHHHHHHHHHHE-
-   -HFFFFFFFFFFFE-
-   -HFFFFFFFFHHFE-
-   -HFFFFFFFHFHFE-
-   -HFFFFFFHFFHFE-
-   -HFFFFHHFFFHFE-
-   -HFFFHFFFFFHFE-
-   -HFFHFFFFFFHFE-
-   -HFFHHHHHHHHFE-
-   -HFFFFFFFFFFFE-
-   -EEEEEEEEEEEEE-
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
    ---------------
 SIZE/low selected box=0,0,13x11
    ---------------
-   -DHHHHHHHHHHHE-
-   -HFFFFFFFFFFFE-
-   -HFFFFFFFFHHFE-
-   -HFFFFFFFHFHFE-
-   -HFFFFFFHFFHFE-
-   -HFFFFHHFFFHFE-
-   -HFFFHFFFFFHFE-
-   -HFFHFFFFFFHFE-
-   -HFFHHHHHHHHFE-
-   -HFFFFFFFFFFFE-
-   -EEEEEEEEEEEEE-
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
    ---------------
 SIZE/low inactive box=0,0,13x11
    ---------------
-   -DFFFFFFFFFFFE-
-   -FHHHHHHHHHHHE-
-   -FHHHHHHHHEEHE-
-   -FHHHHHHHEHEHE-
-   -FHHHHHHEHHEHE-
-   -FHHHHEEHHHEHE-
-   -FHHHEHHHHHEHE-
-   -FHHEHHHHHHEHE-
-   -FHHEEEEEEEEHE-
-   -FHHHHHHHHHHHE-
-   -EEEEEEEEEEEEE-
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
    ---------------
 SIZE/low disabled box=0,0,13x11
    ---------------
-   -DHHHHHHHHHHHE-
-   -HFFFFFFFFFFFE-
-   -HFFFFFFFFHHFE-
-   -HFFFFFFFHFHFE-
-   -HFFFFFFHFFHFE-
-   -HFFFFHHFFFHFE-
-   -HFFFHFFFFFHFE-
-   -HFFHFFFFFFHFE-
-   -HFFHHHHHHHHFE-
-   -HFFFFFFFFFFFE-
-   -EEEEEEEEEEEEE-
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
    ---------------
 CLOSE/low normal box=0,0,15x11
    -----------------
-   -DDDDDDDDDDDDDDD-
-   -DFFFFFFFFFFFFHD-
-   -DFFFFFFFFFFFFHD-
-   -DFFFFHHHHFFFFHD-
-   -DFFFFHDDHFFFFHD-
-   -DFFFFHDDHFFFFHD-
-   -DFFFFHDDHFFFFHD-
-   -DFFFFHHHHFFFFHD-
-   -DFFFFFFFFFFFFHD-
-   -DFFFFFFFFFFFFHD-
-   -DEEEEEEEEEEEEEE-
+********************
+********************
+********************
+********************
+********************
+********************
+********************
+********************
+********************
+********************
+********************
    -----------------
 CLOSE/low selected box=0,0,15x11
    -----------------
-   -EEEEEEEEEEEEEED-
-   -EHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHD-
-   -EHHHHEEEEHHHHHD-
-   -EHHHHEHHEHHHHHD-
-   -EHHHHEHHEHHHHHD-
-   -EHHHHEHHEHHHHHD-
-   -EHHHHEEEEHHHHHD-
-   -EHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHD-
-   -DDDDDDDDDDDDDDE-
+********************
+********************
+********************
+********************
+********************
+********************
+********************
+********************
+********************
+********************
+********************
    -----------------
 CLOSE/low inactive box=0,0,15x11
    -----------------
-   -DDDDDDDDDDDDDDD-
-   -DHHHHHHHHHHHHEH-
-   -DHHHHHHHHHHHHEH-
-   -DHHHHEEEEHHHHEH-
-   -DHHHHEHHEHHHHEH-
-   -DHHHHEHHEHHHHEH-
-   -DHHHHEHHEHHHHEH-
-   -DHHHHEEEEHHHHEH-
-   -DHHHHHHHHHHHHEH-
-   -DHHHHHHHHHHHHEH-
-   -DEEEEEEEEEEEEEE-
+********************
+********************
+********************
+********************
+********************
+********************
+********************
+********************
+********************
+********************
+********************
    -----------------
 CLOSE/low disabled box=0,0,15x11
    -----------------
-   -DDDDDDDDDDDDDDD-
-   -DFFFFFFFFFFFFHD-
-   -DFFFFFFFFFFFFHD-
-   -DFFFFHHHHFFFFHD-
-   -DFFFFHDDHFFFFHD-
-   -DFFFFHDDHFFFFHD-
-   -DFFFFHDDHFFFFHD-
-   -DFFFFHHHHFFFFHD-
-   -DFFFFFFFFFFFFHD-
-   -DFFFFFFFFFFFFHD-
-   -DEEEEEEEEEEEEEE-
+********************
+********************
+********************
+********************
+********************
+********************
+********************
+********************
+********************
+********************
+********************
    -----------------
 SDEPTH/low normal box=0,0,17x11
    -------------------
-   -DDDDDDDDDDDDDDDDD-
-   -DHHHHHHHHHHHHHHHE-
-   -DHHEEEEEEEEHHHHHE-
-   -DHHEHHHHHHEHHHHHE-
-   -DHHEHHEEEEEEEEHHE-
-   -DHHEHHEEEEEEEEHHE-
-   -DHHEEEEEEEEEEEHHE-
-   -DHHHHHEEEEEEEEHHE-
-   -DHHHHHEEEEEEEEHHE-
-   -DHHHHHHHHHHHHHHHE-
-   -EEEEEEEEEEEEEEEEE-
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
    -------------------
 SDEPTH/low selected box=0,0,17x11
    -------------------
-   -EEEEEEEEEEEEEEEEE-
-   -EEEEEEEEEEEEEEEED-
-   -EEEHHHHHHHHEEEEED-
-   -EEEHEEEEEEHEEEEED-
-   -EEEHEEHHHHHHHHEED-
-   -EEEHEEHHHHHHHHEED-
-   -EEEHHHHHHHHHHHEED-
-   -EEEEEEHHHHHHHHEED-
-   -EEEEEEHHHHHHHHEED-
-   -EEEEEEEEEEEEEEEED-
-   -DDDDDDDDDDDDDDDDD-
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
    -------------------
 SDEPTH/low inactive box=0,0,17x11
    -------------------
-   -DDDDDDDDDDDDDDDDD-
-   -DHHHHHHHHHHHHHHHE-
-   -DHHEEEEEEEEHHHHHE-
-   -DHHEHHHHHHEHHHHHE-
-   -DHHEHHEEEEEEEEHHE-
-   -DHHEHHEEEEEEEEHHE-
-   -DHHEEEEEEEEEEEHHE-
-   -DHHHHHEEEEEEEEHHE-
-   -DHHHHHEEEEEEEEHHE-
-   -DHHHHHHHHHHHHHHHE-
-   -EEEEEEEEEEEEEEEEE-
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
    -------------------
 SDEPTH/low disabled box=0,0,17x11
    -------------------
-   -DDDDDDDDDDDDDDDDD-
-   -DHHHHHHHHHHHHHHHE-
-   -DHHEEEEEEEEHHHHHE-
-   -DHHEHHHHHHEHHHHHE-
-   -DHHEHHEEEEEEEEHHE-
-   -DHHEHHEEEEEEEEHHE-
-   -DHHEEEEEEEEEEEHHE-
-   -DHHHHHEEEEEEEEHHE-
-   -DHHHHHEEEEEEEEHHE-
-   -DHHHHHHHHHHHHHHHE-
-   -EEEEEEEEEEEEEEEEE-
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
    -------------------
 LEFT/low normal box=0,0,16x11
    ------------------
-   -DDDDDDDDDDDDDDDD-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFFFFFHHFFFFF-
-   -HFFFFFFHHHFFFFFF-
-   -HFFFFHHHHFFFFFFF-
-   -HFFFFFHHHHFFFFFF-
-   -HFFFFFFFHHFFFFFF-
-   -HFFFFFFFFFHFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -EEEEEEEEEEEEEEEE-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 LEFT/low selected box=0,0,16x11
    ------------------
-   -EEEEEEEEEEEEEEEE-
-   -HHHHHHHHHHHHHHHF-
-   -HHHHHHHHHEEHHHHF-
-   -HHHHHHHEEEHHHHHF-
-   -HHHHHEEEEHHHHHHF-
-   -HHHHHHEEEEHHHHHF-
-   -HHHHHHHHEEHHHHHF-
-   -HHHHHHHHHHEHHHHF-
-   -HHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHF-
-   -DDDDDDDDDDDDDDDD-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 LEFT/low inactive box=0,0,16x11
    ------------------
-   -DDDDDDDDDDDDDDDD-
-   -FHHHHHHHHHHHHHHH-
-   -FHHHHHHHHEEHHHHH-
-   -FHHHHHHEEEHHHHHH-
-   -FHHHHEEEEHHHHHHH-
-   -FHHHHHEEEEHHHHHH-
-   -FHHHHHHHEEHHHHHH-
-   -FHHHHHHHHHEHHHHH-
-   -FHHHHHHHHHHHHHHH-
-   -FHHHHHHHHHHHHHHH-
-   -EEEEEEEEEEEEEEEE-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 LEFT/low disabled box=0,0,16x11
    ------------------
-   -DDDDDDDDDDDDDDDD-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFFFFFHHFFFFF-
-   -HFFFFFFHHHFFFFFF-
-   -HFFFFHHHHFFFFFFF-
-   -HFFFFFHHHHFFFFFF-
-   -HFFFFFFFHHFFFFFF-
-   -HFFFFFFFFFHFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -EEEEEEEEEEEEEEEE-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 UP/low normal box=0,0,13x11
    ---------------
-   -DHHHHHHHHHHHE-
-   -DFFFFFFFFFFFE-
-   -DFFFFFFFFFFFE-
-   -DFFFFFHFFFFFE-
-   -DFFFFHHHFFFFE-
-   -DFFFFHHHHFFFE-
-   -DFFFHHFHHFFFE-
-   -DFFHHFFFHHFFE-
-   -DFFFFFFFFFFFE-
-   -DFFFFFFFFFFFE-
-   -DFFFFFFFFFFFE-
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
    ---------------
 UP/low selected box=0,0,13x11
    ---------------
-   -EHHHHHHHHHHHE-
-   -EHHHHHHHHHHHD-
-   -EHHHHHHHHHHHD-
-   -EHHHHHEHHHHHD-
-   -EHHHHEEEHHHHD-
-   -EHHHHEEEEHHHD-
-   -EHHHEEHEEHHHD-
-   -EHHEEHHHEEHHD-
-   -EHHHHHHHHHHHD-
-   -EHHHHHHHHHHHD-
-   -DFFFFFFFFFFFD-
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
    ---------------
 UP/low inactive box=0,0,13x11
    ---------------
-   -DFFFFFFFFFFFE-
-   -DHHHHHHHHHHHE-
-   -DHHHHHHHHHHHE-
-   -DHHHHHEHHHHHE-
-   -DHHHHEEEHHHHE-
-   -DHHHHEEEEHHHE-
-   -DHHHEEHEEHHHE-
-   -DHHEEHHHEEHHE-
-   -DHHHHHHHHHHHE-
-   -DHHHHHHHHHHHE-
-   -DHHHHHHHHHHHE-
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
    ---------------
 UP/low disabled box=0,0,13x11
    ---------------
-   -DHHHHHHHHHHHE-
-   -DFFFFFFFFFFFE-
-   -DFFFFFFFFFFFE-
-   -DFFFFFHFFFFFE-
-   -DFFFFHHHFFFFE-
-   -DFFFFHHHHFFFE-
-   -DFFFHHFHHFFFE-
-   -DFFHHFFFHHFFE-
-   -DFFFFFFFFFFFE-
-   -DFFFFFFFFFFFE-
-   -DFFFFFFFFFFFE-
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
    ---------------
 RIGHT/low normal box=0,0,16x11
    ------------------
-   -DDDDDDDDDDDDDDDD-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFHHFFFFFFFFF-
-   -HFFFFFHHHFFFFFFF-
-   -HFFFFFFHHHHFFFFF-
-   -HFFFFFHHHHFFFFFF-
-   -HFFFFFHHFFFFFFFF-
-   -HFFFFHFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -EEEEEEEEEEEEEEEE-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 RIGHT/low selected box=0,0,16x11
    ------------------
-   -EEEEEEEEEEEEEEEE-
-   -HHHHHHHHHHHHHHHF-
-   -HHHHHEEHHHHHHHHF-
-   -HHHHHHEEEHHHHHHF-
-   -HHHHHHHEEEEHHHHF-
-   -HHHHHHEEEEHHHHHF-
-   -HHHHHHEEHHHHHHHF-
-   -HHHHHEHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHF-
-   -DDDDDDDDDDDDDDDD-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 RIGHT/low inactive box=0,0,16x11
    ------------------
-   -DDDDDDDDDDDDDDDD-
-   -FHHHHHHHHHHHHHHH-
-   -FHHHHEEHHHHHHHHH-
-   -FHHHHHEEEHHHHHHH-
-   -FHHHHHHEEEEHHHHH-
-   -FHHHHHEEEEHHHHHH-
-   -FHHHHHEEHHHHHHHH-
-   -FHHHHEHHHHHHHHHH-
-   -FHHHHHHHHHHHHHHH-
-   -FHHHHHHHHHHHHHHH-
-   -EEEEEEEEEEEEEEEE-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 RIGHT/low disabled box=0,0,16x11
    ------------------
-   -DDDDDDDDDDDDDDDD-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFHHFFFFFFFFF-
-   -HFFFFFHHHFFFFFFF-
-   -HFFFFFFHHHHFFFFF-
-   -HFFFFFHHHHFFFFFF-
-   -HFFFFFHHFFFFFFFF-
-   -HFFFFHFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -EEEEEEEEEEEEEEEE-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 DOWN/low normal box=0,0,13x11
    ---------------
-   -DHHHHHHHHHHHE-
-   -DFFFFFFFFFFFE-
-   -DFFFFFFFFFFFE-
-   -DFFHHFFFHHFFE-
-   -DFFFHHFHHFFFE-
-   -DFFFFHHHHFFFE-
-   -DFFFFHHHFFFFE-
-   -DFFFFFHFFFFFE-
-   -DFFFFFFFFFFFE-
-   -DFFFFFFFFFFFE-
-   -DFFFFFFFFFFFE-
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
    ---------------
 DOWN/low selected box=0,0,13x11
    ---------------
-   -EHHHHHHHHHHHE-
-   -EHHHHHHHHHHHD-
-   -EHHHHHHHHHHHD-
-   -EHHEEHHHEEHHD-
-   -EHHHEEHEEHHHD-
-   -EHHHHEEEEHHHD-
-   -EHHHHEEEHHHHD-
-   -EHHHHHEHHHHHD-
-   -EHHHHHHHHHHHD-
-   -EHHHHHHHHHHHD-
-   -DFFFFFFFFFFFD-
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
    ---------------
 DOWN/low inactive box=0,0,13x11
    ---------------
-   -DFFFFFFFFFFFE-
-   -DHHHHHHHHHHHE-
-   -DHHHHHHHHHHHE-
-   -DHHEEHHHEEHHE-
-   -DHHHEEHEEHHHE-
-   -DHHHHEEEEHHHE-
-   -DHHHHEEEHHHHE-
-   -DHHHHHEHHHHHE-
-   -DHHHHHHHHHHHE-
-   -DHHHHHHHHHHHE-
-   -DHHHHHHHHHHHE-
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
    ---------------
 DOWN/low disabled box=0,0,13x11
    ---------------
-   -DHHHHHHHHHHHE-
-   -DFFFFFFFFFFFE-
-   -DFFFFFFFFFFFE-
-   -DFFHHFFFHHFFE-
-   -DFFFHHFHHFFFE-
-   -DFFFFHHHHFFFE-
-   -DFFFFHHHFFFFE-
-   -DFFFFFHFFFFFE-
-   -DFFFFFFFFFFFE-
-   -DFFFFFFFFFFFE-
-   -DFFFFFFFFFFFE-
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
+******************
    ---------------
 CHECK/low normal box=0,0,26x11
    ----------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDDDE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DEEEEEEEEEEEEEEEEEEEEEEEEE-
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
    ----------------------------
 CHECK/low selected box=0,0,26x11
    ----------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDDDE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHCCCHHHHEE-
-   -DDHHHHHHHHHHHHHHCCHHHHHHEE-
-   -DDHHHHHHHHHHHHHCCHHHHHHHEE-
-   -DDHHHHHCCCHHHHCCHHHHHHHHEE-
-   -DDHHHHHHCCCHHCCHHHHHHHHHEE-
-   -DDHHHHHHHCCCCCHHHHHHHHHHEE-
-   -DDHHHHHHHHCCCHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DEEEEEEEEEEEEEEEEEEEEEEEEE-
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
    ----------------------------
 CHECK/low inactive box=0,0,26x11
    ----------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDDDE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DEEEEEEEEEEEEEEEEEEEEEEEEE-
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
    ----------------------------
 CHECK/low disabled box=0,0,26x11
    ----------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDDDE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DEEEEEEEEEEEEEEEEEEEEEEEEE-
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
    ----------------------------
 MX/low normal box=0,0,17x9
    -------------------
-   -HHDDDDDDDDDDDDEHH-
-   -HDDHHHHHHHHHHHEEH-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -HDDHHHHHHHHHHHEEH-
-   -HHDEEEEEEEEEEEEHH-
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
    -------------------
 MX/low selected box=0,0,17x9
    -------------------
-   -HHEEEEEEEEEEEEDHH-
-   -HEEHHHHHHHHHHHDDH-
-   -EEHHHFFFFFFFHHHDD-
-   -EEHHFFFFFFFFFHHDD-
-   -EEHHFFFFFFFFFHHDD-
-   -EEHHFFFFFFFFFHHDD-
-   -EEHHHFFFFFFFHHHDD-
-   -HEEHHHHHHHHHHHDDH-
-   -HHEDDDDDDDDDDDDHH-
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
    -------------------
 MX/low inactive box=0,0,17x9
    -------------------
-   -HHDDDDDDDDDDDDEHH-
-   -HDDHHHHHHHHHHHEEH-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -HDDHHHHHHHHHHHEEH-
-   -HHDEEEEEEEEEEEEHH-
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
    -------------------
 MX/low disabled box=0,0,17x9
    -------------------
-   -HHDDDDDDDDDDDDEHH-
-   -HDDHHHHHHHHHHHEEH-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -HDDHHHHHHHHHHHEEH-
-   -HHDEEEEEEEEEEEEHH-
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
    -------------------
 DEPTH/hi normal box=-1,0,24x11
    --------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDD-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EHFFFHHHHHHHHHHHFFFFFFFE-
-   -EHFFFHFFFFFFFFFHFFFFFFFE-
-   -EHFFFHFFFHHHHHHHHHHHFFFE-
-   -EHFFFHFFFHHHHHHHHHHHFFFE-
-   -EHFFFHHHHHHHHHHHHHHHFFFE-
-   -EHFFFFFFFHHHHHHHHHHHFFFE-
-   -EHFFFFFFFHHHHHHHHHHHFFFE-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEEEEEEEE-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 DEPTH/hi selected box=-1,0,24x11
    --------------------------
-   -DEEEEEEEEEEEEEEEEEEEEEEE-
-   -EHHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHEEEEEEEEEEEHHHHHHHD-
-   -EHHHHEHHHHHHHHHEHHHHHHHD-
-   -EHHHHEHHHEEEEEEEEEEEHHHD-
-   -EHHHHEHHHEEEEEEEEEEEHHHD-
-   -EHHHHEEEEEEEEEEEEEEEHHHD-
-   -EHHHHHHHHEEEEEEEEEEEHHHD-
-   -EHHHHHHHHEEEEEEEEEEEHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHHD-
-   -EDDDDDDDDDDDDDDDDDDDDDDD-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 DEPTH/hi inactive box=-1,0,24x11
    --------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDD-
-   -HDHHHHHHHHHHHHHHHHHHHHHE-
-   -HDHHHEEEEEEEEEEEHHHHHHHE-
-   -HDHHHEHHHHHHHHHEHHHHHHHE-
-   -HDHHHEHHHEEEEEEEEEEEHHHE-
-   -HDHHHEHHHEEEEEEEEEEEHHHE-
-   -HDHHHEEEEEEEEEEEEEEEHHHE-
-   -HDHHHHHHHEEEEEEEEEEEHHHE-
-   -HDHHHHHHHEEEEEEEEEEEHHHE-
-   -HDHHHHHHHHHHHHHHHHHHHHHE-
-   -EEEEEEEEEEEEEEEEEEEEEEEE-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 DEPTH/hi disabled box=-1,0,24x11
    --------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDD-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EHFFFHHHHHHHHHHHFFFFFFFE-
-   -EHFFFHFFFFFFFFFHFFFFFFFE-
-   -EHFFFHFFFHHHHHHHHHHHFFFE-
-   -EHFFFHFFFHHHHHHHHHHHFFFE-
-   -EHFFFHHHHHHHHHHHHHHHFFFE-
-   -EHFFFFFFFHHHHHHHHHHHFFFE-
-   -EHFFFFFFFHHHHHHHHHHHFFFE-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEEEEEEEE-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 ZOOM/hi normal box=-1,0,24x11
    --------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDD-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EHFFFFHHHHHHHHHHHHHFFFFE-
-   -EHFFFFHHFFFHHFFFFFHFFFFE-
-   -EHFFFFHHFFFHHFFFFFHFFFFE-
-   -EHFFFFHHHHHHHFFFFFHFFFFE-
-   -EHFFFFHFFFFFFFFFFFHFFFFE-
-   -EHFFFFHFFFFFFFFFFFHFFFFE-
-   -EHFFFFHHHHHHHHHHHHHFFFFE-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEEEEEEEE-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 ZOOM/hi selected box=-1,0,24x11
    --------------------------
-   -DEEEEEEEEEEEEEEEEEEEEEEE-
-   -EHHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHEEEEEEEEEEEEEHHHHD-
-   -EHHHHHEEFFFEEHHHHHEHHHHD-
-   -EHHHHHEEFFFEEHHHHHEHHHHD-
-   -EHHHHHEEEEEEEHHHHHEHHHHD-
-   -EHHHHHEHHHHHHHHHHHEHHHHD-
-   -EHHHHHEHHHHHHHHHHHEHHHHD-
-   -EHHHHHEEEEEEEEEEEEEHHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHHD-
-   -EDDDDDDDDDDDDDDDDDDDDDDD-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 ZOOM/hi inactive box=-1,0,24x11
    --------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDD-
-   -HDHHHHHHHHHHHHHHHHHHHHHE-
-   -HDHHHHEEEEEEEEEEEEEHHHHE-
-   -HDHHHHEEHHHEEHHHHHEHHHHE-
-   -HDHHHHEEHHHEEHHHHHEHHHHE-
-   -HDHHHHEEEEEEEHHHHHEHHHHE-
-   -HDHHHHEHHHHHHHHHHHEHHHHE-
-   -HDHHHHEHHHHHHHHHHHEHHHHE-
-   -HDHHHHEEEEEEEEEEEEEHHHHE-
-   -HDHHHHHHHHHHHHHHHHHHHHHE-
-   -EEEEEEEEEEEEEEEEEEEEEEEE-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 ZOOM/hi disabled box=-1,0,24x11
    --------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDD-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EHFFFFHHHHHHHHHHHHHFFFFE-
-   -EHFFFFHHFFFHHFFFFFHFFFFE-
-   -EHFFFFHHFFFHHFFFFFHFFFFE-
-   -EHFFFFHHHHHHHFFFFFHFFFFE-
-   -EHFFFFHFFFFFFFFFFFHFFFFE-
-   -EHFFFFHFFFFFFFFFFFHFFFFE-
-   -EHFFFFHHHHHHHHHHHHHFFFFE-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEEEEEEEE-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 SIZE/hi normal box=0,0,18x10
    --------------------
-   -DHHHHHHHHHHHHHHHHE-
-   -HFFFFFFFFFFFFFFFFE-
-   -HFFFFFFFFFFFHHHFFE-
-   -HFFFFFFFFFHHFFHFFE-
-   -HFFFFFFFHHFFFFHFFE-
-   -HFFFFFHHFFFFFFHFFE-
-   -HFFFHHFFFFFFFFHFFE-
-   -HFFFHHHHHHHHHHHFFE-
-   -HFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 SIZE/hi selected box=0,0,18x10
    --------------------
-   -DHHHHHHHHHHHHHHHHE-
-   -HFFFFFFFFFFFFFFFFE-
-   -HFFFFFFFFFFFHHHFFE-
-   -HFFFFFFFFFHHFFHFFE-
-   -HFFFFFFFHHFFFFHFFE-
-   -HFFFFFHHFFFFFFHFFE-
-   -HFFFHHFFFFFFFFHFFE-
-   -HFFFHHHHHHHHHHHFFE-
-   -HFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 SIZE/hi inactive box=0,0,18x10
    --------------------
-   -DFFFFFFFFFFFFFFFFE-
-   -FHHHHHHHHHHHHHHHHE-
-   -FHHHHHHHHHHHEEEHHE-
-   -FHHHHHHHHHEEHHEHHE-
-   -FHHHHHHHEEHHHHEHHE-
-   -FHHHHHEEHHHHHHEHHE-
-   -FHHHEEHHHHHHHHEHHE-
-   -FHHHEEEEEEEEEEEHHE-
-   -FHHHHHHHHHHHHHHHHE-
-   -EEEEEEEEEEEEEEEEEE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 SIZE/hi disabled box=0,0,18x10
    --------------------
-   -DHHHHHHHHHHHHHHHHE-
-   -HFFFFFFFFFFFFFFFFE-
-   -HFFFFFFFFFFFHHHFFE-
-   -HFFFFFFFFFHHFFHFFE-
-   -HFFFFFFFHHFFFFHFFE-
-   -HFFFFFHHFFFFFFHFFE-
-   -HFFFHHFFFFFFFFHFFE-
-   -HFFFHHHHHHHHHHHFFE-
-   -HFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 CLOSE/hi normal box=0,0,20x11
    ----------------------
-   -DDDDDDDDDDDDDDDDDDDD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DFFFFFFHHHHHFFFFFFHD-
-   -DFFFFFFHDDDHFFFFFFHD-
-   -DFFFFFFHDDDHFFFFFFHD-
-   -DFFFFFFHDDDHFFFFFFHD-
-   -DFFFFFFHHHHHFFFFFFHD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DEEEEEEEEEEEEEEEEEEE-
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
    ----------------------
 CLOSE/hi selected box=0,0,20x11
    ----------------------
-   -EEEEEEEEEEEEEEEEEEED-
-   -EHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHEEEEEHHHHHHHD-
-   -EHHHHHHEHHHEHHHHHHHD-
-   -EHHHHHHEHHHEHHHHHHHD-
-   -EHHHHHHEHHHEHHHHHHHD-
-   -EHHHHHHEEEEEHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHD-
-   -DDDDDDDDDDDDDDDDDDDE-
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
    ----------------------
 CLOSE/hi inactive box=0,0,20x11
    ----------------------
-   -DDDDDDDDDDDDDDDDDDDD-
-   -DHHHHHHHHHHHHHHHHHEH-
-   -DHHHHHHHHHHHHHHHHHEH-
-   -DHHHHHHEEEEEHHHHHHEH-
-   -DHHHHHHEHHHEHHHHHHEH-
-   -DHHHHHHEHHHEHHHHHHEH-
-   -DHHHHHHEHHHEHHHHHHEH-
-   -DHHHHHHEEEEEHHHHHHEH-
-   -DHHHHHHHHHHHHHHHHHEH-
-   -DHHHHHHHHHHHHHHHHHEH-
-   -DEEEEEEEEEEEEEEEEEEE-
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
    ----------------------
 CLOSE/hi disabled box=0,0,20x11
    ----------------------
-   -DDDDDDDDDDDDDDDDDDDD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DFFFFFFHHHHHFFFFFFHD-
-   -DFFFFFFHDDDHFFFFFFHD-
-   -DFFFFFFHDDDHFFFFFFHD-
-   -DFFFFFFHDDDHFFFFFFHD-
-   -DFFFFFFHHHHHFFFFFFHD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DEEEEEEEEEEEEEEEEEEE-
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
    ----------------------
 SDEPTH/hi normal box=0,0,23x11
    -------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDD-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHEEEEEEEEEEEHHHHHHHE-
-   -DHHHEHHHHHHHHHEHHHHHHHE-
-   -DHHHEHHHEEEEEEEEEEEHHHE-
-   -DHHHEHHHEEEEEEEEEEEHHHE-
-   -DHHHEEEEEEEEEEEEEEEHHHE-
-   -DHHHHHHHEEEEEEEEEEEHHHE-
-   -DHHHHHHHEEEEEEEEEEEHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -EEEEEEEEEEEEEEEEEEEEEEE-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 SDEPTH/hi selected box=0,0,23x11
    -------------------------
-   -EEEEEEEEEEEEEEEEEEEEEEE-
-   -EEEEEEEEEEEEEEEEEEEEEED-
-   -EEEEHHHHHHHHHHHEEEEEEED-
-   -EEEEHEEEEEEEEEHEEEEEEED-
-   -EEEEHEEEHHHHHHHHHHHEEED-
-   -EEEEHEEEHHHHHHHHHHHEEED-
-   -EEEEHHHHHHHHHHHHHHHEEED-
-   -EEEEEEEEHHHHHHHHHHHEEED-
-   -EEEEEEEEHHHHHHHHHHHEEED-
-   -EEEEEEEEEEEEEEEEEEEEEED-
-   -DDDDDDDDDDDDDDDDDDDDDDD-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 SDEPTH/hi inactive box=0,0,23x11
    -------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDD-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHEEEEEEEEEEEHHHHHHHE-
-   -DHHHEHHHHHHHHHEHHHHHHHE-
-   -DHHHEHHHEEEEEEEEEEEHHHE-
-   -DHHHEHHHEEEEEEEEEEEHHHE-
-   -DHHHEEEEEEEEEEEEEEEHHHE-
-   -DHHHHHHHEEEEEEEEEEEHHHE-
-   -DHHHHHHHEEEEEEEEEEEHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -EEEEEEEEEEEEEEEEEEEEEEE-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 SDEPTH/hi disabled box=0,0,23x11
    -------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDD-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHEEEEEEEEEEEHHHHHHHE-
-   -DHHHEHHHHHHHHHEHHHHHHHE-
-   -DHHHEHHHEEEEEEEEEEEHHHE-
-   -DHHHEHHHEEEEEEEEEEEHHHE-
-   -DHHHEEEEEEEEEEEEEEEHHHE-
-   -DHHHHHHHEEEEEEEEEEEHHHE-
-   -DHHHHHHHEEEEEEEEEEEHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -EEEEEEEEEEEEEEEEEEEEEEE-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 LEFT/hi normal box=0,0,23x22
    -------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDD-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFHFFFFFFF-
-   -HFFFFFFFFFFFFHHFFFFFFFF-
-   -HFFFFFFFFFFHHHHFFFFFFFF-
-   -HFFFFFFFFHHHHHFFFFFFFFF-
-   -HFFFFFFHHHHHHFFFFFFFFFF-
-   -HFFFFFFFHHHHHHFFFFFFFFF-
-   -HFFFFFFFFFHHHHFFFFFFFFF-
-   -HFFFFFFFFFFHHHHFFFFFFFF-
-   -HFFFFFFFFFFFFHHFFFFFFFF-
-   -HFFFFFFFFFFFFFFHFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -EEEEEEEEEEEEEEEEEEEEEEE-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 LEFT/hi selected box=0,0,23x22
    -------------------------
-   -EEEEEEEEEEEEEEEEEEEEEEE-
-   -HHHHHHHHHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHEHHHHHHF-
-   -HHHHHHHHHHHHHEEHHHHHHHF-
-   -HHHHHHHHHHHEEEEHHHHHHHF-
-   -HHHHHHHHHEEEEEHHHHHHHHF-
-   -HHHHHHHEEEEEEHHHHHHHHHF-
-   -HHHHHHHHEEEEEEHHHHHHHHF-
-   -HHHHHHHHHHEEEEHHHHHHHHF-
-   -HHHHHHHHHHHEEEEHHHHHHHF-
-   -HHHHHHHHHHHHHEEHHHHHHHF-
-   -HHHHHHHHHHHHHHHEHHHHHHF-
-   -HHHHHHHHHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHHHHHHHHF-
-   -DDDDDDDDDDDDDDDDDDDDDDD-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 LEFT/hi inactive box=0,0,23x22
    -------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDD-
-   -FHHHHHHHHHHHHHHHHHHHHHH-
-   -FHHHHHHHHHHHHHHHHHHHHHH-
-   -FHHHHHHHHHHHHHHHHHHHHHH-
-   -FHHHHHHHHHHHHHHHHHHHHHH-
-   -FHHHHHHHHHHHHHHEHHHHHHH-
-   -FHHHHHHHHHHHHEEHHHHHHHH-
-   -FHHHHHHHHHHEEEEHHHHHHHH-
-   -FHHHHHHHHEEEEEHHHHHHHHH-
-   -FHHHHHHEEEEEEHHHHHHHHHH-
-   -FHHHHHHHEEEEEEHHHHHHHHH-
-   -FHHHHHHHHHEEEEHHHHHHHHH-
-   -FHHHHHHHHHHEEEEHHHHHHHH-
-   -FHHHHHHHHHHHHEEHHHHHHHH-
-   -FHHHHHHHHHHHHHHEHHHHHHH-
-   -FHHHHHHHHHHHHHHHHHHHHHH-
-   -FHHHHHHHHHHHHHHHHHHHHHH-
-   -FHHHHHHHHHHHHHHHHHHHHHH-
-   -FHHHHHHHHHHHHHHHHHHHHHH-
-   -FHHHHHHHHHHHHHHHHHHHHHH-
-   -FHHHHHHHHHHHHHHHHHHHHHH-
-   -EEEEEEEEEEEEEEEEEEEEEEE-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 LEFT/hi disabled box=0,0,23x22
    -------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDD-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFHFFFFFFF-
-   -HFFFFFFFFFFFFHHFFFFFFFF-
-   -HFFFFFFFFFFHHHHFFFFFFFF-
-   -HFFFFFFFFHHHHHFFFFFFFFF-
-   -HFFFFFFHHHHHHFFFFFFFFFF-
-   -HFFFFFFFHHHHHHFFFFFFFFF-
-   -HFFFFFFFFFHHHHFFFFFFFFF-
-   -HFFFFFFFFFFHHHHFFFFFFFF-
-   -HFFFFFFFFFFFFHHFFFFFFFF-
-   -HFFFFFFFFFFFFFFHFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -EEEEEEEEEEEEEEEEEEEEEEE-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 UP/hi normal box=0,0,23x22
    -------------------------
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFHHHFFFFFFFFFE-
-   -DFFFFFFFFHHHHHFFFFFFFFE-
-   -DFFFFFFFFHHHHHFFFFFFFFE-
-   -DFFFFFFFHHHHHHHFFFFFFFE-
-   -DFFFFFFFHHHHHHHFFFFFFFE-
-   -DFFFFFFHHHHHHHHHFFFFFFE-
-   -DFFFFFFHHHFFFHHHFFFFFFE-
-   -DFFFFFHHHFFFFFHHHFFFFFE-
-   -DFFFFFHHFFFFFFFHHFFFFFE-
-   -DFFFFHHFFFFFFFFFHHFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 UP/hi selected box=0,0,23x22
    -------------------------
-   -EHHHHHHHHHHHHHHHHHHHHHE-
-   -EHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHEEEHHHHHHHHHD-
-   -EHHHHHHHHEEEEEHHHHHHHHD-
-   -EHHHHHHHHEEEEEHHHHHHHHD-
-   -EHHHHHHHEEEEEEEHHHHHHHD-
-   -EHHHHHHHEEEEEEEHHHHHHHD-
-   -EHHHHHHEEEEEEEEEHHHHHHD-
-   -EHHHHHHEEEHHHEEEHHHHHHD-
-   -EHHHHHEEEHHHHHEEEHHHHHD-
-   -EHHHHHEEHHHHHHHEEHHHHHD-
-   -EHHHHEEHHHHHHHHHEEHHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHD-
-   -DFFFFFFFFFFFFFFFFFFFFFD-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 UP/hi inactive box=0,0,23x22
    -------------------------
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHEEEHHHHHHHHHE-
-   -DHHHHHHHHEEEEEHHHHHHHHE-
-   -DHHHHHHHHEEEEEHHHHHHHHE-
-   -DHHHHHHHEEEEEEEHHHHHHHE-
-   -DHHHHHHHEEEEEEEHHHHHHHE-
-   -DHHHHHHEEEEEEEEEHHHHHHE-
-   -DHHHHHHEEEHHHEEEHHHHHHE-
-   -DHHHHHEEEHHHHHEEEHHHHHE-
-   -DHHHHHEEHHHHHHHEEHHHHHE-
-   -DHHHHEEHHHHHHHHHEEHHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 UP/hi disabled box=0,0,23x22
    -------------------------
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFHHHFFFFFFFFFE-
-   -DFFFFFFFFHHHHHFFFFFFFFE-
-   -DFFFFFFFFHHHHHFFFFFFFFE-
-   -DFFFFFFFHHHHHHHFFFFFFFE-
-   -DFFFFFFFHHHHHHHFFFFFFFE-
-   -DFFFFFFHHHHHHHHHFFFFFFE-
-   -DFFFFFFHHHFFFHHHFFFFFFE-
-   -DFFFFFHHHFFFFFHHHFFFFFE-
-   -DFFFFFHHFFFFFFFHHFFFFFE-
-   -DFFFFHHFFFFFFFFFHHFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 RIGHT/hi normal box=0,0,23x22
    -------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDD-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFHFFFFFFFFFFFFFFF-
-   -HFFFFFFFHHFFFFFFFFFFFFF-
-   -HFFFFFFFHHHHFFFFFFFFFFF-
-   -HFFFFFFFFHHHHHFFFFFFFFF-
-   -HFFFFFFFFFHHHHHHFFFFFFF-
-   -HFFFFFFFFHHHHHHFFFFFFFF-
-   -HFFFFFFFFHHHHFFFFFFFFFF-
-   -HFFFFFFFHHHHFFFFFFFFFFF-
-   -HFFFFFFFHHFFFFFFFFFFFFF-
-   -HFFFFFFHFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -EEEEEEEEEEEEEEEEEEEEEEE-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 RIGHT/hi selected box=0,0,23x22
    -------------------------
-   -EEEEEEEEEEEEEEEEEEEEEEE-
-   -HHHHHHHHHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHHHHHHHHF-
-   -HHHHHHHEHHHHHHHHHHHHHHF-
-   -HHHHHHHHEEHHHHHHHHHHHHF-
-   -HHHHHHHHEEEEHHHHHHHHHHF-
-   -HHHHHHHHHEEEEEHHHHHHHHF-
-   -HHHHHHHHHHEEEEEEHHHHHHF-
-   -HHHHHHHHHEEEEEEHHHHHHHF-
-   -HHHHHHHHHEEEEHHHHHHHHHF-
-   -HHHHHHHHEEEEHHHHHHHHHHF-
-   -HHHHHHHHEEHHHHHHHHHHHHF-
-   -HHHHHHHEHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHHHHHHHHF-
-   -DDDDDDDDDDDDDDDDDDDDDDD-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 RIGHT/hi inactive box=0,0,23x22
    -------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDD-
-   -FHHHHHHHHHHHHHHHHHHHHHH-
-   -FHHHHHHHHHHHHHHHHHHHHHH-
-   -FHHHHHHHHHHHHHHHHHHHHHH-
-   -FHHHHHHHHHHHHHHHHHHHHHH-
-   -FHHHHHHEHHHHHHHHHHHHHHH-
-   -FHHHHHHHEEHHHHHHHHHHHHH-
-   -FHHHHHHHEEEEHHHHHHHHHHH-
-   -FHHHHHHHHEEEEEHHHHHHHHH-
-   -FHHHHHHHHHEEEEEEHHHHHHH-
-   -FHHHHHHHHEEEEEEHHHHHHHH-
-   -FHHHHHHHHEEEEHHHHHHHHHH-
-   -FHHHHHHHEEEEHHHHHHHHHHH-
-   -FHHHHHHHEEHHHHHHHHHHHHH-
-   -FHHHHHHEHHHHHHHHHHHHHHH-
-   -FHHHHHHHHHHHHHHHHHHHHHH-
-   -FHHHHHHHHHHHHHHHHHHHHHH-
-   -FHHHHHHHHHHHHHHHHHHHHHH-
-   -FHHHHHHHHHHHHHHHHHHHHHH-
-   -FHHHHHHHHHHHHHHHHHHHHHH-
-   -FHHHHHHHHHHHHHHHHHHHHHH-
-   -EEEEEEEEEEEEEEEEEEEEEEE-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 RIGHT/hi disabled box=0,0,23x22
    -------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDD-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFHFFFFFFFFFFFFFFF-
-   -HFFFFFFFHHFFFFFFFFFFFFF-
-   -HFFFFFFFHHHHFFFFFFFFFFF-
-   -HFFFFFFFFHHHHHFFFFFFFFF-
-   -HFFFFFFFFFHHHHHHFFFFFFF-
-   -HFFFFFFFFHHHHHHFFFFFFFF-
-   -HFFFFFFFFHHHHFFFFFFFFFF-
-   -HFFFFFFFHHHHFFFFFFFFFFF-
-   -HFFFFFFFHHFFFFFFFFFFFFF-
-   -HFFFFFFHFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFFFFFFFFF-
-   -EEEEEEEEEEEEEEEEEEEEEEE-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 DOWN/hi normal box=0,0,23x22
    -------------------------
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFHHFFFFFFFFFHHFFFFE-
-   -DFFFFFHHFFFFFFFHHFFFFFE-
-   -DFFFFFHHHFFFFFHHHFFFFFE-
-   -DFFFFFFHHFFFFFHHFFFFFFE-
-   -DFFFFFFHHHFFFHHHFFFFFFE-
-   -DFFFFFFFHHHHHHHFFFFFFFE-
-   -DFFFFFFFHHHHHHHFFFFFFFE-
-   -DFFFFFFFFHHHHHFFFFFFFFE-
-   -DFFFFFFFFHHHHHFFFFFFFFE-
-   -DFFFFFFFFFHHHFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 DOWN/hi selected box=0,0,23x22
    -------------------------
-   -EHHHHHHHHHHHHHHHHHHHHHE-
-   -EHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHEEHHHHHHHHHEEHHHHD-
-   -EHHHHHEEHHHHHHHEEHHHHHD-
-   -EHHHHHEEEHHHHHEEEHHHHHD-
-   -EHHHHHHEEHHHHHEEHHHHHHD-
-   -EHHHHHHEEEHHHEEEHHHHHHD-
-   -EHHHHHHHEEEEEEEHHHHHHHD-
-   -EHHHHHHHEEEEEEEHHHHHHHD-
-   -EHHHHHHHHEEEEEHHHHHHHHD-
-   -EHHHHHHHHEEEEEHHHHHHHHD-
-   -EHHHHHHHHHEEEHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHD-
-   -DFFFFFFFFFFFFFFFFFFFFFD-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 DOWN/hi inactive box=0,0,23x22
    -------------------------
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHHEEHHHHHHHHHEEHHHHE-
-   -DHHHHHEEHHHHHHHEEHHHHHE-
-   -DHHHHHEEEHHHHHEEEHHHHHE-
-   -DHHHHHHEEHHHHHEEHHHHHHE-
-   -DHHHHHHEEEHHHEEEHHHHHHE-
-   -DHHHHHHHEEEEEEEHHHHHHHE-
-   -DHHHHHHHEEEEEEEHHHHHHHE-
-   -DHHHHHHHHEEEEEHHHHHHHHE-
-   -DHHHHHHHHEEEEEHHHHHHHHE-
-   -DHHHHHHHHHEEEHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 DOWN/hi disabled box=0,0,23x22
    -------------------------
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFHHFFFFFFFFFHHFFFFE-
-   -DFFFFFHHFFFFFFFHHFFFFFE-
-   -DFFFFFHHHFFFFFHHHFFFFFE-
-   -DFFFFFFHHFFFFFHHFFFFFFE-
-   -DFFFFFFHHHFFFHHHFFFFFFE-
-   -DFFFFFFFHHHHHHHFFFFFFFE-
-   -DFFFFFFFHHHHHHHFFFFFFFE-
-   -DFFFFFFFFHHHHHFFFFFFFFE-
-   -DFFFFFFFFHHHHHFFFFFFFFE-
-   -DFFFFFFFFFHHHFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFFFFFFE-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 CHECK/hi normal box=0,0,26x11
    ----------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDDDE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DEEEEEEEEEEEEEEEEEEEEEEEEE-
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
    ----------------------------
 CHECK/hi selected box=0,0,26x11
    ----------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDDDE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHCCCHHHHEE-
-   -DDHHHHHHHHHHHHHHCCHHHHHHEE-
-   -DDHHHHHHHHHHHHHCCHHHHHHHEE-
-   -DDHHHHHCCCHHHHCCHHHHHHHHEE-
-   -DDHHHHHHCCCHHCCHHHHHHHHHEE-
-   -DDHHHHHHHCCCCCHHHHHHHHHHEE-
-   -DDHHHHHHHHCCCHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DEEEEEEEEEEEEEEEEEEEEEEEEE-
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
    ----------------------------
 CHECK/hi inactive box=0,0,26x11
    ----------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDDDE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DEEEEEEEEEEEEEEEEEEEEEEEEE-
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
    ----------------------------
 CHECK/hi disabled box=0,0,26x11
    ----------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDDDE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DEEEEEEEEEEEEEEEEEEEEEEEEE-
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
    ----------------------------
 MX/hi normal box=0,0,17x9
    -------------------
-   -HHDDDDDDDDDDDDEHH-
-   -HDDHHHHHHHHHHHEEH-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -HDDHHHHHHHHHHHEEH-
-   -HHDEEEEEEEEEEEEHH-
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
    -------------------
 MX/hi selected box=0,0,17x9
    -------------------
-   -HHEEEEEEEEEEEEDHH-
-   -HEEHHHHHHHHHHHDDH-
-   -EEHHHFFFFFFFHHHDD-
-   -EEHHFFFFFFFFFHHDD-
-   -EEHHFFFFFFFFFHHDD-
-   -EEHHFFFFFFFFFHHDD-
-   -EEHHHFFFFFFFHHHDD-
-   -HEEHHHHHHHHHHHDDH-
-   -HHEDDDDDDDDDDDDHH-
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
    -------------------
 MX/hi inactive box=0,0,17x9
    -------------------
-   -HHDDDDDDDDDDDDEHH-
-   -HDDHHHHHHHHHHHEEH-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -HDDHHHHHHHHHHHEEH-
-   -HHDEEEEEEEEEEEEHH-
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
    -------------------
 MX/hi disabled box=0,0,17x9
    -------------------
-   -HHDDDDDDDDDDDDEHH-
-   -HDDHHHHHHHHHHHEEH-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -HDDHHHHHHHHHHHEEH-
-   -HHDEEEEEEEEEEEEHH-
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
    -------------------
 == bitmap of 2 planes
 DEPTH/med normal box=-1,0,24x11
    --------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDD-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EHFFFHHHHHHHHHHHFFFFFFFE-
-   -EHFFFHFFFFFFFFFHFFFFFFFE-
-   -EHFFFHFFFHHHHHHHHHHHFFFE-
-   -EHFFFHFFFHHHHHHHHHHHFFFE-
-   -EHFFFHHHHHHHHHHHHHHHFFFE-
-   -EHFFFFFFFHHHHHHHHHHHFFFE-
-   -EHFFFFFFFHHHHHHHHHHHFFFE-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEEEEEEEE-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 DEPTH/med selected box=-1,0,24x11
    --------------------------
-   -DEEEEEEEEEEEEEEEEEEEEEEE-
-   -EHHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHEEEEEEEEEEEHHHHHHHD-
-   -EHHHHEHHHHHHHHHEHHHHHHHD-
-   -EHHHHEHHHEEEEEEEEEEEHHHD-
-   -EHHHHEHHHEEEEEEEEEEEHHHD-
-   -EHHHHEEEEEEEEEEEEEEEHHHD-
-   -EHHHHHHHHEEEEEEEEEEEHHHD-
-   -EHHHHHHHHEEEEEEEEEEEHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHHD-
-   -EDDDDDDDDDDDDDDDDDDDDDDD-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 ZOOM/med normal box=-1,0,24x11
    --------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDD-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EHFFFFHHHHHHHHHHHHHFFFFE-
-   -EHFFFFHHFFFHHFFFFFHFFFFE-
-   -EHFFFFHHFFFHHFFFFFHFFFFE-
-   -EHFFFFHHHHHHHFFFFFHFFFFE-
-   -EHFFFFHFFFFFFFFFFFHFFFFE-
-   -EHFFFFHFFFFFFFFFFFHFFFFE-
-   -EHFFFFHHHHHHHHHHHHHFFFFE-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEEEEEEEE-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 ZOOM/med selected box=-1,0,24x11
    --------------------------
-   -DEEEEEEEEEEEEEEEEEEEEEEE-
-   -EHHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHEEEEEEEEEEEEEHHHHD-
-   -EHHHHHEEFFFEEHHHHHEHHHHD-
-   -EHHHHHEEFFFEEHHHHHEHHHHD-
-   -EHHHHHEEEEEEEHHHHHEHHHHD-
-   -EHHHHHEHHHHHHHHHHHEHHHHD-
-   -EHHHHHEHHHHHHHHHHHEHHHHD-
-   -EHHHHHEEEEEEEEEEEEEHHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHHD-
-   -EDDDDDDDDDDDDDDDDDDDDDDD-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 SIZE/med normal box=0,0,18x10
    --------------------
-   -DHHHHHHHHHHHHHHHHE-
-   -HFFFFFFFFFFFFFFFFE-
-   -HFFFFFFFFFFFHHHFFE-
-   -HFFFFFFFFFHHFFHFFE-
-   -HFFFFFFFHHFFFFHFFE-
-   -HFFFFFHHFFFFFFHFFE-
-   -HFFFHHFFFFFFFFHFFE-
-   -HFFFHHHHHHHHHHHFFE-
-   -HFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 SIZE/med selected box=0,0,18x10
    --------------------
-   -DHHHHHHHHHHHHHHHHE-
-   -HFFFFFFFFFFFFFFFFE-
-   -HFFFFFFFFFFFHHHFFE-
-   -HFFFFFFFFFHHFFHFFE-
-   -HFFFFFFFHHFFFFHFFE-
-   -HFFFFFHHFFFFFFHFFE-
-   -HFFFHHFFFFFFFFHFFE-
-   -HFFFHHHHHHHHHHHFFE-
-   -HFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 CLOSE/med normal box=0,0,20x11
    ----------------------
-   -DDDDDDDDDDDDDDDDDDDD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DFFFFFFHHHHHFFFFFFHD-
-   -DFFFFFFHDDDHFFFFFFHD-
-   -DFFFFFFHDDDHFFFFFFHD-
-   -DFFFFFFHDDDHFFFFFFHD-
-   -DFFFFFFHHHHHFFFFFFHD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DEEEEEEEEEEEEEEEEEEE-
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
    ----------------------
 CLOSE/med selected box=0,0,20x11
    ----------------------
-   -EEEEEEEEEEEEEEEEEEED-
-   -EHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHEEEEEHHHHHHHD-
-   -EHHHHHHEHHHEHHHHHHHD-
-   -EHHHHHHEHHHEHHHHHHHD-
-   -EHHHHHHEHHHEHHHHHHHD-
-   -EHHHHHHEEEEEHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHD-
-   -DDDDDDDDDDDDDDDDDDDE-
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
    ----------------------
 SDEPTH/med normal box=0,0,23x11
    -------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDD-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHEEEEEEEEEEEHHHHHHHE-
-   -DHHHEHHHHHHHHHEHHHHHHHE-
-   -DHHHEHHHEEEEEEEEEEEHHHE-
-   -DHHHEHHHEEEEEEEEEEEHHHE-
-   -DHHHEEEEEEEEEEEEEEEHHHE-
-   -DHHHHHHHEEEEEEEEEEEHHHE-
-   -DHHHHHHHEEEEEEEEEEEHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -EEEEEEEEEEEEEEEEEEEEEEE-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 SDEPTH/med selected box=0,0,23x11
    -------------------------
-   -EEEEEEEEEEEEEEEEEEEEEEE-
-   -EEEEEEEEEEEEEEEEEEEEEED-
-   -EEEEHHHHHHHHHHHEEEEEEED-
-   -EEEEHEEEEEEEEEHEEEEEEED-
-   -EEEEHEEEHHHHHHHHHHHEEED-
-   -EEEEHEEEHHHHHHHHHHHEEED-
-   -EEEEHHHHHHHHHHHHHHHEEED-
-   -EEEEEEEEHHHHHHHHHHHEEED-
-   -EEEEEEEEHHHHHHHHHHHEEED-
-   -EEEEEEEEEEEEEEEEEEEEEED-
-   -DDDDDDDDDDDDDDDDDDDDDDD-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 LEFT/med normal box=0,0,16x10
    ------------------
-   -DDDDDDDDDDDDDDDD-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFFFFFHHFFFFF-
-   -HFFFFFFHHHFFFFFF-
-   -HFFFFHHHHFFFFFFF-
-   -HFFFFFFHHHFFFFFF-
-   -HFFFFFFFFHHFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -EEEEEEEEEEEEEEEE-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 LEFT/med selected box=0,0,16x10
    ------------------
-   -EEEEEEEEEEEEEEEE-
-   -HHHHHHHHHHHHHHHF-
-   -HHHHHHHHHEEHHHHF-
-   -HHHHHHHEEEHHHHHF-
-   -HHHHHEEEEHHHHHHF-
-   -HHHHHHHEEEHHHHHF-
-   -HHHHHHHHHEEHHHHF-
-   -HHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHF-
-   -DDDDDDDDDDDDDDDD-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 UP/med normal box=0,0,18x11
    --------------------
-   -DHHHHHHHHHHHHHHHHE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFHHFFFFFFFE-
-   -DFFFFFFHHHHFFFFFFE-
-   -DFFFFFHHHHHHFFFFFE-
-   -DFFFFHHHFFHHHFFFFE-
-   -DFFFHHFFFFFFHHFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 UP/med selected box=0,0,18x11
    --------------------
-   -EHHHHHHHHHHHHHHHHE-
-   -EHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHEEHHHHHHHD-
-   -EHHHHHHEEEEHHHHHHD-
-   -EHHHHHEEEEEEHHHHHD-
-   -EHHHHEEEHHEEEHHHHD-
-   -EHHHEEHHHHHHEEHHHD-
-   -EHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHD-
-   -DFFFFFFFFFFFFFFFFD-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 RIGHT/med normal box=0,0,16x10
    ------------------
-   -DDDDDDDDDDDDDDDD-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFHHFFFFFFFFF-
-   -HFFFFFHHHFFFFFFF-
-   -HFFFFFFHHHHFFFFF-
-   -HFFFFFHHHFFFFFFF-
-   -HFFFFHHFFFFFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -EEEEEEEEEEEEEEEE-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 RIGHT/med selected box=0,0,16x10
    ------------------
-   -EEEEEEEEEEEEEEEE-
-   -HHHHHHHHHHHHHHHF-
-   -HHHHHEEHHHHHHHHF-
-   -HHHHHHEEEHHHHHHF-
-   -HHHHHHHEEEEHHHHF-
-   -HHHHHHEEEHHHHHHF-
-   -HHHHHEEHHHHHHHHF-
-   -HHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHF-
-   -DDDDDDDDDDDDDDDD-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 DOWN/med normal box=0,0,18x11
    --------------------
-   -DHHHHHHHHHHHHHHHHE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFHHFFFFFFHHFFFE-
-   -DFFFFHHHFFHHHFFFFE-
-   -DFFFFFHHHHHHFFFFFE-
-   -DFFFFFFHHHHFFFFFFE-
-   -DFFFFFFFHHFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 DOWN/med selected box=0,0,18x11
    --------------------
-   -EHHHHHHHHHHHHHHHHE-
-   -EHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHD-
-   -EHHHEEHHHHHHEEHHHD-
-   -EHHHHEEEHHEEEHHHHD-
-   -EHHHHHEEEEEEHHHHHD-
-   -EHHHHHHEEEEHHHHHHD-
-   -EHHHHHHHEEHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHD-
-   -DFFFFFFFFFFFFFFFFD-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 CHECK/med normal box=0,0,26x11
    ----------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDDDE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DEEEEEEEEEEEEEEEEEEEEEEEEE-
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
    ----------------------------
 CHECK/med selected box=0,0,26x11
    ----------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDDDE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHCCCHHHHEE-
-   -DDHHHHHHHHHHHHHHCCHHHHHHEE-
-   -DDHHHHHHHHHHHHHCCHHHHHHHEE-
-   -DDHHHHHCCCHHHHCCHHHHHHHHEE-
-   -DDHHHHHHCCCHHCCHHHHHHHHHEE-
-   -DDHHHHHHHCCCCCHHHHHHHHHHEE-
-   -DDHHHHHHHHCCCHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DEEEEEEEEEEEEEEEEEEEEEEEEE-
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
    ----------------------------
 MX/med normal box=0,0,17x9
    -------------------
-   -HHDDDDDDDDDDDDEHH-
-   -HDDHHHHHHHHHHHEEH-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -HDDHHHHHHHHHHHEEH-
-   -HHDEEEEEEEEEEEEHH-
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
    -------------------
 MX/med selected box=0,0,17x9
    -------------------
-   -HHEEEEEEEEEEEEDHH-
-   -HEEHHHHHHHHHHHDDH-
-   -EEHHHFFFFFFFHHHDD-
-   -EEHHFFFFFFFFFHHDD-
-   -EEHHFFFFFFFFFHHDD-
-   -EEHHFFFFFFFFFHHDD-
-   -EEHHHFFFFFFFHHHDD-
-   -HEEHHHHHHHHHHHDDH-
-   -HHEDDDDDDDDDDDDHH-
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
    -------------------
 == DrawInfo of 2 planes
 DEPTH/med normal box=-1,0,24x11
    --------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDD-
-   -EDFFFFFFFFFFFFFFFFFFFFFE-
-   -EDFFFEEEEEEEEEEEFFFFFFFE-
-   -EDFFFEHHHHHHHHHEFFFFFFFE-
-   -EDFFFEHHHEEEEEEEEEEEFFFE-
-   -EDFFFEHHHEDDDDDDDDDEFFFE-
-   -EDFFFEEEEEDDDDDDDDDEFFFE-
-   -EDFFFFFFFEDDDDDDDDDEFFFE-
-   -EDFFFFFFFEEEEEEEEEEEFFFE-
-   -EDFFFFFFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEEEEEEEE-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 DEPTH/med selected box=-1,0,24x11
    --------------------------
-   -DEEEEEEEEEEEEEEEEEEEEEEE-
-   -EEFFFFFFFFFFFFFFFFFFFFFD-
-   -EEFFFEEEEEEEEEEEFFFFFFFD-
-   -EEFFFEHHHHHHHHHEFFFFFFFD-
-   -EEFFFEHHHEEEEEEEEEEEFFFD-
-   -EEFFFEHHHEDDDDDEDDDEFFFD-
-   -EEFFFEEEEEEEEEEEDDDEFFFD-
-   -EEFFFFFFFEDDDDDDDDDEFFFD-
-   -EEFFFFFFFEEEEEEEEEEEFFFD-
-   -EEFFFFFFFFFFFFFFFFFFFFFD-
-   -EDDDDDDDDDDDDDDDDDDDDDDD-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 ZOOM/med normal box=-1,0,24x11
    --------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDD-
-   -EDFFFFFFFFFFFFFFFFFFFFFE-
-   -EDFFFFEEEEEEEEEEEEEFFFFE-
-   -EDFFFFEEDDDEEFFFFFEFFFFE-
-   -EDFFFFEEDDDEEFFFFFEFFFFE-
-   -EDFFFFEEEEEEEFFFFFEFFFFE-
-   -EDFFFFEFFFFFFFFFFFEFFFFE-
-   -EDFFFFEFFFFFFFFFFFEFFFFE-
-   -EDFFFFEEEEEEEEEEEEEFFFFE-
-   -EDFFFFFFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEEEEEEEE-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 ZOOM/med selected box=-1,0,24x11
    --------------------------
-   -DEEEEEEEEEEEEEEEEEEEEEEE-
-   -EEFFFFFFFFFFFFFFFFFFFFFD-
-   -EEFFFFEEEEEEEEEEEEEFFFFD-
-   -EEFFFFEEFFFEEDDDDDEFFFFD-
-   -EEFFFFEEFFFEEDDDDDEFFFFD-
-   -EEFFFFEEEEEEEDDDDDEFFFFD-
-   -EEFFFFEDDDDDDDDDDDEFFFFD-
-   -EEFFFFEDDDDDDDDDDDEFFFFD-
-   -EEFFFFEEEEEEEEEEEEEFFFFD-
-   -EEFFFFFFFFFFFFFFFFFFFFFD-
-   -EDDDDDDDDDDDDDDDDDDDDDDD-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 SIZE/med normal box=0,0,18x10
    --------------------
-   -DDDDDDDDDDDDDDDDDE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFEEEFFE-
-   -DFFFFFFFFFEEDDEFFE-
-   -DFFFFFFFEEDDDDEFFE-
-   -DFFFFFEEDDDDDDEFFE-
-   -DFFFEEDDDDDDDDEFFE-
-   -DFFFEEEEEEEEEEEFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 SIZE/med selected box=0,0,18x10
    --------------------
-   -DDDDDDDDDDDDDDDDDE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFEEEFFE-
-   -DFFFFFFFFFEEDDEFFE-
-   -DFFFFFFFEEDDDDEFFE-
-   -DFFFFFEEDDDDDDEFFE-
-   -DFFFEEDDDDDDDDEFFE-
-   -DFFFEEEEEEEEEEEFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 CLOSE/med normal box=0,0,20x11
    ----------------------
-   -DDDDDDDDDDDDDDDDDDDD-
-   -DFFFFFFFFFFFFFFFFFED-
-   -DFFFFFFFFFFFFFFFFFED-
-   -DFFFFFFEEEEEFFFFFFED-
-   -DFFFFFFEDDDEFFFFFFED-
-   -DFFFFFFEDDDEFFFFFFED-
-   -DFFFFFFEDDDEFFFFFFED-
-   -DFFFFFFEEEEEFFFFFFED-
-   -DFFFFFFFFFFFFFFFFFED-
-   -DFFFFFFFFFFFFFFFFFED-
-   -DEEEEEEEEEEEEEEEEEEE-
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
    ----------------------
 CLOSE/med selected box=0,0,20x11
    ----------------------
-   -EEEEEEEEEEEEEEEEEEED-
-   -EFFFFFFFFFFFFFFFFFDD-
-   -EFFFFFFFFFFFFFFFFFDD-
-   -EFFFFFFEEEEEFFFFFFDD-
-   -EFFFFFFEHHHEFFFFFFDD-
-   -EFFFFFFEHHHEFFFFFFDD-
-   -EFFFFFFEHHHEFFFFFFDD-
-   -EFFFFFFEEEEEFFFFFFDD-
-   -EFFFFFFFFFFFFFFFFFDD-
-   -EFFFFFFFFFFFFFFFFFDD-
-   -DDDDDDDDDDDDDDDDDDDE-
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
    ----------------------
 SDEPTH/med normal box=0,0,23x11
    -------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDD-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHEEEEEEEEEEEHHHHHHHE-
-   -DHHHEHHHHHHHHHEHHHHHHHE-
-   -DHHHEHHHEEEEEEEEEEEHHHE-
-   -DHHHEHHHEDDDDDDDDDEHHHE-
-   -DHHHEEEEEDDDDDDDDDEHHHE-
-   -DHHHHHHHEDDDDDDDDDEHHHE-
-   -DHHHHHHHEEEEEEEEEEEHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -EEEEEEEEEEEEEEEEEEEEEEE-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 SDEPTH/med selected box=0,0,23x11
    -------------------------
-   -EEEEEEEEEEEEEEEEEEEEEEE-
-   -EHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHEEEEEEEEEEEHHHHHHHD-
-   -EHHHEHHHHHHHHHEHHHHHHHD-
-   -EHHHEHHHEEEEEEEEEEEHHHD-
-   -EHHHEHHHEDDDDDEDDDEHHHD-
-   -EHHHEEEEEEEEEEEDDDEHHHD-
-   -EHHHHHHHEDDDDDDDDDEHHHD-
-   -EHHHHHHHEEEEEEEEEEEHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHD-
-   -DDDDDDDDDDDDDDDDDDDDDDD-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 LEFT/med normal box=0,0,16x10
    ------------------
-   -DDDDDDDDDDDDDDDD-
-   -DFFFFFFFFFFFFFFE-
-   -DFFFFFFFFEEFFFFE-
-   -DFFFFFFEEEFFFFFE-
-   -DFFFFEEEEFFFFFFE-
-   -DFFFFFFEEEFFFFFE-
-   -DFFFFFFFFEEFFFFE-
-   -DFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEE-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 LEFT/med selected box=0,0,16x10
    ------------------
-   -EEEEEEEEEEEEEEEE-
-   -EFFFFFFFFFFFFFFD-
-   -EFFFFFFFFEEFFFFD-
-   -EFFFFFFEEEFFFFFD-
-   -EFFFFEEEEFFFFFFD-
-   -EFFFFFFEEEFFFFFD-
-   -EFFFFFFFFEEFFFFD-
-   -EFFFFFFFFFFFFFFD-
-   -EFFFFFFFFFFFFFFD-
-   -DDDDDDDDDDDDDDDD-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 UP/med normal box=0,0,18x11
    --------------------
-   -DDDDDDDDDDDDDDDDDE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFEEFFFFFFFE-
-   -DFFFFFFEEEEFFFFFFE-
-   -DFFFFFEEEEEEFFFFFE-
-   -DFFFFEEEFFEEEFFFFE-
-   -DFFFEEFFFFFFEEFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DEEEEEEEEEEEEEEEEE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 UP/med selected box=0,0,18x11
    --------------------
-   -EEEEEEEEEEEEEEEEEE-
-   -EFFFFFFFFFFFFFFFFD-
-   -EFFFFFFFFFFFFFFFFD-
-   -EFFFFFFFEEFFFFFFFD-
-   -EFFFFFFEEEEFFFFFFD-
-   -EFFFFFEEEEEEFFFFFD-
-   -EFFFFEEEFFEEEFFFFD-
-   -EFFFEEFFFFFFEEFFFD-
-   -EFFFFFFFFFFFFFFFFD-
-   -EFFFFFFFFFFFFFFFFD-
-   -DDDDDDDDDDDDDDDDDD-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 RIGHT/med normal box=0,0,16x10
    ------------------
-   -DDDDDDDDDDDDDDDD-
-   -DFFFFFFFFFFFFFFE-
-   -DFFFFEEFFFFFFFFE-
-   -DFFFFFEEEFFFFFFE-
-   -DFFFFFFEEEEFFFFE-
-   -DFFFFFEEEFFFFFFE-
-   -DFFFFEEFFFFFFFFE-
-   -DFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEE-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 RIGHT/med selected box=0,0,16x10
    ------------------
-   -EEEEEEEEEEEEEEEE-
-   -EFFFFFFFFFFFFFFD-
-   -EFFFFEEFFFFFFFFD-
-   -EFFFFFEEEFFFFFFD-
-   -EFFFFFFEEEEFFFFD-
-   -EFFFFFEEEFFFFFFD-
-   -EFFFFEEFFFFFFFFD-
-   -EFFFFFFFFFFFFFFD-
-   -EFFFFFFFFFFFFFFD-
-   -DDDDDDDDDDDDDDDD-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 DOWN/med normal box=0,0,18x11
    --------------------
-   -DDDDDDDDDDDDDDDDDE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFEEFFFFFFEEFFFE-
-   -DFFFFEEEFFEEEFFFFE-
-   -DFFFFFEEEEEEFFFFFE-
-   -DFFFFFFEEEEFFFFFFE-
-   -DFFFFFFFEEFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DEEEEEEEEEEEEEEEEE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 DOWN/med selected box=0,0,18x11
    --------------------
-   -EEEEEEEEEEEEEEEEEE-
-   -EFFFFFFFFFFFFFFFFD-
-   -EFFFFFFFFFFFFFFFFD-
-   -EFFFEEFFFFFFEEFFFD-
-   -EFFFFEEEFFEEEFFFFD-
-   -EFFFFFEEEEEEFFFFFD-
-   -EFFFFFFEEEEFFFFFFD-
-   -EFFFFFFFEEFFFFFFFD-
-   -EFFFFFFFFFFFFFFFFD-
-   -EFFFFFFFFFFFFFFFFD-
-   -DDDDDDDDDDDDDDDDDD-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 CHECK/med normal box=0,0,26x11
    ----------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDDDE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DEEEEEEEEEEEEEEEEEEEEEEEEE-
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
    ----------------------------
 CHECK/med selected box=0,0,26x11
    ----------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDDDE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHCCCHHHHEE-
-   -DDHHHHHHHHHHHHHHCCHHHHHHEE-
-   -DDHHHHHHHHHHHHHCCHHHHHHHEE-
-   -DDHHHHHCCCHHHHCCHHHHHHHHEE-
-   -DDHHHHHHCCCHHCCHHHHHHHHHEE-
-   -DDHHHHHHHCCCCCHHHHHHHHHHEE-
-   -DDHHHHHHHHCCCHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DEEEEEEEEEEEEEEEEEEEEEEEEE-
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
    ----------------------------
 MX/med normal box=0,0,17x9
    -------------------
-   -HHDDDDDDDDDDDDEHH-
-   -HDDHHHHHHHHHHHEEH-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -HDDHHHHHHHHHHHEEH-
-   -HHDEEEEEEEEEEEEHH-
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
    -------------------
 MX/med selected box=0,0,17x9
    -------------------
-   -HHEEEEEEEEEEEEDHH-
-   -HEEHHHHHHHHHHHDDH-
-   -EEHHHFFFFFFFHHHDD-
-   -EEHHFFFFFFFFFHHDD-
-   -EEHHFFFFFFFFFHHDD-
-   -EEHHFFFFFFFFFHHDD-
-   -EEHHHFFFFFFFHHHDD-
-   -HEEHHHHHHHHHHHDDH-
-   -HHEDDDDDDDDDDDDHH-
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
    -------------------
 == old look
 DEPTH/med normal box=-1,0,24x11
    --------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDD-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EHFFFHHHHHHHHHHHFFFFFFFE-
-   -EHFFFHFFFFFFFFFHFFFFFFFE-
-   -EHFFFHFFFHHHHHHHHHHHFFFE-
-   -EHFFFHFFFHHHHHHHHHHHFFFE-
-   -EHFFFHHHHHHHHHHHHHHHFFFE-
-   -EHFFFFFFFHHHHHHHHHHHFFFE-
-   -EHFFFFFFFHHHHHHHHHHHFFFE-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEEEEEEEE-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 DEPTH/med selected box=-1,0,24x11
    --------------------------
-   -DEEEEEEEEEEEEEEEEEEEEEEE-
-   -EHHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHEEEEEEEEEEEHHHHHHHD-
-   -EHHHHEHHHHHHHHHEHHHHHHHD-
-   -EHHHHEHHHEEEEEEEEEEEHHHD-
-   -EHHHHEHHHEEEEEEEEEEEHHHD-
-   -EHHHHEEEEEEEEEEEEEEEHHHD-
-   -EHHHHHHHHEEEEEEEEEEEHHHD-
-   -EHHHHHHHHEEEEEEEEEEEHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHHD-
-   -EDDDDDDDDDDDDDDDDDDDDDDD-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 ZOOM/med normal box=-1,0,24x11
    --------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDD-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EHFFFFHHHHHHHHHHHHHFFFFE-
-   -EHFFFFHHFFFHHFFFFFHFFFFE-
-   -EHFFFFHHFFFHHFFFFFHFFFFE-
-   -EHFFFFHHHHHHHFFFFFHFFFFE-
-   -EHFFFFHFFFFFFFFFFFHFFFFE-
-   -EHFFFFHFFFFFFFFFFFHFFFFE-
-   -EHFFFFHHHHHHHHHHHHHFFFFE-
-   -EHFFFFFFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEEEEEEEE-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 ZOOM/med selected box=-1,0,24x11
    --------------------------
-   -DEEEEEEEEEEEEEEEEEEEEEEE-
-   -EHHHHHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHEEEEEEEEEEEEEHHHHD-
-   -EHHHHHEEFFFEEHHHHHEHHHHD-
-   -EHHHHHEEFFFEEHHHHHEHHHHD-
-   -EHHHHHEEEEEEEHHHHHEHHHHD-
-   -EHHHHHEHHHHHHHHHHHEHHHHD-
-   -EHHHHHEHHHHHHHHHHHEHHHHD-
-   -EHHHHHEEEEEEEEEEEEEHHHHD-
-   -EHHHHHHHHHHHHHHHHHHHHHHD-
-   -EDDDDDDDDDDDDDDDDDDDDDDD-
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
+*****************************
    --------------------------
 SIZE/med normal box=0,0,18x10
    --------------------
-   -DHHHHHHHHHHHHHHHHE-
-   -HFFFFFFFFFFFFFFFFE-
-   -HFFFFFFFFFFFHHHFFE-
-   -HFFFFFFFFFHHFFHFFE-
-   -HFFFFFFFHHFFFFHFFE-
-   -HFFFFFHHFFFFFFHFFE-
-   -HFFFHHFFFFFFFFHFFE-
-   -HFFFHHHHHHHHHHHFFE-
-   -HFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 SIZE/med selected box=0,0,18x10
    --------------------
-   -DHHHHHHHHHHHHHHHHE-
-   -HFFFFFFFFFFFFFFFFE-
-   -HFFFFFFFFFFFHHHFFE-
-   -HFFFFFFFFFHHFFHFFE-
-   -HFFFFFFFHHFFFFHFFE-
-   -HFFFFFHHFFFFFFHFFE-
-   -HFFFHHFFFFFFFFHFFE-
-   -HFFFHHHHHHHHHHHFFE-
-   -HFFFFFFFFFFFFFFFFE-
-   -EEEEEEEEEEEEEEEEEE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 CLOSE/med normal box=0,0,20x11
    ----------------------
-   -DDDDDDDDDDDDDDDDDDDD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DFFFFFFHHHHHFFFFFFHD-
-   -DFFFFFFHDDDHFFFFFFHD-
-   -DFFFFFFHDDDHFFFFFFHD-
-   -DFFFFFFHDDDHFFFFFFHD-
-   -DFFFFFFHHHHHFFFFFFHD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DFFFFFFFFFFFFFFFFFHD-
-   -DEEEEEEEEEEEEEEEEEEE-
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
    ----------------------
 CLOSE/med selected box=0,0,20x11
    ----------------------
-   -EEEEEEEEEEEEEEEEEEED-
-   -EHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHEEEEEHHHHHHHD-
-   -EHHHHHHEHHHEHHHHHHHD-
-   -EHHHHHHEHHHEHHHHHHHD-
-   -EHHHHHHEHHHEHHHHHHHD-
-   -EHHHHHHEEEEEHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHHHD-
-   -DDDDDDDDDDDDDDDDDDDE-
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
+*************************
    ----------------------
 SDEPTH/med normal box=0,0,23x11
    -------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDD-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -DHHHEEEEEEEEEEEHHHHHHHE-
-   -DHHHEHHHHHHHHHEHHHHHHHE-
-   -DHHHEHHHEEEEEEEEEEEHHHE-
-   -DHHHEHHHEEEEEEEEEEEHHHE-
-   -DHHHEEEEEEEEEEEEEEEHHHE-
-   -DHHHHHHHEEEEEEEEEEEHHHE-
-   -DHHHHHHHEEEEEEEEEEEHHHE-
-   -DHHHHHHHHHHHHHHHHHHHHHE-
-   -EEEEEEEEEEEEEEEEEEEEEEE-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 SDEPTH/med selected box=0,0,23x11
    -------------------------
-   -EEEEEEEEEEEEEEEEEEEEEEE-
-   -EEEEEEEEEEEEEEEEEEEEEED-
-   -EEEEHHHHHHHHHHHEEEEEEED-
-   -EEEEHEEEEEEEEEHEEEEEEED-
-   -EEEEHEEEHHHHHHHHHHHEEED-
-   -EEEEHEEEHHHHHHHHHHHEEED-
-   -EEEEHHHHHHHHHHHHHHHEEED-
-   -EEEEEEEEHHHHHHHHHHHEEED-
-   -EEEEEEEEHHHHHHHHHHHEEED-
-   -EEEEEEEEEEEEEEEEEEEEEED-
-   -DDDDDDDDDDDDDDDDDDDDDDD-
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
+****************************
    -------------------------
 LEFT/med normal box=0,0,16x10
    ------------------
-   -DDDDDDDDDDDDDDDD-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFFFFFHHFFFFF-
-   -HFFFFFFHHHFFFFFF-
-   -HFFFFHHHHFFFFFFF-
-   -HFFFFFFHHHFFFFFF-
-   -HFFFFFFFFHHFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -EEEEEEEEEEEEEEEE-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 LEFT/med selected box=0,0,16x10
    ------------------
-   -EEEEEEEEEEEEEEEE-
-   -HHHHHHHHHHHHHHHF-
-   -HHHHHHHHHEEHHHHF-
-   -HHHHHHHEEEHHHHHF-
-   -HHHHHEEEEHHHHHHF-
-   -HHHHHHHEEEHHHHHF-
-   -HHHHHHHHHEEHHHHF-
-   -HHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHF-
-   -DDDDDDDDDDDDDDDD-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 UP/med normal box=0,0,18x11
    --------------------
-   -DHHHHHHHHHHHHHHHHE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFHHFFFFFFFE-
-   -DFFFFFFHHHHFFFFFFE-
-   -DFFFFFHHHHHHFFFFFE-
-   -DFFFFHHHFFHHHFFFFE-
-   -DFFFHHFFFFFFHHFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 UP/med selected box=0,0,18x11
    --------------------
-   -EHHHHHHHHHHHHHHHHE-
-   -EHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHEEHHHHHHHD-
-   -EHHHHHHEEEEHHHHHHD-
-   -EHHHHHEEEEEEHHHHHD-
-   -EHHHHEEEHHEEEHHHHD-
-   -EHHHEEHHHHHHEEHHHD-
-   -EHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHD-
-   -DFFFFFFFFFFFFFFFFD-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 RIGHT/med normal box=0,0,16x10
    ------------------
-   -DDDDDDDDDDDDDDDD-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFHHFFFFFFFFF-
-   -HFFFFFHHHFFFFFFF-
-   -HFFFFFFHHHHFFFFF-
-   -HFFFFFHHHFFFFFFF-
-   -HFFFFHHFFFFFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -HFFFFFFFFFFFFFFF-
-   -EEEEEEEEEEEEEEEE-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 RIGHT/med selected box=0,0,16x10
    ------------------
-   -EEEEEEEEEEEEEEEE-
-   -HHHHHHHHHHHHHHHF-
-   -HHHHHEEHHHHHHHHF-
-   -HHHHHHEEEHHHHHHF-
-   -HHHHHHHEEEEHHHHF-
-   -HHHHHHEEEHHHHHHF-
-   -HHHHHEEHHHHHHHHF-
-   -HHHHHHHHHHHHHHHF-
-   -HHHHHHHHHHHHHHHF-
-   -DDDDDDDDDDDDDDDD-
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
+*********************
    ------------------
 DOWN/med normal box=0,0,18x11
    --------------------
-   -DHHHHHHHHHHHHHHHHE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFHHFFFFFFHHFFFE-
-   -DFFFFHHHFFHHHFFFFE-
-   -DFFFFFHHHHHHFFFFFE-
-   -DFFFFFFHHHHFFFFFFE-
-   -DFFFFFFFHHFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
-   -DFFFFFFFFFFFFFFFFE-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 DOWN/med selected box=0,0,18x11
    --------------------
-   -EHHHHHHHHHHHHHHHHE-
-   -EHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHD-
-   -EHHHEEHHHHHHEEHHHD-
-   -EHHHHEEEHHEEEHHHHD-
-   -EHHHHHEEEEEEHHHHHD-
-   -EHHHHHHEEEEHHHHHHD-
-   -EHHHHHHHEEHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHD-
-   -EHHHHHHHHHHHHHHHHD-
-   -DFFFFFFFFFFFFFFFFD-
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
+***********************
    --------------------
 CHECK/med normal box=0,0,26x11
    ----------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDDDE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DEEEEEEEEEEEEEEEEEEEEEEEEE-
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
    ----------------------------
 CHECK/med selected box=0,0,26x11
    ----------------------------
-   -DDDDDDDDDDDDDDDDDDDDDDDDDE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHCCCHHHHEE-
-   -DDHHHHHHHHHHHHHHCCHHHHHHEE-
-   -DDHHHHHHHHHHHHHCCHHHHHHHEE-
-   -DDHHHHHCCCHHHHCCHHHHHHHHEE-
-   -DDHHHHHHCCCHHCCHHHHHHHHHEE-
-   -DDHHHHHHHCCCCCHHHHHHHHHHEE-
-   -DDHHHHHHHHCCCHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHHHHHHHHHHEE-
-   -DEEEEEEEEEEEEEEEEEEEEEEEEE-
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
+*******************************
    ----------------------------
 MX/med normal box=0,0,17x9
    -------------------
-   -HHDDDDDDDDDDDDEHH-
-   -HDDHHHHHHHHHHHEEH-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -DDHHHHHHHHHHHHHEE-
-   -HDDHHHHHHHHHHHEEH-
-   -HHDEEEEEEEEEEEEHH-
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
    -------------------
 MX/med selected box=0,0,17x9
    -------------------
-   -HHEEEEEEEEEEEEDHH-
-   -HEEHHHHHHHHHHHDDH-
-   -EEHHHFFFFFFFHHHDD-
-   -EEHHFFFFFFFFFHHDD-
-   -EEHHFFFFFFFFFHHDD-
-   -EEHHFFFFFFFFFHHDD-
-   -EEHHHFFFFFFFHHHDD-
-   -HEEHHHHHHHHHHHDDH-
-   -HHEDDDDDDDDDDDDHH-
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
+**********************
    -------------------

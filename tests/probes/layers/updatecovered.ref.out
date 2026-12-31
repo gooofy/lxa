@@ -17,8 +17,8 @@
   damaged, covered: 2
   not damaged, visible: -1
   not damaged, covered: -1
-  covered = p0 0x83d19a89 p1 0x8f914d31
-  alone = p0 0x91958d0c p1 0x9d152a4e
+  covered = * *
+  alone = * *
 -- smart, sized, cover moved
   before L0 bounds 10,10-114,79 refresh yes front L1 back L-1
    visible: 0-19:0-104 20-69:0-49
@@ -38,9 +38,9 @@
   damaged, covered: 2
   not damaged, visible: -1
   not damaged, covered: -1
-  covered = p0 0x83d19a89 p1 0x8f914d31
-  uncovered = p0 0xdec09a49 p1 0xaf9549d5
-  alone = p0 0x91958d0c p1 0x9d152a4e
+  covered = * *
+  uncovered = * *
+  alone = * *
 -- smart, sized, cover to the back
   before L0 bounds 10,10-114,79 refresh yes front L1 back L-1
    visible: 0-19:0-104 20-69:0-49
@@ -60,50 +60,50 @@
   damaged, covered: 2
   not damaged, visible: -1
   not damaged, covered: -1
-  covered = p0 0x83d19a89 p1 0x8f914d31
-  uncovered = p0 0x46b0db60 p1 0x206e20ea
-  alone = p0 0x91958d0c p1 0x9d152a4e
+  covered = * *
+  uncovered = * *
+  alone = * *
 -- smart, nothing drawn
-  covered = p0 0x83d19a89 p1 0xc37608f9
-  alone = p0 0x770c6ec9 p1 0x8c62f7f5
+  covered = * *
+  alone = * *
 -- smart, two updates of one damage, two covers
   update L0 bounds 10,10-89,59 refresh no front L1 back L-1
    visible: 10-19:30-70 20-29:30-49
    backing store: 20-29:50-70 30-40:30-70
    obscured:
    damage: 10-40:30-70
-  covered = p0 0x55c60498 p1 0x4499ac64
+  covered = * *
   damaged, visible: 2
   damaged, covered: 1
   not damaged, visible: -1
   not damaged, covered: -1
-  covered = p0 0xedf3d352 p1 0xe25eed1a
-  alone = p0 0x2a947371 p1 0xa8a4fb48
+  covered = * *
+  alone = * *
 -- smart, drawn before and after
-  covered = p0 0x47af2f97 p1 0x4c201254
-  alone = p0 0x68d0db20 p1 0xf1305f58
+  covered = * *
+  alone = * *
 -- smart, all of the damage covered
   update L0 bounds 10,10-89,59 refresh no front L1 back L-1
    visible:
    backing store: 25-40:55-70
    obscured:
    damage: 25-40:55-70
-  covered = p0 0x83d19a89 p1 0xc37608f9
-  alone = p0 0x3a27442a p1 0x8d0fb40a
+  covered = * *
+  alone = * *
 -- smart, a clip region
   update L0 bounds 10,10-89,59 refresh no front L1 back L-1
    visible: 15-19:40-65 20-40:40-49
    backing store: 20-40:50-65
    obscured:
    damage: 10-40:30-70
-  covered = p0 0x29ccb548 p1 0x8968c451
-  alone = p0 0x8e5b452b p1 0x7c67272a
+  covered = * *
+  alone = * *
 -- smart, scrolled in the update
-  covered = p0 0xe25fdfe0 p1 0x4d2e2b94
-  alone = p0 0x53f9d34a p1 0xdfd67c52
+  covered = * *
+  alone = * *
 -- smart, copied in the update
-  covered = p0 0xa76fbc79 p1 0x1cd9cf89
-  alone = p0 0xb8a6dc39 p1 0x5c5c12c5
+  covered = * *
+  alone = * *
 -- simple, sized, cover deleted
   before L0 bounds 10,10-114,79 refresh yes front L1 back L-1
    visible: 0-19:0-104 20-69:0-49
@@ -123,8 +123,8 @@
   damaged, covered: -1
   not damaged, visible: -1
   not damaged, covered: -1
-  covered = p0 0x83d19a89 p1 0x8f914d31
-  alone = p0 0xfadd3675 p1 0x7b104b3d
+  covered = * *
+  alone = * *
 -- simple, sized, cover moved
   before L0 bounds 10,10-114,79 refresh yes front L1 back L-1
    visible: 0-19:0-104 20-69:0-49
@@ -144,9 +144,9 @@
   damaged, covered: -1
   not damaged, visible: -1
   not damaged, covered: -1
-  covered = p0 0x83d19a89 p1 0x8f914d31
-  uncovered = p0 0x2a93cb25 p1 0x309e792d
-  alone = p0 0xfadd3675 p1 0x7b104b3d
+  covered = * *
+  uncovered = * *
+  alone = * *
 -- simple, sized, cover to the back
   before L0 bounds 10,10-114,79 refresh yes front L1 back L-1
    visible: 0-19:0-104 20-69:0-49
@@ -166,50 +166,50 @@
   damaged, covered: -1
   not damaged, visible: -1
   not damaged, covered: -1
-  covered = p0 0x83d19a89 p1 0x8f914d31
-  uncovered = p0 0x43e8bb05 p1 0xa38576e9
-  alone = p0 0xfadd3675 p1 0x7b104b3d
+  covered = * *
+  uncovered = * *
+  alone = * *
 -- simple, nothing drawn
-  covered = p0 0x83d19a89 p1 0xc37608f9
-  alone = p0 0xfadd3675 p1 0xd7b10955
+  covered = * *
+  alone = * *
 -- simple, two updates of one damage, two covers
   update L0 bounds 10,10-89,59 refresh no front L1 back L-1
    visible: 10-19:30-70 20-29:30-49
    backing store:
    obscured:
    damage: 10-40:30-70
-  covered = p0 0x55c60498 p1 0x4499ac64
+  covered = * *
   damaged, visible: 2
   damaged, covered: -1
   not damaged, visible: -1
   not damaged, covered: -1
-  covered = p0 0xedf3d352 p1 0xe25eed1a
-  alone = p0 0x46044e46 p1 0xc3a670be
+  covered = * *
+  alone = * *
 -- simple, drawn before and after
-  covered = p0 0x47af2f97 p1 0x4c201254
-  alone = p0 0x8b93cf57 p1 0xdba4609c
+  covered = * *
+  alone = * *
 -- simple, all of the damage covered
   update L0 bounds 10,10-89,59 refresh no front L1 back L-1
    visible:
    backing store:
    obscured:
    damage: 25-40:55-70
-  covered = p0 0x83d19a89 p1 0xc37608f9
-  alone = p0 0xfadd3675 p1 0xd7b10955
+  covered = * *
+  alone = * *
 -- simple, a clip region
   update L0 bounds 10,10-89,59 refresh no front L1 back L-1
    visible: 15-19:40-65 20-40:40-49
    backing store:
    obscured:
    damage: 10-40:30-70
-  covered = p0 0x29ccb548 p1 0x8968c451
-  alone = p0 0x9a7bef1c p1 0x0bdd8355
+  covered = * *
+  alone = * *
 -- simple, scrolled in the update
-  covered = p0 0xbeb1a35d p1 0x85dfed99
-  alone = p0 0x28e97f79 p1 0xa184abb5
+  covered = * *
+  alone = * *
 -- simple, copied in the update
-  covered = p0 0x83d19a89 p1 0xc37608f9
-  alone = p0 0xfadd3675 p1 0xd7b10955
+  covered = * *
+  alone = * *
 -- super, sized, cover deleted
   before L0 bounds 10,10-114,79 refresh yes front L1 back L-1
    visible: 0-19:0-104 20-69:0-49
@@ -229,8 +229,8 @@
   damaged, covered: 2
   not damaged, visible: -1
   not damaged, covered: -1
-  covered = p0 0x83d19a89 p1 0x8f914d31
-  alone = p0 0x91958d0c p1 0x9d152a4e
+  covered = * *
+  alone = * *
 -- super, sized, cover moved
   before L0 bounds 10,10-114,79 refresh yes front L1 back L-1
    visible: 0-19:0-104 20-69:0-49
@@ -250,9 +250,9 @@
   damaged, covered: 2
   not damaged, visible: -1
   not damaged, covered: -1
-  covered = p0 0x83d19a89 p1 0x8f914d31
-  uncovered = p0 0xdec09a49 p1 0xaf9549d5
-  alone = p0 0x91958d0c p1 0x9d152a4e
+  covered = * *
+  uncovered = * *
+  alone = * *
 -- super, sized, cover to the back
   before L0 bounds 10,10-114,79 refresh yes front L1 back L-1
    visible: 0-19:0-104 20-69:0-49
@@ -272,41 +272,41 @@
   damaged, covered: 2
   not damaged, visible: -1
   not damaged, covered: -1
-  covered = p0 0x83d19a89 p1 0x8f914d31
-  uncovered = p0 0x46b0db60 p1 0x206e20ea
-  alone = p0 0x91958d0c p1 0x9d152a4e
+  covered = * *
+  uncovered = * *
+  alone = * *
 -- super, nothing drawn
-  covered = p0 0x83d19a89 p1 0xc37608f9
-  alone = p0 0x770c6ec9 p1 0x8c62f7f5
+  covered = * *
+  alone = * *
 -- super, two updates of one damage, two covers
   update L0 bounds 10,10-89,59 refresh no front L1 back L-1
    visible: 10-19:30-70 20-29:30-49
    backing store: 20-29:50-70 30-40:30-70
    obscured:
    damage: 10-40:30-70
-  covered = p0 0x55c60498 p1 0x4499ac64
+  covered = * *
   damaged, visible: 2
   damaged, covered: 1
   not damaged, visible: -1
   not damaged, covered: -1
-  covered = p0 0xedf3d352 p1 0xe25eed1a
-  alone = p0 0x2a947371 p1 0xa8a4fb48
+  covered = * *
+  alone = * *
 -- super, drawn before and after
-  covered = p0 0x47af2f97 p1 0x4c201254
-  alone = p0 0x68d0db20 p1 0xf1305f58
+  covered = * *
+  alone = * *
 -- super, all of the damage covered
   update L0 bounds 10,10-89,59 refresh no front L1 back L-1
    visible:
    backing store: 25-40:55-70
    obscured:
    damage: 25-40:55-70
-  covered = p0 0x83d19a89 p1 0xc37608f9
-  alone = p0 0x3a27442a p1 0x8d0fb40a
+  covered = * *
+  alone = * *
 -- super, a clip region
   update L0 bounds 10,10-89,59 refresh no front L1 back L-1
    visible: 15-19:40-65 20-40:40-49
    backing store: 20-40:50-65
    obscured:
    damage: 10-40:30-70
-  covered = p0 0x29ccb548 p1 0x8968c451
-  alone = p0 0x8e5b452b p1 0x7c67272a
+  covered = * *
+  alone = * *

@@ -1,32 +1,32 @@
-smart gzz, corner covered, larger, cover closed: covered 0x55753060 0x27dacd89 sized 0xbf6326bb 0xa051375a refreshed 0xbf6326bb 0xa051375a uncovered 0xc1a37704 0xef23b1d4
-smart gzz, title bar covered, larger, cover moved: covered 0xf9813858 0xfb04c350 sized 0x9abdf4dc 0xe3500af7 refreshed 0x9abdf4dc 0xe3500af7 uncovered 0xc379ad17 0x927fc887
-smart gzz, left covered, larger, cover to the back: covered 0x8bfe285f 0x8471ecee sized 0x5283338e 0x17a7102e uncovered 0xe39ff1aa 0xcc754ebe
-smart gzz, corner covered, smaller, cover moved: covered 0xa07a2bba 0xb37cd148 sized 0x25b9eeef 0x735ebe93 refreshed 0x3618808f 0x735ebe93 uncovered 0x6c526833 0x872e63f7
-smart gzz, title bar covered, smaller, cover to the back: covered 0xfca3df71 0x430b2cde sized 0xac5ab781 0x38694688 uncovered 0x6b6d3f24 0xa1fcaaba
-smart gzz, left covered, smaller, cover closed: covered 0x8bfe285f 0x8471ecee sized 0xea3ae0d4 0xd40b545d refreshed 0x01970994 0x33a19c41 uncovered 0xb25f6291 0x73c53240
-smart gzz, corner covered, wider, cover to the back: covered 0x55753060 0x27dacd89 sized 0xcea6247b 0x86a0f03a uncovered 0xd6565e81 0xa5db647a
-smart gzz, title bar covered, wider, cover closed: covered 0xfca3df71 0x430b2cde sized 0x4b71bc7d 0xa4172b61 refreshed 0x4b71bc7d 0xa4172b61 uncovered 0xbef341ec 0x6c30a7e4
-smart gzz, left covered, wider, cover moved: covered 0x90ef408f 0x20a28a62 sized 0x076ee73a 0xd55b1a05 refreshed 0x076ee73a 0xd55b1a05 uncovered 0xd1de7905 0xcaa0e4da
-smart gzz, corner covered, narrower, cover closed: covered 0x55753060 0x27dacd89 sized 0x96783e70 0x899a44bb refreshed 0x96783e70 0x899a44bb uncovered 0xd902bf36 0x456519e1
-smart gzz, title bar covered, narrower, cover moved: covered 0xf9813858 0xfb04c350 sized 0xab22a0b9 0x5c2ea71d refreshed 0xab22a0b9 0x5c2ea71d uncovered 0x8cc03e59 0x93751c3e
-smart gzz, left covered, narrower, cover to the back: covered 0x8bfe285f 0x8471ecee sized 0xb6585598 0x45c584c3 uncovered 0x749bf008 0x6061ef8b
-smart gzz, corner covered, higher, cover moved: covered 0xa07a2bba 0xb37cd148 sized 0xa0b3157a 0xc72110c8 refreshed 0xa0b3157a 0xc72110c8 uncovered 0xd3a8b7ee 0x9b003a7b
-smart gzz, title bar covered, higher, cover to the back: covered 0xfca3df71 0x430b2cde sized 0x159b4ef1 0x5c85c41e uncovered 0x5670d2c5 0xe81532e4
-smart gzz, left covered, higher, cover closed: covered 0x8bfe285f 0x8471ecee sized 0x92495d57 0x6164d8ae refreshed 0x92495d57 0x6164d8ae uncovered 0xf5612aad 0xf15c8040
-smart gzz, corner covered, lower, cover to the back: covered 0x55753060 0x27dacd89 sized 0x039a383c 0x25b6568d uncovered 0xffce6f58 0xd998fbcc
-smart gzz, title bar covered, lower, cover closed: covered 0xfca3df71 0x430b2cde sized 0x2fd257fe 0x8fc9d549 refreshed 0xc036bd7e 0x171156c9 uncovered 0x78ff2c22 0x0861f90b
-smart gzz, left covered, lower, cover moved: covered 0x90ef408f 0x20a28a62 sized 0xc6268f13 0xa1fad90a refreshed 0x072de193 0x97213b8a uncovered 0xbd7a4593 0x1288292e
-smart gzz, corner covered, wider and lower, cover closed: covered 0x55753060 0x27dacd89 sized 0xb6ab9597 0xcc096c5e refreshed 0xb6ab9597 0xcc096c5e uncovered 0x66c5a50a 0xdc38e2eb
-smart gzz, title bar covered, wider and lower, cover moved: covered 0xf9813858 0xfb04c350 sized 0xd4973901 0xb765da83 refreshed 0xd4973901 0xb765da83 uncovered 0xff979686 0x4d241e13
-smart gzz, left covered, wider and lower, cover to the back: covered 0x8bfe285f 0x8471ecee sized 0xabc2f553 0x5e64b12e uncovered 0x35c47453 0x72ec3fb3
-smart gzz, corner covered, zoomed, cover moved: covered 0xa07a2bba 0xb37cd148 sized 0xb75c9964 0xbd01e2f5 refreshed 0xb75c9964 0xbd01e2f5 uncovered 0xec3c85de 0xc216fa85
-smart gzz, title bar covered, zoomed, cover to the back: covered 0xfca3df71 0x430b2cde sized 0x78800c39 0x7ef0e04a uncovered 0x60baecf1 0x3a6edf18
-smart gzz, left covered, zoomed, cover closed: covered 0x8bfe285f 0x8471ecee sized 0xf07ff9cd 0x418ac048 refreshed 0xf07ff9cd 0x418ac048 uncovered 0x08d0fcfc 0x0dfd9096
-smart gzz, corner covered, larger, requester, cover moved: covered 0x4f9ca967 0xf1eddc86 sized 0xef89583f 0x1b68532a refreshed 0xef89583f 0x1b68532a uncovered 0x8f95c9d2 0xefa9ed72 without the requester 0x3fc8dd80 0xbe7c0cc4
-smart gzz, corner covered, smaller, requester, cover to the back: covered 0xdaf8d7c5 0x2605ddff sized 0xd17d76ba 0xcf581c61 uncovered 0x1ded097f 0x46e005d9 without the requester 0x239f4e71 0x65f19715
-smart gzz, corner covered, wider, requester, cover closed: covered 0xdaf8d7c5 0x2605ddff sized 0xf00694c1 0x7e82b350 refreshed 0xf00694c1 0x7e82b350 uncovered 0x7dfe215e 0xc11232ea without the requester 0xbef341ec 0x6c30a7e4
-smart gzz, corner covered, narrower, requester, cover moved: covered 0x4f9ca967 0xf1eddc86 sized 0x927285ad 0x7630b7f5 refreshed 0x927285ad 0x7630b7f5 uncovered 0x99004c24 0x37fd52e8 without the requester 0x68765714 0x4f7d06da
-smart gzz, corner covered, higher, requester, cover to the back: covered 0xdaf8d7c5 0x2605ddff sized 0xdeef9305 0x229a223f uncovered 0x584b5ca2 0x2a015ef5 without the requester 0xe761a6c7 0xf305db0f
-smart gzz, corner covered, lower, requester, cover closed: covered 0xdaf8d7c5 0x2605ddff sized 0xec8816e1 0x2614af3b refreshed 0xec8816e1 0x2614af3b uncovered 0x1a311a8b 0x6118fb6d without the requester 0x78ff2c22 0x0861f90b
-smart gzz, corner covered, wider and lower, requester, cover moved: covered 0x4f9ca967 0xf1eddc86 sized 0x8c69fbcb 0x2185d326 refreshed 0x8c69fbcb 0x2185d326 uncovered 0x77935e4a 0x86e58e46 without the requester 0xd7a09bf8 0xd72ea238
-smart gzz, corner covered, zoomed, requester, cover to the back: covered 0xdaf8d7c5 0x2605ddff sized 0x1341ad90 0xc9bac3a0 uncovered 0x82fdff23 0xe2d20c28 without the requester 0xc63c6168 0x0b581b53
+smart gzz, corner covered, larger, cover closed: covered * * sized * * refreshed * * uncovered * *
+smart gzz, title bar covered, larger, cover moved: covered * * sized * * refreshed * * uncovered * *
+smart gzz, left covered, larger, cover to the back: covered * * sized * * uncovered * *
+smart gzz, corner covered, smaller, cover moved: covered * * sized * * refreshed * * uncovered * *
+smart gzz, title bar covered, smaller, cover to the back: covered * * sized * * uncovered * *
+smart gzz, left covered, smaller, cover closed: covered * * sized * * refreshed * * uncovered * *
+smart gzz, corner covered, wider, cover to the back: covered * * sized * * uncovered * *
+smart gzz, title bar covered, wider, cover closed: covered * * sized * * refreshed * * uncovered * *
+smart gzz, left covered, wider, cover moved: covered * * sized * * refreshed * * uncovered * *
+smart gzz, corner covered, narrower, cover closed: covered * * sized * * refreshed * * uncovered * *
+smart gzz, title bar covered, narrower, cover moved: covered * * sized * * refreshed * * uncovered * *
+smart gzz, left covered, narrower, cover to the back: covered * * sized * * uncovered * *
+smart gzz, corner covered, higher, cover moved: covered * * sized * * refreshed * * uncovered * *
+smart gzz, title bar covered, higher, cover to the back: covered * * sized * * uncovered * *
+smart gzz, left covered, higher, cover closed: covered * * sized * * refreshed * * uncovered * *
+smart gzz, corner covered, lower, cover to the back: covered * * sized * * uncovered * *
+smart gzz, title bar covered, lower, cover closed: covered * * sized * * refreshed * * uncovered * *
+smart gzz, left covered, lower, cover moved: covered * * sized * * refreshed * * uncovered * *
+smart gzz, corner covered, wider and lower, cover closed: covered * * sized * * refreshed * * uncovered * *
+smart gzz, title bar covered, wider and lower, cover moved: covered * * sized * * refreshed * * uncovered * *
+smart gzz, left covered, wider and lower, cover to the back: covered * * sized * * uncovered * *
+smart gzz, corner covered, zoomed, cover moved: covered * * sized * * refreshed * * uncovered * *
+smart gzz, title bar covered, zoomed, cover to the back: covered * * sized * * uncovered * *
+smart gzz, left covered, zoomed, cover closed: covered * * sized * * refreshed * * uncovered * *
+smart gzz, corner covered, larger, requester, cover moved: covered * * sized * * refreshed * * uncovered * * without the requester * *
+smart gzz, corner covered, smaller, requester, cover to the back: covered * * sized * * uncovered * * without the requester * *
+smart gzz, corner covered, wider, requester, cover closed: covered * * sized * * refreshed * * uncovered * * without the requester * *
+smart gzz, corner covered, narrower, requester, cover moved: covered * * sized * * refreshed * * uncovered * * without the requester * *
+smart gzz, corner covered, higher, requester, cover to the back: covered * * sized * * uncovered * * without the requester * *
+smart gzz, corner covered, lower, requester, cover closed: covered * * sized * * refreshed * * uncovered * * without the requester * *
+smart gzz, corner covered, wider and lower, requester, cover moved: covered * * sized * * refreshed * * uncovered * * without the requester * *
+smart gzz, corner covered, zoomed, requester, cover to the back: covered * * sized * * uncovered * * without the requester * *

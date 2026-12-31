@@ -1,243 +1,243 @@
 -- smart refresh
-plain: one write XCP=19 YCP=0 0xf8b0c520
-plain: characters XCP=19 YCP=0 0xf8b0c520
-whole line: one write XCP=0 YCP=1 0x0df6e07f
-whole line: characters XCP=0 YCP=1 0x0df6e07f
-whole line and LF: one write XCP=1 YCP=1 0xc28a106e
-whole line and LF: characters XCP=1 YCP=1 0xc28a106e
-two lines: one write XCP=1 YCP=2 0xeb57592e
-two lines: characters XCP=1 YCP=2 0xeb57592e
-bold: one write XCP=12 YCP=0 0x1fa7e420
-bold: characters XCP=12 YCP=0 0x1fa7e420
-italic: one write XCP=13 YCP=0 0x2c40128a
-italic: characters XCP=13 YCP=0 0x7666cfc2
-underlined: one write XCP=10 YCP=0 0xda93af08
-underlined: characters XCP=10 YCP=0 0x3fead238
-all styles: one write XCP=14 YCP=0 0xad67bba0
-all styles: characters XCP=14 YCP=0 0xa1d404dc
-bold at the end: one write XCP=23 YCP=0 0x29124de7
-bold at the end: characters XCP=23 YCP=0 0x29124de7
-colours: one write XCP=11 YCP=0 0xb79f2f0a
-colours: characters XCP=11 YCP=0 0xb79f2f0a
-one plane, then two: one write XCP=8 YCP=0 0x06e143c1
-one plane, then two: characters XCP=8 YCP=0 0x06e143c1
-no wrap: one write XCP=23 YCP=0 0xaf0199dd
-no wrap: characters XCP=23 YCP=0 0xaf0199dd
-no wrap, no scroll: one write XCP=23 YCP=5 0x82654edd
-no wrap, no scroll: characters XCP=23 YCP=5 0x82654edd
-tabs: one write XCP=12 YCP=1 0x8d62b4fb
-tabs: characters XCP=12 YCP=1 0x8d62b4fb
-backspace: one write XCP=3 YCP=0 0xfea36cef
-backspace: characters XCP=3 YCP=0 0xfea36cef
-controls: one write XCP=6 YCP=0 0xf93a9526
-controls: characters XCP=6 YCP=0 0xf93a9526
-shift out: one write XCP=5 YCP=0 0x90c3ad27
-shift out: characters XCP=5 YCP=0 0x90c3ad27
-upper half: one write XCP=9 YCP=0 0x5ce3b3d0
-upper half: characters XCP=9 YCP=0 0x5ce3b3d0
-CR: one write XCP=2 YCP=0 0xf9e12ba0
-CR: characters XCP=2 YCP=0 0xf9e12ba0
-insert: one write XCP=2 YCP=0 0x3b7fbe71
-insert: characters XCP=2 YCP=0 0x3b7fbe71
-ESC: one write XCP=2 YCP=0 0x50ca01fa
-ESC: characters XCP=2 YCP=0 0x50ca01fa
-CSI cut: one write XCP=6 YCP=0 0xfd305e51
-CSI cut: characters XCP=6 YCP=0 0xfd305e51
-scrolls: one write XCP=0 YCP=5 0x9140913f
-scrolls: characters XCP=0 YCP=5 0x9140913f
-scroll region: one write XCP=3 YCP=0 0xd0960021
-scroll region: characters XCP=3 YCP=0 0xd0960021
-line length: one write XCP=5 YCP=1 0x22705e41
-line length: characters XCP=5 YCP=1 0x22705e41
-offset: one write XCP=4 YCP=1 0x4fb34803
-offset: characters XCP=4 YCP=1 0x4fb34803
+plain: one write XCP=19 YCP=0 *
+plain: characters XCP=19 YCP=0 *
+whole line: one write XCP=0 YCP=1 *
+whole line: characters XCP=0 YCP=1 *
+whole line and LF: one write XCP=1 YCP=1 *
+whole line and LF: characters XCP=1 YCP=1 *
+two lines: one write XCP=1 YCP=2 *
+two lines: characters XCP=1 YCP=2 *
+bold: one write XCP=12 YCP=0 *
+bold: characters XCP=12 YCP=0 *
+italic: one write XCP=13 YCP=0 *
+italic: characters XCP=13 YCP=0 *
+underlined: one write XCP=10 YCP=0 *
+underlined: characters XCP=10 YCP=0 *
+all styles: one write XCP=14 YCP=0 *
+all styles: characters XCP=14 YCP=0 *
+bold at the end: one write XCP=23 YCP=0 *
+bold at the end: characters XCP=23 YCP=0 *
+colours: one write XCP=11 YCP=0 *
+colours: characters XCP=11 YCP=0 *
+one plane, then two: one write XCP=8 YCP=0 *
+one plane, then two: characters XCP=8 YCP=0 *
+no wrap: one write XCP=23 YCP=0 *
+no wrap: characters XCP=23 YCP=0 *
+no wrap, no scroll: one write XCP=23 YCP=5 *
+no wrap, no scroll: characters XCP=23 YCP=5 *
+tabs: one write XCP=12 YCP=1 *
+tabs: characters XCP=12 YCP=1 *
+backspace: one write XCP=3 YCP=0 *
+backspace: characters XCP=3 YCP=0 *
+controls: one write XCP=6 YCP=0 *
+controls: characters XCP=6 YCP=0 *
+shift out: one write XCP=5 YCP=0 *
+shift out: characters XCP=5 YCP=0 *
+upper half: one write XCP=9 YCP=0 *
+upper half: characters XCP=9 YCP=0 *
+CR: one write XCP=2 YCP=0 *
+CR: characters XCP=2 YCP=0 *
+insert: one write XCP=2 YCP=0 *
+insert: characters XCP=2 YCP=0 *
+ESC: one write XCP=2 YCP=0 *
+ESC: characters XCP=2 YCP=0 *
+CSI cut: one write XCP=6 YCP=0 *
+CSI cut: characters XCP=6 YCP=0 *
+scrolls: one write XCP=0 YCP=5 *
+scrolls: characters XCP=0 YCP=5 *
+scroll region: one write XCP=3 YCP=0 *
+scroll region: characters XCP=3 YCP=0 *
+line length: one write XCP=5 YCP=1 *
+line length: characters XCP=5 YCP=1 *
+offset: one write XCP=4 YCP=1 *
+offset: characters XCP=4 YCP=1 *
 -- spacing
-plain: one write XCP=19 YCP=0 0xf15e8432
-plain: characters XCP=19 YCP=0 0xf15e8432
-whole line: one write XCP=0 YCP=1 0x06a49f91
-whole line: characters XCP=0 YCP=1 0x06a49f91
-whole line and LF: one write XCP=1 YCP=1 0xbb37cf80
-whole line and LF: characters XCP=1 YCP=1 0xbb37cf80
-two lines: one write XCP=1 YCP=2 0xe4051840
-two lines: characters XCP=1 YCP=2 0xe4051840
-bold: one write XCP=12 YCP=0 0x1855a332
-bold: characters XCP=12 YCP=0 0x1855a332
-italic: one write XCP=13 YCP=0 0x24edd19c
-italic: characters XCP=13 YCP=0 0x6f148ed4
+plain: one write XCP=19 YCP=0 *
+plain: characters XCP=19 YCP=0 *
+whole line: one write XCP=0 YCP=1 *
+whole line: characters XCP=0 YCP=1 *
+whole line and LF: one write XCP=1 YCP=1 *
+whole line and LF: characters XCP=1 YCP=1 *
+two lines: one write XCP=1 YCP=2 *
+two lines: characters XCP=1 YCP=2 *
+bold: one write XCP=12 YCP=0 *
+bold: characters XCP=12 YCP=0 *
+italic: one write XCP=13 YCP=0 *
+italic: characters XCP=13 YCP=0 *
 -- upper half in bold and italic
-0 0 XCP=5 YCP=0 0x02526b30
-0 1 XCP=6 YCP=0 0x41fedb8d
-0 2 XCP=5 YCP=0 0xfef115e4
-0 3 XCP=6 YCP=0 0xaf7c1612
-0 4 XCP=7 YCP=0 0xc690e82e
-0 5 XCP=6 YCP=0 0x38ac6b66
-0 6 XCP=7 YCP=0 0x94d63de0
-0 7 XCP=11 YCP=0 0x8952374c
-0 8 XCP=6 YCP=0 0xe5473e99
-0 9 XCP=4 YCP=0 0xdf37dc1f
-0 10 XCP=7 YCP=0 0x0b34c1d5
-0 11 XCP=7 YCP=0 0x21133d56
-0 12 XCP=7 YCP=0 0xc903175c
-0 13 XCP=4 YCP=1 0xd171614f
-0 14 XCP=3 YCP=0 0xddda1319
-0 15 XCP=3 YCP=1 0xbcc7d1db
-0 16 XCP=3 YCP=1 0x5598adda
-0 17 XCP=3 YCP=1 0x0b8f9769
-0 18 XCP=3 YCP=1 0x788c2f1f
-0 19 XCP=4 YCP=1 0x82c4b90f
-1 0 XCP=5 YCP=0 0x6894c7a0
-1 1 XCP=6 YCP=0 0xfdaa5cf5
-1 2 XCP=5 YCP=0 0x105384ec
-1 3 XCP=6 YCP=0 0x46c73470
-1 4 XCP=7 YCP=0 0xb85363ca
-1 5 XCP=6 YCP=0 0x288aa334
-1 6 XCP=7 YCP=0 0xa6a006dc
-1 7 XCP=11 YCP=0 0xb6231f94
-1 8 XCP=6 YCP=0 0x47a826c1
-1 9 XCP=4 YCP=0 0xa2b3c153
-1 10 XCP=7 YCP=0 0x1bbce013
-1 11 XCP=7 YCP=0 0xac6d92d6
-1 12 XCP=7 YCP=0 0x72095ecc
-1 13 XCP=4 YCP=1 0x7a813957
-1 14 XCP=3 YCP=0 0xc5d3adf1
-1 15 XCP=3 YCP=1 0x602a1573
-1 16 XCP=3 YCP=1 0xd98e90b0
-1 17 XCP=3 YCP=1 0x65ae7b35
-1 18 XCP=3 YCP=1 0x4b7a8685
-1 19 XCP=4 YCP=1 0x7fddc2be
-2 0 XCP=5 YCP=0 0xee20f5e0
-2 1 XCP=6 YCP=0 0x3aaa627b
-2 2 XCP=5 YCP=0 0x73773b1c
-2 3 XCP=6 YCP=0 0xa0af7d74
-2 4 XCP=7 YCP=0 0x4c205126
-2 5 XCP=6 YCP=0 0x354e50ee
-2 6 XCP=7 YCP=0 0xb372060d
-2 7 XCP=11 YCP=0 0x5fa69f8a
-2 8 XCP=6 YCP=0 0xd6e891c6
-2 9 XCP=4 YCP=0 0x3d8ed9be
-2 10 XCP=7 YCP=0 0x635a545d
-2 11 XCP=7 YCP=0 0xf88bb6a4
-2 12 XCP=7 YCP=0 0x1d4e0d90
-3 0 XCP=5 YCP=0 0x88f50648
-3 1 XCP=6 YCP=0 0x8320220f
-3 2 XCP=5 YCP=0 0x378b01ab
-3 3 XCP=6 YCP=0 0x89404481
-3 4 XCP=7 YCP=0 0x6487332e
-3 5 XCP=6 YCP=0 0x6bd0ab2c
-3 6 XCP=7 YCP=0 0x1d809659
-3 7 XCP=11 YCP=0 0xc6e3202d
-3 8 XCP=6 YCP=0 0x5a56326c
-3 9 XCP=4 YCP=0 0x59f2c3c3
-3 10 XCP=7 YCP=0 0x5958060b
-3 11 XCP=7 YCP=0 0x533b879c
-3 12 XCP=7 YCP=0 0xce330bbc
+0 0 XCP=5 YCP=0 *
+0 1 XCP=6 YCP=0 *
+0 2 XCP=5 YCP=0 *
+0 3 XCP=6 YCP=0 *
+0 4 XCP=7 YCP=0 *
+0 5 XCP=6 YCP=0 *
+0 6 XCP=7 YCP=0 *
+0 7 XCP=11 YCP=0 *
+0 8 XCP=6 YCP=0 *
+0 9 XCP=4 YCP=0 *
+0 10 XCP=7 YCP=0 *
+0 11 XCP=7 YCP=0 *
+0 12 XCP=7 YCP=0 *
+0 13 XCP=4 YCP=1 *
+0 14 XCP=3 YCP=0 *
+0 15 XCP=3 YCP=1 *
+0 16 XCP=3 YCP=1 *
+0 17 XCP=3 YCP=1 *
+0 18 XCP=3 YCP=1 *
+0 19 XCP=4 YCP=1 *
+1 0 XCP=5 YCP=0 *
+1 1 XCP=6 YCP=0 *
+1 2 XCP=5 YCP=0 *
+1 3 XCP=6 YCP=0 *
+1 4 XCP=7 YCP=0 *
+1 5 XCP=6 YCP=0 *
+1 6 XCP=7 YCP=0 *
+1 7 XCP=11 YCP=0 *
+1 8 XCP=6 YCP=0 *
+1 9 XCP=4 YCP=0 *
+1 10 XCP=7 YCP=0 *
+1 11 XCP=7 YCP=0 *
+1 12 XCP=7 YCP=0 *
+1 13 XCP=4 YCP=1 *
+1 14 XCP=3 YCP=0 *
+1 15 XCP=3 YCP=1 *
+1 16 XCP=3 YCP=1 *
+1 17 XCP=3 YCP=1 *
+1 18 XCP=3 YCP=1 *
+1 19 XCP=4 YCP=1 *
+2 0 XCP=5 YCP=0 *
+2 1 XCP=6 YCP=0 *
+2 2 XCP=5 YCP=0 *
+2 3 XCP=6 YCP=0 *
+2 4 XCP=7 YCP=0 *
+2 5 XCP=6 YCP=0 *
+2 6 XCP=7 YCP=0 *
+2 7 XCP=11 YCP=0 *
+2 8 XCP=6 YCP=0 *
+2 9 XCP=4 YCP=0 *
+2 10 XCP=7 YCP=0 *
+2 11 XCP=7 YCP=0 *
+2 12 XCP=7 YCP=0 *
+3 0 XCP=5 YCP=0 *
+3 1 XCP=6 YCP=0 *
+3 2 XCP=5 YCP=0 *
+3 3 XCP=6 YCP=0 *
+3 4 XCP=7 YCP=0 *
+3 5 XCP=6 YCP=0 *
+3 6 XCP=7 YCP=0 *
+3 7 XCP=11 YCP=0 *
+3 8 XCP=6 YCP=0 *
+3 9 XCP=4 YCP=0 *
+3 10 XCP=7 YCP=0 *
+3 11 XCP=7 YCP=0 *
+3 12 XCP=7 YCP=0 *
 -- covered, smart refresh
-plain: one write XCP=19 YCP=0 0xf8b0c520
-plain: characters XCP=19 YCP=0 0xf8b0c520
-whole line: one write XCP=0 YCP=1 0x0df6e07f
-whole line: characters XCP=0 YCP=1 0x0df6e07f
-whole line and LF: one write XCP=1 YCP=1 0xc28a106e
-whole line and LF: characters XCP=1 YCP=1 0xc28a106e
-two lines: one write XCP=1 YCP=2 0x101de560
-two lines: characters XCP=1 YCP=2 0x101de560
-bold: one write XCP=12 YCP=0 0x1fa7e420
-bold: characters XCP=12 YCP=0 0x1fa7e420
-italic: one write XCP=13 YCP=0 0x2c40128a
-italic: characters XCP=13 YCP=0 0x7666cfc2
-underlined: one write XCP=10 YCP=0 0xda93af08
-underlined: characters XCP=10 YCP=0 0x3fead238
-all styles: one write XCP=14 YCP=0 0xad67bba0
-all styles: characters XCP=14 YCP=0 0xa1d404dc
-bold at the end: one write XCP=23 YCP=0 0x29124de7
-bold at the end: characters XCP=23 YCP=0 0x29124de7
-colours: one write XCP=11 YCP=0 0xb79f2f0a
-colours: characters XCP=11 YCP=0 0xb79f2f0a
-uncovered XCP=0 YCP=5 0x9140913f
+plain: one write XCP=19 YCP=0 *
+plain: characters XCP=19 YCP=0 *
+whole line: one write XCP=0 YCP=1 *
+whole line: characters XCP=0 YCP=1 *
+whole line and LF: one write XCP=1 YCP=1 *
+whole line and LF: characters XCP=1 YCP=1 *
+two lines: one write XCP=1 YCP=2 *
+two lines: characters XCP=1 YCP=2 *
+bold: one write XCP=12 YCP=0 *
+bold: characters XCP=12 YCP=0 *
+italic: one write XCP=13 YCP=0 *
+italic: characters XCP=13 YCP=0 *
+underlined: one write XCP=10 YCP=0 *
+underlined: characters XCP=10 YCP=0 *
+all styles: one write XCP=14 YCP=0 *
+all styles: characters XCP=14 YCP=0 *
+bold at the end: one write XCP=23 YCP=0 *
+bold at the end: characters XCP=23 YCP=0 *
+colours: one write XCP=11 YCP=0 *
+colours: characters XCP=11 YCP=0 *
+uncovered XCP=0 YCP=5 *
 -- covered, simple refresh
-plain: one write XCP=19 YCP=0 0xf8b0c520
-plain: characters XCP=19 YCP=0 0xf8b0c520
-whole line: one write XCP=0 YCP=1 0x0df6e07f
-whole line: characters XCP=0 YCP=1 0x0df6e07f
-whole line and LF: one write XCP=1 YCP=1 0xc28a106e
-whole line and LF: characters XCP=1 YCP=1 0xc28a106e
-two lines: one write XCP=1 YCP=2 0x101de560
-two lines: characters XCP=1 YCP=2 0x101de560
-bold: one write XCP=12 YCP=0 0x1fa7e420
-bold: characters XCP=12 YCP=0 0x1fa7e420
-italic: one write XCP=13 YCP=0 0x2c40128a
-italic: characters XCP=13 YCP=0 0x7666cfc2
-underlined: one write XCP=10 YCP=0 0xda93af08
-underlined: characters XCP=10 YCP=0 0x3fead238
-all styles: one write XCP=14 YCP=0 0xad67bba0
-all styles: characters XCP=14 YCP=0 0xa1d404dc
-bold at the end: one write XCP=23 YCP=0 0x29124de7
-bold at the end: characters XCP=23 YCP=0 0x29124de7
-colours: one write XCP=11 YCP=0 0xb79f2f0a
-colours: characters XCP=11 YCP=0 0xb79f2f0a
+plain: one write XCP=19 YCP=0 *
+plain: characters XCP=19 YCP=0 *
+whole line: one write XCP=0 YCP=1 *
+whole line: characters XCP=0 YCP=1 *
+whole line and LF: one write XCP=1 YCP=1 *
+whole line and LF: characters XCP=1 YCP=1 *
+two lines: one write XCP=1 YCP=2 *
+two lines: characters XCP=1 YCP=2 *
+bold: one write XCP=12 YCP=0 *
+bold: characters XCP=12 YCP=0 *
+italic: one write XCP=13 YCP=0 *
+italic: characters XCP=13 YCP=0 *
+underlined: one write XCP=10 YCP=0 *
+underlined: characters XCP=10 YCP=0 *
+all styles: one write XCP=14 YCP=0 *
+all styles: characters XCP=14 YCP=0 *
+bold at the end: one write XCP=23 YCP=0 *
+bold at the end: characters XCP=23 YCP=0 *
+colours: one write XCP=11 YCP=0 *
+colours: characters XCP=11 YCP=0 *
 -- upper half in bold and italic
-0 0 XCP=5 YCP=0 0x09a4ac1e
-0 1 XCP=6 YCP=0 0x49511c7b
-0 2 XCP=5 YCP=0 0x064356d2
-0 3 XCP=6 YCP=0 0xb6ce5700
-0 4 XCP=7 YCP=0 0xcde3291c
-0 5 XCP=6 YCP=0 0x3ffeac54
-0 6 XCP=7 YCP=0 0x9c287ece
-0 7 XCP=11 YCP=0 0x90a4783a
-0 8 XCP=6 YCP=0 0xec997f87
-0 9 XCP=4 YCP=0 0xe68a1d0d
-0 10 XCP=7 YCP=0 0x128702c3
-0 11 XCP=7 YCP=0 0x28657e44
-0 12 XCP=7 YCP=0 0xd055584a
-0 13 XCP=4 YCP=1 0x7495a5bd
-0 14 XCP=3 YCP=0 0xe52c5407
-0 15 XCP=3 YCP=1 0xc41a12c9
-0 16 XCP=3 YCP=1 0x5ceaeec8
-0 17 XCP=3 YCP=1 0x12e1d857
-0 18 XCP=3 YCP=1 0x7fde700d
-0 19 XCP=4 YCP=1 0xc54d2f1d
-1 0 XCP=5 YCP=0 0x6fe7088e
-1 1 XCP=6 YCP=0 0x04fc9de3
-1 2 XCP=5 YCP=0 0x17a5c5da
-1 3 XCP=6 YCP=0 0x4e19755e
-1 4 XCP=7 YCP=0 0xbfa5a4b8
-1 5 XCP=6 YCP=0 0x2fdce422
-1 6 XCP=7 YCP=0 0xadf247ca
-1 7 XCP=11 YCP=0 0xbd756082
-1 8 XCP=6 YCP=0 0x4efa67af
-1 9 XCP=4 YCP=0 0xaa060241
-1 10 XCP=7 YCP=0 0x230f2101
-1 11 XCP=7 YCP=0 0xb3bfd3c4
-1 12 XCP=7 YCP=0 0x795b9fba
-1 13 XCP=4 YCP=1 0x845d53a5
-1 14 XCP=3 YCP=0 0xcd25eedf
-1 15 XCP=3 YCP=1 0x677c5661
-1 16 XCP=3 YCP=1 0xe0e0d19e
-1 17 XCP=3 YCP=1 0x6d00bc23
-1 18 XCP=3 YCP=1 0x52ccc773
-1 19 XCP=4 YCP=1 0xc19ec18c
-2 0 XCP=5 YCP=0 0xf57336ce
-2 1 XCP=6 YCP=0 0x41fca369
-2 2 XCP=5 YCP=0 0x7ac97c0a
-2 3 XCP=6 YCP=0 0xa801be62
-2 4 XCP=7 YCP=0 0x53729214
-2 5 XCP=6 YCP=0 0x3ca091dc
-2 6 XCP=7 YCP=0 0xbac446fb
-2 7 XCP=11 YCP=0 0x66f8e078
-2 8 XCP=6 YCP=0 0xde3ad2b4
-2 9 XCP=4 YCP=0 0x44e11aac
-2 10 XCP=7 YCP=0 0x6aac954b
-2 11 XCP=7 YCP=0 0xffddf792
-2 12 XCP=7 YCP=0 0x24a04e7e
-3 0 XCP=5 YCP=0 0x90474736
-3 1 XCP=6 YCP=0 0x8a7262fd
-3 2 XCP=5 YCP=0 0x3edd4299
-3 3 XCP=6 YCP=0 0x9092856f
-3 4 XCP=7 YCP=0 0x6bd9741c
-3 5 XCP=6 YCP=0 0x7322ec1a
-3 6 XCP=7 YCP=0 0x24d2d747
-3 7 XCP=11 YCP=0 0xce35611b
-3 8 XCP=6 YCP=0 0x61a8735a
-3 9 XCP=4 YCP=0 0x614504b1
-3 10 XCP=7 YCP=0 0x60aa46f9
-3 11 XCP=7 YCP=0 0x5a8dc88a
-3 12 XCP=7 YCP=0 0xd5854caa
+0 0 XCP=5 YCP=0 *
+0 1 XCP=6 YCP=0 *
+0 2 XCP=5 YCP=0 *
+0 3 XCP=6 YCP=0 *
+0 4 XCP=7 YCP=0 *
+0 5 XCP=6 YCP=0 *
+0 6 XCP=7 YCP=0 *
+0 7 XCP=11 YCP=0 *
+0 8 XCP=6 YCP=0 *
+0 9 XCP=4 YCP=0 *
+0 10 XCP=7 YCP=0 *
+0 11 XCP=7 YCP=0 *
+0 12 XCP=7 YCP=0 *
+0 13 XCP=4 YCP=1 *
+0 14 XCP=3 YCP=0 *
+0 15 XCP=3 YCP=1 *
+0 16 XCP=3 YCP=1 *
+0 17 XCP=3 YCP=1 *
+0 18 XCP=3 YCP=1 *
+0 19 XCP=4 YCP=1 *
+1 0 XCP=5 YCP=0 *
+1 1 XCP=6 YCP=0 *
+1 2 XCP=5 YCP=0 *
+1 3 XCP=6 YCP=0 *
+1 4 XCP=7 YCP=0 *
+1 5 XCP=6 YCP=0 *
+1 6 XCP=7 YCP=0 *
+1 7 XCP=11 YCP=0 *
+1 8 XCP=6 YCP=0 *
+1 9 XCP=4 YCP=0 *
+1 10 XCP=7 YCP=0 *
+1 11 XCP=7 YCP=0 *
+1 12 XCP=7 YCP=0 *
+1 13 XCP=4 YCP=1 *
+1 14 XCP=3 YCP=0 *
+1 15 XCP=3 YCP=1 *
+1 16 XCP=3 YCP=1 *
+1 17 XCP=3 YCP=1 *
+1 18 XCP=3 YCP=1 *
+1 19 XCP=4 YCP=1 *
+2 0 XCP=5 YCP=0 *
+2 1 XCP=6 YCP=0 *
+2 2 XCP=5 YCP=0 *
+2 3 XCP=6 YCP=0 *
+2 4 XCP=7 YCP=0 *
+2 5 XCP=6 YCP=0 *
+2 6 XCP=7 YCP=0 *
+2 7 XCP=11 YCP=0 *
+2 8 XCP=6 YCP=0 *
+2 9 XCP=4 YCP=0 *
+2 10 XCP=7 YCP=0 *
+2 11 XCP=7 YCP=0 *
+2 12 XCP=7 YCP=0 *
+3 0 XCP=5 YCP=0 *
+3 1 XCP=6 YCP=0 *
+3 2 XCP=5 YCP=0 *
+3 3 XCP=6 YCP=0 *
+3 4 XCP=7 YCP=0 *
+3 5 XCP=6 YCP=0 *
+3 6 XCP=7 YCP=0 *
+3 7 XCP=11 YCP=0 *
+3 8 XCP=6 YCP=0 *
+3 9 XCP=4 YCP=0 *
+3 10 XCP=7 YCP=0 *
+3 11 XCP=7 YCP=0 *
+3 12 XCP=7 YCP=0 *

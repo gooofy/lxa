@@ -192,8 +192,24 @@ class OriginalLookTest(unittest.TestCase):
         env = mock.patch.dict(os.environ, LXA_PRIVATE_GOLDENS=self.tmp)
         env.start()
         self.addCleanup(env.stop)
+        root = mock.patch.object(captures, "ROOT", os.path.join(self.tmp, "repo"))
+        root.start()
+        self.addCleanup(root.stop)
+        self.expected = os.path.join(self.tmp, "repo", "tests", "probes", "x", "p.ref.out")
+        self.whole = os.path.join(self.tmp, "probes", "x", "p.ref.out")
         self.host = os.path.join(self.tmp, "p")
         open(self.host, "w").close()
+
+    def outputs(self, text, *parts, whole=None):
+        """A program with these parts and the expected output `text`; `whole`: with this one in the private captures"""
+        for path, t in ((self.expected, text), (self.whole, whole)):
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            if t is not None:
+                with open(path, "w") as f:
+                    f.write(t)
+        marker = "/*\n * rdd: original look (x)\n%s */" % "".join(" * rdd: the look is in %s\n" % p for p in parts)
+        return {"name": "Tests/Probes/x/p", "host": self.host, "probe": True, "expected": self.expected,
+                "look": suite_ref.original_look(self.source(marker))}
 
     def source(self, text):
         src = os.path.join(self.tmp, "p.c")
@@ -217,12 +233,7 @@ class OriginalLookTest(unittest.TestCase):
 
     def check(self, stdout, rc=0):
         """lxa_check() of a marked probe that prints `stdout` on lxa -> (exit code, output, --original-look?)"""
-        expected = os.path.join(self.tmp, "p.ref.out")
-        with open(expected, "w") as f:
-            f.write("size 8\n  0110\nother\n  0110\nhash 12 at 3\n")
-        prog = {"name": "Tests/Probes/x/p", "host": self.host, "probe": True, "expected": expected,
-                "look": suite_ref.original_look(self.source("/*\n * rdd: original look (x)\n * rdd: the look is in ^  [01]+$ under ^size\n"
-                                                            " * rdd: the look is in (?<=^hash )\\d+\n */"))}
+        prog = self.outputs("size 8\n******\nother\n  0110\nhash * at 3\n", "^  [01]+$ under ^size", "(?<=^hash )\\d+")
         result = json.dumps({"name": prog["name"], "status": "exit", "rc": rc, "stdout": stdout})
         a = mock.Mock(build="/nonexistent", filter=None, shard=None, jobs=1, timeout=1000)
         with mock.patch.object(suite_ref, "programs", return_value=[prog]), \
@@ -245,27 +256,39 @@ class OriginalLookTest(unittest.TestCase):
         self.assertEqual(self.check(own, rc=5)[0], 1)
         open(self.look, "w").close()
         rc, out, original = self.check(own)
+        self.assertEqual((rc, original), (0, False), out)
+        self.assertIn("PART Tests/Probes/x/p: no %s; " % self.whole, out)
+        self.outputs(None, "x", whole=same)
+        rc, out, original = self.check(own)
         self.assertEqual((rc, original), (1, True), "with the look of 3.1 every line counts")
         self.assertNotIn("PART", out)
         self.assertEqual(self.check(same)[:2], (0, "1 programs checked against expected.ref.out, 0 failed\n"))
 
     def test_a_number_that_may_be_0(self):
         """A probe that draws nothing must not pass because its numbers are not compared."""
-        expected = os.path.join(self.tmp, "p.ref.out")
-        with open(expected, "w") as f:
-            f.write("pixels 12 0x00000012\npixels 0\n")
-        for part, n in (("pixels \\d+", 1), ("pixels [1-9]\\d*", 0), ("0x[0-9a-f]+", 0)):
-            prog = {"name": "p", "expected": expected,
-                    "look": suite_ref.original_look(self.source("/*\n * rdd: original look (x)\n * rdd: the look is in %s\n */" % part))}
+        for part, hidden, n in (("pixels \\d+", "* 0x00000012\n********\n", 1), ("pixels [1-9]\\d*", "* 0x00000012\npixels 0\n", 0),
+                                ("0x[0-9a-f]+", "pixels 12 *\npixels 0\n", 0)):
+            prog = self.outputs(hidden, part, whole="pixels 12 0x00000012\npixels 0\n")
             self.assertEqual(len(suite_ref.lint_looks([prog])), n, part)
 
     def test_a_part_that_the_output_does_not_have(self):
-        expected = os.path.join(self.tmp, "p.ref.out")
-        with open(expected, "w") as f:
-            f.write("hash 12\n")
-        for pattern, n in (("[1-9][0-9]*$", 0), ("pixels", 1)):
-            prog = {"name": "x", "expected": expected, "look": [captures.look_part(pattern)]}
-            self.assertEqual(len(suite_ref.lint_looks([prog])), n)
+        for pattern, hidden, n in (("[1-9][0-9]*$", "hash *\n", 0), ("pixels", "hash 12\n", 1)):
+            self.assertEqual(len(suite_ref.lint_looks([self.outputs(hidden, pattern, whole="hash 12\n")])), n)
+
+    def test_only_the_private_captures_have_the_look(self):
+        text, parts = "size 8\n  0110\n  0110\nother\n  0110\n", ("^  [01]+$ under ^size",)
+        prog = self.outputs(text, *parts)
+        self.assertRegex(" ".join(suite_ref.lint_looks([prog])), "shows the look of AmigaOS 3.1, which only .*/probes/x/p.ref.out may")
+        suite_ref.write_expected(prog, text)
+        self.assertEqual(suite_ref._read(self.expected), "size 8\n******\n******\nother\n  0110\n")
+        self.assertEqual(suite_ref._read(self.whole), text)
+        self.assertEqual(suite_ref.lint_looks([prog]), [])
+        prog = self.outputs(None, *parts, whole=text.replace("other", "others"))
+        self.assertRegex(" ".join(suite_ref.lint_looks([prog])), "not of the same run")
+        os.unlink(self.whole)
+        self.assertEqual(suite_ref.lint_looks([prog]), [], "without private captures")
+        open(self.look, "w").close()
+        self.assertRegex(" ".join(suite_ref.lint_looks([prog])), "no .*/probes/x/p.ref.out, but the look")
 
     def test_a_twin_run_needs_that_look(self):
         """What it prints would only differ from the reference's."""

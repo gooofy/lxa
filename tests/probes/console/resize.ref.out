@@ -1,120 +1,120 @@
 -- narrower, cursor cut off
 before XCP=8 YCP=2 XCCP=8 YCCP=2 HHH.........|............|........#...|............|............|............
-    XMax=11 YMax=5 XRExtant=99 YRExtant=58 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=99 YRExtant=58 *
 resized, idle XCP=6 YCP=3 XCCP=6 YCCP=2 HHH....|.......|......#|.......|.......|.......
-    XMax=6 YMax=5 XRExtant=59 YRExtant=58 borders=0x815f6f27
+    XMax=6 YMax=5 XRExtant=59 YRExtant=58 *
  report=CSI4;7R
 E written XCP=0 YCP=4 XCCP=0 YCCP=4 HHH....|.......|.......|......E|#......|.......
-    XMax=6 YMax=5 XRExtant=59 YRExtant=58 borders=0x815f6f27
+    XMax=6 YMax=5 XRExtant=59 YRExtant=58 *
 size restored XCP=0 YCP=4 XCCP=0 YCCP=4 HHH.........|............|............|......E.....|#...........|............
-    XMax=11 YMax=5 XRExtant=99 YRExtant=58 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=99 YRExtant=58 *
 E written XCP=1 YCP=4 XCCP=1 YCCP=4 HHH.........|............|............|......E.....|E#..........|............
-    XMax=11 YMax=5 XRExtant=99 YRExtant=58 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=99 YRExtant=58 *
 -- lower, cursor cut off
 before XCP=2 YCP=5 XCCP=2 YCCP=5 HHH.........|............|............|............|HHH.........|..#.........
-    XMax=11 YMax=5 XRExtant=99 YRExtant=58 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=99 YRExtant=58 *
 resized, idle XCP=0 YCP=2 XCCP=0 YCCP=2 ............|............|#...........
-    XMax=11 YMax=2 XRExtant=99 YRExtant=34 borders=0xa860f1a5
+    XMax=11 YMax=2 XRExtant=99 YRExtant=34 *
  report=CSI3;1R
 E written XCP=1 YCP=2 XCCP=1 YCCP=2 ............|............|E#..........
-    XMax=11 YMax=2 XRExtant=99 YRExtant=34 borders=0xa860f1a5
+    XMax=11 YMax=2 XRExtant=99 YRExtant=34 *
 size restored XCP=1 YCP=2 XCCP=1 YCCP=2 ............|............|E#..........|............|............|............
-    XMax=11 YMax=5 XRExtant=99 YRExtant=58 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=99 YRExtant=58 *
 E written XCP=2 YCP=2 XCCP=2 YCCP=2 ............|............|EE#.........|............|............|............
-    XMax=11 YMax=5 XRExtant=99 YRExtant=58 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=99 YRExtant=58 *
 -- smaller, cursor cut off
 before XCP=11 YCP=5 XCCP=11 YCCP=5 HHHHHHHHH...|EE..........|............|............|............|...........#
-    XMax=11 YMax=5 XRExtant=99 YRExtant=58 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=99 YRExtant=58 *
 resized, idle XCP=0 YCP=2 XCCP=0 YCCP=2 EE.....|.......|#......
-    XMax=6 YMax=2 XRExtant=59 YRExtant=34 borders=0xac3314b7
+    XMax=6 YMax=2 XRExtant=59 YRExtant=34 *
  report=CSI3;1R
 E written XCP=1 YCP=2 XCCP=1 YCCP=2 EE.....|.......|E#.....
-    XMax=6 YMax=2 XRExtant=59 YRExtant=34 borders=0xac3314b7
+    XMax=6 YMax=2 XRExtant=59 YRExtant=34 *
 size restored XCP=1 YCP=2 XCCP=1 YCCP=2 EE..........|............|E#..........|............|............|............
-    XMax=11 YMax=5 XRExtant=99 YRExtant=58 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=99 YRExtant=58 *
 E written XCP=2 YCP=2 XCCP=2 YCCP=2 EE..........|............|EE#.........|............|............|............
-    XMax=11 YMax=5 XRExtant=99 YRExtant=58 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=99 YRExtant=58 *
 -- smaller, cursor kept
 before XCP=1 YCP=1 XCCP=1 YCCP=1 HHH.........|Hh..........|............|............|............|............
-    XMax=11 YMax=5 XRExtant=99 YRExtant=58 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=99 YRExtant=58 *
 resized, idle XCP=1 YCP=1 XCCP=1 YCCP=1 HHH....|Hh.....|.......
-    XMax=6 YMax=2 XRExtant=59 YRExtant=34 borders=0xac3314b7
+    XMax=6 YMax=2 XRExtant=59 YRExtant=34 *
  report=CSI2;2R
 E written XCP=2 YCP=1 XCCP=2 YCCP=1 HHH....|HE#....|.......
-    XMax=6 YMax=2 XRExtant=59 YRExtant=34 borders=0xac3314b7
+    XMax=6 YMax=2 XRExtant=59 YRExtant=34 *
 size restored XCP=2 YCP=1 XCCP=2 YCCP=1 HHH.........|HE#.........|............|............|............|............
-    XMax=11 YMax=5 XRExtant=99 YRExtant=58 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=99 YRExtant=58 *
 E written XCP=3 YCP=1 XCCP=3 YCCP=1 HHH.........|HEE#........|............|............|............|............
-    XMax=11 YMax=5 XRExtant=99 YRExtant=58 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=99 YRExtant=58 *
 -- larger
 before XCP=1 YCP=1 XCCP=1 YCCP=1 HHH.........|Hh..........|............|............|............|............
-    XMax=11 YMax=5 XRExtant=99 YRExtant=58 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=99 YRExtant=58 *
 resized, idle XCP=1 YCP=1 XCCP=1 YCCP=1 HHH..............|Hh...............|.................|.................|.................|.................|.................|.................|.................
-    XMax=16 YMax=8 XRExtant=139 YRExtant=82 borders=0x0e004a20
+    XMax=16 YMax=8 XRExtant=139 YRExtant=82 *
  report=CSI2;2R
 E written XCP=2 YCP=1 XCCP=2 YCCP=1 HHH..............|HE#..............|.................|.................|.................|.................|.................|.................|.................
-    XMax=16 YMax=8 XRExtant=139 YRExtant=82 borders=0x0e004a20
+    XMax=16 YMax=8 XRExtant=139 YRExtant=82 *
 size restored XCP=2 YCP=1 XCCP=2 YCCP=1 HHH.........|HE#.........|............|............|............|............
-    XMax=11 YMax=5 XRExtant=99 YRExtant=58 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=99 YRExtant=58 *
 E written XCP=3 YCP=1 XCCP=3 YCCP=1 HHH.........|HEE#........|............|............|............|............
-    XMax=11 YMax=5 XRExtant=99 YRExtant=58 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=99 YRExtant=58 *
 -- GimmeZeroZero, narrower, cursor cut off
 before XCP=8 YCP=2 XCCP=8 YCCP=2 HHH.........|............|........#...|............|............|............
-    XMax=11 YMax=5 XRExtant=95 YRExtant=47 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=95 YRExtant=47 *
 resized, idle XCP=6 YCP=3 XCCP=6 YCCP=2 HHH....|.......|......#|.......|.......|.......
-    XMax=6 YMax=5 XRExtant=55 YRExtant=47 borders=0x815f6f27
+    XMax=6 YMax=5 XRExtant=55 YRExtant=47 *
  report=CSI4;7R
 E written XCP=0 YCP=4 XCCP=0 YCCP=4 HHH....|.......|.......|......E|#......|.......
-    XMax=6 YMax=5 XRExtant=55 YRExtant=47 borders=0x815f6f27
+    XMax=6 YMax=5 XRExtant=55 YRExtant=47 *
 size restored XCP=0 YCP=4 XCCP=0 YCCP=4 HHH.........|............|............|......E.....|#...........|............
-    XMax=11 YMax=5 XRExtant=95 YRExtant=47 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=95 YRExtant=47 *
 E written XCP=1 YCP=4 XCCP=1 YCCP=4 HHH.........|............|............|......E.....|E#..........|............
-    XMax=11 YMax=5 XRExtant=95 YRExtant=47 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=95 YRExtant=47 *
 -- GimmeZeroZero, lower, cursor cut off
 before XCP=2 YCP=5 XCCP=2 YCCP=5 HHH.........|............|............|............|HHH.........|..#.........
-    XMax=11 YMax=5 XRExtant=95 YRExtant=47 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=95 YRExtant=47 *
 resized, idle XCP=0 YCP=2 XCCP=0 YCCP=2 ............|............|#...........
-    XMax=11 YMax=2 XRExtant=95 YRExtant=23 borders=0xa860f1a5
+    XMax=11 YMax=2 XRExtant=95 YRExtant=23 *
  report=CSI3;1R
 E written XCP=1 YCP=2 XCCP=1 YCCP=2 ............|............|E#..........
-    XMax=11 YMax=2 XRExtant=95 YRExtant=23 borders=0xa860f1a5
+    XMax=11 YMax=2 XRExtant=95 YRExtant=23 *
 size restored XCP=1 YCP=2 XCCP=1 YCCP=2 ............|............|E#..........|............|............|............
-    XMax=11 YMax=5 XRExtant=95 YRExtant=47 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=95 YRExtant=47 *
 E written XCP=2 YCP=2 XCCP=2 YCCP=2 ............|............|EE#.........|............|............|............
-    XMax=11 YMax=5 XRExtant=95 YRExtant=47 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=95 YRExtant=47 *
 -- GimmeZeroZero, smaller, cursor cut off
 before XCP=11 YCP=5 XCCP=11 YCCP=5 HHHHHHHHH...|EE..........|............|............|............|...........#
-    XMax=11 YMax=5 XRExtant=95 YRExtant=47 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=95 YRExtant=47 *
 resized, idle XCP=0 YCP=2 XCCP=0 YCCP=2 EE.....|.......|#......
-    XMax=6 YMax=2 XRExtant=55 YRExtant=23 borders=0xac3314b7
+    XMax=6 YMax=2 XRExtant=55 YRExtant=23 *
  report=CSI3;1R
 E written XCP=1 YCP=2 XCCP=1 YCCP=2 EE.....|.......|E#.....
-    XMax=6 YMax=2 XRExtant=55 YRExtant=23 borders=0xac3314b7
+    XMax=6 YMax=2 XRExtant=55 YRExtant=23 *
 size restored XCP=1 YCP=2 XCCP=1 YCCP=2 EE..........|............|E#..........|............|............|............
-    XMax=11 YMax=5 XRExtant=95 YRExtant=47 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=95 YRExtant=47 *
 E written XCP=2 YCP=2 XCCP=2 YCCP=2 EE..........|............|EE#.........|............|............|............
-    XMax=11 YMax=5 XRExtant=95 YRExtant=47 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=95 YRExtant=47 *
 -- GimmeZeroZero, smaller, cursor kept
 before XCP=1 YCP=1 XCCP=1 YCCP=1 HHH.........|Hh..........|............|............|............|............
-    XMax=11 YMax=5 XRExtant=95 YRExtant=47 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=95 YRExtant=47 *
 resized, idle XCP=1 YCP=1 XCCP=1 YCCP=1 HHH....|Hh.....|.......
-    XMax=6 YMax=2 XRExtant=55 YRExtant=23 borders=0xac3314b7
+    XMax=6 YMax=2 XRExtant=55 YRExtant=23 *
  report=CSI2;2R
 E written XCP=2 YCP=1 XCCP=2 YCCP=1 HHH....|HE#....|.......
-    XMax=6 YMax=2 XRExtant=55 YRExtant=23 borders=0xac3314b7
+    XMax=6 YMax=2 XRExtant=55 YRExtant=23 *
 size restored XCP=2 YCP=1 XCCP=2 YCCP=1 HHH.........|HE#.........|............|............|............|............
-    XMax=11 YMax=5 XRExtant=95 YRExtant=47 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=95 YRExtant=47 *
 E written XCP=3 YCP=1 XCCP=3 YCCP=1 HHH.........|HEE#........|............|............|............|............
-    XMax=11 YMax=5 XRExtant=95 YRExtant=47 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=95 YRExtant=47 *
 -- GimmeZeroZero, larger
 before XCP=1 YCP=1 XCCP=1 YCCP=1 HHH.........|Hh..........|............|............|............|............
-    XMax=11 YMax=5 XRExtant=95 YRExtant=47 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=95 YRExtant=47 *
 resized, idle XCP=1 YCP=1 XCCP=1 YCCP=1 HHH..............|Hh...............|.................|.................|.................|.................|.................|.................|.................
-    XMax=16 YMax=8 XRExtant=135 YRExtant=71 borders=0x0e004a20
+    XMax=16 YMax=8 XRExtant=135 YRExtant=71 *
  report=CSI2;2R
 E written XCP=2 YCP=1 XCCP=2 YCCP=1 HHH..............|HE#..............|.................|.................|.................|.................|.................|.................|.................
-    XMax=16 YMax=8 XRExtant=135 YRExtant=71 borders=0x0e004a20
+    XMax=16 YMax=8 XRExtant=135 YRExtant=71 *
 size restored XCP=2 YCP=1 XCCP=2 YCCP=1 HHH.........|HE#.........|............|............|............|............
-    XMax=11 YMax=5 XRExtant=95 YRExtant=47 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=95 YRExtant=47 *
 E written XCP=3 YCP=1 XCCP=3 YCCP=1 HHH.........|HEE#........|............|............|............|............
-    XMax=11 YMax=5 XRExtant=95 YRExtant=47 borders=0x7148b395
+    XMax=11 YMax=5 XRExtant=95 YRExtant=47 *
