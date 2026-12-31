@@ -104,7 +104,9 @@ Programs find the same amount of free memory and the fonts at the same addresses
 A look file is text: a picture is made of rows, with one letter or digit per pixel. Any text editor can change it.
 
 1. Copy `src/look/default.look` from lxa's source. Without the source, let lxa save its own look into a file of the
-   current directory: `lxa --look own SYS:Tools/SaveLook TO my.look`.
+   current directory: `lxa --look own SYS:Tools/SaveLook TO my.look`. It looks at the fonts in `FONTS:` for the sizes of
+   the menus' check mark and Amiga key; without Workbench 3.1's fonts there it saves only a few of them. The other sizes
+   keep lxa's images.
 2. Change the pictures. The letter A of topaz 8 looks like this (`#` is a pixel of the letter):
 
    ```
@@ -210,9 +212,10 @@ A bold `W` of topaz 8 closes up with both looks: the font has no room for the se
 
 ## For developers
 
-- `src/look/default.look` is a source file: edit it by hand and keep it lxa's own. SaveLook, run on lxa, saves the same,
-  to the byte once it is packed: that includes its choice where rows of an image are equal (`rows`). Never put anything into it that was
-  read off AmigaOS. ctest `own_look_check` (`tools/rdd/artwork.py`) compares each of its glyphs and images with 3.1's and
+- `src/look/default.look` is a source file: edit it by hand and keep it lxa's own. SaveLook, run on lxa
+  with Workbench 3.1's fonts in `FONTS:`, saves the same, to the byte once it is packed: that includes its choice where
+  rows of an image are equal (`rows`). Without those fonts the file has fewer sizes of the menus' images. Never put
+  anything into it that was read off AmigaOS. ctest `own_look_check` (`tools/rdd/artwork.py`) compares each of its glyphs and images with 3.1's and
   searches the repository and an installation for 3.1's artwork; it needs the private captures. What is the
   same in both is named there, but for glyphs of up to 12 pixels. A glyph of more than 12 pixels that is not named must not
   become the same; the check prints how many are the same and how many differ in up to three pixels

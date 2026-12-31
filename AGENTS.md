@@ -276,7 +276,10 @@ with `--deterministic`.
   process has its creator's priority, also with Run and NewShell; the harness starts programs at 5, as the reference does.
   A golden that turns with a change that has nothing to do with it hangs on a race: put busy loops of different
   lengths into a ROM function, run the scenario on the reference several times, and find what differs before you
-  touch the scenario. Often it is no race but a NULL pointer: addresses 0 to 7 and 12 to 15 read as on 3.1 (`exec/vectors`,
+  touch the scenario. A probe line that depends on no interrupt coming in between is measured again when one came
+  (`once_more()` in `exec/turns`): one may come at any time, on lxa `lxa_wait_program_exit()` makes one every 2 ms.
+  The ROM is the same bytes wherever it is built (`build_path_check`), so a timing that fails, fails for everybody.
+  Often it is no race but a NULL pointer: addresses 0 to 7 and 12 to 15 read as on 3.1 (`exec/vectors`,
   `src/rom/vec03.s`).
 - **TMPDIR on tmpfs**: probes `dos/dirsize`, `dos/exall` and golden `PageStreamDemo2.22/workflow-pagestreamdemo-page` depend on a file system's order of files and fail on btrfs.
 - **A probe that "hangs" the reference** may only be slow: the guest's program ends after 40 s, and `ReadPixel()` is slow there. Try `ReadPixelLine8()` before you write that 3.1 hangs.
@@ -334,7 +337,7 @@ windows expect backing-store behavior.
 - A test takes one only from an installed app, and is skipped without it: a probe names it with `rdd: app library <dir>/<path>` in its source (`tests/probes/thirdparty/`). The reference gets it in `LIBS:`, in a run of its own.
 - The user must supply the real binary. Do not proceed without it.
 
-**Which system libraries are on disk** (as on 3.1, `LIBS:`): asl, commodities, iffparse, locale (Phase 281), diskfont, amigaguide, datatypes, mathieeesingtrans, rexxsyslib, version, 68040, Picasso96API, cybergraphics; and in `DEVS:` clipboard, parallel, printer and serial.device, and narrator.device, which was there until 2.0 (Task S19). Everything else is in the ROM. The 512 KB ROM has 24,300 bytes free: every build prints the free bytes (`tools/rom_room.py`) and ctest `rom_room_check` fails below 16 KB. Then move something 3.1 loads from disk rather than change compiler flags. Of what 3.1 has on disk only mathtrans, mathieeedoubbas and mathieeedoubtrans are left, 2 KB together; icon, workbench, gadtools and the other devices are in 3.1's ROM, too. The next room has to come from what is large: the tables of images (`lxa_images.o`, 26 KB), console.device (24 KB), or parts of intuition and graphics. `CPU020` in `add_disk_library()` compiles a library that calculates much for the 68020, as the ROM is.
+**Which system libraries are on disk** (as on 3.1, `LIBS:`): asl, commodities, iffparse, locale (Phase 281), diskfont, amigaguide, datatypes, mathieeesingtrans, rexxsyslib, version, 68040, Picasso96API, cybergraphics; and in `DEVS:` clipboard, parallel, printer and serial.device, and narrator.device, which was there until 2.0 (Task S19). Everything else is in the ROM. The 512 KB ROM has 23,800 bytes free: every build prints the free bytes (`tools/rom_room.py`) and ctest `rom_room_check` fails below 16 KB. Then move something 3.1 loads from disk rather than change compiler flags. Of what 3.1 has on disk only mathtrans, mathieeedoubbas and mathieeedoubtrans are left, 2 KB together; icon, workbench, gadtools and the other devices are in 3.1's ROM, too. The next room has to come from what is large: the tables of images (`lxa_images.o`, 26 KB), console.device (24 KB), or parts of intuition and graphics. `CPU020` in `add_disk_library()` compiles a library that calculates much for the 68020, as the ROM is.
 
 **Disk library build pattern** (for system libraries that are not part of ROM):
 Some system libraries are disk-loaded rather than ROM-resident. Use `add_disk_library()` in `sys/CMakeLists.txt`:
