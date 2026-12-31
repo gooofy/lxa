@@ -17,14 +17,18 @@ source archive, or in an installation.  It looks for them
 - in pictures (PNG of any kind): pixels of one color, also doubled in both directions or only
   downward.  A picture that cannot be read is a problem, too.
 
-It does not find what is compressed, nor what is only similar, nor one or a few rows of a shape:
-that a probe's output shows nothing of 3.1's look is up to `rdd suite-ref --lint`.  Shapes of fewer
-than MIN_PIXELS pixels are left out, because they turn up anywhere, and so is what _plain() and
-_masks() call plain; test_artwork.py names what of 3.1's that is.  Some
-images are not plain only where two of their colors have the same pen, and they have not with the
-Workbench's usual pens, so a picture of it does not show them to the search: the close gadget of an active
-window (CLOSE normal and disabled, in the new look selected, too: boxes in each other) and the
-selected MX button (a ring with a dot).
+It does not find
+
+- what is compressed, what is only similar, and one or a few rows of a shape: that a probe's output
+  shows nothing of 3.1's look is up to `rdd suite-ref --lint`;
+- shapes of fewer than MIN_PIXELS pixels, which turn up anywhere, and what _plain() and _masks()
+  call plain; test_artwork.py names what of 3.1's that is;
+- in a picture of the Workbench with its usual pens, the close gadget of an active window (CLOSE normal
+  and disabled, in the new look selected, too: boxes in each other) and the selected MX button (a
+  ring with a dot).  Each color of them is plain; the search knows only the shape that two colors
+  have together, which shows where both have the same pen;
+- a pointer in a file that is not text whose planes alternate word by word, as in the data for a
+  sprite and for SetPointer().  In the numbers of a text it finds that.
 """
 
 import argparse
