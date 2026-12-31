@@ -24,6 +24,7 @@
 #include <inline/dos.h>
 
 #include <string.h>
+#include "../../src/include/lxa_dostags.h"
 
 #pragma GCC diagnostic ignored "-Wpointer-sign"
 
@@ -114,7 +115,7 @@ static BOOL inter(BPTR lock, const char *name, BOOL isdir, int indent)
         }
         if ((buf[0] == 'C' || buf[0] == 'c') && (buf[1] == ' ' || !buf[1])) {
             BPTR old = CurrentDir(lock);
-            SystemTagList((STRPTR)(buf[1] ? buf + 2 : ""), NULL);
+            SystemTagList((STRPTR)(buf[1] ? buf + 2 : LXA_SHELL_THEN_INPUT), NULL);
             CurrentDir(old);
             return TRUE;
         }

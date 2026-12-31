@@ -27,6 +27,7 @@
 #include <dos/rdargs.h>
 #include <dos/dostags.h>
 #include <utility/tagitem.h>
+#include "../../src/include/lxa_dostags.h"
 #include <clib/exec_protos.h>
 #include <clib/dos_protos.h>
 #include <inline/exec.h>
@@ -481,7 +482,7 @@ int main(void)
         tags[1].ti_Tag = SYS_Output;
         tags[1].ti_Data = (ULONG)Output();
         tags[2].ti_Tag = TAG_DONE;
-        rc = SystemTagList((STRPTR)"", tags);
+        rc = SystemTagList((STRPTR)LXA_SHELL_THEN_INPUT, tags);     /* "" would read nothing */
         Close(fh);
         return rc < 0 ? RETURN_FAIL : rc;
     }
