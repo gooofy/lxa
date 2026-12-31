@@ -83,6 +83,7 @@ set(ROM_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/lxa_locks.h
     ${CMAKE_CURRENT_SOURCE_DIR}/lxa_images.h
     ${CMAKE_CURRENT_SOURCE_DIR}/lxa_look.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/util.h
     ${CMAKE_CURRENT_SOURCE_DIR}/../include/emucalls.h
 )
 
@@ -122,9 +123,10 @@ foreach(src ${ROM_C_SOURCES})
     endif()
     add_custom_command(
         OUTPUT ${obj}
-        COMMAND ${M68K_GCC} -c ${src_cflags} -o ${obj} ${CMAKE_CURRENT_SOURCE_DIR}/${src}
+        COMMAND ${M68K_GCC} -c ${src_cflags} "-DLXA_SOURCE=\"src/rom/${src}\"" -o ${obj} ${CMAKE_CURRENT_SOURCE_DIR}/${src}
         DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${src} ${ROM_HEADERS}
         COMMENT "Compiling ${src}"
+        VERBATIM
     )
     list(APPEND ROM_OBJECTS ${obj})
 endforeach()

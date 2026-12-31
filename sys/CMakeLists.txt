@@ -359,7 +359,9 @@ foreach(src ${REGINA_SOURCES})
     endif()
     add_custom_command(
         OUTPUT ${obj}
-        COMMAND ${M68K_GCC_BIN} ${REGINA_CFLAGS} ${extra} -c -o ${obj} ${REGINA_DIR}/${src}.c
+        # there, so that __FILE__ is the name alone, wherever lxa is built
+        COMMAND ${M68K_GCC_BIN} ${REGINA_CFLAGS} ${extra} -c -o ${obj} ${src}.c
+        WORKING_DIRECTORY ${REGINA_DIR}
         DEPENDS ${REGINA_DIR}/${src}.c ${REGINA_HEADERS}
         COMMENT "Building Regina ${src}.c"
     )

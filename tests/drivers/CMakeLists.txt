@@ -545,6 +545,19 @@ if(BUILD_GTESTS AND GTEST_FOUND)
             LABELS "meta"
         )
 
+        # Phase 294: the ROM and the programs are the same wherever lxa is built
+        add_test(
+            NAME build_path_check
+            COMMAND ${Python3_EXECUTABLE}
+                ${CMAKE_SOURCE_DIR}/tools/build_path.py ${CMAKE_SOURCE_DIR}
+                ${CMAKE_BINARY_DIR}/target/rom/lxa.rom
+                ${CMAKE_BINARY_DIR}/target/sys
+        )
+        set_tests_properties(build_path_check PROPERTIES
+            TIMEOUT 60
+            LABELS "meta"
+        )
+
         # Phase 258: no data pointer in the stack pointer
         add_test(
             NAME sp_check

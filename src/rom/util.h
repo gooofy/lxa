@@ -106,7 +106,9 @@ __stdargs void __assert_func (const char *file_name, int line_number, const char
 #ifdef NDEBUG
 # define assert(__e) ((void)0)
 #else
-# define assert(__e) ((__e) ? (void)0 : __assert_func (__FILE__, __LINE__, #__e))
+/* LXA_SOURCE: the file's path from the top of the sources (CMakeLists.txt).  With __FILE__ the
+ * ROM, its layout and its timing depend on the directory that lxa is built in. */
+# define assert(__e) ((__e) ? (void)0 : __assert_func (LXA_SOURCE, __LINE__, #__e))
 #endif
 
 struct InitTable
