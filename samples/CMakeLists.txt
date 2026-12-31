@@ -478,6 +478,7 @@ set(GALLERY_LIST
     "asl|Asl"
     "aslfile|AslFile"
     "rtgreq|RtgReq"
+    "colorfont|ColorFont"
 )
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/Samples/Tests/Gallery")
 foreach(gallery_info ${GALLERY_LIST})

@@ -44,8 +44,10 @@ int main(int argc, char **argv)
 {
     BOOL newlook = !(argc > 1 && !strcmp(argv[1], "old"));
     struct TextAttr ta11 = { (STRPTR)"topaz.font", 11, 0, 0 };
+    struct TextAttr ta9 = { (STRPTR)"topaz.font", 9, 0, 0 };
     struct TextFont *font = NULL;
     BOOL big = argc > 1 && !strcmp(argv[1], "topaz11");
+    BOOL nine = argc > 1 && !strcmp(argv[1], "topaz9");         /* in the ROM */
     struct Screen *scr;
     struct Window *win;
     struct Menu *menu;
@@ -60,7 +62,7 @@ int main(int argc, char **argv)
     }
 
     scr = OpenScreenTags(NULL,
-        big ? SA_Font : TAG_IGNORE, (ULONG)&ta11,
+        big || nine ? SA_Font : TAG_IGNORE, (ULONG)(nine ? &ta9 : &ta11),
         SA_LikeWorkbench, TRUE,
         SA_Pens, (ULONG)pens,
         SA_Title, (ULONG)"Gallery Menu Screen",

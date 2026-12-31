@@ -1,0 +1,12 @@
+# Only for a picture of lxa's own look (tests/pictures/README.md): menus in the other font of the ROM.
+name: picture-menus-topaz9
+app:
+  sample: Tests/Gallery/Menus
+  args: "topaz9"
+steps:
+  - launch
+  - wait_window: "Menu Gallery"
+  - wait_idle
+  - snapshot: screen
+  - menus
+  - quit

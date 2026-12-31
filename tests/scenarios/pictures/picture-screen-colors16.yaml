@@ -1,0 +1,11 @@
+# Only for a picture of lxa's own look (tests/pictures/README.md): 16 colors.
+name: picture-screen-colors16
+app:
+  sample: Tests/Gallery/Screen
+  args: "colors16"
+steps:
+  - launch
+  - wait_window: "Screen Win"
+  - wait_idle
+  - snapshot: screen
+  - quit

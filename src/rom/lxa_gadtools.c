@@ -3641,14 +3641,17 @@ static BOOL gt_is_separator_item(const struct MenuItem *item)
  *    sub-items from -1;
  *  - label at LeftEdge 2, or checkmark width + 2 for CHECKIT items, TopEdge 1;
  *  - width = max(label left + label width) + max(right part) + 3, the
- *    right part being 6 + Amiga-key width + command char width (COMMSEQ) or
- *    6 + width of the sub-menu indicator; the indicator sits at width - 2 -
+ *    right part being gap + Amiga-key width + command char width (COMMSEQ) or
+ *    gap + width of the sub-menu indicator, where gap is the font's tf_XSize - 2
+ *    (probe gadtools/menufont); the indicator sits at width - 2 -
  *    its own width;
- *  - sub-items start at parent width - parent width / 4;
+ *  - sub-items start at parent width - parent width / 4 and end at least one
+ *    pixel behind the parent;
  *  - old-look checkmark/Amiga-key widths are CHECKWIDTH/COMMWIDTH (hires) or
  *    LOWCHECKWIDTH/LOWCOMMWIDTH, new-look ones come from the DrawInfo images
  *    (15/23 for topaz 8);
- *  - menu titles: width = text width + 8, first title at 2, 8 pixels apart,
+ *  - menu titles, in the screen's font whatever the items have: width = text
+ *    width + 2 * (BarHBorder - 1), first title at 2, tf_XSize pixels apart,
  *    Menu.TopEdge/Height stay 0; top-level items are at least title width
  *    + 1 wide.
  */
@@ -3754,7 +3757,7 @@ static WORD gt_menu_column_width(struct gt_menu_layout *ml, struct MenuItem *fir
                                  struct MenuItem *stop, WORD min_width)
 {
     struct MenuItem *item;
-    WORD max_label = 0, max_right = 0;
+    WORD max_label = 0, max_right = 0, gap = ml->rp.TxWidth - 2;
     WORD width;
 
     for (item = first; item != stop; item = item->NextItem)
@@ -3772,17 +3775,17 @@ static WORD gt_menu_column_width(struct gt_menu_layout *ml, struct MenuItem *fir
         if ((item->Flags & ITEMTEXT) && item->ItemFill && !item->SubItem &&
             ((struct IntuiText *)item->ItemFill)->NextText)
             /* NM_COMMANDSTRING: the command text right-aligned */
-            right = 6 + gt_menu_text_width(ml, ((struct IntuiText *)item->ItemFill)->NextText->IText);
+            right = gap + gt_menu_text_width(ml, ((struct IntuiText *)item->ItemFill)->NextText->IText);
         if (item->Flags & COMMSEQ)
         {
             char cmd[2];
             cmd[0] = (char)item->Command;
             cmd[1] = 0;
-            right = 6 + ml->comm_width + gt_menu_text_width(ml, (CONST_STRPTR)cmd);
+            right = gap + ml->comm_width + gt_menu_text_width(ml, (CONST_STRPTR)cmd);
         }
         if (item->SubItem)
         {
-            WORD sub = 6 + gt_menu_text_width(ml, (CONST_STRPTR)GT_SUBMENU_INDICATOR);
+            WORD sub = gap + gt_menu_text_width(ml, (CONST_STRPTR)GT_SUBMENU_INDICATOR);
             if (sub > right)
                 right = sub;
         }
@@ -3791,9 +3794,6 @@ static WORD gt_menu_column_width(struct gt_menu_layout *ml, struct MenuItem *fir
         if (right > max_right)
             max_right = right;
     }
-    if (max_label == 0)
-        max_label = 2;
-
     if (max_label == 0)
         max_label = 2;
 
@@ -3856,7 +3856,7 @@ static BOOL gt_layout_menu_column(struct gt_menu_layout *ml, struct MenuItem *fi
             struct MenuItem *it;
             WORD up = 0;
 
-            if (!gt_layout_menu_item_chain(ml, item->SubItem, width - width / 4, -1, 0,
+            if (!gt_layout_menu_item_chain(ml, item->SubItem, width - width / 4, -1, width / 4 + 1,
                                            ml->max_bottom ? ml->max_bottom - 1 : 0))
                 return FALSE;
             /* a sub-menu that would leave the bottom of the screen moves up
@@ -4285,6 +4285,7 @@ LONG _gadtools_LayoutMenusA ( register struct GadToolsBase *GadToolsBase __asm("
 {
     struct Menu *menu;
     struct gt_menu_layout ml;
+    struct TextFont *items_font, *titles_font;
     WORD left = 2;
     BOOL ok = TRUE;
 
@@ -4294,6 +4295,9 @@ LONG _gadtools_LayoutMenusA ( register struct GadToolsBase *GadToolsBase __asm("
         return FALSE;
 
     gt_menu_layout_init(&ml, (struct VisualInfo *)vi, taglist, &ok);
+    items_font = titles_font = ml.rp.Font;
+    if (vi && ((struct VisualInfo *)vi)->vi_DrawInfo)
+        titles_font = ((struct VisualInfo *)vi)->vi_DrawInfo->dri_Font;
 
     for (menu = firstmenu; menu && ok; menu = menu->NextMenu)
     {
@@ -4301,7 +4305,9 @@ LONG _gadtools_LayoutMenusA ( register struct GadToolsBase *GadToolsBase __asm("
         WORD max_bottom = 0;
 
         menu->LeftEdge = left;
-        menu->Width = gt_menu_text_width(&ml, menu->MenuName) + 8;
+        SetFont(&ml.rp, titles_font);
+        menu->Width = gt_menu_text_width(&ml, menu->MenuName) + (scr ? 2 * (scr->BarHBorder - 1) : 8);
+        SetFont(&ml.rp, items_font);
 
         /* items that would leave the bottom of the screen continue in a new
          * column (probe gadtools/menufit) */
@@ -4340,7 +4346,7 @@ LONG _gadtools_LayoutMenusA ( register struct GadToolsBase *GadToolsBase __asm("
             }
         }
 
-        left += menu->Width + 8;
+        left += menu->Width + titles_font->tf_XSize;
     }
 
     gt_menu_layout_done(&ml);

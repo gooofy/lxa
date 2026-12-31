@@ -1,0 +1,11 @@
+# Only for a picture of lxa's own look (tests/pictures/README.md): GadTools in the other font of the ROM.
+name: picture-gt-topaz9
+app:
+  sample: Tests/Gallery/GT
+  args: "topaz.font 9"
+steps:
+  - launch
+  - wait_window: "GT Gallery"
+  - wait_idle
+  - snapshot: {name: page, window: "GT Gallery"}
+  - quit

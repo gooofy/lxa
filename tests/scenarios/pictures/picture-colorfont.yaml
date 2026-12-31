@@ -1,0 +1,10 @@
+# Only for a picture of lxa's own look (tests/pictures/README.md): text in a color font.
+name: picture-colorfont
+app:
+  sample: Tests/Gallery/ColorFont
+steps:
+  - launch
+  - wait_window: "Color Font"
+  - wait_idle
+  - snapshot: {name: page, window: "Color Font"}
+  - quit

@@ -5,6 +5,8 @@
  *   GalleryScreen         8-colour hires screen, SA_Pens {~0} (new look)
  *   GalleryScreen old     same without SA_Pens (pre-V36 look)
  *   GalleryScreen lores   lores 320 wide, new look
+ *   GalleryScreen two     2 colors, new look
+ *   GalleryScreen colors16  16 colors, new look
  *
  * The whole screen is snapshotted, so the screen title bar, the screen depth
  * gadget, the default palette and the border sizes are all compared.
@@ -21,11 +23,13 @@ int main(int argc, char **argv)
     BOOL old = argc > 1 && !strcmp(argv[1], "old");
     BOOL lores = argc > 1 && !strcmp(argv[1], "lores");
 
+    UWORD depth = argc > 1 && !strcmp(argv[1], "two") ? 1 : argc > 1 && !strcmp(argv[1], "colors16") ? 4 : 3;
+
     if (!gallery_open_libs())
         return 20;
 
     scr = OpenScreenTags(NULL,
-        SA_Depth, 3,
+        SA_Depth, depth,
         SA_Width, lores ? 320 : 640,
         SA_Height, 256,
         SA_DisplayID, lores ? 0x0000 : 0x8000,
@@ -65,7 +69,7 @@ int main(int argc, char **argv)
     if (back)
     {
         UWORD p;
-        for (p = 0; p < 8; p++)
+        for (p = 0; p < 1 << depth; p++)
         {
             SetAPen(back->RPort, p);
             RectFill(back->RPort, 4 + p * 18, 150, 4 + p * 18 + 15, 170);

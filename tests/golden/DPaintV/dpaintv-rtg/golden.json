@@ -1,10 +1,10 @@
 {
  "app": "DPaintV",
  "disabled": null,
- "lxa_version": "0.15.0",
- "note": "Phase 243 rtg profile; residue owned by 256 (WB screen flags 0x2000 by 246)",
+ "lxa_version": "0.16.1",
+ "note": "Phase 294: a sub-menu ends behind its item",
  "pictures_sha256": "d7db0de7409f8ba021d8690b6c3a1a9c560dc6cc02396a16c03f3744e94470c6",
- "promoted": "2026-12-29",
+ "promoted": "2026-12-31",
  "ref_sha256": "c9b26d446b062564cb0485a765762ada1a6478e8076cf61390c84edd6bdd8043",
  "reference": "AmigaOS 3.1 (KS 40.70), profile rtg",
  "requires_apps": true,
@@ -12,88 +12,8 @@
  "snapshots": {
   "startup": {
    "known_file_diffs": [],
-   "known_tree_diffs": [
-    {
-     "field": "width",
-     "kind": "item",
-     "lxa": 21,
-     "phase": 286,
-     "ref": 37,
-     "where": "screen[Workbench Screen]/window[DeluxePaint 5.2 - Screen Format]/menu[Settings]/History/#?"
-    },
-    {
-     "field": "width",
-     "kind": "item",
-     "lxa": 21,
-     "phase": 286,
-     "ref": 37,
-     "where": "screen[Workbench Screen]/window[DeluxePaint 5.2 - Screen Format]/menu[Settings]/History/#?"
-    },
-    {
-     "field": "width",
-     "kind": "item",
-     "lxa": 21,
-     "phase": 286,
-     "ref": 37,
-     "where": "screen[Workbench Screen]/window[DeluxePaint 5.2 - Screen Format]/menu[Settings]/History/#?"
-    },
-    {
-     "field": "width",
-     "kind": "item",
-     "lxa": 21,
-     "phase": 286,
-     "ref": 37,
-     "where": "screen[Workbench Screen]/window[DeluxePaint 5.2 - Screen Format]/menu[Settings]/History/#?"
-    },
-    {
-     "field": "width",
-     "kind": "item",
-     "lxa": 21,
-     "phase": 286,
-     "ref": 37,
-     "where": "screen[Workbench Screen]/window[DeluxePaint 5.2 - Screen Format]/menu[Settings]/History/#?"
-    },
-    {
-     "field": "width",
-     "kind": "item",
-     "lxa": 21,
-     "phase": 286,
-     "ref": 37,
-     "where": "screen[Workbench Screen]/window[DeluxePaint 5.2 - Screen Format]/menu[Settings]/History/#?"
-    },
-    {
-     "field": "width",
-     "kind": "item",
-     "lxa": 21,
-     "phase": 286,
-     "ref": 37,
-     "where": "screen[Workbench Screen]/window[DeluxePaint 5.2 - Screen Format]/menu[Settings]/History/#?"
-    },
-    {
-     "field": "width",
-     "kind": "item",
-     "lxa": 21,
-     "phase": 286,
-     "ref": 37,
-     "where": "screen[Workbench Screen]/window[DeluxePaint 5.2 - Screen Format]/menu[Settings]/History/#?"
-    },
-    {
-     "field": "width",
-     "kind": "item",
-     "lxa": 21,
-     "phase": 286,
-     "ref": 37,
-     "where": "screen[Workbench Screen]/window[DeluxePaint 5.2 - Screen Format]/menu[Settings]/History/#?"
-    },
-    {
-     "field": "width",
-     "kind": "item",
-     "lxa": 21,
-     "phase": 286,
-     "ref": 37,
-     "where": "screen[Workbench Screen]/window[DeluxePaint 5.2 - Screen Format]/menu[Settings]/History/#?"
-    }
-   ],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
    "pixel_budget": 2339,
    "pixel_phase": 287,
    "stdout_known_diff": null

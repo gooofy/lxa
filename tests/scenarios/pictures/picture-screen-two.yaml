@@ -1,0 +1,11 @@
+# Only for a picture of lxa's own look (tests/pictures/README.md): two colors, whose images are others.
+name: picture-screen-two
+app:
+  sample: Tests/Gallery/Screen
+  args: "two"
+steps:
+  - launch
+  - wait_window: "Screen Win"
+  - wait_idle
+  - snapshot: screen
+  - quit

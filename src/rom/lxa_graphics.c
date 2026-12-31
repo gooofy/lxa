@@ -2572,93 +2572,6 @@ static BOOL graphics_text_is_colorfont(CONST struct TextFont *font)
     return font && (font->tf_Style & FSF_COLORFONT);
 }
 
-static ULONG graphics_text_charloc(CONST struct TextFont *font, WORD idx)
-{
-    if (!font || !font->tf_CharLoc || idx < 0)
-        return 0;
-
-    return ((ULONG *)font->tf_CharLoc)[idx];
-}
-
-static WORD graphics_text_glyph_width(CONST struct TextFont *font, WORD idx)
-{
-    ULONG charloc;
-
-    if (!font)
-        return 0;
-
-    if (!font->tf_CharLoc)
-        return font->tf_XSize;
-
-    charloc = graphics_text_charloc(font, idx);
-    return (WORD)(charloc & 0xFFFF);
-}
-
-static WORD graphics_text_glyph_pos(CONST struct TextFont *font, WORD idx)
-{
-    ULONG charloc;
-
-    if (!font)
-        return 0;
-
-    if (!font->tf_CharLoc)
-        return 0;
-
-    charloc = graphics_text_charloc(font, idx);
-    return (WORD)(charloc >> 16);
-}
-
-static UBYTE graphics_text_color_pen(CONST struct TextFont *font, WORD idx, WORD row, WORD col)
-{
-    struct ColorTextFont *ctf;
-    WORD glyph_width;
-    WORD glyph_pos;
-    UBYTE pen = 0;
-    UBYTE depth;
-    UBYTE plane_index = 0;
-    UBYTE bit = 1;
-    UBYTE logical_plane;
-
-    if (!graphics_text_is_colorfont(font) || row < 0 || row >= font->tf_YSize || col < 0)
-        return 0;
-
-    ctf = (struct ColorTextFont *)font;
-    glyph_width = graphics_text_glyph_width(font, idx);
-    glyph_pos = graphics_text_glyph_pos(font, idx);
-    if (col >= glyph_width)
-        return 0;
-
-    depth = ctf->ctf_Depth;
-    if (depth > 8)
-        depth = 8;
-
-    for (logical_plane = 0; logical_plane < depth; logical_plane++, bit <<= 1)
-    {
-        UBYTE plane_bit;
-
-        if (ctf->ctf_PlanePick & bit)
-        {
-            plane_bit = GetPlaneBit((PLANEPTR)ctf->ctf_CharData[plane_index],
-                                    font->tf_Modulo,
-                                    (WORD)(glyph_pos + col),
-                                    row);
-            plane_index++;
-        }
-        else
-        {
-            plane_bit = (ctf->ctf_PlaneOnOff & bit) ? 1 : 0;
-        }
-
-        if (plane_bit)
-            pen |= bit;
-    }
-
-    if (ctf->ctf_FgColor != 0xFF && pen == ctf->ctf_FgColor)
-        pen = 1;
-
-    return pen;
-}
-
 static WORD graphics_text_char_index(CONST struct TextFont *font, UBYTE c)
 {
     WORD defaultidx;
@@ -3124,205 +3037,78 @@ static __attribute__((noinline)) void gfx_text_template(struct RastPort *rp, str
     rp->cp_x = (WORD)(rp->cp_x + adv);
 }
 
-/* A font with colours of its own, pixel by pixel. */
-static __attribute__((noinline)) void gfx_text_colour(struct RastPort *rp, struct TextFont *font,
-                                                      CONST_STRPTR string, UWORD count)
+/*
+ * A color font, as AmigaOS 3.1 draws it (probe graphics/colorfont): every plane of
+ * the font is composed like a plain font's only one, so each pixel of the TextExtent()
+ * has a color, those between the letters 0.  FgPen takes the place of ctf_FgColor,
+ * INVERSVID inverts the pens, COMPLEMENT the planes that they have, and JAM1 leaves
+ * out pen 0.  ctf_PlanePick and ctf_PlaneOnOff say nothing.
+ */
+static __attribute__((noinline)) void gfx_text_color(struct RastPort *rp, const struct ColorTextFont *font,
+                                                     CONST_STRPTR string, UWORD count)
 {
-    struct BitMap *bm = rp->BitMap;
-    WORD x, y;
-    ULONG i, row, col;
-    UBYTE fgpen, bgpen;
-    UBYTE drawmode;
-
-    /* Get drawing position and colors */
-    x = rp->cp_x;
-    y = rp->cp_y - font->tf_Baseline;  /* Adjust for baseline */
-    fgpen = (UBYTE)rp->FgPen;
-    bgpen = (UBYTE)rp->BgPen;
-    drawmode = rp->DrawMode;
-
-    /* If RastPort has a Layer, add layer offset for coordinate translation */
-    if (rp->Layer)
+    struct color_row
     {
-        x += LAYER_ORIGIN_X(rp->Layer);
-        y += LAYER_ORIGIN_Y(rp->Layer);
-    }
+        struct RastPort rp;             /* draws one color */
+        struct TextFont plane;
+        UBYTE bits[1];                  /* of each plane, then of one color */
+    } *c;
+    const struct TextFont *tf = &font->ctf_TF;
+    WORD depth = font->ctf_Depth > 8 ? 8 : font->ctf_Depth;
+    WORD minx, maxx, left, right, tw, bpr, r, p, k, color;
+    WORD adv = gfx_text_plain_extent(rp, (struct TextFont *)tf, string, count, &minx, &maxx);
+    ULONG size;
 
-    /* Handle INVERSVID - swap foreground and background colors */
-    if (drawmode & INVERSVID)
+    gfx_text_style_extra(rp, (struct TextFont *)tf, &left, &right);
+    minx = (WORD)(minx - left);
+    tw = (WORD)(maxx + right - minx + 1);
+    bpr = (WORD)((((tw + 15) >> 4) << 1) + 2);
+    size = sizeof(*c) + (depth + 1) * (LONG)bpr;
+    if (tw > 0 && (c = (struct color_row *)AllocMem(size, MEMF_ANY)))
     {
-        UBYTE tmp = fgpen;
-        fgpen = bgpen;
-        bgpen = tmp;
-    }
+        UBYTE *one = c->bits + depth * bpr;
 
-    /* Mask out INVERSVID to get base draw mode */
-    UBYTE basemode = drawmode & ~INVERSVID;
-
-    /* Draw each character */
-    for (i = 0; i < count; i++)
-    {
-        UBYTE ch = (UBYTE)string[i];
-        WORD idx = graphics_text_char_index(font, ch);
-        WORD glyph_width = graphics_text_glyph_width(font, idx);
-
-        if (font->tf_CharKern)
-            x += ((WORD *)font->tf_CharKern)[idx];
-
-        /* Draw the character glyph.  Per-character and per-row values are
-         * hoisted out of the pixel loop: Text() is the hottest rendering
-         * path and its cost is emulated time on the deterministic clock. */
+        c->rp = *rp;
+        c->plane = *tf;
+        c->rp.DrawMode = (BYTE)(rp->DrawMode & (COMPLEMENT | JAM2)) == COMPLEMENT ? COMPLEMENT : JAM1;
+        for (r = 0; r < tf->tf_YSize; r++)
         {
-            WORD bm_width = (WORD)(gfx_bm_width(bm));
-            BOOL rtg = lxa_rtg_is(bm);
-            UWORD bpr = bm->BytesPerRow;
-            UBYTE depth = bm->Depth;
-
-            for (row = 0; row < (ULONG)font->tf_YSize; row++)
+            for (p = 0; p < depth; p++)
             {
-                WORD py = y + (WORD)row;
-                ULONG row_off;
+                c->plane.tf_CharData = font->ctf_CharData[p];
+                gfx_text_row(rp, &c->plane, string, count, r, c->bits + p * bpr, bpr, minx, tw);
+            }
+            for (color = 0; color < 1 << depth; color++)
+            {
+                UBYTE pen = (UBYTE)(color == font->ctf_FgColor ? rp->FgPen : color), any = 0;
 
-                /* Skip if row is outside bitmap */
-                if (py < 0 || py >= (WORD)bm->Rows)
+                for (k = 0; k < bpr; k++)
+                {
+                    UBYTE b = 0xff;
+
+                    for (p = 0; p < depth; p++)
+                        b &= (UBYTE)(c->bits[p * bpr + k] ^ ((color >> p & 1) - 1));
+                    any |= one[k] = b;
+                }
+                if (rp->DrawMode & INVERSVID)
+                    pen = (UBYTE)~pen;
+                if (rp->BitMap->Depth < 8)
+                    pen &= (UBYTE)((1 << rp->BitMap->Depth) - 1);
+                if (DM_INVERT_ALL(rp->DrawMode))
+                    c->rp.DrawMode = rp->DrawMode;
+                else if (c->rp.DrawMode & COMPLEMENT)
+                    c->rp.Mask = rp->Mask & pen;
+                else if (!any || (!pen && !(rp->DrawMode & JAM2)))
                     continue;
-
-                row_off = (ULONG)py * bpr;
-
-                for (col = 0; col < (ULONG)glyph_width; col++)
-                {
-                    WORD px = x + (WORD)col;
-                    BOOL pixel_set;
-                    UBYTE pen;
-                    UBYTE bit_mask;
-                    ULONG byte_off;
-                    ULONG plane;
-
-                    /* Skip if column is outside bitmap */
-                    if (px < 0 || px >= bm_width)
-                        continue;
-
-                    pen = graphics_text_color_pen(font, idx, (WORD)row, (WORD)col);
-                    pixel_set = pen != 0;
-
-                    if (rtg)
-                    {
-                        if (basemode == JAM2)
-                            SetPixelDirect(bm, px, py, (BYTE)(pixel_set ? pen : bgpen), JAM2, 0xff);
-                        else if (pixel_set)
-                            SetPixelDirect(bm, px, py, (BYTE)pen, basemode, 0xff);
-                        continue;
-                    }
-                    byte_off = row_off + (ULONG)(px >> 3);
-                    bit_mask = (UBYTE)(0x80 >> (px & 7));
-
-                    /* Determine what to draw based on draw mode */
-                    if (basemode == JAM1)
-                    {
-                        /* JAM1: Only draw foreground pixels */
-                        if (!pixel_set)
-                            continue;
-                        for (plane = 0; plane < depth; plane++)
-                        {
-                            UBYTE *plane_ptr = bm->Planes[plane] + byte_off;
-                            if (pen & (1 << plane))
-                                *plane_ptr |= bit_mask;
-                            else
-                                *plane_ptr &= ~bit_mask;
-                        }
-                    }
-                    else if (basemode == JAM2)
-                    {
-                        /* JAM2: Draw both foreground and background */
-                        UBYTE draw_pen = pixel_set ? pen : bgpen;
-
-                        for (plane = 0; plane < depth; plane++)
-                        {
-                            UBYTE *plane_ptr = bm->Planes[plane] + byte_off;
-                            if (draw_pen & (1 << plane))
-                                *plane_ptr |= bit_mask;
-                            else
-                                *plane_ptr &= ~bit_mask;
-                        }
-                    }
-                    else if (basemode == COMPLEMENT)
-                    {
-                        /* COMPLEMENT: XOR with existing pixels */
-                        if (!pixel_set)
-                            continue;
-                        for (plane = 0; plane < depth; plane++)
-                            *(bm->Planes[plane] + byte_off) ^= bit_mask;
-                    }
-                }
+                c->rp.FgPen = pen;
+                gfx_template_blit(&c->rp, one, 0, bpr, (LONG)rp->cp_x + minx, (LONG)rp->cp_y - tf->tf_Baseline + r, tw, 1);
+                if (DM_INVERT_ALL(rp->DrawMode))
+                    break;
             }
         }
-
-        /* Phase 157: Render underline if FSF_UNDERLINED is set in AlgoStyle.
-         * Underline is a 1-pixel horizontal line drawn 1 pixel below the baseline,
-         * spanning the full width of the character. */
-        if (rp->AlgoStyle & FSF_UNDERLINED)
-        {
-            WORD ul_y = y + font->tf_Baseline + 1;  /* 1 pixel below baseline */
-            WORD ul_x_start = x;
-            WORD ul_x_end = x + glyph_width - 1;
-
-            /* Draw underline using foreground pen in the same mode as text */
-            if (rp->Layer)
-            {
-                ul_y += LAYER_ORIGIN_Y(rp->Layer);
-                ul_x_start += LAYER_ORIGIN_X(rp->Layer);
-                ul_x_end += LAYER_ORIGIN_X(rp->Layer);
-            }
-
-            /* Ensure underline is within bitmap bounds */
-            if (lxa_rtg_is(bm))
-                FillRectDirect(bm, ul_x_start, ul_y, ul_x_end, ul_y, (BYTE)fgpen, JAM1, 0xff);
-            else if (ul_y >= 0 && ul_y < (WORD)bm->Rows &&
-                ul_x_start < (WORD)(gfx_bm_width(bm)) &&
-                ul_x_end >= 0)
-            {
-                /* Clamp to bitmap bounds */
-                if (ul_x_start < 0) ul_x_start = 0;
-                if (ul_x_end >= (WORD)(gfx_bm_width(bm)))
-                    ul_x_end = (WORD)(gfx_bm_width(bm) - 1);
-
-                /* Draw underline pixels */
-                for (WORD ul_x = ul_x_start; ul_x <= ul_x_end; ul_x++)
-                {
-                    WORD byte_idx = ul_x / 8;
-                    UBYTE bit_mask = (UBYTE)(0x80 >> (ul_x % 8));
-                    ULONG plane;
-
-                    for (plane = 0; plane < (ULONG)bm->Depth; plane++)
-                    {
-                        UBYTE *plane_ptr = bm->Planes[plane] + ul_y * bm->BytesPerRow + byte_idx;
-                        if (fgpen & (1 << plane))
-                            *plane_ptr |= bit_mask;
-                        else
-                            *plane_ptr &= ~bit_mask;
-                    }
-                }
-            }
-        }
-
-        /* Advance position */
-        if (font->tf_CharSpace)
-            x += ((WORD *)font->tf_CharSpace)[idx];
-        else
-            x += font->tf_XSize;
-
-        x += rp->TxSpacing;
+        FreeMem(c, size);
     }
-
-    /* Update RastPort cursor position.
-     * If we added a layer offset above, subtract it back so cp_x
-     * remains in layer-relative coordinates. Otherwise subsequent
-     * Text() calls would double-apply the offset. */
-    if (rp->Layer)
-        rp->cp_x = x - LAYER_ORIGIN_X(rp->Layer);
-    else
-        rp->cp_x = x;
-
+    rp->cp_x = (WORD)(rp->cp_x + adv);
 }
 
 static GFX_ENTRY LONG _graphics_Text ( register struct GfxBase * GfxBase __asm("a6"),
@@ -3368,7 +3154,7 @@ static GFX_ENTRY LONG _graphics_Text ( register struct GfxBase * GfxBase __asm("
     }
 
     if (graphics_text_is_colorfont(font))
-        gfx_text_colour(rp, font, string, count);
+        gfx_text_color(rp, (struct ColorTextFont *)font, string, count);
     else
     {
         drawn = gfx_text_cells(rp, font, string, count);

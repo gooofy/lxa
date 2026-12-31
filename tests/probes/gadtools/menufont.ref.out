@@ -1,0 +1,647 @@
+-- topaz 8, old look
+menu 2,0 64x0
+  item 0,0 86x9 text 2,1 32x0
+  item 0,9 86x6
+  item 0,15 86x9 text 2,1 40x0 next 76,1 8x0
+    sub 65,-1 105x9 text 21,1 40x0
+    sub 65,8 105x9 text 2,1 32x0
+menu 74,0 32x0
+  item 0,0 51x9 text 2,1 32x0 next 41,1 8x0
+    sub 39,-1 13x9 text 2,1 8x0
+menu 114,0 48x0
+  item 0,0 77x9 text 2,1 72x0
+menu 170,0 64x0
+  item 0,0 67x9 text 2,1 32x0 next 41,1 24x0
+menu 242,0 104x0
+  item 0,0 105x9 text 2,1 8x0
+-- topaz 8, new look
+menu 2,0 64x0
+  item 0,0 82x9 text 2,1 32x0
+  item 0,9 82x6
+  item 0,15 82x9 text 2,1 40x0 next 72,1 8x0
+    sub 62,-1 97x9 text 17,1 40x0
+    sub 62,8 97x9 text 2,1 32x0
+menu 74,0 32x0
+  item 0,0 51x9 text 2,1 32x0 next 41,1 8x0
+    sub 39,-1 13x9 text 2,1 8x0
+menu 114,0 48x0
+  item 0,0 77x9 text 2,1 72x0
+menu 170,0 64x0
+  item 0,0 67x9 text 2,1 32x0 next 41,1 24x0
+menu 242,0 104x0
+  item 0,0 105x9 text 2,1 8x0
+-- topaz 9, old look
+menu 2,0 64x0
+  item 0,0 100x10 text 2,1 40x0
+  item 0,10 100x6
+  item 0,16 100x10 text 2,1 50x0 next 88,1 10x0
+    sub 75,-1 119x10 text 21,1 50x0
+    sub 75,9 119x10 text 2,1 40x0
+menu 74,0 32x0
+  item 0,0 63x10 text 2,1 40x0 next 51,1 10x0
+    sub 48,-1 16x10 text 2,1 10x0
+menu 114,0 48x0
+  item 0,0 95x10 text 2,1 90x0
+menu 170,0 64x0
+  item 0,0 83x10 text 2,1 40x0 next 51,1 30x0
+menu 242,0 104x0
+  item 0,0 105x10 text 2,1 10x0
+-- topaz 9, new look
+menu 2,0 64x0
+  item 0,0 96x10 text 2,1 40x0
+  item 0,10 96x6
+  item 0,16 96x10 text 2,1 50x0 next 84,1 10x0
+    sub 72,-1 111x10 text 17,1 50x0
+    sub 72,9 111x10 text 2,1 40x0
+menu 74,0 32x0
+  item 0,0 63x10 text 2,1 40x0 next 51,1 10x0
+    sub 48,-1 16x10 text 2,1 10x0
+menu 114,0 48x0
+  item 0,0 95x10 text 2,1 90x0
+menu 170,0 64x0
+  item 0,0 83x10 text 2,1 40x0 next 51,1 30x0
+menu 242,0 104x0
+  item 0,0 105x10 text 2,1 10x0
+-- on a screen with the font topaz 9, borders 4 5
+-- topaz 8, old look
+menu 2,0 78x0
+  item 0,0 86x9 text 2,1 32x0
+  item 0,9 86x6
+  item 0,15 86x9 text 2,1 40x0 next 76,1 8x0
+    sub 65,-1 105x9 text 21,1 40x0
+    sub 65,8 105x9 text 2,1 32x0
+menu 90,0 38x0
+  item 0,0 51x9 text 2,1 32x0 next 41,1 8x0
+    sub 39,-1 13x9 text 2,1 8x0
+menu 138,0 58x0
+  item 0,0 77x9 text 2,1 72x0
+menu 206,0 78x0
+  item 0,0 79x9 text 2,1 32x0 next 53,1 24x0
+menu 294,0 128x0
+  item 0,0 129x9 text 2,1 8x0
+-- topaz 8, new look
+menu 2,0 78x0
+  item 0,0 86x9 text 2,1 32x0
+  item 0,9 86x6
+  item 0,15 86x9 text 2,1 40x0 next 76,1 8x0
+    sub 65,-1 103x9 text 19,1 40x0
+    sub 65,8 103x9 text 2,1 32x0
+menu 90,0 38x0
+  item 0,0 51x9 text 2,1 32x0 next 41,1 8x0
+    sub 39,-1 13x9 text 2,1 8x0
+menu 138,0 58x0
+  item 0,0 77x9 text 2,1 72x0
+menu 206,0 78x0
+  item 0,0 79x9 text 2,1 32x0 next 53,1 24x0
+menu 294,0 128x0
+  item 0,0 129x9 text 2,1 8x0
+-- no TextAttr, old look
+menu 2,0 78x0
+  item 0,0 100x10 text 2,1 40x0
+  item 0,10 100x6
+  item 0,16 100x10 text 2,1 50x0 next 88,1 10x0
+    sub 75,-1 119x10 text 21,1 50x0
+    sub 75,9 119x10 text 2,1 40x0
+menu 90,0 38x0
+  item 0,0 63x10 text 2,1 40x0 next 51,1 10x0
+    sub 48,-1 16x10 text 2,1 10x0
+menu 138,0 58x0
+  item 0,0 95x10 text 2,1 90x0
+menu 206,0 78x0
+  item 0,0 83x10 text 2,1 40x0 next 51,1 30x0
+menu 294,0 128x0
+  item 0,0 129x10 text 2,1 10x0
+-- no TextAttr, new look
+menu 2,0 78x0
+  item 0,0 100x10 text 2,1 40x0
+  item 0,10 100x6
+  item 0,16 100x10 text 2,1 50x0 next 88,1 10x0
+    sub 75,-1 117x10 text 19,1 50x0
+    sub 75,9 117x10 text 2,1 40x0
+menu 90,0 38x0
+  item 0,0 63x10 text 2,1 40x0 next 51,1 10x0
+    sub 48,-1 16x10 text 2,1 10x0
+menu 138,0 58x0
+  item 0,0 95x10 text 2,1 90x0
+menu 206,0 78x0
+  item 0,0 83x10 text 2,1 40x0 next 51,1 30x0
+menu 294,0 128x0
+  item 0,0 129x10 text 2,1 10x0
+-- on a lores screen with the font topaz 8, borders 4 2
+-- topaz 8, old look
+menu 2,0 58x0
+  item 0,0 75x9 text 2,1 32x0
+  item 0,9 75x6
+  item 0,15 75x9 text 2,1 40x0 next 65,1 8x0
+    sub 57,-1 88x9 text 15,1 40x0
+    sub 57,8 88x9 text 2,1 32x0
+menu 68,0 26x0
+  item 0,0 51x9 text 2,1 32x0 next 41,1 8x0
+    sub 39,-1 13x9 text 2,1 8x0
+menu 102,0 42x0
+  item 0,0 77x9 text 2,1 72x0
+menu 152,0 58x0
+  item 0,0 67x9 text 2,1 32x0 next 41,1 24x0
+menu 218,0 98x0
+  item -6,0 99x9 text 2,1 8x0
+-- topaz 8, new look
+menu 2,0 58x0
+  item 0,0 82x9 text 2,1 32x0
+  item 0,9 82x6
+  item 0,15 82x9 text 2,1 40x0 next 72,1 8x0
+    sub 62,-1 97x9 text 17,1 40x0
+    sub 62,8 97x9 text 2,1 32x0
+menu 68,0 26x0
+  item 0,0 51x9 text 2,1 32x0 next 41,1 8x0
+    sub 39,-1 13x9 text 2,1 8x0
+menu 102,0 42x0
+  item 0,0 77x9 text 2,1 72x0
+menu 152,0 58x0
+  item 0,0 67x9 text 2,1 32x0 next 41,1 24x0
+menu 218,0 98x0
+  item -6,0 99x9 text 2,1 8x0
+-- no TextAttr, old look
+menu 2,0 58x0
+  item 0,0 75x9 text 2,1 32x0
+  item 0,9 75x6
+  item 0,15 75x9 text 2,1 40x0 next 65,1 8x0
+    sub 57,-1 88x9 text 15,1 40x0
+    sub 57,8 88x9 text 2,1 32x0
+menu 68,0 26x0
+  item 0,0 51x9 text 2,1 32x0 next 41,1 8x0
+    sub 39,-1 13x9 text 2,1 8x0
+menu 102,0 42x0
+  item 0,0 77x9 text 2,1 72x0
+menu 152,0 58x0
+  item 0,0 67x9 text 2,1 32x0 next 41,1 24x0
+menu 218,0 98x0
+  item -6,0 99x9 text 2,1 8x0
+-- no TextAttr, new look
+menu 2,0 58x0
+  item 0,0 82x9 text 2,1 32x0
+  item 0,9 82x6
+  item 0,15 82x9 text 2,1 40x0 next 72,1 8x0
+    sub 62,-1 97x9 text 17,1 40x0
+    sub 62,8 97x9 text 2,1 32x0
+menu 68,0 26x0
+  item 0,0 51x9 text 2,1 32x0 next 41,1 8x0
+    sub 39,-1 13x9 text 2,1 8x0
+menu 102,0 42x0
+  item 0,0 77x9 text 2,1 72x0
+menu 152,0 58x0
+  item 0,0 67x9 text 2,1 32x0 next 41,1 24x0
+menu 218,0 98x0
+  item -6,0 99x9 text 2,1 8x0
+-- on a lores screen with the font topaz 9, borders 4 2
+-- topaz 8, old look
+menu 2,0 72x0
+  item 0,0 75x9 text 2,1 32x0
+  item 0,9 75x6
+  item 0,15 75x9 text 2,1 40x0 next 65,1 8x0
+    sub 57,-1 88x9 text 15,1 40x0
+    sub 57,8 88x9 text 2,1 32x0
+menu 84,0 32x0
+  item 0,0 51x9 text 2,1 32x0 next 41,1 8x0
+    sub 39,-1 13x9 text 2,1 8x0
+menu 126,0 52x0
+  item 0,0 77x9 text 2,1 72x0
+menu 188,0 72x0
+  item 0,0 73x9 text 2,1 32x0 next 47,1 24x0
+menu 270,0 122x0
+  item -82,0 123x9 text 2,1 8x0
+-- topaz 8, new look
+menu 2,0 72x0
+  item 0,0 86x9 text 2,1 32x0
+  item 0,9 86x6
+  item 0,15 86x9 text 2,1 40x0 next 76,1 8x0
+    sub 65,-1 103x9 text 19,1 40x0
+    sub 65,8 103x9 text 2,1 32x0
+menu 84,0 32x0
+  item 0,0 51x9 text 2,1 32x0 next 41,1 8x0
+    sub 39,-1 13x9 text 2,1 8x0
+menu 126,0 52x0
+  item 0,0 77x9 text 2,1 72x0
+menu 188,0 72x0
+  item 0,0 73x9 text 2,1 32x0 next 47,1 24x0
+menu 270,0 122x0
+  item -82,0 123x9 text 2,1 8x0
+-- no TextAttr, old look
+menu 2,0 72x0
+  item 0,0 89x10 text 2,1 40x0
+  item 0,10 89x6
+  item 0,16 89x10 text 2,1 50x0 next 77,1 10x0
+    sub 67,-1 102x10 text 15,1 50x0
+    sub 67,9 102x10 text 2,1 40x0
+menu 84,0 32x0
+  item 0,0 63x10 text 2,1 40x0 next 51,1 10x0
+    sub 48,-1 16x10 text 2,1 10x0
+menu 126,0 52x0
+  item 0,0 95x10 text 2,1 90x0
+menu 188,0 72x0
+  item 0,0 83x10 text 2,1 40x0 next 51,1 30x0
+menu 270,0 122x0
+  item -82,0 123x10 text 2,1 10x0
+-- no TextAttr, new look
+menu 2,0 72x0
+  item 0,0 100x10 text 2,1 40x0
+  item 0,10 100x6
+  item 0,16 100x10 text 2,1 50x0 next 88,1 10x0
+    sub 75,-1 117x10 text 19,1 50x0
+    sub 75,9 117x10 text 2,1 40x0
+menu 84,0 32x0
+  item 0,0 63x10 text 2,1 40x0 next 51,1 10x0
+    sub 48,-1 16x10 text 2,1 10x0
+menu 126,0 52x0
+  item 0,0 95x10 text 2,1 90x0
+menu 188,0 72x0
+  item 0,0 83x10 text 2,1 40x0 next 51,1 30x0
+menu 270,0 122x0
+  item -82,0 123x10 text 2,1 10x0
+-- on a super-hires screen with the font topaz 9, borders 4 5
+-- topaz 8, old look
+menu 2,0 78x0
+  item 0,0 86x9 text 2,1 32x0
+  item 0,9 86x6
+  item 0,15 86x9 text 2,1 40x0 next 76,1 8x0
+    sub 65,-1 105x9 text 21,1 40x0
+    sub 65,8 105x9 text 2,1 32x0
+menu 90,0 38x0
+  item 0,0 51x9 text 2,1 32x0 next 41,1 8x0
+    sub 39,-1 13x9 text 2,1 8x0
+menu 138,0 58x0
+  item 0,0 77x9 text 2,1 72x0
+menu 206,0 78x0
+  item 0,0 79x9 text 2,1 32x0 next 53,1 24x0
+menu 294,0 128x0
+  item 0,0 129x9 text 2,1 8x0
+-- topaz 8, new look
+menu 2,0 78x0
+  item 0,0 86x9 text 2,1 32x0
+  item 0,9 86x6
+  item 0,15 86x9 text 2,1 40x0 next 76,1 8x0
+    sub 65,-1 103x9 text 19,1 40x0
+    sub 65,8 103x9 text 2,1 32x0
+menu 90,0 38x0
+  item 0,0 51x9 text 2,1 32x0 next 41,1 8x0
+    sub 39,-1 13x9 text 2,1 8x0
+menu 138,0 58x0
+  item 0,0 77x9 text 2,1 72x0
+menu 206,0 78x0
+  item 0,0 79x9 text 2,1 32x0 next 53,1 24x0
+menu 294,0 128x0
+  item 0,0 129x9 text 2,1 8x0
+-- no TextAttr, old look
+menu 2,0 78x0
+  item 0,0 100x10 text 2,1 40x0
+  item 0,10 100x6
+  item 0,16 100x10 text 2,1 50x0 next 88,1 10x0
+    sub 75,-1 119x10 text 21,1 50x0
+    sub 75,9 119x10 text 2,1 40x0
+menu 90,0 38x0
+  item 0,0 63x10 text 2,1 40x0 next 51,1 10x0
+    sub 48,-1 16x10 text 2,1 10x0
+menu 138,0 58x0
+  item 0,0 95x10 text 2,1 90x0
+menu 206,0 78x0
+  item 0,0 83x10 text 2,1 40x0 next 51,1 30x0
+menu 294,0 128x0
+  item 0,0 129x10 text 2,1 10x0
+-- no TextAttr, new look
+menu 2,0 78x0
+  item 0,0 100x10 text 2,1 40x0
+  item 0,10 100x6
+  item 0,16 100x10 text 2,1 50x0 next 88,1 10x0
+    sub 75,-1 117x10 text 19,1 50x0
+    sub 75,9 117x10 text 2,1 40x0
+menu 90,0 38x0
+  item 0,0 63x10 text 2,1 40x0 next 51,1 10x0
+    sub 48,-1 16x10 text 2,1 10x0
+menu 138,0 58x0
+  item 0,0 95x10 text 2,1 90x0
+menu 206,0 78x0
+  item 0,0 83x10 text 2,1 40x0 next 51,1 30x0
+menu 294,0 128x0
+  item 0,0 129x10 text 2,1 10x0
+-- 16 wide, old look
+menu 2,0 64x0
+  item 0,0 142x9 text 2,1 64x0
+  item 0,9 142x6
+  item 0,15 142x9 text 2,1 80x0 next 124,1 16x0
+    sub 107,-1 161x9 text 21,1 80x0
+    sub 107,8 161x9 text 2,1 64x0
+menu 74,0 32x0
+  item 0,0 99x9 text 2,1 64x0 next 81,1 16x0
+    sub 75,-1 25x9 text 2,1 16x0
+menu 114,0 48x0
+  item 0,0 149x9 text 2,1 144x0
+menu 170,0 64x0
+  item 0,0 131x9 text 2,1 64x0 next 81,1 48x0
+menu 242,0 104x0
+  item 0,0 105x9 text 2,1 16x0
+-- 16 wide, new look
+menu 2,0 64x0
+  item 0,0 138x9 text 2,1 64x0
+  item 0,9 138x6
+  item 0,15 138x9 text 2,1 80x0 next 120,1 16x0
+    sub 104,-1 153x9 text 17,1 80x0
+    sub 104,8 153x9 text 2,1 64x0
+menu 74,0 32x0
+  item 0,0 99x9 text 2,1 64x0 next 81,1 16x0
+    sub 75,-1 25x9 text 2,1 16x0
+menu 114,0 48x0
+  item 0,0 149x9 text 2,1 144x0
+menu 170,0 64x0
+  item 0,0 131x9 text 2,1 64x0 next 81,1 48x0
+menu 242,0 104x0
+  item 0,0 105x9 text 2,1 16x0
+-- on a screen with the font 16 wide, borders 4 5
+-- topaz 8, old look
+menu 2,0 120x0
+  item 0,0 121x9 text 2,1 32x0
+  item 0,9 121x6
+  item 0,15 121x9 text 2,1 40x0 next 111,1 8x0
+    sub 91,-1 105x9 text 21,1 40x0
+    sub 91,8 105x9 text 2,1 32x0
+menu 138,0 56x0
+  item 0,0 57x9 text 2,1 32x0 next 47,1 8x0
+    sub 43,-1 15x9 text 2,1 8x0
+menu 210,0 88x0
+  item 0,0 89x9 text 2,1 72x0
+menu 314,0 120x0
+  item 0,0 121x9 text 2,1 32x0 next 95,1 24x0
+menu 450,0 200x0
+  item -20,0 201x9 text 2,1 8x0
+-- topaz 8, new look
+menu 2,0 120x0
+  item 0,0 121x9 text 2,1 32x0
+  item 0,9 121x6
+  item 0,15 121x9 text 2,1 40x0 next 111,1 8x0
+    sub 91,-1 121x9 text 25,1 40x0
+    sub 91,8 121x9 text 2,1 32x0
+menu 138,0 56x0
+  item 0,0 57x9 text 2,1 32x0 next 47,1 8x0
+    sub 43,-1 15x9 text 2,1 8x0
+menu 210,0 88x0
+  item 0,0 89x9 text 2,1 72x0
+menu 314,0 120x0
+  item 0,0 121x9 text 2,1 32x0 next 95,1 24x0
+menu 450,0 200x0
+  item -20,0 201x9 text 2,1 8x0
+-- no TextAttr, old look
+menu 2,0 120x0
+  item 0,0 142x9 text 2,1 64x0
+  item 0,9 142x6
+  item 0,15 142x9 text 2,1 80x0 next 124,1 16x0
+    sub 107,-1 161x9 text 21,1 80x0
+    sub 107,8 161x9 text 2,1 64x0
+menu 138,0 56x0
+  item 0,0 99x9 text 2,1 64x0 next 81,1 16x0
+    sub 75,-1 25x9 text 2,1 16x0
+menu 210,0 88x0
+  item 0,0 149x9 text 2,1 144x0
+menu 314,0 120x0
+  item 0,0 131x9 text 2,1 64x0 next 81,1 48x0
+menu 450,0 200x0
+  item -20,0 201x9 text 2,1 16x0
+-- no TextAttr, new look
+menu 2,0 120x0
+  item 0,0 154x9 text 2,1 64x0
+  item 0,9 154x6
+  item 0,15 154x9 text 2,1 80x0 next 136,1 16x0
+    sub 116,-1 177x9 text 25,1 80x0
+    sub 116,8 177x9 text 2,1 64x0
+menu 138,0 56x0
+  item 0,0 99x9 text 2,1 64x0 next 81,1 16x0
+    sub 75,-1 25x9 text 2,1 16x0
+menu 210,0 88x0
+  item 0,0 149x9 text 2,1 144x0
+menu 314,0 120x0
+  item 0,0 131x9 text 2,1 64x0 next 81,1 48x0
+menu 450,0 200x0
+  item -20,0 201x9 text 2,1 16x0
+-- letters 7, space 5, tf_XSize 12, old look
+menu 2,0 64x0
+  item 0,0 84x9 text 2,1 28x0
+  item 0,9 84x6
+  item 0,15 84x9 text 2,1 35x0 next 75,1 7x0
+    sub 63,-1 103x9 text 21,1 35x0
+    sub 63,8 103x9 text 2,1 28x0
+menu 74,0 32x0
+  item 0,0 50x9 text 2,1 28x0 next 41,1 7x0
+    sub 38,-1 13x9 text 2,1 7x0
+menu 114,0 48x0
+  item 0,0 66x9 text 2,1 61x0
+menu 170,0 64x0
+  item 0,0 65x9 text 2,1 28x0 next 42,1 21x0
+menu 242,0 104x0
+  item 0,0 105x9 text 2,1 7x0
+-- letters 7, space 5, tf_XSize 12, new look
+menu 2,0 64x0
+  item 0,0 80x9 text 2,1 28x0
+  item 0,9 80x6
+  item 0,15 80x9 text 2,1 35x0 next 71,1 7x0
+    sub 60,-1 95x9 text 17,1 35x0
+    sub 60,8 95x9 text 2,1 28x0
+menu 74,0 32x0
+  item 0,0 50x9 text 2,1 28x0 next 41,1 7x0
+    sub 38,-1 13x9 text 2,1 7x0
+menu 114,0 48x0
+  item 0,0 66x9 text 2,1 61x0
+menu 170,0 64x0
+  item 0,0 65x9 text 2,1 28x0 next 42,1 21x0
+menu 242,0 104x0
+  item 0,0 105x9 text 2,1 7x0
+-- on a screen with the font letters 7, space 5, tf_XSize 12, borders 4 5
+-- topaz 8, old look
+menu 2,0 57x0
+  item 0,0 86x9 text 2,1 32x0
+  item 0,9 86x6
+  item 0,15 86x9 text 2,1 40x0 next 76,1 8x0
+    sub 65,-1 105x9 text 21,1 40x0
+    sub 65,8 105x9 text 2,1 32x0
+menu 71,0 29x0
+  item 0,0 51x9 text 2,1 32x0 next 41,1 8x0
+    sub 39,-1 13x9 text 2,1 8x0
+menu 112,0 43x0
+  item 0,0 77x9 text 2,1 72x0
+menu 167,0 57x0
+  item 0,0 67x9 text 2,1 32x0 next 41,1 24x0
+menu 236,0 88x0
+  item 0,0 89x9 text 2,1 8x0
+-- topaz 8, new look
+menu 2,0 57x0
+  item 0,0 80x9 text 2,1 32x0
+  item 0,9 80x6
+  item 0,15 80x9 text 2,1 40x0 next 70,1 8x0
+    sub 60,-1 94x9 text 16,1 40x0
+    sub 60,8 94x9 text 2,1 32x0
+menu 71,0 29x0
+  item 0,0 51x9 text 2,1 32x0 next 41,1 8x0
+    sub 39,-1 13x9 text 2,1 8x0
+menu 112,0 43x0
+  item 0,0 77x9 text 2,1 72x0
+menu 167,0 57x0
+  item 0,0 67x9 text 2,1 32x0 next 41,1 24x0
+menu 236,0 88x0
+  item 0,0 89x9 text 2,1 8x0
+-- no TextAttr, old look
+menu 2,0 57x0
+  item 0,0 84x9 text 2,1 28x0
+  item 0,9 84x6
+  item 0,15 84x9 text 2,1 35x0 next 75,1 7x0
+    sub 63,-1 103x9 text 21,1 35x0
+    sub 63,8 103x9 text 2,1 28x0
+menu 71,0 29x0
+  item 0,0 50x9 text 2,1 28x0 next 41,1 7x0
+    sub 38,-1 13x9 text 2,1 7x0
+menu 112,0 43x0
+  item 0,0 66x9 text 2,1 61x0
+menu 167,0 57x0
+  item 0,0 64x9 text 2,1 28x0 next 41,1 21x0
+menu 236,0 88x0
+  item 0,0 89x9 text 2,1 7x0
+-- no TextAttr, new look
+menu 2,0 57x0
+  item 0,0 78x9 text 2,1 28x0
+  item 0,9 78x6
+  item 0,15 78x9 text 2,1 35x0 next 69,1 7x0
+    sub 59,-1 92x9 text 16,1 35x0
+    sub 59,8 92x9 text 2,1 28x0
+menu 71,0 29x0
+  item 0,0 50x9 text 2,1 28x0 next 41,1 7x0
+    sub 38,-1 13x9 text 2,1 7x0
+menu 112,0 43x0
+  item 0,0 66x9 text 2,1 61x0
+menu 167,0 57x0
+  item 0,0 64x9 text 2,1 28x0 next 41,1 21x0
+menu 236,0 88x0
+  item 0,0 89x9 text 2,1 7x0
+-- letters 7, space 11, tf_XSize 6, old look
+menu 2,0 64x0
+  item 0,0 78x9 text 2,1 28x0
+  item 0,9 78x6
+  item 0,15 78x9 text 2,1 35x0 next 69,1 7x0
+    sub 59,-1 97x9 text 21,1 35x0
+    sub 59,8 97x9 text 2,1 28x0
+menu 74,0 32x0
+  item 0,0 44x9 text 2,1 28x0 next 35,1 7x0
+    sub 33,-1 12x9 text 2,1 7x0
+menu 114,0 48x0
+  item 0,0 72x9 text 2,1 67x0
+menu 170,0 64x0
+  item 0,0 65x9 text 2,1 28x0 next 42,1 21x0
+menu 242,0 104x0
+  item 0,0 105x9 text 2,1 7x0
+-- letters 7, space 11, tf_XSize 6, new look
+menu 2,0 64x0
+  item 0,0 74x9 text 2,1 28x0
+  item 0,9 74x6
+  item 0,15 74x9 text 2,1 35x0 next 65,1 7x0
+    sub 56,-1 89x9 text 17,1 35x0
+    sub 56,8 89x9 text 2,1 28x0
+menu 74,0 32x0
+  item 0,0 44x9 text 2,1 28x0 next 35,1 7x0
+    sub 33,-1 12x9 text 2,1 7x0
+menu 114,0 48x0
+  item 0,0 72x9 text 2,1 67x0
+menu 170,0 64x0
+  item 0,0 65x9 text 2,1 28x0 next 42,1 21x0
+menu 242,0 104x0
+  item 0,0 105x9 text 2,1 7x0
+-- on a screen with the font letters 7, space 11, tf_XSize 6, borders 4 5
+-- topaz 8, old look
+menu 2,0 57x0
+  item 0,0 86x9 text 2,1 32x0
+  item 0,9 86x6
+  item 0,15 86x9 text 2,1 40x0 next 76,1 8x0
+    sub 65,-1 105x9 text 21,1 40x0
+    sub 65,8 105x9 text 2,1 32x0
+menu 65,0 29x0
+  item 0,0 51x9 text 2,1 32x0 next 41,1 8x0
+    sub 39,-1 13x9 text 2,1 8x0
+menu 100,0 43x0
+  item 0,0 77x9 text 2,1 72x0
+menu 149,0 57x0
+  item 0,0 67x9 text 2,1 32x0 next 41,1 24x0
+menu 212,0 100x0
+  item 0,0 101x9 text 2,1 8x0
+-- topaz 8, new look
+menu 2,0 57x0
+  item 0,0 80x9 text 2,1 32x0
+  item 0,9 80x6
+  item 0,15 80x9 text 2,1 40x0 next 70,1 8x0
+    sub 60,-1 94x9 text 16,1 40x0
+    sub 60,8 94x9 text 2,1 32x0
+menu 65,0 29x0
+  item 0,0 51x9 text 2,1 32x0 next 41,1 8x0
+    sub 39,-1 13x9 text 2,1 8x0
+menu 100,0 43x0
+  item 0,0 77x9 text 2,1 72x0
+menu 149,0 57x0
+  item 0,0 67x9 text 2,1 32x0 next 41,1 24x0
+menu 212,0 100x0
+  item 0,0 101x9 text 2,1 8x0
+-- no TextAttr, old look
+menu 2,0 57x0
+  item 0,0 78x9 text 2,1 28x0
+  item 0,9 78x6
+  item 0,15 78x9 text 2,1 35x0 next 69,1 7x0
+    sub 59,-1 97x9 text 21,1 35x0
+    sub 59,8 97x9 text 2,1 28x0
+menu 65,0 29x0
+  item 0,0 44x9 text 2,1 28x0 next 35,1 7x0
+    sub 33,-1 12x9 text 2,1 7x0
+menu 100,0 43x0
+  item 0,0 72x9 text 2,1 67x0
+menu 149,0 57x0
+  item 0,0 58x9 text 2,1 28x0 next 35,1 21x0
+menu 212,0 100x0
+  item 0,0 101x9 text 2,1 7x0
+-- no TextAttr, new look
+menu 2,0 57x0
+  item 0,0 72x9 text 2,1 28x0
+  item 0,9 72x6
+  item 0,15 72x9 text 2,1 35x0 next 63,1 7x0
+    sub 54,-1 86x9 text 16,1 35x0
+    sub 54,8 86x9 text 2,1 28x0
+menu 65,0 29x0
+  item 0,0 44x9 text 2,1 28x0 next 35,1 7x0
+    sub 33,-1 12x9 text 2,1 7x0
+menu 100,0 43x0
+  item 0,0 72x9 text 2,1 67x0
+menu 149,0 57x0
+  item 0,0 58x9 text 2,1 28x0 next 35,1 21x0
+menu 212,0 100x0
+  item 0,0 101x9 text 2,1 7x0
+-- letters 9, space 3, tf_XSize 20, old look
+menu 2,0 64x0
+  item 0,0 104x9 text 2,1 36x0
+  item 0,9 104x6
+  item 0,15 104x9 text 2,1 45x0 next 93,1 9x0
+    sub 78,-1 123x9 text 21,1 45x0
+    sub 78,8 123x9 text 2,1 36x0
+menu 74,0 32x0
+  item 0,0 68x9 text 2,1 36x0 next 57,1 9x0
+    sub 51,-1 18x9 text 2,1 9x0
+menu 114,0 48x0
+  item 0,0 80x9 text 2,1 75x0
+menu 170,0 64x0
+  item 0,0 86x9 text 2,1 36x0 next 57,1 27x0
+menu 242,0 104x0
+  item 0,0 105x9 text 2,1 9x0
+-- letters 9, space 3, tf_XSize 20, new look
+menu 2,0 64x0
+  item 0,0 100x9 text 2,1 36x0
+  item 0,9 100x6
+  item 0,15 100x9 text 2,1 45x0 next 89,1 9x0
+    sub 75,-1 115x9 text 17,1 45x0
+    sub 75,8 115x9 text 2,1 36x0
+menu 74,0 32x0
+  item 0,0 68x9 text 2,1 36x0 next 57,1 9x0
+    sub 51,-1 18x9 text 2,1 9x0
+menu 114,0 48x0
+  item 0,0 80x9 text 2,1 75x0
+menu 170,0 64x0
+  item 0,0 86x9 text 2,1 36x0 next 57,1 27x0
+menu 242,0 104x0
+  item 0,0 105x9 text 2,1 9x0
