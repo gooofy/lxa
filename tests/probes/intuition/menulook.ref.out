@@ -1,6 +1,6 @@
 -- 2 colours
 pens of the bar: detail=0 block=1 trim=1
-chosen title: 1 1 1 1 1 1 1 0 0
+chosen title: 1 1 1 *
 line below it: 1 0 0 1 1 1 1 1 1
 title, outside: 1 1 1 1
 chosen item: *
@@ -44,13 +44,13 @@ dashes
 *************************
 *************************
   right end 1 1 1 1 1 1 1 1 1
-key A Amiga key starts at=165 * to=196
-key M Amiga key starts at=165 * to=196
-key Z Amiga key starts at=165 * to=196
-key 0 Amiga key starts at=165 * to=196
+key A Amiga key starts at=* * to=196
+key M Amiga key starts at=* * to=196
+key Z Amiga key starts at=* * to=196
+key 0 Amiga key starts at=* * to=196
 -- 4 colours
 pens of the bar: detail=1 block=2 trim=1
-chosen title: 2 2 2 2 2 2 2 1 1
+chosen title: 2 2 2 *
 line below it: 1 1 1 2 2 2 2 2 2
 title, outside: 2 2 2 2
 chosen item: *
@@ -94,13 +94,13 @@ dashes
 *************************
 *************************
   right end 2 2 2 2 2 2 2 2 2
-key A Amiga key starts at=165 * to=196
-key M Amiga key starts at=165 * to=196
-key Z Amiga key starts at=165 * to=196
-key 0 Amiga key starts at=165 * to=196
+key A Amiga key starts at=* * to=196
+key M Amiga key starts at=* * to=196
+key Z Amiga key starts at=* * to=196
+key 0 Amiga key starts at=* * to=196
 -- 8 colours
 pens of the bar: detail=1 block=2 trim=1
-chosen title: 2 2 2 2 2 2 2 1 1
+chosen title: 2 2 2 *
 line below it: 1 1 1 2 2 2 2 2 2
 title, outside: 2 2 2 2
 chosen item: *
@@ -144,13 +144,13 @@ dashes
 *************************
 *************************
   right end 2 2 2 2 2 2 2 2 2
-key A Amiga key starts at=165 * to=196
-key M Amiga key starts at=165 * to=196
-key Z Amiga key starts at=165 * to=196
-key 0 Amiga key starts at=165 * to=196
+key A Amiga key starts at=* * to=196
+key M Amiga key starts at=* * to=196
+key Z Amiga key starts at=* * to=196
+key 0 Amiga key starts at=* * to=196
 -- 256 colours
 pens of the bar: detail=1 block=2 trim=1
-chosen title: 2 2 2 2 2 2 2 1 1
+chosen title: 2 2 2 *
 line below it: 1 1 1 2 2 2 2 2 2
 title, outside: 2 2 2 2
 chosen item: *
@@ -194,13 +194,13 @@ dashes
 *************************
 *************************
   right end 2 2 2 2 2 2 2 2 2
-key A Amiga key starts at=165 * to=196
-key M Amiga key starts at=165 * to=196
-key Z Amiga key starts at=165 * to=196
-key 0 Amiga key starts at=165 * to=196
+key A Amiga key starts at=* * to=196
+key M Amiga key starts at=* * to=196
+key Z Amiga key starts at=* * to=196
+key 0 Amiga key starts at=* * to=196
 -- 16 colours, other pens
 pens of the bar: detail=9 block=6 trim=5
-chosen title: 6 6 6 6 6 6 6 9 9
+chosen title: 6 6 6 *
 line below it: 5 9 9 6 6 6 6 6 6
 title, outside: 6 6 6 6
 chosen item: *
@@ -244,13 +244,13 @@ dashes
 *************************
 *************************
   right end 6 6 6 6 6 6 6 6 6
-key A Amiga key starts at=165 * to=196
-key M Amiga key starts at=165 * to=196
-key Z Amiga key starts at=165 * to=196
-key 0 Amiga key starts at=165 * to=196
+key A Amiga key starts at=* * to=196
+key M Amiga key starts at=* * to=196
+key Z Amiga key starts at=* * to=196
+key 0 Amiga key starts at=* * to=196
 -- 16 colours, a box
 pens of the bar: detail=1 block=2 trim=1
-chosen title: 2 2 2 2 2 2 2 1 1
+chosen title: 2 2 2 *
 line below it: 1 2 2 1 1 1 1 1 1
 title, outside: 2 2 2 2
 chosen item: *
@@ -294,13 +294,13 @@ dashes
 *************************
 *************************
   right end 2 2 2 2 2 2 2 2 2
-key A Amiga key starts at=165 * to=196
-key M Amiga key starts at=165 * to=196
-key Z Amiga key starts at=165 * to=196
-key 0 Amiga key starts at=165 * to=196
+key A Amiga key starts at=* * to=196
+key M Amiga key starts at=* * to=196
+key Z Amiga key starts at=* * to=196
+key 0 Amiga key starts at=* * to=196
 -- 16 colours, old look
 pens of the bar: detail=1 block=2 trim=1
-chosen title: 15 15 15 15 15 15 15 14 14
+chosen title: 15 15 15 *
 line below it: 1 0 0 1 1 1 1 1 1
 title, outside: 1 1 1 1
 chosen item: *
@@ -344,24 +344,24 @@ dashes
 *************************
 *************************
   right end 1 1 1 1 1 1 1 1 1
-key A Amiga key starts at=165 * to=196
-key M Amiga key starts at=165 * to=196
-key Z Amiga key starts at=165 * to=196
-key 0 Amiga key starts at=165 * to=196
+key A Amiga key starts at=* * to=196
+key M Amiga key starts at=* * to=196
+key Z Amiga key starts at=* * to=196
+key 0 Amiga key starts at=* * to=196
 -- letters of different widths
 pens of the bar: detail=1 block=2 trim=1
-key A Amiga key starts at=41 * to=141
-key M Amiga key starts at=41 * to=141
-key Z Amiga key starts at=41 * to=141
-key 0 Amiga key starts at=41 * to=141
-key C Amiga key starts at=93 * to=193
+key A Amiga key starts at=* * to=141
+key M Amiga key starts at=* * to=141
+key Z Amiga key starts at=* * to=141
+key 0 Amiga key starts at=* * to=141
+key C Amiga key starts at=* * to=193
 -- the same without the widest letter
 pens of the bar: detail=1 block=2 trim=1
-key A Amiga key starts at=70 * to=170
-key M Amiga key starts at=70 * to=170
-key Z Amiga key starts at=70 * to=170
-key C Amiga key starts at=70 * to=170
-key C Amiga key starts at=93 * to=193
+key A Amiga key starts at=* * to=170
+key M Amiga key starts at=* * to=170
+key Z Amiga key starts at=* * to=170
+key C Amiga key starts at=* * to=170
+key C Amiga key starts at=* * to=193
 -- rows of the Amiga key
 topaz.font rows=8, text in topaz.font rows=8 at=1
   item of rows=9: Amiga key 1-8 letter 1-7

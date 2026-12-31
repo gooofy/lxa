@@ -7,10 +7,12 @@
  * rows it and its letter stand: with the screen and the item's text in fonts of
  * several sizes, the text at several rows and items of several heights.
  * rdd: fonts wb31
- * rdd: original look (prints where the letter beside the Amiga key begins, rows of letters, and hashes)
+ * rdd: original look (prints where the Amiga key and the letter beside it begin, rows of letters, and hashes)
  * rdd: the look is in (?<=^chosen item: )(?=.*[1-9]).+$
  * rdd: the look is in ^  \d+( \d+)+$ under ^dashes
  * rdd: the look is in letter=[1-9]\d*
+ * rdd: the look is in (?<=Amiga key starts at=)[1-9]\d*
+ * rdd: the look is in ^chosen title: \d+ \d+ \d+ (?P<look>.+)$
  */
 #include <exec/types.h>
 #include <exec/memory.h>

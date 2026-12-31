@@ -141,7 +141,8 @@ def entries(manifests, db, private=False):
                     else "start and more" if len(rated.get("scenarios", {})) > 1 else "start",
                     "tested": _tested(name, rated, words), "faults": _faults(name, rated, words),
                     "picture": words.get("picture", "%s on lxa" % m["name"]), "public": corpus.is_public(m),
-                    "no_picture": words.get("no_picture"), "program": _program(m), "demo": licence.get("demo"), "last_tested": rated.get("last_tested")})
+                    "no_picture": words.get("no_picture"), "program": _program(m), "demo": licence.get("demo"),
+                    "last_tested": rated.get("last_tested")})
     return sorted(out, key=lambda e: (-compat.rank(e["rating"]), e["name"].casefold()))
 
 

@@ -554,7 +554,7 @@ With 0.16.1 done: the FPU and MMU code, GNU readline, the libraries by others, t
 - [x] Every program of the collection looked at with the own look: 47 programs, 227 scenarios, compared with the original look; the pointers of DPaint V, Personal Paint and Final Writer compared with 3.1 by eye, in 13 places, with the original look loaded. What was found is in `doc/look.md`.
 - [x] Two images drawn again for what was found there: the screen depth gadget where the shine pen is the background pen (Professional Page 4), and the Amiga key in the middle of its image, for a program that puts it into its own window (ADPro).
 - [x] The pictures of the README and of the app gallery taken again with the own look. ProTracker's is no longer there: the program brings a copy of 3.1's pointer and letters of topaz along and draws them itself (`gallery.no_picture` in its manifest).
-- [ ] Gate: the suite passes with and without the private captures; `share/lxa/THIRD-PARTY.md` names no font, image or pointer of 3.1.
+- [x] Gate: the suite passes with and without the private captures; `share/lxa/THIRD-PARTY.md` names no font, image or pointer of 3.1.
 
 ---
 
