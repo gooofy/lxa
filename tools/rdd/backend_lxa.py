@@ -114,6 +114,7 @@ def run(scn, out_dir, build=None, look=None):
             shutil.copytree(scn.app_host_dir(), app_dir, symlinks=True)
             scn.seed_into(app_dir)
         lxa = boot(scn, tmp, app_dir, build, look=look_file)
+        result["look"] = lxa.look
         # what the runs before a restart left behind
         earlier = {"output": "", "unimplemented": []}
         trace_path = os.path.join(out_dir, "trace.jsonl")

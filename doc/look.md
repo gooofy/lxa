@@ -100,4 +100,5 @@ depth of your Workbench make no difference. Your Workbench is as before afterwar
   A look that a test asks for and that lxa cannot use fails the test with lxa's reason; lxa goes on with its own look
   only for the user. The same holds for an `original.look` without a part, a menu size of lxa's own look or a height of
   the repeated rows. `lxa_get_look()` tells which look liblxa has.
+- `tests/pictures` has pictures of lxa in `tests/look/other.look`, to notice changes (its README.md).
 - `mklook <file> <out> <size>` (`build/target/rom/`) checks and packs a complete file.

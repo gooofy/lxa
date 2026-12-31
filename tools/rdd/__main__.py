@@ -5,6 +5,7 @@
                python3 -m rdd report [DIR] [--html FILE]
                python3 -m rdd promote <scenario.yaml>... --phase N [--run DIR]
                python3 -m rdd golden <golden-dir>... | --all | --lint
+               python3 -m rdd pictures [--update] [<scenario> ...] | --lint
                python3 -m rdd cluster [DIR] [--findings F.yaml...]
                python3 -m rdd suite-ref [--filter RX] [--capture]
                python3 -m rdd sweep gen|run|rank [--md FILE]
@@ -141,6 +142,11 @@ def cmd_promote(a):
                 print("  git ignores these captures, so a clone would fail; add them with git add -f %s:" % where)
                 print("".join("    %s\n" % f for f in ignored), end="")
     return 0
+
+
+def cmd_pictures(a):
+    from rdd import pictures
+    return pictures.main(a)
 
 
 def cmd_golden(a):
@@ -354,6 +360,13 @@ def main():
     p.add_argument("--build")
     p.add_argument("--keep", help="keep the lxa bundles in this directory")
     p.set_defaults(fn=cmd_golden)
+    p = sub.add_parser("pictures", help="compare lxa's own look with the pictures in tests/pictures")
+    p.add_argument("names", nargs="*", metavar="scenario", help="default: all")
+    p.add_argument("--update", action="store_true", help="write what differs into tests/pictures")
+    p.add_argument("--lint", action="store_true")
+    p.add_argument("--build")
+    p.add_argument("-j", "--jobs", type=int, default=8)
+    p.set_defaults(fn=cmd_pictures)
     a = ap.parse_args()
     a.scenarios = [os.path.abspath(s) for s in getattr(a, "scenarios", [])]
     if getattr(a, "build", None):

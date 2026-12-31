@@ -77,21 +77,25 @@ def _own_programs():
 
 
 def keeps_outside(gdir):
-    """Whether the captures of the golden `gdir` stay out of the repository:
-    unless its scenario runs a program of ours or a freely licensed app, and no
-    Workbench 3.1 program (`wb31: true`) beside it."""
+    """Whether the captures of the golden `gdir` stay out of the repository."""
+    return not runs_public(os.path.join(gdir, "scenario.yaml"))
+
+
+def runs_public(path):
+    """Whether the scenario file runs a program of ours or a freely licensed app, and
+    no Workbench 3.1 program (`wb31: true`) beside it, so that everybody may see it."""
     try:
-        with open(os.path.join(gdir, "scenario.yaml")) as f:
+        with open(path) as f:
             doc = yaml.safe_load(f)
         app = doc["app"]
         if doc.get("wb31"):             # it runs programs of the Workbench 3.1
-            return True
+            return False
         if "manifest" not in app:
-            return app["sample"] not in _own_programs()
+            return app["sample"] in _own_programs()
         with open(os.path.join(scenario.APPS_META, app["manifest"] + ".json")) as f:
-            return not corpus.is_free(json.load(f))
+            return corpus.is_free(json.load(f))
     except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError):
-        return True
+        return False
 
 
 def ref_dir(gdir):
@@ -273,18 +277,29 @@ def ignored(ref):
     return sorted(filter(None, (out or "").split("\0")))
 
 
+def unknown_to_git(repo, root):
+    """The files below `root` that the git repository `repo` does not have; none if
+    `repo` is no repository (an unpacked archive).  RuntimeError if git cannot tell."""
+    ok, err = _is_repository(repo)
+    if not ok:
+        if os.path.exists(os.path.join(repo, ".git")):
+            raise RuntimeError("git cannot read the repository %s: %s" % (repo, err))
+        return []
+    out, err = _git(root, "ls-files", "--others", "-z", "--", ".")
+    if out is None:
+        raise RuntimeError("git cannot read %s: %s" % (root, err))
+    return sorted(filter(None, out.split("\0")))
+
+
 def untracked(repo, root):
     """Lint: captures below the golden directory `root` that the git
     repository `repo` does not have, so that no clone gets them."""
-    ok, err = _is_repository(repo)
-    if not ok:
-        return ["git cannot read the repository %s: %s" % (repo, err)] if os.path.exists(
-            os.path.join(repo, ".git")) else []         # else an unpacked archive
-    out, err = _git(root, "ls-files", "--others", "-z", "--", ".")
-    if out is None:
-        return ["git cannot read %s: %s" % (root, err)]
+    try:
+        paths = unknown_to_git(repo, root)
+    except RuntimeError as e:
+        return [str(e)]
     found = {}
-    for path in sorted(filter(None, out.split("\0"))):
+    for path in paths:
         parts = path.split("/", 3)
         if len(parts) == 4 and parts[2] == "ref" and not parts[1].startswith(PROMOTE):
             found.setdefault("/".join(parts[:2]), []).append(path)

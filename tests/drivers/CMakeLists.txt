@@ -692,6 +692,28 @@ if(BUILD_GTESTS AND GTEST_FOUND)
         set_tests_properties(golden_lint PROPERTIES TIMEOUT 60 LABELS "golden;meta"
             ENVIRONMENT "LXA_BUILD=${CMAKE_BINARY_DIR}")
 
+        # Phase 294: pictures of lxa's own look, one test per scenario
+        # (tests/pictures/README.md).
+        file(GLOB _picture_dirs CONFIGURE_DEPENDS LIST_DIRECTORIES true ${CMAKE_SOURCE_DIR}/tests/pictures/*)
+        foreach(_dir ${_picture_dirs})
+            if(IS_DIRECTORY ${_dir})
+                get_filename_component(_name ${_dir} NAME)
+                add_test(
+                    NAME pictures_${_name}
+                    COMMAND ${session} ${Python3_EXECUTABLE} -m rdd pictures ${_name} --build ${CMAKE_BINARY_DIR}
+                    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/tools
+                )
+                set_tests_properties(pictures_${_name} PROPERTIES
+                    TIMEOUT 180 LABELS "pictures" SKIP_RETURN_CODE 77 ENVIRONMENT "LXA_BUILD=${CMAKE_BINARY_DIR}")
+            endif()
+        endforeach()
+        add_test(
+            NAME pictures_lint
+            COMMAND ${Python3_EXECUTABLE} -m rdd pictures --lint
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/tools
+        )
+        set_tests_properties(pictures_lint PROPERTIES TIMEOUT 60 LABELS "pictures;meta")
+
         # Phase 220: lxa output of every test program equals the output
         # captured on real AmigaOS 3.1 (tests/**/expected.ref.out).
         foreach(_shard 0 1 2 3)
