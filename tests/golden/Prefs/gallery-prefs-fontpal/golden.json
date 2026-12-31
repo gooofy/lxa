@@ -4,7 +4,7 @@
  "lxa_version": "0.16.1",
  "pictures_sha256": "3a505f81bfef34e6631ce3ad623a92caf4a09a04fc2e51cce6f29d64f601f786",
  "promoted": "2026-12-31",
- "ref_sha256": "6067a5d6571285de5fab5a00e8eb05aabdd98cf3264e0686337c6fa84732845b",
+ "ref_sha256": "6d32b9ddc5a62adbd3fdcd16e9dae3685de26fac124714da9dc70a23ff89e6dd",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "gallery-prefs-fontpal",

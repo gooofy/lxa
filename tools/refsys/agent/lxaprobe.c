@@ -31,7 +31,8 @@
  *   TYPE <text>                  type text (keymap.library MapANSI; byte 1 is
  *                                the Return key), a key every 5 frames
  *   MENU <Menu/Item[/Sub]>       select a menu entry of the active window
- *   TEXT_START | TEXT_STOP | TEXT_DUMP <file>   Text() hook log
+ *   TEXT_START | TEXT_STOP | TEXT_DUMP <file>   Text() hook log, without what the
+ *                                process Workbench draws
  *   TRACE <lib> <lvo,lvo,...> | TRACE_DUMP <file> | TRACE_STOP
  *   MODES <file>                 display mode database as JSON
  *   WAIT_EXIT [ms]               wait until the program started by RUN ends
@@ -1239,8 +1240,11 @@ static LONG text_patch(register struct RastPort *rp __asm("a1"),
                        register ULONG count __asm("d0"),
                        register struct GfxBase *gb __asm("a6"))
 {
+    const char *task = FindTask(NULL)->tc_Node.ln_Name;
+
     (void)gb;
-    if (text_on && textlog && str && count)
+    /* the desktop's own texts (free memory, names of disks) are those of the moment */
+    if (text_on && textlog && str && count && !(task && !strcmp(task, "Workbench")))
     {
         ULONG i;
         Disable();
