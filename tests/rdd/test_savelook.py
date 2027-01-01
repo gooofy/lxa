@@ -126,8 +126,6 @@ def add_far_font(first, second):
 
 class SaveLookTest(unittest.TestCase):
     def setUp(self):
-        if os.environ.get("RDD_APART"):
-            self.skipTest("ctest runs them as rdd_savelook_lxa and rdd_savelook_thereference")
         tmp = tempfile.TemporaryDirectory(prefix="lxa-savelook-")
         self.addCleanup(tmp.cleanup)
         self.dir = tmp.name

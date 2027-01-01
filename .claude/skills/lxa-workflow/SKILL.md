@@ -19,7 +19,7 @@ This skill guides you through the project management, versioning, and build proc
    - **Always** strive towards completing the phase you're working on. Create elaborate TODO lists to achieve that, do **not** stop early.
 3. **Finish**:
    - Validate (Tests + Coverage). The full suite must be green — see "Done Definition" below.
-   - **If you added tests to a sharded driver**: verify you updated the corresponding FILTER string in `tests/drivers/CMakeLists.txt`. Run `tools/check_shard_coverage.py` if available.
+   - **If you added tests to a sharded driver**: verify you updated the corresponding FILTER string in `tests/drivers/CMakeLists.txt`. Run `ctest --test-dir build -R shard_coverage_check`.
    - Update `roadmap.md` per the maintenance rules below.
    - If you intentionally defer unfinished work, put it either as a TODO bullet in an existing scheduled phase with the same root cause, or as a new numbered phase with objectives and a test gate. **Never** create pooling sections ("Deferred Test Failures", "Known Limitations", "Backlog", …) — see AGENTS.md §1.
    - Remove or rewrite roadmap items that would incorrectly re-implement third-party libraries; document that those libraries must be loaded from disk instead.

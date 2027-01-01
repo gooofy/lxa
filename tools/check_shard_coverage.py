@@ -1,165 +1,99 @@
 #!/usr/bin/env python3
 """
-check_shard_coverage.py - Verify that all TEST_F entries in sharded GTest driver
-source files are covered by a FILTER string in tests/drivers/CMakeLists.txt.
+check_shard_coverage.py - Does ctest run every test, and each in one place only?
 
-Exit code 0: all tests are covered.
-Exit code 1: one or more tests are orphaned (not in any FILTER string).
+ctest runs a large Google Test driver, and the Python tests of tests/cli and
+tests/rdd, in several parts.  A test that no part has is never run, and nothing
+else would say so; one that two parts have takes its time twice.  This asks ctest
+for its commands and each program for the tests that it would run.
+
+Exit code 0: every test is in exactly one of ctest's tests.
+Exit code 1: some are not; they are named.
 
 Usage:
-    python tools/check_shard_coverage.py [--drivers-dir PATH] [--cmake PATH]
+    python tools/check_shard_coverage.py [--build DIR]
 """
 
 import argparse
+import collections
+import glob
+import json
 import os
-import re
+import subprocess
 import sys
 
-
-def find_project_root():
-    """Walk up from the script location to find the project root (contains build.sh)."""
-    here = os.path.dirname(os.path.abspath(__file__))
-    candidate = here
-    for _ in range(5):
-        if os.path.isfile(os.path.join(candidate, "build.sh")):
-            return candidate
-        candidate = os.path.dirname(candidate)
-    # Fall back to parent of tools/
-    return os.path.dirname(here)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PYTHON_TESTS = ("tests/cli", "tests/rdd")
 
 
-def collect_sharded_targets(cmake_path):
-    """
-    Parse CMakeLists.txt for add_gtest_driver_target() calls (which mark a binary
-    as sharded) and add_gtest_driver_shard() FILTER strings.
-
-    Returns:
-        sharded_targets: set of target names (e.g. "gadtoolsgadgets_gtest")
-        filter_tests: dict {target_name: set of "ClassName.TestName"}
-    """
-    with open(cmake_path, "r") as f:
-        content = f.read()
-
-    # Collect targets declared with add_gtest_driver_target()
-    sharded_targets = set(re.findall(r"add_gtest_driver_target\((\w+)\)", content))
-
-    # Collect all FILTER strings and map them back to their target
-    filter_tests = {}
-    # Match: add_gtest_driver_shard(SHARD_NAME TARGET_NAME ... FILTER "..." ...)
-    shard_pattern = re.compile(
-        r"add_gtest_driver_shard\(\s*(\w+)\s+(\w+)"  # shard name, target name
-        r"(?:[^)]*?)FILTER\s+\"([^\"]+)\"",          # FILTER "..."
-        re.DOTALL,
-    )
-    for m in shard_pattern.finditer(content):
-        target = m.group(2)
-        filter_str = m.group(3)
-
-        # A filter string can be "Class.*" (wildcard) or "A:B:C" (explicit list)
-        entries = [e.strip() for e in filter_str.split(":")]
-        if target not in filter_tests:
-            filter_tests[target] = set()
-        for entry in entries:
-            filter_tests[target].add(entry)
-
-    return sharded_targets, filter_tests
+def output(command, cwd):
+    return subprocess.run(command, cwd=cwd, stdout=subprocess.PIPE, text=True, check=True).stdout
 
 
-def collect_test_cases(cpp_path):
-    """
-    Extract TEST_F(ClassName, TestName) entries from a .cpp file.
-    Skips DISABLED_ tests (GTest skips them by default; they don't need filter coverage).
-    Returns list of "ClassName.TestName" strings.
-    """
-    tests = []
-    pattern = re.compile(r"^TEST_F\(\s*(\w+)\s*,\s*(\w+)\s*\)", re.MULTILINE)
-    with open(cpp_path, "r") as f:
-        content = f.read()
-    for m in pattern.finditer(content):
-        class_name = m.group(1)
-        test_name = m.group(2)
-        if test_name.startswith("DISABLED_"):
-            continue  # Skipped by GTest; no filter entry needed
-        tests.append(f"{class_name}.{test_name}")
-    return tests
+def ctest_commands(build):
+    """(name, command, directory) of each test"""
+    for test in json.loads(output(["ctest", "--test-dir", build, "--show-only=json-v1"], build))["tests"]:
+        directory = [p["value"] for p in test.get("properties", ()) if p["name"] == "WORKING_DIRECTORY"]
+        yield test["name"], test.get("command", []), directory[0] if directory else build
 
 
-def is_covered(test_name, filter_entries):
-    """
-    Return True if test_name is covered by any entry in filter_entries.
-    An entry "ClassName.*" covers all tests in that class.
-    An entry "ClassName.TestName" covers exactly that test.
-    """
-    class_name = test_name.split(".")[0]
-    for entry in filter_entries:
-        if entry == test_name:
-            return True
-        if entry == f"{class_name}.*":
-            return True
-    return False
+def gtest_names(listing):
+    """`listing`: what --gtest_list_tests prints.  Disabled tests are left out."""
+    suite = ""
+    for line in listing.splitlines():
+        name = line.split("#")[0].rstrip()
+        if not line.startswith(" "):
+            suite = name
+        elif "DISABLED_" not in suite + name:
+            yield suite + name.strip()
+
+
+def problems(every, parts):
+    """every: the names of all tests; parts: {ctest's name: the names it runs}"""
+    where = collections.defaultdict(list)
+    for part, names in parts.items():
+        for name in names:
+            where[name].append(part)
+    return ["%s is in no test of ctest" % name for name in every if name not in where] + \
+           ["%s is in %s" % (name, " and in ".join(found)) for name, found in where.items() if len(found) > 1]
+
+
+def check_drivers(commands, build):
+    drivers = collections.defaultdict(dict)
+    for name, command, cwd in commands:
+        for i, word in enumerate(command):
+            if word.endswith("_gtest") and os.path.dirname(word) == os.path.join(build, "tests", "drivers"):
+                drivers[word][name] = list(gtest_names(output(command[i:] + ["--gtest_list_tests"], cwd)))
+    found = ["%s is in no test of ctest" % os.path.basename(source)
+             for source in sorted(glob.glob(os.path.join(ROOT, "tests", "drivers", "*_gtest.cpp")))
+             if os.path.join(build, "tests", "drivers", os.path.basename(source)[:-4]) not in drivers]
+    for driver, parts in drivers.items():
+        every = gtest_names(output([driver, "--gtest_list_tests"], build))
+        found += [os.path.basename(driver) + ": " + problem for problem in problems(every, parts)]
+    return found, sum(len(parts) > 1 for parts in drivers.values())
+
+
+def check_python(commands, directory):
+    directory = os.path.join(ROOT, directory)
+    shard = os.path.join(ROOT, "tests", "pyshard.py")
+    parts = {name: output(command[command.index(shard) - 1:] + ["--list"], cwd).split()
+             for name, command, cwd in commands if shard in command and cwd == directory}
+    return problems(output([sys.executable, shard, "--list"], directory).split(), parts)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Check GTest shard filter coverage.")
-    parser.add_argument(
-        "--drivers-dir",
-        default=None,
-        help="Path to tests/drivers/ directory (auto-detected if omitted).",
-    )
-    parser.add_argument(
-        "--cmake",
-        default=None,
-        help="Path to tests/drivers/CMakeLists.txt (auto-detected if omitted).",
-    )
-    args = parser.parse_args()
-
-    root = find_project_root()
-    drivers_dir = args.drivers_dir or os.path.join(root, "tests", "drivers")
-    cmake_path = args.cmake or os.path.join(drivers_dir, "CMakeLists.txt")
-
-    if not os.path.isfile(cmake_path):
-        print(f"ERROR: CMakeLists.txt not found at {cmake_path}", file=sys.stderr)
-        sys.exit(2)
-
-    sharded_targets, filter_tests = collect_sharded_targets(cmake_path)
-
-    if not sharded_targets:
-        print("No sharded targets found. Nothing to check.")
-        sys.exit(0)
-
-    orphaned = {}  # target -> list of orphaned test names
-    all_ok = True
-
-    for target in sorted(sharded_targets):
-        # Derive cpp filename: e.g. "gadtoolsgadgets_gtest" -> "gadtoolsgadgets_gtest.cpp"
-        cpp_path = os.path.join(drivers_dir, f"{target}.cpp")
-        if not os.path.isfile(cpp_path):
-            print(f"WARNING: Source file not found for sharded target '{target}': {cpp_path}")
-            continue
-
-        tests = collect_test_cases(cpp_path)
-        covered = filter_tests.get(target, set())
-        missing = [t for t in tests if not is_covered(t, covered)]
-
-        if missing:
-            orphaned[target] = missing
-            all_ok = False
-
-    if all_ok:
-        total_shards = len(sharded_targets)
-        print(f"OK: All sharded driver tests are covered ({total_shards} sharded targets checked).")
-        sys.exit(0)
-    else:
-        print("FAIL: The following tests are NOT covered by any shard FILTER string:")
-        for target, tests in sorted(orphaned.items()):
-            print(f"\n  Target: {target}")
-            for t in tests:
-                print(f"    ORPHANED: {t}")
-        print(
-            "\nFix: update the corresponding add_gtest_driver_shard FILTER string in "
-            "tests/drivers/CMakeLists.txt to include the listed tests."
-        )
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[1])
+    parser.add_argument("--build", default=os.path.join(ROOT, "build"))
+    build = os.path.abspath(parser.parse_args().build)
+    commands = list(ctest_commands(build))
+    found, sharded = check_drivers(commands, build)
+    for directory in PYTHON_TESTS:
+        found += check_python(commands, directory)
+    if found:
+        print("FAIL:\n  " + "\n  ".join(found))
+        print("Correct the FILTER strings, or the names of the Python tests, in tests/drivers/CMakeLists.txt.")
         sys.exit(1)
+    print("OK: every test is in exactly one test of ctest (%d drivers in parts)." % sharded)
 
 
 if __name__ == "__main__":

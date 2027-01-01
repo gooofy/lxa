@@ -254,8 +254,8 @@ handler, so the IPL check matters). The budgets are upper bounds only.
 - **Shard filter safety**: When adding a `TEST_F` to a sharded driver, you MUST
   update the corresponding `add_gtest_driver_shard` FILTER string in
   `tests/drivers/CMakeLists.txt`. Missing this silently orphans the test — ctest
-  runs the binary but the new test is never executed. The `tools/check_shard_coverage.py`
-  CI check (Phase 0) will catch violations, but update FILTER in the same commit.
+  runs the binary but the new test is never executed. ctest `shard_coverage_check`
+  finds tests that are in no shard or in two, but update FILTER in the same commit.
 - **Custom UI apps**: Some apps (Cluster2) use zero Intuition gadgets and
   render everything custom. `GetGadgetCount()` returns 0 for these. Tests
   must use raw coordinate clicks and pixel-change verification instead of

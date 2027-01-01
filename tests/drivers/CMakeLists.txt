@@ -335,7 +335,15 @@ if(BUILD_GTESTS AND GTEST_FOUND)
 
     # Intuition tests
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/intuition_gtest.cpp)
-        add_gtest_driver(intuition_gtest)
+        add_gtest_driver_target(intuition_gtest)
+        add_gtest_driver_shard(intuition_behavior_gtest intuition_gtest
+            FILTER "IntuitionTest.*:Cases/CloseBusyTest.*:RequesterBasicDriverTest.*:DrawingHelpersDriverTest.*")
+        add_gtest_driver_shard(intuition_menus_gtest intuition_gtest
+            FILTER "MenuSessionTest.*:Seeds/MenuSessionTest.Stress/*:Seeds/MenuSessionTest.Screens/*")
+        add_gtest_driver_shard(intuition_screens_gtest intuition_gtest
+            FILTER "Seeds/MenuSessionTest.ScreensWithoutMenus/*:Seeds/MenuSessionTest.ScreensAndDrawing/*")
+        add_gtest_driver_shard(intuition_drag_gtest intuition_gtest
+            FILTER "DragTapTest.*:Seeds/DragTest.*")
     endif()
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/locks_gtest.cpp)
         add_gtest_driver(locks_gtest)
@@ -505,18 +513,15 @@ if(BUILD_GTESTS AND GTEST_FOUND)
 
     message(STATUS "Google Test drivers configured")
 
-    # Shard coverage check — fails immediately if a TEST_F in a sharded driver
-    # is not listed in any FILTER string.  Run with: ctest -R shard_coverage_check
+    # Is every test in exactly one test of ctest?  Run with: ctest -R shard_coverage_check
     if(Python3_FOUND)
         add_test(
             NAME shard_coverage_check
-            COMMAND ${Python3_EXECUTABLE}
-                ${CMAKE_SOURCE_DIR}/tools/check_shard_coverage.py
-                --drivers-dir ${CMAKE_CURRENT_SOURCE_DIR}
-                --cmake ${CMAKE_CURRENT_SOURCE_DIR}/CMakeLists.txt
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/check_shard_coverage.py
+                --build ${CMAKE_BINARY_DIR}
         )
         set_tests_properties(shard_coverage_check PROPERTIES
-            TIMEOUT 30
+            TIMEOUT 60
             LABELS "meta"
         )
 
@@ -584,81 +589,52 @@ if(BUILD_GTESTS AND GTEST_FOUND)
             )
         endif()
 
-        # Phase 212: Python RDD tooling (pylxa bindings, snapshot bundles)
-        add_test(
-            NAME rdd_python
-            COMMAND ${session} ${Python3_EXECUTABLE} -m unittest discover -s ${CMAKE_SOURCE_DIR}/tests/rdd
-        )
-        set_tests_properties(rdd_python PROPERTIES
-            TIMEOUT 300
-            LABELS "rdd"
-            ENVIRONMENT "LXA_BUILD=${CMAKE_BINARY_DIR};RDD_APART=1"
-        )
-        # the longest tests of that directory, apart
-        foreach(backend lxa ref)
+        # The Python tests of tests/<DIR>: NAMES as in tests/pyshard.py, which runs them.
+        # shard_coverage_check fails when a test is in none of these, or in two.
+        function(add_python_test NAME DIR TIMEOUT)
             add_test(
-                NAME rdd_starter_${backend}
-                COMMAND ${session} ${Python3_EXECUTABLE} -m unittest -v     # names what is skipped
-                        test_starter_scenarios.StarterScenarios.test_${backend}_backend
-                WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/tests/rdd
+                NAME ${NAME}
+                COMMAND ${session} ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/pyshard.py ${ARGN}
+                WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/tests/${DIR}
             )
-            set_tests_properties(rdd_starter_${backend} PROPERTIES
-                TIMEOUT 300
-                LABELS "rdd"
+            set_tests_properties(${NAME} PROPERTIES
+                TIMEOUT ${TIMEOUT}
                 ENVIRONMENT "LXA_BUILD=${CMAKE_BINARY_DIR}"
             )
-        endforeach()
+            if(DIR STREQUAL "rdd")
+                set_tests_properties(${NAME} PROPERTIES LABELS "rdd")
+            endif()
+        endfunction()
 
+        # Phase 212: Python RDD tooling (pylxa bindings, snapshot bundles)
+        add_python_test(rdd_python rdd 300 --but test_artwork --but test_alib --but test_long_run
+            --but test_starter_scenarios --but test_savelook)
+        # the longest tests of that directory, apart
+        add_python_test(rdd_artwork rdd 300 test_artwork)
+        add_python_test(rdd_long_run rdd 300 test_alib test_long_run)
+        foreach(backend lxa ref)
+            add_python_test(rdd_starter_${backend} rdd 300 -v       # names what is skipped
+                test_starter_scenarios.StarterScenarios.test_${backend}_backend)
+        endforeach()
         foreach(system Lxa TheReference)
             string(TOLOWER ${system} name)
-            add_test(
-                NAME rdd_savelook_${name}
-                COMMAND ${session} ${Python3_EXECUTABLE} -m unittest -v test_savelook.On${system}
-                WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/tests/rdd
-            )
-            set_tests_properties(rdd_savelook_${name} PROPERTIES
-                TIMEOUT 300
-                LABELS "rdd"
-                ENVIRONMENT "LXA_BUILD=${CMAKE_BINARY_DIR}"
-            )
+            add_python_test(rdd_savelook_${name} rdd 300 -v test_savelook.On${system})
         endforeach()
 
         # Phase 276: lxa on the command line (stdout, stderr, exit code)
-        set(cli_python test_cli)
-        set(cli_clipboard_x11 test_clipboard.ClipboardTest)
-        set(cli_clipboard_wayland test_clipboard.WaylandTest)
-        set(cli_clipboard_xwayland test_clipboard.XwaylandTest)
-        set(cli_keyboard test_keyboard)
-        set(cli_look test_look)
-        set(cli_pointer test_pointer)
-        set(cli_present test_present)
-        set(cli_hostenv test_hostenv)
-        set(cli_release test_release)          # tools/release.sh
-        foreach(name cli_hostenv cli_release cli_python cli_clipboard_x11 cli_clipboard_wayland cli_clipboard_xwayland
-                cli_keyboard cli_look cli_pointer cli_present)
-            add_test(
-                NAME ${name}
-                COMMAND ${session} ${Python3_EXECUTABLE} -m unittest ${${name}}
-                WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/tests/cli
-            )
+        foreach(part RANGE 1 5)
+            add_python_test(cli_python_${part} cli 180 --shard ${part}/5 test_cli)
         endforeach()
-        set_tests_properties(cli_hostenv cli_release cli_python cli_clipboard_x11 cli_clipboard_wayland cli_clipboard_xwayland
-            cli_keyboard cli_look cli_pointer cli_present PROPERTIES
-            TIMEOUT 180
-            ENVIRONMENT "LXA_BUILD=${CMAKE_BINARY_DIR}"
-        )
-
-        # its longest tests, apart; cli_present leaves them out by PRESENT_APART
-        set_property(TEST cli_present APPEND PROPERTY ENVIRONMENT "PRESENT_APART=1")
-        add_test(
-            NAME cli_present_slow
-            COMMAND ${session} ${Python3_EXECUTABLE} -m unittest -v test_present.SlowServerTest   # names what is skipped
-            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/tests/cli
-        )
-        set_tests_properties(cli_present_slow PROPERTIES
-            TIMEOUT 240     # more than its own limits together, which only a very busy machine needs
-            ENVIRONMENT "LXA_BUILD=${CMAKE_BINARY_DIR}"
-        )
+        add_python_test(cli_clipboard_x11 cli 180 test_clipboard.ClipboardTest)
+        add_python_test(cli_clipboard_wayland cli 180 test_clipboard.WaylandTest)
+        add_python_test(cli_clipboard_xwayland cli 180 test_clipboard.XwaylandTest)
+        foreach(name hostenv keyboard look pointer release)        # release: tools/release.sh
+            add_python_test(cli_${name} cli 180 test_${name})
+        endforeach()
+        add_python_test(cli_present cli 180 test_present --but test_present.SlowServerTest)
+        # its longest tests, apart.  The limit is more than their own together, which only a
+        # very busy machine needs; -v names what is skipped.
+        add_python_test(cli_present_slow cli 240 -v test_present.SlowServerTest)
 
         # Phase 230: every app in ../lxa-apps (LXA_APPS) has a valid manifest
         # apps/<App>.json whose executable and assigns exist.  Skipped (77)

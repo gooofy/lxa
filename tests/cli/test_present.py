@@ -311,7 +311,6 @@ class Detour(threading.Thread):
                 self.busy += time.monotonic() - picture_since
 
 
-@unittest.skipIf(os.environ.get("PRESENT_APART"), "runs apart, as cli_present_slow")
 class SlowServerTest(X11Test):
     """An answer takes 18 ms unless the test says otherwise: longer than lxa
     waits, shorter than a frame.  With test_screen() the last one is old when

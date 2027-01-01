@@ -32,10 +32,6 @@ def ref_available():
 
 
 class StarterScenarios(unittest.TestCase):
-    def setUp(self):
-        if os.environ.get("RDD_APART"):
-            self.skipTest("ctest runs them as rdd_starter_lxa and rdd_starter_ref")
-
     def run_rdd(self, backend, out, scenarios):
         env = dict(os.environ, PYTHONPATH=TOOLS)
         r = subprocess.run([sys.executable, "-m", "rdd", "run", "--backend", backend, "--out", out] + scenarios,

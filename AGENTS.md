@@ -44,7 +44,7 @@ The host-side integration stack has grown beyond simple click injection. Future 
 - `lxa_wait_window_drawn()` / `LxaTest::WaitForWindowDrawn()` to wait for visible UI readiness
 - `lxa_get_gadget_count()` / `lxa_get_gadget_info()` plus `LxaTest::GetGadgets()` for tracked Intuition gadget introspection
 - `LxaTest::ClickGadget()` for center-of-gadget interaction using queried geometry
-- `RunTestProgram()`, or `ExpectPassedAtExit()` after `lxa_load_program()`, for a program that checks itself: time limit, return code, no `FAIL`/`ERROR`/`WARNING` in its output, and its last text. Never a verdict of your own. Such a program counts its errors and returns 10; what it only prints is judged by nobody but the comparison with `expected.ref.out`
+- `RunTestProgram()`, or `ExpectPassedAtExit()` after `lxa_load_program()`, for a program that checks itself: time limit, return code, no crash of any task, no `FAIL`/`ERROR`/`WARNING` in its output, and a text that is in its last line and nowhere before (a program that prints PASS after each step needs another one than "PASS"). Never a verdict of your own. Such a program counts its errors and returns 10; what it only prints is judged by nobody but the comparison with `expected.ref.out`
 - `lxa_capture_window()` / `lxa_capture_screen()` for failure artifacts
 - tracked rootless-window to emulated-window pointer linkage, so host-side tests can correlate visible windows with Intuition state
 
@@ -297,7 +297,12 @@ Current sharded drivers: `simplegad` (behavior/pixels), `simplemenu`
 (behavior/pixels), `devpac` (startup/visual/input), `maxonbasic`
 (startup/input), `cluster2` (startup/input/navigation), `sigma`
 (startup/interaction), `blitzbasic2` (startup/interaction), `vim`
-(startup/editing).
+(startup/editing), `intuition` (behavior/menus/screens/drag).
+
+The Python tests of `tests/cli` and `tests/rdd` run through `tests/pyshard.py`:
+`add_python_test()` names modules or classes, leaves some out (`--but`) or takes
+every n-th test (`--shard k/n`, `cli_python_1` to `_5`). A new `test_*.py` in
+`tests/rdd` is in `rdd_python` at once; one in `tests/cli` needs its own line.
 
 ### 6.8 SMART_REFRESH Default Behavior
 
@@ -481,9 +486,9 @@ Many apps probe available display modes at startup using `GetDisplayInfoData()`,
 
 This has already caused orphaned tests in PPaint (Phase 121) and FinalWriter (Phase 124).
 
-**Rule**: After adding any `TEST_F` to a sharded driver, immediately update the corresponding `add_gtest_driver_shard` FILTER string in `tests/drivers/CMakeLists.txt`. The Phase 0 `tools/check_shard_coverage.py` script will catch violations in CI, but do not rely on CI to catch what you can prevent in the same commit.
+**Rule**: After adding any `TEST_F` to a sharded driver, immediately update the corresponding `add_gtest_driver_shard` FILTER string in `tests/drivers/CMakeLists.txt`. ctest `shard_coverage_check` (`tools/check_shard_coverage.py`, on a built and configured tree) asks each of ctest's commands for the tests it runs, drivers and Python tests, and fails when a test is in none of them or in two. Instances of a `TEST_P` are tests like all others.
 
-**Sharded drivers** (as of Phase 124): `simplegad`, `simplemenu`, `menulayout`, `fontreq`, `simplegtgadget`, `talk2boopsi`, `gadtoolsgadgets`, `vim`, `sigma`, `blitzbasic2`, `finalwriter`. Any new driver taking >60 seconds should be sharded from the start — see §6.7.
+**Sharded drivers** (as of Phase 124): `simplegad`, `simplemenu`, `menulayout`, `fontreq`, `simplegtgadget`, `talk2boopsi`, `gadtoolsgadgets`, `vim`, `sigma`, `blitzbasic2`, `finalwriter`, `intuition`. Any new driver taking >60 seconds should be sharded from the start — see §6.7.
 
 ### 6.18 Text Hook Architecture (Phase 130)
 
