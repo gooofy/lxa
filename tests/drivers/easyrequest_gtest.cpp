@@ -1,12 +1,11 @@
 /**
- * easyrequest_gtest.cpp - Google Test driver for EasyRequest sample
+ * easyrequest_gtest.cpp - EasyRequest()
  *
- * Tests that the EasyRequest sample matches RKM behavior:
- * - Opens a requester window with title "Request Window Name"
- * - Body text has 3 lines with %s variable substitution
- * - 3 buttons: Yes | 3125794 | No (with %ld substitution in middle)
- * - Button IDs: Yes=1, middle=2, No=0
- * - Program prints which button was selected
+ * EasyRequest (samples/intuition) asks a question and prints the answer:
+ * - a requester window with the title "Full Disk"
+ * - a body text of 3 lines, with a string and a number put in
+ * - 3 buttons: Skip | Keep first 96 | Stop, the number put in
+ * - they return 1, 2 and 0
  */
 
 #include "lxa_test.h"
@@ -98,7 +97,7 @@ TEST_F(EasyRequestTest, RequesterWindowOpens) {
 }
 
 TEST_F(EasyRequestTest, ClickRightmostButton) {
-    /* Clicking the rightmost button (No) should return 0 */
+    /* Clicking the rightmost button (Stop) should return 0 */
     ASSERT_TRUE(LoadAndWaitForRequester());
 
     lxa_window_info_t info;
@@ -106,22 +105,22 @@ TEST_F(EasyRequestTest, ClickRightmostButton) {
 
     auto buttons = RequesterButtons();
     ASSERT_EQ(buttons.size(), 3u);
-    const auto &no = buttons.back();
+    const auto &stop = buttons.back();
     ClearOutput();
-    Click(no.left + no.width / 2, no.top + no.height / 2);
+    Click(stop.left + stop.width / 2, stop.top + stop.height / 2);
     RunCyclesWithVBlank(40, 50000);
 
     /* Wait for program to exit after requester is dismissed */
     EXPECT_TRUE(lxa_wait_exit(10000))
-        << "Program should exit after clicking No button";
+        << "Program should exit after clicking the Stop button";
 
     std::string output = GetOutput();
-    EXPECT_NE(output.find("selected 'No'"), std::string::npos)
-        << "Clicking rightmost button should select 'No' (return 0). Output: " << output;
+    EXPECT_NE(output.find("answer 0\n"), std::string::npos)
+        << "Clicking the rightmost button, Stop, should return 0. Output: " << output;
 }
 
 TEST_F(EasyRequestTest, ClickLeftmostButton) {
-    /* Clicking the leftmost button (Yes) should return 1 */
+    /* Clicking the leftmost button (Skip) should return 1 */
     ASSERT_TRUE(LoadAndWaitForRequester());
 
     lxa_window_info_t info;
@@ -130,16 +129,16 @@ TEST_F(EasyRequestTest, ClickLeftmostButton) {
     ClearOutput();
     auto buttons = RequesterButtons();
     ASSERT_EQ(buttons.size(), 3u);
-    const auto &yes = buttons.front();
-    Click(yes.left + yes.width / 2, yes.top + yes.height / 2);
+    const auto &skip = buttons.front();
+    Click(skip.left + skip.width / 2, skip.top + skip.height / 2);
     RunCyclesWithVBlank(40, 50000);
 
     EXPECT_TRUE(lxa_wait_exit(10000))
-        << "Program should exit after clicking Yes button";
+        << "Program should exit after clicking the Skip button";
 
     std::string output = GetOutput();
-    EXPECT_NE(output.find("selected 'Yes'"), std::string::npos)
-        << "Clicking leftmost button should select 'Yes' (return 1). Output: " << output;
+    EXPECT_NE(output.find("answer 1\n"), std::string::npos)
+        << "Clicking the leftmost button, Skip, should return 1. Output: " << output;
 }
 
 TEST_F(EasyRequestTest, ProgramExitsCleanly) {
@@ -232,7 +231,7 @@ TEST_F(EasyRequestPixelTest, GadgetButtonsVisible) {
         << "Gadget row should have visible button borders and text";
 }
 
-TEST_F(EasyRequestPixelTest, YesButtonFrameMatchesReference) {
+TEST_F(EasyRequestPixelTest, FirstButtonFrameMatchesReference) {
     /* AmigaOS 3.1: thin raised frame without corner pixels (shine top row
      * and left column, shadow bottom row and right column), BACKGROUNDPEN
      * interior, label width + 24 wide, font height + 6 high */
@@ -241,7 +240,7 @@ TEST_F(EasyRequestPixelTest, YesButtonFrameMatchesReference) {
     ASSERT_EQ(buttons.size(), 3u);
     const auto &g = buttons.front();
 
-    EXPECT_EQ(g.width, 3 * 8 + 24) << "'Yes' button width";
+    EXPECT_EQ(g.width, 4 * 8 + 24) << "'Skip' button width";
     EXPECT_EQ(g.height, 8 + 6) << "button height";
     EXPECT_EQ(ReadPixel(g.left + 1, g.top), PEN_WHITE);
     EXPECT_EQ(ReadPixel(g.left, g.top + 1), PEN_WHITE);
