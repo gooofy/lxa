@@ -1,6 +1,6 @@
 include ../Makefile.config
 
-TESTS := SimpleTask Signals Semaphore BuildList AllocEntry DeviceUse TimerSoftInt TaskList Tag1 IStr A2D OpenWindowTags Hooks1 UpdateStrGad IntuiText SimpleImage ShadowBorder EasyIntuition SimpleMenu EasyRequest SimpleGTGadget FFPExample FFPTrans FindBoards CustomPointer CloneScreen MeasureText AvailFonts GadToolsMenu Talk2Boopsi FileReq FontReq ScreenModeReq GadToolsGadgets Uptime WBClone AskKeymap
+TESTS := SimpleTask Signals Semaphore BuildList AllocEntry DeviceUse SoftInt TaskList Tag1 IStr A2D OpenWindowTags Hooks1 UpdateStrGad IntuiText SimpleImage ShadowBorder EasyIntuition SimpleMenu EasyRequest SimpleGTGadget FFPExample FFPTrans FindBoards CustomPointer CloneScreen MeasureText AvailFonts GadToolsMenu Talk2Boopsi FileReq FontReq ScreenModeReq GadToolsGadgets Uptime WBClone AskKeymap
 
 # NOTE: The following samples are NOT included in automated tests:
 # - SimpleGad: Interactive sample that waits for user input. Use the host-side

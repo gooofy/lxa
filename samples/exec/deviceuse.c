@@ -1,147 +1,155 @@
-/* DeviceUse.c - Adapted from RKM sample
- * Demonstrates basic device I/O using timer.device
- * Shows OpenDevice, DoIO, SendIO, WaitIO, CloseDevice
+/*
+ * DeviceUse: the ways to use a device, with timer.device: DoIO(), SendIO() with WaitIO(),
+ * CheckIO() and AbortIO().
+ *
+ * Returns 10 if a request comes back too early, too late, in the wrong order or with the wrong
+ * error.
+ *
+ * (C) 2027 by G. Bartsch. Licensed under the MIT License.
  */
 #include <exec/types.h>
-#include <exec/memory.h>
+#include <exec/errors.h>
 #include <exec/io.h>
+#include <exec/ports.h>
 #include <devices/timer.h>
-#include <libraries/dos.h>
 
 #include <clib/exec_protos.h>
-#include <clib/alib_protos.h>
 
-#include <stdio.h>
-#include <string.h>
+#include "../check.h"
 
-int main(int argc, char **argv)
+#define TIMERS 3
+#define IO(timer) ((struct IORequest *)(timer))
+
+static struct MsgPort *g_port;
+static struct timerequest *g_timer[TIMERS];
+
+static void ask(struct timerequest *timer, ULONG micros)
 {
-    struct MsgPort *timerport = NULL;
-    struct timerequest *timereq = NULL;
-    LONG error;
-    ULONG i;
+    timer->tr_node.io_Command = TR_ADDREQUEST;
+    timer->tr_time.tv_secs = micros / 1000000;
+    timer->tr_time.tv_micro = micros % 1000000;
+}
 
-    printf("DeviceUse: Demonstrating basic device I/O\n\n");
+/* milliseconds since the first call, by the device's own clock */
+static LONG now(void)
+{
+    static ULONG first;
+    struct timerequest clock = *g_timer[0];
 
-    /* Create a message port for device replies */
-    timerport = CreatePort(NULL, 0);
-    if (!timerport) {
-        printf("DeviceUse: Can't create message port\n");
-        return RETURN_FAIL;
+    clock.tr_node.io_Command = TR_GETSYSTIME;
+    DoIO(IO(&clock));
+    if (!first)
+        first = clock.tr_time.tv_secs;
+    return (clock.tr_time.tv_secs - first) * 1000 + clock.tr_time.tv_micro / 1000;
+}
+
+/* `late`: what the program may need itself, and two frames for UNIT_VBLANK */
+static void check_time(const char *what, LONG since, LONG wanted)
+{
+    LONG late = now() - since - wanted;
+
+    printf("%s: %ld ms and %ld\n", what, (long)wanted, (long)late);
+    if (late < 0 || late > 100)
+        check_text("  in time", "no", "yes");
+}
+
+static void wait_for_one(const char *unit)
+{
+    LONG start = now();
+
+    ask(g_timer[0], 300000);
+    check("DoIO", DoIO(IO(g_timer[0])), 0);
+    check_time(unit, start, 300);
+}
+
+/* sent together, they come back in the order of their times */
+static void wait_for_three(void)
+{
+    static const ULONG micros[TIMERS] = { 250000, 50000, 150000 };
+    LONG start = now();
+    char order[TIMERS + 1] = "";
+    int i, n;
+
+    for (i = 0; i < TIMERS; i++)
+    {
+        ask(g_timer[i], micros[i]);
+        SendIO(IO(g_timer[i]));
     }
-    printf("DeviceUse: Created message port at 0x%lx\n", (ULONG)timerport);
+    for (n = 0; n < TIMERS; n++)
+    {
+        struct Message *msg = WaitPort(g_port);
 
-    /* Create an IORequest for the timer device */
-    timereq = (struct timerequest *)CreateExtIO(timerport, sizeof(struct timerequest));
-    if (!timereq) {
-        printf("DeviceUse: Can't create IORequest\n");
-        DeletePort(timerport);
-        return RETURN_FAIL;
+        for (i = 0; i < TIMERS; i++)
+            if (msg == &g_timer[i]->tr_node.io_Message)
+                break;
+        if (i == TIMERS)
+            break;
+        check("WaitIO", WaitIO(IO(g_timer[i])), 0);     /* takes it from the port */
+        order[n] = '1' + i;
     }
-    printf("DeviceUse: Created IORequest at 0x%lx\n", (ULONG)timereq);
+    check_text("order of the answers", order, "231");
+    check_time("three with SendIO", start, 250);
+}
 
-    /* Open the timer device */
-    printf("DeviceUse: Opening timer.device (UNIT_VBLANK)...\n");
-    error = OpenDevice((CONST_STRPTR)"timer.device", UNIT_VBLANK, (struct IORequest *)timereq, 0);
-    if (error != 0) {
-        printf("DeviceUse: OpenDevice failed! Error = %ld\n", error);
-        DeleteExtIO((struct IORequest *)timereq);
-        DeletePort(timerport);
-        return RETURN_FAIL;
+static void look_for_one(void)
+{
+    struct IORequest *io = IO(g_timer[0]);
+    LONG start = now(), looks = 0;
+
+    ask(g_timer[0], 100000);
+    SendIO(io);
+    check_true("CheckIO: not yet", !CheckIO(io));
+    while (!CheckIO(io))
+        looks++;
+    check_true("it takes a while", looks > 10);
+    check("WaitIO", WaitIO(io), 0);
+    check_time("one with CheckIO", start, 100);
+}
+
+static void stop_one(void)
+{
+    struct IORequest *io = IO(g_timer[0]);
+    LONG start = now();
+
+    ask(g_timer[0], 60000000);
+    SendIO(io);
+    AbortIO(io);
+    check("WaitIO after AbortIO", WaitIO(io), IOERR_ABORTED);
+    check_time("a minute that was called off", start, 0);
+}
+
+static BOOL use(ULONG unit, const char *name)
+{
+    int i;
+
+    if (OpenDevice((STRPTR)TIMERNAME, unit, IO(g_timer[0]), 0))
+        return FALSE;
+    for (i = 1; i < TIMERS; i++)
+    {
+        g_timer[i]->tr_node.io_Device = g_timer[0]->tr_node.io_Device;
+        g_timer[i]->tr_node.io_Unit = g_timer[0]->tr_node.io_Unit;
     }
-    printf("DeviceUse: timer.device opened successfully\n");
-    printf("  Device: 0x%lx\n", (ULONG)timereq->tr_node.io_Device);
-    printf("  Unit:   0x%lx\n", (ULONG)timereq->tr_node.io_Unit);
+    printf("-- %s\n", name);
+    wait_for_one(name);
+    wait_for_three();
+    look_for_one();
+    stop_one();
+    CloseDevice(IO(g_timer[0]));
+    return TRUE;
+}
 
-    /* === Synchronous I/O Example (DoIO) === */
-    printf("\n=== Synchronous I/O Example (DoIO) ===\n");
-    printf("Waiting 2 seconds using DoIO...\n");
-    
-    timereq->tr_node.io_Command = TR_ADDREQUEST;
-    timereq->tr_time.tv_secs = 2;
-    timereq->tr_time.tv_micro = 0;
-    
-    printf("  Starting DoIO (blocks until complete)...\n");
-    error = DoIO((struct IORequest *)timereq);
-    printf("  DoIO completed! Error = %ld\n", error);
+int main(void)
+{
+    BOOL ok;
+    int i;
 
-    /* === Asynchronous I/O Example (SendIO/WaitIO) === */
-    printf("\n=== Asynchronous I/O Example (SendIO/WaitIO) ===\n");
-    printf("Performing 3 async timer requests...\n");
-    
-    for (i = 1; i <= 3; i++) {
-        timereq->tr_node.io_Command = TR_ADDREQUEST;
-        timereq->tr_time.tv_secs = 1;
-        timereq->tr_time.tv_micro = 0;
-        
-        printf("  [%lu] Sending async request (SendIO)...\n", i);
-        SendIO((struct IORequest *)timereq);
-        
-        printf("  [%lu] Request sent, doing other work...\n", i);
-        /* In a real program, you'd do other work here */
-        
-        printf("  [%lu] Waiting for completion (WaitIO)...\n", i);
-        error = WaitIO((struct IORequest *)timereq);
-        printf("  [%lu] Request completed! Error = %ld\n", i, error);
-    }
-
-    /* === GetMsg/CheckIO Example === */
-    printf("\n=== CheckIO Example ===\n");
-    printf("Sending async request and polling with CheckIO...\n");
-    
-    timereq->tr_node.io_Command = TR_ADDREQUEST;
-    timereq->tr_time.tv_secs = 1;
-    timereq->tr_time.tv_micro = 500000;  /* 1.5 seconds */
-    
-    printf("  Sending async request...\n");
-    SendIO((struct IORequest *)timereq);
-    
-    /* Poll until complete */
-    ULONG count = 0;
-    while (!CheckIO((struct IORequest *)timereq)) {
-        count++;
-        if (count % 100000 == 0) {
-            printf("  Still waiting... (%lu checks)\n", count);
-        }
-    }
-    
-    /* Get the completed request */
-    WaitIO((struct IORequest *)timereq);
-    printf("  Request completed after %lu checks!\n", count);
-
-    /* === AbortIO Example === */
-    printf("\n=== AbortIO Example ===\n");
-    printf("Sending request and immediately aborting it...\n");
-    
-    timereq->tr_node.io_Command = TR_ADDREQUEST;
-    timereq->tr_time.tv_secs = 10;  /* Long delay */
-    timereq->tr_time.tv_micro = 0;
-    
-    printf("  Sending 10-second request...\n");
-    SendIO((struct IORequest *)timereq);
-    
-    printf("  Aborting request...\n");
-    AbortIO((struct IORequest *)timereq);
-    
-    printf("  Waiting for abort to complete...\n");
-    error = WaitIO((struct IORequest *)timereq);
-    printf("  Request aborted! Error = %ld\n", error);
-    if (error == -2) {  /* IOERR_ABORTED */
-        printf("  (IOERR_ABORTED = request was successfully aborted)\n");
-    }
-
-    /* === Cleanup === */
-    printf("\n=== Cleanup ===\n");
-    
-    printf("  Closing timer.device...\n");
-    CloseDevice((struct IORequest *)timereq);
-    
-    printf("  Deleting IORequest...\n");
-    DeleteExtIO((struct IORequest *)timereq);
-    
-    printf("  Deleting message port...\n");
-    DeletePort(timerport);
-    
-    printf("\nDeviceUse: Device I/O demonstration complete.\n");
-    return RETURN_OK;
+    ok = (g_port = CreateMsgPort()) != NULL;
+    for (i = 0; i < TIMERS && ok; i++)
+        ok = (g_timer[i] = (struct timerequest *)CreateIORequest(g_port, sizeof(struct timerequest))) != NULL;
+    if (!ok || !use(UNIT_MICROHZ, "UNIT_MICROHZ") || !use(UNIT_VBLANK, "UNIT_VBLANK"))
+        g_rc = 20;
+    for (i = 0; i < TIMERS; i++)
+        DeleteIORequest(IO(g_timer[i]));
+    DeleteMsgPort(g_port);
+    return g_rc;
 }

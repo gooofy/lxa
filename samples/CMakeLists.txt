@@ -51,7 +51,7 @@ set(SAMPLES_LIST
     "exec|buildlist|BuildList"
     "exec|allocentry|AllocEntry"
     "exec|deviceuse|DeviceUse"
-    "exec|timersoftint|TimerSoftInt"
+    "exec|softint|SoftInt"
     "exec|tasklist|TaskList"
     "graphics|RGBBoxes|RGBBoxes"
     "graphics|availfonts|AvailFonts"

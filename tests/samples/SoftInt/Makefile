@@ -1,6 +1,6 @@
 include ../../Makefile.config
 
-TARGET := TimerSoftInt
+TARGET := SoftInt
 SAMPLES_DIR := $(BASEDIR)/build/target/samples/Samples
 
 .PHONY: all clean run-test

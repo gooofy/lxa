@@ -1,8 +1,8 @@
 /**
- * samples_gtest.cpp - Google Test suite for RKM Samples
+ * samples_gtest.cpp - programs in samples/ that run without input and end by themselves
  *
- * This suite ports remaining RKM samples to the new Google Test infrastructure.
- * Each test runs an m68k sample program and verifies its basic execution.
+ * They check their own results, which are those of AmigaOS 3.1, and return 10
+ * when one is wrong; their output says which.
  */
 
 #include "lxa_test.h"
@@ -18,19 +18,10 @@ protected:
     void RunSample(const char* name, int timeout_ms = 5000) {
         std::string path = "SYS:" + std::string(name);
         int result = RunProgram(path.c_str(), "", timeout_ms);
-        
-        std::string output = GetOutput();
-        
-        if (result != 0 || output.find("FAIL:") != std::string::npos) {
-            SCOPED_TRACE("Test Output:\n" + output);
-        }
 
-        EXPECT_EQ(result, 0) << "Sample " << name << " exited with non-zero code";
+        EXPECT_EQ(result, 0) << "Sample " << name << " says:\n" << GetOutput();
     }
 };
-
-// Note: Many samples are interactive or wait for user input.
-// These are standard "run and exit" samples or those that can be tested non-interactively.
 
 TEST_F(SampleTest, A2D) { RunSample("A2D"); }
 TEST_F(SampleTest, AllocEntry) { RunSample("AllocEntry"); }
@@ -38,7 +29,7 @@ TEST_F(SampleTest, AskKeymap) { RunSample("AskKeymap"); }
 // returns 10 when a font of the list does not open, or topaz 8 or 9 is missing
 TEST_F(SampleTest, AvailFonts) { RunSample("AvailFonts"); }
 TEST_F(SampleTest, BuildList) { RunSample("BuildList"); }
-TEST_F(SampleTest, DeviceUse) { RunSample("DeviceUse", 12000); }
+TEST_F(SampleTest, DeviceUse) { RunSample("DeviceUse"); }
 TEST_F(SampleTest, FFPExample) { RunSample("FFPExample"); }
 TEST_F(SampleTest, FFPTrans) { RunSample("FFPTrans"); }
 TEST_F(SampleTest, FindBoards) { RunSample("FindBoards"); }
@@ -50,9 +41,9 @@ TEST_F(SampleTest, MeasureText) { RunSample("MeasureText"); }
 TEST_F(SampleTest, Semaphore) { RunSample("Semaphore"); }
 TEST_F(SampleTest, Signals) { RunSample("Signals"); }
 TEST_F(SampleTest, SimpleTask) { RunSample("SimpleTask"); }
+TEST_F(SampleTest, SoftInt) { RunSample("SoftInt"); }
 TEST_F(SampleTest, Tag1) { RunSample("Tag1"); }
 TEST_F(SampleTest, TaskList) { RunSample("TaskList"); }
-TEST_F(SampleTest, TimerSoftInt) { RunSample("TimerSoftInt"); }
 TEST_F(SampleTest, Uptime) { RunSample("Uptime"); }
 TEST_F(SampleTest, WBClone) { RunSample("WBClone"); }
 

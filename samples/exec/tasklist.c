@@ -1,154 +1,122 @@
 /*
- * tasklist.c - Snapshot and print ExecBase task lists
+ * TaskList: the tasks in exec's two lists, and a task of its own on the way through them.
  *
- * Based on RKM Exec sample, adapted for automated testing.
- * Tests: FindTask, Disable/Enable, SysBase task lists (TaskWait, TaskReady),
- *        AllocMem, FreeMem, AddTail, list traversal.
+ * Returns 10 if a task is in the wrong list.
+ *
+ * (C) 2027 by G. Bartsch. Licensed under the MIT License.
  */
-
 #include <exec/types.h>
-#include <exec/lists.h>
-#include <exec/nodes.h>
-#include <exec/memory.h>
 #include <exec/execbase.h>
+#include <exec/tasks.h>
+#include <dos/dos.h>
 
 #include <clib/alib_protos.h>
+#include <clib/dos_protos.h>
 #include <clib/exec_protos.h>
 
-#include <stdio.h>
-#include <string.h>
+#include "../check.h"
+
+#define MAX_TASKS 100
 
 extern struct ExecBase *SysBase;
 
-/* Extended structure to hold task information */
-struct TaskNode {
-    struct Node tn_Node;
-    ULONG tn_TaskAddress;
-    ULONG tn_SigAlloc;
-    ULONG tn_SigWait;
-    UBYTE tn_Name[32];
+struct entry
+{
+    struct Task *task;
+    ULONG waits_for;
+    BYTE priority;
+    UBYTE state;            /* as the task says */
+    UBYTE list;             /* the state that its list stands for */
+    char name[28];
 };
 
-int main(int argc, char **argv)
+static struct entry g_tasks[MAX_TASKS];
+static int g_count;
+
+/* only with interrupts off */
+static void note(struct List *list, UBYTE state)
 {
-    struct List *ourtasklist;
-    struct List *exectasklist;
-    struct Task *task;
-    struct TaskNode *node, *tnode, *rnode = NULL;
-    struct Node *execnode;
-    int wait_count = 0;
-    int ready_count = 0;
+    struct Node *node;
 
-    printf("TaskList: ExecBase task list demonstration\n\n");
+    for (node = list->lh_Head; node->ln_Succ && g_count < MAX_TASKS; node = node->ln_Succ)
+    {
+        struct entry *e = &g_tasks[g_count++];
 
-    /* Allocate memory for our list */
-    if (!(ourtasklist = AllocMem(sizeof(struct List), MEMF_CLEAR))) {
-        printf("ERROR: Can't allocate list\n");
-        return 1;
+        e->task = (struct Task *)node;
+        e->waits_for = e->task->tc_SigWait;
+        e->priority = node->ln_Pri;
+        e->state = e->task->tc_State;
+        e->list = state;
+        strncpy(e->name, node->ln_Name ? node->ln_Name : "?", sizeof(e->name) - 1);
     }
-    printf("OK: Allocated list at 0x%08lx\n", (ULONG)ourtasklist);
+}
 
-    /* Initialize list structure (ala NewList()) */
-    ourtasklist->lh_Head = (struct Node *)&ourtasklist->lh_Tail;
-    ourtasklist->lh_Tail = 0;
-    ourtasklist->lh_TailPred = (struct Node *)&ourtasklist->lh_Head;
-
-    /* Make sure tasks won't switch lists or go away */
-    printf("\nDisabling interrupts...\n");
+static void look(void)
+{
+    g_count = 0;
     Disable();
-
-    /* Snapshot task WAIT list */
-    exectasklist = &(SysBase->TaskWait);
-    for (execnode = exectasklist->lh_Head;
-         execnode->ln_Succ; execnode = execnode->ln_Succ)
-    {
-        if ((tnode = AllocMem(sizeof(struct TaskNode), MEMF_CLEAR)))
-        {
-            /* Save task information we want to print */
-            if (execnode->ln_Name)
-                strncpy(tnode->tn_Name, execnode->ln_Name, 31);
-            else
-                strcpy(tnode->tn_Name, "(unnamed)");
-            tnode->tn_Node.ln_Pri = execnode->ln_Pri;
-            tnode->tn_TaskAddress = (ULONG)execnode;
-            tnode->tn_SigAlloc = ((struct Task *)execnode)->tc_SigAlloc;
-            tnode->tn_SigWait = ((struct Task *)execnode)->tc_SigWait;
-            AddTail(ourtasklist, (struct Node *)tnode);
-            wait_count++;
-        }
-        else break;
-    }
-
-    /* Snapshot task READY list */
-    exectasklist = &(SysBase->TaskReady);
-    for (execnode = exectasklist->lh_Head;
-         execnode->ln_Succ; execnode = execnode->ln_Succ)
-    {
-        if ((tnode = AllocMem(sizeof(struct TaskNode), MEMF_CLEAR)))
-        {
-            /* Save task information we want to print */
-            if (execnode->ln_Name)
-                strncpy(tnode->tn_Name, execnode->ln_Name, 31);
-            else
-                strcpy(tnode->tn_Name, "(unnamed)");
-            tnode->tn_Node.ln_Pri = execnode->ln_Pri;
-            tnode->tn_TaskAddress = (ULONG)execnode;
-            tnode->tn_SigAlloc = ((struct Task *)execnode)->tc_SigAlloc;
-            tnode->tn_SigWait = ((struct Task *)execnode)->tc_SigWait;
-            AddTail(ourtasklist, (struct Node *)tnode);
-            if (!rnode) rnode = tnode;  /* first READY task */
-            ready_count++;
-        }
-        else break;
-    }
-
-    /* Re-enable interrupts and taskswitching */
+    note(&SysBase->TaskReady, TS_READY);
+    note(&SysBase->TaskWait, TS_WAIT);
     Enable();
-    printf("OK: Interrupts re-enabled\n");
+}
 
-    /* Summary */
-    printf("\n=== Task Summary ===\n");
-    printf("Waiting tasks: %d\n", wait_count);
-    printf("Ready tasks: %d\n", ready_count);
+static struct entry *find(const struct Task *task)
+{
+    int i;
 
-    /* Print the lists - format with normalized addresses for testing */
-    printf("\n=== Task Details ===\n");
-    printf("Pri  Address     SigAlloc    SigWait     Name\n");
+    for (i = 0; i < g_count; i++)
+        if (g_tasks[i].task == task)
+            return &g_tasks[i];
+    return NULL;
+}
 
-    node = (struct TaskNode *)(ourtasklist->lh_Head);
-    printf("\nWAITING:\n");
-    while ((tnode = (struct TaskNode *)node->tn_Node.ln_Succ))
+static void print_all(void)
+{
+    BOOL right = TRUE;
+    int i;
+
+    for (i = 0; i < g_count; i++)
     {
-        if (tnode == rnode)
-            printf("\nREADY:\n");
-        
-        printf("%3d  0x%08lx  0x%08lx  0x%08lx  %s\n",
-               node->tn_Node.ln_Pri, node->tn_TaskAddress,
-               node->tn_SigAlloc, node->tn_SigWait, node->tn_Name);
+        struct entry *e = &g_tasks[i];
 
-        /* Free the memory */
-        FreeMem(node, sizeof(struct TaskNode));
-        node = tnode;
+        printf("%4d %s %08lx %s\n", e->priority, e->list == TS_READY ? "ready" : "waits",
+               (unsigned long)e->waits_for, e->name);
+        right = right && e->state == e->list;
     }
-    
-    FreeMem(ourtasklist, sizeof(struct List));
-    printf("OK: List freed\n");
+    check_true("each task has the state of its list", right);
+}
 
-    /* Current task info */
-    printf("\n=== Current Task ===\n");
-    task = FindTask(NULL);
-    if (task) {
-        printf("Name: %s\n", task->tc_Node.ln_Name ? task->tc_Node.ln_Name : "(unnamed)");
-        printf("Priority: %d\n", task->tc_Node.ln_Pri);
-        printf("State: %d\n", task->tc_State);
-        printf("SigAlloc: 0x%08lx\n", task->tc_SigAlloc);
-        printf("SigWait: 0x%08lx\n", task->tc_SigWait);
-        printf("OK: Found current task\n");
-    } else {
-        printf("ERROR: FindTask(NULL) returned NULL\n");
-        return 1;
-    }
+static void sleeper(void)
+{
+    Wait(SIGBREAKF_CTRL_E);
+}
 
-    printf("\nPASS: TaskList tests completed successfully\n");
-    return 0;
+int main(void)
+{
+    struct Task *me = FindTask(NULL), *input = FindTask((STRPTR)"input.device"), *task;
+    struct entry *e;
+
+    /* of lower priority: it does not run before this program waits */
+    task = CreateTask((STRPTR)"sleeper", me->tc_Node.ln_Pri - 1, (APTR)sleeper, 2048);
+    look();
+    if (!task)
+        return 20;
+    e = find(task);
+    check("a new task is ready", e ? e->list : -1, TS_READY);
+    check_true("the running task is in no list", me->tc_State == TS_RUN && !find(me));
+
+    Delay(5);
+    look();
+    print_all();
+    e = find(task);
+    check("the new task waits", e ? e->list : -1, TS_WAIT);
+    check("for its signal", e ? e->waits_for : 0, SIGBREAKF_CTRL_E);
+    e = input ? find(input) : NULL;
+    check("input.device waits, with priority", e && e->list == TS_WAIT ? e->priority : -1, 20);
+
+    Signal(task, SIGBREAKF_CTRL_E);
+    Delay(5);
+    look();
+    check_true("the new task has ended", !find(task));
+    return g_rc;
 }

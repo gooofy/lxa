@@ -1,148 +1,75 @@
-/* BuildList.c - Adapted from RKM sample
- * Demonstrates Exec list management operations
- * Creates a list, adds nodes, iterates, removes nodes
+/*
+ * BuildList: the stops of a tram line in an exec list, and the functions that change it.
+ *
+ * Returns 10 if the list is not as expected after one of them.
+ *
+ * (C) 2027 by G. Bartsch. Licensed under the MIT License.
  */
 #include <exec/types.h>
-#include <exec/memory.h>
 #include <exec/lists.h>
-#include <libraries/dos.h>
+#include <exec/nodes.h>
 
-#include <clib/exec_protos.h>
 #include <clib/alib_protos.h>
+#include <clib/exec_protos.h>
 
-#include <stdio.h>
-#include <string.h>
+#include "../check.h"
 
-/* Define a custom node structure */
-struct MyNode {
-    struct Node mn_Node;
-    ULONG mn_ID;
-    char mn_Name[32];
-};
+static struct Node
+    g_airport = { .ln_Name = "Airport", .ln_Pri = 50 },
+    g_bridge  = { .ln_Name = "Bridge",  .ln_Pri = 40 },
+    g_castle  = { .ln_Name = "Castle",  .ln_Pri = 30 },
+    g_docks   = { .ln_Name = "Docks",   .ln_Pri = 20 },
+    g_bridge2 = { .ln_Name = "Bridge",  .ln_Pri = 30 };
 
-void PrintList(struct List *list);
-
-int main(int argc, char **argv)
+/* The names' first letters from the head to the tail must be `want`, and the way back the same. */
+static void check_line(const char *what, const struct List *line, const char *want)
 {
-    struct List *mylist;
-    struct MyNode *node;
-    ULONG i;
+    const struct Node *stop;
+    char there[16];
+    int n = 0;
+    BOOL same = TRUE;
 
-    printf("BuildList: Demonstrating Exec list management\n\n");
-
-    /* Allocate a list header */
-    mylist = (struct List *)AllocMem(sizeof(struct List), MEMF_PUBLIC | MEMF_CLEAR);
-    if (!mylist) {
-        printf("BuildList: Can't allocate list\n");
-        return RETURN_FAIL;
-    }
-
-    /* Initialize the list */
-    NewList(mylist);
-    printf("BuildList: Created and initialized list at 0x%lx\n\n", (ULONG)mylist);
-
-    /* Add 5 nodes to the list */
-    printf("BuildList: Adding 5 nodes to the list...\n");
-    for (i = 1; i <= 5; i++) {
-        node = (struct MyNode *)AllocMem(sizeof(struct MyNode), MEMF_PUBLIC | MEMF_CLEAR);
-        if (!node) {
-            printf("BuildList: Can't allocate node %lu\n", i);
-            break;
-        }
-        
-        node->mn_Node.ln_Type = NT_USER;
-        node->mn_Node.ln_Pri = i;  /* Priority for sorted insertion */
-        node->mn_ID = i * 100;
-        sprintf(node->mn_Name, "Node_%lu", i);
-        node->mn_Node.ln_Name = node->mn_Name;  /* Set pointer for FindName */
-        
-        /* Add to tail of list */
-        AddTail(mylist, (struct Node *)node);
-        printf("  Added: %s (ID=%lu, Pri=%d)\n", 
-               node->mn_Name, node->mn_ID, node->mn_Node.ln_Pri);
-    }
-
-    printf("\nBuildList: List contents after AddTail:\n");
-    PrintList(mylist);
-
-    /* Add a high-priority node at the head */
-    printf("\nBuildList: Adding a high-priority node at the head...\n");
-    node = (struct MyNode *)AllocMem(sizeof(struct MyNode), MEMF_PUBLIC | MEMF_CLEAR);
-    if (node) {
-        node->mn_Node.ln_Type = NT_USER;
-        node->mn_Node.ln_Pri = 100;
-        node->mn_ID = 999;
-        sprintf(node->mn_Name, "HighPriority");
-        node->mn_Node.ln_Name = node->mn_Name;  /* Set pointer for FindName */
-        
-        AddHead(mylist, (struct Node *)node);
-        printf("  Added: %s (ID=%lu, Pri=%d)\n", 
-               node->mn_Name, node->mn_ID, node->mn_Node.ln_Pri);
-    }
-
-    printf("\nBuildList: List contents after AddHead:\n");
-    PrintList(mylist);
-
-    /* Remove the head node */
-    printf("\nBuildList: Removing head node...\n");
-    node = (struct MyNode *)RemHead(mylist);
-    if (node) {
-        printf("  Removed: %s (ID=%lu)\n", node->mn_Name, node->mn_ID);
-        FreeMem(node, sizeof(struct MyNode));
-    }
-
-    printf("\nBuildList: List contents after RemHead:\n");
-    PrintList(mylist);
-
-    /* Find a specific node by name */
-    printf("\nBuildList: Finding node 'Node_3'...\n");
-    node = (struct MyNode *)FindName(mylist, "Node_3");
-    if (node) {
-        printf("  Found: %s (ID=%lu) at 0x%lx\n", 
-               node->mn_Name, node->mn_ID, (ULONG)node);
-        
-        /* Remove this specific node */
-        printf("  Removing 'Node_3'...\n");
-        Remove((struct Node *)node);
-        FreeMem(node, sizeof(struct MyNode));
-    }
-
-    printf("\nBuildList: List contents after removing Node_3:\n");
-    PrintList(mylist);
-
-    /* Clean up - remove and free all remaining nodes */
-    printf("\nBuildList: Cleaning up list...\n");
-    while (!IsListEmpty(mylist)) {
-        node = (struct MyNode *)RemHead(mylist);
-        if (node) {
-            printf("  Freeing: %s\n", node->mn_Name);
-            FreeMem(node, sizeof(struct MyNode));
-        }
-    }
-
-    /* Free the list header */
-    FreeMem(mylist, sizeof(struct List));
-    
-    printf("\nBuildList: Done.\n");
-    return RETURN_OK;
+    for (stop = line->lh_Head; stop->ln_Succ && n < (int)sizeof(there) - 1; stop = stop->ln_Succ)
+        there[n++] = stop->ln_Name[0];
+    there[n] = 0;
+    for (stop = line->lh_TailPred; stop->ln_Pred && n > 0; stop = stop->ln_Pred)
+        same = same && stop->ln_Name[0] == there[--n];
+    check_text(what, there, want);
+    if (!same || n || stop->ln_Pred)
+        check_text("  the way back", "another", "the same");
 }
 
-void PrintList(struct List *list)
+int main(void)
 {
-    struct MyNode *node;
-    ULONG count = 0;
+    struct List line;
+    struct Node *stop;
 
-    if (!list || IsListEmpty(list)) {
-        printf("  (empty list)\n");
-        return;
-    }
+    NewList(&line);
+    check_line("NewList", &line, "");
+    check_true("RemHead and RemTail find nothing", !RemHead(&line) && !RemTail(&line));
 
-    for (node = (struct MyNode *)list->lh_Head;
-         node->mn_Node.ln_Succ;
-         node = (struct MyNode *)node->mn_Node.ln_Succ) {
-        count++;
-        printf("  [%lu] %s - ID=%lu, Pri=%d, Addr=0x%lx\n",
-               count, node->mn_Name, node->mn_ID, 
-               node->mn_Node.ln_Pri, (ULONG)node);
-    }
+    AddTail(&line, &g_castle);
+    AddTail(&line, &g_docks);
+    AddHead(&line, &g_airport);
+    check_line("AddTail twice, AddHead", &line, "ACD");
+    Insert(&line, &g_bridge, &g_airport);
+    check_line("Insert", &line, "ABCD");
+    Enqueue(&line, &g_bridge2);
+    check_line("Enqueue, behind the Castle with the same priority", &line, "ABCBD");
+
+    stop = FindName(&line, (STRPTR)"Bridge");
+    check_true("FindName finds the first Bridge", stop == &g_bridge);
+    check_true("and the second one behind it", FindName((struct List *)stop, (STRPTR)"Bridge") == &g_bridge2);
+    check_true("but no Museum", !FindName(&line, (STRPTR)"Museum"));
+
+    Remove(&g_bridge);
+    check_line("Remove", &line, "ACBD");
+    check_true("RemHead takes the Airport", RemHead(&line) == &g_airport);
+    check_true("RemTail takes the Docks", RemTail(&line) == &g_docks);
+    check_line("what is left", &line, "CB");
+    Enqueue(&line, &g_bridge);
+    Enqueue(&line, &g_docks);
+    Enqueue(&line, &g_airport);
+    check_line("Enqueue by priority", &line, "ABCBD");
+    return g_rc;
 }
