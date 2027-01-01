@@ -85,6 +85,7 @@ static void show(struct View *view)
 
 static void build(struct BitMap *bitmap, struct ColorMap *colors)
 {
+    ULONG made, merged;
     struct View view;
     struct ViewPort port;
     struct RasInfo raster = { .BitMap = bitmap };
@@ -101,10 +102,12 @@ static void build(struct BitMap *bitmap, struct ColorMap *colors)
 
     draw(bitmap);
     set_colors(&port);
-    check("MakeVPort", MakeVPort(&view, &port), MVP_OK);
-    check("MrgCop", MrgCop(&view), MCOP_OK);
+    made = MakeVPort(&view, &port);
+    merged = made == MVP_OK ? MrgCop(&view) : MCOP_NO_MEM;
+    check("MakeVPort", made, MVP_OK);
+    check("MrgCop", merged, MCOP_OK);
     check_true("a copper list for each half of the lines", view.LOFCprList && view.SHFCprList);
-    if (view.LOFCprList && view.SHFCprList)
+    if (merged == MCOP_OK && view.LOFCprList && view.SHFCprList)
         show(&view);
     if (view.LOFCprList)
         FreeCprList(view.LOFCprList);
