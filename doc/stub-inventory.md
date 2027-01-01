@@ -15,7 +15,7 @@ implementing the function, never by deleting the macro.
 |---|---|---|---|
 | 68040 | 0 | 0 | 2 |
 | amigaguide | 18 | 0 | 0 |
-| asl | 0 | 1 | 0 |
+| asl | 0 | 2 | 0 |
 | cgx | 0 | 0 | 1 |
 | console | 1 | 0 | 0 |
 | datatypes | 1 | 1 | 0 |
@@ -24,14 +24,14 @@ implementing the function, never by deleting the macro.
 | gadtools | 0 | 0 | 6 |
 | graphics | 0 | 3 | 7 |
 | icon | 0 | 2 | 0 |
-| intuition | 2 | 21 | 10 |
+| intuition | 2 | 22 | 10 |
 | p96 | 0 | 0 | 1 |
 | picture.datatype | 2 | 3 | 0 |
 | rexxsyslib | 0 | 0 | 1 |
 | translator | 1 | 0 | 0 |
 | utility | 0 | 0 | 7 |
 | workbench | 0 | 0 | 3 |
-| **total** | **42** | **36** | **48** |
+| **total** | **42** | **38** | **48** |
 
 ## 68040
 
@@ -61,6 +61,7 @@ implementing the function, never by deleting the macro.
 
 ## asl
 
+- `AslRequest` — partial: ASLFO_MinHeight and ASLFO_MaxHeight do not limit the sizes of the font requester (Phase 258) (`src/rom/lxa_asl.c`)
 - `AslRequest` — partial: simplified font requester - own drawing instead of 3.1's GadTools layout, no Control menu, no size list/style/pen/draw-mode gadgets as on 3.1 (Phase 258) (`src/rom/lxa_asl.c`)
 
 ## cgx
@@ -155,6 +156,7 @@ implementing the function, never by deleting the macro.
 - `OpenScreenTagList` — partial: ignores SA_DClip, SA_Overscan; SA_ErrorCode only for mode errors (Phase 256) (`src/rom/lxa_intuition.c`)
 - `OpenWindow` — partial: title bar height ignores screen font height (Phase 256) (`src/rom/lxa_intuition.c`)
 - `OpenWindowTagList` — partial: ignores WA_BackFill, WA_RptQueue for keys, WA_Checkmark (Phase 256) (`src/rom/lxa_intuition.c`)
+- `OpenWindowTagList` — partial: WA_MenuHelp is ignored, IDCMP_MENUHELP never sent (Phase 256) (`src/rom/lxa_intuition.c`)
 - `ScreenPosition` — partial: SPOS_MAKEVISIBLE ignored, display not updated (Phase 256) (`src/rom/lxa_intuition.c`)
 - `ScreenToBack` — partial: reorders screen list, display not updated (Phase 256) (`src/rom/lxa_intuition.c`)
 - `ScreenToFront` — partial: reorders screen list, display not updated (Phase 256) (`src/rom/lxa_intuition.c`)

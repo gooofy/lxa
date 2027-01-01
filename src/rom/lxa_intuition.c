@@ -18275,8 +18275,11 @@ struct Window * _intuition_OpenWindowTagList ( register struct IntuitionBase * I
                 case WA_ScreenTitle:
                     screen_title = (UBYTE *)tag->ti_Data;
                     break;
-                case WA_Checkmark:
                 case WA_MenuHelp:
+                    if (tag->ti_Data)
+                        LXA_UNIMPLEMENTED("intuition", "OpenWindowTagList", "partial: WA_MenuHelp is ignored, IDCMP_MENUHELP never sent (Phase 256)");
+                    break;
+                case WA_Checkmark:
                 case WA_NotifyDepth:
                 case WA_TabletMessages:
                     DPRINTF(LOG_DEBUG, "_intuition: OpenWindowTagList() ignoring tag 0x%08lx (not yet implemented)\n",
