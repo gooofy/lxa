@@ -1,0 +1,95 @@
+-- no tag
+a CLI = TRUE
+length = 14
+name = "Drawer/creator"
+GetProgramName() = TRUE
+it gives = "Drawer/creator"
+IoErr = 0
+-- no tag, with arguments
+a CLI = TRUE
+length = 14
+name = "Drawer/creator"
+GetProgramName() = TRUE
+it gives = "Drawer/creator"
+IoErr = 0
+arguments = "one two
+"
+-- NP_CommandName
+a CLI = TRUE
+length = 5
+name = "given"
+GetProgramName() = TRUE
+it gives = "given"
+IoErr = 0
+-- NP_CommandName, with arguments
+a CLI = TRUE
+length = 5
+name = "given"
+GetProgramName() = TRUE
+it gives = "given"
+IoErr = 0
+arguments = "one two
+"
+-- NP_CommandName ""
+a CLI = TRUE
+length = 0
+name = ""
+GetProgramName() = TRUE
+it gives = ""
+IoErr = 0
+-- NP_CommandName 0
+a CLI = TRUE
+length = 0
+name = ""
+GetProgramName() = TRUE
+it gives = ""
+IoErr = 0
+-- NP_CommandName of 100 characters
+a CLI = TRUE
+length = 100
+name = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuv"
+GetProgramName() = TRUE
+it gives = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuv"
+IoErr = 0
+-- NP_CommandName without NP_Cli
+a CLI = FALSE
+GetProgramName() = FALSE
+it gives = ""
+IoErr = 212
+-- the child changes it
+a CLI = TRUE
+length = 14
+name = "Drawer/creator"
+GetProgramName() = TRUE
+it gives = "Drawer/creator"
+IoErr = 0
+the creator's = "Drawer/creator"
+the creator's length = 100
+-- a creator's of 100 characters
+a CLI = TRUE
+length = 100
+name = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuv"
+GetProgramName() = TRUE
+it gives = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuv"
+IoErr = 0
+-- a creator's that is empty
+a CLI = TRUE
+length = 0
+name = ""
+GetProgramName() = TRUE
+it gives = ""
+IoErr = 0
+-- a creator without a CLI
+a CLI = TRUE
+length = 0
+name = ""
+GetProgramName() = TRUE
+it gives = ""
+IoErr = 0
+-- a creator without a CLI, NP_CommandName
+a CLI = TRUE
+length = 5
+name = "given"
+GetProgramName() = TRUE
+it gives = "given"
+IoErr = 0

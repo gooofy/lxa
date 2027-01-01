@@ -1909,6 +1909,7 @@ static LONG run_line(char *line)
         return rc;
     }
     rc = run_line_work(line, w);
+    bstr_set(cli->cli_CommandName, "");     /* none is loaded (probe dos/shellname) */
     FreeVec(w);
     return rc;
 }
@@ -2033,6 +2034,7 @@ static LONG run_line_work(char *line, struct LineWork *w)
 
     last_result2 = 0;
     if (internal) {
+        bstr_set(cli->cli_CommandName, name);
         SetIoErr(0);
         rc = b->fn(args, b->name);
         if (rc)
@@ -2129,6 +2131,7 @@ int main(void)
     me->pr_ShellPrivate = SHELL_MAGIC;
     shell_out = Output();
     register_internals();
+    bstr_set(cli->cli_CommandName, "");     /* it has its creator's (probe dos/cliname) */
 
     if (cli->cli_DefaultStack < 1024)
         cli->cli_DefaultStack = 4096 / 4;

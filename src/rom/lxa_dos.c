@@ -1149,6 +1149,15 @@ static LONG bstr_set_from_cstr(BPTR bstr, CONST_STRPTR src)
     return DOSTRUE;
 }
 
+/* a CLI's string for another CLI; one that is missing changes nothing */
+static __attribute__((noinline)) void lxa_dos_inherit_bstr(BPTR to, BPTR from)
+{
+    char buf[256];
+
+    if (bstr_to_cstr(from, (STRPTR)buf, sizeof(buf)))
+        bstr_set_from_cstr(to, (CONST_STRPTR)buf);
+}
+
 static void lxa_dos_clear_bstr(BPTR bstr)
 {
     UBYTE *ptr = (UBYTE *)BADDR(bstr);
@@ -7210,29 +7219,19 @@ struct Process * _dos_CreateNewProc ( register struct DosLibrary * __dos_a6 __as
         cli->cli_Background = GetTagData(LXA_NP_Background, DOSTRUE, tags) ? DOSTRUE : DOSFALSE;
         cli->cli_DefaultStack = (GetTagData(LXA_NP_DefaultStack, process->pr_StackSize, tags) + 3) / 4;
 
-        /*
-         * Inherit prompt from parent's CLI, if any.
-         * Per RKRM, child CLI processes should inherit the parent's prompt string.
-         */
+        /* what its creator's CLI has, if there is one (the prompt: RKRM) */
         if (IS_PROCESS(me) && me->pr_CLI)
         {
             struct CommandLineInterface *parentCli = (struct CommandLineInterface *)BADDR(me->pr_CLI);
 
-            /* Copy prompt from parent CLI */
-            if (parentCli->cli_Prompt)
-            {
-                char parentPrompt[256];
-                if (bstr_to_cstr(parentCli->cli_Prompt, (STRPTR)parentPrompt, sizeof(parentPrompt)))
-                    bstr_set_from_cstr(cli->cli_Prompt, (CONST_STRPTR)parentPrompt);
-            }
-
-            if (parentCli->cli_SetName)
-            {
-                char parentDir[256];
-                if (bstr_to_cstr(parentCli->cli_SetName, (STRPTR)parentDir, sizeof(parentDir)))
-                    bstr_set_from_cstr(cli->cli_SetName, (CONST_STRPTR)parentDir);
-            }
+            lxa_dos_inherit_bstr(cli->cli_Prompt, parentCli->cli_Prompt);
+            lxa_dos_inherit_bstr(cli->cli_SetName, parentCli->cli_SetName);
+            lxa_dos_inherit_bstr(cli->cli_CommandName, parentCli->cli_CommandName);
         }
+
+        /* also an empty one or 0, which is none (probe dos/cliname) */
+        if (tag_exists(NP_CommandName, tags))
+            bstr_set_from_cstr(cli->cli_CommandName, (CONST_STRPTR)GetTagData(NP_CommandName, 0, tags));
 
         /* the directory's name: that of the lock of NP_CurrentDir, "SYS:" when
          * that is 0, and without the tag what the creator's CLI has, none

@@ -1,0 +1,14 @@
+-- NewShell
+before its first command = ""
+after CD = ""
+after Wait = ""
+after CD = ""
+its window is gone = TRUE
+-- Ask what
+while it waits = "Ask"
+its window is gone = TRUE
+-- aSk what
+while it waits = "aSk"
+its window is gone = TRUE
+-- Run
+while Wait waits = "Wait"
