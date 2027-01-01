@@ -59,7 +59,7 @@ int main(void)
 
     stop = FindName(&line, (STRPTR)"Bridge");
     check_true("FindName finds the first Bridge", stop == &g_bridge);
-    check_true("and the second one behind it", FindName((struct List *)stop, (STRPTR)"Bridge") == &g_bridge2);
+    check_true("and the second one behind it", stop && FindName((struct List *)stop, (STRPTR)"Bridge") == &g_bridge2);
     check_true("but no Museum", !FindName(&line, (STRPTR)"Museum"));
 
     Remove(&g_bridge);

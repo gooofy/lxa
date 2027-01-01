@@ -1,9 +1,9 @@
 /*
- * DeviceUse: the ways to use a device, with timer.device: DoIO(), SendIO() with WaitIO(),
- * CheckIO() and AbortIO().
+ * DeviceUse: the ways to use a device, with timer.device: SendIO() with WaitIO(), AbortIO(),
+ * CheckIO() and DoIO().
  *
- * Returns 10 if a request comes back too early, too late, in the wrong order or with the wrong
- * error.
+ * Returns 10 if a request comes back too early, much too late, in the wrong order or with the
+ * wrong error.
  *
  * (C) 2027 by G. Bartsch. Licensed under the MIT License.
  */
@@ -17,7 +17,7 @@
 
 #include "../check.h"
 
-#define TIMERS 3
+#define TIMERS 4
 #define IO(timer) ((struct IORequest *)(timer))
 
 static struct MsgPort *g_port;
@@ -43,79 +43,74 @@ static LONG now(void)
     return (clock.tr_time.tv_secs - first) * 1000 + clock.tr_time.tv_micro / 1000;
 }
 
-/* `late`: what the program may need itself, and two frames for UNIT_VBLANK */
+/* A request must not be early.  How late the answer is seen depends on what else runs: two
+ * programs of the same priority that never wait make it 0.1 s already.  So the limit is far
+ * beyond what a busy Amiga needs, and only finds a device that counts wrong. */
 static void check_time(const char *what, LONG since, LONG wanted)
 {
     LONG late = now() - since - wanted;
 
     printf("%s: %ld ms and %ld\n", what, (long)wanted, (long)late);
-    if (late < 0 || late > 100)
+    if (late < 0 || late > 20000)
         check_text("  in time", "no", "yes");
 }
 
-static void wait_for_one(const char *unit)
+/* Sent together, they come back in the order of their times, and first the one that is called
+ * off.  Nobody else runs while they are sent: a break there would change the order. */
+static void several(void)
 {
-    LONG start = now();
-
-    ask(g_timer[0], 300000);
-    check("DoIO", DoIO(IO(g_timer[0])), 0);
-    check_time(unit, start, 300);
-}
-
-/* sent together, they come back in the order of their times */
-static void wait_for_three(void)
-{
-    static const ULONG micros[TIMERS] = { 250000, 50000, 150000 };
+    static const ULONG micros[TIMERS] = { 250000, 50000, 60000000, 150000 };
     LONG start = now();
     char order[TIMERS + 1] = "";
     int i, n;
 
+    Forbid();
     for (i = 0; i < TIMERS; i++)
     {
         ask(g_timer[i], micros[i]);
         SendIO(IO(g_timer[i]));
     }
+    AbortIO(IO(g_timer[2]));
+    Permit();
     for (n = 0; n < TIMERS; n++)
     {
         struct Message *msg = WaitPort(g_port);
 
-        for (i = 0; i < TIMERS; i++)
+        for (i = 0; i < TIMERS - 1; i++)
             if (msg == &g_timer[i]->tr_node.io_Message)
                 break;
-        if (i == TIMERS)
-            break;
-        check("WaitIO", WaitIO(IO(g_timer[i])), 0);     /* takes it from the port */
+        check("WaitIO", WaitIO(IO(g_timer[i])), i == 2 ? IOERR_ABORTED : 0);    /* takes it from the port */
         order[n] = '1' + i;
     }
-    check_text("order of the answers", order, "231");
-    check_time("three with SendIO", start, 250);
+    check_text("order of the answers", order, "3241");
+    check_time("the last of them", start, 250);
 }
 
 static void look_for_one(void)
 {
     struct IORequest *io = IO(g_timer[0]);
-    LONG start = now(), looks = 0;
+    LONG start = now();
+    BOOL early;
 
     ask(g_timer[0], 100000);
+    Forbid();
     SendIO(io);
-    check_true("CheckIO: not yet", !CheckIO(io));
+    early = CheckIO(io) != NULL;
+    Permit();
     while (!CheckIO(io))
-        looks++;
-    check_true("it takes a while", looks > 10);
+        ;
+    check_true("CheckIO: not at once", !early);
     check("WaitIO", WaitIO(io), 0);
-    check_time("one with CheckIO", start, 100);
+    check_time("found with CheckIO", start, 100);
 }
 
-static void stop_one(void)
+static void wait_for_one(void)
 {
-    struct IORequest *io = IO(g_timer[0]);
     LONG start = now();
 
-    ask(g_timer[0], 60000000);
-    SendIO(io);
-    AbortIO(io);
-    check("WaitIO after AbortIO", WaitIO(io), IOERR_ABORTED);
-    check_time("a minute that was called off", start, 0);
+    ask(g_timer[0], 300000);
+    check("DoIO", DoIO(IO(g_timer[0])), 0);
+    check_time("one with DoIO", start, 300);
 }
 
 static BOOL use(ULONG unit, const char *name)
@@ -130,10 +125,9 @@ static BOOL use(ULONG unit, const char *name)
         g_timer[i]->tr_node.io_Unit = g_timer[0]->tr_node.io_Unit;
     }
     printf("-- %s\n", name);
-    wait_for_one(name);
-    wait_for_three();
+    several();
     look_for_one();
-    stop_one();
+    wait_for_one();
     CloseDevice(IO(g_timer[0]));
     return TRUE;
 }

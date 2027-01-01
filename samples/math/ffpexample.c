@@ -32,26 +32,34 @@ static LONG size(LONG n)
     return n < 0 ? -n : n;
 }
 
+static void one_number(LONG n)
+{
+    FLOAT f = SPFlt(n);
+
+    printf("-- %ld\n", (long)n);
+    check("SPTst", SPTst(f), sign(n));
+    check("SPAbs", SPFix(SPAbs(f)), size(n));
+    check("SPNeg", SPFix(SPNeg(f)), -n);
+    check("and back", SPFix(f), n);
+}
+
 /* SPSub() and SPDiv() take the second argument first: SPSub(b, a) is a - b */
-static void calculate(LONG a, LONG b)
+static void two_numbers(LONG a, LONG b)
 {
     FLOAT fa = SPFlt(a), fb = SPFlt(b);
 
     printf("-- %ld and %ld\n", (long)a, (long)b);
-    check("SPFlt, SPFix", SPFix(fa), a);
-    check("SPAdd", SPFix(SPAdd(fa, fb)), a + b);
-    check("SPSub", SPFix(SPSub(fb, fa)), a - b);
+    check("SPCmp", SPCmp(fa, fb), sign(a - b));
     check("SPMul", SPFix(SPMul(fa, fb)), a * b);
     if (b)
         check("SPDiv, cut off", SPFix(SPDiv(fb, fa)), a / b);
-    check("SPCmp", SPCmp(fa, fb), sign(a - b));
-    check("SPTst", SPTst(fa), sign(a));
-    check("SPNeg", SPFix(SPNeg(fa)), -a);
-    check("SPAbs", SPFix(SPAbs(fa)), size(a));
+    check("SPSub", SPFix(SPSub(fb, fa)), a - b);
+    check("SPAdd", SPFix(SPAdd(fa, fb)), a + b);
 }
 
 int main(void)
 {
+    static const LONG numbers[] = { 0, 1, -1, 77, -1000, 1000000 };
     static const WORD pairs[][2] = { { 12, 5 }, { -7, 2 }, { 9, -3 }, { -1000, -24 }, { 6, 6 }, { 0, 1 }, { 1, 0 },
                                      { 0, 0 } };
     int i;
@@ -60,7 +68,9 @@ int main(void)
     if (!MathBase)
         return 20;
     for (i = 0; i < (int)(sizeof(pairs) / sizeof(pairs[0])); i++)
-        calculate(pairs[i][0], pairs[i][1]);
+        two_numbers(pairs[i][0], pairs[i][1]);
+    for (i = 0; i < (int)(sizeof(numbers) / sizeof(numbers[0])); i++)
+        one_number(numbers[i]);
 
     printf("-- the format\n");      /* 24 bits from 1/2 to 1, a sign, the power of two + 64 */
     check_true("0 is 00000000", bits(SPFlt(0)) == 0);

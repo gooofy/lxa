@@ -12,7 +12,7 @@
 
 #include "../check.h"
 
-#define PIECES 4
+#define PIECES 6
 
 /* struct MemList with room for more than one entry */
 static struct
@@ -22,12 +22,15 @@ static struct
     struct MemEntry piece[PIECES];
 } g_wish =
 {
+    .count = PIECES,
     .piece =
     {
-        { { MEMF_CHIP }, 4096 },
-        { { MEMF_CLEAR }, 600 },
-        { { MEMF_CHIP | MEMF_CLEAR }, 10 },
-        { { MEMF_PUBLIC | MEMF_CLEAR }, 2500 },
+        { { MEMF_PUBLIC }, 7000 },
+        { { MEMF_CHIP | MEMF_PUBLIC }, 48 },
+        { { MEMF_CLEAR | MEMF_REVERSE }, 300 },
+        { { MEMF_CHIP }, 8 },
+        { { MEMF_PUBLIC | MEMF_CLEAR }, 1500 },
+        { { MEMF_CHIP | MEMF_CLEAR }, 2222 },
     }
 };
 
@@ -62,43 +65,38 @@ static void check_piece(const struct MemEntry *wanted, const struct MemEntry *go
     memset(got->me_Addr, 0xff, size);
 }
 
-static void allocate(int pieces)
+int main(void)
 {
     struct MemList *got;
-    LONG before, between, after;
+    LONG taken, given, wanted = 0;
     int i;
 
-    printf("-- %d\n", pieces);
-    g_wish.count = pieces;
-    for (i = 0; i < pieces; i++)
+    for (i = 0; i < PIECES; i++)
+    {
         make_dirty(g_wish.piece[i].me_Reqs, g_wish.piece[i].me_Length);
+        wanted += g_wish.piece[i].me_Length;
+    }
+
+    Forbid();                   /* nobody else may allocate something now */
+    taken = AvailMem(MEMF_ANY);
     got = AllocEntry((struct MemList *)&g_wish);
+    taken -= AvailMem(MEMF_ANY);
+    Permit();
     if ((ULONG)got & 0x80000000)
     {
         printf("no memory of the kind %lx\n", (unsigned long)got & 0x7fffffff);
-        g_rc = 20;
-        return;
+        return 20;
     }
-    check("entries", got->ml_NumEntries, pieces);
-    for (i = 0; i < pieces; i++)
+    check("entries", got->ml_NumEntries, PIECES);
+    for (i = 0; i < PIECES; i++)
         check_piece(&g_wish.piece[i], &got->ml_ME[i]);
+    check_true("less memory is free", taken >= wanted);
+
+    Forbid();
+    given = -AvailMem(MEMF_ANY);
     FreeEntry(got);
-
-    Forbid();                   /* nobody else may allocate something now */
-    before = AvailMem(MEMF_ANY);
-    got = AllocEntry((struct MemList *)&g_wish);
-    between = AvailMem(MEMF_ANY);
-    if (!((ULONG)got & 0x80000000))
-        FreeEntry(got);
-    after = AvailMem(MEMF_ANY);
+    given += AvailMem(MEMF_ANY);
     Permit();
-    check_true("AllocEntry takes memory", between < before);
-    check("FreeEntry leaves", before - after, 0);
-}
-
-int main(void)
-{
-    allocate(PIECES);
-    allocate(1);
+    check("bytes that FreeEntry leaves", taken - given, 0);
     return g_rc;
 }
