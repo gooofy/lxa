@@ -1,39 +1,40 @@
 {"text":"Gallery Menu Screen","x":5,"y":9}
 {"text":"Workbench Screen","x":5,"y":7}
 {"text":"Menu Gallery","x":30,"y":9}
-{"text":"Project","x":7,"y":9}
-{"text":"Edit","x":79,"y":9}
-{"text":"Ghost","x":127,"y":9}
-{"text":"Long Menu Title","x":183,"y":9}
-{"text":"Open...","x":9,"y":11}
-{"text":"O","x":119,"y":11}
-{"text":"Save","x":9,"y":23}
-{"text":"S","x":119,"y":23}
-{"text":"Save As...","x":9,"y":35}
-{"text":"Print","x":9,"y":53}
-{"text":"»","x":119,"y":53}
-{"text":"Quit","x":9,"y":71}
-{"text":"Q","x":119,"y":71}
+{"text":"Bread","x":7,"y":9}
+{"text":"Oven Temperature","x":63,"y":9}
+{"text":"Extras","x":207,"y":9}
+{"text":"Closed","x":271,"y":9}
+{"text":"Knead","x":9,"y":11}
+{"text":"K","x":127,"y":11}
+{"text":"Flour","x":9,"y":23}
+{"text":"»","x":127,"y":23}
+{"text":"Bake for...","x":9,"y":41}
+{"text":"Weigh","x":9,"y":53}
+{"text":"W","x":127,"y":53}
+{"text":"Slice","x":9,"y":65}
+{"text":"Give Away","x":9,"y":83}
+{"text":"G","x":127,"y":83}
 {"text":"Gallery Menu Screen","x":5,"y":9}
-{"text":"Project","x":7,"y":9}
-{"text":"Edit","x":79,"y":9}
-{"text":"Ghost","x":127,"y":9}
-{"text":"Long Menu Title","x":183,"y":9}
-{"text":"Cut","x":17,"y":11}
-{"text":"X","x":126,"y":11}
-{"text":"Copy","x":17,"y":23}
-{"text":"C","x":126,"y":23}
-{"text":"Paste","x":17,"y":35}
-{"text":"V","x":126,"y":35}
-{"text":"Toggle","x":32,"y":53}
-{"text":"Option A","x":32,"y":65}
-{"text":"Option B","x":32,"y":77}
-{"text":"Option C","x":32,"y":89}
+{"text":"Bread","x":7,"y":9}
+{"text":"Oven Temperature","x":63,"y":9}
+{"text":"Extras","x":207,"y":9}
+{"text":"Closed","x":271,"y":9}
+{"text":"Off","x":17,"y":11}
+{"text":"Hotter by twenty degrees","x":17,"y":23}
+{"text":"H","x":239,"y":23}
 {"text":"Gallery Menu Screen","x":5,"y":9}
-{"text":"Project","x":7,"y":9}
-{"text":"Edit","x":79,"y":9}
-{"text":"Ghost","x":127,"y":9}
-{"text":"Long Menu Title","x":183,"y":9}
-{"text":"Nothing","x":17,"y":11}
-{"text":"Here","x":17,"y":23}
-{"text":"H","x":103,"y":23}
+{"text":"Bread","x":7,"y":9}
+{"text":"Oven Temperature","x":63,"y":9}
+{"text":"Extras","x":207,"y":9}
+{"text":"Closed","x":271,"y":9}
+{"text":"Nuts","x":17,"y":11}
+{"text":"N","x":135,"y":11}
+{"text":"Small","x":32,"y":23}
+{"text":"Medium","x":32,"y":35}
+{"text":"Large","x":32,"y":47}
+{"text":"Raisins","x":17,"y":59}
+{"text":"R","x":135,"y":59}
+{"text":"Poppy Seeds","x":17,"y":71}
+{"text":"P","x":135,"y":71}
+{"text":"Crust","x":32,"y":89}

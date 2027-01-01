@@ -1,16 +1,17 @@
 {"text":"Gallery Menu Screen","x":5,"y":9}
 {"text":"Workbench Screen","x":5,"y":7}
 {"text":"Menu Gallery","x":30,"y":9}
-{"text":"Project","x":7,"y":9}
-{"text":"Edit","x":79,"y":9}
-{"text":"Ghost","x":127,"y":9}
-{"text":"Long Menu Title","x":183,"y":9}
-{"text":"Open...","x":9,"y":11}
-{"text":"O","x":119,"y":11}
-{"text":"Save","x":9,"y":23}
-{"text":"S","x":119,"y":23}
-{"text":"Save As...","x":9,"y":35}
-{"text":"Print","x":9,"y":53}
-{"text":"»","x":119,"y":53}
-{"text":"Quit","x":9,"y":71}
-{"text":"Q","x":119,"y":71}
+{"text":"Bread","x":7,"y":9}
+{"text":"Oven Temperature","x":63,"y":9}
+{"text":"Extras","x":207,"y":9}
+{"text":"Closed","x":271,"y":9}
+{"text":"Knead","x":9,"y":11}
+{"text":"K","x":127,"y":11}
+{"text":"Flour","x":9,"y":23}
+{"text":"»","x":127,"y":23}
+{"text":"Bake for...","x":9,"y":41}
+{"text":"Weigh","x":9,"y":53}
+{"text":"W","x":127,"y":53}
+{"text":"Slice","x":9,"y":65}
+{"text":"Give Away","x":9,"y":83}
+{"text":"G","x":127,"y":83}

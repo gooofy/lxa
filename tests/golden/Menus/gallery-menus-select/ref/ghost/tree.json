@@ -93,48 +93,15 @@
        "height": 0,
        "items": [
         {
-         "command": 79,
+         "command": 75,
          "flags": 86,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,
          "sub": [],
-         "text": "Open...",
+         "text": "Knead",
          "top": 0,
-         "width": 122
-        },
-        {
-         "command": 83,
-         "flags": 86,
-         "height": 9,
-         "left": 0,
-         "mutualexclude": 0,
-         "sub": [],
-         "text": "Save",
-         "top": 9,
-         "width": 122
-        },
-        {
-         "command": 0,
-         "flags": 82,
-         "height": 9,
-         "left": 0,
-         "mutualexclude": 0,
-         "sub": [],
-         "text": "Save As...",
-         "top": 18,
-         "width": 122
-        },
-        {
-         "command": 0,
-         "flags": 192,
-         "height": 6,
-         "left": 0,
-         "mutualexclude": 0,
-         "sub": [],
-         "text": null,
-         "top": 27,
-         "width": 122
+         "width": 130
         },
         {
          "command": 0,
@@ -147,93 +114,39 @@
            "command": 0,
            "flags": 83,
            "height": 9,
-           "left": 92,
-           "mutualexclude": -2,
+           "left": 98,
+           "mutualexclude": 6,
            "sub": [],
-           "text": "Draft",
+           "text": "Rye",
            "top": -1,
-           "width": 60
+           "width": 140
           },
           {
            "command": 0,
            "flags": 339,
            "height": 9,
-           "left": 92,
-           "mutualexclude": -3,
+           "left": 98,
+           "mutualexclude": 5,
            "sub": [],
-           "text": "NLQ",
+           "text": "Wheat",
            "top": 8,
-           "width": 60
+           "width": 140
+          },
+          {
+           "command": 0,
+           "flags": 83,
+           "height": 9,
+           "left": 98,
+           "mutualexclude": 3,
+           "sub": [],
+           "text": "Oats and Barley",
+           "top": 17,
+           "width": 140
           }
          ],
-         "text": "Print",
-         "top": 33,
-         "width": 122
-        },
-        {
-         "command": 0,
-         "flags": 192,
-         "height": 6,
-         "left": 0,
-         "mutualexclude": 0,
-         "sub": [],
-         "text": null,
-         "top": 42,
-         "width": 122
-        },
-        {
-         "command": 81,
-         "flags": 86,
-         "height": 9,
-         "left": 0,
-         "mutualexclude": 0,
-         "sub": [],
-         "text": "Quit",
-         "top": 48,
-         "width": 122
-        }
-       ],
-       "left": 2,
-       "title": "Project",
-       "top": 0,
-       "width": 64
-      },
-      {
-       "flags": 1,
-       "height": 0,
-       "items": [
-        {
-         "command": 88,
-         "flags": 70,
-         "height": 9,
-         "left": 0,
-         "mutualexclude": 0,
-         "sub": [],
-         "text": "Cut",
-         "top": 0,
-         "width": 121
-        },
-        {
-         "command": 67,
-         "flags": 86,
-         "height": 9,
-         "left": 0,
-         "mutualexclude": 0,
-         "sub": [],
-         "text": "Copy",
+         "text": "Flour",
          "top": 9,
-         "width": 121
-        },
-        {
-         "command": 86,
-         "flags": 70,
-         "height": 9,
-         "left": 0,
-         "mutualexclude": 0,
-         "sub": [],
-         "text": "Paste",
-         "top": 18,
-         "width": 121
+         "width": 130
         },
         {
          "command": 0,
@@ -243,63 +156,9 @@
          "mutualexclude": 0,
          "sub": [],
          "text": null,
-         "top": 27,
-         "width": 121
+         "top": 18,
+         "width": 130
         },
-        {
-         "command": 0,
-         "flags": 347,
-         "height": 9,
-         "left": 0,
-         "mutualexclude": 0,
-         "sub": [],
-         "text": "Toggle",
-         "top": 33,
-         "width": 121
-        },
-        {
-         "command": 0,
-         "flags": 83,
-         "height": 9,
-         "left": 0,
-         "mutualexclude": -9,
-         "sub": [],
-         "text": "Option A",
-         "top": 42,
-         "width": 121
-        },
-        {
-         "command": 0,
-         "flags": 339,
-         "height": 9,
-         "left": 0,
-         "mutualexclude": -17,
-         "sub": [],
-         "text": "Option B",
-         "top": 51,
-         "width": 121
-        },
-        {
-         "command": 0,
-         "flags": 83,
-         "height": 9,
-         "left": 0,
-         "mutualexclude": -33,
-         "sub": [],
-         "text": "Option C",
-         "top": 60,
-         "width": 121
-        }
-       ],
-       "left": 74,
-       "title": "Edit",
-       "top": 0,
-       "width": 40
-      },
-      {
-       "flags": 256,
-       "height": 0,
-       "items": [
         {
          "command": 0,
          "flags": 82,
@@ -307,24 +166,57 @@
          "left": 0,
          "mutualexclude": 0,
          "sub": [],
-         "text": "Nothing",
-         "top": 0,
-         "width": 98
+         "text": "Bake for...",
+         "top": 24,
+         "width": 130
         },
         {
-         "command": 72,
+         "command": 87,
          "flags": 86,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,
          "sub": [],
-         "text": "Here",
-         "top": 9,
-         "width": 98
+         "text": "Weigh",
+         "top": 33,
+         "width": 130
+        },
+        {
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Slice",
+         "top": 42,
+         "width": 130
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 51,
+         "width": 130
+        },
+        {
+         "command": 71,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Give Away",
+         "top": 57,
+         "width": 130
         }
        ],
-       "left": 122,
-       "title": "Ghost",
+       "left": 2,
+       "title": "Bread",
        "top": 0,
        "width": 48
       },
@@ -333,15 +225,145 @@
        "height": 0,
        "items": [
         {
-         "command": 76,
+         "command": 0,
+         "flags": 82,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Off",
+         "top": 0,
+         "width": 234
+        },
+        {
+         "command": 72,
          "flags": 86,
          "height": 9,
          "left": 0,
          "mutualexclude": 0,
          "sub": [],
-         "text": "A rather long menu item",
+         "text": "Hotter by twenty degrees",
+         "top": 9,
+         "width": 234
+        }
+       ],
+       "left": 58,
+       "title": "Oven Temperature",
+       "top": 0,
+       "width": 136
+      },
+      {
+       "flags": 1,
+       "height": 0,
+       "items": [
+        {
+         "command": 78,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Nuts",
          "top": 0,
-         "width": 226
+         "width": 130
+        },
+        {
+         "command": 0,
+         "flags": 339,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 12,
+         "sub": [],
+         "text": "Small",
+         "top": 9,
+         "width": 130
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 10,
+         "sub": [],
+         "text": "Medium",
+         "top": 18,
+         "width": 130
+        },
+        {
+         "command": 0,
+         "flags": 83,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 6,
+         "sub": [],
+         "text": "Large",
+         "top": 27,
+         "width": 130
+        },
+        {
+         "command": 82,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Raisins",
+         "top": 36,
+         "width": 130
+        },
+        {
+         "command": 80,
+         "flags": 70,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Poppy Seeds",
+         "top": 45,
+         "width": 130
+        },
+        {
+         "command": 0,
+         "flags": 192,
+         "height": 6,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": null,
+         "top": 54,
+         "width": 130
+        },
+        {
+         "command": 0,
+         "flags": 347,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Crust",
+         "top": 60,
+         "width": 130
+        }
+       ],
+       "left": 202,
+       "title": "Extras",
+       "top": 0,
+       "width": 56
+      },
+      {
+       "flags": 256,
+       "height": 0,
+       "items": [
+        {
+         "command": 84,
+         "flags": 86,
+         "height": 9,
+         "left": 0,
+         "mutualexclude": 0,
+         "sub": [],
+         "text": "Tomorrow",
+         "top": 0,
+         "width": 114
         },
         {
          "command": 0,
@@ -350,15 +372,15 @@
          "left": 0,
          "mutualexclude": 0,
          "sub": [],
-         "text": "Short",
+         "text": "Come back",
          "top": 9,
-         "width": 226
+         "width": 114
         }
        ],
-       "left": 178,
-       "title": "Long Menu Title",
+       "left": 266,
+       "title": "Closed",
        "top": 0,
-       "width": 128
+       "width": 56
       }
      ],
      "min_height": 80,

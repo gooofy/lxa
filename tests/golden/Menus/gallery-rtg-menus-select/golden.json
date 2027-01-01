@@ -1,52 +1,65 @@
 {
  "app": "Menus",
  "disabled": null,
- "lxa_version": "0.12.9",
- "note": "rtg profile: residue as in the aga gallery",
- "pictures_sha256": "3efc705ac9ff1242b3289de4e95931793e26642c4387dc29636cba14d78a5920",
- "promoted": "2026-10-18",
- "ref_sha256": "de992b01afe2b5003ebd16d569c8e43c4dea77357ee2900c5613a05705e39b69",
+ "lxa_version": "0.17.0",
+ "pictures_sha256": "e3ab4b14a453fd1c6dcc7f914b02c7dfa7eea66f1352ae72affc0cfc081b89bf",
+ "promoted": "2027-01-01",
+ "ref_sha256": "54acd53fd3bc46cb9b76159195f0181847eaa12896046c6195d821a7ba08190f",
  "reference": "AmigaOS 3.1 (KS 40.70), profile rtg",
  "requires_apps": false,
  "scenario": "gallery-rtg-menus-select",
  "snapshots": {
   "cancelbar": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null
   },
   "cancelout": {
-   "known_tree_diffs": [],
-   "pixel_budget": 0,
-   "pixel_phase": null,
-   "stdout_known_diff": null
-  },
-  "copy": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null
   },
   "disabled": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "enabled": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null
   },
   "ghost": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null
   },
   "sub": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null
   },
   "sub2": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,

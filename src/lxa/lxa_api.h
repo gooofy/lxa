@@ -842,7 +842,7 @@ int lxa_get_active_window_index(void);
 
 /*
  * Resolve a path like "Project/Save As..." or "Edit/Paste" (or
- * "Project/Print/NLQ" for a sub-item) to indices.  Matching is
+ * "Project/Print/Page" for a sub-item) to indices.  Matching is
  * case-insensitive and ignores leading/trailing blanks and a trailing "..."
  * or "…".  Returns true and fills the indices (sub = -1 when absent).
  */

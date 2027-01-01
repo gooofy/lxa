@@ -1,51 +1,65 @@
 {
  "app": "Menus",
  "disabled": null,
- "lxa_version": "0.11.29",
- "pictures_sha256": "c203ac977775cc0d82a52723354df17b509e88821f1f92c3a6c7a164127eed1d",
- "promoted": "2026-10-09",
- "ref_sha256": "f0525413445cba1dd59fccec1429ae1446654d14e2d1b5ad8ca05b76ca43baff",
+ "lxa_version": "0.17.0",
+ "pictures_sha256": "ece57ed2b88ab80c4456ca945139c7d58466b40353b203f5f84901aae8614c91",
+ "promoted": "2027-01-01",
+ "ref_sha256": "44c8c2f84e921751f9585284c3b124fede18e0375a07613174a5ba8072cf1139",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "gallery-menus-select",
  "snapshots": {
   "cancelbar": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null
   },
   "cancelout": {
-   "known_tree_diffs": [],
-   "pixel_budget": 0,
-   "pixel_phase": null,
-   "stdout_known_diff": null
-  },
-  "copy": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null
   },
   "disabled": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "enabled": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null
   },
   "ghost": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null
   },
   "sub": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
    "stdout_known_diff": null
   },
   "sub2": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
