@@ -7,20 +7,20 @@ app:
   sample: GadToolsGadgets
 steps:
   - launch
-  - wait_window: "GadTools Gadget Demo"
+  - wait_window: "Radio"
   - wait_idle
-  - move: {anchor: title, window: "GadTools Gadget Demo", xy: [0, 0]}
-  - press: {anchor: title, window: "GadTools Gadget Demo", xy: [0, 0]}
+  - move: {anchor: title, window: "Radio", xy: [0, 0]}
+  - press: {anchor: title, window: "Radio", xy: [0, 0]}
   - move: {xy: [100, 3]}
   - move: {xy: [2, 1]}
   - release: {xy: [2, 1]}
   - frames: 10
-  - snapshot: {name: upper-left, window: "GadTools Gadget Demo"}
-  - move: {anchor: title, window: "GadTools Gadget Demo", xy: [0, 0]}
-  - press: {anchor: title, window: "GadTools Gadget Demo", xy: [0, 0]}
+  - snapshot: {name: upper-left, window: "Radio"}
+  - move: {anchor: title, window: "Radio", xy: [0, 0]}
+  - press: {anchor: title, window: "Radio", xy: [0, 0]}
   - move: {xy: [500, 120]}
   - move: {xy: [635, 250]}
   - release: {xy: [635, 250]}
   - frames: 10
-  - snapshot: {name: lower-right, window: "GadTools Gadget Demo"}
+  - snapshot: {name: lower-right, window: "Radio"}
   - quit

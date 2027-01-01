@@ -1,16 +1,17 @@
 {
  "app": "GadToolsGadgets",
  "disabled": null,
- "lxa_version": "0.15.0",
- "pictures_sha256": "432e37622751bf61abb56984332798da476ab1bd27f025f291f573299e731bca",
- "promoted": "2026-12-29",
- "ref_sha256": "c278b43f3c83e20c672b965002742a27999cc6ec8c8de552e9ecb550690c703c",
+ "lxa_version": "0.17.0",
+ "pictures_sha256": "cb4089bcf39d98de18c354558447225f88f1b6a4b6bc0b680caa179240dac018",
+ "promoted": "2027-01-01",
+ "ref_sha256": "bb506e7e5ce3bb74c8d552ecc765637fce7651f4e9cde050bd212bb7ee1f43b4",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "interactive-window_frame",
  "snapshots": {
   "dragged": {
    "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,
@@ -18,6 +19,7 @@
   },
   "moved": {
    "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,

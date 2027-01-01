@@ -1,10 +1,10 @@
-# Golden scenario (Phase 215): every GadTools kind from the RKM sample.
+# Golden scenario (Phase 215): texts, a button and a slider of GadTools, in a window that can be sized.
 name: gadtoolsgadgets
 app:
   sample: GadToolsGadgets
 steps:
   - launch
-  - wait_window: "GadTools Gadget Demo"
+  - wait_window: "Radio"
   - wait_idle
-  - snapshot: {name: startup, window: "GadTools Gadget Demo"}
+  - snapshot: {name: startup, window: "Radio"}
   - quit

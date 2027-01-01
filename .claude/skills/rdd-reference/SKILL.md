@@ -53,9 +53,9 @@ name: gadtoolsgadgets
 app: {sample: GadToolsGadgets}         # or {manifest: DPaintV} -> apps/DPaintV.json
 steps:
   - launch
-  - wait_window: "GadTools Gadget Demo"
+  - wait_window: "Radio"
   - wait_idle
-  - snapshot: {name: startup, window: "GadTools Gadget Demo"}
+  - snapshot: {name: startup, window: "Radio"}
   - quit
 ```
 

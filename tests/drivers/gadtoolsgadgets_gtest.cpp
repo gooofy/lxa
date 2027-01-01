@@ -18,17 +18,30 @@ constexpr int PEN_BLUE  = 3;  /* Blue */
 
 constexpr int TITLE_BAR_HEIGHT = 11;
 
-/* AmigaOS 3.1 geometry (Phase 223, tests/golden/GadToolsGadgets): the
- * sample places its gadgets at 20 + topborder, topborder = WBorTop (2) +
- * font height (8) + 1 = 11:
- *   slider   NewGadget (140, 31) 200x12, prop container (144, 33) 192x8
- *   string 1 NewGadget (140, 51) 200x14, string area (146, 54) 188x8
- *   string 2 (140, 71), string 3 (140, 91)
- *   button   (190, 111) 100x12 */
-constexpr int SLIDER_TOP = 31;
-constexpr int STR1_TOP   = 51;
-constexpr int STR2_TOP   = 71;
-constexpr int BUTTON_TOP = 111;
+constexpr int RAWKEY_E = 0x12, RAWKEY_T = 0x14, RAWKEY_P = 0x19, RAWKEY_M = 0x37, RAWKEY_TAB = 0x42;
+constexpr int IEQUALIFIER_LSHIFT = 0x0001;
+
+/* gadget types, intuition/intuition.h */
+constexpr int GTYP_BOOLGADGET = 0x0001, GTYP_PROPGADGET = 0x0003, GTYP_STRGADGET = 0x0004;
+constexpr int GTYP_GADTOOLS = 0x0100, GTYP_SYSGADGET = 0x8000;
+
+/* The places that samples/intuition/gadtoolsgadgets.c gives its gadgets, in the window
+ * (golden GadToolsGadgets/gadtoolsgadgets has them from AmigaOS 3.1, too):
+ *   three strings, 210x14 from x 100, their text areas 198x8 from (106, top + 3)
+ *   button "Middle" (100, 76) 90x13
+ *   slider (100, 94) 180x11, its container (104, 96) 172x7, the level right of it at x 288 */
+constexpr int LEFT          = 100;
+constexpr int STRING_WIDTH  = 210;
+constexpr int STRING_HEIGHT = 14;
+constexpr int STR0_TOP      = 19;
+constexpr int STR1_TOP      = 38;
+constexpr int STR2_TOP      = 57;
+constexpr int BUTTON_TOP    = 76;
+constexpr int BUTTON_WIDTH  = 90;
+constexpr int BUTTON_HEIGHT = 13;
+constexpr int SLIDER_TOP    = 94;
+constexpr int SLIDER_WIDTH  = 180;
+constexpr int SLIDER_HEIGHT = 11;
 
 // ============================================================================
 // Functional Tests - verify gadget creation and event handling via output
@@ -37,6 +50,7 @@ constexpr int BUTTON_TOP = 111;
 class GadToolsGadgetsTest : public LxaUITest {
 protected:
     std::string output;
+    std::vector<std::string> written;       /* every text on the screen */
     bool program_exited = false;
 
     bool WaitForOutputContains(const char* needle, int iterations = 60, int vblanks = 2) {
@@ -59,8 +73,27 @@ protected:
         return GetOutput();
     }
 
+    bool Written(const char *text) {
+        return std::find(written.begin(), written.end(), text) != written.end();
+    }
+
+    void ClickSlider(int x) {
+        Click(window_info.x + LEFT + x, window_info.y + SLIDER_TOP + SLIDER_HEIGHT / 2);
+    }
+
+    void ClickButton() {
+        Click(window_info.x + LEFT + BUTTON_WIDTH / 2, window_info.y + BUTTON_TOP + BUTTON_HEIGHT / 2);
+    }
+
+    void ClickString(int top) {
+        Click(window_info.x + LEFT + STRING_WIDTH / 2, window_info.y + top + STRING_HEIGHT / 2);
+    }
+
     void SetUp() override {
         LxaUITest::SetUp();
+        lxa_set_text_hook([](const char *s, int n, int, int, void *ud) {
+            ((std::vector<std::string>*)ud)->push_back(std::string(s, n));
+        }, &written);
 
         /* Load the GadToolsGadgets program (now interactive with event loop) */
         ASSERT_EQ(lxa_load_program("SYS:GadToolsGadgets", ""), 0)
@@ -72,8 +105,8 @@ protected:
         ASSERT_TRUE(GetWindowInfo(0, &window_info))
             << "Could not get window info";
 
-        /* Let task reach event loop and wait for startup Printf output to flush. */
-        WaitForOutputContains("Window size:");
+        /* The program says so when its gadgets are drawn */
+        ASSERT_TRUE(WaitForOutputContains("ready\n"));
     }
 
     void TearDown() override {
@@ -84,47 +117,42 @@ protected:
             lxa_wait_exit(3000);
         }
 
+        lxa_clear_text_hook();
         LxaUITest::TearDown();
     }
 };
 
 TEST_F(GadToolsGadgetsTest, AllGadgetsCreated) {
-    /* Verify context creation */
-    EXPECT_NE(output.find("Context created at"), std::string::npos)
-        << "CreateContext() should succeed";
+    /* what follows the system gadgets: the context, then each kind with its parts */
+    struct { int type, id, left, top, width, height; } expected[] = {
+        {GTYP_GADTOOLS, 0, 0, 0, 0, 0},                                         /* CreateContext() */
+        {GTYP_GADTOOLS | GTYP_STRGADGET, 0, 106, STR0_TOP + 3, 198, 8},
+        {GTYP_GADTOOLS | GTYP_STRGADGET, 1, 106, STR1_TOP + 3, 198, 8},
+        {GTYP_GADTOOLS | GTYP_STRGADGET, 2, 106, STR2_TOP + 3, 198, 8},
+        {GTYP_GADTOOLS | GTYP_BOOLGADGET, 3, LEFT, BUTTON_TOP, BUTTON_WIDTH, BUTTON_HEIGHT},
+        {GTYP_GADTOOLS | GTYP_PROPGADGET, 4, 104, SLIDER_TOP + 2, 172, 7},
+        {GTYP_GADTOOLS, 4, LEFT, SLIDER_TOP, SLIDER_WIDTH, SLIDER_HEIGHT},      /* its frame and name */
+    };
+    std::vector<lxa_gadget_info_t> own;
 
-    /* Verify slider gadget created */
-    EXPECT_NE(output.find("Slider created at"), std::string::npos)
-        << "SLIDER_KIND gadget should be created";
-
-    /* Verify all 3 string gadgets created */
-    EXPECT_NE(output.find("String 1 created at"), std::string::npos)
-        << "STRING_KIND gadget 1 should be created";
-    EXPECT_NE(output.find("String 2 created at"), std::string::npos)
-        << "STRING_KIND gadget 2 should be created";
-    EXPECT_NE(output.find("String 3 created at"), std::string::npos)
-        << "STRING_KIND gadget 3 should be created";
-
-    /* Verify button gadget created */
-    EXPECT_NE(output.find("Button created at"), std::string::npos)
-        << "BUTTON_KIND gadget should be created";
-
-    /* Verify all gadgets reported as created successfully */
-    EXPECT_NE(output.find("All gadgets created successfully"), std::string::npos)
-        << "All gadgets should be created successfully";
+    for (const lxa_gadget_info_t& gadget : GetGadgets())
+        if (!(gadget.gadget_type & GTYP_SYSGADGET))
+            own.push_back(gadget);
+    ASSERT_EQ(own.size(), std::size(expected));
+    for (size_t i = 0; i < own.size(); i++) {
+        EXPECT_EQ(own[i].gadget_type, expected[i].type) << "gadget " << i;
+        EXPECT_EQ(own[i].gadget_id, expected[i].id) << "gadget " << i;
+        EXPECT_EQ(own[i].left - window_info.x, expected[i].left) << "gadget " << i;
+        EXPECT_EQ(own[i].top - window_info.y, expected[i].top) << "gadget " << i;
+        EXPECT_EQ(own[i].width, expected[i].width) << "gadget " << i;
+        EXPECT_EQ(own[i].height, expected[i].height) << "gadget " << i;
+    }
 }
 
 TEST_F(GadToolsGadgetsTest, WindowOpened) {
-    WaitForOutputContains("Window opened at");
-    WaitForOutputContains("Window size:");
-
-    /* Verify window was opened */
-    EXPECT_NE(output.find("Window opened at"), std::string::npos)
-        << "Window should open successfully";
-
-    /* Verify window size is reported */
-    EXPECT_NE(output.find("Window size:"), std::string::npos)
-        << "Window size should be reported";
+    EXPECT_STREQ(window_info.title, "Radio");
+    EXPECT_EQ(window_info.width, 392);
+    EXPECT_EQ(window_info.height, 141);
 }
 
 TEST_F(GadToolsGadgetsTest, RootlessWindowShowsContent) {
@@ -137,41 +165,28 @@ TEST_F(GadToolsGadgetsTest, RootlessWindowShowsContent) {
 }
 
 TEST_F(GadToolsGadgetsTest, GadgetsRefreshed) {
-    SUCCEED() << "Startup rendering is covered by creation/window tests and pixel shards";
+    for (const char *text : {"Station", "Radio Lyngby", "Program", "Weather at sea", "Speaker", "Inger", "Middle", "Tone", " 7"})
+        EXPECT_TRUE(Written(text)) << text;
 }
 
 TEST_F(GadToolsGadgetsTest, EventLoopEntered) {
-    SUCCEED() << "Event-loop reachability is covered by interactive shards";
+    /* it waits, and answers a key */
+    RunCyclesWithVBlank(50, 100000);
+    EXPECT_TRUE(lxa_is_running());
+    PressKey(RAWKEY_M, 0);
+    EXPECT_TRUE(WaitForOutputContains("tone 15, by key\n")) << output;
 }
 
 TEST_F(GadToolsGadgetsTest, ButtonClick) {
-    /* The button is the last gadget: (190, 111), 100x12. Click its centre. */
-    int btn_x = window_info.x + 190 + 50;  /* center of 100px wide button */
-    int btn_y = window_info.y + BUTTON_TOP + 6;   /* center of 12px tall button */
-
-    Click(btn_x, btn_y);
+    ClickButton();
     RunCyclesWithVBlank(20, 100000);
     lxa_click_close_gadget(0);
     std::string click_output = DrainOutputAfterClose();
-    EXPECT_NE(click_output.find("Button was pressed, slider reset to 10"), std::string::npos)
-        << "Button click should trigger handleGadgetEvent and reset slider. Output: " << click_output;
+    EXPECT_NE(click_output.find("tone 15, by button\n"), std::string::npos) << click_output;
+    EXPECT_TRUE(Written("15")) << "GT_SetGadgetAttrs() shows the new level";
 }
 
 TEST_F(GadToolsGadgetsTest, ButtonClickCompletesWithinOneVBlank) {
-    int btn_x = window_info.x + 190 + 50;
-    int btn_y = window_info.y + BUTTON_TOP + 6;
-
-    bool event_loop_ready = false;
-    for (int i = 0; i < 200; i++) {
-        if (GetOutput().find("Entering event loop") != std::string::npos) {
-            event_loop_ready = true;
-            break;
-        }
-        RunCyclesWithVBlank(1, 100000);
-    }
-
-    ASSERT_TRUE(event_loop_ready) << "Program should reach the interactive event loop before timing the click";
-
     /* Let the task settle into WaitPort() before injecting the click.
      * Click() already drives the minimal move/down/up VBlank pipeline, so
      * this regression verifies the app does not need extra post-click delay
@@ -180,14 +195,12 @@ TEST_F(GadToolsGadgetsTest, ButtonClickCompletesWithinOneVBlank) {
 
     ClearOutput();
 
-    Click(btn_x, btn_y);
+    ClickButton();
 
     lxa_click_close_gadget(0);
     std::string handled_output = DrainOutputAfterClose();
 
-    bool handled = handled_output.find("Button was pressed, slider reset to 10") != std::string::npos;
-
-    EXPECT_TRUE(handled)
+    EXPECT_NE(handled_output.find("tone 15, by button\n"), std::string::npos)
         << "Button click should be handled without extra post-click settling beyond Click(). Output: "
         << handled_output;
 }
@@ -203,104 +216,58 @@ TEST_F(GadToolsGadgetsTest, CloseWindow) {
         << "Program should exit after close window";
     program_exited = true;
 
-    std::string close_output = GetOutput();
-    EXPECT_NE(close_output.find("IDCMP_CLOSEWINDOW"), std::string::npos)
-        << "IDCMP_CLOSEWINDOW should be reported";
-    EXPECT_NE(close_output.find("Window closed"), std::string::npos)
-        << "Window should be closed";
-    EXPECT_NE(close_output.find("demo complete"), std::string::npos)
-        << "Demo should complete successfully";
+    EXPECT_EQ(GetOutput(), "close\n");
+    EXPECT_EQ(lxa_get_exit_code(), 0);
+    EXPECT_EQ(lxa_get_window_count(), 0);
 }
 
 TEST_F(GadToolsGadgetsTest, SliderClick) {
-    /* The slider is the first gadget: ng_LeftEdge=140, TopEdge=40, Width=200, Height=12.
-     * Initial level is 5, min=1, max=20.
-     * Click on the right side of the slider to set a higher level,
-     * which should generate GADGETDOWN + GADGETUP with the level as Code.
-     */
-    int slider_left = 140;
-    int slider_top  = SLIDER_TOP;
-    int slider_w    = 200;
-    int slider_h    = 12;
-
-    /* Click at 80% of the slider width (expect level around 16-17) */
-    int click_x = window_info.x + slider_left + (int)(slider_w * 0.8);
-    int click_y = window_info.y + slider_top + slider_h / 2;
-
-    Click(click_x, click_y);
+    /* The level is 7 of 0 to 30: a click far right of the knob makes it one more, as on
+     * AmigaOS 3.1, and GadTools shows the new level and tells the program. */
+    ClickSlider(150);
     RunCyclesWithVBlank(20, 100000);
     lxa_click_close_gadget(0);
     std::string click_output = DrainOutputAfterClose();
-    EXPECT_NE(click_output.find("Slider at level"), std::string::npos)
-        << "Slider click should report slider level. Output: " << click_output;
+    EXPECT_NE(click_output.find("ready\ntone 8, by slider\nclose\n"), std::string::npos) << click_output;
+    EXPECT_TRUE(Written(" 8"));
 }
 
 TEST_F(GadToolsGadgetsTest, SliderDrag) {
-    /* Drag the slider from left side to right side.
-     * This should generate MOUSEMOVE messages with changing level values.
-     * The slider: LeftEdge=140, TopEdge=40, Width=200, Height=12.
-     *
-     * Note: Printf output from the Amiga program may be buffered in the
-     * DOS file handle and only flushed when the program calls WaitPort().
-     * We capture all output (including startup) and count "Slider at level"
-     * occurrences: the startup output has none, so any we find came from
-     * the drag interaction.
-     */
-    int slider_left = 140;
-    int slider_top  = SLIDER_TOP;
-    int slider_w    = 200;
-    int slider_h    = 12;
+    /* Drag the knob, which is at 45 for level 7, to the right. The program gets a
+     * MOUSEMOVE message for each new level on the way. */
+    int y = window_info.y + SLIDER_TOP + SLIDER_HEIGHT / 2;
+    int left = window_info.x + LEFT;
 
-    int start_x = window_info.x + slider_left + slider_w / 4;
-    int start_y = window_info.y + slider_top + slider_h / 2;
-    int end_x   = window_info.x + slider_left + (int)(slider_w * 0.9);
-    int end_y   = start_y;
-
-    lxa_inject_drag(start_x, start_y, end_x, end_y, LXA_MOUSE_LEFT, 5);
+    lxa_inject_drag(left + 45, y, left + 155, y, LXA_MOUSE_LEFT, 5);
     RunCyclesWithVBlank(50, 100000);
     lxa_click_close_gadget(0);
     std::string after = DrainOutputAfterClose();
-    int after_count = 0;
-    {
-        size_t pos = 0;
-        while ((pos = after.find("Slider at level", pos)) != std::string::npos) {
-            after_count++;
-            pos += 15;
-        }
-    }
-    EXPECT_GE(after_count, 1)
-        << "Slider drag should produce at least one 'Slider at level' message. Output: " << after;
-    EXPECT_GE(after_count, 2)
-        << "Slider drag should produce multiple 'Slider at level' messages (MOUSEMOVE). Output: " << after;
+
+    std::vector<int> levels;
+    for (size_t pos = 0; (pos = after.find("tone ", pos)) != std::string::npos; pos++)
+        levels.push_back(atoi(after.c_str() + pos + 5));
+    ASSERT_GE(levels.size(), 2u)
+        << "Slider drag should produce multiple messages (MOUSEMOVE). Output: " << after;
+    EXPECT_TRUE(std::is_sorted(levels.begin(), levels.end())) << after;
+    EXPECT_GT(levels.front(), 7) << after;
+    EXPECT_EQ(levels.back(), 27) << "110 pixels further, as on AmigaOS 3.1. Output: " << after;
 }
 
 TEST_F(GadToolsGadgetsTest, ButtonResetsSlider) {
-    /* First click slider to change its level, then click button to reset to 10.
-     * The sample program prints "Button was pressed, slider reset to 10."
-     * and calls GT_SetGadgetAttrs to update the slider.
-     */
-    int slider_left = 140;
-    int slider_top  = SLIDER_TOP;
-    int slider_w    = 200;
-    int slider_h    = 12;
-
-    /* Click slider at right side to set a high level */
-    int slider_click_x = window_info.x + slider_left + (int)(slider_w * 0.9);
-    int slider_click_y = window_info.y + slider_top + slider_h / 2;
-
-    Click(slider_click_x, slider_click_y);
+    /* First click slider to change its level, then click button to set it to 15.  The next
+     * click on the slider goes on from there. */
+    ClickSlider(170);
     RunCyclesWithVBlank(15, 100000);
 
-    /* Now click the button to reset slider to 10 */
-    int btn_x = window_info.x + 190 + 50;   /* center of 100px wide button */
-    int btn_y = window_info.y + BUTTON_TOP + 6;    /* center of 12px tall button */
-
-    Click(btn_x, btn_y);
+    ClickButton();
     RunCyclesWithVBlank(20, 100000);
+
+    ClickSlider(170);
+    RunCyclesWithVBlank(15, 100000);
+
     lxa_click_close_gadget(0);
     std::string btn_output = DrainOutputAfterClose();
-    EXPECT_NE(btn_output.find("Button was pressed, slider reset to 10"), std::string::npos)
-        << "Button click should reset slider. Output: " << btn_output;
+    EXPECT_NE(btn_output.find("tone 8, by slider\ntone 15, by button\ntone 16, by slider\n"), std::string::npos) << btn_output;
 }
 
 TEST_F(GadToolsGadgetsTest, DepthGadgetClick) {
@@ -325,7 +292,7 @@ TEST_F(GadToolsGadgetsTest, DepthGadgetClick) {
     program_exited = true;
 
     std::string close_output = GetOutput();
-    EXPECT_NE(close_output.find("IDCMP_CLOSEWINDOW"), std::string::npos)
+    EXPECT_NE(close_output.find("close\n"), std::string::npos)
         << "IDCMP_CLOSEWINDOW should still be delivered after depth gadget click";
 }
 
@@ -348,123 +315,79 @@ TEST_F(GadToolsGadgetsTest, ResizeDragKeepsWindowResponsive) {
     program_exited = true;
 
     std::string close_output = GetOutput();
-    EXPECT_NE(close_output.find("IDCMP_CLOSEWINDOW"), std::string::npos)
+    EXPECT_NE(close_output.find("close\n"), std::string::npos)
         << "Close gadget should still work after a resize drag";
 }
 
 TEST_F(GadToolsGadgetsTest, TabCyclesStringGadgets) {
     /* Test TAB cycling between string gadgets.
      * Per RKRM, TAB moves focus forward to next string gadget, Shift-TAB backward.
-     * String gadget 1: at TopEdge=60 (LeftEdge=140, Width=200, Height=14)
-     * String gadget 2: at TopEdge=80
-     * String gadget 3: at TopEdge=100
-     * Initial contents: "Try pressing", "TAB or Shift-TAB", "To see what happens!" */
-
-    constexpr int RAWKEY_TAB = 0x42;
-    constexpr int IEQUALIFIER_LSHIFT = 0x0001;
-
-    /* Click on string gadget 1 to activate it */
-    int str1_x = window_info.x + 140 + 100;  /* center of 200px wide */
-    int str1_y = window_info.y + STR1_TOP + 7;     /* center of 14px tall */
-    Click(str1_x, str1_y);
+     * From the first of three, forward is the second and backward the third. */
+    ClickString(STR0_TOP);
     RunCyclesWithVBlank(15, 100000);
 
-    /* Press TAB to cycle to string gadget 2 */
+    /* Press TAB to cycle to the second */
     PressKey(RAWKEY_TAB, 0);
     RunCyclesWithVBlank(10, 100000);
 
-    /* Type "XYZ" into string gadget 2, then press Return. */
+    /* Type into it, then press Return. */
     TypeString("XYZ\n");
     RunCyclesWithVBlank(40, 200000);
     lxa_click_close_gadget(0);
     std::string output2 = DrainOutputAfterClose();
-    EXPECT_NE(output2.find("String gadget 2:"), std::string::npos)
-        << "TAB should cycle focus from string 1 to string 2. Output: " << output2;
-    EXPECT_NE(output2.find("XYZ"), std::string::npos)
-        << "Typed text should appear in string gadget 2. Output: " << output2;
+    EXPECT_NE(output2.find("text 1: XYZWeather at sea\n"), std::string::npos)
+        << "TAB should cycle focus from the first to the second text. Output: " << output2;
 }
 
 TEST_F(GadToolsGadgetsTest, ShiftTabCyclesBackward) {
-    /* Test Shift-TAB cycling backward between string gadgets.
-     * Start by activating string gadget 2, then Shift-TAB should go to string gadget 1. */
-
-    constexpr int RAWKEY_TAB = 0x42;
-    constexpr int IEQUALIFIER_LSHIFT = 0x0001;
-
-    /* Click on string gadget 2 to activate it */
-    int str2_x = window_info.x + 140 + 100;
-    int str2_y = window_info.y + STR2_TOP + 7;
-    Click(str2_x, str2_y);
+    /* From the second of three, backward is the first and forward the third. */
+    ClickString(STR1_TOP);
     RunCyclesWithVBlank(15, 100000);
 
-    /* Press Shift-TAB to cycle backward to string gadget 1 */
     PressKey(RAWKEY_TAB, IEQUALIFIER_LSHIFT);
     RunCyclesWithVBlank(10, 100000);
 
-    /* Type "ABC" into string gadget 1, then press Return. */
     TypeString("ABC\n");
     RunCyclesWithVBlank(40, 200000);
     lxa_click_close_gadget(0);
     std::string output1 = DrainOutputAfterClose();
-    EXPECT_NE(output1.find("String gadget 1:"), std::string::npos)
-        << "Shift-TAB should cycle focus from string 2 to string 1. Output: " << output1;
-    EXPECT_NE(output1.find("ABC"), std::string::npos)
-        << "Typed text should appear in string gadget 1. Output: " << output1;
+    EXPECT_NE(output1.find("text 0: ABCRadio Lyngby\n"), std::string::npos)
+        << "Shift-TAB should cycle focus from the second to the first text. Output: " << output1;
 }
 
 TEST_F(GadToolsGadgetsTest, VanillaKeySliderIncrease) {
-    /* Test IDCMP_VANILLAKEY: pressing 'v' should increase slider level.
-     * The GadToolsGadgets sample opens its window with IDCMP_VANILLAKEY.
-     * handleVanillaKey() maps 'v' to slider increment.
-     * Initial slider level is 5, so pressing 'v' should make it 6. */
-
-    constexpr int RAWKEY_V = 0x34;
-
-    PressKey(RAWKEY_V, 0);  /* lowercase 'v' */
+    /* IDCMP_VANILLAKEY: 't' makes the level 8 */
+    PressKey(RAWKEY_T, 0);
     RunCyclesWithVBlank(30, 100000);
     lxa_click_close_gadget(0);
     std::string output = DrainOutputAfterClose();
 
-    EXPECT_NE(output.find("VANILLAKEY 'v'"), std::string::npos)
-        << "Pressing 'v' should trigger VANILLAKEY handler. Output: " << output;
-    EXPECT_NE(output.find("slider level now 6"), std::string::npos)
-        << "Slider should increase from 5 to 6. Output: " << output;
+    EXPECT_NE(output.find("ready\ntone 8, by key\nclose\n"), std::string::npos) << output;
+    EXPECT_TRUE(Written(" 8"));
 }
 
 TEST_F(GadToolsGadgetsTest, VanillaKeySliderDecrease) {
-    /* Test IDCMP_VANILLAKEY: pressing 'V' (Shift+v) should decrease slider level.
-     * Initial slider level is 5, so pressing 'V' should make it 4. */
-
-    constexpr int RAWKEY_V = 0x34;
-    constexpr int IEQUALIFIER_LSHIFT = 0x0001;
-
-    PressKey(RAWKEY_V, IEQUALIFIER_LSHIFT);  /* uppercase 'V' */
+    /* IDCMP_VANILLAKEY: 'T' (with Shift) makes it 6 */
+    PressKey(RAWKEY_T, IEQUALIFIER_LSHIFT);
     RunCyclesWithVBlank(30, 100000);
     lxa_click_close_gadget(0);
     std::string output = DrainOutputAfterClose();
 
-    EXPECT_NE(output.find("VANILLAKEY 'V'"), std::string::npos)
-        << "Pressing Shift+V should trigger VANILLAKEY handler. Output: " << output;
-    EXPECT_NE(output.find("slider level now 4"), std::string::npos)
-        << "Slider should decrease from 5 to 4. Output: " << output;
+    EXPECT_NE(output.find("ready\ntone 6, by key\nclose\n"), std::string::npos) << output;
+    EXPECT_TRUE(Written(" 6"));
 }
 
 TEST_F(GadToolsGadgetsTest, VanillaKeyActivateGadget) {
-    /* Test IDCMP_VANILLAKEY: pressing 'f' should activate string gadget 1
-     * without destabilizing the window/event loop. */
-
-    constexpr int RAWKEY_F = 0x23;
-
-    /* Press 'f' to activate string gadget 1 via VANILLAKEY */
-    PressKey(RAWKEY_F, 0);
-    RunCyclesWithVBlank(20, 100000);
-
-    RunCyclesWithVBlank(20, 100000);
+    /* IDCMP_VANILLAKEY: 'e' makes the third text active, so what is typed then gets there
+     * and is no key for the program */
+    PressKey(RAWKEY_E, 0);
+    RunCyclesWithVBlank(40, 100000);
+    TypeString("t\n");
+    RunCyclesWithVBlank(40, 100000);
     lxa_click_close_gadget(0);
     std::string output = DrainOutputAfterClose();
 
-    EXPECT_NE(output.find("VANILLAKEY 'f/F': activating First string gadget"), std::string::npos)
-        << "Pressing 'f' should trigger the VANILLAKEY activation handler. Output: " << output;
+    EXPECT_NE(output.find("ready\ntext 2 by key: active\ntext 2: tInger\nclose\n"), std::string::npos) << output;
 }
 
 // ============================================================================
@@ -517,16 +440,10 @@ TEST_F(GadToolsGadgetsPixelTest, WindowTitleBarRendered) {
 }
 
 TEST_F(GadToolsGadgetsPixelTest, ButtonBevelBorderRendered) {
-    /* Button gadget: ng_LeftEdge = 140+50 = 190, ng_Width = 100, ng_Height = 12.
-     * topborder = WBorTop(11) + FontYSize(8) + 1 = 20
-     * Gadget TopEdge progression: 20+20=40, +20=60, +20=80, +20=100, +20=120
-     * The bevel border is drawn at the gadget position:
-     *   Raised bevel: shine(2) top-left L, shadow(1) bottom-right L
-     */
-    int btn_left = 190;
+    int btn_left = LEFT;
     int btn_top  = BUTTON_TOP;
-    int btn_w = 100;
-    int btn_h = 12;
+    int btn_w = BUTTON_WIDTH;
+    int btn_h = BUTTON_HEIGHT;
 
     /* AmigaOS 3.1 button frame: shine top row and left two columns, shadow
      * bottom row and right two columns */
@@ -567,21 +484,10 @@ TEST_F(GadToolsGadgetsPixelTest, ButtonBevelBorderRendered) {
 }
 
 TEST_F(GadToolsGadgetsPixelTest, StringGadgetBevelBorderRendered) {
-    /* First string gadget: ng_LeftEdge = 140, ng_Width = 200, ng_Height = 14.
-     * topborder = WBorTop(11) + FontYSize(8) + 1 = 20
-     * Gadget TopEdge progression: 20+20=40 (slider), +20=60 (string 1)
-     * String 1 TopEdge = 60 (relative to window top)
-     * The bevel border is the full ng_Width x ng_Height, drawn at negative
-     * offsets from the shrunk gadget hitbox.
-     * Recessed bevel: shadow(1) top-left L, shine(2) bottom-right L
-     *
-     * The bevel's screen position is at (ng_LeftEdge, ng_TopEdge), covering
-     * the full ng_Width x ng_Height.
-     */
-    int str1_left = 140;                     /* ng_LeftEdge */
-    int str1_top  = STR1_TOP;
-    int str1_w = 200;                        /* ng_Width */
-    int str1_h = 14;                         /* ng_Height */
+    int str1_left = LEFT;
+    int str1_top  = STR0_TOP;
+    int str1_w = STRING_WIDTH;
+    int str1_h = STRING_HEIGHT;
 
     /* AmigaOS 3.1 ridge: the outer edge is raised (shine top, shadow bottom) */
     int shine_top = 0;
@@ -606,10 +512,10 @@ TEST_F(GadToolsGadgetsPixelTest, StringGadgetDoubleBevelRendered) {
      * a recessed inner one at (x+2, y+1, w-4, h-2):
      *   inner top row (y+1) and left column (x+2): shadow
      *   inner bottom row (y+h-2) and right column (x+w-3): shine */
-    int str1_left = 140;
-    int str1_top  = STR1_TOP;
-    int str1_w = 200;
-    int str1_h = 14;
+    int str1_left = LEFT;
+    int str1_top  = STR0_TOP;
+    int str1_w = STRING_WIDTH;
+    int str1_h = STRING_HEIGHT;
 
     int inner_shadow_top = 0;
     for (int x = str1_left + 3; x < str1_left + str1_w - 4; x++) {
@@ -645,15 +551,11 @@ TEST_F(GadToolsGadgetsPixelTest, StringGadgetDoubleBevelRendered) {
 }
 
 TEST_F(GadToolsGadgetsPixelTest, StringGadgetTextRendered) {
-    /* First string gadget at ng_LeftEdge=140, the text area begins 6 pixels right of it (probe gadtools/strbox).
-     * The initial text is "Try pressing" which should produce non-background pixels
-     * in the text area.
-     * topborder = 20, string 1 TopEdge = 60
-     */
-    int str1_left = 140 + 6;                 /* 3.1 string area inside the ridge */
-    int str1_top  = STR1_TOP + 3;
-    int str1_w = 200 - 12;
-    int str1_h = 14 - 6;
+    /* The text area begins 6 pixels right of the gadget (probe gadtools/strbox). */
+    int str1_left = LEFT + 6;                /* 3.1 string area inside the ridge */
+    int str1_top  = STR0_TOP + 3;
+    int str1_w = STRING_WIDTH - 12;
+    int str1_h = STRING_HEIGHT - 6;
 
     /* Count non-background pixels in the text area */
     int text_pixels = CountContentPixels(
@@ -668,15 +570,12 @@ TEST_F(GadToolsGadgetsPixelTest, StringGadgetTextRendered) {
 }
 
 TEST_F(GadToolsGadgetsPixelTest, ButtonLabelRendered) {
-    /* Button label "Click Here" (with underscore stripped) is centered inside.
-     * The button is at (190, 120) with size 100x12.
-     * PLACETEXT_IN centers the text both horizontally and vertically.
-     * Check that the interior of the button has non-background pixels (the text).
-     */
-    int btn_left = 190;
+    /* PLACETEXT_IN centers the label in the button. Check that the interior of the
+     * button has non-background pixels (the text). */
+    int btn_left = LEFT;
     int btn_top  = BUTTON_TOP;
-    int btn_w = 100;
-    int btn_h = 12;
+    int btn_w = BUTTON_WIDTH;
+    int btn_h = BUTTON_HEIGHT;
 
     /* Check interior pixels — should have text (pen 1) */
     int interior_content = CountContentPixels(
@@ -692,9 +591,9 @@ TEST_F(GadToolsGadgetsPixelTest, ButtonLabelRendered) {
 
 TEST_F(GadToolsGadgetsPixelTest, SliderKnobVisible) {
     /* AmigaOS 3.1 slider: a raised button frame around the prop container
-     * (144, 33) 192x8; the knob is a solid shadow-pen block (level 5 of
-     * 1..20). */
-    int cont_left = 144, cont_top = SLIDER_TOP + 2, cont_w = 192, cont_h = 8;
+     * (104, 96) 172x7; the knob is a solid shadow-pen block (level 7 of
+     * 0..30). */
+    int cont_left = 104, cont_top = SLIDER_TOP + 2, cont_w = 172, cont_h = 7;
 
     int knob_pixels = 0;
     for (int x = cont_left; x < cont_left + cont_w; x++) {
@@ -708,11 +607,11 @@ TEST_F(GadToolsGadgetsPixelTest, SliderKnobVisible) {
 }
 
 TEST_F(GadToolsGadgetsPixelTest, SliderBevelBorderRendered) {
-    /* Slider NewGadget box (140, 31) 200x12 carries a raised button frame */
-    int slider_left = 140;
+    /* The slider's NewGadget box carries a raised button frame */
+    int slider_left = LEFT;
     int slider_top  = SLIDER_TOP;
-    int slider_w    = 200;
-    int slider_h    = 12;
+    int slider_w    = SLIDER_WIDTH;
+    int slider_h    = SLIDER_HEIGHT;
 
     int shine_top = 0;
     for (int x = slider_left; x < slider_left + slider_w; x++) {
@@ -732,45 +631,34 @@ TEST_F(GadToolsGadgetsPixelTest, SliderBevelBorderRendered) {
 }
 
 TEST_F(GadToolsGadgetsPixelTest, UnderscoreLabelRendered) {
-    /* GT_Underscore: "_Volume:   " is displayed as "Volume:   " left of the
-     * slider (AmigaOS 3.1: 8 pixels from the NewGadget box, label at x 52,
-     * top 33) with a one-character-wide line under the 'V' at text top + 7.
-     * "_Click Here" is centred in the button: x 200, top 113, line at 120. */
-    int label_x = 52;
-    int char_top = SLIDER_TOP + 2;
-    int char_h = 8;
+    /* GT_Underscore: "_Tone" is displayed as "Tone" left of the slider (AmigaOS 3.1: 8
+     * pixels from the NewGadget box) with a line as wide as one letter
+     * under the 'T' at text top + 7.  "Sp_eaker" has it under its third letter, and "_Middle"
+     * in the button, where it is centered. */
+    const struct { const char *name; int x, top, letters, underlined; } labels[] = {
+        {"Tone", LEFT - 8 - 4 * 8, SLIDER_TOP + 2, 4, 0},
+        {"Speaker", LEFT - 8 - 7 * 8, STR2_TOP + 3, 7, 2},
+        {"Middle", LEFT + (BUTTON_WIDTH - 6 * 8) / 2, BUTTON_TOP + 3, 6, 0},
+    };
 
-    int label_content = CountContentPixels(
-        window_info.x + label_x,
-        window_info.y + char_top,
-        window_info.x + label_x + 55,
-        window_info.y + char_top + char_h - 2,
-        PEN_GREY
-    );
-    EXPECT_GT(label_content, 20)
-        << "Slider label area should contain text pixels ('Volume:')";
+    for (const auto& label : labels) {
+        int x = window_info.x + label.x, top = window_info.y + label.top;
 
-    int underline_pixels = 0;
-    for (int x = label_x; x < label_x + 8; x++) {
-        int pen = ReadPixel(window_info.x + x, window_info.y + char_top + 7);
-        if (pen != PEN_GREY) underline_pixels++;
+        EXPECT_GT(CountContentPixels(x, top, x + label.letters * 8 - 1, top + 6, PEN_GREY), 20)
+            << label.name << " should be there";
+        for (int letter = 0; letter < label.letters; letter++) {
+            int line = CountContentPixels(x + letter * 8, top + 7, x + letter * 8 + 7, top + 7, PEN_GREY);
+
+            if (letter == label.underlined)
+                EXPECT_EQ(line, 8) << label.name << ": letter " << letter << " is underlined over its full width";
+            else
+                EXPECT_LT(line, 8) << label.name << ": letter " << letter << " is not underlined";
+        }
     }
-    EXPECT_EQ(underline_pixels, 8)
-        << "The 'V' cell should be underlined over its full width";
-
-    int btn_label_x = 200;
-    int btn_char_top = BUTTON_TOP + 2;
-    int btn_underline = 0;
-    for (int x = btn_label_x; x < btn_label_x + 8; x++) {
-        int pen = ReadPixel(window_info.x + x, window_info.y + btn_char_top + 7);
-        if (pen != PEN_GREY) btn_underline++;
-    }
-    EXPECT_EQ(btn_underline, 8)
-        << "The 'C' cell of the button label should be underlined";
 }
 
 TEST_F(GadToolsGadgetsPixelTest, SliderLevelValueRendered) {
-    int value_x = 120;
+    int value_x = LEFT + SLIDER_WIDTH + 8;
     int char_top = SLIDER_TOP + 2;
     int char_h = 8;
 

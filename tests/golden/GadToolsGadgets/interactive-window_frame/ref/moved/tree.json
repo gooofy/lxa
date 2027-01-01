@@ -40,7 +40,7 @@
       2
      ],
      "detail_pen": 0,
-     "flags": 671101007,
+     "flags": 671100943,
      "font": {
       "baseline": 6,
       "name": "topaz.font",
@@ -115,152 +115,152 @@
        "width": 0
       },
       {
-       "activation": 11,
-       "flags": 7,
+       "activation": 8193,
+       "flags": 33284,
        "height": 8,
        "id": 0,
-       "left": 144,
-       "text": [],
-       "top": 33,
-       "type": 259,
-       "width": 192
-      },
-      {
-       "activation": 0,
-       "flags": 32775,
-       "height": 12,
-       "id": 0,
-       "left": 140,
+       "left": 106,
        "text": [
         {
          "bpen": 0,
          "drawmode": 0,
-         "fpen": 2,
-         "left": -88,
-         "text": "Volume:   ",
-         "top": 2
+         "fpen": 1,
+         "left": -70,
+         "text": "Station",
+         "top": 0
         },
         {
          "bpen": 0,
          "drawmode": 0,
-         "fpen": 2,
-         "left": -88,
-         "text": "V",
-         "top": 2
+         "fpen": 1,
+         "left": -70,
+         "text": "S",
+         "top": 0
         }
        ],
-       "top": 31,
-       "type": 256,
-       "width": 200
+       "top": 22,
+       "type": 260,
+       "width": 198
       },
       {
        "activation": 8193,
        "flags": 33284,
        "height": 8,
        "id": 1,
-       "left": 146,
+       "left": 106,
        "text": [
         {
          "bpen": 0,
          "drawmode": 0,
-         "fpen": 2,
-         "left": -62,
-         "text": "First:",
+         "fpen": 1,
+         "left": -70,
+         "text": "Program",
          "top": 0
         },
         {
          "bpen": 0,
          "drawmode": 0,
-         "fpen": 2,
-         "left": -62,
-         "text": "F",
+         "fpen": 1,
+         "left": -70,
+         "text": "P",
          "top": 0
         }
        ],
-       "top": 54,
+       "top": 41,
        "type": 260,
-       "width": 188
+       "width": 198
       },
       {
        "activation": 8193,
        "flags": 33284,
        "height": 8,
        "id": 2,
-       "left": 146,
+       "left": 106,
        "text": [
         {
          "bpen": 0,
          "drawmode": 0,
-         "fpen": 2,
+         "fpen": 1,
          "left": -70,
-         "text": "Second:",
+         "text": "Speaker",
          "top": 0
         },
         {
          "bpen": 0,
          "drawmode": 0,
-         "fpen": 2,
-         "left": -70,
-         "text": "S",
+         "fpen": 1,
+         "left": -54,
+         "text": "e",
          "top": 0
         }
        ],
-       "top": 74,
+       "top": 60,
        "type": 260,
-       "width": 188
-      },
-      {
-       "activation": 8193,
-       "flags": 33284,
-       "height": 8,
-       "id": 3,
-       "left": 146,
-       "text": [
-        {
-         "bpen": 0,
-         "drawmode": 0,
-         "fpen": 2,
-         "left": -62,
-         "text": "Third:",
-         "top": 0
-        },
-        {
-         "bpen": 0,
-         "drawmode": 0,
-         "fpen": 2,
-         "left": -62,
-         "text": "T",
-         "top": 0
-        }
-       ],
-       "top": 94,
-       "type": 260,
-       "width": 188
+       "width": 198
       },
       {
        "activation": 1,
        "flags": 32774,
-       "height": 12,
-       "id": 4,
-       "left": 190,
+       "height": 13,
+       "id": 3,
+       "left": 100,
        "text": [],
-       "top": 111,
+       "top": 76,
        "type": 257,
-       "width": 100
+       "width": 90
+      },
+      {
+       "activation": 11,
+       "flags": 7,
+       "height": 7,
+       "id": 4,
+       "left": 104,
+       "text": [],
+       "top": 96,
+       "type": 259,
+       "width": 172
+      },
+      {
+       "activation": 0,
+       "flags": 32775,
+       "height": 11,
+       "id": 4,
+       "left": 100,
+       "text": [
+        {
+         "bpen": 0,
+         "drawmode": 0,
+         "fpen": 2,
+         "left": -40,
+         "text": "Tone",
+         "top": 2
+        },
+        {
+         "bpen": 0,
+         "drawmode": 0,
+         "fpen": 2,
+         "left": -40,
+         "text": "T",
+         "top": 2
+        }
+       ],
+       "top": 94,
+       "type": 256,
+       "width": 180
       }
      ],
-     "height": 153,
+     "height": 141,
      "idcmp": 2097780,
-     "left": 240,
-     "max_height": 153,
-     "max_width": 400,
+     "left": 248,
+     "max_height": 141,
+     "max_width": 392,
      "menus": [],
-     "min_height": 50,
-     "min_width": 50,
+     "min_height": 60,
+     "min_width": 120,
      "screen_title": "Workbench Screen",
-     "title": "GadTools Gadget Demo",
+     "title": "Radio",
      "top": 55,
-     "width": 400
+     "width": 392
     },
     {
      "app": false,

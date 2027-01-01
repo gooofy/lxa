@@ -8,13 +8,13 @@
   "stdout.txt"
  ],
  "profile": "aga",
- "refsys_checksum": "141dd684bb1bc130-43ade596b290",
+ "refsys_checksum": "b20236f1f02ccc4c-91d2af12e783",
  "scenario": "interactive-window_frame",
  "schema": "lxa-bundle/1",
  "screen": {
   "depth": 2,
-  "height": 153,
-  "width": 400
+  "height": 141,
+  "width": 392
  },
  "snapshot": "dragged",
  "window": 0
