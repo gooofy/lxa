@@ -1,40 +1,10 @@
 /*
-Copyright (c) 1992 Commodore-Amiga, Inc.
-
-This example is provided in electronic form by Commodore-Amiga, Inc. for
-use with the "Amiga ROM Kernel Reference Manual: Libraries", 3rd Edition,
-published by Addison-Wesley (ISBN 0-201-56774-1).
-
-The "Amiga ROM Kernel Reference Manual: Libraries" contains additional
-information on the correct usage of the techniques and operating system
-functions presented in these examples.  The source and executable code
-of these examples may only be distributed in free electronic form, via
-bulletin board or as part of a fully non-commercial and freely
-redistributable diskette.  Both the source and executable code (including
-comments) must be included, without modification, in any copy.  This
-example may not be published in printed form or distributed with any
-commercial product.  However, the programming techniques and support
-routines set forth in these examples may be used in the development
-of original executable software products for Commodore Amiga computers.
-
-All other rights reserved.
-
-This example is provided "as-is" and is subject to change; no
-warranties are made.  All use is at your own risk. No liability or
-responsibility is assumed.
-*/
-
-/* gadtoolsmenu.c
-** Example showing the basic usage of the menu system with a window.
-** Menu layout is done with GadTools, as is recommended for applications.
-**
-*/
-
-#define INTUI_V36_NAMES_ONLY
-
+ * GadToolsMenu: menus that gadtools.library makes and lays out, with lines, keys and a sub-menu.
+ *
+ * (C) 2027 by G. Bartsch. Licensed under the MIT License.
+ */
 #include <exec/types.h>
 #include <intuition/intuition.h>
-#include <intuition/intuitionbase.h>
 #include <libraries/gadtools.h>
 
 #include <clib/exec_protos.h>
@@ -43,129 +13,84 @@ responsibility is assumed.
 
 #include <stdio.h>
 
-struct Library *GadToolsBase;
-struct IntuitionBase *IntuitionBase;
+struct Library *GadToolsBase, *IntuitionBase;
 
-struct NewMenu mynewmenu[] =
-    {
-        { NM_TITLE, "Project",    0 , 0, 0, 0,},
-        {  NM_ITEM, "Open...",   "O", 0, 0, 0,},
-        {  NM_ITEM, "Save",      "S", 0, 0, 0,},
-        {  NM_ITEM, NM_BARLABEL,  0 , 0, 0, 0,},
-        {  NM_ITEM, "Print",      0 , 0, 0, 0,},
-        {   NM_SUB, "Draft",      0 , 0, 0, 0,},
-        {   NM_SUB, "NLQ",        0 , 0, 0, 0,},
-        {  NM_ITEM, NM_BARLABEL,  0 , 0, 0, 0,},
-        {  NM_ITEM, "Quit...",   "Q", 0, 0, 0,},
+#define ENTRY(type, text, key) { type, (STRPTR)(text), (STRPTR)(key), 0, 0, NULL }
+#define LINE { NM_ITEM, NM_BARLABEL, NULL, 0, 0, NULL }
 
-        { NM_TITLE, "Edit",       0 , 0, 0, 0,},
-        {  NM_ITEM, "Cut",       "X", 0, 0, 0,},
-        {  NM_ITEM, "Copy",      "C", 0, 0, 0,},
-        {  NM_ITEM, "Paste",     "V", 0, 0, 0,},
-        {  NM_ITEM, NM_BARLABEL,  0 , 0, 0, 0,},
-        {  NM_ITEM, "Undo",      "Z", 0, 0, 0,},
+static struct NewMenu g_menus[] = {
+    ENTRY(NM_TITLE, "Map", 0),
+    ENTRY(NM_ITEM, "Load...", "L"),
+    ENTRY(NM_ITEM, "Keep", "K"),
+    LINE,
+    ENTRY(NM_ITEM, "Turn", 0),
+    ENTRY(NM_SUB, "Left", 0),
+    ENTRY(NM_SUB, "Right", 0),
+    ENTRY(NM_SUB, "Around", 0),
+    LINE,
+    { NM_ITEM, (STRPTR)"Put Away...", (STRPTR)"P", 0, 0, (APTR)TRUE },     /* ends the program */
+    ENTRY(NM_TITLE, "Mark", 0),
+    ENTRY(NM_ITEM, "All", "A"),
+    ENTRY(NM_ITEM, "None", "N"),
+    ENTRY(NM_ITEM, "Inverse", "I"),
+    LINE,
+    ENTRY(NM_ITEM, "Same Again", "G"),
+    ENTRY(NM_END, 0, 0)
+};
 
-        {   NM_END, NULL,         0 , 0, 0, 0,},
-    };
-
-
-/*
-** Watch the menus and wait for the user to select the close gadget
-** or quit from the menus.
-*/
-VOID handle_window_events(struct Window *win, struct Menu *menuStrip)
+static void watch(struct Window *win, struct Menu *menus)
 {
-struct IntuiMessage *msg;
-SHORT done;
-UWORD menuNumber;
-UWORD menuNum;
-UWORD itemNum;
-struct MenuItem *item;
+    struct IntuiMessage *msg;
+    BOOL end = FALSE;
+    UWORD code;
 
-done = FALSE;
-while (FALSE == done)
+    while (!end)
     {
-    /* we only have one signal bit, so we do not have to check which
-    ** bit broke the Wait().
-    */
-    Wait(1L << win->UserPort->mp_SigBit);
-
-    while ( (FALSE == done) &&
-            (NULL != (msg = (struct IntuiMessage *)GetMsg(win->UserPort))))
+        WaitPort(win->UserPort);
+        msg = (struct IntuiMessage *)GetMsg(win->UserPort);
+        end = msg->Class == IDCMP_CLOSEWINDOW;
+        code = msg->Class == IDCMP_MENUPICK ? msg->Code : MENUNULL;
+        while (code != MENUNULL)
         {
-        switch (msg->Class)
-            {
-            case IDCMP_CLOSEWINDOW:
-                done = TRUE;
-                break;
-            case IDCMP_MENUPICK:
-                menuNumber = msg->Code;
-                while ((menuNumber != MENUNULL) && (!done))
-                    {
-                    item = ItemAddress(menuStrip, menuNumber);
+            struct MenuItem *item = ItemAddress(menus, code);
 
-                    /* process the item here! */
-                    menuNum = MENUNUM(menuNumber);
-                    itemNum = ITEMNUM(menuNumber);
-                    /* stop if quit is selected. */
-                    if ((menuNum == 0) && (itemNum == 5))
-                        done = TRUE;
-
-                    menuNumber = item->NextSelect;
-                    }
-                break;
-            }
-        ReplyMsg((struct Message *)msg);
+            printf("picked menu %ld, item %ld, sub-item %ld\n", (long)MENUNUM(code), (long)ITEMNUM(code), (long)SUBNUM(code));
+            end |= GTMENUITEM_USERDATA(item) != NULL;
+            code = item->NextSelect;
         }
+        ReplyMsg((struct Message *)msg);
     }
 }
 
-
-/*
-** Open all of the required libraries and set-up the menus.
-*/
-VOID main(int argc, char *argv[])
+int main(void)
 {
-struct Window *win;
-APTR *my_VisualInfo;
-struct Menu *menuStrip;
+    struct Window *win = NULL;
+    struct Menu *menus = NULL;
+    APTR visual = NULL;
+    int rc = 20;
 
-/* Open the Intuition Library */
-IntuitionBase = (struct IntuitionBase *)OpenLibrary("intuition.library", 37);
-if (IntuitionBase != NULL)
+    IntuitionBase = OpenLibrary((STRPTR)"intuition.library", 37);
+    GadToolsBase = OpenLibrary((STRPTR)"gadtools.library", 37);
+    if (IntuitionBase && GadToolsBase)
+        win = OpenWindowTags(NULL, WA_Width, 380, WA_Height, 90, WA_CloseGadget, TRUE, WA_Activate, TRUE,
+                             WA_Title, (ULONG)"Made by GadTools", WA_IDCMP, IDCMP_MENUPICK | IDCMP_CLOSEWINDOW, TAG_END);
+    if (win)
     {
-    /* Open the gadtools Library */
-    GadToolsBase = OpenLibrary("gadtools.library", 37);
-    if (GadToolsBase != NULL)
+        visual = GetVisualInfo(win->WScreen, TAG_END);
+        menus = CreateMenus(g_menus, TAG_END);
+        if (visual && menus && LayoutMenus(menus, visual, TAG_END) && SetMenuStrip(win, menus))
         {
-        if (NULL != (win = OpenWindowTags(NULL,
-                            WA_Width,  400,       WA_Activate,    TRUE,
-                            WA_Height, 100,       WA_CloseGadget, TRUE,
-                            WA_Title,  "Menu Test Window",
-                            WA_IDCMP,  IDCMP_CLOSEWINDOW | IDCMP_MENUPICK,
-                            TAG_END)))
-            {
-            if (NULL != (my_VisualInfo = GetVisualInfo(win->WScreen, TAG_END)))
-                {
-                if (NULL != (menuStrip = CreateMenus(mynewmenu, TAG_END)))
-                    {
-                    if (LayoutMenus(menuStrip, my_VisualInfo, TAG_END))
-                        {
-                        if (SetMenuStrip(win, menuStrip))
-                            {
-                            handle_window_events(win,menuStrip);
-
-                            ClearMenuStrip(win);
-                            }
-                        FreeMenus(menuStrip);
-                        }
-                    }
-                FreeVisualInfo(my_VisualInfo);
-                }
-            CloseWindow(win);
-            }
-        CloseLibrary((struct Library *)GadToolsBase);
+            watch(win, menus);
+            ClearMenuStrip(win);
+            rc = 0;
         }
-    CloseLibrary((struct Library *)IntuitionBase);
+        CloseWindow(win);
+        FreeMenus(menus);
+        FreeVisualInfo(visual);
     }
+    if (GadToolsBase)
+        CloseLibrary(GadToolsBase);
+    if (IntuitionBase)
+        CloseLibrary(IntuitionBase);
+    return rc;
 }
