@@ -243,7 +243,7 @@ int main(void)
 
             if (mx == 130 && my == 70)
             {
-                print("  OK: Absolute coordinates\n");
+                print("  OK: Absolute coords (large positive values)\n");
             }
             else
             {

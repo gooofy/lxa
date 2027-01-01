@@ -83,6 +83,8 @@ int main(void)
         if (consoleIO->io_Error == 0 && consoleIO->io_Actual == 1 && buf[0] == typed[i]) {
             print("  Got byte\n");
             right++;
+            if (buf[0] == '\r')
+                print("OK: Got newline, done\n");
         } else {
             print("FAIL: another byte than the one typed\n");
         }
