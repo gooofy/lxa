@@ -3,21 +3,21 @@
  *
  * Tests SysInfo hardware/software information tool.
  * Verifies screen dimensions, custom screen rendering, gadget tracking,
- * and button interactions (SPEED, MEMORY, BOARDS).
+ * its pages, its benchmark (SPEED) and QUIT.
  *
  * Phase 108: Converted to SetUpTestSuite() persistent fixture to avoid
- * redundant emulator init + program load per test case.  Added MEMORY
- * and BOARDS button interaction tests.
+ * redundant emulator init + program load per test case.
  *
  * Phase 108c: Added ExecBase field verification tests (AttnFlags,
- * VBlankFrequency, MaxLocMem, EClockFrequency), meaningful content
- * checks for LIBRARIES view, and screenshot capture for visual review.
+ * VBlankFrequency, MaxLocMem, EClockFrequency) and screenshot capture for
+ * visual review.
  */
 
 #include "lxa_test.h"
 
 #include <algorithm>
 #include <string>
+#include <vector>
 #include <time.h>
 
 using namespace lxa::testing;
@@ -52,6 +52,36 @@ protected:
     static std::string s_t_dir;
     static std::string s_env_dir;
     static long s_startup_ms;   /* Phase 126: startup latency baseline */
+    static std::vector<std::string> s_texts;    /* every Text() since it was cleared */
+
+    /* the EXIT button of the pages, and DF1: on the page DRIVES */
+    static constexpr int EXIT_X = 51, EXIT_Y = 193;
+    static constexpr int DF1_X = 45, DF1_Y = 23;
+    static constexpr int PAGE_FRAMES = 60;
+
+    static bool Drawn(const std::string &part)
+    {
+        return std::any_of(s_texts.begin(), s_texts.end(), [&](const std::string &text) {
+            return text.find(part) != std::string::npos;
+        });
+    }
+
+    static bool OpenPage(int gadget_id)
+    {
+        s_texts.clear();
+        if (!ClickGadget(FindGadgetIndexById(gadget_id)))
+            return false;
+        lxa_run_frames(PAGE_FRAMES);
+        return lxa_get_window_count() == 2;
+    }
+
+    static bool ExitPage()
+    {
+        if (!lxa_inject_mouse_click(EXIT_X, EXIT_Y, LXA_MOUSE_LEFT))
+            return false;
+        lxa_run_frames(PAGE_FRAMES);
+        return lxa_get_window_count() == 1 && lxa_is_running();
+    }
 
     static void SetUpTestSuite()
     {
@@ -96,6 +126,10 @@ protected:
             lxa_shutdown();
             return;
         }
+
+        lxa_set_text_hook([](const char *text, int length, int, int, void *) {
+            s_texts.push_back(std::string(text, length));
+        }, nullptr);
 
         /* Load SysInfo */
         struct timespec _t0, _t1;
@@ -144,7 +178,7 @@ protected:
 
     static void TearDownTestSuite()
     {
-        lxa_capture_screen(LXA_SCREENSHOTS_DIR "/sysinfo.png");
+        lxa_clear_text_hook();
         lxa_shutdown();
 
         auto rm = [](std::string& d) {
@@ -230,30 +264,6 @@ protected:
         int click_y = info.top + info.height / 2;
         return lxa_inject_mouse_click(click_x, click_y, LXA_MOUSE_LEFT);
     }
-
-    static int CountImageDifferences(const RgbImage& before, const RgbImage& after,
-                                     int x1, int y1, int x2, int y2)
-    {
-        int count = 0;
-        const int left   = std::max(0, x1);
-        const int top    = std::max(0, y1);
-        const int right  = std::min(std::min(before.width, after.width) - 1, x2);
-        const int bottom = std::min(std::min(before.height, after.height) - 1, y2);
-
-        for (int y = top; y <= bottom; ++y) {
-            for (int x = left; x <= right; ++x) {
-                size_t offset = (static_cast<size_t>(y) * static_cast<size_t>(before.width)
-                                 + static_cast<size_t>(x)) * 3U;
-                if (before.pixels[offset] != after.pixels[offset] ||
-                    before.pixels[offset + 1] != after.pixels[offset + 1] ||
-                    before.pixels[offset + 2] != after.pixels[offset + 2]) {
-                    ++count;
-                }
-            }
-        }
-
-        return count;
-    }
 };
 
 /* Static member definitions */
@@ -263,6 +273,7 @@ std::string         SysInfoTest::s_ram_dir;
 std::string         SysInfoTest::s_t_dir;
 std::string         SysInfoTest::s_env_dir;
 long                SysInfoTest::s_startup_ms = -1;
+std::vector<std::string> SysInfoTest::s_texts;
 
 /* ===================================================================== */
 /* Read-only tests first (no state mutation)                             */
@@ -430,163 +441,116 @@ TEST_F(SysInfoTest, ExecBaseEClockFrequencyIsPAL)
 }
 
 /* ===================================================================== */
-/* Interaction tests (mutate display but do not exit the app)            */
+/* What SysInfo says about the machine, and its pages                     */
 /*                                                                       */
-/* Order matters: MEMORY and BOARDS run first because SPEED performs a   */
-/* lengthy benchmark that keeps the CPU busy.  After SPEED completes,   */
-/* the app may need extra settling before gadget clicks are processed.  */
+/* The texts are 3.1's (golden SysInfo/sysinfo-gadgets compares whole    */
+/* pages).  A page is a window of its own; its EXIT button closes it.    */
 /* ===================================================================== */
 
-/* Owned by Phase 284 (golden tests/golden/SysInfo/sysinfo-gadgets).
- * SysInfo never reaches its event loop on lxa: after the library list it
- * busy-waits for 60 CIA-A time-of-day ticks ($BFE801-$BFEA01, not emulated)
- * and, past that, its DRIVES scan needs a non-empty DOS device list
- * (DosInfo->di_DevInfo; lxa's is empty - "a real LockDosList").  Until
- * then no gadget click is processed. */
-TEST_F(SysInfoTest, DISABLED_MemoryGadgetRefreshesMemoryArea)
+TEST_F(SysInfoTest, StartupNamesTheHardwareOfTheA4000)
 {
-    const int gadget_index = FindGadgetIndexById(GADGET_ID_MEMORY);
-    const int boards_gadget_index = FindGadgetIndexById(GADGET_ID_BOARDS);
-    RgbImage before_image;
-    RgbImage after_image;
-
-    ASSERT_GE(gadget_index, 0) << "SysInfo should expose the MEMORY gadget";
-    ASSERT_GE(boards_gadget_index, 0) << "SysInfo should expose the BOARDS gadget";
-
-    const std::string before_path = s_ram_dir + "/sysinfo-memory-before.png";
-    const std::string after_path  = s_ram_dir + "/sysinfo-memory-after.png";
-
-    /* The startup view can already be close to MEMORY, so first switch to a
-     * different content page and then verify MEMORY causes a real repaint. */
-    ASSERT_TRUE(ClickGadget(boards_gadget_index, 0));
-    RunCyclesWithVBlank(120, 50000);
-
-    ASSERT_TRUE(lxa_capture_window(0, before_path.c_str()));
-    before_image = LoadPng(before_path);
-
-    ASSERT_TRUE(ClickGadget(gadget_index, 0));
-    RunCyclesWithVBlank(120, 50000);
-
-    ASSERT_TRUE(lxa_capture_window(0, after_path.c_str()));
-    after_image = LoadPng(after_path);
-
-    /* SysInfo's main content area updates when switching to the MEMORY view.
-     * The entire upper panel should show memory information. */
-    const int diff = CountImageDifferences(before_image, after_image, 16, 20, 620, 200);
-    EXPECT_GT(diff, 200)
-        << "Clicking MEMORY should update the display with memory information";
-
-    EXPECT_TRUE(lxa_is_running())
-        << "SysInfo should remain running after clicking the MEMORY gadget";
+    for (const char *text : { "CLOCK FOUND", "AGA ALICE - 2Meg", "AGA LISA CHIP", "PAL",
+                              "68040+68882", "709379", "$F", "$0" })
+        EXPECT_TRUE(Drawn(text)) << text;
+    EXPECT_TRUE(Drawn("kickstart"));
+    EXPECT_FALSE(Drawn("CHIP RAM")) << "ExecBase is in fast memory on the A4000";
 }
 
-/* Owned by Phase 284 (golden tests/golden/SysInfo/sysinfo-gadgets).
- * SysInfo never reaches its event loop on lxa: after the library list it
- * busy-waits for 60 CIA-A time-of-day ticks ($BFE801-$BFEA01, not emulated)
- * and, past that, its DRIVES scan needs a non-empty DOS device list
- * (DosInfo->di_DevInfo; lxa's is empty - "a real LockDosList").  Until
- * then no gadget click is processed. */
-TEST_F(SysInfoTest, DISABLED_BoardsGadgetRefreshesBoardsArea)
+TEST_F(SysInfoTest, MemoryPageShowsTheFirstRegion)
 {
-    const int gadget_index = FindGadgetIndexById(GADGET_ID_BOARDS);
-    RgbImage before_image;
-    RgbImage after_image;
-
-    ASSERT_GE(gadget_index, 0) << "SysInfo should expose the BOARDS gadget";
-
-    const std::string before_path = s_ram_dir + "/sysinfo-boards-before.png";
-    const std::string after_path  = s_ram_dir + "/sysinfo-boards-after.png";
-
-    ASSERT_TRUE(lxa_capture_window(0, before_path.c_str()));
-    before_image = LoadPng(before_path);
-
-    ASSERT_TRUE(ClickGadget(gadget_index, 0));
-    RunCyclesWithVBlank(120, 50000);
-
-    ASSERT_TRUE(lxa_capture_window(0, after_path.c_str()));
-    after_image = LoadPng(after_path);
-
-    /* BOARDS view replaces the main content area with expansion board info. */
-    const int diff = CountImageDifferences(before_image, after_image, 16, 20, 620, 200);
-    EXPECT_GT(diff, 200)
-        << "Clicking BOARDS should update the display with board information";
-
-    EXPECT_TRUE(lxa_is_running())
-        << "SysInfo should remain running after clicking the BOARDS gadget";
+    ASSERT_TRUE(OpenPage(GADGET_ID_MEMORY));
+    for (const char *text : { "M E M O R Y  I N F O R M A T I O N", "$07800000", "$07FFFFFF",
+                              "8.0MB", "32BitRAM", "expansion memory" })
+        EXPECT_TRUE(Drawn(text)) << text;
+    EXPECT_TRUE(ExitPage());
 }
 
-/* Owned by Phase 284 (golden tests/golden/SysInfo/sysinfo-gadgets).
- * SysInfo never reaches its event loop on lxa: after the library list it
- * busy-waits for 60 CIA-A time-of-day ticks ($BFE801-$BFEA01, not emulated)
- * and, past that, its DRIVES scan needs a non-empty DOS device list
- * (DosInfo->di_DevInfo; lxa's is empty - "a real LockDosList").  Until
- * then no gadget click is processed. */
-TEST_F(SysInfoTest, DISABLED_LibrariesGadgetRefreshesContentArea)
+TEST_F(SysInfoTest, BoardsPageOpensAndCloses)
 {
-    const int gadget_index = FindGadgetIndexById(GADGET_ID_LIBRARIES);
-    RgbImage before_image;
-    RgbImage after_image;
-
-    ASSERT_GE(gadget_index, 0) << "SysInfo should expose the LIBRARIES gadget";
-
-    const std::string before_path = s_ram_dir + "/sysinfo-libraries-before.png";
-    const std::string after_path  = s_ram_dir + "/sysinfo-libraries-after.png";
-
-    ASSERT_TRUE(lxa_capture_window(0, before_path.c_str()));
-    before_image = LoadPng(before_path);
-
-    ASSERT_TRUE(ClickGadget(gadget_index, 0));
-    RunCyclesWithVBlank(120, 50000);
-
-    ASSERT_TRUE(lxa_capture_window(0, after_path.c_str()));
-    after_image = LoadPng(after_path);
-
-    /* LIBRARIES view replaces the main content area with a list of loaded
-     * libraries (exec, dos, intuition, graphics, etc.).  The upper portion
-     * of the window should show significant pixel changes. */
-    const int diff = CountImageDifferences(before_image, after_image, 16, 20, 620, 200);
-    EXPECT_GT(diff, 200)
-        << "Clicking LIBRARIES should update the display with loaded library information";
-
-    EXPECT_TRUE(lxa_is_running())
-        << "SysInfo should remain running after clicking the LIBRARIES gadget";
+    ASSERT_TRUE(OpenPage(GADGET_ID_BOARDS));
+    EXPECT_TRUE(Drawn("AUTOCONFIG BOARDS INFORMATION"));
+    EXPECT_TRUE(ExitPage());
 }
 
-/* Owned by Phase 284 (golden tests/golden/SysInfo/sysinfo-gadgets).
- * SysInfo never reaches its event loop on lxa: after the library list it
- * busy-waits for 60 CIA-A time-of-day ticks ($BFE801-$BFEA01, not emulated)
- * and, past that, its DRIVES scan needs a non-empty DOS device list
- * (DosInfo->di_DevInfo; lxa's is empty - "a real LockDosList").  Until
- * then no gadget click is processed. */
-TEST_F(SysInfoTest, DISABLED_SpeedGadgetRefreshesComparisonArea)
+TEST_F(SysInfoTest, DrivesPageShowsAnEmptyFloppyDrive)
 {
-    const int gadget_index = FindGadgetIndexById(GADGET_ID_SPEED);
-    RgbImage before_image;
-    RgbImage after_image;
+    ASSERT_TRUE(OpenPage(GADGET_ID_DRIVES));
+    EXPECT_TRUE(Drawn("D R I V E S  I N F O R M A T I O N"));
+    EXPECT_TRUE(Drawn("DF0:"));
+    s_texts.clear();
+    ASSERT_TRUE(lxa_inject_mouse_click(DF1_X, DF1_Y, LXA_MOUSE_LEFT));
+    lxa_run_frames(PAGE_FRAMES);
+    EXPECT_TRUE(Drawn("1758")) << "the blocks of a double density disk";
+    EXPECT_TRUE(Drawn("No Disk Inserted"));
+    EXPECT_TRUE(Drawn("trackdisk"));
+    EXPECT_TRUE(ExitPage());
+}
 
-    ASSERT_GE(gadget_index, 0) << "SysInfo should expose the SPEED gadget";
+TEST_F(SysInfoTest, LibrariesGadgetGoesThroughTheLists)
+{
+    const struct { const char *title, *entry; } lists[] = {
+        { "DEVICES", "console " }, { "RESOURCES", "battclock " }, { "PORTS", nullptr },
+        { "TASKS", "ramlib " }, { "LIBRARIES", "utility " }
+    };
 
-    const std::string before_path = s_ram_dir + "/sysinfo-speed-before.png";
-    const std::string after_path  = s_ram_dir + "/sysinfo-speed-after.png";
+    for (const auto &list : lists) {
+        s_texts.clear();
+        ASSERT_TRUE(ClickGadget(FindGadgetIndexById(GADGET_ID_LIBRARIES)));
+        lxa_run_frames(PAGE_FRAMES);
+        EXPECT_TRUE(Drawn(list.title)) << list.title;
+        if (list.entry)
+            EXPECT_TRUE(Drawn(list.entry)) << list.entry;
+    }
+}
 
-    ASSERT_TRUE(lxa_capture_window(0, before_path.c_str()));
-    before_image = LoadPng(before_path);
+/* The benchmark on the virtual clock: 25 MHz, and about what Musashi's cycle
+ * tables make of it.  The limits are wide; what matters is that every number is
+ * there, that none is nonsense, and that the next run says the same. */
+TEST_F(SysInfoTest, SpeedBenchmarkGivesSensibleNumbersTwice)
+{
+    std::vector<double> first;
 
-    ASSERT_TRUE(ClickGadget(gadget_index, 0));
-    /* The SPEED benchmark performs intensive CPU computation.  Give it a
-     * very generous cycle budget so it can finish the benchmark and
-     * render the comparison bars. */
-    RunCyclesWithVBlank(600, 200000);
+    for (int run = 0; run < 2; run++) {
+        s_texts.clear();
+        ASSERT_TRUE(ClickGadget(FindGadgetIndexById(GADGET_ID_SPEED)));
+        int frames = 0;
+        while (!Drawn("COMPUTING MHz") && frames < 6000 && lxa_is_running()) {
+            lxa_run_frames(50);
+            frames += 50;
+        }
+        lxa_run_frames(150);
+        ASSERT_TRUE(Drawn("COMPUTING MHz")) << "the benchmark ends within two minutes";
 
-    ASSERT_TRUE(lxa_capture_window(0, after_path.c_str()));
-    after_image = LoadPng(after_path);
+        /* six machines, Mips, MFlops, chip memory, Dhrystones, MHz */
+        std::vector<double> numbers;
+        for (const auto &text : s_texts) {
+            char *end;
+            double value = strtod(text.c_str(), &end);
+            if (end != text.c_str() && *end == 0)
+                numbers.push_back(value);
+        }
+        ASSERT_EQ(numbers.size(), 11u);
+        for (size_t i = 1; i < 6; i++)
+            EXPECT_LT(numbers[i], numbers[i - 1]) << "the list goes from the slowest to the fastest machine";
+        EXPECT_GT(numbers[5], 0.2);                     /* A4000 */
+        EXPECT_LT(numbers[5], 2.0);
+        EXPECT_GT(numbers[6], 2.0);                     /* Mips */
+        EXPECT_LT(numbers[6], 30.0);
+        EXPECT_GT(numbers[7], 1.0);                     /* MFlops */
+        EXPECT_LT(numbers[7], 10.0);
+        EXPECT_GT(numbers[8], 2.0);                     /* chip memory */
+        EXPECT_LT(numbers[8], 50.0);
+        EXPECT_GT(numbers[9], 2000);                    /* Dhrystones */
+        EXPECT_LT(numbers[9], 30000);
+        EXPECT_NEAR(numbers[10], 25.0, 1.5);            /* MHz */
+        EXPECT_TRUE(Drawn("Smell the Rubber?")) << "the comment for that many Dhrystones";
 
-    /* Speed-comparison area covers the upper content panel.  Even a
-     * partial benchmark result should change a substantial number of
-     * pixels (status text, progress bars, numeric results). */
-    const int diff = CountImageDifferences(before_image, after_image, 16, 20, 620, 200);
-    EXPECT_GT(diff, 100)
-        << "Clicking SPEED should refresh the display with benchmark results";
+        if (run == 0)
+            first = numbers;
+        else
+            for (size_t i = 0; i < numbers.size(); i++)
+                EXPECT_NEAR(numbers[i], first[i], first[i] * 0.02) << "number " << i;
+    }
 }
 
 /* ===================================================================== */
@@ -621,6 +585,15 @@ TEST_F(SysInfoTest, CloseGadgetLeavesApplicationRunning)
         << "SysInfo should ignore the close gadget and keep its custom screen running";
     EXPECT_EQ(lxa_get_window_count(), 1)
         << "SysInfo should keep its main window open after a close-gadget click";
+}
+
+TEST_F(SysInfoTest, QuitGadgetEndsTheProgram)
+{
+    lxa_capture_screen(LXA_SCREENSHOTS_DIR "/sysinfo.png");
+    ASSERT_TRUE(ClickGadget(FindGadgetIndexById(GADGET_ID_QUIT)));
+    lxa_run_frames(100);
+    EXPECT_FALSE(lxa_is_running());
+    EXPECT_EQ(lxa_get_exit_code(), 0);
 }
 
 /* Phase 126: startup latency baseline sentinel */

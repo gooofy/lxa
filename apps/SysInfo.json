@@ -28,6 +28,6 @@
         "name": "shareware"
     },
     "gallery": {
-        "faults": "Hardware details such as the clock and the display chip are empty, and the list of libraries differs."
+        "faults": "The MMU is shown as not in use, and the lists of libraries, boards, ports and tasks differ."
     }
 }

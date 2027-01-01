@@ -4,6 +4,10 @@ Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 
 ## Unreleased
 
+- **SysInfo** works on all its pages, and so does its benchmark. It finds the clock, the AGA chips and the revisions of Ramsey and Gary as on an A4000 (probes `exec/chipids`, `exec/battclock`).
+- **battclock.resource**: programs read the time of the host there; what they write counts until lxa ends and never changes the host's clock.
+- Resources and the devices in the ROM have the versions of AmigaOS 3.1, keymap.resource is in the list of resources, an empty floppy drive reports its size, and `SysBase` is in fast memory, at 3.1's address (probes `exec/resourcelist`, `exec/romdevvers`, `dos/emptydrive`, `exec/execbase`).
+- On the virtual clock multiplications and divisions take as long as on a 68040.
 - **Art Department Professional**: the operators Twirl and Text_Visual work as on AmigaOS 3.1; before, they stood still. They need req.library, which is not part of lxa; without it ADPro says "Error in module", as on 3.1.
 - `CreateNewProc()` with `NP_Cli` gives the new process the command name of `NP_CommandName`, or else the creator's; before, the name was empty. Programs made with SAS/C that were started this way overwrote memory (probe `dos/cliname`).
 - **The shell**: `Status` of another shell shows internal commands that wait, such as `Ask`, and "No command loaded" when a command has ended; before, the last one stayed (probe `dos/shellname`).

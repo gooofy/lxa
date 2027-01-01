@@ -1,0 +1,45 @@
+# Task S1: SysInfo's pages that sysinfo-gadgets does not show, and its benchmark.
+# Gadget IDs: SPEED 2, PRINT 3, DRIVES 4, EXPAND 10, ICACHE 12, QUIT 1; DF1: is at
+# (45,23) on the page DRIVES, its EXIT at (51,193).
+name: sysinfo-speed
+app: {manifest: SysInfo, writable: true}
+steps:
+  - launch
+  - frames: 150
+  - wait_idle: {timeout: 20000}
+  - frames: 100
+  - click: {gadget_id: 4}
+  - frames: 150
+  - snapshot: drives
+  - click: {xy: [45, 23]}
+  - frames: 100
+  - snapshot: drive-df1
+  - click: {xy: [51, 193]}
+  - frames: 50
+  - click: {gadget_id: 10}
+  - frames: 50
+  - snapshot: shrink
+  - click: {gadget_id: 10}
+  - frames: 50
+  - click: {gadget_id: 12}
+  - frames: 50
+  - snapshot: icache-off
+  - click: {gadget_id: 12}
+  - frames: 50
+  # lxa needs 2425 frames, most of them for its chip memory: it is so fast that
+  # SysInfo reads it a hundred times more often; the reference is ready after 800.
+  - click: {gadget_id: 2}
+  - frames: 2600
+  - snapshot:
+      name: speed
+      hide: &measured
+        - {xy: [98, 117], size: [38, 9], why: "Dhrystones: what SysInfo measures is how fast the host's emulator is"}
+        - {xy: [136, 126], size: [55, 74], why: "the factors, MFlops and chip speed, measured"}
+        - {xy: [40, 175], size: [52, 9], why: "Mips, measured"}
+        - {xy: [196, 118], size: [204, 9], why: "the bar of this machine, as long as the Dhrystones"}
+        - {xy: [540, 77], size: [62, 9], why: "MHz, measured"}
+        - {xy: [478, 109], size: [156, 9], why: "the comment, chosen by the Dhrystones"}
+  - click: {gadget_id: 3}
+  - frames: 100
+  - snapshot: {name: print, hide: *measured}
+  - quit

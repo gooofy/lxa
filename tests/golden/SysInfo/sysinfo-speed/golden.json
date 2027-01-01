@@ -1,0 +1,62 @@
+{
+ "app": "SysInfo",
+ "disabled": null,
+ "lxa_version": "0.17.0",
+ "note": "software lists in lxa's order, no 68040 MMU, no boards of UAE",
+ "pictures_sha256": "772a4b6bed53474471c371866ffd4d1b4724174c441833518827baedb27ef52f",
+ "promoted": "2027-01-01",
+ "ref_sha256": "456f2d30804d30449d5431432ae51c4ee4443a8df42bcff3bbca80b85845369f",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": true,
+ "scenario": "sysinfo-speed",
+ "snapshots": {
+  "drive-df1": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "drives": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "icache-off": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 1698,
+   "pixel_phase": 284,
+   "stdout_known_diff": null
+  },
+  "print": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 1640,
+   "pixel_phase": 284,
+   "stdout_known_diff": null
+  },
+  "shrink": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 1698,
+   "pixel_phase": 284,
+   "stdout_known_diff": null
+  },
+  "speed": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 1698,
+   "pixel_phase": 284,
+   "stdout_known_diff": null
+  }
+ }
+}

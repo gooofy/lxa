@@ -277,7 +277,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 ### Phase 255 — Missing libraries and resources
 **Class**: Compatibility. The DOS, machine-identity and outline-font parts moved to Phases 283–285.
 - [ ] Libraries: lowlevel, nonvolatile, rexxsupport (the ARexx support library of WB 3.1: ALLOCMEM, OPENPORT, GETPKT, SHOWDIR, ...; loaded by ADDLIB from ARexx programs, Phase 250 left it out).
-- [ ] Resources: battclock, battmem, FileSystem (misc.resource since 237b, disk.resource since 237c, potgo.resource since 237d). SysInfo needs these (Phase 234).
+- [ ] Resources: battmem, FileSystem (misc.resource since 237b, disk.resource since 237c, potgo.resource since 237d, battclock.resource since Task S1).
 - [ ] Gate: every library and resource listed opens, and its probes match the reference.
 
 ### Phase 256 — intuition / graphics / gadtools / layers stub inventory
@@ -485,10 +485,18 @@ Done in Task S18: the turns are 3.1's (probe `exec/turns`: 4 frames from each di
 ### Phase 284 — SysInfo and machine identity
 **Class**: Compatibility (split from Phase 255). Objective: the CIA and gate-array hardware a program uses to identify the machine reads as on the A4000 reference.
 - [ ] (from Phase 279) ciaa.resource: `AbleICR(0)` shows timer A enabled on 3.1 before anyone added a handler, and still after `RemICRVector()`; lxa switches the bit off there, as 3.1 does for the other timers. Find out why, then add the line for CIA-A to the probe `exec/ciatimer`.
-- [ ] (from Phase 240) SysInfo shows "Ramsey rev $F" and "Gary rev $0" on the A4000 reference, "N/A" on lxa: the A4000 gate-array registers are not emulated. Find the registers SysInfo reads with a relay/bus trace of lxa (clean-room: observe, never read Kickstart code), then probe their values on the reference.
-- [ ] (from Phase 234) Re-enable `SysInfoTest.DISABLED_{Memory,Boards,Libraries,Speed}Gadget…` (`sysinfo_gtest.cpp`): SysInfo busy-waits for 60 ticks of CIA-A's time-of-day counter ($BFE801-$BFEA01) and its DRIVES scan walks the DOS device list (exists since 237c - re-check); battclock.resource is missing. Since Task S24 the counter runs (probe `exec/ciatod`; reading only: writing, the alarm and CIA-B's counter of lines are missing), so look again at what is left. Golden `SysInfo/sysinfo-gadgets` records the divergence: SysInfo busy-waits for the TOD counter inside `Forbid()`, so since input.device runs as a task (Phase 251) its page clicks are not processed at all (the main window stays inactive).
-- [ ] (from Task S22) `SysBase` is at $808 in chip memory, on 3.1 at $078007F8 in fast memory (SysInfo: exec.library "CHIP RAM"). It is a variable of the ROM's bss; the regions of memory are 3.1's (probe `exec/memlist`).
-- [ ] Gate: the four `DISABLED_` SysInfo tests are re-enabled and pass; golden `SysInfo/sysinfo-gadgets` has no tree diffs or pixel budget.
+- [x] (Task S1) Ramsey and Gary at $DE0000-$DE7FFF, Alice in VPOSR, Lisa in $DFF07C answer as on the reference (probe `exec/chipids`), battclock.resource (`exec/battclock`, test `exec/battclock`: writing never reaches the host's clock), the versions and the order of the resources (`exec/resourcelist`), the versions of the devices in the ROM (`exec/romdevvers`), the sizes of an empty floppy drive (`dos/emptydrive`).
+- [x] (Task S1) The four `DISABLED_` tests of `sysinfo_gtest.cpp` are replaced by tests of every page, of the benchmark and of QUIT; golden `SysInfo/sysinfo-speed` has the drives page and the benchmark with its measured numbers hidden. All tree diffs of `SysInfo/sysinfo-gadgets` are gone.
+- [x] (from Task S22) `SysBase` is at $078007F8 in fast memory, with its vectors in front of it and the supervisor stack behind it (probe `exec/execbase`).
+- [x] (Task S1) MUL and DIV take the 68040's cycles, so that SysInfo measures 25.6 MHz on the virtual clock (before, 13.3). All other instructions still have the 68020's: about half of a real 68040's speed (Dhrystones 0.35 of an A4000).
+- [ ] (from Task S1) What still differs in SysInfo's pictures (up to 3270 pixels per page):
+  - the library list: lxa adds its libraries to `LibList` in an order of its own, has mathffp, mathtrans, mathieeedoubbas and mathieeedoubtrans there from the start, and all addresses are its own;
+  - MMU "NOT IN USE" and the address in VBR: the item about the 68040's MMU in Phase 275 owns them;
+  - BOARDS: 3.1 shows the boards of FS-UAE and the Zorro III memory; lxa has that memory without a `ConfigDev` for it;
+  - the lists of resources, ports and tasks: FileSystem and battmem resources (Phase 255), and 3.1's handlers, ConClip, IPrefs and the emulator's own.
+- [ ] (from Task S1) keymap.resource lists the keymap "usa" only, 3.1 also "usa1": measure its tables with a probe like `keymap/tables`, then add it.
+- [ ] (from Task S1) Chip memory is as fast as fast memory. SysInfo's chip test therefore takes 41 s of virtual time (about a second of real time).
+- [ ] Gate: golden `SysInfo/sysinfo-gadgets` has no pixel budget, or each pixel left is the emulator's own.
 
 ### Phase 285 — bullet.library (outline fonts)
 **Class**: Compatibility (split from Phase 255). Objective: the outline fonts of WB 3.1 open and render.
