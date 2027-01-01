@@ -572,6 +572,18 @@ if(BUILD_GTESTS AND GTEST_FOUND)
             LABELS "meta"
         )
 
+        # Task F2: nothing of the compiler's libamiga.a in any Amiga program
+        if(M68K_GCC)
+            add_test(
+                NAME alib_check
+                COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/alib_check.py ${CMAKE_BINARY_DIR}
+            )
+            set_tests_properties(alib_check PROPERTIES
+                TIMEOUT 60
+                LABELS "meta"
+            )
+        endif()
+
         # Phase 212: Python RDD tooling (pylxa bindings, snapshot bundles)
         add_test(
             NAME rdd_python
