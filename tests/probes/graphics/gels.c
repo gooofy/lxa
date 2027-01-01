@@ -4,8 +4,8 @@
  * (GetGBuffers/FreeGBuffers) and hardware sprite allocation (GetSprite/
  * GetExtSpriteA/FreeSprite).
  *
- * Setups follow the RKRM (GelsInfo with nextLine/lastColor, a ViewPort for
- * DrawGList/RemIBob, a RastPort with a BitMap for GetGBuffers): AmigaOS 3.1
+ * 3.1 needs all of this: a GelsInfo with nextLine and lastColor, a ViewPort for
+ * DrawGList() and RemIBob(), a RastPort with a BitMap for GetGBuffers().  It
  * hangs on DrawGList(rp, NULL) with Bobs and on GetGBuffers() with a
  * RastPort without BitMap.
  */
@@ -115,6 +115,9 @@ static void copper(void)
 
     gp_section("UCopperListInit again");
     ucl->CopList = cl ? cl : first;
+    /* the instructions go back before new ones are allocated: to the same place when the
+     * number is the same (with another number that depends on what else is free) */
+    UCopperListInit(ucl, 3);
     saved_ins = first->CopIns;
     again = UCopperListInit(ucl, 3);
     P_NULL("result", again);
@@ -137,26 +140,33 @@ static WORD *chip_words(WORD n)
     return (WORD *)gp_chip(NULL, (ULONG)n * 2);
 }
 
-static void init_gels(struct VSprite *head, struct VSprite *tail, struct GelsInfo *gi)
+/* the work space of a GelsInfo, behind it in one block */
+struct gels {
+    struct GelsInfo info;
+    WORD next_line[8], *last_color[8];
+    struct collTable collisions;
+};
+
+/* for the 64x32 pixels of the bitmap */
+static struct gels *make_gels(struct VSprite *head, struct VSprite *tail)
 {
-    InitGels(head, tail, gi);
-    gi->nextLine = (WORD *)AllocMem(8 * sizeof(WORD), MEMF_CLEAR);
-    gi->lastColor = (WORD **)AllocMem(8 * sizeof(LONG), MEMF_CLEAR);
-    gi->collHandler = (struct collTable *)AllocMem(sizeof(struct collTable), MEMF_CLEAR);
-    gi->sprRsrvd = 0xFC;
-    gi->leftmost = 0;
-    gi->rightmost = 63;
-    gi->topmost = 0;
-    gi->bottommost = 31;
-    rp.GelsInfo = gi;
+    struct gels *all = (struct gels *)AllocMem(sizeof(struct gels), MEMF_CLEAR);
+
+    all->info.nextLine = all->next_line;
+    all->info.lastColor = all->last_color;
+    all->info.collHandler = &all->collisions;
+    all->info.rightmost = 63;
+    all->info.bottommost = 31;
+    all->info.sprRsrvd = 0xfc;
+    InitGels(head, tail, &all->info);
+    rp.GelsInfo = &all->info;
+    return all;
 }
 
-static void free_gels(struct GelsInfo *gi)
+static void free_gels(struct gels *all)
 {
-    FreeMem(gi->nextLine, 8 * sizeof(WORD));
-    FreeMem(gi->lastColor, 8 * sizeof(LONG));
-    FreeMem(gi->collHandler, sizeof(struct collTable));
     rp.GelsInfo = NULL;
+    FreeMem(all, sizeof(struct gels));
 }
 
 static void init_vs(struct VSprite *vs, WORD x, WORD y, WORD *image, WORD flags)
@@ -206,7 +216,7 @@ static void background(BOOL pattern)
 static void remibob(WORD flags, BOOL save, BOOL pattern)
 {
     struct VSprite head, tail, base_vs, cover_vs;
-    struct GelsInfo gi;
+    struct gels *gels;
     struct Bob base, cover;
     struct ViewPort vp;
     WORD *image = chip_words(1);
@@ -214,7 +224,7 @@ static void remibob(WORD flags, BOOL save, BOOL pattern)
     image[0] = (WORD)0x8000;
     background(pattern);
     InitVPort(&vp);
-    init_gels(&head, &tail, &gi);
+    gels = make_gels(&head, &tail);
     init_bob(&base, &base_vs, 4, 4, image, flags, save);
     init_bob(&cover, &cover_vs, 5, 4, image, flags, save);
     AddBob(&base, &rp);
@@ -257,7 +267,7 @@ static void remibob(WORD flags, BOOL save, BOOL pattern)
     P_HEX("flags cover", (UWORD)cover.Flags);
     P_HEX("vsflags cover", (UWORD)cover_vs.Flags);
     P_BOOL("list empty", head.NextVSprite == &tail);
-    free_gels(&gi);
+    free_gels(gels);
     gp_chip_free();
 }
 
