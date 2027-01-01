@@ -273,6 +273,8 @@ protected:
     /* ---- Shared state (lives for the entire test suite) ---- */
     static bool s_setup_ok;
     static lxa_window_info_t s_window_info;
+    static constexpr ScreenArea kTitleBar = {0, 0, 639, 10};
+    static std::vector<int> s_title_bar;        /* before any menu was open */
     static std::string s_ram_dir;
     static std::string s_t_dir;
     static std::string s_env_dir;
@@ -342,6 +344,7 @@ protected:
             lxa_run_cycles(100000);
         }
 
+        s_title_bar = ReadPens(kTitleBar);
         s_setup_ok = true;
     }
 
@@ -375,25 +378,12 @@ protected:
             lxa_run_cycles(cycles_per_iteration);
         }
     }
-
-    int CountContentPixels(int x1, int y1, int x2, int y2, int bg_color = 0) {
-        lxa_flush_display();
-        int count = 0;
-        for (int y = y1; y <= y2; y++) {
-            for (int x = x1; x <= x2; x++) {
-                int pen;
-                if (lxa_read_pixel(x, y, &pen) && pen != bg_color) {
-                    count++;
-                }
-            }
-        }
-        return count;
-    }
 };
 
 /* Static member definitions */
 bool                SimpleMenuPixelTest::s_setup_ok = false;
 lxa_window_info_t   SimpleMenuPixelTest::s_window_info = {};
+std::vector<int>    SimpleMenuPixelTest::s_title_bar;
 std::string         SimpleMenuPixelTest::s_ram_dir;
 std::string         SimpleMenuPixelTest::s_t_dir;
 std::string         SimpleMenuPixelTest::s_env_dir;
@@ -409,14 +399,6 @@ TEST_F(SimpleMenuPixelTest, MenuDropdownClearedAfterSelection) {
 TEST_F(SimpleMenuPixelTest, ScreenTitleBarRestoredAfterMenu) {
     /* Test that the screen title bar is properly restored after menu mode ends.
      * The Workbench title "Workbench Screen" should be visible again. */
-    lxa_flush_display();
-    
-    /* the whole title bar */
-    lxa_screen_info_t screen;
-    ASSERT_TRUE(lxa_get_screen_info(&screen));
-    const ScreenArea bar = {0, 0, screen.width - 1, 10};
-    const std::vector<int> before = ReadPens(bar);
-    
     /* Open and close menu */
     int menu_bar_x = 20;
     int menu_bar_y = 5;
@@ -430,7 +412,7 @@ TEST_F(SimpleMenuPixelTest, ScreenTitleBarRestoredAfterMenu) {
     lxa_flush_display();
     
     /* its ground is not pen 0, so only a comparison says something */
-    EXPECT_EQ(CountDifferent(before, ReadPens(bar)), 0)
+    EXPECT_EQ(CountDifferent(s_title_bar, ReadPens(kTitleBar)), 0)
         << "The screen's title should be back after the menu closes";
 }
 
