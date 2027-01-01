@@ -8,6 +8,8 @@ Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 - `CreateNewProc()` with `NP_Cli` gives the new process the command name of `NP_CommandName`, or else the creator's; before, the name was empty. Programs made with SAS/C that were started this way overwrote memory (probe `dos/cliname`).
 - **The shell**: `Status` of another shell shows internal commands that wait, such as `Ask`, and "No command loaded" when a command has ended; before, the last one stayed (probe `dos/shellname`).
 - `ActivateWindow(NULL)` does nothing, as on 3.1; before, no window was active after it (probe `intuition/activatenone`).
+- lxa no longer crashes when a program asks for a library or device with an address as its name where no memory is, and the message about a missing library no longer names the shell's drawer when a helper of a command asked for it.
+- **For developers**: `src/alib` has the functions of Commodore's amiga.lib (`NewList()`, `CreatePort()`, `DoMethod()`, `HotKey()`, memory pools, ...) under the MIT License, for any Amiga program ([src/alib/README.md](src/alib/README.md)). lxa's own programs, samples and tests use them; nothing of the cross-compiler's `libamiga.a` is linked any more.
 
 ## 0.17.0
 

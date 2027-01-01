@@ -24,6 +24,12 @@ bgui.library, which older versions had, were taken out, and arp.library before
 them. Tests that need one take it from an installed application (`rdd: app
 library` in a probe) and are skipped without it.
 
+**Nothing of `amiga.lib`.** The cross-compiler adds its `libamiga.a`, a file of
+unknown terms, to every program unless it is told not to. lxa's build leaves it
+out (`link_amiga()` in `src/alib/CMakeLists.txt`) and takes those functions from
+[src/alib](../src/alib/README.md), lxa's own. ctest `alib_check` fails when a
+program of the build has a part of `libamiga.a`.
+
 **AROS code may not be ported (decided 2026-10-10).** AROS is a reference
 only. The two AROS components ported before that decision were replaced by
 lxa's own code in Phase 245: the BCPL support (`doc/bcpl.md`) and the

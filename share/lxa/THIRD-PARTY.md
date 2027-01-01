@@ -156,13 +156,13 @@ The Amiga programs and disk libraries are made with m68k-amigaos-gcc
 (<https://codeberg.org/bebbo/amiga-gcc>), whose linker adds what they use of the
 libraries below. Which parts these are was read from the linker's maps of a whole
 installation, their terms from the sources of the same compiler (GCC 6.5.0b, seen
-2026-12-30). `lxa.rom` contains none of them. A build also makes programs for
-lxa's tests, which are not installed; most of those contain parts of the
-compiler's `libamiga.a`, a file without source, origin or terms that seems to be
-Commodore's `amiga.lib` in another format. Nothing in an installation does.
+2026-12-30). `lxa.rom` contains none of them. The same libraries are in the
+programs that a build makes for lxa's tests, which are not installed.
 
-**Open point**: the terms of `libamiga.a` are not known. This concerns only who
-passes on the built test programs.
+The compiler's `libamiga.a`, a file without source, origin or terms that seems to
+be Commodore's `amiga.lib` in another format, is in no program of a build, tests
+included: lxa has its own functions of that kind (`src/alib`, MIT), and ctest
+`alib_check` reads the linker's map of every program.
 
 | Library | Ends up in |
 |---|---|
