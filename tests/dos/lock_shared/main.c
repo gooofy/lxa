@@ -52,6 +52,14 @@ static void print_error(LONG err)
     print(buf);
 }
 
+static int errors = 0;
+
+static void fail(const char *s)
+{
+    errors++;
+    print(s);
+}
+
 int main(void)
 {
     BPTR lock1, lock2;
@@ -105,7 +113,7 @@ int main(void)
     if (err == ERROR_OBJECT_NOT_FOUND || err == ERROR_DIR_NOT_FOUND) {
         print("  Correct error code: OK\n");
     } else {
-        print("  WARNING: Unexpected error code\n");
+        fail("  ERROR: Unexpected error code\n");
     }
     
     /* Test 3: Lock on current directory ("" - "." is an ordinary name in AmigaDOS) */
@@ -123,12 +131,18 @@ int main(void)
         if (fib->fib_DirEntryType > 0) {
             print("  Current dir is a directory: OK\n");
         } else {
-            print("  ERROR: Current dir should be a directory\n");
+            fail("  ERROR: Current dir should be a directory\n");
         }
+    } else {
+        fail("  ERROR: Could not examine the current directory\n");
     }
     if (fib) FreeMem(fib, sizeof(struct FileInfoBlock));
     UnLock(lock1);
     
+    if (errors) {
+        print("\nSOME TESTS FAILED!\n");
+        return 10;
+    }
     print("\nAll tests passed!\n");
     return 0;
 }

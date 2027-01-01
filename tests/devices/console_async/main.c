@@ -68,6 +68,14 @@ static void print_num(LONG num)
     print(buf);
 }
 
+static int errors = 0;
+
+static void fail(const char *s)
+{
+    errors++;
+    print(s);
+}
+
 int main(void)
 {
     struct MsgPort *conPort;
@@ -253,14 +261,13 @@ int main(void)
     if (!(conReq->io_Flags & IOF_QUICK)) {
         print("OK: IOF_QUICK cleared - request went async\n");
     } else {
-        /* If IOF_QUICK is still set, it completed immediately (maybe had buffered data) */
-        print("NOTE: Request completed immediately (IOF_QUICK set)\n");
+        fail("FAIL: Request completed immediately (IOF_QUICK set)\n");
     }
 
     if (!CheckIO((struct IORequest *)conReq)) {
         print("OK: CheckIO reports pending async read\n");
     } else {
-        print("NOTE: CheckIO reports immediate completion\n");
+        fail("FAIL: CheckIO reports immediate completion\n");
     }
     
     /* Test 2: AbortIO should cancel the pending read */
@@ -280,20 +287,14 @@ int main(void)
         /* Check the error code */
         if (conReq->io_Error == IOERR_ABORTED) {
             print("OK: Request aborted with IOERR_ABORTED\n");
-        } else if (conReq->io_Error == 0) {
-            /* AbortIO returned 0 - request wasn't abortable or already completed */
-            print("NOTE: Request completed (error=0, actual=");
-            print_num(conReq->io_Actual);
-            print(")\n");
         } else {
-            print("WARN: Unexpected error code: ");
+            fail("FAIL: Unexpected error code: ");
             print_num(conReq->io_Error);
             print("\n");
         }
     } else {
-        /* Request already completed (had input or completed sync) */
         WaitIO((struct IORequest *)conReq);
-        print("NOTE: Request already completed (actual=");
+        fail("FAIL: Request already completed (actual=");
         print_num(conReq->io_Actual);
         print(")\n");
     }
@@ -317,15 +318,14 @@ int main(void)
         if (conReq->io_Error == 0) {
             print("OK: CMD_WRITE completed successfully\n");
         } else {
-            print("FAIL: CMD_WRITE error=");
+            fail("FAIL: CMD_WRITE error=");
             print_num(conReq->io_Error);
             print("\n");
         }
     }
     
-    print("\nPASS: All console async tests completed\n");
-
     /* Cleanup */
+    print("\n");
     CloseDevice((struct IORequest *)conReq);
     print("OK: console.device closed\n");
 
@@ -359,6 +359,11 @@ int main(void)
     
     CloseLibrary((struct Library *)IntuitionBase);
     print("OK: Cleanup complete\n");
-    
+
+    if (errors) {
+        print("\nFAIL: Console async tests had errors\n");
+        return 10;
+    }
+    print("\nPASS: All console async tests completed\n");
     return 0;
 }

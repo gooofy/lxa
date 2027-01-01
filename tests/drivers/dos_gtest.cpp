@@ -15,10 +15,7 @@ protected:
         LxaTest::SetUp();
     }
 
-    /**
-     * Helper to run a dos test binary and check for PASS/FAIL
-     */
-    void RunDosTest(const char* name, int timeout_ms = 5000) {
+    void RunDosTest(const char* name, int timeout_ms = 5000, const char* passed = "PASS") {
         // The programs create and delete files in their current directory
         // (their own).  The ref_expected_outputs shards run the same
         // programs in parallel, so run a private copy in this test's RAM:.
@@ -31,30 +28,7 @@ protected:
             ASSERT_EQ(system(cmd.c_str()), 0) << cmd;
             path = "RAM:Tests/Dos/" + std::string(name);
         }
-        int result = RunProgram(path.c_str(), "", timeout_ms);
-        
-        std::string output = GetOutput();
-        
-        // Output result for debugging if test fails
-        if (result != 0 || output.find("FAIL:") != std::string::npos || output.find("FAIL") != std::string::npos) {
-            SCOPED_TRACE("Test Output:\n" + output);
-        }
-
-        EXPECT_EQ(result, 0) << "Test " << name << " exited with non-zero code";
-        
-        // Check for various success markers
-        bool passed = (output.find("PASS:") != std::string::npos) || 
-                      (output.find("PASS\n") != std::string::npos) ||
-                      (output.find("All tests passed!") != std::string::npos) ||
-                      (output.find("All Tests Completed") != std::string::npos) ||
-                      (output.find("All character I/O tests completed") != std::string::npos) ||
-                      (output.find("All VPrintf tests completed") != std::string::npos) ||
-                      (output.find("Done.") != std::string::npos) ||
-                      (output.find("Failed: 0") != std::string::npos) ||
-                      (output.find("Hello, World!") != std::string::npos && std::string(name) == "HelloWorld");
-        
-        EXPECT_TRUE(passed) << "Test " << name << " did not report success";
-        EXPECT_EQ(output.find("FAIL:"), std::string::npos) << "Test " << name << " reported one or more FAILURES";
+        RunTestProgram(path, timeout_ms, "", passed);
     }
 };
 
@@ -75,19 +49,19 @@ TEST_F(DosTest, CreateDir) {
 }
 
 TEST_F(DosTest, FHUtils) {
-    RunDosTest("FHUtils");
+    RunDosTest("FHUtils", 5000, "=== All Tests Completed ===");
 }
 
 TEST_F(DosTest, FileIO) {
-    RunDosTest("FileIO");
+    RunDosTest("FileIO", 5000, "All tests passed!");
 }
 
 TEST_F(DosTest, HelloWorld) {
-    RunDosTest("HelloWorld");
+    RunDosTest("HelloWorld", 5000, "Hello, World!");
 }
 
 TEST_F(DosTest, LockShared) {
-    RunDosTest("LockShared");
+    RunDosTest("LockShared", 5000, "All tests passed!");
 }
 
 TEST_F(DosTest, MatchFirst) {
@@ -99,7 +73,7 @@ TEST_F(DosTest, PathNavigation) {
 }
 
 TEST_F(DosTest, PathUtils) {
-    RunDosTest("PathUtils");
+    RunDosTest("PathUtils", 5000, "Done.");
 }
 
 TEST_F(DosTest, Patterns) {
@@ -149,7 +123,7 @@ TEST_F(DosTest, FileIOErrors) {
 }
 
 TEST_F(DosTest, LockExamine) {
-    RunDosTest("LockExamine");
+    RunDosTest("LockExamine", 5000, "All tests passed!");
 }
 
 TEST_F(DosTest, LockRecord) {

@@ -88,8 +88,11 @@ static void test_ok(const char *msg)
     print("\n");
 }
 
+static int errors = 0;
+
 static void test_fail(const char *msg)
 {
+    errors++;
     print("FAIL: ");
     print(msg);
     print("\n");
@@ -552,6 +555,10 @@ int main(void)
     DeleteIORequest((struct IORequest *)input_req);
     DeleteMsgPort(input_port);
 
+    if (errors) {
+        print("FAIL: input.device had errors\n");
+        return 10;
+    }
     print("PASS: input.device tests passed\n");
     return 0;
 }

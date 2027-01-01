@@ -37,6 +37,7 @@ int main(void)
     struct IOStdReq *consoleIO;
     struct MsgPort *consolePort;
     char buf[16];
+    BOOL right;
     
     IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 0);
     
@@ -67,9 +68,12 @@ int main(void)
     consoleIO->io_Length = 1;
     DoIO((struct IORequest *)consoleIO);
     
-    if (consoleIO->io_Actual > 0) {
+    right = consoleIO->io_Error == 0 && consoleIO->io_Actual == 1 && buf[0] == 'A';
+    if (right) {
         print("Got input\n");
         print("PASS: input_console all tests passed\n");
+    } else {
+        print("FAIL: not the A that was typed\n");
     }
     
     CloseDevice((struct IORequest *)consoleIO);
@@ -78,5 +82,5 @@ int main(void)
     CloseWindow(win);
     CloseLibrary((struct Library *)IntuitionBase);
     
-    return 0;
+    return right ? 0 : 10;
 }

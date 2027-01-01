@@ -53,6 +53,14 @@ static void print_num(LONG n)
     print(p);
 }
 
+static int errors = 0;
+
+static void fail(const char *s)
+{
+    errors++;
+    print(s);
+}
+
 /* Helper to check if a pixel is set (non-zero) */
 static BOOL is_pixel_set(struct RastPort *rp, LONG x, LONG y)
 {
@@ -147,13 +155,13 @@ int main(void)
     {
         result = AreaEllipse(rp, 100, 100, 30, 30);
         if (result != 0) {
-            print("  FAIL: AreaEllipse returned error: ");
+            fail("  FAIL: AreaEllipse returned error: ");
             print_num(result);
             print("\n");
         } else {
             result = AreaEnd(rp);
             if (result != 0) {
-                print("  FAIL: AreaEnd returned error: ");
+                fail("  FAIL: AreaEnd returned error: ");
                 print_num(result);
                 print("\n");
             } else {
@@ -166,8 +174,7 @@ int main(void)
                 if (has_pixels) {
                     print("  OK: Circle outline drawn\n");
                 } else {
-                    print("  WARN: No pixels detected (might be OK if outline is thin)\n");
-                    print("  OK: Functions executed without error\n");
+                    fail("  FAIL: No pixels detected\n");
                 }
             }
         }
@@ -182,11 +189,11 @@ int main(void)
     {
         result = AreaEllipse(rp, 100, 100, 50, 30);
         if (result != 0) {
-            print("  FAIL: AreaEllipse returned error\n");
+            fail("  FAIL: AreaEllipse returned error\n");
         } else {
             result = AreaEnd(rp);
             if (result != 0) {
-                print("  FAIL: AreaEnd returned error\n");
+                fail("  FAIL: AreaEnd returned error\n");
             } else {
                 /* Check horizontal extent is wider */
                 BOOL has_wide = is_pixel_set(rp, 150, 100) ||   /* far right */
@@ -195,8 +202,7 @@ int main(void)
                 if (has_wide) {
                     print("  OK: Horizontal ellipse drawn\n");
                 } else {
-                    print("  WARN: Could not verify extent\n");
-                    print("  OK: Functions executed without error\n");
+                    fail("  FAIL: The ellipse does not reach its extent\n");
                 }
             }
         }
@@ -211,11 +217,11 @@ int main(void)
     {
         result = AreaEllipse(rp, 100, 100, 30, 50);
         if (result != 0) {
-            print("  FAIL: AreaEllipse returned error\n");
+            fail("  FAIL: AreaEllipse returned error\n");
         } else {
             result = AreaEnd(rp);
             if (result != 0) {
-                print("  FAIL: AreaEnd returned error\n");
+                fail("  FAIL: AreaEnd returned error\n");
             } else {
                 /* Check vertical extent is taller */
                 BOOL has_tall = is_pixel_set(rp, 100, 150) ||   /* far bottom */
@@ -224,8 +230,7 @@ int main(void)
                 if (has_tall) {
                     print("  OK: Vertical ellipse drawn\n");
                 } else {
-                    print("  WARN: Could not verify extent\n");
-                    print("  OK: Functions executed without error\n");
+                    fail("  FAIL: The ellipse does not reach its extent\n");
                 }
             }
         }
@@ -240,13 +245,13 @@ int main(void)
     {
         result = AreaEllipse(rp, 50, 50, 0, 0);
         if (result != 0) {
-            print("  FAIL: AreaEllipse returned error\n");
+            fail("  FAIL: AreaEllipse returned error\n");
         } else {
             result = AreaEnd(rp);
             if (result == 0) {
                 print("  OK: Degenerate point handled\n");
             } else {
-                print("  FAIL: AreaEnd returned error\n");
+                fail("  FAIL: AreaEnd returned error\n");
             }
         }
     }
@@ -260,13 +265,13 @@ int main(void)
     {
         result = AreaEllipse(rp, 50, 50, 5, 3);
         if (result != 0) {
-            print("  FAIL: AreaEllipse returned error\n");
+            fail("  FAIL: AreaEllipse returned error\n");
         } else {
             result = AreaEnd(rp);
             if (result == 0) {
                 print("  OK: Small ellipse drawn\n");
             } else {
-                print("  FAIL: AreaEnd returned error\n");
+                fail("  FAIL: AreaEnd returned error\n");
             }
         }
     }
@@ -281,20 +286,20 @@ int main(void)
         /* First ellipse */
         result = AreaEllipse(rp, 50, 50, 20, 20);
         if (result != 0) {
-            print("  FAIL: First AreaEllipse failed\n");
+            fail("  FAIL: First AreaEllipse failed\n");
         } else {
             result = AreaEnd(rp);
             if (result != 0) {
-                print("  FAIL: First AreaEnd failed\n");
+                fail("  FAIL: First AreaEnd failed\n");
             } else {
                 /* Second ellipse */
                 result = AreaEllipse(rp, 150, 150, 25, 15);
                 if (result != 0) {
-                    print("  FAIL: Second AreaEllipse failed\n");
+                    fail("  FAIL: Second AreaEllipse failed\n");
                 } else {
                     result = AreaEnd(rp);
                     if (result != 0) {
-                        print("  FAIL: Second AreaEnd failed\n");
+                        fail("  FAIL: Second AreaEnd failed\n");
                     } else {
                         print("  OK: Two ellipses drawn in sequence\n");
                     }
@@ -314,7 +319,7 @@ int main(void)
         if (result == -1) {
             print("  OK: NULL RastPort rejected (returned -1)\n");
         } else {
-            print("  WARN: Expected -1, got ");
+            fail("  FAIL: Expected -1, got ");
             print_num(result);
             print("\n");
         }
@@ -326,7 +331,7 @@ int main(void)
     {
         result = AreaEllipse(rp, 100, 100, 30, 30);
         if (result != 0) {
-            print("  FAIL: AreaEllipse failed\n");
+            fail("  FAIL: AreaEllipse failed\n");
         } else {
             /* AreaInfo should contain some vertices */
             if (areainfo->Count > 0) {
@@ -334,7 +339,7 @@ int main(void)
                 print_num(areainfo->Count);
                 print(" vertices\n");
             } else {
-                print("  FAIL: AreaInfo has no vertices\n");
+                fail("  FAIL: AreaInfo has no vertices\n");
             }
             
             /* Clean up */
@@ -349,16 +354,16 @@ int main(void)
         SetRast(rp, 0);
         result = AreaCircle(rp, 60, 60, 12);
         if (result != 0) {
-            print("  FAIL: AreaCircle returned error\n");
+            fail("  FAIL: AreaCircle returned error\n");
         } else if (areainfo->Count != 2) {
-            print("  FAIL: AreaCircle did not record the expected ellipse marker pair\n");
+            fail("  FAIL: AreaCircle did not record the expected ellipse marker pair\n");
         } else {
             result = AreaEnd(rp);
             if (result != 0) {
-                print("  FAIL: AreaEnd after AreaCircle returned error\n");
+                fail("  FAIL: AreaEnd after AreaCircle returned error\n");
             } else if (!is_pixel_set(rp, 72, 60) || !is_pixel_set(rp, 48, 60) ||
                        !is_pixel_set(rp, 60, 48) || !is_pixel_set(rp, 60, 72)) {
-                print("  FAIL: AreaCircle did not render the expected circle extents\n");
+                fail("  FAIL: AreaCircle did not render the expected circle extents\n");
             } else {
                 print("  OK: AreaCircle shorthand matches AreaEllipse(r,r)\n");
             }
@@ -374,6 +379,10 @@ int main(void)
     FreeMem(rp, sizeof(struct RastPort));
     FreeBitMap(bm);
     
+    if (errors) {
+        print("FAIL: area_ellipse had errors\n");
+        return 10;
+    }
     print("PASS: area_ellipse all tests passed\n");
     return 0;
 }

@@ -31,42 +31,8 @@ protected:
         LxaTest::SetUp();
     }
 
-    /**
-     * Run a test program under SYS:Tests/Datatypes/ and assert it passes.
-     * Mirrors the pattern in misc_gtest.cpp::RunMiscTest().
-     */
     void RunDTTest(const char *name, int timeout_ms = 8000) {
-        std::string path = std::string("SYS:Tests/Datatypes/") + name;
-        int result = RunProgram(path.c_str(), "", timeout_ms);
-
-        std::string output = GetOutput();
-
-        if (result != 0 || output.find("\nFAIL:") != std::string::npos ||
-            output.find("\nERROR:") != std::string::npos) {
-            SCOPED_TRACE("Test Output:\n" + output);
-        }
-
-        /* Accept rv=-1 (timed out) if the program already printed PASS */
-        bool has_pass = output.find("PASS") != std::string::npos ||
-                        output.find("All tests PASSED") != std::string::npos;
-        bool has_fail = output.find("\nFAIL:") != std::string::npos ||
-                        output.find("\nERROR:") != std::string::npos ||
-                        output.find("FAIL\n") != std::string::npos;
-
-        if (result == -1 && has_pass && !has_fail) {
-            /* Timeout but already reported success — acceptable */
-        } else {
-            EXPECT_EQ(result, 0) << "Test " << name
-                                 << " exited with non-zero code.\nOutput:\n"
-                                 << output;
-        }
-
-        EXPECT_TRUE(has_pass)
-            << "Test " << name << " did not report success.\nOutput:\n"
-            << output;
-        EXPECT_FALSE(has_fail)
-            << "Test " << name << " reported failure.\nOutput:\n"
-            << output;
+        RunTestProgram(std::string("SYS:Tests/Datatypes/") + name, timeout_ms);
     }
 };
 

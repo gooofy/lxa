@@ -136,7 +136,7 @@ int main(void)
     struct PingPongMsg *msg;
     struct Process *childProc;
     BPTR out = Output();
-    LONG exchanges = 0;
+    LONG exchanges = 0, wrong = 0;
 
     g_mainTask = FindTask(NULL);
     SetSignal(0, SIGBREAKF_CTRL_F);
@@ -195,6 +195,9 @@ int main(void)
         if (msg)
         {
             Write(out, (CONST APTR)"Main: Received message\n", 23);
+            /* both sides have counted each exchange so far */
+            if (msg->pp_Counter != exchanges * 2)
+                wrong++;
 
             exchanges++;
 
@@ -225,6 +228,11 @@ int main(void)
     RemPort(mainPort);
     DeleteMsgPort(mainPort);
 
+    if (wrong)
+    {
+        Write(out, (CONST APTR)"FAIL: a message with another number\n", 36);
+        return 10;
+    }
     Write(out, (CONST APTR)"PASS: Ping-pong test\n", 21);
     return 0;
 }

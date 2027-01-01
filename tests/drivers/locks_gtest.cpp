@@ -7,12 +7,7 @@ using namespace lxa::testing;
 class LocksTest : public LxaUITest, public ::testing::WithParamInterface<int> {
 protected:
     void Run(const char *program, const std::string &args, const char *last) {
-        int result = RunProgram((std::string("SYS:Tests/Intuition/") + program).c_str(), args.c_str(), 120000);
-        std::string output = GetOutput();
-
-        EXPECT_EQ(result, 0) << output;
-        EXPECT_NE(output.find(last), std::string::npos) << output;
-        EXPECT_EQ(output.find("FAIL:"), std::string::npos) << output;
+        RunTestProgram(std::string("SYS:Tests/Intuition/") + program, 120000, args, last);
     }
 };
 

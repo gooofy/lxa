@@ -228,8 +228,7 @@ int main(void)
     print("READY: inject absolute moves\n");
 
     /* In absolute mode, MouseX/Y should be window-relative coordinates.
-     * Host injects at (windowX+130, windowY+50), which is window-relative
-     * (130 - borderLeft, 50 - borderTop) ≈ (126, 39) for standard border. */
+     * Host injects at (windowX+130, windowY+70). */
     got_move = 0;
     WaitPort(window->UserPort);
     while ((msg = (struct IntuiMessage *)GetMsg(window->UserPort)) != NULL)
@@ -242,16 +241,14 @@ int main(void)
             print_num("  ABS_MOUSEMOVE MouseX=", mx);
             print_num("  ABS_MOUSEMOVE MouseY=", my);
 
-            /* Absolute mode: values should be window-relative (positive,
-             * similar to the coordinate we injected minus window left/top
-             * border offsets). Should NOT be small deltas. */
-            if (mx > 20)
+            if (mx == 130 && my == 70)
             {
-                print("  OK: Absolute coords (large positive values)\n");
+                print("  OK: Absolute coordinates\n");
             }
             else
             {
-                print("  WARN: Coordinates look like deltas, not absolute\n");
+                print("  FAIL: Expected (130,70)\n");
+                errors++;
             }
             got_move = 1;
         }

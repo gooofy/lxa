@@ -33,11 +33,7 @@ TEST_F(VirtualClockTest, IsDeterministicByDefault)
 
 TEST_F(VirtualClockTest, ApplicationTimeSourcesAreConsistent)
 {
-    int rc = RunProgram("SYS:Tests/Devices/VClock", "", 20000);
-    std::string out = GetOutput();
-    EXPECT_EQ(rc, 0) << out;
-    EXPECT_NE(out.find("PASS: virtual clock consistent"), std::string::npos) << out;
-    EXPECT_EQ(out.find("FAIL"), std::string::npos) << out;
+    RunTestProgram("SYS:Tests/Devices/VClock", 20000, "", "PASS: virtual clock consistent");
 }
 
 TEST_F(VirtualClockTest, DefaultEpochIs2024)
@@ -201,8 +197,7 @@ TEST_F(VirtualClockTest, ConsoleInputNeverBlocksOnHostStdin)
     close(fds[0]);
     close(fds[1]);
 
-    EXPECT_EQ(rc, 0) << out;
-    EXPECT_NE(out.find("PASS: stdin_eof"), std::string::npos) << out;
+    ExpectPassed("StdinEOF", rc, out, "PASS: stdin_eof");
 }
 
 /* ------------------------------------------------------------------ */

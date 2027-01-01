@@ -19,23 +19,6 @@ protected:
         LxaUITest::SetUp();
     }
 
-    bool WaitForOutputContains(const char* marker, int timeout_ms = 5000) {
-        EmuDeadline deadline(timeout_ms);
-
-        while (true) {
-            RunCyclesWithVBlank(1);
-
-            std::string output = GetOutput();
-            if (output.find(marker) != std::string::npos) {
-                return true;
-            }
-
-            if (deadline.Expired()) {
-                return false;
-            }
-        }
-    }
-
     void SlowTypeString(const char* str, int settle_vblanks = 3) {
         char ch[2] = {0, 0};
 
@@ -156,14 +139,7 @@ protected:
             RunCyclesWithVBlank(30);
         }
         
-        lxa_run_until_exit(timeout_ms);
-        
-        std::string output = GetOutput();
-        if (output.find("FAIL") != std::string::npos) {
-            SCOPED_TRACE("Test Output:\n" + output);
-        }
-
-        EXPECT_NE(output.find("PASS"), std::string::npos) << "Test " << name << " did not report success";
+        ExpectPassedAtExit(path, timeout_ms);
     }
 
     /* drag drag_write's window up and down in every frame, `rows' steps of
@@ -186,8 +162,7 @@ protected:
         lxa_inject_mouse(x, y, 0, LXA_EVENT_MOUSEBUTTON);
 
         /* emulated time: 150 rounds take some 10 s, a deadlock forever */
-        EXPECT_EQ(lxa_run_until_exit(30000), 0) << "deadlock";
-        EXPECT_NE(GetOutput().find("PASS"), std::string::npos) << GetOutput();
+        ExpectPassedAtExit("drag_write", 30000);
     }
 };
 
@@ -201,12 +176,7 @@ TEST_F(ConsoleTest, RawEventsUnit) { RunConsoleTest("raw_events_unit"); }
 TEST_F(ConsoleTest, ScrollbackUnit) { RunConsoleTest("scrollback_unit"); }
 TEST_F(ConsoleTest, CloseOrder) { RunConsoleTest("close_order"); }
 TEST_F(ConsoleTest, KeymapUnit) { RunConsoleTest("keymap_unit"); }
-TEST_F(ConsoleTest, ConsoleAsync) {
-    int result = RunProgram("SYS:Tests/Devices/ConsoleAsync");
-    EXPECT_EQ(result, 0);
-    std::string output = GetOutput();
-    EXPECT_NE(output.find("PASS"), std::string::npos);
-}
+TEST_F(ConsoleTest, ConsoleAsync) { RunTestProgram("SYS:Tests/Devices/ConsoleAsync"); }
 TEST_F(ConsoleTest, ConHandler) { RunConsoleTest("con_handler"); }
 TEST_F(ConsoleTest, ConRepair) { RunConsoleTest("ConRepair"); }
 TEST_F(ConsoleTest, SetMode) { RunConsoleTest("setmode"); }
@@ -260,12 +230,7 @@ TEST_F(ConsoleTest, KP2Test) { RunConsoleTest("kp2_test"); }
 TEST_F(ConsoleTest, InputInject) { RunConsoleTest("input_inject"); }
 TEST_F(ConsoleTest, InputConsole) { RunConsoleTest("input_console"); }
 
-TEST_F(ConsoleTest, ConsoleAdvanced) {
-    int result = RunProgram("SYS:Tests/ConsoleAdvanced/console_advanced");
-    EXPECT_EQ(result, 0);
-    std::string output = GetOutput();
-    EXPECT_NE(output.find("PASS"), std::string::npos);
-}
+TEST_F(ConsoleTest, ConsoleAdvanced) { RunTestProgram("SYS:Tests/ConsoleAdvanced/console_advanced"); }
 
 int main(int argc, char **argv) {
     ::testing::InitGoogleTest(&argc, argv);

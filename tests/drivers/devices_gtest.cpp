@@ -13,20 +13,6 @@ using namespace lxa::testing;
 
 class DeviceTest : public LxaTest {
 protected:
-    bool WaitForOutputContains(const char* marker, int timeout_ms = 5000) {
-        int elapsed = 0;
-
-        while (elapsed < timeout_ms) {
-            RunCyclesWithVBlank(1);
-            if (GetOutput().find(marker) != std::string::npos) {
-                return true;
-            }
-            elapsed += 16;
-        }
-
-        return false;
-    }
-
     void RunKeyboardDeviceTest(int timeout_ms = 10000) {
         int result = lxa_load_program("SYS:Tests/Devices/Keyboard", "");
         ASSERT_EQ(result, 0) << "Failed to load keyboard device test";
@@ -50,37 +36,11 @@ protected:
         ASSERT_TRUE(lxa_inject_key(RESET_WARNING, QUAL_LSHIFT, true));
         RunCyclesWithVBlank(20);
 
-        result = lxa_run_until_exit(timeout_ms);
-
-        std::string output = GetOutput();
-        if (result != 0 || output.find("FAIL:") != std::string::npos) {
-            SCOPED_TRACE("Test Output:\n" + output);
-        }
-
-        EXPECT_EQ(result, 0) << "Test Keyboard exited with non-zero code";
-        EXPECT_NE(output.find("PASS: keyboard.device tests passed"), std::string::npos)
-            << "Keyboard device test did not report success";
+        ExpectPassedAtExit("Keyboard", timeout_ms, "PASS: keyboard.device tests passed");
     }
 
     void RunDeviceTest(const char* name, int timeout_ms = 5000) {
-        std::string path = "SYS:Tests/Devices/" + std::string(name);
-        int result = RunProgram(path.c_str(), "", timeout_ms);
-        
-        std::string output = GetOutput();
-        
-        if (result != 0 || output.find("FAIL:") != std::string::npos) {
-            SCOPED_TRACE("Test Output:\n" + output);
-        }
-
-        EXPECT_EQ(result, 0) << "Test " << name << " exited with non-zero code";
-        
-        bool passed = (output.find("PASS") != std::string::npos) || 
-                      (output.find("SUCCESS") != std::string::npos) ||
-                      (output.find("All tests passed!") != std::string::npos) ||
-                      (output.find("All Tests Completed") != std::string::npos) ||
-                      (output.find("Done.") != std::string::npos);
-        
-        EXPECT_TRUE(passed) << "Test " << name << " did not report success";
+        RunTestProgram("SYS:Tests/Devices/" + std::string(name), timeout_ms);
     }
 
     /* writing the two 880 KB disk images takes about 10 emulated seconds:

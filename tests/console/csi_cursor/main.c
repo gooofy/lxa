@@ -1,8 +1,9 @@
 /*
- * Test for Console CSI Escape Sequence Translation
+ * Test for Console CSI Escape Sequences
  *
- * Tests Amiga CSI (0x9B) escape sequences being translated to ANSI.
- * Uses Write() to console to ensure sequences go through translation.
+ * Writes Amiga CSI (0x9B) escape sequences to the program's output: every byte
+ * has to arrive there.  The program judges what Write() returns, the comparison
+ * of its output with AmigaOS 3.1's (expected.ref.out) the bytes.
  */
 
 #include <exec/types.h>
@@ -15,10 +16,14 @@
 
 #define CSI "\x9b"   /* Amiga CSI (single byte) */
 
-/* Write a string directly to console (triggers CSI translation) */
+static int errors = 0;
+
 static void con_write(const char *s)
 {
-    Write(Output(), (APTR)s, strlen(s));
+    LONG len = strlen(s);
+
+    if (Write(Output(), (APTR)s, len) != len)
+        errors++;
 }
 
 int main(int argc, char **argv)
@@ -163,6 +168,11 @@ int main(int argc, char **argv)
     con_write("\x1b[2A");
     con_write("\n");
 
+    if (errors)
+    {
+        con_write("FAIL: Write() did not write all\n");
+        return 10;
+    }
     con_write("PASS: csi_cursor all tests completed\n");
     return 0;
 }

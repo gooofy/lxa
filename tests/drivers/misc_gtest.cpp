@@ -16,29 +16,7 @@ protected:
     }
 
     void RunMiscTest(const char* category, const char* name, int timeout_ms = 5000) {
-        std::string path = "SYS:Tests/" + std::string(category) + "/" + std::string(name);
-        int result = RunProgram(path.c_str(), "", timeout_ms);
-        
-        std::string output = GetOutput();
-        
-        if (result != 0 || output.find("FAIL") != std::string::npos) {
-            SCOPED_TRACE("Test Output:\n" + output);
-        }
-
-        bool has_pass = output.find("PASS") != std::string::npos;
-        bool has_fail = output.find("FAIL") != std::string::npos;
-
-        if (result == -1 && has_pass && !has_fail) {
-        } else {
-            EXPECT_EQ(result, 0) << "Test " << name << " exited with non-zero code";
-        }
-        
-        bool passed = has_pass || 
-                      (output.find("Success") != std::string::npos) ||
-                      (output.find("complete") != std::string::npos) ||
-                      (output.find("done") != std::string::npos);
-        
-        EXPECT_TRUE(passed) << "Test " << name << " did not report success";
+        RunTestProgram("SYS:Tests/" + std::string(category) + "/" + std::string(name), timeout_ms);
     }
 };
 

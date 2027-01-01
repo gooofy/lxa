@@ -24,9 +24,10 @@ OK: Request aborted with IOERR_ABORTED
 Test 3: CMD_WRITE works normally
 OK: CMD_WRITE completed successfully
 
-PASS: All console async tests completed
 OK: console.device closed
 OK: CloseDevice cleared device pointer
 OK: Final close restored open count
 OK: Window closed
 OK: Cleanup complete
+
+PASS: All console async tests completed

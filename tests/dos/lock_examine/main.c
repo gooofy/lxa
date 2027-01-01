@@ -31,11 +31,35 @@ static void print(const char *s)
     Write(out, (CONST APTR)s, len);
 }
 
+static int errors = 0;
+
+static void fail(const char *s)
+{
+    errors++;
+    print(s);
+}
+
+/* entries of our own, so that the directory has some wherever the program runs */
+static CONST_STRPTR entries[] = { (CONST_STRPTR)"lock_examine.1", (CONST_STRPTR)"lock_examine.2", (CONST_STRPTR)"lock_examine.3" };
+#define ENTRIES 3
+
+static BOOL is_entry(const char *name, int i)
+{
+    const char *entry = (const char *)entries[i];
+
+    while (*name && *name == *entry) {
+        name++;
+        entry++;
+    }
+    return *name == *entry;
+}
+
 int main(void)
 {
     struct FileInfoBlock *fib;
     BPTR lock, dupLock, parentLock;
-    LONG count = 0;
+    LONG found = 0;
+    int i;
     
     print("Lock/Examine Test\n");
     print("=================\n\n");
@@ -68,11 +92,10 @@ int main(void)
     
     print("  Type: ");
     if (fib->fib_DirEntryType > 0) {
-        print("Directory");
+        print("Directory\n");
     } else {
-        print("File");
+        fail("File\n  ERROR: The current directory is no directory\n");
     }
-    print("\n");
     
     print("  Name: ");
     /* fib_FileName is a null-terminated C string (not BSTR despite historical confusion) */
@@ -82,21 +105,33 @@ int main(void)
     
     /* Test 3: ExNext - iterate directory entries */
     print("\nTest 3: ExNext() - Directory listing:\n");
-    while (ExNext(lock, fib)) {
-        count++;
-        
-        /* Limit iterations to prevent very long listings */
-        if (count >= 20) {
-            break;
+    for (i = 0; i < ENTRIES; i++) {
+        BPTR fh = Open(entries[i], MODE_NEWFILE);
+
+        if (fh) {
+            Close(fh);
+        } else {
+            fail("  ERROR: Could not create a file\n");
         }
     }
-    
-    /* Just verify we found some entries - don't check specific names
-     * since directory order is filesystem-dependent */
-    if (count >= 3) {
+    /* the order is the file system's */
+    while (ExNext(lock, fib)) {
+        for (i = 0; i < ENTRIES; i++) {
+            if (is_entry((char *)fib->fib_FileName, i)) {
+                found++;
+            }
+        }
+    }
+    if (IoErr() != ERROR_NO_MORE_ENTRIES) {
+        fail("  ERROR: ExNext() did not end with ERROR_NO_MORE_ENTRIES\n");
+    }
+    for (i = 0; i < ENTRIES; i++) {
+        DeleteFile(entries[i]);
+    }
+    if (found == ENTRIES) {
         print("  Found multiple entries: OK\n");
     } else {
-        print("  ERROR: Too few entries found\n");
+        fail("  ERROR: Not each of our files was found once\n");
     }
     print("  ExNext: OK\n");
     
@@ -104,7 +139,7 @@ int main(void)
     print("\nTest 4: DupLock()\n");
     dupLock = DupLock(lock);
     if (!dupLock) {
-        print("  ERROR: DupLock() failed\n");
+        fail("  ERROR: DupLock() failed\n");
     } else {
         print("  Duplicate lock obtained: OK\n");
         UnLock(dupLock);
@@ -115,7 +150,7 @@ int main(void)
     print("\nTest 5: ParentDir()\n");
     parentLock = ParentDir(lock);
     if (!parentLock) {
-        print("  No parent (at root): OK\n");
+        fail("  ERROR: ParentDir() failed\n");
     } else {
         print("  Parent lock obtained: OK\n");
         
@@ -128,6 +163,8 @@ int main(void)
                 print("(root)");
             }
             print("\n");
+        } else {
+            fail("  ERROR: Examine() of the parent failed\n");
         }
         UnLock(parentLock);
     }
@@ -142,14 +179,21 @@ int main(void)
         print("  CurrentDir set: OK\n");
         
         /* Restore old dir */
-        (void)CurrentDir(oldDir);
-        print("  CurrentDir restored: OK\n");
+        if (CurrentDir(oldDir) == lock) {
+            print("  CurrentDir restored: OK\n");
+        } else {
+            fail("  ERROR: CurrentDir() did not return our lock\n");
+        }
     }
     
     /* Cleanup */
     UnLock(lock);
     FreeMem(fib, sizeof(struct FileInfoBlock));
     
+    if (errors) {
+        print("\nSOME TESTS FAILED!\n");
+        return 10;
+    }
     print("\nAll tests passed!\n");
     return 0;
 }

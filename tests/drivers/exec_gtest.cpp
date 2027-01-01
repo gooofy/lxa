@@ -16,23 +16,8 @@ protected:
         LxaTest::SetUp();
     }
 
-    /**
-     * Helper to run an exec test binary and check for PASS/FAIL
-     */
     void RunExecTest(const char* name, int timeout_ms = 5000) {
-        std::string path = "SYS:Tests/Exec/" + std::string(name);
-        int result = RunProgram(path.c_str(), "", timeout_ms);
-        
-        std::string output = GetOutput();
-        
-        // Output result for debugging if test fails
-        if (result != 0 || output.find("FAIL:") != std::string::npos) {
-            SCOPED_TRACE("Test Output:\n" + output);
-        }
-
-        EXPECT_EQ(result, 0) << "Test " << name << " exited with non-zero code";
-        EXPECT_NE(output.find("PASS:"), std::string::npos) << "Test " << name << " did not report PASS";
-        EXPECT_EQ(output.find("FAIL:"), std::string::npos) << "Test " << name << " reported one or more FAILURES";
+        RunTestProgram("SYS:Tests/Exec/" + std::string(name), timeout_ms);
     }
 };
 

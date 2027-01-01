@@ -2,8 +2,8 @@
  * Test: intuition/gadgetclass
  * Creates the public gadget classes and reports which attributes OM_GET
  * (GetAttr()) supports.  Validated against AmigaOS 3.1: the output lists
- * GetAttr()'s result for every attribute, so the set of gettable attributes
- * is compared with the reference.
+ * GetAttr()'s result for every attribute, and the program compares it with
+ * what 3.1 gives.
  */
 #include <exec/types.h>
 #include <exec/memory.h>
@@ -15,25 +15,58 @@
 #include <clib/intuition_protos.h>
 #include <clib/alib_protos.h>
 #include <stdio.h>
+#include <string.h>
 
 struct Library *IntuitionBase;
 
-static void show(Object *obj, ULONG attr, const char *name, BOOL is_string)
+static int errors = 0;
+
+static void wrong(const char *expected)
+{
+    errors++;
+    printf("FAIL: %s expected\n", expected);
+}
+
+/* 3.1 does not get this one */
+static void show_none(Object *obj, ULONG attr, const char *name)
 {
     ULONG value = 0;
 
     if (GetAttr(attr, obj, &value)) {
-        if (is_string)
-            printf("  GetAttr(%s) = '%s'\n", name, value ? (char *)value : "(null)");
-        else
-            printf("  GetAttr(%s) = %lu\n", name, value);
+        printf("  GetAttr(%s) = %lu\n", name, value);
+        wrong("no value");
     } else {
         printf("  GetAttr(%s) not supported\n", name);
     }
 }
 
-#define SHOW(obj, attr) show(obj, attr, #attr, FALSE)
-#define SHOWSTR(obj, attr) show(obj, attr, #attr, TRUE)
+static void show_value(Object *obj, ULONG attr, const char *name, ULONG expected)
+{
+    ULONG value = 0;
+
+    if (GetAttr(attr, obj, &value))
+        printf("  GetAttr(%s) = %lu\n", name, value);
+    else
+        printf("  GetAttr(%s) not supported\n", name);
+    if (value != expected)
+        wrong("another value");
+}
+
+static void show_text(Object *obj, ULONG attr, const char *name, const char *expected)
+{
+    ULONG value = 0;
+
+    if (GetAttr(attr, obj, &value))
+        printf("  GetAttr(%s) = '%s'\n", name, value ? (char *)value : "(null)");
+    else
+        printf("  GetAttr(%s) not supported\n", name);
+    if (!value || strcmp((char *)value, expected) != 0)
+        wrong("another text");
+}
+
+#define SHOW(obj, attr) show_none(obj, attr, #attr)
+#define SHOWVALUE(obj, attr, expected) show_value(obj, attr, #attr, expected)
+#define SHOWSTR(obj, attr, expected) show_text(obj, attr, #attr, expected)
 
 int main(void)
 {
@@ -112,10 +145,10 @@ int main(void)
     }
     printf("propgclass object created\n");
     SHOW(obj, GA_ID);
-    SHOW(obj, PGA_Top);
+    SHOWVALUE(obj, PGA_Top, 25);
     SHOW(obj, PGA_Visible);
     SHOW(obj, PGA_Total);
-    SHOW(obj, PGA_Freedom);
+    SHOWVALUE(obj, PGA_Freedom, FREEVERT);
     SHOW(obj, GA_Disabled);
     DisposeObject(obj);
     printf("propgclass object disposed\n");
@@ -137,15 +170,15 @@ int main(void)
     }
     printf("strgclass object created\n");
     SHOW(obj, GA_ID);
-    SHOWSTR(obj, STRINGA_TextVal);
-    SHOW(obj, STRINGA_LongVal);
+    SHOWSTR(obj, STRINGA_TextVal, "hello");
+    SHOWVALUE(obj, STRINGA_LongVal, 0);
     SHOW(obj, STRINGA_MaxChars);
     SHOW(obj, STRINGA_BufferPos);
     SHOW(obj, GA_Disabled);
     DisposeObject(obj);
     printf("strgclass object disposed\n");
 
-    printf("\nAll gadget class tests passed!\n");
+    printf(errors ? "\nSOME TESTS FAILED!\n" : "\nAll gadget class tests passed!\n");
     CloseLibrary(IntuitionBase);
-    return 0;
+    return errors ? 10 : 0;
 }

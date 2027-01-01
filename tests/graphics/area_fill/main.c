@@ -49,6 +49,14 @@ static void print_num(LONG n)
     print(p);
 }
 
+static int errors = 0;
+
+static void fail(const char *s)
+{
+    errors++;
+    print(s);
+}
+
 /* Helper to check if a pixel is set (non-zero) */
 static BOOL is_pixel_set(struct RastPort *rp, LONG x, LONG y)
 {
@@ -143,19 +151,19 @@ int main(void)
     {
         result = AreaMove(rp, 10, 10);
         if (result != 0) {
-            print("  FAIL: AreaMove returned error\n");
+            fail("  FAIL: AreaMove returned error\n");
         } else {
             result = AreaDraw(rp, 40, 10);
             if (result != 0) {
-                print("  FAIL: AreaDraw 1 returned error\n");
+                fail("  FAIL: AreaDraw 1 returned error\n");
             } else {
                 result = AreaDraw(rp, 25, 30);
                 if (result != 0) {
-                    print("  FAIL: AreaDraw 2 returned error\n");
+                    fail("  FAIL: AreaDraw 2 returned error\n");
                 } else {
                     result = AreaEnd(rp);
                     if (result != 0) {
-                        print("  FAIL: AreaEnd returned error\n");
+                        fail("  FAIL: AreaEnd returned error\n");
                     } else {
                         /* Check that outline pixels are drawn */
                         BOOL has_pixels = is_pixel_set(rp, 10, 10) ||
@@ -165,8 +173,7 @@ int main(void)
                         if (has_pixels) {
                             print("  OK: Triangle outline drawn\n");
                         } else {
-                            print("  WARN: No pixels detected (might be OK if outline is thin)\n");
-                            print("  OK: Functions executed without error\n");
+                            fail("  FAIL: No pixels detected\n");
                         }
                     }
                 }
@@ -192,7 +199,7 @@ int main(void)
             areainfo->FlagPtr == areainfo->FlagTbl) {
             print("  OK: AreaInfo reset correctly\n");
         } else {
-            print("  FAIL: AreaInfo not reset\n");
+            fail("  FAIL: AreaInfo not reset\n");
             print("    Count = ");
             print_num(areainfo->Count);
             print(" (expected 0)\n");
@@ -209,7 +216,7 @@ int main(void)
         if (areainfo->Count == 1) {
             print("  OK: Only one entry after two AreaMove calls\n");
         } else {
-            print("  FAIL: Count = ");
+            fail("  FAIL: Count = ");
             print_num(areainfo->Count);
             print(" (expected 1)\n");
         }
@@ -226,7 +233,7 @@ int main(void)
         if (result == 0 && areainfo->Count == 1) {
             print("  OK: AreaDraw without AreaMove succeeded\n");
         } else {
-            print("  FAIL: AreaDraw without AreaMove failed\n");
+            fail("  FAIL: AreaDraw without AreaMove failed\n");
         }
         
         AreaEnd(rp);
@@ -243,7 +250,7 @@ int main(void)
         result = AreaEnd(rp);
         
         if (result != 0) {
-            print("  FAIL: First triangle failed\n");
+            fail("  FAIL: First triangle failed\n");
         } else {
             /* Second triangle */
             AreaMove(rp, 70, 50);
@@ -252,7 +259,7 @@ int main(void)
             result = AreaEnd(rp);
             
             if (result != 0) {
-                print("  FAIL: Second triangle failed\n");
+                fail("  FAIL: Second triangle failed\n");
             } else {
                 print("  OK: Two triangles drawn in sequence\n");
             }
@@ -270,12 +277,12 @@ int main(void)
         AreaDraw(rp, 20, 10);
         result = AreaEnd(rp);
         
-        if (result == -1 || result == 0) {
+        if (result == 0) {
             print("  OK: AreaEnd handled missing TmpRas (returned ");
             print_num(result);
             print(")\n");
         } else {
-            print("  FAIL: Unexpected return value\n");
+            fail("  FAIL: Unexpected return value\n");
         }
         
         rp->TmpRas = saved_tmpras;
@@ -309,17 +316,17 @@ int main(void)
             if (interior_ok) {
                 print("  OK: Rectangle interior is filled\n");
             } else {
-                print("  FAIL: Rectangle interior has unfilled pixels\n");
+                fail("  FAIL: Rectangle interior has unfilled pixels\n");
             }
             
             /* Check outside is not filled */
             if (!is_pixel_set(rp, 5, 80) && !is_pixel_set(rp, 35, 80)) {
                 print("  OK: Outside rectangle is clear\n");
             } else {
-                print("  FAIL: Pixels outside rectangle are set\n");
+                fail("  FAIL: Pixels outside rectangle are set\n");
             }
         } else {
-            print("  FAIL: Rectangle drawing failed\n");
+            fail("  FAIL: Rectangle drawing failed\n");
         }
     }
     print("\n");
@@ -339,17 +346,17 @@ int main(void)
             if (is_pixel_set(rp, 50, 20)) {
                 print("  OK: Triangle center is filled\n");
             } else {
-                print("  FAIL: Triangle center is not filled\n");
+                fail("  FAIL: Triangle center is not filled\n");
             }
             
             /* Check a point outside triangle is clear */
             if (!is_pixel_set(rp, 15, 45)) {
                 print("  OK: Outside triangle is clear\n");
             } else {
-                print("  FAIL: Pixel outside triangle is set\n");
+                fail("  FAIL: Pixel outside triangle is set\n");
             }
         } else {
-            print("  FAIL: Triangle drawing failed\n");
+            fail("  FAIL: Triangle drawing failed\n");
         }
     }
     print("\n");
@@ -370,11 +377,11 @@ int main(void)
         result = AreaEnd(rp);
 
         if (result != 0) {
-            print("  FAIL: Double-traced rectangle drawing failed\n");
+            fail("  FAIL: Double-traced rectangle drawing failed\n");
         } else if (is_pixel_set(rp, 20, 20)) {
-            print("  FAIL: Even-odd fill left the rectangle interior filled\n");
+            fail("  FAIL: Even-odd fill left the rectangle interior filled\n");
         } else if (!is_pixel_set(rp, 10, 20) || !is_pixel_set(rp, 30, 20)) {
-            print("  FAIL: Rectangle outline was not preserved\n");
+            fail("  FAIL: Rectangle outline was not preserved\n");
         } else {
             print("  OK: Even-odd fill cancels the overlapped interior\n");
         }
@@ -389,6 +396,10 @@ int main(void)
     FreeMem(rp, sizeof(struct RastPort));
     FreeBitMap(bm);
     
+    if (errors) {
+        print("FAIL: area_fill had errors\n");
+        return 10;
+    }
     print("PASS: area_fill all tests passed\n");
     return 0;
 }

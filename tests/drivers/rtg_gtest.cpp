@@ -44,8 +44,7 @@ protected:
     }
 
     void Finish() {
-        EXPECT_EQ(lxa_run_until_exit(20000), 0);
-        EXPECT_NE(GetOutput().find("PASS"), std::string::npos) << GetOutput();
+        ExpectPassedAtExit("RtgScreen", 20000);
     }
 
     void CheckColours(int tol) {

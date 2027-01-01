@@ -26,6 +26,7 @@
 #include <clib/alib_protos.h>
 
 #include <stdio.h>
+#include <string.h>
 
 struct Library *IntuitionBase;
 
@@ -127,7 +128,7 @@ static void test_strgclass_creation(void)
     if (GetAttr(STRINGA_TextVal, str, &val))
     {
         printf("  STRINGA_TextVal = '%s' (expected '42')\n", val ? (char *)val : "(null)");
-        TEST_PASS("GetAttr(STRINGA_TextVal) returned");
+        TEST_CHECK(val && strcmp((char *)val, "42") == 0, "GetAttr(STRINGA_TextVal) returned", "STRINGA_TextVal incorrect");
     }
     else
     {
@@ -198,11 +199,20 @@ static BOOL gadget_in(struct Window *win, struct Gadget *wanted)
     return gadget != NULL;
 }
 
+/* the gadget tells its target of a value, as it does when the user has changed it */
+static void notify(struct Window *win, Object *gadget, ULONG attribute, ULONG value)
+{
+    struct TagItem news[] = { { attribute, value }, { TAG_DONE, 0 } };
+    struct opUpdate message = { OM_NOTIFY, news, NULL, 0 };
+
+    DoGadgetMethodA((struct Gadget *)gadget, win, NULL, (Msg)&message);
+}
+
 static void use_ring(struct Window *win, Object *slider, Object *number, Object *relay)
 {
     struct Gadget *first = (struct Gadget *)number, *second = (struct Gadget *)slider;
     struct TagItem news[] = { { STRINGA_LongVal, 12 }, { TAG_DONE, 0 } };
-    ULONG level = 0;
+    ULONG level = 0, value = 0;
 
     SetAttrs(relay, ICA_TARGET, (ULONG)slider, ICA_MAP, (ULONG)number_to_level, TAG_DONE);
     SetGadgetAttrs(second, win, NULL, ICA_TARGET, (ULONG)number, TAG_DONE);
@@ -218,6 +228,16 @@ static void use_ring(struct Window *win, Object *slider, Object *number, Object 
     show_values("the number 12 sent to the relay", slider, number);
     TEST_CHECK(GetAttr(PGA_Top, slider, &level) && level == 12, "the slider got it, as its level",
                "the slider did not get it");
+
+    notify(win, number, STRINGA_LongVal, 21);
+    show_values("the number tells of 21", slider, number);
+    TEST_CHECK(GetAttr(PGA_Top, slider, &level) && level == 21, "the slider got it through the relay",
+               "the slider did not get it from the number");
+
+    notify(win, slider, PGA_Top, 33);
+    show_values("the slider tells of 33", slider, number);
+    TEST_CHECK(GetAttr(STRINGA_LongVal, number, &value) && value == 33, "the number got it, as its value",
+               "the number did not get it from the slider");
 
     RemoveGList(win, first, 2);
     TEST_CHECK(!gadget_in(win, first) && !gadget_in(win, second), "both gadgets have left the window",

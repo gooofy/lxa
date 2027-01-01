@@ -20,6 +20,8 @@ extern "C" {
 #include <cstdint>
 #include <fstream>
 #include <iterator>
+#include <regex>
+#include <sstream>
 #include <string>
 #include <chrono>
 #include <cstring>
@@ -427,6 +429,35 @@ inline void AddSystemAssigns() {
     if (const char* commands = FindCommandsPath()) lxa_add_assign("C", commands);
 }
 
+/**
+ * The lines in which a test program reports an error: FAIL, ERROR or WARN(ING) as a word of
+ * its own in capitals.  "PASS: no such file gives ERROR_OBJECT_NOT_FOUND" is none.
+ */
+inline std::string ReportedErrors(const std::string& output) {
+    static const std::regex error("(^|[^A-Za-z0-9_])(FAIL[A-Z]*|ERRORS?|WARN|WARNING)([^A-Za-z0-9_]|$)");
+    std::istringstream lines(output);
+    std::string line, errors;
+
+    while (std::getline(lines, line))
+        if (std::regex_search(line, error))
+            errors += line + "\n";
+    return errors;
+}
+
+/**
+ * The verdict on a program that checks itself: it ended in time and returned 0 (`result` is
+ * what lxa_run_until_exit() returned, -1 after the time limit), it reports no error, and
+ * its output has the text that says it got to its end.
+ */
+inline void ExpectPassed(const std::string& program, int result, const std::string& output,
+                         const std::string& passed = "PASS") {
+    EXPECT_NE(result, -1) << program << " did not end within the time limit\n" << output;
+    EXPECT_TRUE(result == 0 || result == -1) << program << " returned " << result << "\n" << output;
+    EXPECT_EQ(ReportedErrors(output), "") << program << " reports errors\n" << output;
+    EXPECT_NE(output.find(passed), std::string::npos)
+        << program << " does not say \"" << passed << "\"\n" << output;
+}
+
 struct ScreenArea { int x1, y1, x2, y2; };
 
 /**
@@ -664,6 +695,37 @@ protected:
         return lxa_run_until_exit(timeout_ms);
     }
     
+    /**
+     * Runs the program that lxa_load_program() started to its end, with the verdict of
+     * ExpectPassed().
+     */
+    void ExpectPassedAtExit(const std::string& program, int timeout_ms, const std::string& passed = "PASS") {
+        int result = lxa_run_until_exit(timeout_ms);
+
+        ExpectPassed(program, result, GetOutput(), passed);
+    }
+
+    /**
+     * Runs a program that checks itself, with the verdict of ExpectPassed().
+     */
+    void RunTestProgram(const std::string& path, int timeout_ms = 5000, const std::string& args = "",
+                        const std::string& passed = "PASS") {
+        int result = RunProgram(path.c_str(), args.c_str(), timeout_ms);
+
+        ExpectPassed(path, result, GetOutput(), passed);
+    }
+
+    /**
+     * Runs until the output has `marker`.  False when the time is over or the program has
+     * ended without it.  `cycles`: how often to look.
+     */
+    bool WaitForOutputContains(const std::string& marker, int timeout_ms = 5000, int cycles = 10000) {
+        for (EmuDeadline deadline(timeout_ms); GetOutput().find(marker) == std::string::npos; lxa_run_cycles(cycles))
+            if (deadline.Expired())
+                return false;
+        return true;
+    }
+
     /**
      * Get program output as a string.
      */

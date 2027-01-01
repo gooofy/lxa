@@ -12,7 +12,7 @@ protected:
         LxaUITest::SetUp();
     }
 
-    void RunIntuitionTest(const char* name, int timeout_ms = 5000) {
+    void RunIntuitionTest(const char* name, int timeout_ms = 5000, const char* passed = "PASS") {
         std::string path = "SYS:Tests/Intuition/" + std::string(name);
         int result = lxa_load_program(path.c_str(), "");
         ASSERT_EQ(result, 0) << "Failed to load program " << path;
@@ -23,12 +23,7 @@ protected:
             ASSERT_TRUE(GetWindowInfo(0, &window_info));
             
             // Wait for program to reach Test 3
-            char buffer[16384];
-            while (true) {
-                lxa_run_cycles(10000);
-                lxa_get_output(buffer, sizeof(buffer));
-                if (strstr(buffer, "--- Test 3: Simulate menu selection")) break;
-            }
+            ASSERT_TRUE(WaitForOutputContains("--- Test 3: Simulate menu selection")) << GetOutput();
             
             // Menu bar is at the top of the screen
             // File menu title is at LeftEdge=5, Width=50. BeatX=0.
@@ -70,12 +65,7 @@ protected:
             // The program prints "OK: Content rendered" after RectFill/Text.
             // We must wait for this before checking pixels, because OpenWindow()
             // may take variable amounts of CPU cycles (e.g. creating system gadgets).
-            char buffer[16384];
-            while (true) {
-                lxa_run_cycles(500);
-                lxa_get_output(buffer, sizeof(buffer));
-                if (strstr(buffer, "OK: Content rendered")) break;
-            }
+            ASSERT_TRUE(WaitForOutputContains("OK: Content rendered", 5000, 500)) << GetOutput();
             
             // Flush display to convert planar bitmap to chunky pixels WITHOUT
             // running more Amiga cycles (which would let the program close the
@@ -91,14 +81,8 @@ protected:
                 { "READY: gadget", LXA_MOUSE_LEFT },     /* held, released in the alert */
                 { "READY: alert 4", LXA_MOUSE_RIGHT },
             };
-            char buffer[16384];
             for (const auto &a : alerts) {
-                for (int i = 0; i < 2000; i++) {
-                    lxa_run_cycles(10000);
-                    lxa_get_output(buffer, sizeof(buffer));
-                    if (strstr(buffer, a.ready)) break;
-                }
-                ASSERT_NE(strstr(buffer, a.ready), nullptr) << "no " << a.ready;
+                ASSERT_TRUE(WaitForOutputContains(a.ready)) << GetOutput();
                 RunCyclesWithVBlank(5, 50000);
                 lxa_inject_mouse(100, 60, a.button, LXA_EVENT_MOUSEBUTTON);
                 RunCyclesWithVBlank(5, 50000);
@@ -112,12 +96,7 @@ protected:
             ASSERT_TRUE(GetWindowInfo(0, &window_info));
 
             /* Wait for the m68k program to be ready for mouse injection */
-            char buffer[16384];
-            while (true) {
-                lxa_run_cycles(10000);
-                lxa_get_output(buffer, sizeof(buffer));
-                if (strstr(buffer, "READY: inject mouse moves")) break;
-            }
+            ASSERT_TRUE(WaitForOutputContains("READY: inject mouse moves")) << GetOutput();
 
             /* First establish a baseline position so the delta calculation
              * has a valid "previous" reference */
@@ -131,11 +110,7 @@ protected:
             RunCyclesWithVBlank(20, 50000);
 
             /* Wait for "READY: inject absolute moves" for Test 2 */
-            while (true) {
-                lxa_run_cycles(10000);
-                lxa_get_output(buffer, sizeof(buffer));
-                if (strstr(buffer, "READY: inject absolute moves")) break;
-            }
+            ASSERT_TRUE(WaitForOutputContains("READY: inject absolute moves")) << GetOutput();
 
             /* Inject another move for absolute mode */
             lxa_inject_mouse(baseX + 30, baseY + 20, 0, LXA_EVENT_MOUSEMOVE);
@@ -145,12 +120,7 @@ protected:
             ASSERT_TRUE(GetWindowInfo(0, &window_info));
 
             /* Wait for the m68k program to be ready */
-            char buffer[16384];
-            while (true) {
-                lxa_run_cycles(10000);
-                lxa_get_output(buffer, sizeof(buffer));
-                if (strstr(buffer, "READY: click sizing gadget")) break;
-            }
+            ASSERT_TRUE(WaitForOutputContains("READY: click sizing gadget")) << GetOutput();
 
             /* Click+drag the sizing gadget (bottom-right corner).
              * SIZEBBOTTOM means the gadget is at the bottom edge. */
@@ -170,11 +140,7 @@ protected:
             RunCyclesWithVBlank(20, 50000);
 
             /* Wait for Test 2 ready */
-            while (true) {
-                lxa_run_cycles(10000);
-                lxa_get_output(buffer, sizeof(buffer));
-                if (strstr(buffer, "READY: click sizing gadget again")) break;
-            }
+            ASSERT_TRUE(WaitForOutputContains("READY: click sizing gadget again")) << GetOutput();
 
             /* Click size gadget again — should NOT produce SIZEVERIFY */
             sizeX = window_info.x + window_info.width - 5;
@@ -190,12 +156,7 @@ protected:
             ASSERT_TRUE(GetWindowInfo(0, &window_info));
 
             /* Wait for the m68k program to be ready */
-            char buffer[16384];
-            while (true) {
-                lxa_run_cycles(10000);
-                lxa_get_output(buffer, sizeof(buffer));
-                if (strstr(buffer, "READY: press RMB")) break;
-            }
+            ASSERT_TRUE(WaitForOutputContains("READY: press RMB")) << GetOutput();
 
             /* RMB press at the menu bar area to trigger MENUVERIFY */
             int menuX = window_info.x + 30;
@@ -212,24 +173,7 @@ protected:
             timeout_ms = 30000;  /* waits for deferred window operations */
         }
         
-        lxa_run_until_exit(timeout_ms);
-        
-        std::string output = GetOutput();
-        
-        if (result != 0 || output.find("FAIL:") != std::string::npos) {
-            SCOPED_TRACE("Test Output:\n" + output);
-        }
-
-        EXPECT_EQ(result, 0) << "Test " << name << " exited with non-zero code";
-        
-        bool passed = (output.find("PASS") != std::string::npos) || 
-                      (output.find("SUCCESS") != std::string::npos) ||
-                      (output.find("All tests passed!") != std::string::npos) ||
-                      (output.find("All gadget class tests passed!") != std::string::npos) ||
-                      (output.find("All Tests Completed") != std::string::npos) ||
-                      (output.find("Done.") != std::string::npos);
-        
-        EXPECT_TRUE(passed) << "Test " << name << " did not report success";
+        ExpectPassedAtExit(path, timeout_ms, passed);
     }
 };
 
@@ -263,12 +207,7 @@ protected:
 class MenuSessionTest : public LxaUITest, public ::testing::WithParamInterface<int> {
 protected:
     void Run(const char *program, const char *args, const char *last) {
-        int result = RunProgram((std::string("SYS:Tests/Intuition/") + program).c_str(), args, 60000);
-        std::string output = GetOutput();
-
-        EXPECT_EQ(result, 0) << output;
-        EXPECT_NE(output.find(last), std::string::npos) << output;
-        EXPECT_EQ(output.find("FAIL:"), std::string::npos) << output;
+        RunTestProgram(std::string("SYS:Tests/Intuition/") + program, 60000, args, last);
     }
 };
 
@@ -356,12 +295,7 @@ INSTANTIATE_TEST_SUITE_P(Seeds, DragTest, ::testing::Range(1, 9));
 class CloseBusyTest : public LxaUITest, public ::testing::WithParamInterface<const char *> {};
 
 TEST_P(CloseBusyTest, Case) {
-    int result = RunProgram("SYS:Tests/Intuition/CloseBusy", GetParam(), 60000);
-    std::string output = GetOutput();
-
-    EXPECT_EQ(result, 0) << output;
-    EXPECT_NE(output.find("PASS: the end"), std::string::npos) << output;
-    EXPECT_EQ(output.find("FAIL:"), std::string::npos) << output;
+    RunTestProgram("SYS:Tests/Intuition/CloseBusy", 60000, GetParam(), "PASS: the end");
 }
 
 INSTANTIATE_TEST_SUITE_P(Cases, CloseBusyTest,
@@ -376,7 +310,7 @@ TEST_F(IntuitionTest, DisplayAlert) { RunIntuitionTest("DisplayAlert"); }
 TEST_F(IntuitionTest, DrawingHelpers) { RunIntuitionTest("DrawingHelpers"); }
 TEST_F(IntuitionTest, GadgetClick) { RunIntuitionTest("GadgetClick"); }
 TEST_F(IntuitionTest, GadgetRefresh) { RunIntuitionTest("GadgetRefresh"); }
-TEST_F(IntuitionTest, GadgetClass) { RunIntuitionTest("GadgetClass"); }
+TEST_F(IntuitionTest, GadgetClass) { RunIntuitionTest("GadgetClass", 5000, "All gadget class tests passed!"); }
 TEST_F(IntuitionTest, GfxBaseFields) { RunIntuitionTest("GfxBaseFields"); }
 TEST_F(IntuitionTest, IDCMP) { RunIntuitionTest("IDCMP"); }
 TEST_F(IntuitionTest, IDCMPDeltaMove) { RunIntuitionTest("IDCMPDeltaMove"); }
@@ -448,14 +382,12 @@ TEST_F(RequesterBasicDriverTest, SystemRequesterCancelAndConfirm) {
     /* Click the positive gadget (index 0) in the requester (window index 1). */
     ASSERT_TRUE(ClickGadget(0, 1)) << "Failed to click positive gadget in requester 2";
 
-    EXPECT_TRUE(lxa_wait_exit(10000));
+    ExpectPassedAtExit("RequesterBasic", 10000, "PASS: requester_basic all tests completed");
 
     output = GetOutput();
     EXPECT_NE(output.find("OK: SysReqHandler returns the gadget ID"), std::string::npos)
         << output;
     EXPECT_NE(output.find("OK: FreeSysRequest closed the system requester"), std::string::npos)
-        << output;
-    EXPECT_NE(output.find("PASS: requester_basic all tests completed"), std::string::npos)
         << output;
 }
 
@@ -544,11 +476,7 @@ TEST_F(DrawingHelpersDriverTest, RendersAndErasesContent) {
               0)
         << "Expected EraseImage to clear the chained image too (AmigaOS 3.1 reference)";
 
-    EXPECT_TRUE(lxa_wait_exit(10000));
-
-    output = GetOutput();
-    EXPECT_NE(output.find("PASS: drawing_helpers all tests completed"), std::string::npos)
-        << output;
+    ExpectPassedAtExit("DrawingHelpers", 10000, "PASS: drawing_helpers all tests completed");
 }
 
 int main(int argc, char **argv) {

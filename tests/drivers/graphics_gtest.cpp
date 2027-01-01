@@ -13,23 +13,7 @@ protected:
     }
 
     void RunGraphicsTest(const char* name, int timeout_ms = 5000) {
-        std::string path = "SYS:Tests/Graphics/" + std::string(name);
-        int result = RunProgram(path.c_str(), "", timeout_ms);
-        
-        std::string output = GetOutput();
-        
-        if (result != 0 || output.find("FAIL:") != std::string::npos) {
-            SCOPED_TRACE("Test Output:\n" + output);
-        }
-
-        EXPECT_EQ(result, 0) << "Test " << name << " exited with non-zero code";
-        
-        bool passed = (output.find("PASS") != std::string::npos) || 
-                      (output.find("SUCCESS") != std::string::npos) ||
-                      (output.find("All tests passed!") != std::string::npos) ||
-                      (output.find("Done.") != std::string::npos);
-        
-        EXPECT_TRUE(passed) << "Test " << name << " did not report success";
+        RunTestProgram("SYS:Tests/Graphics/" + std::string(name), timeout_ms);
     }
 };
 
@@ -67,12 +51,7 @@ TEST_F(GraphicsTest, RectFill) { RunGraphicsTest("RectFill"); }
 /* against a loop over pixels; the argument is the limit for a 550x50 fill in E clock
  * ticks (byte by byte: 5400, inverting 8700) */
 TEST_F(GraphicsTest, FillEdges) {
-    int result = RunProgram("SYS:Tests/Graphics/FillEdges", "3200 5200", 120000);
-    std::string output = GetOutput();
-
-    EXPECT_EQ(result, 0) << output;
-    EXPECT_NE(output.find("PASS: the end"), std::string::npos) << output;
-    EXPECT_EQ(output.find("FAIL:"), std::string::npos) << output;
+    RunTestProgram("SYS:Tests/Graphics/FillEdges", 120000, "3200 5200", "PASS: the end");
 }
 TEST_F(GraphicsTest, Regions) { RunGraphicsTest("Regions"); }
 TEST_F(GraphicsTest, RegionsExt) { RunGraphicsTest("RegionsExt"); }

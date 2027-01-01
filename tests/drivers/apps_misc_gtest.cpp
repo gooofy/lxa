@@ -226,35 +226,14 @@ protected:
             && lxa_add_assign_path("S", (dopus_base + "/s").c_str());
     }
 
+    /* for programs that start another one and leave it running: its window waits for the
+     * user, so time runs out although the program itself has ended */
     void RunAppsMiscTest(const char* name, int timeout_ms = 10000) {
-        std::string path = "SYS:Tests/Apps/" + std::string(name);
-        int result = RunProgram(path.c_str(), "", timeout_ms);
-        
-        std::string output = GetOutput();
-        
-        if (result != 0 || output.find("FAIL") != std::string::npos) {
-            SCOPED_TRACE("Test Output:\n" + output);
-        }
+        int result = RunProgram(("SYS:Tests/Apps/" + std::string(name)).c_str(), "", timeout_ms);
 
-        bool has_pass = output.find("PASS") != std::string::npos;
-        bool has_fail = output.find("FAIL") != std::string::npos;
-
-        /*
-         * App tests may launch background processes that never exit
-         * (e.g. SysInfo opens a window and waits for user input).
-         * In that case lxa_run_until_exit returns -1 (timeout) even
-         * though the main test wrapper already printed PASS and
-         * exited with code 0.  We accept timeout as success when
-         * the output contains PASS and no FAIL.
-         */
-        if (result == -1 && has_pass && !has_fail) {
-            /* Timeout with PASS in output — acceptable */
-        } else {
-            EXPECT_EQ(result, 0) << "Test " << name << " exited with non-zero code";
-        }
-
-        EXPECT_TRUE(has_pass) << "Test " << name << " did not report success";
-        EXPECT_FALSE(has_fail) << "Test " << name << " reported failure";
+        if (result == -1 && lxa_program_exited())
+            result = lxa_get_exit_code();
+        ExpectPassed(name, result, GetOutput());
     }
 
     bool WaitForHostFile(const std::string& host_path, int timeout_ms = 5000) {

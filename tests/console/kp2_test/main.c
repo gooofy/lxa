@@ -36,8 +36,8 @@ int main(void)
     struct IOStdReq *consoleIO;
     struct MsgPort *consolePort;
     char buf[2];
-    LONG bytes;
-    int i;
+    static const char typed[] = "100\r";     /* the Return key is a carriage return */
+    int i, right = 0;
     
     IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 0);
     GfxBase = (struct GfxBase *)OpenLibrary((STRPTR)"graphics.library", 0);
@@ -74,23 +74,22 @@ int main(void)
     
     /* Read 1 byte at a time like KP2 */
     print("Reading 1 byte at a time:\n");
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < 4; i++) {
         consoleIO->io_Command = CMD_READ;
         consoleIO->io_Data = (APTR)buf;
         consoleIO->io_Length = 1;
         DoIO((struct IORequest *)consoleIO);
         
-        bytes = consoleIO->io_Actual;
-        if (bytes > 0) {
+        if (consoleIO->io_Error == 0 && consoleIO->io_Actual == 1 && buf[0] == typed[i]) {
             print("  Got byte\n");
-            if (buf[0] == '\r' || buf[0] == '\n') {
-                print("OK: Got newline, done\n");
-                break;
-            }
+            right++;
+        } else {
+            print("FAIL: another byte than the one typed\n");
         }
     }
     
-    print("PASS: kp2_test complete\n");
+    if (right == 4)
+        print("PASS: kp2_test complete\n");
     
     CloseDevice((struct IORequest *)consoleIO);
     DeleteExtIO((struct IORequest *)consoleIO);
@@ -99,5 +98,5 @@ int main(void)
     CloseLibrary((struct Library *)GfxBase);
     CloseLibrary((struct Library *)IntuitionBase);
     
-    return 0;
+    return right == 4 ? 0 : 10;
 }

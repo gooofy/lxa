@@ -30,6 +30,14 @@ static void print(const char *s)
     Write(out, (CONST APTR)s, len);
 }
 
+static int errors = 0;
+
+static void fail(const char *s)
+{
+    errors++;
+    print(s);
+}
+
 /* The SYS: volume is called "SYS" on lxa and "System" on AmigaOS: print
  * NameFromLock() results relative to the volume root (":dir/sub"). */
 static void print_path(const char *path)
@@ -39,8 +47,18 @@ static void print_path(const char *path)
     print(*p ? p : path);
 }
 
-/* Helper to get and print current directory path */
-static void print_curdir(const char *prefix)
+static BOOL is_path(const char *path, const char *wanted)
+{
+    while (*path && *path != ':') path++;
+    while (*path && *path == *wanted) {
+        path++;
+        wanted++;
+    }
+    return *path == *wanted;
+}
+
+/* Prints the current directory's path, which has to be `wanted` */
+static void print_curdir(const char *prefix, const char *wanted)
 {
     BPTR lock = CurrentDir(0);
     CurrentDir(lock);  /* Restore */
@@ -51,23 +69,15 @@ static void print_curdir(const char *prefix)
         char buf[256];
         if (NameFromLock(lock, (STRPTR)buf, sizeof(buf))) {
             print_path(buf);
+            print("\n");
+            if (!is_path(buf, wanted))
+                fail("  FAIL: This is another directory\n");
         } else {
-            print("(NameFromLock failed)");
+            fail("  FAIL: NameFromLock failed\n");
         }
     } else {
-        print("(no current directory)");
+        fail("  FAIL: no current directory\n");
     }
-    print("\n");
-}
-
-/* Check if a string contains a colon */
-static BOOL has_colon(const char *s)
-{
-    while (*s) {
-        if (*s == ':') return TRUE;
-        s++;
-    }
-    return FALSE;
 }
 
 int main(void)
@@ -87,7 +97,7 @@ int main(void)
     oldDir = CurrentDir(lock);
     UnLock(oldDir);  /* Release old dir */
     
-    print_curdir("Initial directory: ");
+    print_curdir("Initial directory: ", ":");
     
     /* Test 1: Create a test directory structure */
     print("\nTest 1: Creating test directories...\n");
@@ -96,8 +106,7 @@ int main(void)
         UnLock(lock);
         print("  Created TestDir\n");
     } else {
-        /* May already exist */
-        print("  TestDir exists\n");
+        fail("  ERROR: Could not create TestDir\n");
     }
     
     lock = Lock((CONST_STRPTR)"TestDir", SHARED_LOCK);
@@ -110,7 +119,7 @@ int main(void)
             UnLock(sub);
             print("  Created TestDir/SubDir\n");
         } else {
-            print("  SubDir exists\n");
+            fail("  ERROR: Could not create TestDir/SubDir\n");
         }
         
         /* Go back to SYS: */
@@ -123,29 +132,29 @@ int main(void)
     
     /* Test 2: Navigate down with relative paths */
     print("\nTest 2: Navigate down (relative paths)...\n");
-    print_curdir("  Start: ");
+    print_curdir("  Start: ", ":");
     
     lock = Lock((CONST_STRPTR)"TestDir", SHARED_LOCK);
     if (lock) {
         oldDir = CurrentDir(lock);
         UnLock(oldDir);
-        print_curdir("  After cd TestDir: ");
+        print_curdir("  After cd TestDir: ", ":TestDir");
         
         lock = Lock((CONST_STRPTR)"SubDir", SHARED_LOCK);
         if (lock) {
             oldDir = CurrentDir(lock);
             UnLock(oldDir);
-            print_curdir("  After cd SubDir: ");
+            print_curdir("  After cd SubDir: ", ":TestDir/SubDir");
         } else {
-            print("  ERROR: Could not Lock SubDir\n");
+            fail("  ERROR: Could not Lock SubDir\n");
         }
     } else {
-        print("  ERROR: Could not Lock TestDir\n");
+        fail("  ERROR: Could not Lock TestDir\n");
     }
     
     /* Test 3: Navigate up with single / */
     print("\nTest 3: Navigate up with / (single parent)...\n");
-    print_curdir("  Start: ");
+    print_curdir("  Start: ", ":TestDir/SubDir");
     
     lock = Lock((CONST_STRPTR)"/", SHARED_LOCK);
     if (lock) {
@@ -154,18 +163,19 @@ int main(void)
             print_path(buf);
             print("\n");
             
-            /* Verify it has a colon (absolute path) */
-            if (has_colon(buf)) {
+            if (is_path(buf, ":TestDir")) {
                 print("  PASS: Path is absolute\n");
             } else {
-                print("  FAIL: Path should be absolute\n");
+                fail("  FAIL: Path should be that of TestDir\n");
             }
+        } else {
+            fail("  FAIL: NameFromLock failed\n");
         }
         oldDir = CurrentDir(lock);
         UnLock(oldDir);
-        print_curdir("  After cd /: ");
+        print_curdir("  After cd /: ", ":TestDir");
     } else {
-        print("  ERROR: Could not Lock /\n");
+        fail("  ERROR: Could not Lock /\n");
     }
     
     /* Test 4: Navigate up with // (two levels) */
@@ -176,7 +186,7 @@ int main(void)
     if (lock) {
         oldDir = CurrentDir(lock);
         UnLock(oldDir);
-        print_curdir("  Start: ");
+        print_curdir("  Start: ", ":TestDir/SubDir");
         
         lock = Lock((CONST_STRPTR)"//", SHARED_LOCK);
         if (lock) {
@@ -185,26 +195,22 @@ int main(void)
                 print_path(buf);
                 print("\n");
                 
-                /* Should be at SYS: (root) */
-                if (has_colon(buf)) {
-                    /* Check if it ends with : (at root) */
-                    int len = 0;
-                    while (buf[len]) len++;
-                    if (len > 0 && buf[len-1] == ':') {
-                        print("  PASS: At volume root\n");
-                    } else {
-                        print("  PASS: Path is absolute\n");
-                    }
+                if (is_path(buf, ":")) {
+                    print("  PASS: At volume root\n");
                 } else {
-                    print("  FAIL: Path should be absolute\n");
+                    fail("  FAIL: Path should be the volume's root\n");
                 }
+            } else {
+                fail("  FAIL: NameFromLock failed\n");
             }
             oldDir = CurrentDir(lock);
             UnLock(oldDir);
-            print_curdir("  After cd //: ");
+            print_curdir("  After cd //: ", ":");
         } else {
-            print("  ERROR: Could not Lock //\n");
+            fail("  ERROR: Could not Lock //\n");
         }
+    } else {
+        fail("  ERROR: Could not Lock SYS:TestDir/SubDir\n");
     }
     
     /* Test 5: Navigate with combined path (/ + relative) */
@@ -215,7 +221,7 @@ int main(void)
     if (lock) {
         oldDir = CurrentDir(lock);
         UnLock(oldDir);
-        print_curdir("  Start: ");
+        print_curdir("  Start: ", ":TestDir");
         
         /* Create a sibling */
         lock = Lock((CONST_STRPTR)"SYS:", SHARED_LOCK);
@@ -227,6 +233,8 @@ int main(void)
             if (sibling) {
                 UnLock(sibling);
                 print("  Created SiblingDir\n");
+            } else {
+                fail("  ERROR: Could not create SiblingDir\n");
             }
             
             /* Go back to TestDir */
@@ -244,12 +252,20 @@ int main(void)
                 print("  Lock(\"/SiblingDir\") => ");
                 print_path(buf);
                 print("\n");
-                print("  PASS: Combined parent + relative path works\n");
+                if (is_path(buf, ":SiblingDir")) {
+                    print("  PASS: Combined parent + relative path works\n");
+                } else {
+                    fail("  FAIL: Path should be that of SiblingDir\n");
+                }
+            } else {
+                fail("  FAIL: NameFromLock failed\n");
             }
             UnLock(lock);
         } else {
-            print("  ERROR: Could not Lock /SiblingDir\n");
+            fail("  ERROR: Could not Lock /SiblingDir\n");
         }
+    } else {
+        fail("  ERROR: Could not Lock SYS:TestDir\n");
     }
     
     /* Cleanup */
@@ -260,10 +276,15 @@ int main(void)
         UnLock(oldDir);
     }
     
-    DeleteFile((CONST_STRPTR)"SYS:TestDir/SubDir");
-    DeleteFile((CONST_STRPTR)"SYS:TestDir");
-    DeleteFile((CONST_STRPTR)"SYS:SiblingDir");
+    if (!DeleteFile((CONST_STRPTR)"SYS:TestDir/SubDir") || !DeleteFile((CONST_STRPTR)"SYS:TestDir") ||
+        !DeleteFile((CONST_STRPTR)"SYS:SiblingDir")) {
+        fail("  ERROR: Could not delete the directories\n");
+    }
     
+    if (errors) {
+        print("\nFAIL\n");
+        return 10;
+    }
     print("\nPASS\n");
     return 0;
 }

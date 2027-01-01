@@ -106,7 +106,7 @@ int main(void)
     struct mouth_rb *mouth;
     struct IOStdReq *small_req;
     struct NSDeviceQueryResult query;
-    UBYTE phonemes[] = "AH MAW4S SLIY4PS BIHAY4ND DHAX STOW4V.#";     /* a mouse sleeps behind the stove */
+    UBYTE phonemes[] = "AH MAW4S SLIY4PS BIH/HAY4ND DHAX STOW4V.#";     /* a mouse sleeps behind the stove */
     LONG error;
 
     print("Testing narrator.device\n\n");

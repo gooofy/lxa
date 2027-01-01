@@ -21,6 +21,16 @@ static const char *path_after_volume(const char *path)
     return colon ? colon + 1 : path;
 }
 
+static int errors = 0;
+
+static void check(BOOL right, const char *what)
+{
+    if (!right) {
+        errors++;
+        printf("FAIL: %s\n", what);
+    }
+}
+
 int main(int argc, char **argv)
 {
     BPTR fh;
@@ -60,8 +70,10 @@ int main(int argc, char **argv)
         printf("  Filename: %s\n", fib->fib_FileName);
         printf("  Size: %ld\n", (long)fib->fib_Size);
         printf("  Type: %s\n", fib->fib_DirEntryType < 0 ? "FILE" : "DIR");
+        check(strcmp((char *)fib->fib_FileName, "testfile.txt") == 0 && fib->fib_Size == 13 && fib->fib_DirEntryType < 0,
+              "ExamineFH describes another file");
     } else {
-        printf("  FAIL: ExamineFH failed\n");
+        check(FALSE, "ExamineFH failed");
     }
     
     Close(fh);
@@ -87,6 +99,7 @@ int main(int argc, char **argv)
             printf("  Path contains: testfile.txt\n");
         } else {
             printf("  Path: %s\n", buffer);
+            check(FALSE, "NameFromFH gave another path");
         }
 
         if (strstr((char *)buffer, "/home/") || strstr((char *)buffer, "home:")) {
@@ -96,7 +109,7 @@ int main(int argc, char **argv)
             return 20;
         }
     } else {
-        printf("  Note: NameFromFH returned no path (may be normal)\n");
+        check(FALSE, "NameFromFH returned no path");
     }
     
     Close(fh);
@@ -121,11 +134,14 @@ int main(int argc, char **argv)
         /* Examine the parent directory */
         if (Examine(lock, fib)) {
             printf("  Parent type: %s\n", fib->fib_DirEntryType > 0 ? "DIR" : "FILE");
+            check(fib->fib_DirEntryType > 0, "the parent is no directory");
+        } else {
+            check(FALSE, "Examine of the parent failed");
         }
         
         UnLock(lock);
     } else {
-        printf("  Note: ParentOfFH returned NULL (may be at root)\n");
+        check(FALSE, "ParentOfFH returned NULL");
     }
     
     Close(fh);
@@ -147,6 +163,7 @@ int main(int argc, char **argv)
     if (lock) {
         if (NameFromLock(lock, (STRPTR)buffer, sizeof(buffer))) {
             printf("  DupLockFromFH path: %s\n", path_after_volume((char *)buffer));
+            check(strstr((char *)buffer, "testfile.txt") != NULL, "DupLockFromFH gave another file");
             if (strstr((char *)buffer, "/home/") || strstr((char *)buffer, "home:")) {
                 printf("  FAIL: DupLockFromFH leaked host path\n");
                 UnLock(lock);
@@ -154,11 +171,13 @@ int main(int argc, char **argv)
                 FreeDosObject(DOS_FIB, fib);
                 return 20;
             }
+        } else {
+            check(FALSE, "NameFromLock failed");
         }
         printf("  DupLockFromFH succeeded\n");
         UnLock(lock);
     } else {
-        printf("  Note: DupLockFromFH returned NULL\n");
+        check(FALSE, "DupLockFromFH returned NULL");
     }
     
     Close(fh);
@@ -185,13 +204,14 @@ int main(int argc, char **argv)
         /* Read from the file to verify it works */
         UBYTE buf[64];
         LONG len = Read(fh, buf, 13);
-        buf[len] = 0;
+        buf[len > 0 ? len : 0] = 0;
         printf("  Read %ld bytes: %s\n", (long)len, buf);
+        check(len == 13 && strcmp((char *)buf, "Hello, World!") == 0, "other bytes than those written");
         
         Close(fh);
         /* Note: lock is consumed by OpenFromLock, don't UnLock */
     } else {
-        printf("  Note: OpenFromLock returned NULL\n");
+        check(FALSE, "OpenFromLock returned NULL");
         UnLock(lock);  /* Only unlock if OpenFromLock failed */
     }
     printf("\n");
@@ -204,6 +224,7 @@ int main(int argc, char **argv)
     /* First check - should return 0 (no signals pending) */
     LONG sigs = CheckSignal(SIGBREAKF_CTRL_C | SIGBREAKF_CTRL_D);
     printf("  Initial CheckSignal: 0x%08lx\n", (unsigned long)sigs);
+    check(sigs == 0, "a signal before there was one");
     
     /* Signal ourselves */
     struct Task *me = FindTask(NULL);
@@ -213,23 +234,26 @@ int main(int argc, char **argv)
     sigs = CheckSignal(SIGBREAKF_CTRL_C | SIGBREAKF_CTRL_D);
     printf("  After Signal: 0x%08lx\n", (unsigned long)sigs);
     
-    if (sigs & SIGBREAKF_CTRL_C) {
+    if (sigs == SIGBREAKF_CTRL_C) {
         printf("  Ctrl-C signal was detected and cleared\n");
+    } else {
+        check(FALSE, "CheckSignal did not return Ctrl-C alone");
     }
     
     /* Check again - should be 0 (signal was cleared) */
     sigs = CheckSignal(SIGBREAKF_CTRL_C | SIGBREAKF_CTRL_D);
     printf("  After clear: 0x%08lx\n", (unsigned long)sigs);
+    check(sigs == 0, "CheckSignal did not clear the signal");
     printf("\n");
 
     /*
      * Cleanup
      */
     printf("=== Cleanup ===\n");
-    DeleteFile((CONST_STRPTR)"testfile.txt");
+    check(DeleteFile((CONST_STRPTR)"testfile.txt"), "DeleteFile failed: a lock is left");
     FreeDosObject(DOS_FIB, fib);
     printf("Test file deleted\n");
 
     printf("\n=== All Tests Completed ===\n");
-    return 0;
+    return errors ? 10 : 0;
 }

@@ -15,31 +15,8 @@ protected:
         LxaTest::SetUp();
     }
 
-    /**
-     * Helper to run a command test binary and check for PASS/FAIL
-     */
     void RunCommandTest(const char* name, int timeout_ms = 5000) {
-        std::string path = "SYS:Tests/Commands/" + std::string(name);
-        int result = RunProgram(path.c_str(), "", timeout_ms);
-        
-        std::string output = GetOutput();
-        
-        // Output result for debugging if test fails
-        if (result != 0 || output.find("FAIL:") != std::string::npos || output.find("FAIL") != std::string::npos) {
-            SCOPED_TRACE("Test Output:\n" + output);
-        }
-
-        EXPECT_EQ(result, 0) << "Test " << name << " exited with non-zero code";
-        
-        // Check for various success markers
-        bool passed = (output.find("PASS:") != std::string::npos) || 
-                      (output.find("PASS\n") != std::string::npos) ||
-                      (output.find("All tests passed!") != std::string::npos) ||
-                      (output.find("SUCCESS") != std::string::npos) ||
-                      (output.find("Done.") != std::string::npos);
-        
-        EXPECT_TRUE(passed) << "Test " << name << " did not report success";
-        EXPECT_EQ(output.find("FAIL:"), std::string::npos) << "Test " << name << " reported one or more FAILURES";
+        RunTestProgram("SYS:Tests/Commands/" + std::string(name), timeout_ms);
     }
 };
 
