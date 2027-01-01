@@ -39,8 +39,8 @@ protected:
         ExpectPassedAtExit("Keyboard", timeout_ms, "PASS: keyboard.device tests passed");
     }
 
-    void RunDeviceTest(const char* name, int timeout_ms = 5000) {
-        RunTestProgram("SYS:Tests/Devices/" + std::string(name), timeout_ms);
+    void RunDeviceTest(const char* name, int timeout_ms = 5000, const char* passed = "PASS") {
+        RunTestProgram("SYS:Tests/Devices/" + std::string(name), timeout_ms, "", passed);
     }
 
     /* writing the two 880 KB disk images takes about 10 emulated seconds:
@@ -76,7 +76,7 @@ TEST_F(DeviceTest, Ramdrive) { RunDeviceTest("Ramdrive"); }
 TEST_F(DeviceTest, Scsi) { RunDeviceTest("Scsi"); }
 TEST_F(DeviceTest, Serial) { RunDeviceTest("Serial"); }
 TEST_F(DeviceTest, Timer) { RunDeviceTest("Timer"); }
-TEST_F(DeviceTest, TimerAsync) { RunDeviceTest("TimerAsync"); }
+TEST_F(DeviceTest, TimerAsync) { RunDeviceTest("TimerAsync", 5000, "OK: Cleanup complete"); }
 TEST_F(DeviceTest, Trackdisk) { RunTrackdiskTest(); }
 TEST_F(DeviceTest, Audio) { RunDeviceTest("Audio"); }
 

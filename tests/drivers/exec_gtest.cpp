@@ -5,6 +5,8 @@
  * Each test runs an m68k test program and verifies its output.
  */
 
+#include <gtest/gtest-spi.h>
+
 #include "lxa_test.h"
 #include <regex>
 
@@ -16,8 +18,8 @@ protected:
         LxaTest::SetUp();
     }
 
-    void RunExecTest(const char* name, int timeout_ms = 5000) {
-        RunTestProgram("SYS:Tests/Exec/" + std::string(name), timeout_ms);
+    void RunExecTest(const char* name, int timeout_ms = 5000, const char* passed = "PASS") {
+        RunTestProgram("SYS:Tests/Exec/" + std::string(name), timeout_ms, "", passed);
     }
 };
 
@@ -71,15 +73,15 @@ TEST_F(ExecTest, Library) {
 }
 
 TEST_F(ExecTest, LibLoad) {
-    RunExecTest("LibLoad", 30000);
+    RunExecTest("LibLoad", 30000, "PASS: the end");
 }
 
 TEST_F(ExecTest, AllMemory) {
-    RunExecTest("AllMemory", 180000);
+    RunExecTest("AllMemory", 180000, "PASS: the end");
 }
 
 TEST_F(ExecTest, LibraryLxa) {
-    RunExecTest("LibraryLxa");
+    RunExecTest("LibraryLxa", 5000, "PASS: All tests passed");
 }
 
 TEST_F(ExecTest, MathIeeeSingBas) {
@@ -120,6 +122,43 @@ TEST_F(ExecTest, Interrupts) {
 
 TEST_F(ExecTest, ExecMisc) {
     RunExecTest("ExecMisc");
+}
+
+/* What ExpectPassed() says of a program that ends in the way `how`; nothing if it passes. */
+class CrashTest : public ExecTest {
+protected:
+    std::string Verdict(const char* how, const char* passed = "PASS: the end") {
+        ::testing::TestPartResultArray results;
+        std::string verdict;
+        {
+            ::testing::ScopedFakeTestPartResultReporter reporter(&results);
+            RunTestProgram("SYS:Tests/Exec/Crash", 5000, how, passed);
+        }
+        for (int i = 0; i < results.size(); i++)
+            verdict += results.GetTestPartResult(i).message();
+        return verdict;
+    }
+};
+
+TEST_F(CrashTest, None) {
+    EXPECT_EQ(Verdict("none"), "");
+}
+
+// the text is there after the first step, so a program that stops then would pass
+TEST_F(CrashTest, TextThatIsNotTheLast) {
+    EXPECT_NE(Verdict("none", "PASS").find("only there"), std::string::npos);
+}
+
+TEST_F(CrashTest, InAnInterrupt) {
+    EXPECT_NE(Verdict("interrupt").find("CPU exceptions"), std::string::npos);
+}
+
+TEST_F(CrashTest, OfAnotherProcess) {
+    EXPECT_NE(Verdict("process").find("CPU exceptions"), std::string::npos);
+}
+
+TEST_F(CrashTest, TaskIsGone) {
+    EXPECT_NE(Verdict("gone").find("only there"), std::string::npos);
 }
 
 int main(int argc, char **argv) {

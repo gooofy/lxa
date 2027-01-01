@@ -231,5 +231,6 @@ int main(void)
 
     RemPort(&g_log.port);
     DeleteFile((STRPTR)OWN);
+    check(!g_fails, "the end");
     return g_fails ? 20 : 0;
 }

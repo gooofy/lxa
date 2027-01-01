@@ -15,8 +15,8 @@ protected:
         LxaTest::SetUp();
     }
 
-    void RunCommandTest(const char* name, int timeout_ms = 5000) {
-        RunTestProgram("SYS:Tests/Commands/" + std::string(name), timeout_ms);
+    void RunCommandTest(const char* name, int timeout_ms = 5000, const char* passed = "Failed: 0") {
+        RunTestProgram("SYS:Tests/Commands/" + std::string(name), timeout_ms, "", passed);
     }
 };
 
@@ -25,7 +25,7 @@ TEST_F(CommandTest, Assign) {
 }
 
 TEST_F(CommandTest, Avail) {
-    RunCommandTest("Avail");
+    RunCommandTest("Avail", 5000, "All AVAIL tests passed.");
 }
 
 TEST_F(CommandTest, Break) {

@@ -12,8 +12,8 @@ protected:
         LxaTest::SetUp();
     }
 
-    void RunGraphicsTest(const char* name, int timeout_ms = 5000) {
-        RunTestProgram("SYS:Tests/Graphics/" + std::string(name), timeout_ms);
+    void RunGraphicsTest(const char* name, int timeout_ms = 5000, const char* passed = "PASS") {
+        RunTestProgram("SYS:Tests/Graphics/" + std::string(name), timeout_ms, "", passed);
     }
 };
 
@@ -57,7 +57,7 @@ TEST_F(GraphicsTest, Regions) { RunGraphicsTest("Regions"); }
 TEST_F(GraphicsTest, RegionsExt) { RunGraphicsTest("RegionsExt"); }
 TEST_F(GraphicsTest, SpritesGels) { RunGraphicsTest("SpritesGels"); }
 TEST_F(GraphicsTest, RPAttrs) { RunGraphicsTest("RPAttrs"); }
-TEST_F(GraphicsTest, EllipseEnds) { RunGraphicsTest("EllipseEnds", 60000); }
+TEST_F(GraphicsTest, EllipseEnds) { RunGraphicsTest("EllipseEnds", 60000, "PASS: the end"); }
 TEST_F(GraphicsTest, SetRast) { RunGraphicsTest("SetRast"); }
 TEST_F(GraphicsTest, TextExtent) { RunGraphicsTest("TextExtent"); }
 TEST_F(GraphicsTest, TextRender) { RunGraphicsTest("TextRender"); }

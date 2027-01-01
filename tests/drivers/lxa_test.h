@@ -446,16 +446,22 @@ inline std::string ReportedErrors(const std::string& output) {
 
 /**
  * The verdict on a program that checks itself: it ended in time and returned 0 (`result` is
- * what lxa_run_until_exit() returned, -1 after the time limit), it reports no error, and
- * its output has the text that says it got to its end.
+ * what lxa_run_until_exit() returned, -1 after the time limit), nothing crashed meanwhile, it
+ * reports no error, and `passed` is in the last line of its output and nowhere before. So
+ * the text says that the program got to its end: one that prints PASS after each step needs
+ * another text than "PASS", which would be there after the first step, too.
  */
 inline void ExpectPassed(const std::string& program, int result, const std::string& output,
                          const std::string& passed = "PASS") {
     EXPECT_NE(result, -1) << program << " did not end within the time limit\n" << output;
     EXPECT_TRUE(result == 0 || result == -1) << program << " returned " << result << "\n" << output;
     EXPECT_EQ(ReportedErrors(output), "") << program << " reports errors\n" << output;
-    EXPECT_NE(output.find(passed), std::string::npos)
-        << program << " does not say \"" << passed << "\"\n" << output;
+    EXPECT_EQ(lxa_get_exception_log(nullptr, 0), 0) << program << ": CPU exceptions\n" << output;
+
+    size_t end = output.find_last_not_of(" \r\n"), at = output.find(passed);
+    size_t last_line = end == std::string::npos ? 0 : output.rfind('\n', end) + 1;     /* npos + 1 is 0 */
+    EXPECT_TRUE(at != std::string::npos && at >= last_line)
+        << program << " does not say \"" << passed << "\" in its last line, and only there\n" << output;
 }
 
 struct ScreenArea { int x1, y1, x2, y2; };

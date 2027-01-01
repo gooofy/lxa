@@ -20,6 +20,8 @@ protected:
         int result = RunProgram(path.c_str(), "", timeout_ms);
 
         EXPECT_EQ(result, 0) << "Sample " << name << " says:\n" << GetOutput();
+        EXPECT_EQ(ReportedErrors(GetOutput()), "") << "Sample " << name << " reports errors";
+        EXPECT_EQ(lxa_get_exception_log(nullptr, 0), 0) << "Sample " << name << ": CPU exceptions";
     }
 };
 

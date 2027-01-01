@@ -216,7 +216,7 @@ TEST_F(MenuSessionTest, Refresh) {
 }
 
 TEST_P(MenuSessionTest, Stress) {
-    Run("MenuStress", (std::to_string(GetParam()) + " 20").c_str(), "PASS: menus afterwards");
+    Run("MenuStress", (std::to_string(GetParam()) + " 20").c_str(), "rounds ");
 }
 
 TEST_P(MenuSessionTest, Screens) {
@@ -304,8 +304,8 @@ INSTANTIATE_TEST_SUITE_P(Cases, CloseBusyTest,
                       "dead", "dead_reused", "dead_string", "clip", "clip_lend", "clip_girport", "screen_font"),
     [](const ::testing::TestParamInfo<const char *> &info) { return std::string(info.param); });
 
-TEST_F(IntuitionTest, BOOPSI) { RunIntuitionTest("BOOPSI"); }
-TEST_F(IntuitionTest, BOOPSI_IC) { RunIntuitionTest("BOOPSI_IC"); }
+TEST_F(IntuitionTest, BOOPSI) { RunIntuitionTest("BOOPSI", 5000, "All tests passed!"); }
+TEST_F(IntuitionTest, BOOPSI_IC) { RunIntuitionTest("BOOPSI_IC", 5000, "All Tests Completed Successfully!"); }
 TEST_F(IntuitionTest, DisplayAlert) { RunIntuitionTest("DisplayAlert"); }
 TEST_F(IntuitionTest, DrawingHelpers) { RunIntuitionTest("DrawingHelpers"); }
 TEST_F(IntuitionTest, GadgetClick) { RunIntuitionTest("GadgetClick"); }

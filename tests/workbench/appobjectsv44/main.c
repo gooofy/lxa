@@ -722,6 +722,7 @@ int main(void)
     CloseLibrary(IconBase);
     CloseLibrary(WorkbenchBase);
 
+    Delay(50);      /* the programs that were launched write here, too: they end first */
     if (errors == 0)
     {
         print("PASS: workbench/appobjectsv44 all tests passed\n");

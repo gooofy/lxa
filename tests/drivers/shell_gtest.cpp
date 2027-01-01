@@ -28,6 +28,8 @@ protected:
         }
 
         EXPECT_EQ(result, 0) << "Test " << name << " exited with non-zero code";
+        EXPECT_EQ(ReportedErrors(output), "") << "Test " << name << " reports errors";
+        EXPECT_EQ(lxa_get_exception_log(nullptr, 0), 0) << "Test " << name << ": CPU exceptions";
         
         // For shell tests, we check if the script completed as expected
         if (std::string(name) == "Script") {

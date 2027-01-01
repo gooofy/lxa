@@ -31,8 +31,8 @@ protected:
         LxaTest::SetUp();
     }
 
-    void RunDTTest(const char *name, int timeout_ms = 8000) {
-        RunTestProgram(std::string("SYS:Tests/Datatypes/") + name, timeout_ms);
+    void RunDTTest(const char *name, int timeout_ms = 8000, const char* passed = "PASS") {
+        RunTestProgram(std::string("SYS:Tests/Datatypes/") + name, timeout_ms, "", passed);
     }
 };
 
@@ -66,7 +66,7 @@ int main(int argc, char **argv) {
  *  - CloseLibrary
  */
 TEST_F(DataTypesTest, BasicLifecycle) {
-    RunDTTest("Basic");
+    RunDTTest("Basic", 8000, "All tests PASSED!");
 }
 
 /**

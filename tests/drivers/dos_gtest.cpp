@@ -15,7 +15,7 @@ protected:
         LxaTest::SetUp();
     }
 
-    void RunDosTest(const char* name, int timeout_ms = 5000, const char* passed = "PASS") {
+    void RunDosTest(const char* name, int timeout_ms = 5000, const char* passed = "Failed: 0") {
         // The programs create and delete files in their current directory
         // (their own).  The ref_expected_outputs shards run the same
         // programs in parallel, so run a private copy in this test's RAM:.
@@ -33,15 +33,15 @@ protected:
 };
 
 TEST_F(DosTest, LateRace) {
-    RunDosTest("LateRace", 20000);
+    RunDosTest("LateRace", 20000, "PASS");
 }
 
 TEST_F(DosTest, DiscardCost) {
-    RunDosTest("DiscardCost", 20000);
+    RunDosTest("DiscardCost", 20000, "PASS");
 }
 
 TEST_F(DosTest, CharIO) {
-    RunDosTest("CharIO");
+    RunDosTest("CharIO", 5000, "All character I/O tests completed.");
 }
 
 TEST_F(DosTest, CreateDir) {
@@ -65,11 +65,11 @@ TEST_F(DosTest, LockShared) {
 }
 
 TEST_F(DosTest, MatchFirst) {
-    RunDosTest("MatchFirst");
+    RunDosTest("MatchFirst", 5000, "=== All Tests Completed ===");
 }
 
 TEST_F(DosTest, PathNavigation) {
-    RunDosTest("PathNavigation");
+    RunDosTest("PathNavigation", 5000, "PASS\n");
 }
 
 TEST_F(DosTest, PathUtils) {
@@ -77,7 +77,7 @@ TEST_F(DosTest, PathUtils) {
 }
 
 TEST_F(DosTest, Patterns) {
-    RunDosTest("Patterns");
+    RunDosTest("Patterns", 5000, "Total: ");
 }
 
 TEST_F(DosTest, ReadArgsEmpty) {
@@ -95,7 +95,7 @@ TEST_F(DosTest, ProcessAdvanced) {
 }
 
 TEST_F(DosTest, VPrintf) {
-    RunDosTest("VPrintf");
+    RunDosTest("VPrintf", 5000, "All VPrintf tests completed.");
 }
 
 TEST_F(DosTest, DeleteRename) {
@@ -155,7 +155,7 @@ TEST_F(DosTest, SameDevice) {
 }
 
 TEST_F(DosTest, ErrorReportLong) {
-    RunDosTest("ErrorReportLong");
+    RunDosTest("ErrorReportLong", 5000, "PASS: the end");
 }
 
 TEST_F(DosTest, ErrorReport) {
@@ -275,11 +275,11 @@ TEST_F(DosTest, BufferedIO) {
 }
 
 TEST_F(DosTest, CopyVarsMemory) {
-    RunDosTest("CopyVarsMemory", 60000);
+    RunDosTest("CopyVarsMemory", 60000, "PASS\n");
 }
 
 TEST_F(DosTest, ConDiskInfo) {
-    RunDosTest("ConDiskInfo", 20000);
+    RunDosTest("ConDiskInfo", 20000, "PASS");
 }
 
 TEST_F(DosTest, LoadSegRuntime) {

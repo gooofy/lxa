@@ -85,5 +85,6 @@ int main(void)
     SetFunction(intuition, -588, (ULONG (*)())old);
     DeleteMsgPort(port);
     CloseLibrary(intuition);
+    printf("PASS: the end\n");
     return 0;
 }

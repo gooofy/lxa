@@ -219,5 +219,7 @@ int main(void)
 {
     LONG rc = allmem(rounds);
 
+    if (!rc && !fails)
+        printf("PASS: the end\n");
     return rc ? rc : fails ? 20 : 0;
 }

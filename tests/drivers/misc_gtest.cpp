@@ -15,8 +15,8 @@ protected:
         LxaTest::SetUp();
     }
 
-    void RunMiscTest(const char* category, const char* name, int timeout_ms = 5000) {
-        RunTestProgram("SYS:Tests/" + std::string(category) + "/" + std::string(name), timeout_ms);
+    void RunMiscTest(const char* category, const char* name, int timeout_ms = 5000, const char* passed = "PASS") {
+        RunTestProgram("SYS:Tests/" + std::string(category) + "/" + std::string(name), timeout_ms, "", passed);
     }
 };
 
@@ -37,7 +37,7 @@ TEST_F(MiscTest, WorkbenchAppObjects) {
 }
 
 TEST_F(MiscTest, WorkbenchAppObjectsV44) {
-    RunMiscTest("Workbench", "AppObjectsV44");
+    RunMiscTest("Workbench", "AppObjectsV44", 5000, "PASS: workbench/appobjectsv44 all tests passed");
 }
 
 TEST_F(MiscTest, IffParseBasic) {
@@ -54,11 +54,11 @@ TEST_F(MiscTest, IffParseBasic) {
 }
 
 TEST_F(MiscTest, AslFileRequest) {
-    RunMiscTest("asl", "filerequest");
+    RunMiscTest("asl", "filerequest", 5000, "PASS\n");
 }
 
 TEST_F(MiscTest, AslScreenModeRequest) {
-    RunMiscTest("asl", "screenmoderequest");
+    RunMiscTest("asl", "screenmoderequest", 5000, "PASS\n");
 }
 
 TEST_F(MiscTest, UtilityTagItems) {
@@ -118,17 +118,17 @@ TEST_F(MiscTest, AslFontRequestVarargs) {
 }
 
 TEST_F(MiscTest, StressFilesystem) {
-    RunMiscTest("Stress", "Filesystem", 30000);
+    RunMiscTest("Stress", "Filesystem", 30000, "PASS: All filesystem stress tests passed");
 }
 
 TEST_F(MiscTest, StressMemory) {
-    RunMiscTest("Stress", "Memory", 30000);
+    RunMiscTest("Stress", "Memory", 30000, "PASS: All memory stress tests passed");
 }
 
 // Phase 141 (v0.9.x): Race fixed — SetSignal(0,mask) moved before CreateNewProc
 // so the pre-clear cannot discard a signal already sent by the child.
 TEST_F(MiscTest, StressTasks) {
-    RunMiscTest("Stress", "Tasks", 60000);
+    RunMiscTest("Stress", "Tasks", 60000, "PASS: All task stress tests passed");
 }
 
 int main(int argc, char **argv) {

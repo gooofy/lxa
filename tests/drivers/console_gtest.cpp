@@ -29,7 +29,7 @@ protected:
         }
     }
 
-    void RunConsoleTest(const char* name, int timeout_ms = 10000) {
+    void RunConsoleTest(const char* name, int timeout_ms = 10000, const char* passed = "PASS") {
         std::string path = "SYS:Tests/Console/" + std::string(name);
         int result = lxa_load_program(path.c_str(), "");
         ASSERT_EQ(result, 0) << "Failed to load program " << path;
@@ -139,7 +139,7 @@ protected:
             RunCyclesWithVBlank(30);
         }
         
-        ExpectPassedAtExit(path, timeout_ms);
+        ExpectPassedAtExit(path, timeout_ms, passed);
     }
 
     /* drag drag_write's window up and down in every frame, `rows' steps of
@@ -170,8 +170,8 @@ TEST_F(ConsoleTest, DragWhileWriting7) { DragWhileWriting(7, 3); }
 TEST_F(ConsoleTest, DragWhileWriting20) { DragWhileWriting(20, 2); }
 TEST_F(ConsoleTest, DragWhileWriting23) { DragWhileWriting(23, 3); }
 TEST_F(ConsoleTest, CSICursor) { RunConsoleTest("csi_cursor"); }
-TEST_F(ConsoleTest, CSIUnit) { RunConsoleTest("csi_unit"); }
-TEST_F(ConsoleTest, SGRUnit) { RunConsoleTest("sgr_unit"); }
+TEST_F(ConsoleTest, CSIUnit) { RunConsoleTest("csi_unit", 10000, "PASS: All CSI unit tests passed"); }
+TEST_F(ConsoleTest, SGRUnit) { RunConsoleTest("sgr_unit", 10000, "PASS: All SGR unit tests passed"); }
 TEST_F(ConsoleTest, RawEventsUnit) { RunConsoleTest("raw_events_unit"); }
 TEST_F(ConsoleTest, ScrollbackUnit) { RunConsoleTest("scrollback_unit"); }
 TEST_F(ConsoleTest, CloseOrder) { RunConsoleTest("close_order"); }
@@ -179,7 +179,7 @@ TEST_F(ConsoleTest, KeymapUnit) { RunConsoleTest("keymap_unit"); }
 TEST_F(ConsoleTest, ConsoleAsync) { RunTestProgram("SYS:Tests/Devices/ConsoleAsync"); }
 TEST_F(ConsoleTest, ConHandler) { RunConsoleTest("con_handler"); }
 TEST_F(ConsoleTest, ConRepair) { RunConsoleTest("ConRepair"); }
-TEST_F(ConsoleTest, SetMode) { RunConsoleTest("setmode"); }
+TEST_F(ConsoleTest, SetMode) { RunConsoleTest("setmode", 10000, "Failed: 0"); }
 
 // Task S24: what console output takes, on the virtual clock.  `now` was measured with it
 // (the limit is a quarter more), `amigaos` on AmigaOS 3.1 with the same program.

@@ -104,6 +104,7 @@ set(TESTS_LIST
     "../tests/exec/rawdofmt|main|Tests/Exec/RawDoFmt"
     "../tests/exec/resources|main|Tests/Exec/Resources"
     "../tests/exec/signal_pingpong|main|Tests/Exec/SignalPingPong"
+    "../tests/exec/crash|main|Tests/Exec/Crash"
     "../tests/exec/signals|main|Tests/Exec/Signals"
     "../tests/exec/sync|main|Tests/Exec/Sync"
     "../tests/exec/null_safety|main|Tests/Exec/NullSafety"

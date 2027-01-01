@@ -4,8 +4,8 @@ using namespace lxa::testing;
 
 class GadToolsTest : public LxaTest {
 protected:
-    void RunGadToolsTest(const char *name, int timeout_ms = 5000) {
-        RunTestProgram("SYS:Tests/GadTools/" + std::string(name), timeout_ms);
+    void RunGadToolsTest(const char *name, int timeout_ms = 5000, const char* passed = "PASS") {
+        RunTestProgram("SYS:Tests/GadTools/" + std::string(name), timeout_ms, "", passed);
     }
 };
 
@@ -18,7 +18,7 @@ TEST_F(GadToolsTest, ContextRefresh) {
 }
 
 TEST_F(GadToolsTest, DrawBevelBox) {
-    RunGadToolsTest("DrawBevelBox");
+    RunGadToolsTest("DrawBevelBox", 5000, "PASS\n");
 }
 
 TEST_F(GadToolsTest, MenuAPI) {

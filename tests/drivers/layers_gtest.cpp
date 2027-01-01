@@ -12,8 +12,8 @@ protected:
         LxaTest::SetUp();
     }
 
-    void RunLayerTest(const char* name, int timeout_ms = 5000) {
-        RunTestProgram("SYS:Tests/Layers/" + std::string(name), timeout_ms);
+    void RunLayerTest(const char* name, int timeout_ms = 5000, const char* passed = "PASS") {
+        RunTestProgram("SYS:Tests/Layers/" + std::string(name), timeout_ms, "", passed);
     }
 };
 
