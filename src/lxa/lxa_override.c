@@ -66,7 +66,7 @@ void lxa_override_init(void)
 
 bool lxa_override_lookup(const char *name, char *path, size_t maxlen)
 {
-    for (int i = 0; i < s_count; i++) {
+    for (int i = 0; name && i < s_count; i++) {
         if (!strcasecmp(name, s_names[i])) {
             if (path)
                 snprintf(path, maxlen, "%s", s_paths[i]);

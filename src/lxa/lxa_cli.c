@@ -296,6 +296,7 @@ const char *lxa_cli_task_name(uint32_t task)
     uint32_t cli = task && (task == s_main_task || is_shell(task)) ? m68k_read_memory_32(task + PROCESS_CLI) << 2 : 0;
     uint32_t bstr = cli ? m68k_read_memory_32(cli + CLI_COMMANDNAME) << 2 : 0;
     uint32_t own = task ? m68k_read_memory_32(task + TASK_NAME) : 0;
+    const char *own_name = own ? _mgetstr(own) : NULL;      /* NULL also for a wild pointer */
     int len = bstr ? m68k_read_memory_8(bstr) : 0;
 
     for (int i = 0; i < len; i++)
@@ -308,7 +309,7 @@ const char *lxa_cli_task_name(uint32_t task)
         if (!len || strcasecmp(name, g_loadfile) == 0 || (file && strcasecmp(name, file + 1) == 0))
             return g_loadfile;
     }
-    return len ? name : own ? _mgetstr(own) : "?";
+    return len ? name : own_name ? own_name : "?";
 }
 
 /* Which task has added an interrupt server, the interrupt of a CIA timer or an
@@ -521,8 +522,13 @@ static bool in_liblist(const char *name)
     uint32_t node = m68k_read_memory_32(m68k_read_memory_32(4) + OFF_EB_LIBLIST);
 
     for (; node && m68k_read_memory_32(node); node = m68k_read_memory_32(node))
-        if (m68k_read_memory_32(node + TASK_NAME) && !strcmp(_mgetstr(m68k_read_memory_32(node + TASK_NAME)), name))
+    {
+        uint32_t address = m68k_read_memory_32(node + TASK_NAME);
+        const char *its = address ? _mgetstr(address) : NULL;
+
+        if (its && !strcmp(its, name))
             return true;
+    }
     return false;
 }
 
@@ -637,9 +643,10 @@ static void place_of(const char *full, char *place, size_t size)
     snprintf(place, size, "%.*s", (int)all, full);      /* no such volume */
 }
 
-/* The two places for all libraries.  A program that a shell runs does not get
- * the drawer beside it, and nobody puts one into C:.  The processes that the
- * first program made do: its drawer is in LIBS:. */
+/* The two places for all libraries.  The drawer beside the first program is in
+ * LIBS:, for all processes that it makes, too.  A program that a shell runs does
+ * not get one: when the first program is a Shell (the prompt), nobody does, and
+ * nobody puts one into C:. */
 static void two_places(bool of_shell, char *places, size_t size)
 {
     char path[PATH_MAX];
@@ -680,7 +687,8 @@ static void hold_missing(const char *name)
         {
             new.kind = plain ? MISS_LIBS : MISS_PATH;
             if (plain)
-                two_places(who != g_loadfile && (task == s_main_task || is_shell(task)), place, sizeof(place));
+                two_places(is_shell(s_main_task) || (who != g_loadfile && (task == s_main_task || is_shell(task))), place,
+                           sizeof(place));
             else if (in_libs || full_name(task, name, full, sizeof(full)))
                 place_of(full, place, sizeof(place));
         }
@@ -801,7 +809,7 @@ void lxa_cli_library(const char *name, bool opened)
     static char told[256];
     char amiga[80], path[PATH_MAX], found[PATH_MAX];
 
-    if (g_library_mode || strlen(name) >= 256)
+    if (g_library_mode || !name || strlen(name) >= 256)     /* no name: a wild pointer */
         return;
     if (opened)
     {

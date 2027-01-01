@@ -225,6 +225,14 @@ static void opens_library(void)
         CloseLibrary(lib);
 }
 
+#define WILD ((STRPTR)0x70000000)       /* no memory there */
+
+static void without_a_name_opens_library(void)
+{
+    FindTask(NULL)->tc_Node.ln_Name = (char *)WILD;
+    opens_library();
+}
+
 static void got(BOOL ok, const char *what)
 {
     if (ok) {
@@ -707,7 +715,8 @@ int main(int argc, char **argv)
         return 0;
     }
     /* One task crashes, or asks for own.library; this one goes on.  "cli": it
-     * has a CLI; "command": and a command name that is not its creator's. */
+     * has a CLI; "command": and a command name that is not its creator's;
+     * "wild": and a task name that is nowhere. */
     if (!strcmp(deed, "crashed-helper") || !strcmp(deed, "library-helper"))
     {
         static struct TagItem tags[] = {{NP_Entry, 0}, {NP_Name, (ULONG)"helper"}, {TAG_IGNORE, TRUE},
@@ -718,10 +727,33 @@ int main(int argc, char **argv)
             tags[2].ti_Tag = NP_Cli;
         if (!strcmp(arg, "command"))
             tags[3].ti_Tag = NP_CommandName;
+        if (!strcmp(arg, "wild"))
+            tags[0].ti_Data = (ULONG)without_a_name_opens_library;
         if (!CreateNewProc(tags))
             return 20;
         Delay(100);
         return *deed == 'c' ? 7 : 10;
+    }
+    if (!strcmp(deed, "wild-names"))
+    {
+        static struct timerequest tr;
+        static struct DateStamp ds;
+
+        switch (arg[0])
+        {
+            case 'o': Close(Open(WILD, MODE_OLDFILE)); break;
+            case 'l': UnLock(Lock(WILD, SHARED_LOCK)); break;
+            case 'c': UnLock(CreateDir(WILD)); break;
+            case 'd': DeleteFile(WILD); break;
+            case 'r': Rename(WILD, WILD); break;
+            case 'p': SetProtection(WILD, 0); break;
+            case 'n': SetComment((STRPTR)"clitool", WILD); break;
+            case 't': SetFileDate(WILD, &ds); break;
+            case 's': UnLoadSeg(LoadSeg(WILD)); break;
+            case 'L': CloseLibrary(OpenLibrary(WILD, 0)); break;
+            case 'D': OpenDevice(WILD, 0, (struct IORequest *)&tr, 0); break;
+        }
+        return 7;
     }
     if (!strcmp(deed, "crashed-helper-window")) /* the user can still close the window */
     {

@@ -1348,9 +1348,27 @@ Stack
         for how in ("cli", "command"):
             self.check((10, b"", b"lxa: helper could not open own.library (it goes into %s)\n" % two),
                        "app/clitool", "library-helper", how)
+        self.check((10, b"", b"lxa: ? could not open own.library (it goes into %s)\n" % two),
+                   "app/clitool", "library-helper", "wild")
         with open(self.foreign_library(self.dir), "rb") as f:
             self.file("own.library", f.read().replace(b"foreign.library", b"own.library\0\0\0\0"), self.dir + "/app/libs")
         self.check((10, b"", b""), "app/clitool", "library-helper", "cli")
+
+    def test_a_library_that_a_helper_of_a_command_in_the_shell_wants(self):
+        """At the prompt the first program is the Shell: neither its drawer nor
+        the command's is in LIBS:."""
+        one = self.places()[1]
+        for how, who in ("", b"SYS:System/Shell"), ("cli", b"helper"):
+            with self.subTest(how=how):
+                rc, _, err = self.run_lxa(stdin=b"app/clitool library-helper " + how.encode() + b"\nfailat 1\nendcli 20\n")
+                self.assertEqual(err, b"lxa: %s could not open own.library (it goes into %s)\n" % (who, one), rc)
+
+    def test_names_that_are_nowhere(self):
+        """A program's wild pointer for a name does not end lxa."""
+        self.tool()
+        for deed in "olcdrpntsLD":
+            with self.subTest(deed=deed):
+                self.assertEqual(self.run_lxa("clitool", "wild-names", deed)[:2], (7, b""))
 
     def test_a_missing_library_is_told_after_a_second(self):
         """not before: the program may find it elsewhere, nor at the end only"""
