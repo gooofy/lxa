@@ -35,6 +35,7 @@ protected:
 TEST_F(SampleTest, A2D) { RunSample("A2D"); }
 TEST_F(SampleTest, AllocEntry) { RunSample("AllocEntry"); }
 TEST_F(SampleTest, AskKeymap) { RunSample("AskKeymap"); }
+// returns 10 when a font of the list does not open, or topaz 8 or 9 is missing
 TEST_F(SampleTest, AvailFonts) { RunSample("AvailFonts"); }
 TEST_F(SampleTest, BuildList) { RunSample("BuildList"); }
 TEST_F(SampleTest, DeviceUse) { RunSample("DeviceUse", 12000); }
@@ -44,6 +45,7 @@ TEST_F(SampleTest, FindBoards) { RunSample("FindBoards"); }
 TEST_F(SampleTest, Hooks1) { RunSample("Hooks1"); }
 TEST_F(SampleTest, IEEEDPExample) { RunSample("IEEEDPExample"); }
 TEST_F(SampleTest, IStr) { RunSample("IStr"); }
+// returns 10 when TextLength(), TextExtent(), TextFit() and the font do not agree
 TEST_F(SampleTest, MeasureText) { RunSample("MeasureText"); }
 TEST_F(SampleTest, Semaphore) { RunSample("Semaphore"); }
 TEST_F(SampleTest, Signals) { RunSample("Signals"); }

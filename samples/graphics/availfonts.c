@@ -1,155 +1,89 @@
 /*
- * availfonts.c - Available Fonts Sample
+ * AvailFonts: lists the fonts in memory and on disk and opens each of them.
  *
- * This is an RKM-style sample demonstrating font enumeration.
- * It uses AvailFonts() to list all available fonts.
+ * Returns 10 if AvailFonts() and OpenDiskFont() do not agree, or if the ROM's
+ * topaz 8 and 9 are not in the list.
  *
- * Key Functions Demonstrated:
- *   - AvailFonts() to get list of all fonts
- *   - OpenDiskFont() / CloseFont() to open fonts
- *   - TextLength() to measure text width
- *   - Font iteration and display
- *
- * Based on RKM Intuition sample code.
- * Copyright (c) 1992 Commodore-Amiga, Inc.
+ * (C) 2027 by G. Bartsch. Licensed under the MIT License.
  */
-
 #include <exec/types.h>
 #include <exec/memory.h>
-#include <intuition/intuition.h>
-#include <graphics/text.h>
-#include <libraries/diskfont.h>
+#include <diskfont/diskfont.h>
 
-#include <clib/exec_protos.h>
-#include <clib/dos_protos.h>
-#include <clib/intuition_protos.h>
-#include <clib/graphics_protos.h>
 #include <clib/diskfont_protos.h>
+#include <clib/exec_protos.h>
+#include <clib/graphics_protos.h>
 
 #include <stdio.h>
 #include <string.h>
 
-struct Library *DiskfontBase;
-struct Library *IntuitionBase;
-struct Library *GfxBase;
+struct Library *DiskfontBase, *GfxBase;
 
-ULONG StrLen(UBYTE *string)
+/* The list, in memory that the caller frees with FreeVec().  AvailFonts() returns how many
+ * bytes the buffer was too small; the list may grow until the next call. */
+static struct AvailFontsHeader *read_list(void)
 {
-    ULONG x = 0;
-    while (string[x++]);
-    return(--x);
+    struct AvailFontsHeader *list;
+    LONG size = sizeof(*list), missing;
+
+    while ((list = AllocVec(size, MEMF_CLEAR)))
+    {
+        missing = AvailFonts((STRPTR)list, size, AFF_MEMORY | AFF_DISK);
+        if (missing <= 0)
+            break;
+        printf("%ld bytes are %ld too few\n", (long)size, (long)missing);
+        FreeVec(list);
+        size += missing;
+    }
+    return list;
 }
 
-VOID main(int argc, char **argv)
+static BOOL opens(struct TextAttr *attr)
 {
-    struct AvailFontsHeader *afh;
-    struct AvailFonts *afont;
-    struct TextFont *font;
-    LONG afsize, afshortage;
-    UWORD i;
-    UWORD max_fonts = 10;  /* Limit output for testing */
+    struct TextFont *font = OpenDiskFont(attr);
+    BOOL same = font && font->tf_YSize == attr->ta_YSize;
 
-    printf("AvailFonts: Starting font enumeration demonstration\n");
+    if (font)
+        CloseFont(font);
+    return same;
+}
 
-    if (DiskfontBase = OpenLibrary("diskfont.library", 37))
+static int list_fonts(void)
+{
+    struct AvailFontsHeader *list = read_list();
+    struct AvailFonts *entry;
+    int i, rom_sizes = 0, rc = 0;
+
+    if (!list)
+        return 20;
+    entry = (struct AvailFonts *)(list + 1);
+    for (i = 0; i < list->afh_NumEntries; i++, entry++)
     {
-        printf("AvailFonts: Opened diskfont.library\n");
+        struct TextAttr *attr = &entry->af_Attr;
+        BOOL ok = opens(attr);
 
-        if (IntuitionBase = OpenLibrary("intuition.library", 37))
-        {
-            printf("AvailFonts: Opened intuition.library\n");
+        printf("%s %d, %s%s\n", attr->ta_Name, attr->ta_YSize, entry->af_Type & AFF_DISK ? "disk" : "memory",
+               ok ? "" : ": does not open");
+        if (!ok)
+            rc = 10;
+        if (entry->af_Type & AFF_MEMORY && !strcmp((char *)attr->ta_Name, "topaz.font"))
+            rom_sizes |= attr->ta_YSize == 8 ? 1 : attr->ta_YSize == 9 ? 2 : 0;
+    }
+    FreeVec(list);
+    return rom_sizes == 3 ? rc : 10;
+}
 
-            if (GfxBase = OpenLibrary("graphics.library", 37))
-            {
-                printf("AvailFonts: Opened graphics.library\n");
+int main(void)
+{
+    int rc = 20;
 
-                /* First call with size 0 to get required buffer size */
-                afsize = AvailFonts(NULL, 0, AFF_MEMORY | AFF_DISK);
-                printf("AvailFonts: Initial buffer size needed: %ld bytes\n", afsize);
-
-                /* Allocate buffer and try to get font list */
-                afh = NULL;
-                do
-                {
-                    afh = (struct AvailFontsHeader *)AllocMem(afsize, MEMF_CLEAR);
-                    if (afh)
-                    {
-                        afshortage = AvailFonts((STRPTR)afh, afsize, 
-                                                AFF_MEMORY | AFF_DISK);
-                        if (afshortage)
-                        {
-                            printf("AvailFonts: Buffer shortage: %ld bytes\n", afshortage);
-                            FreeMem(afh, afsize);
-                            afsize += afshortage;
-                            afh = (struct AvailFontsHeader *)(-1L);
-                        }
-                    }
-                } while (afshortage && afh);
-
-                if (afh && afh != (struct AvailFontsHeader *)(-1L))
-                {
-                    printf("AvailFonts: Found %d font entries\n", afh->afh_NumEntries);
-
-                    /* Point to first AvailFonts entry */
-                    afont = (struct AvailFonts *)&(afh[1]);
-
-                    /* List the fonts (limit to max_fonts for testing) */
-                    for (i = 0; i < afh->afh_NumEntries && i < max_fonts; i++)
-                    {
-                        printf("AvailFonts: Font %d: '%s' size=%d type=%s\n",
-                               i,
-                               afont->af_Attr.ta_Name ? (const char *)afont->af_Attr.ta_Name : "(null)",
-                               afont->af_Attr.ta_YSize,
-                               (afont->af_Type & AFF_MEMORY) ? "MEMORY" :
-                               (afont->af_Type & AFF_DISK) ? "DISK" : "OTHER");
-
-                        /* Try to open the font */
-                        font = OpenDiskFont(&(afont->af_Attr));
-                        if (font)
-                        {
-                            printf("AvailFonts:   -> OpenDiskFont() succeeded, actual size=%d\n",
-                                   font->tf_YSize);
-                            CloseFont(font);
-                        }
-                        else
-                        {
-                            printf("AvailFonts:   -> OpenDiskFont() failed\n");
-                        }
-
-                        afont++;
-                    }
-
-                    if (afh->afh_NumEntries > max_fonts)
-                    {
-                        printf("AvailFonts: (%d more fonts not shown)\n",
-                               afh->afh_NumEntries - max_fonts);
-                    }
-
-                    FreeMem(afh, afsize);
-                    printf("AvailFonts: Freed font buffer\n");
-                }
-                else
-                {
-                    printf("AvailFonts: Failed to allocate font buffer\n");
-                }
-
-                CloseLibrary(GfxBase);
-            }
-            else
-            {
-                printf("AvailFonts: Failed to open graphics.library v37\n");
-            }
-            CloseLibrary(IntuitionBase);
-        }
-        else
-        {
-            printf("AvailFonts: Failed to open intuition.library v37\n");
-        }
+    GfxBase = OpenLibrary((STRPTR)"graphics.library", 37);
+    DiskfontBase = OpenLibrary((STRPTR)"diskfont.library", 37);
+    if (GfxBase && DiskfontBase)
+        rc = list_fonts();
+    if (DiskfontBase)
         CloseLibrary(DiskfontBase);
-    }
-    else
-    {
-        printf("AvailFonts: Failed to open diskfont.library v37\n");
-    }
-    printf("AvailFonts: Done\n");
+    if (GfxBase)
+        CloseLibrary(GfxBase);
+    return rc;
 }
