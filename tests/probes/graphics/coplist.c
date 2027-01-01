@@ -367,6 +367,9 @@ int main(void)
     };
     WORD i;
 
+    /* An allocation that fails expunges the libraries on disk that nobody has open. They
+     * must not go while memory is counted. */
+    AllocMem(0x7ffffff0, MEMF_ANY);
     GfxBase = (struct GfxBase *)OpenLibrary("graphics.library", 39);
     IntuitionBase = (struct IntuitionBase *)OpenLibrary("intuition.library", 39);
     if (!GfxBase || !IntuitionBase)

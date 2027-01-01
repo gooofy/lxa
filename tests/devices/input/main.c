@@ -353,7 +353,7 @@ int main(void)
     input_req->io_Flags = IOF_QUICK;
     DoIO((struct IORequest *)input_req);
 
-    if (PeekQualifier() == 0) {
+    if (input_req->io_Error == 0 && PeekQualifier() == 0) {
         test_ok("PeekQualifier clears key qualifiers on release snapshot");
     } else {
         test_fail("PeekQualifier did not clear released key qualifiers");
@@ -506,7 +506,7 @@ int main(void)
     event.ie_Code = IECODE_LBUTTON | IECODE_UP_PREFIX;
     DoIO((struct IORequest *)input_req);
 
-    if (PeekQualifier() == 0) {
+    if (input_req->io_Error == 0 && PeekQualifier() == 0) {
         test_ok("PeekQualifier clears mouse qualifiers on release snapshot");
     } else {
         test_fail("PeekQualifier did not clear released mouse qualifiers");
@@ -545,7 +545,7 @@ int main(void)
     input_req->io_Flags = IOF_QUICK;
     DoIO((struct IORequest *)input_req);
 
-    if (g_first_count == 0 && g_second_count == 0) {
+    if (input_req->io_Error == 0 && g_first_count == 0 && g_second_count == 0) {
         test_ok("Removed handlers stop receiving events");
     } else {
         test_fail("Removed handlers still received events");

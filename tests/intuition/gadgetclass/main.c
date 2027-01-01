@@ -43,24 +43,26 @@ static void show_none(Object *obj, ULONG attr, const char *name)
 static void show_value(Object *obj, ULONG attr, const char *name, ULONG expected)
 {
     ULONG value = 0;
+    BOOL supported = GetAttr(attr, obj, &value) != 0;
 
-    if (GetAttr(attr, obj, &value))
+    if (supported)
         printf("  GetAttr(%s) = %lu\n", name, value);
     else
         printf("  GetAttr(%s) not supported\n", name);
-    if (value != expected)
+    if (!supported || value != expected)
         wrong("another value");
 }
 
 static void show_text(Object *obj, ULONG attr, const char *name, const char *expected)
 {
     ULONG value = 0;
+    BOOL supported = GetAttr(attr, obj, &value) != 0;
 
-    if (GetAttr(attr, obj, &value))
+    if (supported)
         printf("  GetAttr(%s) = '%s'\n", name, value ? (char *)value : "(null)");
     else
         printf("  GetAttr(%s) not supported\n", name);
-    if (!value || strcmp((char *)value, expected) != 0)
+    if (!supported || !value || strcmp((char *)value, expected) != 0)
         wrong("another text");
 }
 

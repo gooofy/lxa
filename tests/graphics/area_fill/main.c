@@ -61,6 +61,9 @@ static void fail(const char *s)
 static BOOL is_pixel_set(struct RastPort *rp, LONG x, LONG y)
 {
     ULONG pen = ReadPixel(rp, x, y);
+
+    if (pen == (ULONG)-1)
+        fail("  FAIL: ReadPixel found no pixel\n");
     return (pen != 0);
 }
 

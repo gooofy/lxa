@@ -58,7 +58,8 @@ int main(void)
 {
     struct FileInfoBlock *fib;
     BPTR lock, dupLock, parentLock;
-    LONG found = 0;
+    LONG found[ENTRIES] = { 0, 0, 0 };
+    BOOL each_once = TRUE;
     int i;
     
     print("Lock/Examine Test\n");
@@ -118,7 +119,7 @@ int main(void)
     while (ExNext(lock, fib)) {
         for (i = 0; i < ENTRIES; i++) {
             if (is_entry((char *)fib->fib_FileName, i)) {
-                found++;
+                found[i]++;
             }
         }
     }
@@ -127,8 +128,11 @@ int main(void)
     }
     for (i = 0; i < ENTRIES; i++) {
         DeleteFile(entries[i]);
+        if (found[i] != 1) {
+            each_once = FALSE;
+        }
     }
-    if (found == ENTRIES) {
+    if (each_once) {
         print("  Found multiple entries: OK\n");
     } else {
         fail("  ERROR: Not each of our files was found once\n");

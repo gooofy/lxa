@@ -80,6 +80,18 @@ static void print_curdir(const char *prefix, const char *wanted)
     }
 }
 
+/* each of them, whatever is left of the others; FALSE if one is still there */
+static BOOL delete_all(void)
+{
+    BOOL deleted = DeleteFile((CONST_STRPTR)"SYS:TestDir/SubDir") != 0;
+
+    if (!DeleteFile((CONST_STRPTR)"SYS:TestDir"))
+        deleted = FALSE;
+    if (!DeleteFile((CONST_STRPTR)"SYS:SiblingDir"))
+        deleted = FALSE;
+    return deleted;
+}
+
 int main(void)
 {
     BPTR lock, oldDir;
@@ -98,6 +110,7 @@ int main(void)
     UnLock(oldDir);  /* Release old dir */
     
     print_curdir("Initial directory: ", ":");
+    delete_all();       /* what a run that was ended has left */
     
     /* Test 1: Create a test directory structure */
     print("\nTest 1: Creating test directories...\n");
@@ -276,8 +289,7 @@ int main(void)
         UnLock(oldDir);
     }
     
-    if (!DeleteFile((CONST_STRPTR)"SYS:TestDir/SubDir") || !DeleteFile((CONST_STRPTR)"SYS:TestDir") ||
-        !DeleteFile((CONST_STRPTR)"SYS:SiblingDir")) {
+    if (!delete_all()) {
         fail("  ERROR: Could not delete the directories\n");
     }
     
