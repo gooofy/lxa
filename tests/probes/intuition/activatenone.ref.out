@@ -1,0 +1,10 @@
+a: active, ActiveWindow, told ACTIVE
+NULL: active, ActiveWindow
+closed: active, ActiveWindow
+never one: active, ActiveWindow
+b: active, ActiveWindow, told ACTIVE
+a: not active, another is ActiveWindow, told INACTIVE
+NULL, then a: active, ActiveWindow, told ACTIVE
+b: not active, another is ActiveWindow, told INACTIVE
+b, then NULL: active, ActiveWindow, told ACTIVE
+a: not active, another is ActiveWindow, told INACTIVE

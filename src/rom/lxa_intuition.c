@@ -16272,17 +16272,20 @@ VOID _intuition_ActivateWindow ( register struct IntuitionBase * IntuitionBase _
 
     struct Window *prevActive;
     struct LxaUse use;
-    BOOL active;
+    BOOL done;
 
     /* AmigaOS 3.1 reference (probe intuition/activate): activating the
      * already active window still sends it IDCMP_ACTIVEWINDOW (AmigaOberon's
      * OEd sets its IDCMP after OpenWindow and waits for that message) */
     Forbid();
-    active = IntuitionBase->ActiveWindow == window;
-    if (active)
+    done = !_window_is_open(window);    /* also NULL: nothing happens (probe intuition/activatenone) */
+    if (!done && IntuitionBase->ActiveWindow == window)
+    {
         _post_idcmp_message(window, IDCMP_ACTIVEWINDOW, 0, 0, window, 0, 0);
+        done = TRUE;
+    }
     Permit();
-    if (active || _activation_waits(window))
+    if (done || _activation_waits(window))
         return;
     _active_gadget_end();
 
