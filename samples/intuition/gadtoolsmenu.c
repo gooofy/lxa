@@ -74,7 +74,8 @@ int main(void)
     if (IntuitionBase && GadToolsBase)
         scr = LockPubScreen(NULL);      /* until the visual info is gone: that belongs to it */
     if (scr)
-        win = OpenWindowTags(NULL, WA_PubScreen, (ULONG)scr, WA_Width, 380, WA_Height, 90, WA_CloseGadget, TRUE, WA_Activate, TRUE,
+        win = OpenWindowTags(NULL, WA_PubScreen, (ULONG)scr, WA_Width, 380, WA_Height, 90,
+                             WA_CloseGadget, TRUE, WA_Activate, TRUE,
                              WA_Title, (ULONG)"Made by GadTools", WA_IDCMP, IDCMP_MENUPICK | IDCMP_CLOSEWINDOW, TAG_END);
     if (win)
     {
