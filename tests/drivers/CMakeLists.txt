@@ -163,7 +163,7 @@ if(BUILD_GTESTS AND GTEST_FOUND)
     
     # ========== Input Tests ==========
     
-    # MouseTest - mouse input handling test
+    # InputEvents - mouse input
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/mousetest_gtest.cpp)
         add_gtest_driver(mousetest_gtest)
     endif()
@@ -180,7 +180,7 @@ if(BUILD_GTESTS AND GTEST_FOUND)
         target_include_directories(screenview_gtest PRIVATE ${SDL2_INCLUDE_DIRS})
     endif()
 
-    # RawKey - raw keyboard input test
+    # InputEvents - raw keyboard input
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/rawkey_gtest.cpp)
         add_gtest_driver(rawkey_gtest)
     endif()

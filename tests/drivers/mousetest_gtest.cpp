@@ -1,10 +1,10 @@
 /**
- * mousetest_gtest.cpp - Google Test version of MouseTest
+ * mousetest_gtest.cpp - mouse input via IDCMP
  *
- * Tests mouse input handling via IDCMP.
+ * InputEvents (samples/intuition) prints the mouse events and keys of its window.
  * Verifies MOUSEMOVE, MOUSEBUTTONS (left/right down/up), and close gadget.
  *
- * Phase 107b: Uses SetUpTestSuite() to load MouseTest once,
+ * Phase 107b: Uses SetUpTestSuite() to load InputEvents once,
  * avoiding redundant emulator init + program load per test case.
  * CloseGadgetExit must be the last test since it terminates the program.
  */
@@ -60,9 +60,9 @@ protected:
             lxa_add_assign("ENVARC", edir);
         }
 
-        /* Load MouseTest */
-        if (lxa_load_program("SYS:MouseTest", "") != 0) {
-            fprintf(stderr, "MouseTestTest: failed to load MouseTest\n");
+        /* Load InputEvents */
+        if (lxa_load_program("SYS:InputEvents", "") != 0) {
+            fprintf(stderr, "MouseTestTest: failed to load InputEvents\n");
             lxa_shutdown();
             return;
         }
@@ -160,8 +160,8 @@ TEST_F(MouseTestTest, MouseMovement) {
     for (int i = 0; i < 100; i++) RunCycles(10000);
     
     std::string output = GetOutput();
-    EXPECT_NE(output.find("MouseMove"), std::string::npos) 
-        << "Expected MOUSEMOVE event";
+    EXPECT_NE(output.find("pointer at 100,19\n"), std::string::npos)
+        << "Expected a MOUSEMOVE event with the place in the window. Output: " << output;
 }
 
 TEST_F(MouseTestTest, LeftButtonClick) {
@@ -175,9 +175,9 @@ TEST_F(MouseTestTest, LeftButtonClick) {
     for (int i = 0; i < 100; i++) RunCycles(10000);
     
     std::string output = GetOutput();
-    EXPECT_NE(output.find("Left Button Down"), std::string::npos) 
+    EXPECT_NE(output.find("left button down"), std::string::npos) 
         << "Expected left button down event";
-    EXPECT_NE(output.find("Left Button Up"), std::string::npos) 
+    EXPECT_NE(output.find("left button up"), std::string::npos) 
         << "Expected left button up event";
 }
 
@@ -192,9 +192,9 @@ TEST_F(MouseTestTest, RightButtonClick) {
     for (int i = 0; i < 100; i++) RunCycles(10000);
     
     std::string output = GetOutput();
-    EXPECT_NE(output.find("Right Button Down"), std::string::npos) 
+    EXPECT_NE(output.find("right button down"), std::string::npos) 
         << "Expected right button down event";
-    EXPECT_NE(output.find("Right Button Up"), std::string::npos) 
+    EXPECT_NE(output.find("right button up"), std::string::npos) 
         << "Expected right button up event";
 }
 
@@ -204,13 +204,8 @@ TEST_F(MouseTestTest, CloseGadgetExit) {
     
     lxa_click_close_gadget(0);
     
-    if (lxa_wait_exit(5000)) {
-        std::string output = GetOutput();
-        EXPECT_NE(output.find("Close gadget clicked"), std::string::npos) 
-            << "Expected close event output";
-        EXPECT_NE(output.find("Window closed"), std::string::npos) 
-            << "Expected window closed output";
-    }
+    ASSERT_TRUE(lxa_wait_exit(5000));
+    EXPECT_NE(GetOutput().find("window closed by its gadget"), std::string::npos) << GetOutput();
 }
 
 int main(int argc, char **argv) {

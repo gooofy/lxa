@@ -1,7 +1,7 @@
 /**
- * rawkey_gtest.cpp - Google Test version of RawKey test
+ * rawkey_gtest.cpp - raw keyboard input via IDCMP
  *
- * Tests raw keyboard input handling via IDCMP.
+ * InputEvents (samples/intuition) prints the keys and mouse events of its window.
  * Verifies key down/up events, key-to-ASCII conversion, shift qualifier,
  * and space key code.
  */
@@ -20,7 +20,7 @@ protected:
     void SetUp() override {
         LxaUITest::SetUp();
         
-        ASSERT_EQ(lxa_load_program("SYS:RawKey", ""), 0);
+        ASSERT_EQ(lxa_load_program("SYS:InputEvents", ""), 0);
         ASSERT_TRUE(WaitForWindows(1, 10000));
         ASSERT_TRUE(GetWindowInfo(0, &window_info));
         
@@ -40,14 +40,8 @@ TEST_F(RawKeyTest, SimpleKeyPress) {
     for (int i = 0; i < 50; i++) RunCycles(10000);
     
     std::string output = GetOutput();
-    EXPECT_NE(output.find("Key Down"), std::string::npos) 
-        << "Expected key down event";
-    EXPECT_NE(output.find("Key Up"), std::string::npos) 
-        << "Expected key up event";
-    /* The 'a' key should map to ASCII 'a' */
-    EXPECT_TRUE(output.find("'a'") != std::string::npos ||
-                output.find("= 'a'") != std::string::npos)
-        << "Expected key converted to 'a'";
+    /* down with the letter that RawKeyConvert() makes of it, then up */
+    EXPECT_EQ(output, "key $20 down 'a' = 97\nkey $20 up\n");
 }
 
 TEST_F(RawKeyTest, ShiftedKeyPress) {
@@ -58,14 +52,8 @@ TEST_F(RawKeyTest, ShiftedKeyPress) {
     for (int i = 0; i < 50; i++) RunCycles(10000);
     
     std::string output = GetOutput();
-    EXPECT_TRUE(output.find("LShift") != std::string::npos || 
-                output.find("RShift") != std::string::npos ||
-                output.find("Shift") != std::string::npos) 
-        << "Expected shift qualifier detected";
-    /* Shift+a should produce 'A' */
-    EXPECT_TRUE(output.find("'A'") != std::string::npos ||
-                output.find("= 'A'") != std::string::npos)
-        << "Expected key converted to 'A'";
+    /* the qualifier is in the message, and it makes the letter a capital */
+    EXPECT_NE(output.find("shift + key $20 down 'A' = 65\n"), std::string::npos) << output;
 }
 
 TEST_F(RawKeyTest, SpaceKey) {
@@ -76,12 +64,7 @@ TEST_F(RawKeyTest, SpaceKey) {
     for (int i = 0; i < 50; i++) RunCycles(10000);
     
     std::string output = GetOutput();
-    EXPECT_NE(output.find("Key Down"), std::string::npos) 
-        << "Expected space key down";
-    /* Space is ASCII 32 = 0x20 */
-    EXPECT_TRUE(output.find("code= 32") != std::string::npos ||
-                output.find("($20)") != std::string::npos)
-        << "Expected space key code (32/0x20)";
+    EXPECT_EQ(output, "key $40 down ' ' = 32\nkey $40 up\n");
 }
 
 TEST_F(RawKeyTest, CloseGadgetExit) {
@@ -89,13 +72,8 @@ TEST_F(RawKeyTest, CloseGadgetExit) {
     
     lxa_click_close_gadget(0);
     
-    if (lxa_wait_exit(5000)) {
-        std::string output = GetOutput();
-        EXPECT_NE(output.find("Close gadget clicked"), std::string::npos)
-            << "Expected close event recognized";
-        EXPECT_NE(output.find("Window closed"), std::string::npos)
-            << "Expected window closed cleanly";
-    }
+    ASSERT_TRUE(lxa_wait_exit(5000));
+    EXPECT_NE(GetOutput().find("window closed by its gadget"), std::string::npos) << GetOutput();
 }
 
 int main(int argc, char **argv) {

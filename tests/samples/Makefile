@@ -7,8 +7,8 @@ TESTS := SimpleTask Signals Semaphore BuildList Allocate AllocEntry DeviceUse Ti
 #   simultaneously to communicate via message ports).
 # - SimpleGad: Interactive sample that waits for user input. Use the host-side
 #   test driver (tests/drivers/simplegad_test) for automated testing.
-# - MouseTest/RawKey: Interactive samples that wait for user input. These need
-#   host-side test drivers for automated testing.
+# - InputEvents: Interactive sample that waits for user input; its tests are the
+#   drivers mousetest and rawkey.
 # These samples are kept in the samples/ directory for manual testing but are
 # not suitable for the automated test suite.
 
