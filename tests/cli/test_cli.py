@@ -312,6 +312,24 @@ class CliTest(unittest.TestCase):
         self.assertEqual((rc, out), (7, b""))
         self.assertRegex(err, rb"\Alxa: helper crashed: divide by zero[^\n]*\n\Z")
 
+    def test_a_crash_of_a_helper_with_a_cli(self):
+        """It has its creator's command name, as on 3.1, but it is not the
+        creator that crashed; nor the command in a shell that runs that one."""
+        self.tool()
+        self.file("script", b"clitool crashed-helper cli\n")
+        for args in (("clitool", "crashed-helper", "cli"), ("clitool", "crashed-helper", "command"),
+                     ("C:Execute", "script"), ("clitool", "run", '"clitool crashed-helper cli"')):
+            with self.subTest(args=args):
+                _, out, err = self.run_lxa(*args)
+                self.assertEqual(out, b"")
+                self.assertRegex(err, rb"\Alxa: helper crashed: divide by zero[^\n]*\n\Z")
+
+    def test_a_crash_of_a_command_in_the_background(self):
+        self.tool()
+        self.file("script", b"Run >NIL: clitool crash\nWait 2\n")
+        _, _, err = self.run_lxa("C:Execute", "script")
+        self.assertRegex(err, rb"\Alxa: clitool crashed: divide by zero[^\n]*\n\Z")
+
     def test_a_crash_of_the_program_leaves_its_tasks_running(self):
         self.tool()
         rc, out, _ = self.run_lxa("clitool", "crash-beside-helper")
@@ -1322,6 +1340,17 @@ Stack
         self.check((0, b"", self.not_there(b"req.library", b"CWD:app/clitool", self.dir.encode() + b"/app/Libs",
                                            top.encode() + b"/libs")),
                    *self.own_config(LIBS=top + "/libs"), "app/clitool", "libraries", "0", "req.library")
+
+    def test_a_library_that_a_helper_with_a_cli_wants(self):
+        """It is the helper that wants it, whatever its command name; the
+        drawer beside the program serves all its processes."""
+        two = b"%s or, for all programs, into %s" % self.places()
+        for how in ("cli", "command"):
+            self.check((10, b"", b"lxa: helper could not open own.library (it goes into %s)\n" % two),
+                       "app/clitool", "library-helper", how)
+        with open(self.foreign_library(self.dir), "rb") as f:
+            self.file("own.library", f.read().replace(b"foreign.library", b"own.library\0\0\0\0"), self.dir + "/app/libs")
+        self.check((10, b"", b""), "app/clitool", "library-helper", "cli")
 
     def test_a_missing_library_is_told_after_a_second(self):
         """not before: the program may find it elsewhere, nor at the end only"""

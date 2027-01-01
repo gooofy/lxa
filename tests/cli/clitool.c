@@ -217,6 +217,14 @@ static void helper(void)
     Write(s_out, (APTR)"helper\n", 7);
 }
 
+static void opens_library(void)
+{
+    struct Library *lib = OpenLibrary((STRPTR)"own.library", 0);
+
+    if (lib)
+        CloseLibrary(lib);
+}
+
 static void got(BOOL ok, const char *what)
 {
     if (ok) {
@@ -698,15 +706,22 @@ int main(int argc, char **argv)
         CloseLibrary(CxBase);
         return 0;
     }
-    if (!strcmp(deed, "crashed-helper"))        /* one task crashes, this one goes on */
+    /* One task crashes, or asks for own.library; this one goes on.  "cli": it
+     * has a CLI; "command": and a command name that is not its creator's. */
+    if (!strcmp(deed, "crashed-helper") || !strcmp(deed, "library-helper"))
     {
-        static struct TagItem tags[] = {{NP_Entry, 0}, {NP_Name, (ULONG)"helper"}, {TAG_DONE, 0}};
+        static struct TagItem tags[] = {{NP_Entry, 0}, {NP_Name, (ULONG)"helper"}, {TAG_IGNORE, TRUE},
+                                        {TAG_IGNORE, (ULONG)"command"}, {TAG_DONE, 0}};
 
-        tags[0].ti_Data = (ULONG)crash;
+        tags[0].ti_Data = (ULONG)(*deed == 'c' ? crash : opens_library);
+        if (*arg)
+            tags[2].ti_Tag = NP_Cli;
+        if (!strcmp(arg, "command"))
+            tags[3].ti_Tag = NP_CommandName;
         if (!CreateNewProc(tags))
             return 20;
         Delay(100);
-        return 7;
+        return *deed == 'c' ? 7 : 10;
     }
     if (!strcmp(deed, "crashed-helper-window")) /* the user can still close the window */
     {

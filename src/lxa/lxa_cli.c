@@ -24,6 +24,7 @@
 #define PROCESS_CLI     172         /* pr_CLI */
 #define PROCESS_CURRENTDIR 152      /* pr_CurrentDir */
 #define PROCESS_HOMEDIR 188         /* pr_HomeDir */
+#define PROCESS_SHELLPRIVATE 220    /* pr_ShellPrivate */
 #define CLI_COMMANDNAME 16          /* cli_CommandName */
 #define EXECBASE_DISPCOUNT 284
 #define EXECBASE_INTVECTS 84        /* IntVects[16]: iv_Data, iv_Code, iv_Node */
@@ -278,13 +279,21 @@ void lxa_cli_crashed(uint32_t task, bool everything)
         s_crashed = true;
 }
 
-/* a Shell's process runs its commands; the first process runs the program
- * under a name of lxa's own */
+/* Does a Shell run in `task`?  lxa's sets pr_ShellPrivate, and nobody else does
+ * (sys/System/Shell.c); for Run, System() and Execute() there is one, too. */
+static bool is_shell(uint32_t task)
+{
+    return m68k_read_memory_8(task + TASK_TYPE) == NT_PROCESS && m68k_read_memory_32(task + PROCESS_SHELLPRIVATE);
+}
+
+/* The name of a command says what runs in a process only where commands run: in
+ * a Shell, and in the first process, which runs the program under a task name of
+ * lxa's own.  Any other process with a CLI has the command name that its creator
+ * chose, or the creator's (probe dos/cliname): there the task's name counts. */
 const char *lxa_cli_task_name(uint32_t task)
 {
     static char name[256];
-    uint32_t cli = task && m68k_read_memory_8(task + TASK_TYPE) == NT_PROCESS
-                 ? m68k_read_memory_32(task + PROCESS_CLI) << 2 : 0;
+    uint32_t cli = task && (task == s_main_task || is_shell(task)) ? m68k_read_memory_32(task + PROCESS_CLI) << 2 : 0;
     uint32_t bstr = cli ? m68k_read_memory_32(cli + CLI_COMMANDNAME) << 2 : 0;
     uint32_t own = task ? m68k_read_memory_32(task + TASK_NAME) : 0;
     int len = bstr ? m68k_read_memory_8(bstr) : 0;
@@ -629,7 +638,8 @@ static void place_of(const char *full, char *place, size_t size)
 }
 
 /* The two places for all libraries.  A program that a shell runs does not get
- * the drawer beside it, and nobody puts one into C:. */
+ * the drawer beside it, and nobody puts one into C:.  The processes that the
+ * first program made do: its drawer is in LIBS:. */
 static void two_places(bool of_shell, char *places, size_t size)
 {
     char path[PATH_MAX];
@@ -670,7 +680,7 @@ static void hold_missing(const char *name)
         {
             new.kind = plain ? MISS_LIBS : MISS_PATH;
             if (plain)
-                two_places(who != g_loadfile, place, sizeof(place));
+                two_places(who != g_loadfile && (task == s_main_task || is_shell(task)), place, sizeof(place));
             else if (in_libs || full_name(task, name, full, sizeof(full)))
                 place_of(full, place, sizeof(place));
         }
