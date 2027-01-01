@@ -83,10 +83,11 @@ this differs on purpose:
 - `LibCreatePool()` before V39 takes a threshold as large as the puddle, as exec
   does, and its pools give back all their memory.
 
-Two functions have no such comparison and follow the documentation alone:
-`InvertString()`, because the linker crashes on that part of `libamiga.a`, and
+Some functions have no such comparison and follow the documentation alone:
+`InvertString()`, because the linker crashes on that part of `libamiga.a`;
 `SetSuperAttrs()`, because the one of `libamiga.a` hangs AmigaOS 3.1 in a plain
-call.
+call; and `DoTimer()`, `DeleteTask()` and `DeleteStdIO()`, which the compiler's
+`libamiga.a` does not have.
 
 `FastRand()` and `RangeRand()` give the same numbers for the same seed; the
 formula in the autodoc is not what `FastRand()` does.
