@@ -707,7 +707,7 @@ TEST_F(HostInputTest, ClosingAScreensWindowQuits)
 
     ASSERT_EQ(lxa_load_program("SYS:CloneScreen", ""), 0);
     for (EmuDeadline d(20000); !id && !d.Expired(); RunFrames(1))
-        id = HostWindow("Cloned Screen");
+        id = HostWindow("Twin of the Workbench");
     ASSERT_NE(id, 0u);
     Queued();
     PushClose(id);
