@@ -13,7 +13,7 @@ steps:
   - click: {xy: [45, 209], hold: 10}            # the path, its first letter
   - frames: 25
   - type: "\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7Fmods\n"    # Del clears it
-  - wait_pixel: {xy: [370, 12], pen: 4}         # the first name in the list
+  - wait_pixel: {xy: [386, 12], pen: 4}         # the first name in the list, behind its date
   - frames: 50
   - click: {xy: [400, 12], hold: 10}            # marks it,
   - wait_pixel: {xy: [330, 6], pen: 1}
