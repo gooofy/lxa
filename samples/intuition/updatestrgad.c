@@ -1,216 +1,103 @@
 /*
- * updatestrgad.c - String gadget demonstration
- * 
- * Based on RKM sample code.
- * Tests: String gadgets, ActivateGadget(), UpdateStrGad(), RemoveGList(), AddGList(), RefreshGList()
- * 
- * This sample demonstrates:
- * - Auto-activating a string gadget when window becomes active
- * - Updating gadget contents programmatically on user input
- * - Cycling through response strings on RETURN key
+ * UpdateStrGad: a program that changes the text of a string gadget while its window shows it:
+ * when the window becomes active, and after the user has entered something.
+ *
+ * (C) 2027 by G. Bartsch. Licensed under the MIT License.
  */
-
-#define INTUI_V36_NAMES_ONLY
-
 #include <exec/types.h>
 #include <intuition/intuition.h>
-#include <intuition/intuitionbase.h>
 
 #include <clib/exec_protos.h>
-#include <clib/dos_protos.h>
 #include <clib/intuition_protos.h>
+#include <clib/utility_protos.h>
 
-#include <string.h>
 #include <stdio.h>
+#include <string.h>
 
-/* Function prototypes */
-VOID updateStrGad(struct Window *win, struct Gadget *gad, UBYTE *newstr);
-VOID handleWindow(struct Window *win, struct Gadget *gad);
+struct Library *IntuitionBase, *UtilityBase;
 
-struct Library *IntuitionBase;
+#define ROOM   40
+#define WIDTH  230
+#define HEIGHT 10
 
-/* NOTE that the use of constant size and positioning values are
-** not recommended; it just makes it easy to show what is going on.
-** The position of the gadget should be dynamically adjusted depending
-** on the height of the font in the title bar of the window.  This
-** example adapts the gadget height to the screen font. Alternately,
-** you could specify your font under V37 with the StringExtend structure.
-*/
-#define BUFSIZE (100)
-#define MYSTRGADWIDTH (200)
-#define MYSTRGADHEIGHT (8)
+static UBYTE g_text[ROOM] = "nobody", g_undo[ROOM];
+static struct StringInfo g_string = { .Buffer = g_text, .UndoBuffer = g_undo, .MaxChars = ROOM };
 
-UWORD strBorderData[] =
-{
-    0,0, MYSTRGADWIDTH + 3,0, MYSTRGADWIDTH + 3,MYSTRGADHEIGHT + 3,
-    0,MYSTRGADHEIGHT + 3, 0,0,
+/* a line above and one below the text, joined at the sides */
+static WORD g_lines[] = { WIDTH + 7, 0, 0, 0, 0, HEIGHT + 5, WIDTH + 7, HEIGHT + 5, WIDTH + 7, 0 };
+static struct Border g_frame = {
+    .LeftEdge = -4, .TopEdge = -3, .FrontPen = 1, .DrawMode = JAM1, .Count = 5, .XY = g_lines
 };
 
-struct Border strBorder =
-{
-    -2,-2,1,0,JAM1,5,strBorderData,NULL,
+static struct Gadget g_name = {
+    .LeftEdge = 36, .TopEdge = 32, .Width = WIDTH, .Height = HEIGHT,
+    .Flags = GFLG_GADGHCOMP, .Activation = GACT_RELVERIFY | GACT_STRINGCENTER,
+    .GadgetType = GTYP_STRGADGET, .GadgetRender = &g_frame, .SpecialInfo = &g_string
 };
 
-UBYTE strBuffer[BUFSIZE];
-UBYTE strUndoBuffer[BUFSIZE];
-
-struct StringInfo strInfo =
+/* Intuition must not use the text while it changes, so the gadget leaves the window for that. */
+static void show_text(struct Window *win, const char *text)
 {
-    strBuffer,strUndoBuffer,0,BUFSIZE,
-};
+    UWORD place = RemoveGList(win, &g_name, 1);
 
-struct Gadget strGad =
-{
-    NULL, 20,20,MYSTRGADWIDTH,MYSTRGADHEIGHT,
-    GFLG_GADGHCOMP, GACT_RELVERIFY | GACT_STRINGCENTER,
-    GTYP_STRGADGET, &strBorder, NULL, NULL,0,&strInfo,0,NULL,
-};
-
-/* Cycling answers - shown when user hits RETURN in the gadget */
-#define ANSCNT 4
-UBYTE *answers[ANSCNT] = {"Try again","Sorry","Perhaps","A Winner"};
-int ansnum = 0;
-
-/* Text shown when window is activated */
-UBYTE *activated_txt = "Activated";
-
-/*
-** main - show the use of a string gadget.
-*/
-int main(int argc, char **argv)
-{
-    struct Window *win;
-    
-    /* make sure to get intuition version 37, for OpenWindowTags() */
-    IntuitionBase = OpenLibrary("intuition.library", 37);
-    if (!IntuitionBase)
-    {
-        printf("ERROR: Failed to open intuition.library v37+\n");
-        return 1;
-    }
-    
-    /* Load a value into the string gadget buffer.
-    ** This will be displayed when the gadget is first created.
-    */
-    strcpy(strBuffer, "START");
-    
-    win = OpenWindowTags(NULL,
-                        WA_Width, 400,
-                        WA_Height, 100,
-                        WA_Title, (ULONG)"Activate Window, Enter Text",
-                        WA_Gadgets, &strGad,
-                        WA_Activate, TRUE,
-                        WA_CloseGadget, TRUE,
-                        WA_IDCMP, IDCMP_ACTIVEWINDOW | IDCMP_CLOSEWINDOW | IDCMP_GADGETUP,
-                        TAG_END);
-    if (!win)
-    {
-        printf("ERROR: Failed to open window\n");
-        CloseLibrary(IntuitionBase);
-        return 1;
-    }
-    
-    printf("Window opened with string gadget\n");
-    printf("Initial value: '%s'\n", strBuffer);
-    
-    handleWindow(win, &strGad);
-    
-    CloseWindow(win);
-    CloseLibrary(IntuitionBase);
-
-    return 0;
+    strncpy((char *)g_text, text, ROOM - 1);
+    g_string.BufferPos = g_string.DispPos = 0;
+    AddGList(win, &g_name, place, 1, NULL);
+    RefreshGList(&g_name, win, NULL, 1);
 }
 
+static void answer(struct Window *win)
+{
+    char name[ROOM];
+    int i;
 
-/*
-** Process messages received by the window.  Quit when the close gadget
-** is selected, activate the gadget when the window becomes active.
-*/
-VOID handleWindow(struct Window *win, struct Gadget *gad)
+    for (i = 0; g_text[i]; i++)
+        name[i] = ToUpper(g_text[i]);
+    name[i] = 0;
+    printf("entered '%s', shown '%s'\n", g_text, name);
+    show_text(win, name);
+}
+
+static void watch(struct Window *win)
 {
     struct IntuiMessage *msg;
-    ULONG class;
-    
-    for (;;)
+    ULONG class = 0;
+
+    while (class != IDCMP_CLOSEWINDOW)
     {
-        Wait(1L << win->UserPort->mp_SigBit);
-        while ((msg = (struct IntuiMessage *)GetMsg(win->UserPort)) != NULL)
+        WaitPort(win->UserPort);
+        msg = (struct IntuiMessage *)GetMsg(win->UserPort);
+        class = msg->Class;
+        ReplyMsg((struct Message *)msg);
+        if (class == IDCMP_ACTIVEWINDOW)
         {
-            /* Stash message contents and reply, important when message
-            ** triggers some lengthy processing
-            */
-            class = msg->Class;
-            ReplyMsg((struct Message *)msg);
-            
-            switch (class)
-            {
-                case IDCMP_ACTIVEWINDOW:
-                    /* activate the string gadget.  This is how to activate a
-                    ** string gadget in a new window--wait for the window to
-                    ** become active by waiting for the IDCMP_ACTIVEWINDOW
-                    ** event, then activate the gadget.  Here we report on
-                    ** the success or failure.
-                    */
-                    printf("IDCMP_ACTIVEWINDOW\n");
-                    if (ActivateGadget(gad, win, NULL))
-                    {
-                        printf("Gadget activated, updating to 'Activated'\n");
-                        updateStrGad(win, gad, activated_txt);
-                    }
-                    break;
-                    
-                case IDCMP_CLOSEWINDOW:
-                    /* here is the way out of the loop and the routine.
-                    ** be sure that the message was replied...
-                    */
-                    printf("IDCMP_CLOSEWINDOW\n");
-                    return;
-                    
-                case IDCMP_GADGETUP:
-                    /* If user hit RETURN in our string gadget for demonstration,
-                    ** we will change what he entered.  We only have 1 gadget,
-                    ** so we don't have to check which gadget.
-                    */
-                    {
-                        struct StringInfo *si = (struct StringInfo *)gad->SpecialInfo;
-                        printf("IDCMP_GADGETUP: string was '%s', changing to '%s'\n", 
-                               si->Buffer, answers[ansnum]);
-                        updateStrGad(win, gad, answers[ansnum]);
-                        if (++ansnum >= ANSCNT) 
-                            ansnum = 0;  /* point to next answer */
-                    }
-                    break;
-            }
+            show_text(win, "who is there?");
+            printf("active, the gadget too: %s\n", ActivateGadget(&g_name, win, NULL) ? "yes" : "no");
         }
+        else if (class == IDCMP_GADGETUP)
+            answer(win);
     }
+    printf("close\n");
 }
 
-
-/*
-** Routine to update the value in the string gadget's buffer, then
-** activate the gadget.
-*/
-VOID updateStrGad(struct Window *win, struct Gadget *gad, UBYTE *newstr)
+int main(void)
 {
-    /* first, remove the gadget from the window.  this must be done before
-    ** modifying any part of the gadget!!!
-    */
-    RemoveGList(win, gad, 1);
-    
-    /* For fun, change the value in the buffer, as well as the cursor and
-    ** initial display position.
-    */
-    strcpy(((struct StringInfo *)(gad->SpecialInfo))->Buffer, newstr);
-    ((struct StringInfo *)(gad->SpecialInfo))->NumChars = strlen(newstr);
-    ((struct StringInfo *)(gad->SpecialInfo))->BufferPos = 0;
-    ((struct StringInfo *)(gad->SpecialInfo))->DispPos   = 0;
-    
-    /* Add the gadget back, placing it at the end of the list (~0)
-    ** and refresh its imagery.
-    */
-    AddGList(win, gad, ~0, 1, NULL);
-    RefreshGList(gad, win, NULL, 1);
-    
-    /* Activate the string gadget */
-    ActivateGadget(gad, win, NULL);
+    struct Window *win = NULL;
+
+    IntuitionBase = OpenLibrary((STRPTR)"intuition.library", 37);
+    UtilityBase = OpenLibrary((STRPTR)"utility.library", 37);
+    if (IntuitionBase && UtilityBase)
+        win = OpenWindowTags(NULL, WA_Title, (ULONG)"Name", WA_Width, 310, WA_Height, 64, WA_CloseGadget, TRUE,
+                             WA_Gadgets, (ULONG)&g_name, WA_Activate, TRUE,
+                             WA_IDCMP, IDCMP_ACTIVEWINDOW | IDCMP_GADGETUP | IDCMP_CLOSEWINDOW, TAG_END);
+    if (win)
+    {
+        watch(win);
+        CloseWindow(win);
+    }
+    if (UtilityBase)
+        CloseLibrary(UtilityBase);
+    if (IntuitionBase)
+        CloseLibrary(IntuitionBase);
+    return win ? 0 : 20;
 }

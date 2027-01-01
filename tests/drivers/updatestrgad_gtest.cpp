@@ -3,12 +3,12 @@
  *
  * Tests string gadget rendering and interaction.
  *
- * UpdateStrGad sample layout:
- *   - Window: 400x100 with WA_CloseGadget
- *   - String gadget: at (20, 20), 200x8
- *   - Border: at (-2, -2), draws 5-point rectangle around gadget
- *   - Buffer: "START" (5 chars), GACT_STRINGCENTER (text centered)
- *   - IDCMP: ACTIVEWINDOW, CLOSEWINDOW, GADGETUP
+ * samples/intuition/updatestrgad.c:
+ *   - Window: 310x64 with a close gadget
+ *   - String gadget: at (36, 32), 230x10, GACT_STRINGCENTER
+ *   - Border: a frame of 238x16 around it, from (-4, -3)
+ *   - IDCMP_ACTIVEWINDOW: the text changes from "nobody" to "who is there?" and the gadget
+ *     becomes active; IDCMP_GADGETUP: what was entered is shown in capitals
  */
 
 #include "lxa_test.h"
@@ -18,15 +18,15 @@ using namespace lxa::testing;
 // ============================================================================
 // Pixel verification tests (non-rootless mode)
 //
-// Verify that string gadget contents ("START") are rendered to the screen.
+// Verify that string gadget contents (its text) are rendered to the screen.
 // Uses non-rootless mode so Intuition draws everything to the screen bitmap.
 // ============================================================================
 
 // String gadget constants from updatestrgad.c
-static const int STRGAD_LEFT = 20;
-static const int STRGAD_TOP = 20;
-static const int STRGAD_WIDTH = 200;
-static const int STRGAD_HEIGHT = 8;
+static const int STRGAD_LEFT = 36;
+static const int STRGAD_TOP = 32;
+static const int STRGAD_WIDTH = 230;
+static const int STRGAD_HEIGHT = 10;
 static const int PEN_BLACK = 1;
 static const int PEN_GREY = 0;
 
@@ -57,38 +57,23 @@ protected:
 };
 
 TEST_F(UpdateStrGadPixelTest, StringGadgetBorderRendered) {
-    // The string gadget has a Border at (-2, -2) that draws a rectangle.
-    // Border XY: {0,0, 203,0, 203,11, 0,11, 0,0}
-    // Absolute border position: (20-2, 20-2) = (18, 18), extends to (18+203, 18+11) = (221, 29)
-    int bx0 = STRGAD_LEFT - 2;  // 18
-    int by0 = STRGAD_TOP - 2;   // 18
-    int bx1 = bx0 + STRGAD_WIDTH + 3;  // 221
-    int by1 = by0 + STRGAD_HEIGHT + 3; // 29
-    
-    // Verify top edge of border: horizontal line at by0 from bx0 to bx1
-    int top_edge_pixels = 0;
-    for (int x = bx0; x <= bx1; x++) {
-        int pen = ReadPixel(window_info.x + x, window_info.y + by0);
-        if (pen == PEN_BLACK) top_edge_pixels++;
-    }
-    EXPECT_GT(top_edge_pixels, 180)
-        << "Top edge of string gadget border should have pen-1 pixels (got " 
-        << top_edge_pixels << ")";
-    
-    // Verify left edge of border: vertical line at bx0 from by0 to by1
-    int left_edge_pixels = 0;
-    for (int y = by0; y <= by1; y++) {
-        int pen = ReadPixel(window_info.x + bx0, window_info.y + y);
-        if (pen == PEN_BLACK) left_edge_pixels++;
-    }
-    EXPECT_GT(left_edge_pixels, 8)
-        << "Left edge of string gadget border should have pen-1 pixels (got " 
-        << left_edge_pixels << ")";
+    int left = window_info.x + STRGAD_LEFT - 4, top = window_info.y + STRGAD_TOP - 3;
+    int right = left + STRGAD_WIDTH + 7, bottom = top + STRGAD_HEIGHT + 5;
+    int missing = 0;
+
+    for (int x = left; x <= right; x++)
+        missing += (ReadPixel(x, top) != PEN_BLACK) + (ReadPixel(x, bottom) != PEN_BLACK);
+    EXPECT_EQ(missing, 0) << "pixels missing in the lines above and below the text";
+
+    missing = 0;
+    for (int y = top; y <= bottom; y++)
+        missing += (ReadPixel(left, y) != PEN_BLACK) + (ReadPixel(right, y) != PEN_BLACK);
+    EXPECT_EQ(missing, 0) << "pixels missing in the lines at the sides";
 }
 
 TEST_F(UpdateStrGadPixelTest, StringGadgetTextRendered) {
-    // The sample activates the gadget on window activation and updates the
-    // visible text to "Activated". The text area should contain visible pixels.
+    // The sample activates the gadget on window activation and changes its
+    // text to "who is there?". The text area should contain visible pixels.
     
     // Scan the entire gadget interior for non-background (non-pen-0) pixels
     int text_pixels = CountContentPixels(
@@ -105,45 +90,40 @@ TEST_F(UpdateStrGadPixelTest, StringGadgetTextRendered) {
 }
 
 TEST_F(UpdateStrGadPixelTest, StringGadgetTextCentered) {
-    // With GACT_STRINGCENTER, the activated text should still remain centered.
+    // With GACT_STRINGCENTER the new text is centered, too: 13 letters, 104 pixels
     
-    // Count text pixels in the center region (where "START" should be)
-    int center_x = STRGAD_LEFT + (STRGAD_WIDTH / 2) - 35;
+    // Count text pixels in the center region
+    int center_x = STRGAD_LEFT + (STRGAD_WIDTH / 2) - 56;
     int center_pixels = CountContentPixels(
         window_info.x + center_x,
         window_info.y + STRGAD_TOP,
-        window_info.x + center_x + 70,
+        window_info.x + center_x + 111,
         window_info.y + STRGAD_TOP + STRGAD_HEIGHT - 1,
         PEN_GREY
     );
     
-    // Count pixels in the far left (should be empty if centered)
+    // Count pixels left of it (should be empty if centered)
     int left_pixels = CountContentPixels(
         window_info.x + STRGAD_LEFT,
         window_info.y + STRGAD_TOP,
-        window_info.x + STRGAD_LEFT + 30,
+        window_info.x + center_x - 1,
         window_info.y + STRGAD_TOP + STRGAD_HEIGHT - 1,
         PEN_GREY
     );
     
-    // Count pixels in the far right (should be empty if centered)
+    // Count pixels right of it (should be empty if centered)
     int right_pixels = CountContentPixels(
-        window_info.x + STRGAD_LEFT + STRGAD_WIDTH - 30,
+        window_info.x + center_x + 112,
         window_info.y + STRGAD_TOP,
         window_info.x + STRGAD_LEFT + STRGAD_WIDTH - 1,
         window_info.y + STRGAD_TOP + STRGAD_HEIGHT - 1,
         PEN_GREY
     );
     
-    // Center should have text, edges should be mostly empty
     EXPECT_GT(center_pixels, 8)
         << "Center region should contain text pixels (got " << center_pixels << ")";
-    EXPECT_LT(left_pixels, center_pixels)
-        << "Left edge (" << left_pixels << " pixels) should have fewer pixels than center (" 
-        << center_pixels << ") when text is centered";
-    EXPECT_LT(right_pixels, center_pixels)
-        << "Right edge (" << right_pixels << " pixels) should have fewer pixels than center (" 
-        << center_pixels << ") when text is centered";
+    EXPECT_EQ(left_pixels, 0) << "nothing left of a centered text";
+    EXPECT_EQ(right_pixels, 0) << "nothing right of a centered text";
 }
 
 // ============================================================================
@@ -154,8 +134,22 @@ TEST_F(UpdateStrGadPixelTest, StringGadgetTextCentered) {
 
 class UpdateStrGadTest : public LxaUITest {
 protected:
+    std::vector<std::string> written;       // in the gadget and elsewhere
+
+    bool Written(const char *text) {
+        return std::find(written.begin(), written.end(), text) != written.end();
+    }
+
+    void TearDown() override {
+        lxa_clear_text_hook();
+        LxaUITest::TearDown();
+    }
+
     void SetUp() override {
         LxaUITest::SetUp();
+        lxa_set_text_hook([](const char *s, int n, int, int, void *ud) {
+            ((std::vector<std::string>*)ud)->push_back(std::string(s, n));
+        }, &written);
         
         ASSERT_EQ(lxa_load_program("SYS:UpdateStrGad", ""), 0);
         ASSERT_TRUE(WaitForWindows(1, 5000));
@@ -168,7 +162,7 @@ protected:
         for (int i = 0; i < 20; i++) {
             RunCyclesWithVBlank(2, 50000);
 
-            if (GetOutput().find("Gadget activated, updating to 'Activated'") != std::string::npos) {
+            if (GetOutput().find("active, the gadget too: yes") != std::string::npos) {
                 saw_activation = true;
                 break;
             }
@@ -182,14 +176,20 @@ protected:
     }
 };
 
-TEST_F(UpdateStrGadTest, ActivatesToActivatedOnOpen) {
-    std::string output = GetOutput();
-
-    EXPECT_NE(output.find("Gadget activated, updating to 'Activated'"), std::string::npos)
-        << "Expected ACTIVEWINDOW handling to update the string gadget. Output was: " << output;
+TEST_F(UpdateStrGadTest, ChangesItsTextWhenActivatedAndWhenEntered) {
+    EXPECT_TRUE(Written("nobody")) << "the text the window opens with";
+    EXPECT_TRUE(Written("who is there?")) << "the text from IDCMP_ACTIVEWINDOW";
 
     EXPECT_FALSE(lxa_wait_exit(250))
         << "Sample should stay interactive after auto-activation";
+
+    /* what is typed gets into the new text, and the program's answer into the gadget */
+    PressKey(0x32, 0x0080);             /* right Amiga and X empty it */
+    RunCyclesWithVBlank(10, 50000);
+    TypeString("anna\n");
+    RunCyclesWithVBlank(40, 50000);
+    EXPECT_NE(GetOutput().find("entered 'anna', shown 'ANNA'\n"), std::string::npos) << GetOutput();
+    EXPECT_TRUE(Written("ANNA")) << "the text from IDCMP_GADGETUP";
 }
 
 TEST_F(UpdateStrGadTest, CloseWindow) {
@@ -207,7 +207,7 @@ TEST_F(UpdateStrGadTest, CloseWindow) {
     
     // Verify CLOSEWINDOW event in output
     std::string output = GetOutput();
-    EXPECT_NE(output.find("IDCMP_CLOSEWINDOW"), std::string::npos)
+    EXPECT_NE(output.find("close\n"), std::string::npos)
         << "Expected CLOSEWINDOW event. Output was: " << output;
 }
 

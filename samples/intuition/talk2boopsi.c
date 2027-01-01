@@ -1,132 +1,102 @@
 /*
- * talk2boopsi.c - BOOPSI Inter-Object Communication Sample
+ * Talk2Boopsi: a slider and a number that keep each other up to date.  Each one is the other's
+ * target (ICA_TARGET), so Intuition passes the value on and the program only waits for the
+ * close gadget.  Then it asks both for their value and returns 10 if they do not fit.
  *
- * Based on the RKRM Talk2Boopsi sample. It opens a prop gadget and an integer
- * string gadget, then links them so either control updates the other while the
- * window stays open until the user closes it.
+ * (C) 2027 by G. Bartsch. Licensed under the MIT License.
  */
-
 #include <exec/types.h>
-#include <utility/tagitem.h>
-#include <intuition/intuition.h>
 #include <intuition/gadgetclass.h>
 #include <intuition/icclass.h>
+#include <intuition/intuition.h>
 
 #include <clib/exec_protos.h>
 #include <clib/intuition_protos.h>
 
+#include "../check.h"
+
 struct Library *IntuitionBase;
 
-/* Attribute mapping: prop gadget -> integer gadget */
-struct TagItem prop2intmap[] =
+#define FIRST   15      /* the value at the start */
+#define LARGEST 60
+#define KNOB    12      /* in the slider's units */
+
+/* under which name one calls the value and under which the other */
+static struct TagItem g_to_number[] = { { PGA_Top, STRINGA_LongVal }, { TAG_END, 0 } };
+static struct TagItem g_to_slider[] = { { STRINGA_LongVal, PGA_Top }, { TAG_END, 0 } };
+
+static struct Gadget *make_number(struct Window *win)
 {
-    {PGA_Top,   STRINGA_LongVal},  /* Map PGA_Top to STRINGA_LongVal */
-    {TAG_END,}
-};
+    return NewObject(NULL, (STRPTR)"strgclass",
+                     GA_ID, 20, GA_Left, 200, GA_Top, win->BorderTop + 9, GA_Width, 40, GA_Height, 10,
+                     STRINGA_LongVal, FIRST, STRINGA_MaxChars, 4, STRINGA_Justification, GACT_STRINGRIGHT,
+                     ICA_MAP, (ULONG)g_to_slider,
+                     TAG_END);
+}
 
-/* Attribute mapping: integer gadget -> prop gadget */
-struct TagItem int2propmap[] =
+static struct Gadget *make_slider(struct Window *win, struct Gadget *number)
 {
-    {STRINGA_LongVal,   PGA_Top},  /* Map STRINGA_LongVal to PGA_Top */
-    {TAG_END,}
-};
+    return NewObject(NULL, (STRPTR)"propgclass",
+                     GA_ID, 10, GA_Left, 14, GA_Top, win->BorderTop + 7, GA_Width, 170, GA_Height, 14,
+                     GA_Previous, (ULONG)number,
+                     PGA_Freedom, FREEHORIZ, PGA_NewLook, TRUE,
+                     PGA_Total, LARGEST + KNOB, PGA_Visible, KNOB, PGA_Top, FIRST,
+                     ICA_MAP, (ULONG)g_to_number, ICA_TARGET, (ULONG)number,
+                     TAG_END);
+}
 
-#define PROPGADGET_ID       1L
-#define INTGADGET_ID        2L
-#define PROPGADGETWIDTH     10L
-#define PROPGADGETHEIGHT    80L
-#define INTGADGETHEIGHT     18L
-#define VISIBLE             10L
-#define TOTAL               100L
-#define INITIALVAL          25L
-#define MINWINDOWWIDTH      80
-#define MINWINDOWHEIGHT     (PROPGADGETHEIGHT + 70)
-#define MAXCHARS            3L
-
-void main(void)
+static void watch(struct Window *win)
 {
-    struct Window *w;
-    struct IntuiMessage *msg;
-    struct Gadget *prop, *integer;
-    BOOL done = FALSE;
+    struct Message *msg;
 
-    IntuitionBase = OpenLibrary("intuition.library", 37L);
-    if (IntuitionBase != NULL)
+    WaitPort(win->UserPort);        /* it has no other messages than for the close gadget */
+    while ((msg = GetMsg(win->UserPort)))
+        ReplyMsg(msg);
+}
+
+static void compare(struct Gadget *slider, struct Gadget *number)
+{
+    ULONG left = 0, value = ~0;
+
+    GetAttr(PGA_Top, slider, &left);
+    GetAttr(STRINGA_LongVal, number, &value);
+    printf("number: %ld\n", (long)value);
+    check("slider", left, value > LARGEST ? LARGEST : value);      /* it ends there */
+}
+
+int main(void)
+{
+    struct Window *win;
+    struct Gadget *number, *slider = NULL;
+
+    IntuitionBase = OpenLibrary((STRPTR)"intuition.library", 37);
+    if (!IntuitionBase)
+        return 20;
+    g_rc = 20;
+    win = OpenWindowTags(NULL, WA_Title, (ULONG)"Two Gadgets", WA_Width, 260, WA_InnerHeight, 30,
+                         WA_CloseGadget, TRUE, WA_DragBar, TRUE, WA_DepthGadget, TRUE, WA_NoCareRefresh, TRUE,
+                         WA_IDCMP, IDCMP_CLOSEWINDOW, TAG_END);
+    if (win)
     {
-        w = OpenWindowTags(NULL,
-                  WA_Width,       MINWINDOWWIDTH,
-                  WA_Height,      MINWINDOWHEIGHT,
-                  WA_Flags,       WFLG_DEPTHGADGET | WFLG_DRAGBAR |
-                                  WFLG_CLOSEGADGET | WFLG_SIZEGADGET,
-                  WA_IDCMP,       IDCMP_CLOSEWINDOW,
-                  WA_MinWidth,    MINWINDOWWIDTH,
-                  WA_MinHeight,   MINWINDOWHEIGHT,
-                  TAG_END);
-
-        if (w != NULL)
+        number = make_number(win);
+        if (number)
+            slider = make_slider(win, number);
+        if (slider)
         {
-            prop = (struct Gadget *)NewObject(NULL, "propgclass",
-                GA_ID,     PROPGADGET_ID,
-                GA_Top,    (w->BorderTop) + 5L,
-                GA_Left,   (w->BorderLeft) + 5L,
-                GA_Width,  PROPGADGETWIDTH,
-                GA_Height, PROPGADGETHEIGHT,
-                ICA_MAP,   prop2intmap,      /* Attribute mapping */
-                PGA_Total,   TOTAL,          /* Integer range */
-                PGA_Top,     INITIALVAL,     /* Initial value */
-                PGA_Visible, VISIBLE,        /* Knob coverage */
-                PGA_NewLook, TRUE,           /* Modern look */
-                TAG_END);
-
-            if (prop != NULL)
-            {
-                integer = (struct Gadget *)NewObject(NULL, "strgclass",
-                    GA_ID,       INTGADGET_ID,
-                    GA_Top,      (w->BorderTop) + 5L,
-                    GA_Left,     (w->BorderLeft) + PROPGADGETWIDTH + 10L,
-                    GA_Width,    MINWINDOWWIDTH -
-                                 (w->BorderLeft + w->BorderRight +
-                                  PROPGADGETWIDTH + 15L),
-                    GA_Height,   INTGADGETHEIGHT,
-                    ICA_MAP,     int2propmap,    /* Attribute mapping */
-                    ICA_TARGET,  prop,           /* Target for updates */
-                    GA_Previous, prop,           /* Link in gadget list */
-                    STRINGA_LongVal,  INITIALVAL,
-                    STRINGA_MaxChars, MAXCHARS,
-                    TAG_END);
-
-                if (integer != NULL)
-                {
-                    SetGadgetAttrs(prop, w, NULL,
-                        ICA_TARGET, integer,
-                        TAG_END);
-
-                    AddGList(w, prop, -1, -1, NULL);
-                    RefreshGList(prop, w, NULL, -1);
-
-                    while (done == FALSE)
-                    {
-                        WaitPort((struct MsgPort *)w->UserPort);
-                        while ((msg = (struct IntuiMessage *)GetMsg((struct MsgPort *)w->UserPort)) != NULL)
-                        {
-                            if (msg->Class == IDCMP_CLOSEWINDOW)
-                            {
-                                done = TRUE;
-                            }
-                            ReplyMsg((struct Message *)msg);
-                        }
-                    }
-
-                    RemoveGList(w, prop, -1);
-                    DisposeObject(integer);
-                }
-
-                DisposeObject(prop);
-            }
-
-            CloseWindow(w);
+            g_rc = 0;
+            SetGadgetAttrs(number, NULL, NULL, ICA_TARGET, (ULONG)slider, TAG_END);
+            AddGList(win, number, (UWORD)~0, 2, NULL);
+            RefreshGList(number, win, NULL, 2);
+            watch(win);
+            RemoveGList(win, number, 2);
+            compare(slider, number);
         }
-
-        CloseLibrary(IntuitionBase);
+        if (slider)
+            DisposeObject(slider);
+        if (number)
+            DisposeObject(number);
+        CloseWindow(win);
     }
+    CloseLibrary(IntuitionBase);
+    return g_rc;
 }
