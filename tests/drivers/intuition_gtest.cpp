@@ -476,23 +476,23 @@ TEST_F(DrawingHelpersDriverTest, RendersAndErasesContent) {
 
     lxa_flush_display();
 
-    EXPECT_GT(CountContentPixels(
-                  window_info.x + 10,
-                  window_info.y + 10,
-                  window_info.x + 34,
-                  window_info.y + 22,
+    EXPECT_EQ(CountContentPixels(
+                  window_info.x + 12,
+                  window_info.y + 6,
+                  window_info.x + 42,
+                  window_info.y + 15,
                   0),
-              20)
-        << "Expected DrawBorder output to be visible";
+              9 + 31 + 7)
+        << "Expected DrawBorder output to be visible: two lines of the light border, one more of the dark one";
 
     EXPECT_GT(CountContentPixels(
                   window_info.x + 10,
                   window_info.y + 30,
-                  window_info.x + 60,
-                  window_info.y + 42,
-                  0),
+                  window_info.x + 57,
+                  window_info.y + 37,
+                  3),
               10)
-        << "Expected PrintIText output to be visible";
+        << "Expected PrintIText output to be visible on its ground";
 
     EXPECT_GT(CountContentPixels(
                   window_info.x + 60,

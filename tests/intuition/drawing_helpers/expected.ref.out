@@ -1,11 +1,13 @@
 Testing Intuition drawing helpers...
 
 Test 1: DrawBorder()...
-  OK: DrawBorder renders both shine and shadow chains
+  OK: the first border, in the light pen
+  OK: the second one, 4 right and 9 down, over the first
+  OK: nothing beside them
 
 Test 2: PrintIText() / IntuiTextLength()...
-  OK: IntuiTextLength matches Topaz 8 metrics
-  OK: PrintIText completed
+  OK: six letters of topaz 8 are 48 wide
+  OK: PrintIText() fills just that, in its two pens
 
 Test 3: DrawImage() chain rendering...
   pens 1 0 1 2 2 0

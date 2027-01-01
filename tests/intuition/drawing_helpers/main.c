@@ -71,6 +71,67 @@ static UWORD selected_image_data[] = {
     0xF000
 };
 
+static BOOL is_pen(struct RastPort *rp, WORD x, WORD y, UWORD pen)
+{
+    return ReadPixel(rp, x, y) == pen;
+}
+
+/* A step: a light line down and to the right, and below and right of it a dark one back up.
+ * The first of the list is drawn first, so the second has the two corners where they meet. */
+static int test_borders(struct RastPort *rp, const UWORD *pens)
+{
+    static WORD down[] = { 0, 0, 0, 9, 30, 9 };
+    static WORD up[] = { 0, 0, 26, 0, 26, -7 };
+    struct Border dark = { .LeftEdge = 4, .TopEdge = 9, .FrontPen = pens[SHADOWPEN], .DrawMode = JAM1, .Count = 3, .XY = up };
+    struct Border light = { .FrontPen = pens[SHINEPEN], .DrawMode = JAM1, .Count = 3, .XY = down, .NextBorder = &dark };
+    BOOL first, second, rest;
+
+    print("Test 1: DrawBorder()...\n");
+    DrawBorder(rp, &light, 12, 6);
+    first = is_pen(rp, 12, 6, pens[SHINEPEN]) && is_pen(rp, 12, 15, pens[SHINEPEN]) && is_pen(rp, 15, 15, pens[SHINEPEN]);
+    second = is_pen(rp, 16, 15, pens[SHADOWPEN]) && is_pen(rp, 42, 15, pens[SHADOWPEN]) && is_pen(rp, 42, 8, pens[SHADOWPEN]);
+    rest = is_pen(rp, 13, 6, 0) && is_pen(rp, 42, 7, 0) && is_pen(rp, 30, 10, 0) && is_pen(rp, 12, 16, 0);
+    print(first ? "  OK: the first border, in the light pen\n" : "  FAIL: the first border is missing or elsewhere\n");
+    print(second ? "  OK: the second one, 4 right and 9 down, over the first\n" : "  FAIL: the second border is missing or elsewhere\n");
+    print(rest ? "  OK: nothing beside them\n\n" : "  FAIL: something beside them\n\n");
+    return !first + !second + !rest;
+}
+
+/* A text in the font of the DrawInfo: as wide as IntuiTextLength() says, on its own ground */
+static int test_text(struct RastPort *rp, struct DrawInfo *info)
+{
+    struct RastPort with_font;
+    struct TextAttr font;
+    struct IntuiText word = { .FrontPen = info->dri_Pens[TEXTPEN], .BackPen = 3, .DrawMode = JAM2,
+                              .ITextFont = &font, .IText = (UBYTE *)"Harbor" };
+    LONG width, x, y, ink = 0, other = 0;
+    BOOL wide, drawn;
+
+    print("Test 2: PrintIText() / IntuiTextLength()...\n");
+    InitRastPort(&with_font);
+    SetFont(&with_font, info->dri_Font);
+    AskFont(&with_font, &font);
+    width = IntuiTextLength(&word);
+    wide = width == 6 * 8;
+    print(wide ? "  OK: six letters of topaz 8 are 48 wide\n" : "  FAIL: IntuiTextLength() is wrong\n");
+
+    PrintIText(rp, &word, 10, 30);
+    for (y = 30; y < 38; y++)
+        for (x = 10; x < 10 + width; x++)
+        {
+            LONG pen = ReadPixel(rp, x, y);
+
+            if (pen == word.FrontPen)
+                ink++;
+            else if (pen != word.BackPen)
+                other++;
+        }
+    drawn = ink > 0 && other == 0 && is_pen(rp, 9, 30, 0) && is_pen(rp, 10 + width, 30, 0) &&
+            is_pen(rp, 10, 29, 0) && is_pen(rp, 10, 38, 0);
+    print(drawn ? "  OK: PrintIText() fills just that, in its two pens\n\n" : "  FAIL: PrintIText() draws something else\n\n");
+    return !wide + !drawn;
+}
+
 int main(void)
 {
     struct NewScreen ns;
@@ -78,19 +139,9 @@ int main(void)
     struct Screen *screen;
     struct Window *window;
     struct DrawInfo *draw_info;
-    struct Border shine_border;
-    struct Border shadow_border;
-    struct TextAttr text_attr;
-    struct IntuiText text;
     struct Image image;
     struct Image chain_fill;
     struct Image selected_image;
-    WORD border_xy[] = {0, 0, 23, 0, 23, 11, 0, 11, 0, 0};
-    UBYTE shine_pen = 2;
-    UBYTE shadow_pen = 1;
-    UBYTE text_pen = 1;
-    UBYTE background_pen = 0;
-    LONG text_length;
     int errors = 0;
     UWORD *chip_image;
     UWORD *chip_selected;
@@ -161,71 +212,8 @@ int main(void)
         return 20;
     }
 
-    shine_pen = draw_info->dri_Pens[SHINEPEN];
-    shadow_pen = draw_info->dri_Pens[SHADOWPEN];
-    text_pen = draw_info->dri_Pens[TEXTPEN];
-    background_pen = draw_info->dri_Pens[BACKGROUNDPEN];
-
-    print("Test 1: DrawBorder()...\n");
-    shadow_border.LeftEdge = 1;
-    shadow_border.TopEdge = 1;
-    shadow_border.FrontPen = shadow_pen;
-    shadow_border.BackPen = background_pen;
-    shadow_border.DrawMode = JAM1;
-    shadow_border.Count = 5;
-    shadow_border.XY = border_xy;
-    shadow_border.NextBorder = &shine_border;
-
-    shine_border.LeftEdge = 0;
-    shine_border.TopEdge = 0;
-    shine_border.FrontPen = shine_pen;
-    shine_border.BackPen = background_pen;
-    shine_border.DrawMode = JAM1;
-    shine_border.Count = 5;
-    shine_border.XY = border_xy;
-    shine_border.NextBorder = NULL;
-
-    DrawBorder(window->RPort, &shadow_border, 10, 10);
-    if (ReadPixel(window->RPort, 10, 10) == shine_pen &&
-        ReadPixel(window->RPort, 11, 11) == shadow_pen) {
-        print("  OK: DrawBorder renders both shine and shadow chains\n\n");
-    } else {
-        print("  FAIL: DrawBorder did not render expected pixels\n\n");
-        errors++;
-    }
-
-    print("Test 2: PrintIText() / IntuiTextLength()...\n");
-    text_attr.ta_Name = NULL;
-    text_attr.ta_YSize = 8;
-    text_attr.ta_Style = 0;
-    text_attr.ta_Flags = 0;
-
-    if (draw_info->dri_Font && draw_info->dri_Font->tf_Message.mn_Node.ln_Name) {
-        text_attr.ta_Name = draw_info->dri_Font->tf_Message.mn_Node.ln_Name;
-        text_attr.ta_YSize = draw_info->dri_Font->tf_YSize;
-        text_attr.ta_Style = draw_info->dri_Font->tf_Style;
-        text_attr.ta_Flags = draw_info->dri_Font->tf_Flags;
-    }
-
-    text.FrontPen = text_pen;
-    text.BackPen = background_pen;
-    text.DrawMode = JAM2;
-    text.LeftEdge = 0;
-    text.TopEdge = 0;
-    text.ITextFont = text_attr.ta_Name ? &text_attr : NULL;
-    text.IText = (UBYTE *)"HELLO";
-    text.NextText = NULL;
-
-    text_length = IntuiTextLength(&text);
-    if (text_length == 40) {
-        print("  OK: IntuiTextLength matches Topaz 8 metrics\n");
-    } else {
-        print("  FAIL: IntuiTextLength returned an unexpected width\n");
-        errors++;
-    }
-
-    PrintIText(window->RPort, &text, 10, 30);
-    print("  OK: PrintIText completed\n\n");
+    errors += test_borders(window->RPort, draw_info->dri_Pens);
+    errors += test_text(window->RPort, draw_info);
 
     print("Test 3: DrawImage() chain rendering...\n");
     image.LeftEdge = 0;
