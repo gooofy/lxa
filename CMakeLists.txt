@@ -61,6 +61,9 @@ if(M68K_GCC)
         get_filename_component(M68K_PREFIX "${M68K_GCC_BINDIR}" DIRECTORY)
     endif()
     
+    # lxa's own functions of amiga.lib, and how the programs are linked
+    add_subdirectory(src/alib target/alib)
+
     # Add ROM build (cross-compiled)
     add_subdirectory(src/rom target/rom)
     

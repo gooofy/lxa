@@ -1,0 +1,82 @@
+-- NewList
+empty = TRUE
+type = 4
+pad = 5
+behind = 6
+-- CreatePort(NULL, 0)
+port = non-NULL
+type = 4
+name = NULL
+pri = 0
+flags = 0
+signal allocated = TRUE
+task is this one = TRUE
+list empty = TRUE
+port without a name: memory back, signals back
+-- CreatePort(name, -128)
+port = non-NULL
+type = 4
+name = "alib probe low"
+pri = -128
+flags = 0
+signal allocated = TRUE
+task is this one = TRUE
+list empty = TRUE
+FindPort = TRUE
+-- CreatePort(name, 127)
+port = non-NULL
+type = 4
+name = "alib probe high"
+pri = 127
+flags = 0
+signal allocated = TRUE
+task is this one = TRUE
+list empty = TRUE
+FindPort = TRUE
+the one with the higher priority comes first = TRUE
+FindPort after DeletePort = NULL
+FindPort after DeletePort = NULL
+public ports: memory back, signals back
+-- CreatePort("", 0)
+port = non-NULL
+type = 4
+name = ""
+pri = 0
+flags = 0
+signal allocated = TRUE
+task is this one = TRUE
+list empty = TRUE
+FindPort = TRUE
+port with an empty name: memory back, signals back
+-- nothing left
+CreatePort without a signal = NULL
+FindPort = NULL
+no signal: memory back, signals back
+CreatePort without memory = NULL
+FindPort = NULL
+no memory: memory back, signals back
+-- CreateExtIO(port, sizeof(struct timerequest))
+request = non-NULL
+reply port = TRUE
+length = 40
+name = NULL
+bytes that are not 0 behind the message = 0
+-- CreateStdIO(port)
+request = non-NULL
+reply port = TRUE
+length = 48
+name = NULL
+bytes that are not 0 behind the message = 0
+-- no request
+CreateExtIO(NULL, 48) = NULL
+CreateStdIO(NULL) = NULL
+CreateExtIO without memory = NULL
+CreateStdIO without memory = NULL
+requests: memory back, signals back
+-- BeginIO
+OpenDevice = 0
+BeginIO: registers kept
+quick = TRUE
+error = 0
+CheckIO at once = NULL
+WaitIO = 0

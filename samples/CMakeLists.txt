@@ -36,7 +36,7 @@ set(SAMPLES_CFLAGS
     -I${CMAKE_CURRENT_SOURCE_DIR}/../src/include
 )
 
-# Common linker flags
+# Common linker flags; the libraries come from link_amiga() (src/alib)
 set(SAMPLES_LDFLAGS -mcrt=nix20)
 
 # Create output directory
@@ -407,10 +407,11 @@ foreach(sample_info ${SAMPLES_LIST})
     set(src "${CMAKE_CURRENT_SOURCE_DIR}/${dir}/${filename}.c")
     set(output "${CMAKE_CURRENT_BINARY_DIR}/Samples/${output_name}")
     
+    link_amiga(link ${output} nix20)
     add_custom_command(
         OUTPUT ${output}
-        COMMAND ${M68K_GCC_BIN} ${SAMPLES_CFLAGS} ${SAMPLES_LDFLAGS} -MD -MF ${output}.d -o ${output} ${src}
-        DEPENDS ${src}
+        COMMAND ${M68K_GCC_BIN} ${SAMPLES_CFLAGS} ${SAMPLES_LDFLAGS} -MD -MF ${output}.d -o ${output} ${src} ${link}
+        DEPENDS ${src} ${ALIB_LIBRARY}
         DEPFILE ${output}.d
         COMMENT "Building Sample: ${output_name}"
     )
@@ -431,10 +432,11 @@ foreach(test_info ${TESTS_LIST})
     get_filename_component(output_dir ${output} DIRECTORY)
     file(MAKE_DIRECTORY ${output_dir})
 
+    link_amiga(link ${output} nix20)
     add_custom_command(
         OUTPUT ${output}
-        COMMAND ${M68K_GCC_BIN} ${SAMPLES_CFLAGS} ${SAMPLES_LDFLAGS} -MD -MF ${output}.d -o ${output} ${src}
-        DEPENDS ${src}
+        COMMAND ${M68K_GCC_BIN} ${SAMPLES_CFLAGS} ${SAMPLES_LDFLAGS} -MD -MF ${output}.d -o ${output} ${src} ${link}
+        DEPENDS ${src} ${ALIB_LIBRARY}
         DEPFILE ${output}.d
         COMMENT "Building Test: ${output_name}"
     )
@@ -452,11 +454,12 @@ foreach(src ${PROBE_SOURCES})
     get_filename_component(lib ${libdir} NAME)
     set(output "${CMAKE_CURRENT_BINARY_DIR}/Samples/Tests/Probes/${lib}/${name}")
     file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/Samples/Tests/Probes/${lib}")
+    link_amiga(link ${output} nix20)
     add_custom_command(
         OUTPUT ${output}
         COMMAND ${M68K_GCC_BIN} ${SAMPLES_CFLAGS} -I${CMAKE_CURRENT_SOURCE_DIR}/../tests/probes
-                ${SAMPLES_LDFLAGS} -MD -MF ${output}.d -o ${output} ${src}
-        DEPENDS ${src} ${CMAKE_CURRENT_SOURCE_DIR}/../tests/probes/probe.h
+                ${SAMPLES_LDFLAGS} -MD -MF ${output}.d -o ${output} ${src} ${link}
+        DEPENDS ${src} ${ALIB_LIBRARY} ${CMAKE_CURRENT_SOURCE_DIR}/../tests/probes/probe.h
         DEPFILE ${output}.d
         COMMENT "Building Probe: ${lib}/${name}"
     )
@@ -488,10 +491,11 @@ foreach(gallery_info ${GALLERY_LIST})
     list(GET args 1 output_name)
     set(src "${CMAKE_CURRENT_SOURCE_DIR}/../tests/gallery/${filename}.c")
     set(output "${CMAKE_CURRENT_BINARY_DIR}/Samples/Tests/Gallery/${output_name}")
+    link_amiga(link ${output} nix20)
     add_custom_command(
         OUTPUT ${output}
-        COMMAND ${M68K_GCC_BIN} ${SAMPLES_CFLAGS} ${SAMPLES_LDFLAGS} -o ${output} ${src}
-        DEPENDS ${src} ${CMAKE_CURRENT_SOURCE_DIR}/../tests/gallery/gallery.h
+        COMMAND ${M68K_GCC_BIN} ${SAMPLES_CFLAGS} ${SAMPLES_LDFLAGS} -o ${output} ${src} ${link}
+        DEPENDS ${src} ${ALIB_LIBRARY} ${CMAKE_CURRENT_SOURCE_DIR}/../tests/gallery/gallery.h
         COMMENT "Building Gallery page: ${output_name}"
     )
     list(APPEND ALL_SAMPLES ${output})
@@ -504,20 +508,22 @@ file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/Samples/Tests/Cli")
 foreach(name clitool cliptool pointertool)
     set(output "${CMAKE_CURRENT_BINARY_DIR}/Samples/Tests/Cli/${name}")
     set(src "${CMAKE_CURRENT_SOURCE_DIR}/../tests/cli/${name}.c")
+    link_amiga(link ${output} nix20)
     add_custom_command(
         OUTPUT ${output}
-        COMMAND ${M68K_GCC_BIN} ${SAMPLES_CFLAGS} ${SAMPLES_LDFLAGS} -o ${output} ${src}
-        DEPENDS ${src}
+        COMMAND ${M68K_GCC_BIN} ${SAMPLES_CFLAGS} ${SAMPLES_LDFLAGS} -o ${output} ${src} ${link}
+        DEPENDS ${src} ${ALIB_LIBRARY}
         COMMENT "Building Test: Tests/Cli/${name}"
     )
     list(APPEND ALL_SAMPLES ${output})
 endforeach()
 set(output "${CMAKE_CURRENT_BINARY_DIR}/Samples/Tests/Cli/foreigndev")
 set(src "${CMAKE_CURRENT_SOURCE_DIR}/../tests/cli/foreigndev.c")
+link_amiga(link ${output} newlib)
 add_custom_command(
     OUTPUT ${output}
     COMMAND ${M68K_GCC_BIN} -m68000 -O2 -fno-builtin -fno-toplevel-reorder -nostdlib -nostartfiles -s -Wall -Werror
-            -o ${output} ${src}
+            -o ${output} ${src} ${link}
     DEPENDS ${src}
     COMMENT "Building Test: Tests/Cli/foreigndev"
 )
@@ -528,11 +534,12 @@ list(APPEND ALL_SAMPLES ${output})
 # on lxa and on real AmigaOS 3.1; expected output: <name>.ref.out.
 set(SHELL_PARITY_DIR "${CMAKE_CURRENT_BINARY_DIR}/Samples/Tests/ShellParity")
 file(MAKE_DIRECTORY "${SHELL_PARITY_DIR}")
+link_amiga(link "${SHELL_PARITY_DIR}/Run" nix20)
 add_custom_command(
     OUTPUT "${SHELL_PARITY_DIR}/Run"
     COMMAND ${M68K_GCC_BIN} ${SAMPLES_CFLAGS} ${SAMPLES_LDFLAGS} -o "${SHELL_PARITY_DIR}/Run"
-            "${CMAKE_CURRENT_SOURCE_DIR}/../tests/shell_parity/runner.c"
-    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../tests/shell_parity/runner.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../tests/shell_parity/runner.c" ${link}
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../tests/shell_parity/runner.c" ${ALIB_LIBRARY}
     COMMENT "Building Test: Tests/ShellParity/Run"
 )
 list(APPEND ALL_SAMPLES "${SHELL_PARITY_DIR}/Run")
@@ -558,6 +565,7 @@ endforeach()
 
 # Custom target to build all samples
 add_custom_target(lxa-samples ALL DEPENDS ${ALL_SAMPLES})
+list_amiga(samples ${ALL_SAMPLES})
 
 # Add dependency to ensure samples are built
-add_dependencies(lxa-samples lxa.rom)
+add_dependencies(lxa-samples lxa.rom alib)

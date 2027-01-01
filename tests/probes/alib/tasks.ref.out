@@ -1,0 +1,39 @@
+-- CreateTask(name, -5, entry, 4000)
+task = non-NULL
+type = 1
+name = "alib probe"
+pri = -5
+stack = 4000
+stack pointer within it = TRUE
+memory list, entries = 2
+  entry = "the task"
+  entry = "the stack"
+FindTask = TRUE
+FindTask after DeleteTask = NULL
+removed before it ran: memory back, signals back
+-- CreateTask(NULL, 127, entry, 4001)
+task = non-NULL
+type = 1
+name = NULL
+pri = 127
+stack = 4004
+stack pointer within it = TRUE
+memory list, entries = 2
+  entry = "the task"
+  entry = "the stack"
+removed before it ran: memory back, signals back
+-- a task that returns
+ran = 1
+is the one CreateTask() returned = TRUE
+on its stack = TRUE
+FindTask = NULL
+-- a task that waits is removed
+FindTask = TRUE
+ran = 2
+FindTask after DeleteTask = NULL
+-- nothing left
+stack of 1.5 GB = NULL
+FindTask = NULL
+no memory for the stack: memory back, signals back
+without memory = NULL
+no memory: memory back, signals back

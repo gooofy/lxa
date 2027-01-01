@@ -1,0 +1,29 @@
+-- CallHookA
+result = 0x12345678
+CallHookA: registers kept
+A0 is the hook = TRUE
+A2 is the object = TRUE
+A1 is the message = TRUE
+without object and message = 0x12345678
+A2 and A1 are 0 = TRUE
+-- CallHook
+result = 0x12345678
+CallHook: registers kept
+A0 is the hook = TRUE
+A2 is the object = TRUE
+-- CallHook with HookEntry
+result = 0x87654321
+CallHook with HookEntry: registers kept
+the hook = TRUE
+the object = TRUE
+first of the message = 44
+second = 55
+with three = 0x87654321
+first of the message = 66
+second = 77
+third = 88
+-- CallHookPkt with HookEntry
+result = 0x87654321
+the hook = TRUE
+the object = TRUE
+the message = TRUE

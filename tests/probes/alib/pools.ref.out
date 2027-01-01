@@ -1,0 +1,46 @@
+-- exec's pools
+threshold above the puddle = NULL
+both the same = non-NULL
+empty pool: memory back, signals back
+blocks at multiples of 4 = 60
+with what was written into them = 60
+after every second one was freed = 30
+the same again takes no more memory = TRUE
+puddles are given back = TRUE
+the pool works still = non-NULL
+with a block in it: memory back, signals back
+blocks = 60
+LibDeletePool() with all of them: memory back, signals back
+MEMF_CLEAR: cleared = 20
+MEMF_CLEAR: memory back, signals back
+MEMF_CHIP, small = TRUE
+MEMF_CHIP, large = TRUE
+1.5 GB = NULL
+without memory = NULL
+with memory again = non-NULL
+MEMF_CHIP: memory back, signals back
+LibCreatePool() without memory = NULL
+no memory: memory back, signals back
+-- their own
+threshold above the puddle = NULL
+both the same = non-NULL
+empty pool: memory back, signals back
+blocks at multiples of 4 = 60
+with what was written into them = 60
+after every second one was freed = 30
+the same again takes no more memory = TRUE
+puddles are given back = TRUE
+the pool works still = non-NULL
+with a block in it: memory back, signals back
+blocks = 60
+LibDeletePool() with all of them: memory back, signals back
+MEMF_CLEAR: cleared = 20
+MEMF_CLEAR: memory back, signals back
+MEMF_CHIP, small = TRUE
+MEMF_CHIP, large = TRUE
+1.5 GB = NULL
+without memory = NULL
+with memory again = non-NULL
+MEMF_CHIP: memory back, signals back
+LibCreatePool() without memory = NULL
+no memory: memory back, signals back

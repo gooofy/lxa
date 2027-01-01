@@ -1,0 +1,38 @@
+-- command line
+the arguments = TRUE
+PRI: 5,  = "5"
+pri: 5,  = "5"
+HEX: 0,  = "$10"
+NEGATIVE: -7,  = "-7"
+TEXT: 0,  = "some text"
+EMPTY: 0,  = ""
+SWITCH: 0,  = ""
+MIXED: 12,  = "12abc"
+SPACE: 8,  = " 8"
+MISSING: -99,  = "(default)"
+PR: -99,  = "(default)"
+default NULL = NULL
+ArgArrayDone: memory back, signals back
+without arguments, ArgInt = 3
+-- no array
+ArgInt = 4
+ArgString = "(default)"
+-- Workbench
+PutDiskObject = TRUE
+array = non-NULL
+current directory as before = TRUE
+PRI: 6,  = "6"
+pri: 6,  = "6"
+HEX: 0,  = "0x10"
+NEGATIVE: -8,  = "-8"
+TEXT: 0,  = "of the icon"
+EMPTY: 0,  = ""
+SWITCH: 0,  = ""
+MIXED: 13,  = "13abc"
+SPACE: 9,  = " 9"
+MISSING: -99,  = "(default)"
+PR: -99,  = "(default)"
+default NULL = NULL
+without an icon = NULL
+ArgInt = 4
+icon deleted = TRUE

@@ -101,6 +101,7 @@ fi
 # lxaprobe guest agent (Phase 211)
 M68K_GCC=${M68K_GCC:-/opt/amiga/bin/m68k-amigaos-gcc}
 "$M68K_GCC" -O2 -Wall -Werror -mcrt=nix20 -o "$WORK/lxaprobe" "$HERE/agent/lxaprobe.c" \
+    -nodefaultlibs -Wl,--start-group -lnix20 -lnixmain -lnix -lstubs -lgcc -Wl,--end-group \
     || die "cannot build the lxaprobe agent"
 cp "$WORK/lxaprobe" "$SYS/C/lxaprobe"
 

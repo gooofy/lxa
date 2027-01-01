@@ -1,0 +1,39 @@
+-- FastRand
+0x00000000 = 0x1d872b41
+0x00000001 = 0x00000002
+0x00001234 = 0x00002468
+0x7fffffff = 0xfffffffe
+0x80000000 = 0x1d872b41
+0xffffffff = 0xe278d4bf
+0x1d872b41 = 0x3b0e5682
+1000 times from 1 = 0x87585d82
+-- RangeRand
+RangeSeed = 0x00000000
+1: 0 to 0, RangeSeed = 0x1babb025
+2: 0 to 1, RangeSeed = 0x1babb025
+3: 0 to 2, RangeSeed = 0x8c3228bd
+10: 0 to 9, RangeSeed = 0x392c2321
+100: 0 to 99, RangeSeed = 0x1567420d
+32768: 0 to 32731, RangeSeed = 0x0b036529
+65535: 0 to 65519, RangeSeed = 0xf9a3245f
+65541: 0 to 4, RangeSeed = 0xb14b84e5
+0 is 65536 = TRUE
+-- TimeDelay, DoTimer
+DoTimer(TR_GETSYSTIME) = 0
+a time = TRUE
+TimeDelay(UNIT_VBLANK, 0, 300000) = 0
+took that long = TRUE
+TimeDelay(UNIT_MICROHZ, 1, 0) = 0
+took that long = TRUE
+no such unit: error = TRUE
+no such unit: error = TRUE
+no such command: error = TRUE
+no signal: error = TRUE
+signals back = TRUE
+-- AddTOF
+Iptr, ccode, Carg = TRUE
+called in each frame = TRUE
+the next one, too, whatever the first returns = TRUE
+no more after RemTOF = TRUE
+-- waitbeam
+the beam is there or below = TRUE

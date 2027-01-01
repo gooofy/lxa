@@ -23,7 +23,7 @@ set(COMMAND_CFLAGS
     -I${CMAKE_CURRENT_SOURCE_DIR}/../src/include
 )
 
-# Common linker flags
+# Common linker flags; the libraries come from link_amiga() (src/alib)
 set(COMMAND_LDFLAGS -mcrt=nix20)
 
 # Create output directories
@@ -77,9 +77,10 @@ function(add_disk_library target output_name)
     file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/${drawer}/${output_subdir}")
     list(APPEND DISKLIB_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/Libs/disklib_support.c)
 
+    link_amiga(link ${output} newlib)
     add_custom_command(
         OUTPUT ${output}
-        COMMAND ${M68K_GCC_BIN} ${LIBS_CFLAGS} ${DISKLIB_CFLAGS} ${LIBS_LDFLAGS} -o ${output} ${DISKLIB_SOURCES}
+        COMMAND ${M68K_GCC_BIN} ${LIBS_CFLAGS} ${DISKLIB_CFLAGS} ${LIBS_LDFLAGS} -o ${output} ${DISKLIB_SOURCES} ${link}
         DEPENDS ${DISKLIB_SOURCES} ${DISKLIB_HEADERS} ${CMAKE_CURRENT_SOURCE_DIR}/../src/rom/util.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/../src/include/emucalls.h
         COMMENT "Building ${drawer}/${output_name}"
@@ -291,10 +292,11 @@ foreach(cmd ${C_COMMANDS})
         file(REMOVE "${CMAKE_CURRENT_BINARY_DIR}/C/${cmd_lower}")
     endif()
     
+    link_amiga(link ${output} nix20)
     add_custom_command(
         OUTPUT ${output}
-        COMMAND ${M68K_GCC_BIN} ${COMMAND_CFLAGS} ${COMMAND_LDFLAGS} -o ${output} ${src}
-        DEPENDS ${src} ${${cmd}_INCLUDES}
+        COMMAND ${M68K_GCC_BIN} ${COMMAND_CFLAGS} ${COMMAND_LDFLAGS} -o ${output} ${src} ${link}
+        DEPENDS ${src} ${ALIB_LIBRARY} ${${cmd}_INCLUDES}
         COMMENT "Building C:${cmd}"
     )
     
@@ -317,10 +319,11 @@ foreach(cmd ${SYSTEM_COMMANDS})
     set(src "${CMAKE_CURRENT_SOURCE_DIR}/System/${cmd}.c")
     set(output "${CMAKE_CURRENT_BINARY_DIR}/System/${cmd}")
     
+    link_amiga(link ${output} nix20)
     add_custom_command(
         OUTPUT ${output}
-        COMMAND ${M68K_GCC_BIN} ${COMMAND_CFLAGS} ${COMMAND_LDFLAGS} -o ${output} ${src}
-        DEPENDS ${src} ${${cmd}_INCLUDES}
+        COMMAND ${M68K_GCC_BIN} ${COMMAND_CFLAGS} ${COMMAND_LDFLAGS} -o ${output} ${src} ${link}
+        DEPENDS ${src} ${ALIB_LIBRARY} ${${cmd}_INCLUDES}
         COMMENT "Building System:${cmd}"
     )
     
@@ -369,11 +372,12 @@ foreach(src ${REGINA_SOURCES})
 endforeach()
 
 set(AREXX_OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/System/ARexx)
+link_amiga(link ${AREXX_OUTPUT} nix20)
 add_custom_command(
     OUTPUT ${AREXX_OUTPUT}
     COMMAND ${M68K_GCC_BIN} ${COMMAND_CFLAGS} -I${REGINA_DIR} ${COMMAND_LDFLAGS}
-            -s -o ${AREXX_OUTPUT} ${CMAKE_CURRENT_SOURCE_DIR}/System/ARexx.c ${REGINA_OBJECTS} -lm
-    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/System/ARexx.c ${REGINA_OBJECTS} ${REGINA_HEADERS}
+            -s -o ${AREXX_OUTPUT} ${CMAKE_CURRENT_SOURCE_DIR}/System/ARexx.c ${REGINA_OBJECTS} -lm ${link}
+    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/System/ARexx.c ${ALIB_LIBRARY} ${REGINA_OBJECTS} ${REGINA_HEADERS}
             ${CMAKE_CURRENT_SOURCE_DIR}/Rexxc/rexx_common.h
     COMMENT "Building System:ARexx"
 )
@@ -390,10 +394,11 @@ foreach(cmd ${REXXC_COMMANDS})
     string(TOLOWER ${cmd} cmd_lower)
     set(src "${CMAKE_CURRENT_SOURCE_DIR}/Rexxc/${cmd_lower}.c")
     set(output "${CMAKE_CURRENT_BINARY_DIR}/Rexxc/${cmd}")
+    link_amiga(link ${output} nix20)
     add_custom_command(
         OUTPUT ${output}
-        COMMAND ${M68K_GCC_BIN} ${COMMAND_CFLAGS} ${COMMAND_LDFLAGS} -o ${output} ${src}
-        DEPENDS ${src} ${CMAKE_CURRENT_SOURCE_DIR}/Rexxc/rexx_common.h
+        COMMAND ${M68K_GCC_BIN} ${COMMAND_CFLAGS} ${COMMAND_LDFLAGS} -o ${output} ${src} ${link}
+        DEPENDS ${src} ${ALIB_LIBRARY} ${CMAKE_CURRENT_SOURCE_DIR}/Rexxc/rexx_common.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/Rexxc/rexx_errtext.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/Rexxc/rexx_packet.h
         COMMENT "Building Rexxc:${cmd}"
@@ -413,11 +418,12 @@ file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/Tools)
 set(SAVELOOK_SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/Tools/SaveLook.c)
 set(SAVELOOK_OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/Tools/SaveLook)
 set(SAVELOOK_OBJECT ${CMAKE_CURRENT_BINARY_DIR}/SaveLook.o)
+link_amiga(link ${SAVELOOK_OUTPUT} nix13)
 add_custom_command(
     OUTPUT ${SAVELOOK_OUTPUT}
     COMMAND ${M68K_GCC_BIN} ${COMMAND_CFLAGS} -fno-guess-branch-probability -mcrt=nix20 -c -o ${SAVELOOK_OBJECT} ${SAVELOOK_SOURCE}
-    COMMAND ${M68K_GCC_BIN} -mcrt=nix13 -s -o ${SAVELOOK_OUTPUT} ${SAVELOOK_OBJECT}
-    DEPENDS ${SAVELOOK_SOURCE}
+    COMMAND ${M68K_GCC_BIN} -mcrt=nix13 -s -o ${SAVELOOK_OUTPUT} ${SAVELOOK_OBJECT} ${link}
+    DEPENDS ${SAVELOOK_SOURCE} ${ALIB_LIBRARY}
     COMMENT "Building Tools:SaveLook"
 )
 list(APPEND ALL_COMMANDS ${SAVELOOK_OUTPUT})
@@ -428,9 +434,10 @@ install(FILES ${SAVELOOK_OUTPUT}
 
 # Custom target to build all system commands
 add_custom_target(lxa-sys ALL DEPENDS ${ALL_COMMANDS})
+list_amiga(sys ${ALL_COMMANDS} ${LIBS_OUTPUTS})
 
 # Add dependency to ensure commands are built
-add_dependencies(lxa-sys lxa.rom)
+add_dependencies(lxa-sys lxa.rom alib)
 
 if(LIBS_OUTPUTS)
     add_custom_target(lxa-libs ALL DEPENDS ${LIBS_OUTPUTS})
