@@ -3,17 +3,17 @@
 # coverage: what a rating was measured on (startup only, or a workflow).
 # Ratings: platinum > gold > silver > bronze > garbage; untested = no oracle/run.
 # Each divergence names the roadmap phase that owns it (231 = triage).
-generated: '2026-12-30'
-lxa_version: 0.15.0
+generated: '2027-01-01'
+lxa_version: 0.17.0
 ratings:
-  platinum: 22
-  gold: 9
+  platinum: 23
+  gold: 8
   silver: 12
   bronze: 3
   garbage: 0
   untested: 1
 workflow_ratings:
-  platinum: 11
+  platinum: 12
   gold: 4
   silver: 7
   bronze: 2
@@ -44,19 +44,34 @@ apps:
   ADPro:
     name: Art Department Professional
     version: 2.5.1
-    rating: gold
-    coverage: startup
-    last_tested: 0.15.0
+    rating: platinum
+    coverage: workflow
+    last_tested: 0.17.0
     scenarios:
       tests/scenarios/apps/adpro.yaml:
         lxa: ok
         ref: ok
         verdicts:
-          startup: pixels
+          startup: identical
         coverage: startup
-        rating: gold
+        rating: platinum
+      tests/scenarios/workflows/adpro-operators.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          done: identical
+          loaded: identical
+          text: identical
+          texted: identical
+          twirl: identical
+          twirled: identical
+        coverage: workflow
+        rating: platinum
     divergences:
     - signature: 'app-adpro: Text() strings missing in lxa'
+      phase: 286
+      owned: true
+    - signature: 'workflow-adpro-operators: Text() strings missing in lxa'
       phase: 286
       owned: true
   AmiBlitz3:

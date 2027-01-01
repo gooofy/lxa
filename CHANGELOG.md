@@ -2,6 +2,13 @@
 
 Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 
+## Unreleased
+
+- **Art Department Professional**: the operators Twirl and Text_Visual work as on AmigaOS 3.1; before, they stood still. They need req.library, which is not part of lxa; without it ADPro says "Error in module", as on 3.1.
+- `CreateNewProc()` with `NP_Cli` gives the new process the command name of `NP_CommandName`, or else the creator's; before, the name was empty. Programs made with SAS/C that were started this way overwrote memory (probe `dos/cliname`).
+- **The shell**: `Status` of another shell shows internal commands that wait, such as `Ask`, and "No command loaded" when a command has ended; before, the last one stayed (probe `dos/shellname`).
+- `ActivateWindow(NULL)` does nothing, as on 3.1; before, no window was active after it (probe `intuition/activatenone`).
+
 ## 0.17.0
 
 lxa has a font, gadget images and mouse pointers of its own; those of AmigaOS 3.1 are no longer part of it, and you can bring them from your own Amiga. The window with the Amiga screen shows the mouse pointers of Amiga programs. `System()` runs all lines it gets, and the shell treats backticks, redirections and the line ends of DOS as 3.1 does.

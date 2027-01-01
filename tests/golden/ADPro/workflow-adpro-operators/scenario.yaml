@@ -1,0 +1,47 @@
+# Art Department Professional: load the picture of an airplane that comes with it,
+# twirl it and write a text into it.  Twirl and Text_Visual run in processes of their
+# own with a CLI and a screen of their own; they need req.library, which is not ADPro's.
+# Each is shown first with the values it offers; those would leave the picture as it is
+# (0 degrees) and put the text behind the panel, so the twirl gets 90 degrees and the
+# text goes to the center.  Snapshots wait until the picture is drawn.
+# While an operator runs ADPro answers nothing: whether one of its windows got an
+# IntuiTick just before differs from run to run, also on 3.1.
+name: workflow-adpro-operators
+app: {manifest: ADPro, writable: true, needs: [req.library]}
+coverage: workflow
+fonts: wb31                                     # the text is in topaz 11
+steps:
+  - launch
+  - wait_window: {title: "ADPro", timeout: 30000}
+  - frames: 100
+  - click: {xy: [74, 40]}                       # the loader UNIVERSAL
+  - wait_window: {title: "Select a file", timeout: 30000}
+  - frames: 100
+  - key: {rawkey: 0x32, qualifier: 128}         # Amiga-X empties the field
+  - type: "ADPRO:Plane.256\n"
+  - frames: 100
+  - click: {xy: [52, 191]}                      # OK
+  - frames: 600
+  - snapshot: loaded
+  - click: {xy: [540, 139], double: true}       # the operator Twirl
+  - frames: 1500
+  - snapshot: {name: twirl, ignore_tick: "whether ADPro has answered the last IntuiTick, see above"}
+  - click: {xy: [610, 99]}                      # Amount
+  - key: {rawkey: 0x32, qualifier: 128}
+  - type: "90\n"
+  - frames: 100
+  - click: {xy: [464, 193]}                     # Accept
+  - frames: 4000
+  - snapshot: twirled
+  - click: {xy: [540, 104], double: true}       # the operator Text_Visual
+  - frames: 2500
+  - snapshot: {name: text, ignore_tick: "whether ADPro has answered the last IntuiTick, see above"}
+  - click: {xy: [58, 132]}                      # Center
+  - frames: 1500
+  - click: {xy: [187, 132]}                     # Accept
+  - frames: 2500
+  - snapshot: {name: texted, ignore_tick: "whether ADPro has answered the last IntuiTick, see above"}
+  - click: {xy: [583, 132]}                     # Exit
+  - frames: 1000
+  - snapshot: done
+  - quit
