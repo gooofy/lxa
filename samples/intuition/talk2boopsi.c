@@ -30,19 +30,22 @@ static struct Gadget *make_number(struct Window *win)
     return NewObject(NULL, (STRPTR)"strgclass",
                      GA_ID, 20, GA_Left, 200, GA_Top, win->BorderTop + 9, GA_Width, 40, GA_Height, 10,
                      STRINGA_LongVal, FIRST, STRINGA_MaxChars, 4, STRINGA_Justification, GACT_STRINGRIGHT,
-                     ICA_MAP, (ULONG)g_to_slider,
                      TAG_END);
 }
 
-static struct Gadget *make_slider(struct Window *win, struct Gadget *number)
+static struct Gadget *make_slider(struct Window *win)
 {
     return NewObject(NULL, (STRPTR)"propgclass",
                      GA_ID, 10, GA_Left, 14, GA_Top, win->BorderTop + 7, GA_Width, 170, GA_Height, 14,
-                     GA_Previous, (ULONG)number,
                      PGA_Freedom, FREEHORIZ, PGA_NewLook, TRUE,
                      PGA_Total, LARGEST + KNOB, PGA_Visible, KNOB, PGA_Top, FIRST,
-                     ICA_MAP, (ULONG)g_to_number, ICA_TARGET, (ULONG)number,
                      TAG_END);
+}
+
+/* from now on "to" hears of each change of "from", under the name that it knows */
+static void connect(struct Gadget *from, struct Gadget *to, struct TagItem *names)
+{
+    SetGadgetAttrs(from, NULL, NULL, ICA_TARGET, (ULONG)to, ICA_MAP, (ULONG)names, TAG_END);
 }
 
 static void watch(struct Window *win)
@@ -80,15 +83,17 @@ int main(void)
     {
         number = make_number(win);
         if (number)
-            slider = make_slider(win, number);
+            slider = make_slider(win);
         if (slider)
         {
             g_rc = 0;
-            SetGadgetAttrs(number, NULL, NULL, ICA_TARGET, (ULONG)slider, TAG_END);
-            AddGList(win, number, (UWORD)~0, 2, NULL);
-            RefreshGList(number, win, NULL, 2);
+            connect(slider, number, g_to_number);
+            connect(number, slider, g_to_slider);
+            AddGadget(win, slider, (UWORD)~0);
+            AddGadget(win, number, (UWORD)~0);
+            RefreshGList(slider, win, NULL, 2);
             watch(win);
-            RemoveGList(win, number, 2);
+            RemoveGList(win, slider, 2);
             compare(slider, number);
         }
         if (slider)
