@@ -71,96 +71,96 @@
        "width": 0
       }
      ],
-     "height": 100,
+     "height": 90,
      "idcmp": 768,
-     "left": 61,
-     "max_height": 100,
-     "max_width": 300,
+     "left": 69,
+     "max_height": 90,
+     "max_width": 320,
      "menus": [
       {
        "flags": 1,
-       "height": 10,
+       "height": 12,
        "items": [
         {
          "command": 0,
-         "flags": 90,
-         "height": 10,
+         "flags": 82,
+         "height": 12,
          "left": 0,
          "mutualexclude": 0,
          "sub": [],
-         "text": "Open...",
+         "text": "Weigh",
          "top": 0,
-         "width": 64
+         "width": 84
         },
         {
          "command": 0,
-         "flags": 90,
-         "height": 10,
+         "flags": 82,
+         "height": 12,
          "left": 0,
          "mutualexclude": 0,
          "sub": [],
-         "text": "Save",
-         "top": 10,
-         "width": 64
+         "text": "Measure",
+         "top": 12,
+         "width": 84
         },
         {
          "command": 0,
-         "flags": 90,
-         "height": 10,
+         "flags": 82,
+         "height": 12,
          "left": 0,
          "mutualexclude": 0,
          "sub": [
           {
            "command": 0,
-           "flags": 90,
-           "height": 10,
-           "left": 62,
+           "flags": 82,
+           "height": 12,
+           "left": 74,
            "mutualexclude": 0,
            "sub": [],
-           "text": "Draft",
-           "top": -2,
-           "width": 64
+           "text": "Metric",
+           "top": 3,
+           "width": 84
           },
           {
            "command": 0,
-           "flags": 90,
-           "height": 10,
-           "left": 62,
+           "flags": 82,
+           "height": 12,
+           "left": 74,
            "mutualexclude": 0,
            "sub": [],
-           "text": "NLQ",
-           "top": 8,
-           "width": 64
+           "text": "Imperial",
+           "top": 15,
+           "width": 84
           }
          ],
-         "text": "Print \u00bb",
-         "top": 20,
-         "width": 64
+         "text": "Units   \u00bb",
+         "top": 24,
+         "width": 84
         },
         {
          "command": 0,
-         "flags": 90,
-         "height": 10,
+         "flags": 82,
+         "height": 12,
          "left": 0,
          "mutualexclude": 0,
          "sub": [],
-         "text": "Quit",
-         "top": 30,
-         "width": 64
+         "text": "Leave",
+         "top": 36,
+         "width": 84
         }
        ],
-       "left": 2,
-       "title": "Project",
+       "left": 6,
+       "title": "Tools",
        "top": 0,
-       "width": 64
+       "width": 56
       }
      ],
-     "min_height": 100,
-     "min_width": 300,
+     "min_height": 90,
+     "min_width": 320,
      "screen_title": "Workbench Screen",
-     "title": "Menu Test Window",
-     "top": 380,
-     "width": 300
+     "title": "Made by Hand",
+     "top": 376,
+     "width": 320
     },
     {
      "app": false,

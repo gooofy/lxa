@@ -1,4 +1,4 @@
-# Sweep scenario (Phase 231 pattern): open every menu of the RKM SimpleMenu sample.
+# Sweep scenario (Phase 231 pattern): open every menu of samples/intuition/simplemenu.c.
 name: sweep-simplemenu
 app:
   sample: SimpleMenu

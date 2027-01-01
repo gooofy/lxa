@@ -1,16 +1,17 @@
 {
  "app": "SimpleMenu",
  "disabled": null,
- "lxa_version": "0.15.0",
- "pictures_sha256": "e959630faecdc68f3cfff00ba8ae8bb2799145c4d3b9fa284596ac5dd87926de",
- "promoted": "2026-12-27",
- "ref_sha256": "cd62d4d943f548bbdca356ec2cf8d333176fec61d186459230c6f2ef1fab661f",
+ "lxa_version": "0.17.0",
+ "pictures_sha256": "493fb9bab6be9c9676d71ab30e3d935259656c25e8aa86ded09ab3d292e580a3",
+ "promoted": "2027-01-01",
+ "ref_sha256": "46aa1f03bbc65373a18209f854603e53f059c8106ab4e5c83286cdc76c531462",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "laced-simplemenu",
  "snapshots": {
   "dragged": {
    "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,

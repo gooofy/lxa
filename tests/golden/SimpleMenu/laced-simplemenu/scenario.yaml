@@ -6,12 +6,12 @@ prefs: tests/prefs/laced
 app: {sample: SimpleMenu}
 steps:
   - launch
-  - wait_window: "Menu Test Window"
+  - wait_window: "Made by Hand"
   - wait_idle
   - press: {xy: [200, 45]}
   - move: {xy: [210, 180]}
   - move: {xy: [221, 385]}
   - release: {xy: [221, 385]}
   - wait_idle
-  - snapshot: {name: dragged, window: "Menu Test Window"}
+  - snapshot: {name: dragged, window: "Made by Hand"}
   - quit

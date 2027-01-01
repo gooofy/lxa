@@ -174,7 +174,7 @@ class InteractiveTest(unittest.TestCase):
         def area(pixels, x, y, w, h):
             return [pixels[4 * (800 * (top + y + i) + left + x):][:4 * w] for i in range(h)]
 
-        window = area(self.host.pixels(), 40, 40, 300, 100)
+        window = area(self.host.pixels(), 48, 36, 320, 90)
         self.host.move(left + 200, top + 45)
         time.sleep(0.2)
         self.host.button(1, 1)
@@ -182,12 +182,12 @@ class InteractiveTest(unittest.TestCase):
             self.host.move(left + 200 + 3 * step, top + 45 + 17 * step)
             time.sleep(0.05)
         self.host.button(1, 0)
-        self.assertTrue(self.host.wait(lambda p: area(p, 40 + 33, 40 + 187, 300, 100) == window, 5), "not moved with it")
+        self.assertTrue(self.host.wait(lambda p: area(p, 48 + 33, 36 + 187, 320, 90) == window, 5), "not moved with it")
 
         self.host.move(left + 20, top + 5)
         self.host.right_button(1)
         time.sleep(0.5)
-        self.host.move(left + 20, top + 11 + 3 * 10 + 5)       # the fourth item
+        self.host.move(left + 20, top + 11 + 3 * 12 + 6)       # the fourth item
         time.sleep(0.5)
         self.host.right_button(0)
         self.assertEqual(lxa.wait(timeout=10), 0)

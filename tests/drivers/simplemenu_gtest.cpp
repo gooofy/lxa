@@ -1,7 +1,8 @@
 /**
- * simplemenu_gtest.cpp - Google Test version of SimpleMenu test
+ * simplemenu_gtest.cpp - a menu made of Intuition's structures
  *
- * Tests the SimpleMenu sample which demonstrates Amiga menu system.
+ * SimpleMenu (samples/intuition) has one menu, "Tools": Weigh, Measure, Units
+ * (with a sub-menu) and Leave, each 12 lines high.
  *
  * Phase 107: Both fixtures use SetUpTestSuite() to load SimpleMenu once,
  * avoiding redundant emulator init + program load per test case.
@@ -174,8 +175,8 @@ TEST_F(SimpleMenuTest, EventLogRecordsOpenWindow) {
     }
 }
 
-/* Phase 131: verify menu introspection returns "Project" as first menu title */
-TEST_F(SimpleMenuTest, MenuIntrospectionShowsProjectMenu) {
+/* Phase 131: verify menu introspection returns the first menu title */
+TEST_F(SimpleMenuTest, MenuIntrospectionShowsTheMenu) {
     lxa_menu_strip_t *strip = lxa_get_menu_strip(0);
     if (!strip) {
         GTEST_SKIP() << "No menu strip on window 0 — app may not have called SetMenuStrip yet";
@@ -187,8 +188,7 @@ TEST_F(SimpleMenuTest, MenuIntrospectionShowsProjectMenu) {
     if (menu_count >= 1) {
         lxa_menu_info_t info;
         ASSERT_TRUE(lxa_get_menu_info(strip, 0, -1, -1, &info));
-        /* SimpleMenu uses "Project" as the only menu title */
-        EXPECT_STREQ(info.name, "Project") << "First menu should be 'Project'";
+        EXPECT_STREQ(info.name, "Tools");
         EXPECT_TRUE(info.enabled);
     }
 
@@ -203,8 +203,7 @@ TEST_F(SimpleMenuTest, MenuIntrospectionEnumeratesItems) {
     }
 
     int item_count = lxa_get_item_count(strip, 0);
-    /* SimpleMenu has 4 items: Open..., Save..., Print..., Quit */
-    EXPECT_EQ(item_count, 4) << "Project menu should have 4 items (Open, Save, Print, Quit)";
+    EXPECT_EQ(item_count, 4) << "Weigh, Measure, Units, Leave";
 
     lxa_free_menu_strip(strip);
 }
@@ -217,13 +216,13 @@ TEST_F(SimpleMenuTest, MenuSelection) {
         EXPECT_GT(scr_info.height, 0);
     }
     
-    // Menu bar position - "Project" menu is at left edge
+    // Menu bar position - the menu is at the left edge
     int menu_bar_x = 20;
     int menu_bar_y = 5;
     
-    // "Open..." is the first item (TopEdge=0, Height=10)
-    // Menu drop-down starts at BarHeight+1 (~11 pixels)
-    int item_y = 16;
+    // "Measure" is the second item (TopEdge=12, Height=12)
+    // Menu drop-down starts at BarHeight+1 (11 pixels)
+    int item_y = 29;
     
     // Use RMB drag to select menu item
     lxa_inject_drag(menu_bar_x, menu_bar_y, menu_bar_x, item_y, LXA_MOUSE_RIGHT, 10);
@@ -235,26 +234,24 @@ TEST_F(SimpleMenuTest, MenuSelection) {
         RunCycles(100000);
         
         std::string output = GetOutput();
-        if (output.find("IDCMP_MENUPICK") != std::string::npos) {
+        if (output.find("picked item 1, sub-item 31\n") != std::string::npos) {
             found = true;
         }
     }
     
-    EXPECT_TRUE(found) << "Expected MENUPICK event after menu selection";
+    EXPECT_TRUE(found) << "Expected MENUPICK with the item under the pointer. Output: " << GetOutput();
 }
 
 /* QuitViaMenu MUST be the last test — it terminates the emulated program. */
 TEST_F(SimpleMenuTest, QuitViaMenu) {
     ClearOutput();
     
-    // Quit is item index 3 (4th item: Open, Save, Print, Quit)
-    // Menu items at TopEdge = 0, 10, 20, 30 (each Height=10)
-    // Quit is at approximately y = 11 + 30 + 5 = 46
+    // Leave is the 4th item, TopEdge = 36, so its middle is at y = 11 + 36 + 6 = 53
     int menu_bar_x = 20;
     int menu_bar_y = 5;
-    int quit_item_y = 46;
+    int quit_item_y = 53;
     
-    // Drag from menu bar to Quit item
+    // Drag from menu bar to the item
     lxa_inject_drag(menu_bar_x, menu_bar_y, menu_bar_x, quit_item_y, LXA_MOUSE_RIGHT, 15);
     
     // Process the menu selection
@@ -263,13 +260,8 @@ TEST_F(SimpleMenuTest, QuitViaMenu) {
     // Wait for exit
     bool exited = lxa_wait_exit(5000);
     
-    // If menu quit didn't work, try close gadget
-    if (!exited) {
-        Click(window_info.x + 10, window_info.y + 5);
-        exited = lxa_wait_exit(3000);
-    }
-    
     EXPECT_TRUE(exited) << "Program should exit";
+    EXPECT_NE(GetOutput().find("picked item 3, sub-item 31\n"), std::string::npos) << GetOutput();
 }
 
 /* ============================================================================
@@ -421,9 +413,8 @@ TEST_F(SimpleMenuPixelTest, MenuDropdownClearedAfterSelection) {
      */
     lxa_flush_display();
     
-    /* The window starts at window_info.y which is typically at screen row 11
-     * (below the screen title bar). The menu drop-down will appear starting
-     * at y=11 (BarHeight+1) and cover part of the window.
+    /* The window starts at window_info.y, screen row 36. The menu drop-down
+     * will appear starting at y=11 (BarHeight+1) and cover part of the window.
      * Read pixels in a region that will be covered by the menu drop-down. */
     int check_y1 = 12;   /* Just below screen title bar */
     int check_y2 = 40;   /* Well into the drop-down area */
