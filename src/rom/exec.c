@@ -42,6 +42,7 @@
 
 //#define ENABLE_DEBUG
 
+#include <resources/battclock.h>
 #include <resources/misc.h>
 #include <resources/disk.h>
 #include "util.h"
@@ -117,9 +118,13 @@ struct JumpVec
  * and as large, inside the fast RAM's region and never free (probe exec/memlist) */
 #define SYSSTK_LOWER                 0x07800a70
 #define SYSSTK_UPPER                 0x07802270
+/* ExecBase, directly in front of it, with exec's jump table (probe exec/execbase) */
+#define EXECBASE                     0x078007f8
+#define EXEC_VECTORS                 (EXECBASE - NUM_EXEC_FUNCS * sizeof (struct JumpVec))
 #define STR(x)                       #x
 #define XSTR(x)                      STR(x)
 
+extern struct Node *lxa_keymap_resource (struct Library *base);     /* lxa_keymap.c */
 extern struct MemHeader lxa_chip_memory;    /* rom.ld */
 
 extern struct Resident *__lxa_dos_ROMTag;
@@ -148,8 +153,7 @@ extern struct Resident *__lxa_ramdrive_ROMTag;
 extern struct Resident *__lxa_scsi_ROMTag;
 extern struct Resident *__lxa_trackdisk_ROMTag;
 
-static struct JumpVec   g_ExecJumpTable[NUM_EXEC_FUNCS];
-static struct ExecBase  g_SysBase;
+#define g_ExecJumpTable ((struct JumpVec *) EXEC_VECTORS)
 
 struct ExecIntVectorState
 {
@@ -445,7 +449,6 @@ static struct Library *exec_create_cia_resource(struct ExecBase *SysBase,
     cia->lib.lib_Node.ln_Type = NT_RESOURCE;
     cia->lib.lib_Node.ln_Pri = 0;
     cia->lib.lib_Node.ln_Name = (char *)name;
-    cia->lib.lib_Flags = LIBF_SUMUSED | LIBF_CHANGED;
     cia->lib.lib_NegSize = sizeof(struct JumpVec) * 4;
     cia->lib.lib_PosSize = sizeof(*cia);
 
@@ -541,6 +544,8 @@ static struct Library *exec_create_misc_resource(struct ExecBase *SysBase)
     misc->lib.lib_Flags = LIBF_SUMUSED | LIBF_CHANGED;
     misc->lib.lib_NegSize = sizeof(struct JumpVec) * 2;
     misc->lib.lib_PosSize = sizeof(*misc);
+    misc->lib.lib_Version = 37;
+    misc->lib.lib_Revision = 1;
 
     AddTail(&SysBase->ResourceList, (struct Node *)&misc->lib);
     return &misc->lib;
@@ -602,11 +607,12 @@ static struct Library *exec_create_potgo_resource(struct ExecBase *SysBase)
     struct LxaPotgoResource *pr;
     struct JumpVec *jt;
 
-    raw = AllocMem(sizeof(struct JumpVec) * 3 + sizeof(*pr), MEMF_CLEAR | MEMF_PUBLIC);
+    /* 20 bytes of jump table for three vectors, as on 3.1 */
+    raw = AllocMem(sizeof(struct JumpVec) * 3 + 2 + sizeof(*pr), MEMF_CLEAR | MEMF_PUBLIC);
     if (!raw)
         return NULL;
-    jt = (struct JumpVec *)raw;
-    pr = (struct LxaPotgoResource *)((UBYTE *)raw + sizeof(struct JumpVec) * 3);
+    jt = (struct JumpVec *)((UBYTE *)raw + 2);
+    pr = (struct LxaPotgoResource *)((UBYTE *)raw + sizeof(struct JumpVec) * 3 + 2);
 
     /* LVO -6 AllocPotBits, -12 FreePotBits, -18 WritePotgo */
     jt[2].jmp = JMPINSTR; jt[2].vec = _potgo_AllocPotBits;
@@ -618,8 +624,10 @@ static struct Library *exec_create_potgo_resource(struct ExecBase *SysBase)
     pr->lib.lib_Node.ln_Type = NT_RESOURCE;
     pr->lib.lib_Node.ln_Name = (char *)"potgo.resource";
     pr->lib.lib_Flags = LIBF_SUMUSED | LIBF_CHANGED;
-    pr->lib.lib_NegSize = sizeof(struct JumpVec) * 3;
+    pr->lib.lib_NegSize = sizeof(struct JumpVec) * 3 + 2;
     pr->lib.lib_PosSize = sizeof(*pr);
+    pr->lib.lib_Version = 37;
+    pr->lib.lib_IdString = (APTR)"potgo 37.4 (28.1.91)\r\n";
 
     AddTail(&SysBase->ResourceList, (struct Node *)&pr->lib);
     return &pr->lib;
@@ -686,6 +694,13 @@ static ULONG _disk_GetUnitID(register struct LxaDiskResource *disk __asm("a6"),
     return unit <= 3 ? disk->dr.dr_UnitID[unit] : DRT_EMPTY;
 }
 
+/* reads the drive's id again; lxa's drives are always the same */
+static ULONG _disk_ReadUnitID(register struct LxaDiskResource *disk __asm("a6"),
+                              register ULONG unit __asm("d0"))
+{
+    return _disk_GetUnitID(disk, unit);
+}
+
 static struct Library *exec_create_disk_resource(struct ExecBase *SysBase)
 {
     APTR raw;
@@ -704,13 +719,15 @@ static struct Library *exec_create_disk_resource(struct ExecBase *SysBase)
     jt[3].jmp = JMPINSTR; jt[3].vec = _disk_GetUnit;
     jt[2].jmp = JMPINSTR; jt[2].vec = _disk_GiveUnit;
     jt[1].jmp = JMPINSTR; jt[1].vec = _disk_GetUnitID;
-    jt[0].jmp = JMPINSTR; jt[0].vec = _disk_GetUnitID;     /* ReadUnitID */
+    jt[0].jmp = JMPINSTR; jt[0].vec = _disk_ReadUnitID;
 
     disk->dr.dr_Library.lib_Node.ln_Type = NT_RESOURCE;
     disk->dr.dr_Library.lib_Node.ln_Name = (char *)DISKNAME;
     disk->dr.dr_Library.lib_Flags = LIBF_SUMUSED | LIBF_CHANGED;
     disk->dr.dr_Library.lib_NegSize = sizeof(struct JumpVec) * 6;
     disk->dr.dr_Library.lib_PosSize = sizeof(*disk);
+    disk->dr.dr_Library.lib_Version = 37;
+    disk->dr.dr_Library.lib_Revision = 2;
     disk->dr.dr_SysLib = (struct Library *)SysBase;
     disk->dr.dr_UnitID[0] = DRT_AMIGA;
     disk->dr.dr_UnitID[1] = DRT_AMIGA;
@@ -721,6 +738,83 @@ static struct Library *exec_create_disk_resource(struct ExecBase *SysBase)
 
     AddTail(&SysBase->ResourceList, (struct Node *)&disk->dr.dr_Library);
     return &disk->dr.dr_Library;
+}
+
+/*
+ * battclock.resource (Kickstart ROM resource, NDK resources/battclock.h): the
+ * clock that runs on a battery, in seconds since 1978.  It is the host's clock,
+ * or the virtual one, as timer.device's.  ResetBattClock() and WriteBattClock()
+ * set it for this run of lxa only: no Amiga program sets the host's clock.  As
+ * on an Amiga the system time does not follow; C:SetClock copies between the
+ * two (probes exec/battclock, resourcelist; test exec/battclock).
+ */
+static ULONG _exec_LibNull(void);
+
+struct LxaBattClockResource
+{
+    struct Library lib;
+    ULONG offset;                   /* what was written, relative to the host */
+};
+
+static ULONG battclock_host(void)
+{
+    struct timeval tv;
+
+    U_getSysTime(&tv);
+    return tv.tv_secs;
+}
+
+static ULONG _battclock_ReadBattClock(register struct LxaBattClockResource *bc __asm("a6"))
+{
+    return battclock_host() + bc->offset;
+}
+
+static void _battclock_WriteBattClock(register struct LxaBattClockResource *bc __asm("a6"),
+                                      register ULONG secs __asm("d0"))
+{
+    bc->offset = secs - battclock_host();
+}
+
+static void _battclock_ResetBattClock(register struct LxaBattClockResource *bc __asm("a6"))
+{
+    bc->offset = -battclock_host();     /* 1 January 1978 */
+}
+
+static struct Library *exec_create_battclock_resource(struct ExecBase *SysBase)
+{
+    APTR raw;
+    struct LxaBattClockResource *bc;
+    struct JumpVec *jt;
+    int i;
+
+    raw = AllocMem(sizeof(struct JumpVec) * 6 + sizeof(*bc), MEMF_CLEAR | MEMF_PUBLIC);
+    if (!raw)
+        return NULL;
+    jt = (struct JumpVec *)raw;
+    bc = (struct LxaBattClockResource *)(jt + 6);
+
+    /* LVO -6 ResetBattClock, -12 ReadBattClock, -18 WriteBattClock; the other
+     * three are private */
+    for (i = 0; i < 6; i++)
+    {
+        jt[i].jmp = JMPINSTR;
+        jt[i].vec = _exec_LibNull;
+    }
+    jt[5].vec = _battclock_ResetBattClock;
+    jt[4].vec = _battclock_ReadBattClock;
+    jt[3].vec = _battclock_WriteBattClock;
+
+    bc->lib.lib_Node.ln_Type = NT_RESOURCE;
+    bc->lib.lib_Node.ln_Name = (char *)BATTCLOCKNAME;
+    bc->lib.lib_Flags = LIBF_SUMUSED | LIBF_CHANGED;
+    bc->lib.lib_NegSize = sizeof(struct JumpVec) * 6;
+    bc->lib.lib_PosSize = sizeof(*bc);
+    bc->lib.lib_Version = 39;
+    bc->lib.lib_Revision = 3;
+    bc->lib.lib_IdString = (APTR)"battclock 39.3 (20.4.92)\r\n";
+
+    AddTail(&SysBase->ResourceList, (struct Node *)&bc->lib);
+    return &bc->lib;
 }
 
 static void exec_init_int_vector_state(struct ExecBase *SysBase,
@@ -6953,7 +7047,7 @@ void exec_coldstart (void)
 
     /* set up execbase */
 
-    SysBase = &g_SysBase;
+    SysBase = (struct ExecBase *) EXECBASE;
     *(APTR *)4L = SysBase;
 
     DPRINTF (LOG_INFO, "          &SysBase            = 0x%08lx\n", &SysBase          );
@@ -7159,7 +7253,7 @@ void exec_coldstart (void)
     exec_add_region (&lxa_chip_memory, LXA_CHIP_END,
                      -10, "chip memory", MEMF_CHIP | MEMF_PUBLIC | MEMF_LOCAL | MEMF_24BITDMA | MEMF_KICK);
 
-    AllocAbs (SYSSTK_UPPER - SYSSTK_LOWER, (APTR) SYSSTK_LOWER);
+    AllocAbs (SYSSTK_UPPER - EXEC_VECTORS, (APTR) EXEC_VECTORS);
     /* 3.1's system has the chip memory up to $14d48 in use, lxa needs less: this
      * much free is what programs show there, and writes through a NULL pointer
      * hit nothing that matters */
@@ -7366,31 +7460,18 @@ void exec_coldstart (void)
     NEWLIST (&SysBase->ResourceList);
     SysBase->ResourceList.lh_Type = NT_RESOURCE;
     
-    /* Create CIA resources with callable vectors for apps that expect cia.resource APIs. */
-    if (exec_create_cia_resource(SysBase, (CONST_STRPTR)"ciaa.resource", 0)) {
-        DPRINTF (LOG_DEBUG, "coldstart: registered ciaa.resource\n");
-    }
-
-    if (exec_create_cia_resource(SysBase, (CONST_STRPTR)"ciab.resource", 1)) {
-        DPRINTF (LOG_DEBUG, "coldstart: registered ciab.resource\n");
-    }
-
+    /* in the order of 3.1 (probe exec/resourcelist) */
+    exec_create_potgo_resource (SysBase);
+    exec_create_cia_resource (SysBase, (CONST_STRPTR)"ciaa.resource", 0);
+    exec_create_cia_resource (SysBase, (CONST_STRPTR)"ciab.resource", 1);
     {
         extern void lxa_dos_init_lock_tables(void);
         lxa_dos_init_lock_tables();
     }
-
-    if (exec_create_disk_resource(SysBase)) {
-        DPRINTF (LOG_DEBUG, "coldstart: registered disk.resource\n");
-    }
-
-    if (exec_create_misc_resource(SysBase)) {
-        DPRINTF (LOG_DEBUG, "coldstart: registered misc.resource\n");
-    }
-
-    if (exec_create_potgo_resource(SysBase)) {
-        DPRINTF (LOG_DEBUG, "coldstart: registered potgo.resource\n");
-    }
+    exec_create_misc_resource (SysBase);
+    exec_create_disk_resource (SysBase);
+    exec_create_battclock_resource (SysBase);
+    AddTail (&SysBase->ResourceList, lxa_keymap_resource (KeymapBase));
 
     DPRINTF (LOG_DEBUG, "coldstart: done registering built-in resources\n");
 

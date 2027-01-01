@@ -25,10 +25,10 @@
 
 /* Timer device commands are defined in devices/timer.h */
 
-#define VERSION    40
-#define REVISION   2
+#define VERSION    39
+#define REVISION   4
 #define EXDEVNAME  "timer"
-#define EXDEVVER   " 40.2 (2025/02/03)"
+#define EXDEVVER   " 39.4 (29.7.92)\r\n"
 
 char __aligned _g_timer_ExDevName [] = EXDEVNAME ".device";
 char __aligned _g_timer_ExDevID   [] = EXDEVNAME EXDEVVER;

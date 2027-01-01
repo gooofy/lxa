@@ -20,7 +20,7 @@
 #define VERSION    40
 #define REVISION   1
 #define EXDEVNAME  "keyboard"
-#define EXDEVVER   " 40.1 (2026/03/11)"
+#define EXDEVVER   " 40.1 (8.3.93)\r\n"
 
 #define KBD_MAX_KEYS          256
 #define KBD_MATRIX_BYTES      (KBD_MAX_KEYS / 8)

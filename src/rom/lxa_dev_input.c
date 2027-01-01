@@ -19,9 +19,9 @@
 #include "util.h"
 
 #define VERSION    40
-#define REVISION   3
+#define REVISION   1
 #define EXDEVNAME  "input"
-#define EXDEVVER   " 40.3 (2026/03/10)"
+#define EXDEVVER   " 40.1 (8.3.93)\r\n"
 
 #define QUALIFIER_KEY_MASK (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT | \
                             IEQUALIFIER_CAPSLOCK | IEQUALIFIER_CONTROL | \

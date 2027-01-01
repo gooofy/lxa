@@ -45,7 +45,8 @@ misc nonvolatile potgo ramdrive realtime rexxsyslib timer translator utility
 wb""".split()
 
 # lib name -> ROM object basenames that implement it
-LIB_OBJECTS = {"exec": ["exec.o", "exceptions.o"], "wb": ["lxa_workbench.o"]}
+LIB_OBJECTS = {"exec": ["exec.o", "exceptions.o"], "wb": ["lxa_workbench.o"],
+               **{resource: ["exec.o"] for resource in ("battclock", "cia", "disk", "misc", "potgo")}}
 
 
 def lib_objects(lib):
@@ -311,7 +312,7 @@ def lvo_table(symbols, root, measured, disk_hits=None, disk_symbols=None):
             impl = []
             for func in names:
                 for n, s in norm.items():
-                    if n.endswith("_" + func) and n.startswith(prefixes_for(lib)):
+                    if n.endswith("_" + func.lstrip("_")) and n.startswith(prefixes_for(lib)):
                         impl.append(s)
             if lib in disk:
                 hit = (disk_hits or {}).get((lib, lvo))

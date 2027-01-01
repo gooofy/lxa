@@ -517,8 +517,10 @@ int lxa_init(const lxa_config_t *config)
     };
     vclock_init(&vcfg);
     extern void ciaa_reset(void);
+    extern void gate_array_reset(void);
     ciaa_reset();
     cia_reset();
+    gate_array_reset();
     lxa_coverage_init();
     lxa_relay_init_from_env();
     lxa_override_init();

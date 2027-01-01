@@ -31,6 +31,10 @@ TEST_F(ExecTest, Memory) {
     RunExecTest("Memory");
 }
 
+TEST_F(ExecTest, BattClock) {
+    RunExecTest("BattClock", 10000);
+}
+
 TEST_F(ExecTest, MsgPort) {
     RunExecTest("MsgPort");
 }

@@ -56,9 +56,9 @@ struct ConsoleDevBase {
 #endif
 
 #define VERSION    40
-#define REVISION   4
+#define REVISION   2
 #define EXDEVNAME  "console"
-#define EXDEVVER   " 40.4 (2025/01/17)"
+#define EXDEVVER   " 40.2 (5.3.93)\r\n"
 
 char __aligned _g_console_ExDevName [] = EXDEVNAME ".device";
 char __aligned _g_console_ExDevID   [] = EXDEVNAME EXDEVVER;

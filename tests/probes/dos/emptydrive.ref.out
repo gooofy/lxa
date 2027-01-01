@@ -1,0 +1,24 @@
+-- DF0:
+DeviceProc() = non-NULL
+ACTION_DISK_INFO = -1
+id_NumSoftErrors = 0
+id_UnitNumber = 0
+id_DiskState = 80
+id_NumBlocks = 1758
+id_NumBlocksUsed = 1757
+id_BytesPerBlock = 512
+id_DiskType = 0xffffffff
+id_VolumeNode = NULL
+id_InUse = 0
+-- DF1:
+DeviceProc() = non-NULL
+ACTION_DISK_INFO = -1
+id_NumSoftErrors = 0
+id_UnitNumber = 1
+id_DiskState = 80
+id_NumBlocks = 1758
+id_NumBlocksUsed = 1757
+id_BytesPerBlock = 512
+id_DiskType = 0xffffffff
+id_VolumeNode = NULL
+id_InUse = 0

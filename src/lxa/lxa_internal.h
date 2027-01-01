@@ -376,6 +376,15 @@ void _handle_custom_write_ext(uint16_t reg, uint16_t value);
 /* VPOSR / VHPOSR: the beam position derived from the emulated cycles */
 uint16_t custom_read_beam(uint16_t reg);
 
+/* Ramsey and Gary (lxa_custom.c) */
+#define GATE_ARRAY_START  0xde0000u
+#define GATE_ARRAY_END    0xde7fffu
+#define RAMSEY_CONTROL    0x06
+#define RAMSEY_REVISION   0x0f
+void    gate_array_reset(void);
+uint8_t gate_array_read(uint32_t address);
+void    gate_array_write(uint32_t address, uint8_t value);
+
 /* CIA-A's serial data register: the keyboard (lxa_custom.c) */
 #define CIAA_IS_SDR(address) (((address) & 0x1f01) == 0x0c01)
 void    ciaa_reset(void);

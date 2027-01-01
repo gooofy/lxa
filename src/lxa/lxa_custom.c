@@ -40,7 +40,7 @@ static struct {
  * (HRM); VBlank fires at the frame boundary, so the position is the share of
  * the current frame's emulated cycles.  Programs busy-wait on it (SysInfo
  * waits for VHPOSR line byte 1).  VPOSR: LOF set (non-interlaced long
- * frames), Agnus ID $20 (ECS PAL, as DENISEID reports ECS), V8 in bit 0.
+ * frames), Alice's id for PAL, $23, V8 in bit 0 (probe exec/chipids).
  */
 #define BEAM_LINES   313u
 #define BEAM_HCLOCKS 227u
@@ -53,8 +53,42 @@ uint16_t custom_read_beam(uint16_t reg)
     uint32_t line = pos / BEAM_HCLOCKS, hpos = pos % BEAM_HCLOCKS;
 
     if (reg == CUSTOM_REG_VPOSR)
-        return (uint16_t)(0x8000u | 0x2000u | ((line >> 8) & 1u));
+        return (uint16_t)(0x8000u | 0x2300u | ((line >> 8) & 1u));
     return (uint16_t)(((line & 0xffu) << 8) | hpos);
+}
+
+/*
+ * The gate arrays of the A4000, Ramsey (memory) and Gary (bus), which programs
+ * ask for their revisions: $DE0000-$DE7FFF as the reference answers there
+ * (probe exec/chipids).  Of Ramsey's two registers the control register can be
+ * written; it changes nothing but what is read, lxa has no DRAM to refresh.
+ * Gary shifts its id out of bit 7 of $DE1002; it is 0.
+ */
+static uint8_t g_ramsey_control = RAMSEY_CONTROL;
+
+void gate_array_reset(void)
+{
+    g_ramsey_control = RAMSEY_CONTROL;
+}
+
+uint8_t gate_array_read(uint32_t address)
+{
+    switch (address & 3) {
+        case 0:  return 0xff;
+        case 3:  break;
+        default: return 0x7f;
+    }
+    switch ((address >> 6) & 3) {
+        case 0:  return g_ramsey_control;
+        case 1:  return RAMSEY_REVISION;
+        default: return 0xff;
+    }
+}
+
+void gate_array_write(uint32_t address, uint8_t value)
+{
+    if ((address & 0xc3) == 3)
+        g_ramsey_control = value;
 }
 
 /*

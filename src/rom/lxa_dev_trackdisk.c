@@ -36,7 +36,7 @@
 #define VERSION    40
 #define REVISION   1
 #define EXDEVNAME  "trackdisk"
-#define EXDEVVER   " 40.1 (2026/03/06)"
+#define EXDEVVER   " 40.1 (12.3.93)\r\n"
 #define TD_TRACK_BYTES (TD_SECTOR * NUMSECS)
 
 char __aligned _g_trackdisk_ExDevName [] = EXDEVNAME ".device";
@@ -312,6 +312,7 @@ static struct Library * __g_lxa_trackdisk_InitDev ( register struct Library    *
     DPRINTF (LOG_DEBUG, "_trackdisk: InitDev() called\n");
 
     tdbase->td_SegList = seglist;
+    dev->lib_IdString = NULL;       /* 3.1's has none (probe exec/romdevvers) */
 
     for (i = 0; i < NUMUNITS; i++)
         units[i] = i < TD_DRIVES ? trackdisk_new_unit(i) : NULL;

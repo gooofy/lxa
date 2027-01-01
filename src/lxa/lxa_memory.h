@@ -124,6 +124,8 @@ static inline uint8_t mread8(uint32_t address)
     else if ((address > RAM_END) && (address < CUSTOM_START) &&
              !((address >= CIA_START) && (address <= CIA_END)))   /* CIAs below (Phase 237, exec/buttons) */
     {
+        if (address >= GATE_ARRAY_START && address <= GATE_ARRAY_END)
+            return gate_array_read(address);
         /* Zorro II space above chip RAM up to the custom chips: no memory
          * (programs that run past the end of chip RAM, probe for slow or
          * expansion RAM).  Return 0 for reads in this area. */
@@ -199,8 +201,8 @@ static inline uint8_t mread8(uint32_t address)
                 /* Bit 14 (BLTBUSY) is always 0 since our blitter executes synchronously */
                 result = (reg & 1) ? (g_dmacon & 0xFF) : ((g_dmacon >> 8) & 0xFF);
                 break;
-            case CUSTOM_REG_DENISEID: /* Denise ID - return 0xFC for ECS Denise */
-                result = (reg & 1) ? 0xFC : 0x00;
+            case CUSTOM_REG_DENISEID: /* Lisa (probe exec/chipids) */
+                result = (reg & 1) ? 0xF8 : 0xFC;
                 break;
             case CUSTOM_REG_SERDATR:  /* Serial port data and status read */
                 /* Bit 13 (TBE) = Transmit Buffer Empty - always set (ready to transmit)
@@ -324,6 +326,11 @@ static inline void mwrite8(uint32_t address, uint8_t value)
     else if ((address > RAM_END) && (address < CUSTOM_START) &&
              !((address >= CIA_START) && (address <= CIA_END)))   /* CIAs below (Phase 237, exec/buttons) */
     {
+        if (address >= GATE_ARRAY_START && address <= GATE_ARRAY_END)
+        {
+            gate_array_write(address, value);
+            return;
+        }
         /* Zorro II space above chip RAM up to the custom chips: no memory.
          * Silently ignore these writes. */
         DPRINTF (LOG_DEBUG, "lxa: mwrite8 RAM overflow area 0x%08x <- 0x%02x (ignored)\n", address, value);

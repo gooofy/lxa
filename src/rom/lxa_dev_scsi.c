@@ -20,9 +20,9 @@
 #include "util.h"
 
 #define VERSION  40
-#define REVISION 1
+#define REVISION 20
 #define EXDEVNAME "scsi"
-#define EXDEVVER  " 40.1 (2026/03/17)"
+#define EXDEVVER  " 40.20 (18.2.94)\r\n"
 
 #define SCSI_BLOCK_SIZE   512UL
 #define SCSI_BLOCK_COUNT  2048UL
@@ -32,10 +32,10 @@
 #define SCSI_SENSE_SIZE   32U
 
 char __aligned _g_scsi_ExDevName [] = EXDEVNAME ".device";
-char __aligned _g_scsi_ExDevID   [] = EXDEVNAME EXDEVVER;
+char __aligned _g_scsi_ExDevID   [] = "scsidisk" EXDEVVER;
 char __aligned _g_scsi_Copyright [] = "(C)opyright 2026 by G. Bartsch. Licensed under the MIT License.";
 
-char __aligned _g_scsi_VERSTRING [] = "\0$VER: " EXDEVNAME EXDEVVER;
+char __aligned _g_scsi_VERSTRING [] = "\0$VER: scsidisk" EXDEVVER;
 
 extern struct ExecBase *SysBase;
 

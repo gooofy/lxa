@@ -22,10 +22,10 @@
 
 #include "util.h"
 
-#define VERSION    40
-#define REVISION   1
+#define VERSION    39
+#define REVISION   35
 #define EXDEVNAME  "ramdrive"
-#define EXDEVVER   " 40.1 (2026/03/17)"
+#define EXDEVVER   " 39.35 (21.5.92)\r\n"
 
 #define RAMDRIVE_UNIT_COUNT    16
 #define RAMDRIVE_NAME_MAX      32

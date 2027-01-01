@@ -21,10 +21,10 @@
 
 #include "util.h"
 
-#define VERSION    37
+#define VERSION    40
 #define REVISION   1
 #define EXDEVNAME  "gameport"
-#define EXDEVVER   " 37.1 (2025/02/02)"
+#define EXDEVVER   " 40.1 (8.3.93)\r\n"
 
 #define GAMEPORT_UNIT_COUNT 2
 

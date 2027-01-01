@@ -1,0 +1,10 @@
+-- SysBase->ResourceList
+lh_Type = 8
+potgo.resource: type 8, pri 0, flags 0x06, NegSize 20, version 37.0, IdString "potgo 37.4 (28.1.91)\r\n"
+ciaa.resource: type 8, pri 0, flags 0x00, NegSize 24, version 0.0, IdString NULL
+ciab.resource: type 8, pri 0, flags 0x00, NegSize 24, version 0.0, IdString NULL
+misc.resource: type 8, pri 0, flags 0x06, NegSize 12, version 37.1, IdString NULL
+disk.resource: type 8, pri 0, flags 0x06, NegSize 36, version 37.2, IdString NULL
+battclock.resource: type 8, pri 0, flags 0x06, NegSize 36, version 39.3, IdString "battclock 39.3 (20.4.92)\r\n"
+keymap.resource: type 8, pri 0
+  keymap = "usa"

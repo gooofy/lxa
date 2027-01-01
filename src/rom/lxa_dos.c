@@ -481,6 +481,9 @@ BOOL lxa_dos_try_handle_special_port(struct MsgPort *port, struct Message *messa
                     id->id_UnitNumber = unit;
                     id->id_DiskState = ID_WRITE_PROTECTED;
                     id->id_DiskType = g_lxa_df_inhibit[unit] ? 0x42555359 /* BUSY */ : ID_NO_DISK_PRESENT;
+                    /* a double density disk's, also without one (probe dos/emptydrive) */
+                    id->id_NumBlocks = 1758;
+                    id->id_NumBlocksUsed = 1757;
                     id->id_BytesPerBlock = 512;
                 }
                 res1 = DOSTRUE;

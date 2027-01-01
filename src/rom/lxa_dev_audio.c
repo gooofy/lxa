@@ -23,9 +23,9 @@
 #include "util.h"
 
 #define VERSION    37
-#define REVISION   2
+#define REVISION   10
 #define EXDEVNAME  "audio"
-#define EXDEVVER   " 37.2 (2026/03/10)"
+#define EXDEVVER   " 37.10 (26.4.91)\r\n"
 
 #define AUDIO_CHANNELS 4
 #define AUDIO_MAX_MASK 0x0f

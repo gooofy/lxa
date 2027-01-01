@@ -1,0 +1,10 @@
+SysBase = 0x078007f8
+the longword at 4 = 0x078007f8
+TypeOfMem(SysBase) = 0x00000505
+TypeOfMem(its vectors) = 0x00000505
+lib_NegSize = 822
+lib_PosSize = 632
+the supervisor stack begins behind it = TRUE
+AllocAbs(SysBase) = NULL
+AllocAbs(its first vector) = NULL
+AllocAbs(its last vector) = NULL

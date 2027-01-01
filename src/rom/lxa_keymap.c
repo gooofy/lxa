@@ -40,6 +40,7 @@ struct KeymapBase {
     BPTR                  SegList;
     struct KeyMap        *DefaultKeymap;
     struct KeyMapResource KeymapResource;
+    struct KeyMapNode     Usa;              /* the ROM's keymap, in the resource's list */
 };
 
 /****************************************************************************/
@@ -415,18 +416,23 @@ struct KeymapBase * __g_lxa_keymap_InitLib ( register struct KeymapBase *kmb    
 {
     DPRINTF (LOG_DEBUG, "_keymap: InitLib() called\n");
     kmb->SegList = seglist;
-    kmb->DefaultKeymap = &default_keymap;
+    kmb->Usa.kn_Node.ln_Name = "usa";
+    kmb->Usa.kn_KeyMap = default_keymap;
+    kmb->DefaultKeymap = &kmb->Usa.kn_KeyMap;
 
-    /* Initialize KeyMapResource */
+    /* keymap.resource: exec puts it into SysBase->ResourceList behind the others */
     kmb->KeymapResource.kr_Node.ln_Type = NT_RESOURCE;
     kmb->KeymapResource.kr_Node.ln_Name = "keymap.resource";
 
-    /* Initialize the list manually */
-    kmb->KeymapResource.kr_List.lh_Head = (struct Node *)&kmb->KeymapResource.kr_List.lh_Tail;
-    kmb->KeymapResource.kr_List.lh_Tail = NULL;
-    kmb->KeymapResource.kr_List.lh_TailPred = (struct Node *)&kmb->KeymapResource.kr_List.lh_Head;
+    NEWLIST (&kmb->KeymapResource.kr_List);
+    AddTail (&kmb->KeymapResource.kr_List, &kmb->Usa.kn_Node);
 
     return kmb;
+}
+
+struct Node *lxa_keymap_resource (struct Library *base)
+{
+    return &((struct KeymapBase *) base)->KeymapResource.kr_Node;
 }
 
 struct KeymapBase * __g_lxa_keymap_OpenLib ( register struct KeymapBase *KeymapBase __asm("a6"))

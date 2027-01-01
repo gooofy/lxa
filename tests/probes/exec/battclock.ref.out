@@ -1,0 +1,3 @@
+OpenResource(battclock.resource) = non-NULL
+the clock is set (after 1995) = TRUE
+read twice in a row: at most a second apart = TRUE
