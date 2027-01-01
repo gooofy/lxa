@@ -4,7 +4,7 @@
  "lxa_version": "0.17.0",
  "pictures_sha256": "f2cf8ed7f6b4c5cde61f273cc3054b7a09af9c0eba13e7ea40e126f93666e622",
  "promoted": "2027-01-01",
- "ref_sha256": "2f815b9cb32a97c6470a1dc2e8062dc48213c642d39b1176ad98a9bf838ced06",
+ "ref_sha256": "1d2e2aac21c28a9c7c19b97b25c10c93b49ab5c1e67ff6825e5340f4001e9eb0",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "interactive-window_edges",

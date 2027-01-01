@@ -155,7 +155,7 @@ int main(void)
         win = OpenWindowTags(NULL, WA_Title, (ULONG)"Radio", WA_Width, 392, WA_InnerHeight, 128,
                              WA_MinWidth, 120, WA_MinHeight, 60,
                              WA_CloseGadget, TRUE, WA_DragBar, TRUE, WA_DepthGadget, TRUE, WA_SizeGadget, TRUE,
-                             WA_Activate, TRUE,
+                             WA_Activate, TRUE, WA_SimpleRefresh, TRUE,
                              WA_IDCMP, IDCMP_CLOSEWINDOW | IDCMP_REFRESHWINDOW | IDCMP_VANILLAKEY |
                                        STRINGIDCMP | BUTTONIDCMP | SLIDERIDCMP,
                              TAG_END);
