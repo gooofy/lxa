@@ -18,11 +18,11 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 import alib_check  # noqa: E402
 from rdd import fd  # noqa: E402
+from rdd.pylxa import Lxa  # noqa: E402
 
 ALIB = os.path.join(ROOT, "src", "alib")
 PROBES = os.path.join(ROOT, "tests", "probes", "alib")
 LIBALIB = os.path.join(BUILD, "target", "alib", "libalib.a")
-LXA = os.path.join(BUILD, "host", "bin", "lxa")
 GCC = os.path.join(fd.M68K_PREFIX, "bin", "m68k-amigaos-gcc")
 LIBRARIES = ["-nodefaultlibs", "-Wl,--start-group", "-lnix20", "-lnixmain", "-lnix", "-lstubs", "-lgcc", "-Wl,--end-group"]
 
@@ -112,7 +112,7 @@ class Calls(unittest.TestCase):
                 self.assertEqual(values[register], ("address of argument", number), name)
 
 
-@unittest.skipUnless(os.path.exists(GCC) and os.path.exists(LXA), "no m68k-amigaos-gcc or no lxa")
+@unittest.skipUnless(os.path.exists(GCC) and os.path.exists(LIBALIB), "no m68k-amigaos-gcc or no build")
 class CompiledInOtherWays(unittest.TestCase):
     """lxa's build has them for the 68000 with -O2; another program may do as it likes."""
 
@@ -130,10 +130,13 @@ class CompiledInOtherWays(unittest.TestCase):
                     r = gcc("-m68000", "-O2", "-w", "-mcrt=nix20", "-I" + os.path.dirname(PROBES), "-o", program, source,
                             *objects, *LIBRARIES[:-1], LIBALIB, LIBRARIES[-1])
                     self.assertEqual(r.returncode, 0, r.stderr)
-                    r = subprocess.run([LXA, "--deterministic", program], capture_output=True, encoding="latin-1",
-                                       stdin=subprocess.DEVNULL, timeout=120)
+                    with Lxa(build=BUILD) as lxa:
+                        lxa.assign("ALIB", d)
+                        lxa.run("ALIB:" + name)
+                        self.assertTrue(lxa.wait_program_exit(60000), name)
+                        output = lxa.output()
                     with open(os.path.join(PROBES, name + ".ref.out"), encoding="latin-1") as f:
-                        self.assertEqual(r.stdout, f.read(), name)
+                        self.assertEqual(output, f.read(), name)
 
 
 @unittest.skipUnless(os.path.exists(GCC), "no m68k-amigaos-gcc")
