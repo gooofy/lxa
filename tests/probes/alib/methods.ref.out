@@ -9,11 +9,14 @@ object = non-NULL
 registers = 0x600d600d, class: 0x80001234, 0x00000001, 0x00000002
 DoMethod: registers kept
 no object = 0x00000000, calls 0
+object without a class = 0x00000000, calls 0
+DoMethod: registers kept
 -- DoMethodA
 message = 0x600d600d, class: 0x80001234, 0x00000007, 0x00000008
 DoMethodA: registers kept
 is the message itself = TRUE
 no object = 0x00000000, calls 0
+object without a class = 0x00000000, calls 0
 -- DoSuperMethod
 0 arguments = 0x600d600d, superclass: 0x80001234
 3 = 0x600d600d, superclass: 0x80001234, 0x00000001, 0x00000002, 0x00000003
@@ -21,12 +24,14 @@ registers = 0x600d600d, superclass: 0x80001234, 0x00000001
 DoSuperMethod: registers kept
 no object = 0x00000000, calls 0
 no class = 0x00000000, calls 0
+class without a superclass = 0x00000000, calls 0
 -- DoSuperMethodA
 message = 0x600d600d, superclass: 0x80001234, 0x00000007, 0x00000008
 DoSuperMethodA: registers kept
 is the message itself = TRUE
 no object = 0x00000000, calls 0
 no class = 0x00000000, calls 0
+class without a superclass = 0x00000000, calls 0
 -- CoerceMethod
 0 arguments = 0x600d600d, class: 0x80001234
 3, as the superclass = 0x600d600d, superclass: 0x80001234, 0x00000001, 0x00000002, 0x00000003

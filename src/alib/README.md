@@ -77,7 +77,8 @@ programs that were linked with `libamiga.a` were run and their results compared;
 this differs on purpose:
 
 - `DoSuperMethod()`, `CoerceMethod()` and `SetSuperAttrs()` return 0 without a class
-  or an object.
+  or an object. Two more cases do, which were not compared: `DoMethod()` for an
+  object whose class is NULL, and `DoSuperMethod()` for a class without a superclass.
 - `ArgArrayInit()` finds the icon of a program started from Workbench in the
   program's drawer, whatever the current directory is.
 - `LibCreatePool()` before V39 takes a threshold as large as the puddle, as exec

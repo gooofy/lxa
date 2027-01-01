@@ -5,7 +5,8 @@
  * Copyright (C) 2027 by G. Bartsch. Licensed under the MIT License.
  *
  * A class begins with the hook that is its dispatcher.  Without an object or a
- * class the result is 0.
+ * class the result is 0, also when it is the object that has no class, or the
+ * class that has no superclass.
  */
 	.set	cl_Super, 24
 	.set	o_Class, -4		/* of a pointer to an object */
@@ -67,6 +68,8 @@ this_class:
 
 /* class A0, object D0 and not 0, message A1 */
 dispatch:
+	move.l	a0,d1
+	beq.s	no_class
 	move.l	a2,-(sp)
 	move.l	d0,a2
 	bsr.s	enter
@@ -74,6 +77,9 @@ dispatch:
 	rts
 enter:
 	move.l	8(a0),-(sp)		/* h_Entry */
+	rts
+no_class:
+	moveq	#0,d0
 nothing:
 	rts
 
