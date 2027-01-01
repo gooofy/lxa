@@ -19,7 +19,7 @@ protected:
     void SetUp() override {
         LxaUITest::SetUp();
 
-        /* We'll use SimpleGad sample which has GadTools button gadgets */
+        /* SimpleGad: a window with a button */
         ASSERT_EQ(lxa_load_program("SYS:SimpleGad", ""), 0);
         ASSERT_TRUE(WaitForWindows(1, 5000));
         ASSERT_TRUE(GetWindowInfo(0, &window_info));
@@ -47,7 +47,7 @@ protected:
 
         LxaUITest::SetUp();
 
-        /* Load SimpleGad which has button gadgets that may use accelerators */
+        /* SimpleGad: a window with a button */
         ASSERT_EQ(lxa_load_program("SYS:SimpleGad", ""), 0);
         ASSERT_TRUE(WaitForWindows(1, 5000));
         ASSERT_TRUE(GetWindowInfo(0, &window_info));
@@ -61,8 +61,7 @@ TEST_F(TextUnderlinePixelTest, PlainTextHasNoUnderline) {
     /* Test that text without FSF_UNDERLINED set has no underline pixels below it.
      * This establishes a baseline for normal text rendering. */
     
-    /* SimpleGad has a "Toggle Me" button which should not have underlines
-     * unless explicitly marked with & in the label. */
+    /* SimpleGad has no text in its window: only that it is drawn. */
     EXPECT_TRUE(GetWindowInfo(0, &window_info));
     
     /* Get basic window info; if rendering worked, the test passes */

@@ -1,11 +1,11 @@
 /**
- * simplegad_gtest.cpp - Google Test version of SimpleGad test
+ * simplegad_gtest.cpp - a boolean gadget, driven by the mouse
  *
  * This test driver uses Google Test + liblxa to:
- * 1. Start the SimpleGad sample (RKM original)
+ * 1. Start SimpleGad (samples/intuition)
  * 2. Wait for the window to open
  * 3. Verify pixel-level correctness of window rendering (non-rootless mode)
- * 4. Click the button and verify GADGETDOWN + GADGETUP (ID 3)
+ * 4. Click the button and verify GADGETDOWN + GADGETUP (ID 7)
  * 5. Click the close gadget to close the window
  * 6. Verify the program exits cleanly
  *
@@ -17,11 +17,13 @@
 
 using namespace lxa::testing;
 
-// Gadget positions (from simplegad.c RKM original)
-constexpr int BUTTON_LEFT = 20;
-constexpr int BUTTON_TOP = 20;
-constexpr int BUTTON_WIDTH = 100;
-constexpr int BUTTON_HEIGHT = 50;
+// The button in the window (samples/intuition/simplegad.c)
+constexpr int BUTTON_LEFT = 30;
+constexpr int BUTTON_TOP = 24;
+constexpr int BUTTON_WIDTH = 110;
+constexpr int BUTTON_HEIGHT = 44;
+// Its frame is drawn outside of it, this far from its edge
+constexpr int FRAME_GAP = 2;
 
 // Window title bar height (approximate)
 constexpr int TITLE_BAR_HEIGHT = 11;
@@ -190,10 +192,10 @@ TEST_F(SimpleGadTest, RootlessWindowShowsGadgetBorder) {
     lxa_window_info_t wi;
     ASSERT_TRUE(lxa_get_window_info(0, &wi));
     const int origin_y = wi.y > 0 ? wi.y : 0;
-    int bx0 = 19;
-    int by0 = origin_y + 19;
-    int bx1 = 19 + BUTTON_WIDTH + 1;
-    int by1 = origin_y + 19 + BUTTON_HEIGHT + 1;
+    int bx0 = BUTTON_LEFT - FRAME_GAP;
+    int by0 = origin_y + BUTTON_TOP - FRAME_GAP;
+    int bx1 = BUTTON_LEFT + BUTTON_WIDTH - 1 + FRAME_GAP;
+    int by1 = origin_y + BUTTON_TOP + BUTTON_HEIGHT - 1 + FRAME_GAP;
     RunCyclesWithVBlank(20, 50000);
 
     ASSERT_TRUE(CaptureWindow(capture_path.c_str(), 0))
@@ -218,22 +220,22 @@ TEST_F(SimpleGadTest, RootlessWindowShowsGadgetBorder) {
         if (is_black(bx1, y)) right_edge_pixels++;
     }
 
-    EXPECT_GT(top_edge_pixels, 90)
+    EXPECT_GT(top_edge_pixels, 104)
         << "Rootless top edge of gadget border should contain black pixels (got "
         << top_edge_pixels << ")";
-    EXPECT_GT(bottom_edge_pixels, 90)
+    EXPECT_GT(bottom_edge_pixels, 104)
         << "Rootless bottom edge of gadget border should contain black pixels (got "
         << bottom_edge_pixels << ")";
-    EXPECT_GT(left_edge_pixels, 45)
+    EXPECT_GT(left_edge_pixels, 41)
         << "Rootless left edge of gadget border should contain black pixels (got "
         << left_edge_pixels << ")";
-    EXPECT_GT(right_edge_pixels, 45)
+    EXPECT_GT(right_edge_pixels, 41)
         << "Rootless right edge of gadget border should contain black pixels (got "
         << right_edge_pixels << ")";
 }
 
 TEST_F(SimpleGadTest, ButtonClick) {
-    // Calculate button center
+    // A place in the button
     int btn_x = window_info.x + BUTTON_LEFT + (BUTTON_WIDTH / 2);
     int btn_y = window_info.y + TITLE_BAR_HEIGHT + BUTTON_TOP + (BUTTON_HEIGHT / 2);
     
@@ -247,12 +249,8 @@ TEST_F(SimpleGadTest, ButtonClick) {
     
     // Check output
     std::string output = GetOutput();
-    EXPECT_NE(output.find("IDCMP_GADGETDOWN"), std::string::npos) 
-        << "Expected GADGETDOWN event. Output was: " << output;
-    EXPECT_NE(output.find("IDCMP_GADGETUP"), std::string::npos) 
-        << "Expected GADGETUP event. Output was: " << output;
-    EXPECT_NE(output.find("gadget number 3"), std::string::npos) 
-        << "Expected gadget ID 3. Output was: " << output;
+    EXPECT_EQ(output, "button 7 down\nbutton 7 up\n")
+        << "Expected GADGETDOWN, then GADGETUP, each with the gadget's ID";
 }
 
 /* CloseWindow MUST be the last test — it terminates the emulated program. */
@@ -274,7 +272,7 @@ TEST_F(SimpleGadTest, CloseWindow) {
     
     // Verify CLOSEWINDOW event
     std::string output = GetOutput();
-    EXPECT_NE(output.find("IDCMP_CLOSEWINDOW"), std::string::npos) 
+    EXPECT_NE(output.find("close\n"), std::string::npos) 
         << "Expected CLOSEWINDOW event. Output was: " << output;
 }
 
@@ -451,10 +449,10 @@ TEST_F(SimpleGadPixelTest, WindowBorderRendered) {
 }
 
 TEST_F(SimpleGadPixelTest, GadgetBorderRendered) {
-    int bx0 = 19;
-    int by0 = 19;
-    int bx1 = 19 + BUTTON_WIDTH + 1;
-    int by1 = 19 + BUTTON_HEIGHT + 1;
+    int bx0 = BUTTON_LEFT - FRAME_GAP;
+    int by0 = BUTTON_TOP - FRAME_GAP;
+    int bx1 = BUTTON_LEFT + BUTTON_WIDTH - 1 + FRAME_GAP;
+    int by1 = BUTTON_TOP + BUTTON_HEIGHT - 1 + FRAME_GAP;
     
     // Verify top edge
     int top_edge_pixels = 0;
@@ -462,7 +460,7 @@ TEST_F(SimpleGadPixelTest, GadgetBorderRendered) {
         int pen = ReadPixel(window_info.x + x, window_info.y + by0);
         if (pen == PEN_BLACK) top_edge_pixels++;
     }
-    EXPECT_GT(top_edge_pixels, 90)
+    EXPECT_GT(top_edge_pixels, 104)
         << "Top edge of gadget border should have pen-1 pixels (got " << top_edge_pixels << ")";
     
     // Verify left edge
@@ -471,7 +469,7 @@ TEST_F(SimpleGadPixelTest, GadgetBorderRendered) {
         int pen = ReadPixel(window_info.x + bx0, window_info.y + y);
         if (pen == PEN_BLACK) left_edge_pixels++;
     }
-    EXPECT_GT(left_edge_pixels, 45)
+    EXPECT_GT(left_edge_pixels, 41)
         << "Left edge of gadget border should have pen-1 pixels (got " << left_edge_pixels << ")";
     
     // Verify right edge
@@ -480,7 +478,7 @@ TEST_F(SimpleGadPixelTest, GadgetBorderRendered) {
         int pen = ReadPixel(window_info.x + bx1, window_info.y + y);
         if (pen == PEN_BLACK) right_edge_pixels++;
     }
-    EXPECT_GT(right_edge_pixels, 45)
+    EXPECT_GT(right_edge_pixels, 41)
         << "Right edge of gadget border should have pen-1 pixels (got " << right_edge_pixels << ")";
     
     // Verify bottom edge
@@ -489,7 +487,7 @@ TEST_F(SimpleGadPixelTest, GadgetBorderRendered) {
         int pen = ReadPixel(window_info.x + x, window_info.y + by1);
         if (pen == PEN_BLACK) bottom_edge_pixels++;
     }
-    EXPECT_GT(bottom_edge_pixels, 90)
+    EXPECT_GT(bottom_edge_pixels, 104)
         << "Bottom edge of gadget border should have pen-1 pixels (got " << bottom_edge_pixels << ")";
     
     // Verify interior is pen 0
@@ -554,7 +552,7 @@ TEST_F(SimpleGadPixelTest, GadghcompHighlightOnClick) {
     struct { int x; int y; } sample_points[] = {
         { BUTTON_LEFT + 10, BUTTON_TOP + 10 },
         { BUTTON_LEFT + 50, BUTTON_TOP + 25 },
-        { BUTTON_LEFT + 80, BUTTON_TOP + 40 },
+        { BUTTON_LEFT + 90, BUTTON_TOP + 35 },
     };
     constexpr int NUM_SAMPLES = sizeof(sample_points) / sizeof(sample_points[0]);
     

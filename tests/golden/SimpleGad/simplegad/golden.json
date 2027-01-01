@@ -1,17 +1,19 @@
 {
  "app": "SimpleGad",
  "disabled": null,
- "lxa_version": "0.11.28",
- "pictures_sha256": "593b2c519f9ff35530a6dc3a5f70a0e22e59bf91380ab097c1437c201ba8f1d4",
- "promoted": "2026-10-09",
- "ref_sha256": "6db93531af6dbe0aea4a1f205bcee56f88b883aa64d12c0187795bb22c77250f",
+ "lxa_version": "0.17.0",
+ "pictures_sha256": "5e6fefd8787d6f5536a0c5ddb728adf92b299d94a32cb80ed0a22fae28449ec2",
+ "promoted": "2027-01-01",
+ "ref_sha256": "195f3745dc712fa87144f2b907282411a1f17221405cb332a7ad3a9e35811bcf",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "simplegad",
  "snapshots": {
   "startup": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
-   "pixel_budget": 935,
+   "pixel_budget": 821,
    "pixel_phase": 264,
    "stdout_known_diff": null
   }

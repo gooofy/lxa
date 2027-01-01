@@ -179,7 +179,7 @@ TEST_F(LxaAPITest, WaitWindowDrawnAndEnumerateGadgets) {
 
     const lxa_gadget_info_t* gadget = nullptr;
     for (const auto& candidate : gadgets) {
-        if (candidate.gadget_id == 3) {
+        if (candidate.gadget_id == 7) {
             gadget = &candidate;
             break;
         }
@@ -199,7 +199,7 @@ TEST_F(LxaAPITest, ClickGadgetHelper) {
     std::vector<lxa_gadget_info_t> gadgets = GetGadgets();
     int button_index = -1;
     for (size_t i = 0; i < gadgets.size(); i++) {
-        if (gadgets[i].gadget_id == 3) {
+        if (gadgets[i].gadget_id == 7) {
             button_index = static_cast<int>(i);
             break;
         }
@@ -211,8 +211,7 @@ TEST_F(LxaAPITest, ClickGadgetHelper) {
     RunCyclesWithVBlank(20, 50000);
 
     std::string output = GetOutput();
-    EXPECT_NE(output.find("IDCMP_GADGETUP"), std::string::npos);
-    EXPECT_NE(output.find("gadget number 3"), std::string::npos);
+    EXPECT_NE(output.find("button 7 up"), std::string::npos) << output;
 }
 
 TEST_F(LxaAPITest, GetScreenInfo) {
