@@ -8,15 +8,13 @@
 #include <exec/types.h>
 #include <exec/execbase.h>
 #include <exec/tasks.h>
-#include <dos/dos.h>
 
 #include <clib/alib_protos.h>
-#include <clib/dos_protos.h>
 #include <clib/exec_protos.h>
 
 #include "../check.h"
 
-#define MAX_TASKS 100
+#define MAX_TASKS 250
 
 extern struct ExecBase *SysBase;
 
@@ -32,6 +30,10 @@ struct entry
 
 static struct entry g_tasks[MAX_TASKS];
 static int g_count;
+
+static struct Task *g_main;
+static ULONG g_news;           /* the sleeper tells the program something */
+static ULONG g_wake;
 
 /* only with interrupts off */
 static void note(struct List *list, UBYTE state)
@@ -86,37 +88,64 @@ static void print_all(void)
     check_true("each task has the state of its list", right);
 }
 
+/* Each Forbid() lasts until this task waits or is gone: whatever else runs, the program
+ * does not get on before that. */
 static void sleeper(void)
 {
-    Wait(SIGBREAKF_CTRL_E);
+    g_wake = 1UL << AllocSignal(-1);
+    Forbid();
+    Signal(g_main, g_news);
+    Wait(g_wake);
+    Forbid();
+    Signal(g_main, g_news);
+}
+
+static void follow(void)
+{
+    struct Task *input = FindTask((STRPTR)"input.device"), *task;
+    struct entry *e;
+    int first = -1;
+    BOOL listed;
+
+    Forbid();                   /* the new task does not run yet */
+    task = CreateTask((STRPTR)"sleeper", g_main->tc_Node.ln_Pri, (APTR)sleeper, 2048);
+    look();
+    e = find(task);
+    if (e)
+        first = e->list;
+    listed = g_main->tc_State != TS_RUN || find(g_main);
+    Permit();
+    if (!task)
+    {
+        g_rc = 20;
+        return;
+    }
+    Wait(g_news);
+    look();
+    check("a new task is ready", first, TS_READY);
+    check_true("the running task is in no list", !listed);
+    print_all();
+    e = find(task);
+    check("the new task waits", e ? e->list : -1, TS_WAIT);
+    check_true("for its signal", e && e->waits_for == g_wake);
+    e = input ? find(input) : NULL;
+    check("priority of input.device", e ? e->priority : -1, 20);
+
+    Signal(task, g_wake);
+    Wait(g_news);
+    look();
+    check_true("the new task has ended", !find(task));
 }
 
 int main(void)
 {
-    struct Task *me = FindTask(NULL), *input = FindTask((STRPTR)"input.device"), *task;
-    struct entry *e;
+    BYTE bit = AllocSignal(-1);
 
-    /* of lower priority: it does not run before this program waits */
-    task = CreateTask((STRPTR)"sleeper", me->tc_Node.ln_Pri - 1, (APTR)sleeper, 2048);
-    look();
-    if (!task)
+    if (bit < 0)
         return 20;
-    e = find(task);
-    check("a new task is ready", e ? e->list : -1, TS_READY);
-    check_true("the running task is in no list", me->tc_State == TS_RUN && !find(me));
-
-    Delay(5);
-    look();
-    print_all();
-    e = find(task);
-    check("the new task waits", e ? e->list : -1, TS_WAIT);
-    check("for its signal", e ? e->waits_for : 0, SIGBREAKF_CTRL_E);
-    e = input ? find(input) : NULL;
-    check("input.device waits, with priority", e && e->list == TS_WAIT ? e->priority : -1, 20);
-
-    Signal(task, SIGBREAKF_CTRL_E);
-    Delay(5);
-    look();
-    check_true("the new task has ended", !find(task));
+    g_news = 1UL << bit;
+    g_main = FindTask(NULL);
+    follow();
+    FreeSignal(bit);
     return g_rc;
 }

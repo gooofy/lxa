@@ -8,15 +8,17 @@
  */
 #include <exec/types.h>
 #include <exec/tasks.h>
+#include <dos/dos.h>
 
 #include <clib/alib_protos.h>
+#include <clib/dos_protos.h>
 #include <clib/exec_protos.h>
 
 #include "../check.h"
 
 #define NAME   "busy neighbor"
 #define TURNS  5
-#define LOOKS  10000000     /* many seconds: it gets no turns */
+#define LOOKS  10000000
 
 static volatile ULONG g_rounds;
 static volatile BOOL g_stop;
@@ -31,15 +33,31 @@ static void neighbor(void)
     Signal(g_main, g_ended);
 }
 
-/* how often the neighbor has worked while this task was not looking */
+static LONG minutes(void)
+{
+    struct DateStamp now;
+
+    DateStamp(&now);
+    return now.ds_Days * 1440 + now.ds_Minute;
+}
+
+/* How often the neighbor has worked while this task was not looking.  It gives up only after
+ * many looks and more than a minute, however fast the machine is and whatever else runs. */
 static int watch(void)
 {
+    LONG looks = 0, start = minutes();
     ULONG seen = g_rounds, now;
-    LONG looks;
     int turns = 0;
 
-    for (looks = 0; looks < LOOKS && turns < TURNS; looks++)
+    while (turns < TURNS)
     {
+        if (++looks == LOOKS)
+        {
+            if (minutes() > start + 1)
+                break;
+            looks = 0;
+            seen = g_rounds;    /* DateStamp() may have waited */
+        }
         now = g_rounds;
         if (now != seen)
             turns++;

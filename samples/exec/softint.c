@@ -40,6 +40,11 @@ static void check_log(const char *what, const char *want)
     check_text(what, log, want);
 }
 
+static BOOL waiting(const struct Interrupt *interrupt)
+{
+    return *(const volatile UBYTE *)&interrupt->is_Node.ln_Type == NT_SOFTINT;
+}
+
 int main(void)
 {
     int runs;
@@ -51,6 +56,8 @@ int main(void)
     Cause(&g_high);
     Cause(&g_high);
     Cause(&g_low);
+    while (waiting(&g_low) || waiting(&g_high))
+        ;                       /* still to come: this program must be there then */
     check_log("each once, one after the other", "lhhl");
     return g_rc;
 }
