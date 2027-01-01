@@ -1,153 +1,92 @@
-/* askkeymap.c - Adapted from RKM Devices Manual AskKeymap sample
- * Demonstrates the CD_ASKKEYMAP command of console.device:
- * - Opening console.device with CONU_LIBRARY
- * - Sending CD_ASKKEYMAP command
- * - Reading and displaying keymap data
+/*
+ * AskKeymap: asks console.device for its keymap, and the keymap what some keys write.
  *
- * Modified for automated testing (auto-exits with verification).
+ * Returns 10 if a key writes something else than with the keymap "usa1", which both systems
+ * have without settings.
+ *
+ * (C) 2027 by G. Bartsch. Licensed under the MIT License.
  */
-
 #include <exec/types.h>
-#include <exec/memory.h>
 #include <exec/io.h>
-#include <exec/libraries.h>
-
 #include <devices/console.h>
-#include <devices/keymap.h>
 #include <devices/conunit.h>
+#include <devices/inputevent.h>
+#include <devices/keymap.h>
 
 #include <clib/exec_protos.h>
-#include <clib/alib_protos.h>
+#include <clib/keymap_protos.h>
 
-#include <stdio.h>
+#include "../check.h"
+
+struct Library *KeymapBase;
+
+/* "^" stands for the control code $9b */
+static const struct { const char *what; UWORD code, qualifier; const char *text; } g_keys[] =
+{
+    { "the key A",        0x20, 0,                                      "a" },
+    { "with shift",       0x20, IEQUALIFIER_LSHIFT,                     "A" },
+    { "with caps lock",   0x20, IEQUALIFIER_CAPSLOCK,                   "A" },
+    { "the key 7",        0x07, 0,                                      "7" },
+    { "with shift",       0x07, IEQUALIFIER_RSHIFT,                     "&" },
+    { "with caps lock",   0x07, IEQUALIFIER_CAPSLOCK,                   "7" },
+    { "space",            0x40, 0,                                      " " },
+    { "F2",               0x51, 0,                                      "^1~" },
+    { "cursor up",        0x4c, 0,                                      "^A" },
+    { "key that goes up", 0x20 | IECODE_UP_PREFIX, 0,                   "" },
+};
+
+static void try_keys(struct KeyMap *map)
+{
+    int i;
+
+    for (i = 0; i < (int)(sizeof(g_keys) / sizeof(g_keys[0])); i++)
+    {
+        struct InputEvent event = { .ie_Class = IECLASS_RAWKEY };
+        char text[16];
+        LONG n;
+
+        event.ie_Code = g_keys[i].code;
+        event.ie_Qualifier = g_keys[i].qualifier;
+        n = MapRawKey(&event, (STRPTR)text, sizeof(text) - 1, map);
+        text[n < 0 ? 0 : n] = 0;
+        if (text[0] == '\x9b')
+            text[0] = '^';
+        check_text(g_keys[i].what, text, g_keys[i].text);
+    }
+}
+
+/* asks a console without a window */
+static void ask(struct IOStdReq *io)
+{
+    struct KeyMap map = { 0 };
+
+    io->io_Command = CD_ASKKEYMAP;
+    io->io_Data = (APTR)&map;
+    io->io_Length = sizeof(map);
+    check("CD_ASKKEYMAP", DoIO((struct IORequest *)io), 0);
+    check_true("all eight tables", map.km_LoKeyMapTypes && map.km_LoKeyMap && map.km_LoCapsable &&
+               map.km_LoRepeatable && map.km_HiKeyMapTypes && map.km_HiKeyMap && map.km_HiCapsable &&
+               map.km_HiRepeatable);
+    if (map.km_LoKeyMap && map.km_HiKeyMap)
+        try_keys(&map);
+}
 
 int main(void)
 {
-    struct MsgPort *ConsoleMP;
-    struct IOStdReq *ConsoleIO;
-    struct KeyMap *keymap;
-    int errors = 0;
+    struct MsgPort *port = CreateMsgPort();
+    struct IOStdReq *io = (struct IOStdReq *)CreateIORequest(port, sizeof(*io));
 
-    printf("AskKeymap: CD_ASKKEYMAP command test\n\n");
-
-    /* Create the message port */
-    ConsoleMP = CreateMsgPort();
-    if (!ConsoleMP) {
-        printf("ERROR: Could not create message port\n");
-        return 1;
+    KeymapBase = OpenLibrary((STRPTR)"keymap.library", 37);
+    if (KeymapBase && io && !OpenDevice((STRPTR)"console.device", CONU_LIBRARY, (struct IORequest *)io, 0))
+    {
+        ask(io);
+        CloseDevice((struct IORequest *)io);
     }
-
-    /* Create the IORequest */
-    ConsoleIO = (struct IOStdReq *)CreateIORequest(ConsoleMP, sizeof(struct IOStdReq));
-    if (!ConsoleIO) {
-        printf("ERROR: Could not create IORequest\n");
-        DeleteMsgPort(ConsoleMP);
-        return 1;
-    }
-
-    /* AskKeymap is a library-only console.device query. */
-    if (OpenDevice("console.device", CONU_LIBRARY, (struct IORequest *)ConsoleIO, 0L)) {
-        printf("ERROR: console.device did not open\n");
-        DeleteIORequest((struct IORequest *)ConsoleIO);
-        DeleteMsgPort(ConsoleMP);
-        return 1;
-    }
-
-    printf("OK: console.device opened with CONU_LIBRARY\n");
-
-    /* Allocate memory for the keymap */
-    keymap = (struct KeyMap *)AllocMem(sizeof(struct KeyMap), MEMF_PUBLIC | MEMF_CLEAR);
-    if (!keymap) {
-        printf("ERROR: Could not allocate memory for keymap\n");
-        CloseDevice((struct IORequest *)ConsoleIO);
-        DeleteIORequest((struct IORequest *)ConsoleIO);
-        DeleteMsgPort(ConsoleMP);
-        return 1;
-    }
-
-    printf("OK: Allocated KeyMap structure (%ld bytes)\n", (long)sizeof(struct KeyMap));
-
-    /* Send CD_ASKKEYMAP command */
-    ConsoleIO->io_Length = sizeof(struct KeyMap);
-    ConsoleIO->io_Data = (APTR)keymap;
-    ConsoleIO->io_Command = CD_ASKKEYMAP;
-
-    if (DoIO((struct IORequest *)ConsoleIO)) {
-        printf("ERROR: CD_ASKKEYMAP failed, error=%d\n", ConsoleIO->io_Error);
-        errors++;
-    } else {
-        printf("OK: CD_ASKKEYMAP succeeded\n");
-
-        /* Verify we got valid keymap pointers */
-        if (!keymap->km_LoKeyMapTypes) {
-            printf("ERROR: km_LoKeyMapTypes is NULL\n");
-            errors++;
-        } else {
-            printf("OK: km_LoKeyMapTypes present\n");
-        }
-
-        if (!keymap->km_LoKeyMap) {
-            printf("ERROR: km_LoKeyMap is NULL\n");
-            errors++;
-        } else {
-            printf("OK: km_LoKeyMap present\n");
-        }
-
-        if (!keymap->km_LoCapsable) {
-            printf("ERROR: km_LoCapsable is NULL\n");
-            errors++;
-        } else {
-            printf("OK: km_LoCapsable present\n");
-        }
-
-        if (!keymap->km_LoRepeatable) {
-            printf("ERROR: km_LoRepeatable is NULL\n");
-            errors++;
-        } else {
-            printf("OK: km_LoRepeatable present\n");
-        }
-
-        if (!keymap->km_HiKeyMapTypes) {
-            printf("ERROR: km_HiKeyMapTypes is NULL\n");
-            errors++;
-        } else {
-            printf("OK: km_HiKeyMapTypes present\n");
-        }
-
-        if (!keymap->km_HiKeyMap) {
-            printf("ERROR: km_HiKeyMap is NULL\n");
-            errors++;
-        } else {
-            printf("OK: km_HiKeyMap present\n");
-        }
-
-        if (!keymap->km_HiCapsable) {
-            printf("ERROR: km_HiCapsable is NULL\n");
-            errors++;
-        } else {
-            printf("OK: km_HiCapsable present\n");
-        }
-
-        if (!keymap->km_HiRepeatable) {
-            printf("ERROR: km_HiRepeatable is NULL\n");
-            errors++;
-        } else {
-            printf("OK: km_HiRepeatable present\n");
-        }
-    }
-
-    /* Clean up */
-    FreeMem(keymap, sizeof(struct KeyMap));
-    CloseDevice((struct IORequest *)ConsoleIO);
-    DeleteIORequest((struct IORequest *)ConsoleIO);
-    DeleteMsgPort(ConsoleMP);
-
-    printf("\n");
-    if (errors == 0) {
-        printf("AskKeymap: All tests passed!\n");
-        return 0;
-    } else {
-        printf("AskKeymap: FAILED with %d errors\n", errors);
-        return 1;
-    }
+    else
+        g_rc = 20;
+    if (KeymapBase)
+        CloseLibrary(KeymapBase);
+    DeleteIORequest((struct IORequest *)io);
+    DeleteMsgPort(port);
+    return g_rc;
 }

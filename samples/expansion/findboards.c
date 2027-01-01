@@ -1,85 +1,70 @@
 /*
- * findboards.c - Test expansion.library board enumeration
+ * FindBoards: the expansion boards that the machine has, and one that is only a description.
  *
- * Based on RKM Expansion sample, adapted for automated testing.
- * Tests: OpenLibrary(expansion.library), FindConfigDev
+ * Returns 10 if FindConfigDev() does not find each board by its numbers.
  *
- * In lxa (without actual expansion boards), this should find no boards
- * but successfully open the library and run FindConfigDev.
+ * (C) 2027 by G. Bartsch. Licensed under the MIT License.
  */
-
 #include <exec/types.h>
-#include <exec/memory.h>
+#include <libraries/configregs.h>
 #include <libraries/configvars.h>
 
 #include <clib/exec_protos.h>
 #include <clib/expansion_protos.h>
 
-#include <stdio.h>
-#include <stdlib.h>
+#include "../check.h"
 
-struct Library *ExpansionBase = NULL;
+/* numbers that no maker has */
+#define MAKER   65000
+#define PRODUCT 77
 
-int main(int argc, char **argv)
+struct Library *ExpansionBase;
+
+static int list_boards(void)
 {
-    struct ConfigDev *myCD;
-    int boardCount = 0;
+    struct ConfigDev *before = NULL, *board;
+    int n = 0;
 
-    printf("FindBoards: Expansion board enumeration test\n\n");
-
-    printf("Opening expansion.library...\n");
-    ExpansionBase = OpenLibrary("expansion.library", 0L);
-    if (ExpansionBase == NULL)
+    while ((board = FindConfigDev(before, -1, -1)))
     {
-        printf("ERROR: Can't open expansion.library\n");
-        return 1;
+        UWORD maker = board->cd_Rom.er_Manufacturer;
+        UBYTE product = board->cd_Rom.er_Product;
+
+        printf("maker %u, product %u: %lu bytes at %08lx, %s\n", maker, product, (unsigned long)board->cd_BoardSize,
+               (unsigned long)board->cd_BoardAddr, board->cd_Flags & CDF_CONFIGME ? "no driver yet" : "in use");
+        if (FindConfigDev(before, maker, product) != board)
+            check_text("  found by its numbers", "no", "yes");
+        before = board;
+        n++;
     }
-    printf("OK: expansion.library opened (version %d)\n", ExpansionBase->lib_Version);
+    return n;
+}
 
-    printf("\nSearching for expansion boards...\n");
+int main(void)
+{
+    struct ConfigDev *extra;
+    int boards;
 
-    /*
-     * FindConfigDev(oldConfigDev, manufacturer, product)
-     * oldConfigDev = NULL for the top of the list
-     * manufacturer = -1 for any manufacturer
-     * product      = -1 for any product
-     */
-    myCD = NULL;
-    while ((myCD = FindConfigDev(myCD, -1L, -1L)) != NULL)
+    ExpansionBase = OpenLibrary((STRPTR)"expansion.library", 37);
+    if (!ExpansionBase)
+        return 20;
+    boards = list_boards();
+    extra = AllocConfigDev();
+    if (extra)
     {
-        boardCount++;
-        printf("\n--- Board %d found at 0x%08lx ---\n", boardCount, (ULONG)myCD);
-
-        printf("Board ID (ExpansionRom) information:\n");
-        printf("  er_Manufacturer = %d (0x%04x)\n",
-               myCD->cd_Rom.er_Manufacturer, myCD->cd_Rom.er_Manufacturer);
-        printf("  er_Product      = %d (0x%02x)\n",
-               myCD->cd_Rom.er_Product, myCD->cd_Rom.er_Product);
-        printf("  er_Type         = 0x%02x\n", myCD->cd_Rom.er_Type);
-        printf("  er_Flags        = 0x%02x\n", myCD->cd_Rom.er_Flags);
-
-        printf("Configuration (ConfigDev) information:\n");
-        printf("  cd_BoardAddr    = 0x%08lx\n", (ULONG)myCD->cd_BoardAddr);
-        printf("  cd_BoardSize    = 0x%08lx (%ldK)\n",
-               (ULONG)myCD->cd_BoardSize, ((ULONG)myCD->cd_BoardSize) / 1024);
-        printf("  cd_Flags        = 0x%02x\n", myCD->cd_Flags);
-    }
-
-    printf("\nTotal expansion boards found: %d\n", boardCount);
-
-    /* In lxa without actual hardware, we expect 0 boards */
-    if (boardCount == 0)
-    {
-        printf("OK: No expansion boards (expected in emulator)\n");
+        extra->cd_Rom.er_Manufacturer = MAKER;
+        extra->cd_Rom.er_Product = PRODUCT;
+        check_true("none like the new one", !FindConfigDev(NULL, MAKER, PRODUCT));
+        AddConfigDev(extra);
+        check("boards with it", list_boards(), boards + 1);
+        check_true("found", FindConfigDev(NULL, MAKER, PRODUCT) == extra);
+        check_true("not as another product", !FindConfigDev(NULL, MAKER, PRODUCT + 1));
+        RemConfigDev(extra);
+        check("boards without it", list_boards(), boards);
+        FreeConfigDev(extra);
     }
     else
-    {
-        printf("OK: Found %d expansion board(s)\n", boardCount);
-    }
-
+        g_rc = 20;
     CloseLibrary(ExpansionBase);
-    printf("OK: expansion.library closed\n");
-
-    printf("\nPASS: FindBoards tests completed successfully\n");
-    return 0;
+    return g_rc;
 }

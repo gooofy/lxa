@@ -1,83 +1,56 @@
-/* Hooks1.c - Adapted from RKM sample
- * Demonstrates Hook callback system from utility.library
+/*
+ * Hooks1: one C function behind two hooks, called by CallHookPkt().
+ *
+ * HookEntry() of amiga.lib takes the arguments from the registers and calls h_SubEntry with
+ * them, as C does.  Returns 10 if something does not arrive.
+ *
+ * (C) 2027 by G. Bartsch. Licensed under the MIT License.
  */
-
 #include <exec/types.h>
-#include <exec/libraries.h>
 #include <utility/hooks.h>
-#include <dos/dos.h>
 
+#include <clib/alib_protos.h>
 #include <clib/exec_protos.h>
-#include <clib/dos_protos.h>
 #include <clib/utility_protos.h>
 
-#include <stdio.h>
+#include "../check.h"
 
-extern struct ExecBase *SysBase;
 struct Library *UtilityBase;
 
-/* Hook entry point - converts register calling convention to C
- * This function receives parameters in registers A0, A1, A2 and
- * calls the h_SubEntry function with those parameters on the stack
- */
-ULONG hookEntry(register struct Hook *h __asm("a0"),
-                register APTR object __asm("a2"),
-                register APTR message __asm("a1"))
+struct account { const char *owner; LONG money; };
+
+/* hook: whose percentage; object: the account; message: the sum */
+static ULONG pay_in(struct Hook *hook, struct account *account, LONG *sum)
 {
-    /* Get the C function pointer from h_SubEntry and call it */
-    typedef ULONG (*SubEntry)(struct Hook *, APTR, APTR);
-    SubEntry func = (SubEntry)h->h_SubEntry;
-    return func(h, object, message);
+    LONG fee = *sum * (LONG)hook->h_Data / 100;
+
+    printf("%ld for %s\n", (long)*sum, account->owner);
+    account->money += *sum - fee;
+    *sum = 0;
+    return fee;
 }
 
-/* Initialize a Hook structure */
-VOID InitHook(struct Hook *h, ULONG (*func)(), VOID *data)
+static void pay(struct Hook *hook, struct account *account, LONG sum, LONG fee)
 {
-    /* Make sure a pointer was passed */
-    if (h)
-    {
-        /* Fill in the Hook fields */
-        h->h_Entry = (ULONG (*)())hookEntry;
-        h->h_SubEntry = func;
-        h->h_Data = data;
-    }
+    LONG had = account->money, message = sum;
+
+    check("what CallHookPkt() returns", CallHookPkt(hook, account, &message), fee);
+    check("the object", account->money - had, sum - fee);
+    check("the message", message, 0);
 }
 
-/* This function only prints out a message indicating that we are
- * inside the callback function.
- */
-ULONG MyFunction(struct Hook *h, VOID *o, VOID *msg)
+int main(void)
 {
-    printf("Hooks1: Inside MyFunction() - Hook callback working!\n");
-    return 1;
-}
+    struct Hook free = { .h_Entry = (ULONG (*)())HookEntry, .h_SubEntry = (ULONG (*)())pay_in, .h_Data = (APTR)0 };
+    struct Hook greedy = { .h_Entry = (ULONG (*)())HookEntry, .h_SubEntry = (ULONG (*)())pay_in, .h_Data = (APTR)30 };
+    struct account anna = { "Anna", 100 }, ben = { "Ben", 0 };
 
-int main(int argc, char **argv)
-{
-    struct Hook h;
-
-    printf("Hooks1: Starting Hook callback example\n");
-
-    /* Open the utility library */
-    if (UtilityBase = OpenLibrary("utility.library", 36))
-    {
-        /* Initialize the callback Hook */
-        InitHook(&h, MyFunction, NULL);
-
-        /* Use the utility library function to invoke the Hook */
-        printf("Hooks1: Calling CallHookPkt()...\n");
-        CallHookPkt(&h, NULL, NULL);
-        printf("Hooks1: CallHookPkt() returned\n");
-
-        /* Close utility library now that we're done with it */
-        CloseLibrary(UtilityBase);
-        
-        printf("Hooks1: Test completed successfully\n");
-        return RETURN_OK;
-    }
-    else
-    {
-        printf("Hooks1: ERROR - Couldn't open utility.library\n");
-        return RETURN_FAIL;
-    }
+    UtilityBase = OpenLibrary((STRPTR)"utility.library", 37);
+    if (!UtilityBase)
+        return 20;
+    pay(&free, &anna, 50, 0);
+    pay(&greedy, &anna, 200, 60);
+    pay(&greedy, &ben, 1000, 300);
+    CloseLibrary(UtilityBase);
+    return g_rc;
 }
