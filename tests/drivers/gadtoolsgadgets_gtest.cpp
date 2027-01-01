@@ -595,15 +595,21 @@ TEST_F(GadToolsGadgetsPixelTest, SliderKnobVisible) {
      * 0..30). */
     int cont_left = 104, cont_top = SLIDER_TOP + 2, cont_w = 172, cont_h = 7;
 
-    int knob_pixels = 0;
+    int knob_pixels = 0, first = -1, last = -1;
     for (int x = cont_left; x < cont_left + cont_w; x++) {
         for (int y = cont_top; y < cont_top + cont_h; y++) {
-            if (ReadPixel(window_info.x + x, window_info.y + y) == PEN_BLACK)
+            if (ReadPixel(window_info.x + x, window_info.y + y) == PEN_BLACK) {
                 knob_pixels++;
+                if (first < 0)
+                    first = x;
+                last = x;
+            }
         }
     }
     EXPECT_GE(knob_pixels, 6 * cont_h)
         << "Slider knob should be a solid shadow-pen block";
+    EXPECT_EQ(first, 142) << "where AmigaOS 3.1 has it";
+    EXPECT_EQ(last, 147);
 }
 
 TEST_F(GadToolsGadgetsPixelTest, SliderBevelBorderRendered) {
