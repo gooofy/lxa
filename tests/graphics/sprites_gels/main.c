@@ -185,23 +185,38 @@ static void clear_bytes(APTR ptr, ULONG size)
         *b++ = 0;
 }
 
-/* GelsInfo as the RKRM's setupGelSys() prepares it */
+/* What the system needs to draw and to sort GELs, for up to eight sprites */
+struct GelsWork
+{
+    struct collTable collisions;
+    WORD *last_colors[8];
+    WORD next_lines[8];
+};
+
+/* An empty list between head and tail, for a RastPort of 64x32; sprites 0 and 1 are left alone */
 static void init_gels(struct VSprite *head, struct VSprite *tail,
                       struct GelsInfo *gi, struct RastPort *rp)
 {
-    InitGels(head, tail, gi);
-    gi->nextLine = (WORD *)AllocMem(8 * sizeof(WORD), MEMF_CLEAR);
-    gi->lastColor = (WORD **)AllocMem(8 * sizeof(LONG), MEMF_CLEAR);
-    gi->collHandler = (struct collTable *)AllocMem(sizeof(struct collTable), MEMF_CLEAR);
-    gi->sprRsrvd = 0xFC;
-    gi->leftmost = 0;
-    gi->rightmost = 63;
-    gi->topmost = 0;
-    gi->bottommost = 31;
+    struct GelsWork *work = AllocMem(sizeof(*work), MEMF_PUBLIC | MEMF_CLEAR);
+
+    if (!work)
+    {
+        print("FAIL: no memory for the GelsInfo\n");
+        Exit(20);
+    }
     rp->GelsInfo = gi;
+    gi->leftmost = gi->topmost = 0;
+    gi->rightmost = 64 - 1;
+    gi->bottommost = 32 - 1;
+    gi->sprRsrvd = 0xff & ~3;
+    gi->collHandler = &work->collisions;
+    gi->lastColor = work->last_colors;
+    gi->nextLine = work->next_lines;
+    InitGels(head, tail, gi);
 }
 
-/* A one-word, one-line SAVEBACK|OVERLAY Bob (RKRM makeBob()) */
+/* A Bob of one word in one line that saves what is behind it (SAVEBACK) and covers only where
+ * its image is (OVERLAY) */
 static void init_bob(struct Bob *bob, struct VSprite *vs, WORD x, WORD y, UWORD *image)
 {
     init_test_vsprite(vs, x, y, 1, 1, 1, image, SAVEBACK | OVERLAY);
