@@ -243,41 +243,12 @@ and for such files `COPYING.NEWLIB` says:
 > the BSD License and may only be used or replicated with the express
 > permission of Red Hat, Inc.
 
-## Only in the repository: examples of the ROM Kernel Reference Manual
+## Only in the repository: programs after the ROM Kernel Reference Manual
 
-`samples/` has programs that lxa's tests run. They are not installed.
-
-Some are written after the examples of the manual, many of them changed for the
-tests. 12 of the sources have the line "Copyright (c) 1992 Commodore-Amiga,
-Inc.", and four of those the whole text:
-
-> Copyright (c) 1992 Commodore-Amiga, Inc.
->
-> This example is provided in electronic form by Commodore-Amiga, Inc. for
-> use with the "Amiga ROM Kernel Reference Manual: Libraries", 3rd Edition,
-> published by Addison-Wesley (ISBN 0-201-56774-1).
->
-> The "Amiga ROM Kernel Reference Manual: Libraries" contains additional
-> information on the correct usage of the techniques and operating system
-> functions presented in these examples.  The source and executable code
-> of these examples may only be distributed in free electronic form, via
-> bulletin board or as part of a fully non-commercial and freely
-> redistributable diskette.  Both the source and executable code (including
-> comments) must be included, without modification, in any copy.  This
-> example may not be published in printed form or distributed with any
-> commercial product.  However, the programming techniques and support
-> routines set forth in these examples may be used in the development
-> of original executable software products for Commodore Amiga computers.
->
-> All other rights reserved.
->
-> This example is provided "as-is" and is subject to change; no
-> warranties are made.  All use is at your own risk. No liability or
-> responsibility is assumed.
-
-**Open point**: the text asks for source and program together, without
-modification, and excludes commercial products. Many of the sources are
-modified. lxa's own programs are to replace them one by one.
+`samples/` has programs that lxa's tests run. They are not installed. No source
+there has a copyright line of Commodore's any more: those that had one are
+replaced by lxa's own programs. 30 others say in their first lines that they are
+adapted from examples of the manual or based on them.
 
 ## Data taken from AmigaOS 3.1
 
