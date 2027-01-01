@@ -247,8 +247,9 @@ and for such files `COPYING.NEWLIB` says:
 
 `samples/` has programs that lxa's tests run. They are not installed. No source
 there has a copyright line of Commodore's any more: those that had one are
-replaced by lxa's own programs. 30 others say in their first lines that they are
-adapted from examples of the manual or based on them.
+replaced by lxa's own programs. Nine others, all in `samples/intuition`, say in
+their first lines that they are adapted from examples of the manual or based on
+them.
 
 ## Data taken from AmigaOS 3.1
 
