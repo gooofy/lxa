@@ -34,6 +34,10 @@
     "licence": {
         "name": "commercial"
     },
+    "gallery": {
+        "needs": "req.library for many of the operators; it goes beside adpro.library.",
+        "tested": "A picture was loaded, twirled by 90 degrees, and a text written into its center, with the operators Twirl and Text_Visual."
+    },
     "also_called": [
         "Art Department"
     ]
