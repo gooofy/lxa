@@ -369,6 +369,9 @@ class Database(unittest.TestCase):
         self.assertEqual(new["apps"]["Foo"]["last_tested"], "0.2.0")
         self.assertEqual(new["apps"]["Bar"]["last_tested"], "0.1.0")      # not re-run: kept
         self.assertEqual(new["apps"]["Baz"]["rating"], "untested")
+        self.assertNotIn("lxa_version", new)            # no version holds for all of them
+        self.assertEqual(compat.rated_with(new["apps"].values()), "rated with lxa 0.1.0 to 0.2.0")
+        self.assertEqual(compat.rated_with([new["apps"]["Baz"]]), "not rated yet")
         self.assertEqual(new["ratings"]["gold"], 1)
         self.assertEqual(sum(new["ratings"].values()), 3)
 

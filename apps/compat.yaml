@@ -4,7 +4,6 @@
 # Ratings: platinum > gold > silver > bronze > garbage; untested = no oracle/run.
 # Each divergence names the roadmap phase that owns it (231 = triage).
 generated: '2027-01-01'
-lxa_version: 0.17.0
 ratings:
   platinum: 23
   gold: 8

@@ -146,10 +146,6 @@ def entries(manifests, db, private=False):
     return sorted(out, key=lambda e: (-compat.rank(e["rating"]), e["name"].casefold()))
 
 
-def _state(db):
-    return "lxa %s, ratings of %s" % (db["lxa_version"], db["generated"])
-
-
 # -- the public page ------------------------------------------------------------
 
 def _names_part(m, manifests):
@@ -199,7 +195,7 @@ def render_public(manifests, db):
     lines = [
         "# Applications on lxa", "",
         "Amiga programs that run on lxa, with a rating of how well. Their authors gave them away free of charge; "
-        "the terms are in each entry. State: %s." % _state(db), "",
+        "the terms are in each entry. They were %s." % compat.rated_with(shown), "",
         "**The programs are not part of lxa.** To try one:", "",
         "1. Build lxa, see [Building from Source](../README.md#building-from-source). The command below also needs "
         "Python 3 with PyYAML.",
@@ -284,7 +280,7 @@ def render_private(shown, db, have):
              "<meta name=viewport content='width=device-width,initial-scale=1'>",
              "<title>Applications on lxa (private)</title><style>%s</style></head><body><main>" % CSS,
              "<h1>Applications on lxa</h1>",
-             "<p class=sub>Private: all %d applications of the catalog. %s.</p>" % (len(shown), esc(_state(db))), "<dl>"]
+             "<p class=sub>Private: all %d applications of the catalog, %s.</p>" % (len(shown), esc(compat.rated_with(shown))), "<dl>"]
     parts += ["<dt>%s</dt><dd>%s</dd>" % (r.capitalize(), esc(text)) for r, text in LEGEND]
     parts.append("</dl><div class=apps>")
     for e in shown:

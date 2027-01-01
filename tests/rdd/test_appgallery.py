@@ -32,7 +32,7 @@ def rated(rating="gold", coverage="startup"):
 
 
 def database(manifests, **ratings):
-    return {"generated": "2026-12-27", "lxa_version": "0.15.0",
+    return {"generated": "2026-12-27",
             "apps": {n: ratings.get(n, rated()) for n in manifests}}
 
 
@@ -103,6 +103,19 @@ class PublicPage(Base):
         self.assertIn("Free", text)
         self.assertNotIn("Secret", text)
         self.assertEqual(os.listdir(self.pictures), ["Free.png"])
+
+    def test_the_page_says_with_which_lxa_its_programs_were_rated(self):
+        """not with which the last one was, perhaps of an app that is not there"""
+        manifests = {"Free": free("Free"), "Other": free("Other"), "Secret": manifest("Secret")}
+        for name in ("Free", "Other"):
+            self.picture(name)
+        for other, text in (("0.9.0", "They were rated with lxa 0.9.0."),
+                            ("0.10.0", "They were rated with lxa 0.9.0 to 0.10.0.")):
+            self.write(manifests, database(manifests, Free=dict(rated(), last_tested="0.9.0"),
+                                           Other=dict(rated(), last_tested=other),
+                                           Secret=dict(rated(), last_tested="0.17.0")))
+            with open(self.page) as f:
+                self.assertIn(text, f.read())
 
     def test_a_text_that_names_a_private_app_is_refused(self):
         self.picture("Free")
@@ -277,14 +290,6 @@ class PublicPage(Base):
         m = free("Free")
         e = appgallery.entries({"Free": m}, database({"Free": m}, Free=rated("untested")))[0]
         self.assertIn("not compared", e["tested"].lower())
-
-    def test_date_and_version(self):
-        self.picture("Free")
-        self.write({"Free": free("Free")})
-        with open(self.page) as f:
-            text = f.read()
-        self.assertIn("lxa 0.15.0", text)
-        self.assertIn("2026-12-27", text)
 
 
 class PrivatePage(Base):

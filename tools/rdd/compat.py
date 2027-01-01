@@ -83,6 +83,16 @@ def lxa_version():
     return m.group(1) if m else "?"
 
 
+def rated_with(entries):
+    """With which versions of lxa these entries were rated: a run may be of a few
+    apps only, and the others keep their ratings."""
+    versions = sorted({e["last_tested"] for e in entries if e.get("last_tested")},
+                      key=lambda v: [int(n) for n in re.findall(r"\d+", v)])
+    if not versions:
+        return "not rated yet"
+    return "rated with lxa " + " to ".join(dict.fromkeys((versions[0], versions[-1])))
+
+
 # -- scenario discovery -------------------------------------------------------------
 
 def _in_dir(path, directory):
@@ -366,7 +376,7 @@ def merge(old_db, evaluated, manifests, version, today=None):
             apps[name] = {"name": m.get("name", name), "version": m.get("version", ""),
                           "rating": UNTESTED, "coverage": "startup", "last_tested": None,
                           "scenarios": {}, "divergences": []}
-    return {"generated": today, "lxa_version": version, "ratings": _counts(apps.values()),
+    return {"generated": today, "ratings": _counts(apps.values()),
             "workflow_ratings": _counts(e for e in apps.values() if e["coverage"] == "workflow"),
             "apps": apps}
 
@@ -505,9 +515,9 @@ def render_dashboard(db, path=DASHBOARD):
              "<meta name=viewport content='width=device-width,initial-scale=1'>",
              "<title>lxa Compatibility</title><style>%s</style></head><body><main>" % CSS,
              "<h1>lxa app compatibility</h1>",
-             "<p class=sub>%d apps &middot; lxa %s &middot; generated %s from <code>apps/compat.yaml</code> "
+             "<p class=sub>%d apps &middot; %s &middot; generated %s from <code>apps/compat.yaml</code> "
              "(ratings derived from twin runs against AmigaOS 3.1)</p>" % (
-                 len(apps), html.escape(str(db.get("lxa_version"))), html.escape(str(db.get("generated"))))]
+                 len(apps), html.escape(rated_with(apps.values())), html.escape(str(db.get("generated"))))]
     parts.append("<div class=tiles>")
     for r in order:
         parts.append("<div class=tile><b>%d</b><span><i class=dot style='background:var(%s)'></i>%s</span></div>"
