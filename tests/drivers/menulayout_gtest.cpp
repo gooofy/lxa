@@ -5,7 +5,7 @@
  *   - menus whose places it works out from the screen's font
  *   - three menus: Game (with a sub-menu), Move, Board
  *   - key equivalents (Amiga+N, Amiga+O, etc.)
- *   - check marks, two of them exclusive, in the menu Board
+ *   - check marks that exclude each other, in the menu Board
  *   - IDCMP_MENUPICK event handling
  *   - the DrawInfo's pens for the texts in its window
  */
@@ -91,11 +91,11 @@ TEST_F(MenuLayoutTest, StartupOutput) {
 }
 
 TEST_F(MenuLayoutTest, FirstMenuSelection) {
-    /* Select "New" from the menu Game (menu 0, item 0).
+    /* Select "Store" from the menu Game (menu 0, item 0).
      *
      * The title is at the left side of the menu bar, at LeftEdge=4.
      * Menu items start at BarHeight+1 = 11.
-     * "New" is item 0 at TopEdge=0, height=10 (font 8+2).
+     * "Store" is item 0 at TopEdge=0, height=10 (font 8+2).
      */
     ClearOutput();
     RunCyclesWithVBlank(20, 100000);  /* Ensure printf is flushed */
@@ -112,7 +112,7 @@ TEST_F(MenuLayoutTest, FirstMenuSelection) {
 
     EXPECT_TRUE(lxa_is_running())
         << "Program should stay running after a non-quitting menu interaction";
-    EXPECT_EQ(GetOutput(), "picked New\n");
+    EXPECT_EQ(GetOutput(), "picked Store\n");
 }
 
 TEST_F(MenuLayoutTest, QuitViaMenu) {
@@ -176,32 +176,7 @@ TEST_F(MenuLayoutPixelTest, WindowContentVisible) {
 }
 
 TEST_F(MenuLayoutPixelTest, MenuDropdownClearedAfterSelection) {
-    /* Verify menu drop-down is cleaned up after selection */
-    lxa_flush_display();
-
-    int check_y1 = 12;
-    int check_y2 = 40;
-    int check_x1 = 5;
-    int check_x2 = 80;
-
-    int before_pixels = CountContentPixels(check_x1, check_y1, check_x2, check_y2, 0);
-    ASSERT_GT(before_pixels, 0)
-        << "Window content should be visible before menu open";
-
-    /* Open menu and select first item.
-     * After the drag, give enough VBlanks + cycles for the MENUUP event
-     * to be processed through the ISR and menu cleanup to complete.
-     * Menu rendering (save-behind, bitmap ops) is cycle-intensive.
-     */
-    lxa_inject_drag(30, std::max(3, window_info.y / 2), 30, window_info.y + 5,
-                    LXA_MOUSE_RIGHT, 10);
-    RunCyclesWithVBlank(30, 100000);
-    lxa_flush_display();
-
-    int after_pixels = CountContentPixels(check_x1, check_y1, check_x2, check_y2, 0);
-    EXPECT_GT(after_pixels, 0)
-        << "Window content should be restored after menu closes";
-
+    CheckDropDownRestored(0, 0);
 }
 
 int main(int argc, char **argv) {

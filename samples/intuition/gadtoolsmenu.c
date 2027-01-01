@@ -30,11 +30,10 @@ static struct NewMenu g_menus[] = {
     LINE,
     { NM_ITEM, (STRPTR)"Put Away...", (STRPTR)"P", 0, 0, (APTR)TRUE },     /* ends the program */
     ENTRY(NM_TITLE, "Mark", 0),
-    ENTRY(NM_ITEM, "All", "A"),
-    ENTRY(NM_ITEM, "None", "N"),
-    ENTRY(NM_ITEM, "Inverse", "I"),
+    ENTRY(NM_ITEM, "Everything", "E"),
     LINE,
-    ENTRY(NM_ITEM, "Same Again", "G"),
+    ENTRY(NM_ITEM, "Inverse", "I"),
+    ENTRY(NM_ITEM, "Nothing", 0),
     ENTRY(NM_END, 0, 0)
 };
 

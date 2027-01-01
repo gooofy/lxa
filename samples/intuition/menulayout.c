@@ -28,21 +28,21 @@ static const struct
     char *text;
 } g_plan[] = {
     { TITLE, 0,   MENUENABLED, 0, "Game" },
-    { ITEM,  'N', ITEMENABLED, 0, "New" },
-    { ITEM,  'O', ITEMENABLED, 0, "Old One..." },
     { ITEM,  'S', ITEMENABLED, 0, "Store" },
     { ITEM,  0,   ITEMENABLED, 0, "Strength \273" },
     { SUB,   0,   ITEMENABLED, 0, "Beginner" },
     { SUB,   0,   ITEMENABLED, 0, "Club" },
     { SUB,   0,   ITEMENABLED, 0, "Master" },
+    { ITEM,  'O', ITEMENABLED, 0, "Old One..." },
     { ITEM,  'Q', ITEMENABLED, 0, "Quit" },
     { TITLE, 0,   MENUENABLED, 0, "Move" },
     { ITEM,  'B', 0,           0, "Take Back" },
     { ITEM,  'H', ITEMENABLED, 0, "Hint" },
     { TITLE, 0,   MENUENABLED, 0, "Board" },
-    { ITEM,  0,   ITEMENABLED | CHECKIT | MENUTOGGLE | CHECKED, 0, "Coordinates" },
-    { ITEM,  0,   ITEMENABLED | CHECKIT | CHECKED, 1 << 2, "White Below" },
-    { ITEM,  0,   ITEMENABLED | CHECKIT, 1 << 1, "Black Below" },
+    { ITEM,  0,   ITEMENABLED | CHECKIT, 1 << 1 | 1 << 2, "9 x 9" },
+    { ITEM,  0,   ITEMENABLED | CHECKIT, 1 << 0 | 1 << 2, "13 x 13" },
+    { ITEM,  0,   ITEMENABLED | CHECKIT | CHECKED, 1 << 0 | 1 << 1, "19 x 19" },
+    { ITEM,  'T', ITEMENABLED, 0, "Turn Around" },
 };
 
 #define COUNT (sizeof(g_plan) / sizeof(g_plan[0]))
@@ -81,7 +81,7 @@ static WORD place(struct MenuItem *first, WORD left, WORD top)
         item->Width = width;
         top += item->Height;
         if (item->SubItem)
-            place(item->SubItem, width - width / 4, 2);
+            place(item->SubItem, width - 12, 2);      /* at the right edge, with the arrow */
     }
     return width;
 }
@@ -201,6 +201,7 @@ int main(void)
     struct Screen *scr;
     struct DrawInfo *look;
     struct Window *win = NULL;
+    int rc = 20;
 
     IntuitionBase = OpenLibrary((STRPTR)"intuition.library", 37);
     if (!IntuitionBase)
@@ -217,6 +218,7 @@ int main(void)
         {
             watch(win, menus);
             ClearMenuStrip(win);
+            rc = 0;
         }
         CloseWindow(win);
     }
@@ -225,5 +227,5 @@ int main(void)
     if (scr)
         UnlockPubScreen(NULL, scr);
     CloseLibrary(IntuitionBase);
-    return win ? 0 : 20;
+    return rc;
 }

@@ -281,7 +281,7 @@ TEST_F(GadToolsMenuPixelTest, FindMenuPathResolvesItemsAndSubItems) {
 
     ASSERT_TRUE(lxa_find_menu_path(0, "Mark/Inverse", &m, &i, &k));
     EXPECT_EQ(m, 1);
-    EXPECT_EQ(i, 2);
+    EXPECT_EQ(i, 2) << "Everything, ---, Inverse";
 
     EXPECT_TRUE(lxa_find_menu_path(0, "Map/Load", &m, &i, &k))
         << "a trailing ellipsis is optional";

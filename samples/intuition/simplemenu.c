@@ -63,6 +63,7 @@ int main(void)
     struct Window *win;
     struct IntuiMessage *msg;
     BOOL leave = FALSE;
+    int rc = 20;
 
     IntuitionBase = OpenLibrary((STRPTR)"intuition.library", 37);
     if (!IntuitionBase)
@@ -76,9 +77,8 @@ int main(void)
                          WA_Activate, TRUE, WA_CloseGadget, TRUE, WA_DragBar, TRUE,
                          WA_IDCMP, IDCMP_MENUPICK | IDCMP_CLOSEWINDOW,
                          TAG_END);
-    if (win)
+    if (win && SetMenuStrip(win, &g_menu))
     {
-        SetMenuStrip(win, &g_menu);
         while (!leave)
         {
             WaitPort(win->UserPort);
@@ -87,8 +87,10 @@ int main(void)
             ReplyMsg((struct Message *)msg);
         }
         ClearMenuStrip(win);
-        CloseWindow(win);
+        rc = 0;
     }
+    if (win)
+        CloseWindow(win);
     CloseLibrary(IntuitionBase);
-    return win ? 0 : 20;
+    return rc;
 }
