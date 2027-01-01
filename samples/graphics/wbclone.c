@@ -1,264 +1,137 @@
-/* wbclone.c - Adapted from RKM WBClone sample
- * Demonstrates low-level graphics primitives:
- * - LockPubScreen/UnlockPubScreen for screen access
- * - GetVPModeID to get display mode
- * - LockIBase/UnlockIBase for IntuitionBase access
- * - InitBitMap, AllocRaster, FreeRaster for bitmap creation
- * - InitRastPort, SetRast, SetAPen, Move, Draw for rendering
- * - GetColorMap, FreeColorMap, GetRGB4, SetRGB4CM for colors
- * 
- * Modified for automated testing (simplified, auto-exits).
- * Note: Some low-level View/ViewPort functions may not be fully
- * implemented in lxa, so we focus on what's available.
+/*
+ * WBClone: a copy of the Workbench screen's picture, and what Intuition and the screen say
+ * about it: its place among the screens, its mode, size and colors.
+ *
+ * Returns 10 if the copy differs, or if drawing into it changes the screen.
+ *
+ * (C) 2027 by G. Bartsch. Licensed under the MIT License.
  */
-
 #include <exec/types.h>
-#include <exec/memory.h>
-#include <intuition/screens.h>
-#include <intuition/intuition.h>
-#include <intuition/intuitionbase.h>
-#include <graphics/gfx.h>
-#include <graphics/gfxbase.h>
-#include <graphics/view.h>
 #include <graphics/rastport.h>
+#include <graphics/view.h>
+#include <intuition/intuitionbase.h>
+#include <intuition/screens.h>
 
 #include <clib/exec_protos.h>
-#include <clib/intuition_protos.h>
 #include <clib/graphics_protos.h>
+#include <clib/intuition_protos.h>
+#include <clib/layers_protos.h>
 
-#include <stdio.h>
+#include "../check.h"
 
-struct IntuitionBase *IntuitionBase = NULL;
-struct GfxBase *GfxBase = NULL;
+struct Library *GfxBase, *LayersBase;
+struct IntuitionBase *IntuitionBase;
 
-/* Create a BitMap with allocated planes */
-struct BitMap *CreateBitMap(SHORT width, SHORT height, SHORT depth)
+static void describe(struct Screen *screen)
 {
-    struct BitMap *bm;
-    int i;
-    BOOL success = TRUE;
+    struct View *view = ViewAddress();
+    struct ViewPort *port;
+    struct Screen *s;
+    ULONG lock = LockIBase(0);
 
-    printf("WBClone: Allocating BitMap (%dx%dx%d)...\n", width, height, depth);
-    
-    bm = AllocVec(sizeof(struct BitMap), MEMF_CLEAR | MEMF_PUBLIC);
-    if (!bm)
-    {
-        printf("ERROR: Could not allocate BitMap structure\n");
-        return NULL;
-    }
-    
-    InitBitMap(bm, depth, width, height);
-    printf("WBClone: BitMap initialized at 0x%08lx\n", (ULONG)bm);
-    printf("WBClone: BytesPerRow=%d, Rows=%d, Depth=%d\n", 
-           bm->BytesPerRow, bm->Rows, bm->Depth);
-    
-    for (i = 0; i < depth && success; i++)
-    {
-        bm->Planes[i] = AllocRaster(width, height);
-        if (!bm->Planes[i])
-        {
-            printf("ERROR: Could not allocate plane %d\n", i);
-            success = FALSE;
-        }
-        else
-        {
-            printf("WBClone: Plane %d allocated at 0x%08lx\n", i, (ULONG)bm->Planes[i]);
-        }
-    }
-    
-    if (!success)
-    {
-        /* Free any allocated planes */
-        for (i = 0; i < depth; i++)
-        {
-            if (bm->Planes[i])
-                FreeRaster(bm->Planes[i], width, height);
-        }
-        FreeVec(bm);
-        return NULL;
-    }
-    
-    return bm;
+    for (s = IntuitionBase->FirstScreen; s && s != screen; s = s->NextScreen)
+        ;
+    for (port = view->ViewPort; port && port != &screen->ViewPort; port = port->Next)
+        ;
+    UnlockIBase(lock);
+    check_true("one of Intuition's screens", s != NULL);
+    check_true("one of the view's ports", view == &IntuitionBase->ViewLord && port != NULL);
 }
 
-/* Free a BitMap and its planes */
-void DestroyBitMap(struct BitMap *bm, SHORT width, SHORT height, SHORT depth)
+static void compare_colors(struct ViewPort *port, int count)
 {
-    int i;
-    
-    if (bm)
+    ULONG exact[3];
+    int i, same = 0;
+
+    for (i = 0; i < count; i++)
     {
-        for (i = 0; i < depth; i++)
-        {
-            if (bm->Planes[i])
-            {
-                FreeRaster(bm->Planes[i], width, height);
-                printf("WBClone: Plane %d freed\n", i);
-            }
-        }
-        FreeVec(bm);
-        printf("WBClone: BitMap freed\n");
+        ULONG rgb = GetRGB4(port->ColorMap, i);
+
+        GetRGB32(port->ColorMap, i, 1, exact);
+        printf("color %d: %03lx\n", i, (unsigned long)rgb);
+        same += rgb == ((exact[0] >> 28) << 8 | (exact[1] >> 28) << 4 | exact[2] >> 28);
     }
+    check("colors that GetRGB4() and GetRGB32() agree on", same, count);
+}
+
+/* how many points of every seventh row differ */
+static LONG differences(struct RastPort *a, struct RastPort *b, WORD width, WORD height)
+{
+    LONG n = 0;
+    WORD x, y;
+
+    for (y = 0; y < height; y += 7)
+        for (x = 0; x < width; x++)
+            n += ReadPixel(a, x, y) != ReadPixel(b, x, y);
+    return n;
+}
+
+static void copy(struct Screen *screen, struct BitMap *bitmap)
+{
+    struct RastPort from, to;
+    WORD width = screen->Width, height = screen->Height;
+
+    InitRastPort(&from);        /* the whole screen, whatever layers are on it */
+    from.BitMap = screen->RastPort.BitMap;
+    InitRastPort(&to);
+    to.BitMap = bitmap;
+
+    SetRast(&to, 0);
+    LockLayers(&screen->LayerInfo);     /* nobody draws meanwhile */
+    check_true("an empty bitmap is no copy", differences(&from, &to, width, height) > width);
+    BltBitMap(from.BitMap, 0, 0, bitmap, 0, 0, width, height, 0xc0, 0xff, NULL);
+    check("points that differ", differences(&from, &to, width, height), 0);
+    SetAPen(&to, 1);
+    SetDrMd(&to, COMPLEMENT);
+    RectFill(&to, 0, 0, width - 1, 6);
+    check("after a change of the top row", differences(&from, &to, width, height), width);
+    UnlockLayers(&screen->LayerInfo);
+}
+
+static void clone(struct Screen *screen)
+{
+    WORD width = screen->Width, height = screen->Height, depth = GetBitMapAttr(screen->RastPort.BitMap, BMA_DEPTH);
+    struct BitMap bitmap;
+    BOOL ok = TRUE;
+    int i;
+
+    printf("%dx%d, %d planes, mode %08lx\n", width, height, depth, (unsigned long)GetVPModeID(&screen->ViewPort));
+    InitBitMap(&bitmap, depth, width, height);
+    for (i = 0; i < depth; i++)
+        ok = (bitmap.Planes[i] = AllocRaster(width, height)) != NULL && ok;
+    if (ok)
+        copy(screen, &bitmap);
+    else
+        g_rc = 20;
+    WaitBlit();
+    for (i = 0; i < depth; i++)
+        if (bitmap.Planes[i])
+            FreeRaster(bitmap.Planes[i], width, height);
+    compare_colors(&screen->ViewPort, 1 << depth);
 }
 
 int main(void)
 {
-    struct Screen *wb = NULL;
-    struct BitMap *myBitMap = NULL;
-    struct RastPort *rp = NULL;
-    ULONG modeID;
-    ULONG iBaseLock;
-    SHORT width, height, depth;
-    UWORD color;
-    int i;
-    
-    printf("WBClone: Workbench screen cloning demonstration\n\n");
-    
-    /* Open libraries */
-    printf("WBClone: Opening intuition.library...\n");
-    IntuitionBase = (struct IntuitionBase *)OpenLibrary("intuition.library", 37);
-    if (!IntuitionBase)
+    struct Screen *screen = NULL;
+
+    GfxBase = OpenLibrary((STRPTR)"graphics.library", 39);
+    LayersBase = OpenLibrary((STRPTR)"layers.library", 39);
+    IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 39);
+    if (GfxBase && LayersBase && IntuitionBase)
+        screen = LockPubScreen((STRPTR)"Workbench");
+    if (screen)
     {
-        printf("ERROR: Could not open intuition.library\n");
-        return 1;
-    }
-    printf("WBClone: intuition.library v%d opened\n", IntuitionBase->LibNode.lib_Version);
-    
-    printf("WBClone: Opening graphics.library...\n");
-    GfxBase = (struct GfxBase *)OpenLibrary("graphics.library", 37);
-    if (!GfxBase)
-    {
-        printf("ERROR: Could not open graphics.library\n");
-        CloseLibrary((struct Library *)IntuitionBase);
-        return 1;
-    }
-    printf("WBClone: graphics.library v%d opened\n\n", GfxBase->LibNode.lib_Version);
-    
-    /* Lock the Workbench screen */
-    printf("WBClone: Locking Workbench screen...\n");
-    wb = LockPubScreen("Workbench");
-    if (!wb)
-    {
-        printf("ERROR: Could not lock Workbench screen\n");
-        goto cleanup;
-    }
-    printf("WBClone: Workbench screen locked at 0x%08lx\n", (ULONG)wb);
-    
-    /* Get screen properties */
-    width = wb->Width;
-    height = wb->Height;
-    depth = wb->BitMap.Depth;
-    printf("WBClone: Screen dimensions: %dx%dx%d\n", width, height, depth);
-    
-    /* Get the ModeID */
-    modeID = GetVPModeID(&wb->ViewPort);
-    printf("WBClone: Screen ModeID: 0x%08lx\n", modeID);
-    
-    /* Lock IntuitionBase to read ViewLord */
-    printf("\nWBClone: Locking IntuitionBase...\n");
-    iBaseLock = LockIBase(0);
-    printf("WBClone: IntuitionBase locked (lock=0x%08lx)\n", iBaseLock);
-    
-    /* Read ViewLord info (Intuition's main View) */
-    printf("WBClone: ViewLord at 0x%08lx\n", (ULONG)&IntuitionBase->ViewLord);
-    printf("WBClone: ViewLord.Modes: 0x%04x\n", IntuitionBase->ViewLord.Modes);
-    printf("WBClone: ViewLord.DxOffset: %d, DyOffset: %d\n", 
-           IntuitionBase->ViewLord.DxOffset, 
-           IntuitionBase->ViewLord.DyOffset);
-    
-    UnlockIBase(iBaseLock);
-    printf("WBClone: IntuitionBase unlocked\n");
-    
-    /* Read some ColorMap colors */
-    printf("\nWBClone: Reading Workbench ColorMap...\n");
-    if (wb->ViewPort.ColorMap)
-    {
-        printf("WBClone: ColorMap at 0x%08lx\n", (ULONG)wb->ViewPort.ColorMap);
-        for (i = 0; i < 4 && i < (1 << depth); i++)
-        {
-            color = GetRGB4(wb->ViewPort.ColorMap, i);
-            printf("WBClone: Color %d: 0x%03x (R=%d G=%d B=%d)\n",
-                   i, color,
-                   (color >> 8) & 0xF,
-                   (color >> 4) & 0xF,
-                   color & 0xF);
-        }
+        describe(screen);
+        clone(screen);
+        UnlockPubScreen(NULL, screen);
     }
     else
-    {
-        printf("WBClone: No ColorMap found\n");
-    }
-    
-    /* Create a bitmap matching the screen */
-    printf("\nWBClone: Creating matching BitMap...\n");
-    myBitMap = CreateBitMap(width, height, depth);
-    if (!myBitMap)
-    {
-        printf("ERROR: Could not create BitMap\n");
-        goto cleanup;
-    }
-    
-    /* Create a RastPort for rendering */
-    printf("\nWBClone: Creating RastPort for rendering...\n");
-    rp = AllocVec(sizeof(struct RastPort), MEMF_CLEAR | MEMF_PUBLIC);
-    if (!rp)
-    {
-        printf("ERROR: Could not allocate RastPort\n");
-        goto cleanup;
-    }
-    
-    InitRastPort(rp);
-    rp->BitMap = myBitMap;
-    printf("WBClone: RastPort initialized at 0x%08lx\n", (ULONG)rp);
-    
-    /* Clear the bitmap */
-    printf("WBClone: Clearing bitmap with SetRast(0)...\n");
-    SetRast(rp, 0);
-    printf("WBClone: BitMap cleared\n");
-    
-    /* Draw a simple border pattern */
-    printf("WBClone: Drawing border pattern...\n");
-    SetAPen(rp, (1 << depth) - 1);  /* Use highest pen */
-    Move(rp, 0, 0);
-    Draw(rp, width - 1, 0);
-    Draw(rp, width - 1, height - 1);
-    Draw(rp, 0, height - 1);
-    Draw(rp, 0, 0);
-    printf("WBClone: Border drawn with pen %d\n", (1 << depth) - 1);
-    
-    /* Draw diagonal lines */
-    Move(rp, 0, 0);
-    Draw(rp, width - 1, height - 1);
-    Move(rp, width - 1, 0);
-    Draw(rp, 0, height - 1);
-    printf("WBClone: Diagonal lines drawn\n");
-    
-    printf("\nWBClone: Rendering complete (bitmap not displayed on screen)\n");
-    printf("WBClone: In a full implementation, MakeVPort/MrgCop/LoadView would display this.\n");
-    
-cleanup:
-    /* Free resources */
-    printf("\nWBClone: Cleaning up...\n");
-    
-    if (rp)
-    {
-        FreeVec(rp);
-        printf("WBClone: RastPort freed\n");
-    }
-    
-    if (myBitMap)
-        DestroyBitMap(myBitMap, width, height, depth);
-    
-    if (wb)
-    {
-        UnlockPubScreen(NULL, wb);
-        printf("WBClone: Workbench screen unlocked\n");
-    }
-    
-    CloseLibrary((struct Library *)GfxBase);
-    CloseLibrary((struct Library *)IntuitionBase);
-    printf("WBClone: Libraries closed\n");
-    
-    printf("\nWBClone: Demo complete.\n");
-    return 0;
+        g_rc = 20;
+    if (IntuitionBase)
+        CloseLibrary((struct Library *)IntuitionBase);
+    if (LayersBase)
+        CloseLibrary(LayersBase);
+    if (GfxBase)
+        CloseLibrary(GfxBase);
+    return g_rc;
 }

@@ -1,247 +1,134 @@
-/* RGBBoxes.c - Adapted from RKM Graphics Library sample
+/*
+ * RGBBoxes: for a second an interlaced view of its own, without Intuition: three boxes of
+ * red, green and blue light that mix where they lie over each other.
  *
- * Demonstrates custom ViewPort construction with colored boxes.
- * Based on the RKM "RGBBoxes" example from:
- *   RKRM: Libraries, Chapter "Graphics Primitives"
+ * Each light has a bitplane, so the number of a color says which lights are in it.
+ * Returns 10 if a color is wrong or the view is not the one in use.
  *
- * This version uses the 1.3-compatible code path since lxa does not
- * yet support the Release 2 extended structures (GfxNew, VideoControl).
- *
- * The sample:
- * 1. Creates a custom View and ViewPort
- * 2. Allocates a 2-plane BitMap (640x400)
- * 3. Sets up a 4-color palette (black, red, green, blue) via LoadRGB4
- * 4. Draws three colored boxes directly into bitplane memory
- * 5. Displays for 10 seconds, then restores the original view
+ * (C) 2027 by G. Bartsch. Licensed under the MIT License.
  */
-
 #include <exec/types.h>
-#include <graphics/gfx.h>
 #include <graphics/gfxbase.h>
+#include <graphics/gfxmacros.h>
+#include <graphics/rastport.h>
 #include <graphics/view.h>
-#include <libraries/dos.h>
 
-#include <clib/graphics_protos.h>
-#include <clib/exec_protos.h>
 #include <clib/dos_protos.h>
+#include <clib/exec_protos.h>
+#include <clib/graphics_protos.h>
 
-#include <stdio.h>
-#include <stdlib.h>
+#include "../check.h"
 
-#define DEPTH   2       /* Number of bitplanes */
-#define WIDTH   640     /* HIRES width */
-#define HEIGHT  400     /* Interlaced height */
+#define WIDTH  320
+#define HEIGHT 400
+#define LIGHTS 3
+#define COLORS (1 << LIGHTS)
 
-VOID drawFilledBox(WORD, WORD);
-VOID cleanup(int);
-VOID fail(STRPTR);
+struct GfxBase *GfxBase;
 
-struct GfxBase *GfxBase = NULL;
-
-/* Construct a simple display. Global for easy cleanup. */
-struct View view;
-struct View *oldview = NULL;
-struct ViewPort viewPort = { 0 };
-struct BitMap bitMap = { 0 };
-struct ColorMap *cm = NULL;
-
-UBYTE *displaymem = NULL;   /* Pointer for writing to BitMap memory */
-
-#define BLACK   0x000       /* RGB values for the four colors */
-#define RED     0xf00
-#define GREEN   0x0f0
-#define BLUE    0x00f
-
-VOID main(VOID)
+static UWORD light_of(int color)
 {
-    WORD depth, box;
-    struct RasInfo rasInfo;
+    return (color & 1 ? 0xe00 : 0) | (color & 2 ? 0x0d0 : 0) | (color & 4 ? 0x00f : 0);
+}
 
-    /* Offsets in BitMap where boxes will be drawn.
-     * Each box is WIDTH/2 wide and HEIGHT/2 tall.
-     * BytesPerRow for 640 pixels = 80 bytes.
-     *
-     * Box 1 (red):   row 10, col 10 bytes -> offset = 10*80 + 10 = 810
-     * Box 2 (green): row 25, col 25 bytes -> offset = 25*80 + 25 = 2025
-     * Box 3 (blue):  row 40, col 40 bytes -> offset = 40*80 + 40 = 3240
-     */
-    static SHORT boxoffsets[] = { 810, 2025, 3240 };
+static void draw(struct BitMap *bitmap)
+{
+    static const WORD corner[LIGHTS][2] = { { 60, 20 }, { 120, 50 }, { 90, 80 } };
+    static const struct { WORD x, y, color; } spots[] =
+    {
+        { 10, 10, 0 }, { 65, 25, 1 }, { 215, 55, 2 }, { 95, 175, 4 }, { 150, 60, 3 }, { 100, 90, 5 }, { 180, 130, 6 },
+        { 140, 100, 7 },
+    };
+    struct RastPort rp;
+    int i;
 
-    static UWORD colortable[] = { BLACK, RED, GREEN, BLUE };
+    InitRastPort(&rp);
+    rp.BitMap = bitmap;
+    SetAPen(&rp, COLORS - 1);
+    for (i = 0; i < LIGHTS; i++)
+    {
+        SetWrMsk(&rp, 1 << i);
+        RectFill(&rp, corner[i][0], corner[i][1], corner[i][0] + 99, corner[i][1] + 99);
+    }
+    for (i = 0; i < (int)(sizeof(spots) / sizeof(spots[0])); i++)
+        check("light", ReadPixel(&rp, spots[i].x, spots[i].y), spots[i].color);
+}
 
-    /* Open the graphics library */
-    GfxBase = (struct GfxBase *)OpenLibrary("graphics.library", 33L);
-    if (GfxBase == NULL)
-        fail("Could not open graphics library\n");
+static void set_colors(struct ViewPort *port)
+{
+    UWORD table[COLORS];
+    int i, right = 0;
 
-    /* Save current View to restore later */
-    oldview = GfxBase->ActiView;
+    for (i = 0; i < COLORS; i++)
+        table[i] = light_of(i);
+    LoadRGB4(port, table, COLORS);
+    for (i = 0; i < COLORS; i++)
+        right += GetRGB4(port->ColorMap, i) == table[i];
+    check("colors set", right, COLORS);
+}
+
+static void show(struct View *view)
+{
+    struct View *before = GfxBase->ActiView;
+
+    LoadView(view);
+    WaitTOF();
+    check_true("the view is in use", GfxBase->ActiView == view);
+    Delay(50);
+    LoadView(before);
+    WaitTOF();                  /* the chips have left the copper list */
+    check_true("the old one is back", GfxBase->ActiView == before);
+}
+
+static void build(struct BitMap *bitmap, struct ColorMap *colors)
+{
+    struct View view;
+    struct ViewPort port;
+    struct RasInfo raster = { .BitMap = bitmap };
 
     InitView(&view);
-    view.Modes |= LACE;    /* Set interlace mode */
+    InitVPort(&port);
+    view.ViewPort = &port;
+    view.Modes |= LACE;
+    port.Modes |= LACE;
+    port.RasInfo = &raster;
+    port.DWidth = WIDTH;
+    port.DHeight = HEIGHT;
+    port.ColorMap = colors;
 
-    /* Initialize the BitMap for RasInfo */
-    InitBitMap(&bitMap, DEPTH, WIDTH, HEIGHT);
-
-    /* Set plane pointers to NULL for cleanup safety */
-    for (depth = 0; depth < DEPTH; depth++)
-        bitMap.Planes[depth] = NULL;
-
-    /* Allocate space for BitMap */
-    for (depth = 0; depth < DEPTH; depth++)
-    {
-        bitMap.Planes[depth] = (PLANEPTR)AllocRaster(WIDTH, HEIGHT);
-        if (bitMap.Planes[depth] == NULL)
-            fail("Could not get BitPlanes\n");
-    }
-
-    /* Initialize the RasInfo */
-    rasInfo.BitMap = &bitMap;
-    rasInfo.RxOffset = 0;
-    rasInfo.RyOffset = 0;
-    rasInfo.Next = NULL;
-
-    /* Initialize the ViewPort */
-    InitVPort(&viewPort);
-    view.ViewPort = &viewPort;
-    viewPort.RasInfo = &rasInfo;
-    viewPort.DWidth = WIDTH;
-    viewPort.DHeight = HEIGHT;
-
-    /* Set display mode */
-    viewPort.Modes = HIRES | LACE;
-
-    /* Initialize the ColorMap (4 entries for 2 planes) */
-    cm = GetColorMap(4L);
-    if (cm == NULL)
-        fail("Could not get ColorMap\n");
-
-    /* Attach the ColorMap (1.3-style) */
-    viewPort.ColorMap = cm;
-
-    /* Set colors: black, red, green, blue */
-    LoadRGB4(&viewPort, colortable, 4);
-
-    printf("RGBBoxes: ColorMap loaded (BLACK, RED, GREEN, BLUE)\n");
-
-    /* Construct preliminary Copper instruction list */
-    MakeVPort(&view, &viewPort);
-
-    /* Merge into a real Copper list */
+    draw(bitmap);
+    set_colors(&port);
+    MakeVPort(&view, &port);
     MrgCop(&view);
-
-    /* Clear the bitplanes */
-    for (depth = 0; depth < DEPTH; depth++)
-    {
-        displaymem = (UBYTE *)bitMap.Planes[depth];
-        BltClear(displaymem, (bitMap.BytesPerRow * bitMap.Rows), 1L);
-    }
-
-    /* Display the custom view */
-    LoadView(&view);
-
-    printf("RGBBoxes: Custom view loaded (%dx%d, %d planes)\n",
-           WIDTH, HEIGHT, DEPTH);
-
-    /* Draw three colored boxes: red, green, blue.
-     * Each box is WIDTH/2 pixels wide and HEIGHT/2 pixels tall.
-     * Draw into both planes to produce true colors:
-     *   Color 1 (RED):   plane0=1, plane1=0
-     *   Color 2 (GREEN): plane0=0, plane1=1
-     *   Color 3 (BLUE):  plane0=1, plane1=1
-     */
-    for (box = 1; box <= 3; box++)
-    {
-        for (depth = 0; depth < DEPTH; depth++)
-        {
-            displaymem = bitMap.Planes[depth] + boxoffsets[box - 1];
-            drawFilledBox(box, depth);
-        }
-    }
-
-    printf("RGBBoxes: Drew 3 colored boxes (red, green, blue)\n");
-
-    /* Pause for 10 seconds */
-    printf("RGBBoxes: Waiting 10 seconds...\n");
-    Delay(10L * TICKS_PER_SECOND);
-
-    /* Restore the original view */
-    LoadView(oldview);
-    WaitTOF();
-
-    /* Deallocate the hardware Copper list created by MrgCop() */
-    FreeCprList(view.LOFCprList);
+    check_true("a copper list for each half of the lines", view.LOFCprList && view.SHFCprList);
+    if (view.LOFCprList && view.SHFCprList)
+        show(&view);
+    if (view.LOFCprList)
+        FreeCprList(view.LOFCprList);
     if (view.SHFCprList)
-        FreeCprList(view.SHFCprList);   /* Interlace short frame list */
-
-    /* Free all intermediate Copper lists from MakeVPort() */
-    FreeVPortCopLists(&viewPort);
-
-    printf("RGBBoxes: Done.\n");
-    cleanup(RETURN_OK);
+        FreeCprList(view.SHFCprList);
+    FreeVPortCopLists(&port);
 }
 
-
-/*
- * fail(): print error and cleanup
- */
-VOID fail(STRPTR errorstring)
+int main(void)
 {
-    printf(errorstring);
-    cleanup(RETURN_FAIL);
-}
+    struct BitMap *bitmap;
+    struct ColorMap *colors;
 
-
-/*
- * cleanup(): free everything that was allocated
- */
-VOID cleanup(int returncode)
-{
-    WORD depth;
-
-    /* Free the ColorMap */
-    if (cm)
-        FreeColorMap(cm);
-
-    /* Free the BitPlanes */
-    for (depth = 0; depth < DEPTH; depth++)
-    {
-        if (bitMap.Planes[depth])
-            FreeRaster(bitMap.Planes[depth], WIDTH, HEIGHT);
-    }
-
-    /* Close the graphics library */
-    if (GfxBase)
-        CloseLibrary((struct Library *)GfxBase);
-
-    exit(returncode);
-}
-
-
-/*
- * drawFilledBox(): create a WIDTH/2 by HEIGHT/2 box of color
- *                  "fillcolor" into the given bitplane.
- *
- * The color is decomposed into plane bits:
- *   If bit 'plane' of fillcolor is set, fill with 0xFF (all pixels on)
- *   Otherwise fill with 0x00 (all pixels off)
- */
-VOID drawFilledBox(WORD fillcolor, WORD plane)
-{
-    UBYTE value;
-    WORD boxHeight, boxWidth, width;
-
-    /* WIDTH/2 pixels, 8 pixels per byte */
-    boxWidth = (WIDTH / 2) / 8;
-    boxHeight = HEIGHT / 2;
-
-    value = ((fillcolor & (1 << plane)) != 0) ? 0xff : 0x00;
-
-    for (; boxHeight; boxHeight--)
-    {
-        for (width = 0; width < boxWidth; width++)
-            *displaymem++ = value;
-
-        displaymem += (bitMap.BytesPerRow - boxWidth);
-    }
+    GfxBase = (struct GfxBase *)OpenLibrary((STRPTR)"graphics.library", 39);
+    if (!GfxBase)
+        return 20;
+    bitmap = AllocBitMap(WIDTH, HEIGHT, LIGHTS, BMF_CLEAR | BMF_DISPLAYABLE, NULL);
+    colors = GetColorMap(COLORS);
+    if (bitmap && colors)
+        build(bitmap, colors);
+    else
+        g_rc = 20;
+    if (colors)
+        FreeColorMap(colors);
+    if (bitmap)
+        FreeBitMap(bitmap);
+    CloseLibrary((struct Library *)GfxBase);
+    printf("finished\n");
+    return g_rc;
 }
