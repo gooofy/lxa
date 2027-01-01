@@ -84,7 +84,7 @@ endfunction()
 if(BUILD_GTESTS AND GTEST_FOUND)
     message(STATUS "Configuring Google Test drivers...")
     
-    # ========== RKM Sample Tests ==========
+    # ========== Tests of the programs in samples/ ==========
     
     # SimpleGad - boolean gadgets test (GTest version)
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/simplegad_gtest.cpp)

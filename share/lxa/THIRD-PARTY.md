@@ -243,14 +243,6 @@ and for such files `COPYING.NEWLIB` says:
 > the BSD License and may only be used or replicated with the express
 > permission of Red Hat, Inc.
 
-## Only in the repository: programs after the ROM Kernel Reference Manual
-
-`samples/` has programs that lxa's tests run. They are not installed. No source
-there has a copyright line of Commodore's any more: those that had one are
-replaced by lxa's own programs. Nine others, all in `samples/intuition`, say in
-their first lines that they are adapted from examples of the manual or based on
-them.
-
 ## Data taken from AmigaOS 3.1
 
 lxa's source has this table, which was read off a running AmigaOS 3.1 and is part
