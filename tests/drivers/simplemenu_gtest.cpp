@@ -399,12 +399,15 @@ TEST_F(SimpleMenuPixelTest, MenuDropdownClearedAfterSelection) {
 TEST_F(SimpleMenuPixelTest, ScreenTitleBarRestoredAfterMenu) {
     /* Test that the screen title bar is properly restored after menu mode ends.
      * The Workbench title "Workbench Screen" should be visible again. */
-    /* Open and close menu */
     int menu_bar_x = 20;
     int menu_bar_y = 5;
     int item_y = 16;
-    
-    lxa_inject_drag(menu_bar_x, menu_bar_y, menu_bar_x, item_y, LXA_MOUSE_RIGHT, 10);
+
+    ASSERT_TRUE(lxa_inject_drag_begin(menu_bar_x, menu_bar_y, LXA_MOUSE_RIGHT));
+    /* the menus' titles cover the screen's: hundreds of pixels, not a few */
+    EXPECT_GT(CountDifferent(s_title_bar, ReadPens(kTitleBar)), 200) << "the menu bar is shown";
+    ASSERT_TRUE(lxa_inject_drag_step(menu_bar_x, item_y));
+    ASSERT_TRUE(lxa_inject_drag_end(menu_bar_x, item_y));
     RunCyclesWithVBlank(20, 50000);
 
     /* Let the title bar redraw settle before sampling pixels again. */

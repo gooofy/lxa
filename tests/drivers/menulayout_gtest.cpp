@@ -4,7 +4,7 @@
  * MenuLayout (samples/intuition) has:
  *   - menus whose places it works out from the screen's font
  *   - three menus: Game (with a sub-menu), Move, Board
- *   - key equivalents (Amiga+N, Amiga+O, etc.)
+ *   - key equivalents (Amiga+S, Amiga+O, Amiga+Q)
  *   - check marks that exclude each other, in the menu Board
  *   - IDCMP_MENUPICK event handling
  *   - the DrawInfo's pens for the texts in its window

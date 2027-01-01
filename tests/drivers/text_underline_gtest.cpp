@@ -122,20 +122,14 @@ protected:
 };
 
 TEST_F(TextUnderlineCleanupTest, ProgramExitsCleanly) {
-    /* Verify that SimpleGad can exit without crashes after rendering underlines */
-    
-    /* Close the window by clicking Close gadget */
     lxa_window_info_t info;
     ASSERT_TRUE(GetWindowInfo(0, &info));
-    
-    /* The close gadget is typically at top-right corner */
-    Click(info.x + info.width - 15, info.y + 5);
-    
-    /* Let program process close message and exit */
-    RunCyclesWithVBlank(10);
-    
-    /* Should exit cleanly without timeout */
-    EXPECT_TRUE(true);  // We made it here without crash/timeout
+
+    /* the close gadget, at the left end of the title bar */
+    Click(info.x + 10, info.y + 5);
+
+    ASSERT_TRUE(lxa_wait_exit(5000)) << "the program should end";
+    EXPECT_EQ(lxa_get_exit_code(), 0);
 }
 
 /* ============================================================================
