@@ -27,13 +27,14 @@ static LONG depth(struct Screen *scr)
 
 static struct Screen *open_like(struct Screen *model)
 {
-    struct DrawInfo *look = GetScreenDrawInfo(model);
+    ULONG mode = GetVPModeID(&model->ViewPort);
+    struct DrawInfo *look = mode == INVALID_ID ? NULL : GetScreenDrawInfo(model);
     struct Screen *scr;
 
     if (!look)
         return NULL;
     scr = OpenScreenTags(NULL,
-                         SA_DisplayID, GetVPModeID(&model->ViewPort),
+                         SA_DisplayID, mode,
                          SA_Width, model->Width,
                          SA_Height, model->Height,
                          SA_Depth, look->dri_Depth,
@@ -45,12 +46,25 @@ static struct Screen *open_like(struct Screen *model)
     return scr;
 }
 
+static BOOL same_pens(struct Screen *a, struct Screen *b)
+{
+    struct DrawInfo *la = GetScreenDrawInfo(a), *lb = GetScreenDrawInfo(b);
+    BOOL same = la && lb && la->dri_NumPens == lb->dri_NumPens &&
+                !memcmp(la->dri_Pens, lb->dri_Pens, la->dri_NumPens * sizeof(la->dri_Pens[0]));
+
+    if (la)
+        FreeScreenDrawInfo(a, la);
+    if (lb)
+        FreeScreenDrawInfo(b, lb);
+    return same;
+}
+
 static int compare(struct Screen *a, struct Screen *b)
 {
     printf("%dx%d, %ld planes, %s %d\n", b->Width, b->Height, (long)depth(b), b->Font->ta_Name, b->Font->ta_YSize);
     return a->Width == b->Width && a->Height == b->Height && depth(a) == depth(b) &&
            GetVPModeID(&a->ViewPort) == GetVPModeID(&b->ViewPort) && a->Font->ta_YSize == b->Font->ta_YSize &&
-           !strcmp((char *)a->Font->ta_Name, (char *)b->Font->ta_Name) ? 0 : 10;
+           !strcmp((char *)a->Font->ta_Name, (char *)b->Font->ta_Name) && same_pens(a, b) ? 0 : 10;
 }
 
 int main(void)
