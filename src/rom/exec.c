@@ -745,11 +745,9 @@ static struct Library *exec_create_disk_resource(struct ExecBase *SysBase)
  * clock that runs on a battery, in seconds since 1978.  It is the host's clock,
  * or the virtual one, as timer.device's.  ResetBattClock() and WriteBattClock()
  * set it for this run of lxa only: no Amiga program sets the host's clock.  As
- * on an Amiga the system time does not follow; C:SetClock copies between the
- * two (probes exec/battclock, resourcelist; test exec/battclock).
+ * on an Amiga the system time does not follow: there C:SetClock copies between
+ * the two (probes exec/battclock, resourcelist; test exec/battclock).
  */
-static ULONG _exec_LibNull(void);
-
 struct LxaBattClockResource
 {
     struct Library lib;
@@ -779,6 +777,8 @@ static void _battclock_ResetBattClock(register struct LxaBattClockResource *bc _
 {
     bc->offset = -battclock_host();     /* 1 January 1978 */
 }
+
+static ULONG _exec_LibNull(void);
 
 static struct Library *exec_create_battclock_resource(struct ExecBase *SysBase)
 {

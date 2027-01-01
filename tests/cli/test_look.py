@@ -203,9 +203,11 @@ class LookTest(unittest.TestCase):
         code, out, err = self.run_lxa(LXA_LOOK=ORIGINAL_LOOK)
         self.assertEqual((code, err), (0, b""))
         self.assertEqual(seen_a(out), [b"%02X" % int(r.translate(str.maketrans("#.", "10")), 2) for r in rows])
-        # topaz 9 is packed in another way, so its strike has another width
-        same = [[re.sub(rb"(topaz D10 .*) modulo \d+", rb"\1", line) for line in o.splitlines()
-                 if not line.startswith((b"A", b"window"))] for o in (out, self.own)]
+        same = [[line for line in o.splitlines() if not line.startswith((b"A", b"window"))] for o in (out, self.own)]
+        # topaz 9, the last line, is packed in another way, so its strike has another width
+        for lines in same:
+            self.assertRegex(lines[-1], rb"\Atopaz \w+ .* modulo \d+ ")
+            lines[-1] = re.sub(rb" modulo \d+", b"", lines[-1])
         self.assertEqual(*same)
 
 
