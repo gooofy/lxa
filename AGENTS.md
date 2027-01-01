@@ -44,6 +44,7 @@ The host-side integration stack has grown beyond simple click injection. Future 
 - `lxa_wait_window_drawn()` / `LxaTest::WaitForWindowDrawn()` to wait for visible UI readiness
 - `lxa_get_gadget_count()` / `lxa_get_gadget_info()` plus `LxaTest::GetGadgets()` for tracked Intuition gadget introspection
 - `LxaTest::ClickGadget()` for center-of-gadget interaction using queried geometry
+- `RunTestProgram()`, or `ExpectPassedAtExit()` after `lxa_load_program()`, for a program that checks itself: time limit, return code, no `FAIL`/`ERROR`/`WARNING` in its output, and its last text. Never a verdict of your own. Such a program counts its errors and returns 10; what it only prints is judged by nobody but the comparison with `expected.ref.out`
 - `lxa_capture_window()` / `lxa_capture_screen()` for failure artifacts
 - tracked rootless-window to emulated-window pointer linkage, so host-side tests can correlate visible windows with Intuition state
 
