@@ -17,7 +17,7 @@ import test_clipboard as clip
 SAMPLES = os.path.join(clip.BUILD, "target", "samples", "Samples")
 CAPS, LCTRL, RCTRL, RALT = 66, 37, 105, 108         # X keycodes
 ESC, QUOTE, C, E, O, Q, S, F5, BACKSLASH = "Escape", 48, 54, 26, 32, 24, 39, 71, 51
-READY_MENU = "Select Quit from the Project menu to exit."
+READY_MENU = "The menus are ready."
 TOOL = os.path.join(SAMPLES, "Tests", "Cli", "clitool")
 READY = all(map(os.path.exists, (clip.LXA, clip.TOOL, TOOL)))
 
@@ -98,7 +98,7 @@ class Keys:
 
     def test_menu_shortcut(self):
         out = self.play(os.path.join(SAMPLES, "MenuLayout"), ready=READY_MENU, keys=[(RCTRL, O), (RALT, S), (RALT, Q)])
-        self.assertEqual([line.split("Selected ")[1] for line in out if "MENUPICK" in line], ["Save", "Quit"])
+        self.assertEqual([line for line in out if line.startswith("picked")], ["picked Store", "picked Quit"])
 
     def test_keys_the_host_has_other_plans_for(self):
         """A compose sequence is keys like any others, and Caps Lock is Ctrl."""

@@ -1,13 +1,13 @@
 /**
- * menulayout_gtest.cpp - Google Test driver for MenuLayout sample
+ * menulayout_gtest.cpp - menus that the program lays out itself
  *
- * Tests the MenuLayout sample which demonstrates:
- *   - Manual menu layout with font-adaptive positioning
- *   - Three menus: Project (with Print sub-menu), Edit, Settings
- *   - Command key equivalents (Amiga+N, Amiga+O, etc.)
- *   - Checkmarks and mutual exclusion in Settings menu
+ * MenuLayout (samples/intuition) has:
+ *   - menus whose places it works out from the screen's font
+ *   - three menus: Game (with a sub-menu), Move, Board
+ *   - key equivalents (Amiga+N, Amiga+O, etc.)
+ *   - check marks, two of them exclusive, in the menu Board
  *   - IDCMP_MENUPICK event handling
- *   - DrawInfo-based pen colors for window text
+ *   - the DrawInfo's pens for the texts in its window
  */
 
 #include "lxa_test.h"
@@ -48,21 +48,18 @@ TEST_F(MenuLayoutTest, WindowOpens) {
     /* Window should be visible and have reasonable dimensions */
     EXPECT_GT(window_info.width, 0);
     EXPECT_GT(window_info.height, 0);
-    EXPECT_EQ(window_info.x, 10)
-        << "Window should be at WA_Left=10";
+    EXPECT_EQ(window_info.x, 24)
+        << "Window should be at WA_Left=24";
 }
 
 TEST_F(MenuLayoutTest, WindowHasCorrectSize) {
-    /* With screen->Font properly set to Topaz 8 (ta_YSize=8):
-     * win_width  = 100 + IntuiTextLength("How to do a Menu") = 100 + 136 = 236
-     * alt_width  = 100 + IntuiTextLength("(with Style)") = 100 + 96 = 196
-     * win_width  = max(236, 196) = 236
-     * win_height = 1 + WBorTop(11) + WBorBottom(2) + (8 * 5) = 54
-     * Note: IntuiTextLength uses 8px per char.
+    /* With the screen's font topaz 8:
+     * width  = borders 4 + 4, IntuiTextLength("the font of the screen") = 22 * 8, and 40 around it
+     * height = borders 11 + 2, two lines of 8 + 2, and 12 around them
      */
-    EXPECT_GE(window_info.width, 150)
+    EXPECT_EQ(window_info.width, 224)
         << "Window should be wide enough for the text";
-    EXPECT_GE(window_info.height, 40)
+    EXPECT_EQ(window_info.height, 45)
         << "Window height should include space for text (font fix)";
 }
 
@@ -89,24 +86,22 @@ TEST_F(MenuLayoutTest, StartupOutput) {
      */
     RunCyclesWithVBlank(30, 100000);
     std::string output = startup_output + GetOutput();
-    EXPECT_NE(output.find("Menu Example running"), std::string::npos)
+    EXPECT_NE(output.find("The menus are ready."), std::string::npos)
         << "Program should print startup message. Output: " << output;
 }
 
-TEST_F(MenuLayoutTest, ProjectMenuSelection) {
-    /* Select "New" from the Project menu (menu 0, item 0).
+TEST_F(MenuLayoutTest, FirstMenuSelection) {
+    /* Select "New" from the menu Game (menu 0, item 0).
      *
-     * The Project menu title is at the left side of the menu bar.
-     * adjustMenus() positions it at LeftEdge=2.
+     * The title is at the left side of the menu bar, at LeftEdge=4.
      * Menu items start at BarHeight+1 = 11.
-     * "New" is item 0 at TopEdge=0, height=9 (font 8+1).
-     * Center of first item: 11 + 0 + 4 = 15.
+     * "New" is item 0 at TopEdge=0, height=10 (font 8+2).
      */
     ClearOutput();
     RunCyclesWithVBlank(20, 100000);  /* Ensure printf is flushed */
     ClearOutput();
 
-    int menu_bar_x = 30;              /* Over "Project" title */
+    int menu_bar_x = 30;              /* Over the title "Game" */
     int menu_bar_y = std::max(3, window_info.y / 2);
     int item_y = window_info.y + 5;   /* Safely inside first item */
 
@@ -116,10 +111,11 @@ TEST_F(MenuLayoutTest, ProjectMenuSelection) {
     RunCyclesWithVBlank(20, 100000);
 
     EXPECT_TRUE(lxa_is_running())
-        << "Program should stay running after a non-quitting Project menu interaction";
+        << "Program should stay running after a non-quitting menu interaction";
+    EXPECT_EQ(GetOutput(), "picked New\n");
 }
 
-TEST_F(MenuLayoutTest, QuitViaProjectMenu) {
+TEST_F(MenuLayoutTest, QuitViaMenu) {
     GTEST_SKIP() << "Manual MenuLayout quit hit-testing is currently flaky in hosted mode;"
                     " close-gadget shutdown remains covered separately.";
 }
@@ -158,15 +154,14 @@ protected:
 
 TEST_F(MenuLayoutPixelTest, WindowContentVisible) {
     /* Verify that the window has visible content (the title bar and
-     * the "How to do a Menu" / "(with Style)" text).
+     * two lines of text).
      */
     lxa_flush_display();
 
     /* Check the window interior for rendered text.
-     * The window is at (10, BarHeight+1) = (10, 11).
-     * The text "How to do a Menu" is centered, starting at roughly
-     * TopEdge = 1 + WBorTop + 2*fontHeight = 1 + 11 + 16 = 28 (absolute),
-     * which is window_info.y + 17 in window coords.
+     * The window is at (24, BarHeight+1) = (24, 11).
+     * The first line begins at y 17 in the window, the second at 27, both
+     * in the middle.
      */
     int content_x1 = window_info.x + 10;
     int content_y1 = window_info.y + 15;

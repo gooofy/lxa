@@ -508,10 +508,10 @@ TEST_F(HostInputTest, ChosenAmigaKeyPicksFromTheMenu)
     PushKey(SDL_SCANCODE_S, true);
     PushKey(SDL_SCANCODE_S, false);
     PushKey(SDL_SCANCODE_RALT, false);
-    ASSERT_TRUE(WaitForOutput("IDCMP_MENUPICK")) << GetOutput();
+    ASSERT_TRUE(WaitForOutput("picked")) << GetOutput();
     RunFrames(20);
-    EXPECT_NE(GetOutput().find("IDCMP_MENUPICK: Selected Save\n"), std::string::npos) << GetOutput();
-    EXPECT_EQ(GetOutput().find("Open"), std::string::npos) << GetOutput();
+    EXPECT_NE(GetOutput().find("picked Store\n"), std::string::npos) << GetOutput();
+    EXPECT_EQ(GetOutput().find("Old One"), std::string::npos) << GetOutput();
 }
 
 /* what is held when a run ends is not held in the next one */
