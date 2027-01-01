@@ -16,6 +16,7 @@ extern "C" {
 #include "look.h"
 }
 #include <png.h>
+#include <algorithm>
 #include <cstdint>
 #include <fstream>
 #include <iterator>
@@ -424,6 +425,79 @@ inline void AddSystemAssigns() {
     if (const char* devs = FindSystemDevsPath()) lxa_add_assign_path("DEVS", devs);
     if (const char* apps = FindAppsPath()) lxa_add_assign("APPS", apps);
     if (const char* commands = FindCommandsPath()) lxa_add_assign("C", commands);
+}
+
+struct ScreenArea { int x1, y1, x2, y2; };
+
+/**
+ * The drop-down of a menu on the screen: all its items, with the menu's edge and
+ * a few pixels around it, but not the title bar above.
+ */
+inline bool DropDownArea(int window_index, int menu, ScreenArea* area) {
+    int x, y, w, h;
+    bool found = false;
+
+    *area = {INT_MAX, INT_MAX, 0, 0};
+    for (int item = 0; lxa_get_menu_rect(window_index, menu, item, -1, &x, &y, &w, &h); item++) {
+        area->x1 = std::min(area->x1, x);
+        area->y1 = std::min(area->y1, y);
+        area->x2 = std::max(area->x2, x + w - 1);
+        area->y2 = std::max(area->y2, y + h - 1);
+        found = true;
+    }
+    area->x1 = std::max(0, area->x1 - 8);
+    area->x2 += 8;
+    area->y2 += 8;
+    return found;
+}
+
+/** The pens in an area of the screen, row by row. */
+inline std::vector<int> ReadPens(const ScreenArea& area) {
+    std::vector<int> pens;
+
+    lxa_flush_display();
+    for (int y = area.y1; y <= area.y2; y++)
+        for (int x = area.x1; x <= area.x2; x++) {
+            int pen = -1;
+            lxa_read_pixel(x, y, &pen);
+            pens.push_back(pen);
+        }
+    return pens;
+}
+
+/** How many pixels differ; -1 if the areas do. */
+inline int CountDifferent(const std::vector<int>& a, const std::vector<int>& b) {
+    int n = 0;
+
+    for (size_t i = 0; i < a.size() && i < b.size(); i++)
+        n += a[i] != b[i];
+    return a.size() == b.size() ? n : -1;
+}
+
+/**
+ * Opens a menu with the right button, picks its first item and looks at every pixel of
+ * the drop-down and around it: it has to be there while the menu is open, and what was
+ * under it afterwards.
+ */
+inline void CheckDropDownRestored(int window_index, int menu) {
+    ScreenArea area;
+    int tx, ty, tw, th, ix, iy, iw, ih;
+
+    ASSERT_TRUE(DropDownArea(window_index, menu, &area));
+    ASSERT_TRUE(lxa_get_menu_rect(window_index, menu, -1, -1, &tx, &ty, &tw, &th));
+    ASSERT_TRUE(lxa_get_menu_rect(window_index, menu, 0, -1, &ix, &iy, &iw, &ih));
+
+    const std::vector<int> before = ReadPens(area);
+    ASSERT_GT(std::count_if(before.begin(), before.end(), [](int pen) { return pen > 0; }), 0)
+        << "the window should lie under the menu";
+
+    ASSERT_TRUE(lxa_inject_drag_begin(tx + tw / 2, ty + th / 2, LXA_MOUSE_RIGHT));
+    EXPECT_GT(CountDifferent(before, ReadPens(area)), iw * ih) << "the menu is open";
+    ASSERT_TRUE(lxa_inject_drag_step(ix + iw / 2, iy + ih / 2));
+    ASSERT_TRUE(lxa_inject_drag_end(ix + iw / 2, iy + ih / 2));
+    EXPECT_EQ(CountDifferent(before, ReadPens(area)), 0)
+        << "pixels of " << before.size() << " are left of the menu at " << area.x1 << "," << area.y1
+        << " to " << area.x2 << "," << area.y2;
 }
 
 /**
