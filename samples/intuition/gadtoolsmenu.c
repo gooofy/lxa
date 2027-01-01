@@ -63,6 +63,7 @@ static void watch(struct Window *win, struct Menu *menus)
 
 int main(void)
 {
+    struct Screen *scr = NULL;
     struct Window *win = NULL;
     struct Menu *menus = NULL;
     APTR visual = NULL;
@@ -71,11 +72,13 @@ int main(void)
     IntuitionBase = OpenLibrary((STRPTR)"intuition.library", 37);
     GadToolsBase = OpenLibrary((STRPTR)"gadtools.library", 37);
     if (IntuitionBase && GadToolsBase)
-        win = OpenWindowTags(NULL, WA_Width, 380, WA_Height, 90, WA_CloseGadget, TRUE, WA_Activate, TRUE,
+        scr = LockPubScreen(NULL);      /* until the visual info is gone: that belongs to it */
+    if (scr)
+        win = OpenWindowTags(NULL, WA_PubScreen, (ULONG)scr, WA_Width, 380, WA_Height, 90, WA_CloseGadget, TRUE, WA_Activate, TRUE,
                              WA_Title, (ULONG)"Made by GadTools", WA_IDCMP, IDCMP_MENUPICK | IDCMP_CLOSEWINDOW, TAG_END);
     if (win)
     {
-        visual = GetVisualInfo(win->WScreen, TAG_END);
+        visual = GetVisualInfo(scr, TAG_END);
         menus = CreateMenus(g_menus, TAG_END);
         if (visual && menus && LayoutMenus(menus, visual, TAG_END) && SetMenuStrip(win, menus))
         {
@@ -87,6 +90,8 @@ int main(void)
         FreeMenus(menus);
         FreeVisualInfo(visual);
     }
+    if (scr)
+        UnlockPubScreen(NULL, scr);
     if (GadToolsBase)
         CloseLibrary(GadToolsBase);
     if (IntuitionBase)

@@ -39,20 +39,21 @@ static struct TagItem g_slider[] = {
     { GA_RelVerify, TRUE }, { GT_Underscore, '_' }, { TAG_END }
 };
 
-/* from top to bottom; the gadget's number is its place here */
+/* from top to bottom; the gadget's number is its place here.  The height is what comes to that
+ * of the font; the widths are for letters 8 wide. */
 static const struct
 {
     ULONG kind;
-    WORD width, height;
+    WORD width, more_height;
     char *name;
     ULONG flags;
     struct TagItem *tags;
 } g_rows[ROWS] = {
-    { STRING_KIND, 210, 14, "_Station", PLACETEXT_LEFT, g_station },
-    { STRING_KIND, 210, 14, "_Program", PLACETEXT_LEFT, g_program },
-    { STRING_KIND, 210, 14, "Sp_eaker", PLACETEXT_LEFT, g_speaker },
-    { BUTTON_KIND, 90, 13, "_Middle", PLACETEXT_IN, g_button },
-    { SLIDER_KIND, 180, 11, "_Tone", PLACETEXT_LEFT | NG_HIGHLABEL, g_slider },
+    { STRING_KIND, 210, 6, "_Station", PLACETEXT_LEFT, g_station },
+    { STRING_KIND, 210, 6, "_Program", PLACETEXT_LEFT, g_program },
+    { STRING_KIND, 210, 6, "Sp_eaker", PLACETEXT_LEFT, g_speaker },
+    { BUTTON_KIND, 90, 5, "_Middle", PLACETEXT_IN, g_button },
+    { SLIDER_KIND, 180, 3, "_Tone", PLACETEXT_LEFT | NG_HIGHLABEL, g_slider },
 };
 
 static BOOL make_gadgets(struct Window *win, struct Gadget **list, APTR visual)
@@ -66,12 +67,12 @@ static BOOL make_gadgets(struct Window *win, struct Gadget **list, APTR visual)
     for (i = 0; i < ROWS; i++)
     {
         place.ng_Width = g_rows[i].width;
-        place.ng_Height = g_rows[i].height;
+        place.ng_Height = win->WScreen->Font->ta_YSize + g_rows[i].more_height;
         place.ng_GadgetText = (STRPTR)g_rows[i].name;
         place.ng_GadgetID = i;
         place.ng_Flags = g_rows[i].flags;
         g_gadgets[i] = last = CreateGadgetA(g_rows[i].kind, last, &place, g_rows[i].tags);
-        place.ng_TopEdge += g_rows[i].height + 5;
+        place.ng_TopEdge += place.ng_Height + 5;
     }
     return last != NULL;
 }
@@ -144,6 +145,7 @@ static void watch(struct Window *win)
 
 int main(void)
 {
+    struct Screen *scr = NULL;
     struct Window *win = NULL;
     struct Gadget *list = NULL;
     APTR visual = NULL;
@@ -152,7 +154,10 @@ int main(void)
     IntuitionBase = OpenLibrary((STRPTR)"intuition.library", 37);
     GadToolsBase = OpenLibrary((STRPTR)"gadtools.library", 37);
     if (IntuitionBase && GadToolsBase)
-        win = OpenWindowTags(NULL, WA_Title, (ULONG)"Radio", WA_Width, 392, WA_InnerHeight, 128,
+        scr = LockPubScreen(NULL);      /* until the visual info is gone: that belongs to it */
+    if (scr)
+        win = OpenWindowTags(NULL, WA_PubScreen, (ULONG)scr, WA_Title, (ULONG)"Radio",
+                             WA_Width, 392, WA_InnerHeight, 88 + ROWS * scr->Font->ta_YSize,
                              WA_MinWidth, 120, WA_MinHeight, 60,
                              WA_CloseGadget, TRUE, WA_DragBar, TRUE, WA_DepthGadget, TRUE, WA_SizeGadget, TRUE,
                              WA_Activate, TRUE, WA_SimpleRefresh, TRUE,
@@ -161,7 +166,7 @@ int main(void)
                              TAG_END);
     if (win)
     {
-        visual = GetVisualInfo(win->WScreen, TAG_END);
+        visual = GetVisualInfo(scr, TAG_END);
         if (visual && make_gadgets(win, &list, visual))
         {
             AddGList(win, list, (UWORD)~0, -1, NULL);
@@ -176,6 +181,8 @@ int main(void)
         if (visual)
             FreeVisualInfo(visual);
     }
+    if (scr)
+        UnlockPubScreen(NULL, scr);
     if (GadToolsBase)
         CloseLibrary(GadToolsBase);
     if (IntuitionBase)
