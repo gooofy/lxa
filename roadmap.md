@@ -282,6 +282,7 @@ The order below is provisional. After Phase 231/232 it is re-sorted by how often
 
 ### Phase 256 — intuition / graphics / gadtools / layers stub inventory
 **Class**: Compatibility. Golden residue moved to Phases 286 and 287, Fish cases to 288.
+- [ ] (from Task F4) `UCopperListInit()` called again with another number of instructions: lxa always keeps the old buffer and only sets `MaxCount`, so a larger list runs over its end, and `FreeCopList()` frees more than was allocated. 3.1 had another buffer in 4 of 5 runs. Measure on 3.1 (smaller, larger, same number), then a buffer that fits, with a test that fills the larger list and compares the free memory; correct the comment in `_graphics_UCopperListInit()`.
 - [ ] (from Task F3) Menus and the right button, seen once each in scenarios on 3.1, so each needs a probe first: (1) the menu button released on an item that has a sub-menu, outside of the sub-menu: 3.1 reports nothing, lxa the item with sub-item 31; (2) from a sub-menu to the menu bar and released at once: 3.1 reports nothing, lxa the item; (3) the right button pressed at a new place in a window with WA_RMBTrap: 3.1 sends MOUSEMOVE and then the button, lxa the other way round (the left button is right); (4) after a pick by key, 3.1 has cleared MIDRAWN and HIGHITEM of the menu and item picked with the mouse before, lxa leaves them set.
 - [x] Gadget help reaches the gadgets of requesters (Task S12i; probe `intuition/reqhelp`). Left: the very first move of the pointer to a place outside of all windows after the start is told on 3.1, not on lxa.
 - [ ] (from Phase 237d) Real copper lists: ActiView and the cprlists MakeVPort()/MrgCop() build (Fish CopDis, GurusGuide copper list them; RadBoogie patches the BPL2PTL/COLOR01 moves of its LOFCprList). GfxBase->copinit exists since Phase 251 (3.1's 192-byte table, probe `graphics/copinit`) but nothing executes it.
@@ -529,6 +530,15 @@ Some `rtg` goldens also depend on other phases' causes: `DPaintV/dpaintv-rtg` on
 - [ ] (from Phase 237e) Fish vt100 2.6: on the reference it stays with its windows after OpenDiskFont("j132.font") fails, apparently blocked in CloseWindow() after RemTask() of its iconify task; on lxa it closes and exits. Find out what 3.1 does there (probe RemTask() of a task waiting on a window's port, then CloseWindow()).
 - [ ] (from Phase 279) Fish Rocket chases the pointer with a sprite and ends when the two sprites touch: it reads CLXDAT ($dff00e), which lxa does not have, so it runs for ever. It only ended before because audio.device reported its five-minute sound as finished at once.
 - [ ] Gate: each program named above behaves as on the reference in a mass run or scenario.
+
+### Phase 300 — Tests that pass although their program says FAIL
+**Class**: Quality, ahead of everything that is ready. Found by the review of Task F4. Nothing of it is unseen by ctest as a whole, because `ref_expected_outputs_*` and a golden compare the outputs; but the named test says "passed".
+- [ ] `RunIntuitionTest()` (`intuition_gtest.cpp`) and `RunConsoleTest()` (`console_gtest.cpp`) look at the return code and at the time limit of the program: 36 tests ignore both today.
+- [ ] No driver takes an output with `FAIL:` or `ERROR` for a success, as `exec_gtest` does already: BOOPSI, BOOPSI_IC, CSIUnit, SGRUnit, SetMode, ConsoleAsync (twice), Input, AreaEllipse, AreaFill; ClipBlit, PathNavigation, LockExamine, LockShared.
+- [ ] `area_ellipse`, `area_fill`, `input` and `console_async` count their errors and return 10.
+- [ ] Programs that print values without a judgment (GadgetClass, CSICursor, KP2Test, CharIO, PathUtils and others): list them, and judge in the driver or in the program.
+- [ ] Small things from Task F4: `boopsi_ic` sends no value through its number gadget, though its head says "in a ring"; the phonemes of "behind" in `tests/devices/narrator` lack the H.
+- [ ] Gate: each changed test fails with a deliberate error in its program; zero failures in the full suite.
 
 ### Phase 290 — Third-party parts with open terms
 **Class**: Quality (from Task S14). Objective: `share/lxa/THIRD-PARTY.md` has no open point left. Each item changes code or what is shipped; until then the list names the point.
