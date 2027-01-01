@@ -70,14 +70,17 @@ static void set_colors(struct ViewPort *port)
 static void show(struct View *view)
 {
     struct View *before = GfxBase->ActiView;
+    BOOL shown, back;
 
     LoadView(view);
     WaitTOF();
-    check_true("the view is in use", GfxBase->ActiView == view);
+    shown = GfxBase->ActiView == view;
     Delay(50);
     LoadView(before);
     WaitTOF();                  /* the chips have left the copper list */
-    check_true("the old one is back", GfxBase->ActiView == before);
+    back = GfxBase->ActiView == before;
+    check_true("the view is in use", shown);    /* said where one can read it */
+    check_true("the old one is back", back);
 }
 
 static void build(struct BitMap *bitmap, struct ColorMap *colors)
@@ -98,8 +101,8 @@ static void build(struct BitMap *bitmap, struct ColorMap *colors)
 
     draw(bitmap);
     set_colors(&port);
-    MakeVPort(&view, &port);
-    MrgCop(&view);
+    check("MakeVPort", MakeVPort(&view, &port), MVP_OK);
+    check("MrgCop", MrgCop(&view), MCOP_OK);
     check_true("a copper list for each half of the lines", view.LOFCprList && view.SHFCprList);
     if (view.LOFCprList && view.SHFCprList)
         show(&view);

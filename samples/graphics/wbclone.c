@@ -70,22 +70,29 @@ static void copy(struct Screen *screen, struct BitMap *bitmap)
 {
     struct RastPort from, to;
     WORD width = screen->Width, height = screen->Height;
+    LONG empty, copied, changed;
 
     InitRastPort(&from);        /* the whole screen, whatever layers are on it */
     from.BitMap = screen->RastPort.BitMap;
     InitRastPort(&to);
     to.BitMap = bitmap;
-
     SetRast(&to, 0);
-    LockLayers(&screen->LayerInfo);     /* nobody draws meanwhile */
-    check_true("an empty bitmap is no copy", differences(&from, &to, width, height) > width);
+    empty = differences(&from, &to, width, height);
+
+    /* Nobody draws meanwhile.  So nothing is printed here either: a console on this screen
+     * would wait for its layer, and this program for the console. */
+    LockLayers(&screen->LayerInfo);
     BltBitMap(from.BitMap, 0, 0, bitmap, 0, 0, width, height, 0xc0, 0xff, NULL);
-    check("points that differ", differences(&from, &to, width, height), 0);
+    copied = differences(&from, &to, width, height);
     SetAPen(&to, 1);
     SetDrMd(&to, COMPLEMENT);
     RectFill(&to, 0, 0, width - 1, 6);
-    check("after a change of the top row", differences(&from, &to, width, height), width);
+    changed = differences(&from, &to, width, height);
     UnlockLayers(&screen->LayerInfo);
+
+    check_true("an empty bitmap is no copy", empty > width);
+    check("points that differ", copied, 0);
+    check("after a change of the top row", changed, width);
 }
 
 static void clone(struct Screen *screen)
@@ -96,6 +103,12 @@ static void clone(struct Screen *screen)
     int i;
 
     printf("%dx%d, %d planes, mode %08lx\n", width, height, depth, (unsigned long)GetVPModeID(&screen->ViewPort));
+    if (depth > 8)
+    {
+        printf("a struct BitMap has room for eight planes\n");
+        g_rc = 20;
+        return;
+    }
     InitBitMap(&bitmap, depth, width, height);
     for (i = 0; i < depth; i++)
         ok = (bitmap.Planes[i] = AllocRaster(width, height)) != NULL && ok;
