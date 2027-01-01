@@ -29,18 +29,17 @@ PASS: icclass disposed
 PASS: modelclass object created
 PASS: modelclass disposed
 
---- Test 5: ICA_TARGET/ICA_MAP prop-string linking
-PASS: Window opened
-PASS: propgclass with ICA_MAP created
-PASS: strgclass with ICA_TARGET created
-PASS: SetGadgetAttrs(ICA_TARGET) called successfully
-PASS: Gadgets added to window and refreshed
-  PGA_Top after AddGList = 25 (expected 25)
-PASS: PGA_Top preserved after AddGList
-PASS: Gadgets removed from window
-PASS: strgclass disposed
-PASS: propgclass disposed
-PASS: Window closed
+--- Test 5: values passed on with ICA_TARGET and ICA_MAP
+PASS: number with map and target
+PASS: slider with map
+PASS: window
+PASS: GA_Previous has put the slider behind the number
+  in the window: slider 40, number 40
+PASS: the window has not changed the level
+  the number 12 sent to the relay: slider 12, number 40
+PASS: the slider got it, as its level
+PASS: both gadgets have left the window
+PASS: all gone
 
 --- Test 6: SetGadgetAttrs and DoGadgetMethodA dispatch through gadget class
 PASS: Window opened
@@ -56,5 +55,5 @@ PASS: propgclass disposed
 PASS: Window closed
 
 ====================
-Results: 6 tests, 31 passed, 0 failed
+Results: 6 tests, 29 passed, 0 failed
 All Tests Completed Successfully!

@@ -9,7 +9,7 @@
  *   5. ICA_TARGET / ICA_MAP setup and SetGadgetAttrs
  *   6. icclass creation and disposal
  *   7. modelclass creation and disposal
- *   8. Talk2Boopsi-style prop/string linking
+ *   8. A slider and a number that pass their value on in a ring, one way through an icclass object
  */
 
 #include <exec/types.h>
@@ -28,19 +28,6 @@
 #include <stdio.h>
 
 struct Library *IntuitionBase;
-
-/* Attribute mapping tables */
-struct TagItem prop2intmap[] =
-{
-    {PGA_Top, STRINGA_LongVal},
-    {TAG_END,}
-};
-
-struct TagItem int2propmap[] =
-{
-    {STRINGA_LongVal, PGA_Top},
-    {TAG_END,}
-};
 
 static int test_count = 0;
 static int pass_count = 0;
@@ -188,102 +175,92 @@ static void test_modelclass(void)
     TEST_PASS("modelclass disposed");
 }
 
-static void test_ica_target_setup(void)
+/* Test 5: slider -> number -> relay -> slider.  Each translates what it passes on, the
+ * relay (icclass) a second time: what the number sends has been translated already. */
+static struct TagItem level_to_number[] = { { PGA_Top, STRINGA_LongVal }, { TAG_DONE, 0 } };
+static struct TagItem number_to_level[] = { { STRINGA_LongVal, PGA_Top }, { TAG_DONE, 0 } };
+
+static void show_values(const char *when, Object *slider, Object *number)
 {
-    struct Window *w;
-    struct Gadget *prop, *integer;
+    ULONG level = 999, value = 999;
 
-    TEST_START("ICA_TARGET/ICA_MAP prop-string linking");
+    GetAttr(PGA_Top, slider, &level);
+    GetAttr(STRINGA_LongVal, number, &value);
+    printf("  %s: slider %lu, number %lu\n", when, level, value);
+}
 
-    /* Open a test window */
-    w = OpenWindowTags(NULL,
-        WA_Width,    300,
-        WA_Height,   150,
-        WA_Flags,    WFLG_CLOSEGADGET | WFLG_DRAGBAR,
-        WA_IDCMP,    IDCMP_CLOSEWINDOW,
-        WA_Title,    (ULONG)"BOOPSI IC Test",
-        TAG_END);
+static BOOL gadget_in(struct Window *win, struct Gadget *wanted)
+{
+    struct Gadget *gadget = win->FirstGadget;
 
-    TEST_CHECK(w != NULL, "Window opened", "Window open failed");
-    if (!w) return;
+    while (gadget && gadget != wanted)
+        gadget = gadget->NextGadget;
+    return gadget != NULL;
+}
 
-    /* Create prop gadget with mapping to string */
-    prop = (struct Gadget *)NewObject(NULL, (CONST_STRPTR)"propgclass",
-        GA_ID,       1,
-        GA_Top,      w->BorderTop + 5,
-        GA_Left,     w->BorderLeft + 5,
-        GA_Width,    15,
-        GA_Height,   80,
-        ICA_MAP,     prop2intmap,
-        PGA_Total,   100,
-        PGA_Top,     25,
-        PGA_Visible, 10,
-        PGA_NewLook, TRUE,
-        TAG_END);
+static void use_ring(struct Window *win, Object *slider, Object *number, Object *relay)
+{
+    struct Gadget *first = (struct Gadget *)number, *second = (struct Gadget *)slider;
+    struct TagItem news[] = { { STRINGA_LongVal, 12 }, { TAG_DONE, 0 } };
+    ULONG level = 0;
 
-    TEST_CHECK(prop != NULL, "propgclass with ICA_MAP created", "propgclass creation failed");
-    if (!prop)
+    SetAttrs(relay, ICA_TARGET, (ULONG)slider, ICA_MAP, (ULONG)number_to_level, TAG_DONE);
+    SetGadgetAttrs(second, win, NULL, ICA_TARGET, (ULONG)number, TAG_DONE);
+    TEST_CHECK(first->NextGadget == second, "GA_Previous has put the slider behind the number",
+               "GA_Previous has not linked the gadgets");
+    AddGList(win, first, (UWORD)~0, -1, NULL);
+    RefreshGList(first, win, NULL, -1);
+    show_values("in the window", slider, number);
+    TEST_CHECK(GetAttr(PGA_Top, slider, &level) && level == 40, "the window has not changed the level",
+               "the level is another one in the window");
+
+    DoMethod(relay, OM_UPDATE, (ULONG)news, NULL, 0);
+    show_values("the number 12 sent to the relay", slider, number);
+    TEST_CHECK(GetAttr(PGA_Top, slider, &level) && level == 12, "the slider got it, as its level",
+               "the slider did not get it");
+
+    RemoveGList(win, first, 2);
+    TEST_CHECK(!gadget_in(win, first) && !gadget_in(win, second), "both gadgets have left the window",
+               "a gadget is still in the window");
+}
+
+static void test_ring(void)
+{
+    Object *relay, *number = NULL, *slider = NULL;
+    struct Window *win = NULL;
+
+    TEST_START("values passed on with ICA_TARGET and ICA_MAP");
+
+    relay = NewObject(NULL, (CONST_STRPTR)"icclass", TAG_DONE);
+    if (relay)
+        number = NewObject(NULL, (CONST_STRPTR)"strgclass",
+                           ICA_TARGET, (ULONG)relay, ICA_MAP, (ULONG)number_to_level,
+                           STRINGA_MaxChars, 4, STRINGA_LongVal, 40,
+                           GA_Left, 180, GA_Top, 40, GA_Width, 50, GA_Height, 12, TAG_DONE);
+    TEST_CHECK(number != NULL, "number with map and target", "no number");
+    if (number)
+        slider = NewObject(NULL, (CONST_STRPTR)"propgclass",
+                           PGA_Freedom, FREEHORIZ, PGA_Total, 64, PGA_Visible, 8, PGA_Top, 40, PGA_NewLook, TRUE,
+                           ICA_MAP, (ULONG)level_to_number, GA_Previous, (ULONG)number,
+                           GA_Left, 20, GA_Top, 40, GA_Width, 140, GA_Height, 12, TAG_DONE);
+    TEST_CHECK(slider != NULL, "slider with map", "no slider");
+    if (slider)
+        win = OpenWindowTags(NULL, WA_Title, (ULONG)"Ring", WA_Width, 250, WA_Height, 70,
+                             WA_DragBar, TRUE, WA_CloseGadget, TRUE, WA_IDCMP, IDCMP_CLOSEWINDOW, TAG_DONE);
+    TEST_CHECK(win != NULL, "window", "no window");
+    if (win)
     {
-        CloseWindow(w);
-        return;
+        use_ring(win, slider, number, relay);
+        CloseWindow(win);
     }
 
-    /* Create string gadget targeting prop */
-    integer = (struct Gadget *)NewObject(NULL, (CONST_STRPTR)"strgclass",
-        GA_ID,             2,
-        GA_Top,            w->BorderTop + 5,
-        GA_Left,           w->BorderLeft + 30,
-        GA_Width,          60,
-        GA_Height,         18,
-        ICA_MAP,           int2propmap,
-        ICA_TARGET,        prop,
-        GA_Previous,       prop,
-        STRINGA_LongVal,   25,
-        STRINGA_MaxChars,  5,
-        TAG_END);
-
-    TEST_CHECK(integer != NULL, "strgclass with ICA_TARGET created",
-               "strgclass creation failed");
-    if (!integer)
-    {
-        DisposeObject(prop);
-        CloseWindow(w);
-        return;
-    }
-
-    /* Connect prop -> integer via SetGadgetAttrs */
-    SetGadgetAttrs(prop, w, NULL,
-        ICA_TARGET, (ULONG)integer,
-        TAG_END);
-    TEST_PASS("SetGadgetAttrs(ICA_TARGET) called successfully");
-
-    /* Add gadgets to window */
-    AddGList(w, prop, -1, -1, NULL);
-    RefreshGList(prop, w, NULL, -1);
-    TEST_PASS("Gadgets added to window and refreshed");
-
-    /* Verify prop attributes are still intact */
-    {
-        ULONG val = 0;
-        if (GetAttr(PGA_Top, (Object *)prop, &val))
-        {
-            printf("  PGA_Top after AddGList = %lu (expected 25)\n", val);
-            TEST_CHECK(val == 25, "PGA_Top preserved after AddGList",
-                       "PGA_Top changed unexpectedly");
-        }
-    }
-
-    /* Clean up */
-    RemoveGList(w, prop, -1);
-    TEST_PASS("Gadgets removed from window");
-
-    DisposeObject(integer);
-    TEST_PASS("strgclass disposed");
-    DisposeObject(prop);
-    TEST_PASS("propgclass disposed");
-
-    CloseWindow(w);
-    TEST_PASS("Window closed");
+    if (slider)
+        DisposeObject(slider);
+    if (number)
+        DisposeObject(number);
+    if (relay)
+        DisposeObject(relay);
+    TEST_PASS("all gone");
 }
 
 static void test_dogadgetmethod_and_setgadgetattrs(void)
@@ -399,7 +376,7 @@ int main(void)
     printf("\n");
     test_modelclass();
     printf("\n");
-    test_ica_target_setup();
+    test_ring();
     printf("\n");
     test_dogadgetmethod_and_setgadgetattrs();
     printf("\n");
