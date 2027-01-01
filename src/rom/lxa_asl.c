@@ -389,6 +389,7 @@ static void parse_fo_tags(struct LXAFontRequester *fo, struct TagItem *tagList)
             case ASLFO_InitialFlags:
                 fo->fo_InitialFlags = (UBYTE)tag->ti_Data;
                 break;
+            /* the two heights are stored and not used yet (roadmap Phase 258) */
             case ASLFO_MinHeight:
                 fo->fo_MinHeight = (UWORD)tag->ti_Data;
                 break;
