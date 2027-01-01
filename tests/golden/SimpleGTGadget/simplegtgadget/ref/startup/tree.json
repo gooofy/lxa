@@ -93,89 +93,89 @@
        "width": 0
       },
       {
+       "activation": 10241,
+       "flags": 33284,
+       "height": 8,
+       "id": 11,
+       "left": 76,
+       "text": [
+        {
+         "bpen": 0,
+         "drawmode": 0,
+         "fpen": 1,
+         "left": -54,
+         "text": "Grams",
+         "top": 0
+        }
+       ],
+       "top": 21,
+       "type": 260,
+       "width": 64
+      },
+      {
        "activation": 1,
        "flags": 32774,
-       "height": 14,
-       "id": 1,
-       "left": 20,
-       "text": [],
-       "top": 31,
+       "height": 15,
+       "id": 12,
+       "left": 70,
+       "text": [
+        {
+         "bpen": 0,
+         "drawmode": 0,
+         "fpen": 1,
+         "left": -48,
+         "text": "Roast",
+         "top": 4
+        }
+       ],
+       "top": 37,
        "type": 257,
-       "width": 120
+       "width": 130
       },
       {
        "activation": 257,
        "flags": 32774,
        "height": 11,
-       "id": 2,
-       "left": 20,
+       "id": 13,
+       "left": 70,
        "text": [
         {
          "bpen": 0,
          "drawmode": 0,
          "fpen": 1,
          "left": 33,
-         "text": "Checkbox",
+         "text": "as powder",
          "top": 2
         }
        ],
-       "top": 51,
+       "top": 57,
        "type": 257,
        "width": 26
       },
       {
-       "activation": 10241,
-       "flags": 33284,
-       "height": 8,
-       "id": 3,
-       "left": 86,
-       "text": [
-        {
-         "bpen": 0,
-         "drawmode": 0,
-         "fpen": 1,
-         "left": -70,
-         "text": "Number:",
-         "top": 0
-        }
-       ],
-       "top": 74,
-       "type": 260,
-       "width": 68
-      },
-      {
        "activation": 1,
        "flags": 32774,
-       "height": 14,
-       "id": 4,
-       "left": 80,
-       "text": [
-        {
-         "bpen": 0,
-         "drawmode": 0,
-         "fpen": 1,
-         "left": -56,
-         "text": "Cycle:",
-         "top": 3
-        }
-       ],
-       "top": 91,
+       "height": 16,
+       "id": 14,
+       "left": 148,
+       "text": [],
+       "top": 75,
        "type": 257,
-       "width": 120
+       "width": 84
       }
      ],
-     "height": 133,
+     "height": 101,
      "idcmp": 580,
      "left": 0,
-     "max_height": 133,
-     "max_width": 300,
+     "max_height": 101,
+     "max_width": 250,
      "menus": [],
-     "min_height": 133,
-     "min_width": 300,
+     "min_height": 101,
+     "min_width": 250,
      "screen_title": "Workbench Screen",
-     "title": "GadTools Gadget Demo",
+     "title": "Coffee",
      "top": 11,
-     "width": 300
+     "width": 250
     },
     {
      "app": false,

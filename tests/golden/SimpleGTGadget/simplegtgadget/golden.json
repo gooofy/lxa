@@ -1,15 +1,17 @@
 {
  "app": "SimpleGTGadget",
  "disabled": null,
- "lxa_version": "0.11.23",
- "pictures_sha256": "142a21df8ec8e48710dc86e6a2cb0d69fd5d75aa558bce68f750e9776a171892",
- "promoted": "2026-10-03",
- "ref_sha256": "14481a3f8609e743526e8c08a6a085d493cec1ea224b006fc7b5a2920e1f6059",
+ "lxa_version": "0.17.0",
+ "pictures_sha256": "fbbd7bb657d8c649acecb48c3fe4e101a2f5f61281454ba6f46bd7539932c6b6",
+ "promoted": "2027-01-01",
+ "ref_sha256": "687370c98d2826ac496c39559a0c2e2fd510688b0b46e1f289044f5954d6de3b",
  "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
  "requires_apps": false,
  "scenario": "simplegtgadget",
  "snapshots": {
   "startup": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
    "known_tree_diffs": [],
    "pixel_budget": 0,
    "pixel_phase": null,

@@ -17,14 +17,15 @@ using namespace lxa::testing;
 
 #define RAWKEY_7 0x07
 
-/* Gadget positions from the sample (AmigaOS 3.1 geometry, Phase 223):
- * BASE = 20 + WBorTop + (FontYSize + 1) = 20 + 2 + (8 + 1) = 31
- *
- * Button:   (20, 31), size 120x14
- * Checkbox: (20, 51), size 26x11
- * Integer:  (80, 71), size 80x14; its string area is (86, 74) 68x8
- * Cycle:    (80, 91), size 120x14
+/* The places that samples/intuition/simplegtgadget.c gives its gadgets, in the window
+ * (golden SimpleGTGadget/simplegtgadget has them from AmigaOS 3.1, too):
  */
+struct Place { int x, y, width, height; };
+constexpr Place INTEGER  = {70, 18, 76, 14};    /* its text area: 6 further right, 3 further down */
+constexpr Place CYCLE    = {70, 37, 130, 15};
+constexpr Place CHECKBOX = {70, 57, 26, 11};
+constexpr Place BUTTON   = {148, 75, 84, 16};
+constexpr int TEXT_X = INTEGER.x + 6, TEXT_Y = INTEGER.y + 3, LETTER = 8, DIGITS = 3;      /* "250" */
 
 // ============================================================================
 // Behavioral tests (rootless mode - default)
@@ -142,6 +143,10 @@ protected:
         lxa_inject_mouse_click(x, y, button);
     }
 
+    void Click(const Place& gadget) {
+        Click(window_info.x + gadget.x + gadget.width / 2, window_info.y + gadget.y + gadget.height / 2);
+    }
+
     void PressKey(int rawkey, int qualifier) {
         lxa_inject_keypress(rawkey, qualifier);
     }
@@ -175,64 +180,61 @@ std::string         SimpleGTGadgetTest::s_env_dir;
 /* ----- Tests: non-destructive first, CloseWindow last ----- */
 
 TEST_F(SimpleGTGadgetTest, GadgetCreation) {
-    std::string output = GetOutput();
-    EXPECT_NE(output.find("Created BUTTON_KIND gadget"), std::string::npos);
-    EXPECT_NE(output.find("Created CHECKBOX_KIND gadget"), std::string::npos);
-    EXPECT_NE(output.find("Created INTEGER_KIND gadget"), std::string::npos);
-    EXPECT_NE(output.find("Created CYCLE_KIND gadget"), std::string::npos);
+    /* INTEGER_KIND, CYCLE_KIND, CHECKBOX_KIND and BUTTON_KIND: type, number and place; the
+     * string gadget is as large as its text area */
+    const struct { int type, id; Place place; } expected[] = {
+        {0x100 | 4 /* GTYP_GADTOOLS | GTYP_STRGADGET */, 11, {TEXT_X, TEXT_Y, INTEGER.width - 12, INTEGER.height - 6}},
+        {0x100 | 1 /* GTYP_GADTOOLS | GTYP_BOOLGADGET */, 12, CYCLE},
+        {0x100 | 1, 13, CHECKBOX},
+        {0x100 | 1, 14, BUTTON},
+    };
+    size_t found = 0;
+    lxa_gadget_info_t gadget;
+
+    for (int i = 0; i < lxa_get_gadget_count(0); i++) {
+        ASSERT_TRUE(lxa_get_gadget_info(0, i, &gadget));
+        if (gadget.gadget_id == 0)      /* of the system, or from CreateContext() */
+            continue;
+        ASSERT_LT(found, std::size(expected));
+        EXPECT_EQ(gadget.gadget_type, expected[found].type) << "gadget " << gadget.gadget_id;
+        EXPECT_EQ(gadget.gadget_id, expected[found].id);
+        EXPECT_EQ(gadget.left - window_info.x, expected[found].place.x) << "gadget " << gadget.gadget_id;
+        EXPECT_EQ(gadget.top - window_info.y, expected[found].place.y) << "gadget " << gadget.gadget_id;
+        EXPECT_EQ(gadget.width, expected[found].place.width) << "gadget " << gadget.gadget_id;
+        EXPECT_EQ(gadget.height, expected[found].place.height) << "gadget " << gadget.gadget_id;
+        found++;
+    }
+    EXPECT_EQ(found, std::size(expected));
 }
 
 TEST_F(SimpleGTGadgetTest, ClickButton) {
-    // Button is at (20, 40) in the window, size 120x14.
-    int clickX = window_info.x + 20 + 60;  // center of 120px wide button
-    int clickY = window_info.y + 31 + 7;   // center of 14px tall button
-    
     ClearOutput();
-    Click(clickX, clickY);
+    Click(BUTTON);
     RunCyclesWithVBlank(20, 100000);
-
-    std::string output = GetOutput();
-    EXPECT_NE(output.find("gadget ID 1"), std::string::npos)
-        << "Button click should produce gadget ID 1 event. Output: " << output;
+    EXPECT_EQ(GetOutput(), "bought: 250 g, light, beans\n");
 }
 
 TEST_F(SimpleGTGadgetTest, ClickCheckbox) {
-    // Checkbox is at (20, 60) in the window, size 26x11.
-    int clickX = window_info.x + 20 + 13;   // center of 26px wide gadget
-    int clickY = window_info.y + 51 + 5;    // center of 11px tall gadget
-
     ClearOutput();
-    Click(clickX, clickY);
-    ASSERT_TRUE(WaitForOutputContains("gadget ID 2")) << GetOutput();
-
-    std::string output = GetOutput();
-    EXPECT_NE(output.find("gadget ID 2"), std::string::npos)
-        << output;
+    Click(CHECKBOX);
+    EXPECT_TRUE(WaitForOutputContains("powder: yes\n")) << GetOutput();
+    Click(CHECKBOX);
+    EXPECT_TRUE(WaitForOutputContains("powder: no\n")) << GetOutput();
 }
 
 TEST_F(SimpleGTGadgetTest, ClickCycle) {
-    // Cycle is at (80, 100) in the window, size 120x14.
-    int clickX = window_info.x + 80 + 60;  // center of 120px wide gadget
-    int clickY = window_info.y + 91 + 7;  // center of 14px tall gadget
-
     ClearOutput();
-    Click(clickX, clickY);
-    RunCyclesWithVBlank(30, 100000);
-    Click(clickX, clickY);
-    RunCyclesWithVBlank(30, 100000);
+    for (int i = 0; i < 3; i++) {
+        Click(CYCLE);
+        RunCyclesWithVBlank(30, 100000);
+    }
 
-    std::string output = GetOutput();
-    EXPECT_NE(output.find("gadget ID 4"), std::string::npos)
-        << output;
-    EXPECT_NE(output.find("code 1"), std::string::npos)
-        << output;
+    /* each click the next one, and the first after the last */
+    EXPECT_EQ(GetOutput(), "roast: medium\nroast: dark\nroast: light\n");
 }
 
 TEST_F(SimpleGTGadgetTest, NumberGadgetAcceptsKeyboardInput) {
-    int clickX = window_info.x + 80 + 40;
-    int clickY = window_info.y + 71 + 7;
-
-    Click(clickX, clickY);
+    Click(INTEGER);
     RunCyclesWithVBlank(20, 100000);
 
     ClearOutput();
@@ -241,9 +243,7 @@ TEST_F(SimpleGTGadgetTest, NumberGadgetAcceptsKeyboardInput) {
     PressKey(0x44, 0);
     RunCyclesWithVBlank(60, 100000);
 
-    std::string output = GetOutput();
-    EXPECT_NE(output.find("IDCMP_GADGETUP: gadget ID 3"), std::string::npos)
-        << output;
+    EXPECT_EQ(GetOutput(), "grams: 2507\n");
 }
 
 /* CloseWindow MUST be the last test — it terminates the emulated program. */
@@ -254,6 +254,7 @@ TEST_F(SimpleGTGadgetTest, CloseWindow) {
     
     // Program should exit now
     EXPECT_TRUE(lxa_wait_exit(2000)) << "Program should exit after closing window";
+    EXPECT_EQ(lxa_get_exit_code(), 0);
 }
 
 // ============================================================================
@@ -372,6 +373,10 @@ protected:
         lxa_inject_mouse_click(x, y, button);
     }
 
+    void Click(const Place& gadget) {
+        Click(window_info.x + gadget.x + gadget.width / 2, window_info.y + gadget.y + gadget.height / 2);
+    }
+
     void PressKey(int rawkey, int qualifier) {
         lxa_inject_keypress(rawkey, qualifier);
     }
@@ -401,33 +406,26 @@ std::string         SimpleGTGadgetPixelTest::s_env_dir;
 /* ----- Pixel tests ----- */
 
 TEST_F(SimpleGTGadgetPixelTest, CheckboxBorderRendered) {
-    // Checkbox gadget at (20, 60) size 26x11 should have a bevel border
-    // The bevel border adds visible non-background pixels around the checkbox area
-    lxa_flush_display();
-    
-    int checkbox_content = CountContentPixels(
-        window_info.x + 20,
-        window_info.y + 51,
-        window_info.x + 20 + 25,  // 26px wide
-        window_info.y + 51 + 10,  // 11px tall
-        0  // background pen
-    );
-    EXPECT_GT(checkbox_content, 0)
-        << "Checkbox should have visible border/bevel pixels (non-background content)";
+    // The bevel border goes all around the checkbox: light above and left, dark below and right
+    int left = window_info.x + CHECKBOX.x, top = window_info.y + CHECKBOX.y;
+    int right = left + CHECKBOX.width - 1, bottom = top + CHECKBOX.height - 1;
+
+    EXPECT_EQ(CountContentPixels(left, top, right, top), CHECKBOX.width);
+    EXPECT_EQ(CountContentPixels(left, bottom, right, bottom), CHECKBOX.width);
+    EXPECT_EQ(CountContentPixels(left, top, left, bottom), CHECKBOX.height);
+    EXPECT_EQ(CountContentPixels(right, top, right, bottom), CHECKBOX.height);
 }
 
 TEST_F(SimpleGTGadgetPixelTest, CheckboxCheckmarkRenderedAfterClick) {
-    int inner_x1 = window_info.x + 20 + 3;
-    int inner_y1 = window_info.y + 51 + 2;
-    int inner_x2 = window_info.x + 20 + 22;
-    int inner_y2 = window_info.y + 51 + 8;
-    int clickX = window_info.x + 20 + 13;
-    int clickY = window_info.y + 51 + 5;
+    int inner_x1 = window_info.x + CHECKBOX.x + 3;
+    int inner_y1 = window_info.y + CHECKBOX.y + 2;
+    int inner_x2 = window_info.x + CHECKBOX.x + CHECKBOX.width - 4;
+    int inner_y2 = window_info.y + CHECKBOX.y + CHECKBOX.height - 3;
 
     lxa_flush_display();
     int before_pixels = CountContentPixels(inner_x1, inner_y1, inner_x2, inner_y2, 0);
 
-    Click(clickX, clickY);
+    Click(CHECKBOX);
     RunCyclesWithVBlank(20, 100000);
     lxa_flush_display();
 
@@ -437,22 +435,17 @@ TEST_F(SimpleGTGadgetPixelTest, CheckboxCheckmarkRenderedAfterClick) {
 }
 
 TEST_F(SimpleGTGadgetPixelTest, NumberGadgetShowsCursorAndTypedDigitImmediately) {
-    int clickX = window_info.x + 80 + 40;
-    int clickY = window_info.y + 71 + 7;
-    int cursor_x1 = window_info.x + 86 + 16;
-    int cursor_y1 = window_info.y + 74 + 1;
-    int cursor_x2 = cursor_x1 + 4;
+    /* the place behind the digits */
+    int cursor_x1 = window_info.x + TEXT_X + DIGITS * LETTER;
+    int cursor_y1 = window_info.y + TEXT_Y;
+    int cursor_x2 = cursor_x1 + LETTER - 1;
     int cursor_y2 = cursor_y1 + 7;
-    int typed_x1 = window_info.x + 86 + 16;
-    int typed_y1 = window_info.y + 74 + 1;
-    int typed_x2 = typed_x1 + 12;
-    int typed_y2 = typed_y1 + 7;
 
     lxa_flush_display();
     int before_cursor_pixels = CountContentPixels(cursor_x1, cursor_y1, cursor_x2, cursor_y2, 0);
-    int before_typed_pixels = CountContentPixels(typed_x1, typed_y1, typed_x2, typed_y2, 0);
+    EXPECT_EQ(before_cursor_pixels, 0);
 
-    Click(clickX, clickY);
+    Click(INTEGER);
     RunCyclesWithVBlank(20, 100000);
     lxa_flush_display();
 
@@ -464,35 +457,36 @@ TEST_F(SimpleGTGadgetPixelTest, NumberGadgetShowsCursorAndTypedDigitImmediately)
     RunCyclesWithVBlank(20, 100000);
     lxa_flush_display();
 
-    int after_typed_pixels = CountContentPixels(typed_x1, typed_y1, typed_x2, typed_y2, 0);
-    EXPECT_GT(after_typed_pixels, before_typed_pixels)
+    /* the digit is where the cursor was, and the cursor behind it */
+    EXPECT_GT(CountContentPixels(cursor_x1, cursor_y1, cursor_x2, cursor_y2, 0), 0)
         << "Typed digit should be rendered before the number gadget loses focus";
+    EXPECT_EQ(CountContentPixels(cursor_x1 + LETTER, cursor_y1, cursor_x2 + LETTER, cursor_y2, 0), active_cursor_pixels);
 }
 
-/* ---- Cycle gadget: 120x14 at 80,91 in the window ----
+/* ---- Cycle gadget ----
  *
  * On AmigaOS 3.1 there is an arrow image left of a dark line in column 20 and a light one
- * in column 21, both from row 2 to 11 in a gadget 14 high, and the label is centered right of
+ * in column 21, both from row 2 to the third from below, and the label is centered right of
  * them (probe gadtools/cyclelabel; golden SimpleGTGadget/simplegtgadget has this gadget).
  */
 TEST_F(SimpleGTGadgetPixelTest, CycleGadgetHasAnArrowLeftOfItsLines)
 {
-    int gad_left = window_info.x + 80;
-    int gad_top  = window_info.y + 91;
+    int gad_left = window_info.x + CYCLE.x;
+    int gad_top  = window_info.y + CYCLE.y;
 
     lxa_flush_display();
-    int icon_pixels = CountContentPixels(gad_left + 2, gad_top + 1, gad_left + 19, gad_top + 12, 0);
+    int icon_pixels = CountContentPixels(gad_left + 2, gad_top + 1, gad_left + 19, gad_top + CYCLE.height - 2, 0);
     EXPECT_GT(icon_pixels, 4)
         << "the cycle gadget should have an image between its frame and column 20";
 }
 
 TEST_F(SimpleGTGadgetPixelTest, CycleGadgetLines)
 {
-    int gad_left = window_info.x + 80;
-    int gad_top  = window_info.y + 91;
+    int gad_left = window_info.x + CYCLE.x;
+    int gad_top  = window_info.y + CYCLE.y;
 
     lxa_flush_display();
-    for (int y = 2; y <= 11; y++) {
+    for (int y = 2; y <= CYCLE.height - 3; y++) {
         int dark = -1, light = -1;
         lxa_read_pixel(gad_left + 20, gad_top + y, &dark);
         lxa_read_pixel(gad_left + 21, gad_top + y, &light);
@@ -506,13 +500,13 @@ TEST_F(SimpleGTGadgetPixelTest, CycleGadgetNoDropDownArrowOnRightEdge)
     /* The rightmost inner region (last 12 pixels) should contain only
      * label text pixels (sparse), not a filled drop-down arrow block.
      * A drop-down arrow would fill a dense rectangle; text is sparse. */
-    int gad_left = window_info.x + 80;
-    int gad_top  = window_info.y + 91;
+    int gad_left = window_info.x + CYCLE.x;
+    int gad_top  = window_info.y + CYCLE.y;
 
-    int right_x1 = gad_left + 120 - 12;
+    int right_x1 = gad_left + CYCLE.width - 12;
     int right_y1 = gad_top  + 3;
-    int right_x2 = gad_left + 120 - 3;   /* the 3.1 button frame is 2 pixels wide on the right */
-    int right_y2 = gad_top  + 10;
+    int right_x2 = gad_left + CYCLE.width - 3;   /* the 3.1 button frame is 2 pixels wide on the right */
+    int right_y2 = gad_top  + CYCLE.height - 4;
 
     lxa_flush_display();
     int right_pixels = CountContentPixels(right_x1, right_y1, right_x2, right_y2, 0);

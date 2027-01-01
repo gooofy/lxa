@@ -1,246 +1,151 @@
 /*
- * SimpleGTGadget.c - GadTools gadget demonstration
- * 
- * Based on RKM Libraries sample.
- * Tests GadTools library: CreateContext, CreateGadget, GetVisualInfo,
- * GT_RefreshWindow, GT_GetIMsg, GT_ReplyIMsg, and gadget functionality.
+ * SimpleGTGadget: an order for coffee: a number, a cycle gadget, a check box and a button
+ * of gadtools.library, which the window has from the start.
+ *
+ * (C) 2027 by G. Bartsch. Licensed under the MIT License.
  */
-
-#define INTUI_V36_NAMES_ONLY
-
 #include <exec/types.h>
-#include <exec/memory.h>
 #include <intuition/intuition.h>
-#include <intuition/gadgetclass.h>
+#include <intuition/screens.h>
 #include <libraries/gadtools.h>
-#include <graphics/gfxbase.h>
 
 #include <clib/exec_protos.h>
-#include <clib/intuition_protos.h>
 #include <clib/gadtools_protos.h>
-#include <clib/graphics_protos.h>
+#include <clib/intuition_protos.h>
 
 #include <stdio.h>
 
-/* Gadget IDs */
-#define MYGAD_BUTTON     1
-#define MYGAD_CHECKBOX   2
-#define MYGAD_INTEGER    3
-#define MYGAD_CYCLE      4
+struct Library *GadToolsBase, *IntuitionBase;
 
-/* Font for gadgets */
-struct TextAttr Topaz80 = { "topaz.font", 8, 0, 0, };
+enum { GRAMS = 11, ROAST, GROUND, BUY };
 
-/* Cycle gadget labels */
-UBYTE *CycleLabels[] = { "Option 1", "Option 2", "Option 3", NULL };
+static STRPTR g_roasts[] = { (STRPTR)"light", (STRPTR)"medium", (STRPTR)"dark", NULL };
 
-struct Library *IntuitionBase = NULL;
-struct Library *GadToolsBase = NULL;
-struct Library *GfxBase = NULL;
+static struct
+{
+    LONG grams, roast, ground;
+} g_order = { 250, 0, FALSE };
+
+/* Each call gives the last gadget and gets the new one; after a failure all of them give NULL. */
+static struct Gadget *make_gadgets(struct Gadget **list, struct Screen *scr, APTR visual)
+{
+    WORD top = scr->WBorTop + scr->Font->ta_YSize + 1;      /* the window's title bar */
+    struct NewGadget place = { .ng_TextAttr = scr->Font, .ng_VisualInfo = visual, .ng_LeftEdge = 70 };
+    struct Gadget *last = CreateContext(list);
+
+    place.ng_TopEdge = top + 7;
+    place.ng_Width = 76;
+    place.ng_Height = 14;
+    place.ng_GadgetText = (STRPTR)"Grams";
+    place.ng_GadgetID = GRAMS;
+    last = CreateGadget(INTEGER_KIND, last, &place, GTIN_Number, g_order.grams, GTIN_MaxChars, 5, TAG_END);
+
+    place.ng_TopEdge = top + 26;
+    place.ng_Width = 130;
+    place.ng_Height = 15;
+    place.ng_GadgetText = (STRPTR)"Roast";
+    place.ng_GadgetID = ROAST;
+    last = CreateGadget(CYCLE_KIND, last, &place, GTCY_Labels, (ULONG)g_roasts, TAG_END);
+
+    place.ng_TopEdge = top + 46;
+    place.ng_GadgetText = (STRPTR)"as powder";
+    place.ng_GadgetID = GROUND;
+    place.ng_Flags = PLACETEXT_RIGHT;
+    last = CreateGadget(CHECKBOX_KIND, last, &place, GTCB_Checked, g_order.ground, TAG_END);
+
+    place.ng_LeftEdge = 148;
+    place.ng_TopEdge = top + 64;
+    place.ng_Width = 84;
+    place.ng_Height = 16;
+    place.ng_GadgetText = (STRPTR)"Buy";
+    place.ng_GadgetID = BUY;
+    place.ng_Flags = PLACETEXT_IN;
+    return CreateGadget(BUTTON_KIND, last, &place, TAG_END);
+}
+
+static void changed(struct Gadget *gadget, UWORD code)
+{
+    switch (gadget->GadgetID)
+    {
+        case GRAMS:
+            g_order.grams = ((struct StringInfo *)gadget->SpecialInfo)->LongInt;
+            printf("grams: %ld\n", (long)g_order.grams);
+            break;
+        case ROAST:
+            g_order.roast = code;
+            printf("roast: %s\n", g_roasts[code]);
+            break;
+        case GROUND:
+            g_order.ground = (gadget->Flags & GFLG_SELECTED) != 0;
+            printf("powder: %s\n", g_order.ground ? "yes" : "no");
+            break;
+        case BUY:
+            printf("bought: %ld g, %s, %s\n", (long)g_order.grams, g_roasts[g_order.roast], g_order.ground ? "powder" : "beans");
+            break;
+    }
+}
+
+static void watch(struct Window *win)
+{
+    struct IntuiMessage *msg;
+    struct Gadget *gadget;
+    ULONG class = 0;
+    UWORD code;
+
+    while (class != IDCMP_CLOSEWINDOW)
+    {
+        WaitPort(win->UserPort);
+        while (class != IDCMP_CLOSEWINDOW && (msg = GT_GetIMsg(win->UserPort)))
+        {
+            class = msg->Class;
+            code = msg->Code;
+            gadget = msg->IAddress;
+            GT_ReplyIMsg(msg);
+            if (class == IDCMP_GADGETUP)
+                changed(gadget, code);
+            else if (class == IDCMP_REFRESHWINDOW)
+            {
+                GT_BeginRefresh(win);
+                GT_EndRefresh(win, TRUE);
+            }
+        }
+    }
+}
 
 int main(void)
 {
-    struct Screen *mysc;
-    struct Window *mywin;
-    struct Gadget *glist = NULL, *gad;
-    struct NewGadget ng;
-    void *vi;
-    struct IntuiMessage *imsg;
-    ULONG msgClass;
-    BOOL done = FALSE;
+    struct Screen *scr = NULL;
+    struct Window *win = NULL;
+    struct Gadget *list = NULL;
+    APTR visual = NULL;
 
-    printf("SimpleGTGadget: GadTools gadget demonstration\n\n");
-
-    if ((IntuitionBase = OpenLibrary("intuition.library", 37)) == NULL)
+    IntuitionBase = OpenLibrary((STRPTR)"intuition.library", 37);
+    GadToolsBase = OpenLibrary((STRPTR)"gadtools.library", 37);
+    if (IntuitionBase && GadToolsBase)
+        scr = LockPubScreen(NULL);
+    if (scr)
+        visual = GetVisualInfo(scr, TAG_END);
+    if (visual && make_gadgets(&list, scr, visual))
+        win = OpenWindowTags(NULL, WA_PubScreen, (ULONG)scr, WA_Title, (ULONG)"Coffee",
+                             WA_Width, 250, WA_InnerHeight, 88, WA_Gadgets, (ULONG)list,
+                             WA_CloseGadget, TRUE, WA_DragBar, TRUE, WA_DepthGadget, TRUE, WA_Activate, TRUE,
+                             WA_IDCMP, IDCMP_CLOSEWINDOW | IDCMP_REFRESHWINDOW | CYCLEIDCMP | INTEGERIDCMP |
+                                       CHECKBOXIDCMP | BUTTONIDCMP,
+                             TAG_END);
+    if (win)
     {
-        printf("ERROR: Can't open intuition.library v37\n");
-        return 1;
+        GT_RefreshWindow(win, NULL);
+        watch(win);
+        CloseWindow(win);
     }
-
-    if ((GadToolsBase = OpenLibrary("gadtools.library", 37)) == NULL)
-    {
-        printf("ERROR: Can't open gadtools.library v37\n");
-        CloseLibrary(IntuitionBase);
-        return 1;
-    }
-    
-    if ((GfxBase = OpenLibrary("graphics.library", 37)) == NULL)
-    {
-        printf("ERROR: Can't open graphics.library v37\n");
+    FreeGadgets(list);
+    if (visual)
+        FreeVisualInfo(visual);
+    if (scr)
+        UnlockPubScreen(NULL, scr);
+    if (GadToolsBase)
         CloseLibrary(GadToolsBase);
+    if (IntuitionBase)
         CloseLibrary(IntuitionBase);
-        return 1;
-    }
-
-    /* Lock the default public screen */
-    if ((mysc = LockPubScreen(NULL)) == NULL)
-    {
-        printf("ERROR: Can't lock public screen\n");
-        CloseLibrary(GfxBase);
-        CloseLibrary(GadToolsBase);
-        CloseLibrary(IntuitionBase);
-        return 1;
-    }
-
-    /* Get visual info for the screen */
-    if ((vi = GetVisualInfo(mysc, TAG_END)) == NULL)
-    {
-        printf("ERROR: Can't get visual info\n");
-        UnlockPubScreen(NULL, mysc);
-        CloseLibrary(GfxBase);
-        CloseLibrary(GadToolsBase);
-        CloseLibrary(IntuitionBase);
-        return 1;
-    }
-
-    /* Create gadget context */
-    gad = CreateContext(&glist);
-    if (gad == NULL)
-    {
-        printf("ERROR: Can't create gadget context\n");
-        FreeVisualInfo(vi);
-        UnlockPubScreen(NULL, mysc);
-        CloseLibrary(GfxBase);
-        CloseLibrary(GadToolsBase);
-        CloseLibrary(IntuitionBase);
-        return 1;
-    }
-
-    /* Common gadget settings */
-    ng.ng_TextAttr = &Topaz80;
-    ng.ng_VisualInfo = vi;
-    ng.ng_Flags = 0;
-
-    /* Create a button gadget */
-    ng.ng_LeftEdge = 20;
-    ng.ng_TopEdge = 20 + mysc->WBorTop + (mysc->Font->ta_YSize + 1);
-    ng.ng_Width = 120;
-    ng.ng_Height = 14;
-    ng.ng_GadgetText = "Click Me";
-    ng.ng_GadgetID = MYGAD_BUTTON;
-    gad = CreateGadget(BUTTON_KIND, gad, &ng, TAG_END);
-    if (gad) printf("Created BUTTON_KIND gadget at %d,%d size %dx%d\n", gad->LeftEdge, gad->TopEdge, gad->Width, gad->Height);
-
-    /* Create a checkbox gadget */
-    ng.ng_TopEdge += 20;
-    ng.ng_Width = 26;
-    ng.ng_Height = 11;
-    ng.ng_GadgetText = "Checkbox";
-    ng.ng_GadgetID = MYGAD_CHECKBOX;
-    ng.ng_Flags = PLACETEXT_RIGHT;
-    gad = CreateGadget(CHECKBOX_KIND, gad, &ng,
-        GTCB_Checked, FALSE,
-        TAG_END);
-    if (gad) printf("Created CHECKBOX_KIND gadget\n");
-
-    /* Create an integer gadget */
-    ng.ng_LeftEdge = 80;  /* Leave room for PLACETEXT_LEFT label */
-    ng.ng_TopEdge += 20;
-    ng.ng_Width = 80;
-    ng.ng_Height = 14;
-    ng.ng_GadgetText = "Number:";
-    ng.ng_GadgetID = MYGAD_INTEGER;
-    ng.ng_Flags = PLACETEXT_LEFT;
-    gad = CreateGadget(INTEGER_KIND, gad, &ng,
-        GTIN_Number, 42,
-        GTIN_MaxChars, 6,
-        TAG_END);
-    if (gad) printf("Created INTEGER_KIND gadget\n");
-
-    /* Create a cycle gadget */
-    ng.ng_LeftEdge = 80;  /* Leave room for PLACETEXT_LEFT label */
-    ng.ng_TopEdge += 20;
-    ng.ng_Width = 120;
-    ng.ng_Height = 14;
-    ng.ng_GadgetText = "Cycle:";
-    ng.ng_GadgetID = MYGAD_CYCLE;
-    ng.ng_Flags = PLACETEXT_LEFT;
-    gad = CreateGadget(CYCLE_KIND, gad, &ng,
-        GTCY_Labels, (ULONG)CycleLabels,
-        GTCY_Active, 0,
-        TAG_END);
-    if (gad) printf("Created CYCLE_KIND gadget\n");
-
-    if (gad == NULL)
-    {
-        printf("ERROR: Gadget creation failed\n");
-        FreeGadgets(glist);
-        FreeVisualInfo(vi);
-        UnlockPubScreen(NULL, mysc);
-        CloseLibrary(GfxBase);
-        CloseLibrary(GadToolsBase);
-        CloseLibrary(IntuitionBase);
-        return 1;
-    }
-
-    /* Open a window with our gadgets */
-    mywin = OpenWindowTags(NULL,
-        WA_Title, (ULONG)"GadTools Gadget Demo",
-        WA_Gadgets, (ULONG)glist,
-        WA_AutoAdjust, TRUE,
-        WA_Width, 300,
-        WA_InnerHeight, 120,
-        WA_DragBar, TRUE,
-        WA_DepthGadget, TRUE,
-        WA_Activate, TRUE,
-        WA_CloseGadget, TRUE,
-        WA_IDCMP, IDCMP_CLOSEWINDOW | IDCMP_REFRESHWINDOW | 
-                  BUTTONIDCMP | CHECKBOXIDCMP | INTEGERIDCMP | CYCLEIDCMP,
-        WA_PubScreen, (ULONG)mysc,
-        TAG_END);
-
-    if (mywin == NULL)
-    {
-        printf("ERROR: Can't open window\n");
-        FreeGadgets(glist);
-        FreeVisualInfo(vi);
-        UnlockPubScreen(NULL, mysc);
-        CloseLibrary(GfxBase);
-        CloseLibrary(GadToolsBase);
-        CloseLibrary(IntuitionBase);
-        return 1;
-    }
-
-    /* Important: refresh the window after gadgets are added */
-    GT_RefreshWindow(mywin, NULL);
-
-    /* Event loop */
-    while (!done)
-    {
-        Wait(1L << mywin->UserPort->mp_SigBit);
-
-        while ((imsg = GT_GetIMsg(mywin->UserPort)) != NULL)
-        {
-            msgClass = imsg->Class;
-            printf("Received IDCMP class 0x%08lx\n", msgClass);
-            
-            if (msgClass == IDCMP_CLOSEWINDOW)
-            {
-                done = TRUE;
-            }
-            else if (msgClass == IDCMP_REFRESHWINDOW)
-            {
-                GT_BeginRefresh(mywin);
-                GT_EndRefresh(mywin, TRUE);
-            }
-            else if (msgClass == IDCMP_GADGETUP)
-            {
-                struct Gadget *g = (struct Gadget *)imsg->IAddress;
-                printf("IDCMP_GADGETUP: gadget ID %d, code %d\n", g->GadgetID, imsg->Code);
-            }
-
-            GT_ReplyIMsg(imsg);
-        }
-    }
-
-    /* Cleanup */
-    CloseWindow(mywin);
-    FreeGadgets(glist);
-    FreeVisualInfo(vi);
-    UnlockPubScreen(NULL, mysc);
-    CloseLibrary(GfxBase);
-    CloseLibrary(GadToolsBase);
-    CloseLibrary(IntuitionBase);
-
-    return 0;
+    return win ? 0 : 20;
 }
