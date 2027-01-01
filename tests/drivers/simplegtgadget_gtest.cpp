@@ -18,8 +18,7 @@ using namespace lxa::testing;
 #define RAWKEY_7 0x07
 
 /* The places that samples/intuition/simplegtgadget.c gives its gadgets, in the window
- * (golden SimpleGTGadget/simplegtgadget has them from AmigaOS 3.1, too):
- */
+ * (golden SimpleGTGadget/simplegtgadget has them from AmigaOS 3.1, too). */
 struct Place { int x, y, width, height; };
 constexpr Place INTEGER  = {70, 18, 76, 14};    /* its text area: 6 further right, 3 further down */
 constexpr Place CYCLE    = {70, 37, 130, 15};
@@ -224,13 +223,13 @@ TEST_F(SimpleGTGadgetTest, ClickCheckbox) {
 
 TEST_F(SimpleGTGadgetTest, ClickCycle) {
     ClearOutput();
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
         Click(CYCLE);
         RunCyclesWithVBlank(30, 100000);
     }
 
     /* each click the next one, and the first after the last */
-    EXPECT_EQ(GetOutput(), "roast: medium\nroast: dark\nroast: light\n");
+    EXPECT_EQ(GetOutput(), "roast: medium\nroast: dark\nroast: black\nroast: light\n");
 }
 
 TEST_F(SimpleGTGadgetTest, NumberGadgetAcceptsKeyboardInput) {
@@ -410,10 +409,22 @@ TEST_F(SimpleGTGadgetPixelTest, CheckboxBorderRendered) {
     int left = window_info.x + CHECKBOX.x, top = window_info.y + CHECKBOX.y;
     int right = left + CHECKBOX.width - 1, bottom = top + CHECKBOX.height - 1;
 
-    EXPECT_EQ(CountContentPixels(left, top, right, top), CHECKBOX.width);
-    EXPECT_EQ(CountContentPixels(left, bottom, right, bottom), CHECKBOX.width);
-    EXPECT_EQ(CountContentPixels(left, top, left, bottom), CHECKBOX.height);
-    EXPECT_EQ(CountContentPixels(right, top, right, bottom), CHECKBOX.height);
+    auto count = [](int x1, int y1, int x2, int y2, int wanted) {
+        int found = 0, pen;
+
+        for (int y = y1; y <= y2; y++)
+            for (int x = x1; x <= x2; x++)
+                found += lxa_read_pixel(x, y, &pen) && pen == wanted;
+        return found;
+    };
+    constexpr int LIGHT = 2, DARK = 1;
+
+    lxa_flush_display();
+    /* each line but for the corner where it meets one of the other color */
+    EXPECT_EQ(count(left, top, right - 1, top, LIGHT), CHECKBOX.width - 1);
+    EXPECT_EQ(count(left, top, left, bottom - 1, LIGHT), CHECKBOX.height - 1);
+    EXPECT_EQ(count(left + 1, bottom, right, bottom, DARK), CHECKBOX.width - 1);
+    EXPECT_EQ(count(right, top + 1, right, bottom, DARK), CHECKBOX.height - 1);
 }
 
 TEST_F(SimpleGTGadgetPixelTest, CheckboxCheckmarkRenderedAfterClick) {

@@ -19,44 +19,46 @@ struct Library *GadToolsBase, *IntuitionBase;
 
 enum { GRAMS = 11, ROAST, GROUND, BUY };
 
-static STRPTR g_roasts[] = { (STRPTR)"light", (STRPTR)"medium", (STRPTR)"dark", NULL };
+static STRPTR g_roasts[] = { (STRPTR)"light", (STRPTR)"medium", (STRPTR)"dark", (STRPTR)"black", NULL };
 
 static struct
 {
     LONG grams, roast, ground;
 } g_order = { 250, 0, FALSE };
 
-/* Each call gives the last gadget and gets the new one; after a failure all of them give NULL. */
+/* The heights follow the font, the widths are for letters 8 wide; GadTools gives a check box
+ * its own size.  Each call gives the last gadget and gets the new one; after a failure all
+ * of them give NULL. */
 static struct Gadget *make_gadgets(struct Gadget **list, struct Screen *scr, APTR visual)
 {
-    WORD top = scr->WBorTop + scr->Font->ta_YSize + 1;      /* the window's title bar */
+    WORD font = scr->Font->ta_YSize;
     struct NewGadget place = { .ng_TextAttr = scr->Font, .ng_VisualInfo = visual, .ng_LeftEdge = 70 };
     struct Gadget *last = CreateContext(list);
 
-    place.ng_TopEdge = top + 7;
+    place.ng_TopEdge = scr->WBorTop + font + 1 + 7;     /* below the title bar */
     place.ng_Width = 76;
-    place.ng_Height = 14;
+    place.ng_Height = font + 6;
     place.ng_GadgetText = (STRPTR)"Grams";
     place.ng_GadgetID = GRAMS;
     last = CreateGadget(INTEGER_KIND, last, &place, GTIN_Number, g_order.grams, GTIN_MaxChars, 5, TAG_END);
 
-    place.ng_TopEdge = top + 26;
+    place.ng_TopEdge += font + 11;
     place.ng_Width = 130;
-    place.ng_Height = 15;
+    place.ng_Height = font + 7;
     place.ng_GadgetText = (STRPTR)"Roast";
     place.ng_GadgetID = ROAST;
     last = CreateGadget(CYCLE_KIND, last, &place, GTCY_Labels, (ULONG)g_roasts, TAG_END);
 
-    place.ng_TopEdge = top + 46;
+    place.ng_TopEdge += font + 12;
     place.ng_GadgetText = (STRPTR)"as powder";
     place.ng_GadgetID = GROUND;
     place.ng_Flags = PLACETEXT_RIGHT;
     last = CreateGadget(CHECKBOX_KIND, last, &place, GTCB_Checked, g_order.ground, TAG_END);
 
     place.ng_LeftEdge = 148;
-    place.ng_TopEdge = top + 64;
+    place.ng_TopEdge += font + 10;
     place.ng_Width = 84;
-    place.ng_Height = 16;
+    place.ng_Height = font + 8;
     place.ng_GadgetText = (STRPTR)"Buy";
     place.ng_GadgetID = BUY;
     place.ng_Flags = PLACETEXT_IN;
@@ -127,7 +129,7 @@ int main(void)
         visual = GetVisualInfo(scr, TAG_END);
     if (visual && make_gadgets(&list, scr, visual))
         win = OpenWindowTags(NULL, WA_PubScreen, (ULONG)scr, WA_Title, (ULONG)"Coffee",
-                             WA_Width, 250, WA_InnerHeight, 88, WA_Gadgets, (ULONG)list,
+                             WA_Width, 250, WA_InnerHeight, 56 + 4 * scr->Font->ta_YSize, WA_Gadgets, (ULONG)list,
                              WA_CloseGadget, TRUE, WA_DragBar, TRUE, WA_DepthGadget, TRUE, WA_Activate, TRUE,
                              WA_IDCMP, IDCMP_CLOSEWINDOW | IDCMP_REFRESHWINDOW | CYCLEIDCMP | INTEGERIDCMP |
                                        CHECKBOXIDCMP | BUTTONIDCMP,
