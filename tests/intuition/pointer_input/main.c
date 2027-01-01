@@ -38,7 +38,7 @@ static void print(const char *s)
     Write(out, (CONST APTR)s, len);
 }
 
-static UWORD busy_pointer[] = {         /* a box with a cross in it, 16 x 16 */
+static UWORD busy_pointer[] = {         /* a box with a cross in it, 16 x 14 */
     0x0000, 0x0000,
     0xffff, 0xffff,
     0x8001, 0xffff,
@@ -47,8 +47,6 @@ static UWORD busy_pointer[] = {         /* a box with a cross in it, 16 x 16 */
     0x8811, 0xf7ef,
     0x8421, 0xfbdf,
     0x8241, 0xfdbf,
-    0x8181, 0xfe7f,
-    0x8181, 0xfe7f,
     0x8241, 0xfdbf,
     0x8421, 0xfbdf,
     0x8811, 0xf7ef,
@@ -167,10 +165,10 @@ int main(void)
     }
 
     print("Test 1: SetPointer() / ClearPointer()...\n");
-    SetPointer(window, busy_pointer, 16, 16, -6, 0);
+    SetPointer(window, busy_pointer, 14, 16, -8, -7);
     if (window->Pointer == busy_pointer &&
-        window->PtrHeight == 16 && window->PtrWidth == 16 &&
-        window->XOffset == -6 && window->YOffset == 0) {
+        window->PtrHeight == 14 && window->PtrWidth == 16 &&
+        window->XOffset == -8 && window->YOffset == -7) {
         print("  OK: SetPointer stores pointer metadata\n");
     } else {
         print("  FAIL: SetPointer did not store pointer metadata\n");
