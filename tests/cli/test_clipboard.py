@@ -285,7 +285,7 @@ class Base(unittest.TestCase):
             self.assertEqual(clips, [(2, ftxt(b"newer"))])
         self.assertEqual(self.paste(), "newer")
 
-    def until(self, value, ask, seconds=5):
+    def until(self, value, ask, seconds=30):
         end = time.monotonic() + seconds
         while (got := ask()) != value and time.monotonic() < end:
             time.sleep(0.1)
@@ -791,14 +791,14 @@ class WaylandTest(NiriBase):
         self.ends(p)
         p.stdin.write(text if isinstance(text, bytes) else text.encode())
         p.stdin.close()
-
-        def there():
-            try:
-                return self.paste_bytes(5)
-            except subprocess.TimeoutExpired:       # the clip before it, of a program that does not answer
-                return None
-        self.until(text if isinstance(text, bytes) else text.encode(), there, 30)
+        self.until(text if isinstance(text, bytes) else text.encode(), self.there)
         return p
+
+    def there(self):
+        try:
+            return self.paste_bytes(5)
+        except subprocess.TimeoutExpired:       # the clip before it, of a program that does not answer
+            return None
 
     def paste_bytes(self, seconds=10):
         return subprocess.run(["wl-paste", "-n"], env={**self.env, **self.host}, capture_output=True,
@@ -862,12 +862,14 @@ class WaylandTest(NiriBase):
     def test_a_host_program_that_does_not_answer(self):
         self.start()
         self.put(ftxt(b"amiga"))
+        self.arrives("amiga")
         self.ask("hook", 0, 1)
         host = self.copy("one", "--type", "text/plain")
         self.until((3, ftxt(b"one")), self.get)
         host = self.copy("two")
         self.until((4, ftxt(b"two")), self.get)
         self.put(ftxt(b"amiga"))
+        self.arrives("amiga")
         self.ask("hook", 0, 0)
         host = self.copy("three")
         host.send_signal(signal.SIGSTOP)
@@ -1092,8 +1094,25 @@ class XwaylandTest(WaylandTest):
     def arrives(self, text):
         """lxa's clip is in Xwayland's clipboard at once; the program that
         passes it on to the compositor (niri: xwayland-satellite) does so when
-        it gets to it"""
-        self.until(text, self.paste)
+        it gets to it.  Until then no test may copy on the host: the late Amiga clip
+        would take the place of the new one, in the compositor, too."""
+        self.until(text.encode(), self.there)
+
+    def until(self, value, ask, seconds=30):
+        """xwayland-satellite 0.8.3 on a busy machine sometimes leaves a request for the
+        clip unanswered until something else happens on its display, half a minute and
+        more.  So something does, after two seconds: another program asks."""
+        asked = time.monotonic()
+
+        def ask_twice():
+            nonlocal asked
+            if time.monotonic() - asked > 2 and shutil.which("xclip"):
+                asked = time.monotonic()
+                subprocess.run(["timeout", "5", "xclip", "-o", "-selection", "clipboard", "-t", "TARGETS"],
+                               env={**self.env, "DISPLAY": self.shown["DISPLAY"]}, stdin=subprocess.DEVNULL,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return ask()
+        super().until(value, ask_twice, seconds)
 
 
 if __name__ == "__main__":
