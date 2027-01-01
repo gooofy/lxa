@@ -10,6 +10,7 @@ Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 - `ActivateWindow(NULL)` does nothing, as on 3.1; before, no window was active after it (probe `intuition/activatenone`).
 - lxa no longer crashes when a program asks for a library or device with an address as its name where no memory is, and the message about a missing library no longer names the shell's drawer when a helper of a command asked for it.
 - **For developers**: `src/alib` has the functions of Commodore's amiga.lib (`NewList()`, `CreatePort()`, `DoMethod()`, `HotKey()`, memory pools, ...) under the MIT License, for any Amiga program ([src/alib/README.md](src/alib/README.md)). lxa's own programs, samples and tests use them; nothing of the cross-compiler's `libamiga.a` is linked any more.
+- **Correction to 0.17.0**: its `THIRD-PARTY.md` says that nothing in an installation contains any of `libamiga.a`, a file of unknown terms. `SYS:Tools/SaveLook`, once built, did: the calls of libraries. The release itself was source only, so lxa passed on no such program; an installation made from it has one.
 
 ## 0.17.0
 

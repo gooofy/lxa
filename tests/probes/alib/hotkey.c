@@ -8,23 +8,24 @@
 #include "alibprobe.h"
 #include "../commodities/cxprobe.h"
 
-/* CreateCxObj(), which is also CxFilter(), CxSender() and CxTranslate(), fails at
- * the call for which `calls_left` is 0; for the probe only, under Forbid() */
-extern APTR real_create;
+/* A function of a library that fails at the call for which `calls_left` is 0, in
+ * place of the real one; for the probe only, under Forbid().  CreateCxObj() is also
+ * CxFilter(), CxSender() and CxTranslate(). */
+extern APTR real_function;
 extern LONG calls_left;
-extern APTR failing_create();
+extern APTR failing();
 __asm__("       .text\n"
         "       .even\n"
-        "       .globl  _failing_create\n"
-        "_failing_create:\n"
+        "       .globl  _failing\n"
+        "_failing:\n"
         "       subq.l  #1,_calls_left\n"
         "       bcs.s   1f\n"
-        "       move.l  _real_create,-(sp)\n"
+        "       move.l  _real_function,-(sp)\n"
         "       rts\n"
         "1:     moveq   #0,d0\n"
         "       rts\n"
-        "       .globl  _real_create\n"
-        "_real_create: .long 0\n"
+        "       .globl  _real_function\n"
+        "_real_function: .long 0\n"
         "       .globl  _calls_left\n"
         "_calls_left: .long 0\n");
 
@@ -89,6 +90,7 @@ int main(void)
     struct IOStdReq *io = CreateStdIO(port);
     struct NewBroker nb = {NB_VERSION, (STRPTR)"alib probe", (STRPTR)"", (STRPTR)"", 0, 0, 0, NULL, 0};
     CxObj *broker, *filter;
+    struct InputEvent *events;
     ULONG i, lost;
 
     if (!cx_open())
@@ -117,10 +119,10 @@ int main(void)
     DeleteCxObjAll(filter);
     all_from_here();
     for (i = 0; i < 3; i++) {
-        real_create = SetFunction(CxBase, -30, (APTR)failing_create);
+        real_function = SetFunction(CxBase, -30, (APTR)failing);
         calls_left = i;
         filter = HotKey((STRPTR)"f1", port, 5);
-        SetFunction(CxBase, -30, real_create);
+        SetFunction(CxBase, -30, real_function);
         probe_s("object ");
         probe_dec(i + 1);
         P_NULL(" cannot be made", filter);
@@ -160,6 +162,18 @@ int main(void)
     memory_here();
     P_NULL("without memory", (APTR)lost);
     all_back("InvertString");
+    for (i = 0; i < 5; i++) {                   /* the copy of the text, three events, none */
+        all_from_here();
+        real_function = SetFunction((struct Library *)SysBase, -198, (APTR)failing);    /* AllocMem() */
+        calls_left = i;
+        events = InvertString((STRPTR)"abc", NULL);
+        SetFunction((struct Library *)SysBase, -198, real_function);
+        FreeIEvents(events);
+        probe_s("allocation ");
+        probe_dec(i + 1);
+        P_NULL(" fails", events);
+        all_back("InvertString");
+    }
 
     CloseLibrary(CxBase);
     DeleteStdIO(io);

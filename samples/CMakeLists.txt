@@ -565,7 +565,6 @@ endforeach()
 
 # Custom target to build all samples
 add_custom_target(lxa-samples ALL DEPENDS ${ALL_SAMPLES})
-list_amiga(samples ${ALL_SAMPLES})
 
 # Add dependency to ensure samples are built
 add_dependencies(lxa-samples lxa.rom alib)

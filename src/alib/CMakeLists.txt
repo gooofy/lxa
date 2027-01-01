@@ -41,10 +41,3 @@ function(link_amiga variable program libc)
     file(MAKE_DIRECTORY ${dir})
     set(${variable} -nodefaultlibs -Wl,--start-group ${libs_${libc}} -lgcc -Wl,--end-group -Wl,-Map,${map} PARENT_SCOPE)
 endfunction()
-
-# list_amiga(<name> <file>...): what a target makes, for ctest alib_check.  Programs
-# that are left in an old build directory are not in any list.
-function(list_amiga name)
-    string(REPLACE ";" "\n" files "${ARGN}")
-    file(WRITE ${TARGET_BINARY_DIR}/maps/${name}.list "${files}\n")
-endfunction()

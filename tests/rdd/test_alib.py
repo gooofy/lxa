@@ -164,7 +164,7 @@ class Check(unittest.TestCase):
 
     def test_libamiga_is_found(self):
         self.link("-Wl,-Map," + self.map)
-        count, _, problems = self.check()
+        count, problems = self.check()
         self.assertEqual(count, 1)
         self.assertRegex(problems[0], r"^samples/program: has NewList\.o.* of libamiga\.a$")
 
@@ -172,29 +172,35 @@ class Check(unittest.TestCase):
         newlist = os.path.join(self.build, "newlist.o")
         self.assertEqual(gcc("-c", "-o", newlist, os.path.join(ALIB, "newlist.c")).returncode, 0)
         self.link(newlist, *LIBRARIES, "-Wl,-Map," + self.map)
-        self.assertEqual(self.check(), (1, 0, []))
+        self.assertEqual(self.check(), (1, []))
 
     def test_a_program_nobody_knows(self):
         self.link()
-        self.assertRegex(self.check()[2][0], "^samples/program: no map")
+        self.assertRegex(self.check()[1][0], "^samples/program: no map")
+
+    def test_linked_again_without_a_map(self):
         with open(self.map, "w"):
             pass
-        os.utime(self.map, (time.time() - 3600,) * 2)
-        self.assertRegex(self.check()[2][0], "older")
-
-    def test_a_program_of_an_earlier_build(self):
+        os.utime(self.map, (time.time() - 10,) * 2)
         self.link()
-        programs = os.path.join(self.build, "target", "maps", "samples.list")
-        with open(programs, "w") as f:
-            f.write(os.path.join(self.build, "target", "samples", "another") + "\n")
-        later = os.path.getmtime(self.program) + 10
-        os.utime(programs, (later, later))
-        self.assertEqual(self.check(), (0, 1, []))
-        with open(programs, "w") as f:
-            f.write(self.program + "\n")
-        os.utime(programs, (later, later))
-        self.assertEqual(self.check()[:2], (1, 0))
-        self.assertRegex(self.check()[2][0], "no map")
+        self.assertRegex(self.check()[1][0], "older")
+
+    def test_cmake_runs_again(self):
+        """A program of a rule without link_amiga() fails, and still does after cmake has run again."""
+        with open(os.path.join(self.build, "CMakeLists.txt"), "w") as f:
+            f.write("cmake_minimum_required(VERSION 3.16)\nproject(t NONE)\nset(M68K_PREFIX %s)\n"
+                    "set(TARGET_BINARY_DIR %s/target)\nadd_subdirectory(%s target/alib)\n"
+                    "link_amiga(link ${TARGET_BINARY_DIR}/samples/other nix20)\n"
+                    % (fd.M68K_PREFIX, self.build, ALIB))
+        self.link()
+        before = os.path.getmtime(self.program) - 100
+        os.utime(self.program, (before, before))
+        for run in ("cmake", "cmake again"):
+            r = subprocess.run(["cmake", "-S", self.build, "-B", self.build], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            count, problems = self.check()
+            self.assertEqual(count, 1, run)
+            self.assertRegex(problems[0], "^samples/program: no map")
 
 
 if __name__ == "__main__":

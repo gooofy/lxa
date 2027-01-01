@@ -55,3 +55,13 @@ f2 no messages
 InvertString: memory back, signals back
 without memory = NULL
 InvertString: memory back, signals back
+allocation 1 fails = NULL
+InvertString: memory back, signals back
+allocation 2 fails = NULL
+InvertString: memory back, signals back
+allocation 3 fails = NULL
+InvertString: memory back, signals back
+allocation 4 fails = NULL
+InvertString: memory back, signals back
+allocation 5 fails = non-NULL
+InvertString: memory back, signals back

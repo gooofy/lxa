@@ -434,7 +434,6 @@ install(FILES ${SAVELOOK_OUTPUT}
 
 # Custom target to build all system commands
 add_custom_target(lxa-sys ALL DEPENDS ${ALL_COMMANDS})
-list_amiga(sys ${ALL_COMMANDS} ${LIBS_OUTPUTS})
 
 # Add dependency to ensure commands are built
 add_dependencies(lxa-sys lxa.rom alib)

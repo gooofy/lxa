@@ -163,6 +163,9 @@ The compiler's `libamiga.a`, a file without source, origin or terms that seems t
 be Commodore's `amiga.lib` in another format, is in no program of a build, tests
 included: lxa has its own functions of that kind (`src/alib`, MIT), and ctest
 `alib_check` reads the linker's map of every program.
+**Version 0.17.0**: its list says that nothing in an installation contains any of
+`libamiga.a`. That is wrong: `SYS:Tools/SaveLook`, once built, has the calls of
+libraries from it. The release itself was source only, without that program.
 
 | Library | Ends up in |
 |---|---|

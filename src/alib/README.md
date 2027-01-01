@@ -26,8 +26,8 @@ and `libamiga.a` supplies only what is missing.
 - All functions take their arguments on the stack (the C convention of GCC) and
   keep D2-D7 and A2-A6. They compile for the 68000 and later, with any `-O`.
 - They use the library bases of the program, which opens the libraries:
-  `SysBase` always, `CxBase` and `KeymapBase` for `HotKey()` and `InvertString()`,
-  `IconBase` for the tool types, `DOSBase` for these two, `GfxBase` for
+  `SysBase` always, `CxBase` for `HotKey()` and `InvertString()`, `IconBase` for
+  the tool types, `DOSBase` for `ArgArrayInit()` and `ArgInt()`, `GfxBase` for
   `waitbeam()`. With libnix a base that the program does not define is opened at
   its start (`-lstubs`).
 - Kickstart 2.0 (V37) is enough; the memory pools work without exec's (V39).
@@ -50,7 +50,10 @@ and `libamiga.a` supplies only what is missing.
 `CxFilter()`, `CxSender()` and the others like them are macros in
 `<libraries/commodities.h>`. Left out, because no program of lxa uses them: the
 number conversions of 1.x (`afp`, `arnd`, `dbf`, `fpa`, `fpbcd`), `ACrypt()`, and
-ARexx's `CheckRexxMsg()`, `GetRexxVar()` and `SetRexxVar()`.
+ARexx's `CheckRexxMsg()`, `GetRexxVar()` and `SetRexxVar()`. Not here either,
+and not in `<clib/alib_protos.h>`: `AsmCreatePool()`, `AsmDeletePool()`,
+`AsmAllocPooled()` and `AsmFreePooled()`, the pool functions with arguments in
+registers, and `sprintf()`, which the C library has.
 
 ## Calls of libraries
 
@@ -79,6 +82,11 @@ this differs on purpose:
   program's drawer, whatever the current directory is.
 - `LibCreatePool()` before V39 takes a threshold as large as the puddle, as exec
   does, and its pools give back all their memory.
+
+Two functions have no such comparison and follow the documentation alone:
+`InvertString()`, because the linker crashes on that part of `libamiga.a`, and
+`SetSuperAttrs()`, because the one of `libamiga.a` hangs AmigaOS 3.1 in a plain
+call.
 
 `FastRand()` and `RangeRand()` give the same numbers for the same seed; the
 formula in the autodoc is not what `FastRand()` does.
