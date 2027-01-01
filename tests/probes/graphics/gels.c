@@ -115,8 +115,8 @@ static void copper(void)
 
     gp_section("UCopperListInit again");
     ucl->CopList = cl ? cl : first;
-    /* the instructions go back before new ones are allocated: to the same place when the
-     * number is the same (with another number that depends on what else is free) */
+    /* A larger number replaces the instructions; where the new ones are depends on what else
+     * is free.  With the same number they stay (probe graphics/coplist). */
     UCopperListInit(ucl, 3);
     saved_ins = first->CopIns;
     again = UCopperListInit(ucl, 3);

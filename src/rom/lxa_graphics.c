@@ -6486,6 +6486,28 @@ static VOID _graphics_InitView ( register struct GfxBase * GfxBase __asm("a6"),
     view->Modes = 0;
 }
 
+/* Gives a block of a user copper list a buffer for n instructions; without memory it has none */
+static BOOL graphics_set_copins(struct CopList *cop_list, LONG n)
+{
+    if (cop_list->CopIns)
+        FreeMem(cop_list->CopIns, (ULONG)cop_list->MaxCount * sizeof(struct CopIns));
+    cop_list->CopIns = n > 0 ? AllocMem((ULONG)n * sizeof(struct CopIns), MEMF_PUBLIC | MEMF_CLEAR) : NULL;
+    cop_list->MaxCount = cop_list->CopIns ? (WORD)n : 0;
+    return cop_list->CopIns != NULL;
+}
+
+static struct CopList *graphics_new_coplist(LONG n)
+{
+    struct CopList *cop_list = AllocMem(sizeof(struct CopList), MEMF_PUBLIC | MEMF_CLEAR);
+
+    if (cop_list && !graphics_set_copins(cop_list, n))
+    {
+        FreeMem(cop_list, sizeof(struct CopList));
+        cop_list = NULL;
+    }
+    return cop_list;
+}
+
 static VOID _graphics_CBump ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct UCopList * copList __asm("a1"))
 {
@@ -6500,6 +6522,8 @@ static VOID _graphics_CBump ( register struct GfxBase * GfxBase __asm("a6"),
         return;
 
     current = copList->CopList;
+    if (!current->CopPtr)
+        return;
     current->Count++;
 
     if (current->Count == current->MaxCount)
@@ -6507,22 +6531,20 @@ static VOID _graphics_CBump ( register struct GfxBase * GfxBase __asm("a6"),
         next = current->Next;
         if (!next)
         {
-            next = (struct CopList *)AllocMem(sizeof(struct CopList), MEMF_PUBLIC | MEMF_CLEAR);
-            if (!next)
-                return;
-
             /* AmigaOS 3.1 continues in blocks of 16 instructions (reference) */
-            next->CopIns = (struct CopIns *)AllocMem(16 * sizeof(struct CopIns), MEMF_PUBLIC | MEMF_CLEAR);
-            if (!next->CopIns)
+            next = graphics_new_coplist(16);
+            if (!next)
             {
-                FreeMem(next, sizeof(struct CopList));
+                /* the next instruction takes this one's place; 3.1 writes it
+                 * behind the end of the block */
+                current->Count--;
                 return;
             }
-
-            next->CopPtr = next->CopIns;
-            next->MaxCount = 16;
             current->Next = next;
         }
+        /* one that is there from before UCopperListInit() begins anew */
+        next->Count = 0;
+        next->CopPtr = next->CopIns;
 
         next->CopPtr->OpCode = current->CopPtr->OpCode;
         next->CopPtr->u3.nxtlist = current->CopPtr->u3.nxtlist;
@@ -7978,22 +8000,6 @@ static BOOL region_ClearRectRegion_abs ( register struct GfxBase * GfxBase __asm
     return TRUE;
 }
 
-static VOID _graphics_FreeVPortCopLists ( register struct GfxBase * GfxBase __asm("a6"),
-                                                        register struct ViewPort * vp __asm("a0"))
-{
-    DPRINTF(LOG_DEBUG, "_graphics: FreeVPortCopLists(vp=0x%08lx)\n", (ULONG)vp);
-    
-    if (vp)
-    {
-        graphics_free_placeholder_coplist(vp->DspIns);
-        graphics_free_placeholder_coplist(vp->SprIns);
-        graphics_free_placeholder_coplist(vp->ClrIns);
-        vp->DspIns = NULL;
-        vp->SprIns = NULL;
-        vp->ClrIns = NULL;
-    }
-}
-
 static VOID _graphics_FreeCopList ( register struct GfxBase * GfxBase __asm("a6"),
                                                         register struct CopList * copList __asm("a0"))
 {
@@ -8008,6 +8014,28 @@ static VOID _graphics_FreeCopList ( register struct GfxBase * GfxBase __asm("a6"
             FreeMem(copList->CopIns, (ULONG)copList->MaxCount * sizeof(struct CopIns));
         FreeMem(copList, sizeof(struct CopList));
         copList = next;
+    }
+}
+
+static VOID _graphics_FreeVPortCopLists ( register struct GfxBase * GfxBase __asm("a6"),
+                                                        register struct ViewPort * vp __asm("a0"))
+{
+    DPRINTF(LOG_DEBUG, "_graphics: FreeVPortCopLists(vp=0x%08lx)\n", (ULONG)vp);
+    
+    if (vp)
+    {
+        graphics_free_placeholder_coplist(vp->DspIns);
+        graphics_free_placeholder_coplist(vp->SprIns);
+        graphics_free_placeholder_coplist(vp->ClrIns);
+        vp->DspIns = NULL;
+        vp->SprIns = NULL;
+        vp->ClrIns = NULL;
+        if (vp->UCopIns)                /* AllocMem() of the program, ours from now on */
+        {
+            _graphics_FreeCopList(GfxBase, vp->UCopIns->FirstCopList);
+            FreeMem(vp->UCopIns, sizeof(struct UCopList));
+            vp->UCopIns = NULL;
+        }
     }
 }
 
@@ -8468,37 +8496,26 @@ static struct CopList * _graphics_UCopperListInit ( register struct GfxBase * Gf
 
     n = (LONG)(WORD)n;  /* sign-extend: GCC m68k move.w workaround */
 
-    if (!uCopList || n < 0)
+    if (!uCopList)
         return NULL;
 
-    /* re-initialisation (AmigaOS 3.1, reference): the first block and its
-     * instruction buffer are reused, MaxCount takes the new size and the
-     * list continues at the first block; following blocks stay linked */
-    if (uCopList->FirstCopList && uCopList->FirstCopList->MaxCount != 0 && uCopList->FirstCopList->CopIns)
-    {
-        copList = uCopList->FirstCopList;
-        copList->Count = 0;
-        copList->MaxCount = (WORD)n;
-        copList->CopPtr = copList->CopIns;
-        uCopList->CopList = copList;
-        return copList;
-    }
-
-    copList = (struct CopList *)AllocMem(sizeof(struct CopList), MEMF_PUBLIC | MEMF_CLEAR);
+    /* Called again (AmigaOS 3.1, probe graphics/coplist): the first block stays, and
+     * so do the ones behind it.  Its buffer and MaxCount stay, too, unless more
+     * instructions are asked for than it has room for: then the old buffer is freed
+     * and a new one allocated.  Without memory for that the block is returned all the
+     * same, without a buffer and with MaxCount 0, and the next call can give it one. */
+    copList = uCopList->FirstCopList;
     if (!copList)
-        return NULL;
-
-    copList->MaxCount = (WORD)n;
-    copList->Count = 0;
-    copList->CopIns = (struct CopIns *)AllocMem((ULONG)n * sizeof(struct CopIns), MEMF_PUBLIC | MEMF_CLEAR);
-    if (!copList->CopIns)
     {
-        FreeMem(copList, sizeof(struct CopList));
-        return NULL;
+        copList = uCopList->FirstCopList = graphics_new_coplist(n);
+        if (!copList)
+            return NULL;
     }
+    else if (n > copList->MaxCount)
+        graphics_set_copins(copList, n);
 
+    copList->Count = 0;
     copList->CopPtr = copList->CopIns;
-    uCopList->FirstCopList = copList;
     uCopList->CopList = copList;
     return copList;
 }

@@ -7362,6 +7362,9 @@ LONG _intuition_CloseScreen ( register struct IntuitionBase * IntuitionBase __as
         FreeMem(screen->ViewPort.RasInfo, sizeof(struct RasInfo));
     }
 
+    /* also the user copper list that the program gave it (probe graphics/coplist) */
+    FreeVPortCopLists(&screen->ViewPort);
+
     if (screen->ViewPort.ColorMap)
     {
         if (screen->ViewPort.ColorMap->cm_vpe)
