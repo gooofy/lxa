@@ -1,155 +1,72 @@
 /*
- * intuitext.c - Integration test for IntuiText rendering
- * 
- * Based on RKM sample code, enhanced for automated testing.
- * Tests: PrintIText(), GetScreenDrawInfo(), LockPubScreen(), UnlockPubScreen(), FreeScreenDrawInfo()
+ * IntuiText: PrintIText() with a list of texts and with a single one at the right edge, in a
+ * window as large as the screen.  It closes after two seconds.
+ *
+ * (C) 2027 by G. Bartsch. Licensed under the MIT License.
  */
-
-#define INTUI_V36_NAMES_ONLY
-
 #include <exec/types.h>
 #include <intuition/intuition.h>
 #include <intuition/screens.h>
 
-#include <clib/exec_protos.h>
 #include <clib/dos_protos.h>
+#include <clib/exec_protos.h>
 #include <clib/intuition_protos.h>
 
 #include <stdio.h>
 
-struct Library *IntuitionBase = NULL;
+struct Library *IntuitionBase;
 
-#define MYTEXT_LEFT (0)
-#define MYTEXT_TOP  (0)
+static struct IntuiText g_platform = {
+    .FrontPen = 2, .BackPen = 3, .DrawMode = JAM2, .LeftEdge = 200, .TopEdge = 0, .IText = (UBYTE *)"Platform 9"
+};
+static struct IntuiText g_train = {
+    .FrontPen = 3, .DrawMode = JAM1, .LeftEdge = 16, .TopEdge = 12, .IText = (UBYTE *)"Night train to Bergen", .NextText = &g_platform
+};
+static struct IntuiText g_time = {
+    .DrawMode = JAM1, .IText = (UBYTE *)"23:25", .NextText = &g_train       /* in the color for texts */
+};
 
-VOID main(int argc, char **argv)
+static void write_texts(struct Window *win, struct DrawInfo *look)
 {
-    struct Screen    *screen;
-    struct DrawInfo  *drawinfo;
-    struct Window    *win;
-    struct IntuiText  myIText;
-    struct TextAttr   myTextAttr;
-    
-    ULONG myTEXTPEN;
-    ULONG myBACKGROUNDPEN;
-    
-    IntuitionBase = OpenLibrary("intuition.library",37);
-    if (IntuitionBase)
+    struct IntuiText late = {
+        .FrontPen = look->dri_Pens[TEXTPEN], .DrawMode = JAM1,
+        .ITextFont = win->WScreen->Font,        /* the others take the window's */
+        .IText = (UBYTE *)"40 minutes late"
+    };
+
+    g_time.FrontPen = look->dri_Pens[TEXTPEN];
+    PrintIText(win->RPort, &g_time, 36, 20);
+    printf("three texts written\n");
+    PrintIText(win->RPort, &late, win->Width - win->BorderRight - 8 - IntuiTextLength(&late), 60);
+    printf("one text written at the right\n");
+}
+
+int main(void)
+{
+    struct Screen *scr;
+    struct DrawInfo *look;
+    struct Window *win = NULL;
+
+    IntuitionBase = OpenLibrary((STRPTR)"intuition.library", 37);
+    if (!IntuitionBase)
+        return 20;
+    scr = LockPubScreen(NULL);
+    look = scr ? GetScreenDrawInfo(scr) : NULL;
+    if (look)
+        win = OpenWindowTags(NULL, WA_PubScreen, (ULONG)scr, WA_NoCareRefresh, TRUE, TAG_END);      /* no size */
+    if (win)
     {
-        printf("IntuiText: Locking public screen...\n");
-        screen = LockPubScreen(NULL);
-        if (screen)
-        {
-            printf("IntuiText: Public screen locked (0x%08lx)\n", (ULONG)screen);
-            
-            printf("IntuiText: Getting screen draw info...\n");
-            drawinfo = GetScreenDrawInfo(screen);
-            if (drawinfo)
-            {
-                printf("IntuiText: DrawInfo obtained\n");
-                
-                /* Get pens from screen */
-                myTEXTPEN = drawinfo->dri_Pens[TEXTPEN];
-                myBACKGROUNDPEN = drawinfo->dri_Pens[BACKGROUNDPEN];
-                
-                printf("IntuiText: Text pen: %ld, Background pen: %ld\n",
-                       myTEXTPEN, myBACKGROUNDPEN);
-                
-                /* Create TextAttr from screen font */
-                myTextAttr.ta_Name  = drawinfo->dri_Font->tf_Message.mn_Node.ln_Name;
-                myTextAttr.ta_YSize = drawinfo->dri_Font->tf_YSize;
-                myTextAttr.ta_Style = drawinfo->dri_Font->tf_Style;
-                myTextAttr.ta_Flags = drawinfo->dri_Font->tf_Flags;
-                
-                printf("IntuiText: Font: %s, YSize: %ld\n",
-                       myTextAttr.ta_Name, (LONG)myTextAttr.ta_YSize);
-                
-                /* Open window on public screen */
-                printf("IntuiText: Opening window...\n");
-                win = OpenWindowTags(NULL,
-                                    WA_PubScreen, screen,
-                                    WA_RMBTrap, TRUE,
-                                    TAG_END);
-                if (win)
-                {
-                    printf("IntuiText: Window opened (%ldx%ld at %ld,%ld)\n",
-                           (LONG)win->Width, (LONG)win->Height,
-                           (LONG)win->LeftEdge, (LONG)win->TopEdge);
-                    printf("IntuiText: BorderTop=%ld BorderLeft=%ld\n",
-                           (LONG)win->BorderTop, (LONG)win->BorderLeft);
-                    
-                    /* Set up IntuiText */
-                    myIText.FrontPen    = myTEXTPEN;
-                    myIText.BackPen     = myBACKGROUNDPEN;
-                    myIText.DrawMode    = JAM2;
-                    myIText.LeftEdge    = MYTEXT_LEFT;
-                    myIText.TopEdge     = MYTEXT_TOP;
-                    myIText.ITextFont   = &myTextAttr;
-                    myIText.IText       = (UBYTE *)"Hello, World.  ;-)";
-                    myIText.NextText    = NULL;
-                    
-                    /* Draw text at position 10,10 */
-                    printf("IntuiText: Drawing text with PrintIText()...\n");
-                    PrintIText(win->RPort, &myIText, 10, 10);
-                    printf("IntuiText: Text drawn successfully\n");
-                    
-                    /* Test with multiple IntuiText structures */
-                    struct IntuiText text2, text3;
-                    
-                    text2.FrontPen = 2;
-                    text2.BackPen = myBACKGROUNDPEN;
-                    text2.DrawMode = JAM2;
-                    text2.LeftEdge = 0;
-                    text2.TopEdge = 15;
-                    text2.ITextFont = &myTextAttr;
-                    text2.IText = (UBYTE *)"Line 2 - Red";
-                    text2.NextText = &text3;
-                    
-                    text3.FrontPen = 3;
-                    text3.BackPen = myBACKGROUNDPEN;
-                    text3.DrawMode = JAM2;
-                    text3.LeftEdge = 0;
-                    text3.TopEdge = 30;
-                    text3.ITextFont = &myTextAttr;
-                    text3.IText = (UBYTE *)"Line 3 - Green";
-                    text3.NextText = NULL;
-                    
-                    printf("IntuiText: Drawing chained IntuiText...\n");
-                    PrintIText(win->RPort, &text2, 10, 10);
-                    printf("IntuiText: Chained text drawn successfully\n");
-                    
-                    /* Wait before closing */
-                    printf("IntuiText: Waiting 2 seconds...\n");
-                    Delay(100);
-                    
-                    printf("IntuiText: Closing window\n");
-                    CloseWindow(win);
-                }
-                else
-                {
-                    printf("IntuiText: ERROR - Failed to open window\n");
-                }
-                
-                printf("IntuiText: Freeing screen draw info\n");
-                FreeScreenDrawInfo(screen, drawinfo);
-            }
-            else
-            {
-                printf("IntuiText: ERROR - Failed to get screen draw info\n");
-            }
-            
-            printf("IntuiText: Unlocking public screen\n");
-            UnlockPubScreen(NULL, screen);
-        }
-        else
-        {
-            printf("IntuiText: ERROR - Failed to lock public screen\n");
-        }
-        
-        CloseLibrary(IntuitionBase);
+        printf("window %dx%d, frame %d, %d, %d, %d\n", win->Width, win->Height,
+               win->BorderLeft, win->BorderTop, win->BorderRight, win->BorderBottom);
+        write_texts(win, look);
+        Delay(100);
+        CloseWindow(win);
+        printf("closed\n");
     }
-    else
-    {
-        printf("IntuiText: ERROR - Failed to open intuition.library v37+\n");
-    }
+    if (look)
+        FreeScreenDrawInfo(scr, look);
+    if (scr)
+        UnlockPubScreen(NULL, scr);
+    CloseLibrary(IntuitionBase);
+    return win ? 0 : 20;
 }

@@ -1,16 +1,32 @@
 /**
- * simpleimage_gtest.cpp - Google Test driver for SimpleImage sample
+ * simpleimage_gtest.cpp - Google Test driver for the SimpleImage sample
  *
- * Tests that the SimpleImage sample matches RKM behavior:
- * - Window opens at 200x100 with WA_RMBTrap only (no title, no gadgets)
- * - Exactly 2 images drawn at (10,10) and (100,10)
- * - Program waits (Delay) before exiting
- * - Image pixels are visible at expected locations
+ * DrawImage() in a window without title and gadgets: a picture in one color, and the same
+ * one in another with a ground (PlanePick, PlaneOnOff). Both keep their shape and nothing
+ * else is drawn.
  */
 
 #include "lxa_test.h"
 
 using namespace lxa::testing;
+
+namespace {
+
+/* the picture in samples/intuition/simpleimage.c */
+const std::vector<std::string> KEY = {
+    "..####..............",
+    ".##..##.............",
+    "##....##############",
+    "##....##############",
+    ".##..##.........##.#",
+    "..####..........##.#",
+    "................##..",
+};
+
+struct DrawnKey { int x, y, pen, ground; };
+constexpr DrawnKey FIRST = {22, 14, 1, 0}, SECOND = {118, 57, 3, 2};
+
+}  // namespace
 
 /* ============================================================================
  * Behavioral tests (rootless mode, event-driven)
@@ -31,49 +47,32 @@ protected:
 };
 
 TEST_F(SimpleImageTest, WindowSize) {
-    /* RKM original uses WA_Width=200, WA_Height=100 */
-    EXPECT_EQ(window_info.width, 200)
-        << "Window width should be 200 (matching RKM original)";
-    EXPECT_EQ(window_info.height, 100)
-        << "Window height should be 100 (matching RKM original)";
+    EXPECT_EQ(window_info.width, 172);
+    EXPECT_EQ(window_info.height, 84);
 }
 
 TEST_F(SimpleImageTest, WindowHasNoBorderTop) {
-    /* Without WA_Title, WA_DragBar, WA_CloseGadget, or WA_DepthGadget,
-     * the window should have a thin border (BorderTop == 2) */
-    std::string output = GetOutput();
-
-    EXPECT_NE(output.find("BorderTop=2"), std::string::npos)
-        << "Window should have thin border (BorderTop=2, no title bar). Output: " << output;
+    /* Without a title and system gadgets the frame is as thin at the top as below */
+    EXPECT_NE(GetOutput().find("frame 4, 2, 4, 2\n"), std::string::npos) << GetOutput();
 }
 
 TEST_F(SimpleImageTest, TwoImagesDrawn) {
-    /* Wait for program to finish so all printf output is captured */
-    EXPECT_TRUE(lxa_wait_exit(10000))
-        << "Program should complete within 10 seconds";
+    EXPECT_TRUE(lxa_wait_exit(10000)) << "Program should complete within 10 seconds";
 
     std::string output = GetOutput();
+    size_t first = output.find("key at 22,14\n"), second = output.find("key at 118,57\n");
 
-    EXPECT_NE(output.find("First DrawImage at (10,10) done"), std::string::npos)
-        << "First DrawImage should be at (10,10). Output: " << output;
-    EXPECT_NE(output.find("Second DrawImage at (100,10) done"), std::string::npos)
-        << "Second DrawImage should be at (100,10). Output: " << output;
-
-    /* Verify there is NO third DrawImage (the bug we fixed) */
-    EXPECT_EQ(output.find("Third DrawImage"), std::string::npos)
-        << "There should be no third DrawImage (RKM has only 2). Output: " << output;
+    EXPECT_NE(first, std::string::npos) << output;
+    EXPECT_NE(second, std::string::npos) << output;
+    EXPECT_LT(first, second) << output;
 }
 
 TEST_F(SimpleImageTest, ProgramExitsCleanly) {
-    /* The program has Delay(100) = 2 seconds, then exits */
-    EXPECT_TRUE(lxa_wait_exit(10000))
-        << "Program should complete within 10 seconds";
-
-    std::string output = GetOutput();
-    EXPECT_NE(output.find("Closing window"), std::string::npos)
-        << "Program should close window before exit. Output: " << output;
-    EXPECT_NE(output.find("Done"), std::string::npos)
-        << "Program should print Done on exit. Output: " << output;
+    EXPECT_TRUE(lxa_is_running()) << "the window stays for two seconds";
+    EXPECT_TRUE(lxa_wait_exit(10000)) << "Program should complete within 10 seconds";
+    EXPECT_EQ(lxa_get_exit_code(), 0);
+    EXPECT_NE(GetOutput().find("closed\n"), std::string::npos) << GetOutput();
+    EXPECT_EQ(lxa_get_window_count(), 0);
 }
 
 /* ============================================================================
@@ -95,63 +94,39 @@ protected:
         /* Let rendering complete */
         WaitForEventLoop(100, 10000);
         RunCyclesWithVBlank(50, 100000);
+        lxa_flush_display();
+    }
+
+    /* does a key cover this place in the window? */
+    static bool InKey(const DrawnKey& key, int x, int y) {
+        return x >= key.x && x < key.x + (int)KEY[0].size() && y >= key.y && y < key.y + (int)KEY.size();
+    }
+
+    void CheckKey(const DrawnKey& key) {
+        for (int y = 0; y < (int)KEY.size(); y++)
+            for (int x = 0; x < (int)KEY[y].size(); x++)
+                EXPECT_EQ(ReadPixel(window_info.x + key.x + x, window_info.y + key.y + y),
+                          KEY[y][x] == '#' ? key.pen : key.ground) << "column " << x << ", row " << y;
     }
 };
 
 TEST_F(SimpleImagePixelTest, FirstImageVisible) {
-    /* The first image is drawn at DrawImage(rp, &myImage, 10, 10).
-     * Image is 24x10 pixels, a hollow rectangle (border pixels set).
-     * With BorderLeft=4, BorderTop=2, the image appears at:
-     *   window_x + 4 + 10 = window_x + 14
-     *   window_y + 2 + 10 = window_y + 12
-     */
-    lxa_flush_display();
-
-    int first_image_pixels = CountContentPixels(
-        window_info.x + 14,       /* BorderLeft(4) + DrawImage x(10) */
-        window_info.y + 12,       /* BorderTop(2) + DrawImage y(10) */
-        window_info.x + 14 + 23,  /* 24px wide */
-        window_info.y + 12 + 9,   /* 10px tall */
-        0  /* background pen */
-    );
-    EXPECT_GT(first_image_pixels, 10)
-        << "First image at (10,10) should have visible pixels";
+    CheckKey(FIRST);
 }
 
 TEST_F(SimpleImagePixelTest, SecondImageVisible) {
-    /* The second image is drawn at DrawImage(rp, &myImage, 100, 10).
-     * With BorderLeft=4, BorderTop=2, the image appears at:
-     *   window_x + 4 + 100 = window_x + 104
-     *   window_y + 2 + 10 = window_y + 12
-     */
-    lxa_flush_display();
-
-    int second_image_pixels = CountContentPixels(
-        window_info.x + 104,       /* BorderLeft(4) + DrawImage x(100) */
-        window_info.y + 12,        /* BorderTop(2) + DrawImage y(10) */
-        window_info.x + 104 + 23,  /* 24px wide */
-        window_info.y + 12 + 9,    /* 10px tall */
-        0  /* background pen */
-    );
-    EXPECT_GT(second_image_pixels, 10)
-        << "Second image at (100,10) should have visible pixels";
+    CheckKey(SECOND);
 }
 
 TEST_F(SimpleImagePixelTest, NoThirdImage) {
-    /* Verify there is NO image at the old (wrong) third position (50, 50).
-     * With BorderLeft=4, BorderTop=2, that would be at window_x+54, window_y+52.
-     * The area should be empty (all background). */
-    lxa_flush_display();
+    /* everything inside of the frame (4, 2, 4, 2) that no key covers is ground */
+    int drawn = 0;
 
-    int third_area_pixels = CountContentPixels(
-        window_info.x + 54,       /* BorderLeft(4) + old x(50) */
-        window_info.y + 52,       /* BorderTop(2) + old y(50) */
-        window_info.x + 54 + 23,  /* 24px wide */
-        window_info.y + 52 + 9,   /* 10px tall */
-        0  /* background pen */
-    );
-    EXPECT_EQ(third_area_pixels, 0)
-        << "No image should be drawn at the old third position (50,50)";
+    for (int y = 2; y < window_info.height - 2; y++)
+        for (int x = 4; x < window_info.width - 4; x++)
+            if (!InKey(FIRST, x, y) && !InKey(SECOND, x, y))
+                drawn += ReadPixel(window_info.x + x, window_info.y + y) != 0;
+    EXPECT_EQ(drawn, 0) << "pixels beside the two keys";
 }
 
 int main(int argc, char **argv) {

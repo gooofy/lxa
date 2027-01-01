@@ -1,28 +1,60 @@
 /**
- * intuitext_gtest.cpp - Google Test driver for IntuiText sample
+ * intuitext_gtest.cpp - Google Test driver for the IntuiText sample
  *
- * Tests that the IntuiText sample matches RKM behavior:
- * - Window opens full-screen (width == screen width, height == screen height)
- * - No title bar (RKM original uses no WA_Title)
- * - Text rendered via PrintIText() is visible and doesn't collide with border
+ * - A window without a size is as large as the screen; without a title and system gadgets
+ *   its frame is as thin at the top as below.
+ * - PrintIText() draws each text of a list and a single one, each at its place and in its
+ *   colors.
  */
 
 #include "lxa_test.h"
 
 using namespace lxa::testing;
 
+namespace {
+
+struct Written { std::string text; int x, y; };
+
+/* what samples/intuition/intuitext.c writes, with the upper left corner in the window */
+struct Expected { const char *text; int x, y, pen, ground; };
+const Expected TEXTS[] = {
+    {"23:25", 36, 20, 1, 0},
+    {"Night train to Bergen", 52, 32, 3, 0},
+    {"Platform 9", 236, 20, 2, 3},
+    {"40 minutes late", 640 - 4 - 8 - 15 * 8, 60, 1, 0},
+};
+constexpr int FONT_WIDTH = 8, FONT_HEIGHT = 8, BASELINE = 6;
+
+}  // namespace
+
+class IntuiTextBase : public LxaUITest {
+protected:
+    std::vector<Written> written;
+
+    void Load() {
+        lxa_set_text_hook([](const char *s, int n, int x, int y, void *ud) {
+            ((std::vector<Written>*)ud)->push_back({std::string(s, n), x, y});
+        }, &written);
+        ASSERT_EQ(lxa_load_program("SYS:IntuiText", ""), 0);
+        ASSERT_TRUE(WaitForWindows(1, 5000));
+        ASSERT_TRUE(GetWindowInfo(0, &window_info));
+    }
+
+    void TearDown() override {
+        lxa_clear_text_hook();
+        LxaUITest::TearDown();
+    }
+};
+
 /* ============================================================================
  * Behavioral tests (rootless mode, event-driven)
  * ============================================================================ */
 
-class IntuiTextTest : public LxaUITest {
+class IntuiTextTest : public IntuiTextBase {
 protected:
     void SetUp() override {
         LxaUITest::SetUp();
-
-        ASSERT_EQ(lxa_load_program("SYS:IntuiText", ""), 0);
-        ASSERT_TRUE(WaitForWindows(1, 5000));
-        ASSERT_TRUE(GetWindowInfo(0, &window_info));
+        ASSERT_NO_FATAL_FAILURE(Load());
 
         /* Let program initialize and draw text */
         RunCyclesWithVBlank(30);
@@ -30,60 +62,43 @@ protected:
 };
 
 TEST_F(IntuiTextTest, WindowOpensFullScreen) {
-    /* The RKM original opens with OpenWindowTags(NULL, WA_PubScreen, screen,
-     * WA_RMBTrap, TRUE, TAG_END) — no WA_Width or WA_Height.
-     * Per AmigaOS behavior, this should default to full screen size. */
     lxa_screen_info_t screen_info;
     ASSERT_TRUE(lxa_get_screen_info(&screen_info));
 
-    EXPECT_EQ(window_info.width, screen_info.width)
-        << "Window width should equal screen width (full-screen)";
-    EXPECT_EQ(window_info.height, screen_info.height)
-        << "Window height should equal screen height (full-screen)";
+    EXPECT_EQ(window_info.width, screen_info.width);
+    EXPECT_EQ(window_info.height, screen_info.height);
 }
 
 TEST_F(IntuiTextTest, WindowHasNoBorderTop) {
-    /* Without WA_Title, WA_DragBar, WA_CloseGadget, or WA_DepthGadget,
-     * the window should have a thin border (BorderTop == WBorBottom, typically 2)
-     * rather than a title bar (BorderTop == WBorTop, typically 11). */
-    std::string output = GetOutput();
-
-    /* The sample logs BorderTop value */
-    EXPECT_NE(output.find("BorderTop=2"), std::string::npos)
-        << "Window should have thin border (BorderTop=2, no title bar). Output: " << output;
+    EXPECT_NE(GetOutput().find("window 640x256, frame 4, 2, 4, 2\n"), std::string::npos) << GetOutput();
 }
 
 TEST_F(IntuiTextTest, TextDrawnAndExitsCleanly) {
-    /* Wait for program to finish (it has a Delay(100) = 2s then exits) */
-    EXPECT_TRUE(lxa_wait_exit(10000))
-        << "Program should complete within 10 seconds";
+    EXPECT_TRUE(lxa_is_running()) << "the window stays for two seconds";
+    EXPECT_TRUE(lxa_wait_exit(10000)) << "Program should complete within 10 seconds";
+    EXPECT_EQ(lxa_get_exit_code(), 0);
 
-    /* Verify PrintIText was called and completed */
+    for (const Expected& e : TEXTS)
+        EXPECT_EQ(std::count_if(written.begin(), written.end(), [&](const Written& w) {
+            return w.text == e.text && w.x == e.x && w.y == e.y + BASELINE;
+        }), 1) << e.text;
+
     std::string output = GetOutput();
-
-    EXPECT_NE(output.find("Text drawn successfully"), std::string::npos)
-        << "PrintIText should complete successfully. Output: " << output;
-    EXPECT_NE(output.find("Chained text drawn successfully"), std::string::npos)
-        << "Chained PrintIText should complete successfully. Output: " << output;
-    EXPECT_NE(output.find("Closing window"), std::string::npos)
-        << "Program should close window before exit. Output: " << output;
+    EXPECT_NE(output.find("three texts written\none text written at the right\nclosed\n"), std::string::npos) << output;
 }
 
 /* ============================================================================
  * Pixel verification tests (non-rootless mode)
  * ============================================================================ */
 
-class IntuiTextPixelTest : public LxaUITest {
+class IntuiTextPixelTest : public IntuiTextBase {
 protected:
     void SetUp() override {
         /* Disable rootless so Intuition renders window frames to screen bitmap */
         config.rootless = false;
 
         LxaUITest::SetUp();
-
-        ASSERT_EQ(lxa_load_program("SYS:IntuiText", ""), 0);
-        ASSERT_TRUE(WaitForWindows(1, 5000));
-        ASSERT_TRUE(GetWindowInfo(0, &window_info));
+        ASSERT_NO_FATAL_FAILURE(Load());
 
         /* Let rendering complete */
         WaitForEventLoop(100, 10000);
@@ -92,25 +107,21 @@ protected:
 };
 
 TEST_F(IntuiTextPixelTest, TextIsVisible) {
-    /* The "Hello, World.  ;-)" text is drawn at PrintIText(rp, &myIText, 10, 10).
-     * With BorderTop=2 and no title bar, the text at y=10 should be well inside
-     * the window client area. Check for non-background pixels in the text area. */
     lxa_flush_display();
+    for (const Expected& e : TEXTS) {
+        int letters = 0, ground = 0, other = 0, width = (int)strlen(e.text) * FONT_WIDTH;
 
-    /* Text starts at window origin + (10 + LeftEdge, 10 + TopEdge) in the
-     * IntuiText struct (LeftEdge=0, TopEdge=0), plus the window's border offsets.
-     * With BorderTop=2, BorderLeft=4, the text at PrintIText(rp, &myIText, 10, 10)
-     * appears at window_x + 4 + 10, window_y + 2 + 10 = window_x+14, window_y+12.
-     * The text is ~18 chars * 8px wide = ~144px, 8px tall. */
-    int text_content = CountContentPixels(
-        window_info.x + 14,      /* BorderLeft(4) + PrintIText x offset(10) */
-        window_info.y + 12,      /* BorderTop(2) + PrintIText y offset(10) */
-        window_info.x + 14 + 143, /* ~18 chars * 8px */
-        window_info.y + 12 + 7,   /* 8px font height */
-        0  /* background pen */
-    );
-    EXPECT_GT(text_content, 10)
-        << "Text 'Hello, World.  ;-)' should have visible pixels (non-background content)";
+        for (int y = 0; y < FONT_HEIGHT; y++)
+            for (int x = 0; x < width; x++) {
+                int pen = ReadPixel(window_info.x + e.x + x, window_info.y + e.y + y);
+                letters += pen == e.pen;
+                ground += pen == e.ground;
+                other += pen != e.pen && pen != e.ground;
+            }
+        EXPECT_GT(letters, 10) << e.text;
+        EXPECT_GT(ground, 10) << e.text;
+        EXPECT_EQ(other, 0) << e.text;
+    }
 }
 
 int main(int argc, char **argv) {
