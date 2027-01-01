@@ -4,8 +4,10 @@
 # Each is shown first with the values it offers; those would leave the picture as it is
 # (0 degrees) and put the text behind the panel, so the twirl gets 90 degrees and the
 # text goes to the center.  Snapshots wait until the picture is drawn.
-# While an operator runs ADPro answers nothing: whether one of its windows got an
-# IntuiTick just before differs from run to run, also on 3.1.
+# Ignored ticks: when Twirl starts, "Invoking Twirl operator." has an IntuiTick that
+# ADPro has not answered in some runs on 3.1, and in others not.  When Text_Visual
+# starts, 3.1 always leaves one for "Operators", but lxa only with half of the waiting
+# times before, and not with these: a difference (Phase 286).
 name: workflow-adpro-operators
 app: {manifest: ADPro, writable: true, needs: [req.library]}
 coverage: workflow
@@ -25,7 +27,7 @@ steps:
   - snapshot: loaded
   - click: {xy: [540, 139], double: true}       # the operator Twirl
   - frames: 1500
-  - snapshot: {name: twirl, ignore_tick: "whether ADPro has answered the last IntuiTick, see above"}
+  - snapshot: {name: twirl, ignore_tick: "differs from run to run on 3.1, see above"}
   - click: {xy: [610, 99]}                      # Amount
   - key: {rawkey: 0x32, qualifier: 128}
   - type: "90\n"
@@ -35,12 +37,12 @@ steps:
   - snapshot: twirled
   - click: {xy: [540, 104], double: true}       # the operator Text_Visual
   - frames: 2500
-  - snapshot: {name: text, ignore_tick: "whether ADPro has answered the last IntuiTick, see above"}
+  - snapshot: {name: text, ignore_tick: "set on 3.1, missing on lxa, Phase 286, see above"}
   - click: {xy: [58, 132]}                      # Center
   - frames: 1500
   - click: {xy: [187, 132]}                     # Accept
   - frames: 2500
-  - snapshot: {name: texted, ignore_tick: "whether ADPro has answered the last IntuiTick, see above"}
+  - snapshot: {name: texted, ignore_tick: "set on 3.1, missing on lxa, Phase 286, see above"}
   - click: {xy: [583, 132]}                     # Exit
   - frames: 1000
   - snapshot: done
