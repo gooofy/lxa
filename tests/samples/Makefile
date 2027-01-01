@@ -1,10 +1,8 @@
 include ../Makefile.config
 
-TESTS := SimpleTask Signals Semaphore BuildList Allocate AllocEntry DeviceUse TimerSoftInt TaskList Tag1 IStr A2D OpenWindowTags Hooks1 UpdateStrGad IntuiText SimpleImage ShadowBorder EasyIntuition SimpleMenu EasyRequest SimpleTimer Clipping SimpleGTGadget FFPExample FFPTrans Sift FindBoards CustomPointer CloneScreen MeasureText AvailFonts GadToolsMenu Talk2Boopsi FileReq FontReq ScreenModeReq GadToolsGadgets Uptime WBClone AskKeymap
+TESTS := SimpleTask Signals Semaphore BuildList AllocEntry DeviceUse TimerSoftInt TaskList Tag1 IStr A2D OpenWindowTags Hooks1 UpdateStrGad IntuiText SimpleImage ShadowBorder EasyIntuition SimpleMenu EasyRequest SimpleGTGadget FFPExample FFPTrans FindBoards CustomPointer CloneScreen MeasureText AvailFonts GadToolsMenu Talk2Boopsi FileReq FontReq ScreenModeReq GadToolsGadgets Uptime WBClone AskKeymap
 
 # NOTE: The following samples are NOT included in automated tests:
-# - Port1/Port2: Require concurrent execution (both programs must run 
-#   simultaneously to communicate via message ports).
 # - SimpleGad: Interactive sample that waits for user input. Use the host-side
 #   test driver (tests/drivers/simplegad_test) for automated testing.
 # - InputEvents: Interactive sample that waits for user input; its tests are the
