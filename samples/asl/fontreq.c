@@ -1,83 +1,47 @@
 /*
- * fontreq.c - ASL Font Requester Sample
+ * FontReq: asks for a font and prints both descriptions of it that the requester has.
  *
- * Based on RKM Libraries, Chapter 16: ASL Library
- * Demonstrates the ASL font requester with full interactive usage.
- *
- * Key Functions Demonstrated:
- *   - AllocAslRequest() with ASL_FontRequest
- *   - AslRequest() - Display font requester
- *   - FreeAslRequest() - Free font requester
- *
- * Based on RKM ASL sample code.
- * Copyright (c) 1992 Commodore-Amiga, Inc.
+ * (C) 2027 by G. Bartsch. Licensed under the MIT License.
  */
-
 #include <exec/types.h>
 #include <libraries/asl.h>
 #include <utility/tagitem.h>
 
-#include <clib/exec_protos.h>
 #include <clib/asl_protos.h>
+#include <clib/exec_protos.h>
 
 #include <stdio.h>
 
-struct Library *AslBase = NULL;
+struct Library *AslBase;
 
-void main(int argc, char **argv)
+int main(void)
 {
-    struct FontRequester *fr;
+    struct FontRequester *req;
+    int rc = 20;
 
-    printf("FontReq: Starting ASL Font Requester demo\n");
-
-    AslBase = OpenLibrary("asl.library", 37L);
-    if (AslBase != NULL)
+    AslBase = OpenLibrary((STRPTR)"asl.library", 38);       /* fo_TAttr */
+    if (!AslBase)
+        return rc;
+    req = AllocAslRequestTags(ASL_FontRequest,
+                              ASLFO_TitleText, (ULONG)"Font for the List",
+                              ASLFO_InitialName, (ULONG)"topaz.font",
+                              ASLFO_InitialSize, 9,
+                              TAG_END);
+    if (req)
     {
-        printf("FontReq: Opened asl.library v%d\n", AslBase->lib_Version);
-
-        fr = (struct FontRequester *)
-            AllocAslRequestTags(ASL_FontRequest,
-                ASL_FontName,   (ULONG)"topaz.font",
-                ASL_FontHeight, 8L,
-                ASL_MinHeight,  6L,
-                ASL_MaxHeight,  24L,
-                TAG_DONE);
-
-        if (fr != NULL)
+        printf("requester allocated\n");
+        if (AslRequest(req, NULL))
         {
-            printf("FontReq: AllocAslRequest succeeded\n");
-
-            if (AslRequest(fr, NULL))
-            {
-                printf("FontReq: User selected font\n");
-                printf("FontReq: Name=%s\n", fr->fo_Attr.ta_Name);
-                printf("FontReq: YSize=%d\n", fr->fo_Attr.ta_YSize);
-                printf("FontReq: Style=0x%x\n", fr->fo_Attr.ta_Style);
-                printf("FontReq: Flags=0x%x\n", fr->fo_Attr.ta_Flags);
-                printf("FontReq: TName=%s\n", fr->fo_TAttr.tta_Name);
-                printf("FontReq: TYSize=%d\n", fr->fo_TAttr.tta_YSize);
-                printf("FontReq: TStyle=0x%x\n", fr->fo_TAttr.tta_Style);
-                printf("FontReq: TFlags=0x%x\n", fr->fo_TAttr.tta_Flags);
-            }
-            else
-            {
-                printf("FontReq: User cancelled\n");
-            }
-
-            FreeAslRequest(fr);
-            printf("FontReq: Requester freed\n");
+            printf("fo_Attr: [%s] size %d style %d flags $%02x\n", req->fo_Attr.ta_Name, req->fo_Attr.ta_YSize,
+                   req->fo_Attr.ta_Style, req->fo_Attr.ta_Flags);
+            printf("fo_TAttr: [%s] size %d style %d flags $%02x\n", req->fo_TAttr.tta_Name, req->fo_TAttr.tta_YSize,
+                   req->fo_TAttr.tta_Style, req->fo_TAttr.tta_Flags);
         }
         else
-        {
-            printf("FontReq: AllocAslRequest failed\n");
-        }
-
-        CloseLibrary(AslBase);
+            printf("no font\n");
+        FreeAslRequest(req);
+        rc = 0;
     }
-    else
-    {
-        printf("FontReq: Failed to open asl.library v37\n");
-    }
-
-    printf("FontReq: Done\n");
+    CloseLibrary(AslBase);
+    return rc;
 }

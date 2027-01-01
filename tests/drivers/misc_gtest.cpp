@@ -133,9 +133,9 @@ TEST_F(MiscTest, AslFontRequestVarargs) {
     EXPECT_TRUE(exited) << "FontReq should exit after Cancel button";
 
     std::string output = GetOutput();
-    EXPECT_NE(output.find("AllocAslRequest succeeded"), std::string::npos)
+    EXPECT_NE(output.find("requester allocated"), std::string::npos)
         << output;
-    EXPECT_NE(output.find("User cancelled"), std::string::npos)
+    EXPECT_NE(output.find("no font"), std::string::npos)
         << output;
 }
 

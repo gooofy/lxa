@@ -1,7 +1,8 @@
 /**
- * filereq_gtest.cpp - Google Test version of FileReq test
+ * filereq_gtest.cpp - asl.library's file requester
  *
- * Tests the FileReq sample which demonstrates ASL file requesters.
+ * FileReq (samples/asl) asks for a file in C: and prints the choice;
+ * Tests/Gallery/AslFile takes more options.
  */
 
 #include "lxa_test.h"
@@ -56,22 +57,22 @@ TEST_F(FileReqTest, RequesterOpens) {
 }
 
 TEST_F(FileReqTest, WindowPositionAndSize) {
-    // FileReq sample sets LeftEdge=0, TopEdge=0, Width=320, Height=400
+    // FileReq asks for LeftEdge=0, TopEdge=0, Width=344, Height=300
     // After fix: LeftEdge=0 accepted (was defaulting to 50 due to > 0 check)
     //            TopEdge=0 accepted (was defaulting to 30 due to > 0 check)
-    //            Height clamped from 400 to 256 (screen height)
-    //            Width=320 fits within 640, so unchanged
+    //            Height clamped from 300 to 256 (screen height)
+    //            Width=344 fits within 640, so unchanged
     EXPECT_EQ(window_info.x, 0) << "LeftEdge=0 should be honored, not defaulted to 50";
     EXPECT_EQ(window_info.y, 0) << "TopEdge=0 should be honored, not defaulted to 30";
     EXPECT_LE(window_info.y + window_info.height, 256) 
         << "Window bottom should not extend below screen (256 lines)";
-    EXPECT_EQ(window_info.width, 320) << "Width=320 should be preserved";
+    EXPECT_EQ(window_info.width, 344) << "Width=344 should be preserved";
 }
 
 TEST_F(FileReqTest, CancelButton) {
     ASSERT_TRUE(ClickGadgetID(GID_CANCEL));
     ASSERT_TRUE(lxa_wait_exit(5000)) << "Program should exit after Cancel button";
-    EXPECT_EQ(GetOutput().find("PATH="), std::string::npos) << GetOutput();
+    EXPECT_EQ(GetOutput(), "nothing chosen\n");
 }
 
 // The program does not ask for ASLFR_DoMultiSelect: AmigaOS 3.1 leaves
@@ -87,12 +88,12 @@ TEST_F(FileReqTest, SelectWithTheMouse) {
     ASSERT_TRUE(lxa_wait_exit(5000));
 
     std::string output = GetOutput();
-    // which library is the first depends on the installation; asl.library is
-    // the initial name
-    EXPECT_NE(output.find("PATH=libs:  FILE="), std::string::npos) << output;
-    EXPECT_NE(output.find(".library\n"), std::string::npos) << output;
-    EXPECT_EQ(output.find("FILE=asl.library"), std::string::npos) << output;
-    EXPECT_NE(output.find("NUMARGS=0"), std::string::npos) << output;
+    // which command is the first depends on the installation; Type is the
+    // initial name
+    EXPECT_NE(output.find("drawer [C:] file ["), std::string::npos) << output;
+    EXPECT_NE(output.find("] args 0\n"), std::string::npos) << output;
+    EXPECT_EQ(output.find("file []"), std::string::npos) << output;
+    EXPECT_EQ(output.find("file [Type]"), std::string::npos) << output;
 }
 
 TEST_F(FileReqTest, TypedDrawerAndName) {
@@ -106,7 +107,7 @@ TEST_F(FileReqTest, TypedDrawerAndName) {
     ASSERT_TRUE(lxa_wait_exit(5000)) << "Return in the File field ends the requester";
 
     std::string output = GetOutput();
-    EXPECT_NE(output.find("PATH=SYS:  FILE=typed.name"), std::string::npos) << output;
+    EXPECT_NE(output.find("drawer [SYS:] file [typed.name]"), std::string::npos) << output;
 }
 
 // A click on a button that Intuition gets before the requester has seen its new

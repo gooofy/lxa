@@ -1,11 +1,11 @@
 /**
- * fontreq_gtest.cpp - Google Test version of FontReq test
+ * fontreq_gtest.cpp - asl.library's font requester
  *
- * Tests the FontReq sample which demonstrates ASL font requesters.
+ * FontReq (samples/asl) asks for a font, topaz 9 at first, and prints the choice.
  * The font requester should:
  *   - Open a window with a font list, size display, OK/Cancel buttons
  *   - Allow the user to select a font from the list
- *   - Return the selected font via fo_Attr when OK is clicked
+ *   - Return the selected font via fo_Attr and fo_TAttr when OK is clicked
  *   - Return FALSE when Cancel is clicked
  */
 
@@ -83,8 +83,9 @@ TEST_F(FontReqTest, CancelButton) {
     EXPECT_TRUE(exited) << "Program should exit after Cancel button";
     
     std::string output = GetOutput();
-    EXPECT_NE(output.find("User cancelled"), std::string::npos)
-        << "Should print 'User cancelled' on Cancel. Output: " << output;
+    EXPECT_NE(output.find("no font"), std::string::npos)
+        << "AslRequest() should return FALSE on Cancel. Output: " << output;
+    EXPECT_EQ(output.find("fo_Attr"), std::string::npos) << output;
 }
 
 TEST_F(FontReqTest, OKButtonSelectsFont) {
@@ -101,20 +102,10 @@ TEST_F(FontReqTest, OKButtonSelectsFont) {
     EXPECT_TRUE(exited) << "Program should exit after OK button";
     
     std::string output = GetOutput();
-    EXPECT_NE(output.find("User selected font"), std::string::npos)
-        << "Should print 'User selected font' on OK. Output: " << output;
-    EXPECT_NE(output.find("Name="), std::string::npos)
-        << "Should print font name. Output: " << output;
-    EXPECT_NE(output.find("YSize="), std::string::npos)
-        << "Should print font size. Output: " << output;
-    EXPECT_NE(output.find("TName="), std::string::npos)
-        << "Should print TTextAttr name. Output: " << output;
-    EXPECT_NE(output.find("TYSize="), std::string::npos)
-        << "Should print TTextAttr size. Output: " << output;
-    EXPECT_NE(output.find("TStyle="), std::string::npos)
-        << "Should print TTextAttr style. Output: " << output;
-    EXPECT_NE(output.find("TFlags="), std::string::npos)
-        << "Should print TTextAttr flags. Output: " << output;
+    EXPECT_NE(output.find("fo_Attr: [topaz.font] size 9 style 0 flags $"), std::string::npos)
+        << "The font that the requester started with. Output: " << output;
+    EXPECT_NE(output.find("fo_TAttr: [topaz.font] size 9 style 0 flags $"), std::string::npos)
+        << "The same font as struct TTextAttr. Output: " << output;
 }
 
 TEST_F(FontReqTest, FontListDisplayed) {
