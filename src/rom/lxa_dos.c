@@ -172,7 +172,8 @@ static struct lxa_dos_inject *g_lxa_injects;
  *
  * Several processes may use one handle.  What looks at or changes the fields and the
  * buffer is under Forbid(), but never over a Read() or Write(), which may sleep.
- * After those nothing is as it was: another buffer may be in the handle.
+ * After those nothing is as it was: another buffer, an argument line or more output may
+ * be in the handle, and each call looks again (lxa_dos_wend(), lxa_dos_others()).
  *
  * Programs set the fields, too: whatever they hold, dos.library stays within its own
  * buffers (lxa_dos_within()).  3.1 does not: with fh_Pos -1 while output waits,
@@ -2396,6 +2397,7 @@ static LONG lxa_dos_unread_in(const struct lxa_dos_fields *f, const struct lxa_d
  * in the end, when they do not go in the order in which they came, is a buffer that has
  * been freed).  What was written into the line's buffer and waits there is lost (3.1,
  * where it is lost also after a Flush(): lxa writes that).
+ * Under Forbid(), which ends while output is written (lxa_dos_arrived()).
  */
 static LXA_COLD void lxa_dos_uninject(struct lxa_dos_inject *in)
 {
@@ -2407,7 +2409,6 @@ static LXA_COLD void lxa_dos_uninject(struct lxa_dos_inject *in)
     UBYTE *own, *from;
     LONG unread, n;
 
-    Forbid();
     for (link = &g_lxa_injects; *link != in; link = &(*link)->next)     /* the one right above it */
         if ((*link)->fh == fh)
             newer = *link;
@@ -2431,7 +2432,6 @@ static LXA_COLD void lxa_dos_uninject(struct lxa_dos_inject *in)
         }
         lxa_dos_buffer_free(own);
     }
-    Permit();
     FreeVec(in);
 }
 
@@ -2557,8 +2557,10 @@ static LONG lxa_dos_buffered_write(struct DosLibrary *DOSBase, BPTR fh, CONST AP
 }
 
 /* write out pending output; FALSE on a write error: then it stays in the
- * buffer, and IoErr() is as before (AmigaOS 3.1) */
-static LXA_COLD BOOL lxa_dos_wflush(struct DosLibrary *DOSBase, struct FileHandle *fh)
+ * buffer, and IoErr() is as before (AmigaOS 3.1), unless it is to be forgotten.
+ * Others run while it is written: they may have put more output, an argument line or
+ * what they read into the handle */
+static LXA_COLD BOOL lxa_dos_wflush(struct DosLibrary *DOSBase, struct FileHandle *fh, BOOL forget)
 {
     struct lxa_dos_buffer_state *state = lxa_dos_buffer_state_from_fh(fh);
     UBYTE *buf;
@@ -2587,7 +2589,7 @@ static LXA_COLD BOOL lxa_dos_wflush(struct DosLibrary *DOSBase, struct FileHandl
         if (n != len)
         {
             ok = FALSE;
-            if ((UBYTE *)BADDR(fh->fh_Buf) == buf && state->o.writing && fh->fh_Pos <= 0)
+            if (!forget && (UBYTE *)BADDR(fh->fh_Buf) == buf && state->o.writing && fh->fh_Pos <= 0)
             {
                 /* what the disk still took is not written again */
                 if (n > 0)
@@ -2602,14 +2604,33 @@ static LXA_COLD BOOL lxa_dos_wflush(struct DosLibrary *DOSBase, struct FileHandl
     return ok;
 }
 
-/* ... and no more output: what cannot be written is forgotten */
-static void lxa_dos_wend(struct DosLibrary *DOSBase, struct FileHandle *fh, struct lxa_dos_buffer_state *state)
+/* ... and no more output: what cannot be written is forgotten.  What others write
+ * meanwhile is written, too, and an argument line stays.  Under Forbid(), once; that
+ * ends while it waits, and then everything in the handle may be another */
+static LXA_COLD void lxa_dos_wend(struct DosLibrary *DOSBase, struct FileHandle *fh, struct lxa_dos_buffer_state *state)
 {
-    if (!state->o.writing)
-        return;
-    lxa_dos_wflush(DOSBase, fh);
-    state->o.writing = FALSE;
-    lxa_dos_buffer_empty(fh);
+    while (state->o.writing)
+    {
+        if (fh->fh_Pos <= 0 || !fh->fh_Buf)
+        {
+            state->o.writing = FALSE;
+            lxa_dos_buffer_empty(fh);
+            break;
+        }
+        Permit();
+        lxa_dos_wflush(DOSBase, fh, TRUE);
+        Forbid();
+    }
+}
+
+/* For a call that wrote what waited ('waited'), and the newest argument line before that:
+ * what is in the handle now came meanwhile and is for others.  The call leaves it there,
+ * as if it had come after the call.  (What is read ahead in a file is not lost when it is
+ * given back.)  Under Forbid() */
+static LXA_COLD BOOL lxa_dos_others(struct FileHandle *fh, const struct lxa_dos_buffer_state *state,
+                                    const struct lxa_dos_inject *line, BOOL waited)
+{
+    return lxa_dos_injected(fh) != line || (waited && !state->o.writing && fh->fh_Func3 != FILE_KIND_REGULAR);
 }
 
 /* characters in a buffer that have not been read yet */
@@ -2630,16 +2651,21 @@ static LXA_COLD LONG lxa_dos_unread(struct FileHandle *fh, const struct lxa_dos_
 }
 
 /* drop them: the file position goes back to the logical one (Flush(), SetVBuf(),
- * Seek(), a switch to writing); that is a packet, which sets IoErr() */
-static LXA_COLD void lxa_dos_rdiscard(struct FileHandle *fh, struct lxa_dos_buffer_state *state)
+ * Seek(), a switch to writing); that is a packet, which sets IoErr().  Nothing is
+ * dropped while output waits, or when it is for others (lxa_dos_others()) */
+static LXA_COLD void lxa_dos_rdiscard(struct FileHandle *fh, struct lxa_dos_buffer_state *state,
+                                      const struct lxa_dos_inject *line, BOOL waited)
 {
     LONG n;
 
     Forbid();
-    n = lxa_dos_unread(fh, state);
-    if (n > 0)
-        lxa_dos_raw_seek(fh, -n, OFFSET_CURRENT);
-    lxa_dos_buffer_empty(fh);
+    if (!state->o.writing && !lxa_dos_others(fh, state, line, waited))
+    {
+        n = lxa_dos_unread(fh, state);
+        if (n > 0)
+            lxa_dos_raw_seek(fh, -n, OFFSET_CURRENT);
+        lxa_dos_buffer_empty(fh);
+    }
     Permit();
 }
 
@@ -2655,32 +2681,32 @@ static void lxa_dos_wbegin(struct FileHandle *fh, struct lxa_dos_buffer_state *s
  * What came from a Read() whose buffer is not the one in the handle any more: it goes
  * behind what has not been read there, after output that waits.  Behind an argument
  * line it is for whoever reads on, and stays when that is taken out.
+ * Under Forbid(), once; that ends while output is written (lxa_dos_wend()).
  */
 static void __attribute__((noinline)) lxa_dos_arrived(struct FileHandle *fh, struct lxa_dos_buffer_state *state,
                                                       UBYTE *data, LONG len)
 {
     struct lxa_dos_fields *f = LXA_DOS_FIELDS(fh);
     UBYTE *own, *from;
-    LONG n;
+    LONG n, late = len;
 
-    Forbid();
-    while (state->o.writing)
-        lxa_dos_wend(DOSBase, fh, state);       /* others run while that waits */
+    lxa_dos_wend(DOSBase, fh, state);
     from = (UBYTE *)BADDR(f->buf);
     n = from ? lxa_dos_unread_in(f, &state->o) : 0;
+    if (n && from == state->o.own)              /* some came late before, and is still there */
+        late += lxa_dos_min(LXA_DOS_BUFFER(from)->late, n);
     own = lxa_dos_buffer_new(n + len + state->size);
     if (own)
     {
         CopyMem(from + f->pos, own, n);
         CopyMem(data, own + n, len);
-        LXA_DOS_BUFFER(own)->late = len;
+        LXA_DOS_BUFFER(own)->late = late;
         lxa_dos_buffer_free(state->o.own);
         state->o.own = own;
         f->buf = MKBADDR(own);
         f->pos = 0;
         f->end = n + len;
     }
-    Permit();
 }
 
 /* one character: -1 EOF, -2 error */
@@ -2698,17 +2724,10 @@ static LXA_COLD LONG lxa_dos_read_slowly(struct DosLibrary *DOSBase, struct File
 
     state->read = TRUE;
 again:
-    for (;;)
-    {
-        /* reading shows the output still pending on the handle (AmigaOS 3.1:
-         * a prompt is visible while the console waits for input) */
-        if (state->o.writing)
-            lxa_dos_wend(DOSBase, fh, state);
-        Forbid();
-        if (!state->o.writing)
-            break;
-        Permit();
-    }
+    /* reading shows the output still pending on the handle (AmigaOS 3.1:
+     * a prompt is visible while the console waits for input) */
+    Forbid();
+    lxa_dos_wend(DOSBase, fh, state);
 
     pos = fh->fh_Pos;
     buf = (UBYTE *)BADDR(fh->fh_Buf);
@@ -2736,6 +2755,8 @@ again:
     {
         users = lxa_dos_users(state, buf);
         ++*users;
+        if (buf == state->o.own)
+            LXA_DOS_BUFFER(buf)->late = 0;      /* what it will have is nobody else's */
         if (state->mode != BUF_NONE)
             size = lxa_dos_within(state->size, buf, state->o.own);
     }
@@ -2745,8 +2766,10 @@ again:
 
     if (!buf)
     {
-        if (!result)
+        Forbid();
+        if (!result && !state->o.writing && !lxa_dos_unread_in(LXA_DOS_FIELDS(fh), &state->o))
             fh->fh_Pos = LXA_DOS_POS_EOF;
+        Permit();
         return result > 0 ? ch : result < 0 ? -2 : -1;
     }
     Forbid();
@@ -2805,9 +2828,10 @@ static LONG lxa_dos_bwrite(struct DosLibrary *DOSBase, struct FileHandle *fhp, B
                            const UBYTE *data, LONG len)
 {
     struct lxa_dos_buffer_state *state = lxa_dos_buffer_state_ensure(fhp);
+    struct lxa_dos_inject *in = NULL;
     UBYTE *buf;
     LONG i, line, pos, n;
-    BOOL full;
+    BOOL full, others = FALSE, waited = FALSE;
 
     if (!state)
     {
@@ -2827,13 +2851,15 @@ static LONG lxa_dos_bwrite(struct DosLibrary *DOSBase, struct FileHandle *fhp, B
     do
     {
         Forbid();
-        if (!state->o.writing)
+        if (waited)
+            others = lxa_dos_others(fhp, state, in, TRUE);  /* then the rest needs no buffer */
+        if (!others && !state->o.writing)
         {
             /* switch from reading: back to the logical position */
-            lxa_dos_rdiscard(fhp, state);
+            lxa_dos_rdiscard(fhp, state, lxa_dos_injected(fhp), FALSE);
             lxa_dos_wbegin(fhp, state);
         }
-        buf = lxa_dos_buffer_get(fhp, state);
+        buf = others ? NULL : lxa_dos_buffer_get(fhp, state);
         if (!buf || state->mode == BUF_NONE)
         {
             Permit();
@@ -2851,8 +2877,11 @@ static LONG lxa_dos_bwrite(struct DosLibrary *DOSBase, struct FileHandle *fhp, B
         for (n = lxa_dos_min(n, (i < line ? line : len) - i); n > 0; n--)
             buf[pos++] = data[i++];
         fhp->fh_Pos = pos;
+        waited = full || (line && i == line);
+        if (waited)
+            in = lxa_dos_injected(fhp);
         Permit();
-        if ((full || (line && i == line)) && !lxa_dos_wflush(DOSBase, fhp))
+        if (waited && !lxa_dos_wflush(DOSBase, fhp, FALSE))
             return full && i ? i : -1;
     } while (i < len);
     return len;
@@ -2889,7 +2918,9 @@ static LONG lxa_dos_buffer_state_setvbuf(struct DosLibrary *DOSBase, struct File
                                          STRPTR buff, LONG type, LONG size)
 {
     struct lxa_dos_buffer_state *state = lxa_dos_buffer_state_ensure(fh);
+    struct lxa_dos_inject *in = lxa_dos_injected(fh);
     UBYTE *own = NULL;
+    BOOL waited;
 
     if (!state)
     {
@@ -2901,10 +2932,9 @@ static LONG lxa_dos_buffer_state_setvbuf(struct DosLibrary *DOSBase, struct File
         return 1;
 
     /* pending output is written, read-ahead data given back */
-    if (!lxa_dos_wflush(DOSBase, fh))
-        lxa_dos_wbegin(fh, state);
-    if (!state->o.writing)
-        lxa_dos_rdiscard(fh, state);
+    waited = state->o.writing;
+    lxa_dos_wflush(DOSBase, fh, TRUE);
+    lxa_dos_rdiscard(fh, state, in, waited);
     state->mode = type;
 
     if (size == -1)
@@ -2940,12 +2970,14 @@ static LONG lxa_dos_buffer_state_setvbuf(struct DosLibrary *DOSBase, struct File
         }
     }
     Forbid();
+    lxa_dos_wend(DOSBase, fh, state);       /* what others have written meanwhile */
     if (lxa_dos_injected(fh))       /* one has come meanwhile */
     {
         Permit();
         lxa_dos_buffer_free(own);
         return 1;
     }
+    lxa_dos_rdiscard(fh, state, NULL, FALSE);     /* there is no line */
     lxa_dos_buffer_free(state->o.own);
     state->o.own = own;
     state->size = size;
@@ -2999,7 +3031,7 @@ static LXA_COLD BOOL lxa_dos_inject_input(struct DosLibrary *DOSBase, BPTR fh, s
         return FALSE;
     }
     /* output that waits in the handle is written before that of the command; 3.1 loses it */
-    lxa_dos_wflush(DOSBase, fhp);
+    lxa_dos_wflush(DOSBase, fhp, FALSE);
 
     Forbid();
     in->fh = fhp;
@@ -3030,7 +3062,8 @@ static LXA_COLD BOOL lxa_dos_inject_restore(struct Task *owner, struct lxa_dos_i
 
 /* a new process with an argument line for its input starts at lxa_dos_args_entry, with the
  * line on its stack (lxa_dos_args_at_start()) in the place for its real start address;
- * it goes on there with the registers and the stack that it would have had */
+ * it goes on there with the registers and the stack that it would have had.  Who removes
+ * the process with RemTask() before it starts loses the memory of 'in' and its buffer */
 APTR lxa_dos_args_start(struct lxa_dos_inject *in)
 {
     APTR entry = in->entry;
@@ -3068,7 +3101,7 @@ static void lxa_dos_args_at_start(struct Task *task, struct lxa_dos_inject *in)
 /* pending buffered output of a handle (the end of the bootstrap program) */
 void lxa_dos_flush_pending(struct DosLibrary *DOSBase, BPTR fh)
 {
-    lxa_dos_wflush(DOSBase, (struct FileHandle *)BADDR(fh));
+    lxa_dos_wflush(DOSBase, (struct FileHandle *)BADDR(fh), FALSE);
 }
 
 /* like sprintf() */
@@ -3393,7 +3426,7 @@ LONG _dos_Close ( register struct DosLibrary * __libBase __asm("a6"),
     int l = 0;
 
     /* pending buffered output is written first */
-    lxa_dos_wflush(DOSBase, fh);
+    lxa_dos_wflush(DOSBase, fh, FALSE);
     
     /* Check if this is a CON:/RAW: window */
     if (fh->fh_Func3 == FILE_KIND_CON)
@@ -3596,15 +3629,18 @@ LONG _dos_Seek ( register struct DosLibrary * __libBase __asm("a6"),
 
     struct FileHandle *fh = (struct FileHandle *) BADDR(file);
     struct lxa_dos_buffer_state *state = lxa_dos_buffer_state_from_fh(fh);
+    struct lxa_dos_inject *line = lxa_dos_injected(fh);
+    BOOL others = state && state->o.writing;
     LONG unread;
     int l;
 
     /* buffered data: pending output is written, read-ahead given back; the
      * position is the logical one (AmigaOS 3.1, Tests/Probes/dos/bufblock) */
-    if (!lxa_dos_wflush(__libBase, fh))
+    if (!lxa_dos_wflush(__libBase, fh, FALSE))
         return -1;
     Forbid();
-    unread = lxa_dos_unread(fh, state);
+    others = state && lxa_dos_others(fh, state, line, others);
+    unread = others ? 0 : lxa_dos_unread(fh, state);
     /* in a file 3.1 goes on when that fails (inputbuf); what came from a pipe
      * would be lost */
     if (unread > 0 && fh->fh_Func3 != FILE_KIND_CON && lxa_dos_raw_seek(fh, -unread, OFFSET_CURRENT) < 0 &&
@@ -3613,7 +3649,7 @@ LONG _dos_Seek ( register struct DosLibrary * __libBase __asm("a6"),
         Permit();
         return -1;
     }
-    if (!state || !state->o.writing)
+    if (!others && (!state || !state->o.writing))
         lxa_dos_buffer_empty(fh);
     Permit();
 
@@ -5848,6 +5884,7 @@ LONG _dos_UnGetC ( register struct DosLibrary * __dos_a6 __asm("a6"),
     
     struct FileHandle *fhp = (struct FileHandle *) BADDR(fh);
     struct lxa_dos_buffer_state *state = lxa_dos_buffer_state_ensure(fhp);
+    BOOL waited;
 
     if (!state)
     {
@@ -5861,14 +5898,20 @@ LONG _dos_UnGetC ( register struct DosLibrary * __dos_a6 __asm("a6"),
      * At the end of an empty file there is no room, either: 3.1 writes the character
      * before its buffer there, where fh_End is -1, and returns it. */
     state->read = TRUE;
-    lxa_dos_wend(DOSBase, fhp, state);
     Forbid();
+    waited = state->o.writing;
+    lxa_dos_wend(DOSBase, fhp, state);
+    if (waited)         /* nothing had been read, and what is there now is another's */
+    {
+        Permit();
+        return 0;
+    }
     if (character != -1 && fhp->fh_Pos <= LXA_DOS_POS_EOF)
         fhp->fh_Pos = fhp->fh_End;
     if (fhp->fh_Pos == LXA_DOS_POS_EOF)
         fhp->fh_Pos = LXA_DOS_POS_REEOF;
     /* (a fh_Pos behind the buffer is none of ours) */
-    if (fhp->fh_Pos <= 0 || !fhp->fh_Buf || state->o.writing ||
+    if (fhp->fh_Pos <= 0 || !fhp->fh_Buf ||
         fhp->fh_Pos > lxa_dos_within(fhp->fh_Pos, (UBYTE *)BADDR(fhp->fh_Buf), state->o.own))
     {
         Permit();
@@ -6268,11 +6311,13 @@ LONG _dos_Flush ( register struct DosLibrary * __dos_a6 __asm("a6"),
         struct lxa_dos_buffer_state *state = lxa_dos_buffer_state_from_fh(fhp);
         if (state)
         {
+            struct lxa_dos_inject *in = lxa_dos_injected(fhp);
+            BOOL waited = state->o.writing;
+
             /* DOSTRUE also when the disk is full (AmigaOS 3.1) */
-            if (!lxa_dos_wflush(DOSBase, fhp))
+            if (!lxa_dos_wflush(DOSBase, fhp, FALSE))
                 return DOSTRUE;
-            if (!state->o.writing)
-                lxa_dos_rdiscard(fhp, state);
+            lxa_dos_rdiscard(fhp, state, in, waited);
         }
         if (fhp->fh_Func3 == FILE_KIND_CON)
             return DOSTRUE;

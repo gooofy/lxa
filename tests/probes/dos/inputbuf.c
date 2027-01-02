@@ -18,6 +18,9 @@
  * - what is in the handle when processes with arguments in it have not ended in the
  *   opposite order in which they started: 3.1 puts a buffer back that has been freed;
  * - a command that closes its Input(): 3.1 hangs;
+ * - output or an argument line that comes into the handle while FGetC(), Flush(), Seek(),
+ *   SetVBuf(), UnGetC() or FPuts() of another process writes what waited there: 3.1 loses
+ *   it each time, lxa does not;
  * - fh_Pos below 0 while output waits: 3.1 writes before the buffer.
  */
 #include <exec/types.h>

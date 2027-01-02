@@ -2,9 +2,10 @@
  * Two processes use one file handle, and one of them sleeps in Read() or Write() with the
  * handle's buffer while the other writes, seeks, reads, sets a buffer, ends, or has its
  * argument line put in or taken out: nothing is written into memory that has been freed,
- * and no line that was typed is lost.  And values in fh_Pos and fh_End that are none:
+ * and no output, no line that was typed and no argument line is lost.  And values in fh_Pos and fh_End that are none:
  * dos.library stays within its own buffers.
- * Not a probe: AmigaOS 3.1 writes into freed memory or hangs in most of these cases
+ * Not a probe: AmigaOS 3.1 writes into freed memory or hangs in most of these cases,
+ * and where a call writes first what waits it loses what the others put there meanwhile
  * (what is stable there is in the probe dos/inputbuf).
  */
 #include <exec/types.h>
@@ -131,6 +132,56 @@ static BOOL open_con(const char *name)
     return con != 0;
 }
 
+static struct Window *find(const char *title)
+{
+    struct Window *w;
+    ULONG lock = LockIBase(0);
+
+    for (w = IntuitionBase->ActiveScreen->FirstWindow; w; w = w->NextWindow)
+        if (w->Title && !strcmp((char *)w->Title, title))
+            break;
+    UnlockIBase(lock);
+    return w;
+}
+
+static ULONG picture(struct Window *w)
+{
+    ULONG sum = 0;
+    WORD x, y;
+
+    for (y = w->BorderTop; y < w->BorderTop + 40; y++)
+        for (x = w->BorderLeft; x < w->BorderLeft + 120; x++)
+            sum = sum * 31 + (ReadPixel(w->RPort, x, y) == 1);
+    return sum;
+}
+
+/* what a console looks like when nothing but this is written */
+static ULONG picture_of(const char *text)
+{
+    BPTR fh = Open((STRPTR)"CON:0/20/300/80/sharedhandle right", MODE_OLDFILE);
+    struct Window *w;
+    ULONG sum = 0;
+
+    Delay(5);
+    if (fh) {
+        Write(fh, (APTR)text, strlen(text));
+        Delay(5);
+        w = find("sharedhandle right");
+        sum = w ? picture(w) : 0;
+        Close(fh);
+    }
+    check("there is a picture to compare with", sum != 0, TRUE);
+    return sum;
+}
+
+/* characters in the handle that have not been read */
+static LONG unread(void)
+{
+    LONG pos = FH(con)->fh_Pos, end = FH(con)->fh_End;
+
+    return pos >= 0 && pos < end ? end - pos : 0;
+}
+
 /* FGets() of several readers, and what they got */
 static char line[3][40];
 static volatile int next_reader, readers_done;
@@ -248,13 +299,66 @@ static void two_readers(void)
 
 static void other_writes(void)
 {
+    ULONG want;
+    struct Window *w;
+
     printf("a reader sleeps, and another one writes\n");
+    want = picture_of("waitsa line\nasd\nwaits");
+    if (!open_con("CON:0/20/300/80/sharedhandle"))
+        return;
+    w = find("sharedhandle");
     readers(1);
     FPuts(con, (STRPTR)"waits");
     FPuts(con, (STRPTR)"a line\nwaits");
     type("asd\n");
     wait_readers(1);
     check_text("it has", line[0], "asd\n");
+    check("the window is right", w && picture(w) == want, TRUE);
+    Close(con);
+}
+
+/* the argument line, the line that comes behind it, and a part of the next one */
+static void child_reads_on(void)
+{
+    Delay(25);
+    FGets(Input(), (STRPTR)childs_line, 39);
+    FGetC(Input());
+}
+
+static void late_lines(void)
+{
+    char b[40];
+    int i;
+
+    printf("a typed line comes behind the arguments, and the process reads a part of the next one\n");
+    readers(1);
+    start(child_reads_on, "args\n");
+    Delay(3);
+    type("asd\n");
+    wait_readers(1);
+    check_text("the reader has", line[0], "args\n");
+    Delay(30);
+    type("asdfasdf\n");
+    Delay(10);
+    check_text("the process has", childs_line, "asd\n");
+    check("the rest went with the process", unread(), 0);
+
+    printf("two typed lines come behind the arguments\n");
+    readers(2);
+    start(child_waits, "one\ntwo\n");
+    Delay(3);
+    type("a\n");
+    type("f\n");
+    wait_readers(2);
+    check("they have the arguments", (!strcmp(line[0], "one\n") && !strcmp(line[1], "two\n")) ||
+                                     (!strcmp(line[1], "one\n") && !strcmp(line[0], "two\n")), TRUE);
+    Delay(30);
+    for (i = 0; i < 2; i++) {
+        strcpy(b, "nothing");
+        if (unread())
+            FGets(con, (STRPTR)b, 39);
+        check_text("after that", b, i ? "f\n" : "a\n");
+    }
 }
 
 static void other_sets(void)
@@ -285,29 +389,6 @@ static void other_sets(void)
 
 /* --- a writer sleeps --- */
 
-static struct Window *find(const char *title)
-{
-    struct Window *w;
-    ULONG lock = LockIBase(0);
-
-    for (w = IntuitionBase->ActiveScreen->FirstWindow; w; w = w->NextWindow)
-        if (w->Title && !strcmp((char *)w->Title, title))
-            break;
-    UnlockIBase(lock);
-    return w;
-}
-
-static ULONG picture(struct Window *w)
-{
-    ULONG sum = 0;
-    WORD x, y;
-
-    for (y = w->BorderTop; y < w->BorderTop + 40; y++)
-        for (x = w->BorderLeft; x < w->BorderLeft + 120; x++)
-            sum = sum * 31 + (ReadPixel(w->RPort, x, y) == 1);
-    return sum;
-}
-
 static volatile int written;
 
 static void writer(void)
@@ -326,19 +407,8 @@ static void writes(void)
     struct Window *w;
     int i;
 
-    for (i = 0; i < 2; i++) {
-        /* what it looks like when nothing comes in between */
-        if (!open_con("CON:0/20/300/80/sharedhandle right"))
-            return;
-        Write(con, (APTR)"sdfsdf\n", 7);
-        if (i)
-            Write(con, (APTR)"asd\n", 4);
-        Delay(5);
-        w = find("sharedhandle right");
-        want[i ? 3 : 0] = w ? picture(w) : 0;
-        Close(con);
-    }
-    want[1] = want[2] = want[4] = want[0];
+    want[0] = want[1] = want[2] = want[4] = picture_of("sdfsdf\n");
+    want[3] = picture_of("sdfsdf\nasd\n");
     for (i = 0; i < WRITES; i++) {
         printf("a writer sleeps, and %s\n", what[i]);
         if (!open_con("CON:0/20/300/80/sharedhandle"))
@@ -386,6 +456,99 @@ static void writes(void)
         check("the window is right", got == want[i], TRUE);
         check_blocks();
         Delay(30);
+        Close(con);
+    }
+}
+
+/* --- a call writes first what waits in the handle, and sleeps --- */
+
+static volatile int which, returned;
+static volatile LONG result;
+
+/* one character of its line at once, the others later */
+static void child_gets_late(void)
+{
+    childs_line[0] = FGetC(Input());
+    Delay(20);
+    FGets(Input(), (STRPTR)childs_line + 1, 38);
+    Delay(5);
+}
+
+static void caller(void)
+{
+    LONG r = 0;
+
+    switch (which) {
+    case 0: r = FGetC(con); break;
+    case 1: r = Flush(con); break;
+    case 2: r = Seek(con, 0, OFFSET_BEGINNING); break;
+    case 3: r = SetVBuf(con, NULL, BUF_LINE, -1); break;
+    case 4: r = SetVBuf(con, NULL, BUF_LINE, 1000); break;
+    case 5: r = UnGetC(con, 's'); break;
+    case 6: r = FPuts(con, (STRPTR)"s\nf"); break;
+    }
+    Forbid();
+    result = r;
+    returned++;
+}
+
+#define CALLS 7
+static void waiting_output(void)
+{
+    static const char *const what[CALLS] = { "FGetC()", "Flush()", "Seek()", "SetVBuf(-1)", "SetVBuf(1000)", "UnGetC()",
+                                             "FPuts() of two lines" };
+    static const char *const texts[4] = { "ss", "ssddd", "sss\nf", "sss\ndddf" };
+    ULONG want[4];
+    struct Window *w;
+    int i, args;
+
+    for (i = 0; i < 4; i++)
+        want[i] = picture_of(texts[i]);
+    for (i = 0; i < CALLS * 2; i++) {
+        which = i / 2;
+        args = i & 1;
+        printf("%s writes what waits, and %s\n", what[which],
+               args ? "an argument line comes" : "another one writes");
+        if (!open_con("CON:0/20/300/80/sharedhandle"))
+            return;
+        w = find("sharedhandle");
+        if (!w) {
+            check("its window", 0, 1);
+            return;
+        }
+        FPuts(con, (STRPTR)"ss");
+        returned = 0;
+        memset(childs_line, 0, sizeof(childs_line));
+        LockLayerRom(w->WLayer);
+        start(caller, NULL);
+        Delay(5);
+        check("it is back", returned, 0);
+        if (args)
+            start(child_gets_late, "args\n");
+        else
+            FPuts(con, (STRPTR)"ddd");
+        Delay(3);
+        UnlockLayerRom(w->WLayer);
+        Delay(10);
+        check("it is back", returned, which || args);
+        if (args) {
+            Delay(20);
+            if (!childs_line[1])
+                type("fff\n");          /* or the process never ends */
+            /* FGetC() reads what is in the handle now */
+            check_text("the process has", childs_line, which ? "args\n" : "ags\n");
+            if (!which)
+                check("FGetC()", result, 'r');
+            Delay(20);
+        }
+        if (which)
+            Flush(con);                 /* FGetC() itself writes it */
+        Delay(5);
+        check("the window is right", picture(w) == want[(which == 6) * 2 + !args], TRUE);
+        if (!returned) {
+            type("a\n");
+            check("it is back", returned, 1);
+        }
         Close(con);
     }
 }
@@ -567,11 +730,13 @@ int main(void)
         put_in(child_waits, 1);
         put_in(child_gets, 0);
         two_readers();
-        other_writes();
+        late_lines();
         other_sets();
         Close(con);
     }
+    other_writes();
     writes();
+    waiting_output();
     DeleteFile((STRPTR)F);
 
     CloseDevice((struct IORequest *)input);
