@@ -192,6 +192,7 @@ struct LXAWindowState {
     struct List console_units;          /* input ports of the console.device units on the window */
     struct MsgPort *console_port;       /* the one that gets the input: the unit opened last */
     struct MsgPort *console_reply_port; /* Intuition-owned reply port for it */
+    struct MsgPort *idle_port;          /* its WindowPort while ModifyIDCMP(0) is in force */
 };
 
 /* the input events Intuition passes on to an attached console.device unit */
@@ -509,7 +510,12 @@ static VOID _dispose_window_idcmp_ports(struct Window *window)
     if (owned_flags & LXA_WMF_IDCMP_WINDOWPORT_OWNED)
     {
         _flush_idcmp_port(reply_port);
-        FreeMem(reply_port, sizeof(struct MsgPort));
+        /* the program may still have messages that it replies to this port: it stays
+         * as long as the window does (probe intuition/lateportreply) */
+        if (state && !state->closing)
+            state->idle_port = reply_port;
+        else
+            FreeMem(reply_port, sizeof(struct MsgPort));
     }
 
     if (owned_flags & LXA_WMF_IDCMP_USERPORT_OWNED)
@@ -538,6 +544,15 @@ static BOOL _ensure_window_idcmp_ports(struct Window *window)
 
     if (!window->WindowPort)
     {
+        struct LXAWindowState *state = _intuition_find_window_state((struct LXAIntuitionBase *)IntuitionBase, window);
+
+        if (state && state->idle_port)
+        {
+            window->WindowPort = state->idle_port;
+            state->idle_port = NULL;
+            window->MoreFlags |= LXA_WMF_IDCMP_WINDOWPORT_OWNED;
+            return TRUE;
+        }
         /* The reply port belongs to Intuition, not to the window's task:
          * it must not take a signal bit from the application (AmigaOS 3.1
          * opens 11+ IDCMP windows per task).  Replies are reaped by polling
@@ -545,7 +560,6 @@ static BOOL _ensure_window_idcmp_ports(struct Window *window)
         window->WindowPort = (struct MsgPort *)AllocMem(sizeof(struct MsgPort), MEMF_PUBLIC | MEMF_CLEAR);
         if (window->WindowPort)
         {
-            window->WindowPort->mp_Node.ln_Type = NT_MSGPORT;
             window->WindowPort->mp_Flags = PA_IGNORE;
             NewList(&window->WindowPort->mp_MsgList);
         }
@@ -798,6 +812,11 @@ static VOID _intuition_remove_window_state(struct LXAIntuitionBase *base, const 
     {
         _flush_idcmp_port(state->console_reply_port);
         FreeMem(state->console_reply_port, sizeof(struct MsgPort));
+    }
+    if (state->idle_port)
+    {
+        _flush_idcmp_port(state->idle_port);
+        FreeMem(state->idle_port, sizeof(struct MsgPort));
     }
     FreeMem(state, sizeof(*state));
 }

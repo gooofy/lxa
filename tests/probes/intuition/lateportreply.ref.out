@@ -1,0 +1,18 @@
+-- ModifyIDCMP(0)
+mn_ReplyPort is WindowPort = TRUE
+* = "before"
+ln_Type = 0
+action = 2
+its list is empty = TRUE
+UserPort = NULL
+WindowPort = NULL
+* = "after"
+ln_Type = 0
+action = 2
+its list is empty = TRUE
+WindowPort = non-NULL
+it is the same as before = TRUE
+* = "with a shared port"
+ln_Type = 0
+action = 2
+its list is empty = TRUE
