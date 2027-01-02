@@ -1,0 +1,42 @@
+screen 0, 1
+window without pens
+  scroller: 90 0 0 0 0 0 0
+  moved: 90 0 0 0 0 0 0
+  slider: 36 0 0 0 0 0 0
+  moved: 36 0 0 0 0 0 0
+  listview: 80 0 0 0 0 0 0
+  scroller, disabled: 117 0 0 0 0 0 0
+  scroller, PROPNEWLOOK: 51 70 71 0 0 0 0
+  scroller, PROPNEWLOOK, disabled: 84 52 56 0 0 0 0
+window 5, 6
+  scroller: 0 0 0 0 102 90 0
+  moved: 0 0 0 0 102 90 0
+  slider: 0 0 0 0 156 36 0
+  moved: 0 0 0 0 156 36 0
+  listview: 0 0 0 0 48 80 0
+  scroller, disabled: 0 0 0 0 75 117 0
+  scroller, PROPNEWLOOK: 51 70 71 0 0 0 0
+  scroller, PROPNEWLOOK, disabled: 36 52 56 0 0 48 0
+  arrows, disabled: 0 0 200 0
+  listview, disabled: 0 368 80 0
+screen 2, 7
+window without pens
+  scroller: 0 102 0 0 0 0 90
+  moved: 0 102 0 0 0 0 90
+  slider: 0 156 0 0 0 0 36
+  moved: 0 156 0 0 0 0 36
+  listview: 0 48 0 0 0 0 80
+  scroller, disabled: 0 75 0 0 0 0 117
+  scroller, PROPNEWLOOK: 51 70 71 0 0 0 0
+  scroller, PROPNEWLOOK, disabled: 36 52 56 0 0 0 48
+window 5, 6
+  scroller: 0 0 0 0 102 90 0
+  moved: 0 0 0 0 102 90 0
+  slider: 0 0 0 0 156 36 0
+  moved: 0 0 0 0 156 36 0
+  listview: 0 0 0 0 48 80 0
+  scroller, disabled: 0 0 0 0 75 117 0
+  scroller, PROPNEWLOOK: 51 70 71 0 0 0 0
+  scroller, PROPNEWLOOK, disabled: 36 52 56 0 0 48 0
+  arrows, disabled: 0 0 200 0
+  listview, disabled: 0 368 80 0

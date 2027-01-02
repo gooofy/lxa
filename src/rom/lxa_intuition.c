@@ -6337,40 +6337,25 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
 
                     if (tracked)
                         _boolean_track(activeWin, req, gad, inside);
-                    if (_gadtools_IsCheckbox(gad))
+                    if (inside)
                     {
-                        /* it is a toggle: selected when it is checked */
-                        if (inside)
+                        /* a checkbox is a toggle: selected when it is checked */
+                        if (_gadtools_IsCheckbox(gad))
                             _gadtools_SetCheckboxState(gad, (gad->Flags & GFLG_SELECTED) != 0);
+                        else if (_gadtools_IsCycle(gad))
+                            _gadtools_AdvanceCycleState(gad);
                     }
-                    else if (_gadtools_IsCycle(gad))
-                    {
-                        UWORD active = _gadtools_GetCycleState(gad);
-
-                        if (inside)
-                            active = _gadtools_AdvanceCycleState(gad);
-
-                        /* it gets the new label, with every kind of highlighting
-                         * (AmigaOS 3.1, probe gadtools/gadpress) */
-                        _boolean_select(activeWin, req, gad, FALSE);
-                        if (inside && (gad->Flags & GFLG_GADGHIGHBITS) != GFLG_GADGHIMAGE)
-                            _render_gadget(activeWin, req, gad);
-
-                        if (inside && (gad->Activation & GACT_RELVERIFY))
-                        {
-                            _post_idcmp_message(activeWin, IDCMP_GADGETUP, active,
-                                               qualifier, gad, activeRelX, activeRelY);
-                        }
-                    }
-                    else if (tracked)
+                    if (tracked)
                     {
                         if (inside && !(gad->Activation & GACT_TOGGLESELECT) && (gad->Activation & GACT_RELVERIFY))
                             _boolean_select(activeWin, req, gad, FALSE);
+                        /* it gets the new label with every kind of highlighting
+                         * (AmigaOS 3.1, probe gadtools/gadpress) */
+                        if (inside && _gadtools_IsCycle(gad) && (gad->Flags & GFLG_GADGHIGHBITS) != GFLG_GADGHIMAGE)
+                            _render_gadget(activeWin, req, gad);
                     }
                     else
-                    {
                         gad->Flags &= ~GFLG_SELECTED;
-                    }
 
                     /* released beside it, or without GACT_RELVERIFY: for the
                      * window that is a button event (AmigaOS 3.1, probes
@@ -6390,14 +6375,15 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                                             qualifier, gad, activeRelX, activeRelY);
                     }
 
-                    /* a cycle gadget posted its GADGETUP above (once, as on 3.1) */
-                    if (inside && !_gadtools_IsCycle(gad))
+                    if (inside)
                     {
                         LONG up_code = 0;
                         if (_gadtools_IsPalette(gad))
                             up_code = g_gt_down_code;
                         else if (_gadtools_IsCheckbox(gad))
                             up_code = _gadtools_GetCheckboxState(gad);
+                        else if (_gadtools_IsCycle(gad))
+                            up_code = _gadtools_GetCycleState(gad);
                         else if (_gadtools_IsGadTools(gad) && !(gad->Activation & GACT_IMMEDIATE))
                         {
                             LONG gbl, gbt, gbw, gbh;
@@ -19156,21 +19142,17 @@ VOID _intuition_DrawImageState ( register struct IntuitionBase * IntuitionBase _
                                                         register const struct DrawInfo * drawInfo __asm("a2"))
 {
     struct LXAIntuitionBase *base = (struct LXAIntuitionBase *)IntuitionBase;
-    UBYTE savedAPen;
-    UBYTE savedBPen;
-    UBYTE savedDrMd;
+    struct RastPort *given = rp, own;
     
     DPRINTF (LOG_DEBUG, "_intuition: DrawImageState() image=0x%08lx state=0x%08lx\n", (ULONG)image, state);
     
     if (!image || !rp) return;
 
-    savedAPen = rp->FgPen;
-    savedBPen = rp->BgPen;
-    savedDrMd = rp->DrawMode;
-
     if (rp->Layer)
         LockLayerRom(rp->Layer);
 
+    /* every image draws in a copy of the RastPort (AmigaOS 3.1, probe gadtools/imagestate) */
+    rp = &own;
     while (image)
     {
         BOOL is_boopsi = (image->Depth == CUSTOMIMAGEDEPTH) || _is_object(base, image);
@@ -19178,6 +19160,7 @@ VOID _intuition_DrawImageState ( register struct IntuitionBase * IntuitionBase _
         if (is_boopsi) {
             struct impDraw imp;
 
+            CopyMem(given, &own, sizeof(own));
             imp.MethodID = IM_DRAW;
             imp.imp_RPort = rp;
             imp.imp_Offset.X = leftOffset;
@@ -19190,6 +19173,7 @@ VOID _intuition_DrawImageState ( register struct IntuitionBase * IntuitionBase _
             ULONG planepick = image->PlanePick;
             ULONG planeonoff = image->PlaneOnOff & ~planepick;
 
+            lxa_clean_rp(&own, given);
             if (planepick == 0) {
                 SetAPen(rp, planeonoff);
                 RectFill(rp,
@@ -19243,10 +19227,6 @@ VOID _intuition_DrawImageState ( register struct IntuitionBase * IntuitionBase _
 
         image = image->NextImage;
     }
-
-    SetAPen(rp, savedAPen);
-    SetBPen(rp, savedBPen);
-    SetDrMd(rp, savedDrMd);
 
     if (rp->Layer)
         UnlockLayerRom(rp->Layer);

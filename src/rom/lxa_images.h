@@ -32,7 +32,12 @@ BOOL lxa_sysi_menu_draw(struct RastPort *rp, UWORD which, UWORD width, UWORD hei
 
 void lxa_shape_draw(struct RastPort *rp, UWORD which, WORD x, WORD y, WORD h);
 
-void lxa_draw_frame(struct RastPort *rp, ULONG type, BOOL recessed, WORD x, WORD y,
+/* a copy of a RastPort without its pattern, mode and outline */
+void lxa_clean_rp(struct RastPort *to, const struct RastPort *from);
+/* a RastPort as a frame leaves it */
+void lxa_frame_rp(struct RastPort *rp, UWORD pen, UBYTE mode);
+/* returns the pen it drew with last on 3.1 */
+UWORD lxa_draw_frame(struct RastPort *rp, ULONG type, BOOL recessed, WORD x, WORD y,
                     WORD w, WORD h, ULONG state, BOOL edges_only, const UWORD *pens);
 WORD lxa_text_fit(struct RastPort *rp, CONST_STRPTR s, WORD len, WORD width);
 /* string gadgets (lxa_intuition.c) */

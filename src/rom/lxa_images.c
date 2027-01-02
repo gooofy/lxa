@@ -420,21 +420,40 @@ static void button_edge(struct RastPort *rp, WORD x, WORD y, WORD w, WORD h, UWO
     vline(rp, x + w - 2, y + 1, y + h - 2);
 }
 
-void lxa_draw_frame(struct RastPort *rp, ULONG type, BOOL recessed, WORD x, WORD y,
+void lxa_clean_rp(struct RastPort *to, const struct RastPort *from)
+{
+    CopyMem((APTR)from, to, sizeof(*to));
+    BNDRYOFF(to);
+    SetAfPt(to, NULL, 0);
+    SetDrMd(to, JAM1);
+}
+
+/* 3.1 draws the edges in JAM1, then the inside in JAM2, without the program's pattern, and
+ * leaves the RastPort like that (probe gadtools/imagestate) */
+void lxa_frame_rp(struct RastPort *rp, UWORD pen, UBYTE mode)
+{
+    SetAfPt(rp, NULL, 0);
+    SetAPen(rp, pen);
+    SetBPen(rp, 0);
+    SetDrMd(rp, mode);
+}
+
+UWORD lxa_draw_frame(struct RastPort *rp, ULONG type, BOOL recessed, WORD x, WORD y,
                     WORD w, WORD h, ULONG state, BOOL edges_only, const UWORD *pens)
 {
-    UWORD shine, shadow, t;
+    UWORD shine, shadow, inside, t;
     BOOL selected = (state == IDS_SELECTED || state == IDS_INACTIVESELECTED ||
                      state == IDS_SELECTEDDISABLED);
     UBYTE oldpen;
 
     if (!rp || w <= 0 || h <= 0)
-        return;
+        return 0;
     if (!pens)
         pens = g_default_pens;
     oldpen = rp->FgPen;
     shine = pens[SHINEPEN];
     shadow = pens[SHADOWPEN];
+    inside = pens[selected ? FILLPEN : BACKGROUNDPEN];
     if (recessed)
     {
         t = shine; shine = shadow; shadow = t;
@@ -449,7 +468,7 @@ void lxa_draw_frame(struct RastPort *rp, ULONG type, BOOL recessed, WORD x, WORD
         case FRAME_BUTTON:
             if (!edges_only)
             {
-                SetAPen(rp, selected ? pens[FILLPEN] : pens[BACKGROUNDPEN]);
+                SetAPen(rp, inside);
                 if (w > 4 && h > 2)
                     RectFill(rp, x + 2, y + 1, x + w - 3, y + h - 2);
             }
@@ -459,7 +478,7 @@ void lxa_draw_frame(struct RastPort *rp, ULONG type, BOOL recessed, WORD x, WORD
         case FRAME_RIDGE:
             if (!edges_only)
             {
-                SetAPen(rp, selected ? pens[FILLPEN] : pens[BACKGROUNDPEN]);
+                SetAPen(rp, inside);
                 if (w > 8 && h > 4)
                     RectFill(rp, x + 4, y + 2, x + w - 5, y + h - 3);
             }
@@ -470,7 +489,7 @@ void lxa_draw_frame(struct RastPort *rp, ULONG type, BOOL recessed, WORD x, WORD
         case FRAME_ICONDROPBOX:
             if (!edges_only)
             {
-                SetAPen(rp, selected ? pens[FILLPEN] : pens[BACKGROUNDPEN]);
+                SetAPen(rp, inside);
                 if (w > 12 && h > 6)
                     RectFill(rp, x + 6, y + 3, x + w - 7, y + h - 4);
             }
@@ -481,7 +500,7 @@ void lxa_draw_frame(struct RastPort *rp, ULONG type, BOOL recessed, WORD x, WORD
         default:    /* FRAME_DEFAULT */
             if (!edges_only)
             {
-                SetAPen(rp, selected ? pens[FILLPEN] : pens[BACKGROUNDPEN]);
+                SetAPen(rp, inside);
                 if (w > 2 && h > 2)
                     RectFill(rp, x + 1, y + 1, x + w - 2, y + h - 2);
             }
@@ -494,6 +513,7 @@ void lxa_draw_frame(struct RastPort *rp, ULONG type, BOOL recessed, WORD x, WORD
             break;
     }
     SetAPen(rp, oldpen);
+    return edges_only ? shadow : inside;
 }
 
 /*
@@ -937,6 +957,8 @@ ULONG lxa_frameiclass_dispatch(register struct IClass *cl __asm("a0"),
         case IM_DRAWFRAME:
         {
             struct impDraw *id = (struct impDraw *)msg;
+            struct RastPort own;
+            UWORD pen;
             WORD w, h;
 
             fd = INST_DATA(cl, obj);
@@ -948,9 +970,11 @@ ULONG lxa_frameiclass_dispatch(register struct IClass *cl __asm("a0"),
                 w = id->imp_Dimensions.Width;
                 h = id->imp_Dimensions.Height;
             }
-            lxa_draw_frame(id->imp_RPort, fd->type, fd->recessed,
-                           id->imp_Offset.X + im->LeftEdge, id->imp_Offset.Y + im->TopEdge,
-                           w, h, id->imp_State, fd->edges_only, pens_of(id->imp_DrInfo));
+            lxa_clean_rp(&own, id->imp_RPort);
+            pen = lxa_draw_frame(&own, fd->type, fd->recessed,
+                                 id->imp_Offset.X + im->LeftEdge, id->imp_Offset.Y + im->TopEdge,
+                                 w, h, id->imp_State, fd->edges_only, pens_of(id->imp_DrInfo));
+            lxa_frame_rp(id->imp_RPort, pen, fd->edges_only ? JAM1 : JAM2);
             return 1;
         }
 

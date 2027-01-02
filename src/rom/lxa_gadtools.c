@@ -365,8 +365,9 @@ BOOL _gadtools_IsGadTools(register struct Gadget *gad __asm("a0"))
 
     if (!g)     /* the palette (a BOOPSI gadget) */
         return gt_get_data(gad) != NULL;
-    return g->role != GT_ROLE_CONTEXT && g->data && g->data->kind != GT_KIND_GENERIC &&
-           g->data->kind != GT_KIND_BUTTON && g->data->kind != GT_KIND_CHECKBOX && g->data->kind != GT_KIND_CYCLE;
+    return g->role != GT_ROLE_CONTEXT && g->data &&
+           !(1UL << g->data->kind & (1UL << GT_KIND_GENERIC | 1UL << GT_KIND_BUTTON | 1UL << GT_KIND_CHECKBOX |
+                                     1UL << GT_KIND_CYCLE));
 }
 
 /*
@@ -1510,25 +1511,13 @@ static ULONG gt_image_dispatch(register struct IClass *cl __asm("a0"),
                                register Object *obj __asm("a2"),
                                register Msg msg __asm("a1"));
 
-static APTR gt_new_frame(struct IClass *cl, WORD l, WORD t, WORD w, WORD h, ULONG type, BOOL recessed)
+/* g: the gadget, or NULL for a frame alone */
+static __attribute__((noinline)) APTR gt_new_image(struct GTGad *g, WORD w, WORD h, ULONG type, BOOL recessed)
 {
-    struct TagItem tags[7];
-
-    tags[0].ti_Tag = IA_Left;      tags[0].ti_Data = (ULONG)(LONG)l;
-    tags[1].ti_Tag = IA_Top;       tags[1].ti_Data = (ULONG)(LONG)t;
-    tags[2].ti_Tag = IA_Width;     tags[2].ti_Data = (ULONG)(LONG)w;
-    tags[3].ti_Tag = IA_Height;    tags[3].ti_Data = (ULONG)(LONG)h;
-    tags[4].ti_Tag = IA_FrameType; tags[4].ti_Data = type;
-    tags[5].ti_Tag = IA_Recessed;  tags[5].ti_Data = recessed;
-    tags[6].ti_Tag = TAG_DONE;     tags[6].ti_Data = 0;
-    return NewObjectA(cl, (UBYTE *)(cl ? NULL : FRAMEICLASS), tags);
-}
-
-static APTR gt_new_image(struct GTGad *g, WORD l, WORD t, WORD w, WORD h, ULONG type, BOOL recessed, BOOL select)
-{
+    struct TagItem tags[5];
     APTR img;
 
-    if (select && !g_gt_image_class)
+    if (g && !g_gt_image_class)
     {
         struct IClass *cl = MakeClass(NULL, (UBYTE *)FRAMEICLASS, NULL, sizeof(struct GTGad *), 0);
 
@@ -1537,8 +1526,13 @@ static APTR gt_new_image(struct GTGad *g, WORD l, WORD t, WORD w, WORD h, ULONG 
         cl->cl_Dispatcher.h_Entry = (ULONG (*)())gt_image_dispatch;
         g_gt_image_class = cl;
     }
-    img = gt_new_frame(select ? g_gt_image_class : NULL, l, t, w, h, type, recessed);
-    if (img && select)
+    tags[0].ti_Tag = IA_Width;     tags[0].ti_Data = (ULONG)(LONG)w;
+    tags[1].ti_Tag = IA_Height;    tags[1].ti_Data = (ULONG)(LONG)h;
+    tags[2].ti_Tag = IA_FrameType; tags[2].ti_Data = type;
+    tags[3].ti_Tag = IA_Recessed;  tags[3].ti_Data = recessed;
+    tags[4].ti_Tag = TAG_DONE;     tags[4].ti_Data = 0;
+    img = NewObjectA(g ? g_gt_image_class : NULL, (UBYTE *)(g ? NULL : FRAMEICLASS), tags);
+    if (img && g)
         *(struct GTGad **)INST_DATA(g_gt_image_class, img) = g;
     return img;
 }
@@ -1552,15 +1546,21 @@ static void gt_images(struct gt_build *b, struct Gadget *gad, WORD l, WORD t, WO
     if (!gad)
         return;
     g->boopsi_imgs = TRUE;
-    g->render_img = gt_new_image(g, l, t, w, h, type, recessed, select);
+    g->render_img = gt_new_image(select ? g : NULL, w, h, type, recessed);
     gad->GadgetRender = g->render_img;
     if (select)
     {
-        g->select_img = gt_new_image(g, l, t, w, h, type, recessed, select);
+        g->select_img = gt_new_image(g, w, h, type, recessed);
         gad->SelectRender = g->select_img;
     }
     if (!g->render_img || (select && !g->select_img))
+    {
         b->failed = TRUE;
+        return;
+    }
+    /* only a frame alone has an offset */
+    ((struct Image *)g->render_img)->LeftEdge = l;
+    ((struct Image *)g->render_img)->TopEdge = t;
 }
 
 /* the (empty) AUTOKNOB image Intuition fills in */
@@ -2417,7 +2417,7 @@ static struct Gadget *gt_palette_new(struct gt_build *b, WORD l, WORD t, WORD w,
     gad->UserData = b->ng->ng_UserData;
     /* a custom gadget's MutualExclude is its dispatcher hook */
     gad->MutualExclude = (ULONG)&g_gt_palette_class->cl_Dispatcher;
-    img = gt_new_frame(NULL, 0, 0, w, h, FRAME_BUTTON, FALSE);
+    img = gt_new_image(NULL, w, h, FRAME_BUTTON, FALSE);
     inst->img = img;
     gad->GadgetRender = img;
     if (!img)
@@ -2499,24 +2499,25 @@ static void gt_draw_arrow_button(struct RastPort *rp, WORD x, WORD y, WORD w, WO
 }
 
 /* a disabled gadget is ghosted within its own box, which is only a part of the
- * box of a scroller or listview (AmigaOS 3.1, probe gadtools/gtlook) */
-static void gt_ghost(struct RastPort *rp, const struct Gadget *gad, WORD x, WORD y, const UWORD *pens)
+ * box of a scroller or listview, in the window's pen (AmigaOS 3.1, probes
+ * gadtools/gtlook, winpens) */
+static void gt_ghost(const struct Window *win, struct RastPort *rp, const struct Gadget *gad, WORD x, WORD y)
 {
     if (gad->Flags & GFLG_DISABLED)
-        lxa_ghost_rect(rp, x, y, x + gad->Width - 1, y + gad->Height - 1, pens);
+        lxa_ghost_rect_pen(rp, x, y, x + gad->Width - 1, y + gad->Height - 1, win->BlockPen, 1);
 }
 
 /* the prop gadget of a slider, scroller or listview at x, y: a solid knob without
- * a border, the size rounded up, inverted while it is held (probe
- * gadtools/propdrag).  A program can set PROPNEWLOOK in its PropInfo, the tag
+ * a border, in the window's pens (probe gadtools/winpens), the size rounded up,
+ * inverted while it is held (probe gadtools/propdrag).  A program can set PROPNEWLOOK in its PropInfo, the tag
  * PGA_NewLook does nothing (probe gadtools/gtlook) */
-static void gt_draw_prop(struct RastPort *rp, struct Gadget *gad, WORD x, WORD y, const UWORD *pens)
+static void gt_draw_prop(const struct Window *win, struct RastPort *rp, struct Gadget *gad, WORD x, WORD y, const UWORD *pens)
 {
     struct PropInfo *pi = (struct PropInfo *)gad->SpecialInfo;
     WORD w = gad->Width, h = gad->Height;
     WORD kw = w, kh = h, kx = x, ky = y;
 
-    SetAPen(rp, pens[BACKGROUNDPEN]);
+    SetAPen(rp, win->DetailPen);
     if (pi && (pi->Flags & PROPNEWLOOK))
     {
         static const UWORD dither[2] = { 0x5555, 0xaaaa };
@@ -2547,7 +2548,7 @@ static void gt_draw_prop(struct RastPort *rp, struct Gadget *gad, WORD x, WORD y
         if (kh > h) kh = h;
         ky = y + (WORD)(((ULONG)(h - kh) * ((ULONG)pi->VertPot + 1)) >> 16);
     }
-    SetAPen(rp, pens[pi->Flags & PROPNEWLOOK ? SHADOWPEN : BLOCKPEN]);
+    SetAPen(rp, pi->Flags & PROPNEWLOOK ? pens[SHADOWPEN] : win->BlockPen);
     RectFill(rp, kx, ky, kx + kw - 1, ky + kh - 1);
     if (pi->Flags & PROPNEWLOOK)
     {
@@ -2560,7 +2561,7 @@ static void gt_draw_prop(struct RastPort *rp, struct Gadget *gad, WORD x, WORD y
         RectFill(rp, kx, ky, kx + kw - 1, ky + kh - 1);
         SetDrMd(rp, JAM1);
     }
-    gt_ghost(rp, gad, x, y, pens);
+    gt_ghost(win, rp, gad, x, y);
 }
 
 /* the level beside a slider; L, T: its box */
@@ -2600,15 +2601,15 @@ static void gt_draw_label_chain(struct RastPort *rp, struct Gadget *gad, WORD gl
 }
 
 /* an arrow of a scroller or listview at x, y of the RastPort */
-static void gt_draw_arrow(struct RastPort *rp, struct GTGadgetData *data, struct Gadget *gad, WORD x, WORD y,
-                          const UWORD *pens)
+static void gt_draw_arrow(const struct Window *win, struct RastPort *rp, struct GTGadgetData *data, struct Gadget *gad,
+                          WORD x, WORD y, const UWORD *pens)
 {
     BOOL inc = gad == data->arrow_inc;
 
     gt_draw_arrow_button(rp, x, y, gad->Width, gad->Height,
                          data->vertical ? (inc ? DOWNIMAGE : UPIMAGE) : (inc ? RIGHTIMAGE : LEFTIMAGE),
                          (gad->Flags & GFLG_SELECTED) != 0, pens);
-    gt_ghost(rp, gad, x, y, pens);
+    gt_ghost(win, rp, gad, x, y);
 }
 
 /* without GTLV_ShowSelected the line under the pointer is shown while the
@@ -2619,10 +2620,10 @@ static BOOL gt_lv_shows_selected(struct GTGadgetData *data)
 }
 
 /* a gadget of these kinds as it is in its image, at x, y */
-static void gt_draw_image(struct RastPort *rp, struct GTGad *g, WORD x, WORD y, WORD w, WORD h, BOOL sel)
+static void gt_draw_image(struct RastPort *rp, struct GTGad *g, WORD x, WORD y, WORD w, WORD h, BOOL sel,
+                          const UWORD *pens)
 {
     struct GTGadgetData *data = g->data;
-    const UWORD *pens = gt_pens(data);
     UWORD which, iw = 0, ih = 0;
     STRPTR s;
     WORD fh, tx, ty, len;
@@ -2662,7 +2663,6 @@ static void gt_draw_image(struct RastPort *rp, struct GTGad *g, WORD x, WORD y, 
             return;
     }
 
-    lxa_draw_frame(rp, FRAME_BUTTON, FALSE, x, y, w, h, sel ? IDS_SELECTED : IDS_NORMAL, FALSE, pens);
     /* NG_HIGHLABEL makes no difference for a button (probe gadtools/ownimage) */
     which = pens[sel ? FILLTEXTPEN : TEXTPEN];
     fh = gt_font_height(rp);
@@ -2708,20 +2708,30 @@ static ULONG gt_image_dispatch(register struct IClass *cl __asm("a0"),
     struct GTGad *g = msg->MethodID == IM_DRAW ? *(struct GTGad **)INST_DATA(cl, obj) : NULL;
     struct impDraw *imp = (struct impDraw *)msg;
     struct Image *im = (struct Image *)obj;
-    struct RastPort *rp;
-    struct TextFont *font;
+    const UWORD *pens;
+    struct RastPort *rp, own;
+    BOOL sel, framed;
 
     if (!g || g->role == GT_ROLE_ARROW_DEC || g->role == GT_ROLE_ARROW_INC)
         return CallHookPkt(&cl->cl_Super->cl_Dispatcher, obj, msg);
+    sel = imp->imp_State == IDS_SELECTED || imp->imp_State == IDS_INACTIVESELECTED ||
+          imp->imp_State == IDS_SELECTEDDISABLED;
     rp = imp->imp_RPort;
-    font = rp->Font;
+    pens = gt_pens(g->data);
+    framed = g->data->kind == GT_KIND_BUTTON || g->data->kind == GT_KIND_CYCLE;
+    if (framed)
+    {
+        /* the frame is the class's (AmigaOS 3.1, probe gadtools/imagestate) */
+        CallHookPkt(&cl->cl_Super->cl_Dispatcher, obj, msg);
+        if (imp->imp_DrInfo)
+            pens = imp->imp_DrInfo->dri_Pens;
+    }
+    lxa_clean_rp(&own, rp);
     if (g->data->font)
-        SetFont(rp, g->data->font);
-    gt_draw_image(rp, g, imp->imp_Offset.X + im->LeftEdge, imp->imp_Offset.Y + im->TopEdge, im->Width, im->Height,
-                  imp->imp_State == IDS_SELECTED || imp->imp_State == IDS_INACTIVESELECTED ||
-                  imp->imp_State == IDS_SELECTEDDISABLED);
-    if (rp->Font != font)
-        SetFont(rp, font);
+        SetFont(&own, g->data->font);
+    gt_draw_image(&own, g, imp->imp_Offset.X + im->LeftEdge, imp->imp_Offset.Y + im->TopEdge, im->Width, im->Height, sel, pens);
+    if (framed)
+        Move(rp, own.cp_x, own.cp_y);
     return 1;
 }
 
@@ -2781,7 +2791,7 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
     if (!pass && (gad->GadgetType & GTYP_GTYPEMASK) == GTYP_PROPGADGET)
     {
         /* Intuition moved the knob: the rest is as it was */
-        gt_draw_prop(rp, gad, (WORD)gl, (WORD)gt, pens);
+        gt_draw_prop(win, rp, gad, (WORD)gl, (WORD)gt, pens);
         if (data->kind == GT_KIND_SLIDER)
             gt_draw_level(rp, data, L, T, pens);
         goto done;
@@ -2789,7 +2799,7 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
     if (!pass && (gad == data->arrow_dec || gad == data->arrow_inc))
     {
         /* pressed or let go */
-        gt_draw_arrow(rp, data, gad, (WORD)gl, (WORD)gt, pens);
+        gt_draw_arrow(win, rp, data, gad, (WORD)gl, (WORD)gt, pens);
         goto done;
     }
 
@@ -2859,12 +2869,12 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
             if (part != GT_DRAW_ALL)
             {
                 if (part == GT_DRAW_SCROLL)
-                    gt_draw_prop(rp, mg, mgl, mgt, pens);
+                    gt_draw_prop(win, rp, mg, mgl, mgt, pens);
                 gt_draw_level(rp, data, L, T, pens);
                 break;
             }
             lxa_draw_frame(rp, FRAME_BUTTON, FALSE, L, T, W, H, IDS_NORMAL, TRUE, pens);
-            gt_draw_prop(rp, mg, mgl, mgt, pens);
+            gt_draw_prop(win, rp, mg, mgl, mgt, pens);
             if (data->label_gad)
                 gt_draw_label_chain(rp, data->label_gad, ox + data->label_gad->LeftEdge,
                                     oy + data->label_gad->TopEdge);
@@ -2877,22 +2887,22 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
 
             if (part == GT_DRAW_SCROLL)
             {
-                gt_draw_prop(rp, mg, mgl, mgt, pens);
+                gt_draw_prop(win, rp, mg, mgl, mgt, pens);
                 break;
             }
             if (data->arrow_dec && data->arrow_inc)
             {
                 struct Gadget *d = data->arrow_dec, *u = data->arrow_inc;
 
-                gt_draw_arrow(rp, data, d, ox + d->LeftEdge, oy + d->TopEdge, pens);
-                gt_draw_arrow(rp, data, u, ox + u->LeftEdge, oy + u->TopEdge, pens);
+                gt_draw_arrow(win, rp, data, d, ox + d->LeftEdge, oy + d->TopEdge, pens);
+                gt_draw_arrow(win, rp, data, u, ox + u->LeftEdge, oy + u->TopEdge, pens);
                 if (data->vertical)
                     fhh = H - 2 * data->arrows;
                 else
                     fw = W - 2 * data->arrows;
             }
             lxa_draw_frame(rp, FRAME_BUTTON, FALSE, L, T, fw, fhh, IDS_NORMAL, TRUE, pens);
-            gt_draw_prop(rp, mg, mgl, mgt, pens);
+            gt_draw_prop(win, rp, mg, mgl, mgt, pens);
             if (data->label_gad)
                 gt_draw_label_chain(rp, data->label_gad, ox + data->label_gad->LeftEdge,
                                     oy + data->label_gad->TopEdge);
@@ -2940,9 +2950,10 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
                 }
             }
 drawn:
-            gt_ghost(rp, mg, mgl, mgt, pens);
+            if (disabled)
+                lxa_ghost_rect(rp, mgl, mgt, mgl + mg->Width - 1, mgt + mg->Height - 1, pens);
             if (part == GT_DRAW_SCROLL && data->lv_prop)
-                gt_draw_prop(rp, data->lv_prop, ox + data->lv_prop->LeftEdge, oy + data->lv_prop->TopEdge, pens);
+                gt_draw_prop(win, rp, data->lv_prop, ox + data->lv_prop->LeftEdge, oy + data->lv_prop->TopEdge, pens);
             if (part != GT_DRAW_ALL)
                 break;
             /* scroller with arrows */
@@ -2951,9 +2962,9 @@ drawn:
                 struct Gadget *p = data->lv_prop, *d = data->arrow_dec, *u = data->arrow_inc;
                 lxa_draw_frame(rp, FRAME_BUTTON, FALSE, L + lw, T, sw, H - 2 * data->arrows,
                                IDS_NORMAL, TRUE, pens);
-                gt_draw_prop(rp, p, ox + p->LeftEdge, oy + p->TopEdge, pens);
-                gt_draw_arrow(rp, data, d, ox + d->LeftEdge, oy + d->TopEdge, pens);
-                gt_draw_arrow(rp, data, u, ox + u->LeftEdge, oy + u->TopEdge, pens);
+                gt_draw_prop(win, rp, p, ox + p->LeftEdge, oy + p->TopEdge, pens);
+                gt_draw_arrow(win, rp, data, d, ox + d->LeftEdge, oy + d->TopEdge, pens);
+                gt_draw_arrow(win, rp, data, u, ox + u->LeftEdge, oy + u->TopEdge, pens);
             }
             if (data->label_gad)
                 gt_draw_label_chain(rp, data->label_gad, ox + data->label_gad->LeftEdge,

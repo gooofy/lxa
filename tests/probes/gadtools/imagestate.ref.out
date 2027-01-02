@@ -1,0 +1,50 @@
+button
+  normal: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 144 84 0 612 0 0 0
+  normal, bold: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 144 84 0 612 0 0 0
+  selected: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 144 84 612 0 0 0 0
+  disabled: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 144 84 0 612 0 0 0
+  DrawImage(): APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 144 84 0 0 0 0 0
+  IM_DRAW: APen 4 BPen 0 OPen kept mode 1 style kept area 0 areasize 0 line kept font kept x 58 y 39, pixels 144 84 0 612 0 0 0
+  IM_DRAW, selected: APen 3 BPen 0 OPen kept mode 1 style kept area 0 areasize 0 line kept font kept x 58 y 39, pixels 144 84 612 0 0 0 0
+button without a label
+  normal: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 84 84 0 672 0 0 0
+  normal, bold: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 84 84 0 672 0 0 0
+  selected: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 84 84 672 0 0 0 0
+  disabled: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 84 84 0 672 0 0 0
+  DrawImage(): APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 84 84 0 0 0 0 0
+  IM_DRAW: APen 4 BPen 0 OPen kept mode 1 style kept area 0 areasize 0 line kept font kept x kept y kept, pixels 84 84 0 672 0 0 0
+  IM_DRAW, selected: APen 3 BPen 0 OPen kept mode 1 style kept area 0 areasize 0 line kept font kept x kept y kept, pixels 84 84 672 0 0 0 0
+button, underscore
+  normal: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 122 84 0 634 0 0 0
+  normal, bold: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 122 84 0 634 0 0 0
+  selected: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 122 84 634 0 0 0 0
+  disabled: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 122 84 0 634 0 0 0
+  DrawImage(): APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 122 84 0 0 0 0 0
+  IM_DRAW: APen 4 BPen 0 OPen kept mode 1 style kept area 0 areasize 0 line kept font kept x 54 y 39, pixels 122 84 0 634 0 0 0
+  IM_DRAW, selected: APen 3 BPen 0 OPen kept mode 1 style kept area 0 areasize 0 line kept font kept x 54 y 39, pixels 122 84 634 0 0 0 0
+checkbox
+  normal: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept
+  normal, bold: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept
+  selected: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept
+  disabled: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept
+  DrawImage(): APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept
+  IM_DRAW: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept
+  IM_DRAW, selected: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept
+cycle
+  normal: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 89 33 0 354 0 0 0
+  normal, bold: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 89 33 0 354 0 0 0
+  selected: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 63 59 354 0 0 0 0
+  disabled: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 89 33 0 354 0 0 0
+  DrawImage(): APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 89 33 0 0 0 0 0
+  IM_DRAW: APen 4 BPen 0 OPen kept mode 1 style kept area 0 areasize 0 line kept font kept x 64 y 39, pixels 89 33 0 354 0 0 0
+  IM_DRAW, selected: APen 3 BPen 0 OPen kept mode 1 style kept area 0 areasize 0 line kept font kept x 64 y 39, pixels 63 59 354 0 0 0 0
+frameiclass
+  normal: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 39 39 0 280 0 0 0
+  IM_DRAW: APen 4 BPen 0 OPen kept mode 1 style kept area 0 areasize 0 line kept font kept x kept y kept, pixels 39 39 0 280 0 0 0
+  IM_DRAW, selected: APen 3 BPen 0 OPen kept mode 1 style kept area 0 areasize 0 line kept font kept x kept y kept, pixels 39 39 280 0 0 0 0
+  edges only, IM_DRAW: APen 1 BPen 0 OPen kept mode 0 style kept area 0 areasize 0 line kept font kept x kept y kept, pixels 39 39 0 0 0 0 0
+  edges only, IM_DRAW, selected: APen 2 BPen 0 OPen kept mode 0 style kept area 0 areasize 0 line kept font kept x kept y kept, pixels 39 39 0 0 0 0 0
+struct Image
+  normal: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 0 0 50 0 0 0 0
+a class of the program's
+  normal: [another RastPort] APen kept BPen kept mode kept area kept font kept; APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 0 0 0 82 0 0 18
