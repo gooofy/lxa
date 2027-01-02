@@ -1,0 +1,85 @@
+{
+ "app": "AmigaBasic",
+ "disabled": null,
+ "lxa_version": "0.17.0",
+ "pictures_sha256": "825776c3b8ca0b5439b7842e1218ba115e48c44029accfe16cac8bf30eba4304",
+ "promoted": "2027-01-02",
+ "ref_sha256": "8e9072254bd17fe6844b7203247a4657b22002c8a73bc9a2fbb2221939f17d8f",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": true,
+ "scenario": "workflow-amigabasic",
+ "snapshots": {
+  "demo": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "demo-loaded": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "reloaded": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "requester": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "running": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "running-again": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "saved": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "stopped": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "typed": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  }
+ }
+}

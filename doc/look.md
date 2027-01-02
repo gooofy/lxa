@@ -194,7 +194,7 @@ depth of your Workbench make no difference. Your Workbench is as before afterwar
 places, files and return codes are the same, but for what depends on the moment: a clock, the free memory, how far a text
 is typed when the picture is taken, the order in which texts are drawn, a help bubble. An image that is drawn in other steps
 takes another number of cycles, so such things come a little earlier or later. Three scenarios fail, with both looks and
-before there were two as well: `sweep-ace`, `workflow-aztecc` and `workflow-amigabasic`.
+before there were two as well: `sweep-ace`, `workflow-aztecc` and `workflow-amigabasic`. The last two run since Task S4.
 
 The mouse pointers of Deluxe Paint V, Personal Paint and Final Writer were compared with AmigaOS 3.1 by eye, in 13 places,
 with the original look loaded: shape, colors and place agree.

@@ -1,0 +1,20 @@
+{
+ "app": "AztecC",
+ "disabled": null,
+ "lxa_version": "0.17.0",
+ "promoted": "2027-01-02",
+ "ref_sha256": "7629bbed7045fe2e2b4dad827a15dc3c4a8e6cd0f930229c5e92cf098361118d",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": true,
+ "scenario": "workflow-aztecc",
+ "snapshots": {
+  "built": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  }
+ }
+}

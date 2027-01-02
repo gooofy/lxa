@@ -30,7 +30,7 @@
     },
     "gallery": {
         "tested": "A C program was to be compiled, linked and run with make.",
-        "faults": "make stops at the first command: the compiler is not run."
+        "faults": "None known. Tried were make, cc, as and ln with a small C program; not the debuggers, the editor and the other tools."
     },
     "also_called": [
         "Aztec"

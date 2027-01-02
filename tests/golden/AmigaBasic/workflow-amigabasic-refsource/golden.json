@@ -1,0 +1,29 @@
+{
+ "app": "AmigaBasic",
+ "disabled": null,
+ "lxa_version": "0.17.0",
+ "pictures_sha256": "6dd91225073ef239f4fd39dc9fb74d8c76c2a5baa28a26428ffe796270d74b38",
+ "promoted": "2027-01-02",
+ "ref_sha256": "14cdb2db3c9cb92564aa5128b9842c19431ff7c82acdf1d411c739dabd56da66",
+ "reference": "AmigaOS 3.1 (KS 40.70), profile aga",
+ "requires_apps": true,
+ "scenario": "workflow-amigabasic-refsource",
+ "snapshots": {
+  "loaded": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  },
+  "running": {
+   "known_file_diffs": [],
+   "known_palette_diffs": [],
+   "known_tree_diffs": [],
+   "pixel_budget": 0,
+   "pixel_phase": null,
+   "stdout_known_diff": null
+  }
+ }
+}

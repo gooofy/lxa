@@ -259,7 +259,8 @@ with `--deterministic`.
   the reference; only a `click` with `hold` is in $BFE001 and $DFF016. GTest
   drivers have both (`lxa_set_mouse_in_hardware()`).
 - **A/B debugging**: `LXA_REALTIME_CLOCK=1` forces the old wall-clock mode for
-  one run, and `wall_clock: "why"` in a scenario does for a picture of the app gallery (only there). Phase 201 found several tests that only passed because a slow
+  one run, and `wall_clock: "why"` in a scenario does for a picture of the app gallery (only there,
+  and without steps that add vertical blanks: `wait_idle`, `menu`, `type` with `burst`). Phase 201 found several tests that only passed because a slow
   wall-clock paint was still in progress — check such "passes" with captures.
 - **Tests of the real lxa on a private display run on wall time** (`tests/cli/`): never type before the window
   has the keyboard (on niri: `focused-window`), and do not add up times. Load only makes things slower, so prove
@@ -639,6 +640,10 @@ The library in lxa's ROM (math*) stays private to it, or lxa's own file in `LIBS
 - **Nothing in lxa may block in the host for input**: `Read()` and `WaitForChar()` of the terminal ask once and then `Delay(1)`, or every Amiga program stands still. Look and read are one step under `Forbid()`: another reader may take the line in between. The one exception is `--deterministic` with a terminal or a pipe: on the virtual clock a tick takes no time, so lxa waits in the host there (`_dos_waitforchar()`), and everything with it.
 - **The window of a `CON:` handle comes and goes** (AUTO, WAIT, `lxa_dos.c`): touch `ch_Window` and the console request only between `con_enter()` and `con_leave()`. The process "CON" (`con_watcher()`) closes the window for the user, also after the program that opened it has ended. It has priority 5: what wakes it must happen once for each act of the user, never again and again as long as a state lasts, or no program at 0 runs any more. Probes of the harness run at 5 and do not see that: `SetTaskPri()` to 0 (`dos/conagain`).
 - `NameFromLock()` returns volume-based names (never assign names); protection bits live in a host extended attribute.
+- **The buffer of a file handle is where 3.1 has it**: `fh_Buf`, `fh_Pos`, `fh_End` (comment at `struct
+  lxa_dos_buffer_state` in `lxa_dos.c`, probe `dos/inputbuf`). Programs read and write them, so never keep a copy of what
+  is in there. A command's arguments are in the buffer of its `Input()`; the handle's own one waits in `g_lxa_injects`
+  until the command, or the process that `CreateNewProc(NP_Arguments)` made, has ended.
 - Output parity is checked by `tests/shell_parity/*.script` against WB 3.1's own commands; add a script line rather than a hand-written expectation when you change a command.
 
 ### 6.28 Window Chrome Facts (Phase 223, reference-verified)

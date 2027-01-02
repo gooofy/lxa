@@ -5,17 +5,17 @@
 # Each divergence names the roadmap phase that owns it (231 = triage).
 generated: '2027-01-02'
 ratings:
-  platinum: 23
-  gold: 8
+  platinum: 24
+  gold: 9
   silver: 12
-  bronze: 3
+  bronze: 1
   garbage: 0
   untested: 1
 workflow_ratings:
-  platinum: 12
-  gold: 4
+  platinum: 13
+  gold: 5
   silver: 8
-  bronze: 2
+  bronze: 0
   garbage: 0
   untested: 0
 apps:
@@ -193,9 +193,9 @@ apps:
   AmigaBasic:
     name: AmigaBASIC
     version: '1.2'
-    rating: bronze
+    rating: gold
     coverage: workflow
-    last_tested: 0.15.0
+    last_tested: 0.17.0
     scenarios:
       tests/scenarios/apps/amigabasic.yaml:
         lxa: ok
@@ -204,88 +204,39 @@ apps:
           startup: pixels
         coverage: startup
         rating: gold
+      tests/scenarios/workflows/amigabasic.yaml:
+        lxa: ok
+        ref: ok
+        verdicts:
+          demo: identical
+          demo-loaded: identical
+          reloaded: identical
+          requester: identical
+          running: identical
+          running-again: identical
+          saved: identical
+          stopped: identical
+          typed: identical
+        coverage: workflow
+        rating: platinum
       tests/scenarios/workflows/amigabasic-refsource.yaml:
         lxa: ok
         ref: ok
         verdicts:
-          loaded: tree
-          running: tree
-        reason: 'typed text did not arrive on lxa: ''hallo'''
+          loaded: identical
+          running: identical
         coverage: workflow
-        rating: bronze
-      tests/scenarios/workflows/amigabasic.yaml:
-        lxa: 'restart: program did not exit'
-        ref: ok
-        reason: lxa failed at step 25 (restart), reference passed it
-        coverage: workflow
-        rating: bronze
+        rating: platinum
     divergences:
     - signature: 'app-amigabasic: Text() strings missing in lxa'
-      phase: 286
-      owned: true
-    - signature: 'workflow-amigabasic-refsource: typed text did not arrive on lxa: ''hallo'''
-      phase: 231
-      owned: false
-    - signature: 'item.flags: lxa adds 0x10'
-      phase: 286
-      owned: true
-    - signature: 'item.flags: lxa lacks 0x10'
-      phase: 286
-      owned: true
-    - signature: 'menu.flags: lxa adds 0x1'
-      phase: 286
-      owned: true
-    - signature: 'window.flags: lxa adds 0x2000'
-      phase: 286
-      owned: true
-    - signature: 'window.flags: lxa lacks 0x2000'
-      phase: 286
-      owned: true
-    - signature: 'window.title: lxa BASIC, reference hallo'
-      phase: 286
-      owned: true
-    - signature: 'workflow-amigabasic-refsource: Text() strings missing in lxa'
-      phase: 286
-      owned: true
-    - signature: 'workflow-amigabasic: restart: program did not exit'
-      phase: 231
-      owned: false
-    - signature: 'gadget.count: lxa 5, reference 0'
-      phase: 259
-      owned: true
-    - signature: 'window.border: lxa [4, 11, 18, 2], reference [0, 0, 0, 0]'
-      phase: 286
-      owned: true
-    - signature: 'window.count: lxa 2, reference 3'
-      phase: 286
-      owned: true
-    - signature: 'window.flags: lxa lacks 0x4800 lxa adds 0x2000000f'
-      phase: 286
-      owned: true
-    - signature: 'window.height: lxa 186, reference 72'
-      phase: 286
-      owned: true
-    - signature: 'window.left: lxa 292, reference 0'
-      phase: 286
-      owned: true
-    - signature: 'window.title: lxa LIST, reference '
-      phase: 286
-      owned: true
-    - signature: 'window.top: lxa 12, reference 0'
-      phase: 286
-      owned: true
-    - signature: 'window.width: lxa 343, reference 287'
       phase: 286
       owned: true
     - signature: 'workflow-amigabasic: Text() strings missing in lxa'
       phase: 286
       owned: true
-    - signature: 'workflow-amigabasic: comparison failed'
-      phase: 231
-      owned: false
-    - signature: 'workflow-amigabasic: saved file hallo missing'
-      phase: 231
-      owned: false
+    - signature: 'workflow-amigabasic-refsource: Text() strings missing in lxa'
+      phase: 286
+      owned: true
   AmigaWriterDemo2.20:
     name: AmigaWriter (demo version)
     version: '2.20'
@@ -577,9 +528,9 @@ apps:
   AztecC:
     name: Aztec C
     version: 5.x
-    rating: bronze
+    rating: platinum
     coverage: workflow
-    last_tested: 0.15.0
+    last_tested: 0.17.0
     scenarios:
       tests/scenarios/apps/aztecc.yaml:
         lxa: ok
@@ -589,19 +540,13 @@ apps:
         coverage: startup
         rating: platinum
       tests/scenarios/workflows/aztecc.yaml:
-        lxa: 'wait_output: output never contained ''exit code 7'' (output ends: ''    cc -I/Include -o hallo.o hallo.c\n'')'
+        lxa: ok
         ref: ok
-        reason: lxa failed at step 1 (wait_output), reference passed it
+        verdicts:
+          built: identical
         coverage: workflow
-        rating: bronze
-    divergences:
-    - signature: 'workflow-aztecc: wait_output: output never contained ''exit code 7'' (output ends: ''    cc -I/Include
-        -o hallo.o hallo.c\n'')'
-      phase: 231
-      owned: false
-    - signature: 'workflow-aztecc: comparison failed'
-      phase: 231
-      owned: false
+        rating: platinum
+    divergences: []
   BlitzBasic1:
     name: Blitz Basic 1
     version: 1.x
