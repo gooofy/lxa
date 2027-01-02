@@ -201,7 +201,9 @@ static inline uint8_t mread8(uint32_t address)
                 /* Bit 14 (BLTBUSY) is always 0 since our blitter executes synchronously */
                 result = (reg & 1) ? (g_dmacon & 0xFF) : ((g_dmacon >> 8) & 0xFF);
                 break;
-            case CUSTOM_REG_DENISEID: /* Lisa (probe exec/chipids) */
+            case CUSTOM_REG_DENISEID:
+                /* The low byte is Lisa's id, measured (probe exec/chipids).  Programs look at
+                 * that one; the high byte is not measured, $FC is an assumption. */
                 result = (reg & 1) ? 0xF8 : 0xFC;
                 break;
             case CUSTOM_REG_SERDATR:  /* Serial port data and status read */

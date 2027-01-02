@@ -66,6 +66,16 @@ protected:
         });
     }
 
+    /* a whole text, but for blanks at its ends: a short one is also part of others */
+    static bool DrawnAlone(const std::string &whole)
+    {
+        return std::any_of(s_texts.begin(), s_texts.end(), [&](const std::string &text) {
+            size_t first = text.find_first_not_of(' ');
+            return first != std::string::npos &&
+                   text.substr(first, text.find_last_not_of(' ') - first + 1) == whole;
+        });
+    }
+
     static bool OpenPage(int gadget_id)
     {
         s_texts.clear();
@@ -451,7 +461,7 @@ TEST_F(SysInfoTest, StartupNamesTheHardwareOfTheA4000)
 {
     for (const char *text : { "CLOCK FOUND", "AGA ALICE - 2Meg", "AGA LISA CHIP", "PAL",
                               "68040+68882", "709379", "$F", "$0" })
-        EXPECT_TRUE(Drawn(text)) << text;
+        EXPECT_TRUE(DrawnAlone(text)) << text;
     EXPECT_TRUE(Drawn("kickstart"));
     EXPECT_FALSE(Drawn("CHIP RAM")) << "ExecBase is in fast memory on the A4000";
 }
