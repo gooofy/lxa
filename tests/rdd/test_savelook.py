@@ -24,6 +24,7 @@ from rdd.pylxa import Lxa  # noqa: E402
 SAVELOOK = os.path.join(BUILD, "target", "sys", "Tools", "SaveLook")
 DISTURB = os.path.join(BUILD, "target", "samples", "Samples", "Tests", "Intuition", "Disturb")
 HOLDMEMORY = os.path.join(BUILD, "target", "samples", "Samples", "Tests", "Exec", "HoldMemory")
+WAKEHOST = os.path.join(BUILD, "target", "samples", "Samples", "Tests", "Dos", "WakeHost")
 DEFAULT_LOOK = os.path.join(ROOT, "src", "look", "default.look")
 ORIGINAL_LOOK = captures.original_look()
 HIRES = 0x8000
@@ -404,6 +405,7 @@ class OnTheReference(SaveLookTest):
         shutil.copy(SAVELOOK, exchange)
         shutil.copy(DISTURB, exchange)
         shutil.copy(HOLDMEMORY, exchange)
+        shutil.copy(WAKEHOST, exchange)
         with open(os.path.join(exchange, "small"), "w") as f:
             f.write(SMALL)
         selftest.refctl("boot", "--id", str(inst))
@@ -423,6 +425,10 @@ class OnTheReference(SaveLookTest):
             agent.cmd("DUMP_TREE tree")
             with open(os.path.join(exchange, "tree"), encoding="latin-1") as f:
                 return re.sub(r'"app":\w+', '"app":0', f.read())
+
+        # the emulator loses the answer of a host directory at times: whoever waits for it
+        # (a program at its end, or the agent) goes on after the next access by this one
+        self.assertEqual(run("LXAREF:WakeHost LXAREF:")[0], ["RC 0"])
 
         # the agent answers before LoadWB has opened its window
         before = ""
