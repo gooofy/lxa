@@ -17,6 +17,8 @@
 #include <clib/gadtools_protos.h>
 #include <graphics/gfxmacros.h>
 #include <graphics/text.h>
+#include <graphics/layers.h>
+#include <graphics/clip.h>
 #include <utility/tagitem.h>
 #include "probe.h"
 
@@ -153,6 +155,10 @@ static void others(void)
     DisposeObject(o);
     probe_s("struct Image\n");
     image("  normal", &plain, IDS_NORMAL, FSF_BOLD, STATE);
+    /* one without a size; the layer is not locked afterwards */
+    plain.Width = plain.Height = 0;
+    image("  empty", &plain, IDS_NORMAL, FSF_BOLD, STATE);
+    P_LONG("  locks of the layer", g_win->RPort->Layer->Lock.ss_NestCount);
     if (!cl)
         return;
     cl->cl_Dispatcher.h_Entry = (ULONG (*)())own_image;

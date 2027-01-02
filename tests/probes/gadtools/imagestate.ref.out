@@ -46,5 +46,7 @@ frameiclass
   edges only, IM_DRAW, selected: APen 2 BPen 0 OPen kept mode 0 style kept area 0 areasize 0 line kept font kept x kept y kept, pixels 39 39 0 0 0 0 0
 struct Image
   normal: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 0 0 50 0 0 0 0
+  empty: APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 0 0 0 0 0 0 0
+  locks of the layer = 0
 a class of the program's
   normal: [another RastPort] APen kept BPen kept mode kept area kept font kept; APen kept BPen kept OPen kept mode kept style kept area kept areasize kept line kept font kept x kept y kept, pixels 0 0 0 82 0 0 18

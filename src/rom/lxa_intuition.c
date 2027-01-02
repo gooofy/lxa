@@ -19228,8 +19228,9 @@ VOID _intuition_DrawImageState ( register struct IntuitionBase * IntuitionBase _
         image = image->NextImage;
     }
 
-    if (rp->Layer)
-        UnlockLayerRom(rp->Layer);
+    /* (`own` is not set when no image has a size) */
+    if (given->Layer)
+        UnlockLayerRom(given->Layer);
 }
 
 LONG _intuition_PointInImage ( register struct IntuitionBase * IntuitionBase __asm("a6"),
