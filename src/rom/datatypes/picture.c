@@ -349,7 +349,9 @@ static ULONG picture_framebox(Object *o, struct Picture *p, struct dtFrameBox *m
     own->fri_Dimensions.Height = p->p_Header.bmh_Height;
     own->fri_Dimensions.Depth = p->p_Header.bmh_Depth;
     own->fri_ColorMap = p->p_FrameMap;
-    if (msg->dtf_FrameInfo)
+    /* with FRAMEF_SPECIFY nothing is written: MultiView leaves dtf_FrameInfo unset
+     * then, and it may point anywhere (probe datatypes/window) */
+    if (msg->dtf_FrameInfo && !(msg->dtf_FrameFlags & FRAMEF_SPECIFY))
         CopyMem(own, msg->dtf_FrameInfo,
                 msg->dtf_SizeFrameInfo < sizeof(*own) ? msg->dtf_SizeFrameInfo : sizeof(*own));
     return 1;

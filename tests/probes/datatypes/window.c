@@ -137,6 +137,47 @@ static void written(Object *o, ULONG mode)
     }
 }
 
+/* DTM_FRAMEBOX: which bytes of the program's FrameInfo it writes, and whether it
+ * keeps out of what lies around that.  Filled twice with different values, so that
+ * no byte looks untouched by chance. */
+static void frame_written(Object *o, const char *what, ULONG size, ULONG flags, BOOL none)
+{
+    static struct { UBYTE before[16]; struct FrameInfo fri; UBYTE after[16]; } g[2];
+    struct FrameInfo want;
+    struct dtFrameBox fb;
+    UBYTE *a = (UBYTE *)&g[0], *b = (UBYTE *)&g[1];
+    LONG i, first = -1, last = -1, n = 0;
+
+    for (i = 0; i < (LONG)sizeof(want); i++)
+        ((UBYTE *)&want)[i] = 0;
+    want.fri_Dimensions.Width = 40;
+    want.fri_Dimensions.Height = 24;
+    want.fri_Dimensions.Depth = 1;
+    fb.MethodID = DTM_FRAMEBOX;
+    fb.dtf_GInfo = NULL;
+    fb.dtf_ContentsInfo = &want;
+    fb.dtf_SizeFrameInfo = size;
+    fb.dtf_FrameFlags = flags;
+    for (i = 0; i < (LONG)sizeof(g[0]); i++) {
+        a[i] = 0xa5;
+        b[i] = 0x5a;
+    }
+    for (i = 0; i < 2; i++) {
+        fb.dtf_FrameInfo = none ? NULL : &g[i].fri;
+        P_BOOL(what, DoDTMethodA(o, NULL, NULL, (Msg)&fb) != 0);
+    }
+    for (i = 0; i < (LONG)sizeof(g[0]); i++)
+        if (a[i] != 0xa5 || b[i] != 0x5a) {
+            if (first < 0)
+                first = i - 16;
+            last = i - 16;
+            n++;
+        }
+    P_LONG("  bytes written", n);
+    P_LONG("  first", first);
+    P_LONG("  last", last);
+}
+
 int main(void)
 {
     static struct FrameInfo want, got;
@@ -182,6 +223,13 @@ int main(void)
     want.fri_Dimensions.Depth = 1;
     P_LONG("DTM_FRAMEBOX", DoDTMethodA(o, NULL, NULL, (Msg)&fb) != 0);
     frame_info("frame box", &got);
+    /* FRAMEF_SPECIFY: nothing is written, and MultiView leaves the pointer unset then */
+    frame_written(o, "whole", sizeof(struct FrameInfo), 0, FALSE);
+    frame_written(o, "FRAMEF_SPECIFY", sizeof(struct FrameInfo), FRAMEF_SPECIFY, FALSE);
+    frame_written(o, "12 bytes", 12, 0, FALSE);
+    frame_written(o, "12 bytes, FRAMEF_SPECIFY", 12, FRAMEF_SPECIFY, FALSE);
+    frame_written(o, "0 bytes", 0, 0, FALSE);
+    frame_written(o, "FRAMEF_SPECIFY without a pointer", sizeof(struct FrameInfo), FRAMEF_SPECIFY, TRUE);
 
     P_SECTION("methods");
     if ((m = (ULONG *)GetDTMethods(o)))
