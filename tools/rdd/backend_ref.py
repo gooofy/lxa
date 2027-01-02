@@ -93,6 +93,31 @@ def say_restarts(inst, what):
               "(its log: logs/fs-uae.*.hung)" % (inst, what))
 
 
+def machine_state(inst, wait=2.0):
+    """Was the emulator lost, or is only its Amiga in trouble?  In words: whether its
+    process runs or how it ended (looked at for `wait` seconds), and the end of its log."""
+    d = os.path.join(REFSYS, "inst", str(inst))
+    state = "the emulator runs"
+    deadline = time.time() + wait
+    while True:
+        try:
+            with open(os.path.join(d, "ended")) as f:
+                status = int(f.read())
+            state = "the emulator has ended: " + (
+                "signal %d" % (status - 128) if status > 128 else "exit status %d" % status)
+        except (OSError, ValueError):
+            if time.time() < deadline:
+                time.sleep(0.1)
+                continue
+        break
+    try:
+        with open(os.path.join(d, "logs", "fs-uae.stdout"), encoding="latin-1") as f:
+            log = f.read().splitlines()[-8:]
+    except OSError as e:
+        log = ["no log: %s" % e]
+    return "\n  ".join(["machine %d: %s; the end of its log:" % (inst, state)] + log)
+
+
 def take_instance():
     os.makedirs(os.path.join(REFSYS, "locks"), exist_ok=True)
     while True:

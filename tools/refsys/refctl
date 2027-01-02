@@ -219,8 +219,13 @@ def start_machine(a, timeout, restarts=0):
     env = {k: v for k, v in os.environ.items() if k not in hostenv.SESSION}
     env.update(hostenv.cut(os.path.join(d, "run")), DISPLAY=display(n), SDL_AUDIODRIVER="dummy")
     log = open(os.path.join(d, "logs", "fs-uae.stdout"), "w")
-    uae = subprocess.Popen([FSUAE, cfg], env=env, stdout=log, stderr=subprocess.STDOUT,
-                           start_new_session=True)
+    # a shell notes how the emulator ended, for backend_ref.machine_state(); refctl
+    # itself does not live that long
+    ended = os.path.join(d, "ended")
+    if os.path.exists(ended):
+        os.remove(ended)
+    uae = subprocess.Popen(["/bin/sh", "-c", '"$@"; echo $? >"$0"', ended, FSUAE, cfg], env=env, stdout=log,
+                           stderr=subprocess.STDOUT, start_new_session=True)
     st = {"id": n, "profile": a.profile, "xvfb_pid": xvfb.pid, "fsuae_pid": uae.pid,
           "display": display(n), "serial_port": serial_port(n), "ready": False,
           "started": t0, "restarts": restarts}

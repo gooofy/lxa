@@ -623,7 +623,7 @@ if(BUILD_GTESTS AND GTEST_FOUND)
 
         # Task O2: lxa's disk libraries outside of lxa
         add_python_test(rdd_disklibs_lxa rdd 300 -v
-            test_disklibs.HostCalls test_disklibs.OnLxa test_disklibs.MultiView)
+            test_disklibs.HostCalls test_disklibs.Judging test_disklibs.OnLxa test_disklibs.MultiView)
         add_python_test(rdd_disklibs_thereference rdd 300 -v test_disklibs.OnTheReference)
 
         # Phase 276: lxa on the command line (stdout, stderr, exit code)

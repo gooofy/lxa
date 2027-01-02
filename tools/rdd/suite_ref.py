@@ -44,7 +44,7 @@ import tempfile
 import time
 
 from rdd.backend_ref import (CACHE as REF_CACHE, EPOCH, REFCTL, REFSYS, Agent, AgentError,
-                             refsys_fingerprint, say_restarts, take_instance)
+                             refsys_fingerprint, machine_state, say_restarts, take_instance)
 from rdd import captures
 from rdd.scenario import APPS_DIR, ROOT
 
@@ -323,7 +323,8 @@ def chunks_of(todo, size):
 
 def run_ref_chunk(chunk, timeout_ms, profile="aga", overlays=()):
     """Run a list of programs on one reference instance -> {name: result}.
-    overlays: "HOSTDIR=SYSPATH", files that replace those of the system."""
+    overlays: "HOSTDIR=SYSPATH", files that replace those of the system.
+    A result with the status "crash" has the state of the emulator, "machine"."""
     results = {}
     todo = list(chunk)
     while todo:
@@ -397,6 +398,8 @@ def run_ref_chunk(chunk, timeout_ms, profile="aga", overlays=()):
                         res["status"] = "crash"
                         res["error"] = str(e)
                 res["seconds"] = round(time.time() - t0, 2)
+                if res["status"] == "crash":
+                    res["machine"] = machine_state(inst)
                 op = os.path.join(exch, outf)
                 res["stdout"] = ""
                 if os.path.exists(op):
@@ -409,7 +412,8 @@ def run_ref_chunk(chunk, timeout_ms, profile="aga", overlays=()):
         except (AgentError, OSError) as e:
             if todo:
                 p = todo.pop(0)
-                results[p["name"]] = {"name": p["name"], "status": "crash", "error": str(e), "stdout": ""}
+                results[p["name"]] = {"name": p["name"], "status": "crash", "error": str(e), "stdout": "",
+                                      "machine": machine_state(inst)}
         finally:
             if agent:
                 try:
