@@ -141,6 +141,9 @@ struct GTGadgetData
     BOOL pal_indicator;         /* GTPA_IndicatorWidth/Height: always marked */
     BOOL pal_mark;              /* marked for now */
     BOOL border;            /* GTTX_Border / GTNM_Border */
+    BOOL clipped;           /* only the characters that fit are drawn */
+    UBYTE front_pen, back_pen;  /* GTTX_FrontPen, GTTX_BackPen: */
+    UBYTE text_mode;        /* ... JAM2 when it is given */
     WORD text_x, text_w;    /* where the text or level was drawn, for the next one */
     /* the group */
     struct Gadget *main;
@@ -1634,6 +1637,21 @@ static struct Gadget *gt_palette_new(struct gt_build *b, WORD l, WORD t, WORD w,
  * ng: NewGadget structure
  * taglist: additional tags
  */
+/* the pens of TEXT_KIND and NUMBER_KIND, which has the same tags; is one given? */
+static BOOL gt_text_pens(struct GTGadgetData *data, struct TagItem *taglist)
+{
+    struct TagItem *front = FindTagItem(GTTX_FrontPen, taglist), *back = FindTagItem(GTTX_BackPen, taglist);
+
+    if (front)
+        data->front_pen = (UBYTE)front->ti_Data;
+    if (back)
+    {
+        data->back_pen = (UBYTE)back->ti_Data;
+        data->text_mode = JAM2;
+    }
+    return front || back;
+}
+
 struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadToolsBase __asm("a6"),
                                           register ULONG kind __asm("d0"),
                                           register struct Gadget *gad __asm("a0"),
@@ -2201,6 +2219,9 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
                              L, T, W, H);
             /* GTTX_Justification == GTNM_Justification (V39) */
             data->justification = (UBYTE)GetTagData(GTTX_Justification, GTJ_LEFT, taglist);
+            data->front_pen = (UBYTE)gt_pens(data)[TEXTPEN];
+            data->text_mode = JAM1;
+            gt_text_pens(data, taglist);
             if (kind == TEXT_KIND)
             {
                 data->kind = GT_KIND_TEXT;
@@ -2223,6 +2244,9 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
             }
             if (data->border)
                 gt_images(&b, mg, 0, 0, W, H, FRAME_BUTTON, TRUE, FALSE);
+            /* a text at the left end of a gadget without a border goes on beyond the
+             * gadget (AmigaOS 3.1, probe gadtools/textclip) */
+            data->clipped = data->border || data->justification != GTJ_LEFT || GetTagData(GTTX_Clipped, FALSE, taglist);
             gt_label(&b, mg, PLACETEXT_LEFT, L, T, W, H, us, GMORE_BOUNDS | GMORE_GADGETHELP);
             break;
 
@@ -2987,7 +3011,7 @@ drawn:
             {
                 WORD len = gt_strlen(s);
                 WORD inner = data->border ? W - 8 : W;
-                WORD fit = lxa_text_fit(rp, s, len, inner);
+                WORD fit = data->clipped && inner >= 0 ? lxa_text_fit(rp, s, len, inner) : len;
                 WORD x = L + (data->border ? 4 : 0);
                 WORD tw = TextLength(rp, (STRPTR)s, fit);
 
@@ -2995,7 +3019,11 @@ drawn:
                     x += inner - tw;
                 else if (data->justification == GTJ_CENTER)
                     x += (inner - tw) / 2;
-                gt_draw_text(rp, x, T + (H - fh + 1) / 2, s, fit, pens[TEXTPEN], -1);
+                SetAPen(rp, data->front_pen);
+                SetBPen(rp, data->back_pen);
+                SetDrMd(rp, data->text_mode);
+                Move(rp, x, T + (H - fh + 1) / 2 + rp->TxBaseline);
+                Text(rp, s, fit);
                 data->text_x = x - L;
                 data->text_w = tw;
             }
@@ -3473,6 +3501,7 @@ void _gadtools_GT_SetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase _
                 }
                 break;
             case GT_KIND_TEXT:
+                needs_refresh |= gt_text_pens(data, taglist);
                 tag = gt_find_tagitem(GTTX_Text, taglist);
                 if (tag)
                 {
@@ -3489,10 +3518,24 @@ void _gadtools_GT_SetGadgetAttrsA ( register struct GadToolsBase *GadToolsBase _
                 }
                 break;
             case GT_KIND_NUMBER:
+                needs_refresh |= gt_text_pens(data, taglist);
                 tag = gt_find_tagitem(GTNM_Number, taglist);
-                if (tag && data->level_buffer)
+                tag2 = gt_find_tagitem(GTNM_Format, taglist);
+                if (tag2 && tag2->ti_Data)
                 {
-                    data->value = (LONG)tag->ti_Data;
+                    STRPTR copy = gt_strdup((STRPTR)tag2->ti_Data);
+
+                    if (copy)
+                    {
+                        if (data->format)
+                            FreeMem(data->format, gt_strlen(data->format) + 1);
+                        data->format = copy;
+                    }
+                }
+                if ((tag || tag2) && data->level_buffer)
+                {
+                    if (tag)
+                        data->value = (LONG)tag->ti_Data;
                     gt_format_slider_level(data->level_buffer, 32,
                                            data->format ? data->format : (STRPTR)"%ld", data->value);
                     needs_refresh = TRUE;
