@@ -11579,27 +11579,33 @@ static VOID _help_tick(struct InputEvent *event)
 }
 
 /*
- * The calls that change windows, and LockIBase(), keep IntuitionBase locked on
- * AmigaOS 3.1, also while they wait for a layer: input.device's timer event gets no
- * further than to Intuition until they are done, and the six frames to the next one
- * count from then.  So no IntuiTick comes while a window closes, nor in the 0.1 s
- * after (probe intuition/ticklock; AmiBlitz3 depends on it).  Here only that event
- * waits, and keys and buttons go on: on 3.1 they wait, too, so a program that waits for
- * the button with the layers locked would never get it once another closes a window.
+ * While a program has LockIBase(), or a call changes a window, input.device's timer
+ * event gets no further than to Intuition, and the six frames to the next one count
+ * from the end of that.  So no IntuiTick comes while a window closes, nor in the 0.1 s
+ * after (AmigaOS 3.1, probe intuition/ticklock; AmiBlitz3 depends on it).  Why it is
+ * so there is not seen from outside: CloseWindow() has a lock that input.device's task
+ * waits for, probably that of LockIBase(), and what MoveWindow() and its relatives do
+ * is done by that task itself.  Here only the event waits, and keys and buttons go on:
+ * there they wait, too, so a program that waits for the button with the layers locked
+ * would never get it once another closes a window.
  *
- * The event waits for the calls that were under way when it came, not for later
- * ones, or programs that always have a call under way would stop the clock: they are
+ * The event waits for the calls and holders of LockIBase() that were there when it
+ * came, not for later ones, or those that always overlap would stop the clock: they are
  * counted by turns.  It waits for none while the menus or a window's frame are shown,
  * which keep those calls waiting for the layers themselves, nor during a question,
- * which ends with a timer event.
+ * which ends with a timer event (_menu_verify_late()).  And it waits no longer than
+ * CALL_LIMIT: a task may have crashed or been removed in the call, or ended with the
+ * lock.  From then on those do not count (test intuition/latetick).
  */
 #define CALL_UNCOUNTED 2                /* in input.device's task itself */
+#define CALL_LIMIT (31 * 6)             /* frames: as long as a question may last */
 static UWORD g_calls[3];                /* under way, by turn */
+static UWORD g_calls_lost[3];           /* so many of them are waited for no more */
 static UWORD g_calls_turn;              /* that of the calls that begin now */
 static UWORD g_late_turn;               /* g_late_tick waits for these */
+static LONG g_late_since;               /* frame */
 static struct InputEvent g_late_tick;
 static BOOL g_tick_is_late, g_tick_may_wait;
-static UWORD g_ibase_locks, g_ibase_turn;
 
 static NOINLINE UWORD _call_begin(VOID)
 {
@@ -11616,14 +11622,70 @@ static NOINLINE UWORD _call_begin(VOID)
 static NOINLINE VOID _call_end(UWORD turn)
 {
     Forbid();
-    if (!--g_calls[turn] && g_tick_is_late && turn == g_late_turn)
+    g_calls[turn]--;
+    if (g_calls_lost[turn] > g_calls[turn])
+        g_calls_lost[turn] = g_calls[turn];
+    if (g_tick_is_late && turn == g_late_turn && g_calls[turn] == g_calls_lost[turn])
         _input_device_wake();
     Permit();
 }
 
 static BOOL _calls_under_way(UWORD turn)
 {
-    return g_calls[turn] && !g_menu_layers && g_verify_stage == VERIFY_NONE;
+    return g_calls[turn] > g_calls_lost[turn] && !g_menu_layers && g_verify_stage == VERIFY_NONE && !g_frame_asked;
+}
+
+/* The tasks that have LockIBase(), each with the turn of its first one.  There is no
+ * entry for more of them than there is room, nor for input.device's task: they hold
+ * nothing up. */
+#define IBASE_HOLDERS 8
+static struct
+{
+    struct Task *task;
+    UWORD nest, turn;
+} g_ibase[IBASE_HOLDERS];
+
+static NOINLINE VOID _ibase_lock(WORD by)
+{
+    struct Task *me = FindTask(NULL);
+    WORD i, at = -1;
+
+    Forbid();
+    for (i = 0; i < IBASE_HOLDERS; i++)
+        if (g_ibase[i].nest && g_ibase[i].task == me)
+            break;
+        else if (!g_ibase[i].nest)
+            at = i;
+    if (i == IBASE_HOLDERS && by > 0 && at >= 0 && !_input_device_is_task(me))
+    {
+        i = at;
+        g_ibase[i].task = me;
+        g_ibase[i].turn = _call_begin();
+    }
+    if (i < IBASE_HOLDERS)
+    {
+        g_ibase[i].nest += by;
+        if (!g_ibase[i].nest)
+            _call_end(g_ibase[i].turn);
+    }
+    Permit();
+}
+
+/* CALL_LIMIT is over.  A holder's entry goes, so that his UnlockIBase(), should it
+ * still come, changes nothing. */
+static NOINLINE VOID _calls_give_up(UWORD turn)
+{
+    WORD i;
+
+    Forbid();
+    for (i = 0; i < IBASE_HOLDERS; i++)
+        if (g_ibase[i].nest && g_ibase[i].turn == turn)
+        {
+            g_ibase[i].nest = 0;
+            g_calls[turn]--;
+        }
+    g_calls_lost[turn] = g_calls[turn];
+    Permit();
 }
 
 static VOID _timer_input(struct InputEvent *event)
@@ -11634,6 +11696,7 @@ static VOID _timer_input(struct InputEvent *event)
     {
         g_late_turn = g_calls_turn;
         g_calls_turn ^= 1;
+        g_late_since = emucall0(EMU_CALL_TIMER_FRAMES);
         g_late_tick = *event;
         g_tick_is_late = TRUE;
         return;
@@ -15682,10 +15745,7 @@ ULONG _intuition_LockIBase ( register struct IntuitionBase * IntuitionBase __asm
         DPRINTF (LOG_DEBUG, "_intuition: LockIBase() opening Workbench (ActiveScreen was NULL)\n");
         (void)_intuition_OpenWorkBench(IntuitionBase);
     }
-    Forbid();
-    if (!g_ibase_locks++)
-        g_ibase_turn = _call_begin();
-    Permit();
+    _ibase_lock(1);
     return 0;  /* Return 0 — apps treat non-zero as failure */
 }
 
@@ -15697,10 +15757,7 @@ VOID _intuition_UnlockIBase ( register struct IntuitionBase * IntuitionBase __as
      * nobody but the timer event waiting here (_timer_input()).
      */
     DPRINTF (LOG_DEBUG, "_intuition: UnlockIBase() ibLock=0x%08lx\n", ibLock);
-    Forbid();
-    if (g_ibase_locks && !--g_ibase_locks)
-        _call_end(g_ibase_turn);
-    Permit();
+    _ibase_lock(-1);
 }
 
 LONG _intuition_GetScreenData ( register struct IntuitionBase * IntuitionBase __asm("a6"),
@@ -16230,7 +16287,11 @@ BOOL _intuition_timer_events(struct InputEvent *iEvent)
     if (g_tick_is_late)
     {
         if (_calls_under_way(g_late_turn))
-            return FALSE;
+        {
+            if ((LONG)(emucall0(EMU_CALL_TIMER_FRAMES) - g_late_since) < CALL_LIMIT)
+                return FALSE;
+            _calls_give_up(g_late_turn);
+        }
         g_tick_is_late = FALSE;
         _timer_input(&g_late_tick);
         return TRUE;

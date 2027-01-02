@@ -344,7 +344,7 @@ windows expect backing-store behavior.
 - A test takes one only from an installed app, and is skipped without it: a probe names it with `rdd: app library <dir>/<path>` in its source (`tests/probes/thirdparty/`). The reference gets it in `LIBS:`, in a run of its own.
 - The user must supply the real binary. Do not proceed without it.
 
-**Which system libraries are on disk** (as on 3.1, `LIBS:`): asl, commodities, iffparse, locale (Phase 281), diskfont, amigaguide, datatypes, mathieeesingtrans, rexxsyslib, version, 68040, Picasso96API, cybergraphics; and in `DEVS:` clipboard, parallel, printer and serial.device, and narrator.device, which was there until 2.0 (Task S19). Everything else is in the ROM. The 512 KB ROM has 21,800 bytes free: every build prints the free bytes (`tools/rom_room.py`) and ctest `rom_room_check` fails below 16 KB. Then move something 3.1 loads from disk rather than change compiler flags. Of what 3.1 has on disk only mathtrans, mathieeedoubbas and mathieeedoubtrans are left, 2 KB together; icon, workbench, gadtools and the other devices are in 3.1's ROM, too. The next room has to come from what is large: the tables of images (`lxa_images.o`, 26 KB), console.device (24 KB), or parts of intuition and graphics. `CPU020` in `add_disk_library()` compiles a library that calculates much for the 68020, as the ROM is.
+**Which system libraries are on disk** (as on 3.1, `LIBS:`): asl, commodities, iffparse, locale (Phase 281), diskfont, amigaguide, datatypes, mathieeesingtrans, rexxsyslib, version, 68040, Picasso96API, cybergraphics; and in `DEVS:` clipboard, parallel, printer and serial.device, and narrator.device, which was there until 2.0 (Task S19). Everything else is in the ROM. The 512 KB ROM has 21,456 bytes free: every build prints the free bytes (`tools/rom_room.py`) and ctest `rom_room_check` fails below 16 KB. Then move something 3.1 loads from disk rather than change compiler flags. Of what 3.1 has on disk only mathtrans, mathieeedoubbas and mathieeedoubtrans are left, 2 KB together; icon, workbench, gadtools and the other devices are in 3.1's ROM, too. The next room has to come from what is large: the tables of images (`lxa_images.o`, 26 KB), console.device (24 KB), or parts of intuition and graphics. `CPU020` in `add_disk_library()` compiles a library that calculates much for the 68020, as the ROM is.
 
 **Disk library build pattern** (for system libraries that are not part of ROM):
 Some system libraries are disk-loaded rather than ROM-resident. Use `add_disk_library()` in `sys/CMakeLists.txt`:
@@ -462,7 +462,8 @@ the event takes the tick (AmigaOS 3.1, probes `intuition/tickrate`, `tickheld`,
 - **The timer event waits for calls that change windows**, and for `LockIBase()`: the 6 frames
   count from their end, so no tick comes until 0.1 s after a `CloseWindow()` (`_call_begin()`,
   `_timer_input()`, probe `intuition/ticklock`). A new call of that kind counts itself, too, once
-  it waits for the user no more. Programs whose tasks share memory without a lock depend on it.
+  it waits for the user no more. Whatever ends with a timer event must be in `_calls_under_way()`,
+  and after 31 intervals the event comes anyway. Programs whose tasks share memory without a lock depend on it.
 - **Never count VBlank interrupts for time**: the `lxa_wait_*()` functions and
   `lxa_run_until_idle()` trigger more than one a frame. Nor compare
   times of day: they jump with summer time. `EMU_CALL_TIMER_FRAMES` counts frames.

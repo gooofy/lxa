@@ -12,5 +12,8 @@ SetWindowTitles() waits, and the timer events go on
 MoveWindow() keeps the timer events from Intuition
 SizeWindow() keeps the timer events from Intuition
 WindowToBack() keeps the timer events from Intuition
+MoveWindowInFrontOf() keeps the timer events from Intuition
+WindowToFront() keeps the timer events from Intuition
+ChangeWindowBox() keeps the timer events from Intuition
 CloseWindow() keeps the timer events from Intuition
 each tick has its event's qualifier = TRUE

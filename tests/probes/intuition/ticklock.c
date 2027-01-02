@@ -108,6 +108,9 @@ static void c_close(void) { CloseWindow(c); c = NULL; }
 static void c_move(void) { MoveWindow(c, 5, 3); }
 static void c_size(void) { SizeWindow(c, 10, 5); }
 static void c_back(void) { WindowToBack(c); }
+static void c_infront(void) { MoveWindowInFrontOf(c, b); }
+static void c_front(void) { WindowToFront(c); }
+static void c_box(void) { ChangeWindowBox(c, 20, 30, 190, 70); }
 static void c_titles(void) { SetWindowTitles(b, (STRPTR)"Other", (STRPTR)-1); }
 static void c_gadget(void) { RefreshGList(&extra, b, NULL, 1); }
 static void c_text(void) { Move(b->RPort, 20, 40); Text(b->RPort, (STRPTR)"Text", 4); }
@@ -174,6 +177,9 @@ int main(void)
     waits("MoveWindow()", c_move);
     waits("SizeWindow()", c_size);
     waits("WindowToBack()", c_back);
+    waits("MoveWindowInFrontOf()", c_infront);
+    waits("WindowToFront()", c_front);
+    waits("ChangeWindowBox()", c_box);
     waits("CloseWindow()", c_close);
     RemoveGList(b, &extra, 1);
 
