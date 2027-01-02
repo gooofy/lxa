@@ -26,9 +26,9 @@ static void filter(void)
     do {
         WaitTOF();
         last = nev >= 9;                /* asked before the messages are: its own is among them */
-        if (nev == 7 && held)
-            button(held = FALSE);
         while ((m = (struct IntuiMessage *)GetMsg(win->UserPort))) {
+            if (nev == 7 && held)       /* before the 7th tick's message is filtered, whenever it came */
+                button(held = FALSE);
             f = GT_FilterIMsg(m);
             p = GT_PostFilterIMsg(f);
             message(m);

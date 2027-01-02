@@ -122,7 +122,6 @@ struct GTGadgetData
     WORD ng_left, ng_top;   /* the NewGadget box (window coordinates) */
     WORD box_w, box_h;
     STRPTR label;           /* BUTTON_KIND label (drawn by the button) */
-    UWORD label_pen;        /* dri pen index of that label */
     WORD label_x, label_y;  /* BUTTON_KIND label position in the box */
     BOOL label_in;
     WORD mx_spacing;
@@ -1292,6 +1291,13 @@ static void gt_set_bounds(struct Gadget *gad, ULONG more, WORD x, WORD y, WORD w
     eg->BoundsHeight = h;
 }
 
+static const UWORD *gt_pens(struct GTGadgetData *data)
+{
+    if (data && data->vi && data->vi->vi_DrawInfo && data->vi->vi_DrawInfo->dri_Pens)
+        return data->vi->vi_DrawInfo->dri_Pens;
+    return lxa_default_pens();
+}
+
 /*
  * Create the IntuiText label of a gadget, placed against the box
  * (0,0,gadWidth,gadHeight).  The underlined character index (GT_Underscore)
@@ -1300,9 +1306,10 @@ static void gt_set_bounds(struct Gadget *gad, ULONG more, WORD x, WORD y, WORD w
 static struct IntuiText * gt_create_label(CONST_STRPTR text, ULONG flags,
                                            ULONG defaultPlace,
                                            WORD gadWidth, WORD gadHeight,
-                                           UBYTE us, struct TextFont *font,
+                                           UBYTE us, struct GTGadgetData *data,
                                            struct TextAttr *ta, WORD *ul)
 {
+    struct TextFont *font = data->font;
     struct IntuiText *it;
     WORD textWidth, fh;
     STRPTR displayText;
@@ -1322,8 +1329,7 @@ static struct IntuiText * gt_create_label(CONST_STRPTR text, ULONG flags,
         return NULL;
     }
 
-    /* TEXTPEN (1) normally, HIGHLIGHTTEXTPEN (2) for NG_HIGHLABEL */
-    it->FrontPen  = (flags & NG_HIGHLABEL) ? 2 : 1;
+    it->FrontPen  = (UBYTE)gt_pens(data)[(flags & NG_HIGHLABEL) ? HIGHLIGHTTEXTPEN : TEXTPEN];
     it->BackPen   = 0;
     it->DrawMode  = JAM1;
     it->ITextFont = ta;
@@ -1488,7 +1494,18 @@ static struct Gadget *gt_member(struct gt_build *b, UWORD role, UWORD type, UWOR
     return gad;
 }
 
-static APTR gt_new_frame(WORD l, WORD t, WORD w, WORD h, ULONG type, BOOL recessed)
+/*
+ * The images of a button, checkbox, cycle gadget and MX button: a frame that draws
+ * what is in it, too.  Intuition draws these gadgets like all others, so a program may
+ * put images of its own in their place (AmigaOS 3.1, probe gadtools/ownimage).
+ */
+static struct IClass *g_gt_image_class;
+
+static ULONG gt_image_dispatch(register struct IClass *cl __asm("a0"),
+                               register Object *obj __asm("a2"),
+                               register Msg msg __asm("a1"));
+
+static APTR gt_new_frame(struct IClass *cl, WORD l, WORD t, WORD w, WORD h, ULONG type, BOOL recessed)
 {
     struct TagItem tags[7];
 
@@ -1499,7 +1516,26 @@ static APTR gt_new_frame(WORD l, WORD t, WORD w, WORD h, ULONG type, BOOL recess
     tags[4].ti_Tag = IA_FrameType; tags[4].ti_Data = type;
     tags[5].ti_Tag = IA_Recessed;  tags[5].ti_Data = recessed;
     tags[6].ti_Tag = TAG_DONE;     tags[6].ti_Data = 0;
-    return NewObjectA(NULL, (UBYTE *)FRAMEICLASS, tags);
+    return NewObjectA(cl, (UBYTE *)(cl ? NULL : FRAMEICLASS), tags);
+}
+
+static APTR gt_new_image(struct GTGad *g, WORD l, WORD t, WORD w, WORD h, ULONG type, BOOL recessed, BOOL select)
+{
+    APTR img;
+
+    if (select && !g_gt_image_class)
+    {
+        struct IClass *cl = MakeClass(NULL, (UBYTE *)FRAMEICLASS, NULL, sizeof(struct GTGad *), 0);
+
+        if (!cl)
+            return NULL;
+        cl->cl_Dispatcher.h_Entry = (ULONG (*)())gt_image_dispatch;
+        g_gt_image_class = cl;
+    }
+    img = gt_new_frame(select ? g_gt_image_class : NULL, l, t, w, h, type, recessed);
+    if (img && select)
+        *(struct GTGad **)INST_DATA(g_gt_image_class, img) = g;
+    return img;
 }
 
 /* GadgetRender (and SelectRender) as BOOPSI frame images */
@@ -1511,11 +1547,11 @@ static void gt_images(struct gt_build *b, struct Gadget *gad, WORD l, WORD t, WO
     if (!gad)
         return;
     g->boopsi_imgs = TRUE;
-    g->render_img = gt_new_frame(l, t, w, h, type, recessed);
+    g->render_img = gt_new_image(g, l, t, w, h, type, recessed, select);
     gad->GadgetRender = g->render_img;
     if (select)
     {
-        g->select_img = gt_new_frame(l, t, w, h, type, recessed);
+        g->select_img = gt_new_image(g, l, t, w, h, type, recessed, select);
         gad->SelectRender = g->select_img;
     }
     if (!g->render_img || (select && !g->select_img))
@@ -1567,7 +1603,7 @@ static void gt_label(struct gt_build *b, struct Gadget *gad, ULONG defplace, WOR
     if (ng->ng_GadgetText)
     {
         struct IntuiText *it = gt_create_label(ng->ng_GadgetText, ng->ng_Flags, defplace, bw, bh, us,
-                                               data->font, (struct TextAttr *)ng->ng_TextAttr, &ul);
+                                               data, (struct TextAttr *)ng->ng_TextAttr, &ul);
         if (!it)
         {
             b->failed = TRUE;
@@ -1662,7 +1698,6 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
             gt_images(&b, mg, 0, 0, W, H, FRAME_BUTTON, FALSE, TRUE);
             /* the label is part of the button imagery (no GadgetText) */
             data->label = gt_strip_underscore(ng->ng_GadgetText, us, &ul_pos);
-            data->label_pen = (ng->ng_Flags & NG_HIGHLABEL) ? HIGHLIGHTTEXTPEN : TEXTPEN;
             data->underline_pos = (data->label && ul_pos >= 0 && data->label[ul_pos]) ? ul_pos : -1;
             tw = data->label ? gt_label_text_width(font, data->label, gt_strlen(data->label)) : 0;
             gt_label_pos(place, W, H, tw, fh, &data->label_x, &data->label_y);
@@ -1873,7 +1908,7 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
                 data->items[i] = it;
                 gt_images(&b, it, 0, 0, iw, ih, FRAME_BUTTON, FALSE, TRUE);
                 it->GadgetText = gt_create_label(labels[i], ng->ng_Flags & ~NG_HIGHLABEL, PLACETEXT_LEFT,
-                                                 iw, ih, us, font, (struct TextAttr *)ng->ng_TextAttr, NULL);
+                                                 iw, ih, us, data, (struct TextAttr *)ng->ng_TextAttr, NULL);
                 if (!it->GadgetText)
                     b.failed = TRUE;
             }
@@ -2350,7 +2385,7 @@ static struct Gadget *gt_palette_new(struct gt_build *b, WORD l, WORD t, WORD w,
     gad->UserData = b->ng->ng_UserData;
     /* a custom gadget's MutualExclude is its dispatcher hook */
     gad->MutualExclude = (ULONG)&g_gt_palette_class->cl_Dispatcher;
-    img = gt_new_frame(0, 0, w, h, FRAME_BUTTON, FALSE);
+    img = gt_new_frame(NULL, 0, 0, w, h, FRAME_BUTTON, FALSE);
     inst->img = img;
     gad->GadgetRender = img;
     if (!img)
@@ -2367,13 +2402,6 @@ static struct Gadget *gt_palette_new(struct gt_build *b, WORD l, WORD t, WORD w,
  * prop knobs, and the 3.1 ghosting pattern over disabled gadgets.
  * Intuition calls _gadtools_RenderGadget() for every GadTools gadget.
  */
-
-static const UWORD *gt_pens(struct GTGadgetData *data)
-{
-    if (data && data->vi && data->vi->vi_DrawInfo && data->vi->vi_DrawInfo->dri_Pens)
-        return data->vi->vi_DrawInfo->dri_Pens;
-    return lxa_default_pens();
-}
 
 static WORD gt_font_height(struct RastPort *rp)
 {
@@ -2487,7 +2515,7 @@ static void gt_draw_prop(struct RastPort *rp, struct Gadget *gad, WORD x, WORD y
         if (kh > h) kh = h;
         ky = y + (WORD)(((ULONG)(h - kh) * ((ULONG)pi->VertPot + 1)) >> 16);
     }
-    SetAPen(rp, pens[SHADOWPEN]);
+    SetAPen(rp, pens[pi->Flags & PROPNEWLOOK ? SHADOWPEN : BLOCKPEN]);
     RectFill(rp, kx, ky, kx + kw - 1, ky + kh - 1);
     if (pi->Flags & PROPNEWLOOK)
     {
@@ -2527,8 +2555,7 @@ static void gt_draw_level(struct RastPort *rp, struct GTGadgetData *data, WORD L
     gt_draw_text(rp, L + x, T + lt->TopEdge, lt->IText, len, pens[TEXTPEN], -1);
 }
 
-static void gt_draw_label_chain(struct RastPort *rp, struct Gadget *gad, WORD gl, WORD gt,
-                                struct GTGadgetData *data, const UWORD *pens)
+static void gt_draw_label_chain(struct RastPort *rp, struct Gadget *gad, WORD gl, WORD gt)
 {
     struct IntuiText *it;
 
@@ -2536,7 +2563,7 @@ static void gt_draw_label_chain(struct RastPort *rp, struct Gadget *gad, WORD gl
     for (it = gad ? gad->GadgetText : NULL; it; it = it->NextText)
         if (it->IText)
             gt_draw_text(rp, gl + it->LeftEdge, gt + it->TopEdge, it->IText, gt_strlen(it->IText),
-                         pens[it->FrontPen == 2 ? HIGHLIGHTTEXTPEN : TEXTPEN],
+                         it->FrontPen,
                          it->ITextFont && (it->ITextFont->ta_Style & FSF_UNDERLINED) ? 0 : -1);
 }
 
@@ -2557,6 +2584,113 @@ static void gt_draw_arrow(struct RastPort *rp, struct GTGadgetData *data, struct
 static BOOL gt_lv_shows_selected(struct GTGadgetData *data)
 {
     return data->lv_showsel || (data->held == data->main && !data->lv_readonly);
+}
+
+/* a gadget of these kinds as it is in its image, at x, y */
+static void gt_draw_image(struct RastPort *rp, struct GTGad *g, WORD x, WORD y, WORD w, WORD h, BOOL sel)
+{
+    struct GTGadgetData *data = g->data;
+    const UWORD *pens = gt_pens(data);
+    UWORD which, iw = 0, ih = 0;
+    STRPTR s;
+    WORD fh, tx, ty, len;
+
+    switch (data->kind)
+    {
+        case GT_KIND_CHECKBOX:
+        case GT_KIND_MX:
+            which = data->kind == GT_KIND_MX ? MXIMAGE : CHECKIMAGE;
+            lxa_sysi_dims(which, SYSISIZE_MEDRES, &iw, &ih);
+            if (which == MXIMAGE || (w == iw && h == ih))
+            {
+                lxa_sysi_draw(rp, which, SYSISIZE_MEDRES, x + (w - (WORD)iw) / 2, y + (h - (WORD)ih) / 2,
+                              sel ? IDS_SELECTED : IDS_NORMAL, pens);
+                return;
+            }
+            lxa_draw_frame(rp, FRAME_BUTTON, FALSE, x, y, w, h, IDS_NORMAL, FALSE, pens);
+            if (!sel)
+                return;
+            SetAPen(rp, pens[TEXTPEN]);
+            /* GTCB_Scaled with a topaz 8 row, asl.library's AutoScroll
+             * box (scenario gallery-asl-screenmode) */
+            if (w == 26 && h == 13)
+                lxa_shape_draw(rp, LOOK_CHECK26X13, x, y, h);
+            else
+            {
+                RectFill(rp, x + w / 3, y + h / 2, x + w / 2, y + h - 3);
+                RectFill(rp, x + w / 2, y + 2, x + 2 * w / 3, y + h / 2);
+            }
+            return;
+
+        case GT_KIND_BUTTON:
+        case GT_KIND_CYCLE:
+            break;
+
+        default:
+            return;
+    }
+
+    lxa_draw_frame(rp, FRAME_BUTTON, FALSE, x, y, w, h, sel ? IDS_SELECTED : IDS_NORMAL, FALSE, pens);
+    /* NG_HIGHLABEL makes no difference for a button (probe gadtools/ownimage) */
+    which = pens[sel ? FILLTEXTPEN : TEXTPEN];
+    fh = gt_font_height(rp);
+    s = data->label;
+    tx = 0;
+    if (data->kind == GT_KIND_CYCLE)
+    {
+        WORD gh = h - 5;
+
+        if (gh < 9)
+            gh = 9;
+        SetAPen(rp, which);
+        lxa_shape_draw(rp, LOOK_CYCLE, x + 6, y + (h - gh) / 2, gh);
+        /* the lines are in columns 20 and 21, the label is centered in what is right of
+         * column 19, also when it is wider (AmigaOS 3.1, probe gadtools/cyclelabel) */
+        SetAPen(rp, pens[SHADOWPEN]);
+        RectFill(rp, x + 20, y + 2, x + 20, y + h - 3);
+        SetAPen(rp, pens[SHINEPEN]);
+        RectFill(rp, x + 21, y + 2, x + 21, y + h - 3);
+        s = data->level_buffer;
+        tx = 20;
+    }
+    if (!s)
+        return;
+    len = gt_strlen(s);
+    if (tx || data->label_in)
+    {
+        tx += (w - tx - TextLength(rp, s, len) + 1) >> 1;
+        ty = (h - fh + 1) >> 1;
+    }
+    else
+    {
+        tx = data->label_x;
+        ty = data->label_y;
+    }
+    gt_draw_text(rp, x + tx, y + ty, s, len, which, data->kind == GT_KIND_CYCLE ? -1 : data->underline_pos);
+}
+
+static ULONG gt_image_dispatch(register struct IClass *cl __asm("a0"),
+                               register Object *obj __asm("a2"),
+                               register Msg msg __asm("a1"))
+{
+    struct GTGad *g = msg->MethodID == IM_DRAW ? *(struct GTGad **)INST_DATA(cl, obj) : NULL;
+    struct impDraw *imp = (struct impDraw *)msg;
+    struct Image *im = (struct Image *)obj;
+    struct RastPort *rp;
+    struct TextFont *font;
+
+    if (!g || g->role == GT_ROLE_ARROW_DEC || g->role == GT_ROLE_ARROW_INC)
+        return CallHookPkt(&cl->cl_Super->cl_Dispatcher, obj, msg);
+    rp = imp->imp_RPort;
+    font = rp->Font;
+    if (g->data->font)
+        SetFont(rp, g->data->font);
+    gt_draw_image(rp, g, imp->imp_Offset.X + im->LeftEdge, imp->imp_Offset.Y + im->TopEdge, im->Width, im->Height,
+                  imp->imp_State == IDS_SELECTED || imp->imp_State == IDS_INACTIVESELECTED ||
+                  imp->imp_State == IDS_SELECTEDDISABLED);
+    if (rp->Font != font)
+        SetFont(rp, font);
+    return 1;
 }
 
 /*
@@ -2580,6 +2714,9 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
     UBYTE part;
 
     if (!data || !rp || !data->main)
+        return FALSE;
+    /* gt_draw_image() */
+    if (data->kind == GT_KIND_BUTTON || data->kind == GT_KIND_CHECKBOX || data->kind == GT_KIND_CYCLE)
         return FALSE;
     /* what else of a listview changes is drawn by its program (gt_translate_imsg()) */
     if (!pass && data->kind == GT_KIND_LISTVIEW && gad == data->main)
@@ -2629,118 +2766,26 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
 
     switch (data->kind)
     {
-        case GT_KIND_BUTTON:
-        {
-            BOOL sel = (mg->Flags & GFLG_SELECTED) != 0;
-            lxa_draw_frame(rp, FRAME_BUTTON, FALSE, L, T, W, H,
-                           sel ? IDS_SELECTED : IDS_NORMAL, FALSE, pens);
-            if (data->label)
-            {
-                WORD len = gt_strlen(data->label);
-                if (data->label_in)
-                {
-                    WORD tl = TextLength(rp, data->label, len);
-                    gt_draw_text(rp, L + ((W - tl + 1) >> 1), T + ((H - fh + 1) >> 1), data->label, len,
-                                 sel ? pens[FILLTEXTPEN] : pens[data->label_pen], data->underline_pos);
-                }
-                else
-                    gt_draw_text(rp, L + data->label_x, T + data->label_y, data->label, len,
-                                 pens[data->label_pen], data->underline_pos);
-            }
-            if (disabled)
-                lxa_ghost_rect(rp, L, T, L + W - 1, T + H - 1, pens);
-            break;
-        }
-
-        case GT_KIND_CHECKBOX:
-        {
-            WORD w = mg->Width, h = mg->Height;
-            ULONG st = data->value ? IDS_SELECTED : IDS_NORMAL;
-            UWORD iw = 26, ih = 11;
-
-            lxa_sysi_dims(CHECKIMAGE, SYSISIZE_MEDRES, &iw, &ih);
-            if (w == iw && h == ih)
-                lxa_sysi_draw(rp, CHECKIMAGE, SYSISIZE_MEDRES, mgl, mgt, st, pens);
-            else
-            {
-                lxa_draw_frame(rp, FRAME_BUTTON, FALSE, mgl, mgt, w, h, IDS_NORMAL, FALSE, pens);
-                if (data->value && w == 26 && h == 13)
-                {
-                    /* GTCB_Scaled with a topaz 8 row, asl.library's AutoScroll
-                     * box (scenario gallery-asl-screenmode) */
-                    SetAPen(rp, pens[TEXTPEN]);
-                    lxa_shape_draw(rp, LOOK_CHECK26X13, mgl, mgt, h);
-                }
-                else if (data->value)
-                {
-                    SetAPen(rp, pens[TEXTPEN]);
-                    RectFill(rp, mgl + w / 3, mgt + h / 2, mgl + w / 2, mgt + h - 3);
-                    RectFill(rp, mgl + w / 2, mgt + 2, mgl + 2 * w / 3, mgt + h / 2);
-                }
-            }
-            gt_draw_label_chain(rp, mg, mgl, mgt, data, pens);
-            if (disabled)
-                lxa_ghost_rect(rp, mgl, mgt, mgl + w - 1, mgt + h - 1, pens);
-            break;
-        }
-
         case GT_KIND_MX:
         {
             WORD i;
-            UWORD iw = 17, ih = 9;
 
-            lxa_sysi_dims(MXIMAGE, SYSISIZE_MEDRES, &iw, &ih);
             for (i = 0; i < data->nitems; i++)
             {
                 struct Gadget *it = data->items[i];
                 WORD x = ox + it->LeftEdge, y = oy + it->TopEdge;
                 ULONG st = (i == data->value) ? IDS_SELECTED : IDS_NORMAL;
+                APTR img = st == IDS_SELECTED ? it->SelectRender : it->GadgetRender;
 
-                if (it->Width == (WORD)iw && it->Height == (WORD)ih)
-                    lxa_sysi_draw(rp, MXIMAGE, SYSISIZE_MEDRES, x, y, st, pens);
-                else
-                {
-                    UWORD sx = x + (it->Width - (WORD)iw) / 2, sy = y + (it->Height - (WORD)ih) / 2;
-                    lxa_sysi_draw(rp, MXIMAGE, SYSISIZE_MEDRES, sx, sy, st, pens);
-                }
-                gt_draw_label_chain(rp, it, x, y, data, pens);
+                if (img)
+                    DrawImageState(rp, img, x, y, st, data->vi ? data->vi->vi_DrawInfo : NULL);
+                gt_draw_label_chain(rp, it, x, y);
                 if (it->Flags & GFLG_DISABLED)
                     lxa_ghost_rect(rp, x, y, x + it->Width - 1, y + it->Height - 1, pens);
             }
             if (data->label_gad)
                 gt_draw_label_chain(rp, data->label_gad, ox + data->label_gad->LeftEdge,
-                                    oy + data->label_gad->TopEdge, data, pens);
-            break;
-        }
-
-        case GT_KIND_CYCLE:
-        {
-            BOOL sel = (mg->Flags & GFLG_SELECTED) != 0;
-            WORD gh = H - 5;
-            STRPTR s = data->level_buffer;
-
-            if (gh < 9)
-                gh = 9;
-            lxa_draw_frame(rp, FRAME_BUTTON, FALSE, L, T, W, H,
-                           sel ? IDS_SELECTED : IDS_NORMAL, FALSE, pens);
-            SetAPen(rp, sel ? pens[FILLTEXTPEN] : pens[TEXTPEN]);
-            lxa_shape_draw(rp, LOOK_CYCLE, L + 6, T + (H - gh) / 2, gh);
-            /* the lines are in columns 20 and 21, the label is centered in what is right of
-             * column 19, also when it is wider (AmigaOS 3.1, probe gadtools/cyclelabel) */
-            SetAPen(rp, pens[SHADOWPEN]);
-            RectFill(rp, L + 20, T + 2, L + 20, T + H - 3);
-            SetAPen(rp, pens[SHINEPEN]);
-            RectFill(rp, L + 21, T + 2, L + 21, T + H - 3);
-            if (s)
-            {
-                WORD len = gt_strlen(s);
-                WORD tl = TextLength(rp, s, len);
-                gt_draw_text(rp, L + 20 + ((W - 20 - tl + 1) >> 1), T + ((H - fh + 1) >> 1), s, len,
-                             sel ? pens[FILLTEXTPEN] : pens[TEXTPEN], -1);
-            }
-            gt_draw_label_chain(rp, mg, mgl, mgt, data, pens);
-            if (disabled)
-                lxa_ghost_rect(rp, L, T, L + W - 1, T + H - 1, pens);
+                                    oy + data->label_gad->TopEdge);
             break;
         }
 
@@ -2774,7 +2819,7 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
                     SetDrMd(rp, JAM1);
                 }
             }
-            gt_draw_label_chain(rp, mg, mgl, mgt, data, pens);
+            gt_draw_label_chain(rp, mg, mgl, mgt);
             if (disabled)
                 lxa_ghost_rect(rp, mgl, mgt, mgl + gw - 1, mgt + gh2 - 1, pens);
             break;
@@ -2793,7 +2838,7 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
             gt_draw_prop(rp, mg, mgl, mgt, pens);
             if (data->label_gad)
                 gt_draw_label_chain(rp, data->label_gad, ox + data->label_gad->LeftEdge,
-                                    oy + data->label_gad->TopEdge, data, pens);
+                                    oy + data->label_gad->TopEdge);
             break;
         }
 
@@ -2821,7 +2866,7 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
             gt_draw_prop(rp, mg, mgl, mgt, pens);
             if (data->label_gad)
                 gt_draw_label_chain(rp, data->label_gad, ox + data->label_gad->LeftEdge,
-                                    oy + data->label_gad->TopEdge, data, pens);
+                                    oy + data->label_gad->TopEdge);
             break;
         }
 
@@ -2883,7 +2928,7 @@ drawn:
             }
             if (data->label_gad)
                 gt_draw_label_chain(rp, data->label_gad, ox + data->label_gad->LeftEdge,
-                                    oy + data->label_gad->TopEdge, data, pens);
+                                    oy + data->label_gad->TopEdge);
             break;
         }
 
@@ -2905,7 +2950,7 @@ drawn:
                 if (pw > 3 + 2 * in && ph > 1 + 2 * in)
                     RectFill(rp, x, y, x + pw - 4 - 2 * in, y + ph - 2 - 2 * in);
             }
-            gt_draw_label_chain(rp, mg, mgl, mgt, data, pens);
+            gt_draw_label_chain(rp, mg, mgl, mgt);
             if (disabled)
                 lxa_ghost_rect(rp, L, T, L + W - 1, T + H - 1, pens);
             break;
@@ -2920,7 +2965,7 @@ drawn:
             {
                 if (data->border)
                     lxa_draw_frame(rp, FRAME_BUTTON, TRUE, L, T, W, H, IDS_NORMAL, TRUE, pens);
-                gt_draw_label_chain(rp, mg, mgl, mgt, data, pens);
+                gt_draw_label_chain(rp, mg, mgl, mgt);
                 break;
             }
             /* a new GTTX_Text/GTNM_Number replaces the old one */
@@ -2952,7 +2997,7 @@ drawn:
         }
 
         default:
-            gt_draw_label_chain(rp, mg, mgl, mgt, data, pens);
+            gt_draw_label_chain(rp, mg, mgl, mgt);
             break;
     }
 

@@ -1491,8 +1491,10 @@ static VOID _intuition_register_pubscreen(struct IntuitionBase *IntuitionBase, s
     entry->drawInfo.dri_Pens       = entry->pens;
     entry->drawInfo.dri_Font       = screen->RastPort.Font;
     entry->drawInfo.dri_Depth      = screen->RastPort.BitMap ? screen->RastPort.BitMap->Depth : 2;
-    /* reference: 22:44 on hires screens, 44:44 on lores screens */
-    entry->drawInfo.dri_Resolution.X = (screen->Flags & SCREENHIRES) ? 22 : 44;
+    /* reference: 22:44 on hires screens, 44:44 on lores screens (the modes of an RTG
+     * screen are no such bits) */
+    entry->drawInfo.dri_Resolution.X = (screen->ViewPort.Modes & SUPERHIRES) && !lxa_rtg_is(&screen->BitMap) ? 11 :
+                                       (screen->Flags & SCREENHIRES) ? 22 : 44;
     entry->drawInfo.dri_Resolution.Y = (screen->ViewPort.Modes & LACE) ? 22 : 44;
     entry->drawInfo.dri_Flags      = DRIF_NEWLOOK;
     if (!_intuition_screen_is_wb(screen))
@@ -12981,7 +12983,7 @@ static UWORD _screen_sysi_size(struct Screen *screen)
 {
     struct PubScreenNode *pub = screen ? _intuition_find_pubscreen_by_screen(
         (struct LXAIntuitionBase *)IntuitionBase, screen) : NULL;
-    UWORD size = (screen && _screen_resolution_x(screen, pub) != 22) ? SYSISIZE_LOWRES : SYSISIZE_MEDRES;
+    UWORD size = (screen && _screen_resolution_x(screen, pub) > 22) ? SYSISIZE_LOWRES : SYSISIZE_MEDRES;
 
     if (screen && screen->BitMap.Depth == 1)
         size |= LXA_SYSI_TWOCOL;
@@ -16273,8 +16275,7 @@ static void _render_gadget_locked(struct Window *window, struct Requester *req, 
     }
 
     /* over the ghosting too (same probe) */
-    if ((gad->Flags & GFLG_SELECTED) && kind == GTYP_BOOLGADGET &&
-        !_gadtools_IsGadTools(gad))
+    if ((gad->Flags & GFLG_SELECTED) && kind == GTYP_BOOLGADGET)
         _draw_highlight(rp, gad, left, top, width, height);
 }
 
@@ -18710,7 +18711,7 @@ struct Screen * _intuition_OpenScreenTagList ( register struct IntuitionBase * I
         memset(&ns, 0, sizeof(ns));
         ns.Width = STDSCREENWIDTH;          /* the display mode's size */
         ns.Height = STDSCREENHEIGHT;
-        ns.Depth = 2;
+        ns.Depth = 1;
         ns.Type = CUSTOMSCREEN | SHOWTITLE;   /* SA_ShowTitle defaults to TRUE */
         ns.DetailPen = 0;
         ns.BlockPen = 1;
@@ -18820,7 +18821,6 @@ struct Screen * _intuition_OpenScreenTagList ( register struct IntuitionBase * I
                     {
                         like_wb = TRUE;
                         share_pens = TRUE;
-                        ns.ViewModes |= HIRES;
                         if (interleaved < 0)
                             interleaved = 1;
                     }
@@ -18874,6 +18874,12 @@ struct Screen * _intuition_OpenScreenTagList ( register struct IntuitionBase * I
     {
         struct LXAIntuitionBase *ibase = (struct LXAIntuitionBase *)IntuitionBase;
 
+        /* a mode that is given is taken, whichever tag comes first (probe
+         * intuition/likewb) */
+        if (!(given & 8))
+            ns.ViewModes |= HIRES;
+        if (!(given & 4) && !newScreen)
+            ns.Depth = 2;
         /* ... and the Workbench's full palette (probe rtg/colormap) */
         if (!(given & 32))
             full_palette = TRUE;

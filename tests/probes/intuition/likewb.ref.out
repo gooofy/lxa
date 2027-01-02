@@ -1,0 +1,8 @@
+like the Workbench: 640x256x2 flags 0x061f modes 0xc000 id 0x00008000 bar 10,5 menu 4,2 resolution 22,44
+lores: 320x256x2 flags 0x041f modes 0x5000 id 0x00021000 bar 10,2 menu 4,4 resolution 44,44
+lores first: 320x256x2 flags 0x041f modes 0x5000 id 0x00021000 bar 10,2 menu 4,4 resolution 44,44
+lores, 640 wide: 640x256x2 flags 0x041f modes 0x5000 id 0x00021000 bar 10,2 menu 4,4 resolution 44,44
+lores, laced: 320x512x2 flags 0x041f modes 0x5004 id 0x00021004 bar 10,2 menu 4,4 resolution 44,22
+hires, laced: 640x512x2 flags 0x061f modes 0xd004 id 0x00029004 bar 10,5 menu 4,2 resolution 22,22
+super-hires: 1280x256x2 flags 0x061f modes 0xd020 id 0x00029020 bar 10,5 menu 4,2 resolution 11,44
+not like it, lores, 640 wide: 640x256x1 flags 0x001f modes 0x5000 id 0x00021000 bar 10,2 menu 4,4 resolution 44,44
