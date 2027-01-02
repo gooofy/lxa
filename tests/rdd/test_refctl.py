@@ -6,8 +6,10 @@ import importlib.util
 import io
 import json
 import os
+import signal
 import subprocess
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -93,7 +95,7 @@ class Boot(unittest.TestCase):
         with mock.patch.object(refctl, "load_state", lambda n: {}), \
                 mock.patch.object(refctl, "keep_logs", lambda n: None), \
                 mock.patch.object(refctl, "start_machine", start), \
-                mock.patch.object(refctl, "stop_machine", ended.append), \
+                mock.patch.object(refctl, "stop_machine", lambda n: ended.append(n) or True), \
                 contextlib.redirect_stderr(io.StringIO()):
             rc = refctl.cmd_boot(argparse.Namespace(id=7, timeout=timeout))
         return rc, given, ended
@@ -144,6 +146,185 @@ class Boot(unittest.TestCase):
                 with contextlib.redirect_stdout(out):
                     backend_ref.say_restarts(7, "some/probe")
                 self.assertRegex(out.getvalue(), want)
+
+
+# In the place of FS-UAE: notes its number, then lives until SIGTERM, or longer
+STAND_IN = """#!/usr/bin/env python3
+import os, signal, sys, time
+kind, place = %r, %r
+def term(*_):
+    time.sleep({"quick": 0, "slow": 2}[kind])
+    sys.exit(3)
+signal.signal(signal.SIGTERM, signal.SIG_IGN if kind == "deaf" else term)
+with open(place + ".new", "w") as f:
+    f.write(str(os.getpid()))
+os.rename(place + ".new", place)
+if kind == "ends":
+    sys.exit(4)
+time.sleep(60)
+"""
+
+
+def lives(pid):
+    try:
+        with open("/proc/%d/stat" % pid) as f:
+            return f.read().rpartition(")")[2].split()[0] not in "ZX"
+    except OSError:
+        return False
+
+
+class Stop(unittest.TestCase):
+    """When stop returns, the emulator has ended: the next boot needs its port and directory."""
+    ID = 977                        # nobody's
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="lxa-refctl-")
+        self.addCleanup(tmp.cleanup)
+        self.d = tmp.name
+        os.makedirs(os.path.join(self.d, "SYS-aga"))
+        os.mkdir(os.path.join(self.d, "bin"))
+        self.script(os.path.join("bin", "Xvfb"), "#!/bin/sh\nexec sleep 60\n")
+        with open(os.path.join(self.d, "rom"), "w"):
+            pass
+        self.env = dict(os.environ, LXA_REFSYS_DIR=self.d, LXA_REF_KICKSTART=os.path.join(self.d, "rom"),
+                        LXA_REF_OS_DIR=self.d, FSUAE=os.path.join(self.d, "fs-uae"),
+                        PATH=os.path.join(self.d, "bin") + os.pathsep + os.environ["PATH"])
+        refsys = mock.patch.object(backend_ref, "REFSYS", self.d)
+        refsys.start()
+        self.addCleanup(refsys.stop)
+
+    def script(self, name, text):
+        path = os.path.join(self.d, name)
+        with open(path, "w") as f:
+            f.write(text)
+        os.chmod(path, 0o755)
+
+    def refctl(self, *args):
+        return subprocess.run([os.path.join(ROOT, "tools", "refsys", "refctl"), *args, "--id", str(self.ID)],
+                              env=self.env, capture_output=True, text=True, timeout=60)
+
+    def end(self, pid):
+        if lives(pid):
+            os.kill(pid, signal.SIGKILL)
+
+    def boot(self, kind, name="pid"):
+        """-> the number of the stand-in; it never reports ready, so refctl gives up"""
+        place = os.path.join(self.d, name)
+        self.script("fs-uae", STAND_IN % (kind, place))
+        r = self.refctl("boot", "--timeout", "2")
+        self.assertEqual(r.returncode, 1, r.stderr)
+        with open(place) as f:
+            pid = int(f.read())
+        self.addCleanup(self.end, pid)
+        return pid
+
+    def state(self):
+        with open(os.path.join(self.d, "inst", str(self.ID), "state.json")) as f:
+            return json.load(f)
+
+    def says(self):
+        return backend_ref.machine_state(self.ID, 0)
+
+    def check(self, kind, want):
+        pid = self.boot(kind)
+        xvfb = self.state()["xvfb_pid"]
+        self.assertTrue(lives(pid) and lives(xvfb))
+        self.assertIn("the emulator runs", self.says())
+        r = self.refctl("stop")
+        self.assertFalse(lives(pid), "it still runs after stop")
+        self.assertFalse(lives(xvfb))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(want, self.says())
+
+    def test_one_that_ends_at_once(self):
+        self.check("quick", "the emulator has ended: exit status 3")
+
+    def test_one_that_needs_two_seconds(self):
+        self.check("slow", "the emulator has ended: exit status 3")
+
+    def test_one_that_ignores_SIGTERM(self):
+        self.check("deaf", "the emulator was stopped")
+
+    def test_one_whose_shell_was_killed(self):
+        pid = self.boot("slow")
+        os.kill(self.state()["fsuae_pid"], signal.SIGKILL)
+        self.assertIn("the emulator runs", self.says())
+        self.refctl("stop")
+        self.assertFalse(lives(pid))
+
+    def test_boot_ends_what_is_left_of_the_last_one(self):
+        first = self.boot("deaf", "first")
+        os.kill(self.state()["fsuae_pid"], signal.SIGKILL)
+        second = self.boot("quick", "second")
+        self.assertFalse(lives(first))
+        self.assertTrue(lives(second))
+        self.refctl("stop")
+        self.assertFalse(lives(second))
+
+    def test_one_that_ends_by_itself(self):
+        self.boot("ends")
+        self.assertIn("the emulator has ended: exit status 4", self.says())
+        with open(os.path.join(self.d, "inst", str(self.ID), "logs", "fs-uae.stdout"), "w") as f:
+            f.write("first\n" + "more\n" * 20 + "last\n")
+        self.assertRegex(self.says(), "last$")
+        self.assertNotIn("first", self.says())
+
+    def test_one_that_is_lost(self):
+        os.kill(self.boot("quick"), signal.SIGSEGV)
+        self.assertIn("the emulator has ended: signal 11", backend_ref.machine_state(self.ID))
+
+    def test_a_number_that_somebody_else_has_now(self):
+        """also the caller's own group, and another instance's"""
+        other = subprocess.Popen(["sleep", "60"], start_new_session=True)
+        self.addCleanup(other.wait)
+        self.addCleanup(self.end, other.pid)
+        self.boot("quick")
+        state = self.state()
+        ours = state["fsuae_pid"]
+        path = os.path.join(self.d, "inst", str(self.ID), "state.json")
+        for pid in (other.pid, os.getpgrp()):
+            with open(path, "w") as f:
+                json.dump(dict(state, fsuae_pid=pid, xvfb_pid=other.pid), f)
+            self.assertEqual(self.refctl("stop").returncode, 0)
+            self.assertIsNone(other.poll())
+        for pid in (ours, state["xvfb_pid"]):
+            self.assertTrue(lives(pid))
+        with open(path, "w") as f:
+            json.dump(state, f)
+        self.refctl("stop")
+        self.assertFalse(lives(ours))
+
+    def test_a_machine_of_an_older_refctl(self):
+        """Its state has no mark, and its emulator no shell."""
+        place, inst = os.path.join(self.d, "old"), os.path.join(self.d, "inst", str(self.ID))
+        self.script("fs-uae", STAND_IN % ("slow", place))
+        os.makedirs(inst)
+        commands = ([self.env["FSUAE"], os.path.join(inst, "ref.fs-uae")],
+                    ["python3", "-c", "import time; time.sleep(60)", ":%d" % (self.ID + 100)])
+        running = [subprocess.Popen(c, start_new_session=True) for c in commands]
+        for p in running:
+            self.addCleanup(p.wait)
+            self.addCleanup(self.end, p.pid)
+        while not os.path.exists(place):
+            time.sleep(0.05)
+        with open(os.path.join(inst, "state.json"), "w") as f:
+            json.dump({"id": self.ID, "fsuae_pid": running[0].pid, "xvfb_pid": running[1].pid,
+                       "display": ":%d" % (self.ID + 100), "ready": True}, f)
+        self.assertEqual(self.refctl("stop").returncode, 0)
+        self.assertFalse(any(lives(p.pid) for p in running))
+
+    def test_what_is_said_without_a_machine(self):
+        self.assertIn("the emulator was not started", self.says())
+        self.boot("ends")
+        self.env["LXA_REF_KICKSTART"] = os.path.join(self.d, "none")
+        self.assertEqual(self.refctl("boot", "--timeout", "2").returncode, 1)
+        self.assertIn("the emulator was not started", self.says())      # nothing of the one before
+
+    def test_no_emulator_is_said_at_once(self):
+        self.env["FSUAE"] = os.path.join(self.d, "none")
+        r = self.refctl("boot", "--timeout", "2")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("no FS-UAE", r.stderr)
 
 
 if __name__ == "__main__":

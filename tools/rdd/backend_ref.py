@@ -26,6 +26,8 @@ from rdd.scenario import HOST_KEYS, Scenario
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REFSYS_TOOLS = os.path.join(ROOT, "tools", "refsys")
+sys.path.insert(0, REFSYS_TOOLS)
+import refproc  # noqa: E402
 REFCTL = os.path.join(REFSYS_TOOLS, "refctl")
 REFSYS = os.environ.get("LXA_REFSYS_DIR", os.path.expanduser("~/.cache/lxa/refsys"))
 CACHE = os.environ.get("LXA_RDD_CACHE", os.path.expanduser("~/.cache/lxa/rdd/ref"))
@@ -97,19 +99,19 @@ def machine_state(inst, wait=2.0):
     """Was the emulator lost, or is only its Amiga in trouble?  In words: whether its
     process runs or how it ended (looked at for `wait` seconds), and the end of its log."""
     d = os.path.join(REFSYS, "inst", str(inst))
-    state = "the emulator runs"
+    try:
+        with open(os.path.join(d, "state.json")) as f:
+            st = json.load(f)
+    except (OSError, ValueError):
+        st = {}
     deadline = time.time() + wait
     while True:
-        try:
-            with open(os.path.join(d, "ended")) as f:
-                status = int(f.read())
-            state = "the emulator has ended: " + (
-                "signal %d" % (status - 128) if status > 128 else "exit status %d" % status)
-        except (OSError, ValueError):
-            if time.time() < deadline:
-                time.sleep(0.1)
-                continue
-        break
+        state = refproc.emulator_state(st, os.path.join(d, "ended"))
+        # one that has just been lost is noted in a moment
+        if (state and "runs" not in state) or time.time() > deadline:
+            break
+        time.sleep(0.1)
+    state = state or "how the emulator ended is not known"
     try:
         with open(os.path.join(d, "logs", "fs-uae.stdout"), encoding="latin-1") as f:
             log = f.read().splitlines()[-8:]

@@ -10,6 +10,7 @@ Headless AmigaOS 3.1 machines that settle *what* real AmigaOS does
 | `install_p96.py` | `rtg` profile: installs Picasso96 2.x and the `uaegfx` monitor (tooltype `BOARDTYPE=uaegfx`). |
 | `lxa-ref.fs-uae.in` | FS-UAE template: A4000/040 + FPU, AGA, 2 MB chip, 16 MB Z3, KS 3.1 40.70, warp mode, no sound, serial on TCP. |
 | `refctl` | Boots, pings, screenshots and stops instances. |
+| `refproc.py` | Finds and ends the processes of an instance; `stop` returns when none of them is left. |
 
 ## Quick start
 

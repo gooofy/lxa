@@ -26,6 +26,7 @@ import socket
 import subprocess
 import sys
 import time
+import uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -33,6 +34,7 @@ sys.path.insert(0, os.path.join(ROOT, "tests", "cli"))
 import hostenv
 sys.path.insert(0, HERE)
 from refmedia import media_path
+import refproc
 
 REFSYS = os.environ.get("LXA_REFSYS_DIR", os.path.expanduser("~/.cache/lxa/refsys"))
 OS_DIR = media_path("LXA_REF_OS_DIR")
@@ -52,6 +54,10 @@ def state_path(n):
     return os.path.join(inst_dir(n), "state.json")
 
 
+def config_path(n):
+    return os.path.join(inst_dir(n), "ref.fs-uae")
+
+
 def load_state(n):
     try:
         with open(state_path(n)) as f:
@@ -66,19 +72,16 @@ def save_state(n, st):
         json.dump(st, f, indent=1)
 
 
-def alive(pid):
-    if not pid:
-        return False
-    try:
-        os.kill(pid, 0)
-    except OSError:
-        return False
-    # zombies count as dead
-    try:
-        with open("/proc/%d/stat" % pid) as f:
-            return f.read().split()[2] != "Z"
-    except OSError:
-        return False
+def group(st, which):
+    """-> the process group of the emulator ("fsuae_pid") or X server ("xvfb_pid") of this
+    state, and its mark (refproc.py)"""
+    old = {"fsuae_pid": config_path(st.get("id", 0)), "xvfb_pid": st.get("display")}
+    return st.get(which), st.get("mark") or old[which]
+
+
+def alive(st, which="fsuae_pid"):
+    """Does the emulator, or the X server, run as it was started?"""
+    return st.get(which) in refproc.members(*group(st, which))
 
 
 def serial_port(n):
@@ -116,7 +119,7 @@ def render_config(n, profile, cpu="68040", mouse=False, warp=True):
         cfg = cfg.replace("warp_mode = 1", "warp_mode = 0")
     if mouse:
         cfg = cfg.replace("joystick_port_0 = none", "joystick_port_0 = mouse")
-    path = os.path.join(d, "ref.fs-uae")
+    path = config_path(n)
     with open(path, "w") as f:
         f.write(cfg)
     return path
@@ -162,15 +165,19 @@ def cmd_boot(a):
     once, within the same time limit."""
     n = a.id
     st = load_state(n)
-    if alive(st.get("fsuae_pid")):
+    if alive(st):
         print("refctl: instance %d already running (pid %d)" % (n, st["fsuae_pid"]))
         return 0
+    # what is left of one that is broken
+    if any(refproc.members(*group(st, which)) for which in ("fsuae_pid", "xvfb_pid")) and not stop_machine(n):
+        return 1
     if a.timeout <= FIRST_TRY:
         return 0 if start_machine(a, a.timeout) else 1
     if start_machine(a, FIRST_TRY):
         return 0
     print("refctl: instance %d is started again" % n, file=sys.stderr)
-    stop_machine(n)
+    if not stop_machine(n):
+        return 1
     keep_logs(n)
     return 0 if start_machine(a, a.timeout - FIRST_TRY, restarts=1) else 1
 
@@ -186,16 +193,23 @@ def keep_logs(n):
 def start_machine(a, timeout, restarts=0):
     """Start the instance -> True when it has reported ready within `timeout`
     seconds.  `restarts` goes into its state, for the callers of refctl."""
+    n = a.id
+    d = inst_dir(n)
+    # what is said of the one before is not true of this one (backend_ref.machine_state())
+    ended = os.path.join(d, "ended")
+    for old in (ended, state_path(n)):
+        if os.path.exists(old):
+            os.remove(old)
     if not os.path.isfile(KICKSTART):
         # FS-UAE would silently start with its built-in replacement
         sys.exit("refctl: no Kickstart at %s: set LXA_REF_OS_DIR (its directory) or LXA_REF_KICKSTART" % KICKSTART)
-    n = a.id
+    if not shutil.which(FSUAE):
+        sys.exit("refctl: no FS-UAE at %s: set FSUAE" % FSUAE)
     sysdir = os.path.join(REFSYS, "SYS-%s" % a.profile)
     if not os.path.isdir(sysdir):
         r = subprocess.run([os.path.join(HERE, "build_refsys.sh"), "--profile", a.profile])
         if r.returncode:
             sys.exit(r.returncode)
-    d = inst_dir(n)
     for sub in ("base", "logs", "shots", "exchange"):
         os.makedirs(os.path.join(d, sub), exist_ok=True)
     # Every boot starts from a fresh copy of the pristine system, so guest
@@ -211,22 +225,23 @@ def start_machine(a, timeout, restarts=0):
     cfg = render_config(n, a.profile, a.cpu, a.mouse, not a.no_warp)
 
     t0 = time.time()
+    mark = uuid.uuid4().hex
     xvfb = subprocess.Popen(["Xvfb", display(n), "-screen", "0", "1024x768x24", "-nolisten", "tcp"],
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                            start_new_session=True)
+                            env=dict(os.environ, **{refproc.MARK: mark}), stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL, start_new_session=True)
     time.sleep(0.3)
     # nothing of the user's session; HOME stays
     env = {k: v for k, v in os.environ.items() if k not in hostenv.SESSION}
-    env.update(hostenv.cut(os.path.join(d, "run")), DISPLAY=display(n), SDL_AUDIODRIVER="dummy")
+    env.update(hostenv.cut(os.path.join(d, "run")), DISPLAY=display(n), SDL_AUDIODRIVER="dummy",
+               **{refproc.MARK: mark})
     log = open(os.path.join(d, "logs", "fs-uae.stdout"), "w")
     # a shell notes how the emulator ended, for backend_ref.machine_state(); refctl
-    # itself does not live that long
-    ended = os.path.join(d, "ended")
-    if os.path.exists(ended):
-        os.remove(ended)
-    uae = subprocess.Popen(["/bin/sh", "-c", '"$@"; echo $? >"$0"', ended, FSUAE, cfg], env=env, stdout=log,
-                           stderr=subprocess.STDOUT, start_new_session=True)
+    # itself does not live that long.  With a trap it outlives the SIGTERM of stop, and
+    # the emulator still gets the signal: only what is ignored is handed on.
+    uae = subprocess.Popen(["/bin/sh", "-c", 'trap : TERM; "$@"; echo $? >"$0"', ended, FSUAE, cfg], env=env,
+                           stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     st = {"id": n, "profile": a.profile, "xvfb_pid": xvfb.pid, "fsuae_pid": uae.pid,
+          "mark": mark,
           "display": display(n), "serial_port": serial_port(n), "ready": False,
           "started": t0, "restarts": restarts}
     save_state(n, st)
@@ -253,7 +268,7 @@ def start_machine(a, timeout, restarts=0):
 
 def cmd_ping(a):
     st = load_state(a.id)
-    if not (alive(st.get("fsuae_pid")) and st.get("ready")):
+    if not (alive(st) and st.get("ready")):
         print("refctl: instance %d not running/ready" % a.id, file=sys.stderr)
         return 1
     if not st.get("agent"):
@@ -269,37 +284,25 @@ def cmd_ping(a):
     return 0
 
 
-def kill_tree(pid):
-    if not alive(pid):
-        return
-    try:
-        os.killpg(pid, signal.SIGTERM)
-    except OSError:
-        try:
-            os.kill(pid, signal.SIGTERM)
-        except OSError:
-            return
-    for _ in range(30):
-        if not alive(pid):
-            return
-        time.sleep(0.1)
-    try:
-        os.killpg(pid, signal.SIGKILL)
-    except OSError:
-        pass
-
-
 def stop_machine(n):
+    """-> True when nothing of it runs any more: the next one needs its port, its
+    display and its directory."""
     st = load_state(n)
-    kill_tree(st.get("fsuae_pid"))
-    kill_tree(st.get("xvfb_pid"))
-    if st:
+    gone = [refproc.end(*group(st, which)) for which in ("fsuae_pid", "xvfb_pid")]
+    if not all(gone):
+        print("refctl: instance %d does not end (group %s)" % (n, st["xvfb_pid" if gone[0] else "fsuae_pid"]),
+              file=sys.stderr)
+        return False
+    if st.get("fsuae_pid"):
         st["ready"] = False
+        st["stopped"] = True
         st["fsuae_pid"] = st["xvfb_pid"] = None
         save_state(n, st)
+    return True
 
 
 def cmd_stop(a):
+    rc = 0
     ids = []
     if a.all:
         base = os.path.join(REFSYS, "inst")
@@ -307,9 +310,11 @@ def cmd_stop(a):
     else:
         ids = [a.id]
     for n in ids:
-        stop_machine(n)
-        print("refctl: instance %d stopped" % n)
-    return 0
+        if stop_machine(n):
+            print("refctl: instance %d stopped" % n)
+        else:
+            rc = 1
+    return rc
 
 
 def cmd_status(a):
@@ -320,14 +325,14 @@ def cmd_status(a):
     for n in sorted(int(x) for x in os.listdir(base)):
         st = load_state(n)
         print("instance %d: %s profile=%s display=%s serial=%s boot=%ss" % (
-            n, "running" if alive(st.get("fsuae_pid")) else "stopped", st.get("profile"),
+            n, "running" if alive(st) else "stopped", st.get("profile"),
             st.get("display"), st.get("serial_port"), st.get("boot_seconds")))
     return 0
 
 
 def cmd_shot(a):
     st = load_state(a.id)
-    if not alive(st.get("xvfb_pid")):
+    if not alive(st, "xvfb_pid"):
         print("refctl: instance %d not running" % a.id, file=sys.stderr)
         return 1
     out = a.out or os.path.join(inst_dir(a.id), "shots", "x-%d.png" % int(time.time()))
